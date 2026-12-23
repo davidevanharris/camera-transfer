@@ -198,10 +198,10 @@ def placeholder_art(browser, base):
     rigs = load_rigs()
     assert rigs and set(rigs) <= set(BY_ID), sorted(set(rigs) - set(BY_ID))
     want = {f"{a['id']}.webp" for a in ANIMALS} | {f"land-{l['id']}.webp" for l in LANDS} | {f"{r}-parts.webp" for r in rigs}
-    # The "Real photos" art set: one cut-out photograph for each animal (and landscape) that its list names.
+    # The "Lifelike" art set: one cut-out picture for each animal, and one picture for each landscape.
     text = (ROOT / "js" / "data" / "photos.js").read_text()
     photos = json.loads(text[text.index("export const PHOTOS = ") + len("export const PHOTOS = "):].strip().rstrip(";"))
-    assert len(photos["animals"]) >= 20 and set(photos["animals"]) <= set(BY_ID), photos
+    assert set(photos["animals"]) == set(BY_ID) and set(photos["lands"]) == {l["id"] for l in LANDS}, photos
     want |= {f"photo-{a}.webp" for a in photos["animals"]} | {f"photo-land-{l}.webp" for l in photos["lands"]}
     have = {f.name for f in sprites.glob("*.webp")}
     assert have == want, (sorted(have - want), sorted(want - have))
@@ -215,6 +215,16 @@ def placeholder_art(browser, base):
         assert im.size == (1200, 800) and im.size[0] / im.size[1] == 1.5
         assert all(im.getpixel((x, y))[3] == 0 for x in range(0, 1200, 97) for y in (0, 60, 120, 170)), f"{l['id']}: top third must be see-through"
         assert im.getpixel((600, 760))[3] >= 240
+    # Lifelike pictures, as tools/build_lifelike.py makes them: each animal is a cut-out on a see-through background,
+    # each landscape is 1200 x 800 with a top edge that fades out (the app's own sky shows behind it) and solid ground.
+    for a in photos["animals"]:
+        im = Image.open(sprites / f"photo-{a}.webp").convert("RGBA")
+        assert max(im.size) <= 560 and im.getchannel("A").getextrema()[0] < 16, (a, im.size, "a cut-out with a see-through background")
+    for l in photos["lands"]:
+        im = Image.open(sprites / f"photo-land-{l}.webp").convert("RGBA")
+        assert im.size == (1200, 800), (l, im.size)
+        assert all(im.getpixel((x, 0))[3] < 16 for x in range(0, 1200, 97)), f"{l}: the top edge must fade out"
+        assert im.getpixel((600, 760))[3] >= 240, l
     # Puppet part sheets: every rig has one, every part lies inside it and each body plan has the parts it is built from.
     for rid, rig in rigs.items():
         assert rig["plan"] in NEEDS, (rid, rig["plan"])
@@ -234,6 +244,15 @@ def placeholder_art(browser, base):
     p.wait_for_timeout(300)
     assert not missing, missing
     assert any(n.endswith("-parts.webp") for n in asked), sorted(asked)
+    # The same days again in Lifelike: its animal and landscape pictures are asked for, and every one is there.
+    p.evaluate("import('./js/scene.js').then(m => m.setArtStyle('photo'))")
+    for d in range(20800, 20820):
+        p.evaluate(SET_DAY, d)
+    p.wait_for_function("document.getElementById('land').classList.contains('haspic')")
+    p.wait_for_timeout(300)
+    assert not missing, missing
+    assert any(n.startswith("photo-land-") for n in asked), sorted(asked)
+    assert any(n.startswith("photo-") and not n.startswith("photo-land-") for n in asked), sorted(asked)
     s.close()
 
 
@@ -962,13 +981,13 @@ def secret_spots_put_on_a_show(browser, base):
 
 @test
 def art_styles_can_be_chosen(browser, base):
-    """Settings offers nine art styles; choosing one restyles the scene, changes its pace and is remembered."""
+    """Settings offers eight art styles; choosing one restyles the scene, changes its pace and is remembered."""
     s, p = demo(browser, base, 20806)
     assert p.evaluate("document.getElementById('land').dataset.art") == "storybook"
     assert p.evaluate("document.getElementById('critterCanvas').style.filter") == ""
     p.click("[data-tab=places]") if p.query_selector("[data-tab=places]") else None
     names = p.evaluate("import('./js/artstyles.js').then(m => m.ART_STYLES.map(s => [s.id, s.name, s.fps]))")
-    assert [n[1] for n in names] == ["Storybook", "Watercolor", "Paper cut-outs", "Claymation", "Crayon", "Nature film", "Real photos", "Ink wash", "Shadow puppets"], names
+    assert [n[1] for n in names] == ["Storybook", "Watercolor", "Paper cut-outs", "Claymation", "Crayon", "Lifelike", "Ink wash", "Shadow puppets"], names
     for sid, name, fps in names[1:]:
         p.evaluate(f"import('./js/scene.js').then(m => m.setArtStyle('{sid}'))")
         got = p.evaluate("({ art: document.getElementById('land').dataset.art, f: document.getElementById('critterCanvas').style.filter, defs: !!document.getElementById('wfArtDefs') })")
@@ -977,11 +996,25 @@ def art_styles_can_be_chosen(browser, base):
         for ref in p.evaluate("[document.getElementById('critterCanvas').style.filter, document.getElementById('landPic').style.filter].join(' ').match(/#wf-[a-z0-9]+/g) || []"):
             assert p.evaluate(f"!!document.querySelector('{ref}')"), (sid, ref)
         assert fps in (8, 12, 60), (sid, fps)
-    # "Real photos" has its own pictures: the scene is built again with the photo cut-outs for the animals that have one.
+    # "Lifelike" has its own pictures: the scene is built again with the cut-out picture of each animal.
     p.evaluate("import('./js/scene.js').then(m => m.setArtStyle('photo'))")
     got = p.evaluate("({ set: window.__wfScene().set, photos: window.__wfScene().photos })")
     assert got == {"set": "photo", "photos": ["panda-qinling"]}, got
-    assert p.evaluate("import('./js/data/photos.js').then(m => m.PHOTOS.animals.length)") >= 20
+    assert p.evaluate("import('./js/data/photos.js').then(m => [m.PHOTOS.animals.length, m.PHOTOS.lands.length])") == [32, 20]
+    # A lifelike animal wears no hat, so its button does not name one (the demo day is sunny: Storybook says "tiny sun hat").
+    labels = p.eval_on_selector_all("#animals .critter", "els => els.map(e => e.getAttribute('aria-label'))")
+    assert labels and all(", resting. Learn more" in l for l in labels), labels
+    # The landscape is the lifelike picture of the same place.
+    assert p.get_attribute("#landPic", "src") == "sprites/photo-land-qinling.webp"
+    p.wait_for_function("document.getElementById('land').classList.contains('haspic')")
+    # Back to a drawn style: the drawn landscape and the puppets return, and the hat is named again.
+    p.evaluate("import('./js/scene.js').then(m => m.setArtStyle('storybook'))")
+    assert p.get_attribute("#landPic", "src") == "sprites/land-qinling.webp" and p.evaluate("window.__wfScene().photos") == []
+    labels = p.eval_on_selector_all("#animals .critter", "els => els.map(e => e.getAttribute('aria-label'))")
+    assert labels and all("tiny sun hat. Learn more" in l for l in labels), labels
+    # A saved choice of the removed "Nature film" style shows the Lifelike pictures.
+    p.evaluate("import('./js/scene.js').then(m => m.setArtStyle('nature'))")
+    assert p.evaluate("document.getElementById('land').dataset.art") == "photo" and p.evaluate("window.__wfScene().set") == "photo"
     # An unknown style falls back to Storybook.
     p.evaluate("import('./js/scene.js').then(m => m.setArtStyle('nope'))")
     assert p.evaluate("document.getElementById('land').dataset.art") == "storybook"
@@ -992,4 +1025,43 @@ def art_styles_can_be_chosen(browser, base):
     assert p.inner_text("#artAbout") == "Cut paper shapes, moved by hand."
     assert "paper" in p.evaluate("localStorage.getItem('wf-art')")
     s.assert_no_console_errors()
+    s.close()
+    # Someone who had chosen "Nature film" before it was removed opens the app in Lifelike, and Settings says so.
+    s2 = Session(browser, base, demo=True, day=20806, extra_storage={"wf-art": "nature"}); p2 = s2.open()
+    assert p2.evaluate("document.getElementById('land').dataset.art") == "photo"
+    assert p2.evaluate("document.getElementById('artStyle').value") == "photo"
+    assert p2.evaluate("window.__wfScene().set") == "photo"
+    s2.close()
+
+
+@test
+def lifelike_animals_stay_put_and_landscape_falls_back(browser, base):
+    """In Lifelike a change of weather leaves the animals where they are, and a landscape picture that cannot be
+    loaded gives way to the drawn landscape of the same place."""
+    s, p = demo(browser, base, 20806)
+    p.evaluate("import('./js/scene.js').then(m => m.setArtStyle('photo'))")
+    assert p.evaluate("window.__wfScene().photos") == ["panda-qinling"]
+    # Send the panda walking, then change the weather while it is on its way.
+    x0 = p.evaluate("window.__wfScene().animals[0].x")
+    p.evaluate("import('./js/scene.js').then(m => m.sendTo(3))")
+    p.evaluate("(x0) => { for (let i = 0; i < 80 && Math.abs(window.__wfScene().animals[0].x - x0) < 0.03; i++) window.__wfClock.step(0.1); }", x0)
+    before = p.evaluate("(() => { const a = window.__wfScene().animals[0]; return [a.id, a.x, a.state]; })()")
+    assert abs(before[1] - x0) >= 0.03, (x0, before)
+    p.click("[data-mood=cloudy]")
+    p.wait_for_function("window.__wfScene().mood === 'cloudy'")
+    after = p.evaluate("(() => { const a = window.__wfScene().animals[0]; return [a.id, a.x, a.state]; })()")
+    assert after[0] == before[0] and after[2] == before[2] and abs(after[1] - before[1]) < 1e-6, (before, after)
+    assert p.evaluate("window.__wfScene().photos") == ["panda-qinling"]
+    s.close()
+    # The lifelike landscape cannot be loaded (after one more try): the drawn landscape of the same place is shown.
+    s = Session(browser, base, demo=True, day=20806, manual_clock=True)
+    s.ctx.route("**/sprites/photo-land-*", lambda r: r.abort("failed"))
+    p = s.open()
+    p.evaluate("import('./js/scene.js').then(m => m.setArtStyle('photo'))")
+    assert p.get_attribute("#landPic", "src") == "sprites/photo-land-qinling.webp"
+    p.wait_for_function("document.getElementById('landPic').getAttribute('src') === 'sprites/land-qinling.webp' && document.getElementById('land').classList.contains('haspic') && !document.getElementById('landPic').hidden", timeout=20000)
+    # Still Lifelike (the animals keep their pictures), and that place is not tried again.
+    assert p.evaluate("({ set: window.__wfScene().set, photos: window.__wfScene().photos })") == {"set": "photo", "photos": ["panda-qinling"]}
+    p.evaluate("import('./js/scene.js').then(m => { m.setArtStyle('storybook'); m.setArtStyle('photo'); })")
+    assert p.get_attribute("#landPic", "src") == "sprites/land-qinling.webp"
     s.close()

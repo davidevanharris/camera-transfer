@@ -14,16 +14,15 @@ export const ART_STYLES = [
     canvas: (n) => `url(#wf-clay${n}) saturate(1.12) drop-shadow(0 3px 2.5px rgba(20,12,6,.38))`, boil: 3, boilEvery: 1, paper: 0 },
   { id: "crayon", name: "Crayon", about: "Drawn with wax crayons.", fps: 8, pic: "url(#wf-wax) saturate(1.08)",
     canvas: (n) => `url(#wf-crayon${n}) saturate(1.08)`, boil: 3, boilEvery: 1, paper: 0.6 },
-  { id: "nature", name: "Nature film", about: "Sharp and smooth, like a wildlife film.", fps: 60, pic: "blur(1.3px) saturate(1.1) contrast(1.06)",
-    canvas: () => "contrast(1.08) saturate(1.08) drop-shadow(0 2px 3px rgba(0,0,0,.34))", boil: 0, paper: 0 },
-  { id: "photo", name: "Real photos", about: "Real photos from Wikimedia Commons, cut out. Credits are in Learn more.", fps: 60, pic: "",
-    canvas: () => "drop-shadow(0 2px 2.5px rgba(0,0,0,.36))", boil: 0, paper: 0, set: "photo" },
+  { id: "photo", name: "Lifelike", about: "Lifelike pictures of each animal and its home, made for this app.", fps: 60, pic: "",
+    canvas: () => "drop-shadow(0 1px 1.5px rgba(0,0,0,.2))", boil: 0, paper: 0, set: "photo" },
   { id: "ink", name: "Ink wash", about: "Brush and ink on paper.", fps: 12, pic: "url(#wf-wash) grayscale(1) sepia(.22) contrast(1.18) brightness(1.1)",
     canvas: (n) => `url(#wf-wet${n}) grayscale(1) sepia(.18) contrast(1.2)`, boil: 3, boilEvery: 6, paper: 0.6 },
   { id: "shadow", name: "Shadow puppets", about: "Dark shapes against a glowing screen.", fps: 12, pic: "sepia(.85) saturate(1.7) brightness(1.18) contrast(.9) blur(1.4px)",
     canvas: () => "brightness(0) opacity(.9) blur(.3px)", boil: 0, paper: 0.35 },
 ];
-export const artStyle = (id) => ART_STYLES.find((s) => s.id === id) || ART_STYLES[0];
+// "nature" was an earlier style; anyone who had picked it now gets the lifelike pictures.
+export const artStyle = (id) => ART_STYLES.find((s) => s.id === (id === "nature" ? "photo" : id)) || ART_STYLES[0];
 
 const SVG = `<svg id="wfArtDefs" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
 <filter id="wf-wash" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB">

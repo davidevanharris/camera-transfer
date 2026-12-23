@@ -33,8 +33,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p site
-          # Only what the app needs: no tests or notes.
-          rsync -a --exclude tests --exclude ci --exclude '*.md' --exclude 'icons/make_icons.py' --exclude '.gitignore' weather-frog/web/ site/
+          # Only what the app needs: no tests, notes, build scripts or the iPhone app's own scene page.
+          rsync -a --exclude tests --exclude ci --exclude '*.md' --exclude 'icons/make_icons.py' --exclude '.gitignore' --exclude '/tools' --exclude '/ios-scene.html' --exclude '/js/ios-scene.js' weather-frog/web/ site/
           mkdir -p site/sprites
           cp weather-frog/WeatherFrog/Animals/*.webp site/sprites/
           touch site/.nojekyll

@@ -110,22 +110,28 @@ struct NowPage: View {
                         }
                     }
                     .watchCard()
+                    if weather.isOffline {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Label("\(savedTitle(weather)). The weather could not be updated.", systemImage: "clock.arrow.circlepath")
+                                .font(.footnote)
+                                .foregroundStyle(.white)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Button("Try again") {
+                                Task { await model.refresh(force: true) }
+                            }
+                        }
+                        .watchCard()
+                    }
                     TimelineView(.everyMinute) { timeline in
                         if let animal = model.todayAnimals(at: timeline.date).first {
                             NavigationLink(value: animal.id) {
                                 AnimalRow(animal: animal, glow: sky.glow, animated: isShowing)
+                                    .watchCard()
+                                    .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                             }
                             .buttonStyle(.plain)
-                            .watchCard()
                             .accessibilityHint("Shows how this animal is doing")
                         }
-                    }
-                    if weather.isOffline {
-                        Label("Saved forecast. The weather could not be updated.", systemImage: "clock.arrow.circlepath")
-                            .font(.footnote)
-                            .foregroundStyle(.white)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .watchCard()
                     }
                     AttributionText()
                 } else {
@@ -137,6 +143,17 @@ struct NowPage: View {
         }
         .navigationTitle("Now")
         .pageSky(animated: isShowing, detail: 0.7)
+    }
+
+    /// "Saved forecast" with its age: the time when it is from today, the day when it is older.
+    private func savedTitle(_ weather: Weather) -> String {
+        if Calendar.current.isDateInToday(weather.fetchedAt) {
+            return "Saved forecast from \(Fmt.time(weather.fetchedAt, in: .current))"
+        }
+        if Calendar.current.isDateInYesterday(weather.fetchedAt) {
+            return "Saved forecast from yesterday"
+        }
+        return "Saved forecast"
     }
 }
 
@@ -473,10 +490,11 @@ private struct HourRow: View {
 
     @ViewBuilder
     private func rain(_ chance: Int) -> some View {
-        // Only when rain is a real chance: a column of "0%" says nothing.
+        // Only when rain or snow is a real chance: a column of "0%" says nothing.
         if chance >= 20 {
+            let snow = hour.condition.kind == .snow
             HStack(spacing: 1) {
-                Image(systemName: "drop.fill")
+                Image(systemName: snow ? "snowflake" : "drop.fill")
                     .font(.caption2)
                     .foregroundStyle(Color(hex: 0x7FD3FF))
                     .accessibilityHidden(true)
@@ -487,7 +505,7 @@ private struct HourRow: View {
                     .fixedSize()
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(chance) percent chance of rain")
+            .accessibilityLabel("\(chance) percent chance of \(snow ? "snow" : "rain")")
         }
     }
 }

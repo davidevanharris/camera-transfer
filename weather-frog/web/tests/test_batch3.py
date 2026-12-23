@@ -301,7 +301,7 @@ def meet_card(browser, base):
     assert r0.locator("blockquote").count() == 0
     src = r0.locator(".msrc a")
     assert src.get_attribute("href") == red["quoteUrl"] and red["quoteSource"] in src.inner_text() and r0.locator(".msrc").inner_text().startswith("Source: " + red["quoteSource"])
-    assert rows.nth(1).locator(".status").inner_text().endswith("Extinct in the wild")
+    assert rows.nth(1).locator(".status").inner_text().endswith("Extinct in the Wild")
     assert rows.nth(2).locator(".status").inner_text().endswith("Scientists recommend Endangered; not yet officially listed")
     assert rows.nth(2).locator(".sdots").inner_text() == "●●●○○"
     p.locator("#meetCard").scroll_into_view_if_needed()
@@ -392,7 +392,7 @@ def learn_more_screen(browser, base):
     assert body.locator("#h-photos").count() == 1 and body.locator(".photos li").count() == 3
     cap = body.locator(".photos figcaption").first.inner_text()
     assert "Photo: Brian Gratwicke" in cap and "CC BY 2.0" in cap, cap
-    assert body.locator(".lstatus .status").inner_text().endswith("Critically endangered")
+    assert body.locator(".lstatus .status").inner_text().endswith("Critically Endangered")
     p.keyboard.press("Escape")
     p.click('#library [data-animal="glass-manduriacu"]'); p.wait_for_selector("dialog#sheet[open]")
     assert not body.locator("#h-photos").count()
@@ -405,7 +405,7 @@ def learn_more_screen(browser, base):
     p.keyboard.press("Escape")
     # EW status line, and every climate line.
     p.click('#library [data-animal="alala"]'); p.wait_for_selector("dialog#sheet[open]")
-    assert "Extinct in the wild" in body.locator(".lstatus").inner_text() and "no longer lives free in nature" in body.locator(".lstatus").inner_text()
+    assert "Extinct in the Wild" in body.locator(".lstatus").inner_text() and "no longer lives free in nature" in body.locator(".lstatus").inner_text()
     p.keyboard.press("Escape")
     html = p.evaluate("""(async () => { const c = await import('./js/conservation.js'), l = await import('./js/learn.js'), a = await import('./js/animals.js');
       const s = a.SPECIES.find(x => x.id === 'koala-nsw'), r = c.recordFor('koala-nsw'), keep = r.climate, out = [];
@@ -443,6 +443,8 @@ def conservation_records_follow_the_rules(browser, base):
         assert r["climate"] in ("main", "one of several", "not a main threat", "unclear"), aid
         assert r["homeSentence"] and r["quoteSource"] and r["quoteUrl"].startswith("https://"), aid
         assert r["quote"] in r["homeSentence"], aid
+        assert 0 < len(r["quote"].split()) < 15, f"{aid}: the quote must be under 15 words"
+        assert r["common"] and r["latin"], f"{aid}: every animal has a common and a Latin name"
         assert 0 <= len(r["photos"]) <= 3, aid
         for ph in r["photos"]:
             assert all(ph.get(k) for k in ("src", "title", "author", "license", "licenseUrl", "page")), (aid, ph)
@@ -475,7 +477,7 @@ def kid_friendly_words(browser, base):
     p.keyboard.press("Escape")
     assert "UV tells you how strong the sun is." in p.inner_text("#uvCard")
     tiles = p.inner_text("#tiles")
-    for phrase in ("How strong the sun is.", "How far you can see.", "Rain or snow expected today.", "How clean the air is"):
+    for phrase in ("How strong the sun is.", "How far you can see.", "How much rain or snow is expected today.", "How clean the air is"):
         assert phrase in tiles, phrase
     whole = p.evaluate("document.body.innerText").lower()
     for word in ("precipitation", "visibility is low", "suggestions from the forecast only"):

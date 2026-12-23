@@ -19,6 +19,7 @@ const announcer = document.createElement("div");
 announcer.className = "sr"; announcer.setAttribute("aria-live", "polite"); announcer.id = "announce";
 document.body.appendChild(announcer);
 function announce(text) { announcer.textContent = ""; setTimeout(() => { announcer.textContent = text; }, 30); }
+const LOC_NOTE = $("locNote").textContent; // the usual words under "Use my location", put back after a try that works
 
 // ---------------- Rendering ----------------
 function render() {
@@ -222,10 +223,15 @@ function addPlace(p) {
 function locate() {
   const set = (m) => { locMessage = m; $("locNote").innerHTML = esc(m); $("locNote").classList.add("err"); render(); announce(m); };
   if (!("geolocation" in navigator)) { set("This browser can't share your location. You can search for a place instead."); return; }
-  $("useLocation").disabled = true;
+  const buttons = (off) => document.querySelectorAll('[data-action="locate"]').forEach((b) => { b.disabled = off; });
+  $("useLocation").disabled = true; buttons(true);
+  $("locNote").textContent = "Finding where you are…"; $("locNote").classList.remove("err");
+  announce("Finding where you are…");
   navigator.geolocation.getCurrentPosition((pos) => {
-    $("useLocation").disabled = false; locMessage = "";
-    const p = { id: "here", name: "My location", region: "Where you are", lat: +pos.coords.latitude.toFixed(3), lon: +pos.coords.longitude.toFixed(3), cc: "" };
+    $("useLocation").disabled = false; buttons(false); locMessage = "";
+    $("locNote").textContent = LOC_NOTE; $("locNote").classList.remove("err");
+    // Two decimals (about 1 km) is plenty for a forecast, and matches the watch.
+    const p = { id: "here", name: "My location", region: "Where you are", lat: +pos.coords.latitude.toFixed(2), lon: +pos.coords.longitude.toFixed(2), cc: "" };
     const i = S.places.findIndex((x) => x.id === "here");
     if (i >= 0) S.places[i] = p; else S.places.unshift(p);
     S.weather.delete("here");
@@ -233,7 +239,7 @@ function locate() {
     selectPlace(S.places.findIndex((x) => x.id === "here"));
     showTab("forecast");
   }, (err) => {
-    $("useLocation").disabled = false;
+    $("useLocation").disabled = false; buttons(false);
     set(err && err.code === 1 ? "Location is turned off for Weather Frog. You can search for a place instead. Or ask a grown-up to turn on location in the browser settings." : "Couldn't find your location just now. Try again, or search for a place.");
   }, { timeout: 15000, maximumAge: 10 * 60e3 });
 }
@@ -272,12 +278,15 @@ async function doCompare() {
   const ia = +$("cmpA").value, ib = +$("cmpB").value, out = $("cmpOut");
   if (ia === ib) { out.innerHTML = '<p class="empty">Pick two different places.</p>'; return; }
   out.innerHTML = '<p class="empty">Getting both forecasts…</p>';
-  const get = async (p) => { const w = S.weather.get(p.id); if (w && w.source === "live" && Date.now() - w.fetchedAt < 30 * 60e3) return w; const units = S.units, n = await fetchWeather(p, units); if (stillWanted(p, units)) S.weather.set(p.id, n); return n; };
+  const get = async (p) => { const w = S.weather.get(p.id); if (w && w.source === "live" && Date.now() - w.fetchedAt < 30 * 60e3) return w; const units = S.units, n = await fetchWeather(p, units); if (stillWanted(p, units) && n.source !== "sample") S.weather.set(p.id, n); return n; };
   const [A, B] = await Promise.all([get(S.places[ia]), get(S.places[ib])]);
+  // Never show sample weather under a real place name.
+  const bad = [[A, ia], [B, ib]].filter(([w]) => w.source === "sample").map(([, i]) => (S.places[i] || {}).name || "that place");
+  if (bad.length) { out.innerHTML = `<p class="empty err">Couldn't get the forecast for ${esc(bad.join(" and "))}. Check the internet, then try again.</p>`; return; }
   const col = (w) => {
     const now = nowOf(w), t = w.daily[todayIndex(w, now)] || {};
     return [condTitle(w.current.code, w.current.isDay) + ", " + deg(w.current.temp), deg(w.current.feels), `${deg(t.hi)} / ${deg(t.lo)}`, t.pop == null ? "–" : Math.round(t.pop) + "%",
-      w.current.wind == null ? "–" : Math.round(w.current.wind) + (w.units === "metric" ? " km/h" : " mph"), verdict(w, now) + (w.source !== "live" ? (w.source === "cache" ? " (saved forecast)" : " (sample)") : "")];
+      w.current.wind == null ? "–" : Math.round(w.current.wind) + (w.units === "metric" ? " km/h" : " mph"), verdict(w, now) + (w.source === "cache" ? " (saved forecast)" : "")];
   };
   const ca = col(A), cb = col(B), labels = ["Now", "Feels like", "High / low today", "Rain chance today", "Wind", "In a sentence"];
   out.innerHTML = `<table class="cmp"><caption class="sr">Comparison</caption><thead><tr><td></td><th scope="col">${esc(S.places[ia].name)}</th><th scope="col">${esc(S.places[ib].name)}</th></tr></thead><tbody>${labels.map((l, i) => `<tr><th scope="row">${l}</th><td>${esc(ca[i])}</td><td>${esc(cb[i])}</td></tr>`).join("")}</tbody></table>`;
@@ -439,8 +448,9 @@ function wire() {
   $("calm").addEventListener("change", (e) => { S.calm = e.target.checked; $("speed").disabled = S.calm; persist(); applyCalm(); radarStillChanged(); renderScene(currentWeather()); announce(S.calm ? "The scene is still." : "The scene moves again."); });
   document.addEventListener("change", (e) => { if (e.target.id === "leavingAt") { setLeaving(+e.target.value); renderPlan(currentWeather()); $("leavingAt").focus(); } });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && S.tab === "plan" && detailId() && !$("sheet").open) { e.preventDefault(); $("planBack").click(); }
-    if (e.key === "Escape" && S.tab === "settings" && !$("sheet").open) { e.preventDefault(); $("settingsBack").click(); }
+    // Escape goes back only when no dialog (the sheet or the "Ask a grown-up" check) is open.
+    if (e.key === "Escape" && S.tab === "plan" && detailId() && !document.querySelector("dialog[open]")) { e.preventDefault(); $("planBack").click(); }
+    if (e.key === "Escape" && S.tab === "settings" && !document.querySelector("dialog[open]")) { e.preventDefault(); $("settingsBack").click(); }
   });
   $("unitList").addEventListener("change", (e) => { if (e.target.name === "units") { S.units = e.target.value; persist(); S.weather.clear(); refresh(); radarUnitsChanged(); announce(e.target.value === "metric" ? "Using °C, km/h and mm." : "Using °F, mph and inches."); } });
   $("sheet").addEventListener("click", (e) => { if (e.target === $("sheet")) $("sheet").close(); });
@@ -478,7 +488,13 @@ function wire() {
   let rt = 0;
   window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (S.tab === "forecast") renderScene(currentWeather()); }, 120); });
   window.addEventListener("online", () => { const w = currentWeather(); if (w && w.errors.forecast) refresh(); });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && S.tab === "forecast") startParticles(); });
+  // Back at the front: restart the rain, and get a new forecast when the one on screen is over 15 minutes old.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    if (S.tab === "forecast") startParticles();
+    const w = currentWeather(), p = currentPlace();
+    if (!S.demo && p && !S.loading.has(p.id) && (!w || Date.now() - w.fetchedAt > 15 * 60e3)) refresh();
+  });
 }
 let lastPointer = [0, null]; // time and animal of the last pointer press
 function openCard(id, ...back) {

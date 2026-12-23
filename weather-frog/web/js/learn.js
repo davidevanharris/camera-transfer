@@ -47,14 +47,14 @@ const ACTIONS = [
 export const BEHAVIOUR_LABELS = ["Resting", "Moving", "Moving", "Eating", "Its special thing", "Sleeping"];
 // The record's behaviour words, without the artist's notes in brackets, with a capital letter.
 export function behaviourText(b) {
-  const t = String(b || "").replace(/\s*\((?:movement )?frame \d\)\s*/gi, " ").trim();
+  const t = String(b || "").replace(/\s*\((?:movement )?frame \d\)/gi, "").trim();
   return t ? t[0].toUpperCase() + t.slice(1) : "";
 }
 
 export function learnHTML(s, mood) {
   const r = recordFor(s.id), st = r && STATUS[r.status], cell = restCell(mood);
   const parts = [];
-  parts.push(`<div class="ahero"><div class="asprite" role="img" aria-label="Cartoon of a ${esc(s.common)}, ${esc(RESTING_WORDS[cell])}" style="${spriteStyle(s, cell)}"></div></div>`);
+  parts.push(`<div class="ahero"><div class="asprite" role="img" aria-label="Cartoon of ${/^[aeiouʻ]/i.test(s.common) ? "an" : "a"} ${esc(s.common)}, ${esc(RESTING_WORDS[cell])}" style="${spriteStyle(s, cell)}"></div></div>`);
   parts.push(`<p class="aname"><span class="sr">${esc(s.common)}, </span><i lang="la">${esc(s.latin)}</i></p>`);
   parts.push(`<p class="agroup">${esc(homeName(s))}</p>`);
   parts.push(`<div class="lstatus">${statusBadge(r)}<p>${esc(st ? st.line : "")}</p>` +

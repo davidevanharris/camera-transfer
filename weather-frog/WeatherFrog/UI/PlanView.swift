@@ -46,7 +46,7 @@ struct PlanView: View {
         }
         let good = rows.filter { !$0.windows.isEmpty }.sorted { $0.best > $1.best }
         let fair = rows.filter { $0.windows.isEmpty && $0.best >= 45 }.sorted { $0.best > $1.best }
-        let poor = rows.filter { $0.windows.isEmpty && $0.best < 45 }
+        let poor = rows.filter { $0.windows.isEmpty && $0.best < 45 }.sorted { $0.best > $1.best }
 
         return List {
             if !good.isEmpty {
@@ -111,10 +111,13 @@ struct PlanView: View {
             }
         }
         .swipeActions(edge: .leading) {
-            Button(model.isFavorite(row.activity) ? "Unpin" : "Pin") {
+            Button {
                 model.toggleFavorite(row.activity)
+            } label: {
+                Label(model.isFavorite(row.activity) ? "Unpin" : "Pin",
+                      systemImage: model.isFavorite(row.activity) ? "star.slash.fill" : "star.fill")
             }
-            .tint(.yellow)
+            .tint(Color(hex: 0x9A5B00))   // dark amber: the white title stays readable, unlike on yellow
         }
     }
 
@@ -122,9 +125,10 @@ struct PlanView: View {
         if let first = row.windows.max(by: { $0.score < $1.score }) {
             return ActivityPlanner.describe(first, in: weather.timeZone)
         }
-        let reasons = row.scores.prefix(24).compactMap(\.limit)
+        // The same hours as the activity's own page, so both name the same reason.
+        let reasons = row.scores.compactMap(\.limit)
         let common = Dictionary(grouping: reasons, by: { $0 }).max { $0.value.count < $1.value.count }?.key
-        return common.map { "No good time. Main reason: \($0.lowercased())" } ?? "No good time in the next 2 days"
+        return common.map { "No good time. Main reason: \($0.lowercased())." } ?? "No good time in the next 2 days."
     }
 }
 
@@ -156,6 +160,8 @@ struct ActivityDetailView: View {
     var windows: [ActivityPlanner.Window]
     var weather: Weather
     @Environment(AppModel.self) private var model
+    /// The day column grows with the text size, so "Today" is never cut off.
+    @ScaledMetric(relativeTo: .body) private var dayWidth: CGFloat = 64
 
     /// The hour the clothing advice is for: the start of the best window, or right now.
     private var outfitHour: HourPoint? {
@@ -188,7 +194,7 @@ struct ActivityDetailView: View {
                 ForEach(ActivityPlanner.week(activity, weather: weather, units: model.units)) { pick in
                     HStack {
                         Text(Fmt.weekday(pick.day, in: weather.timeZone))
-                            .frame(width: 64, alignment: .leading)
+                            .frame(width: dayWidth, alignment: .leading)
                         if let window = pick.window {
                             Text("\(Fmt.hour(window.start, in: weather.timeZone)) to \(Fmt.hour(window.end, in: weather.timeZone))")
                                 .foregroundStyle(.secondary)

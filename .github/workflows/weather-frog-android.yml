@@ -45,8 +45,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/wf-android/www"
-          # Copy only what the app needs: no tests, CI files or notes inside the APK.
-          rsync -a --exclude tests --exclude ci --exclude '*.md' --exclude 'icons/make_icons.py' "$WEB_DIR/" "$RUNNER_TEMP/wf-android/www/"
+          # Copy only what the app needs: no tests, CI files, notes, build scripts or the iPhone app's own scene page inside the APK.
+          rsync -a --exclude tests --exclude ci --exclude '*.md' --exclude 'icons/make_icons.py' --exclude '/tools' --exclude '/ios-scene.html' --exclude '/js/ios-scene.js' "$WEB_DIR/" "$RUNNER_TEMP/wf-android/www/"
           cd "$RUNNER_TEMP/wf-android"
           npm init -y >/dev/null
           npm install --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6

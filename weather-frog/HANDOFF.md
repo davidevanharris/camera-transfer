@@ -18,21 +18,25 @@ there. iPhone and iPad (SwiftUI, iOS 17+), plus a web/Android version in `web/`.
 - `web/` plain HTML/JS web app. `web/js/critters.js` is the animation engine; `web/js/scene.js` is the page around it.
 - `web/tests/` Playwright tests: `python3 tests/run_all.py` from `web/` (needs `sprites/`: copy `WeatherFrog/Animals/*.webp` into `web/sprites/` first).
 
-## "Real photos" art style
-One of the art styles shows 24 of the 32 animals as cut-out photographs (`WeatherFrog/Animals/photo-<id>.webp`); the other
-eight (four glass frogs, three sloths, Round Island boa) have no usable photo on Wikimedia Commons and stay as drawings.
-Landscapes are still the drawings. Each photo is one already shown and credited in that animal's Learn more.
-- `web/tools/build_photos.py` holds the list (animal id, Commons file, whether it is mirrored to face right) and writes the
-  pictures and `web/js/data/photos.js`. Its input is a folder of cut-outs with transparent backgrounds, made from the
-  1280 px Commons files with the Mac's subject cut-out (Vision `VNGenerateForegroundInstanceMaskRequest`).
-- A photo cannot move its legs: the engine moves it as one piece (`Character.photo` in `web/js/critters.js`), with no hats.
-- To add a landscape photo, save `photo-land-<id>.webp` beside the others and list its id in `LANDS` in that tool.
+## "Lifelike" art style
+One of the art styles shows every animal as one lifelike cut-out picture (`WeatherFrog/Animals/photo-<id>.webp`) in a
+lifelike picture of its home (`photo-land-<id>.webp`). The pictures were made for this app in ChatGPT (image model, GPT-6.3),
+one request each; none is a photograph, and none comes from Wikimedia Commons.
+- `web/tools/build_lifelike.py <pictures dir> <WeatherFrog/Animals>` turns the originals (`wf-ani-<id>.png` on a transparent
+  background, `wf-land-<id>.png` 1536 x 1024) into the app's pictures and writes `web/js/data/photos.js`. It makes the sky of
+  each landscape see-through, so the app's weather sky shows behind the trees. Copy the results into `web/sprites/` for tests.
+- Each landscape was asked for with its four secret spots in order from left to right, so the spot names in
+  `landscapes.json` fit the picture. A new landscape picture must keep that order and leave the bottom third open ground.
+- An animal picture cannot move its legs: the engine moves it as one piece (`Character.photo` in `web/js/critters.js`), with no hats.
+- These pictures show what each species looks like as well as the image model could manage; they have not been checked by
+  a zoologist. The real photographs in each animal's Learn more are separate and still come from Wikimedia Commons.
 
 ## Apple Watch app
 `WatchApp/` is a single-target SwiftUI watch app (watchOS 10+, target `WeatherFrogWatch`, bundle ID
-`com.davidharris.WeatherFrog.watchkitapp`), embedded in the iPhone app (`WeatherFrog.app/Watch`). Pages: Now (place,
-temperature, one-line summary, high/low, today's main animal), What to wear, Next 8 hours, About; tapping the animal
-opens its status and home sentence. It compiles the phone's `Core/` files listed in `project.yml` rather than copies.
+`com.davidharris.WeatherFrog.watchkitapp`), embedded in the iPhone app (`WeatherFrog.app/Watch`). Pages: Frog face
+(an in-app clock with the day's weather and animal; the app opens here), Now (place, temperature, one-line summary,
+high/low, today's main animal), What to wear, Next 8 hours, About; tapping the animal on the face or on Now opens its
+status and home sentence. It compiles the phone's `Core/` files listed in `project.yml` rather than copies.
 - Place: the phone sends its selected place (name, coordinates rounded to 2 decimals) and units with
   WatchConnectivity (`Core/WatchLink.swift` on the phone, `PhoneLink` in `WatchApp/WatchModel.swift`). Without that,
   the watch asks for its own location; failing both it asks the child to open the phone app.

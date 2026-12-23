@@ -149,7 +149,7 @@ enum MapField {
     static func legend(for layer: MapLayer, units: Units) -> (colors: [RGB], low: String, high: String) {
         switch layer {
         case .temperature:
-            let low = units == .imperial ? "-10°" : "-23°", high = units == .imperial ? "105°" : "41°"
+            let low = Fmt.temp(units == .imperial ? -10 : -23), high = Fmt.temp(units == .imperial ? 105 : 41)
             return (temperatureStops.map(\.1), low, high)
         case .wind:
             return (windStops.map(\.1), "Calm", units == .imperial ? "45 mph" : "72 km/h")

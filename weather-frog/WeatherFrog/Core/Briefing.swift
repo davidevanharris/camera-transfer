@@ -9,12 +9,13 @@ enum Briefing {
     /// "High 61°, low 48°. Rain likely (70%)."
     static func text(for day: DayPoint, units: Units) -> String {
         var text = "\(day.condition.title). High \(Fmt.temp(day.high)), low \(Fmt.temp(day.low))."
+        let snowy = day.condition.kind == .snow
         if day.snowSum >= 0.05 {
             text += " Snow: \(Fmt.snow(day.snowSum, units: units))."
         } else if day.precipProbability >= 50 {
-            text += " Rain likely (\(Int(day.precipProbability))%)."
+            text += " \(snowy ? "Snow" : "Rain") likely (\(Int(day.precipProbability))%)."
         } else if day.precipProbability >= 20 {
-            text += " \(Int(day.precipProbability))% chance of rain."
+            text += " \(Int(day.precipProbability))% chance of \(snowy ? "snow" : "rain")."
         }
         if day.uvMax >= 8 {
             text += " UV very high around midday."

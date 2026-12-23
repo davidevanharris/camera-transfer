@@ -94,39 +94,43 @@ struct GrownUpGateView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 16) {
-                Label("Ask a grown-up", systemImage: "person.2.fill")
-                    .font(.title2.weight(.bold))
-                Text(explanation)
-                Text(problem.question)
-                    .font(.title2.weight(.semibold))
-                    .fixedSize(horizontal: false, vertical: true)
-                TextField("Answer", text: $typed)
-                    .keyboardType(.numberPad)
-                    .textFieldStyle(.roundedBorder)
-                    .font(.title2)
-                    .focused($focused)
-                    .onSubmit { submit() }
-                if restingUntil != nil {
-                    Text(GrownUpGate.resting)
-                        .foregroundStyle(.red)
-                        .font(.headline)
-                } else if wrong {
-                    Text(GrownUpGate.wrongAnswer)
-                        .foregroundStyle(.red)
-                        .font(.headline)
+            // Scrolls, so the button is still reachable above the keypad at large text sizes.
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Label("Ask a grown-up", systemImage: "person.2.fill")
+                        .font(.title2.weight(.bold))
+                    Text(explanation)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(problem.question)
+                        .font(.title2.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                    TextField("Answer", text: $typed)
+                        .keyboardType(.numberPad)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.title2)
+                        .focused($focused)
+                        .onSubmit { submit() }
+                    if restingUntil != nil {
+                        Text(GrownUpGate.resting)
+                            .foregroundStyle(.red)
+                            .font(.headline)
+                    } else if wrong {
+                        Text(GrownUpGate.wrongAnswer)
+                            .foregroundStyle(.red)
+                            .font(.headline)
+                    }
+                    Button {
+                        submit()
+                    } label: {
+                        Text(action)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(restingUntil != nil || typed.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
-                Button {
-                    submit()
-                } label: {
-                    Text(action)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(restingUntil != nil || typed.trimmingCharacters(in: .whitespaces).isEmpty)
-                Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
             }
-            .padding()
             .navigationTitle("For grown-ups")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

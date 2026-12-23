@@ -47,6 +47,8 @@ struct MoodPalette: Equatable {
         case .windy:
             return MoodPalette([0x4E6F96, 0x7C9BBE, 0xBFD3E6], [0xA3C88F, 0x7FB06C, 0x5B9550], sheet: 0x2F553A, card: 0x3E5068, secondary: 0xD5DEE8, dim: dim)
         case .hot:
+            // A hot night is a clear night sky, not a daytime orange one.
+            if !isDay { return make(.clearNight, isDay: false) }
             return MoodPalette([0xC8641E, 0xE8893A, 0xFBC879], [0xE2C27C, 0xCDA65A, 0xB08840], sheet: 0x5A3A1A, card: 0x8A4317, secondary: 0xFBE3CF)
         case .cold:
             return MoodPalette([0x4F6C8E, 0x7D97B5, 0xC8D8E8], [0xB9C9BE, 0x96AE9F, 0x748F7F], sheet: 0x34506E, card: 0x34506E, secondary: 0xD3E1F0, dim: dim)
@@ -83,13 +85,13 @@ struct SkyScene: View {
                 let full = geo.size.width
                 let w = full >= 820 ? min(full * 0.46, 560) : full
                 ZStack {
-                    if mood == .sunny || mood == .hot {
+                    if (mood == .sunny || mood == .hot) && isDay {
                         Circle().fill(Color(red: 1.0, green: 0.86, blue: 0.30))
                             .frame(width: 84, height: 84)
                             .shadow(color: .yellow.opacity(0.7), radius: 30)
                             .position(x: w * 0.86, y: 86)
                     }
-                    if mood == .clearNight {
+                    if mood == .clearNight || (mood == .hot && !isDay) {
                         Stars().fill(.white.opacity(0.9))
                         Image(systemName: "moon.fill")
                             .font(.system(size: 54))

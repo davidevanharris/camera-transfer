@@ -49,6 +49,7 @@ private struct FaceLayout: View {
                     .foregroundStyle(dimmed ? Color.white.opacity(0.7) : sky.accent)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
+                    .accessibilityLabel(Text(date, format: .dateTime.weekday(.wide).month(.wide).day()))
                 Text(date, format: .dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
                     .font(.system(size: clockSize, weight: dimmed ? .light : .semibold, design: .rounded))
                     .monospacedDigit()
@@ -85,7 +86,7 @@ private struct FaceLayout: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Today's animal: \(animal.shortCommon)")
+                    .accessibilityLabel("Today's animal: \(animal.shortCommon), \(animal.latin)")
                     .accessibilityHint("Shows how this animal is doing")
                     .accessibilityAddTraits(.isButton)
                 }
@@ -123,7 +124,9 @@ private struct FaceWeatherLine: View {
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                Text(model.place.map { "\(weather.current.condition.title) · \($0.name)" } ?? weather.current.condition.title)
+                // A saved forecast says so in words; the symbol beside the temperature still shows the weather.
+                Text(model.place.map { "\(weather.isOffline ? "Saved forecast" : weather.current.condition.title) · \($0.name)" }
+                     ?? (weather.isOffline ? "Saved forecast" : weather.current.condition.title))
                     .font(.caption2)
                     .foregroundStyle(.softWhite)
                     .lineLimit(1)
@@ -132,7 +135,9 @@ private struct FaceWeatherLine: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(label(weather))
         } else {
-            Text(model.placeState == .none ? "Open Weather Frog on your iPhone to choose a place." : "Getting the weather…")
+            Text(model.placeState == .none ? "Open Weather Frog on your iPhone to choose a place."
+                 : (model.errorMessage != nil && !model.isLoading ? "No weather yet. Swipe up to try again."
+                    : (model.placeState == .looking ? "Finding your place…" : "Getting the weather…")))
                 .font(.caption2)
                 .foregroundStyle(.softWhite)
                 .multilineTextAlignment(.center)

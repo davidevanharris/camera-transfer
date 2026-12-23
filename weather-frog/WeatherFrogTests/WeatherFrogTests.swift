@@ -138,6 +138,8 @@ final class WeatherFrogTests: XCTestCase {
             XCTAssertLessThanOrEqual(animal.kidSentence.split(separator: " ").count, 15, animal.id)
             XCTAssertFalse(animal.kidSentence.contains("\u{201C}") || animal.kidSentence.contains("\""), animal.id)
             XCTAssertTrue(animal.homeSentence.contains(animal.quote), "the quote is inside the sentence: \(animal.id)")
+            XCTAssertFalse(animal.quote.isEmpty, animal.id)
+            XCTAssertLessThan(animal.quote.split(separator: " ").count, 15, "the quote is under 15 words: \(animal.id)")
             XCTAssertFalse(animal.quoteSource.isEmpty, animal.id)
             // Learn more is at most 75 words.
             let words = animal.learnMore.split(whereSeparator: { $0 == " " || $0 == "\n" }).count
@@ -819,7 +821,10 @@ final class WeatherFrogTests: XCTestCase {
         // Only a known art style reaches the page; anything else is the default.
         XCTAssertTrue(SceneScript.call(day: 1, mood: "sunny", night: false, speed: 1, calm: false, style: "clay").hasSuffix("\"style\":\"clay\"});"))
         XCTAssertTrue(SceneScript.call(day: 1, mood: "sunny", night: false, speed: 1, calm: false, style: "x\");alert(1)//").hasSuffix("\"style\":\"storybook\"});"))
-        XCTAssertEqual(ArtStyle.allCases.count, 9)
+        // Eight styles: "Real photos" became "Lifelike", and "Nature film" is gone.
+        XCTAssertEqual(ArtStyle.allCases.count, 8)
+        XCTAssertEqual(ArtStyle.photo.title, "Lifelike")
+        XCTAssertNil(ArtStyle(rawValue: "nature"))
         let odd = SceneScript.call(day: 1, mood: "sun\"ny');x", night: false, speed: .nan, calm: true)
         XCTAssertTrue(odd.contains("\"mood\":\"sunnyx\""))
         XCTAssertTrue(odd.contains("\"speed\":1.000"))
@@ -831,6 +836,113 @@ final class WeatherFrogTests: XCTestCase {
         XCTAssertNil(SceneMessage.parse("ready"))
         XCTAssertTrue(SceneScript.allowsNavigation(to: URL(fileURLWithPath: "/tmp/scene.html")))
         XCTAssertFalse(SceneScript.allowsNavigation(to: URL(string: "https://example.com")))
+    }
+
+    /// A fresh, empty settings store for one test, and a way to throw it away afterwards.
+    private func scratchDefaults(_ name: String) -> (UserDefaults, () -> Void) {
+        let suite = "WeatherFrogTests." + name
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        return (defaults, { defaults.removePersistentDomain(forName: suite) })
+    }
+
+    @MainActor func testOldNatureFilmChoiceBecomesLifelike() {
+        let (defaults, cleanUp) = scratchDefaults("artStyle")
+        defer { cleanUp() }
+        XCTAssertEqual(AppModel(defaults: defaults).artStyle, "storybook")
+        defaults.set("nature", forKey: "artStyle")
+        let model = AppModel(defaults: defaults)
+        XCTAssertEqual(model.artStyle, "photo")
+        XCTAssertEqual(ArtStyle(rawValue: model.artStyle), .photo)
+        model.setArtStyle("clay")
+        XCTAssertEqual(AppModel(defaults: defaults).artStyle, "clay")
+    }
+
+    @MainActor func testCurrentLocationIsRoundedAndKeptWhileNearby() throws {
+        let (defaults, cleanUp) = scratchDefaults("currentLocation")
+        defer { cleanUp() }
+        // Lisbon is the place on screen, so nothing here asks the weather services for a forecast.
+        let lisbon = Place(id: "lisbon", name: "Lisbon", region: "Portugal", latitude: 38.72, longitude: -9.13)
+        defaults.set(try JSONEncoder().encode([lisbon]), forKey: "places")
+        defaults.set("lisbon", forKey: "selectedID")
+        let model = AppModel(defaults: defaults)
+        func here() -> Place? { model.places.first { $0.id == Place.currentLocationID } }
+
+        // About a kilometre is kept: two decimals.
+        model.updateCurrentLocation(latitude: 45.52345, longitude: -122.67891, name: "Portland", region: "Oregon, United States")
+        XCTAssertEqual(here()?.latitude ?? 0, 45.52, accuracy: 0.000001)
+        XCTAssertEqual(here()?.longitude ?? 0, -122.68, accuracy: 0.000001)
+        XCTAssertEqual(model.selectedPlace?.id, "lisbon")
+
+        // A fix a little way off, with no name found: the same coordinates, name and forecast stay.
+        model.weather[Place.currentLocationID] = makeWeather()
+        model.updateCurrentLocation(latitude: 45.529, longitude: -122.684, name: LocationManager.fallbackName, region: "")
+        XCTAssertEqual(here()?.latitude ?? 0, 45.52, accuracy: 0.000001)
+        XCTAssertEqual(here()?.longitude ?? 0, -122.68, accuracy: 0.000001)
+        XCTAssertEqual(here()?.name, "Portland")
+        XCTAssertEqual(here()?.region, "Oregon, United States")
+        XCTAssertNotNil(model.weather[Place.currentLocationID])
+
+        // Somewhere else: the new place, and the old forecast is dropped.
+        model.updateCurrentLocation(latitude: 39.7392, longitude: -104.9847, name: "Denver", region: "Colorado, United States")
+        XCTAssertEqual(here()?.latitude ?? 0, 39.74, accuracy: 0.000001)
+        XCTAssertEqual(here()?.name, "Denver")
+        XCTAssertNil(model.weather[Place.currentLocationID])
+        XCTAssertEqual(model.places.count, 2)
+    }
+
+    func testMostSeriousAlertComesFirst() {
+        func alert(_ id: String, _ severity: String) -> WeatherAlert {
+            WeatherAlert(id: id, event: id, headline: "", description: "", instruction: "", severity: severity, sender: "", expires: nil)
+        }
+        let sorted = WeatherService.sortedBySeverity([alert("wind", "Minor"), alert("statement", "Unknown"), alert("tornado", "Extreme"),
+                                                      alert("fog", "Minor"), alert("storm", "Severe"), alert("heat", "Moderate")])
+        // Alerts of the same severity keep the order the service gave them.
+        XCTAssertEqual(sorted.map(\.id), ["tornado", "storm", "heat", "wind", "fog", "statement"])
+        XCTAssertTrue(WeatherService.sortedBySeverity([]).isEmpty)
+    }
+
+    func testSnowIsCalledSnow() {
+        let zone = TimeZone(secondsFromGMT: 0)!
+        XCTAssertTrue(FrogBrain.line(for: hour(0, feels: 28, pop: 40, code: 73), in: zone).hasSuffix("40% chance of snow."))
+        var day = DayPoint(date: Date(timeIntervalSince1970: 1_800_000_000), condition: Condition(code: 73, isDay: true),
+                           high: 30, low: 22, sunrise: Date(), sunset: Date(), uvMax: 1, precipSum: 0,
+                           precipProbability: 70, windMax: 5)
+        XCTAssertTrue(Briefing.text(for: day, units: .imperial).hasSuffix(" Snow likely (70%)."))
+        day.precipProbability = 30
+        XCTAssertTrue(Briefing.text(for: day, units: .imperial).hasSuffix(" 30% chance of snow."))
+    }
+
+    func testGapsInTheFeedAreLeftOut() throws {
+        // The second hour has no temperature; the first hour and the day have no weather code.
+        let json = """
+        {"utc_offset_seconds":-28800,"timezone":"America/Los_Angeles",
+         "current":{"time":1800000000,"temperature_2m":58.2,"is_day":1,"weather_code":2},
+         "hourly":{"time":[1800000000,1800003600],"temperature_2m":[58.2,null],"apparent_temperature":[56.0,55.0],
+                   "precipitation_probability":[0,0],"precipitation":[0.0,0.0],"weather_code":[null,61],
+                   "wind_speed_10m":[8.1,8.0],"wind_gusts_10m":[15.0,14.0],"uv_index":[3.2,3.0],"visibility":[24000,24000],
+                   "dew_point_2m":[49.0,49.0],"is_day":[1,1]},
+         "daily":{"time":[1799971200],"weather_code":[null],"temperature_2m_max":[61.0],"temperature_2m_min":[50.1],
+                  "sunrise":[1799997000],"sunset":[1800031000],"uv_index_max":[4.1],"precipitation_sum":[0.12],
+                  "precipitation_probability_max":[65],"wind_speed_10m_max":[14.0]}}
+        """
+        let weather = try JSONDecoder().decode(OMForecast.self, from: Data(json.utf8)).toWeather(air: nil, alerts: [])
+        XCTAssertEqual(weather.hourly.count, 1, "an hour with no temperature is left out, not shown as 0°")
+        XCTAssertEqual(weather.hourly.first?.temperature, 58.2)
+        // A missing weather code reads as cloudy, never as clear.
+        XCTAssertEqual(weather.hourly.first?.condition.kind, Condition(code: 3, isDay: true).kind)
+        XCTAssertEqual(weather.daily.first?.condition.kind, Condition(code: 3, isDay: true).kind)
+        XCTAssertNotEqual(Condition(code: 3, isDay: true).kind, .clear)
+    }
+
+    func testHotNightSkyAndLegendMinusSign() {
+        // A hot night has the clear night sky, not the daytime orange one.
+        XCTAssertEqual(MoodPalette.make(.hot, isDay: false), MoodPalette.make(.clearNight, isDay: false))
+        XCTAssertNotEqual(MoodPalette.make(.hot, isDay: true), MoodPalette.make(.clearNight, isDay: false))
+        // Negative temperatures on the map legend use the real minus sign, as everywhere else.
+        XCTAssertEqual(MapField.legend(for: .temperature, units: .imperial).low, "\u{2212}10°")
+        XCTAssertEqual(MapField.legend(for: .temperature, units: .metric).low, "\u{2212}23°")
+        XCTAssertEqual(MapField.legend(for: .temperature, units: .imperial).high, "105°")
     }
 
     func testFormatting() {

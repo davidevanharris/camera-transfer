@@ -323,8 +323,8 @@
       "habitat": "Red mangroves along the island's edge and dense tropical rainforest in the island's interior",
       "photos": [
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Perezoso_La_Mochila.jpg/960px-Perezoso_La_Mochila.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Perezoso_La_Mochila.jpg/960px-Perezoso_La_Mochila.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Perezoso_La_Mochila.jpg/960px-Perezoso_La_Mochila.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Perezoso_La_Mochila.jpg/960px-Perezoso_La_Mochila.jpg",
           "title": "Photo of a pygmy three-toed sloth",
           "author": "Lider Sucre",
           "credit": "Photo: Lider Sucre, Wikimedia Commons",
@@ -382,7 +382,7 @@
         "asleep curled up in the fork of a tree"
       ],
       "status": "EN",
-      "statusAuthority": "IUCN Red List (changed from VU to EN in version 2025-1)",
+      "statusAuthority": "IUCN Red List (moved from Vulnerable to Endangered in 2025)",
       "statusLabel": null,
       "statusUrl": "https://nc.iucnredlist.org/redlist/content/attachment_files/2025-1_RL_Table_7.pdf",
       "climate": "one of several",
@@ -398,8 +398,8 @@
       "habitat": "Wet evergreen Atlantic Forest, regenerating forest and cabrucas (cocoa grown under native forest shade)",
       "photos": [
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Bradypus_torquatus_18774775.jpg/960px-Bradypus_torquatus_18774775.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Bradypus_torquatus_18774775.jpg/960px-Bradypus_torquatus_18774775.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Bradypus_torquatus_18774775.jpg/960px-Bradypus_torquatus_18774775.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Bradypus_torquatus_18774775.jpg/960px-Bradypus_torquatus_18774775.jpg",
           "title": "Photo of a northern maned sloth",
           "author": "deboas",
           "credit": "Photo: deboas, Wikimedia Commons",
@@ -408,8 +408,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Bradypus_torquatus_18774775.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Bradypus_torquatus_18774568.jpg/960px-Bradypus_torquatus_18774568.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Bradypus_torquatus_18774568.jpg/960px-Bradypus_torquatus_18774568.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Bradypus_torquatus_18774568.jpg/960px-Bradypus_torquatus_18774568.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Bradypus_torquatus_18774568.jpg/960px-Bradypus_torquatus_18774568.jpg",
           "title": "Photo of a northern maned sloth",
           "author": "deboas",
           "credit": "Photo: deboas, Wikimedia Commons",
@@ -532,9 +532,9 @@
       "habitat": "Eucalypt forests and woodlands",
       "photos": [
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
-          "title": "Photo of a New South Wales koala",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+          "title": "Photo of a koala",
           "author": "Diliff",
           "credit": "Photo: Diliff, Wikimedia Commons",
           "license": "CC BY-SA 3.0",
@@ -542,9 +542,9 @@
           "page": "https://commons.wikimedia.org/wiki/File:Koala_climbing_tree.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
-          "title": "Photo of a New South Wales koala",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+          "title": "Photo of a koala",
           "author": "Till Niermann",
           "credit": "Photo: Till Niermann, Wikimedia Commons",
           "license": "CC BY 3.0",
@@ -552,9 +552,9 @@
           "page": "https://commons.wikimedia.org/wiki/File:Koala_in_Zoo_Duisburg.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
-          "title": "Photo of a New South Wales koala",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+          "title": "Photo of a koala",
           "author": "Sanjay ach",
           "credit": "Photo: Sanjay ach, Wikimedia Commons",
           "license": "CC BY-SA 3.0",
@@ -616,15 +616,15 @@
       "quoteSource": "Queensland Government",
       "quoteUrl": "https://www.qld.gov.au/environment/plants-animals/conservation/threatened-species/featured-projects/koalas",
       "learnMore": "Queensland koalas often have shorter, silver-gray fur than koalas further south. They live in eucalypt forests and woodlands, feeding on leaves high in gum trees. Hotter, drier summers from climate change are a threat, and so are land clearing and disease like chlamydia. Good news: in 2024, Queensland worked with First Nations people to create a First Nations Koala Action Plan.",
-      "indigenous": "WWF-Australia lists Bundjalung names for the koala, including gula and dunggir. In 2024, Queensland's government and First Nations people developed a First Nations Koala Action Plan together.",
+      "indigenous": "In 2024, Queensland's government and First Nations people developed a First Nations Koala Action Plan together.",
       "indigenousUrl": "https://www.qld.gov.au/environment/plants-animals/conservation/threatened-species/featured-projects/koalas",
       "range": "Queensland, Australia",
       "habitat": "Eucalypt forests and woodlands",
       "photos": [
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
-          "title": "Photo of a Queensland koala",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+          "title": "Photo of a koala",
           "author": "Diliff",
           "credit": "Photo: Diliff, Wikimedia Commons",
           "license": "CC BY-SA 3.0",
@@ -632,9 +632,9 @@
           "page": "https://commons.wikimedia.org/wiki/File:Koala_climbing_tree.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
-          "title": "Photo of a Queensland koala",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+          "title": "Photo of a koala",
           "author": "Till Niermann",
           "credit": "Photo: Till Niermann, Wikimedia Commons",
           "license": "CC BY 3.0",
@@ -642,9 +642,9 @@
           "page": "https://commons.wikimedia.org/wiki/File:Koala_in_Zoo_Duisburg.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
-          "title": "Photo of a Queensland koala",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+          "title": "Photo of a koala",
           "author": "Sanjay ach",
           "credit": "Photo: Sanjay ach, Wikimedia Commons",
           "license": "CC BY-SA 3.0",
@@ -691,7 +691,7 @@
         "asleep hugging a branch"
       ],
       "status": "VU",
-      "statusAuthority": "IUCN Red List (whole species). Victoria's koalas are NOT included in Australia's national Endangered listing.",
+      "statusAuthority": "IUCN Red List (whole species; Victoria's koalas are not on Australia's national Endangered list)",
       "statusLabel": null,
       "statusUrl": "https://www.iucnredlist.org/species/16892/166496779",
       "climate": "one of several",
@@ -707,9 +707,9 @@
       "habitat": "Eucalypt forests and woodlands",
       "photos": [
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
-          "title": "Photo of a Victorian koala",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+          "title": "Photo of a koala",
           "author": "Diliff",
           "credit": "Photo: Diliff, Wikimedia Commons",
           "license": "CC BY-SA 3.0",
@@ -717,9 +717,9 @@
           "page": "https://commons.wikimedia.org/wiki/File:Koala_climbing_tree.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
-          "title": "Photo of a Victorian koala",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+          "title": "Photo of a koala",
           "author": "Till Niermann",
           "credit": "Photo: Till Niermann, Wikimedia Commons",
           "license": "CC BY 3.0",
@@ -727,9 +727,9 @@
           "page": "https://commons.wikimedia.org/wiki/File:Koala_in_Zoo_Duisburg.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
-          "title": "Photo of a Victorian koala",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+          "title": "Photo of a koala",
           "author": "Sanjay ach",
           "credit": "Photo: Sanjay ach, Wikimedia Commons",
           "license": "CC BY-SA 3.0",
@@ -797,9 +797,9 @@
       "habitat": "Eucalypt forests and woodlands",
       "photos": [
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
-          "title": "Photo of a koala mother with joey",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/Koala_climbing_tree.jpg/960px-Koala_climbing_tree.jpg",
+          "title": "Photo of a koala",
           "author": "Diliff",
           "credit": "Photo: Diliff, Wikimedia Commons",
           "license": "CC BY-SA 3.0",
@@ -807,9 +807,9 @@
           "page": "https://commons.wikimedia.org/wiki/File:Koala_climbing_tree.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
-          "title": "Photo of a koala mother with joey",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Koala_in_Zoo_Duisburg.jpg/960px-Koala_in_Zoo_Duisburg.jpg",
+          "title": "Photo of a koala",
           "author": "Till Niermann",
           "credit": "Photo: Till Niermann, Wikimedia Commons",
           "license": "CC BY 3.0",
@@ -817,9 +817,9 @@
           "page": "https://commons.wikimedia.org/wiki/File:Koala_in_Zoo_Duisburg.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
-          "title": "Photo of a koala mother with joey",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Sa-sleeping-koala.JPG/960px-Sa-sleeping-koala.JPG",
+          "title": "Photo of a koala",
           "author": "Sanjay ach",
           "credit": "Photo: Sanjay ach, Wikimedia Commons",
           "license": "CC BY-SA 3.0",
@@ -892,8 +892,8 @@
       "habitat": "Temperate mountain forest with a bamboo understory",
       "photos": [
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Grosser_Panda.JPG/960px-Grosser_Panda.JPG",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Grosser_Panda.JPG/960px-Grosser_Panda.JPG",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Grosser_Panda.JPG/960px-Grosser_Panda.JPG",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Grosser_Panda.JPG/960px-Grosser_Panda.JPG",
           "title": "Photo of a giant panda",
           "author": "J. Patrick Fischer",
           "credit": "Photo: J. Patrick Fischer, Wikimedia Commons",
@@ -912,8 +912,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Lightmatter_panda.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/A_Panda_eating.jpg/960px-A_Panda_eating.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/A_Panda_eating.jpg/960px-A_Panda_eating.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/A_Panda_eating.jpg/960px-A_Panda_eating.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/A_Panda_eating.jpg/960px-A_Panda_eating.jpg",
           "title": "Photo of a giant panda",
           "author": "PhotoStockEditor",
           "credit": "Photo: PhotoStockEditor, Wikimedia Commons",
@@ -982,8 +982,8 @@
       "habitat": "Mountain forest with understory bamboo (e.g. Bashania fargesii)",
       "photos": [
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Qinling_panda.jpg/960px-Qinling_panda.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Qinling_panda.jpg/960px-Qinling_panda.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Qinling_panda.jpg/960px-Qinling_panda.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Qinling_panda.jpg/960px-Qinling_panda.jpg",
           "title": "Photo of a Qinling panda",
           "author": "AilieHM",
           "credit": "Photo: AilieHM, Wikimedia Commons",
@@ -1057,8 +1057,8 @@
       "habitat": "Temperate mountain forest with bamboo, roughly 2,500\u20134,000 m",
       "photos": [
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Red_Panda_%2824986761703%29.jpg/960px-Red_Panda_%2824986761703%29.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Red_Panda_%2824986761703%29.jpg/960px-Red_Panda_%2824986761703%29.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Red_Panda_%2824986761703%29.jpg/960px-Red_Panda_%2824986761703%29.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Red_Panda_%2824986761703%29.jpg/960px-Red_Panda_%2824986761703%29.jpg",
           "title": "Photo of a Himalayan red panda",
           "author": "Mathias Appel",
           "credit": "Photo: Mathias Appel, Wikimedia Commons",
@@ -1067,8 +1067,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Red_Panda_%2824986761703%29.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg/960px-Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg/960px-Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg/960px-Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg/960px-Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg",
           "title": "Photo of a Himalayan red panda",
           "author": "Fiver, der Hellseher",
           "credit": "Photo: Fiver, der Hellseher, Wikimedia Commons",
@@ -1077,8 +1077,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Kleiner_Panda_%28Zoo_K%C3%B6ln%29.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Red_Panda.JPG/960px-Red_Panda.JPG",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Red_Panda.JPG/960px-Red_Panda.JPG",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Red_Panda.JPG/960px-Red_Panda.JPG",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Red_Panda.JPG/960px-Red_Panda.JPG",
           "title": "Photo of a Himalayan red panda",
           "author": "Bernard Landgraf",
           "credit": "Photo: Bernard Landgraf, Wikimedia Commons",
@@ -1136,7 +1136,7 @@
         "asleep curled on a branch with its tail over its face"
       ],
       "status": "EN",
-      "statusAuthority": "IUCN Red List (IUCN treats A. styani as part of Ailurus fulgens, listed EN in 2015; not assessed separately)",
+      "statusAuthority": "IUCN Red List (assessed together with the Himalayan red panda as one Endangered species)",
       "statusLabel": null,
       "statusUrl": "https://www.iucnredlist.org/species/714/110023718",
       "climate": "one of several",
@@ -1227,8 +1227,8 @@
       "habitat": "Arid and semi-arid grasslands and shrublands of the Monte and Patagonian steppe",
       "photos": [
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Patagonian_Maras.jpg/960px-Patagonian_Maras.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Patagonian_Maras.jpg/960px-Patagonian_Maras.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/Patagonian_Maras.jpg/960px-Patagonian_Maras.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/Patagonian_Maras.jpg/960px-Patagonian_Maras.jpg",
           "title": "Photo of a Patagonian mara",
           "author": "Jason Hollinger",
           "credit": "Photo: Jason Hollinger, Wikimedia Commons",
@@ -1237,8 +1237,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Patagonian_Maras.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Dolichotis_patagonum_99386074.jpg/960px-Dolichotis_patagonum_99386074.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Dolichotis_patagonum_99386074.jpg/960px-Dolichotis_patagonum_99386074.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Dolichotis_patagonum_99386074.jpg/960px-Dolichotis_patagonum_99386074.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Dolichotis_patagonum_99386074.jpg/960px-Dolichotis_patagonum_99386074.jpg",
           "title": "Photo of a Patagonian mara",
           "author": "Hugo Hulsberg",
           "credit": "Photo: Hugo Hulsberg, Wikimedia Commons",
@@ -1247,8 +1247,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Dolichotis_patagonum_99386074.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Dolichotis_patagonum_357059670.jpg/960px-Dolichotis_patagonum_357059670.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Dolichotis_patagonum_357059670.jpg/960px-Dolichotis_patagonum_357059670.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Dolichotis_patagonum_357059670.jpg/960px-Dolichotis_patagonum_357059670.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Dolichotis_patagonum_357059670.jpg/960px-Dolichotis_patagonum_357059670.jpg",
           "title": "Photo of a Patagonian mara",
           "author": "Jan Ebr",
           "credit": "Photo: Jan Ebr, Wikimedia Commons",
@@ -1324,7 +1324,7 @@
         {
           "src": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Cavia_intermedia_f825.JPG",
           "url": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Cavia_intermedia_f825.JPG",
-          "title": "Photo of a Santa Catarina's guinea pig",
+          "title": "Photo of Santa Catarina's guinea pig",
           "author": "Carlos H. Salvador",
           "credit": "Photo: Carlos H. Salvador, Wikimedia Commons",
           "license": "Public domain",
@@ -1392,8 +1392,8 @@
       "habitat": "Lowland rainforest understory with heliconia plants, sea level to about 700 m",
       "photos": [
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Ectophylla_alba_Costa_Rica.jpg/960px-Ectophylla_alba_Costa_Rica.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Ectophylla_alba_Costa_Rica.jpg/960px-Ectophylla_alba_Costa_Rica.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Ectophylla_alba_Costa_Rica.jpg/960px-Ectophylla_alba_Costa_Rica.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Ectophylla_alba_Costa_Rica.jpg/960px-Ectophylla_alba_Costa_Rica.jpg",
           "title": "Photo of a Honduran white bat",
           "author": "Leyo",
           "credit": "Photo: Leyo, Wikimedia Commons",
@@ -1402,8 +1402,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Ectophylla_alba_Costa_Rica.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Honduran_White_Bat_%2849549335098%29.jpg/960px-Honduran_White_Bat_%2849549335098%29.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Honduran_White_Bat_%2849549335098%29.jpg/960px-Honduran_White_Bat_%2849549335098%29.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Honduran_White_Bat_%2849549335098%29.jpg/960px-Honduran_White_Bat_%2849549335098%29.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Honduran_White_Bat_%2849549335098%29.jpg/960px-Honduran_White_Bat_%2849549335098%29.jpg",
           "title": "Photo of a Honduran white bat",
           "author": "Charlie Jackson",
           "credit": "Photo: Charlie Jackson, Wikimedia Commons",
@@ -1492,8 +1492,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:P._poliocephalus.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Grey_headed_flying_fox_-_taking_off_-_AndrewMercer_IMG41558.jpg/960px-Grey_headed_flying_fox_-_taking_off_-_AndrewMercer_IMG41558.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Grey_headed_flying_fox_-_taking_off_-_AndrewMercer_IMG41558.jpg/960px-Grey_headed_flying_fox_-_taking_off_-_AndrewMercer_IMG41558.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Grey_headed_flying_fox_-_taking_off_-_AndrewMercer_IMG41558.jpg/960px-Grey_headed_flying_fox_-_taking_off_-_AndrewMercer_IMG41558.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Grey_headed_flying_fox_-_taking_off_-_AndrewMercer_IMG41558.jpg/960px-Grey_headed_flying_fox_-_taking_off_-_AndrewMercer_IMG41558.jpg",
           "title": "Photo of a grey-headed flying-fox",
           "author": "Andrew Mercer",
           "credit": "Photo: Andrew Mercer, Wikimedia Commons",
@@ -1502,8 +1502,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Grey_headed_flying_fox_-_taking_off_-_AndrewMercer_IMG41558.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Pteropus_poliocephalus_DL.jpg/960px-Pteropus_poliocephalus_DL.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Pteropus_poliocephalus_DL.jpg/960px-Pteropus_poliocephalus_DL.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Pteropus_poliocephalus_DL.jpg/960px-Pteropus_poliocephalus_DL.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Pteropus_poliocephalus_DL.jpg/960px-Pteropus_poliocephalus_DL.jpg",
           "title": "Photo of a grey-headed flying-fox",
           "author": "DmytroLeontyev",
           "credit": "Photo: DmytroLeontyev, Wikimedia Commons",
@@ -1592,8 +1592,8 @@
       "habitat": "Forests and fields; roosts alone or in pairs under leaves",
       "photos": [
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Kerivoula_picta_1.jpg/960px-Kerivoula_picta_1.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Kerivoula_picta_1.jpg/960px-Kerivoula_picta_1.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d9/Kerivoula_picta_1.jpg/960px-Kerivoula_picta_1.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d9/Kerivoula_picta_1.jpg/960px-Kerivoula_picta_1.jpg",
           "title": "Photo of a painted bat (painted woolly bat)",
           "author": "Abu Hamas",
           "credit": "Photo: Abu Hamas, Wikimedia Commons",
@@ -1602,8 +1602,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Kerivoula_picta_1.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Kerivoula_picta_2.jpg/960px-Kerivoula_picta_2.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Kerivoula_picta_2.jpg/960px-Kerivoula_picta_2.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Kerivoula_picta_2.jpg/960px-Kerivoula_picta_2.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Kerivoula_picta_2.jpg/960px-Kerivoula_picta_2.jpg",
           "title": "Photo of a painted bat (painted woolly bat)",
           "author": "Abu Hamas",
           "credit": "Photo: Abu Hamas, Wikimedia Commons",
@@ -1687,8 +1687,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Pteropus_conspicillatus_with_baby.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Pteropus_conspicillatus_276113789.jpg/960px-Pteropus_conspicillatus_276113789.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Pteropus_conspicillatus_276113789.jpg/960px-Pteropus_conspicillatus_276113789.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Pteropus_conspicillatus_276113789.jpg/960px-Pteropus_conspicillatus_276113789.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Pteropus_conspicillatus_276113789.jpg/960px-Pteropus_conspicillatus_276113789.jpg",
           "title": "Photo of a spectacled flying-fox",
           "author": "Kai Squires",
           "credit": "Photo: Kai Squires, Wikimedia Commons",
@@ -1697,8 +1697,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Pteropus_conspicillatus_276113789.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Spectacled_flying_foxes_%28Pteropus_conspicillatus%29_-_male%2C_female_%26_her_young.jpg/960px-Spectacled_flying_foxes_%28Pteropus_conspicillatus%29_-_male%2C_female_%26_her_young.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Spectacled_flying_foxes_%28Pteropus_conspicillatus%29_-_male%2C_female_%26_her_young.jpg/960px-Spectacled_flying_foxes_%28Pteropus_conspicillatus%29_-_male%2C_female_%26_her_young.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Spectacled_flying_foxes_%28Pteropus_conspicillatus%29_-_male%2C_female_%26_her_young.jpg/960px-Spectacled_flying_foxes_%28Pteropus_conspicillatus%29_-_male%2C_female_%26_her_young.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Spectacled_flying_foxes_%28Pteropus_conspicillatus%29_-_male%2C_female_%26_her_young.jpg/960px-Spectacled_flying_foxes_%28Pteropus_conspicillatus%29_-_male%2C_female_%26_her_young.jpg",
           "title": "Photo of a spectacled flying-fox",
           "author": "Justin Welbergen",
           "credit": "Photo: Justin Welbergen, Wikimedia Commons",
@@ -1777,8 +1777,8 @@
       "habitat": "Forests, bamboo thickets, mangrove swamps, high grasslands and rivers",
       "photos": [
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Ophiophagus_hannah_381373252.jpg/960px-Ophiophagus_hannah_381373252.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Ophiophagus_hannah_381373252.jpg/960px-Ophiophagus_hannah_381373252.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Ophiophagus_hannah_381373252.jpg/960px-Ophiophagus_hannah_381373252.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Ophiophagus_hannah_381373252.jpg/960px-Ophiophagus_hannah_381373252.jpg",
           "title": "Photo of a king cobra (Northern king cobra)",
           "author": "Max Tibby",
           "credit": "Photo: Max Tibby, Wikimedia Commons",
@@ -1787,8 +1787,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Ophiophagus_hannah_381373252.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Ophiophagus-hannah-kaeng-krachan-national-park.jpg/960px-Ophiophagus-hannah-kaeng-krachan-national-park.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Ophiophagus-hannah-kaeng-krachan-national-park.jpg/960px-Ophiophagus-hannah-kaeng-krachan-national-park.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/Ophiophagus-hannah-kaeng-krachan-national-park.jpg/960px-Ophiophagus-hannah-kaeng-krachan-national-park.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/Ophiophagus-hannah-kaeng-krachan-national-park.jpg/960px-Ophiophagus-hannah-kaeng-krachan-national-park.jpg",
           "title": "Photo of a king cobra (Northern king cobra)",
           "author": "Rushenb",
           "credit": "Photo: Rushenb, Wikimedia Commons",
@@ -1797,8 +1797,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Ophiophagus-hannah-kaeng-krachan-national-park.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/King_Cobra_045.jpg/960px-King_Cobra_045.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/King_Cobra_045.jpg/960px-King_Cobra_045.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f4/King_Cobra_045.jpg/960px-King_Cobra_045.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f4/King_Cobra_045.jpg/960px-King_Cobra_045.jpg",
           "title": "Photo of a king cobra (Northern king cobra)",
           "author": "Ltshears",
           "credit": "Photo: Ltshears, Wikimedia Commons",
@@ -1867,8 +1867,8 @@
       "habitat": "Dry scrub and rocky ground on tiny limestone islets",
       "photos": [
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Alsophis_antiguae_32762698.jpg/960px-Alsophis_antiguae_32762698.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Alsophis_antiguae_32762698.jpg/960px-Alsophis_antiguae_32762698.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Alsophis_antiguae_32762698.jpg/960px-Alsophis_antiguae_32762698.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Alsophis_antiguae_32762698.jpg/960px-Alsophis_antiguae_32762698.jpg",
           "title": "Photo of an Antiguan racer",
           "author": "Louis Imbeau",
           "credit": "Photo: Louis Imbeau, Wikimedia Commons",
@@ -1877,8 +1877,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Alsophis_antiguae_32762698.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Alsophis_antiguae_32762776.jpg/960px-Alsophis_antiguae_32762776.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Alsophis_antiguae_32762776.jpg/960px-Alsophis_antiguae_32762776.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Alsophis_antiguae_32762776.jpg/960px-Alsophis_antiguae_32762776.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Alsophis_antiguae_32762776.jpg/960px-Alsophis_antiguae_32762776.jpg",
           "title": "Photo of an Antiguan racer",
           "author": "Louis Imbeau",
           "credit": "Photo: Louis Imbeau, Wikimedia Commons",
@@ -2022,8 +2022,8 @@
       "habitat": "Freshwater ponds, marshes and nearby grassy uplands",
       "photos": [
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg/960px-Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg/960px-Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg/960px-Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg/960px-Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg",
           "title": "Photo of a San Francisco garter snake",
           "author": "Taka",
           "credit": "Photo: Taka, Wikimedia Commons",
@@ -2032,8 +2032,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Thamnophis_sirtalis_tetrataenia_%282005_10_16%29_-_uitsnede.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Thamnophis_sirtalis_tetrataenia_070901.jpg/960px-Thamnophis_sirtalis_tetrataenia_070901.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Thamnophis_sirtalis_tetrataenia_070901.jpg/960px-Thamnophis_sirtalis_tetrataenia_070901.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Thamnophis_sirtalis_tetrataenia_070901.jpg/960px-Thamnophis_sirtalis_tetrataenia_070901.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Thamnophis_sirtalis_tetrataenia_070901.jpg/960px-Thamnophis_sirtalis_tetrataenia_070901.jpg",
           "title": "Photo of a San Francisco garter snake",
           "author": "BS Thurner Hof",
           "credit": "Photo: BS Thurner Hof, Wikimedia Commons",
@@ -2107,8 +2107,8 @@
       "habitat": "Streams in mountain rainforest and cloud forest, wet and dry forest streams",
       "photos": [
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Atelopus_zeteki1.jpg/960px-Atelopus_zeteki1.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Atelopus_zeteki1.jpg/960px-Atelopus_zeteki1.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Atelopus_zeteki1.jpg/960px-Atelopus_zeteki1.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Atelopus_zeteki1.jpg/960px-Atelopus_zeteki1.jpg",
           "title": "Photo of a Panamanian golden frog",
           "author": "Brian Gratwicke",
           "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
@@ -2117,8 +2117,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Atelopus_zeteki1.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Atelopus_zeteki_2_-_Buffalo_Zoo.jpg/960px-Atelopus_zeteki_2_-_Buffalo_Zoo.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Atelopus_zeteki_2_-_Buffalo_Zoo.jpg/960px-Atelopus_zeteki_2_-_Buffalo_Zoo.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/Atelopus_zeteki_2_-_Buffalo_Zoo.jpg/960px-Atelopus_zeteki_2_-_Buffalo_Zoo.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/Atelopus_zeteki_2_-_Buffalo_Zoo.jpg/960px-Atelopus_zeteki_2_-_Buffalo_Zoo.jpg",
           "title": "Photo of a Panamanian golden frog",
           "author": "Dave Pape",
           "credit": "Photo: Dave Pape, Wikimedia Commons",
@@ -2127,8 +2127,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Atelopus_zeteki_2_-_Buffalo_Zoo.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Atelopus_zeteki01b.jpg/960px-Atelopus_zeteki01b.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Atelopus_zeteki01b.jpg/960px-Atelopus_zeteki01b.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Atelopus_zeteki01b.jpg/960px-Atelopus_zeteki01b.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Atelopus_zeteki01b.jpg/960px-Atelopus_zeteki01b.jpg",
           "title": "Photo of a Panamanian golden frog",
           "author": "Brian Gratwicke",
           "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
@@ -2196,7 +2196,7 @@
       "statusUrl": "https://amphibiaweb.org/species/88",
       "climate": "one of several",
       "quote": "linked to global climate change have been the leading cause of decline",
-      "homeSentence": 'Harlequin frogs are Critically Endangered; Arizona State University writes that changes in weather and the spread of a frog fungus "linked to global climate change have been the leading cause of decline."',
+      "homeSentence": 'Harlequin frogs are Critically Endangered; Arizona State University writes that changes in weather and the spread of a frog fungus "linked to global climate change have been the leading cause of decline," though scientists are still studying that link.',
       "kidSentence": "Harlequin frogs caught a frog sickness. Changing weather may have helped it spread.",
       "quoteSource": "Arizona State University",
       "quoteUrl": "https://ke.news.prod.rtd.asu.edu/2016/10/12/help-save-clown-frog",
@@ -2207,8 +2207,8 @@
       "habitat": "Rocky streams in humid mountain and foothill forest",
       "photos": [
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Atelopus_varius.jpg/960px-Atelopus_varius.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Atelopus_varius.jpg/960px-Atelopus_varius.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/50/Atelopus_varius.jpg/960px-Atelopus_varius.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/50/Atelopus_varius.jpg/960px-Atelopus_varius.jpg",
           "title": "Photo of a variable harlequin frog",
           "author": "Brian Gratwicke",
           "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
@@ -2217,8 +2217,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Atelopus_varius.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Atelopus_varius_1.jpg/960px-Atelopus_varius_1.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Atelopus_varius_1.jpg/960px-Atelopus_varius_1.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Atelopus_varius_1.jpg/960px-Atelopus_varius_1.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Atelopus_varius_1.jpg/960px-Atelopus_varius_1.jpg",
           "title": "Photo of a variable harlequin frog",
           "author": "Brian Gratwicke",
           "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
@@ -2227,8 +2227,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Atelopus_varius_1.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Atelopus_varius_%28captive-bred_for_release%29_-_38249146744.jpg/960px-Atelopus_varius_%28captive-bred_for_release%29_-_38249146744.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Atelopus_varius_%28captive-bred_for_release%29_-_38249146744.jpg/960px-Atelopus_varius_%28captive-bred_for_release%29_-_38249146744.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Atelopus_varius_%28captive-bred_for_release%29_-_38249146744.jpg/960px-Atelopus_varius_%28captive-bred_for_release%29_-_38249146744.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Atelopus_varius_%28captive-bred_for_release%29_-_38249146744.jpg/960px-Atelopus_varius_%28captive-bred_for_release%29_-_38249146744.jpg",
           "title": "Photo of a variable harlequin frog",
           "author": "Brian Gratwicke",
           "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
@@ -2297,8 +2297,8 @@
       "habitat": "Humid pre-montane rainforest on mountain slopes, about 440 to 1,600 m",
       "photos": [
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Hylomantis_lemur_-_Lemur_leaf_frog.jpg/960px-Hylomantis_lemur_-_Lemur_leaf_frog.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Hylomantis_lemur_-_Lemur_leaf_frog.jpg/960px-Hylomantis_lemur_-_Lemur_leaf_frog.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Hylomantis_lemur_-_Lemur_leaf_frog.jpg/960px-Hylomantis_lemur_-_Lemur_leaf_frog.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Hylomantis_lemur_-_Lemur_leaf_frog.jpg/960px-Hylomantis_lemur_-_Lemur_leaf_frog.jpg",
           "title": "Photo of a lemur leaf frog",
           "author": "Brian Gratwicke",
           "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
@@ -2307,8 +2307,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Hylomantis_lemur_-_Lemur_leaf_frog.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Hylomantis_lemur_-_Lemur_leaf_frog_%2812666880214%29.jpg/960px-Hylomantis_lemur_-_Lemur_leaf_frog_%2812666880214%29.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Hylomantis_lemur_-_Lemur_leaf_frog_%2812666880214%29.jpg/960px-Hylomantis_lemur_-_Lemur_leaf_frog_%2812666880214%29.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Hylomantis_lemur_-_Lemur_leaf_frog_%2812666880214%29.jpg/960px-Hylomantis_lemur_-_Lemur_leaf_frog_%2812666880214%29.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Hylomantis_lemur_-_Lemur_leaf_frog_%2812666880214%29.jpg/960px-Hylomantis_lemur_-_Lemur_leaf_frog_%2812666880214%29.jpg",
           "title": "Photo of a lemur leaf frog",
           "author": "Brian Gratwicke",
           "credit": "Photo: Brian Gratwicke, Wikimedia Commons",
@@ -2317,8 +2317,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Hylomantis_lemur_-_Lemur_leaf_frog_%2812666880214%29.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/Agalychnis_lemur_253121538.jpg/960px-Agalychnis_lemur_253121538.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/Agalychnis_lemur_253121538.jpg/960px-Agalychnis_lemur_253121538.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Agalychnis_lemur_253121538.jpg/960px-Agalychnis_lemur_253121538.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Agalychnis_lemur_253121538.jpg/960px-Agalychnis_lemur_253121538.jpg",
           "title": "Photo of a lemur leaf frog",
           "author": "Paul Prior",
           "credit": "Photo: Paul Prior, Wikimedia Commons",
@@ -2371,7 +2371,7 @@
       "statusUrl": "https://amphibiaweb.org/species/614",
       "climate": "unclear",
       "quote": "suffered dramatic population declines with the emergence of the amphibian chytrid fungus",
-      "homeSentence": 'Vulnerable mostly from disease, the blue-sided leaf frog "suffered dramatic population declines with the emergence of the amphibian chytrid fungus" (Reptiles & Amphibians journal).',
+      "homeSentence": 'The blue-sided leaf frog is Vulnerable, mostly from disease: it "suffered dramatic population declines with the emergence of the amphibian chytrid fungus" (Reptiles & Amphibians journal).',
       "kidSentence": "Blue-sided leaf frogs have orange eyes. A frog sickness made their numbers drop a lot.",
       "quoteSource": "Reptiles & Amphibians journal",
       "quoteUrl": "https://journals.ku.edu/reptilesandamphibians/article/download/15604/14032/36261",
@@ -2382,8 +2382,8 @@
       "habitat": "Riverside forests, coffee farms and urban green spaces in mountains and valleys",
       "photos": [
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Golden-eyed_tree_frog_%28Agalychnis_annae%29.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Golden-eyed_tree_frog_%28Agalychnis_annae%29.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Golden-eyed_tree_frog_%28Agalychnis_annae%29.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Golden-eyed_tree_frog_%28Agalychnis_annae%29.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29.jpg",
           "title": "Photo of a blue-sided leaf frog",
           "author": "Charles J. Sharp",
           "credit": "Photo: Charles J. Sharp, Wikimedia Commons",
@@ -2392,8 +2392,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Golden-eyed_tree_frog_%28Agalychnis_annae%29.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Golden-eyed_tree_frog_%28Agalychnis_annae%29_1.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29_1.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Golden-eyed_tree_frog_%28Agalychnis_annae%29_1.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29_1.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/Golden-eyed_tree_frog_%28Agalychnis_annae%29_1.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29_1.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/Golden-eyed_tree_frog_%28Agalychnis_annae%29_1.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29_1.jpg",
           "title": "Photo of a blue-sided leaf frog",
           "author": "Charles J. Sharp",
           "credit": "Photo: Charles J. Sharp, Wikimedia Commons",
@@ -2402,8 +2402,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Golden-eyed_tree_frog_%28Agalychnis_annae%29_1.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Golden-eyed_tree_frog_%28Agalychnis_annae%29_2.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29_2.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Golden-eyed_tree_frog_%28Agalychnis_annae%29_2.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29_2.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Golden-eyed_tree_frog_%28Agalychnis_annae%29_2.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29_2.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Golden-eyed_tree_frog_%28Agalychnis_annae%29_2.jpg/960px-Golden-eyed_tree_frog_%28Agalychnis_annae%29_2.jpg",
           "title": "Photo of a blue-sided leaf frog",
           "author": "Charles J. Sharp",
           "credit": "Photo: Charles J. Sharp, Wikimedia Commons",
@@ -2450,15 +2450,15 @@
       "kidSentence": "These tiny poison frogs need rainforest. Losing forest and being caught as pets are risks.",
       "quoteSource": "Amphibian Conservation Needs Assessment (conservationneeds.org)",
       "quoteUrl": "https://conservationneeds.org/assessment/5285",
-      "learnMore": "The Golfodulcean poison frog is a tiny black frog with bright stripes and blue-green speckled legs. It lives only in rainforest near Golfo Dulce in southern Costa Rica, hopping through leaf litter by streams. Its colors warn animals not to eat it, and dads carry tadpoles to water. Forest loss and pet collecting, not climate change, are its main dangers. Good news: scientists used satellite maps and citizen science to find places for it.",
+      "learnMore": "The Golfodulcean poison frog is a tiny black frog with bright stripes and blue-green speckled legs. It lives only in rainforest near Golfo Dulce in southern Costa Rica, hopping through leaf litter by streams. Its colors warn animals not to eat it, and dads carry tadpoles to water. Forest loss and pet collecting, not climate change, are its main dangers. Good news: scientists used satellite maps and citizen science to find where it lives.",
       "indigenous": null,
       "indigenousUrl": null,
       "range": "Southern Pacific rainforest of Costa Rica (Golfo Dulce region)",
       "habitat": "Leaf litter of forested valleys with streams",
       "photos": [
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Phyllobates_vittatus_206894368.jpg/960px-Phyllobates_vittatus_206894368.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Phyllobates_vittatus_206894368.jpg/960px-Phyllobates_vittatus_206894368.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/Phyllobates_vittatus_206894368.jpg/960px-Phyllobates_vittatus_206894368.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/Phyllobates_vittatus_206894368.jpg/960px-Phyllobates_vittatus_206894368.jpg",
           "title": "Photo of a Golfodulcean poison frog",
           "author": "Luke Padon",
           "credit": "Photo: Luke Padon, Wikimedia Commons",
@@ -2467,8 +2467,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Phyllobates_vittatus_206894368.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Golfo_Dulce_Poison_Dart_Frog.jpg/960px-Golfo_Dulce_Poison_Dart_Frog.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Golfo_Dulce_Poison_Dart_Frog.jpg/960px-Golfo_Dulce_Poison_Dart_Frog.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Golfo_Dulce_Poison_Dart_Frog.jpg/960px-Golfo_Dulce_Poison_Dart_Frog.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Golfo_Dulce_Poison_Dart_Frog.jpg/960px-Golfo_Dulce_Poison_Dart_Frog.jpg",
           "title": "Photo of a Golfodulcean poison frog",
           "author": "Celloc85",
           "credit": "Photo: Celloc85, Wikimedia Commons",
@@ -2532,8 +2532,8 @@
       "habitat": "Formerly Guam's forests; nests in holes dug in decaying trees",
       "photos": [
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Guam_Micronesian_Kingfisher_at_Bronx_Zoo-8-4c.jpg/960px-Guam_Micronesian_Kingfisher_at_Bronx_Zoo-8-4c.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Guam_Micronesian_Kingfisher_at_Bronx_Zoo-8-4c.jpg/960px-Guam_Micronesian_Kingfisher_at_Bronx_Zoo-8-4c.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Guam_Micronesian_Kingfisher_at_Bronx_Zoo-8-4c.jpg/960px-Guam_Micronesian_Kingfisher_at_Bronx_Zoo-8-4c.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Guam_Micronesian_Kingfisher_at_Bronx_Zoo-8-4c.jpg/960px-Guam_Micronesian_Kingfisher_at_Bronx_Zoo-8-4c.jpg",
           "title": "Photo of a sihek (Guam kingfisher)",
           "author": "Snowmanradio (derivative work)",
           "credit": "Photo: Snowmanradio (derivative work), Wikimedia Commons",
@@ -2542,8 +2542,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Guam_Micronesian_Kingfisher_at_Bronx_Zoo-8-4c.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Milwaukee_County_Zoo_August_2022_139_%28Guam_kingfisher%29.jpg/960px-Milwaukee_County_Zoo_August_2022_139_%28Guam_kingfisher%29.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Milwaukee_County_Zoo_August_2022_139_%28Guam_kingfisher%29.jpg/960px-Milwaukee_County_Zoo_August_2022_139_%28Guam_kingfisher%29.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/Milwaukee_County_Zoo_August_2022_139_%28Guam_kingfisher%29.jpg/960px-Milwaukee_County_Zoo_August_2022_139_%28Guam_kingfisher%29.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/Milwaukee_County_Zoo_August_2022_139_%28Guam_kingfisher%29.jpg/960px-Milwaukee_County_Zoo_August_2022_139_%28Guam_kingfisher%29.jpg",
           "title": "Photo of a sihek (Guam kingfisher)",
           "author": "Michael Barera",
           "credit": "Photo: Michael Barera, Wikimedia Commons",
@@ -2617,8 +2617,8 @@
       "habitat": "Formerly \u02BB\u014Dhi\u02BBa-koa forests; release site on Haleakal\u0101's slopes, Maui",
       "photos": [
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Corvus_hawaiiensis_FWS.jpg/960px-Corvus_hawaiiensis_FWS.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Corvus_hawaiiensis_FWS.jpg/960px-Corvus_hawaiiensis_FWS.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Corvus_hawaiiensis_FWS.jpg/960px-Corvus_hawaiiensis_FWS.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Corvus_hawaiiensis_FWS.jpg/960px-Corvus_hawaiiensis_FWS.jpg",
           "title": "Photo of an \u02BBalal\u0101 (Hawaiian crow)",
           "author": "U.S. Fish and Wildlife Service",
           "credit": "Photo: U.S. Fish and Wildlife Service, Wikimedia Commons",
@@ -2627,8 +2627,8 @@
           "page": "https://commons.wikimedia.org/wiki/File:Corvus_hawaiiensis_FWS.jpg"
         },
         {
-          "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Hawaiian_Crow_-_DPLA_-_f9167ae019c7b03468dd1ec4a2a62375.jpg/960px-Hawaiian_Crow_-_DPLA_-_f9167ae019c7b03468dd1ec4a2a62375.jpg",
-          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Hawaiian_Crow_-_DPLA_-_f9167ae019c7b03468dd1ec4a2a62375.jpg/960px-Hawaiian_Crow_-_DPLA_-_f9167ae019c7b03468dd1ec4a2a62375.jpg",
+          "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Hawaiian_Crow_-_DPLA_-_f9167ae019c7b03468dd1ec4a2a62375.jpg/960px-Hawaiian_Crow_-_DPLA_-_f9167ae019c7b03468dd1ec4a2a62375.jpg",
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Hawaiian_Crow_-_DPLA_-_f9167ae019c7b03468dd1ec4a2a62375.jpg/960px-Hawaiian_Crow_-_DPLA_-_f9167ae019c7b03468dd1ec4a2a62375.jpg",
           "title": "Photo of an \u02BBalal\u0101 (Hawaiian crow)",
           "author": "U.S. Fish and Wildlife Service",
           "credit": "Photo: U.S. Fish and Wildlife Service, Wikimedia Commons",
@@ -3314,22 +3314,12 @@
       paper: 0.6
     },
     {
-      id: "nature",
-      name: "Nature film",
-      about: "Sharp and smooth, like a wildlife film.",
-      fps: 60,
-      pic: "blur(1.3px) saturate(1.1) contrast(1.06)",
-      canvas: () => "contrast(1.08) saturate(1.08) drop-shadow(0 2px 3px rgba(0,0,0,.34))",
-      boil: 0,
-      paper: 0
-    },
-    {
       id: "photo",
-      name: "Real photos",
-      about: "Real photos from Wikimedia Commons, cut out. Credits are in Learn more.",
+      name: "Lifelike",
+      about: "Lifelike pictures of each animal and its home, made for this app.",
       fps: 60,
       pic: "",
-      canvas: () => "drop-shadow(0 2px 2.5px rgba(0,0,0,.36))",
+      canvas: () => "drop-shadow(0 1px 1.5px rgba(0,0,0,.2))",
       boil: 0,
       paper: 0,
       set: "photo"
@@ -3356,7 +3346,7 @@
       paper: 0.35
     }
   ];
-  var artStyle = (id) => ART_STYLES.find((s) => s.id === id) || ART_STYLES[0];
+  var artStyle = (id) => ART_STYLES.find((s) => s.id === (id === "nature" ? "photo" : id)) || ART_STYLES[0];
   var SVG = `<svg id="wfArtDefs" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
 <filter id="wf-wash" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB">
   <feTurbulence type="fractalNoise" baseFrequency=".012" numOctaves="3" seed="4" result="n"/>
@@ -4251,15 +4241,22 @@ ${[0, 1, 2].map((i) => `
     }
     update(dt) {
       this.step += Math.abs(this.ch.vx) * dt / (this.ch.size * 0.3) + (this.ch.airborne && this.ch.move === "fly" ? dt * 4 : 0);
-      this.top = 230;
+      this.top = this.ch.photo && this.ch.sheet.ok ? this.ch.photoBox().h : 230;
     }
     draw(ctx) {
       const ch = this.ch, moving = Math.abs(ch.vx) > 2 || ch.airborne;
       const cell = ch.asleep > 0.5 ? 5 : moving ? Math.floor(this.step) % 2 ? 2 : 1 : ch.accessoryOn ? ch.restCell : 0;
       if (ch.photo) {
+        const snake = ch.shape === "snake", a = ch.asleep, ground = !ch.airborne, sp = clamp(Math.abs(ch.vx) / (ch.pace * 0.5 + 1e-6), 0, 1);
         ctx.save();
-        if (moving) ctx.rotate(Math.sin(this.step * Math.PI) * 0.045);
-        if (ch.asleep > 0.5) ctx.scale(1.03, 0.94);
+        if (ch.hover) ctx.translate(0, Math.sin(ch.t * 2.4 + ch.seedPhase) * 5);
+        else if (ground && !snake) ctx.translate(0, -Math.abs(Math.sin(this.step * Math.PI)) * 5 * sp);
+        let rot = ch.nod * 0.14;
+        if (ground && !snake) rot += (Math.sin(this.step * Math.PI) * 0.03 + 0.03) * sp;
+        if (ch.airborne && !ch.flyer) rot += clamp(-ch.vy / (ch.g * 0.35 + 1e-6), -1, 1) * 0.14;
+        ctx.rotate(rot);
+        const breathe = Math.sin(ch.t * ch.breathRate + ch.seedPhase) * 0.012, slither = snake ? Math.sin(this.step * TAU) * 0.03 * sp : 0, flap = ch.hover ? Math.sin(ch.t * 11) * 0.035 : 0;
+        ctx.scale((1 + 0.03 * a) * (1 + slither), (1 - 0.06 * a) * (1 + breathe + flap));
         ch.drawCell(ctx, 0, 1);
         ctx.restore();
         return;
@@ -4267,6 +4264,7 @@ ${[0, 1, 2].map((i) => `
       ch.drawCell(ctx, cell, 1);
     }
   };
+  var PHOTO_BOX = { any: [1, 0.72], frog: [1, 0.6], bird: [1, 0.62], bat: [1, 1], snake: [1.7, 0.72] };
   var BODIES = { quad: QuadBody, frog: FrogBody, bat: FlyerBody, bird: FlyerBody, snake: SnakeBody };
   var Character = class {
     constructor(world, spec) {
@@ -4290,6 +4288,9 @@ ${[0, 1, 2].map((i) => `
       const rig = !this.photo && world.rigs && world.rigs[spec.id];
       this.rig = rig || { plan: "sprite", parts: {} };
       this.partsPic = rig ? picture(world.base + spec.id + "-parts.webp") : { ok: false };
+      this.shape = world.rigs && world.rigs[spec.id] && world.rigs[spec.id].plan || this.rig.plan;
+      this.hover = this.photo && this.shape === "bat";
+      if (this.photo && this.shape === "bird") this.move = "hop";
       this.roost = spec.roost || null;
       this.x = spec.x;
       this.y = 0;
@@ -4348,6 +4349,10 @@ ${[0, 1, 2].map((i) => `
       this.hangHeight = this.roost ? this.roost.h : size * 1.05;
       if (this.hung) {
         this.perchY = this.hangHeight - (this.body.legL * 0.7 + this.body.bw * 0.5) * this.k;
+        if (!this.airborne) this.y = this.perchY;
+      }
+      if (this.hover) {
+        this.perchY = size * 0.4;
         if (!this.airborne) this.y = this.perchY;
       }
     }
@@ -4416,7 +4421,7 @@ ${[0, 1, 2].map((i) => `
       this.wait = (2.5 + this.rand() * 4) / (fx.sleepy ? 0.8 : 1);
     }
     act(what) {
-      const jumps = !this.flyer && this.rig.plan !== "snake";
+      const jumps = !this.flyer && this.shape !== "snake";
       if (what === "hop" && jumps) this.dropAccessory();
       if (what === "sleep") {
         this.setState("sleep");
@@ -4429,20 +4434,20 @@ ${[0, 1, 2].map((i) => `
       } else if (what === "eat" || what === "special") {
         this.setState(what);
         this.hold = 4;
-        this.pose = this.body.sprite ? { cell: what === "eat" ? 3 : 4 } : null;
+        this.pose = this.body.sprite && !this.photo ? { cell: what === "eat" ? 3 : 4 } : null;
       } else {
         this.setState("rest");
       }
     }
     jump(power) {
-      if (!this.airborne && !this.flyer && this.rig.plan !== "snake") {
+      if (!this.airborne && !this.flyer && this.shape !== "snake") {
         this.vy = this.g * 0.33 * power;
         this.airborne = true;
         this.squash.v = 3;
       }
     }
     poke() {
-      if (!this.flyer && this.rig.plan !== "snake") this.dropAccessory();
+      if (!this.flyer && this.shape !== "snake") this.dropAccessory();
       if (this.state === "sleep") {
         this.setState("rest");
         this.pose = null;
@@ -4468,6 +4473,15 @@ ${[0, 1, 2].map((i) => `
     perform() {
       const plan = this.rig.plan, eat = this.state === "eat", t = this.stateT, b = this.body;
       const beat = (every) => Math.floor(t / every) !== Math.floor((t - STEP) / every);
+      if (this.photo) {
+        if (eat) {
+          if (beat(0.8)) this.nod = 0.5;
+        } else if (beat(1.3)) {
+          this.squash.v = 3;
+          this.nod = -0.4;
+        }
+        return;
+      }
       if (plan === "quad") {
         if (eat) this.sniff = 0.3;
         else {
@@ -4520,6 +4534,15 @@ ${[0, 1, 2].map((i) => `
       if (this.fidT > 0) return;
       const r = this.rand(), plan = this.rig.plan, b = this.body;
       this.fidT = 1.1 + this.rand() * 2.2;
+      if (this.photo) {
+        if (r < 0.4) this.nod = 0.35;
+        else if (r < 0.7) this.squash.v = 1.6;
+        else if (r < 0.9) {
+          this.lookBias = this.rand() < 0.5 ? -1 : 1;
+          this.lookHold = 1;
+        } else if (!this.flyer && this.shape !== "snake") this.jump(0.18);
+        return;
+      }
       if (plan === "quad") {
         if (r < 0.28) {
           this.lookBias = (this.rand() < 0.5 ? -1 : 1) * (0.5 + this.rand() * 0.5);
@@ -4646,11 +4669,11 @@ ${[0, 1, 2].map((i) => `
       this.squash.v = 2.5;
     }
     fly(dt, p, want, arrived) {
-      const perchY = this.hung ? this.perchY : 0, cruise = this.size * 1.05;
+      const perchY = this.hung || this.hover ? this.perchY : 0, cruise = this.size * 1.05;
       if (p && !arrived) {
         if (!this.airborne) {
           this.airborne = true;
-          this.vy = this.hung ? -this.size * 0.6 : this.size * 1.6;
+          this.vy = this.hung ? -this.size * 0.6 : this.hover ? this.size * 0.4 : this.size * 1.6;
           this.trip = Math.max(Math.abs(p.x - this.x), 1);
         }
         const dist = Math.abs(p.x - this.x), near = clamp(dist / (this.size * 1.4), 0, 1);
@@ -4701,7 +4724,7 @@ ${[0, 1, 2].map((i) => `
       this.pose = null;
     }
     runTrick(dt) {
-      const k = this.trick, w = this.world, jumps = !this.flyer && this.rig.plan !== "snake";
+      const k = this.trick, w = this.world, jumps = !this.flyer && this.shape !== "snake";
       k.t += dt;
       const beat = (times) => {
         let n = -1;
@@ -4781,7 +4804,7 @@ ${[0, 1, 2].map((i) => `
       }
       const resting = this.state === "rest" && !this.plan && !this.airborne && !this.trick;
       if (resting) this.fidget(dt);
-      const acting = !this.body.sprite && (this.state === "eat" || this.state === "special") && !this.airborne;
+      const acting = (!this.body.sprite || this.photo) && (this.state === "eat" || this.state === "special") && !this.airborne;
       if (acting) this.perform();
       for (const key of ["sniff", "sit", "scratch", "gulp", "stretch", "reachT", "peck", "wingStretch", "ripple", "lookHold"]) this[key] = resting || acting ? Math.max(0, this[key] - dt) : 0;
       if (this.lookHold <= 0) this.lookBias = 0;
@@ -4834,10 +4857,25 @@ ${[0, 1, 2].map((i) => `
       const bottom = gy - this.y, top = bottom - h;
       return { x: this.x, top, bottom, w: this.size };
     }
+    // The drawn size of this animal's photograph in the body's 256-unit space (only once the picture has loaded).
+    photoBox() {
+      const im = this.sheet.img, cap = PHOTO_BOX[this.shape] || PHOTO_BOX.any, f = 256 * Math.min(cap[0] / im.naturalWidth, cap[1] / im.naturalHeight);
+      return { w: im.naturalWidth * f, h: im.naturalHeight * f };
+    }
     drawCell(ctx, cell, alpha) {
-      if (!this.sheet.ok) return;
+      if (!this.sheet.ok) {
+        if (this.photo && this.sheet.failed) {
+          this.photo = false;
+          this.sheet = picture(this.world.base + this.id + ".webp");
+          if (this.hover) {
+            this.hover = false;
+            if (!this.airborne) this.y = 0;
+          }
+        }
+        return;
+      }
       if (this.photo) {
-        const pim = this.sheet.img, f = 256 / Math.max(pim.naturalWidth, pim.naturalHeight), pw = pim.naturalWidth * f, phh = pim.naturalHeight * f;
+        const pim = this.sheet.img, { w: pw, h: phh } = this.photoBox();
         ctx.save();
         ctx.globalAlpha *= alpha;
         ctx.drawImage(pim, -pw / 2, -phh, pw, phh);
@@ -4853,15 +4891,16 @@ ${[0, 1, 2].map((i) => `
     draw(ctx) {
       const dz = this.dz || 0, near = 1 + 0.07 * dz;
       const w = this.world, gy = w.ground(this.d) + dz * this.size * 0.07, sq = this.squash.x;
-      const yaw = 1 - 0.12 * Math.min(1, Math.abs(this.look) / 0.6);
+      const yaw = 1 - (this.photo ? 0.05 : 0.12) * Math.min(1, Math.abs(this.look) / 0.6);
       const lean = this.wind * 0.07 + (this.shakeT > 0 ? Math.sin(this.t * 55) * 0.09 * this.shakeT : 0);
       const jitter = this.shiver ? Math.sin(this.t * 70) * this.size * 6e-3 : 0;
       const air = clamp(Math.abs(this.y) / (this.size * 1.2), 0, 1);
+      const rx = this.photo && this.sheet.ok ? this.photoBox().w / 256 * this.size * 0.42 : this.size * (this.rig.plan === "snake" ? 0.5 : 0.32);
       ctx.save();
-      ctx.globalAlpha *= 0.2 * (1 - 0.6 * air);
+      ctx.globalAlpha *= (this.photo ? 0.28 : 0.2) * (1 - 0.6 * air);
       ctx.fillStyle = "#000";
       ctx.beginPath();
-      ctx.ellipse(this.x, gy + this.size * 0.01, this.size * (this.rig.plan === "snake" ? 0.5 : 0.32) * (1 - 0.4 * air), this.size * 0.045 * (1 - 0.4 * air), 0, 0, TAU);
+      ctx.ellipse(this.x, gy + this.size * 0.01, rx * (1 - 0.4 * air), this.size * 0.045 * (1 - 0.4 * air), 0, 0, TAU);
       ctx.fill();
       ctx.restore();
       ctx.save();
@@ -4893,6 +4932,7 @@ ${[0, 1, 2].map((i) => `
         ctx.fillStyle = "#fff";
         ctx.font = `bold ${Math.round(this.size * (0.13 + 0.08 * z))}px system-ui, sans-serif`;
         ctx.fillText("z", this.x + this.facing * this.size * (0.2 + 0.12 * z), b.top - this.size * (0.12 + 0.25 * z));
+        ctx.restore();
       }
     }
   };
@@ -5033,7 +5073,7 @@ ${[0, 1, 2].map((i) => `
       this.ground = ground;
       this.chars = members.map((m) => {
         const bat = this.rigs && this.rigs[m.id] && this.rigs[m.id].plan === "bat";
-        const size = sizeOf2(m) * (bat ? 0.62 : 1), home = bat && roost ? { x: roost.x + m.index * size * 0.55, h: Math.max(size * 0.5, ground(m.d) - roost.y) } : null;
+        const size = sizeOf2(m) * (bat ? 0.62 : 1), home = bat && roost && !(this.photos && this.photos.has(m.id)) ? { x: roost.x + m.index * size * 0.55, h: Math.max(size * 0.5, ground(m.d) - roost.y) } : null;
         const spec = {
           id: m.id,
           kind: m.kind,
@@ -5049,7 +5089,7 @@ ${[0, 1, 2].map((i) => `
           roost: home
         };
         const c = old.get(m.id);
-        if (c && c.rig === (this.rigs && this.rigs[m.id] || c.rig)) {
+        if (c && (c.photo || c.rig === (this.rigs && this.rigs[m.id] || c.rig))) {
           const rel = c.x / (oldW || W);
           Object.assign(c, { d: m.d, low: spec.low, high: spec.high, spacing: spec.spacing, roost: home });
           c.x = home && !c.airborne && !c.plan ? home.x : rel * W;
@@ -5276,7 +5316,7 @@ ${[0, 1, 2].map((i) => `
   var RIGS = { "alala": { "cells": { "0": [0.109, 0.039, 0.887, 0.961], "3": [0.059, 0.043, 0.941, 0.961], "4": [0.039, 0.18, 0.961, 0.961], "5": [0.082, 0.039, 0.914, 0.957] }, "parts": { "body": [0, 302, 285, 209], "bodyShut": [287, 302, 285, 209], "leg": [0, 513, 137, 201], "legFar": [139, 513, 137, 201], "tail": [278, 513, 202, 148], "wing": [0, 0, 202, 300], "wingFar": [204, 0, 202, 300], "wingFold": [408, 0, 169, 292] }, "plan": "bird" }, "bat-flyingfox": { "cells": { "0": [0.211, 0.039, 0.789, 0.961], "3": [0.238, 0.039, 0.758, 0.961], "4": [0.043, 0.094, 0.961, 0.961], "5": [0.219, 0.039, 0.785, 0.961] }, "parts": { "body": [0, 302, 259, 201], "bodyShut": [261, 302, 259, 201], "extra": [0, 505, 263, 123], "leg": [265, 505, 55, 118], "wing": [140, 0, 184, 210], "wingFar": [326, 0, 184, 210], "wingFold": [0, 0, 138, 300] }, "plan": "bat" }, "bat-painted": { "cells": { "0": [0.215, 0.043, 0.781, 0.961], "3": [0.039, 0.195, 0.957, 0.957], "4": [0.039, 0.32, 0.961, 0.957], "5": [0.215, 0.039, 0.785, 0.961] }, "parts": { "body": [0, 302, 239, 211], "bodyShut": [241, 302, 239, 211], "extra": [0, 515, 229, 121], "leg": [482, 302, 74, 127], "wing": [0, 0, 206, 300], "wingFar": [208, 0, 206, 300], "wingFold": [416, 0, 97, 260] }, "plan": "bat" }, "bat-spectacled": { "cells": { "0": [0.238, 0.039, 0.754, 0.961], "3": [0.246, 0.039, 0.754, 0.961], "4": [0.039, 0.199, 0.961, 0.961], "5": [0.246, 0.039, 0.75, 0.957] }, "parts": { "body": [258, 302, 254, 210], "bodyShut": [0, 302, 256, 211], "extra": [0, 515, 198, 102], "leg": [514, 302, 87, 115], "wing": [129, 0, 229, 263], "wingFar": [360, 0, 229, 263], "wingFold": [0, 0, 127, 300] }, "plan": "bat" }, "bat-white": { "cells": { "0": [0.129, 0.043, 0.863, 0.961], "3": [0.141, 0.039, 0.859, 0.961], "4": [0.039, 0.266, 0.961, 0.961], "5": [0.137, 0.043, 0.867, 0.961] }, "parts": { "body": [266, 302, 266, 237], "bodyShut": [0, 302, 264, 238], "extra": [0, 542, 286, 147], "leg": [288, 542, 92, 109], "wing": [135, 0, 200, 249], "wingFar": [337, 0, 200, 249], "wingFold": [0, 0, 133, 300] }, "plan": "bat" }, "bluesided": { "cells": { "0": [0.043, 0.113, 0.961, 0.961], "3": [0.039, 0.258, 0.957, 0.961], "4": [0.039, 0.254, 0.961, 0.961], "5": [0.039, 0.461, 0.961, 0.961] }, "parts": { "arm": [0, 0, 154, 259], "armFar": [156, 0, 154, 259], "body": [0, 261, 297, 238], "bodyShut": [299, 261, 300, 237], "foot": [70, 501, 265, 170], "footFar": [337, 501, 265, 170], "shin": [601, 261, 68, 224], "shinFar": [0, 501, 68, 224], "thigh": [312, 0, 106, 240], "thighFar": [420, 0, 106, 240] }, "plan": "frog" }, "capy-guineapig": { "cells": { "0": [0.039, 0.352, 0.926, 0.961], "3": [0.039, 0.41, 0.957, 0.961], "4": [0.113, 0.043, 0.879, 0.961], "5": [0.043, 0.312, 0.961, 0.961] }, "parts": { "back": [234, 211, 132, 183], "backFar": [368, 211, 132, 183], "body": [0, 0, 300, 209], "extra": [0, 419, 113, 130], "front": [502, 211, 89, 169], "frontFar": [593, 211, 89, 169], "head": [302, 0, 232, 206], "headShut": [0, 211, 232, 206] }, "plan": "quad" }, "capy-mara": { "cells": { "0": [0.164, 0.043, 0.836, 0.961], "3": [0.039, 0.25, 0.953, 0.961], "4": [0.043, 0.246, 0.957, 0.961], "5": [0.039, 0.152, 0.957, 0.957] }, "parts": { "back": [375, 0, 110, 243], "backFar": [487, 0, 110, 243], "body": [74, 281, 300, 180], "extra": [376, 281, 115, 73], "front": [599, 0, 72, 242], "frontFar": [0, 281, 72, 242], "head": [0, 0, 186, 279], "headShut": [188, 0, 185, 279] }, "plan": "quad" }, "glass-balionotus": { "cells": { "0": [0.039, 0.176, 0.957, 0.957], "3": [0.043, 0.34, 0.961, 0.961], "4": [0.043, 0.07, 0.957, 0.961], "5": [0.039, 0.438, 0.957, 0.961] }, "parts": { "arm": [0, 0, 105, 262], "armFar": [107, 0, 105, 262], "body": [0, 264, 298, 257], "bodyShut": [214, 0, 298, 258], "foot": [80, 523, 300, 152], "footFar": [382, 523, 300, 152], "shin": [572, 264, 78, 202], "shinFar": [0, 523, 78, 202], "thigh": [300, 264, 134, 218], "thighFar": [436, 264, 134, 218] }, "plan": "frog" }, "glass-manduriacu": { "cells": { "0": [0.039, 0.164, 0.961, 0.961], "3": [0.039, 0.328, 0.961, 0.961], "4": [0.066, 0.039, 0.934, 0.961], "5": [0.043, 0.43, 0.961, 0.961] }, "parts": { "arm": [0, 280, 127, 261], "armFar": [129, 280, 127, 261], "body": [0, 0, 300, 278], "bodyShut": [302, 0, 299, 277], "foot": [79, 543, 236, 131], "footFar": [317, 543, 236, 131], "shin": [546, 280, 77, 226], "shinFar": [0, 543, 77, 226], "thigh": [258, 280, 142, 245], "thighFar": [402, 280, 142, 245] }, "plan": "frog" }, "glass-mashpi": { "cells": { "0": [0.039, 0.215, 0.961, 0.961], "3": [0.039, 0.383, 0.961, 0.961], "4": [0.039, 0.039, 0.961, 0.961], "5": [0.039, 0.492, 0.961, 0.957] }, "parts": { "arm": [0, 268, 97, 261], "armFar": [99, 268, 97, 261], "body": [0, 0, 300, 266], "bodyShut": [302, 0, 299, 266], "foot": [0, 531, 270, 148], "footFar": [272, 531, 270, 148], "shin": [462, 268, 70, 203], "shinFar": [534, 268, 70, 203], "thigh": [198, 268, 130, 219], "thighFar": [330, 268, 130, 219] }, "plan": "frog" }, "glass-nouns": { "cells": { "0": [0.043, 0.273, 0.961, 0.961], "3": [0.039, 0.281, 0.961, 0.961], "4": [0.039, 0.129, 0.961, 0.961], "5": [0.039, 0.52, 0.961, 0.961] }, "parts": { "arm": [0, 266, 124, 254], "armFar": [126, 266, 124, 254], "body": [0, 0, 300, 264], "bodyShut": [302, 0, 300, 264], "foot": [0, 522, 272, 132], "footFar": [274, 522, 272, 132], "shin": [530, 266, 83, 207], "shinFar": [615, 266, 83, 207], "thigh": [252, 266, 137, 240], "thighFar": [391, 266, 137, 240] }, "plan": "frog" }, "golden": { "cells": { "0": [0.055, 0.043, 0.941, 0.957], "3": [0.039, 0.199, 0.961, 0.957], "4": [0.039, 0.164, 0.961, 0.957], "5": [0.039, 0.254, 0.961, 0.961] }, "parts": { "arm": [0, 0, 104, 295], "armFar": [106, 0, 104, 295], "body": [0, 297, 299, 246], "bodyShut": [301, 297, 300, 246], "foot": [85, 545, 284, 152], "footFar": [371, 545, 284, 152], "shin": [603, 297, 83, 239], "shinFar": [0, 545, 83, 239], "thigh": [212, 0, 137, 253], "thighFar": [351, 0, 137, 253] }, "plan": "frog" }, "golfodulcean": { "cells": { "0": [0.039, 0.254, 0.961, 0.961], "3": [0.039, 0.336, 0.961, 0.957], "4": [0.043, 0.273, 0.961, 0.961], "5": [0.043, 0.477, 0.961, 0.961] }, "parts": { "arm": [0, 0, 101, 244], "armFar": [103, 0, 101, 244], "body": [0, 246, 300, 195], "bodyShut": [302, 246, 300, 195], "foot": [0, 443, 237, 118], "footFar": [239, 443, 237, 118], "shin": [460, 0, 73, 206], "shinFar": [535, 0, 73, 206], "thigh": [206, 0, 125, 226], "thighFar": [333, 0, 125, 226] }, "plan": "frog" }, "harlequin": { "cells": { "0": [0.098, 0.039, 0.902, 0.961], "3": [0.043, 0.238, 0.961, 0.961], "4": [0.039, 0.07, 0.961, 0.957], "5": [0.039, 0.363, 0.961, 0.961] }, "parts": { "arm": [0, 0, 119, 292], "armFar": [121, 0, 119, 292], "body": [242, 0, 300, 279], "bodyShut": [0, 294, 299, 277], "foot": [81, 573, 262, 157], "footFar": [345, 573, 262, 157], "shin": [597, 294, 79, 236], "shinFar": [0, 573, 79, 236], "thigh": [301, 294, 146, 255], "thighFar": [449, 294, 146, 255] }, "plan": "frog" }, "koala-joey": { "cells": { "0": [0.062, 0.039, 0.938, 0.961], "3": [0.09, 0.039, 0.906, 0.961], "4": [0.043, 0.211, 0.961, 0.957], "5": [0.113, 0.039, 0.887, 0.961] }, "parts": { "back": [272, 0, 168, 267], "backFar": [442, 0, 168, 267], "body": [0, 0, 270, 282], "extra": [302, 532, 156, 147], "front": [0, 284, 111, 246], "frontFar": [113, 284, 111, 246], "head": [226, 284, 299, 235], "headShut": [0, 532, 300, 234] }, "plan": "quad", "style": "joey" }, "koala-nsw": { "cells": { "0": [0.141, 0.043, 0.859, 0.957], "3": [0.098, 0.039, 0.895, 0.957], "4": [0.043, 0.152, 0.961, 0.961], "5": [0.137, 0.039, 0.863, 0.961] }, "parts": { "back": [0, 0, 148, 239], "backFar": [150, 0, 148, 239], "body": [0, 459, 275, 180], "extra": [277, 459, 161, 135], "front": [300, 0, 126, 237], "frontFar": [428, 0, 126, 237], "head": [0, 241, 300, 216], "headShut": [302, 241, 299, 216] }, "plan": "quad" }, "koala-qld": { "cells": { "0": [0.062, 0.039, 0.934, 0.961], "3": [0.07, 0.039, 0.926, 0.957], "4": [0.039, 0.238, 0.957, 0.961], "5": [0.141, 0.043, 0.863, 0.961] }, "parts": { "back": [0, 0, 162, 267], "backFar": [164, 0, 162, 267], "body": [0, 497, 269, 186], "extra": [271, 497, 209, 186], "front": [328, 0, 110, 251], "frontFar": [440, 0, 110, 251], "head": [302, 269, 300, 225], "headShut": [0, 269, 300, 226] }, "plan": "quad" }, "koala-vic": { "cells": { "0": [0.082, 0.039, 0.918, 0.961], "3": [0.137, 0.039, 0.859, 0.961], "4": [0.039, 0.203, 0.961, 0.961], "5": [0.148, 0.039, 0.848, 0.961] }, "parts": { "back": [0, 0, 174, 264], "backFar": [176, 0, 174, 264], "body": [0, 486, 280, 196], "extra": [282, 486, 150, 176], "front": [352, 0, 135, 253], "frontFar": [489, 0, 135, 253], "head": [302, 266, 295, 216], "headShut": [0, 266, 300, 218] }, "plan": "quad" }, "lemurleaf": { "cells": { "0": [0.043, 0.18, 0.957, 0.961], "3": [0.043, 0.277, 0.961, 0.957], "4": [0.117, 0.039, 0.879, 0.957], "5": [0.043, 0.469, 0.957, 0.961] }, "parts": { "arm": [0, 0, 105, 252], "armFar": [107, 0, 105, 252], "body": [0, 254, 291, 205], "bodyShut": [293, 254, 293, 205], "foot": [0, 461, 300, 165], "footFar": [302, 461, 300, 165], "shin": [309, 0, 46, 226], "shinFar": [452, 0, 46, 226], "thigh": [214, 0, 93, 226], "thighFar": [357, 0, 93, 226] }, "plan": "frog" }, "panda-chinese-red": { "cells": { "0": [0.156, 0.039, 0.84, 0.961], "3": [0.074, 0.125, 0.918, 0.961], "4": [0.219, 0.039, 0.781, 0.961], "5": [0.039, 0.41, 0.961, 0.961] }, "parts": { "back": [460, 0, 140, 208], "backFar": [0, 221, 140, 208], "body": [396, 221, 300, 180], "extra": [0, 431, 277, 164], "front": [142, 221, 125, 189], "frontFar": [269, 221, 125, 189], "head": [0, 0, 228, 219], "headShut": [230, 0, 228, 219] }, "plan": "quad", "tail": true }, "panda-giant": { "cells": { "0": [0.137, 0.039, 0.859, 0.961], "3": [0.156, 0.043, 0.84, 0.961], "4": [0.039, 0.074, 0.961, 0.961], "5": [0.051, 0.039, 0.949, 0.961] }, "parts": { "back": [0, 0, 197, 275], "backFar": [199, 0, 197, 275], "body": [157, 531, 300, 229], "extra": [398, 0, 159, 267], "front": [494, 277, 155, 248], "frontFar": [0, 531, 155, 248], "head": [0, 277, 245, 252], "headShut": [247, 277, 245, 252] }, "plan": "quad" }, "panda-qinling": { "cells": { "0": [0.254, 0.191, 0.91, 0.961], "3": [0.113, 0.039, 0.887, 0.961], "4": [0.164, 0.316, 0.895, 0.961], "5": [0.039, 0.234, 0.961, 0.961] }, "parts": { "back": [0, 507, 151, 231], "backFar": [153, 507, 151, 231], "body": [312, 0, 300, 254], "extra": [523, 264, 142, 239], "front": [0, 0, 154, 262], "frontFar": [156, 0, 154, 262], "head": [263, 264, 258, 240], "headShut": [0, 264, 261, 241] }, "plan": "quad" }, "panda-red": { "cells": { "0": [0.199, 0.043, 0.793, 0.961], "3": [0.066, 0.043, 0.93, 0.957], "4": [0.207, 0.039, 0.789, 0.961], "5": [0.039, 0.387, 0.957, 0.961] }, "parts": { "back": [0, 0, 140, 228], "backFar": [142, 0, 140, 228], "body": [0, 436, 296, 193], "extra": [298, 436, 300, 170], "front": [284, 0, 115, 222], "frontFar": [401, 0, 115, 222], "head": [0, 230, 226, 204], "headShut": [228, 230, 226, 204] }, "plan": "quad", "tail": true }, "sihek": { "cells": { "0": [0.039, 0.059, 0.961, 0.961], "3": [0.039, 0.137, 0.957, 0.961], "4": [0.074, 0.039, 0.922, 0.957], "5": [0.074, 0.043, 0.922, 0.961] }, "parts": { "body": [0, 302, 285, 229], "bodyShut": [287, 302, 285, 229], "leg": [574, 302, 104, 125], "legFar": [0, 533, 104, 125], "tail": [106, 533, 213, 103], "wing": [0, 0, 219, 300], "wingFar": [221, 0, 219, 300], "wingFold": [442, 0, 175, 271] }, "plan": "bird" }, "sloth-maned": { "cells": { "0": [0.039, 0.238, 0.957, 0.961], "3": [0.039, 0.133, 0.961, 0.961], "4": [0.039, 0.336, 0.961, 0.961], "5": [0.043, 0.113, 0.961, 0.961] }, "parts": { "back": [260, 0, 129, 248], "backFar": [391, 0, 129, 248], "body": [0, 503, 300, 217], "extra": [302, 503, 144, 169], "front": [0, 0, 128, 281], "frontFar": [130, 0, 128, 281], "head": [0, 283, 239, 218], "headShut": [241, 283, 240, 218] }, "plan": "quad", "style": "sloth" }, "sloth-pygmy": { "cells": { "0": [0.039, 0.102, 0.961, 0.961], "3": [0.043, 0.039, 0.961, 0.957], "4": [0.039, 0.371, 0.961, 0.961], "5": [0.039, 0.105, 0.961, 0.961] }, "parts": { "back": [220, 0, 133, 225], "backFar": [355, 0, 133, 225], "body": [0, 274, 300, 193], "extra": [226, 469, 170, 173], "front": [0, 0, 108, 272], "frontFar": [110, 0, 108, 272], "head": [302, 274, 222, 187], "headShut": [0, 469, 224, 186] }, "plan": "quad", "style": "sloth" }, "sloth-southern-maned": { "cells": { "0": [0.039, 0.078, 0.961, 0.957], "3": [0.09, 0.039, 0.91, 0.957], "4": [0.043, 0.395, 0.961, 0.961], "5": [0.074, 0.039, 0.926, 0.961] }, "parts": { "back": [302, 253, 117, 199], "backFar": [421, 253, 117, 199], "body": [0, 253, 300, 209], "extra": [540, 253, 126, 133], "front": [0, 0, 102, 251], "frontFar": [104, 0, 102, 251], "head": [208, 0, 220, 219], "headShut": [430, 0, 220, 219] }, "plan": "quad", "style": "sloth" }, "snake-kingcobra": { "cells": { "0": [0.082, 0.039, 0.914, 0.957], "3": [0.039, 0.496, 0.957, 0.961], "4": [0.133, 0.039, 0.859, 0.961], "5": [0.039, 0.359, 0.957, 0.957] }, "parts": { "extra": [0, 232, 236, 88], "head": [0, 0, 164, 230], "headShut": [166, 0, 164, 230], "headTongue": [332, 0, 186, 230], "strip": [238, 232, 300, 53], "tailTip": [0, 322, 251, 53] }, "plan": "snake" }, "snake-racer": { "cells": { "0": [0.039, 0.188, 0.957, 0.961], "3": [0.039, 0.516, 0.957, 0.957], "4": [0.039, 0.492, 0.961, 0.961], "5": [0.039, 0.406, 0.957, 0.961] }, "parts": { "extra": [0, 125, 283, 96], "head": [255, 0, 214, 121], "headShut": [471, 0, 210, 120], "headTongue": [0, 0, 253, 123], "strip": [0, 223, 300, 53], "tailTip": [285, 125, 262, 54] }, "plan": "snake" }, "snake-roundisland": { "cells": { "0": [0.051, 0.043, 0.949, 0.957], "3": [0.039, 0.512, 0.957, 0.961], "4": [0.277, 0.039, 0.723, 0.957], "5": [0.039, 0.355, 0.961, 0.957] }, "parts": { "extra": [0, 105, 267, 92], "head": [0, 0, 217, 103], "headShut": [219, 0, 217, 103], "headTongue": [438, 0, 238, 103], "strip": [269, 105, 300, 55], "tailTip": [0, 199, 259, 54] }, "plan": "snake" }, "snake-sfgarter": { "cells": { "0": [0.043, 0.113, 0.961, 0.957], "3": [0.039, 0.52, 0.961, 0.957], "4": [0.039, 0.66, 0.961, 0.961], "5": [0.043, 0.309, 0.961, 0.961] }, "parts": { "extra": [290, 126, 281, 101], "head": [0, 0, 262, 124], "headShut": [264, 0, 260, 124], "headTongue": [0, 126, 288, 124], "strip": [288, 252, 300, 76], "tailTip": [0, 252, 286, 77] }, "plan": "snake" } };
 
   // js/data/photos.js
-  var PHOTOS = { "animals": ["alala", "bat-flyingfox", "bat-painted", "bat-spectacled", "bat-white", "bluesided", "capy-guineapig", "capy-mara", "golden", "golfodulcean", "harlequin", "koala-joey", "koala-nsw", "koala-qld", "koala-vic", "lemurleaf", "panda-chinese-red", "panda-giant", "panda-qinling", "panda-red", "sihek", "snake-kingcobra", "snake-racer", "snake-sfgarter"], "lands": [] };
+  var PHOTOS = { "animals": ["alala", "bat-flyingfox", "bat-painted", "bat-spectacled", "bat-white", "bluesided", "capy-guineapig", "capy-mara", "glass-balionotus", "glass-manduriacu", "glass-mashpi", "glass-nouns", "golden", "golfodulcean", "harlequin", "koala-joey", "koala-nsw", "koala-qld", "koala-vic", "lemurleaf", "panda-chinese-red", "panda-giant", "panda-qinling", "panda-red", "sihek", "sloth-maned", "sloth-pygmy", "sloth-southern-maned", "snake-kingcobra", "snake-racer", "snake-roundisland", "snake-sfgarter"], "lands": ["antigua", "atlantic", "caribbean", "choco", "costarica", "escudo", "eucalypt", "golfodulce", "hawaii", "himalaya", "moleques", "palmyra", "panama", "patagonia", "qinling", "roundisland", "sfpeninsula", "sichuan", "thai", "wettropics"] };
 
   // js/scene.js
   var SPOT_ACTIONS = ["special", "eat", "hop", "rest"];
@@ -5299,6 +5339,7 @@ ${[0, 1, 2].map((i) => `
   var clamp2 = (v, a, b) => Math.max(a, Math.min(b, v));
   var SPRITES = typeof window !== "undefined" && window.WF_SPRITES != null ? window.WF_SPRITES : "sprites/";
   var sc = null;
+  var badLands = /* @__PURE__ */ new Set();
   var clock = { auto: !(typeof window !== "undefined" && window.__wfManualClock), t: 0 };
   var groupKey = (s) => s.kind === "Wildcard" || !s.kind ? "id:" + s.id : "kind:" + s.kind;
   var SPECIES_SIZE = { "panda-red": 0.72, "panda-chinese-red": 0.72 };
@@ -5368,7 +5409,7 @@ ${[0, 1, 2].map((i) => `
     const px = box ? clamp2(clientX - box.left, 0, sc.layout.W) : spot.x * sc.layout.W;
     sc.cmd.x = px / sc.layout.W;
     const quiet = still() || gentle(), trick = quiet ? null : spotTrick(spot.name);
-    sc.world.sendAll(px, then, still(), trick);
+    sc.world.sendAll(px, gentle() && then === "hop" ? "rest" : then, still(), trick);
     if (still()) sc.world.settle();
     const line = then === "sleep" ? "Shh. The animals settle down for a nap." : trick ? TRICK_LINES[trick] : `The animals are by ${String(spot.name).replace(/^(a|an) /i, "the ")}.`;
     toast(line);
@@ -5442,6 +5483,7 @@ ${[0, 1, 2].map((i) => `
   }
   function setScene(args) {
     const { day, land, list, mood, night: isNight, W, H, wide, fromTop, bottomPad } = args;
+    if (!(W > 0) || !(H > 0)) return sc;
     const key = `${day}:${land.id}`, set = artStyle(S.art).set || "";
     let fresh = false;
     if (!sc || sc.key !== key || sc.set !== set || sc.list.map((x) => x.id).join() !== list.map((x) => x.id).join()) {
@@ -5478,7 +5520,7 @@ ${[0, 1, 2].map((i) => `
     const L = sc.layout, land = sc.land;
     const pic = document.getElementById("landPic");
     if (pic) {
-      const src = sc.set === "photo" && PHOTOS.lands.includes(land.id) ? `${SPRITES}photo-land-${land.id}.webp` : landImage(land);
+      const src = sc.set === "photo" && PHOTOS.lands.includes(land.id) && !badLands.has(land.id) ? `${SPRITES}photo-land-${land.id}.webp` : landImage(land);
       if (!pic.dataset.wired) {
         pic.dataset.wired = "1";
         pic.addEventListener("load", () => {
@@ -5491,6 +5533,12 @@ ${[0, 1, 2].map((i) => `
             setTimeout(() => {
               if (pic.getAttribute("src") === src2) pic.setAttribute("src", src2 + (src2.includes("?") ? "&" : "?") + "again=1");
             }, 1e3);
+            return;
+          }
+          const m = /photo-land-([^.?]+)\.webp/.exec(src2);
+          if (sc && m) {
+            badLands.add(m[1]);
+            if (sc.land.id === m[1]) pic.setAttribute("src", landImage(sc.land));
             return;
           }
           pic.hidden = true;
@@ -5514,7 +5562,10 @@ ${[0, 1, 2].map((i) => `
     }).join("");
     const words = RESTING_WORDS[restCell(sc.mood)];
     const dpr = Math.min(3, window.devicePixelRatio || 1);
-    document.getElementById("animals").innerHTML = `<canvas id="critterCanvas" aria-hidden="true" width="${Math.round(L.W * dpr)}" height="${Math.round(L.H * dpr)}" style="width:${L.W}px;height:${L.H}px"></canvas>` + sc.members.map((a) => `<button type="button" class="critter" data-id="${a.id}" data-kind="${esc(a.kind)}" data-wx="${sc.mood}" aria-haspopup="dialog" aria-label="${esc(a.s.common)}, ${esc(words)}. Learn more"></button>`).join("");
+    document.getElementById("animals").innerHTML = `<canvas id="critterCanvas" aria-hidden="true" width="${Math.round(L.W * dpr)}" height="${Math.round(L.H * dpr)}" style="width:${L.W}px;height:${L.H}px"></canvas>` + sc.members.map((a) => {
+      const w = sc.set === "photo" && PHOTOS.animals.includes(a.id) ? RESTING_WORDS[0] : words;
+      return `<button type="button" class="critter" data-id="${a.id}" data-kind="${esc(a.kind)}" data-wx="${sc.mood}" aria-haspopup="dialog" aria-label="${esc(a.s.common)}, ${esc(w)}. Learn more"></button>`;
+    }).join("");
     sc.canvas = document.getElementById("critterCanvas");
     sc.dpr = dpr;
     applyArtStyle(S.art, { night: sc.night });
@@ -5608,7 +5659,7 @@ ${[0, 1, 2].map((i) => `
   var lastTick = 0;
   function frame(now, fromTimer) {
     if (!fromTimer) requestAnimationFrame(frame);
-    lastTick = now;
+    if (!fromTimer) lastTick = now;
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1e3));
     last = now;
     if (!clock.auto || hiddenPage() || S.tab !== "forecast" || still()) {
@@ -5736,7 +5787,11 @@ ${[0, 1, 2].map((i) => `
       if (sc2) post({ type: "spots", found: [...sc2.found].sort(), name: "" });
     }
   };
-  window.addEventListener("resize", show);
+  var resizeTimer = 0;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(show, 60);
+  });
   document.addEventListener("click", (e) => {
     const spot = e.target.closest(".spot"), animal = e.target.closest(".critter, .tag");
     if (spot) {

@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
@@ -6,6 +7,8 @@ struct SettingsView: View {
     /// Shown in a sheet, so it needs its own way out.
     var showsDone = false
     @State private var shownAnimal: Animal?
+    /// True when the morning forecast is switched on but notifications are not allowed for the app.
+    @State private var notificationsOff = false
 
     /// How many of today's library animals have been met (old ids from earlier versions are not counted).
     static func metCount(_ seen: Set<String>, library: [Animal] = AnimalLibrary.all) -> Int {
@@ -40,7 +43,7 @@ struct SettingsView: View {
                     Toggle("Morning forecast at 7 AM",
                            isOn: Binding(get: { model.morningBriefing }, set: { model.setMorningBriefing($0) }))
                 } footer: {
-                    Text("A message each morning with the weather for \(model.places.first?.name ?? "your first place"). It uses the last forecast the app got, so open the app now and then.")
+                    Text("A message each morning with the weather for \(model.places.first?.name ?? "your first place"). It uses the last forecast the app got, so open the app now and then.\(notificationsOff ? " Notifications are turned off for Weather Frog. A grown-up can turn them on in the Settings app." : "")")
                 }
 
                 Section {
@@ -51,10 +54,8 @@ struct SettingsView: View {
                         }
                     }
                     .pickerStyle(.navigationLink)
-                } header: {
-                    Text("Art style")
                 } footer: {
-                    Text("\((ArtStyle(rawValue: model.artStyle) ?? .storybook).about) The animals and places stay the same; only the look changes.")
+                    Text("\((ArtStyle(rawValue: model.artStyle) ?? .storybook).about) Changes the scene on Forecast. The animals and places stay the same.")
                 }
 
                 Section {
@@ -157,7 +158,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Weather data")
                 } footer: {
-                    Text("Weather Frog uses these free sources. Official warnings are only for places in the United States. A grown-up opens these pages.")
+                    Text("Weather Frog uses these free sources. Official warnings are only for places in the United States. A grown-up can open these pages.")
                 }
 
                 Section("Privacy") {
@@ -167,6 +168,15 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            // Waits for the person's answer to the system question, and returns at once if it was already given.
+            .task(id: model.morningBriefing) {
+                guard model.morningBriefing else {
+                    notificationsOff = false
+                    return
+                }
+                let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+                notificationsOff = !granted
+            }
             .sheet(item: $shownAnimal) { animal in
                 LearnMoreView(animal: animal)
             }

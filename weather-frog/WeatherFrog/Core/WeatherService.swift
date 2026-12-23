@@ -17,24 +17,29 @@ enum WeatherService {
         return URLSession(configuration: config)
     }()
 
-    private static func getData(_ base: String, _ query: [String: String]) async throws -> Data {
+    /// `timeout` is for the optional extras (alerts, air quality), so a slow server cannot hold the forecast back.
+    private static func getData(_ base: String, _ query: [String: String], timeout: TimeInterval? = nil) async throws -> Data {
         guard var components = URLComponents(string: base) else { throw ServiceError.badResponse }
         components.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) }
         guard let url = components.url else { throw ServiceError.badResponse }
-        let (data, response) = try await session.data(from: url)
+        var request = URLRequest(url: url)
+        if let timeout { request.timeoutInterval = timeout }
+        let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw ServiceError.badResponse
         }
         return data
     }
 
-    private static func get<T: Decodable>(_ type: T.Type, _ base: String, _ query: [String: String]) async throws -> T {
-        try JSONDecoder().decode(T.self, from: try await getData(base, query))
+    private static func get<T: Decodable>(_ type: T.Type, _ base: String, _ query: [String: String],
+                                          timeout: TimeInterval? = nil) async throws -> T {
+        try JSONDecoder().decode(T.self, from: try await getData(base, query, timeout: timeout))
     }
 
     // MARK: Forecast
 
-    static func weather(for place: Place, units: Units) async throws -> Weather {
+    /// `includeAir` is false on the watch, which shows no air quality.
+    static func weather(for place: Place, units: Units, includeAir: Bool = true) async throws -> Weather {
         async let forecastTask = getData("https://api.open-meteo.com/v1/forecast", [
             "latitude": String(place.latitude),
             "longitude": String(place.longitude),
@@ -52,7 +57,7 @@ enum WeatherService {
             "wind_speed_unit": units.windParam,
             "precipitation_unit": units.precipParam,
         ])
-        async let airTask = airQuality(for: place)
+        async let airTask: AirQuality? = includeAir ? await airQuality(for: place) : nil
         async let alertsTask = alerts(for: place)
 
         let data = try await forecastTask
@@ -86,13 +91,16 @@ enum WeatherService {
         return weather
     }
 
+    /// Seconds to wait for alerts or air quality. Both are optional, so they get less time than the forecast.
+    private static let optionalTimeout: TimeInterval = 8
+
     private static func airQuality(for place: Place) async -> AirQuality? {
         let response = try? await get(OMAir.self, "https://air-quality-api.open-meteo.com/v1/air-quality", [
             "latitude": String(place.latitude),
             "longitude": String(place.longitude),
             "current": "us_aqi,pm2_5,pm10,ozone,grass_pollen,birch_pollen,ragweed_pollen",
             "timezone": "auto",
-        ])
+        ], timeout: optionalTimeout)
         guard let current = response?.current, let aqi = current.us_aqi else { return nil }
         return AirQuality(usAQI: aqi, pm25: current.pm2_5, pm10: current.pm10, ozone: current.ozone,
                           grassPollen: current.grass_pollen, birchPollen: current.birch_pollen,
@@ -143,11 +151,12 @@ enum WeatherService {
         // Only ask the US service about places it could cover, so other places are never sent to it.
         guard couldBeInUS(latitude: place.latitude, longitude: place.longitude) else { return [] }
         let point = String(format: "%.4f,%.4f", place.latitude, place.longitude)
-        guard let response = try? await get(NWSAlerts.self, "https://api.weather.gov/alerts/active", ["point": point]) else {
+        guard let response = try? await get(NWSAlerts.self, "https://api.weather.gov/alerts/active", ["point": point],
+                                            timeout: optionalTimeout) else {
             return []
         }
         let iso = ISO8601DateFormatter()
-        return response.features.compactMap { feature in
+        let list: [WeatherAlert] = response.features.compactMap { feature in
             let p = feature.properties
             guard let event = p.event else { return nil }
             return WeatherAlert(
@@ -161,6 +170,25 @@ enum WeatherService {
                 expires: p.expires.flatMap { iso.date(from: $0) }
             )
         }
+        return sortedBySeverity(list)
+    }
+
+    /// The most serious alert first, because the headline is about the first one. Alerts of the same
+    /// severity keep the order the service gave them.
+    static func sortedBySeverity(_ alerts: [WeatherAlert]) -> [WeatherAlert] {
+        func rank(_ severity: String) -> Int {
+            switch severity {
+            case "Extreme": return 0
+            case "Severe": return 1
+            case "Moderate": return 2
+            case "Minor": return 3
+            default: return 4
+            }
+        }
+        return alerts.enumerated().sorted { a, b in
+            let first = rank(a.element.severity), second = rank(b.element.severity)
+            return first != second ? first < second : a.offset < b.offset
+        }.map(\.element)
     }
 
     // MARK: Place search
@@ -254,6 +282,10 @@ struct OMForecast: Decodable {
         func value(_ array: [Double?], _ index: Int) -> Double {
             index < array.count ? (array[index] ?? 0) : 0
         }
+        /// A missing weather code reads as cloudy (3), never as clear (0).
+        func code(_ array: [Double?], _ index: Int) -> Int {
+            Int((index < array.count ? array[index] : nil) ?? 3)
+        }
         func date(_ seconds: Double) -> Date { Date(timeIntervalSince1970: seconds) }
 
         let zone = timezone.flatMap { TimeZone(identifier: $0) }
@@ -282,13 +314,15 @@ struct OMForecast: Decodable {
 
         var hours: [HourPoint] = []
         for (i, t) in hourly.time.enumerated() {
+            // A gap in the feed is left out, not shown as a made-up 0°.
+            guard i < hourly.temperature_2m.count, hourly.temperature_2m[i] != nil else { continue }
             hours.append(HourPoint(
                 time: date(t),
                 temperature: value(hourly.temperature_2m, i),
                 feelsLike: value(hourly.apparent_temperature, i),
                 precipProbability: value(hourly.precipitation_probability, i),
                 precipitation: value(hourly.precipitation, i),
-                condition: Condition(code: Int(value(hourly.weather_code, i)), isDay: value(hourly.is_day, i) > 0.5),
+                condition: Condition(code: code(hourly.weather_code, i), isDay: value(hourly.is_day, i) > 0.5),
                 windSpeed: value(hourly.wind_speed_10m, i),
                 windGusts: value(hourly.wind_gusts_10m, i),
                 uvIndex: value(hourly.uv_index, i),
@@ -301,9 +335,11 @@ struct OMForecast: Decodable {
 
         var days: [DayPoint] = []
         for (i, t) in daily.time.enumerated() {
+            guard i < daily.temperature_2m_max.count, daily.temperature_2m_max[i] != nil,
+                  i < daily.temperature_2m_min.count, daily.temperature_2m_min[i] != nil else { continue }
             days.append(DayPoint(
                 date: date(t),
-                condition: Condition(code: Int(value(daily.weather_code, i)), isDay: true),
+                condition: Condition(code: code(daily.weather_code, i), isDay: true),
                 high: value(daily.temperature_2m_max, i),
                 low: value(daily.temperature_2m_min, i),
                 sunrise: date(value(daily.sunrise, i)),

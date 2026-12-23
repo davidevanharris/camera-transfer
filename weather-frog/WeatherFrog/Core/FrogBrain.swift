@@ -42,7 +42,7 @@ enum FrogBrain {
     static func line(for hour: HourPoint, in zone: TimeZone) -> String {
         var text = "\(Fmt.dayPart(hour.time, in: zone)) at \(Fmt.hour(hour.time, in: zone)): \(hour.condition.title.lowercased())"
         if hour.precipProbability >= 20 {
-            text += ", \(Int(hour.precipProbability))% chance of rain"
+            text += ", \(Int(hour.precipProbability))% chance of \(hour.condition.kind == .snow ? "snow" : "rain")"
         }
         return text + "."
     }
@@ -101,15 +101,16 @@ enum FrogBrain {
         case .cloudy: parts.append("Gray clouds. No rain right now.")
         case .foggy: parts.append("Foggy. It is hard to see far.")
         case .rainy: parts.append("Rainy. Frogs love this weather!")
-        case .stormy: parts.append("Thunderstorms nearby. Stay inside if you hear thunder.")
+        case .stormy: parts.append("Thunderstorms nearby. A good time to be indoors.")
         case .snowy: parts.append("Snow is falling.")
         case .windy: parts.append("Windy. Gusts up to \(Int(now.windGusts.rounded())) \(units.windLabel).")
-        case .hot: parts.append("Hot. It feels like \(Fmt.temp(now.feelsLike)). Drink lots of water.")
+        case .hot: parts.append("Hot. It feels like \(Fmt.temp(now.feelsLike)). Water is a good idea.")
         case .cold: parts.append("Cold. It feels like \(Fmt.temp(now.feelsLike)). Wear something warm.")
         }
 
         if let next = nextRainHour(in: weather) {
-            parts.append("Rain is likely around \(Fmt.hour(next.time, in: weather.timeZone)).")
+            let word = next.condition.kind == .snow ? "Snow" : "Rain"
+            parts.append("\(word) is likely around \(Fmt.hour(next.time, in: weather.timeZone)).")
         } else if let today = weather.today, let yesterday = weather.yesterday,
                   abs(today.high - yesterday.high) >= (units == .imperial ? 6 : 3.5) {
             let change = today.high - yesterday.high
@@ -124,7 +125,7 @@ enum FrogBrain {
             }
         }
         if let today = weather.today, today.uvMax >= 8, now.condition.isDay {
-            parts.append("The sun is very strong around midday. Wear sunscreen and a hat.")
+            parts.append("The sun is very strong around midday. Sunscreen and a hat help.")
         }
         return parts.prefix(2).joined(separator: " ")
     }
@@ -134,7 +135,11 @@ enum FrogBrain {
         let points = weather.minutely
         guard points.count >= 2 else { return nil }
         let wet = points.map { $0.precipitation > 0.0005 }
-        let snowing = weather.current.condition.kind == .snow
+        // Snow if it is snowing now, or if it is dry now and the next wet hour is a snowy one.
+        let wetKinds: [ConditionKind] = [.rain, .drizzle, .storm, .snow]
+        let kind = weather.current.condition.kind
+        let nextWet = weather.upcomingHours.prefix(3).first { wetKinds.contains($0.condition.kind) }?.condition.kind
+        let snowing = kind == .snow || (!wetKinds.contains(kind) && nextWet == .snow)
         let word = snowing ? "Snow" : "Rain"
 
         if wet[0] {

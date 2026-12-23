@@ -4,8 +4,9 @@ import SwiftUI
 // soft weather drawn into it (clouds, rain, snow, stars), dark glass cards for words, and the
 // day's animal drawn as a small living picture.
 //
-// Contrast: every sky colour below was checked with a 12% dark scrim on top (see `SkyBackdrop`):
-// white text is at least 4.5:1 over every part of every sky, and most text also sits on a card.
+// Contrast: every sky colour below was checked as sky plus sun or moon glow, with a 12% dark scrim
+// on top (see `SkyBackdrop`): white text is at least 4.5:1 over every part of every sky, and most
+// text also sits on a card. Drifting clouds are not counted.
 
 // MARK: - Sky colours
 
@@ -133,8 +134,8 @@ struct SkyBackdrop: View {
         let moving = animated && !reduceMotion && !dimmed
         ZStack {
             LinearGradient(colors: [sky.top, sky.bottom], startPoint: .top, endPoint: .bottom)
-            // The sun or moon: a soft glow in the upper corner.
-            RadialGradient(colors: [sky.glow.opacity(sky.isDay ? 0.55 : 0.35), sky.glow.opacity(0)],
+            // The sun or moon: a soft glow in the upper corner, kept faint enough for white words to read over it.
+            RadialGradient(colors: [sky.glow.opacity(0.35), sky.glow.opacity(0)],
                            center: UnitPoint(x: 0.85, y: 0.05), startRadius: 2, endRadius: 150)
             if !dimmed {
                 TimelineView(.animation(minimumInterval: 1.0 / 15.0, paused: !moving)) { context in

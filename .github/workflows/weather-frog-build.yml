@@ -3,15 +3,20 @@ on:
   push:
     paths:
       - "weather-frog/**"
+      # The web app and the notes are not part of the iPhone or watch app (the web app has its own tests).
+      - "!weather-frog/web/**"
+      - "!weather-frog/**/*.md"
       - ".github/workflows/weather-frog-build.yml"
   workflow_dispatch:
-# On each branch, only the newest waiting build is kept, so the shared Mac runner is not spent on old commits.
+# On each branch a new push replaces the build that is running. Runs on a GitHub-hosted Mac, so it does not load the shared Mac runner.
 concurrency:
   group: weather-frog-build-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   build:
-    runs-on: xcode-27
+    runs-on: macos-latest
+    # xcodebuild sometimes never exits after the last test; without a limit that would hold the job for six hours.
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: weather-frog
@@ -19,7 +24,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Select newest Xcode
         run: |
-          XC=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          XC=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
           [ -n "$XC" ] && sudo xcode-select -s "$XC"
           xcodebuild -version
       - name: Generate Xcode project
@@ -58,7 +63,8 @@ jobs:
       - name: Run unit tests
         run: |
           set -o pipefail
-          UDID=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | grep -oE "[0-9A-F-]{36}")
+          UDID=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | grep -oE "[0-9A-F-]{36}" || true)
+          [ -n "$UDID" ] || { echo "No iPhone simulator on this runner"; xcrun simctl list devices available | head -20; exit 1; }
           xcodebuild test \
             -project WeatherFrog.xcodeproj \
             -scheme WeatherFrog \
