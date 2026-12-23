@@ -41,7 +41,7 @@ enum StorySamples {
                 StoryVideo(id: "v\(index + 1)", item: item, duration: item.duration, date: item.date,
                            displaySize: CGSize(width: 1920, height: 1080))
             }
-            model.installSampleEdit(candidates, reasons: lines.map(\.5), videos: videos)
+            model.installSampleEdit(candidates, reasons: lines.map { $0.5 }, videos: videos)
         }
         return model
     }
