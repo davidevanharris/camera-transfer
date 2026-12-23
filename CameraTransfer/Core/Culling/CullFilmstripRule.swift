@@ -14,4 +14,21 @@ enum CullFilmstripRule {
         if let current, frameIDs.contains(current) { return current }
         return frameIDs.first
     }
+
+    /// Thumbnail side in Burst Review's strip for a review area of this size: 56 pt on a phone (and in any short
+    /// area, such as a phone in landscape), 72 pt from 600 pt wide, 88 pt from 900 pt wide (a large iPad), so
+    /// the frames are big enough to compare at a glance.
+    static func thumbSize(width: Double, height: Double) -> Double {
+        guard height >= 600 else { return 56 }
+        if width >= 900 { return 88 }
+        if width >= 600 { return 72 }
+        return 56
+    }
+
+    /// Whether every frame fits in the width without scrolling. Then the strip is a plain centred row: a
+    /// scroll view's "scroll the current frame to the centre" pushed a short strip half off the right edge.
+    static func fitsWithoutScrolling(count: Int, cellWidth: Double, spacing: Double = 0, padding: Double, available: Double) -> Bool {
+        guard count > 0 else { return true }
+        return Double(count) * cellWidth + Double(count - 1) * spacing + padding * 2 <= available
+    }
 }
