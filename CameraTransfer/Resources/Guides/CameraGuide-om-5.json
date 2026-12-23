@@ -39,7 +39,8 @@
       "site": "OM System",
       "kind": "makerDoc",
       "date": "2022",
-      "detail": "PDF manual IM030"
+      "detail": "PDF manual IM030",
+      "url": "https://download.omsystem.com/pages/inst/om5/manual_om5_ENU.pdf"
     },
     {
       "id": "s2",
@@ -48,7 +49,8 @@
       "site": "OM System",
       "kind": "makerDoc",
       "date": "2025",
-      "detail": "HTML manual"
+      "detail": "HTML manual",
+      "url": "https://learning.omsystem.com/OM-5MarkII/zz_html_manual/en/index.html"
     },
     {
       "id": "s3",
@@ -57,7 +59,8 @@
       "site": "OM System support",
       "kind": "makerDoc",
       "date": "October 2026",
-      "detail": "OM-5 1.2 and OM-5 Mark II 1.1 notes, list of cameras with backup function"
+      "detail": "OM-5 1.2 and OM-5 Mark II 1.1 notes, list of cameras with backup function",
+      "url": "https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/firm/e1/"
     },
     {
       "id": "s4",
@@ -66,7 +69,8 @@
       "site": "OM System support",
       "kind": "makerDoc",
       "date": "2025",
-      "detail": "Firmware update with settings backup"
+      "detail": "Firmware update with settings backup",
+      "url": "https://support.jp.omsystem.com/en/support/imsg/digicamera/qa/contents/ow/ow_a1.html"
     },
     {
       "id": "s5",
@@ -74,7 +78,8 @@
       "author": "OM System",
       "site": "OM System",
       "kind": "makerDoc",
-      "detail": "Save and load with OM Image Share and OM Workspace"
+      "detail": "Save and load with OM Image Share and OM Workspace",
+      "url": "https://explore.omsystem.com/c/en/how-to-download-settings-in-your-camera"
     },
     {
       "id": "s6",
@@ -82,7 +87,8 @@
       "author": "OM System",
       "site": "OM System",
       "kind": "makerDoc",
-      "detail": "Downloadable settings files, OM-5 Adventure pack"
+      "detail": "Downloadable settings files, OM-5 Adventure pack",
+      "url": "https://explore.omsystem.com/bg/en/download-custom-settings"
     },
     {
       "id": "s7",
@@ -90,7 +96,8 @@
       "author": "OM Digital Solutions",
       "site": "OM System software",
       "kind": "makerDoc",
-      "detail": "App features"
+      "detail": "App features",
+      "url": "https://software.omsystem.com/oishare/en/"
     },
     {
       "id": "s8",
@@ -98,7 +105,8 @@
       "author": "OM Digital Solutions",
       "site": "OM System support",
       "kind": "makerDoc",
-      "detail": "Focus stacking lenses, USB power, box contents"
+      "detail": "Focus stacking lenses, USB power, box contents",
+      "url": "https://support.jp.omsystem.com/en/support/imsg/digicamera/qa/products/om5m2/"
     },
     {
       "id": "s9",
@@ -107,7 +115,8 @@
       "site": "DPReview",
       "kind": "review",
       "date": "2022",
-      "detail": "Page 2"
+      "detail": "Page 2",
+      "url": "https://www.dpreview.com/reviews/4096014813/2"
     },
     {
       "id": "s10",
@@ -116,7 +125,8 @@
       "site": "DPReview",
       "kind": "review",
       "date": "October 2025",
-      "detail": "Page 2"
+      "detail": "Page 2",
+      "url": "https://www.dpreview.com/reviews/1924689625/2"
     },
     {
       "id": "s11",
@@ -124,7 +134,8 @@
       "author": "Photography Blog",
       "site": "Photography Blog",
       "kind": "article",
-      "date": "2025"
+      "date": "2025",
+      "url": "https://www.photographyblog.com/articles/om_system_om_5_mark_ii_vs_om_system_om_5_which_is_better"
     },
     {
       "id": "s12",
@@ -140,7 +151,8 @@
       "author": "Espen Helland",
       "site": "Espen Helland blog",
       "kind": "article",
-      "detail": "Written for the E-M1 Mark II"
+      "detail": "Written for the E-M1 Mark II",
+      "url": "https://espenhelland.com/pro-capture-settings-for-birds-in-flight/"
     },
     {
       "id": "s14",
@@ -149,7 +161,8 @@
       "site": "Fstoppers",
       "kind": "article",
       "date": "August 2026",
-      "detail": "Field test by Todd DeWald"
+      "detail": "Field test by Todd DeWald",
+      "url": "https://fstoppers.com/education/two-months-bird-photography-om-system-om-5-mark-ii-904224"
     },
     {
       "id": "s15",
@@ -158,7 +171,8 @@
       "site": "Fstoppers",
       "kind": "article",
       "date": "May 2024",
-      "detail": "Written with an OM-1"
+      "detail": "Written with an OM-1",
+      "url": "https://fstoppers.com/gear/what-om-systems-live-view-live-composite-and-live-nd-and-how-use-them-668545"
     },
     {
       "id": "s16",
@@ -167,7 +181,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "March 2023",
-      "detail": "Description read, not watched"
+      "detail": "Description read, not watched",
+      "url": "https://www.youtube.com/watch?v=cdAGvGEkEo0"
     },
     {
       "id": "s17",
@@ -176,7 +191,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "July 2024",
-      "detail": "Description read, not watched"
+      "detail": "Description read, not watched",
+      "url": "https://www.youtube.com/watch?v=g_med1YPQZU"
     },
     {
       "id": "s18",
@@ -185,7 +201,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "July 2024",
-      "detail": "Description read, not watched"
+      "detail": "Description read, not watched",
+      "url": "https://www.youtube.com/watch?v=RjIKedW43HA"
     },
     {
       "id": "s19",
@@ -194,7 +211,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "December 2022",
-      "detail": "Description and chapters read, not watched"
+      "detail": "Description and chapters read, not watched",
+      "url": "https://www.youtube.com/watch?v=pfVyed_7BDs"
     },
     {
       "id": "s20",
@@ -203,7 +221,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "June 2023",
-      "detail": "Description and chapters read, not watched"
+      "detail": "Description and chapters read, not watched",
+      "url": "https://www.youtube.com/watch?v=-4khpGSVnHM"
     },
     {
       "id": "s21",
@@ -212,7 +231,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "November 2022",
-      "detail": "Description read, not watched"
+      "detail": "Description read, not watched",
+      "url": "https://www.youtube.com/watch?v=l3w30tmoUwY"
     },
     {
       "id": "s22",
@@ -221,7 +241,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "October 2020",
-      "detail": "Description and chapters read, not watched"
+      "detail": "Description and chapters read, not watched",
+      "url": "https://www.youtube.com/watch?v=YcNrCtx2d1I"
     },
     {
       "id": "s23",
@@ -230,7 +251,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "January 2020",
-      "detail": "Description read, not watched"
+      "detail": "Description read, not watched",
+      "url": "https://www.youtube.com/watch?v=nh-9WLMRcUs"
     },
     {
       "id": "s24",
@@ -239,7 +261,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "February 2025",
-      "detail": "Description and chapters read, not watched"
+      "detail": "Description and chapters read, not watched",
+      "url": "https://www.youtube.com/watch?v=7WtNJj5v-WI"
     },
     {
       "id": "s25",
@@ -248,7 +271,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "August 2026",
-      "detail": "Description and chapters read, not watched"
+      "detail": "Description and chapters read, not watched",
+      "url": "https://www.youtube.com/watch?v=LHcIPgUcDLM"
     },
     {
       "id": "s26",
@@ -257,7 +281,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "November 2022",
-      "detail": "Description and chapters read; companion article read"
+      "detail": "Description and chapters read; companion article read",
+      "url": "https://www.youtube.com/watch?v=x0TmlwoxrUI"
     },
     {
       "id": "s27",
@@ -266,7 +291,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "October 2022",
-      "detail": "Description and chapters read; companion written review read"
+      "detail": "Description and chapters read; companion written review read",
+      "url": "https://www.youtube.com/watch?v=J-pvQ5VKQZM"
     },
     {
       "id": "s28",
@@ -275,7 +301,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "August 2024",
-      "detail": "Description read, not watched"
+      "detail": "Description read, not watched",
+      "url": "https://www.youtube.com/watch?v=BwoweJVE2NY"
     },
     {
       "id": "s29",
@@ -284,7 +311,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "December 2023",
-      "detail": "Description and chapters read, not watched"
+      "detail": "Description and chapters read, not watched",
+      "url": "https://www.youtube.com/watch?v=EnNgD31A_aw"
     },
     {
       "id": "s30",
@@ -293,7 +321,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "June 2025",
-      "detail": "Description and chapters read, not watched"
+      "detail": "Description and chapters read, not watched",
+      "url": "https://www.youtube.com/watch?v=zM2WYEyck2Q"
     },
     {
       "id": "s31",
@@ -302,77 +331,88 @@
       "site": "GitHub",
       "kind": "article",
       "date": "2026",
-      "detail": "Project readme on the camera Wi-Fi protocol"
+      "detail": "Project readme on the camera Wi-Fi protocol",
+      "url": "https://github.com/RigacciOrg/oly-remote"
     },
     {
       "id": "v1",
       "title": "10 reasons why the OM 5 is the perfect street photography camera",
       "author": "Gear Obsessed",
       "site": "YouTube",
-      "kind": "videoTitleOnly"
+      "kind": "videoTitleOnly",
+      "url": "https://www.youtube.com/watch?v=tPjoWhYBn8A"
     },
     {
       "id": "v2",
       "title": "X-T50 vs OM5 II street photography shootout",
       "author": "Camera Centre UK",
       "site": "YouTube",
-      "kind": "videoTitleOnly"
+      "kind": "videoTitleOnly",
+      "url": "https://www.youtube.com/watch?v=zN4kPhY5ms8"
     },
     {
       "id": "v3",
       "title": "OM System OM-5, my favorite travel camera, review",
       "author": "Review Rattlesnake",
       "site": "YouTube",
-      "kind": "videoTitleOnly"
+      "kind": "videoTitleOnly",
+      "url": "https://www.youtube.com/watch?v=vTTjVTH0M1A"
     },
     {
       "id": "v4",
       "title": "Revisiting the OM-5, the most over-looked everyday carry?",
       "author": "Micro Four Nerds",
       "site": "YouTube",
-      "kind": "videoTitleOnly"
+      "kind": "videoTitleOnly",
+      "url": "https://www.youtube.com/watch?v=dQiIt1XAqFQ"
     },
     {
       "id": "v5",
       "title": "OM System OM-5 II review: it's giving me deja vu",
       "author": "PetaPixel",
       "site": "YouTube",
-      "kind": "videoTitleOnly"
+      "kind": "videoTitleOnly",
+      "url": "https://www.youtube.com/watch?v=G6qQWf2hAX4"
     },
     {
       "id": "v6",
       "title": "OM-5 Mark II camera buttons and dials walkthrough",
       "author": "JT Traveler",
       "site": "YouTube",
-      "kind": "videoTitleOnly"
+      "kind": "videoTitleOnly",
+      "url": "https://www.youtube.com/watch?v=iFitHzxO7AQ"
     },
     {
       "id": "v7",
       "title": "Olympus E-M5 Mark III custom mode tutorial",
       "author": "Rob Trek",
       "site": "YouTube",
-      "kind": "videoTitleOnly"
+      "kind": "videoTitleOnly",
+      "url": "https://www.youtube.com/watch?v=J2KtPBR2Vn0"
     },
     {
       "id": "v8",
       "title": "OM SYSTEM OM-5 Mark 2 for wildlife and birds review",
       "author": "MyBackyardBirding",
       "site": "YouTube",
-      "kind": "videoTitleOnly"
+      "kind": "videoTitleOnly",
+      "url": "https://www.youtube.com/watch?v=abkammkxs7Q"
     },
     {
       "id": "v9",
       "title": "Small, light and powerful macro photography setup (OM 5 + 60mm)",
       "author": "Jamie Spensley",
       "site": "YouTube",
-      "kind": "videoTitleOnly"
+      "kind": "videoTitleOnly",
+      "url": "https://www.youtube.com/watch?v=kIWkqMewr_U"
     },
     {
       "id": "v10",
       "title": "OM SYSTEM OM-5 - my first impression",
       "author": "Peter Forsgård",
       "site": "YouTube",
-      "kind": "videoTitleOnly"
+      "kind": "videoTitleOnly",
+      "url": "https://www.youtube.com/watch?v=PMtZwypS4zY"
     }
   ],
   "quickStart": [

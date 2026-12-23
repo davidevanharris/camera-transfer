@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Screenshot mode (`-SampleScreen guides`, `guide`, `guide-setup`, `guide-flow`, `guide-search`): the bundled
-/// guides as they ship. Step ticks go to a throwaway defaults suite, so nothing is saved.
+/// Screenshot mode (`-SampleScreen guides`, `guide`, `guide-setup`, `guide-flow`, `guide-search`, `guide-sources`):
+/// the bundled guides as they ship. Step ticks go to a throwaway defaults suite, so nothing is saved.
 @MainActor
 enum CameraGuideSamples {
     @ViewBuilder
@@ -21,6 +21,15 @@ enum CameraGuideSamples {
                 }
             case .guideSearch:
                 CameraGuidesView(library: library, query: "pro capture")
+            case .guideSources:
+                // The OM-5 guide: its sources include one without a link.
+                if let sources = library.guide(id: "om-5") ?? guide {
+                    ScrollView {
+                        CameraGuideSourceList(guide: sources)
+                            .padding(Spacing.l)
+                    }
+                    .navigationTitle(CameraGuideWording.sourcesHeader)
+                }
             default:
                 CameraGuidesView(library: library)
             }

@@ -17,7 +17,61 @@ struct CameraGuideCheckNote: View {
     }
 }
 
-/// The sources an entry cites, as plain text: collapsed to "Sources (3)" until tapped.
+/// One cited source: a link that opens in Safari when it has a safe address (`CameraGuideSource.link`),
+/// plain selectable text otherwise. The app itself fetches nothing.
+struct CameraGuideSourceCitation: View {
+    let source: CameraGuideSource
+    /// Puts the kind ("Video") in front of the VoiceOver label, for lists that show it above.
+    var showsKind = false
+    var textStyle: HierarchicalShapeStyle = .secondary
+
+    var body: some View {
+        if let url = source.link {
+            Link(destination: url) {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+                    Text(source.citation)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Image(systemName: "safari")
+                        .imageScale(.small)
+                }
+                .font(.footnote)
+                .frame(maxWidth: .infinity, minHeight: HitTarget.minimum, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel(CameraGuideWording.sourceLabel(source, kind: showsKind))
+            .accessibilityAddTraits(.isLink)
+        } else {
+            Text(source.citation)
+                .font(.footnote)
+                .foregroundStyle(textStyle)
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+                .accessibilityLabel(CameraGuideWording.sourceLabel(source, kind: showsKind))
+        }
+    }
+}
+
+/// Every source of a guide with its kind ("Video") above it: the list at the end of a guide.
+struct CameraGuideSourceList: View {
+    let guide: CameraGuide
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            ForEach(guide.sources) { source in
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text(source.kindLabel)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                    CameraGuideSourceCitation(source: source, showsKind: true, textStyle: .primary)
+                }
+            }
+        }
+    }
+}
+
+/// The sources an entry cites, collapsed to "Sources (3)" until tapped.
 struct CameraGuideSourcesText: View {
     let sources: [CameraGuideSource]
     @State private var isExpanded = false
@@ -44,11 +98,7 @@ struct CameraGuideSourcesText: View {
                 .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
                 if isExpanded {
                     ForEach(sources) { source in
-                        Text(source.citation)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .textSelection(.enabled)
+                        CameraGuideSourceCitation(source: source)
                     }
                 }
             }
