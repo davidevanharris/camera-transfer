@@ -364,6 +364,32 @@ final class CardRemovalSafetyTests: XCTestCase {
         XCTAssertTrue(block.sentences.contains("Check that this is the right card, then tap Try Again to read it again."))
     }
 
+    /// The card shows none of the photos: the screen says one true thing, never also "still on the card".
+    func testNotFoundOnACardShowingNoneNeverSaysTheyAreStillOnIt() throws {
+        var input = ImportStatusInput(cardName: "Card A")
+        input.stage = .ended
+        input.total = 217
+        input.added = 0
+        input.needCard = 217
+        input.cardNeeded = 217
+        input.pauseCause = .notListed
+        input.cardShowsNone = true
+        let block = try XCTUnwrap(ImportStatusWording.block(input))
+        let text = block.sentences.joined(separator: " ")
+        XCTAssertTrue(block.cardShowsNone)
+        XCTAssertFalse(text.contains("still on"), text)
+        XCTAssertFalse(text.contains("0 photos are in Photos"), text)
+        XCTAssertTrue(text.contains("None of these photos are in Photos yet."), text)
+        XCTAssertNil(block.cardKeepLine)
+        XCTAssertNil(block.cardDoneLine)
+    }
+
+    func testInPhotosLineNeverSaysZero() {
+        XCTAssertEqual(ImportStatusWording.inPhotosLine(0), "None of these photos are in Photos yet.")
+        XCTAssertEqual(ImportStatusWording.inPhotosLine(1), "1 photo is in Photos.")
+        XCTAssertEqual(ImportStatusWording.inPhotosLine(709), "709 photos are in Photos.")
+    }
+
     func testNotFoundScreenIsUnchangedWhenTheCardStillShowsSomething() throws {
         var input = ImportStatusInput(cardName: "Card A")
         input.stage = .unfinished
@@ -373,6 +399,7 @@ final class CardRemovalSafetyTests: XCTestCase {
         input.pauseCause = .notListed
         let block = try XCTUnwrap(ImportStatusWording.block(input))
         XCTAssertFalse(block.sentences.contains(CardRemovalWording.cardShowsNone))
+        XCTAssertFalse(block.cardShowsNone)
         XCTAssertEqual(block.sentences.count, 3)
     }
 
