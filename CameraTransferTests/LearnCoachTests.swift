@@ -210,6 +210,70 @@ final class LearnCoachLoopTests: XCTestCase {
         XCTAssertNil(LearnCoach.recap(longLens(days: [(0, 10, 1)])), "no outing with enough photos")
     }
 
+    // MARK: The outing recap on Cull's Finish and Import's done card
+
+    func testOutingCardShowsOnlyForTheseDaysWithEnoughPhotos() throws {
+        // Usual blur 40% (days 0 and 1); day 9, 40 photos, 5%.
+        let profile = longLens(days: [(0, 60, 24), (1, 60, 24), (9, 40, 2)])
+        // Another photo of that day (an hour later): the same outing.
+        let card = try XCTUnwrap(LearnOutingRecap.card(profile: profile, learnInUse: true, captureDates: [day(9, hour: 9)]))
+        XCTAssertEqual(card.dayKey, LearnTimeline.dayKey(day(9)))
+        XCTAssertEqual(card.photos, 40)
+        XCTAssertEqual(card.fromLine, "From 40 photos Learn has read.")
+        XCTAssertTrue(card.title.hasPrefix("Your Outing \u{00B7} "), card.title)
+        XCTAssertTrue(card.wentWell.contains("Blurred frames at long focal lengths: 5%, your usual is 40% (from 40 photos)."), "\(card.wentWell)")
+        XCTAssertLessThanOrEqual(card.wentWell.count, 3)
+        XCTAssertNil(card.tryNext)
+
+        // The photos just culled are from a day Learn has not read: nothing, even though another day qualifies.
+        XCTAssertNil(LearnOutingRecap.card(profile: profile, learnInUse: true, captureDates: [day(20)]))
+        // Several days in one import: the newest one Learn has read enough of.
+        XCTAssertEqual(LearnOutingRecap.card(profile: profile, learnInUse: true, captureDates: [day(9), day(20)])?.dayKey,
+                       LearnTimeline.dayKey(day(9)))
+        // Too few photos read of that day (19 of the 20 needed): nothing.
+        let few = longLens(days: [(0, 60, 24), (1, 60, 24), (9, 19, 1)])
+        XCTAssertNil(LearnOutingRecap.card(profile: few, learnInUse: true, captureDates: [day(9)]))
+        XCTAssertNotNil(LearnOutingRecap.card(profile: longLens(days: [(0, 60, 24), (1, 60, 24), (9, 20, 1)]),
+                                              learnInUse: true, captureDates: [day(9)]), "20 photos is enough")
+        // Nothing earlier to compare with: no numbers to show, so no card.
+        XCTAssertNil(LearnOutingRecap.card(profile: longLens(days: [(9, 40, 2)]), learnInUse: true, captureDates: [day(9)]))
+        // No dates known: nothing.
+        XCTAssertNil(LearnOutingRecap.card(profile: profile, learnInUse: true, captureDates: []))
+    }
+
+    func testOutingCardIsOffWhenLearnIsUnusedOrTheCardWasClosed() {
+        let profile = longLens(days: [(0, 60, 24), (1, 60, 24), (9, 40, 2)])
+        XCTAssertNil(LearnOutingRecap.card(profile: profile, learnInUse: false, captureDates: [day(9)]), "Learn never used")
+        XCTAssertNil(LearnOutingRecap.card(profile: LearnProfile(), learnInUse: true, captureDates: [day(9)]), "nothing read")
+        let key = LearnTimeline.dayKey(day(9))
+        XCTAssertNil(LearnOutingRecap.card(profile: profile, learnInUse: true, captureDates: [day(9)], dismissed: [key]),
+                     "closed once, it stays closed for that outing")
+
+        let defaults = UserDefaults(suiteName: "outing-recap-\(UUID().uuidString)")!
+        let dismissals = LearnOutingRecapDismissals(defaults: defaults)
+        XCTAssertTrue(dismissals.days.isEmpty)
+        dismissals.dismiss(key)
+        XCTAssertEqual(LearnOutingRecapDismissals(defaults: defaults).days, [key])
+        for index in 0..<(LearnOutingRecapDismissals.keep + 5) { dismissals.dismiss(String(format: "2000-01-%02d", index)) }
+        XCTAssertEqual(dismissals.days.count, LearnOutingRecapDismissals.keep, "only the newest days are kept")
+        XCTAssertTrue(dismissals.days.contains(key), "the newest day stays")
+    }
+
+    func testOutingCardLeavesOutTheFillerAndKeepsTheThingToTry() throws {
+        // Worse than usual: no "Nothing stood out" filler line, only the thing to try next time.
+        let worse = longLens(days: [(0, 60, 6), (9, 40, 20)])
+        let card = try XCTUnwrap(LearnOutingRecap.card(profile: worse, learnInUse: true, captureDates: [day(9)]))
+        XCTAssertEqual(card.wentWell, [])
+        XCTAssertEqual(card.tryNext, "Blurred frames at long focal lengths: 50%, your usual is 10%. Next time: freeze small birds.")
+        // The same as usual: nothing beat it and nothing to work on, so no card rather than an empty one.
+        let same = longLens(days: [(0, 60, 12), (9, 40, 8)])
+        XCTAssertEqual(LearnCoach.recap(same)?.wentWell, [LearnCoach.nothingStoodOut], "Learn's own recap says so")
+        XCTAssertNil(LearnOutingRecap.card(profile: same, learnInUse: true, captureDates: [day(9)]))
+        // Learn's own recap restricted to a day.
+        XCTAssertEqual(LearnCoach.recap(worse, onlyDays: [LearnTimeline.dayKey(day(0))])?.photos, 60)
+        XCTAssertNil(LearnCoach.recap(worse, onlyDays: []))
+    }
+
     func testDaysAndWeeksSurviveMergeAndOldProfilesLoad() throws {
         let a = longLens(days: [(0, 10, 1)])
         let b = longLens(days: [(0, 5, 1), (3, 5, 0)])

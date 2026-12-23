@@ -46,7 +46,13 @@ final class UndoCenter {
     @ObservationIgnored var announce: (String) -> Void = { text in
         UIAccessibility.post(notification: .announcement, argument: text)
     }
+    /// Waits out the countdown (injectable for tests, which then need no real time).
+    @ObservationIgnored var wait: (TimeInterval) async -> Void = { seconds in
+        try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+    }
     @ObservationIgnored private var timer: Task<Void, Never>?
+    /// The countdown running now (for tests).
+    var countdown: Task<Void, Never>? { timer }
     /// Set while the timer is held (the banner has VoiceOver focus or a finger on it).
     @ObservationIgnored private var holds = 0
 
@@ -133,8 +139,9 @@ final class UndoCenter {
         let seconds = duration()
         guard seconds > 0 else { return }
         let id = current?.id
+        let wait = self.wait
         timer = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            await wait(seconds)
             guard !Task.isCancelled, let self, self.current?.id == id, self.holds == 0 else { return }
             self.expire()
         }

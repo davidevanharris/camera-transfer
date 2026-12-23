@@ -377,8 +377,12 @@ struct BurstReviewView: View {
                               // One photo: a sideways drag scrubs through the burst, press and hold plays it.
                               onScrub: single ? { scrubDrag($0, burst: burst) } : nil,
                               onHold: single && burst.count > 1 ? { hold($0) } : nil,
-                              zoomLimitFactor: CGFloat(BurstScrub.zoomLimitFactor(fullLongEdge: preview == nil ? nil : fullLongEdge.map(Double.init),
-                                                                                  previewLongEdge: previewEdge.map(Double.init))),
+                              // A preview or a reduced copy may zoom further, so it can follow the full image to its limit.
+                              zoomLimitFactor: CGFloat(reducedPane
+                                  ? BurstScrub.zoomLimitFactor(fullLongEdge: referenceLongEdge.map(Double.init),
+                                                               previewLongEdge: CullViewerRules.longEdge(image.map { Self.pixelSize($0.image) }).map(Double.init))
+                                  : BurstScrub.zoomLimitFactor(fullLongEdge: preview == nil ? nil : fullLongEdge.map(Double.init),
+                                                               previewLongEdge: previewEdge.map(Double.init))),
                               imageIsPreview: preview != nil)
                 .accessibilityLabel(paneAccessibilityLabel(id, burst: burst, label: label))
                 .accessibilityHint("Actions available: Keep, Reject, Favorite.")

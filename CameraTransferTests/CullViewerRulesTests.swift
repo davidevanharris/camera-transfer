@@ -109,11 +109,24 @@ final class CullViewerRulesTests: XCTestCase {
     }
 
     func testAReducedCopyShowsTheSamePartOfThePhoto() {
-        // 100% on a 6000 px photo is 2048 / 6000 on its 2048 px copy, and back again.
+        // Scale is points per image pixel. At 100% a 6000 px photo is drawn 6000 pt across. To show the same
+        // part at the same size, its 2048 px copy must also be drawn 6000 pt across: 6000 / 2048 ≈ 2.93 pt per
+        // copy pixel (each copy pixel stands for 6000 / 2048 photo pixels). The old rule gave 2048 / 6000 ≈ 0.34,
+        // which drew the copy about 8.6 times smaller than the full-size pane beside it.
         let onCopy = CullViewerRules.scale(1, referenceLongEdge: 6000, shownLongEdge: 2048)
-        XCTAssertEqual(onCopy ?? 0, 2048.0 / 6000.0, accuracy: 0.0001)
+        XCTAssertEqual(onCopy ?? 0, 6000.0 / 2048.0, accuracy: 0.0001)
+        XCTAssertEqual(6000 * 1, 2048 * (onCopy ?? 0), accuracy: 0.01, "both panes draw the photo the same width")
+        // A pinch on the copy is stored back as the scale for the full-size photo.
         let back = CullViewerRules.scale(onCopy, referenceLongEdge: 2048, shownLongEdge: 6000)
         XCTAssertEqual(back ?? 0, 1, accuracy: 0.0001)
+        // The same conversion as a scrub preview and the live linked zoom between panes of the same size.
+        XCTAssertEqual(Double(onCopy ?? 0), BurstScrub.previewScale(1, fullLongEdge: 6000, previewLongEdge: 2048) ?? 0, accuracy: 0.0001)
+        let viewport = CGSize(width: 400, height: 300)
+        let linked = ZoomMath.linkedScale(1, sourceImage: CGSize(width: 6000, height: 4000), sourceViewport: viewport,
+                                          targetImage: CGSize(width: 2048, height: 1365.33), targetViewport: viewport)
+        XCTAssertEqual(linked, onCopy ?? 0, accuracy: 0.001, "applying the zoom matches what the live linked pinch shows")
+        XCTAssertEqual(BurstScrub.zoomLimitFactor(fullLongEdge: 6000, previewLongEdge: 2048), 6000.0 / 2048.0, accuracy: 0.0001,
+                       "the copy may zoom far enough to follow the photo to its own limit")
         XCTAssertNil(CullViewerRules.scale(nil, referenceLongEdge: 6000, shownLongEdge: 2048), "Fit stays Fit")
         XCTAssertEqual(CullViewerRules.scale(0.5, referenceLongEdge: nil, shownLongEdge: 2048), 0.5, "no reference: as is")
         XCTAssertEqual(CullViewerRules.longEdge(CGSize(width: 4000, height: 6000)), 6000)

@@ -903,6 +903,9 @@ final class PhotoEditorModel {
         }
     }
 
+    /// The zoom tile being rendered, so a caller (tests) can wait for it to end instead of watching the clock.
+    var detailInProgress: Task<Void, Never>? { tileTask }
+
     func clearDetail() {
         tileTask?.cancel()
         tileRender?.cancel()

@@ -291,8 +291,15 @@ enum LearnCoach {
         "\(metric.title): \(LearnText.percent(today)), your usual is \(LearnText.percent(usual)). Next time: \(drill.lowercased())."
     }
 
-    static func recap(_ profile: LearnProfile, minPhotos: Int = 20, locale: Locale = Locale(identifier: "en_US")) -> LearnRecap? {
-        let allDays = Set(profile.cameras.flatMap { ($0.days ?? [:]).keys })
+    /// The recap's line when nothing went better than usual.
+    static let nothingStoodOut = "Nothing stood out from your usual numbers this time."
+
+    /// - Parameter onlyDays: when given, only these days (day keys) can be the outing (the photos just culled
+    ///   or imported); nil: any day.
+    static func recap(_ profile: LearnProfile, minPhotos: Int = 20, onlyDays: Set<String>? = nil,
+                      locale: Locale = Locale(identifier: "en_US")) -> LearnRecap? {
+        var allDays = Set(profile.cameras.flatMap { ($0.days ?? [:]).keys })
+        if let onlyDays { allDays.formIntersection(onlyDays) }
         guard let day = allDays.sorted().reversed().first(where: { key in
             (LearnTimeline.sum(profile) { $0 == key }["photos"] ?? 0) >= minPhotos
         }) else { return nil }
@@ -330,7 +337,7 @@ enum LearnCoach {
         formatter.setLocalizedDateFormatFromTemplate("EEEMMMd")
         let title = date.map { formatter.string(from: $0) } ?? day
         return LearnRecap(day: title, photos: dayCounts["photos"] ?? 0,
-                          wentWell: wentWell.isEmpty ? ["Nothing stood out from your usual numbers this time."] : Array(wentWell),
+                          wentWell: wentWell.isEmpty ? [nothingStoodOut] : Array(wentWell),
                           tryNext: tryNext, drillID: drillID)
     }
 }

@@ -54,10 +54,15 @@ final class ClipPipelineTests: XCTestCase {
             // Sound classification is not asserted here and is slow on a busy simulator: loudness only.
             let analyzer = ClipAnalyzer(thermal: { 0 }, lowPower: { false }, classifiesSound: false)
             let asset = AVURLAsset(url: source)
-            guard let analysis = await ClipAnalyzer.withDeadline(seconds: 180, { try? await analyzer.analyze(asset) { _, _ in } }) else {
+            // A failure is reported as itself; only a stall of the simulator's media services runs into the deadline.
+            let outcome = await ClipAnalyzer.withDeadline(seconds: 180, { () -> Result<ClipAnalysis, Error>? in
+                do { return .success(try await analyzer.analyze(asset) { _, _ in }) } catch { return .failure(error) }
+            })
+            guard let outcome else {
                 throw NSError(domain: "ClipPipelineTests", code: 2,
-                              userInfo: [NSLocalizedDescriptionKey: "the analysis did not finish within 180 s (or failed)"])
+                              userInfo: [NSLocalizedDescriptionKey: "the analysis did not finish within 180 s (media services stalled)"])
             }
+            let analysis = try outcome.get()
             let fixture = Fixture(folder: folder, source: source, originalBytes: originalBytes, analysis: analysis)
             Self.fixture = fixture
             return fixture
@@ -249,10 +254,11 @@ final class ClipPipelineTests: XCTestCase {
 
         model.save([clip.id], asReel: false)
         XCTAssertTrue(model.isSaving)
+        let saving = try XCTUnwrap(model.saveInProgress)
         model.cancelSave()
         XCTAssertTrue(model.isStoppingSave, "the row says it is stopping and offers no second Stop")
-        let deadline = Date().addingTimeInterval(60)
-        while model.isSaving && Date() < deadline { try await Task.sleep(nanoseconds: 50_000_000) }
+        // The save's own end, not a clock: a stop that hung would hang here rather than pass.
+        await saving.value
 
         XCTAssertFalse(model.isSaving, "the save stops instead of hanging")
         XCTAssertEqual(model.saveState, .idle, "a stop shows no error and no success message")

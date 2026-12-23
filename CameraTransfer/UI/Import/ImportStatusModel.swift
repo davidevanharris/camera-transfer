@@ -775,9 +775,12 @@ final class ImportRecentAssets {
 
 enum ImportNextStep: String, Hashable {
     case backUpOriginals, checkBeforeFormatting, matchLocations, adjustCaptureTime
+    /// From the outing recap on the done card (never one of the listed steps).
+    case openLearn
 
     var title: String {
         switch self {
+        case .openLearn: return LearnOutingRecapWording.openLearn
         case .backUpOriginals: return "Back Up Originals\u{2026}"
         case .checkBeforeFormatting: return "Check Before Formatting"
         case .matchLocations: return "Match Locations"
@@ -791,6 +794,7 @@ enum ImportNextStep: String, Hashable {
         case .checkBeforeFormatting: return "Checks which files on the card were imported"
         case .matchLocations: return "From photos taken with this \(DeviceWords.word) at about the same time"
         case .adjustCaptureTime: return "Shift the capture time saved in Photos"
+        case .openLearn: return nil
         }
     }
 

@@ -4,6 +4,8 @@ import UIKit
 /// Acting on decisions: every action is explicit, confirmed, and ends with a summary.
 struct CullActionsView: View {
     let model: CullSessionModel
+    /// Screenshot mode: the result an action left.
+    var sampleSummary: String?
 
     @Environment(\.dismiss) private var dismiss
     @AppStorage(SettingsKey.cullRatePicks) private var ratePicks = true
@@ -24,6 +26,7 @@ struct CullActionsView: View {
     /// "Rejects: Last Look" before an action on rejects, and the action to confirm after it.
     @State private var lastLookFor: Confirmation?
     @State private var afterLastLook: Confirmation?
+    @State private var showLearn = false
     @Environment(\.openURL) private var openURL
 
     enum Confirmation: String, Identifiable {
@@ -55,6 +58,8 @@ struct CullActionsView: View {
             }
             .navigationTitle(CullFinishWording.sheetTitle)
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(isPresented: $showLearn) { LearnHomeView() }
+            .onAppear { if let sampleSummary, summary == nil { summary = sampleSummary } }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     CloseButton { dismiss() }.disabled(busy)
@@ -143,7 +148,14 @@ struct CullActionsView: View {
                         Button("Stop after the current shot") { cancelRequested = true }
                     }
                     if let summary {
-                        Text(summary).font(.footnote)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(summary).font(.footnote)
+                            if !busy {
+                                // Learn's recap of this outing, when it has read enough of these photos (else nothing).
+                                LearnOutingRecapSlot(captureDates: model.scopedItems.compactMap(\.captureDate),
+                                                     spacingAbove: Spacing.l) { showLearn = true }
+                            }
+                        }
                     }
                 }
             }

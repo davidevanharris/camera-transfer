@@ -23,6 +23,7 @@ struct ImportTabView: View {
     @State private var showBackup = false
     @State private var showCardStatus = false
     @State private var showAdjustTime = false
+    @State private var showLearn = false
     @State private var showMatchLocations = false
     @State private var showRename = false
     @State private var showBarMore = false
@@ -130,6 +131,7 @@ struct ImportTabView: View {
             .sheet(isPresented: $showFilter) {
                 ImportFilterSheet(model: model)
             }
+            .navigationDestination(isPresented: $showLearn) { LearnHomeView() }
             .navigationDestination(isPresented: $showAdjustTime) {
                 AdjustCaptureTimeView(model: model, cardName: model.displayName(for: model.currentSourceID) ?? "the card",
                                       assetIdentifiers: model.importedAssetIDs, sessionID: model.importedSessionID)
@@ -252,6 +254,7 @@ struct ImportTabView: View {
         case .checkBeforeFormatting: showSafeToFormat = true
         case .matchLocations: showMatchLocations = true
         case .adjustCaptureTime: showAdjustTime = true
+        case .openLearn: showLearn = true
         }
     }
 

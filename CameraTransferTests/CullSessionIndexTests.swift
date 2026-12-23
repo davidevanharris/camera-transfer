@@ -294,12 +294,6 @@ final class CullSessionTrackingTests: XCTestCase {
         return model
     }
 
-    private func waitUntil(_ seconds: TimeInterval = 40, _ condition: () -> Bool) async {
-        let deadline = Date().addingTimeInterval(seconds)
-        while !condition() && Date() < deadline {
-            try? await Task.sleep(nanoseconds: 50_000_000)
-        }
-    }
 
     private func source(_ card: URL) -> FileCullSource {
         FileCullSource(folder: card, metadataCache: CullMetadataCache(directory: folder.appendingPathComponent(".meta")))
@@ -315,7 +309,7 @@ final class CullSessionTrackingTests: XCTestCase {
         let index = CullSessionIndexStore(directory: folder.appendingPathComponent("index"))
         let model = makeModel(index: index)
         model.start(source(card))
-        await waitUntil { self.ready(model, items: 3) }
+        await model.untilWorkEnds()
         XCTAssertTrue(ready(model, items: 3))
         model.noteSessionProgressNow()
         CullSessionModel.sessionWriter.sync {}
@@ -349,7 +343,8 @@ final class CullSessionTrackingTests: XCTestCase {
         let index = CullSessionIndexStore(directory: folder.appendingPathComponent("index"))
         let first = makeModel(index: index)
         first.start(source(card))
-        await waitUntil { self.ready(first, items: 3) }
+        await first.untilWorkEnds()
+        XCTAssertTrue(ready(first, items: 3))
         first.close()
         CullSessionModel.sessionWriter.sync {}
         let saved = try XCTUnwrap(index.records().first)
@@ -361,7 +356,8 @@ final class CullSessionTrackingTests: XCTestCase {
         let second = makeModel(index: index, analyzer: analyzer)
         second.start(source(card))
         second.resumeBaseline = saved.photoCount
-        await waitUntil { self.ready(second, items: 4) }
+        await second.untilWorkEnds()
+        XCTAssertTrue(ready(second, items: 4))
         second.noteSessionProgressNow()
         XCTAssertEqual(second.message, "1 new photo added since you last opened this. Only they are analyzed.")
         XCTAssertEqual(analyzer.calls, 1, "the three photos analysed before come from the saved analysis")
@@ -374,7 +370,8 @@ final class CullSessionTrackingTests: XCTestCase {
         let index = CullSessionIndexStore(directory: folder.appendingPathComponent("index"))
         let first = makeModel(index: index)
         first.start(source(card))
-        await waitUntil { self.ready(first, items: 3) }
+        await first.untilWorkEnds()
+        XCTAssertTrue(ready(first, items: 3))
         let kept = try XCTUnwrap(first.scopedItems.first?.id)
         first.setDecision(.keep, for: kept)
         first.close()
@@ -390,7 +387,8 @@ final class CullSessionTrackingTests: XCTestCase {
         let analyzer = FakeAnalyzer()
         let second = makeModel(index: index, analyzer: analyzer)
         second.start(source(card))
-        await waitUntil { self.ready(second, items: 3) && second.staleFrames.isEmpty }
+        await second.untilWorkEnds()
+        XCTAssertTrue(ready(second, items: 3))
         XCTAssertEqual(second.updatingTotal, 3, "the earlier results were shown first")
         XCTAssertEqual(analyzer.calls, 3, "then every photo was analysed again")
         XCTAssertTrue(second.staleFrames.isEmpty)

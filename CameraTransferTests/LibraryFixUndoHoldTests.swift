@@ -9,6 +9,7 @@ final class UndoHoldResetTests: XCTestCase {
         let center = UndoCenter()
         center.announce = { _ in }
         center.duration = { duration }
+        center.wait = { _ in }   // no real time: tests wait for the countdown itself
         return center
     }
 
@@ -20,7 +21,7 @@ final class UndoHoldResetTests: XCTestCase {
         XCTAssertFalse(center.isHeld)
         var committed = false
         center.post("Second", commit: { committed = true }) {}
-        try await Task.sleep(nanoseconds: 400_000_000)
+        await center.countdown?.value
         XCTAssertTrue(committed, "the next banner times out")
         XCTAssertNil(center.current)
     }
@@ -46,13 +47,14 @@ final class UndoHoldResetTests: XCTestCase {
         center.hold(true)
         center.undoCurrent()
         center.post("Second") {}
+        let second = center.countdown
         center.hold(false)         // the old banner's late finger-up
         center.hold(true)          // a real hold on the new banner still holds
         XCTAssertTrue(center.isHeld)
-        try await Task.sleep(nanoseconds: 300_000_000)
+        await second?.value        // its countdown ran out while held
         XCTAssertNotNil(center.current)
         center.hold(false)
-        try await Task.sleep(nanoseconds: 400_000_000)
+        await center.countdown?.value
         XCTAssertNil(center.current)
     }
 }

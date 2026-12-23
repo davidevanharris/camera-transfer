@@ -238,9 +238,7 @@ final class ImportScreenStatusTests: XCTestCase {
 
     @MainActor
     private func waitForListing(_ model: ImporterModel) async {
-        for _ in 0..<200 where model.isScanning {
-            try? await Task.sleep(nanoseconds: 20_000_000)
-        }
+        await model.untilIdle()
         XCTAssertFalse(model.isScanning)
     }
 

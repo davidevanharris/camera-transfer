@@ -37,7 +37,7 @@ struct SampleCullSheetHost: View {
                         // A moment for the rest of the card to be grouped.
                         try? await Task.sleep(nanoseconds: 1_500_000_000)
                         if screen == .cullLastLook { rejectAllButFirst(session) }
-                        if screen == .cullFinish { rejectAllButFirst(session, keepFirst: true) }
+                        if screen == .cullFinish || screen == .cullFinishDone { rejectAllButFirst(session, keepFirst: true) }
                         ready = (session, burst.id)
                         return
                     }
@@ -62,6 +62,8 @@ struct SampleCullSheetHost: View {
         switch screen {
         case .cullFinish:
             CullActionsView(model: session)
+        case .cullFinishDone:
+            CullActionsView(model: session, sampleSummary: "Imported 6 shots (7 files) into Photos.")
         case .cullLastLook:
             CullRejectsLastLookView(model: session,
                                     action: CullLastLookAction(title: { "Move \($0) to \u{201C}\(CullRejectMover.folderName)\u{201D}\u{2026}" },

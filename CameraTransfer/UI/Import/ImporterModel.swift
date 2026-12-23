@@ -688,6 +688,17 @@ final class ImporterModel {
     /// A source that is neither a device nor a picked folder (screenshot mode's sample card).
     @ObservationIgnored private var extraSource: ImportSource?
 
+    /// Waits until the card reading and the import started so far have ended, including any that one of
+    /// them started in turn (for tests, which then wait for the work itself instead of watching the clock).
+    func untilIdle() async {
+        while true {
+            let listing = listTask, running = runTask
+            await listing?.value
+            await running?.value
+            if listTask == listing && runTask == running { return }
+        }
+    }
+
     func useExtraSource(_ source: ImportSource) {
         extraSource = source
         rebuildSourceList()
