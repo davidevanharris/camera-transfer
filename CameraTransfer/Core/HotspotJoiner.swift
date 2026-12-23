@@ -10,9 +10,29 @@ enum HotspotJoinResult: Equatable {
 /// Joins the camera's Wi-Fi with NEHotspotConfiguration (needs the Hotspot Configuration entitlement).
 /// Any failure (including a missing entitlement) is reported, never thrown, so the UI can fall back
 /// to manual joining.
+///
+/// iOS can call back without an error even when the join failed (it shows "Unable to join the
+/// network" itself, for example when the network is not there). Callers that know the camera's
+/// address pass `isOnNetwork`, and the join then counts only once this device has an address on
+/// the camera's network. (Reading the current network's name would need another entitlement.)
 enum HotspotJoiner {
+    /// The reason given when the user tapped Cancel on iOS's join prompt (no point retrying).
+    static let cancelledReason = "Joining was cancelled."
+    /// iOS said the password is wrong.
+    static let rejectedPasswordReason = "iOS rejected the Wi-Fi password."
+    /// iOS joined nothing although it reported no error.
+    static let notJoinedReason = "iOS could not join it. The network may not be on yet."
+    /// iOS did not answer the join request at all.
+    static let noAnswerReason = "iOS did not finish joining it in time."
 
-    static func join(ssid: String, passphrase: String?) async -> HotspotJoinResult {
+    /// How long iOS gets to answer the join request.
+    static let applyTimeout: TimeInterval = 30
+    /// How long to wait for an address on the camera's network after iOS accepted the request.
+    static let verifyTimeout: TimeInterval = 8
+
+    /// `isOnNetwork`: true once this device is on the camera's network (nil: trust iOS's answer).
+    @MainActor
+    static func join(ssid: String, passphrase: String?, isOnNetwork: (@MainActor () -> Bool)? = nil) async -> HotspotJoinResult {
         let configuration: NEHotspotConfiguration
         if let passphrase, !passphrase.isEmpty {
             configuration = NEHotspotConfiguration(ssid: ssid, passphrase: passphrase, isWEP: false)
@@ -22,11 +42,38 @@ enum HotspotJoiner {
         // Forget the network again when the app goes to the background; never pin BSSID or channel.
         configuration.joinOnce = true
 
-        let error: Error? = await withCheckedContinuation { (continuation: CheckedContinuation<Error?, Never>) in
-            NEHotspotConfigurationManager.shared.apply(configuration) { error in
-                continuation.resume(returning: error)
-            }
+        if let isOnNetwork, !isOnNetwork() {
+            // Not on the camera's network: drop any configuration iOS kept for this name from an
+            // earlier attempt (it may hold an old password), so this join starts clean.
+            NEHotspotConfigurationManager.shared.removeConfiguration(forSSID: ssid)
         }
+        return await join(apply: { await apply(configuration) },
+                          isOnNetwork: isOnNetwork,
+                          sleep: { try await Task.sleep(nanoseconds: UInt64($0 * 1_000_000_000)) })
+    }
+
+    /// The join logic with iOS replaced by closures (unit tested). `apply` returns nil when iOS gave
+    /// no answer in time, otherwise iOS's error or `.some(nil)` for none.
+    @MainActor
+    static func join(apply: () async -> Error??,
+                     isOnNetwork: (@MainActor () -> Bool)?,
+                     sleep: (TimeInterval) async throws -> Void,
+                     verifyTimeout: TimeInterval = HotspotJoiner.verifyTimeout) async -> HotspotJoinResult {
+        guard let answer = await apply() else { return .failed(noAnswerReason) }
+        let accepted = interpret(answer)
+        guard accepted == .joined, let isOnNetwork else { return accepted }
+        // Accepted: wait until this device really has an address on the camera's network.
+        var waited: TimeInterval = 0
+        while true {
+            if isOnNetwork() { return .joined }
+            if waited >= verifyTimeout { return .failed(notJoinedReason) }
+            do { try await sleep(1) } catch { return .failed(cancelledReason) }
+            waited += 1
+        }
+    }
+
+    /// What iOS's answer to the join request means (before checking the current network).
+    static func interpret(_ error: Error?) -> HotspotJoinResult {
         guard let error else { return .joined }
         let nsError = error as NSError
         if nsError.domain == NEHotspotConfigurationErrorDomain {
@@ -34,13 +81,47 @@ enum HotspotJoiner {
             case NEHotspotConfigurationError.alreadyAssociated.rawValue:
                 return .joined
             case NEHotspotConfigurationError.userDenied.rawValue:
-                return .failed("Joining was cancelled.")
+                return .failed(cancelledReason)
             case NEHotspotConfigurationError.invalidWPAPassphrase.rawValue:
-                return .failed("iOS rejected the Wi-Fi password.")
+                return .failed(rejectedPasswordReason)
             default:
                 break
             }
         }
         return .failed("Automatic joining is not available (\(nsError.localizedDescription)).")
+    }
+
+    /// Asks iOS to join; nil when it gives no answer within `applyTimeout`.
+    @MainActor
+    private static func apply(_ configuration: NEHotspotConfiguration) async -> Error?? {
+        let once = ResumeOnce<Error??>()
+        return await withCheckedContinuation { (continuation: CheckedContinuation<Error??, Never>) in
+            once.set(continuation)
+            NEHotspotConfigurationManager.shared.apply(configuration) { error in
+                once.resume(.some(error))
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + applyTimeout) {
+                once.resume(nil)
+            }
+        }
+    }
+}
+
+/// Resumes a continuation exactly once, whichever of several callbacks comes first.
+final class ResumeOnce<T>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<T, Never>?
+
+    func set(_ continuation: CheckedContinuation<T, Never>) {
+        lock.lock(); defer { lock.unlock() }
+        self.continuation = continuation
+    }
+
+    func resume(_ value: T) {
+        lock.lock()
+        let pending = continuation
+        continuation = nil
+        lock.unlock()
+        pending?.resume(returning: value)
     }
 }
