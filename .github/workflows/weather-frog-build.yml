@@ -8,13 +8,18 @@ on:
       - "!weather-frog/**/*.md"
       - ".github/workflows/weather-frog-build.yml"
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "Runner label (GitHub-hosted Mac by default)"
+        default: macos-latest
 # On each branch a new push replaces the build that is running. Runs on a GitHub-hosted Mac, so it does not load the shared Mac runner.
 concurrency:
-  group: weather-frog-build-${{ github.ref }}
+  group: weather-frog-build-${{ github.ref }}-${{ inputs.runner || 'push' }}
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    timeout-minutes: 60
     # xcodebuild sometimes never exits after the last test; without a limit that would hold the job for six hours.
     timeout-minutes: 45
     defaults:
