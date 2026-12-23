@@ -307,8 +307,12 @@ struct RawPairingSettingsSection: View {
             PhotoSafetyLink()
             Toggle("Also import RAWs that have no field JPEG", isOn: $importUnmatched)
             if #available(iOS 27, *) {
-                Toggle("Don't replace a photo if its caption, keywords or rating can't be carried over", isOn: $requireMetadata)
-                Toggle("Use RAW as the original", isOn: $useRAWAsOriginal)
+                // Only pairing in Photos uses these two: greyed while RAW pairing is off.
+                Group {
+                    Toggle("Don't replace a photo if its caption, keywords or rating can't be carried over", isOn: $requireMetadata)
+                    Toggle("Use RAW as the original", isOn: $useRAWAsOriginal)
+                }
+                .disabled(!enabled)
             }
             if let message {
                 Text(message)
@@ -633,7 +637,7 @@ enum RawPairingTexts {
         let carried = carriesExtras
             ? "Favorite, hidden, location, date, caption, keywords and star rating are carried over. Edits, album placement and shared-album state are not."
             : "Only favorite, hidden, location and date are carried over (captions, keywords and ratings need iOS 27). Edits, album placement and shared-album state are not."
-        return carried + " Photos in shared albums are not detected, and anything you already shared keeps pointing at the old JPEG. Untested on a real device so far."
+        return carried + " Photos in shared albums are not detected, and anything you already shared keeps pointing at the old JPEG. This is experimental: after the first run, check a few of the photos in Photos."
     }
 
     static func pending(replaced: Int, rollbacks: Int) -> String {

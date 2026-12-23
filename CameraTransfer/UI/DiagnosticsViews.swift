@@ -362,7 +362,7 @@ struct DiagnosticsScreen: View {
                     .font(.caption.monospaced()).textSelection(.enabled)
             }
         }
-        .navigationTitle("Diagnostics")
+        .navigationTitle("Logs and Troubleshooting")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { refused = NetworkPolicyLog.shared.lines }
     }

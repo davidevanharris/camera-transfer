@@ -6,8 +6,8 @@ import Foundation
 /// Pure reads of the defaults, so the gating is tested without a screen.
 enum DiagnosticsSetting {
     static let key = "showDiagnostics"
-    static let title = "Diagnostics"
-    static let footer = "Shows tools for troubleshooting: score numbers in a photo's Details, the Assessment Lab, the responsiveness line, the species benchmark and experimental features. Logs are always in Logs and Troubleshooting."
+    static let title = "Show Troubleshooting Tools"
+    static let footer = "Adds tools for checking how the app judges photos: score numbers in a photo's Details, test screens in Cull Options, a responsiveness line and experimental features. Logs are always in Logs and Troubleshooting."
 
     static func isOn(_ defaults: UserDefaults = .standard) -> Bool {
         defaults.bool(forKey: key)

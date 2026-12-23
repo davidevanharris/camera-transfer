@@ -81,9 +81,9 @@ enum SettingsCatalog {
         SettingsEntry(id: "rawPairing", title: "RAW Pairing",
                       explanation: "Replace field JPEGs in Photos with RAW+JPEG pairs.",
                       group: .importAndCull, place: .page(.rawPairing), keywords: ["raw", "jpeg", "pair", "catch-up"]),
-        SettingsEntry(id: "culling", title: "Cull Options",
+        SettingsEntry(id: "culling", title: "Cull Ratings and Cache",
                       explanation: "Ratings, iCloud originals, card deletion and the analysis cache.",
-                      group: .importAndCull, place: .page(.culling), keywords: ["favorites", "ratings", "reject", "cache", "analysis"]),
+                      group: .importAndCull, place: .page(.culling), keywords: ["favorites", "ratings", "reject", "cache", "analysis", "icloud"]),
         SettingsEntry(id: "supportedCameras", title: "Cameras",
                       explanation: "Which cameras work, and how each one connects.",
                       group: .cameras, place: .page(.supportedCameras), keywords: ["ricoh", "om system", "dji", "sony", "compatibility", "tested"]),
@@ -138,7 +138,7 @@ enum SettingsCatalog {
 
     static func entry(_ id: String) -> SettingsEntry? { entries.first { $0.id == id } }
 
-    /// Where a result lives: "Advanced › Sony A7CR Receiver".
+    /// Where a result lives: "Advanced › Camera Receiver".
     static func path(_ entry: SettingsEntry) -> String {
         entry.group == .privacy ? entry.title : "\(entry.group.rawValue) \u{203A} \(entry.title)"
     }
