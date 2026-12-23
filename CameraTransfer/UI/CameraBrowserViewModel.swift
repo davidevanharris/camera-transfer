@@ -878,8 +878,11 @@ final class CameraBrowserViewModel: AutoTransferHost {
         completedCount = photoProgress.done
         currentFileProgress = 0
         currentFileName = nil
-        downloadErrors = []
-        downloadNotes = []
+        // A continued import keeps what the paused part found.
+        if !continuing {
+            downloadErrors = []
+            downloadNotes = []
+        }
         statusMessage = nil
         lastSession = nil
         lastSessionVideosAdded = false
