@@ -323,6 +323,9 @@ struct BestCandidate: Identifiable, Hashable, Sendable {
     var groupMembers: [CullContentID] = []
     /// Your taste: the frame's recorded features (nil for videos and unanalysed photos).
     var tasteFeatures: [String: Double]? = nil
+    /// What it shows at the finest rank the cached species results support (family or finer), else nil
+    /// (BestSpeciesVariety.swift). nil leaves the selection exactly as it was before species existed.
+    var species: BestSpeciesKey? = nil
 }
 
 /// A group of the culling session as Best of the day sees it.
@@ -638,7 +641,8 @@ enum BestOfDay {
                            dates: [CullContentID: Date],
                            assessors: [PhotoAssessor],
                            config: CullConfig,
-                           cameras: [CullContentID: String] = [:]) -> (candidates: [BestCandidate], excluded: [BestExclusion: Int]) {
+                           cameras: [CullContentID: String] = [:],
+                           species: Bool = true) -> (candidates: [BestCandidate], excluded: [BestExclusion: Int]) {
         var result: [BestCandidate] = []
         var excluded: [BestExclusion: Int] = [:]
         for group in groups {
@@ -650,6 +654,8 @@ enum BestOfDay {
             var chosen: [CullContentID] = usable.filter { users[$0]?.pinned == true }
             let winner = usable.contains(group.bestID) ? group.bestID : bestRemaining(usable, ranks: group.ranks)
             if !chosen.contains(winner) { chosen.insert(winner, at: 0) }
+            // The burst's species from the results already stored with its frames (no model runs here).
+            let speciesKey = species ? BestSpeciesVariety.groupKey(group.frameIDs, analyses: analyses) : nil
             for id in chosen {
                 let user = users[id] ?? BestUserState()
                 if user.screenshot {
@@ -683,7 +689,8 @@ enum BestOfDay {
                                             tasteFeatures: analyses[id].map {
                                                 TasteFeature.extract($0.gated(for: groupKind, config: config.kinds), eye: rank?.eye,
                                                                      kind: groupKind?.kind, config: config)
-                                            }))
+                                            },
+                                            species: BestPeople.isPeople(analyses[id]) ? nil : speciesKey))
             }
         }
         return (result, excluded)
@@ -834,9 +841,10 @@ enum BestOfDay {
     static func run(_ candidates: [BestCandidate], settings: BestOfDaySettings, taste: TasteModel? = nil) -> (suggestions: [BestSuggestion], notes: [String]) {
         let all = scored(candidates, settings: settings, taste: taste)
         let selection = BestSelector.select(all, settings: settings)
+        let speciesNotes = BestSpeciesVariety.onlyGoodPhotoNotes(picks: selection.picks, all: all, settings: settings)
         let suggestions = selection.picks.enumerated().map { index, entry in
             BestSuggestion(id: entry.id, position: index + 1, score: entry.score,
-                           reason: BestOfDayExplainer.reason(entry, settings: settings),
+                           reason: BestOfDayExplainer.reason(entry, settings: settings, speciesNote: speciesNotes[entry.id]),
                            alreadyPinned: entry.pinned,
                            kind: entry.candidate.kind,
                            isPeople: entry.candidate.isPeople,
@@ -936,7 +944,8 @@ enum BestOfDayExplainer {
         return candidate.isSimilarShots ? "Best of \(candidate.groupSize) similar shots." : "Best of a burst of \(candidate.groupSize)."
     }
 
-    static func reason(_ entry: BestScored, settings: BestOfDaySettings) -> String {
+    /// `speciesNote`: "Only good photo of this species that day." when that is true (BestSpeciesVariety).
+    static func reason(_ entry: BestScored, settings: BestOfDaySettings, speciesNote: String? = nil) -> String {
         let candidate = entry.candidate
         let facts = candidate.assessment.facts
         var lead: [String] = []
@@ -953,6 +962,7 @@ enum BestOfDayExplainer {
             && (entry.normalised[.sharpness] ?? 0) >= sharpFaceThreshold
         let people = candidate.isPeople ? peopleSentence(facts, sharpFace: sharpFace) : nil
         if let people { lead.append(people) }
+        if let speciesNote { lead.append(speciesNote) }
         if let group = groupSentence(candidate) { lead.append(group) }
         // Strongest measured signals: high standing, weighted (eyes and smiles are already said).
         let kind = facts.kind
