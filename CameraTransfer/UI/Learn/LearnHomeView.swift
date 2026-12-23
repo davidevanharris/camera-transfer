@@ -14,6 +14,9 @@ enum LearnWording {
     static let emptyTitle = "Nothing read yet"
     static let emptyMessage = "Learn reads the shooting details of your photos (shutter speed, aperture, ISO and more) on this device, adds what Cull found, and turns them into tips. Nothing leaves this device."
     static let addOnlyNote = "With \"Add to Photos only\", Learn reads just the files kept in this app. Allow full access to Photos in Settings › Photos Access & Saving to include your library."
+    /// The Photo Safety page's row.
+    static let safetyTitle = "Read photo settings for Learn"
+    static let safetyDetail = "Learn reads the settings saved with your photos (shutter speed, aperture, ISO and similar) on this device, with full access to Photos for your library. It stores only totals, never changes a photo, and never downloads from iCloud."
     static let notVisible = "Focus mode, shutter type, subject detection and stabilisation are not in the standard photo details, so Learn can't see them. Tips about those features say so."
 
     /// "1,240 photos from 3 cameras".

@@ -432,3 +432,82 @@ final class LearnWordingTests: XCTestCase {
         XCTAssertFalse(set.goingWell.isEmpty)
     }
 }
+
+/// The manual reader never leaves the app: web links are taken out, the text menu keeps Copy only, and a
+/// tapped link is handled (ignored) by the reader instead of PDFKit opening it.
+@MainActor
+final class LearnReaderOfflineTests: XCTestCase {
+    func testWebLinksAreRemovedAndPageLinksKept() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("LearnLinks-\(UUID().uuidString).pdf")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try makeLearnTestPDF(title: "Test manual", pages: ["One", "Two"], to: url)
+        let document = try XCTUnwrap(PDFDocument(url: url))
+        let page = try XCTUnwrap(document.page(at: 1))
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = "manual.invalid"
+        let web = try XCTUnwrap(components.url)
+        let byURL = PDFAnnotation(bounds: CGRect(x: 10, y: 10, width: 50, height: 20), forType: .link, withProperties: nil)
+        byURL.url = web
+        let byAction = PDFAnnotation(bounds: CGRect(x: 10, y: 40, width: 50, height: 20), forType: .link, withProperties: nil)
+        byAction.action = PDFActionURL(url: web)
+        let toPage = PDFAnnotation(bounds: CGRect(x: 10, y: 70, width: 50, height: 20), forType: .link, withProperties: nil)
+        toPage.action = PDFActionGoTo(destination: PDFDestination(page: try XCTUnwrap(document.page(at: 2)), at: .zero))
+        [byURL, byAction, toPage].forEach(page.addAnnotation)
+        XCTAssertEqual(LearnPDFLinks.removeWebLinks(from: document), 2)
+        XCTAssertEqual(page.annotations.count, 1)
+        XCTAssertTrue(page.annotations.first?.action is PDFActionGoTo, "links to other pages stay")
+    }
+
+    func testTextMenuKeepsOnlyCopy() {
+        XCTAssertEqual(LearnOfflinePDFView.allowedActions, ["copy:", "selectAll:"])
+        let view = LearnOfflinePDFView()
+        for name in ["_define:", "_share:", "_translate:", "_lookup:", "_searchWeb:", "paste:", "cut:"] {
+            XCTAssertFalse(view.canPerformAction(NSSelectorFromString(name), withSender: nil), name)
+        }
+    }
+
+    func testTappedLinksAreHandledByTheReader() {
+        XCTAssertTrue(LearnPDFView.Coordinator.instancesRespond(to: #selector(PDFViewDelegate.pdfViewWillClick(onLink:with:))),
+                      "without it PDFKit opens the address outside the app")
+    }
+}
+
+/// A RAW and a JPEG of one shot count once.
+final class LearnRAWPairTests: XCTestCase {
+    func testPhotosItemsOfOneShotAreOneUnitReadThroughTheJPEG() {
+        let base = Date(timeIntervalSince1970: 1_790_000_000)
+        let infos = [
+            CullPhotosAssetInfo(identifier: "raw", filename: "P1010001.ORF", creationDate: base, hasAlternateRAW: false),
+            CullPhotosAssetInfo(identifier: "jpeg", filename: "P1010001.JPG", creationDate: base.addingTimeInterval(0.2), hasAlternateRAW: false),
+            CullPhotosAssetInfo(identifier: "other", filename: "P1010002.JPG", creationDate: base.addingTimeInterval(5), hasAlternateRAW: false),
+            CullPhotosAssetInfo(identifier: "same-name-later", filename: "P1010001.ORF", creationDate: base.addingTimeInterval(600), hasAlternateRAW: false),
+            CullPhotosAssetInfo(identifier: "one-item", filename: "P1010003.JPG", creationDate: base, hasAlternateRAW: true)
+        ]
+        let units = LearnScanner.pairUnits(infos)
+        XCTAssertEqual(units.count, 4, "RAW + JPEG of one shot: one unit")
+        let pair = units.first { $0.members.count == 2 }
+        XCTAssertEqual(pair.map { infos[$0.primary].identifier }, "jpeg", "the JPEG is read")
+        XCTAssertEqual(Set(pair?.members.map { infos[$0].identifier } ?? []), ["raw", "jpeg"])
+        XCTAssertEqual(units.reduce(0) { $0 + $1.members.count }, infos.count, "every item is marked read")
+    }
+
+    func testFilesOfOneShotCountOnce() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("LearnPair-\(UUID().uuidString)")
+        let folder = root.appendingPathComponent("Cam/100TEST")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 16, height: 16)).image { _ in }
+        let url = folder.appendingPathComponent("P1.JPG")
+        let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL, "public.jpeg" as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, try XCTUnwrap(image.cgImage), exif() as CFDictionary)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+        try Data([0x49, 0x49]).write(to: folder.appendingPathComponent("P1.ORF"))
+        let cull = FileManager.default.temporaryDirectory.appendingPathComponent("LearnPairCull-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: cull) }
+        let profile = LearnScanner.readAppFiles(root: root, analyses: CullAnalysisCache(directory: cull),
+                                                decisions: CullDecisionStore(directory: cull))
+        XCTAssertEqual(profile.photosRead, 1)
+        XCTAssertEqual(profile.cameras.first?[.rawPlusJPEG], 1)
+    }
+}
