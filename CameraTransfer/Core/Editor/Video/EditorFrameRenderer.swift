@@ -14,7 +14,16 @@ final class EditorFrameRenderer: @unchecked Sendable {
     let dynamicRange: EditorDynamicRange
     let context: CIContext
     private let lock = NSLock()
+    /// Stills given as images (kept for the renderer's life; tests and small images).
     private var stills: [String: CIImage] = [:]
+    /// Stills given as files (`EditorStillFiles`): decoded when a frame needs them.
+    private var stillFiles: [String: EditorStillFiles.File] = [:]
+    /// The most recently used decoded still files, newest last; never more than `stillCacheLimit`.
+    private var decodedStills: [(key: String, image: CIImage)] = []
+    /// Enough for a transition between two photos plus one overlay photo.
+    static let stillCacheLimit = 3
+    /// Decodes a still file (replaceable in tests to count loads).
+    var decodeStill: (URL) -> CGImage? = EditorStillFiles.decode
     private var textCache: [String: (image: CIImage, origin: CGPoint)] = [:]
     private var cubeCache: [String: Data] = [:]
 
@@ -37,16 +46,49 @@ final class EditorFrameRenderer: @unchecked Sendable {
         lock.unlock()
     }
 
+    /// A still kept in a file; nothing is decoded until a frame shows it.
+    func setStill(file: EditorStillFiles.File, for ref: EditorMediaRef) {
+        lock.lock()
+        let replaced = stillFiles.updateValue(file, forKey: ref.cacheKey)
+        decodedStills.removeAll { $0.key == ref.cacheKey }
+        lock.unlock()
+        if let replaced, replaced.owned, replaced.url != file.url { try? FileManager.default.removeItem(at: replaced.url) }
+    }
+
     func hasStill(_ ref: EditorMediaRef) -> Bool {
         lock.lock()
         defer { lock.unlock() }
-        return stills[ref.cacheKey] != nil
+        return stills[ref.cacheKey] != nil || stillFiles[ref.cacheKey] != nil
     }
 
-    private func still(_ ref: EditorMediaRef) -> CIImage? {
+    /// How many still files are decoded in memory now (at most `stillCacheLimit`).
+    var decodedStillCount: Int {
         lock.lock()
         defer { lock.unlock() }
-        return stills[ref.cacheKey]
+        return decodedStills.count
+    }
+
+    func still(_ ref: EditorMediaRef) -> CIImage? {
+        let key = ref.cacheKey
+        lock.lock()
+        defer { lock.unlock() }
+        if let image = stills[key] { return image }
+        guard let file = stillFiles[key] else { return nil }
+        if let index = decodedStills.firstIndex(where: { $0.key == key }) {
+            let hit = decodedStills.remove(at: index)
+            decodedStills.append(hit)
+            return hit.image
+        }
+        // Decoded under the lock so two frames never hold extra copies; the oldest is let go first.
+        guard let cgImage = decodeStill(file.url) else { return nil }
+        let image = CIImage(cgImage: cgImage)
+        if decodedStills.count >= Self.stillCacheLimit { decodedStills.removeFirst(decodedStills.count - Self.stillCacheLimit + 1) }
+        decodedStills.append((key, image))
+        return image
+    }
+
+    deinit {
+        for file in stillFiles.values where file.owned { try? FileManager.default.removeItem(at: file.url) }
     }
 
     // MARK: Frame
