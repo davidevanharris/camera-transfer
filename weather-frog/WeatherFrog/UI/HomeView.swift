@@ -492,7 +492,7 @@ struct HourlyCard: View {
                             Image(systemName: hour.condition.symbol)
                                 .symbolRenderingMode(.multicolor)
                                 .font(.title3)
-                                .frame(height: 26)
+                                .frame(minHeight: 26)
                             if showsChance {
                                 Text(hour.precipProbability >= 20 ? "\(Int(hour.precipProbability))%" : " ")
                                     .font(.caption.weight(.semibold))
@@ -582,7 +582,9 @@ struct DailyCard: View {
                     HStack(spacing: 10) {
                         Text(Fmt.weekday(day.date, in: weather.timeZone))
                             .font(.body.weight(.medium))
-                            .frame(width: 64, alignment: .leading)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .frame(minWidth: 64, alignment: .leading)
                         VStack(spacing: 0) {
                             Image(systemName: day.condition.symbol)
                                 .symbolRenderingMode(.multicolor)
@@ -593,10 +595,12 @@ struct DailyCard: View {
                                     .foregroundStyle(Color(red: 0.55, green: 0.85, blue: 1.0))
                             }
                         }
-                        .frame(width: 40)
+                        .frame(minWidth: 40)
                         Text(Fmt.temp(day.low))
                             .foregroundStyle(.white.opacity(0.85))
-                            .frame(width: 44, alignment: .trailing)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .frame(minWidth: 44, alignment: .trailing)
                         if typeSize.isAccessibilitySize {
                             Spacer(minLength: 0)
                         } else {
@@ -605,7 +609,9 @@ struct DailyCard: View {
                         }
                         Text(Fmt.temp(day.high))
                             .font(.body.weight(.medium))
-                            .frame(width: 44, alignment: .trailing)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .frame(minWidth: 44, alignment: .trailing)
                     }
                     .padding(.vertical, 9)
                     .contentShape(Rectangle())
@@ -685,10 +691,12 @@ struct DayDetailView: View {
                         ForEach(hours) { hour in
                             HStack(spacing: 8) {
                                 Text(Fmt.hour(hour.time, in: zone))
-                                    .frame(width: 70, alignment: .leading)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                                    .frame(minWidth: 70, alignment: .leading)
                                 Image(systemName: hour.condition.symbol)
                                     .symbolRenderingMode(.multicolor)
-                                    .frame(width: 30)
+                                    .frame(minWidth: 30)
                                     .accessibilityHidden(true)
                                 Text(hour.condition.title)
                                     .foregroundStyle(.secondary)
@@ -702,7 +710,9 @@ struct DayDetailView: View {
                                 }
                                 Text(Fmt.temp(hour.temperature))
                                     .fontWeight(.medium)
-                                    .frame(width: 48, alignment: .trailing)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                                    .frame(minWidth: 48, alignment: .trailing)
                             }
                             .accessibilityElement(children: .combine)
                         }

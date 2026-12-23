@@ -261,7 +261,19 @@ export function draw(force) {
   sc.info = info;
   if (moved && sc.tagSizes) placeTags();
 }
-whenPicturesChange(() => draw(true));
+whenPicturesChange(() => {
+  // A Lifelike picture that cannot be loaded must not leave an invisible animal: that one animal goes back to its
+  // drawn puppet. It is taken off this scene's list of photographs, and the cast is built again so it gets its real body.
+  if (sc) {
+    const bad = sc.world.photos ? sc.world.chars.filter((c) => c.photo && c.sheet.failed) : [];
+    if (bad.length) {
+      for (const c of bad) sc.world.photos.delete(c.id);
+      sc.world.setCast(sc.members, { W: sc.layout.W, ground: groundAt, sizeOf, roost: roostNow() });
+      if (still()) sc.world.settle();
+    }
+  }
+  draw(true);
+});
 
 // Name tags follow their animals and stay inside the scene and apart. Nearest animals are placed first; each tag
 // tries under its animal, above its head, then beside it, and takes the spot with the least overlap.

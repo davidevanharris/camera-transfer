@@ -978,8 +978,9 @@ export class World {
       const spec = { id: m.id, kind: m.kind, move: m.leaderMove || m.move, size, d: m.d, low: m.low * W, high: m.high * W, slot: m.index, spacing: m.spacing * W,
         x: home ? home.x : clamp((m.home + m.spacing * m.index) * W, 0, W), facing: m.index % 2 ? -1 : 1, roost: home };
       const c = old.get(m.id);
-      // (A photograph's rig is only a stand-in, so it is known by being a photograph.)
-      if (c && (c.photo || c.rig === ((this.rigs && this.rigs[m.id]) || c.rig))) { const rel = c.x / (oldW || W); Object.assign(c, { d: m.d, low: spec.low, high: spec.high, spacing: spec.spacing, roost: home }); c.x = home && !c.airborne && !c.plan ? home.x : rel * W; if (c.plan) c.plan.x = c.plan.back && home ? home.x : (c.plan.x / (oldW || W)) * W; c.resize(size); return c; }
+      // (A photograph's rig is only a stand-in, so it is known by being a photograph: kept while this world still
+      // shows that animal as one. One whose picture failed is off the list, and is built again as its drawn puppet.)
+      if (c && (c.photo ? !!(this.photos && this.photos.has(m.id)) : c.rig === ((this.rigs && this.rigs[m.id]) || c.rig))) { const rel = c.x / (oldW || W); Object.assign(c, { d: m.d, low: spec.low, high: spec.high, spacing: spec.spacing, roost: home }); c.x = home && !c.airborne && !c.plan ? home.x : rel * W; if (c.plan) c.plan.x = c.plan.back && home ? home.x : (c.plan.x / (oldW || W)) * W; c.resize(size); return c; }
       return new Character(this, spec);
     });
     for (const [i, m] of members.entries()) this.chars[i].leader = m.index ? this.chars.find((c) => c.id === m.leaderId) || null : null;

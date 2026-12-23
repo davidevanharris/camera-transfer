@@ -5089,7 +5089,7 @@ ${[0, 1, 2].map((i) => `
           roost: home
         };
         const c = old.get(m.id);
-        if (c && (c.photo || c.rig === (this.rigs && this.rigs[m.id] || c.rig))) {
+        if (c && (c.photo ? !!(this.photos && this.photos.has(m.id)) : c.rig === (this.rigs && this.rigs[m.id] || c.rig))) {
           const rel = c.x / (oldW || W);
           Object.assign(c, { d: m.d, low: spec.low, high: spec.high, spacing: spec.spacing, roost: home });
           c.x = home && !c.airborne && !c.plan ? home.x : rel * W;
@@ -5609,7 +5609,17 @@ ${[0, 1, 2].map((i) => `
     sc.info = info;
     if (moved && sc.tagSizes) placeTags();
   }
-  whenPicturesChange(() => draw(true));
+  whenPicturesChange(() => {
+    if (sc) {
+      const bad = sc.world.photos ? sc.world.chars.filter((c) => c.photo && c.sheet.failed) : [];
+      if (bad.length) {
+        for (const c of bad) sc.world.photos.delete(c.id);
+        sc.world.setCast(sc.members, { W: sc.layout.W, ground: groundAt, sizeOf, roost: roostNow() });
+        if (still()) sc.world.settle();
+      }
+    }
+    draw(true);
+  });
   function placeTags() {
     const L = sc.layout, floor = L.floor, ceil = 2;
     const items = (sc.info || sc.world.info()).map((f, i) => {
