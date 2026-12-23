@@ -82,8 +82,9 @@ final class CameraBrowserViewModel: AutoTransferHost {
     var backgroundNotice: String?
     /// The camera files the paused download was asked for.
     @ObservationIgnored private var resumeIDs: Set<String> = []
-    /// Background time for the download in progress; its end pauses the download cleanly.
-    @ObservationIgnored let downloadBackground = BackgroundTaskBox()
+    /// Background time for the download in progress (a grace period, and on iOS 26+ a continued
+    /// task); its end in the background pauses the download cleanly.
+    @ObservationIgnored let downloadBackground = WirelessDownloadBackground()
     /// Sizes recorded with downloaded paths (see `AutoTransferKeys.DownloadedIndex`).
     @ObservationIgnored private var downloadedIndex = AutoTransferKeys.DownloadedIndex([])
 
@@ -113,7 +114,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
         self.pendingKeys = deliveries.pendingKeys(camera: camera)
         self.pendingCount = deliveries.pending(camera: camera).count
         self.autoTransfer.host = self
-        self.downloadBackground.onExpire = { [weak self] in
+        self.downloadBackground.onPause = { [weak self] in
             self?.pauseForBackground()
         }
         if camera == .ricoh {
@@ -783,18 +784,33 @@ final class CameraBrowserViewModel: AutoTransferHost {
         let units = WirelessUnit.group(items)
         let transfer = self.transfer
         // Until iOS ends the background time, a locked phone keeps downloading; then it pauses cleanly.
-        downloadBackground.begin("CameraTransfer.\(camera.rawValue).download")
+        downloadBackground.begin(name: "CameraTransfer.\(camera.rawValue).download",
+                                 title: "Downloading from \(camera.shortName)", subtitle: PhotosWording.items(items.count))
 
         downloadTask = Task {
             if hasPending { self.progressVerb = "Adding earlier downloads to Photos" }
             var session = await WirelessRun.run(
                 camera: camera, units: units, plan: plan, transfer: transfer, finishPendingFirst: hasPending,
                 download: { photo, destination in
-                    try await client.download(photo, to: destination, progress: { [weak self] fraction in
-                        Task { @MainActor in
-                            self?.currentFileProgress = fraction
+                    do {
+                        try await client.download(photo, to: destination, progress: { [weak self] fraction in
+                            Task { @MainActor in
+                                guard let self else { return }
+                                self.currentFileProgress = fraction
+                                self.downloadBackground.report(done: self.completedCount, total: self.totalCount,
+                                                               fileFraction: fraction, subtitle: self.currentFileName)
+                            }
+                        })
+                    } catch {
+                        // iOS left the camera's Wi-Fi while the app was in the background: pause (the
+                        // file stays new on the camera) instead of failing every remaining file.
+                        if LeaveAppPolicy.pausesInsteadOfFailing(connectionLost: WirelessTransfer.isConnectionLoss(error),
+                                                                 appInBackground: BackgroundCompute.isBackground) {
+                            self.pauseForBackground()
+                            throw CancellationError()
                         }
-                    })
+                        throw error
+                    }
                 },
                 pendingFinished: { self.refreshDeliveryState() },
                 willStart: { unit in
@@ -833,7 +849,19 @@ final class CameraBrowserViewModel: AutoTransferHost {
             self.clockWarning = CameraClockCheck.check(dates: dates)
             for line in session.logLines.prefix(200) { self.appendLog(line) }
             self.isDownloading = false
-            self.downloadBackground.end()
+            let copied = session.results.filter { result in
+                switch result.outcome {
+                case .inPhotos, .keptInApp: return true
+                default: return false
+                }
+            }.count
+            WirelessDownloadBackground.notifyIfAllowed(
+                LeaveAppPolicy.wirelessNotification(camera: camera.shortName, appInBackground: BackgroundCompute.isBackground,
+                                                    paused: paused, cancelledByPerson: session.cancelled && !paused,
+                                                    requested: session.requested, copied: copied,
+                                                    failed: session.downloadFailures.count, waiting: session.waiting.count),
+                id: session.id)
+            self.downloadBackground.finish(paused || session.cancelled ? .cancelled : (self.downloadErrors.isEmpty ? .success : .failure))
             if !paused { LiveActivityKeepAwake.finish(.wirelessDownload, outcome: session.cancelled ? .cancelled : (self.downloadErrors.isEmpty ? .success : .failure)) }
             KeepAwake.end(.wirelessDownload)
             if !paused { self.resumeIDs = [] }
@@ -889,11 +917,11 @@ enum RemoteDeliveryState: Equatable, Sendable {
     }
 }
 
-/// What the Wi-Fi download panel says about leaving the app (iOS stops Wi-Fi transfers in the
-/// background). Wording only; the transfer itself pauses and continues as before.
+/// What the Wi-Fi download panel says about leaving the app. Wording only.
 enum WirelessDownloadWording {
-    /// Always on the download panel while it runs.
-    static let keepOpen = "Keep this app open while photos copy."
+    /// Always on the download panel while it runs: what leaving the app does on this iOS version
+    /// (see `LeaveAppPolicy`).
+    static var keepOpen: String { LeaveAppPolicy.line(.wirelessDownload) }
     /// After a pause in the background, once the download went on again.
     static let continued = "The download paused while the app was in the background, and continued when you came back."
     /// Added to the result line when the download paused.

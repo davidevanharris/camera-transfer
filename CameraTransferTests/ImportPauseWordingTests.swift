@@ -56,8 +56,9 @@ final class ImportPauseWordingTests: XCTestCase {
 
     // MARK: Item H: Wi-Fi downloads
 
-    func testWiFiDownloadWordingSaysKeepTheAppOpenAndNoRawErrors() {
-        XCTAssertEqual(WirelessDownloadWording.keepOpen, "Keep this app open while photos copy.")
+    func testWiFiDownloadWordingSaysWhatLeavingTheAppDoesAndNoRawErrors() {
+        XCTAssertEqual(WirelessDownloadWording.keepOpen, LeaveAppPolicy.line(.wirelessDownload))
+        XCTAssertFalse(WirelessDownloadWording.keepOpen.contains("keeps going"), "a Wi-Fi download is never promised to keep going")
         for text in [WirelessDownloadWording.continued, WirelessDownloadWording.pausedLine,
                      WirelessDownloadWording.pausedConnect, WirelessDownloadWording.pausedWake] {
             XCTAssertTrue(text.contains("in the background"), text)
