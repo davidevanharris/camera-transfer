@@ -60,6 +60,21 @@ struct BurstReviewView: View {
     @State private var swipeRequest: CullSwipeRequest?
     /// Counts up when the neighbouring frames are decoded, so the photo is given them to slide in.
     @State private var neighboursReady = 0
+    /// Scrubbing like a Live Photo: the gesture's live state, press-and-hold playback, and the burst's
+    /// screen-size previews (bumped as they are decoded; the image cache is not observable).
+    @State private var scrubber = BurstScrubber()
+    @State private var playing = false
+    @State private var heldFrame: CullContentID?
+    @State private var previewsReady = 0
+    /// Long edge, in pixels, the previews are planned for (about the photo area), and a count bumped by a
+    /// memory warning so the preload plans again with the smaller budget.
+    @State private var previewPixels = 1200
+    @State private var memoryGeneration = 0
+    /// Long edge in pixels of the burst's full images, so a preview keeps the same zoom and position.
+    @State private var fullLongEdge: CGFloat?
+    /// The scrolling filmstrip's content origin (points, in the strip).
+    @State private var stripContentOrigin: CGFloat = 0
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -115,6 +130,7 @@ struct BurstReviewView: View {
         // Peaking is computed at viewport size at Fit and at full mask size zoomed in: crossing between them
         // recomputes it.
         paneIDs.map(\.rawValue).joined(separator: "|") + (showPeaking ? "|peak" + (model.zoom.scale != nil ? "z" : "f") : "")
+            + (playing ? "|playing" : "")
     }
 
     var body: some View {
@@ -164,9 +180,13 @@ struct BurstReviewView: View {
                                   width: geometry.size.width)
                         decisionBar(burst: burst, width: geometry.size.width)
                     }
-                    .onAppear { viewportLongEdgePixels = Int(max(geometry.size.width, geometry.size.height) * displayScale) }
+                    .onAppear {
+                        viewportLongEdgePixels = Int(max(geometry.size.width, geometry.size.height) * displayScale)
+                        previewPixels = Int(min(geometry.size.width, geometry.size.height) * displayScale)
+                    }
                     .onChange(of: geometry.size) { _, size in
                         viewportLongEdgePixels = Int(max(size.width, size.height) * displayScale)
+                        previewPixels = Int(min(size.width, size.height) * displayScale)
                     }
                 }
                 // The review's own key shortcuts are off while the full-screen viewer has the keyboard.
@@ -176,7 +196,21 @@ struct BurstReviewView: View {
                 .focusable()
                 .focusEffectDisabled()
                 .focused($keyFocus)
-                .onKeyPress(phases: .down) { press in handleArrow(press, burst: burst) }
+                // Repeats too: a held left / right arrow runs through the frames (only frame steps repeat).
+                .onKeyPress(phases: [.down, .repeat]) { press in handleArrow(press, burst: burst) }
+                .task(id: BurstScrubPreload.key(model: model, burst: burst.id, frames: burst.frameIDs, current: current,
+                                                viewportPixels: previewPixels, generation: memoryGeneration)) {
+                    await BurstScrubPreload.run(model: model, frames: burst.frameIDs, current: current,
+                                                viewportPixels: previewPixels) { id in
+                        // The frame on screen shows its preview at once instead of its thumbnail.
+                        if id == current { previewsReady += 1 }
+                    }
+                    previewsReady += 1
+                }
+                .onDisappear {
+                    stopPlayback(returning: false)
+                    scrubber.cancelAll()
+                }
                 .onAppear {
                     resetIfNeeded(burst)
                     keyFocus = true
@@ -189,11 +223,16 @@ struct BurstReviewView: View {
                     images = images.filter { $0.key == current }
                     paneCopies = [:]
                     neighboursReady += 1
+                    // The scrub previews went too: planned again with the smaller budget.
+                    memoryGeneration += 1
                 }
                 .onChange(of: compareMode) { _, _ in keyFocus = true }
                 .onChange(of: current) { _, _ in keyFocus = true }
                 .onChange(of: burstID) { _, _ in
                     swipeRequest = nil
+                    stopPlayback(returning: false)
+                    scrubber.cancelAll()
+                    fullLongEdge = nil
                     if let burst = self.burst { resetIfNeeded(burst) }
                     keyFocus = true
                 }
@@ -291,14 +330,22 @@ struct BurstReviewView: View {
         let anchor = model.anchor(for: id)
         let zoom = model.zoom
         let reducedPane = isReducedPane(id)
+        let full = reducedPane ? nil : (images[id] ?? model.images.cachedDisplay(id))
+        // One photo whose full image is not decoded yet (scrubbing, playing): its screen-size preview stands in
+        // at once, at the same zoom and position, until the sharp image replaces it.
+        let preview = !reducedPane && full == nil && paneIDs.count == 1 && previewsReady >= 0 ? model.images.scrubImage(id) : nil
+        let previewEdge = preview.map { CullViewerRules.longEdge(Self.pixelSize($0)) ?? 0 }
         let image = reducedPane
             ? paneCopies[id].map { CullDisplayImage(image: $0, lowConfidence: false, note: nil) }
-            : (images[id] ?? model.images.cachedDisplay(id))
+            : (full ?? preview.map { CullDisplayImage(image: $0, lowConfidence: false, note: nil) })
         // A reduced copy shows the same part of the photo as the current frame's full-size image.
         let scale = reducedPane
             ? CullViewerRules.scale(zoom.scale, referenceLongEdge: referenceLongEdge,
                                     shownLongEdge: CullViewerRules.longEdge(image.map { Self.pixelSize($0.image) }))
-            : zoom.scale
+            : (preview != nil
+               ? BurstScrub.previewScale(zoom.scale.map(Double.init), fullLongEdge: fullLongEdge.map(Double.init),
+                                         previewLongEdge: previewEdge.map(Double.init)).map { CGFloat($0) }
+               : zoom.scale)
         // One photo: it is given its neighbours, so a swipe slides the next frame in under the finger
         // and Keep / Reject fly off to the frame the review moves to. Compare panes cross-fade.
         let single = paneIDs.count == 1
@@ -326,7 +373,13 @@ struct BurstReviewView: View {
                               imageAfterDecision: afterID.flatMap { model.images.slideImage($0) },
                               usesImageAfterDecision: single,
                               request: single ? swipeRequest : nil,
-                              frameKey: id.rawValue)
+                              frameKey: id.rawValue,
+                              // One photo: a sideways drag scrubs through the burst, press and hold plays it.
+                              onScrub: single ? { scrubDrag($0, burst: burst) } : nil,
+                              onHold: single && burst.count > 1 ? { hold($0) } : nil,
+                              zoomLimitFactor: CGFloat(BurstScrub.zoomLimitFactor(fullLongEdge: preview == nil ? nil : fullLongEdge.map(Double.init),
+                                                                                  previewLongEdge: previewEdge.map(Double.init))),
+                              imageIsPreview: preview != nil)
                 .accessibilityLabel(paneAccessibilityLabel(id, burst: burst, label: label))
                 .accessibilityHint("Actions available: Keep, Reject, Favorite.")
                 .accessibilityAction(named: "Keep") { decide(.keep, id: id, burst: burst, advance: false) }
@@ -386,7 +439,9 @@ struct BurstReviewView: View {
         }
         .overlay(CullDecisionBorder(decision: model.decision(id)))
         .clipped()
-        .contextMenu {
+        // One photo: press and hold plays the burst (like a Live Photo), so its menu is only on Compare panes;
+        // everything in it is also a button (Keep, Reject, Clear, Favorite, Crop, Edit) or in the options menu.
+        .modifier(BurstPaneMenu(enabled: paneIDs.count > 1) {
             if id != current {
                 Button("Make current") { current = id }
                 Button("Remove from compare") { compareIDs.removeAll { $0 == id } }
@@ -409,7 +464,7 @@ struct BurstReviewView: View {
             }
             blurButton(id)
             findInPhotosButtons(id)
-        }
+        })
     }
 
     private func paneAccessibilityLabel(_ id: CullContentID, burst: CullBurstState, label: String?) -> String {
@@ -714,9 +769,11 @@ struct BurstReviewView: View {
         // Each cell is the thumbnail plus 3 pt of ring room on each side.
         let fits = CullFilmstripRule.fitsWithoutScrolling(count: burst.frameIDs.count, cellWidth: Double(thumbSize + 6),
                                                           padding: Double(Spacing.m), available: Double(width))
+        let cell = thumbSize + 6
         return Group {
             if fits {
-                // Every frame fits: a plain row, centred under the photo.
+                // Every frame fits: a plain row, centred under the photo. A finger dragged along it shows the
+                // frame under it, as in a Live Photo's frame strip.
                 HStack(spacing: 0) {
                     ForEach(burst.frameIDs, id: \.self) { id in stripCell(id: id, burst: burst, size: thumbSize) }
                 }
@@ -724,8 +781,12 @@ struct BurstReviewView: View {
                 .padding(.vertical, Spacing.xs)
                 .frame(maxWidth: .infinity)
                 .frame(height: thumbSize + 16)
+                .contentShape(Rectangle())
+                .simultaneousGesture(stripScrub(burst: burst, width: width, cell: cell, scrollable: false, proxy: nil,
+                                                origin: CGFloat(BurstScrub.centredRowOrigin(width: Double(width), cellWidth: Double(cell),
+                                                                                            count: burst.frameIDs.count))))
             } else {
-                scrollingFilmstrip(burst: burst, thumbSize: thumbSize)
+                scrollingFilmstrip(burst: burst, thumbSize: thumbSize, width: width)
             }
         }
     }
@@ -749,7 +810,7 @@ struct BurstReviewView: View {
             }
     }
 
-    private func scrollingFilmstrip(burst: CullBurstState, thumbSize: CGFloat) -> some View {
+    private func scrollingFilmstrip(burst: CullBurstState, thumbSize: CGFloat, width: CGFloat) -> some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 0) {
@@ -757,7 +818,19 @@ struct BurstReviewView: View {
                 }
                 .padding(.horizontal, Spacing.m)
                 .padding(.vertical, Spacing.xs)
+                .background {
+                    // Where the frames are, so a finger maps to the frame under it.
+                    GeometryReader { content in
+                        Color.clear.preference(key: BurstStripOriginKey.self, value: content.frame(in: .named(Self.stripSpace)).minX)
+                    }
+                }
             }
+            .coordinateSpace(name: Self.stripSpace)
+            .onPreferenceChange(BurstStripOriginKey.self) { stripContentOrigin = $0 }
+            // A drag on the strip scrubs (the strip moves on by its edge zones); VoiceOver still scrolls it.
+            .scrollDisabled(!voiceOver)
+            .simultaneousGesture(stripScrub(burst: burst, width: width, cell: thumbSize + 6, scrollable: true, proxy: proxy,
+                                            origin: stripContentOrigin + Spacing.m))
             // A new strip for each set of frames. One scroll view kept across bursts kept its scroll position:
             // after a long burst scrolled far right, a short burst's few frames sat left of the visible area
             // and the strip looked empty (and frames dropped by a regroup while analysis runs did the same).
@@ -769,7 +842,11 @@ struct BurstReviewView: View {
                 Task { @MainActor in proxy.scrollTo(target, anchor: .center) }
             }
             .onChange(of: current) { _, id in
-                if let id { withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(id, anchor: .center) } }
+                // Not while a finger is on the strip (it scrolls by its edge zones then); no animation while
+                // scrubbing or playing, so the strip keeps up with the frames.
+                guard let id, !scrubber.onStrip else { return }
+                let quiet = reduceMotion || scrubber.fingerDown || playing
+                withAnimation(quiet ? nil : .default) { proxy.scrollTo(id, anchor: .center) }
             }
         }
     }
@@ -1120,6 +1197,15 @@ struct BurstReviewView: View {
         if press.modifiers.contains(.command) { modifiers.insert(.command) }
         if press.modifiers.contains(.shift) { modifiers.insert(.shift) }
         guard let action = CullKeyMap.action(for: key, modifiers: modifiers) else { return .ignored }
+        if press.phase == .repeat {
+            // A held key repeats frame steps only (never a burst change), quietly at the first / last frame.
+            switch action {
+            case .previousFrame: step(-1, burst: burst, quietAtEnd: true)
+            case .nextFrame: step(1, burst: burst, quietAtEnd: true)
+            default: break
+            }
+            return .handled
+        }
         perform(action, burst: burst)
         return .handled
     }
@@ -1271,6 +1357,11 @@ struct BurstReviewView: View {
             // Measured on a reduced copy: stored as the scale for the full-size image.
             scale = CullViewerRules.scale(scale, referenceLongEdge: CullViewerRules.longEdge(Self.pixelSize(shown)),
                                           shownLongEdge: referenceLongEdge)
+        } else if displayImage(id) == nil, let preview = model.images.scrubImage(id) {
+            // Measured on a scrub preview: stored as the scale for the full-size image.
+            scale = BurstScrub.sharedScale(fromPreview: scale.map(Double.init), fullLongEdge: fullLongEdge.map(Double.init),
+                                           previewLongEdge: CullViewerRules.longEdge(Self.pixelSize(preview)).map(Double.init))
+                .map { CGFloat($0) }
         }
         model.zoom.scale = scale
         model.zoom.centre = centre
@@ -1284,17 +1375,89 @@ struct BurstReviewView: View {
         return CGPoint(x: 0.5, y: 0.5)
     }
 
-    private func step(_ offset: Int, burst: CullBurstState) {
+    private func step(_ offset: Int, burst: CullBurstState, quietAtEnd: Bool = false) {
+        stopPlayback(returning: false)
         guard let current, let index = burst.frameIDs.firstIndex(of: current) else {
             self.current = burst.frameIDs.first
             return
         }
         if let target = CullKeyMap.step(from: index, by: offset, count: burst.frameIDs.count) {
             self.current = burst.frameIDs[target]
-        } else {
+            scrubber.noteStep()
+        } else if !quietAtEnd {
             // At the first / last frame: stay in this burst.
             UIImpactFeedbackGenerator(style: .soft).impactOccurred()
         }
+    }
+
+    // MARK: Scrubbing
+
+    static let stripSpace = "burstStrip"
+
+    /// Shows frame `index` of the burst on screen, with the selection tick, when it is not shown already.
+    private func scrubTo(_ index: Int, frames: [CullContentID]) {
+        guard frames.indices.contains(index), frames[index] != current else { return }
+        current = frames[index]
+        scrubber.ticked()
+    }
+
+    /// A sideways drag on the photo: the frame under the drag's distance, shown at once.
+    private func scrubDrag(_ event: ZoomScrub, burst: CullBurstState) {
+        let frames = burst.frameIDs
+        switch event {
+        case .began:
+            stopPlayback(returning: false)
+            scrubber.beginDrag(at: current.flatMap { frames.firstIndex(of: $0) } ?? 0)
+        case .changed(let dx, let width):
+            scrubTo(scrubber.dragTarget(dragX: dx, width: width, count: frames.count), frames: frames)
+        case .ended:
+            scrubber.endDrag()
+        }
+    }
+
+    /// A finger on the filmstrip: the frame under it; at the ends of a strip that scrolls, on through the frames.
+    private func stripScrub(burst: CullBurstState, width: CGFloat, cell: CGFloat, scrollable: Bool, proxy: ScrollViewProxy?,
+                            origin: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 6, coordinateSpace: scrollable ? .named(Self.stripSpace) : .local)
+            .onChanged { value in
+                if !scrubber.onStrip { stopPlayback(returning: false) }
+                let frames = burst.frameIDs
+                scrubber.stripMoved(x: value.location.x, stripWidth: width, rowOrigin: origin, cellWidth: cell,
+                                    count: frames.count, scrollable: scrollable,
+                                    currentIndex: { current.flatMap { frames.firstIndex(of: $0) } }) { index, direction in
+                    scrubTo(index, frames: frames)
+                    if direction != 0, frames.indices.contains(index) {
+                        proxy?.scrollTo(frames[index], anchor: direction > 0 ? .trailing : .leading)
+                    }
+                }
+            }
+            .onEnded { _ in scrubber.stripEnded() }
+    }
+
+    /// Press and hold on the photo: the burst plays from its first frame at the rate it was shot; letting go
+    /// returns to the frame that was shown.
+    private func hold(_ down: Bool) {
+        guard down else {
+            stopPlayback(returning: true)
+            return
+        }
+        guard let burst, burst.count > 1, let current else { return }
+        heldFrame = current
+        playing = true
+        let frames = burst.frameIDs
+        let interval = BurstPlayback.frameInterval(captureDates: frames.map { model.item($0)?.captureDate })
+        scrubber.play(count: frames.count, interval: interval) { index in
+            guard playing, frames.indices.contains(index) else { return }
+            self.current = frames[index]
+        }
+    }
+
+    private func stopPlayback(returning: Bool) {
+        scrubber.stopPlaying()
+        guard playing else { return }
+        playing = false
+        if returning, let held = heldFrame, burst?.frameIDs.contains(held) == true { current = held }
+        heldFrame = nil
     }
 
     /// Compare with three or four panes: every pane but the current frame's shows a reduced copy.
@@ -1408,6 +1571,15 @@ struct BurstReviewView: View {
     private func loadPanes() async {
         let ids = paneIDs
         guard let source = model.source else { return }
+        if ids.count == 1 {
+            // Scrubbing: the sharp image only once the finger rests on a frame; while the burst plays, the
+            // previews only (`BurstSharpenRule`).
+            guard let delay = scrubber.fullImageDelay(playing: playing) else { return }
+            if delay > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                if Task.isCancelled { return }
+            }
+        }
         async let neighbours: Void = loadNeighbours(source: source)
         var loaded: [CullContentID: CullDisplayImage] = [:]
         // Three or four panes: the frames beside the current one load as reduced copies (about 2048 px),
@@ -1417,6 +1589,7 @@ struct BurstReviewView: View {
         for id in ids where !reduced.contains(id) {
             if let cached = images[id] ?? model.images.cachedDisplay(id) {
                 loaded[id] = cached
+                if !cached.lowConfidence { fullLongEdge = CullViewerRules.longEdge(Self.pixelSize(cached.image)) }
             }
         }
         images = loaded
@@ -1445,6 +1618,7 @@ struct BurstReviewView: View {
             if let image {
                 loaded[id] = image
                 images[id] = image
+                if !image.lowConfidence { fullLongEdge = CullViewerRules.longEdge(Self.pixelSize(image.image)) }
             } else {
                 imageFailures[id] = model.images.failure(id) ?? "\(item.name) could not be loaded."
             }
@@ -1683,4 +1857,10 @@ struct CullSubjectKindSection: View {
         let noun = kind.kind == .plant && kind.noun == "flower" ? "flower / macro" : kind.kind.label
         return "\(noun) (\(CullPercent.of(kind.confidence))%, \(kind.source.label))"
     }
+}
+
+/// The scrolling filmstrip's content origin, read while it scrolls.
+private struct BurstStripOriginKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }

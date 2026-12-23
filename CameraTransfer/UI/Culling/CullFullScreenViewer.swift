@@ -44,6 +44,14 @@ struct CullFullScreenViewer: View {
     /// The photo editor for the steered photo (Photos items and files kept in this app only).
     @State private var editing: CullEditRequest?
     @State private var nearby: NearbyPhotosTarget?
+    /// Scrubbing like a Live Photo (one photo): see `BurstScrubber`.
+    @State private var scrubber = BurstScrubber()
+    @State private var playing = false
+    @State private var heldFrame: CullContentID?
+    @State private var previewsReady = 0
+    @State private var previewPixels = 1200
+    @State private var memoryGeneration = 0
+    @State private var stripContentOrigin: CGFloat = 0
     @Environment(\.displayScale) private var displayScale
     @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage(SettingsKey.cullHeadLock) private var headLock = false
@@ -68,6 +76,8 @@ struct CullFullScreenViewer: View {
     var body: some View {
         GeometryReader { outer in
             content(insets: outer.safeAreaInsets)
+                .onAppear { previewPixels = Int(min(outer.size.width, outer.size.height) * displayScale) }
+                .onChange(of: outer.size) { _, size in previewPixels = Int(min(size.width, size.height) * displayScale) }
         }
         .environment(\.colorScheme, .dark)
         .statusBarHidden(!showsOverlay)
@@ -78,7 +88,19 @@ struct CullFullScreenViewer: View {
         .focusable()
         .focusEffectDisabled()
         .focused($keyFocus)
-        .onKeyPress(phases: .down) { press in handleKey(press) }
+        // Repeats too: a held left / right arrow runs through the frames (only frame steps repeat).
+        .onKeyPress(phases: [.down, .repeat]) { press in handleKey(press) }
+        .task(id: BurstScrubPreload.key(model: model, burst: burstID, frames: frames, current: panes.activeID,
+                                        viewportPixels: previewPixels, generation: memoryGeneration)) {
+            await BurstScrubPreload.run(model: model, frames: frames, current: panes.activeID, viewportPixels: previewPixels) { id in
+                if id == panes.activeID { previewsReady += 1 }
+            }
+            previewsReady += 1
+        }
+        .onDisappear {
+            stopPlayback(returning: false)
+            scrubber.cancelAll()
+        }
         .onAppear {
             sync.headLock = linkMode == .followSubject
             keyFocus = true
@@ -112,6 +134,7 @@ struct CullFullScreenViewer: View {
             // The frames beside the one on screen (and any overlay) go; the photos on screen stay.
             model.images.releaseNeighbours()
             neighboursReady += 1
+            memoryGeneration += 1
         }
         .task(id: loadKey) {
             loadingTooLong = false
@@ -176,7 +199,7 @@ struct CullFullScreenViewer: View {
     // MARK: Images
 
     private var loadKey: String {
-        panes.ids.map(\.rawValue).joined(separator: "|") + "#\(panes.active)"
+        panes.ids.map(\.rawValue).joined(separator: "|") + "#\(panes.active)" + (playing ? "|playing" : "")
     }
 
     private func display(_ id: CullContentID) -> CullDisplayImage? {
@@ -213,8 +236,13 @@ struct CullFullScreenViewer: View {
 
     private func pane(_ index: Int, size: CGSize, sideBySide: Bool, chipInset: EdgeInsets) -> some View {
         let id = panes.ids[min(index, panes.ids.count - 1)]
-        let image = display(id)
         let comparing = panes.isComparing
+        let full = display(id)
+        // One photo whose full image is not decoded yet (scrubbing, playing): its preview, at the same zoom.
+        let preview = !comparing && full == nil && previewsReady >= 0 ? model.images.scrubImage(id) : nil
+        let image = full ?? preview.map { CullDisplayImage(image: $0, lowConfidence: false, note: nil) }
+        let previewEdge = preview.map { Double(max($0.size.width * $0.scale, $0.size.height * $0.scale)) }
+        let referenceEdge = zoomReference.map { Double(max($0.width, $0.height)) }
         let linked = comparing && linkMode != .off
         // Linked Zoom off: B keeps its own zoom.
         let zoom = comparing && linkMode == .off && index == 1 ? paneBZoom : model.zoom
@@ -248,7 +276,13 @@ struct CullFullScreenViewer: View {
                               imageAfterDecision: afterID.flatMap { model.images.slideImage($0) },
                               usesImageAfterDecision: !comparing,
                               request: isActive && !comparing ? swipeRequest : nil,
-                              frameKey: id.rawValue)
+                              frameKey: id.rawValue,
+                              // One photo: a sideways drag scrubs through the burst, press and hold plays it.
+                              onScrub: comparing ? nil : { scrubDrag($0) },
+                              onHold: comparing || frames.count < 2 ? nil : { hold($0) },
+                              zoomLimitFactor: CGFloat(BurstScrub.zoomLimitFactor(fullLongEdge: preview == nil ? nil : referenceEdge,
+                                                                                  previewLongEdge: previewEdge)),
+                              imageIsPreview: preview != nil)
                 .accessibilityLabel(paneLabel(id, index: index, sideBySide: sideBySide))
                 .accessibilityHint(comparing && !isActive ? "Double-tap to steer this photo." : "Actions available: Keep, Reject, Favorite, next and previous photo.")
                 .accessibilityAction(named: "Keep") { decide(.keep, pane: index, advance: false) }
@@ -265,7 +299,7 @@ struct CullFullScreenViewer: View {
                     loadingPlaceholder(id)
                 }
             }
-            if !comparing && focusCheckOn, let pixels = Self.pixelSize(image?.image) {
+            if !comparing && focusCheckOn, let pixels = Self.pixelSize(full?.image) {
                 focusBox(size: size, pixels: pixels, id: id)
             }
             if comparing && showsOverlay {
@@ -965,6 +999,10 @@ struct CullFullScreenViewer: View {
                 }
                 .padding(.horizontal, 12)
                 .frame(width: geometry.size.width, height: geometry.size.height)
+                .contentShape(Rectangle())
+                // A finger dragged along the strip shows the frame under it (cells 40 pt, 4 pt apart, centred).
+                .simultaneousGesture(stripScrub(width: geometry.size.width, scrollable: false, proxy: nil,
+                                                origin: (geometry.size.width - CGFloat(frames.count) * 44 + 4) / 2))
             } else {
                 ScrollViewReader { proxy in
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -972,10 +1010,23 @@ struct CullFullScreenViewer: View {
                             ForEach(frames, id: \.self) { id in stripCell(id) }
                         }
                         .padding(.horizontal, 12)
+                        .background {
+                            GeometryReader { content in
+                                Color.clear.preference(key: FullScreenStripOriginKey.self,
+                                                       value: content.frame(in: .named(Self.stripSpace)).minX)
+                            }
+                        }
                     }
+                    .coordinateSpace(name: Self.stripSpace)
+                    .onPreferenceChange(FullScreenStripOriginKey.self) { stripContentOrigin = $0 }
+                    .scrollDisabled(!voiceOver)
+                    .simultaneousGesture(stripScrub(width: geometry.size.width, scrollable: true, proxy: proxy,
+                                                    origin: stripContentOrigin + 12))
                     .onAppear { proxy.scrollTo(panes.activeID, anchor: .center) }
                     .onChange(of: panes.activeID) { _, id in
-                        withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(id, anchor: .center) }
+                        guard !scrubber.onStrip else { return }
+                        let quiet = reduceMotion || scrubber.fingerDown || playing
+                        withAnimation(quiet ? nil : .default) { proxy.scrollTo(id, anchor: .center) }
                     }
                 }
             }
@@ -1055,11 +1106,79 @@ struct CullFullScreenViewer: View {
         withAnimation(.easeInOut(duration: 0.2)) { overlayVisible.toggle() }
     }
 
-    private func step(_ offset: Int) {
+    private func step(_ offset: Int, quietAtEnd: Bool = false) {
+        stopPlayback(returning: false)
         // No haptic for changing frame (design spec v2); at the first / last frame: stay in this burst.
-        if !panes.step(offset, frames: frames) {
+        if panes.step(offset, frames: frames) {
+            scrubber.noteStep()
+        } else if !quietAtEnd {
             CullHaptics.play(.error)
         }
+    }
+
+    // MARK: Scrubbing
+
+    static let stripSpace = "fullScreenStrip"
+
+    /// Shows frame `index` in the steered photo, with the selection tick, when it is not shown already.
+    private func scrubTo(_ index: Int) {
+        guard frames.indices.contains(index), frames[index] != panes.activeID else { return }
+        panes.show(frames[index])
+        scrubber.ticked()
+    }
+
+    private func scrubDrag(_ event: ZoomScrub) {
+        switch event {
+        case .began:
+            stopPlayback(returning: false)
+            scrubber.beginDrag(at: frames.firstIndex(of: panes.activeID) ?? 0)
+        case .changed(let dx, let width):
+            scrubTo(scrubber.dragTarget(dragX: dx, width: width, count: frames.count))
+        case .ended:
+            scrubber.endDrag()
+        }
+    }
+
+    private func stripScrub(width: CGFloat, scrollable: Bool, proxy: ScrollViewProxy?, origin: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 6, coordinateSpace: scrollable ? .named(Self.stripSpace) : .local)
+            .onChanged { value in
+                if !scrubber.onStrip { stopPlayback(returning: false) }
+                let frames = self.frames
+                scrubber.stripMoved(x: value.location.x, stripWidth: width, rowOrigin: origin, cellWidth: 44,
+                                    count: frames.count, scrollable: scrollable,
+                                    currentIndex: { frames.firstIndex(of: panes.activeID) }) { index, direction in
+                    scrubTo(index)
+                    if direction != 0, frames.indices.contains(index) {
+                        proxy?.scrollTo(frames[index], anchor: direction > 0 ? .trailing : .leading)
+                    }
+                }
+            }
+            .onEnded { _ in scrubber.stripEnded() }
+    }
+
+    /// Press and hold: the burst plays from its first frame at its shooting rate; letting go returns.
+    private func hold(_ down: Bool) {
+        guard down else {
+            stopPlayback(returning: true)
+            return
+        }
+        guard !panes.isComparing, frames.count > 1 else { return }
+        heldFrame = panes.activeID
+        playing = true
+        let frames = self.frames
+        let interval = BurstPlayback.frameInterval(captureDates: frames.map { model.item($0)?.captureDate })
+        scrubber.play(count: frames.count, interval: interval) { index in
+            guard playing, frames.indices.contains(index) else { return }
+            panes.show(frames[index])
+        }
+    }
+
+    private func stopPlayback(returning: Bool) {
+        scrubber.stopPlaying()
+        guard playing else { return }
+        playing = false
+        if returning, let held = heldFrame, frames.contains(held) { panes.show(held) }
+        heldFrame = nil
     }
 
     /// `id` is the photo that was in the pane when the swipe ended (or the button's fly-off started). The
@@ -1465,8 +1584,19 @@ struct CullFullScreenViewer: View {
             paneBZoom.centre = centre
             return
         }
-        zoomReference = Self.pixelSize(display(id)?.image)
-        model.zoom.scale = scale
+        // Measured on the full image, or on a scrub preview standing in for it (then the reference stays the
+        // full image's size, and the scale is converted to it).
+        if let shown = display(id)?.image {
+            zoomReference = Self.pixelSize(shown)
+            model.zoom.scale = scale
+        } else if let preview = model.images.scrubImage(id), let reference = zoomReference {
+            model.zoom.scale = BurstScrub.sharedScale(fromPreview: scale.map(Double.init),
+                                                      fullLongEdge: Double(max(reference.width, reference.height)),
+                                                      previewLongEdge: Double(max(preview.size.width * preview.scale,
+                                                                                  preview.size.height * preview.scale))).map { CGFloat($0) }
+        } else {
+            model.zoom.scale = scale
+        }
         model.zoom.centre = centre
         model.zoom.anchor = model.anchor(for: id)
     }
@@ -1494,6 +1624,11 @@ struct CullFullScreenViewer: View {
         if press.modifiers.contains(.option) { modifiers.insert(.option) }
         if press.modifiers.contains(.control) { modifiers.insert(.control) }
         guard let command = CullFullScreenCommand.command(for: key, modifiers: modifiers) else { return .ignored }
+        if press.phase == .repeat {
+            // A held key repeats frame steps only, quietly at the first / last frame.
+            if case .step(let offset) = command { step(offset, quietAtEnd: true) }
+            return .handled
+        }
         switch command {
         case .close: close()
         case .step(let offset): step(offset)
@@ -1532,6 +1667,14 @@ struct CullFullScreenViewer: View {
     private func load() async {
         guard let source = model.source else { return }
         let ids = panes.ids
+        if !panes.isComparing {
+            // Scrubbing: the sharp image only once the finger rests; while playing, previews only.
+            guard let delay = scrubber.fullImageDelay(playing: playing) else { return }
+            if delay > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                if Task.isCancelled { return }
+            }
+        }
         // Only the photos on screen stay referenced here (full-size images are large).
         images = images.filter { ids.contains($0.key) }
         // The small previews first (quick), shown until the full-size photos are decoded.
@@ -1556,6 +1699,7 @@ struct CullFullScreenViewer: View {
             if Task.isCancelled { return }
             if let image {
                 images[id] = image
+                if !image.lowConfidence, zoomReference == nil || model.zoom.scale == nil { zoomReference = Self.pixelSize(image.image) }
             } else {
                 failures[id] = model.images.failure(id) ?? "\(item.name) could not be loaded."
             }
@@ -1661,4 +1805,10 @@ struct CullSharpnessList: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(id == current ? .isSelected : [])
     }
+}
+
+/// The full-screen filmstrip's content origin, read while it scrolls.
+private struct FullScreenStripOriginKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
