@@ -41,24 +41,56 @@ final class RicohWiFiConnectTests: XCTestCase {
         let fake = FakeCamera()
         try await steps(fake).run()
         XCTAssertEqual(fake.calls, ["wake", "join GR_000000 synthetic-pass", "reach"])
-        XCTAssertEqual(fake.sleeps, [3], "waits for the access point before the first join")
+        XCTAssertEqual(fake.sleeps, [RicohWiFiConnect.joinDelay], "waits for the access point before the join")
         XCTAssertEqual(fake.stages.first, "Turning on the camera's Wi-Fi over Bluetooth…")
         XCTAssertEqual(fake.stages.last, "Waiting for the camera to answer…")
     }
 
-    func testJoinIsRetriedWhileTheAccessPointComesUp() async throws {
-        let fake = FakeCamera()
-        fake.joinAnswers = [.failed(HotspotJoiner.notJoinedReason), .failed(HotspotJoiner.notJoinedReason), .joined]
-        try await steps(fake).run()
-        XCTAssertEqual(fake.calls.filter { $0.hasPrefix("join") }.count, 3)
-        XCTAssertEqual(fake.calls.last, "reach")
-        XCTAssertEqual(fake.sleeps, RicohWiFiConnect.joinDelays)
-        XCTAssertTrue(fake.stages.contains { $0.contains("try 3 of 3") })
+    private func joinRequests(_ fake: FakeCamera) -> Int {
+        fake.calls.filter { $0.hasPrefix("join") }.count
     }
 
-    func testJoinThatNeverWorksSaysWhichStepFailedAndNeverTriesTheCamera() async {
+    /// One tap asks iOS to join at most once for every failure iOS may show its own alert for.
+    func testOneJoinRequestPerTapForEveryPossiblyAlertedFailure() async {
+        let alerted = [HotspotJoiner.notJoinedReason, HotspotJoiner.noAnswerReason,
+                       "Automatic joining is not available (synthetic).",
+                       HotspotJoiner.cancelledReason, HotspotJoiner.rejectedPasswordReason]
+        for reason in alerted {
+            let fake = FakeCamera()
+            fake.joinAnswers = [.failed(reason), .joined]
+            do { try await steps(fake).run(); XCTFail("expected an error for \(reason)") } catch {}
+            XCTAssertEqual(joinRequests(fake), 1, reason)
+            XCTAssertFalse(fake.calls.contains("reach"), reason)
+            XCTAssertEqual(fake.sleeps, [RicohWiFiConnect.joinDelay], "waits once, before the only request")
+        }
+    }
+
+    func testRequestIOSTurnedDownSilentlyIsAskedAgainOnce() async throws {
         let fake = FakeCamera()
-        fake.joinAnswers = Array(repeating: .failed(HotspotJoiner.notJoinedReason), count: 3)
+        fake.joinAnswers = [.failed(HotspotJoiner.pendingReason), .joined]
+        try await steps(fake).run()
+        XCTAssertEqual(joinRequests(fake), 2)
+        XCTAssertEqual(fake.calls.last, "reach")
+
+        let busy = FakeCamera()
+        busy.joinAnswers = [.failed(HotspotJoiner.pendingReason), .failed(HotspotJoiner.pendingReason), .joined]
+        do { try await steps(busy).run(); XCTFail("expected an error") } catch {}
+        XCTAssertEqual(joinRequests(busy), RicohWiFiConnect.maxJoinRequests, "never more than two per tap")
+    }
+
+    func testOnlyPendingIsTreatedAsSilent() {
+        XCTAssertTrue(HotspotJoiner.isSilentFailure(HotspotJoiner.pendingReason))
+        for reason in [HotspotJoiner.notJoinedReason, HotspotJoiner.noAnswerReason, HotspotJoiner.cancelledReason,
+                       HotspotJoiner.rejectedPasswordReason, "Automatic joining is not available (synthetic)."] {
+            XCTAssertFalse(HotspotJoiner.isSilentFailure(reason), reason)
+        }
+        let pending = NSError(domain: NEHotspotConfigurationErrorDomain, code: NEHotspotConfigurationError.pending.rawValue)
+        XCTAssertEqual(HotspotJoiner.interpret(pending), .failed(HotspotJoiner.pendingReason))
+    }
+
+    func testJoinThatFailsSaysWhichStepFailedAndNeverTriesTheCamera() async {
+        let fake = FakeCamera()
+        fake.joinAnswers = [.failed(HotspotJoiner.notJoinedReason)]
         do {
             try await steps(fake).run()
             XCTFail("expected an error")
@@ -69,6 +101,7 @@ final class RicohWiFiConnectTests: XCTestCase {
             XCTAssertTrue(reason.contains("Action Mode"), "says what to do on the camera")
             XCTAssertTrue(reason.contains("VPN"), "says what to try on this device")
             XCTAssertTrue(reason.contains("no other phone or tablet"))
+            XCTAssertTrue(reason.contains("Try Again"))
             let message = RicohConnectError.manualJoinRequired(ssid: ssid, passphrase: passphrase, reason: reason).errorDescription ?? ""
             XCTAssertTrue(message.hasPrefix("Couldn\u{2019}t join the camera\u{2019}s Wi-Fi"), message)
             XCTAssertFalse(message.contains("Can\u{2019}t reach"))
@@ -76,15 +109,6 @@ final class RicohWiFiConnectTests: XCTestCase {
             XCTFail("unexpected \(error)")
         }
         XCTAssertFalse(fake.calls.contains("reach"), "no request to the camera before a join")
-    }
-
-    func testCancelledOrRejectedJoinIsNotRetried() async {
-        for reason in [HotspotJoiner.cancelledReason, HotspotJoiner.rejectedPasswordReason] {
-            let fake = FakeCamera()
-            fake.joinAnswers = [.failed(reason)]
-            do { try await steps(fake).run(); XCTFail("expected an error") } catch {}
-            XCTAssertEqual(fake.calls.filter { $0.hasPrefix("join") }.count, 1, reason)
-        }
     }
 
     func testUnreadablePasswordGoesStraightToManualJoin() async {

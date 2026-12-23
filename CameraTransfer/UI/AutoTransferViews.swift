@@ -206,6 +206,8 @@ struct ManualJoinCard: View {
     let ssid: String
     let passphrase: String?
     let reason: String
+    /// "Try Again": runs the whole connection again (nil hides it).
+    var onRetry: (() -> Void)? = nil
     let onContinue: () -> Void
 
     var body: some View {
@@ -228,6 +230,10 @@ struct ManualJoinCard: View {
             ])
             Button("I've joined – Continue", action: onContinue)
                 .buttonStyle(.dsPrimary)
+            if let onRetry {
+                Button("Try Again", action: onRetry)
+                    .buttonStyle(.dsSecondary)
+            }
         }
         .dsCard()
     }

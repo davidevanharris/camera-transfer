@@ -22,6 +22,8 @@ enum HotspotJoiner {
     static let rejectedPasswordReason = "iOS rejected the Wi-Fi password."
     /// iOS joined nothing although it reported no error.
     static let notJoinedReason = "iOS could not join it. The network may not be on yet."
+    /// iOS turned the request down because another one was still running (it did not try to join).
+    static let pendingReason = "iOS was still busy with an earlier join."
     /// iOS did not answer the join request at all.
     static let noAnswerReason = "iOS did not finish joining it in time."
 
@@ -32,7 +34,7 @@ enum HotspotJoiner {
     /// How long iOS gets to answer the join request.
     static let applyTimeout: TimeInterval = 30
     /// How long to wait for an address on the camera's network after iOS accepted the request.
-    static let verifyTimeout: TimeInterval = 8
+    static let verifyTimeout: TimeInterval = 15
 
     /// `isOnNetwork`: true once this device is on the camera's network (nil: trust iOS's answer).
     @MainActor
@@ -71,6 +73,16 @@ enum HotspotJoiner {
         }
     }
 
+    /// A failure iOS reports only to the app, without its own alert, where asking again can help.
+    /// Only `pending`: iOS refused the request outright because an earlier one was still running, so
+    /// it never tried to join and showed nothing. Every other failure is treated as possibly alerted:
+    /// a "success" without joining (iOS shows "Unable to join the network"), no answer in time, and
+    /// unknown errors (the app cannot tell whether an alert was shown). Cancel and a rejected password
+    /// are silent too, but asking again changes nothing.
+    static func isSilentFailure(_ reason: String) -> Bool {
+        reason == pendingReason
+    }
+
     /// What iOS's answer to the join request means (before checking the current network).
     static func interpret(_ error: Error?) -> HotspotJoinResult {
         guard let error else { return .joined }
@@ -83,6 +95,8 @@ enum HotspotJoiner {
                 return .failed(cancelledReason)
             case NEHotspotConfigurationError.invalidWPAPassphrase.rawValue:
                 return .failed(rejectedPasswordReason)
+            case NEHotspotConfigurationError.pending.rawValue:
+                return .failed(pendingReason)
             default:
                 break
             }
