@@ -542,9 +542,20 @@ final class ImportFlowTests: XCTestCase {
         XCTAssertEqual(block.status, .needsYou, "anything unresolved is never Nothing New")
         XCTAssertEqual(block.title, "Nothing added, 123 not checked")
         XCTAssertEqual(block.sentences.first, "Nothing was added to Photos.")
-        XCTAssertEqual(block.sentences.last, "Allow access to all photos in Settings, then check the card again.")
+        XCTAssertEqual(block.sentences.last, "Allow full access to Photos in Settings, then check the card again.")
         XCTAssertEqual(block.button, .openSettings)
         XCTAssertEqual(block.lists.first?.rows.filter(\.flagged).map(\.label), ["Can\u{2019}t Be Read", "Couldn\u{2019}t Check"])
+    }
+
+    /// Couldn't-check wording fits both add-only and limited access, and never says "limited" alone.
+    func testCouldntCheckWordingFitsAddOnlyAccess() throws {
+        var nothing = input(.ended, added: 10, total: 10)
+        nothing.exclusions = ImportExclusions(couldntCheck: 4)
+        let block = try XCTUnwrap(ImportStatusWording.block(nothing))
+        XCTAssertTrue(block.sentences.contains { $0.hasPrefix("This app can\u{2019}t read your whole Photos library") })
+        XCTAssertFalse(block.sentences.joined().contains("only part"))
+        XCTAssertEqual(block.lists.first?.rows.last?.footnote, "Can\u{2019}t read all of Photos")
+        XCTAssertEqual(PhotosWording.addOnlyNote, "sent to Photos (can\u{2019}t check: this app can only add to Photos)")
     }
 
     func testDoneWithPairsWhoseRAWCheckIsPending() throws {
