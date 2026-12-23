@@ -124,7 +124,8 @@ struct FavoritesNotInAlbumView: View {
             Button("Update Album") { Task { await model.applyHelper(plan) } }
             Button("Cancel", role: .cancel) {}
         } message: { plan in
-            Text(FavAlbumWording.updateHelperMessage(adding: plan.adding.count, removing: plan.removing.count,
+            Text(FavAlbumWording.updateHelperMessage(adding: plan.adding.count, removingInAlbum: plan.removingInAlbum,
+                                                     removingOther: plan.removing.count - plan.removingInAlbum,
                                                      album: model.album?.title ?? ""))
         }
     }

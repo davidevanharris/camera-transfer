@@ -271,6 +271,8 @@ struct ImportStatusInput: Equatable {
     /// The card's listing was cut short (a slow camera): how much of it was read, in percent. While
     /// set, no line says the card can be removed.
     var incompleteListing: Int? = nil
+    /// While running: what leaving the app does (`LeaveAppPolicy`); nil shows nothing.
+    var leaveAppLine: String? = nil
 }
 
 enum ImportStatusWording {
@@ -350,7 +352,8 @@ enum ImportStatusWording {
                                      fraction: countFraction.map { min(1, max(0, $0)) },
                                      line: input.timeLine ?? "Estimating\u{2026}",
                                      cardDoneLine: stepTwo ? CardRemovalWording.unplugLine : nil,
-                                     sentences: input.rawCheckPending > 0 ? [rawCheckingLine(input.rawCheckPending)] : [],
+                                     sentences: (input.rawCheckPending > 0 ? [rawCheckingLine(input.rawCheckPending)] : [])
+                                        + (input.leaveAppLine.map { [$0] } ?? []),
                                      button: .pause)
 
         case .unfinished, .ended:

@@ -109,6 +109,8 @@ final class AppModel {
                 return self.selectedTab == .importer && !self.showSettings
             }
         }
+        // A camera network left joined by an earlier run (closed mid-transfer) is forgotten now.
+        CameraNetworkKeeper.shared.forgetLeftovers()
     }
 
     /// "Import from the card or USB" on a camera page: none found (help sheet with Browse Files).

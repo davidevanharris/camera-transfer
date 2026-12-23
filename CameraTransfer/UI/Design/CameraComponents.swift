@@ -166,14 +166,14 @@ struct BatteryReadout: View {
             VStack(alignment: .trailing, spacing: 1) {
                 HStack(spacing: Spacing.xs) {
                     Image(systemName: reading.symbolName)
-                        .font(.headline)
                         .foregroundStyle(color(reading, stale: status.isStale))
                     Text(reading.valueText)
                         .lineLimit(1)
                         .fixedSize()
-                        .font(.title3.weight(.semibold).monospacedDigit())
                         .foregroundStyle(status.isStale ? Color.secondary : Color.primary)
                 }
+                // The same size as the Cameras list row: the battery is a status, not a headline.
+                .font(.subheadline.weight(.semibold).monospacedDigit())
                 Text(status.isStale
                      ? "Last read \(BatteryAge.text(since: reading.date, now: now))"
                      : "\(reading.source.shortLabel.capitalizedFirst) · \(BatteryAge.text(since: reading.date, now: now))")
@@ -184,10 +184,9 @@ struct BatteryReadout: View {
             VStack(alignment: .trailing, spacing: 1) {
                 HStack(spacing: Spacing.xs) {
                     Image(systemName: "battery.0percent")
-                        .font(.headline)
                     Text("—")
-                        .font(.title3.weight(.semibold))
                 }
+                .font(.subheadline.monospacedDigit())
                 .foregroundStyle(.tertiary)
                 Text(shortPlaceholder(status))
                     .font(.caption)

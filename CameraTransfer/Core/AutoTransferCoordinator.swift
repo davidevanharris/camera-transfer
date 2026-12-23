@@ -424,7 +424,9 @@ final class AutoTransferCoordinator {
             host?.autoTransferDidSave(photo)
             keptInAppCount += 1
         case .waitingForPhotos(let reason):
-            lastError = "\(photo.filename) is not in Photos yet (kept in this app): \(reason)"
+            if !result.isRAWCheckPending {
+                lastError = "\(photo.filename) is not in Photos yet (kept in this app): \(reason)"
+            }
         case .downloadFailed(let reason):
             failedKeys[AutoTransferKeys.key(photo), default: 0] += 1
             lastError = "\(photo.filename): \(reason)"

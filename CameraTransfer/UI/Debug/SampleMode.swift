@@ -43,6 +43,9 @@ enum SampleScreen: String, CaseIterable {
     /// The full review on a phone (the "Inspect" choice), as the owner used it.
     case cullInspect = "cull-inspect"
     case cullBest = "cull-best"
+    /// Best Photos' day list with several days ticked and every state: waiting, running, done (with and without
+    /// a "new photos" note), stopped and failed. Synthetic days; nothing is read from Photos or saved.
+    case cullBestDays = "cull-best-days"
     /// The Cull full-screen viewer: one photo, and Compare 2 zoomed in (linked zoom).
     case cullFull = "cull-full"
     case cullFullCompare = "cull-full-compare"
@@ -370,7 +373,7 @@ enum SampleData {
         case .library, .rawPairing:
             app.selectedTab = .onDevice
             writeSampleLibrary()
-        case .cull, .cullBest:
+        case .cull, .cullBest, .cullBestDays:
             app.selectedTab = .cull
         case .cullBursts, .cullReview, .cullInspect, .cullFull, .cullFullCompare:
             app.selectedTab = .cull
@@ -714,6 +717,8 @@ struct SampleScreenHost: View {
         switch screen {
         case .cullBest:
             BestOfDayView(onClose: {}, startFolder: try? SampleData.writeSampleBursts())
+        case .cullBestDays:
+            BestOfDayView(onClose: {}, runner: BestDaysSamples.runner())
         case .cullReview, .cullInspect:
             RootView(app: app)
                 .task {

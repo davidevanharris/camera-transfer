@@ -129,7 +129,7 @@ struct AutoTransferCard: View {
                         Footnote(model.isDownloading ? "Available when your import ends." : "Available once connecting ends.")
                     }
                 }
-                Footnote("Works while this app is open: iOS leaves the camera\u{2019}s Wi-Fi about a minute after the app goes to the background.")
+                Footnote("Keep the app open: Auto-Transfer pauses while the app is in the background.")
                 if model.camera == .ricoh || model.camera == .djiAction6 {
                     Toggle("Ask before joining the camera\u{2019}s Wi-Fi", isOn: $askBeforeJoining)
                         .font(.subheadline)

@@ -195,7 +195,7 @@ enum AutoTransferWording {
         case .stopped(.byYou):
             return "Stopped. It starts again the next time you open the app."
         case .stopped(.background):
-            return "Paused while the app was in the background. It goes on when you come back."
+            return "Paused while the app was in the background."
         case .stopped(.forYou), .stopped(.turnedOff):
             return "Waiting for the camera to switch on."
         }
