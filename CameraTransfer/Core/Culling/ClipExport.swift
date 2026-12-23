@@ -126,8 +126,10 @@ enum ClipExporter {
         return ClipCopyPlan.piece(range, keyframes: keys, cuts: cuts)
     }
 
-    /// Writes one clip to `url` (.mov). Returns whether it was re-encoded.
+    /// Writes one clip to `url` (.mov). Returns whether it was re-encoded. Cancelling the task stops the
+    /// export, removes the part-written file and throws `CancellationError` (no fallback is tried).
     static func export(_ asset: AVAsset, piece: ClipCopyPlan.Piece, to url: URL) async throws -> Bool {
+        try Task.checkCancellation()
         let range = CMTimeRange(start: CMTime(seconds: piece.range.start, preferredTimescale: 600),
                                 end: CMTime(seconds: piece.range.end, preferredTimescale: 600))
         let metadata = (try? await asset.load(.metadata)) ?? []
@@ -137,6 +139,7 @@ enum ClipExporter {
                 return false
             } catch {
                 try? FileManager.default.removeItem(at: url)
+                try stopIfCancelled(error)
             }
         }
         try await reencode(asset, range: range, metadata: metadata, to: url)
@@ -146,6 +149,7 @@ enum ClipExporter {
     /// Joins `segments` (time order, not overlapping) into one video at `url`. Returns whether it was
     /// re-encoded.
     static func exportReel(_ asset: AVAsset, segments: [VideoTimeRange], to url: URL) async throws -> Bool {
+        try Task.checkCancellation()
         let composition = AVMutableComposition()
         guard let sourceVideo = try await asset.loadTracks(withMediaType: .video).first,
               let video = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid) else {
@@ -172,6 +176,7 @@ enum ClipExporter {
             return false
         } catch {
             try? FileManager.default.removeItem(at: url)
+            try stopIfCancelled(error)
         }
         try await reencode(composition, range: whole, metadata: metadata, to: url)
         return true
@@ -183,8 +188,15 @@ enum ClipExporter {
             try await run(asset, preset: AVAssetExportPresetHEVCHighestQuality, range: range, metadata: metadata, to: url)
         } catch {
             try? FileManager.default.removeItem(at: url)
+            try stopIfCancelled(error)
             try await run(asset, preset: AVAssetExportPresetHighestQuality, range: range, metadata: metadata, to: url)
         }
+    }
+
+    /// Throws `CancellationError` when the task was cancelled (or the error is one), so a user's Stop never
+    /// falls through to the next, slower preset.
+    private static func stopIfCancelled(_ error: Error) throws {
+        if error is CancellationError || Task.isCancelled { throw CancellationError() }
     }
 
     private static func run(_ asset: AVAsset, preset: String, range: CMTimeRange, metadata: [AVMetadataItem], to url: URL) async throws {
@@ -194,15 +206,29 @@ enum ClipExporter {
         session.timeRange = range
         session.metadata = metadata
         session.shouldOptimizeForNetworkUse = false
-        if #available(iOS 18.0, *) {
-            try await session.export(to: url, as: .mov)
-        } else {
-            session.outputURL = url
-            session.outputFileType = .mov
-            await session.export()
-            if session.status != .completed {
-                throw BestTrimError.exportFailed(session.error?.localizedDescription ?? "unknown error")
+        do {
+            if #available(iOS 18.0, *) {
+                // Stops by itself when the task is cancelled.
+                try await session.export(to: url, as: .mov)
+            } else {
+                session.outputURL = url
+                session.outputFileType = .mov
+                await withTaskCancellationHandler {
+                    await session.export()
+                } onCancel: {
+                    session.cancelExport()
+                }
+                if session.status == .cancelled { throw CancellationError() }
+                if session.status != .completed {
+                    throw BestTrimError.exportFailed(session.error?.localizedDescription ?? "unknown error")
+                }
             }
+            if Task.isCancelled { throw CancellationError() }
+        } catch {
+            // A stopped or failed export leaves no part-written file behind.
+            try? FileManager.default.removeItem(at: url)
+            try stopIfCancelled(error)
+            throw error
         }
     }
 
