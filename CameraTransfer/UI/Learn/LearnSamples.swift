@@ -7,13 +7,23 @@ import PDFKit
 enum LearnSamples {
     @ViewBuilder
     static func view(_ screen: SampleScreen) -> some View {
-        let made = makeModel(empty: screen == .learnEmpty)
+        let made = makeModel(empty: screen == .learnEmpty, coached: screen == .learnFocus || screen == .learnProgress)
         let model = made.0
         let manual = made.1
         NavigationStack {
             switch screen {
             case .learnTip:
-                LearnHomeView(model: model, expandedTip: model.tipSet.next.first?.id)
+                LearnHomeView(model: model, expandedTip: model.next.first?.id)
+            case .learnQuiz:
+                LearnQuizView(initial: sampleAnswers(complete: false), finish: { _ in }, skip: {})
+            case .learnRecap:
+                CardScroll {
+                    if let recap = model.recap { LearnRecapCard(recap: recap) }
+                    LearnFocusCard(model: model)
+                }
+                .navigationTitle("Learn")
+            case .learnProgress:
+                LearnSkillsView(model: model)
             case .learnSkills:
                 LearnSkillsView(model: model)
             case .learnProfile:
@@ -28,7 +38,7 @@ enum LearnSamples {
         }
     }
 
-    static func makeModel(empty: Bool) -> (LearnModel, LearnManual?) {
+    static func makeModel(empty: Bool, coached: Bool = false) -> (LearnModel, LearnManual?) {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("LearnSampleManuals", isDirectory: true)
         try? FileManager.default.removeItem(at: directory)
         let library = LearnManualLibrary(directory: directory)
@@ -47,7 +57,37 @@ enum LearnSamples {
         for (index, ref) in sampleRefs.enumerated() {
             LearnThumbnailLoader.sampleImages[ref] = SampleImages.image(index: index * 3, size: CGSize(width: 200, height: 200))
         }
-        return (LearnModel(sampleProfile: profile, manuals: library.manuals(), library: library), manual)
+        var coach = LearnCoachStore.State()
+        if coached, let drill = LearnCoach.drill("freeze-birds") {
+            // Started on day 12 of the sample; the "before" is every photo up to then.
+            let started = sampleStart.addingTimeInterval(12 * 86_400)
+            let key = LearnTimeline.dayKey(started)
+            let before = drill.metric.counts(LearnTimeline.sum(profile, camera: omCamera.key) { $0 < key })
+            coach.focus = LearnFocus(drillID: drill.id, cameraKey: omCamera.key, cameraName: omCamera.name, started: started,
+                                     baselinePart: before.part, baselineWhole: before.whole)
+            coach.wantsReminder = true
+        }
+        let model = LearnModel(sampleProfile: profile, manuals: library.manuals(), library: library,
+                               answers: sampleAnswers(complete: true), coach: coach)
+        model.now = { sampleStart.addingTimeInterval(21 * 86_400) }
+        return (model, manual)
+    }
+
+    static let sampleStart = Date(timeIntervalSince1970: 1_780_000_000)
+
+    /// Made-up answers: birds first, then family; blurry birds and too many frames frustrate; one check missed.
+    static func sampleAnswers(complete: Bool) -> LearnAnswers {
+        var values: [String: [String]] = [LearnQuiz.subjects: ["wildlife", "family"]]
+        guard complete else { return LearnAnswers(values: values) }
+        values[LearnQuiz.level] = ["confident"]
+        values[LearnQuiz.mode] = ["aperture"]
+        values[LearnQuiz.frustrations] = ["blurryBirds", "tooManyFrames"]
+        values[LearnQuiz.goal] = ["motion"]
+        values["check.birdShutter"] = ["1000"]
+        values["check.egret"] = ["brighter"]
+        values["check.aperture"] = ["more"]
+        values["check.iso"] = ["speed"]
+        return LearnAnswers(values: values, completed: sampleStart)
     }
 
     static let omCamera = LearnCamera(key: "OM DIGITAL SOLUTIONS|SAMPLE-1", name: "OM System Sample-1", family: .omSystem)
@@ -60,13 +100,15 @@ enum LearnSamples {
     static func sampleProfile() -> LearnProfile {
         var builder = LearnProfileBuilder()
         var random = SampleRandom(seed: 7)
-        let start = Date(timeIntervalSince1970: 1_780_000_000)
+        let start = sampleStart
         var time = start
         for index in 0..<900 {
             var shot = LearnShot(ref: sampleRefs[index % sampleRefs.count], camera: omCamera)
-            // Bursts of 6 to 30 frames at 10 per second, then a pause.
-            let inBurst = index % 24 != 0
-            time = time.addingTimeInterval(inBurst ? 0.1 : 400)
+            // 45 photos a day over 20 days, in bursts of 24 at 10 per second.
+            let day = index / 45
+            let within = index % 45
+            time = start.addingTimeInterval(Double(day) * 86_400 + 7 * 3600 + Double(within / 24) * 400 + Double(within % 24) * 0.1)
+            let improved = day >= 12
             shot.date = time
             shot.localHour = [7, 8, 9, 11, 12, 13, 16, 17][index % 8]
             let focals: [Double] = [150, 200, 300, 300]
@@ -75,7 +117,7 @@ enum LearnSamples {
             shot.focalLength35 = focals[index % 4] * 2
             shot.fNumber = apertures[index % 4]
             shot.maxAperture = 5.6
-            let slow = random.next() < 0.45
+            let slow = random.next() < (improved ? 0.15 : 0.45)
             let slowTimes: [Double] = [0.004, 0.005, 0.00625]
             let fastTimes: [Double] = [0.001, 0.000625, 0.0005]
             let slowISO: [Int] = [800, 1600, 3200]
@@ -103,7 +145,7 @@ enum LearnSamples {
             }
             builder.add(shot)
         }
-        time = start.addingTimeInterval(5_000_000)
+        time = start.addingTimeInterval(3 * 86_400)
         for index in 0..<260 {
             var shot = LearnShot(ref: sampleRefs[(index + 3) % sampleRefs.count], camera: grCamera)
             time = time.addingTimeInterval(index % 4 == 0 ? 300 : 0.4)
@@ -136,7 +178,7 @@ enum LearnSamples {
         }
         for index in 0..<180 {
             var shot = LearnShot(ref: sampleRefs[(index + 5) % sampleRefs.count], camera: phoneCamera)
-            shot.date = start.addingTimeInterval(9_000_000 + Double(index) * 3600)
+            shot.date = start.addingTimeInterval(4 * 86_400 + Double(index) * 1200)
             shot.localHour = [11, 12, 13, 14, 15][index % 5]
             shot.focalLength = 6.8
             shot.focalLength35 = 24

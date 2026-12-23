@@ -12,6 +12,8 @@ struct LearnSkillsView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            DSSectionHeader(title: LearnCoachWording.mapHeader, subtitle: "Your last 4 weeks against the weeks before, strongest first")
+            LearnSkillsMap(trends: model.trends)
             ForEach(model.skills) { skill in
                 topic(skill)
             }

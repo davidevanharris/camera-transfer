@@ -10,6 +10,10 @@ struct LearnTipCard: View {
     var manual: LearnManual?
     var openManual: ((LearnManual, String?) -> Void)?
     var feedback: ((LearnFeedback.Verdict) -> Void)?
+    /// Personal: why this tip is near the top, a "Why this works" explanation, and whether to show the basics.
+    var reason: String? = nil
+    var explainer: String? = nil
+    var showsWhy = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -55,6 +59,12 @@ struct LearnTipCard: View {
                     .font(.subheadline)
                     .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
+                if let reason {
+                    Text(reason)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.down")
@@ -95,7 +105,12 @@ struct LearnTipCard: View {
                 }
             }
         }
-        LearnParagraph(title: "Why it matters", text: tip.why)
+        if let explainer {
+            LearnParagraph(title: "Why this works", text: explainer)
+        }
+        if showsWhy {
+            LearnParagraph(title: "Why it matters", text: tip.why)
+        }
         LearnParagraph(title: tip.kind == .goingWell ? "Next" : "What to try", text: tip.tryThis)
         actions
     }

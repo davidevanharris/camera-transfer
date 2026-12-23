@@ -83,6 +83,10 @@ struct LearnHomeView: View {
         CardScroll {
             statusCard
             if model.hasPhotos {
+                LearnFocusCard(model: model)
+                if let recap = model.recap {
+                    LearnRecapCard(recap: recap)
+                }
                 nextSection
                 overviewRows
             } else if !model.isReading {
@@ -97,8 +101,19 @@ struct LearnHomeView: View {
         .navigationBarTitleDisplayMode(.large)
         .task {
             model.load()
+            // "About You" the first time Learn opens (skippable; never in sample mode).
+            if !model.isSample, !model.answers.hasAnswers, !model.answers.skipped { model.showQuiz = true }
             // Reads new photos each time Learn opens (bounded batch; nothing is downloaded).
             if !model.isSample { model.read() }
+        }
+        .fullScreenCover(isPresented: $model.showQuiz) {
+            LearnQuizView(initial: model.answers, finish: { answers in
+                model.saveAnswers(answers)
+                model.showQuiz = false
+            }, skip: {
+                if !model.answers.hasAnswers { model.skipQuiz() }
+                model.showQuiz = false
+            })
         }
         // Presentations hang on the screen root, never on a row.
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.pdf]) { result in
@@ -190,17 +205,18 @@ struct LearnHomeView: View {
     @ViewBuilder
     private var nextSection: some View {
         DSSectionHeader(title: LearnWording.nextHeader)
-        let next = model.tipSet.next
+        let next = model.next
         if next.isEmpty {
             Text("No clear patterns to work on yet. Keep shooting: tips appear when enough photos show the same thing.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        ForEach(next) { tip in
-            LearnTipCard(tip: tip, isExpanded: expansion(tip), manual: model.manual(for: tip.camera),
+        ForEach(next) { personal in
+            LearnTipCard(tip: personal.tip, isExpanded: expansion(personal.tip), manual: model.manual(for: personal.tip.camera),
                          openManual: { manual, term in openManual = LearnManualRoute(manual: manual, search: term) },
-                         feedback: { verdict in model.give(verdict, to: tip) })
+                         feedback: { verdict in model.give(verdict, to: personal.tip) },
+                         reason: personal.reason, explainer: personal.explainer, showsWhy: personal.showsWhy)
         }
     }
 
@@ -219,6 +235,15 @@ struct LearnHomeView: View {
                 card(NavigationRowLabel(title: "Skills", subtitle: skillsSubtitle, symbol: "chart.bar.doc.horizontal", tint: .green))
             }
             .buttonStyle(.plain)
+            Button {
+                model.showQuiz = true
+            } label: {
+                card(NavigationRowLabel(title: LearnCoachWording.quizRow,
+                                        subtitle: model.answers.hasAnswers ? "Take it again to change your tips" : "12 short questions and 4 quick checks, so tips fit you",
+                                        symbol: "person.crop.circle.badge.questionmark", tint: .purple))
+            }
+            .buttonStyle(.plain)
+            .disabled(model.isSample)
             NavigationLink {
                 LearnProfileView(model: model)
             } label: {

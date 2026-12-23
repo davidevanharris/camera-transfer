@@ -16,6 +16,15 @@ final class LearnModel {
     var problem: String?
     /// A manual just added, waiting for "Which camera is this for?".
     var pendingManual: LearnPendingManual?
+    /// "About You" answers (on this device only).
+    private(set) var answers = LearnAnswers()
+    private(set) var coach = LearnCoachStore.State()
+    /// Shows the quiz (first time Learn opens, or "Take It Again").
+    var showQuiz = false
+    /// Sample mode: today, for the coach.
+    var now: () -> Date = { Date() }
+    private var answersStore = LearnAnswersStore.shared
+    private var coachStore = LearnCoachStore.shared
 
     let store: LearnStore
     let feedbackStore: LearnFeedbackStore
@@ -32,7 +41,10 @@ final class LearnModel {
     }
 
     /// Sample mode.
-    init(sampleProfile: LearnProfile, manuals: [LearnManual], library: LearnManualLibrary) {
+    init(sampleProfile: LearnProfile, manuals: [LearnManual], library: LearnManualLibrary,
+         answers: LearnAnswers = LearnAnswers(), coach: LearnCoachStore.State = LearnCoachStore.State()) {
+        self.answers = answers
+        self.coach = coach
         self.store = LearnStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("LearnSample-store"))
         self.feedbackStore = LearnFeedbackStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("LearnSample-feedback"))
         self.library = library
@@ -50,8 +62,55 @@ final class LearnModel {
     var photosAllowed: Bool { isSample || PhotoAccess.hasFullLibrary() }
     var unreadInLibrary: Int { max(0, libraryPhotoCount - photosItemsRead) }
 
+    // MARK: Personal coaching
+
+    /// Tips in your personal order (quiz answers), each with its reason and explanation.
+    var personalTips: [LearnPersonalTip] { LearnPersonalizer.personalize(tipSet.tips, answers: answers) }
+    var next: [LearnPersonalTip] { Array(personalTips.filter { $0.tip.kind != .goingWell }.prefix(3)) }
+    var quizResult: LearnQuizResult { LearnQuiz.score(answers) }
+
+    /// The drill this week: the one you started, else the one the coach suggests.
+    var suggestedDrill: (drill: LearnDrill, camera: LearnCamera)? {
+        LearnCoach.chooseDrill(personalTips, answers: answers, profile: profile)
+    }
+
+    var focusProgress: LearnProgress? { coach.focus.flatMap { LearnCoach.progress($0, profile: profile) } }
+    var trends: [LearnSkillTrend] { LearnCoach.trends(profile, now: now()) }
+    var recap: LearnRecap? { LearnCoach.recap(profile) }
+
+    func saveAnswers(_ new: LearnAnswers) {
+        answers = new
+        if !isSample { answersStore.save(new) }
+    }
+
+    func skipQuiz() {
+        var skipped = answers
+        skipped.skipped = true
+        saveAnswers(skipped)
+    }
+
+    func startFocus(_ drill: LearnDrill, camera: LearnCamera) {
+        let focus = LearnCoach.start(drill, camera: camera, profile: profile, now: now())
+        if let old = coach.focus { coach.past.append(old) }
+        coach.focus = focus
+        if !isSample { coachStore.update { $0 = self.coach } }
+        if coach.wantsReminder { LearnFocusReminder.schedule(drill) }
+    }
+
+    func setReminder(_ wanted: Bool) {
+        coach.wantsReminder = wanted
+        if !isSample { coachStore.update { $0.wantsReminder = wanted } }
+        if wanted, let drill = coach.focus.flatMap({ LearnCoach.drill($0.drillID) }) {
+            LearnFocusReminder.schedule(drill)
+        } else if !wanted {
+            LearnFocusReminder.cancel()
+        }
+    }
+
     func load() {
         guard !isSample else { return }
+        answers = answersStore.load()
+        coach = coachStore.load()
         let state = store.load()
         profile = state.photos.merged(with: state.files)
         libraryPhotoCount = state.libraryPhotoCount
