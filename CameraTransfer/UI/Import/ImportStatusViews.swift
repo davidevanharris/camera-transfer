@@ -473,23 +473,30 @@ struct ImportStateBody: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, Spacing.screen)
         }
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text("Next Steps")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, Spacing.screen + Spacing.xs)
-            ImportList {
-                ForEach(Array(ImportNextStep.steps(cardIsFolder: model.currentSource is FolderImportSource,
-                                                    canEditPhotos: PhotoAccess.hasFullLibrary() && !model.importedAssetIDs.isEmpty).enumerated()),
-                        id: \.element) { index, step in
-                    if index > 0 { Divider().padding(.leading, Spacing.screen) }
-                    Button {
-                        onNextStep(step)
-                    } label: {
-                        ImportChevronRow(label: step.title, footnote: step.subtitle)
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Text("Next Steps")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, Spacing.screen + Spacing.xs)
+                ImportList {
+                    ForEach(Array(ImportNextStep.steps(cardIsFolder: model.currentSource is FolderImportSource,
+                                                        canEditPhotos: PhotoAccess.hasFullLibrary() && !model.importedAssetIDs.isEmpty).enumerated()),
+                            id: \.element) { index, step in
+                        if index > 0 { Divider().padding(.leading, Spacing.screen) }
+                        Button {
+                            onNextStep(step)
+                        } label: {
+                            ImportChevronRow(label: step.title, footnote: step.subtitle)
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
+            }
+            // Learn's recap of this outing, when it has read enough of these photos (else nothing).
+            LearnOutingRecapSlot(captureDates: added.flatMap { $0.items.compactMap(\.captureDate) }, surface: cardSurface,
+                                 spacingAbove: Spacing.l) {
+                onNextStep(.openLearn)
             }
         }
     }
