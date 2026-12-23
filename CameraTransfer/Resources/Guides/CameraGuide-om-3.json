@@ -2916,7 +2916,7 @@
         "Video AF is less sticky than stills AF.",
         "The Creative Dial does not change video looks."
       ],
-      "slot": "C3 (movie side)",
+      "slot": "Movie C3",
       "learnRules": [
         "features.noVideo"
       ],
