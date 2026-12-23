@@ -609,61 +609,18 @@ struct CullBurstListView: View {
                 }
             }
             Section {
-                ForEach(model.filteredBursts) { burst in
-                    CullBurstRow(model: model, burst: burst)
-                        .swipeActions(edge: .leading, allowsFullSwipe: false) {
-                            if model.isReviewedEarlier(burst) {
-                                Button {
-                                    model.reopen(burst)
-                                } label: {
-                                    Label("Review Again", systemImage: "arrow.counterclockwise")
-                                }
-                                .tint(.blue)
-                            }
-                        }
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            if burst.count > 1 && !model.isFullyRejected(burst) {
-                                Button {
-                                    rejectWholeBurst(burst)
-                                } label: {
-                                    Label("Reject Burst", systemImage: "xmark.square")
-                                }
-                                .tint(.red)
-                            }
-                        }
-                        .cullQuickLook(model: model, id: burst.bestID) {
-                            if burst.count > 1 {
-                                Button(role: .destructive) {
-                                    rejectWholeBurst(burst)
-                                } label: {
-                                    Label("Reject Whole Burst (\(burst.count) Photos)", systemImage: "xmark.square")
-                                }
-                                .disabled(model.isFullyRejected(burst))
-                            }
-                            if model.isReviewedEarlier(burst) {
-                                Button {
-                                    model.reopen(burst)
-                                } label: {
-                                    Label("Review Again", systemImage: "arrow.counterclockwise")
-                                }
-                            }
-                            Button {
-                                listAction("Suggestions accepted for this burst", burst: burst, haptic: CullHaptics.burstDone) {
-                                    model.acceptSuggestions(burst)
-                                }
-                            } label: {
-                                // What it does, with live counts: "Accept: Keep 2, Reject 14".
-                                Label(model.acceptSuggestionsTitle(burst), systemImage: "wand.and.stars")
-                            }
-                            .disabled(!burst.isReady || !model.hasSuggestionsToAccept(burst))
-                            if burst.count > 1 {
-                                Button {
-                                    clipBurst = GroupCompositeTarget(id: burst.id)
-                                } label: {
-                                    Label("Burst to Video\u{2026}", systemImage: "film.stack")
-                                }
-                            }
-                        }
+                if let sections = model.speciesSections {
+                    // "Group by species": a small header over each species' bursts.
+                    ForEach(Array(sections.enumerated()), id: \.offset) { _, section in
+                        Text(section.title)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .accessibilityAddTraits(.isHeader)
+                            .selectionDisabled()
+                        ForEach(section.bursts) { burst in burstRow(burst) }
+                    }
+                } else {
+                    ForEach(model.filteredBursts) { burst in burstRow(burst) }
                 }
             } header: {
                 // The title, then (Reviewed earlier filter on) Review All Again, then the filter menu: on one
@@ -767,6 +724,15 @@ struct CullBurstListView: View {
         .sheet(item: $clipBurst) { target in
             BurstVideoSheet(model: model, burstID: target.id)
         }
+        .task {
+            // Screenshot mode only: the chooser open once Group by species is offered.
+            guard SampleMode.screen == .cullSpeciesChooser else { return }
+            for _ in 0..<480 where !model.speciesOrderOffered {
+                try? await Task.sleep(nanoseconds: 250_000_000)
+            }
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            showFilterChoices = true
+        }
         .confirmationDialog("Show", isPresented: $showFilterChoices, titleVisibility: .visible) {
             ForEach(model.availableFilters) { filter in
                 let current = filter == model.effectiveFilter && (filter != .wildlifeAndPlants || model.wildlifeNarrow == nil)
@@ -784,6 +750,14 @@ struct CullBurstListView: View {
                         model.filter = .wildlifeAndPlants
                         model.wildlifeNarrow = entry.choice
                     }
+                }
+            }
+            // Species in use and two or more names: the list (whatever it shows) grouped by species. Picking it
+            // again turns it off.
+            if model.speciesOrderOffered {
+                let title = CullSpeciesOrder.choiceTitle
+                Button(model.groupsBySpecies ? "\(title) \u{2713}" : title) {
+                    model.groupBySpecies.toggle()
                 }
             }
             Button("Cancel", role: .cancel) {}
@@ -847,6 +821,65 @@ struct CullBurstListView: View {
     /// Files set aside on the card earlier: Finish stays usable so they can be moved back.
     private func refreshSetAside() {
         setAsideCount = (model.source as? FileCullSource)?.rejectedFileCount() ?? 0
+    }
+
+    /// One burst in the list, with its swipe actions and long-press menu.
+    @ViewBuilder
+    private func burstRow(_ burst: CullBurstState) -> some View {
+        CullBurstRow(model: model, burst: burst)
+            .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                if model.isReviewedEarlier(burst) {
+                    Button {
+                        model.reopen(burst)
+                    } label: {
+                        Label("Review Again", systemImage: "arrow.counterclockwise")
+                    }
+                    .tint(.blue)
+                }
+            }
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                if burst.count > 1 && !model.isFullyRejected(burst) {
+                    Button {
+                        rejectWholeBurst(burst)
+                    } label: {
+                        Label("Reject Burst", systemImage: "xmark.square")
+                    }
+                    .tint(.red)
+                }
+            }
+            .cullQuickLook(model: model, id: burst.bestID) {
+                if burst.count > 1 {
+                    Button(role: .destructive) {
+                        rejectWholeBurst(burst)
+                    } label: {
+                        Label("Reject Whole Burst (\(burst.count) Photos)", systemImage: "xmark.square")
+                    }
+                    .disabled(model.isFullyRejected(burst))
+                }
+                if model.isReviewedEarlier(burst) {
+                    Button {
+                        model.reopen(burst)
+                    } label: {
+                        Label("Review Again", systemImage: "arrow.counterclockwise")
+                    }
+                }
+                Button {
+                    listAction("Suggestions accepted for this burst", burst: burst, haptic: CullHaptics.burstDone) {
+                        model.acceptSuggestions(burst)
+                    }
+                } label: {
+                    // What it does, with live counts: "Accept: Keep 2, Reject 14".
+                    Label(model.acceptSuggestionsTitle(burst), systemImage: "wand.and.stars")
+                }
+                .disabled(!burst.isReady || !model.hasSuggestionsToAccept(burst))
+                if burst.count > 1 {
+                    Button {
+                        clipBurst = GroupCompositeTarget(id: burst.id)
+                    } label: {
+                        Label("Burst to Video\u{2026}", systemImage: "film.stack")
+                    }
+                }
+            }
     }
 
     private func rejectWholeBurst(_ burst: CullBurstState) {

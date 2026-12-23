@@ -465,6 +465,83 @@ final class CullScreenHonestyTests: XCTestCase {
         model.close()
     }
 
+    // MARK: Group by species
+
+    /// Stores a species result on the first frame of the bursts whose first photo is named in `names`, then regroups.
+    private func storeSpecies(_ model: CullSessionModel, _ names: [String: (latin: String, common: String)]) {
+        for burst in model.bursts {
+            guard let first = burst.frameIDs.first, let photo = model.item(first)?.name, let name = names[photo] else { continue }
+            model.analyses[first]?.species = SpeciesEvidence(embedding: Data(), rank: .species, name: name.latin, probability: 0.9,
+                                                             speciesProbability: 0.9, model: SpeciesEvidence.currentModelTag,
+                                                             text: "Probably a \(name.common) (\(name.latin))", matrix: .animals,
+                                                             common: name.common)
+        }
+        model.regroup()
+    }
+
+    private func firstNames(_ model: CullSessionModel, _ list: [CullBurstState]) -> [String] {
+        list.compactMap { $0.frameIDs.first.flatMap { model.item($0)?.name } }
+    }
+
+    private let heron = (latin: "Ardea herodias", common: "great blue heron")
+    private let raven = (latin: "Corvus corax", common: "common raven")
+
+    func testGroupBySpeciesLeavesTheListAsItWasWithSpeciesOffOrNoNames() async {
+        let items = shots(camera: "OM-3", prefix: "A", bursts: 4, frames: 4, singles: 0, from: base)
+        // Species off: stored results are ignored, nothing is offered, the order is unchanged.
+        let off = makeRig()
+        markAllAnimals(off, items: items, frames: 4)
+        off.model.start(FakeCullSource(items: items))
+        await off.model.untilWorkEnds()
+        let before = firstNames(off.model, off.model.filteredBursts)
+        storeSpecies(off.model, ["AB0F0": heron, "AB1F0": raven])
+        off.model.groupBySpecies = true
+        XCTAssertFalse(off.model.speciesOrderOffered)
+        XCTAssertNil(off.model.speciesSections)
+        XCTAssertEqual(firstNames(off.model, off.model.filteredBursts), before)
+        off.model.close()
+
+        // Species on but no names (or only one): not offered, the order is unchanged.
+        let on = makeRig(species: FakeSpecies(mode: .fails))
+        markAllAnimals(on, items: items, frames: 4)
+        on.model.start(FakeCullSource(items: items))
+        await on.model.untilWorkEnds()
+        on.model.groupBySpecies = true
+        XCTAssertFalse(on.model.speciesOrderOffered)
+        XCTAssertEqual(firstNames(on.model, on.model.filteredBursts), before)
+        storeSpecies(on.model, ["AB2F0": heron])
+        XCTAssertFalse(on.model.speciesOrderOffered, "one name: nothing to group")
+        XCTAssertNil(on.model.speciesSections)
+        XCTAssertEqual(firstNames(on.model, on.model.filteredBursts), before)
+        on.model.close()
+    }
+
+    func testGroupBySpeciesOrdersByNameThenTimeWithHeadersOnlyWhenChosen() async {
+        let items = shots(camera: "OM-3", prefix: "A", bursts: 5, frames: 4, singles: 0, from: base)
+        let rig = makeRig(species: FakeSpecies(mode: .fails))
+        markAllAnimals(rig, items: items, frames: 4)
+        let model = rig.model
+        model.start(FakeCullSource(items: items))
+        await model.untilWorkEnds()
+        storeSpecies(model, ["AB0F0": heron, "AB1F0": raven, "AB3F0": heron])
+        XCTAssertTrue(model.speciesOrderOffered)
+        XCTAssertNil(model.speciesSections, "not chosen: no headers")
+        XCTAssertEqual(firstNames(model, model.filteredBursts), ["AB0F0", "AB1F0", "AB2F0", "AB3F0", "AB4F0"])
+
+        model.groupBySpecies = true
+        XCTAssertEqual(firstNames(model, model.filteredBursts), ["AB1F0", "AB0F0", "AB3F0", "AB2F0", "AB4F0"],
+                       "raven, then the herons by time, then the bursts with no name in their order")
+        let sections = model.speciesSections ?? []
+        XCTAssertEqual(sections.map(\.title), ["Common raven", "Great blue heron", CullSpeciesOrder.unnamedTitle])
+        XCTAssertEqual(sections.map { firstNames(model, $0.bursts) }, [["AB1F0"], ["AB0F0", "AB3F0"], ["AB2F0", "AB4F0"]])
+        XCTAssertEqual(firstNames(model, model.filteredBursts), firstNames(model, model.filteredBursts), "stable")
+
+        model.groupBySpecies = false
+        XCTAssertNil(model.speciesSections)
+        XCTAssertEqual(firstNames(model, model.filteredBursts), ["AB0F0", "AB1F0", "AB2F0", "AB3F0", "AB4F0"])
+        model.close()
+    }
+
     func testIdentifyingWording() {
         XCTAssertEqual(CullScreenWording.identifying(done: 3, total: 40), "Identifying animals and plants\u{2026} 3 of 40")
     }

@@ -151,6 +151,8 @@ final class CullSessionModel {
     var filter: CullFilter = .all
     /// Inside "Wildlife and plants": one kind or one species only (nil: all of them).
     var wildlifeNarrow: CullWildlifeNarrow?
+    /// "Group by species" chosen in the Show chooser (it applies only while offered; see `groupsBySpecies`).
+    var groupBySpecies = false
     /// Bursts that are the only ones of their species or genus in this session (species on; see `RareSighting`).
     private(set) var loneSpeciesBursts: Set<CullContentID> = []
     var message: String?
@@ -429,6 +431,14 @@ final class CullSessionModel {
     }
 
     var filteredBursts: [CullBurstState] {
+        let list = unorderedFilteredBursts
+        guard groupsBySpecies else { return list }
+        let byID = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return CullSpeciesOrder.ordered(list.map(speciesOrderItem)).compactMap { byID[$0] }
+    }
+
+    /// The bursts the filter leaves, in list order.
+    private var unorderedFilteredBursts: [CullBurstState] {
         let visible = visibleBursts
         switch effectiveFilter {
         case .all: return visible
@@ -442,6 +452,35 @@ final class CullSessionModel {
                 guard let wildlifeNarrow else { return true }
                 return wildlifeNarrow.matches(kind: wildlifeKind(of: burst), speciesKey: speciesKey(of: burst))
             }
+        }
+    }
+
+    // MARK: Group by species
+
+    /// A burst's name for grouping (the Best Photos key: species, else genus, else family), with its header words.
+    /// No name with identification off or out of use.
+    func speciesOrderItem(_ burst: CullBurstState) -> CullSpeciesOrder.Item {
+        let evidence = speciesKindEvidenceInUse ? guardedSpeciesEvidence(for: burst) : nil
+        return CullSpeciesOrder.Item(id: burst.id, key: BestSpeciesVariety.key(evidence), name: CullSpeciesOrder.name(evidence),
+                                     time: item(burst.frameIDs.first ?? burst.bestID)?.captureDate)
+    }
+
+    /// "Group by species" is in the chooser: identification in use and two or more names among the bursts shown.
+    var speciesOrderOffered: Bool {
+        guard speciesKindEvidenceInUse else { return false }
+        return CullSpeciesOrder.isOffered(speciesInUse: true, keys: visibleBursts.map { speciesOrderItem($0).key })
+    }
+
+    /// The list is grouped by species now (chosen and still offered).
+    var groupsBySpecies: Bool { groupBySpecies && speciesOrderOffered }
+
+    /// The list's species headers with their bursts, in list order; nil when the list is not grouped.
+    var speciesSections: [(title: String, bursts: [CullBurstState])]? {
+        guard groupsBySpecies else { return nil }
+        let list = unorderedFilteredBursts
+        let byID = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return CullSpeciesOrder.sections(list.map(speciesOrderItem)).map { section in
+            (title: section.title, bursts: section.ids.compactMap { byID[$0] })
         }
     }
 
