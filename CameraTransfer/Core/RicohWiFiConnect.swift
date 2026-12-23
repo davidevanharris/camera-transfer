@@ -17,9 +17,13 @@ struct RicohWiFiConnect {
     var progress: (String) -> Void
     var log: (String) -> Void
 
-    /// Waits before each join attempt: the access point takes a few seconds to appear after the
-    /// Wi-Fi-on request, and each failed attempt shows an iOS alert, so there are only three.
-    static let joinDelays: [TimeInterval] = [3, 8, 12]
+    /// Wait after the camera reports its Wi-Fi on (read back over Bluetooth, inside `wake`) before
+    /// the one join: the access point takes a few seconds to appear.
+    static let joinDelay: TimeInterval = 3
+    /// At most this many join requests per tap. A failed join can make iOS show its own "Unable to
+    /// join the network" alert, so the app asks once; only a request iOS turned down without trying
+    /// (see `HotspotJoiner.isSilentFailure`) is asked again, once.
+    static let maxJoinRequests = 2
 
     func run() async throws {
         progress("Turning on the camera's Wi-Fi over Bluetooth…")
@@ -29,25 +33,24 @@ struct RicohWiFiConnect {
                 ssid: credentials.ssid, passphrase: nil,
                 reason: RicohWiFiConnect.passwordUnreadableReason)
         }
+        progress("Waiting for the camera's Wi-Fi to come up…")
+        try await sleep(RicohWiFiConnect.joinDelay)
         var lastReason = ""
-        for (index, delay) in RicohWiFiConnect.joinDelays.enumerated() {
-            progress("Waiting for the camera's Wi-Fi to come up…")
-            try await sleep(delay)
-            let attempt = index + 1
-            progress(attempt == 1 ? "Joining \u{201C}\(credentials.ssid)\u{201D}…"
-                                  : "Joining \u{201C}\(credentials.ssid)\u{201D} again (try \(attempt) of \(RicohWiFiConnect.joinDelays.count))…")
+        for attempt in 1...RicohWiFiConnect.maxJoinRequests {
+            progress("Joining \u{201C}\(credentials.ssid)\u{201D}…")
             switch await join(credentials.ssid, passphrase) {
             case .joined:
-                log("Joined the camera's Wi-Fi (try \(attempt))")
+                log("Joined the camera's Wi-Fi (request \(attempt))")
                 progress("Waiting for the camera to answer…")
                 try await reach()
                 return
             case .failed(let reason):
-                log("Wi-Fi join try \(attempt) failed: \(reason)")
+                log("Wi-Fi join request \(attempt) failed: \(reason)")
                 lastReason = reason
             }
-            // Cancelled on iOS's prompt or a wrong password: trying again changes nothing.
-            if lastReason == HotspotJoiner.cancelledReason || lastReason == HotspotJoiner.rejectedPasswordReason { break }
+            // Anything iOS may have shown an alert for is not asked again: the user taps Try Again.
+            guard HotspotJoiner.isSilentFailure(lastReason), attempt < RicohWiFiConnect.maxJoinRequests else { break }
+            try await sleep(RicohWiFiConnect.joinDelay)
         }
         throw RicohConnectError.manualJoinRequired(ssid: credentials.ssid, passphrase: passphrase,
                                                    reason: RicohWiFiConnect.joinFailedReason(lastReason))
@@ -57,7 +60,7 @@ struct RicohWiFiConnect {
 
     /// Why the join failed and what to do, in short plain words.
     static func joinFailedReason(_ detail: String) -> String {
-        let fix = "Turn off any VPN on this device and make sure no other phone or tablet is on the camera's Wi-Fi, then tap Connect again. If the network is not in Settings › Wi-Fi, the camera's Wi-Fi is off: wake the camera and check that Action Mode is on (setup menu › Wireless Communication)."
+        let fix = "Turn off any VPN on this device and make sure no other phone or tablet is on the camera's Wi-Fi, then tap Try Again. If the network is not in Settings › Wi-Fi, the camera's Wi-Fi is off: wake the camera and check that Action Mode is on (setup menu › Wireless Communication)."
         return detail.isEmpty ? fix : "\(detail) \(fix)"
     }
 }
