@@ -8,7 +8,7 @@ enum RicohConnectError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .manualJoinRequired(let ssid, _, let reason):
-            return "Join the camera's Wi-Fi \"\(ssid)\" manually in Settings > Wi-Fi. \(reason)"
+            return "Couldn\u{2019}t join the camera\u{2019}s Wi-Fi \u{201C}\(ssid)\u{201D}. \(reason)"
         }
     }
 }
@@ -114,6 +114,8 @@ final class CameraBrowserViewModel: AutoTransferHost {
     let thumbnails = RemoteThumbnailLoader()
     let autoTransfer: AutoTransferCoordinator
     @ObservationIgnored private var client: CameraClient?
+    /// Keeps the camera's Wi-Fi while it is in use and forgets it after (replaceable in tests).
+    @ObservationIgnored var networkKeeper: CameraNetworkKeeper = .shared
     @ObservationIgnored private var connectTask: Task<Void, Never>?
     @ObservationIgnored private var downloadTask: Task<Void, Never>?
     @ObservationIgnored private var powerTask: Task<Void, Never>?
@@ -310,7 +312,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
         appendLog("Joining \"\(credentials.ssid)\" from the camera's QR code (\(credentials.format))")
         connectTask = Task {
             self.setStage("Joining \"\(credentials.ssid)\"…")
-            let result = await HotspotJoiner.join(ssid: credentials.ssid, passphrase: credentials.password.isEmpty ? nil : credentials.password)
+            let result = await self.joinCameraWiFi(ssid: credentials.ssid, passphrase: credentials.password.isEmpty ? nil : credentials.password)
             if Task.isCancelled { return }
             self.setStage(nil)
             if case .failed(let reason) = result {
@@ -367,8 +369,20 @@ final class CameraBrowserViewModel: AutoTransferHost {
                 self.failureMayBeLocalNetwork = CameraError.mayBeLocalNetworkPermission(error)
                 self.connection = .failed(message)
                 self.stopBatteryRefresh()
+                // Joined but the camera never answered: leave its network.
+                self.networkKeeper.release(camera: self.camera, event: .connectFailed,
+                                           transferRunning: self.isDownloading || self.autoTransfer.isRunning)
             }
         }
+    }
+
+    /// Joins the camera's Wi-Fi through CameraNetworkKeeper: an old configuration for the name is
+    /// dropped first, a joined network is remembered (to forget it later), a failed one forgotten.
+    private func joinCameraWiFi(ssid: String, passphrase: String?, isOnNetwork: (@MainActor () -> Bool)? = nil) async -> HotspotJoinResult {
+        networkKeeper.prepareJoin(ssid: ssid)
+        let result = await HotspotJoiner.join(ssid: ssid, passphrase: passphrase, isOnNetwork: isOnNetwork)
+        networkKeeper.joinFinished(ssid: ssid, camera: camera, result: result, transferRunning: isDownloading)
+        return result
     }
 
     private func makeClient(baseURL: URL) -> CameraClient {
@@ -389,30 +403,25 @@ final class CameraBrowserViewModel: AutoTransferHost {
     }
 
     private func prepareRicohOverBluetooth(baseURL: URL) async throws -> CameraClient {
-        setStage("Waking the camera's Wi-Fi over Bluetooth…")
-        let credentials = try await RicohBLE.shared.wakeWiFi()
-        guard let passphrase = credentials.passphrase else {
-            throw RicohConnectError.manualJoinRequired(
-                ssid: credentials.ssid, passphrase: nil,
-                reason: "The Wi-Fi password could not be read over Bluetooth (it may be encrypted). Use the password shown in the camera's Wi-Fi information screen.")
-        }
-        setStage("Joining \"\(credentials.ssid)\"…")
-        var result = await HotspotJoiner.join(ssid: credentials.ssid, passphrase: passphrase)
-        if case .failed(let reason) = result {
-            // The camera's access point is sometimes not ready for the first join: wait and retry once.
-            appendLog("First Wi-Fi join failed (\(reason)); retrying in 15 s")
-            setStage("Waiting for the camera's Wi-Fi to come up…")
-            try await Task.sleep(nanoseconds: 15_000_000_000)
-            setStage("Joining \"\(credentials.ssid)\" again…")
-            result = await HotspotJoiner.join(ssid: credentials.ssid, passphrase: passphrase)
-        }
-        if case .failed(let reason) = result {
-            appendLog("Automatic join failed: \(reason)")
-            throw RicohConnectError.manualJoinRequired(ssid: credentials.ssid, passphrase: passphrase, reason: reason)
-        }
         let newClient = makeClient(baseURL: baseURL)
-        setStage("Waiting for the camera to answer…")
-        try await newClient.waitUntilReachable(timeout: 20)
+        let host = baseURL.host ?? ""
+        // iOS may report success without joining: the join counts once this device has an address on
+        // the camera's network (checked only for a numeric camera address).
+        var isOnNetwork: (@MainActor () -> Bool)?
+        if NetworkInterfaces.isIPv4(host) {
+            isOnNetwork = { NetworkInterfaces.hasWiFiAddress(onNetworkOf: host, in: NetworkInterfaces.ipv4Addresses()) }
+        }
+        let check = isOnNetwork
+        let wake: () async throws -> (ssid: String, passphrase: String?) = { try await RicohBLE.shared.wakeWiFi() }
+        let join: (String, String) async -> HotspotJoinResult = { ssid, passphrase in
+            await self.joinCameraWiFi(ssid: ssid, passphrase: passphrase, isOnNetwork: check)
+        }
+        let reach: () async throws -> Void = { try await newClient.waitUntilReachable(timeout: 20) }
+        let sleep: (TimeInterval) async throws -> Void = { try await Task.sleep(nanoseconds: UInt64($0 * 1_000_000_000)) }
+        let progress: (String) -> Void = { [weak self] text in self?.setStage(text) }
+        let log: (String) -> Void = { [weak self] text in self?.appendLog(text) }
+        let steps = RicohWiFiConnect(wake: wake, join: join, reach: reach, sleep: sleep, progress: progress, log: log)
+        try await steps.run()
         return newClient
     }
 
@@ -443,14 +452,14 @@ final class CameraBrowserViewModel: AutoTransferHost {
         }
         djiApprovalPending = false
         setStage("Joining \"\(credentials.ssid)\"…")
-        var result = await HotspotJoiner.join(ssid: credentials.ssid, passphrase: credentials.password)
+        var result = await joinCameraWiFi(ssid: credentials.ssid, passphrase: credentials.password)
         if case .failed(let reason) = result {
             // The access point can take a while to appear; the second attempt usually works (osmo-sync).
             appendLog("First Wi-Fi join failed (\(reason)); retrying in 8 s")
             setStage("Waiting for the camera's Wi-Fi to come up…")
             try await Task.sleep(nanoseconds: 8_000_000_000)
             setStage("Joining \"\(credentials.ssid)\" again…")
-            result = await HotspotJoiner.join(ssid: credentials.ssid, passphrase: credentials.password)
+            result = await joinCameraWiFi(ssid: credentials.ssid, passphrase: credentials.password)
         }
         if case .failed(let reason) = result {
             appendLog("Automatic join failed: \(reason)")
@@ -599,6 +608,8 @@ final class CameraBrowserViewModel: AutoTransferHost {
         djiApprovalPending = false
         djiWake?.finish(reason: "disconnected")
         djiWake = nil
+        // Auto-Transfer may still be using the camera: it forgets the network when it ends.
+        networkKeeper.release(camera: camera, event: .disconnected, transferRunning: autoTransfer.isRunning)
         let isRicoh = camera == .ricoh
         Task {
             if let finishing { await finishing.finishSession() }
@@ -651,16 +662,22 @@ final class CameraBrowserViewModel: AutoTransferHost {
         guard let baseURL = AppDefaults.baseURL(for: camera) else {
             throw CameraError.invalidBaseURL("Settings")
         }
-        if camera == .djiAction6 {
-            return DJIIdentityStore.isMediaPaired()
-                ? try await prepareDJIOverBluetooth(baseURL: baseURL)
-                : try await prepareDJIDirect(baseURL: baseURL)
-        }
         let client: CameraClient
-        if camera == .ricoh && RicohBLE.shared.isPaired {
-            client = try await prepareRicohOverBluetooth(baseURL: baseURL)
-        } else {
-            client = try await prepareDirect(baseURL: baseURL)
+        do {
+            if camera == .djiAction6 {
+                return DJIIdentityStore.isMediaPaired()
+                    ? try await prepareDJIOverBluetooth(baseURL: baseURL)
+                    : try await prepareDJIDirect(baseURL: baseURL)
+            }
+            if camera == .ricoh && RicohBLE.shared.isPaired {
+                client = try await prepareRicohOverBluetooth(baseURL: baseURL)
+            } else {
+                client = try await prepareDirect(baseURL: baseURL)
+            }
+        } catch {
+            // Auto-Transfer could not use the camera: leave its network unless the page is connected.
+            networkKeeper.release(camera: camera, event: .sessionEnded, transferRunning: isDownloading, stillConnected: isConnected)
+            throw error
         }
         if camera.route == .olympusWiFi {
             let model = try await client.deviceInfo().model
@@ -694,6 +711,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
             await finishing.finishSession()
             if camera == .ricoh { await RicohBLE.shared.stopWiFi() }
         }
+        networkKeeper.release(camera: camera, event: .sessionEnded, transferRunning: isDownloading, stillConnected: isConnected)
     }
 
     func autoTransferDidSave(_ photo: RemotePhoto) {

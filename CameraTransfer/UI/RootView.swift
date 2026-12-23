@@ -180,7 +180,7 @@ struct CameraDestination: View {
     var body: some View {
         page
             .cameraStatusHeader(app: app, camera: camera,
-                                onDetails: app.browsers[camera] == nil ? nil : { showDetails = true })
+                                onDetails: CameraDestination.offersDetails(app.browsers[camera]) ? { showDetails = true } : nil)
             // Pages with their own More menu put Firmware in it (one "…" on screen); the others get it here.
             .environment(\.openCameraFirmware, { showFirmware = true })
             .toolbar {
@@ -200,6 +200,13 @@ struct CameraDestination: View {
                         }
                 }
             }
+    }
+
+    /// The details sheet repeats the connection and auto-transfer cards, which the page itself shows
+    /// while not connected: offered only once connected (then the photos fill the page), so an error
+    /// is never on screen twice.
+    static func offersDetails(_ model: CameraBrowserViewModel?) -> Bool {
+        model?.isConnected ?? false
     }
 
     @ViewBuilder

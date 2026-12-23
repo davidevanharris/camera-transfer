@@ -102,6 +102,8 @@ final class AppModel {
         }
         self.browsers = browsers
         importer = ImporterModel()
+        // A camera network left joined by an earlier run (closed mid-transfer) is forgotten now.
+        CameraNetworkKeeper.shared.forgetLeftovers()
     }
 
     /// "Import from the card or USB" on a camera page: none found (help sheet with Browse Files).

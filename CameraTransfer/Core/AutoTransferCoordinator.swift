@@ -344,7 +344,7 @@ final class AutoTransferCoordinator {
 
         if stopAfterCurrent {
             endedForBackground = true
-            phase = .stopped("Paused while the app is in the background. iOS drops the camera Wi-Fi about a minute after the app leaves the foreground.")
+            phase = .stopped("Paused while the app is in the background; it continues when you return.")
         }
         await host.autoTransferFinish(client: client)
     }

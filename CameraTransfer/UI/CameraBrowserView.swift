@@ -117,6 +117,9 @@ struct CameraBrowserView: View {
         .onChange(of: model.connection) { _, newValue in
             if case .connected = newValue {
                 withAnimation { showInstructions = false }
+            } else if showDetails.wrappedValue {
+                // Not connected: the page shows the connection card itself; one copy is enough.
+                showDetails.wrappedValue = false
             }
         }
         .onAppear {
@@ -311,6 +314,9 @@ struct CameraBrowserView: View {
             switch model.connection {
             case .idle, .needsManualJoin:
                 Footnote(connectHint)
+                if model.camera == .ricoh || model.camera == .djiAction6 {
+                    Footnote(CameraNetworkPolicy.explanation(device: DeviceWords.word))
+                }
                 directConnectButton
                 if model.camera != .ricoh && model.camera != .djiAction6 {
                     Button {

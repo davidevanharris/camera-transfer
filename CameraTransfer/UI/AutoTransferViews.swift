@@ -99,7 +99,7 @@ struct AutoTransferCard: View {
                         .buttonStyle(.dsPrimary)
                         .disabled(model.isDownloading || model.connection == .connecting)
                 }
-                Footnote("Only full-size JPEGs of new shots are sent, straight to Photos. Keep the app open: iOS leaves the camera's Wi-Fi about a minute after the app goes to the background.")
+                Footnote("Only full-size JPEGs of new shots are sent, straight to Photos. Keep the app open: Auto-Transfer pauses while the app is in the background.")
             }
         }
         .dsCard()
