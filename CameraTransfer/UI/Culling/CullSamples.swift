@@ -37,6 +37,7 @@ struct SampleCullSheetHost: View {
                         // A moment for the rest of the card to be grouped.
                         try? await Task.sleep(nanoseconds: 1_500_000_000)
                         if screen == .cullLastLook { rejectAllButFirst(session) }
+                        if screen == .cullFinish { rejectAllButFirst(session, keepFirst: true) }
                         ready = (session, burst.id)
                         return
                     }
@@ -46,9 +47,11 @@ struct SampleCullSheetHost: View {
     }
 
     /// Last Look needs rejected photos: every frame but the first of each burst (its own sample card).
-    private func rejectAllButFirst(_ session: CullSessionModel) {
+    /// Finish also needs kept ones (`keepFirst`), or it shows only "Nothing to finish yet".
+    private func rejectAllButFirst(_ session: CullSessionModel, keepFirst: Bool = false) {
         var changes: [CullContentID: CullDecision] = [:]
         for burst in session.visibleBursts {
+            if keepFirst, let first = burst.frameIDs.first { changes[first] = .keep }
             for id in burst.frameIDs.dropFirst() { changes[id] = .reject }
         }
         session.setDecisions(changes)
