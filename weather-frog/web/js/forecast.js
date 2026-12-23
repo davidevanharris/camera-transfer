@@ -179,6 +179,7 @@ export function renderBody(w) {
 
 export function renderSkeleton() {
   $("favs").innerHTML = ""; $("snowCard").hidden = true; $("next2Card").hidden = false; $("compareLine").hidden = true;
+  $("wearCard").hidden = true; // the last place's clothes must not sit under the new place's name
   $("next2").innerHTML = '<div class="skel" style="height:60px;margin:0"></div>';
   $("strip").innerHTML = '<div class="skel" style="height:150px;margin:0"></div>';
   $("days").innerHTML = '<div class="skel" style="height:300px;margin:0"></div>';
@@ -305,7 +306,7 @@ function renderDays(w, now) {
     const dot = i === 0 && num(w.current.temp) != null && num(d.lo) != null ? `<i style="left:${Math.max(0, Math.min(100, ((w.current.temp - mn) / span) * 100))}%"></i>` : "";
     const full = name === "Today" ? "Today" : fmtDate(mid, w.offset).split(",")[0];
     const sr = `${full}. ${condTitle(d.code, true)}. High ${deg(d.hi)}, low ${deg(d.lo)}.${pop >= 10 ? ` Chance of rain ${pop} percent.` : ""}${snow > 0 ? ` Snow ${snowText(snow, w.units)}.` : ""} Show hour by hour.`;
-    return `<button type="button" class="day" role="listitem" data-day="${ti + i}" aria-label="${esc(sr)}"><span aria-hidden="true">${esc(name)}</span><span class="ic" aria-hidden="true">${condIcon(d.code, true)}${extra ? `<small>${esc(extra)}</small>` : ""}</span><span class="lo" aria-hidden="true">${deg(d.lo)}</span><span class="range" aria-hidden="true"><span style="left:${left}%;right:${right}%;background:${grad}"></span>${dot}</span><span class="hi" aria-hidden="true">${deg(d.hi)}</span></button>`;
+    return `<button type="button" class="day" data-day="${ti + i}" aria-label="${esc(sr)}"><span aria-hidden="true">${esc(name)}</span><span class="ic" aria-hidden="true">${condIcon(d.code, true)}${extra ? `<small>${esc(extra)}</small>` : ""}</span><span class="lo" aria-hidden="true">${deg(d.lo)}</span><span class="range" aria-hidden="true"><span style="left:${left}%;right:${right}%;background:${grad}"></span>${dot}</span><span class="hi" aria-hidden="true">${deg(d.hi)}</span></button>`;
   }).join("");
   const more = $("moreDays");
   more.hidden = all.length <= 10;
@@ -356,7 +357,7 @@ function renderTiles(w, now) {
     tiles.push(["Sunset", fmtTime(today.sunset, off), [sky ? sky + " at sunset." : "", today.sunrise ? `Sunrise was ${fmtTime(today.sunrise, off)}.` : ""].filter(Boolean).join(" ")]);
   }
   else if (hasSunTimes(tomorrow)) tiles.push(["Sunrise", fmtTime(tomorrow.sunrise, off), "Tomorrow"]);
-  tiles.push(["Rain today", precipText(today.precipSum, w.units), `Rain or snow expected today.${num(today.pop) != null ? ` Chance ${Math.round(today.pop)}%.` : ""}`]);
+  tiles.push(["Rain today", precipText(today.precipSum, w.units), `How much rain or snow is expected today.${num(today.pop) != null ? ` Chance ${Math.round(today.pop)}%.` : ""}`]);
   // The feed gives visibility in feet for imperial units. The sample data (js/data.js) is written in meters.
   const visRaw = num(hourNow.vis), sampleImperial = !u.metric && w.source === "sample";
   const visFeed = visRaw == null ? null : sampleImperial ? visRaw / 0.3048 : visRaw;

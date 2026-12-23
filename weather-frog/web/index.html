@@ -73,7 +73,7 @@
           <div class="strip" id="strip"></div>
         </section>
         <section class="card" id="snowCard" aria-labelledby="h-snow" hidden><h2 id="h-snow">Snow</h2><div id="snow"></div></section>
-        <section class="card" id="daysCard" aria-labelledby="h-days"><h2 id="h-days">14 days</h2><p class="subline" id="compareLine" hidden></p><div id="days" role="list"></div><button type="button" class="more" id="moreDays" aria-expanded="false">Show 14 days</button></section>
+        <section class="card" id="daysCard" aria-labelledby="h-days"><h2 id="h-days">14 days</h2><p class="subline" id="compareLine" hidden></p><div id="days"></div><button type="button" class="more" id="moreDays" aria-expanded="false">Show 14 days</button></section>
         <section class="card" id="uvCard" aria-labelledby="h-uv"><h2 id="h-uv">UV today</h2><p class="hint uvhelp">UV tells you how strong the sun is. The higher the number, the sooner you need sunscreen.</p><div id="uv"></div></section>
         <div class="tiles" id="tiles"></div>
         <p class="credit" id="credit"></p>
@@ -132,8 +132,9 @@
     <h1 class="title" id="h-settings" tabindex="-1">Settings</h1>
     <div class="grouphead" id="gh-units">Units</div>
     <div class="group" id="unitList" role="radiogroup" aria-labelledby="gh-units"></div>
-    <div class="grouphead" id="gh-motion">Motion</div>
+    <div class="grouphead" id="gh-art">Art style</div>
     <div class="group"><label class="row" for="artStyle"><span class="grow">Art style<small id="artAbout">Soft, smooth picture-book shapes.</small></span><select id="artStyle"></select></label></div>
+    <div class="grouphead" id="gh-motion">Movement</div>
     <div class="group"><div class="row speedrow"><label class="grow" for="speed">Animal movement speed<small id="speedName">Gentle (the usual speed)</small></label><input type="range" id="speed" min="0.25" max="3" step="0.25" value="1" aria-describedby="speedHelp"></div><label class="row"><span class="grow">Keep the scene still<small>Animals and rain stay still. If your device is set to reduce motion, the animals skip their spins and jumps.</small></span><input type="checkbox" id="calm" class="switch" role="switch"></label></div>
     <p class="groupfoot" id="speedHelp">Each animal moves in its own natural way: hopping, walking, climbing, slithering or flying.</p>
     <div class="grouphead" id="gh-order">Forecast order</div>
@@ -141,7 +142,7 @@
     <ul class="group list" id="orderList" aria-labelledby="gh-order"></ul>
     <button type="button" class="showall" id="orderReset">Restore the usual order</button>
     <div class="grouphead" id="gh-animals">Animal library</div>
-    <p class="groupfoot">Each day the app visits a real wild place. One to three animals that live there, or once did, come out. They are all in danger in the wild. Tap an animal to learn about it.</p>
+    <p class="groupfoot">Each day the app visits a real wild place. One to three animals that live there, or once did, come out. They are all rare or in danger in the wild. Tap an animal to learn about it.</p>
     <p class="groupfoot" id="metCount"></p>
     <div id="library"></div>
     <div class="grouphead">Weather data</div>
@@ -154,7 +155,7 @@
     <div class="grouphead">Privacy</div>
     <div class="group"><div class="row col prose">
       <p>No accounts, ads or tracking. Your places and settings stay on this device.</p>
-      <p>Your location goes only to the weather services above, to get your forecast. The map loads from RainViewer, Open-Meteo and OpenStreetMap. Real photos of the animals come from Wikimedia Commons when you open Learn more.</p>
+      <p>Your location goes only to the weather services above, to get your forecast. The map loads from RainViewer, Open-Meteo and OpenStreetMap, and its map code (Leaflet) loads from cdnjs, run by Cloudflare. Real photos of the animals come from Wikimedia Commons when you open Learn more.</p>
       <p>What to wear and best times are ideas from the forecast. For weather warnings, listen to your local weather service and the grown-ups around you.</p>
     </div></div>
     <p class="groupfoot" id="version">Weather Frog for the web</p>

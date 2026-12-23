@@ -19,11 +19,11 @@ export const WIND_TICKS = [[0, "Calm"], [12, "Light breeze"], [30, "Breezy"], [5
 // US AQI: the standard colours and category names.
 export const AQI_CATS = [
   [50, "#00e400", "Good", "Great air for playing outside."],
-  [100, "#ffff00", "Moderate", "Fine for most people. Take a rest if your chest feels funny."],
-  [150, "#ff7e00", "Unhealthy for sensitive groups", "People with asthma should take it easy outside."],
-  [200, "#ff0000", "Unhealthy", "A good day to play inside. Ask a grown-up."],
-  [300, "#8f3f97", "Very unhealthy", "Stay inside if you can, and ask a grown-up."],
-  [Infinity, "#7e0023", "Hazardous", "Stay inside and listen to the grown-ups and local officials."],
+  [100, "#ffff00", "Moderate", "The air is okay for most people."],
+  [150, "#ff7e00", "Unhealthy for sensitive groups", "Some people may want to take it easy outside."],
+  [200, "#ff0000", "Unhealthy", "The air is not clean today. Ask a grown-up before playing outside."],
+  [300, "#8f3f97", "Very unhealthy", "The air is not clean today. Ask a grown-up before playing outside."],
+  [Infinity, "#7e0023", "Hazardous", "The air is not clean today. Listen to the grown-ups and local officials."],
 ];
 export const aqiCat = (v) => AQI_CATS.find((c) => v <= c[0]) || AQI_CATS[AQI_CATS.length - 1];
 

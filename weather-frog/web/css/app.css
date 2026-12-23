@@ -23,7 +23,9 @@ a{color:inherit}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
 /* On light screens and dialogs the yellow ring is too faint: use a dark ring there (at least 3:1 against white). */
 .plain :focus-visible,dialog :focus-visible{outline-color:#0b4f8a}
-@media (prefers-color-scheme:dark){.plain :focus-visible,dialog :focus-visible{outline-color:var(--focus)}}
+/* The tab bar is outside .plain but is near-white on those screens (dark on Forecast and in dark mode). */
+body.on-plain .tabs :focus-visible{outline-color:#0b4f8a}
+@media (prefers-color-scheme:dark){.plain :focus-visible,dialog :focus-visible,body.on-plain .tabs :focus-visible{outline-color:var(--focus)}}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 .skip{position:absolute;left:8px;top:-60px;z-index:100;background:#fff;color:#111;padding:0 16px;min-height:44px;display:inline-flex;align-items:center;border-radius:10px}
 .skip:focus{top:8px}

@@ -9,6 +9,8 @@ struct HomeView: View {
     /// An hour the person tapped in the hourly strip: the scene shows that hour until they go back to now.
     @State private var previewTime: Date?
     @State private var shownAnimal: Animal?
+    @State private var shownDay: DayPoint?
+    @Environment(\.scenePhase) private var scenePhase
     var openPlaces: () -> Void
     var openPlan: () -> Void = {}
 
@@ -18,19 +20,9 @@ struct HomeView: View {
                 if let place = model.selectedPlace {
                     if let weather = model.selectedWeather {
                         forecast(place: place, weather: weather)
-                    } else if let message = model.errorMessage {
-                        ContentUnavailableView {
-                            Label("We can't get the weather right now", systemImage: "wifi.slash")
-                        } description: {
-                            Text(message)
-                        } actions: {
-                            if model.isLoading {
-                                ProgressView("Trying again…")
-                            } else {
-                                Button("Try again") { Task { await model.refresh() } }
-                                    .buttonStyle(.borderedProminent)
-                            }
-                        }
+                    } else if let message = model.errorMessage, !model.isLoading {
+                        // Only once a try has ended: a place that is still loading shows the calm loading scene.
+                        ErrorScene(message: message) { Task { await model.refresh() } }
                     } else {
                         LoadingScene()
                     }
@@ -56,6 +48,31 @@ struct HomeView: View {
             LearnMoreView(animal: animal)
                 .presentationDetents([.large])
         }
+        .sheet(item: $shownDay) { day in
+            if let weather = model.selectedWeather {
+                DayDetailView(day: day, weather: weather, units: model.units)
+                    .presentationDetents([.medium, .large])
+            }
+        }
+        .sheet(isPresented: $askingToShare) {
+            GrownUpGateView(url: nil,
+                            explanation: "This button sends the forecast to someone outside the app. A grown-up can type the answer to share it.",
+                            action: "Share") {
+                // After the check has closed.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { sharing = true }
+            }
+        }
+        .sheet(isPresented: $sharing) {
+            if let place = model.selectedPlace, let weather = model.selectedWeather {
+                ShareSheet(text: shareText(place: place, weather: weather))
+                    .presentationDetents([.medium, .large])
+            }
+        }
+        // A previewed hour belongs to the place and the moment it was tapped in: go back to now when either changes.
+        .onChange(of: model.selectedPlace?.id) { _, _ in previewTime = nil }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { previewTime = nil }
+        }
     }
 
     /// One Forecast card by name. The order comes from Settings.
@@ -73,7 +90,7 @@ struct HomeView: View {
         case "wear": WearNowCard(weather: weather, units: model.units, hour: previewHour(weather))
         case "rain": NextHoursRainCard(weather: weather, units: model.units)
         case "hourly": HourlyCard(weather: weather, selected: $previewTime)
-        case "daily": DailyCard(weather: weather, units: model.units)
+        case "daily": DailyCard(weather: weather, units: model.units, onSelect: { shownDay = $0 })
         case "details": DetailGrid(weather: weather, units: model.units)
         default: EmptyView()
         }
@@ -89,6 +106,8 @@ struct HomeView: View {
         let preview = previewTime.flatMap { time in weather.upcomingHours.first { $0.time == time } }
         let mood = preview.map { FrogBrain.mood(for: $0, units: model.units) } ?? FrogBrain.mood(for: weather, units: model.units)
         let palette = MoodPalette.make(mood, isDay: preview?.condition.isDay ?? weather.current.condition.isDay)
+        // The iPad tab bar floats at the top from iPadOS 18; before that it sits at the bottom.
+        let topBar: Bool = { if #available(iOS 18, *) { return true } else { return false } }()
 
         return GeometryReader { geo in
             if geo.size.width >= 820 {
@@ -97,13 +116,13 @@ struct HomeView: View {
                     // The landscape stands on the bottom of the screen with the sky filling everything above it.
                     ScrollView {
                         header(place: place, weather: weather, mood: mood, preview: preview, wide: true,
-                               fill: geo.size.height + geo.safeAreaInsets.bottom)
+                               fill: geo.size.height + (topBar ? geo.safeAreaInsets.bottom : 0))
                     }
                     .frame(width: min(geo.size.width * 0.46, 560))
-                    .ignoresSafeArea(edges: .bottom)
+                    .ignoresSafeArea(edges: topBar ? .bottom : [])
                     ScrollView {
                         cards(weather: weather, alerts: weather.alerts)
-                            .padding(.top, 96)   // clear of the tab bar that floats at the top of an iPad
+                            .padding(.top, topBar ? 96 : geo.safeAreaInsets.top + 16)   // clear of the tab bar that floats at the top of an iPad
                             .padding(.bottom, 24)
                     }
                     // Cards fade out as they pass under the tab bar and the clock, so words never run into them.
@@ -111,7 +130,7 @@ struct HomeView: View {
                         VStack(spacing: 0) {
                             LinearGradient(stops: [.init(color: .clear, location: 0.45), .init(color: .black, location: 1)],
                                            startPoint: .top, endPoint: .bottom)
-                                .frame(height: 96)
+                                .frame(height: topBar ? 96 : geo.safeAreaInsets.top + 16)
                             Color.black
                         }
                         .ignoresSafeArea()
@@ -123,8 +142,9 @@ struct HomeView: View {
                     VStack(spacing: 0) {
                         header(place: place, weather: weather, mood: mood, preview: preview, wide: false)
                         // The cards sit on a sheet that rises over the bottom of the landscape. The first alerts are
-                        // in the header, where the tab bar never covers them.
-                        cards(weather: weather, alerts: Array(weather.alerts.dropFirst(2)))
+                        // in the header, where the tab bar never covers them. While an hour is previewed the header
+                        // leaves them out, so every alert is listed here.
+                        cards(weather: weather, alerts: preview == nil ? Array(weather.alerts.dropFirst(2)) : weather.alerts)
                             .padding(.top, 18)
                             .padding(.bottom, 96)   // the last line ends above the tab bar that floats over the page
                             .background(palette.sheet.opacity(0.62), in: UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28))
@@ -154,12 +174,17 @@ struct HomeView: View {
                     Text("No internet. This is the forecast from \(savedWhen(weather.fetchedAt)).")
                         .font(.subheadline)
                     Spacer(minLength: 4)
-                    Button("Try again") { Task { await model.refresh() } }
-                        .font(.subheadline.weight(.semibold))
+                    Button { Task { await model.refresh() } } label: {
+                        Text("Try again")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
                 }
-                .padding(14)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 4)
                 .foregroundStyle(.white)
-                .background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             }
             ForEach(alerts) { alert in
                 Button { shownAlert = alert } label: { AlertBanner(alert: alert) }
@@ -199,6 +224,7 @@ struct HomeView: View {
                         .frame(minHeight: 44)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(place.isCurrentLocation ? "\(place.name), your location" : place.name)
                     .accessibilityHint("Shows your places")
 
                     Text(Fmt.temp(preview?.temperature ?? now.temperature))
@@ -214,7 +240,7 @@ struct HomeView: View {
                         .frame(maxWidth: 380)
                     Text(preview.map { "Feels like \(Fmt.temp($0.feelsLike)) · Wind \(Int($0.windSpeed.rounded())) \(model.units.windLabel)" } ?? metaLine(weather))
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(palette.secondary)
+                        .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
                         .padding(.top, 4)
                     if preview == nil, let wear = ActivityPlanner.wearLine(weather: weather, units: model.units) {
@@ -237,6 +263,7 @@ struct HomeView: View {
                                     Image(systemName: "chevron.right").font(.footnote.weight(.bold))
                                 }
                                 .padding(.horizontal, 16)
+                                .padding(.vertical, 8)
                                 .frame(minHeight: 44)
                                 .background(Color(red: 0.80, green: 0.22, blue: 0.16), in: Capsule())
                             }
@@ -269,21 +296,11 @@ struct HomeView: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel("Share this forecast")
                         .accessibilityHint("Asks a grown-up first")
-                        .sheet(isPresented: $askingToShare) {
-                            GrownUpGateView(url: nil,
-                                            explanation: "This button sends the forecast to someone outside the app. A grown-up can type the answer to share it.",
-                                            action: "Share") {
-                                // After the check has closed.
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { sharing = true }
-                            }
-                        }
-                        .sheet(isPresented: $sharing) {
-                            ShareSheet(text: shareText(place: place, weather: weather))
-                                .presentationDetents([.medium, .large])
-                        }
                     }
                 }
                 .foregroundStyle(.white)
+                // Keeps the words readable where the shade below fades out.
+                .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
                 .padding(.horizontal, 16)
                 .frame(maxWidth: .infinity)
                 .background(alignment: .top) {
@@ -345,6 +362,7 @@ struct Card<Content: View>: View {
             Label(title, systemImage: symbol)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(palette.secondary)
+                .accessibilityAddTraits(.isHeader)
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -369,7 +387,7 @@ struct AlertBanner: View {
         }
         .padding(14)
         .foregroundStyle(.white)
-        .background(Color(red: 0.80, green: 0.22, blue: 0.16), in: RoundedRectangle(cornerRadius: 20))
+        .background(Color(red: 0.80, green: 0.22, blue: 0.16), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityHint("Shows the full alert")
     }
@@ -461,6 +479,8 @@ struct HourlyCard: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     ForEach(Array(hours.enumerated()), id: \.element.id) { index, hour in
+                        // The chip for the hour the scene is showing: "Now" unless another hour was tapped.
+                        let isOn = selected == hour.time || (index == 0 && selected == nil)
                         Button {
                             withAnimation(.easeInOut(duration: 0.3)) {
                                 selected = (index == 0 || selected == hour.time) ? nil : hour.time
@@ -483,13 +503,13 @@ struct HourlyCard: View {
                         .padding(.horizontal, 6)
                         .padding(.vertical, 6)
                         .frame(minWidth: 44)
-                        .background(selected == hour.time ? Color.white.opacity(0.22) : Color.clear,
+                        .background(isOn ? Color.white.opacity(0.22) : Color.clear,
                                     in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         }
                         .buttonStyle(.plain)
                         .accessibilityHint(index == 0 ? "Shows the scene for now" : "Shows the scene for this hour")
-                        .accessibilityAddTraits(selected == hour.time ? .isSelected : [])
-                        .accessibilityLabel("\(index == 0 ? "Now" : Fmt.hour(hour.time, in: weather.timeZone)). \(hour.condition.title), \(Fmt.temp(hour.temperature)).\(hour.precipProbability >= 10 ? " Chance of rain \(Int(hour.precipProbability)) percent." : "")")
+                        .accessibilityAddTraits(isOn ? .isSelected : [])
+                        .accessibilityLabel("\(index == 0 ? "Now" : Fmt.hour(hour.time, in: weather.timeZone)). \(hour.condition.title), \(Fmt.temp(hour.temperature)).\(hour.precipProbability >= 10 ? " Chance of rain or snow \(Int(hour.precipProbability)) percent." : "")")
                     }
                 }
                 .padding(.vertical, 2)
@@ -548,7 +568,8 @@ struct DailyCard: View {
     var weather: Weather
     var units: Units
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var shownDay: DayPoint?
+    /// Opens the day hour by hour (the Forecast screen presents the sheet).
+    var onSelect: (DayPoint) -> Void = { _ in }
 
     var body: some View {
         let days = weather.daily
@@ -557,7 +578,7 @@ struct DailyCard: View {
         Card(title: "\(days.count)-day forecast", symbol: "calendar") {
             VStack(spacing: 0) {
                 ForEach(days) { day in
-                    Button { shownDay = day } label: {
+                    Button { onSelect(day) } label: {
                     HStack(spacing: 10) {
                         Text(Fmt.weekday(day.date, in: weather.timeZone))
                             .font(.body.weight(.medium))
@@ -591,16 +612,12 @@ struct DailyCard: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint("Shows this day hour by hour")
-                    .accessibilityLabel("\(Fmt.weekday(day.date, in: weather.timeZone)). \(day.condition.title). High \(Fmt.temp(day.high)), low \(Fmt.temp(day.low)).\(day.precipProbability >= 10 ? " Chance of rain \(Int(day.precipProbability)) percent." : "")")
+                    .accessibilityLabel("\(Fmt.weekday(day.date, in: weather.timeZone)). \(day.condition.title). High \(Fmt.temp(day.high)), low \(Fmt.temp(day.low)).\(day.precipProbability >= 10 ? " Chance of rain or snow \(Int(day.precipProbability)) percent." : "")")
                     if day.id != days.last?.id {
                         Divider().overlay(.white.opacity(0.2))
                     }
                 }
             }
-        }
-        .sheet(item: $shownDay) { day in
-            DayDetailView(day: day, weather: weather, units: units)
-                .presentationDetents([.medium, .large])
         }
     }
 }
@@ -681,7 +698,7 @@ struct DayDetailView: View {
                                     Text("\(Int(hour.precipProbability))%")
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(.blue)
-                                        .accessibilityLabel("Chance of rain \(Int(hour.precipProbability)) percent")
+                                        .accessibilityLabel("Chance of rain or snow \(Int(hour.precipProbability)) percent")
                                 }
                                 Text(Fmt.temp(hour.temperature))
                                     .fontWeight(.medium)
@@ -797,13 +814,69 @@ struct LoadingScene: View {
     }
 }
 
+/// Shown when the forecast could not be fetched and nothing is saved: the same sky and hills as loading.
+struct ErrorScene: View {
+    var message: String
+    var retry: () -> Void
+
+    var body: some View {
+        let palette = MoodPalette.make(.cloudy, isDay: true)
+        VStack(spacing: 14) {
+            VStack(spacing: 10) {
+                Image(systemName: "wifi.slash")
+                    .font(.largeTitle)
+                    .accessibilityHidden(true)
+                Text("We can't get the weather right now")
+                    .font(.title3.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Text(message)
+                    .font(.body)
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
+            .frame(maxWidth: 380)
+            .padding(.horizontal, 24)
+            Button(action: retry) {
+                Text("Try again")
+                    .font(.headline)
+                    .foregroundStyle(Color(red: 0.12, green: 0.20, blue: 0.30))
+                    .padding(.horizontal, 24)
+                    .frame(minHeight: 48)
+                    .background(.white, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 4)
+            Spacer(minLength: 0)
+            LandscapeView(landscape: nil, animals: [], mood: .cloudy)
+                .accessibilityHidden(true)
+        }
+        .padding(.top, 140)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background {
+            SkyScene(mood: .cloudy, isDay: true, still: true)
+                .ignoresSafeArea()
+        }
+        .background(palette.ground[2].ignoresSafeArea())
+        .environment(\.palette, palette)
+    }
+}
+
 // MARK: - Detail tiles
 
 struct DetailGrid: View {
     var weather: Weather
     var units: Units
 
-    private let columns = [GridItem(.adaptive(minimum: 150), spacing: 14)]
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Tiles line up along their tops; at the largest text sizes each tile gets the full width.
+    private var columns: [GridItem] {
+        typeSize.isAccessibilitySize
+            ? [GridItem(.flexible(), spacing: 14, alignment: .top)]
+            : [GridItem(.adaptive(minimum: 150), spacing: 14, alignment: .top)]
+    }
 
     var body: some View {
         let now = weather.current
@@ -816,9 +889,9 @@ struct DetailGrid: View {
             }
             Tile(title: "Feels like", symbol: "thermometer.medium",
                  value: Fmt.temp(now.feelsLike), note: feelsNote)
-            if let today = weather.today {
+            if let today = weather.today, let hour {
                 Tile(title: "UV index", symbol: "sun.max",
-                     value: "\(Int((hour?.uvIndex ?? 0).rounded()))",
+                     value: "\(Int(hour.uvIndex.rounded()))",
                      note: uvNote(peak: today.uvMax))
             }
             Tile(title: "Wind", symbol: "wind",
@@ -826,9 +899,11 @@ struct DetailGrid: View {
                  note: "\(Fmt.windWord(now.windSpeed, units: units)) from the \(Fmt.compassWord(now.windDirection)). Gusts \(Int(now.windGusts.rounded())) \(units.windLabel).")
             Tile(title: "Humidity", symbol: "humidity",
                  value: "\(Int(now.humidity.rounded()))%",
-                 note: "Dew point \(Fmt.temp(hour?.dewPoint ?? 0))")
-            Tile(title: "Visibility", symbol: "eye",
-                 value: Fmt.visibility(hour?.visibilityMeters ?? 0, units: units), note: "How far you can see")
+                 note: hour.map { "Dew point \(Fmt.temp($0.dewPoint))" } ?? "")
+            if let hour {
+                Tile(title: "Visibility", symbol: "eye",
+                     value: Fmt.visibility(hour.visibilityMeters, units: units), note: "How far you can see")
+            }
             Tile(title: "Pressure", symbol: "gauge.medium",
                  value: Fmt.pressure(now.pressureHPa, units: units), note: "Sea level")
             if let today = weather.today {

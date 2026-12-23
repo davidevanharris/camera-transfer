@@ -323,17 +323,21 @@ struct LandscapeView: View {
                     .font(.headline)
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 5)
-                    .background(Color.black.opacity(0.35), in: Capsule())
+                    // A rounded rectangle, not a capsule: the title often wraps, and a capsule pinches wrapped lines.
+                    .background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .padding(.horizontal, 12)
                     .accessibilityAddTraits(.isHeader)
                 if !landscape.spots.isEmpty {
                     Text("Secret spots found: \(found.count) of \(landscape.spots.count)")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(.white)
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 3)
-                        .background(Color.black.opacity(0.3), in: Capsule())
+                        .background(Color.black.opacity(0.3), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
             }
             VStack(spacing: 0) {
@@ -348,7 +352,8 @@ struct LandscapeView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Self.summary(landscape: landscape, animals: animals))
-        .task(id: resetKey) {
+        // Only when the day or the place changes: not each time the Forecast tab comes back into view.
+        .onChange(of: resetKey) {
             found = []
             command = nil
             sparkleSpot = nil
@@ -424,7 +429,7 @@ struct LandscapeView: View {
                                                   style: model.artStyle),
                          onReady: { webScene = .ready },
                          onAnimal: { id in openAnimal(id: id) },
-                         onSpots: { list, _ in updateFound(list) },
+                         onSpots: { list, name in updateFound(list, tapped: !name.isEmpty) },
                          onFailed: { webScene = .failed })
                 .frame(width: width, height: webHeight)
         }
@@ -446,11 +451,15 @@ struct LandscapeView: View {
         }
     }
 
-    /// The page remembers the spots found today and sends the whole list after each tap.
-    private func updateFound(_ list: [Int]) {
+    /// The page remembers the spots found today and sends the whole list after each tap, and after each scene
+    /// update (then with no spot name). Only a real tap that found a new spot gives a small tap in the hand.
+    private func updateFound(_ list: [Int], tapped: Bool) {
         let count = landscape?.spots.count ?? 0
-        found = Set(list.filter { $0 >= 0 && $0 < count })
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        let new = Set(list.filter { $0 >= 0 && $0 < count })
+        if tapped && new.count > found.count {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        }
+        found = new
     }
 
     @ViewBuilder
@@ -797,7 +806,7 @@ struct LearnMoreView: View {
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 12) {
                                     ForEach(animal.photos, id: \.self) { photo in
-                                        PhotoTile(photo: photo)
+                                        PhotoTile(photo: photo, name: animal.common)
                                     }
                                 }
                             }
@@ -883,18 +892,37 @@ struct LearnMoreView: View {
 /// One real photo with its credit and licence.
 struct PhotoTile: View {
     var photo: AnimalPhoto
+    /// The animal's common name, for VoiceOver.
+    var name: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            AsyncImage(url: URL(string: photo.url)) { image in
-                image.resizable().scaledToFill()
-            } placeholder: {
-                Color.gray.opacity(0.2)
+            AsyncImage(url: URL(string: photo.url)) { phase in
+                switch phase {
+                case .success(let image):
+                    image.resizable().scaledToFill()
+                case .failure:
+                    // Say so: a grey box that never fills in looks broken.
+                    VStack(spacing: 6) {
+                        Image(systemName: "photo")
+                        Text("Couldn't load this photo.")
+                            .font(.caption)
+                            .multilineTextAlignment(.center)
+                    }
+                    .foregroundStyle(.secondary)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.gray.opacity(0.2))
+                default:
+                    Color.gray.opacity(0.2)
+                }
             }
             .frame(width: 220, height: 160)
             .clipped()
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .accessibilityHidden(true)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Photo of \(name)")
+            .accessibilityAddTraits(.isImage)
             Text([photo.credit, photo.license].filter { !$0.isEmpty }.joined(separator: " · "))
                 .font(.caption)
                 .foregroundStyle(.secondary)

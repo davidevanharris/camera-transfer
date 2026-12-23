@@ -5,11 +5,11 @@ import { animalById } from "./animals.js";
 
 // Kid-level meaning of each status. This explains the category, not the animal.
 export const STATUS = {
-  NT: { name: "Near threatened", dots: 1, line: "This animal could be in danger soon if things don't change." },
+  NT: { name: "Near Threatened", dots: 1, line: "This animal could be in danger soon if things don't change." },
   VU: { name: "Vulnerable", dots: 2, line: "This animal has a high chance of disappearing from the wild." },
   EN: { name: "Endangered", dots: 3, line: "This animal has a very high chance of disappearing from the wild." },
-  CR: { name: "Critically endangered", dots: 4, line: "This animal is in the most danger of disappearing from the wild." },
-  EW: { name: "Extinct in the wild", dots: 5, line: "This animal no longer lives free in nature. It lives only in places where people care for it." },
+  CR: { name: "Critically Endangered", dots: 4, line: "This animal is in the most danger of disappearing from the wild." },
+  EW: { name: "Extinct in the Wild", dots: 5, line: "This animal no longer lives free in nature. It lives only in places where people care for it." },
 };
 
 export const CLIMATE_LINES = {

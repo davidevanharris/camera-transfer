@@ -112,11 +112,11 @@ export async function loadWeather(place, units, now = Date.now()) {
     return s;
   }
   const extras = [
-    getJSON(`${ENDPOINTS.air}?${new URLSearchParams({ latitude: place.lat.toFixed(4), longitude: place.lon.toFixed(4), current: "us_aqi,pm2_5,pm10,ozone,grass_pollen,birch_pollen,ragweed_pollen", timezone: "auto" })}`)
+    getJSON(`${ENDPOINTS.air}?${new URLSearchParams({ latitude: place.lat.toFixed(4), longitude: place.lon.toFixed(4), current: "us_aqi,pm2_5,pm10,ozone,grass_pollen,birch_pollen,ragweed_pollen", timezone: "auto" })}`, { timeout: 6000 })
       .then((r) => { w.air = normaliseAir(r); }, () => { w.errors.air = true; }),
   ];
   if (inUS(place)) {
-    extras.push(getJSON(`${ENDPOINTS.alerts}?point=${place.lat.toFixed(4)},${place.lon.toFixed(4)}`, { headers: { Accept: "application/geo+json" } })
+    extras.push(getJSON(`${ENDPOINTS.alerts}?point=${place.lat.toFixed(4)},${place.lon.toFixed(4)}`, { timeout: 6000, headers: { Accept: "application/geo+json" } })
       .then((r) => { w.alerts = normaliseAlerts(r); }, (e) => { if (e.status !== 404) w.errors.alerts = true; }));
   }
   await Promise.all(extras);

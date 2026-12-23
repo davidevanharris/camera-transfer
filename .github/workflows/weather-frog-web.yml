@@ -6,7 +6,10 @@ name: Weather Frog web tests
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["weather-frog/web/**"]
+    paths:
+      - "weather-frog/web/**"
+      - "weather-frog/WeatherFrog/Animals/**"
+      - ".github/workflows/weather-frog-web.yml"
   push:
     paths:
       - "weather-frog/web/**"

@@ -36,6 +36,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Where the drawings are: "sprites/" on the web; the iPhone app keeps them beside the page.
 const SPRITES = typeof window !== "undefined" && window.WF_SPRITES != null ? window.WF_SPRITES : "sprites/";
 let sc = null; // the scene now showing
+const badLands = new Set(); // lifelike landscape pictures that could not be loaded: those places show the drawn landscape
 const clock = { auto: !(typeof window !== "undefined" && window.__wfManualClock), t: 0 }; // tests can start with the clock stopped
 
 // ---------------- Steady random numbers (same arithmetic as the iPhone) ----------------
@@ -100,7 +101,7 @@ export function sendTo(n, clientX) {
   const px = box ? clamp(clientX - box.left, 0, sc.layout.W) : spot.x * sc.layout.W;
   sc.cmd.x = px / sc.layout.W;
   const quiet = still() || gentle(), trick = quiet ? null : spotTrick(spot.name);
-  sc.world.sendAll(px, then, still(), trick);
+  sc.world.sendAll(px, gentle() && then === "hop" ? "rest" : then, still(), trick);   // gentle: they walk over and do not jump
   if (still()) sc.world.settle();
   // The words always say what really happens: a show, a nap, or (when the scene is still or gentle) just where they went.
   const line = then === "sleep" ? "Shh. The animals settle down for a nap." : trick ? TRICK_LINES[trick] : `The animals are by ${String(spot.name).replace(/^(a|an) /i, "the ")}.`;
@@ -166,6 +167,7 @@ export function layoutFor(W, H, wide, { fromTop = false, bottomPad = null } = {}
 // Builds the scene for a day. Keeps the animals where they are when only the weather, size or hour changes.
 export function setScene(args) {
   const { day, land, list, mood, night: isNight, W, H, wide, fromTop, bottomPad } = args;
+  if (!(W > 0) || !(H > 0)) return sc;   // a view that has no size yet: wait for the resize that gives it one
   const key = `${day}:${land.id}`, set = artStyle(S.art).set || "";   // a photo art set has its own pictures, so its own cast
   let fresh = false;
   if (!sc || sc.key !== key || sc.set !== set || sc.list.map((x) => x.id).join() !== list.map((x) => x.id).join()) {
@@ -189,7 +191,7 @@ function build() {
   const L = sc.layout, land = sc.land;
   const pic = document.getElementById("landPic");
   if (pic) {
-    const src = sc.set === "photo" && PHOTOS.lands.includes(land.id) ? `${SPRITES}photo-land-${land.id}.webp` : landImage(land);
+    const src = sc.set === "photo" && PHOTOS.lands.includes(land.id) && !badLands.has(land.id) ? `${SPRITES}photo-land-${land.id}.webp` : landImage(land);
     if (!pic.dataset.wired) {
       pic.dataset.wired = "1";
       pic.addEventListener("load", () => { pic.hidden = false; document.getElementById("land").classList.add("haspic"); });
@@ -197,6 +199,9 @@ function build() {
       pic.addEventListener("error", () => {
         const src = pic.getAttribute("src") || "";
         if (src && !/[?&]again=1/.test(src)) { setTimeout(() => { if (pic.getAttribute("src") === src) pic.setAttribute("src", src + (src.includes("?") ? "&" : "?") + "again=1"); }, 1000); return; }
+        // A lifelike landscape that still cannot be loaded gives way to the drawn landscape of the same place.
+        const m = /photo-land-([^.?]+)\.webp/.exec(src);
+        if (sc && m) { badLands.add(m[1]); if (sc.land.id === m[1]) pic.setAttribute("src", landImage(sc.land)); return; }
         pic.hidden = true; document.getElementById("land").classList.remove("haspic");
       });
     }
@@ -215,8 +220,10 @@ function build() {
   const words = RESTING_WORDS[restCell(sc.mood)];
   const dpr = Math.min(3, window.devicePixelRatio || 1);
   document.getElementById("animals").innerHTML = `<canvas id="critterCanvas" aria-hidden="true" width="${Math.round(L.W * dpr)}" height="${Math.round(L.H * dpr)}" style="width:${L.W}px;height:${L.H}px"></canvas>` +
-    sc.members.map((a) =>
-    `<button type="button" class="critter" data-id="${a.id}" data-kind="${esc(a.kind)}" data-wx="${sc.mood}" aria-haspopup="dialog" aria-label="${esc(a.s.common)}, ${esc(words)}. Learn more"></button>`).join("");
+    sc.members.map((a) => {
+      const w = sc.set === "photo" && PHOTOS.animals.includes(a.id) ? RESTING_WORDS[0] : words;   // a lifelike animal wears no hat
+      return `<button type="button" class="critter" data-id="${a.id}" data-kind="${esc(a.kind)}" data-wx="${sc.mood}" aria-haspopup="dialog" aria-label="${esc(a.s.common)}, ${esc(w)}. Learn more"></button>`;
+    }).join("");
   sc.canvas = document.getElementById("critterCanvas"); sc.dpr = dpr;
   // At night the animals dim a little with the landscape, so they do not look pasted on.
   applyArtStyle(S.art, { night: sc.night });
@@ -296,7 +303,7 @@ const hiddenPage = () => document.hidden && !window.WF_OWN_STILLNESS;
 let last = 0, lastDraw = 0, running = false, lastTick = 0;
 function frame(now, fromTimer) {
   if (!fromTimer) requestAnimationFrame(frame);
-  lastTick = now;
+  if (!fromTimer) lastTick = now;   // only real animation frames quiet the stand-in timer
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
   if (!clock.auto || hiddenPage() || S.tab !== "forecast" || still()) { lastDraw = now; return; }
   clock.t += dt * S.speed;

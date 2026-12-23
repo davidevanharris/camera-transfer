@@ -82,6 +82,8 @@ final class AppModel {
         seenAnimals = Set(defaults.stringArray(forKey: "seenAnimals") ?? [])
         calmScene = defaults.bool(forKey: "calmScene")
         artStyle = defaults.string(forKey: "artStyle") ?? "storybook"
+        // "nature" was an earlier style; anyone who had picked it now gets the lifelike pictures.
+        if artStyle == "nature" { artStyle = "photo" }
         if defaults.object(forKey: "animationSpeed") != nil {
             animationSpeed = min(max(defaults.double(forKey: "animationSpeed"), 0.25), 3)
         }
@@ -106,6 +108,7 @@ final class AppModel {
 
     func select(_ place: Place) {
         selectedID = place.id
+        errorMessage = nil   // an error belongs to the place that was on screen, not this one
         persist()
         Task { await refresh() }
     }
@@ -121,20 +124,51 @@ final class AppModel {
         places.removeAll { $0.id == place.id }
         weather[place.id] = nil
         if selectedID == place.id { selectedID = places.first?.id }
+        errorMessage = nil
         persist()
+        rescheduleBriefing()
     }
 
     func move(from source: IndexSet, to destination: Int) {
         places.move(fromOffsets: source, toOffset: destination)
         persist()
+        rescheduleBriefing()
+    }
+
+    /// The morning notification is for the first place in the list: queue it again from that place's latest
+    /// forecast, or clear it when there is none yet (it is queued again once that place loads).
+    private func rescheduleBriefing() {
+        if let first = places.first, let latest = weather[first.id] {
+            Briefing.schedule(for: latest, place: first, units: units, enabled: morningBriefing)
+        } else {
+            Briefing.cancelAll()
+        }
     }
 
     func updateCurrentLocation(latitude: Double, longitude: Double, name: String, region: String) {
-        let here = Place(id: Place.currentLocationID, name: name, region: region,
+        // About a kilometre is plenty for a forecast: nothing more exact is kept or sent to the weather services.
+        let latitude = WatchPlaceContext.rounded(latitude)
+        let longitude = WatchPlaceContext.rounded(longitude)
+        var here = Place(id: Place.currentLocationID, name: name, region: region,
                          latitude: latitude, longitude: longitude, isCurrentLocation: true)
+        var refetch = false
         if let index = places.firstIndex(where: { $0.id == Place.currentLocationID }) {
             let old = places[index]
-            let moved = abs(old.latitude - latitude) > 0.02 || abs(old.longitude - longitude) > 0.02
+            let oldLatitude = WatchPlaceContext.rounded(old.latitude)
+            let oldLongitude = WatchPlaceContext.rounded(old.longitude)
+            let moved = abs(oldLatitude - latitude) > 0.025 || abs(oldLongitude - longitude) > 0.025
+            if !moved {
+                // Still the same spot: keep its coordinates, so a forecast that is loading right now stays valid.
+                here.latitude = oldLatitude
+                here.longitude = oldLongitude
+                // The name lookup failed (no internet): keep the town name already saved.
+                if name == LocationManager.fallbackName {
+                    here.name = old.name
+                    here.region = old.region
+                }
+                // A place saved by an earlier version was not rounded. Rounding it drops a forecast in flight, so ask again.
+                refetch = oldLatitude != old.latitude || oldLongitude != old.longitude
+            }
             places[index] = here
             if moved { weather[here.id] = nil }
         } else {
@@ -142,7 +176,7 @@ final class AppModel {
             if selectedID == nil { selectedID = here.id }
         }
         persist()
-        if selectedPlace?.id == here.id, weather[here.id] == nil {
+        if selectedPlace?.id == here.id, weather[here.id] == nil || refetch {
             Task { await refresh() }
         }
     }
@@ -248,7 +282,9 @@ final class AppModel {
 
     func refresh(force: Bool = true) async {
         guard let place = selectedPlace else { return }
-        if !force, let cached = weather[place.id], Date().timeIntervalSince(cached.fetchedAt) < 600 {
+        // A copy that is marked "no internet", or was read from disk, is always worth another try.
+        if !force, let cached = weather[place.id], !cached.isOffline, !cached.isCached,
+           Date().timeIntervalSince(cached.fetchedAt) < 600 {
             return
         }
         isLoading = true
@@ -271,23 +307,36 @@ final class AppModel {
             }
         } catch is CancellationError {
             // A newer refresh replaced this one.
+        } catch let error as URLError where error.code == .cancelled {
+            // The same, as the network reports it: not a sign that the internet is down.
         } catch {
             if weather[place.id] == nil {
-                errorMessage = "Check your internet connection, then try again."
+                // Only for the place on screen: an error for a place already left must not cover another one.
+                if place.id == selectedPlace?.id {
+                    errorMessage = "Check your internet connection, then try again."
+                }
             } else {
                 weather[place.id]?.isOffline = true
             }
         }
     }
 
-    /// Fills in weather for places in the list that have none yet.
+    /// True when a place has no forecast, or only an old one: a saved copy, one marked "no internet",
+    /// or one fetched more than half an hour ago.
+    private func needsLoading(_ place: Place) -> Bool {
+        guard let copy = weather[place.id] else { return true }
+        return copy.isCached || copy.isOffline || Date().timeIntervalSince(copy.fetchedAt) > 1800
+    }
+
+    /// Fills in weather for places in the list that have none yet, or whose forecast has gone old.
     func loadMissing() async {
-        for place in places where weather[place.id] == nil {
+        for place in places where needsLoading(place) {
             let requested = units
             if let result = try? await WeatherService.weather(for: place, units: requested), requested == units,
                let still = places.first(where: { $0.id == place.id }),
                still.latitude == place.latitude, still.longitude == place.longitude {
                 weather[place.id] = result
+                if place.id == places.first?.id { rescheduleBriefing() }
             }
         }
     }

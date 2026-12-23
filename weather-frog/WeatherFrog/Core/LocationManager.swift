@@ -10,6 +10,9 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
     var onGaveUp: (@MainActor () -> Void)?
     private var retries = 0
 
+    /// The name used when the place cannot be named (no internet, or nothing but open country).
+    static let fallbackName = "My location"
+
     /// How long to wait before asking again after a failed try, or nil to stop asking.
     static func retryDelay(afterFailures failures: Int, denied: Bool) -> TimeInterval? {
         denied || failures > 3 ? nil : Double(failures) * 3
@@ -51,7 +54,8 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
         let longitude = location.coordinate.longitude
         geocoder.reverseGeocodeLocation(location) { [weak self] placemarks, _ in
             let mark = placemarks?.first
-            let name = mark?.locality ?? mark?.name ?? "My location"
+            // Never the placemark's own name: for a coordinate that is usually a street address.
+            let name = mark?.locality ?? mark?.subAdministrativeArea ?? mark?.administrativeArea ?? LocationManager.fallbackName
             let region = [mark?.administrativeArea, mark?.country].compactMap { $0 }.joined(separator: ", ")
             Task { @MainActor in
                 self?.onLocation?(latitude, longitude, name, region)

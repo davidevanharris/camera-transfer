@@ -93,6 +93,7 @@ final class WatchModel {
         if context.place.id != place?.id || context.place.latitude != place?.latitude
             || context.place.longitude != place?.longitude || context.units != units {
             weather = WeatherService.cachedWeather(for: context.place, units: context.units)
+            errorMessage = nil
         }
         place = context.place
         units = context.units
@@ -106,6 +107,8 @@ final class WatchModel {
     func refresh(force: Bool = true) async {
         guard let place else { return }
         if !force, let weather, Date().timeIntervalSince(weather.fetchedAt) < 600 { return }
+        // A refresh nobody asked for never runs alongside another one.
+        if !force, isLoading { return }
         if weather == nil, let saved = WeatherService.cachedWeather(for: place, units: units) {
             weather = saved
         }
@@ -114,17 +117,30 @@ final class WatchModel {
         let requestedPlace = place
         let requestedUnits = units
         do {
-            let result = try await WeatherService.weather(for: place, units: requestedUnits)
+            // The watch shows no air quality, so it does not ask for it.
+            let result = try await WeatherService.weather(for: place, units: requestedUnits, includeAir: false)
             // The place or units changed while this loaded: a newer refresh will follow.
             guard requestedPlace.id == self.place?.id, requestedPlace.latitude == self.place?.latitude,
                   requestedPlace.longitude == self.place?.longitude, requestedUnits == units else { return }
             weather = result
             errorMessage = nil
         } catch {
+            // The place or units changed while this loaded: this failure says nothing about the new forecast.
+            guard requestedPlace.id == self.place?.id, requestedPlace.latitude == self.place?.latitude,
+                  requestedPlace.longitude == self.place?.longitude, requestedUnits == units else { return }
             if weather == nil {
                 errorMessage = "Could not get the weather. Check the connection and try again."
+            } else if let saved = WeatherService.cachedWeather(for: requestedPlace, units: requestedUnits) {
+                // Build the saved copy again, so "now" is the forecast hour that matches the clock,
+                // and keep only the alerts that are still in force.
+                var next = saved
+                next.alerts = (weather?.alerts ?? []).filter { ($0.expires ?? .distantFuture) > Date() }
+                next.isOffline = true
+                weather = next
             } else {
-                weather?.isOffline = true
+                // No saved copy from the past two days: old numbers must not pass for today's.
+                weather = nil
+                errorMessage = "Could not get the weather. Check the connection and try again."
             }
         }
     }

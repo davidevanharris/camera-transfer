@@ -23,7 +23,8 @@ struct RadarView: View {
         NavigationStack {
             ZStack(alignment: .bottom) {
                 RadarMap(frames: frames, index: index, layer: layer,
-                         field: layer == .rain ? nil : field, units: model.units,
+                         // Only a field that belongs to the chosen layer: never the last layer's colours.
+                         field: (layer != .rain && field?.layer == layer) ? field : nil, units: model.units,
                          crossfade: !reduceMotion && !model.calmScene,
                          latitude: model.selectedPlace?.latitude ?? 39.5,
                          longitude: model.selectedPlace?.longitude ?? -98.35,
@@ -74,6 +75,8 @@ struct RadarView: View {
             }
         }
         .task { await load() }
+        // "Keep the scene still" covers the radar too: it waits for the play button.
+        .onAppear { if model.calmScene { playing = false } }
         .task(id: playing) {
             guard playing else { return }
             while !Task.isCancelled {
@@ -134,6 +137,8 @@ struct RadarView: View {
     }
 
     private func load() async {
+        // A retry shows "Loading" again, so the reload arrow visibly does something.
+        if frames.isEmpty { failed = false }
         do {
             let loaded = try await WeatherService.radarFrames()
             frames = loaded

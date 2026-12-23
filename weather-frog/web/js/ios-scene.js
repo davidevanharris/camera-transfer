@@ -32,7 +32,10 @@ window.WFScene = {
     const sc = sceneNow(); if (sc) post({ type: "spots", found: [...sc.found].sort(), name: "" });
   },
 };
-window.addEventListener("resize", show);
+// Turning the device sends a run of resize events: build the scene once when they stop. (A plain timer, since some
+// web views stop giving animation frames.)
+let resizeTimer = 0;
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(show, 60); });
 document.addEventListener("click", (e) => {
   const spot = e.target.closest(".spot"), animal = e.target.closest(".critter, .tag");
   if (spot) { sendTo(+spot.dataset.spot, e.detail > 0 ? e.clientX : null); const sc = sceneNow(); post({ type: "spots", found: [...sc.found].sort(), name: sc.land.spots[+spot.dataset.spot].name }); }

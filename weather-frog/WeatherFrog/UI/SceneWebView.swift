@@ -156,6 +156,8 @@ struct SceneWebView: UIViewRepresentable {
         private var shown = false
         private var failed = false
         private var sentScript: String?
+        /// Reloads since the page's scene was last on screen; stops a page that keeps crashing.
+        private var restarts = 0
 
         /// Sends the current values to the page once it is ready, and again only when they change.
         func push() {
@@ -196,6 +198,7 @@ struct SceneWebView: UIViewRepresentable {
                     self?.show()   // a page that never says so still takes over
                 }
             case .shown:
+                restarts = 0
                 show()
             case .animal(let id):
                 DispatchQueue.main.async { [weak self] in
@@ -220,8 +223,15 @@ struct SceneWebView: UIViewRepresentable {
             if !ready { fail() }
         }
 
+        /// iOS can end the page's process while the app is in the background: load the page again
+        /// instead of giving up on it. The page says "ready" again and gets its values as on first load.
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-            fail()
+            guard !failed, restarts < 2, let url = SceneWebView.sceneURL else { fail(); return }
+            restarts += 1
+            ready = false
+            shown = false
+            sentScript = nil
+            webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         }
     }
 }
@@ -244,7 +254,7 @@ final class WeakScriptHandler: NSObject, WKScriptMessageHandler {
 /// How the landscape scene is finished. Every style shows the same animals and the same picture.
 /// The names match the ids in the scene page (web/js/artstyles.js).
 enum ArtStyle: String, CaseIterable, Identifiable {
-    case storybook, watercolor, paper, clay, crayon, nature, photo, ink, shadow
+    case storybook, watercolor, paper, clay, crayon, photo, ink, shadow
 
     var id: String { rawValue }
 
@@ -255,8 +265,7 @@ enum ArtStyle: String, CaseIterable, Identifiable {
         case .paper: return "Paper cut-outs"
         case .clay: return "Claymation"
         case .crayon: return "Crayon"
-        case .nature: return "Nature film"
-        case .photo: return "Real photos"
+        case .photo: return "Lifelike"
         case .ink: return "Ink wash"
         case .shadow: return "Shadow puppets"
         }
@@ -269,8 +278,7 @@ enum ArtStyle: String, CaseIterable, Identifiable {
         case .paper: return "Cut paper shapes, moved by hand."
         case .clay: return "Soft clay models, one pose at a time."
         case .crayon: return "Drawn with wax crayons."
-        case .nature: return "Sharp and smooth, like a wildlife film."
-        case .photo: return "Real photos from Wikimedia Commons, cut out. Credits are in Learn more."
+        case .photo: return "Lifelike pictures of each animal and its home, made for this app."
         case .ink: return "Brush and ink on paper."
         case .shadow: return "Dark shapes against a glowing screen."
         }

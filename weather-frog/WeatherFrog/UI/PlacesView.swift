@@ -36,7 +36,12 @@ struct PlacesView: View {
                     }
                     .onMove { model.move(from: $0, to: $1) }
                 } else {
-                    if searching && results.isEmpty {
+                    let typed = query.trimmingCharacters(in: .whitespaces)
+                    if typed.count < 2 {
+                        // One letter is not searched yet, so it cannot have "no matches".
+                        Text("Keep typing to search.")
+                            .foregroundStyle(.secondary)
+                    } else if searching && results.isEmpty {
                         ProgressView().accessibilityLabel("Searching")
                     } else if results.isEmpty {
                         Text(searchFailed ? "Can't search right now. Check your internet connection." : "No matches for \"\(query)\".")
@@ -137,7 +142,9 @@ private struct PlaceRow: View {
     }
 
     private var subtitle: String {
-        if let weather { return weather.current.condition.title }
-        return place.isCurrentLocation ? "My location" : place.region
+        // The region stays once the weather has loaded: two places can share a name.
+        let location = place.isCurrentLocation ? "My location" : place.region
+        guard let weather else { return location }
+        return location.isEmpty ? weather.current.condition.title : "\(location) · \(weather.current.condition.title)"
     }
 }

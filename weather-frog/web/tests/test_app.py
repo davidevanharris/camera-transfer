@@ -399,10 +399,21 @@ def service_worker_offline_reload(browser, base):
     p.reload()
     p.wait_for_function("/No internet/.test(document.getElementById('status').textContent)", timeout=10000)
     assert visible_text(p, "#placeName") == "Portland"
-    cached = p.evaluate("caches.keys().then(async ks => { const c = await caches.open(ks[0]); return (await c.keys()).map(r => r.url); })")
+    # The app keeps two caches: the app itself (replaced by each update) and the drawings (kept across updates).
+    caches_now = p.evaluate("caches.keys().then(async ks => Object.fromEntries(await Promise.all(ks.map(async k => [k, (await (await caches.open(k)).keys()).map(r => r.url)]))))")
+    cached = [u for urls in caches_now.values() for u in urls]
     assert any(u.endswith("/js/app.js") for u in cached)
-    assert any(u.endswith("/js/animalcard.js") for u in cached), "every app module must be in the offline shell"
+    # Every app module must be in the offline shell. Read from sw.js itself, because the worker also saves files as
+    # they are used, which would hide a module missing from the list until the first offline start after an update.
+    sw_text = (ROOT / "sw.js").read_text(encoding="utf-8")
+    shell = set(re.findall(r'"([^"]+)"', re.search(r"const SHELL = \[(.*?)\];", sw_text, re.S).group(1)))
+    mods = {f.relative_to(ROOT).as_posix() for f in (ROOT / "js").rglob("*.js")} - {"js/ios-scene.js"}   # the iPhone app's own page
+    assert mods <= shell, f"missing from the offline shell in sw.js: {sorted(mods - shell)}"
+    assert all((ROOT / f).exists() for f in shell if f != "./"), "sw.js lists a file that does not exist"
     assert any("/sprites/" in u for u in cached), "sprites should be cached after use"
+    # Drawings have their own cache, so an app update does not throw them away.
+    art = [k for k, urls in caches_now.items() if any("/sprites/" in u for u in urls)]
+    assert len(art) == 1 and not any("/js/" in u for u in caches_now[art[0]]), {k: len(v) for k, v in caches_now.items()}
     assert not any("open-meteo" in u or "weather.gov" in u for u in cached), "API responses must not be cached by the service worker"
     s.shot("16-sw-offline")
     s.ctx.set_offline(False)

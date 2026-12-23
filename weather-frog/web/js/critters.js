@@ -521,17 +521,34 @@ class SnakeBody extends Body {
 // ---- no rig yet: the old drawings, moved with the same physics (squash, stretch, hops, flaps)
 class SpriteBody extends Body {
   constructor(ch) { super(ch); this.P = {}; this.natural = 256; this.fit = 1; this.top = 230; this.step = 0; this.sprite = true; }
-  update(dt) { this.step += Math.abs(this.ch.vx) * dt / (this.ch.size * 0.3) + (this.ch.airborne && this.ch.move === "fly" ? dt * 4 : 0); this.top = 230; }
+  update(dt) { this.step += Math.abs(this.ch.vx) * dt / (this.ch.size * 0.3) + (this.ch.airborne && this.ch.move === "fly" ? dt * 4 : 0);
+    this.top = this.ch.photo && this.ch.sheet.ok ? this.ch.photoBox().h : 230;   // a photograph is as tall as it is drawn: taps, Zs and name tags follow that
+  }
   draw(ctx) {
     const ch = this.ch, moving = Math.abs(ch.vx) > 2 || ch.airborne;
     const cell = ch.asleep > 0.5 ? 5 : moving ? (Math.floor(this.step) % 2 ? 2 : 1) : ch.accessoryOn ? ch.restCell : 0;
-    if (ch.photo) {   // a photograph cannot step, so it rocks a little as it goes and sinks a little when asleep
-      ctx.save(); if (moving) ctx.rotate(Math.sin(this.step * Math.PI) * 0.045); if (ch.asleep > 0.5) ctx.scale(1.03, 0.94);
+    if (ch.photo) {
+      // A photograph cannot step, so the whole picture moves like a body: it breathes, bobs and leans as it walks,
+      // pitches along a hop, dips for a nod and sinks as it falls asleep. Everything eases in and out with its speed,
+      // and the origin is at the feet, so they stay planted.
+      const snake = ch.shape === "snake", a = ch.asleep, ground = !ch.airborne, sp = clamp(Math.abs(ch.vx) / (ch.pace * 0.5 + 1e-6), 0, 1);
+      ctx.save();
+      if (ch.hover) ctx.translate(0, Math.sin(ch.t * 2.4 + ch.seedPhase) * 5);
+      else if (ground && !snake) ctx.translate(0, -Math.abs(Math.sin(this.step * Math.PI)) * 5 * sp);
+      let rot = ch.nod * 0.14;
+      if (ground && !snake) rot += (Math.sin(this.step * Math.PI) * 0.03 + 0.03) * sp;
+      if (ch.airborne && !ch.flyer) rot += clamp(-ch.vy / (ch.g * 0.35 + 1e-6), -1, 1) * 0.14;
+      ctx.rotate(rot);
+      const breathe = Math.sin(ch.t * ch.breathRate + ch.seedPhase) * 0.012, slither = snake ? Math.sin(this.step * TAU) * 0.03 * sp : 0, flap = ch.hover ? Math.sin(ch.t * 11) * 0.035 : 0;
+      ctx.scale((1 + 0.03 * a) * (1 + slither), (1 - 0.06 * a) * (1 + breathe + flap));
       ch.drawCell(ctx, 0, 1); ctx.restore(); return;
     }
     ch.drawCell(ctx, cell, 1);
   }
 }
+// How big a photograph is drawn, by body plan: the widest and tallest it may be, as shares of the animal's size.
+// These match the puppets, so a snake is long and low and an upright koala does not tower over a panda.
+const PHOTO_BOX = { any: [1, 0.72], frog: [1, 0.6], bird: [1, 0.62], bat: [1, 1], snake: [1.7, 0.72] };
 const BODIES = { quad: QuadBody, frog: FrogBody, bat: FlyerBody, bird: FlyerBody, snake: SnakeBody };
 
 // ---------------------------------------------------------------- one animal
@@ -547,6 +564,10 @@ class Character {
     const rig = !this.photo && world.rigs && world.rigs[spec.id];
     this.rig = rig || { plan: "sprite", parts: {} };
     this.partsPic = rig ? picture(world.base + spec.id + "-parts.webp") : { ok: false };
+    // What kind of body the animal really has, whatever draws it: a photograph is still a snake, a bird or a bat.
+    this.shape = (world.rigs && world.rigs[spec.id] && world.rigs[spec.id].plan) || this.rig.plan;
+    this.hover = this.photo && this.shape === "bat";   // pictured in full flight: it hovers low; it cannot hang up or stand
+    if (this.photo && this.shape === "bird") this.move = "hop";   // pictured standing with folded wings: it hops; it does not glide
     this.roost = spec.roost || null;   // where a bat sleeps: a real branch or leaf in the landscape picture
     this.x = spec.x; this.y = 0; this.vx = 0; this.vy = 0; this.ax = 0; this.facing = spec.facing || 1;
     this.t = 0; this.state = "rest"; this.stateT = 0; this.plan = null; this.wait = 0.8 + this.rand() * 2;
@@ -563,6 +584,7 @@ class Character {
     this.pace = size * (PACE[this.move] || 0.42); this.g = size * 9;
     this.hangHeight = this.roost ? this.roost.h : size * 1.05;
     if (this.hung) { this.perchY = this.hangHeight - (this.body.legL * 0.7 + this.body.bw * 0.5) * this.k; if (!this.airborne) this.y = this.perchY; }
+    if (this.hover) { this.perchY = size * 0.4; if (!this.airborne) this.y = this.perchY; }
   }
   get restCell() { return this.photo ? 0 : REST_CELL[this.world.mood] || 0; }   // a photograph wears no drawn hat
   get hung() { return this.rig.plan === "bat"; }
@@ -608,15 +630,15 @@ class Character {
     this.wait = (2.5 + this.rand() * 4) / (fx.sleepy ? 0.8 : 1);
   }
   act(what) {
-    const jumps = !this.flyer && this.rig.plan !== "snake";   // birds, bats and snakes do not jump: they bob or rear up
+    const jumps = !this.flyer && this.shape !== "snake";   // birds, bats and snakes do not jump: they bob or rear up
     if (what === "hop" && jumps) this.dropAccessory(); // a hat stays on for walking, eating and naps; only a jump shakes it off
     if (what === "sleep") { this.setState("sleep"); this.hold = 9 + this.rand() * 3; }
     else if (what === "hop") { this.setState("hop"); this.hold = 0.9; if (jumps) this.jump(0.55); else this.nod = 0.7; }
-    else if (what === "eat" || what === "special") { this.setState(what); this.hold = 4; this.pose = this.body.sprite ? { cell: what === "eat" ? 3 : 4 } : null; }
+    else if (what === "eat" || what === "special") { this.setState(what); this.hold = 4; this.pose = this.body.sprite && !this.photo ? { cell: what === "eat" ? 3 : 4 } : null; }   // a photograph has no other pose to change to
     else { this.setState("rest"); }
   }
-  jump(power) { if (!this.airborne && !this.flyer && this.rig.plan !== "snake") { this.vy = this.g * 0.33 * power; this.airborne = true; this.squash.v = 3; } }
-  poke() { if (!this.flyer && this.rig.plan !== "snake") this.dropAccessory(); if (this.state === "sleep") { this.setState("rest"); this.pose = null; this.asleep = 0; } this.jump(0.7); if (this.body.wag != null) this.body.wag = 1.5; this.nod = -0.3; }
+  jump(power) { if (!this.airborne && !this.flyer && this.shape !== "snake") { this.vy = this.g * 0.33 * power; this.airborne = true; this.squash.v = 3; } }
+  poke() { if (!this.flyer && this.shape !== "snake") this.dropAccessory(); if (this.state === "sleep") { this.setState("rest"); this.pose = null; this.asleep = 0; } this.jump(0.7); if (this.body.wag != null) this.body.wag = 1.5; this.nod = -0.3; }
   dropAccessory() {
     if (!this.accessoryOn) return;
     this.accessoryOn = false;
@@ -632,6 +654,8 @@ class Character {
   perform() {
     const plan = this.rig.plan, eat = this.state === "eat", t = this.stateT, b = this.body;
     const beat = (every) => Math.floor(t / every) !== Math.floor((t - STEP) / every);   // true once every `every` seconds
+    // A photograph acts with its whole body: it dips again and again to eat, and stretches up tall for its special.
+    if (this.photo) { if (eat) { if (beat(0.8)) this.nod = 0.5; } else if (beat(1.3)) { this.squash.v = 3; this.nod = -0.4; } return; }
     if (plan === "quad") {
       if (eat) this.sniff = 0.3;                                                   // head down, chewing
       else { this.sit = 0.6; if (beat(0.9)) b.wag = 0.7; this.lookBias = Math.sin(t * 2.2); this.lookHold = 0.3; if (beat(1.6)) this.nod = -0.35; }
@@ -655,6 +679,13 @@ class Character {
     if (this.fidT > 0) return;
     const r = this.rand(), plan = this.rig.plan, b = this.body;
     this.fidT = 1.1 + this.rand() * 2.2;
+    if (this.photo) {
+      if (r < 0.4) this.nod = 0.35;                                                   // dip the head end
+      else if (r < 0.7) this.squash.v = 1.6;                                          // a little stretch
+      else if (r < 0.9) { this.lookBias = this.rand() < 0.5 ? -1 : 1; this.lookHold = 1; }   // look round
+      else if (!this.flyer && this.shape !== "snake") this.jump(0.18);                // a little bounce
+      return;
+    }
     if (plan === "quad") {
       if (r < 0.28) { this.lookBias = (this.rand() < 0.5 ? -1 : 1) * (0.5 + this.rand() * 0.5); this.lookHold = 1.2 + this.rand(); }  // look round
       else if (r < 0.5) { this.sniff = 1.1; }                                         // sniff the ground
@@ -730,9 +761,9 @@ class Character {
     this.vx = Math.sign(dist) * len / T; this.vy = this.g * T / 2; this.airborne = true; this.hopping = true; this.launch = 0; this.squash.v = 2.5;
   }
   fly(dt, p, want, arrived) {
-    const perchY = this.hung ? this.perchY : 0, cruise = this.size * 1.05;
+    const perchY = this.hung || this.hover ? this.perchY : 0, cruise = this.size * 1.05;
     if (p && !arrived) {
-      if (!this.airborne) { this.airborne = true; this.vy = this.hung ? -this.size * 0.6 : this.size * 1.6; this.trip = Math.max(Math.abs(p.x - this.x), 1); }
+      if (!this.airborne) { this.airborne = true; this.vy = this.hung ? -this.size * 0.6 : this.hover ? this.size * 0.4 : this.size * 1.6; this.trip = Math.max(Math.abs(p.x - this.x), 1); }
       const dist = Math.abs(p.x - this.x), near = clamp(dist / (this.size * 1.4), 0, 1);
       this.landing = !this.hung && dist < this.size * 1.1 && dist < this.trip * 0.6;
       // Birds climb to a cruising height and come down to land; bats let go, swoop low and swing back up to the twig.
@@ -764,7 +795,7 @@ class Character {
   // splash (water), shake (a tree), peek (a bush or flowers), twirl (a rock, a log, open ground)
   startTrick(kind) { this.trick = { kind, t: 0, beat: -1 }; this.hold = Math.max(this.hold || 0, 2.6); this.pose = null; }
   runTrick(dt) {
-    const k = this.trick, w = this.world, jumps = !this.flyer && this.rig.plan !== "snake";
+    const k = this.trick, w = this.world, jumps = !this.flyer && this.shape !== "snake";
     k.t += dt;
     const beat = (times) => { let n = -1; for (const at of times) if (k.t >= at) n++; if (n > k.beat) { k.beat = n; return true; } return false; };
     if (k.kind === "splash") {            // three bouncy stomps, water flying each time
@@ -791,7 +822,7 @@ class Character {
     if (this.trick) { if (this.plan) { this.trick = null; this.duck = 0; } else this.runTrick(dt); }
     const resting = this.state === "rest" && !this.plan && !this.airborne && !this.trick;
     if (resting) this.fidget(dt);
-    const acting = !this.body.sprite && (this.state === "eat" || this.state === "special") && !this.airborne;
+    const acting = (!this.body.sprite || this.photo) && (this.state === "eat" || this.state === "special") && !this.airborne;
     if (acting) this.perform();
     for (const key of ["sniff", "sit", "scratch", "gulp", "stretch", "reachT", "peck", "wingStretch", "ripple", "lookHold"]) this[key] = resting || acting ? Math.max(0, this[key] - dt) : 0;
     if (this.lookHold <= 0) this.lookBias = 0;
@@ -827,11 +858,20 @@ class Character {
     const bottom = gy - this.y, top = bottom - h;
     return { x: this.x, top, bottom, w: this.size };
   }
+  // The drawn size of this animal's photograph in the body's 256-unit space (only once the picture has loaded).
+  photoBox() {
+    const im = this.sheet.img, cap = PHOTO_BOX[this.shape] || PHOTO_BOX.any, f = 256 * Math.min(cap[0] / im.naturalWidth, cap[1] / im.naturalHeight);
+    return { w: im.naturalWidth * f, h: im.naturalHeight * f };
+  }
   drawCell(ctx, cell, alpha) {
     // One cell of the 5 x 2 drawing sheet, standing on the origin, 256 units tall.
-    if (!this.sheet.ok) return;
-    if (this.photo) {   // one photograph: every "cell" is the same picture, fitted into the same 256-unit box
-      const pim = this.sheet.img, f = 256 / Math.max(pim.naturalWidth, pim.naturalHeight), pw = pim.naturalWidth * f, phh = pim.naturalHeight * f;
+    if (!this.sheet.ok) {
+      // A photograph that cannot be loaded must not leave an invisible animal: that one animal uses its drawing instead.
+      if (this.photo && this.sheet.failed) { this.photo = false; this.sheet = picture(this.world.base + this.id + ".webp"); if (this.hover) { this.hover = false; if (!this.airborne) this.y = 0; } }
+      return;
+    }
+    if (this.photo) {   // one photograph: every "cell" is the same picture, fitted into its body's box
+      const pim = this.sheet.img, { w: pw, h: phh } = this.photoBox();
       ctx.save(); ctx.globalAlpha *= alpha; ctx.drawImage(pim, -pw / 2, -phh, pw, phh); ctx.restore(); return;
     }
     const im = this.sheet.img, cw = im.naturalWidth / 5, chh = im.naturalHeight / 2;
@@ -841,13 +881,16 @@ class Character {
     const dz = this.dz || 0, near = 1 + 0.07 * dz;   // nearer: a little lower on the ground and a little bigger
     const w = this.world, gy = w.ground(this.d) + dz * this.size * 0.07, sq = this.squash.x;
     // Looking round shows the body a little more from the front: it narrows slightly, like a three-quarter view.
-    const yaw = 1 - 0.12 * Math.min(1, Math.abs(this.look) / 0.6);
+    // (A photograph narrows far less: squeezing it reads as a stretched picture, not a turned head.)
+    const yaw = 1 - (this.photo ? 0.05 : 0.12) * Math.min(1, Math.abs(this.look) / 0.6);
     const lean = this.wind * 0.07 + (this.shakeT > 0 ? Math.sin(this.t * 55) * 0.09 * this.shakeT : 0);
     const jitter = this.shiver ? Math.sin(this.t * 70) * this.size * 0.006 : 0;
     // Shadow on the ground: smaller and fainter the higher the animal is.
     const air = clamp(Math.abs(this.y) / (this.size * 1.2), 0, 1);
-    ctx.save(); ctx.globalAlpha *= 0.2 * (1 - 0.6 * air); ctx.fillStyle = "#000"; ctx.beginPath();
-    ctx.ellipse(this.x, gy + this.size * 0.01, this.size * (this.rig.plan === "snake" ? 0.5 : 0.32) * (1 - 0.4 * air), this.size * 0.045 * (1 - 0.4 * air), 0, 0, TAU); ctx.fill(); ctx.restore();
+    // A photograph's shadow is as wide as its picture and a little stronger, so it sits on the ground.
+    const rx = this.photo && this.sheet.ok ? (this.photoBox().w / 256) * this.size * 0.42 : this.size * (this.rig.plan === "snake" ? 0.5 : 0.32);
+    ctx.save(); ctx.globalAlpha *= (this.photo ? 0.28 : 0.2) * (1 - 0.6 * air); ctx.fillStyle = "#000"; ctx.beginPath();
+    ctx.ellipse(this.x, gy + this.size * 0.01, rx * (1 - 0.4 * air), this.size * 0.045 * (1 - 0.4 * air), 0, 0, TAU); ctx.fill(); ctx.restore();
     ctx.save();
     ctx.translate(this.x + jitter, gy - (this.hung ? 0 : this.y));
     ctx.rotate(lean);
@@ -868,7 +911,8 @@ class Character {
     if (this.asleep > 0.6) { // sleepy Zs
       const z = (this.t * 0.5) % 1, b = this.box();
       ctx.save(); ctx.globalAlpha *= Math.sin(Math.PI * z) * 0.9; ctx.fillStyle = "#fff"; ctx.font = `bold ${Math.round(this.size * (0.13 + 0.08 * z))}px system-ui, sans-serif`;
-      ctx.fillText("z", this.x + this.facing * this.size * (0.2 + 0.12 * z), b.top - this.size * (0.12 + 0.25 * z));   // above the nightcap, not across it ctx.restore();
+      ctx.fillText("z", this.x + this.facing * this.size * (0.2 + 0.12 * z), b.top - this.size * (0.12 + 0.25 * z));   // above the nightcap, not across it
+      ctx.restore();
     }
   }
 }
@@ -930,11 +974,12 @@ export class World {
     const oldW = this.W; this.W = W; this.ground = ground;
     this.chars = members.map((m) => {
       const bat = this.rigs && this.rigs[m.id] && this.rigs[m.id].plan === "bat";
-      const size = sizeOf(m) * (bat ? 0.62 : 1), home = bat && roost ? { x: roost.x + m.index * size * 0.55, h: Math.max(size * 0.5, ground(m.d) - roost.y) } : null;
+      const size = sizeOf(m) * (bat ? 0.62 : 1), home = bat && roost && !(this.photos && this.photos.has(m.id)) ? { x: roost.x + m.index * size * 0.55, h: Math.max(size * 0.5, ground(m.d) - roost.y) } : null;
       const spec = { id: m.id, kind: m.kind, move: m.leaderMove || m.move, size, d: m.d, low: m.low * W, high: m.high * W, slot: m.index, spacing: m.spacing * W,
         x: home ? home.x : clamp((m.home + m.spacing * m.index) * W, 0, W), facing: m.index % 2 ? -1 : 1, roost: home };
       const c = old.get(m.id);
-      if (c && c.rig === ((this.rigs && this.rigs[m.id]) || c.rig)) { const rel = c.x / (oldW || W); Object.assign(c, { d: m.d, low: spec.low, high: spec.high, spacing: spec.spacing, roost: home }); c.x = home && !c.airborne && !c.plan ? home.x : rel * W; if (c.plan) c.plan.x = c.plan.back && home ? home.x : (c.plan.x / (oldW || W)) * W; c.resize(size); return c; }
+      // (A photograph's rig is only a stand-in, so it is known by being a photograph.)
+      if (c && (c.photo || c.rig === ((this.rigs && this.rigs[m.id]) || c.rig))) { const rel = c.x / (oldW || W); Object.assign(c, { d: m.d, low: spec.low, high: spec.high, spacing: spec.spacing, roost: home }); c.x = home && !c.airborne && !c.plan ? home.x : rel * W; if (c.plan) c.plan.x = c.plan.back && home ? home.x : (c.plan.x / (oldW || W)) * W; c.resize(size); return c; }
       return new Character(this, spec);
     });
     for (const [i, m] of members.entries()) this.chars[i].leader = m.index ? this.chars.find((c) => c.id === m.leaderId) || null : null;
