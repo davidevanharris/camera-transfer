@@ -195,7 +195,21 @@ final class FavAlbumMatcherTests: XCTestCase {
     func testContestedSeconds() {
         let favorites = [photo("a", base + 0.4), photo("b", base + 100), photo("c", nil)]
         let album = [photo("x", base + 1), photo("y", base + 5000)]
-        XCTAssertEqual(FavAlbumMatcher.contestedSeconds(favorites: favorites, album: album), [Int64(base)])
+        XCTAssertEqual(FavAlbumMatcher.contestedSeconds(favorites: favorites, album: album),
+                       [Int64(base), Int64(base) + 1, Int64(base) + 2])
+    }
+
+    func testABurstAcrossASecondBoundaryIsNotCountedAsAlreadyThere() {
+        // Favorite A at 10.9 s, its non-favorite neighbour B at 11.1 s; only B was shared, and the copy
+        // lost its fraction (11.0 s) and its name. B's second must be read so it competes for the copy.
+        let a = photo("A", base + 10.9)
+        let b = photo("B", base + 11.1, favorite: false)
+        let copy = photo("c", base + 11, 2048, 1536)
+        let seconds = FavAlbumMatcher.contestedSeconds(favorites: [a], album: [copy])
+        XCTAssertTrue(seconds.contains(Int64(base) + 11), "the neighbour's second is read")
+        let loaded = [b].filter { seconds.contains(Int64(($0.created ?? 0).rounded(.down))) }
+        let result = FavAlbumMatcher.match(library: [a] + loaded, album: [copy])
+        XCTAssertEqual(status(result, "A"), .probably)
     }
 
     func testThousandsOfItemsFinishQuickly() {
@@ -310,6 +324,8 @@ private final class FakeFavLibrary: FavAlbumLibrary, @unchecked Sendable {
     var allowed: [String: (add: Bool, remove: Bool)] = [:]
     var memberLists: [String: [String]] = [:]
     var favoritesReads = 0
+    /// Non-favorites in the library, returned by second like PhotoKit would.
+    var otherItems: [FavAlbumItem] = []
 
     init(albums: [FavAlbumAlbum], favorites: [FavAlbumItem], contents: [String: [FavAlbumItem]]) {
         albumList = albums
@@ -327,7 +343,15 @@ private final class FakeFavLibrary: FavAlbumLibrary, @unchecked Sendable {
     func albumItems(_ albumID: String, control: LTRunControl) async throws -> [FavAlbumItem] {
         lock.withLock { albumContents[albumID] ?? [] }
     }
-    func libraryItems(inSeconds seconds: [Int64], excluding: Set<String>, control: LTRunControl) async throws -> [FavAlbumItem] { [] }
+    func libraryItems(inSeconds seconds: [Int64], excluding: Set<String>, control: LTRunControl) async throws -> [FavAlbumItem] {
+        let wanted = Set(seconds)
+        return lock.withLock {
+            otherItems.filter { item in
+                guard let created = item.created, !excluding.contains(item.id) else { return false }
+                return wanted.contains(Int64(created.rounded(.down)))
+            }
+        }
+    }
     func permissions(for albumID: String) async -> (add: Bool, remove: Bool) { lock.withLock { allowed[albumID] ?? (false, false) } }
     func add(_ ids: [String], to albumID: String) async throws -> [String] {
         lock.withLock {
@@ -447,10 +471,46 @@ final class FavAlbumModelTests: XCTestCase {
         XCTAssertEqual(plan.title, "To Add to Trip")
         XCTAssertEqual(plan.adding, [])
         XCTAssertEqual(plan.removing, ["in"])
+        XCTAssertEqual(plan.removingInAlbum, 1)
+        XCTAssertEqual(plan.keeping, 1)
         await model.applyHelper(plan)
         XCTAssertEqual(fake.memberLists["T|To Add to Trip"], ["out"])
+        XCTAssertEqual(model.undo?.message, FavAlbumWording.helperDone(count: 1, album: "Trip"))
         await model.performUndo()
         XCTAssertEqual(Set(fake.memberLists["T|To Add to Trip"] ?? []), ["in", "out"])
+    }
+
+    func testHelperMessageNeverCallsAStillMissingFavoriteNoLongerMissing() async {
+        let fake = library()
+        // From an earlier run: "in" is in Trip now, "maybe1" is still not clearly in it but is not selected.
+        fake.memberLists["T|To Add to Trip"] = ["in", "out", "maybe1"]
+        let model = await checked(fake, album: shared)
+        XCTAssertEqual(model.selection, ["out"])
+        guard let plan = await model.helperPlan() else { return XCTFail("no plan") }
+        XCTAssertEqual(Set(plan.removing), ["in", "maybe1"])
+        XCTAssertEqual(plan.removingInAlbum, 1)
+        let message = FavAlbumWording.updateHelperMessage(adding: plan.adding.count, removingInAlbum: plan.removingInAlbum,
+                                                          removingOther: plan.removing.count - plan.removingInAlbum, album: "Trip")
+        XCTAssertEqual(message, "Takes out 1 already in \u{201C}Trip\u{201D} and 1 not selected now. Photos stay in your library. You can undo it.")
+        XCTAssertFalse(message.contains("no longer missing"))
+    }
+
+    func testHelperMessageWording() {
+        XCTAssertEqual(FavAlbumWording.updateHelperMessage(adding: 5, removingInAlbum: 3, removingOther: 0, album: "Trip"),
+                       "Adds 5 and takes out 3 already in \u{201C}Trip\u{201D}. Photos stay in your library. You can undo it.")
+        XCTAssertEqual(FavAlbumWording.updateHelperMessage(adding: 2, removingInAlbum: 0, removingOther: 50, album: "Trip"),
+                       "Adds 2 and takes out 50 not selected now. Photos stay in your library. You can undo it.")
+    }
+
+    func testABurstAcrossASecondBoundaryIsProbablyOnTheScreen() async {
+        // Favorite A at 10.9 s; only its non-favorite neighbour B (11.1 s) was shared, as a copy stamped
+        // 11.0 s with no name. A must not be hidden as "already there".
+        let fake = FakeFavLibrary(albums: [shared], favorites: [photo("A", base + 10.9)],
+                                  contents: ["S": [photo("c", base + 11, 2048, 1536)]])
+        fake.otherItems = [photo("B", base + 11.1, favorite: false)]
+        let model = await checked(fake, album: shared)
+        XCTAssertEqual(model.probably.map(\.id), ["A"])
+        XCTAssertEqual(model.alreadyIn, 0)
     }
 
     func testHelperAlbumIsCreatedWhenMissing() async {
