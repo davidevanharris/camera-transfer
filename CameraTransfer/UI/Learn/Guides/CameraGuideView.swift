@@ -209,15 +209,7 @@ struct CameraGuideView: View {
             }
             .buttonStyle(.plain)
             if showAllSources {
-                ForEach(guide.sources) { source in
-                    VStack(alignment: .leading, spacing: Spacing.xxs) {
-                        Text(source.kindLabel)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .accessibilityHidden(true)
-                        CameraGuideSourceCitation(source: source, showsKind: true, textStyle: .primary)
-                    }
-                }
+                CameraGuideSourceList(guide: guide)
             }
         }
         .guideCard()

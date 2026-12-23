@@ -52,6 +52,25 @@ struct CameraGuideSourceCitation: View {
     }
 }
 
+/// Every source of a guide with its kind ("Video") above it: the list at the end of a guide.
+struct CameraGuideSourceList: View {
+    let guide: CameraGuide
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            ForEach(guide.sources) { source in
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text(source.kindLabel)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                    CameraGuideSourceCitation(source: source, showsKind: true, textStyle: .primary)
+                }
+            }
+        }
+    }
+}
+
 /// The sources an entry cites, collapsed to "Sources (3)" until tapped.
 struct CameraGuideSourcesText: View {
     let sources: [CameraGuideSource]
