@@ -8,6 +8,10 @@ import Observation
 @MainActor
 @Observable
 final class BestDaysRunner {
+    /// The app's one runner: its queue keeps going after Best Photos is closed (on any tab while the app is in
+    /// front; paused in the background and resumed on return), and the overnight analysis runs days through it.
+    static let shared = BestDaysRunner(model: BestOfDayModel())
+
     let model: BestOfDayModel
     private(set) var queue = BestDayQueue()
     private(set) var records: [BestDayKey: BestDayRecord] = [:]
@@ -30,6 +34,40 @@ final class BestDaysRunner {
     @ObservationIgnored private var loaded = false
     @ObservationIgnored private let calendar = Calendar.current
     private static let writer = DispatchQueue(label: "bestdays.save", qos: .utility)
+
+    // Seams for tests (defaults: Apple Photos and the single-day pipeline).
+    /// Photos on a day in Apple Photos (images only).
+    @ObservationIgnored var countPhotos: @Sendable (Date) -> Int = { CullPhotosLibrary.count(.day($0), excludeFavorites: false) }
+    /// Test seams over the single-day pipeline (nil: the real `BestOfDayModel`).
+    @ObservationIgnored var startDayOverride: ((Date) -> Void)?
+    @ObservationIgnored var signalsOverride: (() -> BestDayRunCheck.Signals)?
+    @ObservationIgnored var picksOverride: (() async -> [CullContentID])?
+    @ObservationIgnored var stopDayOverride: (() -> Void)?
+
+    private func startDay(_ date: Date) {
+        if let startDayOverride { startDayOverride(date) } else { model.start(photos: .day(date)) }
+    }
+
+    private func readSignals() -> BestDayRunCheck.Signals {
+        if let signalsOverride { return signalsOverride() }
+        let session = model.session
+        return BestDayRunCheck.Signals(settled: model.settled, stoppedByUser: model.stoppedByUser,
+                                       sessionRunning: session.isRunning, pausedInBackground: session.pausedInBackground,
+                                       analysingVideos: model.isAnalysingVideos,
+                                       lostSource: !session.hasSession && session.phase == .idle)
+    }
+
+    private func finalPicks() async -> [CullContentID] {
+        if let picksOverride { return await picksOverride() }
+        await model.rank()
+        return model.shown.map(\.id)
+    }
+
+    private func stopDay() {
+        if let stopDayOverride { stopDayOverride() } else { model.stop() }
+    }
+
+    @ObservationIgnored var pollNanoseconds: UInt64 = 500_000_000
 
     init(model: BestOfDayModel, store: BestDayStore = .shared, persistent: Bool = !SampleMode.isActive) {
         self.model = model
@@ -123,20 +161,22 @@ final class BestDaysRunner {
     }
 
     /// Counts photos for the recent window and for remembered days, off the main thread.
-    func countDays() async {
+    /// `refresh`: count the days again (the overnight analysis, so photos added since are seen).
+    func countDays(refresh: Bool = false) async {
         guard persistent, CullPhotosAccess.level.canRead else { return }
         let today = calendar.startOfDay(for: Date())
         var keys = Set((0..<windowDays).compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }.map { BestDayKey($0, calendar: calendar) })
         keys.formUnion(records.keys)
         keys.formUnion(queue.entries.map(\.day))
-        let wanted = keys.filter { counts[$0] == nil }
+        let wanted = refresh ? keys : keys.filter { counts[$0] == nil }
         guard !wanted.isEmpty else { return }
         isCounting = true
         defer { isCounting = false }
         let calendar = self.calendar
+        let counter = countPhotos
         let found = await Task.detached(priority: .userInitiated) { () -> [BestDayKey: Int] in
             var result: [BestDayKey: Int] = [:]
-            for key in wanted { result[key] = CullPhotosLibrary.count(.day(key.date(calendar: calendar)), excludeFavorites: false) }
+            for key in wanted { result[key] = counter(key.date(calendar: calendar)) }
             return result
         }.value
         counts.merge(found) { _, new in new }
@@ -191,13 +231,26 @@ final class BestDaysRunner {
     }
 
     /// Stops the running day; the days after it wait for Resume.
-    func stop() {
+    func stop(reason: String = BestDaysWording.stoppedByYou) {
         guard isActive else { return }
         task?.cancel()
         task = nil
-        queue.stop(reason: BestDaysWording.stoppedByYou)
+        queue.stop(reason: reason)
         saveQueue()
-        model.stop()
+        stopDay()
+    }
+
+    /// Queues days (the overnight analysis) and starts when nothing is running. Finished days that are up to
+    /// date are not queued again.
+    func enqueue(_ days: [BestDayKey]) {
+        let runnable = days.filter { day in
+            if case .done(.upToDate) = state(of: day) { return false }
+            return true
+        }
+        guard !runnable.isEmpty else { return }
+        queue.add(runnable)
+        saveQueue()
+        startIfIdle()
     }
 
     /// Best Photos is closing: the running day is stopped (its analysis so far is cached), the rest wait.
@@ -234,21 +287,20 @@ final class BestDaysRunner {
             guard queue.begin(day) else { return }
             saveQueue()
             let date = day.date(calendar: calendar)
-            let count = await Task.detached(priority: .userInitiated) {
-                CullPhotosLibrary.count(.day(date), excludeFavorites: false)
-            }.value
+            let counter = countPhotos
+            let count = await Task.detached(priority: .userInitiated) { counter(date) }.value
             guard !Task.isCancelled else { return }
             counts[day] = count
-            model.start(photos: .day(date))
+            startDay(date)
             let outcome = await waitForOutcome()
             // Stop and closing update the queue themselves.
             guard !Task.isCancelled else { return }
             switch outcome {
             case .done:
                 // The last ranking, from everything analysed (a pause in the background can leave an older one).
-                await model.rank()
+                let picks = await finalPicks()
                 let record = BestDayRecord(day: day, ranAt: Date(), analysisVersion: FrameAnalysis.currentVersion,
-                                           photoCount: count, picks: BestDayRecord.photosPicks(model.shown.map(\.id)))
+                                           photoCount: count, picks: BestDayRecord.photosPicks(picks))
                 queue.finish(day)
                 records[day] = record
                 if persistent {
@@ -274,13 +326,8 @@ final class BestDaysRunner {
     /// Waits for the single-day pipeline to finish, stop or fail.
     private func waitForOutcome() async -> BestDayRunCheck.Outcome {
         while !Task.isCancelled {
-            try? await Task.sleep(nanoseconds: 500_000_000)
-            let session = model.session
-            let signals = BestDayRunCheck.Signals(settled: model.settled, stoppedByUser: model.stoppedByUser,
-                                                  sessionRunning: session.isRunning, pausedInBackground: session.pausedInBackground,
-                                                  analysingVideos: model.isAnalysingVideos,
-                                                  lostSource: !session.hasSession && session.phase == .idle)
-            let outcome = BestDayRunCheck.outcome(signals)
+            try? await Task.sleep(nanoseconds: pollNanoseconds)
+            let outcome = BestDayRunCheck.outcome(readSignals())
             if outcome != .keepWaiting { return outcome }
         }
         return .keepWaiting

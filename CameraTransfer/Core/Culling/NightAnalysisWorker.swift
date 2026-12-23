@@ -29,6 +29,8 @@ struct NightAnalysisWorker: NightWorking {
     var decisions: CullDecisionStore = .shared
     var analyzer: FrameAnalyzing = VisionFrameAnalyzer()
     var calendar: Calendar = .current
+    /// Best Photos days through the Best Photos queue (nil in tests that only check Cull).
+    var bestPhotos: NightBestPhotosRunning? = NightBestPhotosAdapter()
     var log: @Sendable (String) -> Void = { ImportLog.shared.append("Overnight analysis: " + $0) }
 
     /// Photos analysed tonight (shared by the stop check and the batches).
@@ -98,6 +100,21 @@ struct NightAnalysisWorker: NightWorking {
                 if let reason = outcome.stopped { summary.stopReason = reason }
             }
             if summary.stopReason != nil { break }
+        }
+        // Best Photos: the recent days through its own queue and store, so they show their checkmark and open
+        // at once. Not after the night was stopped; the photo budget does not apply (most photos are analysed
+        // above, what is left is ranking and videos).
+        if let bestPhotos, summary.stopReason == nil || summary.stopReason == .budget {
+            let bestStop: @Sendable () -> NightStopReason? = {
+                if let reason = shouldStop() { return reason }
+                let info = ProcessInfo.processInfo
+                return NightConditions.stopReason(expired: false, lowPower: info.isLowPowerModeEnabled,
+                                                  thermal: NightConditions.thermal(info.thermalState),
+                                                  analysedTonight: 0, enabled: true)
+            }
+            let outcome = await bestPhotos.runRecentDays(shouldStop: bestStop)
+            summary.bestDays = outcome.finished
+            if let reason = outcome.stopped { summary.stopReason = reason }
         }
         summary.analysed = tonight.count
         summary.finishedAt = Date()
@@ -213,5 +230,55 @@ struct NightAnalysisWorker: NightWorking {
         }
         if Task.isCancelled { return (analysed, .expired) }
         return (analysed, nil)
+    }
+}
+
+/// Runs Best Photos days overnight (a fake in tests).
+protocol NightBestPhotosRunning: Sendable {
+    func runRecentDays(shouldStop: @escaping @Sendable () -> NightStopReason?) async -> (finished: Int, stopped: NightStopReason?)
+}
+
+/// The Best Photos part of the night: the recent days that need it go into the app's Best Photos queue
+/// (`BestDaysRunner.shared`, saved in `BestDayStore`), which runs them one at a time through the same pipeline as
+/// the screen and saves each finished day's picks. Stopped cleanly when the night ends; the day comes back
+/// stopped and runs again next time (or with Resume).
+struct NightBestPhotosAdapter: NightBestPhotosRunning {
+    func runRecentDays(shouldStop: @escaping @Sendable () -> NightStopReason?) async -> (finished: Int, stopped: NightStopReason?) {
+        await NightBestPhotosAdapter.run(runner: BestDaysRunner.shared, now: Date(), shouldStop: shouldStop)
+    }
+
+    @MainActor
+    static func run(runner: BestDaysRunner, now: Date, calendar: Calendar = .current,
+                    shouldStop: @escaping @Sendable () -> NightStopReason?) async -> (finished: Int, stopped: NightStopReason?) {
+        await runner.load()
+        await runner.countDays(refresh: true)
+        let days = NightPlanner.bestDays(now: now, calendar: calendar, counts: runner.counts, records: runner.records,
+                                         queue: runner.queue)
+        guard !days.isEmpty else { return (0, nil) }
+        let started = Date()
+        // No continued-task UI or Live Activity for work iOS itself started in the background.
+        let session = runner.model.session
+        let makeWork = session.makeBackgroundWork
+        session.makeBackgroundWork = { nil }
+        defer { session.makeBackgroundWork = makeWork }
+        runner.enqueue(days)
+        var stopped: NightStopReason?
+        while true {
+            if let reason = shouldStop() {
+                stopped = reason
+                runner.stop(reason: BestDaysWording.notFinishedOvernight)
+                break
+            }
+            let pending = days.contains { day in
+                switch runner.queue.status(of: day) {
+                case .waiting?, .running?: return true
+                default: return false
+                }
+            }
+            if !pending || !runner.isActive { break }
+            try? await Task.sleep(nanoseconds: runner.pollNanoseconds)
+        }
+        let finished = days.filter { (runner.records[$0]?.ranAt ?? .distantPast) >= started }.count
+        return (finished, stopped)
     }
 }

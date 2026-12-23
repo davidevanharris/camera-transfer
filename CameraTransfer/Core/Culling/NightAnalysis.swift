@@ -82,6 +82,28 @@ enum NightPlanner {
         return units
     }
 
+    /// Best Photos days to run tonight through the Best Photos queue (BestDaysRunner, BestDayStore): recent days
+    /// with photos that are not done, were stopped or failed, are waiting, or are done but out of date (photos
+    /// added, or an older analysis). Oldest first, as the queue runs them. A day running now is left to run.
+    static func bestDays(now: Date, calendar: Calendar = .current, recentDays: Int = NightPlanner.recentDays,
+                         counts: [BestDayKey: Int], records: [BestDayKey: BestDayRecord], queue: BestDayQueue,
+                         currentVersion: Int = FrameAnalysis.currentVersion) -> [BestDayKey] {
+        let today = calendar.startOfDay(for: now)
+        var result: [BestDayKey] = []
+        for offset in 0..<max(0, recentDays) {
+            guard let date = calendar.date(byAdding: .day, value: -offset, to: today) else { continue }
+            let day = BestDayKey(date, calendar: calendar)
+            guard let count = counts[day], count > 0 else { continue }
+            let state = BestDayRowState.of(status: queue.status(of: day), record: records[day], currentCount: count,
+                                           currentVersion: currentVersion)
+            switch state {
+            case .running, .done(.upToDate): continue
+            case .notRun, .waiting, .stopped, .failed, .done(.newPhotos), .done(.analysisChanged): result.append(day)
+            }
+        }
+        return result.sorted()
+    }
+
     /// The start of the next day after `date` (local time): the earliest time the next run is asked for.
     static func nextMidnight(after date: Date, calendar: Calendar = .current) -> Date {
         let start = calendar.startOfDay(for: date)
@@ -137,9 +159,12 @@ struct NightRunSummary: Codable, Equatable, Sendable {
     var days = 0
     /// Photos in those culls and days that are ready to review.
     var photosToReview = 0
+    /// Best Photos days finished tonight (their picks are saved; they open at once with a checkmark).
+    var bestDays = 0
     var stopReason: NightStopReason?
 
-    var hasSomethingNew: Bool { analysed > 0 && (sessions > 0 || days > 0) }
+    var hasNewCull: Bool { analysed > 0 && (sessions > 0 || days > 0) }
+    var hasSomethingNew: Bool { hasNewCull || bestDays > 0 }
 }
 
 /// Saved between nights: the last run and the days already done. Culling/night.json.
@@ -229,18 +254,21 @@ enum NightReminder {
 
     static let title = "Ready to review"
 
-    /// "Cull is ready: 3 days, 412 photos to review. Best Photos is ready for those days too."
+    /// "Cull is ready: 3 days, 412 photos to review. Best Photos is ready for 3 days."
     static func body(_ summary: NightRunSummary, locale: Locale = .current) -> String? {
         guard summary.hasSomethingNew else { return nil }
-        var parts: [String] = []
-        if summary.sessions > 0 { parts.append(CullContinueWording.count(summary.sessions, "unfinished cull", locale)) }
-        if summary.days > 0 { parts.append(CullContinueWording.count(summary.days, "day", locale)) }
-        let photos = CullContinueWording.count(summary.photosToReview, "photo", locale)
-        var text = "Cull is ready: " + parts.joined(separator: " and ") + ", " + photos + " to review."
-        if summary.days > 0 {
-            text += summary.days == 1 ? " Best Photos is ready for that day too." : " Best Photos is ready for those days too."
+        var sentences: [String] = []
+        if summary.hasNewCull {
+            var parts: [String] = []
+            if summary.sessions > 0 { parts.append(CullContinueWording.count(summary.sessions, "unfinished cull", locale)) }
+            if summary.days > 0 { parts.append(CullContinueWording.count(summary.days, "day", locale)) }
+            let photos = CullContinueWording.count(summary.photosToReview, "photo", locale)
+            sentences.append("Cull is ready: " + parts.joined(separator: " and ") + ", " + photos + " to review.")
         }
-        return text
+        if summary.bestDays > 0 {
+            sentences.append("Best Photos is ready for " + CullContinueWording.count(summary.bestDays, "day", locale) + ".")
+        }
+        return sentences.joined(separator: " ")
     }
 
     /// The in-app switch "Tell me when photos are ready to review": shown when the person has not been asked
@@ -287,6 +315,9 @@ enum NightAnalysisWording {
             text = when + ": nothing new to analyze."
         } else {
             text = when + ": analyzed " + CullContinueWording.count(summary.analysed, "photo", locale) + "."
+        }
+        if summary.bestDays > 0 {
+            text += " Best Photos: " + CullContinueWording.count(summary.bestDays, "day", locale) + " ready."
         }
         switch summary.stopReason {
         case .expired?: text += " iOS ended it early; it continues next time."
