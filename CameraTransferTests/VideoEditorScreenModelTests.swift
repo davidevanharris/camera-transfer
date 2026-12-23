@@ -52,6 +52,31 @@ final class VideoEditorScreenModelTests: XCTestCase {
         XCTAssertEqual(model.project.clips.count, 3)
     }
 
+    func testDuplicateWhileEditsAreUnsavedCopiesWhatIsOnScreen() throws {
+        let model = makeModel()
+        let store = EditorProjectStore(root: root)
+        let originalID = model.project.id
+        model.playhead = t(5)
+        model.blade()
+        XCTAssertEqual(model.project.clips.count, 3)
+        // The autosave waits a second; duplicating before then must not copy the older state.
+        let copy = try model.duplicateProject(title: "Model Copy")
+
+        XCTAssertNotEqual(copy.id, originalID)
+        XCTAssertEqual(try store.load(copy.id).clips.count, 3, "the copy includes the edit not yet autosaved")
+        XCTAssertEqual(try store.load(copy.id).title, "Model Copy")
+        XCTAssertEqual(try store.load(originalID).clips.count, 3, "the open project keeps its edit")
+        XCTAssertEqual(model.project.id, originalID, "the editor keeps editing the original, not the copy")
+        XCTAssertEqual(model.project.title, "Model")
+        XCTAssertEqual(Set(store.list().map(\.id)), [originalID, copy.id])
+
+        // Later edits change only the original.
+        model.undo()
+        model.close()
+        XCTAssertEqual(try store.load(originalID).clips.count, 2)
+        XCTAssertEqual(try store.load(copy.id).clips.count, 3, "the copy is its own project")
+    }
+
     func testDragTrimIsOneUndoStepWithSnapping() {
         let model = makeModel()
         let a = model.project.clips[0].id

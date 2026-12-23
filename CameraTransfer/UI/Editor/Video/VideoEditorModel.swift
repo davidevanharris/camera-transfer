@@ -285,6 +285,16 @@ final class VideoEditorModel {
         autosaver.flush()
     }
 
+    /// Projects… ▸ Duplicate on the open project: the copy is made from what is on screen now, including
+    /// edits the autosave has not written yet. The open project stays as it is (and is saved at once, as
+    /// the autosave would a moment later); the editor keeps editing it, not the copy.
+    @discardableResult
+    func duplicateProject(title: String) throws -> EditorProject {
+        autosaver.schedule(project)
+        autosaver.flush()
+        return try store.duplicate(project, title: title)
+    }
+
     // MARK: Playback
 
     func rebuild(immediately: Bool = false) {
