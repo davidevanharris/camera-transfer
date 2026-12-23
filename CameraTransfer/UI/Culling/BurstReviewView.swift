@@ -46,6 +46,7 @@ struct BurstReviewView: View {
     private var experimentalComposite: Bool { experimentalCompositeSwitch && diagnostics }
     @State private var compositeBurst: GroupCompositeTarget?
     @State private var clipBurst: GroupCompositeTarget?
+    @State private var liveBurst: GroupCompositeTarget?
     /// The photo editor (non-destructive; opens Photos items and files kept in this app).
     @State private var editing: CullEditRequest?
     @State private var nearby: NearbyPhotosTarget?
@@ -218,6 +219,9 @@ struct BurstReviewView: View {
         }
         .sheet(item: $clipBurst) { target in
             BurstVideoSheet(model: model, burstID: target.id)
+        }
+        .sheet(item: $liveBurst) { target in
+            BurstLivePhotoSheet(model: model, burstID: target.id)
         }
         .sheet(isPresented: $showDetails) {
             if let current {
@@ -912,6 +916,12 @@ struct BurstReviewView: View {
                         Label("Burst to Video\u{2026}", systemImage: "film.stack")
                     }
                     .disabled(burst.count < 2)
+                    Button {
+                        presentAfterMenu { liveBurst = GroupCompositeTarget(id: burst.id) }
+                    } label: {
+                        Label("Make Live Photo\u{2026}", systemImage: "livephoto")
+                    }
+                    .disabled(burst.count < LivePhotoPlan.minimumFrames)
                     Button {
                         if let burst = self.burst { model.mergeWithPrevious(burst) }
                     } label: {
