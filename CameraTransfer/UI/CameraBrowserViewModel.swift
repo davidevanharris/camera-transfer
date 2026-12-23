@@ -38,6 +38,9 @@ final class CameraBrowserViewModel: AutoTransferHost {
     let camera: CameraModel
 
     var connection: ConnectionState = .idle
+    /// The last connect failed because the camera could not be reached at all: Local Network access
+    /// may be off, so the error offers Open Settings.
+    var failureMayBeLocalNetwork = false
     /// The step currently running while connecting (shown under the Connect button).
     var stage: String?
     var cameraInfo: CameraDeviceInfo?
@@ -265,6 +268,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
             return
         }
         connection = .connecting
+        failureMayBeLocalNetwork = false
         selection = []
         downloadedIDs = store.downloadedIDs(for: camera)
         connectTask = Task {
@@ -290,6 +294,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
                 self.appendLog("Failed: \(message)")
                 self.setStage(nil)
                 self.photos = []
+                self.failureMayBeLocalNetwork = CameraError.mayBeLocalNetworkPermission(error)
                 self.connection = .failed(message)
                 self.stopBatteryRefresh()
             }

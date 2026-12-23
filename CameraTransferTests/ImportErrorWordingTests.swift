@@ -20,6 +20,20 @@ final class ImportErrorWordingTests: XCTestCase {
 
         let unreachable = CameraError.userMessage(for: URLError(.timedOut), baseURL: nil)
         XCTAssertTrue(unreachable.hasPrefix("Can\u{2019}t reach the camera."), unreachable)
+        XCTAssertTrue(unreachable.contains("Local Network access may be off"), "honest: a guess, not a fact")
+    }
+
+    /// Open Settings is offered only when the camera could not be reached at all.
+    func testOpenSettingsOnlyWhenLocalNetworkIsAPlausibleCause() {
+        for code in [URLError.Code.timedOut, .cannotConnectToHost, .notConnectedToInternet, .cannotFindHost] {
+            XCTAssertTrue(CameraError.mayBeLocalNetworkPermission(URLError(code)), "\(code)")
+        }
+        XCTAssertTrue(CameraError.mayBeLocalNetworkPermission(DJIDatalinkError.noHandshake))
+        XCTAssertFalse(CameraError.mayBeLocalNetworkPermission(URLError(.cancelled)))
+        XCTAssertFalse(CameraError.mayBeLocalNetworkPermission(URLError(.badServerResponse)))
+        XCTAssertFalse(CameraError.mayBeLocalNetworkPermission(CameraError.httpStatus(503, "/v1/photos")), "the camera answered")
+        XCTAssertFalse(CameraError.mayBeLocalNetworkPermission(CameraError.badResponse("x")))
+        XCTAssertFalse(CameraError.mayBeLocalNetworkPermission(DJIDatalinkError.listUnanswered))
     }
 
     func testImportMessagesSaySomethingIsSafe() {
