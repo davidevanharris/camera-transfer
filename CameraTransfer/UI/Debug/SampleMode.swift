@@ -89,6 +89,8 @@ enum SampleScreen: String, CaseIterable {
     case cullFinish = "cull-finish"
     case cullLastLook = "cull-last-look"
     case cullBurstVideo = "cull-burst-video"
+    /// Make Live Photo: the suggested key photo, waiting for "Use This Photo".
+    case cullLivePhoto = "cull-live-photo"
     case cullFamilyPicks = "cull-family-picks"
     case cullSharedAlbum = "cull-shared-album"
     case cullTuning = "cull-tuning"
@@ -389,7 +391,7 @@ enum SampleData {
             app.importer.extraProviders = [SampleImportedProvider()]
             app.importer.useExtraSource(SampleScanSource(mode: .complete))
             app.importRoute = app.importer.currentSourceID.map(ImportRoute.source)
-        case .cullFinish, .cullLastLook, .cullBurstVideo, .cullFamilyPicks, .cullSharedAlbum, .cullTuning, .cullShortcuts:
+        case .cullFinish, .cullLastLook, .cullBurstVideo, .cullLivePhoto, .cullFamilyPicks, .cullSharedAlbum, .cullTuning, .cullShortcuts:
             app.selectedTab = .cull
             // Last Look marks photos as rejected: its own card, so other scenes' decisions stay clean.
             let folder: URL?
@@ -751,7 +753,7 @@ struct SampleScreenHost: View {
         case .importCardStatus, .importCheckFormat, .importBackup, .importAdjustTime, .importMatchLocations, .importFilter,
              .importRename, .importPreview, .importReport, .importNoCard:
             ImportSamples.view(screen, app: app)
-        case .cullFinish, .cullLastLook, .cullBurstVideo, .cullFamilyPicks, .cullSharedAlbum, .cullTuning, .cullShortcuts:
+        case .cullFinish, .cullLastLook, .cullBurstVideo, .cullLivePhoto, .cullFamilyPicks, .cullSharedAlbum, .cullTuning, .cullShortcuts:
             CullSamples.view(screen, app: app)
         case .bestPhotos, .printPicks, .wildlifeLog, .shareFlow, .shareReview, .captionDrafts:
             CollectionsSamples.view(screen)
