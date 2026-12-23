@@ -11,14 +11,14 @@ on:
     inputs:
       runner:
         description: "Runner label (GitHub-hosted Mac by default)"
-        default: macos-latest
+        default: macos-26
 # On each branch a new push replaces the build that is running. Runs on a GitHub-hosted Mac, so it does not load the shared Mac runner.
 concurrency:
   group: weather-frog-build-${{ github.ref }}-${{ inputs.runner || 'push' }}
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     # xcodebuild sometimes never exits after the last test; without a limit that would hold the job for six hours.
     timeout-minutes: 45
     defaults:
