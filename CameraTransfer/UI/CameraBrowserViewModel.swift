@@ -69,8 +69,11 @@ final class CameraBrowserViewModel: AutoTransferHost {
     var isDownloading = false
     var currentFileName: String?
     var currentFileProgress: Double = 0
+    /// Photos done and the photos of the whole Import (a RAW+JPEG pair is one photo; the total stays
+    /// the same across a pause in the background).
     var completedCount = 0
     var totalCount = 0
+    @ObservationIgnored private var photoProgress = WirelessPhotoCount.Progress()
     var downloadErrors: [String] = []
     /// Not problems: pairs in Photos whose RAW check is still to come after the download ended.
     var downloadNotes: [String] = []
@@ -180,6 +183,12 @@ final class CameraBrowserViewModel: AutoTransferHost {
         return newPhotos.filter { $0.kind == kind }
     }
 
+    /// Photos (a RAW+JPEG pair is one) the screen counts.
+    var newPhotoCount: Int { WirelessPhotoCount.photos(newPhotos) }
+    var photoCountOnCamera: Int { WirelessPhotoCount.photos(photos) }
+    var importCandidateCount: Int { WirelessPhotoCount.photos(importCandidates) }
+    var selectedPhotoCount: Int { WirelessPhotoCount.photos(photos.filter { selection.contains($0.id) }) }
+
     /// The files Import would take now (the selection while selecting).
     var filesToImport: [RemotePhoto] {
         isSelecting ? photos.filter { selection.contains($0.id) && !isWaitingForPhotos($0) } : importCandidates
@@ -209,6 +218,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
     /// While the filter limits Import to one kind: what stays on the camera.
     var importLimitedLine: String? {
         guard !isSelecting, let kind = filter.kind else { return nil }
+        // Counted in files: under the JPEG filter, a pair's RAW is what stays.
         return WirelessImportPlanText.limitedLine(kind: kind, left: newPhotos.count - importCandidates.count)
     }
 
@@ -841,7 +851,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
                 let items = WirelessResume.items(wanted: wanted, new: self.newPhotos)
                 self.appendLog("Continuing the paused download: \(PhotosWording.items(items.count)) still to do.")
                 if !items.isEmpty || self.pendingCount > 0 {
-                    self.startDownloads(items)
+                    self.startDownloads(items, continuing: true)
                     self.backgroundNotice = WirelessDownloadWording.continued
                 } else {
                     self.resumeIDs = []
@@ -855,13 +865,17 @@ final class CameraBrowserViewModel: AutoTransferHost {
         }
     }
 
-    private func startDownloads(_ items: [RemotePhoto]) {
+    private func startDownloads(_ items: [RemotePhoto], continuing: Bool = false) {
         let hasPending = pendingCount > 0
         guard !isDownloading, !isFinishingPending, !autoTransfer.isRunning, let client, !items.isEmpty || hasPending else { return }
         isDownloading = true
         KeepAwake.begin(.wirelessDownload)
-        totalCount = items.count
-        completedCount = 0
+        let camera = self.camera
+        let plan = WirelessDestination.plan(for: camera)
+        let units = WirelessUnit.group(items)
+        photoProgress.start(photos: units.count, continuing: continuing)
+        totalCount = photoProgress.total
+        completedCount = photoProgress.done
         currentFileProgress = 0
         currentFileName = nil
         downloadErrors = []
@@ -874,9 +888,6 @@ final class CameraBrowserViewModel: AutoTransferHost {
         pausedForBackground = false
         resumeIDs = Set(items.map(\.id))
 
-        let camera = self.camera
-        let plan = WirelessDestination.plan(for: camera)
-        let units = WirelessUnit.group(items)
         let transfer = self.transfer
         // Until iOS ends the background time, a locked phone keeps downloading; then it pauses cleanly.
         downloadBackground.begin("CameraTransfer.\(camera.rawValue).download")
@@ -928,7 +939,8 @@ final class CameraBrowserViewModel: AutoTransferHost {
                     self.downloadEstimate?.dropped(files: unit.files.map(\.id), at: Date())
                     if let note = result.note { self.downloadErrors.append(note) }
                     self.refreshDeliveryState()
-                    self.completedCount += unit.files.count
+                    if result.outcome != .cancelled { self.photoProgress.finishedOne() }
+                    self.completedCount = self.photoProgress.done
                     self.currentFileProgress = 0
                     LiveActivityKeepAwake.report(.wirelessDownload, done: self.completedCount, total: self.totalCount, phase: self.currentFileName)
                 })

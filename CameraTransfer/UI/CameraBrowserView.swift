@@ -437,8 +437,9 @@ struct CameraBrowserView: View {
     }
 
     private func filterCount(oneLine: Bool) -> some View {
-        let headline = model.newPhotos.isEmpty ? "Nothing new" : "\(model.newPhotos.count) new"
-        let rest = "of \(model.photos.count) on the camera"
+        // Photos, as Import counts them (a RAW+JPEG pair is one).
+        let headline = model.newPhotos.isEmpty ? "Nothing new" : "\(model.newPhotoCount) new"
+        let rest = "of \(model.photoCountOnCamera) on the camera"
         return Group {
             if oneLine {
                 HStack(alignment: .firstTextBaseline) {
@@ -529,7 +530,8 @@ struct CameraBrowserView: View {
                 Banner(kind: .warning, title: "Check the camera's clock", message: warning.message,
                        onDismiss: { model.clockWarning = nil })
             }
-            if !model.downloadErrors.isEmpty || !model.downloadNotes.isEmpty {
+            // Shown once the import has ended: while it runs, items still on their way are no problems.
+            if !model.isDownloading && (!model.downloadErrors.isEmpty || !model.downloadNotes.isEmpty) {
                 errorList
             }
             photoGrid
@@ -657,7 +659,7 @@ struct CameraBrowserView: View {
                 destinationMenu
                 HStack(spacing: Spacing.m) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(model.isSelecting ? "\(model.selection.count) selected" : "\(model.importCandidates.count) new")
+                        Text(model.isSelecting ? "\(model.selectedPhotoCount) selected" : "\(model.importCandidateCount) new")
                             .font(.subheadline.weight(.semibold))
                             .monospacedDigit()
                             .lineLimit(1)
@@ -675,7 +677,7 @@ struct CameraBrowserView: View {
                         Button {
                             download(.selected)
                         } label: {
-                            Label(downloadTitle(model.selection.count), systemImage: "arrow.down.circle.fill")
+                            Label(downloadTitle(model.selectedPhotoCount), systemImage: "arrow.down.circle.fill")
                                 .lineLimit(1)
                                 .fixedSize()
                         }
@@ -685,7 +687,7 @@ struct CameraBrowserView: View {
                         Button {
                             download(.allNew)
                         } label: {
-                            Label(downloadTitle(model.importCandidates.count), systemImage: "arrow.down.circle.fill")
+                            Label(downloadTitle(model.importCandidateCount, kind: model.filter.kind), systemImage: "arrow.down.circle.fill")
                                 .lineLimit(1)
                                 .fixedSize()
                         }
@@ -735,10 +737,10 @@ extension CameraBrowserView {
         .padding(.top, Spacing.xs)
     }
 
-    /// "Import 18" when the photos go to Photos, "Download 18" when they stay in the app.
-    func downloadTitle(_ count: Int) -> String {
-        let verb = destination.destination == .photos ? "Import" : "Download"
-        return count > 0 ? "\(verb) \(count)" : verb
+    /// "Import 18" when the photos go to Photos, "Download 18" when they stay in the app; "Import 18
+    /// JPEGs" while the filter limits Import to one kind. Counts photos (a RAW+JPEG pair is one).
+    func downloadTitle(_ count: Int, kind: FileKind? = nil) -> String {
+        WirelessPhotoCount.buttonTitle(verb: destination.destination == .photos ? "Import" : "Download", count: count, kind: kind)
     }
 }
 

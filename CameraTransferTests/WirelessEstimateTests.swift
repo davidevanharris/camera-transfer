@@ -142,7 +142,7 @@ final class WirelessEstimateTests: XCTestCase {
         let files = [file("R1.JPG", size: 12_000_000), file("R1.DNG"), file("R2.JPG", size: 12_000_000), file("R2.DNG")]
         let sizes = WirelessSizeGuess(listed: files, remembered: [.raw: 30_000_000])
         let all = WirelessImportPlanText.cost(of: files, sizes: sizes, bytesPerSecond: 1_000_000)
-        XCTAssertEqual(WirelessImportPlanText.line(all), "4 files \u{00B7} about 84 MB \u{00B7} about 1 min")
+        XCTAssertEqual(WirelessImportPlanText.line(all), "2 photos (RAW + JPEG) \u{00B7} about 84 MB \u{00B7} about 1 min")
         let jpegs = try XCTUnwrap(WirelessImportPlanText.jpegOnly(of: files))
         XCTAssertEqual(jpegs.map(\.filename), ["R1.JPG", "R2.JPG"])
         let jpegCost = WirelessImportPlanText.cost(of: jpegs, sizes: sizes, bytesPerSecond: 1_000_000)
@@ -153,7 +153,7 @@ final class WirelessEstimateTests: XCTestCase {
     func testPlanLineInGigabytesAndHours() {
         let files = (1...436).map { file("R\($0).JPG", size: 22_500_000) }
         let cost = WirelessImportPlanText.cost(of: files, sizes: WirelessSizeGuess(listed: files), bytesPerSecond: 2_000_000)
-        XCTAssertEqual(WirelessImportPlanText.line(cost), "436 files \u{00B7} 9.8 GB \u{00B7} about 1 h 20 min")
+        XCTAssertEqual(WirelessImportPlanText.line(cost), "436 photos \u{00B7} 9.8 GB \u{00B7} about 1 h 20 min")
         XCTAssertNil(WirelessImportPlanText.line(WirelessImportPlanText.cost(of: [], sizes: WirelessSizeGuess(), bytesPerSecond: 1)))
     }
 
@@ -206,18 +206,54 @@ final class WirelessEstimateTests: XCTestCase {
         model.photos = [file("P1.JPG", size: 10_000_000), file("P1.ORF", size: 20_000_000),
                         file("P2.JPG", size: 10_000_000), file("P2.ORF", size: 20_000_000)]
         XCTAssertEqual(model.importCandidates.count, 4)
+        XCTAssertEqual(model.importCandidateCount, 2, "two pairs are two photos")
+        XCTAssertEqual(model.newPhotoCount, 2)
+        XCTAssertEqual(model.photoCountOnCamera, 2)
         XCTAssertNil(model.importLimitedLine)
         let plan = model.importPlan(for: model.filesToImport)
-        XCTAssertEqual(plan.line, "4 files \u{00B7} 60 MB \u{00B7} under a minute")
+        XCTAssertEqual(plan.line, "2 photos (RAW + JPEG) \u{00B7} 60 MB \u{00B7} under a minute")
         XCTAssertEqual(plan.jpegOnly, "JPEG only: 20 MB \u{00B7} under a minute. RAWs stay on the camera.")
         // Nothing changes until the JPEG Only tap (which sets the filter).
         model.filter = .jpeg
         XCTAssertEqual(model.importCandidates.map(\.filename), ["P1.JPG", "P2.JPG"])
+        XCTAssertEqual(model.importCandidateCount, 2)
+        XCTAssertEqual(model.importPlan(for: model.filesToImport).line, "2 photos \u{00B7} 20 MB \u{00B7} under a minute")
         XCTAssertEqual(model.importLimitedLine, "Only JPEG files are imported. 2 other new files stay on the camera.")
         XCTAssertEqual(model.newPhotos.count, 4, "the RAWs stay new")
         XCTAssertNil(model.importPlan(for: model.filesToImport).jpegOnly)
         model.filter = .all
         XCTAssertEqual(model.importCandidates.count, 4)
+    }
+
+    // MARK: Counting photos
+
+    func testCountsArePhotosWithPairsAsOne() {
+        let files = [file("R1.JPG"), file("R1.DNG"), file("R2.JPG"), file("R3.DNG"), file("R4.MOV")]
+        XCTAssertEqual(WirelessPhotoCount.photos(files), 4, "pair, JPEG, lone RAW, video")
+        XCTAssertEqual(WirelessPhotoCount.phrase(photos: 218, pairs: 218, videos: 0), "218 photos (RAW + JPEG)")
+        XCTAssertEqual(WirelessPhotoCount.phrase(photos: 218, pairs: 150, videos: 0), "218 photos (150 RAW + JPEG)")
+        XCTAssertEqual(WirelessPhotoCount.phrase(photos: 5, pairs: 0, videos: 1), "5 items")
+        XCTAssertEqual(WirelessPhotoCount.buttonTitle(verb: "Import", count: 218, kind: nil), "Import 218")
+        XCTAssertEqual(WirelessPhotoCount.buttonTitle(verb: "Import", count: 218, kind: .jpeg), "Import 218 JPEGs")
+        XCTAssertEqual(WirelessPhotoCount.buttonTitle(verb: "Download", count: 1, kind: .raw), "Download 1 RAW")
+        XCTAssertEqual(WirelessPhotoCount.buttonTitle(verb: "Import", count: 0, kind: .jpeg), "Import")
+    }
+
+    /// "29 of 422" after a pause came from rebuilding the total from what was left: it stays 218.
+    func testTheTotalStaysTheSameAcrossAPause() {
+        var progress = WirelessPhotoCount.Progress()
+        progress.start(photos: 218, continuing: false)
+        for _ in 0..<29 { progress.finishedOne() }
+        // Paused in the background; the continued run has the 189 still to do.
+        progress.start(photos: 189, continuing: true)
+        XCTAssertEqual(progress.total, 218)
+        XCTAssertEqual(progress.done, 29)
+        progress.finishedOne()
+        XCTAssertEqual(progress.done, 30)
+        // A new Import starts again from zero.
+        progress.start(photos: 10, continuing: false)
+        XCTAssertEqual(progress.total, 10)
+        XCTAssertEqual(progress.done, 0)
     }
 
     // MARK: Problem list wording

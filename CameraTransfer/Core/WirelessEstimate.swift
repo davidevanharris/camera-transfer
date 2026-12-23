@@ -240,6 +240,10 @@ enum WirelessImportPlanText {
 
     struct Cost: Equatable, Sendable {
         var files: Int
+        /// Photos as Import counts them (a RAW+JPEG pair is one photo; a video is one item).
+        var photos: Int = 0
+        var pairs: Int = 0
+        var videos: Int = 0
         var bytes: Double
         /// Some sizes are guesses (the camera did not list them).
         var sizeIsGuess: Bool
@@ -249,14 +253,16 @@ enum WirelessImportPlanText {
     static func cost(of files: [RemotePhoto], sizes: WirelessSizeGuess, bytesPerSecond: Double) -> Cost {
         let bytes = files.reduce(0) { $0 + sizes.size(of: $1) }
         let rate = bytesPerSecond > 0 ? bytesPerSecond : defaultBytesPerSecond
-        return Cost(files: files.count, bytes: bytes, sizeIsGuess: files.contains(where: sizes.isGuess), seconds: bytes / rate)
+        let units = WirelessUnit.group(files)
+        return Cost(files: files.count, photos: units.count, pairs: units.filter { $0.raw != nil }.count,
+                    videos: units.filter(\.isVideo).count,
+                    bytes: bytes, sizeIsGuess: files.contains(where: sizes.isGuess), seconds: bytes / rate)
     }
 
-    /// "436 files · 9.8 GB · about 25 min" ("about 9.8 GB" when sizes are guessed).
+    /// "218 photos (RAW + JPEG) · 9.8 GB · about 25 min" ("about 9.8 GB" when sizes are guessed).
     static func line(_ cost: Cost) -> String? {
         guard cost.files > 0 else { return nil }
-        let files = cost.files == 1 ? "1 file" : "\(cost.files.formatted()) files"
-        return "\(files) \u{00B7} \(cost.sizeIsGuess ? "about " : "")\(size(cost.bytes)) \u{00B7} \(time(cost.seconds))"
+        return "\(WirelessPhotoCount.phrase(photos: cost.photos, pairs: cost.pairs, videos: cost.videos)) \u{00B7} \(cost.sizeIsGuess ? "about " : "")\(size(cost.bytes)) \u{00B7} \(time(cost.seconds))"
     }
 
     /// "about 25 min", "under a minute".
@@ -301,6 +307,55 @@ enum WirelessImportPlanText {
         if gb >= 1 { return String(format: "%.1f GB", locale: Locale(identifier: "en_US_POSIX"), gb) }
         let mb = max(1, (bytes / 1_000_000).rounded())
         return "\(Int(mb)) MB"
+    }
+}
+
+// MARK: - Counting photos
+
+/// The camera page counts photos, not files: a RAW+JPEG pair is one photo (as it goes to Photos).
+enum WirelessPhotoCount {
+    static func photos(_ files: [RemotePhoto]) -> Int { WirelessUnit.group(files).count }
+
+    /// "218 photos (RAW + JPEG)", "218 photos (150 RAW + JPEG)", "12 photos"; "items" when videos
+    /// are among them.
+    static func phrase(photos: Int, pairs: Int, videos: Int) -> String {
+        let head = videos > 0 ? PhotosWording.items(photos) : PhotosWording.photos(photos)
+        if pairs == 0 { return head }
+        return pairs == photos ? "\(head) (RAW + JPEG)" : "\(head) (\(pairs) RAW + JPEG)"
+    }
+
+    /// "Import 218", or under a kind filter "Import 218 JPEGs" ("Download" when the files stay in
+    /// this app).
+    static func buttonTitle(verb: String, count: Int, kind: FileKind?) -> String {
+        guard count > 0 else { return verb }
+        guard let kind else { return "\(verb) \(count)" }
+        let noun: String
+        switch kind {
+        case .jpeg: noun = count == 1 ? "JPEG" : "JPEGs"
+        case .raw: noun = count == 1 ? "RAW" : "RAWs"
+        case .video: noun = count == 1 ? "Video" : "Videos"
+        case .other: noun = count == 1 ? "File" : "Files"
+        }
+        return "\(verb) \(count) \(noun)"
+    }
+
+    /// The progress total of one Import: fixed for the whole import, also across a pause in the
+    /// background (the continued run adds to the photos done, never restarts the count).
+    struct Progress: Equatable, Sendable {
+        private(set) var total = 0
+        private(set) var done = 0
+
+        /// A new Import of `photos`; `continuing` keeps the total and the photos done of the paused one.
+        mutating func start(photos: Int, continuing: Bool) {
+            if continuing && total > 0 {
+                total = max(total, done + photos)
+            } else {
+                total = photos
+                done = 0
+            }
+        }
+
+        mutating func finishedOne() { done = min(total, done + 1) }
     }
 }
 
