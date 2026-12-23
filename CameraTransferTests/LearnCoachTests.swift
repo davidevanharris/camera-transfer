@@ -198,7 +198,13 @@ final class LearnCoachLoopTests: XCTestCase {
         XCTAssertNil(recap.tryNext)
 
         let worse = try XCTUnwrap(LearnCoach.recap(longLens(days: [(0, 60, 6), (9, 40, 20)])))
-        XCTAssertEqual(worse.tryNext, "Blurred frames at long focal lengths was 50%. Next time: freeze small birds.")
+        XCTAssertEqual(worse.tryNext, "Blurred frames at long focal lengths: 50%, your usual is 10%. Next time: freeze small birds.")
+        // Every metric reads as a label, singular or plural ("Clipped highlights", "Focus behind the subject").
+        for metric in LearnMetric.allCases {
+            let text = LearnCoach.recapTryNext(metric, today: 0.2, usual: 0.08, drill: "Protect highlights")
+            XCTAssertEqual(text, "\(metric.title): 20%, your usual is 8%. Next time: protect highlights.")
+            XCTAssertFalse(text.contains(" was ") || text.contains(" were "), text)
+        }
         XCTAssertEqual(worse.drillID, "freeze-birds")
         XCTAssertEqual(worse.wentWell, ["Nothing stood out from your usual numbers this time."])
         XCTAssertNil(LearnCoach.recap(longLens(days: [(0, 10, 1)])), "no outing with enough photos")

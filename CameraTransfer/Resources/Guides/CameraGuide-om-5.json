@@ -1,0 +1,3614 @@
+{
+  "schemaVersion": 1,
+  "id": "om-5",
+  "camera": "OM System OM-5",
+  "shortName": "OM-5",
+  "family": "omSystem",
+  "matchModels": [
+    "OM-5"
+  ],
+  "updated": "2026-12-22",
+  "firmware": "Written for OM-5 firmware 1.2. Mark II notes assume firmware 1.1.",
+  "intro": "The OM-5 is a small, sealed Micro Four Thirds body with strong stabilisation, Pro Capture and in-camera computational modes such as Live ND, High Res Shot and focus stacking. It has face and eye detection but no bird or animal detection, so wildlife setups rely on small AF targets that you place yourself. This guide gives setups for birds, wildlife, macro, landscapes, people, travel, night and video, and explains how to save and restore settings with the maker's tools.",
+  "variants": [
+    {
+      "name": "OM-5 Mark II",
+      "note": "Same sensor, autofocus, burst rates and stabilisation. It uses the newer tabbed menus, a CP button for computational modes, an AF-ON button instead of AEL/AFL, USB-C with power while shooting, custom mode names, Night Vision and Handheld Assist. Settings marked check have a different name or menu path on it."
+    }
+  ],
+  "requiredSettings": [
+    "Mode",
+    "Shutter",
+    "Aperture",
+    "ISO",
+    "Focus mode",
+    "AF target",
+    "Subject detection",
+    "Drive",
+    "Stabilisation",
+    "Metering",
+    "Exposure comp",
+    "File format",
+    "Buttons"
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "title": "OM-5 instruction manual",
+      "author": "OM Digital Solutions",
+      "site": "OM System",
+      "kind": "makerDoc",
+      "date": "2022",
+      "detail": "PDF manual IM030"
+    },
+    {
+      "id": "s2",
+      "title": "OM-5 Mark II online manual",
+      "author": "OM Digital Solutions",
+      "site": "OM System",
+      "kind": "makerDoc",
+      "date": "2025",
+      "detail": "HTML manual"
+    },
+    {
+      "id": "s3",
+      "title": "Firmware update list and release notes",
+      "author": "OM Digital Solutions",
+      "site": "OM System support",
+      "kind": "makerDoc",
+      "date": "October 2026",
+      "detail": "OM-5 1.2 and OM-5 Mark II 1.1 notes, list of cameras with backup function"
+    },
+    {
+      "id": "s4",
+      "title": "Updating cameras that have the backup function",
+      "author": "OM Digital Solutions",
+      "site": "OM System support",
+      "kind": "makerDoc",
+      "date": "2025",
+      "detail": "Firmware update with settings backup"
+    },
+    {
+      "id": "s5",
+      "title": "How to download settings in your camera",
+      "author": "OM System",
+      "site": "OM System",
+      "kind": "makerDoc",
+      "detail": "Save and load with OM Image Share and OM Workspace"
+    },
+    {
+      "id": "s6",
+      "title": "Find the settings for your camera",
+      "author": "OM System",
+      "site": "OM System",
+      "kind": "makerDoc",
+      "detail": "Downloadable settings files, OM-5 Adventure pack"
+    },
+    {
+      "id": "s7",
+      "title": "OM Image Share",
+      "author": "OM Digital Solutions",
+      "site": "OM System software",
+      "kind": "makerDoc",
+      "detail": "App features"
+    },
+    {
+      "id": "s8",
+      "title": "Q&A for OM-5 Mark II",
+      "author": "OM Digital Solutions",
+      "site": "OM System support",
+      "kind": "makerDoc",
+      "detail": "Focus stacking lenses, USB power, box contents"
+    },
+    {
+      "id": "s9",
+      "title": "OM System OM-5 in-depth review",
+      "author": "DPReview",
+      "site": "DPReview",
+      "kind": "review",
+      "date": "2022",
+      "detail": "Page 2"
+    },
+    {
+      "id": "s10",
+      "title": "OM System OM-5 II in-depth review",
+      "author": "DPReview",
+      "site": "DPReview",
+      "kind": "review",
+      "date": "October 2025",
+      "detail": "Page 2"
+    },
+    {
+      "id": "s11",
+      "title": "OM System OM-5 Mark II vs OM System OM-5",
+      "author": "Photography Blog",
+      "site": "Photography Blog",
+      "kind": "article",
+      "date": "2025"
+    },
+    {
+      "id": "s12",
+      "title": "OM System OM-5 for wildlife photography",
+      "author": "Espen Helland",
+      "site": "Espen Helland blog",
+      "kind": "article",
+      "date": "2022"
+    },
+    {
+      "id": "s13",
+      "title": "Pro Capture settings for birds in flight",
+      "author": "Espen Helland",
+      "site": "Espen Helland blog",
+      "kind": "article",
+      "detail": "Written for the E-M1 Mark II"
+    },
+    {
+      "id": "s14",
+      "title": "Two months of bird photography with the OM System OM-5 Mark II",
+      "author": "Alex Cooke",
+      "site": "Fstoppers",
+      "kind": "article",
+      "date": "August 2026",
+      "detail": "Field test by Todd DeWald"
+    },
+    {
+      "id": "s15",
+      "title": "What OM System's Live View, Live Composite, and Live ND do and how to use them",
+      "author": "Ivor Rackham",
+      "site": "Fstoppers",
+      "kind": "article",
+      "date": "May 2024",
+      "detail": "Written with an OM-1"
+    },
+    {
+      "id": "s16",
+      "title": "All about focusing with OM-5 and OM-D cameras",
+      "author": "OMSYSTEM.Cameras",
+      "site": "YouTube",
+      "kind": "video",
+      "date": "March 2023",
+      "detail": "Description read, not watched"
+    },
+    {
+      "id": "s17",
+      "title": "OM-5 Settings: Live ND",
+      "author": "OMSYSTEM.Cameras",
+      "site": "YouTube",
+      "kind": "video",
+      "date": "July 2024",
+      "detail": "Description read, not watched"
+    },
+    {
+      "id": "s18",
+      "title": "OM-5 Settings: Pro Capture",
+      "author": "OMSYSTEM.Cameras",
+      "site": "YouTube",
+      "kind": "video",
+      "date": "July 2024",
+      "detail": "Description read, not watched"
+    },
+    {
+      "id": "s19",
+      "title": "OM SYSTEM OM-5 - Best Settings",
+      "author": "Peter Forsgård",
+      "site": "YouTube",
+      "kind": "video",
+      "date": "December 2022",
+      "detail": "Description and chapters read, not watched"
+    },
+    {
+      "id": "s20",
+      "title": "There is only one Custom Mode in OM-5 - a workaround",
+      "author": "Peter Forsgård",
+      "site": "YouTube",
+      "kind": "video",
+      "date": "June 2023",
+      "detail": "Description and chapters read, not watched"
+    },
+    {
+      "id": "s21",
+      "title": "Change this setting right now on your OM SYSTEM and Olympus cameras",
+      "author": "Emilie Talpin Photography",
+      "site": "YouTube",
+      "kind": "video",
+      "date": "November 2022",
+      "detail": "Description read, not watched"
+    },
+    {
+      "id": "s22",
+      "title": "Better C-AF with cluster area shooting on Olympus OM-D",
+      "author": "Robin Wong",
+      "site": "YouTube",
+      "kind": "video",
+      "date": "October 2020",
+      "detail": "Description and chapters read, not watched"
+    },
+    {
+      "id": "s23",
+      "title": "Shoot better color photographs with Olympus OM-D",
+      "author": "Robin Wong",
+      "site": "YouTube",
+      "kind": "video",
+      "date": "January 2020",
+      "detail": "Description read, not watched"
+    },
+    {
+      "id": "s24",
+      "title": "These are the best OM-5 settings for 2025",
+      "author": "Jimmy West",
+      "site": "YouTube",
+      "kind": "video",
+      "date": "February 2025",
+      "detail": "Description and chapters read, not watched"
+    },
+    {
+      "id": "s25",
+      "title": "How I set up the OM SYSTEM OM-5 Mark II for bird and wildlife photography",
+      "author": "Todd DeWald",
+      "site": "YouTube",
+      "kind": "video",
+      "date": "August 2026",
+      "detail": "Description and chapters read, not watched"
+    },
+    {
+      "id": "s26",
+      "title": "OM System OM-5 for wildlife photography",
+      "author": "Espen Helland",
+      "site": "YouTube",
+      "kind": "video",
+      "date": "November 2022",
+      "detail": "Description and chapters read; companion article read"
+    },
+    {
+      "id": "s27",
+      "title": "OM System OM-5 review",
+      "author": "DPReview TV",
+      "site": "YouTube",
+      "kind": "video",
+      "date": "October 2022",
+      "detail": "Description and chapters read; companion written review read"
+    },
+    {
+      "id": "s28",
+      "title": "Setting up your OM-5 for macro",
+      "author": "Emilie Talpin Photography",
+      "site": "YouTube",
+      "kind": "video",
+      "date": "August 2024",
+      "detail": "Description read, not watched"
+    },
+    {
+      "id": "s29",
+      "title": "The OM System OM-5: a fresh perspective",
+      "author": "Thomas Eisl",
+      "site": "YouTube",
+      "kind": "video",
+      "date": "December 2023",
+      "detail": "Description and chapters read, not watched"
+    },
+    {
+      "id": "s30",
+      "title": "OM System OM-5 Mark II review",
+      "author": "Thomas Eisl",
+      "site": "YouTube",
+      "kind": "video",
+      "date": "June 2025",
+      "detail": "Description and chapters read, not watched"
+    },
+    {
+      "id": "s31",
+      "title": "Oly Remote: Wi-Fi remote for Olympus and OM System cameras",
+      "author": "RigacciOrg",
+      "site": "GitHub",
+      "kind": "article",
+      "date": "2026",
+      "detail": "Project readme on the camera Wi-Fi protocol"
+    },
+    {
+      "id": "v1",
+      "title": "10 reasons why the OM 5 is the perfect street photography camera",
+      "author": "Gear Obsessed",
+      "site": "YouTube",
+      "kind": "videoTitleOnly"
+    },
+    {
+      "id": "v2",
+      "title": "X-T50 vs OM5 II street photography shootout",
+      "author": "Camera Centre UK",
+      "site": "YouTube",
+      "kind": "videoTitleOnly"
+    },
+    {
+      "id": "v3",
+      "title": "OM System OM-5, my favorite travel camera, review",
+      "author": "Review Rattlesnake",
+      "site": "YouTube",
+      "kind": "videoTitleOnly"
+    },
+    {
+      "id": "v4",
+      "title": "Revisiting the OM-5, the most over-looked everyday carry?",
+      "author": "Micro Four Nerds",
+      "site": "YouTube",
+      "kind": "videoTitleOnly"
+    },
+    {
+      "id": "v5",
+      "title": "OM System OM-5 II review: it's giving me deja vu",
+      "author": "PetaPixel",
+      "site": "YouTube",
+      "kind": "videoTitleOnly"
+    },
+    {
+      "id": "v6",
+      "title": "OM-5 Mark II camera buttons and dials walkthrough",
+      "author": "JT Traveler",
+      "site": "YouTube",
+      "kind": "videoTitleOnly"
+    },
+    {
+      "id": "v7",
+      "title": "Olympus E-M5 Mark III custom mode tutorial",
+      "author": "Rob Trek",
+      "site": "YouTube",
+      "kind": "videoTitleOnly"
+    },
+    {
+      "id": "v8",
+      "title": "OM SYSTEM OM-5 Mark 2 for wildlife and birds review",
+      "author": "MyBackyardBirding",
+      "site": "YouTube",
+      "kind": "videoTitleOnly"
+    },
+    {
+      "id": "v9",
+      "title": "Small, light and powerful macro photography setup (OM 5 + 60mm)",
+      "author": "Jamie Spensley",
+      "site": "YouTube",
+      "kind": "videoTitleOnly"
+    },
+    {
+      "id": "v10",
+      "title": "OM SYSTEM OM-5 - my first impression",
+      "author": "Peter Forsgård",
+      "site": "YouTube",
+      "kind": "videoTitleOnly"
+    }
+  ],
+  "quickStart": [
+    {
+      "id": "qs-1",
+      "title": "Shoot RAW or RAW+JPEG",
+      "detail": "JPEG only is the default. RAW keeps the most room for noise reduction and recovery.",
+      "menu": "Shooting Menu 1 → Image Quality (or the LV super control panel)",
+      "check": true,
+      "checkNote": "OM-5 Mark II: Shooting Menu 1 → 1. Basic Settings/Image Quality → Image Quality.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "qs-2",
+      "title": "Turn off face priority for animals",
+      "detail": "Face priority can pull C-AF off a bird or animal. Turn it on again for people.",
+      "menu": "LV super control panel → Face Priority (or Custom Menu A3 → Face Priority)",
+      "check": true,
+      "checkNote": "OM-5 Mark II: this is AF → 2. AF → Face & Eye Detection.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "qs-3",
+      "title": "Set up back-button focus if you want it",
+      "detail": "Set Half Way AF to Inoperative so only the AEL/AFL button focuses. Keep S-AF on mode3 and C-AF on mode3 or mode4.",
+      "menu": "Custom Menu A1 → AEL/AFL → Half Way AF",
+      "check": true,
+      "checkNote": "OM-5 Mark II: the AEL/AFL button is called AF-ON; set AF → 1. AF → AF by half-pressing to No for back-button focus.",
+      "sources": [
+        "s1",
+        "s24"
+      ]
+    },
+    {
+      "id": "qs-4",
+      "title": "Use the Fn lever to switch AF setups",
+      "detail": "Mode2 stores an AF mode, target mode and target position for each lever position. Try S-AF with a small target in position 1 and C-AF with a 9-target group in position 2.",
+      "menu": "Custom Menu B → Fn Lever Function → mode2",
+      "check": true,
+      "checkNote": "OM-5 Mark II: Custom Menu → 1. Operations → Fn Lever Settings.",
+      "sources": [
+        "s1",
+        "s21"
+      ]
+    },
+    {
+      "id": "qs-5",
+      "title": "Tune Pro Capture",
+      "detail": "Set pre-shutter frames and a frame count limit for Pro Capture Low and High before you need them.",
+      "menu": "Custom Menu C1 → L Settings / H Settings",
+      "check": true,
+      "checkNote": "OM-5 Mark II: drive names are ProCap (10 fps, C-AF) and ProCapH (up to 30 fps); settings are in Shooting Menu 1 → 7. Drive Mode → Sequential Shooting Settings.",
+      "sources": [
+        "s1",
+        "s18"
+      ]
+    },
+    {
+      "id": "qs-6",
+      "title": "Set Auto ISO limits",
+      "detail": "Set the upper limit to 6400 and make sure Auto ISO works in M as well, so you can fix shutter and aperture.",
+      "menu": "Custom Menu E1 → ISO-Auto Set and ISO-Auto",
+      "check": true,
+      "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 3. ISO/Noise Reduction.",
+      "sources": [
+        "s1",
+        "s24"
+      ]
+    },
+    {
+      "id": "qs-7",
+      "title": "Store three AF limiter ranges",
+      "detail": "Set near, middle and far distance bands so AF ignores twigs in front of the subject. Put AF Limiter on a button.",
+      "menu": "Custom Menu A3 → AF Limiter",
+      "check": true,
+      "checkNote": "OM-5 Mark II: this is AF → 4. AF → AF Limiter.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "qs-8",
+      "title": "Put Magnify on a button",
+      "detail": "Magnify gives zoom-frame AF, which can focus on an area smaller than the small target. It helps through foliage.",
+      "menu": "Custom Menu B → Button Function",
+      "check": true,
+      "checkNote": "OM-5 Mark II: Custom Menu → 1. Operations → Button Settings.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "qs-9",
+      "title": "Save your custom modes and back them up",
+      "detail": "Save up to four setups (C, C2, C3, C4). Then back them up with OM Workspace or OM Image Share.",
+      "menu": "Shooting Menu 1 → Reset/Custom Modes → Assign to Custom Mode",
+      "check": true,
+      "checkNote": "OM-5 Mark II: custom modes are in Shooting Menu 1 → 1. Basic Settings/Image Quality → Custom Mode, and can be named.",
+      "sources": [
+        "s1",
+        "s5"
+      ]
+    },
+    {
+      "id": "qs-10",
+      "title": "Update firmware and save power",
+      "detail": "Update to the latest firmware with OM Workspace. Turn Bluetooth off when you do not need it and use Quick Sleep Mode to save the small battery.",
+      "menu": "Setup Menu → Firmware Version; Custom Menu J2 → Quick Sleep Mode",
+      "check": true,
+      "checkNote": "OM-5 Mark II: Setup Menu → 6. Reset/Clock/Language/Others → Firmware Version; power options are in Setup Menu → 5. Battery/Sleep.",
+      "sources": [
+        "s1",
+        "s3"
+      ]
+    }
+  ],
+  "tips": [
+    {
+      "id": "tip-no-subject-detection",
+      "title": "There is no bird or animal detection",
+      "detail": "Only face and eye detection exist. For animals, place a small AF target yourself and keep it on the subject.",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "wildlife"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s9",
+        "s10",
+        "s14"
+      ]
+    },
+    {
+      "id": "tip-avoid-tracking",
+      "title": "Prefer C-AF over C-AF+TR for birds",
+      "detail": "Reviewers found tracking AF wanders and loses low-contrast subjects. C-AF with a small group that you steer is more reliable.",
+      "menu": "LV super control panel → AF Mode",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "wildlife"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s9",
+        "s10",
+        "s13"
+      ]
+    },
+    {
+      "id": "tip-30fps-locks",
+      "title": "30 fps locks focus on the first frame",
+      "detail": "Silent Sequential High and Pro Capture High lock focus and exposure. Only modes up to 10 fps (Silent Low, Pro Capture Low) and 6 fps mechanical (Sequential Low) refocus between frames.",
+      "menu": "Drive button",
+      "topic": "drive",
+      "genres": [
+        "birds",
+        "wildlife",
+        "sports"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-pro-capture-basics",
+      "title": "Pro Capture keeps up to 14 frames from before the press",
+      "detail": "Half-press to start buffering, then press fully when the bird moves. Pre-capture stops after about a minute of half-press, so release and half-press again.",
+      "menu": "Custom Menu C1 → L Settings / H Settings",
+      "topic": "drive",
+      "genres": [
+        "birds",
+        "wildlife"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: drive names are ProCap (10 fps, C-AF) and ProCapH (up to 30 fps); settings are in Shooting Menu 1 → 7. Drive Mode → Sequential Shooting Settings.",
+      "sources": [
+        "s1",
+        "s18"
+      ]
+    },
+    {
+      "id": "tip-pro-capture-limits",
+      "title": "Pro Capture Low has lens and aperture limits",
+      "detail": "Pro Capture Low works only with OM and Olympus Micro Four Thirds lenses and limits the aperture to f/8. Pro Capture is off while a phone is connected over Wi-Fi.",
+      "topic": "drive",
+      "genres": [
+        "birds"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "id": "tip-frame-limiter",
+      "title": "Use the frame count limiter at 30 fps",
+      "detail": "At 30 fps the card fills fast and the buffer is smaller. A limit of about 25 frames keeps the camera responsive. Starting point to test.",
+      "menu": "Custom Menu C1 → H Settings → Frame Count Limiter",
+      "topic": "storage",
+      "genres": [
+        "birds"
+      ],
+      "check": true,
+      "checkNote": "Buffer depth was not confirmed from a source we read. Test how many frames your card clears.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-small-target",
+      "title": "Use the small target in foliage",
+      "detail": "The small single target lets AF find a bird between leaves. Add the AF limiter and negative C-AF sensitivity for busy cover.",
+      "menu": "LV super control panel → AF Area",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "wildlife"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: target names differ (Single-S, Single, Cross, Middle, Large, All, C1–C4). Pick the nearest size.",
+      "sources": [
+        "s1",
+        "s12",
+        "s14"
+      ]
+    },
+    {
+      "id": "tip-custom-target",
+      "title": "Make a custom AF target size",
+      "detail": "Custom target slots let you set a group size such as 3×3 and the step size. Hide target modes you never use to cycle faster.",
+      "menu": "Custom Menu A2 → Target Mode Settings; AF Target Mode Settings",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "wildlife",
+        "sports"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: this is AF → 6. AF Target Settings & Operations → AF Target Mode Settings.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-cluster-display",
+      "title": "Show which AF points are in focus",
+      "detail": "Set AF Area Pointer to On2. With the All target, the camera then shows every in-focus point while you half-press.",
+      "menu": "Custom Menu A2 → AF Area Pointer",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "sports"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: this is AF → 3. AF → AF Area Pointer.",
+      "sources": [
+        "s1",
+        "s22"
+      ]
+    },
+    {
+      "id": "tip-caf-sensitivity",
+      "title": "Lower C-AF sensitivity behind branches",
+      "detail": "Negative values stop AF jumping to leaves that pass in front. Positive values help with subjects that change speed or come straight at you.",
+      "menu": "Custom Menu A1 → C-AF Sensitivity",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "wildlife"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: this is AF → 4. AF → C-AF Sensitivity.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-center-priority",
+      "title": "Keep C-AF Center Priority on for groups",
+      "detail": "The centre point of the group leads and the others help. This suits predictable flight paths.",
+      "menu": "Custom Menu A1 → C-AF Center Priority",
+      "topic": "focus",
+      "genres": [
+        "birds"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: this is AF → 4. AF → C-AF Center Priority.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-touch-pad",
+      "title": "Move the AF point by touch while using the EVF",
+      "detail": "AF Targeting Pad lets you drag the target on the rear screen with your eye at the viewfinder. The body has no joystick.",
+      "menu": "Custom Menu A3 → AF Targeting Pad",
+      "topic": "handling",
+      "genres": [
+        "birds",
+        "wildlife"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: this is AF → 6. AF Target Settings & Operations → AF Targeting Pad.",
+      "sources": [
+        "s1",
+        "s14"
+      ]
+    },
+    {
+      "id": "tip-recenter",
+      "title": "Hold OK to centre the AF target",
+      "detail": "A long press of OK puts the AF target back in the middle.",
+      "topic": "handling",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-mf-quick-af",
+      "title": "Use MF with a quick AF burst",
+      "detail": "In MF with AEL/AFL mode3, the AEL/AFL button runs one S-AF. Then fine-tune by hand with peaking.",
+      "menu": "Custom Menu A1 → AEL/AFL → MF mode3",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "macro"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: use AF → 1. AF → AF-ON in MF mode.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-peaking-button",
+      "title": "Put peaking on a button",
+      "detail": "Peaking shows sharp edges in colour for quick manual focus. Set colour and strength in Peaking Settings.",
+      "menu": "Custom Menu B → Button Function; Custom Menu D3 → Peaking Settings",
+      "topic": "focus",
+      "genres": [
+        "macro",
+        "birds"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: peaking settings are in AF → 7. MF → Peaking Settings.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-low-iso-detail",
+      "title": "Use Detail Priority for perched birds",
+      "detail": "Low ISO Processing set to Detail Priority improves image processing at low ISO. The default favours burst depth.",
+      "menu": "Custom Menu E1 → Low ISO Processing",
+      "topic": "image",
+      "genres": [
+        "birds",
+        "landscape"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 3. ISO/Noise Reduction.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-burst-lowmech",
+      "title": "Use 6 fps mechanical for fast wings",
+      "detail": "Sequential Low uses the mechanical shutter, which avoids rolling-shutter bending on fast wings and banding under LEDs.",
+      "menu": "Custom Menu C1 → L Settings",
+      "topic": "drive",
+      "genres": [
+        "birds",
+        "sports"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: drive names are ProCap (10 fps, C-AF) and ProCapH (up to 30 fps); settings are in Shooting Menu 1 → 7. Drive Mode → Sequential Shooting Settings.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-lv-boost-off",
+      "title": "Turn off Live View Boost for bursts",
+      "detail": "Boost can make the frame rate uneven. Keep it off for action and use it for night framing.",
+      "menu": "Custom Menu D2 → Live View Boost",
+      "topic": "drive",
+      "genres": [
+        "birds",
+        "astro"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: for night framing use Custom Menu → 3. Live View → Night Vision.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-iso8000",
+      "title": "Bursts slow down above ISO 8000",
+      "detail": "The frame rate of Sequential High and Low drops at very high ISO. Keep Auto ISO at 6400 or lower for action.",
+      "topic": "drive",
+      "genres": [
+        "birds",
+        "lowLight"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-silent-banding",
+      "title": "Electronic shutter bends and bands",
+      "detail": "Silent mode can distort fast motion and show banding under LED or fluorescent light. Use the mechanical shutter or Flicker Scan in those cases.",
+      "menu": "Custom Menu E2 → Flicker Scan",
+      "topic": "exposure",
+      "genres": [
+        "street",
+        "family",
+        "sports"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 4. Exposure → Flicker Scan.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-anti-flicker",
+      "title": "Use Anti-Flicker Shooting indoors",
+      "detail": "The camera times the mechanical shutter to flickering lights, which keeps exposure and colour even.",
+      "menu": "Custom Menu C1 → Flicker Reduction → Anti-Flicker Shooting",
+      "topic": "exposure",
+      "genres": [
+        "family",
+        "sports"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 7. Drive Mode → Anti-Flicker Shooting.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-is-modes",
+      "title": "Pick the right stabiliser mode",
+      "detail": "S-IS AUTO detects panning and suits most shots. Use S-IS Off on a tripod. Rated around 6.5 stops, and 7.5 with Sync IS lenses.",
+      "menu": "LV super control panel → Image Stabilizer",
+      "topic": "stabilisation",
+      "genres": [
+        "general"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 8. Image Stabilizer.",
+      "sources": [
+        "s1",
+        "s9"
+      ]
+    },
+    {
+      "id": "tip-spot-link",
+      "title": "Link spot metering to the AF point",
+      "detail": "Spot metering at the AF target helps with bright birds and dark backgrounds.",
+      "menu": "Custom Menu E3 → Spot Metering",
+      "topic": "exposure",
+      "genres": [
+        "birds",
+        "wildlife"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 5. Metering.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-highlight-warning",
+      "title": "Turn on highlight warnings",
+      "detail": "Histogram Settings show clipped highlights in the display. Useful for white birds in sun.",
+      "menu": "Custom Menu D3 → Histogram Settings",
+      "topic": "exposure",
+      "genres": [
+        "birds",
+        "landscape"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: this is Custom Menu → 5. Grid/Other Displays → Histogram Settings.",
+      "sources": [
+        "s1",
+        "s12"
+      ]
+    },
+    {
+      "id": "tip-live-nd",
+      "title": "Live ND gives slow shutter without a filter",
+      "detail": "Live ND goes from ND2 to ND16 in modes S and M. ISO is capped at 800 and bright highlights can still clip.",
+      "menu": "Shooting Menu 2 → Live ND Shooting",
+      "topic": "computational",
+      "genres": [
+        "longExposure",
+        "landscape"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: computational modes are in Shooting Menu 2 → 1. Computational Modes or on the CP button.",
+      "sources": [
+        "s1",
+        "s17"
+      ]
+    },
+    {
+      "id": "tip-no-gnd",
+      "title": "No Live GND on this body",
+      "detail": "Live graduated ND is only on higher models. Use a physical graduated filter or bracket exposures.",
+      "topic": "computational",
+      "genres": [
+        "landscape"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s10"
+      ]
+    },
+    {
+      "id": "tip-high-res",
+      "title": "High Res Shot needs a still scene",
+      "detail": "Handheld gives a 50 MP RAW and tripod an 80 MP RAW. Merging takes several seconds and moving leaves or water break it.",
+      "menu": "Drive button → High Res Shot; Shooting Menu 2 → High Res Shot",
+      "topic": "computational",
+      "genres": [
+        "landscape",
+        "architecture"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: computational modes are in Shooting Menu 2 → 1. Computational Modes or on the CP button.",
+      "sources": [
+        "s1",
+        "s9",
+        "s10"
+      ]
+    },
+    {
+      "id": "tip-focus-stacking",
+      "title": "In-camera focus stacking needs listed lenses",
+      "detail": "Focus Stacking merges 3 to 8 shots into one JPEG and crops a little. It works with the macro lenses and several PRO zooms.",
+      "menu": "Shooting Menu 2 → Bracketing → Focus BKT",
+      "topic": "computational",
+      "genres": [
+        "macro",
+        "food"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: computational modes are in Shooting Menu 2 → 1. Computational Modes or on the CP button.",
+      "sources": [
+        "s1",
+        "s8"
+      ]
+    },
+    {
+      "id": "tip-live-composite",
+      "title": "Live Composite adds only new light",
+      "detail": "In mode B, Live Composite stacks frames of 1/2 to 60 s and adds only brighter light. It suits star trails and light painting.",
+      "menu": "Mode dial B → LIVE COMP; Custom Menu E2 → Composite Settings",
+      "topic": "computational",
+      "genres": [
+        "astro",
+        "longExposure"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: settings are in Shooting Menu 2 → 2. Other Shooting Functions → BULB/TIME/COMP Settings.",
+      "sources": [
+        "s1",
+        "s15"
+      ]
+    },
+    {
+      "id": "tip-starry-sky",
+      "title": "Starry Sky AF focuses on stars",
+      "detail": "Choose Starry Sky AF and press AEL/AFL. Use Accuracy on a tripod. The lens must be an M.Zuiko or Olympus lens of f/5.6 or faster.",
+      "menu": "AF Mode → Starry Sky AF; Custom Menu A4 → Starry Sky AF Setting",
+      "topic": "focus",
+      "genres": [
+        "astro"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: the AEL/AFL button is called AF-ON; set AF → 1. AF → AF by half-pressing to No for back-button focus.",
+      "sources": [
+        "s1",
+        "s9"
+      ]
+    },
+    {
+      "id": "tip-keystone",
+      "title": "Fix converging verticals in camera",
+      "detail": "Keystone Comp. corrects tilted lines live and crops a little. Put it on a button for quick use.",
+      "menu": "Shooting Menu 2 → Keystone Comp.",
+      "topic": "computational",
+      "genres": [
+        "architecture"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: this is Shooting Menu 2 → 2. Other Shooting Functions → Keystone Comp.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-keep-warm",
+      "title": "Keep Warm Color controls indoor warmth",
+      "detail": "With Auto white balance, On keeps warm indoor light and Off neutralises it.",
+      "menu": "Custom Menu G → Keep Warm Color",
+      "topic": "image",
+      "genres": [
+        "family",
+        "food"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 2. Picture Mode/WB → Keep Warm Color.",
+      "sources": [
+        "s1",
+        "s24"
+      ]
+    },
+    {
+      "id": "tip-one-touch-wb",
+      "title": "Measure white balance on a grey card",
+      "detail": "One-touch white balance stores up to four measured values for accurate colour.",
+      "menu": "LV super control panel → WB → one-touch",
+      "topic": "image",
+      "genres": [
+        "food",
+        "architecture"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-picture-mode",
+      "title": "Each picture mode keeps its own tweaks",
+      "detail": "Sharpness, contrast and saturation each run from −2 to +2 and are stored per picture mode. Art filters affect only the JPEG.",
+      "menu": "Shooting Menu 1 → Picture Mode",
+      "topic": "image",
+      "genres": [
+        "general"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 2. Picture Mode/WB → Picture Mode.",
+      "sources": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "id": "tip-color-creator",
+      "title": "Color Creator shifts hue and saturation",
+      "detail": "Choose from 30 hues and 8 saturation levels with the dials. Hold OK to reset.",
+      "menu": "LV super control panel → Picture Mode → Color Creator",
+      "topic": "image",
+      "genres": [
+        "travel",
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s23"
+      ]
+    },
+    {
+      "id": "tip-mono-filters",
+      "title": "Monochrome has colour filters and tints",
+      "detail": "Yellow, orange and red filters darken blue sky in steps. Green flatters skin. Tints are sepia, blue, purple and green.",
+      "menu": "Picture Mode → Monochrome → Color Filter / Monochrome Color",
+      "topic": "image",
+      "genres": [
+        "blackAndWhite"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-no-om3-recipes",
+      "title": "OM-3 recipes do not load on the OM-5",
+      "detail": "The OM-3 colour and monochrome profiles do not exist on the OM-5, so its recipes cannot be used here. Build looks from picture modes instead.",
+      "topic": "image",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "id": "tip-custom-recall",
+      "title": "Recall C2 to C4 from a button",
+      "detail": "The dial has one C position. Assign Custom Mode C2, C3 or C4 to a button. Press once to apply and again to go back.",
+      "menu": "Custom Menu B → Button Function → Custom Mode C2",
+      "topic": "handling",
+      "genres": [
+        "general"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: button roles are in Custom Menu → 1. Operations → Button Settings.",
+      "sources": [
+        "s1",
+        "s20"
+      ]
+    },
+    {
+      "id": "tip-custom-hold",
+      "title": "Let a custom mode remember your changes",
+      "detail": "Set Custom Mode Save Settings to Hold for a slot. Changes made while using it are then saved automatically.",
+      "menu": "Shooting Menu 1 → Reset/Custom Modes → Custom Mode Save Settings",
+      "topic": "handling",
+      "genres": [
+        "general"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: this is the Save Settings option inside each custom mode.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-my-menu",
+      "title": "Use My Menu for settings you change often",
+      "detail": "My Menu holds up to 5 pages of 7 items. Good candidates are AF Limiter, Pro Capture settings and Live ND.",
+      "menu": "My Menu",
+      "topic": "handling",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s12",
+        "s25"
+      ]
+    },
+    {
+      "id": "tip-battery",
+      "title": "Carry spare batteries",
+      "detail": "The BLS-50 is rated at about 310 shots. EVF use, stabilisation and wireless drain it faster. One field tester got 2 to 4 hours of mixed use.",
+      "topic": "battery",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s9",
+        "s14"
+      ]
+    },
+    {
+      "id": "tip-charging",
+      "title": "Charging is in camera when switched off",
+      "detail": "The OM-5 charges over micro-USB only when off, in about 4 hours. It cannot run from USB while shooting.",
+      "topic": "battery",
+      "genres": [
+        "travel"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s8"
+      ]
+    },
+    {
+      "id": "tip-sealing",
+      "title": "Sealing needs a sealed lens",
+      "detail": "Dust and splash resistance only holds with a sealed lens and closed covers. Do not open covers or change lenses while wet.",
+      "topic": "technique",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s9"
+      ]
+    },
+    {
+      "id": "tip-condensation",
+      "title": "Avoid condensation in humid places",
+      "detail": "When moving from cool air-conditioning into hot humid air, let the camera warm up in a closed bag before use.",
+      "topic": "technique",
+      "genres": [
+        "travel",
+        "wildlife"
+      ],
+      "check": true,
+      "checkNote": "General field practice, not from the maker. Check results in your conditions.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-quick-erase",
+      "title": "Speed up deleting",
+      "detail": "Quick Erase skips the confirmation and RAW+JPEG Erase deletes both files together.",
+      "menu": "Custom Menu H2 → Quick Erase; RAW+JPEG Erase",
+      "topic": "storage",
+      "genres": [
+        "general"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: these are in Playback Menu → 2. Operations.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-video-log",
+      "title": "Use OM-Log400 for graded video",
+      "detail": "OM-Log400 and Flat are movie picture modes. View Assist shows a normal-looking preview. Recording is 8-bit, so expose carefully.",
+      "menu": "Video Menu → Specification Settings → Picture Mode",
+      "topic": "video",
+      "genres": [
+        "video"
+      ],
+      "check": true,
+      "checkNote": "OM-5 Mark II: movie picture modes are in Video Menu → 2. Picture Mode/WB, which also adds OM-Cinema1 and OM-Cinema2.",
+      "sources": [
+        "s1",
+        "s9"
+      ]
+    },
+    {
+      "id": "tip-backup-settings",
+      "title": "Back up your settings",
+      "detail": "Save a settings file with OM Workspace or OM Image Share after you set up the camera. A reset or repair then takes minutes to undo.",
+      "menu": "OM Workspace → Camera → Customer Settings → Save",
+      "topic": "transfer",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s5",
+        "s19"
+      ]
+    }
+  ],
+  "situations": [
+    {
+      "id": "perched-birds-foliage",
+      "title": "Small perched birds in dense foliage",
+      "genre": "birds",
+      "summary": "For small birds sitting among leaves and twigs.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "M with Auto ISO, or A",
+          "menu": "Mode dial",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "1/250 to 1/500 s; slower if the bird is still",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Wide open",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto, upper limit 6400",
+          "menu": "Custom Menu E1 → ISO-Auto Set",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 3. ISO/Noise Reduction."
+        },
+        {
+          "name": "Focus mode",
+          "value": "S-AF with manual override, or C-AF",
+          "menu": "LV super control panel → AF Mode",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "AF target",
+          "value": "Small target",
+          "menu": "LV super control panel → AF Area",
+          "check": true,
+          "checkNote": "OM-5 Mark II: target names differ (Single-S, Single, Cross, Middle, Large, All, C1–C4). Pick the nearest size."
+        },
+        {
+          "name": "Subject detection",
+          "value": "Face priority off",
+          "menu": "Custom Menu A3 → Face Priority",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is AF → 2. AF → Face & Eye Detection."
+        },
+        {
+          "name": "Drive",
+          "value": "Silent Sequential Low, up to 10 fps",
+          "menu": "Drive button",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "S-IS AUTO",
+          "menu": "LV super control panel → Image Stabilizer",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 8. Image Stabilizer."
+        },
+        {
+          "name": "Metering",
+          "value": "Spot linked to the AF point, or ESP",
+          "menu": "Custom Menu E3 → Spot Metering",
+          "check": true,
+          "checkNote": "OM-5 Mark II: Shooting Menu 1 → 5. Metering."
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0; −0.3 to −0.7 for pale birds",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW",
+          "menu": "Shooting Menu 1 → Image Quality",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Buttons",
+          "value": "Magnify for zoom-frame AF, AF Limiter toggle, peaking",
+          "menu": "Custom Menu B → Button Function",
+          "check": true,
+          "checkNote": "OM-5 Mark II: Custom Menu → 1. Operations → Button Settings."
+        },
+        {
+          "name": "AF limiter",
+          "value": "On, with the band the bird is in",
+          "menu": "Custom Menu A3 → AF Limiter",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is AF → 4. AF → AF Limiter."
+        },
+        {
+          "name": "C-AF sensitivity",
+          "value": "−1 to −2 if using C-AF",
+          "menu": "Custom Menu A1 → C-AF Sensitivity",
+          "check": true,
+          "checkNote": "OM-5 Mark II: AF → 4. AF → C-AF Sensitivity."
+        },
+        {
+          "name": "Low ISO Processing",
+          "value": "Detail Priority",
+          "menu": "Custom Menu E1 → Low ISO Processing",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 3. ISO/Noise Reduction."
+        }
+      ],
+      "why": "Without bird detection, a small target placed on the eye works best in clutter. The AF limiter and low C-AF sensitivity stop focus jumping to twigs. If AF still misses, switch to MF with peaking and magnify.",
+      "watchFor": [
+        "AF points cover only part of the frame, so you may need to recompose",
+        "Electronic shutter can bend fast head turns"
+      ],
+      "slot": "C",
+      "learnRules": [
+        "focus.smallSubjects"
+      ],
+      "sources": [
+        "s1",
+        "s10",
+        "s12",
+        "s14"
+      ]
+    },
+    {
+      "id": "birds-in-flight",
+      "title": "Birds in flight",
+      "genre": "birds",
+      "summary": "For birds already flying, from large herons to fast small birds.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "M with Auto ISO",
+          "menu": "Mode dial",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "1/2000 to 1/2500 s",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Wide open or one stop down",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto, upper limit 6400",
+          "menu": "Custom Menu E1 → ISO-Auto Set",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 3. ISO/Noise Reduction."
+        },
+        {
+          "name": "Focus mode",
+          "value": "C-AF (not C-AF+TR)",
+          "menu": "LV super control panel → AF Mode",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "AF target",
+          "value": "9-target group (3×3), or 25-target against open sky",
+          "menu": "LV super control panel → AF Area",
+          "check": true,
+          "checkNote": "OM-5 Mark II: target names differ (Single-S, Single, Cross, Middle, Large, All, C1–C4). Pick the nearest size."
+        },
+        {
+          "name": "Subject detection",
+          "value": "Face priority off",
+          "menu": "Custom Menu A3 → Face Priority",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is AF → 2. AF → Face & Eye Detection."
+        },
+        {
+          "name": "Drive",
+          "value": "Sequential Low 6 fps mechanical, or Silent Sequential Low 10 fps",
+          "menu": "Drive button",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "S-IS AUTO",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 8. Image Stabilizer."
+        },
+        {
+          "name": "Metering",
+          "value": "ESP",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "+0.3 to +0.7 against bright sky",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Buttons",
+          "value": "AEL/AFL for back-button focus; Magnify and AF Limiter on buttons",
+          "menu": "Custom Menu A1 → AEL/AFL",
+          "check": true,
+          "checkNote": "OM-5 Mark II: the AEL/AFL button is called AF-ON; set AF → 1. AF → AF by half-pressing to No for back-button focus."
+        },
+        {
+          "name": "C-AF sensitivity",
+          "value": "0; +1 for erratic birds",
+          "menu": "Custom Menu A1 → C-AF Sensitivity",
+          "check": true,
+          "checkNote": "OM-5 Mark II: AF → 4. AF → C-AF Sensitivity."
+        },
+        {
+          "name": "C-AF Center Priority",
+          "value": "On for group targets",
+          "menu": "Custom Menu A1 → C-AF Center Priority",
+          "check": true,
+          "checkNote": "OM-5 Mark II: AF → 4. AF → C-AF Center Priority."
+        }
+      ],
+      "why": "C-AF with a group target that you keep on the bird is more reliable here than tracking. The 6 and 10 fps modes refocus between frames; 30 fps does not. This is the weakest area of the body.",
+      "watchFor": [
+        "Tracking AF wanders on this body",
+        "Expect lower keep rates than bodies with bird detection",
+        "Do not use 30 fps for flight"
+      ],
+      "slot": "C2",
+      "learnRules": [
+        "motion.animalShutter",
+        "features.longBurstsLowKeep"
+      ],
+      "sources": [
+        "s1",
+        "s9",
+        "s10",
+        "s12",
+        "s13"
+      ]
+    },
+    {
+      "id": "take-offs-pro-capture",
+      "title": "Take-offs and landings with Pro Capture",
+      "genre": "birds",
+      "summary": "For a perched bird that is about to fly or land.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "M with Auto ISO",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "1/2000 s or faster",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Wide open; f/8 is the limit in Pro Capture Low",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto, upper limit 6400",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 3. ISO/Noise Reduction."
+        },
+        {
+          "name": "Focus mode",
+          "value": "C-AF with Pro Capture Low; S-AF is used in Pro Capture High",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "AF target",
+          "value": "Small target or 9-target group",
+          "check": true,
+          "checkNote": "OM-5 Mark II: target names differ (Single-S, Single, Cross, Middle, Large, All, C1–C4). Pick the nearest size."
+        },
+        {
+          "name": "Subject detection",
+          "value": "Face priority off",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is AF → 2. AF → Face & Eye Detection."
+        },
+        {
+          "name": "Drive",
+          "value": "Pro Capture Low (10 fps, C-AF) or Pro Capture High (up to 30 fps, focus locked)",
+          "menu": "Drive button",
+          "check": true,
+          "checkNote": "OM-5 Mark II: drive names are ProCap (10 fps, C-AF) and ProCapH (up to 30 fps); settings are in Shooting Menu 1 → 7. Drive Mode → Sequential Shooting Settings."
+        },
+        {
+          "name": "Stabilisation",
+          "value": "S-IS AUTO",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 8. Image Stabilizer."
+        },
+        {
+          "name": "Metering",
+          "value": "ESP",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Buttons",
+          "value": "Shutter half-press to buffer",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Pro Capture frames",
+          "value": "Low: 5 to 8 pre-shutter frames, limiter off. High: 12 to 14 pre-shutter frames, limit about 25. Starting point to test.",
+          "menu": "Custom Menu C1 → L Settings / H Settings",
+          "check": true,
+          "checkNote": "OM-5 Mark II: drive names are ProCap (10 fps, C-AF) and ProCapH (up to 30 fps); settings are in Shooting Menu 1 → 7. Drive Mode → Sequential Shooting Settings."
+        }
+      ],
+      "why": "Pro Capture saves up to 14 frames from before you press fully, which covers your reaction time. Use Low if the bird will fly towards or away from you, High if it will cross at the same distance.",
+      "watchFor": [
+        "Pre-capture stops after about a minute of half-press",
+        "Pro Capture is off while a phone is connected over Wi-Fi",
+        "Save this setup in C3"
+      ],
+      "slot": "C3",
+      "learnRules": [
+        "features.proCapture"
+      ],
+      "sources": [
+        "s1",
+        "s12",
+        "s13",
+        "s18"
+      ]
+    },
+    {
+      "id": "herons-waders",
+      "title": "Herons, egrets and waders",
+      "genre": "birds",
+      "summary": "For large, slow birds in open water, often white in strong light.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "M with Auto ISO, or A",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "1/1000 s; 1/2000 s for strikes and take-offs",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Wide open or one stop down",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto, upper limit 6400",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 3. ISO/Noise Reduction."
+        },
+        {
+          "name": "Focus mode",
+          "value": "C-AF, or S-AF on the eye for still poses",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "AF target",
+          "value": "9-target group, or small target on the eye",
+          "check": true,
+          "checkNote": "OM-5 Mark II: target names differ (Single-S, Single, Cross, Middle, Large, All, C1–C4). Pick the nearest size."
+        },
+        {
+          "name": "Subject detection",
+          "value": "Face priority off",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is AF → 2. AF → Face & Eye Detection."
+        },
+        {
+          "name": "Drive",
+          "value": "Sequential Low 6 fps; Pro Capture for strikes",
+          "check": true,
+          "checkNote": "OM-5 Mark II: drive names are ProCap (10 fps, C-AF) and ProCapH (up to 30 fps); settings are in Shooting Menu 1 → 7. Drive Mode → Sequential Shooting Settings."
+        },
+        {
+          "name": "Stabilisation",
+          "value": "S-IS AUTO",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 8. Image Stabilizer."
+        },
+        {
+          "name": "Metering",
+          "value": "ESP with highlight warnings on",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "−0.3 to −1.0 for white birds in sun",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Buttons",
+          "value": "AEL/AFL for back-button focus; Magnify and AF Limiter on buttons",
+          "check": true,
+          "checkNote": "OM-5 Mark II: the AEL/AFL button is called AF-ON; set AF → 1. AF → AF by half-pressing to No for back-button focus."
+        }
+      ],
+      "why": "White plumage clips easily, so pull exposure down and watch the highlight warning. These birds move slowly, so C-AF with a group target holds well.",
+      "watchFor": [
+        "Shares C with perched birds; adjust exposure comp after recall",
+        "Water glare can fool ESP metering"
+      ],
+      "slot": "C",
+      "learnRules": [
+        "exposure.clippedNoComp"
+      ],
+      "sources": [
+        "s1",
+        "s12"
+      ]
+    },
+    {
+      "id": "low-light-forest",
+      "title": "Low light under forest canopy",
+      "genre": "lowLight",
+      "summary": "For birds and animals in deep shade.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "M with Auto ISO, or A",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "1/60 to 1/250 s for still subjects",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Wide open",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto up to 6400; accept noise and clean it later",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 3. ISO/Noise Reduction."
+        },
+        {
+          "name": "Focus mode",
+          "value": "S-AF",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "AF target",
+          "value": "Small target",
+          "check": true,
+          "checkNote": "OM-5 Mark II: target names differ (Single-S, Single, Cross, Middle, Large, All, C1–C4). Pick the nearest size."
+        },
+        {
+          "name": "Subject detection",
+          "value": "Face priority off",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is AF → 2. AF → Face & Eye Detection."
+        },
+        {
+          "name": "Drive",
+          "value": "Silent Sequential Low, short bursts",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "S-IS AUTO; half-press IS on",
+          "menu": "Custom Menu C2 → Half Way Rls With IS",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 8. Image Stabilizer."
+        },
+        {
+          "name": "Metering",
+          "value": "Spot or ESP",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0 to +0.3; avoid underexposure",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Buttons",
+          "value": "Magnify for zoom-frame AF",
+          "check": false,
+          "checkNote": ""
+        }
+      ],
+      "why": "The 20 MP sensor gets noisy sooner than larger sensors, so use the stabiliser to keep ISO lower on still subjects. Fire short bursts and keep the sharpest frame.",
+      "watchFor": [
+        "Bursts slow down above ISO 8000",
+        "Slow shutter speeds only work if the animal is still"
+      ],
+      "slot": "C",
+      "learnRules": [
+        "motion.longLensSlow",
+        "exposure.openUpInDim"
+      ],
+      "sources": [
+        "s1",
+        "s10",
+        "s12"
+      ]
+    },
+    {
+      "id": "mammals",
+      "title": "Mammals in trees and on the ground",
+      "genre": "wildlife",
+      "summary": "For monkeys, sloths, deer and similar animals.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "A or M with Auto ISO",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "1/250 s for slow animals; 1/1000 s for active ones",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Wide open",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto, upper limit 6400",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 3. ISO/Noise Reduction."
+        },
+        {
+          "name": "Focus mode",
+          "value": "C-AF; S-AF for still animals",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "AF target",
+          "value": "Small target on the eye, or 9-target group",
+          "check": true,
+          "checkNote": "OM-5 Mark II: target names differ (Single-S, Single, Cross, Middle, Large, All, C1–C4). Pick the nearest size."
+        },
+        {
+          "name": "Subject detection",
+          "value": "Face priority off",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is AF → 2. AF → Face & Eye Detection."
+        },
+        {
+          "name": "Drive",
+          "value": "Sequential Low 6 fps",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "S-IS AUTO",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 8. Image Stabilizer."
+        },
+        {
+          "name": "Metering",
+          "value": "Spot linked to the AF point for dark animals on bright sky",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "Adjust for very dark or very bright animals",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Buttons",
+          "value": "AF Limiter toggle; Fn lever for S-AF or C-AF",
+          "check": false,
+          "checkNote": ""
+        }
+      ],
+      "why": "Animals in trees sit behind branches and against bright sky, so the AF limiter and spot metering help. Short bursts catch the moment an animal looks up.",
+      "watchFor": [
+        "Shares C2 with birds in flight; slow the shutter after recall",
+        "Face priority off: it can mistake animals for faces"
+      ],
+      "slot": "C2",
+      "learnRules": [
+        "features.noBursts"
+      ],
+      "sources": [
+        "s1",
+        "s12"
+      ]
+    },
+    {
+      "id": "macro-insects",
+      "title": "Macro: insects, frogs and flowers",
+      "genre": "macro",
+      "summary": "For close-ups with a macro lens.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "M",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "1/200 to 1/250 s handheld",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "f/5.6 to f/8",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto, upper limit 3200",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 3. ISO/Noise Reduction."
+        },
+        {
+          "name": "Focus mode",
+          "value": "S-AF with manual override, or MF with peaking",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "AF target",
+          "value": "Small target",
+          "check": true,
+          "checkNote": "OM-5 Mark II: target names differ (Single-S, Single, Cross, Middle, Large, All, C1–C4). Pick the nearest size."
+        },
+        {
+          "name": "Subject detection",
+          "value": "Face priority off",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is AF → 2. AF → Face & Eye Detection."
+        },
+        {
+          "name": "Drive",
+          "value": "Single with Anti-Shock or Silent; Focus Stacking for depth",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "S-IS AUTO",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 8. Image Stabilizer."
+        },
+        {
+          "name": "Metering",
+          "value": "ESP",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW+JPEG (the stacked file is a JPEG)",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Buttons",
+          "value": "Magnify and peaking",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Focus stacking",
+          "value": "On, 5 shots, focus differential 3 to 5. Starting point to test.",
+          "menu": "Shooting Menu 2 → Bracketing → Focus BKT → Focus Stacking",
+          "check": true,
+          "checkNote": "OM-5 Mark II: computational modes are in Shooting Menu 2 → 1. Computational Modes or on the CP button."
+        }
+      ],
+      "why": "Depth of field is thin at macro distances. In-camera stacking merges 3 to 8 frames into one JPEG with compatible lenses. Beyond f/8, diffraction starts to soften fine detail.",
+      "watchFor": [
+        "Stacking crops the edges a little",
+        "Flash sync is 1/50 s in silent mode and focus bracketing",
+        "Living insects move between frames"
+      ],
+      "slot": "",
+      "learnRules": [
+        "focus.diffraction"
+      ],
+      "sources": [
+        "s1",
+        "s8",
+        "s28"
+      ]
+    },
+    {
+      "id": "landscape",
+      "title": "Landscapes",
+      "genre": "landscape",
+      "summary": "For scenery handheld or on a tripod.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "A",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "Any; check it stays above about 1/focal length handheld",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "f/5.6 to f/8",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "200",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Focus mode",
+          "value": "S-AF",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "AF target",
+          "value": "Single target a third into the scene",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Subject detection",
+          "value": "Face priority off",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is AF → 2. AF → Face & Eye Detection."
+        },
+        {
+          "name": "Drive",
+          "value": "Single; AE bracketing or HDR for high contrast",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "S-IS AUTO handheld; S-IS Off on a tripod",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 8. Image Stabilizer."
+        },
+        {
+          "name": "Metering",
+          "value": "ESP with highlight warnings",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "−0.3 to −0.7 for bright skies",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Buttons",
+          "value": "Level gauge display on a button",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "High Res Shot",
+          "value": "Handheld or tripod for still scenes",
+          "menu": "Shooting Menu 2 → High Res Shot",
+          "check": true,
+          "checkNote": "OM-5 Mark II: computational modes are in Shooting Menu 2 → 1. Computational Modes or on the CP button."
+        }
+      ],
+      "why": "f/5.6 to f/8 gives good depth and sharpness on this sensor. Bracket or use HDR when the sky is much brighter than the ground. High Res Shot adds detail when nothing moves.",
+      "watchFor": [
+        "There is no Live GND",
+        "HDR uses ISO 200 and needs a tripod"
+      ],
+      "slot": "",
+      "learnRules": [
+        "features.neverBracketed"
+      ],
+      "sources": [
+        "s1",
+        "s9",
+        "s10"
+      ]
+    },
+    {
+      "id": "live-nd-water",
+      "title": "Handheld long exposure of water and clouds",
+      "genre": "longExposure",
+      "summary": "For blurred water or clouds without carrying ND filters.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "S or M",
+          "menu": "Mode dial",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "1/4 to 2 s handheld",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "f/8 to f/11",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Lowest; capped at 800 in Live ND",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Focus mode",
+          "value": "S-AF",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "AF target",
+          "value": "Single target",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Subject detection",
+          "value": "Face priority off",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is AF → 2. AF → Face & Eye Detection."
+        },
+        {
+          "name": "Drive",
+          "value": "Silent single (set automatically)",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "S-IS AUTO",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 8. Image Stabilizer."
+        },
+        {
+          "name": "Metering",
+          "value": "ESP",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0; check highlights",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW+JPEG",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Buttons",
+          "value": "Live ND on a button",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Live ND",
+          "value": "ND8 or ND16, LV Simulation on",
+          "menu": "Shooting Menu 2 → Live ND Shooting",
+          "check": true,
+          "checkNote": "OM-5 Mark II: computational modes are in Shooting Menu 2 → 1. Computational Modes or on the CP button."
+        }
+      ],
+      "why": "Live ND merges several exposures to imitate a slower shutter, up to 4 stops. The stabiliser makes shutter speeds around a second possible by hand. Add a real ND filter for longer exposures in bright sun.",
+      "watchFor": [
+        "Very bright areas can still clip",
+        "Art filters and bracketing are blocked in Live ND",
+        "Moving people blur too"
+      ],
+      "slot": "",
+      "learnRules": [
+        "features.ndFilter"
+      ],
+      "sources": [
+        "s1",
+        "s15",
+        "s17"
+      ]
+    },
+    {
+      "id": "family-portraits",
+      "title": "Family portraits",
+      "genre": "portrait",
+      "summary": "For posed or relaxed portraits of people.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "A",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "1/250 s or faster",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Wide open on a fast prime",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto, upper limit 3200",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 3. ISO/Noise Reduction."
+        },
+        {
+          "name": "Focus mode",
+          "value": "S-AF; C-AF if people move",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "AF target",
+          "value": "All targets with face priority",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Subject detection",
+          "value": "Face & Eye Priority On",
+          "menu": "LV super control panel → Face Priority",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is AF → 2. AF → Face & Eye Detection."
+        },
+        {
+          "name": "Drive",
+          "value": "Sequential Low to catch open eyes",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "S-IS AUTO",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 8. Image Stabilizer."
+        },
+        {
+          "name": "Metering",
+          "value": "ESP",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "+0.3 for bright skin",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW+JPEG",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Buttons",
+          "value": "Face Selection button when there are several faces",
+          "check": false,
+          "checkNote": ""
+        }
+      ],
+      "why": "Eye detection keeps focus on the nearest eye. A short burst helps catch everyone with eyes open.",
+      "watchFor": [
+        "Face detection struggles with glasses",
+        "Eye modes are not available for video"
+      ],
+      "slot": "C4",
+      "learnRules": [
+        "people.blinks"
+      ],
+      "sources": [
+        "s1",
+        "s10"
+      ]
+    },
+    {
+      "id": "kids-in-motion",
+      "title": "Kids in motion",
+      "genre": "kids",
+      "summary": "For running children and backyard play.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "S or M with Auto ISO",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "1/500 s; 1/1000 s for fast games",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Wide open",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto, upper limit 6400",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 3. ISO/Noise Reduction."
+        },
+        {
+          "name": "Focus mode",
+          "value": "C-AF",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "AF target",
+          "value": "All targets with face priority, or 9-target group",
+          "check": true,
+          "checkNote": "OM-5 Mark II: target names differ (Single-S, Single, Cross, Middle, Large, All, C1–C4). Pick the nearest size."
+        },
+        {
+          "name": "Subject detection",
+          "value": "Face & Eye Priority On",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is AF → 2. AF → Face & Eye Detection."
+        },
+        {
+          "name": "Drive",
+          "value": "Sequential Low 6 fps",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "S-IS AUTO",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 8. Image Stabilizer."
+        },
+        {
+          "name": "Metering",
+          "value": "ESP",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW+JPEG",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Buttons",
+          "value": "Fn lever position 2 for C-AF",
+          "check": false,
+          "checkNote": ""
+        }
+      ],
+      "why": "Face detection with C-AF follows a child who faces the camera. Sequential Low refocuses between frames.",
+      "watchFor": [
+        "Tracking AF cannot be combined with face detection on the Mark II",
+        "30 fps locks focus"
+      ],
+      "slot": "C4",
+      "learnRules": [
+        "motion.fastStillSoft",
+        "focus.subjectDetection"
+      ],
+      "sources": [
+        "s1",
+        "s10"
+      ]
+    },
+    {
+      "id": "indoor",
+      "title": "Indoors without flash",
+      "genre": "family",
+      "summary": "For people at home, in cafés and at events.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "A or M with Auto ISO",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "1/125 s or faster for people",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Wide open",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto, upper limit 6400",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 3. ISO/Noise Reduction."
+        },
+        {
+          "name": "Focus mode",
+          "value": "S-AF",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "AF target",
+          "value": "All targets with face priority",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Subject detection",
+          "value": "Face & Eye Priority On",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is AF → 2. AF → Face & Eye Detection."
+        },
+        {
+          "name": "Drive",
+          "value": "Single or Sequential Low; mechanical shutter under LEDs",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "S-IS AUTO",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 8. Image Stabilizer."
+        },
+        {
+          "name": "Metering",
+          "value": "ESP",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW+JPEG",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Buttons",
+          "value": "Any",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Flicker",
+          "value": "Anti-Flicker Shooting on",
+          "menu": "Custom Menu C1 → Flicker Reduction",
+          "check": true,
+          "checkNote": "OM-5 Mark II: Shooting Menu 1 → 7. Drive Mode → Anti-Flicker Shooting."
+        },
+        {
+          "name": "White balance",
+          "value": "Auto with Keep Warm Color as you like",
+          "menu": "Custom Menu G → Keep Warm Color",
+          "check": true,
+          "checkNote": "OM-5 Mark II: Shooting Menu 1 → 2. Picture Mode/WB."
+        }
+      ],
+      "why": "People move even when sitting, so keep the shutter at 1/125 s or faster and let ISO rise. Flickering lights cause banding with the electronic shutter.",
+      "watchFor": [
+        "Shares C4 with family portraits; check the shutter speed after recall"
+      ],
+      "slot": "C4",
+      "learnRules": [
+        "motion.peopleIndoor"
+      ],
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "travel-walkaround",
+      "title": "Travel walk-around",
+      "genre": "travel",
+      "summary": "For a day out with one lens and mixed subjects.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "P or A",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "f/4 to f/8",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto, default 200, upper limit 6400",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 3. ISO/Noise Reduction."
+        },
+        {
+          "name": "Focus mode",
+          "value": "S-AF",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "AF target",
+          "value": "Single target or All targets",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Subject detection",
+          "value": "Face Priority On",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Drive",
+          "value": "Single",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "S-IS AUTO",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 8. Image Stabilizer."
+        },
+        {
+          "name": "Metering",
+          "value": "ESP",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "As needed",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW+JPEG",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Buttons",
+          "value": "Live ND and High Res in My Menu",
+          "check": false,
+          "checkNote": ""
+        }
+      ],
+      "why": "A simple automatic setup lets you react quickly. The stabiliser allows slow shutter speeds for still scenes, so ISO stays low.",
+      "watchFor": [
+        "Charge the battery overnight; it charges only when the camera is off",
+        "Shares C4 with family setups"
+      ],
+      "slot": "C4",
+      "learnRules": [
+        "motion.handheld"
+      ],
+      "sources": [
+        "s1",
+        "s9"
+      ]
+    },
+    {
+      "id": "street",
+      "title": "Street",
+      "genre": "street",
+      "summary": "For discreet candid photos in towns.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "A or P",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "1/250 s or faster",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "f/5.6 to f/8 for depth",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto, upper limit 6400",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 3. ISO/Noise Reduction."
+        },
+        {
+          "name": "Focus mode",
+          "value": "Preset MF at about 3 m, or S-AF",
+          "menu": "Custom Menu A4 → Preset MF distance",
+          "check": true,
+          "checkNote": "OM-5 Mark II: AF → 7. MF → Preset MF distance."
+        },
+        {
+          "name": "AF target",
+          "value": "Single target",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Subject detection",
+          "value": "Face Priority On",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Drive",
+          "value": "Silent single",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "S-IS AUTO",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 8. Image Stabilizer."
+        },
+        {
+          "name": "Metering",
+          "value": "ESP",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "As needed",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW+JPEG",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Buttons",
+          "value": "Preset MF toggle on a button",
+          "check": false,
+          "checkNote": ""
+        }
+      ],
+      "why": "A preset focus distance with a smaller aperture keeps people sharp without waiting for AF. The silent shutter is discreet.",
+      "watchFor": [
+        "Silent mode bands under LED signs and can bend fast motion"
+      ],
+      "slot": "",
+      "learnRules": [
+        "features.electronicShutter"
+      ],
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "architecture",
+      "title": "Architecture and interiors",
+      "genre": "architecture",
+      "summary": "For buildings, rooms and straight lines.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "A",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "Any; tripod for long exposures",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "f/5.6 to f/8",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "200",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Focus mode",
+          "value": "S-AF",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "AF target",
+          "value": "Single target",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Subject detection",
+          "value": "Face priority off",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is AF → 2. AF → Face & Eye Detection."
+        },
+        {
+          "name": "Drive",
+          "value": "Single; HDR for bright windows",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "S-IS AUTO; Off on a tripod",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 8. Image Stabilizer."
+        },
+        {
+          "name": "Metering",
+          "value": "ESP",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "As needed",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW+JPEG",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Buttons",
+          "value": "Keystone Comp. and level gauge on buttons",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Keystone Comp.",
+          "value": "As needed",
+          "menu": "Shooting Menu 2 → Keystone Comp.",
+          "check": true,
+          "checkNote": "OM-5 Mark II: Shooting Menu 2 → 2. Other Shooting Functions."
+        }
+      ],
+      "why": "Keystone compensation straightens converging verticals in camera. HDR helps when windows are much brighter than the room.",
+      "watchFor": [
+        "Keystone compensation crops the frame",
+        "Use Anti-Flicker Shooting under fluorescent light"
+      ],
+      "slot": "",
+      "learnRules": [],
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "food-product",
+      "title": "Food and small products",
+      "genre": "food",
+      "summary": "For dishes and objects on a table.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "A",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "Any on a tripod; 1/60 s or faster handheld",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "f/4 to f/8",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "200 to 800",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Focus mode",
+          "value": "S-AF",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "AF target",
+          "value": "Small target",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Subject detection",
+          "value": "Face priority off",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is AF → 2. AF → Face & Eye Detection."
+        },
+        {
+          "name": "Drive",
+          "value": "Single with Anti-Shock; Focus Stacking for depth",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "S-IS AUTO; Off on a tripod",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 8. Image Stabilizer."
+        },
+        {
+          "name": "Metering",
+          "value": "ESP",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "+0.3 for light dishes",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW+JPEG",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Buttons",
+          "value": "Any",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "White balance",
+          "value": "One-touch on a grey or white card",
+          "check": false,
+          "checkNote": ""
+        }
+      ],
+      "why": "Measured white balance gives true colours under mixed light. Focus stacking keeps the whole dish sharp with compatible lenses.",
+      "watchFor": [
+        "Avoid Vivid on red foods; it can oversaturate"
+      ],
+      "slot": "",
+      "learnRules": [
+        "light.artificialJPEG"
+      ],
+      "sources": [
+        "s1",
+        "s8"
+      ]
+    },
+    {
+      "id": "night-astro",
+      "title": "Night sky and star trails",
+      "genre": "astro",
+      "summary": "For stars, star trails and night scenes on a tripod.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "M or B (Live Composite)",
+          "menu": "Mode dial",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "10 to 20 s for stars; 20 to 30 s per frame for trails",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Wide open on a fast wide lens",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "1600 to 3200 for stars; 400 to 800 for trails",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Focus mode",
+          "value": "Starry Sky AF (Accuracy)",
+          "menu": "Custom Menu A4 → Starry Sky AF Setting",
+          "check": true,
+          "checkNote": "OM-5 Mark II: the AEL/AFL button is called AF-ON; set AF → 1. AF → AF by half-pressing to No for back-button focus."
+        },
+        {
+          "name": "AF target",
+          "value": "Single or 9-target group",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Subject detection",
+          "value": "Off",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Drive",
+          "value": "Single with 2 s self-timer",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "S-IS Off on a tripod",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 8. Image Stabilizer."
+        },
+        {
+          "name": "Metering",
+          "value": "Not used",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "Not used",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Buttons",
+          "value": "Any",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Live View Boost",
+          "value": "On2 for framing",
+          "menu": "Custom Menu D2 → Live View Boost",
+          "check": true,
+          "checkNote": "OM-5 Mark II: use Custom Menu → 3. Live View → Night Vision."
+        },
+        {
+          "name": "Live Composite",
+          "value": "1/2 to 60 s per frame; timer up to 3 h by default",
+          "menu": "Custom Menu E2 → Composite Settings",
+          "check": true,
+          "checkNote": "OM-5 Mark II: Shooting Menu 2 → 2. Other Shooting Functions → BULB/TIME/COMP Settings."
+        }
+      ],
+      "why": "Starry Sky AF finds focus on stars without guessing. Live Composite adds only new light, so star trails grow without overexposing the foreground. Test one frame first, then use the same exposure for the composite. Values are starting points.",
+      "watchFor": [
+        "Long-exposure noise reduction doubles the wait; turn it off if you stack later",
+        "Start with a full battery"
+      ],
+      "slot": "",
+      "learnRules": [
+        "features.longExposureModes"
+      ],
+      "sources": [
+        "s1",
+        "s9",
+        "s15"
+      ]
+    },
+    {
+      "id": "black-and-white",
+      "title": "Black and white",
+      "genre": "blackAndWhite",
+      "summary": "For monochrome street, landscape or portrait work.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "A",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "As the scene needs",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto, upper limit 6400",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 3. ISO/Noise Reduction."
+        },
+        {
+          "name": "Focus mode",
+          "value": "S-AF",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "AF target",
+          "value": "Single target",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Subject detection",
+          "value": "Face Priority On for people",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Drive",
+          "value": "Single",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "S-IS AUTO",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 8. Image Stabilizer."
+        },
+        {
+          "name": "Metering",
+          "value": "ESP",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "As needed",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW+JPEG so the RAW keeps colour",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Buttons",
+          "value": "Any",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Picture mode",
+          "value": "Monochrome with orange or red filter",
+          "menu": "Shooting Menu 1 → Picture Mode",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 2. Picture Mode/WB → Picture Mode."
+        }
+      ],
+      "why": "The viewfinder shows the scene in black and white, which helps you see tone. RAW+JPEG keeps a colour file in case you change your mind.",
+      "watchFor": [
+        "Art filters and Monochrome affect only the JPEG"
+      ],
+      "slot": "",
+      "learnRules": [],
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "video",
+      "title": "Video",
+      "genre": "video",
+      "summary": "For handheld clips and simple filming.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Movie mode, exposure mode M or A",
+          "menu": "Mode dial → movie; Video Menu → Mode Settings",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "About twice the frame rate, e.g. 1/50 s at 25p",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "As the scene needs",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto in movie M, upper limit 6400",
+          "menu": "Video Menu → Specification Settings → ISO-Auto",
+          "check": true,
+          "checkNote": "OM-5 Mark II: Video Menu → 3. ISO/Noise Reduction."
+        },
+        {
+          "name": "Focus mode",
+          "value": "C-AF or MF",
+          "menu": "Video Menu → AF/IS Settings",
+          "check": true,
+          "checkNote": "OM-5 Mark II: AF → 5. Movie AF."
+        },
+        {
+          "name": "AF target",
+          "value": "Single or All targets",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Subject detection",
+          "value": "Face Priority On for people (eye modes are not available)",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Drive",
+          "value": "Not used",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "M-IS1 walking (crops the frame); M-IS2 without crop",
+          "menu": "Video Menu → AF/IS Settings → Image Stabilizer",
+          "check": true,
+          "checkNote": "OM-5 Mark II: Video Menu → 4. Image Stabilizer."
+        },
+        {
+          "name": "Metering",
+          "value": "ESP",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "As needed",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "4K 30p or 24p, H.264",
+          "menu": "Video Menu → Specification Settings",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Buttons",
+          "value": "Record button",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Picture mode",
+          "value": "Natural, or OM-Log400 with View Assist for grading",
+          "menu": "Video Menu → Specification Settings → Picture Mode",
+          "check": true,
+          "checkNote": "OM-5 Mark II: Video Menu → 2. Picture Mode/WB; adds OM-Cinema1 and OM-Cinema2."
+        },
+        {
+          "name": "Audio",
+          "value": "External mic; Wind Noise Reduction on",
+          "menu": "Video Menu → Movie sound settings",
+          "check": true,
+          "checkNote": "Check the exact sound menu name on your camera."
+        }
+      ],
+      "why": "4K at 30p or 24p with the stabiliser gives smooth handheld clips. Log footage is 8-bit, so expose carefully and protect highlights.",
+      "watchFor": [
+        "No 4K 60p and no 10-bit",
+        "No headphone jack",
+        "M-IS1 adds a crop"
+      ],
+      "slot": "",
+      "learnRules": [
+        "features.noVideo"
+      ],
+      "sources": [
+        "s1",
+        "s9",
+        "s10"
+      ]
+    }
+  ],
+  "looks": [
+    {
+      "id": "look-neutral-travel",
+      "name": "Neutral travel",
+      "base": "Natural",
+      "description": "Balanced colour for everyday travel JPEGs.",
+      "parameters": [
+        {
+          "name": "Contrast",
+          "value": "0"
+        },
+        {
+          "name": "Sharpness",
+          "value": "0"
+        },
+        {
+          "name": "Saturation",
+          "value": "0"
+        },
+        {
+          "name": "Gradation",
+          "value": "Normal"
+        },
+        {
+          "name": "White balance",
+          "value": "Auto, Keep Warm Color On"
+        }
+      ],
+      "slot": "C4",
+      "check": true,
+      "checkNote": "Starting point to test. Our own values within the manual's ranges, not a published recipe.",
+      "sources": [
+        "s1",
+        "s23"
+      ]
+    },
+    {
+      "id": "look-calm-greens",
+      "name": "Calm tropical greens",
+      "base": "Natural",
+      "description": "Softer saturation and contrast for dense green forest, keeping detail in shade.",
+      "parameters": [
+        {
+          "name": "Saturation",
+          "value": "−1"
+        },
+        {
+          "name": "Contrast",
+          "value": "−1"
+        },
+        {
+          "name": "Gradation",
+          "value": "Auto"
+        },
+        {
+          "name": "WB compensation",
+          "value": "A+1"
+        }
+      ],
+      "slot": "",
+      "check": true,
+      "checkNote": "Starting point to test. Our own values within the manual's ranges, not a published recipe.",
+      "sources": [
+        "s1",
+        "s23"
+      ]
+    },
+    {
+      "id": "look-bw-street",
+      "name": "Classic black and white",
+      "base": "Monochrome",
+      "description": "Crisp monochrome for street and architecture. Use the red filter for darker skies.",
+      "parameters": [
+        {
+          "name": "Color Filter",
+          "value": "Orange"
+        },
+        {
+          "name": "Contrast",
+          "value": "+1"
+        },
+        {
+          "name": "Sharpness",
+          "value": "+1"
+        },
+        {
+          "name": "Gradation",
+          "value": "Normal"
+        },
+        {
+          "name": "Monochrome Color",
+          "value": "Normal"
+        }
+      ],
+      "slot": "",
+      "check": true,
+      "checkNote": "Starting point to test. Our own values within the manual's ranges, not a published recipe.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "look-soft-portrait",
+      "name": "Soft portrait",
+      "base": "Portrait",
+      "description": "Gentle contrast and detail for skin. e-Portrait smooths skin automatically instead.",
+      "parameters": [
+        {
+          "name": "Contrast",
+          "value": "−1"
+        },
+        {
+          "name": "Sharpness",
+          "value": "−1"
+        },
+        {
+          "name": "Highlight&Shadow Control",
+          "value": "Highlights −1"
+        }
+      ],
+      "slot": "C4",
+      "check": true,
+      "checkNote": "Starting point to test. Our own values within the manual's ranges, not a published recipe.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "look-grainy-mono",
+      "name": "Grainy film mono",
+      "base": "Art filter Grainy Film",
+      "description": "Rough, high-contrast black and white with film-like grain.",
+      "parameters": [
+        {
+          "name": "Variant",
+          "value": "Grainy Film I or II"
+        },
+        {
+          "name": "File format",
+          "value": "RAW+JPEG"
+        }
+      ],
+      "slot": "",
+      "check": true,
+      "checkNote": "Starting point to test. Our own values within the manual's ranges, not a published recipe.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "look-muted-edit",
+      "name": "Flat for editing",
+      "base": "Muted",
+      "description": "A low-contrast JPEG that leaves room for heavy editing.",
+      "parameters": [
+        {
+          "name": "Sharpness",
+          "value": "−1"
+        },
+        {
+          "name": "Contrast",
+          "value": "0"
+        },
+        {
+          "name": "Saturation",
+          "value": "0"
+        }
+      ],
+      "slot": "",
+      "check": true,
+      "checkNote": "Starting point to test. Our own values within the manual's ranges, not a published recipe.",
+      "sources": [
+        "s1"
+      ]
+    }
+  ],
+  "settingsTransfer": {
+    "summary": "Settings can be saved on the camera in four custom modes and backed up to a computer or phone with the maker's apps. There is no way to save settings to the memory card. This app does not write settings to the camera.",
+    "appCanWrite": false,
+    "whyNot": "There is no documented way for a third-party app to write settings to this camera. Reverse-engineered protocols are not used, because a wrong write could change settings without warning. OM Workspace and OM Image Share are the safe routes.",
+    "options": [
+      {
+        "id": "tr-custom-modes",
+        "title": "Save to custom modes C, C2, C3 and C4",
+        "kind": "onCamera",
+        "confidence": "maker",
+        "steps": [
+          "Set the camera up in P, A, S, M or B.",
+          "Open Shooting Menu 1 → Reset/Custom Modes → Assign to Custom Mode.",
+          "Pick Custom Mode C, C2, C3 or C4 and choose Set.",
+          "Turn the mode dial to C to use C.",
+          "Recall C2 to C4 with Shooting Menu 1 → Reset/Custom Modes → Recall from Custom Mode, or a button set to Custom Mode C2, C3 or C4."
+        ],
+        "limits": "Only C is on the mode dial. Recalling C2 to C4 from the menu keeps the current exposure mode. Mark II: Shooting Menu 1 → 1. Basic Settings/Image Quality → Custom Mode.",
+        "sources": [
+          "s1",
+          "s2",
+          "s20"
+        ]
+      },
+      {
+        "id": "tr-card",
+        "title": "Save settings to the memory card",
+        "kind": "notAvailable",
+        "confidence": "maker",
+        "steps": [
+          "Not possible on this camera. Use OM Workspace or OM Image Share instead."
+        ],
+        "limits": "The manuals offer no save or load on the card.",
+        "sources": [
+          "s1",
+          "s2"
+        ]
+      },
+      {
+        "id": "tr-workspace",
+        "title": "Back up and restore with OM Workspace",
+        "kind": "desktopApp",
+        "confidence": "maker",
+        "steps": [
+          "Install OM Workspace on a computer and connect the camera by USB.",
+          "Save: Camera menu → Customer Settings → Save, choose what to save, then a file name and folder.",
+          "Load: Camera menu → Customer Settings → Load → Load from File, then pick the file.",
+          "Confirm the model and serial number. The camera restarts after loading."
+        ],
+        "limits": "Some settings cannot be saved. Loading into a different body or firmware is not documented. OM Workspace also saves and restores settings during firmware updates.",
+        "sources": [
+          "s3",
+          "s4",
+          "s5"
+        ]
+      },
+      {
+        "id": "tr-image-share",
+        "title": "Back up and restore with OM Image Share",
+        "kind": "phoneApp",
+        "confidence": "maker",
+        "steps": [
+          "Pair the camera with OM Image Share. Insert a memory card.",
+          "Save: Settings → Camera Management → Camera Settings → Save settings from Camera.",
+          "Load: Settings → Camera Management → Camera Settings, pick a saved set, then Load to Camera.",
+          "The camera restarts after loading."
+        ],
+        "limits": "Some settings cannot be saved. Importing a downloaded settings file into the app is not documented.",
+        "sources": [
+          "s1",
+          "s5",
+          "s7"
+        ]
+      },
+      {
+        "id": "tr-maker-pack",
+        "title": "Load the maker's OM-5 settings file",
+        "kind": "desktopApp",
+        "confidence": "maker",
+        "steps": [
+          "Download the OM-5 Adventure settings file from OM System's custom settings page.",
+          "Load it with OM Workspace: Camera menu → Customer Settings → Load → Load from File.",
+          "It fills the custom modes with Live ND, Pro Capture and handheld High Res setups."
+        ],
+        "limits": "It replaces your custom modes, so back up first. No file is offered for the Mark II.",
+        "sources": [
+          "s6",
+          "s5"
+        ]
+      },
+      {
+        "id": "tr-wifi",
+        "title": "Write settings over Wi-Fi from other apps",
+        "kind": "notAvailable",
+        "confidence": "unsure",
+        "steps": [
+          "Not supported. Community remote-control projects change only basic exposure values live and do not list the OM-5."
+        ],
+        "limits": "There is no documented command for custom modes or a full settings backup.",
+        "sources": [
+          "s31"
+        ]
+      }
+    ]
+  },
+  "checklist": [
+    {
+      "title": "Before you leave",
+      "items": [
+        "Charge the battery and spares; the camera charges only when off",
+        "Format the card in the camera",
+        "Check the mode dial C setup and which C2 to C4 slot you need",
+        "Set the AF limiter ranges for the day",
+        "Back up settings if you changed them"
+      ]
+    },
+    {
+      "title": "At the scene",
+      "items": [
+        "Face priority off for animals, on for people",
+        "Pick the drive mode: 6 or 10 fps for action, Pro Capture for take-offs",
+        "Check the shutter speed and Auto ISO limit",
+        "Turn on highlight warnings for bright subjects",
+        "Close all covers in rain and keep a sealed lens on"
+      ]
+    },
+    {
+      "title": "After shooting",
+      "items": [
+        "Copy files with a card reader; USB is slow",
+        "Dry the camera and lens before opening covers",
+        "Recharge batteries",
+        "Remove the battery if storing for more than a month"
+      ]
+    }
+  ]
+}
