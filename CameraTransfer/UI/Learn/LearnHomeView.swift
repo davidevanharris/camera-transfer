@@ -73,6 +73,7 @@ struct LearnHomeView: View {
     /// The manual whose "…" was tapped (camera and Remove, in a dialog on the screen root).
     @State private var manualActions: LearnManual?
     @State private var openManual: LearnManualRoute?
+    @State private var guideRoute: CameraGuideRoute?
 
     init(model: LearnModel? = nil, expandedTip: String? = nil) {
         _model = State(initialValue: model ?? LearnModel())
@@ -95,6 +96,8 @@ struct LearnHomeView: View {
                         .buttonStyle(.ds(.primary))
                 }
             }
+            DSSectionHeader(title: CameraGuideWording.title)
+            CameraGuidesRow()
             manualsSection
         }
         .navigationTitle(LearnWording.title)
@@ -154,6 +157,9 @@ struct LearnHomeView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(model.problem ?? "")
+        }
+        .navigationDestination(item: $guideRoute) { route in
+            CameraGuideDestination(library: .shared, route: route)
         }
         .navigationDestination(item: $openManual) { route in
             LearnManualReader(manual: route.manual, library: model.library, search: route.search)
@@ -216,7 +222,8 @@ struct LearnHomeView: View {
             LearnTipCard(tip: personal.tip, isExpanded: expansion(personal.tip), manual: model.manual(for: personal.tip.camera),
                          openManual: { manual, term in openManual = LearnManualRoute(manual: manual, search: term) },
                          feedback: { verdict in model.give(verdict, to: personal.tip) },
-                         reason: personal.reason, explainer: personal.explainer, showsWhy: personal.showsWhy)
+                         reason: personal.reason, explainer: personal.explainer, showsWhy: personal.showsWhy,
+                         openSetup: { guideRoute = $0 })
         }
     }
 

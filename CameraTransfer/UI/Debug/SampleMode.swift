@@ -195,6 +195,12 @@ enum SampleScreen: String, CaseIterable {
     case learnFocus = "learn-focus"
     case learnProgress = "learn-progress"
     case learnRecap = "learn-recap"
+    // Camera Guides (UI/Learn/Guides/CameraGuideSamples.swift): the bundled guides, nothing saved.
+    case guides
+    case guide
+    case guideSetup = "guide-setup"
+    case guideFlow = "guide-flow"
+    case guideSearch = "guide-search"
     /// Cull's Continue Reviewing list (synthetic culls in every state) and the overnight analysis setting.
     case cullContinue = "cull-continue"
 }
@@ -462,6 +468,8 @@ enum SampleData {
         case .wildlifeReading, .wildlifeNone, .cullContinue:
             app.selectedTab = .cull
         case .learn, .learnTip, .learnSkills, .learnProfile, .learnReader, .learnEmpty, .learnQuiz, .learnFocus, .learnProgress, .learnRecap:
+            app.selectedTab = .onDevice
+        case .guides, .guide, .guideSetup, .guideFlow, .guideSearch:
             app.selectedTab = .onDevice
         }
         return app
@@ -784,6 +792,8 @@ struct SampleScreenHost: View {
             LateChangeSamples.view(screen, app: app)
         case .learn, .learnTip, .learnSkills, .learnProfile, .learnReader, .learnEmpty, .learnQuiz, .learnFocus, .learnProgress, .learnRecap:
             LearnSamples.view(screen)
+        case .guides, .guide, .guideSetup, .guideFlow, .guideSearch:
+            CameraGuideSamples.view(screen)
         case .cullContinue:
             CullContinueSamples.view()
         default:

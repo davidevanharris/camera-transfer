@@ -14,6 +14,8 @@ struct LearnTipCard: View {
     var reason: String? = nil
     var explainer: String? = nil
     var showsWhy = true
+    /// Opens the matching setup in this camera's guide (Camera Guides), when there is one.
+    var openSetup: ((CameraGuideRoute) -> Void)? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -112,6 +114,16 @@ struct LearnTipCard: View {
             LearnParagraph(title: "Why it matters", text: tip.why)
         }
         LearnParagraph(title: tip.kind == .goingWell ? "Next" : "What to try", text: tip.tryThis)
+        if let openSetup, tip.kind != .goingWell,
+           let match = CameraGuideLibrary.shared.setup(forRule: tip.ruleID, camera: tip.camera) {
+            Button {
+                openSetup(.situation(guide: match.guide.id, situation: match.situation.id))
+            } label: {
+                Label("Setup: \(match.situation.title)", systemImage: "book.pages")
+            }
+            .buttonStyle(.ds(.tinted, fullWidth: false, compact: true))
+            .accessibilityHint("Opens the settings for this in the \(match.guide.shortName) guide")
+        }
         actions
     }
 

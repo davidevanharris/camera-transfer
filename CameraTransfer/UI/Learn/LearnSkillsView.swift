@@ -5,6 +5,7 @@ struct LearnSkillsView: View {
     let model: LearnModel
     @State private var expanded: Set<String> = []
     @State private var openManual: LearnManualRoute?
+    @State private var guideRoute: CameraGuideRoute?
 
     var body: some View {
         CardScroll {
@@ -32,6 +33,9 @@ struct LearnSkillsView: View {
         }
         .navigationTitle("Skills")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(item: $guideRoute) { route in
+            CameraGuideDestination(library: .shared, route: route)
+        }
         .navigationDestination(item: $openManual) { route in
             LearnManualReader(manual: route.manual, library: model.library, search: route.search)
         }
@@ -55,7 +59,8 @@ struct LearnSkillsView: View {
                                              set: { if $0 { expanded.insert(tip.id) } else { expanded.remove(tip.id) } }),
                          manual: model.manual(for: tip.camera),
                          openManual: { manual, term in openManual = LearnManualRoute(manual: manual, search: term) },
-                         feedback: feedback(for: tip))
+                         feedback: feedback(for: tip),
+                         openSetup: { guideRoute = $0 })
         }
     }
 }
