@@ -102,7 +102,8 @@ struct CullSourceReviewView: View {
                               neighboursAreReduced: true,
                               placeholder: images[id] == nil ? thumbnails[id] : nil,
                               canGoPrevious: previousID != nil,
-                              canGoNext: nextID != nil)
+                              canGoNext: nextID != nil,
+                              frameKey: id)
                 .accessibilityLabel(photoLabel(id, group: group))
                 .accessibilityAction(named: "Keep") { decide(.keep, id: id) }
                 .accessibilityAction(named: "Reject") { decide(.reject, id: id) }
