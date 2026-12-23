@@ -39,7 +39,8 @@ struct PhotoAccessSettingsSection: View {
                     }
                 }
             }
-            Toggle("Let Photos Download iCloud Originals", isOn: $allowICloud)
+            // Cull has its own iCloud switch (Cull Ratings and Cache): this one is named for what it covers.
+            Toggle("Download iCloud Originals for RAW Pairing and Editing", isOn: $allowICloud)
             PhotoSafetyLink()
         } header: {
             Text("Library access")
@@ -47,7 +48,7 @@ struct PhotoAccessSettingsSection: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Add to Photos only: this app can add photos but can't see your library. Full access to Photos: imports can go into an album, and photos you already have are recognized. Nothing leaves this device.")
                 DisclosureGroup("Learn More") {
-                    Text("With full access to Photos the app reads album names and each item's file name, dates, size, Favorite and edit state. It reads image data only for photos you ask it to pair or cull. With iCloud originals on, iCloud Photos (not this app) fetches an original when a feature such as RAW pairing needs it.")
+                    Text("With full access to Photos the app reads album names and each item's file name, dates, size, Favorite and edit state. It reads image data only for photos you ask it to pair or cull. With iCloud originals on, iCloud Photos (not this app) fetches an original when RAW pairing or the photo editor needs it. Cull has its own switch for this.")
                 }
             }
         }
