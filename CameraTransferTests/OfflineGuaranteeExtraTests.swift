@@ -58,7 +58,14 @@ final class OfflineGuaranteeExtraTests: XCTestCase {
         ("FirmwareVersions.json", "products.notesURL", "maker's page, opened in Safari only on tap"),
         ("FirmwareVersions.json", "products.userURL", "maker's page, opened in Safari only on tap"),
         ("FirmwareVersions.json", "products.hintNotesURL", "maker's page, opened in Safari only on tap"),
-        ("FirmwareVersions.json", "products.downloadURL", "recorded for people; never fetched by the app")
+        ("FirmwareVersions.json", "products.downloadURL", "recorded for people; never fetched by the app"),
+        // Camera guides: where each tip comes from. CameraGuideCards offers it as a link that opens in Safari
+        // when the user taps it, https only (CameraGuideLink); the app never fetches it.
+        ("CameraGuide-a7cr.json", "sources.url", "cited source, opened in Safari only on tap"),
+        ("CameraGuide-gr-iv.json", "sources.url", "cited source, opened in Safari only on tap"),
+        ("CameraGuide-om-3.json", "sources.url", "cited source, opened in Safari only on tap"),
+        ("CameraGuide-om-5.json", "sources.url", "cited source, opened in Safari only on tap"),
+        ("CameraGuide-osmo-action-6.json", "sources.url", "cited source, opened in Safari only on tap")
     ]
 
     /// Files allowed to use each network type, and why. Creating URLSessions is allowed only in the
@@ -110,7 +117,10 @@ final class OfflineGuaranteeExtraTests: XCTestCase {
     static let awaitingOwnerDecision: [(file: String, line: String, why: String)] = [
         // The camera info screen opens the maker's firmware page (a URL from FirmwareVersions.json, https
         // only) in Safari when the user taps "Open … in Safari". The app itself fetches nothing.
-        ("CameraInfoViews.swift", "Link(destination: url) {", "non-literal URL opened in Safari on tap")
+        ("CameraInfoViews.swift", "Link(destination: url) {", "non-literal URL opened in Safari on tap"),
+        // A camera guide's cited source (a URL from CameraGuide-*.json that passed CameraGuideLink: https, a
+        // host, no user info) opens in Safari when the user taps it. The owner allowed these links.
+        ("CameraGuideCards.swift", "Link(destination: url) {", "cited source opened in Safari on tap")
     ]
 
     // MARK: - Files

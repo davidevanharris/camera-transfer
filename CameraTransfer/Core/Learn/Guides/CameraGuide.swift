@@ -2,9 +2,9 @@ import Foundation
 
 // Camera Guides: bundled, offline guides for the cameras this app supports (CameraGuide-<id>.json in
 // Resources/Guides). Each guide has a quick start, tips, situation setups, looks, a checklist and an honest
-// account of how settings can be saved and loaded on that camera. Sources are named in plain text: the
-// bundle holds no web addresses (this app never goes online), but `CameraGuideSource.url` exists so a link
-// can be added later if that is ever allowed.
+// account of how settings can be saved and loaded on that camera. Each source is named in full, and most
+// carry the address it was read at (`CameraGuideSource.url`): tapping one hands it to Safari. The app
+// itself never goes online.
 
 /// One camera's guide (schema version 1).
 struct CameraGuide: Codable, Hashable, Sendable, Identifiable {
@@ -115,8 +115,12 @@ struct CameraGuideSource: Codable, Hashable, Sendable, Identifiable {
     var date: String?
     var kind: Kind
     var detail: String?
-    /// Not used: the bundle has no web addresses. Kept so links can be added if the owner allows them.
+    /// The address the source was read at, if the research recorded one. Opened in Safari only when the
+    /// user taps it, and only if it passes `CameraGuideLink.openableURL`.
     var url: String?
+
+    /// The address to offer as a link, or nil to show the source as plain text.
+    var link: URL? { CameraGuideLink.openableURL(url) }
 
     /// "OM System, OM-3 instruction manual: Pro Capture section", "Channel: Video title (YouTube video)".
     var citation: String {

@@ -39,7 +39,8 @@
       "site": "OM-3 instruction manual",
       "date": "2025",
       "kind": "makerDoc",
-      "detail": "AF menu sections: Subject Detection, C-AF Setting, AF Button, AF Target Mode Settings, AF Limiter, C-AF Sensitivity, C-AF Center Priority, Starry Sky AF"
+      "detail": "AF menu sections: Subject Detection, C-AF Setting, AF Button, AF Target Mode Settings, AF Limiter, C-AF Sensitivity, C-AF Center Priority, Starry Sky AF",
+      "url": "https://learning.omsystem.com/OM-3/zz_html_manual/en/subject_detection_53.html"
     },
     {
       "id": "s2",
@@ -48,7 +49,8 @@
       "site": "OM-3 instruction manual",
       "date": "2025",
       "kind": "makerDoc",
-      "detail": "Drive modes, Sequential Shooting Settings, Pro Capture shooting"
+      "detail": "Drive modes, Sequential Shooting Settings, Pro Capture shooting",
+      "url": "https://learning.omsystem.com/OM-3/zz_html_manual/en/pro_capture_shooting_115.html"
     },
     {
       "id": "s3",
@@ -57,7 +59,8 @@
       "site": "OM-3 instruction manual",
       "date": "2025",
       "kind": "makerDoc",
-      "detail": "Custom Mode section"
+      "detail": "Custom Mode section",
+      "url": "https://learning.omsystem.com/OM-3/zz_html_manual/en/taking_pictures_using_c_27.html"
     },
     {
       "id": "s4",
@@ -66,7 +69,8 @@
       "site": "OM-3 instruction manual",
       "date": "2025",
       "kind": "makerDoc",
-      "detail": "Image Stabilizer, burst image stabilization, Handheld Assist"
+      "detail": "Image Stabilizer, burst image stabilization, Handheld Assist",
+      "url": "https://learning.omsystem.com/OM-3/zz_html_manual/en/image_stabilizer_118.html"
     },
     {
       "id": "s5",
@@ -75,7 +79,8 @@
       "site": "OM-3 instruction manual",
       "date": "2025",
       "kind": "makerDoc",
-      "detail": "High Res Shot, Live ND, Live GND, Focus Stacking, HDR, Live Composite, Shooting Menu 2 defaults"
+      "detail": "High Res Shot, Live ND, Live GND, Focus Stacking, HDR, Live Composite, Shooting Menu 2 defaults",
+      "url": "https://learning.omsystem.com/OM-3/zz_html_manual/en/live_nd_shooting_141.html"
     },
     {
       "id": "s6",
@@ -84,7 +89,8 @@
       "site": "OM-3 instruction manual",
       "date": "2025",
       "kind": "makerDoc",
-      "detail": "Processing options (Picture Mode), Creative Dial"
+      "detail": "Processing options (Picture Mode), Creative Dial",
+      "url": "https://learning.omsystem.com/OM-3/zz_html_manual/en/picture_mode_130.html"
     },
     {
       "id": "s7",
@@ -93,7 +99,8 @@
       "site": "OM-3 instruction manual",
       "date": "2025",
       "kind": "makerDoc",
-      "detail": "Default settings tables for all menu tabs; Button Settings; Fn Lever Settings"
+      "detail": "Default settings tables for all menu tabs; Button Settings; Fn Lever Settings",
+      "url": "https://learning.omsystem.com/OM-3/zz_html_manual/en/default_settings_311.html"
     },
     {
       "id": "s8",
@@ -102,7 +109,8 @@
       "site": "OM-3 instruction manual",
       "date": "2025",
       "kind": "makerDoc",
-      "detail": "Choosing a focus mode, Starry Sky AF, AF+MF"
+      "detail": "Choosing a focus mode, Starry Sky AF, AF+MF",
+      "url": "https://learning.omsystem.com/OM-3/zz_html_manual/en/af_mode_40.html"
     },
     {
       "id": "s9",
@@ -111,7 +119,8 @@
       "site": "OM-3 instruction manual",
       "date": "2025",
       "kind": "makerDoc",
-      "detail": "Specifications"
+      "detail": "Specifications",
+      "url": "https://learning.omsystem.com/OM-3/zz_html_manual/en/specifications_309.html"
     },
     {
       "id": "s10",
@@ -120,7 +129,8 @@
       "site": "OM System support",
       "date": "2025",
       "kind": "makerDoc",
-      "detail": "Pro Capture lenses, shutter limits, custom modes, battery, recording limits"
+      "detail": "Pro Capture lenses, shutter limits, custom modes, battery, recording limits",
+      "url": "https://support.jp.omsystem.com/en/support/imsg/digicamera/qa/products/om3/index.html"
     },
     {
       "id": "s11",
@@ -129,7 +139,8 @@
       "site": "OM System",
       "date": "2025",
       "kind": "makerDoc",
-      "detail": "Features and specifications"
+      "detail": "Features and specifications",
+      "url": "https://explore.omsystem.com/us/en/om-3"
     },
     {
       "id": "s12",
@@ -138,7 +149,8 @@
       "site": "OM System support",
       "date": "2025-07",
       "kind": "makerDoc",
-      "detail": "OM-3 version 1.1"
+      "detail": "OM-3 version 1.1",
+      "url": "https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/firm/e1/"
     },
     {
       "id": "s13",
@@ -147,7 +159,8 @@
       "site": "OM System",
       "date": "2025",
       "kind": "makerDoc",
-      "detail": "Saving settings before updating; MTP connection"
+      "detail": "Saving settings before updating; MTP connection",
+      "url": "https://explore.omsystem.com/in/en/firmware-update-instructions"
     },
     {
       "id": "s14",
@@ -155,7 +168,8 @@
       "author": "OM System",
       "site": "OM System",
       "kind": "makerDoc",
-      "detail": "OM Workspace and OI.Share save and load steps"
+      "detail": "OM Workspace and OI.Share save and load steps",
+      "url": "https://explore.omsystem.com/au/en/how-to-download-settings-in-your-camera"
     },
     {
       "id": "s15",
@@ -163,7 +177,8 @@
       "author": "OM System",
       "site": "OM System",
       "kind": "makerDoc",
-      "detail": "Expert settings files for other OM bodies"
+      "detail": "Expert settings files for other OM bodies",
+      "url": "https://explore.omsystem.com/bg/en/download-custom-settings"
     },
     {
       "id": "s16",
@@ -172,7 +187,8 @@
       "site": "OM System",
       "date": "2025",
       "kind": "makerDoc",
-      "detail": "Creative recipes from ambassadors; install with Profile Library"
+      "detail": "Creative recipes from ambassadors; install with Profile Library",
+      "url": "https://explore.omsystem.com/us/en/creative-recipes"
     },
     {
       "id": "s17",
@@ -180,7 +196,8 @@
       "author": "OM System",
       "site": "OM System software",
       "kind": "makerDoc",
-      "detail": "Profile Library, camera settings backup, remote shooting"
+      "detail": "Profile Library, camera settings backup, remote shooting",
+      "url": "https://software.omsystem.com/oishare/en/"
     },
     {
       "id": "s18",
@@ -189,7 +206,8 @@
       "site": "App Store",
       "date": "2026",
       "kind": "makerDoc",
-      "detail": "Version history: Profile Library added in 1.5.0"
+      "detail": "Version history: Profile Library added in 1.5.0",
+      "url": "https://apps.apple.com/us/app/om-image-share/id1574448678"
     },
     {
       "id": "s19",
@@ -197,7 +215,8 @@
       "author": "OM System",
       "site": "OM System software",
       "kind": "makerDoc",
-      "detail": "AI Noise Reduction, supported cameras"
+      "detail": "AI Noise Reduction, supported cameras",
+      "url": "https://software.omsystem.com/omworkspace/"
     },
     {
       "id": "s20",
@@ -206,7 +225,8 @@
       "site": "DPReview",
       "date": "2025",
       "kind": "review",
-      "detail": "Pages 1 and 3: handling, AF, burst, video"
+      "detail": "Pages 1 and 3: handling, AF, burst, video",
+      "url": "https://www.dpreview.com/reviews/4468156269/1"
     },
     {
       "id": "s21",
@@ -215,7 +235,8 @@
       "site": "Thomas Eisl Photography",
       "date": "2025-02",
       "kind": "review",
-      "detail": "Written companion to his video review"
+      "detail": "Written companion to his video review",
+      "url": "https://www.thomaseisl.photography/reviews/om-system-om-3"
     },
     {
       "id": "s22",
@@ -224,7 +245,8 @@
       "site": "Liminal Frames",
       "date": "2025-07-27",
       "kind": "article",
-      "detail": "Colour and mono recipe values"
+      "detail": "Colour and mono recipe values",
+      "url": "https://omtc.substack.com/p/5-jpeg-recipes-for-the-om-system"
     },
     {
       "id": "s23",
@@ -233,7 +255,8 @@
       "site": "Micro Four Nerds",
       "date": "2026-01",
       "kind": "review",
-      "detail": "Long-term complaints and field notes"
+      "detail": "Long-term complaints and field notes",
+      "url": "https://www.microfournerds.com/blog/om3-longterm-review"
     },
     {
       "id": "s24",
@@ -241,7 +264,8 @@
       "author": "Mirrorless Comparison",
       "site": "Mirrorless Comparison",
       "kind": "article",
-      "detail": "Settings table for birds, sports and people on the OM-1"
+      "detail": "Settings table for birds, sports and people on the OM-1",
+      "url": "https://mirrorlesscomparison.com/guide/om1-settings-birds/"
     },
     {
       "id": "s25",
@@ -249,7 +273,8 @@
       "author": "OM System",
       "site": "OM System",
       "kind": "makerDoc",
-      "detail": "Shutter speeds for flight, Pro Capture"
+      "detail": "Shutter speeds for flight, Pro Capture",
+      "url": "https://explore.omsystem.com/us/en/bird-photography"
     },
     {
       "id": "s26",
@@ -258,7 +283,8 @@
       "site": "Digital Camera World",
       "date": "2026-10-14",
       "kind": "article",
-      "detail": "Lens firmware 1.1"
+      "detail": "Lens firmware 1.1",
+      "url": "https://www.digitalcameraworld.com/tech/firmware/om-system-boosts-fast-action-photography-with-50fps-firmware-update-for-three-telephoto-lenses"
     },
     {
       "id": "s27",
@@ -267,7 +293,8 @@
       "site": "Digital Camera World",
       "date": "2025-07-02",
       "kind": "article",
-      "detail": "OM-3 firmware 1.1 notes"
+      "detail": "OM-3 firmware 1.1 notes",
+      "url": "https://www.digitalcameraworld.com/tech/firmware/om-system-improves-camera-stability-for-om-1-mark-ii-and-om-3-with-new-firmware-updates"
     },
     {
       "id": "s28",
@@ -276,7 +303,8 @@
       "site": "YouTube",
       "date": "2026-10-13",
       "kind": "video",
-      "detail": "Description and chapters: Pro Capture, SH1 vs SH2, Hi Res for still animals, Live ND"
+      "detail": "Description and chapters: Pro Capture, SH1 vs SH2, Hi Res for still animals, Live ND",
+      "url": "https://www.youtube.com/watch?v=bl8vDHkcVsI"
     },
     {
       "id": "s29",
@@ -285,7 +313,8 @@
       "site": "YouTube",
       "date": "2026-01-13",
       "kind": "video",
-      "detail": "Description: five custom modes, Reset vs Hold, naming"
+      "detail": "Description: five custom modes, Reset vs Hold, naming",
+      "url": "https://www.youtube.com/watch?v=BxQCGm8uVEk"
     },
     {
       "id": "s30",
@@ -294,7 +323,8 @@
       "site": "YouTube",
       "date": "2025-04-16",
       "kind": "video",
-      "detail": "Chapter list: setup order"
+      "detail": "Chapter list: setup order",
+      "url": "https://www.youtube.com/watch?v=VWb1C0Jr5e0"
     },
     {
       "id": "s31",
@@ -303,7 +333,8 @@
       "site": "YouTube",
       "date": "2025-04-16",
       "kind": "video",
-      "detail": "Description: long lens handling with an add-on grip"
+      "detail": "Description: long lens handling with an add-on grip",
+      "url": "https://www.youtube.com/watch?v=uhnMHOfPagI"
     },
     {
       "id": "s32",
@@ -312,7 +343,8 @@
       "site": "YouTube",
       "date": "2025-03-20",
       "kind": "video",
-      "detail": "Description and chapters only"
+      "detail": "Description and chapters only",
+      "url": "https://www.youtube.com/watch?v=sdNulmXBC8E"
     },
     {
       "id": "s33",
@@ -321,7 +353,8 @@
       "site": "YouTube",
       "date": "2026-01-27",
       "kind": "video",
-      "detail": "Description and chapters"
+      "detail": "Description and chapters",
+      "url": "https://www.youtube.com/watch?v=54nTIMdOCGQ"
     },
     {
       "id": "s34",
@@ -330,7 +363,8 @@
       "site": "YouTube",
       "date": "2025-03-09",
       "kind": "video",
-      "detail": "Description only"
+      "detail": "Description only",
+      "url": "https://www.youtube.com/watch?v=zHxp1vMedLU"
     },
     {
       "id": "s35",
@@ -339,7 +373,8 @@
       "site": "YouTube",
       "date": "2026-02-14",
       "kind": "video",
-      "detail": "Description only"
+      "detail": "Description only",
+      "url": "https://www.youtube.com/watch?v=a9TSLxKTbCg"
     },
     {
       "id": "s36",
@@ -348,7 +383,8 @@
       "site": "YouTube",
       "date": "2025-05-11",
       "kind": "video",
-      "detail": "Description only"
+      "detail": "Description only",
+      "url": "https://www.youtube.com/watch?v=42a3ZGGtqQI"
     },
     {
       "id": "s37",
@@ -357,7 +393,8 @@
       "site": "YouTube",
       "date": "2025-04-13",
       "kind": "video",
-      "detail": "Description only"
+      "detail": "Description only",
+      "url": "https://www.youtube.com/watch?v=nQzkjq8N36Q"
     },
     {
       "id": "s38",
@@ -366,7 +403,8 @@
       "site": "YouTube",
       "date": "2025-04-06",
       "kind": "video",
-      "detail": "Description only"
+      "detail": "Description only",
+      "url": "https://www.youtube.com/watch?v=YFnGi1sOrBg"
     },
     {
       "id": "s39",
@@ -375,7 +413,8 @@
       "site": "YouTube",
       "date": "2026-01-17",
       "kind": "video",
-      "detail": "Description and chapters"
+      "detail": "Description and chapters",
+      "url": "https://www.youtube.com/watch?v=v9PW6yC6YLQ"
     },
     {
       "id": "s40",
@@ -384,7 +423,8 @@
       "site": "YouTube",
       "date": "2025-02-05",
       "kind": "video",
-      "detail": "Description and chapters; written article is s21"
+      "detail": "Description and chapters; written article is s21",
+      "url": "https://www.youtube.com/watch?v=jXwEPC6KYNY"
     },
     {
       "id": "s41",
@@ -393,7 +433,8 @@
       "site": "YouTube",
       "date": "2025-09-04",
       "kind": "video",
-      "detail": "Description only"
+      "detail": "Description only",
+      "url": "https://www.youtube.com/watch?v=dXSB5XaTNDI"
     },
     {
       "id": "s42",
@@ -402,7 +443,8 @@
       "site": "YouTube",
       "date": "2025-11-21",
       "kind": "video",
-      "detail": "Description only"
+      "detail": "Description only",
+      "url": "https://www.youtube.com/watch?v=2iHyfDl_y7w"
     },
     {
       "id": "s43",
@@ -411,7 +453,8 @@
       "site": "YouTube",
       "date": "2025-02-05",
       "kind": "video",
-      "detail": "Description only"
+      "detail": "Description only",
+      "url": "https://www.youtube.com/watch?v=AjbmnRecYug"
     },
     {
       "id": "s44",
@@ -419,7 +462,8 @@
       "author": "Unknown channel",
       "site": "YouTube",
       "kind": "videoTitleOnly",
-      "detail": "Identified by title only"
+      "detail": "Identified by title only",
+      "url": "https://www.youtube.com/playlist?list=PL9BISI1ZQByRDewpakp3WPDLB3eUow-b1"
     }
   ],
   "quickStart": [

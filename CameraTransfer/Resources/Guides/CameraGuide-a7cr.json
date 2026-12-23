@@ -34,7 +34,8 @@
       "site": "Sony Help Guide",
       "date": "2023–2025",
       "kind": "makerDoc",
-      "detail": "Menu list, names of parts, general settings"
+      "detail": "Menu list, names of parts, general settings",
+      "url": "https://helpguide.sony.net/ilc/2370/v1/en/index.html"
     },
     {
       "id": "s2",
@@ -42,7 +43,8 @@
       "author": "Sony",
       "site": "Sony Help Guide",
       "kind": "makerDoc",
-      "detail": "Using focusing functions"
+      "detail": "Using focusing functions",
+      "url": "https://helpguide.sony.net/ilc/2370/v1/en/contents/0405C_autofocus_area.html"
     },
     {
       "id": "s3",
@@ -50,7 +52,8 @@
       "author": "Sony",
       "site": "Sony Help Guide",
       "kind": "makerDoc",
-      "detail": "Subject Recognition AF"
+      "detail": "Subject Recognition AF",
+      "url": "https://helpguide.sony.net/ilc/2370/v1/en/contents/211h_recognition_target.html"
     },
     {
       "id": "s4",
@@ -58,7 +61,8 @@
       "author": "Sony",
       "site": "Sony Help Guide",
       "kind": "makerDoc",
-      "detail": "Drive modes, specifications, appendix"
+      "detail": "Drive modes, specifications, appendix",
+      "url": "https://helpguide.sony.net/ilc/2370/v1/en/contents/0407C_drivemode_continuous.html"
     },
     {
       "id": "s5",
@@ -66,7 +70,8 @@
       "author": "Sony",
       "site": "Sony Help Guide",
       "kind": "makerDoc",
-      "detail": "Image quality and recording format; using the zoom"
+      "detail": "Image quality and recording format; using the zoom",
+      "url": "https://helpguide.sony.net/ilc/2370/v1/en/contents/0414_apsc_shooting.html"
     },
     {
       "id": "s6",
@@ -74,7 +79,8 @@
       "author": "Sony",
       "site": "Sony Help Guide",
       "kind": "makerDoc",
-      "detail": "Shutter settings"
+      "detail": "Shutter settings",
+      "url": "https://helpguide.sony.net/ilc/2370/v1/en/contents/0414H_shutter_type.html"
     },
     {
       "id": "s7",
@@ -82,7 +88,8 @@
       "author": "Sony",
       "site": "Sony Help Guide",
       "kind": "makerDoc",
-      "detail": "Selecting the ISO sensitivity"
+      "detail": "Selecting the ISO sensitivity",
+      "url": "https://helpguide.sony.net/ilc/2370/v1/en/contents/0408H_ISO_auto_minimun_SS.html"
     },
     {
       "id": "s8",
@@ -90,7 +97,8 @@
       "author": "Sony",
       "site": "Sony Help Guide",
       "kind": "makerDoc",
-      "detail": "Reducing blur; viewfinder settings"
+      "detail": "Reducing blur; viewfinder settings",
+      "url": "https://helpguide.sony.net/ilc/2370/v1/en/contents/0414_still_image_steadyshot.html"
     },
     {
       "id": "s9",
@@ -98,7 +106,8 @@
       "author": "Sony",
       "site": "Sony Help Guide",
       "kind": "makerDoc",
-      "detail": "Adding effects to images"
+      "detail": "Adding effects to images",
+      "url": "https://helpguide.sony.net/ilc/2370/v1/en/contents/0411B_creative_look.html"
     },
     {
       "id": "s10",
@@ -106,7 +115,8 @@
       "author": "Sony",
       "site": "Sony Help Guide",
       "kind": "makerDoc",
-      "detail": "Movie and log settings"
+      "detail": "Movie and log settings",
+      "url": "https://helpguide.sony.net/ilc/2370/v1/en/contents/0412D_picture_profile.html"
     },
     {
       "id": "s11",
@@ -114,7 +124,8 @@
       "author": "Sony",
       "site": "Sony Help Guide",
       "kind": "makerDoc",
-      "detail": "Customizing the camera"
+      "detail": "Customizing the camera",
+      "url": "https://helpguide.sony.net/ilc/2370/v1/en/contents/0413_setting_memory.html"
     },
     {
       "id": "s12",
@@ -122,7 +133,8 @@
       "author": "Sony",
       "site": "Sony Help Guide",
       "kind": "makerDoc",
-      "detail": "General settings"
+      "detail": "General settings",
+      "url": "https://helpguide.sony.net/ilc/2370/v1/en/contents/0601_save_load_settings.html"
     },
     {
       "id": "s13",
@@ -130,7 +142,8 @@
       "author": "Sony",
       "site": "Sony Help Guide",
       "kind": "makerDoc",
-      "detail": "Drive modes; higher-resolution stills"
+      "detail": "Drive modes; higher-resolution stills",
+      "url": "https://helpguide.sony.net/ilc/2370/v1/en/contents/211h_focus_bracket.html"
     },
     {
       "id": "s14",
@@ -139,7 +152,8 @@
       "site": "Sony FTP Help Guide",
       "date": "2023",
       "kind": "makerDoc",
-      "detail": "Server registration, auto transfer, target files, power save, save/load"
+      "detail": "Server registration, auto transfer, target files, power save, save/load",
+      "url": "https://helpguide.sony.net/di/ftp_2370/v1/en/index.html"
     },
     {
       "id": "s15",
@@ -147,7 +161,8 @@
       "author": "Sony",
       "site": "Sony Help Guide",
       "kind": "makerDoc",
-      "detail": "Using a computer"
+      "detail": "Using a computer",
+      "url": "https://helpguide.sony.net/ilc/2370/v1/en/contents/0903_pc_remote_function.html"
     },
     {
       "id": "s16",
@@ -155,7 +170,8 @@
       "author": "Sony",
       "site": "Sony camera tutorial site",
       "kind": "makerDoc",
-      "detail": "Tutorial page 05"
+      "detail": "Tutorial page 05",
+      "url": "https://support.d-imaging.sony.co.jp/support/tutorial/ilc/ilce-7cr/en/05.php"
     },
     {
       "id": "s17",
@@ -163,7 +179,8 @@
       "author": "Sony",
       "site": "Sony camera tutorial site",
       "kind": "makerDoc",
-      "detail": "Tutorial page 04"
+      "detail": "Tutorial page 04",
+      "url": "https://support.d-imaging.sony.co.jp/support/tutorial/ilc/ilce-7cr/en/04.php"
     },
     {
       "id": "s18",
@@ -171,7 +188,8 @@
       "author": "Sony",
       "site": "Sony camera tutorial site",
       "kind": "makerDoc",
-      "detail": "Tutorial page 09"
+      "detail": "Tutorial page 09",
+      "url": "https://support.d-imaging.sony.co.jp/support/tutorial/ilc/ilce-7cr/en/09.php"
     },
     {
       "id": "s19",
@@ -179,7 +197,8 @@
       "author": "Sony",
       "site": "Sony camera tutorial site",
       "kind": "makerDoc",
-      "detail": "Tutorial page 15"
+      "detail": "Tutorial page 15",
+      "url": "https://support.d-imaging.sony.co.jp/support/tutorial/ilc/ilce-7cr/en/15.php"
     },
     {
       "id": "s20",
@@ -188,14 +207,16 @@
       "site": "Sony Japan support",
       "date": "2023–2025",
       "kind": "makerDoc",
-      "detail": "Ver. 1.01, 1.02, 2.00, 2.01"
+      "detail": "Ver. 1.01, 1.02, 2.00, 2.01",
+      "url": "https://support.d-imaging.sony.co.jp/www/cscs/firm/?mdl=ILCE-7CR"
     },
     {
       "id": "s21",
       "title": "Saving and applying camera settings",
       "author": "Sony",
       "site": "Creators' App Help Guide",
-      "kind": "makerDoc"
+      "kind": "makerDoc",
+      "url": "https://helpguide.sony.net/di-app/ca/v1/en/contents/CA_save_camera_settings.html"
     },
     {
       "id": "s22",
@@ -204,7 +225,8 @@
       "site": "Sony Camera Remote Toolkit",
       "date": "2026",
       "kind": "makerDoc",
-      "detail": "Supported devices and release notes"
+      "detail": "Supported devices and release notes",
+      "url": "https://support.d-imaging.sony.co.jp/app/sdk/en/index.html"
     },
     {
       "id": "s23",
@@ -212,21 +234,24 @@
       "author": "Sony",
       "site": "Sony Camera Remote Toolkit",
       "date": "2026",
-      "kind": "makerDoc"
+      "kind": "makerDoc",
+      "url": "https://support.d-imaging.sony.co.jp/app/cameraremotecommand/en/index.html"
     },
     {
       "id": "s24",
       "title": "Everything you need to know to photograph birds in flight",
       "author": "Arthur Morris",
       "site": "Alpha Universe",
-      "kind": "article"
+      "kind": "article",
+      "url": "https://alphauniverse.com/stories/everything-you-need-to-know-to-photograph-birds-in-flight/"
     },
     {
       "id": "s25",
       "title": "5 simple camera settings for bird photography",
       "author": "Matt Kloskowski",
       "site": "Alpha Universe",
-      "kind": "article"
+      "kind": "article",
+      "url": "https://alphauniverse.com/stories/5-simple-camera-settings-for-bird-photography/"
     },
     {
       "id": "s26",
@@ -234,7 +259,8 @@
       "author": "DPReview staff",
       "site": "DPReview",
       "date": "2023",
-      "kind": "review"
+      "kind": "review",
+      "url": "https://www.dpreview.com/reviews/4533554911"
     },
     {
       "id": "s27",
@@ -242,7 +268,8 @@
       "author": "Newsshooter",
       "site": "Newsshooter",
       "date": "2025-04-23",
-      "kind": "article"
+      "kind": "article",
+      "url": "https://www.newsshooter.com/2025/04/23/sony-a7cr-system-software-firmware-update-ver-2-00/"
     },
     {
       "id": "v1",
@@ -251,7 +278,8 @@
       "site": "YouTube",
       "date": "2023-09-26",
       "kind": "video",
-      "detail": "Description read; no transcript"
+      "detail": "Description read; no transcript",
+      "url": "https://www.youtube.com/watch?v=pnEnfcFkkKQ"
     },
     {
       "id": "v2",
@@ -260,7 +288,8 @@
       "site": "YouTube",
       "date": "2023-12-28",
       "kind": "video",
-      "detail": "Description and companion blog post read; no values in either"
+      "detail": "Description and companion blog post read; no values in either",
+      "url": "https://www.youtube.com/watch?v=uKRw4SDViNc"
     },
     {
       "id": "v3",
@@ -269,7 +298,8 @@
       "site": "YouTube",
       "date": "2023-08-29",
       "kind": "video",
-      "detail": "Description and chapter list read"
+      "detail": "Description and chapter list read",
+      "url": "https://www.youtube.com/watch?v=5BsQ46VL0GY"
     },
     {
       "id": "v4",
@@ -278,7 +308,8 @@
       "site": "YouTube",
       "date": "2024-01-14",
       "kind": "video",
-      "detail": "Description and chapter list read"
+      "detail": "Description and chapter list read",
+      "url": "https://www.youtube.com/watch?v=msv3KDihGLg"
     },
     {
       "id": "v5",
@@ -287,7 +318,8 @@
       "site": "YouTube",
       "date": "2025-01-25",
       "kind": "video",
-      "detail": "Description read"
+      "detail": "Description read",
+      "url": "https://www.youtube.com/watch?v=9fJwGGnNua4"
     },
     {
       "id": "v6",
@@ -296,7 +328,8 @@
       "site": "YouTube",
       "date": "2024-11-17",
       "kind": "video",
-      "detail": "Description read"
+      "detail": "Description read",
+      "url": "https://www.youtube.com/watch?v=Xi0mO6Jli1o"
     },
     {
       "id": "v7",
@@ -305,7 +338,8 @@
       "site": "YouTube",
       "date": "2025-01-23",
       "kind": "video",
-      "detail": "Description and chapter list read"
+      "detail": "Description and chapter list read",
+      "url": "https://www.youtube.com/watch?v=f0uLoRQLweQ"
     },
     {
       "id": "v8",
@@ -314,7 +348,8 @@
       "site": "YouTube",
       "date": "2024-12-03",
       "kind": "video",
-      "detail": "Description read"
+      "detail": "Description read",
+      "url": "https://www.youtube.com/watch?v=q-pcSKf3TJQ"
     },
     {
       "id": "v9",
@@ -323,7 +358,8 @@
       "site": "YouTube",
       "date": "2024-02-13",
       "kind": "videoTitleOnly",
-      "detail": "Only the companion page was read; it lists no settings"
+      "detail": "Only the companion page was read; it lists no settings",
+      "url": "https://froknowsphoto.com/sony-a7cr-users-guide"
     }
   ],
   "quickStart": [

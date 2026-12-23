@@ -16,7 +16,7 @@ enum CameraGuideWording {
     static let stepByStep = "Set Up Step by Step"
     static let doneNext = "Done, Next"
     static let finished = "All set"
-    static let noLinks = "Sources are named so you can look them up. This app never goes online, so there are no links."
+    static let sourcesNote = "Tap a source to open it in Safari. The app itself never goes online."
     static let noWriting = "This app does not change settings on the camera. You set them on the camera, with these steps."
     static let empty = "No guides found in this version of the app."
     /// Shown at the top of every guide: how it was made, honestly.
@@ -27,6 +27,13 @@ enum CameraGuideWording {
         let setups = guide.situations.count == 1 ? "1 setup" : "\(guide.situations.count) setups"
         let tips = guide.tips.count == 1 ? "1 tip" : "\(guide.tips.count) tips"
         return "\(setups) · \(tips)"
+    }
+
+    /// VoiceOver label of a source: "Video: Channel: “Title” (YouTube video). Opens in Safari." for a link,
+    /// the same without the last sentence for plain text.
+    static func sourceLabel(_ source: CameraGuideSource, kind: Bool = false) -> String {
+        let text = kind ? "\(source.kindLabel): \(source.citation)" : source.citation
+        return source.link == nil ? text : "\(text). Opens in Safari."
     }
 
     /// "No results for “xyz”".
@@ -100,7 +107,7 @@ struct CameraGuidesView: View {
             }
             .buttonStyle(.plain)
         }
-        Text(CameraGuideWording.noLinks)
+        Text(CameraGuideWording.sourcesNote)
             .font(.footnote)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
