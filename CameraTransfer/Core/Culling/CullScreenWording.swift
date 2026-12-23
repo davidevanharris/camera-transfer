@@ -43,6 +43,11 @@ enum CullScreenWording {
         "Analysis stopped: \(min(done, total).formatted()) of \(total.formatted()) photos analyzed. The list may be incomplete."
     }
 
+    /// An analysis that iOS paused when it ended the background time: it continues by itself, nothing failed.
+    static func paused(done: Int, total: Int) -> String {
+        "Analysis paused at \(min(done, total).formatted()) of \(total.formatted()) photos. It continues when the app is open."
+    }
+
     /// The headline of the review progress, from the real counts. A burst that is not analyzed (or could not be)
     /// is neither "to review" nor reviewed: it never makes the screen say "Every burst is reviewed".
     /// - Parameters:
