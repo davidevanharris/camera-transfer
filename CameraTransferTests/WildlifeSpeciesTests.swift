@@ -213,9 +213,9 @@ final class WildlifeSpeciesTests: XCTestCase {
         let grouped = SpeciesClassifier.ranked(probabilities, index: index, rank: .family, k: 5)
         XCTAssertEqual(plain.map(\.name), grouped.map(\.name))
         XCTAssertEqual(plain.map(\.probability), grouped.map(\.probability))
-        // Sum by hand for the first family.
-        let name = grouped[0].name
-        let expected = zip(labels, probabilities).filter { $0.0.name(at: .family) == name }.reduce(0.0) { $0 + Double($1.1) }
+        // Sum by hand for the first family (a group is the whole lineage up to the family, not the name alone).
+        let key = labels[grouped[0].row].key(upTo: .family)
+        let expected = zip(labels, probabilities).filter { $0.0.key(upTo: .family) == key }.reduce(0.0) { $0 + Double($1.1) }
         XCTAssertEqual(grouped[0].probability, expected, accuracy: 1e-6)
         XCTAssertEqual(SpeciesClassifier.topIndices([1, 5, 5, 3, 0], k: 3), [1, 2, 3])
         XCTAssertEqual(SpeciesClassifier.topIndices([2], k: 3), [0])
