@@ -407,6 +407,7 @@ struct PhotoEditorInspector: View {
     @Bindable var model: PhotoEditorModel
     var openSheet: (PhotoEditorSheet) -> Void
     @State private var showWaveform = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ScrollView {
@@ -430,15 +431,31 @@ struct PhotoEditorInspector: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: Spacing.xs)], spacing: Spacing.xs) {
+                // At the largest text sizes the tiles become full-width rows (icon beside the whole name):
+                // a fixed tile would cut every name to "Li…", "Co…".
+                let rows = typeSize.isAccessibilitySize
+                LazyVGrid(columns: rows ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 72), spacing: Spacing.xs)],
+                          spacing: Spacing.xs) {
                     ForEach(model.toolSections) { section in
                         let isOn = model.section == section
                         Button {
                             model.select(section)
                         } label: {
-                            VStack(spacing: 2) {
-                                Image(systemName: section.symbol)
-                                Text(section.title).font(.caption2).lineLimit(1)
+                            Group {
+                                if rows {
+                                    HStack(spacing: Spacing.s) {
+                                        Image(systemName: section.symbol)
+                                        Text(section.title).font(.body).fixedSize(horizontal: false, vertical: true)
+                                        Spacer(minLength: 0)
+                                    }
+                                    .padding(.horizontal, Spacing.m)
+                                    .padding(.vertical, Spacing.s)
+                                } else {
+                                    VStack(spacing: 2) {
+                                        Image(systemName: section.symbol)
+                                        Text(section.title).font(.caption2).lineLimit(1).minimumScaleFactor(0.8)
+                                    }
+                                }
                             }
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .background(isOn ? Color.white.opacity(0.16) : Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
@@ -448,9 +465,11 @@ struct PhotoEditorInspector: View {
                         .accessibilityAddTraits(isOn ? .isSelected : [])
                     }
                 }
-                HStack {
+                // The long titles ("Masks and Local Adjustments") get the whole width at the largest sizes.
+                let header = rows ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs)) : AnyLayout(HStackLayout())
+                header {
                     Text(model.section.longTitle).font(.headline)
-                    Spacer()
+                    if !rows { Spacer() }
                     Button("Reset") { model.resetSection(model.section) }
                         .font(.footnote)
                         .disabled(!model.isEdited(model.section))

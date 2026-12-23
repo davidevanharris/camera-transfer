@@ -717,7 +717,7 @@ struct StoryChipFlow: Layout {
         let width = proposal.width ?? 360
         var x: CGFloat = 0, y: CGFloat = 0, row: CGFloat = 0
         for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
+            let size = Self.size(of: view, width: width)
             if x > 0, x + size.width > width { x = 0; y += row + spacing; row = 0 }
             x += size.width + spacing
             row = max(row, size.height)
@@ -728,12 +728,18 @@ struct StoryChipFlow: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var x = bounds.minX, y = bounds.minY, row: CGFloat = 0
         for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
+            let size = Self.size(of: view, width: bounds.width)
             if x > bounds.minX, x + size.width > bounds.maxX { x = bounds.minX; y += row + spacing; row = 0 }
             view.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
             x += size.width + spacing
             row = max(row, size.height)
         }
+    }
+
+    /// A chip wider than the row is offered the row's width (it wraps its text instead of running off).
+    private static func size(of view: LayoutSubview, width: CGFloat) -> CGSize {
+        let size = view.sizeThatFits(.unspecified)
+        return size.width > width ? view.sizeThatFits(ProposedViewSize(width: width, height: nil)) : size
     }
 }
 

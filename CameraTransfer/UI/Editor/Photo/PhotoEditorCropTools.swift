@@ -44,21 +44,31 @@ struct PhotoEditorGeometryPanel: View {
                         onCommit: { model.commit("Horizontal Perspective \(Int(model.document.geometry.perspectiveHorizontal))") })
     }
 
-    private var actions: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Spacing.s) {
-                actionButton("Rotate Left", "rotate.left") { model.rotate(clockwise: false) }
-                actionButton("Rotate Right", "rotate.right") { model.rotate(clockwise: true) }
-                actionButton("Flip Horizontal", "arrow.left.and.right.righttriangle.left.righttriangle.right") { model.flip(horizontal: true) }
-                actionButton("Flip Vertical", "arrow.up.and.down.righttriangle.up.righttriangle.down") { model.flip(horizontal: false) }
-                actionButton("Auto Straighten", "level") { Task { await model.autoStraighten() } }
-                    .disabled(model.isAnalysing)
-                actionButton("Auto Perspective", "perspective") { Task { await model.autoPerspective() } }
-                    .disabled(model.isAnalysing)
-                actionButton("Reset", "arrow.counterclockwise") { model.resetGeometry() }
-                    .disabled(geometry.isIdentity && geometry.aspect == .free)
+    /// The phone panel scrolls sideways; the iPad inspector wraps, so no button is cut at its edge ("Flip Vertic").
+    @ViewBuilder
+    private func row<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        if layout == .compact {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Spacing.s) { content() }
+                    .padding(.horizontal, Spacing.l)
             }
-            .padding(.horizontal, layout == .compact ? Spacing.l : 0)
+        } else {
+            StoryChipFlow(spacing: Spacing.s) { content() }
+        }
+    }
+
+    private var actions: some View {
+        row {
+            actionButton("Rotate Left", "rotate.left") { model.rotate(clockwise: false) }
+            actionButton("Rotate Right", "rotate.right") { model.rotate(clockwise: true) }
+            actionButton("Flip Horizontal", "arrow.left.and.right.righttriangle.left.righttriangle.right") { model.flip(horizontal: true) }
+            actionButton("Flip Vertical", "arrow.up.and.down.righttriangle.up.righttriangle.down") { model.flip(horizontal: false) }
+            actionButton("Auto Straighten", "level") { Task { await model.autoStraighten() } }
+                .disabled(model.isAnalysing)
+            actionButton("Auto Perspective", "perspective") { Task { await model.autoPerspective() } }
+                .disabled(model.isAnalysing)
+            actionButton("Reset", "arrow.counterclockwise") { model.resetGeometry() }
+                .disabled(geometry.isIdentity && geometry.aspect == .free)
         }
     }
 
@@ -66,7 +76,7 @@ struct PhotoEditorGeometryPanel: View {
         Button(action: action) {
             VStack(spacing: 2) {
                 Image(systemName: symbol).font(.system(size: 18))
-                Text(title).font(.caption2).lineLimit(2).multilineTextAlignment(.center)
+                Text(title).font(.caption2).lineLimit(2).multilineTextAlignment(.center).fixedSize()
             }
             .frame(minWidth: 64, minHeight: 48)
             .padding(.horizontal, 4)
@@ -76,23 +86,21 @@ struct PhotoEditorGeometryPanel: View {
     }
 
     private var aspects: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Spacing.s) {
-                ForEach(PhotoEditAspect.allCases) { aspect in
-                    let isOn = geometry.aspect == aspect
-                    Button(aspect.title) { model.setAspect(aspect) }
-                        .font(.footnote.weight(isOn ? .semibold : .regular))
-                        .padding(.horizontal, Spacing.m)
-                        .frame(minHeight: 36)
-                        .foregroundStyle(isOn ? Color.black : Color.white)
-                        .background(isOn ? Color.white : Color.white.opacity(0.12), in: Capsule())
-                        .buttonStyle(.plain)
-                        .frame(minHeight: HitTarget.minimum)
-                        .accessibilityAddTraits(isOn ? .isSelected : [])
-                }
+        row {
+            ForEach(PhotoEditAspect.allCases) { aspect in
+                let isOn = geometry.aspect == aspect
+                Button(aspect.title) { model.setAspect(aspect) }
+                    .font(.footnote.weight(isOn ? .semibold : .regular))
+                    .padding(.horizontal, Spacing.m)
+                    .frame(minHeight: 36)
+                    .foregroundStyle(isOn ? Color.black : Color.white)
+                    .background(isOn ? Color.white : Color.white.opacity(0.12), in: Capsule())
+                    .buttonStyle(.plain)
+                    .frame(minHeight: HitTarget.minimum)
+                    .accessibilityAddTraits(isOn ? .isSelected : [])
             }
-            .padding(.horizontal, layout == .compact ? Spacing.l : 0)
         }
+        .accessibilityElement(children: .contain)
         .accessibilityLabel("Aspect Ratio")
     }
 
