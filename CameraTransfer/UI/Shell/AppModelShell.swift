@@ -29,7 +29,7 @@ extension AppModel {
         switch action {
         case .importCard:
             openImporter()
-        case .cullLatest, .bestOfToday:
+        case .cullLatest, .bestOfToday, .continueReviewing:
             selectedTab = .cull
             pendingCullAction = action
         case .history:
