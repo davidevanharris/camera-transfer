@@ -200,6 +200,45 @@ final class ImportAuditFixTests: XCTestCase {
         XCTAssertFalse(siblings.contains { $0.hasSuffix(".new") || $0.hasSuffix(".old") }, "\(siblings)")
     }
 
+    /// Review item 8: the app ended between "move old aside" and "move new in". The next run puts the
+    /// recorded copy back from "<folder>.old", reuses it (no second card read) and leaves no scratch folders.
+    func testASwapCutShortByTheAppEndingIsPutBack() async throws {
+        let source = makeSource(["A.JPG"])
+        let destination = FakeBatchDestination()
+        let engine = makeEngine(source, destination)
+        let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+        let unitID = units[0].id
+        destination.failingUnitIDs = [unitID]
+        let begun = try engine.begin(units: units, options: ImportOptions())
+        let (_, first) = await run(engine, begun, units)
+        let folder = try stagedURL(first, unitID: unitID, engine: engine).deletingLastPathComponent()
+        let parent = folder.deletingLastPathComponent()
+        let fileManager = FileManager.default
+        try fileManager.moveItem(at: folder, to: parent.appendingPathComponent(folder.lastPathComponent + ".old"))
+        let unrecorded = parent.appendingPathComponent(folder.lastPathComponent + ".new")
+        try fileManager.createDirectory(at: unrecorded, withIntermediateDirectories: true)
+        try Data([7]).write(to: unrecorded.appendingPathComponent("A.JPG"))
+        XCTAssertEqual(source.copyCount[units[0].items[0].id], 1)
+
+        let (_, second) = await run(engine, first, units, includeFailed: true)
+        XCTAssertEqual(source.copyCount[units[0].items[0].id], 1, "the recorded copy was reused, not read again")
+        if second.stagedRecords[unitID] != nil {
+            let again = try stagedURL(second, unitID: unitID, engine: engine)
+            XCTAssertEqual(try Data(contentsOf: again), source.files[units[0].items[0].id])
+        }
+        let siblings = (try? fileManager.contentsOfDirectory(atPath: parent.path)) ?? []
+        XCTAssertFalse(siblings.contains { $0.hasSuffix(".new") || $0.hasSuffix(".old") }, "\(siblings)")
+    }
+
+    func testFinishInterruptedLeavesACompleteSwapAlone() throws {
+        let target = directory.appendingPathComponent("4", isDirectory: true)
+        try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+        let aside = directory.appendingPathComponent("4.old", isDirectory: true)
+        try FileManager.default.createDirectory(at: aside, withIntermediateDirectories: true)
+        XCTAssertFalse(ImportStagingSwap.finishInterrupted(target), "the folder is there: nothing to put back")
+        XCTAssertFalse(ImportStagingSwap.finishInterrupted(directory.appendingPathComponent("5", isDirectory: true)), "no .old")
+    }
+
     func testTheStagingSwapPutsTheOldFolderBackWhenTheNewOneIsMissing() throws {
         let target = directory.appendingPathComponent("3", isDirectory: true)
         try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
