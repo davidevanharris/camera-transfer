@@ -72,9 +72,9 @@ final class CullScreenHonestyTests: XCTestCase {
         return list
     }
 
-    private func waitUntil(_ seconds: TimeInterval = 40, _ condition: () -> Bool) async {
-        let end = Date().addingTimeInterval(seconds)
-        while !condition(), Date() < end { try? await Task.sleep(nanoseconds: 20_000_000) }
+    /// Until the session's reading and analysis have ended (the real work, not the clock).
+    private func untilDone(_ model: CullSessionModel) async {
+        await model.untilWorkEnds()
     }
 
     private func isConsistent(_ model: CullSessionModel) -> Bool {
@@ -102,7 +102,8 @@ final class CullScreenHonestyTests: XCTestCase {
         rig.cameraStore.save(CullCameraSelection(cameras: ["OM-3"]), for: "folder|Fake")
 
         model.start(FakeCullSource(items: all))
-        await waitUntil { model.phase == .finished }
+        await untilDone(model)
+        XCTAssertEqual(model.phase, .finished)
 
         // What the owner saw: 2,000 listed, one burst of 13, "13 not reviewed".
         XCTAssertEqual(model.items.count, 2_000)
@@ -120,7 +121,9 @@ final class CullScreenHonestyTests: XCTestCase {
         model.showAllCameras()
         XCTAssertEqual(model.photosHiddenByCameras, 0)
         XCTAssertEqual(model.visibleBursts.count, 61)
-        await waitUntil { model.phase == .finished && self.isConsistent(model) && model.visibleBursts.allSatisfy(\.isReady) }
+        await untilDone(model)
+        XCTAssertEqual(model.phase, .finished)
+        XCTAssertTrue(isConsistent(model))
         XCTAssertEqual(model.visibleBursts.count, 61)
         XCTAssertTrue(model.visibleBursts.allSatisfy(\.isReady))
         model.close()
@@ -142,7 +145,8 @@ final class CullScreenHonestyTests: XCTestCase {
         let items = shots(camera: "OM-3", prefix: "A", bursts: 5, frames: 4, singles: 0, from: base)
         model.start(FakeCullSource(items: items))
         XCTAssertEqual(model.filter, .all, "a new source starts with everything shown")
-        await waitUntil { model.phase == .finished }
+        await untilDone(model)
+        XCTAssertEqual(model.phase, .finished)
 
         model.filter = .wildlifeAndPlants     // species are off: this filter is not offered
         XCTAssertEqual(model.effectiveFilter, .all)
@@ -156,7 +160,9 @@ final class CullScreenHonestyTests: XCTestCase {
         let model = rig.model
         let items = shots(camera: "OM-3", prefix: "A", bursts: 10, frames: 4, singles: 0, from: base)
         model.start(FakeCullSource(items: items))
-        await waitUntil { model.phase == .finished && model.bursts.allSatisfy(\.isReady) }
+        await untilDone(model)
+        XCTAssertEqual(model.phase, .finished)
+        XCTAssertTrue(model.bursts.allSatisfy(\.isReady))
         let first = model.visibleBursts[0]
         model.setDecisions(Dictionary(uniqueKeysWithValues: first.frameIDs.map { ($0, CullDecision.keep) }))
 
@@ -177,7 +183,8 @@ final class CullScreenHonestyTests: XCTestCase {
         let model = rig.model
         let items = shots(camera: "OM-3", prefix: "A", bursts: 2, frames: 4, singles: 7, from: base)
         model.start(FakeCullSource(items: items))
-        await waitUntil { model.phase == .finished }
+        await untilDone(model)
+        XCTAssertEqual(model.phase, .finished)
         XCTAssertEqual(model.hiddenSinglesCount, 7)
         XCTAssertEqual(CullScreenWording.singlesFooter(count: 7), "7 single photos are not shown. To review them too, turn them on in Cull Options.")
         XCTAssertEqual(CullScreenWording.singlesFooter(count: 1), "1 single photo is not shown. To review them too, turn them on in Cull Options.")
@@ -192,7 +199,7 @@ final class CullScreenHonestyTests: XCTestCase {
         GentleScroll.shared.scrollChanged(active: true)         // a flag that never ends (for 20 seconds)
         let items = shots(camera: "OM-3", prefix: "A", bursts: 12, frames: 5, singles: 0, from: base)
         model.start(FakeCullSource(items: items))
-        await waitUntil { model.phase == .finished }
+        await untilDone(model)
         XCTAssertEqual(model.phase, .finished)
         XCTAssertEqual(model.visibleBursts.count, 12)
         XCTAssertTrue(model.visibleBursts.allSatisfy(\.isReady), "the end of the analysis regroups at once, scrolling or not")
@@ -212,7 +219,8 @@ final class CullScreenHonestyTests: XCTestCase {
         let model = rig.model
         let items = shots(camera: "OM-3", prefix: "A", bursts: 30, frames: 6, singles: 0, from: base)
         model.start(FakeCullSource(items: items))
-        await waitUntil { !model.analyses.isEmpty || model.phase == .finished }
+        // The first results are in (or, on a fast run, the analysis already ended).
+        await CullTestWaiting.until(model) { !model.analyses.isEmpty }
         model.pauseAnalysis()
         XCTAssertTrue(isConsistent(model), "after Pause the list matches what was analyzed")
         XCTAssertEqual(model.visibleBursts.count, 30)
@@ -224,7 +232,7 @@ final class CullScreenHonestyTests: XCTestCase {
         let model = rig.model
         let items = shots(camera: "OM-3", prefix: "A", bursts: 30, frames: 6, singles: 0, from: base)
         model.start(FakeCullSource(items: items))
-        await waitUntil { !model.analyses.isEmpty || model.phase == .finished }
+        await CullTestWaiting.until(model) { !model.analyses.isEmpty }
         let wasRunning = model.isRunning
         model.cancelAnalysis()
         XCTAssertTrue(isConsistent(model), "after Stop the list matches what was analyzed")
@@ -234,7 +242,8 @@ final class CullScreenHonestyTests: XCTestCase {
                            "Analysis stopped: 5 of 480 photos analyzed. The list may be incomplete.")
         }
         model.continueAnalysis()
-        await waitUntil { model.phase == .finished && model.visibleBursts.allSatisfy(\.isReady) }
+        await untilDone(model)
+        XCTAssertEqual(model.phase, .finished)
         XCTAssertFalse(model.analysisIsIncomplete)
         XCTAssertTrue(model.visibleBursts.allSatisfy(\.isReady))
         model.close()
@@ -245,14 +254,16 @@ final class CullScreenHonestyTests: XCTestCase {
         let items = shots(camera: "OM-3", prefix: "A", bursts: 12, frames: 5, singles: 0, from: base)
         let first = makeRig(cache: cache).model
         first.start(FakeCullSource(items: items))
-        await waitUntil { first.phase == .finished }
+        await untilDone(first)
+        XCTAssertEqual(first.phase, .finished)
         first.close()
         cache.flush()
 
         GentleScroll.shared.scrollChanged(active: true)
         let second = makeRig(cache: cache).model
         second.start(FakeCullSource(items: items))
-        await waitUntil { !second.checkingSavedAnalysis && second.phase != .loading && second.phase != .idle }
+        // As soon as the saved results are matched (not when the analysis ends).
+        await CullTestWaiting.until(second) { !second.checkingSavedAnalysis && second.phase != .loading && second.phase != .idle }
         XCTAssertEqual(second.visibleBursts.count, 12)
         XCTAssertTrue(second.visibleBursts.allSatisfy(\.isReady), "saved results are grouped as soon as they are matched")
         second.close()
@@ -267,7 +278,7 @@ final class CullScreenHonestyTests: XCTestCase {
         markAllAnimals(rig, items: items, frames: 6)
         let model = rig.model
         model.start(FakeCullSource(items: items))
-        await waitUntil { model.phase == .finished }
+        await untilDone(model)
         XCTAssertEqual(model.phase, .finished)
         XCTAssertGreaterThan(fake.calls, 0, "the species pass did run")
         XCTAssertEqual(model.visibleBursts.count, 10)
@@ -284,7 +295,7 @@ final class CullScreenHonestyTests: XCTestCase {
         markAllAnimals(rig, items: items, frames: 6)
         let model = rig.model
         model.start(FakeCullSource(items: items))
-        await waitUntil { model.speciesTotal > 0 }
+        await CullTestWaiting.until(model) { model.speciesTotal > 0 }
         XCTAssertGreaterThan(model.speciesTotal, 0, "the screen is told the species pass is running")
         XCTAssertEqual(model.phase, .analysing)
         XCTAssertEqual(model.visibleBursts.count, 10, "every burst is listed while the species pass waits")
@@ -301,7 +312,8 @@ final class CullScreenHonestyTests: XCTestCase {
         markAllAnimals(rig, items: items, frames: 6)
         let model = rig.model
         model.start(FakeCullSource(items: items))
-        await waitUntil { model.phase == .finished }
+        await untilDone(model)
+        XCTAssertEqual(model.phase, .finished)
         XCTAssertEqual(model.visibleBursts.count, 4)
         XCTAssertEqual(model.speciesLine(for: model.visibleBursts[0]), "Probably a test animal")
         model.close()
@@ -330,13 +342,44 @@ private final class FakeSpecies: SpeciesIdentifying, @unchecked Sendable {
         case .fails:
             return nil
         case .hangs:
-            // Gives up on its own after a while, so a test that fails can never leave it running.
-            let end = Date().addingTimeInterval(20)
-            while !Task.isCancelled, Date() < end { try? await Task.sleep(nanoseconds: 50_000_000) }
+            // Never answers: waits until the run is cancelled (Pause, or the test's tearDown closing the session).
+            let hang = Hang()
+            await withTaskCancellationHandler {
+                await withCheckedContinuation { hang.set($0) }
+            } onCancel: {
+                hang.release()
+            }
             return nil
         case .works:
             return SpeciesEvidence(embedding: Data(), rank: .species, name: "Test", probability: 0.9, speciesProbability: 0.9,
                                    model: SpeciesEvidence.currentModelTag, text: "Probably a test animal", matrix: .animals)
         }
+    }
+}
+
+/// A wait that ends only when released (the run was cancelled), however the two arrive.
+private final class Hang: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<Void, Never>?
+    private var released = false
+
+    func set(_ continuation: CheckedContinuation<Void, Never>) {
+        lock.lock()
+        if released {
+            lock.unlock()
+            continuation.resume()
+        } else {
+            self.continuation = continuation
+            lock.unlock()
+        }
+    }
+
+    func release() {
+        lock.lock()
+        released = true
+        let pending = continuation
+        continuation = nil
+        lock.unlock()
+        pending?.resume()
     }
 }

@@ -53,6 +53,8 @@ final class CullAnalysisCache: @unchecked Sendable {
     /// The file may end in a torn or half-written line: the next write starts a new line.
     private var needsLeadingNewline = false
     private let appender: @Sendable (URL, Data) throws -> Void
+    /// Runs the write-out after a delay (tests pass their own, so they fire it instead of waiting).
+    private let timer: @Sendable (TimeInterval, @escaping @Sendable () -> Void) -> Void
     /// Lines buffered before they are appended to the file.
     var batchSize = 16
     /// Seconds the first buffered line may wait before everything buffered is appended.
@@ -71,12 +73,14 @@ final class CullAnalysisCache: @unchecked Sendable {
     init(directory: URL? = nil,
          appVersion: String = CullAnalysisCache.currentAppVersion,
          maxPendingAge: TimeInterval = 2,
-         appender: (@Sendable (URL, Data) throws -> Void)? = nil) {
+         appender: (@Sendable (URL, Data) throws -> Void)? = nil,
+         timer: (@Sendable (TimeInterval, @escaping @Sendable () -> Void) -> Void)? = nil) {
         let base = directory ?? CullStorage.directory
         fileURL = base.appendingPathComponent("analysis.jsonl")
         self.appVersion = appVersion
         self.maxPendingAge = maxPendingAge
         self.appender = appender ?? { try CullAnalysisCache.appendToFile($0, $1) }
+        self.timer = timer ?? { delay, fire in DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + delay, execute: fire) }
     }
 
     func analysis(forKey key: String) -> FrameAnalysis? {
@@ -301,7 +305,7 @@ final class CullAnalysisCache: @unchecked Sendable {
     private func scheduleTimerLocked() {
         timerGeneration += 1
         let generation = timerGeneration
-        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + maxPendingAge) { [weak self] in
+        timer(maxPendingAge) { [weak self] in
             guard let self else { return }
             self.lock.lock()
             defer { self.lock.unlock() }
