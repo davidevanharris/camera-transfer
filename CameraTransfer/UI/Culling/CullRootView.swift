@@ -13,6 +13,7 @@ struct CullRootView: View {
     @State private var columns: NavigationSplitViewVisibility = .all
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// On narrow widths: show the full review instead of the one-handed one.
     @AppStorage("cullInspectOnPhone") private var inspectOnPhone = false
     /// The automatic "continue where you left off" happens once per launch.
@@ -38,12 +39,15 @@ struct CullRootView: View {
         NavigationSplitView(columnVisibility: $columns) {
             Group {
                 if model.hasSession {
-                    CullBurstListView(model: model, usesThumbBar: sizeClass == .compact)
+                    CullBurstListView(model: model)
                 } else {
                     CullSourceChooserView(model: model, importer: importer, openSettings: openSettings, app: app)
                 }
             }
-            .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 440)
+            // Wider at the accessibility text sizes, so the list's words are not broken one per line.
+            .navigationSplitViewColumnWidth(min: typeSize.isAccessibilitySize ? 360 : 300,
+                                            ideal: typeSize.isAccessibilitySize ? 460 : 360,
+                                            max: typeSize.isAccessibilitySize ? 560 : 440)
         } detail: {
             if model.hasSession, let id = model.selectedBurstID {
                 review(id)
@@ -521,13 +525,19 @@ struct CullBurstListView: View {
     @State private var clipBurst: GroupCompositeTarget?
     /// Files waiting in the card's set-aside folder (Finish can move them back).
     @State private var setAsideCount = 0
-    /// A phone-width window: Review and Finish sit at the bottom in thumb reach. Decided by the window,
-    /// not by this list's own size class, which is compact inside an iPad's sidebar too.
-    var usesThumbBar = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private struct MoreKey: Equatable {
         let canReview: Bool
         let canStop: Bool
+        /// Finish is in the menu (largest text sizes, where the bar pins Review alone).
+        let finishInMenu: Bool
+        let finishEnabled: Bool
+    }
+
+    /// Finish stays in the bottom bar beside Review, except from AX3, where only Review is pinned.
+    private var finishInBar: Bool {
+        BottomActionPairLayout.pinsSecondary(sizeIndex: typeSize.layoutIndex)
     }
 
     private var burstListTitle: some View {
@@ -677,7 +687,17 @@ struct CullBurstListView: View {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 // Rebuilt only when what it offers changes, not for every analysis update.
                 StableMenu(key: MoreKey(canReview: !model.visibleBursts.isEmpty,
-                                        canStop: model.isRunning || model.pausedByYou)) {
+                                        canStop: model.isRunning || model.pausedByYou,
+                                        finishInMenu: !finishInBar,
+                                        finishEnabled: finishState != .disabled)) {
+                    if !finishInBar {
+                        Button {
+                            presentAfterMenu { showActions = true }
+                        } label: {
+                            Label(CullFinishWording.buttonTitle, systemImage: "checkmark.circle")
+                        }
+                        .disabled(finishState == .disabled)
+                    }
                     Button {
                         presentAfterMenu { quickReview = true }
                     } label: {
@@ -705,30 +725,14 @@ struct CullBurstListView: View {
                     Label("More", systemImage: "ellipsis.circle")
                 }
                 .equatable()
-                // On a phone, Finish sits at the bottom in thumb reach instead.
-                if !usesThumbBar {
-                    // The last step: prominent only once there are marks to apply; greyed out (with a hint
-                    // that says why) until something is marked.
-                    let state = finishState
-                    Group {
-                        if state == .prominent {
-                            Button(CullFinishWording.buttonTitle) { showActions = true }
-                                .buttonStyle(.borderedProminent)
-                        } else {
-                            Button(CullFinishWording.buttonTitle) { showActions = true }
-                                .buttonStyle(.bordered)
-                        }
-                    }
-                    .fontWeight(.semibold)
-                    .disabled(state == .disabled)
-                    .accessibilityHint(CullFinishWording.accessibilityHint(state))
-                }
             }
         }
-        .safeAreaInset(edge: .bottom) {
-            if usesThumbBar {
-                thumbBar
-            }
+        // Review and Finish at the bottom, in thumb reach, on iPhone and in the iPad's list column alike (the
+        // column's title bar has no room for Finish beside Close, the title and More).
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            // Part of the dark Cull workspace, like the list above it (a light bar under the dark list was a slab).
+            BottomActionBar { actionPair }
+                .environment(\.colorScheme, .dark)
         }
         .sheet(isPresented: $showWeeklyPicks) {
             CullWeeklyPicksView(model: model)
@@ -774,21 +778,21 @@ struct CullBurstListView: View {
         }
     }
 
-    private var reviewButton: some View {
-        Button {
-            if let next = model.nextBurstNeedingReview(after: nil) ?? model.visibleBursts.first?.id {
-                model.selectedBurstID = next
-            }
-        } label: {
-            Label("Review", systemImage: "play.fill")
-                .font(.headline)
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-                .frame(maxWidth: .infinity, minHeight: 50)
-        }
-        .buttonStyle(.borderedProminent)
-        .disabled(model.visibleBursts.isEmpty)
-        .accessibilityHint("Opens the next burst that needs review.")
+    /// Review is the bar's one main action (filled, wider); Finish… is the second (tinted, narrower), greyed
+    /// out until there is something to finish. Sizes and stacking: `BottomActionPairLayout`.
+    private var actionPair: some View {
+        let state = finishState
+        return BottomActionPair(
+            primary: BottomPairAction(title: "Review", symbol: "play.fill", isEnabled: !model.visibleBursts.isEmpty,
+                                      accessibilityHint: "Opens the next burst that needs review.") {
+                if let next = model.nextBurstNeedingReview(after: nil) ?? model.visibleBursts.first?.id {
+                    model.selectedBurstID = next
+                }
+            },
+            secondary: BottomPairAction(title: CullFinishWording.buttonTitle, isEnabled: state != .disabled,
+                                        accessibilityHint: CullFinishWording.accessibilityHint(state)) {
+                showActions = true
+            })
     }
 
     /// Finish's state: greyed out until something is marked, prominent once there are marks to apply.
@@ -801,35 +805,6 @@ struct CullBurstListView: View {
     /// Files set aside on the card earlier: Finish stays usable so they can be moved back.
     private func refreshSetAside() {
         setAsideCount = (model.source as? FileCullSource)?.rejectedFileCount() ?? 0
-    }
-
-    private var finishButton: some View {
-        let state = finishState
-        return Button {
-            showActions = true
-        } label: {
-            Text(CullFinishWording.buttonTitle)
-                .font(.headline)
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-                .frame(maxWidth: .infinity, minHeight: 50)
-        }
-        // Review is the bar's main action; Finish stays bordered beside it.
-        .buttonStyle(.bordered)
-        .disabled(state == .disabled)
-        .accessibilityHint(CullFinishWording.accessibilityHint(state))
-    }
-
-    /// iPhone: the two main actions at the bottom of the screen, in thumb reach.
-    private var thumbBar: some View {
-        // Side by side when both words fit; stacked at large text, never cut off ("Re…", "Finis…").
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) { reviewButton; finishButton }
-            VStack(spacing: 8) { reviewButton; finishButton }
-        }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
-        .background(.bar)
     }
 
     private func rejectWholeBurst(_ burst: CullBurstState) {
@@ -851,6 +826,7 @@ struct CullBurstListView: View {
 
 struct CullProgressHeader: View {
     let model: CullSessionModel
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -871,7 +847,11 @@ struct CullProgressHeader: View {
                 } else {
                     ProgressView(value: Double(model.progressDone), total: Double(max(1, model.progressTotal)))
                 }
-                HStack {
+                // Side by side; at the accessibility sizes Pause goes under the lines, so neither is broken
+                // one word per line ("Paus/e").
+                let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s))
+                                                          : AnyLayout(HStackLayout())
+                layout {
                     VStack(alignment: .leading, spacing: 2) {
                         if model.speciesTotal > 0 {
                             Text(CullScreenWording.identifying(done: model.speciesDone, total: model.speciesTotal))
@@ -885,18 +865,33 @@ struct CullProgressHeader: View {
                                let saved = CullProgressWording.savedLine(saved: model.savedAnalysedCount, total: model.progressTotal) {
                                 Text(saved).monospacedDigit()
                             }
-                            if !model.checkingSavedAnalysis { TimeEstimateText(estimate: model.analysisEstimate) }
+                            if !model.checkingSavedAnalysis { TimeEstimateText(estimate: model.analysisEstimate, emphasized: true) }
                         }
                     }
-                    Spacer()
-                    // Pause is direct; Stop Analysis is in More and asks first (status rules).
-                    Button("Pause") { model.pauseAnalysis() }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .frame(minHeight: 44)
+                    // The lines in the label colour: secondary grey on the card is under 4.5:1 in light mode.
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: Spacing.s) }
+                    // Pause is direct; Stop Analysis is in More and asks first (status rules). In the accent colour,
+                    // on its own (not under the lines' style), so it reads as a button.
+                    Button {
+                        model.pauseAnalysis()
+                    } label: {
+                        // Not a Label: in a list row a Label's title can be dropped, leaving a bare symbol.
+                        HStack(spacing: Spacing.xs) {
+                            Image(systemName: "pause.fill").accessibilityHidden(true)
+                            Text("Pause")
+                        }
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .tint(.accentColor)
+                    .frame(minHeight: HitTarget.minimum)
                 }
                 .font(.footnote)
-                .foregroundStyle(.secondary)
             case .finished, .idle:
                 if model.pausedByYou {
                     HStack {
@@ -910,8 +905,9 @@ struct CullProgressHeader: View {
                     .font(.footnote)
                 }
                 let needs = model.visibleBursts.filter { model.needsReview($0) }.count
+                let notReady = model.visibleBursts.filter { model.isNotReadyForReview($0) }.count
                 let all = model.visibleBursts.count
-                Text(all == 0 ? "No bursts to review" : (needs == 0 ? "Every burst is reviewed" : "\(needs) of \(all) bursts to review"))
+                Text(CullScreenWording.reviewHeadline(toReview: needs, notReady: notReady, total: all))
                     .font(.headline)
                 if model.analysisIsIncomplete {
                     Text(CullScreenWording.stopped(done: model.progressDone, total: model.progressTotal))
@@ -923,9 +919,10 @@ struct CullProgressHeader: View {
                         .frame(minHeight: 44)
                 }
                 if all > 0 {
-                    ProgressView(value: Double(all - needs), total: Double(all))
+                    let reviewed = CullScreenWording.reviewedCount(toReview: needs, notReady: notReady, total: all)
+                    ProgressView(value: Double(reviewed), total: Double(all))
                         .accessibilityLabel("Bursts reviewed")
-                        .accessibilityValue("\(all - needs) of \(all)")
+                        .accessibilityValue("\(reviewed) of \(all)")
                         .padding(.vertical, Spacing.xxs)
                 }
                 let totals = model.totals
@@ -982,7 +979,11 @@ struct CullBurstRow: View {
     var body: some View {
         let counts = model.counts(burst)
         VStack(alignment: .leading, spacing: Spacing.xxs) {
-        HStack(spacing: Spacing.m) {
+        // Thumbnails beside the lines; at the accessibility sizes above them, so the lines get the row's
+        // whole width instead of breaking one word per line ("6:26:40 A/M").
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s))
+                                                  : AnyLayout(HStackLayout(spacing: Spacing.m))
+        layout {
             HStack(spacing: 3) {
                 ForEach(Array(thumbIDs.enumerated()), id: \.offset) { _, id in
                     CullThumbnail(model: model, id: id, size: 56, showsFormat: false)
@@ -991,7 +992,11 @@ struct CullBurstRow: View {
                 }
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(timeText).font(.subheadline.weight(.semibold))
+                // A time is never broken across lines: it shrinks a little first.
+                Text(timeText)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 Text(burst.label)
                     .font(.caption)
                     .foregroundStyle(.secondary)

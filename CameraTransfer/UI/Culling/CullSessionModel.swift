@@ -403,6 +403,14 @@ final class CullSessionModel {
         return CullImportPlan.make(items: items.map(\.id), inScope: scopedIDs, shown: shown, decisions: decisions)
     }
 
+    /// Photos left unmarked that cannot be reviewed yet: the burst is not analyzed, or its unmarked frames
+    /// could not be analyzed. Neither to review nor reviewed (the progress headline counts these apart).
+    func isNotReadyForReview(_ burst: CullBurstState) -> Bool {
+        guard !isReviewedEarlier(burst), !burst.frameIDs.allSatisfy({ finishedFrames.contains($0) }),
+              !needsReview(burst) else { return false }
+        return burst.frameIDs.contains { decision($0) == .undecided }
+    }
+
     func needsReview(_ burst: CullBurstState) -> Bool {
         guard !isReviewedEarlier(burst), !burst.frameIDs.allSatisfy({ finishedFrames.contains($0) }) else { return false }
         return burst.isReady && burst.frameIDs.contains { decision($0) == .undecided && burst.ranks[$0]?.suggestion != .failed }
