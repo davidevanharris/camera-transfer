@@ -47,7 +47,8 @@ struct CameraBrowserView: View {
                 if !model.isConnected {
                     connectionCard
                     if case .needsManualJoin(let ssid, let passphrase, let reason) = model.connection {
-                        ManualJoinCard(ssid: ssid, passphrase: passphrase, reason: reason) {
+                        ManualJoinCard(ssid: ssid, passphrase: passphrase, reason: reason,
+                                       onRetry: model.isBusy ? nil : { model.connect() }) {
                             model.connectWithoutBluetooth()
                         }
                     }

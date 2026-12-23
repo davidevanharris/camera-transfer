@@ -149,11 +149,32 @@ final class SubjectFocusTests: XCTestCase {
             let dx = (x - 0.5) * Double(self.width), dy = (y - 0.5) * Double(self.height)
             return dx * dx + dy * dy <= inner * inner
         }
-        let cells = SubjectFocusConfig.standard.gridCells
-        let measured = EdgeAcuity.measure(image, inside: inside, cells: cells)
-        let noise = EdgeAcuity.flattestNoise(FocusMeasure.downsample2(image), cells: cells)
-        let elsewhere = MissedFocus.crispestElsewhere(measured.cells, subject: blobBox, noiseSigma: noise)
-        return SubjectFocusMeasure(subject: measured.subject?.acuity, elsewhere: elsewhere?.acuity)
+        return MissedFocus.measure(image, inside: inside, box: blobBox)
+    }
+
+    /// A perfectly focused but smooth subject (a white egret's interior, smooth skin: a gentle ramp with no
+    /// edges) next to crisp texture in the same focal plane: too little to judge, so never "missed focus".
+    func testSmoothSubjectNextToCrispTextureIsNotMissedFocus() {
+        var image = blocks(width: width, height: height, block: 6, seed: 7)
+        for y in 0..<height {
+            for x in 0..<width {
+                let dx = Double(x) + 0.5 - Double(width) / 2, dy = Double(y) + 0.5 - Double(height) / 2
+                if dx * dx + dy * dy <= blobRadius * blobRadius { image[x, y] = Float(0.75 + 0.1 * dx / blobRadius) }
+            }
+        }
+        let measure = focus(image)
+        XCTAssertGreaterThan(measure.elsewhere ?? 0, 0.9, "the texture next to it reads as crisp")
+        XCTAssertNil(measure.subject, "no edges to judge: no verdict")
+        XCTAssertFalse(MissedFocus.isMissed(measure))
+    }
+
+    func testSubjectWithoutStructureGetsNoVerdict() {
+        let flat = EdgeAcuity.Result(acuity: 0.5, peak: 0.01, structure: 0.01)
+        XCTAssertNil(MissedFocus.subjectAcuity(flat, noiseSigma: 0))
+        let blurredButReal = EdgeAcuity.Result(acuity: 0.55, peak: 0.02, structure: 0.2)
+        XCTAssertEqual(MissedFocus.subjectAcuity(blurredButReal, noiseSigma: 0), 0.55, "focus blur alone does not hide a subject")
+        XCTAssertNil(MissedFocus.subjectAcuity(blurredButReal, noiseSigma: 0.11), "below 2 x the noise")
+        XCTAssertNil(MissedFocus.subjectAcuity(EdgeAcuity.Result(acuity: 0.5, peak: 0.02), noiseSigma: 0), "no structure value: the coarse peak decides")
     }
 
     func testSoftSubjectOverSharpBackgroundIsMissedFocus() throws {
