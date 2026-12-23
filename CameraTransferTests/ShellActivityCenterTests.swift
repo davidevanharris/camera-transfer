@@ -38,7 +38,7 @@ final class ShellActivityCenterTests: XCTestCase {
         XCTAssertEqual(center.activities.first?.progress ?? 0, 0.25, accuracy: 0.0001)
         clock += 1
         center.update(.cullAnalysis, title: "Analyzing")
-        XCTAssertEqual(ActivityCenter.summary(center.activities), "2 Running")
+        XCTAssertEqual(ActivityCenter.summary(center.activities), "2 running")
         XCTAssertEqual(ActivityCenter.summaryDetail(center.activities), "Backup \u{00B7} Cull")
         XCTAssertEqual(ActivityCenter.overallProgress(center.activities) ?? 0, 0.25, accuracy: 0.0001,
                        "only measurable ones count")
@@ -46,6 +46,22 @@ final class ShellActivityCenterTests: XCTestCase {
         center.end(.cullAnalysis)
         XCTAssertTrue(center.activities.isEmpty)
         center.end(.cullAnalysis)
+    }
+
+    func testCollapsedPillFollowsTheRealStates() {
+        XCTAssertNil(StatusWording.collapsed([]))
+        XCTAssertEqual(StatusWording.collapsed([.running, .preparing]), "2 running")
+        XCTAssertEqual(StatusWording.collapsed([.running, .paused]), "1 running, 1 paused")
+        XCTAssertEqual(StatusWording.collapsed([.paused, .paused]), "2 paused")
+        XCTAssertEqual(StatusWording.collapsed([.needsYou]), "Needs you")
+        XCTAssertEqual(StatusWording.collapsed([.needsYou, .couldnt]), "2 need you")
+        XCTAssertEqual(StatusWording.collapsed([.running, .needsYou]), "1 needs you, 1 running")
+        XCTAssertEqual(StatusWording.collapsed([.done, .partlyDone]), "Done")
+        XCTAssertEqual(StatusWording.collapsed([.done, .running]), "1 running, 1 done")
+        XCTAssertEqual(StatusWording.collapsed([.needsYou, .running, .paused, .done]), "1 needs you, 3 more")
+        for statuses: [StatusKind] in [[.paused, .paused], [.needsYou, .done], [.done, .done], [.waiting, .paused]] {
+            XCTAssertFalse(StatusWording.collapsed(statuses)!.contains("running"), "\(statuses)")
+        }
     }
 
     func testSmallProgressStepsAreThrottled() {
