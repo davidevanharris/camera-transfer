@@ -161,6 +161,16 @@ final class ShellHistoryAndSettingsTests: XCTestCase {
         }
         XCTAssertNil(ShellQuickAction(type: "other.importCard"))
     }
+
+    func testHistoryPlusCountIsTheSessionsOwnCount() {
+        // 86 imported, 24 thumbnails found, 5 shown: "+81", not "+19".
+        XCTAssertEqual(HistoryTimeline.moreCount(shown: 5, identifiers: 24, total: 86), 81)
+        XCTAssertEqual(HistoryTimeline.moreCount(shown: 5, identifiers: 40, total: 40), 35)
+        XCTAssertNil(HistoryTimeline.moreCount(shown: 3, identifiers: 3, total: 3))
+        XCTAssertNil(HistoryTimeline.moreCount(shown: 0, identifiers: 0, total: 0))
+        // More found than counted (a RAW+JPEG pair seen twice): never fewer than the thumbnails.
+        XCTAssertEqual(HistoryTimeline.moreCount(shown: 5, identifiers: 12, total: 10), 7)
+    }
 }
 
 /// Audit M5: the safety pages list the bulk metadata rewrites and album removals.

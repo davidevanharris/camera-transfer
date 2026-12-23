@@ -165,7 +165,7 @@ struct HistoryTimelineRow: View {
                 Text(detail).font(.subheadline)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            HistoryThumbnailStrip(identifiers: identifiers, limit: typeSize.isAccessibilitySize ? 2 : 5)
+            HistoryThumbnailStrip(identifiers: identifiers, total: entry.imported, limit: typeSize.isAccessibilitySize ? 2 : 5)
             Label("Went to \(HistoryTimeline.wentTo(entry))", systemImage: "arrow.turn.down.right")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -182,6 +182,8 @@ struct HistoryTimelineRow: View {
 /// fewer thumbnails when five do not fit (a small iPhone, large text).
 struct HistoryThumbnailStrip: View {
     let identifiers: [String]
+    /// How many items the session added (the "+N" counts these, not only the thumbnails found).
+    var total = 0
     var limit = 5
 
     var body: some View {
@@ -205,8 +207,9 @@ struct HistoryThumbnailStrip: View {
                 HistoryThumbnail(identifier: identifier, side: 52)
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
-            if identifiers.count > limit {
-                Text("+\(identifiers.count - limit)")
+            let shown = min(limit, identifiers.count)
+            if let more = HistoryTimeline.moreCount(shown: shown, identifiers: identifiers.count, total: total) {
+                Text("+\(more.formatted())")
                     .font(.subheadline.weight(.medium).monospacedDigit())
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
@@ -225,6 +228,9 @@ struct HistoryThumbnailStrip: View {
 struct HistoryThumbnail: View {
     let identifier: String
     let side: CGFloat
+    /// Fills the space it is given (a grid cell) instead of a fixed `side`; `side` then only sets the
+    /// size of the image read.
+    var fills = false
     @State private var image: UIImage?
 
     var body: some View {
@@ -236,7 +242,8 @@ struct HistoryThumbnail: View {
                 Image(systemName: "photo").foregroundStyle(.tertiary)
             }
         }
-        .frame(width: side, height: side)
+        .frame(width: fills ? nil : side, height: fills ? nil : side)
+        .frame(maxWidth: fills ? .infinity : nil, maxHeight: fills ? .infinity : nil)
         .clipped()
         .task(id: identifier) { image = await HistoryThumbnail.load(identifier, side: side) }
     }
@@ -309,10 +316,13 @@ struct HistoryEntryDetail: View {
                     } else {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 120 : 90), spacing: 2)], spacing: 2) {
                             ForEach(ordered, id: \.self) { identifier in
-                                HistoryThumbnail(identifier: identifier, side: 120)
-                                    .frame(maxWidth: .infinity)
-                                    .aspectRatio(1, contentMode: .fill)
+                                // Square cells of one width: the thumbnail fills its cell (a fixed 120 pt
+                                // thumbnail in a narrower cell made the columns uneven).
+                                Color.clear
+                                    .aspectRatio(1, contentMode: .fit)
+                                    .overlay { HistoryThumbnail(identifier: identifier, side: 120, fills: true) }
                                     .clipped()
+                                    .accessibilityElement()
                                     .accessibilityLabel("Photo")
                             }
                         }
