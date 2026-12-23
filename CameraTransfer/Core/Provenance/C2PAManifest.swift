@@ -215,6 +215,7 @@ enum C2PAReader {
             do {
                 return .store(try parse(embedding))
             } catch {
+                // Technical detail for debugging only; the summary shown to people never includes it.
                 return .damaged(embedding.format, "The Content Credentials could not be read (\(error)).")
             }
         }

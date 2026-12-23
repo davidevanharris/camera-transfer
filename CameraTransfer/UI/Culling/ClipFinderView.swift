@@ -191,7 +191,8 @@ struct ClipFinderPanel: View {
         case .idle:
             EmptyView()
         case .saving(let message):
-            ProgressRow(title: message, value: nil)
+            ProgressRow(title: message, value: nil, cancelTitle: "Stop",
+                        onCancel: model.isStoppingSave ? nil : { model.cancelSave() })
         case .done(let message, let reencoded):
             let note = reencoded > 0 ? " Re-encoded as HEVC where the video could not be copied as it is." : ""
             Banner(kind: .success, title: "Saved", message: message + note, actionTitle: "Share\u{2026}", action: share,

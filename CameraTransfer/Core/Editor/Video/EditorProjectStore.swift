@@ -121,8 +121,14 @@ final class EditorProjectStore: @unchecked Sendable {
 
     /// A copy with a new id and title; its Media folder is copied too.
     func duplicate(_ id: UUID, title: String) throws -> EditorProject {
-        var project = try load(id)
-        let oldMedia = mediaFolder(id)
+        try duplicate(load(id), title: title)
+    }
+
+    /// A copy of `project` as it is in memory (the open editor's state, which can be ahead of the autosave),
+    /// with a new id and title; its Media folder is copied too. `project` itself is not changed or saved.
+    func duplicate(_ project: EditorProject, title: String) throws -> EditorProject {
+        let oldMedia = mediaFolder(project.id)
+        var project = project
         project.id = UUID()
         project.title = title
         project.created = Date()
