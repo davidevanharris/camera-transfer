@@ -72,17 +72,21 @@ struct CameraGuideLibrary: Sendable {
         return (guide, situation)
     }
 
-    /// The setup for one of Learn's drills (its situation name, such as "perched-birds"): among the setups this
-    /// camera's guide links to the drill's rules, the one whose id shares a word with the drill's situation
-    /// ("perched-small-birds"), else the first by rule name.
+    /// The setup for one of Learn's drills (its situation name, such as "perched-birds"), on this camera:
+    /// a setup named like the drill ("perched-small-birds") first, among those linked to the drill's rules and
+    /// then among all; otherwise the first setup linked to one of its rules. Generic words ("birds", "light")
+    /// do not count as a match.
     func setup(forDrillSituation situation: String, cameraKey: String) -> (guide: CameraGuide, situation: CameraGuideSituation)? {
         guard let drill = LearnCoach.drills.first(where: { $0.situation == situation }) else { return nil }
         let camera = LearnCamera(key: cameraKey, name: "", family: .other)
-        let matches = drill.rules.sorted().compactMap { setup(forRule: $0, camera: camera) }
-        let words = Set(situation.split(separator: "-").map(String.init).filter { $0.count >= 4 && $0 != "birds" })
-        return matches.first { match in
-            !words.isDisjoint(with: match.situation.id.split(separator: "-").map(String.init))
-        } ?? matches.first
+        guard let guide = guide(for: camera) else { return nil }
+        let words = Set(situation.split(separator: "-").map(String.init).filter { $0.count >= 4 && !["birds", "light"].contains($0) })
+        func named(_ candidate: CameraGuideSituation) -> Bool {
+            !words.isDisjoint(with: candidate.id.split(separator: "-").map(String.init))
+        }
+        let linked = drill.rules.sorted().compactMap { setup(forRule: $0, camera: camera)?.situation }
+        guard let chosen = linked.first(where: named) ?? guide.situations.first(where: named) ?? linked.first else { return nil }
+        return (guide, chosen)
     }
 
     /// Lets Learn's weekly focus card name the matching setup ("Setup in the OM-3 guide: Small perched birds, C1").
