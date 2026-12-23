@@ -158,7 +158,7 @@ struct EditorClipInspector: View {
                     model.updateClip(id, name: "Rename Clip", rebuildAfter: false) { $0.name = name }
                 }))
                 LabeledContent("Kind", value: clip.kind.label)
-                LabeledContent("Length", value: EditorTimeText.timecode(clip.timelineDuration, rate: model.project.settings.frameRate))
+                LabeledContent("Length", value: EditorTimeText.duration(clip.timelineDuration))
                 if clip.kind == .video {
                     LabeledContent("From the original", value: "\(EditorTimeText.timecode(clip.sourceRange.start, rate: model.project.settings.frameRate)) – \(EditorTimeText.timecode(clip.sourceRange.end, rate: model.project.settings.frameRate))")
                 }
@@ -376,7 +376,7 @@ struct EditorAudioInspector: View {
         Section {
             TextField("Name", text: Binding(get: { item.displayName }, set: { name in model.updateAudio(item.id, name: "Rename") { $0.name = name } }))
             LabeledContent("Kind", value: item.role.label)
-            LabeledContent("Length", value: EditorTimeText.timecode(item.timelineDuration, rate: model.project.settings.frameRate))
+            LabeledContent("Length", value: EditorTimeText.duration(item.timelineDuration))
             if item.role == .music || item.role == .sound {
                 Toggle("Lower Under Speech", isOn: Binding(get: { item.duckUnderSpeech }, set: { on in
                     model.updateAudio(item.id, name: on ? "Duck Under Speech" : "Stop Ducking") { $0.duckUnderSpeech = on }
@@ -420,21 +420,20 @@ struct EditorPictureSection: View {
                 Text("Fit").tag(false)
                 Text("Fill").tag(true)
             }
-            HStack {
+            // All three named, wrapping to a second line when narrow (the vertical flip was an unnamed icon).
+            StoryChipFlow(spacing: Spacing.s) {
                 Button { model.edit("Rotate") { apply(&$0) { $0.transform.quarterTurns = ($0.transform.quarterTurns + 1) % 4 } } } label: {
                     Label("Rotate 90°", systemImage: "rotate.right")
                 }
                 .buttonStyle(.bordered)
                 Button { model.edit("Flip") { apply(&$0) { $0.transform.flipHorizontal.toggle() } } } label: {
-                    Label("Flip", systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right")
+                    Label("Flip Horizontal", systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right")
                 }
                 .buttonStyle(.bordered)
                 Button { model.edit("Flip") { apply(&$0) { $0.transform.flipVertical.toggle() } } } label: {
-                    Label("Flip Vertically", systemImage: "arrow.up.and.down.righttriangle.up.righttriangle.down")
-                        .labelStyle(.iconOnly)
+                    Label("Flip Vertical", systemImage: "arrow.up.and.down.righttriangle.up.righttriangle.down")
                 }
                 .buttonStyle(.bordered)
-                .accessibilityLabel("Flip Vertically")
             }
             .frame(minHeight: 44)
             Menu("Crop to Shape") {
@@ -585,7 +584,8 @@ struct EditorColorSection: View {
             EditorSlider(model: model, title: "Temperature", value: color.temperature, range: -1...1, format: signed) { p, v in apply(&p) { $0.temperature = v } }
             EditorSlider(model: model, title: "Tint", value: color.tint, range: -1...1, format: signed) { p, v in apply(&p) { $0.tint = v } }
         } header: {
-            Text("Color")
+            // Not "Color" again: the sheet itself is called Color.
+            Text("Light and Color")
         }
         Section {
             let names = ["Blacks", "Shadows", "Midtones", "Highlights", "Whites"]

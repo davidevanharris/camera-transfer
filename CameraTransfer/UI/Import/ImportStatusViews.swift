@@ -387,12 +387,15 @@ struct ImportStateBody: View {
                 .font(.body)
                 .padding(.horizontal, Spacing.screen)
             }
-            if let warning = model.cardWarningText, block.cardKeepLine == nil {
+            // A card that shows none of the photos is not "keeping" them: the sentences say what to do.
+            if let warning = model.cardWarningText, block.cardKeepLine == nil, !block.cardShowsNone {
                 CardKeepWarning(text: warning)
             }
             if let missingID = model.missingPhotosSourceID {
                 // A plain button on the screen; the screen's root presents the list.
-                Button("Show Photos Only on the Card") { model.showMissingPhotos(forSource: missingID) }
+                Button(block.cardShowsNone ? "Show the Missing Photos" : "Show Photos Only on the Card") {
+                    model.showMissingPhotos(forSource: missingID)
+                }
                     .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
                     .padding(.horizontal, Spacing.screen)
             }

@@ -70,13 +70,13 @@ struct StoryIntroView: View {
                     Text("Story Edit")
                         .font(.largeTitle.bold())
                     point("lock.shield", "Everything runs on this device",
-                          "Speech is transcribed by iOS on this \(DeviceWords.word) or iPad. The story is chosen by Apple Intelligence on the device when it is available, otherwise by the app\u{2019}s own rules. Your videos and their words are not uploaded.")
+                          "Speech is transcribed by iOS on this \(DeviceWords.word). The story is chosen by Apple Intelligence on the device when it is available, otherwise by the app\u{2019}s own rules. Your videos and their words are not uploaded.")
                     point("waveform", "Transcripts stay here",
                           "What is said in your videos is kept as text in this app only, so the next edit is faster. You can delete the transcripts at any time.")
                     point("doc.on.doc", "Your original files are not changed",
                           "A saved edit is a new video in Photos, in the album \u{201C}Story Edits\u{201D}. Your original video files are not changed.")
                     point("gauge.with.dots.needle.33percent", "Quality depends on this device",
-                          "Transcription needs the language installed for on-device dictation, and a newer phone listens faster. Without Apple Intelligence, the built-in rules still make a good first edit.")
+                          "Transcription needs the language installed for on-device dictation, and a newer \(DeviceWords.word) listens faster. Without Apple Intelligence, the built-in rules still make a good first edit.")
                 }
                 .padding(Spacing.xl)
             }

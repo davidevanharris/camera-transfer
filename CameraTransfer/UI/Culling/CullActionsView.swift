@@ -602,6 +602,8 @@ struct CullActionsView: View {
                 rejectedOnCard = source.rejectedFileCount()
             }
             exportURL = writeCSV()
+            // Continue Reviewing: a finished cull with nothing left to review leaves the list.
+            if kind != .fullLibraryMode && kind != .restoreRejects { model.noteFinishApplied() }
         }
     }
 

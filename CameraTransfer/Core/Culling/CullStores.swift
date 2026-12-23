@@ -38,6 +38,10 @@ final class CullAnalysisCache: @unchecked Sendable {
     let appVersion: String
     private let lock = NSLock()
     private var entries: [String: FrameAnalysis]?
+    /// Results of an older analysis version, by key, where no current result exists yet. Shown until the photo is
+    /// analysed again (after an update that changed the analysis, nothing has to be redone before the list
+    /// shows), never counted as analysed, and kept on disk until replaced.
+    private var staleEntries: [String: FrameAnalysis] = [:]
     private var failureMarks: [String: CullFailureMark] = [:]
     /// Failure marks were read from the file once; after `releaseMemory` they stay as they are in memory
     /// (marks forgotten by `forgetFailures` are not written to the file).
@@ -93,6 +97,26 @@ final class CullAnalysisCache: @unchecked Sendable {
         return result
     }
 
+    /// Older-version results for keys that have no current result (see `staleEntries`).
+    func staleAnalyses(forKeys keys: [String]) -> [String: FrameAnalysis] {
+        lock.lock()
+        defer { lock.unlock() }
+        ensureLoadedLocked()
+        var result: [String: FrameAnalysis] = [:]
+        for key in keys where entries?[key] == nil {
+            if let value = staleEntries[key] { result[key] = value }
+        }
+        return result
+    }
+
+    /// Keys with an older-version result only (tests, the overnight planner).
+    var staleCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        ensureLoadedLocked()
+        return staleEntries.count
+    }
+
     /// Frames that could not be analysed by this app version (for the keys given).
     func failures(forKeys keys: [String]) -> [String: String] {
         lock.lock()
@@ -128,7 +152,16 @@ final class CullAnalysisCache: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         ensureLoadedLocked()
+        guard analysis.version == FrameAnalysis.currentVersion else {
+            // An earlier result updated in place (e.g. the faces refresh on a photo not analysed again yet): it
+            // stays an earlier result, so the photo is still analysed again.
+            guard entries?[key] == nil, analysis.version < FrameAnalysis.currentVersion else { return }
+            staleEntries[key] = analysis
+            append(Record(k: key, a: analysis, f: nil))
+            return
+        }
         entries?[key] = analysis
+        staleEntries[key] = nil
         failureMarks[key] = nil
         append(Record(k: key, a: analysis, f: nil))
     }
@@ -162,6 +195,7 @@ final class CullAnalysisCache: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         entries = [:]
+        staleEntries = [:]
         failureMarks = [:]
         marksLoaded = true
         pending = []
@@ -194,6 +228,7 @@ final class CullAnalysisCache: @unchecked Sendable {
         writePendingLocked()
         guard pending.isEmpty else { return }
         entries = nil
+        staleEntries = [:]
     }
 
     /// Whether the analyses are in memory (tests).
@@ -307,6 +342,7 @@ final class CullAnalysisCache: @unchecked Sendable {
     private func ensureLoadedLocked() {
         guard entries == nil else { return }
         var loaded: [String: FrameAnalysis] = [:]
+        var stale: [String: FrameAnalysis] = [:]
         var marks: [String: CullFailureMark] = [:]
         var lines = 0
         // Mapped: the file's pages are read as needed and do not count as this app's memory.
@@ -317,8 +353,15 @@ final class CullAnalysisCache: @unchecked Sendable {
                 // A torn last line (app killed mid-write) or an older format is skipped.
                 guard let record = try? decoder.decode(Record.self, from: Data(slice)) else { continue }
                 if let analysis = record.a {
-                    // Results of another analysis version are dropped (see `FrameAnalysis.currentVersion`).
-                    guard analysis.version == FrameAnalysis.currentVersion else { continue }
+                    // Results of an older analysis version are kept aside: shown until the photo is analysed again,
+                    // never counted as analysed (see `FrameAnalysis.currentVersion`). A newer version (after going
+                    // back to an older build) is ignored.
+                    guard analysis.version == FrameAnalysis.currentVersion else {
+                        if analysis.version < FrameAnalysis.currentVersion, analysis.version >= (stale[record.k]?.version ?? 0) {
+                            stale[record.k] = analysis
+                        }
+                        continue
+                    }
                     loaded[record.k] = analysis
                     marks[record.k] = nil
                 } else if let mark = record.f, loaded[record.k] == nil {
@@ -327,14 +370,16 @@ final class CullAnalysisCache: @unchecked Sendable {
             }
             if let last = data.last, last != 0x0A { needsLeadingNewline = true }
         }
+        for key in loaded.keys { stale[key] = nil }
         entries = loaded
+        staleEntries = stale
         if !marksLoaded {
             failureMarks = marks
             marksLoaded = true
         }
         lineCount = lines
         // Rewrite when mostly superseded or stale lines.
-        if lines > 1000 && lines > (loaded.count + marks.count) * 2 {
+        if lines > 1000 && lines > (loaded.count + stale.count + marks.count) * 2 {
             compactLocked()
         }
     }
@@ -345,6 +390,14 @@ final class CullAnalysisCache: @unchecked Sendable {
         let encoder = CullAnalysisCache.makeEncoder()
         var written = 0
         for (key, value) in entries {
+            if let line = try? encoder.encode(Record(k: key, a: value, f: nil)) {
+                blob.append(line)
+                blob.append(0x0A)
+                written += 1
+            }
+        }
+        // Older-version results stay until the photo is analysed again.
+        for (key, value) in staleEntries where entries[key] == nil {
             if let line = try? encoder.encode(Record(k: key, a: value, f: nil)) {
                 blob.append(line)
                 blob.append(0x0A)

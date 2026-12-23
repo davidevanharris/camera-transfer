@@ -277,9 +277,9 @@ final class CardRemovalSafetyTests: XCTestCase {
         let block = try XCTUnwrap(ImportStatusWording.block(input))
         XCTAssertEqual(block.status, .done)
         XCTAssertNil(block.cardDoneLine, "no green check while files no import took are on the card")
-        XCTAssertEqual(block.cardKeepLine, "This import is copied. 3 other files on the card were not imported. Check before formatting.")
+        XCTAssertEqual(block.cardKeepLine, "Everything in this import is copied. 3 other files on the card were not imported. Check before formatting.")
         let note = try XCTUnwrap(ImportNotificationWording.content(card: "Card A", block: block, input: input))
-        XCTAssertEqual(note.body, "2 photos added to Photos. This import is copied. 3 other files on the card were not imported. Check before formatting.")
+        XCTAssertEqual(note.body, "2 photos added to Photos. Everything in this import is copied. 3 other files on the card were not imported. Check before formatting.")
         XCTAssertFalse(note.body.contains("remove"), note.body)
     }
 
@@ -314,10 +314,10 @@ final class CardRemovalSafetyTests: XCTestCase {
         input.notImported = 1
         let block = try XCTUnwrap(ImportStatusWording.block(input))
         XCTAssertNil(block.cardDoneLine)
-        XCTAssertEqual(block.cardKeepLine, "This import is copied. 1 other file on the card was not imported. Check before formatting.")
+        XCTAssertEqual(block.cardKeepLine, "Everything in this import is copied. 1 other file on the card was not imported. Check before formatting.")
         let text = ImportCardStage.message(notCopied: 0, keepForDelete: false, notImported: 4)
         XCTAssertFalse(text.contains("remove"), text)
-        XCTAssertTrue(text.hasPrefix("This import is copied. 4 other files on the card were not imported."), text)
+        XCTAssertTrue(text.hasPrefix("Everything in this import is copied. 4 other files on the card were not imported."), text)
     }
 
     func testPhotosOnlyOnTheCardStillWinOverFilesNotImported() throws {
@@ -364,6 +364,32 @@ final class CardRemovalSafetyTests: XCTestCase {
         XCTAssertTrue(block.sentences.contains("Check that this is the right card, then tap Try Again to read it again."))
     }
 
+    /// The card shows none of the photos: the screen says one true thing, never also "still on the card".
+    func testNotFoundOnACardShowingNoneNeverSaysTheyAreStillOnIt() throws {
+        var input = ImportStatusInput(cardName: "Card A")
+        input.stage = .ended
+        input.total = 217
+        input.added = 0
+        input.needCard = 217
+        input.cardNeeded = 217
+        input.pauseCause = .notListed
+        input.cardShowsNone = true
+        let block = try XCTUnwrap(ImportStatusWording.block(input))
+        let text = block.sentences.joined(separator: " ")
+        XCTAssertTrue(block.cardShowsNone)
+        XCTAssertFalse(text.contains("still on"), text)
+        XCTAssertFalse(text.contains("0 photos are in Photos"), text)
+        XCTAssertTrue(text.contains("None of these photos are in Photos yet."), text)
+        XCTAssertNil(block.cardKeepLine)
+        XCTAssertNil(block.cardDoneLine)
+    }
+
+    func testInPhotosLineNeverSaysZero() {
+        XCTAssertEqual(ImportStatusWording.inPhotosLine(0), "None of these photos are in Photos yet.")
+        XCTAssertEqual(ImportStatusWording.inPhotosLine(1), "1 photo is in Photos.")
+        XCTAssertEqual(ImportStatusWording.inPhotosLine(709), "709 photos are in Photos.")
+    }
+
     func testNotFoundScreenIsUnchangedWhenTheCardStillShowsSomething() throws {
         var input = ImportStatusInput(cardName: "Card A")
         input.stage = .unfinished
@@ -373,6 +399,7 @@ final class CardRemovalSafetyTests: XCTestCase {
         input.pauseCause = .notListed
         let block = try XCTUnwrap(ImportStatusWording.block(input))
         XCTAssertFalse(block.sentences.contains(CardRemovalWording.cardShowsNone))
+        XCTAssertFalse(block.cardShowsNone)
         XCTAssertEqual(block.sentences.count, 3)
     }
 

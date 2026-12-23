@@ -141,6 +141,9 @@ struct ImportStatusBlock: Equatable {
     /// Replaces `cardDoneLine` whenever some photo of this card still exists only on it: "Keep the
     /// card: 188 photos are only on it." Never a green check.
     var cardKeepLine: String? = nil
+    /// The card is read and shows none of the photos this import still needs (formatted or a
+    /// different card): the screen must not also say they are "still on" or "only on" the card.
+    var cardShowsNone = false
 
     /// One VoiceOver element: "Importing, step 1 of 2, Reading Card A, 412 of 732, About 6 min left".
     var accessibilityLabel: String {
@@ -304,7 +307,8 @@ enum ImportStatusWording {
         // Only photos that really need the card are "still on" it: those already copied to this
         // device, and those that failed with a copy kept here, are not.
         let onCard = min(left, input.needCard ?? left)
-        let safe = "\(ImportCountWording.photos(input.added).capitalizedFirst) \(input.added == 1 ? "is" : "are") in Photos."
+        let inPhotos = inPhotosLine(input.added)
+        let safe = inPhotos
             + (onCard > 0 ? " The other \(onCard.formatted()) \(onCard == 1 ? "is" : "are") still on \(card)." : "")
 
         if input.listFailure != nil, input.stage != .running {
@@ -431,15 +435,22 @@ enum ImportStatusWording {
                                          button: .resume)
             case .notListed:
                 var notFound: [String] = ["\(card) did not show \(onCard.formatted()) of the photos of this import."]
-                // A card that shows none of what is left may have been formatted or swapped: say so.
-                if input.cardShowsNone { notFound.append(CardRemovalWording.cardShowsNone) }
-                notFound.append(safe)
+                if input.cardShowsNone {
+                    // A card that shows none of what is left may have been formatted or swapped: say only
+                    // that, never also that the photos are "still on" it.
+                    notFound.append(CardRemovalWording.cardShowsNone)
+                    notFound.append(inPhotos)
+                } else {
+                    notFound.append(safe)
+                }
                 notFound.append("Check that this is the right card, then tap Try Again to read it again.")
-                return ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil,
-                                         title: "\(ImportCountWording.photos(onCard).capitalizedFirst) not found on \(card)", count: nil,
-                                         fraction: fraction, line: nil, cardDoneLine: nil,
-                                         sentences: notFound,
-                                         button: .readAgain)
+                var block = ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil,
+                                              title: "\(ImportCountWording.photos(onCard).capitalizedFirst) not found on \(card)", count: nil,
+                                              fraction: fraction, line: nil, cardDoneLine: nil,
+                                              sentences: notFound,
+                                              button: .readAgain)
+                block.cardShowsNone = input.cardShowsNone
+                return block
             case .you, .iOS, .appClosed, .waiting:
                 let first: String
                 switch input.pauseCause ?? .appClosed {
@@ -457,6 +468,12 @@ enum ImportStatusWording {
                                          sentences: [first, safe, next], button: .resume)
             }
         }
+    }
+
+    /// "709 photos are in Photos." / "None of these photos are in Photos yet." (never "0 photos are").
+    static func inPhotosLine(_ added: Int) -> String {
+        added == 0 ? "None of these photos are in Photos yet."
+                   : "\(ImportCountWording.photos(added).capitalizedFirst) \(added == 1 ? "is" : "are") in Photos."
     }
 
     /// While the import runs: "Checking RAWs: 12 pairs".

@@ -21,6 +21,28 @@ enum StorySamples {
         model.justHeard = "look, the boat is leaving"
         model.secondsDone = 58
         model.secondsTotal = 160
+        if phase == .ready {
+            // The editor, Refine, Versions and Save screens need moments (an empty plan showed "0:00 / 0:00").
+            let lines: [(Int, StoryMomentKind, String, Double, Double, String)] = [
+                (0, .speech, "Look, the boat is leaving.", 2, 7, "Opens the day"),
+                (1, .action, "", 4, 9, "Lively, steady picture"),
+                (1, .speech, "Who brought the sandwiches?", 12, 16, "Clear speech, a smile"),
+                (2, .action, "", 1, 4, "The splash"),
+                (3, .action, "", 6, 11, "Quiet shoreline between the talking"),
+                (4, .speech, "What a light tonight.", 3, 8, "Closes the day")
+            ]
+            let candidates = lines.enumerated().map { index, line in
+                StoryCandidate(id: index, videoID: "v\(line.0 + 1)",
+                               range: VideoTimeRange(start: line.3, end: line.4), kind: line.1, text: line.2,
+                               score: 0.8 - Double(index) * 0.05,
+                               time: items[line.0].date?.addingTimeInterval(line.3), order: Double(line.0) * 1000 + line.3)
+            }
+            let videos = items.enumerated().map { index, item in
+                StoryVideo(id: "v\(index + 1)", item: item, duration: item.duration, date: item.date,
+                           displaySize: CGSize(width: 1920, height: 1080))
+            }
+            model.installSampleEdit(candidates, reasons: lines.map { $0.5 }, videos: videos)
+        }
         return model
     }
 

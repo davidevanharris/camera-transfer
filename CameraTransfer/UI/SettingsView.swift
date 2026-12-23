@@ -51,8 +51,11 @@ enum SettingsRoute: Hashable {
                 .navigationTitle("RAW Pairing")
                 .navigationBarTitleDisplayMode(.inline)
         case .culling:
-            Form { CullSettingsSection() }
-                .navigationTitle("Cull Options")
+            Form {
+                CullSettingsSection()
+                NightAnalysisSettingsSection()
+            }
+                .navigationTitle("Cull Settings")
                 .navigationBarTitleDisplayMode(.inline)
         case .sonyReceiver:
             SonyReceiverSettings(ftpController: app.ftpController)
@@ -188,7 +191,7 @@ struct SettingsView: View {
                 }
             }
             NavigationLink(value: SettingsRoute.culling) {
-                SettingsLabel(title: "Cull Options", symbol: "rectangle.stack", tint: .teal)
+                SettingsLabel(title: "Cull Settings", symbol: "rectangle.stack", tint: .teal)
             }
             NavigationLink { LibraryToolsView() } label: {
                 SettingsLabel(title: "Library Tools", symbol: "wrench.and.screwdriver", tint: .purple)
@@ -354,7 +357,7 @@ struct SonyReceiverSettings: View {
                      : "Use a port between 1024 and 65535. The password keeps other devices on the same network out.")
             }
         }
-        .navigationTitle("Sony A7CR Receiver")
+        .navigationTitle("Camera Receiver")
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -402,7 +405,7 @@ struct DownloadHistoryPage: View {
                 Section { Text(message).font(.footnote).foregroundStyle(.secondary) }
             }
         }
-        .navigationTitle("Wi-Fi Downloads")
+        .navigationTitle("Reset Download History")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Forget the download history?", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
                             titleVisibility: .visible, presenting: pending) { camera in

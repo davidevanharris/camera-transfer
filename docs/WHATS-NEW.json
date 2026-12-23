@@ -5,10 +5,12 @@
       "title": "A calmer app shell",
       "changes": [
         "Cull finds a small bird or animal as the subject, even in front of a sharp background, and is less likely to pick a photo where the focus missed it.",
-        "Because focus checking improved, Cull checks your photos again once after this update. Your Keep and Reject marks stay.",
+        "Because focus checking improved, your photos are analyzed again once after this update. Your Keep and Reject marks and your unfinished culls stay, and the earlier results are shown until the new ones are ready. This now happens overnight while the device charges, or while you use Cull.",
+        "Cull lists the culls you have not finished under Continue Reviewing. Tap one to carry on with its saved analysis and marks; only photos added since are analyzed.",
+        "Analyze new photos overnight: while your iPhone or iPad is charging and not in use, the app analyzes new photos so Cull and Best Photos are ready in the morning. iOS picks the time, and it never uses the network. It is on; turn it off in Settings > Cull Settings.",
         "Finish in Cull says what it will do and shows only the steps that apply. It stays greyed out until there is something to finish.",
         "Library Tools: Favorites Not in an Album shows the favorites that are not yet in an album you pick.",
-        "One activity pill above the tab bar shows what is running on other tabs. Tap it to go there.",
+        "One activity pill at the bottom of the screen shows what is running on other tabs. Tap it to go there.",
         "Undo after deleting items stored in this app and after changing a setting.",
         "History by day, with search by date, camera or album, and Settings with a search field."
       ],
