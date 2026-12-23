@@ -304,9 +304,10 @@ enum CardImportRouting: Equatable {
         entries.filter { $0.kindLabel != "Folder" }.map(\.id)
     }
 
-    /// The help when nothing is found, with the camera's own mode where it needs one.
+    /// The help when nothing is found, with the camera's own mode where it needs one (under the heading
+    /// "No card or camera found", so it does not repeat it).
     static func noneFoundMessage(camera: CameraModel?) -> String {
-        var text = "No card or camera found. Connect the card reader or the camera's USB-C cable (camera in USB / file transfer mode), or tap Browse Files\u{2026}"
+        var text = "Connect the card reader or the camera's USB-C cable (camera in USB / file transfer mode), or tap Browse Files\u{2026}"
         switch camera {
         case .djiAction6?:
             text += "\n\nOsmo Action 6: connect the cable, then on the camera swipe down \u{203A} Settings \u{203A} USB Mode and choose the file transfer (storage) mode, not webcam. Or take the microSD card out and use a card reader."
