@@ -265,7 +265,8 @@ final class CullCrashFuzzTests: XCTestCase {
             }
             let frameCreature = Self.value(&rng, odd: 0.3)
             if let chosen = SubjectChooser.choose(candidates, frameCreature: frameCreature) {
-                XCTAssertTrue(candidates.contains(chosen))
+                // By description: a candidate holding NaN is never == to itself.
+                XCTAssertTrue(candidates.contains { "\($0)" == "\(chosen)" })
             }
             let order = SubjectChooser.classificationOrder(candidates)
             XCTAssertLessThanOrEqual(order.count, SubjectFocusConfig.standard.maxClassifiedCandidates)
