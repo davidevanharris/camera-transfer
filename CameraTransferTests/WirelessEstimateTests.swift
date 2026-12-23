@@ -138,7 +138,7 @@ final class WirelessEstimateTests: XCTestCase {
 
     // MARK: Before it starts
 
-    func testPlanLineAndJPEGOnly() {
+    func testPlanLineAndJPEGOnly() throws {
         let files = [file("R1.JPG", size: 12_000_000), file("R1.DNG"), file("R2.JPG", size: 12_000_000), file("R2.DNG")]
         let sizes = WirelessSizeGuess(listed: files, remembered: [.raw: 30_000_000])
         let all = WirelessImportPlanText.cost(of: files, sizes: sizes, bytesPerSecond: 1_000_000)
