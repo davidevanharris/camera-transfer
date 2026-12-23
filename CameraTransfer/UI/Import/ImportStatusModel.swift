@@ -174,7 +174,7 @@ struct ImportExclusions: Equatable {
     var rawNotIncluded = 0
     /// JPEG files left out by RAW Only (files).
     var jpegNotIncluded = 0
-    /// Photos whose presence in Photos could not be checked (limited library access).
+    /// Photos whose presence in Photos could not be checked (add-only or limited access).
     var couldntCheck = 0
     /// Files on the card that could not be read.
     var unreadable = 0
@@ -520,13 +520,13 @@ enum ImportStatusWording {
             // Anything the app could not resolve turns the result into Needs You (spec 2.9, `19`).
             var reasons: [String] = []
             if exclusions.couldntCheck > 0 {
-                reasons.append("This app can see only part of your Photos library, so it could not tell whether \(ImportCountWording.photos(exclusions.couldntCheck)) \(exclusions.couldntCheck == 1 ? "is" : "are") already there.")
+                reasons.append("This app can\u{2019}t read your whole Photos library, so it couldn\u{2019}t tell whether \(ImportCountWording.photos(exclusions.couldntCheck)) \(exclusions.couldntCheck == 1 ? "is" : "are") already there.")
             }
             if exclusions.unreadable > 0 {
                 reasons.append("\(ImportCountWording.files(exclusions.unreadable).capitalizedFirst) on the card can\u{2019}t be read.")
             }
             let next = exclusions.couldntCheck > 0
-                ? "Allow access to all photos in Settings, then check the card again."
+                ? "Allow full access to Photos in Settings, then check the card again."
                 : "Disconnect the reader, connect it again, then check the card again."
             return ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil,
                                      title: "Nothing added, \(exclusions.unresolved.formatted()) not checked", count: nil,
@@ -559,7 +559,7 @@ enum ImportStatusWording {
         }
         if e.unreadable > 0 { rows.append(.init(label: "Can\u{2019}t Be Read", value: ImportCountWording.files(e.unreadable), flagged: true)) }
         if e.couldntCheck > 0 {
-            rows.append(.init(label: "Couldn\u{2019}t Check", value: ImportCountWording.photos(e.couldntCheck), footnote: "Photos access is limited", flagged: true))
+            rows.append(.init(label: "Couldn\u{2019}t Check", value: ImportCountWording.photos(e.couldntCheck), footnote: "Can\u{2019}t read all of Photos", flagged: true))
         }
         return ImportFigureList(title: "Why Nothing Was Imported", rows: rows)
     }

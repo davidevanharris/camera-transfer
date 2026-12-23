@@ -138,12 +138,15 @@ enum EditorCompositionBuilder {
             composition.removeTimeRange(CMTimeRange(start: plan.duration.cmTime, end: composition.duration))
         }
 
-        // Stills.
+        // Stills: one at a time, each written to a file at the output's size and released before the next;
+        // the renderer decodes them again only for the frames that show them.
         let renderer = EditorFrameRenderer(dynamicRange: plan.dynamicRange)
         let stillSize = stillPixelSize(renderSize: size, preview: preview)
         for ref in plan.stills {
             do {
-                renderer.setStill(try await provider.still(for: ref, maxPixelSize: stillSize), for: ref)
+                renderer.setStill(file: try await EditorStillFiles.file(for: ref, maxPixelSize: stillSize, provider: provider), for: ref)
+            } catch is CancellationError {
+                throw CancellationError()
             } catch {
                 warnings.append("\(ref.displayName.isEmpty ? "A photo" : ref.displayName): \(error.localizedDescription)")
             }

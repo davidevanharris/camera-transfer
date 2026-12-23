@@ -175,8 +175,8 @@ struct AlbumChoiceRows: View {
             case .limitedByIOS, .deniedByIOS:
                 LabeledContent("Album", value: "None")
                 Text(availability == .limitedByIOS
-                     ? "iOS gives this app Limited Access to Photos, which can't use albums. To use an album, choose Full Access for this app in iOS Settings › Privacy & Security › Photos."
-                     : "iOS doesn't allow this app to read Photos, so it can't use albums. Imports still go to your library. To use an album, allow Full Access in iOS Settings › Privacy & Security › Photos.")
+                     ? "iOS gives this app Limited Access to Photos, so it can\u{2019}t use albums. Imports still go to your library. To use an album, choose Full Access in iOS Settings \u{203A} Privacy & Security \u{203A} Photos."
+                     : "iOS doesn\u{2019}t let this app read Photos, so it can\u{2019}t use albums. Imports still go to your library. To use an album, choose Full Access in iOS Settings \u{203A} Privacy & Security \u{203A} Photos.")
                     .font(.footnote).foregroundStyle(.secondary)
                 Button("Open iOS Settings") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }

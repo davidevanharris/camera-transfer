@@ -87,6 +87,23 @@ enum CameraError: LocalizedError, Equatable {
         }
     }
 
+    /// True when the camera could not be reached at all, so Local Network access being off is a
+    /// plausible cause (iOS gives no reliable way to read that permission). Only then does the
+    /// connect error offer Open Settings. An HTTP answer or a bad reply means the network works.
+    static func mayBeLocalNetworkPermission(_ error: Error) -> Bool {
+        if let urlError = error as? URLError {
+            switch urlError.code {
+            case .cannotConnectToHost, .cannotFindHost, .timedOut, .networkConnectionLost,
+                 .notConnectedToInternet, .dnsLookupFailed, .internationalRoamingOff, .dataNotAllowed:
+                return true
+            default:
+                return false
+            }
+        }
+        if case DJIDatalinkError.noHandshake = error { return true }
+        return false
+    }
+
     /// Turns any error into a sentence suitable for showing in the UI.
     static func userMessage(for error: Error, baseURL: URL?) -> String {
         if let urlError = error as? URLError {
@@ -94,7 +111,7 @@ enum CameraError: LocalizedError, Equatable {
             switch urlError.code {
             case .cannotConnectToHost, .cannotFindHost, .timedOut, .networkConnectionLost,
                  .notConnectedToInternet, .dnsLookupFailed, .internationalRoamingOff, .dataNotAllowed:
-                return "Can\u{2019}t reach \(host). Check that the camera\u{2019}s Wi-Fi is on, this \(DeviceWords.word) is joined to it in Settings \u{203A} Wi-Fi, and Local Network is allowed for this app in Settings \u{203A} Privacy & Security."
+                return "Can\u{2019}t reach \(host). Check that the camera\u{2019}s Wi-Fi is on and this \(DeviceWords.word) is joined to it in Settings \u{203A} Wi-Fi. Local Network access may be off for this app: turn it on in Settings \u{203A} Privacy & Security \u{203A} Local Network."
             case .appTransportSecurityRequiresSecureConnection:
                 return "iOS blocked the plain-HTTP connection to \(host). The address must be a local IP address or localhost."
             case .cancelled:

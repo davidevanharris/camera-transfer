@@ -242,9 +242,12 @@ struct CullQuickReviewView: View {
                 if let format = model.item(id)?.format {
                     CullFormatBadge(format: format)
                 }
-                Spacer()
+                Spacer(minLength: 0)
             }
             .padding(8)
+            // Clear of the buttons at the top right: a long label is shortened rather than hidden under them.
+            .padding(.trailing, CullViewerRules.editButtonsReserve(canEdit: model.editSource(for: id) != nil,
+                                                                    hasNearby: model.item(id)?.assetIdentifier != nil))
             .allowsHitTesting(false)
             // Nearby, Crop and Edit at the top right, as in Burst Review, Full Screen and the Best Photos
             // viewer: clear of the Undo message at the bottom.

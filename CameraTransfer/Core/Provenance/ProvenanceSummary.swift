@@ -243,14 +243,19 @@ enum C2PASummaryBuilder {
         return .neutral
     }
 
+    /// Shown when Content Credentials are there but cannot be read. `reason` is the reader's technical
+    /// detail (byte counts, parser errors): it stays in `C2PAReport.content` for debugging and is never
+    /// shown, so the person sees what happened and what they can do instead.
     static func damagedSummary(format: C2PAContainerFormat, reason: String) -> ProvenanceSummary {
         ProvenanceSummary(kind: .contentCredentials,
                           title: "Content Credentials",
                           headline: "Content Credentials are present but damaged",
-                          details: [reason],
-                          verification: "Problem: \(reason)",
+                          details: [damagedDetail],
+                          verification: "Problem: the Content Credentials can't be read, so they were not checked.",
                           tone: .problem)
     }
+
+    static let damagedDetail = "This file has Content Credentials, but they can't be read, so who made the photo and how it was edited can't be shown. The photo itself is not affected. A copy from the original source may have readable credentials."
 }
 
 /// Content Credentials found in one file.

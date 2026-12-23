@@ -176,7 +176,8 @@ struct VideoEditorWorkspace: View {
             EditorExportView(model: model)
         }
         .sheet(isPresented: $showProjects) {
-            EditorProjectsView(currentID: model.project.id, open: openProject, renameCurrent: { model.renameAndSave($0) })
+            EditorProjectsView(currentID: model.project.id, open: openProject, renameCurrent: { model.renameAndSave($0) },
+                               duplicateCurrent: { try model.duplicateProject(title: $0) })
         }
         .sheet(isPresented: $showShortcuts) { EditorShortcutsView() }
         .alert("Rename Project", isPresented: $renaming) {

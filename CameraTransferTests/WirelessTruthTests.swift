@@ -128,7 +128,7 @@ final class WirelessTruthTests: XCTestCase {
         XCTAssertEqual(PhotosWording.result(confirmed: 18, unconfirmed: 0, failed: 0, album: "Trip"),
                        "18 items added to Photos (album \u{201C}Trip\u{201D}).")
         XCTAssertEqual(PhotosWording.result(confirmed: 0, unconfirmed: 2, failed: 0, album: nil),
-                       "2 items sent to Photos (cannot confirm with add-only access).")
+                       "2 items sent to Photos (can\u{2019}t check: this app can only add to Photos).")
         XCTAssertEqual(PhotosWording.result(confirmed: 1, unconfirmed: 0, failed: 1, album: nil),
                        "1 item added to Photos. 1 item not added to Photos.")
         XCTAssertEqual(PhotosWording.result(confirmed: 0, unconfirmed: 0, failed: 0, album: nil), "Nothing was added to Photos.")
@@ -249,7 +249,7 @@ final class WirelessTruthTests: XCTestCase {
         var session = WirelessSession(camera: .djiAction6, origin: .download)
         session.results = [await transfer(sender).transfer(WirelessUnit(primary: item, raw: nil), plan: toPhotos, download: writer())]
         XCTAssertEqual(deliveries.delivered(item.id, camera: .djiAction6), .photosUnconfirmed)
-        XCTAssertEqual(session.line, "1 photo sent to Photos (cannot confirm with add-only access)")
+        XCTAssertEqual(session.line, "1 photo sent to Photos (can\u{2019}t check: this app can only add to Photos)")
         XCTAssertFalse(session.line.contains("added to Photos"))
     }
 
@@ -341,7 +341,7 @@ final class WirelessTruthTests: XCTestCase {
         summary.importedFiles = 17
         summary.importedPairs = 5
         summary.unconfirmed = 2
-        XCTAssertEqual(summary.line, "12 imported (17 files: 5 RAW+JPEG pairs), 2 of them sent to Photos (cannot confirm with add-only access).")
+        XCTAssertEqual(summary.line, "12 imported (17 files: 5 RAW+JPEG pairs), 2 of them sent to Photos (can\u{2019}t check: this app can only add to Photos).")
         XCTAssertEqual(summary.countsLine, "12 items (17 files: 5 RAW+JPEG pairs)")
     }
 

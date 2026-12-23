@@ -242,7 +242,7 @@ struct ImportStartSheet: View {
         if model.options.allowsDelete && model.options.destination == .photos && !PhotoAccess.canReadOwnAssets {
             // Add Photos Only: nothing can be read back, so nothing is ever verified for deletion.
             Divider().padding(.leading, Spacing.screen)
-            Text("Originals stay on the card: with Add Photos Only access the app cannot confirm what Photos kept.")
+            Text("Originals stay on the card: this app can only add to Photos, so it can\u{2019}t check what Photos kept.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

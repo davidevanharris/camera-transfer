@@ -206,6 +206,62 @@ final class ClipPipelineTests: XCTestCase {
         }
     }
 
+    func testPipeline12StoppedClipCopyLeavesNoFile() async throws {
+        let fixture = try await shared()
+        let asset = AVURLAsset(url: fixture.source)
+        let url = fixture.folder.appendingPathComponent("clip-stopped.mov")
+        let exact = ClipCopyPlan.Piece(range: VideoTimeRange(start: 10.4, end: 16.4), passthrough: false, widenedBy: 0)
+        let task = Task { try await ClipExporter.export(asset, piece: exact, to: url) }
+        task.cancel()
+        do {
+            _ = try await task.value
+            XCTFail("expected the copy to stop")
+        } catch {
+            XCTAssertTrue(error is CancellationError, "a stop is not reported as a failure: \(error)")
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path), "no part-written copy is left")
+
+        let reelURL = fixture.folder.appendingPathComponent("reel-stopped.mov")
+        let reel = Task { try await ClipExporter.exportReel(asset, segments: [VideoTimeRange(start: 10, end: 12.5)], to: reelURL) }
+        reel.cancel()
+        do {
+            _ = try await reel.value
+            XCTFail("expected the reel to stop")
+        } catch {
+            XCTAssertTrue(error is CancellationError, "\(error)")
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: reelURL.path))
+    }
+
+    @MainActor
+    func testPipeline13StoppingASaveShowsNoMessageAndKeepsNoFiles() async throws {
+        let fixture = try await shared()
+        let cache = ClipCache(directory: fixture.folder.appendingPathComponent("stop-cache", isDirectory: true))
+        cache.store(fixture.analysis, forKey: "synthetic-stop")
+        let item = BestVideoItem(id: CullContentID(rawValue: "VF|synthetic-stop"), name: "synthetic", date: nil, duration: 0,
+                                 assetIdentifier: nil, url: fixture.source, fileSize: Int64(fixture.originalBytes.count),
+                                 cacheKey: "synthetic-stop")
+        let model = ClipFinderModel(video: item, cache: cache)
+        model.start()
+        let clip = try XCTUnwrap(model.visible.first, "the cached analysis gives a suggestion")
+        let clipsFolder = FileManager.default.temporaryDirectory.appendingPathComponent("ClipsToShare", isDirectory: true)
+        let before = Set((try? FileManager.default.contentsOfDirectory(atPath: clipsFolder.path)) ?? [])
+
+        model.save([clip.id], asReel: false)
+        XCTAssertTrue(model.isSaving)
+        model.cancelSave()
+        XCTAssertTrue(model.isStoppingSave, "the row says it is stopping and offers no second Stop")
+        let deadline = Date().addingTimeInterval(60)
+        while model.isSaving && Date() < deadline { try await Task.sleep(nanoseconds: 50_000_000) }
+
+        XCTAssertFalse(model.isSaving, "the save stops instead of hanging")
+        XCTAssertEqual(model.saveState, .idle, "a stop shows no error and no success message")
+        XCTAssertTrue(model.shareFiles.isEmpty)
+        let after = Set((try? FileManager.default.contentsOfDirectory(atPath: clipsFolder.path)) ?? [])
+        XCTAssertTrue(after.subtracting(before).isEmpty, "the stopped save's temporary folder is removed: \(after.subtracting(before))")
+        XCTAssertEqual(try Data(contentsOf: fixture.source), fixture.originalBytes, "the original is unchanged")
+    }
+
     // MARK: Synthetic video
 
     private struct FixtureError: LocalizedError {

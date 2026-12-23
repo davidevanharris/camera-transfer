@@ -276,7 +276,7 @@ enum PhotosVerifier {
 
 /// Plain words for results, shared by every screen that reports adding to Photos.
 enum PhotosWording {
-    static let addOnlyNote = "sent to Photos (cannot confirm with add-only access)"
+    static let addOnlyNote = "sent to Photos (can\u{2019}t check: this app can only add to Photos)"
 
     static func items(_ n: Int) -> String { n == 1 ? "1 item" : "\(n) items" }
     static func photos(_ n: Int) -> String { n == 1 ? "1 photo" : "\(n) photos" }

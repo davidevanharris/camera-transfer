@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// One Wi-Fi camera's page: connect, the photos on its card (Photos-style grid), auto-transfer
 /// and setup help. Battery and connection stay pinned at the top (CameraStatusHeader). Logs and raw
@@ -7,6 +8,7 @@ struct CameraBrowserView: View {
     @Bindable var model: CameraBrowserViewModel
     /// Firmware, in this page's More menu (set by the camera page's host).
     @Environment(\.openCameraFirmware) private var openFirmware
+    @Environment(\.openURL) private var openURL
     /// Secondary action: "Import from a card or USB" opens the Import tab (nil hides it).
     var openImporter: (() -> Void)? = nil
     /// DJI only: the Bluetooth remote (R SDK) shown as the "Remote control" card.
@@ -328,6 +330,14 @@ struct CameraBrowserView: View {
                 directConnectButton
             case .failed(let message):
                 Banner(kind: .error, title: "Couldn't connect", message: message)
+                if model.failureMayBeLocalNetwork {
+                    // The camera did not answer at all: Local Network access may be off for this app.
+                    Button("Open Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                    .buttonStyle(.dsSecondary)
+                    .accessibilityHint("Opens this app\u{2019}s page in Settings, where Local Network can be turned on.")
+                }
                 directConnectButton
             case .connected(let description):
                 HStack(spacing: Spacing.m) {

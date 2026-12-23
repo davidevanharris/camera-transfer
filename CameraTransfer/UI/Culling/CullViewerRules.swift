@@ -58,6 +58,14 @@ enum CullViewerRules {
     static func longEdge(_ size: CGSize?) -> CGFloat? {
         size.map { max($0.width, $0.height) }
     }
+
+    /// The width the Nearby, Crop and Edit buttons take at the top right (44 pt each, 8 pt apart): the badges
+    /// at the top left keep clear of it, plus a gap, so they never sit under the buttons on a narrow phone.
+    static func editButtonsReserve(canEdit: Bool, hasNearby: Bool) -> CGFloat {
+        let count = (hasNearby ? 1 : 0) + (canEdit ? 2 : 0)
+        guard count > 0 else { return 0 }
+        return CGFloat(count) * 44 + CGFloat(count - 1) * 8 + 8
+    }
 }
 
 /// What a released drag (or a Keep / Reject button) does in a photo view that does not decide (the Best

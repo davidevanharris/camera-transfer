@@ -1201,6 +1201,12 @@ final class ImportEngine {
 
     private func existingStaged(_ record: StagedUnitRecord, unit: ImportUnit, staging: URL) -> StagedImportUnit? {
         let fileManager = FileManager.default
+        // A swap the app ended in the middle of leaves the recorded copy in "<folder>.old".
+        for folder in Set(record.files.compactMap { $0.stagedPath.split(separator: "/").first.map(String.init) }) {
+            if ImportStagingSwap.finishInterrupted(staging.appendingPathComponent(folder, isDirectory: true)) {
+                log.append("\(unit.name): its copy on this device was put back after the app ended while replacing it")
+            }
+        }
         var files: [URL] = []
         for file in record.files {
             let url = staging.appendingPathComponent(file.stagedPath)
@@ -2303,5 +2309,21 @@ enum ImportStagingSwap {
             throw error
         }
         try? fileManager.removeItem(at: aside)
+    }
+
+    /// After the app ended between "move old aside" and "move new in": `target` is missing and
+    /// `<target>.old` holds the copy the journal still records. Puts that copy back (and removes the
+    /// unrecorded `<target>.new`), so the record finds its files and the copy is never left behind
+    /// for the end of the run to delete with the staging folder (review-import item 8). True when
+    /// something was put back.
+    @discardableResult
+    static func finishInterrupted(_ target: URL) -> Bool {
+        let fileManager = FileManager.default
+        guard !fileManager.fileExists(atPath: target.path) else { return false }
+        let parent = target.deletingLastPathComponent()
+        let aside = parent.appendingPathComponent(target.lastPathComponent + ".old", isDirectory: true)
+        guard fileManager.fileExists(atPath: aside.path), (try? fileManager.moveItem(at: aside, to: target)) != nil else { return false }
+        try? fileManager.removeItem(at: parent.appendingPathComponent(target.lastPathComponent + ".new", isDirectory: true))
+        return true
     }
 }

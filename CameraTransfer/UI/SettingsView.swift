@@ -16,6 +16,7 @@ enum SettingsRoute: Hashable {
     case advanced
     case privacyOffline
     case autoTransfer
+    case importDefaults
 
     init(_ page: SettingsPage) {
         switch page {
@@ -32,6 +33,7 @@ enum SettingsRoute: Hashable {
         case .advanced: self = .advanced
         case .privacyOffline: self = .privacyOffline
         case .autoTransfer: self = .autoTransfer
+        case .importDefaults: self = .importDefaults
         }
     }
 
@@ -68,6 +70,8 @@ enum SettingsRoute: Hashable {
             PrivacyOfflinePage()
         case .autoTransfer:
             AutoTransferSettingsPage()
+        case .importDefaults:
+            ImportDefaultsPage()
         }
     }
 }
@@ -159,7 +163,7 @@ struct SettingsView: View {
         }
 
         Section {
-            NavigationLink { ImportDefaultsPage() } label: {
+            NavigationLink(value: SettingsRoute.importDefaults) {
                 SettingsLabel(title: "Import Defaults", symbol: "square.and.arrow.down", tint: .blue)
             }
             NavigationLink(value: SettingsRoute.autoTransfer) {

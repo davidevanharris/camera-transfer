@@ -121,6 +121,23 @@ final class C2PAReaderTests: XCTestCase {
         let report = try inspect(truncated)
         XCTAssertEqual(report.badge, .problem)
         XCTAssertEqual(report.summary.tone, .problem)
+        assertPlainDamagedSummary(report.summary, reason: reason)
+    }
+
+    func testUnparseableStoreShowsAPlainMessage() throws {
+        // A store that is found but is not JUMBF: the reader's reason carries the Swift error, the summary does not.
+        let summary = C2PASummaryBuilder.damagedSummary(format: .jpeg, reason: "The Content Credentials could not be read (notJUMBF(\"no readable manifest\")).")
+        assertPlainDamagedSummary(summary, reason: "notJUMBF")
+    }
+
+    private func assertPlainDamagedSummary(_ summary: ProvenanceSummary, reason: String, file: StaticString = #filePath, line: UInt = #line) {
+        let shown = ([summary.headline, summary.verification] + summary.details).joined(separator: " ")
+        XCTAssertFalse(shown.contains(reason), "the technical reason is not shown: \(shown)", file: file, line: line)
+        for raw in ["(", "JUMBF", "declares", "APP11", "Error"] {
+            XCTAssertFalse(shown.contains(raw), "no raw detail \"\(raw)\" in: \(shown)", file: file, line: line)
+        }
+        XCTAssertTrue(shown.contains("can't be read"), "says what happened", file: file, line: line)
+        XCTAssertTrue(shown.contains("original source"), "says what the person can do", file: file, line: line)
     }
 
     func testFileEndingInsideTheStore() {

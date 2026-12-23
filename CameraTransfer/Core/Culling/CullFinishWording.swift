@@ -138,6 +138,39 @@ enum CullFinishWording {
         count == 1 ? "1 Reject" : "\(count.formatted()) Rejects"
     }
 
+    // MARK: Review sources (Similar Photos)
+
+    /// Kept, rejected and not reviewed across every group of a review source (`LTReviewSource`).
+    struct SourceTotals: Equatable {
+        var kept = 0
+        var rejected = 0
+        var notReviewed = 0
+    }
+
+    static func sourceTotals(_ decisions: [LTDecision]) -> SourceTotals {
+        decisions.reduce(into: SourceTotals()) { totals, decision in
+            switch decision {
+            case .keep: totals.kept += 1
+            case .reject: totals.rejected += 1
+            case .undecided: totals.notReviewed += 1
+            }
+        }
+    }
+
+    /// The first line of a review source's Finish sheet. Only rejects can go anywhere (an album).
+    static func sourceLead(rejected: Int) -> String {
+        rejected > 0 ? "Add your rejects to an album in Photos." : "You rejected no photos, so there is nothing to add to an album."
+    }
+
+    static let sourceUntouched = "Keep and Reject are marks in this app. Adding to an album changes only album membership in Photos. Nothing is deleted."
+
+    static let sourceEmptyMessage = "Mark photos Keep or Reject first. Then come back here to add your rejects to an album."
+
+    /// "Add 3 Rejects to “Review Album”".
+    static func addRejectsTitle(rejected: Int, album: String) -> String {
+        "Add \(rejectsNoun(rejected)) to \u{201C}\(album)\u{201D}"
+    }
+
     // MARK: Card and folder rows
 
     /// "Import 12 Kept Photos to Photos".

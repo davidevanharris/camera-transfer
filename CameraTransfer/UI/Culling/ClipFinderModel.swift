@@ -230,15 +230,21 @@ final class ClipFinderModel {
         let video = self.video
         let cuts = analysis.sceneCuts
         saveTask = Task { [weak self] in
-            let outcome = await Task.detached(priority: .userInitiated) { () -> Result<ClipSaveResult, Error> in
+            let job = Task.detached(priority: .userInitiated) { () -> Result<ClipSaveResult, Error> in
+                var madeFolder: URL?
                 do {
                     let asset = try await BestVideoLibrary.asset(for: video)
+                    try Task.checkCancellation()
                     let folder = try ClipExporter.makeFolder()
+                    madeFolder = folder
                     var files: [URL] = []
                     var reencoded = 0
                     if asReel {
                         var pieces: [ClipCopyPlan.Piece] = []
-                        for item in items { pieces.append(await ClipExporter.plan(asset, range: item.range, cuts: cuts)) }
+                        for item in items {
+                            try Task.checkCancellation()
+                            pieces.append(await ClipExporter.plan(asset, range: item.range, cuts: cuts))
+                        }
                         let url = folder.appendingPathComponent(ClipCopyPlan.reelTitle(name: video.name)).appendingPathExtension("mov")
                         if try await ClipExporter.exportReel(asset, segments: ClipCopyPlan.reelSegments(pieces), to: url) { reencoded += 1 }
                         files.append(url)
@@ -253,15 +259,30 @@ final class ClipFinderModel {
                         }
                     }
                     let original = await ClipExporter.dateAndPlace(video, asset: asset)
+                    // Last point a Stop can take effect: once Photos has the files the copies are kept.
+                    try Task.checkCancellation()
                     var result = try await ClipExporter.addToPhotos(files, date: original.date, place: original.place)
                     result.reencoded = reencoded
                     return .success(result)
                 } catch {
+                    // Stopped or failed: nothing of this save is kept in the temporary folder.
+                    if let madeFolder { try? FileManager.default.removeItem(at: madeFolder) }
                     return .failure(error)
                 }
-            }.value
+            }
+            let outcome = await withTaskCancellationHandler {
+                await job.value
+            } onCancel: {
+                job.cancel()
+            }
             KeepAwake.end(.clipFinder)
-            guard let self else { return }
+            guard let self else {
+                // The finder closed while saving: its copies are already in Photos.
+                if case .success(let result) = outcome {
+                    for folder in Set(result.files.map { $0.deletingLastPathComponent() }) { try? FileManager.default.removeItem(at: folder) }
+                }
+                return
+            }
             self.saveTask = nil
             switch outcome {
             case .success(let result):
@@ -274,7 +295,10 @@ final class ClipFinderModel {
                     self.saveState = .done(message: result.line + " The original is unchanged.", reencoded: result.reencoded)
                 }
             case .failure(let error):
-                if case PhotoExportError.accessDenied? = error as? PhotoExportError {
+                if error is CancellationError {
+                    // The user stopped it: no message, nothing saved.
+                    self.saveState = .idle
+                } else if case PhotoExportError.accessDenied? = error as? PhotoExportError {
                     self.saveState = .needsPermission(error.localizedDescription)
                 } else {
                     self.saveState = .failed(PlainError.line("Not saved. The original is unchanged; try again.", detail: error.localizedDescription))
@@ -282,6 +306,17 @@ final class ClipFinderModel {
             }
         }
     }
+
+    /// Stops a save in progress. The part-written copies are removed and no message is shown; copies that
+    /// already reached Photos stay there (the result then says so).
+    func cancelSave() {
+        guard isSaving, let saveTask else { return }
+        saveState = .saving("Stopping\u{2026}")
+        saveTask.cancel()
+    }
+
+    /// Whether the save in progress is being stopped.
+    var isStoppingSave: Bool { saveState == .saving("Stopping\u{2026}") }
 
     func dismissSaveMessage() {
         if !isSaving { saveState = .idle }
@@ -298,6 +333,7 @@ final class ClipFinderModel {
     /// Stops everything (the screen closed for good).
     func shutDown() {
         task?.cancel()
+        saveTask?.cancel()
         removeTemporaryFiles()
     }
 }

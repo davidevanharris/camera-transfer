@@ -375,7 +375,10 @@ struct EditorProjectsView: View {
     let open: (UUID) -> Void
     /// Renames the open project through its editor, which would otherwise save its old title back.
     var renameCurrent: ((String) -> Void)?
+    /// Duplicates the open project from its editor, whose latest edits may not be on disk yet.
+    var duplicateCurrent: ((String) throws -> Void)?
     @Environment(\.dismiss) private var dismiss
+    @State private var duplicateFailed = false
     @State private var projects: [EditorProjectSummary] = []
     @State private var pendingDelete: EditorProjectSummary?
     @State private var renaming: EditorProjectSummary?
@@ -422,8 +425,7 @@ struct EditorProjectsView: View {
                     }
                     .contextMenu {
                         Button("Duplicate") {
-                            _ = try? store.duplicate(project.id, title: "\(project.title) Copy")
-                            reload()
+                            duplicate(project)
                         }
                         Button("Rename…") {
                             newName = project.title
@@ -452,6 +454,11 @@ struct EditorProjectsView: View {
             } message: {
                 Text("Deletes the edit, its versions and its recorded voice-overs from this app. The videos and photos it uses are not changed or deleted.")
             }
+            .alert("Couldn't duplicate the project", isPresented: $duplicateFailed) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("The project is unchanged. Free some space and try again.")
+            }
             .alert("Rename Project", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
                 TextField("Name", text: $newName)
                 Button("Rename") {
@@ -470,4 +477,18 @@ struct EditorProjectsView: View {
     }
 
     private func reload() { projects = store.list() }
+
+    private func duplicate(_ project: EditorProjectSummary) {
+        let title = "\(project.title) Copy"
+        do {
+            if project.id == currentID, let duplicateCurrent {
+                try duplicateCurrent(title)
+            } else {
+                _ = try store.duplicate(project.id, title: title)
+            }
+        } catch {
+            duplicateFailed = true
+        }
+        reload()
+    }
 }

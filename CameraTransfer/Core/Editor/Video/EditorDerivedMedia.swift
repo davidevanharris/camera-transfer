@@ -1,4 +1,5 @@
 import Foundation
+import Photos
 import AVFoundation
 
 // Video editor: copies the editor makes for itself, in Caches (iOS may clear them; they are made again when
@@ -228,6 +229,13 @@ enum EditorReversed {
 protocol EditorAssetProviding: Sendable {
     func asset(for ref: EditorMediaRef, reversed: Bool, preview: Bool) async throws -> AVAsset
     func still(for ref: EditorMediaRef, maxPixelSize: CGFloat) async throws -> CGImage
+    /// Which version of a photo `still` would give (changes when the photo changes), so a still written
+    /// for an earlier build can be reused; nil when it cannot tell.
+    func stillVersion(for ref: EditorMediaRef) -> String?
+}
+
+extension EditorAssetProviding {
+    func stillVersion(for ref: EditorMediaRef) -> String? { nil }
 }
 
 struct EditorAssetProvider: EditorAssetProviding {
@@ -242,5 +250,17 @@ struct EditorAssetProvider: EditorAssetProviding {
 
     func still(for ref: EditorMediaRef, maxPixelSize: CGFloat) async throws -> CGImage {
         try await resolver.image(for: ref, maxPixelSize: maxPixelSize)
+    }
+
+    func stillVersion(for ref: EditorMediaRef) -> String? {
+        if case .photos(let identifier) = ref {
+            guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [identifier], options: nil).firstObject,
+                  let modified = asset.modificationDate else { return nil }
+            return "photos|\(modified.timeIntervalSinceReferenceDate)"
+        }
+        guard let url = resolver.fileURL(for: ref),
+              let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey]),
+              let modified = values.contentModificationDate, let size = values.fileSize else { return nil }
+        return "\(url.path)|\(modified.timeIntervalSinceReferenceDate)|\(size)"
     }
 }

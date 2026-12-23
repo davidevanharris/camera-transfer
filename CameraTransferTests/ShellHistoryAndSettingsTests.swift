@@ -79,6 +79,10 @@ final class ShellHistoryAndSettingsTests: XCTestCase {
         XCTAssertTrue(SettingsCatalog.search("dark mode").contains { $0.id == SettingsCatalog.appearance }, "keywords")
         XCTAssertTrue(SettingsCatalog.search("ftp password").contains { $0.id == "sonyReceiver" })
         XCTAssertTrue(SettingsCatalog.search("zzzz").isEmpty)
+        XCTAssertEqual(SettingsCatalog.search("import defaults").first?.id, SettingsCatalog.importDefaults)
+        XCTAssertTrue(SettingsCatalog.search("new card").contains { $0.id == SettingsCatalog.importDefaults }, "keywords")
+        XCTAssertEqual(SettingsCatalog.entry(SettingsCatalog.importDefaults)?.place, .page(.importDefaults))
+        XCTAssertEqual(SettingsRoute(.importDefaults), .importDefaults)
     }
 
     func testEverySettingHasAShortExplanationAndUniqueID() {
