@@ -158,7 +158,7 @@ struct EditorClipInspector: View {
                     model.updateClip(id, name: "Rename Clip", rebuildAfter: false) { $0.name = name }
                 }))
                 LabeledContent("Kind", value: clip.kind.label)
-                LabeledContent("Length", value: EditorTimeText.timecode(clip.timelineDuration, rate: model.project.settings.frameRate))
+                LabeledContent("Length", value: EditorTimeText.duration(clip.timelineDuration))
                 if clip.kind == .video {
                     LabeledContent("From the original", value: "\(EditorTimeText.timecode(clip.sourceRange.start, rate: model.project.settings.frameRate)) – \(EditorTimeText.timecode(clip.sourceRange.end, rate: model.project.settings.frameRate))")
                 }
@@ -376,7 +376,7 @@ struct EditorAudioInspector: View {
         Section {
             TextField("Name", text: Binding(get: { item.displayName }, set: { name in model.updateAudio(item.id, name: "Rename") { $0.name = name } }))
             LabeledContent("Kind", value: item.role.label)
-            LabeledContent("Length", value: EditorTimeText.timecode(item.timelineDuration, rate: model.project.settings.frameRate))
+            LabeledContent("Length", value: EditorTimeText.duration(item.timelineDuration))
             if item.role == .music || item.role == .sound {
                 Toggle("Lower Under Speech", isOn: Binding(get: { item.duckUnderSpeech }, set: { on in
                     model.updateAudio(item.id, name: on ? "Duck Under Speech" : "Stop Ducking") { $0.duckUnderSpeech = on }
