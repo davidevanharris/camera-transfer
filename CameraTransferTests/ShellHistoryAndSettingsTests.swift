@@ -162,6 +162,17 @@ final class ShellHistoryAndSettingsTests: XCTestCase {
         XCTAssertNil(ShellQuickAction(type: "other.importCard"))
     }
 
+    func testLibrarySizeLineNeverSaysZeroTwice() {
+        XCTAssertEqual(LibraryWording.sizeLine(files: 0, camera: "GR IV", cameraBytes: 0, totalBytes: 0), "No files from the GR IV")
+        let one = LibraryWording.sizeLine(files: 1, camera: "GR IV", cameraBytes: 2_000, totalBytes: 2_000)
+        XCTAssertTrue(one.hasPrefix("1 file from the GR IV \u{00B7} "), one)
+        XCTAssertFalse(one.contains("all cameras"), one)
+        let several = LibraryWording.sizeLine(files: 18, camera: "GR IV", cameraBytes: 427_000, totalBytes: 780_000)
+        XCTAssertTrue(several.hasSuffix("for all cameras"), several)
+        XCTAssertFalse(several.contains("Zero"), several)
+        XCTAssertFalse(LibraryWording.sizeLine(files: 0, camera: "GR IV", cameraBytes: 0, totalBytes: 5_000).contains("Zero"))
+    }
+
     func testRouteNamesKeepTheirCapitalsInASentence() {
         XCTAssertEqual(SupportedCameraWording.inSentence("Card reader"), "card reader")
         XCTAssertEqual(SupportedCameraWording.inSentence("USB"), "USB")
