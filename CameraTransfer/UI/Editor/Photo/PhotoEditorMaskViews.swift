@@ -85,20 +85,23 @@ struct PhotoEditorMasksPanel: View {
         let opacity = PhotoEditParamSpec(param: "mask.opacity", title: "Amount", section: .local, range: 0...100, defaultValue: 100,
                                          style: .amount, hint: "How much of this mask's adjustments is used.")
         return VStack(alignment: .leading, spacing: Spacing.s) {
-            HStack(spacing: Spacing.s) {
-                Toggle(isOn: Binding(get: { group.isEnabled }, set: { model.setGroupEnabled($0) })) {
-                    Text("Show").font(.footnote)
+            HStack(alignment: .top, spacing: Spacing.s) {
+                // Whole words only: the toggles wrap to a new line instead of breaking "Sh/ow".
+                StoryChipFlow(spacing: Spacing.s) {
+                    Toggle(isOn: Binding(get: { group.isEnabled }, set: { model.setGroupEnabled($0) })) {
+                        Text("Show").font(.footnote).lineLimit(1).fixedSize()
+                    }
+                    .toggleStyle(.button)
+                    Toggle(isOn: Binding(get: { group.mask?.inverted ?? false }, set: { model.setMaskInverted($0) })) {
+                        Text("Invert").font(.footnote).lineLimit(1).fixedSize()
+                    }
+                    .toggleStyle(.button)
+                    Toggle(isOn: $model.showMaskOverlay) {
+                        Text("Overlay").font(.footnote).lineLimit(1).fixedSize()
+                    }
+                    .toggleStyle(.button)
+                    .onChange(of: model.showMaskOverlay) { _, _ in model.requestRender(interactive: false) }
                 }
-                .toggleStyle(.button)
-                Toggle(isOn: Binding(get: { group.mask?.inverted ?? false }, set: { model.setMaskInverted($0) })) {
-                    Text("Invert").font(.footnote)
-                }
-                .toggleStyle(.button)
-                Toggle(isOn: $model.showMaskOverlay) {
-                    Text("Overlay").font(.footnote)
-                }
-                .toggleStyle(.button)
-                .onChange(of: model.showMaskOverlay) { _, _ in model.requestRender(interactive: false) }
                 Spacer(minLength: 0)
                 // Stable: an AI mask found while the menu is open re-renders the panel.
                 StableMenu(key: "\(group.id)|\(group.name)") {
@@ -117,10 +120,12 @@ struct PhotoEditorMasksPanel: View {
             PhotoEditSlider(spec: opacity, value: group.opacity * 100,
                             onChange: { model.setGroupOpacityLive($0 / 100) },
                             onCommit: { model.commit("Mask Amount \(Int((model.localGroup?.opacity ?? 1) * 100))") })
-            HStack(spacing: Spacing.s) {
-                Text("Adjust inside:").font(.caption).foregroundStyle(.secondary)
+            // A wrapping row: chips keep whole words ("Color", never "Col-/or") and move to a new line.
+            StoryChipFlow(spacing: Spacing.s) {
+                Text("Adjust inside:").font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize()
+                    .frame(minHeight: 34)
                 ForEach([PhotoEditSection.light, .color, .curve, .detail], id: \.self) { s in
-                    Button(s.title) { model.select(s) }
+                    Button { model.select(s) } label: { Text(s.title).lineLimit(1).fixedSize() }
                         .font(.caption.weight(.semibold))
                         .buttonStyle(.bordered)
                 }

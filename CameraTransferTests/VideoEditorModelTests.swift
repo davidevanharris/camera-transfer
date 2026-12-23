@@ -53,7 +53,10 @@ final class VideoEditorModelTests: XCTestCase {
 
     func testTimeWords() {
         XCTAssertEqual(EditorTimeText.clock(t(65.9)), "1:05")
-        XCTAssertEqual(EditorTimeText.timecode(t(12) + EditorTime.frames(7, at: .fps30), rate: .fps30), "0:12:07")
+        XCTAssertEqual(EditorTimeText.timecode(t(12) + EditorTime.frames(7, at: .fps30), rate: .fps30), "0:12 +07f")
+        // A 4-second clip never reads like 4 minutes.
+        XCTAssertEqual(EditorTimeText.timecode(t(4), rate: .fps30), "0:04 +00f")
+        XCTAssertEqual(EditorTimeText.duration(t(4)), "4.0 s")
         XCTAssertEqual(EditorTimeText.spoken(t(65)), "1 minute 5 seconds")
         XCTAssertEqual(EditorTimeText.spoken(t(1)), "1 second")
         XCTAssertEqual(EditorTimeText.duration(t(4.5)), "4.5 s")

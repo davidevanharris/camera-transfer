@@ -105,6 +105,11 @@ final class CullSessionModel {
     /// "About 4 min left" for the analysis (shell `TimeEstimate`).
     private(set) var analysisEstimate = TimeEstimate()
     var analyses: [CullContentID: FrameAnalysis] = [:]
+    /// Frames shown with a result of an older analysis version while they are analysed again (after an app update
+    /// that changed the analysis). Their suggestions are not offered for "Accept Suggestions" until updated.
+    private(set) var staleFrames: Set<CullContentID> = []
+    /// Older-version frames when this source was opened ("Updating analysis: 120 of 400").
+    private(set) var updatingTotal = 0
     var failures: [CullContentID: String] = [:]
     var bursts: [CullBurstState] = []
     var decisions: [CullContentID: CullDecision] = [:]
@@ -197,6 +202,15 @@ final class CullSessionModel {
     @ObservationIgnored var restoreBurstID: CullContentID?
     /// Frames already counted as done before this run's own count starts (a continued run).
     @ObservationIgnored private var runBaseline = 0
+    /// Continue Reviewing: this cull's row is kept up to date (set by the Cull tab only, like `lastSourceStore`).
+    @ObservationIgnored var sessionIndex: CullSessionIndexStore?
+    /// Photos the cull had when it was last open (opened from Continue Reviewing), to say how many are new.
+    @ObservationIgnored var resumeBaseline: Int?
+    /// The pending update of the Continue Reviewing row (written a moment after the last change).
+    @ObservationIgnored var sessionNoteTask: Task<Void, Never>?
+    /// The cull finished (Finish applied, nothing left to review) and left Continue Reviewing: not listed again
+    /// until it is opened again.
+    @ObservationIgnored var sessionLeftListID: String?
 
     private func setScope(_ list: [CullItem]) {
         scopedItems = list
@@ -403,6 +417,14 @@ final class CullSessionModel {
         return CullImportPlan.make(items: items.map(\.id), inScope: scopedIDs, shown: shown, decisions: decisions)
     }
 
+    /// Photos left unmarked that cannot be reviewed yet: the burst is not analyzed, or its unmarked frames
+    /// could not be analyzed. Neither to review nor reviewed (the progress headline counts these apart).
+    func isNotReadyForReview(_ burst: CullBurstState) -> Bool {
+        guard !isReviewedEarlier(burst), !burst.frameIDs.allSatisfy({ finishedFrames.contains($0) }),
+              !needsReview(burst) else { return false }
+        return burst.frameIDs.contains { decision($0) == .undecided }
+    }
+
     func needsReview(_ burst: CullBurstState) -> Bool {
         guard !isReviewedEarlier(burst), !burst.frameIDs.allSatisfy({ finishedFrames.contains($0) }) else { return false }
         return burst.isReady && burst.frameIDs.contains { decision($0) == .undecided && burst.ranks[$0]?.suggestion != .failed }
@@ -440,6 +462,7 @@ final class CullSessionModel {
     /// - Parameter openBurst: the burst to open once the first results are in (restoring the last session).
     func start(_ newSource: CullSource, openBurst: CullContentID? = nil) {
         close()
+        sessionLeftListID = nil
         restoreBurstID = openBurst
         source = newSource
         sourceTitle = newSource.title
@@ -572,6 +595,7 @@ final class CullSessionModel {
 
     /// Ends the session (decisions stay saved).
     func close() {
+        noteSessionProgressNow()
         regroupGeneration &+= 1
         ActivityCenter.shared.end(.cullAnalysis)
         pausedByYou = false
@@ -592,6 +616,8 @@ final class CullSessionModel {
         finishBackgroundWork(.cancelled)
         itemIndex = [:]
         analyses = [:]
+        staleFrames = []
+        updatingTotal = 0
         failures = [:]
         bursts = []
         rebuildBurstLookup()
@@ -794,7 +820,7 @@ final class CullSessionModel {
     private func ensureAnalysed(continuing: Bool) -> Bool {
         guard let source, !isRunning, phase != .choosingCameras else { return false }
         let order = analysisOrder(for: scopedItems)
-        let missing = order.filter { analyses[$0.id] == nil && failures[$0.id] == nil }
+        let missing = order.filter { (analyses[$0.id] == nil || staleFrames.contains($0.id)) && failures[$0.id] == nil }
         guard !missing.isEmpty else {
             // Nothing left to measure; species may still be pending (a run that was paused or stopped).
             guard speciesEnabled(), speciesIdentifier.isAvailable, !speciesTargets().isEmpty else { return false }
@@ -814,8 +840,16 @@ final class CullSessionModel {
 
     private func receive(_ batch: CullAnalysisBatch, from source: CullSource, generation: Int) {
         guard self.source === source, generation == runGeneration else { return }
+        // Earlier results first (an app update changed the analysis): the list shows at once, nothing is redone
+        // before it; each is replaced as soon as the photo is analysed again.
+        for (id, analysis) in batch.stale where analyses[id] == nil || staleFrames.contains(id) {
+            analyses[id] = analysis
+            staleFrames.insert(id)
+        }
+        if !batch.stale.isEmpty { updatingTotal = max(updatingTotal, staleFrames.count) }
         for (id, analysis) in batch.analyses {
             analyses[id] = analysis
+            staleFrames.remove(id)
         }
         for (id, reason) in batch.failures {
             failures[id] = reason
@@ -934,6 +968,7 @@ final class CullSessionModel {
         selectedBurstID = CullSelection.resolve(selectedBurstID, bursts: bursts.map { ($0.id, $0.frameIDs) },
                                                 visible: Set(visibleBursts.map(\.id)))
         lastRegroupSeconds = seconds
+        noteSessionProgress()
     }
 
     /// Bumped by every regroup request; a background result applies only if it is still the latest.
@@ -998,6 +1033,7 @@ final class CullSessionModel {
             for member in item(id)?.memberIDs ?? [id] { stored[member] = decision }
         }
         decisionStore.set(stored)
+        noteSessionProgress()
     }
 
     // MARK: Favorites
@@ -1347,11 +1383,14 @@ final class CullSessionModel {
     }
 
     func hasSuggestionsToAccept(_ burst: CullBurstState) -> Bool {
+        // Not from an older analysis: its suggestions may be the ones the update corrected.
+        guard staleFrames.isEmpty || !burst.frameIDs.contains(where: staleFrames.contains) else { return false }
         let counts = acceptSuggestionsCounts(burst)
         return counts.keep + counts.reject > 0
     }
 
     func acceptSuggestions(_ burst: CullBurstState) {
+        guard staleFrames.isEmpty || !burst.frameIDs.contains(where: staleFrames.contains) else { return }
         setDecisions(CullBulkDecisions.acceptSuggestions(frameIDs: burst.frameIDs,
                                                          suggestions: burst.ranks.mapValues(\.suggestion),
                                                          decisions: decisions))

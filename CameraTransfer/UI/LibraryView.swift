@@ -31,6 +31,18 @@ enum LibraryPhotosFilter: String, CaseIterable, Identifiable, Sendable {
 
 /// The words of the On iPhone header (pure, for tests).
 enum LibraryWording {
+    /// "18 files from the GR IV · 427 KB · 780 KB for all cameras"; "No files from the GR IV" (never
+    /// "0 files · Zero KB · Zero KB in all", and never two sizes side by side without saying which is which).
+    static func sizeLine(files: Int, camera: String, cameraBytes: Int64, totalBytes: Int64) -> String {
+        func size(_ bytes: Int64) -> String { ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) }
+        let all = totalBytes > cameraBytes ? "\(size(totalBytes)) for all cameras" : nil
+        guard files > 0 else {
+            return ["No files from the \(camera)", all].compactMap { $0 }.joined(separator: " \u{00B7} ")
+        }
+        let count = files == 1 ? "1 file" : "\(files.formatted()) files"
+        return ["\(count) from the \(camera)", size(cameraBytes), all].compactMap { $0 }.joined(separator: " \u{00B7} ")
+    }
+
     static func header(total: Int, inPhotos: Int, onlyHere: Int, unknown: Int) -> String {
         guard total > 0 else { return "Kept in this app" }
         var parts: [String] = []
@@ -507,7 +519,8 @@ struct LibraryView: View {
                                        onlyHere: model.onlyHereFiles.count - model.unknownCount, unknown: model.unknownCount))
                 .font(.subheadline.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
-            Text("\(model.allFiles.count) files from the \(model.camera.shortName) \u{00B7} \(ByteCountFormatter.string(fromByteCount: model.cameraBytes, countStyle: .file)) \u{00B7} \(ByteCountFormatter.string(fromByteCount: model.snapshot.totalBytes, countStyle: .file)) in all")
+            Text(LibraryWording.sizeLine(files: model.allFiles.count, camera: model.camera.shortName,
+                                         cameraBytes: model.cameraBytes, totalBytes: model.snapshot.totalBytes))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()

@@ -150,4 +150,11 @@ enum HistoryTimeline {
         }
         return result
     }
+
+    /// The "+N" after the thumbnails: everything the session added that is not shown (the session's own
+    /// count, not only the thumbnails found); nil when nothing more.
+    static func moreCount(shown: Int, identifiers: Int, total: Int) -> Int? {
+        let more = max(identifiers, total) - shown
+        return more > 0 ? more : nil
+    }
 }

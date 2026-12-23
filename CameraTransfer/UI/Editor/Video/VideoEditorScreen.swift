@@ -148,7 +148,12 @@ struct VideoEditorWorkspace: View {
             // Screenshot mode only: open an inspector page or Export (`-SampleScreen video-editor-…`).
             guard SampleMode.isActive, SampleMode.videoEditorInspector != nil || SampleMode.videoEditorOpensExport else { return }
             try? await Task.sleep(nanoseconds: 1_500_000_000)
-            if let focus = SampleMode.videoEditorInspector { sheet = focus }
+            if let focus = SampleMode.videoEditorInspector {
+                // As the More menu does: the project pages show with nothing selected (with the first clip
+                // still selected, the Project sheet was empty).
+                if focus == .project || focus == .captions || focus == .markers { model.selection = .none }
+                sheet = focus
+            }
             if SampleMode.videoEditorOpensExport { showExport = true }
         }
         .sheet(item: $sheet) { focus in
@@ -174,6 +179,7 @@ struct VideoEditorWorkspace: View {
         }
         .sheet(isPresented: $showExport) {
             EditorExportView(model: model)
+                .presentationDetents([.large])
         }
         .sheet(isPresented: $showProjects) {
             EditorProjectsView(currentID: model.project.id, open: openProject, renameCurrent: { model.renameAndSave($0) },

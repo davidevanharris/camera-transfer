@@ -4,6 +4,9 @@ import Foundation
 struct CullAnalysisBatch: Sendable {
     var analyses: [(CullContentID, FrameAnalysis)] = []
     var failures: [(CullContentID, String)] = []
+    /// Results of an older analysis version for frames that are analysed again in this run (first batch only):
+    /// shown meanwhile, not counted as done.
+    var stale: [(CullContentID, FrameAnalysis)] = []
     /// Frames finished so far (analysed, cached or failed) and the total.
     var done: Int
     var total: Int
@@ -43,6 +46,8 @@ struct CullPipeline: Sendable {
         var failed: [(CullContentID, String)] = []
         /// The rest, to analyse.
         var remaining: [CullItem] = []
+        /// Older-version results of some of `remaining` (they are analysed again; these show meanwhile).
+        var stale: [(CullContentID, FrameAnalysis)] = []
     }
 
     /// Items with a cached analysis, and the rest in capture order.
@@ -69,11 +74,15 @@ struct CullPipeline: Sendable {
             }
         }
         let failedBefore = cache.failures(forKeys: undecided.map(\.analysisKey))
+        let older = cache.staleAnalyses(forKeys: undecided.flatMap { [$0.analysisKey] + $0.legacyAnalysisKeys })
         for item in undecided {
             if let reason = failedBefore[item.analysisKey] {
                 result.failed.append((item.id, reason))
             } else {
                 result.remaining.append(item)
+                if let analysis = older[item.analysisKey] ?? item.legacyAnalysisKeys.lazy.compactMap({ older[$0] }).first {
+                    result.stale.append((item.id, analysis))
+                }
             }
         }
         if !keepOrder {
@@ -116,7 +125,8 @@ struct CullPipeline: Sendable {
         var done = partition.cached.count + partition.failed.count
         // Always delivered first, even when nothing is saved, so the screen can stop saying
         // "Checking saved analysis" and show how much is already done.
-        await deliver(CullAnalysisBatch(analyses: partition.cached, failures: partition.failed, done: done, total: total, fromCache: true))
+        await deliver(CullAnalysisBatch(analyses: partition.cached, failures: partition.failed, stale: partition.stale,
+                                        done: done, total: total, fromCache: true))
         guard !remaining.isEmpty else { return }
         // Load the learned models once before the first frame (their first prediction is slow).
         _ = await CullBlockingWork.perform(.analysis) { AssessmentModels.shared.warmUp() }

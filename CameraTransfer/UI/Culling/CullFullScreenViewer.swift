@@ -954,45 +954,58 @@ struct CullFullScreenViewer: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Thin filmstrip of the burst: a tap shows that frame in the steered photo.
+    /// Thin filmstrip of the burst: a tap shows that frame in the steered photo. Centred when every frame fits.
     private var filmstrip: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 4) {
-                    ForEach(frames, id: \.self) { id in
-                        let decision = model.decision(id)
-                        let isActive = id == panes.activeID
-                        let isOther = id == panes.otherID
-                        Button {
-                            panes.show(id)
-                        } label: {
-                            CullThumbnail(model: model, id: id, size: 40, showsFormat: false)
-                                .overlay {
-                                    if isActive {
-                                        Rectangle().strokeBorder(Color.accentColor, lineWidth: 3)
-                                    } else if isOther {
-                                        Rectangle().strokeBorder(.white, style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
-                                    } else {
-                                        CullDecisionBorder(decision: decision, lineWidth: 2)
-                                    }
-                                }
-                                .opacity(decision == .reject ? 0.55 : 1)
-                        }
-                        .buttonStyle(.plain)
-                        .cullQuickLook(model: model, id: id)
-                        .id(id)
-                        .accessibilityLabel(filmstripLabel(id, isActive: isActive, isOther: isOther))
-                        .accessibilityAddTraits(isActive ? [.isSelected] : [])
-                    }
+        GeometryReader { geometry in
+            if CullFilmstripRule.fitsWithoutScrolling(count: frames.count, cellWidth: 40, spacing: 4, padding: 12,
+                                                      available: Double(geometry.size.width)) {
+                HStack(spacing: 4) {
+                    ForEach(frames, id: \.self) { id in stripCell(id) }
                 }
                 .padding(.horizontal, 12)
-            }
-            .frame(height: 44)
-            .onAppear { proxy.scrollTo(panes.activeID, anchor: .center) }
-            .onChange(of: panes.activeID) { _, id in
-                withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(id, anchor: .center) }
+                .frame(width: geometry.size.width, height: geometry.size.height)
+            } else {
+                ScrollViewReader { proxy in
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        LazyHStack(spacing: 4) {
+                            ForEach(frames, id: \.self) { id in stripCell(id) }
+                        }
+                        .padding(.horizontal, 12)
+                    }
+                    .onAppear { proxy.scrollTo(panes.activeID, anchor: .center) }
+                    .onChange(of: panes.activeID) { _, id in
+                        withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(id, anchor: .center) }
+                    }
+                }
             }
         }
+        .frame(height: 44)
+    }
+
+    private func stripCell(_ id: CullContentID) -> some View {
+        let decision = model.decision(id)
+        let isActive = id == panes.activeID
+        let isOther = id == panes.otherID
+        return Button {
+            panes.show(id)
+        } label: {
+            CullThumbnail(model: model, id: id, size: 40, showsFormat: false)
+                .overlay {
+                    if isActive {
+                        Rectangle().strokeBorder(Color.accentColor, lineWidth: 3)
+                    } else if isOther {
+                        Rectangle().strokeBorder(.white, style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
+                    } else {
+                        CullDecisionBorder(decision: decision, lineWidth: 2)
+                    }
+                }
+                .opacity(decision == .reject ? 0.55 : 1)
+        }
+        .buttonStyle(.plain)
+        .cullQuickLook(model: model, id: id)
+        .id(id)
+        .accessibilityLabel(filmstripLabel(id, isActive: isActive, isOther: isOther))
+        .accessibilityAddTraits(isActive ? [.isSelected] : [])
     }
 
     private func filmstripLabel(_ id: CullContentID, isActive: Bool, isOther: Bool) -> String {

@@ -89,7 +89,7 @@ final class ImportAuditFixTests: XCTestCase {
         input.notImported = notImported
         let block = try XCTUnwrap(ImportStatusWording.block(input))
         XCTAssertNil(block.cardDoneLine)
-        XCTAssertEqual(block.cardKeepLine, "This import is copied. 2 other files on the card were not imported. Check before formatting.")
+        XCTAssertEqual(block.cardKeepLine, "Everything in this import is copied. 2 other files on the card were not imported. Check before formatting.")
     }
 
     // MARK: Finding 4: a re-copy never takes the old staged copy away first

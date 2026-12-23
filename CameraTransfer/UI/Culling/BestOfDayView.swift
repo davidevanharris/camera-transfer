@@ -26,9 +26,10 @@ struct BestOfDayView: View {
     init(onClose: @escaping () -> Void, startFolder: URL? = nil, runner: BestDaysRunner? = nil) {
         self.onClose = onClose
         self.startFolder = startFolder
-        let model = runner?.model ?? BestOfDayModel()
-        _model = State(initialValue: model)
-        _runner = State(initialValue: runner ?? BestDaysRunner(model: model))
+        // The app's one runner unless a sample brings its own: days queued here keep running after Close.
+        let chosen = runner ?? (startFolder == nil && !SampleMode.isActive ? BestDaysRunner.shared : BestDaysRunner(model: BestOfDayModel()))
+        _model = State(initialValue: chosen.model)
+        _runner = State(initialValue: chosen)
     }
 
     var body: some View {
@@ -49,9 +50,9 @@ struct BestOfDayView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(started || runner.isActive ? "Close" : "Cancel") {
-                        // A day being analysed is stopped and waits for Resume; finished days stay finished.
-                        runner.shutdown()
-                        model.close()
+                        // Days being worked through keep going (the activity pill shows them on every tab);
+                        // otherwise what this screen opened is closed.
+                        if !runner.isActive { model.close() }
                         onClose()
                     }
                 }

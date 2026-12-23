@@ -257,12 +257,12 @@ final class ActivityCenter {
         return lastPublished == nil
     }
 
-    /// The pill's one line: the activity's own title, or "2 running".
+    /// The pill's one line: the activity's own title, or what the several really are ("1 running, 1 paused").
     nonisolated static func summary(_ items: [ActivityItem]) -> String? {
         switch items.count {
         case 0: return nil
         case 1: return items[0].title
-        default: return StatusWording.running(count: items.count)
+        default: return StatusWording.collapsed(items.map(\.status))
         }
     }
 

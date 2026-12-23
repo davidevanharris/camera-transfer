@@ -9,8 +9,13 @@ enum ShellQuickAction: String, CaseIterable, Identifiable, Sendable {
     case cullLatest
     case bestOfToday
     case history
+    /// Cull's Continue Reviewing list (the overnight analysis' reminder). Not a Home Screen quick action.
+    case continueReviewing
 
     var id: String { rawValue }
+
+    /// The Home Screen quick actions.
+    static let homeScreen: [ShellQuickAction] = [.importCard, .cullLatest, .bestOfToday, .history]
 
     /// UIApplicationShortcutItem type.
     var type: String { "shell." + rawValue }
@@ -28,6 +33,7 @@ enum ShellQuickAction: String, CaseIterable, Identifiable, Sendable {
         case .cullLatest: return "Cull Latest"
         case .bestOfToday: return "Best of Today"
         case .history: return "History"
+        case .continueReviewing: return "Continue Reviewing"
         }
     }
 
@@ -37,6 +43,7 @@ enum ShellQuickAction: String, CaseIterable, Identifiable, Sendable {
         case .cullLatest: return "The most recent photos"
         case .bestOfToday: return "Today's best frames"
         case .history: return "What happened and where it went"
+        case .continueReviewing: return "Culls you have not finished"
         }
     }
 
@@ -46,6 +53,7 @@ enum ShellQuickAction: String, CaseIterable, Identifiable, Sendable {
         case .cullLatest: return "rectangle.stack.badge.minus"
         case .bestOfToday: return "star"
         case .history: return "clock.arrow.circlepath"
+        case .continueReviewing: return "rectangle.stack"
         }
     }
 
@@ -67,7 +75,7 @@ final class ShellRouter {
 
     /// Installs the Home Screen quick actions.
     static func installQuickActions() {
-        UIApplication.shared.shortcutItems = ShellQuickAction.allCases.map(\.shortcutItem)
+        UIApplication.shared.shortcutItems = ShellQuickAction.homeScreen.map(\.shortcutItem)
     }
 
     /// Returns whether the item was one of ours.

@@ -20,6 +20,8 @@ struct CameraTransferApp: App {
         // Unfinished video exports of an earlier run (the app ended during an export); finished ones stay.
         EditorExportFiles.removeLeftoverPartials()
         AppDefaults.registerAndPrepare()
+        // Overnight analysis (Cull and Best Photos): iOS requires the task to be registered before launch ends.
+        NightAnalysis.registerAtLaunch()
         AutoTransferSettings.register()
         _ = PhoneBatteryMonitor.shared
         // Recreate the Bluetooth central at launch only if a Ricoh was paired before, so that

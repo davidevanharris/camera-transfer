@@ -191,9 +191,16 @@ enum SupportedCameraWording {
 
     /// "Works in this app: card reader, USB, Wi-Fi"
     static func summary(brand: CatalogBrand, model: CatalogModel) -> String {
-        let working = routes(brand: brand, model: model).filter(\.works).map { $0.title.lowercased() }
+        let working = routes(brand: brand, model: model).filter(\.works).map { inSentence($0.title) }
         if working.isEmpty { return "Card reader" }
         return "Works in this app: " + working.joined(separator: ", ")
+    }
+
+    /// A title inside a sentence: "Card reader" becomes "card reader"; "USB" and "Wi-Fi" keep their capitals.
+    static func inSentence(_ title: String) -> String {
+        let rest = title.dropFirst()
+        guard rest == rest.lowercased() else { return title }
+        return title.prefix(1).lowercased() + rest
     }
 
     private static func order(_ status: CatalogRouteStatus) -> Int {

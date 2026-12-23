@@ -191,6 +191,8 @@ enum SampleScreen: String, CaseIterable {
     case learnProfile = "learn-profile"
     case learnReader = "learn-reader"
     case learnEmpty = "learn-empty"
+    /// Cull's Continue Reviewing list (synthetic culls in every state) and the overnight analysis setting.
+    case cullContinue = "cull-continue"
 }
 
 enum SampleMode {
@@ -453,7 +455,7 @@ enum SampleData {
         case .importInProgressAway, .importInProgressAwayEnd, .importRecentNeedsYou, .importReportWhatHappened,
              .cullCheckingSaved, .cullAnalyzingLeft, .cullFailuresRetry:
             LateChangeSamples.prepare(app, screen: screen)
-        case .wildlifeReading, .wildlifeNone:
+        case .wildlifeReading, .wildlifeNone, .cullContinue:
             app.selectedTab = .cull
         case .learn, .learnTip, .learnSkills, .learnProfile, .learnReader, .learnEmpty:
             app.selectedTab = .onDevice
@@ -778,6 +780,8 @@ struct SampleScreenHost: View {
             LateChangeSamples.view(screen, app: app)
         case .learn, .learnTip, .learnSkills, .learnProfile, .learnReader, .learnEmpty:
             LearnSamples.view(screen)
+        case .cullContinue:
+            CullContinueSamples.view()
         default:
             RootView(app: app)
         }

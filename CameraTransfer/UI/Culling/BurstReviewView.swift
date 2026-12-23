@@ -156,7 +156,9 @@ struct BurstReviewView: View {
                                 .padding(.horizontal, Spacing.l)
                                 .padding(.bottom, Spacing.xs)
                         }
-                        filmstrip(burst: burst, thumbSize: wide ? 72 : 56)
+                        filmstrip(burst: burst, thumbSize: CGFloat(CullFilmstripRule.thumbSize(width: Double(geometry.size.width),
+                                                                                              height: Double(geometry.size.height))),
+                                  width: geometry.size.width)
                         decisionBar(burst: burst, width: geometry.size.width)
                     }
                     .onAppear { viewportLongEdgePixels = Int(max(geometry.size.width, geometry.size.height) * displayScale) }
@@ -704,28 +706,50 @@ struct BurstReviewView: View {
         .help(title)
     }
 
-    private func filmstrip(burst: CullBurstState, thumbSize: CGFloat) -> some View {
+    private func filmstrip(burst: CullBurstState, thumbSize: CGFloat, width: CGFloat) -> some View {
+        // Each cell is the thumbnail plus 3 pt of ring room on each side.
+        let fits = CullFilmstripRule.fitsWithoutScrolling(count: burst.frameIDs.count, cellWidth: Double(thumbSize + 6),
+                                                          padding: Double(Spacing.m), available: Double(width))
+        return Group {
+            if fits {
+                // Every frame fits: a plain row, centred under the photo.
+                HStack(spacing: 0) {
+                    ForEach(burst.frameIDs, id: \.self) { id in stripCell(id: id, burst: burst, size: thumbSize) }
+                }
+                .padding(.horizontal, Spacing.m)
+                .padding(.vertical, Spacing.xs)
+                .frame(maxWidth: .infinity)
+                .frame(height: thumbSize + 16)
+            } else {
+                scrollingFilmstrip(burst: burst, thumbSize: thumbSize)
+            }
+        }
+    }
+
+    private func stripCell(id: CullContentID, burst: CullBurstState, size: CGFloat) -> some View {
+        filmstripCell(id: id, burst: burst, size: size)
+            .id(id)
+            .onTapGesture { current = id }
+            .cullQuickLook(model: model, id: id) {
+                Button("Compare with current") {
+                    if !compareIDs.contains(id) { compareIDs = Array((compareIDs + [id]).suffix(3)) }
+                    compareMode = true
+                }
+                CullFavoriteMenuButton(model: model, id: id)
+                Button("Keep") { decide(.keep, id: id, burst: burst, advance: false) }
+                Button("Reject") { decide(.reject, id: id, burst: burst, advance: false) }
+                Button("Clear Mark") { decide(.undecided, id: id, burst: burst, advance: false) }
+                if id != burst.frameIDs.first {
+                    Button("Start a new burst here") { model.split(burst, before: id) }
+                }
+            }
+    }
+
+    private func scrollingFilmstrip(burst: CullBurstState, thumbSize: CGFloat) -> some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 0) {
-                    ForEach(burst.frameIDs, id: \.self) { id in
-                        filmstripCell(id: id, burst: burst, size: thumbSize)
-                            .id(id)
-                            .onTapGesture { current = id }
-                            .cullQuickLook(model: model, id: id) {
-                                Button("Compare with current") {
-                                    if !compareIDs.contains(id) { compareIDs = Array((compareIDs + [id]).suffix(3)) }
-                                    compareMode = true
-                                }
-                                CullFavoriteMenuButton(model: model, id: id)
-                                Button("Keep") { decide(.keep, id: id, burst: burst, advance: false) }
-                                Button("Reject") { decide(.reject, id: id, burst: burst, advance: false) }
-                                Button("Clear Mark") { decide(.undecided, id: id, burst: burst, advance: false) }
-                                if id != burst.frameIDs.first {
-                                    Button("Start a new burst here") { model.split(burst, before: id) }
-                                }
-                            }
-                    }
+                    ForEach(burst.frameIDs, id: \.self) { id in stripCell(id: id, burst: burst, size: thumbSize) }
                 }
                 .padding(.horizontal, Spacing.m)
                 .padding(.vertical, Spacing.xs)
@@ -776,6 +800,9 @@ struct BurstReviewView: View {
                     .padding(.vertical, 2)
                     .background(.black.opacity(0.6), in: Capsule())
                     .padding(2)
+                    // The badge is drawn on a small thumbnail and its words are in the frame's spoken label:
+                    // it stops growing at xLarge, so at the largest sizes it never covers the photo.
+                    .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 }
             }
             .overlay(alignment: .topLeading) {
@@ -786,6 +813,7 @@ struct BurstReviewView: View {
                         .padding(3)
                         .background(.black.opacity(0.6), in: Circle())
                         .padding(2)
+                        .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 }
             }
             .overlay(CullDecisionBorder(decision: decision, lineWidth: 2))

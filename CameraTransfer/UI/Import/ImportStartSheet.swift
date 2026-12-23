@@ -64,8 +64,8 @@ struct ImportStartSheet: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .task {
-                // Screenshot mode only: the scene that shows "Import Rejected Too" opens Options.
-                if SampleMode.screen == .importStartRejected { optionsOpen = true }
+                // Screenshot mode only: the scenes that show the options ("Import Rejected Too", import-options) open them.
+                if SampleMode.screen == .importStartRejected || SampleMode.screen == .importOptions { optionsOpen = true }
             }
         }
         .presentationDetents(optionsOpen ? Set<PresentationDetent>([.large]) : Set<PresentationDetent>([.medium, .large]))

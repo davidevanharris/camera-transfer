@@ -287,7 +287,7 @@ struct LTScopeSection: View {
 
     var body: some View {
         Section {
-            Picker("Photos to Check", selection: $choice) {
+            Picker("Which Photos", selection: $choice) {
                 ForEach(LTScopeChoice.allCases) { Text($0.title).tag($0) }
             }
             if choice == .custom {

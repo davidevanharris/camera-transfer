@@ -106,14 +106,15 @@ struct SimilarPhotosView: View {
         .navigationTitle("Similar Photos")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                // One action: a plain button. A menu would close again while a job reports progress, and its
-                // confirmation would be asked for while the menu is still closing.
-                Button { confirmAcceptAll = true } label: {
-                    Image(systemName: "checkmark.circle")
+            // Only once there are groups, and with its name: an unlabelled grey checkmark said nothing.
+            if !groups.isEmpty {
+                ToolbarItem(placement: .primaryAction) {
+                    // One action: a plain button. A menu would close again while a job reports progress, and its
+                    // confirmation would be asked for while the menu is still closing.
+                    Button("Accept All") { confirmAcceptAll = true }
+                        .disabled(model.isRunning)
+                        .accessibilityLabel("Accept Suggestions in All Groups")
                 }
-                .disabled(groups.isEmpty || model.isRunning)
-                .accessibilityLabel("Accept Suggestions in All Groups")
             }
         }
         .confirmationDialog("Accept the suggestions in all groups?", isPresented: $confirmAcceptAll, titleVisibility: .visible) {
