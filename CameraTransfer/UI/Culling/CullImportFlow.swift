@@ -81,7 +81,12 @@ final class CullImportRun {
         self.feed = feed
         let flag = cancelFlag
         let work = BackgroundWork(kind: .importing)
-        work.onPause = { flag.set(true) }
+        // iOS ended the background time: paused (it goes on later), never "stopped" or "done".
+        var pausedByIOS = false
+        work.onPause = {
+            pausedByIOS = true
+            flag.set(true)
+        }
         work.begin(title: "Importing from \(title)", subtitle: "\(units.count) photos")
         session?.appendLog("Import (\(mode == .keepersOnly ? "keepers" : "during culling")): \(units.count) photos, \(split.already.count) already imported or in Photos")
         let queue = CullImportQueue(units: units, importer: importer, feed: feed)
@@ -101,7 +106,7 @@ final class CullImportRun {
         recoveredNote = importer.recoveredNote
         if let recoveredNote { session?.appendLog(recoveredNote) }
         favoritesNote = await session?.favoriteImportedShots(feed.importedAssets)
-        work.finish(result.cancelled ? .cancelled : (result.failed.isEmpty ? .success : .failure))
+        work.finish(result.cancelled ? (pausedByIOS ? .paused : .cancelled) : (result.failed.isEmpty ? .success : .failure))
         session?.appendLog("Import: \(result.line)" + (result.cancelled ? " (stopped)" : ""))
         for failure in result.failed.prefix(50) { session?.appendLog("  \(failure)") }
         return result

@@ -922,7 +922,7 @@ struct CullProgressHeader: View {
             case .finished, .idle:
                 if model.pausedByYou {
                     HStack {
-                        Label("Paused \u{00B7} \(max(0, model.progressTotal - model.progressDone)) left to analyze", systemImage: StatusKind.paused.symbol)
+                        Label("Paused \u{00B7} \(max(0, model.progressTotal - model.progressDone).formatted()) left to analyze", systemImage: StatusKind.paused.symbol)
                             .monospacedDigit()
                         Spacer()
                         Button("Resume Analysis") { model.resumeAnalysis() }
@@ -937,9 +937,12 @@ struct CullProgressHeader: View {
                 Text(CullScreenWording.reviewHeadline(toReview: needs, notReady: notReady, total: all))
                     .font(.headline)
                 if model.analysisIsIncomplete {
-                    Text(CullScreenWording.stopped(done: model.progressDone, total: model.progressTotal))
+                    // Paused by iOS (background time ended) is not stopped: it goes on by itself.
+                    Text(model.pausedInBackground
+                         ? CullScreenWording.paused(done: model.progressDone, total: model.progressTotal)
+                         : CullScreenWording.stopped(done: model.progressDone, total: model.progressTotal))
                         .font(.footnote)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(model.pausedInBackground ? Color.secondary : Color.orange)
                     Button(CullScreenWording.continueAnalysis) { model.continueAnalysis() }
                         .font(.footnote)
                         .buttonStyle(.borderless)

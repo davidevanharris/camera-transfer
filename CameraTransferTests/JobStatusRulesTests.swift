@@ -1,0 +1,182 @@
+import XCTest
+@testable import CameraTransfer
+
+/// What a long job says on the Lock Screen (the system's indicator and the app's Live Activity).
+final class JobStatusRulesTests: XCTestCase {
+    private let allWords: [JobWords] = [.analysis, .videoAnalysis, .importing, .download, .pairing, .backup, .export,
+                                        .generic(running: "Finding duplicates")]
+    private let allStates: [JobState] = [.running, .paused, .stopped, .finished, .failed]
+
+    // MARK: The owner's lock screen: "Analyzed 556 of 1939 / Task failed" beside "Paused · 557 of 1939"
+
+    func testExpiredInTheBackgroundIsPausedNeverFailedNeverDone() {
+        let job = JobSnapshot(state: .paused, done: 557, total: 1939, detail: "Latest 2000 photos")
+        let title = JobStatusRules.title(.analysis, .paused)
+        let subtitle = JobStatusRules.systemSubtitle(.analysis, job)
+        XCTAssertEqual(title, "Analysis paused")
+        XCTAssertEqual(subtitle, "Open the app to continue \u{00B7} 557 of 1,939")
+        XCTAssertTrue(JobStatusRules.completesTaskSuccessfully(.paused), "false would make iOS show \"Task failed\"")
+        XCTAssertFalse(JobStatusRules.showsFullProgress(.paused))
+        for words in allWords {
+            let line = (JobStatusRules.title(words, .paused) + " " + JobStatusRules.systemSubtitle(words, job)).lowercased()
+            XCTAssertFalse(line.contains("fail"), line)
+            XCTAssertFalse(line.contains("done"), line)
+            XCTAssertFalse(line.contains("finished"), line)
+            XCTAssertFalse(line.contains("ready"), line)
+        }
+    }
+
+    func testAnInterruptedImportIsNeverReportedAsDone() {
+        XCTAssertEqual(JobStatusRules.state(for: .paused), .paused)
+        let job = JobSnapshot(state: .paused, done: 120, total: 800)
+        XCTAssertEqual(JobStatusRules.title(.importing, .paused), "Import paused")
+        XCTAssertEqual(JobStatusRules.systemSubtitle(.importing, job), "Open the app to continue \u{00B7} 120 of 800")
+        XCTAssertEqual(JobStatusRules.liveActivityDetail(.importing, job), "Open the app to continue")
+    }
+
+    func testARealErrorSaysFailedAndWhatToDo() {
+        XCTAssertEqual(JobStatusRules.state(for: .failure), .failed)
+        XCTAssertFalse(JobStatusRules.completesTaskSuccessfully(.failed), "a real failure keeps the system's exclamation mark")
+        XCTAssertFalse(JobStatusRules.showsFullProgress(.failed))
+        XCTAssertEqual(JobStatusRules.title(.importing, .failed), "Import needs you")
+        XCTAssertEqual(JobStatusRules.systemSubtitle(.importing, JobSnapshot(state: .failed, done: 5, total: 9)),
+                       "Open the app to see what went wrong")
+        XCTAssertEqual(JobStatusRules.liveActivityDetail(.importing, JobSnapshot(state: .failed)), JobStatusRules.openForDetails)
+    }
+
+    func testOnlyFinishedWorkFillsTheBarAndOnlyAFailureCompletesWithFalse() {
+        for state in allStates {
+            XCTAssertEqual(JobStatusRules.showsFullProgress(state), state == .finished, "\(state)")
+            XCTAssertEqual(JobStatusRules.completesTaskSuccessfully(state), state != .failed, "\(state)")
+        }
+        XCTAssertEqual(JobStatusRules.state(for: .success), .finished)
+        XCTAssertEqual(JobStatusRules.state(for: .cancelled), .stopped)
+    }
+
+    // MARK: Wording per state
+
+    func testRunningFinishedAndStoppedWording() {
+        let running = JobSnapshot(state: .running, done: 557, total: 1939, detail: "Latest 2000 photos")
+        XCTAssertEqual(JobStatusRules.title(.analysis, .running), "Analyzing photos")
+        XCTAssertEqual(JobStatusRules.systemSubtitle(.analysis, running), "557 of 1,939", "the count, not the source name")
+        XCTAssertEqual(JobStatusRules.liveActivityDetail(.analysis, running), "Latest 2000 photos",
+                       "the Live Activity shows the count beside it")
+
+        let finished = JobSnapshot(state: .finished, done: 1939, total: 1939)
+        XCTAssertEqual(JobStatusRules.title(.analysis, .finished), "Photos ready to review")
+        XCTAssertEqual(JobStatusRules.systemSubtitle(.analysis, finished), "1,939 analyzed")
+        XCTAssertEqual(JobStatusRules.systemSubtitle(.importing, finished), "1,939 in Photos")
+        XCTAssertEqual(JobStatusRules.systemSubtitle(.export, JobSnapshot(state: .finished, fraction: 1)), "Ready in the app")
+
+        let stopped = JobSnapshot(state: .stopped, done: 40, total: 100)
+        XCTAssertEqual(JobStatusRules.title(.download, .stopped), "Download stopped")
+        XCTAssertEqual(JobStatusRules.systemSubtitle(.download, stopped), "40 of 100 done")
+        XCTAssertEqual(JobStatusRules.systemSubtitle(.download, JobSnapshot(state: .stopped)), "What was done is kept")
+    }
+
+    func testRunningWithoutACountUsesTheDetailThenThePercent() {
+        XCTAssertEqual(JobStatusRules.systemSubtitle(.export, JobSnapshot(state: .running, fraction: 0.426)), "42%")
+        XCTAssertEqual(JobStatusRules.systemSubtitle(.export, JobSnapshot(state: .running, fraction: 0.4, detail: "Preparing")),
+                       "Preparing")
+        XCTAssertEqual(JobStatusRules.systemSubtitle(.export, JobSnapshot(state: .running)), "")
+    }
+
+    func testGenericWordsKeepTheJobsOwnRunningTitle() {
+        let words = JobWords.generic(running: "Finding duplicates")
+        XCTAssertEqual(JobStatusRules.title(words, .running), "Finding duplicates")
+        XCTAssertEqual(JobStatusRules.title(words, .paused), "Paused")
+        XCTAssertNil(JobWords.forKind(.storyEdit))
+        XCTAssertEqual(JobWords.forKind(.cullingAnalysis), .analysis)
+        XCTAssertEqual(JobWords.forKind(.wirelessCatchUp), .download)
+    }
+
+    /// The smallest iPhone's Lock Screen at the default text size: titles within 22 characters, the
+    /// second line within 40 (a paused line may run longer only by its trailing count; the instruction
+    /// comes first). Checked by length here; only a device shows the pixels.
+    func testLinesFitTheSmallestLockScreen() {
+        let big = 99_999
+        for words in allWords {
+            for state in allStates {
+                let title = JobStatusRules.title(words, state)
+                XCTAssertLessThanOrEqual(title.count, 22, title)
+                let job = JobSnapshot(state: state, done: big - 1, total: big)
+                let subtitle = JobStatusRules.systemSubtitle(words, job)
+                XCTAssertTrue(subtitle.count <= 40 || subtitle.hasPrefix(JobStatusRules.openToContinue), subtitle)
+                XCTAssertLessThanOrEqual(JobStatusRules.liveActivityDetail(words, job).count, 40)
+            }
+        }
+    }
+
+    func testCountsAreGroupedTheSameEverywhere() {
+        XCTAssertEqual(JobStatusRules.grouped(1939), "1,939")
+        XCTAssertEqual(JobStatusRules.grouped(1_234_567), "1,234,567")
+        XCTAssertEqual(JobStatusRules.grouped(12), "12")
+        XCTAssertEqual(JobStatusRules.grouped(-3), "0")
+        XCTAssertEqual(JobStatusRules.countLine(done: 557, total: 1939), "557 of 1,939")
+        XCTAssertEqual(JobStatusRules.countLine(done: 2000, total: 1939), "1,939 of 1,939", "never more done than in total")
+        XCTAssertNil(JobStatusRules.countLine(done: 3, total: 0))
+        // The widget draws the same count from the shared attributes.
+        let state = ImportActivityAttributes.ContentState(title: "T", done: 557, total: 1939)
+        XCTAssertEqual(state.countLine, JobStatusRules.countLine(done: 557, total: 1939))
+        XCTAssertTrue(state.showsCountBesideDetail)
+        XCTAssertFalse(ImportActivityAttributes.ContentState(title: "T", done: 1, total: 1, state: .done).showsCountBesideDetail)
+    }
+
+    // MARK: One surface
+
+    func testOneSurfaceAtATime() {
+        XCTAssertEqual(JobStatusRules.surface(continuedTaskHoldsJob: true), .system)
+        XCTAssertEqual(JobStatusRules.surface(continuedTaskHoldsJob: false), .liveActivity)
+    }
+
+    @MainActor
+    func testBothSurfacesReadOneCount() throws {
+        let scheduler = FakeTaskScheduler()
+        let work = BackgroundWork(kind: .cullingAnalysis, scheduler: scheduler, isAppActive: { false },
+                                  now: { Date(timeIntervalSince1970: 1_800_000_000) }, heartbeatInterval: 3600,
+                                  bundleID: "example.app")
+        work.log = { _ in }
+        work.activityCenter = nil
+        work.begin(title: "Analyzing Latest 2000 photos", subtitle: "1939 photos")
+        let handle = FakeTaskHandle()
+        scheduler.submissions[0].launched(handle)
+        // Many reports inside one second: the system's text is throttled, so the last one is held back...
+        for done in 550...557 { work.report(done: done, of: 1939, verb: "Analyzed", subtitle: "Latest 2000 photos") }
+        XCTAssertEqual(work.liveActivityProgress.contentState(now: Date()).countLine, "557 of 1,939")
+        // ...and still goes out with the pause: the system's last words carry the same count.
+        scheduler.submissions[0].expired(handle)
+        XCTAssertEqual(handle.titles.last?.1, "Open the app to continue \u{00B7} 557 of 1,939")
+        XCTAssertEqual(handle.completions.first, true)
+    }
+
+    @MainActor
+    func testAPauseInTheAppAndAStopNeverReadAsFailed() throws {
+        for outcome in [BackgroundWorkOutcome.paused, .cancelled, .success] {
+            let scheduler = FakeTaskScheduler()
+            let work = BackgroundWork(kind: .importing, scheduler: scheduler, isAppActive: { true },
+                                      now: { Date(timeIntervalSince1970: 1_800_000_000) }, heartbeatInterval: 3600,
+                                      bundleID: "example.app")
+            work.log = { _ in }
+            work.activityCenter = nil
+            work.begin(title: "Importing from Card", subtitle: "10 items")
+            let handle = FakeTaskHandle()
+            scheduler.submissions[0].launched(handle)
+            work.report(fraction: 0.5, subtitle: "5 of 10 in Photos", done: 5, total: 10)
+            work.finish(outcome)
+            XCTAssertEqual(handle.completions, [true], "\(outcome)")
+            XCTAssertEqual(handle.progress.last?.0 == BackgroundWorkMachine.totalUnits, outcome == .success, "\(outcome)")
+        }
+        let scheduler = FakeTaskScheduler()
+        let work = BackgroundWork(kind: .importing, scheduler: scheduler, isAppActive: { true },
+                                  now: { Date(timeIntervalSince1970: 1_800_000_000) }, heartbeatInterval: 3600,
+                                  bundleID: "example.app")
+        work.log = { _ in }
+        work.activityCenter = nil
+        work.begin(title: "Importing from Card", subtitle: "10 items")
+        let handle = FakeTaskHandle()
+        scheduler.submissions[0].launched(handle)
+        work.finish(.failure)
+        XCTAssertEqual(handle.completions, [false])
+        XCTAssertEqual(handle.titles.last?.0, "Import needs you")
+    }
+}

@@ -101,16 +101,32 @@ struct ImportActivityAttributes: ActivityAttributes {
             return nil
         }
 
-        /// "120 of 800", nil without a count.
+        /// "1,120 of 1,800", nil without a count.
         var countLine: String? {
             guard total > 0 else { return nil }
-            return "\(min(max(0, done), total)) of \(total)"
+            return "\(Self.grouped(min(max(0, done), total))) of \(Self.grouped(total))"
         }
 
         /// "120/800" for the narrow compact slot.
         var shortCount: String? {
             guard total > 0 else { return nil }
             return "\(min(max(0, done), total))/\(total)"
+        }
+
+        /// The count beside the detail line: only while the work runs or is paused (a result says it in words).
+        var showsCountBesideDetail: Bool {
+            state == .running || state == .paused
+        }
+
+        /// Thousands grouped with commas, the same as the app's own lines (JobStatusRules.grouped).
+        static func grouped(_ value: Int) -> String {
+            let digits = String(max(0, value))
+            var out = ""
+            for (index, character) in digits.reversed().enumerated() {
+                if index > 0, index % 3 == 0 { out.append(",") }
+                out.append(character)
+            }
+            return String(out.reversed())
         }
 
         /// "42%", nil when indeterminate.

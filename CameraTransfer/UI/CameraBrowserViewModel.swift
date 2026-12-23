@@ -1180,7 +1180,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
                                                     requested: session.requested, copied: copied,
                                                     failed: session.downloadFailures.count, waiting: session.waiting.count),
                 id: session.id)
-            self.downloadBackground.finish(paused || session.cancelled ? .cancelled : (self.downloadErrors.isEmpty ? .success : .failure))
+            self.downloadBackground.finish(paused ? .paused : session.cancelled ? .cancelled : (self.downloadErrors.isEmpty ? .success : .failure))
             if !paused { LiveActivityKeepAwake.finish(.wirelessDownload, outcome: session.cancelled ? .cancelled : (self.downloadErrors.isEmpty ? .success : .failure)) }
             KeepAwake.end(.wirelessDownload)
             if !paused { self.resumeIDs = [] }
