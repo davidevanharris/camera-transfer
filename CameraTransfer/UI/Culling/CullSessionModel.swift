@@ -1061,7 +1061,7 @@ final class CullSessionModel {
 
     /// Recomputes `loneSpeciesBursts` from the stored species results (nothing when identification is off).
     func refreshLoneSpecies() {
-        guard speciesEnabled() else {
+        guard speciesKindEvidenceInUse else {
             if !loneSpeciesBursts.isEmpty { loneSpeciesBursts = [] }
             return
         }

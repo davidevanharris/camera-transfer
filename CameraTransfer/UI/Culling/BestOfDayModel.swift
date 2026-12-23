@@ -361,8 +361,9 @@ final class BestOfDayModel {
         let assessors = self.assessors
         let config = session.config
         let settings = self.settings
-        // Species variety uses stored species results only while species identification is on.
-        let speciesOn = SpeciesSettings.isEnabled()
+        // Species variety uses stored species results only while species identification is in use (one rule for the
+        // Wildlife Log, Cull and Best Photos: `CullSessionModel.speciesKindEvidenceInUse`).
+        let speciesOn = session.speciesKindEvidenceInUse
         let taste = TasteLearner.shared.active
         var videoCandidates: [BestCandidate] = []
         var videoExcluded: [BestExclusion: Int] = [:]

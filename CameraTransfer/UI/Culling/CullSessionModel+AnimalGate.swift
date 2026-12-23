@@ -42,7 +42,7 @@ extension CullSessionModel {
     /// The species or genus key of a burst (identification on, a result finer than a family), for `RareSighting`
     /// and the species filter.
     func speciesKey(of burst: CullBurstState) -> String? {
-        guard speciesEnabled() else { return nil }
+        guard speciesKindEvidenceInUse else { return nil }
         return RareSighting.key(guardedSpeciesEvidence(for: burst))
     }
 
@@ -50,7 +50,7 @@ extension CullSessionModel {
     /// nil for plants and anything that is not an animal.
     func wildlifeKind(of burst: CullBurstState) -> WildlifeKind? {
         guard let evidence = burst.kind, evidence.kind == .animal else { return nil }
-        let taxon = speciesEnabled() ? WildlifeTaxon(evidence: guardedSpeciesEvidence(for: burst)) : nil
+        let taxon = speciesKindEvidenceInUse ? WildlifeTaxon(evidence: guardedSpeciesEvidence(for: burst)) : nil
         var labelKind = WildlifeKind.from(labels: evidence.labels.map { (identifier: $0.identifier, confidence: $0.confidence) }).kind
         if labelKind == .unclear, evidence.source == .animalDetector { labelKind = .mammal }
         return WildlifeLog.kind(taxon: taxon, labels: labelKind)
