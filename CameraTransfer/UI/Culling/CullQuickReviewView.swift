@@ -14,7 +14,12 @@ struct CullQuickReviewView: View {
     var finishAction: (() -> Void)?
 
     @State private var current: CullContentID?
-    @State private var image: CullDisplayImage?
+    /// The full-size photo loaded, with the frame it belongs to. It is shown only for that frame: switching
+    /// burst never shows the previous burst's photo, even for the moment before the next load starts.
+    @State private var loadedImage: (id: CullContentID, image: CullDisplayImage)?
+    private var image: CullDisplayImage? {
+        CullViewerRules.imageForShownFrame(loadedFor: loadedImage?.id, shown: shownID) ? loadedImage?.image : nil
+    }
     @State private var imageFailure: String?
     /// A Keep / Reject / Favorite button asks the photo to play the same animation as a swipe.
     @State private var swipeRequest: CullSwipeRequest?
@@ -206,7 +211,8 @@ struct CullQuickReviewView: View {
                               placeholder: image == nil ? model.images.slideImage(id) : nil,
                               canGoPrevious: previousID != nil,
                               canGoNext: nextID != nil,
-                              request: swipeRequest)
+                              request: swipeRequest,
+                              frameKey: id.rawValue)
                 .accessibilityLabel(frameAccessibilityLabel(id))
                 .accessibilityHint("Actions available: Keep, Reject, Favorite, next and previous frame.")
                 .accessibilityAction(named: "Keep") { decideCurrent(.keep, burst: burst) }
@@ -708,21 +714,22 @@ struct CullQuickReviewView: View {
 
     private func loadImage() async {
         guard let id = shownID, let item = model.item(id), let source = model.source else {
-            image = nil
+            loadedImage = nil
             return
         }
         imageFailure = nil
         async let neighbours: Void = loadNeighbours(of: id, source: source)
         if let cached = model.images.cachedDisplay(id) {
-            image = cached
+            loadedImage = (id, cached)
         } else {
-            image = nil
+            loadedImage = nil
             let loaded = await model.images.display(for: item, source: source)
             // Cancelled (the frame changed, the screen closed): the task for the next frame owns the screen
             // now, and a load cut short is not a failure. Writing here could put this frame's result, or
             // an error, over another frame.
-            if Task.isCancelled { return }
-            image = loaded
+            // A result for a frame no longer shown (another burst) is dropped, never shown over it.
+            if Task.isCancelled || !CullViewerRules.imageForShownFrame(loadedFor: id, shown: shownID) { return }
+            loadedImage = loaded.map { (id, $0) }
             if loaded == nil { imageFailure = model.images.failure(id) ?? "\(item.name) could not be loaded." }
         }
         await neighbours
