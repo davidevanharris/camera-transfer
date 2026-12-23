@@ -208,4 +208,33 @@ final class ResumableDownloadSizeTests: XCTestCase {
         XCTAssertNil(DJIMediaRecord.size(fromU32: 0xFFFF_FFFF))
         XCTAssertEqual(DJIMediaRecord.size(fromU32: 4_000_000), 4_000_000)
     }
+
+    func testACancelDuringASizeProbeIsACancelNotASizeError() async throws {
+        // A failed probe is only "no size".
+        let none: Int64? = try await DownloadSizeCheck.probe { throw URLError(.timedOut) }
+        XCTAssertNil(none)
+        let some: Int64? = try await DownloadSizeCheck.probe { 42 }
+        XCTAssertEqual(some, 42)
+        // A cancel is passed on as a cancel.
+        for error in [CancellationError() as Error, URLError(.cancelled)] {
+            do {
+                let _: Int64? = try await DownloadSizeCheck.probe { throw error }
+                XCTFail("a cancel must not read as \"no size\"")
+            } catch {
+                XCTAssertTrue(error is CancellationError, "\(error)")
+            }
+        }
+        // The task itself was cancelled while the probe failed some other way.
+        let task = Task { () -> Error? in
+            withUnsafeCurrentTask { $0?.cancel() }
+            do {
+                let _: Int64? = try await DownloadSizeCheck.probe { throw URLError(.networkConnectionLost) }
+                return nil
+            } catch {
+                return error
+            }
+        }
+        let thrown = await task.value
+        XCTAssertTrue(thrown is CancellationError, "\(String(describing: thrown))")
+    }
 }
