@@ -128,6 +128,54 @@ final class WildlifeSpeciesTests: XCTestCase {
         XCTAssertTrue(summary.named.isEmpty && summary.estimated.isEmpty)
     }
 
+    // MARK: Heading agrees with the species line
+
+    private func worded(_ rank: SpeciesRank, _ name: String, _ text: String, kind: WildlifeKind? = .bird) -> WildlifeTaxon {
+        var made = taxon(rank, name, kind: kind)
+        made.text = text
+        return made
+    }
+
+    func testAProbablyLineFromTheModelsKindDropsPossibleAtAnyRankWithoutTheTick() {
+        let toucan = worded(.species, "Ramphastos sulfuratus", "Probably a keel-billed toucan (Ramphastos sulfuratus)")
+        let gull = worded(.genus, "Larus", "Probably a kind of gull (genus Larus)")
+        let family = worded(.family, "Ramphastidae", "Probably a bird of the family Ramphastidae")
+        for (id, t) in [("a", toucan), ("b", gull), ("c", family)] {
+            let entry = WildlifeLog.entries([burst(id, 0, .bird, taxon: t)])[0]
+            XCTAssertEqual(WildlifeLog.wording(entry, note: nil), "Bird", "\(t.text)")
+            XCTAssertEqual(WildlifeLog.speciesLine(entry, note: nil), t.text)
+        }
+    }
+
+    func testAPossiblyLineOrNoLineKeepsPossible() {
+        let possibly = worded(.family, "Ramphastidae", "Possibly a bird of the family Ramphastidae")
+        XCTAssertEqual(WildlifeLog.wording(WildlifeLog.entries([burst("a", 0, .bird, taxon: possibly)])[0], note: nil), "Possible bird")
+        XCTAssertEqual(WildlifeLog.wording(WildlifeLog.entries([burst("b", 0, .bird)])[0], note: nil), "Possible bird")
+    }
+
+    func testProbablyOnlyCountsWhenTheModelGaveTheKindAndThePersonHasNotSpoken() {
+        // Vision said bird, the model's taxonomy said nothing about the kind: the heading still hedges.
+        let noKind = worded(.species, "Ramphastos sulfuratus", "Probably a keel-billed toucan (Ramphastos sulfuratus)", kind: nil)
+        XCTAssertEqual(WildlifeLog.wording(WildlifeLog.entries([burst("a", 0, .bird, taxon: noKind)])[0], note: nil), "Possible bird")
+        let toucan = worded(.species, "Ramphastos sulfuratus", "Probably a keel-billed toucan (Ramphastos sulfuratus)")
+        let entry = WildlifeLog.entries([burst("b", 0, .bird, taxon: toucan)])[0]
+        XCTAssertEqual(WildlifeLog.wording(entry, note: WildlifeNote(kind: .bird)), "Bird \u{2713} Confirmed by you")
+        XCTAssertEqual(WildlifeLog.wording(entry, note: WildlifeNote(species: "Toco toucan")), "Possible bird",
+                       "their own name is not the model's Probably")
+    }
+
+    func testTheExportedTextFollowsTheSameHeading() {
+        let toucan = worded(.species, "Ramphastos sulfuratus", "Probably a keel-billed toucan (Ramphastos sulfuratus)")
+        let possibly = worded(.genus, "Larus", "Possibly a kind of gull (genus Larus)")
+        let entries = WildlifeLog.entries([burst("a", 0, .bird, taxon: toucan), burst("b", 60, .bird, taxon: possibly)])
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        calendar.locale = Locale(identifier: "en_US_POSIX")
+        let lines = WildlifeLog.text(entries, notes: [:], calendar: calendar).components(separatedBy: "\n")
+        XCTAssertTrue(lines[1].contains(": Bird; Probably a keel-billed toucan"), lines[1])
+        XCTAssertTrue(lines[2].contains(": Possible bird; Possibly a kind of gull"), lines[2])
+    }
+
     func testWordingOfTheLogStates() {
         XCTAssertEqual(WildlifeLog.identifyingLine(done: 3, total: 20), "Identifying species: 3 of 20")
         XCTAssertEqual(WildlifeLog.identifyingLine(done: 30, total: 20), "Identifying species: 20 of 20")
