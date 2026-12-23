@@ -12,7 +12,7 @@ enum DJIDatalinkError: LocalizedError {
         case .timeout(let step):
             return "Timed out while \(step)."
         case .noHandshake:
-            return "The camera did not answer on its Wi-Fi datalink (UDP 9004). Check that this \(DeviceWords.word) is on the camera's Wi-Fi and that Local Network access is allowed for this app (Settings > Privacy & Security > Local Network)."
+            return "The camera did not answer on its Wi-Fi datalink (UDP 9004). Check that this \(DeviceWords.word) is on the camera's Wi-Fi. Local Network access may be off for this app: turn it on in Settings \u{203A} Privacy & Security \u{203A} Local Network."
         case .notOpen:
             return "The Wi-Fi session with the camera is not open."
         case .listUnanswered:
