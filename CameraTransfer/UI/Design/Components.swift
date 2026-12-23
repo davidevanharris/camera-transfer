@@ -190,12 +190,18 @@ extension CardHeader where Trailing == EmptyView {
 // MARK: - Buttons
 
 /// Full-width (or hugging) capsule button. `.primary` is the one tinted action of a view;
-/// `.secondary` is neutral; `.destructive` is red text on the neutral fill.
+/// `.secondary` is neutral; `.tinted` is the accent on a light accent fill (a second action that still
+/// reads as tappable beside the primary); `.destructive` is red text on the neutral fill.
 struct DSButtonStyle: ButtonStyle {
-    enum Kind { case primary, secondary, destructive }
+    enum Kind { case primary, secondary, tinted, destructive }
     var kind: Kind = .primary
     var fullWidth = true
     var compact = false
+    /// Padding beside the label (nil: the default for the size). Bottom-bar pairs use less so a label fits a
+    /// narrower button on one line.
+    var labelPadding: CGFloat? = nil
+    /// Minimum height (nil: 50, or 44 when compact). Bottom bars grow it with the text size.
+    var minHeight: CGFloat? = nil
 
     @Environment(\.isEnabled) private var isEnabled
 
@@ -208,9 +214,9 @@ struct DSButtonStyle: ButtonStyle {
             .fixedSize(horizontal: false, vertical: true)
             .multilineTextAlignment(.center)
             .foregroundStyle(foreground)
-            .padding(.horizontal, compact ? Spacing.l : Spacing.xl)
+            .padding(.horizontal, labelPadding ?? (compact ? Spacing.l : Spacing.xl))
             .padding(.vertical, compact ? Spacing.s : Spacing.m)
-            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: compact ? HitTarget.minimum : 50)
+            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: minHeight ?? (compact ? HitTarget.minimum : 50))
             .background(background, in: Capsule())
             .contentShape(Capsule())
             .opacity(configuration.isPressed ? 0.75 : 1)
@@ -223,6 +229,7 @@ struct DSButtonStyle: ButtonStyle {
         switch kind {
         case .primary: return .white
         case .secondary: return .primary
+        case .tinted: return .accentColor
         case .destructive: return .dsDanger
         }
     }
@@ -231,6 +238,7 @@ struct DSButtonStyle: ButtonStyle {
         guard isEnabled else { return .dsFill }
         switch kind {
         case .primary: return .accentColor
+        case .tinted: return Color.accentColor.opacity(0.16)
         case .secondary, .destructive: return .dsFill
         }
     }

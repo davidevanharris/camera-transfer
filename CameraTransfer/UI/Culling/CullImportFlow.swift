@@ -596,19 +596,18 @@ struct CullImportPlanSheet: View {
                     Button("Cancel") { dismiss() }
                 }
             }
-            .safeAreaInset(edge: .bottom) {
-                Button {
-                    flow.importPlanned()
-                } label: {
-                    Text(CullImportWording.importButton(count: flow.plannedCount))
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 50)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                BottomActionBar {
+                    Button {
+                        flow.importPlanned()
+                    } label: {
+                        Text(CullImportWording.importButton(count: flow.plannedCount))
+                            .font(.headline)
+                    }
+                    .buttonStyle(.dsPrimary)
+                    .frame(maxWidth: CGFloat(BottomActionPairLayout.maxWidth))
+                    .disabled(flow.plannedCount == 0)
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(flow.plannedCount == 0)
-                .padding(.horizontal)
-                .padding(.vertical, 8)
-                .background(.bar)
             }
         }
         .presentationDetents([.medium, .large])

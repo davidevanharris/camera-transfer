@@ -89,3 +89,77 @@ struct BottomActionInlineSection<Content: View>: View {
         }
     }
 }
+
+/// One action of a `BottomActionPair`.
+struct BottomPairAction {
+    let title: String
+    var symbol: String? = nil
+    var isEnabled = true
+    var accessibilityHint: String? = nil
+    let action: () -> Void
+}
+
+/// The bar's main action and a second one (Cull's Review and Finish…), as `BottomActionPairLayout` decides:
+/// side by side with the main one about two thirds wide, stacked when the labels would not fit, or the main
+/// one alone at the largest text sizes (the screen then offers the second in its menu). Standard 50 pt
+/// controls growing with the text, the same capsule as every other button in the app, capped in width on
+/// iPad. Put it in a `BottomActionBar` (solid backing, content inset).
+struct BottomActionPair: View {
+    let primary: BottomPairAction
+    let secondary: BottomPairAction?
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// The bar's measured width (before the first layout: a phone's).
+    @State private var width: CGFloat = 343
+
+    var body: some View {
+        let index = typeSize.layoutIndex
+        let arrangement = BottomActionPairLayout.arrangement(primary: primary.title, primaryHasSymbol: primary.symbol != nil,
+                                                             secondary: secondary?.title, available: Double(width),
+                                                             sizeIndex: index)
+        let height = CGFloat(BottomActionPairLayout.height(sizeIndex: index))
+        Group {
+            switch arrangement {
+            case .sideBySide(let primaryWidth, let secondaryWidth):
+                HStack(spacing: CGFloat(BottomActionPairLayout.spacing)) {
+                    button(primary, kind: .primary, height: height).frame(width: CGFloat(primaryWidth))
+                    if let secondary {
+                        button(secondary, kind: .tinted, height: height).frame(width: CGFloat(secondaryWidth))
+                    }
+                }
+            case .stacked:
+                VStack(spacing: Spacing.s) {
+                    button(primary, kind: .primary, height: height)
+                    if let secondary { button(secondary, kind: .tinted, height: height) }
+                }
+            case .primaryOnly:
+                button(primary, kind: .primary, height: height)
+            }
+        }
+        .frame(maxWidth: CGFloat(BottomActionPairLayout.maxWidth))
+        .frame(maxWidth: .infinity)
+        .background {
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear { width = proxy.size.width }
+                    .onChange(of: proxy.size.width) { _, new in width = new }
+            }
+        }
+    }
+
+    private func button(_ item: BottomPairAction, kind: DSButtonStyle.Kind, height: CGFloat) -> some View {
+        Button(action: item.action) {
+            Group {
+                if let symbol = item.symbol {
+                    Label(item.title, systemImage: symbol)
+                } else {
+                    Text(item.title)
+                }
+            }
+            .font(.headline)
+            .lineLimit(1)
+        }
+        .buttonStyle(DSButtonStyle(kind: kind, labelPadding: CGFloat(BottomActionPairLayout.labelPadding), minHeight: height))
+        .disabled(!item.isEnabled)
+        .accessibilityHint(item.accessibilityHint ?? "")
+    }
+}

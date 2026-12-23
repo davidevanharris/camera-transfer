@@ -49,11 +49,13 @@ struct PlainErrorCard: View {
 /// "Estimating…" until the rate settles, then one figure.
 struct TimeEstimateText: View {
     let estimate: TimeEstimate
+    /// In the label colour (a card where secondary grey would be under 4.5:1).
+    var emphasized = false
 
     var body: some View {
         Text(estimate.text)
             .font(.footnote.monospacedDigit())
-            .foregroundStyle(.secondary)
+            .foregroundStyle(emphasized ? HierarchicalShapeStyle.primary : .secondary)
             .contentTransition(.identity)
     }
 }

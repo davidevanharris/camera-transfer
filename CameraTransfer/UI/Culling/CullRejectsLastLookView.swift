@@ -109,7 +109,10 @@ struct CullRejectsLastLookView: View {
 
     private func card(_ entry: CullRejectsReview.Entry) -> some View {
         let kept = model.decision(entry.id) != .reject
-        return HStack(spacing: 12) {
+        // At the accessibility sizes the reason and Keep go under the photo, at full width ("Ke…" otherwise).
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                                                  : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
             Button {
                 viewing = GroupCompositeTarget(id: entry.id)
             } label: {
@@ -129,9 +132,10 @@ struct CullRejectsLastLookView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Spacer(minLength: 0)
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
             keepButton(entry, kept: kept)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 20))
     }
@@ -173,6 +177,7 @@ struct CullRejectsLastLookView: View {
             Label(kept ? "Kept" : "Keep", systemImage: kept ? "checkmark" : "arrow.uturn.up")
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
+                .fixedSize()
                 .frame(minWidth: 72, minHeight: 44)
         }
         .buttonStyle(.bordered)
@@ -201,10 +206,10 @@ struct CullRejectsLastLookView: View {
             } label: {
                 Label(action.title(stillRejected), systemImage: action.deletes ? "trash" : "folder")
                     .font(.headline)
-                    .foregroundStyle(action.deletes ? Color.red : Color.primary)
-                    .frame(maxWidth: .infinity, minHeight: 50)
             }
-            .buttonStyle(.bordered)
+            // The app's standard 50 pt capsule (a system bordered button around a 50 pt label was about 64 pt).
+            .buttonStyle(DSButtonStyle(kind: action.deletes ? .destructive : .secondary))
+            .frame(maxWidth: CGFloat(BottomActionPairLayout.maxWidth))
             .disabled(stillRejected == 0)
             Button("Keep Them for Now") { onCancel() }
                 .font(.body)

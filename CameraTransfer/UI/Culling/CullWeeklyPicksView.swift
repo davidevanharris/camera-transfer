@@ -64,20 +64,19 @@ struct CullWeeklyPicksView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { CloseButton { dismiss() } }
             }
-            .safeAreaInset(edge: .bottom) {
+            .safeAreaInset(edge: .bottom, spacing: 0) {
                 if !picks.isEmpty {
-                    Button {
-                        shareTarget = CullShareTarget(ids: chosen)
-                    } label: {
-                        Label("Add \(chosen.count) to Shared Album\u{2026}", systemImage: "rectangle.stack")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 50)
+                    BottomActionBar {
+                        Button {
+                            shareTarget = CullShareTarget(ids: chosen)
+                        } label: {
+                            Label("Add \(chosen.count) to Shared Album\u{2026}", systemImage: "rectangle.stack")
+                                .font(.headline)
+                        }
+                        .buttonStyle(.dsPrimary)
+                        .frame(maxWidth: CGFloat(BottomActionPairLayout.maxWidth))
+                        .disabled(chosen.isEmpty)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(chosen.isEmpty)
-                    .padding(.horizontal)
-                    .padding(.vertical, 10)
-                    .background(.bar)
                 }
             }
             .sheet(item: $shareTarget) { target in
