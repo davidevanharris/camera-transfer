@@ -32,7 +32,7 @@ struct SettingsEntry: Identifiable, Equatable, Sendable {
 /// Settings pages a search result can open (mirrors `SettingsRoute` without the UI).
 enum SettingsPage: String, Sendable {
     case privacy, photoSafety, photosAccess, rawPairing, culling, sonyReceiver, downloadHistory
-    case diagnostics, firmware, supportedCameras, advanced, privacyOffline, autoTransfer
+    case diagnostics, firmware, supportedCameras, advanced, privacyOffline, autoTransfer, importDefaults
 }
 
 enum SettingsCatalog {
@@ -44,6 +44,7 @@ enum SettingsCatalog {
     static let shortcuts = "shortcuts"
     static let appearance = "appearance"
     static let whatsNew = "whatsNew"
+    static let importDefaults = "importDefaults"
 
     static let entries: [SettingsEntry] = [
         SettingsEntry(id: "privacy", title: "Privacy & Offline Use",
@@ -58,6 +59,10 @@ enum SettingsCatalog {
         SettingsEntry(id: appearance, title: "Appearance",
                       explanation: "Match the system, or always light or dark. Cull's review stays dark.",
                       group: .appearance, place: .inline, keywords: ["dark mode", "light", "theme", "look", "colour", "color"]),
+        SettingsEntry(id: importDefaults, title: "Import Defaults",
+                      explanation: "What a new card starts with: what to copy, videos and where it goes.",
+                      group: .importAndCull, place: .page(.importDefaults),
+                      keywords: ["new card", "default", "raw", "jpeg", "videos", "destination", "folder", "new photos only", "options"]),
         SettingsEntry(id: autoTransfer, title: "Auto-Transfer",
                       explanation: "Adds each new shot's JPEG to Photos while this app is open.",
                       group: .importAndCull, place: .page(.autoTransfer), keywords: ["automatic", "battery", "jpeg", "wifi"]),
