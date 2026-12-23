@@ -33,6 +33,16 @@ final class CameraBrowserViewModel: AutoTransferHost {
         case newOnly = "New only"
 
         var id: String { rawValue }
+
+        /// The one kind of file this filter shows (and Import then takes), if any.
+        var kind: FileKind? {
+            switch self {
+            case .jpeg: return .jpeg
+            case .raw: return .raw
+            case .video: return .video
+            case .all, .newOnly: return nil
+            }
+        }
     }
 
     let camera: CameraModel
@@ -62,6 +72,16 @@ final class CameraBrowserViewModel: AutoTransferHost {
     var completedCount = 0
     var totalCount = 0
     var downloadErrors: [String] = []
+    /// Not problems: pairs in Photos whose RAW check is still to come after the download ended.
+    var downloadNotes: [String] = []
+    /// "About 12 min left" while a download runs (nil when none runs).
+    var timeLeftText: String?
+    /// Time left of the running download (by bytes; see `WirelessDownloadEstimate`).
+    @ObservationIgnored private var downloadEstimate: WirelessDownloadEstimate?
+    @ObservationIgnored private var estimateTicker: Task<Void, Never>?
+    /// Speed measured in this session (bytes per second), for the next estimate before Import.
+    var sessionBytesPerSecond: Double?
+    @ObservationIgnored var speedMemory = WirelessSpeedMemory()
     var statusMessage: String?
     /// What the current download is doing ("Downloading and adding to Photos").
     var progressVerb = "Downloading"
@@ -151,6 +171,45 @@ final class CameraBrowserViewModel: AutoTransferHost {
     /// from this app's copy, never downloaded again).
     var newPhotos: [RemotePhoto] {
         photos.filter { !isDownloaded($0) && !isWaitingForPhotos($0) && !rejectedEarlierIDs.contains($0.id) }
+    }
+
+    /// What "Import N" takes when nothing is selected: the new files, or only the new files of the
+    /// kind the filter shows (JPEG only: the RAWs stay on the camera, still new).
+    var importCandidates: [RemotePhoto] {
+        guard let kind = filter.kind else { return newPhotos }
+        return newPhotos.filter { $0.kind == kind }
+    }
+
+    /// The files Import would take now (the selection while selecting).
+    var filesToImport: [RemotePhoto] {
+        isSelecting ? photos.filter { selection.contains($0.id) && !isWaitingForPhotos($0) } : importCandidates
+    }
+
+    /// Speed for estimates before Import: this session's, else the last one measured with this camera
+    /// model, else a slow default.
+    var plannedBytesPerSecond: Double {
+        sessionBytesPerSecond ?? speedMemory.bytesPerSecond(camera) ?? WirelessImportPlanText.defaultBytesPerSecond
+    }
+
+    /// "436 files · 9.8 GB · about 25 min" and, with RAW+JPEG pairs, "JPEG only: 2.1 GB · about 5 min.
+    /// RAWs stay on the camera."
+    func importPlan(for files: [RemotePhoto]) -> (line: String?, jpegOnly: String?) {
+        guard !files.isEmpty else { return (nil, nil) }
+        let sizes = WirelessSizeGuess(listed: photos, remembered: speedMemory.sizes(camera))
+        let rate = plannedBytesPerSecond
+        let all = WirelessImportPlanText.cost(of: files, sizes: sizes, bytesPerSecond: rate)
+        var jpegLine: String?
+        if let jpegs = WirelessImportPlanText.jpegOnly(of: files) {
+            let cost = WirelessImportPlanText.cost(of: jpegs, sizes: sizes, bytesPerSecond: rate)
+            jpegLine = WirelessImportPlanText.jpegOnlyLine(all: all, jpegOnly: cost)
+        }
+        return (WirelessImportPlanText.line(all), jpegLine)
+    }
+
+    /// While the filter limits Import to one kind: what stays on the camera.
+    var importLimitedLine: String? {
+        guard !isSelecting, let kind = filter.kind else { return nil }
+        return WirelessImportPlanText.limitedLine(kind: kind, left: newPhotos.count - importCandidates.count)
     }
 
     /// Not downloaded and rejected in Cull earlier (still downloadable by selecting them).
@@ -707,7 +766,43 @@ final class CameraBrowserViewModel: AutoTransferHost {
     /// Downloads everything new; files downloaded before but not in Photos yet are finished from
     /// this app's copies first (never skipped, never downloaded twice).
     func downloadAllNew() {
-        startDownloads(newPhotos)
+        startDownloads(importCandidates)
+    }
+
+    // MARK: Time left
+
+    /// The app left or came back to the screen: time in the background does not count for the speed.
+    func setDownloadInForeground(_ active: Bool) {
+        guard isDownloading, downloadEstimate != nil else { return }
+        if active { downloadEstimate?.resume(at: Date()) } else { downloadEstimate?.pause(at: Date()) }
+        publishTimeLeft()
+    }
+
+    private func estimateProgress(file id: String, fraction: Double) {
+        downloadEstimate?.progress(file: id, fraction: fraction, at: Date())
+        publishTimeLeft()
+    }
+
+    private func estimateFinished(file id: String, bytes: Double) {
+        downloadEstimate?.finished(file: id, bytes: bytes, at: Date())
+        publishTimeLeft()
+    }
+
+    private func publishTimeLeft() {
+        let text = downloadEstimate?.text
+        if text != timeLeftText { timeLeftText = text }
+    }
+
+    /// The download ended: keep its speed for the next estimate (this session and this camera model).
+    private func endEstimate() {
+        estimateTicker?.cancel()
+        estimateTicker = nil
+        if let estimate = downloadEstimate {
+            if let rate = estimate.measuredRate { sessionBytesPerSecond = rate }
+            speedMemory.remember(camera, bytesPerSecond: estimate.measuredRate, sizes: estimate.sizes.downloadedAverage)
+        }
+        downloadEstimate = nil
+        timeLeftText = nil
     }
 
     func cancelDownloads() {
@@ -770,6 +865,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
         currentFileProgress = 0
         currentFileName = nil
         downloadErrors = []
+        downloadNotes = []
         statusMessage = nil
         lastSession = nil
         lastSessionVideosAdded = false
@@ -784,6 +880,18 @@ final class CameraBrowserViewModel: AutoTransferHost {
         let transfer = self.transfer
         // Until iOS ends the background time, a locked phone keeps downloading; then it pauses cleanly.
         downloadBackground.begin("CameraTransfer.\(camera.rawValue).download")
+        downloadEstimate = WirelessDownloadEstimate(files: items, listed: photos, remembered: speedMemory.sizes(camera))
+        if UIApplication.shared.applicationState != .active { downloadEstimate?.pause(at: Date()) }
+        timeLeftText = downloadEstimate?.text
+        // Now and then without progress too, so a stalled camera does not leave a figure counting down.
+        estimateTicker = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                guard let self, !Task.isCancelled else { return }
+                self.downloadEstimate?.tick(at: Date())
+                self.publishTimeLeft()
+            }
+        }
 
         downloadTask = Task {
             if hasPending { self.progressVerb = "Adding earlier downloads to Photos" }
@@ -793,8 +901,11 @@ final class CameraBrowserViewModel: AutoTransferHost {
                     try await client.download(photo, to: destination, progress: { [weak self] fraction in
                         Task { @MainActor in
                             self?.currentFileProgress = fraction
+                            self?.estimateProgress(file: photo.id, fraction: fraction)
                         }
                     })
+                    let size = (try? FileManager.default.attributesOfItem(atPath: destination.path)[.size] as? NSNumber)?.doubleValue ?? 0
+                    await MainActor.run { self.estimateFinished(file: photo.id, bytes: size) }
                 },
                 pendingFinished: { self.refreshDeliveryState() },
                 willStart: { unit in
@@ -803,22 +914,36 @@ final class CameraBrowserViewModel: AutoTransferHost {
                     self.progressVerb = WirelessDestination.progressVerb(destination: plan.destination, goesToPhotos: plan.goesToPhotos(unit))
                 },
                 didFinish: { unit, result in
+                    // A pair whose RAW check is still to come is in Photos: not a problem (checked when
+                    // the download ends).
+                    if let row = WirelessProblemWording.row(result) { self.downloadErrors.append(row) }
                     switch result.outcome {
-                    case .downloadFailed(let reason):
-                        self.downloadErrors.append("\(result.name): \(reason)")
-                    case .waitingForPhotos(let reason):
-                        self.downloadErrors.append("\(result.name): downloaded, but not in Photos yet (kept in this app): \(reason)")
                     case .inPhotos, .keptInApp:
                         for file in unit.files { self.selection.remove(file.id) }
-                    case .cancelled:
+                    case .waitingForPhotos where result.isRAWCheckPending:
+                        for file in unit.files { self.selection.remove(file.id) }
+                    case .downloadFailed, .waitingForPhotos, .cancelled:
                         break
                     }
+                    self.downloadEstimate?.dropped(files: unit.files.map(\.id), at: Date())
                     if let note = result.note { self.downloadErrors.append(note) }
                     self.refreshDeliveryState()
                     self.completedCount += unit.files.count
                     self.currentFileProgress = 0
                     LiveActivityKeepAwake.report(.wirelessDownload, done: self.completedCount, total: self.totalCount, phase: self.currentFileName)
                 })
+            self.endEstimate()
+            // The end-of-download RAW check: a pair it could not confirm says why; one it could not
+            // run yet is a note, not a problem.
+            for result in session.results where result.isPair {
+                if case .waitingForPhotos = result.outcome, !result.isRAWCheckPending,
+                   let row = WirelessProblemWording.row(result), !self.downloadErrors.contains(row) {
+                    self.downloadErrors.append(row)
+                }
+            }
+            if let note = WirelessProblemWording.checkLater(pairs: session.results.filter(\.isRAWCheckPending).count) {
+                self.downloadNotes = [note]
+            }
             let paused = self.pausedForBackground && session.cancelled
             if !paused { self.pausedForBackground = false }
             session.pausedForBackground = paused
