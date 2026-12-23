@@ -228,13 +228,26 @@ final class CameraBrowserViewModel: AutoTransferHost {
     /// Ricoh: Bluetooth wake -> join -> ping -> list. OM-3: ping -> list (Wi-Fi joined manually).
     /// DJI: Bluetooth pairing/wake -> Wi-Fi credentials -> join -> datalink -> list (experimental).
     func connect() {
+        if autoTransfer.isRunning { return whenCameraIsFree(for: .connect) { [weak self] in self?.connect() } }
         guard !isBusy else { return }
-        startConnect(useBluetooth: camera == .ricoh || camera == .djiAction6)
+        let useBluetooth = camera == .ricoh || camera == .djiAction6
+        // Ricoh and DJI join the camera's Wi-Fi themselves: on a call, ask once first (CameraWiFiJoinGate).
+        guard useBluetooth && !isConnected else { return startConnect(useBluetooth: useBluetooth) }
+        askToJoinCameraWiFi(.person) { [weak self] in
+            guard let self, !self.isBusy else { return }
+            self.startConnect(useBluetooth: useBluetooth)
+        }
     }
 
     /// Joins the Wi-Fi from a decoded camera QR code (OM System), then connects. Falls back to the
     /// manual-join card if iOS cannot join automatically.
     func joinFromQRCode(_ credentials: CameraQRCredentials) {
+        if autoTransfer.isRunning { return whenCameraIsFree(for: .connect) { [weak self] in self?.joinFromQRCode(credentials) } }
+        guard !isBusy else { return }
+        askToJoinCameraWiFi(.person) { [weak self] in self?.joinFromQRCodeNow(credentials) }
+    }
+
+    private func joinFromQRCodeNow(_ credentials: CameraQRCredentials) {
         guard !isBusy else { return }
         connection = .connecting
         appendLog("Joining \"\(credentials.ssid)\" from the camera's QR code (\(credentials.format))")
@@ -257,6 +270,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
 
     /// Skips Bluetooth (the phone is already on the camera's Wi-Fi, or testing with the mock server).
     func connectWithoutBluetooth() {
+        if autoTransfer.isRunning { return whenCameraIsFree(for: .connect) { [weak self] in self?.connectWithoutBluetooth() } }
         guard !isBusy || connection == .connecting else { return }
         startConnect(useBluetooth: false)
     }
@@ -545,21 +559,143 @@ final class CameraBrowserViewModel: AutoTransferHost {
 
     // MARK: Auto-transfer
 
+    /// The person's own connection is open or opening, or their import runs: the camera is theirs for
+    /// this visit, and Auto-Transfer does not start by itself.
+    var userHasCamera: Bool {
+        isConnected || connection == .connecting || isDownloading
+    }
+
+    /// Where Auto-Transfer stands, as the person sees it.
+    var autoTransferState: AutoTransferState {
+        autoTransfer.state(userHasCamera: userHasCamera)
+    }
+
     /// Called when the app becomes active or the auto mode changes.
     func appBecameActive() {
         if pausedForBackground {
             if !isDownloading { resumeAfterBackground() }
             return
         }
-        guard AutoTransferSettings.mode() != .manual, !isDownloading, connection != .connecting else { return }
-        if camera == .ricoh && !RicohBLE.shared.isPaired { return }
-        if camera == .djiAction6 && !DJIIdentityStore.isMediaPaired() { return }
-        autoTransfer.start(trigger: "app opened")
+        startAutoTransferByItself(.appOpened)
     }
 
     func startAutoTransfer() {
         guard !isDownloading, connection != .connecting else { return }
-        autoTransfer.start(trigger: "manual start")
+        let start: () -> Void = { [weak self] in
+            guard let self, !self.isDownloading, self.connection != .connecting else { return }
+            self.clearStaleFailure()
+            self.autoTransfer.start(trigger: "manual start")
+        }
+        if autoTransferJoinsWiFi && !isConnected {
+            askToJoinCameraWiFi(.person, start)
+        } else {
+            start()
+        }
+    }
+
+    // MARK: Joining the camera's Wi-Fi (CameraWiFiJoinGate)
+
+    /// The question on the camera page and Import home before this device leaves its usual Wi-Fi for
+    /// the camera's; nil when nothing is being asked.
+    var joinPrompt: CameraWiFiJoinGate.Prompt?
+    /// Who the open question is for.
+    @ObservationIgnored private var joinRequester: CameraWiFiJoinRequester = .person
+    @ObservationIgnored private var joinAction: (() -> Void)?
+    /// "Not Now" or "Wait" to an automatic question: no new automatic question until the person asks
+    /// or the camera is next switched on.
+    @ObservationIgnored private(set) var declinedAutomaticJoin = false
+    /// A join (automatic or the person's) failed since the person last asked: nothing is tried again
+    /// by itself (`CameraWiFiJoinGate.mayTryByItself`).
+    private(set) var joinFailedUntilAsked = false
+    /// Whether the Import tab (camera pages, Import home) is on show; set by `AppModel`.
+    @ObservationIgnored var isOnScreen: () -> Bool = { true }
+
+    /// Ricoh and DJI join the camera's Wi-Fi themselves (over Bluetooth); the others are joined in iOS
+    /// Settings by the person.
+    private var autoTransferJoinsWiFi: Bool {
+        camera == .ricoh || camera == .djiAction6
+    }
+
+    /// Runs `action` (which joins the camera's Wi-Fi) now if the gate allows; otherwise asks first and
+    /// runs it only on "Join and Copy" / "Join Anyway".
+    func askToJoinCameraWiFi(_ requester: CameraWiFiJoinRequester, _ action: @escaping () -> Void) {
+        if requester == .person {
+            declinedAutomaticJoin = false
+            joinFailedUntilAsked = false
+        }
+        let usage = CameraWiFiUsageProbe.current()
+        let decision = CameraWiFiJoinGate.decide(requester: requester, usage: usage,
+                                                 askBeforeJoining: CameraWiFiJoinGate.askBeforeJoining())
+        guard let prompt = CameraWiFiJoinGate.prompt(decision: decision, camera: camera.displayName,
+                                                     device: DeviceWords.word, usage: usage) else {
+            joinPrompt = nil
+            joinAction = nil
+            return action()
+        }
+        appendLog("Asking before joining the camera's Wi-Fi (\(requester == .person ? "asked" : "automatic"), call \(usage.callActive), other sound \(usage.otherAudio)).")
+        joinRequester = requester
+        joinAction = action
+        joinPrompt = prompt
+    }
+
+    /// The answer to `joinPrompt`: join (Join and Copy, Join Anyway) or not (Not Now, Wait).
+    func answerJoinPrompt(join: Bool) {
+        let action = joinAction
+        joinPrompt = nil
+        joinAction = nil
+        if join {
+            action?()
+        } else if joinRequester == .automatic {
+            declinedAutomaticJoin = true
+        }
+    }
+
+    /// The person asked for the camera (Connect, Import): Auto-Transfer stops after the file in flight
+    /// (never in the middle of one), then `action` runs. At once when Auto-Transfer is not running.
+    func whenCameraIsFree(for purpose: AutoTransferYieldPurpose, _ action: @escaping () -> Void) {
+        if autoTransfer.isRunning {
+            appendLog("Auto-Transfer stops after the current file: the person asked to \(purpose == .connect ? "connect" : "import").")
+        }
+        autoTransfer.yield(for: purpose, then: action)
+    }
+
+    private var cameraReadyForAutoTransfer: Bool {
+        if camera == .ricoh { return RicohBLE.shared.isPaired }
+        if camera == .djiAction6 { return DJIIdentityStore.isMediaPaired() }
+        return true
+    }
+
+    private func startAutoTransferByItself(_ trigger: CameraWiFiAutoTrigger) {
+        guard AutoTransferStartRule.mayStartByItself(mode: AutoTransferSettings.mode(),
+                                                     cameraReady: cameraReadyForAutoTransfer,
+                                                     userHasCamera: userHasCamera) else { return }
+        let label = trigger == .cameraWoke ? "camera switched on" : "app opened"
+        let start: () -> Void = { [weak self] in
+            guard let self, AutoTransferSettings.mode() != .manual, !self.userHasCamera else { return }
+            self.clearStaleFailure()
+            self.autoTransfer.start(trigger: label)
+        }
+        // Still running (winding down for the background): it is on the camera's Wi-Fi already and
+        // goes on. The others' Wi-Fi was joined by the person in iOS Settings: nothing to ask.
+        guard autoTransferJoinsWiFi && !autoTransfer.isRunning else { return start() }
+        // Never joins the camera's Wi-Fi silently: asks (unless turned off and nothing seems in use),
+        // and after "Not Now" waits for the person or the camera's next switch-on.
+        // After a failed join: not again until the person taps (each failure shows an iOS alert, and that
+        // alert's own inactive → active used to start the next try). Never from another tab or screen.
+        guard CameraWiFiJoinGate.mayTryByItself(trigger: trigger, declined: declinedAutomaticJoin,
+                                                failedUntilAsked: joinFailedUntilAsked || connectionFailed,
+                                                onScreen: isOnScreen()) else { return }
+        if trigger == .cameraWoke { declinedAutomaticJoin = false }
+        if joinPrompt != nil { return }
+        askToJoinCameraWiFi(.automatic, start)
+    }
+
+    /// An old "Couldn't connect" of the person's own attempt is not shown under a running Auto-Transfer.
+    private func clearStaleFailure() {
+        if case .failed = connection {
+            connection = .idle
+            failureMayBeLocalNetwork = false
+        }
     }
 
     private func listenForRicohPowerOn() {
@@ -569,9 +705,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
                 guard let self else { break }
                 if poweredOn && UIApplication.shared.applicationState == .active {
                     self.appendLog("Camera switched on (Bluetooth notification)")
-                    if AutoTransferSettings.mode() != .manual && !self.isDownloading && self.connection != .connecting {
-                        self.autoTransfer.start(trigger: "camera switched on")
-                    }
+                    self.startAutoTransferByItself(.cameraWoke)
                 }
             }
         }
@@ -624,6 +758,24 @@ final class CameraBrowserViewModel: AutoTransferHost {
             await finishing.finishSession()
             if camera == .ricoh { await RicohBLE.shared.stopWiFi() }
         }
+    }
+
+    func autoTransferCouldNotReachCamera() {
+        joinFailedUntilAsked = true
+        appendLog("Auto-Transfer could not reach the camera: no new attempt until you tap Try Again.")
+    }
+
+    /// The quiet "Couldn't join the camera's Wi-Fi" line with Try Again (camera page, Import home).
+    var showsJoinFailure: Bool {
+        joinFailedUntilAsked && joinPrompt == nil && !autoTransfer.isRunning && !userHasCamera
+            && AutoTransferSettings.mode() != .manual
+    }
+
+    /// The person's own connect failed: Auto-Transfer does not try by itself either.
+    private var connectionFailed: Bool {
+        if case .failed = connection { return true }
+        if case .needsManualJoin = connection { return true }
+        return false
     }
 
     func autoTransferDidSave(_ photo: RemotePhoto) {

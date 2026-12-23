@@ -86,10 +86,13 @@ protocol AutoTransferHost: AnyObject {
     func autoTransferDidSave(_ photo: RemotePhoto)
     /// Called with every device-info answer read during auto-transfer (battery refresh).
     func autoTransferDidReadInfo(_ info: CameraDeviceInfo)
+    /// The camera could not be reached (wake or Wi-Fi join failed): nothing is tried again by itself.
+    func autoTransferCouldNotReachCamera()
 }
 
 extension AutoTransferHost {
     func autoTransferDidReadInfo(_ info: CameraDeviceInfo) {}
+    func autoTransferCouldNotReachCamera() {}
 }
 
 /// Polls a camera for new shots and sends their full-size JPEGs to Photos (add-only) while the
@@ -98,20 +101,31 @@ extension AutoTransferHost {
 @MainActor
 @Observable
 final class AutoTransferCoordinator {
+    /// Facts only; the words are `AutoTransferWording`'s.
     enum Phase: Equatable {
         case idle
-        case preparing(String)
+        case connecting
+        /// The camera stopped answering; trying again.
+        case retrying
         case polling
         case transferring(String)
+        /// Held back by the battery rule (the policy's own sentence).
         case paused(String)
-        case failed(String)
-        case stopped(String)
+        case failed(AutoTransferFailure)
+        case stopped(AutoTransferStopReason)
     }
 
     let camera: CameraModel
     private(set) var phase: Phase = .idle
     private(set) var isRunning = false
+    /// New JPEGs added to Photos (this app session).
     private(set) var transferredCount = 0
+    /// New JPEGs kept in this app only, because that is the chosen destination (this app session).
+    private(set) var keptInAppCount = 0
+    /// Making way for the person's own Connect or Import: stops after the file in flight.
+    private(set) var yielding: AutoTransferYieldPurpose?
+    /// Where the photos of the current (or last) run go.
+    private(set) var destination: WirelessDestination = .photos
     private(set) var lastError: String?
 
     @ObservationIgnored weak var host: AutoTransferHost?
@@ -131,6 +145,10 @@ final class AutoTransferCoordinator {
     @ObservationIgnored private var pausedForBackground = false
     /// The app came back while a paused (or pausing) run was still ending: start again when it has.
     @ObservationIgnored private var restartTrigger: String?
+    /// A file is being copied (or an earlier one finished into Photos): making way waits for it.
+    @ObservationIgnored private var fileInFlight = false
+    /// What runs once the run has made way (the person's Connect or Import).
+    @ObservationIgnored private var afterYield: (() -> Void)?
 
     private static let pollInterval: UInt64 = 3_000_000_000
     private static let maxConsecutiveFailures = 5
@@ -145,16 +163,11 @@ final class AutoTransferCoordinator {
         }
     }
 
-    var statusText: String {
-        switch phase {
-        case .idle: return "Auto-Transfer idle."
-        case .preparing(let step): return step
-        case .polling: return "Watching for new shots... (\(transferredCount) added to Photos)"
-        case .transferring(let name): return "Downloading \(name) and adding it to Photos..."
-        case .paused(let reason): return reason
-        case .failed(let message): return message
-        case .stopped(let message): return message
-        }
+    /// The state as the person sees it (`AutoTransferWording`).
+    func state(userHasCamera: Bool, mode: AutoTransferMode = AutoTransferSettings.mode()) -> AutoTransferState {
+        AutoTransferWording.state(.init(mode: mode, isRunning: isRunning, phase: phase, yielding: yielding,
+                                        userHasCamera: userHasCamera, destination: destination,
+                                        addedToPhotos: transferredCount, keptInApp: keptInAppCount))
     }
 
     func start(trigger: String) {
@@ -173,19 +186,38 @@ final class AutoTransferCoordinator {
         restartTrigger = nil
         stopAfterCurrent = false
         lastError = nil
-        phase = .preparing("Starting auto-transfer (\(trigger))...")
+        yielding = nil
+        afterYield = nil
+        destination = AutoTransferDestination.resolve(WirelessDestination.current())
+        phase = .connecting
         task = Task { [weak self] in
             await self?.run()
         }
     }
 
-    func stop(_ message: String = "Auto-Transfer stopped.") {
+    func stop(_ reason: AutoTransferStopReason = .byYou) {
         restartTrigger = nil
         pausedForBackground = false
         task?.cancel()
         task = nil
         if isRunning {
-            phase = .stopped(message)
+            phase = .stopped(reason)
+        }
+    }
+
+    /// The person asked for the camera (Connect or Import): stop after the file in flight, never in the
+    /// middle of one, then run `action`. Runs `action` at once when nothing is running. Asking again
+    /// while it makes way replaces the action (one Import, not two).
+    func yield(for purpose: AutoTransferYieldPurpose, then action: @escaping () -> Void) {
+        guard isRunning else {
+            action()
+            return
+        }
+        yielding = purpose
+        afterYield = action
+        restartTrigger = nil
+        if AutoTransferYieldRule.action(fileInFlight: fileInFlight) == .stopNow {
+            task?.cancel()
         }
     }
 
@@ -199,7 +231,7 @@ final class AutoTransferCoordinator {
     private func pauseForBackground() {
         guard isRunning, !pausedForBackground else { return }
         pausedForBackground = true
-        phase = .stopped("Paused while the app is in the background; it continues when you return.")
+        phase = .stopped(.background)
         task?.cancel()
     }
 
@@ -215,6 +247,7 @@ final class AutoTransferCoordinator {
         defer {
             isRunning = false
             task = nil
+            fileInFlight = false
             background.end()
             if pausedForBackground { session?.pausedForBackground = true }
             recordSession()
@@ -222,7 +255,13 @@ final class AutoTransferCoordinator {
             let paused = pausedForBackground || endedForBackground
             restartTrigger = nil
             pausedForBackground = false
-            if let again, paused {
+            if let action = afterYield {
+                // Made way for the person: their Connect or Import goes on now; no restart.
+                phase = .stopped(.forYou)
+                yielding = nil
+                afterYield = nil
+                action()
+            } else if let again, paused {
                 start(trigger: again)
             }
         }
@@ -237,26 +276,33 @@ final class AutoTransferCoordinator {
 
         let client: CameraClient
         do {
-            phase = .preparing("Connecting to the \(camera.displayName)...")
+            phase = .connecting
             client = try await host.autoTransferPrepareClient()
         } catch {
             if !Task.isCancelled {
-                phase = .failed("Auto-Transfer could not reach the camera: \(CameraError.userMessage(for: error, baseURL: nil))")
+                phase = .failed(.unreachable(CameraError.userMessage(for: error, baseURL: nil)))
+                host.autoTransferCouldNotReachCamera()
             }
+            return
+        }
+        if Task.isCancelled || yielding != nil {
+            await host.autoTransferFinish(client: client)
             return
         }
 
         var info = try? await client.deviceInfo()
         if let info { host.autoTransferDidReadInfo(info) }
         // Downloads of an earlier connection that never reached Photos are finished first.
+        fileInFlight = true
         let earlier = await wireless.finishPending()
+        fileInFlight = false
         session?.results.append(contentsOf: earlier)
         var failures = 0
         var cycle = 0
 
-        polling: while !Task.isCancelled && !stopAfterCurrent {
+        polling: while !Task.isCancelled && !stopAfterCurrent && yielding == nil {
             if AutoTransferSettings.mode() == .manual {
-                phase = .stopped("Auto-Transfer turned off.")
+                phase = .stopped(.turnedOff)
                 break
             }
             if cycle > 0 && cycle % 10 == 0, let fresh = try? await client.deviceInfo() {
@@ -307,7 +353,7 @@ final class AutoTransferCoordinator {
                         return lhs.id < rhs.id
                     }
                 for photo in fresh {
-                    if Task.isCancelled { break polling }
+                    if Task.isCancelled || yielding != nil { break polling }
                     let fileGate = decision(info: info)
                     if !fileGate.allowed {
                         phase = .paused(fileGate.reason)
@@ -315,7 +361,7 @@ final class AutoTransferCoordinator {
                     }
                     phase = .transferring(photo.filename)
                     try await transfer(photo, with: client)
-                    if stopAfterCurrent { break polling }
+                    if stopAfterCurrent || yielding != nil { break polling }
                 }
                 if !fresh.isEmpty, let after = try? await client.deviceInfo() {
                     // Battery after transferring.
@@ -329,10 +375,11 @@ final class AutoTransferCoordinator {
                 failures += 1
                 lastError = CameraError.userMessage(for: error, baseURL: nil)
                 if failures >= AutoTransferCoordinator.maxConsecutiveFailures {
-                    phase = .failed("Auto-Transfer lost the camera. Photos already received are safe. Connect again when the camera is back." + (lastError.map { "\nDetail: \($0)" } ?? ""))
+                    phase = .failed(.lost(lastError ?? ""))
+                    lastError = nil
                     break
                 }
-                phase = .preparing("Camera not answering, retrying (\(failures))...")
+                phase = .retrying
             }
 
             do {
@@ -342,21 +389,26 @@ final class AutoTransferCoordinator {
             }
         }
 
-        if stopAfterCurrent {
+        if stopAfterCurrent && yielding == nil {
             endedForBackground = true
-            phase = .stopped("Paused while the app is in the background. iOS drops the camera Wi-Fi about a minute after the app leaves the foreground.")
+            phase = .stopped(.background)
         }
         await host.autoTransferFinish(client: client)
     }
 
-    /// Downloads the full-size JPEG, checks it, adds it to Photos and reads it back. Only a copy that
-    /// Photos confirmed is deleted from this app (unless "Keep a copy in the app folder" is on); a
-    /// file that did not reach Photos, or cannot be confirmed (add-only access), stays in this app.
+    /// Downloads the full-size JPEG, checks it, and (destination Photos) adds it to Photos and reads it
+    /// back. Only a copy that Photos confirmed is deleted from this app (unless "Keep a copy in the app
+    /// folder" is on); a file that did not reach Photos, or cannot be confirmed (add-only access), stays
+    /// in this app. With the destination "Keep in This App Only" the file stays in this app.
     private func transfer(_ photo: RemotePhoto, with client: CameraClient) async throws {
         background.begin("CameraTransfer.\(camera.rawValue).\(photo.filename)")
-        defer { background.end() }
+        fileInFlight = true
+        defer {
+            fileInFlight = false
+            background.end()
+        }
 
-        let plan = WirelessPlan(destination: .photos, videosToPhotos: true)
+        let plan = WirelessPlan(destination: destination, videosToPhotos: true)
         let result = await wireless.transfer(WirelessUnit(primary: photo, raw: nil), plan: plan) { photo, destination in
             try await client.download(photo, to: destination, progress: { _ in })
         }
@@ -370,6 +422,7 @@ final class AutoTransferCoordinator {
             }
         case .keptInApp:
             host?.autoTransferDidSave(photo)
+            keptInAppCount += 1
         case .waitingForPhotos(let reason):
             lastError = "\(photo.filename) is not in Photos yet (kept in this app): \(reason)"
         case .downloadFailed(let reason):
