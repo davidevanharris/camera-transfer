@@ -24,7 +24,7 @@ struct CollectionsEntrySection: View {
             }
             .buttonStyle(.plain)
             Button { destination = .wildlife } label: {
-                row("Wildlife Log", "bird", "Bursts with possible animals, by general kind.")
+                row("Wildlife Log", "bird", SpeciesSettings.modelInBuild ? "Animals in your bursts, by kind and species." : "Animals in your bursts, by kind.")
             }
             .buttonStyle(.plain)
         } header: {

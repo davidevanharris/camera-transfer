@@ -53,6 +53,12 @@ struct CullBurstState: Identifiable, Hashable {
 protocol SpeciesIdentifying: Sendable {
     var isAvailable: Bool { get }
     func evidenceInBackground(_ image: CGImage, subject: NormRect?, kind: SubjectKind?) async -> SpeciesEvidence?
+    /// Lets the model go (memory was short); it loads again at the next identification.
+    func unloadInBackground()
+}
+
+extension SpeciesIdentifying {
+    func unloadInBackground() {}
 }
 
 extension SpeciesIdentifier: SpeciesIdentifying {}
@@ -186,6 +192,14 @@ final class CullSessionModel {
     /// The species identifier and its setting (replaceable in tests).
     @ObservationIgnored var speciesIdentifier: SpeciesIdentifying = SpeciesIdentifier.shared
     @ObservationIgnored var speciesEnabled: () -> Bool = { SpeciesSettings.isEnabled() }
+    /// Whether the species pass must wait (the Wildlife Log sets it: it waits for other heavy work). Cull's own
+    /// session never waits: its species pass belongs to its own analysis run.
+    @ObservationIgnored var speciesHold: () -> SpeciesRunGate.Hold = { .none }
+    /// Seconds since iOS last warned that memory is short (replaceable in tests).
+    @ObservationIgnored var secondsSinceMemoryWarning: () -> TimeInterval? = { AnalysisMemoryPressure.shared.secondsSinceWarning() }
+    /// Why the last species pass did not start or stopped early (`.none` when it ran to the end or never had to wait).
+    private(set) var speciesHeld: SpeciesRunGate.Hold = .none
+    @ObservationIgnored private var speciesIgnoreMemoryOnce = false
     @ObservationIgnored private var backgroundWork: BackgroundWork?
     /// The job's system/Lock Screen link while analysis is paused in the background; reused on resume.
     @ObservationIgnored private var pausedWork: BackgroundWork?
@@ -239,6 +253,15 @@ final class CullSessionModel {
             self.resumeIfPaused()
             return true
         }
+        Self.liveSessions.add(self)
+    }
+
+    /// Every session alive now (weak), so one can tell whether another is analysing (the Wildlife Log waits).
+    private static let liveSessions = NSHashTable<CullSessionModel>.weakObjects()
+
+    /// Whether a session other than this one is reading or analysing photos.
+    var anotherSessionIsRunning: Bool {
+        Self.liveSessions.allObjects.contains { $0 !== self && $0.isRunning }
     }
 
     var hasSession: Bool { source != nil }
@@ -834,7 +857,9 @@ final class CullSessionModel {
         let missing = order.filter { (analyses[$0.id] == nil || staleFrames.contains($0.id)) && failures[$0.id] == nil }
         guard !missing.isEmpty else {
             // Nothing left to measure; species may still be pending (a run that was paused or stopped).
-            guard speciesEnabled(), speciesIdentifier.isAvailable, !speciesTargets().isEmpty else { return false }
+            // A held pass (memory short, other work running) is not started again here, or this would loop.
+            guard speciesEnabled(), speciesIdentifier.isAvailable, !speciesTargets().isEmpty,
+                  currentSpeciesHold() == .none else { return false }
             let done = order.count
             task = Task { [weak self] in
                 await self?.analyse([], from: source, alreadyDone: done)
@@ -1751,7 +1776,19 @@ extension CullSessionModel {
     func identifySpecies(source: CullSource, generation: Int) async {
         guard speciesEnabled(), speciesIdentifier.isAvailable else { return }
         let targets = speciesTargets()
-        guard !targets.isEmpty else { return }
+        guard !targets.isEmpty else {
+            speciesHeld = .none
+            return
+        }
+        AnalysisMemoryPressure.shared.startListening()
+        let hold = currentSpeciesHold()
+        speciesIgnoreMemoryOnce = false
+        speciesHeld = hold
+        guard hold == .none else {
+            appendLog("Species identification waits (\(hold))")
+            return
+        }
+        let passStarted = Date()
         appendLog("Identifying animals and plants in \(targets.count) frames")
         speciesDone = 0
         speciesTotal = targets.count
@@ -1761,6 +1798,15 @@ extension CullSessionModel {
         var done = 0
         for target in targets {
             if Task.isCancelled || generation != runGeneration || self.source !== source { return }
+            // Memory was short since this pass started: stop here and let the model go (results so far are kept;
+            // the rest is identified next time).
+            guard SpeciesRunGate.mayContinue(runningFor: Date().timeIntervalSince(passStarted),
+                                             secondsSinceMemoryWarning: secondsSinceMemoryWarning()) else {
+                speciesHeld = .memory
+                speciesIdentifier.unloadInBackground()
+                appendLog("Species identification stopped: memory warning (\(done) of \(targets.count) done)")
+                break
+            }
             speciesTried.insert(target.burst)
             ActivityCenter.shared.update(.cullAnalysis, verb: "Identifying", done: done, total: targets.count, detail: sourceTitle)
             speciesDone = done
@@ -1777,6 +1823,27 @@ extension CullSessionModel {
             cache.store(analysis, forKey: target.item.analysisKey)
         }
         cache.flush()
+    }
+
+    /// What holds the species pass now: the screen's own rule (`speciesHold`), then a recent memory warning, which
+    /// `ignoreMemoryOnce` skips once (the person tapped Try Again).
+    func currentSpeciesHold() -> SpeciesRunGate.Hold {
+        let custom = speciesHold()
+        if custom != .none { return custom }
+        if speciesIgnoreMemoryOnce { return .none }
+        return SpeciesRunGate.hold(otherAnalysisRunning: false, importRunning: false,
+                                   secondsSinceMemoryWarning: secondsSinceMemoryWarning())
+    }
+
+    /// Identifies what is left now, when nothing else runs (the Wildlife Log's Identify Species and Try Again).
+    /// `afterMemoryWarning`: the person asked again after a memory stop, so a recent warning does not hold it once.
+    func identifyRemainingSpecies(afterMemoryWarning: Bool = false) {
+        guard !isRunning else { return }
+        speciesIgnoreMemoryOnce = afterMemoryWarning
+        speciesTried = []
+        speciesHeld = .none
+        // The flag is used up by the pass itself (it starts a moment later), or here when nothing starts.
+        if !ensureAnalysed(continuing: false) { speciesIgnoreMemoryOnce = false }
     }
 
     /// The species pass is not running (any more): the header stops mentioning it.

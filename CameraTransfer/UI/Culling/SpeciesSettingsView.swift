@@ -1,10 +1,15 @@
 import SwiftUI
 
-/// Tuning > Animals and plants: the switch (off by default), the model's licence and credit and the benchmark. The
-/// experimental burst helpers have a stored setting (`SpeciesSettings.experimentalKey`, off) but are not wired to the
-/// ranker, so no switch is shown for them yet. Everything runs on this device.
+/// Tuning > Animals and plants: the switch (on by default when the model is in the build and the device has enough
+/// memory, see `SpeciesSettings.isOnByDefault`; turning it on or off is the person's choice from then on), the model's
+/// licence and credit and the benchmark. The experimental burst helpers have a stored setting
+/// (`SpeciesSettings.experimentalKey`, off) but are not wired to the ranker, so no switch is shown for them yet.
+/// Everything runs on this device.
 struct SpeciesSettingsView: View {
-    @AppStorage(SpeciesSettings.enabledKey) private var enabled = false
+    @AppStorage(SpeciesSettings.enabledKey) private var stored: Bool?
+    private var enabled: Binding<Bool> {
+        Binding(get: { stored ?? SpeciesSettings.isEnabled() }, set: { stored = $0 })
+    }
     @State private var benchmark: SpeciesBenchmarkResult?
     @State private var running = false
     @AppStorage(DiagnosticsSetting.key) private var diagnostics = false
@@ -14,7 +19,7 @@ struct SpeciesSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Identify animals and plants (on this device)", isOn: $enabled)
+                Toggle("Identify animals and plants (on this device)", isOn: enabled)
                     .accessibilityIdentifier("species.toggle")
                 if !modelPresent {
                     Text(SpeciesSettings.modelMissingLine)
@@ -22,7 +27,7 @@ struct SpeciesSettingsView: View {
                         .accessibilityIdentifier("species.missing")
                 }
             } footer: {
-                Text("After a burst of an animal or a plant is analyzed, its best one or two photos are identified and the result is shared by the whole burst. \(SpeciesSettings.footnote) Nothing leaves this device.")
+                Text("After a burst of an animal or a plant is analyzed, its best one or two photos are identified and the result is shared by the whole burst. The Wildlife Log and Cull show the species. \(SpeciesSettings.footnote) Nothing leaves this device.")
             }
             Section("Model") {
                 NavigationLink("License and Credit") { SpeciesLicenceView() }

@@ -307,6 +307,57 @@ final class CullScreenHonestyTests: XCTestCase {
         model.close()
     }
 
+    func testAHeldSpeciesPassDoesNotRunOrLoopAndRunsWhenAskedAgain() async {
+        let items = shots(camera: "OM-3", prefix: "A", bursts: 3, frames: 6, singles: 0, from: base)
+        let fake = FakeSpecies(mode: .works)
+        let rig = makeRig(species: fake)
+        markAllAnimals(rig, items: items, frames: 6)
+        let model = rig.model
+        var hold = SpeciesRunGate.Hold.importRunning
+        model.speciesHold = { hold }
+        model.secondsSinceMemoryWarning = { nil }
+        model.start(FakeCullSource(items: items))
+        await waitUntil { model.phase == .finished }
+        await model.untilWorkEnds()
+        XCTAssertEqual(fake.calls, 0, "nothing is identified while an import runs")
+        XCTAssertEqual(model.speciesHeld, .importRunning)
+        XCTAssertFalse(model.isRunning, "a held pass is not restarted again and again")
+        hold = .none
+        model.identifyRemainingSpecies()
+        await model.untilWorkEnds()
+        XCTAssertGreaterThan(fake.calls, 0)
+        XCTAssertEqual(model.speciesHeld, .none)
+        XCTAssertEqual(model.speciesLine(for: model.visibleBursts[0]), "Probably a test animal")
+        model.close()
+    }
+
+    func testAMemoryWarningStopsTheSpeciesPassAndLetsTheModelGo() async {
+        let items = shots(camera: "OM-3", prefix: "A", bursts: 4, frames: 6, singles: 0, from: base)
+        let fake = FakeSpecies(mode: .works)
+        let rig = makeRig(species: fake)
+        markAllAnimals(rig, items: items, frames: 6)
+        let model = rig.model
+        var warned: Date?
+        // iOS warns as soon as the first photo was identified.
+        model.secondsSinceMemoryWarning = {
+            if warned == nil, fake.calls >= 1 { warned = Date() }
+            return warned.map { Date().timeIntervalSince($0) }
+        }
+        model.start(FakeCullSource(items: items))
+        await waitUntil { model.phase == .finished }
+        await model.untilWorkEnds()
+        XCTAssertEqual(fake.calls, 1, "the pass stopped at the next photo")
+        XCTAssertEqual(model.speciesHeld, .memory)
+        XCTAssertGreaterThanOrEqual(fake.unloads, 1, "the model was let go")
+        XCTAssertFalse(model.isRunning, "it does not start again by itself right after the warning")
+        // Try Again: the warning is older than the new pass, so it runs to the end.
+        model.identifyRemainingSpecies(afterMemoryWarning: true)
+        await model.untilWorkEnds()
+        XCTAssertGreaterThan(fake.calls, 1)
+        XCTAssertEqual(model.speciesHeld, .none)
+        model.close()
+    }
+
     func testIdentifyingWording() {
         XCTAssertEqual(CullScreenWording.identifying(done: 3, total: 40), "Identifying animals and plants\u{2026} 3 of 40")
     }
@@ -323,6 +374,9 @@ private final class FakeSpecies: SpeciesIdentifying, @unchecked Sendable {
 
     var calls: Int { lock.withLock { count } }
     var isAvailable: Bool { true }
+    private var unloadCount = 0
+    var unloads: Int { lock.withLock { unloadCount } }
+    func unloadInBackground() { lock.withLock { unloadCount += 1 } }
 
     func evidenceInBackground(_ image: CGImage, subject: NormRect?, kind: SubjectKind?) async -> SpeciesEvidence? {
         lock.withLock { count += 1 }

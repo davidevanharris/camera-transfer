@@ -1,9 +1,10 @@
 import Foundation
 
-// Wildlife Log (screen 43): bursts with possible animals, as general kinds only (bird, mammal, reptile,
-// amphibian, fish, insect). Species are not identified. A kind stays "possible" until the person confirms
-// or changes it. No location is kept or shown by default. Pure and unit-tested; confirmations are stored
-// on this device.
+// Wildlife Log (screen 43): bursts with possible animals, by general kind (bird, mammal, reptile, amphibian,
+// fish, insect) and, when species identification is on, by the species (or genus, family, order) the on-device
+// model estimates. With a species result the kind comes from the model's taxonomy; Vision's classifier words are
+// the fallback. A kind or species stays an estimate until the person confirms or changes it. No location is kept
+// or shown by default. Pure and unit-tested; confirmations are stored on this device.
 
 enum WildlifeKind: String, Codable, CaseIterable, Identifiable, Hashable, Sendable {
     case bird, mammal, reptile, amphibian, fish, insect, unclear
@@ -58,6 +59,78 @@ struct WildlifeBurst: Hashable, Sendable, Identifiable {
     var bestFrame: String
     /// The species words for this burst ("Probably a red fox (Vulpes vulpes)"), when identification is on and it ran.
     var species: String? = nil
+    /// The species result behind those words, when there is one.
+    var taxon: WildlifeTaxon? = nil
+}
+
+/// What the species model said about a burst, as the log needs it.
+struct WildlifeTaxon: Hashable, Sendable {
+    /// "Probably a great blue heron (Ardea herodias)" (the stored words).
+    var text: String
+    /// The finest rank that was clear; nil when not even the class was.
+    var rank: SpeciesRank?
+    /// Latin name at that rank.
+    var name: String
+    /// English common name (species only; may be empty).
+    var common: String
+    /// A plain word for a genus, family or order ("gull").
+    var groupNoun: String?
+    var probability: Double
+    /// The general kind from the taxonomy; nil when it names none (or for a plant).
+    var kind: WildlifeKind?
+    /// The five likeliest species.
+    var candidates: [SpeciesEvidence.Candidate]
+
+    init(text: String, rank: SpeciesRank?, name: String, common: String = "", groupNoun: String? = nil,
+         probability: Double, kind: WildlifeKind?, candidates: [SpeciesEvidence.Candidate] = []) {
+        self.text = text
+        self.rank = rank
+        self.name = name
+        self.common = common
+        self.groupNoun = groupNoun
+        self.probability = probability
+        self.kind = kind
+        self.candidates = candidates
+    }
+
+    /// From a stored result; nil when it has no words. Plants get no kind.
+    init?(evidence: SpeciesEvidence?) {
+        guard let evidence, let text = evidence.text else { return nil }
+        let kind = evidence.rank == nil || evidence.matrix == .plants ? nil : evidence.lineage.flatMap(WildlifeKind.from(lineage:))
+        self.init(text: text, rank: evidence.rank, name: evidence.name ?? "", common: evidence.common ?? "",
+                  groupNoun: evidence.groupNoun, probability: evidence.probability ?? 0, kind: kind,
+                  candidates: evidence.candidates ?? [])
+    }
+
+    /// Bursts with different keys are different animals: species and genus only (a family is too broad to say).
+    var key: String? {
+        guard let rank, rank >= .genus, !name.isEmpty else { return nil }
+        return "\(rank.noun)|\(name)"
+    }
+
+    /// How clear it is (finer rank and higher probability first), for picking an entry's clearest burst.
+    var clarity: Double {
+        guard let rank else { return -1 }
+        return Double(rank.rawValue) + probability
+    }
+
+    /// The name in the species summary: "Great blue heron", "Ardea herodias", "Gull (genus Larus)", "Genus Larus";
+    /// nil for a family or coarser (too broad to count as a species seen).
+    var summaryName: String? {
+        guard let rank, !name.isEmpty else { return nil }
+        switch rank {
+        case .species: return common.isEmpty ? name : common.capitalizedFirst
+        case .genus:
+            if let groupNoun { return "\(groupNoun.capitalizedFirst) (genus \(name))" }
+            return "Genus \(name)"
+        default: return nil
+        }
+    }
+
+    /// "Great blue heron (Ardea herodias)" for a candidate.
+    static func candidateName(_ candidate: SpeciesEvidence.Candidate) -> String {
+        candidate.common.isEmpty ? candidate.name : "\(candidate.common.capitalizedFirst) (\(candidate.name))"
+    }
 }
 
 /// Bursts of the same kind close in time, as one log entry.
@@ -84,15 +157,25 @@ struct WildlifeNote: Codable, Hashable, Sendable {
     var kind: WildlifeKind?
     var notAnimal = false
     var notes = ""
+    /// The species the person named ("Great blue heron (Ardea herodias)", or their own words); nil when they did not.
+    var species: String? = nil
+
+    /// The named species, trimmed; nil when empty.
+    var namedSpecies: String? {
+        let trimmed = species?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? nil : trimmed
+    }
 }
 
 enum WildlifeLog {
-    /// Consecutive bursts of one kind less than `gap` apart become one entry.
+    /// Consecutive bursts of one kind less than `gap` apart become one entry, unless the species model names a
+    /// different species (or genus) for them.
     static func entries(_ bursts: [WildlifeBurst], notes: [String: WildlifeNote] = [:], gap: TimeInterval = 15 * 60) -> [WildlifeEntry] {
         var result: [WildlifeEntry] = []
         for burst in bursts.sorted(by: { $0.date < $1.date }) {
             if let last = result.last, last.kind == burst.kind, let lastDate = last.bursts.last?.date,
-               burst.date.timeIntervalSince(lastDate) <= gap, notes[burst.id] == nil {
+               burst.date.timeIntervalSince(lastDate) <= gap, notes[burst.id] == nil,
+               !differentAnimals(last.bursts.last?.taxon, burst.taxon) {
                 result[result.count - 1].bursts.append(burst)
             } else {
                 result.append(WildlifeEntry(bursts: [burst], kind: burst.kind))
@@ -108,6 +191,17 @@ enum WildlifeLog {
         }
     }
 
+    /// Whether two results name different species or genera (unknown counts as the same).
+    static func differentAnimals(_ a: WildlifeTaxon?, _ b: WildlifeTaxon?) -> Bool {
+        guard let ka = a?.key, let kb = b?.key else { return false }
+        return ka != kb
+    }
+
+    /// The general kind of a burst: the species model's taxonomy when it has a result, else Vision's words.
+    static func kind(taxon: WildlifeTaxon?, labels fallback: WildlifeKind) -> WildlifeKind {
+        taxon?.kind ?? fallback
+    }
+
     /// "Possible bird", "Bird ✓ Confirmed by you", "Possible animal, kind unclear"
     static func wording(_ entry: WildlifeEntry, note: WildlifeNote?) -> String {
         if let kind = note?.kind { return "\(kind.noun.capitalizedFirst) \u{2713} Confirmed by you" }
@@ -116,10 +210,72 @@ enum WildlifeLog {
 
     /// The species line of an entry: the clearest burst's words, unless the person changed the kind (their own
     /// choice wins: the words were for the kind the app saw) or marked it as not an animal.
+    /// A species the person named wins, without hedge words: "Great blue heron ✓ Named by you".
     static func speciesLine(_ entry: WildlifeEntry, note: WildlifeNote?) -> String? {
         if note?.notAnimal == true { return nil }
+        if let named = note?.namedSpecies { return "\(named) \u{2713} Named by you" }
         let candidates = entry.bursts.filter { burst in note?.kind == nil || note?.kind == burst.kind }
+        if let clearest = clearestTaxon(entry, note: note) { return clearest.text }
         return candidates.compactMap(\.species).first { $0 != "Species unclear" } ?? candidates.compactMap(\.species).first
+    }
+
+    /// The clearest species result of an entry's bursts (those that agree with the person's kind).
+    static func clearestTaxon(_ entry: WildlifeEntry, note: WildlifeNote?) -> WildlifeTaxon? {
+        entry.bursts.filter { note?.kind == nil || note?.kind == $0.kind }
+            .compactMap(\.taxon).filter { $0.rank != nil }
+            .max { $0.clarity < $1.clarity }
+    }
+
+    /// Names to pick from when confirming the species: the likeliest five of the clearest result.
+    static func choices(_ entry: WildlifeEntry, note: WildlifeNote?) -> [String] {
+        guard let taxon = clearestTaxon(entry, note: note) else { return [] }
+        var seen = Set<String>()
+        return taxon.candidates.map(WildlifeTaxon.candidateName).filter { seen.insert($0).inserted }
+    }
+
+    /// Species seen with the number of entries each, the person's names and the estimates kept apart; most seen
+    /// first. Estimates count species and genera only; an entry the person named counts only as named.
+    static func speciesSummary(_ entries: [WildlifeEntry], notes: [String: WildlifeNote])
+        -> (named: [(name: String, count: Int)], estimated: [(name: String, count: Int)]) {
+        var named: [String: Int] = [:]
+        var estimated: [String: Int] = [:]
+        for entry in entries {
+            let note = notes[entry.id]
+            if note?.notAnimal == true { continue }
+            if let name = note?.namedSpecies {
+                named[name, default: 0] += 1
+            } else if let name = clearestTaxon(entry, note: note)?.summaryName {
+                estimated[name, default: 0] += 1
+            }
+        }
+        func ordered(_ counts: [String: Int]) -> [(name: String, count: Int)] {
+            counts.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.map { (name: $0.key, count: $0.value) }
+        }
+        return (ordered(named), ordered(estimated))
+    }
+
+    /// "Identifying species: 3 of 20"
+    static func identifyingLine(done: Int, total: Int) -> String {
+        "Identifying species: \(min(done, total).formatted()) of \(total.formatted())"
+    }
+
+    /// Under the Identify Species button: what it costs.
+    static let identifyCostLine = "Names the species on this device. It takes extra time and memory, so it is off on this device until you turn it on."
+
+    /// The footer of the log for each state of species identification.
+    static func footer(species: Bool, modelInBuild: Bool) -> String {
+        if species {
+            return "Kinds and species are estimated on this device and can be wrong. Open an entry to confirm or change them."
+        }
+        if !modelInBuild {
+            return "Kinds are estimates and general. \(SpeciesSettings.modelMissingLine) Open an entry to confirm or change its kind."
+        }
+        return "Kinds are estimates and general. Open an entry to confirm or change its kind."
+    }
+
+    /// "Great blue heron 3 · Mallard 1"
+    static func summaryLine(_ list: [(name: String, count: Int)]) -> String {
+        list.map { "\($0.name) \($0.count)" }.joined(separator: " \u{00B7} ")
     }
 
     /// Chip counts: All, then each kind present.
@@ -151,7 +307,14 @@ enum WildlifeLog {
             if let text = notes[entry.id]?.notes, !text.isEmpty { line += " \u{2014} \(text)" }
             lines.append(line)
         }
-        lines.append(anySpecies ? "Kinds are estimates and general. Species are estimated on this device and can be wrong."
+        let summary = speciesSummary(entries, notes: notes)
+        if !summary.named.isEmpty {
+            lines.append("Species named by you: " + summary.named.map { "\($0.name) (\($0.count))" }.joined(separator: ", "))
+        }
+        if !summary.estimated.isEmpty {
+            lines.append("Species estimated: " + summary.estimated.map { "\($0.name) (\($0.count))" }.joined(separator: ", "))
+        }
+        lines.append(anySpecies ? "Kinds and species are estimated on this device and can be wrong, except names marked as yours."
                                 : "Kinds are estimates and general; species are not identified.")
         return lines.joined(separator: "\n")
     }

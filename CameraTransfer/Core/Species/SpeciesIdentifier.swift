@@ -3,6 +3,7 @@ import CoreML
 import CoreGraphics
 import CoreVideo
 import Vision
+import UIKit
 
 // Species identifier, Core ML side. The model, the two label lists and their matrices are bundled files; when any
 // is missing the identifier is simply unavailable and the app builds and runs as before (the resources are looked
@@ -85,6 +86,7 @@ final class SpeciesIdentifier: @unchecked Sendable {
     private var animals: SpeciesIndex?
     private var plants: SpeciesIndex?
     private var loadFailed = false
+    private var compiledURL: URL?
     private(set) var failure: String?
     private(set) var computeUnits: String?
     /// Seconds the last load took (unpack and compile included the first time).
@@ -146,10 +148,12 @@ final class SpeciesIdentifier: @unchecked Sendable {
             failure = "model could not be prepared"
             return nil
         }
+        compiledURL = compiled
         for (units, label) in [(MLComputeUnits.all, "all"), (.cpuOnly, "CPU only")] {
             let configuration = MLModelConfiguration()
             configuration.computeUnits = units
             if let loaded = try? MLModel(contentsOf: compiled, configuration: configuration) {
+                listenForMemoryWarningsLocked()
                 model = loaded
                 animals = loadedAnimals
                 plants = loadedPlants
@@ -161,6 +165,41 @@ final class SpeciesIdentifier: @unchecked Sendable {
         loadFailed = true
         failure = "model could not be loaded"
         return nil
+    }
+
+    /// Whether the model is in memory now.
+    var isLoaded: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return model != nil
+    }
+
+    /// Frees the model and both lists (about 300 MB or more); the next identification loads them again. Waits for an
+    /// identification in progress to end (the same lock), so call it off the main actor: `unloadInBackground`.
+    func unload() {
+        lock.lock()
+        model = nil
+        animals = nil
+        plants = nil
+        lock.unlock()
+    }
+
+    /// `unload` on the analysis queue, after whatever identification is running there.
+    func unloadInBackground() {
+        Task.detached(priority: .utility) { [self] in
+            await CullBlockingWork.perform(.analysis) { self.unload() }
+        }
+    }
+
+    private var memoryObserver: NSObjectProtocol?
+
+    /// Unloads on every memory warning once the model has been loaded (registered at the first load).
+    private func listenForMemoryWarningsLocked() {
+        guard memoryObserver == nil else { return }
+        memoryObserver = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification,
+                                                                object: nil, queue: nil) { [weak self] _ in
+            self?.unloadInBackground()
+        }
     }
 
     /// Loads everything now (benchmark); true when it is ready. Blocking.
@@ -179,14 +218,48 @@ final class SpeciesIdentifier: @unchecked Sendable {
         guard let (model, _, _) = loadedLocked() else { return nil }
         return autoreleasepool { () -> [Float]? in
             let options: [MLFeatureValue.ImageOption: Any] = [.cropAndScale: VNImageCropAndScaleOption.centerCrop.rawValue]
-            guard let value = try? MLFeatureValue(cgImage: image, pixelsWide: 224, pixelsHigh: 224,
-                                                  pixelFormatType: kCVPixelFormatType_32BGRA, options: options),
-                  let input = try? MLDictionaryFeatureProvider(dictionary: ["image": value]),
-                  let output = try? model.prediction(from: input),
-                  let array = output.featureValue(for: "embedding")?.multiArrayValue, array.count > 0 else { return nil }
-            let values = (0..<array.count).map { array[$0].floatValue }
-            return SpeciesMath.normalised(values)
+            func value(_ source: CGImage) -> MLFeatureValue? {
+                try? MLFeatureValue(cgImage: source, pixelsWide: 224, pixelsHigh: 224,
+                                    pixelFormatType: kCVPixelFormatType_32BGRA, options: options)
+            }
+            // Some images (grey, CMYK, 16-bit) are refused by the conversion: draw them as plain 8-bit sRGB once more.
+            guard let value = value(image) ?? Self.plainRGB(image).flatMap(value),
+                  let input = try? MLDictionaryFeatureProvider(dictionary: ["image": value]) else { return nil }
+            func embedding(_ model: MLModel) -> [Float]? {
+                guard let output = try? model.prediction(from: input),
+                      let array = output.featureValue(for: "embedding")?.multiArrayValue, array.count > 0 else { return nil }
+                return SpeciesMath.normalised((0..<array.count).map { array[$0].floatValue })
+            }
+            if let result = embedding(model) { return result }
+            guard computeUnits == "all", let cpu = cpuOnlyModelLocked() else { return nil }
+            // The model loaded for every compute unit but failed there or gave an all-zero answer (measured in the
+            // Simulator, whose GPU path returns zeros). From now on it runs on the CPU only.
+            self.model = cpu
+            computeUnits = "CPU only"
+            return embedding(cpu)
         }
+    }
+
+    /// The compiled model loaded for the CPU only, or nil. Called with the lock held.
+    private func cpuOnlyModelLocked() -> MLModel? {
+        guard let compiledURL else { return nil }
+        let configuration = MLModelConfiguration()
+        configuration.computeUnits = .cpuOnly
+        return try? MLModel(contentsOf: compiledURL, configuration: configuration)
+    }
+
+    /// `image` drawn as 8-bit sRGB with alpha, short side at most 448 px (the model looks at 224), or nil.
+    static func plainRGB(_ image: CGImage, shortSide: Int = 448) -> CGImage? {
+        let scale = min(1, Double(shortSide) / Double(max(1, min(image.width, image.height))))
+        let width = max(1, Int((Double(image.width) * scale).rounded()))
+        let height = max(1, Int((Double(image.height) * scale).rounded()))
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
+        else { return nil }
+        context.interpolationQuality = .high
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return context.makeImage()
     }
 
     /// Identifies `image`, optionally only the subject: `subject` is the normalised box (top-left origin) the
@@ -210,7 +283,7 @@ final class SpeciesIdentifier: @unchecked Sendable {
     /// The result as it is kept with a frame.
     func evidence(for image: CGImage, subject: NormRect?, kind: SubjectKind?) -> SpeciesEvidence? {
         guard let result = identify(image, subject: subject, kind: kind) else { return nil }
-        return SpeciesEvidence.make(embedding: result.embedding, answer: result.answer, modelTag: Self.modelTag)
+        return SpeciesEvidence.make(embedding: result.embedding, answer: result.answer, modelTag: SpeciesEvidence.currentModelTag)
     }
 
     /// Runs `evidence` on the analysis queue, so nothing blocks the main actor or Swift's thread pool.
