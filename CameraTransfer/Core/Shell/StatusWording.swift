@@ -79,9 +79,51 @@ enum StatusWording {
         total > 0 ? "\(verb) \(done) of \(total)" : verb
     }
 
-    /// "2 Running" for the collapsed activity pill.
+    /// "2 running" (kept for callers that only know a count).
     static func running(count: Int) -> String {
-        "\(count) Running"
+        "\(count) running"
+    }
+
+    /// The collapsed activity pill for several activities, from their real states: "2 running",
+    /// "1 running, 1 paused", "Needs you", "1 needs you, 2 more", "Done". Never "running" for an
+    /// activity that is paused, waiting for you or finished.
+    static func collapsed(_ statuses: [StatusKind]) -> String? {
+        guard !statuses.isEmpty else { return nil }
+        enum Group: Int, CaseIterable { case needsYou, running, waiting, paused, done }
+        func group(_ kind: StatusKind) -> Group {
+            switch kind {
+            case .needsYou, .couldnt: return .needsYou
+            case .running, .preparing: return .running
+            case .waiting: return .waiting
+            case .paused: return .paused
+            case .done, .partlyDone, .nothingNew, .stopped: return .done
+            }
+        }
+        var counts: [Group: Int] = [:]
+        for kind in statuses { counts[group(kind), default: 0] += 1 }
+        let present = Group.allCases.filter { (counts[$0] ?? 0) > 0 }
+        func part(_ group: Group) -> String {
+            let n = counts[group] ?? 0
+            switch group {
+            case .needsYou: return n == 1 ? "1 needs you" : "\(n) need you"
+            case .running: return "\(n) running"
+            case .waiting: return "\(n) waiting"
+            case .paused: return "\(n) paused"
+            case .done: return "\(n) done"
+            }
+        }
+        if present.count == 1, let only = present.first {
+            switch only {
+            case .needsYou: return statuses.count == 1 ? "Needs you" : part(.needsYou).capitalizedFirst
+            case .done: return "Done"
+            default: return part(only)
+            }
+        }
+        if present.count == 2 {
+            return "\(part(present[0])), \(part(present[1]))"
+        }
+        let rest = statuses.count - (counts[present[0]] ?? 0)
+        return "\(part(present[0])), \(rest) more"
     }
 
     /// Percentage for VoiceOver ("45 percent").

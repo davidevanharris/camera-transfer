@@ -93,7 +93,7 @@ enum TransferPolicy {
         case .unknown:
             guard allowWhenCameraBatteryUnknown else {
                 return TransferDecision(allowed: false,
-                                        reason: "Paused: camera battery level is unknown and \"Allow when camera battery is unknown\" is off.")
+                                        reason: "Paused: camera battery level is unknown and \"Also When the Camera Battery Is Unknown\" is off.")
             }
             cameraText = ", camera battery unknown"
         case .notApplicable:

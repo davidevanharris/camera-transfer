@@ -32,7 +32,7 @@ enum ShellAppearance: String, CaseIterable, Identifiable {
 struct SettingText: View {
     let title: String
     let explanation: String
-    /// Search results: where the setting lives ("Advanced › Sony A7CR Receiver").
+    /// Search results: where the setting lives ("Advanced › Camera Receiver").
     var path: String? = nil
 
     var body: some View {

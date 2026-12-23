@@ -183,7 +183,8 @@ enum EditorTimeText {
         return String(format: "%d:%02d", minutes, seconds)
     }
 
-    /// Minutes:seconds:frames, as in pro editors ("0:12:07").
+    /// Minutes:seconds plus frames, the frames named so a 4-second clip never reads like 4 minutes
+    /// ("0:12 +07f"; "0:12:07" looked like hours:minutes:seconds).
     static func timecode(_ time: EditorTime, rate: EditorFrameRate) -> String {
         let clamped = Swift.max(EditorTime.zero, time)
         let wholeSeconds = Int64(clamped.seconds.rounded(.down))
@@ -191,7 +192,7 @@ enum EditorTimeText {
         let frame = remainder.frameIndex(rate)
         let minutes = wholeSeconds / 60
         let seconds = wholeSeconds % 60
-        return String(format: "%d:%02d:%02d", minutes, seconds, frame)
+        return String(format: "%d:%02d +%02df", minutes, seconds, frame)
     }
 
     /// "4.5 s", "1:20"

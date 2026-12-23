@@ -33,7 +33,7 @@ struct ConnectionInstructionsView: View {
                 "Join that network in iOS Settings › Wi-Fi, or tap Scan the camera's QR code here. iOS may say \u{201C}No Internet Connection\u{201D}: that is expected, stay connected.",
                 "Come back and tap Connect. If iOS asks to find devices on your local network, tap Allow.",
                 "Choose photos and tap Download. They are saved in \(AppIdentity.filesPath(folder)).",
-                "Auto-Transfer works too. The \(name) doesn't report its battery, so the setting \u{201C}Allow when camera battery is unknown\u{201D} decides."
+                "Auto-Transfer works too. The \(name) doesn't report its battery, so the Auto-Transfer setting \u{201C}Also When the Camera Battery Is Unknown\u{201D} decides."
         ]
     }
 

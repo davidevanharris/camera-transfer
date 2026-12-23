@@ -51,7 +51,9 @@ enum ShellSamples {
             }
         case .historyDetail:
             NavigationStack {
-                HistoryEntryDetail(entry: sampleEntries(now: Date())[0], identifiers: (0..<12).map { "sample:\($0)" })
+                // One thumbnail per photo the entry added, as in the app (not a fixed 12).
+                let entry = sampleEntries(now: Date())[0]
+                HistoryEntryDetail(entry: entry, identifiers: (0..<entry.imported).map { "sample:\($0)" })
             }
         default:
             RootView(app: app)
@@ -66,7 +68,7 @@ enum ShellSamples {
         loadIdentifiers: { entries in
             var result: [String: [String]] = [:]
             for (index, entry) in entries.enumerated() where entry.imported > 0 {
-                result[entry.id] = (0..<min(entry.imported, 24)).map { "sample:\(index * 7 + $0)" }
+                result[entry.id] = (0..<entry.imported).map { "sample:\(index * 7 + $0)" }
             }
             return result
         })

@@ -161,6 +161,33 @@ final class ShellHistoryAndSettingsTests: XCTestCase {
         }
         XCTAssertNil(ShellQuickAction(type: "other.importCard"))
     }
+
+    func testLibrarySizeLineNeverSaysZeroTwice() {
+        XCTAssertEqual(LibraryWording.sizeLine(files: 0, camera: "GR IV", cameraBytes: 0, totalBytes: 0), "No files from the GR IV")
+        let one = LibraryWording.sizeLine(files: 1, camera: "GR IV", cameraBytes: 2_000, totalBytes: 2_000)
+        XCTAssertTrue(one.hasPrefix("1 file from the GR IV \u{00B7} "), one)
+        XCTAssertFalse(one.contains("all cameras"), one)
+        let several = LibraryWording.sizeLine(files: 18, camera: "GR IV", cameraBytes: 427_000, totalBytes: 780_000)
+        XCTAssertTrue(several.hasSuffix("for all cameras"), several)
+        XCTAssertFalse(several.contains("Zero"), several)
+        XCTAssertFalse(LibraryWording.sizeLine(files: 0, camera: "GR IV", cameraBytes: 0, totalBytes: 5_000).contains("Zero"))
+    }
+
+    func testRouteNamesKeepTheirCapitalsInASentence() {
+        XCTAssertEqual(SupportedCameraWording.inSentence("Card reader"), "card reader")
+        XCTAssertEqual(SupportedCameraWording.inSentence("USB"), "USB")
+        XCTAssertEqual(SupportedCameraWording.inSentence("Wi-Fi"), "Wi-Fi")
+    }
+
+    func testHistoryPlusCountIsTheSessionsOwnCount() {
+        // 86 imported, 24 thumbnails found, 5 shown: "+81", not "+19".
+        XCTAssertEqual(HistoryTimeline.moreCount(shown: 5, identifiers: 24, total: 86), 81)
+        XCTAssertEqual(HistoryTimeline.moreCount(shown: 5, identifiers: 40, total: 40), 35)
+        XCTAssertNil(HistoryTimeline.moreCount(shown: 3, identifiers: 3, total: 3))
+        XCTAssertNil(HistoryTimeline.moreCount(shown: 0, identifiers: 0, total: 0))
+        // More found than counted (a RAW+JPEG pair seen twice): never fewer than the thumbnails.
+        XCTAssertEqual(HistoryTimeline.moreCount(shown: 5, identifiers: 12, total: 10), 7)
+    }
 }
 
 /// Audit M5: the safety pages list the bulk metadata rewrites and album removals.

@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Settings > Cull Options: "Analyze new photos overnight", when it runs, what the last run did, what Photos
+/// Settings > Cull Settings: "Analyze new photos overnight", when it runs, what the last run did, what Photos
 /// access allows, and the reminder's switch (which asks iOS for permission only when it is turned on).
 struct NightAnalysisSettingsSection: View {
     @AppStorage(NightAnalysisSettings.enabledKey) private var enabled = true

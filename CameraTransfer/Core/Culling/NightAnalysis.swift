@@ -6,7 +6,7 @@ import Foundation
 // part: what to analyse and in what order, when to ask, when to stop, what the reminder and the setting say.
 // All of it is unit-tested (NightAnalysisTests).
 
-/// The switch in Settings > Cull Options, and the reminder's switch.
+/// The switch in Settings > Cull Settings, and the reminder's switch.
 enum NightAnalysisSettings {
     static let enabledKey = "nightAnalysisEnabled"
     static let reminderKey = "nightAnalysisReminder"
