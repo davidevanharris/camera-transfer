@@ -92,72 +92,90 @@ struct CullActionsView: View {
         }
     }
 
+    /// The Result section's place in the list.
+    private static let resultRow = "cull.finish.result"
+    private var showsResult: Bool { busy || summary != nil }
+
     private var actionList: some View {
-        List {
-            Section {
-                let totals = model.totals
-                // What the sheet is for, first, in plain words; then the counts.
-                Text(CullFinishWording.lead(model.sourceKind))
-                    .font(.headline)
-                Text(CullFinishWording.countsLine(kept: totals.keep, rejected: totals.reject, notReviewed: totals.undecided))
-                    .monospacedDigit()
-                if let whole = CullWholeBurst.summary(model.fullyRejectedBurstCount) {
-                    Text(whole)
+        ScrollViewReader { proxy in
+            List {
+                Section {
+                    let totals = model.totals
+                    // What the sheet is for, first, in plain words; then the counts.
+                    Text(CullFinishWording.lead(model.sourceKind))
+                        .font(.headline)
+                    Text(CullFinishWording.countsLine(kept: totals.keep, rejected: totals.reject, notReviewed: totals.undecided))
+                        .monospacedDigit()
+                    if let whole = CullWholeBurst.summary(model.fullyRejectedBurstCount) {
+                        Text(whole)
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                    }
+                    Text(CullFinishWording.untouched
+                         + (model.cameraSelection.isAll ? "" : " Only photos from \(model.cameraSelection.label(available: model.cameraCounts.map(\.name))) are included."))
                         .font(.footnote)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(.secondary)
                 }
-                Text(CullFinishWording.untouched
-                     + (model.cameraSelection.isAll ? "" : " Only photos from \(model.cameraSelection.label(available: model.cameraCounts.map(\.name))) are included."))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-            switch model.sourceKind {
-            case .folder?, .library?:
-                fileActions
-            case .photos?:
-                photosActions
-            case nil:
-                EmptyView()
-            }
-            Section("Export") {
-                if let exportURL {
-                    ShareLink(item: exportURL) {
-                        Label("Share Decisions as a Spreadsheet (CSV)", systemImage: "tablecells")
-                    }
+                switch model.sourceKind {
+                case .folder?, .library?:
+                    fileActions
+                case .photos?:
+                    photosActions
+                case nil:
+                    EmptyView()
                 }
-                ShareLink(item: CullActionPlanner.textList(items: model.scopedItems, decisions: model.decisions)) {
-                    Label("Share List of Kept and Rejected Photos", systemImage: "list.bullet")
-                }
-                let hearted = model.scopedItems.map(\.id).filter { model.isFavorite($0) }
-                Button {
-                    shareTarget = CullShareTarget(ids: hearted)
-                } label: {
-                    Label("Share \(hearted.count) Favorites to a Shared Album\u{2026}", systemImage: "rectangle.stack.badge.person.crop")
-                }
-                .disabled(hearted.isEmpty)
-            }
-            if busy || summary != nil {
-                Section("Result") {
-                    if busy {
-                        if let progress {
-                            ProgressView(value: Double(progress.0), total: Double(max(1, progress.1)))
-                            Text("\(progress.0) of \(progress.1)").font(.footnote)
-                        } else {
-                            ProgressView()
+                Section("Export") {
+                    if let exportURL {
+                        ShareLink(item: exportURL) {
+                            Label("Share Decisions as a Spreadsheet (CSV)", systemImage: "tablecells")
                         }
-                        Button("Stop after the current shot") { cancelRequested = true }
                     }
-                    if let summary {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(summary).font(.footnote)
-                            if !busy {
-                                // Learn's recap of this outing, when it has read enough of these photos (else nothing).
-                                LearnOutingRecapSlot(captureDates: model.scopedItems.compactMap(\.captureDate),
-                                                     spacingAbove: Spacing.l) { showLearn = true }
+                    ShareLink(item: CullActionPlanner.textList(items: model.scopedItems, decisions: model.decisions)) {
+                        Label("Share List of Kept and Rejected Photos", systemImage: "list.bullet")
+                    }
+                    let hearted = model.scopedItems.map(\.id).filter { model.isFavorite($0) }
+                    Button {
+                        shareTarget = CullShareTarget(ids: hearted)
+                    } label: {
+                        Label("Share \(hearted.count) Favorites to a Shared Album\u{2026}", systemImage: "rectangle.stack.badge.person.crop")
+                    }
+                    .disabled(hearted.isEmpty)
+                }
+                if busy || summary != nil {
+                    Section("Result") {
+                        if busy {
+                            if let progress {
+                                ProgressView(value: Double(progress.0), total: Double(max(1, progress.1)))
+                                Text("\(progress.0) of \(progress.1)").font(.footnote)
+                            } else {
+                                ProgressView()
+                            }
+                            Button("Stop after the current shot") { cancelRequested = true }
+                        }
+                        if let summary {
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(summary).font(.footnote)
+                                if !busy {
+                                    // Learn's recap of this outing, when it has read enough of these photos (else nothing).
+                                    LearnOutingRecapSlot(captureDates: model.scopedItems.compactMap(\.captureDate),
+                                                         spacingAbove: Spacing.l) { showLearn = true }
+                                }
                             }
                         }
                     }
+                    .id(Self.resultRow)
                 }
+            }
+            // The result is the list's last section, often below the button that was tapped: it is brought
+            // into view when it starts (progress) and again when it ends (the summary and the recap).
+            .onChange(of: showsResult) { _, shows in
+                if shows { withAnimation { proxy.scrollTo(Self.resultRow, anchor: .top) } }
+            }
+            .onChange(of: summary) { _, new in
+                if new != nil { withAnimation { proxy.scrollTo(Self.resultRow, anchor: .top) } }
+            }
+            .onAppear {
+                if showsResult { proxy.scrollTo(Self.resultRow, anchor: .top) }
             }
         }
     }

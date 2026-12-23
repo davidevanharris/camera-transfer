@@ -23,10 +23,25 @@ final class CullKeepAnalysisTests: XCTestCase {
         return value
     }
 
-    /// Waits (up to `seconds`) until `condition` holds.
-    private func wait(seconds: TimeInterval = 5, _ condition: () -> Bool) {
-        let end = Date().addingTimeInterval(seconds)
-        while !condition() && Date() < end { Thread.sleep(forTimeInterval: 0.02) }
+    /// The cache's write-out timer, fired by the test instead of waiting for the clock.
+    private final class ManualTimer: @unchecked Sendable {
+        private let lock = NSLock()
+        private var waiting: [(delay: TimeInterval, fire: @Sendable () -> Void)] = []
+        func schedule(_ delay: TimeInterval, _ fire: @escaping @Sendable () -> Void) {
+            lock.withLock { waiting.append((delay, fire)) }
+        }
+        /// Delays of the timers set and not fired yet.
+        var delays: [TimeInterval] { lock.withLock { waiting.map(\.delay) } }
+        /// Fires every timer set so far (their time has passed); returns how many.
+        @discardableResult
+        func fireAll() -> Int {
+            let due = lock.withLock { () -> [(delay: TimeInterval, fire: @Sendable () -> Void)] in
+                defer { waiting = [] }
+                return waiting
+            }
+            for timer in due { timer.fire() }
+            return due.count
+        }
     }
 
     // MARK: Keys
@@ -92,11 +107,14 @@ final class CullKeepAnalysisTests: XCTestCase {
     // MARK: Write-through, kill, retry
 
     func testResultsAreWrittenWithinTheTimeBoundWithoutAFlush() {
-        let cache = CullAnalysisCache(directory: directory, maxPendingAge: 0.05)
+        let timer = ManualTimer()
+        let cache = CullAnalysisCache(directory: directory, maxPendingAge: 0.05, timer: { timer.schedule($0, $1) })
         for index in 0..<5 { cache.store(analysis(Double(index)), forKey: "k\(index)") }
         XCTAssertLessThan(cache.pendingLineCount, cache.batchSize, "fewer than a batch: only the timer can write")
-        // The app is killed here: no flush, no deinit. A new instance (the next launch) reads the file.
-        wait { CullAnalysisCache(directory: directory).count == 5 }
+        XCTAssertEqual(timer.delays, [0.05], "one timer, set for the time bound")
+        XCTAssertEqual(CullAnalysisCache(directory: directory).count, 0, "nothing written before the time bound")
+        // The time bound passes. The app is killed here: no flush, no deinit. A new instance (the next launch) reads the file.
+        XCTAssertEqual(timer.fireAll(), 1)
         let next = CullAnalysisCache(directory: directory)
         XCTAssertEqual(next.count, 5)
         XCTAssertEqual(next.analysis(forKey: "k3")?.subjectSharpness, 3)
@@ -149,10 +167,17 @@ final class CullKeepAnalysisTests: XCTestCase {
 
     func testAFailedWriteIsRetriedByTheTimerAndHalfALineDoesNotSpoilTheNextOne() {
         let flaky = FlakyAppender(failures: 2, leaveHalfALine: true)
-        let cache = CullAnalysisCache(directory: directory, maxPendingAge: 0.05, appender: { try flaky.append($0, $1) })
+        let timer = ManualTimer()
+        let cache = CullAnalysisCache(directory: directory, maxPendingAge: 0.05, appender: { try flaky.append($0, $1) },
+                                      timer: { timer.schedule($0, $1) })
         cache.store(analysis(1), forKey: "a")
         cache.store(analysis(2), forKey: "b")
-        wait { cache.pendingLineCount == 0 }
+        // Each failed write sets the timer again; the third try works.
+        XCTAssertEqual(timer.fireAll(), 1)
+        XCTAssertEqual(cache.pendingLineCount, 2, "kept after the first failure")
+        XCTAssertEqual(timer.fireAll(), 1)
+        XCTAssertEqual(timer.fireAll(), 1)
+        XCTAssertEqual(timer.fireAll(), 0, "no timer left once written")
         XCTAssertEqual(cache.pendingLineCount, 0)
         XCTAssertGreaterThanOrEqual(flaky.attempts, 3)
         let next = CullAnalysisCache(directory: directory)
@@ -190,11 +215,13 @@ final class CullKeepAnalysisTests: XCTestCase {
     }
 
     func testClearStopsTheTimerAndForgetsEverything() {
-        let cache = CullAnalysisCache(directory: directory, maxPendingAge: 0.05)
+        let timer = ManualTimer()
+        let cache = CullAnalysisCache(directory: directory, maxPendingAge: 0.05, timer: { timer.schedule($0, $1) })
         cache.store(analysis(), forKey: "a")
         cache.storeFailure("bad", forKey: "b")
         cache.clear()
-        Thread.sleep(forTimeInterval: 0.3)
+        // The timer set before Clear goes off: it writes nothing.
+        XCTAssertEqual(timer.fireAll(), 1)
         XCTAssertEqual(CullAnalysisCache(directory: directory).count, 0)
         XCTAssertNil(CullAnalysisCache(directory: directory).failure(forKey: "b"))
     }

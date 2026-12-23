@@ -170,9 +170,13 @@ enum LearnScanner {
                                        creationDate: asset.creationDate,
                                        hasAlternateRAW: resources.contains { $0.type == .alternatePhoto })
         }
-        let units = pairUnits(infos)
-        progress(LearnScanProgress(done: 0, total: pending.count))
-        var done = 0
+        // The other half of a shot counted in an earlier batch (its RAW or JPEG added to Photos apart, or
+        // on the far side of a batch's end): marked read, not counted again.
+        let (units, otherHalves) = unitsToRead(infos, store: store)
+        store.markRead(otherHalves)
+        result.remaining = max(0, result.remaining - otherHalves.count)
+        progress(LearnScanProgress(done: otherHalves.count, total: pending.count))
+        var done = otherHalves.count
         var start = 0
         while start < units.count {
             if Task.isCancelled || shouldStop() { break }
@@ -180,6 +184,7 @@ enum LearnScanner {
             start += chunkSize
             var builder = LearnProfileBuilder()
             var identifiers: [String] = []
+            var countedShots: [UInt64] = []
             let shots = await readShots(chunk.map { PhotosAssetBox(pending[$0.primary]) })
             for (unit, outcome) in zip(chunk, shots) {
                 let asset = pending[unit.primary]
@@ -196,6 +201,7 @@ enum LearnScanner {
                     shot.decision = CullDecisionStore.shared.decision(for: .photosAsset(asset.localIdentifier))
                     builder.add(shot)
                     result.photosRead += 1
+                    countedShots += unit.members.compactMap { shotKey(infos[$0]) }
                 case .inCloud:
                     builder.skipInCloud()
                     result.skippedInCloud += 1
@@ -207,6 +213,7 @@ enum LearnScanner {
             let partial = builder.finish()
             store.update { $0.photos.merge(partial) }
             store.markRead(identifiers)
+            store.markCountedShots(countedShots)
             done += identifiers.count
             result.remaining = max(0, result.remaining - identifiers.count)
             progress(LearnScanProgress(done: done, total: pending.count))
@@ -217,6 +224,37 @@ enum LearnScanner {
     /// Indices into `infos`, in their order. Pure.
     static func pairUnits(_ infos: [CullPhotosAssetInfo]) -> [(primary: Int, members: [Int])] {
         CullPhotosPairing.groups(infos).map { group in (primary: group[0], members: group) }
+    }
+
+    /// `pairUnits`, less the single items that are the other half of a shot counted in an earlier batch
+    /// (returned by identifier, to be marked read without counting).
+    static func unitsToRead(_ infos: [CullPhotosAssetInfo], store: LearnStore)
+        -> (units: [(primary: Int, members: [Int])], otherHalves: [String]) {
+        var units: [(primary: Int, members: [Int])] = []
+        var otherHalves: [String] = []
+        for unit in pairUnits(infos) {
+            if unit.members.count == 1, isOtherHalfOfCountedShot(infos[unit.primary], store: store) {
+                otherHalves.append(infos[unit.primary].identifier)
+            } else {
+                units.append(unit)
+            }
+        }
+        return (units, otherHalves)
+    }
+
+    /// A fingerprint of a shot's file stem and capture second (no name or date is kept), so a RAW and its
+    /// JPEG read in different batches count once. Nil without a capture date, or for an item that holds
+    /// both halves already. Pure.
+    static func shotKey(_ info: CullPhotosAssetInfo, secondOffset: Int = 0) -> UInt64? {
+        guard !info.hasAlternateRAW, let date = info.creationDate else { return nil }
+        let second = Int(date.timeIntervalSince1970.rounded(.down)) + secondOffset
+        return LearnStore.fingerprint(RawPairing.stem(of: info.filename) + "|" + String(second))
+    }
+
+    /// The item has the stem of a shot already counted, taken within about a second (Cull's pairing
+    /// tolerance): it is that shot's other half.
+    static func isOtherHalfOfCountedShot(_ info: CullPhotosAssetInfo, store: LearnStore) -> Bool {
+        (-1...1).contains { offset in shotKey(info, secondOffset: offset).map(store.hasCountedShot) ?? false }
     }
 
     enum Outcome: Sendable {

@@ -627,20 +627,25 @@ final class CullCrashFuzzTests: XCTestCase {
         let items = (0..<120).map { CullTestSupport.item("R\($0)", time: 1_700_000_000 + Double($0) * 0.2) }
         let source = FakeCullSource(items: items)
         let cache = CullAnalysisCache(directory: folder)
-        let pipeline = CullPipeline(source: source, analyzer: SlowAnalyzer(), cache: cache, config: CullConfig())
+        let analyzer = CancellingAnalyzer()
+        let pipeline = CullPipeline(source: source, analyzer: analyzer, cache: cache, config: CullConfig())
+        // Permits other work may still hold (an earlier test's session winding down); this test adds none.
+        let before = AnalysisGate.shared.active
         var rng = Rng(state: 23)
         for _ in 0..<25 {
+            // Cancelled from inside the Nth photo's analysis (0: before the first), so the stop lands in the
+            // middle of the work at a varied point, without the clock.
             let task = Task { await pipeline.run(items: items) { _ in } }
-            try await Task.sleep(nanoseconds: UInt64(rng.int(15_000_000)))
-            task.cancel()
+            analyzer.cancel(task, atPhoto: rng.int(6))
             await task.value
         }
+        analyzer.cancel(nil, atPhoto: 0)
         let finished = Counter()
         await pipeline.run(items: items) { batch in finished.raise(to: batch.done) }
         XCTAssertEqual(finished.value, items.count)
         XCTAssertEqual(cache.analyses(forKeys: items.map(\.analysisKey)).count, items.count)
-        for _ in 0..<100 where AnalysisGate.shared.active > 0 { try await Task.sleep(nanoseconds: 20_000_000) }
-        XCTAssertEqual(AnalysisGate.shared.active, 0, "no permit is left taken")
+        // Every run has returned, so every permit it took is given back.
+        XCTAssertLessThanOrEqual(AnalysisGate.shared.active, before, "no permit is left taken")
     }
 
     func testMemoryPressureAndDeviceLimits() {
@@ -668,10 +673,29 @@ final class CullCrashFuzzTests: XCTestCase {
     }
 }
 
-/// An analyser that takes a little time (so cancellations land in the middle of photos).
-private final class SlowAnalyzer: FrameAnalyzing, @unchecked Sendable {
+/// An analyser that cancels a run from inside its Nth photo (so cancellations land in the middle of photos).
+private final class CancellingAnalyzer: FrameAnalyzing, @unchecked Sendable {
+    private let lock = NSLock()
+    private var task: Task<Void, Never>?
+    private var target = 0
+    private var calls = 0
+
+    /// Cancels `task` when the analysis of photo `atPhoto` (counted from 0) of this run starts; at once for 0.
+    func cancel(_ task: Task<Void, Never>?, atPhoto: Int) {
+        lock.lock()
+        self.task = task
+        target = atPhoto
+        calls = 0
+        lock.unlock()
+        if atPhoto == 0 { task?.cancel() }
+    }
+
     func analyze(_ image: CullLoadedImage, config: CullConfig) throws -> FrameAnalysis {
-        Thread.sleep(forTimeInterval: 0.002)
+        lock.lock()
+        calls += 1
+        let due = calls == target ? task : nil
+        lock.unlock()
+        due?.cancel()
         var analysis = FrameAnalysis()
         analysis.subjectSharpness = 0.5
         return analysis

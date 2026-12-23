@@ -193,7 +193,7 @@ final class LearnCoachLoopTests: XCTestCase {
         let profile = longLens(days: [(0, 60, 24), (1, 60, 24), (9, 40, 2)])
         let recap = try XCTUnwrap(LearnCoach.recap(profile))
         XCTAssertEqual(recap.photos, 40)
-        XCTAssertTrue(recap.wentWell.contains("Blurred frames at long focal lengths: 5%, your usual is 40% (from 40 photos)."), "\(recap.wentWell)")
+        XCTAssertTrue(recap.wentWell.contains("Blurred frames at long focal lengths: 5%, your usual is 40%."), "\(recap.wentWell)")
         XCTAssertLessThanOrEqual(recap.wentWell.count, 3)
         XCTAssertNil(recap.tryNext)
 
@@ -219,9 +219,10 @@ final class LearnCoachLoopTests: XCTestCase {
         let card = try XCTUnwrap(LearnOutingRecap.card(profile: profile, learnInUse: true, captureDates: [day(9, hour: 9)]))
         XCTAssertEqual(card.dayKey, LearnTimeline.dayKey(day(9)))
         XCTAssertEqual(card.photos, 40)
-        XCTAssertEqual(card.fromLine, "From 40 photos Learn has read.")
-        XCTAssertTrue(card.title.hasPrefix("Your Outing \u{00B7} "), card.title)
-        XCTAssertTrue(card.wentWell.contains("Blurred frames at long focal lengths: 5%, your usual is 40% (from 40 photos)."), "\(card.wentWell)")
+        XCTAssertEqual(card.fromLine, "\(card.day) \u{00B7} 40 photos Learn has read.")
+        XCTAssertEqual(card.title, "Your Outing")
+        XCTAssertTrue(card.wentWell.contains("Blurred frames at long focal lengths: 5%, your usual is 40%."), "\(card.wentWell)")
+        XCTAssertFalse(card.wentWell.contains { $0.contains("(from") }, "the photo count is said once, in the first line")
         XCTAssertLessThanOrEqual(card.wentWell.count, 3)
         XCTAssertNil(card.tryNext)
 

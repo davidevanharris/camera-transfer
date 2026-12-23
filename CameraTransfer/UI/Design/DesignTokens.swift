@@ -52,6 +52,16 @@ extension Color {
     static let dsDanger = Color(uiColor: .systemRed)
     /// Neutral backdrop of photo grids and viewers (photos are the most colourful thing on screen).
     static let dsPhotoBackdrop = Color(uiColor: .secondarySystemBackground)
+    /// The label of a tinted button (accent on a light accent fill): the accent, a shade darker in light mode
+    /// and lighter in dark mode, so the text reads at 4.5:1 or more on the fill (the accent itself was 4.07:1).
+    static let dsTintedLabel = Color(uiColor: .dsTintedLabel)
+}
+
+extension UIColor {
+    static let dsTintedLabel = UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor(red: 0x5A / 255, green: 0xAA / 255, blue: 1, alpha: 1)
+                                           : UIColor(red: 0, green: 0x58 / 255, blue: 0xB8 / 255, alpha: 1)
+    }
 }
 
 /// What a status means. Each tone has a colour and a default symbol, so state is never shown by

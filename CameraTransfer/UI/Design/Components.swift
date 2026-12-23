@@ -194,6 +194,8 @@ extension CardHeader where Trailing == EmptyView {
 /// reads as tappable beside the primary); `.destructive` is red text on the neutral fill.
 struct DSButtonStyle: ButtonStyle {
     enum Kind { case primary, secondary, tinted, destructive }
+    /// The accent's share of a tinted button's fill.
+    static let tintedFillOpacity = 0.16
     var kind: Kind = .primary
     var fullWidth = true
     var compact = false
@@ -229,7 +231,7 @@ struct DSButtonStyle: ButtonStyle {
         switch kind {
         case .primary: return .white
         case .secondary: return .primary
-        case .tinted: return .accentColor
+        case .tinted: return .dsTintedLabel
         case .destructive: return .dsDanger
         }
     }
@@ -238,7 +240,7 @@ struct DSButtonStyle: ButtonStyle {
         guard isEnabled else { return .dsFill }
         switch kind {
         case .primary: return .accentColor
-        case .tinted: return Color.accentColor.opacity(0.16)
+        case .tinted: return Color.accentColor.opacity(Self.tintedFillOpacity)
         case .secondary, .destructive: return .dsFill
         }
     }

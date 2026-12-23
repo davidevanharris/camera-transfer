@@ -19,8 +19,10 @@ enum LearnOutingRecap {
         /// One thing to try next time.
         var tryNext: String?
 
-        var title: String { "\(LearnOutingRecapWording.title) \u{00B7} \(day)" }
-        var fromLine: String { "From \(LearnText.photos(photos)) Learn has read." }
+        /// The heading alone: with the day in it, it broke beside the close button ("Wed," / "Jul 8").
+        var title: String { LearnOutingRecapWording.title }
+        /// "Sat, Dec 20 · 120 photos Learn has read." The day, and the photo count said once for every line.
+        var fromLine: String { "\(day) \u{00B7} \(LearnText.photos(photos)) Learn has read." }
     }
 
     /// The card for photos taken at `captureDates` (the ones just culled or imported), or nil.

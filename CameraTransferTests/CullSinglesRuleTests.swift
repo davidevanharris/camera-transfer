@@ -54,10 +54,6 @@ final class CullSinglesRuleTests: XCTestCase {
         return list
     }
 
-    private func waitUntil(_ seconds: TimeInterval = 40, _ condition: () -> Bool) async {
-        let end = Date().addingTimeInterval(seconds)
-        while !condition(), Date() < end { try? await Task.sleep(nanoseconds: 20_000_000) }
-    }
 
     // MARK: The pure rule
 
@@ -84,7 +80,8 @@ final class CullSinglesRuleTests: XCTestCase {
     func testSourceWithNoBurstsShowsItsSinglePhotos() async {
         let model = makeModel()
         model.start(FakeCullSource(items: shots(bursts: 0, singles: 5)))
-        await waitUntil { model.visibleBursts.count == 5 && model.phase == .finished && model.visibleBursts.allSatisfy(\.isReady) }
+        await model.untilWorkEnds()
+        XCTAssertEqual(model.phase, .finished)
         XCTAssertTrue(model.showSingles)
         XCTAssertTrue(model.singlesShownForThisSource)
         XCTAssertEqual(model.visibleBursts.count, 5)
@@ -95,7 +92,8 @@ final class CullSinglesRuleTests: XCTestCase {
     func testSourceWithBurstsStillHidesSinglesUntilAsked() async {
         let model = makeModel()
         model.start(FakeCullSource(items: shots(bursts: 2, singles: 3)))
-        await waitUntil { model.phase == .finished }
+        await model.untilWorkEnds()
+        XCTAssertEqual(model.phase, .finished)
         XCTAssertFalse(model.showSingles)
         XCTAssertEqual(model.visibleBursts.count, 2)
         XCTAssertEqual(model.hiddenSinglesCount, 3)
@@ -103,19 +101,24 @@ final class CullSinglesRuleTests: XCTestCase {
         model.showSinglesForThisSource()
         XCTAssertTrue(model.showSingles)
         XCTAssertEqual(model.hiddenSinglesCount, 0)
-        await waitUntil { model.phase == .finished && model.visibleBursts.count == 5 }
+        await model.untilWorkEnds()
+        XCTAssertEqual(model.phase, .finished)
         XCTAssertEqual(model.visibleBursts.count, 5)
     }
 
     func testTheChoiceIsForThisSourceOnly() async {
         let model = makeModel()
         model.start(FakeCullSource(items: shots(bursts: 0, singles: 2)))
-        await waitUntil { model.showSingles && model.phase == .finished }
+        await model.untilWorkEnds()
+        XCTAssertTrue(model.showSingles)
+        XCTAssertEqual(model.phase, .finished)
         XCTAssertTrue(model.singlesShownForThisSource)
 
         model.start(FakeCullSource(items: shots(bursts: 1, singles: 2)))
         XCTAssertFalse(model.singlesShownForThisSource, "a new source starts from the Cull Options switch")
-        await waitUntil { model.phase == .finished && !model.bursts.isEmpty }
+        await model.untilWorkEnds()
+        XCTAssertEqual(model.phase, .finished)
+        XCTAssertFalse(model.bursts.isEmpty)
         XCTAssertFalse(model.showSingles)
         XCTAssertEqual(model.hiddenSinglesCount, 2)
     }
