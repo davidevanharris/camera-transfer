@@ -234,8 +234,23 @@ final class CullAnalysisCache: @unchecked Sendable {
         }
     }
 
+    /// Encodes NaN and infinity as strings instead of failing: a result with one odd measurement used to be
+    /// dropped silently (`JSONEncoder` refuses non-finite numbers), so that photo was analysed again on every
+    /// open. Finite numbers are written as before, so older files read the same.
+    static func makeEncoder() -> JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.nonConformingFloatEncodingStrategy = .convertToString(positiveInfinity: "inf", negativeInfinity: "-inf", nan: "nan")
+        return encoder
+    }
+
+    static func makeDecoder() -> JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.nonConformingFloatDecodingStrategy = .convertFromString(positiveInfinity: "inf", negativeInfinity: "-inf", nan: "nan")
+        return decoder
+    }
+
     private func append(_ record: Record) {
-        guard let line = try? JSONEncoder().encode(record) else { return }
+        guard let line = try? CullAnalysisCache.makeEncoder().encode(record) else { return }
         pending.append(line)
         if pending.count > maxPendingLines { pending.removeFirst(pending.count - maxPendingLines) }
         if pending.count >= batchSize {
@@ -296,7 +311,7 @@ final class CullAnalysisCache: @unchecked Sendable {
         var lines = 0
         // Mapped: the file's pages are read as needed and do not count as this app's memory.
         if let data = try? Data(contentsOf: fileURL, options: .mappedIfSafe) {
-            let decoder = JSONDecoder()
+            let decoder = CullAnalysisCache.makeDecoder()
             for slice in data.split(separator: 0x0A, omittingEmptySubsequences: true) {
                 lines += 1
                 // A torn last line (app killed mid-write) or an older format is skipped.
@@ -327,7 +342,7 @@ final class CullAnalysisCache: @unchecked Sendable {
     private func compactLocked() {
         guard let entries else { return }
         var blob = Data()
-        let encoder = JSONEncoder()
+        let encoder = CullAnalysisCache.makeEncoder()
         var written = 0
         for (key, value) in entries {
             if let line = try? encoder.encode(Record(k: key, a: value, f: nil)) {

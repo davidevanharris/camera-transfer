@@ -589,7 +589,7 @@ struct BurstReviewView: View {
             parts.append("Frame \(index + 1) of \(burst.count)")
         }
         if let rank, rank.suggestion != .pending, rank.suggestion != .failed {
-            parts.append("Sharpness #\(rank.sharpnessRank) (\(Int((rank.relativeSharpness * 100).rounded()))%)")
+            parts.append("Sharpness #\(rank.sharpnessRank) (\(CullPercent.of(rank.relativeSharpness))%)")
         }
         if let format = model.item(id)?.format { parts.append(format.detail) }
         if burst.count > 1 { parts.append(groupLabel(burst)) }
@@ -1491,7 +1491,7 @@ struct CullFrameDetailsView: View {
                         if diagnostics {
                             row("Score in burst", String(format: "%.3f", rank.score))
                         }
-                        row("Sharpness vs best", "\(Int((rank.relativeSharpness * 100).rounded()))%")
+                        row("Sharpness vs best", "\(CullPercent.of(rank.relativeSharpness))%")
                         row("Sharpness rank", "#\(rank.sharpnessRank)")
                         if let caption = model.caption(for: id) {
                             Text(caption).font(.callout)
@@ -1630,7 +1630,7 @@ struct CullSubjectKindSection: View {
             }
             if let frameKind, !frameKind.labels.isEmpty {
                 CullDetailRow(label: "Classifier labels (this frame)",
-                              value: frameKind.labels.prefix(3).map { "\($0.identifier.replacingOccurrences(of: "_", with: " ")) \(Int(($0.confidence * 100).rounded()))%" }.joined(separator: ", "))
+                              value: frameKind.labels.prefix(3).map { "\($0.identifier.replacingOccurrences(of: "_", with: " ")) \(CullPercent.of($0.confidence))%" }.joined(separator: ", "))
             }
         } header: {
             Text("Subject")
@@ -1644,6 +1644,6 @@ struct CullSubjectKindSection: View {
         guard let kind = burst.kind else { return "not analyzed yet" }
         if kind.kind == .unknown { return "not sure" }
         let noun = kind.kind == .plant && kind.noun == "flower" ? "flower / macro" : kind.kind.label
-        return "\(noun) (\(Int((kind.confidence * 100).rounded()))%, \(kind.source.label))"
+        return "\(noun) (\(CullPercent.of(kind.confidence))%, \(kind.source.label))"
     }
 }

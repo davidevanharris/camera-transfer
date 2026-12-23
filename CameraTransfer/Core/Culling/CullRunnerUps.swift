@@ -51,7 +51,7 @@ enum CullRunnerUpExplainer {
         if ratio >= 1.03 { return "sharper \(place) than the pick" }
         if ratio >= 0.97 { return "as sharp \(place) as the pick" }
         if ratio >= 0.85 { return "slightly softer \(place) than the pick" }
-        return "\(Int((ratio * 100).rounded()))% as sharp \(place) as the pick"
+        return "\(CullPercent.of(ratio))% as sharp \(place) as the pick"
     }
 
     /// What measurably sets the frame apart from the pick, as short phrases.
@@ -95,7 +95,7 @@ enum CullRunnerUpExplainer {
         case let ratio? where ratio >= 1.03: softness = "sharper on the subject, but ranked lower overall"
         case let ratio? where ratio >= 0.97: softness = "as sharp"
         case let ratio? where ratio >= 0.85: softness = "slightly softer"
-        case let ratio?: softness = "\(Int((ratio * 100).rounded()))% as sharp"
+        case let ratio?: softness = "\(CullPercent.of(ratio))% as sharp"
         case nil: softness = "no sharpness difference measured"
         }
         if let distance = facts.distanceToPick, distance < almostIdenticalDistance(config) * 1.5 {

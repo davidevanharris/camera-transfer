@@ -284,6 +284,6 @@ enum CullLinkedZoom: String, CaseIterable, Identifiable, Sendable {
     static func capsule(_ mode: CullLinkedZoom, scale: CGFloat?) -> String {
         guard mode != .off else { return "Zoom Not Linked" }
         guard let scale else { return "Linked Zoom \u{00B7} Fit" }
-        return "Linked Zoom \u{00B7} \(Int((scale * 100).rounded()))%"
+        return "Linked Zoom \u{00B7} \(CullPercent.of(scale))%"
     }
 }

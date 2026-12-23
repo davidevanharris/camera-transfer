@@ -617,7 +617,7 @@ enum TasteText {
             result.append("For \(kindPlural(kind)) you favour \(feature.phrase) \(direction) than the app's defaults do (\(model.examples) choices).")
         }
         if model.gateLearned {
-            result.append("For \(kindPlural(kind)) you often keep a softer frame, so a frame down to \(Int((model.sharpnessGate * 100).rounded()))% of the sharpest can now be suggested first.")
+            result.append("For \(kindPlural(kind)) you often keep a softer frame, so a frame down to \(CullPercent.of(model.sharpnessGate))% of the sharpest can now be suggested first.")
         }
         if result.isEmpty {
             result.append("For \(kindPlural(kind)) your choices match the app's defaults so far (\(model.examples) choices).")

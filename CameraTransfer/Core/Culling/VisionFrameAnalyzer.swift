@@ -110,6 +110,16 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         analysis.subjectTouchesEdge = analysis.subjectMethod != .centre && analysis.subjectBox.touchesEdge()
         let subjectMask = mask ?? SubjectMask.centreWeighted()
 
+        // Missed focus: the subject's edge acuity vs the crispest area elsewhere, on one working-size grey
+        // copy of the frame (released straight after). Measured before the subject crop below is made, so the
+        // two working-size copies (about 14 MB and 25 MB at 2048 px) are never held at the same time.
+        if analysis.subjectMethod != .centre {
+            analysis.subjectFocus = autoreleasepool {
+                VisionFrameAnalyzer.subjectFocus(image, mask: subjectMask, box: analysis.subjectBox,
+                                                 creature: chosenCreature, frameCreature: frameCreature, config: config)
+            }
+        }
+
         // Focus inside the subject at working resolution. Ranking uses the texture-normalised measure.
         let region = analysis.subjectBox.padded(by: 0.08)
         var subjectCrop: LumaImage?
@@ -144,14 +154,6 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
                 analysis.subjectAtFrameScale = inside.sharpness
                 analysis.backgroundSharpness = outside.sharpness
                 backgroundAnisotropy = outside.anisotropy
-            }
-        }
-        // Missed focus: the subject's edge acuity vs the crispest area elsewhere, on one working-size grey
-        // copy of the frame (released straight after).
-        if analysis.subjectMethod != .centre {
-            analysis.subjectFocus = autoreleasepool {
-                VisionFrameAnalyzer.subjectFocus(image, mask: subjectMask, box: analysis.subjectBox,
-                                                 creature: chosenCreature, frameCreature: frameCreature, config: config)
             }
         }
 
@@ -693,6 +695,8 @@ enum PixelBufferReader {
 /// Renders a region of an image to 8-bit grey and converts it to `LumaImage`.
 enum LumaRenderer {
     static func render(_ image: CGImage, region: NormRect, maxLongEdge: Int) -> LumaImage? {
+        // A region with NaN or infinity (an odd box) renders nothing rather than an undefined crop.
+        guard region.x.isFinite, region.y.isFinite, region.width.isFinite, region.height.isFinite, maxLongEdge >= 8 else { return nil }
         let cropRect = CGRect(x: (region.x * Double(image.width)).rounded(.down),
                               y: (region.y * Double(image.height)).rounded(.down),
                               width: (region.width * Double(image.width)).rounded(.down),
