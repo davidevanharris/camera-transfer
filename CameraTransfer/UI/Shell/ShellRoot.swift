@@ -82,13 +82,26 @@ enum ShellAccessoryMode: Equatable {
     case undo
     /// The Undo message with activity shrunk to a ring at its end.
     case undoWithRing
+    /// Activity shrunk to a ring at the row's end: the screen has its own main button at the bottom.
+    case ring
 }
 
 enum ShellAccessoryPolicy {
-    static func mode(immersive: Bool, hasUndo: Bool, hasActivity: Bool) -> ShellAccessoryMode {
+    /// Priority (STATUS-LANGUAGE "Bottom stack"): the Undo message, then the screen's own main button,
+    /// then the activity pill. When the screen has a main button (`shellHasMainButton()`), the pill
+    /// never takes a full row there: activity shrinks to a ring.
+    static func mode(immersive: Bool, hasUndo: Bool, hasActivity: Bool, screenHasMainButton: Bool = false) -> ShellAccessoryMode {
         if immersive { return .hidden }
         if hasUndo { return hasActivity ? .undoWithRing : .undo }
-        return hasActivity ? .pill : .hidden
+        guard hasActivity else { return .hidden }
+        return screenHasMainButton ? .ring : .pill
+    }
+
+    /// The slot never repeats work that the tab on show already shows itself (Cull's own "159 of 1,940
+    /// analyzed" line): such work leaves the slot on its own tab.
+    @MainActor
+    static func showsInSlot(_ place: ActivityPlace, onTab tab: AppTab) -> Bool {
+        AppModel.tab(for: place) != tab
     }
 
     /// Whether the open screens of `tab` form an immersive workspace that the tab itself knows about.
@@ -107,6 +120,8 @@ struct ShellBottomAccessory: View {
     let app: AppModel
     let tab: AppTab
     var immersive = false
+    /// The screen on show has its own main button at the bottom (`shellHasMainButton()`).
+    var screenHasMainButton = false
     var center: ActivityCenter = .shared
     var undo: UndoCenter = .shared
     @State private var showActivity = false
@@ -120,8 +135,9 @@ struct ShellBottomAccessory: View {
     }
 
     var body: some View {
-        let items = center.activities.filter { AppModel.tab(for: $0.place) != tab }
-        let mode = ShellAccessoryPolicy.mode(immersive: immersive, hasUndo: undo.current != nil, hasActivity: !items.isEmpty)
+        let items = center.activities.filter { ShellAccessoryPolicy.showsInSlot($0.place, onTab: tab) }
+        let mode = ShellAccessoryPolicy.mode(immersive: immersive, hasUndo: undo.current != nil, hasActivity: !items.isEmpty,
+                                             screenHasMainButton: screenHasMainButton)
         Group {
             switch mode {
             case .undo, .undoWithRing:
@@ -137,12 +153,21 @@ struct ShellBottomAccessory: View {
                 ActivityPill(items: items, open: { place in app.open(place) }, importActions: importActions)
                     .padding(.horizontal, Spacing.l)
                     .padding(.bottom, Spacing.s)
+            case .ring:
+                // Its own row under the screen's bar, at the end, so it never sits on the screen's button.
+                HStack {
+                    Spacer(minLength: 0)
+                    ActivityRingButton(items: items) { showActivity = true }
+                }
+                .padding(.horizontal, Spacing.l)
+                .padding(.bottom, Spacing.s)
             case .hidden:
                 EmptyView()
             }
         }
         .animation(.default, value: items.map(\.id))
         .animation(.default, value: immersive)
+        .animation(.default, value: screenHasMainButton)
         .sheet(isPresented: $showActivity) {
             ActivityList(items: items, importActions: importActions) { place in
                 showActivity = false
