@@ -91,8 +91,15 @@ struct LearnCameraProfile: Codable, Equatable, Sendable, Identifiable {
     var slowestExposure: Double?
     var maxBurst = 0
     var examples: [String: [LearnPhotoRef]] = [:]
+    /// The tracked counts per capture day ("2026-12-21") and per week (its Monday), for progress over time.
+    /// Optional so profiles saved before they existed still load.
+    var days: [String: [String: Int]]?
+    var weeks: [String: [String: Int]]?
 
     static let examplesPerBucket = 6
+    /// Days and weeks kept.
+    static let maxDays = 120
+    static let maxWeeks = 104
     static let maxLenses = 12
 
     var id: String { camera.key }
@@ -170,6 +177,8 @@ struct LearnCameraProfile: Codable, Equatable, Sendable, Identifiable {
         fastestExposure = [fastestExposure, other.fastestExposure].compactMap { $0 }.min()
         slowestExposure = [slowestExposure, other.slowestExposure].compactMap { $0 }.max()
         maxBurst = max(maxBurst, other.maxBurst)
+        days = LearnTimeline.merge(days, other.days, keep: Self.maxDays)
+        weeks = LearnTimeline.merge(weeks, other.weeks, keep: Self.maxWeeks)
         for (bucket, refs) in other.examples {
             for ref in refs {
                 if let bucket = LearnExampleBucket(rawValue: bucket) { addExample(ref, to: bucket) }
@@ -265,7 +274,16 @@ struct LearnProfileBuilder {
 
     mutating func add(_ shot: LearnShot, inApp: Bool = false) {
         withProfile(shot.camera) { profile in
+            let before = LearnTimeline.tracked.map { profile[$0] }
             Self.count(shot, into: &profile, inApp: inApp)
+            if let date = shot.date {
+                var delta: [String: Int] = ["photos": 1]
+                for (index, key) in LearnTimeline.tracked.enumerated() {
+                    let change = profile[key] - before[index]
+                    if change != 0 { delta[key.rawValue] = change }
+                }
+                LearnTimeline.add(delta, date: date, to: &profile)
+            }
         }
         if let date = shot.date {
             timeline[shot.camera.key, default: []].append(Frame(date: date, decision: shot.decision,
@@ -527,5 +545,72 @@ struct LearnProfileBuilder {
         profile.skippedNoDetails = skippedNoDetails
         profile.updated = updated
         return profile
+    }
+}
+
+/// Counts by capture day and week, for progress and trends. Pure.
+enum LearnTimeline {
+    /// The counts kept per day and week (the metrics the coach compares).
+    static let tracked: [LearnCount] = [.analyzed, .blurred, .missedFocus, .clipped, .subjectFound, .tiny, .withHour, .midday,
+                                        .peopleFrames, .eyesClosed, .animalFrames, .animalBlurred, .longLensAnalyzed,
+                                        .longLensBlurred, .withBias, .biasUsed]
+
+    /// Capture times are the camera's clock written as if it were UTC (see `CullMetadataReader`): read them so.
+    static var calendar: Calendar {
+        var calendar = Calendar(identifier: .iso8601)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .current
+        return calendar
+    }
+
+    static func dayKey(_ date: Date) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
+    /// The Monday of the week, as a day key.
+    static func weekKey(_ date: Date) -> String {
+        let start = calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? date
+        return dayKey(start)
+    }
+
+    static func date(ofKey key: String) -> Date? {
+        let parts = key.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+    }
+
+    static func add(_ delta: [String: Int], date: Date, to profile: inout LearnCameraProfile) {
+        var days = profile.days ?? [:]
+        days[dayKey(date), default: [:]].merge(delta, uniquingKeysWith: +)
+        profile.days = prune(days, keep: LearnCameraProfile.maxDays)
+        var weeks = profile.weeks ?? [:]
+        weeks[weekKey(date), default: [:]].merge(delta, uniquingKeysWith: +)
+        profile.weeks = prune(weeks, keep: LearnCameraProfile.maxWeeks)
+    }
+
+    static func merge(_ a: [String: [String: Int]]?, _ b: [String: [String: Int]]?, keep: Int) -> [String: [String: Int]]? {
+        guard a != nil || b != nil else { return nil }
+        var result = a ?? [:]
+        for (key, counts) in b ?? [:] { result[key, default: [:]].merge(counts, uniquingKeysWith: +) }
+        return prune(result, keep: keep)
+    }
+
+    /// The newest `keep` buckets (keys sort by date).
+    static func prune(_ buckets: [String: [String: Int]], keep: Int) -> [String: [String: Int]] {
+        guard buckets.count > keep else { return buckets }
+        let kept = buckets.keys.sorted().suffix(keep)
+        return buckets.filter { kept.contains($0.key) }
+    }
+
+    /// Sums the buckets whose key passes `include`, over every camera (or one).
+    static func sum(_ profile: LearnProfile, weeks: Bool = false, camera: String? = nil,
+                    include: (String) -> Bool) -> [String: Int] {
+        var total: [String: Int] = [:]
+        for entry in profile.cameras where camera == nil || entry.camera.key == camera {
+            for (key, counts) in (weeks ? entry.weeks : entry.days) ?? [:] where include(key) {
+                total.merge(counts, uniquingKeysWith: +)
+            }
+        }
+        return total
     }
 }
