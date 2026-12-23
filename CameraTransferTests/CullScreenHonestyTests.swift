@@ -329,7 +329,7 @@ final class CullScreenHonestyTests: XCTestCase {
         model.speciesHold = { hold }
         model.secondsSinceMemoryWarning = { nil }
         model.start(FakeCullSource(items: items))
-        await waitUntil { model.phase == .finished }
+        await CullTestWaiting.until(model) { model.phase == .finished }
         await model.untilWorkEnds()
         XCTAssertEqual(fake.calls, 0, "nothing is identified while an import runs")
         XCTAssertEqual(model.speciesHeld, .importRunning)
@@ -356,7 +356,7 @@ final class CullScreenHonestyTests: XCTestCase {
             return warned.map { Date().timeIntervalSince($0) }
         }
         model.start(FakeCullSource(items: items))
-        await waitUntil { model.phase == .finished }
+        await CullTestWaiting.until(model) { model.phase == .finished }
         await model.untilWorkEnds()
         XCTAssertEqual(fake.calls, 1, "the pass stopped at the next photo")
         XCTAssertEqual(model.speciesHeld, .memory)
@@ -378,7 +378,7 @@ final class CullScreenHonestyTests: XCTestCase {
         let model = rig.model
         model.appInBackground = { true }
         model.start(FakeCullSource(items: items))
-        await waitUntil { model.phase == .finished }
+        await CullTestWaiting.until(model) { model.phase == .finished }
         await model.untilWorkEnds()
         XCTAssertEqual(fake.calls, 0)
         XCTAssertEqual(fake.prepares, 0, "not even the model is prepared")
@@ -393,7 +393,7 @@ final class CullScreenHonestyTests: XCTestCase {
         let model = rig.model
         model.secondsSinceMemoryWarning = { nil }
         model.start(FakeCullSource(items: items))
-        await waitUntil { model.phase == .finished }
+        await CullTestWaiting.until(model) { model.phase == .finished }
         await model.untilWorkEnds()
         let first = fake.calls
         XCTAssertEqual(first, 4, "two frames of each of two bursts, once")
@@ -415,7 +415,7 @@ final class CullScreenHonestyTests: XCTestCase {
         model.secondsSinceMemoryWarning = { nil }
         model.thermalState = { .serious }
         model.start(FakeCullSource(items: items))
-        await waitUntil { model.phase == .finished }
+        await CullTestWaiting.until(model) { model.phase == .finished }
         await model.untilWorkEnds()
         XCTAssertEqual(fake.calls, 0)
         XCTAssertEqual(model.speciesHeld, .heat)
@@ -435,7 +435,7 @@ final class CullScreenHonestyTests: XCTestCase {
         markAllAnimals(rig, items: items, frames: 6)
         let model = rig.model
         model.start(FakeCullSource(items: items))
-        await waitUntil { model.phase == .finished }
+        await CullTestWaiting.until(model) { model.phase == .finished }
         XCTAssertTrue(model.loneSpeciesBursts.isEmpty)
         for burst in model.visibleBursts {
             XCTAssertNil(model.rareSightingNote(for: burst))
@@ -458,7 +458,7 @@ final class CullScreenHonestyTests: XCTestCase {
         markAllAnimals(rig, items: items, frames: 6)
         let model = rig.model
         model.start(FakeCullSource(items: items))
-        await waitUntil { model.phase == .finished }
+        await CullTestWaiting.until(model) { model.phase == .finished }
         await model.untilWorkEnds()
         XCTAssertEqual(model.visibleBursts.compactMap { model.speciesKey(of: $0) }.count, 3)
         XCTAssertTrue(model.loneSpeciesBursts.isEmpty, "the same species in three bursts")
