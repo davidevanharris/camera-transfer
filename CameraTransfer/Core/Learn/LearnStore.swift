@@ -3,7 +3,8 @@ import Foundation
 /// Keeps the profile on disk (Application Support/Learn): the Photos part, which grows a batch at a
 /// time, and the part from files kept in this app, which is read again in full each time (those files
 /// come and go). Also a list of short fingerprints of the Photos items already read, so none is counted
-/// twice. No file names, dates or settings of single photos are stored, only the counts.
+/// twice, and of the shots counted (a RAW and its JPEG read in different batches count once). No file
+/// names, dates or settings of single photos are stored, only the counts and those fingerprints.
 final class LearnStore: @unchecked Sendable {
     static let shared = LearnStore()
 
@@ -19,6 +20,7 @@ final class LearnStore: @unchecked Sendable {
     private let lock = NSLock()
     private var state: State?
     private var seen: Set<UInt64>?
+    private var counted: (order: [UInt64], set: Set<UInt64>)?
 
     init(directory: URL? = nil) {
         self.directory = directory ?? LearnStorage.directory
@@ -26,6 +28,7 @@ final class LearnStore: @unchecked Sendable {
 
     private var stateURL: URL { directory.appendingPathComponent("profile.json") }
     private var seenURL: URL { directory.appendingPathComponent("read-photos.bin") }
+    private var countedURL: URL { directory.appendingPathComponent("counted-shots.bin") }
 
     func load() -> State {
         lock.lock()
@@ -76,12 +79,41 @@ final class LearnStore: @unchecked Sendable {
         var current = loadSeenLocked()
         for identifier in identifiers { current.insert(Self.fingerprint(identifier)) }
         seen = current
-        var data = Data(capacity: current.count * 8)
-        for value in current {
-            withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) }
-        }
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        try? data.write(to: seenURL, options: .atomic)
+        try? Self.encode(Array(current)).write(to: seenURL, options: .atomic)
+    }
+
+    // MARK: Counted shots
+
+    /// The newest shot fingerprints kept; older ones are forgotten (their other half is long read).
+    static let countedShotLimit = 20_000
+
+    func hasCountedShot(_ key: UInt64) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return loadCountedLocked().set.contains(key)
+    }
+
+    func markCountedShots(_ keys: [UInt64]) {
+        guard !keys.isEmpty else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        var current = loadCountedLocked()
+        for key in keys where current.set.insert(key).inserted { current.order.append(key) }
+        if current.order.count > Self.countedShotLimit {
+            let dropped = current.order.prefix(current.order.count - Self.countedShotLimit)
+            current.set.subtract(dropped)
+            current.order.removeFirst(dropped.count)
+        }
+        counted = current
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try? Self.encode(current.order).write(to: countedURL, options: .atomic)
+    }
+
+    var countedShotCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return loadCountedLocked().order.count
     }
 
     var readCount: Int {
@@ -96,8 +128,10 @@ final class LearnStore: @unchecked Sendable {
         defer { lock.unlock() }
         state = State()
         seen = []
+        counted = ([], [])
         try? FileManager.default.removeItem(at: stateURL)
         try? FileManager.default.removeItem(at: seenURL)
+        try? FileManager.default.removeItem(at: countedURL)
     }
 
     private func loadStateLocked() -> State {
@@ -107,7 +141,9 @@ final class LearnStore: @unchecked Sendable {
             // A profile of another format: read everything again (fingerprints included).
             loaded = State()
             seen = []
+            counted = ([], [])
             try? FileManager.default.removeItem(at: seenURL)
+            try? FileManager.default.removeItem(at: countedURL)
         }
         state = loaded
         return loaded
@@ -115,18 +151,38 @@ final class LearnStore: @unchecked Sendable {
 
     private func loadSeenLocked() -> Set<UInt64> {
         if let seen { return seen }
-        var result = Set<UInt64>()
-        if let data = try? Data(contentsOf: seenURL) {
-            let count = data.count / 8
-            result.reserveCapacity(count)
-            data.withUnsafeBytes { raw in
-                for index in 0..<count {
-                    let value = raw.loadUnaligned(fromByteOffset: index * 8, as: UInt64.self)
-                    result.insert(UInt64(littleEndian: value))
-                }
+        let result = Set(Self.decode(try? Data(contentsOf: seenURL)))
+        seen = result
+        return result
+    }
+
+    private func loadCountedLocked() -> (order: [UInt64], set: Set<UInt64>) {
+        _ = loadStateLocked()   // a profile of another format clears these too
+        if let counted { return counted }
+        let order = Self.decode(try? Data(contentsOf: countedURL))
+        let result = (order: order, set: Set(order))
+        counted = result
+        return result
+    }
+
+    private static func encode(_ values: [UInt64]) -> Data {
+        var data = Data(capacity: values.count * 8)
+        for value in values {
+            withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) }
+        }
+        return data
+    }
+
+    private static func decode(_ data: Data?) -> [UInt64] {
+        guard let data else { return [] }
+        let count = data.count / 8
+        var result: [UInt64] = []
+        result.reserveCapacity(count)
+        data.withUnsafeBytes { raw in
+            for index in 0..<count {
+                result.append(UInt64(littleEndian: raw.loadUnaligned(fromByteOffset: index * 8, as: UInt64.self)))
             }
         }
-        seen = result
         return result
     }
 }

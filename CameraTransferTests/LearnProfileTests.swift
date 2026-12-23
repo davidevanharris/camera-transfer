@@ -492,6 +492,53 @@ final class LearnRAWPairTests: XCTestCase {
         XCTAssertEqual(units.reduce(0) { $0 + $1.members.count }, infos.count, "every item is marked read")
     }
 
+    func testHalvesReadInDifferentBatchesCountOnce() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("LearnHalves-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = LearnStore(directory: directory)
+        let base = Date(timeIntervalSince1970: 1_790_000_000.4)
+        let jpeg = CullPhotosAssetInfo(identifier: "jpeg", filename: "P1010001.JPG", creationDate: base, hasAlternateRAW: false)
+        let raw = CullPhotosAssetInfo(identifier: "raw", filename: "P1010001.ORF", creationDate: base.addingTimeInterval(0.8),
+                                      hasAlternateRAW: false)
+        let sameNameLater = CullPhotosAssetInfo(identifier: "later", filename: "P1010001.ORF",
+                                                creationDate: base.addingTimeInterval(600), hasAlternateRAW: false)
+        let other = CullPhotosAssetInfo(identifier: "other", filename: "P1010002.ORF", creationDate: base, hasAlternateRAW: false)
+
+        // Tonight's batch reads the JPEG and counts it (as the scanner does after reading a shot).
+        let first = LearnScanner.unitsToRead([jpeg], store: store)
+        XCTAssertEqual(first.units.count, 1)
+        XCTAssertTrue(first.otherHalves.isEmpty)
+        store.markCountedShots(first.units.flatMap { $0.members.compactMap { LearnScanner.shotKey([jpeg][$0]) } })
+
+        // Tomorrow's batch, from a fresh store on the same folder (the app was closed in between).
+        let later = LearnStore(directory: directory)
+        let second = LearnScanner.unitsToRead([raw, sameNameLater, other], store: later)
+        XCTAssertEqual(second.otherHalves, ["raw"], "the RAW of a JPEG counted last night is not counted again")
+        XCTAssertEqual(Set(second.units.map { [raw, sameNameLater, other][$0.primary].identifier }), ["later", "other"],
+                       "another shot with the same name, or another name, still counts")
+        // An item that holds both halves never matches.
+        let oneItem = CullPhotosAssetInfo(identifier: "one", filename: "P1010001.JPG", creationDate: base, hasAlternateRAW: true)
+        XCTAssertNil(LearnScanner.shotKey(oneItem))
+        XCTAssertTrue(LearnScanner.unitsToRead([oneItem], store: later).otherHalves.isEmpty)
+    }
+
+    func testCountedShotsAreBoundedAndForgottenOnReset() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("LearnHalves-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = LearnStore(directory: directory)
+        let limit = LearnStore.countedShotLimit
+        store.markCountedShots((0..<UInt64(limit)).map { $0 })
+        store.markCountedShots([UInt64(limit), UInt64(limit) + 1])
+        XCTAssertEqual(store.countedShotCount, limit)
+        XCTAssertFalse(store.hasCountedShot(0), "the oldest are forgotten first")
+        XCTAssertFalse(store.hasCountedShot(1))
+        XCTAssertTrue(store.hasCountedShot(2))
+        XCTAssertTrue(LearnStore(directory: directory).hasCountedShot(UInt64(limit) + 1), "kept on disk")
+        store.reset()
+        XCTAssertEqual(store.countedShotCount, 0)
+        XCTAssertEqual(LearnStore(directory: directory).countedShotCount, 0)
+    }
+
     func testFilesOfOneShotCountOnce() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("LearnPair-\(UUID().uuidString)")
         let folder = root.appendingPathComponent("Cam/100TEST")
