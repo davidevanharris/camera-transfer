@@ -43,6 +43,25 @@ enum CullScreenWording {
         "Analysis stopped: \(min(done, total).formatted()) of \(total.formatted()) photos analyzed. The list may be incomplete."
     }
 
+    /// The headline of the review progress, from the real counts. A burst that is not analyzed (or could not be)
+    /// is neither "to review" nor reviewed: it never makes the screen say "Every burst is reviewed".
+    /// - Parameters:
+    ///   - toReview: bursts ready and waiting for your marks.
+    ///   - notReady: bursts with photos left unmarked that cannot be reviewed yet (not analyzed, or failed).
+    ///   - total: bursts in the list.
+    static func reviewHeadline(toReview: Int, notReady: Int, total: Int) -> String {
+        guard total > 0 else { return "No bursts to review" }
+        func of(_ count: Int) -> String { "\(count.formatted()) of \(total.formatted()) \(total == 1 ? "burst" : "bursts")" }
+        if toReview > 0 { return "\(of(toReview)) to review" }
+        if notReady > 0 { return "\(of(notReady)) not ready yet" }
+        return "Every burst is reviewed"
+    }
+
+    /// Bursts counted as reviewed for the progress bar (never below 0).
+    static func reviewedCount(toReview: Int, notReady: Int, total: Int) -> Int {
+        max(0, total - toReview - notReady)
+    }
+
     /// While animals and plants are being identified (the bursts are already listed).
     static func identifying(done: Int, total: Int) -> String {
         "Identifying animals and plants\u{2026} \(min(done, total).formatted()) of \(total.formatted())"
