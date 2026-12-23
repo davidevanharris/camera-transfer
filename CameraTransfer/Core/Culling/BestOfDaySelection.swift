@@ -6,7 +6,12 @@ import Foundation
 //   frames you already hearted, are candidates).
 // - People / not people: a quota ("People in the list": Fewer 30%, Balanced 50%, More 70%). Each side is
 //   filled by rank; a side whose remaining photos score below `quotaFloor` (or that runs out) gives its
-//   places to the other side, and a note says so.
+//   places to the other side, and a note says so. Best Photos (`peopleShareFloor` > 0): the share follows
+//   how many of the candidates show people, never below that floor and never above
+//   `BestPhotosPeople.maximumShare` (BestPeopleQuality.peopleShare). Scores are ranked within each side
+//   (BestOfDay.normaliseByPeers), so the floor judges a people photo against other people photos.
+// - Blinks: a people photo where someone who matters has closed eyes is not picked when a look-alike people
+//   photo of the same moment has everyone's eyes open.
 // - Look-alikes across groups: a hard cap (at most `perSceneCap` picks closer than `sceneDistance` in
 //   feature-print distance) and a soft penalty (maximal marginal relevance): each candidate's score minus
 //   `redundancyWeight` × its similarity to the most similar pick so far.
@@ -72,7 +77,11 @@ enum BestSelector {
         var result = BestSelection()
         result.picks = pinned
 
-        let peopleShare = max(settings.peopleBalance.share, settings.peopleShareFloor)
+        let photos = pool.filter { $0.candidate.kind == .photo }
+        let peopleShare = BestPeopleQuality.peopleShare(setting: settings.peopleBalance.share, minimum: settings.peopleShareFloor,
+                                                        maximum: BestPhotosPeople.maximumShare,
+                                                        peopleCandidates: photos.filter(\.candidate.isPeople).count,
+                                                        total: photos.count)
         var targetPeople = Int((Double(length) * peopleShare).rounded())
         var targetOthers = length - targetPeople
         result.peopleTarget = targetPeople
@@ -89,6 +98,21 @@ enum BestSelector {
         for entry in pool { if let camera = entry.candidate.camera { cameraTotals[camera, default: 0] += 1 } }
         let camerasWithPhotos = cameraTotals.values.reduce(0, +)
         var cameraPicked: [String: Int] = [:]
+
+        // Same moment, someone blinked: a people photo where an important face has closed eyes is not
+        // suggested when a look-alike people photo (closer than the scene distance) has everyone's eyes open.
+        let openEyes = (pinned + pool).filter { entry in
+            let facts = entry.candidate.assessment.facts
+            return entry.candidate.isPeople && !facts.blink && facts.eyesOpen == true && entry.candidate.featurePrint != nil
+        }
+        var yieldsToOpenEyes = [Bool](repeating: false, count: count)
+        for index in 0..<count where pool[index].candidate.isPeople && pool[index].candidate.assessment.facts.blink {
+            guard let a = pool[index].candidate.featurePrint else { continue }
+            yieldsToOpenEyes[index] = openEyes.contains { other in
+                guard let b = other.candidate.featurePrint, let distance = FeaturePrintMath.distance(a, b) else { return false }
+                return distance < settings.sceneDistance
+            }
+        }
 
         var taken = [Bool](repeating: false, count: count)
         var similarity = [Double](repeating: 0, count: count)
@@ -142,6 +166,7 @@ enum BestSelector {
             for index in 0..<count where !taken[index] {
                 let candidate = pool[index].candidate
                 if sameScene[index] >= cap { continue }
+                if yieldsToOpenEyes[index] { continue }
                 if candidate.kind == .video && videos >= maxVideos { continue }
                 let value = adjusted(index)
                 if candidate.isPeople {
