@@ -1586,7 +1586,8 @@ final class ImporterModel {
         let left = eta?.overallLine.map { " \u{00B7} \($0)" } ?? ""
         let title = cardFinished ? "Adding to Photos" : "Importing from \(sourceName)"
         // Copying counts as progress too (a long video being read is not a stall; audit finding 5).
-        background.update(bytesDone: ImportBackgroundProgress.bytes(snapshot), title: title, subtitle: count + left)
+        background.update(bytesDone: ImportBackgroundProgress.bytes(snapshot), title: title, subtitle: count + left,
+                          done: counts.added, total: counts.total)
         background.setTimeRemaining(eta?.photosSecondsLeft ?? eta?.cardSecondsLeft)
     }
 

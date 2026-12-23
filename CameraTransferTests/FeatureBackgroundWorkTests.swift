@@ -51,9 +51,12 @@ final class FeatureBackgroundWorkTests: XCTestCase {
                        [.setProgress(completed: 2600, total: total)])
         XCTAssertEqual(machine.heartbeat(now: t0.addingTimeInterval(3.5)),
                        [.updateTitle(title: "Importing", subtitle: "201 of 800")], "pending text goes out with the heartbeat")
-        XCTAssertEqual(machine.finish(.success), [.setProgress(completed: total, total: total), .complete(success: true)])
+        let done = BackgroundWorkMachine.Ending(title: "Import finished", subtitle: "800 in Photos", success: true, fullProgress: true)
+        XCTAssertEqual(machine.finish(done), [.updateTitle(title: "Import finished", subtitle: "800 in Photos"),
+                                              .setProgress(completed: total, total: total), .complete(success: true)],
+                       "the last words go out unthrottled, before the completion")
         XCTAssertFalse(machine.isActive)
-        XCTAssertEqual(machine.finish(.success), [], "completed once")
+        XCTAssertEqual(machine.finish(done), [], "completed once")
     }
 
     func testProgressNeverShowsDoneEarlyOrGoesBack() throws {
@@ -91,39 +94,43 @@ final class FeatureBackgroundWorkTests: XCTestCase {
     func testFinishBeforeLaunchCompletesWhenTheTaskArrives() throws {
         var machine = BackgroundWorkMachine()
         _ = machine.begin(title: "T", subtitle: "S")
-        XCTAssertEqual(machine.finish(.success), [])
-        XCTAssertEqual(machine.phase, .finishedBeforeLaunch(success: true))
+        let done = BackgroundWorkMachine.Ending(title: "D", subtitle: "d", success: true, fullProgress: true)
+        XCTAssertEqual(machine.finish(done), [])
+        XCTAssertEqual(machine.phase, .finishedBeforeLaunch(done))
         XCTAssertEqual(try XCTUnwrap(machine.launched(attempt: 1, now: t0)),
-                       [.setProgress(completed: total, total: total), .complete(success: true)])
+                       [.updateTitle(title: "D", subtitle: "d"), .setProgress(completed: total, total: total), .complete(success: true)])
         XCTAssertNil(machine.launched(attempt: 1, now: t0), "a second launch is not wanted")
 
-        var cancelled = BackgroundWorkMachine()
-        _ = cancelled.begin(title: "T", subtitle: "S")
-        _ = cancelled.finish(.cancelled)
-        XCTAssertEqual(try XCTUnwrap(cancelled.launched(attempt: 1, now: t0)), [.complete(success: false)])
+        var stopped = BackgroundWorkMachine()
+        _ = stopped.begin(title: "T", subtitle: "S")
+        _ = stopped.finish(.init(title: "Stopped", subtitle: "s", success: true, fullProgress: false))
+        XCTAssertEqual(try XCTUnwrap(stopped.launched(attempt: 1, now: t0)),
+                       [.updateTitle(title: "Stopped", subtitle: "s"), .complete(success: true)], "a stop is not a failure, and not a full bar")
     }
 
     func testExpirationPausesOnlyInBackground() throws {
         var background = BackgroundWorkMachine()
         _ = background.begin(title: "T", subtitle: "S")
         _ = try XCTUnwrap(background.launched(attempt: 1, now: t0))
-        let commands = background.expired(attempt: 1, appIsActive: false)
-        XCTAssertEqual(commands.first, .complete(success: false))
+        let commands = background.expired(attempt: 1, appIsActive: false, paused: ("P", "p"), continuing: ("C", "c"))
+        XCTAssertEqual(Array(commands.prefix(2)), [.updateTitle(title: "P", subtitle: "p"), .complete(success: true)],
+                       "paused words first, then a completion that does not read as failed")
         XCTAssertTrue(commands.contains(.pauseWork))
-        XCTAssertEqual(background.finish(.cancelled), [], "already completed")
+        XCTAssertEqual(background.finish(.init(title: "x", subtitle: "y", success: false, fullProgress: false)), [], "already completed")
         XCTAssertEqual(background.report(fraction: 0.9, now: t0), [])
 
         var foreground = BackgroundWorkMachine()
         _ = foreground.begin(title: "T", subtitle: "S")
         _ = try XCTUnwrap(foreground.launched(attempt: 1, now: t0))
-        let active = foreground.expired(attempt: 1, appIsActive: true)
-        XCTAssertEqual(active.first, .complete(success: false))
+        let active = foreground.expired(attempt: 1, appIsActive: true, paused: ("P", "p"), continuing: ("C", "c"))
+        XCTAssertEqual(Array(active.prefix(2)), [.updateTitle(title: "C", subtitle: "c"), .complete(success: true)])
         XCTAssertFalse(active.contains(.pauseWork))
 
         var stale = BackgroundWorkMachine()
         _ = stale.begin(title: "A", subtitle: "S")
         _ = stale.begin(title: "B", subtitle: "S")
-        XCTAssertEqual(stale.expired(attempt: 1, appIsActive: false), [], "an older attempt is ignored")
+        XCTAssertEqual(stale.expired(attempt: 1, appIsActive: false, paused: ("P", "p"), continuing: ("C", "c")), [],
+                       "an older attempt is ignored")
         XCTAssertNil(stale.launched(attempt: 1, now: t0))
     }
 
@@ -137,7 +144,7 @@ final class FeatureBackgroundWorkTests: XCTestCase {
         _ = machine.begin(title: "T", subtitle: "S")
         _ = try XCTUnwrap(machine.launched(attempt: 2, now: t0))
         let replaced = machine.begin(title: "U", subtitle: "S")
-        XCTAssertEqual(replaced.first, .complete(success: false))
+        XCTAssertEqual(replaced.first, .complete(success: true), "the work goes on under the new task: not a failure")
         XCTAssertEqual(replaced.last, .submit(attempt: 3, title: "U", subtitle: "S"))
     }
 
@@ -183,12 +190,15 @@ final class FeatureBackgroundWorkTests: XCTestCase {
         clock = clock.addingTimeInterval(20)
         work.heartbeat()
         XCTAssertEqual(handle.progress.last?.0, 3001)
-        XCTAssertEqual(handle.titles.last?.0, "Backing up 3 of 10")
+        XCTAssertEqual(handle.titles.last?.0, "Backing up", "the title stays short; the count is the subtitle")
+        XCTAssertEqual(handle.titles.last?.1, "3 of 10")
 
-        // Expired in the background: completed once, work paused.
+        // Expired in the background: paused words, completed with success (never "Task failed"), work paused.
         active = false
         submission.expired(handle)
-        XCTAssertEqual(handle.completions, [false, false], "machine completion plus the safety call; the real handle ignores the second")
+        XCTAssertEqual(handle.titles.last?.0, "Backup paused")
+        XCTAssertEqual(handle.titles.last?.1, "Open the app to continue \u{00B7} 3 of 10")
+        XCTAssertEqual(handle.completions, [true, true], "machine completion plus the safety call; the real handle ignores the second")
         XCTAssertEqual(paused, 1)
         work.finish(.cancelled)
         XCTAssertEqual(handle.completions.count, 2)
@@ -212,7 +222,7 @@ final class FeatureBackgroundWorkTests: XCTestCase {
         work.begin(title: "Importing", subtitle: "3 items")
         let stale = FakeTaskHandle()
         scheduler.submissions[1].launched(stale)
-        XCTAssertEqual(stale.completions, [false])
+        XCTAssertEqual(stale.completions, [true], "an unwanted task ends without a failure")
         let current = FakeTaskHandle()
         scheduler.submissions[2].launched(current)
         XCTAssertEqual(current.completions, [])
@@ -246,6 +256,6 @@ final class FeatureBackgroundWorkTests: XCTestCase {
         scheduler.submissions[0].expired(handle)
         XCTAssertTrue(expired)
         activity.finish(success: false)
-        XCTAssertEqual(handle.completions.first, false)
+        XCTAssertEqual(handle.completions.first, true, "an import paused by iOS never reads as failed")
     }
 }

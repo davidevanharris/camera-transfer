@@ -59,8 +59,10 @@ final class ImportBackgroundActivity {
         work.begin(title: title, subtitle: subtitle)
     }
 
-    func update(bytesDone: Int64, title: String? = nil, subtitle: String) {
-        work.report(fraction: Self.fraction(done: bytesDone, before: bytesBefore, total: totalBytes), title: title, subtitle: subtitle)
+    /// `done`/`total`: items in Photos, the count the Lock Screen shows (the bar follows the bytes).
+    func update(bytesDone: Int64, title: String? = nil, subtitle: String, done: Int? = nil, total: Int? = nil) {
+        work.report(fraction: Self.fraction(done: bytesDone, before: bytesBefore, total: totalBytes), title: title,
+                    subtitle: subtitle, done: done, total: total)
     }
 
     /// The share of the whole session done: this run's bytes on top of what was done before, 0...1.
@@ -102,11 +104,18 @@ final class ImportBackgroundActivity {
         work.finish(outcome)
     }
 
-    /// How a run ended, in the system's words: only an import that really failed items is a failure.
-    /// One that was stopped, paused, or has photos waiting is never "failed".
+    /// How a run ended, in the system's words: only an import that really failed items, or one that
+    /// needs the person (storage full, access, card gone), is a failure. One that iOS paused is paused,
+    /// never "done" and never "failed"; one the person stopped is stopped.
     static func outcome(summary: ImportRunSummary, state: ImportSessionState) -> BackgroundWorkOutcome {
         if summary.isSuccess { return .success }
-        if summary.cancelled || summary.stopReason != nil { return .cancelled }
+        switch summary.stopReason {
+        case .systemPaused?, .appEnded?, .interrupted?: return .paused
+        case .userStopped?: return .cancelled
+        case .storageFull?, .photosAccess?, .folderAccess?, .sourceDisconnected?: return .failure
+        case nil: break
+        }
+        if summary.cancelled { return .cancelled }
         let counts = ImportJournalCounts(state)
         if counts.failed > 0 || !summary.failed.isEmpty { return .failure }
         return state.isComplete ? .success : .cancelled

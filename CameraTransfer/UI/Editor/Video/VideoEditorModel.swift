@@ -1223,7 +1223,7 @@ final class VideoEditorModel {
                     Task { @MainActor in
                         guard case .running = self.exportState else { return }
                         self.exportState = .running(value)
-                        work.report(fraction: value, title: "Exporting \(Int(value * 100)) %")
+                        work.report(fraction: value, title: "Exporting \(Int(value * 100)) %", subtitle: "\(Int(value * 100))%")
                     }
                 }
                 let line: String
