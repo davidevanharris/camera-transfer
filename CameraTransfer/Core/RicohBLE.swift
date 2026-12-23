@@ -66,6 +66,16 @@ enum RicohBLEDecoding {
         return upper.contains("RICOH") || name.contains("GR")
     }
 
+    /// What the Network Type value says about the camera's access point: true = on (0x01, "AP mode"),
+    /// false = off (0x00), nil = empty or a value this app does not know.
+    static func accessPointIsOn(_ data: Data) -> Bool? {
+        switch data.first {
+        case 0x01?: return true
+        case 0x00?: return false
+        default: return nil
+        }
+    }
+
     /// Power state value: first byte 0x01 = on.
     static func powerIsOn(_ data: Data) -> Bool? {
         guard let first = data.first else { return nil }
@@ -148,6 +158,9 @@ enum RicohBLEDecoding {
 
 /// Timing rules for pairing and reconnecting (pure, unit tested).
 enum RicohBLETiming {
+    /// Network Type read-backs after the Wi-Fi-on request, and the time between them.
+    static let accessPointChecks = 10
+    static let accessPointCheckInterval: TimeInterval = 1
     /// Minimum time between two pairing attempts (the camera locks out rapid repeats).
     static let pairCooldown: TimeInterval = 15
     /// How long to wait for the user to confirm pairing.
@@ -187,6 +200,8 @@ enum RicohBLEError: LocalizedError {
     case pairingRemoved
     case cooldown(Int)
     case gaveUpReconnecting
+    /// The camera accepted the Wi-Fi-on request but still reports its Wi-Fi as off.
+    case wifiNotStarted
 
     var errorDescription: String? {
         switch self {
@@ -220,6 +235,8 @@ enum RicohBLEError: LocalizedError {
             return "Wait \(seconds) s before trying to pair again (the camera locks out rapid repeated attempts)."
         case .gaveUpReconnecting:
             return "Could not reach the camera over Bluetooth for 2 minutes. Check that it is on with Action Mode on, then tap Connect again."
+        case .wifiNotStarted:
+            return "The camera did not turn on its Wi-Fi. Wake the camera, check that Action Mode is on (setup menu › Wireless Communication), then try again."
         }
     }
 
@@ -290,7 +307,7 @@ final class RicohBLE {
             case .paired: return "Paired"
             case .wakingWiFi: return "Asking the camera to start Wi-Fi…"
             case .reconnecting(let seconds): return "Camera not reachable over Bluetooth; retrying in \(seconds) s…"
-            case .ready: return "Camera Wi-Fi started"
+            case .ready: return "Camera asked to start its Wi-Fi"
             case .failed(let message): return message
             }
         }
@@ -535,6 +552,7 @@ final class RicohBLE {
                 try await protected { try await self.write(Data([0x01]), to: RicohBLEUUID.networkType) }
             }
             appendLog("Wrote 0x01 to Network Type (start access point)")
+            try await confirmAccessPointOn()
 
             let ssidData = try await protected { try await self.read(RicohBLEUUID.ssid) }
             var passphraseData: Data?
@@ -567,6 +585,43 @@ final class RicohBLE {
             appendLog("Wake failed: \(message)")
             throw error
         }
+    }
+
+    /// Reads Network Type back until the camera reports its access point on (about 10 s). A camera that
+    /// keeps answering "off" throws `wifiNotStarted`; an unreadable or unknown value is logged and
+    /// accepted (the join that follows is checked on its own).
+    private func confirmAccessPointOn() async throws {
+        guard characteristics[RicohBLEUUID.networkType]?.properties.contains(.read) == true else {
+            appendLog("Network Type is not readable; the Wi-Fi start is not confirmed")
+            return
+        }
+        var lastValue: Data?
+        for attempt in 1...RicohBLETiming.accessPointChecks {
+            do {
+                let data = try await protected { try await self.read(RicohBLEUUID.networkType, timeout: 4) }
+                lastValue = data
+                switch RicohBLEDecoding.accessPointIsOn(data) {
+                case true?:
+                    appendLog("Network Type reads \(RicohBLEDecoding.hex(data)): access point on (check \(attempt))")
+                    return
+                case nil:
+                    appendLog("Network Type reads \(RicohBLEDecoding.hex(data)) (unknown value); continuing")
+                    return
+                case false?:
+                    break
+                }
+            } catch RicohBLEError.pairingRemoved {
+                throw RicohBLEError.pairingRemoved
+            } catch {
+                appendLog("Network Type read failed: \(RicohBLEDecoding.errorSummary(error)); continuing")
+                return
+            }
+            if attempt < RicohBLETiming.accessPointChecks {
+                try await Task.sleep(nanoseconds: UInt64(RicohBLETiming.accessPointCheckInterval * 1_000_000_000))
+            }
+        }
+        appendLog("Network Type still reads \(lastValue.map { RicohBLEDecoding.hex($0) } ?? "nothing"): the camera did not start its access point")
+        throw RicohBLEError.wifiNotStarted
     }
 
     /// Asks the camera to stop its access point (best effort).

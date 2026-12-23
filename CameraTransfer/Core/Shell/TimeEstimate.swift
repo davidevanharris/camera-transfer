@@ -15,6 +15,9 @@ struct TimeEstimate: Equatable, Sendable {
     var settleTolerance = 0.25
     /// Smoothing of the rate (0...1, higher follows changes faster).
     var smoothing = 0.3
+    /// After this much time a figure is shown even if the rate has not settled (bursty progress, such
+    /// as Photos taking items in batches, may never hold still enough): never "Estimating…" for ever.
+    var maximumEstimating: TimeInterval = 30
 
     private(set) var startedAt: Date?
     private(set) var lastSample: (date: Date, done: Double)?
@@ -35,10 +38,15 @@ struct TimeEstimate: Equatable, Sendable {
         guard total > 0, done.isFinite, total.isFinite else { return }
         remaining = max(0, total - done)
         if startedAt == nil { startedAt = now }
-        defer { lastSample = (now, done) }
-        guard let last = lastSample else { return }
+        guard let last = lastSample else {
+            lastSample = (now, done)
+            return
+        }
         let dt = now.timeIntervalSince(last.date)
+        // Reports closer together than this are folded into the next one (their progress counts
+        // then; dropping it made bursts of finished items look like no progress).
         guard dt > 0.05 else { return }
+        lastSample = (now, done)
         let instant = max(0, done - last.done) / dt
         rate = rate.map { $0 + smoothing * (instant - $0) } ?? instant
         samples += 1
@@ -71,8 +79,10 @@ struct TimeEstimate: Equatable, Sendable {
 
     private func settledSeconds(now: Date) -> TimeInterval? {
         guard let startedAt, now.timeIntervalSince(startedAt) >= minimumElapsed, samples >= minimumSamples,
-              let rate, rate > 0, recentFinishes.count == 3 else { return nil }
+              let rate, rate > 0 else { return nil }
         let left = remaining / rate
+        if now.timeIntervalSince(startedAt) >= maximumEstimating { return left }
+        guard recentFinishes.count == 3 else { return nil }
         let spread = (recentFinishes.max() ?? now).timeIntervalSince(recentFinishes.min() ?? now)
         guard spread <= max(5, left * settleTolerance) else { return nil }
         return left
@@ -82,10 +92,17 @@ struct TimeEstimate: Equatable, Sendable {
     static func text(seconds: TimeInterval) -> String {
         guard seconds.isFinite else { return "Estimating\u{2026}" }
         if seconds < 60 { return "Less than a minute left" }
+        return "About \(duration(seconds: seconds)) left"
+    }
+
+    /// The rounded length alone ("12 min", "1 h 20 min"; "less than a minute" under 60 s), for
+    /// estimates made before work starts ("about 25 min").
+    static func duration(seconds: TimeInterval) -> String {
+        guard seconds.isFinite, seconds >= 60 else { return "less than a minute" }
         let minutes = Int(saturating: (seconds / 60).rounded())
-        if minutes < 60 { return "About \(minutes) min left" }
+        if minutes < 60 { return "\(minutes) min" }
         let hours = minutes / 60
         let rest = (minutes % 60) / 5 * 5
-        return rest == 0 ? "About \(hours) h left" : "About \(hours) h \(rest) min left"
+        return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min"
     }
 }
