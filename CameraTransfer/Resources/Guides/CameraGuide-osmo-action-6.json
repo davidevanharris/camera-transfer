@@ -1,0 +1,2560 @@
+{
+  "schemaVersion": 1,
+  "id": "osmo-action-6",
+  "camera": "DJI Osmo Action 6",
+  "shortName": "Osmo Action 6",
+  "family": "dji",
+  "matchModels": [
+    "Osmo Action 6"
+  ],
+  "updated": "2026-12-22",
+  "firmware": "Written for firmware 01.06.01.37 (November 2026). Earlier firmware lacks some features, such as 8K video, Live Photo and the newest Film Tones.",
+  "intro": "The Osmo Action 6 is a waterproof action camera with a large square sensor and a variable f/2.0 to f/4.0 aperture. It handles low light, water and fast movement well. This guide covers first setup, settings for common situations, Film Tone looks and how to save setups as custom modes.",
+  "variants": [],
+  "requiredSettings": [
+    "Mode",
+    "Resolution and frame rate",
+    "Shutter",
+    "ISO",
+    "Aperture",
+    "Stabilisation",
+    "Field of view",
+    "Colour",
+    "White balance",
+    "Exposure comp",
+    "Audio"
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Osmo Action 6 user manual v1.0",
+      "author": "DJI",
+      "site": "DJI",
+      "date": "2025-11",
+      "kind": "makerDoc"
+    },
+    {
+      "id": "s2",
+      "title": "Osmo Action 6 release notes",
+      "author": "DJI",
+      "site": "DJI",
+      "date": "2026-11-24",
+      "kind": "makerDoc",
+      "detail": "Firmware 01.01.02.30 to 01.06.01.37"
+    },
+    {
+      "id": "s3",
+      "title": "Osmo Action 6 specifications",
+      "author": "DJI",
+      "site": "DJI",
+      "kind": "makerDoc"
+    },
+    {
+      "id": "s4",
+      "title": "Osmo Action 6 FAQ and support answers",
+      "author": "DJI",
+      "site": "DJI",
+      "kind": "makerDoc"
+    },
+    {
+      "id": "s5",
+      "title": "Osmo Action 6 launch announcement",
+      "author": "DJI",
+      "site": "DJI",
+      "date": "2025-11-18",
+      "kind": "makerDoc"
+    },
+    {
+      "id": "s6",
+      "title": "Osmo GPS controller demo and remote protocol",
+      "author": "DJI",
+      "site": "DJI SDK on GitHub",
+      "date": "2025",
+      "kind": "makerDoc",
+      "detail": "Protocol data segment document"
+    },
+    {
+      "id": "s7",
+      "title": "DJI Osmo Action 6 announced",
+      "author": "Nino Leitner",
+      "site": "CineD",
+      "date": "2025-11-18",
+      "kind": "article"
+    },
+    {
+      "id": "s8",
+      "title": "DJI Osmo Action 6 settings: frame rates, aperture, D-Log M",
+      "author": "Jeff Fried",
+      "site": "The Camera School",
+      "date": "2026-12",
+      "kind": "article"
+    },
+    {
+      "id": "s9",
+      "title": "DJI Action 6: the best video settings",
+      "author": "Roman Fox",
+      "site": "Snaps by Fox",
+      "date": "2026-03-13",
+      "kind": "article"
+    },
+    {
+      "id": "s10",
+      "title": "DJI Osmo Action 6 settings: how to get the best video",
+      "author": "Air Photography",
+      "site": "DroneXL",
+      "date": "2025-12-02",
+      "kind": "article"
+    },
+    {
+      "id": "s11",
+      "title": "DJI Osmo Action 6 manual exposure setting",
+      "author": "DroneXL",
+      "site": "DroneXL",
+      "date": "2026-02-02",
+      "kind": "article",
+      "detail": "Describes Gerrit Knein's bike setup"
+    },
+    {
+      "id": "s12",
+      "title": "DJI Osmo Action 6 beginners guide",
+      "author": "Air Photography",
+      "site": "DroneXL",
+      "date": "2025-11-25",
+      "kind": "article"
+    },
+    {
+      "id": "s13",
+      "title": "DJI Osmo Action 6 long-term review",
+      "author": "Air Photography",
+      "site": "DroneXL",
+      "date": "2026-02-25",
+      "kind": "article"
+    },
+    {
+      "id": "s14",
+      "title": "DJI Osmo Action 6 review",
+      "author": "Engadget",
+      "site": "Engadget",
+      "date": "2025-11",
+      "kind": "review"
+    },
+    {
+      "id": "s15",
+      "title": "DJI Osmo Action 6 review",
+      "author": "Digital Camera World",
+      "site": "Digital Camera World",
+      "date": "2025-11",
+      "kind": "review"
+    },
+    {
+      "id": "s16",
+      "title": "Test of the DJI Osmo Action 6",
+      "author": "Notebookcheck",
+      "site": "Notebookcheck",
+      "date": "2025-11",
+      "kind": "review"
+    },
+    {
+      "id": "s17",
+      "title": "DJI Action 6 photography and image stacking",
+      "author": "Devon Zacharias",
+      "site": "Devon Zacharias blog",
+      "date": "2025-12-08",
+      "kind": "article"
+    },
+    {
+      "id": "s18",
+      "title": "DJI Osmo Action cameras for snorkeling",
+      "author": "Tropical Snorkeling",
+      "site": "Tropical Snorkeling",
+      "kind": "article"
+    },
+    {
+      "id": "s19",
+      "title": "DJI Osmo Action underwater settings",
+      "author": "REDive",
+      "site": "REDive",
+      "date": "2026-12-14",
+      "kind": "article"
+    },
+    {
+      "id": "s20",
+      "title": "Filming at night with the DJI Osmo Action 6 (best settings)",
+      "author": "Tamara Gabriel",
+      "site": "YouTube",
+      "date": "2026-01-25",
+      "kind": "video",
+      "detail": "Settings list in the video description"
+    },
+    {
+      "id": "s21",
+      "title": "DJI Osmo Action 6 best settings",
+      "author": "Air Photography",
+      "site": "YouTube",
+      "date": "2025-11-30",
+      "kind": "video",
+      "detail": "Read through the creator's companion article"
+    },
+    {
+      "id": "s22",
+      "title": "I filmed 100 hours on the DJI Action 6",
+      "author": "Gerrit Knein",
+      "site": "YouTube",
+      "date": "2026-01-29",
+      "kind": "video",
+      "detail": "Read through a DroneXL article about the video; DJI partnership"
+    },
+    {
+      "id": "s23",
+      "title": "DJI Osmo Action 6 new firmware tested",
+      "author": "Devon Zacharias",
+      "site": "YouTube",
+      "date": "2026-12-08",
+      "kind": "video",
+      "detail": "Chapter list read"
+    },
+    {
+      "id": "s24",
+      "title": "DJI Osmo Action 6 beginners guide: start here",
+      "author": "Jeven Dovey",
+      "site": "YouTube",
+      "date": "2026-03-31",
+      "kind": "video",
+      "detail": "Chapter list read"
+    },
+    {
+      "id": "s25",
+      "title": "Osmosis media client and protocol notes",
+      "author": "Konrad Iturbe",
+      "site": "Osmosis project on GitHub",
+      "kind": "forum",
+      "detail": "Reverse-engineered protocol document"
+    },
+    {
+      "id": "s26",
+      "title": "Use these settings underwater for the DJI Action 6",
+      "author": "Scott Bauer Below",
+      "site": "YouTube",
+      "date": "2026-03-05",
+      "kind": "videoTitleOnly"
+    },
+    {
+      "id": "s27",
+      "title": "DJI Osmo Action 6: best underwater settings for diving and snorkeling",
+      "author": "Cap Trong Nam - How To",
+      "site": "YouTube",
+      "date": "2026-09-17",
+      "kind": "videoTitleOnly"
+    },
+    {
+      "id": "s28",
+      "title": "I tested the DJI Osmo Action 6 underwater",
+      "author": "Dive Wise",
+      "site": "YouTube",
+      "date": "2026-10-18",
+      "kind": "videoTitleOnly"
+    },
+    {
+      "id": "s29",
+      "title": "DJI Osmo Action 6 beginners guide and best settings",
+      "author": "Great Day For A Hike",
+      "site": "YouTube",
+      "date": "2025-12-02",
+      "kind": "videoTitleOnly"
+    },
+    {
+      "id": "s30",
+      "title": "DJI Osmo Action 6: tips and tricks for creative filmmaking",
+      "author": "Brandon Li",
+      "site": "YouTube",
+      "date": "2026-02-03",
+      "kind": "videoTitleOnly"
+    },
+    {
+      "id": "s31",
+      "title": "DJI Osmo Action 6 beginner's guide and best settings",
+      "author": "Jordan Hetrick",
+      "site": "YouTube",
+      "date": "2025-11-28",
+      "kind": "videoTitleOnly"
+    },
+    {
+      "id": "s32",
+      "title": "DJI Osmo Action 6 setup guide: best video and audio settings",
+      "author": "tshansen",
+      "site": "YouTube",
+      "date": "2026-05-28",
+      "kind": "videoTitleOnly"
+    },
+    {
+      "id": "s33",
+      "title": "DJI Osmo Action 6: battery performance, charging and overheating",
+      "author": "TTL",
+      "site": "YouTube",
+      "date": "2025-12-06",
+      "kind": "videoTitleOnly"
+    }
+  ],
+  "quickStart": [
+    {
+      "id": "qs-1",
+      "title": "Activate and update the firmware",
+      "detail": "Pair with the DJI Mimo app to activate the camera, then install the latest firmware. Version 01.06.01.37 (November 2026) was the newest when this guide was written.",
+      "menu": "DJI Mimo app → connect camera → firmware prompt",
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "id": "qs-2",
+      "title": "Fit a fast microSD card",
+      "detail": "Use a U3, A2, V30 card from 64 GB to 1 TB. The camera also has 50 GB of usable internal storage as a backup.",
+      "menu": "Control Center → swipe left → Storage",
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s3",
+        "s1"
+      ]
+    },
+    {
+      "id": "qs-3",
+      "title": "Set 4K and a frame rate",
+      "detail": "4K 16:9 at 30 or 60 fps suits most travel video. Use 25 or 50 fps in regions with 50 Hz mains lighting.",
+      "menu": "Swipe up from the bottom of the liveview",
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s10",
+        "s9",
+        "s3"
+      ]
+    },
+    {
+      "id": "qs-4",
+      "title": "Choose RockSteady",
+      "detail": "RockSteady keeps some natural movement and suits most handheld and walking shots.",
+      "menu": "Swipe up → EIS and FOV at the upper right",
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s10"
+      ]
+    },
+    {
+      "id": "qs-5",
+      "title": "Pick Wide or Natural Wide",
+      "detail": "Natural Wide keeps straight lines like trees and buildings straight. Standard (Dewarp) removes most of the fisheye look.",
+      "menu": "Swipe up → EIS and FOV at the upper right",
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s4",
+        "s14"
+      ]
+    },
+    {
+      "id": "qs-6",
+      "title": "Leave the aperture on Auto",
+      "detail": "Variable Aperture on Auto with the f/2.0 to f/4.0 range opens up in dim light and closes down in sun.",
+      "menu": "Liveview → image and audio parameters → Variable Aperture",
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s4",
+        "s1"
+      ]
+    },
+    {
+      "id": "qs-7",
+      "title": "Turn sharpening and noise reduction down",
+      "detail": "Setting texture and noise reduction to -1 avoids the over-sharpened look. Go to -2 if you edit later.",
+      "menu": "Image and audio parameters → Image Adjustment",
+      "check": true,
+      "checkNote": "The setting is called Texture or Sharpness depending on firmware. Check the exact name on your camera.",
+      "sources": [
+        "s10",
+        "s9"
+      ]
+    },
+    {
+      "id": "qs-8",
+      "title": "Set up the Quick Switch button",
+      "detail": "Choose which modes one press of the power button cycles through, or make it start and stop Pre-Rec.",
+      "menu": "Control Center → Quick Switch",
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s4"
+      ]
+    },
+    {
+      "id": "qs-9",
+      "title": "Save your setups as custom modes",
+      "detail": "Save each finished setup as a custom mode so you can recall it in one step. Five slots (C1 to C5) are reported.",
+      "menu": "Control Center → Custom Modes",
+      "check": true,
+      "checkNote": "DJI does not state the slot count. Check how many custom modes your camera allows.",
+      "sources": [
+        "s1",
+        "s7",
+        "s6"
+      ]
+    },
+    {
+      "id": "qs-10",
+      "title": "Pair a DJI Mic and keep a backup track",
+      "detail": "Up to two DJI Mic transmitters connect directly. Turn on Built-in Mic Audio Backup so the camera mics record too.",
+      "menu": "Control Center → Settings → Wireless Microphone",
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s5"
+      ]
+    }
+  ],
+  "tips": [
+    {
+      "id": "tip-pre-rec",
+      "title": "Use Pre-Rec for moments you can't predict",
+      "detail": "Pre-Rec keeps a rolling buffer (5 s to 5 min). When you press record, the clip starts before the press.",
+      "topic": "video",
+      "genres": [
+        "wildlife",
+        "family"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s3"
+      ],
+      "menu": "Video mode → swipe up → upper left → Pre-Rec"
+    },
+    {
+      "id": "tip-qs-prerec",
+      "title": "Put Pre-Rec on the Quick Switch button",
+      "detail": "The button can start and end Pre-Rec, so you can arm it without the touchscreen.",
+      "topic": "handling",
+      "genres": [
+        "wildlife",
+        "sports"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s4"
+      ],
+      "menu": "Control Center → Quick Switch"
+    },
+    {
+      "id": "tip-highlight",
+      "title": "Mark highlights while recording",
+      "detail": "Press the Quick Switch button during a recording to mark a moment. Mimo shows the marks when you edit.",
+      "topic": "video",
+      "genres": [
+        "sports",
+        "family"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-intelligent-highlight",
+      "title": "Let the camera mark highlights",
+      "detail": "Intelligent Highlight, added in firmware 01.04.13.03, marks highlight moments automatically while you record.",
+      "topic": "video",
+      "genres": [
+        "sports",
+        "travel"
+      ],
+      "check": true,
+      "checkNote": "The release notes do not give the menu location. Look in the video settings.",
+      "sources": [
+        "s2"
+      ]
+    },
+    {
+      "id": "tip-snapshot",
+      "title": "Start recording from power-off",
+      "detail": "With the camera off, press the shutter button to power on and record at once. It turns off again 3 s after you stop.",
+      "topic": "handling",
+      "genres": [
+        "sports",
+        "family"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ],
+      "menu": "Control Center → Settings → SnapShot"
+    },
+    {
+      "id": "tip-voice-prompt",
+      "title": "Hear which mode you are in",
+      "detail": "Turn on Voice Prompt in Quick Switch so the camera announces each mode. This helps when the camera is on a helmet or underwater.",
+      "topic": "handling",
+      "genres": [
+        "sports",
+        "underwater"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ],
+      "menu": "Control Center → Quick Switch → Voice Prompt"
+    },
+    {
+      "id": "tip-natural-wide",
+      "title": "Keep verticals straight with Natural Wide",
+      "detail": "Natural Wide keeps a wide view while straightening tilted verticals. Use it for scenery with trees and buildings.",
+      "topic": "video",
+      "genres": [
+        "travel",
+        "architecture"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s4",
+        "s14"
+      ],
+      "menu": "RS | Wide icon"
+    },
+    {
+      "id": "tip-custom-square",
+      "title": "Shoot square and crop later",
+      "detail": "Aspect ratio Custom records 3840 x 3840. Crop to 16:9 and 9:16 from the same clip, in Mimo or your editor.",
+      "topic": "video",
+      "genres": [
+        "travel",
+        "family"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s3",
+        "s13",
+        "s14"
+      ],
+      "menu": "Swipe up → Aspect Ratio → Custom"
+    },
+    {
+      "id": "tip-starburst",
+      "title": "Starburst for city lights",
+      "detail": "Starburst sets f/4.0 and turns point lights into six-point stars. DJI suggests it for night scenes brighter than 80 lux.",
+      "topic": "exposure",
+      "genres": [
+        "lowLight",
+        "street"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s4"
+      ],
+      "menu": "Variable Aperture → Starburst"
+    },
+    {
+      "id": "tip-supernight-short",
+      "title": "Keep SuperNight clips short",
+      "detail": "SuperNight is the brightest night mode but runs hot. Record shorter clips and let the camera cool.",
+      "topic": "video",
+      "genres": [
+        "lowLight"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s4",
+        "s3"
+      ]
+    },
+    {
+      "id": "tip-super-slow",
+      "title": "Make 960 fps clips in playback",
+      "detail": "Record normal video at 100 to 240 fps. In playback, tap the snail icon to make a 1080p super slow-motion clip.",
+      "topic": "video",
+      "genres": [
+        "sports",
+        "video"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s4"
+      ]
+    },
+    {
+      "id": "tip-slowmo-audio",
+      "title": "Slow Motion mode has no sound in the clip",
+      "detail": "Slow Motion mode saves audio as a separate file. Record normal video at 100 or 120 fps if you want sound.",
+      "topic": "video",
+      "genres": [
+        "sports"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-dlogm-or-tone",
+      "title": "D-Log M only if you will grade",
+      "detail": "D-Log M is flat 10-bit footage for grading. If you won't edit colour, use Normal or a Film Tone.",
+      "topic": "image",
+      "genres": [
+        "video",
+        "travel"
+      ],
+      "check": true,
+      "checkNote": "Check the exact name of the colour setting on your camera.",
+      "sources": [
+        "s1",
+        "s5",
+        "s19"
+      ],
+      "menu": "Image and audio parameters → Colour"
+    },
+    {
+      "id": "tip-film-tone-limits",
+      "title": "Know where Film Tone works",
+      "detail": "Film Tone works in 16:9 up to 4K 60 fps or 4:3 up to 4K 30 fps. It is off in 8K and when D-Log M is on.",
+      "topic": "image",
+      "genres": [
+        "video"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s4",
+        "s3",
+        "s9"
+      ]
+    },
+    {
+      "id": "tip-live-photo",
+      "title": "Use Live Photo for moments",
+      "detail": "Photo mode can save 4K Live Photos (firmware 01.03.05.08 or later). Not at 38 MP and not in burst.",
+      "topic": "drive",
+      "genres": [
+        "family",
+        "travel"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s2",
+        "s4"
+      ]
+    },
+    {
+      "id": "tip-touch-dead",
+      "title": "Set up before you get in the water",
+      "detail": "The touchscreens do not work when submerged. Set everything on the surface and use the buttons underwater.",
+      "topic": "handling",
+      "genres": [
+        "underwater"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s19"
+      ]
+    },
+    {
+      "id": "tip-14m-lock",
+      "title": "Below about 14 m the shutter button locks",
+      "detail": "Without the case the shutter button switches off near 14 m. Use the Quick Switch button to record, then restore the shutter after surfacing.",
+      "topic": "handling",
+      "genres": [
+        "underwater"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s4"
+      ]
+    },
+    {
+      "id": "tip-seal-check",
+      "title": "Check the doors before every swim",
+      "detail": "The battery door must show no red marks, the USB-C door must be shut and the lens cover screwed tight.",
+      "topic": "handling",
+      "genres": [
+        "underwater"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-rinse-dry",
+      "title": "Rinse and air-dry, never heat",
+      "detail": "Rinse with fresh water after the sea and let it dry naturally. A hair dryer can rupture the waterproof membranes.",
+      "topic": "handling",
+      "genres": [
+        "underwater",
+        "travel"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-colour-sensor",
+      "title": "Keep the colour sensor uncovered",
+      "detail": "The colour temperature sensor on the front, near the logo, helps underwater colour and steadies white balance. Don't cover it with mounts or fingers.",
+      "topic": "image",
+      "genres": [
+        "underwater",
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s4"
+      ]
+    },
+    {
+      "id": "tip-macro-not-waterproof",
+      "title": "The Macro Lens is not waterproof",
+      "detail": "With the Macro Lens fitted the camera is not waterproof. Swap lens covers only when the camera is dry and in a clean place.",
+      "topic": "handling",
+      "genres": [
+        "macro",
+        "underwater"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s15"
+      ]
+    },
+    {
+      "id": "tip-case-antifog",
+      "title": "Prepare the waterproof case",
+      "detail": "Put an anti-fog insert in the case and test it underwater for about 5 minutes before use.",
+      "topic": "handling",
+      "genres": [
+        "underwater"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-depth-data",
+      "title": "Record dive depth",
+      "detail": "Depth & Altitude adds depth data you can show as a dashboard in Mimo. Depth shows from 1 m down.",
+      "topic": "video",
+      "genres": [
+        "underwater"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s4"
+      ],
+      "menu": "Control Center → Settings → Depth & Altitude"
+    },
+    {
+      "id": "tip-gyro-data",
+      "title": "Record gyro data for later stabilisation",
+      "detail": "To keep gyro data for desktop stabilisation, turn EIS off and set the field of view to Wide.",
+      "topic": "stabilisation",
+      "genres": [
+        "sports",
+        "video"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ],
+      "menu": "Swipe up → EIS → Off"
+    },
+    {
+      "id": "tip-horizon",
+      "title": "Use horizon modes for rolls and boats",
+      "detail": "HorizonBalancing corrects tilt up to 45 degrees. HorizonSteady keeps the horizon level through a full turn but crops more.",
+      "topic": "stabilisation",
+      "genres": [
+        "sports",
+        "travel"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s10"
+      ]
+    },
+    {
+      "id": "tip-ev-minus",
+      "title": "Dial in -0.3 EV",
+      "detail": "Several creators find the default exposure a little bright. -0.3 EV protects skies and bright water.",
+      "topic": "exposure",
+      "genres": [
+        "general",
+        "travel"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s10",
+        "s9",
+        "s20"
+      ],
+      "menu": "Image and audio parameters → PRO → Exposure"
+    },
+    {
+      "id": "tip-lower-iso-night",
+      "title": "Lower the ISO limit if night footage is noisy",
+      "detail": "A lower maximum ISO gives cleaner but darker night clips. Use it when there is some light.",
+      "topic": "exposure",
+      "genres": [
+        "lowLight"
+      ],
+      "check": true,
+      "checkNote": "Check the ISO range options in PRO on your camera.",
+      "sources": [
+        "s14"
+      ],
+      "menu": "Image and audio parameters → PRO → ISO"
+    },
+    {
+      "id": "tip-photo-iso",
+      "title": "Keep photo ISO low for clean RAW",
+      "detail": "Photos are said to be cleanest at ISO 100. Expose a little under rather than clip the sky.",
+      "topic": "exposure",
+      "genres": [
+        "landscape",
+        "travel"
+      ],
+      "check": true,
+      "checkNote": "Single reviewer. Check the photo ISO limits on your camera.",
+      "sources": [
+        "s17"
+      ]
+    },
+    {
+      "id": "tip-gesture",
+      "title": "Start a selfie clip with your palm",
+      "detail": "With Gesture Control on, show an open palm within about 2 m to start or stop recording or take a photo.",
+      "topic": "handling",
+      "genres": [
+        "family",
+        "travel"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s4",
+        "s1"
+      ],
+      "menu": "Control Center → Gesture Control"
+    },
+    {
+      "id": "tip-voice-quiet",
+      "title": "Use voice control only in quiet places",
+      "detail": "Voice commands work in English or Mandarin within about 1 m. Noise can trigger it, so many users leave it off.",
+      "topic": "handling",
+      "genres": [
+        "family"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s4",
+        "s12"
+      ],
+      "menu": "Control Center → Voice Control"
+    },
+    {
+      "id": "tip-mic-two",
+      "title": "Two mics for two people",
+      "detail": "Pair two DJI Mic transmitters at once, for example for two kids talking.",
+      "topic": "video",
+      "genres": [
+        "family",
+        "kids"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s5"
+      ],
+      "menu": "Control Center → Settings → Wireless Microphone"
+    },
+    {
+      "id": "tip-reset-connection",
+      "title": "Fix a Mimo connection problem",
+      "detail": "If Mimo can't connect, reset the wireless connection on the camera. This clears all pairings and Wi-Fi passwords.",
+      "topic": "transfer",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ],
+      "menu": "Control Center → Settings → Wireless Connection → Reset Connection"
+    },
+    {
+      "id": "tip-usb-mode",
+      "title": "Use USB to reach internal storage",
+      "detail": "A card reader only sees the card. A USB-C cable reaches both the card and internal storage.",
+      "topic": "storage",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s4",
+        "s12"
+      ],
+      "menu": "Control Center → Settings → USB mode"
+    },
+    {
+      "id": "tip-fast-charge",
+      "title": "Fast charge with a 30 W charger",
+      "detail": "A PD 3.0 charger of 30 W or more charges to about 80% in about 22 minutes. Charging works only between 5 and 40 °C.",
+      "topic": "battery",
+      "genres": [
+        "travel"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s4",
+        "s5",
+        "s3"
+      ]
+    },
+    {
+      "id": "tip-cold",
+      "title": "Charge fully before cold use",
+      "detail": "The camera is rated to -20 °C, with about 167 minutes of runtime there. Start with a full battery charged indoors.",
+      "topic": "battery",
+      "genres": [
+        "travel",
+        "sports"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s4",
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-stab-scenario",
+      "title": "Stabilization Scenario: Daily",
+      "detail": "Creators set Stabilization Scenario to Daily for normal use. Other options were not documented.",
+      "topic": "stabilisation",
+      "genres": [
+        "general"
+      ],
+      "check": true,
+      "checkNote": "Check which Stabilization Scenario options your firmware offers.",
+      "sources": [
+        "s9",
+        "s20",
+        "s24"
+      ]
+    }
+  ],
+  "situations": [
+    {
+      "id": "daylight-video",
+      "title": "Daylight video",
+      "genre": "travel",
+      "summary": "Everyday video in good light, from walks to scenery.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Video",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Resolution and frame rate",
+          "value": "4K 16:9, 30 or 60 fps (25 or 50 in 50 Hz regions)",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Auto, f/2.0 to f/4.0",
+          "check": false,
+          "checkNote": "",
+          "menu": "Variable Aperture"
+        },
+        {
+          "name": "Stabilisation",
+          "value": "RockSteady",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Field of view",
+          "value": "Wide, or Natural Wide for trees and buildings",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Colour",
+          "value": "Normal, or a Film Tone",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "White balance",
+          "value": "Auto, or lock about 5600K for long takes",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "-0.3 EV",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Audio",
+          "value": "Built-in mics, wind reduction on",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Image Adjustment",
+          "value": "Texture -1, Noise Reduction -1",
+          "check": true,
+          "checkNote": "Check whether it is called Texture or Sharpness."
+        },
+        {
+          "name": "Bitrate",
+          "value": "High",
+          "check": true,
+          "checkNote": "Check the bitrate option name in Settings."
+        },
+        {
+          "name": "Quality Priority",
+          "value": "On (not with D-Log M or 8K)",
+          "check": false,
+          "checkNote": ""
+        }
+      ],
+      "why": "4K gives detail even for 1080p sharing, and 60 fps leaves room to slow motion down. Lower sharpening looks more natural. A slight minus exposure protects skies and water. For a cinematic look, shoot 24 or 25 fps at about 1/50 s with an ND16 to ND32 filter.",
+      "watchFor": [
+        "High bitrate and Quality Priority add heat",
+        "Locked white balance shifts when light changes"
+      ],
+      "slot": "C1",
+      "learnRules": [
+        "features.ndFilter"
+      ],
+      "sources": [
+        "s10",
+        "s21",
+        "s9",
+        "s3",
+        "s4",
+        "s11"
+      ]
+    },
+    {
+      "id": "low-light-night",
+      "title": "Low light and night",
+      "genre": "lowLight",
+      "summary": "Evening streets, indoor scenes and dim forest.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "SuperNight (or Video in mixed light)",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Resolution and frame rate",
+          "value": "4K 16:9, 24 to 30 fps",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto, up to 51200 in SuperNight",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Large Aperture f/2.0 in SuperNight; Auto f/2.0 to f/4.0 in Video",
+          "check": true,
+          "checkNote": "Check which aperture options SuperNight offers."
+        },
+        {
+          "name": "Stabilisation",
+          "value": "RockSteady",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Field of view",
+          "value": "Wide or Natural Wide",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Colour",
+          "value": "Normal",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "White balance",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "-0.3 EV",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Audio",
+          "value": "Built-in mics",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Image Adjustment",
+          "value": "Texture -2, Noise Reduction -1 (in Video mode)",
+          "check": true,
+          "checkNote": "Check the name of the sharpening control."
+        }
+      ],
+      "why": "SuperNight boosts brightness at up to 60 fps, and lower frame rates allow longer exposures. The f/2.0 opening and larger sensor do most of the work. For city lights, Starburst f/4.0 gives star points.",
+      "watchFor": [
+        "SuperNight runs hot; keep clips short",
+        "Detail can look smeared in SuperNight",
+        "No Film Tone in SuperNight"
+      ],
+      "slot": "C2",
+      "learnRules": [
+        "exposure.openUpInDim"
+      ],
+      "sources": [
+        "s20",
+        "s4",
+        "s3",
+        "s14",
+        "s16"
+      ]
+    },
+    {
+      "id": "action-sports",
+      "title": "Action and sports",
+      "genre": "sports",
+      "summary": "Bike, run, surf, zipline and other fast movement.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Video",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Resolution and frame rate",
+          "value": "4K 4:3 at 60 fps (100 or 120 for slow motion later)",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto (or about 1/200 s at 60 fps with an ND filter)",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "RockSteady+ (HorizonSteady for rolls and flips)",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Field of view",
+          "value": "Wide",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Colour",
+          "value": "Normal, or D-Log M to grade",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "White balance",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "-0.3 EV",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Audio",
+          "value": "DJI Mic under clothing, wind reduction on",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Pre-Rec",
+          "value": "15 to 30 s",
+          "check": false,
+          "checkNote": ""
+        }
+      ],
+      "why": "4:3 leaves room to reframe. Stronger stabilisation crops more but holds steady. Slow shutters smear with electronic stabilisation, so a cinematic setup uses about 1/200 s at 60 fps rather than 1/120 s.",
+      "watchFor": [
+        "4K 120 fps runs hot",
+        "A stiff handlebar shows jitter",
+        "HorizonSteady works only at 60 fps or below"
+      ],
+      "slot": "C3",
+      "sources": [
+        "s11",
+        "s22",
+        "s1",
+        "s3",
+        "s16"
+      ]
+    },
+    {
+      "id": "time-lapse",
+      "title": "Time-lapse",
+      "genre": "landscape",
+      "summary": "Clouds, sunsets and city scenes from a fixed position.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Timelapse",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Resolution and frame rate",
+          "value": "4K 16:9 or 9:16, 25 or 30 fps",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "Not used (EIS is off in Timelapse)",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Field of view",
+          "value": "Wide",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Colour",
+          "value": "Normal",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "White balance",
+          "value": "Locked, about 5000 to 5600K",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "-0.3 EV",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Audio",
+          "value": "Not used",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Interval",
+          "value": "2 to 5 s for clouds; starting point",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Duration",
+          "value": "20 to 30 min, or infinite",
+          "check": false,
+          "checkNote": ""
+        }
+      ],
+      "why": "Timelapse takes stills at a set interval, so the camera must not move. Locked white balance stops colour flicker. The interval values are a starting point; DJI offers 0.5 s to 60 min.",
+      "watchFor": [
+        "Use a tripod or a firm mount",
+        "Original stills can be downloaded and used separately"
+      ],
+      "slot": "",
+      "learnRules": [
+        "features.longExposureModes"
+      ],
+      "sources": [
+        "s3",
+        "s2",
+        "s4",
+        "s9"
+      ]
+    },
+    {
+      "id": "hyperlapse",
+      "title": "Hyperlapse",
+      "genre": "travel",
+      "summary": "Speeded-up moving shots: walks, drives and boat rides.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Hyperlapse",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Resolution and frame rate",
+          "value": "4K 16:9, 25 or 30 fps",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "Handled by Hyperlapse mode",
+          "check": true,
+          "checkNote": "Check whether Hyperlapse offers EIS choices."
+        },
+        {
+          "name": "Field of view",
+          "value": "Wide",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Colour",
+          "value": "Normal",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "White balance",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0 EV",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Audio",
+          "value": "Not used",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Speed",
+          "value": "Auto, or x10 for walks; starting point",
+          "check": false,
+          "checkNote": ""
+        }
+      ],
+      "why": "Hyperlapse compresses a moving trip into seconds. Auto speed picks the rate for you. Fixed speeds run from x2 to x30.",
+      "watchFor": [
+        "Keep the camera pointing one way",
+        "Long runs drain the battery"
+      ],
+      "slot": "",
+      "sources": [
+        "s3"
+      ]
+    },
+    {
+      "id": "underwater-snorkel",
+      "title": "Underwater and snorkelling",
+      "genre": "underwater",
+      "summary": "Snorkelling and shallow swimming to 20 m without the case.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Video",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Resolution and frame rate",
+          "value": "4K 16:9 at 60 fps",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Auto, f/2.0 to f/4.0",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "RockSteady",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Field of view",
+          "value": "Wide",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Colour",
+          "value": "Normal",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "White balance",
+          "value": "Auto, colour sensor uncovered",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0 EV",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Audio",
+          "value": "Built-in mics",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Quick Switch",
+          "value": "Voice Prompt on",
+          "check": false,
+          "checkNote": ""
+        }
+      ],
+      "why": "DJI suggests 4K up to 60 fps with RockSteady for diving. Water narrows the view, so Wide works better than Standard. Auto white balance uses the front colour sensor, and Normal colour avoids grading.",
+      "watchFor": [
+        "Touchscreens do not work underwater",
+        "Below about 14 m the shutter button locks; use the Quick Switch button",
+        "No Macro Lens in water",
+        "Colour fades with depth; get close"
+      ],
+      "slot": "C4",
+      "sources": [
+        "s8",
+        "s4",
+        "s1",
+        "s18",
+        "s19"
+      ]
+    },
+    {
+      "id": "boat-wildlife",
+      "title": "Boat trips and wildlife",
+      "genre": "wildlife",
+      "summary": "Animals seen from a moving boat or a trail.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Video",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Resolution and frame rate",
+          "value": "4K 16:9 at 60 fps, or 120 fps for slow motion",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "HorizonBalancing",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Field of view",
+          "value": "Wide",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Colour",
+          "value": "Normal",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "White balance",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "-0.3 EV",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Audio",
+          "value": "Built-in mics, wind reduction on",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Pre-Rec",
+          "value": "30 s to 1 min",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Quick Switch button",
+          "value": "Start/End Pre-Rec",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Zoom",
+          "value": "2x when needed (4K)",
+          "check": false,
+          "checkNote": ""
+        }
+      ],
+      "why": "Pre-Rec catches the jump or splash that happened before you pressed record. HorizonBalancing keeps the horizon level as the boat rocks. The 2x zoom is digital, so use it only when needed.",
+      "watchFor": [
+        "Subject Tracking is for people, not animals",
+        "Use a wrist strap over water",
+        "Pre-Rec uses more battery"
+      ],
+      "slot": "C5",
+      "sources": [
+        "s1",
+        "s4",
+        "s3",
+        "s5"
+      ]
+    },
+    {
+      "id": "family-vlog",
+      "title": "Family vlog",
+      "genre": "family",
+      "summary": "Talking to camera and filming family on a stick or handheld.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Video (Portrait mode for skin tones)",
+          "check": true,
+          "checkNote": "Check where Portrait mode sits on your firmware."
+        },
+        {
+          "name": "Resolution and frame rate",
+          "value": "4K 16:9 or Custom square, 30 fps",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "RockSteady",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Field of view",
+          "value": "Standard (Dewarp) for faces, Wide for groups",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Colour",
+          "value": "Normal, or a Film Tone",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "White balance",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "-0.3 EV",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Audio",
+          "value": "DJI Mic direct, Built-in Mic Audio Backup on",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Gesture Control",
+          "value": "On for selfie-stick starts",
+          "check": false,
+          "checkNote": ""
+        }
+      ],
+      "why": "Dewarp removes fisheye stretch on close faces. A direct-paired mic gives clear voices, and the backup track covers a mic dropout. Square video can be cropped for both phone and TV.",
+      "watchFor": [
+        "Voice Control can trigger on nearby talk",
+        "Shares C1 if you need the slot elsewhere"
+      ],
+      "slot": "C1",
+      "sources": [
+        "s9",
+        "s4",
+        "s1",
+        "s2",
+        "s5"
+      ]
+    },
+    {
+      "id": "travel-day",
+      "title": "Travel day carry",
+      "genre": "travel",
+      "summary": "One setup for a mixed day of walking, views and short clips.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Video",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Resolution and frame rate",
+          "value": "4K Custom square at 30 fps",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "RockSteady",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Field of view",
+          "value": "Wide",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Colour",
+          "value": "Normal",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "White balance",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "-0.3 EV",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Audio",
+          "value": "Built-in mics, wind reduction on",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Screen Off When Recording",
+          "value": "10 min",
+          "check": true,
+          "checkNote": "Check the exact name in Settings."
+        }
+      ],
+      "why": "Square 4K lets you decide later between horizontal and vertical. Auto settings cope with changing light. A short screen timeout saves battery.",
+      "watchFor": [
+        "Shares C1 with daylight video",
+        "Film Tone is not available in square Custom"
+      ],
+      "slot": "C1",
+      "sources": [
+        "s9",
+        "s13",
+        "s3"
+      ]
+    },
+    {
+      "id": "rain",
+      "title": "Rain",
+      "genre": "travel",
+      "summary": "Filming in rain or spray without a case.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Video",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Resolution and frame rate",
+          "value": "4K 16:9 at 30 fps",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "RockSteady",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Field of view",
+          "value": "Wide",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Colour",
+          "value": "Normal",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "White balance",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0 EV",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Audio",
+          "value": "External DJI Mic under clothing, backup track on",
+          "check": false,
+          "checkNote": ""
+        }
+      ],
+      "why": "The camera is waterproof without a case when the doors are sealed. The touchscreens work when wet. Rain on the mics is loud, so a covered external mic helps. These are starting points.",
+      "watchFor": [
+        "Wipe drops off the lens cover often",
+        "Shares C1 with daylight video",
+        "Dry naturally afterwards"
+      ],
+      "slot": "C1",
+      "sources": [
+        "s1",
+        "s3"
+      ]
+    },
+    {
+      "id": "stills-landscape",
+      "title": "Stills: landscape",
+      "genre": "landscape",
+      "summary": "Sharp photos of views and scenery.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Photo, single shot",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Resolution and frame rate",
+          "value": "About 38 MP, JPEG + RAW",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "100 to 200",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "f/4.0 for sharpness, or Auto",
+          "check": true,
+          "checkNote": "Check which fixed apertures Photo mode offers."
+        },
+        {
+          "name": "Stabilisation",
+          "value": "Not used",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Field of view",
+          "value": "Wide (RAW reportedly needs Wide)",
+          "check": true,
+          "checkNote": "Check whether RAW is offered in other FOVs."
+        },
+        {
+          "name": "Colour",
+          "value": "Normal, or a photo Film Tone",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "White balance",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "-0.3 to -0.7 EV",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Audio",
+          "value": "Not used",
+          "check": false,
+          "checkNote": ""
+        }
+      ],
+      "why": "Low ISO keeps stacked RAW files clean. Dynamic range is limited, so slightly under-exposing protects the sky. f/4.0 is slightly sharper with less colour fringing. The exposure values are a starting point.",
+      "watchFor": [
+        "No zoom at 38 MP",
+        "Blue fringes can show at bright edges"
+      ],
+      "slot": "",
+      "learnRules": [
+        "light.midday",
+        "exposure.clippedNoComp"
+      ],
+      "sources": [
+        "s17",
+        "s3",
+        "s2"
+      ]
+    },
+    {
+      "id": "stills-group",
+      "title": "Stills: group shots",
+      "genre": "family",
+      "summary": "Family and group photos with everyone in the frame.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Photo with Countdown or Burst",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Resolution and frame rate",
+          "value": "About 38 MP, or 4K Live Photo",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "Not used",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Field of view",
+          "value": "Standard (Dewarp) to avoid stretched faces at the edges",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Colour",
+          "value": "Normal",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "White balance",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0 EV",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Audio",
+          "value": "Not used",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Countdown",
+          "value": "3, 5 or 10 s",
+          "check": false,
+          "checkNote": ""
+        }
+      ],
+      "why": "A countdown gives everyone time to get ready, and burst (up to 30 shots in 3 s) catches a frame without blinks. Palm gesture or voice can also trigger the shot.",
+      "watchFor": [
+        "Live Photo has no burst",
+        "Faces at the edge stretch in Wide"
+      ],
+      "slot": "",
+      "learnRules": [
+        "people.blinks"
+      ],
+      "sources": [
+        "s3",
+        "s4",
+        "s2"
+      ]
+    },
+    {
+      "id": "slow-motion",
+      "title": "Slow motion",
+      "genre": "sports",
+      "summary": "Splashes, jumps and kids running, slowed down.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Slow Motion (or Video at 100 to 240 fps)",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Resolution and frame rate",
+          "value": "4K 4x (120 fps) or 1080p 8x (240 fps)",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "Off in Slow Motion mode; brace the camera",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Field of view",
+          "value": "Wide",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Colour",
+          "value": "Normal",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "White balance",
+          "value": "Auto",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0 EV",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Audio",
+          "value": "Separate file in Slow Motion mode",
+          "check": false,
+          "checkNote": ""
+        }
+      ],
+      "why": "Slow Motion mode gives up to 8x at 1080p. Normal video at 100 fps or more keeps stabilisation and sound, and you can make 960 fps clips in playback later. Use bright light, since high frame rates need short shutters.",
+      "watchFor": [
+        "4K 120 fps runs hot",
+        "No electronic stabilisation in Slow Motion mode"
+      ],
+      "slot": "",
+      "sources": [
+        "s3",
+        "s1",
+        "s4",
+        "s8"
+      ]
+    }
+  ],
+  "looks": [
+    {
+      "id": "look-cool-water",
+      "name": "Cool water",
+      "base": "CC",
+      "description": "Cool, clean tones for sea, sky and snow. Use a lower strength for people.",
+      "parameters": [
+        {
+          "name": "Film Tone",
+          "value": "CC"
+        },
+        {
+          "name": "Intensity",
+          "value": "40%"
+        },
+        {
+          "name": "Texture",
+          "value": "-1"
+        }
+      ],
+      "slot": "",
+      "check": true,
+      "checkNote": "Strength is a starting point. Check the intensity control on your camera.",
+      "sources": [
+        "s2",
+        "s7"
+      ]
+    },
+    {
+      "id": "look-classic-negative",
+      "name": "Classic negative",
+      "base": "NC",
+      "description": "Muted colour with a film negative feel, good for travel days.",
+      "parameters": [
+        {
+          "name": "Film Tone",
+          "value": "NC"
+        },
+        {
+          "name": "Intensity",
+          "value": "50%"
+        },
+        {
+          "name": "Texture",
+          "value": "-1"
+        }
+      ],
+      "slot": "",
+      "check": true,
+      "checkNote": "Strength is a starting point. Check the intensity control on your camera.",
+      "sources": [
+        "s2",
+        "s7"
+      ]
+    },
+    {
+      "id": "look-natural-skin",
+      "name": "Natural skin",
+      "base": "TR",
+      "description": "Gentle tones aimed at skin, for family video.",
+      "parameters": [
+        {
+          "name": "Film Tone",
+          "value": "TR"
+        },
+        {
+          "name": "Intensity",
+          "value": "50%"
+        },
+        {
+          "name": "Noise Reduction",
+          "value": "-1"
+        }
+      ],
+      "slot": "",
+      "check": true,
+      "checkNote": "TR is named by one source only. Check that it exists on your camera.",
+      "sources": [
+        "s7"
+      ]
+    },
+    {
+      "id": "look-warm-evening",
+      "name": "Warm evening",
+      "base": "WT",
+      "description": "Warmer colour for golden hour and buildings.",
+      "parameters": [
+        {
+          "name": "Film Tone",
+          "value": "WT"
+        },
+        {
+          "name": "Intensity",
+          "value": "40%"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "-0.3 EV"
+        }
+      ],
+      "slot": "",
+      "check": true,
+      "checkNote": "WT is named by one source only. Check that it exists on your camera.",
+      "sources": [
+        "s7"
+      ]
+    },
+    {
+      "id": "look-vintage",
+      "name": "Amber vintage",
+      "base": "NV",
+      "description": "An amber, older look for short mood clips. Use sparingly.",
+      "parameters": [
+        {
+          "name": "Film Tone",
+          "value": "NV"
+        },
+        {
+          "name": "Intensity",
+          "value": "30%"
+        },
+        {
+          "name": "Texture",
+          "value": "-1"
+        }
+      ],
+      "slot": "",
+      "check": true,
+      "checkNote": "NV is named by one source only. Check that it exists on your camera.",
+      "sources": [
+        "s7"
+      ]
+    },
+    {
+      "id": "look-mono",
+      "name": "Mono street",
+      "base": "Classic Mono",
+      "description": "Black and white for street scenes and strong light and shadow. Needs firmware 01.06.01.37.",
+      "parameters": [
+        {
+          "name": "Film Tone",
+          "value": "Classic Mono"
+        },
+        {
+          "name": "Intensity",
+          "value": "70%"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "-0.3 EV"
+        }
+      ],
+      "slot": "",
+      "check": true,
+      "checkNote": "Strength is a starting point. Check the intensity control on your camera.",
+      "sources": [
+        "s2",
+        "s23"
+      ]
+    },
+    {
+      "id": "look-urban-glow",
+      "name": "Night glow",
+      "base": "Urban Glow",
+      "description": "A glowing look for city lights at night. Lower strengths stay more natural. Needs firmware 01.06.01.37.",
+      "parameters": [
+        {
+          "name": "Film Tone",
+          "value": "Urban Glow"
+        },
+        {
+          "name": "Intensity",
+          "value": "30%"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "-0.3 EV"
+        }
+      ],
+      "slot": "",
+      "check": true,
+      "checkNote": "Strength is a starting point. Check the intensity control on your camera.",
+      "sources": [
+        "s2",
+        "s23"
+      ]
+    }
+  ],
+  "settingsTransfer": {
+    "summary": "The camera stores setups in its own custom modes, and the DJI Mimo app can change settings remotely. There is no settings file to copy to a card. This app cannot write settings to the camera.",
+    "appCanWrite": false,
+    "whyNot": "DJI does not document any way for another app to write camera settings. Its published Bluetooth remote protocol only switches modes, presses buttons, starts and stops recording and sends GPS. Reverse-engineered protocols exist, but a wrong write could change settings unexpectedly, so this app does not use them. Set things on the camera or in DJI Mimo and save them as custom modes.",
+    "options": [
+      {
+        "id": "custom-modes",
+        "title": "Save to custom modes",
+        "kind": "onCamera",
+        "confidence": "wide",
+        "steps": [
+          "Set the mode and every setting you want on the camera",
+          "Swipe down from the top of the liveview to open Control Center",
+          "Tap Custom Modes (the first tile)",
+          "Create a new custom mode or overwrite an existing one, and pick a scene name",
+          "Recall it from the mode list or the Quick Switch button"
+        ],
+        "limits": "Five slots are reported but DJI does not state the count. Setups stay on that camera only.",
+        "sources": [
+          "s1",
+          "s9",
+          "s7",
+          "s6"
+        ]
+      },
+      {
+        "id": "quick-switch",
+        "title": "Put custom modes on the Quick Switch button",
+        "kind": "onCamera",
+        "confidence": "maker",
+        "steps": [
+          "Open Control Center → Quick Switch",
+          "Set the button to switch between modes",
+          "Turn on the modes and custom modes you want in the list, and turn off the rest",
+          "Press the power button once in the liveview, then again to cycle"
+        ],
+        "limits": "It cycles in a fixed order. It does not change individual settings.",
+        "sources": [
+          "s1",
+          "s4",
+          "s9"
+        ]
+      },
+      {
+        "id": "mimo-app",
+        "title": "Change settings in DJI Mimo",
+        "kind": "phoneApp",
+        "confidence": "maker",
+        "steps": [
+          "Turn on Wi-Fi and Bluetooth on the phone",
+          "Open DJI Mimo and connect to the camera",
+          "Tap the camera view to see the live image",
+          "Change parameters, Variable Aperture and PRO exposure from the app",
+          "Save the result as a custom mode on the camera"
+        ],
+        "limits": "Mimo shows no settings export, import or sharing. Firmware updates come only through Mimo.",
+        "sources": [
+          "s1",
+          "s4"
+        ]
+      },
+      {
+        "id": "no-card-file",
+        "title": "Settings file on the card",
+        "kind": "notAvailable",
+        "confidence": "unsure",
+        "steps": [
+          "Not offered: no DJI document mentions saving or loading settings from a card"
+        ],
+        "limits": "You can't back up settings or copy them to another camera.",
+        "sources": [
+          "s1",
+          "s4"
+        ]
+      },
+      {
+        "id": "remote-protocol",
+        "title": "DJI Bluetooth remote protocol",
+        "kind": "notAvailable",
+        "confidence": "maker",
+        "steps": [
+          "DJI's published protocol lists the Osmo Action 6. It can switch modes, press the record and Quick Switch buttons, start and stop recording, read status and push GPS",
+          "It has no command to write resolution, colour, exposure or custom mode contents"
+        ],
+        "limits": "Remote control only, not settings. Pressing Quick Switch can reach a saved custom mode in the list.",
+        "sources": [
+          "s6"
+        ]
+      },
+      {
+        "id": "reverse-engineered",
+        "title": "Reverse-engineered protocol",
+        "kind": "notAvailable",
+        "confidence": "unsure",
+        "steps": [
+          "An open-source project documents a few setting writes (field of view, ISO range) on other DJI cameras",
+          "They are not confirmed on the Osmo Action 6 and are not used by this app"
+        ],
+        "limits": "Unofficial and unverified on this model.",
+        "sources": [
+          "s25"
+        ]
+      }
+    ]
+  },
+  "checklist": [
+    {
+      "title": "Before you leave",
+      "items": [
+        "Batteries charged indoors, spare in the case",
+        "microSD card inserted and space checked",
+        "Firmware up to date in DJI Mimo",
+        "Custom modes C1 to C5 set and checked",
+        "DJI Mic charged and paired if used"
+      ]
+    },
+    {
+      "title": "Before water",
+      "items": [
+        "Battery door shut with no red marks showing",
+        "USB-C door shut, lens cover screwed tight",
+        "Macro Lens off; standard glass cover on",
+        "Underwater custom mode selected on the surface",
+        "Voice Prompt on so you hear mode changes",
+        "Anti-fog insert in the case if you use it"
+      ]
+    },
+    {
+      "title": "After water",
+      "items": [
+        "Rinse in fresh water with the doors closed",
+        "Air-dry; no hair dryer",
+        "Open the battery door facing down and wipe the seal",
+        "Change the lens cover only when dry"
+      ]
+    },
+    {
+      "title": "End of the day",
+      "items": [
+        "Copy footage by USB or Mimo; a card reader misses internal storage",
+        "Charge with a 30 W PD charger",
+        "Clear space on the card or internal storage",
+        "Store spare batteries at 40 to 65% if unused for 10 days"
+      ]
+    }
+  ]
+}

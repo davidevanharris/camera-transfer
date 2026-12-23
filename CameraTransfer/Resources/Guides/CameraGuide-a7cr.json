@@ -1,0 +1,3293 @@
+{
+  "schemaVersion": 1,
+  "id": "a7cr",
+  "camera": "Sony α7CR (ILCE-7CR)",
+  "shortName": "A7CR",
+  "family": "sony",
+  "matchModels": [
+    "ILCE-7CR"
+  ],
+  "updated": "2026-12-22",
+  "firmware": "Written for body firmware Ver. 2.01.",
+  "intro": "The α7CR packs a 61 MP full-frame sensor, 7-stop stabilisation and Sony's subject recognition into a small body. It shines for detailed birds, landscapes and travel, but bursts top out at 8 frames a second. This guide covers setup, settings by situation, looks, and how to save and load settings.",
+  "variants": [],
+  "requiredSettings": [
+    "Mode",
+    "Shutter",
+    "Aperture",
+    "ISO",
+    "Focus mode",
+    "Focus area",
+    "Subject recognition",
+    "Drive",
+    "Stabilisation",
+    "Metering",
+    "Exposure comp",
+    "File format",
+    "Buttons"
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "title": "ILCE-7CR Help Guide",
+      "author": "Sony",
+      "site": "Sony Help Guide",
+      "date": "2023–2025",
+      "kind": "makerDoc",
+      "detail": "Menu list, names of parts, general settings"
+    },
+    {
+      "id": "s2",
+      "title": "Focus Mode, Focus Area, Focus Area Limit, AF Tracking Sensitivity, AF w/ Shutter, AF On",
+      "author": "Sony",
+      "site": "Sony Help Guide",
+      "kind": "makerDoc",
+      "detail": "Using focusing functions"
+    },
+    {
+      "id": "s3",
+      "title": "Recognition Target",
+      "author": "Sony",
+      "site": "Sony Help Guide",
+      "kind": "makerDoc",
+      "detail": "Subject Recognition AF"
+    },
+    {
+      "id": "s4",
+      "title": "Cont. Shooting, Specifications, Battery life",
+      "author": "Sony",
+      "site": "Sony Help Guide",
+      "kind": "makerDoc",
+      "detail": "Drive modes, specifications, appendix"
+    },
+    {
+      "id": "s5",
+      "title": "RAW File Type, Image Size, APS-C S35 Shooting, zoom scale",
+      "author": "Sony",
+      "site": "Sony Help Guide",
+      "kind": "makerDoc",
+      "detail": "Image quality and recording format; using the zoom"
+    },
+    {
+      "id": "s6",
+      "title": "Shutter Type, Silent Mode Settings, Anti-flicker Set.",
+      "author": "Sony",
+      "site": "Sony Help Guide",
+      "kind": "makerDoc",
+      "detail": "Shutter settings"
+    },
+    {
+      "id": "s7",
+      "title": "ISO AUTO Min. SS",
+      "author": "Sony",
+      "site": "Sony Help Guide",
+      "kind": "makerDoc",
+      "detail": "Selecting the ISO sensitivity"
+    },
+    {
+      "id": "s8",
+      "title": "SteadyShot and Finder Frame Rate",
+      "author": "Sony",
+      "site": "Sony Help Guide",
+      "kind": "makerDoc",
+      "detail": "Reducing blur; viewfinder settings"
+    },
+    {
+      "id": "s9",
+      "title": "Creative Look (still image/movie)",
+      "author": "Sony",
+      "site": "Sony Help Guide",
+      "kind": "makerDoc",
+      "detail": "Adding effects to images"
+    },
+    {
+      "id": "s10",
+      "title": "Picture Profile, Log shooting, Movie Settings, Angle of view",
+      "author": "Sony",
+      "site": "Sony Help Guide",
+      "kind": "makerDoc",
+      "detail": "Movie and log settings"
+    },
+    {
+      "id": "s11",
+      "title": "Camera Set. Memory, Recall Camera Setting, Reg. Custom Shoot Set, Custom Key/Dial Set., Fn Menu Settings, My Menu, Different Set for Still/Mv",
+      "author": "Sony",
+      "site": "Sony Help Guide",
+      "kind": "makerDoc",
+      "detail": "Customizing the camera"
+    },
+    {
+      "id": "s12",
+      "title": "Save/Load Settings",
+      "author": "Sony",
+      "site": "Sony Help Guide",
+      "kind": "makerDoc",
+      "detail": "General settings"
+    },
+    {
+      "id": "s13",
+      "title": "Focus Bracket and Pixel Shift Multi Shoot.",
+      "author": "Sony",
+      "site": "Sony Help Guide",
+      "kind": "makerDoc",
+      "detail": "Drive modes; higher-resolution stills"
+    },
+    {
+      "id": "s14",
+      "title": "FTP Help Guide (ILCE-7CR)",
+      "author": "Sony",
+      "site": "Sony FTP Help Guide",
+      "date": "2023",
+      "kind": "makerDoc",
+      "detail": "Server registration, auto transfer, target files, power save, save/load"
+    },
+    {
+      "id": "s15",
+      "title": "Operating the camera from a computer (PC Remote Function)",
+      "author": "Sony",
+      "site": "Sony Help Guide",
+      "kind": "makerDoc",
+      "detail": "Using a computer"
+    },
+    {
+      "id": "s16",
+      "title": "Example of setting for shooting an animal or bird (ILCE-7CR)",
+      "author": "Sony",
+      "site": "Sony camera tutorial site",
+      "kind": "makerDoc",
+      "detail": "Tutorial page 05"
+    },
+    {
+      "id": "s17",
+      "title": "Focusing on the eyes of an animal or bird (ILCE-7CR)",
+      "author": "Sony",
+      "site": "Sony camera tutorial site",
+      "kind": "makerDoc",
+      "detail": "Tutorial page 04"
+    },
+    {
+      "id": "s18",
+      "title": "Example of setting for shooting an insect (ILCE-7CR)",
+      "author": "Sony",
+      "site": "Sony camera tutorial site",
+      "kind": "makerDoc",
+      "detail": "Tutorial page 09"
+    },
+    {
+      "id": "s19",
+      "title": "Time-lapse shooting (ILCE-7CR)",
+      "author": "Sony",
+      "site": "Sony camera tutorial site",
+      "kind": "makerDoc",
+      "detail": "Tutorial page 15"
+    },
+    {
+      "id": "s20",
+      "title": "ILCE-7CR system software update history",
+      "author": "Sony",
+      "site": "Sony Japan support",
+      "date": "2023–2025",
+      "kind": "makerDoc",
+      "detail": "Ver. 1.01, 1.02, 2.00, 2.01"
+    },
+    {
+      "id": "s21",
+      "title": "Saving and applying camera settings",
+      "author": "Sony",
+      "site": "Creators' App Help Guide",
+      "kind": "makerDoc"
+    },
+    {
+      "id": "s22",
+      "title": "Camera Remote SDK",
+      "author": "Sony",
+      "site": "Sony Camera Remote Toolkit",
+      "date": "2026",
+      "kind": "makerDoc",
+      "detail": "Supported devices and release notes"
+    },
+    {
+      "id": "s23",
+      "title": "Camera Remote Command",
+      "author": "Sony",
+      "site": "Sony Camera Remote Toolkit",
+      "date": "2026",
+      "kind": "makerDoc"
+    },
+    {
+      "id": "s24",
+      "title": "Everything you need to know to photograph birds in flight",
+      "author": "Arthur Morris",
+      "site": "Alpha Universe",
+      "kind": "article"
+    },
+    {
+      "id": "s25",
+      "title": "5 simple camera settings for bird photography",
+      "author": "Matt Kloskowski",
+      "site": "Alpha Universe",
+      "kind": "article"
+    },
+    {
+      "id": "s26",
+      "title": "Sony a7CR review",
+      "author": "DPReview staff",
+      "site": "DPReview",
+      "date": "2023",
+      "kind": "review"
+    },
+    {
+      "id": "s27",
+      "title": "Sony a7CR system software Ver. 2.00",
+      "author": "Newsshooter",
+      "site": "Newsshooter",
+      "date": "2025-04-23",
+      "kind": "article"
+    },
+    {
+      "id": "v1",
+      "title": "Sony a7CR Menu Settings for Shooting Sports, Action, & Performance",
+      "author": "PM-R TV",
+      "site": "YouTube",
+      "date": "2023-09-26",
+      "kind": "video",
+      "detail": "Description read; no transcript"
+    },
+    {
+      "id": "v2",
+      "title": "Sony tech - A7CR A quick menu walkthrough",
+      "author": "Red Cathedral",
+      "site": "YouTube",
+      "date": "2023-12-28",
+      "kind": "video",
+      "detail": "Description and companion blog post read; no values in either"
+    },
+    {
+      "id": "v3",
+      "title": "Sony a7cR - Hands On Review From Brazil Safari - Best Travel Camera, Here's Why",
+      "author": "Dave Tries This",
+      "site": "YouTube",
+      "date": "2023-08-29",
+      "kind": "video",
+      "detail": "Description and chapter list read"
+    },
+    {
+      "id": "v4",
+      "title": "The Best Settings for Shooting Video on the Sony a7CII & a7CR",
+      "author": "Dylan Blackburn",
+      "site": "YouTube",
+      "date": "2024-01-14",
+      "kind": "video",
+      "detail": "Description and chapter list read"
+    },
+    {
+      "id": "v5",
+      "title": "My Favorite Settings for the Sony A7CR",
+      "author": "Dylan Blackburn",
+      "site": "YouTube",
+      "date": "2025-01-25",
+      "kind": "video",
+      "detail": "Description read"
+    },
+    {
+      "id": "v6",
+      "title": "Sony A7CR - One Year Later Review",
+      "author": "Dylan Blackburn",
+      "site": "YouTube",
+      "date": "2024-11-17",
+      "kind": "video",
+      "detail": "Description read"
+    },
+    {
+      "id": "v7",
+      "title": "SONY A7CR REVIEW",
+      "author": "Mario Devon",
+      "site": "YouTube",
+      "date": "2025-01-23",
+      "kind": "video",
+      "detail": "Description and chapter list read"
+    },
+    {
+      "id": "v8",
+      "title": "Sony A7CR + 70-350mm Lens: Bird Photography Practice",
+      "author": "Kwame Johnson",
+      "site": "YouTube",
+      "date": "2024-12-03",
+      "kind": "video",
+      "detail": "Description read"
+    },
+    {
+      "id": "v9",
+      "title": "Sony a7CR User's Guide",
+      "author": "Jared Polin (Fro Knows Photo)",
+      "site": "YouTube",
+      "date": "2024-02-13",
+      "kind": "videoTitleOnly",
+      "detail": "Only the companion page was read; it lists no settings"
+    }
+  ],
+  "quickStart": [
+    {
+      "id": "qs-firmware",
+      "title": "Update to firmware 2.01",
+      "detail": "Version 2.01 fixes a low-battery warning that stayed on after charging and a start-up fault after USB streaming. Version 2.00 added Auto subject recognition and Log shooting.",
+      "menu": "Setup menu → Version",
+      "check": true,
+      "checkNote": "The Version item is listed under General settings in the Help Guide. Check which menu group holds it on your camera.",
+      "sources": [
+        "s20"
+      ]
+    },
+    {
+      "id": "qs-af-c",
+      "title": "Use Continuous AF",
+      "detail": "Continuous AF keeps adjusting focus while you hold the button. The tracking focus areas only appear in this mode.",
+      "menu": "MENU → Focus → AF/MF → Focus Mode",
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s2",
+        "s16"
+      ]
+    },
+    {
+      "id": "qs-recog",
+      "title": "Turn on subject recognition",
+      "detail": "Set Subject Recog in AF to On and pick a Recognition Target. Bird for birds, Human for people, or Auto on firmware 2.00 or later for mixed scenes.",
+      "menu": "MENU → Focus → Subject Recognition → Recognition Target",
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s3",
+        "s16"
+      ]
+    },
+    {
+      "id": "qs-area-limit",
+      "title": "Limit the focus areas",
+      "detail": "Tick only the three or four areas you use, such as Wide, Zone, Tracking: Spot M and Spot: S. Cycling between them is then much faster.",
+      "menu": "MENU → Focus → Focus Area → Focus Area Limit",
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s2",
+        "s24"
+      ]
+    },
+    {
+      "id": "qs-bbf",
+      "title": "Focus with the AF-ON button",
+      "detail": "Set AF w/ Shutter to Off and press AF-ON to focus. You can then recompose or wait for a bird without the shutter button refocusing.",
+      "menu": "MENU → Focus → AF/MF → AF w/ Shutter",
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s2"
+      ]
+    },
+    {
+      "id": "qs-raw",
+      "title": "Choose Compressed RAW for action",
+      "detail": "Compressed RAW keeps about 36 frames in the buffer at Hi+. Uncompressed or Lossless Comp L hold only about 14 to 16 and slow bursts down.",
+      "menu": "MENU → Shooting → Image Quality/Rec → RAW File Type",
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s4",
+        "s5"
+      ]
+    },
+    {
+      "id": "qs-shutter",
+      "title": "Default to the mechanical shutter",
+      "detail": "The electronic shutter reads this 61 MP sensor slowly, so moving subjects bend and LED light makes bands. Keep the mechanical shutter unless you need silence.",
+      "menu": "MENU → Shooting → Shutter/Silent → Shutter Type",
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s6",
+        "s26"
+      ]
+    },
+    {
+      "id": "qs-minss",
+      "title": "Set a minimum shutter speed for Auto ISO",
+      "detail": "In P and A, ISO AUTO Min. SS decides when ISO starts to rise. Fast or a fixed 1/500 s suits active subjects.",
+      "menu": "MENU → Exposure/Color → Exposure → ISO AUTO Min. SS",
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s7"
+      ]
+    },
+    {
+      "id": "qs-finder",
+      "title": "Set the viewfinder to High frame rate",
+      "detail": "High makes motion in the viewfinder smoother, which helps when you follow birds and children.",
+      "menu": "MENU → Setup → Finder/Monitor → Finder Frame Rate",
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s8"
+      ]
+    },
+    {
+      "id": "qs-save",
+      "title": "Save your setup to the card",
+      "detail": "After setting up, save a settings file with Save/Load Settings. Save again after each firmware update, because files from other firmware may not load.",
+      "menu": "MENU → Setup → Reset/Save Settings → Save/Load Settings",
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s12"
+      ]
+    }
+  ],
+  "tips": [
+    {
+      "id": "tip-hi-vs-hiplus",
+      "title": "Hi often beats Hi+ for flight",
+      "detail": "Hi+ shoots about 8 frames a second but does not show the scene live. Hi shoots about 6 and keeps the live view, which makes erratic flight easier to follow.",
+      "topic": "drive",
+      "genres": [
+        "birds",
+        "wildlife",
+        "sports"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s4"
+      ],
+      "menu": "MENU → Shooting → Drive Mode → Drive Mode"
+    },
+    {
+      "id": "tip-buffer",
+      "title": "Shoot short bursts",
+      "detail": "The buffer is small with 61 MP files. Fire two or three short bursts rather than one long one so the camera can keep writing.",
+      "topic": "drive",
+      "genres": [
+        "birds",
+        "wildlife",
+        "kids"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s4"
+      ]
+    },
+    {
+      "id": "tip-apsc",
+      "title": "Use APS-C crop for distant subjects",
+      "detail": "APS-C S35 Shooting gives a 1.5x view at 26 MP. Small birds fill more of the frame and the viewfinder, and flash sync rises to 1/200 s.",
+      "topic": "image",
+      "genres": [
+        "birds",
+        "wildlife"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s5",
+        "s4"
+      ],
+      "menu": "MENU → Shooting → Image Quality/Rec → APS-C S35 Shooting"
+    },
+    {
+      "id": "tip-apsc-key",
+      "title": "Put the crop on a button",
+      "detail": "Assign the APS-C or full-frame switch to a custom key so you can change crop without the menu.",
+      "topic": "handling",
+      "genres": [
+        "birds",
+        "wildlife",
+        "travel"
+      ],
+      "check": true,
+      "checkNote": "Check the exact function name in the custom key list (it may read APS-C S35/Full Frame Sel.).",
+      "sources": [
+        "s11"
+      ],
+      "menu": "MENU → Setup → Operation Customize → Custom Key/Dial Set."
+    },
+    {
+      "id": "tip-clear-zoom-raw",
+      "title": "Clear Image Zoom does not work with RAW",
+      "detail": "Smart Zoom, Clear Image Zoom and Digital Zoom are unavailable when the file format includes RAW. With RAW, use APS-C crop or crop later instead.",
+      "topic": "image",
+      "genres": [
+        "birds",
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s5"
+      ]
+    },
+    {
+      "id": "tip-persistence",
+      "title": "Raise tracking persistence behind reeds",
+      "detail": "For herons and large birds partly hidden by grass, set Tracking Persistence Lvl to 4 or 5 so tracking stays on the bird when it is briefly hidden.",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "wildlife"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s3",
+        "s16"
+      ],
+      "menu": "MENU → Focus → Subject Recognition → Recognition Target → detailed settings"
+    },
+    {
+      "id": "tip-recog-sens",
+      "title": "Tune recognition sensitivity",
+      "detail": "If dark or backlit birds are not found, raise Recognition Sensitivity to 4 or 5. If leaves get picked up as birds, lower it to 1 or 2.",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "wildlife",
+        "lowLight"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s3",
+        "s17"
+      ]
+    },
+    {
+      "id": "tip-shift-range",
+      "title": "Narrow the shift range in clutter",
+      "detail": "A Tracking Shift Range of 1 or 2 stops focus jumping to another nearby subject or twig. Use 5 when the subject may appear far from the frame.",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "wildlife"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s3",
+        "s16"
+      ]
+    },
+    {
+      "id": "tip-target-key",
+      "title": "Switch subject type with one key",
+      "detail": "Assign Recog. Target Select to a key to swap between Bird and Human quickly.",
+      "topic": "handling",
+      "genres": [
+        "birds",
+        "family",
+        "travel"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s17",
+        "s11"
+      ],
+      "menu": "MENU → Setup → Operation Customize → Custom Key/Dial Set."
+    },
+    {
+      "id": "tip-track-off-hold",
+      "title": "Pause tracking on the lens button",
+      "detail": "Give the lens Focus Hold button Track Recog Off on Hold or Tracking Off on Hold. Holding it stops the camera following the wrong subject.",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "wildlife",
+        "sports"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s17",
+        "s11"
+      ],
+      "menu": "MENU → Setup → Operation Customize → Custom Key/Dial Set."
+    },
+    {
+      "id": "tip-hold-recall",
+      "title": "Keep a hold-to-use action preset",
+      "detail": "Reg. Custom Shoot Set stores exposure, focus and drive settings on a key. Hold the key and press the shutter to use them; let go and your normal settings return.",
+      "topic": "handling",
+      "genres": [
+        "birds",
+        "wildlife",
+        "sports",
+        "kids"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s11"
+      ],
+      "menu": "MENU → Shooting → Shooting Mode → Reg. Custom Shoot Set"
+    },
+    {
+      "id": "tip-vh-area",
+      "title": "Let the focus point follow orientation",
+      "detail": "Sony's wildlife examples use Switch V/H AF Area set to AF Point Only, so a vertical shot keeps its own focus point.",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "wildlife",
+        "portrait"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s16"
+      ],
+      "menu": "MENU → Focus → Focus Area → Switch V/H AF Area"
+    },
+    {
+      "id": "tip-af-c-priority",
+      "title": "Balanced Emphasis in AF-C",
+      "detail": "Sony's animal and insect examples set Priority Set in AF-C to Balanced Emphasis.",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "wildlife",
+        "macro"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s16",
+        "s18"
+      ],
+      "menu": "MENU → Focus → AF/MF → Priority Set in AF-C"
+    },
+    {
+      "id": "tip-full-time-dmf",
+      "title": "Touch up focus by hand in AF",
+      "detail": "Full Time DMF lets you turn the focus ring in any focus mode for stills. This helps when AF picks a branch in front of the bird.",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "macro"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ],
+      "menu": "MENU → Focus → AF/MF → Full Time DMF"
+    },
+    {
+      "id": "tip-touchpad",
+      "title": "Use the screen as a touchpad",
+      "detail": "The camera has no joystick. With your eye at the viewfinder, the rear screen can move the focus frame like a touchpad.",
+      "topic": "handling",
+      "genres": [
+        "general"
+      ],
+      "check": true,
+      "checkNote": "Check the menu group that holds Touch Panel/Pad and Touch Pad Settings on your camera.",
+      "sources": [
+        "s1",
+        "s26"
+      ],
+      "menu": "Setup menu → Touch Panel/Pad"
+    },
+    {
+      "id": "tip-focus-standard",
+      "title": "Move the frame with the wheel",
+      "detail": "With Zone, Spot or Expand Spot, hold the Focus Standard button and turn the control wheel to move the frame. The Delete button puts it back in the centre.",
+      "topic": "focus",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s2"
+      ]
+    },
+    {
+      "id": "tip-eshutter",
+      "title": "Electronic shutter only for still subjects",
+      "detail": "Silent Mode forces the electronic shutter. It is fine for a resting bird or a quiet ceremony, but it bends moving subjects and cannot be used with flash or BULB.",
+      "topic": "exposure",
+      "genres": [
+        "birds",
+        "street",
+        "family"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s6",
+        "s26"
+      ],
+      "menu": "MENU → Shooting → Shutter/Silent → Silent Mode Settings"
+    },
+    {
+      "id": "tip-flicker",
+      "title": "Turn on anti-flicker under LEDs",
+      "detail": "Anti-flicker Shoot. times the shot to the light's flicker. Bursts may slow and become uneven, and it does not work with the electronic shutter.",
+      "topic": "exposure",
+      "genres": [
+        "family",
+        "kids",
+        "sports"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s6"
+      ],
+      "menu": "MENU → Shooting → Shutter/Silent → Anti-flicker Set."
+    },
+    {
+      "id": "tip-steadyshot-tripod",
+      "title": "Turn SteadyShot off on a tripod",
+      "detail": "Sony advises switching SteadyShot off on a tripod. If the lens has a stabiliser switch, that switch controls it instead.",
+      "topic": "stabilisation",
+      "genres": [
+        "landscape",
+        "astro",
+        "longExposure"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s8"
+      ],
+      "menu": "MENU → Shooting → Image Stabilization → SteadyShot"
+    },
+    {
+      "id": "tip-61mp-shake",
+      "title": "Shoot faster than you think",
+      "detail": "At 61 MP small shake shows. As a starting point, use at least twice the focal length as the shutter speed even with stabilisation.",
+      "topic": "stabilisation",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s8"
+      ]
+    },
+    {
+      "id": "tip-focus-bracket",
+      "title": "Stack focus for macro and product",
+      "detail": "Focus Bracket shifts focus across up to 299 frames. Start with a Step Width of about 3 from a test shot, use a tripod, and stack on a computer.",
+      "topic": "computational",
+      "genres": [
+        "macro",
+        "food",
+        "landscape"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s13"
+      ],
+      "menu": "MENU → Shooting → Drive Mode → Focus Bracket"
+    },
+    {
+      "id": "tip-pixel-shift",
+      "title": "Pixel Shift for still scenes only",
+      "detail": "Pixel Shift Multi Shoot. records 4 or 16 RAW frames. The camera cannot merge them; Imaging Edge Desktop does. Anything moving spoils the result.",
+      "topic": "computational",
+      "genres": [
+        "landscape",
+        "architecture"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s13",
+        "s26"
+      ],
+      "menu": "MENU → Shooting → Drive Mode → Pixel Shift Multi Shoot."
+    },
+    {
+      "id": "tip-still-mv",
+      "title": "Keep video settings apart from stills",
+      "detail": "Different Set for Still/Mv separates aperture, shutter, ISO, exposure comp, metering, white balance, picture profile and focus mode. Switching to video then leaves your photo settings alone.",
+      "topic": "video",
+      "genres": [
+        "video",
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s11"
+      ],
+      "menu": "MENU → Setup → Operation Customize → Different Set for Still/Mv"
+    },
+    {
+      "id": "tip-fn-edit",
+      "title": "Edit the Fn menu in place",
+      "detail": "There are 12 Fn slots for stills and 12 for movies. With touch on, touch and hold an Fn item to replace it.",
+      "topic": "handling",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s11"
+      ],
+      "menu": "MENU → Setup → Operation Customize → Fn Menu Settings"
+    },
+    {
+      "id": "tip-my-menu",
+      "title": "Build My Menu fast",
+      "detail": "Press the Delete button on any menu item and choose Add to My Menu. My Menu holds up to 42 items.",
+      "topic": "handling",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s11"
+      ]
+    },
+    {
+      "id": "tip-ftp-light",
+      "title": "Send small files, keep RAW on the card",
+      "detail": "When shooting RAW plus JPEG or HEIF, set RAW+J/H Transfer Target to JPEG & HEIF so FTP sends only the small file.",
+      "topic": "transfer",
+      "genres": [
+        "travel",
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s14"
+      ],
+      "menu": "MENU → Network → FTP Transfer → FTP Transfer Func. → RAW+J/H Transfer Target"
+    },
+    {
+      "id": "tip-ftp-protect",
+      "title": "Upload only the keepers",
+      "detail": "On firmware 2.00 or later, set Auto FTP Target to Protect Only. Protect a frame in playback and only that frame is sent.",
+      "topic": "transfer",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s14",
+        "s20"
+      ],
+      "menu": "MENU → Network → FTP Transfer → FTP Transfer Func. → Auto FTP Target"
+    },
+    {
+      "id": "tip-ftp-power",
+      "title": "Save battery between transfers",
+      "detail": "FTP Power Save drops the network connection when nothing is being sent and reconnects for the next transfer.",
+      "topic": "battery",
+      "genres": [
+        "travel",
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s14"
+      ],
+      "menu": "MENU → Network → FTP Transfer → FTP Transfer Func. → FTP Power Save"
+    },
+    {
+      "id": "tip-battery",
+      "title": "Carry spare batteries",
+      "detail": "Sony rates about 530 shots on the screen and 490 with the viewfinder per battery. The camera charges over USB-C with a USB PD charger.",
+      "topic": "battery",
+      "genres": [
+        "travel",
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s4"
+      ]
+    },
+    {
+      "id": "tip-card-memory",
+      "title": "Formatting erases card memories",
+      "detail": "M1 to M4 live on the memory card. Save a settings file first and check the slots after formatting.",
+      "topic": "storage",
+      "genres": [
+        "general"
+      ],
+      "check": true,
+      "checkNote": "Sony's Help Guide says M1 to M4 are stored on the card; check after a format that they are gone or kept on your camera.",
+      "sources": [
+        "s11",
+        "s12"
+      ]
+    },
+    {
+      "id": "tip-single-slot",
+      "title": "One card slot means no backup copy",
+      "detail": "The camera has a single SD slot. Copy images off often, for example over FTP to a phone or computer.",
+      "topic": "storage",
+      "genres": [
+        "travel",
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s4",
+        "s14"
+      ]
+    },
+    {
+      "id": "tip-slog3",
+      "title": "Log needs brighter exposure",
+      "detail": "S-Log3 is noisier than other gammas. Expose a little brighter after a test, and monitor through a LUT with Display LUT on firmware 2.00 or later.",
+      "topic": "video",
+      "genres": [
+        "video"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s10",
+        "s20"
+      ]
+    }
+  ],
+  "situations": [
+    {
+      "id": "perched-birds",
+      "title": "Perched birds",
+      "genre": "birds",
+      "summary": "Small birds sitting in branches or at the water's edge.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "A with ISO AUTO",
+          "check": false,
+          "checkNote": "",
+          "menu": "Mode dial"
+        },
+        {
+          "name": "Shutter",
+          "value": "ISO AUTO Min. SS set to 1/500 s (starting point)",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Exposure/Color → Exposure → ISO AUTO Min. SS"
+        },
+        {
+          "name": "Aperture",
+          "value": "Wide open",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "ISO AUTO, 100 to 12800",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Focus mode",
+          "value": "Continuous AF",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → AF/MF → Focus Mode"
+        },
+        {
+          "name": "Focus area",
+          "value": "Tracking: Spot M, Spot: M or Expand Spot",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Focus Area → Focus Area"
+        },
+        {
+          "name": "Subject recognition",
+          "value": "On, Bird; shift range 3, persistence 3, sensitivity 3; Eye/Head/Body",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Subject Recognition → Recognition Target"
+        },
+        {
+          "name": "Drive",
+          "value": "Cont. Shooting: Hi",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Drive Mode → Drive Mode"
+        },
+        {
+          "name": "Stabilisation",
+          "value": "SteadyShot On",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Stabilization → SteadyShot"
+        },
+        {
+          "name": "Metering",
+          "value": "Multi",
+          "check": true,
+          "checkNote": "Check the menu group that holds Metering Mode on your camera.",
+          "menu": "Exposure/Color menu → Metering Mode"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0; −0.7 for white birds",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW, Compressed",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Quality/Rec → RAW File Type"
+        },
+        {
+          "name": "Buttons",
+          "value": "AF-ON: AF On; lens Focus Hold button: Tracking Off on Hold",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "AF Tracking Sensitivity",
+          "value": "3 (Standard)",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → AF/MF → AF Tracking Sensitivity"
+        },
+        {
+          "name": "Shutter type",
+          "value": "Mechanical; electronic only for a bird that sits still",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Shutter/Silent → Shutter Type"
+        },
+        {
+          "name": "APS-C S35 Shooting",
+          "value": "Off; On when the bird is small in the frame",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Quality/Rec → APS-C S35 Shooting"
+        }
+      ],
+      "why": "These are Sony's own perched-bird focus settings. Tracking Spot M starts where you put it and then follows the bird's eye. A 1/500 s floor stops small, twitchy birds from blurring.",
+      "watchFor": [
+        "In dense branches use Spot: S and a shift range of 1 or 2 so focus does not jump to twigs.",
+        "Shares dial slot 1 with Herons and waders."
+      ],
+      "slot": "Dial 1",
+      "sources": [
+        "s16",
+        "s3",
+        "s7",
+        "s5",
+        "s2"
+      ],
+      "learnRules": [
+        "motion.longLensSlow",
+        "composition.tinySubject"
+      ]
+    },
+    {
+      "id": "birds-in-flight",
+      "title": "Birds in flight",
+      "genre": "birds",
+      "summary": "Birds taking off, flying past or diving.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "M with ISO AUTO",
+          "check": false,
+          "checkNote": "",
+          "menu": "Mode dial"
+        },
+        {
+          "name": "Shutter",
+          "value": "1/3200 s in sun, up to 1/8000 s for small fast birds, about 1/2000 s when overcast",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Wide open",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "ISO AUTO, up to 12800",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Focus mode",
+          "value": "Continuous AF",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → AF/MF → Focus Mode"
+        },
+        {
+          "name": "Focus area",
+          "value": "Large birds: Tracking: Zone or Wide. Small birds: Zone, Wide or Spot: M",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Focus Area → Focus Area"
+        },
+        {
+          "name": "Subject recognition",
+          "value": "On, Bird; large birds persistence 4 to 5; Eye/Head/Body",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Subject Recognition → Recognition Target"
+        },
+        {
+          "name": "Drive",
+          "value": "Cont. Shooting: Hi (6 fps with live view) or Hi+ (8 fps, no live view)",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Drive Mode → Drive Mode"
+        },
+        {
+          "name": "Stabilisation",
+          "value": "SteadyShot On",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Stabilization → SteadyShot"
+        },
+        {
+          "name": "Metering",
+          "value": "Multi",
+          "check": true,
+          "checkNote": "Check the menu group that holds Metering Mode on your camera.",
+          "menu": "Exposure/Color menu → Metering Mode"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0 to +0.7 against bright sky",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW, Compressed (deepest buffer)",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Quality/Rec → RAW File Type"
+        },
+        {
+          "name": "Buttons",
+          "value": "AF-ON: AF On; C1: Recall Custom hold 1 with these settings",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "AF Tracking Sensitivity",
+          "value": "Large birds 3 (Standard); small birds 5 (Responsive)",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → AF/MF → AF Tracking Sensitivity"
+        },
+        {
+          "name": "Shutter type",
+          "value": "Mechanical",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Shutter/Silent → Shutter Type"
+        },
+        {
+          "name": "Finder Frame Rate",
+          "value": "High",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Setup → Finder/Monitor → Finder Frame Rate"
+        }
+      ],
+      "why": "Sony splits flight into large and small birds; these focus settings follow that split. Shutter speeds follow Arthur Morris's flight advice. The mechanical shutter avoids bent wings, and Compressed RAW keeps the most frames in the buffer.",
+      "watchFor": [
+        "The camera tops out at 8 fps and has no pre-capture. Pre-focus at the expected distance and start the burst early.",
+        "Hi+ shows no live image. Switch to Hi if you lose the bird."
+      ],
+      "slot": "Dial 2",
+      "sources": [
+        "s16",
+        "s24",
+        "s4",
+        "s6",
+        "s8"
+      ],
+      "learnRules": [
+        "motion.animalShutter",
+        "features.longBurstsLowKeep"
+      ]
+    },
+    {
+      "id": "herons-waders",
+      "title": "Herons and waders",
+      "genre": "birds",
+      "summary": "Herons, egrets and shorebirds standing, stalking or striking.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "A with ISO AUTO",
+          "check": false,
+          "checkNote": "",
+          "menu": "Mode dial"
+        },
+        {
+          "name": "Shutter",
+          "value": "ISO AUTO Min. SS 1/500 s; hold the action key for 1/2500 s",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Wide open or one stop down for long bills",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "ISO AUTO, 100 to 12800",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Focus mode",
+          "value": "Continuous AF",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → AF/MF → Focus Mode"
+        },
+        {
+          "name": "Focus area",
+          "value": "Tracking: Spot M",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Focus Area → Focus Area"
+        },
+        {
+          "name": "Subject recognition",
+          "value": "On, Bird; persistence 4 to 5; Eye/Head",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Subject Recognition → Recognition Target"
+        },
+        {
+          "name": "Drive",
+          "value": "Cont. Shooting: Hi",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Drive Mode → Drive Mode"
+        },
+        {
+          "name": "Stabilisation",
+          "value": "SteadyShot On",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Stabilization → SteadyShot"
+        },
+        {
+          "name": "Metering",
+          "value": "Highlight for white egrets, otherwise Multi",
+          "check": true,
+          "checkNote": "Check that Highlight is offered in Metering Mode on your camera.",
+          "menu": "Exposure/Color menu → Metering Mode"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "−0.7 to −1.0 for white birds in sun",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW, Compressed",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Quality/Rec → RAW File Type"
+        },
+        {
+          "name": "Buttons",
+          "value": "C1: Recall Custom hold 1 for strikes and take-offs (1/2500 s, Tracking: Zone)",
+          "check": false,
+          "checkNote": ""
+        }
+      ],
+      "why": "Waders stand still for long periods and then move suddenly. A normal setup plus a hold-to-use fast preset covers both. White plumage clips easily, so dial exposure down.",
+      "watchFor": [
+        "Reeds in front of the bird can steal focus; raise persistence or use Spot: S.",
+        "Shares dial slot 1 with Perched birds."
+      ],
+      "slot": "Dial 1",
+      "sources": [
+        "s16",
+        "s3",
+        "s11",
+        "s7"
+      ],
+      "learnRules": [
+        "exposure.clippedNoComp"
+      ]
+    },
+    {
+      "id": "low-light-forest",
+      "title": "Low light forest",
+      "genre": "lowLight",
+      "summary": "Birds and animals in shade under a dense canopy.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "M with ISO AUTO",
+          "check": false,
+          "checkNote": "",
+          "menu": "Mode dial"
+        },
+        {
+          "name": "Shutter",
+          "value": "1/250 to 1/500 s for perched birds (starting point)",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Wide open",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "ISO AUTO up to 12800",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Focus mode",
+          "value": "Continuous AF",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → AF/MF → Focus Mode"
+        },
+        {
+          "name": "Focus area",
+          "value": "Tracking: Spot M",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Focus Area → Focus Area"
+        },
+        {
+          "name": "Subject recognition",
+          "value": "On, Bird or Animal/Bird; sensitivity 4 to 5",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Subject Recognition → Recognition Target"
+        },
+        {
+          "name": "Drive",
+          "value": "Cont. Shooting: Mid or Hi",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Drive Mode → Drive Mode"
+        },
+        {
+          "name": "Stabilisation",
+          "value": "SteadyShot On",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Stabilization → SteadyShot"
+        },
+        {
+          "name": "Metering",
+          "value": "Multi",
+          "check": true,
+          "checkNote": "Check the menu group that holds Metering Mode on your camera.",
+          "menu": "Exposure/Color menu → Metering Mode"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0 to +0.3 (dark scenes read bright)",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW, Compressed",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Quality/Rec → RAW File Type"
+        },
+        {
+          "name": "Buttons",
+          "value": "AF-ON: AF On",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter type",
+          "value": "Electronic for still birds (silent, no shutter shake); mechanical once they move",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Shutter/Silent → Shutter Type"
+        }
+      ],
+      "why": "In deep shade the lens should stay wide open and ISO should do the rest. A higher recognition sensitivity helps the camera find dark birds. The 61 MP files clean up well when downsized.",
+      "watchFor": [
+        "High ISO NR changes JPEGs only; RAW files need noise reduction later.",
+        "Do not use the electronic shutter for birds that move."
+      ],
+      "slot": "M1",
+      "sources": [
+        "s3",
+        "s17",
+        "s6",
+        "s7"
+      ],
+      "learnRules": [
+        "exposure.highISOSlowLens",
+        "exposure.openUpInDim"
+      ]
+    },
+    {
+      "id": "mammals",
+      "title": "Mammals",
+      "genre": "wildlife",
+      "summary": "Monkeys, sloths, deer and other mammals, with or without grass in front.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "A with ISO AUTO",
+          "check": false,
+          "checkNote": "",
+          "menu": "Mode dial"
+        },
+        {
+          "name": "Shutter",
+          "value": "ISO AUTO Min. SS 1/500 s (starting point)",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Wide open",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "ISO AUTO, 100 to 12800",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Focus mode",
+          "value": "Continuous AF",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → AF/MF → Focus Mode"
+        },
+        {
+          "name": "Focus area",
+          "value": "Tracking: Spot M; Spot: S among several animals",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Focus Area → Focus Area"
+        },
+        {
+          "name": "Subject recognition",
+          "value": "On, Animal; Eye/Head/Body. In grass: shift range 5, persistence 5, Eye or Eye/Head",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Subject Recognition → Recognition Target"
+        },
+        {
+          "name": "Drive",
+          "value": "Cont. Shooting: Hi",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Drive Mode → Drive Mode"
+        },
+        {
+          "name": "Stabilisation",
+          "value": "SteadyShot On",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Stabilization → SteadyShot"
+        },
+        {
+          "name": "Metering",
+          "value": "Multi",
+          "check": true,
+          "checkNote": "Check the menu group that holds Metering Mode on your camera.",
+          "menu": "Exposure/Color menu → Metering Mode"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW, Compressed",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Quality/Rec → RAW File Type"
+        },
+        {
+          "name": "Buttons",
+          "value": "C2: Recog. Target Select to swap Animal and Bird",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "AF Tracking Sensitivity",
+          "value": "3; 1 (Locked on) when grass crosses the subject",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → AF/MF → AF Tracking Sensitivity"
+        }
+      ],
+      "why": "Sony gives separate animal settings for open ground, grass and groups. These pick the common case and list the grass changes. Animal/Bird with Wide covers mixed scenes without changing settings.",
+      "watchFor": [
+        "With several animals, a narrow shift range keeps focus on the one you chose.",
+        "Bird is better than Animal for birds; swap with the key."
+      ],
+      "slot": "M2",
+      "sources": [
+        "s16",
+        "s3",
+        "s17"
+      ],
+      "learnRules": [
+        "focus.subjectDetection"
+      ]
+    },
+    {
+      "id": "macro-insects",
+      "title": "Macro and insects",
+      "genre": "macro",
+      "summary": "Insects, flowers and small details close up.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "M or A",
+          "check": false,
+          "checkNote": "",
+          "menu": "Mode dial"
+        },
+        {
+          "name": "Shutter",
+          "value": "1/250 s or faster handheld; any on a tripod",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "f/8 to f/11 (starting point)",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "ISO AUTO or 100 on a tripod",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Focus mode",
+          "value": "Continuous AF for insects; DMF for still subjects",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → AF/MF → Focus Mode"
+        },
+        {
+          "name": "Focus area",
+          "value": "Tracking: Spot M, Spot: M or Expand Spot",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Focus Area → Focus Area"
+        },
+        {
+          "name": "Subject recognition",
+          "value": "On, Insect; sensitivity 3",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Subject Recognition → Recognition Target"
+        },
+        {
+          "name": "Drive",
+          "value": "Single, or Focus Bracket on a tripod",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Drive Mode → Drive Mode"
+        },
+        {
+          "name": "Stabilisation",
+          "value": "SteadyShot On handheld, Off on a tripod",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Stabilization → SteadyShot"
+        },
+        {
+          "name": "Metering",
+          "value": "Multi",
+          "check": true,
+          "checkNote": "Check the menu group that holds Metering Mode on your camera.",
+          "menu": "Exposure/Color menu → Metering Mode"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW, Lossless Comp L",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Quality/Rec → RAW File Type"
+        },
+        {
+          "name": "Buttons",
+          "value": "Lens Focus Hold button: Focus Hold",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "AF Tracking Sensitivity",
+          "value": "3; 2 with many obstacles; 1 when wings start to move",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → AF/MF → AF Tracking Sensitivity"
+        },
+        {
+          "name": "Focus Bracket",
+          "value": "Step Width about 3, order 0→+ (starting point)",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Drive Mode → Focus Bracket"
+        }
+      ],
+      "why": "Sony's insect example uses Insect recognition with a small tracking area. For still subjects, Focus Bracket builds depth that one frame cannot.",
+      "watchFor": [
+        "Wind ruins focus stacks; shoot between gusts.",
+        "Above f/11 diffraction softens 61 MP detail."
+      ],
+      "slot": "",
+      "sources": [
+        "s18",
+        "s13",
+        "s5",
+        "s8"
+      ],
+      "learnRules": [
+        "focus.smallSubjects"
+      ]
+    },
+    {
+      "id": "landscape",
+      "title": "Landscape",
+      "genre": "landscape",
+      "summary": "Scenery on a tripod or braced, with the most detail.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "A or M",
+          "check": false,
+          "checkNote": "",
+          "menu": "Mode dial"
+        },
+        {
+          "name": "Shutter",
+          "value": "Any; 2 s self-timer on a tripod",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "f/8 (starting point); avoid beyond f/11",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "100",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Focus mode",
+          "value": "Single-shot AF or Manual Focus",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → AF/MF → Focus Mode"
+        },
+        {
+          "name": "Focus area",
+          "value": "Spot: M or Expand Spot",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Focus Area → Focus Area"
+        },
+        {
+          "name": "Subject recognition",
+          "value": "Off",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Drive",
+          "value": "Self-timer(Single) 2 s; Cont. Bracket 3 frames for high contrast",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Drive Mode → Drive Mode"
+        },
+        {
+          "name": "Stabilisation",
+          "value": "SteadyShot Off on a tripod",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Stabilization → SteadyShot"
+        },
+        {
+          "name": "Metering",
+          "value": "Multi",
+          "check": true,
+          "checkNote": "Check the menu group that holds Metering Mode on your camera.",
+          "menu": "Exposure/Color menu → Metering Mode"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "Watch the histogram; −0.3 to keep sky detail",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW, Lossless Comp L or Uncompressed",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Quality/Rec → RAW File Type"
+        },
+        {
+          "name": "Buttons",
+          "value": "C2: Focus Magnifier",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Pixel Shift",
+          "value": "4 or 16 frames for still scenes",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Drive Mode → Pixel Shift Multi Shoot."
+        }
+      ],
+      "why": "Base ISO and a mid aperture give the cleanest, sharpest 61 MP files. Bracketing covers bright skies, and Pixel Shift adds detail when nothing moves.",
+      "watchFor": [
+        "Shares card slot M3 with Long exposure.",
+        "Moving clouds or leaves spoil Pixel Shift merges."
+      ],
+      "slot": "M3",
+      "sources": [
+        "s13",
+        "s5",
+        "s8",
+        "s4"
+      ],
+      "learnRules": [
+        "focus.diffraction",
+        "features.neverBracketed"
+      ]
+    },
+    {
+      "id": "astro",
+      "title": "Astro and night sky",
+      "genre": "astro",
+      "summary": "Stars and the Milky Way from a tripod.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "M",
+          "check": false,
+          "checkNote": "",
+          "menu": "Mode dial"
+        },
+        {
+          "name": "Shutter",
+          "value": "10 to 15 s at 20 mm (starting point; shorter for longer lenses)",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Widest available",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "1600 to 6400",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Focus mode",
+          "value": "Manual Focus",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → AF/MF → Focus Mode"
+        },
+        {
+          "name": "Focus area",
+          "value": "Not used",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Subject recognition",
+          "value": "Off",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Drive",
+          "value": "Self-timer(Single) 2 s",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Drive Mode → Drive Mode"
+        },
+        {
+          "name": "Stabilisation",
+          "value": "SteadyShot Off",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Stabilization → SteadyShot"
+        },
+        {
+          "name": "Metering",
+          "value": "Not used (manual exposure)",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Exposure comp",
+          "value": "Not used",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW, Lossless Comp L",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Quality/Rec → RAW File Type"
+        },
+        {
+          "name": "Buttons",
+          "value": "C2: Focus Magnifier",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter type",
+          "value": "Mechanical (BULB and Long Exposure NR need it)",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Shutter/Silent → Shutter Type"
+        },
+        {
+          "name": "Bright Monitoring",
+          "value": "On, with the focus magnifier, to focus on a bright star (firmware 2.00 or later)",
+          "check": true,
+          "checkNote": "Check where Bright Monitoring is in the menu and assign it to a key."
+        }
+      ],
+      "why": "Manual exposure and focus are the only reliable way at night. Bright Monitoring brightens the live view, and on firmware 2.00 it works with the magnifier for star focus.",
+      "watchFor": [
+        "High resolution shows star trails sooner; keep exposures short.",
+        "Turn the screen brightness down to keep your night vision."
+      ],
+      "slot": "",
+      "sources": [
+        "s20",
+        "s6",
+        "s8",
+        "s1"
+      ],
+      "learnRules": [
+        "features.longExposureModes"
+      ]
+    },
+    {
+      "id": "family-portraits",
+      "title": "Family portraits",
+      "genre": "family",
+      "summary": "Posed or relaxed portraits and small groups.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "A",
+          "check": false,
+          "checkNote": "",
+          "menu": "Mode dial"
+        },
+        {
+          "name": "Shutter",
+          "value": "ISO AUTO Min. SS 1/250 s",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "f/2.8 for one person, f/5.6 for groups",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "ISO AUTO",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Focus mode",
+          "value": "Continuous AF",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → AF/MF → Focus Mode"
+        },
+        {
+          "name": "Focus area",
+          "value": "Tracking: Wide or Zone",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Focus Area → Focus Area"
+        },
+        {
+          "name": "Subject recognition",
+          "value": "On, Human; Right/Left Eye Select Auto",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Subject Recognition → Recognition Target"
+        },
+        {
+          "name": "Drive",
+          "value": "Cont. Shooting: Lo or Mid (catches blinks)",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Drive Mode → Drive Mode"
+        },
+        {
+          "name": "Stabilisation",
+          "value": "SteadyShot On",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Stabilization → SteadyShot"
+        },
+        {
+          "name": "Metering",
+          "value": "Multi with Face Priority in Multi Metering On",
+          "check": true,
+          "checkNote": "Check the menu group that holds Metering Mode on your camera.",
+          "menu": "Exposure/Color menu → Metering Mode"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "+0.3 for light skin in shade (starting point)",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW and JPEG",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Quality/Rec → File Format"
+        },
+        {
+          "name": "Buttons",
+          "value": "C2: Recog. Target Select",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Creative Look",
+          "value": "PT (Portrait) or Soft family look",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Exposure/Color → Color/Tone → Creative Look"
+        }
+      ],
+      "why": "Human recognition with eye focus does most of the work. A short burst gives a frame where nobody blinks. Face Priority in Multi Metering keeps faces well exposed but only works with the Human target.",
+      "watchFor": [
+        "Register family faces with Face Memory and turn on Regist. Face Priority.",
+        "Shares dial slot 3 with Travel walk-around; change only the aperture and look."
+      ],
+      "slot": "Dial 3",
+      "sources": [
+        "s3",
+        "s11",
+        "s9",
+        "s1"
+      ],
+      "learnRules": [
+        "people.blinks",
+        "light.directFlashPeople"
+      ]
+    },
+    {
+      "id": "kids-in-motion",
+      "title": "Kids in motion",
+      "genre": "kids",
+      "summary": "Children running, jumping or playing sport outdoors.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "A or M with ISO AUTO",
+          "check": false,
+          "checkNote": "",
+          "menu": "Mode dial"
+        },
+        {
+          "name": "Shutter",
+          "value": "1/1000 s (starting point)",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "f/2.8 to f/4",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "ISO AUTO",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Focus mode",
+          "value": "Continuous AF",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → AF/MF → Focus Mode"
+        },
+        {
+          "name": "Focus area",
+          "value": "Tracking: Wide",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Focus Area → Focus Area"
+        },
+        {
+          "name": "Subject recognition",
+          "value": "On, Human",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Subject Recognition → Recognition Target"
+        },
+        {
+          "name": "Drive",
+          "value": "Cont. Shooting: Hi",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Drive Mode → Drive Mode"
+        },
+        {
+          "name": "Stabilisation",
+          "value": "SteadyShot On",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Stabilization → SteadyShot"
+        },
+        {
+          "name": "Metering",
+          "value": "Multi",
+          "check": true,
+          "checkNote": "Check the menu group that holds Metering Mode on your camera.",
+          "menu": "Exposure/Color menu → Metering Mode"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW, Compressed, or JPEG for long sessions",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Quality/Rec → RAW File Type"
+        },
+        {
+          "name": "Buttons",
+          "value": "AF-ON: AF On",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "AF Tracking Sensitivity",
+          "value": "3 to 4",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → AF/MF → AF Tracking Sensitivity"
+        },
+        {
+          "name": "Shutter type",
+          "value": "Mechanical",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Shutter/Silent → Shutter Type"
+        }
+      ],
+      "why": "Tracking Wide with Human recognition follows a child anywhere in the frame. A fast shutter and Hi drive catch the peak moment.",
+      "watchFor": [
+        "Shares card slot M4 with Indoor.",
+        "Shoot short bursts; the buffer fills fast."
+      ],
+      "slot": "M4",
+      "sources": [
+        "s2",
+        "s3",
+        "s4",
+        "s6"
+      ],
+      "learnRules": [
+        "motion.fastStillSoft"
+      ]
+    },
+    {
+      "id": "indoor",
+      "title": "Indoor",
+      "genre": "family",
+      "summary": "Rooms, parties and school halls under artificial light.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "M with ISO AUTO",
+          "check": false,
+          "checkNote": "",
+          "menu": "Mode dial"
+        },
+        {
+          "name": "Shutter",
+          "value": "1/250 s for people moving gently; 1/500 s for active children",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Wide open",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "ISO AUTO up to 12800",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Focus mode",
+          "value": "Continuous AF",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → AF/MF → Focus Mode"
+        },
+        {
+          "name": "Focus area",
+          "value": "Tracking: Wide",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Focus Area → Focus Area"
+        },
+        {
+          "name": "Subject recognition",
+          "value": "On, Human",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Subject Recognition → Recognition Target"
+        },
+        {
+          "name": "Drive",
+          "value": "Cont. Shooting: Mid",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Drive Mode → Drive Mode"
+        },
+        {
+          "name": "Stabilisation",
+          "value": "SteadyShot On",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Stabilization → SteadyShot"
+        },
+        {
+          "name": "Metering",
+          "value": "Multi",
+          "check": true,
+          "checkNote": "Check the menu group that holds Metering Mode on your camera.",
+          "menu": "Exposure/Color menu → Metering Mode"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW and JPEG",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Quality/Rec → File Format"
+        },
+        {
+          "name": "Buttons",
+          "value": "AF-ON: AF On",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Anti-flicker",
+          "value": "Anti-flicker Shoot. On",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Shutter/Silent → Anti-flicker Set."
+        },
+        {
+          "name": "White balance",
+          "value": "AWB or a custom white balance",
+          "check": true,
+          "checkNote": "Check the menu group that holds White Balance on your camera.",
+          "menu": "Exposure/Color menu → White Balance"
+        }
+      ],
+      "why": "Indoor light is dim and often flickers. A fixed shutter with ISO AUTO keeps people sharp, and anti-flicker evens out exposure under LEDs.",
+      "watchFor": [
+        "The electronic shutter makes bands under LED light; use the mechanical one.",
+        "Shares card slot M4 with Kids in motion."
+      ],
+      "slot": "M4",
+      "sources": [
+        "s6",
+        "s7",
+        "s3"
+      ],
+      "learnRules": [
+        "motion.peopleIndoor",
+        "light.artificialJPEG"
+      ]
+    },
+    {
+      "id": "travel-walkaround",
+      "title": "Travel walk-around",
+      "genre": "travel",
+      "summary": "A general setup for a day out with mixed subjects.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "A with ISO AUTO",
+          "check": false,
+          "checkNote": "",
+          "menu": "Mode dial"
+        },
+        {
+          "name": "Shutter",
+          "value": "ISO AUTO Min. SS Standard or Fast",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "f/5.6 to f/8",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "ISO AUTO, 100 to 12800",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Focus mode",
+          "value": "Continuous AF",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → AF/MF → Focus Mode"
+        },
+        {
+          "name": "Focus area",
+          "value": "Tracking: Wide",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Focus Area → Focus Area"
+        },
+        {
+          "name": "Subject recognition",
+          "value": "On, Auto with Human and Animal/Bird ticked (firmware 2.00 or later)",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Subject Recognition → Recognition Target"
+        },
+        {
+          "name": "Drive",
+          "value": "Single or Cont. Shooting: Lo",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Drive Mode → Drive Mode"
+        },
+        {
+          "name": "Stabilisation",
+          "value": "SteadyShot On",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Stabilization → SteadyShot"
+        },
+        {
+          "name": "Metering",
+          "value": "Multi",
+          "check": true,
+          "checkNote": "Check the menu group that holds Metering Mode on your camera.",
+          "menu": "Exposure/Color menu → Metering Mode"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0; −0.3 in bright sun",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW and HEIF or JPEG",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Quality/Rec → File Format"
+        },
+        {
+          "name": "Buttons",
+          "value": "C1: APS-C crop switch; C2: Recog. Target Select",
+          "check": false,
+          "checkNote": ""
+        }
+      ],
+      "why": "Auto recognition picks a person or an animal without menu changes. Moderate apertures keep enough depth for street scenes and buildings.",
+      "watchFor": [
+        "Shares dial slot 3 with Family portraits.",
+        "Carry two spare batteries."
+      ],
+      "slot": "Dial 3",
+      "sources": [
+        "s3",
+        "s7",
+        "s4",
+        "s20"
+      ],
+      "learnRules": [
+        "motion.handheld"
+      ]
+    },
+    {
+      "id": "street",
+      "title": "Street",
+      "genre": "street",
+      "summary": "Candid scenes in towns and markets.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "A",
+          "check": false,
+          "checkNote": "",
+          "menu": "Mode dial"
+        },
+        {
+          "name": "Shutter",
+          "value": "ISO AUTO Min. SS 1/250 s",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "f/5.6 to f/8",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "ISO AUTO",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Focus mode",
+          "value": "Continuous AF",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → AF/MF → Focus Mode"
+        },
+        {
+          "name": "Focus area",
+          "value": "Zone or Wide",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Focus Area → Focus Area"
+        },
+        {
+          "name": "Subject recognition",
+          "value": "On, Human",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Subject Recognition → Recognition Target"
+        },
+        {
+          "name": "Drive",
+          "value": "Single",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Drive Mode → Drive Mode"
+        },
+        {
+          "name": "Stabilisation",
+          "value": "SteadyShot On",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Stabilization → SteadyShot"
+        },
+        {
+          "name": "Metering",
+          "value": "Multi",
+          "check": true,
+          "checkNote": "Check the menu group that holds Metering Mode on your camera.",
+          "menu": "Exposure/Color menu → Metering Mode"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW and JPEG",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Quality/Rec → File Format"
+        },
+        {
+          "name": "Buttons",
+          "value": "C1: APS-C crop switch for a second focal length",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Silent Mode",
+          "value": "On for quiet places only",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Shutter/Silent → Silent Mode Settings"
+        }
+      ],
+      "why": "Zone with Human recognition focuses fast on people without precise aiming. The APS-C crop gives a second focal length from one lens.",
+      "watchFor": [
+        "Silent Mode uses the electronic shutter, which bends fast movement.",
+        "Shares dial slot 3 with Travel walk-around if you change only the focus area."
+      ],
+      "slot": "",
+      "sources": [
+        "s2",
+        "s3",
+        "s5",
+        "s6"
+      ],
+      "learnRules": [
+        "focus.snapFocus",
+        "features.electronicShutter"
+      ]
+    },
+    {
+      "id": "black-and-white",
+      "title": "Black and white",
+      "genre": "blackAndWhite",
+      "summary": "Mono street, architecture or portraits straight from the camera.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "A",
+          "check": false,
+          "checkNote": "",
+          "menu": "Mode dial"
+        },
+        {
+          "name": "Shutter",
+          "value": "ISO AUTO Min. SS Standard",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "Any",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "ISO AUTO",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Focus mode",
+          "value": "Continuous AF",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → AF/MF → Focus Mode"
+        },
+        {
+          "name": "Focus area",
+          "value": "Zone or Wide",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Focus Area → Focus Area"
+        },
+        {
+          "name": "Subject recognition",
+          "value": "On, Human",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Drive",
+          "value": "Single",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Drive Mode → Drive Mode"
+        },
+        {
+          "name": "Stabilisation",
+          "value": "SteadyShot On",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Stabilization → SteadyShot"
+        },
+        {
+          "name": "Metering",
+          "value": "Multi",
+          "check": true,
+          "checkNote": "Check the menu group that holds Metering Mode on your camera.",
+          "menu": "Exposure/Color menu → Metering Mode"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0 to −0.3",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW and JPEG (RAW keeps colour)",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Quality/Rec → File Format"
+        },
+        {
+          "name": "Buttons",
+          "value": "Fn menu: Creative Look",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Creative Look",
+          "value": "BW, or the Punchy B&W custom look",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Exposure/Color → Color/Tone → Creative Look"
+        }
+      ],
+      "why": "The BW look shows mono in the viewfinder, which helps you see tones. RAW plus JPEG keeps a colour file in case you change your mind.",
+      "watchFor": [
+        "Saturation cannot be changed in BW or SE.",
+        "Creative Look is locked when a picture profile is on."
+      ],
+      "slot": "",
+      "sources": [
+        "s9",
+        "s5"
+      ]
+    },
+    {
+      "id": "long-exposure",
+      "title": "Long exposure",
+      "genre": "longExposure",
+      "summary": "Water, clouds and light trails with an ND filter or at dusk.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "M or BULB",
+          "check": false,
+          "checkNote": "",
+          "menu": "Mode dial"
+        },
+        {
+          "name": "Shutter",
+          "value": "1 to 30 s, or BULB with BULB Timer Settings",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "f/8 to f/11",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "100",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Focus mode",
+          "value": "Manual Focus after focusing",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → AF/MF → Focus Mode"
+        },
+        {
+          "name": "Focus area",
+          "value": "Not used",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Subject recognition",
+          "value": "Off",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Drive",
+          "value": "Self-timer(Single) 2 s",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Drive Mode → Drive Mode"
+        },
+        {
+          "name": "Stabilisation",
+          "value": "SteadyShot Off",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Stabilization → SteadyShot"
+        },
+        {
+          "name": "Metering",
+          "value": "Multi, measured before fitting the ND filter",
+          "check": true,
+          "checkNote": "Check the menu group that holds Metering Mode on your camera.",
+          "menu": "Exposure/Color menu → Metering Mode"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "Not used in M",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "RAW, Lossless Comp L",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Quality/Rec → RAW File Type"
+        },
+        {
+          "name": "Buttons",
+          "value": "Any",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Shutter type",
+          "value": "Mechanical (BULB needs it)",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Shutter/Silent → Shutter Type"
+        },
+        {
+          "name": "Long Exposure NR",
+          "value": "On for single frames (each shot then takes twice as long)",
+          "check": true,
+          "checkNote": "Check where Long Exposure NR is in the menu on your camera."
+        }
+      ],
+      "why": "A tripod, base ISO and a timer remove shake. BULB, Long Exposure NR and long shutter times all need the mechanical shutter.",
+      "watchFor": [
+        "Shares card slot M3 with Landscape.",
+        "Cover the viewfinder in bright light during long exposures."
+      ],
+      "slot": "M3",
+      "sources": [
+        "s6",
+        "s8",
+        "s1"
+      ],
+      "learnRules": [
+        "features.ndFilter"
+      ]
+    },
+    {
+      "id": "video",
+      "title": "Video",
+      "genre": "video",
+      "summary": "Family and travel clips, and short wildlife clips.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Still/Movie/S&Q dial on Movie; A or M exposure",
+          "check": false,
+          "checkNote": "",
+          "menu": "Still/Movie/S&Q dial"
+        },
+        {
+          "name": "Shutter",
+          "value": "About double the frame rate, e.g. 1/50 s at 24p or 25p",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Aperture",
+          "value": "f/2.8 to f/5.6",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "ISO",
+          "value": "ISO AUTO",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Focus mode",
+          "value": "Continuous AF",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → AF/MF → Focus Mode"
+        },
+        {
+          "name": "Focus area",
+          "value": "Wide or Zone (tracking areas are stills only)",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Focus Area → Focus Area"
+        },
+        {
+          "name": "Subject recognition",
+          "value": "On, Human or Animal/Bird",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → Subject Recognition → Recognition Target"
+        },
+        {
+          "name": "Drive",
+          "value": "Not used",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "Stabilisation",
+          "value": "SteadyShot Active for walking",
+          "check": true,
+          "checkNote": "Check the movie SteadyShot options; firmware 2.00 added Dynamic Active.",
+          "menu": "MENU → Shooting → Image Stabilization → SteadyShot"
+        },
+        {
+          "name": "Metering",
+          "value": "Multi",
+          "check": true,
+          "checkNote": "Check the menu group that holds Metering Mode on your camera.",
+          "menu": "Exposure/Color menu → Metering Mode"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "File format",
+          "value": "XAVC HS 4K, 4:2:0 10-bit; S35 4K 30p for most detail",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Shooting → Image Quality/Rec → File Format"
+        },
+        {
+          "name": "Buttons",
+          "value": "MOVIE button to record",
+          "check": false,
+          "checkNote": ""
+        },
+        {
+          "name": "AF Transition Speed",
+          "value": "5 (starting point)",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Focus → AF/MF → AF Transition Speed"
+        },
+        {
+          "name": "Picture look",
+          "value": "Creative Look, or S-Cinetone (PP11); S-Log3 only if you grade",
+          "check": false,
+          "checkNote": "",
+          "menu": "MENU → Exposure/Color → Color/Tone → Picture Profile"
+        }
+      ],
+      "why": "Super 35 4K 30p is oversampled and gives the most detail. 4K 60p crops about 1.2x. Keep stills and video settings apart with Different Set for Still/Mv.",
+      "watchFor": [
+        "The sensor reads out slowly, so fast pans skew verticals.",
+        "All-Intra 4K needs a fast UHS-II card."
+      ],
+      "slot": "Movie mode slot 1",
+      "sources": [
+        "s10",
+        "s26",
+        "s11",
+        "s20"
+      ],
+      "learnRules": [
+        "features.noVideo"
+      ]
+    }
+  ],
+  "looks": [
+    {
+      "id": "look-forest-natural",
+      "name": "Forest natural",
+      "base": "ST",
+      "description": "Rich greens with protected highlights for shady forest and bright sky.",
+      "parameters": [
+        {
+          "name": "Contrast",
+          "value": "0"
+        },
+        {
+          "name": "Highlights",
+          "value": "−2"
+        },
+        {
+          "name": "Shadows",
+          "value": "+2"
+        },
+        {
+          "name": "Fade",
+          "value": "0"
+        },
+        {
+          "name": "Saturation",
+          "value": "+1"
+        },
+        {
+          "name": "Sharpness",
+          "value": "1"
+        },
+        {
+          "name": "Clarity",
+          "value": "2"
+        }
+      ],
+      "slot": "Custom Look 1",
+      "check": true,
+      "checkNote": "Starting point to test; not a published recipe.",
+      "sources": [
+        "s9"
+      ]
+    },
+    {
+      "id": "look-bird-detail",
+      "name": "Bird detail",
+      "base": "VV2",
+      "description": "Crisp feathers and tamed whites for birds in good light.",
+      "parameters": [
+        {
+          "name": "Contrast",
+          "value": "0"
+        },
+        {
+          "name": "Highlights",
+          "value": "−2"
+        },
+        {
+          "name": "Shadows",
+          "value": "+1"
+        },
+        {
+          "name": "Fade",
+          "value": "0"
+        },
+        {
+          "name": "Saturation",
+          "value": "0"
+        },
+        {
+          "name": "Sharpness",
+          "value": "2"
+        },
+        {
+          "name": "Clarity",
+          "value": "3"
+        }
+      ],
+      "slot": "Custom Look 2",
+      "check": true,
+      "checkNote": "Starting point to test; not a published recipe.",
+      "sources": [
+        "s9"
+      ]
+    },
+    {
+      "id": "look-soft-family",
+      "name": "Soft family",
+      "base": "PT",
+      "description": "Gentle skin tones and a slight fade for family pictures.",
+      "parameters": [
+        {
+          "name": "Contrast",
+          "value": "−1"
+        },
+        {
+          "name": "Highlights",
+          "value": "−1"
+        },
+        {
+          "name": "Shadows",
+          "value": "+1"
+        },
+        {
+          "name": "Fade",
+          "value": "1"
+        },
+        {
+          "name": "Saturation",
+          "value": "−1"
+        },
+        {
+          "name": "Sharpness",
+          "value": "0"
+        },
+        {
+          "name": "Clarity",
+          "value": "0"
+        }
+      ],
+      "slot": "Custom Look 3",
+      "check": true,
+      "checkNote": "Starting point to test; not a published recipe.",
+      "sources": [
+        "s9"
+      ]
+    },
+    {
+      "id": "look-faded-film",
+      "name": "Faded film",
+      "base": "FL",
+      "description": "Muted, nostalgic colour for travel scenes.",
+      "parameters": [
+        {
+          "name": "Contrast",
+          "value": "−1"
+        },
+        {
+          "name": "Highlights",
+          "value": "−2"
+        },
+        {
+          "name": "Shadows",
+          "value": "+2"
+        },
+        {
+          "name": "Fade",
+          "value": "3"
+        },
+        {
+          "name": "Saturation",
+          "value": "−2"
+        },
+        {
+          "name": "Sharpness",
+          "value": "1"
+        },
+        {
+          "name": "Clarity",
+          "value": "1"
+        }
+      ],
+      "slot": "Custom Look 4",
+      "check": true,
+      "checkNote": "Starting point to test; not a published recipe.",
+      "sources": [
+        "s9"
+      ]
+    },
+    {
+      "id": "look-matte-instant",
+      "name": "Matte instant",
+      "base": "IN",
+      "description": "Low contrast, matte instant-print style.",
+      "parameters": [
+        {
+          "name": "Contrast",
+          "value": "0"
+        },
+        {
+          "name": "Highlights",
+          "value": "−1"
+        },
+        {
+          "name": "Shadows",
+          "value": "+1"
+        },
+        {
+          "name": "Fade",
+          "value": "2"
+        },
+        {
+          "name": "Saturation",
+          "value": "−1"
+        },
+        {
+          "name": "Sharpness",
+          "value": "0"
+        },
+        {
+          "name": "Clarity",
+          "value": "0"
+        }
+      ],
+      "slot": "Custom Look 5",
+      "check": true,
+      "checkNote": "Starting point to test; not a published recipe.",
+      "sources": [
+        "s9"
+      ]
+    },
+    {
+      "id": "look-punchy-bw",
+      "name": "Punchy B&W",
+      "base": "BW",
+      "description": "Strong graphic mono for street and buildings. Saturation is locked in BW.",
+      "parameters": [
+        {
+          "name": "Contrast",
+          "value": "+3"
+        },
+        {
+          "name": "Highlights",
+          "value": "−1"
+        },
+        {
+          "name": "Shadows",
+          "value": "−1"
+        },
+        {
+          "name": "Fade",
+          "value": "0"
+        },
+        {
+          "name": "Sharpness",
+          "value": "2"
+        },
+        {
+          "name": "Clarity",
+          "value": "4"
+        }
+      ],
+      "slot": "Custom Look 6",
+      "check": true,
+      "checkNote": "Starting point to test; not a published recipe.",
+      "sources": [
+        "s9"
+      ]
+    }
+  ],
+  "settingsTransfer": {
+    "summary": "The camera can save settings to its own memory, to the card and to Sony's Creators' App. This app cannot write settings to the camera. It can explain the steps for each Sony route.",
+    "appCanWrite": false,
+    "whyNot": "Sony publishes no way for a third-party phone app to write settings to this camera. The settings file format is not documented, and Sony's remote-control protocol is only offered to companies under licence. Reverse-engineered methods are not used because a wrong write could change settings unexpectedly. Sony's own tools are the safe route.",
+    "options": [
+      {
+        "id": "tr-camera-memory",
+        "title": "Camera Set. Memory (dial 1, 2, 3)",
+        "kind": "onCamera",
+        "confidence": "maker",
+        "steps": [
+          "Set the camera up the way you want.",
+          "MENU → Shooting → Shooting Mode → Camera Set. Memory, then pick 1, 2 or 3.",
+          "Press the centre of the control wheel to save.",
+          "Turn the mode dial to 1, 2 or 3 to recall it."
+        ],
+        "limits": "Three slots for each of Still, Movie and S&Q. Program Shift is not saved. Changes after recall are not stored until you register again.",
+        "sources": [
+          "s11"
+        ]
+      },
+      {
+        "id": "tr-card-memory",
+        "title": "Card memories M1 to M4",
+        "kind": "card",
+        "confidence": "maker",
+        "steps": [
+          "Insert a card.",
+          "MENU → Shooting → Shooting Mode → Camera Set. Memory, then pick M1 to M4.",
+          "Recall with the dial on 1, 2 or 3 and choose the number in MENU → Shooting → Shooting Mode → Recall Camera Setting."
+        ],
+        "limits": "Only available with a card in the camera. Card memories written by another camera of the same model can be recalled. Formatting the card may erase them.",
+        "sources": [
+          "s11"
+        ]
+      },
+      {
+        "id": "tr-save-load",
+        "title": "Save/Load Settings file",
+        "kind": "card",
+        "confidence": "maker",
+        "steps": [
+          "Turn the mode dial off 1, 2 and 3.",
+          "MENU → Setup → Reset/Save Settings → Save/Load Settings → Save.",
+          "To restore, choose Load and pick the file.",
+          "Delete removes old files from the card."
+        ],
+        "limits": "Up to 10 files per card. Same model only, and files from other firmware may not load. Custom white balance, Face Memory, IPTC and copyright, network and FTP settings, language and date are not saved.",
+        "sources": [
+          "s12"
+        ]
+      },
+      {
+        "id": "tr-ftp-settings",
+        "title": "Save/Load FTP Settings",
+        "kind": "card",
+        "confidence": "maker",
+        "steps": [
+          "MENU → Network → FTP Transfer → FTP Transfer Func. → Save/Load FTP Settings → Save.",
+          "Name the file and set a password.",
+          "To restore, choose Load, pick the file and enter the password; the camera restarts."
+        ],
+        "limits": "Password-protected file on the card, up to 10. Same model only; other firmware may not load.",
+        "sources": [
+          "s14"
+        ]
+      },
+      {
+        "id": "tr-creators-app",
+        "title": "Creators' App: save and apply settings",
+        "kind": "phoneApp",
+        "confidence": "wide",
+        "steps": [
+          "Connect the camera to Creators' App with a card in the camera.",
+          "Open Saving and applying camera settings and choose Save the camera settings.",
+          "Name it; optionally upload it to Creators' Cloud.",
+          "To restore, pick a saved setting and choose Apply."
+        ],
+        "limits": "Works only with cameras of the same model and needs a card in the camera. Sony says it equals the camera's Save/Load Settings. Uninstalling the app deletes copies kept only on the phone. Support for this model is reported but not confirmed here.",
+        "sources": [
+          "s21"
+        ]
+      },
+      {
+        "id": "tr-pc-remote",
+        "title": "Imaging Edge Desktop remote control",
+        "kind": "desktopApp",
+        "confidence": "maker",
+        "steps": [
+          "MENU → Network → Cnct./PC Remote → PC Remote Function → PC Remote → On.",
+          "Connect by USB, Wi-Fi or wired LAN.",
+          "Open Imaging Edge Desktop (Remote) on the computer to change exposure and shoot."
+        ],
+        "limits": "Controls the camera live; it does not save or load settings files. Not possible while the camera is connected to a phone.",
+        "sources": [
+          "s15"
+        ]
+      },
+      {
+        "id": "tr-sdk",
+        "title": "Sony Camera Remote SDK (developers)",
+        "kind": "desktopApp",
+        "confidence": "maker",
+        "steps": [
+          "Apply for the free SDK from Sony.",
+          "Build a macOS, Windows or Linux program that sets camera properties over USB or network."
+        ],
+        "limits": "For developers on computers, not phones. It lists this camera as supported. Whether its settings save and load command works on this model is not confirmed.",
+        "sources": [
+          "s22",
+          "s23"
+        ]
+      },
+      {
+        "id": "tr-third-party",
+        "title": "Writing settings from this app",
+        "kind": "notAvailable",
+        "confidence": "maker",
+        "steps": [
+          "Use one of the Sony routes above instead."
+        ],
+        "limits": "No documented route exists for a third-party phone app.",
+        "sources": [
+          "s12",
+          "s23"
+        ]
+      }
+    ]
+  },
+  "checklist": [
+    {
+      "title": "Before you leave",
+      "items": [
+        "Charge all batteries and pack a USB PD charger.",
+        "Format the card in the camera after copying everything off.",
+        "Check the dial slots 1 to 3 still hold the right setups.",
+        "Save a settings file to the card.",
+        "Clean the lens and sensor if needed."
+      ]
+    },
+    {
+      "title": "Before a bird session",
+      "items": [
+        "Focus Mode on Continuous AF and Recognition Target on Bird.",
+        "RAW File Type on Compressed.",
+        "Shutter Type on Mechanical.",
+        "Finder Frame Rate on High.",
+        "Check ISO AUTO Min. SS and the action hold key."
+      ]
+    },
+    {
+      "title": "After the day",
+      "items": [
+        "Copy files off the single card.",
+        "Recharge batteries.",
+        "Delete failed bursts to free space.",
+        "Note any setting you changed and decide whether to save it to a slot."
+      ]
+    },
+    {
+      "title": "After a firmware update",
+      "items": [
+        "Check the version reads 2.01 or later.",
+        "Check the dial slots and custom keys still work.",
+        "Save a new settings file; old files may not load."
+      ]
+    }
+  ]
+}
