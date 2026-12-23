@@ -10,6 +10,9 @@ struct CullRegroupInput: Sendable {
     var taste: TasteModel?
     /// The "stack option" setting, read once when the input is made.
     var defaultStackOption: FocusStackOption
+    /// Identification is on and its model is in the build: stored species results count as kind evidence
+    /// (`SpeciesKindRule`). Off: the kind is Vision's alone.
+    var useSpecies = false
 }
 
 /// Grouping, ranking and focus-stack detection for the review list: a pure function of `CullRegroupInput`
@@ -37,10 +40,11 @@ enum CullRegrouper {
         return grouped.map { burst in
             let ready = burst.frameIDs.allSatisfy { analyses[$0] != nil || failed.contains($0) }
             let override = edits.subjectKinds[burst.id]
+            let species = input.useSpecies ? SpeciesPass.best(of: burst.frameIDs.map { analyses[$0]?.species }) : nil
             var ranks = CullRanker.rank(frameIDs: burst.frameIDs, analyses: analyses, failed: failed,
                                         shots: shots, intentionalBlur: intentional, kindOverride: override,
-                                        taste: input.taste, config: config)
-            let kind = CullRanker.effectiveKind(burst.frameIDs.compactMap { analyses[$0] }, override: override)
+                                        species: species, taste: input.taste, config: config)
+            let kind = CullRanker.effectiveKind(burst.frameIDs.compactMap { analyses[$0] }, override: override, species: species)
             var stack: FocusStackSet?
             if burst.count >= 2, !edits.forceNormal.contains(burst.id) {
                 let stackFrames = burst.frameIDs.map { id -> FocusStackFrame in

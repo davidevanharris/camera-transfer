@@ -1016,8 +1016,13 @@ final class CullSessionModel {
     /// What a regroup reads, copied now (on the main actor).
     private func regroupInput() -> CullRegroupInput {
         CullRegroupInput(items: scopedItems, analyses: analyses, failed: Set(failures.keys), burstEdits: burstEdits,
-                         config: config, taste: TasteLearner.shared.active, defaultStackOption: CullPreferences.stackOption())
+                         config: config, taste: TasteLearner.shared.active, defaultStackOption: CullPreferences.stackOption(),
+                         useSpecies: speciesKindEvidenceInUse)
     }
+
+    /// Stored species results count as evidence for a burst's kind only with identification on and its model in
+    /// the build (`SpeciesKindRule`).
+    var speciesKindEvidenceInUse: Bool { speciesEnabled() && speciesIdentifier.isAvailable }
 
     /// Groups and ranks from what is known now, here and now (no files are read). For callers that read
     /// `bursts` right after. Any regroup still computing in the background is dropped as stale.
