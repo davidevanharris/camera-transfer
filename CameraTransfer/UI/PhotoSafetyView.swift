@@ -109,6 +109,11 @@ struct PhotoSafetyView: View {
                 SafetyRow(symbol: "photo.on.rectangle.angled",
                           title: "Read your photo library",
                           detail: "Only with full access to Photos, or when you cull, pick the best of a day or use RAW catch-up with photos in Photos. It reads on this device only.")
+                // LearnScanner: reads EXIF (first bytes of each file, isNetworkAccessAllowed = false) and stores only
+                // per-camera totals in LearnStore; it has no write path to Photos or to files.
+                SafetyRow(symbol: "graduationcap",
+                          title: LearnWording.safetyTitle,
+                          detail: LearnWording.safetyDetail)
             } header: {
                 Text("Only if you turned it on")
             } footer: {
