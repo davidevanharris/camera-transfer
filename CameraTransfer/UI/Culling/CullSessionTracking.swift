@@ -5,7 +5,7 @@ import Foundation
 /// (`sessionIndex` set); Best Photos and sample sessions are not listed.
 extension CullSessionModel {
     /// One writer, so the rows are written in the order they changed.
-    static let sessionWriter = DispatchQueue(label: "CullSessionIndex.write", qos: .utility)
+    nonisolated static let sessionWriter = DispatchQueue(label: "CullSessionIndex.write", qos: .utility)
 
     /// The open source's row identity, kind and how to reopen it; nil for a source that cannot be listed.
     func sessionIdentity() -> (id: String, kind: CullSessionRecord.Kind, scope: CullPhotosScope?, excludeFavorites: Bool, root: URL?)? {
@@ -30,6 +30,16 @@ extension CullSessionModel {
     /// The analysis of the shown photos is finished (not stopped, paused or still running).
     var sessionAnalysisComplete: Bool {
         phase == .finished && !analysisIsIncomplete && !pausedByYou && !pausedInBackground
+    }
+
+    /// The oldest analysis version still shown (photos waiting to be analysed again), else the current one.
+    var sessionAnalysisVersion: Int {
+        staleFrames.compactMap { analyses[$0]?.version }.min() ?? FrameAnalysis.currentVersion
+    }
+
+    /// "Updating analysis: 120 of 400" (CullProgressHeader).
+    var updatingLine: String? {
+        CullContinueWording.updating(stale: staleFrames.count, total: updatingTotal, running: phase == .analysing)
     }
 
     var burstsToReviewCount: Int {
@@ -68,7 +78,7 @@ extension CullSessionModel {
                                        title: sourceTitle, firstDate: dates.min(), lastDate: dates.max(),
                                        photoCount: scoped.count, burstsToReview: burstsToReviewCount,
                                        analysisComplete: sessionAnalysisComplete,
-                                       analysisVersion: FrameAnalysis.currentVersion, lastOpened: Date(),
+                                       analysisVersion: sessionAnalysisVersion, lastOpened: Date(),
                                        thumbnailAssetID: thumbnailID.flatMap { item($0)?.assetIdentifier })
         // Opened from Continue Reviewing: say once how many photos are new (only they need analysing).
         if let baseline = resumeBaseline, phase != .choosingCameras {

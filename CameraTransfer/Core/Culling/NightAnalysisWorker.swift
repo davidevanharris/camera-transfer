@@ -153,10 +153,13 @@ struct NightAnalysisWorker: NightWorking {
                                                includeSingles: CullPreferences.showSingles())
             .compactMap { byID[$0] }
         let outcome = await analyse(order, source: source, config: config, stop: stop, counter: counter)
-        if outcome.analysed > 0 {
+        let allDone = outcome.stopped == nil
+        if outcome.analysed > 0 || (allDone && record.analysisVersion != FrameAnalysis.currentVersion) {
             index.mutate { contents in
                 guard let position = contents.records.firstIndex(where: { $0.id == record.id }) else { return }
                 contents.records[position].analysedOvernight += outcome.analysed
+                // Every photo is analysed with the current version now: the row's "updating" note goes.
+                if allDone { contents.records[position].analysisVersion = FrameAnalysis.currentVersion }
             }
         }
         return outcome
@@ -244,12 +247,13 @@ protocol NightBestPhotosRunning: Sendable {
 /// stopped and runs again next time (or with Resume).
 struct NightBestPhotosAdapter: NightBestPhotosRunning {
     func runRecentDays(shouldStop: @escaping @Sendable () -> NightStopReason?) async -> (finished: Int, stopped: NightStopReason?) {
-        await NightBestPhotosAdapter.run(runner: BestDaysRunner.shared, now: Date(), shouldStop: shouldStop)
+        await NightBestPhotosAdapter.run(now: Date(), shouldStop: shouldStop)
     }
 
     @MainActor
-    static func run(runner: BestDaysRunner, now: Date, calendar: Calendar = .current,
+    static func run(runner given: BestDaysRunner? = nil, now: Date, calendar: Calendar = .current,
                     shouldStop: @escaping @Sendable () -> NightStopReason?) async -> (finished: Int, stopped: NightStopReason?) {
+        let runner = given ?? BestDaysRunner.shared
         await runner.load()
         await runner.countDays(refresh: true)
         let days = NightPlanner.bestDays(now: now, calendar: calendar, counts: runner.counts, records: runner.records,

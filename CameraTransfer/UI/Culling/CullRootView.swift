@@ -972,6 +972,10 @@ struct CullProgressHeader: View {
                     .frame(minHeight: 44)
                 }
             }
+            if let updating = model.updatingLine {
+                // Photos shown with their earlier analysis (an app update changed it) while they are analysed again.
+                Text(updating).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+            }
             if model.phase != .loading, model.phase != .choosingCameras {
                 // What the list leaves out is said here, with a way to bring it back.
                 if model.photosHiddenByCameras > 0,

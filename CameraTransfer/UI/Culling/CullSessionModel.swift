@@ -105,6 +105,11 @@ final class CullSessionModel {
     /// "About 4 min left" for the analysis (shell `TimeEstimate`).
     private(set) var analysisEstimate = TimeEstimate()
     var analyses: [CullContentID: FrameAnalysis] = [:]
+    /// Frames shown with a result of an older analysis version while they are analysed again (after an app update
+    /// that changed the analysis). Their suggestions are not offered for "Accept Suggestions" until updated.
+    private(set) var staleFrames: Set<CullContentID> = []
+    /// Older-version frames when this source was opened ("Updating analysis: 120 of 400").
+    private(set) var updatingTotal = 0
     var failures: [CullContentID: String] = [:]
     var bursts: [CullBurstState] = []
     var decisions: [CullContentID: CullDecision] = [:]
@@ -603,6 +608,8 @@ final class CullSessionModel {
         finishBackgroundWork(.cancelled)
         itemIndex = [:]
         analyses = [:]
+        staleFrames = []
+        updatingTotal = 0
         failures = [:]
         bursts = []
         rebuildBurstLookup()
@@ -805,7 +812,7 @@ final class CullSessionModel {
     private func ensureAnalysed(continuing: Bool) -> Bool {
         guard let source, !isRunning, phase != .choosingCameras else { return false }
         let order = analysisOrder(for: scopedItems)
-        let missing = order.filter { analyses[$0.id] == nil && failures[$0.id] == nil }
+        let missing = order.filter { (analyses[$0.id] == nil || staleFrames.contains($0.id)) && failures[$0.id] == nil }
         guard !missing.isEmpty else {
             // Nothing left to measure; species may still be pending (a run that was paused or stopped).
             guard speciesEnabled(), speciesIdentifier.isAvailable, !speciesTargets().isEmpty else { return false }
@@ -825,8 +832,16 @@ final class CullSessionModel {
 
     private func receive(_ batch: CullAnalysisBatch, from source: CullSource, generation: Int) {
         guard self.source === source, generation == runGeneration else { return }
+        // Earlier results first (an app update changed the analysis): the list shows at once, nothing is redone
+        // before it; each is replaced as soon as the photo is analysed again.
+        for (id, analysis) in batch.stale where analyses[id] == nil || staleFrames.contains(id) {
+            analyses[id] = analysis
+            staleFrames.insert(id)
+        }
+        if !batch.stale.isEmpty { updatingTotal = max(updatingTotal, staleFrames.count) }
         for (id, analysis) in batch.analyses {
             analyses[id] = analysis
+            staleFrames.remove(id)
         }
         for (id, reason) in batch.failures {
             failures[id] = reason
@@ -1360,11 +1375,14 @@ final class CullSessionModel {
     }
 
     func hasSuggestionsToAccept(_ burst: CullBurstState) -> Bool {
+        // Not from an older analysis: its suggestions may be the ones the update corrected.
+        guard staleFrames.isEmpty || !burst.frameIDs.contains(where: staleFrames.contains) else { return false }
         let counts = acceptSuggestionsCounts(burst)
         return counts.keep + counts.reject > 0
     }
 
     func acceptSuggestions(_ burst: CullBurstState) {
+        guard staleFrames.isEmpty || !burst.frameIDs.contains(where: staleFrames.contains) else { return }
         setDecisions(CullBulkDecisions.acceptSuggestions(frameIDs: burst.frameIDs,
                                                          suggestions: burst.ranks.mapValues(\.suggestion),
                                                          decisions: decisions))

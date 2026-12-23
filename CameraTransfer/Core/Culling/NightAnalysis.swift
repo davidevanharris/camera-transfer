@@ -61,13 +61,18 @@ enum NightPlanner {
     /// Photos analysed between two saves and two checks of power, heat and time.
     static let batchSize = 16
 
-    /// Unfinished Apple Photos culls (and the photos kept in this app) first, most recently opened first: they
-    /// are what the person is working on. Then the recent days, newest first, that have photos and are not
+    /// Unfinished Apple Photos culls (and the photos kept in this app) first, the oldest analysis version first,
+    /// then the most recently opened: they are what the person is working on. Then the recent days, newest first, that have photos and are not
     /// already done with the same number of photos. Cards and folders are skipped (they are usually not
     /// connected at night). Never more than `recentDays` days.
     static func plan(_ input: NightPlanInput) -> [NightUnit] {
         var units: [NightUnit] = []
-        for record in CullSessionIndex.sorted(input.sessions) where record.kind != .folder {
+        // Culls with the oldest analysis first (after an app update changed it), then the most recently opened.
+        let ordered = CullSessionIndex.sorted(input.sessions).enumerated().sorted { lhs, rhs in
+            lhs.element.analysisVersion != rhs.element.analysisVersion
+                ? lhs.element.analysisVersion < rhs.element.analysisVersion : lhs.offset < rhs.offset
+        }.map(\.element)
+        for record in ordered where record.kind != .folder {
             units.append(.session(record.id))
         }
         let today = input.calendar.startOfDay(for: input.now)

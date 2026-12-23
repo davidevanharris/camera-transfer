@@ -162,7 +162,7 @@ enum CullContinueWording {
     /// The third line: an older analysis, or photos analysed overnight.
     static func note(_ record: CullSessionRecord, currentVersion: Int = FrameAnalysis.currentVersion, locale: Locale = .current) -> String? {
         if CullSessionIndex.isStale(record, currentVersion: currentVersion) {
-            return "Cull now checks photos differently; opening this analyzes them again."
+            return "Updating after an app update. Your marks stay, and the earlier results show until then."
         }
         if record.analysedOvernight > 0 {
             return count(record.analysedOvernight, "photo", locale) + " analyzed overnight"
@@ -184,6 +184,18 @@ enum CullContinueWording {
     static func newPhotos(_ count: Int, locale: Locale = .current) -> String? {
         guard count > 0 else { return nil }
         return Self.count(count, "new photo", locale) + " added since you last opened this. Only they are analyzed."
+    }
+
+    /// The quiet line while photos shown with an earlier analysis are analysed again: "Updating analysis: 120 of
+    /// 400"; when the analysis is not running: "Earlier analysis shown for 280 photos. It updates when you continue,
+    /// or overnight."
+    static func updating(stale: Int, total: Int, running: Bool, locale: Locale = .current) -> String? {
+        guard stale > 0 else { return nil }
+        if running, total > 0 {
+            let done = max(0, total - stale)
+            return "Updating analysis: \(done.formatted(.number.locale(locale))) of \(total.formatted(.number.locale(locale)))"
+        }
+        return "Earlier analysis shown for " + count(stale, "photo", locale) + ". It updates when you continue, or overnight."
     }
 
     /// Spoken for a row.
