@@ -191,7 +191,7 @@ struct CameraGuideView: View {
 
     @ViewBuilder
     private var sourcesSection: some View {
-        DSSectionHeader(title: CameraGuideWording.sourcesHeader, subtitle: CameraGuideWording.noLinks)
+        DSSectionHeader(title: CameraGuideWording.sourcesHeader, subtitle: CameraGuideWording.sourcesNote)
         VStack(alignment: .leading, spacing: Spacing.s) {
             Button {
                 showAllSources.toggle()
@@ -214,12 +214,9 @@ struct CameraGuideView: View {
                         Text(source.kindLabel)
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
-                        Text(source.citation)
-                            .font(.footnote)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .textSelection(.enabled)
+                            .accessibilityHidden(true)
+                        CameraGuideSourceCitation(source: source, showsKind: true, textStyle: .primary)
                     }
-                    .accessibilityElement(children: .combine)
                 }
             }
         }

@@ -2,7 +2,8 @@ import XCTest
 @testable import CameraTransfer
 
 // Camera Guides: every bundled guide file is complete and consistent (schema, required fields, sources,
-// settings per situation, Learn links), carries no web addresses, and the search and step flow behave.
+// settings per situation, Learn links), carries web addresses only as source links that pass
+// CameraGuideLink, and the search and step flow behave.
 // Flow and search tests use a small synthetic guide.
 
 final class CameraGuideFileTests: XCTestCase {
@@ -21,6 +22,22 @@ final class CameraGuideFileTests: XCTestCase {
 
     private func guides() throws -> [(URL, CameraGuide)] {
         try files().map { url in (url, try CameraGuideLibrary.decode(Data(contentsOf: url))) }
+    }
+
+    func testEverySourceURLIsASafeLinkAndNeverEmpty() throws {
+        var linked = 0
+        for url in try files() {
+            let object = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
+            let sources = try XCTUnwrap(object?["sources"] as? [[String: Any]], url.lastPathComponent)
+            for source in sources where source.keys.contains("url") {
+                let id = source["id"] as? String ?? "?"
+                let text = try XCTUnwrap(source["url"] as? String, "\(url.lastPathComponent) \(id): url is not text")
+                XCTAssertFalse(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "\(url.lastPathComponent) \(id): empty url")
+                XCTAssertNotNil(CameraGuideLink.openableURL(text), "\(url.lastPathComponent) \(id): \(text)")
+                linked += 1
+            }
+        }
+        XCTAssertGreaterThan(linked, 0, "the guides cite sources with addresses")
     }
 
     /// The minimum tips per guide.
@@ -106,7 +123,13 @@ final class CameraGuideFileTests: XCTestCase {
             XCTAssertEqual(Set(guide.sources.map(\.id)).count, guide.sources.count, "\(guide.id): duplicate source ids")
             for source in guide.sources {
                 XCTAssertFalse(blank(source.title) || blank(source.author) || blank(source.site), "\(guide.id) \(source.id)")
-                XCTAssertNil(source.url, "\(guide.id) \(source.id): the bundle has no links")
+                if let url = source.url {
+                    XCTAssertFalse(url.isEmpty, "\(guide.id) \(source.id): empty url (leave it out instead)")
+                    XCTAssertNotNil(CameraGuideLink.openableURL(url), "\(guide.id) \(source.id): not a safe https link: \(url)")
+                    XCTAssertEqual(source.link, CameraGuideLink.openableURL(url), "\(guide.id) \(source.id)")
+                } else {
+                    XCTAssertNil(source.link, "\(guide.id) \(source.id)")
+                }
             }
             let titleOnly = Set(guide.sources.filter { $0.kind == .videoTitleOnly }.map(\.id))
             let known = Set(guide.sources.map(\.id))
@@ -151,15 +174,19 @@ final class CameraGuideFileTests: XCTestCase {
         }
     }
 
-    /// The same check the offline scanner runs on bundled JSON, per guide, with a clearer message; plus
-    /// keys named "url" and nothing personal.
-    func testNoWebAddressesOrPersonalDetails() throws {
+    /// The same check the offline scanner runs on bundled JSON, per guide, with a clearer message: web
+    /// addresses and keys named "url" only as a source's url (checked above); nothing personal.
+    func testNoWebAddressesOutsideSourceLinksOrPersonalDetails() throws {
+        let sourceURL = try NSRegularExpression(pattern: #"^\.sources\[\d+\]\.url$"#)
         for url in try files() {
             let object = try JSONSerialization.jsonObject(with: Data(contentsOf: url))
             var problems: [String] = []
             walk(object, path: "") { path, value in
-                if path.lowercased().hasSuffix(".url") { problems.append("\(path): url key") }
-                if !ScannedSwiftFile.urlProblems(in: value).isEmpty { problems.append("\(path): \(value)") }
+                let isSourceURL = sourceURL.firstMatch(in: path, range: NSRange(path.startIndex..., in: path)) != nil
+                if !isSourceURL {
+                    if path.lowercased().hasSuffix(".url") { problems.append("\(path): url key") }
+                    if !ScannedSwiftFile.urlProblems(in: value).isEmpty { problems.append("\(path): \(value)") }
+                }
                 let lowered = value.lowercased()
                 for word in ["costa rica", "david"] where lowered.contains(word) { problems.append("\(path): \(word)") }
             }

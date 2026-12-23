@@ -48,7 +48,8 @@
       "site": "Ricoh Imaging",
       "kind": "makerDoc",
       "date": "2026",
-      "detail": "Edition before firmware 1.11"
+      "detail": "Edition before firmware 1.11",
+      "url": "https://www.ricoh-imaging.co.jp/resources/english/support/man-pdf/gr-4_en.pdf"
     },
     {
       "id": "s2",
@@ -56,7 +57,8 @@
       "author": "Ricoh Imaging",
       "site": "Ricoh Imaging",
       "kind": "makerDoc",
-      "date": "2025"
+      "date": "2025",
+      "url": "https://www.ricoh-imaging.co.jp/english/products/gr-4/spec/"
     },
     {
       "id": "s3",
@@ -65,7 +67,8 @@
       "site": "Ricoh Imaging",
       "kind": "makerDoc",
       "date": "2025",
-      "detail": "Features page 2"
+      "detail": "Features page 2",
+      "url": "https://www.ricoh-imaging.co.jp/english/products/gr-4/feature/02.html"
     },
     {
       "id": "s4",
@@ -74,7 +77,8 @@
       "site": "Ricoh Imaging",
       "kind": "makerDoc",
       "date": "2025",
-      "detail": "Features page 3"
+      "detail": "Features page 3",
+      "url": "https://www.ricoh-imaging.co.jp/english/products/gr-4/feature/03.html"
     },
     {
       "id": "s5",
@@ -83,7 +87,8 @@
       "site": "Ricoh Imaging",
       "kind": "makerDoc",
       "date": "2026",
-      "detail": "Versions 1.11 and 1.20"
+      "detail": "Versions 1.11 and 1.20",
+      "url": "https://www.ricoh-imaging.co.jp/english/products/gr-4/firmup/"
     },
     {
       "id": "s6",
@@ -92,14 +97,16 @@
       "site": "Ricoh Imaging",
       "kind": "makerDoc",
       "date": "2026-11-10",
-      "detail": "Versions 1.03 to 1.21"
+      "detail": "Versions 1.03 to 1.21",
+      "url": "https://www.ricoh-imaging.co.jp/english/support/digital/gr4_s.html"
     },
     {
       "id": "s7",
       "title": "GR IV frequently asked questions",
       "author": "Ricoh Imaging",
       "site": "Ricoh Imaging",
-      "kind": "makerDoc"
+      "kind": "makerDoc",
+      "url": "https://www.ricoh-imaging.co.jp/english/support/qa/gr-4/index.html"
     },
     {
       "id": "s8",
@@ -107,7 +114,8 @@
       "author": "Ricoh Imaging",
       "site": "Ricoh Imaging",
       "kind": "makerDoc",
-      "date": "2026"
+      "date": "2026",
+      "url": "https://www.ricoh-imaging.co.jp/english/products/app/gr-world/"
     },
     {
       "id": "s9",
@@ -115,7 +123,8 @@
       "author": "Ricoh Imaging",
       "site": "Ricoh Imaging",
       "kind": "makerDoc",
-      "date": "2026"
+      "date": "2026",
+      "url": "https://www.ricoh-imaging.co.jp/english/products/app/gr-world/imagecontrol/"
     },
     {
       "id": "s10",
@@ -123,7 +132,8 @@
       "author": "DPReview staff",
       "site": "DPReview",
       "kind": "review",
-      "date": "2025"
+      "date": "2025",
+      "url": "https://www.dpreview.com/reviews/3765496897"
     },
     {
       "id": "s11",
@@ -132,7 +142,8 @@
       "site": "Macfilos",
       "kind": "review",
       "date": "2026-12-09",
-      "detail": "Report on an owner's first year"
+      "detail": "Report on an owner's first year",
+      "url": "https://www.macfilos.com/2026/12/09/ricoh-gr-iv-long-term-review-one-year-one-broken-button/"
     },
     {
       "id": "s12",
@@ -140,7 +151,8 @@
       "author": "Roman Fox",
       "site": "Snaps by Fox",
       "kind": "article",
-      "date": "2026-07-25"
+      "date": "2026-07-25",
+      "url": "https://www.snapsbyfox.com/blog/ricoh-griv-best-photography-camera-settings"
     },
     {
       "id": "s13",
@@ -149,21 +161,24 @@
       "site": "Fstoppers",
       "kind": "article",
       "date": "2025-10-05",
-      "detail": "Based on an EYExplore video"
+      "detail": "Based on an EYExplore video",
+      "url": "https://fstoppers.com/reviews/pocket-camera-big-upgrade-ricoh-gr-iv-field-notes-713227"
     },
     {
       "id": "s14",
       "title": "Ricoh GR IV recipes for street",
       "author": "Olivier Duong",
       "site": "Street Photography Course",
-      "kind": "article"
+      "kind": "article",
+      "url": "https://streetphotographycourse.com/ricoh-gr-recipes/"
     },
     {
       "id": "s15",
       "title": "Ricoh GR IV recipes",
       "author": "Ricoh Presets team",
       "site": "Ricoh Presets",
-      "kind": "article"
+      "kind": "article",
+      "url": "https://www.ricohpresets.com/blog/ricoh-gr-iv-recipes"
     },
     {
       "id": "s16",
@@ -171,7 +186,8 @@
       "author": "PetaPixel",
       "site": "PetaPixel",
       "kind": "article",
-      "date": "2026-08-26"
+      "date": "2026-08-26",
+      "url": "https://petapixel.com/2026/08/26/ricoh-is-developing-the-gr-ivx/"
     },
     {
       "id": "s17",
@@ -180,7 +196,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "2025-11-01",
-      "detail": "Transcript, partly read"
+      "detail": "Transcript, partly read",
+      "url": "https://www.youtube.com/watch?v=NIwi-SLaVNc"
     },
     {
       "id": "s18",
@@ -189,7 +206,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "2026",
-      "detail": "Transcript, partly read"
+      "detail": "Transcript, partly read",
+      "url": "https://www.youtube.com/watch?v=Kf89XoSHJhg"
     },
     {
       "id": "s19",
@@ -198,7 +216,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "2025",
-      "detail": "Full transcript and chapters"
+      "detail": "Full transcript and chapters",
+      "url": "https://www.youtube.com/watch?v=AH1sBjYLG5A"
     },
     {
       "id": "s20",
@@ -207,7 +226,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "2025",
-      "detail": "Transcript, partly read"
+      "detail": "Transcript, partly read",
+      "url": "https://www.youtube.com/watch?v=ShceQWv6mIg"
     },
     {
       "id": "s21",
@@ -216,7 +236,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "2025",
-      "detail": "Transcript, partly read"
+      "detail": "Transcript, partly read",
+      "url": "https://www.youtube.com/watch?v=IHs9z7fcAyQ"
     },
     {
       "id": "s22",
@@ -225,7 +246,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "2026",
-      "detail": "Full transcript and chapters"
+      "detail": "Full transcript and chapters",
+      "url": "https://www.youtube.com/watch?v=qNlOb7KIH4k"
     },
     {
       "id": "s23",
@@ -234,7 +256,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "2025",
-      "detail": "Full transcript and description"
+      "detail": "Full transcript and description",
+      "url": "https://www.youtube.com/watch?v=e2dhGS5gl50"
     },
     {
       "id": "s24",
@@ -243,7 +266,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "2026",
-      "detail": "Transcript, partly read"
+      "detail": "Transcript, partly read",
+      "url": "https://www.youtube.com/watch?v=_Xbv7t3ls8g"
     },
     {
       "id": "s25",
@@ -252,7 +276,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "2025",
-      "detail": "Transcript, partly read"
+      "detail": "Transcript, partly read",
+      "url": "https://www.youtube.com/watch?v=IqD05o2N8Yw"
     },
     {
       "id": "s26",
@@ -261,7 +286,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "2026",
-      "detail": "Image Control and still menu sections"
+      "detail": "Image Control and still menu sections",
+      "url": "https://www.youtube.com/watch?v=-Fn7mk_qhn8"
     },
     {
       "id": "s27",
@@ -270,7 +296,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "2026",
-      "detail": "Full transcript"
+      "detail": "Full transcript",
+      "url": "https://www.youtube.com/watch?v=MfbYQWO4daU"
     },
     {
       "id": "s28",
@@ -279,7 +306,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "2026",
-      "detail": "Full transcript"
+      "detail": "Full transcript",
+      "url": "https://www.youtube.com/watch?v=qEnt10GU0HI"
     },
     {
       "id": "s29",
@@ -288,7 +316,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "2026",
-      "detail": "Full transcript"
+      "detail": "Full transcript",
+      "url": "https://www.youtube.com/watch?v=tzVD11agHiI"
     },
     {
       "id": "s30",
@@ -297,7 +326,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "2025",
-      "detail": "Transcript, partly read"
+      "detail": "Transcript, partly read",
+      "url": "https://www.youtube.com/watch?v=n-CVG4IAn1Q"
     },
     {
       "id": "s31",
@@ -306,7 +336,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "2026",
-      "detail": "Settings section and description"
+      "detail": "Settings section and description",
+      "url": "https://www.youtube.com/watch?v=3pLdr-w-T-4"
     },
     {
       "id": "s32",
@@ -315,7 +346,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "2026",
-      "detail": "Full transcript"
+      "detail": "Full transcript",
+      "url": "https://www.youtube.com/watch?v=yNDYjEBtc_M"
     },
     {
       "id": "s33",
@@ -324,7 +356,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "2026",
-      "detail": "Transcript, partly read"
+      "detail": "Transcript, partly read",
+      "url": "https://www.youtube.com/watch?v=woXGSR3m8QY"
     },
     {
       "id": "s34",
@@ -333,7 +366,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "2026",
-      "detail": "Transcript, partly read"
+      "detail": "Transcript, partly read",
+      "url": "https://www.youtube.com/watch?v=fHpUIkzs6UM"
     },
     {
       "id": "s35",
@@ -342,7 +376,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "2025",
-      "detail": "Transcript, partly read"
+      "detail": "Transcript, partly read",
+      "url": "https://www.youtube.com/watch?v=CHXnJ2dqdeQ"
     },
     {
       "id": "s36",
@@ -351,7 +386,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "2025",
-      "detail": "Transcript, partly read"
+      "detail": "Transcript, partly read",
+      "url": "https://www.youtube.com/watch?v=dtEFUin8hEA"
     },
     {
       "id": "s37",
@@ -360,7 +396,8 @@
       "site": "YouTube",
       "kind": "video",
       "date": "2026",
-      "detail": "Transcript, partly read"
+      "detail": "Transcript, partly read",
+      "url": "https://www.youtube.com/watch?v=HKTxAc8BMq0"
     },
     {
       "id": "s38",
@@ -368,7 +405,8 @@
       "author": "dm-zharov",
       "site": "GitHub",
       "kind": "article",
-      "detail": "Covers GR II, GR III and GR IIIx only"
+      "detail": "Covers GR II, GR III and GR IIIx only",
+      "url": "https://github.com/dm-zharov/ricoh-gr-bluetooth-api"
     },
     {
       "id": "s39",
@@ -376,7 +414,8 @@
       "author": "GR Lab developer",
       "site": "App Store",
       "kind": "article",
-      "detail": "Third-party app, not affiliated with Ricoh"
+      "detail": "Third-party app, not affiliated with Ricoh",
+      "url": "https://apps.apple.com/us/app/gr-lab-ricoh-image-sync/id6739606956"
     },
     {
       "id": "s40",
@@ -384,7 +423,8 @@
       "author": "GRLife",
       "site": "GRLife",
       "kind": "article",
-      "detail": "Unofficial modified firmware"
+      "detail": "Unofficial modified firmware",
+      "url": "https://grlife.app/gr/recipes/"
     },
     {
       "id": "t1",
@@ -392,7 +432,8 @@
       "author": "iGefen",
       "site": "YouTube",
       "kind": "videoTitleOnly",
-      "date": "2025"
+      "date": "2025",
+      "url": "https://www.youtube.com/watch?v=v0qKBh4zMlQ"
     },
     {
       "id": "t2",
@@ -400,7 +441,8 @@
       "author": "iGefen",
       "site": "YouTube",
       "kind": "videoTitleOnly",
-      "date": "2026"
+      "date": "2026",
+      "url": "https://www.youtube.com/watch?v=-3ZOeB5DwZg"
     },
     {
       "id": "t3",
@@ -408,7 +450,8 @@
       "author": "DRNICKDANGER",
       "site": "YouTube",
       "kind": "videoTitleOnly",
-      "date": "2026"
+      "date": "2026",
+      "url": "https://www.youtube.com/watch?v=9IWK_PkRWTQ"
     },
     {
       "id": "t4",
@@ -416,7 +459,8 @@
       "author": "Hamer Reviews",
       "site": "YouTube",
       "kind": "videoTitleOnly",
-      "date": "2026"
+      "date": "2026",
+      "url": "https://www.youtube.com/watch?v=0gipS0gKDBw"
     },
     {
       "id": "t5",
@@ -424,7 +468,8 @@
       "author": "Tom Rich",
       "site": "YouTube",
       "kind": "videoTitleOnly",
-      "date": "2026"
+      "date": "2026",
+      "url": "https://www.youtube.com/watch?v=ieoK3hXY8yo"
     },
     {
       "id": "t6",
@@ -432,7 +477,8 @@
       "author": "Eren Sarigul",
       "site": "YouTube",
       "kind": "videoTitleOnly",
-      "date": "2026"
+      "date": "2026",
+      "url": "https://www.youtube.com/watch?v=-1xPXLEKQhQ"
     },
     {
       "id": "t7",
@@ -440,7 +486,8 @@
       "author": "Luis Chavez",
       "site": "YouTube",
       "kind": "videoTitleOnly",
-      "date": "2026"
+      "date": "2026",
+      "url": "https://www.youtube.com/watch?v=y9PkxQcQee8"
     },
     {
       "id": "t8",
@@ -448,7 +495,8 @@
       "author": "the_real_sir_robin",
       "site": "YouTube",
       "kind": "videoTitleOnly",
-      "date": "2026"
+      "date": "2026",
+      "url": "https://www.youtube.com/watch?v=0EkF1mYLKU8"
     },
     {
       "id": "t9",
@@ -456,7 +504,8 @@
       "author": "Mark Hanna",
       "site": "YouTube",
       "kind": "videoTitleOnly",
-      "date": "2026"
+      "date": "2026",
+      "url": "https://www.youtube.com/watch?v=8PUS1EYK6Lw"
     },
     {
       "id": "t10",
@@ -464,7 +513,8 @@
       "author": "Dante Sisofo",
       "site": "YouTube",
       "kind": "videoTitleOnly",
-      "date": "2026"
+      "date": "2026",
+      "url": "https://www.youtube.com/watch?v=-W3_4IfuLnI"
     },
     {
       "id": "t11",
@@ -472,7 +522,8 @@
       "author": "I Am a Camera",
       "site": "YouTube",
       "kind": "videoTitleOnly",
-      "date": "2025"
+      "date": "2025",
+      "url": "https://www.youtube.com/watch?v=Gd4btNsbY88"
     },
     {
       "id": "t12",
@@ -480,7 +531,8 @@
       "author": "iGefen",
       "site": "YouTube",
       "kind": "videoTitleOnly",
-      "date": "2026"
+      "date": "2026",
+      "url": "https://www.youtube.com/watch?v=fllhl8Tl6JI"
     }
   ],
   "quickStart": [

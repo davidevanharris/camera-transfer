@@ -31,7 +31,8 @@
       "author": "DJI",
       "site": "DJI",
       "date": "2025-11",
-      "kind": "makerDoc"
+      "kind": "makerDoc",
+      "url": "https://terra-1-g.djicdn.com/6189933d30024fc1b331bffe4fe41837/osmo-action-6/UM/DJI_Osmo_Action_6_User_Manual_v1.0_en.pdf"
     },
     {
       "id": "s2",
@@ -40,21 +41,24 @@
       "site": "DJI",
       "date": "2026-11-24",
       "kind": "makerDoc",
-      "detail": "Firmware 01.01.02.30 to 01.06.01.37"
+      "detail": "Firmware 01.01.02.30 to 01.06.01.37",
+      "url": "https://terra-1-g.djicdn.com/6189933d30024fc1b331bffe4fe41837/osmo-action-6/RN/20261124/DJI_Osmo_Action_6_Release_Notes_en.pdf"
     },
     {
       "id": "s3",
       "title": "Osmo Action 6 specifications",
       "author": "DJI",
       "site": "DJI",
-      "kind": "makerDoc"
+      "kind": "makerDoc",
+      "url": "https://www.dji.com/osmo-action-6/specs"
     },
     {
       "id": "s4",
       "title": "Osmo Action 6 FAQ and support answers",
       "author": "DJI",
       "site": "DJI",
-      "kind": "makerDoc"
+      "kind": "makerDoc",
+      "url": "https://www.dji.com/osmo-action-6/faq"
     },
     {
       "id": "s5",
@@ -62,7 +66,8 @@
       "author": "DJI",
       "site": "DJI",
       "date": "2025-11-18",
-      "kind": "makerDoc"
+      "kind": "makerDoc",
+      "url": "https://www.dji.com/media-center/announcements/dji-release-osmo-action-6"
     },
     {
       "id": "s6",
@@ -71,7 +76,8 @@
       "site": "DJI SDK on GitHub",
       "date": "2025",
       "kind": "makerDoc",
-      "detail": "Protocol data segment document"
+      "detail": "Protocol data segment document",
+      "url": "https://github.com/dji-sdk/Osmo-GPS-Controller-Demo"
     },
     {
       "id": "s7",
@@ -79,7 +85,8 @@
       "author": "Nino Leitner",
       "site": "CineD",
       "date": "2025-11-18",
-      "kind": "article"
+      "kind": "article",
+      "url": "https://www.cined.com/dji-osmo-action-6-announced-variable-aperture-1-1-1-inch-sensor-4k-120fps/"
     },
     {
       "id": "s8",
@@ -87,7 +94,8 @@
       "author": "Jeff Fried",
       "site": "The Camera School",
       "date": "2026-12",
-      "kind": "article"
+      "kind": "article",
+      "url": "https://thecamera.school/learn/hubs/cameras/best-dji-osmo-action-6-settings"
     },
     {
       "id": "s9",
@@ -95,7 +103,8 @@
       "author": "Roman Fox",
       "site": "Snaps by Fox",
       "date": "2026-03-13",
-      "kind": "article"
+      "kind": "article",
+      "url": "https://www.snapsbyfox.com/blog/dji-action-6-the-best-video-settings"
     },
     {
       "id": "s10",
@@ -103,7 +112,8 @@
       "author": "Air Photography",
       "site": "DroneXL",
       "date": "2025-12-02",
-      "kind": "article"
+      "kind": "article",
+      "url": "https://dronexl.co/2025/12/02/dji-osmo-action-6-settings-how-to-best-video"
     },
     {
       "id": "s11",
@@ -112,7 +122,8 @@
       "site": "DroneXL",
       "date": "2026-02-02",
       "kind": "article",
-      "detail": "Describes Gerrit Knein's bike setup"
+      "detail": "Describes Gerrit Knein's bike setup",
+      "url": "https://dronexl.co/2026/02/02/dji-osmo-action-6-manual-exposure-setting/"
     },
     {
       "id": "s12",
@@ -120,7 +131,8 @@
       "author": "Air Photography",
       "site": "DroneXL",
       "date": "2025-11-25",
-      "kind": "article"
+      "kind": "article",
+      "url": "https://dronexl.co/2025/11/25/dji-osmo-action-6-beginners-guide"
     },
     {
       "id": "s13",
@@ -128,7 +140,8 @@
       "author": "Air Photography",
       "site": "DroneXL",
       "date": "2026-02-25",
-      "kind": "article"
+      "kind": "article",
+      "url": "https://dronexl.co/2026/02/25/dji-osmo-action-6-long-term-review"
     },
     {
       "id": "s14",
@@ -136,7 +149,8 @@
       "author": "Engadget",
       "site": "Engadget",
       "date": "2025-11",
-      "kind": "review"
+      "kind": "review",
+      "url": "https://www.engadget.com/cameras/dji-osmo-action-6-review-an-action-camera-that-excels-in-low-light-143027343.html"
     },
     {
       "id": "s15",
@@ -144,7 +158,8 @@
       "author": "Digital Camera World",
       "site": "Digital Camera World",
       "date": "2025-11",
-      "kind": "review"
+      "kind": "review",
+      "url": "https://www.digitalcameraworld.com/cameras/action-cameras/dji-osmo-action-6-review"
     },
     {
       "id": "s16",
@@ -152,7 +167,8 @@
       "author": "Notebookcheck",
       "site": "Notebookcheck",
       "date": "2025-11",
-      "kind": "review"
+      "kind": "review",
+      "url": "https://www.notebookcheck.net/More-sensor-more-aperture-more-possibilities-Our-test-of-the-DJI-Osmo-Action-6.1178683.0.html"
     },
     {
       "id": "s17",
@@ -160,14 +176,16 @@
       "author": "Devon Zacharias",
       "site": "Devon Zacharias blog",
       "date": "2025-12-08",
-      "kind": "article"
+      "kind": "article",
+      "url": "https://www.devonzacharias.com/camera-news/dji-action-6-photography-hidden-features-image-stacking"
     },
     {
       "id": "s18",
       "title": "DJI Osmo Action cameras for snorkeling",
       "author": "Tropical Snorkeling",
       "site": "Tropical Snorkeling",
-      "kind": "article"
+      "kind": "article",
+      "url": "https://www.tropicalsnorkeling.com/dji-osmo-action-cameras-for-snorkeling/"
     },
     {
       "id": "s19",
@@ -175,7 +193,8 @@
       "author": "REDive",
       "site": "REDive",
       "date": "2026-12-14",
-      "kind": "article"
+      "kind": "article",
+      "url": "https://redive.app/cameras/dji-osmo-action/"
     },
     {
       "id": "s20",
@@ -184,7 +203,8 @@
       "site": "YouTube",
       "date": "2026-01-25",
       "kind": "video",
-      "detail": "Settings list in the video description"
+      "detail": "Settings list in the video description",
+      "url": "https://www.youtube.com/watch?v=8z4tXNm965M"
     },
     {
       "id": "s21",
@@ -193,7 +213,8 @@
       "site": "YouTube",
       "date": "2025-11-30",
       "kind": "video",
-      "detail": "Read through the creator's companion article"
+      "detail": "Read through the creator's companion article",
+      "url": "https://www.youtube.com/watch?v=J9-GbnJD57c"
     },
     {
       "id": "s22",
@@ -202,7 +223,8 @@
       "site": "YouTube",
       "date": "2026-01-29",
       "kind": "video",
-      "detail": "Read through a DroneXL article about the video; DJI partnership"
+      "detail": "Read through a DroneXL article about the video; DJI partnership",
+      "url": "https://www.youtube.com/watch?v=iVlN8YGGDwY"
     },
     {
       "id": "s23",
@@ -211,7 +233,8 @@
       "site": "YouTube",
       "date": "2026-12-08",
       "kind": "video",
-      "detail": "Chapter list read"
+      "detail": "Chapter list read",
+      "url": "https://www.youtube.com/watch?v=g6k_6g6Kb78"
     },
     {
       "id": "s24",
@@ -220,7 +243,8 @@
       "site": "YouTube",
       "date": "2026-03-31",
       "kind": "video",
-      "detail": "Chapter list read"
+      "detail": "Chapter list read",
+      "url": "https://www.youtube.com/watch?v=U0lSsKl9Qys"
     },
     {
       "id": "s25",
@@ -228,7 +252,8 @@
       "author": "Konrad Iturbe",
       "site": "Osmosis project on GitHub",
       "kind": "forum",
-      "detail": "Reverse-engineered protocol document"
+      "detail": "Reverse-engineered protocol document",
+      "url": "https://github.com/KonradIT/osmosis"
     },
     {
       "id": "s26",
@@ -236,7 +261,8 @@
       "author": "Scott Bauer Below",
       "site": "YouTube",
       "date": "2026-03-05",
-      "kind": "videoTitleOnly"
+      "kind": "videoTitleOnly",
+      "url": "https://www.youtube.com/watch?v=acxTa9GboPQ"
     },
     {
       "id": "s27",
@@ -244,7 +270,8 @@
       "author": "Cap Trong Nam - How To",
       "site": "YouTube",
       "date": "2026-09-17",
-      "kind": "videoTitleOnly"
+      "kind": "videoTitleOnly",
+      "url": "https://www.youtube.com/watch?v=NRnvDX6UcQ4"
     },
     {
       "id": "s28",
@@ -252,7 +279,8 @@
       "author": "Dive Wise",
       "site": "YouTube",
       "date": "2026-10-18",
-      "kind": "videoTitleOnly"
+      "kind": "videoTitleOnly",
+      "url": "https://www.youtube.com/watch?v=ZV8SkwgqmXc"
     },
     {
       "id": "s29",
@@ -260,7 +288,8 @@
       "author": "Great Day For A Hike",
       "site": "YouTube",
       "date": "2025-12-02",
-      "kind": "videoTitleOnly"
+      "kind": "videoTitleOnly",
+      "url": "https://www.youtube.com/watch?v=YvUDsgYkNgk"
     },
     {
       "id": "s30",
@@ -268,7 +297,8 @@
       "author": "Brandon Li",
       "site": "YouTube",
       "date": "2026-02-03",
-      "kind": "videoTitleOnly"
+      "kind": "videoTitleOnly",
+      "url": "https://www.youtube.com/watch?v=HisLTE042sA"
     },
     {
       "id": "s31",
@@ -276,7 +306,8 @@
       "author": "Jordan Hetrick",
       "site": "YouTube",
       "date": "2025-11-28",
-      "kind": "videoTitleOnly"
+      "kind": "videoTitleOnly",
+      "url": "https://www.youtube.com/watch?v=7ff9DUcfwvo"
     },
     {
       "id": "s32",
@@ -284,7 +315,8 @@
       "author": "tshansen",
       "site": "YouTube",
       "date": "2026-05-28",
-      "kind": "videoTitleOnly"
+      "kind": "videoTitleOnly",
+      "url": "https://www.youtube.com/watch?v=Sva_QD-aGjU"
     },
     {
       "id": "s33",
@@ -292,7 +324,8 @@
       "author": "TTL",
       "site": "YouTube",
       "date": "2025-12-06",
-      "kind": "videoTitleOnly"
+      "kind": "videoTitleOnly",
+      "url": "https://www.youtube.com/watch?v=N_09RAOzu2E"
     }
   ],
   "quickStart": [
