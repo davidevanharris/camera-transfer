@@ -1,0 +1,323 @@
+import Foundation
+import ImageIO
+import Photos
+
+/// Where a scan is.
+struct LearnScanProgress: Equatable, Sendable {
+    var done: Int
+    var total: Int
+}
+
+struct LearnScanResult: Equatable, Sendable {
+    var photosRead = 0
+    var skippedInCloud = 0
+    var skippedNoDetails = 0
+    /// Photos items not read yet (more batches to go).
+    var remaining = 0
+    var filesRead = 0
+    var photosAllowed = false
+}
+
+/// Reads photo details for the profile: the files kept in this app (all of them, each time) and the
+/// Photos library (with full access only), a bounded batch of not-yet-read items per run, newest first.
+/// Only the first part of each file is read (where the details are); nothing is downloaded from iCloud
+/// (`isNetworkAccessAllowed = false`): items only in iCloud are skipped and counted. Cull's saved
+/// analysis and Keep / Reject decisions are looked up for each photo; nothing is analysed here.
+enum LearnScanner {
+    /// Photos items read per run.
+    static let batchLimit = 1500
+    /// Items added to the stored profile at a time (a run stopped early keeps what it read).
+    static let chunkSize = 150
+    /// Files kept in this app read per run, at most.
+    static let maxAppFiles = 6000
+    /// The first bytes of a Photos resource that are read for its details.
+    static let headerBytes = 512 * 1024
+    /// Formats whose details may sit later in the file are read whole, up to this size.
+    static let wholeFileLimit = 80 * 1024 * 1024
+
+    static let videoExtensions: Set<String> = ["mp4", "mov", "m4v", "avi", "lrv"]
+    static let photoExtensions: Set<String> = ["jpg", "jpeg", "heic", "heif", "hif", "png"]
+
+    static func run(store: LearnStore = .shared, limit: Int = batchLimit,
+                    progress: @escaping @Sendable (LearnScanProgress) -> Void = { _ in }) async -> LearnScanResult {
+        // Off the main thread at low priority; cancelling the caller stops it after the current chunk.
+        let work = Task.detached(priority: .utility) {
+            var result = LearnScanResult()
+            let files = readAppFiles(root: LibraryStore.shared.documentsURL)
+            result.filesRead = files.photosRead
+            store.update {
+                $0.files = files
+                $0.lastScan = Date()
+            }
+            guard PhotoAccess.hasFullLibrary() else { return result }
+            result.photosAllowed = true
+            await readPhotos(store: store, limit: limit, result: &result, progress: progress)
+            return result
+        }
+        return await withTaskCancellationHandler {
+            await work.value
+        } onCancel: {
+            work.cancel()
+        }
+    }
+
+    // MARK: Files kept in this app
+
+    /// Every photo and video below `root` (the app's Documents folder). RAW and JPEG of one shot count once.
+    static func readAppFiles(root: URL, maxFiles: Int = maxAppFiles, analyses: CullAnalysisCache = .shared,
+                             decisions: CullDecisionStore = .shared) -> LearnProfile {
+        let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey, .contentModificationDateKey]
+        guard let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: keys,
+                                                              options: [.skipsHiddenFiles, .skipsPackageDescendants]) else {
+            return LearnProfile()
+        }
+        struct Entry {
+            var url: URL
+            var relative: String
+            var size: Int64
+            var modified: Date
+        }
+        var groups: [String: [Entry]] = [:]
+        var order: [String] = []
+        var videosByTopFolder: [String: Int] = [:]
+        var seenFiles = 0
+        let rootPath = root.resolvingSymlinksInPath().standardizedFileURL.path
+        for case let url as URL in enumerator {
+            guard seenFiles < maxFiles else { break }
+            guard let values = try? url.resourceValues(forKeys: Set(keys)), values.isRegularFile == true else { continue }
+            let ext = url.pathExtension.lowercased()
+            let path = url.resolvingSymlinksInPath().standardizedFileURL.path
+            let relative = path.hasPrefix(rootPath) ? String(path.dropFirst(rootPath.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/")) : url.lastPathComponent
+            let top = relative.split(separator: "/").first.map(String.init) ?? ""
+            if videoExtensions.contains(ext) {
+                videosByTopFolder[top, default: 0] += 1
+                seenFiles += 1
+                continue
+            }
+            guard photoExtensions.contains(ext) || LearnFileFormat.rawExtensions.contains(ext) else { continue }
+            seenFiles += 1
+            let key = (relative as NSString).deletingLastPathComponent.uppercased() + "|" + RawPairing.stem(of: url.lastPathComponent)
+            if groups[key] == nil { order.append(key) }
+            groups[key, default: []].append(Entry(url: url, relative: relative, size: Int64(values.fileSize ?? 0),
+                                                  modified: values.contentModificationDate ?? .distantPast))
+        }
+        var builder = LearnProfileBuilder()
+        var cameraByTopFolder: [String: LearnCamera] = [:]
+        for key in order {
+            guard let group = groups[key] else { continue }
+            let extensions = group.map { $0.url.pathExtension }
+            let format = LearnFileFormat.from(extensions: extensions)
+            let jpegs = group.filter { !LearnFileFormat.rawExtensions.contains($0.url.pathExtension.lowercased()) }
+                .sorted { RawPairing.siblingPriority($0.url.lastPathComponent) < RawPairing.siblingPriority($1.url.lastPathComponent) }
+            let raws = group.filter { LearnFileFormat.rawExtensions.contains($0.url.pathExtension.lowercased()) }
+            guard let primary = jpegs.first ?? raws.first else { continue }
+            guard var shot = autoreleasepool(invoking: {
+                LearnExifReader.shot(fileAt: primary.url, ref: .file(primary.relative), format: format)
+            }) else {
+                builder.skipNoDetails()
+                continue
+            }
+            // Cull's saved analysis and decision, by the same key Cull uses for a file (its capture date is
+            // read by Cull's own reader, as in `CullItemBuilder`).
+            let id = CullContentID.file(filename: primary.url.lastPathComponent, captureDate: shot.date, size: primary.size,
+                                        modified: primary.modified)
+            if let analysis = analyses.analysis(forKey: id.rawValue) {
+                shot.cull = LearnCullSignals.from(analysis)
+            }
+            shot.decision = decisions.decision(for: id)
+            let top = primary.relative.split(separator: "/").first.map(String.init) ?? ""
+            if cameraByTopFolder[top] == nil { cameraByTopFolder[top] = shot.camera }
+            builder.add(shot, inApp: true)
+        }
+        // Videos count for the camera whose photos share their top folder (one folder per camera).
+        for (top, count) in videosByTopFolder {
+            guard let camera = cameraByTopFolder[top] else { continue }
+            for _ in 0..<count { builder.addVideo(camera: camera) }
+        }
+        return builder.finish()
+    }
+
+    // MARK: Photos
+
+    private static func readPhotos(store: LearnStore, limit: Int, result: inout LearnScanResult,
+                                   progress: @escaping @Sendable (LearnScanProgress) -> Void) async {
+        let options = PHFetchOptions()
+        options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+        options.includeHiddenAssets = false
+        let fetch = PHAsset.fetchAssets(with: .image, options: options)
+        var pending: [PHAsset] = []
+        var unread = 0
+        for index in 0..<fetch.count {
+            if index % 2000 == 0, Task.isCancelled { return }
+            autoreleasepool {
+                let asset = fetch.object(at: index)
+                guard !store.hasRead(asset.localIdentifier) else { return }
+                unread += 1
+                if pending.count < limit { pending.append(asset) }
+            }
+        }
+        store.update { $0.libraryPhotoCount = fetch.count }
+        result.remaining = unread
+        progress(LearnScanProgress(done: 0, total: pending.count))
+        var done = 0
+        var start = 0
+        while start < pending.count {
+            if Task.isCancelled { break }
+            let chunk = Array(pending[start..<min(start + chunkSize, pending.count)])
+            start += chunkSize
+            var builder = LearnProfileBuilder()
+            var identifiers: [String] = []
+            let shots = await readShots(chunk.map { PhotosAssetBox($0) })
+            for (asset, outcome) in zip(chunk, shots) {
+                identifiers.append(asset.localIdentifier)
+                switch outcome {
+                case .shot(var shot):
+                    let key = CullAnalysisKey.photos(identifier: asset.localIdentifier, modified: asset.modificationDate,
+                                                     hasAdjustments: asset.hasAdjustments)
+                    let legacy = CullAnalysisKey.photosLegacy(identifier: asset.localIdentifier, modified: asset.modificationDate)
+                    if let analysis = CullAnalysisCache.shared.analysis(forKey: key) ?? CullAnalysisCache.shared.analysis(forKey: legacy) {
+                        shot.cull = LearnCullSignals.from(analysis)
+                    }
+                    shot.decision = CullDecisionStore.shared.decision(for: .photosAsset(asset.localIdentifier))
+                    builder.add(shot)
+                    result.photosRead += 1
+                case .inCloud:
+                    builder.skipInCloud()
+                    result.skippedInCloud += 1
+                case .noDetails:
+                    builder.skipNoDetails()
+                    result.skippedNoDetails += 1
+                }
+            }
+            let partial = builder.finish()
+            store.update { $0.photos.merge(partial) }
+            store.markRead(identifiers)
+            done += chunk.count
+            result.remaining = max(0, result.remaining - chunk.count)
+            progress(LearnScanProgress(done: done, total: pending.count))
+        }
+    }
+
+    enum Outcome: Sendable {
+        case shot(LearnShot)
+        case inCloud
+        case noDetails
+    }
+
+    /// Four at a time, in the order given.
+    private static func readShots(_ assets: [PhotosAssetBox]) async -> [Outcome] {
+        await withTaskGroup(of: (Int, Outcome).self) { group in
+            var results = Array(repeating: Outcome.noDetails, count: assets.count)
+            var next = 0
+            while next < min(4, assets.count) {
+                let index = next
+                let box = assets[index]
+                group.addTask { (index, await readShot(box.asset)) }
+                next += 1
+            }
+            while let (index, outcome) = await group.next() {
+                results[index] = outcome
+                if next < assets.count, !Task.isCancelled {
+                    let nextIndex = next
+                    let box = assets[nextIndex]
+                    group.addTask { (nextIndex, await readShot(box.asset)) }
+                    next += 1
+                }
+            }
+            return results
+        }
+    }
+
+    static func readShot(_ asset: PHAsset) async -> Outcome {
+        if asset.mediaSubtypes.contains(.photoScreenshot) { return .noDetails }
+        let resources = PHAssetResource.assetResources(for: asset)
+        let photoResources = resources.filter { $0.type == .photo || $0.type == .alternatePhoto }
+        let format = LearnFileFormat.from(extensions: photoResources.map { ($0.originalFilename as NSString).pathExtension })
+        let preferred: [PHAssetResourceType] = [.photo, .alternatePhoto, .fullSizePhoto]
+        let ordered = preferred.flatMap { type in resources.filter { $0.type == type } }
+        let nonRAW = ordered.filter { !LearnFileFormat.rawExtensions.contains(($0.originalFilename as NSString).pathExtension.lowercased()) }
+        guard let resource = nonRAW.first ?? ordered.first else { return .noDetails }
+        let ref = LearnPhotoRef.photos(asset.localIdentifier)
+        switch await readBytes(resource, limit: headerBytes) {
+        case .notLocal:
+            return .inCloud
+        case .failed:
+            return .noDetails
+        case .data(let data, let complete):
+            if let shot = LearnExifReader.shot(fromData: data, ref: ref, format: format) { return .shot(shot) }
+            guard !complete else { return .noDetails }
+            // HEIF and some RAW files keep their details further in: read the whole file once.
+            switch await readBytes(resource, limit: wholeFileLimit) {
+            case .data(let whole, _):
+                return LearnExifReader.shot(fromData: whole, ref: ref, format: format).map { .shot($0) } ?? .noDetails
+            case .notLocal:
+                return .inCloud
+            case .failed:
+                return .noDetails
+            }
+        }
+    }
+
+    private enum ReadOutcome {
+        case data(Data, complete: Bool)
+        case notLocal
+        case failed
+    }
+
+    private final class ReadBox: @unchecked Sendable {
+        let lock = NSLock()
+        var data = Data()
+        var finished = false
+        var requestID: PHAssetResourceDataRequestID = PHInvalidAssetResourceDataRequestID
+        var stoppedEarly = false
+    }
+
+    /// Up to `limit` bytes of a resource from this device only.
+    private static func readBytes(_ resource: PHAssetResource, limit: Int) async -> ReadOutcome {
+        let options = PHAssetResourceRequestOptions()
+        options.isNetworkAccessAllowed = false
+        let box = ReadBox()
+        return await withCheckedContinuation { (continuation: CheckedContinuation<ReadOutcome, Never>) in
+            func finish(_ outcome: ReadOutcome) {
+                box.lock.lock()
+                let already = box.finished
+                box.finished = true
+                box.lock.unlock()
+                if !already { continuation.resume(returning: outcome) }
+            }
+            let id = PHAssetResourceManager.default().requestData(for: resource, options: options, dataReceivedHandler: { chunk in
+                box.lock.lock()
+                box.data.append(chunk)
+                let enough = box.data.count >= limit && !box.stoppedEarly
+                if enough { box.stoppedEarly = true }
+                let data = box.data
+                let requestID = box.requestID
+                box.lock.unlock()
+                if enough {
+                    finish(.data(data, complete: false))
+                    if requestID != PHInvalidAssetResourceDataRequestID {
+                        PHAssetResourceManager.default().cancelDataRequest(requestID)
+                    }
+                }
+            }, completionHandler: { error in
+                box.lock.lock()
+                let data = box.data
+                box.lock.unlock()
+                if let error = error as NSError? {
+                    if error.domain == PHPhotosErrorDomain, error.code == PHPhotosError.Code.networkAccessRequired.rawValue {
+                        finish(.notLocal)
+                    } else {
+                        finish(data.isEmpty ? .failed : .data(data, complete: false))
+                    }
+                } else {
+                    finish(data.isEmpty ? .failed : .data(data, complete: true))
+                }
+            })
+            box.lock.lock()
+            box.requestID = id
+            let stopped = box.stoppedEarly
+            box.lock.unlock()
+            if stopped { PHAssetResourceManager.default().cancelDataRequest(id) }
+        }
+    }
+}
