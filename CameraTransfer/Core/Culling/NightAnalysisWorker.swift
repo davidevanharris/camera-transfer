@@ -31,6 +31,8 @@ struct NightAnalysisWorker: NightWorking {
     var calendar: Calendar = .current
     /// Best Photos days through the Best Photos queue (nil in tests that only check Cull).
     var bestPhotos: NightBestPhotosRunning? = NightBestPhotosAdapter()
+    /// Learn's photo reading, the night's last unit (nil in tests that only check Cull).
+    var learn: NightLearnRunning? = NightLearnAdapter()
     var log: @Sendable (String) -> Void = { ImportLog.shared.append("Overnight analysis: " + $0) }
 
     /// Photos analysed tonight (shared by the stop check and the batches).
@@ -75,7 +77,7 @@ struct NightAnalysisWorker: NightWorking {
             counts[CullSessionIdentity.dayText(day, calendar: calendar)] = CullPhotosLibrary.count(.day(day), excludeFavorites: false)
         }
         let units = NightPlanner.plan(NightPlanInput(sessions: sessions, doneDays: state.doneDays, dayCounts: counts,
-                                                     now: Date(), calendar: calendar))
+                                                     now: Date(), calendar: calendar, includeLearn: learn != nil))
         log("\(units.count) things to look at")
         for unit in units {
             if let reason = stop() {
@@ -98,6 +100,9 @@ struct NightAnalysisWorker: NightWorking {
                     summary.photosToReview += outcome.toReview
                 }
                 if let reason = outcome.stopped { summary.stopReason = reason }
+            case .learn:
+                // Runs after Best Photos, below.
+                continue
             }
             if summary.stopReason != nil { break }
         }
@@ -115,6 +120,21 @@ struct NightAnalysisWorker: NightWorking {
             let outcome = await bestPhotos.runRecentDays(shouldStop: bestStop)
             summary.bestDays = outcome.finished
             if let reason = outcome.stopped { summary.stopReason = reason }
+        }
+        // Learn last, at the lowest priority: a bounded batch of photo settings, stopped like the rest.
+        if let learn, units.contains(.learn), summary.stopReason == nil || summary.stopReason == .budget {
+            let learnStop: @Sendable () -> NightStopReason? = {
+                if let reason = shouldStop() { return reason }
+                let info = ProcessInfo.processInfo
+                return NightConditions.stopReason(expired: false, lowPower: info.isLowPowerModeEnabled,
+                                                  thermal: NightConditions.thermal(info.thermalState),
+                                                  analysedTonight: 0, enabled: true)
+            }
+            if learnStop() == nil {
+                let outcome = await learn.read(shouldStop: learnStop)
+                summary.learnPhotosRead = outcome.read
+                if let reason = outcome.stopped, summary.stopReason == nil { summary.stopReason = reason }
+            }
         }
         summary.analysed = tonight.count
         summary.finishedAt = Date()
@@ -284,5 +304,41 @@ struct NightBestPhotosAdapter: NightBestPhotosRunning {
         }
         let finished = days.filter { (runner.records[$0]?.ranAt ?? .distantPast) >= started }.count
         return (finished, stopped)
+    }
+}
+
+/// Learn's part of the night (a fake in tests).
+protocol NightLearnRunning: Sendable {
+    func read(shouldStop: @escaping @Sendable () -> NightStopReason?) async -> (read: Int, stopped: NightStopReason?)
+}
+
+/// Reads the next batch of photo settings for Learn (`LearnScanner`, bounded by its batch limit), checking the
+/// night's stop conditions between chunks. Reads only what is on this device; nothing is analysed or changed.
+struct NightLearnAdapter: NightLearnRunning {
+    func read(shouldStop: @escaping @Sendable () -> NightStopReason?) async -> (read: Int, stopped: NightStopReason?) {
+        let reason = NightStopBox()
+        let result = await LearnScanner.run(shouldStop: {
+            if let found = shouldStop() {
+                reason.set(found)
+                return true
+            }
+            return false
+        })
+        return (result.photosRead, reason.value)
+    }
+}
+
+private final class NightStopBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: NightStopReason?
+    var value: NightStopReason? {
+        lock.lock()
+        defer { lock.unlock() }
+        return stored
+    }
+    func set(_ reason: NightStopReason) {
+        lock.lock()
+        if stored == nil { stored = reason }
+        lock.unlock()
     }
 }

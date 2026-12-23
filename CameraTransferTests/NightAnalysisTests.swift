@@ -44,6 +44,20 @@ final class NightAnalysisTests: XCTestCase {
         XCTAssertEqual(NightPlanner.plan(NightPlanInput(sessions: [], now: date(22), calendar: utc)).count, NightPlanner.recentDays)
     }
 
+    func testLearnIsTheLastUnitOnlyWhenAsked() {
+        let input = NightPlanInput(sessions: [session("a", opened: 1)], now: date(22, 1), calendar: utc, recentDays: 2,
+                                   includeLearn: true)
+        XCTAssertEqual(NightPlanner.plan(input), [.session("a"), .day(date(22)), .day(date(21)), .learn])
+        var without = input
+        without.includeLearn = false
+        XCTAssertFalse(NightPlanner.plan(without).contains(.learn))
+        // Even with nothing else to do, Learn still runs (it reads photos the profile has not seen yet).
+        var counts: [String: Int] = [:]
+        for day in 21...22 { counts[String(format: "2026-12-%02d", day)] = 0 }
+        XCTAssertEqual(NightPlanner.plan(NightPlanInput(sessions: [], dayCounts: counts, now: date(22, 1), calendar: utc,
+                                                        recentDays: 2, includeLearn: true)), [.learn])
+    }
+
     func testNextMidnight() {
         XCTAssertEqual(NightPlanner.nextMidnight(after: date(22, 23, 30), calendar: utc), date(23))
         XCTAssertEqual(NightPlanner.nextMidnight(after: date(22, 0, 0), calendar: utc), date(23))

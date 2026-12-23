@@ -38,6 +38,8 @@ enum NightUnit: Equatable, Sendable {
     case session(String)
     /// Every photo of one calendar day in Photos (start of the day): ready for Cull and for Best Photos.
     case day(Date)
+    /// Learn reads the settings of photos not read yet (a bounded batch): always last, after Best Photos.
+    case learn
 }
 
 /// What the planner knows.
@@ -52,6 +54,8 @@ struct NightPlanInput: Sendable {
     var calendar: Calendar = .current
     /// How many recent days to look at, today included.
     var recentDays = NightPlanner.recentDays
+    /// Add Learn's photo reading as the last unit.
+    var includeLearn = false
 }
 
 enum NightPlanner {
@@ -84,6 +88,8 @@ enum NightPlanner {
             if let done = input.doneDays[key], let count, done == count { continue }
             units.append(.day(day))
         }
+        // Lowest priority: Learn reads photo settings only after everything else.
+        if input.includeLearn { units.append(.learn) }
         return units
     }
 
@@ -166,6 +172,8 @@ struct NightRunSummary: Codable, Equatable, Sendable {
     var photosToReview = 0
     /// Best Photos days finished tonight (their picks are saved; they open at once with a checkmark).
     var bestDays = 0
+    /// Photos whose settings Learn read tonight (nil when Learn did not run).
+    var learnPhotosRead: Int?
     var stopReason: NightStopReason?
 
     var hasNewCull: Bool { analysed > 0 && (sessions > 0 || days > 0) }

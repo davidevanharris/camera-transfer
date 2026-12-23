@@ -38,7 +38,9 @@ enum LearnScanner {
     static let videoExtensions: Set<String> = ["mp4", "mov", "m4v", "avi", "lrv"]
     static let photoExtensions: Set<String> = ["jpg", "jpeg", "heic", "heif", "hif", "png"]
 
+    /// `shouldStop` is asked before the Photos part and between chunks (the overnight run's conditions).
     static func run(store: LearnStore = .shared, limit: Int = batchLimit,
+                    shouldStop: @escaping @Sendable () -> Bool = { false },
                     progress: @escaping @Sendable (LearnScanProgress) -> Void = { _ in }) async -> LearnScanResult {
         // Off the main thread at low priority; cancelling the caller stops it after the current chunk.
         let work = Task.detached(priority: .utility) {
@@ -51,7 +53,8 @@ enum LearnScanner {
             }
             guard PhotoAccess.hasFullLibrary() else { return result }
             result.photosAllowed = true
-            await readPhotos(store: store, limit: limit, result: &result, progress: progress)
+            guard !shouldStop() else { return result }
+            await readPhotos(store: store, limit: limit, shouldStop: shouldStop, result: &result, progress: progress)
             return result
         }
         return await withTaskCancellationHandler {
@@ -139,7 +142,7 @@ enum LearnScanner {
 
     // MARK: Photos
 
-    private static func readPhotos(store: LearnStore, limit: Int, result: inout LearnScanResult,
+    private static func readPhotos(store: LearnStore, limit: Int, shouldStop: @Sendable () -> Bool, result: inout LearnScanResult,
                                    progress: @escaping @Sendable (LearnScanProgress) -> Void) async {
         let options = PHFetchOptions()
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
@@ -158,20 +161,32 @@ enum LearnScanner {
         }
         store.update { $0.libraryPhotoCount = fetch.count }
         result.remaining = unread
+        // A RAW and a JPEG of one shot added as two Photos items count once (Cull's own pairing: same base
+        // name, capture times within a second). The JPEG is read; both are marked read.
+        let infos: [CullPhotosAssetInfo] = pending.map { asset in
+            let resources = PHAssetResource.assetResources(for: asset)
+            let main = resources.first { $0.type == .photo } ?? resources.first
+            return CullPhotosAssetInfo(identifier: asset.localIdentifier, filename: main?.originalFilename ?? asset.localIdentifier,
+                                       creationDate: asset.creationDate,
+                                       hasAlternateRAW: resources.contains { $0.type == .alternatePhoto })
+        }
+        let units = pairUnits(infos)
         progress(LearnScanProgress(done: 0, total: pending.count))
         var done = 0
         var start = 0
-        while start < pending.count {
-            if Task.isCancelled { break }
-            let chunk = Array(pending[start..<min(start + chunkSize, pending.count)])
+        while start < units.count {
+            if Task.isCancelled || shouldStop() { break }
+            let chunk = Array(units[start..<min(start + chunkSize, units.count)])
             start += chunkSize
             var builder = LearnProfileBuilder()
             var identifiers: [String] = []
-            let shots = await readShots(chunk.map { PhotosAssetBox($0) })
-            for (asset, outcome) in zip(chunk, shots) {
-                identifiers.append(asset.localIdentifier)
+            let shots = await readShots(chunk.map { PhotosAssetBox(pending[$0.primary]) })
+            for (unit, outcome) in zip(chunk, shots) {
+                let asset = pending[unit.primary]
+                identifiers += unit.members.map { pending[$0].localIdentifier }
                 switch outcome {
                 case .shot(var shot):
+                    if unit.members.count > 1 { shot.format = .rawPlusJPEG }
                     let key = CullAnalysisKey.photos(identifier: asset.localIdentifier, modified: asset.modificationDate,
                                                      hasAdjustments: asset.hasAdjustments)
                     let legacy = CullAnalysisKey.photosLegacy(identifier: asset.localIdentifier, modified: asset.modificationDate)
@@ -192,10 +207,16 @@ enum LearnScanner {
             let partial = builder.finish()
             store.update { $0.photos.merge(partial) }
             store.markRead(identifiers)
-            done += chunk.count
-            result.remaining = max(0, result.remaining - chunk.count)
+            done += identifiers.count
+            result.remaining = max(0, result.remaining - identifiers.count)
             progress(LearnScanProgress(done: done, total: pending.count))
         }
+    }
+
+    /// Shots to read: one per photo, a RAW and its JPEG (two Photos items) as one, with the JPEG to read.
+    /// Indices into `infos`, in their order. Pure.
+    static func pairUnits(_ infos: [CullPhotosAssetInfo]) -> [(primary: Int, members: [Int])] {
+        CullPhotosPairing.groups(infos).map { group in (primary: group[0], members: group) }
     }
 
     enum Outcome: Sendable {
