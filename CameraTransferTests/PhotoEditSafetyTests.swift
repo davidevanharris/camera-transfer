@@ -1,9 +1,10 @@
 import XCTest
 @testable import CameraTransfer
 
-/// The safety promises about Photos stay true of the photo editor: the only edit written onto a
-/// Photos item is "Save to Original in Photos", the safety pages say so, and an edit made in Photos
-/// or another app is never replaced without asking.
+/// The safety promises about Photos stay true of the photo editor: the only edits written onto a
+/// Photos item are "Save to Original in Photos" and a Live Photo's Change Key Photo, each only after a
+/// confirmation, the safety pages say so, and an edit made in Photos or another app is never replaced
+/// without asking (Change Key Photo refuses such items).
 @MainActor
 final class PhotoEditSafetyTests: XCTestCase {
     private var appDirectory: URL {
@@ -43,6 +44,31 @@ final class PhotoEditSafetyTests: XCTestCase {
         XCTAssertTrue(sheet.contains("saveToOriginal(replacingOtherEdit: true)"))
     }
 
+    func testChangeKeyPhotoRefusesEditedItemsAndIsConfirmed() throws {
+        let library = try source("Core/LivePhoto/LivePhotoLibrary.swift")
+        let refusal = try XCTUnwrap(library.range(of: "guard !asset.hasAdjustments else { throw LibraryError.hasEdits }"))
+        let output = try XCTUnwrap(library.range(of: "PHContentEditingOutput(contentEditingInput: input)"))
+        let write = try XCTUnwrap(library.range(of: "PHAssetChangeRequest(for: asset).contentEditingOutput = output"))
+        XCTAssertLessThan(refusal.lowerBound, output.lowerBound, "an item with edits is refused before any edit is made")
+        XCTAssertLessThan(refusal.lowerBound, write.lowerBound, "the refusal comes before Photos is changed")
+
+        let sheet = try source("UI/Editor/Photo/LivePhotoKeyPhotoSheet.swift")
+        let dialog = try XCTUnwrap(sheet.range(of: ".confirmationDialog(\"Change the key photo?\""))
+        let confirmButton = try XCTUnwrap(sheet.range(of: "Button(LivePhotoPlan.changeKeyTitle) { change() }"))
+        XCTAssertLessThan(dialog.lowerBound, confirmButton.lowerBound, "the change is made from the dialog's button")
+        XCTAssertEqual(sheet.components(separatedBy: "change()").count - 1, 2, "one call (the dialog's button) and the definition")
+        XCTAssertTrue(sheet.contains("LivePhotoLibrary.changeKeyPhoto("))
+
+        // Nothing else in the app calls it.
+        var callers: [String] = []
+        let enumerator = FileManager.default.enumerator(at: appDirectory, includingPropertiesForKeys: nil)
+        while let url = enumerator?.nextObject() as? URL {
+            guard url.pathExtension == "swift", let text = try? String(contentsOf: url, encoding: .utf8) else { continue }
+            if text.contains("LivePhotoLibrary.changeKeyPhoto(") { callers.append(url.lastPathComponent) }
+        }
+        XCTAssertEqual(callers, ["LivePhotoKeyPhotoSheet.swift"])
+    }
+
     // MARK: Where Photos items can be edited, and what the pages say
 
     func testOnlyTheEditorSavesEditsOntoPhotosItems() throws {
@@ -58,7 +84,7 @@ final class PhotoEditSafetyTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(try FileManager.default.contentsOfDirectory(atPath: appDirectory.path).count, 3)
-        XCTAssertEqual(Set(found), ["PhotoEditSaver.swift"])
+        XCTAssertEqual(Set(found), ["PhotoEditSaver.swift", "LivePhotoLibrary.swift"])
     }
 
     func testSafetyPagesDescribeSaveToOriginal() throws {
@@ -73,12 +99,22 @@ final class PhotoEditSafetyTests: XCTestCase {
         XCTAssertGreaterThan(rowTitle.lowerBound, never.lowerBound, "not under \u{201C}Never\u{201D}")
         XCTAssertGreaterThan(row.lowerBound, never.lowerBound)
         XCTAssertTrue(page.contains("keeps the original; Revert in Photos removes the edit"))
+        let keyRow = try XCTUnwrap(page.range(of: "title: \"Change a Live Photo\\u{2019}s key photo\""))
+        XCTAssertGreaterThan(keyRow.lowerBound, never.lowerBound)
+        XCTAssertLessThan(keyRow.lowerBound, confirmed.lowerBound, "Change Key Photo sits in \u{201C}Only when you confirm\u{201D}")
+        XCTAssertTrue(page.contains("Photos keeps the original; Revert in Photos undoes it. A Live Photo that already has an edit is refused"))
+        let makeRow = try XCTUnwrap(page.range(of: "title: \"Make a Live Photo from a burst\""))
+        XCTAssertGreaterThan(makeRow.lowerBound, never.lowerBound)
+        XCTAssertLessThan(makeRow.lowerBound, confirmed.lowerBound)
+        XCTAssertTrue(page.contains("The burst\\u{2019}s photos are not changed."))
 
         let changes = PrivacyOfflinePage.changes
         let edited = try XCTUnwrap(changes.first { $0.kind == "Edited versions in Photos" })
         XCTAssertTrue(edited.text.contains("Save to Original in Photos"))
         XCTAssertTrue(edited.text.contains("keeps the original"))
         XCTAssertTrue(edited.text.contains("only after you confirm"))
+        XCTAssertTrue(edited.text.contains("Change Key Photo"))
+        XCTAssertTrue(edited.text.contains("refused for a photo that already has an edit"))
         let originals = try XCTUnwrap(changes.first { $0.kind == "Original image files" })
         XCTAssertFalse(originals.text.contains("Never edited"))
     }
