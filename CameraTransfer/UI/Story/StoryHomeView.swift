@@ -224,8 +224,14 @@ struct StoryHomeView: View {
                 VStack(alignment: .leading, spacing: Spacing.m) {
                     Text(library.note ?? "No suggestions yet. A story needs at least two videos and 20 seconds of footage.")
                         .foregroundStyle(.secondary)
-                    Button("Choose Videos\u{2026}") { chooseVideos() }
-                        .buttonStyle(StoryButtonStyle(primary: true))
+                    // Without access the text asks for access: the button does that (Choose Videos is below).
+                    if photosLevel.canRead {
+                        Button("Choose Videos\u{2026}") { chooseVideos() }
+                            .buttonStyle(StoryButtonStyle(primary: true))
+                    } else {
+                        Button("Allow Access to Photos\u{2026}") { allowAccess() }
+                            .buttonStyle(StoryButtonStyle(primary: true))
+                    }
                 }
                 .padding(.vertical, Spacing.xs)
             } else {
@@ -241,6 +247,18 @@ struct StoryHomeView: View {
             }
         } header: {
             Text("Suggested Stories")
+        }
+    }
+
+    private func allowAccess() {
+        Task {
+            photosLevel = await CullPhotosAccess.request()
+            if !photosLevel.canRead {
+                // iOS does not ask again after a refusal: say so instead of doing nothing.
+                message = "Story Edit can\u{2019}t see your videos: access to Photos is off. You can turn it on in iOS Settings."
+                offerSettings = true
+            }
+            await reload()
         }
     }
 
