@@ -223,20 +223,24 @@ final class LiveActivityTests: XCTestCase {
         work.liveActivity = make(presenter, clock: { clock }, kind: ImportActivityAttributes.Kind(.cullingAnalysis))
         work.begin(title: "Analyzing OM-3", subtitle: "300 photos")
         XCTAssertEqual(presenter.requests.first?.kind, .analysis)
-        XCTAssertEqual(presenter.requests.first?.content.title, "Analyzing OM-3")
+        XCTAssertEqual(presenter.requests.first?.content.title, "Analyzing photos")
         clock = t0.addingTimeInterval(5)
         work.report(done: 30, of: 300, verb: "Analyzed", subtitle: "OM-3")
         let update = try XCTUnwrap(presenter.updates.last)
-        XCTAssertEqual(update.content.title, "Analyzing OM-3", "the job title stays; the count is shown on its own")
+        XCTAssertEqual(update.content.title, "Analyzing photos", "a short title that fits; the count is shown on its own")
+        XCTAssertEqual(update.content.phase, "OM-3")
         XCTAssertEqual(update.content.countLine, "30 of 300")
         clock = t0.addingTimeInterval(10)
         work.setTimeRemaining(120)
         XCTAssertEqual(presenter.updates.last?.content.estimatedEnd, clock.addingTimeInterval(120))
         work.finish(.success)
         XCTAssertEqual(presenter.ends.first?.content.state, .done)
+        XCTAssertEqual(presenter.ends.first?.content.title, "Photos ready to review")
+        XCTAssertEqual(presenter.ends.first?.content.phase, "300 analyzed")
     }
 
-    func testBackgroundWorkPauseShowsPaused() throws {
+    /// While a continued task holds the job, iOS shows its indicator: the app's Live Activity stays off.
+    func testBackgroundWorkShowsOnlyOneIndicator() throws {
         let scheduler = FakeTaskScheduler()
         let presenter = FakeLiveActivityPresenter()
         let work = BackgroundWork(kind: .importing, scheduler: scheduler, isAppActive: { false },
@@ -247,13 +251,73 @@ final class LiveActivityTests: XCTestCase {
         var paused = 0
         work.onPause = { paused += 1 }
         work.begin(title: "Importing from OM-3", subtitle: "10 items")
+        XCTAssertEqual(work.surface, .system)
+        let submission = try XCTUnwrap(scheduler.submissions.first)
+        XCTAssertEqual(submission.title, "Importing photos")
+        let handle = FakeTaskHandle()
+        submission.launched(handle)
+        work.report(fraction: 0.3, subtitle: "3 of 10 in Photos", done: 3, total: 10)
+        XCTAssertTrue(presenter.requests.isEmpty, "no Live Activity beside the system's indicator")
+        submission.expired(handle)
+        XCTAssertEqual(paused, 1)
+        XCTAssertEqual(handle.titles.last?.0, "Import paused", "an interrupted import is paused, never done")
+        XCTAssertEqual(handle.titles.last?.1, "Open the app to continue \u{00B7} 3 of 10")
+        XCTAssertFalse(handle.progress.contains { $0.0 == BackgroundWorkMachine.totalUnits }, "the bar never fills for a pause")
+        XCTAssertTrue(presenter.requests.isEmpty, "not started from the background")
+        work.finish(.paused)
+        XCTAssertTrue(presenter.requests.isEmpty)
+    }
+
+    /// The continued task ended while the app is open: the work goes on and the Live Activity takes over.
+    func testLiveActivityTakesOverWhenTheTaskEndsInTheOpenApp() throws {
+        let scheduler = FakeTaskScheduler()
+        let presenter = FakeLiveActivityPresenter()
+        let work = BackgroundWork(kind: .cullingAnalysis, scheduler: scheduler, isAppActive: { true },
+                                  now: { self.t0 }, heartbeatInterval: 3600, bundleID: "example.app")
+        work.log = { _ in }
+        work.activityCenter = nil
+        work.liveActivity = make(presenter, clock: { self.t0 }, kind: .analysis)
+        var surfaces: [JobSurface] = []
+        work.onSurfaceChange = { surfaces.append($0) }
+        var paused = 0
+        work.onPause = { paused += 1 }
+        work.begin(title: "Analyzing Latest 2000 photos", subtitle: "1939 photos")
         let submission = try XCTUnwrap(scheduler.submissions.first)
         let handle = FakeTaskHandle()
         submission.launched(handle)
+        work.report(done: 557, of: 1939, verb: "Analyzed", subtitle: "Latest 2000 photos")
+        XCTAssertTrue(presenter.requests.isEmpty)
         submission.expired(handle)
-        XCTAssertEqual(paused, 1)
-        XCTAssertEqual(presenter.updates.last?.content.state, .paused)
-        work.finish(.cancelled)
+        XCTAssertEqual(paused, 0, "in the open app the work goes on")
+        XCTAssertEqual(handle.titles.last?.1, JobStatusRules.continuesInApp)
+        XCTAssertEqual(handle.completions.first, true)
+        XCTAssertEqual(work.surface, .liveActivity)
+        XCTAssertEqual(surfaces, [.system, .liveActivity])
+        let shown = try XCTUnwrap(presenter.requests.first?.content)
+        XCTAssertEqual(shown.title, "Analyzing photos")
+        XCTAssertEqual(shown.countLine, "557 of 1,939", "the same count the system showed")
+        work.finish(.success)
+        XCTAssertEqual(presenter.ends.first?.content.title, "Photos ready to review")
+    }
+
+    /// The system refused the continued task: the Live Activity shows the job instead.
+    func testLiveActivityShowsWhenTheTaskIsRefused() throws {
+        let scheduler = FakeTaskScheduler()
+        let presenter = FakeLiveActivityPresenter()
+        let work = BackgroundWork(kind: .importing, scheduler: scheduler, isAppActive: { true },
+                                  now: { self.t0 }, heartbeatInterval: 3600, bundleID: "example.app")
+        work.log = { _ in }
+        work.activityCenter = nil
+        work.liveActivity = make(presenter, clock: { self.t0 })
+        work.begin(title: "Importing from OM-3", subtitle: "10 items")
+        XCTAssertTrue(presenter.requests.isEmpty)
+        scheduler.submissions[0].failed("busy")
+        XCTAssertEqual(presenter.requests.count, 1)
+        XCTAssertEqual(presenter.requests.first?.content.title, "Importing photos")
+        work.finish(.failure)
+        XCTAssertEqual(presenter.ends.first?.content.state, .needsYou)
+        XCTAssertEqual(presenter.ends.first?.content.title, "Import needs you")
+        XCTAssertEqual(presenter.ends.first?.content.phase, JobStatusRules.openForDetails)
     }
 
     func testKeepAwakeStartsOnlyForWirelessDownloads() {
@@ -268,6 +332,7 @@ final class LiveActivityTests: XCTestCase {
             KeepAwake.apply = originalApply
         }
         for reason in KeepAwake.Reason.allCases { KeepAwake.end(reason) }
+        LiveActivityKeepAwake.setHeld(.wirelessDownload, false)
 
         KeepAwake.begin(.cardImport)
         XCTAssertTrue(presenter.requests.isEmpty, "imports get theirs from BackgroundWork")
@@ -285,7 +350,21 @@ final class LiveActivityTests: XCTestCase {
         KeepAwake.end(.wirelessDownload)
         XCTAssertEqual(presenter.ends.count, 2)
         XCTAssertEqual(presenter.ends.last?.content.state, .done)
+        XCTAssertEqual(presenter.ends.last?.content.title, "Download finished")
         XCTAssertTrue(LiveActivityKeepAwake.activities.isEmpty)
+
+        // Held by a continued task: none of its own; it starts with the latest count when released.
+        LiveActivityKeepAwake.setHeld(.wirelessDownload, true)
+        KeepAwake.begin(.wirelessDownload)
+        LiveActivityKeepAwake.report(.wirelessDownload, done: 3, total: 10)
+        XCTAssertEqual(presenter.requests.count, 2, "no Live Activity beside the system's indicator")
+        LiveActivityKeepAwake.setHeld(.wirelessDownload, false)
+        XCTAssertEqual(presenter.requests.count, 3)
+        XCTAssertEqual(presenter.requests.last?.content.countLine, "3 of 10")
+        LiveActivityKeepAwake.setHeld(.wirelessDownload, true)
+        XCTAssertEqual(presenter.ends.last?.dismissAt, t0, "held again: removed at once")
+        KeepAwake.end(.wirelessDownload)
+        LiveActivityKeepAwake.setHeld(.wirelessDownload, false)
     }
 }
 

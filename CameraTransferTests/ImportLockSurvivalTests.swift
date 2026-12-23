@@ -187,8 +187,28 @@ final class LockRunHolder: @unchecked Sendable {
 final class LockTaskHandle: ContinuedTaskHandle, @unchecked Sendable {
     private let lock = NSLock()
     private var done: [Bool] = []
-    func setProgress(completed: Int64, total: Int64) {}
-    func updateTitle(_ title: String, subtitle: String) {}
+    private var titleList: [String] = []
+    private var fullBar = false
+    func setProgress(completed: Int64, total: Int64) {
+        lock.lock()
+        if completed >= total { fullBar = true }
+        lock.unlock()
+    }
+    func updateTitle(_ title: String, subtitle: String) {
+        lock.lock()
+        titleList.append(title)
+        lock.unlock()
+    }
+    var titles: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return titleList
+    }
+    var showedFullBar: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return fullBar
+    }
     func complete(success: Bool) {
         lock.lock()
         done.append(success)
@@ -1033,7 +1053,11 @@ final class ImportLockSurvivalTests: XCTestCase {
                                         flag: flag, holder: holder)
             photos.onBlockStart = nil
             await MainActor.run { parts.1.finish(success: false) }
-            XCTAssertEqual(handle.completions.first, false, "\(context): the system task is completed")
+            // An expiry is not a failure: completed with success so iOS never shows "Task failed"; an
+            // import paused by iOS says paused and never fills the bar (never reads as done).
+            XCTAssertEqual(handle.completions.first, true, "\(context): the system task is completed")
+            XCTAssertEqual(handle.titles.last, appActive ? "Importing photos" : "Import paused", context)
+            XCTAssertFalse(handle.showedFullBar, "\(context): never shown as done")
             checkInvariants(run, units: units, photos: photos, context)
             checkCounts(run, context)
             let summary = try XCTUnwrap(run.summary)

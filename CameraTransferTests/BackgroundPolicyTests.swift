@@ -19,10 +19,9 @@ final class BackgroundPolicyTests: XCTestCase {
     }
 
     func testPausedWording() {
-        XCTAssertEqual(BackgroundPolicy.pausedPhase(done: 4212, total: 11070),
-                       "Paused at 4,212 of 11,070 \u{00B7} open the app to continue")
-        XCTAssertEqual(BackgroundPolicy.pausedPhase(done: 12, total: 40), "Paused at 12 of 40 \u{00B7} open the app to continue")
-        XCTAssertEqual(BackgroundPolicy.pausedPhase(done: 0, total: 0), "Paused \u{00B7} open the app to continue")
+        let paused = JobSnapshot(state: .paused, done: 4212, total: 11070)
+        XCTAssertEqual(JobStatusRules.systemSubtitle(.analysis, paused), "Open the app to continue \u{00B7} 4,212 of 11,070")
+        XCTAssertEqual(JobStatusRules.systemSubtitle(.analysis, JobSnapshot(state: .paused)), "Open the app to continue")
     }
 
     func testCPUOnlyInBackgroundOnly() {
@@ -46,7 +45,9 @@ final class BackgroundPolicyTests: XCTestCase {
                       "after 10 s without progress the heartbeat reports, well inside the system's ~30 s")
     }
 
-    func testPausedLiveActivityNamesTheCount() throws {
+    /// Expired in the background with a continued task: the system's indicator says paused (the Live
+    /// Activity stays off: one indicator per job, and ActivityKit cannot start one from the background).
+    func testPausedInTheBackgroundSaysPausedOnTheSystemIndicatorOnly() throws {
         let scheduler = FakeTaskScheduler()
         let t0 = Date(timeIntervalSince1970: 1_800_000_000)
         let work = BackgroundWork(kind: .cullingAnalysis, scheduler: scheduler, isAppActive: { false },
@@ -61,9 +62,12 @@ final class BackgroundPolicyTests: XCTestCase {
         submission.launched(handle)
         work.report(done: 4212, of: 11070, verb: "Analyzed")
         submission.expired(handle)
-        XCTAssertEqual(presenter.updates.last?.content.state, .paused)
-        XCTAssertEqual(presenter.updates.last?.content.phase, "Paused at 4,212 of 11,070 \u{00B7} open the app to continue")
-        work.finish(.cancelled)
+        XCTAssertEqual(handle.titles.last?.0, "Analysis paused")
+        XCTAssertEqual(handle.titles.last?.1, "Open the app to continue \u{00B7} 4,212 of 11,070")
+        XCTAssertEqual(handle.completions.first, true)
+        XCTAssertTrue(presenter.requests.isEmpty, "no second indicator")
+        work.finish(.paused)
+        XCTAssertTrue(presenter.requests.isEmpty)
     }
 }
 
