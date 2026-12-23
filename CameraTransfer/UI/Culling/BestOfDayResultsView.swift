@@ -926,7 +926,8 @@ struct BestOfDayViewer: View {
                               placeholder: image == nil ? preview : nil,
                               canGoPrevious: previousID != nil,
                               canGoNext: nextID != nil,
-                              allowsDecisionSwipes: false)
+                              allowsDecisionSwipes: false,
+                              frameKey: id.rawValue)
                 .ignoresSafeArea()
             if image == nil {
                 if let failure {

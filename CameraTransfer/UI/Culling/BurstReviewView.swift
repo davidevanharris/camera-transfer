@@ -125,6 +125,9 @@ struct BurstReviewView: View {
                     let wide = geometry.size.width >= 700
                     VStack(spacing: 0) {
                         imageArea(burst: burst, wide: wide)
+                            // A new photo view for each burst: nothing the previous burst's photo showed or
+                            // was animating (a swipe's incoming frame, its zoom) carries over to the next.
+                            .id(burst.id)
                             .frame(minHeight: geometry.size.height * ControlLayout.minimumImageShare(sizeIndex: typeSize.layoutIndex))
                             // Cull is immersive (the shell's slot steps aside): the Undo message shows here.
                             .overlay(alignment: .bottom) {
@@ -322,7 +325,8 @@ struct BurstReviewView: View {
                               canGoNext: !single || nextID != nil,
                               imageAfterDecision: afterID.flatMap { model.images.slideImage($0) },
                               usesImageAfterDecision: single,
-                              request: single ? swipeRequest : nil)
+                              request: single ? swipeRequest : nil,
+                              frameKey: id.rawValue)
                 .accessibilityLabel(paneAccessibilityLabel(id, burst: burst, label: label))
                 .accessibilityHint("Actions available: Keep, Reject, Favorite.")
                 .accessibilityAction(named: "Keep") { decide(.keep, id: id, burst: burst, advance: false) }
@@ -1138,7 +1142,11 @@ struct BurstReviewView: View {
             if model.canUndo { model.undo(); CullHaptics.undo() }
         case .redo: model.redo()
         case .rejectBurst:
-            if burst.count > 1 { bulk("Rejected this burst", burst: burst) { model.rejectWholeBurst(burst) } }
+            // As the Reject Burst button (and Quick Review's key): reject every frame, then the next burst.
+            guard burst.count > 1, !model.isFullyRejected(burst) else { break }
+            bulk("Rejected this burst", burst: burst) { model.rejectWholeBurst(burst) }
+            CullHaptics.decided(.reject)
+            goToNextBurst()
         case .favorite:
             if let current {
                 let on = !model.isFavorite(current)
@@ -1154,15 +1162,16 @@ struct BurstReviewView: View {
     /// A new burst: start at its best frame, at fit size.
     private func resetIfNeeded(_ burst: CullBurstState) {
         guard loadedBurst != burst.id else { return }
-        let sameBurstRegrouped = loadedBurst.map { burst.frameIDs.contains($0) } ?? false
+        let start = CullViewerRules.frameOnOpening(burst: burst.id, frames: burst.frameIDs, best: burst.bestID,
+                                                   previousBurst: loadedBurst, current: current)
         loadedBurst = burst.id
         sync.headLock = headLock
-        if sameBurstRegrouped, let current, burst.frameIDs.contains(current) {
+        guard let start else {
             compareIDs = compareIDs.filter { burst.frameIDs.contains($0) }
             return
         }
-        current = burst.bestID
-        compareIDs = defaultCompare(for: burst.bestID, burst: burst).map { [$0] } ?? []
+        current = start
+        compareIDs = defaultCompare(for: start, burst: burst).map { [$0] } ?? []
         if burst.count < 2 { compareMode = false }
         model.zoom = CullZoomState(revision: model.zoom.revision + 1)
     }

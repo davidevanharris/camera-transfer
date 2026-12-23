@@ -285,6 +285,12 @@ enum LearnCoach {
 
     /// The latest day with at least `minPhotos` photos: up to three things that went better than your usual,
     /// and one thing to try next time (the metric furthest above your usual, with its drill).
+    /// "Clipped highlights: 20%, your usual is 8%. Next time: protect highlights." Every metric title is a
+    /// noun phrase (singular or plural), so it reads as a label with a colon rather than with "was" or "were".
+    static func recapTryNext(_ metric: LearnMetric, today: Double, usual: Double, drill: String) -> String {
+        "\(metric.title): \(LearnText.percent(today)), your usual is \(LearnText.percent(usual)). Next time: \(drill.lowercased())."
+    }
+
     static func recap(_ profile: LearnProfile, minPhotos: Int = 20, locale: Locale = Locale(identifier: "en_US")) -> LearnRecap? {
         let allDays = Set(profile.cameras.flatMap { ($0.days ?? [:]).keys })
         guard let day = allDays.sorted().reversed().first(where: { key in
@@ -312,7 +318,9 @@ enum LearnCoach {
         var drillID: String?
         if let worst, let drill = drills.first(where: { $0.metric == worst.metric }) {
             let rate = LearnCameraProfile.share(worst.metric.counts(dayCounts).part, worst.metric.counts(dayCounts).whole)
-            tryNext = "\(worst.metric.title) was \(LearnText.percent(rate)). Next time: \(drill.title.lowercased())."
+            let before = worst.metric.counts(usual)
+            tryNext = recapTryNext(worst.metric, today: rate, usual: LearnCameraProfile.share(before.part, before.whole),
+                                   drill: drill.title)
             drillID = drill.id
         }
         let date = LearnTimeline.date(ofKey: day)

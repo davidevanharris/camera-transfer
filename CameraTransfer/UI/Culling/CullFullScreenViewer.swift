@@ -247,7 +247,8 @@ struct CullFullScreenViewer: View {
                               canGoNext: comparing || nextID != nil,
                               imageAfterDecision: afterID.flatMap { model.images.slideImage($0) },
                               usesImageAfterDecision: !comparing,
-                              request: isActive && !comparing ? swipeRequest : nil)
+                              request: isActive && !comparing ? swipeRequest : nil,
+                              frameKey: id.rawValue)
                 .accessibilityLabel(paneLabel(id, index: index, sideBySide: sideBySide))
                 .accessibilityHint(comparing && !isActive ? "Double-tap to steer this photo." : "Actions available: Keep, Reject, Favorite, next and previous photo.")
                 .accessibilityAction(named: "Keep") { decide(.keep, pane: index, advance: false) }

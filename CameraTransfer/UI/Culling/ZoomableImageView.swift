@@ -104,6 +104,10 @@ struct ZoomableImageView: UIViewRepresentable {
     /// Off where a vertical swipe does not keep or reject (the Best Photos viewer): no Keep / Reject badge
     /// or fly-off; a swipe down is reported as `.down` after the photo springs back, a swipe up does nothing.
     var allowsDecisionSwipes = true
+    /// Which frame the review shows (its content id). With it, the picture a swipe brought in is kept only
+    /// while the review is on that frame or the one it left (`CullStaleImageRule`): moving to any other frame
+    /// or burst shows that frame at once, never the previous burst's photo.
+    var frameKey: String? = nil
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -177,10 +181,12 @@ struct ZoomableImageView: UIViewRepresentable {
             incomingIsReduced = true
         }
         if let stale = coordinator.staleImage {
-            if image === stale || image == nil {
+            switch CullStaleImageRule.decide(frame: frameKey, givenIsStale: image === stale, givenMissing: image == nil,
+                                             state: &coordinator.staleState) {
+            case .keepShown:
                 incoming = coordinator.imageView?.image
                 incomingIsReduced = coordinator.showingReduced
-            } else {
+            case .showGiven:
                 coordinator.staleImage = nil
             }
         }
@@ -279,6 +285,8 @@ struct ZoomableImageView: UIViewRepresentable {
         var lastBounds: CGSize = .zero
         /// The image the review still passes in after a swipe already showed the next one.
         var staleImage: UIImage?
+        /// Which frames the swipe that set `staleImage` left and brought in.
+        var staleState = CullStaleImageRule.State()
         var lastRequestID: UUID?
         /// The photo shows a reduced copy (stand-in): its pixel size is not the frame's, so zoom is not
         /// applied or reported until the full image arrives.
@@ -593,6 +601,7 @@ struct ZoomableImageView: UIViewRepresentable {
             guard let image, let parent else { return }
             let stale = imageView?.image
             staleImage = stale
+            staleState = CullStaleImageRule.State(leftFrame: parent.frameKey)
             setImage(image, reduced: reduced)
             // A reduced copy has fewer pixels than the frame: it is shown at Fit until the full image
             // replaces it (then the shared zoom is applied to that).
