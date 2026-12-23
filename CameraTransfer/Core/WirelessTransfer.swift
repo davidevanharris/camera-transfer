@@ -208,6 +208,35 @@ struct WirelessUnitResult: Equatable, Sendable {
     var captureDate: Date?
 
     var fileCount: Int { isPair ? 2 : 1 }
+
+    /// In Photos, and only the check of its RAW is still to come (not a problem while it waits).
+    var isRAWCheckPending: Bool { outcome == .waitingForPhotos(WirelessTransfer.rawCheckWaiting) }
+}
+
+/// The rows of the Wi-Fi download's problem list: each says one true thing. A pair whose RAW check
+/// is still to come is in Photos, not a failure: it never gets a row there.
+enum WirelessProblemWording {
+    /// The row for a finished item, or nil when nothing went wrong with it.
+    static func row(_ result: WirelessUnitResult) -> String? {
+        switch result.outcome {
+        case .downloadFailed(let reason):
+            return "\(result.name): \(reason)"
+        case .waitingForPhotos(let reason):
+            if result.isRAWCheckPending { return nil }
+            return "\(result.name): not added to Photos. The download is kept in this app and added later. \(reason)"
+        case .inPhotos, .keptInApp, .cancelled:
+            return nil
+        }
+    }
+
+    /// After the download, for pairs whose RAW check did not run: "2 pairs are in Photos. Their RAW
+    /// files are checked later; the copies stay in this app until then."
+    static func checkLater(pairs: Int) -> String? {
+        guard pairs > 0 else { return nil }
+        return pairs == 1
+            ? "1 pair is in Photos. Its RAW file is checked later; the copy stays in this app until then."
+            : "\(pairs.formatted()) pairs are in Photos. Their RAW files are checked later; the copies stay in this app until then."
+    }
 }
 
 // MARK: - Sending to Photos
@@ -696,8 +725,12 @@ struct WirelessSession: Sendable {
         if keptVideos > 0 { parts.append("\(PhotosWording.videos(keptVideos)) kept in this app") }
         let other = kept(.notAPhotosFile, videos: false) + kept(.notAPhotosFile, videos: true)
         if other > 0 { parts.append("\(PhotosWording.files(other)) kept in this app (Photos does not take them)") }
-        if !waiting.isEmpty {
-            parts.append("\(PhotosWording.items(waiting.count)) downloaded but not in Photos yet (kept in this app)")
+        let checkPending = waiting.filter(\.isRAWCheckPending).count
+        if waiting.count > checkPending {
+            parts.append("\(PhotosWording.items(waiting.count - checkPending)) downloaded but not in Photos yet (kept in this app)")
+        }
+        if checkPending > 0 {
+            parts.append("\(checkPending == 1 ? "1 pair" : "\(checkPending) pairs") in Photos: RAW check pending")
         }
         if !downloadFailures.isEmpty {
             parts.append("\(PhotosWording.items(downloadFailures.count)) not downloaded (still on the camera)")
@@ -728,13 +761,13 @@ struct WirelessSession: Sendable {
             let mine = results.filter { $0.isVideo == videos && !$0.localFiles.isEmpty }
             guard !mine.isEmpty else { return nil }
             var places: [String] = []
-            if mine.contains(where: { if case .inPhotos = $0.outcome { return true } else { return false } }) {
+            if mine.contains(where: { if case .inPhotos = $0.outcome { return true } else { return $0.isRAWCheckPending } }) {
                 places.append(PhotosWording.place(album: albumTitle))
             }
             if mine.contains(where: { if case .keptInApp = $0.outcome { return true } else { return false } }) {
                 places.append("kept in this app")
             }
-            if mine.contains(where: { if case .waitingForPhotos = $0.outcome { return true } else { return false } }) {
+            if mine.contains(where: { if case .waitingForPhotos = $0.outcome { return !$0.isRAWCheckPending } else { return false } }) {
                 places.append("kept in this app, not in Photos yet")
             }
             return (videos ? "Videos \u{2192} " : "Photos \u{2192} ") + places.joined(separator: "; ")
@@ -770,7 +803,9 @@ struct WirelessSession: Sendable {
         for result in results {
             switch result.outcome {
             case .waitingForPhotos(let reason):
-                problems.append(.init(name: result.name, reason: "Not in Photos yet (kept in this app): \(reason)"))
+                problems.append(.init(name: result.name, reason: result.isRAWCheckPending
+                    ? "In Photos. Its RAW file is checked later; the copy stays in this app until then."
+                    : "Not in Photos yet (kept in this app): \(reason)"))
             case .downloadFailed(let reason):
                 problems.append(.init(name: result.name, reason: reason + " It is still on the camera."))
             default:
@@ -804,7 +839,10 @@ struct WirelessSession: Sendable {
             switch result.outcome {
             case .inPhotos(let check): lines.append("  \(result.name): \(check == .confirmed ? "in Photos (read back)" : PhotosWording.addOnlyNote)")
             case .keptInApp: lines.append("  \(result.name): kept in this app")
-            case .waitingForPhotos(let reason): lines.append("  \(result.name): not in Photos yet, kept in this app: \(reason)")
+            case .waitingForPhotos(let reason):
+                lines.append(result.isRAWCheckPending
+                    ? "  \(result.name): in Photos; RAW check pending, copy kept in this app"
+                    : "  \(result.name): not in Photos yet, kept in this app: \(reason)")
             case .downloadFailed(let reason): lines.append("  \(result.name): \(reason)")
             case .cancelled: lines.append("  \(result.name): stopped")
             }
