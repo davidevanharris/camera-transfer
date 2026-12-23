@@ -287,6 +287,7 @@ enum LearnCoach {
     /// and one thing to try next time (the metric furthest above your usual, with its drill).
     /// "Clipped highlights: 20%, your usual is 8%. Next time: protect highlights." Every metric title is a
     /// noun phrase (singular or plural), so it reads as a label with a colon rather than with "was" or "were".
+    /// The lines carry no photo count: the card says it once, above them.
     static func recapTryNext(_ metric: LearnMetric, today: Double, usual: Double, drill: String) -> String {
         "\(metric.title): \(LearnText.percent(today)), your usual is \(LearnText.percent(usual)). Next time: \(drill.lowercased())."
     }
@@ -315,7 +316,7 @@ enum LearnCoach {
             let usualRate = LearnCameraProfile.share(before.part, before.whole)
             let gap = todayRate - usualRate
             if gap <= -0.05 {
-                good.append(("\(metric.title): \(LearnText.percent(todayRate)), your usual is \(LearnText.percent(usualRate)) (from \(LearnText.photos(today.whole))).", gap))
+                good.append(("\(metric.title): \(LearnText.percent(todayRate)), your usual is \(LearnText.percent(usualRate)).", gap))
             } else if gap >= 0.05, gap > (worst?.gap ?? 0) {
                 worst = (metric, gap)
             }
