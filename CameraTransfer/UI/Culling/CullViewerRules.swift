@@ -48,11 +48,13 @@ enum CullViewerRules {
 
     /// The shared zoom is in points per image pixel, measured on an image whose long edge is
     /// `referenceLongEdge` pixels. A pane that shows a copy with a different long edge applies the scale
-    /// that shows the same part of the photo. Nil (fit) stays nil; with no reference the scale is used as is.
+    /// that shows the same part of the photo at the same size: each pixel of a smaller copy stands for
+    /// several pixels of the photo, so it is drawn larger (100% of a 6000 px photo is about 2.93 on its
+    /// 2048 px copy). The same conversion as a scrub preview and the panes' live linked zoom. Nil (fit)
+    /// stays nil; with no reference the scale is used as is.
     static func scale(_ shared: CGFloat?, referenceLongEdge: CGFloat?, shownLongEdge: CGFloat?) -> CGFloat? {
-        guard let shared else { return nil }
-        guard let referenceLongEdge, let shownLongEdge, referenceLongEdge > 0, shownLongEdge > 0 else { return shared }
-        return shared * shownLongEdge / referenceLongEdge
+        BurstScrub.previewScale(shared.map(Double.init), fullLongEdge: referenceLongEdge.map(Double.init),
+                                previewLongEdge: shownLongEdge.map(Double.init)).map { CGFloat($0) }
     }
 
     /// A full-size photo is shown only for the frame it was loaded for: a load that finishes after the
