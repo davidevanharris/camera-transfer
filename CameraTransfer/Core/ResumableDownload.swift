@@ -82,13 +82,16 @@ extension CameraHTTP {
                     let probe = LocalSession.make(configuration: configuration)
                     defer { probe.invalidateAndCancel() }
                     var length: Int64?
-                    if let answer = try? await head(url, timeout: 10, using: probe), (200..<300).contains(answer.status),
-                       let headLength = answer.length, headLength > 0 {
+                    // A failed probe only means "no size"; a Cancel stays a Cancel (not a size error).
+                    if let answer = try await DownloadSizeCheck.probe({ try await head(url, timeout: 10, using: probe) }),
+                       (200..<300).contains(answer.status), let headLength = answer.length, headLength > 0 {
                         length = headLength
                     }
                     if length == nil, partSize() > 0 {
-                        length = try? await rangeTotal(url, at: partSize() - 1, using: probe)
+                        let last = partSize() - 1
+                        length = try await DownloadSizeCheck.probe { try await rangeTotal(url, at: last, using: probe) }
                     }
+                    try Task.checkCancellation()
                     guard let length else {
                         log?("\(destination.lastPathComponent): the camera did not give its size; the copy is not used")
                         throw DownloadSizeCheck.unknownSize(destination.lastPathComponent)
@@ -145,6 +148,19 @@ enum DownloadSizeCheck {
 
     static func unknownSize(_ name: String) -> Failure {
         Failure(message: "The camera did not say how big \(name) is, so the copy could not be checked. It was not saved; try again.")
+    }
+
+    /// Runs a size probe: any failure is "no answer" (nil), except a cancel, which is thrown as
+    /// `CancellationError` so a user's Cancel is not shown as a size problem.
+    static func probe<T>(_ body: () async throws -> T?) async throws -> T? {
+        do {
+            return try await body()
+        } catch {
+            if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
+                throw CancellationError()
+            }
+            return nil
+        }
     }
 
     static func mismatch(_ name: String, expected: Int64, actual: Int64) -> Failure {

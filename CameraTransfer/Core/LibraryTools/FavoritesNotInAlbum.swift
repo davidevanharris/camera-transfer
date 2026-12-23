@@ -338,7 +338,10 @@ enum FavAlbumMatcher {
     }
 
     /// Seconds where a favorite was taken at the same time as an album item: the library's other items
-    /// from these seconds compete for the album items (burst frames, a second camera).
+    /// from these seconds compete for the album items (burst frames, a second camera). Times under a
+    /// second apart count as the same moment even across a second boundary, so for every album second a
+    /// favorite could match, the seconds on either side of it are read too: a favorite at 10.9 s and a
+    /// shared neighbour at 11.1 s both compete for a copy stamped 11.0 s.
     static func contestedSeconds(favorites: [FavAlbumItem], album: [FavAlbumItem]) -> [Int64] {
         let seconds = albumSeconds(album)
         var result: Set<Int64> = []
@@ -346,7 +349,7 @@ enum FavAlbumMatcher {
             guard let created = item.created else { continue }
             let second = Int64(created.rounded(.down))
             for candidate in [second - 1, second, second + 1] where seconds.contains(candidate) {
-                result.insert(second)
+                result.formUnion([candidate - 1, candidate, candidate + 1])
             }
         }
         return result.sorted()
@@ -523,9 +526,22 @@ enum FavAlbumWording {
         "Add \(LTFormat.count(selected)) to \(quoted(album))"
     }
 
-    /// Confirmation when the helper album already holds items that are no longer missing.
-    static func updateHelperMessage(adding: Int, removing: Int, album: String) -> String {
-        "Adds \(LTFormat.count(adding)) and takes out \(LTFormat.count(removing)) that \(removing == 1 ? "is" : "are") no longer missing from \(quoted(album)). Photos stay in your library. You can undo it."
+    /// Confirmation when the helper album holds items from an earlier run that are not selected now:
+    /// "Adds 5 and takes out 3 already in “Trip” and 50 not selected now. …" Items still missing are
+    /// never called "no longer missing".
+    static func updateHelperMessage(adding: Int, removingInAlbum: Int, removingOther: Int, album: String) -> String {
+        var parts: [String] = []
+        if removingInAlbum > 0 { parts.append("\(LTFormat.count(removingInAlbum)) already in \(quoted(album))") }
+        if removingOther > 0 { parts.append("\(LTFormat.count(removingOther)) not selected now") }
+        let out = parts.isEmpty ? "" : "takes out " + parts.joined(separator: " and ")
+        let change: String
+        switch (adding > 0, out.isEmpty) {
+        case (true, false): change = "Adds \(LTFormat.count(adding)) and \(out)"
+        case (true, true): change = "Adds \(LTFormat.count(adding))"
+        case (false, false): change = "T" + out.dropFirst()
+        case (false, true): change = "Changes nothing"
+        }
+        return change + ". Photos stay in your library. You can undo it."
     }
 
     /// After the helper album is filled: "“To Add to Trip” now has 12 favorites. Open it in Photos, select all, and add them to “Trip”."
