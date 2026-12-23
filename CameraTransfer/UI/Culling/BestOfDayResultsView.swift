@@ -1049,6 +1049,7 @@ struct BestOfDaySettingsForm: View {
                 weight("Eyes open", \.eyesWeight)
                 weight("People: smiles and face quality", \.peopleWeight)
                 weight("People: everyone whole in the frame", \.framingWeight)
+                weight("People: faces toward the camera", \.facingWeight)
                 weight("Subject whole in the frame", \.subjectWeight)
                 weight("Exposure (little clipping)", \.exposureWeight)
                 weight("Videos: steadiness", \.steadinessWeight)
@@ -1056,7 +1057,7 @@ struct BestOfDaySettingsForm: View {
             } header: {
                 Text("Weights")
             } footer: {
-                Text("Each signal is ranked across the day first (best = 1, worst = 0; photos and videos separately), then these weights mix them. Favorites and photos rated 5 stars always come first; photos you edited get a small boost. These are first guesses, not learned values.")
+                Text("Each signal is ranked across the day first (best = 1, worst = 0; photos and videos separately, and photos of people among photos of people when there are at least 4 of each), then these weights mix them. For photos of people the aesthetics score counts a quarter, and one person with closed eyes counts against the whole photo. Favorites and photos rated 5 stars always come first; photos you edited get a small boost. These are first guesses, not learned values.")
             }
             AssessmentModelsSection(settings: $settings)
             Section {

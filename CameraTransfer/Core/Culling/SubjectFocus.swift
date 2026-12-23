@@ -38,6 +38,10 @@ struct SubjectFocusConfig: Equatable, Sendable {
     /// at least `noiseFactor` × the noise level, so grain on flat water does not count as crisp.
     var elsewhereMinPeak = 0.03
     var noiseFactor = 5.0
+    /// The subject needs this much structure at 4x (see `EdgeAcuity.Result.structure`): at least
+    /// `elsewhereMinPeak` and `structureNoiseFactor` x the noise level. Smaller than `noiseFactor` because at 4x
+    /// grain is averaged over 16 pixels (its strongest gradients there are under 1 x the noise level).
+    var structureNoiseFactor = 2.0
     /// Score taken off a frame whose focus missed the subject.
     var missedFocusPenalty = 0.3
     /// Grid used for "the sharpest area elsewhere" (cells per side).
@@ -203,13 +207,43 @@ enum MissedFocus {
         return subject < config.missedFocusRatio * elsewhere
     }
 
+    /// The least edge strength a region needs before its acuity counts: `elsewhereMinPeak`, and at least
+    /// `noiseFactor` x the noise level.
+    static func edgeFloor(noiseSigma: Double, config: SubjectFocusConfig = .standard) -> Double {
+        max(config.elsewhereMinPeak, config.noiseFactor * noiseSigma)
+    }
+
+    /// The subject's acuity, or nil when it has too little structure to judge (a smooth white egret, smooth
+    /// skin). Like the area elsewhere it needs real edges above the grain, but judged on the 4x structure:
+    /// focus blur lowers the subject's fine edges and must not itself make the subject "unjudgeable". Without
+    /// a structure value (too small a subject at 4x) the coarse peak and the elsewhere floor are used.
+    static func subjectAcuity(_ result: EdgeAcuity.Result?, noiseSigma: Double, config: SubjectFocusConfig = .standard) -> Double? {
+        guard let result else { return nil }
+        if let structure = result.structure {
+            let floor = max(config.elsewhereMinPeak, config.structureNoiseFactor * noiseSigma)
+            return structure >= floor ? result.acuity : nil
+        }
+        return result.peak >= edgeFloor(noiseSigma: noiseSigma, config: config) ? result.acuity : nil
+    }
+
+    /// The whole measure on a frame image (`inside`: the subject's pixels, frame coordinates; `box`: its box).
+    static func measure(_ image: LumaImage, inside: (Double, Double) -> Bool, box: NormRect,
+                        config: SubjectFocusConfig = .standard) -> SubjectFocusMeasure {
+        let measured = EdgeAcuity.measure(image, inside: inside, cells: config.gridCells)
+        let noise = EdgeAcuity.flattestNoise(FocusMeasure.downsample2(image), cells: config.gridCells)
+        let elsewhere = crispestElsewhere(measured.cells, subject: box, noiseSigma: noise, config: config)
+        return SubjectFocusMeasure(subject: subjectAcuity(measured.subject, noiseSigma: noise, config: config),
+                                   elsewhere: elsewhere?.acuity,
+                                   elsewhereBox: elsewhere.map { cellBox($0.index, cells: config.gridCells) })
+    }
+
     /// The crispest grid cell outside the subject with real edges (see `elsewhereMinPeak`): its index and
     /// acuity. Ties (crisp cells all read 1) go to the cell with the stronger edges.
     static func crispestElsewhere(_ cells: [EdgeAcuity.Result?], subject: NormRect, noiseSigma: Double,
                                   config: SubjectFocusConfig = .standard) -> (index: Int, acuity: Double)? {
         let side = Int(Double(cells.count).squareRoot().rounded())
         guard side > 0, side * side == cells.count else { return nil }
-        let floor = max(config.elsewhereMinPeak, config.noiseFactor * noiseSigma)
+        let floor = edgeFloor(noiseSigma: noiseSigma, config: config)
         let eligible = cellsOutside(subject.padded(by: 0.1), cells: side, config: config).compactMap { index -> (Int, EdgeAcuity.Result)? in
             guard let result = cells[index], result.peak >= floor else { return nil }
             return (index, result)
@@ -268,6 +302,10 @@ enum EdgeAcuity {
         var acuity: Double
         /// Mean of the strongest coarse-scale gradients (luma per pixel): how much edge there is to judge.
         var peak: Double
+        /// The same at 4x downsampling (nil when not measured): how much structure the region has. Focus blur
+        /// barely lowers it (a blurred edge is still an edge at that scale), a smooth region (white feathers,
+        /// smooth skin, sky) has little at any scale. Decides whether the subject can be judged at all.
+        var structure: Double? = nil
     }
 
     /// Gradient magnitudes 0...0.75 in 512 bins.
@@ -306,9 +344,20 @@ enum EdgeAcuity {
     /// cell of a `cells` × `cells` grid, on `image` (a whole frame).
     static func measure(_ image: LumaImage, inside: (Double, Double) -> Bool, cells: Int) -> (subject: Result?, cells: [Result?]) {
         let fine = histograms(image, inside: inside, cells: cells)
-        let coarse = histograms(FocusMeasure.downsample2(image), inside: inside, cells: cells)
+        let half = FocusMeasure.downsample2(image)
+        let coarse = histograms(half, inside: inside, cells: cells)
         let cellResults = (0..<(cells * cells)).map { result(fine: fine.cells[$0], coarse: coarse.cells[$0]) }
-        return (result(fine: fine.subject, coarse: coarse.subject), cellResults)
+        var subject = result(fine: fine.subject, coarse: coarse.subject)
+        // Structure of the subject at 4x (a sixteenth of the pixels: cheap), only where the coarse stencil stays
+        // inside the subject (8 px in), so the outline and the background next to it do not count. Too few
+        // pixels there: unknown.
+        let dx = 8 / Double(max(1, image.width)), dy = 8 / Double(max(1, image.height))
+        let deepInside: (Double, Double) -> Bool = { x, y in
+            inside(x, y) && inside(x - dx, y) && inside(x + dx, y) && inside(x, y - dy) && inside(x, y + dy)
+        }
+        let quarter = histograms(FocusMeasure.downsample2(half), inside: deepInside, cells: 1).subject
+        if quarter.count >= minPixels / 4 { subject?.structure = quarter.topMean(max(2, quarter.count / 100)) }
+        return (subject, cellResults)
     }
 
     static func result(fine: Histogram, coarse: Histogram) -> Result? {

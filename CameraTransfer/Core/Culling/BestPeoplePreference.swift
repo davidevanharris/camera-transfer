@@ -120,6 +120,9 @@ enum BestPhotosPeople {
     /// The strength of the people bonus: the most a photo of clearly visible people looking at the camera
     /// gains on the 0...1 score. One number to tune.
     static let strength = 0.12
-    /// People take at least this share of the new suggestions when enough good people photos exist.
-    static let minimumShare = 0.6
+    /// People take at least this share of the new suggestions when enough good people photos exist; more
+    /// when more of the photos show people (BestPeopleQuality.peopleShare).
+    static let minimumShare = 0.5
+    /// ...but never more than this, so photos without people (wildlife, scenery) keep at least a quarter.
+    static let maximumShare = 0.75
 }
