@@ -5,6 +5,13 @@ import Photos
 struct ImportProgressRow: View {
     let row: ImportInProgressRow
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// Increased on the selected (blue) sidebar row: grey, accent and amber would be unreadable there.
+    @Environment(\.backgroundProminence) private var prominence
+
+    private var onSelection: Bool { prominence == .increased }
+    private var secondary: AnyShapeStyle {
+        onSelection ? AnyShapeStyle(Color.white.opacity(0.85)) : AnyShapeStyle(.secondary)
+    }
 
     var body: some View {
         HStack(spacing: Spacing.m) {
@@ -12,7 +19,7 @@ struct ImportProgressRow: View {
             if !typeSize.isAccessibilitySize {
                 Image(systemName: "sdcard")
                     .font(.title3)
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(onSelection ? Color.white : Color.accentColor)
                     .frame(width: 32)
                     .accessibilityHidden(true)
             }
@@ -31,18 +38,18 @@ struct ImportProgressRow: View {
                     if typeSize.isAccessibilitySize {
                         VStack(alignment: .leading, spacing: Spacing.xxs) {
                             status
-                            Text(row.detail).foregroundStyle(.secondary).monospacedDigit()
+                            Text(row.detail).foregroundStyle(secondary).monospacedDigit()
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     } else {
                         ViewThatFits(in: .horizontal) {
                             HStack(spacing: Spacing.xs) {
                                 status
-                                Text("\u{00B7} \(row.detail)").foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
+                                Text("\u{00B7} \(row.detail)").foregroundStyle(secondary).monospacedDigit().lineLimit(1)
                             }
                             VStack(alignment: .leading, spacing: Spacing.xxs) {
                                 status
-                                Text(row.detail).foregroundStyle(.secondary).monospacedDigit()
+                                Text(row.detail).foregroundStyle(secondary).monospacedDigit()
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }
@@ -53,14 +60,14 @@ struct ImportProgressRow: View {
                     Label {
                         Text(warning).fixedSize(horizontal: false, vertical: true)
                     } icon: {
-                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(StatusStyle.amber)
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(onSelection ? Color.white : StatusStyle.amber)
                     }
                     .font(.footnote)
                 }
                 if !row.canOpen {
                     Text("Connect the card to open it.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(secondary)
                 }
             }
         }
@@ -128,10 +135,12 @@ struct ImportRecentRow: View {
 /// The status icon in its colour (the shell's symbols and colours).
 struct ImportStatusIcon: View {
     let status: StatusKind
+    /// White on a selected list row, where the status colour would be unreadable.
+    @Environment(\.backgroundProminence) private var prominence
 
     var body: some View {
         Image(systemName: status.symbol)
-            .foregroundStyle(StatusStyle.color(status))
+            .foregroundStyle(prominence == .increased ? Color.white : StatusStyle.color(status))
             .accessibilityHidden(true)
     }
 }
