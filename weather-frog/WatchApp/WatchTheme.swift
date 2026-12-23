@@ -215,7 +215,9 @@ enum WeatherPainter {
             for i in 0..<count {
                 let speed = 70 + seeded(i, 10) * 50
                 let x0 = seeded(i, 11) * (w + 20)
-                let y = (seeded(i, 12) * (h + 20) + time * speed).truncatingRemainder(dividingBy: h + 20) - 10
+                let span: Double = Double(h) + 20
+                let fall: Double = seeded(i, 12) * span + time * speed
+                let y: Double = fall.truncatingRemainder(dividingBy: span) - 10
                 let x = x0 - (y / h) * 12
                 var line = Path()
                 line.move(to: CGPoint(x: x, y: y))
@@ -227,7 +229,9 @@ enum WeatherPainter {
         if sky.kind == .snow {
             for i in 0..<28 {
                 let speed = 10 + seeded(i, 13) * 12
-                let y = (seeded(i, 14) * (h + 10) + time * speed).truncatingRemainder(dividingBy: h + 10) - 5
+                let span: Double = Double(h) + 10
+                let fall: Double = seeded(i, 14) * span + time * speed
+                let y: Double = fall.truncatingRemainder(dividingBy: span) - 5
                 let x = seeded(i, 15) * w + sin(time * 0.8 + Double(i)) * 6
                 let r = 1 + seeded(i, 16) * 1.6
                 canvas.fill(Path(ellipseIn: CGRect(x: x, y: y, width: r * 2, height: r * 2)),
