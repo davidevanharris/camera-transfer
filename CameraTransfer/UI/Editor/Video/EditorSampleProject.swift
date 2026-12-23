@@ -61,7 +61,7 @@ enum EditorSampleProject {
         project.clips = [opening, photo, title, slow, second]
 
         var lower = EditorTitle(text: "Sam", style: .lowerThird)
-        lower.subtitle = "Tahoe City"
+        lower.subtitle = "Lake Day"
         project.connect(EditorClip.titleClip(lower, duration: EditorTime(seconds: 3)), at: EditorTime(seconds: 0.5))
         var pip = EditorClip.photo(photos[2], duration: EditorTime(seconds: 3), name: "Picture in Picture")
         pip.transform.scale = 0.33

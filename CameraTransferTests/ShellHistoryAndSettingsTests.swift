@@ -162,6 +162,12 @@ final class ShellHistoryAndSettingsTests: XCTestCase {
         XCTAssertNil(ShellQuickAction(type: "other.importCard"))
     }
 
+    func testRouteNamesKeepTheirCapitalsInASentence() {
+        XCTAssertEqual(SupportedCameraWording.inSentence("Card reader"), "card reader")
+        XCTAssertEqual(SupportedCameraWording.inSentence("USB"), "USB")
+        XCTAssertEqual(SupportedCameraWording.inSentence("Wi-Fi"), "Wi-Fi")
+    }
+
     func testHistoryPlusCountIsTheSessionsOwnCount() {
         // 86 imported, 24 thumbnails found, 5 shown: "+81", not "+19".
         XCTAssertEqual(HistoryTimeline.moreCount(shown: 5, identifiers: 24, total: 86), 81)
