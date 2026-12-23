@@ -149,6 +149,10 @@ final class CullSessionModel {
     private(set) var savedAnalysedCount = 0
     var config: CullConfig = CullPreferences.config()
     var filter: CullFilter = .all
+    /// Inside "Wildlife and plants": one kind or one species only (nil: all of them).
+    var wildlifeNarrow: CullWildlifeNarrow?
+    /// Bursts that are the only ones of their species or genus in this session (species on; see `RareSighting`).
+    private(set) var loneSpeciesBursts: Set<CullContentID> = []
     var message: String?
     var log: [String] = []
     var selectedBurstID: CullContentID?
@@ -369,6 +373,13 @@ final class CullSessionModel {
 
     func showAllBursts() {
         filter = .all
+        wildlifeNarrow = nil
+    }
+
+    /// The filter's name in the list title and notes ("Birds" when the wildlife filter is narrowed to birds).
+    var filterTitle: String {
+        if effectiveFilter == .wildlifeAndPlants, let wildlifeNarrow { return wildlifeNarrow.title }
+        return effectiveFilter.rawValue
     }
 
     private func singlesSetting() -> Bool {
@@ -425,7 +436,12 @@ final class CullSessionModel {
         case .bursts: return visible.filter { $0.count > 1 }
         case .singles: return showSingles ? visible.filter { $0.count == 1 } : visible
         case .reviewedEarlier: return visible.filter { isReviewedEarlier($0) }
-        case .wildlifeAndPlants: return visible.filter { isWildlifeOrPlant($0) }
+        case .wildlifeAndPlants:
+            return visible.filter { burst in
+                guard isWildlifeOrPlant(burst) else { return false }
+                guard let wildlifeNarrow else { return true }
+                return wildlifeNarrow.matches(kind: wildlifeKind(of: burst), speciesKey: speciesKey(of: burst))
+            }
         }
     }
 
@@ -526,6 +542,7 @@ final class CullSessionModel {
         showSingles = singlesSetting()
         // A new source starts with everything shown, whatever filter the last one was left on.
         filter = .all
+        wildlifeNarrow = nil
         stoppedEarly = false
         history.clear()
         withdrawPostedUndoIfGone()
@@ -1034,6 +1051,19 @@ final class CullSessionModel {
                                                 visible: Set(visibleBursts.map(\.id)))
         lastRegroupSeconds = seconds
         noteSessionProgress()
+        refreshLoneSpecies()
+    }
+
+    /// Recomputes `loneSpeciesBursts` from the stored species results (nothing when identification is off).
+    func refreshLoneSpecies() {
+        guard speciesEnabled() else {
+            if !loneSpeciesBursts.isEmpty { loneSpeciesBursts = [] }
+            return
+        }
+        var keys: [CullContentID: String] = [:]
+        for burst in bursts { if let key = speciesKey(of: burst) { keys[burst.id] = key } }
+        let lone = RareSighting.lone(keys)
+        if lone != loneSpeciesBursts { loneSpeciesBursts = lone }
     }
 
     /// Bumped by every regroup request; a background result applies only if it is still the latest.
@@ -1434,9 +1464,7 @@ final class CullSessionModel {
     /// you already decided are left as they are.
     /// What "Accept Suggestions" would change in this burst: how many frames it keeps and rejects.
     func acceptSuggestionsCounts(_ burst: CullBurstState) -> (keep: Int, reject: Int) {
-        let changes = CullBulkDecisions.acceptSuggestions(frameIDs: burst.frameIDs,
-                                                          suggestions: burst.ranks.mapValues(\.suggestion),
-                                                          decisions: decisions)
+        let changes = suggestedChanges(burst)
         let keep = changes.values.filter { $0 == .keep }.count
         let reject = changes.values.filter { $0 == .reject }.count
         return (keep, reject)
@@ -1456,9 +1484,17 @@ final class CullSessionModel {
 
     func acceptSuggestions(_ burst: CullBurstState) {
         guard staleFrames.isEmpty || !burst.frameIDs.contains(where: staleFrames.contains) else { return }
-        setDecisions(CullBulkDecisions.acceptSuggestions(frameIDs: burst.frameIDs,
-                                                         suggestions: burst.ranks.mapValues(\.suggestion),
-                                                         decisions: decisions))
+        setDecisions(suggestedChanges(burst))
+    }
+
+    /// What Accept Suggestions changes. The only burst of its species is never rejected whole by a suggestion: its best
+    /// frame is left for the person to decide (`RareSighting.guarded`). The person can still reject it themselves.
+    private func suggestedChanges(_ burst: CullBurstState) -> [CullContentID: CullDecision] {
+        let changes = CullBulkDecisions.acceptSuggestions(frameIDs: burst.frameIDs,
+                                                          suggestions: burst.ranks.mapValues(\.suggestion),
+                                                          decisions: decisions)
+        guard loneSpeciesBursts.contains(burst.id) else { return changes }
+        return RareSighting.guarded(changes, frameIDs: burst.frameIDs, decisions: decisions, best: burst.bestID)
     }
 
     /// What "Reject the Other N" would do in this burst: how many frames you kept yourself and how

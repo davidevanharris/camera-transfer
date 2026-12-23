@@ -106,6 +106,11 @@ struct CullActionsView: View {
                         .font(.footnote)
                         .foregroundStyle(.red)
                 }
+                if let rare = RareSighting.finishLine(count: model.rejectedLoneSpeciesBursts) {
+                    Text(rare)
+                        .font(.footnote)
+                        .accessibilityIdentifier("finish.rareSpecies")
+                }
                 Text(CullFinishWording.untouched
                      + (model.cameraSelection.isAll ? "" : " Only photos from \(model.cameraSelection.label(available: model.cameraCounts.map(\.name))) are included."))
                     .font(.footnote)

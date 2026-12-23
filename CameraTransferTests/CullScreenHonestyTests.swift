@@ -417,6 +417,42 @@ final class CullScreenHonestyTests: XCTestCase {
         model.close()
     }
 
+    func testWithSpeciesOffNothingAboutSpeciesChangesTheList() async {
+        let items = shots(camera: "OM-3", prefix: "A", bursts: 4, frames: 6, singles: 0, from: base)
+        let rig = makeRig()
+        markAllAnimals(rig, items: items, frames: 6)
+        let model = rig.model
+        model.start(FakeCullSource(items: items))
+        await waitUntil { model.phase == .finished }
+        XCTAssertTrue(model.loneSpeciesBursts.isEmpty)
+        for burst in model.visibleBursts {
+            XCTAssertNil(model.rareSightingNote(for: burst))
+            XCTAssertNil(model.speciesKey(of: burst))
+            let plain = CullBulkDecisions.acceptSuggestions(frameIDs: burst.frameIDs, suggestions: burst.ranks.mapValues(\.suggestion),
+                                                            decisions: model.decisions)
+            let counts = model.acceptSuggestionsCounts(burst)
+            XCTAssertEqual(counts.keep, plain.values.filter { $0 == .keep }.count)
+            XCTAssertEqual(counts.reject, plain.values.filter { $0 == .reject }.count)
+        }
+        model.wildlifeNarrow = .kind(.bird)
+        XCTAssertEqual(model.filteredBursts.count, 4, "the narrowing does nothing while its filter is not offered")
+        XCTAssertEqual(model.rejectedLoneSpeciesBursts, 0)
+        model.close()
+    }
+
+    func testOneSpeciesInEveryBurstIsNotRare() async {
+        let items = shots(camera: "OM-3", prefix: "A", bursts: 3, frames: 6, singles: 0, from: base)
+        let rig = makeRig(species: FakeSpecies(mode: .works))
+        markAllAnimals(rig, items: items, frames: 6)
+        let model = rig.model
+        model.start(FakeCullSource(items: items))
+        await waitUntil { model.phase == .finished }
+        await model.untilWorkEnds()
+        XCTAssertEqual(model.visibleBursts.compactMap { model.speciesKey(of: $0) }.count, 3)
+        XCTAssertTrue(model.loneSpeciesBursts.isEmpty, "the same species in three bursts")
+        model.close()
+    }
+
     func testIdentifyingWording() {
         XCTAssertEqual(CullScreenWording.identifying(done: 3, total: 40), "Identifying animals and plants\u{2026} 3 of 40")
     }
