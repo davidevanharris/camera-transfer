@@ -43,7 +43,7 @@ enum CullExplainer {
         } else if why.sharpnessRank == 1 {
             first = "Sharpest \(place) of the \(why.burstSize) frames in this burst"
         } else {
-            let percent = Int((why.relativeSharpness * 100).rounded(.down))
+            let percent = CullPercent.of(why.relativeSharpness, rounding: .down)
             if percent >= 99 {
                 first = "As sharp \(place) as the sharpest of the \(why.burstSize) frames in this burst"
             } else {
@@ -194,7 +194,7 @@ enum CullExplainer {
         }
         if let blur = why.blur, blur.kind == .headSoft, let relative = why.relativeToPick, relative < 0.95 {
             let part = blur.headSource == .sharpestPatch || !why.words.allowsAnatomy ? "Sharpest part of the subject" : "Head / eye region"
-            return "\(part) softer than the pick (\(Int((relative * 100).rounded()))% of its sharpness)."
+            return "\(part) softer than the pick (\(CullPercent.of(relative))% of its sharpness)."
         }
         if why.penalties.contains(.motionBlur) {
             return "Possible motion blur."
@@ -210,13 +210,13 @@ enum CullExplainer {
             return "Verticals converge by about \(String(format: "%.1f", convergence))° (camera tilted up or down)."
         }
         if why.penalties.contains(.skyClipped), let sky = why.kind?.skyClipped {
-            return "Part of the sky is clipped to white (\(max(1, Int((sky * 100).rounded())))% of the top third)."
+            return "Part of the sky is clipped to white (\(max(1, CullPercent.of(sky)))% of the top third)."
         }
         if let relative = why.relativeToPick, relative < 0.95, why.kind?.kind.isScene == true {
-            return "Less sharp across the frame than the pick (\(Int((relative * 100).rounded()))% of its sharpness)."
+            return "Less sharp across the frame than the pick (\(CullPercent.of(relative))% of its sharpness)."
         }
         if let relative = why.relativeToPick, relative < 0.95 {
-            return "Softer than the pick (\(Int((relative * 100).rounded()))% of its sharpness)."
+            return "Softer than the pick (\(CullPercent.of(relative))% of its sharpness)."
         }
         if let penalty = why.penalties.first {
             return penalty.text + "."
