@@ -358,6 +358,65 @@ final class CullScreenHonestyTests: XCTestCase {
         model.close()
     }
 
+    func testNothingIsIdentifiedInTheBackground() async {
+        let items = shots(camera: "OM-3", prefix: "A", bursts: 3, frames: 6, singles: 0, from: base)
+        let fake = FakeSpecies(mode: .works)
+        let rig = makeRig(species: fake)
+        markAllAnimals(rig, items: items, frames: 6)
+        let model = rig.model
+        model.appInBackground = { true }
+        model.start(FakeCullSource(items: items))
+        await waitUntil { model.phase == .finished }
+        await model.untilWorkEnds()
+        XCTAssertEqual(fake.calls, 0)
+        XCTAssertEqual(fake.prepares, 0, "not even the model is prepared")
+        model.close()
+    }
+
+    func testAFailedIdentificationIsTriedAgainInALaterPassButNotInALoop() async {
+        let items = shots(camera: "OM-3", prefix: "A", bursts: 2, frames: 6, singles: 0, from: base)
+        let fake = FakeSpecies(mode: .fails)
+        let rig = makeRig(species: fake)
+        markAllAnimals(rig, items: items, frames: 6)
+        let model = rig.model
+        model.secondsSinceMemoryWarning = { nil }
+        model.start(FakeCullSource(items: items))
+        await waitUntil { model.phase == .finished }
+        await model.untilWorkEnds()
+        let first = fake.calls
+        XCTAssertEqual(first, 4, "two frames of each of two bursts, once")
+        XCTAssertFalse(model.isRunning)
+        model.identifyRemainingSpecies()
+        await model.untilWorkEnds()
+        XCTAssertEqual(fake.calls, first * 2, "tried again in the next pass")
+        XCTAssertEqual(fake.passes, 2)
+        XCTAssertEqual(fake.ended, 2, "every pass ends (and lets the model go)")
+        model.close()
+    }
+
+    func testHeatStopsThePassAndAModelThatCannotBePreparedSaysWhy() async {
+        let items = shots(camera: "OM-3", prefix: "A", bursts: 2, frames: 6, singles: 0, from: base)
+        let fake = FakeSpecies(mode: .works)
+        let rig = makeRig(species: fake)
+        markAllAnimals(rig, items: items, frames: 6)
+        let model = rig.model
+        model.secondsSinceMemoryWarning = { nil }
+        model.thermalState = { .serious }
+        model.start(FakeCullSource(items: items))
+        await waitUntil { model.phase == .finished }
+        await model.untilWorkEnds()
+        XCTAssertEqual(fake.calls, 0)
+        XCTAssertEqual(model.speciesHeld, .heat)
+        model.thermalState = { .nominal }
+        fake.prepareResult = "Not enough space"
+        model.identifyRemainingSpecies()
+        await model.untilWorkEnds()
+        XCTAssertEqual(fake.calls, 0)
+        XCTAssertEqual(model.speciesHeld, .unavailable("Not enough space"))
+        XCTAssertFalse(model.speciesPreparing)
+        model.close()
+    }
+
     func testIdentifyingWording() {
         XCTAssertEqual(CullScreenWording.identifying(done: 3, total: 40), "Identifying animals and plants\u{2026} 3 of 40")
     }
@@ -375,8 +434,22 @@ private final class FakeSpecies: SpeciesIdentifying, @unchecked Sendable {
     var calls: Int { lock.withLock { count } }
     var isAvailable: Bool { true }
     private var unloadCount = 0
+    private var prepareCount = 0
+    private var passCount = 0
+    private var endCount = 0
+    private var prepareLine: String?
     var unloads: Int { lock.withLock { unloadCount } }
+    var prepares: Int { lock.withLock { prepareCount } }
+    var passes: Int { lock.withLock { passCount } }
+    var ended: Int { lock.withLock { endCount } }
+    var prepareResult: String? {
+        get { lock.withLock { prepareLine } }
+        set { lock.withLock { prepareLine = newValue } }
+    }
     func unloadInBackground() { lock.withLock { unloadCount += 1 } }
+    func prepareInBackground() async -> String? { lock.withLock { prepareCount += 1; return prepareLine } }
+    func beginPass() { lock.withLock { passCount += 1 } }
+    func endPass() { lock.withLock { endCount += 1 } }
 
     func evidenceInBackground(_ image: CGImage, subject: NormRect?, kind: SubjectKind?) async -> SpeciesEvidence? {
         lock.withLock { count += 1 }

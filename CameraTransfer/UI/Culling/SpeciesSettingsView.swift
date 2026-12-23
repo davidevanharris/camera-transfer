@@ -55,7 +55,9 @@ struct SpeciesSettingsView: View {
     private func runBenchmark() {
         running = true
         Task {
-            let result = await CullBlockingWork.perform(.analysis) { SpeciesBenchmark.run() }
+            // On the species queue like every model call; the model is let go afterwards.
+            let result = await SpeciesIdentifier.shared.run { SpeciesBenchmark.run() }
+            SpeciesIdentifier.shared.unloadInBackground()
             benchmark = result
             running = false
         }

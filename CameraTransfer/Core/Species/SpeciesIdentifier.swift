@@ -13,8 +13,10 @@ import UIKit
 // unpacked, compiled (MLModel.compileModel) and the compiled copy is kept in Application Support under the
 // pack's id, so later launches and later app updates (same pack id) do not unpack or compile again.
 //
-// All calls here block: call them only from `CullBlockingWork.run(.analysis)` or another background queue,
-// never from the main actor.
+// All model calls run on the identifier's own serial queue (`run`, `prepareInBackground`), one at a time for the
+// whole app, never on the main actor. Preparing (first use: unpack, compile) and loading is its own step before a
+// pass; an identification never prepares the model. The model is let go when a pass ends, on memory warnings and
+// pressure, and in the background.
 
 /// Where the compiled model lives.
 enum SpeciesModelStore {
@@ -33,14 +35,48 @@ enum SpeciesModelStore {
         return root(base: base).appendingPathComponent("\(packID.prefix(24))-\(safeOS)", isDirectory: true)
     }
 
-    /// Returns the compiled model for the pack, compiling it first when this pack id has not been compiled yet.
-    /// Blocking and slow the first time (unpack about 300 MB, compile). Other folders under `root` are removed.
-    static func compiledModel(packURL: URL, base: URL? = nil) throws -> URL {
+    /// The compiled model of this pack when it was prepared earlier, else nil (cheap).
+    static func existingCompiled(packURL: URL, base: URL? = nil) -> URL? {
+        guard let id = try? SpeciesPack.id(of: packURL) else { return nil }
+        let compiled = folder(packID: id, base: base).appendingPathComponent(compiledName, isDirectory: true)
+        return FileManager.default.fileExists(atPath: compiled.path) ? compiled : nil
+    }
+
+    /// Free space a first preparation needs: the unpacked package (about 305 MB), the compiled copy (about the same),
+    /// Core ML's temporary files and room left for the rest of the app. About 1.5 GB.
+    static let spaceNeeded: Int64 = 1_500_000_000
+
+    /// Whether there is room to prepare (pure). Unknown space counts as room.
+    static func hasRoom(available: Int64?) -> Bool {
+        guard let available else { return true }
+        return available >= spaceNeeded
+    }
+
+    static func availableSpace(base: URL? = nil) -> Int64? {
+        let support = base ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        guard let support else { return nil }
+        let probe = FileManager.default.fileExists(atPath: support.path) ? support : support.deletingLastPathComponent()
+        return (try? probe.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage
+    }
+
+    enum PrepareError: Error, Equatable {
+        case notEnoughSpace
+        case cancelled
+    }
+
+    /// Returns the compiled model for the pack, preparing it first when this pack id has not been compiled yet:
+    /// space check, unpack (about 305 MB, every file checked), compile. Blocking and slow the first time.
+    /// `isCancelled` is asked between the steps. On any failure the partial files are removed. Other folders under
+    /// `root` are removed.
+    static func compiledModel(packURL: URL, base: URL? = nil, available: Int64? = nil,
+                              isCancelled: () -> Bool = { false }) throws -> URL {
         let fileManager = FileManager.default
         let id = try SpeciesPack.id(of: packURL)
         let folder = folder(packID: id, base: base)
         let compiled = folder.appendingPathComponent(compiledName, isDirectory: true)
         if fileManager.fileExists(atPath: compiled.path) { return compiled }
+        guard hasRoom(available: available ?? availableSpace(base: base)) else { throw PrepareError.notEnoughSpace }
+        if isCancelled() { throw PrepareError.cancelled }
         let rootURL = root(base: base)
         try? fileManager.removeItem(at: rootURL)
         try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -49,12 +85,22 @@ enum SpeciesModelStore {
         var excluded = rootURL
         try? excluded.setResourceValues(values)
         let unpacked = folder.appendingPathComponent("unpacked", isDirectory: true)
-        let package = unpacked.appendingPathComponent(packedName, isDirectory: true)
-        try SpeciesPack.unpack(at: packURL, to: package)
-        let temporary = try MLModel.compileModel(at: package)
-        try fileManager.moveItem(at: temporary, to: compiled)
-        try? fileManager.removeItem(at: unpacked)
-        return compiled
+        var temporary: URL?
+        do {
+            let package = unpacked.appendingPathComponent(packedName, isDirectory: true)
+            try SpeciesPack.unpack(at: packURL, to: package)
+            if isCancelled() { throw PrepareError.cancelled }
+            temporary = try MLModel.compileModel(at: package)
+            if isCancelled() { throw PrepareError.cancelled }
+            try fileManager.moveItem(at: temporary!, to: compiled)
+            try? fileManager.removeItem(at: unpacked)
+            return compiled
+        } catch {
+            try? fileManager.removeItem(at: unpacked)
+            if let temporary { try? fileManager.removeItem(at: temporary) }
+            try? fileManager.removeItem(at: folder)
+            throw error
+        }
     }
 }
 
@@ -66,6 +112,9 @@ final class SpeciesIdentifier: @unchecked Sendable {
     static let metaResource = "species_meta"
     /// Written into cached results so a different model or list invalidates them (the converter's tag).
     static let modelTag = "bioclip2-vitl14-int8-v2"
+    /// Shown when the model cannot run on this device.
+    static let unavailableLine = "Species identification is not available on this device."
+    static let noSpaceLine = "Not enough space to prepare the species model. Free about 1.5 GB and try again."
 
     private struct ListMeta: Decodable {
         var count: Int
@@ -81,16 +130,29 @@ final class SpeciesIdentifier: @unchecked Sendable {
         var lists: [String: ListMeta]
     }
 
+    /// Every model call runs here, one at a time, whichever screen asked (Cull, Wildlife Log, Best Photos ...).
+    private let queue = DispatchQueue(label: "species.model", qos: .utility, autoreleaseFrequency: .workItem)
     private let lock = NSLock()
     private var model: MLModel?
     private var animals: SpeciesIndex?
     private var plants: SpeciesIndex?
+    /// Set when preparing or loading failed; cleared at the start of the next pass (`prepare`), so it is tried once more.
     private var loadFailed = false
-    private var compiledURL: URL?
-    private(set) var failure: String?
-    private(set) var computeUnits: String?
+    private var failureStorage: String?
+    private var computeUnitsStorage: String?
+    private var loadSecondsStorage: Double?
+    /// Species passes running now (`beginPass` / `endPass`).
+    private var activePasses = 0
+    /// Frames some screen is identifying now (`claim`), so two screens never identify the same photo.
+    private var pending = SpeciesCoalescer()
+    private var observers: [NSObjectProtocol] = []
+    private var pressureSource: DispatchSourceMemoryPressure?
+
+    /// Why the model is not usable, in plain words, or nil.
+    var failure: String? { lock.withLock { failureStorage } }
+    var computeUnits: String? { lock.withLock { computeUnitsStorage } }
     /// Seconds the last load took (unpack and compile included the first time).
-    private(set) var loadSeconds: Double?
+    var loadSeconds: Double? { lock.withLock { loadSecondsStorage } }
 
     private func url(_ file: String) -> URL? {
         let name = (file as NSString).deletingPathExtension
@@ -113,109 +175,169 @@ final class SpeciesIdentifier: @unchecked Sendable {
         guard rows == meta.count, data.count == rows * dim + rows * 2 else { return nil }
         let scales = SpeciesMath.floats(fromHalfData: data.suffix(rows * 2))
         let finest = SpeciesRank.allCases.first { $0.noun == meta.finestRank } ?? .species
-        let index = SpeciesIndex(labels: labels, matrix: [], dim: dim, logitScale: logitScale, quantized: data,
+        var index = SpeciesIndex(labels: labels, matrix: [], dim: dim, logitScale: logitScale, quantized: data,
                                  rowScales: scales, finestRank: finest)
+        index.buildGroups()
         return index.isConsistent ? index : nil
     }
 
-    private func loadedLocked() -> (MLModel, SpeciesIndex?, SpeciesIndex?)? {
-        if let model { return (model, animals, plants) }
-        guard !loadFailed else { return nil }
-        let started = Date()
-        guard let packURL = url("species_model.pack"), let metaURL = url("species_meta.json") else {
-            loadFailed = true
-            failure = "not in this build"
-            return nil
-        }
-        guard let meta = (try? Data(contentsOf: metaURL)).flatMap({ try? JSONDecoder().decode(Meta.self, from: $0) }),
-              let scale = meta.logitScale, scale > 0 else {
-            loadFailed = true
-            failure = "label files unreadable"
-            return nil
-        }
-        let loadedAnimals = meta.lists["animals"].flatMap { loadList($0, dim: meta.dim, logitScale: Float(scale)) }
-        let loadedPlants = meta.lists["plants"].flatMap { loadList($0, dim: meta.dim, logitScale: Float(scale)) }
-        guard loadedAnimals != nil || loadedPlants != nil else {
-            loadFailed = true
-            failure = "label lists unreadable"
-            return nil
-        }
-        let compiled: URL
-        do {
-            compiled = try SpeciesModelStore.compiledModel(packURL: packURL)
-        } catch {
-            loadFailed = true
-            failure = "model could not be prepared"
-            return nil
-        }
-        compiledURL = compiled
-        for (units, label) in [(MLComputeUnits.all, "all"), (.cpuOnly, "CPU only")] {
-            let configuration = MLModelConfiguration()
-            configuration.computeUnits = units
-            if let loaded = try? MLModel(contentsOf: compiled, configuration: configuration) {
-                listenForMemoryWarningsLocked()
-                model = loaded
-                animals = loadedAnimals
-                plants = loadedPlants
-                computeUnits = label
-                loadSeconds = Date().timeIntervalSince(started)
-                return (loaded, loadedAnimals, loadedPlants)
-            }
-        }
+    private func fail(_ line: String) {
         loadFailed = true
-        failure = "model could not be loaded"
-        return nil
+        failureStorage = line
+    }
+
+    /// The label lists (kept after `unload`: memory-mapped matrices and the parsed names). Called with the lock held.
+    private func listsLocked() -> Bool {
+        if animals != nil || plants != nil { return true }
+        guard let metaURL = url("species_meta.json"),
+              let meta = (try? Data(contentsOf: metaURL)).flatMap({ try? JSONDecoder().decode(Meta.self, from: $0) }),
+              let scale = meta.logitScale, scale > 0 else {
+            fail("Species label files are unreadable.")
+            return false
+        }
+        animals = meta.lists["animals"].flatMap { loadList($0, dim: meta.dim, logitScale: Float(scale)) }
+        plants = meta.lists["plants"].flatMap { loadList($0, dim: meta.dim, logitScale: Float(scale)) }
+        guard animals != nil || plants != nil else {
+            fail("Species label files are unreadable.")
+            return false
+        }
+        return true
+    }
+
+    /// Loads the compiled model on the Neural Engine (with the CPU for what it cannot run). No CPU-only fallback: on
+    /// the CPU it needs about 1 GB and seconds per photo, so a device where this fails has no species identification.
+    private func loadModelLocked(_ compiled: URL) -> MLModel? {
+        let configuration = MLModelConfiguration()
+        configuration.computeUnits = .cpuAndNeuralEngine
+        return try? MLModel(contentsOf: compiled, configuration: configuration)
+    }
+
+    /// Prepares (first use: space check, unpack, compile) and loads the model, checking `isCancelled` between the
+    /// steps. Blocking; runs on the species queue (`prepareInBackground`). A failure from an earlier pass is tried
+    /// once more. Returns nil when ready, else the line to show.
+    func prepare(isCancelled: () -> Bool = { false }) -> String? {
+        dispatchPrecondition(condition: .notOnQueue(.main))
+        lock.lock()
+        defer { lock.unlock() }
+        if model != nil { return nil }
+        loadFailed = false
+        failureStorage = nil
+        let started = Date()
+        guard let packURL = url("species_model.pack") else {
+            fail(SpeciesSettings.modelMissingLine)
+            return failureStorage
+        }
+        guard listsLocked() else { return failureStorage }
+        if isCancelled() { return "cancelled" }
+        listenLocked()
+        for attempt in 0..<2 {
+            let compiled: URL
+            do {
+                compiled = try SpeciesModelStore.compiledModel(packURL: packURL, isCancelled: isCancelled)
+            } catch SpeciesModelStore.PrepareError.cancelled {
+                return "cancelled"
+            } catch SpeciesModelStore.PrepareError.notEnoughSpace {
+                fail(Self.noSpaceLine)
+                return failureStorage
+            } catch {
+                fail("The species model could not be prepared.")
+                return failureStorage
+            }
+            if isCancelled() { return "cancelled" }
+            if let loaded = loadModelLocked(compiled) {
+                model = loaded
+                computeUnitsStorage = "Neural Engine and CPU"
+                loadSecondsStorage = Date().timeIntervalSince(started)
+                return nil
+            }
+            // A cached compiled copy that will not load: remove it and prepare once more.
+            if attempt == 0 { try? FileManager.default.removeItem(at: compiled.deletingLastPathComponent()) }
+        }
+        fail(Self.unavailableLine)
+        return failureStorage
+    }
+
+    /// `prepare` on the species queue; cancelling the task stops it between steps.
+    func prepareInBackground() async -> String? {
+        let flag = CancelFlag()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                queue.async { [self] in
+                    continuation.resume(returning: flag.isSet ? "cancelled" : prepare(isCancelled: { flag.isSet }))
+                }
+            }
+        } onCancel: {
+            flag.set()
+        }
     }
 
     /// Whether the model is in memory now.
-    var isLoaded: Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return model != nil
-    }
+    var isLoaded: Bool { lock.withLock { model != nil } }
 
-    /// Frees the model and both lists (about 300 MB or more); the next identification loads them again. Waits for an
-    /// identification in progress to end (the same lock), so call it off the main actor: `unloadInBackground`.
+    /// Lets the model go (about 300 MB to 1 GB); the label lists stay. The next pass prepares it again (only loading:
+    /// the compiled copy is kept). Waits for an identification in progress (the same lock): call it off the main
+    /// actor, as `unloadInBackground` does.
     func unload() {
         lock.lock()
         model = nil
-        animals = nil
-        plants = nil
         lock.unlock()
     }
 
-    /// `unload` on the analysis queue, after whatever identification is running there.
+    /// `unload` on the species queue, after whatever identification is running there.
     func unloadInBackground() {
-        Task.detached(priority: .utility) { [self] in
-            await CullBlockingWork.perform(.analysis) { self.unload() }
-        }
+        queue.async { [self] in unload() }
     }
 
-    private var memoryObserver: NSObjectProtocol?
+    /// A species pass starts (any screen). Pair with `endPass`.
+    func beginPass() {
+        lock.withLock { activePasses += 1 }
+    }
 
-    /// Unloads on every memory warning once the model has been loaded (registered at the first load).
-    private func listenForMemoryWarningsLocked() {
-        guard memoryObserver == nil else { return }
-        memoryObserver = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification,
-                                                                object: nil, queue: nil) { [weak self] _ in
+    /// A species pass ended: when no other pass runs, the model is let go.
+    func endPass() {
+        let idle = lock.withLock { () -> Bool in
+            activePasses = max(0, activePasses - 1)
+            return activePasses == 0
+        }
+        if idle { unloadInBackground() }
+    }
+
+    /// Claims a frame for identification; false when another screen is identifying it now.
+    func claim(_ key: String) -> Bool { lock.withLock { pending.claim(key) } }
+    func release(_ key: String) { lock.withLock { pending.release(key) } }
+
+    /// Unload on a memory warning, on the system's memory-pressure event and when the app goes to the background with
+    /// no pass running. Registered at the first preparation. Called with the lock held.
+    private func listenLocked() {
+        guard observers.isEmpty else { return }
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil) { [weak self] _ in
             self?.unloadInBackground()
-        }
+        })
+        observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { [weak self] _ in
+            guard let self else { return }
+            if self.lock.withLock({ self.activePasses == 0 }) { self.unloadInBackground() }
+        })
+        let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .global(qos: .utility))
+        source.setEventHandler { [weak self] in self?.unloadInBackground() }
+        source.resume()
+        pressureSource = source
     }
 
-    /// Loads everything now (benchmark); true when it is ready. Blocking.
+    /// Loads everything now (benchmark); true when it is ready. Blocking; off the main actor.
     @discardableResult
     func warmUp() -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return loadedLocked() != nil
+        prepare() == nil
     }
 
     /// The unit-length image embedding of `image` (the model resizes the short side to 224 and centre-crops,
-    /// as the converter's preprocessing does), or nil when unavailable or failed. Blocking.
+    /// as the converter's preprocessing does), or nil when the model is not prepared or failed. Blocking; never on the
+    /// main thread. It never prepares the model itself: `prepare` is its own step before a pass.
     func embedding(for image: CGImage) -> [Float]? {
+        dispatchPrecondition(condition: .notOnQueue(.main))
         lock.lock()
         defer { lock.unlock() }
-        guard let (model, _, _) = loadedLocked() else { return nil }
+        guard let model else { return nil }
         return autoreleasepool { () -> [Float]? in
             let options: [MLFeatureValue.ImageOption: Any] = [.cropAndScale: VNImageCropAndScaleOption.centerCrop.rawValue]
             func value(_ source: CGImage) -> MLFeatureValue? {
@@ -224,28 +346,34 @@ final class SpeciesIdentifier: @unchecked Sendable {
             }
             // Some images (grey, CMYK, 16-bit) are refused by the conversion: draw them as plain 8-bit sRGB once more.
             guard let value = value(image) ?? Self.plainRGB(image).flatMap(value),
-                  let input = try? MLDictionaryFeatureProvider(dictionary: ["image": value]) else { return nil }
-            func embedding(_ model: MLModel) -> [Float]? {
-                guard let output = try? model.prediction(from: input),
-                      let array = output.featureValue(for: "embedding")?.multiArrayValue, array.count > 0 else { return nil }
-                return SpeciesMath.normalised((0..<array.count).map { array[$0].floatValue })
-            }
-            if let result = embedding(model) { return result }
-            guard computeUnits == "all", let cpu = cpuOnlyModelLocked() else { return nil }
-            // The model loaded for every compute unit but failed there or gave an all-zero answer (measured in the
-            // Simulator, whose GPU path returns zeros). From now on it runs on the CPU only.
-            self.model = cpu
-            computeUnits = "CPU only"
-            return embedding(cpu)
+                  let input = try? MLDictionaryFeatureProvider(dictionary: ["image": value]),
+                  let output = try? model.prediction(from: input),
+                  let array = output.featureValue(for: "embedding")?.multiArrayValue, array.count > 0 else { return nil }
+            // An all-zero answer (seen in the Simulator on its GPU path) normalises to nil: treated as a failure.
+            return SpeciesMath.normalised((0..<array.count).map { array[$0].floatValue })
         }
     }
 
-    /// The compiled model loaded for the CPU only, or nil. Called with the lock held.
-    private func cpuOnlyModelLocked() -> MLModel? {
-        guard let compiledURL else { return nil }
-        let configuration = MLModelConfiguration()
-        configuration.computeUnits = .cpuOnly
-        return try? MLModel(contentsOf: compiledURL, configuration: configuration)
+    /// Runs `body` on the species queue, one at a time. A task cancelled before its turn comes returns nil without
+    /// running it.
+    func run<T>(_ body: @escaping @Sendable () -> T?) async -> T? {
+        let flag = CancelFlag()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                queue.async {
+                    continuation.resume(returning: flag.isSet ? nil : body())
+                }
+            }
+        } onCancel: {
+            flag.set()
+        }
+    }
+
+    private final class CancelFlag: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value = false
+        var isSet: Bool { lock.withLock { value } }
+        func set() { lock.withLock { value = true } }
     }
 
     /// `image` drawn as 8-bit sRGB with alpha, short side at most 448 px (the model looks at 224), or nil.
@@ -286,8 +414,9 @@ final class SpeciesIdentifier: @unchecked Sendable {
         return SpeciesEvidence.make(embedding: result.embedding, answer: result.answer, modelTag: SpeciesEvidence.currentModelTag)
     }
 
-    /// Runs `evidence` on the analysis queue, so nothing blocks the main actor or Swift's thread pool.
+    /// Runs `evidence` on the species queue (one at a time, cancellable before it starts), so nothing blocks the main
+    /// actor or Swift's thread pool.
     func evidenceInBackground(_ image: CGImage, subject: NormRect?, kind: SubjectKind?) async -> SpeciesEvidence? {
-        await CullBlockingWork.perform(.analysis) { [self] in evidence(for: image, subject: subject, kind: kind) }
+        await run { [self] in evidence(for: image, subject: subject, kind: kind) }
     }
 }

@@ -54,6 +54,12 @@ struct SpeciesLabel: Hashable, Sendable {
     }
 }
 
+/// Rows of one rank's groups: `ids[row]` in 0..<count.
+struct SpeciesGroups: Sendable {
+    var ids: [Int32]
+    var count: Int
+}
+
 /// The label list and its embedding matrix (row-major, `count` x `dim`, rows unit length).
 struct SpeciesIndex: Sendable {
     var labels: [SpeciesLabel]
@@ -68,7 +74,32 @@ struct SpeciesIndex: Sendable {
     /// (a genus row has no species name, so a "species" answer from it would just be the genus again).
     var finestRank: SpeciesRank = .species
 
+    /// Per rank (kingdom ... genus): an integer group id per row, so higher ranks are summed without string keys.
+    var groups: [SpeciesRank: SpeciesGroups] = [:]
+
     var count: Int { labels.count }
+
+    /// Builds `groups` once (at load).
+    mutating func buildGroups() {
+        for rank in SpeciesRank.allCases where rank < .species { groups[rank] = Self.makeGroups(labels, rank: rank) }
+    }
+
+    static func makeGroups(_ labels: [SpeciesLabel], rank: SpeciesRank) -> SpeciesGroups {
+        var map: [String: Int32] = [:]
+        var ids = [Int32](repeating: 0, count: labels.count)
+        for (i, label) in labels.enumerated() {
+            let key = label.key(upTo: rank)
+            if let id = map[key] {
+                ids[i] = id
+            } else {
+                let id = Int32(map.count)
+                map[key] = id
+                ids[i] = id
+            }
+        }
+        return SpeciesGroups(ids: ids, count: map.count)
+    }
+
     var isConsistent: Bool {
         guard dim > 0, !labels.isEmpty, logitScale > 0 else { return false }
         if let quantized { return quantized.count >= labels.count * dim && rowScales.count == labels.count }
@@ -277,23 +308,35 @@ enum SpeciesClassifier {
                 return (i, Double(probabilities[i]), label.name(at: .species).isEmpty ? label.name(at: .genus) : label.name(at: .species), label.common)
             }
         }
-        var sums: [String: (row: Int, p: Double)] = [:]
+        // One integer group per row and rank, built once at load (`SpeciesIndex.buildGroups`): no string keys here.
+        let groups = index.groups[rank] ?? SpeciesIndex.makeGroups(index.labels, rank: rank)
+        var sums = [Double](repeating: 0, count: groups.count)
+        var rows = [Int](repeating: -1, count: groups.count)
         for (i, p) in probabilities.enumerated() {
-            let key = index.labels[i].key(upTo: rank)
-            if let existing = sums[key] {
-                sums[key] = (existing.p >= Double(p) ? existing.row : i, existing.p + Double(p))
-            } else {
-                sums[key] = (i, Double(p))
-            }
+            let g = Int(groups.ids[i])
+            sums[g] += Double(p)
+            // The group's likeliest row stands for it (any row of a group has the same names up to the rank).
+            if rows[g] < 0 || probabilities[rows[g]] < p { rows[g] = i }
         }
-        let ordered = sums.values.sorted { $0.p != $1.p ? $0.p > $1.p : $0.row < $1.row }.prefix(k)
-        return ordered.map { entry in
-            (entry.row, entry.p, index.labels[entry.row].name(at: rank), "")
-        }
+        let ordered = topIndices(sums, k: k)
+        return ordered.map { g in (rows[g], sums[g], index.labels[rows[g]].name(at: rank), "") }
     }
 
+    /// The `k` largest values' indices, largest first (ties: the lower index), without sorting everything.
     static func topIndices(_ values: [Double], k: Int) -> [Int] {
-        values.indices.sorted { values[$0] != values[$1] ? values[$0] > values[$1] : $0 < $1 }.prefix(k).map { $0 }
+        guard k > 0 else { return [] }
+        var top: [Int] = []
+        for i in values.indices {
+            if top.count == k {
+                let last = top[k - 1]
+                if values[i] < values[last] || values[i] == values[last] { continue }
+            }
+            var at = top.count
+            while at > 0, values[top[at - 1]] < values[i] { at -= 1 }
+            top.insert(i, at: at)
+            if top.count > k { top.removeLast() }
+        }
+        return top
     }
 
     /// The finest rank whose best candidate clears its minimum; nothing is reported below the class.
@@ -327,7 +370,7 @@ enum SpeciesClassifier {
             result.kingdom = groupLabel.name(at: .kingdom)
             result.taxClass = groupLabel.name(at: .taxClass)
             if rank < .species, rank >= .order {
-                result.groupNoun = groupNoun(probabilities, index: index, rank: rank, key: groupLabel.key(upTo: rank))
+                result.groupNoun = groupNoun(probabilities, index: index, rank: rank, row: first.row)
             }
             return result
         }
@@ -344,11 +387,20 @@ enum SpeciesClassifier {
     /// rows and of its probability (rows without a common name count against it). Nil otherwise.
     static func groupNoun(_ probabilities: [Float], index: SpeciesIndex, rank: SpeciesRank, key: String,
                           share: Double = groupNounShare) -> String? {
-        guard probabilities.count == index.count else { return nil }
+        guard let row = index.labels.firstIndex(where: { $0.key(upTo: rank) == key }) else { return nil }
+        return groupNoun(probabilities, index: index, rank: rank, row: row, share: share)
+    }
+
+    /// The same for the group of `row`.
+    static func groupNoun(_ probabilities: [Float], index: SpeciesIndex, rank: SpeciesRank, row: Int,
+                          share: Double = groupNounShare) -> String? {
+        guard probabilities.count == index.count, index.labels.indices.contains(row) else { return nil }
+        let groups = index.groups[rank] ?? SpeciesIndex.makeGroups(index.labels, rank: rank)
+        let group = groups.ids[row]
         var total = 0.0
         var rows = 0
         var words: [String: (p: Double, rows: Int)] = [:]
-        for (i, p) in probabilities.enumerated() where index.labels[i].key(upTo: rank) == key {
+        for (i, p) in probabilities.enumerated() where groups.ids[i] == group {
             total += Double(p)
             rows += 1
             guard let word = lastWord(index.labels[i].common) else { continue }

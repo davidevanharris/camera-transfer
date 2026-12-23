@@ -259,8 +259,11 @@ enum WildlifeLog {
         "Identifying species: \(min(done, total).formatted()) of \(total.formatted())"
     }
 
+    /// While the model is prepared (first use: about 300 MB unpacked and compiled) and loaded.
+    static let preparingLine = "Preparing species model\u{2026}"
+
     /// Under the Identify Species button: what it costs.
-    static let identifyCostLine = "Names the species on this device. It takes extra time and memory, so it is off on this device until you turn it on."
+    static let identifyCostLine = "Names the species on this device. It needs a lot of memory and time, and on this device it can make the app close; it is off until you turn it on."
 
     /// The footer of the log for each state of species identification.
     static func footer(species: Bool, modelInBuild: Bool) -> String {

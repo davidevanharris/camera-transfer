@@ -128,12 +128,16 @@ enum SpeciesSettings {
     static let enabledKey = "speciesIdentifyEnabled"
     static let experimentalKey = SpeciesCullSettings.enabledKey
 
-    /// Devices with at least this much memory have identification on until the person turns it off. 5 GiB splits
-    /// the phones sold with 4 GB from those with 6 GB or more, like `AnalysisLoad.deviceLimited` (which already
-    /// runs fewer photos at once up to about 4.5 GiB). The model is 305 MB on disk and runs one photo at a time, but
-    /// its working memory on a phone is NOT measured; on a 4 GB device it would sit on top of the photo analysis,
-    /// which already had out-of-memory crashes there, so those devices ask first.
-    static let defaultOnMemoryBytes: UInt64 = 5 * 1_073_741_824
+    /// Devices with at least this much memory have identification on until the person turns it off: phones sold with
+    /// 8 GB or more (they report a little under 8 GiB; 6 GB phones report under 6 GiB). Below it the Wildlife Log offers
+    /// Identify Species with a warning. Reasons: the app has no increased-memory entitlement, Cull already runs near the
+    /// limit on 4 and 6 GB devices (it cuts photo analysis to fewer at once there), and the model measured 842 MB of app
+    /// memory loaded in the Simulator (CPU; a phone's Neural Engine figure is not measured).
+    static let defaultOnMemoryBytes: UInt64 = 7_000_000_000
+
+    /// Memory the app must still be allowed to use (`os_proc_available_memory`) before the model is loaded, whatever
+    /// the setting; below it the pass waits as for a memory warning.
+    static let minimumAvailableMemory: UInt64 = 1_200_000_000
 
     /// Whether the model files are in this build (looked up once).
     static let modelInBuild: Bool = SpeciesIdentifier.shared.isAvailable
@@ -177,8 +181,12 @@ enum SpeciesRunGate {
         case otherAnalysis
         /// An import is running.
         case importRunning
-        /// iOS warned that memory is short; the model was let go.
+        /// iOS warned that memory is short (or too little is left); the model was let go.
         case memory
+        /// The device is hot (thermal state serious or worse).
+        case heat
+        /// The model could not be prepared or loaded (no space, not supported); the words say which.
+        case unavailable(String)
 
         /// What the Wildlife Log says while it waits; nil when nothing holds it.
         var line: String? {
@@ -186,7 +194,9 @@ enum SpeciesRunGate {
             case .none: return nil
             case .otherAnalysis: return "Species are identified when the analysis in Cull is done."
             case .importRunning: return "Species are identified when the import is done."
-            case .memory: return "Species identification paused because memory was low. Tap Identify Species to try again."
+            case .memory: return "Species identification paused because memory was low. Tap Try Again later."
+            case .heat: return "Species identification paused because the device is warm. Tap Try Again later."
+            case .unavailable(let line): return line
             }
         }
     }
@@ -194,9 +204,11 @@ enum SpeciesRunGate {
     /// How long after a memory warning the pass does not start again by itself.
     static let memoryQuietSeconds: TimeInterval = AnalysisMemoryPressure.quietSeconds
 
-    /// Whether the pass may start now.
-    static func hold(otherAnalysisRunning: Bool, importRunning: Bool, secondsSinceMemoryWarning: TimeInterval?) -> Hold {
+    /// Whether the pass may start now. `availableMemory`: what the app may still use (nil when unknown).
+    static func hold(otherAnalysisRunning: Bool, importRunning: Bool, secondsSinceMemoryWarning: TimeInterval?,
+                     availableMemory: UInt64? = nil) -> Hold {
         if let seconds = secondsSinceMemoryWarning, seconds < memoryQuietSeconds { return .memory }
+        if let availableMemory, availableMemory < SpeciesSettings.minimumAvailableMemory { return .memory }
         if importRunning { return .importRunning }
         if otherAnalysisRunning { return .otherAnalysis }
         return .none
@@ -208,6 +220,33 @@ enum SpeciesRunGate {
         return seconds > runningFor
     }
 
+    /// What heat and Low Power Mode allow between two photos, like photo analysis (`AnalysisLoad`): go on, go on after
+    /// a pause, or stop (results so far are kept).
+    enum HeatStep: Equatable, Sendable {
+        case go, slow, stop
+    }
+
+    /// Pause between photos at `.slow`.
+    static let slowPauseSeconds: Double = 2
+
+    static func heat(_ thermal: ProcessInfo.ThermalState, lowPower: Bool) -> HeatStep {
+        switch thermal {
+        case .serious, .critical: return .stop
+        case .fair: return .slow
+        default: return lowPower ? .slow : .go
+        }
+    }
+
     /// Activity kinds that count as an import.
     static let importKinds: Set<ActivityKind> = [.cardImport, .addingToPhotos, .wifiDownload, .cullImport]
+}
+
+/// Frames being identified now, by analysis key, so two screens never identify the same photo at once (pure).
+struct SpeciesCoalescer: Sendable {
+    private var keys: Set<String> = []
+
+    /// True when the frame was free and is now claimed.
+    mutating func claim(_ key: String) -> Bool { keys.insert(key).inserted }
+    mutating func release(_ key: String) { keys.remove(key) }
+    var count: Int { keys.count }
 }

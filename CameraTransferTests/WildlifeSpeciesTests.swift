@@ -138,10 +138,11 @@ final class WildlifeSpeciesTests: XCTestCase {
 
     // MARK: Default setting
 
-    func testOnByDefaultWithTheModelAndSixGigabytesAndTheirChoiceAlwaysWins() {
+    func testOnByDefaultOnlyWithEightGigabytesAndTheModelAndTheirChoiceAlwaysWins() {
         let defaults = UserDefaults(suiteName: "wildlife-species-\(UUID().uuidString)")!
-        // Phones sold with 6 GB report a little under 6 GiB; 4 GB phones a little under 4 GiB.
-        XCTAssertTrue(SpeciesSettings.isEnabled(defaults: defaults, physicalMemory: 5_900_000_000, modelAvailable: true))
+        // Phones sold with 8 GB report a little under 8 GiB; 6 GB phones a little under 6 GiB.
+        XCTAssertTrue(SpeciesSettings.isEnabled(defaults: defaults, physicalMemory: 7_800_000_000, modelAvailable: true))
+        XCTAssertFalse(SpeciesSettings.isEnabled(defaults: defaults, physicalMemory: 5_900_000_000, modelAvailable: true))
         XCTAssertFalse(SpeciesSettings.isEnabled(defaults: defaults, physicalMemory: 3_900_000_000, modelAvailable: true))
         XCTAssertFalse(SpeciesSettings.isEnabled(defaults: defaults, physicalMemory: 16 * gib, modelAvailable: false))
         XCTAssertNil(SpeciesSettings.explicitChoice(defaults: defaults))
@@ -149,6 +150,75 @@ final class WildlifeSpeciesTests: XCTestCase {
         XCTAssertFalse(SpeciesSettings.isEnabled(defaults: defaults, physicalMemory: 16 * gib, modelAvailable: true), "off by them stays off")
         SpeciesSettings.setEnabled(true, defaults: defaults)
         XCTAssertTrue(SpeciesSettings.isEnabled(defaults: defaults, physicalMemory: 3 * gib, modelAvailable: true), "Identify Species")
+    }
+
+    func testTooLittleMemoryLeftHoldsThePassWhateverTheSetting() {
+        XCTAssertEqual(SpeciesRunGate.hold(otherAnalysisRunning: false, importRunning: false, secondsSinceMemoryWarning: nil,
+                                           availableMemory: 900_000_000), .memory)
+        XCTAssertEqual(SpeciesRunGate.hold(otherAnalysisRunning: false, importRunning: false, secondsSinceMemoryWarning: nil,
+                                           availableMemory: 2_000_000_000), .none)
+        XCTAssertEqual(SpeciesRunGate.hold(otherAnalysisRunning: false, importRunning: false, secondsSinceMemoryWarning: nil,
+                                           availableMemory: nil), .none, "unknown (Simulator) does not hold")
+    }
+
+    func testHeatStopsAndSlowsLikePhotoAnalysis() {
+        XCTAssertEqual(SpeciesRunGate.heat(.nominal, lowPower: false), .go)
+        XCTAssertEqual(SpeciesRunGate.heat(.nominal, lowPower: true), .slow)
+        XCTAssertEqual(SpeciesRunGate.heat(.fair, lowPower: false), .slow)
+        XCTAssertEqual(SpeciesRunGate.heat(.serious, lowPower: false), .stop)
+        XCTAssertEqual(SpeciesRunGate.heat(.critical, lowPower: true), .stop)
+        XCTAssertNotNil(SpeciesRunGate.Hold.heat.line)
+        XCTAssertEqual(SpeciesRunGate.Hold.unavailable("x").line, "x")
+    }
+
+    func testPreparingNeedsAboutOneAndAHalfGigabytesFree() {
+        XCTAssertTrue(SpeciesModelStore.hasRoom(available: 2_000_000_000))
+        XCTAssertFalse(SpeciesModelStore.hasRoom(available: 1_000_000_000))
+        XCTAssertTrue(SpeciesModelStore.hasRoom(available: nil))
+        XCTAssertEqual(SpeciesModelStore.spaceNeeded, 1_500_000_000)
+    }
+
+    func testNoSpaceStopsBeforeAnythingIsWritten() throws {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("species-store-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let pack = base.appendingPathComponent("p.pack")
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        try Data("not a pack".utf8).write(to: pack)
+        // An unreadable pack fails at once; a readable one with no room would throw notEnoughSpace before unpacking.
+        XCTAssertThrowsError(try SpeciesModelStore.compiledModel(packURL: pack, base: base, available: 10))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: SpeciesModelStore.root(base: base).path))
+    }
+
+    func testOnePhotoIsClaimedByOneScreenAtATime() {
+        var pending = SpeciesCoalescer()
+        XCTAssertTrue(pending.claim("a"))
+        XCTAssertFalse(pending.claim("a"))
+        XCTAssertTrue(pending.claim("b"))
+        pending.release("a")
+        XCTAssertTrue(pending.claim("a"))
+        XCTAssertEqual(pending.count, 2)
+    }
+
+    func testIntegerGroupsGiveTheSameRanksAsNames() {
+        let labels = (0..<30).map { i in
+            SpeciesLabel(ranks: ["Animalia", "Chordata", i % 2 == 0 ? "Aves" : "Mammalia", "O\(i % 3)", "F\(i % 5)", "G\(i % 7)", "G\(i % 7) s\(i)"],
+                         common: "")
+        }
+        let p: [Float] = (0..<30).map { Float(($0 * 37) % 11 + 1) }
+        let total = p.reduce(0, +)
+        let probabilities = p.map { $0 / total }
+        var index = SpeciesIndex(labels: labels, matrix: [Float](repeating: 0, count: 30), dim: 1, logitScale: 1)
+        let plain = SpeciesClassifier.ranked(probabilities, index: index, rank: .family, k: 5)
+        index.buildGroups()
+        let grouped = SpeciesClassifier.ranked(probabilities, index: index, rank: .family, k: 5)
+        XCTAssertEqual(plain.map(\.name), grouped.map(\.name))
+        XCTAssertEqual(plain.map(\.probability), grouped.map(\.probability))
+        // Sum by hand for the first family.
+        let name = grouped[0].name
+        let expected = zip(labels, probabilities).filter { $0.0.name(at: .family) == name }.reduce(0.0) { $0 + Double($1.1) }
+        XCTAssertEqual(grouped[0].probability, expected, accuracy: 1e-6)
+        XCTAssertEqual(SpeciesClassifier.topIndices([1, 5, 5, 3, 0], k: 3), [1, 2, 3])
+        XCTAssertEqual(SpeciesClassifier.topIndices([2], k: 3), [0])
     }
 
     // MARK: When the pass may run

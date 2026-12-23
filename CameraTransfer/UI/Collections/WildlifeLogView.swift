@@ -277,7 +277,7 @@ struct WildlifeLogView: View {
                     }
                 }
                 .listRowBackground(Color.clear)
-                if !level.canRead {
+                if !level.canRead && model.sampleBursts == nil {
                     Section {
                         Text("The Wildlife Log reads photos in Photos on this device.")
                         Button("Allow Access to Photos\u{2026}") { Task { level = await CullPhotosAccess.request() } }
@@ -293,7 +293,10 @@ struct WildlifeLogView: View {
                     if model.session.isRunning {
                         Section {
                             let loading = model.session.phase == .loading
-                            if model.session.speciesTotal > 0 {
+                            if model.session.speciesPreparing {
+                                StatusLabel(kind: .preparing, text: WildlifeLog.preparingLine)
+                                    .accessibilityIdentifier("wildlife.preparing")
+                            } else if model.session.speciesTotal > 0 {
                                 StatusLabel(kind: .running,
                                             text: WildlifeLog.identifyingLine(done: model.session.speciesDone, total: model.session.speciesTotal),
                                             progress: Double(model.session.speciesDone) / Double(max(1, model.session.speciesTotal)))
@@ -448,7 +451,7 @@ struct WildlifeLogView: View {
             if let line = model.session.speciesHeld.line {
                 Section {
                     Text(line).foregroundStyle(.secondary)
-                    if model.session.speciesHeld == .memory {
+                    if model.session.speciesHeld != .otherAnalysis, model.session.speciesHeld != .importRunning {
                         Button("Try Again") { model.identifyRemaining(afterMemoryWarning: true) }
                     }
                 }
