@@ -267,6 +267,21 @@ final class CameraGuideBehaviourTests: XCTestCase {
         XCTAssertNil(library.setup(forRule: "focus.snapFocus", camera: camera))
     }
 
+    func testLearnFocusCardNamesTheMatchingSetup() throws {
+        let library = CameraGuideLibrary.shared
+        try XCTSkipIf(library.guide(id: "om-3") == nil, "guides not bundled")
+        let match = library.setup(forDrillSituation: "perched-birds", cameraKey: "OM DIGITAL SOLUTIONS|OM-3")
+        XCTAssertEqual(match?.situation.id, "perched-small-birds", "the setup whose name matches the drill wins")
+        XCTAssertEqual(library.setup(forDrillSituation: "family-groups", cameraKey: "OM DIGITAL SOLUTIONS|OM-3")?.situation.id,
+                       "family-portraits")
+        XCTAssertNil(library.setup(forDrillSituation: "no-such-drill", cameraKey: "OM DIGITAL SOLUTIONS|OM-3"))
+        XCTAssertNil(library.setup(forDrillSituation: "perched-birds", cameraKey: "APPLE|TEST PHONE"))
+        CameraGuideLibrary.installLearnHook(library)
+        defer { LearnGuideHook.setupTitle = nil }
+        XCTAssertEqual(LearnGuideHook.setupTitle?("OM DIGITAL SOLUTIONS|OM-3", "perched-birds"),
+                       "Setup in the OM-3 guide: Small perched birds in dense foliage, C1")
+    }
+
     func testSearch() {
         let guides = [CameraGuideFixture.guide]
         XCTAssertEqual(CameraGuideSearch.search("  ", in: guides), [])

@@ -9,6 +9,7 @@ struct CameraGuideView: View {
     @State private var genre: Genre?
     @State private var expanded: Set<String> = []
     @State private var situation: CameraGuideSituation?
+    @State private var showAllSources = false
 
     init(guide: CameraGuide, focus: String? = nil) {
         self.guide = guide
@@ -77,6 +78,13 @@ struct CameraGuideView: View {
             Text(guide.camera).font(.headline)
             Text(guide.intro).font(.subheadline).fixedSize(horizontal: false, vertical: true)
             Text(guide.firmware).font(.footnote).foregroundStyle(.secondary)
+            Label {
+                Text(CameraGuideWording.notChecked).fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "checkmark.seal")
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
             ForEach(guide.variants, id: \.self) { variant in
                 Label {
                     Text("\(variant.name): \(variant.note)").fixedSize(horizontal: false, vertical: true)
@@ -185,16 +193,33 @@ struct CameraGuideView: View {
     private var sourcesSection: some View {
         DSSectionHeader(title: CameraGuideWording.sourcesHeader, subtitle: CameraGuideWording.noLinks)
         VStack(alignment: .leading, spacing: Spacing.s) {
-            ForEach(guide.sources) { source in
-                HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-                    Text(source.kindLabel)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 64, alignment: .leading)
-                    Text(source.citation)
-                        .font(.footnote)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
+            Button {
+                showAllSources.toggle()
+            } label: {
+                HStack {
+                    Text(showAllSources ? "Hide the list" : "Show all \(guide.sources.count) sources")
+                        .font(.subheadline.weight(.medium))
+                    Spacer()
+                    Image(systemName: "chevron.down")
+                        .rotationEffect(.degrees(showAllSources ? 0 : -90))
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: HitTarget.minimum)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if showAllSources {
+                ForEach(guide.sources) { source in
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        Text(source.kindLabel)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        Text(source.citation)
+                            .font(.footnote)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .textSelection(.enabled)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
             }
         }

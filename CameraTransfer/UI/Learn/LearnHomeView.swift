@@ -78,6 +78,7 @@ struct LearnHomeView: View {
     init(model: LearnModel? = nil, expandedTip: String? = nil) {
         _model = State(initialValue: model ?? LearnModel())
         _expanded = State(initialValue: expandedTip.map { [$0] } ?? [])
+        CameraGuideLibrary.installLearnHook()
     }
 
     var body: some View {

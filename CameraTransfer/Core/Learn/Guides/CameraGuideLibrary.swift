@@ -71,4 +71,26 @@ struct CameraGuideLibrary: Sendable {
               let situation = guide.situations.first(where: { $0.learnRules.contains(ruleID) }) else { return nil }
         return (guide, situation)
     }
+
+    /// The setup for one of Learn's drills (its situation name, such as "perched-birds"): among the setups this
+    /// camera's guide links to the drill's rules, the one whose id shares a word with the drill's situation
+    /// ("perched-small-birds"), else the first by rule name.
+    func setup(forDrillSituation situation: String, cameraKey: String) -> (guide: CameraGuide, situation: CameraGuideSituation)? {
+        guard let drill = LearnCoach.drills.first(where: { $0.situation == situation }) else { return nil }
+        let camera = LearnCamera(key: cameraKey, name: "", family: .other)
+        let matches = drill.rules.sorted().compactMap { setup(forRule: $0, camera: camera) }
+        let words = Set(situation.split(separator: "-").map(String.init).filter { $0.count >= 4 && $0 != "birds" })
+        return matches.first { match in
+            !words.isDisjoint(with: match.situation.id.split(separator: "-").map(String.init))
+        } ?? matches.first
+    }
+
+    /// Lets Learn's weekly focus card name the matching setup ("Setup in the OM-3 guide: Small perched birds, C1").
+    static func installLearnHook(_ library: CameraGuideLibrary = .shared) {
+        LearnGuideHook.setupTitle = { cameraKey, situation in
+            guard let match = library.setup(forDrillSituation: situation, cameraKey: cameraKey) else { return nil }
+            let slot = match.situation.slot.isEmpty ? "" : ", \(match.situation.slot)"
+            return "Setup in the \(match.guide.shortName) guide: \(match.situation.title)\(slot)"
+        }
+    }
 }

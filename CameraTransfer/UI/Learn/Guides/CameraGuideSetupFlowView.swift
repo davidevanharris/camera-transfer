@@ -44,7 +44,7 @@ struct CameraGuideSetupFlowView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) { bottomBar }
-            .navigationTitle(situation.title)
+            .navigationTitle("Step by Step")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -65,12 +65,16 @@ struct CameraGuideSetupFlowView: View {
 
     private var progressHeader: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text("\(situation.title) · \(guide.shortName)")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             Text(flow.isComplete ? CameraGuideWording.finished : flow.progressText)
                 .font(.headline)
                 .monospacedDigit()
             ProgressView(value: flow.progress)
                 .accessibilityLabel(flow.progressText)
-            Text("\(guide.camera) · set each one on the camera, then tap \(CameraGuideWording.doneNext).")
+            Text("Set each one on the camera, then tap \(CameraGuideWording.doneNext).")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

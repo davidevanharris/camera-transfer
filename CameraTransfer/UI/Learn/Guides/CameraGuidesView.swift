@@ -19,6 +19,8 @@ enum CameraGuideWording {
     static let noLinks = "Sources are named so you can look them up. This app never goes online, so there are no links."
     static let noWriting = "This app does not change settings on the camera. You set them on the camera, with these steps."
     static let empty = "No guides found in this version of the app."
+    /// Shown at the top of every guide: how it was made, honestly.
+    static let notChecked = "Written from the maker's manuals and published guides, not checked on a real camera. If a setting name doesn't match yours, go by your camera."
 
     /// "14 setups · 32 tips".
     static func counts(_ guide: CameraGuide) -> String {

@@ -10,6 +10,10 @@ struct CameraGuideSituationView: View {
         CardScroll {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Text(guide.camera).font(.footnote).foregroundStyle(.secondary)
+                Text(situation.title)
+                    .font(.title2.weight(.bold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
                 Text(situation.summary).font(.subheadline).fixedSize(horizontal: false, vertical: true)
                 if !situation.slot.isEmpty {
                     Label("Save it to \(situation.slot)", systemImage: "square.and.arrow.down")
@@ -56,8 +60,9 @@ struct CameraGuideSituationView: View {
             }
             .guideCard()
         }
+        // The full title is in the first card; long titles would be cut short as a large title.
         .navigationTitle(situation.title)
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(isPresented: $showFlow) {
             CameraGuideSetupFlowView(guide: guide, situation: situation)
         }
@@ -70,17 +75,9 @@ struct CameraGuideSettingRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(setting.name).font(.subheadline).foregroundStyle(.secondary)
-                    Spacer(minLength: Spacing.m)
-                    Text(setting.value).font(.subheadline.weight(.semibold)).multilineTextAlignment(.trailing)
-                }
-                VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text(setting.name).font(.subheadline).foregroundStyle(.secondary)
-                    Text(setting.value).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
-                }
-            }
+            // Name above value, always: long values read in full and every row looks the same.
+            Text(setting.name).font(.subheadline).foregroundStyle(.secondary)
+            Text(setting.value).font(.body.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
             if let menu = setting.menu, !menu.isEmpty {
                 Text(menu).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }

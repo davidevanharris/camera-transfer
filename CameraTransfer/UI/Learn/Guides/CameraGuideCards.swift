@@ -17,25 +17,41 @@ struct CameraGuideCheckNote: View {
     }
 }
 
-/// The sources an entry cites, as plain text.
+/// The sources an entry cites, as plain text: collapsed to "Sources (3)" until tapped.
 struct CameraGuideSourcesText: View {
     let sources: [CameraGuideSource]
+    @State private var isExpanded = false
 
     var body: some View {
         if !sources.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(sources.count == 1 ? "Source" : "Sources")
-                    .font(.caption.weight(.semibold))
+                Button {
+                    isExpanded.toggle()
+                } label: {
+                    HStack(spacing: Spacing.xs) {
+                        Text(sources.count == 1 ? "Source" : "Sources (\(sources.count))")
+                        Image(systemName: "chevron.down")
+                            .imageScale(.small)
+                            .rotationEffect(.degrees(isExpanded ? 0 : -90))
+                            .accessibilityHidden(true)
+                    }
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(.secondary)
-                ForEach(sources) { source in
-                    Text(source.citation)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
+                    .frame(minHeight: HitTarget.minimum)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+                if isExpanded {
+                    ForEach(sources) { source in
+                        Text(source.citation)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .textSelection(.enabled)
+                    }
                 }
             }
-            .accessibilityElement(children: .combine)
         }
     }
 }
