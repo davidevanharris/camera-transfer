@@ -278,7 +278,9 @@ enum EdgeAcuity {
         var count = 0
 
         mutating func add(_ magnitude: Float) {
-            let index = min(Histogram.binCount - 1, max(0, Int(magnitude / Histogram.top * Float(Histogram.binCount))))
+            // Clamped before the conversion: Int(_:) of NaN, infinity or a huge value stops the app.
+            guard magnitude.isFinite else { return }
+            let index = Int(min(Float(Histogram.binCount - 1), max(0, magnitude / Histogram.top * Float(Histogram.binCount))))
             bins[index] += 1
             count += 1
         }
