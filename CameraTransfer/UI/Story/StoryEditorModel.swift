@@ -388,6 +388,29 @@ final class StoryEditorModel {
         }
     }
 
+    /// Screenshot mode only: a finished first edit from invented moments (no files, so the preview is an
+    /// empty composition of the right length; nothing is transcribed or rendered).
+    func installSampleEdit(_ candidates: [StoryCandidate], reasons: [String], videos: [StoryVideo]) {
+        storyVideos = videos
+        self.candidates = candidates
+        let items = zip(candidates, reasons).map { StoryItem($0, reason: $1) }
+        let plan = StoryPlan(items: items, summary: "A day at the lake, from leaving the shore to the evening light.",
+                             source: .builtIn)
+        let settings = StoryPlannerSettings(target: length.seconds, talkBias: taste.talkBias, includeBRoll: includeBRoll)
+        history = StoryVersionHistory()
+        history.add(StoryEditState(plan: plan, settings: settings), note: "First edit")
+        var start = 0.0
+        var entries: [StoryTimelineEntry] = []
+        for item in items {
+            entries.append(StoryTimelineEntry(itemID: item.candidateID, start: start, duration: item.duration, overlapBefore: 0))
+            start += item.duration
+        }
+        composition = StoryComposition(composition: AVMutableComposition(), videoComposition: AVMutableVideoComposition(),
+                                       audioMix: AVMutableAudioMix(), renderSize: CGSize(width: 1920, height: 1080),
+                                       entries: entries, duration: start)
+        selectedID = items.first?.candidateID
+    }
+
     /// Apple's on-device model when available and its answer passes every check; else the built-in story.
     private func makePlan(settings: StoryPlannerSettings) async -> StoryPlan {
         modelStatus = languageModel.availability()
