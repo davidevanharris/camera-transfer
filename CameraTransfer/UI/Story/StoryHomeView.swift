@@ -565,6 +565,9 @@ struct StoryTranscribingView: View {
             Spacer()
             state(item)
         }
+        // The separator runs under the whole row: List lined it up with the status label's text, leaving
+        // only a short stub under the status column.
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
         .accessibilityElement(children: .combine)
     }
 
