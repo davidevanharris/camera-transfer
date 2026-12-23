@@ -312,6 +312,9 @@ struct CameraBrowserView: View {
             switch model.connection {
             case .idle, .needsManualJoin:
                 Footnote(connectHint)
+                if model.camera == .ricoh || model.camera == .djiAction6 {
+                    Footnote(CameraNetworkPolicy.explanation(device: DeviceWords.word))
+                }
                 directConnectButton
                 if model.camera != .ricoh && model.camera != .djiAction6 {
                     Button {

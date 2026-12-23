@@ -25,6 +25,10 @@ enum HotspotJoiner {
     /// iOS did not answer the join request at all.
     static let noAnswerReason = "iOS did not finish joining it in time."
 
+    /// The camera's network stays joined while the app is in the background (not join-once). iOS
+    /// drops a join-once network about 15 s after the app leaves the screen.
+    static let keepsNetworkInBackground = true
+
     /// How long iOS gets to answer the join request.
     static let applyTimeout: TimeInterval = 30
     /// How long to wait for an address on the camera's network after iOS accepted the request.
@@ -39,14 +43,9 @@ enum HotspotJoiner {
         } else {
             configuration = NEHotspotConfiguration(ssid: ssid)
         }
-        // Forget the network again when the app goes to the background; never pin BSSID or channel.
-        configuration.joinOnce = true
-
-        if let isOnNetwork, !isOnNetwork() {
-            // Not on the camera's network: drop any configuration iOS kept for this name from an
-            // earlier attempt (it may hold an old password), so this join starts clean.
-            NEHotspotConfigurationManager.shared.removeConfiguration(forSSID: ssid)
-        }
+        // Kept while the app is in the background (a download can go on); CameraNetworkKeeper
+        // forgets it when the app is done with the camera. Never pin BSSID or channel.
+        configuration.joinOnce = !keepsNetworkInBackground
         return await join(apply: { await apply(configuration) },
                           isOnNetwork: isOnNetwork,
                           sleep: { try await Task.sleep(nanoseconds: UInt64($0 * 1_000_000_000)) })
