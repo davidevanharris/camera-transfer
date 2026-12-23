@@ -115,6 +115,9 @@ struct CameraBrowserView: View {
         .onChange(of: model.connection) { _, newValue in
             if case .connected = newValue {
                 withAnimation { showInstructions = false }
+            } else if showDetails.wrappedValue {
+                // Not connected: the page shows the connection card itself; one copy is enough.
+                showDetails.wrappedValue = false
             }
         }
         .onAppear {
