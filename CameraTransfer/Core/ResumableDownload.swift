@@ -14,6 +14,19 @@ extension CameraHTTP {
         return (http.statusCode, length)
     }
 
+    /// The file's total size from a ranged GET of one byte (`Range: bytes=<at>-<at>`): the total of the
+    /// Content-Range of a 206 or 416 answer, nil otherwise. Only the answer's headers are read, so a
+    /// camera that ignores Range and sends the whole file is cut off at once.
+    func rangeTotal(_ url: URL, at byte: Int64, timeout: TimeInterval = 10, using other: URLSession? = nil) async throws -> Int64? {
+        var request = try checkedRequest(url)
+        request.setValue("bytes=\(byte)-\(byte)", forHTTPHeaderField: "Range")
+        request.timeoutInterval = timeout
+        let (stream, response) = try await (other ?? session).bytes(for: request)
+        stream.task.cancel()
+        guard let http = response as? HTTPURLResponse else { return nil }
+        return DownloadSizeCheck.probedTotal(status: http.statusCode, contentRange: http.value(forHTTPHeaderField: "Content-Range"))
+    }
+
     /// Downloads with resume: data streams into a hidden ".part" file next to `destination` (never into
     /// memory); after a dropped connection the download continues with `Range: bytes=<offset>-`. A 200
     /// to a ranged request restarts the file. Retries with a 0.75 s x attempts pause, gives up after 5
@@ -60,15 +73,23 @@ extension CameraHTTP {
                 try await operation.run(configuration: configuration)
                 if let total = operation.reportedTotal { answered = total }
                 // Neither the listing nor the camera's answer gave the size: a connection the camera
-                // closed early would look complete (audit finding 10). Ask for the size once; without
-                // it the copy is not taken as complete.
+                // closed early would look complete (audit finding 10). Ask for the size once (HEAD,
+                // then a one-byte ranged GET at the last byte received, for a camera without HEAD);
+                // without it the copy is not taken as complete.
                 if operation.endedWithoutKnownSize && expected == nil {
                     guard !probed else { throw DownloadSizeCheck.unknownSize(destination.lastPathComponent) }
                     probed = true
                     let probe = LocalSession.make(configuration: configuration)
                     defer { probe.invalidateAndCancel() }
-                    let answer = try? await head(url, timeout: 10, using: probe)
-                    guard let answer, (200..<300).contains(answer.status), let length = answer.length, length > 0 else {
+                    var length: Int64?
+                    if let answer = try? await head(url, timeout: 10, using: probe), (200..<300).contains(answer.status),
+                       let headLength = answer.length, headLength > 0 {
+                        length = headLength
+                    }
+                    if length == nil, partSize() > 0 {
+                        length = try? await rangeTotal(url, at: partSize() - 1, using: probe)
+                    }
+                    guard let length else {
                         log?("\(destination.lastPathComponent): the camera did not give its size; the copy is not used")
                         throw DownloadSizeCheck.unknownSize(destination.lastPathComponent)
                     }
@@ -136,6 +157,15 @@ enum DownloadSizeCheck {
         if actual == expected { return true }
         let wrap: Int64 = 1 << 32
         return expected < wrap && actual > expected && actual % wrap == expected
+    }
+
+    /// The total size in a 206 or 416 answer's Content-Range ("bytes 99-99/1000" or "bytes */1000");
+    /// nil for any other status, a "*" total or a total of 0.
+    static func probedTotal(status: Int, contentRange: String?) -> Int64? {
+        guard status == 206 || status == 416, let header = contentRange?.trimmingCharacters(in: .whitespaces),
+              header.lowercased().hasPrefix("bytes "), let slash = header.lastIndex(of: "/") else { return nil }
+        guard let total = Int64(header[header.index(after: slash)...].trimmingCharacters(in: .whitespaces)), total > 0 else { return nil }
+        return total
     }
 
     /// The range a 206 answer says it holds: "bytes 100-199/1000" -> (100, 1000); total nil for "*".

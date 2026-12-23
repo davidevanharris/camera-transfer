@@ -14,6 +14,8 @@ final class CameraFileStubProtocol: URLProtocol {
         var headLength: Int64?
         /// A ranged GET answers from byte 0 whatever was asked.
         var wrongRangeStart = false
+        /// Ranged GETs honour an end ("bytes=99-99") and a 416 names the total ("bytes */1000").
+        var honoursRangeEnd = false
     }
 
     private static let lock = NSLock()
@@ -52,7 +54,22 @@ final class CameraFileStubProtocol: URLProtocol {
         var status = 200
         var body = data
         var headers: [String: String] = [:]
-        if let range, let requested = Int(range.replacingOccurrences(of: "bytes=", with: "").replacingOccurrences(of: "-", with: "")) {
+        if let range, behaviour.honoursRangeEnd {
+            let spec = range.replacingOccurrences(of: "bytes=", with: "").split(separator: "-", omittingEmptySubsequences: false)
+            let start = Int(spec.first ?? "") ?? 0
+            let end = spec.count > 1 ? Int(spec[1]) : nil
+            guard start < data.count else {
+                let response = HTTPURLResponse(url: url, statusCode: 416, httpVersion: "HTTP/1.1",
+                                               headerFields: ["Content-Range": "bytes */\(data.count)"])!
+                client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+                client?.urlProtocolDidFinishLoading(self)
+                return
+            }
+            let last = min(end ?? data.count - 1, data.count - 1)
+            status = 206
+            body = data.subdata(in: start..<(last + 1))
+            headers["Content-Range"] = "bytes \(start)-\(last)/\(data.count)"
+        } else if let range, let requested = Int(range.replacingOccurrences(of: "bytes=", with: "").replacingOccurrences(of: "-", with: "")) {
             let start = behaviour.wrongRangeStart ? 0 : requested
             guard start < data.count else {
                 let response = HTTPURLResponse(url: url, statusCode: 416, httpVersion: "HTTP/1.1", headerFields: [:])!
@@ -119,6 +136,24 @@ final class ResumableDownloadSizeTests: XCTestCase {
         XCTAssertTrue(CameraFileStubProtocol.requests.contains("GET bytes=1000-"), "\(CameraFileStubProtocol.requests)")
     }
 
+    /// Review item 6: no size in the listing, no Content-Length and no HEAD size (a DJI file over 4 GiB).
+    /// A one-byte ranged GET at the last byte received gives the total: a complete copy is kept.
+    func testARangeProbeConfirmsACompleteCopyOfUnknownSize() async throws {
+        CameraFileStubProtocol.reset(.init(data: bytes, sendsLength: false, headLength: nil, honoursRangeEnd: true))
+        try await client().downloadResumable(from: file, to: destination, expectedSize: nil, progress: { _ in })
+        XCTAssertEqual(try Data(contentsOf: destination), bytes)
+        XCTAssertEqual(CameraFileStubProtocol.requests, ["GET", "HEAD", "GET bytes=4999-4999"])
+    }
+
+    /// The same, but the camera closed the connection early: the probe's total reads the rest.
+    func testARangeProbeCompletesACutCopyOfUnknownSize() async throws {
+        CameraFileStubProtocol.reset(.init(data: bytes, sendsLength: false, firstAnswerCutAt: 1_000, headLength: nil, honoursRangeEnd: true))
+        try await client().downloadResumable(from: file, to: destination, expectedSize: nil, progress: { _ in })
+        XCTAssertEqual(try Data(contentsOf: destination), bytes)
+        XCTAssertTrue(CameraFileStubProtocol.requests.contains("GET bytes=999-999"), "\(CameraFileStubProtocol.requests)")
+        XCTAssertTrue(CameraFileStubProtocol.requests.contains("GET bytes=1000-"), "\(CameraFileStubProtocol.requests)")
+    }
+
     func testAKnownSizeStillDownloadsInOneGo() async throws {
         CameraFileStubProtocol.reset(.init(data: bytes))
         try await client().downloadResumable(from: file, to: destination, expectedSize: Int64(bytes.count), progress: { _ in })
@@ -164,6 +199,11 @@ final class ResumableDownloadSizeTests: XCTestCase {
         XCTAssertEqual(DownloadSizeCheck.contentRange("bytes 100-199/1000")?.total, 1_000)
         XCTAssertNil(DownloadSizeCheck.contentRange("bytes 100-199/*")?.total)
         XCTAssertNil(DownloadSizeCheck.contentRange(nil))
+        XCTAssertEqual(DownloadSizeCheck.probedTotal(status: 206, contentRange: "bytes 4999-4999/5000"), 5_000)
+        XCTAssertEqual(DownloadSizeCheck.probedTotal(status: 416, contentRange: "bytes */5000"), 5_000)
+        XCTAssertNil(DownloadSizeCheck.probedTotal(status: 200, contentRange: "bytes 0-0/5000"), "Range ignored")
+        XCTAssertNil(DownloadSizeCheck.probedTotal(status: 206, contentRange: "bytes 0-0/*"))
+        XCTAssertNil(DownloadSizeCheck.probedTotal(status: 416, contentRange: nil))
         XCTAssertNil(DJIMediaRecord.size(fromU32: 0))
         XCTAssertNil(DJIMediaRecord.size(fromU32: 0xFFFF_FFFF))
         XCTAssertEqual(DJIMediaRecord.size(fromU32: 4_000_000), 4_000_000)
