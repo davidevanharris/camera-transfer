@@ -16,7 +16,8 @@ enum MenuTiming {
 /// Runs `present` once the menu that was tapped has closed. Use it for a sheet, dialog, alert or popover
 /// that a menu button asks for; plain state changes that do not present anything do not need it.
 @MainActor
-func presentAfterMenu(_ present: @escaping @MainActor () -> Void) {
+@discardableResult
+func presentAfterMenu(_ present: @escaping @MainActor () -> Void) -> Task<Void, Never> {
     Task { @MainActor in
         try? await Task.sleep(nanoseconds: MenuTiming.closeDelayNanoseconds)
         present()

@@ -315,6 +315,9 @@ final class ClipFinderModel {
         saveTask.cancel()
     }
 
+    /// The save in progress, so a caller (tests) can wait for it to end instead of watching the clock.
+    var saveInProgress: Task<Void, Never>? { saveTask }
+
     /// Whether the save in progress is being stopped.
     var isStoppingSave: Bool { saveState == .saving("Stopping\u{2026}") }
 

@@ -497,6 +497,16 @@ final class CullSessionModel {
         }
     }
 
+    /// Waits until the reading and analysis started so far have ended, including a run one of them
+    /// started in turn (for tests, which then wait for the work itself instead of watching the clock).
+    func untilWorkEnds() async {
+        var waited: Task<Void, Never>?
+        while let running = task, running != waited {
+            waited = running
+            await running.value
+        }
+    }
+
     /// The app-wide activity pill (shell): "Analyzing 120 of 350" while the analysis runs.
     private func reportActivity() {
         guard phase == .analysing else { return }

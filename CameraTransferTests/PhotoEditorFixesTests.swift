@@ -458,13 +458,15 @@ final class PhotoEditorFixesTests: XCTestCase {
         let model = try await opened(try samplePhoto(width: 1200, height: 800), store: store())
         let rect = PhotoEditRect(x: 0.25, y: 0.25, width: 0.25, height: 0.25)
         model.requestDetail(rect: rect, pixels: CGSize(width: 200, height: 200))
-        for _ in 0..<100 where model.detailTile == nil { try await Task.sleep(nanoseconds: 50_000_000) }
+        await model.detailInProgress?.value
         XCTAssertNotNil(model.detailTile, "the tile renders")
 
         model.requestDetail(rect: rect, pixels: CGSize(width: 200, height: 200))
+        let older = try XCTUnwrap(model.detailInProgress)
         model.set(.exposure, 1)
         XCTAssertNil(model.detailTile)
-        try await Task.sleep(nanoseconds: 1_500_000_000)
+        // The older request has really ended (cancelled or not), so nothing can still arrive from it.
+        await older.value
         XCTAssertNil(model.detailTile, "the tile asked for before the change was cancelled")
     }
 

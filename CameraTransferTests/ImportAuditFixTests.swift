@@ -53,9 +53,8 @@ final class ImportAuditFixTests: XCTestCase {
 
     @MainActor
     private func waitUntilIdle(_ model: ImporterModel) async {
-        for _ in 0..<500 where model.isImporting || model.isScanning {
-            try? await Task.sleep(nanoseconds: 20_000_000)
-        }
+        await model.untilIdle()
+        XCTAssertFalse(model.isImporting || model.isScanning, "nothing is left running")
     }
 
     private func stagedURL(_ state: ImportSessionState, unitID: String, engine: ImportEngine) throws -> URL {
@@ -310,7 +309,7 @@ final class ImportAuditFixTests: XCTestCase {
         let source = InMemoryImportSource(id: "card", displayName: "CARD_B", items: Array(listing(names, sizes: [10]).values), files: [:])
         source.volumeIdentity = "uuid:B"
         model.useExtraSource(source)
-        for _ in 0..<200 where model.isScanning { try? await Task.sleep(nanoseconds: 20_000_000) }
+        await waitUntilIdle(model)
         let state = resumeSession(names: names, sizes: [10], volume: "uuid:A")
         model.resume(state)
         XCTAssertFalse(model.isImporting, "another card's files are never imported as this session's")

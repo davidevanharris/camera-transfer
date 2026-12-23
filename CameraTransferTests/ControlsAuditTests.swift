@@ -82,9 +82,9 @@ final class ControlsAuditTests: XCTestCase {
 
     func testPresentAfterMenuRunsOnceAndNotImmediately() async {
         var runs = 0
-        presentAfterMenu { runs += 1 }
+        let presenting = presentAfterMenu { runs += 1 }
         XCTAssertEqual(runs, 0, "the menu is still closing")
-        try? await Task.sleep(nanoseconds: MenuTiming.closeDelayNanoseconds + 400_000_000)
+        await presenting.value
         XCTAssertEqual(runs, 1)
     }
 

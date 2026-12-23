@@ -42,9 +42,13 @@ final class ShellUndoCenterTests: XCTestCase {
         let center = UndoCenter()
         center.announce = { _ in }
         center.duration = { 0.05 }
+        var waited: [TimeInterval] = []
+        center.wait = { waited.append($0) }   // no real time: the countdown ends as soon as it runs
         var committed = false
         center.post("Quick", commit: { committed = true }) {}
-        try await Task.sleep(nanoseconds: 400_000_000)
+        XCTAssertFalse(committed, "not before the countdown")
+        await center.countdown?.value
+        XCTAssertEqual(waited, [0.05], "it waits the duration")
         XCTAssertTrue(committed)
         XCTAssertNil(center.current)
     }
@@ -53,12 +57,14 @@ final class ShellUndoCenterTests: XCTestCase {
         let center = UndoCenter()
         center.announce = { _ in }
         center.duration = { 0.05 }
+        center.wait = { _ in }
         center.post("Held") {}
+        let first = center.countdown
         center.hold(true)
-        try await Task.sleep(nanoseconds: 300_000_000)
+        await first?.value   // the countdown ran out while held
         XCTAssertNotNil(center.current, "kept while held")
         center.hold(false)
-        try await Task.sleep(nanoseconds: 300_000_000)
+        await center.countdown?.value
         XCTAssertNil(center.current)
     }
 
