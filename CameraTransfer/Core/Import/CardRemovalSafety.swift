@@ -140,11 +140,11 @@ enum CardRemovalWording {
     /// While step 2 runs with every original already off the card: the card may be unplugged.
     static let unplugLine = "All originals are copied. You can unplug the card. Don\u{2019}t format it yet."
 
-    /// Instead of "you can remove the card" when the card holds files no import took: "This import
+    /// Instead of "you can remove the card" when the card holds files no import took: "Everything in this import
     /// is copied. 12 other files on the card were not imported. Check before formatting."
     static func notImportedLine(_ count: Int) -> String {
         let files = count == 1 ? "1 other file" : "\(count.formatted()) other files"
-        return "This import is copied. \(files) on the card \(count == 1 ? "was" : "were") not imported. Check before formatting."
+        return "Everything in this import is copied. \(files) on the card \(count == 1 ? "was" : "were") not imported. Check before formatting."
     }
 
     /// Instead of "you can remove the card" while the card's listing was cut short.

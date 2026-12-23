@@ -277,9 +277,9 @@ final class CardRemovalSafetyTests: XCTestCase {
         let block = try XCTUnwrap(ImportStatusWording.block(input))
         XCTAssertEqual(block.status, .done)
         XCTAssertNil(block.cardDoneLine, "no green check while files no import took are on the card")
-        XCTAssertEqual(block.cardKeepLine, "This import is copied. 3 other files on the card were not imported. Check before formatting.")
+        XCTAssertEqual(block.cardKeepLine, "Everything in this import is copied. 3 other files on the card were not imported. Check before formatting.")
         let note = try XCTUnwrap(ImportNotificationWording.content(card: "Card A", block: block, input: input))
-        XCTAssertEqual(note.body, "2 photos added to Photos. This import is copied. 3 other files on the card were not imported. Check before formatting.")
+        XCTAssertEqual(note.body, "2 photos added to Photos. Everything in this import is copied. 3 other files on the card were not imported. Check before formatting.")
         XCTAssertFalse(note.body.contains("remove"), note.body)
     }
 
@@ -314,10 +314,10 @@ final class CardRemovalSafetyTests: XCTestCase {
         input.notImported = 1
         let block = try XCTUnwrap(ImportStatusWording.block(input))
         XCTAssertNil(block.cardDoneLine)
-        XCTAssertEqual(block.cardKeepLine, "This import is copied. 1 other file on the card was not imported. Check before formatting.")
+        XCTAssertEqual(block.cardKeepLine, "Everything in this import is copied. 1 other file on the card was not imported. Check before formatting.")
         let text = ImportCardStage.message(notCopied: 0, keepForDelete: false, notImported: 4)
         XCTAssertFalse(text.contains("remove"), text)
-        XCTAssertTrue(text.hasPrefix("This import is copied. 4 other files on the card were not imported."), text)
+        XCTAssertTrue(text.hasPrefix("Everything in this import is copied. 4 other files on the card were not imported."), text)
     }
 
     func testPhotosOnlyOnTheCardStillWinOverFilesNotImported() throws {
