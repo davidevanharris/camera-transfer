@@ -17,6 +17,7 @@ enum SettingsRoute: Hashable {
     case privacyOffline
     case autoTransfer
     case importDefaults
+    case learn
 
     init(_ page: SettingsPage) {
         switch page {
@@ -34,6 +35,7 @@ enum SettingsRoute: Hashable {
         case .privacyOffline: self = .privacyOffline
         case .autoTransfer: self = .autoTransfer
         case .importDefaults: self = .importDefaults
+        case .learn: self = .learn
         }
     }
 
@@ -75,6 +77,8 @@ enum SettingsRoute: Hashable {
             AutoTransferSettingsPage()
         case .importDefaults:
             ImportDefaultsPage()
+        case .learn:
+            LearnHomeView()
         }
     }
 }
@@ -207,6 +211,9 @@ struct SettingsView: View {
                 } label: {
                     SettingsLabel(title: "Cameras", symbol: "camera", tint: .gray)
                 }
+            }
+            NavigationLink(value: SettingsRoute.learn) {
+                SettingsLabel(title: "Learn", symbol: "graduationcap", tint: .green)
             }
             Button { showWhatsNew = true } label: {
                 LabeledContent {
