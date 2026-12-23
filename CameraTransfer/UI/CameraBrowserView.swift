@@ -47,7 +47,8 @@ struct CameraBrowserView: View {
                 if !model.isConnected {
                     connectionCard
                     if case .needsManualJoin(let ssid, let passphrase, let reason) = model.connection {
-                        ManualJoinCard(ssid: ssid, passphrase: passphrase, reason: reason) {
+                        ManualJoinCard(ssid: ssid, passphrase: passphrase, reason: reason,
+                                       onRetry: model.isBusy ? nil : { model.connect() }) {
                             model.connectWithoutBluetooth()
                         }
                     }
@@ -117,6 +118,9 @@ struct CameraBrowserView: View {
         .onChange(of: model.connection) { _, newValue in
             if case .connected = newValue {
                 withAnimation { showInstructions = false }
+            } else if showDetails.wrappedValue {
+                // Not connected: the page shows the connection card itself; one copy is enough.
+                showDetails.wrappedValue = false
             }
         }
         .onAppear {
@@ -225,7 +229,7 @@ struct CameraBrowserView: View {
             askDestination = true
             return
         }
-        let items = kind == .allNew ? model.newPhotos : model.photos.filter { model.selection.contains($0.id) }
+        let items = kind == .allNew ? model.importCandidates : model.photos.filter { model.selection.contains($0.id) }
         if model.camera == .djiAction6, destination.destination == .photos,
            WirelessDestination.videosChoice(model.camera) == nil, items.contains(where: { $0.kind == .video }) {
             pendingDownload = kind
@@ -311,6 +315,9 @@ struct CameraBrowserView: View {
             switch model.connection {
             case .idle, .needsManualJoin:
                 Footnote(connectHint)
+                if model.camera == .ricoh || model.camera == .djiAction6 {
+                    Footnote(CameraNetworkPolicy.explanation(device: DeviceWords.word))
+                }
                 directConnectButton
                 if model.camera != .ricoh && model.camera != .djiAction6 {
                     Button {
@@ -437,8 +444,9 @@ struct CameraBrowserView: View {
     }
 
     private func filterCount(oneLine: Bool) -> some View {
-        let headline = model.newPhotos.isEmpty ? "Nothing new" : "\(model.newPhotos.count) new"
-        let rest = "of \(model.photos.count) on the camera"
+        // Photos, as Import counts them (a RAW+JPEG pair is one).
+        let headline = model.newPhotos.isEmpty ? "Nothing new" : "\(model.newPhotoCount) new"
+        let rest = "of \(model.photoCountOnCamera) on the camera"
         return Group {
             if oneLine {
                 HStack(alignment: .firstTextBaseline) {
@@ -529,7 +537,8 @@ struct CameraBrowserView: View {
                 Banner(kind: .warning, title: "Check the camera's clock", message: warning.message,
                        onDismiss: { model.clockWarning = nil })
             }
-            if !model.downloadErrors.isEmpty {
+            // Shown once the import has ended: while it runs, items still on their way are no problems.
+            if !model.isDownloading && (!model.downloadErrors.isEmpty || !model.downloadNotes.isEmpty) {
                 errorList
             }
             photoGrid
@@ -552,21 +561,30 @@ struct CameraBrowserView: View {
         return count == 1 ? "Add the Video to Photos" : "Add the \(count) Videos to Photos"
     }
 
+    /// Real problems under the warning title; checks still to come (not problems) as a plain note.
     private var errorList: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Label("Some files did not reach their destination", systemImage: "exclamationmark.triangle.fill")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.dsWarning)
-            ForEach(Array(model.downloadErrors.prefix(10).enumerated()), id: \.offset) { _, error in
-                Text(error)
+            if !model.downloadErrors.isEmpty {
+                Label("Some files did not reach their destination", systemImage: "exclamationmark.triangle.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.dsWarning)
+                ForEach(Array(model.downloadErrors.prefix(10).enumerated()), id: \.offset) { _, error in
+                    Text(error)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if model.downloadErrors.count > 10 {
+                    Text("and \(model.downloadErrors.count - 10) more")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            ForEach(model.downloadNotes, id: \.self) { note in
+                Label(note, systemImage: "clock")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-            }
-            if model.downloadErrors.count > 10 {
-                Text("and \(model.downloadErrors.count - 10) more")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
             }
         }
         .dsCard()
@@ -643,19 +661,30 @@ struct CameraBrowserView: View {
             .frame(maxWidth: .infinity)
             .background(Color.dsBackground.ignoresSafeArea(edges: .bottom))
         } else if model.isConnected && !model.photos.isEmpty {
+            let plan = model.importPlan(for: model.filesToImport)
             VStack(alignment: .leading, spacing: 0) {
                 destinationMenu
                 HStack(spacing: Spacing.m) {
-                    Text(model.isSelecting ? "\(model.selection.count) selected" : "\(model.newPhotos.count) new")
-                        .font(.subheadline.weight(.semibold))
-                        .monospacedDigit()
-                        .lineLimit(1)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(model.isSelecting ? "\(model.selectedPhotoCount) selected" : "\(model.importCandidateCount) new")
+                            .font(.subheadline.weight(.semibold))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                        // "436 files · 9.8 GB · about 25 min"
+                        if let line = plan.line {
+                            Text(line)
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                                .lineLimit(2)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
                     Spacer(minLength: Spacing.s)
                     if model.isSelecting {
                         Button {
                             download(.selected)
                         } label: {
-                            Label(downloadTitle(model.selection.count), systemImage: "arrow.down.circle.fill")
+                            Label(downloadTitle(model.selectedPhotoCount), systemImage: "arrow.down.circle.fill")
                                 .lineLimit(1)
                                 .fixedSize()
                         }
@@ -665,14 +694,15 @@ struct CameraBrowserView: View {
                         Button {
                             download(.allNew)
                         } label: {
-                            Label(downloadTitle(model.newPhotos.count), systemImage: "arrow.down.circle.fill")
+                            Label(downloadTitle(model.importCandidateCount, kind: model.filter.kind), systemImage: "arrow.down.circle.fill")
                                 .lineLimit(1)
                                 .fixedSize()
                         }
                         .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
-                        .disabled(model.newPhotos.isEmpty || model.autoTransfer.isRunning)
+                        .disabled(model.importCandidates.isEmpty || model.autoTransfer.isRunning)
                     }
                 }
+                importChoiceRow(jpegOnly: plan.jpegOnly)
             }
             .padding(.leading, Spacing.l)
             .padding(.trailing, Spacing.s)
@@ -686,10 +716,38 @@ struct CameraBrowserView: View {
 }
 
 extension CameraBrowserView {
-    /// "Import 18" when the photos go to Photos, "Download 18" when they stay in the app.
-    func downloadTitle(_ count: Int) -> String {
-        let verb = destination.destination == .photos ? "Import" : "Download"
-        return count > 0 ? "\(verb) \(count)" : verb
+    /// Under the Import button: what JPEG only would take (with the switch, which is the JPEG filter),
+    /// or, while a filter limits Import, what stays on the camera (with the way back to all).
+    @ViewBuilder
+    func importChoiceRow(jpegOnly: String?) -> some View {
+        if let limited = model.importLimitedLine {
+            choiceRow(text: limited, button: "Show All") { model.filter = .all }
+        } else if let jpegOnly {
+            choiceRow(text: jpegOnly, button: model.isSelecting ? nil : "JPEG Only") { model.filter = .jpeg }
+        }
+    }
+
+    private func choiceRow(text: String, button: String?, action: @escaping () -> Void) -> some View {
+        HStack(alignment: .center, spacing: Spacing.s) {
+            Text(text)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let button {
+                Spacer(minLength: Spacing.xs)
+                Button(button, action: action)
+                    .font(.caption.weight(.semibold))
+                    .frame(minHeight: HitTarget.minimum)
+                    .disabled(model.autoTransfer.isRunning)
+            }
+        }
+        .padding(.top, Spacing.xs)
+    }
+
+    /// "Import 18" when the photos go to Photos, "Download 18" when they stay in the app; "Import 18
+    /// JPEGs" while the filter limits Import to one kind. Counts photos (a RAW+JPEG pair is one).
+    func downloadTitle(_ count: Int, kind: FileKind? = nil) -> String {
+        WirelessPhotoCount.buttonTitle(verb: destination.destination == .photos ? "Import" : "Download", count: count, kind: kind)
     }
 }
 
@@ -874,6 +932,7 @@ struct RemoteThumbnailCell: View {
 
 struct DownloadProgressPanel: View {
     let model: CameraBrowserViewModel
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
@@ -883,11 +942,21 @@ struct DownloadProgressPanel: View {
                         detail: model.currentFileName.map { "\($0) · \(Int(model.currentFileProgress * 100))%" },
                         value: model.overallProgress,
                         onCancel: { model.cancelDownloads() })
+            // "Estimating…" for the first seconds, then "About 12 min left".
+            if let timeLeft = model.timeLeftText {
+                Text(timeLeft)
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .contentTransition(.identity)
+            }
             // iOS pauses Wi-Fi transfers soon after the app leaves the screen: say so while it runs.
             if let notice = model.backgroundNotice {
                 Footnote(notice)
             }
             Footnote(WirelessDownloadWording.keepOpen)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            model.setDownloadInForeground(phase == .active)
         }
         .padding(Spacing.l)
         .dsFloatingBar()

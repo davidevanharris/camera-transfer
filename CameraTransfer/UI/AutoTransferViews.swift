@@ -99,7 +99,7 @@ struct AutoTransferCard: View {
                         .buttonStyle(.dsPrimary)
                         .disabled(model.isDownloading || model.connection == .connecting)
                 }
-                Footnote("Only full-size JPEGs of new shots are sent, straight to Photos. Keep the app open: iOS leaves the camera's Wi-Fi about a minute after the app goes to the background.")
+                Footnote("Only full-size JPEGs of new shots are sent, straight to Photos. Keep the app open: Auto-Transfer pauses while the app is in the background.")
             }
         }
         .dsCard()
@@ -111,6 +111,8 @@ struct ManualJoinCard: View {
     let ssid: String
     let passphrase: String?
     let reason: String
+    /// "Try Again": runs the whole connection again (nil hides it).
+    var onRetry: (() -> Void)? = nil
     let onContinue: () -> Void
 
     var body: some View {
@@ -133,6 +135,10 @@ struct ManualJoinCard: View {
             ])
             Button("I've joined – Continue", action: onContinue)
                 .buttonStyle(.dsPrimary)
+            if let onRetry {
+                Button("Try Again", action: onRetry)
+                    .buttonStyle(.dsSecondary)
+            }
         }
         .dsCard()
     }

@@ -10,15 +10,26 @@ struct CullShareTarget: Identifiable {
 
 // MARK: - Entry
 
-/// "Best of the day": pick a day (or a range, or one of the app's imports) in Apple Photos, or a card,
-/// then favourite the day's best photos from a ranked list. Separate from culling: nothing is rejected.
+/// "Best of the day": pick days (run one at a time, see `BestDaysRunner`), a range or one of the app's
+/// imports in Apple Photos, or a card, then favourite the best photos from a ranked list. Separate from
+/// culling: nothing is rejected.
 struct BestOfDayView: View {
     var onClose: () -> Void
     /// Starts right away on this card or folder (screenshot mode).
     var startFolder: URL? = nil
 
-    @State private var model = BestOfDayModel()
+    @State private var model: BestOfDayModel
+    @State private var runner: BestDaysRunner
     @State private var started = false
+
+    /// `runner`: a made-up day list for sample screens.
+    init(onClose: @escaping () -> Void, startFolder: URL? = nil, runner: BestDaysRunner? = nil) {
+        self.onClose = onClose
+        self.startFolder = startFolder
+        let model = runner?.model ?? BestOfDayModel()
+        _model = State(initialValue: model)
+        _runner = State(initialValue: runner ?? BestDaysRunner(model: model))
+    }
 
     var body: some View {
         NavigationStack {
@@ -26,7 +37,7 @@ struct BestOfDayView: View {
                 if started {
                     BestOfDayResultsView(model: model)
                 } else {
-                    BestOfDaySetupView(model: model) { started = true }
+                    BestOfDaySetupView(model: model, runner: runner) { started = true }
                 }
             }
             .onAppear {
@@ -37,7 +48,9 @@ struct BestOfDayView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(started ? "Close" : "Cancel") {
+                    Button(started || runner.isActive ? "Close" : "Cancel") {
+                        // A day being analysed is stopped and waits for Resume; finished days stay finished.
+                        runner.shutdown()
                         model.close()
                         onClose()
                     }
@@ -59,6 +72,7 @@ struct BestOfDayView: View {
 
 struct BestOfDaySetupView: View {
     let model: BestOfDayModel
+    let runner: BestDaysRunner
     var onStart: () -> Void
 
     enum SourceChoice: String, CaseIterable, Identifiable {
@@ -68,7 +82,7 @@ struct BestOfDaySetupView: View {
     }
 
     enum PhotosChoice: String, CaseIterable, Identifiable {
-        case day = "One day"
+        case day = "Days"
         case range = "Date range"
         case importSession = "An import"
         var id: String { rawValue }
@@ -83,6 +97,8 @@ struct BestOfDaySetupView: View {
     @State private var importIndex = 0
     @State private var sessions: [CullPhotosLibrary.ImportSession] = []
     @State private var level = CullPhotosAccess.level
+    @State private var openDay: BestDayKey?
+    @State private var confirmForget = false
 
     var body: some View {
         Form {
@@ -113,18 +129,29 @@ struct BestOfDaySetupView: View {
             level = CullPhotosAccess.level
             sessions = CullPhotosLibrary.appImportSessions()
         }
+        .task { await runner.load() }
+        .navigationDestination(item: $openDay) { day in
+            BestDayDestination(runner: runner, day: day)
+        }
+        .confirmationDialog(BestDaysWording.forgetTitle(runner.records.count), isPresented: $confirmForget,
+                            titleVisibility: .visible) {
+            Button(BestDaysWording.forgetButton, role: .destructive) { runner.forgetFinished() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(BestDaysWording.forgetMessage)
+        }
     }
 
     @ViewBuilder
     private var photosSection: some View {
-        if level.canRead {
+        if level.canRead || runner.isSample {
             Section {
                 Picker("Photos", selection: $photosChoice) {
                     ForEach(PhotosChoice.allCases) { Text($0.rawValue).tag($0) }
                 }
                 switch photosChoice {
                 case .day:
-                    DatePicker("Day", selection: $day, in: ...Date(), displayedComponents: .date)
+                    EmptyView()
                 case .range:
                     DatePicker("From", selection: $day, in: ...Date(), displayedComponents: .date)
                     DatePicker("To", selection: $rangeEnd, in: day...max(day, Date()), displayedComponents: .date)
@@ -139,15 +166,24 @@ struct BestOfDaySetupView: View {
                         }
                     }
                 }
-                Button {
-                    model.start(photos: scope)
-                    onStart()
-                } label: {
-                    Label("Find the Best Photos and Videos", systemImage: "sparkles")
+                if photosChoice != .day {
+                    Button {
+                        model.start(photos: scope)
+                        onStart()
+                    } label: {
+                        Label("Find the Best Photos and Videos", systemImage: "sparkles")
+                    }
+                    .disabled((photosChoice == .importSession && sessions.isEmpty) || runner.isActive)
                 }
-                .disabled(photosChoice == .importSession && sessions.isEmpty)
             } footer: {
-                Text(level == .limited ? "With Limited access only the photos you shared with the app are looked at." : "Only photos on this device are judged; iCloud-only originals are skipped unless you allowed downloads in Settings.")
+                if runner.isActive && photosChoice != .day {
+                    Text(BestDaysWording.busyFooter)
+                } else {
+                    Text(level == .limited ? "With Limited access only the photos you shared with the app are looked at." : "Only photos on this device are judged; iCloud-only originals are skipped unless you allowed downloads in Settings.")
+                }
+            }
+            if photosChoice == .day {
+                BestDaysListSection(runner: runner, onOpen: { openDay = $0 }, onForget: { confirmForget = true })
             }
         } else {
             Section {
@@ -175,8 +211,9 @@ struct BestOfDaySetupView: View {
             } label: {
                 Label("Choose a Card or Folder\u{2026}", systemImage: "sdcard")
             }
+            .disabled(runner.isActive)
         } footer: {
-            Text("The day is the camera clock's day. Photos you mark as Favorite become Favorites when you import them to Photos, and get 5 stars in XMP sidecars.")
+            Text((runner.isActive ? BestDaysWording.busyFooter + " " : "") + "The day is the camera clock's day. Photos you mark as Favorite become Favorites when you import them to Photos, and get 5 stars in XMP sidecars.")
         }
     }
 

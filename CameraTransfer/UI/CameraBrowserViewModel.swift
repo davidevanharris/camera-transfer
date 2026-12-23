@@ -8,7 +8,7 @@ enum RicohConnectError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .manualJoinRequired(let ssid, _, let reason):
-            return "Join the camera's Wi-Fi \"\(ssid)\" manually in Settings > Wi-Fi. \(reason)"
+            return "Couldn\u{2019}t join the camera\u{2019}s Wi-Fi \u{201C}\(ssid)\u{201D}. \(reason)"
         }
     }
 }
@@ -33,6 +33,16 @@ final class CameraBrowserViewModel: AutoTransferHost {
         case newOnly = "New only"
 
         var id: String { rawValue }
+
+        /// The one kind of file this filter shows (and Import then takes), if any.
+        var kind: FileKind? {
+            switch self {
+            case .jpeg: return .jpeg
+            case .raw: return .raw
+            case .video: return .video
+            case .all, .newOnly: return nil
+            }
+        }
     }
 
     let camera: CameraModel
@@ -59,9 +69,22 @@ final class CameraBrowserViewModel: AutoTransferHost {
     var isDownloading = false
     var currentFileName: String?
     var currentFileProgress: Double = 0
+    /// Photos done and the photos of the whole Import (a RAW+JPEG pair is one photo; the total stays
+    /// the same across a pause in the background).
     var completedCount = 0
     var totalCount = 0
+    @ObservationIgnored private var photoProgress = WirelessPhotoCount.Progress()
     var downloadErrors: [String] = []
+    /// Not problems: pairs in Photos whose RAW check is still to come after the download ended.
+    var downloadNotes: [String] = []
+    /// "About 12 min left" while a download runs (nil when none runs).
+    var timeLeftText: String?
+    /// Time left of the running download (by bytes; see `WirelessDownloadEstimate`).
+    @ObservationIgnored private var downloadEstimate: WirelessDownloadEstimate?
+    @ObservationIgnored private var estimateTicker: Task<Void, Never>?
+    /// Speed measured in this session (bytes per second), for the next estimate before Import.
+    var sessionBytesPerSecond: Double?
+    @ObservationIgnored var speedMemory = WirelessSpeedMemory()
     var statusMessage: String?
     /// What the current download is doing ("Downloading and adding to Photos").
     var progressVerb = "Downloading"
@@ -91,6 +114,8 @@ final class CameraBrowserViewModel: AutoTransferHost {
     let thumbnails = RemoteThumbnailLoader()
     let autoTransfer: AutoTransferCoordinator
     @ObservationIgnored private var client: CameraClient?
+    /// Keeps the camera's Wi-Fi while it is in use and forgets it after (replaceable in tests).
+    @ObservationIgnored var networkKeeper: CameraNetworkKeeper = .shared
     @ObservationIgnored private var connectTask: Task<Void, Never>?
     @ObservationIgnored private var downloadTask: Task<Void, Never>?
     @ObservationIgnored private var powerTask: Task<Void, Never>?
@@ -152,6 +177,52 @@ final class CameraBrowserViewModel: AutoTransferHost {
     /// from this app's copy, never downloaded again).
     var newPhotos: [RemotePhoto] {
         photos.filter { !isDownloaded($0) && !isWaitingForPhotos($0) && !rejectedEarlierIDs.contains($0.id) }
+    }
+
+    /// What "Import N" takes when nothing is selected: the new files, or only the new files of the
+    /// kind the filter shows (JPEG only: the RAWs stay on the camera, still new).
+    var importCandidates: [RemotePhoto] {
+        guard let kind = filter.kind else { return newPhotos }
+        return newPhotos.filter { $0.kind == kind }
+    }
+
+    /// Photos (a RAW+JPEG pair is one) the screen counts.
+    var newPhotoCount: Int { WirelessPhotoCount.photos(newPhotos) }
+    var photoCountOnCamera: Int { WirelessPhotoCount.photos(photos) }
+    var importCandidateCount: Int { WirelessPhotoCount.photos(importCandidates) }
+    var selectedPhotoCount: Int { WirelessPhotoCount.photos(photos.filter { selection.contains($0.id) }) }
+
+    /// The files Import would take now (the selection while selecting).
+    var filesToImport: [RemotePhoto] {
+        isSelecting ? photos.filter { selection.contains($0.id) && !isWaitingForPhotos($0) } : importCandidates
+    }
+
+    /// Speed for estimates before Import: this session's, else the last one measured with this camera
+    /// model, else a slow default.
+    var plannedBytesPerSecond: Double {
+        sessionBytesPerSecond ?? speedMemory.bytesPerSecond(camera) ?? WirelessImportPlanText.defaultBytesPerSecond
+    }
+
+    /// "436 files · 9.8 GB · about 25 min" and, with RAW+JPEG pairs, "JPEG only: 2.1 GB · about 5 min.
+    /// RAWs stay on the camera."
+    func importPlan(for files: [RemotePhoto]) -> (line: String?, jpegOnly: String?) {
+        guard !files.isEmpty else { return (nil, nil) }
+        let sizes = WirelessSizeGuess(listed: photos, remembered: speedMemory.sizes(camera))
+        let rate = plannedBytesPerSecond
+        let all = WirelessImportPlanText.cost(of: files, sizes: sizes, bytesPerSecond: rate)
+        var jpegLine: String?
+        if let jpegs = WirelessImportPlanText.jpegOnly(of: files) {
+            let cost = WirelessImportPlanText.cost(of: jpegs, sizes: sizes, bytesPerSecond: rate)
+            jpegLine = WirelessImportPlanText.jpegOnlyLine(all: all, jpegOnly: cost)
+        }
+        return (WirelessImportPlanText.line(all), jpegLine)
+    }
+
+    /// While the filter limits Import to one kind: what stays on the camera.
+    var importLimitedLine: String? {
+        guard !isSelecting, let kind = filter.kind else { return nil }
+        // Counted in files: under the JPEG filter, a pair's RAW is what stays.
+        return WirelessImportPlanText.limitedLine(kind: kind, left: newPhotos.count - importCandidates.count)
     }
 
     /// Not downloaded and rejected in Cull earlier (still downloadable by selecting them).
@@ -241,7 +312,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
         appendLog("Joining \"\(credentials.ssid)\" from the camera's QR code (\(credentials.format))")
         connectTask = Task {
             self.setStage("Joining \"\(credentials.ssid)\"…")
-            let result = await HotspotJoiner.join(ssid: credentials.ssid, passphrase: credentials.password.isEmpty ? nil : credentials.password)
+            let result = await self.joinCameraWiFi(ssid: credentials.ssid, passphrase: credentials.password.isEmpty ? nil : credentials.password)
             if Task.isCancelled { return }
             self.setStage(nil)
             if case .failed(let reason) = result {
@@ -298,8 +369,20 @@ final class CameraBrowserViewModel: AutoTransferHost {
                 self.failureMayBeLocalNetwork = CameraError.mayBeLocalNetworkPermission(error)
                 self.connection = .failed(message)
                 self.stopBatteryRefresh()
+                // Joined but the camera never answered: leave its network.
+                self.networkKeeper.release(camera: self.camera, event: .connectFailed,
+                                           transferRunning: self.isDownloading || self.autoTransfer.isRunning)
             }
         }
+    }
+
+    /// Joins the camera's Wi-Fi through CameraNetworkKeeper: an old configuration for the name is
+    /// dropped first, a joined network is remembered (to forget it later), a failed one forgotten.
+    private func joinCameraWiFi(ssid: String, passphrase: String?, isOnNetwork: (@MainActor () -> Bool)? = nil) async -> HotspotJoinResult {
+        networkKeeper.prepareJoin(ssid: ssid)
+        let result = await HotspotJoiner.join(ssid: ssid, passphrase: passphrase, isOnNetwork: isOnNetwork)
+        networkKeeper.joinFinished(ssid: ssid, camera: camera, result: result, transferRunning: isDownloading)
+        return result
     }
 
     private func makeClient(baseURL: URL) -> CameraClient {
@@ -320,30 +403,25 @@ final class CameraBrowserViewModel: AutoTransferHost {
     }
 
     private func prepareRicohOverBluetooth(baseURL: URL) async throws -> CameraClient {
-        setStage("Waking the camera's Wi-Fi over Bluetooth…")
-        let credentials = try await RicohBLE.shared.wakeWiFi()
-        guard let passphrase = credentials.passphrase else {
-            throw RicohConnectError.manualJoinRequired(
-                ssid: credentials.ssid, passphrase: nil,
-                reason: "The Wi-Fi password could not be read over Bluetooth (it may be encrypted). Use the password shown in the camera's Wi-Fi information screen.")
-        }
-        setStage("Joining \"\(credentials.ssid)\"…")
-        var result = await HotspotJoiner.join(ssid: credentials.ssid, passphrase: passphrase)
-        if case .failed(let reason) = result {
-            // The camera's access point is sometimes not ready for the first join: wait and retry once.
-            appendLog("First Wi-Fi join failed (\(reason)); retrying in 15 s")
-            setStage("Waiting for the camera's Wi-Fi to come up…")
-            try await Task.sleep(nanoseconds: 15_000_000_000)
-            setStage("Joining \"\(credentials.ssid)\" again…")
-            result = await HotspotJoiner.join(ssid: credentials.ssid, passphrase: passphrase)
-        }
-        if case .failed(let reason) = result {
-            appendLog("Automatic join failed: \(reason)")
-            throw RicohConnectError.manualJoinRequired(ssid: credentials.ssid, passphrase: passphrase, reason: reason)
-        }
         let newClient = makeClient(baseURL: baseURL)
-        setStage("Waiting for the camera to answer…")
-        try await newClient.waitUntilReachable(timeout: 20)
+        let host = baseURL.host ?? ""
+        // iOS may report success without joining: the join counts once this device has an address on
+        // the camera's network (checked only for a numeric camera address).
+        var isOnNetwork: (@MainActor () -> Bool)?
+        if NetworkInterfaces.isIPv4(host) {
+            isOnNetwork = { NetworkInterfaces.hasWiFiAddress(onNetworkOf: host, in: NetworkInterfaces.ipv4Addresses()) }
+        }
+        let check = isOnNetwork
+        let wake: () async throws -> (ssid: String, passphrase: String?) = { try await RicohBLE.shared.wakeWiFi() }
+        let join: (String, String) async -> HotspotJoinResult = { ssid, passphrase in
+            await self.joinCameraWiFi(ssid: ssid, passphrase: passphrase, isOnNetwork: check)
+        }
+        let reach: () async throws -> Void = { try await newClient.waitUntilReachable(timeout: 20) }
+        let sleep: (TimeInterval) async throws -> Void = { try await Task.sleep(nanoseconds: UInt64($0 * 1_000_000_000)) }
+        let progress: (String) -> Void = { [weak self] text in self?.setStage(text) }
+        let log: (String) -> Void = { [weak self] text in self?.appendLog(text) }
+        let steps = RicohWiFiConnect(wake: wake, join: join, reach: reach, sleep: sleep, progress: progress, log: log)
+        try await steps.run()
         return newClient
     }
 
@@ -374,14 +452,14 @@ final class CameraBrowserViewModel: AutoTransferHost {
         }
         djiApprovalPending = false
         setStage("Joining \"\(credentials.ssid)\"…")
-        var result = await HotspotJoiner.join(ssid: credentials.ssid, passphrase: credentials.password)
+        var result = await joinCameraWiFi(ssid: credentials.ssid, passphrase: credentials.password)
         if case .failed(let reason) = result {
             // The access point can take a while to appear; the second attempt usually works (osmo-sync).
             appendLog("First Wi-Fi join failed (\(reason)); retrying in 8 s")
             setStage("Waiting for the camera's Wi-Fi to come up…")
             try await Task.sleep(nanoseconds: 8_000_000_000)
             setStage("Joining \"\(credentials.ssid)\" again…")
-            result = await HotspotJoiner.join(ssid: credentials.ssid, passphrase: credentials.password)
+            result = await joinCameraWiFi(ssid: credentials.ssid, passphrase: credentials.password)
         }
         if case .failed(let reason) = result {
             appendLog("Automatic join failed: \(reason)")
@@ -530,6 +608,8 @@ final class CameraBrowserViewModel: AutoTransferHost {
         djiApprovalPending = false
         djiWake?.finish(reason: "disconnected")
         djiWake = nil
+        // Auto-Transfer may still be using the camera: it forgets the network when it ends.
+        networkKeeper.release(camera: camera, event: .disconnected, transferRunning: autoTransfer.isRunning)
         let isRicoh = camera == .ricoh
         Task {
             if let finishing { await finishing.finishSession() }
@@ -582,16 +662,22 @@ final class CameraBrowserViewModel: AutoTransferHost {
         guard let baseURL = AppDefaults.baseURL(for: camera) else {
             throw CameraError.invalidBaseURL("Settings")
         }
-        if camera == .djiAction6 {
-            return DJIIdentityStore.isMediaPaired()
-                ? try await prepareDJIOverBluetooth(baseURL: baseURL)
-                : try await prepareDJIDirect(baseURL: baseURL)
-        }
         let client: CameraClient
-        if camera == .ricoh && RicohBLE.shared.isPaired {
-            client = try await prepareRicohOverBluetooth(baseURL: baseURL)
-        } else {
-            client = try await prepareDirect(baseURL: baseURL)
+        do {
+            if camera == .djiAction6 {
+                return DJIIdentityStore.isMediaPaired()
+                    ? try await prepareDJIOverBluetooth(baseURL: baseURL)
+                    : try await prepareDJIDirect(baseURL: baseURL)
+            }
+            if camera == .ricoh && RicohBLE.shared.isPaired {
+                client = try await prepareRicohOverBluetooth(baseURL: baseURL)
+            } else {
+                client = try await prepareDirect(baseURL: baseURL)
+            }
+        } catch {
+            // Auto-Transfer could not use the camera: leave its network unless the page is connected.
+            networkKeeper.release(camera: camera, event: .sessionEnded, transferRunning: isDownloading, stillConnected: isConnected)
+            throw error
         }
         if camera.route == .olympusWiFi {
             let model = try await client.deviceInfo().model
@@ -625,6 +711,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
             await finishing.finishSession()
             if camera == .ricoh { await RicohBLE.shared.stopWiFi() }
         }
+        networkKeeper.release(camera: camera, event: .sessionEnded, transferRunning: isDownloading, stillConnected: isConnected)
     }
 
     func autoTransferDidSave(_ photo: RemotePhoto) {
@@ -708,7 +795,43 @@ final class CameraBrowserViewModel: AutoTransferHost {
     /// Downloads everything new; files downloaded before but not in Photos yet are finished from
     /// this app's copies first (never skipped, never downloaded twice).
     func downloadAllNew() {
-        startDownloads(newPhotos)
+        startDownloads(importCandidates)
+    }
+
+    // MARK: Time left
+
+    /// The app left or came back to the screen: time in the background does not count for the speed.
+    func setDownloadInForeground(_ active: Bool) {
+        guard isDownloading, downloadEstimate != nil else { return }
+        if active { downloadEstimate?.resume(at: Date()) } else { downloadEstimate?.pause(at: Date()) }
+        publishTimeLeft()
+    }
+
+    private func estimateProgress(file id: String, fraction: Double) {
+        downloadEstimate?.progress(file: id, fraction: fraction, at: Date())
+        publishTimeLeft()
+    }
+
+    private func estimateFinished(file id: String, bytes: Double) {
+        downloadEstimate?.finished(file: id, bytes: bytes, at: Date())
+        publishTimeLeft()
+    }
+
+    private func publishTimeLeft() {
+        let text = downloadEstimate?.text
+        if text != timeLeftText { timeLeftText = text }
+    }
+
+    /// The download ended: keep its speed for the next estimate (this session and this camera model).
+    private func endEstimate() {
+        estimateTicker?.cancel()
+        estimateTicker = nil
+        if let estimate = downloadEstimate {
+            if let rate = estimate.measuredRate { sessionBytesPerSecond = rate }
+            speedMemory.remember(camera, bytesPerSecond: estimate.measuredRate, sizes: estimate.sizes.downloadedAverage)
+        }
+        downloadEstimate = nil
+        timeLeftText = nil
     }
 
     func cancelDownloads() {
@@ -747,7 +870,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
                 let items = WirelessResume.items(wanted: wanted, new: self.newPhotos)
                 self.appendLog("Continuing the paused download: \(PhotosWording.items(items.count)) still to do.")
                 if !items.isEmpty || self.pendingCount > 0 {
-                    self.startDownloads(items)
+                    self.startDownloads(items, continuing: true)
                     self.backgroundNotice = WirelessDownloadWording.continued
                 } else {
                     self.resumeIDs = []
@@ -761,16 +884,24 @@ final class CameraBrowserViewModel: AutoTransferHost {
         }
     }
 
-    private func startDownloads(_ items: [RemotePhoto]) {
+    private func startDownloads(_ items: [RemotePhoto], continuing: Bool = false) {
         let hasPending = pendingCount > 0
         guard !isDownloading, !isFinishingPending, !autoTransfer.isRunning, let client, !items.isEmpty || hasPending else { return }
         isDownloading = true
         KeepAwake.begin(.wirelessDownload)
-        totalCount = items.count
-        completedCount = 0
+        let camera = self.camera
+        let plan = WirelessDestination.plan(for: camera)
+        let units = WirelessUnit.group(items)
+        photoProgress.start(photos: units.count, continuing: continuing)
+        totalCount = photoProgress.total
+        completedCount = photoProgress.done
         currentFileProgress = 0
         currentFileName = nil
-        downloadErrors = []
+        // A continued import keeps what the paused part found.
+        if !continuing {
+            downloadErrors = []
+            downloadNotes = []
+        }
         statusMessage = nil
         lastSession = nil
         lastSessionVideosAdded = false
@@ -779,13 +910,22 @@ final class CameraBrowserViewModel: AutoTransferHost {
         pausedForBackground = false
         resumeIDs = Set(items.map(\.id))
 
-        let camera = self.camera
-        let plan = WirelessDestination.plan(for: camera)
-        let units = WirelessUnit.group(items)
         let transfer = self.transfer
         // Until iOS ends the background time, a locked phone keeps downloading; then it pauses cleanly.
         downloadBackground.begin(name: "CameraTransfer.\(camera.rawValue).download",
                                  title: "Downloading from \(camera.shortName)", subtitle: PhotosWording.items(items.count))
+        downloadEstimate = WirelessDownloadEstimate(files: items, listed: photos, remembered: speedMemory.sizes(camera))
+        if UIApplication.shared.applicationState != .active { downloadEstimate?.pause(at: Date()) }
+        timeLeftText = downloadEstimate?.text
+        // Now and then without progress too, so a stalled camera does not leave a figure counting down.
+        estimateTicker = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                guard let self, !Task.isCancelled else { return }
+                self.downloadEstimate?.tick(at: Date())
+                self.publishTimeLeft()
+            }
+        }
 
         downloadTask = Task {
             if hasPending { self.progressVerb = "Adding earlier downloads to Photos" }
@@ -797,10 +937,13 @@ final class CameraBrowserViewModel: AutoTransferHost {
                             Task { @MainActor in
                                 guard let self else { return }
                                 self.currentFileProgress = fraction
+                                self.estimateProgress(file: photo.id, fraction: fraction)
                                 self.downloadBackground.report(done: self.completedCount, total: self.totalCount,
                                                                fileFraction: fraction, subtitle: self.currentFileName)
                             }
                         })
+                        let size = (try? FileManager.default.attributesOfItem(atPath: destination.path)[.size] as? NSNumber)?.doubleValue ?? 0
+                        await MainActor.run { self.estimateFinished(file: photo.id, bytes: size) }
                     } catch {
                         // iOS left the camera's Wi-Fi while the app was in the background: pause (the
                         // file stays new on the camera) instead of failing every remaining file.
@@ -819,22 +962,37 @@ final class CameraBrowserViewModel: AutoTransferHost {
                     self.progressVerb = WirelessDestination.progressVerb(destination: plan.destination, goesToPhotos: plan.goesToPhotos(unit))
                 },
                 didFinish: { unit, result in
+                    // A pair whose RAW check is still to come is in Photos: not a problem (checked when
+                    // the download ends).
+                    if let row = WirelessProblemWording.row(result) { self.downloadErrors.append(row) }
                     switch result.outcome {
-                    case .downloadFailed(let reason):
-                        self.downloadErrors.append("\(result.name): \(reason)")
-                    case .waitingForPhotos(let reason):
-                        self.downloadErrors.append("\(result.name): downloaded, but not in Photos yet (kept in this app): \(reason)")
                     case .inPhotos, .keptInApp:
                         for file in unit.files { self.selection.remove(file.id) }
-                    case .cancelled:
+                    case .waitingForPhotos where result.isRAWCheckPending:
+                        for file in unit.files { self.selection.remove(file.id) }
+                    case .downloadFailed, .waitingForPhotos, .cancelled:
                         break
                     }
+                    self.downloadEstimate?.dropped(files: unit.files.map(\.id), at: Date())
                     if let note = result.note { self.downloadErrors.append(note) }
                     self.refreshDeliveryState()
-                    self.completedCount += unit.files.count
+                    if result.outcome != .cancelled { self.photoProgress.finishedOne() }
+                    self.completedCount = self.photoProgress.done
                     self.currentFileProgress = 0
                     LiveActivityKeepAwake.report(.wirelessDownload, done: self.completedCount, total: self.totalCount, phase: self.currentFileName)
                 })
+            self.endEstimate()
+            // The end-of-download RAW check: a pair it could not confirm says why; one it could not
+            // run yet is a note, not a problem.
+            for result in session.results where result.isPair {
+                if case .waitingForPhotos = result.outcome, !result.isRAWCheckPending,
+                   let row = WirelessProblemWording.row(result), !self.downloadErrors.contains(row) {
+                    self.downloadErrors.append(row)
+                }
+            }
+            if let note = WirelessProblemWording.checkLater(pairs: session.results.filter(\.isRAWCheckPending).count) {
+                self.downloadNotes = [note]
+            }
             let paused = self.pausedForBackground && session.cancelled
             if !paused { self.pausedForBackground = false }
             session.pausedForBackground = paused

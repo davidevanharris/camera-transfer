@@ -340,12 +340,11 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             return mask.value(atX: x, y: y) > 0.5 && mask.value(atX: x - dx, y: y) > 0.5 && mask.value(atX: x + dx, y: y) > 0.5
                 && mask.value(atX: x, y: y - dy) > 0.5 && mask.value(atX: x, y: y + dy) > 0.5
         }
-        let measured = EdgeAcuity.measure(frame, inside: inside, cells: focus.gridCells)
-        let noise = EdgeAcuity.flattestNoise(FocusMeasure.downsample2(frame), cells: focus.gridCells)
-        let elsewhere = MissedFocus.crispestElsewhere(measured.cells, subject: box, noiseSigma: noise, config: focus)
-        return SubjectFocusMeasure(subject: measured.subject?.acuity, elsewhere: elsewhere?.acuity,
-                                   elsewhereBox: elsewhere.map { MissedFocus.cellBox($0.index, cells: focus.gridCells) },
-                                   creature: creature, frameCreature: frameCreature)
+        // The subject counts only with enough structure to judge (MissedFocus.subjectAcuity).
+        var measure = MissedFocus.measure(frame, inside: inside, box: box, config: focus)
+        measure.creature = creature
+        measure.frameCreature = frameCreature
+        return measure
     }
 
     // MARK: Head region

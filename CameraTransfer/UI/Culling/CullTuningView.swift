@@ -21,6 +21,9 @@ struct CullTuningView: View {
     @AppStorage(ResponsivenessSetting.key) private var showResponsiveness = false
     /// Settings › Advanced › Diagnostics: the lab and experimental sections are shown only with it on.
     @AppStorage(DiagnosticsSetting.key) private var diagnostics = false
+    @AppStorage(SubjectQualitySetting.key) private var subjectQualityModel = false
+    /// Whether a subject quality model is in this build (the switch is hidden without one).
+    private let subjectQualityModelBundled = SubjectQualitySetting.isShown()
 
     var body: some View {
         NavigationStack {
@@ -141,6 +144,13 @@ struct CullTuningView: View {
                     } footer: {
                         Text("Adds \"Group composite\" to a burst's menu: faces from other frames of the burst are blended onto the best frame and saved as a new photo named \"Composite of N frames\". Originals are never changed. It refuses when the frames cannot be aligned or the faces matched confidently. Not tested on many real bursts yet.")
                     }
+                    if subjectQualityModelBundled {
+                        Section {
+                            Toggle(SubjectQualitySetting.title, isOn: $subjectQualityModel)
+                        } footer: {
+                            Text(SubjectQualitySetting.footer)
+                        }
+                    }
                 }
                 Section {
                     NavigationLink {
@@ -190,6 +200,7 @@ struct CullTuningView: View {
                         showSingles = false
                         stackOption = FocusStackOption.keepAll.rawValue
                         experimentalComposite = false
+                        subjectQualityModel = false
                         similarWindow = 60
                         similarThreshold = 0.3
                         wingBlurIntentional = true
@@ -246,7 +257,9 @@ struct CullSettingsSection: View {
                 CullAnalysisCache.shared.clear()
                 CullMetadataCache.shared.clear()
                 CullPhotosResourceCache.shared.clear()
-                message = "Analysis cache cleared. Frames are analyzed again next time."
+                // Best Photos' finished days (checkmarks and saved picks) go too: they came from this analysis.
+                BestDayStore.shared.clear()
+                message = "Analysis cache cleared. Frames are analyzed again next time, and Best Photos forgets its finished days."
             }
             Button("Forget All Keep and Reject Decisions…", role: .destructive) {
                 decisionCount = CullDecisionStore.shared.count

@@ -79,8 +79,8 @@ final class BestOfDayModel {
     @ObservationIgnored private var gazeTask: Task<Void, Never>?
     @ObservationIgnored private var videoIndex: [CullContentID: Int] = [:]
     @ObservationIgnored private var rankAgain = false
-    /// Stop was tapped: videos are not started afterwards.
-    @ObservationIgnored private var stoppedByUser = false
+    /// Stop was tapped: videos are not started afterwards. Read by the day queue (BestDaysRunner).
+    @ObservationIgnored private(set) var stoppedByUser = false
     @ObservationIgnored private var rankedAt = 0
     @ObservationIgnored private var videoNotOnDevice = 0
     @ObservationIgnored private var videoBackgroundWork: BackgroundWork?
