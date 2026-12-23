@@ -59,8 +59,8 @@ enum LearnSamples {
         }
         var coach = LearnCoachStore.State()
         if coached, let drill = LearnCoach.drill("freeze-birds") {
-            // Started on day 12 of the sample; the "before" is every photo up to then.
-            let started = sampleStart.addingTimeInterval(12 * 86_400)
+            // Started on day 28 of the sample; the "before" is every photo up to then.
+            let started = sampleStart.addingTimeInterval(28 * 86_400)
             let key = LearnTimeline.dayKey(started)
             let before = drill.metric.counts(LearnTimeline.sum(profile, camera: omCamera.key) { $0 < key })
             coach.focus = LearnFocus(drillID: drill.id, cameraKey: omCamera.key, cameraName: omCamera.name, started: started,
@@ -69,7 +69,7 @@ enum LearnSamples {
         }
         let model = LearnModel(sampleProfile: profile, manuals: library.manuals(), library: library,
                                answers: sampleAnswers(complete: true), coach: coach)
-        model.now = { sampleStart.addingTimeInterval(21 * 86_400) }
+        model.now = { sampleStart.addingTimeInterval(41 * 86_400) }
         return (model, manual)
     }
 
@@ -104,11 +104,11 @@ enum LearnSamples {
         var time = start
         for index in 0..<900 {
             var shot = LearnShot(ref: sampleRefs[index % sampleRefs.count], camera: omCamera)
-            // 45 photos a day over 20 days, in bursts of 24 at 10 per second.
-            let day = index / 45
-            let within = index % 45
+            // 22 or so photos a day over 41 days, in bursts at 10 per second.
+            let day = index / 22
+            let within = index % 22
             time = start.addingTimeInterval(Double(day) * 86_400 + 7 * 3600 + Double(within / 24) * 400 + Double(within % 24) * 0.1)
-            let improved = day >= 12
+            let improved = day >= 28
             shot.date = time
             shot.localHour = [7, 8, 9, 11, 12, 13, 16, 17][index % 8]
             let focals: [Double] = [150, 200, 300, 300]

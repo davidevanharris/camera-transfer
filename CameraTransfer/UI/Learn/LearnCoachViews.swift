@@ -31,12 +31,14 @@ enum LearnCoachWording {
         }
     }
 
-    static func trendLabel(_ trend: LearnSkillTrend.Trend) -> String {
-        switch trend {
+    static func trendLabel(_ trend: LearnSkillTrend) -> String {
+        switch trend.trend {
         case .improving: return "Improving"
         case .steady: return "Steady"
         case .slipping: return "Slipping"
-        case .notEnough: return "Not enough photos yet"
+        case .notEnough:
+            if trend.metric == nil { return "Not tracked" }
+            return trend.recent == nil ? "Not enough photos yet" : "Nothing earlier to compare yet"
         }
     }
 }
@@ -187,7 +189,7 @@ struct LearnSkillsMap: View {
                         .frame(minWidth: 28)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
-                        Text("\(trend.topic.title) · \(LearnCoachWording.trendLabel(trend.trend))")
+                        Text("\(trend.topic.title) · \(LearnCoachWording.trendLabel(trend))")
                             .font(.subheadline.weight(.semibold))
                         Text(LearnCoachWording.trendText(trend))
                             .font(.footnote)
@@ -312,8 +314,10 @@ struct LearnQuizView: View {
                     Text("\(position + 1)")
                         .font(.subheadline.weight(.bold).monospacedDigit())
                         .foregroundStyle(.white)
-                        .frame(width: 28, height: 28)
-                        .background(Color.accentColor, in: Circle())
+                        .padding(Spacing.xs)
+                        .frame(minWidth: 28, minHeight: 28)
+                        .background(Color.accentColor, in: Capsule())
+                        .accessibilityLabel("Choice \(position + 1)")
                 } else if isOn {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor).font(.title3)
                 }
