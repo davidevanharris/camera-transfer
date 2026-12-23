@@ -80,6 +80,9 @@ struct LearnManualReader: View {
                 failed = true
                 return
             }
+            // Web links are taken out of the copy on screen (the file is not changed): nothing in a manual
+            // can open a web page. Links to other pages of the manual stay.
+            LearnPDFLinks.removeWebLinks(from: loaded)
             bookmarks = library.manual(manual.id)?.bookmarks ?? manual.bookmarks
             let start = min(library.manual(manual.id)?.lastPage ?? manual.lastPage, loaded.pageCount - 1)
             document = loaded
@@ -152,7 +155,7 @@ struct LearnPDFView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> PDFView {
-        let view = PDFView()
+        let view = LearnOfflinePDFView()
         view.autoScales = true
         view.displayMode = .singlePageContinuous
         view.displayDirection = .vertical
@@ -195,7 +198,45 @@ struct LearnPDFView: UIViewRepresentable {
 
         /// Links to other pages of the manual work as usual (PDFKit handles them before asking); a link to
         /// a web address is ignored, so nothing opens outside the app.
-        func pdfViewWillClick(onLink sender: PDFView, with url: URL) {}
+        func pdfViewWillClick(onLink sender: PDFView, with url: URL) {
+            // Deliberately empty: PDFKit's default here opens the address outside the app.
+        }
+    }
+}
+
+/// PDFKit's view without the text-selection items that leave the app or go online (Look Up, Search Web,
+/// Translate, Share, Speak): only Copy and Select All remain.
+final class LearnOfflinePDFView: PDFView {
+    static let allowedActions: Set<String> = ["copy:", "selectAll:"]
+
+    override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+        guard Self.allowedActions.contains(NSStringFromSelector(action)) else { return false }
+        return super.canPerformAction(action, withSender: sender)
+    }
+
+    override func buildMenu(with builder: UIMenuBuilder) {
+        super.buildMenu(with: builder)
+        for menu: UIMenu.Identifier in [.lookup, .learn, .share, .speech, .replace, .spelling] {
+            builder.remove(menu: menu)
+        }
+    }
+}
+
+/// Web links in a manual on screen.
+enum LearnPDFLinks {
+    /// Removes every link annotation that points outside the document (a URL action or a URL), and returns how
+    /// many were removed. Links to pages of the same document are kept.
+    @discardableResult
+    static func removeWebLinks(from document: PDFDocument) -> Int {
+        var removed = 0
+        for index in 0..<document.pageCount {
+            guard let page = document.page(at: index) else { continue }
+            for annotation in page.annotations where annotation.url != nil || annotation.action is PDFActionURL {
+                page.removeAnnotation(annotation)
+                removed += 1
+            }
+        }
+        return removed
     }
 }
 
