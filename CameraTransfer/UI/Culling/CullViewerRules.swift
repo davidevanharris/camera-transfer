@@ -55,6 +55,24 @@ enum CullViewerRules {
         return shared * shownLongEdge / referenceLongEdge
     }
 
+    /// A full-size photo is shown only for the frame it was loaded for: a load that finishes after the
+    /// review moved on (another frame, another burst) is dropped, and the previous burst's photo is never
+    /// shown for the next burst's frame.
+    /// Burst Review opening a burst (`burst`, with `frames`): the frame to show, or nil to stay on
+    /// `current`. Stays only when it is the same burst regrouped (it holds the burst shown before) and
+    /// `current` is still in it; any other burst starts at its best frame, never on a frame of the burst left.
+    static func frameOnOpening(burst: CullContentID, frames: [CullContentID], best: CullContentID,
+                               previousBurst: CullContentID?, current: CullContentID?) -> CullContentID? {
+        let sameBurstRegrouped = previousBurst.map { frames.contains($0) } ?? false
+        if sameBurstRegrouped, let current, frames.contains(current) { return nil }
+        return frames.contains(best) ? best : frames.first
+    }
+
+    static func imageForShownFrame(loadedFor: CullContentID?, shown: CullContentID?) -> Bool {
+        guard let loadedFor, let shown else { return false }
+        return loadedFor == shown
+    }
+
     static func longEdge(_ size: CGSize?) -> CGFloat? {
         size.map { max($0.width, $0.height) }
     }
