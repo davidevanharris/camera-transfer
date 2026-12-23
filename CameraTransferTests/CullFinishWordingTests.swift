@@ -132,6 +132,36 @@ final class CullFinishWordingTests: XCTestCase {
         XCTAssertEqual(CullFinishWording.copyTitle(kept: 2), "Copy 2 Kept Photos to This App")
     }
 
+    // MARK: Review sources (Similar Photos)
+
+    func testSourceTotalsCountEveryDecision() {
+        let totals = CullFinishWording.sourceTotals([.keep, .reject, .reject, .undecided, .keep, .undecided, .undecided])
+        XCTAssertEqual(totals, CullFinishWording.SourceTotals(kept: 2, rejected: 2, notReviewed: 3))
+        XCTAssertEqual(CullFinishWording.sourceTotals([]), CullFinishWording.SourceTotals())
+    }
+
+    func testSourceFinishIsDisabledUntilSomethingIsMarked() {
+        let none = CullFinishWording.sourceTotals([.undecided, .undecided])
+        XCTAssertEqual(CullFinishWording.buttonState(kept: none.kept, rejected: none.rejected), .disabled)
+        XCTAssertTrue(CullFinishWording.isEmpty(kept: none.kept, rejected: none.rejected))
+        let some = CullFinishWording.sourceTotals([.keep, .undecided])
+        XCTAssertEqual(CullFinishWording.buttonState(kept: some.kept, rejected: some.rejected), .prominent)
+    }
+
+    func testSourceWordingNeverPromisesADelete() {
+        XCTAssertEqual(CullFinishWording.sourceLead(rejected: 3), "Add your rejects to an album in Photos.")
+        XCTAssertEqual(CullFinishWording.sourceLead(rejected: 0), "You rejected no photos, so there is nothing to add to an album.")
+        XCTAssertTrue(CullFinishWording.sourceUntouched.hasSuffix("Nothing is deleted."))
+        for text in [CullFinishWording.sourceEmptyMessage, CullFinishWording.sourceLead(rejected: 1), CullFinishWording.sourceLead(rejected: 0)] {
+            XCTAssertFalse(text.lowercased().contains("delete"), text)
+        }
+    }
+
+    func testSourceAddTitleNamesTheAlbum() {
+        XCTAssertEqual(CullFinishWording.addRejectsTitle(rejected: 1, album: "Review Album"), "Add 1 Reject to \u{201C}Review Album\u{201D}")
+        XCTAssertEqual(CullFinishWording.addRejectsTitle(rejected: 1_204, album: "Review Album"), "Add 1,204 Rejects to \u{201C}Review Album\u{201D}")
+    }
+
     // MARK: Camera chooser card
 
     func testTheCameraHeadline() {

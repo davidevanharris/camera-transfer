@@ -118,4 +118,12 @@ final class CullViewerRulesTests: XCTestCase {
         XCTAssertEqual(CullViewerRules.scale(0.5, referenceLongEdge: nil, shownLongEdge: 2048), 0.5, "no reference: as is")
         XCTAssertEqual(CullViewerRules.longEdge(CGSize(width: 4000, height: 6000)), 6000)
     }
+
+    /// Review F7: Quick Review's badges keep clear of the Nearby, Crop and Edit buttons at the top right.
+    func testBadgesKeepClearOfTheEditButtons() {
+        XCTAssertEqual(CullViewerRules.editButtonsReserve(canEdit: false, hasNearby: false), 0, "no buttons: no gap")
+        XCTAssertEqual(CullViewerRules.editButtonsReserve(canEdit: false, hasNearby: true), 52)
+        XCTAssertEqual(CullViewerRules.editButtonsReserve(canEdit: true, hasNearby: false), 104)
+        XCTAssertEqual(CullViewerRules.editButtonsReserve(canEdit: true, hasNearby: true), 156)
+    }
 }

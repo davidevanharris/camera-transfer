@@ -67,9 +67,13 @@ struct CullSourceReviewView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Button("Finish\u{2026}") { showFinish = true }
+            // Same rule as Cull's Finish: greyed out (with a hint that says why) until something is marked.
+            let state = finishState
+            Button(CullFinishWording.buttonTitle) { showFinish = true }
                 .font(.headline)
                 .frame(minHeight: 44)
+                .disabled(state == .disabled)
+                .accessibilityHint(CullFinishWording.accessibilityHint(state))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
@@ -188,9 +192,11 @@ struct CullSourceReviewView: View {
                 Button("Previous Group") { move(-1) }
                     .disabled(groupIndex == 0)
                 Spacer()
-                Button(groupIndex + 1 < groupIDs.count ? "Next Group" : "Finish\u{2026}") {
-                    if groupIndex + 1 < groupIDs.count { move(1) } else { showFinish = true }
+                let isLast = groupIndex + 1 >= groupIDs.count
+                Button(isLast ? CullFinishWording.buttonTitle : "Next Group") {
+                    if isLast { showFinish = true } else { move(1) }
                 }
+                .disabled(isLast && finishState == .disabled)
             }
             .font(.subheadline.weight(.semibold))
             .frame(minHeight: 44)
@@ -210,42 +216,69 @@ struct CullSourceReviewView: View {
         .tint(tint)
     }
 
-    /// After the last group: the source's own final actions (never a delete).
+    /// Kept, rejected and not reviewed across every group (re-read after each decision).
+    private var totals: CullFinishWording.SourceTotals {
+        let _ = revision
+        return CullFinishWording.sourceTotals(groupIDs.flatMap { source.reviewItems(inGroup: $0) }.map(source.reviewDecision(for:)))
+    }
+
+    private var finishState: CullFinishWording.ButtonState {
+        let totals = totals
+        return CullFinishWording.buttonState(kept: totals.kept, rejected: totals.rejected)
+    }
+
+    /// The source's own final actions (never a delete), worded like Cull's Finish sheet: what it is for, the
+    /// counts, and only the rows that apply.
     private var finishSheet: some View {
-        NavigationStack {
-            List {
-                Section {
-                    ForEach(Array(source.reviewFinalActions.enumerated()), id: \.offset) { _, action in
-                        Button {
-                            source.performReviewFinalAction(action)
-                            showFinish = false
-                            if case .notNow = action { dismiss() }
-                            revision += 1
-                        } label: {
-                            Text(title(action))
+        let totals = totals
+        return NavigationStack {
+            Group {
+                if CullFinishWording.isEmpty(kept: totals.kept, rejected: totals.rejected) {
+                    ContentUnavailableView(CullFinishWording.emptyTitle, systemImage: "checkmark.circle",
+                                           description: Text(CullFinishWording.sourceEmptyMessage))
+                } else {
+                    List {
+                        Section {
+                            Text(CullFinishWording.sourceLead(rejected: totals.rejected))
                                 .font(.headline)
-                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            Text(CullFinishWording.countsLine(kept: totals.kept, rejected: totals.rejected,
+                                                              notReviewed: totals.notReviewed))
+                                .monospacedDigit()
+                            Text(CullFinishWording.sourceUntouched)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        Section {
+                            ForEach(Array(source.reviewFinalActions.enumerated()), id: \.offset) { _, action in
+                                Button {
+                                    source.performReviewFinalAction(action)
+                                    showFinish = false
+                                    if case .notNow = action { dismiss() }
+                                    revision += 1
+                                } label: {
+                                    Text(title(action))
+                                        .font(.headline)
+                                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                }
+                            }
                         }
                     }
-                } footer: {
-                    Text("Keep and Reject are decisions in this app. Adding to an album changes album membership in Photos. Nothing is deleted.")
                 }
             }
-            .navigationTitle("Finish Review")
+            .navigationTitle(CullFinishWording.sheetTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { showFinish = false } label: { Image(systemName: "xmark") }
-                        .accessibilityLabel("Close")
+                    CloseButton { showFinish = false }
                 }
             }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
     }
 
     private func title(_ action: LTReviewFinalAction) -> String {
         switch action {
-        case .addRejectedToAlbum(let count, let album): return "Add \(count) to \u{201C}\(album)\u{201D}"
+        case .addRejectedToAlbum(let count, let album): return CullFinishWording.addRejectsTitle(rejected: count, album: album)
         case .notNow: return "Not Now"
         }
     }

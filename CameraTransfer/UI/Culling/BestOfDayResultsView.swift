@@ -791,6 +791,90 @@ struct BestOfDayViewer: View {
     @State private var nearby: NearbyPhotosTarget?
 
     private var list: [BestSuggestion] { model.visible.filter { $0.kind == .photo } }
+
+    /// The counter, the photo's actions, Share and the heart. Compact folds Nearby, Crop and Edit into one
+    /// Photo Actions menu, where the three buttons do not fit (as in Full Screen).
+    private func topBarRow(id: CullContentID, index: Int?, compact: Bool) -> some View {
+        HStack(spacing: 8) {
+            if let counter = BestViewerPaging.counter(index: index, count: list.count) {
+                Text(counter)
+                    .font(.footnote)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize()
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .overPhotoBackground(Capsule())
+                    .foregroundStyle(.white)
+            }
+            Spacer(minLength: 8)
+            if compact {
+                photoActionsMenu(id: id)
+            } else {
+                CullEditButtons(source: session.editSource(for: id), nearby: session.item(id)?.assetIdentifier,
+                                showNearby: { nearby = $0 }) { editing = $0 }
+            }
+            if session.item(id) != nil {
+                Button {
+                    BestPhotoShare.share(model, id)
+                } label: {
+                    Image(systemName: BestPhotoShare.symbol)
+                        .font(.body.weight(.semibold))
+                        .frame(width: 44, height: 44)
+                        .overPhotoBackground(Circle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.white)
+                .accessibilityLabel("Share")
+            }
+            BestHeartButton(model: model, id: id, size: 44)
+        }
+    }
+
+    private struct PhotoActionsKey: Equatable {
+        let id: CullContentID
+        let canEdit: Bool
+        let nearby: String?
+    }
+
+    /// Nearby, Crop and Edit in one menu.
+    @ViewBuilder
+    private func photoActionsMenu(id: CullContentID) -> some View {
+        let source = session.editSource(for: id)
+        let asset = session.item(id)?.assetIdentifier
+        if source != nil || asset != nil {
+            StableMenu(key: PhotoActionsKey(id: id, canEdit: source != nil, nearby: asset)) {
+                if let asset {
+                    Button {
+                        presentAfterMenu { nearby = NearbyPhotosTarget(assetIdentifier: asset) }
+                    } label: {
+                        Label("Photos Near This One", systemImage: "photo.on.rectangle.angled")
+                    }
+                }
+                if let source {
+                    Button {
+                        presentAfterMenu { editing = CullEditRequest(source: source, section: .geometry) }
+                    } label: {
+                        Label("Crop", systemImage: "crop")
+                    }
+                    Button {
+                        presentAfterMenu { editing = CullEditRequest(source: source) }
+                    } label: {
+                        Label("Edit", systemImage: "slider.horizontal.3")
+                    }
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 44, height: 44)
+                    .overPhotoBackground(Circle())
+                    .foregroundStyle(.white)
+            }
+            .equatable()
+            .accessibilityLabel("Photo Actions")
+        }
+    }
     private var session: CullSessionModel { model.session }
 
     /// The photo on screen: the one chosen, or (when it left the list) the one that took its place.
@@ -852,36 +936,14 @@ struct BestOfDayViewer: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            // Close at the top right, as in Full Screen.
+            // Close at the top right, as in Full Screen. Close stays outside the rows that fold, so it is
+            // never pushed off a narrow phone at large text sizes.
             HStack(spacing: 8) {
-                if let counter = BestViewerPaging.counter(index: index, count: list.count) {
-                    Text(counter)
-                        .font(.footnote)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .fixedSize()
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .overPhotoBackground(Capsule())
-                        .foregroundStyle(.white)
+                ViewThatFits(in: .horizontal) {
+                    topBarRow(id: id, index: index, compact: false)
+                    topBarRow(id: id, index: index, compact: true)
                 }
-                Spacer(minLength: 0)
-                CullEditButtons(source: session.editSource(for: id), nearby: session.item(id)?.assetIdentifier,
-                                showNearby: { nearby = $0 }) { editing = $0 }
-                if session.item(id) != nil {
-                    Button {
-                        BestPhotoShare.share(model, id)
-                    } label: {
-                        Image(systemName: BestPhotoShare.symbol)
-                            .font(.body.weight(.semibold))
-                            .frame(width: 44, height: 44)
-                            .overPhotoBackground(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.white)
-                    .accessibilityLabel("Share")
-                }
-                BestHeartButton(model: model, id: id, size: 44)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 Button(action: onClose) {
                     Image(systemName: "xmark")
                         .font(.body.weight(.semibold))
