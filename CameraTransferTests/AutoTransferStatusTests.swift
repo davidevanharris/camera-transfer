@@ -295,3 +295,35 @@ final class CameraWiFiJoinRetryTests: XCTestCase {
         XCTAssertFalse(ShellAccessoryPolicy.showsInSlot(.importList, onTab: .importer))
     }
 }
+
+/// After the merge with the network keeper and the one-request join: no automatic retry anywhere.
+@MainActor
+final class CameraWiFiJoinMergeTests: XCTestCase {
+    private final class FakeHotspots: HotspotConfigurationRemoving {
+        var removed: [String] = []
+        func removeConfiguration(forSSID ssid: String) { removed.append(ssid) }
+    }
+
+    func testOnlyASilentPendingRefusalIsAskedAgainOnce() {
+        XCTAssertTrue(CameraWiFiJoinGate.asksAgain(afterFailure: HotspotJoiner.pendingReason, attempt: 1))
+        XCTAssertFalse(CameraWiFiJoinGate.asksAgain(afterFailure: HotspotJoiner.pendingReason, attempt: 2))
+        XCTAssertFalse(CameraWiFiJoinGate.asksAgain(afterFailure: "Unable to join the network.", attempt: 1))
+        XCTAssertFalse(CameraWiFiJoinGate.asksAgain(afterFailure: "", attempt: 1))
+    }
+
+    func testEnteringTheNoRetryStateForgetsTheCamerasNetwork() {
+        let suite = "merge-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let fake = FakeHotspots()
+        let keeper = CameraNetworkKeeper(manager: fake, defaults: defaults)
+        let model = CameraBrowserViewModel(camera: .olympus)
+        model.networkKeeper = keeper
+        keeper.prepareJoin(ssid: "CAM-TEST")
+        keeper.joinFinished(ssid: "CAM-TEST", camera: .olympus, result: .joined, transferRunning: false)
+        fake.removed = []
+        model.autoTransferCouldNotReachCamera()
+        XCTAssertTrue(model.joinFailedUntilAsked)
+        XCTAssertEqual(fake.removed, ["CAM-TEST"])
+    }
+}

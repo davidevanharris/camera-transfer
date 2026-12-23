@@ -77,6 +77,12 @@ enum CameraWiFiJoinGate {
         return mayAskByItself(declined: declined, trigger: trigger)
     }
 
+    /// Within one tap: ask iOS to join again only after a failure iOS showed no alert for (`pending`),
+    /// and at most `maxRequests` requests. Every other failure waits for the person's Try Again.
+    static func asksAgain(afterFailure reason: String, attempt: Int, maxRequests: Int = 2) -> Bool {
+        HotspotJoiner.isSilentFailure(reason) && attempt < maxRequests
+    }
+
     /// The camera row and card after a failed join: quiet, with one button.
     static let failedMessage = "Couldn\u{2019}t join the camera\u{2019}s Wi-Fi."
     static let tryAgain = "Try Again"

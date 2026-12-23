@@ -441,7 +441,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
 
     // MARK: DJI (experimental Wi-Fi path)
 
-    /// BLE pairing and wake, Wi-Fi credentials, join (one retry), then the datalink.
+    /// BLE pairing and wake, Wi-Fi credentials, one join request (again only after a silent `pending`), then the datalink.
     private func prepareDJIOverBluetooth(baseURL: URL) async throws -> CameraClient {
         djiWake?.finish(reason: "starting a new connection")
         if DJIRemoteController.shared.phase == .connected {
@@ -465,15 +465,17 @@ final class CameraBrowserViewModel: AutoTransferHost {
             throw error
         }
         djiApprovalPending = false
-        setStage("Joining \"\(credentials.ssid)\"…")
-        var result = await joinCameraWiFi(ssid: credentials.ssid, passphrase: credentials.password)
-        if case .failed(let reason) = result {
-            // The access point can take a while to appear; the second attempt usually works (osmo-sync).
-            appendLog("First Wi-Fi join failed (\(reason)); retrying in 8 s")
+        // One join request per tap, as for the Ricoh: a failed join can raise iOS's own "Unable to join"
+        // alert, so only a request iOS turned down without trying (`pending`) is asked again.
+        var result = HotspotJoinResult.failed("")
+        for attempt in 1...2 {
+            setStage("Joining \"\(credentials.ssid)\"…")
+            result = await joinCameraWiFi(ssid: credentials.ssid, passphrase: credentials.password)
+            guard case .failed(let reason) = result else { break }
+            appendLog("Wi-Fi join request \(attempt) failed: \(reason)")
+            guard CameraWiFiJoinGate.asksAgain(afterFailure: reason, attempt: attempt) else { break }
             setStage("Waiting for the camera's Wi-Fi to come up…")
             try await Task.sleep(nanoseconds: 8_000_000_000)
-            setStage("Joining \"\(credentials.ssid)\" again…")
-            result = await joinCameraWiFi(ssid: credentials.ssid, passphrase: credentials.password)
         }
         if case .failed(let reason) = result {
             appendLog("Automatic join failed: \(reason)")
@@ -756,9 +758,11 @@ final class CameraBrowserViewModel: AutoTransferHost {
             self.clearStaleFailure()
             self.autoTransfer.start(trigger: label)
         }
-        // Still running (winding down for the background): it is on the camera's Wi-Fi already and
-        // goes on. The others' Wi-Fi was joined by the person in iOS Settings: nothing to ask.
-        guard autoTransferJoinsWiFi && !autoTransfer.isRunning else { return start() }
+        // The others' Wi-Fi was joined by the person in iOS Settings: nothing to ask.
+        guard autoTransferJoinsWiFi else { return start() }
+        // Still winding down for the background: let it end. A new run would join the Wi-Fi again, so
+        // it goes through the question like any other (no join without a tap).
+        guard !autoTransfer.isRunning else { return }
         // Never joins the camera's Wi-Fi silently: asks (unless turned off and nothing seems in use),
         // and after "Not Now" waits for the person or the camera's next switch-on.
         // After a failed join: not again until the person taps (each failure shows an iOS alert, and that
@@ -850,6 +854,11 @@ final class CameraBrowserViewModel: AutoTransferHost {
 
     func autoTransferCouldNotReachCamera() {
         joinFailedUntilAsked = true
+        // Joined but the camera never answered (a failed join was forgotten already): leave its network
+        // now, unless the person's own connection is using it.
+        if !isConnected {
+            networkKeeper.release(camera: camera, event: .connectFailed, transferRunning: isDownloading)
+        }
         appendLog("Auto-Transfer could not reach the camera: no new attempt until you tap Try Again.")
     }
 
