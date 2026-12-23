@@ -184,6 +184,13 @@ enum SampleScreen: String, CaseIterable {
     /// The Wildlife Log while reading photos, and with no photos in the dates.
     case wildlifeReading = "wildlife-reading"
     case wildlifeNone = "wildlife-none"
+    // Learn (UI/Learn/LearnSamples.swift): made-up profile and a generated manual.
+    case learn
+    case learnTip = "learn-tip"
+    case learnSkills = "learn-skills"
+    case learnProfile = "learn-profile"
+    case learnReader = "learn-reader"
+    case learnEmpty = "learn-empty"
 }
 
 enum SampleMode {
@@ -448,6 +455,8 @@ enum SampleData {
             LateChangeSamples.prepare(app, screen: screen)
         case .wildlifeReading, .wildlifeNone:
             app.selectedTab = .cull
+        case .learn, .learnTip, .learnSkills, .learnProfile, .learnReader, .learnEmpty:
+            app.selectedTab = .onDevice
         }
         return app
     }
@@ -767,6 +776,8 @@ struct SampleScreenHost: View {
             PolishSamples.view(screen, app: app)
         case .importReportWhatHappened, .importInProgressAwayEnd, .importRecentNeedsYou, .wildlifeReading, .wildlifeNone:
             LateChangeSamples.view(screen, app: app)
+        case .learn, .learnTip, .learnSkills, .learnProfile, .learnReader, .learnEmpty:
+            LearnSamples.view(screen)
         default:
             RootView(app: app)
         }

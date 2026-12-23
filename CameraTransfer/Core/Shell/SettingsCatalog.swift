@@ -32,7 +32,7 @@ struct SettingsEntry: Identifiable, Equatable, Sendable {
 /// Settings pages a search result can open (mirrors `SettingsRoute` without the UI).
 enum SettingsPage: String, Sendable {
     case privacy, photoSafety, photosAccess, rawPairing, culling, sonyReceiver, downloadHistory
-    case diagnostics, firmware, supportedCameras, advanced, privacyOffline, autoTransfer, importDefaults
+    case diagnostics, firmware, supportedCameras, advanced, privacyOffline, autoTransfer, importDefaults, learn
 }
 
 enum SettingsCatalog {
@@ -87,6 +87,10 @@ enum SettingsCatalog {
         SettingsEntry(id: "supportedCameras", title: "Cameras",
                       explanation: "Which cameras work, and how each one connects.",
                       group: .cameras, place: .page(.supportedCameras), keywords: ["ricoh", "om system", "dji", "sony", "compatibility", "tested"]),
+        SettingsEntry(id: "learn", title: "Learn",
+                      explanation: "Tips from your own photos, and the camera manuals you add.",
+                      group: .cameras, place: .page(.learn),
+                      keywords: ["tips", "manual", "pdf", "education", "skills", "profile", "teach", "guide"]),
         SettingsEntry(id: whatsNew, title: "What's New",
                       explanation: "What changed in this version, and what is not yet checked on real hardware.",
                       group: .cameras, place: .inline, keywords: ["release notes", "version", "update", "changes"]),
