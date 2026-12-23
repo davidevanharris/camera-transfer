@@ -71,13 +71,23 @@ struct LearnProfileView: View {
     var body: some View {
         CardScroll {
             if model.cameras.count > 1 {
-                Picker("Camera", selection: Binding(get: { selected?.camera.key ?? "" }, set: { cameraKey = $0 })) {
-                    ForEach(model.cameras) { camera in
-                        Text(camera.camera.name).tag(camera.camera.key)
+                // A menu whose label wraps (a menu-style Picker is cut off at large text sizes).
+                Menu {
+                    Picker("Camera", selection: Binding(get: { selected?.camera.key ?? "" }, set: { cameraKey = $0 })) {
+                        ForEach(model.cameras) { camera in
+                            Text(camera.camera.name).tag(camera.camera.key)
+                        }
                     }
+                } label: {
+                    HStack(spacing: Spacing.s) {
+                        Text(selected?.camera.name ?? "Camera")
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+                    }
+                    .frame(minHeight: HitTarget.minimum)
                 }
-                .pickerStyle(.menu)
-                .frame(minHeight: HitTarget.minimum)
+                .accessibilityLabel("Camera: \(selected?.camera.name ?? "")")
             }
             if let profile = selected {
                 facts(profile)

@@ -11,6 +11,7 @@ struct LearnTipCard: View {
     var openManual: ((LearnManual, String?) -> Void)?
     var feedback: ((LearnFeedback.Verdict) -> Void)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
@@ -34,11 +35,14 @@ struct LearnTipCard: View {
 
     private var header: some View {
         HStack(alignment: .top, spacing: Spacing.m) {
-            Image(systemName: LearnTipStyle.symbol(tip))
-                .font(.title3)
-                .foregroundStyle(LearnTipStyle.tint(tip))
-                .frame(width: 28)
-                .accessibilityHidden(true)
+            // At accessibility sizes the symbol leaves the text its whole width.
+            if !typeSize.isAccessibilitySize {
+                Image(systemName: LearnTipStyle.symbol(tip))
+                    .font(.title3)
+                    .foregroundStyle(LearnTipStyle.tint(tip))
+                    .frame(width: 28)
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(tip.title)
                     .font(.headline)

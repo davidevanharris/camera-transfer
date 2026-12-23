@@ -170,10 +170,9 @@ struct LearnHomeView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if model.hasPhotos, model.photosAllowed, model.unreadInLibrary > 0 {
+                if model.hasPhotos, model.photosAllowed, model.unreadInLibrary > 0, !model.isSample {
                     Button(LearnWording.readMoreButton) { model.read() }
                         .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
-                        .disabled(model.isSample)
                 }
             }
             if !model.photosAllowed {

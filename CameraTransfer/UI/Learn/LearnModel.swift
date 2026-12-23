@@ -76,7 +76,7 @@ final class LearnModel {
             let relay = Task { [weak self] in
                 for await value in updates { self?.progress = value }
             }
-            let result = await LearnScanner.run(store: store) { sink.yield($0) }
+            let result = await LearnScanner.run(store: store, progress: { sink.yield($0) })
             sink.finish()
             await relay.value
             guard let self else { return }

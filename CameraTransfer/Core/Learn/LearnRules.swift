@@ -108,6 +108,9 @@ private func stabilisationNote(_ p: LearnCameraProfile) -> String {
 // MARK: - The rules
 
 enum LearnRules {
+    /// Cameras whose aperture can be set (phones and action cameras have a fixed one).
+    static let adjustableAperture: Set<LearnCameraFamily> = [.omSystem, .ricohGR, .sony, .other]
+
     static let all: [LearnRule] = motion + exposure + focus + composition + light + features
 
     static func rule(_ id: String) -> LearnRule? { all.first { $0.id == id } }
@@ -397,6 +400,7 @@ enum LearnRules {
         LearnRule(
             id: "exposure.alwaysWideOpen", topic: .exposure, kind: .feature,
             title: "Always at the widest aperture", minSample: 50,
+            families: LearnRules.adjustableAperture,
             measure: { p in
                 let n = p[.fastLens]
                 let rate = share(p[.fastLensWideOpen], n)
@@ -411,6 +415,7 @@ enum LearnRules {
         LearnRule(
             id: "exposure.openUpInDim", topic: .exposure, kind: .feature,
             title: "Not opening the aperture in dim light", minSample: 20,
+            families: LearnRules.adjustableAperture,
             measure: { p in
                 let n = p[.fastLens]
                 let count = p[.dimFastLensStoppedDown]
