@@ -108,15 +108,21 @@ final class LeaveAppPolicyTests: XCTestCase {
         helper.report(done: 2, total: 4, fileFraction: 0.5, subtitle: nil)
         XCTAssertEqual(handle.progress.last?.0, 6_250)
 
-        // The system ends the task while the app is in the background: pause cleanly, never success.
+        // The system ends the task while the app is in the background: pause cleanly. It says paused,
+        // never done (the bar is not filled) and never failed (completed with success: false would
+        // make iOS show "Task failed").
         submission.expired(handle)
         XCTAssertEqual(paused, 1)
         XCTAssertFalse(helper.continuedTaskActive)
-        XCTAssertFalse(handle.completions.contains(true))
+        XCTAssertEqual(handle.titles.last?.0, "Download paused")
+        XCTAssertEqual(handle.titles.last?.1, "Open the app to continue \u{00B7} 2 of 4")
+        XCTAssertEqual(handle.completions.first, true)
+        XCTAssertFalse(handle.progress.contains { $0.0 >= BackgroundWorkMachine.totalUnits })
         helper.graceEnded()
         XCTAssertEqual(paused, 2, "without the task, the grace end pauses again (pausing twice is harmless)")
-        helper.finish(.cancelled)
-        XCTAssertFalse(handle.completions.contains(true))
+        helper.finish(.paused)
+        XCTAssertFalse(handle.progress.contains { $0.0 >= BackgroundWorkMachine.totalUnits })
+        LiveActivityKeepAwake.setHeld(.wirelessDownload, false)
     }
 
     @MainActor

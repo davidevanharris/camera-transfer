@@ -12,7 +12,8 @@ import UserNotifications
 ///   model then pauses on the lost connection instead of failing file after file.
 ///
 /// The download's own Live Activity and activity pill stay with the view model: this job's
-/// `BackgroundWork` reports to neither, so nothing shows twice.
+/// `BackgroundWork` reports to neither. While its continued task holds the download, the Live Activity
+/// is held back (iOS shows its own indicator), so only one shows.
 @MainActor
 final class WirelessDownloadBackground {
     private let grace = BackgroundTaskBox()
@@ -27,6 +28,12 @@ final class WirelessDownloadBackground {
         work?.liveActivity = nil
         grace.onExpire = { [weak self] in self?.graceEnded() }
         work?.onPause = { [weak self] in self?.onPause?() }
+        work?.onSurfaceChange = { surface in
+            LiveActivityKeepAwake.setHeld(.wirelessDownload, surface == .system)
+        }
+        // With a continued task to come, the download's Live Activity waits from the start (KeepAwake
+        // starts the download before this job begins), so it does not flash up and go.
+        if work != nil { LiveActivityKeepAwake.setHeld(.wirelessDownload, true) }
     }
 
     convenience init() {
@@ -41,6 +48,8 @@ final class WirelessDownloadBackground {
         // Keeps `BackgroundCompute.isBackground` current, which the lost-connection pause reads.
         BackgroundCompute.start()
         grace.begin(name)
+        // Held before the work begins, so the Live Activity that `KeepAwake` started goes at once.
+        if work != nil { LiveActivityKeepAwake.setHeld(.wirelessDownload, true) }
         work?.begin(title: title, subtitle: subtitle)
     }
 
@@ -49,7 +58,8 @@ final class WirelessDownloadBackground {
         guard let work, total > 0 else { return }
         let file = fileFraction.isFinite ? min(1, max(0, fileFraction)) : 0
         let fraction = (Double(max(0, min(done, total))) + file) / Double(total)
-        work.report(fraction: fraction, title: "Downloading \(min(done + 1, total)) of \(total)", subtitle: subtitle)
+        work.report(fraction: fraction, title: "Downloading \(min(done + 1, total)) of \(total)", subtitle: subtitle,
+                    done: max(0, min(done, total)), total: total)
     }
 
     func finish(_ outcome: BackgroundWorkOutcome) {

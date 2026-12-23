@@ -133,6 +133,8 @@ final class LibraryToolsModel {
         })
         self.control = control
         if keepAwake { KeepAwake.begin(.libraryTools) }
+        // Its own words on the Lock Screen ("Finding duplicates"), not Cull's ("Analyzing photos").
+        background.customWords = .generic(running: job.verb)
         background.begin(title: job.verb, subtitle: "On this \(DeviceWords.word)")
         Task.detached(priority: .utility) { [self] in
             let outcome: BackgroundWorkOutcome
@@ -157,7 +159,8 @@ final class LibraryToolsModel {
     private func finish<T>(_ outcome: BackgroundWorkOutcome, keepAwake: Bool, value: T?, error: String?,
                            done: @MainActor (T) -> Void, stopped: @MainActor (BackgroundWorkOutcome) -> Void) {
         if keepAwake { KeepAwake.end(.libraryTools) }
-        background.finish(outcome)
+        // A Pause (Resume continues) is paused on the Lock Screen too, not stopped.
+        background.finish(outcome == .cancelled && lastRun != nil ? .paused : outcome)
         job = nil
         progress = nil
         control = nil
@@ -165,7 +168,7 @@ final class LibraryToolsModel {
         switch outcome {
         case .success:
             if let value { done(value) }
-        case .cancelled:
+        case .cancelled, .paused:
             paused = lastRun != nil
             message = paused ? "Paused. What was done so far is kept; Resume continues from there." : "Stopped."
         case .failure:

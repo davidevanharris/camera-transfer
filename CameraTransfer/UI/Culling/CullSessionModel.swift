@@ -506,7 +506,7 @@ final class CullSessionModel {
     func cancelAnalysis() {
         if pausedByYou {
             pausedByYou = false
-            ActivityCenter.shared.finish(.cullAnalysis, status: .stopped, title: "Analysis Stopped", detail: sourceTitle)
+            ActivityCenter.shared.finish(.cullAnalysis, status: .stopped, title: "Analysis stopped", detail: sourceTitle)
         }
         task?.cancel()
         task = nil
@@ -518,7 +518,7 @@ final class CullSessionModel {
             stoppedEarly = true
             appendLog("Analysis stopped by the user (\(progressDone) of \(progressTotal) done; results so far are kept)")
             message = "Analysis stopped. Results so far are kept; open the source again to continue."
-            ActivityCenter.shared.finish(.cullAnalysis, status: .stopped, title: "Analysis Stopped", detail: sourceTitle)
+            ActivityCenter.shared.finish(.cullAnalysis, status: .stopped, title: "Analysis stopped", detail: sourceTitle)
         }
         finishBackgroundWork(.cancelled)
         keepAwake(false)
@@ -541,7 +541,8 @@ final class CullSessionModel {
         backgroundWork = nil
         appendLog("Analysis paused in the background (\(progressDone) of \(progressTotal) done)")
         message = "Analysis paused while the app was in the background; it continues when you return."
-        ActivityCenter.shared.update(.cullAnalysis, title: "Paused", detail: "Continues when you return to the app", status: .paused)
+        ActivityCenter.shared.update(.cullAnalysis, title: JobWords.analysis.paused,
+                                     detail: "Continues when you open the app", status: .paused)
         keepAwake(false)
         regroup()
     }
@@ -556,11 +557,11 @@ final class CullSessionModel {
         phase = .finished
         pausedByYou = true
         endSpeciesProgress()
-        finishBackgroundWork(.cancelled)
+        finishBackgroundWork(.paused)
         keepAwake(false)
         appendLog("Analysis paused (\(progressDone) of \(progressTotal) done)")
         let left = max(0, progressTotal - progressDone)
-        ActivityCenter.shared.update(.cullAnalysis, title: "Paused", detail: "\(left) left to analyze", status: .paused)
+        ActivityCenter.shared.update(.cullAnalysis, title: JobWords.analysis.paused, detail: "\(left.formatted()) left to analyze", status: .paused)
         regroup()
     }
 
@@ -806,7 +807,7 @@ final class CullSessionModel {
     private func finishBackgroundWork(_ outcome: BackgroundWorkOutcome) {
         backgroundWork?.finish(outcome)
         backgroundWork = nil
-        pausedWork?.finish(.cancelled)
+        pausedWork?.finish(outcome == .success ? .cancelled : outcome)
         pausedWork = nil
     }
 

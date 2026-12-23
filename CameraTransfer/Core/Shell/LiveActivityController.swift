@@ -182,29 +182,57 @@ final class ImportLiveActivity {
         }
     }
 
-    /// The work was paused to resume later (the app is in the background).
-    func pause() {
-        setState(.paused, phase: BackgroundPolicy.pausedPhase(done: current?.done ?? 0, total: current?.total ?? 0))
+    /// The words for this activity's states (JobStatusRules); nil = the kind's.
+    var words: JobWords?
+
+    private var resolvedWords: JobWords {
+        if let words { return words }
+        switch kind {
+        case .importing: return .importing
+        case .wireless: return .download
+        case .analysis: return .analysis
+        case .pairing: return .pairing
+        case .backup: return .backup
+        case .video: return .export
+        case .editing, .other: return .generic(running: current?.title ?? "")
+        }
     }
 
-    /// Ends with the outcome of a `BackgroundWork` job.
+    /// The work was paused to resume later (the app is in the background). Never "failed", never "done".
+    func pause() {
+        guard var progress = current else { return }
+        progress.title = JobStatusRules.title(resolvedWords, .paused)
+        progress.phase = JobStatusRules.openToContinue
+        progress.secondsRemaining = nil
+        progress.state = .paused
+        update(progress)
+    }
+
+    /// Ends with the outcome of a job, in the same words as the system's indicator.
     func finish(_ outcome: BackgroundWorkOutcome) {
         guard var progress = current else { return }
+        let state = JobStatusRules.state(for: outcome)
         progress.secondsRemaining = nil
-        switch outcome {
-        case .success:
+        if state == .finished, progress.total > 0 { progress.done = progress.total }
+        let snapshot = JobSnapshot(state: state, done: progress.total > 0 ? progress.done : nil,
+                                   total: progress.total > 0 ? progress.total : nil, fraction: progress.fraction)
+        let words = resolvedWords
+        progress.title = JobStatusRules.title(words, state)
+        progress.phase = JobStatusRules.liveActivityDetail(words, snapshot)
+        switch state {
+        case .finished:
             progress.state = .done
-            progress.phase = "Finished"
-            if progress.total > 0 { progress.done = progress.total }
             if progress.fraction != nil { progress.fraction = 1 }
-        case .cancelled:
-            progress.state = .stopped
-            progress.phase = "Stopped"
-        case .failure:
-            progress.state = .needsYou
-            progress.phase = "Finished with problems \u{00B7} open the app for details"
+        case .stopped: progress.state = .stopped
+        case .failed: progress.state = .needsYou
+        case .paused, .running: progress.state = .paused
         }
-        end(progress)
+        if state == .paused {
+            progress.phase = JobStatusRules.openToContinue
+            update(progress)
+        } else {
+            end(progress)
+        }
     }
 
     // MARK: Internals
@@ -257,6 +285,7 @@ extension ImportActivityAttributes.Kind {
         .cullingAnalysis: .analysis,
         .verifiedBackup: .backup,
         .storyEdit: .editing,
+        .videoExport: .video,
     ]
 
     init(_ kind: BackgroundWorkKind) {

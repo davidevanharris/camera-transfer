@@ -120,8 +120,9 @@ enum ImportStyle {
     /// What the line under the bar says.
     static func detail(_ context: ActivityViewContext<ImportActivityAttributes>) -> String {
         let state = context.state
+        // The app stopped updating a running activity (iOS suspended it): the work is paused, not failed.
         if context.isStale && !state.state.isFinal {
-            return "Paused \u{00B7} open Photo Super App to continue"
+            return "Open the app to continue"
         }
         if !state.phase.isEmpty { return state.phase }
         if let count = state.countLine { return count }
@@ -138,7 +139,8 @@ struct ImportSymbol: View {
     }
 }
 
-/// Percent while running, otherwise the state ("Done", "Paused").
+/// Percent while running; "Paused" when the app stopped updating a running activity. Otherwise nothing:
+/// the title already says the state ("Analysis paused", "Import finished"), and the line must not crowd it.
 struct ImportTrailingText: View {
     let context: ActivityViewContext<ImportActivityAttributes>
 
@@ -148,8 +150,6 @@ struct ImportTrailingText: View {
             Text(percent).monospacedDigit()
         } else if context.isStale && !state.state.isFinal {
             Text(ImportActivityAttributes.RunState.paused.label)
-        } else {
-            Text(state.state.label)
         }
     }
 }
@@ -214,7 +214,8 @@ struct ImportDetailLine: View {
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: 70, alignment: .trailing)
                     .foregroundStyle(.secondary)
-            } else if let count = context.state.countLine, !ImportStyle.detail(context).contains(count) {
+            } else if context.state.showsCountBesideDetail, let count = context.state.countLine,
+                      !ImportStyle.detail(context).contains(count) {
                 Text(count)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
