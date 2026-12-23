@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import Observation
+import os
 
 /// How long to wait between regroups while the analysis delivers results.
 enum CullRegroupPacing {
@@ -53,6 +54,24 @@ struct CullBurstState: Identifiable, Hashable {
 protocol SpeciesIdentifying: Sendable {
     var isAvailable: Bool { get }
     func evidenceInBackground(_ image: CGImage, subject: NormRect?, kind: SubjectKind?) async -> SpeciesEvidence?
+    /// Lets the model go (memory was short); it loads again at the next pass.
+    func unloadInBackground()
+    /// Prepares and loads the model before a pass: nil when ready, "cancelled", or the line to show.
+    func prepareInBackground() async -> String?
+    func beginPass()
+    func endPass()
+    /// One screen at a time per photo.
+    func claim(_ key: String) -> Bool
+    func release(_ key: String)
+}
+
+extension SpeciesIdentifying {
+    func unloadInBackground() {}
+    func prepareInBackground() async -> String? { nil }
+    func beginPass() {}
+    func endPass() {}
+    func claim(_ key: String) -> Bool { true }
+    func release(_ key: String) {}
 }
 
 extension SpeciesIdentifier: SpeciesIdentifying {}
@@ -130,6 +149,10 @@ final class CullSessionModel {
     private(set) var savedAnalysedCount = 0
     var config: CullConfig = CullPreferences.config()
     var filter: CullFilter = .all
+    /// Inside "Wildlife and plants": one kind or one species only (nil: all of them).
+    var wildlifeNarrow: CullWildlifeNarrow?
+    /// Bursts that are the only ones of their species or genus in this session (species on; see `RareSighting`).
+    private(set) var loneSpeciesBursts: Set<CullContentID> = []
     var message: String?
     var log: [String] = []
     var selectedBurstID: CullContentID?
@@ -186,6 +209,27 @@ final class CullSessionModel {
     /// The species identifier and its setting (replaceable in tests).
     @ObservationIgnored var speciesIdentifier: SpeciesIdentifying = SpeciesIdentifier.shared
     @ObservationIgnored var speciesEnabled: () -> Bool = { SpeciesSettings.isEnabled() }
+    /// Whether the species pass must wait (the Wildlife Log sets it: it waits for other heavy work). Cull's own
+    /// session never waits: its species pass belongs to its own analysis run.
+    @ObservationIgnored var speciesHold: () -> SpeciesRunGate.Hold = { .none }
+    /// Seconds since iOS last warned that memory is short (replaceable in tests).
+    @ObservationIgnored var secondsSinceMemoryWarning: () -> TimeInterval? = { AnalysisMemoryPressure.shared.secondsSinceWarning() }
+    /// Why the last species pass did not start or stopped early (`.none` when it ran to the end or never had to wait).
+    private(set) var speciesHeld: SpeciesRunGate.Hold = .none
+    /// The species model is being prepared or loaded ("Preparing species model…").
+    private(set) var speciesPreparing = false
+    @ObservationIgnored private var speciesIgnoreMemoryOnce = false
+    /// Bursts whose identification failed this session (`releaseFailedSpecies` offers them to a later pass).
+    @ObservationIgnored private var speciesFailed: Set<CullContentID> = []
+    /// What the app may still use before iOS ends it (`os_proc_available_memory`; nil when unknown, as in the Simulator).
+    @ObservationIgnored var availableMemory: () -> UInt64? = {
+        let value = os_proc_available_memory()
+        return value > 0 ? UInt64(value) : nil
+    }
+    /// Heat, Low Power Mode and the app's state, for the species pass (replaceable in tests).
+    @ObservationIgnored var thermalState: () -> ProcessInfo.ThermalState = { ProcessInfo.processInfo.thermalState }
+    @ObservationIgnored var lowPowerMode: () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled }
+    @ObservationIgnored var appInBackground: @MainActor () -> Bool = { UIApplication.shared.applicationState == .background }
     @ObservationIgnored private var backgroundWork: BackgroundWork?
     /// The job's system/Lock Screen link while analysis is paused in the background; reused on resume.
     @ObservationIgnored private var pausedWork: BackgroundWork?
@@ -239,6 +283,15 @@ final class CullSessionModel {
             self.resumeIfPaused()
             return true
         }
+        Self.liveSessions.add(self)
+    }
+
+    /// Every session alive now (weak), so one can tell whether another is analysing (the Wildlife Log waits).
+    private static let liveSessions = NSHashTable<CullSessionModel>.weakObjects()
+
+    /// Whether a session other than this one is reading or analysing photos.
+    var anotherSessionIsRunning: Bool {
+        Self.liveSessions.allObjects.contains { $0 !== self && $0.isRunning }
     }
 
     var hasSession: Bool { source != nil }
@@ -320,6 +373,13 @@ final class CullSessionModel {
 
     func showAllBursts() {
         filter = .all
+        wildlifeNarrow = nil
+    }
+
+    /// The filter's name in the list title and notes ("Birds" when the wildlife filter is narrowed to birds).
+    var filterTitle: String {
+        if effectiveFilter == .wildlifeAndPlants, let wildlifeNarrow { return wildlifeNarrow.title }
+        return effectiveFilter.rawValue
     }
 
     private func singlesSetting() -> Bool {
@@ -376,7 +436,12 @@ final class CullSessionModel {
         case .bursts: return visible.filter { $0.count > 1 }
         case .singles: return showSingles ? visible.filter { $0.count == 1 } : visible
         case .reviewedEarlier: return visible.filter { isReviewedEarlier($0) }
-        case .wildlifeAndPlants: return visible.filter { isWildlifeOrPlant($0) }
+        case .wildlifeAndPlants:
+            return visible.filter { burst in
+                guard isWildlifeOrPlant(burst) else { return false }
+                guard let wildlifeNarrow else { return true }
+                return wildlifeNarrow.matches(kind: wildlifeKind(of: burst), speciesKey: speciesKey(of: burst))
+            }
         }
     }
 
@@ -477,6 +542,7 @@ final class CullSessionModel {
         showSingles = singlesSetting()
         // A new source starts with everything shown, whatever filter the last one was left on.
         filter = .all
+        wildlifeNarrow = nil
         stoppedEarly = false
         history.clear()
         withdrawPostedUndoIfGone()
@@ -579,6 +645,7 @@ final class CullSessionModel {
         guard pausedByYou, source != nil, !isRunning else { return }
         pausedByYou = false
         message = nil
+        releaseFailedSpecies()
         ensureAnalysed()
     }
 
@@ -588,6 +655,7 @@ final class CullSessionModel {
                                             isRunning: isRunning, appIsActive: UIApplication.shared.applicationState != .background) else { return }
         pausedInBackground = false
         message = nil
+        releaseFailedSpecies()
         ensureAnalysed()
     }
 
@@ -622,6 +690,7 @@ final class CullSessionModel {
         pausedInBackground = false
         runGeneration += 1
         speciesTried = []
+        speciesFailed = []
         stoppedEarly = false
         endSpeciesProgress()
         finishBackgroundWork(.cancelled)
@@ -834,7 +903,9 @@ final class CullSessionModel {
         let missing = order.filter { (analyses[$0.id] == nil || staleFrames.contains($0.id)) && failures[$0.id] == nil }
         guard !missing.isEmpty else {
             // Nothing left to measure; species may still be pending (a run that was paused or stopped).
-            guard speciesEnabled(), speciesIdentifier.isAvailable, !speciesTargets().isEmpty else { return false }
+            // A held pass (memory short, other work running) is not started again here, or this would loop.
+            guard speciesEnabled(), speciesIdentifier.isAvailable, !appInBackground(), !speciesTargets(limit: 1).isEmpty,
+                  currentSpeciesHold() == .none else { return false }
             let done = order.count
             task = Task { [weak self] in
                 await self?.analyse([], from: source, alreadyDone: done)
@@ -945,8 +1016,13 @@ final class CullSessionModel {
     /// What a regroup reads, copied now (on the main actor).
     private func regroupInput() -> CullRegroupInput {
         CullRegroupInput(items: scopedItems, analyses: analyses, failed: Set(failures.keys), burstEdits: burstEdits,
-                         config: config, taste: TasteLearner.shared.active, defaultStackOption: CullPreferences.stackOption())
+                         config: config, taste: TasteLearner.shared.active, defaultStackOption: CullPreferences.stackOption(),
+                         useSpecies: speciesKindEvidenceInUse)
     }
+
+    /// Stored species results count as evidence for a burst's kind only with identification on and its model in
+    /// the build (`SpeciesKindRule`).
+    var speciesKindEvidenceInUse: Bool { speciesEnabled() && speciesIdentifier.isAvailable }
 
     /// Groups and ranks from what is known now, here and now (no files are read). For callers that read
     /// `bursts` right after. Any regroup still computing in the background is dropped as stale.
@@ -980,6 +1056,19 @@ final class CullSessionModel {
                                                 visible: Set(visibleBursts.map(\.id)))
         lastRegroupSeconds = seconds
         noteSessionProgress()
+        refreshLoneSpecies()
+    }
+
+    /// Recomputes `loneSpeciesBursts` from the stored species results (nothing when identification is off).
+    func refreshLoneSpecies() {
+        guard speciesKindEvidenceInUse else {
+            if !loneSpeciesBursts.isEmpty { loneSpeciesBursts = [] }
+            return
+        }
+        var keys: [CullContentID: String] = [:]
+        for burst in bursts { if let key = speciesKey(of: burst) { keys[burst.id] = key } }
+        let lone = RareSighting.lone(keys)
+        if lone != loneSpeciesBursts { loneSpeciesBursts = lone }
     }
 
     /// Bumped by every regroup request; a background result applies only if it is still the latest.
@@ -1380,9 +1469,7 @@ final class CullSessionModel {
     /// you already decided are left as they are.
     /// What "Accept Suggestions" would change in this burst: how many frames it keeps and rejects.
     func acceptSuggestionsCounts(_ burst: CullBurstState) -> (keep: Int, reject: Int) {
-        let changes = CullBulkDecisions.acceptSuggestions(frameIDs: burst.frameIDs,
-                                                          suggestions: burst.ranks.mapValues(\.suggestion),
-                                                          decisions: decisions)
+        let changes = suggestedChanges(burst)
         let keep = changes.values.filter { $0 == .keep }.count
         let reject = changes.values.filter { $0 == .reject }.count
         return (keep, reject)
@@ -1402,9 +1489,17 @@ final class CullSessionModel {
 
     func acceptSuggestions(_ burst: CullBurstState) {
         guard staleFrames.isEmpty || !burst.frameIDs.contains(where: staleFrames.contains) else { return }
-        setDecisions(CullBulkDecisions.acceptSuggestions(frameIDs: burst.frameIDs,
-                                                         suggestions: burst.ranks.mapValues(\.suggestion),
-                                                         decisions: decisions))
+        setDecisions(suggestedChanges(burst))
+    }
+
+    /// What Accept Suggestions changes. The only burst of its species is never rejected whole by a suggestion: its best
+    /// frame is left for the person to decide (`RareSighting.guarded`). The person can still reject it themselves.
+    private func suggestedChanges(_ burst: CullBurstState) -> [CullContentID: CullDecision] {
+        let changes = CullBulkDecisions.acceptSuggestions(frameIDs: burst.frameIDs,
+                                                          suggestions: burst.ranks.mapValues(\.suggestion),
+                                                          decisions: decisions)
+        guard loneSpeciesBursts.contains(burst.id) else { return changes }
+        return RareSighting.guarded(changes, frameIDs: burst.frameIDs, decisions: decisions, best: burst.bestID)
     }
 
     /// What "Reject the Other N" would do in this burst: how many frames you kept yourself and how
@@ -1726,8 +1821,9 @@ extension CullSessionModel {
         return SpeciesSample.line(kind: kind, wildlife: nil, seed: burst.id.rawValue)
     }
 
-    /// The best one or two frames of every animal or plant burst that has no result yet.
-    func speciesTargets() -> [SpeciesTarget] {
+    /// The best one or two frames of every animal or plant burst that has no result yet (`limit`: stop after that many,
+    /// for a cheap "is there any").
+    func speciesTargets(limit: Int = .max) -> [SpeciesTarget] {
         var result: [SpeciesTarget] = []
         for burst in bursts where !speciesTried.contains(burst.id) {
             guard let kind = burst.kind?.kind else { continue }
@@ -1741,42 +1837,154 @@ extension CullSessionModel {
                 guard let frame = item(id), let analysis = analyses[id], !frameIsPerson(analysis, in: burst) else { continue }
                 let box: NormRect? = analysis.subjectMethod == .centre ? nil : analysis.subjectBox
                 result.append(SpeciesTarget(item: frame, box: box, kind: kind, burst: burst.id))
+                if result.count >= limit { return result }
             }
         }
         return result
     }
 
-    /// Identifies the frames from `speciesTargets()` one at a time, off the main actor, and keeps each result with
-    /// the frame's saved analysis. Returns early (results so far are kept) when the run is cancelled or replaced.
+    /// Results are written to `analyses` (one screen update each time) this many at a time.
+    static let speciesWriteBatch = 10
+
+    /// Identifies the frames from `speciesTargets()` one at a time on the identifier's own queue, and keeps each result
+    /// with the frame's saved analysis. Prepares the model first as its own step ("Preparing species model…").
+    /// Stops early (results so far are kept) when the run is cancelled or replaced, the app goes to the background,
+    /// memory is short or the device is hot.
     func identifySpecies(source: CullSource, generation: Int) async {
-        guard speciesEnabled(), speciesIdentifier.isAvailable else { return }
+        guard speciesEnabled(), speciesIdentifier.isAvailable, !appInBackground() else { return }
         let targets = speciesTargets()
-        guard !targets.isEmpty else { return }
+        guard !targets.isEmpty else {
+            speciesHeld = .none
+            return
+        }
+        AnalysisMemoryPressure.shared.startListening()
+        let hold = currentSpeciesHold()
+        speciesIgnoreMemoryOnce = false
+        speciesHeld = hold
+        guard hold == .none else {
+            appendLog("Species identification waits (\(hold))")
+            return
+        }
+        speciesIdentifier.beginPass()
+        defer { speciesIdentifier.endPass() }
+        // First use: unpack, check and compile (once per model version), then load. Its own step, cancellable.
+        speciesPreparing = true
+        let problem = await speciesIdentifier.prepareInBackground()
+        speciesPreparing = false
+        if Task.isCancelled || generation != runGeneration || self.source !== source || problem == "cancelled" { return }
+        if let problem {
+            // Not again in this run (that would loop); the next pass (Try Again, Resume) tries once more.
+            let bursts = Set(targets.map(\.burst))
+            speciesTried.formUnion(bursts)
+            speciesFailed.formUnion(bursts)
+            speciesHeld = .unavailable(problem)
+            appendLog("Species model not ready: \(problem)")
+            return
+        }
+        let passStarted = Date()
         appendLog("Identifying animals and plants in \(targets.count) frames")
         speciesDone = 0
         speciesTotal = targets.count
+        var writes: [(CullItem, SpeciesEvidence)] = []
+        func flush() {
+            guard !writes.isEmpty else { return }
+            for (item, evidence) in writes {
+                guard var analysis = analyses[item.id] else { continue }
+                analysis.species = evidence
+                analyses[item.id] = analysis
+                cache.store(analysis, forKey: item.analysisKey)
+            }
+            writes = []
+            cache.flush()
+        }
         // Whatever happens here (a failure, a slow first start of the model, a stop) only the species lines are
         // affected: the bursts were grouped before this started and are grouped again when it ends.
-        defer { if generation == runGeneration { endSpeciesProgress() } }
+        defer {
+            if generation == runGeneration, self.source === source { flush() }
+            if generation == runGeneration { endSpeciesProgress() }
+        }
         var done = 0
         for target in targets {
             if Task.isCancelled || generation != runGeneration || self.source !== source { return }
+            // In the background nothing more is identified; the rest waits for the next pass.
+            if appInBackground() {
+                appendLog("Species identification stopped: app in the background (\(done) of \(targets.count) done)")
+                break
+            }
+            // Memory was short since this pass started: stop here and let the model go (results so far are kept;
+            // the rest is identified next time).
+            guard SpeciesRunGate.mayContinue(runningFor: Date().timeIntervalSince(passStarted),
+                                             secondsSinceMemoryWarning: secondsSinceMemoryWarning()) else {
+                speciesHeld = .memory
+                speciesIdentifier.unloadInBackground()
+                appendLog("Species identification stopped: memory warning (\(done) of \(targets.count) done)")
+                break
+            }
+            switch SpeciesRunGate.heat(thermalState(), lowPower: lowPowerMode()) {
+            case .stop:
+                speciesHeld = .heat
+                appendLog("Species identification stopped: device hot (\(done) of \(targets.count) done)")
+                return
+            case .slow:
+                try? await Task.sleep(nanoseconds: UInt64(SpeciesRunGate.slowPauseSeconds * 1_000_000_000))
+                if Task.isCancelled || generation != runGeneration || self.source !== source { return }
+            case .go:
+                break
+            }
             speciesTried.insert(target.burst)
             ActivityCenter.shared.update(.cullAnalysis, verb: "Identifying", done: done, total: targets.count, detail: sourceTitle)
             speciesDone = done
             done += 1
+            if done % Self.speciesWriteBatch == 0 { flush() }
+            // Another screen is identifying this photo now: its result reaches the saved analysis.
+            let key = target.item.analysisKey
+            guard speciesIdentifier.claim(key) else { continue }
+            defer { speciesIdentifier.release(key) }
             guard let loaded = try? await source.image(for: target.item, maxPixelSize: 1024, purpose: .analysis) else { continue }
             if Task.isCancelled || generation != runGeneration || self.source !== source {
                 speciesTried.remove(target.burst)
                 return
             }
-            guard let evidence = await speciesIdentifier.evidenceInBackground(loaded.image, subject: target.box, kind: target.kind) else { continue }
-            guard generation == runGeneration, self.source === source, var analysis = analyses[target.item.id] else { continue }
-            analysis.species = evidence
-            analyses[target.item.id] = analysis
-            cache.store(analysis, forKey: target.item.analysisKey)
+            guard let evidence = await speciesIdentifier.evidenceInBackground(loaded.image, subject: target.box, kind: target.kind) else {
+                // The model gave no answer (it failed; "nothing identified" is still a result): try this burst again
+                // in a later pass, not in this one (that could loop).
+                speciesFailed.insert(target.burst)
+                if Task.isCancelled { return }
+                continue
+            }
+            guard generation == runGeneration, self.source === source else { continue }
+            writes.append((target.item, evidence))
         }
-        cache.flush()
+    }
+
+    /// What holds the species pass now: the screen's own rule (`speciesHold`), then a recent memory warning (which
+    /// `ignoreMemoryOnce` skips once: the person tapped Try Again) or too little memory left for the app.
+    func currentSpeciesHold() -> SpeciesRunGate.Hold {
+        let custom = speciesHold()
+        if custom != .none { return custom }
+        if SpeciesRunGate.heat(thermalState(), lowPower: lowPowerMode()) == .stop { return .heat }
+        return SpeciesRunGate.hold(otherAnalysisRunning: false, importRunning: false,
+                                   secondsSinceMemoryWarning: speciesIgnoreMemoryOnce ? nil : secondsSinceMemoryWarning(),
+                                   availableMemory: availableMemory())
+    }
+
+    /// Identifies what is left now, when nothing else runs (the Wildlife Log's Identify Species and Try Again). Bursts
+    /// whose identification failed earlier are tried again. `afterMemoryWarning`: the person asked again after a stop,
+    /// so a recent warning does not hold it once.
+    func identifyRemainingSpecies(afterMemoryWarning: Bool = false) {
+        guard !isRunning else { return }
+        speciesIgnoreMemoryOnce = afterMemoryWarning
+        speciesTried = []
+        speciesFailed = []
+        speciesHeld = .none
+        // The flag is used up by the pass itself (it starts a moment later), or here when nothing starts.
+        if !ensureAnalysed(continuing: false) { speciesIgnoreMemoryOnce = false }
+    }
+
+    /// Bursts whose identification failed in this session get another try in the next pass (Resume, back in front).
+    func releaseFailedSpecies() {
+        speciesTried.subtract(speciesFailed)
+        speciesFailed = []
     }
 
     /// The species pass is not running (any more): the header stops mentioning it.

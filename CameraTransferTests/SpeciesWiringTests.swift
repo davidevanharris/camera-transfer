@@ -235,12 +235,14 @@ final class SpeciesWiringTests: XCTestCase {
 
     // MARK: Settings
 
-    func testSettingsAreOffByDefault() {
+    func testSettingsAreOffByDefaultWithoutTheModelOrOnASmallDevice() {
         let defaults = UserDefaults(suiteName: "species-wiring-\(UUID().uuidString)")!
-        XCTAssertFalse(SpeciesSettings.isEnabled(defaults: defaults))
+        let gib: UInt64 = 1_073_741_824
+        XCTAssertFalse(SpeciesSettings.isEnabled(defaults: defaults, physicalMemory: 8 * gib, modelAvailable: false))
+        XCTAssertFalse(SpeciesSettings.isEnabled(defaults: defaults, physicalMemory: 4 * gib, modelAvailable: true))
         XCTAssertFalse(SpeciesSettings.experimentalBurstHelpers(defaults: defaults))
         defaults.set(true, forKey: SpeciesSettings.enabledKey)
-        XCTAssertTrue(SpeciesSettings.isEnabled(defaults: defaults))
+        XCTAssertTrue(SpeciesSettings.isEnabled(defaults: defaults, physicalMemory: 4 * gib, modelAvailable: true))
         XCTAssertNotEqual(SpeciesSettings.enabledKey, SpeciesSettings.experimentalKey)
         XCTAssertEqual(SpeciesSettings.modelMissingLine, "Species model is not in this build.")
     }
@@ -256,7 +258,7 @@ final class SpeciesWiringTests: XCTestCase {
         let entries = WildlifeLog.entries(bursts)
         let text = WildlifeLog.text(entries, notes: [:])
         XCTAssertTrue(text.contains("Possible mammal; Probably a red fox (Vulpes vulpes)"))
-        XCTAssertTrue(text.hasSuffix("Kinds are estimates and general. Species are estimated on this device and can be wrong."))
+        XCTAssertTrue(text.hasSuffix("Kinds and species are estimated on this device and can be wrong, except names marked as yours."))
         // No species: the old footer, unchanged.
         let plain = WildlifeLog.text(WildlifeLog.entries([burst("b", species: nil)]), notes: [:])
         XCTAssertTrue(plain.hasSuffix("Kinds are estimates and general; species are not identified."))

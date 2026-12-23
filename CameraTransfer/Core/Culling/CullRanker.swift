@@ -170,13 +170,14 @@ enum CullRanker {
                      shots: [CullContentID: CullShotInfo] = [:],
                      intentionalBlur: Set<CullContentID> = [],
                      kindOverride: SubjectKind? = nil,
+                     species: SpeciesEvidence? = nil,
                      taste: TasteModel? = nil,
                      config: CullConfig) -> [CullContentID: FrameRank] {
         var result: [CullContentID: FrameRank] = [:]
         let raw = frameIDs.compactMap { id in analyses[id].map { (id, $0) } }
         // What the burst shows, decided before any head / eye logic; head / eye evidence the kind does not
         // support is removed from the analyses (a dark berry is never an eye).
-        let burstKind = effectiveKind(raw.map { $0.1 }, override: kindOverride)
+        let burstKind = effectiveKind(raw.map { $0.1 }, override: kindOverride, species: species)
         let analysed = raw.map { ($0.0, $0.1.gated(for: burstKind, config: config.kinds)) }
         let kind = burstKind?.kind
         let isScene = kind?.isScene ?? false
@@ -505,10 +506,11 @@ enum CullRanker {
         }
     }
 
-    /// The burst's kind: your "Treat as" choice, else the frames' evidence (nil when no frame has any).
-    static func effectiveKind(_ analyses: [FrameAnalysis], override: SubjectKind?) -> SubjectKindEvidence? {
+    /// The burst's kind: your "Treat as" choice, else the frames' evidence (nil when no frame has any), with the
+    /// burst's stored species result applied (`SpeciesKindRule`; nil when identification is off).
+    static func effectiveKind(_ analyses: [FrameAnalysis], override: SubjectKind?, species: SpeciesEvidence? = nil) -> SubjectKindEvidence? {
         let detected = SubjectKindClassifier.burstKind(analyses.compactMap(\.kind))
-        guard let override else { return detected }
+        guard let override else { return SpeciesKindRule.apply(detected: detected, frames: analyses, species: species) }
         var chosen = SubjectKindEvidence(kind: override, confidence: 1, source: .you)
         if override == .plant {
             chosen.noun = detected?.kind == .plant ? detected?.noun : SubjectKindClassifier.plantNoun(analyses.flatMap { $0.kind?.labels ?? [] })

@@ -76,7 +76,11 @@ final class SpeciesScoringTests: XCTestCase {
         let prediction = try XCTUnwrap(SpeciesClassifier.predict(embedding: both, index: index(), minimumSimilarity: 0))
         XCTAssertEqual(prediction.rank, .genus)
         XCTAssertEqual(prediction.best?.name, "Haliaeetus")
-        XCTAssertEqual(SpeciesWording.text(prediction), "Probably a bird of the genus Haliaeetus")
+        // Both eagles are called "... eagle": the genus gets that plain word.
+        XCTAssertEqual(prediction.groupNoun, "eagle")
+        XCTAssertEqual(SpeciesWording.text(prediction), "Probably a kind of eagle (genus Haliaeetus)")
+        XCTAssertEqual(prediction.lineage[2], "Aves")
+        XCTAssertEqual(prediction.speciesTop.count, 4, "the five likeliest species are kept whatever rank is reported")
     }
 
     func testBetweenFamiliesFallsBackToOrderOrClassAndNeverClaimsSpecies() throws {
@@ -89,8 +93,10 @@ final class SpeciesScoringTests: XCTestCase {
         // The eagles (one order) hold half of the probability, the duck the other half: order or class, never finer.
         XCTAssertTrue(prediction.rank == .order || prediction.rank == .taxClass)
         XCTAssertTrue(["Accipitriformes", "Aves"].contains(prediction.best?.name ?? ""))
+        // Plain words: "a kind of eagle (order ...)", "a bird of the order ..." or just "a bird", never a species.
         let text = SpeciesWording.text(prediction)
-        XCTAssertTrue(text.hasPrefix("Probably a member of the") || text.hasPrefix("Possibly a member of the"))
+        XCTAssertTrue(text.contains("order Accipitriformes") || text.hasSuffix(" a bird"), text)
+        XCTAssertFalse(text.contains("member of"), text)
     }
 
     func testRankWithAnEmptyNameIsSkipped() throws {

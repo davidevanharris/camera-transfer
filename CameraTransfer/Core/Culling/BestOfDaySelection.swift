@@ -17,6 +17,8 @@ import Foundation
 //   `redundancyWeight` × its similarity to the most similar pick so far.
 // - Spread: a small penalty per pick already close in time, and when one camera has more than its share.
 // - Videos: at most `maxVideos`.
+// - Species (BestSpeciesVariety.swift): a photo of a species not yet in that day's list gets a bounded bonus
+//   (`newSpeciesBonus`) while it passes `quotaFloor`. Candidates without species evidence are unaffected.
 // All thresholds are first guesses (heuristics), not learned from data.
 
 /// A person's body found by Vision (human rectangles), frame coordinates, top-left origin.
@@ -66,7 +68,7 @@ struct BestSelection: Sendable {
 }
 
 enum BestSelector {
-    static func select(_ scored: [BestScored], settings: BestOfDaySettings) -> BestSelection {
+    static func select(_ scored: [BestScored], settings: BestOfDaySettings, calendar: Calendar = .current) -> BestSelection {
         let order: (BestScored, BestScored) -> Bool = { lhs, rhs in
             lhs.score != rhs.score ? lhs.score > rhs.score : lhs.id < rhs.id
         }
@@ -138,6 +140,8 @@ enum BestSelector {
                 }
             }
         }
+        // Species already in the list, per day (favorites count).
+        var coveredSpecies = Set(pinned.compactMap { BestSpeciesVariety.dayKey($0.candidate, calendar: calendar) })
         for entry in pinned { absorb(entry) }
 
         var picked = 0
@@ -156,6 +160,9 @@ enum BestSelector {
                 let expected = Double(cameraTotals[camera] ?? 0) / Double(camerasWithPhotos)
                 let current = Double(cameraPicked[camera] ?? 0) / Double(picked)
                 value -= settings.cameraSpreadWeight * max(0, current - expected)
+            }
+            if candidate.species != nil {
+                value += BestSpeciesVariety.bonus(pool[index], covered: coveredSpecies, settings: settings, calendar: calendar)
             }
             return value
         }
@@ -229,6 +236,7 @@ enum BestSelector {
             if pick.candidate.isPeople { people += 1 } else { others += 1 }
             if pick.candidate.kind == .video { videos += 1 }
             if let camera = pick.candidate.camera { cameraPicked[camera, default: 0] += 1 }
+            if let key = BestSpeciesVariety.dayKey(pick.candidate, calendar: calendar) { coveredSpecies.insert(key) }
             absorb(pick)
         }
 

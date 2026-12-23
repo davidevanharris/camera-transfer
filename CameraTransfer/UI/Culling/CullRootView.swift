@@ -568,7 +568,7 @@ struct CullBurstListView: View {
     }
 
     private var burstListTitle: some View {
-        Text(model.effectiveFilter == .all ? "Bursts" : model.effectiveFilter.rawValue)
+        Text(model.effectiveFilter == .all ? "Bursts" : model.filterTitle)
     }
 
     /// With the "Reviewed earlier" filter on: every one of them again, after a confirmation.
@@ -591,7 +591,7 @@ struct CullBurstListView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel("Show: \(model.effectiveFilter.rawValue)")
+        .accessibilityLabel("Show: \(model.filterTitle)")
     }
 
     var body: some View {
@@ -769,7 +769,22 @@ struct CullBurstListView: View {
         }
         .confirmationDialog("Show", isPresented: $showFilterChoices, titleVisibility: .visible) {
             ForEach(model.availableFilters) { filter in
-                Button(filter == model.effectiveFilter ? "\(filter.rawValue) \u{2713}" : filter.rawValue) { model.filter = filter }
+                let current = filter == model.effectiveFilter && (filter != .wildlifeAndPlants || model.wildlifeNarrow == nil)
+                Button(current ? "\(filter.rawValue) \u{2713}" : filter.rawValue) {
+                    model.filter = filter
+                    model.wildlifeNarrow = nil
+                }
+            }
+            // Species on: the wildlife filter narrowed to one kind or one species seen in this cull.
+            if model.availableFilters.contains(.wildlifeAndPlants) {
+                ForEach(model.wildlifeNarrowChoices, id: \.choice) { entry in
+                    let current = model.effectiveFilter == .wildlifeAndPlants && model.wildlifeNarrow == entry.choice
+                    let title = "\(entry.choice.title) (\(entry.count))"
+                    Button(current ? "\(title) \u{2713}" : title) {
+                        model.filter = .wildlifeAndPlants
+                        model.wildlifeNarrow = entry.choice
+                    }
+                }
             }
             Button("Cancel", role: .cancel) {}
         }
@@ -989,7 +1004,7 @@ struct CullProgressHeader: View {
                 }
                 if model.burstsHiddenByFilter > 0,
                    let note = CullScreenWording.filterNote(shown: model.filteredBursts.count, of: model.visibleBursts.count,
-                                                           filter: model.effectiveFilter.rawValue) {
+                                                           filter: model.filterTitle) {
                     Text(note).font(.footnote).foregroundStyle(.secondary)
                     Button(CullScreenWording.showAllBursts) { model.showAllBursts() }
                         .font(.footnote)
@@ -1040,6 +1055,12 @@ struct CullBurstRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                         .accessibilityIdentifier("cull.species")
+                }
+                if let rare = model.rareSightingNote(for: burst) {
+                    Label(rare, systemImage: "star")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                        .accessibilityIdentifier("cull.rareSpecies")
                 }
                 if let stack = burst.stack {
                     Label(stack.evidence == .heuristic ? "Looks like a focus stack · \(stack.count)" : "Focus stack · \(stack.count)",

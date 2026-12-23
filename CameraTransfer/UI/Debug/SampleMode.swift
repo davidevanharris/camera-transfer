@@ -186,6 +186,9 @@ enum SampleScreen: String, CaseIterable {
     /// The Wildlife Log while reading photos, and with no photos in the dates.
     case wildlifeReading = "wildlife-reading"
     case wildlifeNone = "wildlife-none"
+    /// The Wildlife Log with species named (and one named by you), and with identification off (Identify Species).
+    case wildlifeSpecies = "wildlife-species"
+    case wildlifeIdentify = "wildlife-identify"
     // Learn (UI/Learn/LearnSamples.swift): made-up profile and a generated manual.
     case learn
     case learnTip = "learn-tip"
@@ -468,7 +471,7 @@ enum SampleData {
         case .importInProgressAway, .importInProgressAwayEnd, .importRecentNeedsYou, .importReportWhatHappened,
              .cullCheckingSaved, .cullAnalyzingLeft, .cullFailuresRetry:
             LateChangeSamples.prepare(app, screen: screen)
-        case .wildlifeReading, .wildlifeNone, .cullContinue:
+        case .wildlifeReading, .wildlifeNone, .wildlifeSpecies, .wildlifeIdentify, .cullContinue:
             app.selectedTab = .cull
         case .learn, .learnTip, .learnSkills, .learnProfile, .learnReader, .learnEmpty, .learnQuiz, .learnFocus, .learnProgress, .learnRecap:
             app.selectedTab = .onDevice
@@ -791,7 +794,8 @@ struct SampleScreenHost: View {
             ShellSamples.view(screen, app: app)
         case .historyEntryChanges, .historyUnreadableNote:
             PolishSamples.view(screen, app: app)
-        case .importReportWhatHappened, .importInProgressAwayEnd, .importRecentNeedsYou, .wildlifeReading, .wildlifeNone:
+        case .importReportWhatHappened, .importInProgressAwayEnd, .importRecentNeedsYou, .wildlifeReading, .wildlifeNone,
+             .wildlifeSpecies, .wildlifeIdentify:
             LateChangeSamples.view(screen, app: app)
         case .learn, .learnTip, .learnSkills, .learnProfile, .learnReader, .learnEmpty, .learnQuiz, .learnFocus, .learnProgress, .learnRecap:
             LearnSamples.view(screen)

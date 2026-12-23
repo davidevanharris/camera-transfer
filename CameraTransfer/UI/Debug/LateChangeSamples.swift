@@ -49,6 +49,10 @@ enum LateChangeSamples {
             WildlifeLogView(onClose: {}, model: WildlifeLogModel.sample(reading: true))
         case .wildlifeNone:
             WildlifeLogView(onClose: {}, model: WildlifeLogModel.sample(reading: false))
+        case .wildlifeSpecies:
+            WildlifeLogView(onClose: {}, model: WildlifeLogModel.sampleSpecies(on: true))
+        case .wildlifeIdentify:
+            WildlifeLogView(onClose: {}, model: WildlifeLogModel.sampleSpecies(on: false))
         default:
             RootView(app: app)
         }

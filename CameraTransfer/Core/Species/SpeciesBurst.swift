@@ -29,6 +29,21 @@ struct SpeciesEvidence: Codable, Hashable, Sendable {
     var text: String? = nil
     /// Which matrix answered.
     var matrix: SpeciesMatrixKind? = nil
+    /// The seven rank names of the answer's group (kingdom ... species), for the general kind; nil in results saved
+    /// before it was kept.
+    var lineage: [String]? = nil
+    /// The English common name when the answer is a species ("" when the list has none).
+    var common: String? = nil
+    /// The five most likely species (name, common name, probability), for "pick the right one".
+    var candidates: [Candidate]? = nil
+    /// A plain word for the answer's group ("gull"), see `SpeciesPrediction.groupNoun`.
+    var groupNoun: String? = nil
+
+    struct Candidate: Codable, Hashable, Sendable {
+        var name: String
+        var common: String
+        var probability: Double
+    }
 
     /// Int8 per element, as the existing feature print is stored (the vector is unit length).
     static func quantise(_ embedding: [Float]) -> Data {
@@ -36,9 +51,15 @@ struct SpeciesEvidence: Codable, Hashable, Sendable {
     }
 
     static func make(embedding: [Float], answer: SpeciesAnswer, modelTag: String) -> SpeciesEvidence {
-        SpeciesEvidence(embedding: quantise(embedding), rank: answer.prediction.rank, name: answer.prediction.best?.name,
-                        probability: answer.prediction.best?.probability, speciesProbability: answer.prediction.speciesProbability,
-                        model: modelTag, text: SpeciesWording.text(answer.prediction), matrix: answer.matrix)
+        let prediction = answer.prediction
+        return SpeciesEvidence(embedding: quantise(embedding), rank: prediction.rank, name: prediction.best?.name,
+                               probability: prediction.best?.probability, speciesProbability: prediction.speciesProbability,
+                               model: modelTag, text: SpeciesWording.text(prediction), matrix: answer.matrix,
+                               lineage: prediction.lineage.isEmpty ? nil : prediction.lineage,
+                               common: prediction.rank == .species ? prediction.best?.common : nil,
+                               candidates: prediction.speciesTop.isEmpty ? nil
+                                   : prediction.speciesTop.map { Candidate(name: $0.name, common: $0.common, probability: $0.probability) },
+                               groupNoun: prediction.groupNoun)
     }
 }
 

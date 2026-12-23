@@ -54,6 +54,12 @@ struct SpeciesLabel: Hashable, Sendable {
     }
 }
 
+/// Rows of one rank's groups: `ids[row]` in 0..<count.
+struct SpeciesGroups: Sendable {
+    var ids: [Int32]
+    var count: Int
+}
+
 /// The label list and its embedding matrix (row-major, `count` x `dim`, rows unit length).
 struct SpeciesIndex: Sendable {
     var labels: [SpeciesLabel]
@@ -68,7 +74,32 @@ struct SpeciesIndex: Sendable {
     /// (a genus row has no species name, so a "species" answer from it would just be the genus again).
     var finestRank: SpeciesRank = .species
 
+    /// Per rank (kingdom ... genus): an integer group id per row, so higher ranks are summed without string keys.
+    var groups: [SpeciesRank: SpeciesGroups] = [:]
+
     var count: Int { labels.count }
+
+    /// Builds `groups` once (at load).
+    mutating func buildGroups() {
+        for rank in SpeciesRank.allCases where rank < .species { groups[rank] = Self.makeGroups(labels, rank: rank) }
+    }
+
+    static func makeGroups(_ labels: [SpeciesLabel], rank: SpeciesRank) -> SpeciesGroups {
+        var map: [String: Int32] = [:]
+        var ids = [Int32](repeating: 0, count: labels.count)
+        for (i, label) in labels.enumerated() {
+            let key = label.key(upTo: rank)
+            if let id = map[key] {
+                ids[i] = id
+            } else {
+                let id = Int32(map.count)
+                map[key] = id
+                ids[i] = id
+            }
+        }
+        return SpeciesGroups(ids: ids, count: map.count)
+    }
+
     var isConsistent: Bool {
         guard dim > 0, !labels.isEmpty, logitScale > 0 else { return false }
         if let quantized { return quantized.count >= labels.count * dim && rowScales.count == labels.count }
@@ -235,6 +266,14 @@ struct SpeciesPrediction: Hashable, Sendable {
     var speciesProbability: Double
     /// Highest cosine similarity to any row (guards against animals outside the list).
     var bestSimilarity: Float
+    /// The seven rank names of the most likely row (kingdom ... species), for the general kind (bird, mammal ...).
+    var lineage: [String] = []
+    /// The five most likely species rows, whatever rank was reported (for "pick the right one"); empty for a
+    /// genus-only list.
+    var speciesTop: [SpeciesCandidate] = []
+    /// A plain English word for the reported group ("gull" for the genus Larus) when most of its likely species
+    /// share it; nil when they do not, or for a species answer.
+    var groupNoun: String? = nil
 
     var best: SpeciesCandidate? { top.first }
     var certainty: SpeciesCertainty {
@@ -269,23 +308,35 @@ enum SpeciesClassifier {
                 return (i, Double(probabilities[i]), label.name(at: .species).isEmpty ? label.name(at: .genus) : label.name(at: .species), label.common)
             }
         }
-        var sums: [String: (row: Int, p: Double)] = [:]
+        // One integer group per row and rank, built once at load (`SpeciesIndex.buildGroups`): no string keys here.
+        let groups = index.groups[rank] ?? SpeciesIndex.makeGroups(index.labels, rank: rank)
+        var sums = [Double](repeating: 0, count: groups.count)
+        var rows = [Int](repeating: -1, count: groups.count)
         for (i, p) in probabilities.enumerated() {
-            let key = index.labels[i].key(upTo: rank)
-            if let existing = sums[key] {
-                sums[key] = (existing.p >= Double(p) ? existing.row : i, existing.p + Double(p))
-            } else {
-                sums[key] = (i, Double(p))
-            }
+            let g = Int(groups.ids[i])
+            sums[g] += Double(p)
+            // The group's likeliest row stands for it (any row of a group has the same names up to the rank).
+            if rows[g] < 0 || probabilities[rows[g]] < p { rows[g] = i }
         }
-        let ordered = sums.values.sorted { $0.p != $1.p ? $0.p > $1.p : $0.row < $1.row }.prefix(k)
-        return ordered.map { entry in
-            (entry.row, entry.p, index.labels[entry.row].name(at: rank), "")
-        }
+        let ordered = topIndices(sums, k: k)
+        return ordered.map { g in (rows[g], sums[g], index.labels[rows[g]].name(at: rank), "") }
     }
 
+    /// The `k` largest values' indices, largest first (ties: the lower index), without sorting everything.
     static func topIndices(_ values: [Double], k: Int) -> [Int] {
-        values.indices.sorted { values[$0] != values[$1] ? values[$0] > values[$1] : $0 < $1 }.prefix(k).map { $0 }
+        guard k > 0 else { return [] }
+        var top: [Int] = []
+        for i in values.indices {
+            if top.count == k {
+                let last = top[k - 1]
+                if values[i] < values[last] || values[i] == values[last] { continue }
+            }
+            var at = top.count
+            while at > 0, values[top[at - 1]] < values[i] { at -= 1 }
+            top.insert(i, at: at)
+            if top.count > k { top.removeLast() }
+        }
+        return top
     }
 
     /// The finest rank whose best candidate clears its minimum; nothing is reported below the class.
@@ -302,16 +353,74 @@ enum SpeciesClassifier {
         let speciesP = Double(probabilities[bestRow])
         var result = SpeciesPrediction(rank: nil, top: [], kingdom: label.name(at: .kingdom),
                                        taxClass: label.name(at: .taxClass), speciesProbability: speciesP,
-                                       bestSimilarity: bestSimilarity)
+                                       bestSimilarity: bestSimilarity, lineage: label.ranks)
         if minimumSimilarity > 0, bestSimilarity < minimumSimilarity { return result }
+        if index.finestRank == .species {
+            result.speciesTop = ranked(probabilities, index: index, rank: .species, k: k)
+                .map { SpeciesCandidate(name: $0.name, common: $0.common, probability: $0.probability) }
+        }
         for (rank, floor) in minimum where rank <= index.finestRank {
             let candidates = ranked(probabilities, index: index, rank: rank, k: k)
             guard let first = candidates.first, first.probability >= floor, !first.name.isEmpty else { continue }
             result.rank = rank
             result.top = candidates.map { SpeciesCandidate(name: $0.name, common: $0.common, probability: $0.probability) }
+            // The wording's noun (bird, mammal) and the general kind follow the reported group, not a single row.
+            let groupLabel = index.labels[first.row]
+            result.lineage = groupLabel.ranks
+            result.kingdom = groupLabel.name(at: .kingdom)
+            result.taxClass = groupLabel.name(at: .taxClass)
+            if rank < .species, rank >= .order {
+                result.groupNoun = groupNoun(probabilities, index: index, rank: rank, row: first.row)
+            }
             return result
         }
         return result
+    }
+
+    /// Share of a group that must carry one shared last word of the common name before that word names the group
+    /// ("gull" for Larus): this share of its species rows AND of its probability. Counting rows matters: measured on
+    /// Open Images photos, a probability share alone named a group after its one likeliest species ("kestrel" for
+    /// every Falco, "fox" for the fruit bats). First guess; a wrong word is worse than none.
+    static let groupNounShare = 0.6
+
+    /// The last word of the common names inside the group `key` when it carries at least `share` of the group's
+    /// rows and of its probability (rows without a common name count against it). Nil otherwise.
+    static func groupNoun(_ probabilities: [Float], index: SpeciesIndex, rank: SpeciesRank, key: String,
+                          share: Double = groupNounShare) -> String? {
+        guard let row = index.labels.firstIndex(where: { $0.key(upTo: rank) == key }) else { return nil }
+        return groupNoun(probabilities, index: index, rank: rank, row: row, share: share)
+    }
+
+    /// The same for the group of `row`.
+    static func groupNoun(_ probabilities: [Float], index: SpeciesIndex, rank: SpeciesRank, row: Int,
+                          share: Double = groupNounShare) -> String? {
+        guard probabilities.count == index.count, index.labels.indices.contains(row) else { return nil }
+        let groups = index.groups[rank] ?? SpeciesIndex.makeGroups(index.labels, rank: rank)
+        let group = groups.ids[row]
+        var total = 0.0
+        var rows = 0
+        var words: [String: (p: Double, rows: Int)] = [:]
+        for (i, p) in probabilities.enumerated() where groups.ids[i] == group {
+            total += Double(p)
+            rows += 1
+            guard let word = lastWord(index.labels[i].common) else { continue }
+            words[word, default: (0, 0)].p += Double(p)
+            words[word, default: (0, 0)].rows += 1
+        }
+        guard total > 0, rows > 0,
+              let best = words.max(by: { $0.value.rows != $1.value.rows ? $0.value.rows < $1.value.rows : $0.key > $1.key }),
+              Double(best.value.rows) / Double(rows) >= share, best.value.p / total >= share else { return nil }
+        return best.key
+    }
+
+    /// Last words that often name a different animal ("prairie dog", "flying fox", "sea lion"): never used alone.
+    static let ambiguousHeads: Set<String> = ["dog", "fox", "lion", "hog", "pig", "cow", "horse"]
+
+    /// "gull" from "Ring-billed Gull"; nil for an empty name, a word shorter than three letters or an ambiguous one.
+    static func lastWord(_ common: String) -> String? {
+        let words = common.lowercased().split(whereSeparator: { !$0.isLetter && $0 != "'" })
+        guard let last = words.last, last.count >= 3, !ambiguousHeads.contains(String(last)) else { return nil }
+        return String(last)
     }
 }
 
@@ -319,8 +428,9 @@ enum SpeciesClassifier {
 enum SpeciesWording {
     static let footnote = "Estimated from the photo on this device. It can be wrong; confirm or change it."
 
-    /// "Probably a keel-billed toucan (Ramphastos sulfuratus)", "Possibly a member of the family Ramphastidae",
-    /// "Species unclear".
+    /// "Probably a keel-billed toucan (Ramphastos sulfuratus)"; when the species is unsure, the finest group that is
+    /// clear, in plain words where the names allow: "Probably a kind of gull (genus Larus)", "Possibly a bird of the
+    /// family Ramphastidae", "Possibly a bird"; "Species unclear" only when not even the class is clear.
     static func text(_ prediction: SpeciesPrediction) -> String {
         guard let rank = prediction.rank, let best = prediction.best else { return "Species unclear" }
         let lead = prediction.certainty == .probably ? "Probably" : "Possibly"
@@ -328,10 +438,13 @@ enum SpeciesWording {
         case .species:
             if best.common.isEmpty { return "\(lead) \(best.name)" }
             return "\(lead) \(article(for: best.common)) \(best.common) (\(best.name))"
-        case .genus:
-            return "\(lead) \(nounPhrase(prediction)) of the genus \(best.name)"
+        case .genus, .family, .order:
+            if let word = prediction.groupNoun { return "\(lead) a kind of \(word) (\(rank.noun) \(best.name))" }
+            return "\(lead) \(nounPhrase(prediction)) of the \(rank.noun) \(best.name)"
         default:
-            return "\(lead) a member of the \(rank.noun) \(best.name)"
+            let word = noun(kingdom: prediction.kingdom, taxClass: prediction.taxClass)
+            if word == "animal" || word == "organism" { return "\(lead) a member of the \(rank.noun) \(best.name)" }
+            return "\(lead) \(article(for: word)) \(word)"
         }
     }
 
