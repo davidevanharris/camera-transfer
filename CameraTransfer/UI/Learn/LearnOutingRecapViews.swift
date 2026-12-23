@@ -75,7 +75,9 @@ struct LearnOutingRecapCard: View {
                 Button(action: dismiss) {
                     Image(systemName: "xmark")
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        // The label colour itself: `.secondary` inside a button is a faded accent (a dim
+                        // blue that was hard to see on the dark card).
+                        .foregroundStyle(Color(uiColor: .secondaryLabel))
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
