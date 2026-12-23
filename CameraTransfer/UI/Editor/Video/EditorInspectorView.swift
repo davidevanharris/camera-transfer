@@ -420,21 +420,20 @@ struct EditorPictureSection: View {
                 Text("Fit").tag(false)
                 Text("Fill").tag(true)
             }
-            HStack {
+            // All three named, wrapping to a second line when narrow (the vertical flip was an unnamed icon).
+            StoryChipFlow(spacing: Spacing.s) {
                 Button { model.edit("Rotate") { apply(&$0) { $0.transform.quarterTurns = ($0.transform.quarterTurns + 1) % 4 } } } label: {
                     Label("Rotate 90°", systemImage: "rotate.right")
                 }
                 .buttonStyle(.bordered)
                 Button { model.edit("Flip") { apply(&$0) { $0.transform.flipHorizontal.toggle() } } } label: {
-                    Label("Flip", systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right")
+                    Label("Flip Horizontal", systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right")
                 }
                 .buttonStyle(.bordered)
                 Button { model.edit("Flip") { apply(&$0) { $0.transform.flipVertical.toggle() } } } label: {
-                    Label("Flip Vertically", systemImage: "arrow.up.and.down.righttriangle.up.righttriangle.down")
-                        .labelStyle(.iconOnly)
+                    Label("Flip Vertical", systemImage: "arrow.up.and.down.righttriangle.up.righttriangle.down")
                 }
                 .buttonStyle(.bordered)
-                .accessibilityLabel("Flip Vertically")
             }
             .frame(minHeight: 44)
             Menu("Crop to Shape") {
@@ -585,7 +584,8 @@ struct EditorColorSection: View {
             EditorSlider(model: model, title: "Temperature", value: color.temperature, range: -1...1, format: signed) { p, v in apply(&p) { $0.temperature = v } }
             EditorSlider(model: model, title: "Tint", value: color.tint, range: -1...1, format: signed) { p, v in apply(&p) { $0.tint = v } }
         } header: {
-            Text("Color")
+            // Not "Color" again: the sheet itself is called Color.
+            Text("Light and Color")
         }
         Section {
             let names = ["Blacks", "Shadows", "Midtones", "Highlights", "Whites"]
