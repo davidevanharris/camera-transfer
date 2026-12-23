@@ -33,7 +33,8 @@ final class BestDaysRunner {
     @ObservationIgnored private var runToken = UUID()
     @ObservationIgnored private var loaded = false
     @ObservationIgnored private let calendar = Calendar.current
-    private static let writer = DispatchQueue(label: "bestdays.save", qos: .utility)
+    /// Every save, in order (serial). Internal so tests can hold it back.
+    static let writer = DispatchQueue(label: "bestdays.save", qos: .utility)
 
     // Seams for tests (defaults: Apple Photos and the single-day pipeline).
     /// Photos on a day in Apple Photos (images only).
@@ -94,6 +95,21 @@ final class BestDaysRunner {
 
     /// The queue is working through its days now.
     var isActive: Bool { task != nil || queue.running != nil }
+
+    /// Returns once every save asked for so far is on disk (the saves run in order on `writer`). The night's
+    /// Best Photos part waits for this before iOS is told the background task is done.
+    func savesFinished() async {
+        guard persistent else { return }
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            BestDaysRunner.writer.async { done.resume() }
+        }
+    }
+
+    /// Returns once the queue's loop has ended (finished, failed, stopped or waiting); by then what it
+    /// finished is saved.
+    func untilIdle() async {
+        while let task { await task.value }
+    }
 
     func state(of day: BestDayKey) -> BestDayRowState {
         BestDayRowState.of(status: queue.status(of: day), record: records[day], currentCount: counts[day],
@@ -277,6 +293,8 @@ final class BestDaysRunner {
         runToken = token
         task = Task { [weak self] in
             await self?.runQueue()
+            // Not idle until what the loop finished is on disk, so "not active" always means "saved".
+            await self?.savesFinished()
             // A loop stopped and replaced by a new one must not clear the new one.
             if self?.runToken == token { self?.task = nil }
         }
@@ -307,6 +325,8 @@ final class BestDaysRunner {
                     let store = self.store
                     let queue = self.queue
                     BestDaysRunner.writer.async { store.saveRecord(record, queue: queue) }
+                    // The next day starts only once this one is on disk.
+                    await savesFinished()
                 }
             case .failed:
                 queue.fail(day, reason: BestDaysWording.cannotRead)

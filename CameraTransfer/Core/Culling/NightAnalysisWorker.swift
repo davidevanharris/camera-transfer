@@ -303,6 +303,8 @@ struct NightBestPhotosAdapter: NightBestPhotosRunning {
             try? await Task.sleep(nanoseconds: runner.pollNanoseconds)
         }
         let finished = days.filter { (runner.records[$0]?.ranAt ?? .distantPast) >= started }.count
+        // Everything on disk before the night's task is reported done (iOS may suspend the app right after).
+        await runner.savesFinished()
         return (finished, stopped)
     }
 }
