@@ -42,6 +42,7 @@ struct CameraBrowserView: View {
                                       mediaBusy: model.isConnected || model.connection == .connecting || model.autoTransfer.isRunning)
                     }
                 }
+                CameraWiFiJoinPromptCard(model: model, showsFailure: false)
                 // Connected: the photos lead; the connection and auto-transfer are one tap away in the
                 // status line's sheet. Not connected: how to connect is the content.
                 if !model.isConnected {
@@ -54,8 +55,8 @@ struct CameraBrowserView: View {
                     }
                     AutoTransferCard(model: model)
                     setupGuide
-                } else if model.autoTransfer.isRunning {
-                    Banner(kind: .info, message: "Auto-Transfer is using the camera. Stop it to browse and download yourself.")
+                } else {
+                    AutoTransferBanner(model: model)
                 }
                 if model.isConnected {
                     photosSection
@@ -69,6 +70,7 @@ struct CameraBrowserView: View {
         .navigationTitle(model.camera.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
+        .shellHasMainButton()
         .safeAreaInset(edge: .bottom, spacing: 0) {
             bottomBar
         }
@@ -237,9 +239,12 @@ struct CameraBrowserView: View {
             return
         }
         pendingDownload = nil
-        switch kind {
-        case .allNew: model.downloadAllNew()
-        case .selected: model.downloadSelected()
+        // Auto-Transfer, if it runs, stops after its current file first (the banner says so).
+        model.whenCameraIsFree(for: .importPhotos) {
+            switch kind {
+            case .allNew: model.downloadAllNew()
+            case .selected: model.downloadSelected()
+            }
         }
     }
 
@@ -281,7 +286,7 @@ struct CameraBrowserView: View {
                 }
                 if model.camera != .ricoh && model.camera != .djiAction6 {
                     Button { presentAfterMenu { showScanner = true } } label: { Label("Scan the camera's QR code", systemImage: "qrcode.viewfinder") }
-                        .disabled(model.isBusy)
+                        .disabled(model.isDownloading || model.connection == .connecting)
                 }
                 if let openImporter {
                     Button(action: openImporter) { Label("Import from a Card or USB", systemImage: "sdcard") }
@@ -326,7 +331,7 @@ struct CameraBrowserView: View {
                         Label("Scan the Camera's QR Code", systemImage: "qrcode.viewfinder")
                     }
                     .buttonStyle(.dsSecondary)
-                    .disabled(model.isBusy)
+                    .disabled(model.isDownloading || model.connection == .connecting)
                 }
             case .connecting:
                 ProgressRow(title: model.stage ?? "Connecting to the camera…", detail: bluetoothStage)
@@ -364,16 +369,14 @@ struct CameraBrowserView: View {
                         Label("Refresh", systemImage: "arrow.clockwise").labelStyle(.iconOnly)
                     }
                     .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
-                    .disabled(model.isBusy)
+                    .disabled(model.isDownloading)
                     .accessibilityLabel("Refresh")
                     Button("Disconnect") { model.disconnect() }
                         .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
                         .disabled(model.isDownloading)
                 }
             }
-            if model.autoTransfer.isRunning {
-                Banner(kind: .info, message: "Auto-Transfer is using the camera. Stop it to browse and download yourself.")
-            }
+            AutoTransferBanner(model: model)
         }
         .dsCard()
     }
@@ -394,7 +397,7 @@ struct CameraBrowserView: View {
             }
             .font(.subheadline)
             .frame(minHeight: HitTarget.minimum)
-            .disabled(model.isDownloading || model.autoTransfer.isRunning)
+            .disabled(model.isDownloading || model.autoTransfer.yielding != nil)
         }
     }
 
@@ -643,7 +646,7 @@ struct CameraBrowserView: View {
     private var bottomBar: some View {
         if model.isDownloading {
             DownloadProgressPanel(model: model)
-        } else if !model.isConnected && model.connection != .connecting && !model.autoTransfer.isRunning && !needsManualJoin {
+        } else if !model.isConnected && model.connection != .connecting && !needsManualJoin {
             // The main action sits in the thumb zone.
             Button {
                 model.connect()
@@ -651,7 +654,8 @@ struct CameraBrowserView: View {
                 Label(isFailed ? "Try again" : "Connect", systemImage: isFailed ? "arrow.clockwise" : "wifi")
             }
             .buttonStyle(.dsPrimary)
-            .disabled(model.isBusy)
+            // Auto-Transfer running: Connect stops it after its current file (the banner says so).
+            .disabled(model.autoTransfer.yielding != nil)
             .padding(Spacing.s)
             .dsFloatingBar(cornerRadius: 33)
             .padding(.horizontal, Spacing.m)
@@ -689,7 +693,7 @@ struct CameraBrowserView: View {
                                 .fixedSize()
                         }
                         .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
-                        .disabled(model.selection.isEmpty || model.autoTransfer.isRunning)
+                        .disabled(model.selection.isEmpty || model.autoTransfer.yielding != nil)
                     } else {
                         Button {
                             download(.allNew)
@@ -699,7 +703,7 @@ struct CameraBrowserView: View {
                                 .fixedSize()
                         }
                         .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
-                        .disabled(model.importCandidates.isEmpty || model.autoTransfer.isRunning)
+                        .disabled(model.importCandidates.isEmpty || model.autoTransfer.yielding != nil)
                     }
                 }
                 importChoiceRow(jpegOnly: plan.jpegOnly)
@@ -738,7 +742,6 @@ extension CameraBrowserView {
                 Button(button, action: action)
                     .font(.caption.weight(.semibold))
                     .frame(minHeight: HitTarget.minimum)
-                    .disabled(model.autoTransfer.isRunning)
             }
         }
         .padding(.top, Spacing.xs)

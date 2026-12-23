@@ -102,6 +102,13 @@ final class AppModel {
         }
         self.browsers = browsers
         importer = ImporterModel()
+        // Auto-Transfer never tries the camera's Wi-Fi while another tab or screen is on show.
+        for model in browsers.values {
+            model.isOnScreen = { [weak self] in
+                guard let self else { return false }
+                return self.selectedTab == .importer && !self.showSettings
+            }
+        }
         // A camera network left joined by an earlier run (closed mid-transfer) is forgotten now.
         CameraNetworkKeeper.shared.forgetLeftovers()
     }
@@ -249,7 +256,7 @@ final class AppModel {
             // Disarm: forget the baselines and stop polling.
             LibraryStore.shared.clearBaselines()
             for model in orderedBrowsers {
-                model.autoTransfer.stop("Auto-Transfer turned off.")
+                model.autoTransfer.stop(.turnedOff)
             }
         } else if oldMode == .manual {
             // Arm: the next camera listing records which photos already exist.

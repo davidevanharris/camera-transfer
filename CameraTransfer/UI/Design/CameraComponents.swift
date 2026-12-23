@@ -56,8 +56,10 @@ struct CameraStatusSummary: Equatable {
                     summary = CameraStatusSummary(text: "Remote connected", tone: .success, symbol: "av.remote")
                 }
             }
+            let autoState = model.autoTransfer.state(userHasCamera: model.userHasCamera, mode: mode)
             if model.autoTransfer.isRunning {
-                summary = CameraStatusSummary(text: "Auto-Transfer on", tone: .active, symbol: "bolt.fill")
+                summary = CameraStatusSummary(text: AutoTransferWording.shortLabel(autoState) ?? "Auto-Transfer running",
+                                              tone: .active, symbol: "bolt.fill")
             }
             var details: [String] = []
             if model.isDownloading {
@@ -66,11 +68,14 @@ struct CameraStatusSummary: Equatable {
                 let new = model.newPhotos.count
                 details.append(new == 0 ? "Nothing new" : "\(new) new")
             }
-            if !model.autoTransfer.isRunning && mode != .manual {
-                details.append("Auto-Transfer ready")
+            if !model.autoTransfer.isRunning, let label = AutoTransferWording.shortLabel(autoState) {
+                details.append(label)
             }
             if model.autoTransfer.transferredCount > 0 {
                 details.append("\(model.autoTransfer.transferredCount) added to Photos")
+            }
+            if model.autoTransfer.keptInAppCount > 0 {
+                details.append("\(model.autoTransfer.keptInAppCount) copied to this app")
             }
             summary.detail = details.isEmpty ? nil : details.joined(separator: " · ")
             return summary

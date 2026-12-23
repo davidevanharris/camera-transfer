@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 extension AutoTransferMode {
-    /// Menu title in plain words.
+    /// Menu title in plain words (Settings undo message).
     var menuTitle: String {
         switch self {
         case .manual: return "Off"
@@ -11,26 +11,40 @@ extension AutoTransferMode {
         case .gonnaChargeSoon: return "On, Above 25% Battery"
         }
     }
-
-    /// One plain sentence about what the mode does.
-    var plainSummary: String {
-        switch self {
-        case .manual: return "New photos stay on the camera until you import them."
-        case .standard: return "Adds new JPEGs to Photos while the phone and camera are above 75%."
-        case .batterySaver: return "Adds new JPEGs only while the phone and camera are above 90%."
-        case .gonnaChargeSoon: return "Adds new JPEGs while the phone and camera are above 25%."
-        }
-    }
 }
 
-/// Mode menu plus what the battery policy decides right now. Shown on camera pages and in Settings.
+/// Off / On, with the battery threshold as its own row while On, plus what the battery rule decides
+/// right now. Shown on camera pages and in Settings. The stored mode is unchanged (Off, or On with a
+/// threshold); `AutoTransferChoice` maps between the two.
 struct AutoTransferModePicker: View {
     @AppStorage(AutoTransferSettings.modeKey) private var mode: AutoTransferMode = .manual
+    @AppStorage(AutoTransferChoice.lastOnModeKey) private var lastOn: AutoTransferMode = .standard
     @AppStorage(AutoTransferSettings.allowUnknownCameraBatteryKey) private var allowUnknown = true
     let cameraBattery: CameraBatteryReading
     var showsDecision = true
 
     private var battery: PhoneBatteryMonitor { PhoneBatteryMonitor.shared }
+
+    private var isOn: Binding<Bool> {
+        Binding(get: { mode != .manual },
+                set: { on in
+                    if on {
+                        mode = AutoTransferChoice.onMode(lastOn: lastOn)
+                    } else {
+                        if mode != .manual { lastOn = mode }
+                        mode = .manual
+                    }
+                })
+    }
+
+    private var threshold: Binding<Int> {
+        Binding(get: { mode.threshold ?? 75 },
+                set: { value in
+                    let chosen = AutoTransferChoice.mode(forThreshold: value)
+                    lastOn = chosen
+                    mode = chosen
+                })
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
@@ -42,34 +56,49 @@ struct AutoTransferModePicker: View {
                         .foregroundStyle(mode == .manual ? Color.secondary : Color.accentColor)
                 }
                 Spacer(minLength: Spacing.s)
-                Picker("Auto-Transfer", selection: $mode) {
-                    ForEach(AutoTransferMode.allCases) { option in
-                        Text(option.menuTitle).tag(option)
-                    }
+                Picker("Auto-Transfer", selection: isOn) {
+                    Text("Off").tag(false)
+                    Text("On").tag(true)
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
             }
-            Footnote(mode.plainSummary)
+            Footnote(AutoTransferWording.summary(mode: mode, destination: AutoTransferDestination.peek()))
+            if let value = mode.threshold {
+                HStack(spacing: Spacing.m) {
+                    Text("Only when battery is above")
+                        .font(.subheadline)
+                    Spacer(minLength: Spacing.s)
+                    Picker("Only when battery is above", selection: threshold) {
+                        ForEach(AutoTransferChoice.thresholds, id: \.self) { option in
+                            Text(AutoTransferChoice.thresholdLabel(option)).tag(option)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                }
+                Footnote(AutoTransferChoice.thresholdNote(value))
+            }
             if showsDecision && mode != .manual {
                 let decision = TransferPolicy.evaluate(mode: mode,
                                                        phonePercent: battery.percent,
                                                        phoneCharging: battery.isCharging,
                                                        camera: cameraBattery,
                                                        allowWhenCameraBatteryUnknown: allowUnknown)
-                StatusPill(text: decision.allowed ? "Battery OK" : "Paused for battery",
-                           tone: decision.allowed ? .success : .warning,
-                           symbol: decision.allowed ? "checkmark.circle.fill" : "pause.circle.fill")
-                Footnote(decision.reason)
+                if !decision.allowed {
+                    StatusPill(text: "Paused for battery", tone: .warning, symbol: "pause.circle.fill")
+                    Footnote(decision.reason)
+                }
             }
         }
     }
 }
 
-/// Auto-transfer card on the camera pages.
+/// Auto-Transfer card on the camera pages: the Off / On choice, then one sentence for where it stands.
 struct AutoTransferCard: View {
     let model: CameraBrowserViewModel
     @AppStorage(AutoTransferSettings.modeKey) private var mode: AutoTransferMode = .manual
+    @AppStorage(CameraWiFiJoinGate.askBeforeJoiningKey) private var askBeforeJoining = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
@@ -78,31 +107,97 @@ struct AutoTransferCard: View {
                 AutoTransferModePicker(cameraBattery: model.cameraBatteryReading)
             }
             if mode != .manual {
+                let state = model.autoTransferState
                 Divider()
-                HStack(alignment: .firstTextBaseline) {
-                    Text(model.autoTransfer.statusText)
-                        .font(.subheadline)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: Spacing.s)
-                    Text("\(model.autoTransfer.transferredCount) sent")
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                Text(AutoTransferWording.sentence(state))
+                    .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
+                if case .couldnt(let failure) = state, !failure.detail.isEmpty {
+                    Footnote(failure.detail)
                 }
                 if let error = model.autoTransfer.lastError {
                     Banner(kind: .error, message: error)
                 }
                 if model.autoTransfer.isRunning {
-                    Button("Stop auto-transfer") { model.autoTransfer.stop() }
+                    Button("Stop Auto-Transfer") { model.autoTransfer.stop() }
                         .buttonStyle(.dsSecondary)
                 } else {
-                    Button("Start auto-transfer") { model.startAutoTransfer() }
+                    Button(model.joinFailedUntilAsked ? CameraWiFiJoinGate.tryAgain : "Start Auto-Transfer") { model.startAutoTransfer() }
                         .buttonStyle(.dsPrimary)
                         .disabled(model.isDownloading || model.connection == .connecting)
+                    if model.isDownloading || model.connection == .connecting {
+                        Footnote(model.isDownloading ? "Available when your import ends." : "Available once connecting ends.")
+                    }
                 }
-                Footnote("Only full-size JPEGs of new shots are sent, straight to Photos. Keep the app open: Auto-Transfer pauses while the app is in the background.")
+                Footnote("Keep the app open: Auto-Transfer pauses while the app is in the background.")
+                if model.camera == .ricoh || model.camera == .djiAction6 {
+                    Toggle("Ask before joining the camera\u{2019}s Wi-Fi", isOn: $askBeforeJoining)
+                        .font(.subheadline)
+                    Footnote(askBeforeJoining
+                             ? "Joining takes this \(DeviceWords.word) off its usual Wi-Fi, so Auto-Transfer asks first."
+                             : "Auto-Transfer joins by itself, but still asks first during a call or while another app plays or records sound.")
+                }
             }
         }
         .dsCard()
+    }
+}
+
+/// The question before this device leaves its usual Wi-Fi for the camera's (`CameraWiFiJoinGate`). Not
+/// a sheet or alert: a card the person answers when they like. Shown on the camera page and Import home.
+struct CameraWiFiJoinPromptCard: View {
+    let model: CameraBrowserViewModel
+    /// The failed-join line too (Import home); the camera page has it in its Auto-Transfer card.
+    var showsFailure = true
+
+    var body: some View {
+        if let prompt = model.joinPrompt {
+            VStack(alignment: .leading, spacing: Spacing.m) {
+                Label {
+                    Text(prompt.message)
+                        .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: prompt.primaryJoins ? "wifi" : "phone.fill")
+                        .foregroundStyle(prompt.primaryJoins ? Color.accentColor : Color.dsWarning)
+                }
+                HStack(spacing: Spacing.m) {
+                    Button(prompt.primary) { model.answerJoinPrompt(join: prompt.primaryJoins) }
+                        .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
+                    Button(prompt.secondary) { model.answerJoinPrompt(join: !prompt.primaryJoins) }
+                        .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+                }
+            }
+            .dsCard()
+        } else if showsFailure && model.showsJoinFailure {
+            // After a failed join nothing is tried again by itself: one quiet line and one button.
+            HStack(spacing: Spacing.m) {
+                Label(CameraWiFiJoinGate.failedMessage, systemImage: "wifi.exclamationmark")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: Spacing.s)
+                Button(CameraWiFiJoinGate.tryAgain) { model.startAutoTransfer() }
+                    .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
+            }
+            .dsCard()
+        }
+    }
+}
+
+/// The line on the camera page while Auto-Transfer has the camera, with its Stop button. While it is
+/// making way for the person's Connect or Import, it says so instead.
+struct AutoTransferBanner: View {
+    let model: CameraBrowserViewModel
+
+    var body: some View {
+        if model.autoTransfer.isRunning {
+            let banner = AutoTransferWording.banner(yielding: model.autoTransfer.yielding, userConnected: model.isConnected)
+            if let title = banner.actionTitle {
+                Banner(kind: .info, message: banner.message, actionTitle: title, action: { model.autoTransfer.stop() })
+            } else {
+                Banner(kind: .info, message: banner.message)
+            }
+        }
     }
 }
 

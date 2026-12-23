@@ -15,6 +15,8 @@ struct ImportHomeView: View {
     @State private var showLog = false
     @State private var report: ImportHistoryEntry?
     @State private var camerasOpen = false
+    /// "Wi-Fi Cameras" was opened (or left closed) by the rule once; after that it is the person's.
+    @State private var camerasOpenDecided = false
     /// The unfinished import the person asked to remove from In Progress (confirmed before anything happens).
     @State private var removeTarget: ImportSessionState?
     @AppStorage(AutoTransferSettings.modeKey) private var autoMode: AutoTransferMode = .manual
@@ -72,7 +74,7 @@ struct ImportHomeView: View {
                     .background(Color(uiColor: .systemGroupedBackground))
                 }
             }
-            // The last row ("Your Cameras") scrolls clear of the tab bar and the activity pill: the
+            // The last row ("Wi-Fi Cameras") scrolls clear of the tab bar and the activity pill: the
             // list gets its own room at the bottom instead of relying on the container's inset.
             .contentMargins(.bottom, Spacing.xxl + Spacing.xl, for: .scrollContent)
             .navigationTitle("Import")
@@ -330,7 +332,7 @@ struct ImportHomeView: View {
         let live = connectedCameras
         Section {
             if importer.sources.isEmpty && live.isEmpty {
-                Text("Connect a card or camera.")
+                Text(ImportFirstRunWording.connectedEmpty)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -345,6 +347,13 @@ struct ImportHomeView: View {
                 NavigationLink(value: ImportRoute.camera(camera)) {
                     CameraCard(camera: camera, status: status(for: camera))
                 }
+            }
+            // A camera asking before this device joins its Wi-Fi (CameraWiFiJoinGate): answered here too.
+            ForEach(app.orderedBrowsers.filter { $0.joinPrompt != nil || $0.showsJoinFailure }, id: \.camera) { model in
+                CameraWiFiJoinPromptCard(model: model)
+                    .buttonStyle(.borderless)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
             }
             Button {
                 showFolderPicker = true
@@ -363,7 +372,8 @@ struct ImportHomeView: View {
                 }
                 .disabled(!importer.canOpenAnotherSource)
             }
-            // DESIGN-RULES 9: "Your Cameras" (remembered, not connected) is a row at the end of Connected.
+            // DESIGN-RULES 9: "Wi-Fi Cameras" (not connected) is a row at the end of Connected, open while
+            // nothing is connected so a Wi-Fi camera is easy to find.
             DisclosureGroup(isExpanded: $camerasOpen) {
                 ForEach(cameras) { camera in
                     NavigationLink(value: ImportRoute.camera(camera)) {
@@ -371,8 +381,14 @@ struct ImportHomeView: View {
                     }
                 }
             } label: {
-                Label("Your Cameras", systemImage: "camera")
+                Label(ImportFirstRunWording.wifiCamerasTitle, systemImage: "camera")
                     .frame(minHeight: HitTarget.minimum)
+            }
+            .onAppear {
+                guard !camerasOpenDecided else { return }
+                camerasOpenDecided = true
+                camerasOpen = ImportFirstRunWording.wifiCamerasOpenByDefault(connectedSources: importer.sources.count,
+                                                                             connectedCameras: live.count)
             }
         } header: {
             Text("Connected")
@@ -612,6 +628,17 @@ enum ImportFirstRunWording {
     static func connectedFooter(browsing: Bool) -> String {
         browsing ? "A card reader or a camera on a cable appears here by itself. Anything in the Files app works too."
                  : "Tap Find Cards and Cameras on a Cable first; after that a card reader or camera appears here by itself. Anything in the Files app works too."
+    }
+
+    /// The row at the end of Connected that holds the cameras that join over Wi-Fi (not connected now).
+    static let wifiCamerasTitle = "Wi-Fi Cameras"
+
+    /// Connected, with nothing connected.
+    static let connectedEmpty = "Plug in a card, or open a Wi-Fi camera below."
+
+    /// "Wi-Fi Cameras" starts open while nothing is connected.
+    static func wifiCamerasOpenByDefault(connectedSources: Int, connectedCameras: Int) -> Bool {
+        connectedSources == 0 && connectedCameras == 0
     }
 
     /// Camera access (which covers card reading) was refused.
