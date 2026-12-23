@@ -174,6 +174,7 @@ struct VideoEditorWorkspace: View {
         }
         .sheet(isPresented: $showExport) {
             EditorExportView(model: model)
+                .presentationDetents([.large])
         }
         .sheet(isPresented: $showProjects) {
             EditorProjectsView(currentID: model.project.id, open: openProject, renameCurrent: { model.renameAndSave($0) },

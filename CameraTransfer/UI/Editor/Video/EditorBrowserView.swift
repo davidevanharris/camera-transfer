@@ -228,6 +228,10 @@ struct EditorExportView: View {
                     }
                 }
             }
+            // The main buttons are pinned under the form: in a small sheet they were below its bottom edge.
+            .safeAreaInset(edge: .bottom) {
+                if showsSettings { exportButtons }
+            }
             .navigationTitle("Export")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -259,6 +263,33 @@ struct EditorExportView: View {
                 settings.dynamicRange = model.project.settings.dynamicRange
             }
         }
+    }
+
+    private var showsSettings: Bool {
+        switch model.exportState {
+        case .idle, .failed: return true
+        default: return false
+        }
+    }
+
+    private var exportButtons: some View {
+        VStack(spacing: Spacing.s) {
+            Button {
+                model.startExport(effectiveSettings, destination: .photos)
+            } label: {
+                Text("Add to Photos").frame(maxWidth: .infinity, minHeight: 34).font(.headline)
+            }
+            .buttonStyle(.borderedProminent)
+            Button {
+                model.startExport(effectiveSettings, destination: .files)
+            } label: {
+                Text("Save to Files").frame(maxWidth: .infinity, minHeight: 30)
+            }
+            .buttonStyle(.bordered)
+        }
+        .padding(.horizontal, Spacing.l)
+        .padding(.vertical, Spacing.m)
+        .background(.bar)
     }
 
     private var isRunning: Bool {
@@ -309,22 +340,6 @@ struct EditorExportView: View {
             LabeledContent("Estimated Time", value: "about \(EditorTimeText.duration(EditorTime(seconds: estimate.seconds)))")
         } footer: {
             Text("The video is drawn again on this device at full quality from the originals and saved as a NEW video. Your originals are not changed. Estimates are rough.")
-        }
-        Section {
-            Button {
-                model.startExport(effectiveSettings, destination: .photos)
-            } label: {
-                Text("Add to Photos").frame(maxWidth: .infinity).font(.headline)
-            }
-            .buttonStyle(.borderedProminent)
-            .frame(minHeight: 50)
-            Button {
-                model.startExport(effectiveSettings, destination: .files)
-            } label: {
-                Text("Save to Files").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-            .frame(minHeight: 44)
         }
         if !model.project.captions.segments.isEmpty {
             Section {
