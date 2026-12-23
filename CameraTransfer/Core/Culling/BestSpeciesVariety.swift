@@ -17,6 +17,28 @@ struct BestSpeciesKey: Hashable, Sendable {
     var rank: SpeciesRank
     /// Latin name at `rank`.
     var name: String
+    /// The stored seven rank names (kingdom ... species) of the answer, when kept; only for `sameAnimal`, never
+    /// part of equality.
+    var lineage: [String]? = nil
+
+    static func == (lhs: BestSpeciesKey, rhs: BestSpeciesKey) -> Bool { lhs.rank == rhs.rank && lhs.name == rhs.name }
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(rank)
+        hasher.combine(name)
+    }
+
+    /// Whether two keys can name the same animal: equal, or one is a coarser group the finer one lies in (a genus
+    /// answer and a species of that genus). Read from the finer key's stored lineage; without one, a species lies
+    /// in the genus its Latin name starts with.
+    func sameAnimal(_ other: BestSpeciesKey) -> Bool {
+        if self == other { return true }
+        guard rank != other.rank else { return false }
+        let (coarse, fine) = rank < other.rank ? (self, other) : (other, self)
+        if let lineage = fine.lineage, lineage.indices.contains(coarse.rank.rawValue) {
+            return lineage[coarse.rank.rawValue] == coarse.name
+        }
+        return coarse.rank == .genus && fine.rank == .species && fine.name.split(separator: " ").first.map(String.init) == coarse.name
+    }
 }
 
 enum BestSpeciesVariety {
@@ -36,7 +58,7 @@ enum BestSpeciesVariety {
     static func key(_ evidence: SpeciesEvidence?) -> BestSpeciesKey? {
         guard let evidence, let rank = evidence.rank, rank >= coarsestRank,
               let name = evidence.name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return nil }
-        return BestSpeciesKey(rank: rank, name: name)
+        return BestSpeciesKey(rank: rank, name: name, lineage: evidence.lineage)
     }
 
     /// A burst's key: the clearest stored result of its frames (only one or two frames of a burst are identified,
@@ -57,11 +79,18 @@ enum BestSpeciesVariety {
     }
 
     /// The bonus a candidate gets now: `newSpeciesBonus` when it shows a species not yet covered that day and
-    /// passes the quality bar; 0 otherwise (always 0 without species evidence).
+    /// passes the quality bar; 0 otherwise (always 0 without species evidence). A key counts as covered when the
+    /// same animal is, named at another rank (`isCovered`), so one bird never takes two "new species" places.
     static func bonus(_ entry: BestScored, covered: Set<DayKey>, settings: BestOfDaySettings, calendar: Calendar = .current) -> Double {
-        guard let key = dayKey(entry.candidate, calendar: calendar), !covered.contains(key),
+        guard let key = dayKey(entry.candidate, calendar: calendar), !isCovered(key, by: covered),
               entry.floorScore >= settings.quotaFloor else { return 0 }
         return newSpeciesBonus
+    }
+
+    /// Whether that day already has the same animal: the same key, a finer key within it (a species of this genus)
+    /// or a coarser one around it (the genus of this species).
+    static func isCovered(_ key: DayKey, by covered: Set<DayKey>) -> Bool {
+        covered.contains(key) || covered.contains { $0.day == key.day && $0.species.sameAnimal(key.species) }
     }
 
     /// Picks that are the only photo of their species that day good enough to be listed (passing the quality bar

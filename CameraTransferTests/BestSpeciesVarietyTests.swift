@@ -93,6 +93,64 @@ final class BestSpeciesVarietyTests: XCTestCase {
         XCTAssertNil(BestSpeciesVariety.dayKey(entry("p", score: 0.7, species: "A a", people: true).candidate))
     }
 
+    // MARK: The same animal named at two ranks
+
+    private func keyed(_ name: String, score: Double, _ key: BestSpeciesKey, hours: Double = 0) -> BestScored {
+        var made = entry(name, score: score, hours: hours)
+        made.candidate.species = key
+        return made
+    }
+
+    private let heronLineage = ["Animalia", "Chordata", "Aves", "Pelecaniformes", "Ardeidae", "Ardea", "Ardea herodias"]
+    private let genusLineage = ["Animalia", "Chordata", "Aves", "Pelecaniformes", "Ardeidae", "Ardea", ""]
+
+    func testAGenusAnswerIsCoveredByItsSpeciesAlreadyListed() {
+        let species = BestSpeciesKey(rank: .species, name: "Ardea herodias", lineage: heronLineage)
+        let genus = BestSpeciesKey(rank: .genus, name: "Ardea", lineage: genusLineage)
+        let swapped = [keyed("heron", score: 0.80, species),
+                       keyed("sameBirdGenus", score: 0.79, genus),
+                       keyed("other", score: 0.74, BestSpeciesKey(rank: .species, name: "Corvus corax"))]
+        XCTAssertEqual(picks(swapped, length: 2), ["heron", "other"],
+                       "the genus answer gets no new-species bonus: the raven is new and only 0.05 behind")
+        let day = BestSpeciesVariety.DayKey(day: utc.startOfDay(for: t0), species: species)
+        XCTAssertEqual(BestSpeciesVariety.bonus(swapped[1], covered: [day], settings: settings(length: 2), calendar: utc), 0)
+    }
+
+    func testASpeciesAnswerIsCoveredByItsGenusAlreadyListed() {
+        let genus = BestSpeciesKey(rank: .genus, name: "Ardea", lineage: genusLineage)
+        let species = BestSpeciesKey(rank: .species, name: "Ardea herodias", lineage: heronLineage)
+        let list = [keyed("genus", score: 0.80, genus),
+                    keyed("sameBirdSpecies", score: 0.79, species),
+                    keyed("other", score: 0.74, BestSpeciesKey(rank: .species, name: "Corvus corax"))]
+        XCTAssertEqual(picks(list, length: 2), ["genus", "other"])
+        let day = BestSpeciesVariety.DayKey(day: utc.startOfDay(for: t0), species: genus)
+        XCTAssertEqual(BestSpeciesVariety.bonus(list[1], covered: [day], settings: settings(length: 2), calendar: utc), 0)
+        XCTAssertEqual(BestSpeciesVariety.bonus(list[2], covered: [day], settings: settings(length: 2), calendar: utc),
+                       BestSpeciesVariety.newSpeciesBonus, "the bonus itself is unchanged")
+    }
+
+    func testSameAnimalReadsTheLineageAndFallsBackToTheLatinName() {
+        let species = BestSpeciesKey(rank: .species, name: "Ardea herodias", lineage: heronLineage)
+        XCTAssertTrue(species.sameAnimal(BestSpeciesKey(rank: .genus, name: "Ardea")))
+        XCTAssertTrue(BestSpeciesKey(rank: .family, name: "Ardeidae").sameAnimal(species))
+        XCTAssertFalse(species.sameAnimal(BestSpeciesKey(rank: .genus, name: "Egretta")))
+        XCTAssertFalse(species.sameAnimal(BestSpeciesKey(rank: .species, name: "Ardea alba")), "two species of one genus differ")
+        XCTAssertTrue(BestSpeciesKey(rank: .species, name: "Ardea alba").sameAnimal(BestSpeciesKey(rank: .genus, name: "Ardea")),
+                      "no lineage saved: the genus is the first word of the species name")
+        XCTAssertFalse(BestSpeciesKey(rank: .species, name: "Ardea alba").sameAnimal(BestSpeciesKey(rank: .family, name: "Ardeidae")),
+                       "no lineage: a family cannot be told")
+        XCTAssertEqual(species, BestSpeciesKey(rank: .species, name: "Ardea herodias"), "the lineage is not part of equality")
+    }
+
+    func testOtherDaysAreNotCoveredByAnotherRank() {
+        let genus = BestSpeciesKey(rank: .genus, name: "Ardea", lineage: genusLineage)
+        let species = BestSpeciesKey(rank: .species, name: "Ardea herodias", lineage: heronLineage)
+        let day1 = BestSpeciesVariety.DayKey(day: utc.startOfDay(for: t0), species: genus)
+        let tomorrow = keyed("tomorrow", score: 0.8, species, hours: 30)
+        XCTAssertEqual(BestSpeciesVariety.bonus(tomorrow, covered: [day1], settings: settings(length: 2), calendar: utc),
+                       BestSpeciesVariety.newSpeciesBonus)
+    }
+
     // MARK: Which name counts
 
     private func evidence(_ rank: SpeciesRank?, _ name: String?, model: String = SpeciesEvidence.currentModelTag) -> SpeciesEvidence {
