@@ -21,6 +21,9 @@ struct PhotoEditorView: View {
     /// "Save…" was chosen on closing: the editor closes once the save is done.
     @State private var closeAfterSave = false
     @State private var pickedLayerImage: PhotosPickerItem?
+    /// The Photos item open is a Live Photo: "Change Key Photo…" is offered.
+    @State private var liveAssetID: String?
+    @State private var changingKeyPhoto = false
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -55,6 +58,7 @@ struct PhotoEditorView: View {
             await model.open()
             if let startSection, model.toolSections.contains(startSection) { model.select(startSection) }
             sampleSetup?(model)
+            if case .photosAsset(let id) = source, LivePhotoLibrary.isLivePhoto(id) { liveAssetID = id }
             switch PhotoEditorSampleHost.action {
             case "close": close()
             case "save": sheet = .save
@@ -94,6 +98,12 @@ struct PhotoEditorView: View {
             TextField("Name", text: $model.maskNameDraft)
             Button("Rename") { model.renameGroup(model.maskNameDraft) }
             Button("Cancel", role: .cancel) {}
+        }
+        .sheet(isPresented: $changingKeyPhoto) {
+            if let liveAssetID {
+                // The open copy is out of date once the key photo changed: the editor closes.
+                LivePhotoKeyPhotoSheet(assetID: liveAssetID, onChanged: { onClose() })
+            }
         }
         .photosPicker(isPresented: $model.pickingLayerImage, selection: $pickedLayerImage, matching: .images, photoLibrary: .shared())
         .onChange(of: pickedLayerImage) { _, item in
@@ -243,6 +253,12 @@ struct PhotoEditorView: View {
                 Button { presentAfterMenu { sheet = .presets } } label: { Label("Presets\u{2026}", systemImage: "camera.filters") }
                 Button { presentAfterMenu { sheet = .versions } } label: { Label("Versions\u{2026}", systemImage: "square.stack") }
                 Button { presentAfterMenu { sheet = .history } } label: { Label("History\u{2026}", systemImage: "clock.arrow.circlepath") }
+            }
+            if liveAssetID != nil {
+                Button {
+                    presentAfterMenu { changingKeyPhoto = true }
+                } label: { Label(LivePhotoPlan.changeKeyTitle + "\u{2026}", systemImage: "livephoto") }
+                .disabled(model.hasUnsavedChanges)
             }
             Section {
                 Toggle(isOn: $model.splitCompare) { Label("Before and After Split", systemImage: "rectangle.split.2x1") }

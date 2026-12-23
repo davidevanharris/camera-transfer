@@ -253,8 +253,8 @@ enum CullBlurJudge {
 
     /// "1/250 s", "0.5 s", "2 s".
     static func exposureText(_ time: Double) -> String {
-        if time >= 1 { return time == time.rounded() ? "\(Int(time)) s" : String(format: "%.1f s", time) }
+        if time >= 1 { return time == time.rounded() ? "\(CullPercent.whole(time)) s" : String(format: "%.1f s", time) }
         if time >= 0.3 { return String(format: "%.1f s", time) }
-        return "1/\(Int((1 / time).rounded())) s"
+        return "1/\(CullPercent.whole(1 / time)) s"
     }
 }

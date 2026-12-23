@@ -11,7 +11,9 @@ import SwiftUI
 /// - Albums: photos leave an album only on Undo of an add, or when Cull keeps "Cull – Rejects" in step.
 /// - RAW Pairing adds a RAW+JPEG item and removes the old JPEG only through iOS's confirmation.
 /// - Edited versions in Photos: only PhotoEditSaver.saveToOriginal (PHContentEditingOutput), from the
-///   editor's "Save to Original in Photos", asking first when the item has an edit made elsewhere.
+///   editor's "Save to Original in Photos", asking first when the item has an edit made elsewhere; and
+///   LivePhotoLibrary.changeKeyPhoto, from the editor's Change Key Photo after a confirmation, refused
+///   for an item that already has edits.
 /// - Network: NetworkPolicy allows local addresses only (OfflineGuaranteeTests).
 struct PrivacyOfflinePage: View {
     static let statement = "Photo and video analysis happens on this device. This app does not upload your library. Camera connections use local Wi-Fi or Bluetooth. Apple Photos and sharing may use iCloud or the internet, according to your settings."
@@ -20,7 +22,7 @@ struct PrivacyOfflinePage: View {
         ("Original image files", "doc.richtext",
          "Never overwritten: the editor saves new photos or files, or an edited version that Photos keeps beside the original. Deleted only when you choose Delete and see the count: from Photos, iOS asks too; from a card or this app, the app asks."),
         ("Edited versions in Photos", "slider.horizontal.3",
-         "Only when you choose Save to Original in Photos in the editor: Photos stores the edited version on that item and keeps the original, and Revert in Photos removes it. An edit made in Photos or another app is replaced only after you confirm."),
+         "Only when you choose Save to Original in Photos in the editor: Photos stores the edited version on that item and keeps the original, and Revert in Photos removes it. An edit made in Photos or another app is replaced only after you confirm. Change Key Photo on a Live Photo works the same way, only after you confirm, and is refused for a photo that already has an edit."),
         ("Details in Photos", "heart",
          "Favorite and star rating change only when you apply Cull's picks with that option on."),
         ("Capture time and location in Photos", "clock.arrow.circlepath",

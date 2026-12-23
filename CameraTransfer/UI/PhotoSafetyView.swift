@@ -34,7 +34,8 @@ struct PhotoSafetyView: View {
                           detail: "iOS asks before anything is deleted, and deleted items stay in Recently Deleted for about 30 days.")
                 // No code writes into an original image file: card files are only moved, deleted or given a
                 // sidecar; the photo editor only reads originals (PhotoEditOriginal) and writes new files.
-                // The only PHContentEditingOutput is PhotoEditSaver.saveToOriginal (listed below).
+                // The only PHContentEditingOutputs are PhotoEditSaver.saveToOriginal and
+                // LivePhotoLibrary.changeKeyPhoto (both listed below): Photos keeps the original of each.
                 SafetyRow(symbol: "wand.and.rays.inverse",
                           title: "Change a picture's original image",
                           detail: "Original files on cards, in this app and in Photos keep their pixels. The editor saves new photos or files, or, only when you choose it, an edited version that Photos keeps beside the original (see below).")
@@ -74,6 +75,16 @@ struct PhotoSafetyView: View {
                 SafetyRow(symbol: "slider.horizontal.3",
                           title: "Save an edit onto a photo in Photos",
                           detail: "Only when you choose \u{201C}Save to Original in Photos\u{201D} in the editor. Photos stores the edited version on that item and keeps the original; Revert in Photos removes the edit. If the photo already has an edit made in Photos or another app, the app asks first, because that edit is replaced.")
+                // LivePhotoLibrary.changeKeyPhoto (PHContentEditingOutput), only from the editor's Change Key Photo
+                // sheet after "Change the key photo?"; refused before any write when the item already has edits.
+                SafetyRow(symbol: "livephoto",
+                          title: "Change a Live Photo\u{2019}s key photo",
+                          detail: "Only when you choose Change Key Photo in the editor and confirm. Photos keeps the original; Revert in Photos undoes it. A Live Photo that already has an edit is refused, so that edit is never replaced.")
+                // BurstLivePhotoSheet: adds one new item (LivePhotoLibrary.add) after "Use This Photo"; the
+                // burst's photos are only read. Rejecting the other frames is a separate, confirmed Cull mark.
+                SafetyRow(symbol: "photo.badge.plus",
+                          title: "Make a Live Photo from a burst",
+                          detail: "Adds one new Live Photo to Photos after you confirm its key photo. The burst\u{2019}s photos are not changed. Rejecting the other frames is a separate choice, and it deletes nothing.")
                 // LibraryView confirmation dialog before LibraryStore.delete.
                 SafetyRow(symbol: "internaldrive",
                           title: "Delete files kept in this app",

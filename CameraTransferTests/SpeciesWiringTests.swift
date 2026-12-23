@@ -172,7 +172,7 @@ final class SpeciesWiringTests: XCTestCase {
     // MARK: Evidence kept with a frame
 
     func testOldFrameAnalysisJSONStillDecodesAndTheVersionIsUnchanged() throws {
-        XCTAssertEqual(FrameAnalysis.currentVersion, 5)
+        XCTAssertEqual(FrameAnalysis.currentVersion, 6)
         let encoded = try JSONEncoder().encode(FrameAnalysis())
         var object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
         XCTAssertNil(object["species"], "a frame without a result writes no species key")

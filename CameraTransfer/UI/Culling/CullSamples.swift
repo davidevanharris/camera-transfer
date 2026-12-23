@@ -67,6 +67,8 @@ struct SampleCullSheetHost: View {
                                     onContinue: {}, onCancel: {})
         case .cullBurstVideo:
             BurstVideoSheet(model: session, burstID: burstID)
+        case .cullLivePhoto:
+            BurstLivePhotoSheet(model: session, burstID: burstID)
         case .cullFamilyPicks:
             CullWeeklyPicksView(model: session)
         case .cullSharedAlbum:

@@ -22,7 +22,11 @@ enum AnalysisLoad {
         let info = ProcessInfo.processInfo
         let base = concurrency(cores: info.activeProcessorCount, thermal: info.thermalState, lowPower: info.isLowPowerModeEnabled)
         let gentleBase = gentle(base, scrolling: GentleScroll.shared.isGentle())
-        return memoryLimited(gentleBase, availableMB: availableMemoryMB())
+        let pressure = AnalysisMemoryPressure.shared
+        pressure.startListening()
+        let device = deviceLimited(gentleBase, physicalMemory: info.physicalMemory)
+        let recent = pressureLimited(device, secondsSinceWarning: pressure.secondsSinceWarning())
+        return memoryLimited(recent, availableMB: availableMemoryMB())
     }
 
     /// Megabytes this app may still use before iOS ends it, or nil when iOS does not say (Simulator, Mac).

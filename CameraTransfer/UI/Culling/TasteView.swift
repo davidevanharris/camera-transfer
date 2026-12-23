@@ -148,7 +148,7 @@ struct TasteView: View {
                     }
                     CullDetailRow(label: "Softest frame a learned pick may be",
                                   value: String(format: "default %d%%, now %d%% of the sharpest",
-                                                Int((config.defaultGate * 100).rounded()), Int((fitted.sharpnessGate * 100).rounded())))
+                                                CullPercent.of(config.defaultGate), CullPercent.of(fitted.sharpnessGate)))
                 } else {
                     Text("\(count) of \(config.minimumExamples) choices recorded. Nothing changes until there are \(config.minimumExamples).")
                         .fixedSize(horizontal: false, vertical: true)

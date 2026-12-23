@@ -253,11 +253,12 @@ struct SubjectMask: Sendable {
     /// 0...1 per cell.
     let values: [Float]
 
-    /// Nearest-cell value at normalised (x, y).
+    /// Nearest-cell value at normalised (x, y); 0 outside a finite position (`Int(_:)` of NaN would stop the app).
     func value(atX x: Double, y: Double) -> Float {
-        guard width > 0, height > 0 else { return 0 }
-        let cx = min(width - 1, max(0, Int(x * Double(width))))
-        let cy = min(height - 1, max(0, Int(y * Double(height))))
+        guard width > 0, height > 0, x.isFinite, y.isFinite, values.count >= width * height else { return 0 }
+        // Clamped before the conversion: a far-off position must not overflow `Int`.
+        let cx = Int(min(Double(width - 1), max(0, x * Double(width))))
+        let cy = Int(min(Double(height - 1), max(0, y * Double(height))))
         return values[cy * width + cx]
     }
 

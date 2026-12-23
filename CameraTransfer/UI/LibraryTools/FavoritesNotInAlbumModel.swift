@@ -274,11 +274,17 @@ final class FavAlbumModel {
         var albumID: String?
         var adding: [String]
         var removing: [String]
+        /// Of `removing`, how many are already in the chosen album (the rest are only not selected now:
+        /// deselected, "Probably", hidden by the filter, or no longer a favorite).
+        var removingInAlbum = 0
+        /// Selected items already in the helper album, which stay.
+        var keeping = 0
     }
 
     /// What "Put in an Album…" would change: the helper album ends up holding exactly the selection, so
-    /// anything in it from an earlier run that is no longer selected comes out (the photos stay in the
-    /// library).
+    /// anything in it from an earlier run that is not selected now comes out (the photos stay in the
+    /// library). The confirmation says how many of those are already in the album and how many are only
+    /// not selected.
     func helperPlan() async -> HelperPlan? {
         guard let album, !selection.isEmpty else { return nil }
         let title = FavAlbumWording.helperAlbum(album.title)
@@ -289,8 +295,11 @@ final class FavAlbumModel {
         let members = await library.members(of: albumID)
         let present = Set(members)
         let wantedSet = Set(wanted)
+        let removing = members.filter { !wantedSet.contains($0) }
         return HelperPlan(title: title, albumID: albumID, adding: wanted.filter { !present.contains($0) },
-                          removing: members.filter { !wantedSet.contains($0) })
+                          removing: removing,
+                          removingInAlbum: removing.filter { outcomes[$0]?.status == .inAlbum }.count,
+                          keeping: members.count - removing.count)
     }
 
     func applyHelper(_ plan: HelperPlan) async {
@@ -309,7 +318,8 @@ final class FavAlbumModel {
                 removed = plan.removing
             }
             if !plan.adding.isEmpty { added = try await library.add(plan.adding, to: albumID) }
-            let count = selection.count
+            // What the album holds now: what stayed plus what Photos actually added.
+            let count = plan.keeping + added.count
             undo = Undo(message: FavAlbumWording.helperDone(count: count, album: album.title),
                         change: .helper(albumID: albumID, added: added, removed: removed), canUndo: !added.isEmpty || !removed.isEmpty)
         } catch {

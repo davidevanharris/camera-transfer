@@ -75,6 +75,20 @@ enum NetworkInterfaces {
         ipv4Addresses().first?.address
     }
 
+    static func isIPv4(_ host: String) -> Bool {
+        IPv4Address(host) != nil && host.split(separator: ".").count == 4
+    }
+
+    /// True when one of `addresses` is a Wi-Fi address on the same /24 network as the IPv4 `host`
+    /// (a camera's own access point, such as 192.168.0.1). A home network with the same numbers also
+    /// passes, so this only proves a join did not happen, never that the camera answers.
+    static func hasWiFiAddress(onNetworkOf host: String, in addresses: [LocalAddress]) -> Bool {
+        let hostParts = host.split(separator: ".")
+        guard hostParts.count == 4, IPv4Address(host) != nil else { return false }
+        let prefix = hostParts.prefix(3).joined(separator: ".") + "."
+        return addresses.contains { $0.interface.hasPrefix("en") && $0.address.hasPrefix(prefix) && $0.address != host }
+    }
+
     /// Converts an endpoint host (as seen on an accepted connection) to dotted IPv4, if it is one.
     static func ipv4String(from host: NWEndpoint.Host) -> String? {
         switch host {

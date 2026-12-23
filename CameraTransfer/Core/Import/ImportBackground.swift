@@ -29,6 +29,10 @@ final class ImportBackgroundActivity {
         didSet { work.onPause = onExpire }
     }
 
+    /// A continued task was submitted and the system has not refused or ended it: the import keeps
+    /// going when the person leaves the app.
+    var keepsRunningInBackground: Bool { work.isActive }
+
     nonisolated static let taskPrefix = (Bundle.main.bundleIdentifier ?? "app") + ".import."
 
     /// Starts and ends the per-item background task (UIApplication; tests replace them).

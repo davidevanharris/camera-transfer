@@ -2,8 +2,9 @@ import SwiftUI
 
 /// Three tabs: Import (cards, cables and cameras in one list), Cull, and On iPhone / On iPad (what is
 /// kept in this app but not in Photos, import history, RAW catch-up). Settings opens as a sheet from a
-/// gear on each tab's root screen. On iPad (iOS 18 and later) the tab bar can become a sidebar. The
-/// selected tab is kept per scene across backgrounding and relaunch.
+/// gear on each tab's root screen. On iPad the three tabs stay in the tab bar at the top: no tab sidebar,
+/// so the only sidebar button on screen is the Import or Cull list's own (it shows and hides that list).
+/// The selected tab is kept per scene across backgrounding and relaunch.
 @MainActor
 struct RootView: View {
     @State private var app: AppModel
@@ -82,7 +83,9 @@ struct RootView: View {
                     onDeviceTab
                 }
             }
-            .tabViewStyle(.sidebarAdaptable)
+            // Not .sidebarAdaptable: its sidebar button sat beside the list's own, two look-alike buttons
+            // with different effects. Three tabs fit the tab bar; the list's button is the one that matters.
+            .tabViewStyle(.tabBarOnly)
         } else {
             TabView(selection: $app.selectedTab) {
                 importTab
@@ -177,7 +180,7 @@ struct CameraDestination: View {
     var body: some View {
         page
             .cameraStatusHeader(app: app, camera: camera,
-                                onDetails: app.browsers[camera] == nil ? nil : { showDetails = true })
+                                onDetails: CameraDestination.offersDetails(app.browsers[camera]) ? { showDetails = true } : nil)
             // Pages with their own More menu put Firmware in it (one "…" on screen); the others get it here.
             .environment(\.openCameraFirmware, { showFirmware = true })
             .toolbar {
@@ -197,6 +200,13 @@ struct CameraDestination: View {
                         }
                 }
             }
+    }
+
+    /// The details sheet repeats the connection and auto-transfer cards, which the page itself shows
+    /// while not connected: offered only once connected (then the photos fill the page), so an error
+    /// is never on screen twice.
+    static func offersDetails(_ model: CameraBrowserViewModel?) -> Bool {
+        model?.isConnected ?? false
     }
 
     @ViewBuilder

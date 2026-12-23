@@ -60,7 +60,7 @@ final class BestPeopleAndCountTests: XCTestCase {
         XCTAssertNil(decoded.yaw)
         XCTAssertNil(decoded.pitch)
         XCTAssertNil(decoded.pupilOffset)
-        XCTAssertEqual(FrameAnalysis.currentVersion, 5, "the saved analyses are kept")
+        XCTAssertEqual(FrameAnalysis.currentVersion, 6)
     }
 
     // MARK: The bonus

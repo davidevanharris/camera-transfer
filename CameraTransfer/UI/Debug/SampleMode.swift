@@ -43,6 +43,9 @@ enum SampleScreen: String, CaseIterable {
     /// The full review on a phone (the "Inspect" choice), as the owner used it.
     case cullInspect = "cull-inspect"
     case cullBest = "cull-best"
+    /// Best Photos' day list with several days ticked and every state: waiting, running, done (with and without
+    /// a "new photos" note), stopped and failed. Synthetic days; nothing is read from Photos or saved.
+    case cullBestDays = "cull-best-days"
     /// The Cull full-screen viewer: one photo, and Compare 2 zoomed in (linked zoom).
     case cullFull = "cull-full"
     case cullFullCompare = "cull-full-compare"
@@ -86,6 +89,8 @@ enum SampleScreen: String, CaseIterable {
     case cullFinish = "cull-finish"
     case cullLastLook = "cull-last-look"
     case cullBurstVideo = "cull-burst-video"
+    /// Make Live Photo: the suggested key photo, waiting for "Use This Photo".
+    case cullLivePhoto = "cull-live-photo"
     case cullFamilyPicks = "cull-family-picks"
     case cullSharedAlbum = "cull-shared-album"
     case cullTuning = "cull-tuning"
@@ -370,7 +375,7 @@ enum SampleData {
         case .library, .rawPairing:
             app.selectedTab = .onDevice
             writeSampleLibrary()
-        case .cull, .cullBest:
+        case .cull, .cullBest, .cullBestDays:
             app.selectedTab = .cull
         case .cullBursts, .cullReview, .cullInspect, .cullFull, .cullFullCompare:
             app.selectedTab = .cull
@@ -386,7 +391,7 @@ enum SampleData {
             app.importer.extraProviders = [SampleImportedProvider()]
             app.importer.useExtraSource(SampleScanSource(mode: .complete))
             app.importRoute = app.importer.currentSourceID.map(ImportRoute.source)
-        case .cullFinish, .cullLastLook, .cullBurstVideo, .cullFamilyPicks, .cullSharedAlbum, .cullTuning, .cullShortcuts:
+        case .cullFinish, .cullLastLook, .cullBurstVideo, .cullLivePhoto, .cullFamilyPicks, .cullSharedAlbum, .cullTuning, .cullShortcuts:
             app.selectedTab = .cull
             // Last Look marks photos as rejected: its own card, so other scenes' decisions stay clean.
             let folder: URL?
@@ -714,6 +719,8 @@ struct SampleScreenHost: View {
         switch screen {
         case .cullBest:
             BestOfDayView(onClose: {}, startFolder: try? SampleData.writeSampleBursts())
+        case .cullBestDays:
+            BestOfDayView(onClose: {}, runner: BestDaysSamples.runner())
         case .cullReview, .cullInspect:
             RootView(app: app)
                 .task {
@@ -746,7 +753,7 @@ struct SampleScreenHost: View {
         case .importCardStatus, .importCheckFormat, .importBackup, .importAdjustTime, .importMatchLocations, .importFilter,
              .importRename, .importPreview, .importReport, .importNoCard:
             ImportSamples.view(screen, app: app)
-        case .cullFinish, .cullLastLook, .cullBurstVideo, .cullFamilyPicks, .cullSharedAlbum, .cullTuning, .cullShortcuts:
+        case .cullFinish, .cullLastLook, .cullBurstVideo, .cullLivePhoto, .cullFamilyPicks, .cullSharedAlbum, .cullTuning, .cullShortcuts:
             CullSamples.view(screen, app: app)
         case .bestPhotos, .printPicks, .wildlifeLog, .shareFlow, .shareReview, .captionDrafts:
             CollectionsSamples.view(screen)
