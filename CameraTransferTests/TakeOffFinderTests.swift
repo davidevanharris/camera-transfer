@@ -1,0 +1,124 @@
+import XCTest
+@testable import CameraTransfer
+
+/// Synthetic bursts only. The thresholds are untuned on real bursts; these pin the intended behaviour.
+final class TakeOffFinderTests: XCTestCase {
+    private let gap = 0.05   // 20 fps, Pro Capture style
+
+    private func box(_ x: Double, _ y: Double, _ side: Double = 0.1) -> NormRect {
+        NormRect(x: x, y: y, width: side, height: side)
+    }
+
+    /// A tiny deterministic wobble, as the analyser's boxes have on a still subject.
+    private func wobble(_ i: Int) -> Double { 0.002 * sin(Double(i) * 1.7) }
+
+    private func frames(_ boxes: [NormRect?], gap: Double? = nil) -> [TakeOffFrame] {
+        let step = gap ?? self.gap
+        return boxes.enumerated().map { TakeOffFrame(time: 100 + Double($0.offset) * step, box: $0.element) }
+    }
+
+    /// Perched for `perched` frames, then flying up and right, faster each frame.
+    private func perchedThenLeaving(perched: Int = 23, total: Int = 60) -> [NormRect?] {
+        (0..<total).map { i in
+            if i < perched { return box(0.4 + wobble(i), 0.4 + wobble(i + 3)) }
+            let t = Double(i - perched + 1)
+            return box(min(0.85, 0.4 + 0.06 * t * t), max(0.02, 0.4 - 0.03 * t))
+        }
+    }
+
+    func testPerchedThenLeavingFindsTheFirstMovingFrame() throws {
+        let result = try XCTUnwrap(TakeOffFinder.find(frames: frames(perchedThenLeaving())))
+        XCTAssertEqual(result.index, 23)
+        XCTAssertGreaterThanOrEqual(result.confidence, 0.5)
+        XCTAssertLessThanOrEqual(result.confidence, 1)
+    }
+
+    func testSubjectLeavingTheFrameStillCounts() throws {
+        var boxes = perchedThenLeaving(perched: 30, total: 40)
+        for i in 32..<40 { boxes[i] = nil }
+        let result = try XCTUnwrap(TakeOffFinder.find(frames: frames(boxes)))
+        XCTAssertEqual(result.index, 30)
+    }
+
+    func testWingsOpeningIsASharpSizeChange() throws {
+        let boxes: [NormRect?] = (0..<30).map { i in
+            i < 15 ? box(0.45 + wobble(i), 0.45, 0.1) : box(0.42, 0.42, 0.16)
+        }
+        let result = try XCTUnwrap(TakeOffFinder.find(frames: frames(boxes)))
+        XCTAssertEqual(result.index, 15)
+    }
+
+    func testSteadyFlightHasNoTakeOff() {
+        let boxes: [NormRect?] = (0..<40).map { i in box(0.05 + 0.02 * Double(i), 0.4) }
+        XCTAssertNil(TakeOffFinder.find(frames: frames(boxes)))
+    }
+
+    func testStillSubjectHasNoTakeOff() {
+        let boxes: [NormRect?] = (0..<40).map { i in box(0.4 + wobble(i), 0.4 + wobble(i + 1)) }
+        XCTAssertNil(TakeOffFinder.find(frames: frames(boxes)))
+    }
+
+    func testNoSubjectHasNoTakeOff() {
+        XCTAssertNil(TakeOffFinder.find(frames: frames(Array(repeating: nil, count: 40))))
+    }
+
+    func testJitteryBoxesHaveNoTakeOff() {
+        // A box that jumps around by a third of its size every frame: nothing was ever still.
+        let offsets = [0.0, 0.035, -0.02, 0.03, -0.035, 0.01, 0.04, -0.03]
+        let boxes: [NormRect?] = (0..<48).map { i in
+            box(0.4 + offsets[i % offsets.count], 0.4 + offsets[(i + 3) % offsets.count])
+        }
+        XCTAssertNil(TakeOffFinder.find(frames: frames(boxes)))
+    }
+
+    func testOneFrameGlitchOnAStillSubjectIsIgnored() {
+        var boxes: [NormRect?] = (0..<40).map { i in box(0.4 + wobble(i), 0.4) }
+        boxes[20] = box(0.5, 0.4)
+        XCTAssertNil(TakeOffFinder.find(frames: frames(boxes)))
+    }
+
+    func testShortBurstIsIgnored() {
+        XCTAssertNil(TakeOffFinder.find(frames: frames(perchedThenLeaving(perched: 5, total: 10))))
+    }
+
+    func testSlowBurstIsIgnored() {
+        XCTAssertNil(TakeOffFinder.find(frames: frames(perchedThenLeaving(), gap: 1.0)))
+    }
+
+    func testMissingCaptureTimesGiveNoAnswer() {
+        var input = frames(perchedThenLeaving())
+        input[10].time = nil
+        XCTAssertNil(TakeOffFinder.find(frames: input))
+    }
+
+    func testChangeOnTheLastFramesIsTooLittleToTell() {
+        // The burst ends one frame after the jump: could be a glitch.
+        let boxes = perchedThenLeaving(perched: 28, total: 30)
+        XCTAssertNil(TakeOffFinder.find(frames: frames(boxes)))
+    }
+
+    func testCentreFallbackIsNotASubject() {
+        var analysis = FrameAnalysis()
+        analysis.subjectMethod = .centre
+        XCTAssertNil(TakeOffFrame(item: nil, analysis: analysis).box)
+        analysis.subjectMethod = .foregroundMask
+        analysis.subjectBox = box(0.3, 0.3)
+        XCTAssertEqual(TakeOffFrame(item: nil, analysis: analysis).box, box(0.3, 0.3))
+        XCTAssertNil(TakeOffFrame(item: nil, analysis: nil).box)
+    }
+
+    func testKeepRangeIsClampedToTheBurst() {
+        XCTAssertEqual(TakeOffFinder.keepRange(around: 22, count: 60), 19...27)
+        XCTAssertEqual(TakeOffFinder.keepRange(around: 1, count: 60), 0...6)
+        XCTAssertEqual(TakeOffFinder.keepRange(around: 58, count: 60), 55...59)
+        XCTAssertNil(TakeOffFinder.keepRange(around: 60, count: 60))
+    }
+
+    func testWording() {
+        XCTAssertEqual(TakeOffWording.title(index: 22, count: 60), "Take-off · frame 23 of 60")
+        XCTAssertEqual(TakeOffWording.keepButton(index: 22, count: 60), "Keep 3 Before and 5 After")
+        XCTAssertEqual(TakeOffWording.keepButton(index: 1, count: 60), "Keep 1 Before and 5 After")
+        XCTAssertEqual(TakeOffWording.keepButton(index: 59, count: 60), "Keep 3 Before")
+        XCTAssertEqual(TakeOffWording.keptMessage(frames: 9), "Kept 9 frames around the take-off")
+    }
+}
