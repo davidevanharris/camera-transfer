@@ -136,7 +136,7 @@ final class LangStageTests: XCTestCase {
         XCTAssertEqual(stage.event.act, .look)
         stage.answered(.right)
         stage.finish()
-        XCTAssertEqual(stage.event, LangStage.Event(seq: 6, act: .finish, streak: 1, x: nil))
+        XCTAssertEqual(stage.event, LangStage.Event(seq: 5, act: .finish, streak: 1, x: nil))   // right, helped, wrong, right, finish: five events (a card only looked at is none)
         stage.reset()
         XCTAssertEqual(stage.streak, 0)
     }
