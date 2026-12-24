@@ -21,24 +21,15 @@ func makeManualPDF(title: String? = nil, pages: [[String]], outline: [(String, I
             }
         }
     }
-    guard let document = PDFDocument(data: data) else { throw NSError(domain: "test", code: 1) }
-    if let title { document.documentAttributes = [PDFDocumentAttribute.titleAttribute: title] }
-    if !outline.isEmpty {
-        let root = PDFOutline()
-        for (label, page) in outline {
-            guard let target = document.page(at: page) else { continue }
-            let item = PDFOutline()
-            item.label = label
-            item.destination = PDFDestination(page: target, at: CGPoint(x: 0, y: bounds.height))
-            root.insertChild(item, at: root.numberOfChildren)
-        }
-        document.outlineRoot = root
-    }
+    guard let rendered = PDFDocument(data: data) else { throw NSError(domain: "test", code: 1) }
+    // As the app's own sample manual is made: PDFKit drops an outline set on a document opened from data
+    // when writing it back, so the pages go into a new document with the outline.
+    let document = PDFOutlineWriter.document(pagesOf: rendered, outline: outline.map { PDFOutlineWriter.Entry(label: $0.0, page: $0.1) },
+                                             title: title)
     if let password {
         let options: [PDFDocumentWriteOption: Any] = [.userPasswordOption: password, .ownerPasswordOption: password + "-owner"]
         guard document.write(to: url, withOptions: options) else { throw NSError(domain: "test", code: 2) }
     } else {
-        // As the app's own sample manual is written, which keeps the outline.
         guard let written = document.dataRepresentation() else { throw NSError(domain: "test", code: 2) }
         try written.write(to: url)
     }
