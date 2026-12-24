@@ -1,6 +1,6 @@
 // Weather Frog service worker. Caches the app itself and the drawings (animals and landscapes) so the app opens offline.
 // It never stores weather, radar or map responses: the app keeps its own last forecast in localStorage.
-const VERSION = "wf-web-13";
+const VERSION = "wf-web-14";
 // Drawings live in their own cache so an app update does not throw them away.
 // Bump ART if a picture is ever replaced under the same file name: drawings are answered cache first, so it would otherwise never refresh.
 const ART = "wf-art-1";
@@ -35,7 +35,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   // App files and Leaflet: answer from the cache at once, refresh it in the background. (The 3D animal models in
-  // models3d/ go this way too: each is kept the first time it is used, and a rebuilt model replaces the old one.)
+  // models3d/ go this way too, skin pictures included: each is kept the first time it is used, and a rebuilt model replaces the old one.)
   e.respondWith(caches.match(req, { ignoreSearch: same }).then((hit) => {
     const net = fetch(req).then((res) => { if (res.ok || res.type === "opaque") { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); } return res; }).catch(() => hit);
     return hit || net;

@@ -128,9 +128,12 @@ const KINDS = { float32: [Float32Array, 4], int8: [Int8Array, 1], uint8: [Uint8A
 const WANTED = [["positions", "float32", 3], ["normals", "int8", 3], ["colours", "uint8", 3], ["joints", "uint8", 4], ["weights", "uint8", 4], ["indices", null, 3]];
 
 // Builds a model from the parsed json and the bytes of the .bin file. Throws a clear error if they do not fit.
-export function parseW3D(meta, buffer) {
-  if (!meta || meta.format !== "w3d" || meta.version !== 1) throw new Error("w3d: not a version 1 model description");
-  const V = meta.counts.vertices, T = meta.counts.triangles, model = { meta, bones: meta.bones, legs: meta.legs || [] };
+// Version 2 files can carry a skin picture: `picture` is that picture, already loaded (an image element or
+// anything else WebGL can read); model.uvs then says where each corner sits in it. Without a picture (or for
+// a version 1 file) the model is drawn with its plain corner colours.
+export function parseW3D(meta, buffer, picture) {
+  if (!meta || meta.format !== "w3d" || (meta.version !== 1 && meta.version !== 2)) throw new Error("w3d: not a version 1 or 2 model description");
+  const V = meta.counts.vertices, T = meta.counts.triangles, model = { meta, bones: meta.bones, legs: meta.legs || [], uvs: null, picture: null };
   if (buffer.byteLength !== meta.binBytes) throw new Error("w3d: the .bin file has " + buffer.byteLength + " bytes, the json expects " + meta.binBytes);
   for (const [name, kind, comps] of WANTED) {
     const part = meta.layout.find((s) => s.name === name);
@@ -141,17 +144,36 @@ export function parseW3D(meta, buffer) {
     if (part.offset % 4 !== 0 || part.offset + part.bytes > buffer.byteLength) throw new Error("w3d: section " + name + " is out of place");
     model[name] = new Ctor(buffer, part.offset, count * comps);
   }
+  if (meta.version >= 2 && meta.texture) {
+    const part = meta.layout.find((s) => s.name === "uvs");
+    if (!part || part.type !== "uint16" || part.components !== 2 || part.count !== V || part.bytes !== V * 4 || part.offset % 4 !== 0 || part.offset + part.bytes > buffer.byteLength)
+      throw new Error("w3d: the model names a skin picture but its section uvs is missing or does not match the agreed layout");
+    model.uvs = new Uint16Array(buffer, part.offset, V * 2);
+    model.picture = picture || null;
+  }
   if (!Array.isArray(meta.bones) || meta.bones.length !== meta.counts.bones || !meta.bones.length) throw new Error("w3d: bad bone list");
   meta.bones.forEach((b, i) => { if (b.parent >= i) throw new Error("w3d: bone " + i + " comes before its parent"); });
   return model;
 }
-// Fetches <dir>/<id>.w3d.json and <dir>/<id>.w3d.bin.
+// Loads a picture from an address (a file beside the model, or a "data:" address). Answers null if it cannot
+// be loaded: the model is then drawn with its plain corner colours.
+export function loadPicture(url) {
+  return new Promise((resolve) => {
+    if (typeof Image === "undefined") { resolve(null); return; }
+    const img = new Image();
+    img.onload = () => resolve(img.width > 0 && img.height > 0 ? img : null);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+// Fetches <dir>/<id>.w3d.json and <dir>/<id>.w3d.bin, and the skin picture the json names (if any).
 export async function loadW3D(dir, id) {
-  const base = String(dir).replace(/\/?$/, "/") + id + ".w3d.";
+  const folder = String(dir).replace(/\/?$/, "/"), base = folder + id + ".w3d.";
   const get = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error("w3d: could not load " + url + " (" + r.status + ")"); return r; };
   const meta = await (await get(base + "json")).json();
   const buffer = await (await get(base + "bin")).arrayBuffer();
-  return parseW3D(meta, buffer);
+  const file = meta && meta.texture && typeof meta.texture.file === "string" && /^[A-Za-z0-9.-]+$/.test(meta.texture.file) ? meta.texture.file : null;
+  return parseW3D(meta, buffer, file ? await loadPicture(folder + file) : null);
 }
 
 // ---------------------------------------------------------------- poses
@@ -184,35 +206,78 @@ attribute vec3 aNor;
 attribute vec3 aCol;
 attribute vec4 aJnt;
 attribute vec4 aWgt;
+attribute vec2 aUV;
 uniform mat4 uBones[NB];
 uniform mat4 uView;
 varying vec3 vCol;
 varying vec3 vNor;
+varying vec2 vUV;
+varying vec3 vRest;
 void main() {
   mat4 m = aWgt.x * uBones[int(aJnt.x + 0.5)] + aWgt.y * uBones[int(aJnt.y + 0.5)]
          + aWgt.z * uBones[int(aJnt.z + 0.5)] + aWgt.w * uBones[int(aJnt.w + 0.5)];
   vec4 p = m * vec4(aPos, 1.0);
   vNor = (m * vec4(aNor, 0.0)).xyz;
   vCol = aCol;
+  vUV = aUV;
+  vRest = aPos;
   gl_Position = uView * vec4(p.xyz, 1.0);
 }`;
+// The colour of a point: the skin picture (or the plain corner colour), lit softly from the sky and the ground
+// with one gentle key light, a little darker underneath, a faint light edge against the background, and a
+// very fine grain so fur and skin do not look like plastic. The grain is worked out from where the point sits
+// on the resting animal, so it travels with the skin and never crawls or flickers.
 const FRAGMENT_SHADER = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 varying vec3 vCol;
 varying vec3 vNor;
+varying vec2 vUV;
+varying vec3 vRest;
+uniform sampler2D uTex;
+uniform float uUseTex;
+uniform float uGrain;
+uniform float uUnder;
 uniform vec3 uKeyDir;
 uniform vec3 uKeyCol;
 uniform vec3 uSky;
 uniform vec3 uGround;
+uniform vec3 uEye;
+uniform vec3 uRim;
+float hash(vec3 p) {
+  p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419));
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+float noise(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash(i), hash(i + vec3(1.0, 0.0, 0.0)), f.x), mix(hash(i + vec3(0.0, 1.0, 0.0)), hash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+             mix(mix(hash(i + vec3(0.0, 0.0, 1.0)), hash(i + vec3(1.0, 0.0, 1.0)), f.x), mix(hash(i + vec3(0.0, 1.0, 1.0)), hash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
+}
 void main() {
   vec3 n = normalize(vNor);
+  vec3 base = mix(vCol, texture2D(uTex, vUV).rgb, uUseTex);
   vec3 light = mix(uGround, uSky, n.y * 0.5 + 0.5) + uKeyCol * max(dot(n, uKeyDir), 0.0);
-  gl_FragColor = vec4(vCol * light, 1.0);
+  light *= mix(uUnder, 1.0, smoothstep(-0.9, -0.1, n.y));
+  float edge = 1.0 - abs(dot(n, uEye));
+  float rim = edge * edge * edge * clamp(n.y * 0.5 + 0.6, 0.0, 1.0);
+  float grain = 0.0;
+  if (uGrain > 0.0) grain = (noise(vRest * 140.0) - 0.5) * 0.6 + (noise(vRest * 45.0) - 0.5) * 0.4;
+  gl_FragColor = vec4(base * light * (1.0 + uGrain * grain) + uRim * rim, 1.0);
 }`;
 
 // The light: soft light from the sky above, a little bounced back from the ground, plus one gentle
-// key light from the upper left in front. The colours in the model already carry the photo's shading.
-export const LIGHT = { sky: [0.98, 0.98, 1.0], ground: [0.66, 0.64, 0.62], key: [0.24, 0.23, 0.2], keyFrom: [-0.45, 0.75, 0.6] };
+// key light from the upper left in front. The skin picture already carries the photo's own shading, so
+// all of this is kept mild. under: how bright the underside stays (1 = no darkening). rim: the light edge
+// against the background. grain: strength of the fine fur / skin grain (0 = none).
+export const LIGHT = { sky: [0.98, 0.98, 1.0], ground: [0.7, 0.68, 0.66], key: [0.22, 0.21, 0.18], keyFrom: [-0.45, 0.75, 0.6],
+  under: 0.9, rim: [0.09, 0.09, 0.1], grain: 0.06 };
+const ATTRIBUTES = ["aPos", "aNor", "aCol", "aJnt", "aWgt", "aUV"];   // every model's program uses the same input slots, in this order
 
 // The colour that stands for bone number i in the rig-check drawings: neighbouring numbers get very different
 // colours (the hue steps round the colour wheel by the golden angle, and the brightness alternates).
@@ -239,11 +304,12 @@ export class Mesh3D {
     const prog = this.program = gl.createProgram();
     gl.attachShader(prog, shader(gl.VERTEX_SHADER, "#define NB " + nb + "\n" + VERTEX_SHADER));
     gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
+    ATTRIBUTES.forEach((name, slot) => gl.bindAttribLocation(prog, slot, name));
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("mesh3d: shaders did not link: " + gl.getProgramInfoLog(prog));
     gl.useProgram(prog);
     this.uniform = {};
-    for (const name of ["uBones[0]", "uView", "uKeyDir", "uKeyCol", "uSky", "uGround"]) {
+    for (const name of ["uBones[0]", "uView", "uKeyDir", "uKeyCol", "uSky", "uGround", "uEye", "uRim", "uTex", "uUseTex", "uGrain", "uUnder"]) {
       this.uniform[name] = gl.getUniformLocation(prog, name);
       if (!this.uniform[name]) throw new Error("mesh3d: shader value " + name + " not found");
     }
@@ -258,6 +324,36 @@ export class Mesh3D {
       return { name, loc, buf, size, type, norm };
     });
     this.boneColours = null;             // made the first time a drawing asks for the "which bone" colours
+    // The skin picture, if the model has one and it was loaded; otherwise a single white dot stands in and
+    // the plain corner colours are used.
+    this.uvLoc = gl.getAttribLocation(prog, "aUV");
+    this.uvBuf = null; this.skinned = false;
+    this.texture = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.texture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255]));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    if (model.uvs && model.picture && this.uvLoc >= 0) {
+      try {
+        const pic = model.picture, w = pic.width, h = pic.height, pow2 = (v) => v > 0 && (v & (v - 1)) === 0;
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, pic);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        if (pow2(w) && pow2(h)) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
+        else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        if (gl.getError() !== gl.NO_ERROR) throw new Error("the skin picture was refused");
+        this.uvBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.uvBuf); gl.bufferData(gl.ARRAY_BUFFER, model.uvs, gl.STATIC_DRAW);
+        this.skinned = true;
+      } catch (e) {
+        // the picture could not be used on this device: fall back to the white dot and the corner colours
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255]));
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        this.uvBuf = null; this.skinned = false;
+      }
+    }
+    // the fine grain needs exact arithmetic in the colour program; where the device has none it is left out
+    const exact = gl.getShaderPrecisionFormat ? gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT) : null;
+    this.grainOK = !!(exact && exact.precision > 0);
     this.indexType = gl.UNSIGNED_SHORT;
     if (model.indices instanceof Uint32Array) {
       if (!gl.getExtension("OES_element_index_uint")) throw new Error("mesh3d: this device cannot draw models with more than 65535 corners");
@@ -296,6 +392,18 @@ export class Mesh3D {
     gl.uniformMatrix4fv(u["uBones[0]"], false, this.mats);
     gl.uniformMatrix4fv(u.uView, false, V);
     gl.uniform3fv(u.uKeyDir, key); gl.uniform3fv(u.uKeyCol, LIGHT.key); gl.uniform3fv(u.uSky, LIGHT.sky); gl.uniform3fv(u.uGround, LIGHT.ground);
+    // the direction toward the viewer, turned back into the model's frame like the key light
+    gl.uniform3f(u.uEye, R[2], R[6], R[10]);
+    const plain = !!view.bones || !this.skinned;                        // the rig check, or no skin picture: corner colours
+    gl.uniform3fv(u.uRim, view.bones ? [0, 0, 0] : LIGHT.rim);
+    gl.uniform1f(u.uUnder, LIGHT.under);
+    gl.uniform1f(u.uGrain, view.bones || !this.grainOK ? 0 : LIGHT.grain);
+    gl.uniform1f(u.uUseTex, plain ? 0 : 1);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.texture); gl.uniform1i(u.uTex, 0);
+    if (this.uvLoc >= 0) {
+      if (this.uvBuf) { gl.bindBuffer(gl.ARRAY_BUFFER, this.uvBuf); gl.enableVertexAttribArray(this.uvLoc); gl.vertexAttribPointer(this.uvLoc, 2, gl.UNSIGNED_SHORT, true, 0, 0); }
+      else { gl.disableVertexAttribArray(this.uvLoc); gl.vertexAttrib2f(this.uvLoc, 0, 0); }
+    }
     for (const a of this.attribs) {
       const buf = a.name === "aCol" && view.bones ? this.boneColourBuffer() : a.buf;
       gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(a.loc); gl.vertexAttribPointer(a.loc, a.size, a.type, a.norm, 0, 0);
@@ -330,6 +438,8 @@ export class Mesh3D {
     const gl = this.gl;
     for (const a of this.attribs) gl.deleteBuffer(a.buf);
     if (this.boneColours) gl.deleteBuffer(this.boneColours);
+    if (this.uvBuf) gl.deleteBuffer(this.uvBuf);
+    gl.deleteTexture(this.texture);
     gl.deleteBuffer(this.indexBuf); gl.deleteProgram(this.program);
   }
 }

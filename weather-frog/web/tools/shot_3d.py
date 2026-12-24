@@ -86,6 +86,11 @@ def main():
                 stats = page.evaluate("() => window.__stats || null")
                 if stats:
                     print("  drawn by: %s" % stats.get("renderer"))
+                    skin = stats.get("skin") or {}
+                    print("  skin picture: %s" % ("named and loaded" if skin.get("named") and skin.get("loaded")
+                                                  else "NAMED BUT NOT LOADED (plain corner colours were drawn)" if skin.get("named") else "none (plain corner colours)"))
+                    if skin.get("named") and not skin.get("loaded") and not problem:
+                        problem = "the model names a skin picture but the page could not load it"
                     for item in stats.get("frames", []):
                         print("  frame %-22s covers %.4f of its canvas" % (item.get("label"), item.get("cover", 0)))
                     if not problem and len(stats.get("frames", [])) < 22:

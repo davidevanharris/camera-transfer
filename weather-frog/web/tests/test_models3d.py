@@ -32,17 +32,36 @@ def models3d_list_has_its_files(browser=None, base=None):
         meta_path, bin_path = MODELS / f"{mid}.w3d.json", MODELS / f"{mid}.w3d.bin"
         assert meta_path.exists() and bin_path.exists(), f"models3d/{mid}.w3d.json or .bin is missing"
         meta, data = json.loads(meta_path.read_text(encoding="utf-8")), bin_path.read_bytes()
-        assert meta["format"] == "w3d" and meta["version"] == 1 and meta["id"] == mid, (mid, meta.get("format"), meta.get("id"))
+        assert meta["format"] == "w3d" and meta["version"] in (1, 2) and meta["id"] == mid, (mid, meta.get("format"), meta.get("version"), meta.get("id"))
+        # A version 2 model may name a skin picture: the file is there, is the size the model says, and every corner has a place in it.
+        skin = meta.get("texture") if meta["version"] >= 2 else None
+        skin_bytes = None
+        if skin:
+            assert re.fullmatch(r"[A-Za-z0-9.-]+\.(webp|jpg|png)", skin["file"]), (mid, skin["file"])
+            skin_path = MODELS / skin["file"]
+            assert skin_path.exists(), f"models3d/{skin['file']} (the skin picture of {mid}) is missing"
+            skin_bytes = skin_path.read_bytes()
+            assert len(skin_bytes) == skin["bytes"], (mid, len(skin_bytes), skin["bytes"])
+            uvs = [part for part in meta["layout"] if part["name"] == "uvs"]
+            assert len(uvs) == 1 and uvs[0]["type"] == "uint16" and uvs[0]["components"] == 2 and uvs[0]["count"] == meta["counts"]["vertices"], (mid, uvs)
+            total = len(data) + len(skin_bytes) + meta_path.stat().st_size
+            assert total <= 700 * 1024, f"{mid}: model, description and skin picture take {total} bytes together (wanted: about 600 KB)"
         assert meta["plan"] == plan, f'{mid}: the list says "{plan}", the model file says "{meta["plan"]}"'
         assert meta["binBytes"] == len(data), (mid, meta["binBytes"], len(data))
         # The iPhone app's packed copy holds the same model.
         packed = APP / f"{mid}.w3d.js"
         assert packed.exists(), f"WeatherFrog/Animals/{mid}.w3d.js is missing. {REBUILD}"
-        m = re.fullmatch(r'window\.__wfModel3D&&window\.__wfModel3D\((\{.*\}),"([A-Za-z0-9+/=]*)"\);\n', packed.read_text(encoding="utf-8"), re.S)
+        m = re.fullmatch(r'window\.__wfModel3D&&window\.__wfModel3D\((\{.*\}),"([A-Za-z0-9+/=]*)"(?:,"data:image/(?:webp|jpeg|png);base64,([A-Za-z0-9+/=]*)")?\);\n',
+                         packed.read_text(encoding="utf-8"), re.S)
         assert m, f"WeatherFrog/Animals/{mid}.w3d.js is not a packed model. {REBUILD}"
         app_meta = json.loads(m.group(1))
         assert base64.b64decode(m.group(2)) == data, f"WeatherFrog/Animals/{mid}.w3d.js differs from models3d/{mid}.w3d.bin. {REBUILD}"
-        assert all(app_meta[k] == meta[k] for k in ("id", "plan", "counts", "layout", "bones", "legs", "binBytes") if k in meta), f"{mid}: packed description differs. {REBUILD}"
+        assert all(app_meta[k] == meta[k] for k in ("id", "plan", "version", "counts", "layout", "bones", "legs", "binBytes", "texture") if k in meta), f"{mid}: packed description differs. {REBUILD}"
+        # The packed copy carries the skin picture exactly when the model has one.
+        if skin_bytes is None:
+            assert m.group(3) is None, f"WeatherFrog/Animals/{mid}.w3d.js carries a skin picture the model does not name. {REBUILD}"
+        else:
+            assert m.group(3) is not None and base64.b64decode(m.group(3)) == skin_bytes, f"WeatherFrog/Animals/{mid}.w3d.js does not carry models3d/{skin['file']}. {REBUILD}"
     # No model file is left out of the list, and the app has no packed model the web does not know.
     on_disk = {p.name[:-len(".w3d.json")] for p in MODELS.glob("*.w3d.json")}
     assert on_disk == set(listed), f"models3d/ and js/data/models3d.js disagree: {sorted(on_disk ^ set(listed))}"
@@ -70,7 +89,11 @@ POSES = """async () => {
   for (const id of Object.keys(L)) {
     const meta = await (await fetch('models3d/' + id + '.w3d.json')).json(), bin = await (await fetch('models3d/' + id + '.w3d.bin')).arrayBuffer();
     const model = M.parseW3D(meta, bin), again = await M.loadW3D('models3d/', id);
-    const geo = S.measure(model), r = { plan: model.meta.plan, corners: model.positions.length / 3, same: again.positions.length === model.positions.length, geo, poses: {} };
+    // A model that names a skin picture has a place in it for every corner, and loadW3D brings the picture along.
+    const named = meta.version >= 2 && !!meta.texture;
+    const skin = named ? { uvs: !!again.uvs && again.uvs.length === (model.positions.length / 3) * 2, loaded: !!again.picture && again.picture.width === meta.texture.width && again.picture.height === meta.texture.height }
+      : { uvs: !again.uvs, loaded: !again.picture };
+    const geo = S.measure(model), r = { plan: model.meta.plan, corners: model.positions.length / 3, same: again.positions.length === model.positions.length, skin, geo, poses: {} };
     for (const [name, change] of Object.entries(states)) {
       const st = Object.assign({}, base, change), pose = S.solidPose(model, st), twice = S.solidPose(model, Object.assign({}, base, change));
       const b = S.posedBounds(model, pose), nums = flat(pose);
@@ -83,9 +106,10 @@ POSES = """async () => {
     r.yaw = [S.yawOf({ facing: 1, turn: 1 }), S.yawOf({ facing: 1, turn: 0.16 }), S.yawOf({ facing: -1, turn: 0.16 }), S.yawOf({ facing: -1, turn: 1 })];
     out[id] = r;
   }
-  let bad = null;
+  let bad = null, future = null;
   try { M.parseW3D({ format: 'w3d', version: 1, counts: { vertices: 1, triangles: 1, bones: 1 }, binBytes: 5, layout: [], bones: [] }, new ArrayBuffer(4)); } catch (e) { bad = String(e.message); }
-  return { out, bad };
+  try { M.parseW3D({ format: 'w3d', version: 3, counts: { vertices: 1, triangles: 1, bones: 1 }, binBytes: 4, layout: [], bones: [] }, new ArrayBuffer(4)); } catch (e) { future = String(e.message); }
+  return { out, bad, future };
 }"""
 
 
@@ -97,9 +121,11 @@ def models3d_files_parse_and_pose(browser, base):
     p = s.open()
     got = p.evaluate(POSES)
     assert got["bad"] and "bytes" in got["bad"], f"a model file of the wrong size must be refused, got {got['bad']!r}"
+    assert got["future"] and "version" in got["future"], f"a model file of an unknown version must be refused, got {got['future']!r}"
     assert set(got["out"]) == set(listed), sorted(got["out"])
     for mid, r in got["out"].items():
         assert r["plan"] == listed[mid] and r["corners"] > 500 and r["same"], (mid, r["plan"], r["corners"])
+        assert r["skin"]["uvs"] and r["skin"]["loaded"], f"{mid}: the skin picture and the model do not go together: {r['skin']}"
         g = r["geo"]
         assert g["halfW"] > 0.5 and g["up"] > 0.3 and g["down"] > 0 and g["span"] >= 2 * g["halfW"] - 1e-9 and g["head"] >= 0, (mid, g)
         for name, q in r["poses"].items():

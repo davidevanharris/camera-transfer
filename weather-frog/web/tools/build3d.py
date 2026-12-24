@@ -1,13 +1,19 @@
 """Turns a raw animal model into a small rigged model the app can animate.
 
-Usage: python build3d.py <mesh.glb> <id> <plan> <out_dir>      (plan: walker, hopper, frog or bat)
+Usage: python build3d.py <mesh.glb> <id> <plan> <out_dir> [<source picture.png> [<outline.png>]]
+       plan: walker, hopper, frog or bat. The source picture is the square picture the model was made
+       from; the outline picture is white where that picture shows the animal. With them the animal's
+       skin is painted from the picture (see skin3d.py); without them it keeps the model's own colours.
 
 Steps: keep the largest connected piece, work out which way is up / forward and turn the
 model into the standard frame, make it lighter (about 12k triangles), fit a skeleton,
-give every corner its bone weights, and write three files into <out_dir>:
+give every corner its bone weights, unwrap the mesh and paint its skin picture, and write
+these files into <out_dir>:
 
-  <id>.w3d.json       bones, counts, bounding box, what was detected
+  <id>.w3d.json       bones, counts, bounding box, the skin picture's name ("texture"), what was detected
   <id>.w3d.bin        the mesh itself (layout below)
+  <id>.w3d.webp       the skin picture (a .w3d.jpg if WebP cannot be written); see skin3d.py
+  <id>-skin-fit.png   the source picture beside a check of how well the model's outline fits it
   <id>-rig-check.png  side / front / top pictures to judge the rig by eye
 
 Standard frame (right-handed): X = forward (toward the head), Y = up, Z = the animal's
@@ -42,6 +48,10 @@ together with the exact byte offset of every section ("layout").
   4. joints     uint8   x 4 x V   bone numbers, strongest first
   5. weights    uint8   x 4 x V   bone weights, each row adds up to exactly 255
   6. indices    uint16 x 3 x T    (uint32 when V > 65535; see "indexType" in the json)
+  7. uvs        uint16 x 2 x V    the corner's place in the skin picture: across, down; 0..65535 = the
+                                  picture's full width / height (row 0 is the top). Only when the json's
+                                  "texture" is not null.
+Format version 2 (version 1 had no uvs and no skin picture).
 
 Only needs numpy, scipy, trimesh and Pillow. Used in the cloud test workflow.
 The script ends with exit code 0 and the line "BUILD3D OK" when the files were written.
@@ -60,6 +70,8 @@ from scipy import ndimage
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
+
+import skin3d
 
 # ---------------------------------------------------------------- settings (all printed at the start)
 TARGET_TRIANGLES = 12000     # size of the lightened mesh
@@ -157,7 +169,9 @@ BAT_WING_SIGMA = 0.10        # bat: softness between wing bones (share of the wi
 BAT_BODY_SIGMA = 0.08        # bat: softness between body and head
 BAT_ELBOW = 0.22             # bat: elbow and wrist as shares of the wing length from the body's edge
 BAT_WRIST = 0.50
-SIZE_LIMIT = 400 * 1024      # wanted size of json + bin
+SIZE_LIMIT = 600 * 1024      # wanted size of json + bin + skin picture
+SKIN_CORNER_GROWTH = 1.35    # unwrapping the skin doubles some corners: the corner count is expected to grow by about this factor
+SKIN_MIN_ROOM = 150 * 1024   # the skin picture is always allowed at least this many bytes
 TILE = 520                   # rig-check picture: size of one view
 
 # Frog joints as shares of the model's box. Body points: (x, height share); their height is then measured
@@ -1654,9 +1668,11 @@ def rig_check(path, V, F, C, strongest, bones, legs, title):
 
 # ---------------------------------------------------------------- main
 def main():
-    if len(sys.argv) != 5:
-        fail("usage: python build3d.py <mesh.glb> <id> <plan> <out_dir>")
+    if len(sys.argv) not in (5, 6, 7):
+        fail("usage: python build3d.py <mesh.glb> <id> <plan> <out_dir> [<source picture.png> [<animal outline.png>]]")
     src, ident, plan, out_dir = sys.argv[1:5]
+    picture_path = sys.argv[5] if len(sys.argv) > 5 else None
+    mask_path = sys.argv[6] if len(sys.argv) > 6 else None
     if plan not in ("walker", "hopper", "frog", "bat"):
         fail("plan must be walker, hopper, frog or bat, not %r" % plan)
     if not ident or not all(ch.isalnum() or ch == "-" for ch in ident):
@@ -1687,9 +1703,11 @@ def main():
     shift = np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2])
     v, pts = (v - shift) / length, (pts - shift) / length
     height = float(v[:, 1].max())
+    side_shift = 0.0                                                   # extra sideways move applied after the frame was set (bat only)
     if plan == "bat":
         # left and right are measured from the plane about which the bat is most nearly its own mirror image
         zmid, gap_there, gap_mid = mirror_plane(pts)
+        side_shift = zmid
         v[:, 2] -= zmid
         pts[:, 2] -= zmid
         print("bat: mirror plane %.3f to the side of the middle of the whole model (symmetry score %.1f%% there, %.1f%% at the middle); "
@@ -1730,6 +1748,30 @@ def main():
         W = frog_weights(V, bones, info) if plan == "frog" else bat_weights(V, bones, info)
         forbid = side_forbid(V, bones)
     joints, weights = finish_weights(W, F, forbid, keep, rounds)
+
+    # ---- the skin picture: the mesh is unwrapped and painted from the source picture (see skin3d.py)
+    def to_raw(p):
+        q = np.array(p, dtype=float)
+        q[:, 2] += side_shift
+        return (q * length + shift) @ rot                              # undoes: standard = (raw @ rot.T - shift) / length
+
+    skin = None
+    try:
+        mid_z = mirror_plane(pts)[0]
+        print("skin: the animal's mid-plane is at z = %.3f" % mid_z)
+        # room for the skin picture: the size limit less what the mesh and its description will take
+        # (about 30 bytes a corner once some corners are doubled, 6 a triangle, and the description)
+        room = SIZE_LIMIT - int(len(V) * SKIN_CORNER_GROWTH * 30 + len(F) * 6 + 16 * 1024)
+        skin = skin3d.bake(V, F, N, v, c, pts, to_raw, rot, mid_z, picture_path, mask_path, out_dir, ident,
+                           max(room, SKIN_MIN_ROOM), print, warn)
+    except Exception as err:  # noqa: BLE001  (a model with plain corner colours is better than no model)
+        traceback.print_exc(file=sys.stdout)
+        warn("the skin picture could not be made (%s): the model keeps its plain corner colours" % err)
+    uv = None
+    if skin is not None:
+        remap = skin["remap"]
+        V, N, C, joints, weights, F, uv = V[remap], N[remap], C[remap], joints[remap], weights[remap], skin["faces"], skin["uv"]
+        print("skin: the model now has %d corners (some were doubled where two views of the skin picture meet)" % len(V))
     strongest = joints[:, 0].astype(int)
     per_bone = np.bincount(strongest, minlength=len(bones))
     print("corners led by each bone: " + ", ".join("%s %d" % (b["name"], per_bone[n]) for n, b in enumerate(bones)))
@@ -1744,6 +1786,9 @@ def main():
         ("weights", "uint8", 4, weights),
         ("indices", index_type, 3, F.astype("<u2" if index_type == "uint16" else "<u4")),
     ]
+    if uv is not None:
+        # where each corner sits in the skin picture: across and down, 0..65535 for the picture's full width / height
+        sections.append(("uvs", "uint16", 2, np.clip(np.round(uv * 65535.0), 0, 65535).astype("<u2")))
     blob, layout = bytearray(), []
     for name, kind, comps, arr in sections:
         while len(blob) % 4:
@@ -1755,7 +1800,7 @@ def main():
         layout.append({"name": name, "type": kind, "components": comps, "count": int(arr.shape[0]), "offset": len(blob), "bytes": len(raw)})
         blob += raw
     meta = {
-        "format": "w3d", "version": 1, "id": ident, "plan": plan,
+        "format": "w3d", "version": 2, "id": ident, "plan": plan,
         "frame": "X forward (head), Y up, Z the animal's right side; X extent 1, lowest point on y = 0",
         "counts": {"vertices": int(len(V)), "triangles": int(len(F)), "bones": len(bones)},
         "indexType": index_type, "binBytes": len(blob), "layout": layout,
@@ -1764,6 +1809,7 @@ def main():
         "legs": [{"name": leg.name, "front": bool(leg.front), "side": int(leg.side), "parent": int(leg.parent), "z": bool(leg.z),
                   "upper": leg.bones[0], "lower": leg.bones[1], "foot": leg.bones[2],
                   "bottom": round(leg.bottom, 5), "top": round(leg.top, 5), "radius": round(leg.r_top, 5), "why": leg.why} for leg in legs],
+        "texture": skin["texture"] if skin is not None else None,
         "diagnostics": {"axes": axes, "pieces": pieces, "rawVolume": round(volume, 6), "simplify": method,
                         "height": round(height, 5), "settings": {k: (list(val) if isinstance(val, tuple) else val) for k, val in sorted(settings.items())}},
     }
@@ -1773,8 +1819,8 @@ def main():
         json.dump(meta, fh, separators=(",", ":"))
     with open(bin_path, "wb") as fh:
         fh.write(bytes(blob))
-    total = os.path.getsize(json_path) + os.path.getsize(bin_path)
-    print("wrote %s (%d bytes) and %s (%d bytes): %.1f KB in all" % (json_path, os.path.getsize(json_path), bin_path, os.path.getsize(bin_path), total / 1024.0))
+    total = os.path.getsize(json_path) + os.path.getsize(bin_path) + (skin["texture"]["bytes"] if skin is not None else 0)
+    print("wrote %s (%d bytes) and %s (%d bytes): %.1f KB in all, skin picture included" % (json_path, os.path.getsize(json_path), bin_path, os.path.getsize(bin_path), total / 1024.0))
     for item in layout:
         print("  section %-9s %-7s x%d  count %6d  offset %7d  bytes %7d" % (item["name"], item["type"], item["components"], item["count"], item["offset"], item["bytes"]))
     if total > SIZE_LIMIT:

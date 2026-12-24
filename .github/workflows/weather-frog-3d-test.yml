@@ -76,15 +76,21 @@ jobs:
                   diff = ImageChops.difference(im, Image.new("RGB", im.size, corner))
                   r, g, b = diff.split()
                   far = ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda d: 255 if d > DIFFERENT else 0)
-                  box = far.filter(ImageFilter.MedianFilter(5)).getbbox()          # the filter drops stray specks
+                  far = far.filter(ImageFilter.MedianFilter(5))                    # the filter drops stray specks
+                  box = far.getbbox()
                   if box and (box[2] - box[0]) * (box[3] - box[1]) < 0.02 * w * h:
                       print(f"::warning::{i}: almost nothing in {special} differs from its corner colour; using the whole picture")
                       box = None
                   im = im.crop(box) if box else im
+                  far = far.crop(box) if box else far
                   side = int(max(im.size) / FILL)
                   canvas = Image.new("RGB", (side, side), corner)
                   canvas.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
                   canvas.resize((512, 512), Image.LANCZOS).save(f"{tmp}/in/{i}.png")
+                  # the animal's outline in the same framing (white = animal), for painting the 3D model's skin
+                  outline = Image.new("L", (side, side), 0)
+                  outline.paste(far, ((side - far.width) // 2, (side - far.height) // 2))
+                  outline.resize((512, 512), Image.LANCZOS).save(f"{tmp}/in/{i}-mask.png")
                   print(f"{i}: source = {special} (dedicated 3D picture), size {w}x{h}, corner colour {corner}, animal box {box}")
                   continue
               im = Image.open(f"{src}/photo-{i}.webp").convert("RGBA")
@@ -94,6 +100,10 @@ jobs:
               canvas = Image.new("RGBA", (side, side), (127, 127, 127, 255))
               canvas.alpha_composite(im, ((side - im.width) // 2, (side - im.height) // 2))
               canvas.convert("RGB").resize((512, 512), Image.LANCZOS).save(f"{tmp}/in/{i}.png")
+              # the animal's outline in the same framing (white = animal), for painting the 3D model's skin
+              outline = Image.new("L", (side, side), 0)
+              outline.paste(im.getchannel("A"), ((side - im.width) // 2, (side - im.height) // 2))
+              outline.resize((512, 512), Image.LANCZOS).save(f"{tmp}/in/{i}-mask.png")
               print(f"{i}: source = {src}/photo-{i}.webp (app picture), size {im.size}, alpha box {box}")
           EOF
       - name: Make models
@@ -149,12 +159,19 @@ jobs:
             echo "::group::3D rig $i ($plan)"
             log="$RUNNER_TEMP/out/w3d/$i-build-log.txt"
             rc=0
-            python -u weather-frog/web/tools/build3d.py "$f" "$i" "$plan" "$RUNNER_TEMP/out/w3d" > "$log" 2>&1 || rc=$?
+            # the picture the model was made from, and the animal's outline in it: the model's skin is painted from them
+            python -u weather-frog/web/tools/build3d.py "$f" "$i" "$plan" "$RUNNER_TEMP/out/w3d" \
+              "$RUNNER_TEMP/in/$i.png" "$RUNNER_TEMP/in/$i-mask.png" > "$log" 2>&1 || rc=$?
             cat "$log"
             echo "::endgroup::"
-            grep -n -E "^WARNING|^DETECTED" "$log" || true
+            grep -n -E "^WARNING|^DETECTED|^skin:" "$log" || true
             if [ "$rc" -eq 0 ] && [ -s "$RUNNER_TEMP/out/w3d/$i.w3d.json" ] && [ -s "$RUNNER_TEMP/out/w3d/$i.w3d.bin" ]; then
               cp "$RUNNER_TEMP/out/w3d/$i.w3d.json" "$RUNNER_TEMP/out/w3d/$i.w3d.bin" weather-frog/web/tools/w3d-test/
+              # the skin picture (if one was made), and the source picture for the film strip to show beside the model
+              for skin in "$RUNNER_TEMP/out/w3d/$i.w3d.webp" "$RUNNER_TEMP/out/w3d/$i.w3d.jpg"; do
+                if [ -s "$skin" ]; then cp "$skin" weather-frog/web/tools/w3d-test/; fi
+              done
+              cp "$RUNNER_TEMP/in/$i.png" "weather-frog/web/tools/w3d-test/$i-source.png" || true
               built="$built $i"
             else
               echo "::error::3D rig: build3d.py failed for $i with exit code $rc. Its last lines:"

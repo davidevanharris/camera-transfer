@@ -11,7 +11,7 @@
 // Nothing here reads a clock or rolls dice: the pose is worked out from the engine's state alone (solidPose), so
 // the same engine state always gives the same picture. Model files arrive in the background; that only changes
 // which of the two drawings is used, never what the animals do.
-import { loadW3D, parseW3D, Mesh3D, quadWalkPose, frogHopPose, batFlapPose, batHangPose, boneMatrices, GAITS, FROG,
+import { loadW3D, loadPicture, parseW3D, Mesh3D, quadWalkPose, frogHopPose, batFlapPose, batHangPose, boneMatrices, GAITS, FROG,
   m4rigid, m4rigidInverse, m4point, quatMul, quatX, quatY, quatZ, quatSlerp } from "./mesh3d.js";
 import { MODELS3D } from "./data/models3d.js";
 
@@ -265,18 +265,21 @@ const seen = (R, p, a) => [R[0] * (p[0] - a[0]) + R[4] * (p[1] - a[1]) + R[8] * 
 // ---------------------------------------------------------------- loading
 // On the web a model is two files fetched from models3d/. The iPhone app shows the scene from a file on the
 // device, where pages may not fetch files; there each model is one small script beside the page
-// (<id>.w3d.js, packed by tools/pack_models3d.mjs) that hands its contents to __wfModel3D.
+// (<id>.w3d.js, packed by tools/pack_models3d.mjs) that hands its contents to __wfModel3D: the description, the
+// mesh as text, and the skin picture (if the model has one) as a "data:" address.
 const waiting = new Map();
 function loadPacked(url, id) {
   return new Promise((resolve, reject) => {
     if (!window.__wfModel3D) {
-      window.__wfModel3D = (meta, text) => {
+      window.__wfModel3D = (meta, text, picture) => {
         const w = meta && waiting.get(meta.id); if (!w) return;
         waiting.delete(meta.id);
         try {
           const raw = atob(text), bytes = new Uint8Array(raw.length);
           for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-          w.resolve(parseW3D(meta, bytes.buffer));
+          const finish = (pic) => { try { w.resolve(parseW3D(meta, bytes.buffer, pic)); } catch (e) { w.reject(e); } };
+          if (meta.texture && typeof picture === "string" && picture.startsWith("data:image/")) loadPicture(picture).then(finish, () => finish(null));
+          else finish(null);
         } catch (e) { w.reject(e); }
       };
     }
