@@ -246,6 +246,8 @@ enum SampleScreen: String, CaseIterable {
     /// Trips, and one day of a trip.
     case trips
     case tripDay = "trip-day"
+    /// Cull Options › Subject detector in its three states, one choice not in the build (UI/Debug/DetectorSwitchSamples.swift).
+    case detectorSwitch = "detector-switch"
 }
 
 enum SampleMode {
@@ -514,6 +516,8 @@ enum SampleData {
             SpeciesOrderSamples.prepare(app, screen: screen)
         case .wildlifeReading, .wildlifeNone, .wildlifeSpecies, .wildlifeIdentify, .cullContinue:
             app.selectedTab = .cull
+        case .detectorSwitch:
+            break
         case .learn, .learnTip, .learnSkills, .learnProfile, .learnSharpSpeeds, .learnReader, .learnEmpty, .learnQuiz, .learnFocus, .learnProgress, .learnRecap:
             app.selectedTab = .onDevice
         case .guides, .guide, .guideSetup, .guideFlow, .guideSearch, .guideSources:
@@ -895,6 +899,8 @@ struct SampleScreenHost: View {
             CullContinueSamples.view()
         case .trips, .tripDay:
             TripsSamples.view(screen, app: app)
+        case .detectorSwitch:
+            DetectorSwitchSamples.view()
         default:
             RootView(app: app)
         }

@@ -151,7 +151,7 @@ struct CullPipeline: Sendable {
                     // the photos on screen.
                     return try await CullBlockingWork.run(.analysis) { try analyzer.analyze(image, config: config) }
                 }
-                cache.store(analysis, forKey: item.analysisKey)
+                if CullAnalysisKey.keeps(analysis, forKey: item.analysisKey) { cache.store(analysis, forKey: item.analysisKey) }
                 return (item.id, .success(analysis))
             } catch {
                 if CullPipeline.isPermanentFailure(error) {

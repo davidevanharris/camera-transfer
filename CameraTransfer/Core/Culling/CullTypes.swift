@@ -129,10 +129,14 @@ struct CullItem: Identifiable, Hashable, Sendable {
          shot: CullShotInfo? = nil,
          cameraName: String? = nil,
          photosExtensions: [String] = [],
-         legacyAnalysisKeys: [String] = []) {
+         legacyAnalysisKeys: [String] = [],
+         detectorForCacheKey: SubjectDetectorChoice? = nil) {
         self.id = id
-        self.legacyAnalysisKeys = legacyAnalysisKeys
-        self.analysisKey = analysisKey ?? id.rawValue
+        // Cull Options › Subject detector: results of a model detector are kept under their own key (Built-in keeps
+        // the key as it was, and the older key formats are only looked up for Built-in).
+        let detector = detectorForCacheKey ?? SubjectDetectorCenter.shared.effectiveChoice
+        self.legacyAnalysisKeys = detector == .builtIn ? legacyAnalysisKeys : []
+        self.analysisKey = CullAnalysisKey.scoped(analysisKey ?? id.rawValue, detector: detector)
         self.name = name
         self.files = files
         self.assetIdentifier = assetIdentifier
@@ -257,6 +261,8 @@ enum SubjectMethod: String, Codable, Sendable {
     case animalPose
     /// Vision objectness saliency rectangle.
     case saliency
+    /// The chosen model detector's box (Cull Options › Subject detector).
+    case detector
     /// Nothing found: centre-weighted region.
     case centre
 
@@ -265,6 +271,7 @@ enum SubjectMethod: String, Codable, Sendable {
         case .foregroundMask: return "subject mask"
         case .animalPose: return "animal pose (cat/dog)"
         case .saliency: return "salient region"
+        case .detector: return "subject detector"
         case .centre: return "centre (no subject found)"
         }
     }
@@ -354,6 +361,9 @@ struct FrameAnalysis: Codable, Hashable, Sendable {
     /// Hand and body poses of animal-looking frames (see `PersonGuard`). Optional like `species`: nil in results saved
     /// before it existed, which stay valid; `HumanRefresh` fills it in.
     var human: HumanEvidence?
+    /// The model detector whose detections chose the subject (Cull Options › Subject detector); nil for Built-in.
+    /// Optional like `species`: results saved without it stay valid.
+    var subjectDetector: SubjectDetectorChoice?
 
     /// Subject sharpness divided by background sharpness at the same scale (low = background in focus, subject soft).
     var subjectToBackground: Double? {
