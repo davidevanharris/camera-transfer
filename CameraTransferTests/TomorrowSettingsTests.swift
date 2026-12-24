@@ -160,6 +160,24 @@ final class TomorrowSettingsSetupTests: XCTestCase {
         XCTAssertEqual(TomorrowSettings.setup(for: .eyesClosed, subject: .person, in: t1)?.id, "family")
     }
 
+    func testASetupForAnotherKindOfShootingIsNeverOffered() {
+        // "Mammals" lists focus.subjectDetection, but it is no setup for people.
+        XCTAssertNil(TomorrowSettings.setup(for: .missedFocus, subject: .person, in: t1))
+        XCTAssertNil(TomorrowSettings.setup(for: .eyesClosed, subject: .bird, in: t1))
+        XCTAssertFalse(TomorrowSettings.canName(.cutOff, subject: .other))
+        XCTAssertTrue(TomorrowSettings.canName(.cutOff, subject: .animal))
+    }
+
+    func testADetectionSettingThatIsOffIsSkipped() throws {
+        let json = TomorrowFixture.guideJSON(id: "t3", shortName: "T-3", model: "T-3", situations: TomorrowFixture.situation(
+            "flight", "Flight", genre: "birds", slot: "", rules: ["motion.animalShutter"],
+            settings: [("Shutter", "1/2000 s"), ("Focus mode", "C-AF"), ("Subject detection", "Face priority off"),
+                       ("Stabilisation", "On")]))
+        let guide = try CameraGuideLibrary.decode(Data(json.utf8))
+        let situation = try XCTUnwrap(TomorrowSettings.setup(for: .motionBlur, subject: .bird, in: guide))
+        XCTAssertEqual(TomorrowSettings.keySettings(situation, fault: .motionBlur).map(\.name), ["Shutter", "Focus mode", "Stabilisation"])
+    }
+
     func testNoSetupRatherThanAGuess() {
         XCTAssertNil(TomorrowSettings.setup(for: .cutOff, subject: .bird, in: t1))
         XCTAssertNil(TomorrowSettings.setup(for: .clippedHighlights, subject: .bird, in: t1))
@@ -196,6 +214,119 @@ final class TomorrowSettingsSetupTests: XCTestCase {
         XCTAssertEqual(TomorrowSettings.guide(forCameraName: "Sony ILCE-7CR", library: library)?.id, "a7cr")
         XCTAssertEqual(TomorrowSettings.guide(forCameraName: "Sony A7CR", library: library)?.id, "a7cr")
         XCTAssertEqual(TomorrowSettings.guide(forCameraName: "OM System OM-5", library: library)?.id, "om-5")
+    }
+
+    private func bundledLibrary() throws -> CameraGuideLibrary {
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("CameraTransfer/Resources/Guides", isDirectory: true)
+        let urls = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.lastPathComponent.hasPrefix(CameraGuideLibrary.filePrefix) }
+        return CameraGuideLibrary(guides: try urls.map { try CameraGuideLibrary.decode(Data(contentsOf: $0)) })
+    }
+
+    /// Every fault the card can name, for every subject, on each of the five cameras: the setup it offers from
+    /// that camera's guide, or none. A setup is only offered when the guide links it to the fault's rule and it
+    /// is for that kind of shooting.
+    func testEveryCameraFaultAndSubjectPairsWithARealSetupOrNone() throws {
+        let library = try bundledLibrary()
+        typealias Row = (camera: String, fault: TomorrowSettings.Fault, subject: TomorrowSettings.Subject, setup: String?)
+        let table: [Row] = [
+            ("om-3", .motionBlur, .bird, "birds-in-flight"), ("om-3", .motionBlur, .animal, nil),
+            ("om-3", .motionBlur, .person, "kids-in-motion"), ("om-3", .motionBlur, .other, nil),
+            ("om-3", .missedFocus, .bird, "perched-small-birds"), ("om-3", .missedFocus, .animal, "mammals"),
+            ("om-3", .missedFocus, .person, "kids-in-motion"), ("om-3", .missedFocus, .other, "street"),
+            ("om-3", .clippedHighlights, .bird, "herons-waders"), ("om-3", .clippedHighlights, .animal, nil),
+            ("om-3", .clippedHighlights, .person, nil), ("om-3", .clippedHighlights, .other, nil),
+            ("om-3", .cutOff, .bird, nil), ("om-3", .cutOff, .animal, nil), ("om-3", .cutOff, .person, nil),
+            ("om-3", .eyesClosed, .person, "family-portraits"),
+
+            ("om-5", .motionBlur, .bird, "birds-in-flight"), ("om-5", .motionBlur, .animal, nil),
+            ("om-5", .motionBlur, .person, "kids-in-motion"), ("om-5", .motionBlur, .other, "travel-walkaround"),
+            ("om-5", .missedFocus, .bird, "perched-birds-foliage"), ("om-5", .missedFocus, .animal, nil),
+            ("om-5", .missedFocus, .person, "kids-in-motion"), ("om-5", .missedFocus, .other, nil),
+            ("om-5", .clippedHighlights, .bird, "herons-waders"), ("om-5", .clippedHighlights, .animal, nil),
+            ("om-5", .clippedHighlights, .person, nil), ("om-5", .clippedHighlights, .other, nil),
+            ("om-5", .cutOff, .bird, nil), ("om-5", .cutOff, .animal, nil), ("om-5", .cutOff, .person, nil),
+            ("om-5", .eyesClosed, .person, "family-portraits"),
+
+            ("gr-iv", .motionBlur, .bird, nil), ("gr-iv", .motionBlur, .animal, nil),
+            ("gr-iv", .motionBlur, .person, "kids-moving"), ("gr-iv", .motionBlur, .other, "low-light"),
+            ("gr-iv", .missedFocus, .bird, nil), ("gr-iv", .missedFocus, .animal, nil),
+            ("gr-iv", .missedFocus, .person, "portrait"), ("gr-iv", .missedFocus, .other, "street-zone"),
+            ("gr-iv", .clippedHighlights, .bird, nil), ("gr-iv", .clippedHighlights, .animal, nil),
+            ("gr-iv", .clippedHighlights, .person, "high-contrast"), ("gr-iv", .clippedHighlights, .other, "high-contrast"),
+            ("gr-iv", .cutOff, .bird, nil), ("gr-iv", .cutOff, .animal, nil), ("gr-iv", .cutOff, .person, nil),
+            ("gr-iv", .eyesClosed, .person, nil),
+
+            ("osmo-action-6", .motionBlur, .bird, nil), ("osmo-action-6", .motionBlur, .animal, nil),
+            ("osmo-action-6", .motionBlur, .person, nil), ("osmo-action-6", .motionBlur, .other, nil),
+            ("osmo-action-6", .missedFocus, .bird, nil), ("osmo-action-6", .missedFocus, .animal, nil),
+            ("osmo-action-6", .missedFocus, .person, nil), ("osmo-action-6", .missedFocus, .other, nil),
+            ("osmo-action-6", .clippedHighlights, .bird, nil), ("osmo-action-6", .clippedHighlights, .animal, nil),
+            ("osmo-action-6", .clippedHighlights, .person, nil), ("osmo-action-6", .clippedHighlights, .other, "stills-landscape"),
+            ("osmo-action-6", .cutOff, .bird, nil), ("osmo-action-6", .cutOff, .animal, nil), ("osmo-action-6", .cutOff, .person, nil),
+            ("osmo-action-6", .eyesClosed, .person, "stills-group"),
+
+            ("a7cr", .motionBlur, .bird, "birds-in-flight"), ("a7cr", .motionBlur, .animal, nil),
+            ("a7cr", .motionBlur, .person, "kids-in-motion"), ("a7cr", .motionBlur, .other, "travel-walkaround"),
+            ("a7cr", .missedFocus, .bird, nil), ("a7cr", .missedFocus, .animal, "mammals"),
+            ("a7cr", .missedFocus, .person, "kids-in-motion"), ("a7cr", .missedFocus, .other, "street"),
+            ("a7cr", .clippedHighlights, .bird, "herons-waders"), ("a7cr", .clippedHighlights, .animal, nil),
+            ("a7cr", .clippedHighlights, .person, nil), ("a7cr", .clippedHighlights, .other, nil),
+            ("a7cr", .cutOff, .bird, nil), ("a7cr", .cutOff, .animal, nil), ("a7cr", .cutOff, .person, nil),
+            ("a7cr", .eyesClosed, .person, "family-portraits"),
+        ]
+        var covered = Set<String>()
+        for row in table {
+            let guide = try XCTUnwrap(library.guide(id: row.camera), row.camera)
+            let label = "\(row.camera) \(row.fault) \(row.subject)"
+            covered.insert(label)
+            let setup = TomorrowSettings.setup(for: row.fault, subject: row.subject, in: guide)
+            XCTAssertEqual(setup?.id, row.setup, label)
+            guard let setup else { continue }
+            // The setup really is in the guide, linked to one of the fault's rules, for that kind of shooting.
+            let wanted = TomorrowSettings.rules(for: row.fault, subject: row.subject)
+            XCTAssertNotNil(guide.situation(setup.id), label)
+            XCTAssertFalse(Set(setup.learnRules).isDisjoint(with: wanted.rules), label)
+            if !wanted.genres.isEmpty { XCTAssertTrue(wanted.genres.contains(setup.genre), label) }
+            XCTAssertFalse(TomorrowSettings.keySettings(setup, fault: row.fault).isEmpty, label)
+        }
+        // Every camera, fault and subject the card can name is in the table.
+        for camera in ["om-3", "om-5", "gr-iv", "osmo-action-6", "a7cr"] {
+            for fault in TomorrowSettings.Fault.allCases {
+                for subject in TomorrowSettings.Subject.allCases where TomorrowSettings.canName(fault, subject: subject) {
+                    XCTAssertTrue(covered.contains("\(camera) \(fault) \(subject)"), "\(camera) \(fault) \(subject) missing")
+                }
+            }
+        }
+    }
+
+    /// A camera without bird detection (the OM-5, per its guide) is never told to turn it on.
+    func testNoCardSuggestsDetectionTheCameraLacks() throws {
+        let library = try bundledLibrary()
+        for guide in library.guides {
+            for fault in TomorrowSettings.Fault.allCases {
+                for subject in TomorrowSettings.Subject.allCases where TomorrowSettings.canName(fault, subject: subject) {
+                    guard let setup = TomorrowSettings.setup(for: fault, subject: subject, in: guide) else { continue }
+                    for setting in TomorrowSettings.keySettings(setup, fault: fault)
+                    where ["subject detection", "subject recognition"].contains(setting.name.lowercased()) {
+                        XCTAssertFalse(setting.value.lowercased().contains("off"), "\(guide.id) \(setup.id)")
+                    }
+                }
+            }
+        }
+        let om5 = try XCTUnwrap(library.guide(id: "om-5"))
+        // The OM-5 guide never sets bird detection; the card must not either.
+        let om5Detection = om5.situations.flatMap(\.settings)
+            .filter { $0.name.lowercased() == "subject detection" }.map { $0.value.lowercased() }
+        XCTAssertFalse(om5Detection.contains { $0.contains("bird") })
+        for subject in [TomorrowSettings.Subject.bird, .animal] {
+            for fault in [TomorrowSettings.Fault.motionBlur, .missedFocus] {
+                guard let setup = TomorrowSettings.setup(for: fault, subject: subject, in: om5) else { continue }
+                let values = TomorrowSettings.keySettings(setup, fault: fault).map { "\($0.name) \($0.value)".lowercased() }
+                XCTAssertFalse(values.contains { $0.contains("detection") && $0.contains("bird") }, setup.id)
+            }
+        }
     }
 }
 
@@ -264,9 +395,17 @@ final class TomorrowSettingsWordingTests: XCTestCase {
 
     func testNothingStoodOut() throws {
         let card = try card(TomorrowFixture.frames(40))
-        XCTAssertEqual(card.headline, "Nothing stood out today. Movement blur, missed focus and clipped highlights each stayed rare across your 40 frames.")
+        XCTAssertEqual(card.headline, "Nothing stood out today. No one fault was common enough in your 40 frames to suggest a change.")
         XCTAssertNil(card.suggestion)
         XCTAssertFalse(card.hasSetup)
+    }
+
+    func testFramesWithoutACameraNameAreNeverCalledTheCamera() throws {
+        let frames = TomorrowFixture.frames(10, faults: [.missedFocus], camera: nil) + TomorrowFixture.frames(20, camera: nil)
+            + TomorrowFixture.frames(25, subject: .other, camera: "T-2")
+        let card = try card(frames)
+        XCTAssertEqual(card.headline, "Today 10 of 30 bird frames missed focus on the bird.")
+        XCTAssertNil(card.suggestion)
     }
 
     func testOlderDaysSayNextTime() throws {
@@ -318,6 +457,8 @@ final class TomorrowSettingsCullReadingTests: XCTestCase {
         XCTAssertEqual(TomorrowSettings.subject(burstKind: nil, frameKind: bird, why: why), .bird)
         XCTAssertEqual(TomorrowSettings.subject(burstKind: unknown, frameKind: nil, why: why), .animal)
         XCTAssertEqual(TomorrowSettings.subject(burstKind: nil, frameKind: nil, why: nil), .other)
+        // An unsure burst does not hide the frame's own kind.
+        XCTAssertEqual(TomorrowSettings.subject(burstKind: unknown, frameKind: bird, why: why), .bird)
     }
 
     func testFramesSkipUnanalysedOnesAndCarryDecisionsAndEXIF() {
