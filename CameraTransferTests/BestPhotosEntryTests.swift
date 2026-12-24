@@ -47,6 +47,20 @@ final class BestPhotosEntryTests: XCTestCase {
         XCTAssertEqual(BestPhotosRouting.openingRange(.yesterday, now: now, calendar: calendar), BestPhotosRange(start: yesterday, end: today))
     }
 
+    func testEveryPresetOpensOnARangeThatIsNotEmpty() {
+        // Includes a moment just after midnight and one just before, where a day boundary could slip.
+        let midday = Date(timeIntervalSince1970: 1_765_543_200)
+        let startOfDay = calendar.startOfDay(for: midday)
+        for now in [midday, startOfDay.addingTimeInterval(1), startOfDay.addingTimeInterval(86_399)] {
+            for preset in BestPhotosRange.Preset.allCases {
+                let range = BestPhotosRouting.openingRange(preset, now: now, calendar: calendar)
+                XCTAssertLessThan(range.start, range.end, preset.rawValue)
+                XCTAssertLessThanOrEqual(range.start, now, preset.rawValue)
+                XCTAssertGreaterThan(range.end, now, preset.rawValue)
+            }
+        }
+    }
+
     @MainActor
     func testTheScreenModelOpensOnToday() {
         let now = Date()

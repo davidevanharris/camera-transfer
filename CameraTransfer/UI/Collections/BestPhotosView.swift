@@ -563,7 +563,7 @@ struct BestPhotosView: View {
             .onChange(of: model.favorites) { model.sync() }
             .onChange(of: model.best.settled) { model.updateFinishedState() }
             .sheet(isPresented: $showAlbumOption) { NewFavoritesAlbumSheet() }
-            .fullScreenCover(isPresented: $showDaysAndCards) { BestPhotosDaysAndCardsView(onClose: { showDaysAndCards = false }) }
+            .bestPhotosDaysAndCardsCover(isPresented: $showDaysAndCards)
             .sheet(isPresented: Binding(get: { share != nil }, set: { if !$0 { share = nil } })) {
                 if let share { ShareFlowView(items: share, captionFacts: captionFacts, forNewFavorites: shareIsNew) }
             }
