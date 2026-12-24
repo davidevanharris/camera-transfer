@@ -4015,7 +4015,7 @@
      },
      "explain": {
       "en": "A formal definition has three parts: the term, the larger class it belongs to, and the feature that separates it from other members of that class ('A biome is a large region (class) whose plants and animals share a climate and a type of vegetation (feature)'). English signals definitions with 'is defined as', 'refers to', 'is a type of' and 'is known as'. Classifying divides a class into kinds on one stated basis: 'can be divided into', 'falls into', 'consists of', 'is made up of'. A classification is only as good as its basis, so careful writers name it ('on the basis of call structure'). Examples follow 'such as' (a short list inside the sentence) or 'for example' and 'for instance' (often a new sentence). Academic definitions often add a limit: 'In this paper, the term refers to ...' or 'The boundary is, to some extent, arbitrary', because many natural categories shade into one another. Note also that 'comprise' means 'consist of': 'the genus comprises 35 species', not 'is comprised of' in careful writing.",
-      "t": "Una definizione formale ha tre parti: il termine, la classe più ampia a cui appartiene e il carattere che lo distingue dagli altri membri di quella classe («Un bioma è una vasta regione (classe) le cui piante e i cui animali condividono un clima e un tipo di vegetazione (carattere)»). In italiano la definizione si segnala con «si definisce», «per X si intende», «con il termine X si indica», «è un tipo di», «è detto» o «prende il nome di». Classificare significa dividere una classe in tipi secondo un criterio dichiarato: «si suddivide in», «si articola in», «comprende», «è costituito da», «si compone di». Una classificazione vale quanto il suo criterio, perciò chi scrive con cura lo nomina («sulla base della struttura del canto»). Gli esempi seguono «come» o «quali» (un breve elenco dentro la frase) oppure «per esempio», «ad esempio», «tra cui». Le definizioni accademiche aggiungono spesso un limite: «In questo lavoro il termine indica ...» oppure «Il confine è, in una certa misura, arbitrario», perché molte categorie naturali sfumano l'una nell'altra. Attenzione infine a «consistere»: per le parti di un insieme la norma attenta vuole «consistere di» («il genere consiste di 35 specie»), mentre «consistere in» significa «basarsi su, ridursi a» («il metodo consiste nel registrare i canti»)."
+      "t": "Una definizione formale ha tre parti: il termine, la classe più ampia a cui appartiene e il carattere che lo distingue dagli altri membri di quella classe («Un bioma è una vasta regione (classe) le cui piante e i cui animali condividono un clima e un tipo di vegetazione (carattere)»). In italiano la definizione si segnala con «si definisce», «per X si intende», «con il termine X si indica», «è un tipo di», «è detto» o «prende il nome di». Classificare significa dividere una classe in tipi secondo un criterio dichiarato: «si suddivide in», «si articola in», «comprende», «è costituito da», «si compone di». Una classificazione vale quanto il suo criterio, perciò chi scrive con cura lo nomina («sulla base della struttura del canto»). Gli esempi seguono «come» o «quali» (un breve elenco dentro la frase) oppure «per esempio», «ad esempio», «tra cui». Le definizioni accademiche aggiungono spesso un limite: «In questo lavoro il termine indica ...» oppure «Il confine è, in una certa misura, arbitrario», perché molte categorie naturali sfumano l'una nell'altra. Attenzione infine a «consistere»: per le parti di un insieme la norma attenta preferisce «consistere di» («il genere consiste di 35 specie»), mentre «consistere in» significa «basarsi su, ridursi a» («il metodo consiste nel registrare i canti»)."
      },
      "langNote": {
       "hint": {
@@ -4027,8 +4027,8 @@
        "ru": "под ... понимается; представляет собой; являться + instrumental.",
        "he": "מוגדר כ־, נחשב ל־, מהווה, מתחלק ל־."
       },
-      "en": "Italian defines mostly with the impersonal si and with fixed formulas: 'Per bioma si intende ...', 'Si definisce ecotono ...', 'Con il termine «specie criptiche» si indicano ...', 'X è detto / prende il nome di ...'. Note the agreement of the si form with a plural noun ('si indicano specie ...'). A defining relative clause uses 'che', or 'il cui, la cui, i cui, le cui' for possession; the article of 'cui' agrees with the thing possessed ('un'area le cui piante'). Classifying: 'si suddivide in', 'si articola in', 'comprende', 'è costituito da / di', 'si compone di'. Examples: 'come' and 'quali' inside the sentence, 'per esempio', 'ad esempio', 'tra cui'. Style point: 'consistere di' for the parts of a whole, 'consistere in' for what something amounts to; many speakers mix them, careful writing does not. 'Comprendere' means 'include, be made up of' and takes a direct object, never 'essere compreso di' in this sense.",
-      "t": "L'italiano definisce soprattutto con il si impersonale e con formule fisse: «Per bioma si intende ...», «Si definisce ecotono ...», «Con il termine «specie criptiche» si indicano ...», «X è detto / prende il nome di ...». Il verbo con il si concorda con il nome plurale («si indicano specie ...»). La relativa che definisce usa «che», oppure «il cui, la cui, i cui, le cui» per il possesso; l'articolo di «cui» concorda con la cosa posseduta («un'area le cui piante»). Per classificare: «si suddivide in», «si articola in», «comprende», «è costituito da / di», «si compone di». Esempi: «come» e «quali» dentro la frase, «per esempio», «ad esempio», «tra cui». Nota di stile: «consistere di» per le parti di un insieme, «consistere in» per ciò in cui una cosa si risolve; molti parlanti li confondono, la scrittura attenta no."
+      "en": "Italian defines mostly with the impersonal si and with fixed formulas: 'Per bioma si intende ...', 'Si definisce ecotono ...', 'Con il termine «specie criptiche» si indicano ...', 'X è detto / prende il nome di ...'. Note the agreement of the si form with a plural noun ('si indicano specie ...'). A defining relative clause uses 'che', or 'il cui, la cui, i cui, le cui' for possession; the article of 'cui' agrees with the thing possessed ('un'area le cui piante'). Classifying: 'si suddivide in', 'si articola in', 'comprende', 'è costituito da / di', 'si compone di'. Examples: 'come' and 'quali' inside the sentence, 'per esempio', 'ad esempio', 'tra cui'. Style point: 'consistere di' for the parts of a whole, 'consistere in' for what something amounts to; in use the two overlap, but careful writing tends to keep them apart. 'Comprendere' means 'include, be made up of' and takes a direct object, never 'essere compreso di' in this sense.",
+      "t": "L'italiano definisce soprattutto con il si impersonale e con formule fisse: «Per bioma si intende ...», «Si definisce ecotono ...», «Con il termine «specie criptiche» si indicano ...», «X è detto / prende il nome di ...». Il verbo con il si concorda con il nome plurale («si indicano specie ...»). La relativa che definisce usa «che», oppure «il cui, la cui, i cui, le cui» per il possesso; l'articolo di «cui» concorda con la cosa posseduta («un'area le cui piante»). Per classificare: «si suddivide in», «si articola in», «comprende», «è costituito da / di», «si compone di». Esempi: «come» e «quali» dentro la frase, «per esempio», «ad esempio», «tra cui». Nota di stile: «consistere di» per le parti di un insieme, «consistere in» per ciò in cui una cosa si risolve; nell'uso le due costruzioni si sovrappongono, ma la scrittura attenta tende a distinguerle."
      },
      "table": {
       "caption": {
@@ -6390,8 +6390,8 @@
      "prompt": "Queste specie la gente le chiama specie criptiche.",
      "promptEn": "People call these species cryptic species.",
      "instruction": {
-      "en": "Make it passive with 'are known as'.",
-      "t": "Riscrivila in forma impersonale con «sono note come»."
+      "en": "Rewrite it without 'la gente', using 'sono note come' (are known as).",
+      "t": "Riscrivila senza «la gente», usando «sono note come»."
      },
      "accept": [
       "Queste specie sono note come specie criptiche."
@@ -12028,7 +12028,7 @@
      },
      "body": [
       "La tabella 2 mette a confronto il numero di giorni molto caldi in cinque estati recenti in una stazione dell'entroterra con la media della stazione per il periodo 1961-1990, che funge da valore di riferimento.",
-      "In quattro estati su cinque i giorni sopra i 35 °C hanno superato il valore di riferimento di 11. Il numero è salito a 27 nel 2018-2019 e ha raggiunto il picco di 31 nel 2019-2020, quasi il triplo del valore di riferimento. Queste due estati sono state anche le più secche della tabella, con 96 e 71 millimetri di pioggia contro una media di 180.",
+      "In quattro estati su cinque i giorni sopra i 35 °C hanno superato il valore di riferimento, pari a 11. Il numero è salito a 27 nel 2018-2019 e ha raggiunto il picco di 31 nel 2019-2020, quasi il triplo del valore di riferimento. Queste due estati sono state anche le più secche della tabella, con 96 e 71 millimetri di pioggia contro una media di 180.",
       "L'andamento non è proseguito nel 2020-2021, un'estate piovosa con 265 millimetri, quando i giorni caldi sono scesi a 9, poco sotto il valore di riferimento. Caldo e siccità tendono a presentarsi insieme, perché il suolo secco si riscalda più in fretta; per questo, in questa tabella, pioggia e temperatura non si possono considerare indipendenti.",
       "Cinque estati in una sola stazione non bastano a stabilire una tendenza, e un singolo anno fresco e piovoso non basta a smentirla. Le conclusioni sui cambiamenti a lungo termine richiedono decenni di dati provenienti da molte stazioni; la tabella mostra soltanto quanto fossero variabili le condizioni negli anni intorno a una stagione degli incendi molto grave."
      ],
@@ -13837,7 +13837,7 @@
      },
      "explain": {
       "en": "English has many ways to say that one thing causes another: 'A causes B', 'A leads to B', 'A results in B', 'B results from A', 'B is caused by A', 'B can be attributed to A', 'because of A', 'owing to A'. Notice the direction: 'results in' goes from cause to effect, 'results from' from effect to cause. Careful writers separate these from verbs that report only a link: 'A is associated with B', 'A is linked to B', 'A correlates with B', 'A coincided with B'. A link means that two things occur together more often than chance would predict; it does not say which causes which, or whether a third factor causes both. Conditions and purpose have their own signals: 'if', 'provided that', 'unless' for conditions; 'so that', 'in order to' for purpose. In reading, check which kind of verb an author has chosen: a study that measured only a link should not be reported with a verb of cause.",
-      "t": "L'italiano ha molti modi per dire che una cosa ne causa un'altra: «A causa B», «A provoca B», «A porta a B», «A comporta B», «A determina B», «B deriva da A», «B è dovuto ad A», «B è causato da A», «B si può attribuire ad A», «a causa di A», «in seguito a A». Attenzione alla direzione: «portare a» e «comportare» vanno dalla causa all'effetto, «derivare da» ed «essere dovuto a» dall'effetto alla causa. Chi scrive con cura distingue questi verbi da quelli che indicano soltanto un legame: «A è associato a B», «A è legato a B», «A è correlato con B», «A ha coinciso con B». Un legame significa che due cose si presentano insieme più spesso di quanto il caso farebbe prevedere; non dice quale causi l'altra, né se un terzo fattore le causi entrambe. Condizione e scopo hanno i loro segnali: «se», «purché», «a meno che» (con il congiuntivo) per la condizione; «affinché», «perché» con il congiuntivo, «per» con l'infinito per lo scopo. Leggendo, controlla quale tipo di verbo ha scelto l'autore: uno studio che ha misurato soltanto un legame non va riferito con un verbo di causa."
+      "t": "L'italiano ha molti modi per dire che una cosa ne causa un'altra: «A causa B», «A provoca B», «A porta a B», «A comporta B», «A determina B», «B deriva da A», «B è dovuto ad A», «B è causato da A», «B si può attribuire ad A», «a causa di A», «in seguito ad A». Attenzione alla direzione: «portare a» e «comportare» vanno dalla causa all'effetto, «derivare da» ed «essere dovuto a» dall'effetto alla causa. Chi scrive con cura distingue questi verbi da quelli che indicano soltanto un legame: «A è associato a B», «A è legato a B», «A è correlato con B», «A ha coinciso con B». Un legame significa che due cose si presentano insieme più spesso di quanto il caso farebbe prevedere; non dice quale causi l'altra, né se un terzo fattore le causi entrambe. Condizione e scopo hanno i loro segnali: «se», «purché», «a meno che» (con il congiuntivo) per la condizione; «affinché», «perché» con il congiuntivo, «per» con l'infinito per lo scopo. Leggendo, controlla quale tipo di verbo ha scelto l'autore: uno studio che ha misurato soltanto un legame non va riferito con un verbo di causa."
      },
      "langNote": {
       "hint": {
@@ -13968,8 +13968,8 @@
        "ru": "по-видимому, вероятно, как представляется, можно предположить.",
        "he": "נראה כי, ייתכן ש־, ככל הנראה; עשוי for a possible outcome and עלול for an unwelcome one."
       },
-      "en": "Italian hedges with the conditional of potere and dovere ('potrebbe ridurre'), with sembrare and parere + infinitive ('sembra ridurre') or + che and the subjunctive ('sembra che riduca'), with 'è probabile / possibile che' + subjunctive, with suggerire and indicare (often followed by che + subjunctive: 'suggeriscono che possa'), and with adverbs (forse, probabilmente, verosimilmente, presumibilmente). A typical Italian device is the conditional of reported information ('il fungo sarebbe arrivato negli anni Ottanta' = reportedly), common in journalism and in reviews of other work; it marks distance from the claim. Boosters: è certo che, è indubbio che, chiaramente, dimostra. 'È inequivocabile che' takes the subjunctive in careful writing. The IPCC likelihood terms are given here in the forms most often used in Italian texts; official Italian translations may word some of them differently.",
-      "t": "L'italiano attenua con il condizionale di potere e dovere («potrebbe ridurre»), con sembrare e parere + infinito («sembra ridurre») o + che e congiuntivo («sembra che riduca»), con «è probabile / possibile che» + congiuntivo, con suggerire e indicare (spesso seguiti da che + congiuntivo: «suggeriscono che possa») e con avverbi (forse, probabilmente, verosimilmente, presumibilmente). Tipico dell'italiano è il condizionale di dissociazione o di notizia riferita («il fungo sarebbe arrivato negli anni Ottanta»), comune nel giornalismo e nelle rassegne: segnala distanza dall'affermazione. Rafforzativi: è certo che, è indubbio che, chiaramente, dimostra. «È inequivocabile che» vuole il congiuntivo nella scrittura curata. I termini di probabilità dell'IPCC sono dati qui nelle forme più comuni nei testi italiani; le traduzioni ufficiali possono formularne alcuni in modo diverso."
+      "en": "Italian hedges with the conditional of potere and dovere ('potrebbe ridurre'), with sembrare and parere + infinitive ('sembra ridurre') or + che and the subjunctive ('sembra che riduca'), with 'è probabile / possibile che' + subjunctive, with suggerire and indicare (often followed by che + subjunctive: 'suggeriscono che possa'), and with adverbs (forse, probabilmente, verosimilmente, presumibilmente). A typical Italian device is the conditional of reported information ('il fungo sarebbe arrivato negli anni Ottanta' = reportedly), common in journalism and in reviews of other work; it marks distance from the claim. Boosters: è certo che, è indubbio che, chiaramente, dimostra. After 'è inequivocabile che' both the subjunctive and the indicative occur; formal prose mostly uses the subjunctive. The IPCC likelihood terms are given here in the forms most often used in Italian texts; official Italian translations may word some of them differently.",
+      "t": "L'italiano attenua con il condizionale di potere e dovere («potrebbe ridurre»), con sembrare e parere + infinito («sembra ridurre») o + che e congiuntivo («sembra che riduca»), con «è probabile / possibile che» + congiuntivo, con suggerire e indicare (spesso seguiti da che + congiuntivo: «suggeriscono che possa») e con avverbi (forse, probabilmente, verosimilmente, presumibilmente). Tipico dell'italiano è il condizionale di dissociazione o di notizia riferita («il fungo sarebbe arrivato negli anni Ottanta»), comune nel giornalismo e nelle rassegne: segnala distanza dall'affermazione. Rafforzativi: è certo che, è indubbio che, chiaramente, dimostra. Dopo «è inequivocabile che» si trovano sia il congiuntivo sia l'indicativo; nella prosa formale prevale il congiuntivo. I termini di probabilità dell'IPCC sono dati qui nelle forme più comuni nei testi italiani; le traduzioni ufficiali possono formularne alcuni in modo diverso."
      },
      "table": {
       "caption": {
@@ -15736,7 +15736,7 @@
       "Quando una specie è in declino, giornalisti e finanziatori chiedono quale ne sia la causa. La domanda è naturale, ma presuppone che ce ne sia una sola, e per molti anfibi non è così. Una domanda migliore è come agiscano insieme più cause, e quanto possiamo essere sicuri di ciascuna.",
       "Alcune parti della storia sono ben accertate. Il fungo chitridio infetta la pelle degli anfibi e provoca una malattia, la chitridiomicosi, che ha ucciso rane in gran numero in molte parti del mondo; la sua diffusione attraverso l'America centrale è stata documentata nei dettagli. Per le rane arlecchino è molto probabile che la malattia sia stata la principale causa diretta delle perdite a partire dagli anni Ottanta.",
       "Altre parti sono meno certe. Se il riscaldamento del clima abbia aggravato i focolai resta controverso, come mostra il dibattito avviato nel 2006. La perdita di habitat, l'inquinamento e le specie introdotte potrebbero aver ridotto alcune popolazioni prima dell'arrivo del fungo, o averle rese meno capaci di riprendersi in seguito; le prove variano da luogo a luogo. Questi fattori possono anche interagire: una popolazione già piccola e isolata ha più probabilità di scomparire quando si verifica un focolaio.",
-      "Parlare di interazione non significa evitare una risposta. Cambia ciò che facciamo. Se la malattia fosse l'unica causa, l'unica risposta sarebbe combattere il fungo. Se più fattori di stress si combinano, allora proteggere torrenti e foreste, e ridurre le altre pressioni, può aiutare a persistere le popolazioni che sopravvivono all'infezione. Le rane arlecchino riscoperte in Costa Rica ricordano che alcune popolazioni persistono davvero, e le ragioni per cui ciò accade sono oggi tra le domande più utili del settore."
+      "Parlare di interazione non significa evitare una risposta. Cambia ciò che facciamo. Se la malattia fosse l'unica causa, l'unica risposta sarebbe combattere il fungo. Se più fattori di stress si combinano, allora proteggere torrenti e foreste, e ridurre le altre pressioni, può aiutare le popolazioni che sopravvivono all'infezione a persistere. Le rane arlecchino riscoperte in Costa Rica ricordano che alcune popolazioni persistono davvero, e le ragioni per cui ciò accade sono oggi tra le domande più utili del settore."
      ],
      "bodyEn": [
       "When a species declines, journalists and funders ask for the cause. The question is natural, but it assumes that there is one, and for many amphibians there is not. A better question is how several causes act together, and how sure we can be about each of them.",
@@ -16083,8 +16083,7 @@
      "answers": [
       [
        "porta",
-       "conduce",
-       "contribuisce"
+       "conduce"
       ]
      ],
      "answersEn": [
@@ -18357,13 +18356,13 @@
     },
     {
      "id": "l6-fledgling",
-     "t": "l'involo",
+     "t": "il giovane involato",
      "en": "fledgling",
      "pos": "n",
      "theme": "conservation-biology",
      "forms": {
       "g": "m",
-      "pl": "gli involi"
+      "pl": "i giovani involati"
      }
     },
     {
@@ -22823,12 +22822,11 @@
      "prompt": "Se le foreste non fossero state protette, i numeri non sarebbero cresciuti.",
      "promptEn": "If the forests had not been protected, the numbers would not have risen.",
      "instruction": {
-      "en": "Rewrite it with inversion, starting 'Had'.",
+      "en": "Rewrite it without 'se', starting 'Non fossero'.",
       "t": "Riscrivila senza «se», cominciando con «Non fossero»."
      },
      "accept": [
-      "Non fossero state protette le foreste, i numeri non sarebbero cresciuti.",
-      "Non fossero state le foreste protette, i numeri non sarebbero cresciuti."
+      "Non fossero state protette le foreste, i numeri non sarebbero cresciuti."
      ],
      "acceptEn": [
       "Had the forests not been protected, the numbers would not have risen."
@@ -22842,7 +22840,7 @@
      "prompt": "Se i finanziamenti si interrompessero, i corridoi verrebbero chiusi.",
      "promptEn": "If funding stopped, the corridors would close.",
      "instruction": {
-      "en": "Rewrite it with inversion, starting 'Were'.",
+      "en": "Rewrite it starting 'Dovessero'.",
       "t": "Riscrivila cominciando con «Dovessero»."
      },
      "accept": [
@@ -22861,7 +22859,7 @@
      "prompt": "Il panda attira finanziamenti. Richiama anche l'attenzione sulle sue foreste.",
      "promptEn": "The panda attracts funds. It also draws attention to its forests.",
      "instruction": {
-      "en": "Join them with 'Not only ... but also', using inversion.",
+      "en": "Join them with 'Non solo ... ma anche' (not only ... but also).",
       "t": "Uniscile con «Non solo ... ma anche»."
      },
      "accept": [
@@ -22938,7 +22936,7 @@
      "prompt": "Si possono proteggere i vicini del panda solo se si proteggono interi paesaggi.",
      "promptEn": "We can protect the panda's neighbors only by protecting whole landscapes.",
      "instruction": {
-      "en": "Begin with 'Only by' and invert.",
+      "en": "Use a gerund and begin with 'Solo' (only).",
       "t": "Usa un gerundio e comincia con «Solo»."
      },
      "accept": [
@@ -27007,7 +27005,7 @@
      },
      "explain": {
       "en": "Academic English prefers the exact word and the expected partner word. Many words come in fixed pairs called collocations: researchers 'carry out' or 'conduct' a survey, 'draw' a conclusion, 'collect' data, 'raise' a question, 'pose' a threat. Other combinations are understood but sound wrong to an expert reader ('make a survey', 'take a conclusion'). Register is the level of formality: 'get rid of' becomes 'remove' or 'eradicate', 'a lot of' becomes 'many' or 'much', 'look into' becomes 'investigate'. Precision means choosing the word that says exactly what you mean: 'most' is not 'all', 'reduced' is not 'stopped', 'associated with' is not 'caused by'. Some pairs are often confused: 'affect' (usually a verb: to change something) and 'effect' (usually a noun: a result); 'fewer' (with things you count: fewer birds) and 'less' (with amounts: less water); 'imply' (the speaker suggests) and 'infer' (the listener concludes); 'principal' (main) and 'principle' (a rule); 'comprise' (consist of) without 'of'. Many scientific terms are built from Greek and Latin parts ('bio-' life, '-logy' study, 'endo-' within, 'eco-' house or habitat), and their plurals may be irregular: datum and data, criterion and criteria, phenomenon and phenomena, hypothesis and hypotheses, analysis and analyses.",
-      "t": "L'italiano accademico preferisce la parola esatta e la parola compagna attesa. Molte parole formano coppie fisse, dette collocazioni: i ricercatori «conducono» o «svolgono» un'indagine, «traggono» una conclusione, «raccolgono» dati, «sollevano» una questione; un fenomeno «costituisce» o «rappresenta» una minaccia. Altre combinazioni si capiscono ma suonano sbagliate a un lettore esperto («fare un'indagine» in un articolo, «prendere una conclusione»). Il registro è il livello di formalità: «togliere di mezzo» diventa «eliminare» o «eradicare», «un sacco di» diventa «molti» o «numerosi», «dare un'occhiata» diventa «esaminare». Precisione significa scegliere la parola che dice esattamente ciò che si intende: «la maggior parte» non è «tutti», «ridotto» non è «fermato», «associato a» non è «causato da». Alcune coppie si confondono spesso: «infliggere» (un danno, una pena a qualcuno) e «affliggere» (tormentare, far soffrire); «implicare» (lo dice implicitamente chi parla) e «dedurre» (lo conclude chi ascolta); «principale» (il più importante) e «principio» (una regola). «Piuttosto che» significa «invece di» e non va usato al posto di «o». In italiano «meno» è invariabile e vale sia con ciò che si conta sia con le quantità («meno uccelli», «meno frutta»). Molti termini scientifici sono formati da elementi greci e latini («bio-» vita, «-logia» studio, «endo-» dentro, «eco-» casa o ambiente), e i nomi in -i di origine greca sono invariabili: l'ipotesi e le ipotesi, l'analisi e le analisi, la sintesi e le sintesi."
+      "t": "L'italiano accademico preferisce la parola esatta e la parola compagna attesa. Molte parole formano coppie fisse, dette collocazioni: i ricercatori «conducono» o «svolgono» un'indagine, «traggono» una conclusione, «raccolgono» dati, «sollevano» una questione; un fenomeno «costituisce» o «rappresenta» una minaccia. Altre combinazioni si capiscono ma suonano sbagliate a un lettore esperto («fare un'indagine» in un articolo, «prendere una conclusione»). Il registro è il livello di formalità: «togliere di mezzo» diventa «eliminare» o «eradicare», «un sacco di» diventa «molti» o «numerosi», «dare un'occhiata» diventa «esaminare». Precisione significa scegliere la parola che dice esattamente ciò che si intende: «la maggior parte» non è «tutti», «ridotto» non è «fermato», «associato a» non è «causato da». Alcune coppie si confondono spesso: «infliggere» (un danno, una pena a qualcuno) e «affliggere» (tormentare, far soffrire); «lasciare intendere» (lo suggerisce senza dirlo chi parla) e «dedurre» (lo conclude chi ascolta), mentre «implicare» in italiano vuol dire soprattutto «comportare» e non va usato come calco dell'inglese «imply»; «principale» (il più importante) e «principio» (una regola). «Piuttosto che» significa «invece di» e non va usato al posto di «o». In italiano «meno» è invariabile e vale sia con ciò che si conta sia con le quantità («meno uccelli», «meno frutta»). Molti termini scientifici sono formati da elementi greci e latini («bio-» vita, «-logia» studio, «endo-» dentro, «eco-» casa o ambiente), e i nomi in -i di origine greca sono invariabili: l'ipotesi e le ipotesi, l'analisi e le analisi, la sintesi e le sintesi."
      },
      "langNote": {
       "hint": {
@@ -27019,8 +27017,8 @@
        "ru": "проводить исследование; international terms beside native ones (биоразнообразие, среда обитания).",
        "he": "לערוך מחקר; coined Hebrew terms beside loanwords (מגוון ביולוגי, בית גידול, מערכת אקולוגית, קיימות)."
       },
-      "en": "Italian collocations to learn as units: condurre / svolgere un'indagine o uno studio, trarre una conclusione, raccogliere dati, sollevare una questione, avanzare un'ipotesi, costituire una minaccia, colmare una lacuna, prendere in esame. Everyday words and their academic twins: fare → condurre, effettuare, svolgere; dire → affermare, sostenere; vedere → osservare, rilevare; mettere → collocare, inserire. Confusable pairs: infliggere / affliggere; piuttosto che (= rather than, not 'or'); implicare / dedurre; esaurito (used up) / esausto (exhausted). English 'fewer / less' has no counterpart: 'meno' is invariable. Greek nouns in -i (analisi, ipotesi, crisi, sintesi) do not change in the plural; Latin loans such as 'curriculum' and 'corpus' usually stay invariable in Italian too ('i curriculum').",
-      "t": "Collocazioni italiane da imparare in blocco: condurre / svolgere un'indagine o uno studio, trarre una conclusione, raccogliere dati, sollevare una questione, avanzare un'ipotesi, costituire una minaccia, colmare una lacuna, prendere in esame. Parole comuni e i loro equivalenti accademici: fare → condurre, effettuare, svolgere; dire → affermare, sostenere; vedere → osservare, rilevare; mettere → collocare, inserire. Coppie che si confondono: infliggere / affliggere; piuttosto che (= invece di, non «o»); implicare / dedurre; esaurito / esausto. L'inglese distingue «fewer» e «less»; l'italiano no: «meno» è invariabile. I nomi greci in -i (analisi, ipotesi, crisi, sintesi) non cambiano al plurale; anche prestiti latini come «curriculum» e «corpus» restano di solito invariabili in italiano («i curriculum»)."
+      "en": "Italian collocations to learn as units: condurre / svolgere un'indagine o uno studio, trarre una conclusione, raccogliere dati, sollevare una questione, avanzare un'ipotesi, costituire una minaccia, colmare una lacuna, prendere in esame. Everyday words and their academic twins: fare → condurre, effettuare, svolgere; dire → affermare, sostenere; vedere → osservare, rilevare; mettere → collocare, inserire. Confusable pairs: infliggere / affliggere; piuttosto che (= rather than, not 'or'); lasciare intendere (imply) / dedurre (infer), since 'implicare' mainly means 'entail'; esaurito (used up) / esausto (exhausted). English 'fewer / less' has no counterpart: 'meno' is invariable. Greek nouns in -i (analisi, ipotesi, crisi, sintesi) do not change in the plural; Latin loans such as 'curriculum' and 'corpus' usually stay invariable in Italian too ('i curriculum').",
+      "t": "Collocazioni italiane da imparare in blocco: condurre / svolgere un'indagine o uno studio, trarre una conclusione, raccogliere dati, sollevare una questione, avanzare un'ipotesi, costituire una minaccia, colmare una lacuna, prendere in esame. Parole comuni e i loro equivalenti accademici: fare → condurre, effettuare, svolgere; dire → affermare, sostenere; vedere → osservare, rilevare; mettere → collocare, inserire. Coppie che si confondono: infliggere / affliggere; piuttosto che (= invece di, non «o»); lasciare intendere / dedurre («implicare» = comportare); esaurito / esausto. L'inglese distingue «fewer» e «less»; l'italiano no: «meno» è invariabile. I nomi greci in -i (analisi, ipotesi, crisi, sintesi) non cambiano al plurale; anche prestiti latini come «curriculum» e «corpus» restano di solito invariabili in italiano («i curriculum»)."
      },
      "table": {
       "caption": {
@@ -28794,7 +28792,7 @@
      },
      "body": [
       "I lettori di prosa accademica notano in fretta i piccoli errori e li perdonano a fatica. Un testo che scrive «qual'è la causa» o «un pò di specie» si capisce lo stesso, ma segnala trascuratezza, e un lettore che ha trovato un dettaglio trascurato comincia a farsi domande sui dati.",
-      "Alcuni di questi errori cambiano il significato, non solo l'aspetto. «Il serpente ha inflitto danni agli uccelli» dice che li ha danneggiati; «la perdita degli uccelli ha afflitto gli abitanti» dice che li ha fatti soffrire. «La maggior parte degli uccelli autoctoni è scomparsa» è vero per Guam; «tutti gli uccelli autoctoni sono scomparsi» no, e la differenza conta per chiunque progetti un recupero. «Lo studio implica» e «noi deduciamo» descrivono persone diverse che fanno cose diverse.",
+      "Alcuni di questi errori cambiano il significato, non solo l'aspetto. «Il serpente ha inflitto danni agli uccelli» dice che li ha danneggiati; «la perdita degli uccelli ha afflitto gli abitanti» dice che li ha fatti soffrire. «La maggior parte degli uccelli autoctoni è scomparsa» è vero per Guam; «tutti gli uccelli autoctoni sono scomparsi» no, e la differenza conta per chiunque progetti un recupero. «Lo studio lascia intendere» e «noi deduciamo» descrivono persone diverse che fanno cose diverse.",
       "Gli elenchi di vocaboli possono aiutare. Un elenco molto usato di lessico accademico generale dell'inglese, pubblicato nel 2000, ha raccolto 570 famiglie di parole che compaiono in molte discipline, da «analyze» a «vary». Conoscere queste parole, però, non basta: bisogna conoscerne anche le compagne abituali. Un'indagine si «conduce», non si «fa»; una conclusione si «trae», non si «prende».",
       "Le convenzioni formali meritano la stessa cura. Un nome scientifico dà il genere con la maiuscola e la specie senza, e i due insieme identificano una sola specie senza ambiguità. La grafia dovrebbe seguire una sola forma: se un testo usa «obiettivo», non dovrebbe passare a obbiettivo.",
       "Niente di tutto questo sostituisce un pensiero chiaro. Ma i dettagli curati permettono ai lettori di fidarsi abbastanza di chi scrive da seguirne l'argomentazione, e un'argomentazione che nessuno segue non convince nessuno."
@@ -29560,17 +29558,25 @@
      "prompt": "L'articolo fa pensare a un legame, e noi ne concludiamo che il legame è reale.",
      "promptEn": "The paper suggests a link, and we conclude from it that the link is real.",
      "instruction": {
-      "en": "Use 'implies' and 'infer'.",
-      "t": "Usa «implica» e «deduciamo»."
+      "en": "Use 'lascia intendere' (implies) and 'deduciamo' (we infer).",
+      "t": "Usa «lascia intendere» e «deduciamo»."
      },
      "accept": [
-      "L'articolo implica un legame, e noi ne deduciamo che il legame è reale.",
-      "L'articolo implica un legame, e ne deduciamo che il legame è reale."
+      "L'articolo lascia intendere un legame, e noi ne deduciamo che il legame è reale.",
+      "L'articolo lascia intendere un legame, e ne deduciamo che il legame è reale."
      ],
      "acceptEn": [
       "The paper implies a link, and we infer that the link is real."
      ],
-     "near": [],
+     "near": [
+      {
+       "t": "L'articolo implica un legame, e noi ne deduciamo che il legame è reale.",
+       "note": {
+        "en": "In Italian 'implicare' mainly means 'to entail'; for a writer hinting at something, use 'lascia intendere'.",
+        "t": "In italiano «implicare» significa soprattutto «comportare»; per chi suggerisce qualcosa senza dirlo si usa «lascia intendere»."
+       }
+      }
+     ],
      "g": "g6.register.precision"
     },
     {
@@ -29579,7 +29585,7 @@
      "prompt": "uno studio che è durato molto tempo",
      "promptEn": "a study that lasted a long time",
      "instruction": {
-      "en": "Turn it into a hyphenated modifier before 'study'.",
+      "en": "Turn it into a phrase with 'a lungo termine' (long-term).",
       "t": "Trasformalo in un sintagma con «a lungo termine»."
      },
      "accept": [
@@ -29597,7 +29603,7 @@
      "prompt": "Gli uccelli sono stati allevati in cattività.",
      "promptEn": "The birds were bred in captivity.",
      "instruction": {
-      "en": "Rewrite it with a hyphenated modifier: 'The ... birds'.",
+      "en": "Turn it into a noun phrase: 'Gli uccelli ...' (The ... birds).",
       "t": "Trasformala in un sintagma nominale: «Gli uccelli ...»."
      },
      "accept": [
@@ -29633,7 +29639,7 @@
      "prompt": "Qual'è il motivo per cui la specie é scomparsa? Perchè un serpente l'ha cacciata.",
      "promptEn": "The behaviour of the programme birds was analysed.",
      "instruction": {
-      "en": "Rewrite it in American spelling.",
+      "en": "Correct the accents and apostrophes.",
       "t": "Correggi accenti e apostrofi."
      },
      "accept": [
@@ -29877,7 +29883,7 @@
      "kind": "word-definition",
      "pairs": [
       [
-       "implicare",
+       "lasciare intendere",
        "far capire senza dire"
       ],
       [
@@ -32652,7 +32658,7 @@
      "prompt": "Se le mangrovie venissero abbattute, la specie potrebbe scomparire.",
      "promptEn": "If the mangroves were cleared, the species could be lost.",
      "instruction": {
-      "en": "Use inversion with 'Were'.",
+      "en": "Rewrite it without 'se', beginning with the verb.",
       "t": "Riscrivila senza «se», cominciando con il verbo."
      },
      "accept": [

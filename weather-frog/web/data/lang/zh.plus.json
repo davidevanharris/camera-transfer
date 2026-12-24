@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "code": "zh",
+  "praise": [
+    { "t": "太棒了！", "tr": "Tài bàng le!", "en": "Great!", "say": "tigh bahng luh" },
+    { "t": "做得好！", "tr": "Zuò de hǎo!", "en": "Well done!", "say": "dzwaw duh how" },
+    { "t": "你听得真仔细！", "tr": "Nǐ tīng de zhēn zǐxì!", "en": "You listened carefully!", "say": "nee teeng duh jun dzz-shee" },
+    { "t": "试得真不错！", "tr": "Shì de zhēn búcuò!", "en": "Good try!", "say": "shr duh jun boo-tswaw" }
+  ],
+  "prompts": {
+    "listen": { "t": "听一听。", "tr": "Tīng yi tīng.", "en": "Listen.", "say": "teeng ee teeng" },
+    "yourTurn": { "t": "轮到你了！", "tr": "Lúndào nǐ le!", "en": "Your turn!", "say": "lwun-dow nee luh" },
+    "again": { "t": "再来一次。", "tr": "Zài lái yí cì.", "en": "Again.", "say": "dzigh ligh ee tsz" },
+    "slowly": { "t": "慢一点。", "tr": "Màn yìdiǎn.", "en": "Slowly.", "say": "mahn ee-dyen" },
+    "whatIsIt": { "t": "这是什么？", "tr": "Zhè shì shénme?", "en": "What is it?", "say": "juh shr shun-muh" },
+    "whereIs": { "t": "哪个是 {word}？", "tr": "Nǎge shì {word}?", "en": "Where is {word}?" },
+    "isIt": { "t": "是 {word} 吗？", "tr": "Shì {word} ma?", "en": "Is it {word}?" },
+    "yes": { "t": "对。", "tr": "Duì.", "en": "Yes.", "say": "dway" },
+    "no": { "t": "不对。", "tr": "Bú duì.", "en": "No.", "say": "boo dway" },
+    "and": { "t": "和", "tr": "hé", "en": "and", "say": "huh" },
+    "today": { "t": "今天", "tr": "jīntiān", "en": "today", "say": "jeen-tyen" },
+    "howAreYou": { "t": "你好吗？", "tr": "Nǐ hǎo ma?", "en": "How are you?", "say": "nee how mah" },
+    "imFine": { "t": "我很好，谢谢。", "tr": "Wǒ hěn hǎo, xièxie.", "en": "I'm fine, thank you.", "say": "waw hun how, shyeh-shyeh" },
+    "whatsYourName": { "t": "你叫什么名字？", "tr": "Nǐ jiào shénme míngzi?", "en": "What is your name?", "say": "nee jyow shun-muh meeng-dzz" },
+    "myNameIs": { "t": "我叫 {name}。", "tr": "Wǒ jiào {name}.", "en": "My name is {name}." }
+  },
+  "commands": [
+    { "id": "jump", "t": "跳一跳！", "tr": "Tiào yi tiào!", "en": "Jump!", "say": "tyow ee tyow", "word": "w:hops" },
+    { "id": "walk", "t": "走一走！", "tr": "Zǒu yi zǒu!", "en": "Walk!", "say": "dzoh ee dzoh", "word": "w:walks" },
+    { "id": "sleep", "t": "睡觉吧！", "tr": "Shuìjiào ba!", "en": "Sleep!", "say": "shway-jyow bah", "word": "w:sleeps" },
+    { "id": "wave", "t": "挥挥手！", "tr": "Huīhui shǒu!", "en": "Wave!", "say": "hway-hway shoh", "word": null },
+    { "id": "clap", "t": "拍拍手！", "tr": "Pāipai shǒu!", "en": "Clap your hands!", "say": "pigh-pigh shoh", "word": null },
+    { "id": "touchHead", "t": "摸摸头！", "tr": "Mōmo tóu!", "en": "Touch your head!", "say": "maw-maw toh", "word": "w:head" },
+    { "id": "touchNose", "t": "摸摸鼻子！", "tr": "Mōmo bízi!", "en": "Touch your nose!", "say": "maw-maw bee-dzz", "word": "w:nose" },
+    { "id": "spin", "t": "转个圈！", "tr": "Zhuàn ge quān!", "en": "Spin around!", "say": "jwahn guh chüen", "word": null }
+  ],
+  "sounds": [
+    { "id": "tones", "letters": "ā á ǎ à", "like": "the four tone marks: ā stays high and flat, á rises like asking 'huh?', ǎ dips low and comes back up, à falls fast like 'No!'. The same syllable with a different tone is a different word", "words": ["w:one", "w:ten", "w:five", "w:four"] },
+    { "id": "x", "letters": "x", "like": "sh in she, said with a smile and the tongue flat behind the bottom teeth (never ks)", "words": ["w:snow", "w:thanks", "w:star"] },
+    { "id": "q", "letters": "q", "like": "ch in cheese, with a smile and a puff of air (never kw)", "words": ["w:seven", "w:please", "w:welcome"] },
+    { "id": "j", "letters": "j", "like": "j in jeep, with a smile", "words": ["w:nine", "w:bye", "w:gold"] },
+    { "id": "retroflex", "letters": "zh ch sh r", "like": "j in judge, ch in church, sh in shoe and a soft r in run, all said with the tip of the tongue curled back. After these letters i is not ee but a buzzing 'rr' (shí sounds like shr)", "words": ["w:sunhat", "w:wings", "w:ten", "w:tree", "w:heat"] },
+    { "id": "zc", "letters": "z c", "like": "z is the ds in beds, c is the ts in cats (never k or s). After z, c and s the letter i is a short buzz, not ee", "words": ["w:purple", "w:mouth", "w:bye", "w:rainbow", "w:four"] },
+    { "id": "u-umlaut", "letters": "ü (yu, and u after j q x)", "like": "say ee and round your lips as if for oo. After j, q, x and y it is written u but still sounds ü", "words": ["w:rain", "w:cloud", "w:green", "w:snow"] },
+    { "id": "e", "letters": "e", "like": "the u in cup, said a little further back (never ee); in ie and ue it is the e in yes", "words": ["w:red", "w:river", "w:heat", "w:welcome"] },
+    { "id": "ian", "letters": "ian", "like": "yen, rhyming with ten: in ian the a sounds like the e in yes", "words": ["w:sky", "w:bye", "w:seeyou"] },
+    { "id": "water", "letters": "氵", "like": "not a sound but a picture clue in the characters: these three drops on the left side usually mean the word has to do with water", "words": ["w:river", "w:sea", "w:swims"] }
+  ],
+  "chant": [
+    { "t": "一、二、三，再跳一下！", "tr": "Yī, èr, sān, zài tiào yí xià!", "en": "One, two, three, jump again!", "say": "ee, ar, sahn, dzigh tyow ee shyah" },
+    { "t": "四、五、六，青蛙跳呀跳。", "tr": "Sì, wǔ, liù, qīngwā tiào ya tiào.", "en": "Four, five, six, the frog hops.", "say": "sz, woo, lyoh, cheeng-wah tyow yah tyow" },
+    { "t": "七、八、九，太阳出来了。", "tr": "Qī, bā, jiǔ, tàiyáng chūlái le.", "en": "Seven, eight, nine, the sun is here.", "say": "chee, bah, jyoh, tigh-yahng choo-ligh luh" },
+    { "t": "十！再见啦，下次见！", "tr": "Shí! Zàijiàn la, xià cì jiàn!", "en": "Ten! Goodbye, see you soon!", "say": "shr! dzigh-jyen lah, shyah tsz jyen" }
+  ],
+  "noAction": [],
+  "stories": [
+    {
+      "id": "rainyday",
+      "title": { "t": "下雨天", "tr": "Xià yǔ tiān", "en": "A rainy day" },
+      "pages": [
+        { "t": "你好！小青蛙来了。", "tr": "Nǐ hǎo! Xiǎo qīngwā lái le.", "en": "Hello! The frog is here.", "say": "nee how! shyow cheeng-wah ligh luh", "picture": "animal:glass-manduriacu", "words": ["w:hi"] },
+        { "t": "下雨了。", "tr": "Xià yǔ le.", "en": "It is raining.", "say": "shyah ü luh", "picture": "wx:rain", "words": ["w:rain"] },
+        { "t": "小青蛙有一把叶子伞。", "tr": "Xiǎo qīngwā yǒu yì bǎ yèzi sǎn.", "en": "The frog has a leaf umbrella.", "say": "shyow cheeng-wah yoh ee bah yeh-dzz sahn", "picture": "animal:glass-manduriacu:7", "words": ["w:leafumbrella"] },
+        { "t": "小青蛙跳呀跳。一、二、三！", "tr": "Xiǎo qīngwā tiào ya tiào. Yī, èr, sān!", "en": "The frog hops. One, two, three!", "say": "shyow cheeng-wah tyow yah tyow. ee, ar, sahn", "picture": "animal:glass-manduriacu:1", "words": ["w:hops", "w:one", "w:two", "w:three"] },
+        { "t": "太阳出来了！还有彩虹！", "tr": "Tàiyáng chūlái le! Hái yǒu cǎihóng!", "en": "Here is the sun! And the rainbow!", "say": "tigh-yahng choo-ligh luh! high yoh tsigh-hoong", "picture": "wx:rainbow", "words": ["w:sun", "w:rainbow"] },
+        { "t": "再见，小青蛙！一会儿见！", "tr": "Zàijiàn, xiǎo qīngwā! Yíhuìr jiàn!", "en": "Goodbye, frog! See you later!", "say": "dzigh-jyen, shyow cheeng-wah! ee-hwayr jyen", "picture": "animal:glass-manduriacu", "words": ["w:bye", "w:seeyou"] }
+      ]
+    }
+  ]
+}

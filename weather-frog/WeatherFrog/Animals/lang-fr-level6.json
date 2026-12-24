@@ -609,7 +609,7 @@
      },
      "explain": {
       "en": "An abstract is a short, complete summary placed before a paper. Most abstracts make the same five moves in the same order: background (what is already known and why it matters), aim (the question or gap the study addresses), method (what was done, where and to what), results (the main findings, usually with numbers) and conclusion (what the findings mean and how far they reach). Some journals ask for these as headed sections (a structured abstract); others want one paragraph. Each move has a usual tense in English: the present for accepted knowledge and for what the paper does ('this study examines'), the past for what was done and found ('frogs were sampled', 'prevalence was higher'), and the present again, often with a cautious verb, for what the results mean ('these findings suggest'). An abstract has no references, no new information that the paper does not contain, and few or no abbreviations. Readers use it to decide whether to read the paper, so every sentence must be accurate about what the study can and cannot show.",
-      "t": "Le résumé est une synthèse courte et complète placée en tête d'un article. La plupart des résumés enchaînent les mêmes cinq étapes dans le même ordre : le contexte (ce que l'on sait déjà et pourquoi c'est important), l'objectif (la question ou la lacune que l'étude aborde), la méthode (ce qui a été fait, où et sur quoi), les résultats (les principaux constats, en général chiffrés) et la conclusion (ce que signifient les résultats et jusqu'où ils portent). Certaines revues demandent des rubriques avec intertitres (résumé structuré) ; d'autres veulent un seul paragraphe. En français, chaque étape a son temps habituel : le présent pour les connaissances admises et pour ce que fait l'article (« cette étude examine »), le passé composé ou parfois le présent pour ce qui a été fait et observé (« 1 146 grenouilles ont été échantillonnées », « la prévalence était plus élevée »), puis de nouveau le présent, souvent avec un verbe prudent ou le conditionnel, pour le sens des résultats (« ces résultats suggèrent », « pourraient »). Un résumé ne contient ni références, ni information absente de l'article, et peu d'abréviations, voire aucune. Les lecteurs s'en servent pour décider s'ils liront l'article : chaque phrase doit donc dire exactement ce que l'étude peut et ne peut pas montrer."
+      "t": "Le résumé est une synthèse courte et complète placée en tête d'un article. La plupart des résumés enchaînent les mêmes cinq étapes dans le même ordre : le contexte (ce que l'on sait déjà et pourquoi c'est important), l'objectif (la question ou la lacune que l'étude aborde), la méthode (ce qui a été fait, où et sur quoi), les résultats (les principaux constats, en général chiffrés) et la conclusion (ce que signifient les résultats et jusqu'où ils portent). Certaines revues demandent des rubriques avec intertitres (résumé structuré) ; d'autres veulent un seul paragraphe. En français, chaque étape a son temps habituel : le présent pour les connaissances admises et pour ce que fait l'article (« cette étude examine »), le passé composé (ou parfois le présent) pour ce qui a été fait (« 1 146 grenouilles ont été échantillonnées ») et l'imparfait pour un état observé (« la prévalence était plus élevée »), puis de nouveau le présent, souvent avec un verbe prudent ou le conditionnel, pour le sens des résultats (« ces résultats suggèrent », « pourraient »). Un résumé ne contient ni références, ni information absente de l'article, et peu d'abréviations, voire aucune. Les lecteurs s'en servent pour décider s'ils liront l'article : chaque phrase doit donc dire exactement ce que l'étude peut et ne peut pas montrer."
      },
      "langNote": {
       "hint": {
@@ -4313,8 +4313,8 @@
       "pres.1s": "me croise",
       "pres.2s": "te croises",
       "pres.3s": "se croise",
-      "pres.1p": "nous croisons",
-      "pres.2p": "vous croisez",
+      "pres.1p": "nous nous croisons",
+      "pres.2p": "vous vous croisez",
       "pres.3p": "se croisent",
       "impf.1s": "me croisais",
       "fut.1s": "me croiserai",
@@ -5304,7 +5304,7 @@
       "t": "Qu'est-ce qu'une espèce ?"
      },
      "body": [
-      "Peu de mots sont aussi souvent employés en biologie, ni définis de façons aussi diverses, que le mot « espèce ». La définition la plus enseignée est le concept biologique de l'espèce, formulé par Ernst Mayr en 1942 : une espèce est un groupe de populations naturelles qui se croisent effectivement ou potentiellement entre elles et qui sont isolées, sur le plan reproductif, des autres groupes de ce type.",
+      "Peu de mots sont aussi souvent employés en biologie, et définis de façons aussi diverses, que le mot « espèce ». La définition la plus enseignée est le concept biologique de l'espèce, formulé par Ernst Mayr en 1942 : une espèce est un groupe de populations naturelles qui se croisent effectivement ou potentiellement entre elles et qui sont isolées, sur le plan reproductif, des autres groupes de ce type.",
       "Ce concept est clair, mais ses limites sont bien connues. Il ne s'applique ni aux organismes qui se reproduisent sans accouplement, ni aux fossiles, dont la capacité à se croiser ne peut pas être vérifiée. Il est aussi difficile à appliquer à des populations qui ne se rencontrent jamais, car personne ne peut observer si elles se croiseraient dans le cas contraire. C'est pourquoi les biologistes recourent aussi à d'autres concepts, comme le concept phylogénétique de l'espèce, qui définit une espèce par son ascendance commune, ou à des définitions morphologiques fondées sur la forme.",
       "En pratique, beaucoup d'espèces nouvelles sont reconnues en combinant plusieurs sources de preuves. La grenouille de verre de Mashpi, Hyalinobatrachium mashpi, qui vit dans les forêts de nuages du nord-ouest de l'Équateur, en est un exemple. Pendant des années, on l'a confondue avec la grenouille de verre réticulée, Hyalinobatrachium valerioi, à laquelle elle ressemble beaucoup. Son chant et son ADN ont montré qu'elle en était distincte, et elle a été décrite officiellement en 2022.",
       "On appelle espèces cryptiques des espèces qui se ressemblent mais qui sont génétiquement distinctes. Leur découverte compte pour la conservation autant que pour la taxonomie, puisqu'une espèce « largement répandue » peut se révéler composée de plusieurs espèces, chacune dotée d'une petite aire de répartition et d'un risque d'extinction plus élevé."
@@ -8667,7 +8667,7 @@
       "t": "Carnet de terrain : inventaires nocturnes sur le versant caraïbe"
      },
      "body": [
-      "14 juin. Site 3, transect de cours d'eau, 750 m. Nuageux, pluie fine à partir de 18 h 40 ; air 21 °C, eau 19 °C. Transect de 200 m parcouru de 19 h 10 à 20 h 10 avec un autre observateur, tous deux équipés de lampes frontales. Sept grenouilles-feuilles à flancs bleus observées sur des feuilles, de 1 à 3 m au-dessus du cours d'eau, toutes des mâles adultes ; quatre chantaient. Chaque individu a été photographié (motif des flancs) et écouvillonné, puis relâché à l'endroit où il avait été trouvé.",
+      "14 juin. Site 3, transect de cours d'eau, 750 m. Nuageux, pluie fine à partir de 18 h 40 ; air 21 °C, eau 19 °C. Transect de 200 m parcouru de 19 h 10 à 20 h 10 avec un autre observateur, tous deux équipés de lampes frontales. Sept grenouilles-feuilles à flancs bleus observées sur des feuilles, de 1 à 3 m au-dessus du cours d'eau, uniquement des mâles adultes ; quatre chantaient. Chaque individu a été photographié (motif des flancs) et écouvillonné, puis relâché à l'endroit où il avait été trouvé.",
       "15 juin. Site 3, visite répétée. Ciel dégagé, pas de pluie depuis midi ; air 23 °C. Même itinéraire, mêmes horaires. Aucune grenouille vue, aucun chant entendu. Feuilles sèches le long du cours d'eau. Enregistreur de l'extrémité aval du transect vérifié ; piles changées.",
       "16 juin. Site 5, lisière forestière à côté d'une plantation de café, 690 m. Forte pluie jusqu'à 19 h, puis bruine. Deux grenouilles entendues mais non vues ; une femelle adulte trouvée sur un caféier à 15 m du cours d'eau. Non écouvillonnée, car hors de portée.",
       "Note pour la partie méthodes : le résultat du 15 juin montre à quel point la détection dépend de la pluie. Si le site 3 n'avait été visité qu'une fois, cette nuit-là, il aurait été noté comme vide. Il faut garder quatre visites par site et noter la pluie des six heures précédentes comme covariable."
@@ -10106,6 +10106,15 @@
        0,
        5,
        2
+      ],
+      [
+       3,
+       6,
+       4,
+       5,
+       2,
+       1,
+       0
       ]
      ],
      "en": "We visited every site four times.",
@@ -10990,8 +10999,8 @@
       "pres.1s": "me chevauche",
       "pres.2s": "te chevauches",
       "pres.3s": "se chevauche",
-      "pres.1p": "nous chevauchons",
-      "pres.2p": "vous chevauchez",
+      "pres.1p": "nous nous chevauchons",
+      "pres.2p": "vous vous chevauchez",
       "pres.3p": "se chevauchent",
       "impf.1s": "me chevauchais",
       "fut.1s": "me chevaucherai",
@@ -13565,7 +13574,7 @@
      },
      "explain": {
       "en": "English has many ways to say that one thing causes another: 'A causes B', 'A leads to B', 'A results in B', 'B results from A', 'B is caused by A', 'B can be attributed to A', 'because of A', 'owing to A'. Notice the direction: 'results in' goes from cause to effect, 'results from' from effect to cause. Careful writers separate these from verbs that report only a link: 'A is associated with B', 'A is linked to B', 'A correlates with B', 'A coincided with B'. A link means that two things occur together more often than chance would predict; it does not say which causes which, or whether a third factor causes both. Conditions and purpose have their own signals: 'if', 'provided that', 'unless' for conditions; 'so that', 'in order to' for purpose. In reading, check which kind of verb an author has chosen: a study that measured only a link should not be reported with a verb of cause.",
-      "t": "Le français dispose de nombreux moyens pour dire qu'une chose en cause une autre : « A cause B », « A provoque B », « A entraîne B », « A conduit à B », « B résulte de A », « B est dû à A », « B est imputable à A », « B peut être attribué à A », « à cause de A », « en raison de A », « du fait de A ». Attention au sens : « entraîner » va de la cause à l'effet, « résulter de » et « découler de » vont de l'effet à la cause. Un auteur rigoureux distingue ces verbes de ceux qui n'expriment qu'un lien : « A est associé à B », « A est lié à B », « A est corrélé à B », « A a coïncidé avec B ». Un lien signifie que deux phénomènes surviennent ensemble plus souvent que le hasard ne le prévoirait ; il ne dit ni lequel cause l'autre, ni si un troisième facteur cause les deux. La condition et le but ont leurs propres marqueurs : « si », « à condition que » et « à moins que » (suivis du subjonctif) pour la condition ; « afin de », « pour que » (suivi du subjonctif) pour le but. À la lecture, vérifiez quel type de verbe l'auteur a choisi : une étude qui n'a mesuré qu'un lien ne doit pas être rapportée avec un verbe de cause."
+      "t": "Le français dispose de nombreux moyens pour dire qu'une chose en cause une autre : « A cause B », « A provoque B », « A entraîne B », « A conduit à B », « B résulte de A », « B est dû à A », « B est imputable à A », « B peut être attribué à A », « à cause de A », « en raison de A », « du fait de A ». Attention au sens : « entraîner » va de la cause à l'effet, « résulter de » et « découler de » vont de l'effet à la cause. Un auteur rigoureux distingue ces verbes de ceux qui n'expriment qu'un lien : « A est associé à B », « A est lié à B », « A est corrélé à B », « A a coïncidé avec B ». Un lien signifie que deux phénomènes surviennent ensemble plus souvent que le hasard ne le prévoirait ; il ne dit ni lequel cause l'autre, ni si un troisième facteur cause les deux. La condition et le but ont leurs propres marqueurs : « si » (suivi de l'indicatif), « à condition que » et « à moins que » (suivis du subjonctif) pour la condition ; « afin de », « pour que » (suivi du subjonctif) pour le but. À la lecture, vérifiez quel type de verbe l'auteur a choisi : une étude qui n'a mesuré qu'un lien ne doit pas être rapportée avec un verbe de cause."
      },
      "langNote": {
       "hint": {
@@ -16054,7 +16063,8 @@
      },
      "accept": [
       "Il est très probable que le réchauffement se poursuivra.",
-      "Le réchauffement se poursuivra très probablement."
+      "Le réchauffement se poursuivra très probablement.",
+      "Il est extrêmement probable que le réchauffement se poursuivra."
      ],
      "acceptEn": [
       "It is very likely that the warming continues.",
@@ -17958,17 +17968,17 @@
      "theme": "conservation-biology",
      "forms": {
       "inf": "prendre son envol",
-      "pres.1s": "prends son envol",
-      "pres.2s": "prends son envol",
+      "pres.1s": "prends mon envol",
+      "pres.2s": "prends ton envol",
       "pres.3s": "prend son envol",
-      "pres.1p": "prenons son envol",
-      "pres.2p": "prenez son envol",
+      "pres.1p": "prenons notre envol",
+      "pres.2p": "prenez votre envol",
       "pres.3p": "prennent son envol",
       "aux": "avoir",
       "pp": "pris son envol",
-      "impf.1s": "prenais son envol",
-      "fut.1s": "prendrai son envol",
-      "subj.1s": "prenne son envol",
+      "impf.1s": "prenais mon envol",
+      "fut.1s": "prendrai mon envol",
+      "subj.1s": "prenne mon envol",
       "ppr": "prenant son envol"
      }
     },
@@ -20264,7 +20274,7 @@
       },
       {
        "t": "Les pandas ont besoin de bambou ; or le bambou meurt souvent après sa floraison.",
-       "en": "Notwithstanding these costs, the program has public support.",
+       "en": "Pandas need bamboo; yet bamboo often dies after it flowers.",
        "hl": [
         "or"
        ],
@@ -20385,7 +20395,7 @@
       },
       {
        "t": "Peut-être le panda est-il le meilleur moyen d'attirer l'attention sur ses forêts.",
-       "en": "Not only does the panda attract funds, but it also draws attention to its forests.",
+       "en": "Perhaps the panda is the best way to draw attention to its forests.",
        "hl": [
         "Peut-être le panda est-il"
        ],
@@ -22317,7 +22327,7 @@
      "type": "cloze",
      "id": "l6u07-d08",
      "t": "___ la protection des forêts, les plus petits groupes auraient pu disparaître.",
-     "en": "Had the forests not been connected, the smallest groups might have disappeared.",
+     "en": "Without the protection of the forests, the smallest groups might have disappeared.",
      "tEn": "___ the forests not been connected, the smallest groups might have disappeared.",
      "answers": [
       [
@@ -22410,7 +22420,7 @@
      "prompt": "Si les forêts n'avaient pas été protégées, les effectifs n'auraient pas augmenté.",
      "promptEn": "If the forests had not been protected, the numbers would not have risen.",
      "instruction": {
-      "en": "Rewrite it with inversion, starting 'Had'.",
+      "en": "Rewrite it starting with 'Sans' (without) and a noun.",
       "t": "Réécrivez-la en commençant par « Sans »."
      },
      "accept": [
@@ -22428,7 +22438,7 @@
      "prompt": "Si les fonds venaient à manquer, les corridors fermeraient.",
      "promptEn": "If funding stopped, the corridors would close.",
      "instruction": {
-      "en": "Rewrite it with inversion, starting 'Were'.",
+      "en": "Rewrite it with the subject inverted and no 'si'.",
       "t": "Réécrivez-la avec un sujet inversé, sans « si »."
      },
      "accept": [
@@ -22446,7 +22456,7 @@
      "prompt": "Le panda attire des fonds. Il attire aussi l'attention sur ses forêts.",
      "promptEn": "The panda attracts funds. It also draws attention to its forests.",
      "instruction": {
-      "en": "Join them with 'Not only ... but also', using inversion.",
+      "en": "Join them with 'non seulement ... mais' (French does not invert here).",
       "t": "Reliez-les avec « non seulement ... mais »."
      },
      "accept": [
@@ -22522,7 +22532,7 @@
      "prompt": "On ne peut protéger les voisins du panda qu'en protégeant des paysages entiers.",
      "promptEn": "We can protect the panda's neighbors only by protecting whole landscapes.",
      "instruction": {
-      "en": "Begin with 'Only by' and invert.",
+      "en": "Highlight the means with 'C'est seulement en ... que'.",
       "t": "Mettez le moyen en relief avec « C'est seulement en ... que »."
      },
      "accept": [
@@ -24623,7 +24633,7 @@
      },
      "body": [
       "L'île Ronde se trouve à une vingtaine de kilomètres au nord de l'île Maurice, dans l'océan Indien. Petite, escarpée et volcanique, elle a été envahie pendant bien plus d'un siècle par des chèvres et des lapins introduits par l'homme. Ces herbivores ont dévoré la plupart des palmiers et des arbres à bois dur indigènes, puis de fortes pluies ont emporté une grande partie du sol mis à nu.",
-      "Ces dégâts ont failli faire disparaître deux serpents qui n'existent nulle part ailleurs. Le boa fouisseur de l'île Ronde, Bolyeria multocarinata, n'a plus été observé depuis 1975 et il est présumé éteint. L'autre, le boa de l'île Ronde, Casarea dussumieri, a survécu en petit nombre. Ce dernier est le dernier représentant vivant de sa famille, une lignée séparée des autres serpents depuis très longtemps, et il est inoffensif pour l'homme.",
+      "Ces dégâts ont failli faire disparaître deux serpents qui n'existent nulle part ailleurs. Le boa fouisseur de l'île Ronde, Bolyeria multocarinata, n'a plus été observé depuis 1975 et il est présumé éteint. L'autre, le boa de l'île Ronde, Casarea dussumieri, a survécu en petit nombre. Ce dernier est le seul représentant vivant de sa famille, une lignée séparée des autres serpents depuis très longtemps, et il est inoffensif pour l'homme.",
       "Les chèvres et les lapins ont été éliminés en 1979 et en 1986 respectivement. Depuis, des plantes indigènes ont été replantées et les plantes envahissantes contrôlées, et la végétation s'est lentement rétablie. Ce rétablissement a permis au boa de se multiplier, et l'espèce est aujourd'hui classée « Vulnérable ». Des boas ont aussi été transférés sur une deuxième île, afin qu'une seule catastrophe ne puisse pas détruire toute la population.",
       "L'histoire de l'île montre à la fois la force et les limites de ce type de restauration. L'élimination des herbivores a été rapide ; la reconstitution du sol et de la forêt se compte en décennies, et les sécheresses comme les tempêtes restent une menace pour un territoire aussi petit."
      ],
@@ -25451,7 +25461,7 @@
      "type": "cloze",
      "id": "l6u08-d09",
      "t": "Dans une chaîne de compléments en « de », le nom noyau est généralement le ___ nom.",
-     "en": "In a noun stack, the last noun is usually the head.",
+     "en": "In a chain of 'de' complements, the head noun is usually the first noun.",
      "tEn": "In a noun stack, the ___ noun is usually the head.",
      "answers": [
       [
@@ -26210,6 +26220,22 @@
        13,
        7,
        9
+      ],
+      [
+       4,
+       3,
+       0,
+       2,
+       6,
+       1,
+       10,
+       8,
+       9,
+       12,
+       5,
+       11,
+       13,
+       7
       ]
      ],
      "en": "Goats and rabbits were removed in 1979 and 1986, respectively.",
@@ -26456,7 +26482,7 @@
       ]
      },
      "model": {
-      "t": "Éliminer les animaux envahissants des îles est devenu l'un des moyens les plus courants de protéger la faune, et une synthèse de 2022 a montré que la plupart de plus d'un millier de tentatives avaient réussi. Cette démarche séduit parce qu'elle peut être définitive : si l'on empêche de nouveaux animaux d'arriver, l'argent n'est dépensé qu'une fois, tandis que contenir un nuisible coûte de l'argent chaque année. Cependant, les programmes ont surtout vérifié si les animaux visés avaient disparu, et non comment le reste de l'île se rétablissait. La première question se règle vite ; la seconde demande des décennies et fait rarement l'objet d'un suivi assez long. La note recommande donc de décider à l'avance comment mesurer le rétablissement, de financer un suivi sur de nombreuses années et de considérer la surveillance des arrivées comme un devoir sans fin, puisqu'un seul nouvel arrivant peut anéantir tout le travail.",
+      "t": "Éliminer les animaux envahissants des îles est devenu l'un des moyens les plus courants de protéger la faune, et une synthèse de 2022, qui recensait bien plus d'un millier de tentatives, a montré que la plupart avaient réussi. Cette démarche séduit parce qu'elle peut être définitive : si l'on empêche de nouveaux animaux d'arriver, l'argent n'est dépensé qu'une fois, tandis que contenir un nuisible coûte de l'argent chaque année. Cependant, les programmes ont surtout vérifié si les animaux visés avaient disparu, et non comment le reste de l'île se rétablissait. La première question se règle vite ; la seconde demande des décennies et fait rarement l'objet d'un suivi assez long. La note recommande donc de décider à l'avance comment mesurer le rétablissement, de financer un suivi sur de nombreuses années et de considérer la surveillance des arrivées comme un devoir sans fin, puisqu'un seul nouvel arrivant peut anéantir tout le travail.",
       "en": "Removing invasive animals from islands has become one of the most common ways to protect wildlife, and a 2022 review found that most of well over a thousand attempts had succeeded. This approach is attractive because it can be permanent: if new animals are kept out, the money is spent once, whereas controlling a pest costs money every year. However, programs have usually checked only whether the target animals were gone, not how the rest of the island recovered. The former is quick to confirm; the latter takes decades and is rarely followed for long enough. The overview therefore recommends that planners decide in advance how recovery will be measured, pay for monitoring over many years, and treat keeping pests out as a duty that never ends, since one new arrival can undo the work.",
       "wordsEn": 135
      }
@@ -26588,7 +26614,7 @@
       },
       {
        "t": "Le serpent a infesté les forêts de l'île en quelques décennies.",
-       "en": "Snakes affected almost every native bird species on the island.",
+       "en": "The snake overran the island's forests within a few decades.",
        "hl": [
         "infesté",
         "décennies"
@@ -26599,7 +26625,7 @@
       },
       {
        "t": "Les oiseaux relâchés étaient censés se nourrir seuls au bout de quelques semaines.",
-       "en": "Fewer birds were seen in the second year, and less fruit was available.",
+       "en": "The released birds were supposed to feed themselves after a few weeks.",
        "hl": [
         "censés"
        ],
@@ -26746,7 +26772,7 @@
       },
       {
        "t": "Le programme a gardé l'orthographe traditionnelle d'un bout à l'autre : événement, paraître, oignon.",
-       "en": "The program kept to American spelling throughout: behavior, color, center.",
+       "en": "The program kept to traditional spelling throughout: événement, paraître, oignon.",
        "hl": [
         "événement",
         ":"
@@ -26759,7 +26785,7 @@
       },
       {
        "t": "L'Union internationale pour la conservation de la nature (UICN) tient la Liste rouge.",
-       "en": "The kingfisher returned to its nest hole.",
+       "en": "The International Union for Conservation of Nature (IUCN) keeps the Red List.",
        "hl": [
         "(UICN)"
        ],
@@ -27099,7 +27125,7 @@
     {
      "id": "l6-british-spelling",
      "t": "l'orthographe traditionnelle",
-     "en": "British spelling",
+     "en": "traditional spelling (before the 1990 rules)",
      "pos": "term",
      "theme": "discourse-stance",
      "forms": {}
@@ -27107,7 +27133,7 @@
     {
      "id": "l6-american-spelling",
      "t": "l'orthographe rectifiée",
-     "en": "American spelling",
+     "en": "reformed spelling (1990 rules)",
      "pos": "term",
      "theme": "discourse-stance",
      "forms": {}
@@ -29013,7 +29039,7 @@
      "prompt": "Le texte laisse entendre un lien, et nous concluons de lui que ce lien est réel.",
      "promptEn": "The paper suggests a link, and we conclude from it that the link is real.",
      "instruction": {
-      "en": "Use 'implies' and 'infer'.",
+      "en": "Use 'suggère' (suggests) and 'en déduisons' (we infer from it).",
       "t": "Employez « suggère » et « en déduisons »."
      },
      "accept": [
@@ -29031,7 +29057,7 @@
      "prompt": "une étude qui a duré longtemps",
      "promptEn": "a study that lasted a long time",
      "instruction": {
-      "en": "Turn it into a hyphenated modifier before 'study'.",
+      "en": "Turn it into a noun phrase with a complement after 'étude'.",
       "t": "Transformez-la en groupe nominal avec un complément de « étude »."
      },
      "accept": [
@@ -29050,7 +29076,7 @@
      "prompt": "A partir de 2024, l'Etat a financé le programme.",
      "promptEn": "The birds were bred in captivity.",
      "instruction": {
-      "en": "Rewrite it with a hyphenated modifier: 'The ... birds'.",
+      "en": "Add the accents on the capital letters.",
       "t": "Ajoutez les accents sur les majuscules."
      },
      "accept": [
@@ -29086,7 +29112,7 @@
      "prompt": "L'évènement a été annoncé en 2024 ; cet événement a fait connaitre le sihek.",
      "promptEn": "The behaviour of the programme birds was analysed.",
      "instruction": {
-      "en": "Rewrite it in American spelling.",
+      "en": "Make the spelling consistent, keeping the traditional spelling throughout.",
       "t": "Harmonisez l'orthographe en gardant partout la graphie traditionnelle."
      },
      "accept": [
@@ -29724,7 +29750,7 @@
        "t": "Les noms scientifiques et vernaculaires respectent les conventions."
       },
       {
-       "en": "affect / effect and fewer / less are right.",
+       "en": "Commonly confused pairs (infester / infecter, décennie / décade) are right.",
        "t": "Les paires souvent confondues (infester / infecter, décennie / décade) sont justes."
       },
       {
@@ -29732,15 +29758,15 @@
        "t": "Les sigles sont développés à leur première mention."
       },
       {
-       "en": "Compound modifiers before a noun are hyphenated.",
+       "en": "Capital letters keep their accents.",
        "t": "Les majuscules portent leurs accents."
       },
       {
-       "en": "It's and its are right.",
+       "en": "The spaces before : ; ? ! are in place.",
        "t": "Les espaces avant : ; ? ! sont en place."
       },
       {
-       "en": "The spelling is American throughout.",
+       "en": "The spelling follows one standard throughout.",
        "t": "L'orthographe suit une seule norme."
       },
       {
@@ -29817,7 +29843,7 @@
      ],
      "checklist": [
       {
-       "en": "I checked every scientific name, abbreviation and hyphen.",
+       "en": "I checked every scientific name, abbreviation and high punctuation mark (: ; ? !).",
        "t": "J'ai vérifié chaque nom scientifique, chaque sigle et chaque signe de ponctuation haute."
       },
       {
@@ -30935,7 +30961,7 @@
       "On pense que l'île a été séparée du continent par la montée des eaux il y a environ 9 000 ans, lors de la fonte des calottes glaciaires de la dernière période glaciaire. Isolés, les paresseux sont devenus plus petits que leurs parents du continent : c'est un exemple du phénomène appelé nanisme insulaire, par lequel certains grands animaux évoluent sur les îles vers une taille plus petite.",
       "L'espèce est classée « En danger critique ». Les paresseux nains se nourrissent surtout dans les palétuviers rouges qui bordent l'île, même s'ils fréquentent aussi la forêt de l'intérieur. Un inventaire réalisé en 2011 et 2012 a dénombré 79 paresseux dans la mangrove. Compter des paresseux est toutefois difficile, car ils se déplacent peu et se repèrent mal dans un feuillage dense ; un tel comptage doit donc être considéré comme un minimum plutôt que comme un total.",
       "Le Fish and Wildlife Service des États-Unis désigne l'urbanisation croissante et le tourisme comme les principales menaces, et il a proposé de protéger l'espèce au titre de l'Endangered Species Act. Le changement climatique ajoute un risque plus lent : sur une île aussi petite et aussi basse, la montée des eaux, l'érosion côtière et les tempêtes pourraient réduire l'habitat qui subsiste.",
-      "Le paresseux nain illustre un problème auquel la conservation est confrontée partout dans le monde : les espèces à aire très restreinte n'ont presque aucune marge d'erreur. Un seul nouveau bâtiment, un prédateur introduit ou une violente tempête peut compter pour l'espèce tout entière."
+      "Le paresseux nain illustre un problème auquel la conservation est confrontée partout dans le monde : les espèces à aire très restreinte n'ont presque aucune marge d'erreur. Un seul nouveau bâtiment, un prédateur introduit ou une violente tempête peut décider du sort de l'espèce tout entière."
      ],
      "bodyEn": [
       "The pygmy three-toed sloth, Bradypus pygmaeus, lives on a single island: Isla Escudo de Veraguas, about 17 kilometers off the Caribbean coast of Panama and only a few square kilometers in area. It was described as a separate species in 2001, when two zoologists showed that it differs from the brown-throated three-toed sloth of the mainland, Bradypus variegatus, in size and in the shape of its skull.",
@@ -31993,7 +32019,7 @@
      "prompt": "Si les mangroves étaient défrichées, l'espèce pourrait disparaître.",
      "promptEn": "If the mangroves were cleared, the species could be lost.",
      "instruction": {
-      "en": "Use inversion with 'Were'.",
+      "en": "Rewrite it with 'Au cas où' (in case).",
       "t": "Réécrivez-la avec « Au cas où »."
      },
      "accept": [
@@ -32657,6 +32683,18 @@
        1,
        9,
        5,
+       2,
+       3,
+       0,
+       7
+      ],
+      [
+       6,
+       4,
+       8,
+       5,
+       1,
+       9,
        2,
        3,
        0,

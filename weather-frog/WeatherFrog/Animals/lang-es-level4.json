@@ -1927,7 +1927,7 @@
       },
       {
        "a": "Leo",
-       "en": "Leo (a name); I read"
+       "en": "Leo (a name)"
       },
       {
        "a": "Dormí",
@@ -2055,7 +2055,7 @@
       },
       {
        "a": "plantas",
-       "en": "to plant (plantar)"
+       "en": "plants (plural of planta)"
       },
       {
        "a": "pequeños",
@@ -2083,7 +2083,7 @@
       },
       {
        "a": "pasado",
-       "en": "to happen; to pass; to spend (time) (pasar)"
+       "en": "last (pasado)"
       },
       {
        "a": "caminábamos",
@@ -2706,7 +2706,7 @@
       },
       {
        "a": "plantas",
-       "en": "to plant (plantar)"
+       "en": "plants (plural of planta)"
       },
       {
        "a": "pequeños",
@@ -2976,11 +2976,11 @@
       },
       {
        "a": "plantas",
-       "en": "to plant (plantar)"
+       "en": "plants (plural of planta)"
       },
       {
        "a": "cortas",
-       "en": "to cut (cortar)"
+       "en": "short (corto)"
       },
       {
        "a": "agudas",
@@ -3056,7 +3056,7 @@
       },
       {
        "a": "Leo",
-       "en": "Leo (a name); I read"
+       "en": "Leo (a name)"
       },
       {
        "a": "vio",
@@ -4068,8 +4068,8 @@
      },
      "say": "el RÉ-cord",
      "ex": {
-      "t": "El verano pasado batió el récord del día más caluroso.",
-      "en": "Last summer broke the record for the hottest day."
+      "t": "El verano pasado se batió el récord del día más caluroso.",
+      "en": "Last summer the record for the hottest day was broken."
      }
     },
     {
@@ -4196,7 +4196,7 @@
      },
      "say": "la tem-po-RA-da de cre-si-MIEN-to",
      "ex": {
-      "t": "La temporada de crecimiento empieza antes que antes.",
+      "t": "Ahora la temporada de crecimiento empieza más temprano que antes.",
       "en": "The growing season starts earlier than it used to."
      }
     },
@@ -5738,7 +5738,7 @@
       },
       {
        "a": "trabajo",
-       "en": "to work (trabajar)"
+       "en": "work, job"
       },
       {
        "a": "planeta",
@@ -5826,7 +5826,7 @@
       },
       {
        "a": "pregunta",
-       "en": "to ask (preguntar)"
+       "en": "question"
       },
       {
        "a": "serie",
@@ -5927,8 +5927,8 @@
       "t": "Los koalas en un Queensland más caluroso"
      },
      "body": [
-      "Los koalas son marsupiales: sus crías crecen en una bolsa. Viven en los bosques de eucalipto y los bosques abiertos del este de Australia y se alimentan de hojas de eucalipto. En Queensland, los koalas suelen tener el pelaje más corto y de color gris plateado que los koalas que viven más al sur.",
-      "La vida se ha vuelto más difícil para muchos de ellos. En 2022, el Gobierno de Australia clasificó al koala como especie en peligro en Queensland, Nueva Gales del Sur y el Territorio de la Capital Australiana. Varios problemas han hecho que su número baje. Se ha talado tierra para granjas, carreteras y casas, así que muchos koalas han perdido los árboles que necesitan. Las enfermedades, sobre todo la clamidia, también han enfermado a muchos koalas.",
+      "Los koalas son marsupiales: sus crías crecen en una bolsa. Viven en los bosques de eucalipto y los bosques abiertos del este de Australia y se alimentan de hojas de eucalipto. En Queensland, los koalas suelen tener el pelaje gris plateado y más corto que los koalas que viven más al sur.",
+      "La vida se ha vuelto más difícil para muchos de ellos. En 2022, el Gobierno de Australia clasificó al koala como especie en peligro en Queensland, Nueva Gales del Sur y el Territorio de la Capital Australiana. Varios problemas han hecho que su número baje. Se han talado bosques para hacer granjas, carreteras y casas, así que muchos koalas han perdido los árboles que necesitan. Las enfermedades, sobre todo la clamidia, también han afectado a muchos koalas.",
       "El cambio climático es una de esas amenazas. El Gobierno de Queensland incluye los veranos más calurosos y secos entre los peligros para los koalas. Las sequías largas y las olas de calor son duras para unos animales que viven en los árboles y dependen de las hojas.",
       "También hay buenas noticias. En 2024, el Gobierno de Queensland y los pueblos de las Primeras Naciones trabajaron juntos en un Plan de Acción para el Koala de las Primeras Naciones. Las comunidades de las Primeras Naciones conocen y cuidan el territorio del koala desde hace muchísimo tiempo, y ahora su conocimiento forma parte del plan."
      ],
@@ -6074,8 +6074,8 @@
        "en": "all, everything"
       },
       {
-       "a": "enfermado",
-       "en": "to make ill; to get ill (enfermar)"
+       "a": "afectado",
+       "en": "to affect (afectar)"
       },
       {
        "a": "esas",
@@ -6111,7 +6111,7 @@
       },
       {
        "a": "duras",
-       "en": "to last (durar)"
+       "en": "hard, tough (duro)"
       },
       {
        "a": "trabajaron",
@@ -6178,7 +6178,7 @@
        "where": 1,
        "options": [
         "la caza",
-        "la tala de tierras",
+        "la tala de bosques",
         "las enfermedades"
        ],
        "answer": 0
@@ -6287,7 +6287,7 @@
       },
       {
        "a": "entrada",
-       "en": "to go in, to enter (entrar)"
+       "en": "entrance"
       },
       {
        "a": "profesor",
@@ -6383,7 +6383,7 @@
       },
       {
        "a": "pasada",
-       "en": "to happen; to pass; to spend (time) (pasar)"
+       "en": "last (pasado)"
       },
       {
        "a": "Segundo",
@@ -6447,7 +6447,7 @@
       },
       {
        "a": "pasado",
-       "en": "to happen; to pass; to spend (time) (pasar)"
+       "en": "last (pasado)"
       },
       {
        "a": "ese",
@@ -7201,7 +7201,7 @@
       ]
      },
      "model": {
-      "t": "Vivo en el mismo pueblo de la sierra desde que nací, así que lo conozco desde hace quince años. Hasta donde sé, han cambiado dos cosas. La primera es la nieve. Mi papá dice que, cuando él era niño, en enero los caminos se cerraban seguido por la nieve. Yo he visto nieve de verdad solo dos veces, y las dos veces se derritió al día siguiente. Esto es un recuerdo, no una medición, así que le pregunté a nuestra maestra, y ella nos mostró los registros de la estación meteorológica que está cerca del río. Allí miden la nieve desde 1960, y el número de días con nieve ha bajado. La segunda es la primavera. La gente del pueblo ha notado que los cerezos florecen antes que antes. Todavía nadie me ha mostrado datos sobre esto, así que no estoy seguro. La próxima primavera quiero anotar la fecha yo mismo y compararla con el diario de mi vecino.",
+      "t": "Vivo en el mismo pueblo de la sierra desde que nací, así que lo conozco desde hace quince años. Hasta donde sé, han cambiado dos cosas. La primera es la nieve. Mi papá dice que, cuando él era niño, en enero los caminos se cerraban seguido por la nieve. Yo he visto nieve de verdad solo dos veces, y las dos veces se derritió al día siguiente. Esto es un recuerdo, no una medición, así que le pregunté a nuestra maestra, y ella nos mostró los registros de la estación meteorológica que está cerca del río. Allí miden la nieve desde 1960, y el número de días con nieve ha bajado. La segunda es la primavera. La gente del pueblo ha notado que los cerezos florecen más temprano que antes. Todavía nadie me ha mostrado datos sobre esto, así que no estoy seguro. La próxima primavera quiero anotar la fecha yo mismo y compararla con el diario de mi vecino.",
       "en": "I have lived in the same town in the hills since I was born, so I have known it for fifteen years. As far as I know, two things have changed. The first is the snow. My father says that when he was a boy, the roads were often closed by snow in January. I have seen real snow only twice, and both times it melted the next day. This is a memory, not a measurement, so I asked our teacher, and she showed us the records from the weather station near the river. They have measured snow there since 1960, and the number of snowy days has gone down. The second is the spring. People in the town have noticed that the cherry trees flower earlier than before. Nobody has shown me data about this yet, so I am not sure. Next spring I want to write down the date myself and compare it with my neighbor's diary."
      }
     }
@@ -8775,7 +8775,7 @@
       },
       {
        "a": "Rosa",
-       "en": "Rosa (a name); pink"
+       "en": "Rosa (a name)"
       },
       {
        "a": "dice",
@@ -8879,11 +8879,11 @@
       },
       {
        "a": "pasada",
-       "en": "to happen; to pass; to spend (time) (pasar)"
+       "en": "last (pasado)"
       },
       {
        "a": "trabajo",
-       "en": "to work (trabajar)"
+       "en": "work, job"
       },
       {
        "a": "así",
@@ -8993,9 +8993,9 @@
      },
      "body": [
       "Este es el pronóstico del jueves para la costa y las islas costeras.",
-      "Mañana: despejado y estable, con vientos suaves del norte. La visibilidad será buena y el mar estará bastante tranquilo, con olas de medio metro, más o menos. A las once la temperatura llegará a 22 grados.",
-      "Tarde: un frente frío avanzará por la costa desde el sur. En cuanto llegue, el viento cambiará al sur y será mucho más fuerte, con ráfagas de hasta 60 kilómetros por hora. El mar se pondrá agitado muy rápido, con olas de dos metros o más alrededor de las islas. Es probable que haya chubascos fuertes, y podría haber una tormenta eléctrica. Si usted está en el agua, debe regresar al puerto antes de las dos.",
-      "Noche: los chubascos irán despejando poco a poco, pero seguirá haciendo viento y estará fresco. Las temperaturas bajarán a 14 grados.",
+      "Por la mañana: despejado y estable, con vientos suaves del norte. La visibilidad será buena y el mar estará bastante tranquilo, con olas de medio metro, más o menos. A las once la temperatura llegará a 22 grados.",
+      "Por la tarde: un frente frío avanzará por la costa desde el sur. En cuanto llegue, el viento cambiará al sur y será mucho más fuerte, con ráfagas de hasta 60 kilómetros por hora. El mar se pondrá agitado muy rápido, con olas de dos metros o más alrededor de las islas. Es probable que haya chubascos fuertes, y podría haber una tormenta eléctrica. Si usted está en el agua, debe regresar al puerto antes de las dos.",
+      "Por la noche: los chubascos irán despejando poco a poco, pero seguirá haciendo viento y estará fresco. Las temperaturas bajarán a 14 grados.",
       "Hay un aviso de viento para la costa desde el mediodía hasta la medianoche. Si piensa hacer un paseo en lancha, vuelva a consultar el pronóstico en la mañana. Los pronósticos para la tarde son menos seguros que los de la mañana, y el frente podría llegar antes o después de lo previsto. A menos que tenga un motivo importante, no zarpe después del mediodía."
      ],
      "gloss": [
@@ -9243,7 +9243,7 @@
       "Frente a la costa de Santa Catarina, en el sur de Brasil, hay un pequeño grupo de islas rocosas llamado Moleques do Sul. En una de ellas, de unas diez hectáreas, vive un cuy silvestre que no existe en ningún otro lugar: el cuy de Santa Catarina. Es pariente del cuy doméstico y del capibara.",
       "La isla tiene zonas de pasto y de arbustos, pero no tiene arroyos permanentes. Hasta donde saben los científicos, ninguna otra especie de mamífero tiene un área natural más pequeña. Los investigadores que estudiaron la población contaron solo unas pocas decenas de animales cada vez.",
       "Como toda la especie vive en un lugar diminuto, es muy vulnerable. La Lista Roja de la UICN la clasifica como en peligro crítico. Los principales peligros que se mencionan son la caza y las molestias causadas por las personas en la isla, no el cambio climático. Un solo incendio, una enfermedad o un animal invasor traído en un barco podría ser un desastre.",
-      "También hay cierta esperanza. La isla está dentro del Parque Estatal de la Serra do Tabuleiro, así que la ley la protege. Algunos científicos piensan que la población podría haberse mantenido más o menos estable durante mucho tiempo, aunque nadie puede estar seguro. Si nadie molesta la isla, los cuyes probablemente tendrán una buena oportunidad de sobrevivir."
+      "También hay cierta esperanza. La isla está dentro del Parque Estatal de la Serra do Tabuleiro, así que la ley la protege. Algunos científicos piensan que la población podría haberse mantenido más o menos estable durante mucho tiempo, aunque nadie puede estar seguro. Si nadie los molesta, los cuyes probablemente tendrán una buena oportunidad de sobrevivir."
      ],
      "gloss": [
       {
@@ -9320,7 +9320,7 @@
       },
       {
        "a": "ellas",
-       "en": "they (all women)"
+       "en": "they, them (feminine)"
       },
       {
        "a": "existe",
@@ -9641,7 +9641,7 @@
       },
       {
        "a": "Rosa",
-       "en": "Rosa (a name); pink"
+       "en": "Rosa (a name)"
       },
       {
        "a": "todos",
@@ -9737,7 +9737,7 @@
       },
       {
        "a": "pasada",
-       "en": "to happen; to pass; to spend (time) (pasar)"
+       "en": "last (pasado)"
       },
       {
        "a": "Traigan",
@@ -12217,7 +12217,7 @@
       },
       {
        "a": "pregunta",
-       "en": "to ask (preguntar)"
+       "en": "question"
       },
       {
        "a": "pueden",
@@ -12309,7 +12309,7 @@
       },
       {
        "a": "limpias",
-       "en": "to clear, to clean (limpiar)"
+       "en": "clean (limpio)"
       },
       {
        "a": "claras",
@@ -12353,7 +12353,7 @@
        "type": "short",
        "q": {
         "t": "¿Qué quiere Nadia que se haga con cada barco?",
-        "en": "What does Nadia want every boat to have?"
+        "en": "What does Nadia want done with every boat?"
        },
        "where": 4,
        "answer": [
@@ -12895,7 +12895,7 @@
       },
       {
        "a": "visita",
-       "en": "to visit (visitar)"
+       "en": "visit"
       },
       {
        "a": "mantener",
@@ -12971,7 +12971,7 @@
       },
       {
        "a": "trabajo",
-       "en": "to work (trabajar)"
+       "en": "work, job"
       },
       {
        "a": "Segundo",
@@ -13259,7 +13259,7 @@
       },
       {
        "a": "encontramos",
-       "en": "to find (encontrar)"
+       "en": "we meet (encontrarse)"
       },
       {
        "a": "lleguemos",
@@ -13391,11 +13391,11 @@
       },
       {
        "a": "trabajo",
-       "en": "to work (trabajar)"
+       "en": "work, job"
       },
       {
        "a": "duro",
-       "en": "to last (durar)"
+       "en": "hard, tough"
       },
       {
        "a": "pero",
@@ -14255,7 +14255,7 @@
         "cells": [
          "lo que",
          "una idea o algo sin nombre",
-         "lo que comen es sobre todo higos"
+         "lo que comen son sobre todo higos"
         ]
        },
        {
@@ -15624,7 +15624,7 @@
      "gloss": [
       {
        "a": "por la mitad",
-       "en": "in the middle"
+       "en": "in half"
       },
       {
        "a": "bolitas",
@@ -15950,7 +15950,7 @@
      },
      "body": [
       "El murciélago blanco hondureño es uno de los pocos mamíferos que construyen su propio refugio. Es un murciélago diminuto, de pelaje blanco y esponjoso, con la nariz y las orejas de un amarillo anaranjado brillante. Vive en la selva de tierras bajas de Honduras, Nicaragua, Costa Rica y el oeste de Panamá, desde el nivel del mar hasta unos 700 metros.",
-      "El murciélago que hace la tienda elige una hoja grande, casi siempre de heliconia, y corta los dos lados de la vena central. Entonces las dos mitades de la hoja se doblan hacia abajo y forman un techo. Un grupo pequeño de murciélagos cuelga debajo durante el día.",
+      "El murciélago que hace la tienda elige una hoja grande, casi siempre de heliconia, y corta la hoja a los dos lados de la vena central. Entonces las dos mitades de la hoja se doblan hacia abajo y forman un techo. Un grupo pequeño de murciélagos cuelga debajo durante el día.",
       "Su dieta también es poco común. La mayoría de los murciélagos que viven en la selva comen insectos o una mezcla de alimentos, pero este murciélago come sobre todo higos. Los animales que comen fruta llevan las semillas lejos del árbol que las produjo, así que los murciélagos frugívoros pueden ayudar a que un bosque se extienda y crezca.",
       "El murciélago blanco hondureño está clasificado como casi amenazado. Su principal problema es la pérdida del bosque donde vive, que se está talando para hacer granjas, carreteras y pueblos. Los científicos no han mencionado el cambio climático como una amenaza principal. Hay una buena noticia: en Honduras se encontraron hace poco murciélagos en Warunta, un bosque que el pueblo miskitu cuida desde hace generaciones y que ha pedido proteger como reserva indígena."
      ],
@@ -16412,7 +16412,7 @@
       },
       {
        "a": "plantas",
-       "en": "to plant (plantar)"
+       "en": "plants (plural of planta)"
       },
       {
        "a": "son",
@@ -16752,7 +16752,7 @@
       },
       {
        "a": "vacía",
-       "en": "to empty (vaciar)"
+       "en": "empty (vacío)"
       },
       {
        "a": "estaban",
@@ -16784,7 +16784,7 @@
       },
       {
        "a": "pasado",
-       "en": "to happen; to pass; to spend (time) (pasar)"
+       "en": "last (pasado)"
       },
       {
        "a": "terminada",
@@ -17456,7 +17456,7 @@
     {
      "type": "listen",
      "id": "l4u05-d36",
-     "t": "El murciélago que hace la tienda corta los dos lados del centro de una hoja grande.",
+     "t": "El murciélago que hace la tienda corta una hoja grande a los dos lados del centro.",
      "en": "The bat that makes the tent cuts along both sides of the middle of a large leaf.",
      "q": {
       "en": "What does the bat cut?",
@@ -17550,7 +17550,7 @@
       ]
      },
      "model": {
-      "t": "Ficha: el koala\nEl koala es un marsupial que vive en el este de Australia. No es un oso, aunque mucha gente lo llama oso koala. Tiene el pelaje gris y grueso, las orejas redondas y una nariz grande. Su alimento principal son las hojas de eucalipto, que tienen pocos nutrientes, por eso descansa o duerme muchas horas al día. Los koalas viven en bosques donde hay suficientes eucaliptos de los que les gustan. La cría, que se llama joey en inglés, crece unos seis meses en la bolsa de su madre. Después viaja en su espalda. Los koalas son animales casi siempre solitarios que pasan casi todo el tiempo en los árboles, pero bajan al suelo para ir de un árbol a otro. En algunas partes de Australia el koala está ahora en peligro por la tala, las enfermedades y los veranos más calurosos y secos. Las personas que viven cerca de los bosques de koalas pueden ayudar si manejan despacio de noche.",
+      "t": "Ficha: el koala\nEl koala es un marsupial que vive en el este de Australia. No es un oso, aunque mucha gente lo llama oso koala. Tiene el pelaje gris y grueso, las orejas redondas y una nariz grande. Su alimento principal son las hojas de eucalipto, que tienen pocos nutrientes; por eso, descansa o duerme muchas horas al día. Los koalas viven en bosques donde hay suficientes eucaliptos de los tipos que les gustan. La cría, que se llama joey en inglés, crece unos seis meses en la bolsa de su madre. Después viaja en su espalda. Los koalas son animales casi siempre solitarios que pasan casi todo el tiempo en los árboles, pero bajan al suelo para ir de un árbol a otro. En algunas partes de Australia el koala está ahora en peligro por la tala, las enfermedades y los veranos más calurosos y secos. Las personas que viven cerca de los bosques de koalas pueden ayudar si manejan despacio de noche.",
       "en": "Fact file: the koala\nThe koala is a marsupial that lives in eastern Australia. It is not a bear, although many people call it a koala bear. It has thick gray fur, round ears and a large nose. Its main food is eucalyptus leaves, which are low in nutrients, so it rests or sleeps for many hours a day. Koalas live in forests where there are enough of the eucalyptus trees they like. The young, which is called a joey in English, grows for about six months in its mother's pouch. Later it rides on her back. Koalas are mostly solitary animals that spend almost all their time in trees, but they come down to the ground to move from one tree to another. In some parts of Australia the koala is now endangered because of land clearing, disease and hotter, drier summers. People who live near koala forests can help by driving slowly at night."
      }
     }
@@ -17933,7 +17933,7 @@
      },
      "say": "la al-ti-TUD",
      "ex": {
-      "t": "A esta altitud el aire es muy ligero.",
+      "t": "A esta altitud el aire tiene menos oxígeno.",
       "en": "At this altitude the air is thin."
      }
     },
@@ -19399,7 +19399,7 @@
       },
       {
        "a": "pasado",
-       "en": "to happen; to pass; to spend (time) (pasar)"
+       "en": "last (pasado)"
       },
       {
        "a": "secó",
@@ -19511,7 +19511,7 @@
      },
      "body": [
       "El panda rojo del Himalaya es más o menos del tamaño de un gato doméstico. Tiene un pelaje grueso de color café rojizo y una cola larga con anillos. Vive en los bosques templados de montaña de Nepal, la India, Bután y el sur del Tíbet, por lo general entre unos 2500 y 4000 metros sobre el nivel del mar.",
-      "Estos bosques muchas veces consisten en árboles como abetos y rododendros, con una capa espesa de bambú debajo. El panda rojo depende de ese bambú: la mayor parte de su dieta consiste en hojas y brotes de bambú. También necesita árboles viejos con huecos y ramas donde pueda descansar y criar a sus crías.",
+      "Estos bosques muchas veces consisten en árboles como abetos y rododendros, con una capa espesa de bambú debajo. El panda rojo depende de ese bambú: la mayor parte de su dieta consiste en hojas y brotes de bambú. También necesita árboles viejos con huecos y ramas donde pueda descansar y criar a sus pequeños.",
       "El panda rojo está clasificado como en peligro. Varias amenazas se suman. Se talan bosques para obtener madera y tierras de cultivo, y cuando el bosque queda dividido en pedazos pequeños, a los animales les cuesta moverse de uno a otro. Algunos pandas rojos caen en trampas que la gente pone para otros animales, y las enfermedades de los perros los pueden matar.",
       "El cambio climático puede agravar estos problemas. La organización de conservación WWF advierte que, a medida que suben las temperaturas, los pandas rojos podrían tener que subir a mayor altitud. Pero una montaña tiene cima, y más arriba hay menos bosque.",
       "En el estado indio de Sikkim, WWF trabaja con las comunidades locales en una idea práctica: estufas mejores que gastan menos leña, para que las familias dependan menos de cortar árboles del bosque."
@@ -20363,7 +20363,7 @@
       },
       {
        "a": "duro",
-       "en": "to last (durar)"
+       "en": "hard, tough"
       },
       {
        "a": "Descendimos",
@@ -22573,7 +22573,7 @@
       "pret.3p": "negaron",
       "impf.1s": "negaba",
       "fut.1s": "negaré",
-      "subj.1s": "negue",
+      "subj.1s": "niegue",
       "ger": "negando",
       "pp": "negado"
      },
@@ -22891,7 +22891,7 @@
       },
       {
        "a": "pasado",
-       "en": "to happen; to pass; to spend (time) (pasar)"
+       "en": "last (pasado)"
       },
       {
        "a": "protegidos",
@@ -22971,7 +22971,7 @@
       },
       {
        "a": "perder",
-       "en": "to get lost (perderse)"
+       "en": "to lose (perder)"
       },
       {
        "a": "próxima",
@@ -23619,7 +23619,7 @@
       },
       {
        "a": "plantas",
-       "en": "to plant (plantar)"
+       "en": "plants (plural of planta)"
       },
       {
        "a": "pueden",
@@ -23767,7 +23767,7 @@
       },
       {
        "a": "ellas",
-       "en": "they (all women)"
+       "en": "they, them (feminine)"
       },
       {
        "a": "muchas",
@@ -24046,7 +24046,7 @@
       },
       {
        "a": "trabajo",
-       "en": "to work (trabajar)"
+       "en": "work, job"
       },
       {
        "a": "porque",
@@ -24146,7 +24146,7 @@
       },
       {
        "a": "Rosa",
-       "en": "Rosa (a name); pink"
+       "en": "Rosa (a name)"
       }
      ],
      "questions": [
@@ -25270,8 +25270,8 @@
      },
      "say": "dis-gus-TA-do",
      "ex": {
-      "t": "Los niños estaban disgustados por los árboles.",
-      "en": "The children were upset about the trees."
+      "t": "Los niños estaban disgustados porque talaron los árboles.",
+      "en": "The children were upset because the trees were cut down."
      }
     },
     {
@@ -26384,7 +26384,7 @@
      "body": [
       "Lucia: Don Joao, gracias por mostrarnos su finca. No me imaginaba que pareciera un bosque.",
       "Joao: A casi todos les pasa. Cultivamos el cacao a la sombra de árboles nativos altos. Mi abuelo lo hacía así, y me siento orgulloso de hacer lo mismo.",
-      "Lucia: ¿Por qué no taló los árboles grandes?",
+      "Lucia: ¿Por qué su abuelo no taló los árboles grandes?",
       "Joao: Al cacao le gusta la sombra, así que los conservó. Además, los árboles mantienen húmedo el suelo en la temporada seca. Mire allá arriba, en la horqueta de ese árbol grande. ¿Lo ve?",
       "Lucia: ¿Es un perezoso? ¡Tiene una melena negra alrededor del cuello!",
       "Joao: Sí, es un perezoso de collar. Vienen aquí porque la finca conecta dos pedazos de bosque. Algunos días veo dos en el mismo árbol, colgados uno al lado del otro e ignorándose por completo.",
@@ -26759,7 +26759,7 @@
       "Felipe: No lo sabía. ¿Entonces qué quieres? ¿Ninguna carretera?",
       "Beatriz: No necesariamente. También me preocupo por la gente. Pero preferiría una carretera que rodee el bosque, aunque sea un poco más larga. O podrían construir puentes de cuerda sobre la carretera, para que los animales crucen por las copas de los árboles.",
       "Felipe: Eso suena caro.",
-      "Beatriz: Tal vez. Pero un bosque aislado en dos pedazos también sale caro. Lo que pasa es que la cuenta no se ve enseguida.",
+      "Beatriz: Tal vez. Pero un bosque partido en dos pedazos también sale caro. Lo que pasa es que la cuenta no se ve enseguida.",
       "Felipe: Está bien, me convenciste un poco. Ninguno de los dos quiere que destruyan el bosque, y ninguno de los dos quiere que mi mamá se quede atrapada en ese camino para siempre.",
       "Beatriz: Entonces escribámosle juntos al concejo municipal y pidámosle que compare las dos rutas."
      ],
@@ -26954,7 +26954,7 @@
       },
       {
        "a": "quedar",
-       "en": "to stay (quedarse)"
+       "en": "to end up (quedar)"
       },
       {
        "a": "les",
@@ -27283,7 +27283,7 @@
       },
       {
        "a": "estados",
-       "en": "to be (estar)"
+       "en": "state (plural of estado)"
       },
       {
        "a": "otros",
@@ -27411,7 +27411,7 @@
       },
       {
        "a": "estudio",
-       "en": "to study (estudiar)"
+       "en": "study (a piece of research)"
       },
       {
        "a": "dejar",
@@ -27535,7 +27535,7 @@
       "En la mañana, un experto forestal explicará cómo pueden protegerse los agricultores, y proteger a sus vecinos, del fuego, y cómo plantar árboles nativos de crecimiento rápido en pastizales viejos. Traigan sus propias preguntas; ninguna es demasiado pequeña.",
       "Después del descanso, dos agricultores de la zona hablarán de su propia experiencia. Una de ellas vende en el mercado del pueblo chocolate hecho con su cacao cultivado a la sombra, y se lo pagan mejor. El otro plantó un corredor de árboles que conecta su finca con el bosque, y nos contará si ha notado alguna diferencia.",
       "Sabemos que muchos de ustedes se sienten frustrados. Los precios cambian, y el tiempo parece menos predecible cada año. No podemos resolver estos problemas solos, pero sí podemos ayudarnos unos a otros.",
-      "Si les gustaría venir, por favor avísenle a Ines en la tienda antes del 5 de octubre, para que podamos preparar suficiente comida.",
+      "Si quieren venir, por favor avísenle a Ines en la tienda antes del 5 de octubre, para que podamos preparar suficiente comida.",
       "Esperamos verlos allí.",
       "Cooperativa de Cacao del Valle"
      ],
@@ -27633,8 +27633,12 @@
        "en": "each other"
       },
       {
-       "a": "les gustaría",
-       "en": "you would like"
+       "a": "quieren",
+       "en": "you want (querer)"
+      },
+      {
+       "a": "les",
+       "en": "you, to you (plural)"
       },
       {
        "a": "avísenle",
@@ -27726,7 +27730,7 @@
       },
       {
        "a": "ellas",
-       "en": "they (all women)"
+       "en": "they, them (feminine)"
       },
       {
        "a": "vende",
@@ -28581,7 +28585,7 @@
         ]
        },
        {
-        "h": "poca",
+        "h": "un poco",
         "cells": [
          "una cantidad pequeña",
          "unas pocas ranas, algunas ranas",
@@ -28650,7 +28654,7 @@
      },
      "explain": {
       "en": "Many words are built from a root and small added parts. In English a prefix at the start can change the meaning (un- or in- for 'not': uncommon, inaccurate; re- for 'again': repeat, replant). A suffix at the end often changes the word class: -tion and -ment make nouns (observe, observation; measure, measurement), -ness makes nouns from adjectives (dark, darkness), -able and -ful make adjectives (rely, reliable; care, careful), and -ly makes adverbs (careful, carefully). Words that look alike in two languages and have the same meaning are cognates; words that look alike but mean something different are false friends. In science words, many cognates are shared across European languages, which helps; false friends need care. Your language has its own endings and its own false friends with English; see the note.",
-      "t": "Muchas palabras se forman con una raíz y partes pequeñas. Un prefijo al principio puede cambiar el significado: in- (im- antes de p y b) o des- para «no» (exacto → inexacto; preciso → impreciso; cuidado → descuidado); re- para «otra vez» (plantar → replantar). Un sufijo al final suele cambiar la clase de palabra: -ción, -sión y -miento forman sustantivos a partir de verbos (observar → observación; medir → medición; crecer → crecimiento); -dad, -eza y -ez forman sustantivos a partir de adjetivos (confiable → confiabilidad; exacto → exactitud; rápido → rapidez); -oso y -ble forman adjetivos (cuidado → cuidadoso; medir → medible; confiar → confiable); y -mente forma adverbios a partir de la forma femenina del adjetivo (cuidadosa → cuidadosamente; exacta → exactamente). El adverbio conserva la tilde del adjetivo: rápida → rápidamente. Los diminutivos -ito, -ita indican que algo es pequeño o expresan cariño: rana → ranita; charco → charquito. Muchas palabras científicas se parecen al inglés y significan lo mismo (cognados: observación, temperatura, especie). Pero hay falsos amigos: actual significa «de ahora» (current), realizar significa «llevar a cabo» (carry out), sensible significa «sensitive», asistir significa «attend» y éxito significa «success»."
+      "t": "Muchas palabras se forman con una raíz y partes pequeñas. Un prefijo al principio puede cambiar el significado: in- (im- antes de p y b) o des- para «no» (exacto → inexacto; preciso → impreciso; cuidado → descuidado); re- para «otra vez» (plantar → replantar). Un sufijo al final suele cambiar la clase de palabra: -ción, -sión y -miento forman sustantivos a partir de verbos (observar → observación; medir → medición; crecer → crecimiento); -dad, -eza, -ez e -itud forman sustantivos a partir de adjetivos (confiable → confiabilidad; exacto → exactitud; rápido → rapidez); -oso y -ble forman adjetivos (cuidado → cuidadoso; medir → medible; confiar → confiable); y -mente forma adverbios a partir de la forma femenina del adjetivo (cuidadosa → cuidadosamente; exacta → exactamente). El adverbio conserva la tilde del adjetivo: rápida → rápidamente. Los diminutivos -ito, -ita indican que algo es pequeño o expresan cariño: rana → ranita; charco → charquito. Muchas palabras científicas se parecen al inglés y significan lo mismo (cognados: observación, temperatura, especie). Pero hay falsos amigos: actual significa «de ahora» (current), realizar significa «llevar a cabo» (carry out), sensible significa «sensitive», asistir significa «attend» y éxito significa «success»."
      },
      "langNote": {
       "en": "Spanish suffixes: -ción/-sión/-miento (nouns from verbs), -dad/-eza/-ez/-itud (nouns from adjectives), -oso/-ble (adjectives), -mente added to the feminine adjective (adverbs, keeping any written accent). Prefixes in-/im-/des- = 'not', re- = 'again'. Diminutives -ito/-ita. False friends with English: actual (current), realizar (carry out), sensible (sensitive), asistir (attend), éxito (success), librería (bookshop), carpeta (folder), embarazada (pregnant).",
@@ -30122,7 +30126,7 @@
       },
       {
        "a": "pregunta",
-       "en": "to ask (preguntar)"
+       "en": "question"
       },
       {
        "a": "pasamos",
@@ -30194,7 +30198,7 @@
       },
       {
        "a": "sé",
-       "en": "to be (ser)"
+       "en": "I know (saber)"
       },
       {
        "a": "año",
@@ -30202,7 +30206,7 @@
       },
       {
        "a": "pasado",
-       "en": "to happen; to pass; to spend (time) (pasar)"
+       "en": "last (pasado)"
       },
       {
        "a": "pocas",
@@ -30603,11 +30607,11 @@
       },
       {
        "a": "estudio",
-       "en": "to study (estudiar)"
+       "en": "study (a piece of research)"
       },
       {
        "a": "trabajo",
-       "en": "to work (trabajar)"
+       "en": "work, job"
       },
       {
        "a": "cuidadoso",
@@ -31450,7 +31454,7 @@
        7
       ]
      ],
-     "en": "We counted several calls but saw no frogs."
+     "en": "We heard several calls but saw no frogs."
     },
     {
      "type": "reorder",
@@ -31683,8 +31687,7 @@
      "accept": [
       "Más o menos la mitad de las ranas eran machos.",
       "Aproximadamente la mitad de las ranas eran machos.",
-      "Alrededor de la mitad de las ranas eran machos.",
-      "Más o menos la mitad de las ranas era macho."
+      "Alrededor de la mitad de las ranas eran machos."
      ],
      "near": []
     },
@@ -31928,7 +31931,7 @@
      },
      "explain": {
       "en": "Connectors show how two ideas are related, so the reader can follow your reasoning. Some join two parts of one sentence: 'although' and 'while' (contrast), 'because' (cause), 'so that' and 'in order to' (purpose). Some start a new sentence and are followed by a comma: 'However,' (contrast), 'Therefore,' (result), 'For example,' (an example). 'Despite' and 'because of' are followed by a noun or an -ing form, not a full sentence (despite the drought; despite being small). Do not use too many: one or two per paragraph is usually enough. Each language has its own set, and some connectors take a special verb form; see the note.",
-      "t": "Los conectores muestran cómo se relacionan dos ideas, para que el lector pueda seguir tu razonamiento. Algunos unen dos partes de una misma oración: aunque y mientras (contraste), porque y ya que (causa), para + infinitivo y para que + subjuntivo (propósito). Otros empiezan una oración nueva y van seguidos de coma: Sin embargo, (contraste); Por eso, o Por lo tanto, (resultado); Por ejemplo, (un ejemplo). A pesar de va seguido de un sustantivo o de un infinitivo, no de una oración completa: a pesar de la sequía; a pesar de ser pequeña. Para + infinitivo se usa cuando el sujeto es el mismo (Trasladaron boas para proteger la especie); si el sujeto cambia, se usa para que + subjuntivo (Hay cuarentena para que no lleguen ratas). Aunque va con indicativo cuando el hecho es real y conocido (Aunque la isla es pequeña, tiene muchas especies) y con subjuntivo cuando es posible o no importa (Aunque llueva, saldremos). Ojo con dos falsos amigos: sin embargo es «however» y no lleva otra palabra delante; mientras puede indicar tiempo o contraste. No uses demasiados: uno o dos por párrafo suele ser suficiente."
+      "t": "Los conectores muestran cómo se relacionan dos ideas, para que el lector pueda seguir tu razonamiento. Algunos unen dos partes de una misma oración: aunque y mientras (contraste), porque y ya que (causa), para + infinitivo y para que + subjuntivo (propósito). Otros empiezan una oración nueva y van seguidos de coma: Sin embargo, (contraste); Por eso, o Por lo tanto, (resultado); Por ejemplo, (un ejemplo). A pesar de va seguido de un sustantivo o de un infinitivo, no de una oración completa: a pesar de la sequía; a pesar de ser pequeña. Para + infinitivo se usa cuando el sujeto es el mismo (Trasladaron boas para proteger la especie); si el sujeto cambia, se usa para que + subjuntivo (Hay cuarentena para que no lleguen ratas). Aunque va con indicativo cuando el hecho es real y conocido (Aunque la isla es pequeña, tiene muchas especies) y con subjuntivo cuando es posible o no importa (Aunque llueva, saldremos). Dos detalles más: sin embargo significa «however» y no necesita pero delante; mientras puede indicar tiempo o contraste. No uses demasiados: uno o dos por párrafo suele ser suficiente."
      },
      "langNote": {
       "en": "Spanish connectors: aunque (although; indicative for a known fact, subjunctive for a possibility), sin embargo / no obstante (however), a pesar de + noun or infinitive (despite), por eso / por lo tanto (therefore), para + infinitive (same subject) / para que + subjunctive (different subject) (in order to / so that), mientras (while), por ejemplo (for example), porque / ya que (because). Sentence-initial connectors are followed by a comma.",
@@ -32013,7 +32016,7 @@
      },
      "examples": [
       {
-       "t": "Aunque las cabras y los conejos se quitaron hace mucho, el bosque todavía se está recuperando.",
+       "t": "Aunque las cabras y los conejos fueron eliminados hace mucho, el bosque todavía se está recuperando.",
        "en": "Although goats and rabbits were removed long ago, the forest is still recovering.",
        "hl": [
         "Aunque"
@@ -33378,7 +33381,7 @@
      "body": [
       "La isla Redonda es una isla volcánica pequeña y deshabitada que está a unos 22 kilómetros al norte de Mauricio, en el océano Índico. Está cubierta de sabana de palmas y laderas rocosas, y en ella viven varios reptiles que no se encuentran en ningún otro lugar, por ejemplo la boa de la isla Redonda.",
       "La boa es una culebra inofensiva. Es el último miembro vivo de su familia: la única otra especie conocida de esa familia, una boa excavadora de la misma isla, ya está extinta. La boa de la isla Redonda tiene otra característica sorprendente: cambia de color entre el día y la noche.",
-      "Hace tiempo, la gente llevó cabras y conejos a la isla. Aunque eran animales pequeños, no había depredadores que los controlaran, y se comieron casi todas las plantas. Sin plantas, la lluvia arrastró gran parte de la capa superficial del suelo hasta el mar, y grandes zonas quedaron convertidas en roca desnuda. Las palmas y los reptiles que dependían de ellas casi desaparecieron.",
+      "Hace tiempo, la gente llevó cabras y conejos a la isla. Como no había depredadores que los controlaran, se comieron casi todas las plantas. Sin plantas, la lluvia arrastró gran parte de la capa superficial del suelo hasta el mar, y grandes zonas quedaron convertidas en roca desnuda. Las palmas y los reptiles que dependían de ellas casi desaparecieron.",
       "Sin embargo, a finales del siglo XX, los conservacionistas sacaron tanto las cabras como los conejos. Desde entonces se han cultivado y replantado plantas nativas, la sabana de palmas ha empezado a recuperarse y las boas han aumentado. Además, se trasladaron algunas boas a una segunda isla para resguardar la especie.",
       "El trabajo no ha terminado. Las sequías y las tormentas figuran entre las amenazas para la boa, y en una isla pequeña hay muy poco margen para los errores."
      ],
@@ -33548,14 +33551,6 @@
        "en": "to carry; to wear; to take (llevar)"
       },
       {
-       "a": "eran",
-       "en": "to be (ser)"
-      },
-      {
-       "a": "pequeños",
-       "en": "small (pequeño)"
-      },
-      {
        "a": "había",
        "en": "there was, there were"
       },
@@ -33569,7 +33564,7 @@
       },
       {
        "a": "plantas",
-       "en": "to plant (plantar)"
+       "en": "plants (plural of planta)"
       },
       {
        "a": "gran",
@@ -33593,7 +33588,7 @@
       },
       {
        "a": "ellas",
-       "en": "they (all women)"
+       "en": "they, them (feminine)"
       },
       {
        "a": "sacaron",
@@ -33633,7 +33628,7 @@
       },
       {
        "a": "trabajo",
-       "en": "to work (trabajar)"
+       "en": "work, job"
       },
       {
        "a": "terminado",
@@ -33872,7 +33867,7 @@
       },
       {
        "a": "equipo",
-       "en": "equipment"
+       "en": "team"
       },
       {
        "a": "estricta",
@@ -33932,7 +33927,7 @@
       },
       {
        "a": "trabajo",
-       "en": "to work (trabajar)"
+       "en": "work, job"
       },
       {
        "a": "primer",
@@ -34000,11 +33995,11 @@
       },
       {
        "a": "plantas",
-       "en": "to plant (plantar)"
+       "en": "plants (plural of planta)"
       },
       {
        "a": "quedaban",
-       "en": "to stay (quedarse)"
+       "en": "to be left (quedar)"
       },
       {
        "a": "cultivaron",
@@ -34341,7 +34336,7 @@
       },
       {
        "a": "ellas",
-       "en": "they (all women)"
+       "en": "they, them (feminine)"
       },
       {
        "a": "ven",
@@ -34365,7 +34360,7 @@
       },
       {
        "a": "pasado",
-       "en": "to happen; to pass; to spend (time) (pasar)"
+       "en": "last (pasado)"
       },
       {
        "a": "diferencia",
@@ -34640,7 +34635,7 @@
       },
       {
        "a": "pregunta",
-       "en": "to ask (preguntar)"
+       "en": "question"
       },
       {
        "a": "algunas",
@@ -34648,7 +34643,7 @@
       },
       {
        "a": "plantas",
-       "en": "to plant (plantar)"
+       "en": "plants (plural of planta)"
       },
       {
        "a": "tan",

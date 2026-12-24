@@ -7,6 +7,10 @@ import json, re
 from harness import test, Session, ROOT
 
 LANG = ROOT / "data" / "lang"
+# Every language the app knows, by number of speakers (web/js/langplus/script.js NAMES has the same order).
+SPEAKER_ORDER = ["en", "zh", "hi", "es", "ar", "fr", "bn", "pt", "ru", "id", "ur", "de", "ja", "pcm", "arz", "mr", "vi", "te", "ha", "tr", "it", "he", "bzj"]
+RTL_CODES = {"he", "ar", "arz", "ur"}          # written right to left
+VOICELESS_CODES = {"bzj", "pcm", "arz", "ha"}  # no computer voice on any device
 ANIMALS = json.load(open(ROOT / "data" / "animals.json", encoding="utf-8"))
 GROUPS = ["weather", "clothes", "actions", "colours", "numbers", "body", "nature", "hello"]
 # Word ids the screen itself asks for: what the animals wear, and how each kind of animal moves.
@@ -121,7 +125,9 @@ def language_spanish_file_is_complete(browser=None, base=None):
 def language_files_all_match_spanish(browser=None, base=None):
     """Every language in index.json has a file with the same ids as Spanish, its own code, and text for every entry."""
     codes = _index()
-    assert codes == ["en", "es", "fr", "pt", "ru", "it", "he", "bzj"], codes  # in order of number of speakers
+    # In order of number of speakers, the first eight always there; the newer languages once their files exist.
+    assert [c for c in SPEAKER_ORDER if c in codes] == codes, codes
+    assert {"en", "es", "fr", "pt", "ru", "it", "he", "bzj"} <= set(codes), codes
     problems = []
     for code in codes:
         if not (LANG / f"{code}.json").exists():
@@ -135,10 +141,12 @@ def language_files_all_match_spanish(browser=None, base=None):
         lang = d.get("language") or {}
         if lang.get("code") != code:
             problems.append(f"{code}: language.code is {lang.get('code')!r}")
-        if lang.get("dir") not in ("ltr", "rtl") or (code == "he") != (lang.get("dir") == "rtl"):
+        if lang.get("dir") not in ("ltr", "rtl") or (code in RTL_CODES) != (lang.get("dir") == "rtl"):
             problems.append(f"{code}: language.dir is {lang.get('dir')!r}")
         if not (lang.get("en") and lang.get("own") and isinstance(lang.get("voices"), list)):
             problems.append(f"{code}: language needs en, own and a voices list")
+        if code in VOICELESS_CODES and lang.get("voices"):
+            problems.append(f"{code}: this language has no computer voice anywhere; its voices list must be empty")
         if code != "en" and any(str(v).lower().startswith("en") for v in lang.get("voices") or []):
             problems.append(f"{code}: an English voice must never read this language")
         pairs = [("animals", set(ES["animals"]), set(d.get("animals") or {})),
@@ -641,3 +649,93 @@ if __name__ == "__main__":
     except AssertionError as e:
         print(e)
     print("The Spanish file is complete.")
+
+
+# ---------------- Writing systems of the newer languages (web/js/langplus/script.js) ----------------
+def _node(script):
+    """Runs an ES module snippet in Node from web/js/langplus and gives back what it printed as JSON."""
+    import shutil, subprocess
+    from harness import Skip
+    node = shutil.which("node")
+    if not node:
+        raise Skip("node is not installed")
+    out = subprocess.run([node, "--input-type=module", "-e", script], cwd=str(ROOT / "js" / "langplus"), capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+@test
+def language_scripts_letters_are_grapheme_clusters(browser=None, base=None):
+    """A letter tile is what a reader sees as one letter: a Devanagari, Bengali or Telugu letter with its vowel sign
+    and any consonant joined by a virama, an Arabic letter with its vowel marks, one Chinese character, one kana.
+    The same with Intl.Segmenter and with the fallback for older browsers."""
+    r = _node("""
+      import * as S from './script.js';
+      const words = { hi: 'क्षमा', hi2: 'बिल्ली', bn: 'বিড়াল', te: 'పిల్లి', ar: 'قِطَّة', zh: '小猫', ja: 'ねこ', vi: 'Tiếng', es: 'niño' };
+      const out = {};
+      for (const [k, w] of Object.entries(words)) out[k] = { seg: S.graphemes(w), old: S.graphemes(w, { fallback: true }) };
+      out.plainAr = S.plainLetter('قِ'); out.plainHi = S.plainLetter('कि');
+      console.log(JSON.stringify(out));""")
+    want = {"hi": ["क्ष", "मा"], "hi2": ["बि", "ल्ली"], "te": ["పి", "ల్లి"], "ar": ["قِ", "طَّ", "ة"], "zh": ["小", "猫"], "ja": ["ね", "こ"], "vi": ["T", "i", "ế", "n", "g"], "es": ["n", "i", "ñ", "o"]}
+    for k, letters in want.items():
+        assert r[k]["seg"] == letters and r[k]["old"] == letters, (k, r[k], letters)
+    assert len(r["bn"]["seg"]) == 3 and r["bn"]["seg"] == r["bn"]["old"], r["bn"]
+    assert r["plainAr"] == "ق" and r["plainHi"] == "कि", (r["plainAr"], r["plainHi"])
+
+
+@test
+def language_scripts_words_without_spaces(browser=None, base=None):
+    """Chinese and Japanese are cut at the content's own words, never one character at a time or by spaces alone;
+    punctuation stays on its word. Other languages are cut at spaces."""
+    r = _node("""
+      import * as S from './script.js';
+      console.log(JSON.stringify({
+        zh: S.words('小猫戴着帽子。', 'zh', ['小猫', '帽子']),
+        zhNone: S.words('小猫戴着帽子。', 'zh', []),
+        ja: S.words('ねこ が いる。', 'ja', []),
+        es: S.words('El gato lleva un sombrero.', 'es', ['gato']),
+        join: [S.joiner('zh'), S.joiner('ja'), S.joiner('hi')] }));""")
+    assert r["zh"] == ["小猫", "戴着", "帽子。"], r["zh"]
+    assert r["zhNone"] == ["小猫戴着帽子。"], r["zhNone"]
+    assert r["ja"] == ["ねこ", "が", "いる。"], r["ja"]
+    assert r["es"] == ["El", "gato", "lleva", "un", "sombrero."], r["es"]
+    assert r["join"] == ["", "", " "], r["join"]
+
+
+@test
+def language_scripts_direction_voices_and_order(browser=None, base=None):
+    """Right to left: Hebrew, Arabic, Egyptian Arabic, Urdu. No voice anywhere: Belize Kriol, Nigerian Pidgin,
+    Egyptian Arabic, Hausa. The table of names is in order of speakers, like index.json, and every listed file exists."""
+    r = _node("""
+      import * as S from './script.js';
+      console.log(JSON.stringify({ order: Object.keys(S.NAMES), rtl: Object.keys(S.NAMES).filter(S.isRTL),
+        voiceless: Object.keys(S.NAMES).filter(S.isVoiceless), empty: Object.keys(S.VOICES).filter((c) => !S.VOICES[c].length),
+        own: Object.fromEntries(Object.entries(S.NAMES).map(([c, n]) => [c, n.own])) }));""")
+    assert r["order"] == SPEAKER_ORDER, r["order"]
+    assert set(r["rtl"]) == RTL_CODES, r["rtl"]
+    assert set(r["voiceless"]) == VOICELESS_CODES == set(r["empty"]), (r["voiceless"], r["empty"])
+    assert r["own"]["zh"] == "中文" and r["own"]["ar"] == "العربية" and r["own"]["pcm"] == "Naijá" and r["own"]["tr"] == "Türkçe", r["own"]
+    codes = _index()
+    assert [c for c in SPEAKER_ORDER if c in codes] == codes, f"index.json must list languages in order of speakers: {codes}"
+    missing = [c for c in codes if not (LANG / f"{c}.json").exists()]
+    assert not missing, f"index.json lists languages whose file does not exist yet: {missing}"
+    # The iPhone app has the same lists (Core/LanguagePack.swift, LangScript).
+    swift = (ROOT.parent / "WeatherFrog" / "Core" / "LanguagePack.swift").read_text(encoding="utf-8")
+    for line in ('static let voiceless: Set<String> = ["bzj", "pcm", "arz", "ha"]', 'static let rightToLeft: Set<String> = ["he", "ar", "arz", "ur", "fa", "yi"]',
+                 'static let withoutSpaces: Set<String> = ["zh", "ja"]'):
+        assert line in swift, f"LanguagePack.swift LangScript must keep: {line}"
+    m = re.search(r"static let speakerOrder = \[(.*?)\]", swift, re.S)
+    assert m and re.findall(r'"([a-z]+)"', m.group(1)) == SPEAKER_ORDER, "LangScript.speakerOrder must be the same order as SPEAKER_ORDER"
+
+
+@test
+def language_scripts_beats_only_where_letters_tell(browser=None, base=None):
+    """The rhythm check counts beats from the spelling only where the letters tell: one per Chinese character, one
+    per kana, one per Vietnamese word; for Arabic, Urdu, Devanagari, Bengali, Telugu and kanji it gives no number
+    (the "say it like this" guide is used instead), never a made-up one."""
+    r = _node("""
+      import { expected } from '../pronounce.js';
+      const t = [['小猫', 'zh'], ['ねこ', 'ja'], ['猫', 'ja'], ['con mèo', 'vi'], ['Katze', 'de'], ['kedi', 'tr'], ['बिल्ली', 'hi'], ['قطة', 'ar'], ['పిల్లి', 'te']];
+      console.log(JSON.stringify(t.map(([w, c]) => [expected(w, c).syllables, expected(w, c).source]).concat([[expected('बिल्ली', 'hi', { say: 'BIL-lee' }).syllables, 'guide']])));""")
+    assert [x[0] for x in r] == [2, 2, None, 2, 2, 2, None, None, None, 2], r
+    assert r[2][1] == "none" and r[6][1] == "none", r

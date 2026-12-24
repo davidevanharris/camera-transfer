@@ -88,7 +88,15 @@ enum PronunciationScore {
         case "it": return ["it-IT"]
         case "ru": return ["ru-RU"]
         case "he": return ["he-IL"]
-        default: return []
+        case "zh": return ["zh-CN"]
+        case "hi": return ["hi-IN"]
+        case "ar": return ["ar-SA"]
+        case "id": return ["id-ID"]
+        case "de": return ["de-DE"]
+        case "ja": return ["ja-JP"]
+        case "vi": return ["vi-VN"]
+        case "tr": return ["tr-TR"]
+        default: return []   // and none for Nigerian Pidgin, Egyptian Arabic, Hausa, or where the system has no recogniser
         }
     }
 
@@ -102,12 +110,15 @@ enum PronunciationScore {
         case "it": return ["it-IT", "it"]
         case "ru": return ["ru-RU", "ru"]
         case "he": return ["he-IL", "he"]
-        default: return []
+        default:
+            // The newer languages: the app's own list (none for Nigerian Pidgin, Egyptian Arabic, Hausa).
+            let code = baseLanguageCode(languageCode)
+            return LangScript.isVoiceless(code) ? [] : LanguageInfo.builtIn(code).voices
         }
     }
 
     static func isRightToLeft(_ languageCode: String) -> Bool {
-        baseLanguageCode(languageCode) == "he"
+        LangScript.isRightToLeft(languageCode) // Hebrew, Arabic, Egyptian Arabic, Urdu
     }
 
     /// Leading words that a child may leave off without it counting against them.
@@ -119,6 +130,8 @@ enum PronunciationScore {
         case "fr": return ["le", "la", "les", "l", "un", "une", "des"]
         case "it": return ["il", "lo", "la", "i", "gli", "le", "l", "un", "uno", "una"]
         case "bzj": return ["di", "wan", "wahn", "a"]
+        case "de": return ["der", "die", "das", "den", "dem", "ein", "eine", "einen"]
+        case "pcm": return ["di", "one"]
         default: return []   // Russian has none; the Hebrew article is a prefix and is left alone.
         }
     }

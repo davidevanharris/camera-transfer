@@ -1,0 +1,3268 @@
+{
+ "version": 1,
+ "kind": "advanced-framework",
+ "reviewed": false,
+ "about": "Shared plan for levels 3 to 6 of Language Animals (older learners only). Level files are written against this file; the app reads it for can-do lines, the grammar list and the band rules. Design document: docs/language-advanced-spec.md. Nothing here was checked against its sources on the day of writing (see 'unverified').",
+ "levelFilePattern": {
+  "web": "web/data/lang/<code>.level<N>.json",
+  "app": "WeatherFrog/Animals/lang-<code>-level<N>.json",
+  "N": [
+   3,
+   4,
+   5,
+   6
+  ]
+ },
+ "honesty": [
+  "The CEFR letters are a guide to the kind of task, not a certificate. The app never tells a learner 'you are B2'.",
+  "Word counts: levels 1 to 6 together teach about 3,430 words (84 + 245 + 500 + 700 + 900 + 1,000). Published estimates of the vocabulary behind each CEFR level differ widely between studies and languages, and several are well above this total for B2 and C1. Levels 5 and 6 therefore mean 'B2 and C1 tasks inside the app's own subjects', not general proficiency.",
+  "Belize Kriol stops at level 4 (see languages.bzj.why).",
+  "No text, drill or model answer is machine-marked as good or bad writing. Drills have right answers; writing has a checklist and a model, never a grade.",
+  "Every level file starts with reviewed: false and stays so until a fluent speaker has read it."
+ ],
+ "learner": {
+  "settingsKey": {
+   "web": "wf-lang-settings:v1 (field 'learner')",
+   "app": "langSettings.v1 (field 'learner')"
+  },
+  "shape": {
+   "band": "u11 | s1 | s2 | ug | gr",
+   "by": "card | grownup"
+  },
+  "bands": [
+   {
+    "id": "u11",
+    "en": "Under 11",
+    "levels": [
+     1,
+     2
+    ],
+    "advanced": false,
+    "note": "The default. Nothing of levels 3 to 6 is loaded, listed or mentioned."
+   },
+   {
+    "id": "s1",
+    "en": "11 to 13",
+    "levels": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "advanced": true
+   },
+   {
+    "id": "s2",
+    "en": "14 to 17",
+    "levels": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "advanced": true
+   },
+   {
+    "id": "ug",
+    "en": "University",
+    "levels": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "advanced": true
+   },
+   {
+    "id": "gr",
+    "en": "Graduate",
+    "levels": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "advanced": true,
+    "note": "Same content as 'ug'; level 6 is listed first on the track screen."
+   }
+  ],
+  "rules": [
+   "A level is offered only if it is in the band's list AND in languages.<code>.levels.",
+   "Inside the band nothing is locked: any offered level and any unit can be opened in any order.",
+   "A grown-up can change or clear the band in the grown-up area, and can hide the 'I am 11 or older' line for this device."
+  ]
+ },
+ "languages": {
+  "en": {
+   "levels": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "track": "literacy",
+   "standard": "American spelling, as in en.json; British spellings are taught as a contrast at level 6.",
+   "note": "English is the app's own language, so its track is reading, spelling, vocabulary and academic writing. For a fluent reader the levels are literacy stages (roughly lower secondary, upper secondary, undergraduate, graduate). For a learner of English as another language the grammar notes apply as written. 'translate' drills are replaced by 'rephrase' (say it another way) and 'spell' drills are added.",
+   "strands": {
+    "spelling": "Level 3: doubling, silent letters, common homophones. Level 4: suffix rules, -ie-/-ei-, unstressed vowels. Level 5: Greek and Latin roots, confused pairs. Level 6: British and American spelling, hyphens, scientific names.",
+    "vocabulary": "Levels 3 and 4: everyday and school-subject words. Level 5: formal alternatives and word families. Level 6: general academic vocabulary plus subject terms.",
+    "reading": "From short readings to abstracts and review prose, as in levels[].texts.",
+    "writing": "From notes to an abstract and a 500 to 600-word essay, as in levels[].writing."
+   }
+  },
+  "es": {
+   "levels": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "track": "second-language",
+   "standard": "Latin American Spanish, as in es.json. Tables have five rows (no vosotros); vosotros appears greyed in the reference and is explained at level 5."
+  },
+  "fr": {
+   "levels": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "track": "second-language",
+   "standard": "French of France, as in fr.json."
+  },
+  "pt": {
+   "levels": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "track": "second-language",
+   "standard": "Brazilian Portuguese, as in pt.json. Where speech and writing differ, both are shown and labelled."
+  },
+  "ru": {
+   "levels": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "track": "second-language",
+   "standard": "Standard Russian. 'tr' (romanised) is required at levels 3 and 4 and optional after. Stress is never marked in 't'; a stress-marked copy goes in 'st'.",
+   "keyboard": "letter bank + system keyboard"
+  },
+  "it": {
+   "levels": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "track": "second-language",
+   "standard": "Standard Italian, as in it.json."
+  },
+  "he": {
+   "levels": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "track": "second-language",
+   "standard": "Modern Hebrew in full spelling without vowel points in 't'; a pointed copy goes in 'nq' for the reference. 'tr' is required at levels 3 and 4 and optional after. Right-to-left rules as in levels 1 and 2.",
+   "keyboard": "letter bank + system keyboard"
+  },
+  "bzj": {
+   "levels": [
+    3,
+    4
+   ],
+   "track": "second-language",
+   "standard": "Belize Kriol Project spelling, as in bzj.json. Every word, example and text line carries 'sure' (true only if attested in a listed source).",
+   "why": "Published Kriol that we can build on is a dictionary, one descriptive grammar, a New Testament and a small amount of other writing. Schooling and university study in Belize are in English, and we know of no published Kriol academic register or agreed Kriol terms for ecology and climate. Levels 5 and 6 would have to be invented by us, so they are not offered: after level 4 the app points to the English track. Levels 3 and 4 use smaller word targets, take only attested words (a theme that cannot be filled is made smaller, never padded with coined words), and have no listening, dictation or sound-pair drills because there is no device voice.",
+   "afterLevel4": "Offer: 'For reading and writing about science, carry on in English.' (opens the English track at the learner's band)"
+  }
+ },
+ "levels": [
+  {
+   "level": 3,
+   "cefr": "A2",
+   "name": "Level 3",
+   "plain": "Everyday language",
+   "audience": "From about age 11: lower secondary and any older learner.",
+   "cando": [
+    {
+     "id": "c3.read.short",
+     "skill": "read",
+     "en": "I can read a short, simple text about weather, animals, a trip or daily life and find the main facts."
+    },
+    {
+     "id": "c3.read.signs",
+     "skill": "read",
+     "en": "I can understand signs, timetables, forecasts and short messages."
+    },
+    {
+     "id": "c3.listen.slow",
+     "skill": "listen",
+     "en": "I can follow a short dialogue read slowly by the device voice (only where the device has a voice for the language)."
+    },
+    {
+     "id": "c3.write.note",
+     "skill": "write",
+     "en": "I can write a short note or message about plans, needs and everyday things."
+    },
+    {
+     "id": "c3.write.past",
+     "skill": "write",
+     "en": "I can write a few linked sentences about what I did and what a place was like."
+    },
+    {
+     "id": "c3.speak.self",
+     "skill": "speak",
+     "en": "I can say aloud who I am, where I live and what I like, and ask the same of others."
+    },
+    {
+     "id": "c3.grammar.core",
+     "skill": "grammar",
+     "en": "I can use the present, a past and a way of talking about the future, and ask and answer simple questions."
+    },
+    {
+     "id": "c3.words",
+     "skill": "words",
+     "en": "I can name the common weather, animals, places, foods and travel words of the level and use them in a sentence."
+    }
+   ],
+   "grammar": [
+    {
+     "id": "g3.present.full",
+     "en": "The present tense for every person (levels 1 and 2 used only the he/she/it form)",
+     "notes": {
+      "en": "Present simple against present continuous; the -s of the third person and its spelling (-es, -ies); do/does in questions and negatives comes in g3.questions-negation.",
+      "es": "The three groups (-ar, -er, -ir); stem changes e>ie, o>ue, e>i; irregular first persons (tengo, hago, salgo); ser, estar, ir. Latin American standard: 'ustedes' for every plural 'you'; vosotros is shown once in the reference, greyed, never drilled.",
+      "fr": "Verbs in -er, the 'finir' type, common -re verbs; être, avoir, aller, faire; nous and vous forms; 'on' used for 'we' in speech.",
+      "pt": "Brazilian standard: -ar, -er, -ir; ser, estar, ter, ir; 'você' and 'a gente' take third-person forms; 'tu' is regional and is shown in the reference only.",
+      "it": "Verbs in -are, -ere, -ire (with the -isc- type: finisco); essere, avere, andare, fare; subject pronouns are usually left out.",
+      "ru": "Two conjugation patterns (читаю, читаешь / говорю, говоришь); consonant changes in the first person (любить > люблю); no present-tense form of 'to be'.",
+      "he": "The present has four forms that agree in gender and number, not in person (m.sg, f.sg, m.pl, f.pl); there is no present-tense 'to be'; pa'al verbs first.",
+      "bzj": "The verb does not change for person. The marker 'di' before the verb shows an action going on now. Pronouns: Ah, yu, ih, wi, unu, dehn."
+     },
+     "bzjSure": true
+    },
+    {
+     "id": "g3.nouns.gender-number",
+     "en": "Nouns: gender, plural and the articles",
+     "notes": {
+      "en": "Regular and irregular plurals (leaf > leaves, mouse > mice); countable and uncountable nouns; a / an / the / no article.",
+      "es": "Masculine and feminine; plurals in -s and -es; el/la/los/las, un/una; 'el agua' (feminine noun with el).",
+      "fr": "Masculine and feminine; plural -s (silent) and -x; le/la/l'/les, un/une/des; elision before a vowel.",
+      "pt": "Masculine and feminine; plurals (-s, -ões, -ais); o/a/os/as, um/uma.",
+      "it": "Masculine and feminine; plurals -i, -e; the article changes with the first sound (il, lo, l', la, i, gli, le).",
+      "ru": "Three genders shown by the ending; no articles; nominative plural endings (-ы/-и, -а/-я).",
+      "he": "Masculine and feminine; plural -ים and -ות with exceptions; the article ה־ joined to the word; no indefinite article.",
+      "bzj": "Articles 'di' and 'wahn'; plural shown by 'dehn' after the noun (di berd dehn); nouns have no gender."
+     },
+     "bzjSure": true
+    },
+    {
+     "id": "g3.adjectives.agreement",
+     "en": "Adjectives: agreement and position",
+     "notes": {
+      "en": "No agreement; the usual order of several adjectives; adjectives against adverbs (-ly).",
+      "es": "Agree in gender and number; most follow the noun; shortened forms before it (buen, gran).",
+      "fr": "Agree in gender and number; most follow the noun, a short common set comes before (petit, grand, beau).",
+      "pt": "Agree in gender and number; most follow the noun.",
+      "it": "Agree in gender and number; most follow the noun; bello and quello change like the article.",
+      "ru": "Agree in gender, number and case (nominative forms here); hard and soft endings.",
+      "he": "Follow the noun and agree in gender, number and definiteness (הצפרדע הקטנה).",
+      "bzj": "Adjectives do not change; they come before the noun and can be the predicate with no linking verb (di waata koal)."
+     },
+     "bzjSure": true
+    },
+    {
+     "id": "g3.past.completed",
+     "en": "The past for finished events",
+     "notes": {
+      "en": "Past simple: regular -ed (three pronunciations, spelling changes) and the commonest irregular verbs.",
+      "es": "Pretérito indefinido (hablé, comí, viví) with the key irregulars: ser/ir (fui), tener, hacer, estar, ver.",
+      "fr": "Passé composé with avoir or être; past participles; agreement of the participle with être.",
+      "pt": "Pretérito perfeito (falei, comi, parti); ser/ir (fui), ter, fazer, estar.",
+      "it": "Passato prossimo with avere or essere; participle agreement with essere; common irregular participles.",
+      "ru": "Past in -л from the infinitive stem, agreeing in gender and number, not person; first meeting with the perfective partner for a single finished event (написал).",
+      "he": "Past tense of pa'al: endings for person, gender and number (כתבתי, כתבת, כתב, כתבה, כתבנו, כתבו).",
+      "bzj": "'mi' before the verb marks the past (Ah mi si di frog); an action verb with no marker is often understood as past from the context."
+     },
+     "bzjSure": true
+    },
+    {
+     "id": "g3.past.background",
+     "en": "The past for descriptions and habits",
+     "notes": {
+      "en": "Past continuous (was walking) and 'used to'.",
+      "es": "Pretérito imperfecto (hablaba, comía); only three irregular verbs (ser, ir, ver).",
+      "fr": "Imparfait (je parlais); être is the one irregular stem (j'étais).",
+      "pt": "Pretérito imperfeito (falava, comia); ser, ter, vir, pôr are irregular.",
+      "it": "Imperfetto (parlavo); essere, fare, dire, bere.",
+      "ru": "The imperfective past for a process or a repeated action (читал), set against the perfective (прочитал).",
+      "he": "Hebrew has one past tense; a past habit is said with היה + the present form (היה הולך) or with a time word.",
+      "bzj": "'mi di' + verb for an action that was going on. A marker for past habit ('yoostu') needs checking against the dictionary and the grammar."
+     },
+     "bzjSure": false
+    },
+    {
+     "id": "g3.future.plans",
+     "en": "Plans and the near future",
+     "notes": {
+      "en": "'going to', 'will' and the present continuous for arrangements.",
+      "es": "ir a + infinitive; the present with a time word.",
+      "fr": "Futur proche: aller + infinitive.",
+      "pt": "ir + infinitive (vou viajar), the usual spoken future in Brazil.",
+      "it": "The present with a time word; a first look at the futuro semplice; 'stare per' for 'about to'. Italian has no 'going to' future.",
+      "ru": "быть in the future + imperfective infinitive (буду читать) against the perfective verb's present-shaped form (прочитаю).",
+      "he": "Future tense of pa'al with its prefixes (אכתוב, תכתוב, יכתוב); in speech also the present with a time word.",
+      "bzj": "'wahn' + verb for the future (Ah wahn go). Other spoken future forms need checking."
+     },
+     "bzjSure": false
+    },
+    {
+     "id": "g3.pronouns.object",
+     "en": "Object pronouns: me, him, to them",
+     "notes": {
+      "en": "Subject, object and possessive forms (I / me / my / mine).",
+      "es": "lo, la, los, las; le, les; placed before the conjugated verb or joined to an infinitive.",
+      "fr": "le, la, les; lui, leur; placed before the verb.",
+      "pt": "me, te, lhe; in Brazilian speech ele/ela often serve as objects, while writing uses o/a: both are shown, labelled spoken and written.",
+      "it": "lo, la, li, le; gli, le; placed before the verb.",
+      "ru": "Accusative and dative forms of the pronouns (меня, тебя, его; мне, тебе, ему).",
+      "he": "את with endings (אותי, אותך, אותו) and ל־ with endings (לי, לך, לו).",
+      "bzj": "Mostly the same form for subject and object, with separate first-person and third-person object forms (mi, ahn). Check each form in the dictionary."
+     },
+     "bzjSure": false
+    },
+    {
+     "id": "g3.marking.core",
+     "en": "Who does what, where: core cases, prepositions and their contractions",
+     "notes": {
+      "en": "Prepositions of place, time and movement (in, on, at, to, from, through).",
+      "es": "Personal 'a'; contractions al and del; en, a, de, con, por, para in their first uses.",
+      "fr": "à and de with the article (au, aux, du, des); the partitive (du, de la, des; 'pas de'); en/au with countries.",
+      "pt": "Contractions no/na, do/da, ao/à, pelo/pela.",
+      "it": "Articulated prepositions (nel, della, sul, al, dagli).",
+      "ru": "Accusative for the object, prepositional for place (в лесу, на острове), genitive after нет and in 'у меня есть'; a first look at the dative.",
+      "he": "את before a definite object; the one-letter prepositions ב־, ל־, מ־, כ־ and how ב־ and ל־ absorb the article.",
+      "bzj": "Prepositions eena, pahn, fi, tu, fahn, wid."
+     },
+     "bzjSure": true
+    },
+    {
+     "id": "g3.comparison",
+     "en": "Comparing: more, less, as ... as, the most",
+     "notes": {
+      "en": "-er / -est, more / most, irregular forms (better, worse), as ... as.",
+      "es": "más / menos ... que, tan ... como, mejor / peor / mayor / menor, el más ... de.",
+      "fr": "plus / moins / aussi ... que; meilleur and mieux; le plus ... de.",
+      "pt": "mais / menos ... (do) que, tão ... quanto, melhor / pior / maior / menor.",
+      "it": "più / meno ... di (or che), (così) ... come, migliore / meglio, il più ... di.",
+      "ru": "более + adjective, the simple comparative (быстрее), чем or the genitive, самый.",
+      "he": "יותר ... מ־, הכי or ביותר for the superlative, כמו for 'as ... as'.",
+      "bzj": "Comparative forms with '-a' and with 'moa ... dan' are reported for Kriol; confirm every example before use."
+     },
+     "bzjSure": false
+    },
+    {
+     "id": "g3.questions-negation",
+     "en": "Asking and saying no",
+     "notes": {
+      "en": "do / does / did in questions and negatives; question-word order; short answers.",
+      "es": "Opening marks ¿ and ¡; accented question words; no + verb; double negatives (no ... nada, no ... nunca).",
+      "fr": "Intonation, est-ce que, inversion; ne ... pas / jamais / rien / plus (ne is often dropped in speech, kept in writing).",
+      "pt": "não before the verb; question words; 'é que' in questions; não ... nada / nunca.",
+      "it": "non before the verb; questions by intonation; non ... mai / niente / più.",
+      "ru": "Questions by intonation and with ли; не; нет + genitive; double negation (никогда не).",
+      "he": "לא and אין; question words; האם in formal questions.",
+      "bzj": "'noh' before the verb; questions by intonation; question words weh, hoo, wen, wai, how."
+     },
+     "bzjSure": true
+    },
+    {
+     "id": "g3.modals",
+     "en": "Can, must, want, need + a verb",
+     "notes": {
+      "en": "can / could, must / have to, should, need to; no 'to' after modals.",
+      "es": "poder, tener que, querer, deber, hay que + infinitive.",
+      "fr": "pouvoir, devoir, vouloir, il faut + infinitive.",
+      "pt": "poder, ter que / ter de, querer, precisar, dever + infinitive.",
+      "it": "potere, dovere, volere, bisogna + infinitive.",
+      "ru": "мочь, хотеть (mixed conjugation); надо / нужно with the dative; можно / нельзя.",
+      "he": "יכול, צריך, רוצה (agreeing like any present form) + infinitive; אפשר, אסור, מותר.",
+      "bzj": "kyan and its negative, mos, hafu, waahn. The can / cannot pair differs mainly in the vowel, so the app teaches it in writing only."
+     },
+     "bzjSure": false
+    },
+    {
+     "id": "g3.imperative",
+     "en": "Instructions and advice",
+     "notes": {
+      "en": "Imperatives, let's, polite requests (could you ...?).",
+      "es": "Commands for tú, usted and ustedes; negative commands (a first sight of subjunctive forms).",
+      "fr": "Imperative for tu, nous, vous; -er verbs drop the -s in the tu form.",
+      "pt": "Brazilian usage: the forms that go with você (fale, coma) and the everyday spoken forms (fala), labelled.",
+      "it": "tu, noi, voi and the formal Lei; negative tu = non + infinitive.",
+      "ru": "Imperative in -й / -и / -ь (+ -те); the usual aspect choice (negative commands are imperfective).",
+      "he": "True imperatives of common verbs (בוא, לך, שב, קח); future forms used as commands in speech; אל + future for 'don't'.",
+      "bzj": "The bare verb gives a command; 'noh' + verb for 'don't'."
+     },
+     "bzjSure": true
+    },
+    {
+     "id": "g3.connectors.basic",
+     "en": "Joining ideas: and, but, because, so, when, then, first ... after that",
+     "notes": {
+      "en": "and, but, or, so, because, when, then, first, next, finally; the comma before 'but' and 'so'.",
+      "es": "y (e), o (u), pero, porque, así que, cuando, entonces, primero, luego, después.",
+      "fr": "et, ou, mais, parce que, donc, quand, puis, d'abord, ensuite, enfin.",
+      "pt": "e, ou, mas, porque, então, quando, depois, primeiro.",
+      "it": "e (ed), o, ma, perché, quindi, quando, poi, prima, dopo.",
+      "ru": "и, а, но, или, потому что, поэтому, когда, потом, сначала; the contrast between и, а and но.",
+      "he": "ו־, אבל, או, כי, אז, כש־, אחר כך, קודם.",
+      "bzj": "ahn, bot, kaa / bikaaz, soh, wen, den."
+     },
+     "bzjSure": false
+    },
+    {
+     "id": "g3.numbers-dates",
+     "en": "Numbers, dates, time, amounts and units",
+     "notes": {
+      "en": "Numbers to a million, ordinals, dates (US and British order), clock times, degrees, millimetres, kilometres; how to read decimals.",
+      "es": "Numbers to a million; dates; decimals (the point in Mexico and Central America, the comma in Spain and most of South America).",
+      "fr": "70 to 99 in the French of France (soixante-dix, quatre-vingts); dates; the decimal comma.",
+      "pt": "Numbers and gender (dois / duas); dates; the decimal comma.",
+      "it": "Numbers; dates with the article (il 3 maggio); the decimal comma.",
+      "ru": "What numbers do to the noun (1 + nominative singular, 2 to 4 + genitive singular, 5 and up + genitive plural); dates in the genitive.",
+      "he": "Numbers have masculine and feminine sets, and the form with ־ה goes with masculine nouns (שלושה ימים); dates; telling the time.",
+      "bzj": "Numbers, days and clock times as in the dictionary; months and units follow English."
+     },
+     "bzjSure": false
+    }
+   ],
+   "vocab": {
+    "target": 500,
+    "perUnit": 50,
+    "targetByLanguage": {
+     "bzj": 350
+    },
+    "themes": [
+     {
+      "id": "weather",
+      "en": "Weather and seasons",
+      "count": 55
+     },
+     {
+      "id": "animals",
+      "en": "Animals and their bodies",
+      "count": 55
+     },
+     {
+      "id": "habitats",
+      "en": "Habitats and landscapes",
+      "count": 50
+     },
+     {
+      "id": "plants-food",
+      "en": "Plants and food",
+      "count": 45
+     },
+     {
+      "id": "daily-life",
+      "en": "Daily life and home",
+      "count": 60
+     },
+     {
+      "id": "travel",
+      "en": "Travel, transport and directions",
+      "count": 55
+     },
+     {
+      "id": "people-work",
+      "en": "People, family and work",
+      "count": 40
+     },
+     {
+      "id": "study",
+      "en": "School and study",
+      "count": 40
+     },
+     {
+      "id": "health-feelings",
+      "en": "Health and feelings",
+      "count": 30
+     },
+     {
+      "id": "time-measure",
+      "en": "Time, numbers and measures",
+      "count": 35
+     },
+     {
+      "id": "conservation",
+      "en": "Caring for nature: first words",
+      "count": 35
+     }
+    ]
+   },
+   "texts": {
+    "perUnit": 4,
+    "lengthWords": [
+     60,
+     150
+    ],
+    "kinds": [
+     "dialogue",
+     "reading",
+     "message",
+     "fieldnote"
+    ]
+   },
+   "drills": {
+    "perUnit": 30,
+    "mix": {
+     "cloze": 8,
+     "reorder": 4,
+     "match": 4,
+     "table": 4,
+     "forms": 3,
+     "translate": 3,
+     "dictation": 2,
+     "minpair": 1,
+     "listen": 1
+    }
+   },
+   "writing": {
+    "perUnit": 1,
+    "lengthWords": [
+     50,
+     100
+    ]
+   },
+   "units": [
+    {
+     "id": "l3u01",
+     "title": "Who we are, where we live",
+     "themes": [
+      "people-work",
+      "daily-life"
+     ],
+     "grammar": [
+      "g3.present.full",
+      "g3.nouns.gender-number"
+     ],
+     "animal": "golden",
+     "habitat": "panama",
+     "texts": [
+      "dialogue",
+      "dialogue",
+      "reading",
+      "message"
+     ],
+     "writing": "Introduce yourself and the place you live (50 to 80 words).",
+     "topic": "Meeting people on a visit to a small town near a forest reserve."
+    },
+    {
+     "id": "l3u02",
+     "title": "The weather this week",
+     "themes": [
+      "weather",
+      "time-measure"
+     ],
+     "grammar": [
+      "g3.numbers-dates",
+      "g3.future.plans"
+     ],
+     "animal": "koala-nsw",
+     "habitat": "eucalypt",
+     "texts": [
+      "dialogue",
+      "reading",
+      "reading",
+      "message"
+     ],
+     "writing": "Write this week's weather for a friend who is coming to visit.",
+     "topic": "Reading and giving a forecast; temperatures, rain amounts, days and dates."
+    },
+    {
+     "id": "l3u03",
+     "title": "A day in the forest",
+     "themes": [
+      "animals",
+      "habitats"
+     ],
+     "grammar": [
+      "g3.adjectives.agreement",
+      "g3.questions-negation"
+     ],
+     "animal": "sloth-pygmy",
+     "habitat": "escudo",
+     "texts": [
+      "dialogue",
+      "reading",
+      "reading",
+      "fieldnote"
+     ],
+     "writing": "Describe one animal: where it lives, what it looks like, what it does.",
+     "topic": "Describing animals and places; asking a guide questions."
+    },
+    {
+     "id": "l3u04",
+     "title": "Getting there",
+     "themes": [
+      "travel"
+     ],
+     "grammar": [
+      "g3.marking.core",
+      "g3.imperative"
+     ],
+     "animal": "capy-mara",
+     "habitat": "patagonia",
+     "texts": [
+      "dialogue",
+      "dialogue",
+      "reading",
+      "message"
+     ],
+     "writing": "Give directions from the bus stop to the park entrance.",
+     "topic": "Tickets, timetables, directions, signs at a park."
+    },
+    {
+     "id": "l3u05",
+     "title": "Yesterday on the trail",
+     "themes": [
+      "travel",
+      "animals"
+     ],
+     "grammar": [
+      "g3.past.completed"
+     ],
+     "animal": "harlequin",
+     "habitat": "costarica",
+     "texts": [
+      "dialogue",
+      "reading",
+      "fieldnote",
+      "message"
+     ],
+     "writing": "Write a short diary entry about a walk you took.",
+     "topic": "A day walk: what we did and saw."
+    },
+    {
+     "id": "l3u06",
+     "title": "When I was small",
+     "themes": [
+      "people-work",
+      "daily-life"
+     ],
+     "grammar": [
+      "g3.past.background"
+     ],
+     "animal": "koala-joey",
+     "habitat": "eucalypt",
+     "texts": [
+      "dialogue",
+      "reading",
+      "reading",
+      "message"
+     ],
+     "writing": "Describe a place you knew as a child and what you used to do there.",
+     "topic": "Childhood, family, how a place used to be."
+    },
+    {
+     "id": "l3u07",
+     "title": "Food and markets",
+     "themes": [
+      "plants-food"
+     ],
+     "grammar": [
+      "g3.pronouns.object"
+     ],
+     "animal": "bat-flyingfox",
+     "habitat": "wettropics",
+     "texts": [
+      "dialogue",
+      "dialogue",
+      "reading",
+      "message"
+     ],
+     "writing": "Write a shopping note and a short message asking someone to buy things.",
+     "topic": "Fruit, markets, what animals and people eat."
+    },
+    {
+     "id": "l3u08",
+     "title": "Bigger, faster, rarer",
+     "themes": [
+      "animals",
+      "time-measure"
+     ],
+     "grammar": [
+      "g3.comparison"
+     ],
+     "animal": "panda-giant",
+     "habitat": "sichuan",
+     "texts": [
+      "dialogue",
+      "reading",
+      "reading",
+      "fieldnote"
+     ],
+     "writing": "Compare two animals in five or six sentences.",
+     "topic": "Sizes, speeds, numbers; comparing animals and places."
+    },
+    {
+     "id": "l3u09",
+     "title": "What we can and must do",
+     "themes": [
+      "conservation",
+      "health-feelings"
+     ],
+     "grammar": [
+      "g3.modals"
+     ],
+     "animal": "alala",
+     "habitat": "hawaii",
+     "texts": [
+      "dialogue",
+      "reading",
+      "reading",
+      "message"
+     ],
+     "writing": "Write five rules for visitors to a nature reserve.",
+     "topic": "Rules in a reserve, staying safe and well outdoors."
+    },
+    {
+     "id": "l3u10",
+     "title": "Plans for the school project",
+     "themes": [
+      "study",
+      "conservation"
+     ],
+     "grammar": [
+      "g3.connectors.basic"
+     ],
+     "animal": "sihek",
+     "habitat": "palmyra",
+     "texts": [
+      "dialogue",
+      "reading",
+      "reading",
+      "message"
+     ],
+     "writing": "Write a short plan for a class project about a local animal (80 to 100 words).",
+     "topic": "Planning a project; joining sentences; review of the level."
+    }
+   ]
+  },
+  {
+   "level": 4,
+   "cefr": "B1",
+   "name": "Level 4",
+   "plain": "Telling, explaining, giving reasons",
+   "audience": "From about age 13: secondary school and any older learner.",
+   "cando": [
+    {
+     "id": "c4.read.article",
+     "skill": "read",
+     "en": "I can read a plain article of 200 to 300 words on a familiar subject and follow its main points and reasons."
+    },
+    {
+     "id": "c4.read.notes",
+     "skill": "read",
+     "en": "I can read field notes, letters and short reports and pick out dates, places, amounts and events."
+    },
+    {
+     "id": "c4.listen.story",
+     "skill": "listen",
+     "en": "I can follow a short story or explanation read at normal speed by the device voice (where there is one)."
+    },
+    {
+     "id": "c4.write.story",
+     "skill": "write",
+     "en": "I can write a connected account of an event, with background and order of events."
+    },
+    {
+     "id": "c4.write.opinion",
+     "skill": "write",
+     "en": "I can give my opinion and two reasons in a short letter or paragraph."
+    },
+    {
+     "id": "c4.write.report",
+     "skill": "write",
+     "en": "I can write a short report: what was done, what was found, what should happen next."
+    },
+    {
+     "id": "c4.grammar.range",
+     "skill": "grammar",
+     "en": "I can choose between past forms, talk about real conditions and hopes, and join clauses with 'that', 'who', 'which', 'where'."
+    },
+    {
+     "id": "c4.words",
+     "skill": "words",
+     "en": "I can talk about climate, habitats, animal behaviour and threats to nature with the ordinary words for them."
+    }
+   ],
+   "grammar": [
+    {
+     "id": "g4.past.contrast",
+     "en": "Telling a story: what happened against what was going on",
+     "notes": {
+      "en": "Past simple, past continuous and present perfect chosen in one narrative.",
+      "es": "Indefinido against imperfecto in one story; time markers that go with each.",
+      "fr": "Passé composé against imparfait.",
+      "pt": "Perfeito against imperfeito.",
+      "it": "Passato prossimo against imperfetto.",
+      "ru": "Aspect pairs in the past and how pairs are formed (prefixes: писать / написать; suffixes: решать / решить; unrelated pairs: говорить / сказать, брать / взять).",
+      "he": "The simple past against היה + present form; ordering events with כש־, אחרי ש־, לפני ש־.",
+      "bzj": "'mi' against 'mi di'; 'don' + verb for something completed."
+     },
+     "bzjSure": false
+    },
+    {
+     "id": "g4.perfect",
+     "en": "Linking past and present: have done, already, not yet, since",
+     "notes": {
+      "en": "Present perfect simple and continuous with for, since, already, yet, ever, never.",
+      "es": "Pretérito perfecto (he visto) with ya and todavía no. Usage differs by region: much of Latin America prefers the indefinido where Spain uses the perfecto; the file follows the Latin American standard and says so.",
+      "fr": "depuis + present, il y a, venir de + infinitive; a first look at the plus-que-parfait.",
+      "pt": "já and ainda não with the simple perfeito. The compound form (tenho feito) means a repeated or continuing action up to now and is NOT the equivalent of the English or Spanish perfect.",
+      "it": "da + present for an action still going on; già, non ancora; the passato remoto for recognition in reading only.",
+      "ru": "Russian has no perfect: aspect with уже and ещё не carries the meaning.",
+      "he": "Hebrew has no perfect: כבר and עדיין לא with the past; כבר + present for 'have been ... for'.",
+      "bzj": "'don' + verb (Ah don eet)."
+     },
+     "bzjSure": false
+    },
+    {
+     "id": "g4.future-conditional",
+     "en": "The simple future and 'would'",
+     "notes": {
+      "en": "will, may, might; would for imagined and polite statements.",
+      "es": "Futuro simple (hablaré) and condicional (hablaría); shared irregular stems (tendr-, har-, podr-); the future for a guess about now.",
+      "fr": "Futur simple and conditionnel présent; irregular stems (ser-, aur-, ir-, fer-, pourr-).",
+      "pt": "Futuro do presente (falarei), mostly a written form; futuro do pretérito (falaria) for 'would'.",
+      "it": "Futuro semplice and condizionale presente (parlerò, parlerei); stems (sar-, avr-, andr-, potr-).",
+      "ru": "бы + the past form for 'would'; the two futures by aspect, consolidated.",
+      "he": "The future in every person across the verb patterns met so far.",
+      "bzj": "'wahn' for the future. A form for 'would' needs checking in the grammar before any example is written."
+     },
+     "bzjSure": false
+    },
+    {
+     "id": "g4.conditions.real",
+     "en": "Real conditions and time clauses about the future",
+     "notes": {
+      "en": "Zero and first conditionals; the present after when, as soon as, until, unless.",
+      "es": "si + present; cuando + subjunctive for future time (taught as a fixed pattern until g4.mood.intro).",
+      "fr": "si + present, then future; quand + future.",
+      "pt": "se and quando + the future subjunctive (se chover, quando eu chegar), a form Portuguese keeps in everyday use.",
+      "it": "se + present or future; quando + future.",
+      "ru": "если + future, когда + future.",
+      "he": "אם + future in both halves; כש־ / כאשר + future.",
+      "bzj": "'if' and 'wen' clauses; the marking of the main verb needs checking."
+     },
+     "bzjSure": false
+    },
+    {
+     "id": "g4.mood.intro",
+     "en": "Wishes, needs and purposes: a first subjunctive (or what the language uses instead)",
+     "notes": {
+      "en": "want / need / ask someone to do; it is important to; so that; no separate verb form is needed.",
+      "es": "Present subjunctive forms; after querer que, es importante que, ojalá, para que.",
+      "fr": "Present subjunctive; after il faut que, vouloir que, pour que, bien que.",
+      "pt": "Present subjunctive; after querer que, é importante que, talvez, para que.",
+      "it": "Congiuntivo presente; after pensare che, è importante che, affinché, benché. In everyday speech the indicative often replaces it after verbs of opinion; the file teaches the written norm and says so.",
+      "ru": "чтобы + the past form after wishes (хочу, чтобы ты пришёл); чтобы + infinitive for purpose.",
+      "he": "No subjunctive: ש־ + future after רוצה, חשוב, מבקש; כדי + infinitive and כדי ש־ + future.",
+      "bzj": "'fi' + verb for purpose. Wishes about another person's action need checking."
+     },
+     "bzjSure": false
+    },
+    {
+     "id": "g4.relative",
+     "en": "Describing with a clause: the animal that ..., the place where ...",
+     "notes": {
+      "en": "who, which, that, where; leaving out the object pronoun (the frog we saw).",
+      "es": "que, donde, lo que; quien after a preposition.",
+      "fr": "qui, que, où; a first look at dont.",
+      "pt": "que, onde, quem, o que.",
+      "it": "che, cui after a preposition (in cui, di cui), dove.",
+      "ru": "который: gender and number from the noun, case from its job in the clause; где, что.",
+      "he": "ש־ (and written אשר); the pronoun that is repeated inside the clause (המקום שגרתי בו).",
+      "bzj": "'weh' introduces the clause (di berd weh liv ya)."
+     },
+     "bzjSure": true
+    },
+    {
+     "id": "g4.pronouns.combined",
+     "en": "Reflexive verbs, two pronouns together, and 'like'-type verbs",
+     "notes": {
+      "en": "Reflexive pronouns, each other; where the object goes with phrasal verbs (pick it up).",
+      "es": "Reflexive verbs; se lo; gustar, interesar, preocupar with indirect objects.",
+      "fr": "Reflexive verbs (with être in the passé composé); y and en; the order of two pronouns.",
+      "pt": "Reflexive verbs; Brazilian placement before the verb (me chamo) against the written rule; gostar de.",
+      "it": "Reflexive verbs (with essere); ci and ne; combined forms (me lo, glielo); piacere.",
+      "ru": "Verbs in -ся; свой and себя; нравиться with the dative.",
+      "he": "Reflexive and reciprocal meaning through hitpa'el; של against possessive endings; עצמי, עצמו.",
+      "bzj": "Forms in -self are listed in the dictionary; check each before use."
+     },
+     "bzjSure": false
+    },
+    {
+     "id": "g4.government",
+     "en": "Which case or preposition a word demands",
+     "notes": {
+      "en": "Dependent prepositions (depend on, interested in, protect from).",
+      "es": "Verbs with a fixed preposition (pensar en, depender de); por against para.",
+      "fr": "Verbs with à or de (penser à, dépendre de); verbs + infinitive with or without a preposition.",
+      "pt": "Verbs with a fixed preposition (gostar de, depender de, pensar em); por against para.",
+      "it": "Verbs with a fixed preposition (pensare a, dipendere da); di, a, da, per.",
+      "ru": "All six cases, singular and plural; the instrumental; which preposition takes which case.",
+      "he": "The preposition each verb takes (מגן על, משפיע על, תלוי ב־); the construct state (שמורת טבע) and how it is made definite.",
+      "bzj": "Verbs with 'fi', 'pahn', 'wid': only pairs attested in the dictionary's examples."
+     },
+     "bzjSure": false
+    },
+    {
+     "id": "g4.core-system",
+     "en": "The system each language is known for (first pass)",
+     "notes": {
+      "en": "Phrasal verbs; verb + -ing or verb + to-infinitive.",
+      "es": "ser against estar in depth; estar + gerundio.",
+      "fr": "The verbs that take être; the gérondif (en + -ant).",
+      "pt": "ser, estar and ficar; estar + gerúndio (Brazil); a first look at the personal infinitive.",
+      "it": "essere or avere as the auxiliary; stare + gerundio.",
+      "ru": "Verbs of motion: one-way against round-trip pairs (идти / ходить, ехать / ездить) and the prefixes при-, у-, в-, вы-.",
+      "he": "Binyanim, first pass: root and pattern; pa'al, pi'el and hif'il in the present and past.",
+      "bzj": "The three linking words: 'da' (is a ...), 'deh' (is at ...), and none before an adjective; verbs in a series (go bring)."
+     },
+     "bzjSure": false
+    },
+    {
+     "id": "g4.passive.intro",
+     "en": "When the doer does not matter: passive and impersonal sentences",
+     "notes": {
+      "en": "Present and past simple passive; by + agent.",
+      "es": "se (se protege el bosque); ser + participle.",
+      "fr": "être + past participle; on.",
+      "pt": "ser + participle; se.",
+      "it": "essere or venire + participle; the si construction.",
+      "ru": "The they-form with no subject (говорят); -ся passives of imperfective verbs; short participles for recognition (построен).",
+      "he": "The subjectless plural (אומרים ש־); nif'al introduced; pu'al and huf'al for recognition.",
+      "bzj": "Kriol has no passive verb form; the sources describe an impersonal 'dehn' and unmarked passives. Only attested sentences are used."
+     },
+     "bzjSure": false
+    },
+    {
+     "id": "g4.reported",
+     "en": "Passing on what someone said or asked",
+     "notes": {
+      "en": "say and tell; the tense shift; reported questions with if.",
+      "es": "dice que / dijo que; si for yes-or-no questions.",
+      "fr": "dire que; si; first tense shifts.",
+      "pt": "dizer que; se.",
+      "it": "dire che; se.",
+      "ru": "что and ли; the tense of the original words is kept.",
+      "he": "ש־ and אם; the tense of the original words is kept.",
+      "bzj": "'seh' after verbs of saying and thinking (Ih tel mi seh ...)."
+     },
+     "bzjSure": true
+    },
+    {
+     "id": "g4.connectors.reasoning",
+     "en": "Reasoning in a paragraph: although, however, therefore, in order to, while",
+     "notes": {
+      "en": "although, however, therefore, in order to, despite, while, for example.",
+      "es": "aunque, sin embargo, por eso, para + infinitive, a pesar de, mientras, por ejemplo.",
+      "fr": "bien que, pourtant, cependant, donc, pour + infinitive, malgré, pendant que, par exemple.",
+      "pt": "embora, porém, no entanto, por isso, para + infinitive, apesar de, enquanto, por exemplo.",
+      "it": "anche se, però, tuttavia, quindi, per + infinitive, nonostante, mentre, per esempio.",
+      "ru": "хотя, однако, поэтому, чтобы, несмотря на, пока, например.",
+      "he": "למרות ש־, אבל, לכן, כדי, בזמן ש־, למשל.",
+      "bzj": "Only connectors attested in the sources; where Kriol writing borrows the English word, say so."
+     },
+     "bzjSure": false
+    },
+    {
+     "id": "g4.quantity",
+     "en": "How much and how many: quantifiers and indefinite words",
+     "notes": {
+      "en": "some, any, much, many, a few, a little, enough, too; someone, anything, nobody.",
+      "es": "algo, nada, alguien, nadie, alguno, ninguno; mucho, poco, bastante, demasiado.",
+      "fr": "quelques, plusieurs, beaucoup de, trop de, assez de; quelqu'un, personne, rien; en.",
+      "pt": "algum, nenhum, alguém, ninguém, tudo against todo; muito, pouco, bastante.",
+      "it": "qualche, alcuni, molto, poco, troppo, abbastanza; qualcuno, nessuno, niente; ne.",
+      "ru": "много, мало, несколько + genitive; никто and ничто in their cases.",
+      "he": "כל, כמה, הרבה, מעט, מספיק; אף אחד לא, שום דבר לא.",
+      "bzj": "Quantity words as listed in the dictionary; check each."
+     },
+     "bzjSure": false
+    },
+    {
+     "id": "g4.wordformation.basic",
+     "en": "Building words: common endings, word families, cognates and false friends",
+     "notes": {
+      "en": "Prefixes and suffixes (un-, re-, -ness, -able, -tion, -ly); word families; stress shifts (PHOtograph, phoTOgraphy).",
+      "es": "-ción, -dad, -mente, -oso, -able; diminutives; false friends with English.",
+      "fr": "-tion, -té, -ment, -eux, -able; false friends with English.",
+      "pt": "-ção, -dade, -mente, -oso, -ável; diminutives; false friends with English and with Spanish.",
+      "it": "-zione, -tà, -mente, -oso, -abile; altered forms (-ino, -one); false friends with English.",
+      "ru": "-ость, -ение, -тель, -ный; prefixes that change the meaning; international words.",
+      "he": "Noun patterns (mishkalim) and the action noun that belongs to each verb pattern; loanwords and the words coined for them.",
+      "bzj": "Doubling of words and compounds described in the grammar; attested examples only."
+     },
+     "bzjSure": false
+    }
+   ],
+   "vocab": {
+    "target": 700,
+    "perUnit": 70,
+    "targetByLanguage": {
+     "bzj": 400
+    },
+    "themes": [
+     {
+      "id": "climate",
+      "en": "Climate and seasonal patterns",
+      "count": 70
+     },
+     {
+      "id": "behaviour",
+      "en": "Animal behaviour and life cycles",
+      "count": 75
+     },
+     {
+      "id": "ecosystems",
+      "en": "Habitats and ecosystems",
+      "count": 75
+     },
+     {
+      "id": "threats",
+      "en": "Conservation and threats",
+      "count": 70
+     },
+     {
+      "id": "land-water",
+      "en": "Geography: land, water and maps",
+      "count": 70
+     },
+     {
+      "id": "field-trips",
+      "en": "Travel and field trips",
+      "count": 60
+     },
+     {
+      "id": "community",
+      "en": "Daily life, services and community",
+      "count": 60
+     },
+     {
+      "id": "methods",
+      "en": "Study and science methods: observe, count, measure",
+      "count": 70
+     },
+     {
+      "id": "opinions",
+      "en": "Opinions, feelings and communication",
+      "count": 60
+     },
+     {
+      "id": "media-tech",
+      "en": "Media and technology",
+      "count": 40
+     },
+     {
+      "id": "abstract-words",
+      "en": "Abstract words and connectors",
+      "count": 50
+     }
+    ]
+   },
+   "texts": {
+    "perUnit": 4,
+    "lengthWords": [
+     150,
+     300
+    ],
+    "kinds": [
+     "dialogue",
+     "reading",
+     "article",
+     "fieldnote",
+     "message"
+    ]
+   },
+   "drills": {
+    "perUnit": 36,
+    "mix": {
+     "cloze": 10,
+     "reorder": 4,
+     "match": 4,
+     "table": 4,
+     "forms": 3,
+     "translate": 5,
+     "transform": 3,
+     "dictation": 2,
+     "listen": 1
+    }
+   },
+   "writing": {
+    "perUnit": 1,
+    "lengthWords": [
+     120,
+     200
+    ]
+   },
+   "units": [
+    {
+     "id": "l4u01",
+     "title": "Stories from the field",
+     "themes": [
+      "field-trips",
+      "behaviour"
+     ],
+     "grammar": [
+      "g4.past.contrast"
+     ],
+     "animal": "glass-manduriacu",
+     "habitat": "choco",
+     "texts": [
+      "dialogue",
+      "reading",
+      "reading",
+      "fieldnote"
+     ],
+     "writing": "Tell the story of something that happened on a trip (120 to 150 words).",
+     "topic": "A night walk in a cloud forest."
+    },
+    {
+     "id": "l4u02",
+     "title": "What has changed",
+     "themes": [
+      "climate"
+     ],
+     "grammar": [
+      "g4.perfect"
+     ],
+     "animal": "koala-qld",
+     "habitat": "eucalypt",
+     "texts": [
+      "dialogue",
+      "reading",
+      "reading",
+      "fieldnote"
+     ],
+     "writing": "Describe how the seasons where you live have changed, as far as you know, and say how you know.",
+     "topic": "Seasons, records, changes people have noticed."
+    },
+    {
+     "id": "l4u03",
+     "title": "If it rains tomorrow",
+     "themes": [
+      "climate",
+      "land-water"
+     ],
+     "grammar": [
+      "g4.future-conditional",
+      "g4.conditions.real"
+     ],
+     "animal": "capy-guineapig",
+     "habitat": "moleques",
+     "texts": [
+      "dialogue",
+      "reading",
+      "reading",
+      "message"
+     ],
+     "writing": "Write a plan for a field day with a plan B for bad weather.",
+     "topic": "Forecasts, plans and conditions on a small island."
+    },
+    {
+     "id": "l4u04",
+     "title": "Hopes and rules",
+     "themes": [
+      "threats",
+      "opinions"
+     ],
+     "grammar": [
+      "g4.mood.intro"
+     ],
+     "animal": "snake-racer",
+     "habitat": "antigua",
+     "texts": [
+      "dialogue",
+      "reading",
+      "reading",
+      "message"
+     ],
+     "writing": "Write a short letter to a local paper asking for a path, a pond or a wood to be looked after.",
+     "topic": "What people want for a place; purposes and requests."
+    },
+    {
+     "id": "l4u05",
+     "title": "The animal that ...",
+     "themes": [
+      "behaviour",
+      "ecosystems"
+     ],
+     "grammar": [
+      "g4.relative"
+     ],
+     "animal": "bat-white",
+     "habitat": "caribbean",
+     "texts": [
+      "dialogue",
+      "reading",
+      "reading",
+      "fieldnote"
+     ],
+     "writing": "Write a fact file about an animal using at least four describing clauses.",
+     "topic": "Behaviour and life cycles; defining things."
+    },
+    {
+     "id": "l4u06",
+     "title": "How the language works",
+     "themes": [
+      "land-water",
+      "field-trips"
+     ],
+     "grammar": [
+      "g4.core-system",
+      "g4.government"
+     ],
+     "animal": "panda-red",
+     "habitat": "himalaya",
+     "texts": [
+      "dialogue",
+      "reading",
+      "reading",
+      "message"
+     ],
+     "writing": "Describe a journey across a landscape (120 to 150 words).",
+     "topic": "A mountain journey; the level's main grammar system."
+    },
+    {
+     "id": "l4u07",
+     "title": "They say that ...",
+     "themes": [
+      "media-tech",
+      "community"
+     ],
+     "grammar": [
+      "g4.passive.intro",
+      "g4.reported"
+     ],
+     "animal": "snake-sfgarter",
+     "habitat": "sfpeninsula",
+     "texts": [
+      "dialogue",
+      "article",
+      "reading",
+      "message"
+     ],
+     "writing": "Summarise a short news item in your own words.",
+     "topic": "News about nature near a city; who said what."
+    },
+    {
+     "id": "l4u08",
+     "title": "Likes, needs and worries",
+     "themes": [
+      "opinions",
+      "community"
+     ],
+     "grammar": [
+      "g4.pronouns.combined"
+     ],
+     "animal": "sloth-maned",
+     "habitat": "atlantic",
+     "texts": [
+      "dialogue",
+      "dialogue",
+      "reading",
+      "message"
+     ],
+     "writing": "Write about what interests you and what worries you about a place you know.",
+     "topic": "Feelings and opinions about a forest near farms and towns."
+    },
+    {
+     "id": "l4u09",
+     "title": "How much, how many",
+     "themes": [
+      "methods",
+      "abstract-words"
+     ],
+     "grammar": [
+      "g4.quantity",
+      "g4.wordformation.basic"
+     ],
+     "animal": "golfodulcean",
+     "habitat": "golfodulce",
+     "texts": [
+      "dialogue",
+      "reading",
+      "fieldnote",
+      "fieldnote"
+     ],
+     "writing": "Write field notes from a count: place, date, weather, what and how many.",
+     "topic": "Counting and measuring; notes in a field book."
+    },
+    {
+     "id": "l4u10",
+     "title": "A short report",
+     "themes": [
+      "methods",
+      "threats"
+     ],
+     "grammar": [
+      "g4.connectors.reasoning"
+     ],
+     "animal": "snake-roundisland",
+     "habitat": "roundisland",
+     "texts": [
+      "reading",
+      "article",
+      "fieldnote",
+      "message"
+     ],
+     "writing": "Write a report of 150 to 200 words: what was done, what was found, what should happen next.",
+     "topic": "An island restoration project; review of the level."
+    }
+   ]
+  },
+  {
+   "level": 5,
+   "cefr": "B2",
+   "name": "Level 5",
+   "plain": "Articles and argument",
+   "audience": "From about age 15: upper secondary and undergraduate.",
+   "cando": [
+    {
+     "id": "c5.read.article",
+     "skill": "read",
+     "en": "I can read articles of 400 to 600 words on climate, ecology, conservation and geography and follow the argument as well as the facts."
+    },
+    {
+     "id": "c5.read.stance",
+     "skill": "read",
+     "en": "I can tell what a writer claims, what they report from others, and how sure they are."
+    },
+    {
+     "id": "c5.read.data",
+     "skill": "read",
+     "en": "I can read a description of a table or a trend and check it against the numbers."
+    },
+    {
+     "id": "c5.listen.article",
+     "skill": "listen",
+     "en": "I can follow a paragraph of an article read by the device voice and write down its key sentence (where there is a voice)."
+    },
+    {
+     "id": "c5.write.essay",
+     "skill": "write",
+     "en": "I can write a clear for-and-against essay of 250 to 300 words with an introduction, paragraphs and a conclusion."
+    },
+    {
+     "id": "c5.write.summary",
+     "skill": "write",
+     "en": "I can summarise an article in my own words at a third of its length."
+    },
+    {
+     "id": "c5.write.register",
+     "skill": "write",
+     "en": "I can write the same content for a friend and for an office, changing the register."
+    },
+    {
+     "id": "c5.grammar.range",
+     "skill": "grammar",
+     "en": "I can use unreal conditions, the passive, reported speech and the mood or modality system of the language with few errors that block understanding."
+    },
+    {
+     "id": "c5.words",
+     "skill": "words",
+     "en": "I can use the general vocabulary of the app's subjects and recognise word families and formal alternatives."
+    }
+   ],
+   "grammar": [
+    {
+     "id": "g5.mood.full",
+     "en": "Doubt, feeling, concession and time: the full subjunctive (or its equivalents)",
+     "notes": {
+      "en": "Modals of deduction (must have, might have, can't have); wish and if only; suggest / recommend that + base form.",
+      "es": "Present and imperfect subjunctive (-ra and -se forms); after aunque, cuando, antes de que, sin que, no creo que; in relative clauses about something unknown.",
+      "fr": "Subjonctif présent and passé; bien que, à moins que, avant que, jusqu'à ce que, the optional 'ne'; espérer que takes the indicative; après que takes the indicative in the norm, though usage varies.",
+      "pt": "Present, imperfect (falasse) and future (falar, fizer) subjunctive; embora, caso, a menos que, antes que.",
+      "it": "Congiuntivo presente, passato, imperfetto and trapassato with the agreement of tenses; sebbene, purché, a meno che, prima che.",
+      "ru": "чтобы clauses; бы in wishes and polite requests; что бы ни, как бы ни.",
+      "he": "Modality by words rather than verb forms: ש־ + future, ייתכן ש־, כדאי ש־, הלוואי ש־."
+     }
+    },
+    {
+     "id": "g5.conditions.unreal",
+     "en": "Imagined and impossible conditions",
+     "notes": {
+      "en": "Second, third and mixed conditionals.",
+      "es": "si + imperfect subjunctive, then conditional; si + pluperfect subjunctive, then compound conditional.",
+      "fr": "si + imparfait, then conditionnel; si + plus-que-parfait, then conditionnel passé.",
+      "pt": "se + imperfect subjunctive, then futuro do pretérito (in speech often the imperfeito); se + tivesse + participle.",
+      "it": "se + congiuntivo imperfetto, then condizionale; se + trapassato, then condizionale passato.",
+      "ru": "если бы + past ... бы + past; the time (now or then) comes from the context.",
+      "he": "אילו or לו, or אם + היה + present form; הייתי + present form in the result; the formal לולא / אלמלא for recognition."
+     }
+    },
+    {
+     "id": "g5.past.compound",
+     "en": "Earlier pasts, later futures and the order of events in narration",
+     "notes": {
+      "en": "Past perfect simple and continuous; future perfect and continuous; narrative tenses together.",
+      "es": "Pluscuamperfecto, futuro perfecto, condicional compuesto.",
+      "fr": "Plus-que-parfait, futur antérieur, conditionnel passé; the passé simple for recognition in written narrative.",
+      "pt": "Mais-que-perfeito composto (tinha feito); the simple form (fizera) for recognition in literary texts; futuro composto.",
+      "it": "Trapassato prossimo, futuro anteriore; the passato remoto in reading.",
+      "ru": "Order of events through aspect and verbal adverbs (читая, прочитав); tense in subordinate clauses is relative to the main verb.",
+      "he": "כבר + past and לאחר ש־ for an earlier event; tense in subordinate clauses is relative to the main verb."
+     }
+    },
+    {
+     "id": "g5.passive.full",
+     "en": "The passive across tenses and the impersonal style of science writing",
+     "notes": {
+      "en": "Passive in all tenses and with modals; have something done; when to name the agent.",
+      "es": "ser + participle against estar + participle (result); se; when the agent is given with por.",
+      "fr": "The passive in all tenses; se faire + infinitive; on.",
+      "pt": "ser against estar + participle; verbs with two participles (aceitado / aceito); se.",
+      "it": "essere, venire and andare + participle (va fatto = it must be done); the si construction.",
+      "ru": "Participles: active and passive, present and past, long and short forms; -ся passives.",
+      "he": "All seven binyanim and their active-passive pairings (pa'al and nif'al, pi'el and pu'al, hif'il and huf'al), with hitpa'el; passive participles."
+     }
+    },
+    {
+     "id": "g5.nonfinite",
+     "en": "Verb forms without a subject: participles, gerunds and infinitive clauses",
+     "notes": {
+      "en": "Participle clauses; gerund against infinitive where the meaning changes (stop to look, stop looking); reduced relative clauses.",
+      "es": "Gerundio; al + infinitive; the compound infinitive; absolute participles.",
+      "fr": "Participe présent against gérondif; infinitif passé (après avoir ...); agreement of the participle with a preceding direct object.",
+      "pt": "The personal infinitive in full (para eles entenderem); gerúndio; participle clauses.",
+      "it": "Gerundio semplice and composto; participle clauses; infinito passato.",
+      "ru": "Verbal adverbs and participial phrases, with their commas.",
+      "he": "The infinitive, the action noun of each binyan (כתיבה, דיבור, הגנה, התפתחות) and the passive participle."
+     }
+    },
+    {
+     "id": "g5.relative.advanced",
+     "en": "Complex relative clauses",
+     "notes": {
+      "en": "Non-defining clauses and their commas; whose; preposition + which; which referring to a whole clause.",
+      "es": "el cual, cuyo, lo cual; preposition + article + que.",
+      "fr": "dont, lequel, auquel, duquel; ce qui, ce que, ce dont.",
+      "pt": "cujo, o qual; preposition + que / quem.",
+      "it": "il quale; il cui; ciò che.",
+      "ru": "который in every case and after prepositions; чей; то, что; a participial phrase as the alternative.",
+      "he": "ש־, אשר and ה־ + present form; the repeated pronoun after a preposition (שבו, שעליה)."
+     }
+    },
+    {
+     "id": "g5.reported.advanced",
+     "en": "Reporting statements, questions and requests with the right tense and verb",
+     "notes": {
+      "en": "Reporting verbs and their patterns (suggest doing, urge someone to, deny that).",
+      "es": "Tense shifts; reported requests with the imperfect subjunctive (pidió que viniera).",
+      "fr": "Agreement of tenses; de + infinitive for requests.",
+      "pt": "Tense shifts; requests with que + imperfect subjunctive.",
+      "it": "Agreement of tenses; di + infinitive or che + congiuntivo.",
+      "ru": "чтобы for requests; ли for questions; a wider set of reporting verbs.",
+      "he": "ש־ + future for requests (ביקש ש־); reporting verbs and their prepositions."
+     }
+    },
+    {
+     "id": "g5.connectors.argument",
+     "en": "Markers of argument: concession, contrast, cause, result, example, restatement",
+     "notes": {
+      "en": "whereas, nevertheless, consequently, moreover, in other words, on the one hand ... on the other.",
+      "es": "no obstante, en cambio, por lo tanto, además, es decir, por un lado ... por otro.",
+      "fr": "néanmoins, en revanche, par conséquent, en outre, c'est-à-dire, d'une part ... d'autre part.",
+      "pt": "no entanto, por outro lado, portanto, além disso, ou seja.",
+      "it": "tuttavia, invece, pertanto, inoltre, cioè, da un lato ... dall'altro.",
+      "ru": "тем не менее, зато, следовательно, кроме того, то есть, с одной стороны ... с другой стороны.",
+      "he": "עם זאת, לעומת זאת, לכן, בנוסף, כלומר, מצד אחד ... מצד שני."
+     }
+    },
+    {
+     "id": "g5.nominal-style",
+     "en": "Turning actions into nouns and building longer noun phrases",
+     "notes": {
+      "en": "Nominalisation (protect > protection), compound nouns, of-phrases.",
+      "es": "lo + adjective; el hecho de que; the infinitive as a noun.",
+      "fr": "Nominalisation (protéger > la protection); noun + de + noun.",
+      "pt": "Nominalisation; o fato de + personal infinitive.",
+      "it": "Nominalisation; il fatto che + congiuntivo.",
+      "ru": "Verbal nouns in -ние and chains of genitives (охрана окружающей среды).",
+      "he": "Action nouns; chains of the construct state against של."
+     }
+    },
+    {
+     "id": "g5.core-system-2",
+     "en": "The system each language is known for (second pass)",
+     "notes": {
+      "en": "Advanced phrasal and prepositional verbs; causatives (make, let, have, get).",
+      "es": "Verb periphrases (llevar + gerundio, acabar de, volver a, dejar de); verbs of becoming (ponerse, volverse, hacerse, convertirse en).",
+      "fr": "Periphrases (venir de, être en train de, se mettre à); faire and laisser + infinitive.",
+      "pt": "Periphrases (acabar de, voltar a, andar + gerúndio); ficar, tornar-se, virar.",
+      "it": "Periphrases (stare per, finire per, continuare a); fare and lasciare + infinitive; pronominal verbs (andarsene, farcela).",
+      "ru": "Aspect in depth: prefixes that change meaning (пере-, до-, за-), secondary imperfectives (-ыва-), aspect in the infinitive, the imperative and under negation; prefixed verbs of motion completed.",
+      "he": "Weak roots and what they do to each binyan: final ה, initial נ, initial י, middle ו / י, doubled roots."
+     }
+    },
+    {
+     "id": "g5.emphasis-order",
+     "en": "Word order and emphasis",
+     "notes": {
+      "en": "Cleft sentences (what ... is, it is ... that); inversion after negative adverbials; emphatic do.",
+      "es": "lo que ... es; fronting the object with its pronoun repeated (el informe lo escribió ella).",
+      "fr": "c'est ... qui / que; dislocation (ce rapport, je l'ai lu).",
+      "pt": "é que; clefts (foi ... que).",
+      "it": "Left and right dislocation with a pronoun; è ... che.",
+      "ru": "Word order as known-then-new information; the particles же, ведь, именно.",
+      "he": "Fronting; זה ... ש־; the pronoun used as a linking word (הוא, היא)."
+     }
+    },
+    {
+     "id": "g5.numbers-data",
+     "en": "Talking about data: fractions, percentages, rates, rounding and trends",
+     "notes": {
+      "en": "rise, fall, peak, level off; twice as many; a third; roughly; per year.",
+      "es": "Percentages with the article (el 30 %); fractions; aumentar / disminuir en or un.",
+      "fr": "Percentages; fractions; augmenter / diminuer de.",
+      "pt": "Percentages; fractions; aumentar / diminuir em.",
+      "it": "Percentages with the article (il 30%); fractions; aumentare / diminuire di.",
+      "ru": "Numerals in their cases, collective numerals, fractions and decimals read aloud; на and в with amounts of change.",
+      "he": "Numbers above ten, ordinals, אחוז / אחוזים, fractions; ב־ with amounts of change."
+     }
+    },
+    {
+     "id": "g5.register",
+     "en": "Formal and informal: choosing the right voice for the reader",
+     "notes": {
+      "en": "Formal and informal vocabulary (Latin-based words against phrasal verbs); contractions; polite e-mails.",
+      "es": "tú against usted; ustedes across Latin America against vosotros in Spain; formal letters.",
+      "fr": "tu against vous; spoken against written forms (the dropped ne, on against nous).",
+      "pt": "você, o senhor / a senhora, regional tu; spoken against written Brazilian Portuguese.",
+      "it": "tu against Lei; formal letters.",
+      "ru": "ты against вы; name and patronymic; spoken against bookish words.",
+      "he": "Spoken against written forms (אני לא against אינני; של against possessive endings)."
+     }
+    }
+   ],
+   "vocab": {
+    "target": 900,
+    "perUnit": 90,
+    "targetByLanguage": {},
+    "themes": [
+     {
+      "id": "climate-system",
+      "en": "The climate system and climate change",
+      "count": 100
+     },
+     {
+      "id": "ecology",
+      "en": "Ecology: populations, food webs, interactions",
+      "count": 110
+     },
+     {
+      "id": "conservation-practice",
+      "en": "Conservation practice and policy",
+      "count": 100
+     },
+     {
+      "id": "physical-geography",
+      "en": "Physical geography",
+      "count": 90
+     },
+     {
+      "id": "human-geography",
+      "en": "Human geography: cities, farming, economy",
+      "count": 100
+     },
+     {
+      "id": "research-data",
+      "en": "Research and data",
+      "count": 100
+     },
+     {
+      "id": "argument",
+      "en": "Argument and discourse",
+      "count": 90
+     },
+     {
+      "id": "culture-travel",
+      "en": "Travel, culture and society",
+      "count": 70
+     },
+     {
+      "id": "health-environment",
+      "en": "Health, environment and daily life",
+      "count": 60
+     },
+     {
+      "id": "formal-general",
+      "en": "General formal vocabulary and word families",
+      "count": 80
+     }
+    ]
+   },
+   "texts": {
+    "perUnit": 4,
+    "lengthWords": [
+     300,
+     600
+    ],
+    "kinds": [
+     "article",
+     "opinion",
+     "datanote",
+     "fieldnote",
+     "dialogue",
+     "message"
+    ]
+   },
+   "drills": {
+    "perUnit": 40,
+    "mix": {
+     "cloze": 12,
+     "transform": 6,
+     "translate": 6,
+     "match": 4,
+     "reorder": 3,
+     "table": 3,
+     "forms": 2,
+     "fix": 2,
+     "dictation": 2
+    }
+   },
+   "writing": {
+    "perUnit": 2,
+    "lengthWords": [
+     180,
+     300
+    ]
+   },
+   "units": [
+    {
+     "id": "l5u01",
+     "title": "Climate: what the records show",
+     "themes": [
+      "climate-system",
+      "research-data"
+     ],
+     "grammar": [
+      "g5.past.compound",
+      "g5.numbers-data"
+     ],
+     "animal": "koala-vic",
+     "habitat": "eucalypt",
+     "texts": [
+      "article",
+      "article",
+      "datanote",
+      "dialogue"
+     ],
+     "writing": "Describe a simple table of yearly rainfall in 180 to 220 words.",
+     "topic": "Weather against climate; records, averages, trends."
+    },
+    {
+     "id": "l5u02",
+     "title": "If the forest were gone",
+     "themes": [
+      "ecology",
+      "physical-geography"
+     ],
+     "grammar": [
+      "g5.conditions.unreal"
+     ],
+     "animal": "sloth-southern-maned",
+     "habitat": "atlantic",
+     "texts": [
+      "article",
+      "article",
+      "opinion",
+      "fieldnote"
+     ],
+     "writing": "Write 200 to 250 words on what would change if a named forest shrank by half.",
+     "topic": "Forest loss and what depends on a forest."
+    },
+    {
+     "id": "l5u03",
+     "title": "Doubt, hope and necessity",
+     "themes": [
+      "conservation-practice",
+      "argument"
+     ],
+     "grammar": [
+      "g5.mood.full"
+     ],
+     "animal": "lemurleaf",
+     "habitat": "costarica",
+     "texts": [
+      "article",
+      "opinion",
+      "dialogue",
+      "fieldnote"
+     ],
+     "writing": "Write a balanced paragraph on a breeding programme: what is hoped, what is doubted.",
+     "topic": "Captive breeding and release: what is known and not known."
+    },
+    {
+     "id": "l5u04",
+     "title": "Who protects what",
+     "themes": [
+      "conservation-practice",
+      "human-geography"
+     ],
+     "grammar": [
+      "g5.passive.full"
+     ],
+     "animal": "panda-qinling",
+     "habitat": "qinling",
+     "texts": [
+      "article",
+      "article",
+      "datanote",
+      "opinion"
+     ],
+     "writing": "Explain how a reserve is managed, in impersonal style (200 to 250 words).",
+     "topic": "Protected areas: who decides, who pays, who lives there."
+    },
+    {
+     "id": "l5u05",
+     "title": "Reading the science news",
+     "themes": [
+      "research-data",
+      "health-environment"
+     ],
+     "grammar": [
+      "g5.reported.advanced",
+      "g5.nonfinite"
+     ],
+     "animal": "bat-spectacled",
+     "habitat": "wettropics",
+     "texts": [
+      "article",
+      "article",
+      "opinion",
+      "dialogue"
+     ],
+     "writing": "Summarise a news article in a third of its length, reporting who claims what.",
+     "topic": "How findings are reported; heat and wildlife."
+    },
+    {
+     "id": "l5u06",
+     "title": "Islands",
+     "themes": [
+      "ecology",
+      "physical-geography"
+     ],
+     "grammar": [
+      "g5.relative.advanced"
+     ],
+     "animal": "sihek",
+     "habitat": "palmyra",
+     "texts": [
+      "article",
+      "article",
+      "fieldnote",
+      "datanote"
+     ],
+     "writing": "Write an encyclopaedia-style entry on an island species (200 to 250 words).",
+     "topic": "Why islands have unusual species and why they lose them."
+    },
+    {
+     "id": "l5u07",
+     "title": "People and land",
+     "themes": [
+      "human-geography",
+      "culture-travel"
+     ],
+     "grammar": [
+      "g5.nominal-style"
+     ],
+     "animal": "capy-mara",
+     "habitat": "patagonia",
+     "texts": [
+      "article",
+      "article",
+      "opinion",
+      "dialogue"
+     ],
+     "writing": "Describe how land is used in a region you know (220 to 260 words).",
+     "topic": "Farming, cities, roads and wild land."
+    },
+    {
+     "id": "l5u08",
+     "title": "How the language works, part two",
+     "themes": [
+      "formal-general",
+      "culture-travel"
+     ],
+     "grammar": [
+      "g5.core-system-2"
+     ],
+     "animal": "snake-kingcobra",
+     "habitat": "thai",
+     "texts": [
+      "article",
+      "article",
+      "dialogue",
+      "fieldnote"
+     ],
+     "writing": "Rewrite a plain paragraph using the unit's structures, then compare with the model.",
+     "topic": "The level's second grammar system, in texts about people living beside wildlife."
+    },
+    {
+     "id": "l5u09",
+     "title": "For and against",
+     "themes": [
+      "argument",
+      "conservation-practice"
+     ],
+     "grammar": [
+      "g5.connectors.argument",
+      "g5.emphasis-order"
+     ],
+     "animal": "bat-painted",
+     "habitat": "thai",
+     "texts": [
+      "opinion",
+      "opinion",
+      "article",
+      "dialogue"
+     ],
+     "writing": "Write a for-and-against essay of 250 to 300 words on a question the unit gives.",
+     "topic": "Tourism in wild places: benefits and costs."
+    },
+    {
+     "id": "l5u10",
+     "title": "Writing for different readers",
+     "themes": [
+      "formal-general",
+      "health-environment"
+     ],
+     "grammar": [
+      "g5.register"
+     ],
+     "animal": "glass-nouns",
+     "habitat": "choco",
+     "texts": [
+      "article",
+      "message",
+      "opinion",
+      "datanote"
+     ],
+     "writing": "Write the same news twice: a message to a friend and a formal letter to an office.",
+     "topic": "Register; review of the level."
+    }
+   ]
+  },
+  {
+   "level": 6,
+   "cefr": "C1",
+   "name": "Level 6",
+   "plain": "Graduate reading and writing",
+   "audience": "University and graduate learners.",
+   "cando": [
+    {
+     "id": "c6.read.academic",
+     "skill": "read",
+     "en": "I can read long, dense texts on ecology, climate, conservation and geography written in an academic style, including abstracts and review paragraphs."
+    },
+    {
+     "id": "c6.read.critical",
+     "skill": "read",
+     "en": "I can separate evidence from interpretation, notice hedging, and tell a reported link from a claimed cause."
+    },
+    {
+     "id": "c6.read.dense",
+     "skill": "read",
+     "en": "I can unpack long noun phrases and long sentences into plain statements."
+    },
+    {
+     "id": "c6.write.abstract",
+     "skill": "write",
+     "en": "I can write an abstract of about 150 words with the expected parts."
+    },
+    {
+     "id": "c6.write.essay",
+     "skill": "write",
+     "en": "I can write a structured essay of 400 to 600 words that takes a position, uses sources fairly in my own words, and answers an objection."
+    },
+    {
+     "id": "c6.write.data",
+     "skill": "write",
+     "en": "I can write a commentary on a table or figure that is accurate about amounts and honest about uncertainty."
+    },
+    {
+     "id": "c6.write.edit",
+     "skill": "write",
+     "en": "I can edit my own text for register, cohesion and the conventions of careful writing."
+    },
+    {
+     "id": "c6.grammar.control",
+     "skill": "grammar",
+     "en": "I can control impersonal style, complex sentences and cautious language, and I use the reference to check the rest."
+    },
+    {
+     "id": "c6.words",
+     "skill": "words",
+     "en": "I can use general academic vocabulary and the core terms of the app's subjects, and I know which everyday words they replace."
+    }
+   ],
+   "grammar": [
+    {
+     "id": "g6.genre.abstract",
+     "en": "The parts of an abstract and of a short academic text",
+     "notes": {
+      "en": "Background, aim, method, result, conclusion; which tense each part usually takes.",
+      "es": "Typical openers (En este trabajo se analiza ...); present for aims, past for methods and results.",
+      "fr": "Typical openers (Cet article examine ...); the present is the usual tense.",
+      "pt": "Typical openers (Este trabalho analisa ...).",
+      "it": "Typical openers (Il presente studio esamina ...).",
+      "ru": "Typical openers (В статье рассматривается ...); reflexive and noun-heavy phrasing.",
+      "he": "Typical openers (מאמר זה בוחן ...)."
+     }
+    },
+    {
+     "id": "g6.impersonal",
+     "en": "Writing without 'I': impersonal and passive scientific style, and the author's 'we'",
+     "notes": {
+      "en": "Passive against active with 'we'; journals differ, and the reference shows both without ranking them.",
+      "es": "se + verb; the plural of modesty.",
+      "fr": "nous for a single author; on; impersonal turns (il convient de).",
+      "pt": "-se; nós.",
+      "it": "The impersonal and passive si; noi.",
+      "ru": "The author's мы; subjectless sentences; short participles (было установлено).",
+      "he": "Passive binyanim; ניתן ל־, יש ל־, נמצא כי; the first person plural."
+     }
+    },
+    {
+     "id": "g6.definitions",
+     "en": "Defining, classifying, giving examples, describing a process or method",
+     "notes": {
+      "en": "is defined as, refers to, consists of, can be divided into.",
+      "es": "se define como, consiste en, se divide en.",
+      "fr": "on entend par, se définit comme, comprend.",
+      "pt": "define-se como, consiste em, divide-se em.",
+      "it": "si intende per, si definisce come, comprende.",
+      "ru": "под ... понимается; представляет собой; являться + instrumental.",
+      "he": "מוגדר כ־, נחשב ל־, מהווה, מתחלק ל־."
+     }
+    },
+    {
+     "id": "g6.hedging",
+     "en": "Stance and caution: saying how sure the evidence lets you be",
+     "notes": {
+      "en": "may, might, appear to, suggest, tend to, it is likely that.",
+      "es": "parece que, es probable que + subjunctive, podría. The conditional for an unconfirmed report is common in the press and discouraged by some style guides.",
+      "fr": "il semble que + subjunctive, il se peut que; the conditional for an unconfirmed report (serait).",
+      "pt": "parece que, é provável que + subjunctive; the futuro do pretérito for an unconfirmed report (teria).",
+      "it": "sembra che + congiuntivo; the conditional for an unconfirmed report (sarebbe).",
+      "ru": "по-видимому, вероятно, как представляется, можно предположить.",
+      "he": "נראה כי, ייתכן ש־, ככל הנראה; עשוי for a possible outcome and עלול for an unwelcome one."
+     }
+    },
+    {
+     "id": "g6.cause-effect",
+     "en": "Cause, effect, condition and purpose, and telling a link from a cause",
+     "notes": {
+      "en": "lead to, result from, be attributed to, be associated with (a link, not a cause).",
+      "es": "provocar, deberse a, dar lugar a, estar asociado con.",
+      "fr": "entraîner, être dû à, découler de, être associé à.",
+      "pt": "acarretar, dever-se a, decorrer de, estar associado a.",
+      "it": "comportare, essere dovuto a, derivare da, essere associato a.",
+      "ru": "приводить к + dative, обусловлен + instrumental, вследствие + genitive, быть связанным с + instrumental.",
+      "he": "גורם ל־, נובע מ־, מוביל ל־, בעקבות, קשור ל־."
+     }
+    },
+    {
+     "id": "g6.data-commentary",
+     "en": "Commenting on figures and tables: amounts, ranges, uncertainty, number conventions",
+     "notes": {
+      "en": "'significant' in its statistical sense; ranges and confidence intervals in words; a billion is a thousand million.",
+      "es": "The decimal mark differs by country; 'mil millones' is 10^9 and 'billón' is 10^12.",
+      "fr": "Decimal comma; 'milliard' is 10^9 and 'billion' is 10^12.",
+      "pt": "Decimal comma; in Brazil 'bilhão' is 10^9, while in Portugal 10^9 is 'mil milhões'.",
+      "it": "Decimal comma; 'miliardo' is 10^9.",
+      "ru": "Numerals in oblique cases (около пятисот видов; с 1990 по 2020 год); 'миллиард' is 10^9.",
+      "he": "כ־ for 'about' (כ־500 מינים); numerals inside right-to-left text; 'מיליארד' is 10^9."
+     }
+    },
+    {
+     "id": "g6.citation",
+     "en": "Reporting other people's work: reporting verbs, 'according to', and writing in your own words",
+     "notes": {
+      "en": "argue, claim, show, suggest and the stance each carries; tense choices in a review of earlier work.",
+      "es": "según + source; señalar, sostener, demostrar.",
+      "fr": "selon + source (often with the conditional); souligner, soutenir, montrer.",
+      "pt": "segundo, de acordo com; apontar, defender, demonstrar.",
+      "it": "secondo + source (often with the conditional); sottolineare, sostenere, dimostrare.",
+      "ru": "согласно + dative, по данным + genitive, как отмечает ...",
+      "he": "לפי, לדברי, על פי, כפי שמציין ..."
+     }
+    },
+    {
+     "id": "g6.argument",
+     "en": "The shape of an argument: claim, evidence, objection, answer",
+     "notes": {
+      "en": "however, nevertheless, whereas, hence, thus, notwithstanding; conceding before answering.",
+      "es": "si bien, no obstante, ahora bien, por ende.",
+      "fr": "certes ... mais, toutefois, néanmoins, en revanche, 'or' as a logical step, dès lors.",
+      "pt": "embora, contudo, todavia, não obstante, por conseguinte, ao passo que.",
+      "it": "sebbene, tuttavia, ciononostante, pertanto, bensì, d'altronde.",
+      "ru": "хотя, тем не менее, однако, следовательно, таким образом, в то время как.",
+      "he": "אף על פי כן, אולם, לפיכך, יתרה מזו, מחד גיסא ... מאידך גיסא."
+     }
+    },
+    {
+     "id": "g6.syntax.complex",
+     "en": "Long sentences: clauses inside clauses, parallel structure, formal inversions",
+     "notes": {
+      "en": "Inversion in conditionals (had it not been, were it to); fronted adverbials; long subjects.",
+      "es": "Subjunctive across all tenses in subordinate clauses; de ahí que + subjunctive.",
+      "fr": "Inversion after peut-être, ainsi, aussi; the imperfect subjunctive for recognition in older and literary texts.",
+      "pt": "Formal pronoun placement after the verb; forms with the pronoun inside the verb (dir-se-ia) for recognition; the compound future subjunctive.",
+      "it": "Mixed conditional sentences; clauses built on a gerund or participle instead of a full verb.",
+      "ru": "то, что / тем, что / для того чтобы; chains of participial and verbal-adverb phrases; the dash.",
+      "he": "Formal conjunctions (כי, אשר, משום ש־, על אף ש־, הואיל ו־); the infinitive with a prefix and an ending (בבואו, בהיותו); possessive endings on nouns (ספרו)."
+     }
+    },
+    {
+     "id": "g6.cohesion",
+     "en": "Holding a text together: pointing back, pointing forward, summary nouns, paragraph structure",
+     "notes": {
+      "en": "this / these + a summary noun; the former, the latter; respectively.",
+      "es": "este último, dicho, tal, lo anterior.",
+      "fr": "ce dernier, celui-ci, tel, ledit.",
+      "pt": "este último, tal, esse against este in pointing back.",
+      "it": "quest'ultimo, tale, suddetto, ciò.",
+      "ru": "данный, последний, таковой, указанный.",
+      "he": "האחרון, כאמור, להלן, לעיל, הנ\"ל."
+     }
+    },
+    {
+     "id": "g6.nominal.dense",
+     "en": "Unpacking dense noun phrases",
+     "notes": {
+      "en": "Noun stacks (climate change adaptation policy) and how to unpack them.",
+      "es": "Chains with de and stacked nominalisations.",
+      "fr": "Chains with de and stacked nominalisations.",
+      "pt": "Chains with de and stacked nominalisations.",
+      "it": "Chains with di and stacked nominalisations.",
+      "ru": "Genitive chains (исследование влияния изменения климата на ...).",
+      "he": "Long construct chains, and when writers break them with של."
+     }
+    },
+    {
+     "id": "g6.register.precision",
+     "en": "Precision and register: collocations, terms, false friends",
+     "notes": {
+      "en": "carry out a survey, draw a conclusion; Greek and Latin roots in terms; commonly confused pairs (affect / effect).",
+      "es": "llevar a cabo un estudio; terms and their everyday twins.",
+      "fr": "mener une étude; terms and their everyday twins.",
+      "pt": "realizar um estudo; terms and their everyday twins.",
+      "it": "condurre uno studio; terms and their everyday twins.",
+      "ru": "проводить исследование; international terms beside native ones (биоразнообразие, среда обитания).",
+      "he": "לערוך מחקר; coined Hebrew terms beside loanwords (מגוון ביולוגי, בית גידול, מערכת אקולוגית, קיימות)."
+     }
+    },
+    {
+     "id": "g6.conventions",
+     "en": "Spelling, punctuation and typographic conventions of careful writing",
+     "notes": {
+      "en": "British and American spelling (pick one and keep it); hyphens in compound modifiers; scientific names (genus capitalised, species lower-case, both italic).",
+      "es": "Accents that tell words apart; ¿ ¡; small letters for months and languages; quotation marks.",
+      "fr": "The space before : ; ? ! and inside « »; capital letters; the 1990 spelling changes (old and new spellings are both accepted).",
+      "pt": "The 1990 spelling agreement (obligatory in Brazil since 2016); the grave accent of crase (à); the hyphen.",
+      "it": "è against é (perché); elision and the apostrophe; the optional d in 'ed', 'ad'.",
+      "ru": "Commas with clauses and participial phrases; the dash; ё is optional in most print.",
+      "he": "Full spelling without vowel points under the Academy's rules (revised 2017); marks for abbreviations (׳ and ״); numbers and Latin names inside right-to-left text."
+     }
+    }
+   ],
+   "vocab": {
+    "target": 1000,
+    "perUnit": 100,
+    "targetByLanguage": {},
+    "themes": [
+     {
+      "id": "academic-general",
+      "en": "General academic vocabulary",
+      "count": 200
+     },
+     {
+      "id": "methods-statistics",
+      "en": "Research methods and statistics",
+      "count": 130
+     },
+     {
+      "id": "ecology-evolution",
+      "en": "Ecology and evolution terms",
+      "count": 130
+     },
+     {
+      "id": "climate-science",
+      "en": "Climate science",
+      "count": 120
+     },
+     {
+      "id": "conservation-biology",
+      "en": "Conservation biology and policy",
+      "count": 120
+     },
+     {
+      "id": "earth-systems",
+      "en": "Geography and earth systems",
+      "count": 110
+     },
+     {
+      "id": "discourse-stance",
+      "en": "Academic discourse, stance and signposting",
+      "count": 110
+     },
+     {
+      "id": "governance",
+      "en": "Environmental law, economics and governance",
+      "count": 80
+     }
+    ]
+   },
+   "texts": {
+    "perUnit": 4,
+    "lengthWords": [
+     150,
+     900
+    ],
+    "kinds": [
+     "article",
+     "abstract",
+     "essay",
+     "datanote",
+     "fieldnote"
+    ]
+   },
+   "drills": {
+    "perUnit": 40,
+    "mix": {
+     "cloze": 12,
+     "transform": 8,
+     "translate": 6,
+     "match": 6,
+     "fix": 4,
+     "reorder": 2,
+     "dictation": 2
+    }
+   },
+   "writing": {
+    "perUnit": 2,
+    "lengthWords": [
+     120,
+     600
+    ]
+   },
+   "units": [
+    {
+     "id": "l6u01",
+     "title": "Reading an abstract",
+     "themes": [
+      "academic-general",
+      "discourse-stance"
+     ],
+     "grammar": [
+      "g6.genre.abstract"
+     ],
+     "animal": "golden",
+     "habitat": "panama",
+     "texts": [
+      "abstract",
+      "abstract",
+      "article",
+      "essay"
+     ],
+     "writing": "Write a 120-word abstract of the unit's article.",
+     "topic": "How abstracts are built; amphibian decline as the worked subject."
+    },
+    {
+     "id": "l6u02",
+     "title": "Defining and classifying",
+     "themes": [
+      "ecology-evolution",
+      "earth-systems"
+     ],
+     "grammar": [
+      "g6.definitions"
+     ],
+     "animal": "glass-mashpi",
+     "habitat": "choco",
+     "texts": [
+      "article",
+      "essay",
+      "abstract",
+      "datanote"
+     ],
+     "writing": "Define three terms from the unit and classify a set of habitats (200 words).",
+     "topic": "Species, subspecies, biome, ecoregion: terms and their limits."
+    },
+    {
+     "id": "l6u03",
+     "title": "Describing methods",
+     "themes": [
+      "methods-statistics"
+     ],
+     "grammar": [
+      "g6.impersonal"
+     ],
+     "animal": "bluesided",
+     "habitat": "costarica",
+     "texts": [
+      "article",
+      "fieldnote",
+      "abstract",
+      "essay"
+     ],
+     "writing": "Write a methods paragraph for a survey you could really do (150 to 200 words).",
+     "topic": "Field survey methods: transects, counts, repeat visits."
+    },
+    {
+     "id": "l6u04",
+     "title": "Reporting data",
+     "themes": [
+      "methods-statistics",
+      "climate-science"
+     ],
+     "grammar": [
+      "g6.data-commentary"
+     ],
+     "animal": "koala-nsw",
+     "habitat": "eucalypt",
+     "texts": [
+      "datanote",
+      "datanote",
+      "article",
+      "abstract"
+     ],
+     "writing": "Write a commentary on the unit's table (180 to 220 words).",
+     "topic": "Describing tables and trends without overstating them."
+    },
+    {
+     "id": "l6u05",
+     "title": "Cause, link and uncertainty",
+     "themes": [
+      "climate-science",
+      "ecology-evolution"
+     ],
+     "grammar": [
+      "g6.cause-effect",
+      "g6.hedging"
+     ],
+     "animal": "harlequin",
+     "habitat": "costarica",
+     "texts": [
+      "article",
+      "article",
+      "essay",
+      "abstract"
+     ],
+     "writing": "Explain a disputed cause in 250 words, marking what is established and what is not.",
+     "topic": "Several causes acting together; how sure the evidence is."
+    },
+    {
+     "id": "l6u06",
+     "title": "Reviewing what others found",
+     "themes": [
+      "academic-general",
+      "conservation-biology"
+     ],
+     "grammar": [
+      "g6.citation"
+     ],
+     "animal": "alala",
+     "habitat": "hawaii",
+     "texts": [
+      "article",
+      "essay",
+      "abstract",
+      "abstract"
+     ],
+     "writing": "Write a 200-word review paragraph from the unit's three summaries, in your own words.",
+     "topic": "Reporting sources fairly; reintroduction programmes."
+    },
+    {
+     "id": "l6u07",
+     "title": "Building an argument",
+     "themes": [
+      "conservation-biology",
+      "governance"
+     ],
+     "grammar": [
+      "g6.argument",
+      "g6.syntax.complex"
+     ],
+     "animal": "panda-giant",
+     "habitat": "sichuan",
+     "texts": [
+      "essay",
+      "essay",
+      "article",
+      "abstract"
+     ],
+     "writing": "Write a 400-word essay taking a position and answering the strongest objection.",
+     "topic": "Trade-offs: single-species programmes against habitat protection."
+    },
+    {
+     "id": "l6u08",
+     "title": "Dense prose",
+     "themes": [
+      "earth-systems",
+      "governance"
+     ],
+     "grammar": [
+      "g6.nominal.dense",
+      "g6.cohesion"
+     ],
+     "animal": "snake-roundisland",
+     "habitat": "roundisland",
+     "texts": [
+      "article",
+      "article",
+      "essay",
+      "abstract"
+     ],
+     "writing": "Rewrite a dense paragraph plainly, then a plain paragraph formally.",
+     "topic": "Reading policy and review prose; island restoration."
+    },
+    {
+     "id": "l6u09",
+     "title": "Precision and style",
+     "themes": [
+      "discourse-stance",
+      "academic-general"
+     ],
+     "grammar": [
+      "g6.register.precision",
+      "g6.conventions"
+     ],
+     "animal": "sihek",
+     "habitat": "palmyra",
+     "texts": [
+      "article",
+      "essay",
+      "abstract",
+      "datanote"
+     ],
+     "writing": "Edit your earlier essay against the unit's style checklist.",
+     "topic": "Collocations, terms, conventions of careful writing."
+    },
+    {
+     "id": "l6u10",
+     "title": "Your own abstract and essay",
+     "themes": [
+      "academic-general",
+      "conservation-biology"
+     ],
+     "grammar": [],
+     "animal": "sloth-pygmy",
+     "habitat": "escudo",
+     "texts": [
+      "article",
+      "abstract",
+      "essay",
+      "datanote"
+     ],
+     "writing": "Capstone: a 150-word abstract and a 500 to 600-word essay on a question you choose from four.",
+     "topic": "Review of the level; no new grammar."
+    }
+   ]
+  }
+ ],
+ "textKinds": [
+  {
+   "id": "dialogue",
+   "en": "Dialogue",
+   "shape": "body lines begin with a speaker label and a colon; speakers are listed in 'who'."
+  },
+  {
+   "id": "message",
+   "en": "Message, note, sign or short letter"
+  },
+  {
+   "id": "reading",
+   "en": "Short reading"
+  },
+  {
+   "id": "fieldnote",
+   "en": "Field notes: dated entries with place, weather and observations"
+  },
+  {
+   "id": "article",
+   "en": "Article written by us in the style of a magazine or review; never copied or adapted sentence by sentence from a source"
+  },
+  {
+   "id": "opinion",
+   "en": "Opinion piece or letter that argues a case"
+  },
+  {
+   "id": "datanote",
+   "en": "A small table (in 'table') with a written commentary"
+  },
+  {
+   "id": "essay",
+   "en": "Model essay"
+  },
+  {
+   "id": "abstract",
+   "en": "Abstract written by us for an invented but plausible study; marked 'invented': true and never given real authors or a real journal"
+  }
+ ],
+ "exerciseTypes": [
+  {
+   "id": "cloze",
+   "en": "Fill the gap",
+   "shape": {
+    "type": "cloze",
+    "id": "",
+    "t": "sentence with ___ for each gap",
+    "en": "",
+    "answers": [
+     [
+      "accepted for gap 1"
+     ]
+    ],
+    "options": [
+     "optional: if present the gap is chosen, not typed"
+    ],
+    "g": "optional grammar id",
+    "w": "optional word id"
+   },
+   "check": "normalised string match against the accepted list for each gap",
+   "voice": false
+  },
+  {
+   "id": "reorder",
+   "en": "Put the words in order",
+   "shape": {
+    "type": "reorder",
+    "id": "",
+    "tokens": [
+     ""
+    ],
+    "accept": [
+     [
+      0,
+      1,
+      2
+     ]
+    ],
+    "en": ""
+   },
+   "check": "token order equals any accepted order",
+   "voice": false
+  },
+  {
+   "id": "match",
+   "en": "Match pairs",
+   "shape": {
+    "type": "match",
+    "id": "",
+    "kind": "word-en | word-definition | collocation | opposite | term-example",
+    "pairs": [
+     [
+      "",
+      ""
+     ]
+    ]
+   },
+   "check": "pairing equals the given pairs; right sides must be unique after normalising",
+   "voice": false
+  },
+  {
+   "id": "table",
+   "en": "Fill the table",
+   "shape": {
+    "type": "table",
+    "id": "",
+    "grammar": "id of a grammar entry in the same unit",
+    "hide": [
+     [
+      0,
+      1
+     ]
+    ],
+    "or": "hideCount: 6 (cells picked afresh each time)"
+   },
+   "check": "each hidden cell against the table's own cell",
+   "voice": false,
+   "generated": true
+  },
+  {
+   "id": "forms",
+   "en": "Give the form",
+   "shape": {
+    "type": "forms",
+    "id": "",
+    "word": "word id",
+    "ask": [
+     "form keys"
+    ],
+    "or": "generated for any word that has 'forms': the engine may make these without an entry"
+   },
+   "check": "against words[].forms",
+   "voice": false,
+   "generated": true
+  },
+  {
+   "id": "translate",
+   "en": "Translate",
+   "shape": {
+    "type": "translate",
+    "id": "",
+    "from": "en | t",
+    "prompt": "",
+    "accept": [
+     "every answer we accept"
+    ],
+    "near": [
+     {
+      "t": "a likely near miss",
+      "note": {
+       "en": "why it is not accepted, or 'also fine in speech'"
+      }
+     }
+    ]
+   },
+   "check": "normalised match against accept; a 'near' match shows its note and counts as helped; anything else shows the accepted answers with 'Compare with yours' and the learner chooses 'Mine means the same' (helped) or 'I missed it' (wrong). The app never claims an unlisted answer is wrong.",
+   "voice": false,
+   "notFor": [
+    "en"
+   ],
+   "enUses": "rephrase"
+  },
+  {
+   "id": "rephrase",
+   "en": "Say it another way (English track)",
+   "shape": {
+    "type": "rephrase",
+    "id": "",
+    "prompt": "",
+    "instruction": {
+     "en": ""
+    },
+    "accept": [
+     ""
+    ],
+    "near": []
+   },
+   "check": "as translate",
+   "voice": false,
+   "onlyFor": [
+    "en"
+   ]
+  },
+  {
+   "id": "transform",
+   "en": "Change the sentence",
+   "shape": {
+    "type": "transform",
+    "id": "",
+    "prompt": "",
+    "instruction": {
+     "en": "",
+     "t": ""
+    },
+    "accept": [
+     ""
+    ],
+    "near": []
+   },
+   "check": "as translate",
+   "voice": false
+  },
+  {
+   "id": "fix",
+   "en": "Find and mend the slip",
+   "shape": {
+    "type": "fix",
+    "id": "",
+    "t": "a sentence with exactly one slip",
+    "accept": [
+     "the corrected sentence"
+    ],
+    "where": [
+     0,
+     0
+    ],
+    "why": {
+     "en": ""
+    }
+   },
+   "check": "normalised match; levels 5 and 6 only",
+   "voice": false
+  },
+  {
+   "id": "dictation",
+   "en": "Listen and write",
+   "shape": {
+    "type": "dictation",
+    "id": "",
+    "t": "",
+    "tr": "",
+    "en": "",
+    "accept": [
+     "optional other spellings"
+    ]
+   },
+   "check": "normalised match; the first difference is shown side by side",
+   "voice": true,
+   "fallback": "lookcover"
+  },
+  {
+   "id": "lookcover",
+   "en": "Look, cover, write",
+   "shape": "made from a dictation item: the sentence is shown, hidden, then typed from memory",
+   "check": "as dictation",
+   "voice": false,
+   "generated": true
+  },
+  {
+   "id": "minpair",
+   "en": "Which one did you hear?",
+   "shape": {
+    "type": "minpair",
+    "id": "",
+    "a": {
+     "t": "",
+     "en": ""
+    },
+    "b": {
+     "t": "",
+     "en": ""
+    }
+   },
+   "check": "the engine picks a or b at random and speaks it",
+   "voice": true,
+   "fallback": "none (left out)",
+   "caution": "Device voices do not always keep a contrast apart. Each pair must be listened to on a real device before it ships; a pair that cannot be told apart is deleted."
+  },
+  {
+   "id": "listen",
+   "en": "Listen and choose",
+   "shape": {
+    "type": "listen",
+    "id": "",
+    "t": "spoken sentence",
+    "q": {
+     "en": "",
+     "t": ""
+    },
+    "options": [
+     ""
+    ],
+    "answer": 0
+   },
+   "check": "option index",
+   "voice": true,
+   "fallback": "shown as a reading question"
+  },
+  {
+   "id": "spell",
+   "en": "Spell it (English track)",
+   "shape": {
+    "type": "spell",
+    "id": "",
+    "word": "word id"
+   },
+   "check": "exact match after trimming; the hard part ('tricky') is shown afterwards",
+   "voice": true,
+   "fallback": "lookcover",
+   "onlyFor": [
+    "en"
+   ],
+   "generated": true
+  }
+ ],
+ "answerRules": {
+  "normalise": [
+   "Unicode NFC",
+   "trim and collapse spaces",
+   "lower-case",
+   "one form for every apostrophe and quotation mark",
+   "drop the final . ! ? and, for Spanish, the opening ¿ ¡",
+   "Russian: ё and е count as the same; stress marks removed",
+   "Hebrew: vowel points and cantillation removed; maqaf and hyphen count as the same"
+  ],
+  "accents": "A typed answer that matches only after removing accents is 'helped', and the app shows the accented form: 'Check the accents'. It is never counted wrong, because not every keyboard makes accents easy; the letter bank offers every accented letter of the language.",
+  "results": {
+   "right": "first try, no hint",
+   "helped": "after a hint, a second try, an accent slip, or a self-judged translation",
+   "wrong": "the answer is shown and the item returns once later in the set"
+  },
+  "neverShown": [
+   "a score",
+   "a percentage",
+   "a grade",
+   "a timer",
+   "a streak",
+   "a count of mistakes"
+  ]
+ },
+ "pos": [
+  "n",
+  "v",
+  "adj",
+  "adv",
+  "prep",
+  "conj",
+  "pron",
+  "det",
+  "num",
+  "phrase",
+  "term"
+ ],
+ "formKeys": {
+  "all": {
+   "n": [
+    "pl"
+   ],
+   "adj": [
+    "f",
+    "pl",
+    "fpl",
+    "comp"
+   ],
+   "v": [
+    "inf"
+   ]
+  },
+  "es": {
+   "v": [
+    "inf",
+    "pres.1s",
+    "pres.2s",
+    "pres.3s",
+    "pres.1p",
+    "pres.3p",
+    "pret.1s",
+    "pret.3s",
+    "pret.3p",
+    "impf.1s",
+    "fut.1s",
+    "subj.1s",
+    "ger",
+    "pp"
+   ],
+   "n": [
+    "g",
+    "pl"
+   ]
+  },
+  "fr": {
+   "v": [
+    "inf",
+    "pres.1s",
+    "pres.2s",
+    "pres.3s",
+    "pres.1p",
+    "pres.2p",
+    "pres.3p",
+    "aux",
+    "pp",
+    "impf.1s",
+    "fut.1s",
+    "subj.1s",
+    "ppr"
+   ],
+   "n": [
+    "g",
+    "pl"
+   ]
+  },
+  "pt": {
+   "v": [
+    "inf",
+    "pres.1s",
+    "pres.3s",
+    "pres.1p",
+    "pres.3p",
+    "pret.1s",
+    "pret.3s",
+    "pret.3p",
+    "impf.1s",
+    "fut.1s",
+    "subj.1s",
+    "subjfut.1s",
+    "ger",
+    "pp"
+   ],
+   "n": [
+    "g",
+    "pl"
+   ]
+  },
+  "it": {
+   "v": [
+    "inf",
+    "pres.1s",
+    "pres.2s",
+    "pres.3s",
+    "pres.1p",
+    "pres.2p",
+    "pres.3p",
+    "aux",
+    "pp",
+    "impf.1s",
+    "fut.1s",
+    "subj.1s",
+    "ger"
+   ],
+   "n": [
+    "g",
+    "pl"
+   ]
+  },
+  "ru": {
+   "v": [
+    "inf",
+    "asp",
+    "pair",
+    "pres.1s",
+    "pres.2s",
+    "pres.3p",
+    "past.m",
+    "past.f",
+    "past.n",
+    "past.p",
+    "imp.2s"
+   ],
+   "n": [
+    "g",
+    "anim",
+    "nom.s",
+    "gen.s",
+    "dat.s",
+    "acc.s",
+    "ins.s",
+    "pre.s",
+    "nom.p",
+    "gen.p",
+    "dat.p",
+    "acc.p",
+    "ins.p",
+    "pre.p"
+   ],
+   "adj": [
+    "m",
+    "f",
+    "n",
+    "p",
+    "short.m",
+    "comp"
+   ]
+  },
+  "he": {
+   "v": [
+    "root",
+    "binyan",
+    "inf",
+    "pres.ms",
+    "pres.fs",
+    "pres.mp",
+    "pres.fp",
+    "past.1s",
+    "past.3ms",
+    "past.3fs",
+    "past.3p",
+    "fut.1s",
+    "fut.3ms",
+    "imp.ms",
+    "noun"
+   ],
+   "n": [
+    "g",
+    "pl",
+    "cs",
+    "cpl"
+   ],
+   "adj": [
+    "f",
+    "mp",
+    "fp"
+   ]
+  },
+  "en": {
+   "v": [
+    "3s",
+    "past",
+    "pp",
+    "ing"
+   ],
+   "n": [
+    "pl"
+   ],
+   "adj": [
+    "comp",
+    "sup"
+   ],
+   "any": [
+    "family",
+    "syll",
+    "tricky"
+   ]
+  },
+  "bzj": {
+   "any": []
+  },
+  "note": "'forms' is one flat object of key to text. 'asp' is ipf or pf; 'pair' is the id of the aspect partner; 'aux' is the auxiliary verb; 'g' is m, f or n; 'anim' is true or false; 'binyan' is one of paal, nifal, piel, pual, hifil, hufal, hitpael; 'root' is written with dots (כ.ת.ב). At levels 3 and 4 a verb needs only the forms its unit drills; full paradigms live in grammar tables."
+ },
+ "fileShape": {
+  "version": 1,
+  "level": 3,
+  "code": "es",
+  "cefr": "A2",
+  "framework": 1,
+  "reviewed": false,
+  "about": "one paragraph: regional standard, who wrote it, what is unsure",
+  "src": [
+   {
+    "id": "s1",
+    "what": "source name",
+    "year": 2020
+   }
+  ],
+  "placement": [
+   "8 drills of type cloze (with options) or reorder that stand for the level; used only by the level check"
+  ],
+  "units": [
+   {
+    "id": "l3u05",
+    "title": {
+     "en": "Yesterday on the trail",
+     "t": "Ayer en el sendero"
+    },
+    "animal": "harlequin",
+    "habitat": "costarica",
+    "can": [
+     "c3.write.past"
+    ],
+    "grammar": [
+     {
+      "id": "g3.past.completed",
+      "title": {
+       "en": "The past for finished events",
+       "t": "El pretérito"
+      },
+      "explain": {
+       "en": "Use this past for something that happened once and is over: 'Ayer caminé' (Yesterday I walked).",
+       "t": "Usamos el pretérito para hablar de una acción terminada: «Ayer caminé»."
+      },
+      "table": {
+       "caption": {
+        "en": "caminar, comer",
+        "t": "caminar, comer"
+       },
+       "cols": [
+        "caminar",
+        "comer"
+       ],
+       "rows": [
+        {
+         "h": "yo",
+         "cells": [
+          "caminé",
+          "comí"
+         ]
+        },
+        {
+         "h": "tú",
+         "cells": [
+          "caminaste",
+          "comiste"
+         ]
+        },
+        {
+         "h": "él, ella, usted",
+         "cells": [
+          "caminó",
+          "comió"
+         ]
+        },
+        {
+         "h": "nosotros",
+         "cells": [
+          "caminamos",
+          "comimos"
+         ]
+        },
+        {
+         "h": "ellos, ustedes",
+         "cells": [
+          "caminaron",
+          "comieron"
+         ]
+        }
+       ]
+      },
+      "examples": [
+       {
+        "t": "Ayer caminamos por el sendero.",
+        "en": "Yesterday we walked along the trail.",
+        "hl": [
+         "caminamos"
+        ]
+       }
+      ],
+      "src": "s1"
+     }
+    ],
+    "words": [
+     {
+      "id": "sendero",
+      "t": "el sendero",
+      "en": "the trail",
+      "pos": "n",
+      "theme": "travel",
+      "forms": {
+       "g": "m",
+       "pl": "los senderos"
+      },
+      "say": "el sen-DE-ro",
+      "ex": {
+       "t": "El sendero es largo.",
+       "en": "The trail is long."
+      }
+     }
+    ],
+    "texts": [
+     {
+      "id": "l3u05-t1",
+      "kind": "reading",
+      "title": {
+       "en": "A walk",
+       "t": "Una caminata"
+      },
+      "body": [
+       "Ayer caminamos por el sendero.",
+       "Vimos una rana cerca del río."
+      ],
+      "gloss": [
+       {
+        "a": "caminamos",
+        "en": "we walked",
+        "w": "caminar"
+       },
+       {
+        "a": "cerca del",
+        "en": "near the"
+       },
+       {
+        "a": "vimos",
+        "en": "we saw",
+        "n": {
+         "en": "past of 'ver'"
+        }
+       }
+      ],
+      "questions": [
+       {
+        "id": "q1",
+        "type": "choice",
+        "q": {
+         "t": "¿Qué vieron?",
+         "en": "What did they see?"
+        },
+        "options": [
+         "una rana",
+         "un pájaro",
+         "una serpiente"
+        ],
+        "answer": 0,
+        "where": 1
+       }
+      ],
+      "facts": [],
+      "invented": false
+     }
+    ],
+    "drills": [
+     {
+      "type": "cloze",
+      "id": "l3u05-d1",
+      "t": "Ayer nosotros ___ por el sendero.",
+      "en": "Yesterday we walked along the trail.",
+      "answers": [
+       [
+        "caminamos"
+       ]
+      ],
+      "g": "g3.past.completed"
+     }
+    ],
+    "writing": [
+     {
+      "id": "l3u05-w1",
+      "kind": "diary",
+      "prompt": {
+       "en": "Write a short diary entry about a walk you took.",
+       "t": "Escribe una entrada de diario sobre una caminata."
+      },
+      "words": [
+       50,
+       80
+      ],
+      "checklist": [
+       {
+        "en": "I said when and where.",
+        "t": "Dije cuándo y dónde."
+       },
+       {
+        "en": "I used at least four past forms.",
+        "t": "Usé al menos cuatro verbos en pretérito."
+       }
+      ],
+      "useful": [
+       {
+        "t": "Ayer por la mañana ...",
+        "en": "Yesterday morning ..."
+       }
+      ],
+      "look": {
+       "words": [
+        "ayer",
+        "después"
+       ],
+       "g": [
+        "g3.past.completed"
+       ]
+      },
+      "model": {
+       "t": "Ayer por la mañana caminé por el sendero con mi hermana. ...",
+       "en": "Yesterday morning I walked along the trail with my sister. ..."
+      }
+     }
+    ]
+   }
+  ],
+  "fieldNotes": {
+   "units": "exactly 10, ids l<N>u01 to l<N>u10, in the order of levels[].units in this file",
+   "t / tr / st / nq": "'t' is the text; 'tr' the romanised text (ru, he); 'st' a stress-marked copy (ru); 'nq' a pointed copy (he)",
+   "sure": "bzj only, on every word, example, text and drill: true only if attested",
+   "words[].id": "unique inside the file; the progress key is 'v<N>:<id>'",
+   "table": "null when a point has no table; 'cells' may hold {t, tr} objects for ru and he",
+   "gloss": "list of {a: text exactly as in body, en, w?: word id, n?: note}; the reader matches the longest entry at the tapped place, ignoring case; every word of body must be found in gloss, in this file's words (t or any form), or in levels 1 and 2",
+   "questions[].type": "choice (answer = option index), truefalse (answer = true or false), order (answer = list of indexes), short (answer = list of accepted texts)",
+   "texts[].facts": "list of {claim, src, year}; a statement about the real world that is not in 'facts' fails the check",
+   "texts[].table": "datanote only: {caption, cols, rows, src}",
+   "writing[].look": "words and grammar ids the desk looks for in the learner's text, to show 'You used: ...'; it is a mirror, not a mark"
+  }
+ },
+ "checks": [
+  "valid JSON; 10 units; unit ids and order match this file",
+  "word count within 5 per cent of vocab.target (bzj: targetByLanguage); per-theme counts within 15 per cent",
+  "every grammar id of the level appears in the unit this file names",
+  "every table drill points at a grammar entry with a table; every forms drill at a word with those forms",
+  "every gloss 'a' occurs in its body; every body word resolves (see fieldNotes.gloss)",
+  "every answer index is in range; every accept list is non-empty and has no duplicates after normalising",
+  "no drill of a voice type in bzj files",
+  "web file and app copy are byte-identical"
+ ],
+ "src": [
+  {
+   "id": "cefr",
+   "what": "Council of Europe, Common European Framework of Reference for Languages: Companion Volume",
+   "year": 2020,
+   "use": "level descriptors behind the can-do lines (reworded)"
+  },
+  {
+   "id": "pcic",
+   "what": "Instituto Cervantes, Plan curricular del Instituto Cervantes",
+   "year": 2006,
+   "use": "ordering of Spanish grammar by level"
+  },
+  {
+   "id": "frref",
+   "what": "Beacco and others, Référentiels pour le français (Didier), levels A1 to B2",
+   "year": "2004 to 2011",
+   "use": "ordering of French grammar by level"
+  },
+  {
+   "id": "itprof",
+   "what": "Spinelli and Parizzi, Profilo della lingua italiana",
+   "year": 2010,
+   "use": "ordering of Italian grammar by level"
+  },
+  {
+   "id": "ptref",
+   "what": "Camões, I.P., Referencial Camões PLE",
+   "year": 2017,
+   "use": "ordering of Portuguese grammar by level (written for European Portuguese; Brazilian usage notes are ours)"
+  },
+  {
+   "id": "torfl",
+   "what": "Russian state standards and lexical minimums for Russian as a foreign language (TORFL levels)",
+   "year": "1999 to 2014 editions",
+   "use": "ordering of Russian grammar by level"
+  },
+  {
+   "id": "heacad",
+   "what": "Academy of the Hebrew Language, rules of full spelling",
+   "year": 2017,
+   "use": "Hebrew spelling without vowel points"
+  },
+  {
+   "id": "bzjdict",
+   "what": "Belize Kriol Project, Kriol-Inglish Dikshineri",
+   "year": 2007,
+   "use": "Kriol words and spellings"
+  },
+  {
+   "id": "bzjgram",
+   "what": "Ken Decker, The Song of Kriol: A Grammar of the Kriol Language of Belize",
+   "year": 2005,
+   "use": "Kriol tense markers, plural, linking words, relative 'weh', 'seh'"
+  },
+  {
+   "id": "bzjnt",
+   "what": "Di Nyoo Testiment eena Bileez Kriol",
+   "year": 2012,
+   "use": "attested Kriol sentences"
+  },
+  {
+   "id": "awl",
+   "what": "Averil Coxhead, A New Academic Word List (TESOL Quarterly)",
+   "year": 2000,
+   "use": "choice of general academic vocabulary for English level 6"
+  },
+  {
+   "id": "evp",
+   "what": "Cambridge English Profile: English Vocabulary Profile and English Grammar Profile",
+   "year": "2012 onward",
+   "use": "ordering of English grammar and vocabulary by level"
+  },
+  {
+   "id": "ptao",
+   "what": "Acordo Ortográfico da Língua Portuguesa (1990); obligatory in Brazil from 1 January 2016",
+   "year": 2016,
+   "use": "Portuguese spelling"
+  }
+ ],
+ "unverified": [
+  "No source in 'src' was re-read on the day this file was written; titles, years and what each is used for are from memory and must be checked before the file is marked reviewed.",
+  "Every bzj grammar note with bzjSure: false, and the wording of all bzj notes, needs a Kriol speaker and the grammar book.",
+  "The mapping of Hebrew and Russian teaching traditions onto CEFR letters is approximate and not official.",
+  "Regional claims (Spanish perfect, Italian subjunctive in speech, French 'après que', the decimal mark in Spanish-speaking countries) describe tendencies; writers must not turn them into rules.",
+  "Unit topics name subjects only. Every factual sentence in a level file needs its own source and year."
+ ]
+}

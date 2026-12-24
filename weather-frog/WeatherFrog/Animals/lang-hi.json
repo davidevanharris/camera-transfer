@@ -1,0 +1,1237 @@
+{
+ "version": 1,
+ "reviewed": false,
+ "language": {
+  "code": "hi",
+  "en": "Hindi",
+  "own": "हिन्दी",
+  "dir": "ltr",
+  "voices": [
+   "hi-IN",
+   "hi"
+  ]
+ },
+ "about": "Language Animals content, Hindi. 't' is the text in Hindi (Devanagari; sentences end with the danda '।'), 'tr' a simple romanised spelling for children, not scholarly IAST: long vowels are written aa, ee, oo; ai as in 'hai', au as in 'aur'; a nasal vowel is shown with n (maan, aankhen); h after a consonant is the breathy sound (kh, gh, dh, bh, th = breathy t, not English 'th'); ch as in 'chair'; sh as in 'ship'; retroflex and dental t / d are not told apart. 'en' is the English, 'say' a stress guide for a grown-up (Hindi stress is light: the capitals mark the syllable that is a little stronger and longer). Icons and ids are the same in every language file. Hindi has no word for 'the', so animal names and the weather, body and nature nouns are bare; clothes are bare too (no 'ek' = a), as a parent would say them. Hindi verbs and adjectives agree in gender with the noun they describe, so every animal carries 'g': 'm' or 'f' (the gender of the head noun of its name, e.g. मेंढक frog m, उड़न लोमड़ी flying fox f, माँ mother f). Every action word is stored in the present continuous he/she/it form ('is walking'), the natural way to say what an animal is doing in a picture: the masculine form is in 't' / 'tr' / 'say' (चल रहा है) and the feminine form in 'tf' / 'trf' / 'sayf' (चल रही है). When an {action} is put beside an {animal} whose 'g' is 'f', the app must use 'tf' (and 'trf', 'sayf'); otherwise 't'. Colours that change with gender (नीला / नीली, the -aa / -ee adjectives) also carry 'tf' / 'trf' / 'sayf'; colours with no 'tf' (लाल, नारंगी, गुलाबी, बैंगनी, सफ़ेद, स्लेटी) never change. Colour words in 't' are the masculine form, the one used when naming a colour on its own. Numbers are the counting forms. Case: every placeholder is used in the plain (direct) case only, and no pattern puts a postposition (का, के, को, में, पर, के पास) after {animal}, {clothes} or {word}, so no oblique forms are needed; a new pattern must not do so either, because names such as हवाई द्वीप का कौआ or पनामा का सुनहरा मेंढक change before a postposition (कौए, सुनहरे मेंढक) and the file does not store those forms. The 'wears' pattern ('{animal} is ready, with {clothes} along') is worded so it is right both for things worn and for the leaf umbrella, which is held, not worn (Hindi पहनना 'wear' cannot take an umbrella), and needs no gender agreement. 'avoid' lists words that must not be offered beside it as choices (कोई बात नहीं 'you're welcome' contains नहीं 'no'). Phrase placeholders: {animal}, {clothes}, {action}, {word}; each is a whole token with spaces around it.",
+ "animals": {
+  "glass-manduriacu": {
+   "t": "मंडुरियाकू का काँच-मेंढक",
+   "tr": "manduriyaakoo kaa kaanch-mendhak",
+   "en": "the Manduriacu glass frog",
+   "kind": "मेंढक",
+   "say": "man-du-ri-YAA-koo kaa KAANCH-men-dhak",
+   "g": "m"
+  },
+  "glass-balionotus": {
+   "t": "मिंडो का काँच-मेंढक",
+   "tr": "mindo kaa kaanch-mendhak",
+   "en": "the Mindo glass frog",
+   "kind": "मेंढक",
+   "say": "MIN-do kaa KAANCH-men-dhak",
+   "g": "m"
+  },
+  "glass-nouns": {
+   "t": "नाउन्स का काँच-मेंढक",
+   "tr": "naauns kaa kaanch-mendhak",
+   "en": "the Nouns' glass frog",
+   "kind": "मेंढक",
+   "say": "NAA-uns kaa KAANCH-men-dhak",
+   "g": "m"
+  },
+  "glass-mashpi": {
+   "t": "माशपी का काँच-मेंढक",
+   "tr": "maashpee kaa kaanch-mendhak",
+   "en": "the Mashpi glass frog",
+   "kind": "मेंढक",
+   "say": "MAASH-pee kaa KAANCH-men-dhak",
+   "g": "m"
+  },
+  "sloth-pygmy": {
+   "t": "बौना स्लॉथ",
+   "tr": "baunaa sloth",
+   "en": "the pygmy sloth",
+   "kind": "स्लॉथ",
+   "say": "BAU-naa SLOTH",
+   "g": "m"
+  },
+  "sloth-maned": {
+   "t": "उत्तरी अयाल वाला स्लॉथ",
+   "tr": "uttaree ayaal vaalaa sloth",
+   "en": "the northern maned sloth",
+   "kind": "स्लॉथ",
+   "say": "UT-ta-ree a-YAAL vaa-laa SLOTH",
+   "g": "m"
+  },
+  "sloth-southern-maned": {
+   "t": "दक्षिणी अयाल वाला स्लॉथ",
+   "tr": "dakshinee ayaal vaalaa sloth",
+   "en": "the southern maned sloth",
+   "kind": "स्लॉथ",
+   "say": "DAK-shi-nee a-YAAL vaa-laa SLOTH",
+   "g": "m"
+  },
+  "koala-nsw": {
+   "t": "न्यू साउथ वेल्स का कोआला",
+   "tr": "nyoo saauth vels kaa koaalaa",
+   "en": "the New South Wales koala",
+   "kind": "कोआला",
+   "say": "NYOO SAA-uth VELS kaa ko-AA-laa",
+   "g": "m"
+  },
+  "koala-qld": {
+   "t": "क्वींसलैंड का कोआला",
+   "tr": "kweensland kaa koaalaa",
+   "en": "the Queensland koala",
+   "kind": "कोआला",
+   "say": "KWEENS-laind kaa ko-AA-laa",
+   "g": "m"
+  },
+  "koala-vic": {
+   "t": "विक्टोरिया का कोआला",
+   "tr": "viktoriyaa kaa koaalaa",
+   "en": "the Victorian koala",
+   "kind": "कोआला",
+   "say": "vik-TO-ri-yaa kaa ko-AA-laa",
+   "g": "m"
+  },
+  "koala-joey": {
+   "t": "अपने बच्चे के साथ माँ कोआला",
+   "tr": "apne bachche ke saath maan koaalaa",
+   "en": "the koala mother with her joey",
+   "kind": "कोआला",
+   "say": "AP-ne BACH-che ke SAATH MAAN ko-AA-laa",
+   "g": "f"
+  },
+  "panda-giant": {
+   "t": "विशाल पांडा",
+   "tr": "vishaal paandaa",
+   "en": "the giant panda",
+   "kind": "पांडा",
+   "say": "vi-SHAAL PAAN-daa",
+   "g": "m"
+  },
+  "panda-qinling": {
+   "t": "चिनलिंग का पांडा",
+   "tr": "chinling kaa paandaa",
+   "en": "the Qinling panda",
+   "kind": "पांडा",
+   "say": "CHIN-ling kaa PAAN-daa",
+   "g": "m"
+  },
+  "panda-red": {
+   "t": "हिमालय का लाल पांडा",
+   "tr": "himaalay kaa laal paandaa",
+   "en": "the Himalayan red panda",
+   "kind": "पांडा",
+   "say": "hi-MAA-lay kaa LAAL PAAN-daa",
+   "g": "m"
+  },
+  "panda-chinese-red": {
+   "t": "चीनी लाल पांडा",
+   "tr": "cheenee laal paandaa",
+   "en": "the Chinese red panda",
+   "kind": "पांडा",
+   "say": "CHEE-nee LAAL PAAN-daa",
+   "g": "m"
+  },
+  "capy-mara": {
+   "t": "पैटागोनिया का मारा",
+   "tr": "paitaagoniyaa kaa maaraa",
+   "en": "the Patagonian mara",
+   "kind": "मारा",
+   "say": "pai-taa-GO-ni-yaa kaa MAA-raa",
+   "g": "m"
+  },
+  "capy-guineapig": {
+   "t": "सांता कैटरीना का गिनी पिग",
+   "tr": "saantaa kaitreenaa kaa ginee pig",
+   "en": "Santa Catarina's guinea pig",
+   "kind": "गिनी पिग",
+   "say": "SAAN-taa kait-REE-naa kaa GI-nee PIG",
+   "g": "m"
+  },
+  "bat-white": {
+   "t": "होंडुरास का सफ़ेद चमगादड़",
+   "tr": "honduraas kaa safed chamgaadad",
+   "en": "the Honduran white bat",
+   "kind": "चमगादड़",
+   "say": "hon-du-RAAS kaa sa-FED cham-GAA-dad",
+   "g": "m"
+  },
+  "bat-flyingfox": {
+   "t": "स्लेटी सिर वाली उड़न लोमड़ी",
+   "tr": "sletee sir vaalee udan lomdee",
+   "en": "the grey-headed flying fox",
+   "kind": "उड़न लोमड़ी",
+   "say": "SLE-tee SIR vaa-lee U-dan LOM-ree",
+   "g": "f"
+  },
+  "bat-painted": {
+   "t": "रंगीन चमगादड़",
+   "tr": "rangeen chamgaadad",
+   "en": "the painted bat",
+   "kind": "चमगादड़",
+   "say": "ran-GEEN cham-GAA-dad",
+   "g": "m"
+  },
+  "bat-spectacled": {
+   "t": "चश्मे वाली उड़न लोमड़ी",
+   "tr": "chashme vaalee udan lomdee",
+   "en": "the spectacled flying fox",
+   "kind": "उड़न लोमड़ी",
+   "say": "CHASH-me vaa-lee U-dan LOM-ree",
+   "g": "f"
+  },
+  "snake-kingcobra": {
+   "t": "किंग कोबरा",
+   "tr": "king kobraa",
+   "en": "the king cobra",
+   "kind": "कोबरा",
+   "say": "KING KOB-raa",
+   "g": "m"
+  },
+  "snake-racer": {
+   "t": "एंटीगुआ का रेसर साँप",
+   "tr": "enteeguaa kaa resar saanp",
+   "en": "the Antiguan racer snake",
+   "kind": "साँप",
+   "say": "en-TEE-gu-aa kaa RE-sar SAANP",
+   "g": "m"
+  },
+  "snake-roundisland": {
+   "t": "राउंड आइलैंड का बोआ साँप",
+   "tr": "raaund aailaind kaa boaa saanp",
+   "en": "the Round Island boa",
+   "kind": "बोआ साँप",
+   "say": "RAA-und AA-i-laind kaa BO-aa SAANP",
+   "g": "m"
+  },
+  "snake-sfgarter": {
+   "t": "सैन फ़्रांसिस्को का गार्टर साँप",
+   "tr": "sain fraansisko kaa gaartar saanp",
+   "en": "the San Francisco garter snake",
+   "kind": "साँप",
+   "say": "sain fraan-SIS-ko kaa GAAR-tar SAANP",
+   "g": "m"
+  },
+  "golden": {
+   "t": "पनामा का सुनहरा मेंढक",
+   "tr": "panaamaa kaa sunahraa mendhak",
+   "en": "the Panamanian golden frog",
+   "kind": "मेंढक",
+   "say": "pa-NAA-maa kaa su-NAH-raa MEN-dhak",
+   "g": "m"
+  },
+  "harlequin": {
+   "t": "रंग-बिरंगा हार्लेक्विन मेंढक",
+   "tr": "rang-birangaa haarlekvin mendhak",
+   "en": "the variable harlequin frog",
+   "kind": "मेंढक",
+   "say": "RANG-bi-RAN-gaa HAAR-lek-vin MEN-dhak",
+   "g": "m"
+  },
+  "lemurleaf": {
+   "t": "लीमर मेंढक",
+   "tr": "leemar mendhak",
+   "en": "the lemur leaf frog",
+   "kind": "मेंढक",
+   "say": "LEE-mar MEN-dhak",
+   "g": "m"
+  },
+  "bluesided": {
+   "t": "नीली बगल वाला पत्ती-मेंढक",
+   "tr": "neelee bagal vaalaa pattee-mendhak",
+   "en": "the blue-sided leaf frog",
+   "kind": "मेंढक",
+   "say": "NEE-lee BA-gal vaa-laa PAT-tee-men-dhak",
+   "g": "m"
+  },
+  "golfodulcean": {
+   "t": "गोल्फ़ो डुल्से का ज़हरीला मेंढक",
+   "tr": "golfo dulse kaa zahreelaa mendhak",
+   "en": "the Golfo Dulce poison frog",
+   "kind": "मेंढक",
+   "say": "GOL-fo DUL-se kaa zah-REE-laa MEN-dhak",
+   "g": "m"
+  },
+  "sihek": {
+   "t": "गुआम का किलकिला",
+   "tr": "guaam kaa kilkilaa",
+   "en": "the Guam kingfisher",
+   "kind": "किलकिला",
+   "say": "gu-AAM kaa KIL-ki-laa",
+   "g": "m"
+  },
+  "alala": {
+   "t": "हवाई द्वीप का कौआ",
+   "tr": "havaaee dveep kaa kauaa",
+   "en": "the Hawaiian crow",
+   "kind": "कौआ",
+   "say": "ha-VAA-ee DVEEP kaa KAU-aa",
+   "g": "m"
+  }
+ },
+ "groups": [
+  {
+   "id": "weather",
+   "en": "Weather",
+   "t": "मौसम",
+   "tr": "mausam",
+   "say": "MAU-sam"
+  },
+  {
+   "id": "clothes",
+   "en": "Clothes",
+   "t": "कपड़े",
+   "tr": "kapde",
+   "say": "KAP-re"
+  },
+  {
+   "id": "actions",
+   "en": "Actions",
+   "t": "काम",
+   "tr": "kaam",
+   "say": "KAAM"
+  },
+  {
+   "id": "colours",
+   "en": "Colours",
+   "t": "रंग",
+   "tr": "rang",
+   "say": "RANG"
+  },
+  {
+   "id": "numbers",
+   "en": "Numbers",
+   "t": "गिनती",
+   "tr": "gintee",
+   "say": "GIN-tee"
+  },
+  {
+   "id": "body",
+   "en": "Body",
+   "t": "शरीर",
+   "tr": "shareer",
+   "say": "sha-REER"
+  },
+  {
+   "id": "nature",
+   "en": "Nature",
+   "t": "प्रकृति",
+   "tr": "prakriti",
+   "say": "PRA-kri-ti"
+  },
+  {
+   "id": "hello",
+   "en": "Hello",
+   "t": "नमस्ते",
+   "tr": "namaste",
+   "say": "na-MAS-te"
+  }
+ ],
+ "words": [
+  {
+   "id": "sun",
+   "group": "weather",
+   "t": "सूरज",
+   "tr": "sooraj",
+   "en": "the sun",
+   "say": "SOO-raj",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "moon",
+   "group": "weather",
+   "t": "चाँद",
+   "tr": "chaand",
+   "en": "the moon",
+   "say": "CHAAND",
+   "icon": "wx:moon"
+  },
+  {
+   "id": "star",
+   "group": "weather",
+   "t": "तारा",
+   "tr": "taaraa",
+   "en": "the star",
+   "say": "TAA-raa",
+   "icon": "wx:star"
+  },
+  {
+   "id": "cloud",
+   "group": "weather",
+   "t": "बादल",
+   "tr": "baadal",
+   "en": "the cloud",
+   "say": "BAA-dal",
+   "icon": "wx:cloud"
+  },
+  {
+   "id": "rain",
+   "group": "weather",
+   "t": "बारिश",
+   "tr": "baarish",
+   "en": "the rain",
+   "say": "BAA-rish",
+   "icon": "wx:rain"
+  },
+  {
+   "id": "snow",
+   "group": "weather",
+   "t": "बर्फ़",
+   "tr": "barf",
+   "en": "the snow",
+   "say": "BARF",
+   "icon": "wx:snow"
+  },
+  {
+   "id": "wind",
+   "group": "weather",
+   "t": "हवा",
+   "tr": "havaa",
+   "en": "the wind",
+   "say": "ha-VAA",
+   "icon": "wx:wind"
+  },
+  {
+   "id": "storm",
+   "group": "weather",
+   "t": "तूफ़ान",
+   "tr": "toofaan",
+   "en": "the storm",
+   "say": "too-FAAN",
+   "icon": "wx:storm"
+  },
+  {
+   "id": "fog",
+   "group": "weather",
+   "t": "कोहरा",
+   "tr": "kohraa",
+   "en": "the fog",
+   "say": "KOH-raa",
+   "icon": "wx:fog"
+  },
+  {
+   "id": "rainbow",
+   "group": "weather",
+   "t": "इंद्रधनुष",
+   "tr": "indradhanush",
+   "en": "the rainbow",
+   "say": "IN-dra-dha-nush",
+   "icon": "wx:rainbow"
+  },
+  {
+   "id": "heat",
+   "group": "weather",
+   "t": "गर्मी",
+   "tr": "garmee",
+   "en": "the heat",
+   "say": "GAR-mee",
+   "icon": "wx:hot"
+  },
+  {
+   "id": "coldness",
+   "group": "weather",
+   "t": "ठंड",
+   "tr": "thand",
+   "en": "the cold",
+   "say": "THAND",
+   "icon": "wx:cold"
+  },
+  {
+   "id": "sunhat",
+   "group": "clothes",
+   "t": "धूप की टोपी",
+   "tr": "dhoop kee topee",
+   "en": "a sun hat",
+   "say": "DHOOP kee TO-pee",
+   "icon": "animal:golden:6"
+  },
+  {
+   "id": "leafumbrella",
+   "group": "clothes",
+   "t": "पत्ते की छतरी",
+   "tr": "patte kee chhatree",
+   "en": "a leaf umbrella",
+   "say": "PAT-te kee CHHAT-ree",
+   "icon": "animal:glass-manduriacu:7"
+  },
+  {
+   "id": "scarf",
+   "group": "clothes",
+   "t": "मफ़लर",
+   "tr": "maflar",
+   "en": "a scarf",
+   "say": "MAF-lar",
+   "icon": "animal:panda-red:8"
+  },
+  {
+   "id": "winterhat",
+   "group": "clothes",
+   "t": "ऊनी टोपी",
+   "tr": "oonee topee",
+   "en": "a woolly hat",
+   "say": "OO-nee TO-pee",
+   "icon": "animal:panda-giant:8"
+  },
+  {
+   "id": "nightcap",
+   "group": "clothes",
+   "t": "रात की टोपी",
+   "tr": "raat kee topee",
+   "en": "a nightcap",
+   "say": "RAAT kee TO-pee",
+   "icon": "animal:koala-nsw:9"
+  },
+  {
+   "id": "coat",
+   "group": "clothes",
+   "t": "कोट",
+   "tr": "kot",
+   "en": "a coat",
+   "say": "KOT",
+   "icon": "pic:coat"
+  },
+  {
+   "id": "raincoat",
+   "group": "clothes",
+   "t": "बरसाती",
+   "tr": "barsaatee",
+   "en": "a raincoat",
+   "say": "bar-SAA-tee",
+   "icon": "pic:raincoat"
+  },
+  {
+   "id": "boots",
+   "group": "clothes",
+   "t": "बूट",
+   "tr": "boot",
+   "en": "boots",
+   "say": "BOOT",
+   "icon": "pic:boots"
+  },
+  {
+   "id": "gloves",
+   "group": "clothes",
+   "t": "दस्ताने",
+   "tr": "dastaane",
+   "en": "gloves",
+   "say": "das-TAA-ne",
+   "icon": "pic:gloves"
+  },
+  {
+   "id": "shoes",
+   "group": "clothes",
+   "t": "जूते",
+   "tr": "joote",
+   "en": "shoes",
+   "say": "JOO-te",
+   "icon": "pic:shoes"
+  },
+  {
+   "id": "walks",
+   "group": "actions",
+   "t": "चल रहा है",
+   "tr": "chal rahaa hai",
+   "en": "walks",
+   "say": "CHAL ra-HAA hai",
+   "tf": "चल रही है",
+   "trf": "chal rahee hai",
+   "sayf": "CHAL ra-HEE hai",
+   "icon": "animal:panda-giant:1"
+  },
+  {
+   "id": "hops",
+   "group": "actions",
+   "t": "फुदक रहा है",
+   "tr": "phudak rahaa hai",
+   "en": "hops",
+   "say": "PHU-dak ra-HAA hai",
+   "tf": "फुदक रही है",
+   "trf": "phudak rahee hai",
+   "sayf": "PHU-dak ra-HEE hai",
+   "icon": "animal:glass-manduriacu:1"
+  },
+  {
+   "id": "eats",
+   "group": "actions",
+   "t": "खा रहा है",
+   "tr": "khaa rahaa hai",
+   "en": "eats",
+   "say": "KHAA ra-HAA hai",
+   "tf": "खा रही है",
+   "trf": "khaa rahee hai",
+   "sayf": "KHAA ra-HEE hai",
+   "icon": "animal:panda-giant:3"
+  },
+  {
+   "id": "sleeps",
+   "group": "actions",
+   "t": "सो रहा है",
+   "tr": "so rahaa hai",
+   "en": "sleeps",
+   "say": "SO ra-HAA hai",
+   "tf": "सो रही है",
+   "trf": "so rahee hai",
+   "sayf": "SO ra-HEE hai",
+   "icon": "animal:koala-nsw:5"
+  },
+  {
+   "id": "flies",
+   "group": "actions",
+   "t": "उड़ रहा है",
+   "tr": "ud rahaa hai",
+   "en": "flies",
+   "say": "UR ra-HAA hai",
+   "tf": "उड़ रही है",
+   "trf": "ud rahee hai",
+   "sayf": "UR ra-HEE hai",
+   "icon": "animal:alala:1"
+  },
+  {
+   "id": "hangs",
+   "group": "actions",
+   "t": "लटक रहा है",
+   "tr": "latak rahaa hai",
+   "en": "hangs",
+   "say": "LA-tak ra-HAA hai",
+   "tf": "लटक रही है",
+   "trf": "latak rahee hai",
+   "sayf": "LA-tak ra-HEE hai",
+   "icon": "animal:bat-flyingfox:4"
+  },
+  {
+   "id": "swims",
+   "group": "actions",
+   "t": "तैर रहा है",
+   "tr": "tair rahaa hai",
+   "en": "swims",
+   "say": "TAIR ra-HAA hai",
+   "tf": "तैर रही है",
+   "trf": "tair rahee hai",
+   "sayf": "TAIR ra-HEE hai",
+   "icon": "animal:sloth-pygmy:4"
+  },
+  {
+   "id": "climbs",
+   "group": "actions",
+   "t": "चढ़ रहा है",
+   "tr": "chadh rahaa hai",
+   "en": "climbs",
+   "say": "CHARH ra-HAA hai",
+   "tf": "चढ़ रही है",
+   "trf": "chadh rahee hai",
+   "sayf": "CHARH ra-HEE hai",
+   "icon": "animal:koala-qld:1"
+  },
+  {
+   "id": "runs",
+   "group": "actions",
+   "t": "दौड़ रहा है",
+   "tr": "daud rahaa hai",
+   "en": "runs",
+   "say": "DAUR ra-HAA hai",
+   "tf": "दौड़ रही है",
+   "trf": "daud rahee hai",
+   "sayf": "DAUR ra-HEE hai",
+   "icon": "animal:capy-mara:1"
+  },
+  {
+   "id": "slithers",
+   "group": "actions",
+   "t": "रेंग रहा है",
+   "tr": "reng rahaa hai",
+   "en": "slithers",
+   "say": "RENG ra-HAA hai",
+   "tf": "रेंग रही है",
+   "trf": "reng rahee hai",
+   "sayf": "RENG ra-HEE hai",
+   "icon": "animal:snake-racer:1"
+  },
+  {
+   "id": "red",
+   "group": "colours",
+   "t": "लाल",
+   "tr": "laal",
+   "en": "red",
+   "say": "LAAL",
+   "icon": "swatch:#d93a3a"
+  },
+  {
+   "id": "blue",
+   "group": "colours",
+   "t": "नीला",
+   "tr": "neelaa",
+   "en": "blue",
+   "say": "NEE-laa",
+   "tf": "नीली",
+   "trf": "neelee",
+   "sayf": "NEE-lee",
+   "icon": "swatch:#2f6fdb"
+  },
+  {
+   "id": "green",
+   "group": "colours",
+   "t": "हरा",
+   "tr": "haraa",
+   "en": "green",
+   "say": "ha-RAA",
+   "tf": "हरी",
+   "trf": "haree",
+   "sayf": "ha-REE",
+   "icon": "swatch:#2e9e4f"
+  },
+  {
+   "id": "yellow",
+   "group": "colours",
+   "t": "पीला",
+   "tr": "peelaa",
+   "en": "yellow",
+   "say": "PEE-laa",
+   "tf": "पीली",
+   "trf": "peelee",
+   "sayf": "PEE-lee",
+   "icon": "swatch:#f2cf2e"
+  },
+  {
+   "id": "orange",
+   "group": "colours",
+   "t": "नारंगी",
+   "tr": "naarangee",
+   "en": "orange",
+   "say": "naa-RAN-gee",
+   "icon": "swatch:#f08a24"
+  },
+  {
+   "id": "pink",
+   "group": "colours",
+   "t": "गुलाबी",
+   "tr": "gulaabee",
+   "en": "pink",
+   "say": "gu-LAA-bee",
+   "icon": "swatch:#f48fb1"
+  },
+  {
+   "id": "purple",
+   "group": "colours",
+   "t": "बैंगनी",
+   "tr": "bainganee",
+   "en": "purple",
+   "say": "BAIN-ga-nee",
+   "icon": "swatch:#8e44ad"
+  },
+  {
+   "id": "brown",
+   "group": "colours",
+   "t": "भूरा",
+   "tr": "bhooraa",
+   "en": "brown",
+   "say": "BHOO-raa",
+   "tf": "भूरी",
+   "trf": "bhooree",
+   "sayf": "BHOO-ree",
+   "icon": "swatch:#7a4a2b"
+  },
+  {
+   "id": "black",
+   "group": "colours",
+   "t": "काला",
+   "tr": "kaalaa",
+   "en": "black",
+   "say": "KAA-laa",
+   "tf": "काली",
+   "trf": "kaalee",
+   "sayf": "KAA-lee",
+   "icon": "swatch:#1b1b1b"
+  },
+  {
+   "id": "white",
+   "group": "colours",
+   "t": "सफ़ेद",
+   "tr": "safed",
+   "en": "white",
+   "say": "sa-FED",
+   "icon": "swatch:#ffffff"
+  },
+  {
+   "id": "grey",
+   "group": "colours",
+   "t": "स्लेटी",
+   "tr": "sletee",
+   "en": "grey",
+   "say": "SLE-tee",
+   "icon": "swatch:#8d8d93"
+  },
+  {
+   "id": "gold",
+   "group": "colours",
+   "t": "सुनहरा",
+   "tr": "sunahraa",
+   "en": "golden",
+   "say": "su-NAH-raa",
+   "tf": "सुनहरी",
+   "trf": "sunahree",
+   "sayf": "su-NAH-ree",
+   "icon": "swatch:#d4a017"
+  },
+  {
+   "id": "one",
+   "group": "numbers",
+   "t": "एक",
+   "tr": "ek",
+   "en": "one",
+   "say": "EK",
+   "icon": "dots:1"
+  },
+  {
+   "id": "two",
+   "group": "numbers",
+   "t": "दो",
+   "tr": "do",
+   "en": "two",
+   "say": "DO",
+   "icon": "dots:2"
+  },
+  {
+   "id": "three",
+   "group": "numbers",
+   "t": "तीन",
+   "tr": "teen",
+   "en": "three",
+   "say": "TEEN",
+   "icon": "dots:3"
+  },
+  {
+   "id": "four",
+   "group": "numbers",
+   "t": "चार",
+   "tr": "chaar",
+   "en": "four",
+   "say": "CHAAR",
+   "icon": "dots:4"
+  },
+  {
+   "id": "five",
+   "group": "numbers",
+   "t": "पाँच",
+   "tr": "paanch",
+   "en": "five",
+   "say": "PAANCH",
+   "icon": "dots:5"
+  },
+  {
+   "id": "six",
+   "group": "numbers",
+   "t": "छह",
+   "tr": "chhah",
+   "en": "six",
+   "say": "CHHAH",
+   "icon": "dots:6"
+  },
+  {
+   "id": "seven",
+   "group": "numbers",
+   "t": "सात",
+   "tr": "saat",
+   "en": "seven",
+   "say": "SAAT",
+   "icon": "dots:7"
+  },
+  {
+   "id": "eight",
+   "group": "numbers",
+   "t": "आठ",
+   "tr": "aath",
+   "en": "eight",
+   "say": "AATH",
+   "icon": "dots:8"
+  },
+  {
+   "id": "nine",
+   "group": "numbers",
+   "t": "नौ",
+   "tr": "nau",
+   "en": "nine",
+   "say": "NAU",
+   "icon": "dots:9"
+  },
+  {
+   "id": "ten",
+   "group": "numbers",
+   "t": "दस",
+   "tr": "das",
+   "en": "ten",
+   "say": "DAS",
+   "icon": "dots:10"
+  },
+  {
+   "id": "head",
+   "group": "body",
+   "t": "सिर",
+   "tr": "sir",
+   "en": "the head",
+   "say": "SIR",
+   "icon": "pic:head"
+  },
+  {
+   "id": "eyes",
+   "group": "body",
+   "t": "आँखें",
+   "tr": "aankhen",
+   "en": "the eyes",
+   "say": "AAN-khen",
+   "icon": "pic:eyes"
+  },
+  {
+   "id": "ears",
+   "group": "body",
+   "t": "कान",
+   "tr": "kaan",
+   "en": "the ears",
+   "say": "KAAN",
+   "icon": "pic:ears"
+  },
+  {
+   "id": "nose",
+   "group": "body",
+   "t": "नाक",
+   "tr": "naak",
+   "en": "the nose",
+   "say": "NAAK",
+   "icon": "pic:nose"
+  },
+  {
+   "id": "mouth",
+   "group": "body",
+   "t": "मुँह",
+   "tr": "munh",
+   "en": "the mouth",
+   "say": "MUNH",
+   "icon": "pic:mouth"
+  },
+  {
+   "id": "legs",
+   "group": "body",
+   "t": "टाँगें",
+   "tr": "taangen",
+   "en": "the legs",
+   "say": "TAAN-gen",
+   "icon": "pic:legs"
+  },
+  {
+   "id": "tail",
+   "group": "body",
+   "t": "पूँछ",
+   "tr": "poonchh",
+   "en": "the tail",
+   "say": "POONCHH",
+   "icon": "pic:tail"
+  },
+  {
+   "id": "wings",
+   "group": "body",
+   "t": "पंख",
+   "tr": "pankh",
+   "en": "the wings",
+   "say": "PANKH",
+   "icon": "pic:wings"
+  },
+  {
+   "id": "beak",
+   "group": "body",
+   "t": "चोंच",
+   "tr": "chonch",
+   "en": "the beak",
+   "say": "CHONCH",
+   "icon": "pic:beak"
+  },
+  {
+   "id": "fur",
+   "group": "body",
+   "t": "रोएँ",
+   "tr": "roen",
+   "en": "the fur",
+   "say": "RO-en",
+   "icon": "pic:fur"
+  },
+  {
+   "id": "tree",
+   "group": "nature",
+   "t": "पेड़",
+   "tr": "ped",
+   "en": "the tree",
+   "say": "PER",
+   "icon": "land:eucalypt"
+  },
+  {
+   "id": "leaf",
+   "group": "nature",
+   "t": "पत्ता",
+   "tr": "pattaa",
+   "en": "the leaf",
+   "say": "PAT-taa",
+   "icon": "pic:leaf"
+  },
+  {
+   "id": "flower",
+   "group": "nature",
+   "t": "फूल",
+   "tr": "phool",
+   "en": "the flower",
+   "say": "PHOOL",
+   "icon": "pic:flower"
+  },
+  {
+   "id": "forest",
+   "group": "nature",
+   "t": "जंगल",
+   "tr": "jangal",
+   "en": "the forest",
+   "say": "JAN-gal",
+   "icon": "land:choco"
+  },
+  {
+   "id": "mountain",
+   "group": "nature",
+   "t": "पहाड़",
+   "tr": "pahaad",
+   "en": "the mountain",
+   "say": "pa-HAAR",
+   "icon": "land:qinling"
+  },
+  {
+   "id": "river",
+   "group": "nature",
+   "t": "नदी",
+   "tr": "nadee",
+   "en": "the river",
+   "say": "na-DEE",
+   "icon": "land:panama"
+  },
+  {
+   "id": "sea",
+   "group": "nature",
+   "t": "समुद्र",
+   "tr": "samudra",
+   "en": "the sea",
+   "say": "sa-MUD-ra",
+   "icon": "land:palmyra"
+  },
+  {
+   "id": "island",
+   "group": "nature",
+   "t": "टापू",
+   "tr": "taapoo",
+   "en": "the island",
+   "say": "TAA-poo",
+   "icon": "land:escudo"
+  },
+  {
+   "id": "rock",
+   "group": "nature",
+   "t": "चट्टान",
+   "tr": "chattaan",
+   "en": "the rock",
+   "say": "chat-TAAN",
+   "icon": "land:antigua"
+  },
+  {
+   "id": "sky",
+   "group": "nature",
+   "t": "आसमान",
+   "tr": "aasmaan",
+   "en": "the sky",
+   "say": "aas-MAAN",
+   "icon": "pic:sky"
+  },
+  {
+   "id": "hi",
+   "group": "hello",
+   "t": "नमस्ते",
+   "tr": "namaste",
+   "en": "hello",
+   "say": "na-MAS-te",
+   "icon": "pic:hi"
+  },
+  {
+   "id": "bye",
+   "group": "hello",
+   "t": "अलविदा",
+   "tr": "alvidaa",
+   "en": "goodbye",
+   "say": "al-vi-DAA",
+   "icon": "pic:bye"
+  },
+  {
+   "id": "please",
+   "group": "hello",
+   "t": "कृपया",
+   "tr": "kripayaa",
+   "en": "please",
+   "say": "KRI-pa-yaa",
+   "icon": "pic:please"
+  },
+  {
+   "id": "thanks",
+   "group": "hello",
+   "t": "धन्यवाद",
+   "tr": "dhanyavaad",
+   "en": "thank you",
+   "say": "DHAN-ya-vaad",
+   "icon": "pic:thanks"
+  },
+  {
+   "id": "welcome",
+   "group": "hello",
+   "t": "कोई बात नहीं",
+   "tr": "koee baat naheen",
+   "en": "you're welcome",
+   "say": "KO-ee BAAT na-HEEN",
+   "icon": "pic:welcome",
+   "avoid": [
+    "no"
+   ]
+  },
+  {
+   "id": "yes",
+   "group": "hello",
+   "t": "हाँ",
+   "tr": "haan",
+   "en": "yes",
+   "say": "HAAN",
+   "icon": "pic:yes"
+  },
+  {
+   "id": "no",
+   "group": "hello",
+   "t": "नहीं",
+   "tr": "naheen",
+   "en": "no",
+   "say": "na-HEEN",
+   "icon": "pic:no",
+   "avoid": [
+    "welcome"
+   ]
+  },
+  {
+   "id": "goodmorning",
+   "group": "hello",
+   "t": "सुप्रभात",
+   "tr": "suprabhaat",
+   "en": "good morning",
+   "say": "su-pra-BHAAT",
+   "icon": "pic:goodmorning"
+  },
+  {
+   "id": "goodnight",
+   "group": "hello",
+   "t": "शुभ रात्रि",
+   "tr": "shubh raatri",
+   "en": "good night",
+   "say": "SHUBH RAA-tri",
+   "icon": "pic:goodnight"
+  },
+  {
+   "id": "seeyou",
+   "group": "hello",
+   "t": "फिर मिलेंगे",
+   "tr": "phir milenge",
+   "en": "see you later",
+   "say": "PHIR mi-LEN-ge",
+   "icon": "pic:seeyou"
+  }
+ ],
+ "moods": {
+  "sunny": {
+   "t": "धूप खिली है।",
+   "tr": "Dhoop khilee hai.",
+   "en": "It is sunny.",
+   "say": "DHOOP khi-LEE hai"
+  },
+  "clearNight": {
+   "t": "आज रात आसमान साफ़ है।",
+   "tr": "Aaj raat aasmaan saaf hai.",
+   "en": "The night is clear.",
+   "say": "AAJ RAAT aas-MAAN SAAF hai"
+  },
+  "cloudy": {
+   "t": "बादल छाए हैं।",
+   "tr": "Baadal chhaae hain.",
+   "en": "It is cloudy.",
+   "say": "BAA-dal CHHAA-e hain"
+  },
+  "foggy": {
+   "t": "कोहरा छाया है।",
+   "tr": "Kohraa chhaayaa hai.",
+   "en": "It is foggy.",
+   "say": "KOH-raa CHHAA-yaa hai"
+  },
+  "rainy": {
+   "t": "बारिश हो रही है।",
+   "tr": "Baarish ho rahee hai.",
+   "en": "It is raining.",
+   "say": "BAA-rish ho ra-HEE hai"
+  },
+  "stormy": {
+   "t": "तूफ़ान आया है।",
+   "tr": "Toofaan aayaa hai.",
+   "en": "There is a storm.",
+   "say": "too-FAAN AA-yaa hai"
+  },
+  "snowy": {
+   "t": "बर्फ़ गिर रही है।",
+   "tr": "Barf gir rahee hai.",
+   "en": "It is snowing.",
+   "say": "BARF GIR ra-HEE hai"
+  },
+  "windy": {
+   "t": "तेज़ हवा चल रही है।",
+   "tr": "Tez havaa chal rahee hai.",
+   "en": "It is windy.",
+   "say": "TEZ ha-VAA CHAL ra-HEE hai"
+  },
+  "hot": {
+   "t": "आज बहुत गर्मी है।",
+   "tr": "Aaj bahut garmee hai.",
+   "en": "It is hot.",
+   "say": "AAJ ba-HUT GAR-mee hai"
+  },
+  "cold": {
+   "t": "आज बहुत ठंड है।",
+   "tr": "Aaj bahut thand hai.",
+   "en": "It is cold.",
+   "say": "AAJ ba-HUT THAND hai"
+  }
+ },
+ "phrases": [
+  {
+   "id": "wears",
+   "t": "{animal} तैयार है, साथ में {clothes}।",
+   "tr": "{animal} taiyaar hai, saath men {clothes}.",
+   "en": "{animal} is wearing {clothes}."
+  },
+  {
+   "id": "does",
+   "t": "{animal} {action}।",
+   "tr": "{animal} {action}.",
+   "en": "{animal} {action}."
+  },
+  {
+   "id": "here",
+   "t": "{animal} यहाँ है।",
+   "tr": "{animal} yahaan hai.",
+   "en": "{animal} is here."
+  },
+  {
+   "id": "almost",
+   "t": "बस, थोड़ा सा रह गया! सही जवाब है: {word}।",
+   "tr": "Bas, thodaa saa rah gayaa! Sahee javaab hai: {word}.",
+   "en": "Almost! It is {word}."
+  },
+  {
+   "id": "yes",
+   "t": "शाबाश!",
+   "tr": "Shaabaash!",
+   "en": "Well done!"
+  }
+ ]
+}

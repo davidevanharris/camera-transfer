@@ -367,13 +367,13 @@
    "t": "Você não ___ dar comida aos pássaros.",
    "en": "You mustn't feed the birds.",
    "options": [
-    "deve",
+    "pode",
     "é",
     "tem"
    ],
    "answers": [
     [
-     "deve"
+     "pode"
     ]
    ],
    "g": "g3.modals"
@@ -382,7 +382,7 @@
    "type": "cloze",
    "id": "l3p8",
    "t": "Você ___ uma foto ontem?",
-   "en": "Did you take a photo?",
+   "en": "Did you take a photo yesterday?",
    "options": [
     "tira",
     "tirou",
@@ -1860,7 +1860,7 @@
    "t": "ao"
   },
   {
-   "id": "l3-core-pt-",
+   "id": "l3-core-pt-a-crase",
    "en": "to the (a + a)",
    "pos": "prep",
    "group": "prepositions",
@@ -1874,7 +1874,7 @@
    "t": "aos"
   },
   {
-   "id": "l3-core-pt-s",
+   "id": "l3-core-pt-as-crase",
    "en": "to the, at (a + as; às seis = at six)",
    "pos": "prep",
    "group": "prepositions",
@@ -2872,7 +2872,7 @@
      },
      "explain": {
       "en": "Every Portuguese noun is masculine or feminine, and the words around it (articles, adjectives) agree with it. Most nouns in -o are masculine (o livro) and most in -a are feminine (a casa), but learn each noun with its article: o dia, o mapa and o problema are masculine; a foto and a tribo are feminine. Nouns in -ção, -dade and -agem are feminine (a estação, a cidade, a viagem). Some nouns for people change the ending (o professor, a professora); others change only the article (o guia, a guia; o cientista, a cientista). Articles: o, a, os, as ('the') and um, uma, uns, umas ('a', 'some'). Brazilians often put the article before a name and before meu / minha: a Ana, o meu pai. Plurals: add -s after a vowel (casa, casas); -r and -z add -es (flor, flores); -m becomes -ns (homem, homens); -al becomes -ais (animal, animais). Most nouns in -ão make -ões (estação, estações), but some make -ães (pão, pães) or -ãos (mão, mãos): learn these one by one. No article before a job after ser: O meu pai é guia.",
-      "t": "Todo substantivo é masculino ou feminino, e as palavras que o acompanham (artigos, adjetivos) concordam com ele. Quase todos os substantivos em -o são masculinos (o livro) e quase todos em -a são femininos (a casa), mas é bom aprender cada substantivo com o artigo: o dia, o mapa e o problema são masculinos; a foto é feminino. Os substantivos em -ção, -dade e -agem são femininos (a estação, a cidade, a viagem). Alguns nomes de pessoas mudam a terminação (o professor, a professora); outros mudam só o artigo (o guia, a guia). Os artigos são o, a, os, as e um, uma, uns, umas. No Brasil é comum usar o artigo antes de nomes e de meu / minha: a Ana, o meu pai. O plural: -s depois de vogal (casas); -r e -z recebem -es (flores); -m vira -ns (homens); -al vira -ais (animais). A maioria das palavras em -ão faz -ões (estações), mas algumas fazem -ães (pães) ou -ãos (mãos). Com ser e uma profissão não usamos artigo: O meu pai é guia."
+      "t": "Todo substantivo é masculino ou feminino, e as palavras que o acompanham (artigos, adjetivos) concordam com ele. Quase todos os substantivos em -o são masculinos (o livro) e quase todos em -a são femininos (a casa), mas é bom aprender cada substantivo com o artigo: o dia, o mapa e o problema são masculinos; foto é feminino (a foto). Os substantivos em -ção, -dade e -agem são femininos (a estação, a cidade, a viagem). Alguns nomes de pessoas mudam a terminação (o professor, a professora); outros mudam só o artigo (o guia, a guia). Os artigos são o, a, os, as e um, uma, uns, umas. No Brasil é comum usar o artigo antes de nomes e de meu / minha: a Ana, o meu pai. O plural: -s depois de vogal (casas); -r e -z recebem -es (flores); -m vira -ns (homens); -al vira -ais (animais). A maioria das palavras em -ão faz -ões (estações), mas algumas fazem -ães (pães) ou -ãos (mãos). Com ser e uma profissão não usamos artigo: O meu pai é guia."
      },
      "notes": {
       "pt": "Masculine and feminine; articles o/a/os/as, um/uma/uns/umas; plurals -s, -es (after -r, -z), -ns (from -m), -ais/-éis/-óis (from -al/-el/-ol), and -ões / -ães / -ãos (from -ão). Brazilian use of the article before first names and possessives varies by region (more in the South-East, less in the North-East)."
@@ -7902,7 +7902,7 @@
      },
      "ex": {
       "t": "Vimos uma borboleta azul brilhante.",
-      "en": "We heard noisy parrots and saw a bright blue butterfly."
+      "en": "We saw a bright blue butterfly."
      }
     },
     {
@@ -14353,7 +14353,7 @@
       "pl": "os homens"
      },
      "ex": {
-      "t": "A maioria dos homens era pescador.",
+      "t": "A maioria dos homens eram pescadores.",
       "en": "Most men were fishers."
      }
     },
@@ -14500,7 +14500,7 @@
       "pl": "os pescadores"
      },
      "ex": {
-      "t": "A maioria dos homens era pescador.",
+      "t": "A maioria dos homens eram pescadores.",
       "en": "Most men were fishers."
      }
     },
@@ -14576,8 +14576,8 @@
       "fpl": "orgulhosas"
      },
      "ex": {
-      "t": "O meu avô é orgulhoso da sua cidade.",
-      "en": "My grandfather is proud of his town."
+      "t": "O meu avô fica orgulhoso quando fala da cidade dele.",
+      "en": "My grandfather is proud when he talks about his town."
      }
     },
     {
@@ -15443,7 +15443,7 @@
      },
      "body": [
       "O meu avô nasceu numa pequena vila de pescadores, no litoral de Nova Gales do Sul. Quando ele era menino, a vila era muito tranquila. Havia só duas ruas, uma loja e uma escola de uma sala só.",
-      "A maioria dos homens era pescador, e muitas mulheres trabalhavam na loja ou nos sítios. Algumas casas não tinham eletricidade, então as pessoas usavam velas à noite.",
+      "A maioria dos homens eram pescadores, e muitas mulheres trabalhavam na loja ou nos sítios. Algumas casas não tinham eletricidade, então as pessoas usavam velas à noite.",
       "Hoje a cidade é maior. Muitos visitantes vêm no verão. Mas o meu avô ainda se lembra dos velhos tempos e tem orgulho da cidade."
      ],
      "gloss": [
@@ -16344,7 +16344,7 @@
      },
      "explain": {
       "en": "Pronouns stand for nouns so we don't repeat them. Portuguese has special object forms: me (me), te (you), o / a (him, her, it), nos (us), os / as (them), and lhe / lhes (to him, to her, to you) for the person who receives something. Here Brazilian speech and writing really differ, so this file labels them. In writing: Eu as comprei (I bought them), Vou comprá-las (I am going to buy them: after an infinitive o / a become -lo / -la and the -r drops). In everyday speech most Brazilians use ele / ela / eles / elas, or simply leave the object out: Comprei elas. Comprei. Treat ele as object as spoken only; teachers and exams expect o / a. Me, te and lhe usually go before the verb in Brazil: Você me ajuda? Ela te ligou. In formal writing a sentence does not begin with them (Ajude-me). Te is used with você in speech (Eu te vejo amanhã), though grammar books pair te with tu. To someone you call você, lhe is formal; speech prefers para você. After a preposition use mim and the subject forms: para mim, para ela, com você; com + mim = comigo. Possessives: meu / minha, seu / sua (your, from você), nosso / nossa. For 'his', 'her', 'their' Brazilians usually say dele, dela, deles, delas after the noun, because seu can be unclear: o carro dela.",
-      "t": "Os pronomes ocupam o lugar dos nomes para não repetirmos palavras. O português tem formas próprias para o objeto: me, te, o / a, nos, os / as, e lhe / lhes para quem recebe alguma coisa. Aqui a fala e a escrita do Brasil são bem diferentes. Na escrita: Eu as comprei; Vou comprá-las (depois do infinitivo, o / a viram -lo / -la e o -r cai). Na fala do dia a dia, muita gente usa ele / ela / eles / elas, ou deixa o objeto de fora: Comprei elas. Comprei. Na escola e nas provas espera-se o / a. No Brasil, me, te e lhe costumam vir antes do verbo: Você me ajuda? Ela te ligou. Na escrita formal a frase não começa com eles: Ajude-me. Na fala usamos te com você: Eu te vejo amanhã. Lhe para você é mais formal; na fala preferimos para você. Depois de preposição usamos mim e as formas de sujeito: para mim, para ela, com você; com + mim = comigo. Possessivos: meu / minha, seu / sua (de você), nosso / nossa. Para falar de outra pessoa usamos dele, dela, deles, delas depois do nome: o carro dela."
+      "t": "Os pronomes ocupam o lugar dos nomes para não repetirmos palavras. O português tem formas próprias para o objeto: me, te, o / a, nos, os / as, e lhe / lhes para quem recebe alguma coisa. Aqui a fala e a escrita do Brasil são bem diferentes. Na escrita: Eu as comprei; Vou comprá-las (depois do infinitivo, o / a viram -lo / -la e o -r cai). Na fala do dia a dia, muita gente usa ele / ela / eles / elas, ou deixa o objeto de fora: Comprei elas. Comprei. Na escola e nas provas espera-se o / a. No Brasil, me, te e lhe costumam vir antes do verbo: Você me ajuda? Ela te ligou. Na escrita formal a frase não começa com esses pronomes: Ajude-me. Na fala usamos te com você: Eu te vejo amanhã. Lhe para você é mais formal; na fala preferimos para você. Depois de preposição usamos mim e as formas de sujeito: para mim, para ela, com você; com + mim = comigo. Possessivos: meu / minha, seu / sua (de você), nosso / nossa. Para falar de outra pessoa usamos dele, dela, deles, delas depois do nome: o carro dela."
      },
      "notes": {
       "pt": "Brazilian object pronouns: written o/a/os/as (-lo/-la after infinitives: comprá-la), lhe/lhes for indirect objects; spoken ele/ela as object (vi ela) and null objects, labelled spoken. Proclisis (me ajuda) is the Brazilian norm in speech; formal writing avoids starting a sentence with a clitic. te with você is spoken. After prepositions: mim, comigo, para ele. Possessive seu = 'your' (você); dele/dela for 'his/her' to avoid ambiguity."
@@ -18529,7 +18529,7 @@
       "t": "Comparações: maior, mais rápido, o mais rápido"
      },
      "explain": {
-      "en": "To compare two things Portuguese uses mais (more) or menos (less) before the adjective and que or do que (than) after it: O guepardo é mais rápido do que o leão. Que and do que mean the same; do que is a little more common in speech. The adjective does not change its ending, but it agrees with the noun as usual: A baleia é mais pesada que o elefante. For equality say tão ... quanto (or tão ... como): O panda-vermelho é tão pesado quanto um gato. With nouns use tanto / tanta ... quanto. To compare one thing with all the others add the article: o mais rápido, a maior, os menores. 'In' after a superlative is de: o maior animal do mundo. Four very common adjectives are irregular: bom > melhor, mau / ruim > pior, grande > maior, pequeno > menor (mais pequeno is used in Portugal, not in Brazil). To say 'very' you can add -íssimo: rapidíssimo, grandíssimo; in speech muito or super is more usual: super-rápido.",
+      "en": "To compare two things Portuguese uses mais (more) or menos (less) before the adjective and que or do que (than) after it: O guepardo é mais rápido do que o leão. Que and do que mean the same; do que is a little more common in speech. The adjective takes no comparative ending (nothing like English -er), but it agrees with the noun as usual: A baleia é mais pesada que o elefante. For equality say tão ... quanto (or tão ... como): O panda-vermelho é tão pesado quanto um gato. With nouns use tanto / tanta ... quanto. To compare one thing with all the others add the article: o mais rápido, a maior, os menores. 'In' after a superlative is de: o maior animal do mundo. Four very common adjectives are irregular: bom > melhor, mau / ruim > pior, grande > maior, pequeno > menor (mais pequeno is used in Portugal, not in Brazil). To say 'very' you can add -íssimo: rapidíssimo, grandíssimo; in speech muito or super is more usual: super-rápido.",
       "t": "Para comparar duas coisas usamos mais ou menos antes do adjetivo e que ou do que depois: O guepardo é mais rápido do que o leão. Que e do que significam a mesma coisa. O adjetivo concorda com o nome, como sempre: A baleia é mais pesada que o elefante. Para dizer que são iguais usamos tão ... quanto (ou tão ... como): O panda-vermelho é tão pesado quanto um gato. Com nomes usamos tanto / tanta ... quanto. Para comparar uma coisa com todas as outras, colocamos o artigo: o mais rápido, a maior, os menores. Depois do superlativo usamos de: o maior animal do mundo. Quatro adjetivos muito usados são irregulares: bom > melhor, mau / ruim > pior, grande > maior, pequeno > menor. Para dizer 'muito' podemos usar -íssimo: rapidíssimo; na fala é mais comum muito ou super: super-rápido."
      },
      "notes": {
@@ -21317,7 +21317,7 @@
      "t": "com medo",
      "ex": {
       "t": "A minha irmã fica com medo de cobra.",
-      "en": "My sister is afraid of snakes."
+      "en": "My sister gets scared of snakes."
      }
     },
     {

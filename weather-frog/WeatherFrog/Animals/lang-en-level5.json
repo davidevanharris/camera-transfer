@@ -1099,7 +1099,7 @@
       "pl": "meteorologists",
       "family": "meteorology, meteorological",
       "syll": "me-te-or-ol-o-gist",
-      "tricky": "Greek meteora 'things high in the air' + -logy 'study'; keep the -or-: meteOROlogist."
+      "tricky": "Greek meteora 'things high in the air' + -logy 'study'; spelled meteor + -ologist, so keep the -or-."
      },
      "say": "me-te-or-ol-o-gist",
      "ex": {
@@ -1535,7 +1535,7 @@
      "pos": "n",
      "theme": "climate-system",
      "forms": {
-      "tricky": "Uncountable here: no plural, and no 'a' or 'an' in front."
+      "tricky": "A name: capital P and A, always with 'the', and no plural."
      },
      "ex": {
       "t": "It is tempting to conclude that the limit named in the Paris Agreement has been broken.",
@@ -1730,7 +1730,7 @@
      "pos": "n",
      "theme": "research-data",
      "forms": {
-      "tricky": "Uncountable here: no plural, and no 'a' or 'an' in front."
+      "pl": "margins of uncertainty"
      },
      "ex": {
       "t": "Every figure has a margin of uncertainty.",
@@ -1789,8 +1789,8 @@
      },
      "say": "es-ti-mate",
      "ex": {
-      "t": "The authors stressed that such estimates carry wide uncertainty.",
-      "en": "The authors stressed that such estimates carry wide uncertainty."
+      "t": "Researchers estimated that about 23,000 flying-foxes had died in two days.",
+      "en": "Researchers estimated that about 23,000 flying-foxes had died in two days."
      }
     },
     {
@@ -3329,11 +3329,12 @@
      "id": "l5u01-d37",
      "t": "By the time the club restarted, the station recorded for seven years.",
      "accept": [
-      "By the time the club restarted, the station had recorded for seven years."
+      "By the time the club restarted, the station had recorded for seven years.",
+      "By the time the club restarted, the station had been recording for seven years."
      ],
      "where": [
       8,
-      7
+      8
      ],
      "why": {
       "en": "The recording came before the restart and went on up to it, so it needs the past perfect.",
@@ -4466,8 +4467,8 @@
      },
      "say": "hec-tare",
      "ex": {
-      "t": "The Food and Agriculture Organization estimates that about ten million hectares were cut down each year between 2015 and 2020, even after regrowth is taken into account in other figures.",
-      "en": "The Food and Agriculture Organization estimates that about ten million hectares were cut down each year between 2015 and 2020, even after regrowth is taken into account in other figures."
+      "t": "The Food and Agriculture Organization estimates that about ten million hectares were cut down each year between 2015 and 2020; because some forest also grew back, the net loss was smaller.",
+      "en": "The Food and Agriculture Organization estimates that about ten million hectares were cut down each year between 2015 and 2020; because some forest also grew back, the net loss was smaller."
      }
     },
     {
@@ -4480,8 +4481,8 @@
       "pl": "plains"
      },
      "ex": {
-      "t": "The difference is that bats hang together in thousands in plain sight, so their deaths cannot be missed.",
-      "en": "The difference is that bats hang together in thousands in plain sight, so their deaths cannot be missed."
+      "t": "Below the hills, the river winds slowly across a wide, flat plain.",
+      "en": "Below the hills, the river winds slowly across a wide, flat plain."
      }
     },
     {
@@ -4921,8 +4922,8 @@
      },
      "say": "cut down",
      "ex": {
-      "t": "The Food and Agriculture Organization estimates that about ten million hectares were cut down each year between 2015 and 2020, even after regrowth is taken into account in other figures.",
-      "en": "The Food and Agriculture Organization estimates that about ten million hectares were cut down each year between 2015 and 2020, even after regrowth is taken into account in other figures."
+      "t": "The Food and Agriculture Organization estimates that about ten million hectares were cut down each year between 2015 and 2020; because some forest also grew back, the net loss was smaller.",
+      "en": "The Food and Agriculture Organization estimates that about ten million hectares were cut down each year between 2015 and 2020; because some forest also grew back, the net loss was smaller."
      }
     },
     {
@@ -5389,7 +5390,7 @@
      },
      "body": [
       "Every few months our class is asked what we would do if we were in charge. Most answers are about money or school rules. Mine is about trees. If I could change one thing about the way we protect forests, I would stop treating them only as something to defend and start treating them as something to grow.",
-      "Here is my reasoning. Across the world, forests are still being cleared faster than they grow back. The Food and Agriculture Organization estimates that about ten million hectares were cut down each year between 2015 and 2020, even after regrowth is taken into account in other figures. If that rate continued for a century, an area the size of a large country would be lost. Defending what remains is obviously necessary. But if we only defended, we would at best keep a broken map of small islands of forest, with farms and roads between them.",
+      "Here is my reasoning. Across the world, forests are still being cleared faster than they grow back. The Food and Agriculture Organization estimates that about ten million hectares were cut down each year between 2015 and 2020; because some forest also grew back, the net loss was smaller. If that rate continued for a century, an area the size of a large country would be lost. Defending what remains is obviously necessary. But if we only defended, we would at best keep a broken map of small islands of forest, with farms and roads between them.",
       "Animals do not live on maps. A southern maned sloth that is trapped in a patch of forest cannot meet sloths in the next patch. If that patch were the only one it had, its group would slowly become inbred, and a single fire or storm could wipe it out. Planting corridors between patches would turn the islands back into a network.",
       "Some people would answer that land is needed for food and homes, and they are right. I am not suggesting that farms should be abandoned. I am suggesting that the edges of fields, the banks of rivers and steep slopes, which are poor for farming anyway, would be better as forest. If farmers were paid for the water and soil that such strips protect, many of them would plant trees willingly.",
       "Would it work everywhere? Probably not. Regrowth is slow, and a young forest is not the same as an old one. But if we had started thirty years ago, the young trees would be tall by now. The second-best time to start is today."
@@ -5846,7 +5847,10 @@
      "accept": [
       "If sloths were faster, they could have escaped the fire.",
       "If sloths were not slow, they could have escaped the fire.",
-      "If sloths weren't slow, they could have escaped the fire."
+      "If sloths weren't slow, they could have escaped the fire.",
+      "If sloths were faster, they would have escaped the fire.",
+      "If sloths were not slow, they would have escaped the fire.",
+      "If sloths weren't slow, they would have escaped the fire."
      ],
      "near": [],
      "g": "g5.conditions.unreal"
@@ -6497,8 +6501,8 @@
      },
      "say": "cap-tiv-i-ty",
      "ex": {
-      "t": "In 1987 the last 27 wild condors were taken into captivity.",
-      "en": "In 1987 the last 27 wild condors were taken into captivity."
+      "t": "By 1987 the last wild condors had been caught, and only 27 birds remained, all of them in captivity.",
+      "en": "By 1987 the last wild condors had been caught, and only 27 birds remained, all of them in captivity."
      }
     },
     {
@@ -6629,8 +6633,8 @@
      },
      "say": "en-dan-gered",
      "ex": {
-      "t": "It is listed as Critically Endangered, and its decline is believed to be the result of habitat loss as well as the fungus.",
-      "en": "It is listed as Critically Endangered, and its decline is believed to be the result of habitat loss as well as the fungus."
+      "t": "In 2016 the IUCN moved the giant panda from Endangered to Vulnerable.",
+      "en": "In 2016 the IUCN moved the giant panda from Endangered to Vulnerable."
      }
     },
     {
@@ -6951,8 +6955,8 @@
      },
      "say": "mon-i-tor",
      "ex": {
-      "t": "That's a monitor lizard, not a snake.",
-      "en": "That's a monitor lizard, not a snake."
+      "t": "Rangers monitor the stream every month for signs of the fungus.",
+      "en": "Rangers monitor the stream every month for signs of the fungus."
      }
     },
     {
@@ -8149,7 +8153,7 @@
      },
      "body": [
       "I wish I could share the excitement that greets every new captive-bred frog or bird. Of course a healthy chick is good news. But I have come to believe that breeding animals in captivity is only the easy half of the work, and that we sometimes celebrate it as if it were the whole.",
-      "Take the California condor. In 1987 the last 27 wild condors were taken into captivity. It was a brave and controversial decision, and it worked: the birds bred, and by the early 2020s there were more than 500 condors, more than half of them flying free. Yet the condors in the wild still die from lead poisoning, because they feed on carcasses that contain fragments of lead bullets. If only that cause had been dealt with from the start, far fewer birds would need to be caught, treated and released each year. The breeding succeeded; the removal of the threat has been much slower.",
+      "Take the California condor. By 1987 the last wild condors had been caught, and only 27 birds remained, all of them in captivity. It was a brave and controversial decision, and it worked: the birds bred, and by the early 2020s there were more than 500 condors, more than half of them flying free. Yet the condors in the wild still die from lead poisoning, because they feed on carcasses that contain fragments of lead bullets. If only that cause had been dealt with from the start, far fewer birds would need to be caught, treated and released each year. The breeding succeeded; the removal of the threat has been much slower.",
       "Frogs face the same problem in a different form. We can breed lemur leaf frogs in tanks for many generations, but unless their forests are protected and the fungus can be managed, every release is a gamble. It is vital that money for breeding be matched by money for the places where animals will live. Otherwise we are building a lifeboat and forgetting to look for land.",
       "Some readers will object that without breeding programs these species would already be extinct, and they are right. I do not suggest that zoos stop breeding. I suggest that every program publish, from its first year, a plan for what must change in the wild before release, and that it report each year on whether those changes are happening.",
       "Some people might call this pessimism. I would call it honesty. A species that lives only in boxes has been saved from extinction, but it has not yet been saved. I wish we would say so more often."
@@ -8204,13 +8208,13 @@
        "id": "q2",
        "type": "short",
        "q": {
-        "en": "How many wild California condors were taken into captivity in 1987?",
-        "t": "How many wild California condors were taken into captivity in 1987?"
+        "en": "How many California condors were left by 1987, all of them in captivity?",
+        "t": "How many California condors were left by 1987, all of them in captivity?"
        },
        "answer": [
         "27",
         "twenty-seven",
-        "the last 27"
+        "only 27"
        ],
        "where": 1
       },
@@ -10250,8 +10254,8 @@
       "ing": "benefiting"
      },
      "ex": {
-      "t": "In my view they should not be asked to carry a cost that is paid for the benefit of people far away.",
-      "en": "In my view they should not be asked to carry a cost that is paid for the benefit of people far away."
+      "t": "Clean water and wild species benefit everyone, including people who never visit a park.",
+      "en": "Clean water and wild species benefit everyone, including people who never visit a park."
      }
     },
     {
@@ -10295,7 +10299,7 @@
       "pl": "livelihoods",
       "family": "live, lively",
       "syll": "live-li-hood",
-      "tricky": "live + -ly + -hood: y becomes i."
+      "tricky": "Spelled like lively + -hood, with y becoming i, though it in fact comes from an old word meaning 'way of life'."
      },
      "say": "live-li-hood",
      "ex": {
@@ -10496,8 +10500,8 @@
      },
      "say": "un-der-es-ti-mate",
      "ex": {
-      "t": "Heat is easy to underestimate.",
-      "en": "Heat is easy to underestimate."
+      "t": "The first count was probably an underestimate.",
+      "en": "The first count was probably an underestimate."
      }
     },
     {
@@ -12508,8 +12512,8 @@
       "pl": "claims"
      },
      "ex": {
-      "t": "I do not claim that every kind of tourism is good.",
-      "en": "I do not claim that every kind of tourism is good."
+      "t": "The headline made a claim that the study did not support.",
+      "en": "The headline made a claim that the study did not support."
      }
     },
     {
@@ -13097,7 +13101,7 @@
      "pos": "n",
      "theme": "health-environment",
      "forms": {
-      "tricky": "Uncountable here: no plural, and no 'a' or 'an' in front."
+      "tricky": "Already plural: it takes a plural verb ('older people are'), and the singular is 'an older person'."
      },
      "ex": {
       "t": "The victims are mostly older people, people living alone, people who are already ill and people who work outdoors.",
@@ -13706,8 +13710,8 @@
       "pl": "quotes"
      },
      "ex": {
-      "t": "The story also quotes a scientist who says heatwaves are becoming more frequent.",
-      "en": "The story also quotes a scientist who says heatwaves are becoming more frequent."
+      "t": "The article ends with a quote from one of the researchers.",
+      "en": "The article ends with a quote from one of the researchers."
      }
     },
     {
@@ -13744,8 +13748,8 @@
      },
      "say": "seem-ing-ly",
      "ex": {
-      "t": "The forest looked seemingly untouched, yet the frogs were gone.",
-      "en": "The forest looked seemingly untouched, yet the frogs were gone."
+      "t": "The forest was seemingly untouched, yet the frogs were gone.",
+      "en": "The forest was seemingly untouched, yet the frogs were gone."
      }
     },
     {
@@ -14414,8 +14418,8 @@
     {
      "type": "cloze",
      "id": "l5u05-d10",
-     "t": "___ in 2014, the study changed how people saw science news.",
-     "en": "Published in 2014, the study changed how people saw science news.",
+     "t": "___ in 2014, the study was widely discussed by journalists.",
+     "en": "Published in 2014, the study was widely discussed by journalists.",
      "answers": [
       [
        "Published"
@@ -14696,8 +14700,8 @@
        "hydrated"
       ],
       [
-       "correlation",
-       "causation"
+       "admit",
+       "deny"
       ],
       [
        "exaggerate",
@@ -14834,7 +14838,10 @@
      "id": "l5u05-d37",
      "t": "She suggested me to check the original study.",
      "accept": [
-      "She suggested that I check the original study."
+      "She suggested that I check the original study.",
+      "She suggested that I should check the original study.",
+      "She suggested checking the original study.",
+      "She suggested I check the original study."
      ],
      "where": [
       2,
@@ -14850,7 +14857,9 @@
      "id": "l5u05-d38",
      "t": "Walking under the trees, the bats lay everywhere.",
      "accept": [
-      "Walking under the trees, we saw bats lying everywhere."
+      "Walking under the trees, we saw bats lying everywhere.",
+      "Walking under the trees, I saw bats lying everywhere.",
+      "Walking under the trees, we found bats lying everywhere."
      ],
      "where": [
       4,
@@ -15427,7 +15436,7 @@
      "pos": "n",
      "theme": "physical-geography",
      "forms": {
-      "tricky": "Uncountable here: no plural, and no 'a' or 'an' in front."
+      "tricky": "A name: capital P, always with 'the' (short for the Pacific Ocean), and no plural."
      },
      "ex": {
       "t": "Guam and Palmyra are both in the Pacific.",
@@ -16064,8 +16073,7 @@
      "pos": "adj",
      "theme": "ecology",
      "forms": {
-      "comp": "more native",
-      "sup": "most native"
+      "tricky": "Not normally compared: a species is native to a place or it is not."
      },
      "ex": {
       "t": "Guam, which lies in the western Pacific, lost most of its native forest birds.",
@@ -17876,15 +17884,15 @@
       "t": "Turning actions into nouns"
      },
      "explain": {
-      "en": "Formal and academic English often turns verbs and adjectives into nouns, a process called nominalisation: protect > protection, expand > expansion, use > use, able > ability, grow > growth. This lets a writer pack a whole action into one phrase and make it the subject of a sentence: 'Farms expanded quickly, and this reduced the grassland' becomes 'The rapid expansion of farms reduced the grassland.' Notice what happens: the adverb 'quickly' becomes the adjective 'rapid', and the doer moves into an of-phrase. Noun phrases can also grow with compound nouns ('land use', 'sheep farming', 'road building') and with of-phrases ('the loss of habitat'). Use this style to sound precise and formal, but do not overuse it: a long chain of nouns ('grassland habitat loss reduction measures') is hard to read, and it can hide who did what.",
-      "t": "Formal and academic English often turns verbs and adjectives into nouns, a process called nominalisation: protect > protection, expand > expansion, use > use, able > ability, grow > growth. This lets a writer pack a whole action into one phrase and make it the subject of a sentence: 'Farms expanded quickly, and this reduced the grassland' becomes 'The rapid expansion of farms reduced the grassland.' Notice what happens: the adverb 'quickly' becomes the adjective 'rapid', and the doer moves into an of-phrase. Noun phrases can also grow with compound nouns ('land use', 'sheep farming', 'road building') and with of-phrases ('the loss of habitat'). Use this style to sound precise and formal, but do not overuse it: a long chain of nouns ('grassland habitat loss reduction measures') is hard to read, and it can hide who did what."
+      "en": "Formal and academic English often turns verbs and adjectives into nouns, a process called nominalization: protect > protection, expand > expansion, use > use, able > ability, grow > growth. This lets a writer pack a whole action into one phrase and make it the subject of a sentence: 'Farms expanded quickly, and this reduced the grassland' becomes 'The rapid expansion of farms reduced the grassland.' Notice what happens: the adverb 'quickly' becomes the adjective 'rapid', and the doer moves into an of-phrase. Noun phrases can also grow with compound nouns ('land use', 'sheep farming', 'road building') and with of-phrases ('the loss of habitat'). Use this style to sound precise and formal, but do not overuse it: a long chain of nouns ('grassland habitat loss reduction measures') is hard to read, and it can hide who did what.",
+      "t": "Formal and academic English often turns verbs and adjectives into nouns, a process called nominalization: protect > protection, expand > expansion, use > use, able > ability, grow > growth. This lets a writer pack a whole action into one phrase and make it the subject of a sentence: 'Farms expanded quickly, and this reduced the grassland' becomes 'The rapid expansion of farms reduced the grassland.' Notice what happens: the adverb 'quickly' becomes the adjective 'rapid', and the doer moves into an of-phrase. Noun phrases can also grow with compound nouns ('land use', 'sheep farming', 'road building') and with of-phrases ('the loss of habitat'). Use this style to sound precise and formal, but do not overuse it: a long chain of nouns ('grassland habitat loss reduction measures') is hard to read, and it can hide who did what."
      },
      "langNote": {
       "en": "English track: common noun endings are -tion/-sion, -ment, -ance/-ence, -ity, -ness, -al and -th. Some verbs and nouns have the same form (use, change, increase, decline), with different stress in a few pairs (an INcrease, to inCREASE).",
       "t": "English track: common noun endings are -tion/-sion, -ment, -ance/-ence, -ity, -ness, -al and -th. Some verbs and nouns have the same form (use, change, increase, decline), with different stress in a few pairs (an INcrease, to inCREASE)."
      },
      "brief": {
-      "en": "Nominalisation (protect > protection), compound nouns, of-phrases.",
+      "en": "Nominalization (protect > protection), compound nouns, of-phrases.",
       "es": "lo + adjective; el hecho de que; the infinitive as a noun.",
       "fr": "Nominalisation (protéger > la protection); noun + de + noun.",
       "pt": "Nominalisation; o fato de + personal infinitive.",
@@ -18220,8 +18228,8 @@
       "tricky": "Uncountable here: no plural, and no 'a' or 'an' in front."
      },
      "ex": {
-      "t": "Many families have a long dependence on wool.",
-      "en": "Many families have a long dependence on wool."
+      "t": "For generations, many families in Patagonia made their living from wool.",
+      "en": "For generations, many families in Patagonia made their living from wool."
      }
     },
     {
@@ -18933,8 +18941,8 @@
       "pl": "locals"
      },
      "ex": {
-      "t": "Whether intensification helps or harms wildlife overall is a matter of lively debate, and the answer seems to depend on local conditions.",
-      "en": "Whether intensification helps or harms wildlife overall is a matter of lively debate, and the answer seems to depend on local conditions."
+      "t": "Ask a local which path is safe after heavy rain.",
+      "en": "Ask a local which path is safe after heavy rain."
      }
     },
     {
@@ -19534,7 +19542,7 @@
       "At first sight a Patagonian mara looks like a small deer or a large hare: long legs, long ears, a neat body. It is in fact a rodent, a relative of the guinea pig and the capybara, and it lives only in Argentina, on dry grasslands and in open scrub. Maras are unusual in another way too. Pairs stay together for life, and in the breeding season many pairs leave their young in a shared den, where the pups are guarded by whichever parents are nearby. Scientists who studied this behavior in the 1980s and 1990s described it as a rare form of communal breeding among mammals.",
       "The mara's world has been transformed in little more than a century. From the late nineteenth century onwards, the settlement of Patagonia was accompanied by the rapid spread of sheep farming. Huge ranches were established, and sheep numbers rose into the millions. The heavy grazing of the steppe reduced plant cover, and in many places the loss of vegetation was followed by soil erosion by wind, a process that researchers have described as desertification.",
       "Other arrivals added to the pressure. The European hare, which was introduced to Argentina at the end of the nineteenth century, spread across the country and competes with the mara for the same plants. Hunting and the conversion of land to crops have also contributed to the mara's decline. The species is listed as Near Threatened, a category that signals concern without immediate danger of extinction.",
-      "There is a cultural dimension to this story as well. Sheep farming shaped the identity of Patagonia: its towns, its festivals, its music and its image abroad. Many families have lived from wool for generations, and the decline of the wool trade in recent decades has led to the abandonment of some ranches. In some areas, the reduction of grazing has allowed a slow recovery of vegetation, although recovery in such a dry climate can take decades.",
+      "There is a cultural dimension to this story as well. Sheep farming shaped the identity of Patagonia: its towns, its festivals, its music and its image abroad. Many families have made their living from wool for generations, and the decline of the wool trade in recent decades has led to the abandonment of some ranches. In some areas, the reduction of grazing has allowed a slow recovery of vegetation, although recovery in such a dry climate can take decades.",
       "Maras still survive in protected areas such as Ischigualasto Provincial Park, which forms part of a World Heritage Site. Their future depends less on the creation of new reserves than on the management of the vast private lands where most of them live."
      ],
      "gloss": [
@@ -20000,8 +20008,8 @@
     {
      "type": "cloze",
      "id": "l5u07-d7",
-     "t": "Many families have a long ___ on wool.",
-     "en": "Many families have a long dependence on wool.",
+     "t": "The region's ___ on wool lasted for generations.",
+     "en": "The region's dependence on wool lasted for generations.",
      "answers": [
       [
        "dependence"
@@ -20523,8 +20531,8 @@
        "t": "I described at least one change over time."
       },
       {
-       "en": "I used at least five nominalisations (expansion, growth, loss ...).",
-       "t": "I used at least five nominalisations (expansion, growth, loss ...)."
+       "en": "I used at least five nominalizations (expansion, growth, loss ...).",
+       "t": "I used at least five nominalizations (expansion, growth, loss ...)."
       },
       {
        "en": "I kept a neutral, informative tone.",
@@ -20950,10 +20958,10 @@
      "forms": {
       "3s": "shows up",
       "past": "showed up",
-      "pp": "shown up",
+      "pp": "showed up",
       "ing": "showing up",
       "syll": "show up",
-      "tricky": "Past participle shown up or showed up."
+      "tricky": "Meaning 'arrive', the past participle is usually showed up; shown up is also heard, and is the usual form for 'show someone up' (embarrass them)."
      },
      "say": "show up",
      "ex": {
@@ -21354,8 +21362,8 @@
       "pl": "fears"
      },
      "ex": {
-      "t": "The main threats are the loss and degradation of their forests and direct persecution by people who fear them or catch them to sell.",
-      "en": "The main threats are the loss and degradation of their forests and direct persecution by people who fear them or catch them to sell."
+      "t": "Fear of snakes is common, even where few of them are dangerous.",
+      "en": "Fear of snakes is common, even where few of them are dangerous."
      }
     },
     {
@@ -21502,8 +21510,8 @@
       "pl": "sheds"
      },
      "ex": {
-      "t": "He had found a shed skin in his barn and wanted to know whether it was a cobra.",
-      "en": "He had found a shed skin in his barn and wanted to know whether it was a cobra."
+      "t": "The farmer keeps his tools in a small shed behind the house.",
+      "en": "The farmer keeps his tools in a small shed behind the house."
      }
     },
     {
@@ -21850,8 +21858,8 @@
      },
      "say": "shed",
      "ex": {
-      "t": "He had found a shed skin in his barn and wanted to know whether it was a cobra.",
-      "en": "He had found a shed skin in his barn and wanted to know whether it was a cobra."
+      "t": "Snakes shed their skin several times a year as they grow.",
+      "en": "Snakes shed their skin several times a year as they grow."
      }
     },
     {
@@ -23912,8 +23920,8 @@
      },
      "say": "for and a-gainst",
      "ex": {
-      "t": "Write a for and against essay on tourism.",
-      "en": "Write a for and against essay on tourism."
+      "t": "Write a for-and-against essay on tourism.",
+      "en": "Write a for-and-against essay on tourism."
      }
     },
     {
@@ -24350,8 +24358,8 @@
      },
      "say": "hon-est-ly",
      "ex": {
-      "t": "We turned it over really carefully with a leaf, and honestly, you could see its heart beating.",
-      "en": "We turned it over really carefully with a leaf, and honestly, you could see its heart beating."
+      "t": "We turned the leaf over really carefully, and honestly, you could see its heart beating.",
+      "en": "We turned the leaf over really carefully, and honestly, you could see its heart beating."
      }
     },
     {
@@ -26124,28 +26132,28 @@
      "type": "reorder",
      "id": "l5u09-d29",
      "tokens": [
-      "Not",
-      "only",
-      "boats",
+      "people",
+      "Never",
       "the",
-      "the",
-      "did",
-      "coral.",
-      "damage"
+      "so",
+      "visited",
+      "have",
+      "bay.",
+      "many"
      ],
      "accept": [
       [
-       0,
        1,
        5,
        3,
-       2,
        7,
+       0,
        4,
+       2,
        6
       ]
      ],
-     "en": "Not only did the boats damage the coral."
+     "en": "Never have so many people visited the bay."
     },
     {
      "type": "reorder",
@@ -26471,7 +26479,7 @@
       "t": "English track: in American usage, 'Sincerely' is the usual closing for formal letters; in British usage, 'Yours sincerely' follows a named greeting and 'Yours faithfully' follows 'Dear Sir or Madam'. Emails between colleagues often use 'Best regards'."
      },
      "brief": {
-      "en": "Formal and informal vocabulary (Latin-based words against phrasal verbs); contractions; polite e-mails.",
+      "en": "Formal and informal vocabulary (Latin-based words against phrasal verbs); contractions; polite emails.",
       "es": "tú against usted; ustedes across Latin America against vosotros in Spain; formal letters.",
       "fr": "tu against vous; spoken against written forms (the dropped ne, on against nous).",
       "pt": "você, o senhor / a senhora, regional tu; spoken against written Brazilian Portuguese.",
@@ -27152,8 +27160,8 @@
       "ing": "ruling"
      },
      "ex": {
-      "t": "The ruling has been widely discussed.",
-      "en": "The ruling has been widely discussed."
+      "t": "The court ruled that the forest must be protected.",
+      "en": "The court ruled that the forest must be protected."
      }
     },
     {
@@ -28214,7 +28222,7 @@
      },
      "body": [
       "Hey Lena! Sorry I've been so quiet. The signal up here is terrible, and I can only get online when someone drives down to the village. Anyway, I'm finally sitting in the one café with wifi, so here's the news.",
-      "First of all: I saw it! The glass frog! You know, the see-through one I kept going on about before I left. We'd been out four nights in a row and found loads of other frogs but not that one, and I was starting to think it was all made up. Then on Thursday, after a massive downpour, one of the guys from the reserve spotted a male sitting on the underside of a leaf right above the stream. We turned it over really carefully with a leaf, and honestly, you could see its heart beating. Its bones look green. I'm not even joking.",
+      "First of all: I saw it! The glass frog! You know, the see-through one I kept going on about before I left. We'd been out four nights in a row and found loads of other frogs but not that one, and I was starting to think it was all made up. Then on Thursday, after a massive downpour, one of the guys from the reserve spotted a male sitting on the underside of a leaf right above the stream. We turned the leaf over really carefully, and honestly, you could see its heart beating. Its bones look green. I'm not even joking.",
       "The best bit was that it was guarding eggs. The dads do that here, apparently, which I think is pretty cool. We took a couple of photos, counted the eggs and left it alone. I'll send you the pictures when I'm home, because the wifi here can't handle anything bigger than a text.",
       "The other big thing is the court case. Everyone at the station talks about it all the time. A few years ago the country's top court said mining companies couldn't dig in this forest because nature has rights here, like actually in the constitution. The rangers say there are still mining permits all over the region, though, so they're a bit nervous. One of them told me that if the mines came back, the streams would fill with mud and the frogs would be gone in a few years. Pretty scary.",
       "Apart from that, life is basically rice, beans, rain and mosquitoes. My boots haven't been dry since I got here. But I love it. I'm learning so much, and the people are lovely.",
@@ -28690,12 +28698,13 @@
     {
      "type": "cloze",
      "id": "l5u10-d7",
-     "t": "We ___ discovered that the permit had expired.",
-     "en": "We have discovered that the permit had expired.",
+     "t": "Formal: We ___ that the permit had expired.",
+     "en": "Formal: We discovered that the permit had expired.",
      "answers": [
       [
-       "have",
-       "had"
+       "discovered",
+       "learned",
+       "learnt"
       ]
      ],
      "g": "g5.register"

@@ -5,7 +5,7 @@
  "cefr": "B1",
  "framework": 1,
  "reviewed": false,
- "about": "Italian level 4 of Language Animals (B1-type tasks: telling, explaining, giving reasons), in standard Italian, the same standard as it.json. It was adapted from the app's English master into natural Italian, not translated word for word, by an AI writer, and has not yet been read by a fluent speaker (reviewed: false). Choices to know about: finished events are told with the passato prossimo; the passato remoto is shown only for reading in unit 2, and how much it is used in speech differs by region. The congiuntivo is taught as the written norm after verbs of opinion and after è importante che, benché, affinché; in everyday speech the indicative often replaces it after verbs of opinion, and the grammar notes say so. Numbers use a decimal comma (1,5 metri) and the 24-hour clock (20:05); temperatures are in degrees Celsius. Some animals in the texts have no settled Italian common name; the file then uses a plain descriptive name and the scientific name where the master gives one. Unsure points: the choice of essere or avere with some verbs of movement (saltare, correre) depends on the sentence; 'guardaparco' and 'guardia forestale' are both used for a park ranger; several technical words (ovatura, volta arborea, epifita) are the terms used by naturalists and may be new to general readers.",
+ "about": "Italian level 4 of Language Animals (B1-type tasks: telling, explaining, giving reasons), in standard Italian, the same standard as it.json. It was adapted from the app's English master into natural Italian, not translated word for word, by an AI writer, and has not yet been read by a fluent speaker (reviewed: false). Choices to know about: finished events are told with the passato prossimo; the passato remoto is shown only for reading in unit 2, and how much it is used in speech differs by region. The congiuntivo is taught as the written norm after verbs of opinion and after è importante che, benché, affinché; in everyday speech the indicative often replaces it after verbs of opinion, and the grammar notes say so. Numbers use a decimal comma (1,5 metri) and the 24-hour clock (20:05); temperatures are in degrees Celsius. Some animals in the texts have no settled Italian common name; the file then uses a plain descriptive Italian name of its own (no scientific names are added). Unsure points: the choice of essere or avere with some verbs of movement (saltare, correre) depends on the sentence; 'guardaparco' and 'guardia forestale' are both used for a park ranger; several technical words (ovatura, volta arborea, epifita) are the terms used by naturalists and may be new to general readers.",
  "src": [
   {
    "id": "evp",
@@ -5171,7 +5171,7 @@
       "Mei: Davvero? Mai?",
       "Grace: Be', mai no. C'è stata un po' di brina l'inverno in cui sei nata. Ma adesso mi sembra molto meno frequente. E le estati mi sono sembrate più lunghe: il caldo comincia prima e finisce più tardi.",
       "Mei: Come fai a sapere che non è solo un tuo ricordo? La mia insegnante dice che i ricordi possono ingannarci.",
-      "Grace: La tua insegnante ha ragione. Mi ricordo gli inverni freddi perché erano speciali. Per questo tuo nonno teneva un quaderno. Per trent'anni ha scritto le precipitazioni e la temperatura ogni mattina. È ancora nell'armadio.",
+      "Grace: La tua insegnante ha ragione. Mi ricordo gli inverni freddi perché erano speciali. Per questo tuo nonno teneva un quaderno. Per trent'anni ha annotato le precipitazioni e la temperatura ogni mattina. È ancora nell'armadio.",
       "Mei: Ma questi sono dati veri! Posso prenderlo in prestito?",
       "Grace: Certo. Confrontalo con i dati della stazione meteorologica in città. Lì misurano la temperatura dagli anni Cinquanta, credo. Così saprai se ho ragione.",
       "Mei: Ultimamente hai visto dei koala?",
@@ -5343,7 +5343,7 @@
        "en": "for thirty years"
       },
       {
-       "a": "ha scritto",
+       "a": "ha annotato",
        "en": "wrote down"
       },
       {
@@ -7395,7 +7395,7 @@
     {
      "type": "listen",
      "id": "l4u02-d36",
-     "t": "Mio nonno ha scritto le precipitazioni e la temperatura ogni mattina per trent'anni.",
+     "t": "Mio nonno ha annotato le precipitazioni e la temperatura ogni mattina per trent'anni.",
      "en": "My grandfather wrote down the rainfall and the temperature every morning for thirty years.",
      "q": {
       "en": "How long did he keep his notes?",
@@ -7632,7 +7632,7 @@
      },
      "explain": {
       "en": "When something really may happen, English uses 'if' + present, and 'will' (or 'can', 'must', an order) in the other half: If the sea is calm, we will land. The 'if' part can come first or second. For general truths both halves are in the present: If the wind blows from the south, the sea gets rough. After 'when', 'as soon as', 'until', 'before', 'after' and 'unless' (= if not), English also uses the present for a future time: We'll leave as soon as the rain stops (not 'will stop'). Other languages differ here: some use the future after 'when', some a special form; see the note for your language.",
-      "t": "Per una condizione reale, che può davvero verificarsi, si usa se + presente oppure se + futuro, e nell'altra parte il presente, il futuro o l'imperativo: «Se il mare è mosso, restiamo in porto», «Se domani il mare sarà mosso, rimanderemo la gita», «Se sei in mare, rientra prima delle due». Per una cosa sempre vera si usa il presente nelle due parti: «Se c'è l'alta marea, il sentiero si allaga». A differenza dell'inglese, dopo quando, appena (non appena) e finché (non) l'italiano usa di solito il futuro quando si parla del futuro: «Quando sbarcheremo, conteremo gli uccelli», «Ti chiamerò appena arriveremo»; nel parlato si sente spesso anche il presente. Finché non vuol dire «fino al momento in cui»: «Aspetteremo finché il vento non calerà». Per l'inglese «unless» si usa a meno che (non) + congiuntivo («Non salperemo a meno che il mare non sia calmo») oppure, più semplicemente, se ... non («Non salperemo se il mare non è calmo»). Il non dopo a meno che e finché non rende negativa la frase. Nel caso (che) + congiuntivo vuol dire «in case»: «Porta l'impermeabile nel caso piova»."
+      "t": "Per una condizione reale, che può davvero verificarsi, si usa se + presente oppure se + futuro, e nell'altra parte il presente, il futuro o l'imperativo: «Se il mare è mosso, restiamo in porto», «Se domani il mare sarà mosso, rimanderemo la gita», «Se sei in mare, rientra prima delle due». Per una cosa sempre vera si usa il presente nelle due parti: «Se c'è l'alta marea, il sentiero si allaga». A differenza dell'inglese, dopo quando, appena (non appena) e finché (non) l'italiano usa di solito il futuro quando si parla del futuro: «Quando sbarcheremo, conteremo gli uccelli», «Ti chiamerò appena arriveremo»; nel parlato si sente spesso anche il presente. Finché non vuol dire «fino al momento in cui»: «Aspetteremo finché il vento non calerà». Per l'inglese «unless» si usa a meno che (non) + congiuntivo («Non salperemo a meno che il mare non sia calmo») oppure, più semplicemente, se ... non («Non salperemo se il mare non è calmo»). Il non dopo a meno che e dopo finché è solo espletivo: non rende negativa la frase. Nel caso (che) + congiuntivo vuol dire «in case»: «Porta l'impermeabile nel caso piova»."
      },
      "langNote": {
       "en": "Real conditions take se + present or se + future (both are correct; the future is a little more formal and more exact about time). After quando, appena and finché (non) Italian normally uses the future for future time, where English uses the present. 'Unless' is a meno che (non) + congiuntivo, or se ... non + indicative; the non after a meno che and finché does not make the sentence negative. 'In case' is nel caso (che) + congiuntivo.",
@@ -13975,7 +13975,7 @@
      "type": "cloze",
      "id": "l4u04-d5",
      "t": "Vogliamo che il comune ___ (spiegare) le regole con chiarezza.",
-     "en": "I'd like the council to explain the rules clearly.",
+     "en": "We want the council to explain the rules clearly.",
      "answers": [
       [
        "spieghi"
@@ -14497,7 +14497,7 @@
      "type": "dictation",
      "id": "l4u04-d34",
      "t": "È fondamentale che nessuna barca porti ratti sull'isola.",
-     "en": "It is essential that every boat is checked for rats.",
+     "en": "It is essential that no boat brings rats to the island.",
      "accept": [
       "È fondamentale che nessuna barca porti ratti sull'isola."
      ]
@@ -14836,7 +14836,7 @@
       "pres.1s": "cerco cibo",
       "pres.3s": "cerca cibo",
       "aux": "avere",
-      "pp": "cercato",
+      "pp": "cercato cibo",
       "ger": "cercando cibo"
      },
      "ex": {
@@ -16260,7 +16260,7 @@
       "Il pipistrello bianco dell'Honduras è uno dei pochi mammiferi che si costruiscono un riparo. È un pipistrello minuscolo, con un pelo bianco e soffice e il naso e le orecchie di un giallo arancio acceso. Vive nella foresta pluviale di pianura in Honduras, Nicaragua, Costa Rica e Panama occidentale, dal livello del mare fino a circa 700 metri.",
       "Il pipistrello che costruisce la tenda sceglie una foglia grande, di solito di eliconia, e la taglia lungo i due lati della nervatura centrale. Le due metà della foglia allora si piegano verso il basso e formano un tetto. Durante il giorno un piccolo gruppo di pipistrelli resta appeso lì sotto.",
       "Anche la sua dieta è insolita. La maggior parte dei pipistrelli che vivono nelle foreste pluviali mangia insetti o un misto di cibi, ma questo pipistrello mangia soprattutto fichi. Gli animali che mangiano frutta portano i semi lontano dalla pianta madre, quindi i pipistrelli frugivori possono aiutare una foresta ad allargarsi e a crescere.",
-      "Il pipistrello bianco dell'Honduras è classificato come «quasi minacciato». Il suo problema principale è la perdita della foresta in cui vive, che viene abbattuta per fare spazio a campi, strade e città. Gli scienziati non hanno indicato il cambiamento climatico come una minaccia principale. C'è anche una buona notizia: in Honduras i pipistrelli sono stati trovati di recente a Warunta, una foresta che il popolo miskito cura da generazioni e che ha chiesto di proteggere come riserva indigena."
+      "Il pipistrello bianco dell'Honduras è classificato come «quasi minacciato». Il suo problema principale è la perdita della foresta in cui vive, che viene abbattuta per fare spazio a campi, strade e città. Gli scienziati non hanno indicato il cambiamento climatico come una minaccia principale. C'è anche una buona notizia: in Honduras i pipistrelli sono stati trovati di recente a Warunta, una foresta che il popolo miskito cura da generazioni e che lo stesso popolo ha chiesto di proteggere come riserva indigena."
      ],
      "gloss": [
       {
@@ -17433,7 +17433,7 @@
      "type": "cloze",
      "id": "l4u05-d4",
      "t": "È un pipistrello ___ orecchie sono gialle.",
-     "en": "It is a bat whose nose and ears are yellow.",
+     "en": "It is a bat whose ears are yellow.",
      "answers": [
       [
        "le cui"
@@ -19250,7 +19250,7 @@
       "pres.1s": "faccio un'escursione",
       "pres.3s": "fa un'escursione",
       "aux": "avere",
-      "pp": "fatto",
+      "pp": "fatto un'escursione",
       "ger": "facendo un'escursione"
      },
      "ex": {
@@ -20163,7 +20163,7 @@
      "body": [
       "Prima di partire per un trekking, vale la pena di imparare a leggere bene una carta. Una buona carta escursionistica può dirti molto di più del percorso del sentiero.",
       "Prima di tutto, guarda la scala. Su una carta in scala uno a cinquantamila, un centimetro sulla carta corrisponde a 500 metri sul terreno. Questo ti aiuta a calcolare quanta strada devi fare. Ma in montagna la distanza è solo metà della storia.",
-      "Poi guarda le curve di livello. Ogni curva unisce punti che si trovano alla stessa altezza. Quando le curve sono lontane l'una dall'altra, il terreno è abbastanza pianeggiante. Quando sono molto vicine, il pendio è ripido, e la camminata durerà molto più di quanto fa pensare la distanza. Se le curve quasi si toccano, probabilmente stai guardando una parete di roccia.",
+      "Poi guarda le curve di livello. Ogni curva unisce punti che si trovano alla stessa altezza. Quando le curve sono lontane l'una dall'altra, il terreno è abbastanza pianeggiante. Quando sono molto vicine, il pendio è ripido, e la camminata durerà molto più di quanto faccia pensare la distanza. Se le curve quasi si toccano, probabilmente stai guardando una parete di roccia.",
       "Poi controlla la legenda, il piccolo riquadro che spiega i simboli. Mostra quali linee sono strade e quali sentieri, e come la carta indica foreste, fiumi, ponti e villaggi.",
       "Infine, trova il nord. Se hai una bussola, gira la carta finché il suo nord coincide con quello della bussola. Adesso la carta e il paesaggio sono orientati nello stesso modo, e puoi riconoscere la cresta, il fiume e la valle davanti a te.",
       "Una carta non può dirti tutto. Non può mostrare il tempo di oggi, una frana recente o un ponte portato via dalla piena. Per questo è prudente chiedere alla gente del posto prima di partire."
@@ -20282,7 +20282,7 @@
        "en": "will take"
       },
       {
-       "a": "di quanto fa pensare",
+       "a": "di quanto faccia pensare",
        "en": "than ... suggests"
       },
       {
@@ -26557,7 +26557,7 @@
       "Lucia: Le dà fastidio averli nella sua fattoria?",
       "Joao: Per niente. Non mangiano il cacao, mangiano foglie. Anzi, sinceramente mi affascinano. Li osservo da anni e imparo ancora qualcosa di nuovo.",
       "Lucia: Che cosa la preoccupa di più?",
-      "Joao: I prezzi e il fuoco. Quando i prezzi del cacao sono bassi, alcuni vicini abbattono gli alberi da ombra e al loro posto seminano pascolo per il bestiame. Così i bradipi perdono il loro passaggio. E in un anno molto secco un incendio può passare dal pascolo alla foresta.",
+      "Joao: I prezzi e il fuoco. Quando i prezzi del cacao sono bassi, alcuni vicini abbattono gli alberi da ombra e al loro posto seminano erba per il bestiame. Così i bradipi perdono il loro passaggio. E in un anno molto secco un incendio può passare dal pascolo alla foresta.",
       "Lucia: Dev'essere frustrante.",
       "Joao: Lo è. Ma li capisco. Tutti hanno bisogno di un reddito. Vorrei solo che la gente potesse guadagnare abbastanza senza abbattere la foresta."
      ],
@@ -27002,11 +27002,11 @@
       "Felipe: L'ho sentito. Sinceramente, io ne sono un po' contento. Mia madre passa due ore al giorno sulla vecchia strada sterrata per andare al lavoro.",
       "Beatriz: Lo capisco, ma a me preoccupa molto. La foresta è già piccola. Se costruiscono una strada nel mezzo, sarà tagliata in due frammenti.",
       "Felipe: Agli animali importa davvero? Non possono semplicemente attraversare la strada?",
-      "Beatriz: Alcuni sì. Ma i bradipi si muovono molto lentamente e scendono a terra quasi mai. Un bradipo che prova ad attraversare una strada trafficata rischia molto di essere investito.",
+      "Beatriz: Alcuni sì. Ma i bradipi si muovono molto lentamente e non scendono quasi mai a terra. Un bradipo che prova ad attraversare una strada trafficata rischia molto di essere investito.",
       "Felipe: Non lo sapevo. Allora che cosa vuoi? Nessuna strada?",
       "Beatriz: Non per forza. Anche le persone mi stanno a cuore. Ma preferirei una strada che giri intorno alla foresta, anche se è un po' più lunga. Oppure potrebbero costruire dei ponti di corda sopra la strada, così gli animali possono attraversare passando dalle chiome.",
       "Felipe: Sembra costoso.",
-      "Beatriz: Forse. Ma anche una foresta isolata in due pezzi costa. Solo che il conto non lo vedi subito.",
+      "Beatriz: Forse. Ma anche una foresta divisa in due pezzi costa. Solo che il conto non lo vedi subito.",
       "Felipe: Va bene, mi hai convinto un po'. Nessuno dei due vuole che la foresta sia distrutta, e nessuno dei due vuole che mia madre resti bloccata su quella strada per sempre.",
       "Beatriz: Allora scriviamo insieme al comune e chiediamogli di confrontare i due percorsi."
      ],
@@ -27132,7 +27132,7 @@
        "en": "slowly"
       },
       {
-       "a": "scendono a terra",
+       "a": "scendono quasi mai a terra",
        "en": "come down to the ground"
       },
       {
@@ -27216,8 +27216,8 @@
        "en": "maybe"
       },
       {
-       "a": "isolata",
-       "en": "isolated"
+       "a": "divisa",
+       "en": "split"
       },
       {
        "a": "pezzi",
@@ -27423,7 +27423,7 @@
      },
      "body": [
       "Il bradipo dalla criniera settentrionale vive solo nella Foresta Atlantica del Brasile nordorientale, negli stati di Bahia e Sergipe. Come gli altri bradipi tridattili, passa quasi tutta la vita sugli alberi, muovendosi lentamente e nutrendosi di foglie. Il suo nome viene dal pelo lungo e scuro che ha intorno al collo e alle spalle.",
-      "Un tempo la Foresta Atlantica era immensa, ma negli ultimi cinquecento anni gran parte è stata abbattuta per fare spazio a fattorie, pascoli, città e strade. Quello che resta è spesso diviso in frammenti. Per un animale che scende a terra quasi mai, un tratto di terreno aperto può essere difficile da attraversare quanto un fiume.",
+      "Un tempo la Foresta Atlantica era immensa, ma negli ultimi cinquecento anni gran parte è stata abbattuta per fare spazio a fattorie, pascoli, città e strade. Quello che resta è spesso diviso in frammenti. Per un animale che non scende quasi mai a terra, un tratto di terreno aperto può essere difficile da attraversare quanto un fiume.",
       "Nel 2025 la Lista Rossa dell'IUCN ha spostato il bradipo dalla criniera settentrionale dalla categoria «vulnerabile» a quella «in pericolo». Il motivo principale è la continua perdita e frammentazione del suo habitat. Il cambiamento climatico aggiunge un'altra preoccupazione: gli scienziati hanno avvertito che un clima più caldo potrebbe rendere alcune zone di foresta meno adatte a lui.",
       "Ci sono anche notizie migliori. Il bradipo si trova in aree protette come la Riserva biologica di Una, a Bahia, e vive anche nelle cabrucas, piantagioni di cacao dove la coltura cresce sotto alberi autoctoni. Uno studio pubblicato sul Journal of Mammalogy ha indicato che lasciare ricrescere la foresta in modo naturale sui vecchi terreni agricoli potrebbe aiutare la specie anche mentre il clima cambia. Gli agricoltori che tengono i loro alberi da ombra lo stanno già aiutando."
      ],
@@ -27561,7 +27561,7 @@
        "en": "broken"
       },
       {
-       "a": "scende a terra",
+       "a": "scende quasi mai a terra",
        "en": "comes down to the ground"
       },
       {
@@ -27853,7 +27853,7 @@
        },
        "where": 1,
        "options": [
-        "Scende a terra quasi mai.",
+        "Non scende quasi mai a terra.",
         "Non vede lontano.",
         "Ha paura del sole."
        ],
@@ -27936,7 +27936,7 @@
       "vi preoccupano gli incendi della stagione secca? Vi interessa guadagnare di più con il vostro cacao senza abbattere gli alberi da ombra? Allora questo laboratorio fa per voi.",
       "La nostra cooperativa organizza un laboratorio gratuito sabato 12 ottobre, nella scuola del villaggio, dalle 9 alle 13. Il pranzo è compreso.",
       "La mattina un esperto forestale spiegherà come gli agricoltori possono proteggere se stessi e i loro vicini dagli incendi, e come piantare alberi autoctoni a crescita rapida sui vecchi pascoli. Portate le vostre domande: nessuna è troppo piccola.",
-      "Dopo la pausa, due agricoltrici e agricoltori della zona racconteranno la loro esperienza. Una vende al mercato in città il cioccolato fatto con il suo cacao coltivato all'ombra, e ne ricava un prezzo migliore. L'altro ha piantato un corridoio ecologico di alberi che collega la sua fattoria con la foresta, e ci dirà se è servito a qualcosa.",
+      "Dopo la pausa, un'agricoltrice e un agricoltore della zona racconteranno la loro esperienza. Una vende al mercato in città il cioccolato fatto con il suo cacao coltivato all'ombra, e ne ricava un prezzo migliore. L'altro ha piantato un corridoio ecologico di alberi che collega la sua fattoria con la foresta, e ci dirà se è servito a qualcosa.",
       "Sappiamo che molti di voi si sentono frustrati. I prezzi cambiano, e il tempo sembra ogni anno meno prevedibile. Non possiamo risolvere questi problemi da soli, ma possiamo aiutarci a vicenda.",
       "Se volete venire, ditelo a Ines al negozio entro il 5 ottobre, così possiamo preparare abbastanza cibo.",
       "Speriamo di vedervi numerosi.",
@@ -28072,8 +28072,8 @@
        "en": "break"
       },
       {
-       "a": "agricoltrici e agricoltori",
-       "en": "farmers (women and men)"
+       "a": "un'agricoltrice e un agricoltore",
+       "en": "a woman farmer and a man farmer"
       },
       {
        "a": "zona",
@@ -29161,7 +29161,7 @@
      },
      "explain": {
       "en": "Many words are built from a root and small added parts. In English a prefix at the start can change the meaning (un- or in- for 'not': uncommon, inaccurate; re- for 'again': repeat, replant). A suffix at the end often changes the word class: -tion and -ment make nouns (observe, observation; measure, measurement), -ness makes nouns from adjectives (dark, darkness), -able and -ful make adjectives (rely, reliable; care, careful), and -ly makes adverbs (careful, carefully). Words that look alike in two languages and have the same meaning are cognates; words that look alike but mean something different are false friends. In science words, many cognates are shared across European languages, which helps; false friends need care. Your language has its own endings and its own false friends with English; see the note.",
-      "t": "In italiano molte parole si costruiscono con dei suffissi. Da un verbo si ottiene un nome in -zione (osservare → osservazione, misurare → misurazione, ripetere → ripetizione) o in -mento (cambiare → cambiamento). Da un aggettivo si ottiene un nome in -tà (affidabile → affidabilità, profondo → profondità, raro → rarità). Gli aggettivi in -oso indicano che qualcosa ha molto di una cosa (pericolo → pericoloso, fango → fangoso), e quelli in -abile o -ibile indicano che una cosa si può fare (misurare → misurabile, prevedere → prevedibile). Gli avverbi si formano aggiungendo -mente al femminile dell'aggettivo (attenta → attentamente, esatta → esattamente); gli aggettivi in -le e -re perdono la -e (probabile → probabilmente, regolare → regolarmente). Il prefisso in- (im- davanti a p e b) dà il contrario: preciso → impreciso, aspettato → inaspettato, prevedibile → imprevedibile. I suffissi -ino e -etto rimpiccioliscono (rana → ranocchietta, sasso → sassolino), -one ingrandisce (sasso → sassone, masso grande). Attenzione: non tutte le parole simili all'inglese hanno lo stesso significato. Questi sono falsi amici: attualmente = currently (non actually), eventualmente = if needed (non eventually), sensibile = sensitive (non sensible), argomento = topic, parenti = relatives, morbido = soft, fattoria = farm, libreria = bookshop, camera = room. E «plot» nei censimenti non si traduce con «complotto» ma con riquadro o area di saggio."
+      "t": "In italiano molte parole si costruiscono con dei suffissi. Da un verbo si ottiene un nome in -zione (osservare → osservazione, misurare → misurazione, ripetere → ripetizione) o in -mento (cambiare → cambiamento). Da un aggettivo si ottiene un nome in -tà (affidabile → affidabilità, profondo → profondità, raro → rarità). Gli aggettivi in -oso indicano che qualcosa ha molto di una cosa (pericolo → pericoloso, fango → fangoso), e quelli in -abile o -ibile indicano che una cosa si può fare (misurare → misurabile, prevedere → prevedibile). Gli avverbi si formano aggiungendo -mente al femminile dell'aggettivo (attenta → attentamente, esatta → esattamente); gli aggettivi in -le e -re perdono la -e (probabile → probabilmente, regolare → regolarmente). Il prefisso in- (im- davanti a p e b) dà il contrario: preciso → impreciso, aspettato → inaspettato, prevedibile → imprevedibile. I suffissi -ino e -etto rimpiccioliscono (casa → casetta, sasso → sassolino), -one ingrandisce (libro → librone, naso → nasone). Attenzione: non tutte le parole simili all'inglese hanno lo stesso significato. Questi sono falsi amici: attualmente = currently (non actually), eventualmente = if needed (non eventually), sensibile = sensitive (non sensible), argomento = topic, parenti = relatives, morbido = soft, fattoria = farm, libreria = bookshop, camera = room. E «plot» nei censimenti non si traduce con «complotto» ma con riquadro o area di saggio."
      },
      "langNote": {
       "en": "Italian builds nouns with -zione and -mento from verbs (osservazione, cambiamento) and -tà from adjectives (affidabilità, profondità); adjectives with -oso (pericoloso) and -abile / -ibile (misurabile, prevedibile); adverbs with -mente added to the feminine adjective (attentamente), with -le / -re adjectives dropping the -e (probabilmente). In- / im- gives the opposite (impreciso, inaspettato). -ino and -etto make things small, -one big. False friends include attualmente (currently), eventualmente (if needed), sensibile (sensitive), argomento (topic), parenti (relatives), fattoria (farm), libreria (bookshop) and camera (room).",
@@ -32223,7 +32223,7 @@
        9
       ]
      ],
-     "en": "We counted several calls but saw no frogs."
+     "en": "We heard several calls but saw no frogs."
     },
     {
      "type": "reorder",
@@ -35281,10 +35281,10 @@
      },
      "body": [
       "Cara classe 9B,",
-      "grazie per la vostra lettera e per le vostre ottime domande sul nostro progetto nell'isola. Ecco le mie risposte.",
+      "grazie per la vostra lettera e per le vostre ottime domande sul nostro progetto sull'isola. Ecco le mie risposte.",
       "Mi avete chiesto perché non lasciamo semplicemente in pace l'isola, adesso che le capre e i conigli non ci sono più. È una domanda giusta. Tuttavia alcune piante autoctone erano diventate così rare che non potevano tornare da sole. Quindi continuiamo a coltivare piantine in un vivaio e a piantarle dove il terreno è abbastanza profondo.",
       "Mi avete anche chiesto se adesso i boa sono al sicuro. Sono molto più al sicuro di prima, ma non del tutto. Anche se la popolazione è cresciuta, tutti i boa vivono su due piccole isole. Una lunga siccità o una brutta tempesta potrebbero colpire una grande parte della popolazione in una volta sola. Per questo il monitoraggio è così importante.",
-      "Diversi di voi volevano sapere se potevate venire in visita. Mi dispiace, ma l'isola è una riserva naturale con regole severe, e può sbarcare solo una piccola squadra. Questo serve a tenere lontani gli animali nocivi come i ratti. Nonostante questo, potete aiutare da casa, per esempio leggendo sulle specie invasive e spiegando agli altri perché sono importanti.",
+      "Diversi di voi volevano sapere se potevate venire in visita. Mi dispiace, ma l'isola è una riserva naturale con regole severe, e può sbarcare solo una piccola squadra. Questo serve a tenere lontani gli animali nocivi come i ratti. Nonostante questo, potete aiutare da casa, per esempio informandovi sulle specie invasive e spiegando agli altri perché sono importanti.",
       "Infine Maya mi ha chiesto qual è il mio animale preferito sull'isola. Non può che essere il boa, naturalmente. Guardarne uno che cambia lentamente colore la sera è una cosa che non dimenticherò mai.",
       "Cari saluti dalla stazione di ricerca,",
       "Hana, guardiana"
@@ -35535,8 +35535,8 @@
        "en": "from home"
       },
       {
-       "a": "leggendo",
-       "en": "by reading"
+       "a": "informandovi",
+       "en": "by finding out"
       },
       {
        "a": "specie invasive",
@@ -35607,8 +35607,8 @@
        "en": "our"
       },
       {
-       "a": "nell'",
-       "en": "in the"
+       "a": "sull'",
+       "en": "on the"
       },
       {
        "a": "mie",

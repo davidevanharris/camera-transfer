@@ -1,0 +1,1263 @@
+{
+ "version": 1,
+ "reviewed": false,
+ "language": {
+  "code": "vi",
+  "en": "Vietnamese",
+  "own": "Tiếng Việt",
+  "dir": "ltr",
+  "voices": [
+   "vi-VN",
+   "vi"
+  ]
+ },
+ "about": "Language Animals content, Vietnamese (tiếng Việt, northern standard as spoken in Hà Nội, the way a parent talks to a 5-10 year old). 't' is the Vietnamese text in the Latin alphabet with every tone mark and vowel mark (there is no 'tr', as the script is already Latin). 'en' is the English. 'say' is a plain sound guide for an English-speaking grown-up, one guide syllable for each Vietnamese syllable, separated by spaces; Vietnamese has tones instead of stress, so there are no capitals except inside foreign place names, and the tones are only shown by the marks in 't'. Read the guide this way: 'ah' as in father, 'aw' as in saw, 'oh' as in go, 'oo' as in moon, 'ee' as in see, 'eh' as in bed, 'ay' as in day, 'igh' as in high, 'ow' as in cow, 'oy' as in boy, 'uh' as in cup, 'er' and 'ur' as in her and fur with no r sound (er = ơ, ur = ư), 'ng' as in sing (also at the start of a word), 'ny' as in canyon, 'kh' = the throaty ch in Scottish loch, 'z' for Vietnamese d, gi and r (northern), 'ch' for both ch and tr, 't' for both t and th, 'd' for đ. Icons and ids are the same in every language file. Vietnamese has no articles, no plurals, no gender and no verb endings, so nothing changes with the animal: no 'g', 'tf' or other agreement fields are needed, and every word drops into every phrase exactly as stored in 't'. Classifiers: a Vietnamese noun normally comes with its classifier (con for animals, cái / chiếc for things, đôi for a pair, and so on), and the classifier is part of 't' wherever a parent would say it when naming the thing. Every animal name starts with con (con ếch vàng Panama = the Panamanian golden frog); the koala mother with her joey is 'hai mẹ con gấu koala' (mother and child, two koalas) and has no single classifier. Clothes carry their classifier in 't' (chiếc mũ len = a woolly hat, đôi ủng = boots, a pair), and so do the body and nature words that take one (cái đầu, đôi mắt, chiếc lá, ngọn núi, hòn đá). Extra fields: 'mw' is the classifier used when the thing is counted (một con, hai đôi), and where 't' begins with that classifier, 'bare' / 'baresay' hold the noun without it. Any new sentence that puts a number or another word such as này (this) before a noun must use number + 'mw' + 'bare' (hai con ếch vàng Panama, ba chiếc lá), never number + 't' when 't' already starts with the classifier. Words with no 'mw' (mặt trời, mặt trăng, tuyết, sương mù, cầu vồng, biển, bầu trời, cái nóng, cái lạnh) are not counted. Colours are stored with màu (màu đỏ = red, the way a colour is named on its own); 'bare' / 'baresay' hold the plain adjective (đỏ) for use after a noun (con ếch đỏ). Actions are the plain verb (bay, nhảy, ngủ); the 'does' pattern puts đang (is ...ing) before it, so '{animal} đang {action}.' is right for every animal and every action. Wearing: Vietnamese uses a different verb for each kind of thing worn (đội for hats, mặc for coats, đi for boots and shoes, đeo for gloves, quàng for a scarf, che for holding up an umbrella), and no single verb fits all ten clothes words. So the plain 'wears' pattern is worded as a picture caption, '{animal} với {clothes}.' (the animal with its ...), which is grammatical and natural for every clothes word. Each clothes word also carries 'tw' / 'sayw', the whole wearing phrase with its own verb and no classifier (đang đội mũ len = is wearing a woolly hat), and the 'wears' phrase carries 'tw' ('{animal} {clothes}.'). When the app can, it should use the phrase's 'tw' and put the clothes word's 'tw' in place of {clothes}; otherwise it uses 't'. The 'here' pattern is correct for every animal, and the 'almost' pattern ('Đáp án là {word}.') is correct for every animal, noun, colour and number. 'avoid' lists words that must not be offered beside it as choices: không có gì (you're welcome) contains không (no). Pronouns: animals are called con, the neutral standard classifier, not the storybook chú or bạn (chú would make every animal male, and the koala mother is female); no sentence addresses the child with a pronoun, so the file needs no choice between con, em or bé. 'sure': false on an animal marks a name that is a plain description made up for this app because the animal has no established Vietnamese name found (the app shows its 'still being checked' mark); names without it use an established Vietnamese word (ếch thủy tinh, gấu trúc đỏ, rắn hổ mang chúa, dơi quạ, chim bói cá), but the whole file is still unreviewed by a native speaker. Foreign place names are kept in their usual spelling, or in their Sino-Vietnamese form where Vietnamese has one (Tần Lĩnh = Qinling, Trung Quốc = China). Numbers are the counting words. Phrase placeholders: {animal}, {clothes}, {action}, {word}; each is a whole token with spaces around it, and the app capitalises the first letter of a sentence that starts with an animal name.",
+ "animals": {
+  "glass-manduriacu": {
+   "t": "con ếch thủy tinh Manduriacu",
+   "en": "the Manduriacu glass frog",
+   "kind": "ếch thủy tinh",
+   "say": "kawn ayk twee ting man-doo-ree-AH-koo",
+   "mw": "con",
+   "bare": "ếch thủy tinh Manduriacu",
+   "baresay": "ayk twee ting man-doo-ree-AH-koo"
+  },
+  "glass-balionotus": {
+   "t": "con ếch thủy tinh Mindo",
+   "en": "the Mindo glass frog",
+   "kind": "ếch thủy tinh",
+   "say": "kawn ayk twee ting MEEN-doh",
+   "mw": "con",
+   "bare": "ếch thủy tinh Mindo",
+   "baresay": "ayk twee ting MEEN-doh"
+  },
+  "glass-nouns": {
+   "t": "con ếch thủy tinh Nouns",
+   "en": "the Nouns' glass frog",
+   "kind": "ếch thủy tinh",
+   "say": "kawn ayk twee ting nowns",
+   "mw": "con",
+   "bare": "ếch thủy tinh Nouns",
+   "baresay": "ayk twee ting nowns"
+  },
+  "glass-mashpi": {
+   "t": "con ếch thủy tinh Mashpi",
+   "en": "the Mashpi glass frog",
+   "kind": "ếch thủy tinh",
+   "say": "kawn ayk twee ting MASH-pee",
+   "mw": "con",
+   "bare": "ếch thủy tinh Mashpi",
+   "baresay": "ayk twee ting MASH-pee"
+  },
+  "sloth-pygmy": {
+   "t": "con lười lùn",
+   "en": "the pygmy sloth",
+   "kind": "lười",
+   "say": "kawn lur-uh-ee loon",
+   "mw": "con",
+   "bare": "lười lùn",
+   "baresay": "lur-uh-ee loon"
+  },
+  "sloth-maned": {
+   "t": "con lười bờm phương Bắc",
+   "en": "the northern maned sloth",
+   "kind": "lười",
+   "say": "kawn lur-uh-ee berm fur-ung bak",
+   "mw": "con",
+   "bare": "lười bờm phương Bắc",
+   "baresay": "lur-uh-ee berm fur-ung bak",
+   "sure": false
+  },
+  "sloth-southern-maned": {
+   "t": "con lười bờm phương Nam",
+   "en": "the southern maned sloth",
+   "kind": "lười",
+   "say": "kawn lur-uh-ee berm fur-ung nahm",
+   "mw": "con",
+   "bare": "lười bờm phương Nam",
+   "baresay": "lur-uh-ee berm fur-ung nahm",
+   "sure": false
+  },
+  "koala-nsw": {
+   "t": "con gấu koala vùng New South Wales",
+   "en": "the New South Wales koala",
+   "kind": "gấu koala",
+   "say": "kawn goh koh-AH-lah voong nyoo sowth waylz",
+   "mw": "con",
+   "bare": "gấu koala vùng New South Wales",
+   "baresay": "goh koh-AH-lah voong nyoo sowth waylz"
+  },
+  "koala-qld": {
+   "t": "con gấu koala vùng Queensland",
+   "en": "the Queensland koala",
+   "kind": "gấu koala",
+   "say": "kawn goh koh-AH-lah voong KWEENZ-land",
+   "mw": "con",
+   "bare": "gấu koala vùng Queensland",
+   "baresay": "goh koh-AH-lah voong KWEENZ-land"
+  },
+  "koala-vic": {
+   "t": "con gấu koala vùng Victoria",
+   "en": "the Victorian koala",
+   "kind": "gấu koala",
+   "say": "kawn goh koh-AH-lah voong vik-TOR-ee-ah",
+   "mw": "con",
+   "bare": "gấu koala vùng Victoria",
+   "baresay": "goh koh-AH-lah voong vik-TOR-ee-ah"
+  },
+  "koala-joey": {
+   "t": "hai mẹ con gấu koala",
+   "en": "the koala mother with her joey",
+   "kind": "gấu koala",
+   "say": "high meh kawn goh koh-AH-lah"
+  },
+  "panda-giant": {
+   "t": "con gấu trúc lớn",
+   "en": "the giant panda",
+   "kind": "gấu trúc",
+   "say": "kawn goh chook lern",
+   "mw": "con",
+   "bare": "gấu trúc lớn",
+   "baresay": "goh chook lern"
+  },
+  "panda-qinling": {
+   "t": "con gấu trúc Tần Lĩnh",
+   "en": "the Qinling panda",
+   "kind": "gấu trúc",
+   "say": "kawn goh chook tun ling",
+   "mw": "con",
+   "bare": "gấu trúc Tần Lĩnh",
+   "baresay": "goh chook tun ling"
+  },
+  "panda-red": {
+   "t": "con gấu trúc đỏ Himalaya",
+   "en": "the Himalayan red panda",
+   "kind": "gấu trúc đỏ",
+   "say": "kawn goh chook daw hee-mah-LAH-yah",
+   "mw": "con",
+   "bare": "gấu trúc đỏ Himalaya",
+   "baresay": "goh chook daw hee-mah-LAH-yah"
+  },
+  "panda-chinese-red": {
+   "t": "con gấu trúc đỏ Trung Quốc",
+   "en": "the Chinese red panda",
+   "kind": "gấu trúc đỏ",
+   "say": "kawn goh chook daw choong kwohk",
+   "mw": "con",
+   "bare": "gấu trúc đỏ Trung Quốc",
+   "baresay": "goh chook daw choong kwohk"
+  },
+  "capy-mara": {
+   "t": "con mara Patagonia",
+   "en": "the Patagonian mara",
+   "kind": "mara",
+   "say": "kawn MAH-rah pa-ta-GOH-nee-ah",
+   "mw": "con",
+   "bare": "mara Patagonia",
+   "baresay": "MAH-rah pa-ta-GOH-nee-ah",
+   "sure": false
+  },
+  "capy-guineapig": {
+   "t": "con chuột lang Santa Catarina",
+   "en": "Santa Catarina's guinea pig",
+   "kind": "chuột lang",
+   "say": "kawn choo-ut lahng SAN-tah ka-tah-REE-nah",
+   "mw": "con",
+   "bare": "chuột lang Santa Catarina",
+   "baresay": "choo-ut lahng SAN-tah ka-tah-REE-nah"
+  },
+  "bat-white": {
+   "t": "con dơi trắng Honduras",
+   "en": "the Honduran white bat",
+   "kind": "dơi",
+   "say": "kawn zer-ee chang hon-DOO-rahs",
+   "mw": "con",
+   "bare": "dơi trắng Honduras",
+   "baresay": "zer-ee chang hon-DOO-rahs"
+  },
+  "bat-flyingfox": {
+   "t": "con dơi quạ đầu xám",
+   "en": "the grey-headed flying fox",
+   "kind": "dơi quạ",
+   "say": "kawn zer-ee kwah doh sahm",
+   "mw": "con",
+   "bare": "dơi quạ đầu xám",
+   "baresay": "zer-ee kwah doh sahm"
+  },
+  "bat-painted": {
+   "t": "con dơi cánh màu cam",
+   "en": "the painted bat",
+   "kind": "dơi",
+   "say": "kawn zer-ee kaing mow kahm",
+   "mw": "con",
+   "bare": "dơi cánh màu cam",
+   "baresay": "zer-ee kaing mow kahm",
+   "sure": false
+  },
+  "bat-spectacled": {
+   "t": "con dơi quạ đeo kính",
+   "en": "the spectacled flying fox",
+   "kind": "dơi quạ",
+   "say": "kawn zer-ee kwah deh-aw king",
+   "mw": "con",
+   "bare": "dơi quạ đeo kính",
+   "baresay": "zer-ee kwah deh-aw king",
+   "sure": false
+  },
+  "snake-kingcobra": {
+   "t": "con rắn hổ mang chúa",
+   "en": "the king cobra",
+   "kind": "rắn",
+   "say": "kawn zan hoh mahng choo-uh",
+   "mw": "con",
+   "bare": "rắn hổ mang chúa",
+   "baresay": "zan hoh mahng choo-uh"
+  },
+  "snake-racer": {
+   "t": "con rắn đua Antigua",
+   "en": "the Antiguan racer snake",
+   "kind": "rắn",
+   "say": "kawn zan doo-uh an-TEE-gwah",
+   "mw": "con",
+   "bare": "rắn đua Antigua",
+   "baresay": "zan doo-uh an-TEE-gwah",
+   "sure": false
+  },
+  "snake-roundisland": {
+   "t": "con trăn đảo Round",
+   "en": "the Round Island boa",
+   "kind": "trăn",
+   "say": "kawn chan dow rownd",
+   "mw": "con",
+   "bare": "trăn đảo Round",
+   "baresay": "chan dow rownd",
+   "sure": false
+  },
+  "snake-sfgarter": {
+   "t": "con rắn sọc San Francisco",
+   "en": "the San Francisco garter snake",
+   "kind": "rắn",
+   "say": "kawn zan sawk san fran-SIS-koh",
+   "mw": "con",
+   "bare": "rắn sọc San Francisco",
+   "baresay": "zan sawk san fran-SIS-koh",
+   "sure": false
+  },
+  "golden": {
+   "t": "con ếch vàng Panama",
+   "en": "the Panamanian golden frog",
+   "kind": "ếch",
+   "say": "kawn ayk vahng pa-na-MAH",
+   "mw": "con",
+   "bare": "ếch vàng Panama",
+   "baresay": "ayk vahng pa-na-MAH"
+  },
+  "harlequin": {
+   "t": "con ếch hề nhiều màu",
+   "en": "the variable harlequin frog",
+   "kind": "ếch",
+   "say": "kawn ayk hay nyeh-oo mow",
+   "mw": "con",
+   "bare": "ếch hề nhiều màu",
+   "baresay": "ayk hay nyeh-oo mow",
+   "sure": false
+  },
+  "lemurleaf": {
+   "t": "con ếch lá vượn cáo",
+   "en": "the lemur leaf frog",
+   "kind": "ếch lá",
+   "say": "kawn ayk lah vur-un kow",
+   "mw": "con",
+   "bare": "ếch lá vượn cáo",
+   "baresay": "ayk lah vur-un kow",
+   "sure": false
+  },
+  "bluesided": {
+   "t": "con ếch lá sườn xanh",
+   "en": "the blue-sided leaf frog",
+   "kind": "ếch lá",
+   "say": "kawn ayk lah sur-un saing",
+   "mw": "con",
+   "bare": "ếch lá sườn xanh",
+   "baresay": "ayk lah sur-un saing",
+   "sure": false
+  },
+  "golfodulcean": {
+   "t": "con ếch độc Golfo Dulce",
+   "en": "the Golfo Dulce poison frog",
+   "kind": "ếch độc",
+   "say": "kawn ayk dohk GOL-foh DOOL-say",
+   "mw": "con",
+   "bare": "ếch độc Golfo Dulce",
+   "baresay": "ayk dohk GOL-foh DOOL-say",
+   "sure": false
+  },
+  "sihek": {
+   "t": "con chim bói cá Guam",
+   "en": "the Guam kingfisher",
+   "kind": "chim bói cá",
+   "say": "kawn cheem boy kah gwahm",
+   "mw": "con",
+   "bare": "chim bói cá Guam",
+   "baresay": "cheem boy kah gwahm"
+  },
+  "alala": {
+   "t": "con quạ Hawaii",
+   "en": "the Hawaiian crow",
+   "kind": "quạ",
+   "say": "kawn kwah hah-WY-ee",
+   "mw": "con",
+   "bare": "quạ Hawaii",
+   "baresay": "kwah hah-WY-ee"
+  }
+ },
+ "groups": [
+  {
+   "id": "weather",
+   "en": "Weather",
+   "t": "Thời tiết",
+   "say": "ter-ee tyet"
+  },
+  {
+   "id": "clothes",
+   "en": "Clothes",
+   "t": "Quần áo",
+   "say": "kwun ow"
+  },
+  {
+   "id": "actions",
+   "en": "Actions",
+   "t": "Hành động",
+   "say": "haing dohng"
+  },
+  {
+   "id": "colours",
+   "en": "Colours",
+   "t": "Màu sắc",
+   "say": "mow sak"
+  },
+  {
+   "id": "numbers",
+   "en": "Numbers",
+   "t": "Số đếm",
+   "say": "soh daym"
+  },
+  {
+   "id": "body",
+   "en": "Body",
+   "t": "Cơ thể",
+   "say": "ker tay"
+  },
+  {
+   "id": "nature",
+   "en": "Nature",
+   "t": "Thiên nhiên",
+   "say": "tyen nyen"
+  },
+  {
+   "id": "hello",
+   "en": "Hello",
+   "t": "Lời chào",
+   "say": "ler-ee chow"
+  }
+ ],
+ "words": [
+  {
+   "id": "sun",
+   "group": "weather",
+   "t": "mặt trời",
+   "en": "the sun",
+   "say": "mat cher-ee",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "moon",
+   "group": "weather",
+   "t": "mặt trăng",
+   "en": "the moon",
+   "say": "mat chang",
+   "icon": "wx:moon"
+  },
+  {
+   "id": "star",
+   "group": "weather",
+   "t": "ngôi sao",
+   "en": "the star",
+   "say": "ngoy sow",
+   "icon": "wx:star",
+   "mw": "ngôi",
+   "bare": "sao",
+   "baresay": "sow"
+  },
+  {
+   "id": "cloud",
+   "group": "weather",
+   "t": "đám mây",
+   "en": "the cloud",
+   "say": "dahm may",
+   "icon": "wx:cloud",
+   "mw": "đám",
+   "bare": "mây",
+   "baresay": "may"
+  },
+  {
+   "id": "rain",
+   "group": "weather",
+   "t": "mưa",
+   "en": "the rain",
+   "say": "mur-uh",
+   "icon": "wx:rain",
+   "mw": "cơn"
+  },
+  {
+   "id": "snow",
+   "group": "weather",
+   "t": "tuyết",
+   "en": "the snow",
+   "say": "twyet",
+   "icon": "wx:snow"
+  },
+  {
+   "id": "wind",
+   "group": "weather",
+   "t": "gió",
+   "en": "the wind",
+   "say": "zaw",
+   "icon": "wx:wind",
+   "mw": "cơn"
+  },
+  {
+   "id": "storm",
+   "group": "weather",
+   "t": "cơn bão",
+   "en": "the storm",
+   "say": "kern bow",
+   "icon": "wx:storm",
+   "mw": "cơn",
+   "bare": "bão",
+   "baresay": "bow"
+  },
+  {
+   "id": "fog",
+   "group": "weather",
+   "t": "sương mù",
+   "en": "the fog",
+   "say": "sur-ung moo",
+   "icon": "wx:fog"
+  },
+  {
+   "id": "rainbow",
+   "group": "weather",
+   "t": "cầu vồng",
+   "en": "the rainbow",
+   "say": "koh vohng",
+   "icon": "wx:rainbow"
+  },
+  {
+   "id": "heat",
+   "group": "weather",
+   "t": "cái nóng",
+   "en": "the heat",
+   "say": "kigh nawng",
+   "icon": "wx:hot"
+  },
+  {
+   "id": "coldness",
+   "group": "weather",
+   "t": "cái lạnh",
+   "en": "the cold",
+   "say": "kigh laing",
+   "icon": "wx:cold"
+  },
+  {
+   "id": "sunhat",
+   "group": "clothes",
+   "t": "chiếc mũ che nắng",
+   "en": "a sun hat",
+   "say": "chyek moo cheh nang",
+   "icon": "animal:golden:6",
+   "mw": "chiếc",
+   "bare": "mũ che nắng",
+   "baresay": "moo cheh nang",
+   "tw": "đang đội mũ che nắng",
+   "sayw": "dahng doy moo cheh nang"
+  },
+  {
+   "id": "leafumbrella",
+   "group": "clothes",
+   "t": "chiếc ô lá",
+   "en": "a leaf umbrella",
+   "say": "chyek oh lah",
+   "icon": "animal:glass-manduriacu:7",
+   "mw": "chiếc",
+   "bare": "ô lá",
+   "baresay": "oh lah",
+   "tw": "đang che ô lá",
+   "sayw": "dahng cheh oh lah"
+  },
+  {
+   "id": "scarf",
+   "group": "clothes",
+   "t": "chiếc khăn quàng cổ",
+   "en": "a scarf",
+   "say": "chyek khan kwahng koh",
+   "icon": "animal:panda-red:8",
+   "mw": "chiếc",
+   "bare": "khăn quàng cổ",
+   "baresay": "khan kwahng koh",
+   "tw": "đang quàng khăn",
+   "sayw": "dahng kwahng khan"
+  },
+  {
+   "id": "winterhat",
+   "group": "clothes",
+   "t": "chiếc mũ len",
+   "en": "a woolly hat",
+   "say": "chyek moo len",
+   "icon": "animal:panda-giant:8",
+   "mw": "chiếc",
+   "bare": "mũ len",
+   "baresay": "moo len",
+   "tw": "đang đội mũ len",
+   "sayw": "dahng doy moo len"
+  },
+  {
+   "id": "nightcap",
+   "group": "clothes",
+   "t": "chiếc mũ ngủ",
+   "en": "a nightcap",
+   "say": "chyek moo ngoo",
+   "icon": "animal:koala-nsw:9",
+   "mw": "chiếc",
+   "bare": "mũ ngủ",
+   "baresay": "moo ngoo",
+   "tw": "đang đội mũ ngủ",
+   "sayw": "dahng doy moo ngoo"
+  },
+  {
+   "id": "coat",
+   "group": "clothes",
+   "t": "chiếc áo khoác",
+   "en": "a coat",
+   "say": "chyek ow khwahk",
+   "icon": "pic:coat",
+   "mw": "chiếc",
+   "bare": "áo khoác",
+   "baresay": "ow khwahk",
+   "tw": "đang mặc áo khoác",
+   "sayw": "dahng mak ow khwahk"
+  },
+  {
+   "id": "raincoat",
+   "group": "clothes",
+   "t": "chiếc áo mưa",
+   "en": "a raincoat",
+   "say": "chyek ow mur-uh",
+   "icon": "pic:raincoat",
+   "mw": "chiếc",
+   "bare": "áo mưa",
+   "baresay": "ow mur-uh",
+   "tw": "đang mặc áo mưa",
+   "sayw": "dahng mak ow mur-uh"
+  },
+  {
+   "id": "boots",
+   "group": "clothes",
+   "t": "đôi ủng",
+   "en": "boots",
+   "say": "doy oong",
+   "icon": "pic:boots",
+   "mw": "đôi",
+   "bare": "ủng",
+   "baresay": "oong",
+   "tw": "đang đi ủng",
+   "sayw": "dahng dee oong"
+  },
+  {
+   "id": "gloves",
+   "group": "clothes",
+   "t": "đôi găng tay",
+   "en": "gloves",
+   "say": "doy gang tigh",
+   "icon": "pic:gloves",
+   "mw": "đôi",
+   "bare": "găng tay",
+   "baresay": "gang tigh",
+   "tw": "đang đeo găng tay",
+   "sayw": "dahng deh-aw gang tigh"
+  },
+  {
+   "id": "shoes",
+   "group": "clothes",
+   "t": "đôi giày",
+   "en": "shoes",
+   "say": "doy zigh",
+   "icon": "pic:shoes",
+   "mw": "đôi",
+   "bare": "giày",
+   "baresay": "zigh",
+   "tw": "đang đi giày",
+   "sayw": "dahng dee zigh"
+  },
+  {
+   "id": "walks",
+   "group": "actions",
+   "t": "đi bộ",
+   "en": "walks",
+   "say": "dee boh",
+   "icon": "animal:panda-giant:1"
+  },
+  {
+   "id": "hops",
+   "group": "actions",
+   "t": "nhảy",
+   "en": "hops",
+   "say": "nyigh",
+   "icon": "animal:glass-manduriacu:1"
+  },
+  {
+   "id": "eats",
+   "group": "actions",
+   "t": "ăn",
+   "en": "eats",
+   "say": "an",
+   "icon": "animal:panda-giant:3"
+  },
+  {
+   "id": "sleeps",
+   "group": "actions",
+   "t": "ngủ",
+   "en": "sleeps",
+   "say": "ngoo",
+   "icon": "animal:koala-nsw:5"
+  },
+  {
+   "id": "flies",
+   "group": "actions",
+   "t": "bay",
+   "en": "flies",
+   "say": "bigh",
+   "icon": "animal:alala:1"
+  },
+  {
+   "id": "hangs",
+   "group": "actions",
+   "t": "treo ngược",
+   "en": "hangs",
+   "say": "cheh-aw ngur-uk",
+   "icon": "animal:bat-flyingfox:4"
+  },
+  {
+   "id": "swims",
+   "group": "actions",
+   "t": "bơi",
+   "en": "swims",
+   "say": "ber-ee",
+   "icon": "animal:sloth-pygmy:4"
+  },
+  {
+   "id": "climbs",
+   "group": "actions",
+   "t": "leo trèo",
+   "en": "climbs",
+   "say": "leh-aw cheh-aw",
+   "icon": "animal:koala-qld:1"
+  },
+  {
+   "id": "runs",
+   "group": "actions",
+   "t": "chạy",
+   "en": "runs",
+   "say": "chigh",
+   "icon": "animal:capy-mara:1"
+  },
+  {
+   "id": "slithers",
+   "group": "actions",
+   "t": "trườn",
+   "en": "slithers",
+   "say": "chur-un",
+   "icon": "animal:snake-racer:1"
+  },
+  {
+   "id": "red",
+   "group": "colours",
+   "t": "màu đỏ",
+   "en": "red",
+   "say": "mow daw",
+   "icon": "swatch:#d93a3a",
+   "bare": "đỏ",
+   "baresay": "daw"
+  },
+  {
+   "id": "blue",
+   "group": "colours",
+   "t": "màu xanh dương",
+   "en": "blue",
+   "say": "mow saing zur-ung",
+   "icon": "swatch:#2f6fdb",
+   "bare": "xanh dương",
+   "baresay": "saing zur-ung"
+  },
+  {
+   "id": "green",
+   "group": "colours",
+   "t": "màu xanh lá cây",
+   "en": "green",
+   "say": "mow saing lah kay",
+   "icon": "swatch:#2e9e4f",
+   "bare": "xanh lá cây",
+   "baresay": "saing lah kay"
+  },
+  {
+   "id": "yellow",
+   "group": "colours",
+   "t": "màu vàng",
+   "en": "yellow",
+   "say": "mow vahng",
+   "icon": "swatch:#f2cf2e",
+   "bare": "vàng",
+   "baresay": "vahng"
+  },
+  {
+   "id": "orange",
+   "group": "colours",
+   "t": "màu cam",
+   "en": "orange",
+   "say": "mow kahm",
+   "icon": "swatch:#f08a24",
+   "bare": "cam",
+   "baresay": "kahm"
+  },
+  {
+   "id": "pink",
+   "group": "colours",
+   "t": "màu hồng",
+   "en": "pink",
+   "say": "mow hohng",
+   "icon": "swatch:#f48fb1",
+   "bare": "hồng",
+   "baresay": "hohng"
+  },
+  {
+   "id": "purple",
+   "group": "colours",
+   "t": "màu tím",
+   "en": "purple",
+   "say": "mow teem",
+   "icon": "swatch:#8e44ad",
+   "bare": "tím",
+   "baresay": "teem"
+  },
+  {
+   "id": "brown",
+   "group": "colours",
+   "t": "màu nâu",
+   "en": "brown",
+   "say": "mow noh",
+   "icon": "swatch:#7a4a2b",
+   "bare": "nâu",
+   "baresay": "noh"
+  },
+  {
+   "id": "black",
+   "group": "colours",
+   "t": "màu đen",
+   "en": "black",
+   "say": "mow den",
+   "icon": "swatch:#1b1b1b",
+   "bare": "đen",
+   "baresay": "den"
+  },
+  {
+   "id": "white",
+   "group": "colours",
+   "t": "màu trắng",
+   "en": "white",
+   "say": "mow chang",
+   "icon": "swatch:#ffffff",
+   "bare": "trắng",
+   "baresay": "chang"
+  },
+  {
+   "id": "grey",
+   "group": "colours",
+   "t": "màu xám",
+   "en": "grey",
+   "say": "mow sahm",
+   "icon": "swatch:#8d8d93",
+   "bare": "xám",
+   "baresay": "sahm"
+  },
+  {
+   "id": "gold",
+   "group": "colours",
+   "t": "màu vàng kim",
+   "en": "golden",
+   "say": "mow vahng keem",
+   "icon": "swatch:#d4a017",
+   "bare": "vàng kim",
+   "baresay": "vahng keem"
+  },
+  {
+   "id": "one",
+   "group": "numbers",
+   "t": "một",
+   "en": "one",
+   "say": "moht",
+   "icon": "dots:1"
+  },
+  {
+   "id": "two",
+   "group": "numbers",
+   "t": "hai",
+   "en": "two",
+   "say": "high",
+   "icon": "dots:2"
+  },
+  {
+   "id": "three",
+   "group": "numbers",
+   "t": "ba",
+   "en": "three",
+   "say": "bah",
+   "icon": "dots:3"
+  },
+  {
+   "id": "four",
+   "group": "numbers",
+   "t": "bốn",
+   "en": "four",
+   "say": "bohn",
+   "icon": "dots:4"
+  },
+  {
+   "id": "five",
+   "group": "numbers",
+   "t": "năm",
+   "en": "five",
+   "say": "nam",
+   "icon": "dots:5"
+  },
+  {
+   "id": "six",
+   "group": "numbers",
+   "t": "sáu",
+   "en": "six",
+   "say": "sow",
+   "icon": "dots:6"
+  },
+  {
+   "id": "seven",
+   "group": "numbers",
+   "t": "bảy",
+   "en": "seven",
+   "say": "bigh",
+   "icon": "dots:7"
+  },
+  {
+   "id": "eight",
+   "group": "numbers",
+   "t": "tám",
+   "en": "eight",
+   "say": "tahm",
+   "icon": "dots:8"
+  },
+  {
+   "id": "nine",
+   "group": "numbers",
+   "t": "chín",
+   "en": "nine",
+   "say": "cheen",
+   "icon": "dots:9"
+  },
+  {
+   "id": "ten",
+   "group": "numbers",
+   "t": "mười",
+   "en": "ten",
+   "say": "mur-uh-ee",
+   "icon": "dots:10"
+  },
+  {
+   "id": "head",
+   "group": "body",
+   "t": "cái đầu",
+   "en": "the head",
+   "say": "kigh doh",
+   "icon": "pic:head",
+   "mw": "cái",
+   "bare": "đầu",
+   "baresay": "doh"
+  },
+  {
+   "id": "eyes",
+   "group": "body",
+   "t": "đôi mắt",
+   "en": "the eyes",
+   "say": "doy mat",
+   "icon": "pic:eyes",
+   "mw": "đôi",
+   "bare": "mắt",
+   "baresay": "mat"
+  },
+  {
+   "id": "ears",
+   "group": "body",
+   "t": "đôi tai",
+   "en": "the ears",
+   "say": "doy tigh",
+   "icon": "pic:ears",
+   "mw": "đôi",
+   "bare": "tai",
+   "baresay": "tigh"
+  },
+  {
+   "id": "nose",
+   "group": "body",
+   "t": "cái mũi",
+   "en": "the nose",
+   "say": "kigh moo-ee",
+   "icon": "pic:nose",
+   "mw": "cái",
+   "bare": "mũi",
+   "baresay": "moo-ee"
+  },
+  {
+   "id": "mouth",
+   "group": "body",
+   "t": "cái miệng",
+   "en": "the mouth",
+   "say": "kigh myeng",
+   "icon": "pic:mouth",
+   "mw": "cái",
+   "bare": "miệng",
+   "baresay": "myeng"
+  },
+  {
+   "id": "legs",
+   "group": "body",
+   "t": "đôi chân",
+   "en": "the legs",
+   "say": "doy chun",
+   "icon": "pic:legs",
+   "mw": "đôi",
+   "bare": "chân",
+   "baresay": "chun"
+  },
+  {
+   "id": "tail",
+   "group": "body",
+   "t": "cái đuôi",
+   "en": "the tail",
+   "say": "kigh doo-oy",
+   "icon": "pic:tail",
+   "mw": "cái",
+   "bare": "đuôi",
+   "baresay": "doo-oy"
+  },
+  {
+   "id": "wings",
+   "group": "body",
+   "t": "đôi cánh",
+   "en": "the wings",
+   "say": "doy kaing",
+   "icon": "pic:wings",
+   "mw": "đôi",
+   "bare": "cánh",
+   "baresay": "kaing"
+  },
+  {
+   "id": "beak",
+   "group": "body",
+   "t": "cái mỏ",
+   "en": "the beak",
+   "say": "kigh maw",
+   "icon": "pic:beak",
+   "mw": "cái",
+   "bare": "mỏ",
+   "baresay": "maw"
+  },
+  {
+   "id": "fur",
+   "group": "body",
+   "t": "bộ lông",
+   "en": "the fur",
+   "say": "boh lohng",
+   "icon": "pic:fur",
+   "mw": "bộ",
+   "bare": "lông",
+   "baresay": "lohng"
+  },
+  {
+   "id": "tree",
+   "group": "nature",
+   "t": "cái cây",
+   "en": "the tree",
+   "say": "kigh kay",
+   "icon": "land:eucalypt",
+   "mw": "cái",
+   "bare": "cây",
+   "baresay": "kay"
+  },
+  {
+   "id": "leaf",
+   "group": "nature",
+   "t": "chiếc lá",
+   "en": "the leaf",
+   "say": "chyek lah",
+   "icon": "pic:leaf",
+   "mw": "chiếc",
+   "bare": "lá",
+   "baresay": "lah"
+  },
+  {
+   "id": "flower",
+   "group": "nature",
+   "t": "bông hoa",
+   "en": "the flower",
+   "say": "bohng hwah",
+   "icon": "pic:flower",
+   "mw": "bông",
+   "bare": "hoa",
+   "baresay": "hwah"
+  },
+  {
+   "id": "forest",
+   "group": "nature",
+   "t": "khu rừng",
+   "en": "the forest",
+   "say": "khoo zurng",
+   "icon": "land:choco",
+   "mw": "khu",
+   "bare": "rừng",
+   "baresay": "zurng"
+  },
+  {
+   "id": "mountain",
+   "group": "nature",
+   "t": "ngọn núi",
+   "en": "the mountain",
+   "say": "ngawn noo-ee",
+   "icon": "land:qinling",
+   "mw": "ngọn",
+   "bare": "núi",
+   "baresay": "noo-ee"
+  },
+  {
+   "id": "river",
+   "group": "nature",
+   "t": "dòng sông",
+   "en": "the river",
+   "say": "zawng sohng",
+   "icon": "land:panama",
+   "mw": "dòng",
+   "bare": "sông",
+   "baresay": "sohng"
+  },
+  {
+   "id": "sea",
+   "group": "nature",
+   "t": "biển",
+   "en": "the sea",
+   "say": "byen",
+   "icon": "land:palmyra"
+  },
+  {
+   "id": "island",
+   "group": "nature",
+   "t": "hòn đảo",
+   "en": "the island",
+   "say": "hawn dow",
+   "icon": "land:escudo",
+   "mw": "hòn",
+   "bare": "đảo",
+   "baresay": "dow"
+  },
+  {
+   "id": "rock",
+   "group": "nature",
+   "t": "hòn đá",
+   "en": "the rock",
+   "say": "hawn dah",
+   "icon": "land:antigua",
+   "mw": "hòn",
+   "bare": "đá",
+   "baresay": "dah"
+  },
+  {
+   "id": "sky",
+   "group": "nature",
+   "t": "bầu trời",
+   "en": "the sky",
+   "say": "boh cher-ee",
+   "icon": "pic:sky"
+  },
+  {
+   "id": "hi",
+   "group": "hello",
+   "t": "xin chào",
+   "en": "hello",
+   "say": "seen chow",
+   "icon": "pic:hi"
+  },
+  {
+   "id": "bye",
+   "group": "hello",
+   "t": "tạm biệt",
+   "en": "goodbye",
+   "say": "tahm byet",
+   "icon": "pic:bye"
+  },
+  {
+   "id": "please",
+   "group": "hello",
+   "t": "làm ơn",
+   "en": "please",
+   "say": "lahm ern",
+   "icon": "pic:please"
+  },
+  {
+   "id": "thanks",
+   "group": "hello",
+   "t": "cảm ơn",
+   "en": "thank you",
+   "say": "kahm ern",
+   "icon": "pic:thanks"
+  },
+  {
+   "id": "welcome",
+   "group": "hello",
+   "t": "không có gì",
+   "en": "you're welcome",
+   "say": "khohng kaw zee",
+   "icon": "pic:welcome",
+   "avoid": [
+    "no"
+   ]
+  },
+  {
+   "id": "yes",
+   "group": "hello",
+   "t": "vâng",
+   "en": "yes",
+   "say": "vung",
+   "icon": "pic:yes"
+  },
+  {
+   "id": "no",
+   "group": "hello",
+   "t": "không",
+   "en": "no",
+   "say": "khohng",
+   "icon": "pic:no",
+   "avoid": [
+    "welcome"
+   ]
+  },
+  {
+   "id": "goodmorning",
+   "group": "hello",
+   "t": "chào buổi sáng",
+   "en": "good morning",
+   "say": "chow boo-oy sahng",
+   "icon": "pic:goodmorning"
+  },
+  {
+   "id": "goodnight",
+   "group": "hello",
+   "t": "chúc ngủ ngon",
+   "en": "good night",
+   "say": "chook ngoo ngawn",
+   "icon": "pic:goodnight"
+  },
+  {
+   "id": "seeyou",
+   "group": "hello",
+   "t": "hẹn gặp lại",
+   "en": "see you later",
+   "say": "hen gap ligh",
+   "icon": "pic:seeyou"
+  }
+ ],
+ "moods": {
+  "sunny": {
+   "t": "Trời nắng.",
+   "en": "It is sunny.",
+   "say": "cher-ee nang"
+  },
+  "clearNight": {
+   "t": "Trời đêm quang đãng.",
+   "en": "The night is clear.",
+   "say": "cher-ee daym kwahng dahng"
+  },
+  "cloudy": {
+   "t": "Trời nhiều mây.",
+   "en": "It is cloudy.",
+   "say": "cher-ee nyeh-oo may"
+  },
+  "foggy": {
+   "t": "Trời có sương mù.",
+   "en": "It is foggy.",
+   "say": "cher-ee kaw sur-ung moo"
+  },
+  "rainy": {
+   "t": "Trời đang mưa.",
+   "en": "It is raining.",
+   "say": "cher-ee dahng mur-uh"
+  },
+  "stormy": {
+   "t": "Đang có bão.",
+   "en": "There is a storm.",
+   "say": "dahng kaw bow"
+  },
+  "snowy": {
+   "t": "Tuyết đang rơi.",
+   "en": "It is snowing.",
+   "say": "twyet dahng zer-ee"
+  },
+  "windy": {
+   "t": "Trời nhiều gió.",
+   "en": "It is windy.",
+   "say": "cher-ee nyeh-oo zaw"
+  },
+  "hot": {
+   "t": "Trời nóng.",
+   "en": "It is hot.",
+   "say": "cher-ee nawng"
+  },
+  "cold": {
+   "t": "Trời lạnh.",
+   "en": "It is cold.",
+   "say": "cher-ee laing"
+  }
+ },
+ "phrases": [
+  {
+   "id": "wears",
+   "t": "{animal} với {clothes}.",
+   "en": "{animal} is wearing {clothes}.",
+   "tw": "{animal} {clothes}."
+  },
+  {
+   "id": "does",
+   "t": "{animal} đang {action}.",
+   "en": "{animal} {action}."
+  },
+  {
+   "id": "here",
+   "t": "{animal} ở đây.",
+   "en": "{animal} is here."
+  },
+  {
+   "id": "almost",
+   "t": "Suýt đúng rồi! Đáp án là {word}.",
+   "en": "Almost! It is {word}."
+  },
+  {
+   "id": "yes",
+   "t": "Giỏi quá!",
+   "en": "Well done!"
+  }
+ ]
+}

@@ -14,6 +14,7 @@
 import { fill } from "./pick.js";
 import { WEAR_WORD } from "./context.js";
 import { runRounds, h } from "./runner.js";
+import { joiner, words as wordsOf, knownWords } from "./script.js";
 
 export const CLOTHES_GROUP = "clothes", ACTIONS_GROUP = "actions";
 /** A word must be at least this box (level 2, a sprout) before it is used here. */
@@ -159,7 +160,7 @@ export function tilesOf(ctx, tokens, forms = {}) {
     let j = i;
     while (j < tokens.length && tokens[j].key === tok.key) j++;
     const run = tokens.slice(i, j), it = forms[tok.key] || ctx.get(tok.key) || {};
-    if (run.length === 1 || boxOf(ctx, tok.key) < SPLIT_BOX) out.push({ t: run.map((x) => x.t).join(" "), key: tok.key, whole: true, tr: it.tr || null, say: it.say || null });
+    if (run.length === 1 || boxOf(ctx, tok.key) < SPLIT_BOX) out.push({ t: run.map((x) => x.t).join(joiner(ctx.code)), key: tok.key, whole: true, tr: it.tr || null, say: it.say || null });
     else for (const x of run) out.push({ t: x.t, key: tok.key, whole: false, tr: null, say: null });
     i = j;
   }
@@ -195,7 +196,7 @@ export function extraTiles(ctx, sc, target, n) {
     let it = ctx.get(k);
     if (!it || !it.t || fitsPicture(ctx, sc.picture, k)) continue;
     if (sc.phrase === "does") { it = actionForm(it, animal); if (!it) continue; }
-    const words = String(it.t).split(/\s+/).filter(Boolean);
+    const words = wordsOf(it.t, ctx.code, knownWords(ctx.content));
     // When the word itself is in separate tiles, so is the extra: its last word that is not already on the table.
     let text = it.t, whole = true;
     if (split && words.length > 1) { const free = words.filter((w) => !taken.has(plainText(w))); if (!free.length) continue; text = free[free.length - 1]; whole = false; }

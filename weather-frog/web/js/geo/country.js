@@ -241,7 +241,12 @@ export function mountCountry(host, ctx0) {
   }
 
   render();
-  return () => { alive = false; cleanup(); root.remove(); };
+  // Going further for older learners (docs/geography-advanced-spec.md section 8): after the parts; draws nothing unless chosen.
+  const advEl = el("div", { class: "gc-adv" });
+  host.appendChild(advEl);
+  let stopAdv = null;
+  if (typeof ctx0.use === "function") Promise.resolve(ctx0.use("advanced")).then((a) => { if (alive && a && typeof a.mountAdvanced === "function") { try { stopAdv = a.mountAdvanced(advEl, ctx0); } catch (e) { stopAdv = null; } } }).catch(() => {});
+  return () => { alive = false; cleanup(); root.remove(); try { if (stopAdv) stopAdv(); } catch (e) { /* ignore */ } advEl.remove(); };
 }
 
 // A round stamp: the country's name around the rim, its outline faintly behind the stamp picture, the day below.

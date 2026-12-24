@@ -14,6 +14,7 @@
 // not count towards the two.
 import { h, wordBlock, runRounds, choiceRound } from "./runner.js";
 import { fill } from "./pick.js";
+import { words as wordsOf, knownWords, joiner } from "./script.js";
 
 export const MAX_NEW_WORDS = 2;
 export const MIN_PAGES = 3;
@@ -28,7 +29,9 @@ const PICTURE = /^(animal|land|wx|swatch|dots):.+/;
 // ---------------- small text helpers ----------------
 // Stress marks printed over Russian vowels help a reader but must not reach the voice.
 const plain = (text) => String(text == null ? "" : text).normalize("NFC").replace(/\u0301/g, "");
-const ENDS = /[.!?…]["»”)]?$/;
+// A line that already ends a sentence: also the Chinese and Japanese full stop, the Arabic question mark and the
+// danda (।) that ends a sentence in Hindi, Marathi and Bengali.
+const ENDS = /[.!?…。！？؟।॥]["»”」)]?$/u;
 const closed = (text) => (ENDS.test(text) ? text : text + ".");
 function upFirst(text, code) {
   const chars = Array.from(String(text || "")), i = chars.findIndex((c) => /\p{L}/u.test(c));
@@ -36,8 +39,9 @@ function upFirst(text, code) {
   try { chars[i] = chars[i].toLocaleUpperCase(code); } catch (e) { chars[i] = chars[i].toUpperCase(); }
   return chars.join("");
 }
-const bare = (text) => plain(text).toLowerCase().replace(/[.,!?¡¿;:"«»“”()…]/g, "").trim();
-const splitWords = (text) => String(text || "").split(/\s+/).filter(Boolean);
+const bare = (text) => plain(text).toLowerCase().replace(/[.,!?¡¿;:"«»“”()…。、！？，：「」؟،؛।॥]/gu, "").trim();
+// Words at spaces; in Chinese and Japanese at the content's own words (script.js).
+const splitWords = (text, ctx) => wordsOf(text, ctx && ctx.code, ctx ? knownWords(ctx.content) : []);
 const uniq = (list) => Array.from(new Set(list));
 
 /**
@@ -71,7 +75,7 @@ function makePage(id, lines, picture, more = {}) {
   const words = uniq(good.flatMap((l) => l.tokens.map((t) => t.key).filter(Boolean)).concat(more.words || []));
   return {
     id, lines: good, picture: picture || null,
-    t: good.map((l) => closed(l.tokens.map((t) => t.t).join(" "))).join(" "),
+    t: good.map((l) => closed(l.tokens.map((t) => t.t).join(joiner(more.ctx && more.ctx.code)))).join(joiner(more.ctx && more.ctx.code)),
     en: good.map((l) => (l.en ? closed(l.en) : "")).filter(Boolean).join(" "),
     tr: good.every((l) => l.tr) ? good.map((l) => closed(l.tr)).join(" ") : "",
     say: more.say || guideOf(more.ctx, good),
@@ -94,7 +98,7 @@ function guideOf(ctx, lines) {
 function wordLine(ctx, key) {
   const it = ctx.get(key);
   if (!it || !it.t) return null;
-  const tokens = splitWords(it.t).map((t) => ({ t, key }));
+  const tokens = splitWords(it.t, ctx).map((t) => ({ t, key }));
   if (!tokens.length) return null;
   tokens[0].t = upFirst(tokens[0].t, ctx.code);
   return { tokens, en: upFirst(it.en || "", "en"), tr: it.tr ? upFirst(it.tr, "en") : "" };
@@ -173,7 +177,7 @@ export function buildStory(ctx, opts = {}) {
 
   const moodItem = ctx.get("m:" + mood);
   if (moodItem && moodItem.t) {
-    add(makePage("mood", [{ tokens: splitWords(moodItem.t).map((t) => ({ t, key: null })), en: moodItem.en || "", tr: moodItem.tr || "" }],
+    add(makePage("mood", [{ tokens: splitWords(moodItem.t, ctx).map((t) => ({ t, key: null })), en: moodItem.en || "", tr: moodItem.tr || "" }],
       moodItem.icon || null, { words: ["m:" + mood], say: moodItem.say || "" }));
   }
   if (clothes) {
@@ -229,9 +233,9 @@ export function validateStory(ctx, raw) {
 // Marks the words of the sentence that belong to a word card, so a tap can show its picture. A card's words are
 // looked for as they are written; when the sentence drops the card's first word ("un", "la"), the rest is tried.
 function linkTokens(ctx, text, keys) {
-  const tokens = splitWords(text).map((t) => ({ t, key: null })), loose = [];
+  const tokens = splitWords(text, ctx).map((t) => ({ t, key: null })), loose = [];
   for (const key of keys) {
-    const it = ctx.get(key), want = splitWords(bare(it.t));
+    const it = ctx.get(key), want = splitWords(bare(it.t), ctx);
     const tries = want.length > 1 ? [want, want.slice(1)] : [want];
     let hit = false;
     for (const run of tries) {
@@ -483,7 +487,7 @@ function mount(el, ctx) {
       // A name of several words is said whole.
       let a = i, b = i;
       if (tok.key) { while (a > 0 && tokens[a - 1].key === tok.key) a--; while (b + 1 < tokens.length && tokens[b + 1].key === tok.key) b++; }
-      const words = tokens.slice(a, b + 1).map((t) => t.t).join(" ");
+      const words = tokens.slice(a, b + 1).map((t) => t.t).join(joiner(ctx.code));
       pop.textContent = "";
       const it = tok.key ? ctx.get(tok.key) : null;
       if (it) {

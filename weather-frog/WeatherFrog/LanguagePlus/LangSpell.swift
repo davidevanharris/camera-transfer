@@ -149,6 +149,8 @@ enum LangSpell {
         "fr": ["le", "la", "les", "un", "une", "des"],
         "it": ["il", "lo", "la", "i", "gli", "le", "un", "uno", "una", "dei", "degli", "delle"],
         "bzj": ["di", "wahn", "wan"],
+        "de": ["der", "die", "das", "den", "dem", "ein", "eine", "einen"],
+        "pcm": ["di", "one"],
     ]
     /// Articles that lean on the word with an apostrophe ("l'étoile").
     static let elided: [String: [String]] = ["fr": ["l", "d"], "it": ["l", "un", "dell"]]
@@ -195,21 +197,19 @@ enum LangSpell {
         return result
     }
 
-    /// How a tile is compared: lower case; a Hebrew letter by the letter alone, without its points.
+    /// How a tile is compared: lower case; a Hebrew or Arabic letter by the letter alone, without its vowel
+    /// marks. Devanagari, Bengali and Telugu letters keep their vowel signs (कि and का are different letters).
     static func plain(_ tile: String) -> String {
-        let composed = tile.precomposedStringWithCanonicalMapping
-        if let first = composed.unicodeScalars.first, isHebrew(first) {
-            return String(String.UnicodeScalarView(composed.unicodeScalars.filter { !isMark($0) }))
-        }
-        return composed.lowercased()
+        LangScript.plainLetter(tile)
     }
 
     /// One part for each letter as a reader sees it (a letter and the marks on it are one part) and one
     /// for each space, hyphen, apostrophe or other sign. In reading order, also for Hebrew.
     static func splitLetters(_ text: String) -> [LangSpellPart] {
-        tidy(text).map { character -> LangSpellPart in
-            let letter = character.isLetter || character.isNumber
-            let shown = String(character)
+        // Grapheme clusters (LangScript): a letter with its vowel signs, a consonant joined by a virama (क्ष),
+        // one Chinese character or kana.
+        LangScript.graphemes(tidy(text)).map { shown -> LangSpellPart in
+            let letter = shown.first.map { $0.isLetter || $0.isNumber } ?? false
             return LangSpellPart(isLetter: letter, t: shown, plain: letter ? plain(shown) : "")
         }
     }

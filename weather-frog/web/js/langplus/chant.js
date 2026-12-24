@@ -13,6 +13,7 @@
 // at all, or with no voice for the language (then a grown-up chants from the sound guide), the chant still runs
 // on screen. Nothing here reads a clock: the beat is a chain of timers, so a pass cannot run fast or get stuck.
 import { h, wordBlock } from "./runner.js";
+import { graphemes } from "./script.js";
 
 export const BPM = 80;
 export const BEAT_MS = Math.round(60000 / BPM); // 750
@@ -77,7 +78,10 @@ export function chants(ctx) {
 /** How many beats a "my turn" gap lasts: one for a word, one for each word of a line (two at least). */
 export function gapBeats(item) {
   if (item && item.key) return 1;
-  return Math.max(2, String((item && item.t) || "").split(/\s+/).filter(Boolean).length);
+  const t = String((item && item.t) || ""), words = t.split(/\s+/).filter(Boolean).length;
+  // Chinese and Japanese lines have no spaces: one beat for about every two characters.
+  const spaceless = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(t) ? Math.ceil(graphemes(t).filter((g) => /\p{L}/u.test(g)).length / 2) : 0;
+  return Math.max(2, words, spaceless);
 }
 /**
  * sequence(items, pass) -> [{ index, key, gap, beats }] in chanting order.

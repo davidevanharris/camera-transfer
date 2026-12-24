@@ -14,6 +14,7 @@ import "./speak.js"; // draws the grown-up "speaking" switch in Settings
 import { draw as drawPic, has as hasPic } from "./langpics.js"; // the weather signs and word pictures, drawn in code
 import { showQuizStage, quizStage } from "./langplus/stage.js"; // Match it: a strip of the animated scene; right answers make the animals do things
 import { notCheckedHTML, unsureMark } from "./language-honesty.js"; // "not yet checked by speakers" line, dotted mark on unsure words
+import { NAMES, VOICES, isRTL, isVoiceless, graphemes } from "./langplus/script.js"; // names, direction and voices of every language the app knows
 
 const params = new URLSearchParams(location.search);
 const KEY_LANG = "wf-lang", KEY_WORDS = "wf-lang-words";
@@ -47,13 +48,24 @@ async function getJSON(url) {
   if (!r.ok) throw new Error(url + ": " + r.status);
   return r.json();
 }
+// A file may leave out its names, direction or voices: the app's own table (langplus/script.js) fills them in.
+// A language with no computer voice anywhere (Belize Kriol, Nigerian Pidgin, Egyptian Arabic, Hausa) never gets one.
+function withDefaults(d, code) {
+  const l = d.language, known = NAMES[code] || {};
+  if (!l.en) l.en = known.en || code.toUpperCase();
+  if (!l.own) l.own = known.own || l.en;
+  if (l.dir !== "rtl" && l.dir !== "ltr") l.dir = isRTL(code) ? "rtl" : "ltr";
+  if (!Array.isArray(l.voices)) l.voices = (VOICES[code] || []).slice();
+  if (isVoiceless(code)) l.voices = [];
+  return d;
+}
 export function loadLanguages() {
   if (L.loading) return L.loading;
   L.loading = (async () => {
     let codes = ["es"];
     try { const idx = await getJSON("data/lang/index.json"); if (idx && Array.isArray(idx.languages)) codes = idx.languages.filter((c) => /^[a-z]{2,3}$/.test(String(c))); } catch (e) { /* Spanish alone */ }
     const got = await Promise.all(codes.map((c) => getJSON(`data/lang/${c}.json`).then((d) => (valid(d, c) ? d : null)).catch(() => null)));
-    codes.forEach((c, i) => { if (got[i] && !L.docs.has(c)) { L.docs.set(c, got[i]); L.order.push(c); } });
+    codes.forEach((c, i) => { if (got[i] && !L.docs.has(c)) { L.docs.set(c, withDefaults(got[i], c)); L.order.push(c); } });
     const want = store.get(KEY_LANG, "es");
     L.code = L.docs.has(want) ? want : L.docs.has("es") ? "es" : L.order[0] || null;
     L.loaded = true; L.failed = !L.code;
@@ -106,7 +118,7 @@ function helpLines(item) {
 // ---------------- Pictures: only ones the app already has, or shapes drawn here ----------------
 function letterOf(text) {
   const words = String(text || "").split(/\s+/).filter(Boolean), last = words[words.length - 1] || "";
-  const ch = [...last].find((c) => /\p{L}/u.test(c)) || "?";
+  const ch = graphemes(last).find((c) => /\p{L}/u.test(c)) || "?"; // a whole letter with its vowel sign
   return ch.toLocaleUpperCase();
 }
 function hash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.codePointAt(0)) >>> 0; return h; }
@@ -322,6 +334,7 @@ function mineHTML(d) {
 // ---------------- The screen ----------------
 function chooserHTML() {
   if (L.order.length < 2) return "";
+  // In the order of data/lang/index.json (by number of speakers); a language whose file is missing is not listed.
   return `<div class="la-langs" role="group" aria-label="Language">${L.order.map((c) => { const l = L.docs.get(c).language; return `<button type="button" class="la-lang" data-la-lang="${esc(c)}" aria-pressed="${c === L.code}"><span class="la-own" lang="${esc(c)}" dir="${l.dir === "rtl" ? "rtl" : "ltr"}">${esc(l.own)}</span><span class="la-langen">${esc(l.en)}</span></button>`; }).join("")}</div>`;
 }
 function render(focus) {
@@ -335,6 +348,12 @@ function render(focus) {
     `<p class="sr" id="laLive" aria-live="polite"></p>` +
     `<div class="la-body" id="laBody" data-la-view="${L.view}">${body}</div>`;
   root.dataset.ready = "1"; root.dataset.lang = L.code; root.dataset.langName = d.language.en; // the name is for langplus/level.js
+  // On a phone the chooser scrolls sideways (css/language.css): keep the chosen language in view, without moving the page.
+  const strip = root.querySelector(".la-langs"), on = strip && strip.querySelector('.la-lang[aria-pressed="true"]');
+  if (strip && on && strip.scrollWidth > strip.clientWidth + 1) {
+    const left = on.offsetLeft - strip.offsetLeft, right = left + on.offsetWidth;
+    if (left < strip.scrollLeft || right > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = Math.max(0, left - 8);
+  }
   // Match it has the stage at its top (langplus/stage.js); it keeps its animals while this screen draws itself again.
   showQuizStage(L.view === "match" ? root.querySelector(".la-match") : null, () => { const t = todayState(); return { animals: t.list.map((s) => s.id), mood: t.mood || "sunny", night: t.mood === "clearNight", code: d.language.code, dir: dirOf(d), name: (id) => (d.animals[id] && d.animals[id].t) || "" }; });
   if (focus) { const el = root.querySelector(focus); if (el) el.focus(); }

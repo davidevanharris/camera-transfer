@@ -3706,11 +3706,13 @@
     {
      "type": "fix",
      "id": "l6u01-d36",
-     "t": "O resumo sintetiza o artigo, não acrescenta resultados novos.",
+     "t": "O resumo sintetiza o artigo não acrescenta resultados novos.",
      "tEn": "The abstract summarises the paper, it does not add new results.",
      "accept": [
       "O resumo sintetiza o artigo; não acrescenta resultados novos.",
-      "O resumo sintetiza o artigo e não acrescenta resultados novos."
+      "O resumo sintetiza o artigo e não acrescenta resultados novos.",
+      "O resumo sintetiza o artigo. Não acrescenta resultados novos.",
+      "O resumo sintetiza o artigo, mas não acrescenta resultados novos."
      ],
      "acceptEn": [
       "The abstract summarises the paper; it does not add new results."
@@ -3724,8 +3726,8 @@
       4
      ],
      "why": {
-      "en": "Two full clauses side by side without a conjunction need a semicolon (or 'e'), not a comma.",
-      "t": "Duas orações completas lado a lado, sem conjunção, pedem ponto e vírgula (ou 'e'), não vírgula."
+      "en": "Two full clauses cannot simply run together with no punctuation or conjunction: separate them with a semicolon or full stop, or join them with 'e'. (In Portuguese a comma between unlinked coordinate clauses is grammatical, but in academic prose a semicolon is usually clearer.)",
+      "t": "Duas orações completas não podem ficar coladas sem pontuação nem conjunção: separe-as com ponto e vírgula ou ponto, ou ligue-as com 'e'. (Em português a vírgula entre orações coordenadas sem conjunção é gramatical, mas na prosa acadêmica o ponto e vírgula costuma ser mais claro.)"
      },
      "g": "g6.genre.abstract"
     },
@@ -8944,7 +8946,7 @@
       "t": "Caderno de campo: levantamentos noturnos na vertente caribenha"
      },
      "body": [
-      "14 de junho. Local 3, transecto de riacho, 750 m. Nublado, chuva fraca a partir das 18h40; ar 21 °C, água 19 °C. Percorri o transecto de 200 m das 19h10 às 20h10 com outro observador, ambos com lanternas de cabeça. Sete pererecas-de-flancos-azuis avistadas em folhas de 1 a 3 m acima do riacho, todos machos adultos; quatro cantando. Cada uma fotografada (padrão lateral) e amostrada com swab, depois solta no local onde foi encontrada.",
+      "14 de junho. Local 3, transecto de riacho, 750 m. Nublado, chuva fraca a partir das 18h40; ar 21 °C, água 19 °C. Percorri o transecto de 200 m das 19h10 às 20h10 com outro observador, ambos com lanternas de cabeça. Sete pererecas-de-flancos-azuis avistadas em folhas de 1 a 3 m acima do riacho, todas machos adultos; quatro cantando. Cada uma fotografada (padrão lateral) e amostrada com swab, depois solta no local onde foi encontrada.",
       "15 de junho. Local 3, visita repetida. Céu limpo, sem chuva desde o meio-dia; ar 23 °C. Mesmo trajeto e mesmo horário. Nenhuma rã avistada e nenhum canto ouvido. Folhas à beira do riacho secas. Gravador da extremidade inferior do transecto verificado; pilhas trocadas.",
       "16 de junho. Local 5, borda de floresta junto a um cafezal, 690 m. Chuva forte até as 19h, depois garoa. Duas rãs ouvidas cantando, mas não vistas; uma fêmea adulta encontrada num pé de café a 15 m do riacho. Não amostrada, porque estava fora de alcance.",
       "Nota para os métodos: o resultado de 15 de junho mostra o quanto a detecção depende da chuva. Se o local 3 tivesse sido visitado uma única vez, naquela noite, teria sido registrado como vazio. Devemos manter quatro visitas por local e registrar a chuva das seis horas anteriores como covariável."
@@ -9465,8 +9467,7 @@
      "answers": [
       [
        "soltas",
-       "liberadas",
-       "soltadas"
+       "liberadas"
       ]
      ],
      "answersEn": [
@@ -13855,7 +13856,7 @@
       ]
      },
      "model": {
-      "t": "A Tabela 2 compara o número de dias acima de 35 °C em cinco verões recentes, numa estação do interior de Nova Gales do Sul, com a média de 1961-1990 da estação, de 11 dias. Em quatro dos cinco verões a linha de base foi superada, e o excesso cresceu nos quatro primeiros anos apresentados. Foram 19 dias quentes em 2016-2017; o número subiu para 27 em 2018-2019 e atingiu o pico de 31 em 2019-2020, quase o triplo da linha de base. Esses foram também os dois verões mais secos, com 96 e 71 milímetros de chuva, contra uma média de 180, o que é coerente com a tendência do solo seco de se aquecer rapidamente. Em contrapartida, o verão chuvoso de 2020-2021, com 265 milímetros, teve apenas nove dias quentes, dois a menos que a linha de base.\n\nA tabela mostra, portanto, quanto as condições variaram em torno da severa temporada de incêndios de 2019-2020. No entanto, não permite estabelecer uma tendência de longo prazo: cinco verões numa única estação são poucos, e aqui calor e chuva não são independentes. Para isso seriam necessários registros de várias décadas e de muitas estações.",
+      "t": "A Tabela 2 compara o número de dias acima de 35 °C em cinco verões recentes, numa estação do interior de Nova Gales do Sul, com a média de 1961-1990 da estação, de 11 dias. Em quatro dos cinco verões a linha de base foi superada, e o excesso foi maior nos dois últimos desses quatro. Foram 19 dias quentes em 2016-2017; o número subiu para 27 em 2018-2019 e atingiu o pico de 31 em 2019-2020, quase o triplo da linha de base. Esses foram também os dois verões mais secos, com 96 e 71 milímetros de chuva, contra uma média de 180, o que é coerente com a tendência do solo seco de se aquecer rapidamente. Em contrapartida, o verão chuvoso de 2020-2021, com 265 milímetros, teve apenas nove dias quentes, dois a menos que a linha de base.\n\nA tabela mostra, portanto, quanto as condições variaram em torno da severa temporada de incêndios de 2019-2020. No entanto, não permite estabelecer uma tendência de longo prazo: cinco verões numa única estação são poucos, e aqui calor e chuva não são independentes. Para isso seriam necessários registros de várias décadas e de muitas estações.",
       "en": "Table 2 compares the number of days above 35 °C in five recent summers at an inland station in New South Wales with the station's 1961 to 1990 average of 11 days. In four of the five summers the baseline was exceeded, and the excess grew over the first four years shown. Hot days numbered 19 in 2016 to 2017, rose to 27 in 2018 to 2019 and peaked at 31 in 2019 to 2020, nearly three times the baseline. These were also the two driest summers, with 96 and 71 millimeters of rain against an average of 180, which is consistent with the tendency of dry soil to warm quickly. In contrast, the wet summer of 2020 to 2021, with 265 millimeters, had only nine hot days, two fewer than the baseline.\n\nThe table therefore shows how much conditions varied around the severe fire season of 2019 to 2020. It cannot, however, establish a long-term trend: five summers at a single station are too few, and heat and rainfall here are not independent. Records over several decades and from many stations would be needed for that.",
       "wordsEn": 187,
       "words": 194
@@ -18731,7 +18732,7 @@
      "theme": "ecology-evolution",
      "forms": {
       "g": "m",
-      "pl": "os poóis gênicos"
+      "pl": "os pools gênicos"
      }
     },
     {
@@ -22909,9 +22910,7 @@
      "tEn": "___ these costs, the program has public support.",
      "answers": [
       [
-       "Não obstante",
-       "Apesar de",
-       "Apesar desses"
+       "Não obstante"
       ]
      ],
      "answersEn": [
@@ -23955,7 +23954,7 @@
       ]
      },
      "model": {
-      "t": "O dinheiro da conservação é escasso, e cada programa precisa decidir para onde ele vai. Este ensaio defende que os recursos devem ir principalmente para habitats inteiros, mas que as espécies famosas são a melhor maneira de arrecadá-los.\n\nA primeira razão é que os habitats protegem mais. Uma reserva florestal nas montanhas do sudoeste da China abriga o panda-gigante, mas também aves, anfíbios e plantas cujas necessidades diferem das dele. Um plano medido só em pandas poderia ter sucesso enquanto essas espécies declinassem. Um centro de reprodução ajuda uma espécie, ao passo que uma floresta protegida e conectada ajuda centenas.\n\nA segunda razão é que os problemas de uma espécie famosa costumam ser problemas de habitat. O quarto levantamento nacional contou 1.864 pandas selvagens, mas encontrou-os divididos em 33 grupos, vários com menos de dez animais. Aquilo de que esses grupos precisam são florestas que os liguem, e não de mais atenção aos pandas enquanto tais. Os corredores servem ao panda e aos seus vizinhos ao mesmo tempo.\n\nUma terceira razão diz respeito ao futuro. Como os pandas dependem do bambu, e o habitat do bambu pode deslocar-se com a mudança do clima, é provável que a sobrevivência do próprio panda dependa de florestas fora das reservas atuais. Proteger e conectar essas florestas é uma medida de habitat; não se consegue isso gastando mais apenas com pandas.\n\nA objeção mais forte é que os habitats não arrecadam dinheiro; os pandas, sim. Visitantes, doadores e governos respondem a um animal com rosto, não a um mapa. Não tivesse o panda se tornado um símbolo, muitas das reservas onde vive talvez nunca tivessem sido criadas. A objeção está correta quanto à forma de arrecadar recursos, e qualquer plano sério precisa aceitá-la.\n\nAinda assim, ela trata de como o dinheiro é arrecadado, não de como é gasto. Não só uma espécie famosa pode arrecadar recursos, como também pode dirigir a atenção para a terra de que precisa. O Parque Nacional do Panda-Gigante, criado na China em 2021, leva o nome do animal, mas abrange toda uma paisagem de montanha. A espécie-bandeira abre a bolsa; o habitat deve receber o que há nela.\n\nSegue-se que a pergunta propõe uma falsa escolha. A conservação deve usar espécies isoladas para conquistar apoio e gastar esse apoio em habitats. O critério de sucesso deve ser, portanto, o estado da floresta inteira, medido em muitas espécies, e não apenas o número de um animal famoso.",
+      "t": "O dinheiro da conservação é escasso, e cada programa precisa decidir para onde ele vai. Este ensaio defende que os recursos devem ir principalmente para habitats inteiros, mas que as espécies famosas são a melhor maneira de arrecadá-los.\n\nA primeira razão é que os habitats protegem mais. Uma reserva florestal nas montanhas do sudoeste da China abriga o panda-gigante, mas também aves, anfíbios e plantas cujas necessidades diferem das dele. Um plano medido só em pandas poderia ter sucesso enquanto essas espécies declinassem. Um centro de reprodução ajuda uma espécie, ao passo que uma floresta protegida e conectada ajuda centenas.\n\nA segunda razão é que os problemas de uma espécie famosa costumam ser problemas de habitat. O quarto levantamento nacional contou 1.864 pandas selvagens, mas encontrou-os divididos em 33 grupos, vários com menos de dez animais. Aquilo de que esses grupos precisam são florestas que os liguem, e não mais atenção aos pandas enquanto tais. Os corredores servem ao panda e aos seus vizinhos ao mesmo tempo.\n\nUma terceira razão diz respeito ao futuro. Como os pandas dependem do bambu, e o habitat do bambu pode deslocar-se com a mudança do clima, é provável que a sobrevivência do próprio panda dependa de florestas fora das reservas atuais. Proteger e conectar essas florestas é uma medida de habitat; não se consegue isso gastando mais apenas com pandas.\n\nA objeção mais forte é que os habitats não arrecadam dinheiro; os pandas, sim. Visitantes, doadores e governos respondem a um animal com rosto, não a um mapa. Não tivesse o panda se tornado um símbolo, muitas das reservas onde vive talvez nunca tivessem sido criadas. A objeção está correta quanto à forma de arrecadar recursos, e qualquer plano sério precisa aceitá-la.\n\nAinda assim, ela trata de como o dinheiro é arrecadado, não de como é gasto. Não só uma espécie famosa pode arrecadar recursos, como também pode dirigir a atenção para a terra de que precisa. O Parque Nacional do Panda-Gigante, criado na China em 2021, leva o nome do animal, mas abrange toda uma paisagem de montanha. A espécie-bandeira abre a bolsa; o habitat deve receber o que há nela.\n\nSegue-se que a pergunta propõe uma falsa escolha. A conservação deve usar espécies isoladas para conquistar apoio e gastar esse apoio em habitats. O critério de sucesso deve ser, portanto, o estado da floresta inteira, medido em muitas espécies, e não apenas o número de um animal famoso.",
       "en": "Conservation money is scarce, and every program must decide where it goes. This essay argues that funds should go mainly to whole habitats, but that famous species are the best way to raise them.\n\nThe first reason is that habitats protect more. A forest reserve in the mountains of south-west China shelters the giant panda, but also birds, amphibians and plants whose needs differ from the panda's. A plan measured only in pandas could succeed while those species declined. Whereas a breeding center helps one species, a protected and connected forest helps hundreds.\n\nThe second reason is that the problems of a famous species are often habitat problems. The fourth national survey counted 1,864 wild pandas but found them divided into 33 groups, several with fewer than ten animals. What those groups need is forest that links them, not more attention to pandas as such. Corridors serve the panda and its neighbors at once.\n\nA third reason concerns the future. Because pandas depend on bamboo, and bamboo habitat may shift as the climate changes, the panda's own survival is likely to depend on forests outside today's reserves. Protecting and connecting those forests is a habitat measure; it cannot be achieved by spending more on pandas alone.\n\nThe strongest objection is that habitats do not raise money; pandas do. Visitors, donors and governments respond to an animal with a face, not to a map. Had the panda not become a symbol, many of the reserves where it lives might never have been created. This objection is correct about how funds are raised, and any serious plan must accept it.\n\nEven so, it concerns how money is raised, not how it is spent. Not only can a famous species raise funds, but it can also direct attention to the land it needs. China's Giant Panda National Park, created in 2021, carries the animal's name but covers a whole mountain landscape. The flagship opens the purse; the habitat should receive what is in it.\n\nIt follows that the question sets up a false choice. Conservation should use single species to win support, and spend that support on habitats. The test of success should therefore be the state of the whole forest, measured in many species, and not the number of one famous animal alone.",
       "wordsEn": 382,
       "words": 407
@@ -27005,6 +27004,20 @@
        7,
        10,
        8,
+       2,
+       11
+      ],
+      [
+       3,
+       1,
+       8,
+       6,
+       5,
+       4,
+       9,
+       7,
+       10,
+       0,
        2,
        11
       ]
@@ -33560,10 +33573,12 @@
     {
      "type": "fix",
      "id": "l6u10-d36",
-     "t": "A ilha fica 17 quilômetros ao largo da costa, ela é muito pequena.",
+     "t": "A ilha fica 17 quilômetros ao largo da costa ela é muito pequena.",
      "tEn": "The island lies 17 kilometers off the coast, it is very small.",
      "accept": [
-      "A ilha fica 17 quilômetros ao largo da costa; ela é muito pequena."
+      "A ilha fica 17 quilômetros ao largo da costa; ela é muito pequena.",
+      "A ilha fica 17 quilômetros ao largo da costa. Ela é muito pequena.",
+      "A ilha fica 17 quilômetros ao largo da costa e é muito pequena."
      ],
      "acceptEn": [
       "The island lies 17 kilometers off the coast; it is very small."
@@ -33577,8 +33592,8 @@
       7
      ],
      "why": {
-      "en": "Two full sentences need a semicolon or a full stop between them, not a comma.",
-      "t": "Duas orações completas pedem ponto e vírgula ou ponto entre elas, e não vírgula."
+      "en": "Two full sentences cannot run together with no punctuation: put a semicolon or a full stop between them, or join them with 'e'.",
+      "t": "Duas orações completas não podem ficar coladas sem pontuação: ponha ponto e vírgula ou ponto entre elas, ou ligue-as com 'e'."
      },
      "g": "g6.conventions"
     },

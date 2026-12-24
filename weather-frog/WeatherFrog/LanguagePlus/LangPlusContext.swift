@@ -666,13 +666,16 @@ final class LangPlusContext: ObservableObject {
 
     /// The voice language codes to try, best first: the file's own list, then the bare language code.
     static func voiceCodes(for pack: LanguagePack) -> [String] {
+        // Belize Kriol, Nigerian Pidgin, Egyptian Arabic and Hausa: no voice on any device, never a near one.
+        if LangScript.isVoiceless(pack.code) { return [] }
         var codes = pack.language.voices
         let base = pack.code.lowercased().split(whereSeparator: { $0 == "-" || $0 == "_" }).first.map(String.init) ?? ""
         if !base.isEmpty && !codes.contains(base) { codes.append(base) }
         return codes
     }
 
-    /// The system voice for a language, or nil when the device has none (always nil for Belize Kriol).
+    /// The system voice for a language, or nil when the device has none (always nil for Belize Kriol, Nigerian
+    /// Pidgin, Egyptian Arabic and Hausa).
     static func systemVoice(_ pack: LanguagePack) -> AVSpeechSynthesisVoice? {
         SpeechCoach.voice(for: voiceCodes(for: pack))
     }

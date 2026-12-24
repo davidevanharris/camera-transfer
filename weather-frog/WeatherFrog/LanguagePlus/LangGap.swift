@@ -158,8 +158,9 @@ enum LangGap {
         text.contains { $0.isLetter }
     }
 
-    private static func words(_ text: String) -> [String] {
-        text.split(whereSeparator: { $0 == " " || $0 == "\n" || $0 == "\t" }).map(String.init)
+    private static func words(_ text: String, _ ctx: LangPlusContext) -> [String] {
+        // At spaces; in Chinese and Japanese at the content's own words (LangScript).
+        LangScript.words(text, code: ctx.code, known: LangScript.knownWords(ctx.content))
     }
 
     /// "animal:golden:6" gives ("animal", "golden", 6); nil for no picture. `cell` is nil unless it is an animal.
@@ -234,11 +235,12 @@ enum LangGap {
         var gapWords = tokens[start..<end].map { $0.t }
         gapWords[0] = String(gapWords[0].dropFirst(lead.count))
         gapWords[gapWords.count - 1] = String(gapWords[gapWords.count - 1].dropLast(trail.count))
-        let before = tokens[..<start].map { $0.t }.joined(separator: " ")
-        let after = tokens[end...].map { $0.t }.joined(separator: " ")
+        let sep = LangScript.looksSpaceless(t) ? "" : " " // Chinese and Japanese have no spaces between words
+        let before = tokens[..<start].map { $0.t }.joined(separator: sep)
+        let after = tokens[end...].map { $0.t }.joined(separator: sep)
         return LangGapCloze(key: key, slot: slot, picture: picture, t: t, en: en, tr: tr, tokens: tokens,
                             gapStart: start, gapEnd: end, lead: lead, trail: trail,
-                            answer: gapWords.joined(separator: " "),
+                            answer: gapWords.joined(separator: sep),
                             before: hasLetter(before) ? before : "", after: hasLetter(after) ? after : "",
                             animalKey: animalKey, wordKey: wordKey, mates: [])
     }
@@ -253,7 +255,7 @@ enum LangGap {
         let lookup: (String) -> LangEntry? = { value in
             value == wordKey ? word : ctx.get(value)
         }
-        guard let filled = LangPicker.fill(t: pattern.t, en: pattern.en, slots: slots, lookup: lookup) else { return nil }
+        guard let filled = LangPicker.fill(t: pattern.t, en: pattern.en, slots: slots, code: ctx.code, known: LangScript.knownWords(ctx.content), lookup: lookup) else { return nil }
         var romanised = ""
         if !pattern.tr.isEmpty {
             let latinLookup: (String) -> LangEntry? = { value in
@@ -301,13 +303,13 @@ enum LangGap {
     /// item the answer is saved under: the sentence itself, or a weather word when that is the missing word.
     private static func moodCloze(_ ctx: LangPlusContext, _ moodKey: String, scoreKey: String) -> LangGapCloze? {
         guard let me = ctx.get(moodKey), !me.t.isEmpty, !me.icon.isEmpty else { return nil }
-        let mine = words(me.t)
+        let mine = words(me.t, ctx)
         // A one-word sentence would be all gap.
         guard mine.count >= 2 else { return nil }
         var others: [(entry: LangEntry, tokens: [String])] = []
         for key in ctx.keys("m") where key != moodKey {
             guard let entry = ctx.get(key), !entry.t.isEmpty, !entry.icon.isEmpty, entry.icon != me.icon else { continue }
-            let tokens = words(entry.t)
+            let tokens = words(entry.t, ctx)
             if tokens.count == mine.count { others.append((entry: entry, tokens: tokens)) }
         }
         var best = -1
@@ -354,7 +356,7 @@ enum LangGap {
     }
 
     private static func weatherCloze(_ ctx: LangPlusContext, _ key: String) -> LangGapCloze? {
-        guard let word = ctx.get(key), !word.icon.isEmpty, let lastWord = words(word.t).last else { return nil }
+        guard let word = ctx.get(key), !word.icon.isEmpty, let lastWord = words(word.t, ctx).last else { return nil }
         let wanted = norm(lastWord)
         guard !wanted.isEmpty else { return nil }
         for moodKey in ctx.keys("m") {
@@ -552,7 +554,7 @@ enum LangGap {
         var result = Text(verbatim: "")
         var first = true
         for piece in pieces(cloze) {
-            if !first { result = result + Text(verbatim: " ") }
+            if !first { result = result + Text(verbatim: LangScript.joiner(code)) }
             first = false
             switch piece {
             case .word(let word):
@@ -647,8 +649,8 @@ struct LangGapRoundView: View {
 
     private var sentenceLabel: Text {
         if filled { return Text(LanguagePack.attributed(cloze.t, code: ctx.code)) }
-        let before = cloze.tokens[..<cloze.gapStart].map { $0.t }.joined(separator: " ")
-        let after = cloze.tokens[cloze.gapEnd...].map { $0.t }.joined(separator: " ")
+        let before = cloze.tokens[..<cloze.gapStart].map { $0.t }.joined(separator: LangScript.joiner(ctx.code))
+        let after = cloze.tokens[cloze.gapEnd...].map { $0.t }.joined(separator: LangScript.joiner(ctx.code))
         return Text(LanguagePack.attributed(before, code: ctx.code)) + Text(", missing word, ")
             + Text(LanguagePack.attributed(after, code: ctx.code))
     }

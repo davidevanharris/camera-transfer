@@ -328,7 +328,7 @@
    "type": "cloze",
    "id": "l3p6",
    "t": "Le panda géant est ___ grand que le panda roux.",
-   "en": "The panda is bigger than the red panda.",
+   "en": "The giant panda is bigger than the red panda.",
    "options": [
     "plus",
     "très",
@@ -793,7 +793,7 @@
      },
      "ex": {
       "t": "Et moi, je suis cuisinière.",
-      "en": "Díaz: And I am a cook."
+      "en": "And I am a cook."
      }
     },
     {
@@ -4135,7 +4135,7 @@
        "faire"
       ]
      ],
-     "g": "g3.numbers-dates",
+     "g": "g3.future.plans",
      "options": [
       "faire",
       "fait",
@@ -4191,7 +4191,7 @@
        "venir"
       ]
      ],
-     "g": "g3.numbers-dates",
+     "g": "g3.future.plans",
      "options": [
       "venir",
       "viens",
@@ -4208,7 +4208,7 @@
        "demie"
       ]
      ],
-     "g": "g3.future.plans"
+     "g": "g3.numbers-dates"
     },
     {
      "type": "reorder",
@@ -4516,7 +4516,7 @@
       {
        "t": "il y a une chance de pluie dimanche",
        "note": {
-        "en": "Une chance means good luck in French; for the weather say un risque de pluie."
+        "en": "In French, une chance is mostly luck or a hoped-for outcome; for bad weather say un risque de pluie."
        }
       }
      ]
@@ -6869,7 +6869,7 @@
      },
      "explain": {
       "en": "The imperative gives instructions and advice. It has three forms and no subject pronoun: tu, nous (let's ...) and vous (polite, or more than one person). Take the present tense: tu attends → attends !, nous attendons → attendons !, vous attendez → attendez ! Verbs in -er, and aller, drop the -s of the tu form: tu tournes → tourne !, tu vas → va ! Être and avoir are irregular: sois, soyons, soyez; aie, ayons, ayez. For 'don't', put ne ... pas around the verb: Ne nourrissez pas les animaux ! Signs and instructions often use the infinitive instead: Ne pas nourrir les animaux. With a reflexive verb the pronoun follows, with a hyphen: Lève-toi ! Signs and people speaking to strangers use vous; friends use tu. Add s'il te plaît or s'il vous plaît to be polite.",
-      "t": "L'impératif sert à donner des instructions et des conseils. Il a trois formes, sans pronom sujet : tu, nous et vous. On part du présent : tu attends → attends !, nous attendons → attendons !, vous attendez → attendez ! Les verbes en -er, et aller, perdent le -s à la forme tu : tu tournes → tourne !, tu vas → va ! Être et avoir sont irréguliers : sois, soyons, soyez ; aie, ayons, ayez. À la forme négative, ne ... pas entoure le verbe : Ne nourrissez pas les animaux ! Sur les panneaux et dans les modes d'emploi, on utilise souvent l'infinitif : Ne pas nourrir les animaux. Avec un verbe pronominal, le pronom se place après, avec un trait d'union : Lève-toi ! Les panneaux, et les gens qui parlent à des inconnus, emploient vous ; entre amis, on emploie tu. Pour être poli, on ajoute s'il te plaît ou s'il vous plaît."
+      "t": "L'impératif sert à donner des instructions et des conseils. Il a trois formes, sans pronom sujet : tu, nous et vous. On part du présent : tu attends → attends !, nous attendons → attendons !, vous attendez → attendez ! Les verbes en -er, et aller, perdent le -s à la forme tu : tu tournes → tourne !, tu vas → va ! Être et avoir sont irréguliers : sois, soyons, soyez ; aie, ayons, ayez. À la forme négative, ne ... pas entoure le verbe : Ne nourrissez pas les animaux ! Sur les panneaux et dans les modes d'emploi, on utilise souvent l'infinitif : Ne pas nourrir les animaux. Avec un verbe pronominal à l'impératif affirmatif, le pronom se place après, avec un trait d'union : Lève-toi ! Les panneaux, et les gens qui parlent à des inconnus, emploient vous ; entre amis, on emploie tu. Pour être poli, on ajoute s'il te plaît ou s'il vous plaît."
      },
      "notes": {
       "fr": "Imperative for tu, nous and vous; -er verbs drop the -s in the tu form; sois and aie; ne ... pas around the verb; the infinitive on signs (Ne pas nourrir); vous on public signs."
@@ -7192,7 +7192,7 @@
      },
      "ex": {
       "t": "Tournez à gauche à l'arrêt de bus.",
-      "en": "Lucía: Turn left at the bus stop."
+      "en": "Turn left at the bus stop."
      }
     },
     {
@@ -7353,7 +7353,7 @@
      },
      "ex": {
       "t": "Tournez à gauche à l'arrêt de bus.",
-      "en": "Lucía: Turn left at the bus stop."
+      "en": "Turn left at the bus stop."
      }
     },
     {
@@ -8488,7 +8488,7 @@
        "en"
       ]
      ],
-     "g": "g3.imperative",
+     "g": "g3.marking.core",
      "options": [
       "en",
       "au",
@@ -9446,7 +9446,7 @@
      },
      "ex": {
       "t": "Il y a une quarantaine d'années, une maladie des grenouilles est arrivée.",
-      "en": "About forty years ago, a frog disease called chytrid arrived."
+      "en": "About forty years ago, a frog disease arrived."
      }
     },
     {
@@ -12926,15 +12926,16 @@
       "quand j'étais enfant, j'habitais dans une ferme",
       "quand j'étais enfant, je vivais dans une ferme",
       "quand j'étais petit, j'habitais dans une ferme",
-      "quand j'étais petite, j'habitais dans une ferme"
+      "quand j'étais petite, j'habitais dans une ferme",
+      "quand j'étais petit, je vivais dans une ferme",
+      "quand j'étais petite, je vivais dans une ferme",
+      "j'habitais à la ferme quand j'étais enfant",
+      "je vivais à la ferme quand j'étais enfant",
+      "quand j'étais enfant, j'habitais à la ferme",
+      "j'ai habité dans une ferme quand j'étais enfant",
+      "j'ai vécu dans une ferme quand j'étais enfant"
      ],
      "near": [
-      {
-       "t": "j'ai habité dans une ferme quand j'étais enfant",
-       "note": {
-        "en": "Possible, but for a long background situation French usually uses the imparfait: j'habitais."
-       }
-      },
       {
        "t": "j'habitais sur une ferme quand j'étais enfant",
        "note": {
@@ -15801,7 +15802,7 @@
      },
      "ex": {
       "t": "Elle se trouve dans une large vallée.",
-      "en": "It lies in a wide valley, and green hills stand around it."
+      "en": "It lies in a wide valley."
      }
     },
     {
@@ -16640,7 +16641,7 @@
      "type": "cloze",
      "id": "l3u08-d07",
      "t": "Le bambou est ___ important pour le panda géant que pour le panda roux.",
-     "en": "Bamboo is more important for pandas than for red pandas.",
+     "en": "Bamboo is more important for giant pandas than for red pandas.",
      "answers": [
       [
        "plus"
@@ -16697,7 +16698,7 @@
        8
       ]
      ],
-     "en": "The panda is bigger than the red panda."
+     "en": "The giant panda is bigger than the red panda."
     },
     {
      "type": "reorder",
@@ -16923,7 +16924,7 @@
      "id": "l3u08-d21",
      "word": "l3-huge",
      "ask": [
-      "comp"
+      "pl"
      ]
     },
     {
@@ -17135,7 +17136,7 @@
      },
      "explain": {
       "en": "French uses verbs, not small helper words, for 'can', 'must' and 'should'. All of them are followed by an infinitive. Pouvoir = can, be allowed to: On peut prendre des photos ? Devoir = must, have to: Vous devez rester sur le chemin. Il faut + infinitive = it is necessary, one must; it never changes (no je, tu ...): Il faut boire beaucoup d'eau. Vouloir = want: Je veux voir un koala. Savoir + infinitive = know how to: Elle ne sait pas nager (she can't swim, she never learned). For advice, 'should' is the conditional of devoir: tu devrais, vous devriez. Negatives: vous ne devez pas nourrir les oiseaux (you mustn't); il ne faut pas toucher (you mustn't); but 'you don't have to' is vous n'êtes pas obligés de or ce n'est pas la peine de, not vous ne devez pas. 'Need to' is avoir besoin de + infinitive: Les visiteurs ont besoin d'apporter de l'eau. Pouvoir, devoir and vouloir are irregular in the present.",
-      "t": "Pour dire « pouvoir », « devoir » ou « vouloir », le français emploie des verbes suivis d'un infinitif. Pouvoir : On peut prendre des photos ? Devoir : Vous devez rester sur le chemin. Il faut + infinitif exprime une obligation générale ; il ne change jamais : Il faut boire beaucoup d'eau. Vouloir : Je veux voir un koala. Savoir + infinitif = être capable après avoir appris : Elle ne sait pas nager. Pour un conseil, on emploie le conditionnel de devoir : tu devrais, vous devriez. À la forme négative : vous ne devez pas nourrir les oiseaux ; il ne faut pas toucher. Pour dire qu'une chose n'est pas nécessaire, on dit vous n'êtes pas obligés de ou ce n'est pas la peine de. Avoir besoin de + infinitif exprime un besoin. Pouvoir, devoir et vouloir sont irréguliers au présent."
+      "t": "Pour exprimer la possibilité, l'obligation ou la volonté, le français emploie pouvoir, devoir et vouloir suivis d'un infinitif. Pouvoir : On peut prendre des photos ? Devoir : Vous devez rester sur le chemin. Il faut + infinitif exprime une obligation générale ; il ne change jamais : Il faut boire beaucoup d'eau. Vouloir : Je veux voir un koala. Savoir + infinitif = être capable après avoir appris : Elle ne sait pas nager. Pour un conseil, on emploie le conditionnel de devoir : tu devrais, vous devriez. À la forme négative : vous ne devez pas nourrir les oiseaux ; il ne faut pas toucher. Pour dire qu'une chose n'est pas nécessaire, on dit vous n'êtes pas obligés de ou ce n'est pas la peine de. Avoir besoin de + infinitif exprime un besoin. Pouvoir, devoir et vouloir sont irréguliers au présent."
      },
      "notes": {
       "fr": "pouvoir, devoir, vouloir + infinitive (irregular present); il faut + infinitive, invariable; savoir + infinitive = know how to; tu devrais / vous devriez for advice; ne pas devoir = mustn't, but 'don't have to' = ne pas être obligé de; avoir besoin de."
@@ -17833,19 +17834,25 @@
     },
     {
      "id": "l3-bored",
-     "en": "bored",
-     "pos": "adj",
+     "en": "be bored",
+     "pos": "v",
      "theme": "health-feelings",
-     "t": "ennuyé",
+     "t": "s'ennuyer",
      "forms": {
-      "f": "ennuyée",
-      "pl": "ennuyés",
-      "fpl": "ennuyées",
-      "comp": "plus ennuyé"
+      "inf": "s'ennuyer",
+      "pres.1s": "m'ennuie",
+      "pres.2s": "t'ennuies",
+      "pres.3s": "s'ennuie",
+      "pres.1p": "nous ennuyons",
+      "pres.2p": "vous ennuyez",
+      "pres.3p": "s'ennuient",
+      "aux": "être",
+      "pp": "ennuyé",
+      "impf.1s": "m'ennuyais"
      },
      "ex": {
-      "t": "Il a l'air ennuyé pendant le film.",
-      "en": "He looks bored during the film."
+      "t": "Il s'ennuie pendant le film.",
+      "en": "He is bored during the film."
      }
     },
     {
@@ -18918,8 +18925,8 @@
        "afraid"
       ],
       [
-       "ennuyé",
-       "bored"
+       "s'ennuyer",
+       "be bored"
       ],
       [
        "content",
@@ -19358,7 +19365,7 @@
       "pl": "les camarades de classe"
      },
      "ex": {
-      "t": "Un camarade de classe et moi, nous faisons un projet scolaire sur le sihek.",
+      "t": "Une camarade de classe et moi, nous faisons un projet scolaire sur le sihek.",
       "en": "My classmate and I are doing a school project about the sihek."
      }
     },
@@ -19592,7 +19599,7 @@
      },
      "ex": {
       "t": "On peut prendre des photos ?",
-      "en": "Can I take a photo?"
+      "en": "Can we take photos?"
      }
     },
     {
@@ -19783,7 +19790,7 @@
      "forms": {},
      "ex": {
       "t": "Ensuite, on peut écrire à un scientifique.",
-      "en": "My new friend Ana lives next to the market."
+      "en": "Then we can write to a scientist."
      }
     },
     {
@@ -20550,8 +20557,8 @@
       "t": "Un courriel à une scientifique"
      },
      "body": [
-      "Bonjour Dr Lee,",
-      "Je m'appelle Omar et je suis élève. Un camarade de classe et moi, nous faisons un projet scolaire sur le sihek. Nous avons quelques questions, et nous espérons que vous pourrez nous aider.",
+      "Bonjour Madame Lee,",
+      "Je m'appelle Omar et je suis élève. Une camarade de classe et moi, nous faisons un projet scolaire sur le sihek. Nous avons quelques questions, et nous espérons que vous pourrez nous aider.",
       "D'abord, comment choisissez-vous les oiseaux à relâcher ? Ensuite, qu'est-ce que les oiseaux mangent à Palmyra ? Enfin, quand pensez-vous que les sihek pourront retourner à Guam ?",
       "Merci beaucoup pour votre temps. Nous allons présenter notre projet à notre classe dans trois semaines.",
       "Bien cordialement,",
@@ -20559,16 +20566,16 @@
      ],
      "gloss": [
       {
-       "a": "Dr",
-       "en": "short for 'Docteur', a title for a scientist with a doctorate"
+       "a": "Madame",
+       "en": "the polite title for a woman in a letter; French rarely writes 'Docteur' for a scientist"
       },
       {
        "a": "Bien cordialement",
        "en": "kind regards: a polite way to end a letter"
       },
       {
-       "a": "Dr Lee",
-       "en": "a scientist's name"
+       "a": "Lee",
+       "en": "a scientist's family name"
       },
       {
        "a": "Palmyra",
@@ -20671,7 +20678,8 @@
      "en": "We chose the sihek because it is very rare.",
      "answers": [
       [
-       "parce qu'"
+       "parce qu'",
+       "car"
       ]
      ],
      "g": "g3.connectors.basic"

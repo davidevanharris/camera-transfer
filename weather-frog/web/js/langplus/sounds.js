@@ -15,8 +15,10 @@
 // the sound guides in large letters and the line "Read these aloud together."
 // The marked letters are found in the word as written: the first place they come, capitals and small letters
 // alike. A letter and the signs that sit on it (Hebrew vowel points, the stress mark over a Russian vowel) are
-// one letter and are marked together; "ñ" is its own letter and is not found by "n".
+// one letter and are marked together; "ñ" is its own letter and is not found by "n". A Devanagari, Bengali or
+// Telugu letter keeps its vowel sign; Chinese characters get no first-letter cards (each is a word, not a letter).
 import { runRounds, h, speaker } from "./runner.js";
+import { graphemes, isHan } from "./script.js";
 
 export const TITLE = "Sounds and Letters";
 export const GAME_TITLE = "Find the letter";
@@ -41,11 +43,13 @@ export const norm = (text) => String(text == null ? "" : text).normalize("NFC");
 export function clusters(text) {
   const out = [];
   let at = 0;
-  for (const ch of norm(text)) {
-    const last = out[out.length - 1];
-    if (isMark(ch) && last) { last.t += ch; last.marks.push(ch); last.end = at + ch.length; }
-    else out.push({ t: ch, base: ch.toLowerCase(), marks: [], at, end: at + ch.length });
-    at += ch.length;
+  // Grapheme clusters (script.js): the first character is the letter, the rest (vowel signs, points, a consonant
+  // joined by a virama) are its signs.
+  for (const g of graphemes(norm(text))) {
+    const chars = Array.from(g), last = out[out.length - 1];
+    if (isMark(chars[0]) && last) { last.t += g; last.marks.push(...chars); last.end = at + g.length; }
+    else out.push({ t: g, base: chars[0].toLowerCase(), marks: chars.slice(1), at, end: at + g.length });
+    at += g.length;
   }
   return out;
 }
@@ -111,7 +115,8 @@ export function letterList(ctx) {
   const by = new Map();
   for (const key of wordKeys(ctx)) {
     const it = ctx.get(key), f = it && it.t ? firstLetter(it.t) : null;
-    if (!f || isLatin(f.plain)) continue;
+    // A Chinese character (or a kanji) is a whole word, not a letter: no first-letter card for it.
+    if (!f || isLatin(f.plain) || isHan(f.plain)) continue;
     if (!by.has(f.plain)) by.set(f.plain, []);
     by.get(f.plain).push(key);
   }

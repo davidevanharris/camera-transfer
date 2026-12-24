@@ -22,6 +22,16 @@
 .la-langs{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:4px 0 12px}
 .la-lang{min-height:60px;padding:6px 10px;border-radius:16px;background:var(--group);border:2px solid var(--rule);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .la-own{font:700 1.0625rem/1.2 var(--round)}
+/* 23 languages: on a phone the chooser is two rows that scroll sideways (the chosen one is scrolled into view by
+   language.js), so the words below are not pushed off the screen; wider screens keep the grid. */
+@media (max-width:700px){
+  .la-langs{grid-template-columns:none;grid-auto-flow:column;grid-template-rows:repeat(2,minmax(60px,auto));grid-auto-columns:minmax(124px,38%);
+    overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;padding:2px 2px 8px;scroll-padding-inline:2px}
+  .la-lang{scroll-snap-align:start}
+}
+/* Scripts with marks stacked above and below the letter (Arabic, Urdu, Hebrew points, Devanagari, Bengali, Telugu,
+   Vietnamese tones, Chinese and Japanese): more room between lines so nothing is clipped. System fonts only. */
+:is(#laRoot,#laPlusRoot) :is(:lang(ar),:lang(arz),:lang(ur),:lang(he),:lang(hi),:lang(mr),:lang(bn),:lang(te),:lang(vi),:lang(zh),:lang(ja)){line-height:1.6 !important}
 .la-langen{font-size:.8125rem;color:var(--muted)}
 .la-lang[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
 .la-lang[aria-pressed=true] .la-langen{color:inherit}

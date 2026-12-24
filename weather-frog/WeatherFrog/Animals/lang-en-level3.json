@@ -5,7 +5,7 @@
  "cefr": "A2",
  "framework": 1,
  "reviewed": false,
- "about": "English track, level 3 (lower secondary; about A2 for a learner of English as another language): reading, spelling, vocabulary and first steps in writing. Standard: American spelling, as in en.json; British forms are given as notes. Written for this app from the level 3 master; texts are our own. Word forms, syllable breaks and spelling notes follow a standard American desk dictionary. Not yet checked by a second reader.",
+ "about": "English track, level 3 (lower secondary; about A2 for a learner of English as another language): reading, spelling, vocabulary and first steps in writing. Standard: American spelling, as in en.json; British forms are given as notes. Written for this app from the level 3 master; texts are our own. Word forms, syllable breaks and spelling notes are written in American dictionary style from general knowledge and have not been checked against a dictionary. Not yet checked by a second reader.",
  "src": [
   {
    "id": "s-cefr",
@@ -825,7 +825,7 @@
      "t": "son",
      "forms": {
       "pl": "sons",
-      "tricky": "o sounds like the u in 'sun' (same sound as 'sun')",
+      "tricky": "o sounds like the u in 'sun'; son and sun sound the same",
       "family": "grandson"
      },
      "ex": {
@@ -907,8 +907,7 @@
      "theme": "people-work",
      "t": "job",
      "forms": {
-      "pl": "jobs",
-      "family": "jobs"
+      "pl": "jobs"
      },
      "ex": {
       "t": "My mother's job is at the school.",
@@ -991,8 +990,7 @@
      "forms": {
       "pl": "addresses",
       "syll": "ad·dress",
-      "tricky": "double d and double s",
-      "family": "addresses"
+      "tricky": "double d and double s"
      },
      "ex": {
       "t": "What is your address?",
@@ -1336,7 +1334,7 @@
       "pp": "liked",
       "ing": "liking",
       "tricky": "drop the e before -ing: liking",
-      "family": "likely"
+      "family": "dislike, likeable"
      },
      "ex": {
       "t": "Do you like your town?",
@@ -1929,7 +1927,8 @@
      "en": "We have breakfast in the kitchen.",
      "answers": [
       [
-       "have"
+       "have",
+       "eat"
       ]
      ],
      "g": "g3.present.full"
@@ -1958,7 +1957,9 @@
      "en": "There are three children in the family.",
      "answers": [
       [
-       "children"
+       "children",
+       "people",
+       "kids"
       ]
      ],
      "g": "g3.present.full"
@@ -2687,7 +2688,7 @@
      "forms": {
       "pl": "heatwaves",
       "syll": "heat·wave",
-      "tricky": "heat + wave, one word"
+      "tricky": "heat + wave; American dictionaries often write it as two words, 'heat wave'"
      },
      "ex": {
       "t": "In a heatwave, the days are very hot for a long time.",
@@ -2717,7 +2718,7 @@
      "t": "frost",
      "forms": {
       "pl": "frosts",
-      "family": "frosty, frozen"
+      "family": "frosty, defrost"
      },
      "ex": {
       "t": "In winter there is frost on the grass in the morning.",
@@ -2955,7 +2956,6 @@
      "theme": "weather",
      "t": "north",
      "forms": {
-      "pl": "norths",
       "family": "northern, northeast"
      },
      "ex": {
@@ -2970,7 +2970,6 @@
      "theme": "weather",
      "t": "south",
      "forms": {
-      "pl": "souths",
       "family": "southern, southwest"
      },
      "ex": {
@@ -2985,7 +2984,6 @@
      "theme": "weather",
      "t": "east",
      "forms": {
-      "pl": "easts",
       "family": "eastern, northeast"
      },
      "ex": {
@@ -3000,7 +2998,6 @@
      "theme": "weather",
      "t": "west",
      "forms": {
-      "pl": "wests",
       "family": "western, southwest"
      },
      "ex": {
@@ -3232,8 +3229,8 @@
       "family": "warn"
      },
      "ex": {
-      "t": "a heatwave warning, thirty-eight degrees.",
-      "en": "a heatwave warning, thirty-eight degrees."
+      "t": "There is a heatwave warning for Thursday.",
+      "en": "There is a heatwave warning for Thursday."
      }
     },
     {
@@ -3243,8 +3240,7 @@
      "theme": "weather",
      "t": "map",
      "forms": {
-      "pl": "maps",
-      "family": "maps"
+      "pl": "maps"
      },
      "ex": {
       "t": "The weather map shows rain in the south.",
@@ -5778,7 +5774,8 @@
      "en": "The forest in the middle of the island is dark.",
      "answers": [
       [
-       "dark"
+       "dark",
+       "wet"
       ]
      ],
      "g": "g3.questions-negation"
@@ -6586,7 +6583,6 @@
      "theme": "travel",
      "t": "left",
      "forms": {
-      "pl": "lefts",
       "tricky": "also the past of 'leave'"
      },
      "ex": {
@@ -6601,7 +6597,6 @@
      "theme": "travel",
      "t": "right",
      "forms": {
-      "pl": "rights",
       "tricky": "silent gh; not 'write'"
      },
      "ex": {
@@ -7589,7 +7584,8 @@
      "en": "Turn left at the bus stop.",
      "answers": [
       [
-       "left"
+       "left",
+       "right"
       ]
      ],
      "g": "g3.imperative"
@@ -9479,7 +9475,8 @@
      "en": "The guide found a frog near the waterfall.",
      "answers": [
       [
-       "found"
+       "found",
+       "saw"
       ]
      ],
      "g": "g3.past.completed"
@@ -9491,7 +9488,8 @@
      "en": "We started early, at six o'clock.",
      "answers": [
       [
-       "started"
+       "started",
+       "left"
       ]
      ],
      "g": "g3.past.completed"
@@ -10839,7 +10837,7 @@
      "forms": {
       "comp": "icier",
       "sup": "iciest",
-      "syll": "ic·y",
+      "syll": "i·cy",
       "tricky": "drop the e of 'ice', add -y",
       "family": "ice"
      },
@@ -12087,7 +12085,7 @@
      "forms": {
       "pl": "vegetables",
       "syll": "veg·e·ta·ble",
-      "tricky": "four letters often not heard: veg-e-ta-ble"
+      "tricky": "often said in three syllables (VEJ-tuh-bul): the e after g is not heard"
      },
      "ex": {
       "t": "Carrots and beans are vegetables.",
@@ -12616,7 +12614,7 @@
      "forms": {
       "comp": "fuller",
       "sup": "fullest",
-      "tricky": "-ful at the end of a word has one l",
+      "tricky": "full has two l's, but the ending -ful (careful, colorful) has one",
       "family": "fill"
      },
      "ex": {
@@ -12873,7 +12871,7 @@
       "t": "The bat that plants forests"
      },
      "body": [
-      "The grey-headed flying-fox is the biggest bat in Australia. Its wings are more than one meter wide. It lives in forests in the east of the country, from Queensland to Victoria.",
+      "The grey-headed flying-fox is the biggest bat in Australia. Its wings can be about one meter wide. It lives in forests in the east of the country, from Queensland to Victoria.",
       "In the day, flying-foxes sleep together in big groups called camps. At night they fly a long way to find food. They eat nectar and pollen from the blossoms of gum trees, and they eat fruit.",
       "When a flying-fox eats, pollen sticks to its fur, and it carries the pollen to other trees. It also drops seeds far from the tree. In this way it helps new trees to grow."
      ],
@@ -12912,7 +12910,7 @@
         "t": "How wide are its wings?"
        },
        "options": [
-        "more than one meter",
+        "about one meter",
         "about ten centimeters",
         "five meters"
        ],
@@ -12946,7 +12944,7 @@
      ],
      "facts": [
       {
-       "claim": "The grey-headed flying-fox is Australia's largest bat, with a wingspan over 1 m.",
+       "claim": "The grey-headed flying-fox is Australia's largest bat, with a wingspan of about 1 m (sources differ: 'up to' or 'over' 1 m).",
        "src": "s-nsw-flyingfox",
        "year": 2024
       },
@@ -13458,9 +13456,9 @@
       "en": "Make it more polite with 'could'."
      },
      "accept": [
-      "Could you help me.",
-      "Could you help me, please.",
-      "Could you help me please."
+      "Could you help me?",
+      "Could you help me, please?",
+      "Could you help me please?"
      ],
      "near": []
     },
@@ -14047,8 +14045,8 @@
       "family": "kilogram"
      },
      "ex": {
-      "t": "it weighs only about one hundred grams.",
-      "en": "it weighs only about one hundred grams."
+      "t": "A baby panda weighs only about one hundred grams.",
+      "en": "A baby panda weighs only about one hundred grams."
      }
     },
     {
@@ -14064,7 +14062,7 @@
       "t": "An adult elephant can weigh more than five tons.",
       "en": "An adult elephant can weigh more than five tons."
      },
-     "note": "metric ton (1,000 kg)"
+     "note": "in the US a ton is 2,000 pounds (about 907 kg); a metric ton is 1,000 kg"
     },
     {
      "id": "l3-thousand",
@@ -14515,7 +14513,7 @@
      },
      "body": [
       "Ben: Is the red panda a baby giant panda?",
-      "Keeper: No! That is a common mistake. They are two different animals. They are not close family.",
+      "Keeper: No! That is a common mistake. They are two different animals. They are not from the same family.",
       "Ben: Which one is bigger?",
       "Keeper: The giant panda is much bigger. An adult giant panda can weigh more than one hundred kilograms. A red panda is about as heavy as a house cat.",
       "Ben: Do they eat the same food?",
@@ -14992,7 +14990,10 @@
      "en": "The ostrich is the biggest bird.",
      "answers": [
       [
-       "biggest"
+       "biggest",
+       "largest",
+       "tallest",
+       "heaviest"
       ]
      ],
      "g": "g3.comparison"
@@ -15000,8 +15001,8 @@
     {
      "type": "cloze",
      "id": "l3u08-d07",
-     "t": "Bamboo is ___ important for pandas than for red pandas.",
-     "en": "Bamboo is more important for pandas than for red pandas.",
+     "t": "Bamboo is ___ important for giant pandas than for red pandas.",
+     "en": "Bamboo is more important for giant pandas than for red pandas.",
      "answers": [
       [
        "more"
@@ -15590,7 +15591,7 @@
       "past": "saved",
       "pp": "saved",
       "ing": "saving",
-      "family": "safe"
+      "family": "saver, saving"
      },
      "ex": {
       "t": "We can save water at home.",
@@ -16792,9 +16793,9 @@
      ],
      "g": "g3.modals",
      "options": [
-      "can",
       "must",
-      "may"
+      "musts",
+      "must to"
      ]
     },
     {
@@ -16804,7 +16805,10 @@
      "en": "You mustn't feed the birds.",
      "answers": [
       [
-       "mustn't"
+       "mustn't",
+       "can't",
+       "shouldn't",
+       "must not"
       ]
      ],
      "g": "g3.modals"
@@ -16845,7 +16849,8 @@
      "en": "We have to clean our boots before we go in.",
      "answers": [
       [
-       "have"
+       "have",
+       "need"
       ]
      ],
      "g": "g3.modals"
@@ -16874,7 +16879,8 @@
      "en": "She can't swim, so she stays on the beach.",
      "answers": [
       [
-       "can't"
+       "can't",
+       "cannot"
       ]
      ],
      "g": "g3.modals"
@@ -16886,7 +16892,8 @@
      "en": "Visitors need to bring water.",
      "answers": [
       [
-       "need"
+       "need",
+       "have"
       ]
      ],
      "g": "g3.modals"
@@ -17342,7 +17349,7 @@
      },
      "explain": {
       "en": "Connectors join words and sentences and show how ideas fit together: adding (and, also), contrast (but), reason (because), result (so), time and order (when, first, then, after that, finally). They turn a list of short sentences into a text.",
-      "t": "'And', 'but', 'or' and 'so' join two sentences; put a comma before 'but' and 'so' when the sentences are long. 'Because' gives a reason and can start or end the sentence: 'I can make the poster, because I like drawing.' Order words usually start a sentence: 'First, ... Then, ... After that, ... Finally, ...' Do not start an essay sentence with 'And' or 'But' too often, and do not use 'because' alone as a full sentence in writing: join it to the main idea."
+      "t": "'And', 'but', 'or' and 'so' join two sentences; put a comma before 'but' and 'so' when the sentences are long. 'Because' gives a reason and can start or end the sentence: 'I can make the poster because I like drawing.' Order words usually start a sentence: 'First, ... Then, ... After that, ... Finally, ...' Do not start an essay sentence with 'And' or 'But' too often, and do not use 'because' alone as a full sentence in writing: join it to the main idea."
      },
      "notes": {
       "en": "and, but, or, so, because, when, then, first, next, finally; the comma before 'but' and 'so'."
@@ -17392,8 +17399,8 @@
        ]
       },
       {
-       "t": "I can make the poster, because I like drawing.",
-       "en": "I can make the poster, because I like drawing.",
+       "t": "I can make the poster because I like drawing.",
+       "en": "I can make the poster because I like drawing.",
        "hl": [
         "because"
        ]
@@ -17706,8 +17713,8 @@
       "syll": "post·er"
      },
      "ex": {
-      "t": "I can make the poster, because I like drawing.",
-      "en": "I can make the poster, because I like drawing."
+      "t": "I can make the poster because I like drawing.",
+      "en": "I can make the poster because I like drawing."
      }
     },
     {
@@ -17914,8 +17921,8 @@
       "tricky": "au"
      },
      "ex": {
-      "t": "I can make the poster, because I like drawing.",
-      "en": "I can make the poster, because I like drawing."
+      "t": "I can make the poster because I like drawing.",
+      "en": "I can make the poster because I like drawing."
      }
     },
     {
@@ -18216,7 +18223,7 @@
       "Omar: Let's choose the sihek. It is a bird from Guam. I read about it in the library.",
       "Lily: Good idea. But we don't have much information. Where can we find more?",
       "Omar: First, we can look at the zoo websites. Then we can write to a scientist.",
-      "Lily: OK. I can make the poster, because I like drawing. You can write the report.",
+      "Lily: OK. I can make the poster because I like drawing. You can write the report.",
       "Teacher: Good plan! You present your project in three weeks."
      ],
      "gloss": [

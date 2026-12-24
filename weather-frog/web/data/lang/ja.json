@@ -1,0 +1,1236 @@
+{
+ "version": 1,
+ "reviewed": false,
+ "language": {
+  "code": "ja",
+  "en": "Japanese",
+  "own": "にほんご",
+  "dir": "ltr",
+  "voices": [
+   "ja-JP",
+   "ja"
+  ]
+ },
+ "about": "Language Animals content, Japanese (standard Tokyo Japanese as a parent speaks it to a 5-10 year old). 't' is the Japanese text written in kana only, the way picture books for young children are written: hiragana for Japanese words, katakana for loanwords, foreign place names and the established katakana names of animals; no kanji at all. Words are never split by spaces, but a sentence or a long name has a space after each phrase chunk (bunsetsu), as in children's books (wakachigaki): 'あめが ふって いるよ。'. 'tr' is modified Hepburn romaji (long vowels with a macron: ō, ū, ā; n' before a vowel or y; the particles は, を written wa, o) with the particles and the parts of a long compound name as separate words. 'en' is the English. 'say' is a beat guide for a grown-up, not a stress guide: Japanese has no stressed syllable, so it is all lower case and each hyphen-separated piece is one even beat (mora); a lone 'n' (ん) and a doubled consonant (っ, written as the consonant alone, e.g. ha-p-pa) each take a full beat, and a long vowel is written twice (bo-o-shi). Pitch accent is not marked. Icons and ids are the same in every language file. Japanese has no articles, no gender, no plural and no verb agreement, so every word drops into every phrase pattern exactly as stored in 't' (and 'tr' into the 'tr' patterns); the app never has to pick another form. Animal names, weather, body and nature nouns and clothes are bare nouns (no 'the' or 'a'). Actions are the plain dictionary form, which ends a sentence as 'walks / climbs' in the 'does' pattern ({animal}は {action}よ。). Colours are the colour nouns (あか, not the adjective あかい); numbers are the bare counting numbers. EXTRA FIELDS, none of which the app needs today: on every clothes word, 'wear' / 'weartr' is the whole 'is wearing it' phrase with the verb Japanese uses for that item (かぶる for hats and caps, きる for coats, はく for shoes and boots, まく for a scarf, はめる for gloves, さす for an umbrella), in the -te iru form; Japanese has no single verb for 'wear', so a future pattern meaning 'is wearing ...' must use {animal}は + 'wear' + よ。 and never put a fixed verb after {clothes}. That is why the 'wears' pattern today is worded '{animal}の {clothes}、にあって いるね！' ('the ... suits it!'), which is correct for every clothes word including the leaf umbrella and the nightcap. On every action, 'now' / 'nowtr' is the -te iru form ('is walking right now'); use it, not 't', in any future pattern about what an animal is doing at this moment. On every number, 'hiki' / 'hikitr' is the number with the counter ひき for counting animals, with its sound changes (いっぴき, さんびき, ろっぴき, はっぴき, じゅっぴき); any future pattern that counts animals must use 'hiki' and never put ひき after 't' (counting birds properly takes わ instead, and big animals とう; neither is used yet). 'alt' / 'alttr' on four and seven is the other counting word children also say (し, しち); 't' uses よん and なな, which are never misheard. 'avoid': はな means both 'nose' and 'flower' (same kana, only the pitch differs), so these two words carry 'avoid' and are never offered side by side as choices. 'sure': false on an animal name marks a plain description made for this app because the animal has no established Japanese name (the app shows its 'still being checked' mark); names without it are established Japanese common names (some taken from zoo use or species lists), but the whole file is unreviewed by a native speaker. The 'almost' pattern 'おしい！ こたえは {word}だよ。' is correct with every noun group word (and would also read correctly with a colour or a number). Phrase placeholders: {animal}, {clothes}, {action}, {word}; each is followed directly by its particle with no space.",
+ "animals": {
+  "glass-manduriacu": {
+   "t": "マンドゥリアクの グラスフロッグ",
+   "en": "the Manduriacu glass frog",
+   "tr": "manduriaku no gurasu furoggu",
+   "kind": "カエル",
+   "say": "ma-n-du-ri-a-ku-no gu-ra-su fu-ro-g-gu",
+   "sure": false
+  },
+  "glass-balionotus": {
+   "t": "ミンドの グラスフロッグ",
+   "en": "the Mindo glass frog",
+   "tr": "mindo no gurasu furoggu",
+   "kind": "カエル",
+   "say": "mi-n-do-no gu-ra-su fu-ro-g-gu",
+   "sure": false
+  },
+  "glass-nouns": {
+   "t": "ナウンズの グラスフロッグ",
+   "en": "the Nouns' glass frog",
+   "tr": "naunzu no gurasu furoggu",
+   "kind": "カエル",
+   "say": "na-u-n-zu-no gu-ra-su fu-ro-g-gu",
+   "sure": false
+  },
+  "glass-mashpi": {
+   "t": "マシュピの グラスフロッグ",
+   "en": "the Mashpi glass frog",
+   "tr": "mashupi no gurasu furoggu",
+   "kind": "カエル",
+   "say": "ma-shu-pi-no gu-ra-su fu-ro-g-gu",
+   "sure": false
+  },
+  "sloth-pygmy": {
+   "t": "ピグミーミユビナマケモノ",
+   "en": "the pygmy sloth",
+   "tr": "pigumī miyubi namakemono",
+   "kind": "ナマケモノ",
+   "say": "pi-gu-mi-i mi-yu-bi na-ma-ke-mo-no"
+  },
+  "sloth-maned": {
+   "t": "きたの タテガミナマケモノ",
+   "en": "the northern maned sloth",
+   "tr": "kita no tategami namakemono",
+   "kind": "ナマケモノ",
+   "say": "ki-ta-no ta-te-ga-mi na-ma-ke-mo-no",
+   "sure": false
+  },
+  "sloth-southern-maned": {
+   "t": "みなみの タテガミナマケモノ",
+   "en": "the southern maned sloth",
+   "tr": "minami no tategami namakemono",
+   "kind": "ナマケモノ",
+   "say": "mi-na-mi-no ta-te-ga-mi na-ma-ke-mo-no",
+   "sure": false
+  },
+  "koala-nsw": {
+   "t": "ニューサウスウェールズの コアラ",
+   "en": "the New South Wales koala",
+   "tr": "nyū sausu wēruzu no koara",
+   "kind": "コアラ",
+   "say": "nyu-u sa-u-su we-e-ru-zu-no ko-a-ra"
+  },
+  "koala-qld": {
+   "t": "クイーンズランドの コアラ",
+   "en": "the Queensland koala",
+   "tr": "kuīnzurando no koara",
+   "kind": "コアラ",
+   "say": "ku-i-i-n-zu-ra-n-do-no ko-a-ra"
+  },
+  "koala-vic": {
+   "t": "ビクトリアの コアラ",
+   "en": "the Victorian koala",
+   "tr": "bikutoria no koara",
+   "kind": "コアラ",
+   "say": "bi-ku-to-ri-a-no ko-a-ra"
+  },
+  "koala-joey": {
+   "t": "あかちゃんを おんぶした おかあさんコアラ",
+   "en": "the koala mother with her joey",
+   "tr": "akachan o onbu shita okāsan koara",
+   "kind": "コアラ",
+   "say": "a-ka-cha-n-o o-n-bu-shi-ta o-ka-a-sa-n ko-a-ra"
+  },
+  "panda-giant": {
+   "t": "ジャイアントパンダ",
+   "en": "the giant panda",
+   "tr": "jaianto panda",
+   "kind": "パンダ",
+   "say": "ja-i-a-n-to pa-n-da"
+  },
+  "panda-qinling": {
+   "t": "しんれいの ジャイアントパンダ",
+   "en": "the Qinling panda",
+   "tr": "shinrei no jaianto panda",
+   "kind": "パンダ",
+   "say": "shi-n-re-i-no ja-i-a-n-to pa-n-da",
+   "sure": false
+  },
+  "panda-red": {
+   "t": "ネパールレッサーパンダ",
+   "en": "the Himalayan red panda",
+   "tr": "nepāru ressā panda",
+   "kind": "レッサーパンダ",
+   "say": "ne-pa-a-ru re-s-sa-a pa-n-da"
+  },
+  "panda-chinese-red": {
+   "t": "シセンレッサーパンダ",
+   "en": "the Chinese red panda",
+   "tr": "shisen ressā panda",
+   "kind": "レッサーパンダ",
+   "say": "shi-se-n re-s-sa-a pa-n-da"
+  },
+  "capy-mara": {
+   "t": "パタゴニアマーラ",
+   "en": "the Patagonian mara",
+   "tr": "patagonia māra",
+   "kind": "マーラ",
+   "say": "pa-ta-go-ni-a ma-a-ra"
+  },
+  "capy-guineapig": {
+   "t": "サンタカタリナの テンジクネズミ",
+   "en": "Santa Catarina's guinea pig",
+   "tr": "santa katarina no tenjiku nezumi",
+   "kind": "テンジクネズミ",
+   "say": "sa-n-ta ka-ta-ri-na-no te-n-ji-ku ne-zu-mi",
+   "sure": false
+  },
+  "bat-white": {
+   "t": "シロヘラコウモリ",
+   "en": "the Honduran white bat",
+   "tr": "shiro hera kōmori",
+   "kind": "コウモリ",
+   "say": "shi-ro he-ra ko-o-mo-ri"
+  },
+  "bat-flyingfox": {
+   "t": "ハイガシラオオコウモリ",
+   "en": "the grey-headed flying fox",
+   "tr": "hai gashira ō kōmori",
+   "kind": "オオコウモリ",
+   "say": "ha-i ga-shi-ra o-o ko-o-mo-ri"
+  },
+  "bat-painted": {
+   "t": "ニシキコウモリ",
+   "en": "the painted bat",
+   "tr": "nishiki kōmori",
+   "kind": "コウモリ",
+   "say": "ni-shi-ki ko-o-mo-ri",
+   "sure": false
+  },
+  "bat-spectacled": {
+   "t": "メガネオオコウモリ",
+   "en": "the spectacled flying fox",
+   "tr": "megane ō kōmori",
+   "kind": "オオコウモリ",
+   "say": "me-ga-ne o-o ko-o-mo-ri"
+  },
+  "snake-kingcobra": {
+   "t": "キングコブラ",
+   "en": "the king cobra",
+   "tr": "kingu kobura",
+   "kind": "ヘビ",
+   "say": "ki-n-gu ko-bu-ra"
+  },
+  "snake-racer": {
+   "t": "アンティグアの レーサーヘビ",
+   "en": "the Antiguan racer snake",
+   "tr": "antigua no rēsā hebi",
+   "kind": "ヘビ",
+   "say": "a-n-ti-gu-a-no re-e-sa-a he-bi",
+   "sure": false
+  },
+  "snake-roundisland": {
+   "t": "ラウンドアイランドボア",
+   "en": "the Round Island boa",
+   "tr": "raundo airando boa",
+   "kind": "ヘビ",
+   "say": "ra-u-n-do a-i-ra-n-do bo-a",
+   "sure": false
+  },
+  "snake-sfgarter": {
+   "t": "サンフランシスコガーターヘビ",
+   "en": "the San Francisco garter snake",
+   "tr": "sanfuranshisuko gātā hebi",
+   "kind": "ヘビ",
+   "say": "sa-n-fu-ra-n-shi-su-ko ga-a-ta-a he-bi",
+   "sure": false
+  },
+  "golden": {
+   "t": "パナマキンガエル",
+   "en": "the Panamanian golden frog",
+   "tr": "panama kin gaeru",
+   "kind": "カエル",
+   "say": "pa-na-ma ki-n ga-e-ru"
+  },
+  "harlequin": {
+   "t": "ハーレクインガエル",
+   "en": "the variable harlequin frog",
+   "tr": "hārekuin gaeru",
+   "kind": "カエル",
+   "say": "ha-a-re-ku-i-n ga-e-ru",
+   "sure": false
+  },
+  "lemurleaf": {
+   "t": "シロメアマガエル",
+   "en": "the lemur leaf frog",
+   "tr": "shirome amagaeru",
+   "kind": "カエル",
+   "say": "shi-ro-me a-ma-ga-e-ru"
+  },
+  "bluesided": {
+   "t": "わきばらが あおい アマガエル",
+   "en": "the blue-sided leaf frog",
+   "tr": "wakibara ga aoi amagaeru",
+   "kind": "カエル",
+   "say": "wa-ki-ba-ra-ga a-o-i a-ma-ga-e-ru",
+   "sure": false
+  },
+  "golfodulcean": {
+   "t": "ゴルフォドゥルセの ヤドクガエル",
+   "en": "the Golfo Dulce poison frog",
+   "tr": "gorufo duruse no yadoku gaeru",
+   "kind": "カエル",
+   "say": "go-ru-fo du-ru-se-no ya-do-ku ga-e-ru",
+   "sure": false
+  },
+  "sihek": {
+   "t": "グアムカワセミ",
+   "en": "the Guam kingfisher",
+   "tr": "guamu kawasemi",
+   "kind": "カワセミ",
+   "say": "gu-a-mu ka-wa-se-mi"
+  },
+  "alala": {
+   "t": "ハワイガラス",
+   "en": "the Hawaiian crow",
+   "tr": "hawai garasu",
+   "kind": "カラス",
+   "say": "ha-wa-i ga-ra-su"
+  }
+ },
+ "groups": [
+  {
+   "id": "weather",
+   "en": "Weather",
+   "t": "てんき",
+   "tr": "tenki",
+   "say": "te-n-ki"
+  },
+  {
+   "id": "clothes",
+   "en": "Clothes",
+   "t": "ふく",
+   "tr": "fuku",
+   "say": "fu-ku"
+  },
+  {
+   "id": "actions",
+   "en": "Actions",
+   "t": "うごき",
+   "tr": "ugoki",
+   "say": "u-go-ki"
+  },
+  {
+   "id": "colours",
+   "en": "Colours",
+   "t": "いろ",
+   "tr": "iro",
+   "say": "i-ro"
+  },
+  {
+   "id": "numbers",
+   "en": "Numbers",
+   "t": "かず",
+   "tr": "kazu",
+   "say": "ka-zu"
+  },
+  {
+   "id": "body",
+   "en": "Body",
+   "t": "からだ",
+   "tr": "karada",
+   "say": "ka-ra-da"
+  },
+  {
+   "id": "nature",
+   "en": "Nature",
+   "t": "しぜん",
+   "tr": "shizen",
+   "say": "shi-ze-n"
+  },
+  {
+   "id": "hello",
+   "en": "Hello",
+   "t": "あいさつ",
+   "tr": "aisatsu",
+   "say": "a-i-sa-tsu"
+  }
+ ],
+ "words": [
+  {
+   "id": "sun",
+   "group": "weather",
+   "t": "たいよう",
+   "en": "the sun",
+   "tr": "taiyō",
+   "say": "ta-i-yo-o",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "moon",
+   "group": "weather",
+   "t": "つき",
+   "en": "the moon",
+   "tr": "tsuki",
+   "say": "tsu-ki",
+   "icon": "wx:moon"
+  },
+  {
+   "id": "star",
+   "group": "weather",
+   "t": "ほし",
+   "en": "the star",
+   "tr": "hoshi",
+   "say": "ho-shi",
+   "icon": "wx:star"
+  },
+  {
+   "id": "cloud",
+   "group": "weather",
+   "t": "くも",
+   "en": "the cloud",
+   "tr": "kumo",
+   "say": "ku-mo",
+   "icon": "wx:cloud"
+  },
+  {
+   "id": "rain",
+   "group": "weather",
+   "t": "あめ",
+   "en": "the rain",
+   "tr": "ame",
+   "say": "a-me",
+   "icon": "wx:rain"
+  },
+  {
+   "id": "snow",
+   "group": "weather",
+   "t": "ゆき",
+   "en": "the snow",
+   "tr": "yuki",
+   "say": "yu-ki",
+   "icon": "wx:snow"
+  },
+  {
+   "id": "wind",
+   "group": "weather",
+   "t": "かぜ",
+   "en": "the wind",
+   "tr": "kaze",
+   "say": "ka-ze",
+   "icon": "wx:wind"
+  },
+  {
+   "id": "storm",
+   "group": "weather",
+   "t": "あらし",
+   "en": "the storm",
+   "tr": "arashi",
+   "say": "a-ra-shi",
+   "icon": "wx:storm"
+  },
+  {
+   "id": "fog",
+   "group": "weather",
+   "t": "きり",
+   "en": "the fog",
+   "tr": "kiri",
+   "say": "ki-ri",
+   "icon": "wx:fog"
+  },
+  {
+   "id": "rainbow",
+   "group": "weather",
+   "t": "にじ",
+   "en": "the rainbow",
+   "tr": "niji",
+   "say": "ni-ji",
+   "icon": "wx:rainbow"
+  },
+  {
+   "id": "heat",
+   "group": "weather",
+   "t": "あつさ",
+   "en": "the heat",
+   "tr": "atsusa",
+   "say": "a-tsu-sa",
+   "icon": "wx:hot"
+  },
+  {
+   "id": "coldness",
+   "group": "weather",
+   "t": "さむさ",
+   "en": "the cold",
+   "tr": "samusa",
+   "say": "sa-mu-sa",
+   "icon": "wx:cold"
+  },
+  {
+   "id": "sunhat",
+   "group": "clothes",
+   "t": "ぼうし",
+   "en": "a sun hat",
+   "tr": "bōshi",
+   "say": "bo-o-shi",
+   "icon": "animal:golden:6",
+   "wear": "ぼうしを かぶって いる",
+   "weartr": "bōshi o kabutte iru"
+  },
+  {
+   "id": "leafumbrella",
+   "group": "clothes",
+   "t": "はっぱの かさ",
+   "en": "a leaf umbrella",
+   "tr": "happa no kasa",
+   "say": "ha-p-pa-no ka-sa",
+   "icon": "animal:glass-manduriacu:7",
+   "wear": "はっぱの かさを さして いる",
+   "weartr": "happa no kasa o sashite iru"
+  },
+  {
+   "id": "scarf",
+   "group": "clothes",
+   "t": "マフラー",
+   "en": "a scarf",
+   "tr": "mafurā",
+   "say": "ma-fu-ra-a",
+   "icon": "animal:panda-red:8",
+   "wear": "マフラーを まいて いる",
+   "weartr": "mafurā o maite iru"
+  },
+  {
+   "id": "winterhat",
+   "group": "clothes",
+   "t": "ニットぼう",
+   "en": "a woolly hat",
+   "tr": "nitto bō",
+   "say": "ni-t-to bo-o",
+   "icon": "animal:panda-giant:8",
+   "wear": "ニットぼうを かぶって いる",
+   "weartr": "nitto bō o kabutte iru"
+  },
+  {
+   "id": "nightcap",
+   "group": "clothes",
+   "t": "ナイトキャップ",
+   "en": "a nightcap",
+   "tr": "naito kyappu",
+   "say": "na-i-to kya-p-pu",
+   "icon": "animal:koala-nsw:9",
+   "wear": "ナイトキャップを かぶって いる",
+   "weartr": "naito kyappu o kabutte iru"
+  },
+  {
+   "id": "coat",
+   "group": "clothes",
+   "t": "コート",
+   "en": "a coat",
+   "tr": "kōto",
+   "say": "ko-o-to",
+   "icon": "pic:coat",
+   "wear": "コートを きて いる",
+   "weartr": "kōto o kite iru"
+  },
+  {
+   "id": "raincoat",
+   "group": "clothes",
+   "t": "レインコート",
+   "en": "a raincoat",
+   "tr": "rein kōto",
+   "say": "re-i-n ko-o-to",
+   "icon": "pic:raincoat",
+   "wear": "レインコートを きて いる",
+   "weartr": "rein kōto o kite iru"
+  },
+  {
+   "id": "boots",
+   "group": "clothes",
+   "t": "ながぐつ",
+   "en": "boots",
+   "tr": "nagagutsu",
+   "say": "na-ga-gu-tsu",
+   "icon": "pic:boots",
+   "wear": "ながぐつを はいて いる",
+   "weartr": "nagagutsu o haite iru"
+  },
+  {
+   "id": "gloves",
+   "group": "clothes",
+   "t": "てぶくろ",
+   "en": "gloves",
+   "tr": "tebukuro",
+   "say": "te-bu-ku-ro",
+   "icon": "pic:gloves",
+   "wear": "てぶくろを はめて いる",
+   "weartr": "tebukuro o hamete iru"
+  },
+  {
+   "id": "shoes",
+   "group": "clothes",
+   "t": "くつ",
+   "en": "shoes",
+   "tr": "kutsu",
+   "say": "ku-tsu",
+   "icon": "pic:shoes",
+   "wear": "くつを はいて いる",
+   "weartr": "kutsu o haite iru"
+  },
+  {
+   "id": "walks",
+   "group": "actions",
+   "t": "あるく",
+   "en": "walks",
+   "tr": "aruku",
+   "say": "a-ru-ku",
+   "icon": "animal:panda-giant:1",
+   "now": "あるいて いる",
+   "nowtr": "aruite iru"
+  },
+  {
+   "id": "hops",
+   "group": "actions",
+   "t": "はねる",
+   "en": "hops",
+   "tr": "haneru",
+   "say": "ha-ne-ru",
+   "icon": "animal:glass-manduriacu:1",
+   "now": "はねて いる",
+   "nowtr": "hanete iru"
+  },
+  {
+   "id": "eats",
+   "group": "actions",
+   "t": "たべる",
+   "en": "eats",
+   "tr": "taberu",
+   "say": "ta-be-ru",
+   "icon": "animal:panda-giant:3",
+   "now": "たべて いる",
+   "nowtr": "tabete iru"
+  },
+  {
+   "id": "sleeps",
+   "group": "actions",
+   "t": "ねむる",
+   "en": "sleeps",
+   "tr": "nemuru",
+   "say": "ne-mu-ru",
+   "icon": "animal:koala-nsw:5",
+   "now": "ねむって いる",
+   "nowtr": "nemutte iru"
+  },
+  {
+   "id": "flies",
+   "group": "actions",
+   "t": "とぶ",
+   "en": "flies",
+   "tr": "tobu",
+   "say": "to-bu",
+   "icon": "animal:alala:1",
+   "now": "とんで いる",
+   "nowtr": "tonde iru"
+  },
+  {
+   "id": "hangs",
+   "group": "actions",
+   "t": "ぶらさがる",
+   "en": "hangs",
+   "tr": "burasagaru",
+   "say": "bu-ra-sa-ga-ru",
+   "icon": "animal:bat-flyingfox:4",
+   "now": "ぶらさがって いる",
+   "nowtr": "burasagatte iru"
+  },
+  {
+   "id": "swims",
+   "group": "actions",
+   "t": "およぐ",
+   "en": "swims",
+   "tr": "oyogu",
+   "say": "o-yo-gu",
+   "icon": "animal:sloth-pygmy:4",
+   "now": "およいで いる",
+   "nowtr": "oyoide iru"
+  },
+  {
+   "id": "climbs",
+   "group": "actions",
+   "t": "のぼる",
+   "en": "climbs",
+   "tr": "noboru",
+   "say": "no-bo-ru",
+   "icon": "animal:koala-qld:1",
+   "now": "のぼって いる",
+   "nowtr": "nobotte iru"
+  },
+  {
+   "id": "runs",
+   "group": "actions",
+   "t": "はしる",
+   "en": "runs",
+   "tr": "hashiru",
+   "say": "ha-shi-ru",
+   "icon": "animal:capy-mara:1",
+   "now": "はしって いる",
+   "nowtr": "hashitte iru"
+  },
+  {
+   "id": "slithers",
+   "group": "actions",
+   "t": "にょろにょろ すすむ",
+   "en": "slithers",
+   "tr": "nyoronyoro susumu",
+   "say": "nyo-ro-nyo-ro su-su-mu",
+   "icon": "animal:snake-racer:1",
+   "now": "にょろにょろ すすんで いる",
+   "nowtr": "nyoronyoro susunde iru"
+  },
+  {
+   "id": "red",
+   "group": "colours",
+   "t": "あか",
+   "en": "red",
+   "tr": "aka",
+   "say": "a-ka",
+   "icon": "swatch:#d93a3a"
+  },
+  {
+   "id": "blue",
+   "group": "colours",
+   "t": "あお",
+   "en": "blue",
+   "tr": "ao",
+   "say": "a-o",
+   "icon": "swatch:#2f6fdb"
+  },
+  {
+   "id": "green",
+   "group": "colours",
+   "t": "みどり",
+   "en": "green",
+   "tr": "midori",
+   "say": "mi-do-ri",
+   "icon": "swatch:#2e9e4f"
+  },
+  {
+   "id": "yellow",
+   "group": "colours",
+   "t": "きいろ",
+   "en": "yellow",
+   "tr": "kiiro",
+   "say": "ki-i-ro",
+   "icon": "swatch:#f2cf2e"
+  },
+  {
+   "id": "orange",
+   "group": "colours",
+   "t": "オレンジ",
+   "en": "orange",
+   "tr": "orenji",
+   "say": "o-re-n-ji",
+   "icon": "swatch:#f08a24"
+  },
+  {
+   "id": "pink",
+   "group": "colours",
+   "t": "ピンク",
+   "en": "pink",
+   "tr": "pinku",
+   "say": "pi-n-ku",
+   "icon": "swatch:#f48fb1"
+  },
+  {
+   "id": "purple",
+   "group": "colours",
+   "t": "むらさき",
+   "en": "purple",
+   "tr": "murasaki",
+   "say": "mu-ra-sa-ki",
+   "icon": "swatch:#8e44ad"
+  },
+  {
+   "id": "brown",
+   "group": "colours",
+   "t": "ちゃいろ",
+   "en": "brown",
+   "tr": "chairo",
+   "say": "cha-i-ro",
+   "icon": "swatch:#7a4a2b"
+  },
+  {
+   "id": "black",
+   "group": "colours",
+   "t": "くろ",
+   "en": "black",
+   "tr": "kuro",
+   "say": "ku-ro",
+   "icon": "swatch:#1b1b1b"
+  },
+  {
+   "id": "white",
+   "group": "colours",
+   "t": "しろ",
+   "en": "white",
+   "tr": "shiro",
+   "say": "shi-ro",
+   "icon": "swatch:#ffffff"
+  },
+  {
+   "id": "grey",
+   "group": "colours",
+   "t": "はいいろ",
+   "en": "grey",
+   "tr": "haiiro",
+   "say": "ha-i-i-ro",
+   "icon": "swatch:#8d8d93"
+  },
+  {
+   "id": "gold",
+   "group": "colours",
+   "t": "きんいろ",
+   "en": "golden",
+   "tr": "kin'iro",
+   "say": "ki-n-i-ro",
+   "icon": "swatch:#d4a017"
+  },
+  {
+   "id": "one",
+   "group": "numbers",
+   "t": "いち",
+   "en": "one",
+   "tr": "ichi",
+   "say": "i-chi",
+   "icon": "dots:1",
+   "hiki": "いっぴき",
+   "hikitr": "ippiki"
+  },
+  {
+   "id": "two",
+   "group": "numbers",
+   "t": "に",
+   "en": "two",
+   "tr": "ni",
+   "say": "ni",
+   "icon": "dots:2",
+   "hiki": "にひき",
+   "hikitr": "nihiki"
+  },
+  {
+   "id": "three",
+   "group": "numbers",
+   "t": "さん",
+   "en": "three",
+   "tr": "san",
+   "say": "sa-n",
+   "icon": "dots:3",
+   "hiki": "さんびき",
+   "hikitr": "sanbiki"
+  },
+  {
+   "id": "four",
+   "group": "numbers",
+   "t": "よん",
+   "en": "four",
+   "tr": "yon",
+   "say": "yo-n",
+   "icon": "dots:4",
+   "hiki": "よんひき",
+   "hikitr": "yonhiki",
+   "alt": "し",
+   "alttr": "shi"
+  },
+  {
+   "id": "five",
+   "group": "numbers",
+   "t": "ご",
+   "en": "five",
+   "tr": "go",
+   "say": "go",
+   "icon": "dots:5",
+   "hiki": "ごひき",
+   "hikitr": "gohiki"
+  },
+  {
+   "id": "six",
+   "group": "numbers",
+   "t": "ろく",
+   "en": "six",
+   "tr": "roku",
+   "say": "ro-ku",
+   "icon": "dots:6",
+   "hiki": "ろっぴき",
+   "hikitr": "roppiki"
+  },
+  {
+   "id": "seven",
+   "group": "numbers",
+   "t": "なな",
+   "en": "seven",
+   "tr": "nana",
+   "say": "na-na",
+   "icon": "dots:7",
+   "hiki": "ななひき",
+   "hikitr": "nanahiki",
+   "alt": "しち",
+   "alttr": "shichi"
+  },
+  {
+   "id": "eight",
+   "group": "numbers",
+   "t": "はち",
+   "en": "eight",
+   "tr": "hachi",
+   "say": "ha-chi",
+   "icon": "dots:8",
+   "hiki": "はっぴき",
+   "hikitr": "happiki"
+  },
+  {
+   "id": "nine",
+   "group": "numbers",
+   "t": "きゅう",
+   "en": "nine",
+   "tr": "kyū",
+   "say": "kyu-u",
+   "icon": "dots:9",
+   "hiki": "きゅうひき",
+   "hikitr": "kyūhiki"
+  },
+  {
+   "id": "ten",
+   "group": "numbers",
+   "t": "じゅう",
+   "en": "ten",
+   "tr": "jū",
+   "say": "ju-u",
+   "icon": "dots:10",
+   "hiki": "じゅっぴき",
+   "hikitr": "juppiki"
+  },
+  {
+   "id": "head",
+   "group": "body",
+   "t": "あたま",
+   "en": "the head",
+   "tr": "atama",
+   "say": "a-ta-ma",
+   "icon": "pic:head"
+  },
+  {
+   "id": "eyes",
+   "group": "body",
+   "t": "め",
+   "en": "the eyes",
+   "tr": "me",
+   "say": "me",
+   "icon": "pic:eyes"
+  },
+  {
+   "id": "ears",
+   "group": "body",
+   "t": "みみ",
+   "en": "the ears",
+   "tr": "mimi",
+   "say": "mi-mi",
+   "icon": "pic:ears"
+  },
+  {
+   "id": "nose",
+   "group": "body",
+   "t": "はな",
+   "en": "the nose",
+   "tr": "hana",
+   "say": "ha-na",
+   "icon": "pic:nose",
+   "avoid": [
+    "flower"
+   ]
+  },
+  {
+   "id": "mouth",
+   "group": "body",
+   "t": "くち",
+   "en": "the mouth",
+   "tr": "kuchi",
+   "say": "ku-chi",
+   "icon": "pic:mouth"
+  },
+  {
+   "id": "legs",
+   "group": "body",
+   "t": "あし",
+   "en": "the legs",
+   "tr": "ashi",
+   "say": "a-shi",
+   "icon": "pic:legs"
+  },
+  {
+   "id": "tail",
+   "group": "body",
+   "t": "しっぽ",
+   "en": "the tail",
+   "tr": "shippo",
+   "say": "shi-p-po",
+   "icon": "pic:tail"
+  },
+  {
+   "id": "wings",
+   "group": "body",
+   "t": "はね",
+   "en": "the wings",
+   "tr": "hane",
+   "say": "ha-ne",
+   "icon": "pic:wings"
+  },
+  {
+   "id": "beak",
+   "group": "body",
+   "t": "くちばし",
+   "en": "the beak",
+   "tr": "kuchibashi",
+   "say": "ku-chi-ba-shi",
+   "icon": "pic:beak"
+  },
+  {
+   "id": "fur",
+   "group": "body",
+   "t": "け",
+   "en": "the fur",
+   "tr": "ke",
+   "say": "ke",
+   "icon": "pic:fur"
+  },
+  {
+   "id": "tree",
+   "group": "nature",
+   "t": "き",
+   "en": "the tree",
+   "tr": "ki",
+   "say": "ki",
+   "icon": "land:eucalypt"
+  },
+  {
+   "id": "leaf",
+   "group": "nature",
+   "t": "はっぱ",
+   "en": "the leaf",
+   "tr": "happa",
+   "say": "ha-p-pa",
+   "icon": "pic:leaf"
+  },
+  {
+   "id": "flower",
+   "group": "nature",
+   "t": "はな",
+   "en": "the flower",
+   "tr": "hana",
+   "say": "ha-na",
+   "icon": "pic:flower",
+   "avoid": [
+    "nose"
+   ]
+  },
+  {
+   "id": "forest",
+   "group": "nature",
+   "t": "もり",
+   "en": "the forest",
+   "tr": "mori",
+   "say": "mo-ri",
+   "icon": "land:choco"
+  },
+  {
+   "id": "mountain",
+   "group": "nature",
+   "t": "やま",
+   "en": "the mountain",
+   "tr": "yama",
+   "say": "ya-ma",
+   "icon": "land:qinling"
+  },
+  {
+   "id": "river",
+   "group": "nature",
+   "t": "かわ",
+   "en": "the river",
+   "tr": "kawa",
+   "say": "ka-wa",
+   "icon": "land:panama"
+  },
+  {
+   "id": "sea",
+   "group": "nature",
+   "t": "うみ",
+   "en": "the sea",
+   "tr": "umi",
+   "say": "u-mi",
+   "icon": "land:palmyra"
+  },
+  {
+   "id": "island",
+   "group": "nature",
+   "t": "しま",
+   "en": "the island",
+   "tr": "shima",
+   "say": "shi-ma",
+   "icon": "land:escudo"
+  },
+  {
+   "id": "rock",
+   "group": "nature",
+   "t": "いわ",
+   "en": "the rock",
+   "tr": "iwa",
+   "say": "i-wa",
+   "icon": "land:antigua"
+  },
+  {
+   "id": "sky",
+   "group": "nature",
+   "t": "そら",
+   "en": "the sky",
+   "tr": "sora",
+   "say": "so-ra",
+   "icon": "pic:sky"
+  },
+  {
+   "id": "hi",
+   "group": "hello",
+   "t": "こんにちは",
+   "en": "hello",
+   "tr": "konnichiwa",
+   "say": "ko-n-ni-chi-wa",
+   "icon": "pic:hi"
+  },
+  {
+   "id": "bye",
+   "group": "hello",
+   "t": "さようなら",
+   "en": "goodbye",
+   "tr": "sayōnara",
+   "say": "sa-yo-o-na-ra",
+   "icon": "pic:bye"
+  },
+  {
+   "id": "please",
+   "group": "hello",
+   "t": "おねがいします",
+   "en": "please",
+   "tr": "onegai shimasu",
+   "say": "o-ne-ga-i shi-ma-su",
+   "icon": "pic:please"
+  },
+  {
+   "id": "thanks",
+   "group": "hello",
+   "t": "ありがとう",
+   "en": "thank you",
+   "tr": "arigatō",
+   "say": "a-ri-ga-to-o",
+   "icon": "pic:thanks"
+  },
+  {
+   "id": "welcome",
+   "group": "hello",
+   "t": "どういたしまして",
+   "en": "you're welcome",
+   "tr": "dō itashimashite",
+   "say": "do-o-i-ta-shi-ma-shi-te",
+   "icon": "pic:welcome"
+  },
+  {
+   "id": "yes",
+   "group": "hello",
+   "t": "はい",
+   "en": "yes",
+   "tr": "hai",
+   "say": "ha-i",
+   "icon": "pic:yes"
+  },
+  {
+   "id": "no",
+   "group": "hello",
+   "t": "いいえ",
+   "en": "no",
+   "tr": "iie",
+   "say": "i-i-e",
+   "icon": "pic:no"
+  },
+  {
+   "id": "goodmorning",
+   "group": "hello",
+   "t": "おはよう",
+   "en": "good morning",
+   "tr": "ohayō",
+   "say": "o-ha-yo-o",
+   "icon": "pic:goodmorning"
+  },
+  {
+   "id": "goodnight",
+   "group": "hello",
+   "t": "おやすみ",
+   "en": "good night",
+   "tr": "oyasumi",
+   "say": "o-ya-su-mi",
+   "icon": "pic:goodnight"
+  },
+  {
+   "id": "seeyou",
+   "group": "hello",
+   "t": "またね",
+   "en": "see you later",
+   "tr": "mata ne",
+   "say": "ma-ta-ne",
+   "icon": "pic:seeyou"
+  }
+ ],
+ "moods": {
+  "sunny": {
+   "t": "はれて いるよ。",
+   "en": "It is sunny.",
+   "tr": "Harete iru yo.",
+   "say": "ha-re-te i-ru-yo"
+  },
+  "clearNight": {
+   "t": "よるの そらが はれて いるよ。",
+   "en": "The night is clear.",
+   "tr": "Yoru no sora ga harete iru yo.",
+   "say": "yo-ru-no so-ra-ga ha-re-te i-ru-yo"
+  },
+  "cloudy": {
+   "t": "くもって いるよ。",
+   "en": "It is cloudy.",
+   "tr": "Kumotte iru yo.",
+   "say": "ku-mo-t-te i-ru-yo"
+  },
+  "foggy": {
+   "t": "きりが でて いるよ。",
+   "en": "It is foggy.",
+   "tr": "Kiri ga dete iru yo.",
+   "say": "ki-ri-ga de-te i-ru-yo"
+  },
+  "rainy": {
+   "t": "あめが ふって いるよ。",
+   "en": "It is raining.",
+   "tr": "Ame ga futte iru yo.",
+   "say": "a-me-ga fu-t-te i-ru-yo"
+  },
+  "stormy": {
+   "t": "あらしだよ。",
+   "en": "There is a storm.",
+   "tr": "Arashi da yo.",
+   "say": "a-ra-shi-da-yo"
+  },
+  "snowy": {
+   "t": "ゆきが ふって いるよ。",
+   "en": "It is snowing.",
+   "tr": "Yuki ga futte iru yo.",
+   "say": "yu-ki-ga fu-t-te i-ru-yo"
+  },
+  "windy": {
+   "t": "かぜが つよいよ。",
+   "en": "It is windy.",
+   "tr": "Kaze ga tsuyoi yo.",
+   "say": "ka-ze-ga tsu-yo-i-yo"
+  },
+  "hot": {
+   "t": "あついね。",
+   "en": "It is hot.",
+   "tr": "Atsui ne.",
+   "say": "a-tsu-i-ne"
+  },
+  "cold": {
+   "t": "さむいね。",
+   "en": "It is cold.",
+   "tr": "Samui ne.",
+   "say": "sa-mu-i-ne"
+  }
+ },
+ "phrases": [
+  {
+   "id": "wears",
+   "t": "{animal}の {clothes}、にあって いるね！",
+   "tr": "{animal} no {clothes}, niatte iru ne!",
+   "en": "{animal} is wearing {clothes}."
+  },
+  {
+   "id": "does",
+   "t": "{animal}は {action}よ。",
+   "tr": "{animal} wa {action} yo.",
+   "en": "{animal} {action}."
+  },
+  {
+   "id": "here",
+   "t": "{animal}は ここに いるよ。",
+   "tr": "{animal} wa koko ni iru yo.",
+   "en": "{animal} is here."
+  },
+  {
+   "id": "almost",
+   "t": "おしい！ こたえは {word}だよ。",
+   "tr": "Oshii! Kotae wa {word} da yo.",
+   "en": "Almost! It is {word}."
+  },
+  {
+   "id": "yes",
+   "t": "よく できたね！",
+   "tr": "Yoku dekita ne!",
+   "en": "Well done!"
+  }
+ ]
+}

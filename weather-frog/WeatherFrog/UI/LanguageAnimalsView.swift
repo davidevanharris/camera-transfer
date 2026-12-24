@@ -141,34 +141,60 @@ struct LanguageAnimalsView: View {
 
     // MARK: Choosing
 
+    /// The languages in the order of lang-index.json (by number of speakers). With many of them they stand in two
+    /// rows that scroll sideways together, read top to bottom then left to right, and the chosen one is scrolled into view.
     private func chooser(selected: LanguagePack, palette: MoodPalette) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
-                ForEach(packs) { pack in
-                    let isOn = pack.code == selected.code
-                    Button {
-                        choose(pack)
-                    } label: {
-                        VStack(spacing: 2) {
-                            Text(LanguagePack.attributed(pack.language.own, code: pack.code))
-                                .font(.headline)
-                            Text(pack.language.en)
-                                .font(.subheadline)
+        let perColumn = packs.count > 6 ? 2 : 1
+        let columns: [[LanguagePack]] = stride(from: 0, to: packs.count, by: perColumn).map {
+            Array(packs[$0..<min($0 + perColumn, packs.count)])
+        }
+        return ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 10) {
+                    ForEach(columns, id: \.first!.code) { column in
+                        VStack(spacing: 8) {
+                            ForEach(column) { pack in
+                                languageButton(pack, selected: selected, palette: palette)
+                                    .id(pack.code)
+                            }
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                        .frame(minWidth: 96, minHeight: 56)
-                        .background(isOn ? Color.white : palette.card.opacity(0.94),
-                                    in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .foregroundStyle(isOn ? palette.card : Color.white)
+                        .fixedSize(horizontal: true, vertical: false)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(isOn ? .isSelected : [])
                 }
+                .padding(.vertical, 2)
+            }
+            .onAppear { proxy.scrollTo(selected.code, anchor: .center) }
+            .onChange(of: selected.code) { _, code in
+                withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(code, anchor: .center) }
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Language")
+    }
+
+    private func languageButton(_ pack: LanguagePack, selected: LanguagePack, palette: MoodPalette) -> some View {
+        let isOn = pack.code == selected.code
+        return Button {
+            choose(pack)
+        } label: {
+            VStack(spacing: 2) {
+                Text(LanguagePack.attributed(pack.language.own, code: pack.code))
+                    .font(.headline)
+                    .lineLimit(1)
+                    .padding(.vertical, 2) // room for marks above and below the letters (Arabic, Devanagari, Vietnamese)
+                Text(pack.language.en)
+                    .font(.subheadline)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(minWidth: 96, maxWidth: .infinity, minHeight: 56)
+            .background(isOn ? Color.white : palette.card.opacity(0.94),
+                        in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .foregroundStyle(isOn ? palette.card : Color.white)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private func sectionButtons(palette: MoodPalette) -> some View {
@@ -304,8 +330,9 @@ struct LanguageWordTile: View {
 
     static func letter(for word: LanguageWord) -> String {
         let last = word.t.split(separator: " ").last.map(String.init) ?? word.t
-        guard let first = last.first(where: { $0.isLetter }) else { return "?" }
-        return String(first).uppercased()
+        // A whole letter as a reader sees it: with its vowel sign, or a consonant joined by a virama (LangScript).
+        guard let first = LangScript.graphemes(last).first(where: { $0.first?.isLetter == true }) else { return "?" }
+        return first.uppercased()
     }
 
     private var tileColor: Color {

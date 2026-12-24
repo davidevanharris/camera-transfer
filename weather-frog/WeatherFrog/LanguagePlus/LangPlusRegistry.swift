@@ -43,6 +43,7 @@ enum LangPlusRegistry {
     static func builtIn() -> [LangFeature] {
         var features: [LangFeature] = []
         // FEATURES-GO-HERE
+        features.append(LangAdvanced.feature)
         features.append(LangBuild.feature)
         features.append(LangChant.feature)
         features.append(LangChat.feature)

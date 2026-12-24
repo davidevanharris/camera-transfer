@@ -491,6 +491,22 @@
      7,
      9,
      10
+    ],
+    [
+     1,
+     4,
+     3,
+     12,
+     11,
+     0,
+     13,
+     2,
+     5,
+     8,
+     6,
+     7,
+     9,
+     10
     ]
    ],
    "en": "Not only did the fire burn the forest, but it also killed many koalas.",
@@ -635,7 +651,7 @@
      },
      "explain": {
       "en": "Data writing has its own verbs and nouns. Things rise, increase, climb or grow; they fall, decrease, drop or decline. A line reaches a peak, then levels off or stays steady. Say how much with 'by' (temperatures rose by 1.1 degrees) and where it ended with 'to' (it rose to 420 parts per million). Use fractions and comparisons: a third, a quarter, twice as many, half as much. Round honestly: 'roughly', 'about', 'just over', 'nearly'. Say 'per year' or 'a year' for a rate. Write numbers with their units, and say which period a figure belongs to.",
-      "t": "Los textos con datos tienen sus propios verbos y sustantivos. Las cifras suben, aumentan, crecen o se disparan; bajan, disminuyen, caen o descienden. Una curva alcanza un máximo (o un pico) y luego se estabiliza o se mantiene. Para decir cuánto cambió algo usamos «en» o nada: «las temperaturas subieron (en) 1,1 grados», «aumentó un 40 %». Para decir dónde terminó usamos «a» o «hasta»: «subió a 420 partes por millón». Con porcentajes se usa el artículo: «el 30 % de los bosques», «un 30 %». Las fracciones son un tercio, un cuarto, la mitad, dos tercios, una décima parte; y se compara con «el doble», «el triple», «la mitad». Redondea con honestidad: aproximadamente, alrededor de, unos, poco más de, casi. En español se escribe coma decimal (1,5 °C), un espacio antes de % y punto o espacio para los miles según el país (1020 mm, 39,8 millones)."
+      "t": "Los textos con datos tienen sus propios verbos y sustantivos. Las cifras suben, aumentan, crecen o se disparan; bajan, disminuyen, caen o descienden. Una curva alcanza un máximo (o un pico) y luego se estabiliza o se mantiene. Para decir cuánto cambió algo usamos «en» o nada: «las temperaturas subieron (en) 1,1 grados», «aumentó un 40 %». Para decir dónde terminó usamos «a» o «hasta»: «subió a 420 partes por millón». Con porcentajes se usa el artículo: «el 30 % de los bosques», «un 30 %». Las fracciones son un tercio, un cuarto, la mitad, dos tercios, una décima parte; y se compara con «el doble», «el triple», «la mitad». Redondea con honestidad: aproximadamente, alrededor de, unos, poco más de, casi. En este curso se escribe coma decimal (1,5 °C), como en la mayor parte de Sudamérica; en México y buena parte de Centroamérica se usa el punto (1.5 °C), y las dos formas son correctas. Se deja un espacio antes de % y, en las cifras de cinco o más dígitos, un espacio para los miles (23 000); las de cuatro dígitos van juntas (1020 mm)."
      },
      "langNote": {
       "en": "Spanish: percentages normally take an article (el 30 % de la población, un 30 % más); the verb agrees with the noun after 'de' (el 30 % de los bosques se perdió / se perdieron, both seen). The amount of change can be given with 'en' or with nothing (aumentó en un 40 % / aumentó un 40 %); the end point takes 'a' or 'hasta'. Write a decimal comma and a space before % (RAE recommendation).",
@@ -2737,7 +2753,7 @@
        "id": "q2",
        "type": "choice",
        "q": {
-        "en": "Why does Maya say their record is 'mostly noise'?",
+        "en": "Why does Valeria say their record is 'mostly noise'?",
         "t": "¿Por qué dice Valeria que su registro es «sobre todo ruido»?"
        },
        "options": [
@@ -2752,7 +2768,7 @@
        "id": "q3",
        "type": "truefalse",
        "q": {
-        "en": "Maya thinks missing months should be filled in quietly with guesses.",
+        "en": "Valeria thinks missing months should be filled in quietly with guesses.",
         "t": "Valeria piensa que los meses que faltan deberían completarse en silencio con suposiciones."
        },
        "answer": false,
@@ -3509,7 +3525,7 @@
       ]
      },
      "model": {
-      "t": "La semana pasada hubo heladas tan fuertes que varios compañeros bromearon diciendo que el calentamiento global se había cancelado. Es un chiste fácil, pero confunde el tiempo con el clima. El tiempo es lo que hace la atmósfera hoy: lluvia, sol, viento o helada. El clima es el patrón que vemos cuando medimos el tiempo durante muchos años. Los servicios meteorológicos calculan promedios de treinta años, porque una sola semana, o incluso un solo año, puede ser excepcionalmente fría o calurosa. Pensemos en la semana fría como ruido y en el clima como una señal escondida debajo. Para cuando los científicos habían reunido un siglo de registros de temperatura, la señal ya era clara: en promedio, el mundo se había calentado, aunque seguía habiendo inviernos fríos. Lo mismo pasará en el futuro. Para 2050, nuestro pueblo habrá vivido muchas otras mañanas heladas, y cada una parecerá una prueba de que nada cambia. Pero los promedios contarán otra historia. La mejor manera de saber qué hace el clima es mirar registros largos, no la semana pasada. Así que la próxima vez que alguien bromee con las heladas, puedes decirle que una semana fría es tiempo, y que treinta años de semanas son clima.",
+      "t": "La semana pasada hubo heladas tan fuertes que varios compañeros bromearon diciendo que el calentamiento global se había cancelado. Es un chiste fácil, pero confunde el tiempo con el clima. El tiempo es lo que hace la atmósfera hoy: lluvia, sol, viento o helada. El clima es el patrón que vemos cuando medimos el tiempo durante muchos años. Los servicios meteorológicos calculan promedios de treinta años, porque una sola semana, o incluso un solo año, pueden ser excepcionalmente fríos o calurosos. Pensemos en la semana fría como ruido y en el clima como una señal escondida debajo. Para cuando los científicos habían reunido un siglo de registros de temperatura, la señal ya era clara: en promedio, el mundo se había calentado, aunque seguía habiendo inviernos fríos. Lo mismo pasará en el futuro. Para 2050, nuestro pueblo habrá vivido muchas otras mañanas heladas, y cada una parecerá una prueba de que nada cambia. Pero los promedios contarán otra historia. La mejor manera de saber qué hace el clima es mirar registros largos, no la semana pasada. Así que la próxima vez que alguien bromee con las heladas, puedes decirle que una semana fría es tiempo, y que treinta años de semanas son clima.",
       "en": "Last week the frosts were so hard that several classmates joked that global warming had been cancelled. It is an easy joke, but it mixes up weather and climate. Weather is what the atmosphere is doing today: rain, sun, wind or frost. Climate is the pattern we see when we measure the weather for many years. Weather services calculate thirty-year averages, because a single week, or even a single year, can be unusually cold or hot. Think of the cold week as noise and the climate as a signal hidden underneath it. By the time scientists had collected a century of temperature records, the signal was already clear: on average, the world had become warmer, even though there were still cold winters. The same will happen in the future. By 2050 our town will have had many more frosty mornings, and each one will look like proof that nothing is changing. But the averages will tell a different story. The best way to know what the climate is doing is to look at long records, not at last week. So the next time someone jokes about the frost, you can tell them that one cold week is weather, and thirty years of weeks is climate."
      }
     }
@@ -3538,11 +3554,11 @@
      },
      "explain": {
       "en": "Use an unreal condition for something that is not true, or did not happen, and its imagined result. For the present or future, use a past form after 'if' and 'would' in the result: 'If the forest were gone, the rivers would carry more mud.' ('Were' is used for all persons in careful writing; 'was' is common in speech.) For the past, use the past perfect after 'if' and 'would have' + past participle in the result: 'If the forest had been protected, the sloths would have survived there.' The two can be mixed when a past cause has a present result ('If the forest had not been cleared, there would be more sloths today') or a present fact explains a past result. 'Could' and 'might' can replace 'would' to show ability or possibility. In formal writing the 'if' can be left out by inverting: 'Were the forest to disappear, ...'; 'Had it been protected, ...'.",
-      "t": "Usamos una condición irreal para algo que no es cierto, o que no ocurrió, y su resultado imaginado. Para el presente o el futuro: si + imperfecto de subjuntivo, y el resultado en condicional: «Si el bosque desapareciera, los ríos llevarían más barro». Para el pasado: si + pluscuamperfecto de subjuntivo, y el resultado en condicional compuesto: «Si hubieran protegido el bosque, los perezosos habrían sobrevivido allí». En el resultado también se oye y se escribe el pluscuamperfecto de subjuntivo: «...hubieran sobrevivido». Las dos se pueden mezclar cuando una causa pasada tiene un resultado presente («Si no hubieran talado el bosque, hoy habría más perezosos») o un hecho presente explica un resultado pasado. El imperfecto de subjuntivo tiene dos formas, en -ra y en -se (desapareciera / desapareciese); en América Latina la forma en -ra es mucho más común. Nunca va condicional después de «si»: no se dice *«si el bosque desaparecería». En un registro formal se puede usar de + infinitivo: «De haberse protegido el bosque, el río estaría limpio»."
+      "t": "Usamos una condición irreal para algo que no es cierto, o que no ocurrió, y su resultado imaginado. Para el presente o el futuro: si + imperfecto de subjuntivo, y el resultado en condicional: «Si el bosque desapareciera, los ríos llevarían más barro». Para el pasado: si + pluscuamperfecto de subjuntivo, y el resultado en condicional compuesto: «Si hubieran protegido el bosque, los perezosos habrían sobrevivido allí». En el resultado también se oye y se escribe el pluscuamperfecto de subjuntivo: «...hubieran sobrevivido». Las dos se pueden mezclar cuando una causa pasada tiene un resultado presente («Si no hubieran talado el bosque, hoy habría más perezosos») o un hecho presente explica un resultado pasado. El imperfecto de subjuntivo tiene dos formas, en -ra y en -se (desapareciera / desapareciese); en América Latina la forma en -ra es mucho más común. Nunca va condicional después del «si» que introduce una condición: no se dice *«si el bosque desaparecería». En un registro formal se puede usar de + infinitivo: «De haberse protegido el bosque, el río estaría limpio»."
      },
      "langNote": {
       "en": "Spanish: the -ra form of the imperfect subjunctive (fuera, tuviera) is far more frequent in Latin America than the -se form (fuese, tuviese); both are correct. 'Si' never takes the conditional or the present subjunctive. The formal 'de + infinitive' (De haberlo sabido, ...) replaces English inversion ('Had I known, ...').",
-      "t": "La forma en -ra del imperfecto de subjuntivo (fuera, tuviera) es mucho más frecuente en América Latina que la forma en -se (fuese, tuviese); las dos son correctas. Después de «si» nunca va el condicional ni el presente de subjuntivo. En lenguaje formal, «de + infinitivo» (De haberlo sabido, ...) equivale a una condición."
+      "t": "La forma en -ra del imperfecto de subjuntivo (fuera, tuviera) es mucho más frecuente en América Latina que la forma en -se (fuese, tuviese); las dos son correctas. Después del «si» de condición nunca va el condicional ni el presente de subjuntivo (en una pregunta indirecta sí puede ir el condicional: «No sé si vendría»). En lenguaje formal, «de + infinitivo» (De haberlo sabido, ...) equivale a una condición."
      },
      "brief": {
       "en": "Second, third and mixed conditionals.",
@@ -4992,7 +5008,7 @@
       "pl": "las sombras"
      },
      "ex": {
-      "t": "Es la única sombra en mucho tiempo de camino.",
+      "t": "Es la única sombra en un largo trecho.",
       "en": "It is the only shade for a long way."
      }
     },
@@ -5064,7 +5080,7 @@
      "theme": "formal-general",
      "forms": {},
      "ex": {
-      "t": "Si yo estuviera a cargo, plantaría árboles en cada río.",
+      "t": "Si yo estuviera a cargo, plantaría árboles junto a cada río.",
       "en": "If I were in charge, I would plant trees along every river."
      }
     },
@@ -5136,7 +5152,7 @@
       "Imagina que pudieras volar a lo largo de la costa de Brasil hace quinientos años. Durante buena parte del trayecto verías desde arriba un solo bosque largo, que subía desde las playas hasta las montañas. Los ecólogos lo llaman Bosque Atlántico, o Mata Atlántica. Llegó a cubrir mucho más de un millón de kilómetros cuadrados. Hoy solo queda una fracción, y su tamaño depende de lo que se cuente. Un estudio muy citado de 2009 la situó en alrededor del 12 %; un estudio posterior, que incluyó parches pequeños y en recuperación, la situó en cerca del 28 %. Ambos coinciden en que la mayor parte del bosque ha desaparecido.",
       "¿Qué cambiaría si el resto también desapareciera? Empecemos por el agua. Los árboles absorben agua del suelo y la liberan por las hojas en forma de vapor, un proceso llamado transpiración. Junto con la evaporación del suelo, devuelve al aire una gran parte de la lluvia, que puede volver a caer. Si se quitaran los árboles, más lluvia se escurriría directamente por el terreno y arrastraría tierra hacia los ríos. Los ríos se desbordarían más rápido después de las tormentas y bajarían más en las rachas secas.",
       "Luego está el propio suelo. Las raíces sostienen las laderas empinadas, y las hojas caídas alimentan la vida subterránea. En los cerros empinados detrás de Río de Janeiro, una ladera sin bosque tiene muchas más probabilidades de deslizarse después de una lluvia intensa. Varias de las ciudades más grandes de Brasil, como São Paulo y Río de Janeiro, están dentro del área original del Bosque Atlántico, así que no son problemas lejanos.",
-      "Por último, están las especies. El Bosque Atlántico figura entre los puntos calientes de biodiversidad del mundo: lugares que albergan un número excepcional de especies que no existen en ningún otro sitio y que han perdido la mayor parte de su vegetación original. Muchas de esas especies dependen unas de otras. Un árbol cuyas semillas solo las dispersa un pájaro determinado iría desapareciendo si ese pájaro se extinguiera, y los animales que se alimentan del árbol correrían la misma suerte.",
+      "Por último, están las especies. El Bosque Atlántico figura entre los puntos calientes de biodiversidad del mundo: lugares que albergan un número excepcional de especies que no existen en ningún otro sitio y que han perdido la mayor parte de su vegetación original. Muchas de esas especies dependen unas de otras. Un árbol cuyas semillas dispersa solo un pájaro determinado iría desapareciendo si ese pájaro se extinguiera, y los animales que se alimentan del árbol correrían la misma suerte.",
       "Nada de esto es una predicción de que el bosque vaya a desaparecer. Hay grandes áreas protegidas, y parte de la tierra talada se está regenerando. Pero preguntarse qué pasaría si el bosque desapareciera es una buena manera de ver lo que hace mientras todavía está aquí."
      ],
      "gloss": [
@@ -5412,7 +5428,7 @@
       "Cada pocos meses, en clase nos preguntan qué haríamos si estuviéramos a cargo. La mayoría de las respuestas tienen que ver con dinero o con las reglas de la escuela. La mía tiene que ver con árboles. Si pudiera cambiar una sola cosa en la manera en que protegemos los bosques, dejaría de tratarlos solo como algo que hay que defender y empezaría a tratarlos como algo que hay que hacer crecer.",
       "Este es mi razonamiento. En el mundo, los bosques se siguen talando más rápido de lo que se regeneran. La Organización de las Naciones Unidas para la Alimentación y la Agricultura (FAO) estima que entre 2015 y 2020 se talaron unos diez millones de hectáreas al año, aunque en otras cifras se descuenta la regeneración. Si esa tasa siguiera durante un siglo, se perdería un área del tamaño de un país grande. Defender lo que queda es evidentemente necesario. Pero si solo defendiéramos, en el mejor de los casos conservaríamos un mapa roto de islitas de bosque, con granjas y carreteras entre ellas.",
       "Los animales no viven en los mapas. Un perezoso de melena del sur atrapado en un parche de bosque no puede encontrarse con los perezosos del parche vecino. Si ese parche fuera el único que tiene, su grupo se iría volviendo endogámico, y un solo incendio o una tormenta podría acabar con él. Plantar corredores entre los parches convertiría las islas otra vez en una red.",
-      "Algunas personas responderían que la tierra hace falta para producir alimentos y construir viviendas, y tienen razón. No propongo abandonar las granjas. Propongo que los bordes de los campos, las riberas de los ríos y las laderas empinadas, que de todos modos sirven poco para cultivar, estarían mejor como bosque. Si a los agricultores se les pagara por el agua y el suelo que protegen esas franjas, muchos plantarían árboles de buena gana.",
+      "Algunas personas responderían que la tierra hace falta para producir alimentos y construir viviendas, y tienen razón. No propongo abandonar las granjas. Sostengo que los bordes de los campos, las riberas de los ríos y las laderas empinadas, que de todos modos sirven poco para cultivar, estarían mejor como bosque. Si a los agricultores se les pagara por el agua y el suelo que protegen esas franjas, muchos plantarían árboles de buena gana.",
       "¿Funcionaría en todas partes? Probablemente no. La regeneración es lenta, y un bosque joven no es lo mismo que uno viejo. Pero si hubiéramos empezado hace treinta años, los árboles jóvenes ya serían altos. El segundo mejor momento para empezar es hoy."
      ],
      "gloss": [
@@ -7383,8 +7399,8 @@
      "theme": "argument",
      "forms": {},
      "ex": {
-      "t": "Al parecer, no se pudieron contar todos los campamentos.",
-      "en": "Apparently, not every camp could be counted."
+      "t": "Al parecer, no se pudieron contar todas las colonias.",
+      "en": "Apparently, not every colony could be counted."
      }
     },
     {
@@ -8087,7 +8103,7 @@
       "La rana lémur es una de las especies atrapadas en esta historia. Es una rana arborícola esbelta de los bosques lluviosos de montaña de Costa Rica, Panamá y Colombia, verde brillante de día y marrón de noche. Está clasificada en peligro crítico, y se cree que su declive se debe tanto a la pérdida de hábitat como al hongo. Zoológicos y museos de varios países la mantienen y la crían, en parte como una especie de seguro: si las ranas silvestres desaparecieran, seguiría existiendo una población.",
       "Este tipo de cría en cautiverio plantea preguntas difíciles. Es posible que una rana criada en un tanque durante muchas generaciones pierda parte del comportamiento o de la resistencia que necesita en libertad. Y liberar ranas en un arroyo donde el hongo sigue presente podría ser, simplemente, entregárselas a la enfermedad. Por eso las directrices de la UICN sobre reintroducción recomiendan que se identifiquen las causas del declive y que, en la medida de lo posible, se eliminen antes de liberar a los animales.",
       "La rana dorada de Panamá muestra cuánto puede durar la espera. Antes era común en partes del oeste de Panamá, pero desde fines de la década de 2000 casi no se ha vuelto a ver en estado silvestre, si es que se ha visto. Sobrevive en centros de rescate y zoológicos, donde los científicos buscan maneras de ayudarla a convivir con el hongo. Nadie sabe todavía si esa búsqueda tendrá éxito.",
-      "Hay señales de esperanza. Algunas especies de ranas que se creían desaparecidas se han vuelto a encontrar en lugares remotos, y algunas poblaciones parecen convivir con el hongo en vez de morir por él. Los investigadores creen que puede que estas ranas hayan desarrollado resistencia, o que el hongo se haya vuelto allí menos mortal, pero no están seguros de cuál de las dos cosas ocurre. Es imprescindible que estos casos se estudien con cuidado, porque podrían mostrar cómo sobrevivir a otras especies."
+      "Hay señales de esperanza. Algunas especies de ranas que se creían desaparecidas se han vuelto a encontrar en lugares remotos, y algunas poblaciones parecen convivir con el hongo en vez de morir por él. Los investigadores creen que puede que estas ranas hayan desarrollado resistencia, o que el hongo se haya vuelto allí menos mortal, pero no están seguros de cuál de las dos cosas ocurre. Es imprescindible que estos casos se estudien con cuidado, porque podrían mostrar cómo ayudar a sobrevivir a otras especies."
      ],
      "gloss": [
       {
@@ -11381,7 +11397,7 @@
      },
      "body": [
       "Cada vez que se anuncia un parque nuevo, las fotos muestran pandas, cascadas y funcionarios sonrientes. Casi nunca muestran la cuenta. Sin embargo, toda área protegida hay que pagarla, año tras año, y la pregunta de quién paga está muy ligada a la de quién se beneficia.",
-      "La respuesta habitual es que debe pagar el Estado, porque la naturaleza es un bien público. El agua limpia, un clima estable y las especies silvestres benefician a todos, incluso a quienes nunca la visitarán. Esta postura tiene mucho a su favor. Si los parques se financiaran solo con entradas, se protegerían los lugares más populares y los lugares remotos y poco vistosos quedarían descuidados, aunque tal vez importen más para la fauna.",
+      "La respuesta habitual es que debe pagar el Estado, porque la naturaleza es un bien público. El agua limpia, un clima estable y las especies silvestres benefician a todos, incluso a quienes nunca visitarán un parque. Esta postura tiene mucho a su favor. Si los parques se financiaran solo con entradas, se protegerían los lugares más populares y los lugares remotos y poco vistosos quedarían descuidados, aunque tal vez importen más para la fauna.",
       "Pero el dinero del Estado nunca está garantizado. Cuando llegan tiempos difíciles, se recortan los presupuestos, y los guardaparques suelen ser los primeros despedidos. Por eso muchos parques también cobran a los visitantes, aceptan donaciones o venden permisos. Esos ingresos son útiles, pero traen sus propios riesgos. Un parque que depende de los turistas puede tener la tentación de construir caminos y hoteles que dañen justamente lo que la gente vino a ver.",
       "Hay un tercer grupo cuya voz suele faltar: la gente que vive dentro y alrededor de las áreas protegidas. A menudo se le pide que renuncie a algo, como tierras de pastoreo, leña o caza, para que el parque pueda existir. En mi opinión, no se le debería pedir que cargue con un costo que se paga en beneficio de personas que viven lejos. Donde se emplea a los residentes como guardaparques y guías, y donde parte de los ingresos se comparte con las aldeas, los parques suelen tener más apoyo.",
       "Entonces, ¿quién debe pagar? Mi respuesta es que todos, en proporción a lo que ganan: los gobiernos por el bien público, los visitantes por su disfrute y las empresas por el agua y el suelo que usan. Y a quienes viven más cerca habría que pagarles, no cobrarles."
@@ -12218,7 +12234,7 @@
      },
      "explain": {
       "en": "When you report what someone said, choose a reporting verb that shows what kind of statement it was, and use the pattern that verb takes. Some verbs take 'that' + clause: claim, deny, admit, warn, argue, conclude ('The authors concluded that heat was the main cause'). Some take an object + to-infinitive: urge, advise, warn, ask, encourage ('Rangers urged residents not to touch the bats'). Some take -ing: suggest, recommend, deny, admit ('She suggested checking the original study'). Reported questions use statement word order with 'if', 'whether' or a question word ('They asked whether the deaths had been counted'). When the reporting verb is in the past, the tense often moves back (is > was, has > had, will > would), but it may stay the same if the fact is still true: 'The study showed that flying-foxes are sensitive to heat.' Verbs such as 'claim' and 'allege' show distance: the writer does not say the statement is true.",
-      "t": "Para informar lo que dijo alguien, elige un verbo que muestre qué tipo de afirmación era y usa la construcción que ese verbo pide. Los verbos que informan un hecho o una opinión llevan «que» + indicativo: afirmar, sostener, concluir, admitir, advertir («Los autores concluyeron que el calor era la causa principal»). Los verbos que transmiten una orden, un pedido o un consejo llevan «que» + subjuntivo: pedir, rogar, instar a, aconsejar, recomendar, sugerir («Las autoridades pidieron que nadie tocara los murciélagos»). Si el verbo principal está en pasado, el subjuntivo pasa al imperfecto: pide que vengan → pidió que vinieran. Las preguntas indirectas llevan «si» o una palabra interrogativa con tilde y el orden de una oración afirmativa («Preguntaron si se habían contado los murciélagos»; «Quería saber cuántos habían muerto»). Cuando el verbo que informa está en pasado, los tiempos suelen retroceder: presente → imperfecto, pretérito o perfecto → pluscuamperfecto, futuro → condicional. Si lo dicho sigue siendo cierto, se puede mantener el presente: «El estudio mostró que los zorros voladores son sensibles al calor». Verbos como «afirmar», «alegar» o «según» marcan distancia: quien escribe no garantiza que sea verdad."
+      "t": "Para informar lo que dijo alguien, elige un verbo que muestre qué tipo de afirmación era y usa la construcción que ese verbo pide. Los verbos que informan un hecho o una opinión llevan «que» + indicativo: afirmar, sostener, concluir, admitir, advertir («Los autores concluyeron que el calor era la causa principal»). Los verbos que transmiten una orden, un pedido o un consejo llevan «que» + subjuntivo: pedir, rogar, instar a, aconsejar, recomendar, sugerir («Las autoridades pidieron que nadie tocara los murciélagos»). Si el verbo principal está en pasado, el subjuntivo pasa al imperfecto: pide que vengan → pidió que vinieran. Las preguntas indirectas llevan «si» o una palabra interrogativa con tilde y el orden de una oración afirmativa («Preguntaron si se habían contado los murciélagos»; «Quería saber cuántos habían muerto»). Cuando el verbo que informa está en pasado, los tiempos suelen retroceder: presente → imperfecto, pretérito o perfecto → pluscuamperfecto, futuro → condicional. Si lo dicho sigue siendo cierto, se puede mantener el presente: «El estudio mostró que los zorros voladores son sensibles al calor». Verbos como «afirmar» o «alegar», y también la preposición «según», marcan distancia: quien escribe no garantiza que sea verdad."
      },
      "langNote": {
       "en": "Spanish: requests and advice reported with pedir, decir (= tell to), aconsejar, recomendar, sugerir take 'que' + subjunctive, and the imperfect subjunctive after a past verb: 'Me dijo que lo llamara' (she told me to call her) against 'Me dijo que lo llamaba' (she told me she was calling him). Do not add 'de' before 'que' with verbs like pensar, decir or sugerir (*'sugirió de que' is dequeísmo). Indirect questions keep the accent on qué, cuándo, cuántos.",
@@ -14053,7 +14069,7 @@
      "body": [
       "El 26 y el 27 de noviembre de 2018, las temperaturas en zonas del extremo norte de Queensland superaron con creces los 40 °C y en algunos lugares pasaron de 42 °C. Para las personas fueron dos días incómodos. Para el zorro volador de anteojos, un murciélago frugívoro grande que debe su nombre a los anillos claros de pelo que tiene alrededor de los ojos, fue un desastre.",
       "Los zorros voladores se posan en grandes grupos llamados colonias, colgados de las ramas de los árboles durante el día. Con calor extremo intentan refrescarse abanicándose con las alas, jadeando, lamiéndose el pelaje y bajando a la sombra de las partes bajas de los árboles. Por encima de cierta temperatura, estos esfuerzos ya no alcanzan. Al no poder refrescarse, los murciélagos pierden el conocimiento y caen al suelo. Vecinos de varias colonias de la ciudad de Cairns y sus alrededores contaron que encontraron el suelo bajo los árboles cubierto de animales muertos y moribundos.",
-      "Voluntarios y rehabilitadores de fauna pasaron días contando los cuerpos y rescatando a los sobrevivientes. Tras combinar los conteos de muchas colonias, los investigadores estimaron más tarde que en esos dos días habían muerto unos 23 000 zorros voladores de anteojos, aproximadamente un tercio de la población de la especie en Australia. Subrayaron que la cifra era una estimación, ya que no se pudieron contar todas las colonias y que las cifras de población de la especie también eran inciertas.",
+      "Voluntarios y rehabilitadores de fauna pasaron días contando los cuerpos y rescatando a los sobrevivientes. Tras combinar los conteos de muchas colonias, los investigadores estimaron más tarde que en esos dos días habían muerto unos 23 000 zorros voladores de anteojos, aproximadamente un tercio de la población de la especie en Australia. Subrayaron que la cifra era una estimación, ya que no se pudieron contar todas las colonias, y que las cifras de población de la especie también eran inciertas.",
       "Las autoridades pidieron al público que no manipulara los murciélagos. Los zorros voladores pueden portar un virus, el lisavirus australiano de los murciélagos, que puede transmitirse a las personas por mordeduras o rasguños, y la recomendación oficial es que solo los toquen personas capacitadas y vacunadas. A los vecinos se les pidió que llamaran a rehabilitadores de fauna.",
       "En 2019, el zorro volador de anteojos fue declarado En Peligro según la ley nacional australiana. La declaración nombró varias amenazas, entre ellas la tala de la selva donde se alimenta y la frecuencia creciente del calor extremo. Estos murciélagos importan mucho más allá de su propio número. Se alimentan de néctar y fruta y recorren grandes distancias de noche, y al hacerlo polinizan flores y dispersan semillas por todo el paisaje. Algunos científicos los han llamado jardineros de la selva.",
       "Los episodios de calor como este no son nuevos. En Australia se registran muertes de zorros voladores durante olas de calor desde hace décadas. Lo que preocupa a los investigadores es la tendencia: a medida que suben las temperaturas medias, se espera que los días que superan el umbral peligroso sean más frecuentes. Algunos científicos han sugerido que las colonias de zorros voladores podrían servir como sistema de alerta temprana, para mostrar dónde el calor se está volviendo peligroso para otros animales, y para las personas, antes de que sus efectos se noten ampliamente.",
@@ -14522,7 +14538,7 @@
        "id": "q4",
        "type": "short",
        "q": {
-        "en": "What do Priya and Sam decide to suggest to the site?",
+        "en": "What do Camila and Diego decide to suggest to the site?",
         "t": "¿Qué deciden sugerirle Camila y Diego al sitio?"
        },
        "answer": [
@@ -14974,6 +14990,19 @@
        10,
        4,
        2
+      ],
+      [
+       5,
+       3,
+       0,
+       6,
+       4,
+       1,
+       7,
+       9,
+       10,
+       8,
+       2
       ]
      ],
      "en": "The rangers asked residents not to touch the bats."
@@ -15295,7 +15324,7 @@
      },
      "explain": {
       "en": "A defining relative clause tells you which one: 'the island that has no snakes'. A non-defining clause adds extra information about something already clear, and it sits between commas: 'Guam, which lies in the western Pacific, lost most of its forest birds.' In non-defining clauses use 'which' or 'who', never 'that'. 'Whose' shows possession for people, animals and things: 'a bird whose wings are blue'. In formal writing a preposition can come before 'which' or 'whom': 'the atoll on which the birds were released' (less formal: 'the atoll which the birds were released on'). 'Which' can refer to a whole clause, after a comma: 'The snakes ate the eggs, which explains the silence of the forest.' Quantities can come before 'of which' or 'of whom': 'nine birds, all of which survived'.",
-      "t": "Una oración de relativo especificativa dice de cuál se trata, sin comas: «la isla que no tiene serpientes». Una explicativa añade información sobre algo ya identificado y va entre comas: «Guam, que está en el Pacífico occidental, perdió casi todas sus aves de bosque». A diferencia del inglés, en español «que» sirve en los dos casos; en el registro formal, la explicativa puede llevar «el cual, la cual, los cuales, las cuales» o, para personas, «quien, quienes». «Cuyo» expresa posesión y concuerda en género y número con lo poseído, no con el poseedor: «un ave cuya cabeza es de color canela»; «Darwin, cuyas observaciones...». Con preposición, se usa preposición + artículo + que o cual: «el atolón en el que (en el cual) se liberaron las aves»; «el continente del que llegan los colonizadores». La preposición nunca puede quedar al final de la oración, como en inglés. «Lo cual» o «lo que», después de una coma, se refieren a toda la idea anterior: «Las serpientes se comían los huevos, lo cual explica el silencio del bosque». Con cantidades se dice «todos los cuales», «muchos de los cuales», «algunos de quienes»: «nueve aves, todas las cuales sobrevivieron el primer mes»."
+      "t": "Una oración de relativo especificativa dice de cuál se trata, sin comas: «la isla que no tiene serpientes». Una explicativa añade información sobre algo ya identificado y va entre comas: «Guam, que está en el Pacífico occidental, perdió casi todas sus aves de bosque». A diferencia del inglés, en español «que» sirve en los dos casos; en el registro formal, la explicativa puede llevar «el cual, la cual, los cuales, las cuales» o, para personas, «quien, quienes». «Cuyo» expresa posesión y concuerda en género y número con lo poseído, no con el poseedor: «un ave cuya cabeza es de color canela»; «Darwin, cuyas observaciones...». Con preposición, se usa preposición + artículo + que o cual: «el atolón en el que (en el cual) se liberaron las aves»; «el continente del que llegan los colonizadores». La preposición nunca puede quedar al final de la oración, como en inglés. «Lo cual» o «lo que», después de una coma, se refieren a toda la idea anterior: «Las serpientes se comían los huevos, lo cual explica el silencio del bosque». Con cantidades se dice «todos los cuales», «muchos de los cuales», «algunos de quienes»: «nueve aves, todas las cuales sobrevivieron al primer mes»."
      },
      "langNote": {
       "en": "Spanish: 'cuyo' agrees with the thing possessed (un ave cuya cabeza, una isla cuyos bosques), and is never followed by an article. The preposition must go before the relative ('la isla de la que vinieron'), never at the end. In speech 'que' is used where English needs 'which' or 'who', even between commas; 'el cual' and 'quien' sound more formal. 'Lo que' and 'lo cual' refer to a whole idea.",
@@ -15807,7 +15836,7 @@
       "pl": "las bahías"
      },
      "ex": {
-      "t": "La bahía volvió a abrir recién en 2022.",
+      "t": "La bahía no volvió a abrir hasta 2022.",
       "en": "The bay only reopened in 2022."
      }
     },
@@ -17116,7 +17145,7 @@
       "Día 2. Recorrí el sendero entre los cocoteros con una guardaparques que trabaja aquí desde hace seis años. Me mostró las viejas estaciones de cebo, desde las cuales se repartió el veneno durante la eliminación de las ratas en 2011. Antes, me contó, las ratas se comían los huevos y los polluelos de las aves marinas, y también las semillas de los árboles nativos. Desde que se eliminaron las ratas, aparecen plántulas nativas en lugares donde antes no crecía ninguna, lo cual ella considera la mejor prueba de que funcionó.",
       "Día 3. Lluvia toda la mañana. Por la tarde, en el aviario donde los martines pescadores pasaron sus primeros días antes de la liberación. Ahora no hay ningún ave adentro; todas fueron liberadas en los árboles cercanos. La guardaparques señaló una palmera muerta en la que una pareja cavó el hueco del nido. Observamos de lejos durante media hora y vimos llegar un ave con un lagarto, lo cual sugiere que puede haber polluelos que alimentar.",
       "Día 4. Calma y mucho calor. Al anochecer, cangrejos de los cocoteros en el sendero, algunos de los cuales eran más grandes que mi mano. La guardaparques me advirtió que no dejara comida afuera, porque los cangrejos se llevan cualquier cosa. Pasé la noche cargando los conteos de aves en la computadora. Mi total de la semana hasta ahora: dos sihek vistos, uno oído y demasiados charranes para contarlos.",
-      "Día 5. Última mañana. Un sihek se paró en la antena de radio, cantando, con la cabeza color canela brillando bajo el sol bajo. Pensé en Guam, donde vivieron sus antepasados y donde ninguno de su especie ha vivido en libertad desde hace casi cuarenta años, y en las personas que trabajan para que esa isla vuelva a ser segura."
+      "Día 5. Última mañana. Un sihek se paró en la antena de radio, cantando, con la cabeza color canela brillando a la luz del sol bajo. Pensé en Guam, donde vivieron sus antepasados y donde ninguno de su especie ha vivido en libertad desde hace casi cuarenta años, y en las personas que trabajan para que esa isla vuelva a ser segura."
      ],
      "gloss": [
       {
@@ -17425,7 +17454,7 @@
     {
      "type": "cloze",
      "id": "l5u06-d5",
-     "t": "Se liberaron nueve aves, todas las ___ sobrevivieron el primer mes.",
+     "t": "Se liberaron nueve aves, todas las ___ sobrevivieron al primer mes.",
      "en": "Nine birds were released, all of which survived the first month.",
      "answers": [
       [
@@ -17799,6 +17828,19 @@
        2,
        7,
        6
+      ],
+      [
+       5,
+       1,
+       9,
+       10,
+       4,
+       3,
+       0,
+       8,
+       2,
+       7,
+       6
       ]
      ],
      "en": "Palmyra is the atoll on which the birds were released."
@@ -17829,6 +17871,19 @@
        0,
        10,
        5,
+       3,
+       7,
+       6
+      ],
+      [
+       2,
+       9,
+       5,
+       1,
+       4,
+       0,
+       10,
+       8,
        3,
        7,
        6
@@ -17864,6 +17919,19 @@
        9,
        2,
        1,
+       0
+      ],
+      [
+       3,
+       10,
+       1,
+       5,
+       8,
+       6,
+       7,
+       9,
+       2,
+       4,
        0
       ]
      ],
@@ -20009,7 +20077,7 @@
       "Chofer: Maras. Son dos. Siempre andan de a pares.",
       "Lucía: Mi abuela les decía liebres patagónicas, pero no son liebres para nada. Se parecen más a cuyes gigantes con patas largas.",
       "Tomás: Son hermosas. ¿Hay muchas?",
-      "Chofer: Menos que antes. La gente las cazaba, y las liebres les compiten el pasto. Pero desde que empezó el turismo, más estancieros ven que los visitantes pagan por ver fauna. Algunas estancias se convirtieron en hospedajes.",
+      "Chofer: Menos que antes. La gente las cazaba, y las liebres compiten con ellas por el pasto. Pero desde que empezó el turismo, más estancieros ven que los visitantes pagan por ver fauna. Algunas estancias se convirtieron en hospedajes.",
       "Lucía: O sea que la decadencia de una industria llevó al crecimiento de otra.",
       "Chofer: Qué manera tan formal de decirlo. Yo diría que se fueron las ovejas y llegaron los turistas. Aunque el viento se quedó, claro.",
       "Tomás: ¿Y nunca para?",
@@ -20264,7 +20332,9 @@
      "en": "The fact that wool has lost value changed the region.",
      "answers": [
       [
-       "haya"
+       "haya",
+       "hubiera",
+       "hubiese"
       ]
      ],
      "g": "g5.nominal-style"
@@ -20574,6 +20644,18 @@
        3,
        7,
        1
+      ],
+      [
+       2,
+       0,
+       7,
+       8,
+       6,
+       9,
+       5,
+       3,
+       4,
+       1
       ]
      ],
      "en": "The growth of cities drives demand for food."
@@ -20604,6 +20686,18 @@
        6,
        9,
        8,
+       3
+      ],
+      [
+       2,
+       0,
+       1,
+       7,
+       5,
+       8,
+       6,
+       9,
+       4,
        3
       ]
      ],
@@ -20762,7 +20856,7 @@
       ]
      },
      "model": {
-      "t": "El valle donde crecí es una franja larga de campos entre dos cordones de cerros boscosos, con un río pequeño que lo atraviesa por el medio. En las tierras planas del fondo del valle predomina la agricultura. La mayoría de los campos se dedican a la lechería, y la producción de leche ha sido la principal fuente de ingresos de las familias del lugar durante más de un siglo. En los suelos más livianos, cerca del río, se cultivan maíz y papas. En las últimas décadas, el crecimiento de la ciudad cercana trajo cambios importantes. La construcción de una ruta rápida a lo largo del valle hizo posible vivir en los pueblos y trabajar en la ciudad, lo cual llevó a la expansión de varios pueblos y a la conversión de campos en barrios. Al mismo tiempo, el número de tambos bajó, y algunos de los campos más empinados se abandonaron. En los cerros, la situación es distinta. Las laderas son demasiado empinadas para las máquinas, así que la mayoría sigue cubierta de bosque. Una parte del bosque se aprovecha para madera, pero la protección de los bosques más antiguos ganó importancia desde que se creó una reserva natural hace veinte años. En general, el valle muestra un paso gradual de un paisaje agrícola a uno mixto, en el que casas, caminos y bosque protegido compiten por un espacio limitado. La pérdida de tierras de cultivo preocupa a los vecinos mayores, mientras que los más jóvenes valoran la mejora del transporte.",
+      "t": "El valle donde crecí es una franja larga de campos entre dos cordones de cerros boscosos, con un río pequeño que lo atraviesa por el medio. En las tierras planas del fondo del valle predomina la agricultura. La mayoría de los campos se dedican a la lechería, y la producción de leche ha sido la principal fuente de ingresos de las familias del lugar durante más de un siglo. En los suelos más livianos, cerca del río, se cultivan maíz y papas. En las últimas décadas, el crecimiento de la ciudad cercana trajo cambios importantes. La construcción de una ruta rápida a lo largo del valle hizo posible vivir en los pueblos y trabajar en la ciudad, lo cual llevó a la expansión de varios pueblos y a la conversión de campos en barrios. Al mismo tiempo, el número de establecimientos lecheros bajó, y algunos de los campos más empinados se abandonaron. En los cerros, la situación es distinta. Las laderas son demasiado empinadas para las máquinas, así que la mayoría sigue cubierta de bosque. Una parte del bosque se aprovecha para madera, pero la protección de los bosques más antiguos ganó importancia desde que se creó una reserva natural hace veinte años. En general, el valle muestra un paso gradual de un paisaje agrícola a uno mixto, en el que casas, caminos y bosque protegido compiten por un espacio limitado. La pérdida de tierras de cultivo preocupa a los vecinos mayores, mientras que los más jóvenes valoran la mejora del transporte.",
       "en": "The valley where I grew up is a long strip of fields between two ranges of wooded hills, with a small river running through the middle. Agriculture dominates the flat land on the valley floor. Most fields are used for dairy farming, and milk production has been the main source of income for local families for over a century. Maize and potatoes are grown on the lighter soils near the river. In recent decades, the growth of the nearby city has brought major changes. The construction of a fast road along the valley made it possible to live in the villages and work in the city, which led to the expansion of several villages and the conversion of fields into housing. At the same time, the number of dairy farms fell, and some of the steepest fields were abandoned. On the hills, the situation is different. The slopes are too steep for machines, so most remain under forest. Part of the forest is used for timber, but the protection of the oldest woods has grown in importance since a nature reserve was created twenty years ago. Overall, the valley shows a gradual shift from a farming landscape to a mixed one, in which homes, roads and protected forest compete for limited space. The loss of farmland worries older residents, while younger ones value the improvement in transport."
      }
     },
@@ -21180,7 +21274,7 @@
       "pret.3p": "averiguaron",
       "impf.1s": "averiguaba",
       "fut.1s": "averiguaré",
-      "subj.1s": "averigue",
+      "subj.1s": "averigüe",
       "ger": "averiguando",
       "pp": "averiguado"
      },
@@ -21445,7 +21539,7 @@
       "pres.3s": "huye",
       "pres.1p": "huimos",
       "pres.3p": "huyen",
-      "pret.1s": "huí",
+      "pret.1s": "hui",
       "pret.3s": "huyó",
       "pret.3p": "huyeron",
       "impf.1s": "huía",
@@ -22881,7 +22975,9 @@
        "answer": [
         "entre 81 000 y 138 000",
         "de 81 000 a 138 000",
-        "entre unas 81 000 y 138 000"
+        "entre unas 81 000 y 138 000",
+        "entre 81000 y 138000",
+        "entre 81.000 y 138.000"
        ],
        "where": 0
       },
@@ -22971,7 +23067,7 @@
       "Joaquín: ¿Y si se levanta?",
       "Guía: Entonces te está diciendo que te vayas. Dale espacio y se va a calmar. La exhibición sirve para ahuyentarte, no para empezar una pelea.",
       "Sofía: ¿Alguna vez te mordió una?",
-      "Guía: Nunca, toco madera. Llevo veinte años guiando caminatas. Tuve algunos encuentros de cerca, pero cada vez la serpiente se dio vuelta y desapareció entre el bambú.",
+      "Guía: Nunca, toco madera. Llevo veinte años guiando caminatas. Tuve algunos encuentros de cerca, pero cada vez la serpiente dio media vuelta y desapareció entre el bambú.",
       "Joaquín: ¿Qué pasa si una serpiente se mete en una casa?",
       "Guía: En este pueblo, antes la gente la mataba enseguida. Ahora la mayoría llama al equipo de rescate. Llevó mucho tiempo convencer a la gente de que lo probara, pero el equipo aparecía rápido cada vez, y eso generó confianza.",
       "Sofía: ¿Quién paga al equipo?",
@@ -23064,7 +23160,7 @@
        "id": "q4",
        "type": "choice",
        "q": {
-        "en": "What did Josh see under the tree?",
+        "en": "What did Joaquín see under the tree?",
         "t": "¿Qué vio Joaquín debajo del árbol?"
        },
        "options": [
@@ -23770,7 +23866,7 @@
      "id": "l5u08-w1",
      "kind": "rewrite",
      "prompt": {
-      "en": "Rewrite this plain paragraph (180 to 220 words in your version) using phrasal verbs and causatives where they sound natural, then compare with the model: 'A farmer discovered a large snake in his barn. He was frightened, but he did not kill it. He telephoned a rescue team. They arrived within an hour. They caught the snake and took it to the forest. The farmer had not expected this. Before, people in the village did not tolerate snakes. The team persuaded them to call instead. Now the farmer tells his neighbors to do the same.'",
+      "en": "Rewrite this plain paragraph (180 to 220 words in your version) using verb periphrases, verbs of change and causatives where they sound natural, then compare with the model: 'A farmer discovered a large snake in his barn. He was frightened, but he did not kill it. He telephoned a rescue team. They arrived within an hour. They caught the snake and took it to the forest. The farmer had not expected this. Before, people in the village did not tolerate snakes. The team persuaded them to call instead. Now the farmer tells his neighbors to do the same.'",
       "t": "Reescribe este párrafo sencillo (180 a 220 palabras en tu versión) usando perífrasis y verbos de cambio donde suenen naturales, y después compáralo con el modelo: «Un agricultor encontró una serpiente grande en su granero. Tuvo miedo, pero no la mató. Llamó a un equipo de rescate. Llegaron en una hora. Capturaron la serpiente y la llevaron al bosque. El agricultor no esperaba esto. Antes, la gente del pueblo no toleraba las serpientes. El equipo los convenció de llamar. Ahora el agricultor les dice a sus vecinos que hagan lo mismo.»"
      },
      "words": [
@@ -23802,35 +23898,35 @@
      "useful": [
       {
        "t": "se topó con",
-       "en": "found out"
-      },
-      {
-       "t": "se puso pálido",
        "en": "came across"
       },
       {
+       "t": "se puso pálido",
+       "en": "went pale"
+      },
+      {
        "t": "acababa de",
-       "en": "called up"
+       "en": "had just"
       },
       {
        "t": "dejó de",
-       "en": "showed up"
+       "en": "stopped (doing)"
       },
       {
        "t": "volvió a",
-       "en": "took it away"
+       "en": "(did something) again"
       },
       {
        "t": "llevaban dos años",
-       "en": "got them to"
+       "en": "had been (doing) for two years"
       },
       {
        "t": "se convirtió en",
-       "en": "let it go"
+       "en": "became"
       },
       {
        "t": "hizo que",
-       "en": "put up with"
+       "en": "made (someone do)"
       }
      ],
      "look": {
@@ -23855,7 +23951,7 @@
      "id": "l5u08-w2",
      "kind": "email",
      "prompt": {
-      "en": "Write an informal email of 180 to 220 words to a friend about a day out in a forest or park where you saw (or nearly saw) a wild animal. Use at least six phrasal verbs.",
+      "en": "Write an informal email of 180 to 220 words to a friend about a day out in a forest or park where you saw (or nearly saw) a wild animal. Use at least four verb periphrases and two verbs of change.",
       "t": "Escríbele a un amigo un correo informal de 180 a 220 palabras sobre un día en un bosque o un parque en el que viste (o casi viste) un animal silvestre. Usa al menos cuatro perífrasis y dos verbos de cambio."
      },
      "words": [
@@ -25010,7 +25106,7 @@
       "fut.1s": "reabriré",
       "subj.1s": "reabra",
       "ger": "reabriendo",
-      "pp": "reabrido"
+      "pp": "reabierto"
      },
      "ex": {
       "t": "La bahía no reabrió hasta 2022.",
@@ -25069,7 +25165,7 @@
       "g": "m"
      },
      "ex": {
-      "t": "Las tarifas, las guías y el alojamiento generan ingresos.",
+      "t": "Las tarifas, los servicios de guía y el alojamiento generan ingresos.",
       "en": "Fees, guiding and accommodation generate income."
      }
     },
@@ -25142,7 +25238,7 @@
       "pl": "las agencias de turismo"
      },
      "ex": {
-      "t": "Mucho del dinero va a agencias de turismo lejanas.",
+      "t": "Gran parte del dinero va a agencias de turismo lejanas.",
       "en": "Much of the money goes to distant tour companies."
      }
     },
@@ -25256,9 +25352,9 @@
      "pos": "adj",
      "theme": "human-geography",
      "forms": {
-      "f": "mal pagado",
-      "pl": "males pagado",
-      "fpl": "males pagado"
+      "f": "mal pagada",
+      "pl": "mal pagados",
+      "fpl": "mal pagadas"
      },
      "ex": {
       "t": "La gente del lugar consigue trabajos mal pagados.",
@@ -25957,7 +26053,7 @@
        "id": "q1",
        "type": "choice",
        "q": {
-        "en": "Which side of the motion are Noa and Kip on?",
+        "en": "Which side of the motion are Renata and Iván on?",
         "t": "¿En qué lado de la moción están Renata e Iván?"
        },
        "options": [
@@ -25972,7 +26068,7 @@
        "id": "q2",
        "type": "short",
        "q": {
-        "en": "Why does Noa not want to say 'most of the money'?",
+        "en": "Why does Renata not want to say 'most of the money'?",
         "t": "¿Por qué Renata no quiere decir «la mayor parte del dinero»?"
        },
        "answer": [
@@ -25986,7 +26082,7 @@
        "id": "q3",
        "type": "truefalse",
        "q": {
-        "en": "Kip suggests admitting that tourism brings money.",
+        "en": "Iván suggests admitting that tourism brings money.",
         "t": "Iván propone admitir que el turismo trae dinero."
        },
        "answer": true,
@@ -28405,7 +28501,7 @@
       "t": "Una rana que se puede ver por dentro"
      },
      "body": [
-      "En las laderas occidentales de los Andes, en el norte de Ecuador, cubiertas de neblina, en un rincón de la región del Chocó, vive una rana que parece hecha de vidrio. Vista desde abajo, su piel es tan transparente que se le ven el corazón, el intestino y los huesos. Vista desde arriba, es verde lima con manchitas amarillas. Los científicos la describieron como especie nueva, la rana de cristal de Nouns, en 2022. Solo se la conoce en arroyos de la cordillera del Toisán, en la Reserva Río Manduriacu y en el Bosque Protector Los Cedros.",
+      "En las laderas occidentales de los Andes cubiertas de neblina, en el norte de Ecuador, en un rincón de la región del Chocó, vive una rana que parece hecha de vidrio. Vista desde abajo, su piel es tan transparente que se le ven el corazón, el intestino y los huesos. Vista desde arriba, es verde lima con manchitas amarillas. Los científicos la describieron como especie nueva, la rana de cristal de Nouns, en 2022. Solo se la conoce en arroyos de la cordillera del Toisán, en la Reserva Río Manduriacu y en el Bosque Protector Los Cedros.",
       "Las ranas de cristal desconciertan a los biólogos desde hace tiempo. ¿Cómo puede un animal lleno de sangre roja ser tan transparente? Un estudio publicado en 2022 ofreció parte de la respuesta para una especie. Mientras duermen, las ranas retiran de la circulación la mayoría de sus glóbulos rojos y los guardan en el hígado, que está cubierto por una capa reflectante. Al despertar, los glóbulos vuelven a circular por el cuerpo. Ser transparentes probablemente las ayuda a esconderse de los depredadores mientras descansan sobre las hojas durante el día.",
       "El Chocó es una de las regiones más húmedas del mundo. Algunas zonas reciben muchos metros de lluvia al año, aunque el récord mundial oficial de precipitación anual media, reconocido por la Organización Meteorológica Mundial (OMM), lo tiene Mawsynram, en la India. Toda esa lluvia alimenta los arroyos de los que dependen las ranas de cristal. En muchas especies de ranas de cristal, los machos cuidan los huevos sobre hojas que cuelgan encima del agua, y cuando los renacuajos eclosionan, caen al arroyo.",
       "Los científicos que describieron la rana de cristal de Nouns recomendaron que se la considerara En Peligro. Sus amenazas principales son la minería y la tala del bosque, no el cambio climático. Se han otorgado concesiones mineras en partes de la región, y la minería puede talar el bosque y llenar los arroyos de barro.",
@@ -28560,7 +28656,7 @@
      },
      "body": [
       "¡Hola, Sofi! Perdón por estar tan desaparecida. Acá arriba la señal es malísima, y solo puedo conectarme cuando alguien baja en auto al pueblo. Bueno, por fin estoy sentada en el único café con wifi, así que te cuento las novedades.",
-      "Primero que nada: ¡la vi! ¡La rana de cristal! Sí, esa transparente de la que no paraba de hablar antes de irme. Llevábamos cuatro noches seguidas saliendo y habíamos encontrado un montón de otras ranas, pero esa no, y ya empezaba a pensar que era un invento. Y el jueves, después de un aguacero enorme, uno de los chicos de la reserva vio un macho sentado en la cara inferior de una hoja, justo encima del arroyo. Dimos vuelta la hoja con muchísimo cuidado, y te juro que se le veía latir el corazón. Los huesos se ven verdes. No es broma.",
+      "Primero que nada: ¡la vi! ¡La rana de cristal! Sí, esa transparente de la que no paraba de hablar antes de irme. Llevábamos cuatro noches seguidas saliendo y habíamos encontrado un montón de otras ranas, pero esa no, y ya empezaba a pensar que era un invento. Y el jueves, después de un aguacero enorme, uno de los chicos de la reserva vio un macho sentado en la cara inferior de una hoja, justo encima del arroyo. Le dimos la vuelta a la hoja con muchísimo cuidado, y te juro que se le veía latir el corazón. Los huesos se ven verdes. No es broma.",
       "Lo mejor fue que estaba cuidando huevos. Parece que acá los papás hacen eso, y me parece genial. Sacamos un par de fotos, contamos los huevos y la dejamos tranquila. Te mando las fotos cuando vuelva, porque el wifi de acá no aguanta nada más grande que un mensaje.",
       "La otra gran noticia es lo del juicio. En la estación todo el mundo habla de eso todo el tiempo. Hace unos años, la corte más alta del país dijo que las empresas mineras no podían excavar en este bosque porque acá la naturaleza tiene derechos, en serio, está en la constitución. Igual, los guardaparques dicen que sigue habiendo permisos mineros por toda la región, así que andan un poco nerviosos. Uno me dijo que si volvieran las minas, los arroyos se llenarían de barro y en pocos años no quedarían ranas. Da bastante miedo.",
       "Aparte de eso, la vida acá es básicamente arroz, frijoles, lluvia y mosquitos. Mis botas no se secaron ni una vez desde que llegué. Pero me encanta. Estoy aprendiendo muchísimo, y la gente es encantadora.",

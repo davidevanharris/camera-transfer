@@ -31,7 +31,17 @@ def data_copies_landscapes_identical(browser=None, base=None):
 
 
 # Language Animals: web/data/lang/<code>.json is copied to WeatherFrog/Animals/lang-<code>.json (a flat name in the app folder).
-LANG_CODES = ["en", "es", "fr", "pt", "ru", "it", "he", "bzj"]  # in order of number of speakers
+# Every language the app knows, in order of number of speakers (the chooser's order). index.json lists the ones whose
+# files exist, in this order; a language is added to index.json only once its files are there.
+SPEAKER_ORDER = ["en", "zh", "hi", "es", "ar", "fr", "bn", "pt", "ru", "id", "ur", "de", "ja", "pcm", "arz", "mr", "vi", "te", "ha", "tr", "it", "he", "bzj"]
+
+
+def _listed_codes():
+    path = ROOT / "data" / "lang" / "index.json"
+    return json.loads(path.read_text(encoding="utf-8"))["languages"] if path.exists() else []
+
+
+LANG_CODES = _listed_codes()
 
 
 def _check_lang_identical(code):
@@ -47,16 +57,19 @@ def _check_lang_identical(code):
 
 @test
 def data_copies_language_files_identical(browser=None, base=None):
-    """All eight languages and the index: every one is reported, not just the first that is missing or different."""
+    """Every language in the index, and the index: every one is reported, not just the first that is missing or different."""
     problems = []
-    for code in ["index"] + LANG_CODES:
+    for code in ["index"] + _listed_codes():
         try:
             _check_lang_identical(code)
         except AssertionError as e:
             problems.append(str(e))
     listed = json.loads((ROOT / "data" / "lang" / "index.json").read_text(encoding="utf-8"))["languages"] if (ROOT / "data" / "lang" / "index.json").exists() else None
-    if listed is not None and listed != LANG_CODES:
-        problems.append(f"web/data/lang/index.json lists {listed}, expected {LANG_CODES}")
+    if listed is not None:
+        if [c for c in SPEAKER_ORDER if c in listed] != listed:
+            problems.append(f"web/data/lang/index.json lists {listed}: every code must be one the app knows, once, in order of speakers {SPEAKER_ORDER}")
+        if not {"en", "es", "fr", "pt", "ru", "it", "he", "bzj"} <= set(listed):
+            problems.append(f"web/data/lang/index.json lists {listed}: one of the first eight languages is missing")
     assert not problems, "Language Animals data copies:\n  " + "\n  ".join(problems)
 
 

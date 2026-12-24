@@ -482,4 +482,70 @@ final class LanguageAnimalsTests: XCTestCase {
         LanguageWordsStore(defaults: defaults).setChosenLanguage("pt")
         XCTAssertEqual(LanguageWordsStore(defaults: defaults).chosenLanguage, "pt")
     }
+    // MARK: The newer languages' writing systems (LangScript in Core/LanguagePack.swift)
+
+    func testLettersAreWhatAReaderSeesAsOneLetter() {
+        XCTAssertEqual(LangScript.graphemes("क्षमा"), ["क्ष", "मा"])
+        XCTAssertEqual(LangScript.graphemes("बिल्ली"), ["बि", "ल्ली"])
+        XCTAssertEqual(LangScript.graphemes("పిల్లి"), ["పి", "ల్లి"])
+        XCTAssertEqual(LangScript.graphemes("قِطَّة"), ["قِ", "طَّ", "ة"])
+        XCTAssertEqual(LangScript.graphemes("小猫"), ["小", "猫"])
+        XCTAssertEqual(LangScript.graphemes("ねこ"), ["ね", "こ"])
+        XCTAssertEqual(LangScript.graphemes("niño"), ["n", "i", "ñ", "o"])
+        // Arabic and Hebrew letters are compared without their vowel marks; Devanagari keeps its vowel sign.
+        XCTAssertEqual(LangScript.plainLetter("قِ"), "ق")
+        XCTAssertEqual(LangScript.plainLetter("कि"), "कि")
+        // Spelling tiles follow the same letters.
+        XCTAssertEqual(LangSpell.splitLetters("बिल्ली").map { $0.t }, ["बि", "ल्ली"])
+        XCTAssertEqual(LangSpell.splitLetters("قِطَّة").map { $0.plain }, ["ق", "ط", "ة"])
+    }
+
+    func testChineseAndJapaneseAreCutAtTheContentsOwnWords() {
+        XCTAssertEqual(LangScript.words("小猫戴着帽子。", code: "zh", known: ["小猫", "帽子"]), ["小猫", "戴着", "帽子。"])
+        XCTAssertEqual(LangScript.words("小猫戴着帽子。", code: "zh"), ["小猫戴着帽子。"])
+        XCTAssertEqual(LangScript.words("ねこ が いる。", code: "ja"), ["ねこ", "が", "いる。"])
+        XCTAssertEqual(LangScript.words("El gato lleva un sombrero.", code: "es", known: ["gato"]), ["El", "gato", "lleva", "un", "sombrero."])
+        XCTAssertEqual(LangScript.joiner("zh"), "")
+        XCTAssertEqual(LangScript.joiner("hi"), " ")
+        // A pattern with two slots and no spaces fills both, one token for each slot, no spaces in the sentence.
+        let entries = ["a:cat": LangEntry(key: "a:cat", t: "小猫", tr: "", en: "the kitten", say: "", icon: "", group: "animals"),
+                       "w:hat": LangEntry(key: "w:hat", t: "帽子", tr: "", en: "a hat", say: "", icon: "", group: "clothes")]
+        let filled = LangPicker.fill(t: "{animal}戴着{clothes}。", en: "{animal} wears {clothes}.",
+                                     slots: ["animal": "a:cat", "clothes": "w:hat"], code: "zh") { entries[$0] }
+        XCTAssertEqual(filled?.t, "小猫戴着帽子。")
+        XCTAssertEqual(filled?.tokens.map { $0.t }, ["小猫", "戴着", "帽子。"])
+        XCTAssertEqual(filled?.tokens.map { $0.key }, ["a:cat", nil, "w:hat"])
+        // With no code given, a pattern in Chinese characters is read the same way.
+        let guessed = LangPicker.fill(t: "{animal}戴着{clothes}。", en: "", slots: ["animal": "a:cat", "clothes": "w:hat"]) { entries[$0] }
+        XCTAssertEqual(guessed?.tokens.count, 3)
+    }
+
+    func testDirectionVoicesAndOrderOfTheNewerLanguages() {
+        for code in ["he", "ar", "arz", "ur"] {
+            XCTAssertTrue(LanguagePack.isRightToLeft(dir: "", code: code), code)
+        }
+        for code in ["zh", "hi", "bn", "ja", "mr", "te", "tr", "pcm", "ha"] {
+            XCTAssertFalse(LanguagePack.isRightToLeft(dir: "", code: code), code)
+        }
+        // Nigerian Pidgin, Egyptian Arabic and Hausa behave like Belize Kriol: never a voice, not even a near one.
+        for code in ["bzj", "pcm", "arz", "ha"] {
+            XCTAssertNil(LanguagePack.voiceCode(preferred: ["ar-EG", "en-NG"], languageCode: code, available: ["ar-EG", "ar-SA", "en-NG", "ha-NG", "pcm"]), code)
+            XCTAssertEqual(LanguageInfo.builtIn(code).voices, [], code)
+            XCTAssertEqual(LangPlusContext.voiceCodes(for: LanguagePack(language: LanguageInfo(code: code, voices: ["ar-SA"]))), [], code)
+        }
+        // A device without the voice falls back the same way: no voice at all.
+        XCTAssertNil(LanguagePack.voiceCode(preferred: ["hi-IN", "hi"], languageCode: "hi", available: ["en-US"]))
+        XCTAssertEqual(LanguagePack.voiceCode(preferred: LanguageInfo.builtIn("zh").voices, languageCode: "zh", available: ["zh-TW", "zh-CN"]), "zh-CN")
+        let own = ["zh": "中文", "hi": "हिन्दी", "ar": "العربية", "bn": "বাংলা", "id": "Bahasa Indonesia", "ur": "اردو", "de": "Deutsch",
+                   "ja": "日本語", "pcm": "Naijá", "arz": "مصرى", "mr": "मराठी", "vi": "Tiếng Việt", "te": "తెలుగు", "ha": "Hausa", "tr": "Türkçe"]
+        for (code, name) in own { XCTAssertEqual(LanguageInfo.builtIn(code).own, name, code) }
+        XCTAssertEqual(LanguageLibrary.defaultOrder, ["en", "zh", "hi", "es", "ar", "fr", "bn", "pt", "ru", "id", "ur", "de", "ja",
+                                                      "pcm", "arz", "mr", "vi", "te", "ha", "tr", "it", "he", "bzj"])
+        // The index decides the order, and a language whose file is not in the app is simply left out.
+        let listed = LanguageLibrary.decodeIndex(Data(#"{"languages": ["en", "zh", "es", "xx", "bzj"]}"#.utf8))
+        XCTAssertEqual(listed, ["en", "zh", "es", "xx", "bzj"])
+        XCTAssertFalse(LanguageLibrary.packs.contains { $0.code == "xx" })
+        let bundled = LanguageLibrary.packs.map { $0.code }
+        XCTAssertEqual(bundled, LanguageLibrary.defaultOrder.filter { bundled.contains($0) }, "the chooser is in order of speakers")
+    }
 }

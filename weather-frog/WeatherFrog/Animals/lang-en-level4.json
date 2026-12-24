@@ -598,7 +598,7 @@
      "forms": {
       "family": "luggage",
       "syll": "lug·gage",
-      "tricky": "double g; uncountable: say \"two bags\", not \"two luggages\"; usually uncountable: no plural"
+      "tricky": "double g; uncountable: say \"two bags\", not \"two luggages\""
      },
      "say": "LUG-gage",
      "ex": {
@@ -2082,7 +2082,7 @@
      },
      "body": [
       "Glass frogs are small tree frogs that live in the forests of Central and South America. They get their name from their skin. On the back it is usually green, which is good camouflage on a leaf, but on the belly of many kinds it is so transparent that you can see some of the organs inside.",
-      "In 2019 scientists described a new kind from western Ecuador: the Manduriacu glass frog. It lives in misty mountain forest on the Pacific side of the Andes, at about 1,200 meters above the sea. So far it has only been found on plants beside small streams in one place, the Río Manduriacu Reserve.",
+      "In 2019 scientists described a new kind from western Ecuador: the Manduriacu glass frog. It lives in misty mountain forest on the Pacific side of the Andes, at about 1,200 meters above sea level. So far it has only been found on plants beside small streams in one place, the Río Manduriacu Reserve.",
       "The scientists who described it said that mining for gold and copper was the biggest danger to it. Mining can clear the forest and make the streams dirty, and the frog needs clean streams to breed. Climate change was not named as a main threat.",
       "There is also good news. Local landowners have protected this forest for decades, and a conservation group, Fundación EcoMinga, helps to look after the reserve. Because the frog is known from only one small area, the IUCN Red List lists it as Critically Endangered."
      ],
@@ -2271,7 +2271,7 @@
       "t": "Night walk notes"
      },
      "body": [
-      "Tuesday, 14 March. Río Manduriacu Reserve, trail to the upper stream. Weather: rain until 7 p.m., then misty and still. About 17 degrees.",
+      "Tuesday, March 14. Río Manduriacu Reserve, trail to the upper stream. Weather: rain until 7 p.m., then misty and still. About 17 degrees.",
       "8:05 p.m. Set off from the cabin. Six people, red lights only. Trail very muddy after the rain; two slippery places near the bridge.",
       "8:30 p.m. First calls heard from plants above the stream. Short, high notes, repeated every few seconds. Could not see the frogs.",
       "8:42 p.m. Ana spotted one glass frog under a leaf, about 1.5 meters above the water. Green back, small yellow spots. It froze when the light touched it, then called twice. Photos taken without flash. Did not touch it.",
@@ -2289,8 +2289,8 @@
        "en": "units for measuring temperature"
       },
       {
-       "a": "notes",
-       "en": "musical sounds"
+       "a": "high notes",
+       "en": "high musical sounds (here, short calls)"
       },
       {
        "a": "repeated",
@@ -2532,7 +2532,8 @@
      "en": "Meanwhile, the others were waiting for us at the cabin.",
      "answers": [
       [
-       "were waiting"
+       "were waiting",
+       "waited"
       ]
      ],
      "g": "g4.past.contrast"
@@ -3561,7 +3562,7 @@
      "theme": "climate",
      "forms": {
       "family": "Celsius",
-      "syll": "cel·si·us",
+      "syll": "Cel·si·us",
       "tricky": "capital C: named after a person"
      },
      "say": "CEL-si-us",
@@ -4448,7 +4449,7 @@
       "Mei: That's real data! Can I borrow it?",
       "Grace: Of course. Compare it with the records from the weather station in town. They have measured the temperature there since the 1950s, I think. Then you'll know if I'm right.",
       "Mei: Have you seen any koalas recently?",
-      "Grace: Not this year yet. We used to see them in the big gum trees by the road, but a lot of those trees have gone."
+      "Grace: Not yet this year. We used to see them in the big gum trees by the road, but a lot of those trees have gone."
      ],
      "gloss": [
       {
@@ -4616,7 +4617,7 @@
       },
       {
        "a": "calculate",
-       "en": "find a number using maths"
+       "en": "find a number using math"
       },
       {
        "a": "Intergovernmental Panel on Climate Change",
@@ -4995,7 +4996,7 @@
       "t": "Woodland walk: koala survey"
      },
      "body": [
-      "Saturday, 8 February. Eucalypt woodland behind the school, southeast Queensland. Weather: hot and humid, no wind. 31 degrees at 9 a.m., 36 at noon. No rain for three weeks.",
+      "Saturday, February 8. Eucalypt woodland behind the school, southeast Queensland. Weather: hot and humid, no wind. 31 degrees at 9 a.m., 36 at noon. No rain for three weeks.",
       "9:15 a.m. Started at the gate with Mr. Daniel and five students. Grass very dry and brown. The small creek has stopped flowing; only two muddy pools are left.",
       "9:40 a.m. First koala in the fork of a tall gum tree, about 12 meters up. Asleep. Silver-gray fur, white chest. We have seen a koala in this tree three times since November.",
       "10:30 a.m. Checked the tree hollows by the old fence. No birds in them yet this year. Lots of bark on the ground after the strong winds last week.",
@@ -5270,7 +5271,8 @@
      "en": "Temperatures have risen over the last century.",
      "answers": [
       [
-       "have risen"
+       "have risen",
+       "have been rising"
       ]
      ],
      "g": "g4.perfect"
@@ -5584,6 +5586,7 @@
      "prompt": "I haven't seen frost on the grass for years.",
      "accept": [
       "It has been years since I saw frost on the grass.",
+      "It's been years since I saw frost on the grass.",
       "I last saw frost on the grass years ago."
      ],
      "near": [],
@@ -5612,7 +5615,7 @@
      "prompt": "Have you ever seen a koala in the wild?",
      "accept": [
       "Have you seen a koala in the wild at any time in your life?",
-      "Did you ever see a koala in the wild?"
+      "Have you seen a koala in the wild before?"
      ],
      "near": [],
      "instruction": {
@@ -7205,7 +7208,7 @@
      "forms": {
       "family": "plan",
       "syll": "plan B",
-      "tricky": "an everyday way to say \"a backup plan\"; usually uncountable: no plural"
+      "tricky": "an everyday way to say \"a backup plan\"; countable: \"we need a plan B\""
      },
      "say": "plan B",
      "ex": {
@@ -8106,8 +8109,8 @@
     {
      "type": "cloze",
      "id": "l4u03-d6",
-     "t": "Take a raincoat ___ it gets wet later.",
-     "en": "Take a raincoat in case it gets wet later.",
+     "t": "Take a raincoat ___ it rains later.",
+     "en": "Take a raincoat in case it rains later.",
      "answers": [
       [
        "in case"
@@ -8162,7 +8165,8 @@
       [
        "Would",
        "Could",
-       "Will"
+       "Will",
+       "Can"
       ]
      ],
      "g": "g4.future-conditional"
@@ -8687,8 +8691,8 @@
       ]
      },
      "model": {
-      "t": "Our class will spend Friday at the lake in the national park. If the weather is good, we will meet at the school gate at eight and take the bus to the north shore. In the morning we will walk around the lake and count the water birds with binoculars. After lunch we will measure how clear the water is at three places along the shore. The forecast says it will be bright in the morning, but showers might arrive after two o'clock. As soon as it starts to rain, we will go to the visitor center and look at our results there. If there is a storm warning, the park will close the trail, and we will stay at school and make posters about the birds instead. Unless the bus is late, we will be back by four. Please bring a packed lunch, water, sun cream and a waterproof jacket in case it rains.",
-      "en": "Our class will spend Friday at the lake in the national park. If the weather is good, we will meet at the school gate at eight and take the bus to the north shore. In the morning we will walk around the lake and count the water birds with binoculars. After lunch we will measure how clear the water is at three places along the shore. The forecast says it will be bright in the morning, but showers might arrive after two o'clock. As soon as it starts to rain, we will go to the visitor center and look at our results there. If there is a storm warning, the park will close the trail, and we will stay at school and make posters about the birds instead. Unless the bus is late, we will be back by four. Please bring a packed lunch, water, sun cream and a waterproof jacket in case it rains."
+      "t": "Our class will spend Friday at the lake in the national park. If the weather is good, we will meet at the school gate at eight and take the bus to the north shore. In the morning we will walk around the lake and count the water birds with binoculars. After lunch we will measure how clear the water is at three places along the shore. The forecast says it will be bright in the morning, but showers might arrive after two o'clock. As soon as it starts to rain, we will go to the visitor center and look at our results there. If there is a storm warning, the park will close the trail, and we will stay at school and make posters about the birds instead. Unless the bus is late, we will be back by four. Please bring a packed lunch, water, sunscreen and a waterproof jacket in case it rains.",
+      "en": "Our class will spend Friday at the lake in the national park. If the weather is good, we will meet at the school gate at eight and take the bus to the north shore. In the morning we will walk around the lake and count the water birds with binoculars. After lunch we will measure how clear the water is at three places along the shore. The forecast says it will be bright in the morning, but showers might arrive after two o'clock. As soon as it starts to rain, we will go to the visitor center and look at our results there. If there is a storm warning, the park will close the trail, and we will stay at school and make posters about the birds instead. Unless the bus is late, we will be back by four. Please bring a packed lunch, water, sunscreen and a waterproof jacket in case it rains."
      }
     }
    ],
@@ -9838,8 +9842,8 @@
      },
      "say": "sin-CERE-ly",
      "ex": {
-      "t": "Yours sincerely, Kofi Mensah.",
-      "en": "Yours sincerely, Kofi Mensah."
+      "t": "Sincerely, Kofi Mensah.",
+      "en": "Sincerely, Kofi Mensah."
      }
     },
     {
@@ -10170,7 +10174,7 @@
       },
       {
        "a": "tourists",
-       "en": "people on holiday"
+       "en": "people on vacation"
       },
       {
        "a": "shells",
@@ -10178,7 +10182,7 @@
       },
       {
        "a": "bins",
-       "en": "containers for rubbish"
+       "en": "containers for trash"
       },
       {
        "a": "landing place",
@@ -10520,9 +10524,9 @@
       "This is the text of a leaflet that a local nature club wrote for visitors to small islands. The club and the leaflet are invented, but the problems they describe are real ones for many islands.",
       "Welcome! These islands are home to some of the rarest animals in the Caribbean. We hope you enjoy your visit. In order to keep the islands safe, we ask every visitor to follow five simple requests.",
       "First, check your boat and your bags before you leave the main island. It is important that no rats or mice travel with you. One rat can undo years of work.",
-      "Second, we ask you to stay on the marked paths, so that you don't damage nests or burrows. Third, please don't feed or pick up any animal, even if it looks friendly. Fourth, take all your rubbish home with you instead of leaving it on the beach.",
+      "Second, we ask you to stay on the marked paths, so that you don't damage nests or burrows. Third, please don't feed or pick up any animal, even if it looks friendly. Fourth, take all your trash home with you instead of leaving it on the beach.",
       "Finally, we ask you to tell a ranger if you see a rat, a mongoose or anything unusual. You don't need to be an expert. Your eyes can help us find a problem early.",
-      "We know that rules can feel annoying on a holiday. But we want our children and yours to see these animals in fifty years' time. Thank you for helping us."
+      "We know that rules can feel annoying on vacation. But we want our children and yours to see these animals in fifty years' time. Thank you for helping us."
      ],
      "gloss": [
       {
@@ -10660,7 +10664,7 @@
         "stay on the paths",
         "check your boat",
         "tell a ranger about rats",
-        "take rubbish home"
+        "take trash home"
        ],
        "answer": [
         1,
@@ -11302,6 +11306,7 @@
      "prompt": "They check every boat so that rats can't reach the island.",
      "accept": [
       "They check every boat to stop rats reaching the island.",
+      "They check every boat to stop rats from reaching the island.",
       "They check every boat in order to keep rats off the island."
      ],
      "near": [],
@@ -11373,16 +11378,16 @@
     {
      "type": "transform",
      "id": "l4u04-d33",
-     "prompt": "Visitors must take their rubbish home.",
+     "prompt": "Visitors must take their trash home.",
      "instruction": {
       "en": "Begin with 'It is important that ...'.",
       "t": "Begin with 'It is important that ...'."
      },
      "accept": [
-      "It is important that visitors take their rubbish home."
+      "It is important that visitors take their trash home."
      ],
      "near": [],
-     "en": "Visitors must take their rubbish home."
+     "en": "Visitors must take their trash home."
     },
     {
      "type": "dictation",
@@ -11475,8 +11480,8 @@
        "en": "... so that ..."
       },
       {
-       "t": "Yours sincerely,",
-       "en": "Yours sincerely,"
+       "t": "Sincerely,",
+       "en": "Sincerely,"
       }
      ],
      "look": {
@@ -11502,8 +11507,8 @@
       ]
      },
      "model": {
-      "t": "Dear Editor,\nI am writing about the pond at the end of Mill Lane. When I was younger, it was full of frogs in spring, and families used to sit on the benches beside it. Now the water is covered in plastic bags, and one of the benches is broken. Last month I counted only three frogs.\nI would like the council to clean the pond and to put a bin near the gate, so that people stop throwing rubbish into the water. It is also important that dog owners keep their dogs out of the pond in spring, in order to protect the frogs' eggs. A small sign would be enough.\nI believe many residents would help. Our school is happy to organize a clean-up day if the council provides gloves and bags. I urge readers to support this idea. The pond is a small place, but it matters to a lot of people.\nYours sincerely,\nNadia Hassan",
-      "en": "Dear Editor,\nI am writing about the pond at the end of Mill Lane. When I was younger, it was full of frogs in spring, and families used to sit on the benches beside it. Now the water is covered in plastic bags, and one of the benches is broken. Last month I counted only three frogs.\nI would like the council to clean the pond and to put a bin near the gate, so that people stop throwing rubbish into the water. It is also important that dog owners keep their dogs out of the pond in spring, in order to protect the frogs' eggs. A small sign would be enough.\nI believe many residents would help. Our school is happy to organize a clean-up day if the council provides gloves and bags. I urge readers to support this idea. The pond is a small place, but it matters to a lot of people.\nYours sincerely,\nNadia Hassan"
+      "t": "Dear Editor,\nI am writing about the pond at the end of Mill Lane. When I was younger, it was full of frogs in spring, and families used to sit on the benches beside it. Now the water is covered in plastic bags, and one of the benches is broken. Last month I counted only three frogs.\nI would like the council to clean the pond and to put a bin near the gate, so that people stop throwing trash into the water. It is also important that dog owners keep their dogs out of the pond in spring, in order to protect the frogs' eggs. A small sign would be enough.\nI believe many residents would help. Our school is happy to organize a clean-up day if the council provides gloves and bags. I urge readers to support this idea. The pond is a small place, but it matters to a lot of people.\nSincerely,\nNadia Hassan",
+      "en": "Dear Editor,\nI am writing about the pond at the end of Mill Lane. When I was younger, it was full of frogs in spring, and families used to sit on the benches beside it. Now the water is covered in plastic bags, and one of the benches is broken. Last month I counted only three frogs.\nI would like the council to clean the pond and to put a bin near the gate, so that people stop throwing trash into the water. It is also important that dog owners keep their dogs out of the pond in spring, in order to protect the frogs' eggs. A small sign would be enough.\nI believe many residents would help. Our school is happy to organize a clean-up day if the council provides gloves and bags. I urge readers to support this idea. The pond is a small place, but it matters to a lot of people.\nSincerely,\nNadia Hassan"
      }
     }
    ],
@@ -11534,7 +11539,7 @@
     "en": "The animal that ...",
     "t": "The animal that ..."
    },
-   "topic": "Behaviour and life cycles; defining things.",
+   "topic": "Behavior and life cycles; defining things.",
    "animal": "bat-white",
    "habitat": "caribbean",
    "can": [
@@ -12917,7 +12922,7 @@
       "Lucia: Oh! There are little white balls hanging under it. Are those bats?",
       "Felipe: Yes. They're Honduran white bats. They're among the few bats that make their own shelter. They bite along the sides of the big leaf until it folds down like a tent.",
       "Lucia: So the tent is the place where they sleep during the day?",
-      "Felipe: Exactly. The tent keeps off the rain and hides them from predators. And when sunlight comes through the leaf, their white fur seems to look a little green, so they're hard to see from below.",
+      "Felipe: Exactly. The tent keeps off the rain and hides them from predators. And when sunlight comes through the leaf, their white fur seems a little green, so they're hard to see from below.",
       "Lucia: The ones on the left have yellow noses and ears. Are they a different kind?",
       "Felipe: No, they all have that yellow color. It's one of the things that make them easy to recognize.",
       "Lucia: What do they eat? Insects?",
@@ -13534,7 +13539,7 @@
       "t": "Tent roost survey"
      },
      "body": [
-      "Monday, 10 April. Lowland forest near the river, northeastern Costa Rica. Weather: hot and humid, short shower at 10 a.m., then sunny. 29 degrees.",
+      "Monday, April 10. Lowland forest near the river, northeastern Costa Rica. Weather: hot and humid, short shower at 10 a.m., then sunny. 29 degrees.",
       "8:30 a.m. Started the survey along the riverbank trail with Felipe. We are looking for heliconia leaves that have been cut and folded into tents.",
       "9:05 a.m. Tent 1: heliconia, about 2 meters above the ground, at the forest edge. Five bats huddled together, all white with yellow noses. One bat, which was smaller and grayer than the others, may be a juvenile.",
       "9:50 a.m. Tent 2: a leaf that was folded but empty. The cuts were brown and dry, so it is probably an old tent that the bats no longer use.",
@@ -14156,7 +14161,7 @@
      "prompt": "Bats are mammals, and they can fly.",
      "accept": [
       "Bats are mammals that can fly.",
-      "Bats are flying mammals."
+      "Bats are mammals that are able to fly."
      ],
      "near": [],
      "instruction": {
@@ -14170,7 +14175,7 @@
      "prompt": "The bat is hard to see from below.",
      "accept": [
       "It is hard to see the bat from below.",
-      "From below, the bat is difficult to see."
+      "It is difficult to see the bat from below."
      ],
      "near": [],
      "instruction": {
@@ -14243,8 +14248,8 @@
     {
      "type": "listen",
      "id": "l4u05-d36",
-     "t": "The bat that makes the tent cuts along both sides of the middle of a large leaf.",
-     "en": "The bat that makes the tent cuts along both sides of the middle of a large leaf.",
+     "t": "The bat that makes the tent cuts along both sides of the middle vein of a large leaf.",
+     "en": "The bat that makes the tent cuts along both sides of the middle vein of a large leaf.",
      "q": {
       "en": "What does the bat cut?",
       "t": "What does the bat cut?"
@@ -15831,7 +15836,7 @@
      ],
      "body": [
       "Pema: Good morning! Did you sleep well at the homestay? We'll set off in ten minutes.",
-      "Hana: I slept badly. I think I'm not used to the altitude yet.",
+      "Hana: I slept badly. I don't think I'm used to the altitude yet.",
       "Pema: That's normal on the second day. We'll walk slowly and stop often. If you feel ill, tell me at once. We can always turn back.",
       "Marco: How long is the trek to the ridge?",
       "Pema: About five hours. First we descend to the river and cross the suspension bridge. Then the path ascends through oak forest, and higher up it goes through fir and rhododendron.",
@@ -16084,7 +16089,7 @@
       },
       {
        "a": "elevations",
-       "en": "heights above the sea"
+       "en": "heights above sea level"
       },
       {
        "a": "Sikkim",
@@ -16893,7 +16898,7 @@
      "pairs": [
       [
        "altitude",
-       "height above the sea"
+       "height above sea level"
       ],
       [
        "tributary",
@@ -17044,7 +17049,7 @@
      "prompt": "We ran out of water.",
      "accept": [
       "We had no water left.",
-      "Our water was finished."
+      "We had used up all our water."
      ],
      "near": [],
      "instruction": {
@@ -19390,7 +19395,7 @@
       "First, the city parks department told us that the pond in Hilltop Park will be cleaned in October. They said that the work would be done by hand, not with machines, because frogs breed there. They asked whether our group could help, and we said yes.",
       "Second, a biologist from the local university explained how runoff from the streets reaches the pond. She said that oil and pesticides are carried in by the rain, and she warned that the first big storm of the autumn usually brings the most pollution. She suggested planting a strip of native plants along the path to slow the water down.",
       "Third, several members asked if the rumor about a new road through the park was true. A city official told us that no such plan exists. We were also told that any new building near the pond would have to be checked for its effect on wildlife.",
-      "The next meeting will be held on 4 November. Volunteers for the clean-up can sign up on our page.",
+      "The next meeting will be held on November 4. Volunteers for the clean-up can sign up on our page.",
       "Best wishes,",
       "Rosa, group secretary"
      ],
@@ -20121,8 +20126,8 @@
      "id": "l4u07-w1",
      "kind": "summary",
      "prompt": {
-      "en": "Summarise a short news item about nature, science or your town in your own words. Say what happened, who said what, and what is still not known.",
-      "t": "Summarise a short news item about nature, science or your town in your own words. Say what happened, who said what, and what is still not known."
+      "en": "Summarize a short news item about nature, science or your town in your own words. Say what happened, who said what, and what is still not known.",
+      "t": "Summarize a short news item about nature, science or your town in your own words. Say what happened, who said what, and what is still not known."
      },
      "words": [
       120,
@@ -20209,8 +20214,8 @@
      "t": "The unstressed vowel"
     },
     "rule": {
-     "en": "Many long words have a weak vowel that sounds like 'uh' whatever its spelling: government, development, photographer, definite. Say the word slowly in syllables (gov-ern-ment), or find a relative where the vowel is stressed: photoGRAPHic for photographer, deFINE for definite. Job words end in -er or -or with the same sound: reporter, photographer, commuter; editor, visitor, spokesperson. They have to be learned one by one.",
-     "t": "Many long words have a weak vowel that sounds like 'uh' whatever its spelling: government, development, photographer, definite. Say the word slowly in syllables (gov-ern-ment), or find a relative where the vowel is stressed: photoGRAPHic for photographer, deFINE for definite. Job words end in -er or -or with the same sound: reporter, photographer, commuter; editor, visitor, spokesperson. They have to be learned one by one."
+     "en": "Many long words have a weak vowel that sounds like 'uh' whatever its spelling: government, development, photographer, definite. Say the word slowly in syllables (gov-ern-ment), or find a relative where the vowel is stressed: photoGRAPHic for photographer, deFINE for definite. Job words end in -er or -or with the same sound: reporter, photographer, commuter; editor, visitor, survivor. They have to be learned one by one.",
+     "t": "Many long words have a weak vowel that sounds like 'uh' whatever its spelling: government, development, photographer, definite. Say the word slowly in syllables (gov-ern-ment), or find a relative where the vowel is stressed: photoGRAPHic for photographer, deFINE for definite. Job words end in -er or -or with the same sound: reporter, photographer, commuter; editor, visitor, survivor. They have to be learned one by one."
     },
     "examples": [
      "government",
@@ -21214,10 +21219,10 @@
      "forms": {
       "pl": "cecropias",
       "family": "cecropia",
-      "syll": "se·cro·pi·a",
+      "syll": "ce·cro·pi·a",
       "tricky": "the first c says s"
      },
-     "say": "se-CRO-pi-a",
+     "say": "ce-CRO-pi-a",
      "ex": {
       "t": "Sloths eat cecropia leaves.",
       "en": "Sloths eat cecropia leaves."
@@ -21355,10 +21360,10 @@
      "theme": "threats",
      "forms": {
       "family": "forest, deforest, deforestation",
-      "syll": "de·for·est·a·tion",
+      "syll": "de·for·es·ta·tion",
       "tricky": "usually uncountable: no plural"
      },
-     "say": "de-for-est-A-tion",
+     "say": "de-for-es-TA-tion",
      "ex": {
       "t": "Deforestation is the biggest threat.",
       "en": "Deforestation is the biggest threat."
@@ -21802,11 +21807,11 @@
       "Felipe: I heard. Honestly, I'm a bit excited about it. My mother spends two hours a day on the old dirt road to get to work.",
       "Beatriz: I understand that, but it worries me a lot. The forest is already small. If they build a road through the middle, it will be cut into two fragments.",
       "Felipe: Do animals really mind? Can't they just cross the road?",
-      "Beatriz: Some can. But sloths move very slowly, and they hardly ever come down to the ground. A sloth that tries to cross a busy road has a big risk of being hit.",
+      "Beatriz: Some can. But sloths move very slowly, and they hardly ever come down to the ground. A sloth that tries to cross a busy road runs a high risk of being hit.",
       "Felipe: I didn't know that. So what do you want? No road at all?",
       "Beatriz: Not necessarily. I care about the people too. But I'd prefer a road that goes around the forest, even if it's a bit longer. Or they could build bridges of rope over the road, so that animals can cross through the treetops.",
       "Felipe: That sounds expensive.",
-      "Beatriz: Maybe. But a forest that's isolated in two pieces is expensive too. You just don't see the bill straight away.",
+      "Beatriz: Maybe. But a forest that's split into two isolated pieces is expensive too. You just don't see the bill right away.",
       "Felipe: OK, you've persuaded me a little. Neither of us wants the forest destroyed, and neither of us wants my mother stuck on that road forever.",
       "Beatriz: Then let's write to the council together and ask them to compare both routes."
      ],
@@ -21848,7 +21853,7 @@
        "en": "a paper that shows how much you must pay"
       },
       {
-       "a": "straight away",
+       "a": "right away",
        "en": "immediately"
       },
       {
@@ -22197,11 +22202,11 @@
      "body": [
       "To all farmers and families in the valley,",
       "Are you worried about fires in the dry season? Are you interested in earning more from your cocoa without cutting down your shade trees? Then this workshop is for you.",
-      "Our cooperative is holding a free workshop on Saturday, 12 October, at the village school, from 9 a.m. to 1 p.m. Lunch is included.",
+      "Our cooperative is holding a free workshop on Saturday, October 12, at the village school, from 9 a.m. to 1 p.m. Lunch is included.",
       "In the morning, a forestry expert will explain how farmers can protect themselves and their neighbors from fire, and how to plant fast-growing native trees on old pasture. Bring your own questions; nothing is too small.",
       "After the break, two local farmers will talk about their own experience. One of them sells chocolate made from her shade-grown cocoa at the market in town and gets a better price for it. The other has planted a corridor of trees that connects his farm with the forest, and he will tell us whether it has made a difference.",
       "We know many of you feel frustrated. Prices change, and the weather seems less predictable every year. We can't solve these problems by ourselves, but we can help each other.",
-      "If you'd like to come, please tell Ines at the shop by 5 October so that we can prepare enough food.",
+      "If you'd like to come, please tell Ines at the shop by October 5 so that we can prepare enough food.",
       "We look forward to seeing you there.",
       "The Valley Cocoa Cooperative"
      ],
@@ -23143,7 +23148,7 @@
      },
      "explain": {
       "en": "Many words are built from a root and small added parts. In English a prefix at the start can change the meaning (un- or in- for 'not': uncommon, inaccurate; re- for 'again': repeat, replant). A suffix at the end often changes the word class: -tion and -ment make nouns (observe, observation; measure, measurement), -ness makes nouns from adjectives (dark, darkness), -able and -ful make adjectives (rely, reliable; care, careful), and -ly makes adverbs (careful, carefully). Words that look alike in two languages and have the same meaning are cognates; words that look alike but mean something different are false friends. In science words, many cognates are shared across European languages, which helps; false friends need care. Your language has its own endings and its own false friends with English; see the note.",
-      "t": "English builds words with prefixes and suffixes. Prefixes change the meaning and never change the spelling of the root: un- + common = uncommon, un- + necessary = unnecessary, re- + plant = replant, dis- + appear = disappear, in- + accurate = inaccurate, non- + native = non-native. Suffixes often change the word class: -tion, -ation, -ment, -ness and -ity make nouns (observation, measurement, darkness, accuracy); -able, -ible, -ful, -less, -al and -ous make adjectives (reliable, careful, careless, seasonal); -ly makes most adverbs (carefully). Suffix spelling: drop a silent e before a vowel (observe, observation) but keep it before a consonant (care, careful); change y to i after a consonant (rely, reliable; happy, happiness); a word ending in -l keeps it before -ly (careful, carefully). Stress often moves when a suffix is added: PHOtograph, phoTOgraphy, photoGRAPHic. Many science words come from Latin and Greek and look like words in other languages, but some look-alikes are false friends: 'actually' means 'in fact', not 'at present'; 'eventually' means 'in the end', not 'possibly'."
+      "t": "English builds words with prefixes and suffixes. Prefixes change the meaning and never change the spelling of the root: un- + common = uncommon, un- + necessary = unnecessary, re- + plant = replant, dis- + appear = disappear, in- + accurate = inaccurate, non- + native = non-native. Suffixes often change the word class: -tion, -ation, -ment, -ness and -ity make nouns (observation, measurement, darkness, humidity); -able, -ible, -ful, -less, -al and -ous make adjectives (reliable, careful, careless, seasonal); -ly makes most adverbs (carefully). Suffix spelling: drop a silent e before a vowel (observe, observation) but keep it before a consonant (care, careful); change y to i after a consonant (rely, reliable; happy, happiness); a word ending in -l keeps it before -ly (careful, carefully). Stress often moves when a suffix is added: PHOtograph, phoTOgraphy, photoGRAPHic. Many science words come from Latin and Greek and look like words in other languages, but some look-alikes are false friends: 'actually' means 'in fact', not 'at present'; 'eventually' means 'in the end', not 'possibly'."
      },
      "langNote": {
       "en": "English: prefixes and suffixes (un-, re-, -ness, -able, -tion, -ly), word families, and stress shifts (PHOtograph, phoTOgraphy).",
@@ -24894,7 +24899,7 @@
       "t": "Frog count, day 1"
      },
      "body": [
-      "Day 1. Wednesday, 6 November. Forest valley near the Golfo Dulce, Costa Rica. Plots 1 to 10 along the stream. Observers: Tomas, Priya, Ivan.",
+      "Day 1. Wednesday, November 6. Forest valley near the Golfo Dulce, Costa Rica. Plots 1 to 10 along the stream. Observers: Tomas, Priya, Ivan.",
       "Weather: no rain for two days. Sunny morning, overcast after 11 a.m. Air 27 degrees, water 23 degrees (digital thermometer). Leaf litter dry on top, damp underneath.",
       "Method: each plot 2 m by 2 m, searched for exactly 15 minutes. Frogs observed, not touched. Distance to water measured with the tape measure.",
       "Results: Plot 1: 2 frogs. Plot 2: none. Plot 3: 1 frog (male carrying about a dozen tadpoles). Plot 4: none. Plot 5: 3 frogs. Plots 6 to 10: 1 frog in plot 8, none in the others.",
@@ -25076,7 +25081,7 @@
       "t": "Frog count, day 2"
      },
      "body": [
-      "Day 2. Thursday, 7 November. Same plots, same observers, same method.",
+      "Day 2. Thursday, November 7. Same plots, same observers, same method.",
       "Weather: heavy rain from 9 p.m. to 3 a.m. last night (approximately 30 mm in the rain gauge). Cloudy and humid this morning. Air 25 degrees, water 22 degrees. Leaf litter wet everywhere. Stream about 10 cm deeper than yesterday.",
       "Results: Plot 1: 4 frogs. Plot 2: 1. Plot 3: 2 (one male with tadpoles, possibly the same male as yesterday). Plot 4: 2. Plot 5: 5. Plot 6: 1. Plot 7: none. Plot 8: 2. Plot 9: none. Plot 10: 1.",
       "Total: 18 frogs, more than twice as many as yesterday. Only two plots had no frogs. The majority of frogs were still within 3 meters of the stream, but two were found almost 6 meters away, which was unexpected.",
@@ -25297,8 +25302,8 @@
      "answers": [
       [
        "a dozen",
-       "several",
-       "a few"
+       "about a dozen",
+       "several"
       ]
      ],
      "g": "g4.quantity"
@@ -25324,7 +25329,8 @@
      "answers": [
       [
        "plenty",
-       "a lot"
+       "a lot",
+       "lots"
       ]
      ],
      "g": "g4.quantity"
@@ -25896,8 +25902,8 @@
       ]
      },
      "model": {
-      "t": "Place: my grandmother's garden, at the edge of town. Date: Sunday, 3 March, 8:00 to 8:30 a.m.\nWeather: cold and clear after a frosty night, about 2 degrees, no wind.\nMethod: I sat by the kitchen window and counted every bird that landed in the garden for exactly thirty minutes. I kept a tally for each kind on a data sheet.\nResults: sparrows 11, blackbirds 3, robins 1, pigeons 4, a few small birds I could not name (about 5). Total: approximately 24 birds.\nThe majority were sparrows, and most of them stayed near the bird feeder. Hardly any birds went to the far end of the garden, where there is no food. None of the birds stayed for more than a few minutes.\nPossible errors: some sparrows probably left and came back, so I may have counted them twice. I could not see the hedge on the left side of the garden.",
-      "en": "Place: my grandmother's garden, at the edge of town. Date: Sunday, 3 March, 8:00 to 8:30 a.m.\nWeather: cold and clear after a frosty night, about 2 degrees, no wind.\nMethod: I sat by the kitchen window and counted every bird that landed in the garden for exactly thirty minutes. I kept a tally for each kind on a data sheet.\nResults: sparrows 11, blackbirds 3, robins 1, pigeons 4, a few small birds I could not name (about 5). Total: approximately 24 birds.\nThe majority were sparrows, and most of them stayed near the bird feeder. Hardly any birds went to the far end of the garden, where there is no food. None of the birds stayed for more than a few minutes.\nPossible errors: some sparrows probably left and came back, so I may have counted them twice. I could not see the hedge on the left side of the garden."
+      "t": "Place: my grandmother's garden, at the edge of town. Date: Sunday, March 3, 8:00 to 8:30 a.m.\nWeather: cold and clear after a frosty night, about 2 degrees, no wind.\nMethod: I sat by the kitchen window and counted every bird that landed in the garden for exactly thirty minutes. I kept a tally for each kind on a data sheet.\nResults: sparrows 11, blackbirds 3, robins 1, pigeons 4, a few small birds I could not name (about 5). Total: approximately 24 birds.\nThe majority were sparrows, and most of them stayed near the bird feeder. Hardly any birds went to the far end of the garden, where there is no food. None of the birds stayed for more than a few minutes.\nPossible errors: some sparrows probably left and came back, so I may have counted them twice. I could not see the hedge on the left side of the garden.",
+      "en": "Place: my grandmother's garden, at the edge of town. Date: Sunday, March 3, 8:00 to 8:30 a.m.\nWeather: cold and clear after a frosty night, about 2 degrees, no wind.\nMethod: I sat by the kitchen window and counted every bird that landed in the garden for exactly thirty minutes. I kept a tally for each kind on a data sheet.\nResults: sparrows 11, blackbirds 3, robins 1, pigeons 4, a few small birds I could not name (about 5). Total: approximately 24 birds.\nThe majority were sparrows, and most of them stayed near the bird feeder. Hardly any birds went to the far end of the garden, where there is no food. None of the birds stayed for more than a few minutes.\nPossible errors: some sparrows probably left and came back, so I may have counted them twice. I could not see the hedge on the left side of the garden."
      }
     }
    ],
@@ -25945,7 +25951,7 @@
      },
      "explain": {
       "en": "Connectors show how two ideas are related, so the reader can follow your reasoning. Some join two parts of one sentence: 'although' and 'while' (contrast), 'because' (cause), 'so that' and 'in order to' (purpose). Some start a new sentence and are followed by a comma: 'However,' (contrast), 'Therefore,' (result), 'For example,' (an example). 'Despite' and 'because of' are followed by a noun or an -ing form, not a full sentence (despite the drought; despite being small). Do not use too many: one or two per paragraph is usually enough. Each language has its own set, and some connectors take a special verb form; see the note.",
-      "t": "Connectors show how ideas fit together, and each one has its own grammar. 'Although' and 'while' join two clauses inside one sentence: Although the island is small, it has many rare species. 'However' and 'therefore' link to the sentence before; they usually start a new sentence and are followed by a comma (However, storms are a risk). Joining two full sentences with only a comma before 'however' is a common slip: use a full stop or a semicolon. 'Despite' and 'in spite of' are followed by a noun or an -ing form, never a full clause: despite the drought, despite losing the goats (not 'despite it was dry'). 'In order to' and 'to' give a purpose and are followed by the plain verb. 'For example' introduces an example and is usually set off with commas. 'Because' gives a reason with a clause; 'because of' gives it with a noun."
+      "t": "Connectors show how ideas fit together, and each one has its own grammar. 'Although' and 'while' join two clauses inside one sentence: Although the island is small, it has many rare species. 'However' and 'therefore' link to the sentence before; they usually start a new sentence and are followed by a comma (However, storms are a risk). Joining two full sentences with only a comma before 'however' is a common slip: use a period or a semicolon. 'Despite' and 'in spite of' are followed by a noun or an -ing form, never a full clause: despite the drought, despite losing the goats (not 'despite it was dry'). 'In order to' and 'to' give a purpose and are followed by the plain verb. 'For example' introduces an example and is usually set off with commas. 'Because' gives a reason with a clause; 'because of' gives it with a noun."
      },
      "langNote": {
       "en": "English: although, however, therefore, in order to, despite, while and for example, each with its own grammar.",
@@ -27783,7 +27789,7 @@
       "t": "Monitoring visit, north slope"
      },
      "body": [
-      "Monday, 2 June. Round Island, north slope, transects A to C. Wardens: Hana, Kofi. Weather: dry and windy, a few clouds. Air 24 degrees at 8 a.m., 29 at noon. No rain for 19 days.",
+      "Monday, June 2. Round Island, north slope, transects A to C. Wardens: Hana, Kofi. Weather: dry and windy, a few clouds. Air 24 degrees at 8 a.m., 29 at noon. No rain for 19 days.",
       "Aim: count boas and skinks along the three transects, and record the condition of the palms replanted in 2021.",
       "Transect A (rocky, few palms): 2 boas, both coiled in rock cracks, 9 skinks basking. Bare rock covers about half of the transect, although young grass is spreading.",
       "Transect B (palm savanna): 5 boas, 3 of them in the palms, 14 skinks. One boa was shedding its skin. The replanted palms here look healthy; we counted 31, all alive.",
@@ -28585,7 +28591,7 @@
      "prompt": "They removed the goats in order to save the plants.",
      "accept": [
       "They removed the goats so that the plants could survive.",
-      "They removed the goats to save the plants."
+      "They removed the goats so that the plants would survive."
      ],
      "near": [],
      "instruction": {

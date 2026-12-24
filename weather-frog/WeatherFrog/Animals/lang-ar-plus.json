@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "code": "ar",
+  "praise": [
+    { "t": "رائِعٌ!", "tr": "Ra'i'!", "en": "Great!", "say": "RA-'i'" },
+    { "t": "أَحْسَنْتَ!", "tr": "Ahsanta!", "en": "Well done!", "say": "ah-SAN-ta", "tf": "أَحْسَنْتِ!", "trf": "Ahsanti!", "sayf": "ah-SAN-ti" },
+    { "t": "اسْتَمَعْتَ جَيِّدًا!", "tr": "Istama'ta jayyidan!", "en": "You listened carefully!", "say": "is-ta-MA'-ta JAY-yi-dan", "tf": "اسْتَمَعْتِ جَيِّدًا!", "trf": "Istama'ti jayyidan!", "sayf": "is-ta-MA'-ti JAY-yi-dan" },
+    { "t": "مُحاوَلَةٌ جَيِّدَةٌ!", "tr": "Muhawala jayyida!", "en": "Good try!", "say": "mu-HA-wa-la JAY-yi-da" }
+  ],
+  "prompts": {
+    "listen": { "t": "اسْمَعْ.", "tr": "Isma'.", "en": "Listen.", "say": "IS-ma'", "tf": "اسْمَعي.", "trf": "Isma'i.", "sayf": "IS-ma-'i" },
+    "yourTurn": { "t": "جاءَ دَوْرُكَ!", "tr": "Ja'a dawruka!", "en": "Your turn!", "say": "JA-'a DAW-ru-ka", "tf": "جاءَ دَوْرُكِ!", "trf": "Ja'a dawruki!", "sayf": "JA-'a DAW-ru-ki" },
+    "again": { "t": "مَرَّةً أُخْرى.", "tr": "Marratan ukhra.", "en": "Again.", "say": "MAR-ra-tan UKH-ra" },
+    "slowly": { "t": "بِبُطْءٍ.", "tr": "Bi-but'.", "en": "Slowly.", "say": "bi-BUT'" },
+    "whatIsIt": { "t": "ما هٰذا؟", "tr": "Ma hadha?", "en": "What is it?", "say": "MA HA-dha" },
+    "whereIs": { "t": "أَيْنَ {word}؟", "tr": "Ayna {word}?", "en": "Where is {word}?" },
+    "isIt": { "t": "هَلِ الجَوابُ: {word}؟", "tr": "Hali l-jawabu: {word}?", "en": "Is it {word}?" },
+    "yes": { "t": "نَعَمْ.", "tr": "Na'am.", "en": "Yes.", "say": "NA-'am" },
+    "no": { "t": "لا.", "tr": "La.", "en": "No.", "say": "LA" },
+    "and": { "t": "وَ", "tr": "wa-", "en": "and", "say": "wa" },
+    "today": { "t": "اليَوْمَ", "tr": "al-yawm", "en": "today", "say": "al-YAWM" },
+    "howAreYou": { "t": "كَيْفَ حالُكَ؟", "tr": "Kayfa haluka?", "en": "How are you?", "say": "KAY-fa HA-lu-ka", "tf": "كَيْفَ حالُكِ؟", "trf": "Kayfa haluki?", "sayf": "KAY-fa HA-lu-ki" },
+    "imFine": { "t": "أَنا بِخَيْرٍ، شُكْرًا.", "tr": "Ana bi-khayr, shukran.", "en": "I'm fine, thank you.", "say": "A-na bi-KHAYR, SHUK-ran" },
+    "whatsYourName": { "t": "ما اسْمُكَ؟", "tr": "Ma smuka?", "en": "What is your name?", "say": "MAS-mu-ka", "tf": "ما اسْمُكِ؟", "trf": "Ma smuki?", "sayf": "MAS-mu-ki" },
+    "myNameIs": { "t": "اسْمي {name}.", "tr": "Ismi {name}.", "en": "My name is {name}." }
+  },
+  "commands": [
+    { "id": "jump", "t": "اقْفِزْ!", "tr": "Iqfiz!", "en": "Jump!", "say": "IQ-fiz", "tf": "اقْفِزي!", "trf": "Iqfizi!", "sayf": "IQ-fi-zi", "word": "w:hops" },
+    { "id": "walk", "t": "امْشِ!", "tr": "Imshi!", "en": "Walk!", "say": "IM-shi", "tf": "امْشي!", "trf": "Imshi!", "sayf": "IM-shee", "word": "w:walks" },
+    { "id": "sleep", "t": "نَمْ!", "tr": "Nam!", "en": "Sleep!", "say": "NAM", "tf": "نامي!", "trf": "Nami!", "sayf": "NA-mi", "word": "w:sleeps" },
+    { "id": "wave", "t": "لَوِّحْ بِيَدِكَ!", "tr": "Lawwih bi-yadika!", "en": "Wave!", "say": "LAW-wih bi-YA-di-ka", "tf": "لَوِّحي بِيَدِكِ!", "trf": "Lawwihi bi-yadiki!", "sayf": "LAW-wi-hi bi-YA-di-ki", "word": null },
+    { "id": "clap", "t": "صَفِّقْ!", "tr": "Saffiq!", "en": "Clap your hands!", "say": "SAF-fiq", "tf": "صَفِّقي!", "trf": "Saffiqi!", "sayf": "SAF-fi-qi", "word": null },
+    { "id": "touchHead", "t": "الْمِسْ رَأْسَكَ!", "tr": "Ilmis ra'saka!", "en": "Touch your head!", "say": "IL-mis RA'-sa-ka", "tf": "الْمِسي رَأْسَكِ!", "trf": "Ilmisi ra'saki!", "sayf": "IL-mi-si RA'-sa-ki", "word": "w:head" },
+    { "id": "touchNose", "t": "الْمِسْ أَنْفَكَ!", "tr": "Ilmis anfaka!", "en": "Touch your nose!", "say": "IL-mis AN-fa-ka", "tf": "الْمِسي أَنْفَكِ!", "trf": "Ilmisi anfaki!", "sayf": "IL-mi-si AN-fa-ki", "word": "w:nose" },
+    { "id": "spin", "t": "دُرْ حَوْلَ نَفْسِكَ!", "tr": "Dur hawla nafsika!", "en": "Spin around!", "say": "DUR HAW-la NAF-si-ka", "tf": "دوري حَوْلَ نَفْسِكِ!", "trf": "Duri hawla nafsiki!", "sayf": "DU-ri HAW-la NAF-si-ki", "word": null }
+  ],
+  "sounds": [
+    { "id": "ayn", "letters": "ع", "like": "a squeezed sound from deep in the throat, like the start of a gulp; it has no English letter (written ')", "words": ["w:eyes", "w:ten", "w:storm"] },
+    { "id": "haa", "letters": "ح", "like": "a strong, breathy h pushed from the throat, like breathing on cold glass to fog it up (written h)", "words": ["w:red", "w:heat", "w:rainbow"] },
+    { "id": "khaa", "letters": "خ", "like": "ch in Scottish loch: a scratchy sound at the back of the mouth (written kh)", "words": ["w:green", "w:five", "w:rock"] },
+    { "id": "ghayn", "letters": "غ", "like": "a soft gargle at the back of the mouth, like the French r (written gh)", "words": ["w:cloud", "w:forest"] },
+    { "id": "qaf", "letters": "ق", "like": "a k made further back, deep in the throat, where you swallow (written q)", "words": ["w:moon", "w:hops", "w:beak"] },
+    { "id": "heavy", "letters": "ص ض ط ظ", "like": "heavy s, d, t and z: say s, d, t or z with the back of the tongue raised and a round, full mouth, so the sound comes out deeper", "words": ["w:yellow", "w:fog", "w:rain", "w:flies"] },
+    { "id": "thdh", "letters": "ث ذ", "like": "ث is th in thin; ذ is th in this. Put the tip of the tongue between the teeth", "words": ["w:snow", "w:three", "w:tail", "w:gold"] },
+    { "id": "tamarbuta", "letters": "ة", "like": "a round t that comes only at the end of a word: it is said as a short a when the word ends, and as t when another word follows", "words": ["w:star", "w:tree", "w:flower"] },
+    { "id": "sunletters", "letters": "الـ", "like": "al = the. Before the sun letters (like ش ن ث ر ص) the l is not said and the next sound is doubled: الشَّمْس is ash-shams, not al-shams. Before the moon letters (like ق غ ب) the l is said", "words": ["w:sun", "w:star", "w:moon"] },
+    { "id": "marks", "letters": "َ ُ ِ ْ ّ", "like": "the little marks are the short vowels: a line above is a, a small curl above is u, a line below is i; a small circle means no vowel, and a w-shape means say the letter twice. The letters ا و ي make long aa, oo, ee", "words": ["w:mouth", "w:brown", "w:wind", "w:wings"] }
+  ],
+  "chant": [
+    { "t": "واحِدٌ، اثْنانِ، ثَلاثَةٌ، هَيّا نَقْفِزُ مِنْ جَديدٍ!", "tr": "Wahid, ithnan, thalatha, hayya naqfizu min jadid!", "en": "One, two, three, jump again!", "say": "WA-hid, ith-NAN, tha-LA-tha, HAY-ya NAQ-fi-zu min ja-DID" },
+    { "t": "أَرْبَعَةٌ، خَمْسَةٌ، سِتَّةٌ، الضِّفْدَعُ يَقْفِزُ.", "tr": "Arba'a, khamsa, sitta, ad-difda'u yaqfiz.", "en": "Four, five, six, the frog hops.", "say": "AR-ba-'a, KHAM-sa, SIT-ta, ad-DIF-da-'u YAQ-fiz" },
+    { "t": "سَبْعَةٌ، ثَمانِيَةٌ، تِسْعَةٌ، الشَّمْسُ هُنا.", "tr": "Sab'a, thamaniya, tis'a, ash-shamsu huna.", "en": "Seven, eight, nine, the sun is here.", "say": "SAB-'a, tha-MA-ni-ya, TIS-'a, ash-SHAM-su HU-na" },
+    { "t": "عَشَرَةٌ! مَعَ السَّلامَةِ، إِلى اللِّقاءِ قَريبًا!", "tr": "'Ashara! Ma'a s-salama, ila l-liqa'i qariban!", "en": "Ten! Goodbye, see you soon!", "say": "'A-sha-ra! MA-'as-sa-LA-ma, I-lal-li-QA-'i qa-RI-ban" }
+  ],
+  "noAction": [],
+  "stories": [
+    {
+      "id": "rainyday",
+      "title": { "t": "يَوْمٌ مُمْطِرٌ", "tr": "Yawm mumtir", "en": "A rainy day" },
+      "pages": [
+        { "t": "مَرْحَبًا! الضِّفْدَعُ هُنا.", "tr": "Marhaban! Ad-difda'u huna.", "en": "Hello! The frog is here.", "say": "MAR-ha-ban! ad-DIF-da-'u HU-na", "picture": "animal:glass-manduriacu", "words": ["w:hi"] },
+        { "t": "يَنْزِلُ المَطَرُ.", "tr": "Yanzilu l-matar.", "en": "It is raining.", "say": "YAN-zi-lul-MA-tar", "picture": "wx:rain", "words": ["w:rain"] },
+        { "t": "مَعَ الضِّفْدَعِ مِظَلَّةٌ مِنْ وَرَقَةٍ.", "tr": "Ma'a d-difda'i mizallatun min waraqa.", "en": "The frog has a leaf umbrella.", "say": "MA-'ad-DIF-da-'i mi-ZAL-la-tun min WA-ra-qa", "picture": "animal:glass-manduriacu:7", "words": ["w:leafumbrella"] },
+        { "t": "الضِّفْدَعُ يَقْفِزُ. واحِدٌ، اثْنانِ، ثَلاثَةٌ!", "tr": "Ad-difda'u yaqfiz. Wahid, ithnan, thalatha!", "en": "The frog hops. One, two, three!", "say": "ad-DIF-da-'u YAQ-fiz. WA-hid, ith-NAN, tha-LA-tha", "picture": "animal:glass-manduriacu:1", "words": ["w:hops", "w:one", "w:two", "w:three"] },
+        { "t": "ها هِيَ الشَّمْسُ! وَقَوْسُ قُزَحَ أَيْضًا!", "tr": "Ha hiya sh-shams! Wa-qawsu quzaha aydan!", "en": "Here is the sun! And the rainbow!", "say": "HA HI-yash-SHAMS! wa-QAW-su QU-za-ha AY-dan", "picture": "wx:rainbow", "words": ["w:sun", "w:rainbow"] },
+        { "t": "مَعَ السَّلامَةِ يا ضِفْدَعُ! إِلى اللِّقاءِ!", "tr": "Ma'a s-salama ya difda'! Ila l-liqa!", "en": "Goodbye, frog! See you later!", "say": "MA-'as-sa-LA-ma ya DIF-da'! I-lal-li-QA", "picture": "animal:glass-manduriacu", "words": ["w:bye", "w:seeyou"] }
+      ]
+    }
+  ]
+}

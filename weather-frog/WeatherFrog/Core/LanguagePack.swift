@@ -76,6 +76,21 @@ struct LanguageInfo: Decodable, Equatable {
         case "ru": return LanguageInfo(code: code, en: "Russian", own: "Русский", dir: "ltr", voices: ["ru-RU", "ru"])
         case "he": return LanguageInfo(code: code, en: "Hebrew", own: "עברית", dir: "rtl", voices: ["he-IL", "he"])
         case "bzj": return LanguageInfo(code: code, en: "Belize Kriol", own: "Kriol", dir: "ltr", voices: [])
+        case "zh": return LanguageInfo(code: code, en: "Chinese", own: "中文", dir: "ltr", voices: ["zh-CN", "zh"])
+        case "hi": return LanguageInfo(code: code, en: "Hindi", own: "हिन्दी", dir: "ltr", voices: ["hi-IN", "hi"])
+        case "ar": return LanguageInfo(code: code, en: "Arabic", own: "العربية", dir: "rtl", voices: ["ar-SA", "ar"])
+        case "bn": return LanguageInfo(code: code, en: "Bengali", own: "বাংলা", dir: "ltr", voices: ["bn-IN", "bn-BD", "bn"])
+        case "id": return LanguageInfo(code: code, en: "Indonesian", own: "Bahasa Indonesia", dir: "ltr", voices: ["id-ID", "id"])
+        case "ur": return LanguageInfo(code: code, en: "Urdu", own: "اردو", dir: "rtl", voices: ["ur-PK", "ur"])
+        case "de": return LanguageInfo(code: code, en: "German", own: "Deutsch", dir: "ltr", voices: ["de-DE", "de"])
+        case "ja": return LanguageInfo(code: code, en: "Japanese", own: "日本語", dir: "ltr", voices: ["ja-JP", "ja"])
+        case "pcm": return LanguageInfo(code: code, en: "Nigerian Pidgin", own: "Naijá", dir: "ltr", voices: [])
+        case "arz": return LanguageInfo(code: code, en: "Egyptian Arabic", own: "مصرى", dir: "rtl", voices: [])
+        case "mr": return LanguageInfo(code: code, en: "Marathi", own: "मराठी", dir: "ltr", voices: ["mr-IN", "mr"])
+        case "vi": return LanguageInfo(code: code, en: "Vietnamese", own: "Tiếng Việt", dir: "ltr", voices: ["vi-VN", "vi"])
+        case "te": return LanguageInfo(code: code, en: "Telugu", own: "తెలుగు", dir: "ltr", voices: ["te-IN", "te"])
+        case "ha": return LanguageInfo(code: code, en: "Hausa", own: "Hausa", dir: "ltr", voices: [])
+        case "tr": return LanguageInfo(code: code, en: "Turkish", own: "Türkçe", dir: "ltr", voices: ["tr-TR", "tr"])
         default: return LanguageInfo(code: code, en: code.uppercased(), own: code.uppercased(), dir: "ltr", voices: [])
         }
     }
@@ -398,6 +413,8 @@ struct LanguagePack: Decodable, Equatable, Identifiable {
         if pack.language.en.isEmpty { pack.language.en = known.en }
         if pack.language.own.isEmpty { pack.language.own = known.own }
         if pack.language.dir.isEmpty { pack.language.dir = known.dir }
+        if pack.language.voices.isEmpty { pack.language.voices = known.voices }
+        if LangScript.isVoiceless(pack.language.code) { pack.language.voices = [] }
         return pack
     }
 
@@ -413,12 +430,14 @@ struct LanguagePack: Decodable, Equatable, Identifiable {
         if direction == "rtl" { return true }
         if direction == "ltr" { return false }
         let base = code.lowercased().split(separator: "-").first.map(String.init) ?? ""
-        return ["he", "ar", "fa", "ur", "yi"].contains(base)
+        return LangScript.rightToLeft.contains(base) // Hebrew, Arabic, Egyptian Arabic, Urdu
     }
 
     /// The voice to speak with: the first of the file's `voices` that the device has, then any voice of the same
     /// language. A code with no region ("es") matches any region. Gives nil when the device has no such voice.
     static func voiceCode(preferred: [String], languageCode: String, available: [String]) -> String? {
+        // Belize Kriol, Nigerian Pidgin, Egyptian Arabic and Hausa are never read aloud, whatever a file or device has.
+        if LangScript.isVoiceless(languageCode) { return nil }
         func normal(_ code: String) -> String {
             code.replacingOccurrences(of: "_", with: "-").lowercased()
         }
@@ -652,7 +671,7 @@ struct LanguagePack: Decodable, Equatable, Identifiable {
 /// The languages in the app, read once from the bundle.
 enum LanguageLibrary {
     /// The order used when lang-index.json is missing.
-    static let defaultOrder = ["en", "es", "fr", "pt", "ru", "it", "he", "bzj"]
+    static let defaultOrder = LangScript.speakerOrder
 
     /// Every language whose file is in the app and can be read, in display order.
     static let packs: [LanguagePack] = load()
@@ -751,5 +770,124 @@ struct LanguageWordsStore {
         for code in LanguageLibrary.defaultOrder {
             clear(code)
         }
+    }
+}
+
+/// How each language is written, in one place for every game (the same rules as web/js/langplus/script.js):
+/// letters as a reader sees them (a Devanagari, Bengali or Telugu letter with its vowel sign and any consonant
+/// joined by a virama, an Arabic or Hebrew letter with its vowel marks, one Chinese character, one kana), words
+/// (at spaces, except in Chinese and Japanese, where a line is cut at the content's own words and at each filled
+/// slot), which languages run right to left and which have no computer voice on any device.
+enum LangScript {
+    /// No computer voice anywhere: pictures, text and the "say it like this" guide only.
+    static let voiceless: Set<String> = ["bzj", "pcm", "arz", "ha"]
+    /// Written from right to left.
+    static let rightToLeft: Set<String> = ["he", "ar", "arz", "ur", "fa", "yi"]
+    /// Written without spaces between words.
+    static let withoutSpaces: Set<String> = ["zh", "ja"]
+    /// Every language the app knows, by number of speakers (lang-index.json gives the real order).
+    static let speakerOrder = ["en", "zh", "hi", "es", "ar", "fr", "bn", "pt", "ru", "id", "ur", "de", "ja", "pcm", "arz",
+                               "mr", "vi", "te", "ha", "tr", "it", "he", "bzj"]
+
+    static func base(_ code: String) -> String {
+        let lower = code.lowercased()
+        let first = lower.split(whereSeparator: { $0 == "-" || $0 == "_" }).first.map(String.init) ?? lower
+        return first == "iw" ? "he" : first
+    }
+    static func isVoiceless(_ code: String) -> Bool { voiceless.contains(base(code)) }
+    static func isRightToLeft(_ code: String) -> Bool { rightToLeft.contains(base(code)) }
+    static func noSpaces(_ code: String) -> Bool { withoutSpaces.contains(base(code)) }
+    /// What goes between two words put back together: a space, or nothing in Chinese and Japanese.
+    static func joiner(_ code: String) -> String { noSpaces(code) ? "" : " " }
+
+    static func isMark(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.properties.generalCategory {
+        case .nonspacingMark, .spacingMark, .enclosingMark: return true
+        default: return false
+        }
+    }
+    static func isVirama(_ scalar: Unicode.Scalar) -> Bool {
+        [0x094D, 0x09CD, 0x0A4D, 0x0ACD, 0x0B4D, 0x0BCD, 0x0C4D, 0x0CCD, 0x0D4D].contains(scalar.value)
+    }
+    static func isHebrewOrArabic(_ scalar: Unicode.Scalar) -> Bool {
+        let v = scalar.value
+        return (0x0590...0x05FF).contains(v) || (0xFB1D...0xFB4F).contains(v) || (0x0600...0x06FF).contains(v) ||
+            (0x0750...0x077F).contains(v) || (0x08A0...0x08FF).contains(v) || (0xFB50...0xFDFF).contains(v) || (0xFE70...0xFEFF).contains(v)
+    }
+    static func isHanScalar(_ scalar: Unicode.Scalar) -> Bool {
+        let v = scalar.value
+        return (0x4E00...0x9FFF).contains(v) || (0x3400...0x4DBF).contains(v) || (0xF900...0xFAFF).contains(v) ||
+            (0x20000...0x2FA1F).contains(v) || v == 0x3005 || v == 0x3007
+    }
+    static func isKanaScalar(_ scalar: Unicode.Scalar) -> Bool {
+        let v = scalar.value
+        return (0x3040...0x309F).contains(v) || (0x30A0...0x30FF).contains(v) || (0x31F0...0x31FF).contains(v) || (0xFF66...0xFF9F).contains(v)
+    }
+    static func isHan(_ text: String) -> Bool { text.unicodeScalars.first.map(isHanScalar) ?? false }
+    static func isKana(_ text: String) -> Bool { text.unicodeScalars.first.map(isKanaScalar) ?? false }
+    /// True when a line is written in Chinese characters or kana (for callers that do not know the language).
+    static func looksSpaceless(_ text: String) -> Bool {
+        text.unicodeScalars.contains { isHanScalar($0) || isKanaScalar($0) }
+    }
+
+    /// The letters as a reader sees them, in logical order: Swift's own grapheme clusters, with a consonant
+    /// after a virama joined to the letter before (क्ष, ক্ষ, క్ష) where the system splits it.
+    static func graphemes(_ text: String) -> [String] {
+        var out: [String] = []
+        for character in text.precomposedStringWithCanonicalMapping {
+            let piece = String(character)
+            if let last = out.last, let end = last.unicodeScalars.last, isVirama(end), character.isLetter {
+                out[out.count - 1] = last + piece
+            } else if let last = out.last, let first = piece.unicodeScalars.first, isMark(first) {
+                out[out.count - 1] = last + piece
+            } else {
+                out.append(piece)
+            }
+        }
+        return out
+    }
+    /// How a letter is compared: Hebrew and Arabic without their vowel marks; any other script lower-cased with its signs.
+    static func plainLetter(_ letter: String) -> String {
+        let composed = letter.precomposedStringWithCanonicalMapping
+        if let first = composed.unicodeScalars.first, isHebrewOrArabic(first) {
+            return String(String.UnicodeScalarView(composed.unicodeScalars.filter { !isMark($0) }))
+        }
+        return composed.lowercased()
+    }
+    private static func isPunctuationOnly(_ text: String) -> Bool {
+        !text.isEmpty && !text.contains(where: { $0.isLetter || $0.isNumber })
+    }
+    /// The words of a line, punctuation staying on the word before it. Spaces always cut; in Chinese and
+    /// Japanese each piece is then cut at the content's own words (`known`, longest first); what is left stays whole.
+    static func words(_ text: String, code: String, known: [String] = []) -> [String] {
+        let pieces = text.precomposedStringWithCanonicalMapping.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        guard noSpaces(code) else { return pieces }
+        let list = Array(Set(known.map { $0.precomposedStringWithCanonicalMapping.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && !$0.contains(where: { $0.isWhitespace }) })).sorted { $0.count != $1.count ? $0.count > $1.count : $0 < $1 }
+        var out: [String] = []
+        for piece in pieces {
+            var rest = Substring(piece), free = ""
+            while !rest.isEmpty {
+                if let hit = list.first(where: { rest.hasPrefix($0) }) {
+                    if !free.isEmpty { out.append(free); free = "" }
+                    out.append(hit)
+                    rest = rest.dropFirst(hit.count)
+                    continue
+                }
+                let character = String(rest.first!)
+                if isPunctuationOnly(character) && free.isEmpty && !out.isEmpty { out[out.count - 1] += character } else { free += character }
+                rest = rest.dropFirst()
+            }
+            if !free.isEmpty { out.append(free) }
+        }
+        var tidy: [String] = []
+        for word in out {
+            if isPunctuationOnly(word), !tidy.isEmpty { tidy[tidy.count - 1] += word } else { tidy.append(word) }
+        }
+        return tidy
+    }
+    /// The animal names and word texts of a language file, for `words`.
+    static func knownWords(_ pack: LanguagePack) -> [String] {
+        pack.animals.values.map { $0.t }.filter { !$0.isEmpty } + pack.words.map { $0.t }.filter { !$0.isEmpty }
     }
 }

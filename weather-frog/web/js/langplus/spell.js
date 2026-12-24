@@ -12,13 +12,14 @@
 // accented letter is one tile, the stress marks printed over Russian vowels are left out. Spaces, hyphens and
 // apostrophes stay where they are and are not tiles. A leading "the" / "la" / "un" is already filled in.
 import { runRounds, h } from "./runner.js";
+import { graphemes, plainLetter } from "./script.js";
 
 export const MIN_LETTERS = 2, MAX_LETTERS = 12;
 export const MODES = ["copy", "missing", "scramble", "memory"];
 const SESSION_SIZE = 6, MAX_UNMET = 3;
 
-// Leading words that are filled in for the child, so they spell the noun. Russian has none; the Hebrew article
-// is part of the word and is spelled with it.
+// Leading words that are filled in for the child, so they spell the noun. Russian has none; the Hebrew and Arabic
+// articles are part of the word and are spelled with it.
 export const ARTICLES = {
   en: ["the", "a", "an", "some"],
   es: ["el", "la", "los", "las", "un", "una", "unos", "unas"],
@@ -26,13 +27,14 @@ export const ARTICLES = {
   fr: ["le", "la", "les", "un", "une", "des"],
   it: ["il", "lo", "la", "i", "gli", "le", "un", "uno", "una", "dei", "degli", "delle"],
   bzj: ["di", "wahn", "wan"],
+  de: ["der", "die", "das", "den", "dem", "ein", "eine", "einen"],
+  pcm: ["di", "one"],
 };
 const ELIDED = { fr: /^(l|d)['’ʼ]/, it: /^(l|un|dell)['’ʼ]/ };
 
 const isMark = (ch) => /\p{M}/u.test(ch);
 const isLetter = (ch) => /[\p{L}\p{N}]/u.test(ch);
 const isCyrillic = (ch) => /\p{Script=Cyrillic}/u.test(ch);
-const isHebrew = (ch) => /\p{Script=Hebrew}/u.test(ch);
 const baseCode = (code) => String(code || "").toLowerCase().split(/[-_]/)[0];
 
 /** The text ready to be cut into letters: composed (á is one character), single spaces, Russian stress marks gone. */
@@ -48,10 +50,9 @@ export function tidy(text) {
 }
 /** How a tile is compared: lower case; a Hebrew letter by the letter alone, without its vowel points. */
 export function plainOf(tileText) {
-  const s = String(tileText || "").normalize("NFC");
-  const first = Array.from(s)[0] || "";
-  if (isHebrew(first)) return Array.from(s).filter((ch) => !isMark(ch)).join("");
-  return s.toLowerCase();
+  // Hebrew and Arabic letters are compared without their vowel marks; Devanagari, Bengali and Telugu keep their
+  // vowel signs (कि and का are different letters for a reader).
+  return plainLetter(tileText);
 }
 /**
  * splitLetters(text) -> [{ kind: "letter", t, plain } | { kind: "fixed", t }]
@@ -60,10 +61,11 @@ export function plainOf(tileText) {
  */
 export function splitLetters(text) {
   const out = [];
-  for (const ch of tidy(text)) {
-    const last = out[out.length - 1];
-    if (isMark(ch)) { if (last && last.kind === "letter") last.t += ch; continue; }
-    out.push(isLetter(ch) ? { kind: "letter", t: ch } : { kind: "fixed", t: ch });
+  // Grapheme clusters (script.js): a letter with its vowel signs, a joined consonant (क्ष), one Chinese character or kana.
+  for (const g of graphemes(tidy(text))) {
+    const last = out[out.length - 1], first = Array.from(g)[0];
+    if (isMark(first)) { if (last && last.kind === "letter") last.t += g; continue; }
+    out.push(isLetter(first) ? { kind: "letter", t: g } : { kind: "fixed", t: g });
   }
   for (const p of out) if (p.kind === "letter") p.plain = plainOf(p.t);
   return out;

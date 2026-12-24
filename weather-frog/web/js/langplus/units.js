@@ -7,6 +7,7 @@
 // Styles: css/units.css, added to the page by this file the first time the path is opened.
 import { h } from "./runner.js";
 import { fillPhrase, candidates, liveValues } from "./level2.js";
+import { graphemes } from "./script.js";
 
 export const TITLE = "Animal path";
 export const ICON = "land:panama";
@@ -212,7 +213,7 @@ export function mount(el, ctx) {
 
   function wordCard(w) {
     let pic = null; try { pic = ctx.picture(w.icon || null, 64); } catch (e) { pic = null; }
-    if (pic && !w.icon) { const last = str(w.t).trim().split(/\s+/).pop() || ""; const ch = Array.from(last).find((c) => /\p{L}/u.test(c)) || "?"; pic.textContent = ch.toLocaleUpperCase(); }
+    if (pic && !w.icon) { const last = str(w.t).trim().split(/\s+/).pop() || ""; const ch = graphemes(last).find((c) => /\p{L}/u.test(c)) || "?"; pic.textContent = ch.toLocaleUpperCase(); }
     return h("li", { class: "lu-word", "data-lu-word": w.id }, pic, said(w), hear(w.t, w.say), meaning(w.en));
   }
   function drawWords(panel, u) {

@@ -152,6 +152,7 @@ struct GeoCountryView: View {
                             }
                         }
                     }
+                    GeoAdvancedSections(country: country)
                 }
                 .padding()
             }

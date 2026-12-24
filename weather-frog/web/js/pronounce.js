@@ -198,7 +198,40 @@ function vowelGroups(word, english = false) {
 }
 const english = (word) => vowelGroups(word, true);
 
-const RULES = { es: spanish, pt: portuguese, fr: french, it: italian, ru: russian, en: english };
+// German, Indonesian, Turkish, Hausa and Nigerian Pidgin: one beat per group of vowels, with no silent letters
+// (German "Katze" and Indonesian "sore" have two beats). Tone and accent marks are ignored for counting.
+function plainGroups(word) {
+  const w = word.normalize("NFD").replace(/\p{M}/gu, "");
+  const groups = w.match(/[aeiouyäöüıə]+/gu) || [];
+  // Turkish has no vowel pairs: every vowel is a beat.
+  return { count: groups.length, stress: groups.length === 1 ? 1 : null, sure: groups.length === 1 };
+}
+function turkish(word) {
+  const n = (word.normalize("NFC").match(/[aeıioöuü]/gu) || []).length;
+  return { count: n, stress: n === 1 ? 1 : null, sure: n === 1 };
+}
+// Vietnamese is written one beat at a time: every word between spaces is one beat.
+const vietnamese = (word) => ({ count: /\p{L}/u.test(word) ? 1 : 0, stress: 1, sure: true });
+// Chinese: one beat per character. Japanese kana: one beat per kana; small ゃゅょ and small vowels glide into the
+// kana before. Kanji cannot be counted from the letters (null, and the beat check is left out).
+function cjk(word, language) {
+  const chars = Array.from(word.normalize("NFC")).filter((c) => /\p{L}/u.test(c));
+  if (!chars.length) return { count: null, stress: null, sure: false };
+  if (language === "zh" && chars.every((c) => /\p{Script=Han}/u.test(c))) return { count: chars.length, stress: null, sure: false };
+  if (language === "ja" && chars.every((c) => /[\p{Script=Hiragana}\p{Script=Katakana}ー]/u.test(c))) {
+    const n = chars.filter((c) => !/[ゃゅょぁぃぅぇぉャュョァィゥェォ]/u.test(c)).length;
+    return { count: n, stress: null, sure: false };
+  }
+  return { count: null, stress: null, sure: false };
+}
+// Scripts whose beats cannot be told from the letters here (Arabic, Urdu, Devanagari, Bengali, Telugu): no count,
+// so the rhythm check only compares length and never shows a made-up number of beats.
+const unknown = () => ({ count: null, stress: null, sure: false });
+
+const RULES = { es: spanish, pt: portuguese, fr: french, it: italian, ru: russian, en: english,
+  de: plainGroups, id: plainGroups, ha: plainGroups, pcm: plainGroups, tr: turkish, vi: vietnamese,
+  zh: (w) => cjk(w, "zh"), ja: (w) => cjk(w, "ja"),
+  ar: unknown, arz: unknown, ur: unknown, hi: unknown, mr: unknown, bn: unknown, te: unknown };
 
 // The app's word lists carry a hand-written "say it like this" guide: beats split by hyphens and spaces, the strong
 // beat in capitals ("la RA-na", "tsfar-DE-a"). When there is one it is the best source: somebody wrote the beats down.
@@ -257,7 +290,7 @@ export function expected(text, languageCode, tr) {
   }
   if (known && total === 0) known = false;
   const syllables = known ? total : null;
-  if (!known) { stress = null; stressSure = false; source = language === "he" && source === "nikud" ? "none" : source; }
+  if (!known) { stress = null; stressSure = false; source = (language === "he" && source === "nikud") || rule === unknown || ((language === "zh" || language === "ja") && source === "spelling") ? "none" : source; }
   const n = syllables || 0;
   return {
     language, text: String(text == null ? "" : text), syllables, perWord, stress, stresses: stress == null ? [] : [stress], stressSure, source,

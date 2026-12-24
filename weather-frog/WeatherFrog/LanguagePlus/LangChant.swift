@@ -178,7 +178,10 @@ enum LangChant {
     /// How many beats a "my turn" gap lasts: one for a word, one for each word of a line (two at least).
     static func gapBeats(_ item: LangChantItem) -> Int {
         if item.key != nil { return 1 }
-        return max(2, item.t.split(whereSeparator: { $0.isWhitespace }).count)
+        let words = item.t.split(whereSeparator: { $0.isWhitespace }).count
+        // Chinese and Japanese lines have no spaces: one beat for about every two characters.
+        let spaceless = LangScript.looksSpaceless(item.t) ? (LangScript.graphemes(item.t).filter { $0.first?.isLetter == true }.count + 1) / 2 : 0
+        return max(2, words, spaceless)
     }
 
     /// The steps of a pass, in chanting order. "listen" and "together" have no gaps; in "mine" every second item

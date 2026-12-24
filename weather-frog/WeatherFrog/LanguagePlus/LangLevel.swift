@@ -1407,6 +1407,8 @@ struct LangLevelGate<Content: View>: View {
                               first: store.needsLevelCard(code), voice: voice,
                               choose: { level in choose(level) },
                               keep: { changing = false })
+                // Older learners only (LangAdvancedViews.swift): plain text, no picture or speaker.
+                LangAdvOlderLine(code: code, languageName: pack.language.en, store: store)
             } else {
                 changeButton(code)
                 content()

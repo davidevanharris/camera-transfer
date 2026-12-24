@@ -106,14 +106,16 @@ enum LangStory {
         guard !trimmed.isEmpty else { return "" }
         var body = Substring(trimmed)
         if let last = body.last, "\"»”)".contains(last) { body = body.dropLast() }
-        if let end = body.last, ".!?…".contains(end) { return trimmed }
+        // Also the Chinese and Japanese full stop, the Arabic question mark and the danda (।) of Hindi, Marathi, Bengali.
+        if let end = body.last, ".!?…。！？؟।॥".contains(end) { return trimmed }
         return trimmed + "."
     }
 
     /// Lower-cased, without stress marks or punctuation, for finding a word card's words in a sentence.
     static func bare(_ text: String) -> String {
         let plain = LanguagePack.speakable(text).lowercased()
-        let dropped: Set<Character> = [".", ",", "!", "?", "¡", "¿", ";", ":", "\"", "«", "»", "“", "”", "(", ")", "…"]
+        let dropped: Set<Character> = [".", ",", "!", "?", "¡", "¿", ";", ":", "\"", "«", "»", "“", "”", "(", ")", "…",
+                                       "。", "、", "！", "？", "，", "：", "「", "」", "؟", "،", "؛", "।", "॥"]
         return String(plain.filter { !dropped.contains($0) }).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
@@ -127,8 +129,9 @@ enum LangStory {
         return result
     }
 
-    private static func splitWords(_ text: String) -> [String] {
-        text.split(whereSeparator: { $0 == " " || $0 == "\n" || $0 == "\t" }).map(String.init)
+    /// Words at spaces; in Chinese and Japanese at the content's own words (LangScript).
+    private static func splitWords(_ text: String, _ ctx: LangPlusContext) -> [String] {
+        LangScript.words(text, code: ctx.code, known: LangScript.knownWords(ctx.content))
     }
 
     // MARK: Weather and movement
@@ -190,11 +193,12 @@ enum LangStory {
             }
         }
         let hasLatin = good.allSatisfy { !$0.tr.isEmpty }
+        let sep = ctx.map { LangScript.joiner($0.code) } ?? " "
         return LangStoryPage(
             id: id,
             lines: good,
             picture: picture,
-            t: good.map { closed($0.tokens.map { $0.t }.joined(separator: " ")) }.joined(separator: " "),
+            t: good.map { closed($0.tokens.map { $0.t }.joined(separator: sep)) }.joined(separator: sep),
             en: good.map { closed($0.en) }.filter { !$0.isEmpty }.joined(separator: " "),
             tr: hasLatin ? good.map { closed($0.tr) }.joined(separator: " ") : "",
             say: say.isEmpty ? (ctx.map { guide($0, good) } ?? "") : say,
@@ -206,7 +210,7 @@ enum LangStory {
     /// One word card on a line of its own ("Hola").
     static func wordLine(_ ctx: LangPlusContext, _ key: String) -> LangStoryLine? {
         guard let entry = ctx.get(key), !entry.t.isEmpty else { return nil }
-        var tokens = splitWords(entry.t).map { LangToken(t: $0, key: key) }
+        var tokens = splitWords(entry.t, ctx).map { LangToken(t: $0, key: key) }
         guard !tokens.isEmpty else { return nil }
         tokens[0].t = LangPicker.capitalised(tokens[0].t)
         return LangStoryLine(tokens: tokens, en: LangPicker.capitalised(entry.en), tr: LangPicker.capitalised(entry.tr))
@@ -218,7 +222,7 @@ enum LangStory {
                             forms: [String: LangEntry] = [:]) -> LangStoryLine? {
         guard let pattern = ctx.content.surePhrase(id: id) else { return nil }
         let lookup: (String) -> LangEntry? = { forms[$0] ?? ctx.get($0) }
-        guard let filled = LangPicker.fill(t: pattern.t, en: pattern.en, slots: slots, lookup: lookup),
+        guard let filled = LangPicker.fill(t: pattern.t, en: pattern.en, slots: slots, code: ctx.code, known: LangScript.knownWords(ctx.content), lookup: lookup),
               !filled.tokens.isEmpty else { return nil }
         var latin = ""
         if !pattern.tr.isEmpty {
@@ -329,7 +333,7 @@ enum LangStory {
 
         let moodKey = LangPlusContext.moodKey(mood)
         if let entry = ctx.get(moodKey), !entry.t.isEmpty {
-            let line = LangStoryLine(tokens: splitWords(entry.t).map { LangToken(t: $0, key: nil) }, en: entry.en, tr: entry.tr)
+            let line = LangStoryLine(tokens: splitWords(entry.t, ctx).map { LangToken(t: $0, key: nil) }, en: entry.en, tr: entry.tr)
             if let page = makePage(id: "mood", lines: [line], picture: entry.icon, words: [moodKey], say: entry.say) {
                 pages.append(page)
             }
@@ -419,10 +423,10 @@ enum LangStory {
     /// words are looked for as they are written; when the sentence drops the card's first word ("un", "la"),
     /// the rest is tried. `loose` are the cards whose words are not in the sentence.
     static func link(_ ctx: LangPlusContext, text: String, keys: [String]) -> (tokens: [LangToken], loose: [String]) {
-        var tokens = splitWords(text).map { LangToken(t: $0, key: nil) }
+        var tokens = splitWords(text, ctx).map { LangToken(t: $0, key: nil) }
         var loose: [String] = []
         for key in keys {
-            let want = splitWords(bare(ctx.get(key)?.t ?? ""))
+            let want = splitWords(bare(ctx.get(key)?.t ?? ""), ctx)
             var tries: [[String]] = []
             if !want.isEmpty { tries.append(want) }
             if want.count > 1 { tries.append(Array(want.dropFirst())) }
@@ -610,7 +614,7 @@ final class LangStoryReader: ObservableObject {
         var last = position
         while first > 0 && tokens[first - 1].key == key { first -= 1 }
         while last + 1 < tokens.count && tokens[last + 1].key == key { last += 1 }
-        return tokens[first...last].map { $0.t }.joined(separator: " ")
+        return tokens[first...last].map { $0.t }.joined(separator: LangScript.joiner(ctx.code))
     }
 
     /// True once a word of the story is well known: then "I'll read it myself" is offered.

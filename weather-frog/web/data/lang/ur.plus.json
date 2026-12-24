@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "code": "ur",
+  "praise": [
+    { "t": "زبردست!", "tr": "Zabardast!", "en": "Great!", "say": "za-bar-DAST" },
+    { "t": "شاباش!", "tr": "Shabash!", "en": "Well done!", "say": "shaa-BAASH" },
+    { "t": "تم نے بہت دھیان سے سُنا!", "tr": "Tum ne bahut dhyan se suna!", "en": "You listened carefully!", "say": "tum ne ba-HUT DHYAAN se su-NAA" },
+    { "t": "اچھی کوشش!", "tr": "Achchhi koshish!", "en": "Good try!", "say": "ACH-chhi KO-shish" }
+  ],
+  "prompts": {
+    "listen": { "t": "سُنو۔", "tr": "Suno.", "en": "Listen.", "say": "SU-no" },
+    "yourTurn": { "t": "اب تمہاری باری!", "tr": "Ab tumhari baari!", "en": "Your turn!", "say": "AB tum-HAA-ri BAA-ri" },
+    "again": { "t": "پھر سے۔", "tr": "Phir se.", "en": "Again.", "say": "PHIR se" },
+    "slowly": { "t": "آہستہ۔", "tr": "Aahista.", "en": "Slowly.", "say": "AA-his-ta" },
+    "whatIsIt": { "t": "یہ کیا ہے؟", "tr": "Ye kya hai?", "en": "What is it?", "say": "YE KYAA hai" },
+    "whereIs": { "t": "{word} کہاں؟", "tr": "{word} kahan?", "en": "Where is {word}?" },
+    "isIt": { "t": "کیا یہ {word}؟", "tr": "Kya ye {word}?", "en": "Is it {word}?" },
+    "yes": { "t": "ہاں۔", "tr": "Haan.", "en": "Yes.", "say": "HAAN" },
+    "no": { "t": "نہیں۔", "tr": "Nahin.", "en": "No.", "say": "na-HIN" },
+    "and": { "t": "اور", "tr": "aur", "en": "and", "say": "AUR" },
+    "today": { "t": "آج", "tr": "aaj", "en": "today", "say": "AAJ" },
+    "howAreYou": { "t": "تم کیسے ہو؟", "tr": "Tum kaise ho?", "en": "How are you?", "say": "tum KAI-se ho", "tf": "تم کیسی ہو؟", "trf": "Tum kaisi ho?", "sayf": "tum KAI-si ho" },
+    "imFine": { "t": "میں ٹھیک ہوں، شکریہ۔", "tr": "Main theek hoon, shukriya.", "en": "I'm fine, thank you.", "say": "main THEEK hoon, SHUK-ri-ya" },
+    "whatsYourName": { "t": "تمہارا نام کیا ہے؟", "tr": "Tumhara naam kya hai?", "en": "What is your name?", "say": "tum-HAA-ra NAAM KYAA hai" },
+    "myNameIs": { "t": "میرا نام {name} ہے۔", "tr": "Mera naam {name} hai.", "en": "My name is {name}." }
+  },
+  "commands": [
+    { "id": "jump", "t": "کودو!", "tr": "Koodo!", "en": "Jump!", "say": "KOO-do", "word": "w:hops" },
+    { "id": "walk", "t": "چلو!", "tr": "Chalo!", "en": "Walk!", "say": "CHA-lo", "word": "w:walks" },
+    { "id": "sleep", "t": "سو جاؤ!", "tr": "So jao!", "en": "Sleep!", "say": "SO jaa-o", "word": "w:sleeps" },
+    { "id": "wave", "t": "ہاتھ ہلاؤ!", "tr": "Haath hilao!", "en": "Wave!", "say": "HAATH hi-LAA-o", "word": null },
+    { "id": "clap", "t": "تالی بجاؤ!", "tr": "Taali bajao!", "en": "Clap your hands!", "say": "TAA-li ba-JAA-o", "word": null },
+    { "id": "touchHead", "t": "اپنا سر چھوؤ!", "tr": "Apna sar chhuo!", "en": "Touch your head!", "say": "AP-na SAR CHHU-o", "word": "w:head" },
+    { "id": "touchNose", "t": "اپنی ناک چھوؤ!", "tr": "Apni naak chhuo!", "en": "Touch your nose!", "say": "AP-ni NAAK CHHU-o", "word": "w:nose" },
+    { "id": "spin", "t": "گول گول گھومو!", "tr": "Gol gol ghoomo!", "en": "Spin around!", "say": "GOL gol GHOO-mo", "word": null }
+  ],
+  "sounds": [
+    { "id": "breathy", "letters": "ھ (بھ پھ چھ دھ کھ)", "like": "a puff of breath straight after the letter, as in the p of pin said strongly: بھ is bh, پھ is ph, چھ is chh, دھ is dh, کھ is kh (not the throaty خ). The two-eyed letter ھ is only used for this puff", "words": ["w:flower", "w:brown", "w:fog", "w:six", "w:eats"] },
+    { "id": "curled", "letters": "ٹ ڈ ڑ", "like": "t, d and a flapped r said with the tip of the tongue curled back to the roof of the mouth. The small ط on top marks them; without it, ت and د are said with the tongue touching the teeth", "words": ["w:legs", "w:eight", "w:runs", "w:mountain", "w:climbs"] },
+    { "id": "nasal", "letters": "ں", "like": "the dotless noon at the end of a word: the vowel goes through the nose and no full n is said, a little like French bon", "words": ["w:yes", "w:no", "w:eyes"] },
+    { "id": "khe", "letters": "خ", "like": "ch in Scottish loch: a scratchy sound from the back of the throat (written kh)", "words": ["w:bye", "w:tree"] },
+    { "id": "qaf", "letters": "ق", "like": "a k said far back in the throat, deeper than ک (written q)", "words": ["w:rainbow"] },
+    { "id": "samesound", "letters": "س ص · ز ذ ض ظ · ت ط · ہ ح", "like": "different letters, the same sound: س and ص are both s; ز ذ ض ظ are all z; ت and ط are both t; ہ and ح are both h. Children learn which letter each word uses", "words": ["w:sun", "w:goodmorning", "w:island", "w:storm", "w:three", "w:wind", "w:bye"] },
+    { "id": "wao", "letters": "و", "like": "one letter, four sounds: v or w as in wind, oo as in moon, o as in go, or au as in now. The word tells you which", "words": ["w:wind", "w:sun", "w:two", "w:nine"] },
+    { "id": "ye", "letters": "ی ے", "like": "ی in the middle of a word is ee as in see (or y at the start); the long-tailed ے at the end of a word is e as in hey", "words": ["w:yellow", "w:gloves", "w:shoes"] },
+    { "id": "marks", "letters": "َ ِ ُ", "like": "the short vowels are usually not written. A small line above (zabar) is a as in about, a line below (zer) is i as in sit, a small curl above (pesh) is u as in put. This app writes them only where a beginner needs help", "words": ["w:tail", "w:wings", "w:flies"] },
+    { "id": "aa", "letters": "آ", "like": "alif with a wavy line on top (madd): a long aa as in father, at the start of a word", "words": ["w:sky", "w:eight", "w:eyes"] }
+  ],
+  "chant": [
+    { "t": "ایک، دو، تین، پھر سے کودو!", "tr": "Ek, do, teen, phir se koodo!", "en": "One, two, three, jump again!", "say": "EK, DO, TEEN, PHIR se KOO-do" },
+    { "t": "چار، پانچ، چھ، مینڈک پھدکتا ہے۔", "tr": "Chaar, paanch, chhe, mendak phudakta hai.", "en": "Four, five, six, the frog hops.", "say": "CHAAR, PAANCH, CHHE, MEN-dak phu-DAK-ta hai" },
+    { "t": "سات، آٹھ، نو، سورج نکل آیا۔", "tr": "Saat, aath, nau, sooraj nikal aaya.", "en": "Seven, eight, nine, the sun is here.", "say": "SAAT, AATH, NAU, SOO-raj ni-KAL AA-ya" },
+    { "t": "دس! خدا حافظ، پھر ملیں گے!", "tr": "Das! Khuda hafiz, phir milenge!", "en": "Ten! Goodbye, see you soon!", "say": "DAS! khu-DA HA-fiz, PHIR mi-LEN-ge" }
+  ],
+  "noAction": [],
+  "stories": [
+    {
+      "id": "rainyday",
+      "title": { "t": "بارش کا دن", "tr": "Barish ka din", "en": "A rainy day" },
+      "pages": [
+        { "t": "سلام! مینڈک یہاں ہے۔", "tr": "Salam! Mendak yahan hai.", "en": "Hello! The frog is here.", "say": "sa-LAAM! MEN-dak ya-HAAN hai", "picture": "animal:glass-manduriacu", "words": ["w:hi"] },
+        { "t": "بارش ہو رہی ہے۔", "tr": "Barish ho rahi hai.", "en": "It is raining.", "say": "BA-rish ho RA-hi hai", "picture": "wx:rain", "words": ["w:rain"] },
+        { "t": "مینڈک کے پاس پتے کی چھتری ہے۔", "tr": "Mendak ke paas patte ki chhatri hai.", "en": "The frog has a leaf umbrella.", "say": "MEN-dak ke PAAS PAT-te ki CHHAT-ri hai", "picture": "animal:glass-manduriacu:7", "words": ["w:leafumbrella"] },
+        { "t": "مینڈک پھدکتا ہے۔ ایک، دو، تین!", "tr": "Mendak phudakta hai. Ek, do, teen!", "en": "The frog hops. One, two, three!", "say": "MEN-dak phu-DAK-ta hai. EK, DO, TEEN", "picture": "animal:glass-manduriacu:1", "words": ["w:hops", "w:one", "w:two", "w:three"] },
+        { "t": "وہ دیکھو، سورج! اور قوسِ قزح بھی!", "tr": "Woh dekho, sooraj! Aur qaus-e-qazah bhi!", "en": "Here is the sun! And the rainbow!", "say": "WOH DEKH-o, SOO-raj! aur QAUS-e qa-ZAH BHI", "picture": "wx:rainbow", "words": ["w:sun", "w:rainbow"] },
+        { "t": "خدا حافظ، مینڈک! پھر ملیں گے!", "tr": "Khuda hafiz, mendak! Phir milenge!", "en": "Goodbye, frog! See you later!", "say": "khu-DA HA-fiz, MEN-dak! PHIR mi-LEN-ge", "picture": "animal:glass-manduriacu", "words": ["w:bye", "w:seeyou"] }
+      ]
+    }
+  ]
+}

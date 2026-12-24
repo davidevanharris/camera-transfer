@@ -257,7 +257,8 @@ enum LangPicker {
         if let clothes = clothes { slots["clothes"] = clothes }
         if let action = action { slots["action"] = action }
         if let word = word { slots["word"] = word }
-        return fill(t: pattern.t, en: pattern.en, slots: slots) { ctx.get($0) }
+        return fill(t: pattern.t, en: pattern.en, slots: slots, code: ctx.code,
+                    known: LangScript.knownWords(ctx.content)) { ctx.get($0) }
     }
 
     /// False for a word that is not the name of a thing: an action ("walks"), a greeting, a weather sentence,
@@ -291,10 +292,18 @@ enum LangPicker {
 
     /// Fills any pattern, such as one of the plus file's prompts ("¿Dónde está {word}?"). `slots` maps a
     /// gap's name to an item key or to plain text.
-    static func fill(t template: String, en english: String, slots: [String: String],
-                     lookup: (String) -> LangEntry?) -> LangFilled? {
+    /// In Chinese and Japanese (`code`, or a pattern written in Chinese characters or kana when no code is given)
+    /// there are no spaces to cut at: each filled slot is a word of its own and the fixed text between slots is cut
+    /// at the content's own words (`known`), punctuation staying on the word before it.
+    static func fill(t template: String, en english: String, slots: [String: String], code: String? = nil,
+                     known: [String] = [], lookup: (String) -> LangEntry?) -> LangFilled? {
+        let spaceless = code.map { LangScript.noSpaces($0) } ?? LangScript.looksSpaceless(template)
         var tokens: [LangToken] = []
-        for piece in template.split(separator: " ").map(String.init) {
+        if spaceless {
+            guard let made = spacelessTokens(template, slots: slots, code: code ?? "zh", known: known, lookup: lookup) else { return nil }
+            tokens = made
+        }
+        for piece in (spaceless ? [] : template.split(separator: " ").map(String.init)) {
             var found: (name: String, value: String)?
             for (name, value) in slots where piece.contains("{\(name)}") {
                 found = (name, value)
@@ -325,9 +334,37 @@ enum LangPicker {
             meaning = meaning.replacingOccurrences(of: "{\(name)}", with: entry?.en ?? value)
         }
         if meaning.contains("{") || meaning.contains("}") { meaning = "" }
-        return LangFilled(t: tokens.map { $0.t }.joined(separator: " "),
+        return LangFilled(t: tokens.map { $0.t }.joined(separator: spaceless ? "" : " "),
                           en: capitalised(meaning.trimmingCharacters(in: .whitespacesAndNewlines)),
                           tokens: tokens)
+    }
+
+    /// The tokens of a Chinese or Japanese pattern: one for each filled slot, the fixed text cut at the
+    /// content's own words. Nil when a gap is left unfilled.
+    private static func spacelessTokens(_ template: String, slots: [String: String], code: String, known: [String],
+                                        lookup: (String) -> LangEntry?) -> [LangToken]? {
+        var tokens: [LangToken] = []
+        func add(_ word: String, _ key: String?) {
+            let isPunctuation = !word.contains(where: { $0.isLetter || $0.isNumber })
+            if isPunctuation, !tokens.isEmpty { tokens[tokens.count - 1].t += word } else { tokens.append(LangToken(t: word, key: key)) }
+        }
+        var rest = Substring(template)
+        while !rest.isEmpty {
+            guard let open = rest.firstIndex(of: "{") else {
+                for word in LangScript.words(String(rest), code: code, known: known) { add(word, nil) }
+                break
+            }
+            for word in LangScript.words(String(rest[rest.startIndex..<open]), code: code, known: known) { add(word, nil) }
+            guard let close = rest[open...].firstIndex(of: "}") else { return nil }
+            let name = String(rest[rest.index(after: open)..<close])
+            guard let value = slots[name] else { return nil }
+            let entry = lookup(value)
+            let words = (entry?.t ?? value).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !words.isEmpty else { return nil }
+            for word in words.split(whereSeparator: { $0.isWhitespace }).map(String.init) { add(word, entry?.key) }
+            rest = rest[rest.index(after: close)...]
+        }
+        return tokens
     }
 
     /// The text with its first letter as a capital; marks such as "¡" before it are left alone.

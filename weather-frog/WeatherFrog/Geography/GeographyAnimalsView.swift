@@ -92,6 +92,7 @@ struct GeoAgeCard: View {
                     }
                 }
                 pickButton(.older, wide: true)
+                GeoAdvancedAgeChoices(onChosen: onChosen)
                 Text(GeoAgeCard.footnote)
                     .font(.subheadline)
                     .foregroundStyle(palette.secondary)

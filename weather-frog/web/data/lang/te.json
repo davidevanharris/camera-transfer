@@ -1,0 +1,1166 @@
+{
+ "version": 1,
+ "reviewed": false,
+ "language": {
+  "code": "te",
+  "en": "Telugu",
+  "own": "తెలుగు",
+  "dir": "ltr",
+  "voices": [
+   "te-IN",
+   "te"
+  ]
+ },
+ "about": "Language Animals content, Telugu. 't' is the text in Telugu script; sentences end with a full stop, as modern Telugu writes them. 'tr' is a simple romanised spelling for children, not scholarly ISO 15919: long vowels are written aa, ee, oo; short and long e (ఎ / ఏ) are both e, short and long o (ఒ / ఓ) are both o; ai as in 'aisle', au as in 'loud'; a doubled consonant is written double (kappa) and should be held a little longer; h after a consonant is the breathy sound (kh, gh, dh, bh), never English 'th'; ch as in 'chair'; sh as in 'ship'; the anusvara ం is written m before p / b and at the end of a word, n elsewhere; retroflex and dental t / d / n / l are not told apart. 'en' is the English, 'say' a sound guide for a grown-up: the same spelling cut into syllables, with capitals on the first syllable of each word, where Telugu puts its light stress. Icons and ids are the same in every language file. Telugu has no word for 'the' or 'a', so animal names, clothes and the weather, body and nature nouns are bare, as a parent would say them. Animal names use the established Telugu kind word where there is one (కప్ప frog, గబ్బిలం bat, పండ్ల గబ్బిలం fruit bat for the flying foxes, పాము snake, రాచనాగు king cobra, లకుముకి పిట్ట kingfisher, కాకి crow, గినియా పంది guinea pig, ఎర్ర పాండా red panda) and the usual Telugu loan spelling for animals with no Telugu name (స్లాత్, కోవాలా, పాండా, మారా, హార్లెక్విన్, లెమూర్, బోవా, గార్టర్); place names are written in Telugu letters as they sound. Agreement: Telugu verbs agree with their subject, but every animal (and an animal mother) takes the same third-person singular non-masculine ('it / she') form, so no animal carries 'g' and no word carries 'tf'; nothing in this file changes with the animal. Every action word is stored in that form in the present continuous ('is walking', నడుస్తోంది, the spoken standard ending -తోంది), the natural way to say what an animal in a picture is doing, and it drops straight into {action}. Colour words are the names of the colours as said on their own (ఎరుపు, నీలం, నారింజ రంగు 'orange colour'), not the forms used before a noun (ఎర్ర, నీలి); a pattern that puts a colour before a noun would need those forms, which this file does not store. Numbers are the counting forms. Case: every placeholder is used in the plain (nominative) form only, and no pattern puts a case ending or postposition (-కి, -తో, -లో, దగ్గర, మీద) on {animal}, {clothes} or {word}; a new pattern must not either, because names ending in -ం or -డు (గబ్బిలం, సూర్యుడు) change before one and the file does not store those forms. The 'wears' pattern ('{animal} is ready. Look, {clothes}!') is worded so it is right for every clothes word: Telugu uses a different verb for each (టోపీ పెట్టుకోవడం a hat, కోటు / బూట్లు వేసుకోవడం a coat or shoes, మఫ్లర్ చుట్టుకోవడం a scarf, గొడుగు పట్టుకోవడం an umbrella, which is held), and for the plural ones (బూట్లు, చేతి తొడుగులు), so the pattern names the thing without a verb about it. 'here' uses ఉంది, right for every animal. 'avoid' lists words that must not be offered beside it as choices: బూట్లు 'shoes' is inside పొడవాటి బూట్లు 'boots', ముక్కు 'nose' is inside పక్షి ముక్కు 'beak' (Telugu uses one word for both), and పర్వాలేదు 'you're welcome' ends in లేదు 'no / there isn't'. Phrase placeholders: {animal}, {clothes}, {action}, {word}; each is a whole token with spaces or punctuation around it.",
+ "animals": {
+  "glass-manduriacu": {
+   "t": "మండూరియాకు గాజు కప్ప",
+   "tr": "mandooriyaaku gaaju kappa",
+   "en": "the Manduriacu glass frog",
+   "kind": "కప్ప",
+   "say": "MAN-doo-ri-yaa-ku GAA-ju KAP-pa"
+  },
+  "glass-balionotus": {
+   "t": "మిండో గాజు కప్ప",
+   "tr": "mindo gaaju kappa",
+   "en": "the Mindo glass frog",
+   "kind": "కప్ప",
+   "say": "MIN-do GAA-ju KAP-pa"
+  },
+  "glass-nouns": {
+   "t": "నౌన్స్ గాజు కప్ప",
+   "tr": "nauns gaaju kappa",
+   "en": "the Nouns' glass frog",
+   "kind": "కప్ప",
+   "say": "NAUNS GAA-ju KAP-pa"
+  },
+  "glass-mashpi": {
+   "t": "మాష్‌పి గాజు కప్ప",
+   "tr": "maashpi gaaju kappa",
+   "en": "the Mashpi glass frog",
+   "kind": "కప్ప",
+   "say": "MAASH-pi GAA-ju KAP-pa"
+  },
+  "sloth-pygmy": {
+   "t": "మరుగుజ్జు స్లాత్",
+   "tr": "marugujju slaat",
+   "en": "the pygmy sloth",
+   "kind": "స్లాత్",
+   "say": "MA-ru-guj-ju SLAAT"
+  },
+  "sloth-maned": {
+   "t": "ఉత్తర జూలు స్లాత్",
+   "tr": "uttara joolu slaat",
+   "en": "the northern maned sloth",
+   "kind": "స్లాత్",
+   "say": "UT-ta-ra JOO-lu SLAAT"
+  },
+  "sloth-southern-maned": {
+   "t": "దక్షిణ జూలు స్లాత్",
+   "tr": "dakshina joolu slaat",
+   "en": "the southern maned sloth",
+   "kind": "స్లాత్",
+   "say": "DAK-shi-na JOO-lu SLAAT"
+  },
+  "koala-nsw": {
+   "t": "న్యూ సౌత్ వేల్స్ కోవాలా",
+   "tr": "nyoo saut vels kovaalaa",
+   "en": "the New South Wales koala",
+   "kind": "కోవాలా",
+   "say": "NYOO SAUT VELS KO-vaa-laa"
+  },
+  "koala-qld": {
+   "t": "క్వీన్స్‌లాండ్ కోవాలా",
+   "tr": "kveenslaand kovaalaa",
+   "en": "the Queensland koala",
+   "kind": "కోవాలా",
+   "say": "KVEENS-laand KO-vaa-laa"
+  },
+  "koala-vic": {
+   "t": "విక్టోరియా కోవాలా",
+   "tr": "viktoriyaa kovaalaa",
+   "en": "the Victorian koala",
+   "kind": "కోవాలా",
+   "say": "VIK-to-ri-yaa KO-vaa-laa"
+  },
+  "koala-joey": {
+   "t": "పిల్లతో ఉన్న తల్లి కోవాలా",
+   "tr": "pillato unna talli kovaalaa",
+   "en": "the koala mother with her joey",
+   "kind": "కోవాలా",
+   "say": "PIL-la-to UN-na TAL-li KO-vaa-laa"
+  },
+  "panda-giant": {
+   "t": "పెద్ద పాండా",
+   "tr": "pedda paandaa",
+   "en": "the giant panda",
+   "kind": "పాండా",
+   "say": "PED-da PAAN-daa"
+  },
+  "panda-qinling": {
+   "t": "చిన్‌లింగ్ పాండా",
+   "tr": "chinling paandaa",
+   "en": "the Qinling panda",
+   "kind": "పాండా",
+   "say": "CHIN-ling PAAN-daa"
+  },
+  "panda-red": {
+   "t": "హిమాలయ ఎర్ర పాండా",
+   "tr": "himaalaya erra paandaa",
+   "en": "the Himalayan red panda",
+   "kind": "ఎర్ర పాండా",
+   "say": "HI-maa-la-ya ER-ra PAAN-daa"
+  },
+  "panda-chinese-red": {
+   "t": "చైనా ఎర్ర పాండా",
+   "tr": "chainaa erra paandaa",
+   "en": "the Chinese red panda",
+   "kind": "ఎర్ర పాండా",
+   "say": "CHAI-naa ER-ra PAAN-daa"
+  },
+  "capy-mara": {
+   "t": "పటగోనియా మారా",
+   "tr": "patagoniyaa maaraa",
+   "en": "the Patagonian mara",
+   "kind": "మారా",
+   "say": "PA-ta-go-ni-yaa MAA-raa"
+  },
+  "capy-guineapig": {
+   "t": "శాంటా కటరీనా గినియా పంది",
+   "tr": "shaantaa katareenaa giniyaa pandi",
+   "en": "Santa Catarina's guinea pig",
+   "kind": "గినియా పంది",
+   "say": "SHAAN-taa KA-ta-ree-naa GI-ni-yaa PAN-di"
+  },
+  "bat-white": {
+   "t": "హోండురాస్ తెల్ల గబ్బిలం",
+   "tr": "honduraas tella gabbilam",
+   "en": "the Honduran white bat",
+   "kind": "గబ్బిలం",
+   "say": "HON-du-raas TEL-la GAB-bi-lam"
+  },
+  "bat-flyingfox": {
+   "t": "బూడిదరంగు తల పండ్ల గబ్బిలం",
+   "tr": "boodidarangu tala pandla gabbilam",
+   "en": "the grey-headed flying fox",
+   "kind": "పండ్ల గబ్బిలం",
+   "say": "BOO-di-da-ran-gu TA-la PAND-la GAB-bi-lam"
+  },
+  "bat-painted": {
+   "t": "రంగుల గబ్బిలం",
+   "tr": "rangula gabbilam",
+   "en": "the painted bat",
+   "kind": "గబ్బిలం",
+   "say": "RAN-gu-la GAB-bi-lam"
+  },
+  "bat-spectacled": {
+   "t": "కళ్లజోడు పండ్ల గబ్బిలం",
+   "tr": "kallajodu pandla gabbilam",
+   "en": "the spectacled flying fox",
+   "kind": "పండ్ల గబ్బిలం",
+   "say": "KAL-la-jo-du PAND-la GAB-bi-lam"
+  },
+  "snake-kingcobra": {
+   "t": "రాచనాగు",
+   "tr": "raachanaagu",
+   "en": "the king cobra",
+   "kind": "పాము",
+   "say": "RAA-cha-naa-gu"
+  },
+  "snake-racer": {
+   "t": "ఆంటిగ్వా పరుగుల పాము",
+   "tr": "aantigvaa parugula paamu",
+   "en": "the Antiguan racer snake",
+   "kind": "పాము",
+   "say": "AAN-tig-vaa PA-ru-gu-la PAA-mu"
+  },
+  "snake-roundisland": {
+   "t": "రౌండ్ ఐలాండ్ బోవా పాము",
+   "tr": "raund ailaand bovaa paamu",
+   "en": "the Round Island boa",
+   "kind": "పాము",
+   "say": "RAUND AI-laand BO-vaa PAA-mu"
+  },
+  "snake-sfgarter": {
+   "t": "శాన్ ఫ్రాన్సిస్కో గార్టర్ పాము",
+   "tr": "shaan fraansisko gaartar paamu",
+   "en": "the San Francisco garter snake",
+   "kind": "పాము",
+   "say": "SHAAN FRAAN-sis-ko GAAR-tar PAA-mu"
+  },
+  "golden": {
+   "t": "పనామా బంగారు కప్ప",
+   "tr": "panaamaa bangaaru kappa",
+   "en": "the Panamanian golden frog",
+   "kind": "కప్ప",
+   "say": "PA-naa-maa BAN-gaa-ru KAP-pa"
+  },
+  "harlequin": {
+   "t": "హార్లెక్విన్ కప్ప",
+   "tr": "haarlekvin kappa",
+   "en": "the variable harlequin frog",
+   "kind": "కప్ప",
+   "say": "HAAR-lek-vin KAP-pa"
+  },
+  "lemurleaf": {
+   "t": "లెమూర్ ఆకు కప్ప",
+   "tr": "lemoor aaku kappa",
+   "en": "the lemur leaf frog",
+   "kind": "కప్ప",
+   "say": "LE-moor AA-ku KAP-pa"
+  },
+  "bluesided": {
+   "t": "నీలి పక్కల ఆకు కప్ప",
+   "tr": "neeli pakkala aaku kappa",
+   "en": "the blue-sided leaf frog",
+   "kind": "కప్ప",
+   "say": "NEE-li PAK-ka-la AA-ku KAP-pa"
+  },
+  "golfodulcean": {
+   "t": "గోల్ఫో దుల్సే విష కప్ప",
+   "tr": "golfo dulse visha kappa",
+   "en": "the Golfo Dulce poison frog",
+   "kind": "కప్ప",
+   "say": "GOL-fo DUL-se VI-sha KAP-pa"
+  },
+  "sihek": {
+   "t": "గువామ్ లకుముకి పిట్ట",
+   "tr": "guvaam lakumuki pitta",
+   "en": "the Guam kingfisher",
+   "kind": "లకుముకి పిట్ట",
+   "say": "GU-vaam LA-ku-mu-ki PIT-ta"
+  },
+  "alala": {
+   "t": "హవాయి కాకి",
+   "tr": "havaayi kaaki",
+   "en": "the Hawaiian crow",
+   "kind": "కాకి",
+   "say": "HA-vaa-yi KAA-ki"
+  }
+ },
+ "groups": [
+  {
+   "id": "weather",
+   "en": "Weather",
+   "t": "వాతావరణం",
+   "tr": "vaataavaranam",
+   "say": "VAA-taa-va-ra-nam"
+  },
+  {
+   "id": "clothes",
+   "en": "Clothes",
+   "t": "బట్టలు",
+   "tr": "battalu",
+   "say": "BAT-ta-lu"
+  },
+  {
+   "id": "actions",
+   "en": "Actions",
+   "t": "పనులు",
+   "tr": "panulu",
+   "say": "PA-nu-lu"
+  },
+  {
+   "id": "colours",
+   "en": "Colours",
+   "t": "రంగులు",
+   "tr": "rangulu",
+   "say": "RAN-gu-lu"
+  },
+  {
+   "id": "numbers",
+   "en": "Numbers",
+   "t": "అంకెలు",
+   "tr": "ankelu",
+   "say": "AN-ke-lu"
+  },
+  {
+   "id": "body",
+   "en": "Body",
+   "t": "శరీరం",
+   "tr": "shareeram",
+   "say": "SHA-ree-ram"
+  },
+  {
+   "id": "nature",
+   "en": "Nature",
+   "t": "ప్రకృతి",
+   "tr": "prakruti",
+   "say": "PRA-kru-ti"
+  },
+  {
+   "id": "hello",
+   "en": "Hello",
+   "t": "పలకరింపులు",
+   "tr": "palakarimpulu",
+   "say": "PA-la-ka-rim-pu-lu"
+  }
+ ],
+ "words": [
+  {
+   "id": "sun",
+   "group": "weather",
+   "t": "సూర్యుడు",
+   "tr": "sooryudu",
+   "en": "the sun",
+   "say": "SOOR-yu-du",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "moon",
+   "group": "weather",
+   "t": "చందమామ",
+   "tr": "chandamaama",
+   "en": "the moon",
+   "say": "CHAN-da-maa-ma",
+   "icon": "wx:moon"
+  },
+  {
+   "id": "star",
+   "group": "weather",
+   "t": "నక్షత్రం",
+   "tr": "nakshatram",
+   "en": "the star",
+   "say": "NAK-shat-ram",
+   "icon": "wx:star"
+  },
+  {
+   "id": "cloud",
+   "group": "weather",
+   "t": "మేఘం",
+   "tr": "megham",
+   "en": "the cloud",
+   "say": "ME-gham",
+   "icon": "wx:cloud"
+  },
+  {
+   "id": "rain",
+   "group": "weather",
+   "t": "వాన",
+   "tr": "vaana",
+   "en": "the rain",
+   "say": "VAA-na",
+   "icon": "wx:rain"
+  },
+  {
+   "id": "snow",
+   "group": "weather",
+   "t": "మంచు",
+   "tr": "manchu",
+   "en": "the snow",
+   "say": "MAN-chu",
+   "icon": "wx:snow"
+  },
+  {
+   "id": "wind",
+   "group": "weather",
+   "t": "గాలి",
+   "tr": "gaali",
+   "en": "the wind",
+   "say": "GAA-li",
+   "icon": "wx:wind"
+  },
+  {
+   "id": "storm",
+   "group": "weather",
+   "t": "తుఫాను",
+   "tr": "tufaanu",
+   "en": "the storm",
+   "say": "TU-faa-nu",
+   "icon": "wx:storm"
+  },
+  {
+   "id": "fog",
+   "group": "weather",
+   "t": "పొగమంచు",
+   "tr": "pogamanchu",
+   "en": "the fog",
+   "say": "PO-ga-man-chu",
+   "icon": "wx:fog"
+  },
+  {
+   "id": "rainbow",
+   "group": "weather",
+   "t": "ఇంద్రధనుస్సు",
+   "tr": "indradhanussu",
+   "en": "the rainbow",
+   "say": "IND-ra-dha-nus-su",
+   "icon": "wx:rainbow"
+  },
+  {
+   "id": "heat",
+   "group": "weather",
+   "t": "వేడి",
+   "tr": "vedi",
+   "en": "the heat",
+   "say": "VE-di",
+   "icon": "wx:hot"
+  },
+  {
+   "id": "coldness",
+   "group": "weather",
+   "t": "చలి",
+   "tr": "chali",
+   "en": "the cold",
+   "say": "CHA-li",
+   "icon": "wx:cold"
+  },
+  {
+   "id": "sunhat",
+   "group": "clothes",
+   "t": "ఎండ టోపీ",
+   "tr": "enda topee",
+   "en": "a sun hat",
+   "say": "EN-da TO-pee",
+   "icon": "animal:golden:6"
+  },
+  {
+   "id": "leafumbrella",
+   "group": "clothes",
+   "t": "ఆకు గొడుగు",
+   "tr": "aaku godugu",
+   "en": "a leaf umbrella",
+   "say": "AA-ku GO-du-gu",
+   "icon": "animal:glass-manduriacu:7"
+  },
+  {
+   "id": "scarf",
+   "group": "clothes",
+   "t": "మఫ్లర్",
+   "tr": "maflar",
+   "en": "a scarf",
+   "say": "MAF-lar",
+   "icon": "animal:panda-red:8"
+  },
+  {
+   "id": "winterhat",
+   "group": "clothes",
+   "t": "ఉన్ని టోపీ",
+   "tr": "unni topee",
+   "en": "a woolly hat",
+   "say": "UN-ni TO-pee",
+   "icon": "animal:panda-giant:8"
+  },
+  {
+   "id": "nightcap",
+   "group": "clothes",
+   "t": "నిద్ర టోపీ",
+   "tr": "nidra topee",
+   "en": "a nightcap",
+   "say": "NID-ra TO-pee",
+   "icon": "animal:koala-nsw:9"
+  },
+  {
+   "id": "coat",
+   "group": "clothes",
+   "t": "కోటు",
+   "tr": "kotu",
+   "en": "a coat",
+   "say": "KO-tu",
+   "icon": "pic:coat"
+  },
+  {
+   "id": "raincoat",
+   "group": "clothes",
+   "t": "రెయిన్‌కోటు",
+   "tr": "reyinkotu",
+   "en": "a raincoat",
+   "say": "RE-yin-ko-tu",
+   "icon": "pic:raincoat"
+  },
+  {
+   "id": "boots",
+   "group": "clothes",
+   "t": "పొడవాటి బూట్లు",
+   "tr": "podavaati bootlu",
+   "en": "boots",
+   "say": "PO-da-vaa-ti BOOT-lu",
+   "icon": "pic:boots",
+   "avoid": [
+    "shoes"
+   ]
+  },
+  {
+   "id": "gloves",
+   "group": "clothes",
+   "t": "చేతి తొడుగులు",
+   "tr": "cheti todugulu",
+   "en": "gloves",
+   "say": "CHE-ti TO-du-gu-lu",
+   "icon": "pic:gloves"
+  },
+  {
+   "id": "shoes",
+   "group": "clothes",
+   "t": "బూట్లు",
+   "tr": "bootlu",
+   "en": "shoes",
+   "say": "BOOT-lu",
+   "icon": "pic:shoes",
+   "avoid": [
+    "boots"
+   ]
+  },
+  {
+   "id": "walks",
+   "group": "actions",
+   "t": "నడుస్తోంది",
+   "tr": "nadustondi",
+   "en": "walks",
+   "say": "NA-dus-ton-di",
+   "icon": "animal:panda-giant:1"
+  },
+  {
+   "id": "hops",
+   "group": "actions",
+   "t": "గెంతుతోంది",
+   "tr": "gentutondi",
+   "en": "hops",
+   "say": "GEN-tu-ton-di",
+   "icon": "animal:glass-manduriacu:1"
+  },
+  {
+   "id": "eats",
+   "group": "actions",
+   "t": "తింటోంది",
+   "tr": "tintondi",
+   "en": "eats",
+   "say": "TIN-ton-di",
+   "icon": "animal:panda-giant:3"
+  },
+  {
+   "id": "sleeps",
+   "group": "actions",
+   "t": "నిద్రపోతోంది",
+   "tr": "nidrapotondi",
+   "en": "sleeps",
+   "say": "NID-ra-po-ton-di",
+   "icon": "animal:koala-nsw:5"
+  },
+  {
+   "id": "flies",
+   "group": "actions",
+   "t": "ఎగురుతోంది",
+   "tr": "egurutondi",
+   "en": "flies",
+   "say": "E-gu-ru-ton-di",
+   "icon": "animal:alala:1"
+  },
+  {
+   "id": "hangs",
+   "group": "actions",
+   "t": "వేలాడుతోంది",
+   "tr": "velaadutondi",
+   "en": "hangs",
+   "say": "VE-laa-du-ton-di",
+   "icon": "animal:bat-flyingfox:4"
+  },
+  {
+   "id": "swims",
+   "group": "actions",
+   "t": "ఈదుతోంది",
+   "tr": "eedutondi",
+   "en": "swims",
+   "say": "EE-du-ton-di",
+   "icon": "animal:sloth-pygmy:4"
+  },
+  {
+   "id": "climbs",
+   "group": "actions",
+   "t": "ఎక్కుతోంది",
+   "tr": "ekkutondi",
+   "en": "climbs",
+   "say": "EK-ku-ton-di",
+   "icon": "animal:koala-qld:1"
+  },
+  {
+   "id": "runs",
+   "group": "actions",
+   "t": "పరిగెడుతోంది",
+   "tr": "parigedutondi",
+   "en": "runs",
+   "say": "PA-ri-ge-du-ton-di",
+   "icon": "animal:capy-mara:1"
+  },
+  {
+   "id": "slithers",
+   "group": "actions",
+   "t": "పాకుతోంది",
+   "tr": "paakutondi",
+   "en": "slithers",
+   "say": "PAA-ku-ton-di",
+   "icon": "animal:snake-racer:1"
+  },
+  {
+   "id": "red",
+   "group": "colours",
+   "t": "ఎరుపు",
+   "tr": "erupu",
+   "en": "red",
+   "say": "E-ru-pu",
+   "icon": "swatch:#d93a3a"
+  },
+  {
+   "id": "blue",
+   "group": "colours",
+   "t": "నీలం",
+   "tr": "neelam",
+   "en": "blue",
+   "say": "NEE-lam",
+   "icon": "swatch:#2f6fdb"
+  },
+  {
+   "id": "green",
+   "group": "colours",
+   "t": "ఆకుపచ్చ",
+   "tr": "aakupachcha",
+   "en": "green",
+   "say": "AA-ku-pach-cha",
+   "icon": "swatch:#2e9e4f"
+  },
+  {
+   "id": "yellow",
+   "group": "colours",
+   "t": "పసుపు",
+   "tr": "pasupu",
+   "en": "yellow",
+   "say": "PA-su-pu",
+   "icon": "swatch:#f2cf2e"
+  },
+  {
+   "id": "orange",
+   "group": "colours",
+   "t": "నారింజ రంగు",
+   "tr": "naarinja rangu",
+   "en": "orange",
+   "say": "NAA-rin-ja RAN-gu",
+   "icon": "swatch:#f08a24"
+  },
+  {
+   "id": "pink",
+   "group": "colours",
+   "t": "గులాబీ రంగు",
+   "tr": "gulaabee rangu",
+   "en": "pink",
+   "say": "GU-laa-bee RAN-gu",
+   "icon": "swatch:#f48fb1"
+  },
+  {
+   "id": "purple",
+   "group": "colours",
+   "t": "ఊదా రంగు",
+   "tr": "oodaa rangu",
+   "en": "purple",
+   "say": "OO-daa RAN-gu",
+   "icon": "swatch:#8e44ad"
+  },
+  {
+   "id": "brown",
+   "group": "colours",
+   "t": "గోధుమ రంగు",
+   "tr": "godhuma rangu",
+   "en": "brown",
+   "say": "GO-dhu-ma RAN-gu",
+   "icon": "swatch:#7a4a2b"
+  },
+  {
+   "id": "black",
+   "group": "colours",
+   "t": "నలుపు",
+   "tr": "nalupu",
+   "en": "black",
+   "say": "NA-lu-pu",
+   "icon": "swatch:#1b1b1b"
+  },
+  {
+   "id": "white",
+   "group": "colours",
+   "t": "తెలుపు",
+   "tr": "telupu",
+   "en": "white",
+   "say": "TE-lu-pu",
+   "icon": "swatch:#ffffff"
+  },
+  {
+   "id": "grey",
+   "group": "colours",
+   "t": "బూడిద రంగు",
+   "tr": "boodida rangu",
+   "en": "grey",
+   "say": "BOO-di-da RAN-gu",
+   "icon": "swatch:#8d8d93"
+  },
+  {
+   "id": "gold",
+   "group": "colours",
+   "t": "బంగారు రంగు",
+   "tr": "bangaaru rangu",
+   "en": "golden",
+   "say": "BAN-gaa-ru RAN-gu",
+   "icon": "swatch:#d4a017"
+  },
+  {
+   "id": "one",
+   "group": "numbers",
+   "t": "ఒకటి",
+   "tr": "okati",
+   "en": "one",
+   "say": "O-ka-ti",
+   "icon": "dots:1"
+  },
+  {
+   "id": "two",
+   "group": "numbers",
+   "t": "రెండు",
+   "tr": "rendu",
+   "en": "two",
+   "say": "REN-du",
+   "icon": "dots:2"
+  },
+  {
+   "id": "three",
+   "group": "numbers",
+   "t": "మూడు",
+   "tr": "moodu",
+   "en": "three",
+   "say": "MOO-du",
+   "icon": "dots:3"
+  },
+  {
+   "id": "four",
+   "group": "numbers",
+   "t": "నాలుగు",
+   "tr": "naalugu",
+   "en": "four",
+   "say": "NAA-lu-gu",
+   "icon": "dots:4"
+  },
+  {
+   "id": "five",
+   "group": "numbers",
+   "t": "ఐదు",
+   "tr": "aidu",
+   "en": "five",
+   "say": "AI-du",
+   "icon": "dots:5"
+  },
+  {
+   "id": "six",
+   "group": "numbers",
+   "t": "ఆరు",
+   "tr": "aaru",
+   "en": "six",
+   "say": "AA-ru",
+   "icon": "dots:6"
+  },
+  {
+   "id": "seven",
+   "group": "numbers",
+   "t": "ఏడు",
+   "tr": "edu",
+   "en": "seven",
+   "say": "E-du",
+   "icon": "dots:7"
+  },
+  {
+   "id": "eight",
+   "group": "numbers",
+   "t": "ఎనిమిది",
+   "tr": "enimidi",
+   "en": "eight",
+   "say": "E-ni-mi-di",
+   "icon": "dots:8"
+  },
+  {
+   "id": "nine",
+   "group": "numbers",
+   "t": "తొమ్మిది",
+   "tr": "tommidi",
+   "en": "nine",
+   "say": "TOM-mi-di",
+   "icon": "dots:9"
+  },
+  {
+   "id": "ten",
+   "group": "numbers",
+   "t": "పది",
+   "tr": "padi",
+   "en": "ten",
+   "say": "PA-di",
+   "icon": "dots:10"
+  },
+  {
+   "id": "head",
+   "group": "body",
+   "t": "తల",
+   "tr": "tala",
+   "en": "the head",
+   "say": "TA-la",
+   "icon": "pic:head"
+  },
+  {
+   "id": "eyes",
+   "group": "body",
+   "t": "కళ్లు",
+   "tr": "kallu",
+   "en": "the eyes",
+   "say": "KAL-lu",
+   "icon": "pic:eyes"
+  },
+  {
+   "id": "ears",
+   "group": "body",
+   "t": "చెవులు",
+   "tr": "chevulu",
+   "en": "the ears",
+   "say": "CHE-vu-lu",
+   "icon": "pic:ears"
+  },
+  {
+   "id": "nose",
+   "group": "body",
+   "t": "ముక్కు",
+   "tr": "mukku",
+   "en": "the nose",
+   "say": "MUK-ku",
+   "icon": "pic:nose",
+   "avoid": [
+    "beak"
+   ]
+  },
+  {
+   "id": "mouth",
+   "group": "body",
+   "t": "నోరు",
+   "tr": "noru",
+   "en": "the mouth",
+   "say": "NO-ru",
+   "icon": "pic:mouth"
+  },
+  {
+   "id": "legs",
+   "group": "body",
+   "t": "కాళ్లు",
+   "tr": "kaallu",
+   "en": "the legs",
+   "say": "KAAL-lu",
+   "icon": "pic:legs"
+  },
+  {
+   "id": "tail",
+   "group": "body",
+   "t": "తోక",
+   "tr": "toka",
+   "en": "the tail",
+   "say": "TO-ka",
+   "icon": "pic:tail"
+  },
+  {
+   "id": "wings",
+   "group": "body",
+   "t": "రెక్కలు",
+   "tr": "rekkalu",
+   "en": "the wings",
+   "say": "REK-ka-lu",
+   "icon": "pic:wings"
+  },
+  {
+   "id": "beak",
+   "group": "body",
+   "t": "పక్షి ముక్కు",
+   "tr": "pakshi mukku",
+   "en": "the beak",
+   "say": "PAK-shi MUK-ku",
+   "icon": "pic:beak",
+   "avoid": [
+    "nose"
+   ]
+  },
+  {
+   "id": "fur",
+   "group": "body",
+   "t": "బొచ్చు",
+   "tr": "bochchu",
+   "en": "the fur",
+   "say": "BOCH-chu",
+   "icon": "pic:fur"
+  },
+  {
+   "id": "tree",
+   "group": "nature",
+   "t": "చెట్టు",
+   "tr": "chettu",
+   "en": "the tree",
+   "say": "CHET-tu",
+   "icon": "land:eucalypt"
+  },
+  {
+   "id": "leaf",
+   "group": "nature",
+   "t": "ఆకు",
+   "tr": "aaku",
+   "en": "the leaf",
+   "say": "AA-ku",
+   "icon": "pic:leaf"
+  },
+  {
+   "id": "flower",
+   "group": "nature",
+   "t": "పువ్వు",
+   "tr": "puvvu",
+   "en": "the flower",
+   "say": "PUV-vu",
+   "icon": "pic:flower"
+  },
+  {
+   "id": "forest",
+   "group": "nature",
+   "t": "అడవి",
+   "tr": "adavi",
+   "en": "the forest",
+   "say": "A-da-vi",
+   "icon": "land:choco"
+  },
+  {
+   "id": "mountain",
+   "group": "nature",
+   "t": "కొండ",
+   "tr": "konda",
+   "en": "the mountain",
+   "say": "KON-da",
+   "icon": "land:qinling"
+  },
+  {
+   "id": "river",
+   "group": "nature",
+   "t": "నది",
+   "tr": "nadi",
+   "en": "the river",
+   "say": "NA-di",
+   "icon": "land:panama"
+  },
+  {
+   "id": "sea",
+   "group": "nature",
+   "t": "సముద్రం",
+   "tr": "samudram",
+   "en": "the sea",
+   "say": "SA-mud-ram",
+   "icon": "land:palmyra"
+  },
+  {
+   "id": "island",
+   "group": "nature",
+   "t": "దీవి",
+   "tr": "deevi",
+   "en": "the island",
+   "say": "DEE-vi",
+   "icon": "land:escudo"
+  },
+  {
+   "id": "rock",
+   "group": "nature",
+   "t": "రాయి",
+   "tr": "raayi",
+   "en": "the rock",
+   "say": "RAA-yi",
+   "icon": "land:antigua"
+  },
+  {
+   "id": "sky",
+   "group": "nature",
+   "t": "ఆకాశం",
+   "tr": "aakaasham",
+   "en": "the sky",
+   "say": "AA-kaa-sham",
+   "icon": "pic:sky"
+  },
+  {
+   "id": "hi",
+   "group": "hello",
+   "t": "నమస్కారం",
+   "tr": "namaskaaram",
+   "en": "hello",
+   "say": "NA-mas-kaa-ram",
+   "icon": "pic:hi"
+  },
+  {
+   "id": "bye",
+   "group": "hello",
+   "t": "వెళ్లొస్తాను",
+   "tr": "vellostaanu",
+   "en": "goodbye",
+   "say": "VEL-los-taa-nu",
+   "icon": "pic:bye"
+  },
+  {
+   "id": "please",
+   "group": "hello",
+   "t": "దయచేసి",
+   "tr": "dayachesi",
+   "en": "please",
+   "say": "DA-ya-che-si",
+   "icon": "pic:please"
+  },
+  {
+   "id": "thanks",
+   "group": "hello",
+   "t": "ధన్యవాదాలు",
+   "tr": "dhanyavaadaalu",
+   "en": "thank you",
+   "say": "DHAN-ya-vaa-daa-lu",
+   "icon": "pic:thanks"
+  },
+  {
+   "id": "welcome",
+   "group": "hello",
+   "t": "పర్వాలేదు",
+   "tr": "parvaaledu",
+   "en": "you're welcome",
+   "say": "PAR-vaa-le-du",
+   "icon": "pic:welcome",
+   "avoid": [
+    "no"
+   ]
+  },
+  {
+   "id": "yes",
+   "group": "hello",
+   "t": "అవును",
+   "tr": "avunu",
+   "en": "yes",
+   "say": "A-vu-nu",
+   "icon": "pic:yes"
+  },
+  {
+   "id": "no",
+   "group": "hello",
+   "t": "కాదు",
+   "tr": "kaadu",
+   "en": "no",
+   "say": "KAA-du",
+   "icon": "pic:no"
+  },
+  {
+   "id": "goodmorning",
+   "group": "hello",
+   "t": "శుభోదయం",
+   "tr": "shubhodayam",
+   "en": "good morning",
+   "say": "SHU-bho-da-yam",
+   "icon": "pic:goodmorning"
+  },
+  {
+   "id": "goodnight",
+   "group": "hello",
+   "t": "శుభరాత్రి",
+   "tr": "shubharaatri",
+   "en": "good night",
+   "say": "SHU-bha-raat-ri",
+   "icon": "pic:goodnight"
+  },
+  {
+   "id": "seeyou",
+   "group": "hello",
+   "t": "మళ్లీ కలుద్దాం",
+   "tr": "mallee kaluddaam",
+   "en": "see you later",
+   "say": "MAL-lee KA-lud-daam",
+   "icon": "pic:seeyou"
+  }
+ ],
+ "moods": {
+  "sunny": {
+   "t": "ఎండ కాస్తోంది.",
+   "tr": "Enda kaastondi.",
+   "en": "It is sunny.",
+   "say": "EN-da KAAS-ton-di"
+  },
+  "clearNight": {
+   "t": "ఈ రాత్రి ఆకాశం నిర్మలంగా ఉంది.",
+   "tr": "Ee raatri aakaasham nirmalangaa undi.",
+   "en": "The night is clear.",
+   "say": "EE RAAT-ri AA-kaa-sham NIR-ma-lan-gaa UN-di"
+  },
+  "cloudy": {
+   "t": "మబ్బుగా ఉంది.",
+   "tr": "Mabbugaa undi.",
+   "en": "It is cloudy.",
+   "say": "MAB-bu-gaa UN-di"
+  },
+  "foggy": {
+   "t": "పొగమంచు కమ్ముకుంది.",
+   "tr": "Pogamanchu kammukundi.",
+   "en": "It is foggy.",
+   "say": "PO-ga-man-chu KAM-mu-kun-di"
+  },
+  "rainy": {
+   "t": "వాన పడుతోంది.",
+   "tr": "Vaana padutondi.",
+   "en": "It is raining.",
+   "say": "VAA-na PA-du-ton-di"
+  },
+  "stormy": {
+   "t": "గాలివాన కురుస్తోంది.",
+   "tr": "Gaalivaana kurustondi.",
+   "en": "There is a storm.",
+   "say": "GAA-li-vaa-na KU-rus-ton-di"
+  },
+  "snowy": {
+   "t": "మంచు కురుస్తోంది.",
+   "tr": "Manchu kurustondi.",
+   "en": "It is snowing.",
+   "say": "MAN-chu KU-rus-ton-di"
+  },
+  "windy": {
+   "t": "గాలి బాగా వీస్తోంది.",
+   "tr": "Gaali baagaa veestondi.",
+   "en": "It is windy.",
+   "say": "GAA-li BAA-gaa VEES-ton-di"
+  },
+  "hot": {
+   "t": "వేడిగా ఉంది.",
+   "tr": "Vedigaa undi.",
+   "en": "It is hot.",
+   "say": "VE-di-gaa UN-di"
+  },
+  "cold": {
+   "t": "చలిగా ఉంది.",
+   "tr": "Chaligaa undi.",
+   "en": "It is cold.",
+   "say": "CHA-li-gaa UN-di"
+  }
+ },
+ "phrases": [
+  {
+   "id": "wears",
+   "t": "{animal} తయారైంది. చూడు, {clothes}!",
+   "tr": "{animal} tayaaraindi. Choodu, {clothes}!",
+   "en": "{animal} is wearing {clothes}."
+  },
+  {
+   "id": "does",
+   "t": "{animal} {action}.",
+   "tr": "{animal} {action}.",
+   "en": "{animal} {action}."
+  },
+  {
+   "id": "here",
+   "t": "{animal} ఇక్కడ ఉంది.",
+   "tr": "{animal} ikkada undi.",
+   "en": "{animal} is here."
+  },
+  {
+   "id": "almost",
+   "t": "దాదాపు! సరైన జవాబు: {word}.",
+   "tr": "Daadaapu! Saraina javaabu: {word}.",
+   "en": "Almost! It is {word}."
+  },
+  {
+   "id": "yes",
+   "t": "శభాష్!",
+   "tr": "Shabaash!",
+   "en": "Well done!"
+  }
+ ]
+}

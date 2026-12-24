@@ -353,7 +353,7 @@ enum LangBuild {
             let run = Array(tokens[index..<end])
             let entry = forms[key] ?? ctx.get(key)
             if run.count == 1 || box(ctx, key) < splitBox {
-                result.append(LangBuildTile(t: run.map { $0.t }.joined(separator: " "), key: key, whole: true,
+                result.append(LangBuildTile(t: run.map { $0.t }.joined(separator: LangScript.joiner(ctx.code)), key: key, whole: true,
                                             tr: entry?.tr ?? "", say: entry?.say ?? ""))
             } else {
                 for piece in run {
@@ -402,7 +402,7 @@ enum LangBuild {
                 guard let form = actionForm(ctx, key, animalID: animalID) else { continue }
                 entry = form
             }
-            let words = entry.t.split(separator: " ").map(String.init)
+            let words = LangScript.words(entry.t, code: ctx.code, known: LangScript.knownWords(ctx.content))
             // When the word itself is in separate tiles, so is the extra: its last word that is not already there.
             var text = entry.t
             var whole = true
@@ -435,7 +435,7 @@ enum LangBuild {
             if let form = form, wanted == form.key { return form }
             return ctx.get(wanted)
         }
-        guard let filled = LangPicker.fill(t: sentence.t, en: sentence.en, slots: slots, lookup: lookup),
+        guard let filled = LangPicker.fill(t: sentence.t, en: sentence.en, slots: slots, code: ctx.code, known: LangScript.knownWords(ctx.content), lookup: lookup),
               filled.tokens.count >= 2 else { return nil }
 
         var forms: [String: LangEntry] = [:]

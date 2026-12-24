@@ -14,6 +14,7 @@
 // ctx.store. Settings this file writes: mic, newPerDay, peek, guide ("always" | "tap"), tricky (true | false).
 import { h, plant, wordBlock } from "./runner.js";
 import { dayKey, LEVEL_NAMES } from "./store.js";
+import { NAMES as LANG_NAMES } from "./script.js";
 import { randomProblem, question, TRIES_BEFORE_REST, REST_SECONDS, RESTING, WRONG } from "../gate.js";
 
 export const NEW_PER_DAY = [3, 6, 9];
@@ -27,7 +28,7 @@ export const STARS_NOTE = "Stars are a rough guide and encouragement, not an ass
 export const TIPS = [
   "Sit together for the first few visits.",
   "Use the new words during the day: at breakfast, on a walk, at bedtime.",
-  "Belize Kriol has no computer voice yet. Read the sound guide aloud together.",
+  "Belize Kriol, Nigerian Pidgin, Egyptian Arabic and Hausa have no computer voice yet. Read the sound guide aloud together.",
   "Five minutes a day does more than one long session.",
   "Praise trying and careful listening, not getting it right.",
   "The stars are a rough guide. A good try can get one star.",
@@ -41,12 +42,13 @@ export const LIMITS = {
     "It cannot tell which sound was wrong.",
     "It cannot judge accent, vowels, a rolled r, or which part of a word is stressed.",
     "It hears children's voices, short words, names and noisy rooms less well. A child who said the word right will sometimes get one star, and a different word that sounds alike may get three.",
-    "The animal's voice is a computer voice, not a recording of a person, and it says some words imperfectly. Belize Kriol has no voice at all.",
+    "The animal's voice is a computer voice, not a recording of a person, and it says some words imperfectly. Belize Kriol, Nigerian Pidgin, Egyptian Arabic and Hausa have no voice at all.",
     "Listening for words does not work in every language or on every device. The app checks each time.",
   ],
   note: "The microphone is off until a grown-up turns it on. Sounds are handled on this device, and are not kept or sent anywhere. " + STARS_NOTE,
 };
-const NAMES = { en: "English", es: "Spanish", pt: "Portuguese", fr: "French", it: "Italian", ru: "Russian", he: "Hebrew", bzj: "Belize Kriol" };
+// Every language the app knows, by number of speakers (script.js); a file's own "language.en" wins where there is one.
+const NAMES = Object.fromEntries(Object.entries(LANG_NAMES).map(([c, n]) => [c, n.en]));
 const SKILL_NAMES = { l: "Listening", r: "Reading", s: "Speaking", b: "Building sentences" };
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -420,6 +422,13 @@ function mount(el, ctx) {
       h("p", { text: LIMITS.note }));
   }
 
+  // Older learners (docs/language-advanced-spec.md 2): the band for this device and the "I am 11 or older" line.
+  // Filled from adv/older.js when it loads; if it cannot load, the place stays empty.
+  function olderSection() {
+    const slot = h("div", { "data-lpg-slot": "older" });
+    import("./adv/older.js").then((m) => { if (!gone && m && typeof m.learnerSection === "function") slot.appendChild(m.learnerSection(ctx)); }).catch(() => {});
+    return slot;
+  }
   function showArea() {
     if (gone || open) return;
     open = true;
@@ -427,7 +436,7 @@ function mount(el, ctx) {
     const title = h("h2", { class: "lp-title", id: "lpgTitle", tabindex: "-1", text: "For grown-ups" });
     root.append(
       h("div", { class: "lp-top" }, h("button", { type: "button", class: "lp-close", id: "lpgClose", "aria-label": "Close the grown-up area", onclick: leave }, "✕"), title),
-      live, progressSection(), micSection(), optionsSection(), tipsSection(), limitsSection(),
+      live, progressSection(), micSection(), optionsSection(), olderSection(), tipsSection(), limitsSection(),
       h("button", { type: "button", class: "lp-next", id: "lpgDone", onclick: leave }, "Done"));
     // Anything saved while this is open (another tab of this page cannot do it, but a reset here can) shows at once.
     try { if (typeof ctx.store.onChange === "function") offStore = ctx.store.onChange((c) => { if (!gone && c === code && drawProgress) drawProgress(); }); } catch (e) { offStore = null; }

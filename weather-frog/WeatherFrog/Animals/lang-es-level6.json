@@ -7050,7 +7050,7 @@
      ],
      "where": [
       2,
-      2
+      3
      ],
      "whereEn": [
       2,
@@ -8401,17 +8401,17 @@
      "theme": "methods-statistics",
      "forms": {
       "inf": "efectuar",
-      "pres.1s": "efectuo",
-      "pres.2s": "efectuas",
-      "pres.3s": "efectua",
+      "pres.1s": "efectúo",
+      "pres.2s": "efectúas",
+      "pres.3s": "efectúa",
       "pres.1p": "efectuamos",
-      "pres.3p": "efectuan",
+      "pres.3p": "efectúan",
       "pret.1s": "efectué",
       "pret.3s": "efectuó",
       "pret.3p": "efectuaron",
       "impf.1s": "efectuaba",
       "fut.1s": "efectuaré",
-      "subj.1s": "efectue",
+      "subj.1s": "efectúe",
       "ger": "efectuando",
       "pp": "efectuado"
      },
@@ -9254,7 +9254,7 @@
       "A los estudiantes se les suele decir que la escritura científica nunca debe usar “yo” ni “nosotros”. El consejo es más antiguo que exacto. Varios manuales de estilo y revistas importantes aceptan o fomentan hoy la primera persona: la séptima edición del manual de la APA, publicada en 2020, aconseja a los autores usar “yo” o “nosotros” para describir su propio trabajo, y la guía para autores de Nature declara su preferencia por la voz activa.",
       "Los argumentos a favor del “nosotros” se basan en la claridad y la responsabilidad. “Excluimos dos sitios después de un deslizamiento” le dice al lector quién tomó una decisión que afecta a los resultados. “Se excluyeron dos sitios” da la misma información sobre los sitios, pero oculta la decisión, y el lector no puede saber si se tomó antes o después de ver los datos.",
       "Con todo, el “se” conserva su lugar. En una secuencia de pasos rutinarios, quien actúa es siempre el mismo y no aporta nada: “Los hisopos se guardaron en etanol, se mantuvieron refrigerados y se analizaron en el plazo de un mes” es más económico que repetir la primera persona tres veces. Esta construcción también permite poner el objeto de estudio al principio de la oración, donde el lector busca el tema.",
-      "La conclusión sensata no es una regla, sino una prueba. Hay que preguntarse si el lector necesita saber quién actuó. Si es así, conviene el “nosotros”; si no, el “se” suele ser más claro. Sea cual sea la elección, debe seguir la guía de la revista y mantenerse coherente, y nunca debe producir un gerundio mal enlazado como “Después de tomarles muestras, las ranas fueron liberadas”, que deja al lector adivinando quién tomó muestras a quién."
+      "La conclusión sensata no es una regla, sino una prueba. Hay que preguntarse si el lector necesita saber quién actuó. Si es así, conviene el “nosotros”; si no, el “se” suele ser más claro. Sea cual sea la elección, debe seguir la guía de la revista y mantenerse coherente, y nunca debe producir una construcción mal enlazada como “Después de tomarles muestras, las ranas fueron liberadas”, que deja al lector adivinando quién tomó muestras a quién."
      ],
      "bodyEn": [
       "Students are often told that scientific writing must never use 'I' or 'we'. The advice is older than it is accurate. Several major style manuals and journals now accept or encourage the first person: the seventh edition of the APA manual, published in 2020, advises authors to use 'I' or 'we' to describe their own work, and Nature's guidance to authors states a preference for the active voice.",
@@ -12928,7 +12928,7 @@
      "type": "cloze",
      "id": "l6u04-d12",
      "t": "En español, un ___ equivale a un millón de millones.",
-     "en": "In English, a billion is a thousand million.",
+     "en": "In Spanish, a 'billón' is a million million.",
      "tEn": "In English, a ___ is a thousand million.",
      "answers": [
       [
@@ -16966,7 +16966,8 @@
      "t": "Este único muestreo demuestra claramente que los arroyos cálidos salvan a las ranas.",
      "tEn": "This single survey clearly demonstrates that warm streams save frogs.",
      "accept": [
-      "Este único muestreo sugiere que los arroyos cálidos podrían ayudar a sobrevivir a las ranas."
+      "Este único muestreo sugiere que los arroyos cálidos podrían ayudar a sobrevivir a las ranas.",
+      "Este único muestreo sugiere que los arroyos cálidos podrían ayudar a las ranas a sobrevivir."
      ],
      "acceptEn": [
       "This single survey suggests that warm streams may help frogs survive."
@@ -17331,7 +17332,7 @@
        "he": "לפי, לדברי, על פי, כפי שמציין ..."
       },
       "en": "Spanish introduces sources with 'según X' (neutral; never 'según que') and with reporting verbs such as señalar, afirmar, sostener, plantear, demostrar and cuestionar. 'Como señala X' shows agreement. Tenses: the present for what a source says or for a current view (Rutz y sus colegas muestran ...), the preterite for what one study did or found (registraron, encontraron), and the present perfect for a body of work up to now (varios estudios han encontrado ...). 'X et al.' means X and others and takes a plural verb (Rutz et al. muestran). Reporting verbs take 'que' with no 'de' (encontraron que, not 'encontraron de que', a slip called dequeísmo), whereas some nouns and verbs do need 'de que' (la idea de que, se dieron cuenta de que). 'Reportar' for 'report' is common in Latin America but many editors prefer 'informar' or 'comunicar'. In-text citation is usually (Rutz et al., 2016), and quotations go in quotation marks.",
-      "t": "El español introduce las fuentes con “según X” (neutro; nunca “según que”) y con verbos como señalar, afirmar, sostener, plantear, demostrar y cuestionar. “Como señala X” muestra acuerdo. Tiempos: el presente para lo que dice una fuente o para una opinión vigente (Rutz y sus colegas muestran ...), el pretérito para lo que hizo o encontró un estudio (registraron, encontraron) y el pretérito perfecto compuesto para un conjunto de trabajos hasta hoy (varios estudios han encontrado ...). “X et al.” significa X y otros, y lleva el verbo en plural (Rutz et al. muestran). Los verbos introductores llevan “que” sin “de” (encontraron que, no “encontraron de que”, error llamado dequeísmo), aunque algunos sustantivos y verbos sí exigen “de que” (la idea de que, se dieron cuenta de que). “Reportar” por “informar” es frecuente en América Latina, pero muchos editores prefieren “informar” o “comunicar”. La cita en el texto suele ser (Rutz et al., 2016), y las citas textuales van entre comillas."
+      "t": "El español introduce las fuentes con “según X” (neutro, y sin preposición detrás: no “según a X”) y con verbos como señalar, afirmar, sostener, plantear, demostrar y cuestionar. “Como señala X” muestra acuerdo. Tiempos: el presente para lo que dice una fuente o para una opinión vigente (Rutz y sus colegas muestran ...), el pretérito para lo que hizo o encontró un estudio (registraron, encontraron) y el pretérito perfecto compuesto para un conjunto de trabajos hasta hoy (varios estudios han encontrado ...). “X et al.” significa X y otros, y lleva el verbo en plural (Rutz et al. muestran). Los verbos introductores llevan “que” sin “de” (encontraron que, no “encontraron de que”, error llamado dequeísmo), aunque algunos sustantivos y verbos sí exigen “de que” (la idea de que, se dieron cuenta de que). “Reportar” por “informar” es frecuente en América Latina, pero muchos editores prefieren “informar” o “comunicar”. La cita en el texto suele ser (Rutz et al., 2016), y las citas textuales van entre comillas."
      },
      "table": {
       "caption": {
@@ -20803,7 +20804,7 @@
      },
      "table": {
       "caption": {
-       "en": "Inverted conditionals and their plain forms",
+       "en": "Formal conditions and their plain forms",
        "t": "Condiciones formales y su forma sencilla"
       },
       "cols": [
@@ -20811,7 +20812,7 @@
        "Forma sencilla"
       ],
       "colsEn": [
-       "Formal (inverted)",
+       "Formal",
        "Plain"
       ],
       "rows": [
@@ -20853,14 +20854,14 @@
        },
        {
         "h": "Consecuencia",
-        "hEn": "Negative opening",
+        "hEn": "Consequence",
         "cells": [
          "..., de ahí que los grupos sean vulnerables.",
          "..., por eso los grupos son vulnerables."
         ],
         "cellsEn": [
-         "Only by protecting landscapes can we ...",
-         "We can ... only by protecting landscapes."
+         "..., hence the groups are vulnerable.",
+         "..., so the groups are vulnerable."
         ]
        }
       ]
@@ -21226,7 +21227,7 @@
      "theme": "conservation-biology",
      "forms": {
       "g": "f",
-      "pl": "las relaciones costo-efectividades"
+      "pl": "las relaciones costo-efectividad"
      },
      "say": "la re-la-CIÓN COS-to-e-fec-ti-vi-DAD"
     },
@@ -21319,7 +21320,7 @@
      "theme": "conservation-biology",
      "forms": {
       "g": "m",
-      "pl": "los efectos derrames"
+      "pl": "los efectos derrame"
      },
      "say": "el e-FEC-to de-RRA-me"
     },
@@ -22270,7 +22271,7 @@
      },
      "body": [
       "El panda gigante es el símbolo más famoso de la conservación y ha hecho mucho bien. No obstante, este ensayo sostiene que la planificación de la conservación debería partir de los paisajes y no de especies aisladas, y que el éxito del panda muestra por qué.",
-      "Un plan construido en torno a una especie mide el éxito por esa especie. Sin embargo, los bosques de las montañas del suroeste de China albergan muchos animales y plantas cuyas necesidades difieren de las del panda: especies de praderas altas, de ríos o de bosques de menor altitud donde los pandas escasean. Como plantean desde hace tiempo los ecólogos, si gestionar una especie cada vez puede proteger a las demás es una pregunta que hay que poner a prueba, no dar por sentada.",
+      "Un plan construido en torno a una especie mide el éxito por esa especie. Sin embargo, los bosques de las montañas del suroeste de China albergan muchos animales y plantas cuyas necesidades difieren de las del panda: especies de praderas altas, de ríos o de bosques de menor altitud donde los pandas escasean. Como plantean desde hace tiempo los ecólogos, si gestionar una especie a la vez puede proteger a las demás es una pregunta que hay que poner a prueba, no dar por sentada.",
       "La planificación por paisajes también responde mejor al principal problema del propio panda. El cuarto censo nacional informó que la población silvestre está dividida en 33 grupos separados, muchos de ellos pequeños. Lo que necesitan estos grupos no es más atención a los pandas en sí, sino conexiones entre bosques, que sirven a muchas especies a la vez.",
       "Es cierto que el panda atrae fondos que un paisaje no puede conseguir por sí solo, y el Parque Nacional del Panda Gigante de China, creado en 2021, lleva el nombre del animal. Aun así, el nombre es un medio, no un fin. El parque es una unidad a escala de paisaje, y su valor se juzgará según se recupere todo el bosque, y no solo un animal.",
       "Por lo tanto, las dos posturas difieren menos en lo que protegen que en lo que cuentan. Si el éxito se midiera solo en pandas, el resto del bosque podría deteriorarse sin que nadie lo notara. De ahí que quienes planifican deban conservar la especie bandera, pero contar el paisaje."
@@ -22985,7 +22986,7 @@
      "type": "cloze",
      "id": "l6u07-d12",
      "t": "Los bosques están fragmentados, de ahí que los grupos ___ vulnerables.",
-     "en": "Only by protecting whole landscapes can we protect the panda's neighbors.",
+     "en": "The forests are fragmented, hence the groups are vulnerable.",
      "tEn": "Only by protecting whole landscapes ___ we protect the panda's neighbors.",
      "answers": [
       [
@@ -23005,7 +23006,7 @@
      "prompt": "Si no se hubieran protegido los bosques, las cifras no habrían aumentado.",
      "promptEn": "If the forests had not been protected, the numbers would not have risen.",
      "instruction": {
-      "en": "Rewrite it with inversion, starting 'Had'.",
+      "en": "Rewrite it with 'De no haberse' + past participle.",
       "t": "Reescríbela con “De no haberse” + participio."
      },
      "accept": [
@@ -23023,7 +23024,7 @@
      "prompt": "Si se interrumpiera la financiación, los corredores se cerrarían.",
      "promptEn": "If funding stopped, the corridors would close.",
      "instruction": {
-      "en": "Rewrite it with inversion, starting 'Were'.",
+      "en": "Rewrite it with 'De' + infinitive.",
       "t": "Reescríbela con “De” + infinitivo."
      },
      "accept": [
@@ -23041,7 +23042,7 @@
      "prompt": "El panda atrae fondos. También llama la atención sobre sus bosques.",
      "promptEn": "The panda attracts funds. It also draws attention to its forests.",
      "instruction": {
-      "en": "Join them with 'Not only ... but also', using inversion.",
+      "en": "Join them with 'no solo ... sino que también'.",
       "t": "Únelas con “no solo ... sino que también”."
      },
      "accept": [
@@ -23127,7 +23128,7 @@
      "prompt": "Podemos proteger a los vecinos del panda únicamente protegiendo paisajes enteros.",
      "promptEn": "We can protect the panda's neighbors only by protecting whole landscapes.",
      "instruction": {
-      "en": "Begin with 'Only by' and invert.",
+      "en": "Begin with 'Solo si'.",
       "t": "Empieza por “Solo si”."
      },
      "accept": [
@@ -26139,7 +26140,7 @@
      "type": "cloze",
      "id": "l6u08-d09",
      "t": "En una cadena nominal en español, el ___ sustantivo suele ser el núcleo.",
-     "en": "In a noun stack, the last noun is usually the head.",
+     "en": "In a Spanish noun chain, the first noun is usually the head.",
      "tEn": "In a noun stack, the ___ noun is usually the head.",
      "answers": [
       [
@@ -27243,12 +27244,12 @@
        },
        {
         "h": "tomar una conclusión",
-        "hEn": "make a survey",
+        "hEn": "'take' a conclusion (wrong collocation)",
         "cells": [
          "extraer una conclusión, sacar una conclusión"
         ],
         "cellsEn": [
-         "carry out a survey, conduct a survey"
+         "draw a conclusion, reach a conclusion"
         ]
        }
       ]
@@ -27276,14 +27277,14 @@
       },
       {
        "t": "No fue un descenso gradual, sino un colapso; si no se controla la serpiente, las aves no podrán volver.",
-       "en": "Fewer birds were seen in the second year, and less fruit was available.",
+       "en": "It was not a gradual decline but a collapse; if the snake is not controlled, the birds will not be able to return.",
        "hl": [
         "sino",
         "si no"
        ],
        "hlEn": [
-        "Fewer",
-        "less"
+        "but a collapse",
+        "if the snake is not controlled"
        ]
       },
       {
@@ -27340,26 +27341,26 @@
       "rows": [
        {
         "h": "Prefijos",
-        "hEn": "Compound modifier",
+        "hEn": "Prefixes",
         "cells": [
          "el seguimiento posliberación; el entrenamiento antidepredadores",
          "el seguimiento pos-liberación; el entrenamiento anti depredadores"
         ],
         "cellsEn": [
-         "a long-term study",
-         "a long term study"
+         "post-release monitoring; anti-predator training (prefix joined to the word)",
+         "prefix written with a hyphen or as a separate word"
         ]
        },
        {
         "h": "Signo de apertura",
-        "hEn": "After -ly",
+        "hEn": "Opening question mark",
         "cells": [
          "¿Llegará a ser autosuficiente la población?",
          "Llegará a ser autosuficiente la población?"
         ],
         "cellsEn": [
-         "a newly described species",
-         "a newly-described species"
+         "Will the population become self-sustaining?",
+         "the same question without the opening ¿"
         ]
        },
        {
@@ -27370,7 +27371,8 @@
          "todiramphus Cinnamominus"
         ],
         "cellsEn": [
-         "Todiramphus cinnamominus"
+         "Todiramphus cinnamominus",
+         "genus in lower case, species with a capital"
         ]
        },
        {
@@ -27387,14 +27389,14 @@
        },
        {
         "h": "Tilde diacrítica",
-        "hEn": "Possessive of it",
+        "hEn": "Diacritic accent",
         "cells": [
          "Aún no se sabe si la población se mantendrá.",
          "Aun no se sabe sí la población se mantendrá."
         ],
         "cellsEn": [
-         "The bird returned to its nest.",
-         "The bird returned to it's nest."
+         "It is not yet known whether the population will hold.",
+         "the accents swapped: 'aun' for 'still' and 'sí' for 'whether'"
         ]
        }
       ]
@@ -27424,26 +27426,26 @@
       },
       {
        "t": "El seguimiento posliberación incluyó un entrenamiento antidepredadores.",
-       "en": "The program kept to American spelling throughout: behavior, color, center.",
+       "en": "Post-release monitoring included anti-predator training.",
        "hl": [
         "posliberación",
         "antidepredadores"
        ],
        "hlEn": [
-        "program",
-        "behavior",
-        ":"
+        "Post-release",
+        "anti-predator"
        ]
       },
       {
        "t": "¿Llegará a ser autosuficiente la población? Aún no se sabe.",
-       "en": "The kingfisher returned to its nest hole.",
+       "en": "Will the population become self-sustaining? It is not yet known.",
        "hl": [
         "¿",
         "Aún"
        ],
        "hlEn": [
-        "its"
+        "?",
+        "yet"
        ]
       }
      ],
@@ -27624,15 +27626,15 @@
     },
     {
      "id": "l6-collocate",
-     "t": "el colocado",
+     "t": "el colocativo",
      "en": "collocate",
      "pos": "n",
      "theme": "discourse-stance",
      "forms": {
       "g": "m",
-      "pl": "los colocados"
+      "pl": "los colocativos"
      },
-     "say": "el co-lo-CA-do"
+     "say": "el co-lo-ca-TI-vo"
     },
     {
      "id": "l6-convention",
@@ -29122,7 +29124,7 @@
        "optionsEn": [
         "draw a conclusion",
         "take a conclusion",
-        "make a survey",
+        "'raise' (levantar) a question",
         "do a conclusion"
        ],
        "answer": 0,
@@ -29396,9 +29398,8 @@
         "postgrado"
        ],
        "answerEn": [
-        "program and program",
-        "program / program",
-        "program"
+        "posgrado and postgrado",
+        "posgrado / postgrado"
        ],
        "where": 2
       },
@@ -29419,7 +29420,7 @@
         "Only abstracts that contain the word are counted for it.",
         "Some abstracts were lost.",
         "The sample changed each year.",
-        "British abstracts were counted twice."
+        "Some abstracts were counted twice."
        ],
        "answer": 0,
        "where": 0
@@ -29505,7 +29506,7 @@
      "type": "cloze",
      "id": "l6u09-d03",
      "t": "No fue un descenso gradual, ___ un colapso.",
-     "en": "Fewer birds were seen in the second year.",
+     "en": "It was not a gradual decline but a collapse.",
      "tEn": "___ birds were seen in the second year.",
      "answers": [
       [
@@ -29535,7 +29536,7 @@
      "type": "cloze",
      "id": "l6u09-d04",
      "t": "___ se controla la serpiente, las aves no podrán volver a Guam.",
-     "en": "There was less fruit available after the storm.",
+     "en": "If the snake is not controlled, the birds will not be able to return to Guam.",
      "tEn": "There was ___ fruit available after the storm.",
      "answers": [
       [
@@ -29625,7 +29626,7 @@
      "type": "cloze",
      "id": "l6u09-d08",
      "t": "Las aves liberadas ___ no forman una población autosuficiente.",
-     "en": "The bird returned to its nest hole.",
+     "en": "The released birds do not yet form a self-sustaining population.",
      "tEn": "The bird returned to ___ nest hole.",
      "answers": [
       [
@@ -29644,7 +29645,7 @@
      "type": "cloze",
      "id": "l6u09-d09",
      "t": "Antes de la liberación, las aves recibieron un entrenamiento ___.",
-     "en": "The sihek was studied in a long-term program.",
+     "en": "Before release, the birds received anti-predator training.",
      "tEn": "The sihek was studied in a long-___ program.",
      "answers": [
       [
@@ -29699,7 +29700,7 @@
      "type": "cloze",
      "id": "l6u09-d12",
      "t": "___Llegará a ser autosuficiente la población del atolón?",
-     "en": "The birds were released on a rat-free atoll; rats had been eradicated in 2011.",
+     "en": "Will the atoll population become self-sustaining?",
      "tEn": "The birds were released on a rat-free atoll___ rats had been eradicated in 2011.",
      "answers": [
       [
@@ -29807,7 +29808,7 @@
      "prompt": "un entrenamiento contra los depredadores",
      "promptEn": "a study that lasted a long time",
      "instruction": {
-      "en": "Turn it into a hyphenated modifier before 'study'.",
+      "en": "Make it one word with the prefix 'anti-'.",
       "t": "Conviértelo en una sola palabra con el prefijo anti-."
      },
      "accept": [
@@ -29834,7 +29835,7 @@
      "prompt": "Probablemente la serpiente llegó en carga militar.",
      "promptEn": "The birds were bred in captivity.",
      "instruction": {
-      "en": "Rewrite it with a hyphenated modifier: 'The ... birds'.",
+      "en": "Express the supposition with 'deber de'.",
       "t": "Expresa la suposición con “deber de”."
      },
      "accept": [
@@ -29879,7 +29880,7 @@
      "prompt": "Los nombres de los Meses, como Mayo, y de las Lenguas, como el Chamorro, se escriben con minúscula.",
      "promptEn": "The behaviour of the programme birds was analysed.",
      "instruction": {
-      "en": "Rewrite it in American spelling.",
+      "en": "Correct the capital letters.",
       "t": "Corrige las mayúsculas."
      },
      "accept": [
@@ -30478,7 +30479,7 @@
      "type": "dictation",
      "id": "l6u09-d39",
      "t": "Aún no se sabe si la población será autosuficiente.",
-     "en": "Fewer birds were seen, and less fruit was available.",
+     "en": "It is not yet known whether the population will be self-sustaining.",
      "accept": [
       "Aún no se sabe si la población será autosuficiente."
      ],
@@ -30513,7 +30514,7 @@
        "t": "Los nombres científicos y comunes siguen las convenciones."
       },
       {
-       "en": "affect / effect and fewer / less are right.",
+       "en": "Accents and sound-alike words (a / ha, esta / está) are right.",
        "t": "Las tildes y los homófonos (a / ha, esta / está) son correctos."
       },
       {
@@ -30521,15 +30522,15 @@
        "t": "Las siglas se desarrollan la primera vez."
       },
       {
-       "en": "Compound modifiers before a noun are hyphenated.",
+       "en": "Months, languages and nationality words are in lower case.",
        "t": "Los meses, las lenguas y los gentilicios van en minúscula."
       },
       {
-       "en": "It's and its are right.",
+       "en": "Prefixes are joined to the word.",
        "t": "Los prefijos van unidos a la palabra."
       },
       {
-       "en": "The spelling is American throughout.",
+       "en": "Spelling variants are consistent throughout.",
        "t": "Las variantes ortográficas son coherentes en todo el texto."
       },
       {
@@ -30606,7 +30607,7 @@
      ],
      "checklist": [
       {
-       "en": "I checked every scientific name, abbreviation and hyphen.",
+       "en": "I checked every scientific name, abbreviation and prefix.",
        "t": "Revisé cada nombre científico, cada sigla y cada prefijo."
       },
       {
@@ -32212,7 +32213,7 @@
      },
      "body": [
       "Los presupuestos de conservación son limitados, y una especie que vive en una sola isla pequeña puede absorber mucho dinero. No obstante, este ensayo sostiene que las especies de distribución restringida, como el perezoso pigmeo de tres dedos, merecen una inversión considerable, siempre que se dirija a su hábitat y se juzgue con criterios de éxito claros.",
-      "El primer argumento tiene que ver con la irreversibilidad. Una especie que existe en un solo lugar puede perderse en un único suceso, y su pérdida no puede deshacerse. El Marco Mundial de Biodiversidad de Kunming-Montreal, adoptado en 2022, compromete a sus partes a detener la extinción de especies amenazadas conocidas causada por los seres humanos. Las especies de distribución restringida son donde ese compromiso se rompe con más facilidad.",
+      "El primer argumento tiene que ver con la irreversibilidad. Una especie que existe en un solo lugar puede perderse en un único suceso, y su pérdida no puede deshacerse. El Marco Mundial de Biodiversidad de Kunming-Montreal, adoptado en 2022, compromete a sus partes a detener la extinción de especies amenazadas conocidas causada por los seres humanos. Es en las especies de distribución restringida donde ese compromiso se rompe con más facilidad.",
       "El segundo argumento es que estas especies pueden protegerse bien a bajo costo. Como toda el área de distribución del perezoso pigmeo es una sola isla, proteger sus manglares del desarrollo urbanístico protegería a la vez a toda la especie, una situación poco común en la conservación.",
       "Es cierto que una objeción utilitarista es fuerte: el dinero que se gasta en una isla pequeña podría proteger más especies en otro lugar. La evaluación mundial de la IPBES de 2019 estimó que alrededor de un millón de especies están amenazadas de extinción, y ningún presupuesto puede salvarlas a todas. Aun así, la objeción pesa menos de lo que parece. La inversión que requiere una isla pequeña es modesta en comparación con la de un paisaje extenso, y la evidencia de las restauraciones insulares, como la de la isla Redonda, muestra que los resultados pueden ser duraderos.",
       "Por ende, la respuesta es un sí con matices. Las especies de distribución restringida merecen inversión cuando esta protege su hábitat, cuando su éxito puede medirse y cuando no desplaza el apoyo a paisajes más amplios."
@@ -32889,7 +32890,7 @@
      "prompt": "Si se talaran los manglares, la especie podría perderse.",
      "promptEn": "If the mangroves were cleared, the species could be lost.",
      "instruction": {
-      "en": "Use inversion with 'Were'.",
+      "en": "Use 'De' + infinitive.",
       "t": "Usa “De” + infinitivo."
      },
      "accept": [

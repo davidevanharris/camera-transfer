@@ -4,6 +4,7 @@
 //   fill         a sentence pattern with words put in, split into tiles
 // No page and no storage of its own: it reads the progress through store.js and the words through a context (ctx).
 import * as S from "./store.js";
+import { noSpaces, words, knownWords } from "./script.js";
 
 // ---------------- groups, so two neighbours in a session are not from the same group ----------------
 const groupLookups = new Map(); // code -> (key) => group id
@@ -56,10 +57,12 @@ const ARTICLES = {
   fr: ["le", "la", "les", "un", "une", "des", "du", "de la"],
   it: ["il", "lo", "la", "i", "gli", "le", "un", "uno", "una"],
   bzj: ["di", "wahn", "wan", "a"],
+  de: ["der", "die", "das", "den", "dem", "ein", "eine", "einen"],
+  pcm: ["di", "one"],
 };
 // A word made plain for comparing sounds only: lower case, no accents or vowel points, no leading article.
 export function soundKey(text, code) {
-  let s = String(text == null ? "" : text).toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[.,!?¡¿;:"«»()]/g, "").replace(/\s+/g, " ").trim();
+  let s = String(text == null ? "" : text).toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[.,!?¡¿;:"«»()。、！？，：؟،؛।॥„“”]/g, "").replace(/\s+/g, " ").trim();
   const c = String(code || "").toLowerCase().split("-")[0];
   if (c === "fr" || c === "it") s = s.replace(/^(l|un|dell|d)['’ʼ]\s*/, "");
   for (const a of (ARTICLES[c] || []).slice().sort((x, y) => y.length - x.length)) {
@@ -156,7 +159,8 @@ function parts(pattern) {
  * fill(ctx, phraseId, { animal, clothes, action, word, name }) -> { id, t, en, tr, tokens: [{ t, key }] } or null
  * Each value is an item key ("a:golden", "w:scarf"), an item from ctx.get, or plain text. The pattern comes from the
  * language file's phrases, or from the plus file's prompts (whereIs, isIt, myNameIs). Tokens are the words of the
- * sentence in reading (logical) order, split on spaces, punctuation staying on its word; a token that came from an
+ * sentence in reading (logical) order, split on spaces (in Chinese and Japanese: at each slot and at the content's own
+ * words, script.js), punctuation staying on its word; a token that came from an
  * item carries that item's key, the others have key null. `tr` is the romanised sentence when the pattern has one.
  */
 export function fill(ctx, phraseId, values = {}) {
@@ -183,10 +187,24 @@ export function fill(ctx, phraseId, values = {}) {
     for (const ch of Array.from(text)) { chars.push(ch); owner.push(key); }
   }
   const tokens = [];
-  let cur = "", curKey = null;
-  const push = () => { if (cur) tokens.push({ t: cur, key: curKey }); cur = ""; curKey = null; };
-  chars.forEach((ch, i) => { if (/\s/.test(ch)) push(); else { cur += ch; if (curKey == null && owner[i]) curKey = owner[i]; } });
-  push();
+  if (noSpaces(ctx.code)) {
+    // Chinese and Japanese: no spaces to cut at. Each filled slot is a word of its own; the pattern's fixed text is cut
+    // at the content's own words (script.js words()); punctuation stays on the word before it.
+    const known = knownWords(c);
+    for (const p of parts(pat.t)) {
+      const v = p.slot ? vals[p.slot] : null, text = p.slot ? String((v && v.t) || "") : p.text, key = v ? v.key || null : null;
+      const list = p.slot ? text.trim().split(/\s+/).filter(Boolean) : words(text, ctx.code, known);
+      for (const w of list) {
+        if (/^[^\p{L}\p{N}\p{M}]+$/u.test(w) && tokens.length) tokens[tokens.length - 1].t += w;
+        else tokens.push({ t: w, key });
+      }
+    }
+  } else {
+    let cur = "", curKey = null;
+    const push = () => { if (cur) tokens.push({ t: cur, key: curKey }); cur = ""; curKey = null; };
+    chars.forEach((ch, i) => { if (/\s/.test(ch)) push(); else { cur += ch; if (curKey == null && owner[i]) curKey = owner[i]; } });
+    push();
+  }
   if (tokens.length) tokens[0].t = upFirst(tokens[0].t, ctx.code);
   const out = { id: phraseId, t: plain("t"), en: plain("en"), tokens };
   if (typeof pat.tr === "string") out.tr = plain("tr");

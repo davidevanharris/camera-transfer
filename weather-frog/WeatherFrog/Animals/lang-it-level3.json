@@ -13684,7 +13684,7 @@
       "Mia: Dove siete andati?",
       "Tom: Abbiamo seguito un percorso lungo un torrente in montagna. I pendii erano molto ripidi e il sentiero era fangoso.",
       "Mia: Avete visto delle rane?",
-      "Tom: Sì! La guida ha trovato una rana arlecchino su una roccia vicino a una cascata. Era giallo brillante e nera.",
+      "Tom: Sì! La guida ha trovato una rana arlecchino su una roccia vicino a una cascata. Era giallo brillante con macchie nere.",
       "Mia: Che forte! Hai fatto una foto?",
       "Tom: Sì, ma la mia macchina fotografica era bagnata. Ha piovuto tutto il pomeriggio e siamo tornati fradici!"
      ],
@@ -13787,7 +13787,8 @@
         "giallo e nero",
         "gialla e nera",
         "giallo brillante e nero",
-        "giallo brillante e nera"
+        "giallo con macchie nere",
+        "giallo brillante con macchie nere"
        ],
        "where": 5
       }
@@ -15082,8 +15083,7 @@
      "forms": {
       "f": "nata",
       "pl": "nati",
-      "fpl": "nate",
-      "comp": "più nato"
+      "fpl": "nate"
      },
      "ex": {
       "t": "Mio nonno è nato in un piccolo paese di pescatori.",
@@ -15435,7 +15435,7 @@
      "t": "la radio",
      "forms": {
       "g": "f",
-      "pl": "le radi"
+      "pl": "le radio"
      },
      "ex": {
       "t": "Avevamo la radio.",
@@ -17819,7 +17819,7 @@
      "t": "l'energia",
      "forms": {
       "g": "f",
-      "pl": "le energe"
+      "pl": "le energie"
      },
      "ex": {
       "t": "La frutta dà energia.",
@@ -19144,8 +19144,7 @@
      "forms": {
       "f": "gigante",
       "pl": "giganti",
-      "fpl": "giganti",
-      "comp": "più gigante"
+      "fpl": "giganti"
      },
      "ex": {
       "t": "Il panda rosso è un cucciolo di panda gigante?",
@@ -19527,8 +19526,7 @@
      "forms": {
       "f": "media",
       "pl": "medi",
-      "fpl": "medie",
-      "comp": "più medio"
+      "fpl": "medie"
      },
      "ex": {
       "t": "L'altezza media era di due metri.",
@@ -19663,8 +19661,7 @@
      "forms": {
       "f": "uguale",
       "pl": "uguali",
-      "fpl": "uguali",
-      "comp": "più uguale"
+      "fpl": "uguali"
      },
      "ex": {
       "t": "Le due aree sono uguali.",
@@ -20564,6 +20561,17 @@
        4,
        6,
        3
+      ],
+      [
+       0,
+       6,
+       1,
+       8,
+       7,
+       5,
+       4,
+       2,
+       3
       ]
      ],
      "en": "The giant panda is bigger than the red panda."
@@ -21176,8 +21184,7 @@
      "forms": {
       "f": "permessa",
       "pl": "permessi",
-      "fpl": "permesse",
-      "comp": "più permesso"
+      "fpl": "permesse"
      },
      "ex": {
       "t": "Non è permesso dare da mangiare agli uccelli.",
@@ -21307,8 +21314,7 @@
      "forms": {
       "f": "estinta",
       "pl": "estinti",
-      "fpl": "estinte",
-      "comp": "più estinto"
+      "fpl": "estinte"
      },
      "ex": {
       "t": "Molti scienziati pensavano che in Costa Rica fossero estinte.",
@@ -21526,8 +21532,7 @@
      "theme": "health-feelings",
      "t": "la salute",
      "forms": {
-      "g": "f",
-      "pl": "le saluti"
+      "g": "f"
      },
      "ex": {
       "t": "Stare all'aria aperta fa bene alla salute, ma dobbiamo stare attenti.",
@@ -21998,8 +22003,7 @@
      "forms": {
       "f": "autoctona",
       "pl": "autoctoni",
-      "fpl": "autoctone",
-      "comp": "più autoctono"
+      "fpl": "autoctone"
      },
      "ex": {
       "t": "Un tempo i corvi delle Hawaii vivevano nelle foreste autoctone dell'isola di Hawaii.",
@@ -23337,8 +23341,8 @@
       "pl": "i progetti"
      },
      "ex": {
-      "t": "Per la vostra ricerca, scegliete un animale e scoprite come le persone lo aiutano.",
-      "en": "For your project, choose one animal and find out how people are helping it."
+      "t": "Il progetto per salvare il sihek è lungo.",
+      "en": "The project to save the sihek is a long one."
      }
     },
     {
@@ -23958,8 +23962,7 @@
      "forms": {
       "f": "gratuita",
       "pl": "gratuiti",
-      "fpl": "gratuite",
-      "comp": "più gratuito"
+      "fpl": "gratuite"
      },
      "ex": {
       "t": "Per i bambini sotto i 6 anni l'ingresso è gratuito.",
@@ -24091,8 +24094,8 @@
       "comp": "più locale"
      },
      "ex": {
-      "t": "Gli scienziati e la gente del posto lavorano per proteggere le foreste dei koala.",
-      "en": "Scientists and local people are working to protect the forests where koalas live."
+      "t": "Al mercato compriamo frutta e verdura locale.",
+      "en": "At the market we buy local fruit and vegetables."
      }
     },
     {
@@ -24121,8 +24124,7 @@
      "forms": {
       "f": "ultima",
       "pl": "ultimi",
-      "fpl": "ultime",
-      "comp": "più ultimo"
+      "fpl": "ultime"
      },
      "ex": {
       "t": "L'ultimo sihek in natura è stato visto nel 1988.",
@@ -24277,7 +24279,7 @@
       "t": "Il sihek: un uccello senza casa"
      },
      "body": [
-      "Il sihek, o martin pescatore di Guam, è un uccello con la testa marrone-arancione e le ali blu-verdi molto brillanti. Un tempo viveva solo a Guam, un'isola nell'oceano Pacifico.",
+      "Il sihek, o martin pescatore di Guam, è un uccello con la testa marrone-arancione e le ali blu-verde molto brillanti. Un tempo viveva solo a Guam, un'isola nell'oceano Pacifico.",
       "Dopo il 1945 a Guam sono arrivati per caso i serpenti bruni degli alberi, probabilmente sulle navi. Prima sull'isola non c'erano serpenti come loro, e gli uccelli non conoscevano il pericolo. I serpenti mangiavano gli uccelli e le loro uova. L'ultimo sihek in natura è stato visto nel 1988.",
       "Prima di allora, gli scienziati avevano portato negli zoo gli ultimi ventinove uccelli. Lì le persone hanno allevato i piccoli, e il numero di sihek è cresciuto."
      ],
@@ -24323,7 +24325,7 @@
        "en": "orange-brown"
       },
       {
-       "a": "blu-verdi",
+       "a": "blu-verde",
        "en": "blue-green"
       },
       {

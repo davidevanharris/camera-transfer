@@ -9,6 +9,7 @@
 // A language is only ever read aloud by a voice of that language that lives on the device.
 import * as progress from "./store.js";
 import { registerGroups } from "./pick.js";
+import { isRTL, isVoiceless, VOICES, graphemes } from "./script.js";
 import { S, currentWeather } from "../state.js";
 import { animalById, dayPlan, todayNumber, restCell, spriteStyle } from "../animals.js";
 import { moodFor, nowOf } from "../brain.js";
@@ -114,7 +115,7 @@ function ownSay(text, voice, slow) {
 // ---------------- pictures: only ones the app already has, or shapes drawn here ----------------
 function letterOf(text) {
   const words = String(text || "").split(/\s+/).filter(Boolean), last = words[words.length - 1] || "";
-  const ch = Array.from(last).find((c) => /\p{L}/u.test(c)) || "?";
+  const ch = graphemes(last).find((c) => /\p{L}/u.test(c)) || "?"; // a whole letter with its vowel sign (कि, not क)
   return ch.toLocaleUpperCase();
 }
 function hash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.codePointAt(0)) >>> 0; return h; }
@@ -175,8 +176,10 @@ function todayNow() {
  */
 export function makeContext({ code, content, plus = null, store = progress, weather, animalsToday, rand, close, speech } = {}) {
   const lang = (content && content.language) || {};
-  const dir = lang.dir === "rtl" ? "rtl" : "ltr";
-  const voices = Array.isArray(lang.voices) ? lang.voices : [];
+  const dir = lang.dir === "rtl" ? "rtl" : lang.dir === "ltr" ? "ltr" : isRTL(code) ? "rtl" : "ltr";
+  // A language with no computer voice anywhere (Belize Kriol, Nigerian Pidgin, Egyptian Arabic, Hausa) is never read
+  // aloud, whatever its file says; a file that leaves its voices out gets the app's own list (script.js).
+  const voices = isVoiceless(code) ? [] : Array.isArray(lang.voices) ? lang.voices : (VOICES[code] || []);
   const words = new Map((content.words || []).map((w) => [w.id, w]));
   const commands = new Map(((plus && Array.isArray(plus.commands) ? plus.commands : [])).filter((c) => c && c.id).map((c) => [c.id, c]));
   const sounds = new Map(((plus && Array.isArray(plus.sounds) ? plus.sounds : [])).filter((s) => s && s.id).map((s) => [s.id, s]));

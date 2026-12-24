@@ -1,0 +1,1394 @@
+{
+ "version": 1,
+ "reviewed": false,
+ "language": {
+  "code": "arz",
+  "en": "Egyptian Arabic",
+  "own": "مَصري",
+  "dir": "rtl",
+  "voices": [
+   "ar-EG",
+   "ar"
+  ]
+ },
+ "about": "Language Animals content, Egyptian Arabic (Masri, the spoken Arabic of Cairo, as an Egyptian parent talks to a child; not Modern Standard Arabic). 't' is the text in Arabic script written the way Egyptians write their spoken language (تعبان not ثعبان, تلج not ثلج, إزاز not زجاج, بيمشي with the colloquial bi- prefix), shown right to left; vowel marks (fatha, damma, kasra, shadda) are written only where a learner could misread a word, never on every letter. 'tr' is a simple romanised spelling of the Cairo pronunciation: g for ج (gabal), ' for a catch in the throat (the glottal stop of ء and of Cairene ق, as in 'amar for قمر, and also for the deeper ع), kh = خ, gh = غ, sh = ش, h = both ه and ح, a doubled letter is a doubled (held) sound, aa / ii / uu / ee / oo are long vowels; the article ال is written il- and joins the next sound where Cairenes join it (ish-shams, ir-raas, ig-gabal). 'en' is the English and 'say' a stress guide for a grown-up (the same spelling as 'tr', capitals on the stressed syllable). Icons and ids are the same in every language file. Animal names and the weather, body and nature nouns carry the article il- (the); clothes are bare, because Egyptian Arabic has no word for 'a'. Boots (بوت), gloves (جوانتي) and shoes (جزمة) are the everyday Egyptian words, used without a plural ending. Gender: Egyptian verbs and adjectives agree with the animal. Every animal carries 'g': 'm' or 'f', the gender of its head noun as Egyptians use it (ضفدعة, كوبرا, باندا, كوالا, مارا are feminine; كسلان, وطواط, تعلب, تعبان, غراب, خنزير غينيا, صياد السمك are masculine; the koala mother is feminine). The gender of the loanwords باندا, كوالا and مارا is the usual Egyptian choice for a word ending in -a, but varies between speakers, so those names are marked 'sure': false. Every action word carries the masculine form in 't' / 'tr' / 'say' and the feminine form in 'tf' / 'trf' / 'sayf' (بيمشي / بتمشي; sleeps and hangs are the participles نايم / نايمة and متعلّق / متعلّقة, which is how Egyptians say 'is asleep', 'is hanging'). When an {action} is put beside an {animal} whose 'g' is 'f', the app must use 'tf' (and 'trf', 'sayf'); otherwise 't'. Colours that change with gender carry the masculine in 't' and the feminine in 'tf' / 'trf' / 'sayf' in the same way (أحمر / حمرا); بمبي (pink) never changes. No level-1 pattern puts a colour beside an animal, so the app never needs the colour 'tf' today; it is there for later patterns. Three greetings change with the person spoken to: 'please' (لو سمحت), 'good night' (تصبح على خير) and 'see you later' (أشوفك بعدين) carry the form said to a boy (also the general form) in 't' and the form said to a girl in 'tf' / 'trf' / 'sayf'; the app shows 't' and may offer 'tf' when the child is known to be a girl. Nothing else needs agreement: the 'wears' pattern is worded 'على {animal} {clothes}.' (literally 'on the animal, a scarf', the everyday Egyptian way to say what someone has on), which is the same for every animal and every piece of clothing; the 'here' pattern ('{animal} هنا.') has no verb; the 'almost' pattern says 'قرّبنا!' ('we're nearly there', which suits a boy or a girl) and puts {word} after a colon, so every naming word fits. Numbers are the counting forms. 'sure' is on every item: true where the word or sentence is ordinary, well-attested Egyptian usage (or an established Arabic name for the animal); false where the wording was constructed for this app (most animal names, which are plain descriptions because these animals have no Egyptian name) or where Egyptian speakers vary, and has NOT been checked by an Egyptian speaker; the app shows its dotted 'still being checked' mark on those. Place names are spelled as they sound, with ج for g (جوام, جولفو دولسي); Latin names are never used. Phrase placeholders: {animal}, {clothes}, {action}, {word}; each is a whole token with spaces around it.",
+ "animals": {
+  "glass-manduriacu": {
+   "t": "الضُّفدَعة الإزاز من ماندورياكو",
+   "tr": "id-dofda'a l-izaaz min manduryaaku",
+   "en": "the Manduriacu glass frog",
+   "kind": "ضفدعة",
+   "say": "id-DOF-da-'a l-i-ZAAZ min man-dur-YAA-ku",
+   "g": "f",
+   "sure": false
+  },
+  "glass-balionotus": {
+   "t": "الضُّفدَعة الإزاز من ميندو",
+   "tr": "id-dofda'a l-izaaz min mindo",
+   "en": "the Mindo glass frog",
+   "kind": "ضفدعة",
+   "say": "id-DOF-da-'a l-i-ZAAZ min MIN-do",
+   "g": "f",
+   "sure": false
+  },
+  "glass-nouns": {
+   "t": "الضُّفدَعة الإزاز بتاعة ناونز",
+   "tr": "id-dofda'a l-izaaz bitaa'it nawnz",
+   "en": "the Nouns' glass frog",
+   "kind": "ضفدعة",
+   "say": "id-DOF-da-'a l-i-ZAAZ bi-TAA-'it NAWNZ",
+   "g": "f",
+   "sure": false
+  },
+  "glass-mashpi": {
+   "t": "الضُّفدَعة الإزاز من ماشبي",
+   "tr": "id-dofda'a l-izaaz min mashbi",
+   "en": "the Mashpi glass frog",
+   "kind": "ضفدعة",
+   "say": "id-DOF-da-'a l-i-ZAAZ min MASH-bi",
+   "g": "f",
+   "sure": false
+  },
+  "sloth-pygmy": {
+   "t": "الكَسلان القَزَم",
+   "tr": "il-kaslaan il-'azam",
+   "en": "the pygmy sloth",
+   "kind": "كسلان",
+   "say": "il-kas-LAAN il-'A-zam",
+   "g": "m",
+   "sure": true
+  },
+  "sloth-maned": {
+   "t": "الكَسلان الشمالي أبو عُرف",
+   "tr": "il-kaslaan ish-shamaali abu 'urf",
+   "en": "the northern maned sloth",
+   "kind": "كسلان",
+   "say": "il-kas-LAAN ish-sha-MAA-li A-bu 'URF",
+   "g": "m",
+   "sure": false
+  },
+  "sloth-southern-maned": {
+   "t": "الكَسلان الجنوبي أبو عُرف",
+   "tr": "il-kaslaan ig-ganuubi abu 'urf",
+   "en": "the southern maned sloth",
+   "kind": "كسلان",
+   "say": "il-kas-LAAN ig-ga-NUU-bi A-bu 'URF",
+   "g": "m",
+   "sure": false
+  },
+  "koala-nsw": {
+   "t": "الكوالا من نيو ساوث ويلز",
+   "tr": "il-kowaala min nyuu saauth weelz",
+   "en": "the New South Wales koala",
+   "kind": "كوالا",
+   "say": "il-ko-WAA-la min NYUU SAAUTH WEELZ",
+   "g": "f",
+   "sure": false
+  },
+  "koala-qld": {
+   "t": "الكوالا من كوينزلاند",
+   "tr": "il-kowaala min kwinzland",
+   "en": "the Queensland koala",
+   "kind": "كوالا",
+   "say": "il-ko-WAA-la min KWINZ-land",
+   "g": "f",
+   "sure": false
+  },
+  "koala-vic": {
+   "t": "الكوالا من فيكتوريا",
+   "tr": "il-kowaala min fiktorya",
+   "en": "the Victorian koala",
+   "kind": "كوالا",
+   "say": "il-ko-WAA-la min fik-TOR-ya",
+   "g": "f",
+   "sure": false
+  },
+  "koala-joey": {
+   "t": "ماما الكوالا مع ابنها",
+   "tr": "maama l-kowaala ma'a ibnaha",
+   "en": "the koala mother with her joey",
+   "kind": "كوالا",
+   "say": "MAA-ma l-ko-WAA-la MA-'a IB-na-ha",
+   "g": "f",
+   "sure": false
+  },
+  "panda-giant": {
+   "t": "الباندا العِملاقة",
+   "tr": "il-banda l-'imlaa'a",
+   "en": "the giant panda",
+   "kind": "باندا",
+   "say": "il-BAN-da l-'im-LAA-'a",
+   "g": "f",
+   "sure": false
+  },
+  "panda-qinling": {
+   "t": "الباندا من تشينلينج",
+   "tr": "il-banda min chinling",
+   "en": "the Qinling panda",
+   "kind": "باندا",
+   "say": "il-BAN-da min chin-LING",
+   "g": "f",
+   "sure": false
+  },
+  "panda-red": {
+   "t": "الباندا الحمرا من الهيمالايا",
+   "tr": "il-banda l-hamra min il-himalaaya",
+   "en": "the Himalayan red panda",
+   "kind": "باندا",
+   "say": "il-BAN-da l-HAM-ra min il-hi-ma-LAA-ya",
+   "g": "f",
+   "sure": false
+  },
+  "panda-chinese-red": {
+   "t": "الباندا الحمرا الصينية",
+   "tr": "il-banda l-hamra s-siniyya",
+   "en": "the Chinese red panda",
+   "kind": "باندا",
+   "say": "il-BAN-da l-HAM-ra s-si-NIY-ya",
+   "g": "f",
+   "sure": false
+  },
+  "capy-mara": {
+   "t": "المارا من باتاجونيا",
+   "tr": "il-maara min batagonya",
+   "en": "the Patagonian mara",
+   "kind": "مارا",
+   "say": "il-MAA-ra min ba-ta-GON-ya",
+   "g": "f",
+   "sure": false
+  },
+  "capy-guineapig": {
+   "t": "خنزير غينيا من سانتا كاتارينا",
+   "tr": "khanziir ghinya min santa katarina",
+   "en": "Santa Catarina's guinea pig",
+   "kind": "خنزير غينيا",
+   "say": "khan-ZIIR GHIN-ya min SAN-ta ka-ta-RII-na",
+   "g": "m",
+   "sure": true
+  },
+  "bat-white": {
+   "t": "الوَطواط الأبيض من هندوراس",
+   "tr": "il-watwaat il-abyad min honduraas",
+   "en": "the Honduran white bat",
+   "kind": "وطواط",
+   "say": "il-wat-WAAT il-AB-yad min hon-du-RAAS",
+   "g": "m",
+   "sure": true
+  },
+  "bat-flyingfox": {
+   "t": "التَّعلب الطاير أبو راس رُصاصي",
+   "tr": "it-ta'lab it-taayir abu raas rusaasi",
+   "en": "the grey-headed flying fox",
+   "kind": "تعلب طاير",
+   "say": "it-TA'-lab it-TAA-yir A-bu RAAS ru-SAA-si",
+   "g": "m",
+   "sure": false
+  },
+  "bat-painted": {
+   "t": "الوَطواط المِلوِّن",
+   "tr": "il-watwaat il-milawwin",
+   "en": "the painted bat",
+   "kind": "وطواط",
+   "say": "il-wat-WAAT il-mi-LAW-win",
+   "g": "m",
+   "sure": false
+  },
+  "bat-spectacled": {
+   "t": "التَّعلب الطاير أبو نَضّارة",
+   "tr": "it-ta'lab it-taayir abu naddaara",
+   "en": "the spectacled flying fox",
+   "kind": "تعلب طاير",
+   "say": "it-TA'-lab it-TAA-yir A-bu nad-DAA-ra",
+   "g": "m",
+   "sure": false
+  },
+  "snake-kingcobra": {
+   "t": "الكوبرا المَلَكية",
+   "tr": "il-kobra l-malakiyya",
+   "en": "the king cobra",
+   "kind": "كوبرا",
+   "say": "il-KOB-ra l-ma-la-KIY-ya",
+   "g": "f",
+   "sure": true
+  },
+  "snake-racer": {
+   "t": "التِّعبان السَّريع من أنتيجوا",
+   "tr": "it-ti'baan is-sarii' min antiigwa",
+   "en": "the Antiguan racer snake",
+   "kind": "تعبان",
+   "say": "it-ti'-BAAN is-sa-RII' min an-TII-gwa",
+   "g": "m",
+   "sure": false
+  },
+  "snake-roundisland": {
+   "t": "تِعبان البوا من جزيرة راوند",
+   "tr": "ti'baan il-bowa min geziirit raawnd",
+   "en": "the Round Island boa",
+   "kind": "تعبان",
+   "say": "ti'-BAAN il-BO-wa min ge-ZII-rit RAAWND",
+   "g": "m",
+   "sure": false
+  },
+  "snake-sfgarter": {
+   "t": "تِعبان الرِّباط من سان فرانسيسكو",
+   "tr": "ti'baan ir-ribaat min san fransisko",
+   "en": "the San Francisco garter snake",
+   "kind": "تعبان",
+   "say": "ti'-BAAN ir-ri-BAAT min SAN fran-SIS-ko",
+   "g": "m",
+   "sure": false
+  },
+  "golden": {
+   "t": "الضُّفدَعة الدَّهبية من بنما",
+   "tr": "id-dofda'a d-dahabiyya min banama",
+   "en": "the Panamanian golden frog",
+   "kind": "ضفدعة",
+   "say": "id-DOF-da-'a d-da-ha-BIY-ya min BA-na-ma",
+   "g": "f",
+   "sure": false
+  },
+  "harlequin": {
+   "t": "ضُفدَعة المهرِّج الملوِّنة",
+   "tr": "dofda'it il-muharrig il-milawwina",
+   "en": "the variable harlequin frog",
+   "kind": "ضفدعة",
+   "say": "DOF-da-'it il-mu-HAR-rig il-mi-law-WI-na",
+   "g": "f",
+   "sure": false
+  },
+  "lemurleaf": {
+   "t": "ضُفدَعة الليمور",
+   "tr": "dofda'it il-leemur",
+   "en": "the lemur leaf frog",
+   "kind": "ضفدعة",
+   "say": "DOF-da-'it il-LEE-mur",
+   "g": "f",
+   "sure": false
+  },
+  "bluesided": {
+   "t": "ضُفدَعة الشجر أم جَنب أزرق",
+   "tr": "dofda'it ish-shagar umm gamb azra'",
+   "en": "the blue-sided leaf frog",
+   "kind": "ضفدعة",
+   "say": "DOF-da-'it ish-SHA-gar UMM GAMB AZ-ra'",
+   "g": "f",
+   "sure": false
+  },
+  "golfodulcean": {
+   "t": "الضُّفدَعة السّامّة من جولفو دولسي",
+   "tr": "id-dofda'a s-samma min golfo dulsi",
+   "en": "the Golfo Dulce poison frog",
+   "kind": "ضفدعة",
+   "say": "id-DOF-da-'a s-SAM-ma min GOL-fo DUL-si",
+   "g": "f",
+   "sure": false
+  },
+  "sihek": {
+   "t": "طير صَيّاد السمك من جوام",
+   "tr": "teer sayyaad is-samak min gwaam",
+   "en": "the Guam kingfisher",
+   "kind": "صياد السمك",
+   "say": "TEER say-YAAD is-SA-mak min GWAAM",
+   "g": "m",
+   "sure": false
+  },
+  "alala": {
+   "t": "الغُراب الهاوايي",
+   "tr": "il-ghuraab il-hawaayi",
+   "en": "the Hawaiian crow",
+   "kind": "غراب",
+   "say": "il-ghu-RAAB il-ha-WAA-yi",
+   "g": "m",
+   "sure": true
+  }
+ },
+ "groups": [
+  {
+   "id": "weather",
+   "en": "Weather",
+   "t": "الجَوّ",
+   "tr": "ig-gaww",
+   "say": "ig-GAWW",
+   "sure": true
+  },
+  {
+   "id": "clothes",
+   "en": "Clothes",
+   "t": "اللِّبس",
+   "tr": "il-libs",
+   "say": "il-LIBS",
+   "sure": true
+  },
+  {
+   "id": "actions",
+   "en": "Actions",
+   "t": "الحَركات",
+   "tr": "il-harakaat",
+   "say": "il-ha-ra-KAAT",
+   "sure": true
+  },
+  {
+   "id": "colours",
+   "en": "Colours",
+   "t": "الألوان",
+   "tr": "il-alwaan",
+   "say": "il-al-WAAN",
+   "sure": true
+  },
+  {
+   "id": "numbers",
+   "en": "Numbers",
+   "t": "الأرقام",
+   "tr": "il-ar'aam",
+   "say": "il-ar-'AAM",
+   "sure": true
+  },
+  {
+   "id": "body",
+   "en": "Body",
+   "t": "الجِسم",
+   "tr": "ig-gism",
+   "say": "ig-GISM",
+   "sure": true
+  },
+  {
+   "id": "nature",
+   "en": "Nature",
+   "t": "الطَّبيعة",
+   "tr": "it-tabii'a",
+   "say": "it-ta-BII-'a",
+   "sure": true
+  },
+  {
+   "id": "hello",
+   "en": "Hello",
+   "t": "السَّلامات",
+   "tr": "is-salamaat",
+   "say": "is-sa-la-MAAT",
+   "sure": false
+  }
+ ],
+ "words": [
+  {
+   "id": "sun",
+   "group": "weather",
+   "t": "الشَّمس",
+   "tr": "ish-shams",
+   "en": "the sun",
+   "say": "ish-SHAMS",
+   "icon": "wx:sun",
+   "sure": true
+  },
+  {
+   "id": "moon",
+   "group": "weather",
+   "t": "القَمَر",
+   "tr": "il-'amar",
+   "en": "the moon",
+   "say": "il-'A-mar",
+   "icon": "wx:moon",
+   "sure": true
+  },
+  {
+   "id": "star",
+   "group": "weather",
+   "t": "النِّجمة",
+   "tr": "in-nigma",
+   "en": "the star",
+   "say": "in-NIG-ma",
+   "icon": "wx:star",
+   "sure": true
+  },
+  {
+   "id": "cloud",
+   "group": "weather",
+   "t": "السَّحابة",
+   "tr": "is-sahaaba",
+   "en": "the cloud",
+   "say": "is-sa-HAA-ba",
+   "icon": "wx:cloud",
+   "sure": true
+  },
+  {
+   "id": "rain",
+   "group": "weather",
+   "t": "المَطَر",
+   "tr": "il-matar",
+   "en": "the rain",
+   "say": "il-MA-tar",
+   "icon": "wx:rain",
+   "sure": true
+  },
+  {
+   "id": "snow",
+   "group": "weather",
+   "t": "التَّلج",
+   "tr": "it-talg",
+   "en": "the snow",
+   "say": "it-TALG",
+   "icon": "wx:snow",
+   "sure": true
+  },
+  {
+   "id": "wind",
+   "group": "weather",
+   "t": "الهَوا",
+   "tr": "il-hawa",
+   "en": "the wind",
+   "say": "il-HA-wa",
+   "icon": "wx:wind",
+   "sure": true
+  },
+  {
+   "id": "storm",
+   "group": "weather",
+   "t": "العاصفة",
+   "tr": "il-'aasifa",
+   "en": "the storm",
+   "say": "il-'AA-si-fa",
+   "icon": "wx:storm",
+   "sure": true
+  },
+  {
+   "id": "fog",
+   "group": "weather",
+   "t": "الشَّبّورة",
+   "tr": "ish-shabbuura",
+   "en": "the fog",
+   "say": "ish-shab-BUU-ra",
+   "icon": "wx:fog",
+   "sure": true
+  },
+  {
+   "id": "rainbow",
+   "group": "weather",
+   "t": "قوس قُزَح",
+   "tr": "'oos 'uzah",
+   "en": "the rainbow",
+   "say": "'OOS 'U-zah",
+   "icon": "wx:rainbow",
+   "sure": true
+  },
+  {
+   "id": "heat",
+   "group": "weather",
+   "t": "الحَرّ",
+   "tr": "il-harr",
+   "en": "the heat",
+   "say": "il-HARR",
+   "icon": "wx:hot",
+   "sure": true
+  },
+  {
+   "id": "coldness",
+   "group": "weather",
+   "t": "البَرد",
+   "tr": "il-bard",
+   "en": "the cold",
+   "say": "il-BARD",
+   "icon": "wx:cold",
+   "sure": true
+  },
+  {
+   "id": "sunhat",
+   "group": "clothes",
+   "t": "بُرنيطة",
+   "tr": "burneeta",
+   "en": "a sun hat",
+   "say": "bur-NEE-ta",
+   "icon": "animal:golden:6",
+   "sure": true
+  },
+  {
+   "id": "leafumbrella",
+   "group": "clothes",
+   "t": "شَمسية من ورقة شجر",
+   "tr": "shamsiyya min wara'it shagar",
+   "en": "a leaf umbrella",
+   "say": "sham-SIY-ya min WA-ra-'it SHA-gar",
+   "icon": "animal:glass-manduriacu:7",
+   "sure": false
+  },
+  {
+   "id": "scarf",
+   "group": "clothes",
+   "t": "كوفية",
+   "tr": "kofiyya",
+   "en": "a scarf",
+   "say": "ko-FIY-ya",
+   "icon": "animal:panda-red:8",
+   "sure": true
+  },
+  {
+   "id": "winterhat",
+   "group": "clothes",
+   "t": "طاقية صوف",
+   "tr": "taa'iyya soof",
+   "en": "a woolly hat",
+   "say": "taa-'IY-ya SOOF",
+   "icon": "animal:panda-giant:8",
+   "sure": true
+  },
+  {
+   "id": "nightcap",
+   "group": "clothes",
+   "t": "طاقية نوم",
+   "tr": "taa'iyya noom",
+   "en": "a nightcap",
+   "say": "taa-'IY-ya NOOM",
+   "icon": "animal:koala-nsw:9",
+   "sure": false
+  },
+  {
+   "id": "coat",
+   "group": "clothes",
+   "t": "بالطو",
+   "tr": "balto",
+   "en": "a coat",
+   "say": "BAL-to",
+   "icon": "pic:coat",
+   "sure": true
+  },
+  {
+   "id": "raincoat",
+   "group": "clothes",
+   "t": "بالطو مطر",
+   "tr": "balto matar",
+   "en": "a raincoat",
+   "say": "BAL-to MA-tar",
+   "icon": "pic:raincoat",
+   "sure": false
+  },
+  {
+   "id": "boots",
+   "group": "clothes",
+   "t": "بوت",
+   "tr": "boot",
+   "en": "boots",
+   "say": "BOOT",
+   "icon": "pic:boots",
+   "sure": true
+  },
+  {
+   "id": "gloves",
+   "group": "clothes",
+   "t": "جوانتي",
+   "tr": "gwanti",
+   "en": "gloves",
+   "say": "GWAN-ti",
+   "icon": "pic:gloves",
+   "sure": true
+  },
+  {
+   "id": "shoes",
+   "group": "clothes",
+   "t": "جَزمة",
+   "tr": "gazma",
+   "en": "shoes",
+   "say": "GAZ-ma",
+   "icon": "pic:shoes",
+   "sure": true
+  },
+  {
+   "id": "walks",
+   "group": "actions",
+   "t": "بيمشي",
+   "tr": "bi-yimshi",
+   "en": "walks",
+   "say": "bi-YIM-shi",
+   "tf": "بتمشي",
+   "trf": "bi-timshi",
+   "sayf": "bi-TIM-shi",
+   "icon": "animal:panda-giant:1",
+   "sure": true
+  },
+  {
+   "id": "hops",
+   "group": "actions",
+   "t": "بينُطّ",
+   "tr": "bi-ynutt",
+   "en": "hops",
+   "say": "bi-YNUTT",
+   "tf": "بتنُطّ",
+   "trf": "bi-tnutt",
+   "sayf": "bi-TNUTT",
+   "icon": "animal:glass-manduriacu:1",
+   "sure": true
+  },
+  {
+   "id": "eats",
+   "group": "actions",
+   "t": "بياكُل",
+   "tr": "bi-yaakul",
+   "en": "eats",
+   "say": "bi-YAA-kul",
+   "tf": "بتاكُل",
+   "trf": "bi-taakul",
+   "sayf": "bi-TAA-kul",
+   "icon": "animal:panda-giant:3",
+   "sure": true
+  },
+  {
+   "id": "sleeps",
+   "group": "actions",
+   "t": "نايِم",
+   "tr": "naayim",
+   "en": "sleeps",
+   "say": "NAA-yim",
+   "tf": "نايمة",
+   "trf": "nayma",
+   "sayf": "NAY-ma",
+   "icon": "animal:koala-nsw:5",
+   "sure": true
+  },
+  {
+   "id": "flies",
+   "group": "actions",
+   "t": "بيطير",
+   "tr": "bi-yitiir",
+   "en": "flies",
+   "say": "bi-yi-TIIR",
+   "tf": "بتطير",
+   "trf": "bi-titiir",
+   "sayf": "bi-ti-TIIR",
+   "icon": "animal:alala:1",
+   "sure": true
+  },
+  {
+   "id": "hangs",
+   "group": "actions",
+   "t": "مِتعلَّق",
+   "tr": "mit'alla'",
+   "en": "hangs",
+   "say": "mit-'AL-la'",
+   "tf": "مِتعلَّقة",
+   "trf": "mit'alla'a",
+   "sayf": "mit-'al-LA-'a",
+   "icon": "animal:bat-flyingfox:4",
+   "sure": true
+  },
+  {
+   "id": "swims",
+   "group": "actions",
+   "t": "بيعوم",
+   "tr": "bi-y'uum",
+   "en": "swims",
+   "say": "bi-Y'UUM",
+   "tf": "بتعوم",
+   "trf": "bi-t'uum",
+   "sayf": "bi-T'UUM",
+   "icon": "animal:sloth-pygmy:4",
+   "sure": true
+  },
+  {
+   "id": "climbs",
+   "group": "actions",
+   "t": "بيتسلَّق",
+   "tr": "bi-yitsalla'",
+   "en": "climbs",
+   "say": "bi-yit-SAL-la'",
+   "tf": "بتتسلَّق",
+   "trf": "bi-titsalla'",
+   "sayf": "bi-tit-SAL-la'",
+   "icon": "animal:koala-qld:1",
+   "sure": true
+  },
+  {
+   "id": "runs",
+   "group": "actions",
+   "t": "بيجري",
+   "tr": "bi-yigri",
+   "en": "runs",
+   "say": "bi-YIG-ri",
+   "tf": "بتجري",
+   "trf": "bi-tigri",
+   "sayf": "bi-TIG-ri",
+   "icon": "animal:capy-mara:1",
+   "sure": true
+  },
+  {
+   "id": "slithers",
+   "group": "actions",
+   "t": "بيزحف",
+   "tr": "bi-yizhaf",
+   "en": "slithers",
+   "say": "bi-YIZ-haf",
+   "tf": "بتزحف",
+   "trf": "bi-tizhaf",
+   "sayf": "bi-TIZ-haf",
+   "icon": "animal:snake-racer:1",
+   "sure": true
+  },
+  {
+   "id": "red",
+   "group": "colours",
+   "t": "أحمر",
+   "tr": "ahmar",
+   "en": "red",
+   "say": "AH-mar",
+   "tf": "حمرا",
+   "trf": "hamra",
+   "sayf": "HAM-ra",
+   "icon": "swatch:#d93a3a",
+   "sure": true
+  },
+  {
+   "id": "blue",
+   "group": "colours",
+   "t": "أزرق",
+   "tr": "azra'",
+   "en": "blue",
+   "say": "AZ-ra'",
+   "tf": "زرقا",
+   "trf": "zar'a",
+   "sayf": "ZAR-'a",
+   "icon": "swatch:#2f6fdb",
+   "sure": true
+  },
+  {
+   "id": "green",
+   "group": "colours",
+   "t": "أخضر",
+   "tr": "akhdar",
+   "en": "green",
+   "say": "AKH-dar",
+   "tf": "خضرا",
+   "trf": "khadra",
+   "sayf": "KHAD-ra",
+   "icon": "swatch:#2e9e4f",
+   "sure": true
+  },
+  {
+   "id": "yellow",
+   "group": "colours",
+   "t": "أصفر",
+   "tr": "asfar",
+   "en": "yellow",
+   "say": "AS-far",
+   "tf": "صفرا",
+   "trf": "safra",
+   "sayf": "SAF-ra",
+   "icon": "swatch:#f2cf2e",
+   "sure": true
+  },
+  {
+   "id": "orange",
+   "group": "colours",
+   "t": "برتقاني",
+   "tr": "burtu'aani",
+   "en": "orange",
+   "say": "bur-tu-'AA-ni",
+   "tf": "برتقانية",
+   "trf": "burtu'aniyya",
+   "sayf": "bur-tu-'a-NIY-ya",
+   "icon": "swatch:#f08a24",
+   "sure": true
+  },
+  {
+   "id": "pink",
+   "group": "colours",
+   "t": "بَمبي",
+   "tr": "bambi",
+   "en": "pink",
+   "say": "BAM-bi",
+   "icon": "swatch:#f48fb1",
+   "sure": true
+  },
+  {
+   "id": "purple",
+   "group": "colours",
+   "t": "بنفسجي",
+   "tr": "banafsigi",
+   "en": "purple",
+   "say": "ba-NAF-si-gi",
+   "tf": "بنفسجية",
+   "trf": "banafsigiyya",
+   "sayf": "ba-naf-si-GIY-ya",
+   "icon": "swatch:#8e44ad",
+   "sure": true
+  },
+  {
+   "id": "brown",
+   "group": "colours",
+   "t": "بُنّي",
+   "tr": "bunni",
+   "en": "brown",
+   "say": "BUN-ni",
+   "tf": "بُنّية",
+   "trf": "bunniyya",
+   "sayf": "bun-NIY-ya",
+   "icon": "swatch:#7a4a2b",
+   "sure": true
+  },
+  {
+   "id": "black",
+   "group": "colours",
+   "t": "إسوِد",
+   "tr": "iswid",
+   "en": "black",
+   "say": "IS-wid",
+   "tf": "سودا",
+   "trf": "sooda",
+   "sayf": "SOO-da",
+   "icon": "swatch:#1b1b1b",
+   "sure": true
+  },
+  {
+   "id": "white",
+   "group": "colours",
+   "t": "أبيَض",
+   "tr": "abyad",
+   "en": "white",
+   "say": "AB-yad",
+   "tf": "بيضا",
+   "trf": "beeda",
+   "sayf": "BEE-da",
+   "icon": "swatch:#ffffff",
+   "sure": true
+  },
+  {
+   "id": "grey",
+   "group": "colours",
+   "t": "رُصاصي",
+   "tr": "rusaasi",
+   "en": "grey",
+   "say": "ru-SAA-si",
+   "tf": "رُصاصية",
+   "trf": "rusasiyya",
+   "sayf": "ru-sa-SIY-ya",
+   "icon": "swatch:#8d8d93",
+   "sure": true
+  },
+  {
+   "id": "gold",
+   "group": "colours",
+   "t": "دَهبي",
+   "tr": "dahabi",
+   "en": "golden",
+   "say": "DA-ha-bi",
+   "tf": "دَهبية",
+   "trf": "dahabiyya",
+   "sayf": "da-ha-BIY-ya",
+   "icon": "swatch:#d4a017",
+   "sure": true
+  },
+  {
+   "id": "one",
+   "group": "numbers",
+   "t": "واحِد",
+   "tr": "waahid",
+   "en": "one",
+   "say": "WAA-hid",
+   "icon": "dots:1",
+   "sure": true
+  },
+  {
+   "id": "two",
+   "group": "numbers",
+   "t": "اتنين",
+   "tr": "itneen",
+   "en": "two",
+   "say": "it-NEEN",
+   "icon": "dots:2",
+   "sure": true
+  },
+  {
+   "id": "three",
+   "group": "numbers",
+   "t": "تلاتة",
+   "tr": "talaata",
+   "en": "three",
+   "say": "ta-LAA-ta",
+   "icon": "dots:3",
+   "sure": true
+  },
+  {
+   "id": "four",
+   "group": "numbers",
+   "t": "أربعة",
+   "tr": "arba'a",
+   "en": "four",
+   "say": "AR-ba-'a",
+   "icon": "dots:4",
+   "sure": true
+  },
+  {
+   "id": "five",
+   "group": "numbers",
+   "t": "خمسة",
+   "tr": "khamsa",
+   "en": "five",
+   "say": "KHAM-sa",
+   "icon": "dots:5",
+   "sure": true
+  },
+  {
+   "id": "six",
+   "group": "numbers",
+   "t": "ستّة",
+   "tr": "sitta",
+   "en": "six",
+   "say": "SIT-ta",
+   "icon": "dots:6",
+   "sure": true
+  },
+  {
+   "id": "seven",
+   "group": "numbers",
+   "t": "سبعة",
+   "tr": "sab'a",
+   "en": "seven",
+   "say": "SAB-'a",
+   "icon": "dots:7",
+   "sure": true
+  },
+  {
+   "id": "eight",
+   "group": "numbers",
+   "t": "تمانية",
+   "tr": "tamanya",
+   "en": "eight",
+   "say": "ta-MAN-ya",
+   "icon": "dots:8",
+   "sure": true
+  },
+  {
+   "id": "nine",
+   "group": "numbers",
+   "t": "تسعة",
+   "tr": "tis'a",
+   "en": "nine",
+   "say": "TIS-'a",
+   "icon": "dots:9",
+   "sure": true
+  },
+  {
+   "id": "ten",
+   "group": "numbers",
+   "t": "عشرة",
+   "tr": "'ashara",
+   "en": "ten",
+   "say": "'A-sha-ra",
+   "icon": "dots:10",
+   "sure": true
+  },
+  {
+   "id": "head",
+   "group": "body",
+   "t": "الرّاس",
+   "tr": "ir-raas",
+   "en": "the head",
+   "say": "ir-RAAS",
+   "icon": "pic:head",
+   "sure": true
+  },
+  {
+   "id": "eyes",
+   "group": "body",
+   "t": "العِينين",
+   "tr": "il-'eneen",
+   "en": "the eyes",
+   "say": "il-'e-NEEN",
+   "icon": "pic:eyes",
+   "sure": true
+  },
+  {
+   "id": "ears",
+   "group": "body",
+   "t": "الوِدان",
+   "tr": "il-widaan",
+   "en": "the ears",
+   "say": "il-wi-DAAN",
+   "icon": "pic:ears",
+   "sure": true
+  },
+  {
+   "id": "nose",
+   "group": "body",
+   "t": "المَناخير",
+   "tr": "il-manakhiir",
+   "en": "the nose",
+   "say": "il-ma-na-KHIIR",
+   "icon": "pic:nose",
+   "sure": true
+  },
+  {
+   "id": "mouth",
+   "group": "body",
+   "t": "البُقّ",
+   "tr": "il-bu''",
+   "en": "the mouth",
+   "say": "il-BU'",
+   "icon": "pic:mouth",
+   "sure": true
+  },
+  {
+   "id": "legs",
+   "group": "body",
+   "t": "الرِّجلين",
+   "tr": "ir-rigleen",
+   "en": "the legs",
+   "say": "ir-rig-LEEN",
+   "icon": "pic:legs",
+   "sure": true
+  },
+  {
+   "id": "tail",
+   "group": "body",
+   "t": "الدِّيل",
+   "tr": "id-deel",
+   "en": "the tail",
+   "say": "id-DEEL",
+   "icon": "pic:tail",
+   "sure": true
+  },
+  {
+   "id": "wings",
+   "group": "body",
+   "t": "الجَناحات",
+   "tr": "ig-ganahaat",
+   "en": "the wings",
+   "say": "ig-ga-na-HAAT",
+   "icon": "pic:wings",
+   "sure": true
+  },
+  {
+   "id": "beak",
+   "group": "body",
+   "t": "المِنقار",
+   "tr": "il-min'aar",
+   "en": "the beak",
+   "say": "il-min-'AAR",
+   "icon": "pic:beak",
+   "sure": true
+  },
+  {
+   "id": "fur",
+   "group": "body",
+   "t": "الفَرو",
+   "tr": "il-farw",
+   "en": "the fur",
+   "say": "il-FARW",
+   "icon": "pic:fur",
+   "sure": true
+  },
+  {
+   "id": "tree",
+   "group": "nature",
+   "t": "الشَّجَرة",
+   "tr": "ish-shagara",
+   "en": "the tree",
+   "say": "ish-SHA-ga-ra",
+   "icon": "land:eucalypt",
+   "sure": true
+  },
+  {
+   "id": "leaf",
+   "group": "nature",
+   "t": "ورقة الشجر",
+   "tr": "wara'it ish-shagar",
+   "en": "the leaf",
+   "say": "WA-ra-'it ish-SHA-gar",
+   "icon": "pic:leaf",
+   "sure": true
+  },
+  {
+   "id": "flower",
+   "group": "nature",
+   "t": "الوَردة",
+   "tr": "il-warda",
+   "en": "the flower",
+   "say": "il-WAR-da",
+   "icon": "pic:flower",
+   "sure": true
+  },
+  {
+   "id": "forest",
+   "group": "nature",
+   "t": "الغابة",
+   "tr": "il-ghaaba",
+   "en": "the forest",
+   "say": "il-GHAA-ba",
+   "icon": "land:choco",
+   "sure": true
+  },
+  {
+   "id": "mountain",
+   "group": "nature",
+   "t": "الجَبَل",
+   "tr": "ig-gabal",
+   "en": "the mountain",
+   "say": "ig-GA-bal",
+   "icon": "land:qinling",
+   "sure": true
+  },
+  {
+   "id": "river",
+   "group": "nature",
+   "t": "النَّهر",
+   "tr": "in-nahr",
+   "en": "the river",
+   "say": "in-NAHR",
+   "icon": "land:panama",
+   "sure": true
+  },
+  {
+   "id": "sea",
+   "group": "nature",
+   "t": "البَحر",
+   "tr": "il-bahr",
+   "en": "the sea",
+   "say": "il-BAHR",
+   "icon": "land:palmyra",
+   "sure": true
+  },
+  {
+   "id": "island",
+   "group": "nature",
+   "t": "الجَزيرة",
+   "tr": "ig-geziira",
+   "en": "the island",
+   "say": "ig-ge-ZII-ra",
+   "icon": "land:escudo",
+   "sure": true
+  },
+  {
+   "id": "rock",
+   "group": "nature",
+   "t": "الصَّخرة",
+   "tr": "is-sakhra",
+   "en": "the rock",
+   "say": "is-SAKH-ra",
+   "icon": "land:antigua",
+   "sure": true
+  },
+  {
+   "id": "sky",
+   "group": "nature",
+   "t": "السَّما",
+   "tr": "is-sama",
+   "en": "the sky",
+   "say": "is-SA-ma",
+   "icon": "pic:sky",
+   "sure": true
+  },
+  {
+   "id": "hi",
+   "group": "hello",
+   "t": "أهلًا",
+   "tr": "ahlan",
+   "en": "hello",
+   "say": "AH-lan",
+   "icon": "pic:hi",
+   "sure": true
+  },
+  {
+   "id": "bye",
+   "group": "hello",
+   "t": "مع السَّلامة",
+   "tr": "ma'a s-salaama",
+   "en": "goodbye",
+   "say": "MA-'a s-sa-LAA-ma",
+   "icon": "pic:bye",
+   "sure": true
+  },
+  {
+   "id": "please",
+   "group": "hello",
+   "t": "لو سمَحت",
+   "tr": "law samaht",
+   "en": "please",
+   "say": "law sa-MAHT",
+   "tf": "لو سمَحتي",
+   "trf": "law samahti",
+   "sayf": "law sa-MAH-ti",
+   "icon": "pic:please",
+   "sure": true
+  },
+  {
+   "id": "thanks",
+   "group": "hello",
+   "t": "شُكرًا",
+   "tr": "shukran",
+   "en": "thank you",
+   "say": "SHUK-ran",
+   "icon": "pic:thanks",
+   "sure": true
+  },
+  {
+   "id": "welcome",
+   "group": "hello",
+   "t": "العَفو",
+   "tr": "il-'afw",
+   "en": "you're welcome",
+   "say": "il-'AFW",
+   "icon": "pic:welcome",
+   "sure": true
+  },
+  {
+   "id": "yes",
+   "group": "hello",
+   "t": "أيوه",
+   "tr": "aywa",
+   "en": "yes",
+   "say": "AY-wa",
+   "icon": "pic:yes",
+   "sure": true
+  },
+  {
+   "id": "no",
+   "group": "hello",
+   "t": "لأ",
+   "tr": "la'",
+   "en": "no",
+   "say": "LA'",
+   "icon": "pic:no",
+   "sure": true
+  },
+  {
+   "id": "goodmorning",
+   "group": "hello",
+   "t": "صباح الخير",
+   "tr": "sabaah il-kheer",
+   "en": "good morning",
+   "say": "sa-BAAH il-KHEER",
+   "icon": "pic:goodmorning",
+   "sure": true
+  },
+  {
+   "id": "goodnight",
+   "group": "hello",
+   "t": "تِصبَح على خير",
+   "tr": "tisbah 'ala kheer",
+   "en": "good night",
+   "say": "TIS-bah 'a-la KHEER",
+   "tf": "تِصبَحي على خير",
+   "trf": "tisbahi 'ala kheer",
+   "sayf": "tis-BA-hi 'a-la KHEER",
+   "icon": "pic:goodnight",
+   "sure": true
+  },
+  {
+   "id": "seeyou",
+   "group": "hello",
+   "t": "أشوفَك بعدين",
+   "tr": "ashuufak ba'deen",
+   "en": "see you later",
+   "say": "a-SHUU-fak ba'-DEEN",
+   "tf": "أشوفِك بعدين",
+   "trf": "ashuufik ba'deen",
+   "sayf": "a-SHUU-fik ba'-DEEN",
+   "icon": "pic:seeyou",
+   "sure": true
+  }
+ ],
+ "moods": {
+  "sunny": {
+   "t": "الجوّ مِشمِس.",
+   "tr": "Ig-gaww mishmis.",
+   "en": "It is sunny.",
+   "say": "ig-GAWW MISH-mis",
+   "sure": true
+  },
+  "clearNight": {
+   "t": "السّما صافية الليلة.",
+   "tr": "Is-sama safya il-leela.",
+   "en": "The night is clear.",
+   "say": "is-SA-ma SAF-ya il-LEE-la",
+   "sure": true
+  },
+  "cloudy": {
+   "t": "الدنيا مغيِّمة.",
+   "tr": "Id-dunya mighayyima.",
+   "en": "It is cloudy.",
+   "say": "id-DUN-ya mi-GHAY-yi-ma",
+   "sure": true
+  },
+  "foggy": {
+   "t": "فيه شَبّورة.",
+   "tr": "Fiih shabbuura.",
+   "en": "It is foggy.",
+   "say": "FIIH shab-BUU-ra",
+   "sure": true
+  },
+  "rainy": {
+   "t": "الدنيا بتمطَّر.",
+   "tr": "Id-dunya bitmattar.",
+   "en": "It is raining.",
+   "say": "id-DUN-ya bit-MAT-tar",
+   "sure": true
+  },
+  "stormy": {
+   "t": "فيه عاصفة.",
+   "tr": "Fiih 'aasifa.",
+   "en": "There is a storm.",
+   "say": "FIIH 'AA-si-fa",
+   "sure": true
+  },
+  "snowy": {
+   "t": "الدنيا بتتلِّج.",
+   "tr": "Id-dunya bittallig.",
+   "en": "It is snowing.",
+   "say": "id-DUN-ya bit-TAL-lig",
+   "sure": false
+  },
+  "windy": {
+   "t": "فيه هوا جامد.",
+   "tr": "Fiih hawa gaamid.",
+   "en": "It is windy.",
+   "say": "FIIH HA-wa GAA-mid",
+   "sure": true
+  },
+  "hot": {
+   "t": "الجوّ حَرّ.",
+   "tr": "Ig-gaww harr.",
+   "en": "It is hot.",
+   "say": "ig-GAWW HARR",
+   "sure": true
+  },
+  "cold": {
+   "t": "الجوّ برد.",
+   "tr": "Ig-gaww bard.",
+   "en": "It is cold.",
+   "say": "ig-GAWW BARD",
+   "sure": true
+  }
+ },
+ "phrases": [
+  {
+   "id": "wears",
+   "t": "على {animal} {clothes}.",
+   "tr": "'ala {animal} {clothes}.",
+   "en": "{animal} is wearing {clothes}.",
+   "sure": false
+  },
+  {
+   "id": "does",
+   "t": "{animal} {action}.",
+   "tr": "{animal} {action}.",
+   "en": "{animal} {action}.",
+   "sure": true
+  },
+  {
+   "id": "here",
+   "t": "{animal} هنا.",
+   "tr": "{animal} hina.",
+   "en": "{animal} is here.",
+   "sure": true
+  },
+  {
+   "id": "almost",
+   "t": "قرّبنا! الإجابة الصح: {word}.",
+   "tr": "'arrabna! Il-igaaba s-sahh: {word}.",
+   "en": "Almost! It is {word}.",
+   "sure": false
+  },
+  {
+   "id": "yes",
+   "t": "برافو!",
+   "tr": "Braavo!",
+   "en": "Well done!",
+   "sure": true
+  }
+ ]
+}

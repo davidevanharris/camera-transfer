@@ -2377,7 +2377,7 @@
       "L'Australia conserva una delle serie nazionali di temperatura più lunghe dell'emisfero australe. Il Bureau of Meteorology, il servizio meteorologico nazionale, ha unito le letture di molte stazioni in una serie che comincia nel 1910. Il suo rapporto sullo stato del clima del 2022 ha concluso che da allora il paese si è riscaldato di circa 1,47 gradi Celsius, e che la maggior parte del riscaldamento è avvenuta dopo il 1950. La cifra ha un margine di incertezza, perché bisogna correggere i dati per gli strumenti vecchi, le stazioni spostate e le lacune nella serie.",
       "Per i koala numeri come questi non sono astratti. I koala vivono nelle foreste di eucalipto e ricavano gran parte dell'acqua di cui hanno bisogno dalle foglie che mangiano. Nei giorni molto caldi perdono acqua più in fretta di quanto le foglie riescano a reintegrarla, e sono stati visti scendere dagli alberi per bere da ciotole e torrenti. Il caldo è solo una pressione fra tante: anche il disboscamento, le malattie, i cani e le automobili li danneggiano.",
       "L'estate 2019-2020, che gli australiani chiamano «Black Summer», l'estate nera, ha mostrato come le pressioni possano accumularsi. Il paese era reduce da una lunga siccità, e quando arrivò la stagione degli incendi le foreste, che di solito sarebbero state umide, si erano ormai seccate. Quando gli ultimi grandi incendi furono spenti, uno studio commissionato dal WWF-Australia stimò che quasi tre miliardi di animali erano stati uccisi o costretti ad abbandonare il loro habitat, tra cui più di 60.000 koala. Gli autori sottolinearono che stime di questo tipo hanno un'incertezza molto ampia.",
-      "A livello mondiale l'IUCN classifica il koala come «vulnerabile». Nel 2022 il governo australiano ha classificato «in pericolo» le popolazioni di koala del Queensland, del Nuovo Galles del Sud e del Territorio della Capitale Australiana. I koala dello stato di Victoria, come gli animali del sud dal pelo folto, non sono stati inclusi, perché si ritiene che il loro numero sia più stabile.",
+      "A livello mondiale l'IUCN classifica il koala come «vulnerabile». Nel 2022 il governo australiano ha classificato «in pericolo» le popolazioni di koala del Queensland, del Nuovo Galles del Sud e del Territorio della Capitale Australiana. I koala dello stato di Victoria, cioè gli animali del sud dal pelo più folto, non sono stati inclusi, perché si ritiene che il loro numero sia più stabile.",
       "Che aspetto avrà la serie alla fine del secolo? Nessuno può leggerlo in anticipo, ma le proiezioni indicano che entro il 2050 l'Australia avrà vissuto molti più giorni torridi che nel Novecento. I gruppi per la conservazione sperano che, per allora, avranno ripiantato abbastanza foresta da offrire ai koala case più fresche e meglio collegate. Il WWF-Australia, per esempio, si è dato l'obiettivo di raddoppiare il numero di koala nell'Australia orientale entro il 2050."
      ],
      "gloss": [
@@ -2412,8 +2412,8 @@
        "en": "had just come through"
       },
       {
-       "a": "dal pelo folto",
-       "en": "thick-furred"
+       "a": "dal pelo più folto",
+       "en": "with thicker fur"
       },
       {
        "a": "torridi",
@@ -2787,7 +2787,7 @@
        "id": "q2",
        "type": "choice",
        "q": {
-        "en": "Why does Maya say their record is 'mostly noise'?",
+        "en": "Why does Marta say their record is 'mostly noise'?",
         "t": "Perché Marta dice che i loro dati sono «soprattutto rumore»?"
        },
        "options": [
@@ -2802,7 +2802,7 @@
        "id": "q3",
        "type": "truefalse",
        "q": {
-        "en": "Maya thinks missing months should be filled in quietly with guesses.",
+        "en": "Marta thinks missing months should be filled in quietly with guesses.",
         "t": "Marta pensa che i mesi mancanti vadano riempiti di nascosto con delle ipotesi."
        },
        "answer": false,
@@ -3489,8 +3489,8 @@
       ]
      },
      "model": {
-      "t": "La tabella mostra quanta pioggia è caduta ogni anno in una stazione di collina dal 2019 al 2023, rispetto alla media a lungo termine di 900 millimetri. Nel 2019 la stazione ha registrato solo 640 millimetri: è stato l'anno più secco della tabella, all'incirca il 30% sotto la media. Poi la pioggia è salita bruscamente. Nel 2020 è arrivata a 910 millimetri, appena sopra la media, e nel 2021 ha raggiunto il picco con 1.020 millimetri. Nel 2022 si è stabilizzata su una cifra quasi uguale, 1.010 millimetri. L'anno seguente il totale è sceso di nuovo, a 780 millimetri, circa il 13% sotto la media. Nel complesso, tre anni su cinque si sono allontanati dalla media di più di un decimo, il che fa pensare che la pioggia in questa stazione vari molto da un anno all'altro. La tabella, però, non può dirci se il clima locale stia cambiando. Cinque anni sono un periodo troppo breve: le normali climatologiche si calcolano su trent'anni, e una serie di anni piovosi o secchi può essere semplice variabilità naturale. Dovremmo anche sapere se il pluviometro è stato spostato o si è bloccato, perché lacune e guasti possono far sembrare un anno più secco di quanto sia stato davvero.",
-      "en": "The table shows how much rain fell at a hill station in each year from 2019 to 2023, compared with the long-term average of 900 millimeters. In 2019 the station recorded only 640 millimeters, which was the driest year in the table and roughly 30 percent below the average. Rainfall then rose sharply. It climbed to 910 millimeters in 2020, just above the average, and peaked in 2021 at 1,020 millimeters. In 2022 it leveled off at almost the same figure, 1,010 millimeters. The following year it fell again, to 780 millimeters, about 13 percent below the average. Overall, three of the five years were drier or wetter than the average by more than a tenth, which suggests that rainfall at this station varies a great deal from year to year. However, the table cannot tell us whether the local climate is changing. Five years is far too short a period: climate normals are calculated over thirty years, and a run of wet or dry years can simply be natural variability. We would also need to know whether the gauge was moved or blocked at any point, since gaps and faults can make a year look drier than it really was."
+      "t": "La tabella mostra quanta pioggia è caduta ogni anno in una stazione di collina dal 2019 al 2023, rispetto alla media a lungo termine di 900 millimetri. Nel 2019 la stazione ha registrato solo 640 millimetri: è stato l'anno più secco della tabella, all'incirca il 30% sotto la media. Poi la pioggia è salita bruscamente. Nel 2020 è arrivata a 910 millimetri, appena sopra la media, e nel 2021 ha raggiunto il picco con 1.020 millimetri. Nel 2022 si è stabilizzata su una cifra quasi uguale, 1.010 millimetri. L'anno seguente il totale è sceso di nuovo, a 780 millimetri, circa il 13% sotto la media. Nel complesso, quattro anni su cinque si sono allontanati dalla media di più di un decimo, il che fa pensare che la pioggia in questa stazione vari molto da un anno all'altro. La tabella, però, non può dirci se il clima locale stia cambiando. Cinque anni sono un periodo troppo breve: le normali climatologiche si calcolano su trent'anni, e una serie di anni piovosi o secchi può essere semplice variabilità naturale. Dovremmo anche sapere se il pluviometro è stato spostato o si è bloccato, perché lacune e guasti possono far sembrare un anno più secco di quanto sia stato davvero.",
+      "en": "The table shows how much rain fell at a hill station in each year from 2019 to 2023, compared with the long-term average of 900 millimeters. In 2019 the station recorded only 640 millimeters, which was the driest year in the table and roughly 30 percent below the average. Rainfall then rose sharply. It climbed to 910 millimeters in 2020, just above the average, and peaked in 2021 at 1,020 millimeters. In 2022 it leveled off at almost the same figure, 1,010 millimeters. The following year it fell again, to 780 millimeters, about 13 percent below the average. Overall, four of the five years were drier or wetter than the average by more than a tenth, which suggests that rainfall at this station varies a great deal from year to year. However, the table cannot tell us whether the local climate is changing. Five years is far too short a period: climate normals are calculated over thirty years, and a run of wet or dry years can simply be natural variability. We would also need to know whether the gauge was moved or blocked at any point, since gaps and faults can make a year look drier than it really was."
      }
     },
     {
@@ -8512,7 +8512,7 @@
        "id": "q3",
        "type": "truefalse",
        "q": {
-        "en": "Ana thinks the swabs from last spring prove the fungus is gone.",
+        "en": "Anna thinks the swabs from last spring prove the fungus is gone.",
         "t": "Anna pensa che i tamponi della primavera scorsa dimostrino che il fungo è scomparso."
        },
        "answer": false,
@@ -8522,7 +8522,7 @@
        "id": "q4",
        "type": "choice",
        "q": {
-        "en": "What does Leo advise Ana to do at the meeting?",
+        "en": "What does Leo advise Anna to do at the meeting?",
         "t": "Che cosa consiglia Leo ad Anna per la riunione?"
        },
        "options": [
@@ -8698,8 +8698,7 @@
      "en": "It must have moved while I was checking the others.",
      "answers": [
       [
-       "Deve",
-       "Dev'"
+       "Deve"
       ]
      ],
      "g": "g5.mood.full"
@@ -8796,7 +8795,7 @@
     {
      "type": "cloze",
      "id": "l5u03-d10",
-     "t": "Suggerivo che ogni programma ___ un piano di rilascio.",
+     "t": "Ho suggerito che ogni programma ___ un piano di rilascio.",
      "en": "I suggested that every program publish a release plan.",
      "answers": [
       [
@@ -11516,7 +11515,7 @@
       "Ogni volta che si annuncia un nuovo parco, le fotografie mostrano panda, cascate e funzionari sorridenti. Raramente mostrano il conto. Eppure ogni area protetta va pagata, anno dopo anno, e la domanda su chi paga è strettamente legata alla domanda su chi ne trae vantaggio.",
       "La risposta più comune è che dovrebbe pagare lo stato, perché la natura è un bene pubblico. L'acqua pulita, un clima stabile e le specie selvatiche avvantaggiano tutti, anche chi non visiterà mai un parco. Questa posizione ha molti argomenti a favore. Se i parchi fossero finanziati solo con i biglietti, verrebbero protetti i luoghi più popolari, mentre quelli remoti e poco spettacolari verrebbero trascurati, anche se per la fauna potrebbero contare di più.",
       "Ma il denaro pubblico non è mai garantito. Quando i tempi sono duri i bilanci vengono tagliati, e i guardaparco sono spesso i primi a essere licenziati. Per questo molti parchi fanno pagare anche i visitatori, accettano donazioni o vendono permessi. Queste entrate sono utili, ma comportano rischi. Un parco che dipende dai turisti può essere tentato di costruire strade e alberghi che danneggiano proprio ciò che la gente è venuta a vedere.",
-      "C'è un terzo gruppo la cui voce spesso manca: le persone che vivono dentro e intorno alle aree protette. A loro si chiede spesso di rinunciare a qualcosa, come i terreni da pascolo, la legna da ardere o la caccia, perché il parco possa esistere. Secondo me non dovrebbe essere chiesto loro di sostenere un costo pagato a beneficio di persone lontane. Dove i residenti vengono assunti come guardaparco e guide, e dove una parte degli incassi viene condivisa con i villaggi, i parchi tendono a essere sostenuti meglio.",
+      "C'è un terzo gruppo la cui voce spesso manca: le persone che vivono dentro e intorno alle aree protette. A loro si chiede spesso di rinunciare a qualcosa, come i terreni da pascolo, la legna da ardere o la caccia, perché il parco possa esistere. Secondo me non dovrebbe essere chiesto loro di sostenere da soli un costo che va a beneficio di persone lontane. Dove i residenti vengono assunti come guardaparco e guide, e dove una parte degli incassi viene condivisa con i villaggi, i parchi tendono a essere sostenuti meglio.",
       "Allora, chi dovrebbe pagare? La mia risposta è: tutti, in proporzione a ciò che ne ricavano. I governi per il bene pubblico, i visitatori per il loro svago, le aziende per l'acqua e il suolo che usano. E chi vive più vicino dovrebbe essere pagato, non dover pagare."
      ],
      "gloss": [
@@ -15089,7 +15088,7 @@
      "pairs": [
       [
        "sovrastimare",
-       "sottovalutare"
+       "sottostimare"
       ],
       [
        "disidratato",
@@ -19816,7 +19815,7 @@
       "t": "Come il mondo usa le sue terre"
      },
      "body": [
-      "Se potessimo guardare dall'alto tutte le terre emerse, che cosa vedremmo? Circa un decimo è coperto da ghiacciai e un altro quinto o poco più è terra arida: deserti, saline, roccia nuda e spiagge. Il resto, che i geografi chiamano terra abitabile, è il luogo in cui si svolgono quasi tutte le attività umane e gran parte della vita sulla terraferma. Secondo stime basate sui dati dell'Organizzazione delle Nazioni Unite per l'alimentazione e l'agricoltura (FAO), circa la metà di questa terra abitabile è oggi destinata all'agricoltura. Le foreste ne coprono poco più di un terzo, e arbusteti e praterie occupano quasi tutto il resto.",
+      "Se potessimo guardare dall'alto tutte le terre emerse, che cosa vedremmo? Circa un decimo è coperto da ghiacciai e quasi un altro quinto è terra arida: deserti, saline, roccia nuda e spiagge. Il resto, che i geografi chiamano terra abitabile, è il luogo in cui si svolgono quasi tutte le attività umane e gran parte della vita sulla terraferma. Secondo stime basate sui dati dell'Organizzazione delle Nazioni Unite per l'alimentazione e l'agricoltura (FAO), circa la metà di questa terra abitabile è oggi destinata all'agricoltura. Le foreste ne coprono poco più di un terzo, e arbusteti e praterie occupano quasi tutto il resto.",
       "La suddivisione dei terreni agricoli è sorprendente. La parte maggiore, circa tre quarti secondo la maggior parte delle stime, serve al bestiame: pascoli e campi per coltivare mangime. Eppure carne e latticini forniscono meno di un quinto delle calorie consumate nel mondo. La produzione di colture destinate direttamente all'alimentazione umana occupa molta meno terra della produzione di cibo animale, anche se i pascoli sono spesso troppo aridi o ripidi per essere coltivati in ogni caso.",
       "Le città, al contrario, occupano solo una piccola quota della terra abitabile, di solito stimata intorno all'1%. La loro influenza, però, va ben oltre i loro confini. La crescita della popolazione urbana fa aumentare la domanda di cibo, acqua, legname ed energia proveniente da regioni lontane. Nel 2018, secondo le Nazioni Unite, il 55% della popolazione mondiale viveva in aree urbane, e si prevedeva che questa quota salisse al 68% entro il 2050.",
       "Questi dati contano per la conservazione, perché l'espansione dei terreni agricoli è stata il principale fattore di perdita di habitat nel mondo. La conversione di foreste e praterie in campi e pascoli ha distrutto le case di innumerevoli specie. Allo stesso tempo, l'intensificazione dell'agricoltura, cioè l'aumento delle rese sulla stessa terra, in alcuni luoghi ha ridotto la pressione a disboscare. Se nel complesso l'intensificazione aiuti o danneggi la fauna è oggetto di un acceso dibattito, e la risposta sembra dipendere dalle condizioni locali.",
@@ -23439,8 +23438,7 @@
      "en": "It took a long time to get people to call the team.",
      "answers": [
       [
-       "a chiamare",
-       "a provare"
+       "a chiamare"
       ]
      ],
      "g": "g5.core-system-2"
@@ -23969,34 +23967,34 @@
        "t": "Ho mantenuto tutti i fatti nell'ordine giusto."
       },
       {
-       "en": "I used at least five phrasal verbs.",
+       "en": "I used at least two periphrases (stare per, finire per, continuare a ...).",
        "t": "Ho usato almeno due perifrasi (stare per, finire per, continuare a ...)."
       },
       {
-       "en": "I used at least two causatives (make, let, have, get).",
+       "en": "I used at least two constructions with 'fare' or 'lasciare' + infinitive.",
        "t": "Ho usato almeno due costruzioni con «fare» o «lasciare» + infinito."
       },
       {
-       "en": "I added some detail to make the story vivid.",
+       "en": "I used at least one pronominal verb (andarsene, farcela ...).",
        "t": "Ho usato almeno un verbo pronominale (andarsene, farcela ...)."
       },
       {
-       "en": "I kept the tone informal and natural.",
+       "en": "I added some detail to make the story vivid.",
        "t": "Ho aggiunto qualche dettaglio per rendere la storia viva."
       }
      ],
      "useful": [
       {
        "t": "si imbatté in",
-       "en": "found out"
-      },
-      {
-       "t": "stava per",
        "en": "came across"
       },
       {
+       "t": "stava per",
+       "en": "was about to"
+      },
+      {
        "t": "fece venire",
-       "en": "called up"
+       "en": "had (someone) come"
       },
       {
        "t": "si presentarono",
@@ -24004,19 +24002,19 @@
       },
       {
        "t": "lo lasciarono calmare",
-       "en": "took it away"
+       "en": "they let it calm down"
       },
       {
        "t": "se ne andarono",
-       "en": "got them to"
+       "en": "they went away"
       },
       {
        "t": "finì per",
-       "en": "let it go"
+       "en": "ended up"
       },
       {
        "t": "convincere la gente a",
-       "en": "put up with"
+       "en": "get people to"
       }
      ],
      "look": {
@@ -24041,7 +24039,7 @@
      "id": "l5u08-w2",
      "kind": "email",
      "prompt": {
-      "en": "Write an informal email of 180 to 220 words to a friend about a day out in a forest or park where you saw (or nearly saw) a wild animal. Use at least six phrasal verbs.",
+      "en": "Write an informal email of 180 to 220 words to a friend about a day out in a forest or park where you saw (or nearly saw) a wild animal. Use at least two periphrases, one construction with 'fare' or 'lasciare' + infinitive and one pronominal verb.",
       "t": "Scrivi un'email informale di 180-220 parole a un amico su una giornata in una foresta o in un parco in cui hai visto (o quasi visto) un animale selvatico. Usa almeno due perifrasi, una costruzione con «fare» o «lasciare» + infinito e un verbo pronominale."
      },
      "words": [
@@ -24058,7 +24056,7 @@
        "t": "Ho raccontato i fatti in ordine."
       },
       {
-       "en": "I used at least six phrasal verbs.",
+       "en": "I used at least two periphrases.",
        "t": "Ho usato almeno due perifrasi."
       },
       {
@@ -25877,7 +25875,7 @@
       "È facile amare un luogo selvaggio fino a distruggerlo. La spiaggia di Maya Bay, su una piccola isola della Thailandia meridionale, divenne famosa in tutto il mondo dopo essere comparsa in un film nel 2000. Negli anni successivi arrivavano in barca migliaia di visitatori al giorno. Le barche gettavano l'ancora sopra i coralli e la folla calpestava la riva. Nel 2018 i danni erano così gravi che le autorità chiusero completamente la baia. Solo nel 2022 è stata riaperta, con un limite al numero di visitatori, il divieto di fare il bagno nella baia e il divieto per le barche di approdare sulla spiaggia.",
       "Quello che la storia di Maya Bay dimostra è che il turismo non porta solo soldi; porta anche pressione, e quella pressione si concentra proprio nei luoghi più fragili. Una scogliera corallina o una piccola isola non possono sopportare visitatori senza limiti. Per di più, spesso i soldi non vengono spesi dove si fanno i danni. Gran parte di ciò che pagano i turisti va a compagnie aeree, catene alberghiere e operatori turistici con sede lontano.",
       "C'è anche un danno più silenzioso. I turisti vogliono souvenir, e alcuni souvenir sono fatti con animali selvatici. Il pipistrello dipinto, un minuscolo pipistrello dal pelo arancione acceso e dalle ali nere e arancioni, vive in gran parte dell'Asia meridionale e sud-orientale. È classificato come «quasi minacciato», e i ricercatori hanno segnalato che viene catturato per essere venduto incorniciato come decorazione, anche attraverso negozi online. Non solo questo commercio toglie pipistrelli alla natura, ma insegna anche a chi compra che gli animali selvatici sono cose da possedere più che da proteggere.",
-      "I sostenitori del turismo dicono che la risposta è una gestione migliore, e in una certa misura hanno ragione. Ciononostante, la gestione arriva spesso troppo tardi, quando i coralli sono già morti. Non dovremmo mai dover chiudere una spiaggia per quattro anni per scoprire che ha un limite.",
+      "I sostenitori del turismo dicono che la risposta è una gestione migliore, e in una certa misura hanno ragione. Ciononostante, la gestione arriva spesso troppo tardi, quando i coralli sono già morti. Non dovremmo mai dover chiudere una spiaggia per quasi quattro anni per scoprire che ha un limite.",
       "Non chiedo alle persone di smettere di viaggiare. Chiedo loro di viaggiare come se il luogo contasse più della fotografia: di andare dove i numeri sono limitati, di non comprare niente che sia fatto con animali selvatici e di accettare che alcuni luoghi è meglio lasciarli in pace."
      ],
      "gloss": [
@@ -26339,11 +26337,12 @@
     {
      "type": "cloze",
      "id": "l5u09-d8",
-     "t": "Da un lato il turismo crea lavoro; ___ altro, porta folle.",
+     "t": "Da un lato il turismo crea lavoro; ___, porta folle.",
      "en": "On the one hand, tourism creates jobs; on the other, it brings crowds.",
      "answers": [
       [
-       "dall'"
+       "dall'altro",
+       "dall'altro lato"
       ]
      ],
      "g": "g5.connectors.argument"
@@ -29764,11 +29763,11 @@
      ],
      "checklist": [
       {
-       "en": "My message is clearly informal: contractions, everyday words, a friendly opening and closing.",
+       "en": "My message is clearly informal: tu, everyday words, a friendly opening and closing.",
        "t": "Il messaggio è chiaramente informale: tu, parole quotidiane, saluti amichevoli all'inizio e alla fine."
       },
       {
-       "en": "My letter is clearly formal: no contractions, a formal greeting and closing, a first sentence that states the purpose.",
+       "en": "My letter is clearly formal: Lei, a formal greeting, a subject line, a first sentence that states the purpose, a formal closing.",
        "t": "La lettera è chiaramente formale: Lei, intestazione, oggetto, prima frase che dichiara lo scopo, chiusa formale."
       },
       {

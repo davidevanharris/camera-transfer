@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "code": "bn",
+  "praise": [
+    { "t": "দারুণ!", "tr": "Darun!", "en": "Great!", "say": "DA-run" },
+    { "t": "খুব ভালো!", "tr": "Khub bhalo!", "en": "Well done!", "say": "KHUB BHA-lo" },
+    { "t": "তুমি মন দিয়ে শুনেছ!", "tr": "Tumi mon diye shunechho!", "en": "You listened carefully!", "say": "TU-mi MON DI-ye SHU-nech-chho" },
+    { "t": "ভালো চেষ্টা করেছ!", "tr": "Bhalo cheshta korechho!", "en": "Good try!", "say": "BHA-lo CHESH-ta KO-rech-chho" }
+  ],
+  "prompts": {
+    "listen": { "t": "শোনো।", "tr": "Shono.", "en": "Listen.", "say": "SHO-no" },
+    "yourTurn": { "t": "এবার তোমার পালা!", "tr": "Ebar tomar pala!", "en": "Your turn!", "say": "E-bar TO-mar PA-la" },
+    "again": { "t": "আবার।", "tr": "Abar.", "en": "Again.", "say": "A-bar" },
+    "slowly": { "t": "আস্তে আস্তে।", "tr": "Aste aste.", "en": "Slowly.", "say": "AS-te AS-te" },
+    "whatIsIt": { "t": "এটা কী?", "tr": "Eta ki?", "en": "What is it?", "say": "E-ta KI" },
+    "whereIs": { "t": "{word} কোথায়?", "tr": "{word} kothay?", "en": "Where is {word}?" },
+    "isIt": { "t": "এটা কি {word}?", "tr": "Eta ki {word}?", "en": "Is it {word}?" },
+    "yes": { "t": "হ্যাঁ।", "tr": "Hyan.", "en": "Yes.", "say": "HYAN" },
+    "no": { "t": "না।", "tr": "Na.", "en": "No.", "say": "NA" },
+    "and": { "t": "আর", "tr": "ar", "en": "and", "say": "AR" },
+    "today": { "t": "আজ", "tr": "aj", "en": "today", "say": "AJ" },
+    "howAreYou": { "t": "কেমন আছ?", "tr": "Kemon achho?", "en": "How are you?", "say": "KE-mon A-chho" },
+    "imFine": { "t": "ভালো আছি, ধন্যবাদ।", "tr": "Bhalo achhi, dhonnobad.", "en": "I'm fine, thank you.", "say": "BHA-lo A-chhi, DHON-no-bad" },
+    "whatsYourName": { "t": "তোমার নাম কী?", "tr": "Tomar nam ki?", "en": "What is your name?", "say": "TO-mar NAM KI" },
+    "myNameIs": { "t": "আমার নাম {name}।", "tr": "Amar nam {name}.", "en": "My name is {name}." }
+  },
+  "commands": [
+    { "id": "jump", "t": "লাফ দাও!", "tr": "Laf dao!", "en": "Jump!", "say": "LAF DAO", "word": "w:hops" },
+    { "id": "walk", "t": "হাঁটো!", "tr": "Hanto!", "en": "Walk!", "say": "HAN-to", "word": "w:walks" },
+    { "id": "sleep", "t": "ঘুমাও!", "tr": "Ghumao!", "en": "Sleep!", "say": "GHU-mao", "word": "w:sleeps" },
+    { "id": "wave", "t": "হাত নাড়ো!", "tr": "Hat naro!", "en": "Wave!", "say": "HAT NA-ro", "word": null },
+    { "id": "clap", "t": "হাততালি দাও!", "tr": "Hattali dao!", "en": "Clap your hands!", "say": "HAT-ta-li DAO", "word": null },
+    { "id": "touchHead", "t": "মাথায় হাত দাও!", "tr": "Mathay hat dao!", "en": "Touch your head!", "say": "MA-thay HAT DAO", "word": "w:head" },
+    { "id": "touchNose", "t": "নাকে হাত দাও!", "tr": "Nake hat dao!", "en": "Touch your nose!", "say": "NA-ke HAT DAO", "word": "w:nose" },
+    { "id": "spin", "t": "ঘুরপাক খাও!", "tr": "Ghurpak khao!", "en": "Spin around!", "say": "GHUR-pak KHAO", "word": null }
+  ],
+  "sounds": [
+    { "id": "aa", "letters": "আ", "like": "a in father (written a). After another letter the same sound is the sign া, as in মাথা (matha)", "words": ["w:sky", "w:eight", "w:seeyou"] },
+    { "id": "e", "letters": "এ", "like": "e in bed (written e). After another letter it is the sign ে, which is written in front of that letter although it is said after it, as in মেঘ (megh)", "words": ["w:one", "w:slithers"] },
+    { "id": "u", "letters": "উ", "like": "oo in book (written u). After another letter it is the sign ু, as in জুতা (juta)", "words": ["w:winterhat", "w:flies", "w:climbs"] },
+    { "id": "sh", "letters": "শ ষ স", "like": "sh in ship: three letters, one sound (written sh). স is s as in sun only in a few words, mostly before t, as in আস্তে (aste)", "words": ["w:ten", "w:rain", "w:white"] },
+    { "id": "chchh", "letters": "চ ছ", "like": "ch in chin (written ch). ছ is the same ch with a strong puff of breath (written chh)", "words": ["w:moon", "w:six", "w:tree"] },
+    { "id": "breathy", "letters": "খ ঘ থ ধ ভ", "like": "k, g, t, d and b with a puff of breath straight after (written kh, gh, th, dh, bh). খ is not the throaty ch of Scottish loch", "words": ["w:eyes", "w:cloud", "w:head", "w:rainbow", "w:goodmorning"] },
+    { "id": "curled", "letters": "ট ঠ ড", "like": "t and d said with the tip of the tongue curled back to the roof of the mouth; ঠ is the curled t with a puff of breath (th)", "words": ["w:sunhat", "w:coldness", "w:wings"] },
+    { "id": "softt", "letters": "ত দ", "like": "t and d said with the tongue touching the back of the top teeth, softer than English t and d", "words": ["w:three", "w:star", "w:ten"] },
+    { "id": "flap", "letters": "ড়", "like": "a quick r: the tongue curls back and flicks forward once (written r). It is ড with a dot under it", "words": ["w:storm", "w:mountain", "w:flies"] },
+    { "id": "b", "letters": "ব", "like": "b in bat: Bengali has no v sound, so ব is always b", "words": ["w:wind", "w:forest", "w:brown"] }
+  ],
+  "chant": [
+    { "t": "এক, দুই, তিন, আবার লাফ দাও!", "tr": "Ek, dui, tin, abar laf dao!", "en": "One, two, three, jump again!", "say": "EK, DU-i, TIN, A-bar LAF DAO" },
+    { "t": "চার, পাঁচ, ছয়, ব্যাঙ লাফাচ্ছে।", "tr": "Char, panch, chhoy, byang lafachchhe.", "en": "Four, five, six, the frog hops.", "say": "CHAR, PANCH, CHHOY, BYANG LA-fach-chhe" },
+    { "t": "সাত, আট, নয়, সূর্য উঠেছে।", "tr": "Shat, at, noy, shurjo uthechhe.", "en": "Seven, eight, nine, the sun is here.", "say": "SHAT, AT, NOY, SHUR-jo U-the-chhe" },
+    { "t": "দশ! টাটা, আবার দেখা হবে!", "tr": "Dosh! Tata, abar dekha hobe!", "en": "Ten! Goodbye, see you soon!", "say": "DOSH! TA-ta, A-bar DE-kha HO-be" }
+  ],
+  "noAction": [],
+  "stories": [
+    {
+      "id": "rainyday",
+      "title": { "t": "বৃষ্টির দিন", "tr": "Brishtir din", "en": "A rainy day", "say": "BRISH-tir DIN" },
+      "pages": [
+        { "t": "হ্যালো! আমি ছোট্ট ব্যাঙ।", "tr": "Hyalo! Ami chhotto byang.", "en": "Hello! I am a little frog.", "say": "HYA-lo! A-mi CHHOT-to BYANG", "picture": "animal:glass-manduriacu", "words": ["w:hi"] },
+        { "t": "বৃষ্টি পড়ছে।", "tr": "Brishti porchhe.", "en": "It is raining.", "say": "BRISH-ti POR-chhe", "picture": "wx:rain", "words": ["w:rain"] },
+        { "t": "ব্যাঙের মাথায় পাতার ছাতা।", "tr": "Byanger mathay patar chhata.", "en": "The frog has a leaf umbrella over its head.", "say": "BYAN-ger MA-thay PA-tar CHHA-ta", "picture": "animal:glass-manduriacu:7", "words": ["w:leafumbrella", "w:head"] },
+        { "t": "ব্যাঙ লাফাচ্ছে। এক, দুই, তিন!", "tr": "Byang lafachchhe. Ek, dui, tin!", "en": "The frog hops. One, two, three!", "say": "BYANG LA-fach-chhe. EK, DU-i, TIN", "picture": "animal:glass-manduriacu:1", "words": ["w:hops", "w:one", "w:two", "w:three"] },
+        { "t": "ওই দেখো, সূর্য! আর রংধনু!", "tr": "Oi dekho, shurjo! Ar rongdhonu!", "en": "Look, the sun! And the rainbow!", "say": "OI DE-kho, SHUR-jo! AR RONG-dho-nu", "picture": "wx:rainbow", "words": ["w:sun", "w:rainbow"] },
+        { "t": "টাটা, ব্যাঙ! আবার দেখা হবে!", "tr": "Tata, byang! Abar dekha hobe!", "en": "Goodbye, frog! See you later!", "say": "TA-ta, BYANG! A-bar DE-kha HO-be", "picture": "animal:glass-manduriacu", "words": ["w:bye", "w:seeyou"] }
+      ]
+    }
+  ]
+}

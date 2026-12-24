@@ -2562,7 +2562,7 @@
      },
      "explain": {
       "en": "Every Spanish noun is masculine or feminine, and the words around it (articles, adjectives) match it. Most nouns in -o are masculine (el libro) and most in -a are feminine (la casa), but learn each noun with its article: el día, el mapa and el idioma are masculine; la mano and la foto are feminine. Nouns in -ción, -sión, -dad and -tud are feminine. Some nouns for people change the ending (el maestro, la maestra); others only change the article (el guía, la guía; el estudiante, la estudiante). The articles are el, la, los, las ('the') and un, una, unos, unas ('a', 'some'). Plural: add -s after a vowel (casa, casas) and -es after a consonant (ciudad, ciudades); z becomes c (luz, luces), and an accent on the last syllable is dropped (estación, estaciones). A feminine noun that begins with a stressed a- takes el in the singular, but stays feminine: el agua fría, las aguas. Spanish leaves out un / una before a job after ser: Mi papá es guía.",
-      "t": "Todos los sustantivos son masculinos o femeninos, y las palabras que los acompañan (artículos, adjetivos) concuerdan con ellos. Casi todos los sustantivos en -o son masculinos (el libro) y casi todos los terminados en -a son femeninos (la casa), pero conviene aprender cada sustantivo con su artículo: el día, el mapa y el idioma son masculinos; la mano y la foto son femeninos. Los sustantivos en -ción, -sión, -dad y -tud son femeninos. Algunos nombres de personas cambian la terminación (el maestro, la maestra); otros solo cambian el artículo (el guía, la guía). Los artículos son el, la, los, las y un, una, unos, unas. El plural se forma con -s después de vocal (casas) y con -es después de consonante (ciudades); la z cambia a c (luces) y el acento de la última sílaba desaparece (estaciones). Un sustantivo femenino que empieza con a- tónica lleva el en singular: el agua fría, las aguas. Con ser y una profesión no usamos un / una: Mi papá es guía."
+      "t": "Todos los sustantivos son masculinos o femeninos, y las palabras que los acompañan (artículos, adjetivos) concuerdan con ellos. Casi todos los sustantivos en -o son masculinos (el libro) y casi todos los terminados en -a son femeninos (la casa), pero conviene aprender cada sustantivo con su artículo: el día, el mapa y el idioma son masculinos; la mano y la foto son femeninos. Los sustantivos en -ción, -sión, -dad y -tud son femeninos. Algunos nombres de personas cambian la terminación (el maestro, la maestra); otros solo cambian el artículo (el guía, la guía). Los artículos son el, la, los, las y un, una, unos, unas. El plural se forma con -s después de vocal (casas) y con -es después de consonante (ciudades); la z cambia a c (luces) y la tilde de la última sílaba desaparece (estaciones). Un sustantivo femenino que empieza con a- tónica lleva el en singular: el agua fría, las aguas. Con ser y una profesión no usamos un / una: Mi papá es guía."
      },
      "notes": {
       "es": "Masculine and feminine; plurals in -s and -es (z > c, loss of the written accent: estación > estaciones); el/la/los/las, un/una/unos/unas; 'el agua' (a feminine noun with el because of the stressed a-); no article before a job after ser."
@@ -12776,7 +12776,7 @@
       },
       {
        "a": "Caminaron",
-       "en": "they walked"
+       "en": "you (all) walked"
       },
       {
        "a": "tocamos",
@@ -14880,7 +14880,7 @@
        "id": "q1",
        "type": "choice",
        "q": {
-        "en": "What did Ella visit last week?",
+        "en": "What did Elena visit last week?",
         "t": "¿Qué visitó Elena la semana pasada?"
        },
        "options": [
@@ -14895,7 +14895,7 @@
        "id": "q2",
        "type": "truefalse",
        "q": {
-        "en": "Ella wants Grandma to come in the spring.",
+        "en": "Elena wants Grandma to come in the spring.",
         "t": "Elena invita a su abuela a venir en la primavera."
        },
        "answer": true,
@@ -16556,7 +16556,7 @@
        "id": "q1",
        "type": "choice",
        "q": {
-        "en": "How many mangoes does Noah buy?",
+        "en": "How many mangoes does Nicolás buy?",
         "t": "¿Cuántos mangos compra Nicolás?"
        },
        "options": [
@@ -16571,7 +16571,7 @@
        "id": "q2",
        "type": "truefalse",
        "q": {
-        "en": "Noah buys bananas.",
+        "en": "Nicolás buys bananas.",
         "t": "Nicolás compra bananos."
        },
        "answer": false,
@@ -17687,8 +17687,8 @@
       "t": "Comparar: más ... que, tan ... como, el más ..."
      },
      "explain": {
-      "en": "To compare two things, Spanish puts más (more) or menos (less) before the adjective and que (than) after it: El panda gigante es más grande que el panda rojo. For 'as ... as' use tan + adjective + como: El panda rojo es tan pesado como un gato. The superlative ('the biggest') is el / la / los / las + más + adjective, and 'in' after it is de: el animal más rápido de la Tierra. Note that the noun usually comes between the article and más. The adjective still agrees with the noun: la ballena más grande, los caracoles más lentos. Four common comparatives are irregular: bueno → mejor, malo → peor, grande → mayor (for age or importance; for size más grande is normal), pequeño → menor (for age; for size más pequeño). With numbers, 'more than' is más de: pesa más de cien kilos. Mucho makes the comparison stronger: mucho más grande. The ending -ísimo means 'very, very': rapidísimo, grandísimo.",
-      "t": "Para comparar dos cosas, se pone más o menos delante del adjetivo y que después: El panda gigante es más grande que el panda rojo. Para la igualdad se usa tan + adjetivo + como: El panda rojo es tan pesado como un gato. El superlativo es el / la / los / las + más + adjetivo, y después se usa de: el animal más rápido de la Tierra. El sustantivo va normalmente entre el artículo y más. El adjetivo concuerda con el sustantivo: la ballena más grande, los caracoles más lentos. Cuatro comparativos son irregulares: bueno → mejor, malo → peor, grande → mayor (para la edad o la importancia; para el tamaño se dice más grande), pequeño → menor (para la edad; para el tamaño, más pequeño). Con números se dice más de: pesa más de cien kilos. Mucho refuerza la comparación: mucho más grande. La terminación -ísimo significa 'muy, muy': rapidísimo, grandísimo."
+      "en": "To compare two things, Spanish puts más (more) or menos (less) before the adjective and que (than) after it: El panda gigante es más grande que el panda rojo. For 'as ... as' use tan + adjective + como: El panda rojo es tan pesado como un gato. The superlative ('the biggest') is el / la / los / las + más + adjective, and 'in' after it is de: el animal más grande del mundo. Note that the noun usually comes between the article and más. The adjective still agrees with the noun: la ballena más grande, los caracoles más lentos. Four common comparatives are irregular: bueno → mejor, malo → peor, grande → mayor (for age or importance; for size más grande is normal), pequeño → menor (for age; for size más pequeño). With numbers, 'more than' is más de: pesa más de cien kilos. Mucho makes the comparison stronger: mucho más grande. The ending -ísimo means 'very, very': rapidísimo, grandísimo.",
+      "t": "Para comparar dos cosas, se pone más o menos delante del adjetivo y que después: El panda gigante es más grande que el panda rojo. Para la igualdad se usa tan + adjetivo + como: El panda rojo es tan pesado como un gato. El superlativo es el / la / los / las + más + adjetivo, y después se usa de: el animal más grande del mundo. El sustantivo va normalmente entre el artículo y más. El adjetivo concuerda con el sustantivo: la ballena más grande, los caracoles más lentos. Cuatro comparativos son irregulares: bueno → mejor, malo → peor, grande → mayor (para la edad o la importancia; para el tamaño se dice más grande), pequeño → menor (para la edad; para el tamaño, más pequeño). Con números se dice más de: pesa más de cien kilos. Mucho refuerza la comparación: mucho más grande. La terminación -ísimo significa 'muy, muy': rapidísimo, grandísimo."
      },
      "notes": {
       "es": "más / menos + adjective + que; tan + adjective + como; superlative el / la / los / las (+ noun) + más + adjective + de; irregular mejor, peor, mayor, menor; más de before numbers; agreement kept; absolute superlative -ísimo."
@@ -17771,10 +17771,10 @@
        ]
       },
       {
-       "t": "El guepardo es el animal más rápido de la Tierra.",
-       "en": "The cheetah is the fastest animal on land.",
+       "t": "El guepardo es el animal terrestre más rápido del mundo.",
+       "en": "The cheetah is the fastest land animal in the world.",
        "hl": [
-        "el animal más rápido de"
+        "el animal terrestre más rápido del"
        ]
       },
       {
@@ -17843,8 +17843,7 @@
      "forms": {
       "f": "gigante",
       "pl": "gigantes",
-      "fpl": "gigantes",
-      "comp": "más gigante"
+      "fpl": "gigantes"
      },
      "ex": {
       "t": "¿El panda rojo es un panda gigante bebé?",
@@ -17860,8 +17859,7 @@
      "forms": {
       "f": "enorme",
       "pl": "enormes",
-      "fpl": "enormes",
-      "comp": "más enorme"
+      "fpl": "enormes"
      },
      "ex": {
       "t": "La ballena azul es enorme.",
@@ -17926,8 +17924,8 @@
       "pl": "los guepardos"
      },
      "ex": {
-      "t": "El guepardo es el animal más rápido de la Tierra.",
-      "en": "The cheetah is the fastest animal on land."
+      "t": "El guepardo es el animal terrestre más rápido del mundo.",
+      "en": "The cheetah is the fastest land animal in the world."
      }
     },
     {
@@ -18905,7 +18903,7 @@
      },
      "body": [
       "La ballena azul es el animal más grande del mundo. Puede medir unos treinta metros, más que dos autobuses.",
-      "El guepardo es el animal más rápido de la Tierra. Puede correr a más de noventa kilómetros por hora, pero solo por poco tiempo.",
+      "El guepardo es el animal terrestre más rápido del mundo. Puede correr a más de noventa kilómetros por hora, pero solo por poco tiempo.",
       "El avestruz es el ave más grande. No puede volar, pero corre muy rápido. El ave más pequeña es el colibrí zunzuncito de Cuba. Mide solo unos cinco o seis centímetros.",
       "¿Y el más lento? Los caracoles de jardín son muy lentos. ¡Un caracol es mucho más lento que un perezoso!"
      ],
@@ -18923,8 +18921,8 @@
        "en": "an island country in the Caribbean Sea"
       },
       {
-       "a": "de la Tierra",
-       "en": "on land (literally: of the Earth)"
+       "a": "terrestre",
+       "en": "land (living on land, not in water or the air)"
       },
       {
        "a": "ave",
@@ -19196,8 +19194,8 @@
     {
      "type": "cloze",
      "id": "l3u08-d02",
-     "t": "El guepardo es el animal más ___ de la Tierra.",
-     "en": "The cheetah is the fastest animal on land.",
+     "t": "El guepardo es el animal terrestre más ___ del mundo.",
+     "en": "The cheetah is the fastest land animal in the world.",
      "answers": [
       [
        "rápido"
@@ -19262,7 +19260,7 @@
      "type": "cloze",
      "id": "l3u08-d07",
      "t": "Un panda adulto pesa más ___ cien kilos.",
-     "en": "Bamboo is more important for pandas than for red pandas.",
+     "en": "An adult panda weighs more than one hundred kilos.",
      "answers": [
       [
        "de"
@@ -19551,7 +19549,7 @@
      "id": "l3u08-d21",
      "word": "l3-huge",
      "ask": [
-      "comp"
+      "pl"
      ]
     },
     {

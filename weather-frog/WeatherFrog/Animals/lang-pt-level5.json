@@ -1465,7 +1465,7 @@
      "theme": "climate-system",
      "forms": {
       "g": "m",
-      "pl": "os limite"
+      "pl": "os limites"
      },
      "ex": {
       "t": "Um ano acima do limite é um alerta.",
@@ -5460,7 +5460,7 @@
       "t": "Se eu pudesse mudar uma coisa"
      },
      "body": [
-      "De poucos em poucos meses, perguntam à nossa turma o que faríamos se estivéssemos no comando. A maioria das respostas fala de dinheiro ou das regras da escola. A minha fala de árvores. Se eu pudesse mudar uma coisa na maneira como protegemos as florestas, deixaria de tratá-las só como algo a defender e passaria a tratá-las como algo a fazer crescer.",
+      "A cada poucos meses, perguntam à nossa turma o que faríamos se estivéssemos no comando. A maioria das respostas fala de dinheiro ou das regras da escola. A minha fala de árvores. Se eu pudesse mudar uma coisa na maneira como protegemos as florestas, deixaria de tratá-las só como algo a defender e passaria a tratá-las como algo a fazer crescer.",
       "Vou explicar o meu raciocínio. No mundo inteiro, as florestas continuam sendo derrubadas mais depressa do que se regeneram. A Organização das Nações Unidas para a Alimentação e a Agricultura (FAO) estima que cerca de dez milhões de hectares foram derrubados por ano entre 2015 e 2020, mesmo que em outros números a regeneração seja levada em conta. Se esse ritmo continuasse por um século, perderíamos uma área do tamanho de um país grande. Defender o que resta é evidentemente necessário. Mas, se só defendêssemos, manteríamos, na melhor das hipóteses, um mapa partido em ilhotas de mata, com fazendas e estradas entre elas.",
       "Os animais não vivem em mapas. Uma preguiça-de-coleira-do-sul presa num trecho de mata não consegue encontrar as preguiças do trecho vizinho. Se esse fosse o único trecho que ela tivesse, o grupo ficaria endogâmico aos poucos, e um único incêndio ou uma única tempestade poderia dizimá-lo. Plantar corredores entre os trechos transformaria as ilhas de novo numa rede.",
       "Algumas pessoas responderiam que a terra é necessária para produzir alimento e construir casas, e elas têm razão. Não estou sugerindo que as fazendas sejam abandonadas. Estou sugerindo que as bordas das lavouras, as margens dos rios e as encostas íngremes, que de todo modo são ruins para plantar, ficariam melhor como floresta. Se os agricultores fossem pagos pela água e pelo solo que essas faixas protegem, muitos deles plantariam árvores de bom grado.",
@@ -5468,7 +5468,7 @@
      ],
      "gloss": [
       {
-       "a": "de poucos em poucos meses",
+       "a": "a cada poucos meses",
        "en": "every few months"
       },
       {
@@ -6415,7 +6415,7 @@
       ]
      },
      "model": {
-      "t": "Se eu pudesse proteger um lugar perto da minha casa, seria a faixa estreita de mata ao longo do córrego atrás do campo de futebol. Não é grande nem famosa, mas é a única sombra num bom pedaço do bairro, e à tardinha muitas vezes vejo aves e morcegos ali. Hoje a faixa é cortada de tantos em tantos anos para abrir espaço para estacionamento. Se ela fosse deixada em paz, as árvores cresceriam, as margens do córrego seriam seguras pelas raízes e a água ficaria mais fresca no verão. Se a prefeitura plantasse mais algumas árvores em cada ponta, a mata poderia até se ligar à pracinha do outro lado da rua. Alguns leitores poderiam dizer que estacionamento é mais útil do que árvore. Eu entendo, e não tiraria uma única vaga. Eu simplesmente pararia de cortar a faixa. Se nada fosse feito, a mata viraria aos poucos uma fileira de arbustos e depois um estacionamento. Caso a prefeitura a protegesse agora, isso quase não custaria nada, e daqui a vinte anos a nossa cidade teria um bosque de verdade à beira do córrego.",
+      "t": "Se eu pudesse proteger um lugar perto da minha casa, seria a faixa estreita de mata ao longo do córrego atrás do campo de futebol. Não é grande nem famosa, mas é a única sombra num bom pedaço do bairro, e à tardinha muitas vezes vejo aves e morcegos ali. Hoje a faixa é cortada de tantos em tantos anos para abrir espaço para estacionamento. Se ela fosse deixada em paz, as árvores cresceriam, as margens do córrego seriam firmadas pelas raízes e a água ficaria mais fresca no verão. Se a prefeitura plantasse mais algumas árvores em cada ponta, a mata poderia até se ligar à pracinha do outro lado da rua. Alguns leitores poderiam dizer que estacionamento é mais útil do que árvore. Eu entendo, e não tiraria uma única vaga. Eu simplesmente pararia de cortar a faixa. Se nada fosse feito, a mata viraria aos poucos uma fileira de arbustos e depois um estacionamento. Caso a prefeitura a protegesse agora, isso quase não custaria nada, e daqui a vinte anos a nossa cidade teria um bosque de verdade à beira do córrego.",
       "en": "If I could protect one place near my home, it would be the narrow strip of woodland along the stream behind the sports ground. It is not large or famous, but it is the only shade for a long way, and in the evening I often see birds and bats there. At the moment the strip is cut every few years to make room for parking. If it were left alone, the trees would grow taller, the banks of the stream would be held together by roots, and the water would stay cooler in summer. If the council planted a few more trees at each end, the woodland could even connect with the small park on the other side of the road. Some readers might say that parking is more useful than trees. I understand this, and I would not remove a single parking space. I would simply stop cutting the strip. If nothing were done, the woodland would slowly become a line of bushes and then a car park. Were the council to protect it now, it would cost almost nothing, and in twenty years our town would have a real wood by the stream."
      }
     }
@@ -8267,7 +8267,7 @@
       "t": "Reproduzir não basta"
      },
      "body": [
-      "Quem dera eu conseguisse partilhar o entusiasmo que acompanha cada rã ou cada ave nascida em cativeiro. É claro que um filhote saudável é uma boa notícia. Mas acabei me convencendo de que reproduzir animais em cativeiro é só a metade fácil do trabalho, e de que às vezes a comemoramos como se fosse o trabalho inteiro.",
+      "Quem dera eu conseguisse compartilhar o entusiasmo que acompanha cada rã ou cada ave nascida em cativeiro. É claro que um filhote saudável é uma boa notícia. Mas acabei me convencendo de que reproduzir animais em cativeiro é só a metade fácil do trabalho, e de que às vezes a comemoramos como se fosse o trabalho inteiro.",
       "Pense no condor-da-califórnia. Em 1987, os últimos 27 condores selvagens foram levados para o cativeiro. Foi uma decisão corajosa e polêmica, e deu certo: as aves se reproduziram e, no começo da década de 2020, havia mais de 500 condores, mais da metade deles voando livres. Mesmo assim, os condores na natureza continuam morrendo de envenenamento por chumbo, porque se alimentam de carcaças que contêm fragmentos de balas de chumbo. Se essa causa tivesse sido enfrentada desde o começo, muito menos aves precisariam ser capturadas, tratadas e soltas todos os anos. A reprodução deu certo; a eliminação da ameaça tem sido muito mais lenta.",
       "As rãs enfrentam o mesmo problema de outra forma. Podemos reproduzir pererecas-lêmure em tanques durante muitas gerações, mas, a menos que as suas florestas sejam protegidas e o fungo possa ser manejado, cada soltura é uma aposta. É vital que o dinheiro para a reprodução venha acompanhado de dinheiro para os lugares onde os animais vão viver. Caso contrário, estaremos construindo um bote salva-vidas e esquecendo de procurar terra firme.",
       "Alguns leitores vão objetar que, sem programas de reprodução, essas espécies já estariam extintas, e eles têm razão. Não sugiro que os zoológicos parem de reproduzir animais. Sugiro que cada programa publique, desde o primeiro ano, um plano do que precisa mudar na natureza antes da soltura, e que informe todos os anos se essas mudanças estão acontecendo.",
@@ -8275,7 +8275,7 @@
      ],
      "gloss": [
       {
-       "a": "partilhar",
+       "a": "compartilhar",
        "en": "to share"
       },
       {
@@ -8527,7 +8527,7 @@
      },
      "body": [
       "Noite 1, terça-feira. Céu limpo ao anoitecer, 18 graus, vento fraco. Começamos às 19h na ponte de baixo e subimos 400 metros pelo córrego com lanternas de cabeça, examinando as folhas acima da água. Treze rãs de quatro espécies, nenhuma perereca-lêmure. A líder da equipe disse que a noite provavelmente estava seca demais, já que as rãs coaxam e se movimentam mais depois da chuva.",
-      "Noite 2, quarta-feira. Chuva a partir das 17h, parou por volta das 20h. Ar úmido e parado. Muito melhor: dezenas de pererecas-de-vidro coaxando e, às 21h40, uma única perereca-lêmure numa folha a uns dois metros acima do córrego. Estava marrom, e não verde, como os guias tinham dito que veríamos à noite, com olhos grandes e claros. Nós a fotografamos, passamos um swab na pele para o fungo e a devolvemos à mesma folha em menos de quatro minutos. O swab vai ser analisado na cidade; só saberemos o resultado daqui a várias semanas.",
+      "Noite 2, quarta-feira. Chuva a partir das 17h, parou por volta das 20h. Ar úmido e parado. Muito melhor: dezenas de rãs-de-vidro coaxando e, às 21h40, uma única perereca-lêmure numa folha a uns dois metros acima do córrego. Estava marrom, e não verde, como os guias tinham dito que veríamos à noite, com olhos grandes e claros. Nós a fotografamos, passamos um swab na pele para o fungo e a devolvemos à mesma folha em menos de quatro minutos. O swab vai ser analisado na cidade; só saberemos o resultado daqui a várias semanas.",
       "Noite 3, quinta-feira. Chuva forte a noite toda; o córrego subiu e ficou marrom. Levantamento cancelado por segurança. Passamos a noite digitando dados e lavando as botas numa solução de água sanitária, para não levar esporos de um córrego para outro. A líder da equipe insiste em que cada pessoa limpe as botas entre um local e outro, sem exceção.",
       "Noite 4, sexta-feira. Garoa. Duas pererecas-lêmure a menos de dez metros da rã de quarta-feira. Uma delas pode ter sido o mesmo animal; não dá para ter certeza sem examinar as manchas mais de perto, por isso a registramos como «possivelmente a mesma». As duas receberam swab.",
       "Resumo. Três, ou talvez duas, pererecas-lêmure em quatro noites num só córrego. É pouco para dizer se a população está crescendo, mas é mais do que este córrego tinha alguns anos atrás. Os resultados dos swabs, quando chegarem, vão nos dizer se essas rãs carregam o fungo. Quem dera pudéssemos ficar uma estação inteira."
@@ -8538,7 +8538,7 @@
        "en": "headlamps"
       },
       {
-       "a": "pererecas-de-vidro",
+       "a": "rãs-de-vidro",
        "en": "glass frogs"
       },
       {
@@ -11017,7 +11017,7 @@
      },
      "body": [
       "Uma área protegida não é simplesmente uma linha traçada no mapa. É um pedaço de terra ou de mar que foi reservado, por lei ou por acordo, para que a sua natureza seja mantida a longo prazo. Algumas são administradas por governos nacionais, outras por prefeituras, outras por comunidades indígenas e outras por proprietários particulares ou entidades beneficentes. O que elas têm em comum é que certas atividades são limitadas ou proibidas dentro delas.",
-      "Nem todas as áreas protegidas são protegidas da mesma maneira. A UICN definiu um conjunto de categorias, que vão das reservas naturais rigorosas, onde as visitas podem ser permitidas só para pesquisa, até áreas onde as pessoas vivem e usam os recursos de formas que pretendem ser sustentáveis. Nesse sistema, um parque nacional é uma área grande protegida pelos seus ecossistemas, mas que também é usada para o lazer e a educação.",
+      "Nem todas as áreas protegidas são protegidas da mesma maneira. A UICN definiu um conjunto de categorias, que vão das reservas naturais rigorosas, onde as visitas podem ser permitidas só para pesquisa, até áreas onde as pessoas vivem e usam os recursos de formas que pretendem ser sustentáveis. Nesse sistema, um parque nacional é uma área grande protegida por causa dos seus ecossistemas, mas que também é usada para o lazer e a educação.",
       "Depois que uma área é declarada, começa o trabalho de verdade. As divisas precisam ser marcadas e patrulhadas. Constroem-se trilhas para que os visitantes não pisoteiem a vegetação. Pode ser preciso retirar plantas e animais invasores, e o fogo é manejado. A fauna é contada, muitas vezes por equipes que percorrem rotas fixas ou por câmeras acionadas pelo movimento. Tudo isso precisa ser pago, em geral por uma combinação de orçamentos públicos, taxas de visitação e doações, e precisa ser combinado com as pessoas que moram no entorno.",
       "Em 2022, quase todos os governos do mundo adotaram o Marco Global da Biodiversidade de Kunming-Montreal. Uma das suas metas é que, até 2030, pelo menos 30% da terra e do mar estejam efetivamente conservados, objetivo muitas vezes chamado de «30 por 30». Segundo um relatório publicado em 2024, cerca de 17,6% da terra e das águas continentais e cerca de 8,4% do oceano estavam então cobertos por áreas protegidas e conservadas.",
       "A palavra «efetivamente» faz diferença. Há muito tempo os pesquisadores alertam que algumas áreas protegidas só existem no papel: foram declaradas, mas não são administradas, e a caça ou a extração de madeira continuam dentro delas. Criar novas áreas não vai ajudar a natureza se elas não tiverem pessoal, recursos e o apoio das pessoas que vivem ao redor. Como isso pode ser alcançado, e quem deve pagar por isso, é uma das questões centrais da conservação."
@@ -14078,7 +14078,7 @@
      "theme": "argument",
      "forms": {},
      "ex": {
-      "t": "O vírus teria passado supostamente por uma mordida.",
+      "t": "Supostamente, o vírus passou para a pessoa por uma mordida.",
       "en": "The virus allegedly passed through a bite."
      }
     }
@@ -14364,7 +14364,7 @@
       "É fácil subestimar o calor. As enchentes e os incêndios destroem casas e produzem imagens dramáticas; o calor não deixa estragos visíveis. No entanto, um estudo sobre as mortes causadas por desastres naturais na Austrália entre 1844 e 2010 concluiu que o calor extremo tinha matado mais gente do que qualquer outro tipo de desastre natural, incluindo os incêndios em vegetação, as enchentes e as tempestades. As vítimas são sobretudo pessoas idosas, pessoas que moram sozinhas, pessoas que já estão doentes e pessoas que trabalham ao ar livre. Muitas morrem em silêncio dentro de casa, e as suas mortes muitas vezes nem são contadas como mortes por calor.",
       "As raposas-voadoras não foram mortas por um tipo diferente de calor. Foram mortas pelo mesmo calor que, naquela semana, mandou pessoas para o hospital com insolação e desidratação. A diferença é que os morcegos ficam juntos aos milhares, à vista de todos, e por isso as suas mortes não passam despercebidas. As nossas ficam espalhadas e escondidas.",
       "Alguns leitores vão achar estranho comparar pessoas com morcegos. Não estou sugerindo que a vida humana e a animal sejam iguais, nem que devamos cuidar de uma em vez da outra. Estou sugerindo que os animais podem nos mostrar, cedo e com clareza, onde está o perigo. Os pesquisadores já propuseram usar as colônias de raposas-voadoras como sistema de alerta precoce para o calor. Depois de ver o que aconteceu em 2018, tenho dificuldade em entender por que essa ideia ainda não se espalhou.",
-      "O que mudaria se levássemos o calor tão a sério quanto levamos o fogo? As cidades plantariam mais árvores de sombra, visitariam os vizinhos idosos durante as ondas de calor e abririam prédios públicos refrigerados. Os trabalhadores poderiam parar nas horas mais quentes. Nada disso é caro. Tudo isso ajudaria tanto os morcegos quanto as pessoas."
+      "O que mudaria se levássemos o calor tão a sério quanto levamos o fogo? As cidades plantariam mais árvores de sombra e abririam prédios públicos refrigerados, e as pessoas visitariam os vizinhos idosos durante as ondas de calor. Os trabalhadores poderiam parar nas horas mais quentes. Nada disso é caro. Tudo isso ajudaria tanto os morcegos quanto as pessoas."
      ],
      "gloss": [
       {
@@ -16796,7 +16796,7 @@
      "theme": "research-data",
      "forms": {
       "g": "m",
-      "pl": "os padrão"
+      "pl": "os padrões"
      },
      "ex": {
       "t": "Os números seguem os padrões previstos pela teoria.",
@@ -16883,7 +16883,7 @@
       "t": "Por que as ilhas são diferentes"
      },
      "body": [
-      "As ilhas sempre fascinaram os biólogos. Charles Darwin, cuja visita a Galápagos marcou o seu pensamento, foi só um dos muitos naturalistas que repararam que as espécies de ilha muitas vezes não se parecem com nada que exista no continente mais próximo. O registro fóssil tem tartarugas gigantes e elefantes minúsculos, lagartos que assumiram o papel de mamíferos herbívoros e aves que perderam a capacidade de voar. As ilhas são, de certo modo, experimentos naturais de evolução, cada um dos quais vem correndo separadamente há milhares ou milhões de anos.",
+      "As ilhas sempre fascinaram os biólogos. Charles Darwin, cuja visita a Galápagos marcou o seu pensamento, foi só um dos muitos naturalistas que repararam que as espécies de ilha muitas vezes não se parecem com nada que exista no continente mais próximo. O registro fóssil tem tartarugas gigantes e elefantes minúsculos, lagartos que assumiram o papel de mamíferos herbívoros e aves que perderam a capacidade de voar. As ilhas são, de certo modo, experimentos naturais de evolução, cada um dos quais vem se desenrolando separadamente há milhares ou milhões de anos.",
       "Alguns dos motivos são simples. Uma ilha longe do continente recebe poucos colonizadores, e os que chegam muitas vezes não encontram competidores nem predadores. Ao longo de muitas gerações, os seus descendentes podem mudar de maneiras que seriam impossíveis em outro lugar. Aves cujos ancestrais chegaram voando podem abandonar o voo, já que correr custa menos do que voar quando não há do que fugir.",
       "Em 1967, os ecólogos Robert MacArthur e Edward O. Wilson propuseram uma teoria que procurava explicar quantas espécies uma ilha abriga. Eles argumentaram que esse número reflete um equilíbrio entre a chegada de espécies novas e a extinção das que já existem. As ilhas grandes, nas quais há mais espaço e mais tipos de habitat, tendem a abrigar mais espécies do que as pequenas. As ilhas próximas de um continente, de onde os colonizadores chegam com facilidade, tendem a abrigar mais do que as remotas. A teoria vem sendo testada, criticada e aprimorada desde então, mas os seus padrões básicos ainda são muito usados, inclusive no desenho de reservas naturais, que também são uma espécie de ilha.",
       "As mesmas características que tornam as espécies de ilha notáveis também as tornam frágeis. Uma espécie que vive numa única ilha pequena não tem para onde ir. Os animais que evoluíram sem predadores muitas vezes não têm medo deles, o que os transforma em presas fáceis para os ratos, os gatos, os porcos e as serpentes que as pessoas levaram, às vezes de propósito e muitas vezes por acidente. Um estudo publicado em 2015 calculou que as ilhas representam só cerca de 5% das terras do mundo, mas abrigaram cerca de 61% das espécies que, segundo se sabe, se extinguiram nos últimos séculos.",
@@ -16903,8 +16903,8 @@
        "en": "plant-eating, grazing"
       },
       {
-       "a": "vem correndo",
-       "en": "has been running"
+       "a": "vem se desenrolando",
+       "en": "has been unfolding (running)"
       },
       {
        "a": "não há do que fugir",
@@ -17287,7 +17287,7 @@
      "body": [
       "A tabela descreve quatro ilhas imaginárias, em cada uma das quais foi feito um levantamento das aves terrestres que ali se reproduzem. Os números foram inventados para este exercício, mas seguem os padrões que a biogeografia de ilhas prevê, o que os torna úteis para praticar.",
       "A maior ilha, a ilha A, abriga mais espécies, 38, e é também a mais próxima do continente, de onde as espécies novas chegam com mais facilidade. A ilha B tem o mesmo tamanho, mas fica seis vezes mais longe, e abriga só 21 espécies, pouco mais da metade. Essa comparação, na qual a área fica igual e a distância muda, sugere que a distância, sozinha, pode fazer uma grande diferença.",
-      "As ilhas C e D são ambas pequenas, o que ajuda a explicar por que os seus totais são baixos. A ilha C, que fica perto do continente, tem 14 espécies, enquanto a ilha D, que é ao mesmo tempo pequena e remota, tem só 5. Ela também tem a maior proporção de espécies que não existem em nenhum outro lugar: três das suas cinco aves reprodutoras são endêmicas, contra uma das 38 da ilha A. As ilhas remotas, nas quais chegam poucos colonizadores, dão aos que chegam mais tempo para se transformarem em espécies novas.",
+      "As ilhas C e D são ambas pequenas, o que ajuda a explicar por que os seus totais são baixos. A ilha C, que fica perto do continente, tem 14 espécies, enquanto a ilha D, que é ao mesmo tempo pequena e remota, tem só 5. Ela também tem a maior proporção de espécies que não existem em nenhum outro lugar: três das suas cinco aves reprodutoras são endêmicas, contra uma das 38 da ilha A. As ilhas remotas, às quais chegam poucos colonizadores, dão aos que chegam mais tempo para se transformarem em espécies novas.",
       "Um leitor cuidadoso deve evitar duas conclusões. Primeiro, quatro ilhas são pouquíssimas para provar uma regra; os estudos reais comparam dezenas ou centenas de ilhas. Segundo, a área e a distância não são os únicos fatores. O número de habitats, a idade da ilha, o seu clima e a história da chegada dos seres humanos também importam, e nenhum deles aparece na tabela. A ilha D pode, por exemplo, ser muito mais jovem que a ilha C, o que também ajudaria a explicar o seu total baixo.",
       "Um resumo curto poderia dizer: «Neste exemplo inventado, as ilhas maiores e as mais próximas do continente abrigam mais espécies de aves, enquanto a ilha menor e mais remota tem menos espécies, mas a maior proporção de espécies endêmicas»."
      ],
@@ -18808,7 +18808,7 @@
      "theme": "human-geography",
      "forms": {
       "g": "m",
-      "pl": "os limite de velocidade"
+      "pl": "os limites de velocidade"
      },
      "ex": {
       "t": "O limite de velocidade é menor à noite.",
@@ -23313,12 +23313,13 @@
     {
      "type": "cloze",
      "id": "l5u08-d7",
-     "t": "Em 2024, a naja-real ___ um caso de estudo para os taxonomistas.",
+     "t": "Em 2024, a naja-real ___ um estudo de caso para os taxonomistas.",
      "en": "In 2024 the king cobra became a case study for taxonomists.",
      "answers": [
       [
        "virou",
-       "tornou-se"
+       "tornou-se",
+       "se tornou"
       ]
      ],
      "g": "g5.core-system-2"
@@ -23331,6 +23332,7 @@
      "answers": [
       [
        "tornou-se",
+       "se tornou",
        "ficou"
       ]
      ],
@@ -23691,7 +23693,7 @@
        2
       ]
      ],
-     "en": "We had the snake removed by a trained team."
+     "en": "The villagers stopped killing the snakes."
     },
     {
      "type": "reorder",
@@ -23718,7 +23720,7 @@
        3
       ]
      ],
-     "en": "She got the farmers to call her first."
+     "en": "The farmer became the team's biggest supporter."
     },
     {
      "type": "table",
@@ -23962,7 +23964,7 @@
       ]
      },
      "model": {
-      "t": "Oi, Kai! Tudo bem? Acabei de voltar de um passeio e preciso te contar. No sábado, eu e a Mia nos inscrevemos numa caminhada guiada na beira do parque nacional, e o dia acabou virando um dos melhores do verão. Saímos às sete, antes de o calor apertar, com uma guia que anda levando grupos por lá há vinte anos. Antes de começar, ela fez a gente prometer ficar na trilha e falar baixo, o que é mais difícil do que parece. Na primeira hora, não vimos quase nada além de borboletas. Aí a guia parou e apontou para alguma coisa debaixo de uma árvore. Eu tive certeza de que era uma naja-real e quase morri de susto, mas era um varano, mais ou menos do tamanho do meu braço. Ele ficou olhando para a gente uns segundos e depois disparou para dentro do bambuzal. Na volta, demos de cara com um grupo de moradores que mantém uma equipe de resgate de cobras, e eles deixaram a gente ver o equipamento. A guia pediu que eles explicassem como capturam as cobras sem machucar. Fiquei tão animada que já estou planejando voltar na época das chuvas. Vem junto! Escreve logo. Beijos, Jess",
+      "t": "Oi, Kai! Tudo bem? Acabei de voltar de um passeio e preciso te contar. No sábado, eu e a Mia nos inscrevemos numa caminhada guiada na beira do parque nacional, e o dia acabou virando um dos melhores do verão. Saímos às sete, antes de o calor apertar, com uma guia que leva grupos por lá há vinte anos. Antes de começar, ela fez a gente prometer ficar na trilha e falar baixo, o que é mais difícil do que parece. Na primeira hora, não vimos quase nada além de borboletas. Aí a guia parou e apontou para alguma coisa debaixo de uma árvore. Eu tive certeza de que era uma naja-real e quase morri de susto, mas era um varano, mais ou menos do tamanho do meu braço. Ele ficou olhando para a gente uns segundos e depois disparou para dentro do bambuzal. Na volta, demos de cara com um grupo de moradores que mantém uma equipe de resgate de cobras, e eles deixaram a gente ver o equipamento. A guia pediu que eles explicassem como capturam as cobras sem machucar. Fiquei tão animada que já estou planejando voltar na época das chuvas. Vem junto! Escreve logo. Beijos, Jess",
       "en": "Hi Kai, I hope you're well! I have to tell you about Saturday. Mia and I signed up for a guided walk at the edge of the national park, and it turned out to be one of the best days of the summer. We set off at seven, before the heat built up, with a guide who has been leading walks there for twenty years. Before we started, she made us promise to stay on the path and keep our voices down, which was harder than it sounds. For the first hour we didn't see much apart from butterflies. Then the guide stopped and pointed at something under a tree. I was sure it was a king cobra and nearly jumped out of my skin, but it turned out to be a monitor lizard, about as long as my arm. It looked us over for a few seconds and then took off into the bamboo. On the way back we came across a group of villagers who run a snake rescue team, and they let us look at their equipment. The guide got them to explain how they catch snakes without hurting them. I'm already planning to go back in the rainy season. You should come along! Write soon, Jess"
      }
     }
@@ -24072,7 +24074,7 @@
        ]
       },
       {
-       "t": "Embora as taxas de entrada paguem os guardas-parque, raramente cobrem o custo total.",
+       "t": "Embora as taxas de entrada paguem os guarda-parques, raramente cobrem o custo total.",
        "en": "Although entrance fees fund rangers, they rarely cover the full cost.",
        "hl": [
         "Embora"
@@ -24639,7 +24641,7 @@
      "theme": "argument",
      "forms": {
       "g": "f",
-      "pl": "as base"
+      "pl": "as bases"
      },
      "ex": {
       "t": "Esse dinheiro não é uma base segura.",
@@ -24806,7 +24808,7 @@
      "theme": "conservation-practice",
      "forms": {
       "g": "m",
-      "pl": "os limite de visitantes"
+      "pl": "os limites de visitantes"
      },
      "ex": {
       "t": "A baía reabriu com um limite de visitantes.",
@@ -24824,7 +24826,7 @@
       "pl": "as taxas de entrada"
      },
      "ex": {
-      "t": "As taxas de entrada pagam os guardas-parque.",
+      "t": "As taxas de entrada pagam os guarda-parques.",
       "en": "Entrance fees pay for rangers."
      }
     },
@@ -25081,7 +25083,7 @@
       "pp": "feito cumprir"
      },
      "ex": {
-      "t": "As regras precisam ser cumpridas de fato.",
+      "t": "É preciso fazer cumprir as regras de fato.",
       "en": "The rules need to be actually enforced."
      }
     },
@@ -25603,7 +25605,7 @@
       "De tempos em tempos, alguém escreve que os turistas estão arruinando os lugares selvagens do mundo. Artigos assim são fáceis de escrever e agradáveis de concordar. Mesmo assim, quero defender o contrário: em muitas partes do mundo, os visitantes são o principal motivo pelo qual os lugares selvagens ainda existem.",
       "Pense na Tailândia. Khao Yai, declarado o primeiro parque nacional do país em 1962, faz parte hoje de um complexo florestal que é Patrimônio Mundial. Em 2019, o último ano completo antes da pandemia, a Tailândia recebeu quase 40 milhões de visitantes estrangeiros, e muitos vieram, pelo menos em parte, pelas praias, pelas florestas e pela fauna. As taxas de entrada, os guias e a hospedagem transformam esses visitantes em renda para os parques e para as pessoas que vivem em volta deles. Ou seja, uma floresta em pé passa a valer mais do que uma derrubada.",
       "O que os críticos muitas vezes esquecem é que a alternativa ao turismo raramente é a natureza intocada. Em geral, é a agricultura, a extração de madeira ou a mineração, que mudam a paisagem muito mais do que uma trilha. Uma aldeia que ganha dinheiro com guias e pousadas tem um motivo para proteger a floresta; uma aldeia que não ganha nada com ela, não. Além disso, os visitantes trazem atenção. Um parque que milhares de pessoas já viram e fotografaram é mais difícil de destruir em silêncio do que um que ninguém conhece.",
-      "Não estou dizendo que todo tipo de turismo seja bom. Praias lotadas, espetáculos com animais e visitantes descuidados causam danos reais, e os lugares mal administrados sofrem. No entanto, a resposta ao turismo ruim é um turismo melhor, e não turismo nenhum: limites de visitantes onde forem necessários, taxas altas o bastante para pagar os guardas-parque e regras que sejam cumpridas de fato.",
+      "Não estou dizendo que todo tipo de turismo seja bom. Praias lotadas, espetáculos com animais e visitantes descuidados causam danos reais, e os lugares mal administrados sofrem. No entanto, a resposta ao turismo ruim é um turismo melhor, e não turismo nenhum: limites de visitantes onde forem necessários, taxas altas o bastante para pagar os guarda-parques e regras que sejam cumpridas de fato.",
       "Um turismo bem administrado não só paga a proteção, como também dá às pessoas comuns um motivo para se importar. É isso, no fim das contas, que mantém a floresta em pé."
      ],
      "gloss": [
@@ -25712,7 +25714,7 @@
       "É fácil amar um lugar selvagem até matá-lo. A praia da baía de Maya, numa pequena ilha do sul da Tailândia, ficou famosa no mundo todo depois de aparecer num filme em 2000. Nos anos seguintes, milhares de visitantes chegavam todos os dias de barco. Os barcos ancoravam em cima do coral, e as multidões pisoteavam a areia. Em 2018, os danos eram tão graves que as autoridades fecharam a baía por completo. Só em 2022 é que ela reabriu, com um limite de visitantes, a proibição de nadar na baía e os barcos já sem permissão para chegar à praia.",
       "O que a história da baía de Maya mostra é que o turismo não traz só dinheiro; traz também pressão, e essa pressão se concentra justamente nos lugares mais frágeis. Um recife de coral ou uma ilha pequena não aguentam visitantes ilimitados. Além disso, o dinheiro muitas vezes não é gasto onde o dano é feito. Boa parte do que os turistas pagam vai para companhias aéreas, redes hoteleiras e agências de turismo sediadas longe dali.",
       "Há também um dano mais silencioso. Os turistas querem suvenires, e alguns suvenires são feitos de animais selvagens. O morcego-pintado, um morcego minúsculo de pelo laranja vivo e asas pretas e laranja, ocorre no sul e no sudeste da Ásia. Ele é classificado como Quase Ameaçado, e pesquisadores relataram que é capturado para ser vendido como enfeite emoldurado, inclusive em lojas on-line. Esse comércio não só tira morcegos da natureza, como também ensina aos compradores que a fauna é algo para possuir, e não para proteger.",
-      "Os defensores do turismo argumentam que a resposta é uma gestão melhor, e até certo ponto têm razão. Mesmo assim, a gestão muitas vezes chega tarde demais, depois que o coral já morreu. Nunca deveríamos precisar fechar uma praia por quatro anos para descobrir que ela tem um limite.",
+      "Os defensores do turismo argumentam que a resposta é uma gestão melhor, e até certo ponto têm razão. Mesmo assim, a gestão muitas vezes chega tarde demais, depois que o coral já morreu. Nunca deveríamos precisar fechar uma praia por quase quatro anos para descobrir que ela tem um limite.",
       "Não estou pedindo que as pessoas parem de viajar. Estou pedindo que viajem como se o lugar importasse mais do que a foto: que procurem lugares com número limitado de visitantes, que não comprem nada feito de animais silvestres e que aceitem que alguns lugares ficam melhor em paz."
      ],
      "gloss": [
@@ -25935,7 +25937,7 @@
      "body": [
       "Noa: Então a moção é «O turismo faz mais bem do que mal nos lugares selvagens», e caímos do lado contra. Eu preferia estar a favor.",
       "Kip: Eu também, sinceramente. Mas a graça do debate é essa. Vamos listar primeiro os nossos argumentos mais fortes.",
-      "Noa: Os danos, claro. A baía de Maya teve que ficar fechada por anos. Os barcos não só destruíram o coral, como também as multidões acabaram com a praia.",
+      "Noa: Os danos, claro. A baía de Maya teve que ficar fechada por anos. Não só os barcos destruíram o coral, como também as multidões acabaram com a praia.",
       "Kip: Boa, mas eles vão responder que a baía reabriu com limites, ou seja, que no fim o sistema funcionou.",
       "Noa: Aí a gente diz que só funcionou depois do estrago feito. O que importa é a prevenção, não o conserto.",
       "Kip: Gostei. Segundo argumento: o vazamento de receitas. A maior parte do dinheiro fica com as grandes empresas, enquanto os moradores ficam com os empregos mal pagos.",
@@ -26070,7 +26072,7 @@
     {
      "type": "cloze",
      "id": "l5u09-d2",
-     "t": "___ as taxas de entrada paguem os guardas-parque, raramente cobrem o custo total.",
+     "t": "___ as taxas de entrada paguem os guarda-parques, raramente cobrem o custo total.",
      "en": "Although entrance fees fund rangers, they rarely cover the full cost.",
      "answers": [
       [
@@ -26205,7 +26207,7 @@
      "type": "cloze",
      "id": "l5u09-d12",
      "t": "Só em 2022 é ___ a baía reabriu.",
-     "en": "Rarely do visitors see a painted bat.",
+     "en": "Only in 2022 did the bay reopen.",
      "answers": [
       [
        "que"
@@ -26497,7 +26499,7 @@
        7
       ]
      ],
-     "en": "Not only did the boats damage the coral."
+     "en": "Not only did the boats damage the coral, but they also scared the fish."
     },
     {
      "type": "reorder",
@@ -26720,7 +26722,7 @@
       ]
      },
      "model": {
-      "t": "Todos os anos, mais gente quer conhecer os lugares selvagens mais famosos do mundo, dos recifes de coral aos parques de floresta tropical. Como resultado, alguns desses lugares estão hoje sob forte pressão, e muitos governos se perguntam se o número de visitantes deve ser rigorosamente limitado. Esta redação examina os dois lados da questão. Por um lado, há bons argumentos a favor dos limites. Lugares frágeis, como recifes e ilhas pequenas, só aguentam certo número de visitantes antes de serem danificados. A baía de Maya, na Tailândia, por exemplo, teve que ficar fechada por quase quatro anos depois que barcos e multidões destruíram boa parte do seu coral. Além disso, os limites podem melhorar a própria experiência, já que pouca gente gosta de uma praia ou de uma trilha lotada de turistas. O que os limites oferecem, acima de tudo, é prevenção, e não conserto. Por outro lado, os limites têm custos reais. Menos visitantes significam menos renda com taxas, guias e hospedagem, e esse dinheiro muitas vezes paga os guardas-parque e sustenta famílias locais. Ademais, limites rígidos podem transformar a natureza num luxo que só os viajantes ricos podem pagar, sobretudo se os lugares subirem os preços para controlar o número de visitantes. Alguns críticos argumentam também que os limites só empurram os visitantes para lugares vizinhos menos protegidos. Pesando os dois lados, acredito que os limites se justificam nos lugares mais frágeis e mais lotados, embora não devam ser aplicados em toda parte. Os limites não só devem se basear em evidências sobre o que cada lugar aguenta, como também devem deixar parte da renda com as comunidades locais. Ou seja, o objetivo deve ser administrar os visitantes com sabedoria, e não mantê-los longe.",
+      "t": "Todos os anos, mais gente quer conhecer os lugares selvagens mais famosos do mundo, dos recifes de coral aos parques de floresta tropical. Como resultado, alguns desses lugares estão hoje sob forte pressão, e muitos governos se perguntam se o número de visitantes deve ser rigorosamente limitado. Esta redação examina os dois lados da questão. Por um lado, há bons argumentos a favor dos limites. Lugares frágeis, como recifes e ilhas pequenas, só aguentam certo número de visitantes antes de serem danificados. A baía de Maya, na Tailândia, por exemplo, teve que ficar fechada por quase quatro anos depois que barcos e multidões destruíram boa parte do seu coral. Além disso, os limites podem melhorar a própria experiência, já que pouca gente gosta de uma praia ou de uma trilha lotada de turistas. O que os limites oferecem, acima de tudo, é prevenção, e não conserto. Por outro lado, os limites têm custos reais. Menos visitantes significam menos renda com taxas, guias e hospedagem, e esse dinheiro muitas vezes paga os guarda-parques e sustenta famílias locais. Ademais, limites rígidos podem transformar a natureza num luxo que só os viajantes ricos podem pagar, sobretudo se os lugares subirem os preços para controlar o número de visitantes. Alguns críticos argumentam também que os limites só empurram os visitantes para lugares vizinhos menos protegidos. Pesando os dois lados, acredito que os limites se justificam nos lugares mais frágeis e mais lotados, embora não devam ser aplicados em toda parte. Os limites não só devem se basear em evidências sobre o que cada lugar aguenta, como também devem deixar parte da renda com as comunidades locais. Ou seja, o objetivo deve ser administrar os visitantes com sabedoria, e não mantê-los longe.",
       "en": "Every year more people want to see the world's most famous wild places, from coral reefs to rainforest parks. As a result, some of these places are now under serious pressure, and many governments are asking whether visitor numbers should be strictly limited. This essay considers both sides of the question. On the one hand, there are strong arguments for limits. Fragile places such as reefs and small islands can only absorb a certain number of visitors before they are damaged. Maya Bay in Thailand, for example, had to be closed for almost four years after boats and crowds destroyed much of its coral. Moreover, limits can improve the experience itself, since few people enjoy a beach or a forest path that is packed with other tourists. What limits offer, above all, is prevention rather than repair. On the other hand, limits have real costs. Fewer visitors means less income from fees, guides and accommodation, and this money often pays for rangers and supports local families. Furthermore, strict limits may turn nature into a luxury that only wealthy travelers can afford, especially if places raise prices to control numbers. Some critics also argue that limits simply push visitors to nearby sites that are less protected. On balance, I believe that limits are justified in the most fragile and crowded places, although they should not be applied everywhere. Not only should limits be based on evidence of what a site can bear, but some of the income should also stay with local communities. In other words, the aim should be to manage visitors wisely rather than to keep them away."
      }
     },
@@ -26792,7 +26794,7 @@
       ]
      },
      "model": {
-      "t": "Prezado editor, li com interesse o artigo «Os visitantes são os melhores amigos da floresta», publicado na última edição. Embora eu concorde com boa parte do que diz o texto, acredito que o argumento vai longe demais num ponto importante. O autor tem razão quando diz que o turismo pode dar à população local um motivo para proteger as florestas. Uma aldeia que ganha dinheiro com guias e pousadas tem todo o interesse em manter a floresta em pé, enquanto uma aldeia que não ganha nada com ela pode vender a terra para a agricultura. Também concordo que os visitantes trazem atenção, o que torna mais difícil destruir um parque em silêncio. Mesmo assim, o artigo deixa de lado a fragilidade dessa renda. Quando as viagens internacionais pararam, em 2020, muitos parques perderam a renda quase da noite para o dia, e alguns não conseguiram mais pagar os guardas-parque. Ainda que o texto defenda um «turismo melhor», diz pouco sobre o que aconteceria se os visitantes não voltassem. Uma proteção que depende inteiramente de visitantes estrangeiros é uma proteção construída sobre a areia. Sugiro, portanto, que o turismo seja tratado como uma fonte de recursos entre várias, e não como o principal motivo para proteger os lugares selvagens. Atenciosamente, R. Moreira",
+      "t": "Prezado editor, li com interesse o artigo «Os visitantes são os melhores amigos da floresta», publicado na última edição. Embora eu concorde com boa parte do que diz o texto, acredito que o argumento vai longe demais num ponto importante. O autor tem razão quando diz que o turismo pode dar à população local um motivo para proteger as florestas. Uma aldeia que ganha dinheiro com guias e pousadas tem todo o interesse em manter a floresta em pé, enquanto uma aldeia que não ganha nada com ela pode vender a terra para a agricultura. Também concordo que os visitantes trazem atenção, o que torna mais difícil destruir um parque em silêncio. Mesmo assim, o artigo deixa de lado a fragilidade dessa renda. Quando as viagens internacionais pararam, em 2020, muitos parques perderam a renda quase da noite para o dia, e alguns não conseguiram mais pagar os guarda-parques. Ainda que o texto defenda um «turismo melhor», diz pouco sobre o que aconteceria se os visitantes não voltassem. Uma proteção que depende inteiramente de visitantes estrangeiros é uma proteção construída sobre a areia. Sugiro, portanto, que o turismo seja tratado como uma fonte de recursos entre várias, e não como o principal motivo para proteger os lugares selvagens. Atenciosamente, R. Moreira",
       "en": "Dear Editor, I read with interest the article 'Visitors are a forest's best friends' in your last issue. While I agree with much of what the writer says, I believe the argument goes too far in one important respect. The writer is right that tourism can give local people a reason to protect forests. A village that earns money from guiding and guest houses has every interest in keeping its forest standing, whereas a village that earns nothing from it may sell the land for farming. I also agree that visitors bring attention, which can make it harder to destroy a park quietly. Nevertheless, the article overlooks how fragile this income can be. When international travel stopped in 2020, many parks lost their income almost overnight, and some could no longer pay their rangers. Although the writer calls for 'better tourism', the writer says little about what would happen if the visitors did not come back. Protection that depends entirely on foreign visitors is protection built on sand. I would therefore suggest that tourism be treated as one source of funding among several, rather than as the main reason for protecting wild places. Yours faithfully, R. Okoye"
      }
     }
@@ -27715,7 +27717,7 @@
       "subj.1s": "descreva",
       "subjfut.1s": "descrever",
       "ger": "descrevendo",
-      "pp": "descrevido"
+      "pp": "descrito"
      },
      "ex": {
       "t": "Os cientistas descreveram a espécie em 2022.",
@@ -28282,7 +28284,7 @@
       "pl": "as concessões de mineração"
      },
      "ex": {
-      "t": "Foram concedidas concessões de mineração na região.",
+      "t": "O governo outorgou concessões de mineração na região.",
       "en": "Mining concessions have been granted in the region."
      }
     },
@@ -28468,7 +28470,7 @@
       "Nas encostas enevoadas da vertente ocidental dos Andes, no norte do Equador, num canto da região do Chocó, vive uma rã que parece feita de vidro. Vista de baixo, a sua pele é tão transparente que dá para ver o coração, o intestino e os ossos. Vista de cima, é verde-limão com pequenas manchas amarelas. Os cientistas a descreveram como uma espécie nova, Hyalinobatrachium nouns, em 2022. Ela só é conhecida em riachos da cordilheira de Toisán, na Reserva Río Manduriacu e na Floresta Protegida Los Cedros.",
       "As rãs-de-vidro intrigam os biólogos há muito tempo. Como um animal cheio de sangue vermelho consegue ficar tão transparente? Um estudo publicado em 2022 deu parte da resposta para uma espécie. Enquanto as rãs dormem, tiram da circulação a maior parte das células vermelhas do sangue e as concentram no fígado, que é coberto por uma camada refletora. Quando acordam, as células voltam a circular pelo corpo. A transparência provavelmente as ajuda a se esconder dos predadores enquanto descansam nas folhas durante o dia.",
       "O Chocó é uma das regiões mais úmidas do mundo. Algumas partes recebem vários metros de chuva por ano, embora o recorde mundial oficial de precipitação anual média, reconhecido pela Organização Meteorológica Mundial (OMM), pertença a Mawsynram, na Índia. Toda essa chuva alimenta os riachos dos quais as rãs-de-vidro dependem. Em muitas espécies de rã-de-vidro, os machos vigiam os ovos em folhas acima da água, e, quando os girinos eclodem, caem no riacho lá embaixo.",
-      "Os cientistas que descreveram a espécie recomendaram que ela fosse considerada Em Perigo. As suas principais ameaças são a mineração e o desmatamento, e não as mudanças climáticas. Foram concedidas concessões de mineração em partes da região, e a mineração pode derrubar a floresta e encher os riachos de lama.",
+      "Os cientistas que descreveram a espécie recomendaram que ela fosse considerada Em Perigo. As suas principais ameaças são a mineração e o desmatamento, e não as mudanças climáticas. Foram outorgadas concessões de mineração em partes da região, e a mineração pode derrubar a floresta e encher os riachos de lama.",
       "Los Cedros ficou famosa por outro motivo. A constituição do Equador, adotada em 2008, foi a primeira do mundo a reconhecer os direitos da natureza. Em 2021, a Corte Constitucional do país decidiu que as licenças de mineração em Los Cedros violavam esses direitos e que a floresta devia ser protegida. A decisão foi muito discutida por advogados e conservacionistas, e ainda não se sabe como será aplicada em outros lugares."
      ],
      "gloss": [
@@ -29591,7 +29593,7 @@
        "en": "I am writing to ..."
       },
       {
-       "t": "Agradeceria se Vossas Senhorias pudessem ...",
+       "t": "Agradeceria se os senhores pudessem ...",
        "en": "I would be grateful if you could ..."
       },
       {
@@ -29612,7 +29614,7 @@
       ]
      },
      "model": {
-      "t": "Oi, Téo! Adivinha! Lembra daquela mata atrás da pedreira velha onde a gente procurava rã? Uns cientistas acabaram de achar lá uma espécie novinha de rã-de-vidro! Ela é minúscula e transparente, e parece que só vive em dois riachos. A notícia ruim é que uma mineradora quer cavar bem naquela área. Eles já pediram a licença, e ninguém sabe ainda se vão conseguir. Vou escrever pra secretaria do meio ambiente pra saber o que tá rolando. Quer assinar comigo? Beijo, Mari. ... Vila Serrana, 12 de maio de 2025. À Secretaria Estadual do Meio Ambiente. Assunto: proteção da mata da antiga pedreira. Prezados Senhores, venho por meio desta solicitar informações sobre as medidas que serão tomadas para proteger a mata situada acima da antiga pedreira de Vila Serrana, após a recente descoberta de uma nova espécie de rã-de-vidro em dois de seus riachos. Segundo as informações divulgadas, a espécie não foi encontrada em nenhum outro lugar, e os cientistas recomendaram que seja considerada ameaçada. Tenho conhecimento de que uma empresa de mineração solicitou licença para atuar na mesma área. Agradeceria se Vossas Senhorias pudessem informar-me se será realizada uma avaliação de impacto ambiental antes de qualquer decisão e se a população será consultada. Gostaria de saber, ainda, se os riachos em questão poderão ser incluídos numa área protegida. Agradeço desde já a atenção e fico no aguardo de uma resposta. Atenciosamente, Mariana Lopes Duarte",
+      "t": "Oi, Téo! Adivinha! Lembra daquela mata atrás da pedreira velha onde a gente procurava rã? Uns cientistas acabaram de achar lá uma espécie novinha de rã-de-vidro! Ela é minúscula e transparente, e parece que só vive em dois riachos. A notícia ruim é que uma mineradora quer cavar bem naquela área. Eles já pediram a licença, e ninguém sabe ainda se vão conseguir. Vou escrever pra secretaria do meio ambiente pra saber o que tá rolando. Quer assinar comigo? Beijo, Mari. ... Vila Serrana, 12 de maio de 2025. À Secretaria Estadual do Meio Ambiente. Assunto: proteção da mata da antiga pedreira. Prezados Senhores, venho por meio desta solicitar informações sobre as medidas que serão tomadas para proteger a mata situada acima da antiga pedreira de Vila Serrana, após a recente descoberta de uma nova espécie de rã-de-vidro em dois de seus riachos. Segundo as informações divulgadas, a espécie não foi encontrada em nenhum outro lugar, e os cientistas recomendaram que seja considerada ameaçada. Tenho conhecimento de que uma empresa de mineração solicitou licença para atuar na mesma área. Agradeceria se os senhores pudessem informar-me se será realizada uma avaliação de impacto ambiental antes de qualquer decisão e se a população será consultada. Gostaria de saber, ainda, se os riachos em questão poderão ser incluídos numa área protegida. Agradeço desde já a atenção e fico no aguardo de uma resposta. Atenciosamente, Mariana Lopes Duarte",
       "en": "Hi Theo! Guess what? Remember the forest up behind the old quarry where we used to look for frogs? Some scientists have just found a brand-new species of glass frog there! It's tiny and see-through, and apparently it only lives in a couple of streams. The bad news is that a mining company wants to dig in exactly that area. They've asked for a permit, and nobody knows yet if they'll get it. I'm going to write to the environment office to find out what's going on. Want to sign it with me? Talk soon, Max. ... Dear Sir or Madam, I am writing to ask what measures will be taken to protect the forest above the former quarry near Riverside, following the recent discovery of a new species of glass frog in two of its streams. According to reports, the species has been found nowhere else, and scientists have recommended that it be considered Endangered. I understand that a mining company has applied for a permit to operate in the same area. I would be grateful if you could inform me whether an environmental assessment will be carried out before any decision is made, and whether the public will be consulted. I would also like to know whether the streams in question could be included in a protected area. Thank you for your attention to this matter. I look forward to your reply. Yours faithfully, Max Lindqvist"
      }
     },
@@ -29683,7 +29685,7 @@
       ]
      },
      "model": {
-      "t": "Você sabia que uma rã pode ficar doente por causa de um fungo que cresce na pele dela? As rãs respiram e bebem pela pele, então o fungo deixa a vida delas muito difícil. Ele já se espalhou por muitos países, e alguns tipos de rã sumiram. Mas os cientistas estão trabalhando muito para salvar as rãs, e algumas parecem estar ficando melhores em resistir a ele. ... Nas últimas décadas, uma doença causada por fungos, conhecida como quitridiomicose, contribuiu para o declínio de centenas de espécies de anfíbios no mundo. O fungo ataca a pele, que as rãs usam para respirar e para controlar o equilíbrio de água; consequentemente, os animais infectados muitas vezes morrem em poucas semanas. Segundo uma revisão publicada em 2019, pelo menos 90 espécies teriam sido extintas por essa causa. No entanto, há motivos para um otimismo cauteloso. Algumas populações parecem sobreviver convivendo com o fungo, embora os pesquisadores ainda não saibam ao certo se isso se deve à resistência das rãs ou a mudanças no próprio fungo. Em suma, embora a situação continue grave, pesquisas cuidadosas talvez revelem como proteger outras espécies.",
+      "t": "Você sabia que uma rã pode ficar doente por causa de um fungo que cresce na pele dela? As rãs respiram e bebem pela pele, então o fungo deixa a vida delas muito difícil. Ele já se espalhou por muitos países, e alguns tipos de rã sumiram. Mas os cientistas estão trabalhando muito para salvar as rãs, e algumas parecem estar ficando melhores em resistir a ele. ... Nas últimas décadas, uma doença causada por fungos, conhecida como quitridiomicose, contribuiu para o declínio de centenas de espécies de anfíbios no mundo. O fungo ataca a pele, que as rãs usam para respirar e para controlar o equilíbrio de água; consequentemente, os animais infectados muitas vezes morrem em poucas semanas. Segundo uma revisão publicada em 2019, cerca de 90 espécies teriam sido extintas por essa causa. No entanto, há motivos para um otimismo cauteloso. Algumas populações parecem sobreviver convivendo com o fungo, embora os pesquisadores ainda não saibam ao certo se isso se deve à resistência das rãs ou a mudanças no próprio fungo. Em suma, embora a situação continue grave, pesquisas cuidadosas talvez revelem como proteger outras espécies.",
       "en": "Did you know that a frog can get sick from a fungus that grows on its skin? Frogs breathe and drink through their skin, so the fungus makes it really hard for them to stay alive. It's spread to lots of countries, and some kinds of frogs have disappeared. But scientists are working hard to save them, and some frogs seem to be getting better at fighting it. ... Over the past few decades, a fungal disease known as chytridiomycosis has contributed to the decline of hundreds of amphibian species worldwide. The fungus attacks the skin, which frogs use for breathing and for controlling their water balance; consequently, infected animals often die within weeks. According to a review published in 2019, at least 90 species are presumed to have become extinct as a result. However, there are some reasons for cautious optimism. Certain populations appear to be surviving alongside the fungus, although researchers are not yet certain whether this is due to resistance in the frogs or to changes in the fungus itself. In conclusion, while the situation remains serious, careful research may yet reveal how other species could be protected."
      }
     }

@@ -1,0 +1,1265 @@
+{
+ "version": 1,
+ "reviewed": false,
+ "language": {
+  "code": "ha",
+  "en": "Hausa",
+  "own": "Hausa",
+  "dir": "ltr",
+  "voices": []
+ },
+ "about": "Language Animals content for Hausa (ISO 639-1 ha), written in the everyday Latin (boko) spelling used in Nigerian and Nigerien schools, newspapers and BBC Hausa: hooked letters ɓ ɗ ƙ (and ʼy where a word needs it), c for the 'ch' sound, ' for the glottal catch in a'a; tone and vowel length are NOT written in 't', as Hausa is normally printed. 't' is the Hausa text, 'en' the English. There is no 'tr' (the spelling is already Latin) and no system voice, so every item carries 'say', a sound guide for an English-speaking grown-up: capitals mark the syllable to lean on, a doubled vowel (AA, ii, uu) is a long vowel, ch as in 'church', and an apostrophe after a letter marks the popped or swallowed Hausa sounds: b' = ɓ, d' = ɗ, k' = ƙ, ts' = ts; r is a light tap; tones are not shown. 'sure' is true only for common words and set phrases that appear in the standard dictionaries (Bargery; Newman's Hausa-English dictionary) in this meaning; false marks wording that was constructed (most animal names, some clothes and actions, several sentences) and has NOT been checked by a Hausa speaker. Hausa has no word for 'the' or 'a': nouns are bare, so animal names, weather, body, nature words and clothes all stand without an article. Animal names: none of these animals has a traditional Hausa name, so each is a plain description built on a Hausa kind word (kwaɗo frog, jemage bat, maciji snake, tsuntsu bird, hankaka crow, zomo hare, ɓera rodent, malalaci 'lazybones', the sloth, like Spanish perezoso) with the place after na / ta ('of'); koala and panda are borrowed, and place names keep their usual spelling. Gender: Hausa marks he / she on the word before a verb, so every animal carries 'g': 'm' or 'f' (the gender of the head noun of its name; the borrowed koala and panda end in -a and are treated as feminine, as Hausa does with most such loans; uwa 'mother' is feminine). Every action is stored in the continuous he/she/it form with its subject pronoun, masculine in 't' / 'say' (yana tafiya 'he is walking') and feminine in 'tf' / 'sayf' (tana tafiya). When an {action} is put beside an {animal} whose 'g' is 'f', the app must use 'tf' and 'sayf'; otherwise 't' and 'say'. The colours that change with gender (fari / fara white, baƙi / baƙa black, shuɗi / shuɗiya blue, kore / koriya green) carry the masculine form in 't' and the feminine in 'tf' / 'sayf'; colours named with ruwan ('the colour of ...'), ja and rawaya never change. Nothing else needs agreement: the 'wears' pattern is 'Here is {animal} wearing {clothes}' (Ga ... sanye da ...; the stative sanye needs no he/she pronoun after ga, so it suits every animal; plain 'Ga ... da ...' was dropped because it also reads 'here are {animal} and {clothes}'; for the leaf umbrella, which is held, a reviewer may prefer riƙe da), and the 'here' and 'almost' patterns and all greetings are worded so they are correct for every animal and every word and do not depend on whether the child is a boy or a girl. Every placeholder stays in the plain form stored here; no pattern adds a linker (-n / -r) after a placeholder, and a new pattern must not either, as the file does not store those forms. Numbers are the counting forms. 'Please' is the everyday formula don Allah, which every Hausa child says (like Spanish adiós, its religious origin is not felt in daily use); a reviewer may prefer another wording. 'avoid' lists words that must not be offered beside it as choices because they share a word or sound almost the same (baki 'mouth' / baƙi 'black'; the three farewells that start with sai). Phrase placeholders: {animal}, {clothes}, {action}, {word}; each is a whole token.",
+ "animals": {
+  "glass-manduriacu": {
+   "t": "kwaɗon gilashi na Manduriacu",
+   "en": "the Manduriacu glass frog",
+   "kind": "kwaɗo",
+   "say": "KWAA-d'on gi-LAA-shi na man-du-RYAA-ku",
+   "g": "m",
+   "sure": false
+  },
+  "glass-balionotus": {
+   "t": "kwaɗon gilashi na Mindo",
+   "en": "the Mindo glass frog",
+   "kind": "kwaɗo",
+   "say": "KWAA-d'on gi-LAA-shi na MIN-do",
+   "g": "m",
+   "sure": false
+  },
+  "glass-nouns": {
+   "t": "kwaɗon gilashi na Nouns",
+   "en": "the Nouns' glass frog",
+   "kind": "kwaɗo",
+   "say": "KWAA-d'on gi-LAA-shi na NAUNS",
+   "g": "m",
+   "sure": false
+  },
+  "glass-mashpi": {
+   "t": "kwaɗon gilashi na Mashpi",
+   "en": "the Mashpi glass frog",
+   "kind": "kwaɗo",
+   "say": "KWAA-d'on gi-LAA-shi na MASH-pi",
+   "g": "m",
+   "sure": false
+  },
+  "sloth-pygmy": {
+   "t": "ƙaramin malalacin bishiya",
+   "en": "the pygmy sloth",
+   "kind": "malalaci",
+   "say": "k'a-RAA-min ma-LAA-la-chin bi-SHI-ya",
+   "g": "m",
+   "sure": false
+  },
+  "sloth-maned": {
+   "t": "malalacin bishiya na arewa",
+   "en": "the northern maned sloth",
+   "kind": "malalaci",
+   "say": "ma-LAA-la-chin bi-SHI-ya na a-REE-wa",
+   "g": "m",
+   "sure": false
+  },
+  "sloth-southern-maned": {
+   "t": "malalacin bishiya na kudu",
+   "en": "the southern maned sloth",
+   "kind": "malalaci",
+   "say": "ma-LAA-la-chin bi-SHI-ya na KU-du",
+   "g": "m",
+   "sure": false
+  },
+  "koala-nsw": {
+   "t": "koala ta New South Wales",
+   "en": "the New South Wales koala",
+   "kind": "koala",
+   "say": "ko-AA-la ta nyoo sowth WAYLZ",
+   "g": "f",
+   "sure": false
+  },
+  "koala-qld": {
+   "t": "koala ta Queensland",
+   "en": "the Queensland koala",
+   "kind": "koala",
+   "say": "ko-AA-la ta KWEENZ-land",
+   "g": "f",
+   "sure": false
+  },
+  "koala-vic": {
+   "t": "koala ta Victoria",
+   "en": "the Victorian koala",
+   "kind": "koala",
+   "say": "ko-AA-la ta vik-TOO-ri-ya",
+   "g": "f",
+   "sure": false
+  },
+  "koala-joey": {
+   "t": "uwar koala da ɗanta",
+   "en": "the koala mother with her joey",
+   "kind": "koala",
+   "say": "U-war ko-AA-la da D'AN-ta",
+   "g": "f",
+   "sure": false
+  },
+  "panda-giant": {
+   "t": "babbar panda",
+   "en": "the giant panda",
+   "kind": "panda",
+   "say": "BAB-bar PAN-da",
+   "g": "f",
+   "sure": false
+  },
+  "panda-qinling": {
+   "t": "panda ta Qinling",
+   "en": "the Qinling panda",
+   "kind": "panda",
+   "say": "PAN-da ta chin-LING",
+   "g": "f",
+   "sure": false
+  },
+  "panda-red": {
+   "t": "jar panda ta Himalaya",
+   "en": "the Himalayan red panda",
+   "kind": "panda",
+   "say": "JAR PAN-da ta hi-ma-LAA-ya",
+   "g": "f",
+   "sure": false
+  },
+  "panda-chinese-red": {
+   "t": "jar panda ta ƙasar Sin",
+   "en": "the Chinese red panda",
+   "kind": "panda",
+   "say": "JAR PAN-da ta K'AA-sar SIN",
+   "g": "f",
+   "sure": false
+  },
+  "capy-mara": {
+   "t": "zomon Patagonia",
+   "en": "the Patagonian mara",
+   "kind": "zomo",
+   "say": "ZOO-mon pa-ta-GOO-ni-ya",
+   "g": "m",
+   "sure": false
+  },
+  "capy-guineapig": {
+   "t": "ɓeran Gini na Santa Catarina",
+   "en": "Santa Catarina's guinea pig",
+   "kind": "ɓera",
+   "say": "B'EE-ran GI-ni na SAN-ta ka-ta-REE-na",
+   "g": "m",
+   "sure": false
+  },
+  "bat-white": {
+   "t": "farin jemage na Honduras",
+   "en": "the Honduran white bat",
+   "kind": "jemage",
+   "say": "FA-rin je-MAA-ge na hon-DUU-ras",
+   "g": "m",
+   "sure": false
+  },
+  "bat-flyingfox": {
+   "t": "babban jemage mai furfurar kai",
+   "en": "the grey-headed flying fox",
+   "kind": "jemage",
+   "say": "BAB-ban je-MAA-ge mai fur-FU-rar KAI",
+   "g": "m",
+   "sure": false
+  },
+  "bat-painted": {
+   "t": "jemage mai launi-launi",
+   "en": "the painted bat",
+   "kind": "jemage",
+   "say": "je-MAA-ge mai LAU-ni LAU-ni",
+   "g": "m",
+   "sure": false
+  },
+  "bat-spectacled": {
+   "t": "babban jemage mai tabarau",
+   "en": "the spectacled flying fox",
+   "kind": "jemage",
+   "say": "BAB-ban je-MAA-ge mai ta-ba-RAU",
+   "g": "m",
+   "sure": false
+  },
+  "snake-kingcobra": {
+   "t": "sarkin gamsheƙa",
+   "en": "the king cobra",
+   "kind": "gamsheƙa",
+   "say": "SAR-kin gam-SHEE-k'a",
+   "g": "m",
+   "sure": false
+  },
+  "snake-racer": {
+   "t": "maciji mai sauri na Antigua",
+   "en": "the Antiguan racer snake",
+   "kind": "maciji",
+   "say": "ma-CHII-ji mai SAU-ri na an-TEE-ga",
+   "g": "m",
+   "sure": false
+  },
+  "snake-roundisland": {
+   "t": "macijin Round Island",
+   "en": "the Round Island boa",
+   "kind": "maciji",
+   "say": "ma-CHII-jin ROWND AI-land",
+   "g": "m",
+   "sure": false
+  },
+  "snake-sfgarter": {
+   "t": "maciji mai ratsi na San Francisco",
+   "en": "the San Francisco garter snake",
+   "kind": "maciji",
+   "say": "ma-CHII-ji mai RAT-si na san fran-SIS-ko",
+   "g": "m",
+   "sure": false
+  },
+  "golden": {
+   "t": "kwaɗon zinariya na Panama",
+   "en": "the Panamanian golden frog",
+   "kind": "kwaɗo",
+   "say": "KWAA-d'on zi-NAA-ri-ya na PA-na-ma",
+   "g": "m",
+   "sure": false
+  },
+  "harlequin": {
+   "t": "kwaɗo mai kala-kala",
+   "en": "the variable harlequin frog",
+   "kind": "kwaɗo",
+   "say": "KWAA-d'o mai KA-la KA-la",
+   "g": "m",
+   "sure": false
+  },
+  "lemurleaf": {
+   "t": "kwaɗon lemur",
+   "en": "the lemur leaf frog",
+   "kind": "kwaɗo",
+   "say": "KWAA-d'on LEE-mur",
+   "g": "m",
+   "sure": false
+  },
+  "bluesided": {
+   "t": "kwaɗon ganye mai shuɗin gefe",
+   "en": "the blue-sided leaf frog",
+   "kind": "kwaɗo",
+   "say": "KWAA-d'on GAN-ye mai SHUU-d'in GEE-fe",
+   "g": "m",
+   "sure": false
+  },
+  "golfodulcean": {
+   "t": "kwaɗo mai dafi na Golfo Dulce",
+   "en": "the Golfo Dulce poison frog",
+   "kind": "kwaɗo",
+   "say": "KWAA-d'o mai DAA-fi na GOL-fo DOOL-se",
+   "g": "m",
+   "sure": false
+  },
+  "sihek": {
+   "t": "tsuntsun sihek na Guam",
+   "en": "the Guam kingfisher",
+   "kind": "tsuntsu",
+   "say": "TS'UN-ts'un si-HEK na GWAHM",
+   "g": "m",
+   "sure": false
+  },
+  "alala": {
+   "t": "hankakan Hawai",
+   "en": "the Hawaiian crow",
+   "kind": "hankaka",
+   "say": "HAN-ka-kan ha-WAI",
+   "g": "m",
+   "sure": false
+  }
+ },
+ "groups": [
+  {
+   "id": "weather",
+   "en": "Weather",
+   "t": "Yanayi",
+   "say": "ya-NAA-yi",
+   "sure": true
+  },
+  {
+   "id": "clothes",
+   "en": "Clothes",
+   "t": "Tufafi",
+   "say": "tu-FAA-fi",
+   "sure": true
+  },
+  {
+   "id": "actions",
+   "en": "Actions",
+   "t": "Ayyuka",
+   "say": "AY-yu-ka",
+   "sure": false
+  },
+  {
+   "id": "colours",
+   "en": "Colours",
+   "t": "Launuka",
+   "say": "lau-NUU-ka",
+   "sure": true
+  },
+  {
+   "id": "numbers",
+   "en": "Numbers",
+   "t": "Lambobi",
+   "say": "lam-BOO-bi",
+   "sure": true
+  },
+  {
+   "id": "body",
+   "en": "Body",
+   "t": "Jiki",
+   "say": "JI-ki",
+   "sure": true
+  },
+  {
+   "id": "nature",
+   "en": "Nature",
+   "t": "Halitta",
+   "say": "ha-LIT-ta",
+   "sure": false
+  },
+  {
+   "id": "hello",
+   "en": "Hello",
+   "t": "Gaisuwa",
+   "say": "gai-SUU-wa",
+   "sure": true
+  }
+ ],
+ "words": [
+  {
+   "id": "sun",
+   "group": "weather",
+   "t": "rana",
+   "en": "the sun",
+   "say": "RAA-na",
+   "icon": "wx:sun",
+   "sure": true
+  },
+  {
+   "id": "moon",
+   "group": "weather",
+   "t": "wata",
+   "en": "the moon",
+   "say": "WA-ta",
+   "icon": "wx:moon",
+   "sure": true
+  },
+  {
+   "id": "star",
+   "group": "weather",
+   "t": "tauraro",
+   "en": "the star",
+   "say": "tau-RAA-ro",
+   "icon": "wx:star",
+   "sure": true
+  },
+  {
+   "id": "cloud",
+   "group": "weather",
+   "t": "gajimare",
+   "en": "the cloud",
+   "say": "ga-ji-MAA-re",
+   "icon": "wx:cloud",
+   "sure": true
+  },
+  {
+   "id": "rain",
+   "group": "weather",
+   "t": "ruwan sama",
+   "en": "the rain",
+   "say": "RUU-wan SA-ma",
+   "icon": "wx:rain",
+   "avoid": [
+    "sky",
+    "raincoat"
+   ],
+   "sure": true
+  },
+  {
+   "id": "snow",
+   "group": "weather",
+   "t": "dusar ƙanƙara",
+   "en": "the snow",
+   "say": "DUU-sar K'AN-k'a-ra",
+   "icon": "wx:snow",
+   "sure": true
+  },
+  {
+   "id": "wind",
+   "group": "weather",
+   "t": "iska",
+   "en": "the wind",
+   "say": "IS-ka",
+   "icon": "wx:wind",
+   "sure": true
+  },
+  {
+   "id": "storm",
+   "group": "weather",
+   "t": "hadari",
+   "en": "the storm",
+   "say": "HA-da-ri (plain d: not haɗari 'danger')",
+   "icon": "wx:storm",
+   "sure": true
+  },
+  {
+   "id": "fog",
+   "group": "weather",
+   "t": "hazo",
+   "en": "the fog",
+   "say": "HAA-zo",
+   "icon": "wx:fog",
+   "sure": true
+  },
+  {
+   "id": "rainbow",
+   "group": "weather",
+   "t": "bakan gizo",
+   "en": "the rainbow",
+   "say": "BAA-kan GII-zo",
+   "icon": "wx:rainbow",
+   "sure": true
+  },
+  {
+   "id": "heat",
+   "group": "weather",
+   "t": "zafi",
+   "en": "the heat",
+   "say": "ZAA-fi",
+   "icon": "wx:hot",
+   "sure": true
+  },
+  {
+   "id": "coldness",
+   "group": "weather",
+   "t": "sanyi",
+   "en": "the cold",
+   "say": "SAN-yi",
+   "icon": "wx:cold",
+   "sure": true
+  },
+  {
+   "id": "sunhat",
+   "group": "clothes",
+   "t": "malafa",
+   "en": "a sun hat",
+   "say": "ma-LAA-fa",
+   "icon": "animal:golden:6",
+   "sure": true
+  },
+  {
+   "id": "leafumbrella",
+   "group": "clothes",
+   "t": "laimar ganye",
+   "en": "a leaf umbrella",
+   "say": "LAI-mar GAN-ye",
+   "icon": "animal:glass-manduriacu:7",
+   "avoid": [
+    "leaf"
+   ],
+   "sure": false
+  },
+  {
+   "id": "scarf",
+   "group": "clothes",
+   "t": "mayafin wuya",
+   "en": "a scarf",
+   "say": "ma-YAA-fin WU-ya",
+   "icon": "animal:panda-red:8",
+   "sure": false
+  },
+  {
+   "id": "winterhat",
+   "group": "clothes",
+   "t": "hular sanyi",
+   "en": "a woolly hat",
+   "say": "HUU-lar SAN-yi",
+   "icon": "animal:panda-giant:8",
+   "avoid": [
+    "nightcap"
+   ],
+   "sure": false
+  },
+  {
+   "id": "nightcap",
+   "group": "clothes",
+   "t": "hular barci",
+   "en": "a nightcap",
+   "say": "HUU-lar BAR-chi",
+   "icon": "animal:koala-nsw:9",
+   "avoid": [
+    "winterhat"
+   ],
+   "sure": false
+  },
+  {
+   "id": "coat",
+   "group": "clothes",
+   "t": "rigar sanyi",
+   "en": "a coat",
+   "say": "RII-gar SAN-yi",
+   "icon": "pic:coat",
+   "sure": false
+  },
+  {
+   "id": "raincoat",
+   "group": "clothes",
+   "t": "rigar ruwan sama",
+   "en": "a raincoat",
+   "say": "RII-gar RUU-wan SA-ma",
+   "icon": "pic:raincoat",
+   "avoid": [
+    "rain",
+    "sky"
+   ],
+   "sure": false
+  },
+  {
+   "id": "boots",
+   "group": "clothes",
+   "t": "dogayen takalma",
+   "en": "boots",
+   "say": "do-GAA-yen ta-KAL-ma",
+   "icon": "pic:boots",
+   "avoid": [
+    "shoes"
+   ],
+   "sure": false
+  },
+  {
+   "id": "gloves",
+   "group": "clothes",
+   "t": "safar hannu",
+   "en": "gloves",
+   "say": "SAA-far HAN-nu",
+   "icon": "pic:gloves",
+   "sure": true
+  },
+  {
+   "id": "shoes",
+   "group": "clothes",
+   "t": "takalma",
+   "en": "shoes",
+   "say": "ta-KAL-ma",
+   "icon": "pic:shoes",
+   "avoid": [
+    "boots"
+   ],
+   "sure": true
+  },
+  {
+   "id": "walks",
+   "group": "actions",
+   "t": "yana tafiya",
+   "tf": "tana tafiya",
+   "en": "walks",
+   "say": "ya-NAA TAA-fi-ya",
+   "sayf": "ta-NAA TAA-fi-ya",
+   "icon": "animal:panda-giant:1",
+   "sure": true
+  },
+  {
+   "id": "hops",
+   "group": "actions",
+   "t": "yana tsalle",
+   "tf": "tana tsalle",
+   "en": "hops",
+   "say": "ya-NAA TS'AL-le",
+   "sayf": "ta-NAA TS'AL-le",
+   "icon": "animal:glass-manduriacu:1",
+   "sure": true
+  },
+  {
+   "id": "eats",
+   "group": "actions",
+   "t": "yana cin abinci",
+   "tf": "tana cin abinci",
+   "en": "eats",
+   "say": "ya-NAA CHIN a-BIN-chi",
+   "sayf": "ta-NAA CHIN a-BIN-chi",
+   "icon": "animal:panda-giant:3",
+   "sure": true
+  },
+  {
+   "id": "sleeps",
+   "group": "actions",
+   "t": "yana barci",
+   "tf": "tana barci",
+   "en": "sleeps",
+   "say": "ya-NAA BAR-chi",
+   "sayf": "ta-NAA BAR-chi",
+   "icon": "animal:koala-nsw:5",
+   "sure": true
+  },
+  {
+   "id": "flies",
+   "group": "actions",
+   "t": "yana shawagi",
+   "tf": "tana shawagi",
+   "en": "flies",
+   "say": "ya-NAA sha-WAA-gi",
+   "sayf": "ta-NAA sha-WAA-gi",
+   "icon": "animal:alala:1",
+   "sure": false
+  },
+  {
+   "id": "hangs",
+   "group": "actions",
+   "t": "yana rataye",
+   "tf": "tana rataye",
+   "en": "hangs",
+   "say": "ya-NAA ra-TAA-ye",
+   "sayf": "ta-NAA ra-TAA-ye",
+   "icon": "animal:bat-flyingfox:4",
+   "sure": false
+  },
+  {
+   "id": "swims",
+   "group": "actions",
+   "t": "yana iyo",
+   "tf": "tana iyo",
+   "en": "swims",
+   "say": "ya-NAA II-yo",
+   "sayf": "ta-NAA II-yo",
+   "icon": "animal:sloth-pygmy:4",
+   "sure": true
+  },
+  {
+   "id": "climbs",
+   "group": "actions",
+   "t": "yana hawa",
+   "tf": "tana hawa",
+   "en": "climbs",
+   "say": "ya-NAA HAA-wa",
+   "sayf": "ta-NAA HAA-wa",
+   "icon": "animal:koala-qld:1",
+   "sure": false
+  },
+  {
+   "id": "runs",
+   "group": "actions",
+   "t": "yana gudu",
+   "tf": "tana gudu",
+   "en": "runs",
+   "say": "ya-NAA GU-du",
+   "sayf": "ta-NAA GU-du",
+   "icon": "animal:capy-mara:1",
+   "sure": true
+  },
+  {
+   "id": "slithers",
+   "group": "actions",
+   "t": "yana jan ciki",
+   "tf": "tana jan ciki",
+   "en": "slithers",
+   "say": "ya-NAA JAN CHI-ki",
+   "sayf": "ta-NAA JAN CHI-ki",
+   "icon": "animal:snake-racer:1",
+   "sure": false
+  },
+  {
+   "id": "red",
+   "group": "colours",
+   "t": "ja",
+   "en": "red",
+   "say": "JAA",
+   "icon": "swatch:#d93a3a",
+   "sure": true
+  },
+  {
+   "id": "blue",
+   "group": "colours",
+   "t": "shuɗi",
+   "tf": "shuɗiya",
+   "en": "blue",
+   "say": "SHUU-d'i",
+   "sayf": "shu-D'II-ya",
+   "icon": "swatch:#2f6fdb",
+   "sure": true
+  },
+  {
+   "id": "green",
+   "group": "colours",
+   "t": "kore",
+   "tf": "koriya",
+   "en": "green",
+   "say": "KOO-re",
+   "sayf": "KOO-ri-ya",
+   "icon": "swatch:#2e9e4f",
+   "sure": true
+  },
+  {
+   "id": "yellow",
+   "group": "colours",
+   "t": "rawaya",
+   "en": "yellow",
+   "say": "ra-WAA-ya",
+   "icon": "swatch:#f2cf2e",
+   "sure": true
+  },
+  {
+   "id": "orange",
+   "group": "colours",
+   "t": "ruwan lemu",
+   "en": "orange",
+   "say": "RUU-wan LEE-mu",
+   "icon": "swatch:#f08a24",
+   "sure": true
+  },
+  {
+   "id": "pink",
+   "group": "colours",
+   "t": "ruwan hoda",
+   "en": "pink",
+   "say": "RUU-wan HOO-da",
+   "icon": "swatch:#f48fb1",
+   "sure": true
+  },
+  {
+   "id": "purple",
+   "group": "colours",
+   "t": "shunayya",
+   "en": "purple",
+   "say": "shu-NAY-ya",
+   "icon": "swatch:#8e44ad",
+   "sure": false
+  },
+  {
+   "id": "brown",
+   "group": "colours",
+   "t": "ruwan ƙasa",
+   "en": "brown",
+   "say": "RUU-wan K'AA-sa",
+   "icon": "swatch:#7a4a2b",
+   "sure": true
+  },
+  {
+   "id": "black",
+   "group": "colours",
+   "t": "baƙi",
+   "tf": "baƙa",
+   "en": "black",
+   "say": "BAA-k'i",
+   "sayf": "BAA-k'a",
+   "icon": "swatch:#1b1b1b",
+   "avoid": [
+    "mouth"
+   ],
+   "sure": true
+  },
+  {
+   "id": "white",
+   "group": "colours",
+   "t": "fari",
+   "tf": "fara",
+   "en": "white",
+   "say": "FA-ri",
+   "sayf": "FA-ra",
+   "icon": "swatch:#ffffff",
+   "sure": true
+  },
+  {
+   "id": "grey",
+   "group": "colours",
+   "t": "ruwan toka",
+   "en": "grey",
+   "say": "RUU-wan TOO-ka",
+   "icon": "swatch:#8d8d93",
+   "sure": true
+  },
+  {
+   "id": "gold",
+   "group": "colours",
+   "t": "ruwan zinariya",
+   "en": "golden",
+   "say": "RUU-wan zi-NAA-ri-ya",
+   "icon": "swatch:#d4a017",
+   "sure": true
+  },
+  {
+   "id": "one",
+   "group": "numbers",
+   "t": "ɗaya",
+   "en": "one",
+   "say": "D'AA-ya",
+   "icon": "dots:1",
+   "sure": true
+  },
+  {
+   "id": "two",
+   "group": "numbers",
+   "t": "biyu",
+   "en": "two",
+   "say": "bi-YUU",
+   "icon": "dots:2",
+   "sure": true
+  },
+  {
+   "id": "three",
+   "group": "numbers",
+   "t": "uku",
+   "en": "three",
+   "say": "U-ku",
+   "icon": "dots:3",
+   "sure": true
+  },
+  {
+   "id": "four",
+   "group": "numbers",
+   "t": "huɗu",
+   "en": "four",
+   "say": "HU-d'u",
+   "icon": "dots:4",
+   "sure": true
+  },
+  {
+   "id": "five",
+   "group": "numbers",
+   "t": "biyar",
+   "en": "five",
+   "say": "bi-YAR",
+   "icon": "dots:5",
+   "sure": true
+  },
+  {
+   "id": "six",
+   "group": "numbers",
+   "t": "shida",
+   "en": "six",
+   "say": "SHI-da",
+   "icon": "dots:6",
+   "sure": true
+  },
+  {
+   "id": "seven",
+   "group": "numbers",
+   "t": "bakwai",
+   "en": "seven",
+   "say": "BAK-wai",
+   "icon": "dots:7",
+   "sure": true
+  },
+  {
+   "id": "eight",
+   "group": "numbers",
+   "t": "takwas",
+   "en": "eight",
+   "say": "TAK-was",
+   "icon": "dots:8",
+   "sure": true
+  },
+  {
+   "id": "nine",
+   "group": "numbers",
+   "t": "tara",
+   "en": "nine",
+   "say": "TA-ra",
+   "icon": "dots:9",
+   "sure": true
+  },
+  {
+   "id": "ten",
+   "group": "numbers",
+   "t": "goma",
+   "en": "ten",
+   "say": "GOO-ma",
+   "icon": "dots:10",
+   "sure": true
+  },
+  {
+   "id": "head",
+   "group": "body",
+   "t": "kai",
+   "en": "the head",
+   "say": "KAI (like 'sky' without the s)",
+   "icon": "pic:head",
+   "sure": true
+  },
+  {
+   "id": "eyes",
+   "group": "body",
+   "t": "idanu",
+   "en": "the eyes",
+   "say": "i-DAA-nu",
+   "icon": "pic:eyes",
+   "sure": true
+  },
+  {
+   "id": "ears",
+   "group": "body",
+   "t": "kunnuwa",
+   "en": "the ears",
+   "say": "kun-NUU-wa",
+   "icon": "pic:ears",
+   "sure": true
+  },
+  {
+   "id": "nose",
+   "group": "body",
+   "t": "hanci",
+   "en": "the nose",
+   "say": "HAN-chi",
+   "icon": "pic:nose",
+   "sure": true
+  },
+  {
+   "id": "mouth",
+   "group": "body",
+   "t": "baki",
+   "en": "the mouth",
+   "say": "BAA-ki (plain k)",
+   "icon": "pic:mouth",
+   "avoid": [
+    "black",
+    "beak"
+   ],
+   "sure": true
+  },
+  {
+   "id": "legs",
+   "group": "body",
+   "t": "ƙafafu",
+   "en": "the legs",
+   "say": "k'a-FAA-fu",
+   "icon": "pic:legs",
+   "sure": true
+  },
+  {
+   "id": "tail",
+   "group": "body",
+   "t": "wutsiya",
+   "en": "the tail",
+   "say": "wu-TS'II-ya",
+   "icon": "pic:tail",
+   "sure": true
+  },
+  {
+   "id": "wings",
+   "group": "body",
+   "t": "fikafikai",
+   "en": "the wings",
+   "say": "fi-KAA-fi-kai",
+   "icon": "pic:wings",
+   "sure": true
+  },
+  {
+   "id": "beak",
+   "group": "body",
+   "t": "bakin tsuntsu",
+   "en": "the beak",
+   "say": "BAA-kin TS'UN-ts'u",
+   "icon": "pic:beak",
+   "avoid": [
+    "mouth"
+   ],
+   "sure": false
+  },
+  {
+   "id": "fur",
+   "group": "body",
+   "t": "gashi",
+   "en": "the fur",
+   "say": "GAA-shi",
+   "icon": "pic:fur",
+   "sure": true
+  },
+  {
+   "id": "tree",
+   "group": "nature",
+   "t": "bishiya",
+   "en": "the tree",
+   "say": "bi-SHI-ya",
+   "icon": "land:eucalypt",
+   "sure": true
+  },
+  {
+   "id": "leaf",
+   "group": "nature",
+   "t": "ganye",
+   "en": "the leaf",
+   "say": "GAN-ye",
+   "icon": "pic:leaf",
+   "avoid": [
+    "leafumbrella"
+   ],
+   "sure": true
+  },
+  {
+   "id": "flower",
+   "group": "nature",
+   "t": "fure",
+   "en": "the flower",
+   "say": "FUU-re",
+   "icon": "pic:flower",
+   "sure": true
+  },
+  {
+   "id": "forest",
+   "group": "nature",
+   "t": "daji",
+   "en": "the forest",
+   "say": "DAA-ji",
+   "icon": "land:choco",
+   "sure": true
+  },
+  {
+   "id": "mountain",
+   "group": "nature",
+   "t": "tsauni",
+   "en": "the mountain",
+   "say": "TS'AU-ni",
+   "icon": "land:qinling",
+   "sure": true
+  },
+  {
+   "id": "river",
+   "group": "nature",
+   "t": "kogi",
+   "en": "the river",
+   "say": "KOO-gi",
+   "icon": "land:panama",
+   "sure": true
+  },
+  {
+   "id": "sea",
+   "group": "nature",
+   "t": "teku",
+   "en": "the sea",
+   "say": "TEE-ku",
+   "icon": "land:palmyra",
+   "sure": true
+  },
+  {
+   "id": "island",
+   "group": "nature",
+   "t": "tsibiri",
+   "en": "the island",
+   "say": "ts'i-BII-ri",
+   "icon": "land:escudo",
+   "sure": true
+  },
+  {
+   "id": "rock",
+   "group": "nature",
+   "t": "dutse",
+   "en": "the rock",
+   "say": "DUT-se",
+   "icon": "land:antigua",
+   "sure": true
+  },
+  {
+   "id": "sky",
+   "group": "nature",
+   "t": "sama",
+   "en": "the sky",
+   "say": "SA-ma",
+   "icon": "pic:sky",
+   "avoid": [
+    "rain",
+    "raincoat"
+   ],
+   "sure": true
+  },
+  {
+   "id": "hi",
+   "group": "hello",
+   "t": "sannu",
+   "en": "hello",
+   "say": "SAN-nu",
+   "icon": "pic:hi",
+   "sure": true
+  },
+  {
+   "id": "bye",
+   "group": "hello",
+   "t": "sai wani lokaci",
+   "en": "goodbye",
+   "say": "SAI WA-ni LOO-ka-chi",
+   "icon": "pic:bye",
+   "avoid": [
+    "seeyou",
+    "goodnight"
+   ],
+   "sure": false
+  },
+  {
+   "id": "please",
+   "group": "hello",
+   "t": "don Allah",
+   "en": "please",
+   "say": "don AL-lah",
+   "icon": "pic:please",
+   "sure": true
+  },
+  {
+   "id": "thanks",
+   "group": "hello",
+   "t": "na gode",
+   "en": "thank you",
+   "say": "naa GOO-de",
+   "icon": "pic:thanks",
+   "sure": true
+  },
+  {
+   "id": "welcome",
+   "group": "hello",
+   "t": "ba komai",
+   "en": "you're welcome",
+   "say": "BAA KOO-mai",
+   "icon": "pic:welcome",
+   "sure": true
+  },
+  {
+   "id": "yes",
+   "group": "hello",
+   "t": "i",
+   "en": "yes",
+   "say": "EE (a long ee)",
+   "icon": "pic:yes",
+   "sure": true
+  },
+  {
+   "id": "no",
+   "group": "hello",
+   "t": "a'a",
+   "en": "no",
+   "say": "A-a (a little catch in the middle)",
+   "icon": "pic:no",
+   "sure": true
+  },
+  {
+   "id": "goodmorning",
+   "group": "hello",
+   "t": "ina kwana",
+   "en": "good morning",
+   "say": "i-NAA KWAA-na",
+   "icon": "pic:goodmorning",
+   "sure": true
+  },
+  {
+   "id": "goodnight",
+   "group": "hello",
+   "t": "sai da safe",
+   "en": "good night",
+   "say": "SAI da SAA-fe",
+   "icon": "pic:goodnight",
+   "avoid": [
+    "bye",
+    "seeyou"
+   ],
+   "sure": true
+  },
+  {
+   "id": "seeyou",
+   "group": "hello",
+   "t": "sai an jima",
+   "en": "see you later",
+   "say": "SAI an JI-ma",
+   "icon": "pic:seeyou",
+   "avoid": [
+    "bye",
+    "goodnight"
+   ],
+   "sure": true
+  }
+ ],
+ "moods": {
+  "sunny": {
+   "t": "Rana ta fito.",
+   "en": "It is sunny.",
+   "say": "RAA-na ta FI-to",
+   "sure": true
+  },
+  "clearNight": {
+   "t": "Yau da dare babu gajimare a sama.",
+   "en": "The night is clear.",
+   "say": "YAU da DAA-re BAA-bu ga-ji-MAA-re a SA-ma",
+   "sure": false
+  },
+  "cloudy": {
+   "t": "Akwai gajimare.",
+   "en": "It is cloudy.",
+   "say": "a-KWAI ga-ji-MAA-re",
+   "sure": true
+  },
+  "foggy": {
+   "t": "Akwai hazo.",
+   "en": "It is foggy.",
+   "say": "a-KWAI HAA-zo",
+   "sure": true
+  },
+  "rainy": {
+   "t": "Ana ruwan sama.",
+   "en": "It is raining.",
+   "say": "A-na RUU-wan SA-ma",
+   "sure": true
+  },
+  "stormy": {
+   "t": "Hadari ya taso.",
+   "en": "There is a storm.",
+   "say": "HA-da-ri ya TAA-so",
+   "sure": false
+  },
+  "snowy": {
+   "t": "Dusar ƙanƙara tana sauka.",
+   "en": "It is snowing.",
+   "say": "DUU-sar K'AN-k'a-ra ta-NAA SAU-ka",
+   "sure": false
+  },
+  "windy": {
+   "t": "Ana iska.",
+   "en": "It is windy.",
+   "say": "A-na IS-ka",
+   "sure": true
+  },
+  "hot": {
+   "t": "Ana zafi.",
+   "en": "It is hot.",
+   "say": "A-na ZAA-fi",
+   "sure": true
+  },
+  "cold": {
+   "t": "Ana sanyi.",
+   "en": "It is cold.",
+   "say": "A-na SAN-yi",
+   "sure": true
+  }
+ },
+ "phrases": [
+  {
+   "id": "wears",
+   "t": "Ga {animal} sanye da {clothes}.",
+   "en": "{animal} is wearing {clothes}.",
+   "say": "GAA {animal} SAN-ye da {clothes}",
+   "sure": false
+  },
+  {
+   "id": "does",
+   "t": "{animal} {action}.",
+   "en": "{animal} {action}.",
+   "say": "{animal} {action}",
+   "sure": true
+  },
+  {
+   "id": "here",
+   "t": "Ga {animal} nan.",
+   "en": "{animal} is here.",
+   "say": "GAA {animal} NAN",
+   "sure": false
+  },
+  {
+   "id": "almost",
+   "t": "Kusan haka! Amsar ita ce: {word}.",
+   "en": "Almost! It is {word}.",
+   "say": "KU-san HA-ka! AM-sar I-ta che: {word}",
+   "sure": false
+  },
+  {
+   "id": "yes",
+   "t": "Madalla!",
+   "en": "Well done!",
+   "say": "ma-DAL-la",
+   "sure": true
+  }
+ ]
+}

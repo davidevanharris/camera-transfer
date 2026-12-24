@@ -196,7 +196,9 @@ enum LangSounds {
         guard isNonLatin(ctx) else { return [] }
         var groups: [LangSoundLetterGroup] = []
         for key in ctx.keys("w") {
-            guard let entry = ctx.get(key), let first = firstLetter(entry.t), !isLatin(first.plain) else { continue }
+            // A Chinese character (or a kanji) is a whole word, not a letter: no first-letter card for it.
+            guard let entry = ctx.get(key), let first = firstLetter(entry.t), !isLatin(first.plain),
+                  !LangScript.isHan(first.plain) else { continue }
             if let index = groups.firstIndex(where: { $0.letter == first.plain }) {
                 groups[index].words.append(key)
             } else {

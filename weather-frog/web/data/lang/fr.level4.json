@@ -1745,7 +1745,7 @@
       "Sam"
      ],
      "body": [
-      "Ana : Bon retour à tous. Vous vous êtes reposés cet après-midi ? Nous partons à vingt heures.",
+      "Ana : Rebonjour à tous. Vous vous êtes reposés cet après-midi ? Nous partons à vingt heures.",
       "Leo : J'ai un peu dormi. Pendant que je me reposais, la pluie s'est mise à tambouriner sur le toit de la cabane.",
       "Ana : Il a plu tous les après-midi cette semaine, donc le sentier sera boueux et glissant. Mettez vos chaussures de marche, pas des sandales.",
       "Sam : Tu as une lampe frontale de rechange ? La mienne s'est arrêtée de marcher pendant que je faisais mon sac à dos.",
@@ -1812,12 +1812,8 @@
        "en": "(a person's name)"
       },
       {
-       "a": "Bon",
-       "en": "good"
-      },
-      {
-       "a": "retour",
-       "en": "return"
+       "a": "Rebonjour",
+       "en": "hello again (said when people meet again the same day)"
       },
       {
        "a": "tous",
@@ -5950,7 +5946,7 @@
       "Mei : Mamie, pour mon projet de sciences, je dois demander à une personne âgée comment les saisons ont changé. Tu as remarqué des changements depuis que tu étais jeune ?",
       "Grace : J'habite dans cette vallée depuis soixante ans, alors j'ai quelques souvenirs. Quand j'étais petite, il y avait souvent du givre en juillet. Ça fait des années que je n'ai pas vu de givre sur l'herbe.",
       "Mei : C'est vrai ? Jamais ?",
-      "Grace : Enfin, pas jamais. Il y a eu un peu de givre l'hiver de ta naissance. Mais ça semble beaucoup plus rare maintenant. Et les étés m'ont paru plus longs. La chaleur commence plus tôt et dure plus tard.",
+      "Grace : Enfin, presque jamais. Il y a eu un peu de givre l'hiver de ta naissance. Mais ça semble beaucoup plus rare maintenant. Et les étés m'ont paru plus longs. La chaleur commence plus tôt et dure plus tard.",
       "Mei : Comment tu sais que ce n'est pas seulement ta mémoire ? Ma prof dit que les souvenirs peuvent nous tromper.",
       "Grace : Ta prof a raison. Je me souviens des hivers froids parce qu'ils étaient spéciaux. C'est pour ça que ton grand-père tenait un carnet. Il a noté la pluie et la température tous les matins pendant trente ans. Le carnet est toujours dans le placard.",
       "Mei : Ce sont de vraies données ! Je peux te l'emprunter ?",
@@ -6959,7 +6955,7 @@
       "t": "Les koalas dans un Queensland plus chaud"
      },
      "body": [
-      "Les koalas sont des marsupiaux : leurs petits, appelés joeys en anglais, grandissent dans une poche. Ils vivent dans les forêts et les forêts claires d'eucalyptus de l'est de l'Australie et se nourrissent des feuilles de ces arbres. Dans le Queensland, les koalas ont souvent une fourrure plus courte et gris argenté que ceux qui vivent plus au sud.",
+      "Les koalas sont des marsupiaux : leurs petits, appelés joeys en anglais, grandissent dans une poche. Ils vivent dans les forêts et les forêts claires d'eucalyptus de l'est de l'Australie et se nourrissent des feuilles de ces arbres. Dans le Queensland, les koalas ont souvent une fourrure gris argenté, plus courte que celle des koalas qui vivent plus au sud.",
       "La vie est devenue plus difficile pour beaucoup d'entre eux. En 2022, le gouvernement australien a classé le koala comme espèce en danger dans le Queensland, en Nouvelle-Galles du Sud et dans le Territoire de la capitale australienne. Plusieurs problèmes ont fait baisser leur nombre. Des terres ont été défrichées pour des fermes, des routes et des maisons, si bien que beaucoup de koalas ont perdu les arbres dont ils ont besoin. Des maladies, surtout la chlamydiose, ont aussi rendu malades de nombreux koalas.",
       "Le changement climatique fait partie de ces menaces. Le gouvernement du Queensland cite des étés plus chauds et plus secs parmi les dangers auxquels les koalas font face. Les longues sécheresses et les canicules sont dures pour des animaux qui vivent dans les arbres et dépendent des feuilles.",
       "Il y a quelques bonnes nouvelles. En 2024, le gouvernement du Queensland et des peuples des Premières Nations ont travaillé ensemble sur un plan d'action des Premières Nations pour le koala. Les communautés des Premières Nations connaissent les terres des koalas et en prennent soin depuis très longtemps, et leurs savoirs font maintenant partie du plan."
@@ -7080,8 +7076,8 @@
        "en": "short"
       },
       {
-       "a": "ceux",
-       "en": "the one, those"
+       "a": "celle",
+       "en": "the one (here: the fur)"
       },
       {
        "a": "devenue",
@@ -19448,7 +19444,7 @@
       "La chauve-souris blanche du Honduras est l'un des rares mammifères qui construisent leur propre abri. C'est une toute petite chauve-souris à la fourrure blanche et duveteuse, avec le nez et les oreilles d'un jaune orangé vif. Elle vit dans la forêt tropicale de basse altitude, au Honduras, au Nicaragua, au Costa Rica et dans l'ouest du Panama, du niveau de la mer jusqu'à environ 700 mètres.",
       "La chauve-souris qui fabrique la tente choisit une grande feuille, en général celle d'un héliconia, et la coupe le long des deux côtés de la nervure centrale. Les deux moitiés de la feuille se replient alors vers le bas et forment un toit. Pendant la journée, un petit groupe de chauves-souris se suspend dessous.",
       "Son régime alimentaire est lui aussi inhabituel. La plupart des chauves-souris qui vivent dans les forêts tropicales mangent des insectes ou un mélange d'aliments, mais celle-ci mange surtout des figues. Les animaux qui mangent des fruits emportent les graines loin de l'arbre qui les a produites ; les chauves-souris frugivores peuvent donc aider une forêt à s'étendre et à pousser.",
-      "La chauve-souris blanche du Honduras est classée « quasi menacée ». Son principal problème est la disparition de la forêt où elle vit, que l'on défriche pour faire des fermes, des routes et des villes. Les scientifiques n'ont pas cité le changement climatique comme une menace principale. Il y a une bonne nouvelle : au Honduras, on a récemment trouvé ces chauves-souris à Warunta, une forêt dont le peuple miskito prend soin depuis des générations et qu'il a demandé à protéger comme réserve autochtone."
+      "La chauve-souris blanche du Honduras est classée « quasi menacée ». Son principal problème est la disparition de la forêt où elle vit, que l'on défriche pour faire des fermes, des routes et des villes. Les scientifiques n'ont pas cité le changement climatique comme une menace principale. Il y a une bonne nouvelle : au Honduras, on a récemment trouvé ces chauves-souris à Warunta, une forêt dont le peuple miskito prend soin depuis des générations et dont il a demandé la protection comme réserve autochtone."
      ],
      "bodyEn": [
       "The Honduran white bat is one of the few mammals that build their own shelter. It is a tiny bat with fluffy white fur and a bright yellow-orange nose and ears. It lives in lowland rainforest in Honduras, Nicaragua, Costa Rica and western Panama, from sea level up to about 700 meters.",
@@ -19772,10 +19768,6 @@
       {
        "a": "demandé",
        "en": "asked"
-      },
-      {
-       "a": "protéger",
-       "en": "protect"
       }
      ],
      "glossEn": [
@@ -23124,8 +23116,8 @@
      "theme": "field-trips",
      "forms": {},
      "ex": {
-      "t": "Attends ici, je vais te rattraper.",
-      "en": "Wait here and I'll catch up with you."
+      "t": "Pars devant, je vais te rattraper.",
+      "en": "Go on ahead, I'll catch up with you."
      }
     },
     {
@@ -26430,7 +26422,7 @@
       },
       {
        "t": "En arrivant à ..., nous avons vu ...",
-       "en": "We were looking forward to ..."
+       "en": "As we arrived at ..., we saw ..."
       }
      ],
      "look": {
@@ -27001,7 +26993,7 @@
       "pp": "partagé"
      },
      "ex": {
-      "t": "S'il te plaît, ne partage pas des histoires que tu n'as pas vérifiées.",
+      "t": "S'il te plaît, ne partage pas d'histoires que tu n'as pas vérifiées.",
       "en": "Please don't share stories you haven't checked."
      }
     },
@@ -30785,7 +30777,10 @@
       "Beaucoup de marais ont été asséchés.",
       "Une grande partie des marais a été asséchée.",
       "Beaucoup de marais ont été asséchés par les gens.",
-      "Beaucoup des marais ont été asséchés."
+      "Beaucoup des marais ont été asséchés.",
+      "Les gens ont asséché beaucoup de marais.",
+      "On a asséché beaucoup de marais.",
+      "Les gens ont asséché beaucoup des marais."
      ],
      "near": [
       {
@@ -30815,7 +30810,9 @@
      "prompt": "'The ponds are protected,' said the ranger.",
      "accept": [
       "Le garde a dit que les étangs étaient protégés.",
-      "La garde a dit que les étangs étaient protégés."
+      "La garde a dit que les étangs étaient protégés.",
+      "« Les étangs sont protégés », a dit le garde.",
+      "« Les étangs sont protégés », a dit la garde."
      ],
      "near": [
       {
@@ -30853,7 +30850,10 @@
       "Le parc dit que les couleuvres se portent bien.",
       "Le parc indique que les couleuvres se portent bien.",
       "Le parc annonce que les couleuvres se portent bien.",
-      "Le parc rapporte que les couleuvres se portent bien."
+      "Le parc rapporte que les couleuvres se portent bien.",
+      "Selon le parc, les couleuvres se portent bien.",
+      "D'après le parc, les couleuvres se portent bien.",
+      "Les couleuvres se portent bien, selon le parc."
      ],
      "near": [],
      "ref": {
@@ -30878,7 +30878,11 @@
       "Personne ne sait exactement combien il y a de couleuvres.",
       "Personne ne sait exactement combien de couleuvres il y a.",
       "On ne connaît pas le nombre exact de couleuvres.",
-      "Le nombre exact de couleuvres n'est pas connu."
+      "Le nombre exact de couleuvres n'est pas connu.",
+      "Personne ne sait combien il y a de couleuvres.",
+      "Personne ne sait combien de couleuvres il y a.",
+      "Personne n'est sûr du nombre de couleuvres.",
+      "Personne n'est sûr du nombre exact de couleuvres."
      ],
      "near": [],
      "ref": {
@@ -30903,7 +30907,9 @@
       "Vérifie toujours les faits avant de partager une histoire surprenante.",
       "Vérifiez toujours les faits avant de partager une histoire surprenante.",
       "Vérifie toujours les faits d'une histoire surprenante avant de la partager.",
-      "Vérifiez toujours les faits d'une histoire surprenante avant de la partager."
+      "Vérifiez toujours les faits d'une histoire surprenante avant de la partager.",
+      "Vérifie toujours une histoire surprenante avant de la partager.",
+      "Vérifiez toujours une histoire surprenante avant de la partager."
      ],
      "near": [],
      "ref": {
@@ -31118,7 +31124,7 @@
       },
       {
        "t": "... a été trouvé / a été photographié ...",
-       "en": "... was found / was reported ..."
+       "en": "... was found / was photographed ..."
       },
       {
        "t": "On ne sait pas encore si ...",
@@ -31615,17 +31621,17 @@
     },
     {
      "id": "l4-bored",
-     "t": "ennuyé",
+     "t": "qui s'ennuie",
      "en": "bored",
      "pos": "adj",
      "theme": "opinions",
      "forms": {
-      "f": "ennuyée",
-      "pl": "ennuyés",
-      "fpl": "ennuyées"
+      "f": "qui s'ennuie",
+      "pl": "qui s'ennuient",
+      "fpl": "qui s'ennuient"
      },
      "ex": {
-      "t": "Dans la forêt, je n'avais jamais l'air ennuyé.",
+      "t": "Dans la forêt, je ne m'ennuyais jamais.",
       "en": "I was never bored in the forest."
      }
     },
@@ -32943,7 +32949,7 @@
       "Felipe : Je ne le savais pas. Alors qu'est-ce que tu veux ? Pas de route du tout ?",
       "Beatriz : Pas forcément. Je tiens aussi aux gens. Mais je préférerais une route qui contourne la forêt, même si elle est un peu plus longue. Ou bien on pourrait construire des ponts de corde au-dessus de la route, pour que les animaux puissent traverser par la cime des arbres.",
       "Felipe : Ça a l'air cher.",
-      "Beatriz : Peut-être. Mais une forêt isolée en deux morceaux, ça coûte cher aussi. Simplement, on ne voit pas la facture tout de suite.",
+      "Beatriz : Peut-être. Mais une forêt coupée en deux morceaux, ça coûte cher aussi. Simplement, on ne voit pas la facture tout de suite.",
       "Felipe : D'accord, tu m'as un peu convaincu. Aucun de nous deux ne veut que la forêt soit détruite, et aucun de nous deux ne veut que ma mère reste coincée sur ce chemin pour toujours.",
       "Beatriz : Alors écrivons ensemble au conseil municipal pour lui demander de comparer les deux tracés."
      ],
@@ -34001,7 +34007,7 @@
       "Les incendies de la saison sèche vous inquiètent ? Vous aimeriez gagner plus avec votre cacao sans abattre vos arbres d'ombrage ? Alors cet atelier est fait pour vous.",
       "Notre coopérative organise un atelier gratuit le samedi 12 octobre, à l'école du village, de 9 h à 13 h. Le déjeuner est offert.",
       "Le matin, un spécialiste des forêts expliquera comment les agriculteurs peuvent se protéger du feu, eux et leurs voisins, et comment planter des arbres locaux à croissance rapide sur d'anciens pâturages. Apportez vos propres questions ; aucune n'est trop petite.",
-      "Après la pause, deux agricultrices et agriculteurs de la région parleront de leur propre expérience. L'une vend au marché de la ville du chocolat fabriqué avec son cacao cultivé à l'ombre, et elle en obtient un meilleur prix. L'autre a planté un corridor d'arbres qui relie sa ferme à la forêt, et il nous dira si cela a changé quelque chose.",
+      "Après la pause, une agricultrice et un agriculteur de la région parleront de leur propre expérience. L'une vend au marché de la ville du chocolat fabriqué avec son cacao cultivé à l'ombre, et elle en obtient un meilleur prix. L'autre a planté un corridor d'arbres qui relie sa ferme à la forêt, et il nous dira si cela a changé quelque chose.",
       "Nous savons que beaucoup d'entre vous se sentent frustrés. Les prix changent, et le temps semble chaque année moins prévisible. Nous ne pouvons pas résoudre ces problèmes nous-mêmes, mais nous pouvons nous entraider.",
       "Si vous voulez venir, prévenez Ines à l'épicerie avant le 5 octobre, pour que nous puissions préparer assez de nourriture.",
       "Au plaisir de vous y voir !",
@@ -34060,8 +34066,8 @@
        "en": "the break"
       },
       {
-       "a": "agricultrices",
-       "en": "women farmers"
+       "a": "agricultrice",
+       "en": "woman farmer"
       },
       {
        "a": "expérience",
@@ -35162,7 +35168,8 @@
      "accept": [
       "Je trouve les paresseux fascinants.",
       "Je suis fasciné par les paresseux.",
-      "Je suis fascinée par les paresseux."
+      "Je suis fascinée par les paresseux.",
+      "Les paresseux me fascinent."
      ],
      "near": [
       {
@@ -35219,7 +35226,11 @@
       "J'adore la photographie.",
       "La photographie m'intéresse beaucoup.",
       "Je m'intéresse beaucoup à la photographie.",
-      "J'aime vraiment la photographie."
+      "J'aime vraiment la photographie.",
+      "Je suis passionné de photographie.",
+      "Je suis passionnée de photographie.",
+      "Je suis très passionné de photographie.",
+      "Je suis très passionnée de photographie."
      ],
      "near": [],
      "ref": {
@@ -35243,7 +35254,9 @@
      "accept": [
       "Le feu nous inquiète plus que tout.",
       "Ce qui nous inquiète le plus, c'est le feu.",
-      "C'est le feu qui nous inquiète le plus."
+      "C'est le feu qui nous inquiète le plus.",
+      "Le feu est notre plus grande inquiétude.",
+      "Le feu est notre principale inquiétude."
      ],
      "near": [],
      "ref": {
@@ -35268,7 +35281,9 @@
       "Nous voulons tous les deux que la forêt survive.",
       "Nous voulons tous les deux que la forêt soit protégée.",
       "Nous voulons tous les deux sauver la forêt.",
-      "Nous voulons toutes les deux que la forêt survive."
+      "Nous voulons toutes les deux que la forêt survive.",
+      "Aucun de nous deux ne veut que la forêt soit détruite.",
+      "Aucune de nous deux ne veut que la forêt soit détruite."
      ],
      "near": [
       {
@@ -35723,11 +35738,11 @@
      },
      "explain": {
       "en": "Many words are built from a root and small added parts. In English a prefix at the start can change the meaning (un- or in- for 'not': uncommon, inaccurate; re- for 'again': repeat, replant). A suffix at the end often changes the word class: -tion and -ment make nouns (observe, observation; measure, measurement), -ness makes nouns from adjectives (dark, darkness), -able and -ful make adjectives (rely, reliable; care, careful), and -ly makes adverbs (careful, carefully). Words that look alike in two languages and have the same meaning are cognates; words that look alike but mean something different are false friends. In science words, many cognates are shared across European languages, which helps; false friends need care. Your language has its own endings and its own false friends with English; see the note.",
-      "t": "Beaucoup de mots sont formés d'un radical et de petites parties ajoutées. Un préfixe au début change le sens : in-, im-, ir- ou il- veulent dire « pas » (inexact, imprévu, impossible, irrégulier, illégal), re- (ré- devant une voyelle) veut dire « de nouveau » (refaire, replanter, réécrire). Un suffixe à la fin change souvent la classe du mot : -tion et -ation font des noms à partir de verbes (observer → l'observation, estimer → l'estimation) ; -té fait des noms féminins à partir d'adjectifs (précis → la précision, mais fiable → la fiabilité, rare → la rareté) ; -eur fait des noms de personnes (observer → l'observateur) ; -able fait des adjectifs (mesurer → mesurable, se fier → fiable) ; -eux / -euse fait des adjectifs à partir de noms (le soin → soigneux) ; et -ment fait des adverbes à partir de la forme féminine de l'adjectif (soigneuse → soigneusement, exacte → exactement). Attention : en français, -ment peut aussi faire des noms à partir de verbes (enregistrer → l'enregistrement). Beaucoup de mots scientifiques sont les mêmes en français et en anglais (observation, méthode, transect, hectare), ce qui aide. Mais il existe aussi des faux amis : éventuellement veut dire « possibly », pas « eventually » (qui se dit finalement) ; actuellement veut dire « currently » ; une expérience peut être une expérience scientifique (« experiment ») ou une expérience de vie ; une évidence veut dire « something obvious », pas « evidence » (qui se dit des preuves)."
+      "t": "Beaucoup de mots sont formés d'un radical et de petites parties ajoutées. Un préfixe au début change le sens : in-, im-, ir- ou il- veulent dire « pas » (inexact, imprévu, impossible, irrégulier, illégal), re- (ré- devant une voyelle) veut dire « de nouveau » (refaire, replanter, réécrire). Un suffixe à la fin change souvent la classe du mot : -tion et -ation font des noms à partir de verbes (observer → l'observation, estimer → l'estimation) ; -té fait des noms féminins à partir d'adjectifs (rare → la rareté, fiable → la fiabilité ; attention, précis donne la précision, avec -ion) ; -eur fait des noms de personnes (observer → l'observateur) ; -able fait des adjectifs (mesurer → mesurable, se fier → fiable) ; -eux / -euse fait des adjectifs à partir de noms (le soin → soigneux) ; et -ment fait des adverbes à partir de la forme féminine de l'adjectif (soigneuse → soigneusement, exacte → exactement). Attention : en français, -ment peut aussi faire des noms à partir de verbes (enregistrer → l'enregistrement). Beaucoup de mots scientifiques sont les mêmes en français et en anglais (observation, méthode, transect, hectare), ce qui aide. Mais il existe aussi des faux amis : éventuellement veut dire « possibly », pas « eventually » (qui se dit finalement) ; actuellement veut dire « currently » ; une expérience peut être une expérience scientifique (« experiment ») ou une expérience de vie ; une évidence veut dire « something obvious », pas « evidence » (qui se dit des preuves)."
      },
      "langNote": {
-      "en": "French endings: in- / im- / ir- / il- = not (inexact, imprévu, illégal); re- / ré- = again (refaire); -tion / -ation make nouns from verbs; -té makes feminine nouns from adjectives (précision, fiabilité); -eur makes people (observateur); -able makes adjectives (mesurable, fiable); -eux / -euse (soigneux); -ment on the feminine adjective makes adverbs (soigneusement, exactement), but -ment can also make nouns from verbs (enregistrement). Watch false friends with English: éventuellement = possibly (eventually = finalement), actuellement = currently, expérience = experiment or experience, évidence = something obvious (evidence = des preuves).",
-      "t": "Suffixes et préfixes français : in- / im- / ir- / il- = pas (inexact, imprévu, illégal) ; re- / ré- = de nouveau (refaire) ; -tion / -ation font des noms à partir de verbes ; -té fait des noms féminins à partir d'adjectifs (précision, fiabilité) ; -eur fait des noms de personnes (observateur) ; -able fait des adjectifs (mesurable, fiable) ; -eux / -euse (soigneux) ; -ment ajouté à l'adjectif féminin fait des adverbes (soigneusement, exactement), mais -ment peut aussi faire des noms (enregistrement). Faux amis avec l'anglais : éventuellement = possibly (eventually = finalement), actuellement = currently, expérience = experiment ou experience, évidence = something obvious (evidence = des preuves).",
+      "en": "French endings: in- / im- / ir- / il- = not (inexact, imprévu, illégal); re- / ré- = again (refaire); -tion / -ation make nouns from verbs; -té makes feminine nouns from adjectives (rareté, fiabilité); -eur makes people (observateur); -able makes adjectives (mesurable, fiable); -eux / -euse (soigneux); -ment on the feminine adjective makes adverbs (soigneusement, exactement), but -ment can also make nouns from verbs (enregistrement). Watch false friends with English: éventuellement = possibly (eventually = finalement), actuellement = currently, expérience = experiment or experience, évidence = something obvious (evidence = des preuves).",
+      "t": "Suffixes et préfixes français : in- / im- / ir- / il- = pas (inexact, imprévu, illégal) ; re- / ré- = de nouveau (refaire) ; -tion / -ation font des noms à partir de verbes ; -té fait des noms féminins à partir d'adjectifs (rareté, fiabilité) ; -eur fait des noms de personnes (observateur) ; -able fait des adjectifs (mesurable, fiable) ; -eux / -euse (soigneux) ; -ment ajouté à l'adjectif féminin fait des adverbes (soigneusement, exactement), mais -ment peut aussi faire des noms (enregistrement). Faux amis avec l'anglais : éventuellement = possibly (eventually = finalement), actuellement = currently, expérience = experiment ou experience, évidence = something obvious (evidence = des preuves).",
       "fromFramework": "levels[level=4].grammar[id=g4.wordformation.basic].notes.<code>"
      },
      "table": {
@@ -35888,8 +35903,8 @@
        ]
       },
       {
-       "t": "Nous compterons éventuellement les têtards, mais finalement, nous n'en avons pas eu le temps.",
-       "en": "We might count the tadpoles, but in the end we didn't have time.",
+       "t": "Nous devions éventuellement compter les têtards, mais finalement, nous n'en avons pas eu le temps.",
+       "en": "We were possibly going to count the tadpoles, but in the end we didn't have time.",
        "hl": [
         "éventuellement",
         "finalement"
@@ -41264,7 +41279,7 @@
      "body": [
       "L'île Ronde est une petite île volcanique inhabitée, située à environ 22 kilomètres au nord de l'île Maurice, dans l'océan Indien. Elle est couverte de savane à palmiers et de pentes rocheuses, et elle abrite plusieurs reptiles qu'on ne trouve nulle part ailleurs, par exemple le boa de l'île Ronde.",
       "Ce boa est un serpent inoffensif. C'est le dernier représentant vivant de sa famille : la seule autre espèce connue de cette famille, un boa fouisseur de la même île, a aujourd'hui disparu. Le boa de l'île Ronde a une autre particularité surprenante : il change de couleur entre le jour et la nuit.",
-      "Autrefois, des gens ont amené des chèvres et des lapins sur l'île. Bien que ces animaux soient petits, aucun prédateur ne les contrôlait, et ils ont mangé presque toutes les plantes. Sans plantes, la pluie a emporté une grande partie de la couche arable dans la mer, et de grandes zones sont devenues de la roche nue. Les palmiers et les reptiles qui en dépendaient ont presque disparu.",
+      "Autrefois, des gens ont amené des chèvres et des lapins sur l'île. Bien que ces animaux soient petits, ils ont fait beaucoup de dégâts : aucun prédateur ne les contrôlait, et ils ont mangé presque toutes les plantes. Sans plantes, la pluie a emporté une grande partie de la couche arable dans la mer, et de grandes zones sont devenues de la roche nue. Les palmiers et les reptiles qui en dépendaient ont presque disparu.",
       "À la fin du XXe siècle, cependant, des défenseurs de la nature ont retiré les chèvres et les lapins. Depuis, on a fait pousser et replanté des plantes indigènes, la savane à palmiers a commencé à se rétablir et le nombre de boas a augmenté. On a aussi transféré certains boas sur une deuxième île afin de préserver l'espèce.",
       "Le travail n'est pas terminé. Les sécheresses et les tempêtes figurent parmi les menaces pour le boa, et sur une petite île, il y a très peu de place pour l'erreur."
      ],

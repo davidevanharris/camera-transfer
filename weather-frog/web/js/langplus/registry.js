@@ -7,12 +7,13 @@
 // file is its own <script type="module"> in index.html, so nothing here can stop the forecast).
 import * as store from "./store.js";
 import { buildContext } from "./context.js";
+import { noVoiceLine } from "./script.js"; // Nigerian Pidgin, Egyptian Arabic and Hausa have no voice anywhere, like Kriol
 
 // The game files that are REALLY in this folder, and nothing else: every name here is asked for, and asking for a
 // file that is not there puts a "404" error in the browser console. When you add a game file, add its name here;
 // tests/test_langplus_store.py (langplus_lists_name_only_files_on_disk) compares this list with the folder.
 // The tiles are sorted by each game's own `order`, so the order of this list does not matter.
-export const FEATURE_FILES = ["hop", "listentap", "garden", "sayit", "build", "story", "frogsays", "gap", "ears", "reporter", "chat", "sounds", "chant", "placement", "grownup", "spell", "units"];
+export const FEATURE_FILES = ["hop", "listentap", "garden", "sayit", "build", "story", "frogsays", "gap", "ears", "reporter", "chat", "sounds", "chant", "placement", "grownup", "spell", "units", "advanced"];
 
 const loaded = []; // { file, feature }
 let loading = null;
@@ -125,7 +126,7 @@ export async function mountPlusHub(host, code, { hide = [] } = {}) {
     const box = el("section", { class: "lp-hub", "aria-labelledby": "lpHubTitle" }, el("h2", { id: "lpHubTitle", text: "Play and learn" + (lang ? " in " + lang : "") }));
     if (!ctx.hasVoice) {
       box.appendChild(el("p", { class: "la-note lp-novoice", id: "lpNoVoice",
-        text: code === "bzj" ? "Kriol has no computer voice yet. A grown-up can read the sound guide aloud." : `This device has no ${lang || "matching"} voice. A grown-up can read the sound guide aloud.` }));
+        text: code === "bzj" ? "Kriol has no computer voice yet. A grown-up can read the sound guide aloud." : noVoiceLine(code, lang) }));
     }
     const ul = el("ul", { class: "lp-tiles" });
     for (const f of list) {

@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "code": "hi",
+  "praise": [
+    { "t": "बहुत बढ़िया!", "tr": "Bahut badhiyaa!", "en": "Great!", "say": "ba-HUT BARH-i-yaa" },
+    { "t": "शाबाश!", "tr": "Shaabaash!", "en": "Well done!", "say": "shaa-BAASH" },
+    { "t": "तुमने बहुत ध्यान से सुना!", "tr": "Tumne bahut dhyaan se sunaa!", "en": "You listened carefully!", "say": "TUM-ne ba-HUT DHYAAN se su-NAA" },
+    { "t": "अच्छी कोशिश!", "tr": "Achchhee koshish!", "en": "Good try!", "say": "ACH-chhee KO-shish" }
+  ],
+  "prompts": {
+    "listen": { "t": "सुनो।", "tr": "Suno.", "en": "Listen.", "say": "SU-no" },
+    "yourTurn": { "t": "अब तुम्हारी बारी!", "tr": "Ab tumhaaree baaree!", "en": "Your turn!", "say": "AB tum-HAA-ree BAA-ree" },
+    "again": { "t": "फिर से।", "tr": "Phir se.", "en": "Again.", "say": "PHIR se" },
+    "slowly": { "t": "धीरे-धीरे।", "tr": "Dheere-dheere.", "en": "Slowly.", "say": "DHEE-re DHEE-re" },
+    "whatIsIt": { "t": "यह क्या है?", "tr": "Yah kyaa hai?", "en": "What is it?", "say": "YAH KYAA hai" },
+    "whereIs": { "t": "{word} कहाँ?", "tr": "{word} kahaan?", "en": "Where is {word}?" },
+    "isIt": { "t": "क्या ये {word}?", "tr": "Kyaa ye {word}?", "en": "Is it {word}?" },
+    "yes": { "t": "हाँ।", "tr": "Haan.", "en": "Yes.", "say": "HAAN" },
+    "no": { "t": "नहीं।", "tr": "Naheen.", "en": "No.", "say": "na-HEEN" },
+    "and": { "t": "और", "tr": "aur", "en": "and", "say": "AUR" },
+    "today": { "t": "आज", "tr": "aaj", "en": "today", "say": "AAJ" },
+    "howAreYou": { "t": "तुम कैसे हो?", "tr": "Tum kaise ho?", "en": "How are you?", "say": "tum KAI-se ho", "tf": "तुम कैसी हो?", "trf": "Tum kaisee ho?", "sayf": "tum KAI-see ho" },
+    "imFine": { "t": "मैं ठीक हूँ, धन्यवाद।", "tr": "Main theek hoon, dhanyavaad.", "en": "I'm fine, thank you.", "say": "main THEEK hoon, DHAN-ya-vaad" },
+    "whatsYourName": { "t": "तुम्हारा नाम क्या है?", "tr": "Tumhaaraa naam kyaa hai?", "en": "What is your name?", "say": "tum-HAA-raa NAAM KYAA hai" },
+    "myNameIs": { "t": "मेरा नाम {name} है।", "tr": "Meraa naam {name} hai.", "en": "My name is {name}." }
+  },
+  "commands": [
+    { "id": "jump", "t": "कूदो!", "tr": "Koodo!", "en": "Jump!", "say": "KOO-do", "word": "w:hops" },
+    { "id": "walk", "t": "चलो!", "tr": "Chalo!", "en": "Walk!", "say": "CHA-lo", "word": "w:walks" },
+    { "id": "sleep", "t": "सो जाओ!", "tr": "So jaao!", "en": "Sleep!", "say": "SO jaa-o", "word": "w:sleeps" },
+    { "id": "wave", "t": "हाथ हिलाओ!", "tr": "Haath hilaao!", "en": "Wave!", "say": "HAATH hi-LAA-o", "word": null },
+    { "id": "clap", "t": "ताली बजाओ!", "tr": "Taalee bajaao!", "en": "Clap your hands!", "say": "TAA-lee ba-JAA-o", "word": null },
+    { "id": "touchHead", "t": "अपना सिर छुओ!", "tr": "Apnaa sir chhuo!", "en": "Touch your head!", "say": "AP-naa SIR CHHU-o", "word": "w:head" },
+    { "id": "touchNose", "t": "अपनी नाक छुओ!", "tr": "Apnee naak chhuo!", "en": "Touch your nose!", "say": "AP-nee NAAK CHHU-o", "word": "w:nose" },
+    { "id": "spin", "t": "गोल-गोल घूमो!", "tr": "Gol-gol ghoomo!", "en": "Spin around!", "say": "GOL gol GHOO-mo", "word": null }
+  ],
+  "sounds": [
+    { "id": "built-in-a", "letters": "क म ल (and every consonant)", "like": "each consonant letter already carries a short a, like the a in about: क is ka, म is ma. At the end of a word this a is usually not said: बादल is baadal, जंगल is jangal", "words": ["w:cloud", "w:forest", "w:rain"] },
+    { "id": "aa", "letters": "आ ा", "like": "a long aa as in father. At the start of a word it is the letter आ; after a consonant it is the standing line ा (ना is naa)", "words": ["w:eyes", "w:nose", "w:sky"] },
+    { "id": "i-ee", "letters": "इ ि · ई ी", "like": "short i as in sit, long ee as in see. After a consonant they are signs: the short ि is written BEFORE its letter but said after it (सि is si); the long ी comes after (ती is tee)", "words": ["w:head", "w:three", "w:river"] },
+    { "id": "u-oo", "letters": "उ ु · ऊ ू", "like": "short u as in put, long oo as in moon. After a consonant they are little hooks under the letter: ु is u, ू is oo (फू is phoo)", "words": ["w:flies", "w:sun", "w:flower", "w:winterhat"] },
+    { "id": "e-ai-o-au", "letters": "ए े · ऐ ै · ओ ो · औ ौ", "like": "e as in hey, ai as in hair, o as in go, au as in saw. After a consonant: one stroke on top (े) is e, two strokes (ै) are ai; the standing line with one stroke (ो) is o, with two (ौ) is au", "words": ["w:one", "w:swims", "w:two", "w:nine"] },
+    { "id": "nasal", "letters": "ँ ं", "like": "the moon-and-dot ँ (or a dot ं) on top sends the vowel through the nose, a little like French bon; often no full n is said: चाँद is chaand, हाँ is haan", "words": ["w:moon", "w:five", "w:yes", "w:eyes"] },
+    { "id": "breathy", "letters": "ख घ छ झ ठ ढ थ ध फ भ", "like": "the same sound as the plain letter with a strong puff of breath after it, as when you blow out a candle: ख is kh, भ is bh, थ is a breathy t (not th as in this). फ is ph, a breathy p", "words": ["w:eats", "w:six", "w:sunhat", "w:brown", "w:flower"] },
+    { "id": "curled", "letters": "ट ठ ड ढ · ड़ ढ़", "like": "t and d said with the tip of the tongue curled back to the roof of the mouth. With a dot under them (ड़ ढ़) the tongue flicks forward, like a quick r. The other t and d (त द) touch the back of the teeth instead", "words": ["w:legs", "w:coldness", "w:tree", "w:climbs", "w:star", "w:ten"] },
+    { "id": "dot-below", "letters": "फ़ ज़", "like": "a dot under a letter changes its sound: फ़ is f as in fish (plain फ is ph), ज़ is z as in zoo (plain ज is j)", "words": ["w:snow", "w:white", "w:storm"] },
+    { "id": "joined", "letters": "्  (त्त द्र न्य)", "like": "when two consonants come together with no vowel between them, the first one is written as a half letter and joined to the next: त्त in पत्ता is tt, द्र in इंद्रधनुष is dr. The little slanting stroke ् under a letter also means: no a here", "words": ["w:leaf", "w:rainbow", "w:thanks", "w:sea"] }
+  ],
+  "chant": [
+    { "t": "एक, दो, तीन, फिर से कूदो!", "tr": "Ek, do, teen, phir se koodo!", "en": "One, two, three, jump again!", "say": "EK, DO, TEEN, PHIR se KOO-do" },
+    { "t": "चार, पाँच, छह, मेंढक फुदक रहा है।", "tr": "Chaar, paanch, chhah, mendhak phudak rahaa hai.", "en": "Four, five, six, the frog hops.", "say": "CHAAR, PAANCH, CHHAH, MEN-dhak PHU-dak ra-HAA hai" },
+    { "t": "सात, आठ, नौ, सूरज निकल आया।", "tr": "Saat, aath, nau, sooraj nikal aayaa.", "en": "Seven, eight, nine, the sun is here.", "say": "SAAT, AATH, NAU, SOO-raj ni-KAL AA-yaa" },
+    { "t": "दस! अलविदा, फिर मिलेंगे!", "tr": "Das! Alvidaa, phir milenge!", "en": "Ten! Goodbye, see you soon!", "say": "DAS! al-vi-DAA, PHIR mi-LEN-ge" }
+  ],
+  "noAction": [],
+  "stories": [
+    {
+      "id": "rainyday",
+      "title": { "t": "बारिश का दिन", "tr": "Baarish kaa din", "en": "A rainy day" },
+      "pages": [
+        { "t": "नमस्ते! मेंढक यहाँ है।", "tr": "Namaste! Mendhak yahaan hai.", "en": "Hello! The frog is here.", "say": "na-MAS-te! MEN-dhak ya-HAAN hai", "picture": "animal:glass-manduriacu", "words": ["w:hi"] },
+        { "t": "बारिश हो रही है।", "tr": "Baarish ho rahee hai.", "en": "It is raining.", "say": "BAA-rish ho ra-HEE hai", "picture": "wx:rain", "words": ["w:rain"] },
+        { "t": "मेंढक के पास पत्ते की छतरी है।", "tr": "Mendhak ke paas patte kee chhatree hai.", "en": "The frog has a leaf umbrella.", "say": "MEN-dhak ke PAAS PAT-te kee CHHAT-ree hai", "picture": "animal:glass-manduriacu:7", "words": ["w:leafumbrella"] },
+        { "t": "मेंढक फुदक रहा है। एक, दो, तीन!", "tr": "Mendhak phudak rahaa hai. Ek, do, teen!", "en": "The frog hops. One, two, three!", "say": "MEN-dhak PHU-dak ra-HAA hai. EK, DO, TEEN", "picture": "animal:glass-manduriacu:1", "words": ["w:hops", "w:one", "w:two", "w:three"] },
+        { "t": "देखो, सूरज निकल आया! और इंद्रधनुष भी!", "tr": "Dekho, sooraj nikal aayaa! Aur indradhanush bhee!", "en": "Here is the sun! And the rainbow!", "say": "DEKH-o, SOO-raj ni-KAL AA-yaa! aur IN-dra-dha-nush BHEE", "picture": "wx:rainbow", "words": ["w:sun", "w:rainbow"] },
+        { "t": "अलविदा, मेंढक! फिर मिलेंगे!", "tr": "Alvidaa, mendhak! Phir milenge!", "en": "Goodbye, frog! See you later!", "say": "al-vi-DAA, MEN-dhak! PHIR mi-LEN-ge", "picture": "animal:glass-manduriacu", "words": ["w:bye", "w:seeyou"] }
+      ]
+    },
+    {
+      "id": "goodnight",
+      "title": { "t": "शुभ रात्रि, कोआला", "tr": "Shubh raatri, koaalaa", "en": "Good night, koala" },
+      "pages": [
+        { "t": "रात हो गई। आसमान में चाँद है।", "tr": "Raat ho gaee. Aasmaan men chaand hai.", "en": "Night has come. The moon is in the sky.", "say": "RAAT ho ga-EE. aas-MAAN men CHAAND hai", "picture": "wx:moon", "words": ["w:moon", "w:sky"] },
+        { "t": "देखो, तारे! एक, दो, तीन!", "tr": "Dekho, taare! Ek, do, teen!", "en": "Look, stars! One, two, three!", "say": "DEKH-o, TAA-re! EK, DO, TEEN", "picture": "wx:star", "words": ["w:star", "w:one", "w:two", "w:three"] },
+        { "t": "कोआला पेड़ पर बैठा है।", "tr": "Koaalaa ped par baithaa hai.", "en": "The koala is sitting in the tree.", "say": "ko-AA-laa PER par BAI-thaa hai", "picture": "animal:koala-nsw", "words": ["w:tree"] },
+        { "t": "कोआला सो रहा है।", "tr": "Koaalaa so rahaa hai.", "en": "The koala is sleeping.", "say": "ko-AA-laa SO ra-HAA hai", "picture": "animal:koala-nsw:5", "words": ["w:sleeps"] },
+        { "t": "शुभ रात्रि, कोआला! फिर मिलेंगे!", "tr": "Shubh raatri, koaalaa! Phir milenge!", "en": "Good night, koala! See you later!", "say": "SHUBH RAA-tri, ko-AA-laa! PHIR mi-LEN-ge", "picture": "animal:koala-nsw:9", "words": ["w:goodnight", "w:seeyou"] }
+      ]
+    }
+  ]
+}

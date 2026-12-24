@@ -31,7 +31,7 @@ enum LangGrownUp {
     static let tips = [
         "Sit together for the first few visits.",
         "Use the new words during the day: at breakfast, on a walk, at bedtime.",
-        "Belize Kriol has no computer voice yet. Read the sound guide aloud together.",
+        "Belize Kriol, Nigerian Pidgin, Egyptian Arabic and Hausa have no computer voice yet. Read the sound guide aloud together.",
         "Five minutes a day does more than one long session.",
         "Praise trying and careful listening, not getting it right.",
         "The stars are a rough guide. A good try can get one star.",
@@ -44,16 +44,15 @@ enum LangGrownUp {
         "It cannot tell which sound was off.",
         "It cannot judge accent, vowels, a rolled r, or which part of a word is stressed.",
         "It hears children's voices, short words, names and noisy rooms less well. A child who said the word well will sometimes get one star, and a different word that sounds alike may get three.",
-        "The animal's voice is a computer voice, not a recording of a person, and it says some words imperfectly. Belize Kriol has no voice at all.",
+        "The animal's voice is a computer voice, not a recording of a person, and it says some words imperfectly. Belize Kriol, Nigerian Pidgin, Egyptian Arabic and Hausa have no voice at all.",
         "Listening for words does not work in every language or on every device. The app checks each time.",
     ]
     static let limitsNote = "The microphone is off until a grown-up turns it on. Sounds are handled on this device, and are not kept or sent anywhere. " + starsNote
 
     /// Languages the app has, for the "other languages" lines (only counts are read; no words are loaded).
-    static let languageNames: [(code: String, name: String)] = [
-        ("es", "Spanish"), ("pt", "Portuguese"), ("fr", "French"), ("it", "Italian"),
-        ("ru", "Russian"), ("he", "Hebrew"), ("bzj", "Belize Kriol"),
-    ]
+    /// Every language the app knows, by number of speakers (LangScript.speakerOrder).
+    static let languageNames: [(code: String, name: String)] =
+        LangScript.speakerOrder.map { (code: $0, name: LanguageInfo.builtIn($0).en) }
 
     // MARK: What section 1 shows
 
@@ -303,6 +302,7 @@ struct LangGrownUpView: View {
                         progressCard
                         micCard
                         optionsCard
+                        LangAdvGrownUpCard(store: store)   // older learners (LangAdvancedViews.swift)
                         listCard("Tips for playing together", LangGrownUp.tips)
                         limitsCard
                         Button { ctx.close() } label: {

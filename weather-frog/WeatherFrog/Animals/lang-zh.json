@@ -1,0 +1,1387 @@
+{
+ "version": 1,
+ "reviewed": false,
+ "language": {
+  "code": "zh",
+  "en": "Mandarin Chinese",
+  "own": "中文（普通话）",
+  "dir": "ltr",
+  "voices": [
+   "zh-CN",
+   "zh-Hans-CN",
+   "zh"
+  ]
+ },
+ "about": "Language Animals content, Mandarin Chinese (普通话, mainland standard). 't' is the text in Simplified Chinese characters, 'tr' Hanyu Pinyin with tone marks, written word by word with spaces between words (syllables of one word joined, an apostrophe where a syllable starting with a, o or e would run into the one before, as in dá'àn), 'en' the English, 'say' a plain sound guide for an English-speaking grown-up (syllables joined by hyphens, words by spaces; Mandarin has tones instead of stress, so there are no capitals, and the tones are only shown in 'tr'; in 'say' j = j, ch = ch, sh = sh, dz = the ds in 'beds', ts = the ts in 'cats', r = a soft r, 'uh' = the u in 'cup', 'ow' = the ow in 'cow', 'igh' = the igh in 'high', 'ü' = say ee with rounded lips, 'jr' / 'chr' / 'shr' / 'rr' = the buzzing vowel after zh, ch, sh, r, and 'dzz' / 'tsz' / 'sz' = the buzzing vowel after z, c, s). Tones in 'tr' follow the usual textbook practice: 一 (yī) and 不 (bù) are marked with the tone they are spoken with (yì dǐng, yí jiàn, bú shì), but a third tone before another third tone is left as written (nǐ hǎo is said ní hǎo). Icons and ids are the same in every language file. Chinese has no articles, no plurals, no gender and no verb endings, so animal names and nouns are bare ('the' and plural -s simply disappear). Sentences in 't' have no spaces between words, except that every phrase placeholder ({animal}, {clothes}, {action}, {word}) stands as its own token with a space on each side so the tile games can split the sentence; when the app shows or speaks a finished sentence it may take out a space that sits between two Chinese characters. Measure words: a Chinese noun cannot follow a number or 'a' directly; it needs its measure word. Every animal carries 'mw' (只 for all the furry animals, frogs, bats and birds, 条 for the snakes) with its pinyin in 'mwtr'; the koala mother with her joey is two animals and has no 'mw'. Every countable noun word (weather, body, nature) carries its own 'mw' / 'mwtr' too (星星 颗, 云朵 朵, 眼睛 双, 树 棵, 山 座, and so on); words with no 'mw' (炎热, 寒冷, 天空, colours, greetings) are never counted. Clothes are stored with 'a' and the right measure word already in 't' (一顶遮阳帽 = a sun hat, 一双靴子 = boots, a pair), so they drop straight into the phrases; the noun alone is in 'bare' / 'baretr' / 'baresay', for use after a different number (then put the number and the word's 'mw' before 'bare'). The number two: 'two' is 二 (èr) for counting and reading out, but before a measure word Chinese says 两 (liǎng), stored in 'tm' / 'trm' / 'saym'; any sentence that puts a number before a measure word must use 'tm' for two. Wearing: Chinese uses a different verb for each kind of thing worn (穿 for coats, raincoats, boots and shoes, 戴 for hats and gloves, 围 for a scarf, 打 for holding up an umbrella), so the plain 'wears' pattern is worded with 有 ('has'), which is right for every clothes word (带着 'has with it' was avoided: it sounds the same as 戴着 'wearing' and reads like a misspelling of it beside a hat or gloves, and with shoes or a coat it means carrying them); each clothes word also carries 'tw' / 'trw' / 'sayw', the whole wearing phrase with its own verb (戴着一顶遮阳帽), and the 'wears' phrase carries 'tw' / 'trw' ('{animal} {clothes}。'). When the app can, it should use the phrase's 'tw' and put the clothes word's 'tw' in place of {clothes} (and 'trw' for 'tr'); otherwise it uses 't' as usual. Actions are stored in the form that describes what is happening now, with 在 ('is ...ing') in front (在走路, 在飞) or 着 after (倒挂着, 'is hanging upside down'), so the 'does' pattern '{animal} {action}。' is right for every action; the plain dictionary verb, for other sentence patterns, is in 'base' / 'basetr' / 'basesay'. The 'here' and 'almost' patterns are correct for every animal and every word that can fill them. Numbers in 't' are the counting forms. Animal names use the established Chinese name where there is one (大熊猫, 小熊猫, 考拉, 眼镜王蛇, 灰头狐蝠, 彩蝠, 眼镜狐蝠, 旧金山束带蛇, 关岛翠鸟, 夏威夷乌鸦); the rest are clear descriptive names built from a standard Chinese place-name transliteration and the usual Chinese kind word (玻璃蛙 glass frog, 树懒 sloth, 豚鼠 guinea pig, 叶蛙 leaf frog, 箭毒蛙 poison frog, 蚺 boa, 斑蟾 harlequin frog, a small toad-like frog). 'kind' is that kind word.",
+ "animals": {
+  "glass-manduriacu": {
+   "t": "曼杜里亚库玻璃蛙",
+   "tr": "Màndùlǐyàkù bōli wā",
+   "en": "the Manduriacu glass frog",
+   "kind": "蛙",
+   "say": "mahn-doo-lee-yah-koo bwaw-lee wah",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "glass-balionotus": {
+   "t": "明多玻璃蛙",
+   "tr": "Míngduō bōli wā",
+   "en": "the Mindo glass frog",
+   "kind": "蛙",
+   "say": "meeng-dwaw bwaw-lee wah",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "glass-nouns": {
+   "t": "瑙恩斯玻璃蛙",
+   "tr": "Nǎo'ēnsī bōli wā",
+   "en": "the Nouns' glass frog",
+   "kind": "蛙",
+   "say": "now-un-sz bwaw-lee wah",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "glass-mashpi": {
+   "t": "马什皮玻璃蛙",
+   "tr": "Mǎshípí bōli wā",
+   "en": "the Mashpi glass frog",
+   "kind": "蛙",
+   "say": "mah-shr-pee bwaw-lee wah",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "sloth-pygmy": {
+   "t": "侏三趾树懒",
+   "tr": "zhū sānzhǐ shùlǎn",
+   "en": "the pygmy sloth",
+   "kind": "树懒",
+   "say": "joo sahn-jr shoo-lahn",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "sloth-maned": {
+   "t": "北方鬃毛树懒",
+   "tr": "běifāng zōngmáo shùlǎn",
+   "en": "the northern maned sloth",
+   "kind": "树懒",
+   "say": "bay-fahng dzoong-mow shoo-lahn",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "sloth-southern-maned": {
+   "t": "南方鬃毛树懒",
+   "tr": "nánfāng zōngmáo shùlǎn",
+   "en": "the southern maned sloth",
+   "kind": "树懒",
+   "say": "nahn-fahng dzoong-mow shoo-lahn",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "koala-nsw": {
+   "t": "新南威尔士考拉",
+   "tr": "Xīnnánwēi'ěrshì kǎolā",
+   "en": "the New South Wales koala",
+   "kind": "考拉",
+   "say": "sheen-nahn-way-ar-shr kow-lah",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "koala-qld": {
+   "t": "昆士兰考拉",
+   "tr": "Kūnshìlán kǎolā",
+   "en": "the Queensland koala",
+   "kind": "考拉",
+   "say": "kwun-shr-lahn kow-lah",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "koala-vic": {
+   "t": "维多利亚考拉",
+   "tr": "Wéiduōlìyà kǎolā",
+   "en": "the Victorian koala",
+   "kind": "考拉",
+   "say": "way-dwaw-lee-yah kow-lah",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "koala-joey": {
+   "t": "考拉妈妈和她的宝宝",
+   "tr": "kǎolā māma hé tā de bǎobao",
+   "en": "the koala mother with her joey",
+   "kind": "考拉",
+   "say": "kow-lah mah-mah huh tah duh bow-bow"
+  },
+  "panda-giant": {
+   "t": "大熊猫",
+   "tr": "dàxióngmāo",
+   "en": "the giant panda",
+   "kind": "熊猫",
+   "say": "dah-shyoong-mow",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "panda-qinling": {
+   "t": "秦岭大熊猫",
+   "tr": "Qínlǐng dàxióngmāo",
+   "en": "the Qinling panda",
+   "kind": "熊猫",
+   "say": "cheen-leeng dah-shyoong-mow",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "panda-red": {
+   "t": "喜马拉雅小熊猫",
+   "tr": "Xǐmǎlāyǎ xiǎoxióngmāo",
+   "en": "the Himalayan red panda",
+   "kind": "小熊猫",
+   "say": "shee-mah-lah-yah shyow-shyoong-mow",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "panda-chinese-red": {
+   "t": "中华小熊猫",
+   "tr": "Zhōnghuá xiǎoxióngmāo",
+   "en": "the Chinese red panda",
+   "kind": "小熊猫",
+   "say": "joong-hwah shyow-shyoong-mow",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "capy-mara": {
+   "t": "巴塔哥尼亚长耳豚鼠",
+   "tr": "Bātǎgēníyà cháng'ěr túnshǔ",
+   "en": "the Patagonian mara",
+   "kind": "豚鼠",
+   "say": "bah-tah-guh-nee-yah chahng-ar twun-shoo",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "capy-guineapig": {
+   "t": "圣卡塔琳娜豚鼠",
+   "tr": "Shèngkǎtǎlínnà túnshǔ",
+   "en": "Santa Catarina's guinea pig",
+   "kind": "豚鼠",
+   "say": "shung-kah-tah-leen-nah twun-shoo",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "bat-white": {
+   "t": "洪都拉斯白蝙蝠",
+   "tr": "Hóngdūlāsī bái biānfú",
+   "en": "the Honduran white bat",
+   "kind": "蝙蝠",
+   "say": "hoong-doo-lah-sz bigh byen-foo",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "bat-flyingfox": {
+   "t": "灰头狐蝠",
+   "tr": "huītóu húfú",
+   "en": "the grey-headed flying fox",
+   "kind": "狐蝠",
+   "say": "hway-toh hoo-foo",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "bat-painted": {
+   "t": "彩蝠",
+   "tr": "cǎifú",
+   "en": "the painted bat",
+   "kind": "蝙蝠",
+   "say": "tsigh-foo",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "bat-spectacled": {
+   "t": "眼镜狐蝠",
+   "tr": "yǎnjìng húfú",
+   "en": "the spectacled flying fox",
+   "kind": "狐蝠",
+   "say": "yen-jeeng hoo-foo",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "snake-kingcobra": {
+   "t": "眼镜王蛇",
+   "tr": "yǎnjìng wángshé",
+   "en": "the king cobra",
+   "kind": "蛇",
+   "say": "yen-jeeng wahng-shuh",
+   "mw": "条",
+   "mwtr": "tiáo"
+  },
+  "snake-racer": {
+   "t": "安提瓜游蛇",
+   "tr": "Āntíguā yóushé",
+   "en": "the Antiguan racer snake",
+   "kind": "蛇",
+   "say": "ahn-tee-gwah yoh-shuh",
+   "mw": "条",
+   "mwtr": "tiáo"
+  },
+  "snake-roundisland": {
+   "t": "圆岛蚺",
+   "tr": "Yuándǎo rán",
+   "en": "the Round Island boa",
+   "kind": "蚺",
+   "say": "üen-dow rahn",
+   "mw": "条",
+   "mwtr": "tiáo"
+  },
+  "snake-sfgarter": {
+   "t": "旧金山束带蛇",
+   "tr": "Jiùjīnshān shùdàishé",
+   "en": "the San Francisco garter snake",
+   "kind": "蛇",
+   "say": "jyoh-jeen-shahn shoo-digh-shuh",
+   "mw": "条",
+   "mwtr": "tiáo"
+  },
+  "golden": {
+   "t": "巴拿马金蛙",
+   "tr": "Bānámǎ jīnwā",
+   "en": "the Panamanian golden frog",
+   "kind": "蛙",
+   "say": "bah-nah-mah jeen-wah",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "harlequin": {
+   "t": "多变斑蟾",
+   "tr": "duōbiàn bānchán",
+   "en": "the variable harlequin frog",
+   "kind": "斑蟾",
+   "say": "dwaw-byen bahn-chahn",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "lemurleaf": {
+   "t": "狐猴叶蛙",
+   "tr": "húhóu yèwā",
+   "en": "the lemur leaf frog",
+   "kind": "蛙",
+   "say": "hoo-hoh yeh-wah",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "bluesided": {
+   "t": "蓝侧叶蛙",
+   "tr": "láncè yèwā",
+   "en": "the blue-sided leaf frog",
+   "kind": "蛙",
+   "say": "lahn-tsuh yeh-wah",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "golfodulcean": {
+   "t": "杜尔塞湾箭毒蛙",
+   "tr": "Dù'ěrsàiwān jiàndúwā",
+   "en": "the Golfo Dulce poison frog",
+   "kind": "蛙",
+   "say": "doo-ar-sigh-wahn jyen-doo-wah",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "sihek": {
+   "t": "关岛翠鸟",
+   "tr": "Guāndǎo cuìniǎo",
+   "en": "the Guam kingfisher",
+   "kind": "翠鸟",
+   "say": "gwahn-dow tsway-nyow",
+   "mw": "只",
+   "mwtr": "zhī"
+  },
+  "alala": {
+   "t": "夏威夷乌鸦",
+   "tr": "Xiàwēiyí wūyā",
+   "en": "the Hawaiian crow",
+   "kind": "乌鸦",
+   "say": "shyah-way-ee woo-yah",
+   "mw": "只",
+   "mwtr": "zhī"
+  }
+ },
+ "groups": [
+  {
+   "id": "weather",
+   "en": "Weather",
+   "t": "天气",
+   "tr": "tiānqì",
+   "say": "tyen-chee"
+  },
+  {
+   "id": "clothes",
+   "en": "Clothes",
+   "t": "衣服",
+   "tr": "yīfu",
+   "say": "ee-foo"
+  },
+  {
+   "id": "actions",
+   "en": "Actions",
+   "t": "动作",
+   "tr": "dòngzuò",
+   "say": "doong-dzwaw"
+  },
+  {
+   "id": "colours",
+   "en": "Colours",
+   "t": "颜色",
+   "tr": "yánsè",
+   "say": "yen-suh"
+  },
+  {
+   "id": "numbers",
+   "en": "Numbers",
+   "t": "数字",
+   "tr": "shùzì",
+   "say": "shoo-dzz"
+  },
+  {
+   "id": "body",
+   "en": "Body",
+   "t": "身体",
+   "tr": "shēntǐ",
+   "say": "shun-tee"
+  },
+  {
+   "id": "nature",
+   "en": "Nature",
+   "t": "大自然",
+   "tr": "dàzìrán",
+   "say": "dah-dzz-rahn"
+  },
+  {
+   "id": "hello",
+   "en": "Hello",
+   "t": "打招呼",
+   "tr": "dǎ zhāohu",
+   "say": "dah jow-hoo"
+  }
+ ],
+ "words": [
+  {
+   "id": "sun",
+   "group": "weather",
+   "t": "太阳",
+   "tr": "tàiyáng",
+   "en": "the sun",
+   "say": "tigh-yahng",
+   "icon": "wx:sun",
+   "mw": "个",
+   "mwtr": "gè"
+  },
+  {
+   "id": "moon",
+   "group": "weather",
+   "t": "月亮",
+   "tr": "yuèliang",
+   "en": "the moon",
+   "say": "üeh-lyahng",
+   "icon": "wx:moon",
+   "mw": "个",
+   "mwtr": "gè"
+  },
+  {
+   "id": "star",
+   "group": "weather",
+   "t": "星星",
+   "tr": "xīngxing",
+   "en": "the star",
+   "say": "sheeng-sheeng",
+   "icon": "wx:star",
+   "mw": "颗",
+   "mwtr": "kē"
+  },
+  {
+   "id": "cloud",
+   "group": "weather",
+   "t": "云朵",
+   "tr": "yúnduǒ",
+   "en": "the cloud",
+   "say": "ün-dwaw",
+   "icon": "wx:cloud",
+   "mw": "朵",
+   "mwtr": "duǒ"
+  },
+  {
+   "id": "rain",
+   "group": "weather",
+   "t": "雨",
+   "tr": "yǔ",
+   "en": "the rain",
+   "say": "ü",
+   "icon": "wx:rain",
+   "mw": "场",
+   "mwtr": "cháng"
+  },
+  {
+   "id": "snow",
+   "group": "weather",
+   "t": "雪",
+   "tr": "xuě",
+   "en": "the snow",
+   "say": "shüeh",
+   "icon": "wx:snow",
+   "mw": "场",
+   "mwtr": "cháng"
+  },
+  {
+   "id": "wind",
+   "group": "weather",
+   "t": "风",
+   "tr": "fēng",
+   "en": "the wind",
+   "say": "fung",
+   "icon": "wx:wind",
+   "mw": "阵",
+   "mwtr": "zhèn"
+  },
+  {
+   "id": "storm",
+   "group": "weather",
+   "t": "暴风雨",
+   "tr": "bàofēngyǔ",
+   "en": "the storm",
+   "say": "bow-fung-ü",
+   "icon": "wx:storm",
+   "mw": "场",
+   "mwtr": "cháng"
+  },
+  {
+   "id": "fog",
+   "group": "weather",
+   "t": "雾",
+   "tr": "wù",
+   "en": "the fog",
+   "say": "woo",
+   "icon": "wx:fog",
+   "mw": "场",
+   "mwtr": "cháng"
+  },
+  {
+   "id": "rainbow",
+   "group": "weather",
+   "t": "彩虹",
+   "tr": "cǎihóng",
+   "en": "the rainbow",
+   "say": "tsigh-hoong",
+   "icon": "wx:rainbow",
+   "mw": "道",
+   "mwtr": "dào"
+  },
+  {
+   "id": "heat",
+   "group": "weather",
+   "t": "炎热",
+   "tr": "yánrè",
+   "en": "the heat",
+   "say": "yen-ruh",
+   "icon": "wx:hot"
+  },
+  {
+   "id": "coldness",
+   "group": "weather",
+   "t": "寒冷",
+   "tr": "hánlěng",
+   "en": "the cold",
+   "say": "hahn-lung",
+   "icon": "wx:cold"
+  },
+  {
+   "id": "sunhat",
+   "group": "clothes",
+   "t": "一顶遮阳帽",
+   "tr": "yì dǐng zhēyángmào",
+   "en": "a sun hat",
+   "say": "ee deeng juh-yahng-mow",
+   "icon": "animal:golden:6",
+   "mw": "顶",
+   "mwtr": "dǐng",
+   "bare": "遮阳帽",
+   "baretr": "zhēyángmào",
+   "baresay": "juh-yahng-mow",
+   "tw": "戴着一顶遮阳帽",
+   "trw": "dàizhe yì dǐng zhēyángmào",
+   "sayw": "digh-juh ee deeng juh-yahng-mow"
+  },
+  {
+   "id": "leafumbrella",
+   "group": "clothes",
+   "t": "一把叶子伞",
+   "tr": "yì bǎ yèzi sǎn",
+   "en": "a leaf umbrella",
+   "say": "ee bah yeh-dzz sahn",
+   "icon": "animal:glass-manduriacu:7",
+   "mw": "把",
+   "mwtr": "bǎ",
+   "bare": "叶子伞",
+   "baretr": "yèzi sǎn",
+   "baresay": "yeh-dzz sahn",
+   "tw": "打着一把叶子伞",
+   "trw": "dǎzhe yì bǎ yèzi sǎn",
+   "sayw": "dah-juh ee bah yeh-dzz sahn"
+  },
+  {
+   "id": "scarf",
+   "group": "clothes",
+   "t": "一条围巾",
+   "tr": "yì tiáo wéijīn",
+   "en": "a scarf",
+   "say": "ee tyow way-jeen",
+   "icon": "animal:panda-red:8",
+   "mw": "条",
+   "mwtr": "tiáo",
+   "bare": "围巾",
+   "baretr": "wéijīn",
+   "baresay": "way-jeen",
+   "tw": "围着一条围巾",
+   "trw": "wéizhe yì tiáo wéijīn",
+   "sayw": "way-juh ee tyow way-jeen"
+  },
+  {
+   "id": "winterhat",
+   "group": "clothes",
+   "t": "一顶毛线帽",
+   "tr": "yì dǐng máoxiànmào",
+   "en": "a woolly hat",
+   "say": "ee deeng mow-shyen-mow",
+   "icon": "animal:panda-giant:8",
+   "mw": "顶",
+   "mwtr": "dǐng",
+   "bare": "毛线帽",
+   "baretr": "máoxiànmào",
+   "baresay": "mow-shyen-mow",
+   "tw": "戴着一顶毛线帽",
+   "trw": "dàizhe yì dǐng máoxiànmào",
+   "sayw": "digh-juh ee deeng mow-shyen-mow"
+  },
+  {
+   "id": "nightcap",
+   "group": "clothes",
+   "t": "一顶睡帽",
+   "tr": "yì dǐng shuìmào",
+   "en": "a nightcap",
+   "say": "ee deeng shway-mow",
+   "icon": "animal:koala-nsw:9",
+   "mw": "顶",
+   "mwtr": "dǐng",
+   "bare": "睡帽",
+   "baretr": "shuìmào",
+   "baresay": "shway-mow",
+   "tw": "戴着一顶睡帽",
+   "trw": "dàizhe yì dǐng shuìmào",
+   "sayw": "digh-juh ee deeng shway-mow"
+  },
+  {
+   "id": "coat",
+   "group": "clothes",
+   "t": "一件外套",
+   "tr": "yí jiàn wàitào",
+   "en": "a coat",
+   "say": "ee jyen why-tow",
+   "icon": "pic:coat",
+   "mw": "件",
+   "mwtr": "jiàn",
+   "bare": "外套",
+   "baretr": "wàitào",
+   "baresay": "why-tow",
+   "tw": "穿着一件外套",
+   "trw": "chuānzhe yí jiàn wàitào",
+   "sayw": "chwahn-juh ee jyen why-tow"
+  },
+  {
+   "id": "raincoat",
+   "group": "clothes",
+   "t": "一件雨衣",
+   "tr": "yí jiàn yǔyī",
+   "en": "a raincoat",
+   "say": "ee jyen ü-ee",
+   "icon": "pic:raincoat",
+   "mw": "件",
+   "mwtr": "jiàn",
+   "bare": "雨衣",
+   "baretr": "yǔyī",
+   "baresay": "ü-ee",
+   "tw": "穿着一件雨衣",
+   "trw": "chuānzhe yí jiàn yǔyī",
+   "sayw": "chwahn-juh ee jyen ü-ee"
+  },
+  {
+   "id": "boots",
+   "group": "clothes",
+   "t": "一双靴子",
+   "tr": "yì shuāng xuēzi",
+   "en": "boots",
+   "say": "ee shwahng shüeh-dzz",
+   "icon": "pic:boots",
+   "mw": "双",
+   "mwtr": "shuāng",
+   "bare": "靴子",
+   "baretr": "xuēzi",
+   "baresay": "shüeh-dzz",
+   "tw": "穿着一双靴子",
+   "trw": "chuānzhe yì shuāng xuēzi",
+   "sayw": "chwahn-juh ee shwahng shüeh-dzz"
+  },
+  {
+   "id": "gloves",
+   "group": "clothes",
+   "t": "一副手套",
+   "tr": "yí fù shǒutào",
+   "en": "gloves",
+   "say": "ee foo shoh-tow",
+   "icon": "pic:gloves",
+   "mw": "副",
+   "mwtr": "fù",
+   "bare": "手套",
+   "baretr": "shǒutào",
+   "baresay": "shoh-tow",
+   "tw": "戴着一副手套",
+   "trw": "dàizhe yí fù shǒutào",
+   "sayw": "digh-juh ee foo shoh-tow"
+  },
+  {
+   "id": "shoes",
+   "group": "clothes",
+   "t": "一双鞋",
+   "tr": "yì shuāng xié",
+   "en": "shoes",
+   "say": "ee shwahng shyeh",
+   "icon": "pic:shoes",
+   "mw": "双",
+   "mwtr": "shuāng",
+   "bare": "鞋",
+   "baretr": "xié",
+   "baresay": "shyeh",
+   "tw": "穿着一双鞋",
+   "trw": "chuānzhe yì shuāng xié",
+   "sayw": "chwahn-juh ee shwahng shyeh"
+  },
+  {
+   "id": "walks",
+   "group": "actions",
+   "t": "在走路",
+   "tr": "zài zǒulù",
+   "en": "walks",
+   "say": "dzigh dzoh-loo",
+   "icon": "animal:panda-giant:1",
+   "base": "走路",
+   "basetr": "zǒulù",
+   "basesay": "dzoh-loo"
+  },
+  {
+   "id": "hops",
+   "group": "actions",
+   "t": "在跳",
+   "tr": "zài tiào",
+   "en": "hops",
+   "say": "dzigh tyow",
+   "icon": "animal:glass-manduriacu:1",
+   "base": "跳",
+   "basetr": "tiào",
+   "basesay": "tyow"
+  },
+  {
+   "id": "eats",
+   "group": "actions",
+   "t": "在吃东西",
+   "tr": "zài chī dōngxi",
+   "en": "eats",
+   "say": "dzigh chr doong-shee",
+   "icon": "animal:panda-giant:3",
+   "base": "吃",
+   "basetr": "chī",
+   "basesay": "chr"
+  },
+  {
+   "id": "sleeps",
+   "group": "actions",
+   "t": "在睡觉",
+   "tr": "zài shuìjiào",
+   "en": "sleeps",
+   "say": "dzigh shway-jyow",
+   "icon": "animal:koala-nsw:5",
+   "base": "睡觉",
+   "basetr": "shuìjiào",
+   "basesay": "shway-jyow"
+  },
+  {
+   "id": "flies",
+   "group": "actions",
+   "t": "在飞",
+   "tr": "zài fēi",
+   "en": "flies",
+   "say": "dzigh fay",
+   "icon": "animal:alala:1",
+   "base": "飞",
+   "basetr": "fēi",
+   "basesay": "fay"
+  },
+  {
+   "id": "hangs",
+   "group": "actions",
+   "t": "倒挂着",
+   "tr": "dàoguàzhe",
+   "en": "hangs",
+   "say": "dow-gwah-juh",
+   "icon": "animal:bat-flyingfox:4",
+   "base": "倒挂",
+   "basetr": "dàoguà",
+   "basesay": "dow-gwah"
+  },
+  {
+   "id": "swims",
+   "group": "actions",
+   "t": "在游泳",
+   "tr": "zài yóuyǒng",
+   "en": "swims",
+   "say": "dzigh yoh-yoong",
+   "icon": "animal:sloth-pygmy:4",
+   "base": "游泳",
+   "basetr": "yóuyǒng",
+   "basesay": "yoh-yoong"
+  },
+  {
+   "id": "climbs",
+   "group": "actions",
+   "t": "在爬树",
+   "tr": "zài pá shù",
+   "en": "climbs",
+   "say": "dzigh pah shoo",
+   "icon": "animal:koala-qld:1",
+   "base": "爬树",
+   "basetr": "pá shù",
+   "basesay": "pah shoo"
+  },
+  {
+   "id": "runs",
+   "group": "actions",
+   "t": "在跑",
+   "tr": "zài pǎo",
+   "en": "runs",
+   "say": "dzigh pow",
+   "icon": "animal:capy-mara:1",
+   "base": "跑",
+   "basetr": "pǎo",
+   "basesay": "pow"
+  },
+  {
+   "id": "slithers",
+   "group": "actions",
+   "t": "在爬行",
+   "tr": "zài páxíng",
+   "en": "slithers",
+   "say": "dzigh pah-sheeng",
+   "icon": "animal:snake-racer:1",
+   "base": "爬行",
+   "basetr": "páxíng",
+   "basesay": "pah-sheeng"
+  },
+  {
+   "id": "red",
+   "group": "colours",
+   "t": "红色",
+   "tr": "hóngsè",
+   "en": "red",
+   "say": "hoong-suh",
+   "icon": "swatch:#d93a3a"
+  },
+  {
+   "id": "blue",
+   "group": "colours",
+   "t": "蓝色",
+   "tr": "lánsè",
+   "en": "blue",
+   "say": "lahn-suh",
+   "icon": "swatch:#2f6fdb"
+  },
+  {
+   "id": "green",
+   "group": "colours",
+   "t": "绿色",
+   "tr": "lǜsè",
+   "en": "green",
+   "say": "lü-suh",
+   "icon": "swatch:#2e9e4f"
+  },
+  {
+   "id": "yellow",
+   "group": "colours",
+   "t": "黄色",
+   "tr": "huángsè",
+   "en": "yellow",
+   "say": "hwahng-suh",
+   "icon": "swatch:#f2cf2e"
+  },
+  {
+   "id": "orange",
+   "group": "colours",
+   "t": "橙色",
+   "tr": "chéngsè",
+   "en": "orange",
+   "say": "chung-suh",
+   "icon": "swatch:#f08a24"
+  },
+  {
+   "id": "pink",
+   "group": "colours",
+   "t": "粉红色",
+   "tr": "fěnhóngsè",
+   "en": "pink",
+   "say": "fun-hoong-suh",
+   "icon": "swatch:#f48fb1"
+  },
+  {
+   "id": "purple",
+   "group": "colours",
+   "t": "紫色",
+   "tr": "zǐsè",
+   "en": "purple",
+   "say": "dzz-suh",
+   "icon": "swatch:#8e44ad"
+  },
+  {
+   "id": "brown",
+   "group": "colours",
+   "t": "棕色",
+   "tr": "zōngsè",
+   "en": "brown",
+   "say": "dzoong-suh",
+   "icon": "swatch:#7a4a2b"
+  },
+  {
+   "id": "black",
+   "group": "colours",
+   "t": "黑色",
+   "tr": "hēisè",
+   "en": "black",
+   "say": "hay-suh",
+   "icon": "swatch:#1b1b1b"
+  },
+  {
+   "id": "white",
+   "group": "colours",
+   "t": "白色",
+   "tr": "báisè",
+   "en": "white",
+   "say": "bigh-suh",
+   "icon": "swatch:#ffffff"
+  },
+  {
+   "id": "grey",
+   "group": "colours",
+   "t": "灰色",
+   "tr": "huīsè",
+   "en": "grey",
+   "say": "hway-suh",
+   "icon": "swatch:#8d8d93"
+  },
+  {
+   "id": "gold",
+   "group": "colours",
+   "t": "金色",
+   "tr": "jīnsè",
+   "en": "golden",
+   "say": "jeen-suh",
+   "icon": "swatch:#d4a017"
+  },
+  {
+   "id": "one",
+   "group": "numbers",
+   "t": "一",
+   "tr": "yī",
+   "en": "one",
+   "say": "ee",
+   "icon": "dots:1"
+  },
+  {
+   "id": "two",
+   "group": "numbers",
+   "t": "二",
+   "tr": "èr",
+   "en": "two",
+   "say": "ar",
+   "icon": "dots:2",
+   "tm": "两",
+   "trm": "liǎng",
+   "saym": "lyahng"
+  },
+  {
+   "id": "three",
+   "group": "numbers",
+   "t": "三",
+   "tr": "sān",
+   "en": "three",
+   "say": "sahn",
+   "icon": "dots:3"
+  },
+  {
+   "id": "four",
+   "group": "numbers",
+   "t": "四",
+   "tr": "sì",
+   "en": "four",
+   "say": "sz",
+   "icon": "dots:4"
+  },
+  {
+   "id": "five",
+   "group": "numbers",
+   "t": "五",
+   "tr": "wǔ",
+   "en": "five",
+   "say": "woo",
+   "icon": "dots:5"
+  },
+  {
+   "id": "six",
+   "group": "numbers",
+   "t": "六",
+   "tr": "liù",
+   "en": "six",
+   "say": "lyoh",
+   "icon": "dots:6"
+  },
+  {
+   "id": "seven",
+   "group": "numbers",
+   "t": "七",
+   "tr": "qī",
+   "en": "seven",
+   "say": "chee",
+   "icon": "dots:7"
+  },
+  {
+   "id": "eight",
+   "group": "numbers",
+   "t": "八",
+   "tr": "bā",
+   "en": "eight",
+   "say": "bah",
+   "icon": "dots:8"
+  },
+  {
+   "id": "nine",
+   "group": "numbers",
+   "t": "九",
+   "tr": "jiǔ",
+   "en": "nine",
+   "say": "jyoh",
+   "icon": "dots:9"
+  },
+  {
+   "id": "ten",
+   "group": "numbers",
+   "t": "十",
+   "tr": "shí",
+   "en": "ten",
+   "say": "shr",
+   "icon": "dots:10"
+  },
+  {
+   "id": "head",
+   "group": "body",
+   "t": "头",
+   "tr": "tóu",
+   "en": "the head",
+   "say": "toh",
+   "icon": "pic:head",
+   "mw": "个",
+   "mwtr": "gè"
+  },
+  {
+   "id": "eyes",
+   "group": "body",
+   "t": "眼睛",
+   "tr": "yǎnjing",
+   "en": "the eyes",
+   "say": "yen-jeeng",
+   "icon": "pic:eyes",
+   "mw": "双",
+   "mwtr": "shuāng"
+  },
+  {
+   "id": "ears",
+   "group": "body",
+   "t": "耳朵",
+   "tr": "ěrduo",
+   "en": "the ears",
+   "say": "ar-dwaw",
+   "icon": "pic:ears",
+   "mw": "对",
+   "mwtr": "duì"
+  },
+  {
+   "id": "nose",
+   "group": "body",
+   "t": "鼻子",
+   "tr": "bízi",
+   "en": "the nose",
+   "say": "bee-dzz",
+   "icon": "pic:nose",
+   "mw": "个",
+   "mwtr": "gè"
+  },
+  {
+   "id": "mouth",
+   "group": "body",
+   "t": "嘴巴",
+   "tr": "zuǐba",
+   "en": "the mouth",
+   "say": "dzway-bah",
+   "icon": "pic:mouth",
+   "mw": "张",
+   "mwtr": "zhāng"
+  },
+  {
+   "id": "legs",
+   "group": "body",
+   "t": "腿",
+   "tr": "tuǐ",
+   "en": "the legs",
+   "say": "tway",
+   "icon": "pic:legs",
+   "mw": "条",
+   "mwtr": "tiáo"
+  },
+  {
+   "id": "tail",
+   "group": "body",
+   "t": "尾巴",
+   "tr": "wěiba",
+   "en": "the tail",
+   "say": "way-bah",
+   "icon": "pic:tail",
+   "mw": "条",
+   "mwtr": "tiáo"
+  },
+  {
+   "id": "wings",
+   "group": "body",
+   "t": "翅膀",
+   "tr": "chìbǎng",
+   "en": "the wings",
+   "say": "chr-bahng",
+   "icon": "pic:wings",
+   "mw": "对",
+   "mwtr": "duì"
+  },
+  {
+   "id": "beak",
+   "group": "body",
+   "t": "鸟嘴",
+   "tr": "niǎozuǐ",
+   "en": "the beak",
+   "say": "nyow-dzway",
+   "icon": "pic:beak",
+   "mw": "张",
+   "mwtr": "zhāng"
+  },
+  {
+   "id": "fur",
+   "group": "body",
+   "t": "毛",
+   "tr": "máo",
+   "en": "the fur",
+   "say": "mow",
+   "icon": "pic:fur",
+   "mw": "身",
+   "mwtr": "shēn"
+  },
+  {
+   "id": "tree",
+   "group": "nature",
+   "t": "树",
+   "tr": "shù",
+   "en": "the tree",
+   "say": "shoo",
+   "icon": "land:eucalypt",
+   "mw": "棵",
+   "mwtr": "kē"
+  },
+  {
+   "id": "leaf",
+   "group": "nature",
+   "t": "叶子",
+   "tr": "yèzi",
+   "en": "the leaf",
+   "say": "yeh-dzz",
+   "icon": "pic:leaf",
+   "mw": "片",
+   "mwtr": "piàn"
+  },
+  {
+   "id": "flower",
+   "group": "nature",
+   "t": "花",
+   "tr": "huā",
+   "en": "the flower",
+   "say": "hwah",
+   "icon": "pic:flower",
+   "mw": "朵",
+   "mwtr": "duǒ"
+  },
+  {
+   "id": "forest",
+   "group": "nature",
+   "t": "森林",
+   "tr": "sēnlín",
+   "en": "the forest",
+   "say": "sun-leen",
+   "icon": "land:choco",
+   "mw": "片",
+   "mwtr": "piàn"
+  },
+  {
+   "id": "mountain",
+   "group": "nature",
+   "t": "山",
+   "tr": "shān",
+   "en": "the mountain",
+   "say": "shahn",
+   "icon": "land:qinling",
+   "mw": "座",
+   "mwtr": "zuò"
+  },
+  {
+   "id": "river",
+   "group": "nature",
+   "t": "河",
+   "tr": "hé",
+   "en": "the river",
+   "say": "huh",
+   "icon": "land:panama",
+   "mw": "条",
+   "mwtr": "tiáo"
+  },
+  {
+   "id": "sea",
+   "group": "nature",
+   "t": "大海",
+   "tr": "dàhǎi",
+   "en": "the sea",
+   "say": "dah-high",
+   "icon": "land:palmyra",
+   "mw": "片",
+   "mwtr": "piàn"
+  },
+  {
+   "id": "island",
+   "group": "nature",
+   "t": "岛",
+   "tr": "dǎo",
+   "en": "the island",
+   "say": "dow",
+   "icon": "land:escudo",
+   "mw": "座",
+   "mwtr": "zuò"
+  },
+  {
+   "id": "rock",
+   "group": "nature",
+   "t": "石头",
+   "tr": "shítou",
+   "en": "the rock",
+   "say": "shr-toh",
+   "icon": "land:antigua",
+   "mw": "块",
+   "mwtr": "kuài"
+  },
+  {
+   "id": "sky",
+   "group": "nature",
+   "t": "天空",
+   "tr": "tiānkōng",
+   "en": "the sky",
+   "say": "tyen-koong",
+   "icon": "pic:sky"
+  },
+  {
+   "id": "hi",
+   "group": "hello",
+   "t": "你好",
+   "tr": "nǐ hǎo",
+   "en": "hello",
+   "say": "nee how",
+   "icon": "pic:hi"
+  },
+  {
+   "id": "bye",
+   "group": "hello",
+   "t": "再见",
+   "tr": "zàijiàn",
+   "en": "goodbye",
+   "say": "dzigh-jyen",
+   "icon": "pic:bye"
+  },
+  {
+   "id": "please",
+   "group": "hello",
+   "t": "请",
+   "tr": "qǐng",
+   "en": "please",
+   "say": "cheeng",
+   "icon": "pic:please"
+  },
+  {
+   "id": "thanks",
+   "group": "hello",
+   "t": "谢谢",
+   "tr": "xièxie",
+   "en": "thank you",
+   "say": "shyeh-shyeh",
+   "icon": "pic:thanks"
+  },
+  {
+   "id": "welcome",
+   "group": "hello",
+   "t": "不客气",
+   "tr": "bú kèqi",
+   "en": "you're welcome",
+   "say": "boo kuh-chee",
+   "icon": "pic:welcome"
+  },
+  {
+   "id": "yes",
+   "group": "hello",
+   "t": "是的",
+   "tr": "shì de",
+   "en": "yes",
+   "say": "shr duh",
+   "icon": "pic:yes"
+  },
+  {
+   "id": "no",
+   "group": "hello",
+   "t": "不是",
+   "tr": "bú shì",
+   "en": "no",
+   "say": "boo shr",
+   "icon": "pic:no"
+  },
+  {
+   "id": "goodmorning",
+   "group": "hello",
+   "t": "早上好",
+   "tr": "zǎoshang hǎo",
+   "en": "good morning",
+   "say": "dzow-shahng how",
+   "icon": "pic:goodmorning"
+  },
+  {
+   "id": "goodnight",
+   "group": "hello",
+   "t": "晚安",
+   "tr": "wǎn'ān",
+   "en": "good night",
+   "say": "wahn-ahn",
+   "icon": "pic:goodnight"
+  },
+  {
+   "id": "seeyou",
+   "group": "hello",
+   "t": "一会儿见",
+   "tr": "yíhuìr jiàn",
+   "en": "see you later",
+   "say": "ee-hwayr jyen",
+   "icon": "pic:seeyou"
+  }
+ ],
+ "moods": {
+  "sunny": {
+   "t": "今天是晴天。",
+   "tr": "Jīntiān shì qíngtiān.",
+   "en": "It is sunny.",
+   "say": "jeen-tyen shr cheeng-tyen"
+  },
+  "clearNight": {
+   "t": "今晚夜空很晴朗。",
+   "tr": "Jīnwǎn yèkōng hěn qínglǎng.",
+   "en": "The night is clear.",
+   "say": "jeen-wahn yeh-koong hun cheeng-lahng"
+  },
+  "cloudy": {
+   "t": "今天多云。",
+   "tr": "Jīntiān duōyún.",
+   "en": "It is cloudy.",
+   "say": "jeen-tyen dwaw-ün"
+  },
+  "foggy": {
+   "t": "今天有雾。",
+   "tr": "Jīntiān yǒu wù.",
+   "en": "It is foggy.",
+   "say": "jeen-tyen yoh woo"
+  },
+  "rainy": {
+   "t": "下雨了。",
+   "tr": "Xià yǔ le.",
+   "en": "It is raining.",
+   "say": "shyah ü luh"
+  },
+  "stormy": {
+   "t": "外面有暴风雨。",
+   "tr": "Wàimiàn yǒu bàofēngyǔ.",
+   "en": "There is a storm.",
+   "say": "why-myen yoh bow-fung-ü"
+  },
+  "snowy": {
+   "t": "下雪了。",
+   "tr": "Xià xuě le.",
+   "en": "It is snowing.",
+   "say": "shyah shüeh luh"
+  },
+  "windy": {
+   "t": "刮风了。",
+   "tr": "Guā fēng le.",
+   "en": "It is windy.",
+   "say": "gwah fung luh"
+  },
+  "hot": {
+   "t": "今天很热。",
+   "tr": "Jīntiān hěn rè.",
+   "en": "It is hot.",
+   "say": "jeen-tyen hun ruh"
+  },
+  "cold": {
+   "t": "今天很冷。",
+   "tr": "Jīntiān hěn lěng.",
+   "en": "It is cold.",
+   "say": "jeen-tyen hun lung"
+  }
+ },
+ "phrases": [
+  {
+   "id": "wears",
+   "t": "{animal} 有 {clothes}。",
+   "tr": "{animal} yǒu {clothes}.",
+   "en": "{animal} is wearing {clothes}.",
+   "tw": "{animal} {clothes}。",
+   "trw": "{animal} {clothes}."
+  },
+  {
+   "id": "does",
+   "t": "{animal} {action}。",
+   "tr": "{animal} {action}.",
+   "en": "{animal} {action}."
+  },
+  {
+   "id": "here",
+   "t": "{animal} 在这里。",
+   "tr": "{animal} zài zhèlǐ.",
+   "en": "{animal} is here."
+  },
+  {
+   "id": "almost",
+   "t": "差一点！答案是 {word}。",
+   "tr": "Chà yìdiǎn! Dá'àn shì {word}.",
+   "en": "Almost! It is {word}."
+  },
+  {
+   "id": "yes",
+   "t": "真棒！",
+   "tr": "Zhēn bàng!",
+   "en": "Well done!"
+  }
+ ]
+}

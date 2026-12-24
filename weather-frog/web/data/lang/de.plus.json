@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "code": "de",
+  "praise": [
+    { "t": "Super!", "en": "Great!", "say": "ZOO-per" },
+    { "t": "Toll gemacht!", "en": "Well done!", "say": "TOL ge-MAKHT" },
+    { "t": "Du hast gut zugehört!", "en": "You listened carefully!", "say": "doo hast GOOT TSOO-ge-hört" },
+    { "t": "Gut versucht!", "en": "Good try!", "say": "GOOT fer-ZOOKHT" }
+  ],
+  "prompts": {
+    "listen": { "t": "Hör zu.", "en": "Listen.", "say": "HÖR TSOO" },
+    "yourTurn": { "t": "Jetzt du!", "en": "Your turn!", "say": "YETST DOO" },
+    "again": { "t": "Noch mal.", "en": "Again.", "say": "nokh MAHL" },
+    "slowly": { "t": "Ganz langsam.", "en": "Slowly.", "say": "gants LANG-zahm" },
+    "whatIsIt": { "t": "Was ist das?", "en": "What is it?", "say": "vas ist DAS" },
+    "whereIs": { "t": "Zeig mal: {word}!", "en": "Where is {word}?" },
+    "isIt": { "t": "Ist die Antwort {word}?", "en": "Is it {word}?" },
+    "yes": { "t": "Ja.", "en": "Yes.", "say": "YAH" },
+    "no": { "t": "Nein.", "en": "No.", "say": "NINE" },
+    "and": { "t": "und", "en": "and", "say": "UNT" },
+    "today": { "t": "heute", "en": "today", "say": "HOY-te" },
+    "howAreYou": { "t": "Wie geht's dir?", "en": "How are you?", "say": "vee GAYTS deer" },
+    "imFine": { "t": "Gut, danke.", "en": "I'm fine, thank you.", "say": "GOOT, DAN-ke" },
+    "whatsYourName": { "t": "Wie heißt du?", "en": "What is your name?", "say": "vee HICEST doo" },
+    "myNameIs": { "t": "Ich heiße {name}.", "en": "My name is {name}." }
+  },
+  "commands": [
+    { "id": "jump", "t": "Hüpf!", "en": "Jump!", "say": "HÜPF", "word": "w:hops" },
+    { "id": "walk", "t": "Lauf!", "en": "Walk!", "say": "LAUF", "word": "w:walks" },
+    { "id": "sleep", "t": "Schlaf!", "en": "Sleep!", "say": "SHLAHF", "word": "w:sleeps" },
+    { "id": "wave", "t": "Wink mal!", "en": "Wave!", "say": "VINK mahl", "word": null },
+    { "id": "clap", "t": "Klatsch in die Hände!", "en": "Clap your hands!", "say": "KLATCH in dee HEN-de", "word": null },
+    { "id": "touchHead", "t": "Tipp dir auf den Kopf!", "en": "Touch your head!", "say": "TIP deer auf den KOPF", "word": "w:head" },
+    { "id": "touchNose", "t": "Tipp dir auf die Nase!", "en": "Touch your nose!", "say": "TIP deer auf dee NAH-ze", "word": "w:nose" },
+    { "id": "spin", "t": "Dreh dich im Kreis!", "en": "Spin around!", "say": "DRAY dikh im KRICE", "word": null }
+  ],
+  "sounds": [
+    { "id": "ue", "letters": "ü", "like": "say ee, then round your lips as if for oo, and keep the ee sound", "words": ["w:green", "w:five", "w:wings", "w:hops", "w:bye"] },
+    { "id": "ae", "letters": "ä", "like": "e in bed (a little longer in später)", "words": ["w:sleeps", "w:hangs", "w:coldness", "w:seeyou"] },
+    { "id": "ei", "letters": "ei", "like": "eye: ei always sounds like the word eye", "words": ["w:one", "w:two", "w:three", "w:no", "w:legs"] },
+    { "id": "ie", "letters": "ie", "like": "ee in see: the opposite of ei", "words": ["w:four", "w:seven", "w:flies", "w:boots"] },
+    { "id": "eu", "letters": "eu, äu", "like": "oy in boy: two ways to write one sound", "words": ["w:nine", "w:walks"] },
+    { "id": "sch", "letters": "sch, st, sp", "like": "sh in ship; at the start of a word s before t or p sounds sh too (st = sht, sp = shp)", "words": ["w:snow", "w:scarf", "w:black", "w:star", "w:boots", "w:seeyou"] },
+    { "id": "ch", "letters": "ch", "like": "after a, o, u: a scratchy breath like ch in Scottish loch; after e, i, ä, ü: a soft hiss, like a cat's hhh", "words": ["w:eight", "w:goodnight", "w:slithers"] },
+    { "id": "z", "letters": "z", "like": "ts in cats: one letter, one quick sound, even at the start of a word", "words": ["w:two", "w:ten", "w:heat", "w:tail"] },
+    { "id": "w", "letters": "w, v", "like": "w sounds like v in van; v usually sounds like f in fun", "words": ["w:cloud", "w:wind", "w:forest", "w:four"] },
+    { "id": "eszett", "letters": "ß", "like": "ss in kiss: a sharp s, never a b", "words": ["w:white"] }
+  ],
+  "chant": [
+    { "t": "Eins, zwei, drei, hüpf noch mal!", "en": "One, two, three, jump again!", "say": "EYENS, TSVYE, DRYE, HÜPF nokh MAHL" },
+    { "t": "Vier, fünf, sechs, der Frosch, der hüpft.", "en": "Four, five, six, the frog hops.", "say": "FEER, FÜNF, ZEKS, der FROSH, der HÜPFT" },
+    { "t": "Sieben, acht, neun, die Sonne ist da.", "en": "Seven, eight, nine, the sun is here.", "say": "ZEE-ben, AKHT, NOYN, dee ZON-ne ist DAH" },
+    { "t": "Zehn! Tschüss, bis bald!", "en": "Ten! Goodbye, see you soon!", "say": "TSAYN! CHÜS, bis BALT" }
+  ],
+  "noAction": [],
+  "stories": [
+    {
+      "id": "rainyday",
+      "title": { "t": "Ein Regentag", "en": "A rainy day" },
+      "pages": [
+        { "t": "Hallo! Hier ist der Frosch.", "en": "Hello! The frog is here.", "say": "ha-LO! HEER ist der FROSH", "picture": "animal:glass-manduriacu", "words": ["w:hi"] },
+        { "t": "Es regnet.", "en": "It is raining.", "say": "es RAYG-net", "picture": "wx:rain", "words": ["w:rain"] },
+        { "t": "Der Frosch hat einen Blattschirm.", "en": "The frog has a leaf umbrella.", "say": "der FROSH hat I-nen BLAT-shirm", "picture": "animal:glass-manduriacu:7", "words": ["w:leafumbrella"] },
+        { "t": "Der Frosch hüpft. Eins, zwei, drei!", "en": "The frog hops. One, two, three!", "say": "der FROSH HÜPFT. EYENS, TSVYE, DRYE", "picture": "animal:glass-manduriacu:1", "words": ["w:hops", "w:one", "w:two", "w:three"] },
+        { "t": "Da ist die Sonne! Und der Regenbogen!", "en": "Here is the sun! And the rainbow!", "say": "DAH ist dee ZON-ne! unt der RAY-gen-boh-gen", "picture": "wx:rainbow", "words": ["w:sun", "w:rainbow"] },
+        { "t": "Tschüss, Frosch! Bis später!", "en": "Goodbye, frog! See you later!", "say": "CHÜS, FROSH! bis SHPAY-ter", "picture": "animal:glass-manduriacu", "words": ["w:bye", "w:seeyou"] }
+      ]
+    }
+  ]
+}

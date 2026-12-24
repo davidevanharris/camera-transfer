@@ -17,6 +17,7 @@
 // the marks it already puts on #laRoot (data-ready, data-lang). The settings go through store.js; if that file is
 // not there, the same key is read and written through util.js `store`, and the card still works (without the game).
 import { store as ls } from "../util.js";
+import { NAMES as LANG_NAMES } from "./script.js";
 
 export const LEVELS = ["new", "some", "lots"];
 export const SETTINGS_KEY = "wf-lang-settings:v1";
@@ -24,7 +25,8 @@ export const CHECK = { min: 6, max: 14, opening: 4, stable: 3 };
 // Which plant stands for which choice (the garden's levels: 1 seed, 2 sprout, 4 flower).
 export const PLANT_OF = { new: 1, some: 2, lots: 4 };
 const PLANT_NAME = { new: "a seed", some: "a sprout", lots: "a flower" };
-const NAMES = { en: "English", es: "Spanish", pt: "Portuguese", fr: "French", it: "Italian", ru: "Russian", he: "Hebrew", bzj: "Belize Kriol" };
+// Every language the app knows, by number of speakers (script.js); a file's own "language.en" wins where there is one.
+const NAMES = Object.fromEntries(Object.entries(LANG_NAMES).map(([c, n]) => [c, n.en]));
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const norm = (v) => (LEVELS.includes(v) ? v : null);
@@ -574,6 +576,9 @@ export function openLevelCard(code = G.code) {
   const card = h("section", { class: "lv-card", id: "lvCard", "aria-labelledby": "lvTitle", "data-lv-code": code },
     h("div", { class: "lv-head" }, title, englishSpeaker(W.title)),
     list,
+    // Older learners (docs/language-advanced-spec.md 2): one plain text line, no picture, no speaker; a grown-up can hide it.
+    readSettings().learnerLine === false ? null : h("button", { type: "button", class: "lv-soft lv-older", id: "lvOlder", onclick: () => import("./adv/older.js").then((m) => m.openOlderCard(host, code, {
+      back: () => openLevelCard(code), done: () => { G.mode = null; drawBar(); focusChange(); } })).catch(() => {}) }, "I am 11 or older"),
     h("p", { class: "lv-help" }, h("span", { text: W.help }), englishSpeaker(W.help)),
     h("div", { class: "lv-row" },
       h("button", { type: "button", class: "lv-soft", id: "lvNotSure", onclick: () => choose(code, "new") }, W.notSure),

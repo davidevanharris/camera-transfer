@@ -1,0 +1,119 @@
+{
+  "about": "Shared fixture for the study levels 3 to 6 (docs/language-advanced-spec.md 6 and 7): a two-unit sample level in Spanish and a small Hebrew text, with the results both apps must give. Sentences are made up for this fixture and state nothing about the real world. A real level file has ten units; this one is for the pure functions only and is refused by the loader on purpose.",
+  "framework": {
+    "version": 1,
+    "learner": { "bands": [
+      { "id": "u11", "levels": [1, 2] }, { "id": "s1", "levels": [1, 2, 3, 4] }, { "id": "s2", "levels": [1, 2, 3, 4, 5] },
+      { "id": "ug", "levels": [1, 2, 3, 4, 5, 6] }, { "id": "gr", "levels": [1, 2, 3, 4, 5, 6] } ] },
+    "languages": { "es": { "levels": [3, 4, 5, 6] }, "he": { "levels": [3, 4, 5, 6] }, "bzj": { "levels": [3, 4] } },
+    "levels": [ { "level": 3, "grammar": [ { "id": "g3.past.completed", "en": "The past for finished events", "notes": { "es": "The pretérito: caminé, comí, viví." } } ], "units": [ { "id": "l3u01", "grammar": ["g3.past.completed"] } ] } ],
+    "formKeys": { "all": { "n": ["pl"], "v": ["inf"] }, "es": { "v": ["inf", "pres.1s", "pret.1s", "pret.3s"], "n": ["g", "pl"] } }
+  },
+  "level": {
+    "version": 1, "level": 3, "code": "es", "cefr": "A2", "framework": 1, "reviewed": false,
+    "about": "Fixture only.",
+    "src": [ { "id": "s1", "what": "made up for this fixture", "year": 2026 } ],
+    "placement": [
+      { "type": "cloze", "id": "p1", "t": "Ayer yo ___ al río.", "en": "Yesterday I went to the river.", "options": ["fui", "voy", "iré"], "answers": [["fui"]] },
+      { "type": "reorder", "id": "p2", "tokens": ["rana", "La", "salta"], "accept": [[1, 0, 2]], "en": "The frog jumps." }
+    ],
+    "units": [
+      {
+        "id": "l3u01", "title": { "en": "A walk", "t": "Una caminata" }, "animal": "golden", "habitat": "panama",
+        "grammar": [ {
+          "id": "g3.past.completed", "title": { "en": "The past for finished events", "t": "El pretérito" },
+          "explain": { "en": "Use it for something that happened and finished.", "t": "Se usa para algo que pasó y terminó." },
+          "table": { "caption": { "en": "Two verbs", "t": "Dos verbos" }, "cols": ["caminar", "comer"],
+            "rows": [ { "h": "yo", "cells": ["caminé", "comí"] }, { "h": "ella", "cells": ["caminó", "comió"] }, { "h": "nosotros", "cells": ["caminamos", "comimos"] } ] },
+          "examples": [ { "t": "Ayer caminamos por el sendero.", "en": "Yesterday we walked along the trail.", "hl": ["caminamos"] } ]
+        } ],
+        "words": [
+          { "id": "sendero", "t": "el sendero", "en": "the trail", "pos": "n", "theme": "travel", "forms": { "g": "m", "pl": "los senderos" } },
+          { "id": "caminar", "t": "caminar", "en": "to walk", "pos": "v", "theme": "travel", "forms": { "inf": "caminar", "pres.1s": "camino", "pret.1s": "caminé", "pret.3s": "caminó" } },
+          { "id": "rio", "t": "el río", "en": "the river", "pos": "n", "theme": "habitats", "forms": { "g": "m", "pl": "los ríos" } }
+        ],
+        "texts": [ {
+          "id": "l3u01-t1", "kind": "reading", "title": { "en": "A walk", "t": "Una caminata" },
+          "body": ["Ayer caminamos por el sendero cerca del río.", "Después comimos pan."],
+          "gloss": [ { "a": "cerca del", "en": "near the" }, { "a": "cerca del río", "en": "near the river" }, { "a": "comimos", "en": "we ate", "n": { "en": "past of comer" } } ],
+          "questions": [ { "id": "q1", "type": "choice", "q": { "en": "Where did they walk?", "t": "¿Por dónde caminaron?" }, "options": ["por el sendero", "por la playa"], "answer": 0, "where": 0 } ],
+          "facts": [], "invented": false
+        } ],
+        "drills": [
+          { "type": "cloze", "id": "d1", "t": "Ayer nosotros ___ por el sendero.", "en": "Yesterday we walked along the trail.", "answers": [["caminamos"]], "g": "g3.past.completed" },
+          { "type": "translate", "id": "d2", "from": "en", "prompt": "I walked to the river.", "accept": ["caminé al río", "yo caminé al río"], "near": [ { "t": "camino al río", "note": { "en": "That is the present: I walk." } } ] },
+          { "type": "reorder", "id": "d3", "tokens": ["sendero", "El", "largo", "es"], "accept": [[1, 0, 3, 2]], "en": "The trail is long." },
+          { "type": "match", "id": "d4", "kind": "word-en", "pairs": [["el sendero", "the trail"], ["el río", "the river"]] },
+          { "type": "table", "id": "d5", "grammar": "g3.past.completed", "hideCount": 2 },
+          { "type": "forms", "id": "d6", "word": "caminar", "ask": ["pret.1s"] },
+          { "type": "dictation", "id": "d7", "t": "Ayer caminé por el sendero.", "en": "Yesterday I walked along the trail." },
+          { "type": "minpair", "id": "d8", "a": { "t": "pero", "en": "but" }, "b": { "t": "perro", "en": "dog" } },
+          { "type": "listen", "id": "d9", "t": "Caminamos por el sendero.", "q": { "en": "Where did they walk?" }, "options": ["por el sendero", "por el río"], "answer": 0 }
+        ],
+        "writing": [ {
+          "id": "l3u01-w1", "kind": "diary", "prompt": { "en": "Write about a walk.", "t": "Escribe sobre una caminata." }, "words": [5, 20],
+          "checklist": [ { "en": "I said when.", "t": "Dije cuándo." } ],
+          "useful": [ { "t": "Ayer ...", "en": "Yesterday ..." } ],
+          "look": { "words": ["ayer", "después", "sin embargo"], "g": ["g3.past.completed"] },
+          "model": { "t": "Ayer caminé por el sendero. Después comí.", "en": "Yesterday I walked along the trail. Then I ate." }
+        } ]
+      },
+      {
+        "id": "l3u02", "title": { "en": "At home", "t": "En casa" }, "animal": "sloth", "habitat": "costarica",
+        "grammar": [], "words": [ { "id": "casa", "t": "la casa", "en": "the house", "pos": "n", "theme": "daily-life", "forms": { "g": "f", "pl": "las casas" } } ],
+        "texts": [], "drills": [], "writing": []
+      }
+    ]
+  },
+  "heText": {
+    "id": "he-t1", "kind": "reading", "title": { "en": "The house", "t": "הבית" },
+    "body": ["הילדים הלכו לבית הספר."],
+    "gloss": [ { "a": "בית הספר", "en": "the school" } ]
+  },
+  "heWords": { "version": 1, "level": 3, "code": "he", "units": [ { "id": "l3u01", "words": [ { "id": "yeled", "t": "ילד", "en": "child", "pos": "n", "forms": { "pl": "ילדים" } }, { "id": "halakh", "t": "ללכת", "en": "to go, to walk", "pos": "v", "forms": { "past.3p": "הלכו" } } ] } ] },
+  "expect": {
+    "offered": [
+      { "band": "u11", "code": "es", "levels": [1, 2] },
+      { "band": "s1", "code": "es", "levels": [1, 2, 3, 4] },
+      { "band": "s2", "code": "es", "levels": [1, 2, 3, 4, 5] },
+      { "band": "gr", "code": "es", "levels": [1, 2, 3, 4, 5, 6] },
+      { "band": "gr", "code": "bzj", "levels": [1, 2, 3, 4] },
+      { "band": "nonsense", "code": "es", "levels": [1, 2] }
+    ],
+    "normalise": [
+      { "code": "es", "in": "  ¿Qué  tal? ", "out": "qué tal" },
+      { "code": "fr", "in": "L’arbre.", "out": "l'arbre" },
+      { "code": "ru", "in": "Ёлка́!", "out": "елка" },
+      { "code": "he", "in": "שָׁלוֹם־עוֹלָם", "out": "שלום-עולם" },
+      { "code": "en", "in": "It's  RAINING!", "out": "it's raining" }
+    ],
+    "check": [
+      { "drill": "d1", "given": ["caminamos"], "result": "right" },
+      { "drill": "d1", "given": ["caminamós"], "result": "helped" },
+      { "drill": "d1", "given": ["camino"], "result": "wrong" },
+      { "drill": "d2", "given": "Caminé al río.", "result": "right" },
+      { "drill": "d2", "given": "camine al rio", "result": "helped" },
+      { "drill": "d2", "given": "camino al río", "result": "helped" },
+      { "drill": "d2", "given": "Fui caminando hasta el río", "result": "judge" },
+      { "drill": "d3", "given": [1, 0, 3, 2], "result": "right" },
+      { "drill": "d3", "given": [0, 1, 3, 2], "result": "wrong" },
+      { "drill": "d4", "given": [["el sendero", "the trail"], ["el río", "the river"]], "result": "right" }
+    ],
+    "gloss": [
+      { "paragraph": 0, "word": "río", "from": "gloss", "a": "cerca del río" },
+      { "paragraph": 0, "word": "cerca", "from": "gloss", "a": "cerca del río" },
+      { "paragraph": 0, "word": "sendero", "from": "words", "id": "sendero" },
+      { "paragraph": 0, "word": "caminamos", "from": "none" },
+      { "paragraph": 1, "word": "comimos", "from": "gloss", "a": "comimos" }
+    ],
+    "heGloss": [ { "word": "הילדים", "id": "yeled" }, { "word": "הלכו", "id": "halakh" } ],
+    "search": [ { "q": "preterito", "first": "g3.past.completed" }, { "q": "comio", "first": "g3.past.completed" }, { "q": "zzzz", "count": 0 } ],
+    "mirror": { "draft": "Ayer caminé por el sendero. Después comí pan. Sin embargo, llovió.", "count": 11, "place": "within", "used": ["ayer", "después", "sin embargo"] },
+    "placement": [
+      { "start": 4, "levels": [3, 4, 5, 6], "answers": [true, true], "level": 5 },
+      { "start": 4, "levels": [3, 4, 5, 6], "answers": [false, false], "level": 3 },
+      { "start": 3, "levels": [3, 4], "answers": [false, false], "level": 2, "done": true },
+      { "start": 6, "levels": [3, 4, 5, 6], "answers": [true, true, true, true, true, true, true, true, true, true, true, true], "level": 6, "done": true }
+    ]
+  }
+}

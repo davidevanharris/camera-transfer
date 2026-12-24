@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "code": "id",
+  "praise": [
+    { "t": "Hebat!", "en": "Great!", "say": "HE-bat" },
+    { "t": "Bagus sekali!", "en": "Well done!", "say": "BA-gus se-KA-li" },
+    { "t": "Kamu mendengarkan baik-baik!", "en": "You listened carefully!", "say": "KA-mu men-de-NGAR-kan ba-ik-BA-ik" },
+    { "t": "Bagus, kamu sudah mencoba!", "en": "Good try!", "say": "BA-gus, KA-mu SU-dah men-CO-ba" }
+  ],
+  "prompts": {
+    "listen": { "t": "Dengarkan.", "en": "Listen.", "say": "de-NGAR-kan" },
+    "yourTurn": { "t": "Giliranmu!", "en": "Your turn!", "say": "gi-li-RAN-mu" },
+    "again": { "t": "Sekali lagi.", "en": "Again.", "say": "se-KA-li LA-gi" },
+    "slowly": { "t": "Pelan-pelan.", "en": "Slowly.", "say": "pe-lan-PE-lan" },
+    "whatIsIt": { "t": "Apa ini?", "en": "What is it?", "say": "A-pa I-ni" },
+    "whereIs": { "t": "Di mana {word}?", "en": "Where is {word}?" },
+    "isIt": { "t": "Apakah ini {word}?", "en": "Is it {word}?" },
+    "yes": { "t": "Ya.", "en": "Yes.", "say": "YA" },
+    "no": { "t": "Tidak.", "en": "No.", "say": "TI-dak" },
+    "and": { "t": "dan", "en": "and", "say": "DAN" },
+    "today": { "t": "hari ini", "en": "today", "say": "HA-ri I-ni" },
+    "howAreYou": { "t": "Apa kabar?", "en": "How are you?", "say": "A-pa KA-bar" },
+    "imFine": { "t": "Kabar baik, terima kasih.", "en": "I'm fine, thank you.", "say": "KA-bar BA-ik, te-RI-ma KA-sih" },
+    "whatsYourName": { "t": "Siapa namamu?", "en": "What is your name?", "say": "si-A-pa na-MA-mu" },
+    "myNameIs": { "t": "Namaku {name}.", "en": "My name is {name}." }
+  },
+  "commands": [
+    { "id": "jump", "t": "Lompat!", "en": "Jump!", "say": "LOM-pat", "word": "w:hops" },
+    { "id": "walk", "t": "Jalan!", "en": "Walk!", "say": "JA-lan", "word": "w:walks" },
+    { "id": "sleep", "t": "Ayo tidur!", "en": "Sleep!", "say": "A-yo TI-dur", "word": "w:sleeps" },
+    { "id": "wave", "t": "Lambaikan tangan!", "en": "Wave!", "say": "lam-BAI-kan TA-ngan", "word": null },
+    { "id": "clap", "t": "Tepuk tangan!", "en": "Clap your hands!", "say": "te-PUK TA-ngan", "word": null },
+    { "id": "touchHead", "t": "Pegang kepalamu!", "en": "Touch your head!", "say": "pe-GANG ke-pa-LA-mu", "word": "w:head" },
+    { "id": "touchNose", "t": "Pegang hidungmu!", "en": "Touch your nose!", "say": "pe-GANG hi-DUNG-mu", "word": "w:nose" },
+    { "id": "spin", "t": "Berputar!", "en": "Spin around!", "say": "ber-PU-tar", "word": null }
+  ],
+  "sounds": [
+    { "id": "vowels", "letters": "a i u o", "like": "ah, ee, oo, oh: short and clear, always the same sound wherever they are", "words": ["w:sun", "w:blue", "w:one", "w:legs", "w:tree"] },
+    { "id": "epepet", "letters": "e (soft)", "like": "the quick, soft e in the or about: the most common sound of e", "words": ["w:four", "w:shoes", "w:ears", "w:head", "w:eight", "w:flies"] },
+    { "id": "etaling", "letters": "e (open)", "like": "e as in bed: the same letter, a clearer sound; you learn which words have it by hearing them", "words": ["w:tail", "w:red", "w:orange"] },
+    { "id": "c", "letters": "c", "like": "ch as in chip: never k or s", "words": ["w:brown"] },
+    { "id": "ng", "letters": "ng", "like": "ng as in singer, even at the start of a syllable (a-ngin); ngg is the ng of finger", "words": ["w:star", "w:wind", "w:sky", "w:flower", "w:yellow", "w:nose", "w:rainbow"] },
+    { "id": "nysy", "letters": "ny, sy", "like": "ny as in canyon; sy as sh in shop: two letters, one sound", "words": ["w:orange", "w:scarf"] },
+    { "id": "r", "letters": "r", "like": "a tapped or rolled r, made with the tip of the tongue, like a quick d", "words": ["w:red", "w:blue", "w:runs", "w:flies"] },
+    { "id": "h", "letters": "h", "like": "h as in hat, and also heard as a soft breath at the end of a word (merah, putih)", "words": ["w:red", "w:white", "w:seven", "w:ten", "w:rain"] },
+    { "id": "endk", "letters": "k (at the end)", "like": "a quick catch in the throat, as in uh-oh: the k is cut off, not said out loud", "words": ["w:no", "w:winterhat"] },
+    { "id": "aiau", "letters": "ai, au", "like": "ai as in eye, au as ow in cow, at the end of a word (pantai, pulau)", "words": ["w:storm", "w:river", "w:island", "w:green"] }
+  ],
+  "chant": [
+    { "t": "Satu, dua, tiga, lompat lagi!", "en": "One, two, three, jump again!", "say": "SA-tu, DU-a, TI-ga, LOM-pat LA-gi" },
+    { "t": "Empat, lima, enam, katak melompat.", "en": "Four, five, six, the frog hops.", "say": "EM-pat, LI-ma, e-NAM, KA-tak me-LOM-pat" },
+    { "t": "Tujuh, delapan, sembilan, ini dia matahari!", "en": "Seven, eight, nine, the sun is here.", "say": "TU-juh, de-LA-pan, sem-BI-lan, I-ni DI-a ma-ta-HA-ri" },
+    { "t": "Sepuluh! Dadah, sampai jumpa!", "en": "Ten! Goodbye, see you soon!", "say": "se-PU-luh! DA-dah, SAM-pai JUM-pa" }
+  ],
+  "noAction": [],
+  "stories": [
+    {
+      "id": "rainyday",
+      "title": { "t": "Hari hujan", "en": "A rainy day", "say": "HA-ri HU-jan" },
+      "pages": [
+        { "t": "Halo! Katak ada di sini.", "en": "Hello! The frog is here.", "say": "HA-lo! KA-tak A-da di SI-ni", "picture": "animal:glass-manduriacu", "words": ["w:hi"] },
+        { "t": "Hujan turun.", "en": "It is raining.", "say": "HU-jan TU-run", "picture": "wx:rain", "words": ["w:rain"] },
+        { "t": "Katak memakai payung daun.", "en": "The frog is wearing a leaf umbrella.", "say": "KA-tak me-MA-kai PA-yung DA-un", "picture": "animal:glass-manduriacu:7", "words": ["w:leafumbrella"] },
+        { "t": "Katak melompat. Satu, dua, tiga!", "en": "The frog hops. One, two, three!", "say": "KA-tak me-LOM-pat. SA-tu, DU-a, TI-ga", "picture": "animal:glass-manduriacu:1", "words": ["w:hops", "w:one", "w:two", "w:three"] },
+        { "t": "Ini dia matahari! Dan pelangi!", "en": "Here is the sun! And the rainbow!", "say": "I-ni DI-a ma-ta-HA-ri! dan pe-LA-ngi", "picture": "wx:rainbow", "words": ["w:sun", "w:rainbow"] },
+        { "t": "Sampai jumpa, katak kecil! Sampai nanti!", "en": "Goodbye, little frog! See you later!", "say": "SAM-pai JUM-pa, KA-tak ke-CIL! SAM-pai NAN-ti", "picture": "animal:glass-manduriacu", "words": ["w:bye", "w:seeyou"] }
+      ]
+    }
+  ]
+}

@@ -81,9 +81,10 @@ final class LanguageHonestyAndPrivacyTests: XCTestCase {
         XCTAssertEqual(LanguagePack.stillBeingCheckedLabel, "still being checked")
     }
 
-    /// The Belize Kriol file in the app marks its unsure words; the other languages mark none.
+    /// The Belize Kriol file in the app marks its unsure words; the other first languages mark none. (The newer
+    /// languages may mark words "sure": false until speakers have checked them, as Kriol does.)
     func testOnlyKriolHasWordsStillBeingChecked() {
-        for pack in LanguageLibrary.packs where pack.code != "bzj" {
+        for pack in LanguageLibrary.packs where ["en", "es", "fr", "pt", "ru", "it", "he"].contains(pack.code) {
             XCTAssertEqual(pack.words.filter(\.isStillBeingChecked).map(\.id), [], pack.code)
         }
     }

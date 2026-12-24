@@ -25,6 +25,7 @@
 import { choicesForBox, levelOfBox } from "./store.js";
 import { pickSession, distractors, fill } from "./pick.js";
 import { runRounds, h, speaker } from "./runner.js";
+import { words, knownWords, joiner } from "./script.js";
 
 export const TITLE = "Fill the gap";
 export const SIZE = 6;             // rounds in one sitting, at most
@@ -43,7 +44,8 @@ export function bare(token) {
 }
 const norm = (s) => bare(s).core.normalize("NFC").toLowerCase();
 const hasLetter = (s) => /\p{L}/u.test(String(s || ""));
-const split = (s) => String(s || "").trim().split(/\s+/).filter(Boolean);
+// Words of a line: at spaces, or in Chinese and Japanese at the content's own words (script.js).
+const split = (s, ctx) => words(s, ctx && ctx.code, ctx ? knownWords(ctx.content) : []);
 function boxOf(ctx, key) { try { return Math.max(0, Math.min(5, Math.floor(Number(ctx.store.item(ctx.code, key).b) || 0))); } catch (e) { return 0; } }
 function shuffle(list, rand) {
   const a = list.slice(), r = typeof rand === "function" ? rand : Math.random;
@@ -79,7 +81,8 @@ function formFor(ctx, wordKey, animalKey) {
 }
 
 // Turns a filled sentence into a cloze: finds the run of tokens that belong to `key`.
-function finish(base, filled) {
+function finish(base, filled, ctx) {
+  const sep = joiner(ctx && ctx.code);
   const tokens = (filled && filled.tokens) || [];
   const at = [];
   tokens.forEach((t, i) => { if (t.key === base.key) at.push(i); });
@@ -91,8 +94,8 @@ function finish(base, filled) {
   const words = tokens.slice(gapStart, gapEnd).map((t) => t.t);
   words[0] = words[0].slice(lead.length);
   const last = words.length - 1; words[last] = words[last].slice(0, words[last].length - trail.length);
-  const before = tokens.slice(0, gapStart).map((t) => t.t).join(" "), after = tokens.slice(gapEnd).map((t) => t.t).join(" ");
-  return { ...base, t: filled.t, en: filled.en || "", tr: filled.tr || null, tokens, gapStart, gapEnd, lead, trail, answer: words.join(" "),
+  const before = tokens.slice(0, gapStart).map((t) => t.t).join(sep), after = tokens.slice(gapEnd).map((t) => t.t).join(sep);
+  return { ...base, t: filled.t, en: filled.en || "", tr: filled.tr || null, tokens, gapStart, gapEnd, lead, trail, answer: words.join(sep),
     before: hasLetter(before) ? before : "", after: hasLetter(after) ? after : "" };
 }
 
@@ -102,7 +105,7 @@ function sentenceCloze(ctx, { key, slot, phraseId, animalKey, wordKey, picture }
   if (!pat || typeof pat.t !== "string" || !pat.t.includes("{animal}") || !pat.t.includes(`{${name}}`)) return null;
   const animal = ctx.get(animalKey), word = formFor(ctx, wordKey, animalKey);
   if (!animal || !animal.t || !word || !word.t) return null;
-  return finish({ key, slot, picture, phraseId, animalKey, wordKey }, fill(ctx, phraseId, { animal: animalKey, [name]: word }));
+  return finish({ key, slot, picture, phraseId, animalKey, wordKey }, fill(ctx, phraseId, { animal: animalKey, [name]: word }), ctx);
 }
 
 function wordCloze(ctx, key, slot) {
@@ -137,10 +140,10 @@ function animalCloze(ctx, key, anyBox) {
 function moodCloze(ctx, moodKey, scoreKey = moodKey) {
   const me = ctx.get(moodKey);
   if (!me || !me.t || !me.icon) return null;
-  const mine = split(me.t);
+  const mine = split(me.t, ctx);
   if (mine.length < 2) return null;                                   // a one-word sentence would be all gap
   const others = ctx.keys("m").filter((k) => k !== moodKey).map((k) => ctx.get(k)).filter((x) => x && x.t && x.icon && x.icon !== me.icon)
-    .map((item) => ({ item, toks: split(item.t) })).filter((x) => x.toks.length === mine.length);
+    .map((item) => ({ item, toks: split(item.t, ctx) })).filter((x) => x.toks.length === mine.length);
   let best = -1, mates = [];
   for (let i = 0; i < mine.length; i++) {
     const m = others.filter((o) => o.toks.every((t, j) => (j === i ? !!norm(t) && norm(t) !== norm(mine[i]) : norm(t) === norm(mine[j]))));
@@ -148,7 +151,7 @@ function moodCloze(ctx, moodKey, scoreKey = moodKey) {
   }
   if (best < 0 || !norm(mine[best])) return null;
   const tokens = mine.map((t, i) => ({ t, key: i === best ? scoreKey : null }));
-  const c = finish({ key: scoreKey, slot: "mood", picture: me.icon, moodKey }, { t: me.t, en: me.en, tr: me.tr, tokens });
+  const c = finish({ key: scoreKey, slot: "mood", picture: me.icon, moodKey }, { t: me.t, en: me.en, tr: me.tr, tokens }, ctx);
   if (!c) return null;
   const seen = new Set([norm(c.answer)]), icons = new Set([me.icon]);
   c.mates = [];
@@ -164,7 +167,7 @@ function moodCloze(ctx, moodKey, scoreKey = moodKey) {
 function weatherCloze(ctx, key) {
   const w = ctx.get(key);
   if (!w.icon) return null;
-  const want = norm(split(w.t).pop());
+  const want = norm(split(w.t, ctx).pop());
   for (const mk of ctx.keys("m")) {
     const m = ctx.get(mk);
     if (!m || m.icon !== w.icon) continue;
@@ -313,7 +316,7 @@ export function makeRound(ctx, key, opts = {}) {
       const line = h("p", { class: "lp-gapline lp-t", lang: ctx.code, dir: ctx.dir, "data-lp-gapline": "1" });
       cloze.tokens.forEach((tok, i) => {
         if (i > cloze.gapStart && i < cloze.gapEnd) return;
-        if (line.childNodes.length) line.appendChild(document.createTextNode(" "));
+        if (line.childNodes.length && joiner(ctx.code)) line.appendChild(document.createTextNode(" ")); // no spaces in Chinese, Japanese
         if (i === cloze.gapStart) line.appendChild(h("span", { class: "lp-gapslot", "data-lp-gapslot": "1" }, cloze.lead || null, pad, cloze.trail || null));
         else line.appendChild(h("span", { class: "lp-gaptok", text: tok.t }));
       });
