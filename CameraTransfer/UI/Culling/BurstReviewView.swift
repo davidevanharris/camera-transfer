@@ -107,6 +107,8 @@ struct BurstReviewView: View {
         let headLock: Bool
         let peaking: Bool
         let showWhy: Bool
+        let acceptTitle: String
+        let canAccept: Bool
     }
 
     private struct StackMenuKey: Equatable {
@@ -164,6 +166,7 @@ struct BurstReviewView: View {
                                         .transition(.opacity)
                                 }
                             }
+                            // VIEWER OVERLAY SLOT: an overlay layered on the big photo goes here (.overlay { ... }).
                         if let stack = burst.stack {
                             stackBar(burst: burst, stack: stack)
                         }
@@ -179,6 +182,7 @@ struct BurstReviewView: View {
                         filmstrip(burst: burst, thumbSize: CGFloat(CullFilmstripRule.thumbSize(width: Double(geometry.size.width),
                                                                                               height: Double(geometry.size.height))),
                                   width: geometry.size.width)
+                        // BURST EXTRAS SLOT: a horizontal strip between the photo and the decision bar goes here.
                         decisionBar(burst: burst, width: geometry.size.width)
                     }
                     .onAppear {
@@ -917,6 +921,7 @@ struct BurstReviewView: View {
                 // One floating group for the four decisions (glass on iOS 26 and later).
                 .padding(6)
                 .dsFloatingBar(cornerRadius: 40)
+            KeepBestButtons(model: model, burst: burst, showsKeyHints: showsKeyHints) { keepBestDone($0) }
             KeepOnlyKeptButton(counts: model.keepOnlyKeptCounts(burst)) {
                 let counts = model.keepOnlyKeptCounts(burst)
                 model.keepOnlyKept(burst)
@@ -931,14 +936,6 @@ struct BurstReviewView: View {
                           symbol: "circle.dashed", isDisabled: current.map { model.decision($0) == .undecided } ?? true,
                           accessibilityLabel: "Clear the mark on this photo") {
                     if let current { decide(.undecided, id: current, burst: burst, advance: false) }
-                },
-                RowAction(id: "accept", title: model.acceptSuggestionsTitle(burst),
-                          symbol: "wand.and.stars", isDisabled: !burst.isReady || !model.hasSuggestionsToAccept(burst),
-                          isEmphasized: true,
-                          accessibilityLabel: "Accept suggestions for this burst") {
-                    bulk("Suggestions accepted for this burst", burst: burst) { model.acceptSuggestions(burst) }
-                    CullHaptics.burstDone()
-                    goToNextBurst()
                 },
                 RowAction(id: "rejectBurst", title: "Reject Burst", symbol: "xmark.square", isDestructive: true,
                           isDisabled: burst.count < 2 || model.isFullyRejected(burst),
@@ -988,6 +985,18 @@ struct BurstReviewView: View {
             }
             StableMenu(key: optionsMenuKey(burst)) {
                 Section("Burst") {
+                    // Accept Suggestions (moved here from under the photo: Keep Best is the quick way through).
+                    Button {
+                        if let burst = self.burst {
+                            bulk("Suggestions accepted for this burst", burst: burst) { model.acceptSuggestions(burst) }
+                            CullHaptics.burstDone()
+                            goToNextBurst()
+                        }
+                    } label: {
+                        Label(model.acceptSuggestionsTitle(burst), systemImage: "wand.and.stars")
+                    }
+                    .disabled(!burst.isReady || !model.hasSuggestionsToAccept(burst))
+                    .accessibilityLabel("Accept suggestions for this burst")
                     Button {
                         // The burst as it is now (the menu keeps the one it was built with).
                         if let burst = self.burst {
@@ -1132,7 +1141,9 @@ struct BurstReviewView: View {
                        canUseAlbums: CullPhotosAccess.canUseAlbums,
                        headLock: headLock,
                        peaking: showPeaking,
-                       showWhy: showWhy)
+                       showWhy: showWhy,
+                       acceptTitle: model.acceptSuggestionsTitle(burst),
+                       canAccept: burst.isReady && model.hasSuggestionsToAccept(burst))
     }
 
     /// Hardware keyboard (iPad), mapped by `CullKeyMap`. Letter keys, Space, Return and ⌘ combinations
@@ -1146,6 +1157,7 @@ struct BurstReviewView: View {
             (.space, [], .space, []), (.return, [], .returnKey, []),
             ("c", [], .character("c"), []), ("f", [], .character("f"), []), ("h", [], .character("h"), []),
             (".", [], .character("."), []),
+            ("1", [], .character("1"), []), ("2", [], .character("2"), []),
             ("z", .command, .character("z"), .command), ("z", [.command, .shift], .character("z"), [.command, .shift]),
             (.leftArrow, .command, .left, .command), (.rightArrow, .command, .right, .command)
         ]
@@ -1218,8 +1230,17 @@ struct BurstReviewView: View {
                 model.toggleFavorite(current)
                 CullHeartFeedback.tapped(on: on)
             }
+        case .keepBest1, .keepBest2:
+            if let message = model.keepBest(self.burst ?? burst, count: action == .keepBest1 ? 1 : 2) { keepBestDone(message) }
         }
         keyFocus = true
+    }
+
+    /// After Keep Best 1 or 2 changed the burst: its Undo message, the burst-done haptic, the next burst.
+    private func keepBestDone(_ message: String) {
+        showToast(message)
+        CullHaptics.burstDone()
+        goToNextBurst()
     }
 
     // MARK: Behaviour
