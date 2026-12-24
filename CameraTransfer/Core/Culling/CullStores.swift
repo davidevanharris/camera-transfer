@@ -91,14 +91,18 @@ final class CullAnalysisCache: @unchecked Sendable {
     private var compactedLines: [Data]?
     /// Tests: runs just before the file is decoded (outside the lock).
     private let beforeDecode: (@Sendable () -> Void)?
+    /// Tests: runs after a compaction wrote its new file, before it replaces the old one (outside the lock).
+    private let beforeCompactionSwap: (@Sendable () -> Void)?
 
     init(directory: URL? = nil,
          appVersion: String = CullAnalysisCache.currentAppVersion,
          maxPendingAge: TimeInterval = 2,
          appender: (@Sendable (URL, Data) throws -> Void)? = nil,
          timer: (@Sendable (TimeInterval, @escaping @Sendable () -> Void) -> Void)? = nil,
-         beforeDecode: (@Sendable () -> Void)? = nil) {
+         beforeDecode: (@Sendable () -> Void)? = nil,
+         beforeCompactionSwap: (@Sendable () -> Void)? = nil) {
         self.beforeDecode = beforeDecode
+        self.beforeCompactionSwap = beforeCompactionSwap
         let base = directory ?? CullStorage.directory
         fileURL = base.appendingPathComponent("analysis.jsonl")
         self.appVersion = appVersion
@@ -107,6 +111,8 @@ final class CullAnalysisCache: @unchecked Sendable {
         self.timer = timer ?? { delay, fire in DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + delay, execute: fire) }
     }
 
+    /// Reads (this and the ones below) may wait for a whole-file read in progress, and do one themselves after
+    /// `releaseMemory`: call them off the main thread, as every caller does (pipeline, overnight run, Learn).
     func analysis(forKey key: String) -> FrameAnalysis? {
         withLoaded { entries?[key] }
     }
@@ -458,14 +464,10 @@ final class CullAnalysisCache: @unchecked Sendable {
             var loaded: [String: FrameAnalysis]? = decoded.entries
             var stale = decoded.stale
             var marks = marksLoaded ? failureMarks : decoded.marks
+            // Every change, in order. Marks kept in memory already have them, and replaying them all in order
+            // leaves each key as its last change set it (replaying only some could undo a later mark).
             for change in changesWhileUnloaded {
-                switch change {
-                case .analysis:
-                    Self.apply(change, entries: &loaded, stale: &stale, marks: &marks)
-                case .failure, .forget:
-                    // Marks kept in memory already have these changes.
-                    if !marksLoaded { Self.apply(change, entries: &loaded, stale: &stale, marks: &marks) }
-                }
+                Self.apply(change, entries: &loaded, stale: &stale, marks: &marks)
             }
             changesWhileUnloaded = []
             entries = loaded
@@ -514,6 +516,7 @@ final class CullAnalysisCache: @unchecked Sendable {
         for (key, mark) in marks where mark.app == appVersion && snapshot[key] == nil { add(Record(k: key, a: nil, f: mark)) }
         let temporary = fileURL.deletingLastPathComponent().appendingPathComponent("analysis.jsonl.compacting")
         let wrote = (try? blob.write(to: temporary)) != nil
+        beforeCompactionSwap?()
 
         lock.lock()
         defer { lock.unlock() }
@@ -697,21 +700,38 @@ final class CullDecisionStore: @unchecked Sendable {
     }
 
     #if canImport(UIKit)
-    private final class KeepAliveTask: @unchecked Sendable {
+    /// One background-task identifier, ended exactly once by whichever comes first (tests pass their own `endTask`).
+    final class KeepAliveTask: @unchecked Sendable {
         private let lock = NSLock()
         private var identifier: UIBackgroundTaskIdentifier = .invalid
+        private let endTask: @Sendable (UIBackgroundTaskIdentifier) -> Void
+
+        init(endTask: @escaping @Sendable (UIBackgroundTaskIdentifier) -> Void = { id in
+            MainActor.assumeIsolated { UIApplication.shared.endBackgroundTask(id) }
+        }) {
+            self.endTask = endTask
+        }
+
         func start(_ id: UIBackgroundTaskIdentifier) {
             lock.lock()
             identifier = id
             lock.unlock()
         }
+
         func end() {
             lock.lock()
             let ending = identifier
             identifier = .invalid
             lock.unlock()
             guard ending != .invalid else { return }
-            DispatchQueue.main.async { UIApplication.shared.endBackgroundTask(ending) }
+            // From iOS's expiry handler (main thread) the task must end before the handler returns, or iOS
+            // ends the app: so at once there, and on the main queue from the write queue.
+            if Thread.isMainThread {
+                endTask(ending)
+            } else {
+                let endTask = self.endTask
+                DispatchQueue.main.async { endTask(ending) }
+            }
         }
     }
     #endif

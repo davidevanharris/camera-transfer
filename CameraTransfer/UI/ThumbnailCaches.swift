@@ -47,8 +47,10 @@ final class ImageCacheRegistry: @unchecked Sendable {
     private let lock = NSLock()
     private var entries: [(id: ObjectIdentifier, entry: Entry, isAlive: () -> Bool)] = []
     private var observers: [NSObjectProtocol] = []
+    private let center: NotificationCenter
 
     init(center: NotificationCenter = .default) {
+        self.center = center
         for name in [UIApplication.didReceiveMemoryWarningNotification, UIApplication.didEnterBackgroundNotification] {
             observers.append(center.addObserver(forName: name, object: nil, queue: nil) { [weak self] _ in
                 self?.releaseAll()
@@ -57,7 +59,7 @@ final class ImageCacheRegistry: @unchecked Sendable {
     }
 
     deinit {
-        for observer in observers { NotificationCenter.default.removeObserver(observer) }
+        for observer in observers { center.removeObserver(observer) }
     }
 
     /// Registers `cache` (held weakly). A cache with no byte limit is refused in debug builds: a count of

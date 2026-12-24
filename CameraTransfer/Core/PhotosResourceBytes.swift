@@ -10,6 +10,12 @@ import UniformTypeIdentifiers
 // memory bounded: a resource is streamed to a temporary file (nothing but one chunk in memory), or only
 // its first bytes are kept; a resource over the cap is refused; a cancel or a time-out ends the read at
 // once; and the handlers are safe whichever queue Photos calls them on, in any order.
+//
+// The time limit counts from the last chunk, not from the start: a large original on a slow device that
+// keeps arriving is never cut off, while a request that stalls ends after `timeout` with no data. A
+// second, overall limit grows with the size allowed (`timeout` plus one second per MB), so even a read
+// that trickles cannot run forever. PhotoKit has no public expected size for a resource, so the
+// overall limit is based on the cap.
 
 /// Starts one data request and returns how to cancel it. Photos may call the handlers on any queue,
 /// before or after this returns. A fake in tests drives them from several threads.
@@ -41,6 +47,14 @@ enum PhotosResourceBytes {
         /// Stream into a file at `url`. A resource over `cap` bytes is refused (`.tooLarge`), or, with
         /// `keepPrefix`, ends as the file's first `cap` bytes, marked incomplete.
         case file(URL, cap: Int, keepPrefix: Bool = false)
+
+        /// The most bytes this target accepts.
+        var byteLimit: Int {
+            switch self {
+            case .prefix(let limit): return max(0, limit)
+            case .file(_, let cap, _): return max(0, cap)
+            }
+        }
     }
 
     enum Outcome: Sendable {
@@ -53,17 +67,50 @@ enum PhotosResourceBytes {
         case timedOut
     }
 
-    /// A temporary file for one read (the caller removes it when done).
-    static func temporaryFile(extension ext: String) -> URL {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("PhotosResourceRead", isDirectory: true)
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let clean = ext.isEmpty ? "bin" : ext.lowercased()
-        return folder.appendingPathComponent(UUID().uuidString + "." + clean)
+    /// Bytes per second a read is assumed to manage at the very least, for the overall time limit.
+    static let slowestBytesPerSecond: Double = 1024 * 1024
+
+    /// The folder every read's temporary file goes in.
+    static let temporaryFolder = FileManager.default.temporaryDirectory
+        .appendingPathComponent("PhotosResourceRead", isDirectory: true)
+
+    /// Removes the files an earlier run left behind (the app was stopped mid-read). Runs once per launch,
+    /// before the first temporary file of this run is handed out, so it never removes a file in use.
+    static func sweepLeftoverFilesOnce() { _ = sweptOnce }
+
+    private static let sweptOnce: Void = { removeAllFiles(in: temporaryFolder) }()
+
+    /// Removes every file in `folder` (not the folder). Returns how many were removed.
+    @discardableResult
+    static func removeAllFiles(in folder: URL) -> Int {
+        let fileManager = FileManager.default
+        guard let names = try? fileManager.contentsOfDirectory(atPath: folder.path) else { return 0 }
+        var removed = 0
+        for name in names where (try? fileManager.removeItem(at: folder.appendingPathComponent(name))) != nil {
+            removed += 1
+        }
+        return removed
     }
 
-    /// Reads a resource into `target`. Ends at once when the task is cancelled or after `timeout`.
-    static func read(_ stream: PhotosResourceStreaming, into target: Target, timeout: TimeInterval) async -> Outcome {
+    /// A temporary file for one read (the caller removes it when done; a read that fails removes it).
+    static func temporaryFile(extension ext: String) -> URL {
+        sweepLeftoverFilesOnce()
+        try? FileManager.default.createDirectory(at: temporaryFolder, withIntermediateDirectories: true)
+        let clean = ext.isEmpty ? "bin" : ext.lowercased()
+        return temporaryFolder.appendingPathComponent(UUID().uuidString + "." + clean)
+    }
+
+    /// The overall time limit for a read into `target` with the given no-progress limit.
+    static func totalLimit(for target: Target, timeout: TimeInterval) -> TimeInterval {
+        timeout + Double(target.byteLimit) / slowestBytesPerSecond
+    }
+
+    /// Reads a resource into `target`. Ends at once when the task is cancelled, when no chunk has arrived
+    /// for `timeout` seconds, or after `totalLimit` seconds in all (by default `totalLimit(for:timeout:)`).
+    static func read(_ stream: PhotosResourceStreaming, into target: Target, timeout: TimeInterval,
+                     totalLimit: TimeInterval? = nil) async -> Outcome {
         let collector = PhotosResourceCollector(target)
+        let total = totalLimit ?? Self.totalLimit(for: target, timeout: timeout)
         return await withTaskCancellationHandler {
             await withCheckedContinuation { (continuation: CheckedContinuation<Outcome, Never>) in
                 collector.onDone { continuation.resume(returning: $0) }
@@ -72,9 +119,7 @@ enum PhotosResourceBytes {
                 guard !collector.isDone else { return }
                 let cancel = stream.start(onChunk: { collector.receive($0) }, onFinish: { collector.finish($0) })
                 collector.setCancel(cancel)
-                DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { [weak collector] in
-                    collector?.stop(.timedOut)
-                }
+                collector.armTimeout(idle: timeout, total: total)
             }
         } onCancel: {
             collector.stop(.cancelled)
@@ -113,6 +158,8 @@ final class PhotosResourceCollector: @unchecked Sendable {
     private var cancelAction: (@Sendable () -> Void)?
     private var wantsCancel = false
     private var cancelled = false
+    private let startedAt = DispatchTime.now().uptimeNanoseconds
+    private var lastProgressAt = DispatchTime.now().uptimeNanoseconds
 
     /// The largest number of bytes ever held in memory at once (for tests).
     private(set) var peakBytesInMemory = 0
@@ -147,6 +194,7 @@ final class PhotosResourceCollector: @unchecked Sendable {
     func receive(_ chunk: Data) {
         lock.lock()
         guard outcome == nil else { lock.unlock(); return }
+        if !chunk.isEmpty { lastProgressAt = DispatchTime.now().uptimeNanoseconds }
         var ended: PhotosResourceBytes.Outcome?
         switch target {
         case .prefix(let limit):
@@ -198,6 +246,40 @@ final class PhotosResourceCollector: @unchecked Sendable {
         let deliver = end(reason)
         lock.unlock()
         deliver()
+    }
+
+    /// Ends the read as `.timedOut` once no chunk has arrived for `idle` seconds or `total` seconds have
+    /// passed since it began; until then it checks again when the earlier of the two would be reached.
+    func armTimeout(idle: TimeInterval, total: TimeInterval) {
+        let idleNanos = Self.nanoseconds(idle)
+        let totalNanos = Self.nanoseconds(total)
+        lock.lock()
+        guard outcome == nil else { lock.unlock(); return }
+        let now = DispatchTime.now().uptimeNanoseconds
+        let deadline = min(Self.adding(lastProgressAt, idleNanos), Self.adding(startedAt, totalNanos))
+        if now >= deadline {
+            let deliver = end(.timedOut)
+            lock.unlock()
+            deliver()
+            return
+        }
+        lock.unlock()
+        // Waits at most an hour before checking again, so the wait never overflows a dispatch time.
+        let wait = Int(min(deadline - now, 3_600_000_000_000))
+        DispatchQueue.global().asyncAfter(deadline: .now() + .nanoseconds(wait)) { [weak self] in
+            self?.armTimeout(idle: idle, total: total)
+        }
+    }
+
+    /// Seconds as nanoseconds, never trapping: negative or NaN is 0, anything over about 30 years is capped.
+    static func nanoseconds(_ seconds: TimeInterval) -> UInt64 {
+        guard seconds.isFinite, seconds > 0 else { return seconds == .infinity ? 1_000_000_000_000_000_000 : 0 }
+        return UInt64(min(seconds, 1_000_000_000) * 1_000_000_000)
+    }
+
+    private static func adding(_ a: UInt64, _ b: UInt64) -> UInt64 {
+        let (sum, overflow) = a.addingReportingOverflow(b)
+        return overflow ? UInt64.max : sum
     }
 
     // MARK: Under the lock

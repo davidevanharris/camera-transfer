@@ -476,7 +476,9 @@ final class BestOfDayModel {
         let cache = videoCache
         for (index, video) in list.enumerated() {
             if Task.isCancelled { break }
-            if let cached = cache.analysis(forKey: video.cacheKey) {
+            // The cached file is read off the main thread (a read waits for a save of the cache in progress).
+            let key = video.cacheKey
+            if let cached = await Task.detached(priority: .utility, operation: { cache.analysis(forKey: key) }).value {
                 store(cached, for: video)
             } else {
                 let budget = BestOfDayModel.videoBudget
@@ -492,7 +494,7 @@ final class BestOfDayModel {
                 if Task.isCancelled { break }
                 switch outcome {
                 case .success(let analysis):
-                    if !analysis.incomplete { cache.store(analysis, forKey: video.cacheKey) }
+                    if !analysis.incomplete { Task.detached(priority: .utility) { cache.store(analysis, forKey: key) } }
                     store(analysis, for: video)
                 case .failure(let error):
                     if case .notOnDevice? = error as? BestVideoLibrary.LoadError { videoNotOnDevice += 1 }

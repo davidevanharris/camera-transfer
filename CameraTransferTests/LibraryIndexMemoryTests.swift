@@ -89,6 +89,93 @@ final class LibraryIndexMemoryTests: XCTestCase {
         XCTAssertEqual(leftovers, [])
     }
 
+    // MARK: Bounded by batch (always on, deterministic)
+
+    /// The writer never encodes more than one batch at a time: 10,000 records in batches of 500 go out as the
+    /// opening bracket, 20 pieces and the closing bracket, and no piece holds more than its batch.
+    func testTheWriterHandsOutOneBatchAtATime() throws {
+        let records = Self.library(10_000)
+        var pieces: [Int] = []
+        try LibraryIndexFile.write(records, batchSize: 500) { pieces.append($0.count) }
+        XCTAssertEqual(pieces.count, 22)
+        XCTAssertEqual(pieces.first, 1)
+        XCTAssertEqual(pieces.last, 1)
+        let whole = try JSONEncoder().encode(records).count
+        XCTAssertEqual(pieces.reduce(0, +), whole)
+        let oneBatch = try JSONEncoder().encode(Array(records.prefix(500))).count
+        for piece in pieces.dropFirst().dropLast() {
+            // A batch's own bytes, give or take the brackets and a comma, and the ids' widths.
+            XCTAssertLessThan(piece, oneBatch * 2)
+        }
+        XCTAssertLessThan(pieces.max() ?? 0, whole / 10)
+    }
+
+    /// The reader decodes one batch at a time: 10,000 records in batches of 500 are 20 decodes of 500.
+    func testTheReaderDecodesOneBatchAtATime() throws {
+        let records = Self.library(10_000)
+        let data = try JSONEncoder().encode(records)
+        var batches: [(records: Int, bytes: Int)] = []
+        let read = try LibraryIndexFile.read(data, batchSize: 500) { batches.append(($0, $1)) }
+        XCTAssertEqual(read, records)
+        XCTAssertEqual(batches.count, 20)
+        XCTAssertTrue(batches.allSatisfy { $0.records == 500 })
+        XCTAssertLessThan(batches.map(\.bytes).max() ?? 0, data.count / 10)
+        // 10,001: the last batch holds the one left over.
+        var last = 0
+        _ = try LibraryIndexFile.read(try JSONEncoder().encode(Self.library(10_001)), batchSize: 500) { count, _ in last = count }
+        XCTAssertEqual(last, 1)
+    }
+
+    // MARK: Never a half file
+
+    /// A file cut short (the app ended while an old version wrote it in place, or a disk error) is refused at
+    /// every length, never read as fewer records: the store then rebuilds the index from Photos.
+    func testAFileCutShortIsRefusedAtEveryLength() throws {
+        let data = try JSONEncoder().encode(Self.awkward + Self.library(4))
+        for length in 0..<data.count {
+            XCTAssertThrowsError(try LibraryIndexFile.read(data.prefix(length), batchSize: 2), "cut at \(length) of \(data.count)")
+        }
+        XCTAssertEqual(try LibraryIndexFile.read(data, batchSize: 2).count, 7)
+        // A cut file on disk: the store reads no records (and so rebuilds), never part of them.
+        try data.prefix(data.count / 2).write(to: folder.appendingPathComponent("records.json"))
+        XCTAssertEqual(LibraryIndexStore(directory: folder).records(), [])
+    }
+
+    /// What `JSONDecoder` refuses for the whole array is refused in batches too.
+    func testMalformedArraysAreRefusedAsJSONDecoderWould() throws {
+        let one = String(decoding: try JSONEncoder().encode(Self.awkward[1]), as: UTF8.self)
+        for text in ["[\(one),]", "[,\(one)]", "[\(one),,\(one)]", "[\(one)] x", "[\(one)]]", "[\(one)}", "\(one)"] {
+            XCTAssertThrowsError(try LibraryIndexFile.read(Data(text.utf8), batchSize: 1), text)
+            XCTAssertThrowsError(try JSONDecoder().decode([LibraryAssetRecord].self, from: Data(text.utf8)), "JSONDecoder: \(text)")
+        }
+        XCTAssertEqual(try LibraryIndexFile.read(Data(" [ \(one) , \(one) ] \n".utf8), batchSize: 1).count, 2)
+        XCTAssertEqual(try LibraryIndexFile.read(Data("[]".utf8)), [])
+    }
+
+    /// A temporary file left by a write that never finished is removed by the next write, and never read.
+    func testATemporaryFileLeftByAnEarlierWriteIsRemoved() throws {
+        let url = folder.appendingPathComponent("records.json")
+        let leftover = folder.appendingPathComponent(".records.json.LEFT\(LibraryIndexFile.partialSuffix)")
+        try Data("[{\"id\":".utf8).write(to: leftover)
+        let unrelated = folder.appendingPathComponent("token.data")
+        try Data([1, 2, 3]).write(to: unrelated)
+        try LibraryIndexFile.write(Self.awkward, to: url)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: leftover.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: unrelated.path), "other files stay")
+        XCTAssertEqual(LibraryIndexFile.read(from: url), Self.awkward)
+        // Saving over an existing index leaves only the index and the other file.
+        try LibraryIndexFile.write(Array(Self.awkward.prefix(1)), to: url)
+        XCTAssertEqual(Set(try FileManager.default.contentsOfDirectory(atPath: folder.path)), ["records.json", "token.data"])
+        XCTAssertEqual(LibraryIndexFile.read(from: url), Array(Self.awkward.prefix(1)))
+    }
+
+    /// Writing into a folder that does not exist fails and leaves nothing behind.
+    func testAFailedWriteLeavesNoFile() {
+        let missing = folder.appendingPathComponent("missing", isDirectory: true).appendingPathComponent("records.json")
+        XCTAssertThrowsError(try LibraryIndexFile.write(Self.awkward, to: missing))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: missing.deletingLastPathComponent().path))
+    }
+
     // MARK: Memory
 
     private struct Measured { let label: String; let count: Int; let megabytes: Double }
@@ -104,7 +191,13 @@ final class LibraryIndexMemoryTests: XCTestCase {
 
     /// The memory used beyond the records themselves while the store saves and reads a library of 500,000
     /// items: before, encoding it whole took hundreds of MB more (the crash); now a batch at a time.
+    /// Heavy (a few seconds and several hundred MB on a hosted Mac, and the heap is sampled on a timer), so it
+    /// runs only when asked: `LIBRARY_INDEX_MEMORY_LARGE=1`. The always-on checks are the batch tests below.
     func testSavingAndReadingALargeLibraryUsesBoundedExtraMemory() throws {
+        guard ProcessInfo.processInfo.environment["LIBRARY_INDEX_MEMORY_LARGE"] != nil
+                || ProcessInfo.processInfo.environment["LIBRARY_INDEX_MEASURE"] != nil else {
+            throw XCTSkip("heavy memory check: set LIBRARY_INDEX_MEMORY_LARGE=1")
+        }
         let count = 500_000
         var records: [LibraryAssetRecord]? = Self.library(count)
         let store = LibraryIndexStore(directory: folder)

@@ -370,8 +370,9 @@ final class CullFoundIdentifiers: @unchecked Sendable {
 enum PhotosResourceImage {
     /// A preview source larger than this is not read (no JPEG or HEIF original comes near it).
     static let maxSourceBytes = 256 * 1024 * 1024
-    /// A local read that takes longer than this ends as unreadable and the Photos request is cancelled
+    /// A local read that gets no data for this long ends as unreadable and the Photos request is cancelled
     /// (the same 20 s as PhotosImageRequest), so a request Photos never answers cannot hold an analysis permit.
+    /// It counts from the last chunk, so a large original that keeps arriving on a slow device is not cut off.
     static let readTimeout: TimeInterval = 20
 
     static func localJPEG(of asset: PHAsset, maxPixelSize: Int) async -> CGImage? {

@@ -62,14 +62,14 @@ enum NightAnalysis {
         UNUserNotificationCenter.current().delegate = NightReminderTapHandler.shared
         let controller = self.controller
         let ok = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: nil) { task in
-            let handle = SystemNightTaskHandle(task)
             // A launch for this task may never show a screen, so nothing else may have started tracking whether
-            // the app is in the background. On the main actor first (a few milliseconds), so the run starts on
-            // the CPU-only path.
-            Task { @MainActor in
-                prepareComputeForNightTask()
-                controller.handle(handle)
-            }
+            // the app is in the background. The task runs while the app is not in front: the CPU-only path from
+            // the first request, before the work starts. The handler itself is set up here at once (it sets the
+            // expiration handler before anything else); the tracking starts on the main actor just after and
+            // sets the real state.
+            BackgroundCompute.set(background: true)
+            controller.handle(SystemNightTaskHandle(task))
+            Task { @MainActor in prepareComputeForNightTask() }
         }
         if !ok { ImportLog.shared.append("Overnight analysis: the task could not be registered") }
         controller.scheduleNext()
@@ -82,7 +82,7 @@ enum NightAnalysis {
     static func prepareComputeForNightTask(applicationState: UIApplication.State? = nil) {
         BackgroundCompute.start()
         let state = applicationState ?? UIApplication.shared.applicationState
-        if state != .active { BackgroundCompute.set(background: true) }
+        BackgroundCompute.set(background: state == .background)
     }
 
     /// After the switch changed or the app went to the background.

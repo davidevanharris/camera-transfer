@@ -15,19 +15,27 @@ enum LibraryIndexFile {
 
     // MARK: Writing
 
-    /// Writes `records` to `url` atomically (a temporary file next to it, then moved over it).
+    /// Writes `records` to `url` atomically: a temporary file next to it, flushed to disk, then moved over it.
+    /// The index is replaced only after every byte was written; on any failure (or a crash part-way) the old
+    /// file stays and the temporary one is removed (now, or by the next write).
     static func write(_ records: [LibraryAssetRecord], to url: URL, batchSize: Int = batchSize) throws {
         let folder = url.deletingLastPathComponent()
-        let temporary = folder.appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString).partial")
+        let prefix = ".\(url.lastPathComponent)."
+        removeLeftovers(in: folder, prefix: prefix)
+        let temporary = folder.appendingPathComponent("\(prefix)\(UUID().uuidString)\(partialSuffix)")
         guard FileManager.default.createFile(atPath: temporary.path, contents: nil) else {
             throw CocoaError(.fileWriteUnknown)
         }
         do {
             let handle = try FileHandle(forWritingTo: temporary)
-            defer { try? handle.close() }
-            try write(records, batchSize: batchSize) { try handle.write(contentsOf: $0) }
-            try handle.synchronize()
-            try? handle.close()
+            do {
+                try write(records, batchSize: batchSize) { try handle.write(contentsOf: $0) }
+                try handle.synchronize()
+            } catch {
+                try? handle.close()
+                throw error
+            }
+            try handle.close()
             if FileManager.default.fileExists(atPath: url.path) {
                 _ = try FileManager.default.replaceItemAt(url, withItemAt: temporary)
             } else {
@@ -36,6 +44,16 @@ enum LibraryIndexFile {
         } catch {
             try? FileManager.default.removeItem(at: temporary)
             throw error
+        }
+    }
+
+    static let partialSuffix = ".partial"
+
+    /// Temporary files of earlier writes that never finished (the app was ended part-way).
+    private static func removeLeftovers(in folder: URL, prefix: String) {
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return }
+        for name in names where name.hasPrefix(prefix) && name.hasSuffix(partialSuffix) {
+            try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
         }
     }
 
@@ -73,19 +91,19 @@ enum LibraryIndexFile {
 
     /// Decodes a JSON array of records `batchSize` elements at a time: the array is split at its top-level
     /// commas (strings and nesting are followed), and each run of elements is decoded on its own.
-    static func read(_ data: Data, batchSize: Int = batchSize) throws -> [LibraryAssetRecord] {
+    /// Anything `JSONDecoder` would refuse for the whole array is refused here too (an empty element, a comma
+    /// before the closing bracket, anything after it). `onBatch(records, bytes)` is told the size of every
+    /// batch decoded (tests check that no batch is larger than asked).
+    static func read(_ data: Data, batchSize: Int = batchSize,
+                     onBatch: (_ records: Int, _ bytes: Int) -> Void = { _, _ in }) throws -> [LibraryAssetRecord] {
         let decoder = JSONDecoder()
         let size = max(1, batchSize)
         return try data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> [LibraryAssetRecord] in
             let bytes = raw.bindMemory(to: UInt8.self)
             let count = bytes.count
             var index = 0
-            func skipSpace() {
-                while index < count, bytes[index] == 0x20 || bytes[index] == 0x0A || bytes[index] == 0x0D || bytes[index] == 0x09 {
-                    index += 1
-                }
-            }
-            skipSpace()
+            func isSpace(_ byte: UInt8) -> Bool { byte == 0x20 || byte == 0x0A || byte == 0x0D || byte == 0x09 }
+            while index < count, isSpace(bytes[index]) { index += 1 }
             guard index < count, bytes[index] == UInt8(ascii: "[") else { throw FileError.notAnArray }
             index += 1
             var result: [LibraryAssetRecord] = []
@@ -94,7 +112,9 @@ enum LibraryIndexFile {
             var depth = 0
             var inString = false
             var escaped = false
+            /// An element has started since the last top-level comma (or the opening bracket).
             var elementOpen = false
+            var sawComma = false
 
             func flush(upTo end: Int) throws {
                 guard let start = batchStart, end > start else { batchStart = nil; inBatch = 0; return }
@@ -103,10 +123,18 @@ enum LibraryIndexFile {
                     piece.append(UInt8(ascii: "["))
                     piece.append(UnsafeBufferPointer(rebasing: bytes[start..<end]))
                     piece.append(UInt8(ascii: "]"))
-                    result.append(contentsOf: try decoder.decode([LibraryAssetRecord].self, from: piece))
+                    let decoded = try decoder.decode([LibraryAssetRecord].self, from: piece)
+                    onBatch(decoded.count, piece.count)
+                    result.append(contentsOf: decoded)
                 }
                 batchStart = nil
                 inBatch = 0
+            }
+
+            func startElement() {
+                guard !elementOpen else { return }
+                elementOpen = true
+                if batchStart == nil { batchStart = index }
             }
 
             while index < count {
@@ -118,30 +146,34 @@ enum LibraryIndexFile {
                 }
                 switch byte {
                 case UInt8(ascii: "\""):
+                    startElement()
                     inString = true
-                    if !elementOpen { elementOpen = true; if batchStart == nil { batchStart = index } }
                 case UInt8(ascii: "{"), UInt8(ascii: "["):
-                    if !elementOpen { elementOpen = true; if batchStart == nil { batchStart = index } }
+                    startElement()
                     depth += 1
-                case UInt8(ascii: "}"):
-                    depth -= 1
                 case UInt8(ascii: "]") where depth == 0:
-                    // The end of the whole array.
+                    // The end of the whole array: "[]" or "[a,...,z]", nothing but spaces after it.
+                    if sawComma && !elementOpen { throw FileError.notAnArray }
                     try flush(upTo: index)
+                    index += 1
+                    while index < count, isSpace(bytes[index]) { index += 1 }
+                    guard index == count else { throw FileError.notAnArray }
                     return result
-                case UInt8(ascii: "]"):
+                case UInt8(ascii: "}"), UInt8(ascii: "]"):
                     depth -= 1
+                    if depth < 0 { throw FileError.notAnArray }
                 case UInt8(ascii: ",") where depth == 0:
+                    guard elementOpen else { throw FileError.notAnArray }
                     elementOpen = false
+                    sawComma = true
                     inBatch += 1
                     if inBatch >= size { try flush(upTo: index) }
-                case 0x20, 0x0A, 0x0D, 0x09:
+                case _ where isSpace(byte):
                     break
                 default:
-                    // A bare value (a number, true, false, null) at the top level.
-                    if !elementOpen { elementOpen = true; if batchStart == nil { batchStart = index } }
+                    // A bare value (a number, true, false, null) at the top level, or inside one.
+                    startElement()
                 }
-                if depth < 0 { throw FileError.notAnArray }
                 index += 1
             }
             throw FileError.unterminated

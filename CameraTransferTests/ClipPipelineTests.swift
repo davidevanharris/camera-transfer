@@ -247,7 +247,7 @@ final class ClipPipelineTests: XCTestCase {
                                  assetIdentifier: nil, url: fixture.source, fileSize: Int64(fixture.originalBytes.count),
                                  cacheKey: "synthetic-stop")
         let model = ClipFinderModel(video: item, cache: cache)
-        model.start()
+        await model.start()?.value  // the cached analysis is read off the main thread
         let clip = try XCTUnwrap(model.visible.first, "the cached analysis gives a suggestion")
         let clipsFolder = FileManager.default.temporaryDirectory.appendingPathComponent("ClipsToShare", isDirectory: true)
         let before = Set((try? FileManager.default.contentsOfDirectory(atPath: clipsFolder.path)) ?? [])

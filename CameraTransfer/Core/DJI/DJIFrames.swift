@@ -71,7 +71,7 @@ struct DUMLFrame: Equatable, Sendable {
 
     /// Length announced by a header at `offset`, if the 4 header bytes are valid (SOF, version 1, CRC8).
     static func headerLength(_ bytes: [UInt8], at offset: Int) -> Int? {
-        guard offset + 4 <= bytes.count, bytes[offset] == sof else { return nil }
+        guard offset >= 0, offset <= bytes.count - 4, bytes[offset] == sof else { return nil }
         let raw = Int(bytes[offset + 1]) | Int(bytes[offset + 2]) << 8
         let length = raw & 0x3FF
         let version = raw >> 10
@@ -128,7 +128,7 @@ enum DJIPackString {
 
     /// Reads one PackString at `offset`; returns the text and the offset after it.
     static func decode(_ bytes: [UInt8], at offset: Int) -> (String, Int)? {
-        guard offset < bytes.count else { return nil }
+        guard offset >= 0, offset < bytes.count else { return nil }
         let length = Int(bytes[offset])
         guard offset + 1 + length <= bytes.count else { return nil }
         let text = String(decoding: bytes[(offset + 1)..<(offset + 1 + length)], as: UTF8.self)
@@ -183,7 +183,7 @@ struct RSDKFrame: Equatable, Sendable {
 
     /// Length announced by a header at `offset`, if its 12 header bytes are valid (version 0, CRC16).
     static func headerLength(_ bytes: [UInt8], at offset: Int) -> Int? {
-        guard offset + 12 <= bytes.count, bytes[offset] == sof else { return nil }
+        guard offset >= 0, offset <= bytes.count - 12, bytes[offset] == sof else { return nil }
         let raw = Int(bytes[offset + 1]) | Int(bytes[offset + 2]) << 8
         let length = raw & 0x3FF
         guard raw >> 10 == 0, length >= overhead else { return nil }
