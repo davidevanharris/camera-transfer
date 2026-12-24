@@ -493,6 +493,7 @@ final class BackgroundWork {
         job = JobSnapshot(state: .running, detail: subtitle)
         secondsRemaining = nil
         lastSurface = nil
+        liveActivity?.newJob()
         if scheduler != nil {
             run(machine.begin(title: systemTitle, subtitle: systemSubtitle))
             startHeartbeat()
