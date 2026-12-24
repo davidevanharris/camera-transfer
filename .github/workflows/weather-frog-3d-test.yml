@@ -77,6 +77,7 @@ jobs:
           cd "$RUNNER_TEMP/TripoSR"
           for i in $IDS; do
             echo "::group::$i"
+            mkdir -p "$RUNNER_TEMP/out/$i/0"
             /usr/bin/time -v python run.py "$RUNNER_TEMP/in/$i.png" --device cpu --no-remove-bg \
               --mc-resolution "$RES" --model-save-format glb --output-dir "$RUNNER_TEMP/out/$i" 2>&1 | tail -40
             echo "::endgroup::"
