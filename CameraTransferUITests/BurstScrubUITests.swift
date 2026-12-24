@@ -1,7 +1,7 @@
 import XCTest
 
-/// Burst Review scrubs like a Live Photo: a sideways drag on the photo or along the filmstrip changes the
-/// frame under the finger at once, and press and hold plays the burst, then returns. Generated sample data.
+/// Burst Review scrubs like a Live Photo: a sideways drag on the photo or on the filmstrip changes the
+/// frame at once, and press and hold plays the burst, then returns. Generated sample data.
 final class BurstScrubUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -61,23 +61,58 @@ final class BurstScrubUITests: XCTestCase {
         XCTAssertNotEqual(frameName(), after, "dragging back moves back")
     }
 
-    func testDragAlongTheFilmstripPicksTheFrameUnderTheFinger() {
+    func testDraggingTheFilmstripMovesThroughFrames() {
         ready()
-        let cells = app.buttons.matching(NSPredicate(format: "label CONTAINS 'IMG_'"))
-        XCTAssertGreaterThanOrEqual(cells.count, 5, "the filmstrip shows the burst's frames")
-        let first = cells.element(boundBy: 0)
-        let last = cells.element(boundBy: cells.count - 1)
-        first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .press(forDuration: 0.05, thenDragTo: last.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
-                   withVelocity: .slow, thenHoldForDuration: 0.3)
-        pause(0.5)
-        attach("strip dragged to the last frame")
-        XCTAssertEqual(frameName(), "IMG_4004", "the last frame of the first burst")
-        last.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .press(forDuration: 0.05, thenDragTo: first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
-                   withVelocity: .slow, thenHoldForDuration: 0.3)
-        pause(0.5)
+        // The strip is one adjustable element ("Frames"); the frame under its centre is the one shown.
+        let strip = app.descendants(matching: .any)["Frames"].firstMatch
+        XCTAssertTrue(strip.waitForExistence(timeout: 5), "the filmstrip is shown")
+        let right = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+        let left = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+        right.press(forDuration: 0.05, thenDragTo: left, withVelocity: .slow, thenHoldForDuration: 0.3)
+        pause(1.5)
+        attach("strip dragged left")
+        XCTAssertEqual(frameName(), "IMG_4004", "dragged past every frame of the first burst: the last one")
+        left.press(forDuration: 0.05, thenDragTo: right, withVelocity: .slow, thenHoldForDuration: 0.3)
+        pause(1.5)
         XCTAssertEqual(frameName(), "IMG_4000", "back to the first frame")
+    }
+
+    /// A drag to the right that starts well inside the photo (not at the screen edge) moves back through the
+    /// frames and never leaves Burst Review (iOS 26's back-by-dragging-anywhere must not take it).
+    func testDraggingRightOnThePhotoStaysInTheReview() {
+        ready()
+        let area = photo()
+        let middle = area.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        // Forward first, so there are frames to go back to.
+        area.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: middle, withVelocity: .slow, thenHoldForDuration: 0.3)
+        pause(0.8)
+        let forward = frameName()
+        for start in [0.5, 0.35] {
+            area.coordinate(withNormalizedOffset: CGVector(dx: start, dy: 0.5))
+                .press(forDuration: 0.05, thenDragTo: area.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)),
+                       withVelocity: .slow, thenHoldForDuration: 0.3)
+            pause(1)
+            XCTAssertTrue(app.descendants(matching: .any)["Frames"].firstMatch.exists,
+                          "still in Burst Review after a right drag from \(start) of the photo")
+            XCTAssertTrue(photo().exists, "the photo is still shown")
+        }
+        attach("after right drags from mid-photo")
+        XCTAssertNotEqual(frameName(), forward, "the right drags moved back through the frames")
+    }
+
+    /// The back swipe from the very edge of the screen still goes back to the bursts.
+    func testDragFromTheScreenEdgeStillGoesBack() throws {
+        // On an iPad Burst Review sits beside the list: there is nothing to go back to.
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "no back swipe beside the list")
+        ready()
+        let window = app.windows.firstMatch
+        let y = photo().frame.midY / window.frame.height
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: y)).withOffset(CGVector(dx: 2, dy: 0))
+            .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: y)),
+                   withVelocity: .fast, thenHoldForDuration: 0)
+        pause(1.5)
+        XCTAssertFalse(app.descendants(matching: .any)["Frames"].firstMatch.exists, "back at the burst list")
     }
 
     func testPressAndHoldPlaysAndReturns() {

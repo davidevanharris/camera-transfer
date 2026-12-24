@@ -757,33 +757,39 @@ struct ZoomableImageView: UIViewRepresentable {
             return nil
         }
 
-        /// The back swipe from the left edge.
-        private func isEdgeBackSwipe(_ recognizer: UIGestureRecognizer) -> Bool {
-            recognizer is UIScreenEdgePanGestureRecognizer || recognizer === navigationController?.interactivePopGestureRecognizer
+        /// A drag that would take the screen back: the navigation controller's back swipe and, from iOS 26,
+        /// its going back by dragging anywhere. (UIKit's recognizers for both are edge-pan subclasses, so the
+        /// class alone does not say a drag started at the edge.)
+        private func isBackSwipe(_ recognizer: UIGestureRecognizer) -> Bool {
+            if recognizer is UIScreenEdgePanGestureRecognizer { return true }
+            guard let navigation = navigationController else { return false }
+            if recognizer === navigation.interactivePopGestureRecognizer { return true }
+            if #available(iOS 26.0, *) { return recognizer === navigation.interactiveContentPopGestureRecognizer }
+            return false
         }
 
-        /// A drag that starts at the left edge is the back swipe, not a page to the previous frame: the paging
-        /// drag waits for it to fail (it fails at once for a touch away from the edge).
-        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
-                               shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-            gestureRecognizer === pan && isEdgeBackSwipe(otherGestureRecognizer)
+        /// Whether the drag began at the leading edge of the screen, where it is the back swipe.
+        private func beganAtBackSwipeEdge(_ pan: UIPanGestureRecognizer) -> Bool {
+            guard let window = container?.window else { return false }
+            let start = pan.location(in: window).x - pan.translation(in: window).x
+            return CullSwipeGesture.isBackSwipeTouch(x: start, windowWidth: window.bounds.width,
+                                                     rightToLeft: window.effectiveUserInterfaceLayoutDirection == .rightToLeft)
         }
 
-        /// iOS 26 and later: going back by dragging anywhere on the screen. On the photo it waits for the
-        /// paging drag to fail, so a drag pages the photo (as in Photos); the left-edge back swipe still works.
+        /// Every back swipe waits for the paging drag to fail, so a drag on the photo pages or scrubs (as in
+        /// Photos) and never leaves the screen; a drag that began at the leading edge makes the paging drag
+        /// fail (`gestureRecognizerShouldBegin`), so the back swipe still works there. The paging drag used to wait for the back swipe instead,
+        /// meant for the edge only; on iOS 26 that recognizer also starts away from the edge, so a drag to the
+        /// right in the middle of the photo sometimes went back to the burst list.
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                                shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-            guard gestureRecognizer === pan else { return false }
-            if #available(iOS 26.0, *), let navigation = navigationController {
-                return otherGestureRecognizer === navigation.interactiveContentPopGestureRecognizer
-            }
-            return false
+            gestureRecognizer === pan && isBackSwipe(otherGestureRecognizer)
         }
 
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
             guard let pan = gestureRecognizer as? UIPanGestureRecognizer, pan === self.pan, let scrollView else { return true }
             guard parent?.onSwipe != nil else { return false }
-            guard !isPinching, !isHolding else { return false }
+            guard !isPinching, !isHolding, !beganAtBackSwipeEdge(pan) else { return false }
             guard isZoomed else { return true }
             // Zoomed in: the drag pans the image; it pages only at the image's edge, and never decides.
             let velocity = pan.velocity(in: scrollView)
@@ -802,7 +808,7 @@ struct ZoomableImageView: UIViewRepresentable {
             // Nor with a pinch (the photo would page while it zooms), nor with the back swipe (a drag from
             // the left edge would page to the previous frame and leave the screen at once).
             if gestureRecognizer === pan,
-               otherGestureRecognizer === scrollView?.pinchGestureRecognizer || isEdgeBackSwipe(otherGestureRecognizer) {
+               otherGestureRecognizer === scrollView?.pinchGestureRecognizer || isBackSwipe(otherGestureRecognizer) {
                 return false
             }
             return true

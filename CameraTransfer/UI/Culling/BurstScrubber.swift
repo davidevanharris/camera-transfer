@@ -2,20 +2,17 @@ import SwiftUI
 import UIKit
 
 /// Moving through a burst like a Live Photo, for Burst Review and the full-screen viewer: the drag on the
-/// photo, the filmstrip scrubber with its edge auto-scroll, press-and-hold playback and the selection tick.
+/// photo, the filmstrip moving under a finger, press-and-hold playback and the selection tick.
 /// It holds only the gesture's live state; the rules are in `BurstScrub`, and the views own the frame shown.
 @MainActor
 final class BurstScrubber {
     private let selection = UISelectionFeedbackGenerator()
     /// A finger is on the photo or on the filmstrip, moving through frames.
     private(set) var fingerDown = false
-    /// The finger is on the filmstrip (the strip then scrolls only by its edge zones, never to the centre).
+    /// The finger is moving the filmstrip.
     private(set) var onStrip = false
     private var startIndex = 0
     private var lastStep: Date?
-    private var edgeTask: Task<Void, Never>?
-    private var edgeDirection = 0
-    private var edgeInterval = BurstScrub.slowEdgeStep
     private var playTask: Task<Void, Never>?
 
     init() {}
@@ -56,59 +53,20 @@ final class BurstScrubber {
         fingerDown = false
         onStrip = false
         lastStep = Date()
-        stopEdgeScroll()
     }
 
     // MARK: Filmstrip
 
-    /// A finger moved on the filmstrip at `x` (points, in the strip's visible width). Shows the frame under
-    /// it; in an edge zone of a strip that scrolls, moves on one frame at a time, faster deeper in.
-    /// `show(index, direction)` shows a frame (direction is -1 / +1 for an edge step, so the view scrolls
-    /// the strip there, else 0); `currentIndex` is the frame shown now.
-    func stripMoved(x: CGFloat, stripWidth: CGFloat, rowOrigin: CGFloat, cellWidth: CGFloat, count: Int, scrollable: Bool,
-                    currentIndex: @escaping @MainActor () -> Int?, show: @escaping @MainActor (Int, Int) -> Void) {
-        if !onStrip {
+    /// The thumbnail strip (`PhotoStrip`) started or stopped moving under a finger (gliding counts). While
+    /// it moves, each frame shows its preview and the full image waits until the strip slows.
+    func stripScrolling(_ moving: Bool) {
+        if moving {
             onStrip = true
             fingerDown = true
             selection.prepare()
+        } else {
+            endDrag()
         }
-        let zone = BurstScrub.edgeZone(cellWidth: Double(cellWidth))
-        let direction = scrollable ? BurstScrub.edgeDirection(x: Double(x), width: Double(stripWidth), zone: zone) : 0
-        if direction != 0 {
-            edgeInterval = BurstScrub.edgeStepInterval(x: Double(x), width: Double(stripWidth), zone: zone)
-            startEdgeScroll(direction, count: count, currentIndex: currentIndex, show: show)
-            return
-        }
-        stopEdgeScroll()
-        if let index = BurstScrub.frameIndex(atX: Double(x), rowOrigin: Double(rowOrigin), cellWidth: Double(cellWidth), count: count) {
-            show(index, 0)
-        }
-    }
-
-    func stripEnded() {
-        endDrag()
-    }
-
-    private func startEdgeScroll(_ direction: Int, count: Int, currentIndex: @escaping @MainActor () -> Int?,
-                                 show: @escaping @MainActor (Int, Int) -> Void) {
-        guard edgeTask == nil || edgeDirection != direction else { return }
-        edgeTask?.cancel()
-        edgeDirection = direction
-        edgeTask = Task { @MainActor [weak self] in
-            while let self, !Task.isCancelled {
-                guard let index = currentIndex() else { break }
-                let next = index + direction
-                guard next >= 0, next < count else { break }
-                show(next, direction)
-                try? await Task.sleep(nanoseconds: UInt64(self.edgeInterval * 1_000_000_000))
-            }
-        }
-    }
-
-    private func stopEdgeScroll() {
-        edgeTask?.cancel()
-        edgeTask = nil
-        edgeDirection = 0
     }
 
     // MARK: Press and hold
@@ -133,7 +91,6 @@ final class BurstScrubber {
     /// The screen closed or the burst changed: nothing keeps running.
     func cancelAll() {
         stopPlaying()
-        stopEdgeScroll()
         fingerDown = false
         onStrip = false
     }

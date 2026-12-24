@@ -51,7 +51,6 @@ struct CullFullScreenViewer: View {
     @State private var previewsReady = 0
     @State private var previewPixels = 1200
     @State private var memoryGeneration = 0
-    @State private var stripContentOrigin: CGFloat = 0
     @Environment(\.displayScale) private var displayScale
     @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage(SettingsKey.cullHeadLock) private var headLock = false
@@ -989,75 +988,49 @@ struct CullFullScreenViewer: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Thin filmstrip of the burst: a tap shows that frame in the steered photo. Centred when every frame fits.
+    /// The burst's frames in a strip that works like the scrubber in Photos (`PhotoStrip`): drag it and the
+    /// frame under the centre shows in the steered photo at once; a tap on a frame slides it to the centre.
     private var filmstrip: some View {
-        GeometryReader { geometry in
-            if CullFilmstripRule.fitsWithoutScrolling(count: frames.count, cellWidth: 40, spacing: 4, padding: 12,
-                                                      available: Double(geometry.size.width)) {
-                HStack(spacing: 4) {
-                    ForEach(frames, id: \.self) { id in stripCell(id) }
-                }
-                .padding(.horizontal, 12)
-                .frame(width: geometry.size.width, height: geometry.size.height)
-                .contentShape(Rectangle())
-                // A finger dragged along the strip shows the frame under it (cells 40 pt, 4 pt apart, centred).
-                .simultaneousGesture(stripScrub(width: geometry.size.width, scrollable: false, proxy: nil,
-                                                origin: (geometry.size.width - CGFloat(frames.count) * 44 + 4) / 2))
-            } else {
-                ScrollViewReader { proxy in
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(spacing: 4) {
-                            ForEach(frames, id: \.self) { id in stripCell(id) }
-                        }
-                        .padding(.horizontal, 12)
-                        .background {
-                            GeometryReader { content in
-                                Color.clear.preference(key: FullScreenStripOriginKey.self,
-                                                       value: content.frame(in: .named(Self.stripSpace)).minX)
-                            }
-                        }
-                    }
-                    .coordinateSpace(name: Self.stripSpace)
-                    .onPreferenceChange(FullScreenStripOriginKey.self) { stripContentOrigin = $0 }
-                    .scrollDisabled(!voiceOver)
-                    .simultaneousGesture(stripScrub(width: geometry.size.width, scrollable: true, proxy: proxy,
-                                                    origin: stripContentOrigin + 12))
-                    .onAppear { proxy.scrollTo(panes.activeID, anchor: .center) }
-                    .onChange(of: panes.activeID) { _, id in
-                        guard !scrubber.onStrip else { return }
-                        let quiet = reduceMotion || scrubber.fingerDown || playing
-                        withAnimation(quiet ? nil : .default) { proxy.scrollTo(id, anchor: .center) }
-                    }
-                }
-            }
+        let frames = self.frames
+        return PhotoStrip(ids: frames, current: panes.activeID, metrics: PhotoStripMetrics(height: 44),
+                          animated: !(reduceMotion || scrubber.fingerDown || playing),
+                          onScrollSelect: { id in
+                              guard id != panes.activeID else { return }
+                              panes.show(id)
+                              scrubber.ticked()
+                          },
+                          onScrollingChanged: { moving in
+                              if moving { stopPlayback(returning: false) }
+                              scrubber.stripScrolling(moving)
+                          },
+                          accessibilityLabel: "Frames",
+                          accessibilityValue: { id in
+                              filmstripLabel(id, isActive: id == panes.activeID, isOther: id == panes.otherID)
+                          },
+                          onSelect: { id in panes.show(id) }) { id, cell in
+            stripCell(id, cell: cell)
         }
-        .frame(height: 44)
     }
 
-    private func stripCell(_ id: CullContentID) -> some View {
+    private func stripCell(_ id: CullContentID, cell: PhotoStripCell) -> some View {
         let decision = model.decision(id)
-        let isActive = id == panes.activeID
         let isOther = id == panes.otherID
         return Button {
             panes.show(id)
         } label: {
-            CullThumbnail(model: model, id: id, size: 40, showsFormat: false)
+            CullThumbnail(model: model, id: id, size: 44, showsFormat: false, width: cell.width)
                 .overlay {
-                    if isActive {
-                        Rectangle().strokeBorder(Color.accentColor, lineWidth: 3)
-                    } else if isOther {
+                    if isOther {
                         Rectangle().strokeBorder(.white, style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
                     } else {
                         CullDecisionBorder(decision: decision, lineWidth: 2)
                     }
                 }
+                .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
                 .opacity(decision == .reject ? 0.55 : 1)
         }
         .buttonStyle(.plain)
         .cullQuickLook(model: model, id: id)
-        .id(id)
-        .accessibilityLabel(filmstripLabel(id, isActive: isActive, isOther: isOther))
-        .accessibilityAddTraits(isActive ? [.isSelected] : [])
     }
 
     private func filmstripLabel(_ id: CullContentID, isActive: Bool, isOther: Bool) -> String {
@@ -1118,8 +1091,6 @@ struct CullFullScreenViewer: View {
 
     // MARK: Scrubbing
 
-    static let stripSpace = "fullScreenStrip"
-
     /// Shows frame `index` in the steered photo, with the selection tick, when it is not shown already.
     private func scrubTo(_ index: Int) {
         guard frames.indices.contains(index), frames[index] != panes.activeID else { return }
@@ -1137,23 +1108,6 @@ struct CullFullScreenViewer: View {
         case .ended:
             scrubber.endDrag()
         }
-    }
-
-    private func stripScrub(width: CGFloat, scrollable: Bool, proxy: ScrollViewProxy?, origin: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 6, coordinateSpace: scrollable ? .named(Self.stripSpace) : .local)
-            .onChanged { value in
-                if !scrubber.onStrip { stopPlayback(returning: false) }
-                let frames = self.frames
-                scrubber.stripMoved(x: value.location.x, stripWidth: width, rowOrigin: origin, cellWidth: 44,
-                                    count: frames.count, scrollable: scrollable,
-                                    currentIndex: { frames.firstIndex(of: panes.activeID) }) { index, direction in
-                    scrubTo(index)
-                    if direction != 0, frames.indices.contains(index) {
-                        proxy?.scrollTo(frames[index], anchor: direction > 0 ? .trailing : .leading)
-                    }
-                }
-            }
-            .onEnded { _ in scrubber.stripEnded() }
     }
 
     /// Press and hold: the burst plays from its first frame at its shooting rate; letting go returns.
@@ -1805,10 +1759,4 @@ struct CullSharpnessList: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(id == current ? .isSelected : [])
     }
-}
-
-/// The full-screen filmstrip's content origin, read while it scrolls.
-private struct FullScreenStripOriginKey: PreferenceKey {
-    static let defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }

@@ -37,6 +37,10 @@ struct BurstReviewView: View {
     @State private var viewportLongEdgePixels = 0
     @Environment(\.displayScale) private var displayScale
     @State private var loadedBurst: CullContentID?
+    /// The frame the burst opened on, and whether you have moved off it since (scrolled, tapped, swiped,
+    /// decided): until you have, the review moves to the best pick once analysis finds it.
+    @State private var openedOn: CullContentID?
+    @State private var movedInBurst = false
     @AppStorage(SettingsKey.cullHeadLock) private var headLock = false
     @AppStorage(SettingsKey.cullShowPeaking) private var showPeaking = false
     @AppStorage(SettingsKey.cullShowWhy) private var showWhy = true
@@ -72,9 +76,6 @@ struct BurstReviewView: View {
     @State private var memoryGeneration = 0
     /// Long edge in pixels of the burst's full images, so a preview keeps the same zoom and position.
     @State private var fullLongEdge: CGFloat?
-    /// The scrolling filmstrip's content origin (points, in the strip).
-    @State private var stripContentOrigin: CGFloat = 0
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -228,7 +229,11 @@ struct BurstReviewView: View {
                     reloadAroundCurrent()
                 }
                 .onChange(of: compareMode) { _, _ in keyFocus = true }
-                .onChange(of: current) { _, _ in keyFocus = true }
+                .onChange(of: current) { _, id in
+                    keyFocus = true
+                    if id != openedOn { movedInBurst = true }
+                }
+                .onChange(of: burst.bestID) { _, _ in moveToPickIfUntouched() }
                 .onChange(of: burstID) { _, _ in
                     swipeRequest = nil
                     stopPlayback(returning: false)
@@ -776,35 +781,41 @@ struct BurstReviewView: View {
         .help(title)
     }
 
+    /// The burst's frames in a strip that works like the scrubber in Photos (`PhotoStrip`): drag it and the
+    /// frame under the centre shows at once; it comes to rest with a frame centred.
     private func filmstrip(burst: CullBurstState, thumbSize: CGFloat, width: CGFloat) -> some View {
-        // Each cell is the thumbnail plus 3 pt of ring room on each side.
-        let fits = CullFilmstripRule.fitsWithoutScrolling(count: burst.frameIDs.count, cellWidth: Double(thumbSize + 6),
-                                                          padding: Double(Spacing.m), available: Double(width))
-        let cell = thumbSize + 6
-        return Group {
-            if fits {
-                // Every frame fits: a plain row, centred under the photo. A finger dragged along it shows the
-                // frame under it, as in a Live Photo's frame strip.
-                HStack(spacing: 0) {
-                    ForEach(burst.frameIDs, id: \.self) { id in stripCell(id: id, burst: burst, size: thumbSize) }
-                }
-                .padding(.horizontal, Spacing.m)
-                .padding(.vertical, Spacing.xs)
-                .frame(maxWidth: .infinity)
-                .frame(height: thumbSize + 16)
-                .contentShape(Rectangle())
-                .simultaneousGesture(stripScrub(burst: burst, width: width, cell: cell, scrollable: false, proxy: nil,
-                                                origin: CGFloat(BurstScrub.centredRowOrigin(width: Double(width), cellWidth: Double(cell),
-                                                                                            count: burst.frameIDs.count))))
-            } else {
-                scrollingFilmstrip(burst: burst, thumbSize: thumbSize, width: width)
-            }
+        let frames = burst.frameIDs
+        return PhotoStrip(ids: frames, current: current, metrics: PhotoStripMetrics(height: thumbSize),
+                          animated: !(reduceMotion || scrubber.fingerDown || playing),
+                          onScrollSelect: { id in
+                              guard id != current else { return }
+                              current = id
+                              scrubber.ticked()
+                          },
+                          onScrollingChanged: { moving in
+                              if moving { stopPlayback(returning: false) }
+                              scrubber.stripScrolling(moving)
+                          },
+                          accessibilityLabel: "Frames",
+                          accessibilityValue: { id in frameStripValue(id, frames: frames, burst: burst) },
+                          onSelect: { id in current = id }) { id, cell in
+            stripCell(id: id, burst: burst, size: thumbSize, cell: cell)
         }
+        .padding(.vertical, Spacing.xs)
     }
 
-    private func stripCell(id: CullContentID, burst: CullBurstState, size: CGFloat) -> some View {
-        filmstripCell(id: id, burst: burst, size: size)
-            .id(id)
+    /// VoiceOver's value for the strip: "Frame 3 of 12", then what the frame's own label says.
+    private func frameStripValue(_ id: CullContentID, frames: [CullContentID], burst: CullBurstState) -> String {
+        let rank = burst.ranks[id]
+        let label = CullDecision.frameLabel(decision: model.decision(id), favorite: model.isFavorite(id), suggestion: rank?.suggestion.label,
+                                            eye: rank?.eye?.label, name: model.item(id)?.name,
+                                            format: model.item(id)?.format.accessibilityLabel)
+        guard let index = frames.firstIndex(of: id) else { return label }
+        return "Frame \(index + 1) of \(frames.count), \(label)"
+    }
+
+    private func stripCell(id: CullContentID, burst: CullBurstState, size: CGFloat, cell: PhotoStripCell) -> some View {
+        filmstripCell(id: id, burst: burst, size: size, cell: cell)
             .onTapGesture { current = id }
             .cullQuickLook(model: model, id: id) {
                 Button("Compare with current") {
@@ -821,55 +832,26 @@ struct BurstReviewView: View {
             }
     }
 
-    private func scrollingFilmstrip(burst: CullBurstState, thumbSize: CGFloat, width: CGFloat) -> some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 0) {
-                    ForEach(burst.frameIDs, id: \.self) { id in stripCell(id: id, burst: burst, size: thumbSize) }
-                }
-                .padding(.horizontal, Spacing.m)
-                .padding(.vertical, Spacing.xs)
-                .background {
-                    // Where the frames are, so a finger maps to the frame under it.
-                    GeometryReader { content in
-                        Color.clear.preference(key: BurstStripOriginKey.self, value: content.frame(in: .named(Self.stripSpace)).minX)
-                    }
-                }
-            }
-            .coordinateSpace(name: Self.stripSpace)
-            .onPreferenceChange(BurstStripOriginKey.self) { stripContentOrigin = $0 }
-            // A drag on the strip scrubs (the strip moves on by its edge zones); VoiceOver still scrolls it.
-            .scrollDisabled(!voiceOver)
-            .simultaneousGesture(stripScrub(burst: burst, width: width, cell: thumbSize + 6, scrollable: true, proxy: proxy,
-                                            origin: stripContentOrigin + Spacing.m))
-            // A new strip for each set of frames. One scroll view kept across bursts kept its scroll position:
-            // after a long burst scrolled far right, a short burst's few frames sat left of the visible area
-            // and the strip looked empty (and frames dropped by a regroup while analysis runs did the same).
-            .id(CullFilmstripRule.identity(frameIDs: burst.frameIDs))
-            .frame(height: thumbSize + 16)
-            .onAppear {
-                // After the first layout, so the lazy row has its frames to scroll to.
-                guard let target = CullFilmstripRule.scrollTarget(current: current, frameIDs: burst.frameIDs) else { return }
-                Task { @MainActor in proxy.scrollTo(target, anchor: .center) }
-            }
-            .onChange(of: current) { _, id in
-                // Not while a finger is on the strip (it scrolls by its edge zones then); no animation while
-                // scrubbing or playing, so the strip keeps up with the frames.
-                guard let id, !scrubber.onStrip else { return }
-                let quiet = reduceMotion || scrubber.fingerDown || playing
-                withAnimation(quiet ? nil : .default) { proxy.scrollTo(id, anchor: .center) }
-            }
-        }
-    }
-
-    private func filmstripCell(id: CullContentID, burst: CullBurstState, size: CGFloat) -> some View {
+    private func filmstripCell(id: CullContentID, burst: CullBurstState, size: CGFloat, cell: PhotoStripCell) -> some View {
         let rank = burst.ranks[id]
         let decision = model.decision(id)
-        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 4, style: .continuous)
         // The format is on the line under the photo, not repeated on every frame of the strip.
-        return CullThumbnail(model: model, id: id, size: size, showsFormat: false)
-            .overlay(alignment: .topTrailing) {
-                if let rank {
+        return CullThumbnail(model: model, id: id, size: size, showsFormat: false, width: cell.width)
+            .overlay(alignment: cell.isNarrow ? .top : .topTrailing) {
+                if let rank, cell.isNarrow {
+                    // A slice has room for the mark only (a pick's star, keep or reject); the rank shows when
+                    // the frame is at the centre.
+                    let mark = CullFrameMark.of(suggestion: rank.suggestion, decision: decision)
+                    if let symbol = mark.symbol {
+                        Image(systemName: symbol)
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(CullStyle.tint(mark))
+                            .padding(2)
+                            .background(.black.opacity(0.6), in: Circle())
+                            .padding(.top, 2)
+                    }
+                } else if let rank {
                     // Your decision replaces the suggestion's mark (filled = yours, outlined = suggestion).
                     let mark = CullFrameMark.of(suggestion: rank.suggestion, decision: decision)
                     HStack(spacing: 2) {
@@ -898,7 +880,7 @@ struct BurstReviewView: View {
                 }
             }
             .overlay(alignment: .topLeading) {
-                if let eye = rank?.eye, eye != .open {
+                if let eye = rank?.eye, eye != .open, !cell.isNarrow {
                     Image(systemName: CullStyle.symbol(eye))
                         .font(.caption2.bold())
                         .foregroundStyle(eye == .uncertain ? Color.yellow : CullStyle.tint(eye))
@@ -911,21 +893,7 @@ struct BurstReviewView: View {
             .overlay(CullDecisionBorder(decision: decision, lineWidth: 2))
             .clipShape(shape)
             .opacity(decision == .reject ? 0.55 : 1)
-            // The current frame: a white ring around it, clear of the photo and of the decision colour.
-            .padding(3)
-            .overlay {
-                if id == current {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color.white, lineWidth: 2)
-                }
-            }
             .contentShape(Rectangle())
-            // One element per frame (the badges, ranks and thumbnail inside are decorative): hundreds of
-            // frames would otherwise be thousands of accessibility elements.
-            .accessibilityElement(children: .ignore)
-            .accessibilityAddTraits(id == current ? [.isSelected, .isButton] : .isButton)
-            .accessibilityLabel(CullDecision.frameLabel(decision: decision, favorite: model.isFavorite(id), suggestion: rank?.suggestion.label,
-                                                        eye: rank?.eye?.label, name: model.item(id)?.name,
-                                                        format: model.item(id)?.format.accessibilityLabel))
     }
 
     /// Primary decisions stay large in the thumb zone at every size; the secondary burst actions adapt
@@ -1259,9 +1227,12 @@ struct BurstReviewView: View {
     /// A new burst: start at its best frame, at fit size.
     private func resetIfNeeded(_ burst: CullBurstState) {
         guard loadedBurst != burst.id else { return }
-        // The burst being restored after iOS ended the app opens on the frame that was on screen then.
-        let start = model.takeRestoredFrame(in: burst)
+        // The burst being restored after iOS ended the app opens on the frame that was on screen then; any
+        // other opening starts on the best pick (or your first kept frame).
+        let restored = model.takeRestoredFrame(in: burst)
+        let start = restored
             ?? CullViewerRules.frameOnOpening(burst: burst.id, frames: burst.frameIDs, best: burst.bestID,
+                                              firstKept: firstKept(burst),
                                               previousBurst: loadedBurst, current: current)
         loadedBurst = burst.id
         sync.headLock = headLock
@@ -1269,10 +1240,29 @@ struct BurstReviewView: View {
             compareIDs = compareIDs.filter { burst.frameIDs.contains($0) }
             return
         }
+        // Set before `current`, so moving to the opening frame does not count as you moving.
+        openedOn = start
+        // A frame restored after a relaunch is yours: the review never moves off it to a pick found later.
+        movedInBurst = restored != nil
         current = start
         compareIDs = defaultCompare(for: start, burst: burst).map { [$0] } ?? []
         if burst.count < 2 { compareMode = false }
         model.zoom = CullZoomState(revision: model.zoom.revision + 1)
+    }
+
+    private func firstKept(_ burst: CullBurstState) -> CullContentID? {
+        burst.frameIDs.first { model.decision($0) == .keep }
+    }
+
+    /// Analysis found the best pick after the burst opened: show it, unless you have moved in this burst.
+    private func moveToPickIfUntouched() {
+        guard let burst, loadedBurst == burst.id,
+              let target = CullViewerRules.frameWhenPickKnown(openedOn: openedOn, current: current, userMoved: movedInBurst,
+                                                              frames: burst.frameIDs, best: burst.bestID,
+                                                              firstKept: firstKept(burst)) else { return }
+        openedOn = target
+        current = target
+        if !compareMode { compareIDs = defaultCompare(for: target, burst: burst).map { [$0] } ?? [] }
     }
 
     /// iOS asked for memory, or the app left the screen: the frames beside the one on screen and the overlays go;
@@ -1421,8 +1411,6 @@ struct BurstReviewView: View {
 
     // MARK: Scrubbing
 
-    static let stripSpace = "burstStrip"
-
     /// Shows frame `index` of the burst on screen, with the selection tick, when it is not shown already.
     private func scrubTo(_ index: Int, frames: [CullContentID]) {
         guard frames.indices.contains(index), frames[index] != current else { return }
@@ -1442,25 +1430,6 @@ struct BurstReviewView: View {
         case .ended:
             scrubber.endDrag()
         }
-    }
-
-    /// A finger on the filmstrip: the frame under it; at the ends of a strip that scrolls, on through the frames.
-    private func stripScrub(burst: CullBurstState, width: CGFloat, cell: CGFloat, scrollable: Bool, proxy: ScrollViewProxy?,
-                            origin: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 6, coordinateSpace: scrollable ? .named(Self.stripSpace) : .local)
-            .onChanged { value in
-                if !scrubber.onStrip { stopPlayback(returning: false) }
-                let frames = burst.frameIDs
-                scrubber.stripMoved(x: value.location.x, stripWidth: width, rowOrigin: origin, cellWidth: cell,
-                                    count: frames.count, scrollable: scrollable,
-                                    currentIndex: { current.flatMap { frames.firstIndex(of: $0) } }) { index, direction in
-                    scrubTo(index, frames: frames)
-                    if direction != 0, frames.indices.contains(index) {
-                        proxy?.scrollTo(frames[index], anchor: direction > 0 ? .trailing : .leading)
-                    }
-                }
-            }
-            .onEnded { _ in scrubber.stripEnded() }
     }
 
     /// Press and hold on the photo: the burst plays from its first frame at the rate it was shot; letting go
@@ -1886,10 +1855,4 @@ struct CullSubjectKindSection: View {
         let noun = kind.kind == .plant && kind.noun == "flower" ? "flower / macro" : kind.kind.label
         return "\(noun) (\(CullPercent.of(kind.confidence))%, \(kind.source.label))"
     }
-}
-
-/// The scrolling filmstrip's content origin, read while it scrolls.
-private struct BurstStripOriginKey: PreferenceKey {
-    static let defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
