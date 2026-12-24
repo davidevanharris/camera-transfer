@@ -1,0 +1,386 @@
+// mesh3d: a small true-3D animal renderer. It loads a rigged model made by web/tools/build3d.py,
+// bends it with a skeleton on the graphics chip (WebGL 1, also fine with software rendering) and
+// draws it with soft lighting on a see-through background. No other libraries are used.
+// Nothing here reads a clock or rolls dice: the same inputs always give the same picture.
+//
+// Model frame (right-handed): X = forward (toward the head), Y = up, Z = the animal's right side.
+// Body length is 1 and the feet rest on y = 0. With view yaw 0 the animal faces right and shows its
+// right flank; raising yaw turns its head toward the viewer (90 = face on, 180 = facing left).
+//
+// Legs are always in the order FL, FR, HL, HR. Bones: 0 pelvis (root), 1 spine, 2 chest, 3 neck,
+// 4 head, then upper / lower / foot for each leg.
+//
+// ---- <id>.w3d.bin layout (little-endian; must agree with web/tools/build3d.py) ----
+// Sections follow each other in this order. Each section starts on a multiple of 4 bytes
+// (zero padding in between). V = corner count, T = triangle count; both are in the json,
+// together with the exact byte offset of every section ("layout").
+//   1. positions  float32 x 3 x V   x, y, z in the model frame
+//   2. normals    int8    x 3 x V   unit normal times 127
+//   3. colours    uint8   x 3 x V   red, green, blue
+//   4. joints     uint8   x 4 x V   bone numbers, strongest first
+//   5. weights    uint8   x 4 x V   bone weights, each row adds up to exactly 255
+//   6. indices    uint16 x 3 x T    (uint32 when V > 65535; see "indexType" in the json)
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const frac = (v) => v - Math.floor(v);
+const wrap = (a) => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };   // angle into -180..180 degrees
+
+// ---------------------------------------------------------------- small maths helpers
+// Quaternions are [x, y, z, w]. Matrices are 16 numbers, column after column (as WebGL wants them).
+export function quatAxisAngle(x, y, z, angle) {
+  const len = Math.hypot(x, y, z) || 1, s = Math.sin(angle / 2) / len;
+  return [x * s, y * s, z * s, Math.cos(angle / 2)];
+}
+export const quatX = (a) => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)];
+export const quatY = (a) => [0, Math.sin(a / 2), 0, Math.cos(a / 2)];
+export const quatZ = (a) => [0, 0, Math.sin(a / 2), Math.cos(a / 2)];
+// The turn "b first, then a".
+export function quatMul(a, b) {
+  return [
+    a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+    a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+    a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+    a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
+  ];
+}
+// A matrix that turns by quaternion q around the point `pivot` and then moves by t.
+export function m4rigid(q, pivot, t) {
+  const x = q[0], y = q[1], z = q[2], w = q[3], m = new Float32Array(16);
+  m[0] = 1 - 2 * (y * y + z * z); m[1] = 2 * (x * y + w * z); m[2] = 2 * (x * z - w * y);
+  m[4] = 2 * (x * y - w * z); m[5] = 1 - 2 * (x * x + z * z); m[6] = 2 * (y * z + w * x);
+  m[8] = 2 * (x * z + w * y); m[9] = 2 * (y * z - w * x); m[10] = 1 - 2 * (x * x + y * y);
+  const px = pivot[0], py = pivot[1], pz = pivot[2];
+  m[12] = px + (t ? t[0] : 0) - (m[0] * px + m[4] * py + m[8] * pz);
+  m[13] = py + (t ? t[1] : 0) - (m[1] * px + m[5] * py + m[9] * pz);
+  m[14] = pz + (t ? t[2] : 0) - (m[2] * px + m[6] * py + m[10] * pz);
+  m[15] = 1;
+  return m;
+}
+// out[oo..] = a[ao..] times b[bo..]  (apply b first, then a). `out` must not be the same slot as a or b.
+function m4mulInto(out, oo, a, ao, b, bo) {
+  for (let c = 0; c < 4; c++) {
+    for (let r = 0; r < 4; r++) {
+      let s = 0;
+      for (let k = 0; k < 4; k++) s += a[ao + k * 4 + r] * b[bo + c * 4 + k];
+      out[oo + c * 4 + r] = s;
+    }
+  }
+}
+// The reverse of a matrix that only turns and moves (no scaling). `o` is where the matrix starts in m.
+export function m4rigidInverse(m, o = 0) {
+  const r = new Float32Array(16);
+  for (let c = 0; c < 3; c++) for (let k = 0; k < 3; k++) r[c * 4 + k] = m[o + k * 4 + c];
+  const tx = m[o + 12], ty = m[o + 13], tz = m[o + 14];
+  r[12] = -(r[0] * tx + r[4] * ty + r[8] * tz);
+  r[13] = -(r[1] * tx + r[5] * ty + r[9] * tz);
+  r[14] = -(r[2] * tx + r[6] * ty + r[10] * tz);
+  r[15] = 1;
+  return r;
+}
+export function m4point(m, p) {
+  return [
+    m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12],
+    m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13],
+    m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14],
+  ];
+}
+
+// ---------------------------------------------------------------- loading
+const KINDS = { float32: [Float32Array, 4], int8: [Int8Array, 1], uint8: [Uint8Array, 1], uint16: [Uint16Array, 2], uint32: [Uint32Array, 4] };
+const WANTED = [["positions", "float32", 3], ["normals", "int8", 3], ["colours", "uint8", 3], ["joints", "uint8", 4], ["weights", "uint8", 4], ["indices", null, 3]];
+
+// Builds a model from the parsed json and the bytes of the .bin file. Throws a clear error if they do not fit.
+export function parseW3D(meta, buffer) {
+  if (!meta || meta.format !== "w3d" || meta.version !== 1) throw new Error("w3d: not a version 1 model description");
+  const V = meta.counts.vertices, T = meta.counts.triangles, model = { meta, bones: meta.bones, legs: meta.legs };
+  if (buffer.byteLength !== meta.binBytes) throw new Error("w3d: the .bin file has " + buffer.byteLength + " bytes, the json expects " + meta.binBytes);
+  for (const [name, kind, comps] of WANTED) {
+    const part = meta.layout.find((s) => s.name === name);
+    if (!part) throw new Error("w3d: section " + name + " is missing");
+    const type = kind || meta.indexType, count = name === "indices" ? T : V, [Ctor, size] = KINDS[type] || [];
+    if (!Ctor || part.type !== type || part.components !== comps || part.count !== count || part.bytes !== count * comps * size)
+      throw new Error("w3d: section " + name + " does not match the agreed layout");
+    if (part.offset % 4 !== 0 || part.offset + part.bytes > buffer.byteLength) throw new Error("w3d: section " + name + " is out of place");
+    model[name] = new Ctor(buffer, part.offset, count * comps);
+  }
+  if (!Array.isArray(meta.bones) || meta.bones.length !== meta.counts.bones || !meta.bones.length) throw new Error("w3d: bad bone list");
+  meta.bones.forEach((b, i) => { if (b.parent >= i) throw new Error("w3d: bone " + i + " comes before its parent"); });
+  return model;
+}
+// Fetches <dir>/<id>.w3d.json and <dir>/<id>.w3d.bin.
+export async function loadW3D(dir, id) {
+  const base = String(dir).replace(/\/?$/, "/") + id + ".w3d.";
+  const get = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error("w3d: could not load " + url + " (" + r.status + ")"); return r; };
+  const meta = await (await get(base + "json")).json();
+  const buffer = await (await get(base + "bin")).arrayBuffer();
+  return parseW3D(meta, buffer);
+}
+
+// ---------------------------------------------------------------- poses
+// A pose is one entry per bone: { q: [x, y, z, w], t: [x, y, z] }. q turns the bone (and everything hanging
+// from it) around the bone's own joint, t then moves it. Both are measured from the model's resting shape.
+export function restPose(model) {
+  return model.bones.map(() => ({ q: [0, 0, 0, 1], t: [0, 0, 0] }));
+}
+// Works out, for every bone, the matrix that carries a corner from its resting place to its posed place.
+export function boneMatrices(model, pose, out) {
+  const bones = model.bones, n = bones.length;
+  out = out || new Float32Array(n * 16);
+  for (let i = 0; i < n; i++) {
+    const b = bones[i], p = pose && pose[i], local = m4rigid(p && p.q ? p.q : [0, 0, 0, 1], b.head, p && p.t);
+    if (b.parent >= 0) m4mulInto(out, i * 16, out, b.parent * 16, local, 0); else out.set(local, i * 16);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- drawing
+const VERTEX_SHADER = `
+attribute vec3 aPos;
+attribute vec3 aNor;
+attribute vec3 aCol;
+attribute vec4 aJnt;
+attribute vec4 aWgt;
+uniform mat4 uBones[NB];
+uniform mat4 uView;
+varying vec3 vCol;
+varying vec3 vNor;
+void main() {
+  mat4 m = aWgt.x * uBones[int(aJnt.x + 0.5)] + aWgt.y * uBones[int(aJnt.y + 0.5)]
+         + aWgt.z * uBones[int(aJnt.z + 0.5)] + aWgt.w * uBones[int(aJnt.w + 0.5)];
+  vec4 p = m * vec4(aPos, 1.0);
+  vNor = (m * vec4(aNor, 0.0)).xyz;
+  vCol = aCol;
+  gl_Position = uView * vec4(p.xyz, 1.0);
+}`;
+const FRAGMENT_SHADER = `
+precision mediump float;
+varying vec3 vCol;
+varying vec3 vNor;
+uniform vec3 uKeyDir;
+uniform vec3 uKeyCol;
+uniform vec3 uSky;
+uniform vec3 uGround;
+void main() {
+  vec3 n = normalize(vNor);
+  vec3 light = mix(uGround, uSky, n.y * 0.5 + 0.5) + uKeyCol * max(dot(n, uKeyDir), 0.0);
+  gl_FragColor = vec4(vCol * light, 1.0);
+}`;
+
+// The light: soft light from the sky above, a little bounced back from the ground, plus one gentle
+// key light from the upper left in front. The colours in the model already carry the photo's shading.
+export const LIGHT = { sky: [0.98, 0.98, 1.0], ground: [0.66, 0.64, 0.62], key: [0.24, 0.23, 0.2], keyFrom: [-0.45, 0.75, 0.6] };
+
+export class Mesh3D {
+  // canvas: the canvas to draw on (it gets its own WebGL context). model: from loadW3D / parseW3D.
+  constructor(canvas, model) {
+    this.canvas = canvas; this.model = model;
+    const opts = { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, preserveDrawingBuffer: true };
+    const gl = this.gl = canvas.getContext("webgl", opts) || canvas.getContext("experimental-webgl", opts);
+    if (!gl) throw new Error("mesh3d: this device could not start WebGL");
+    const nb = model.bones.length;
+    if (nb * 4 + 8 > gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS)) throw new Error("mesh3d: too many bones (" + nb + ") for this device");
+    const shader = (type, src) => {
+      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error("mesh3d: shader did not compile: " + gl.getShaderInfoLog(s));
+      return s;
+    };
+    const prog = this.program = gl.createProgram();
+    gl.attachShader(prog, shader(gl.VERTEX_SHADER, "#define NB " + nb + "\n" + VERTEX_SHADER));
+    gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("mesh3d: shaders did not link: " + gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    this.uniform = {};
+    for (const name of ["uBones[0]", "uView", "uKeyDir", "uKeyCol", "uSky", "uGround"]) {
+      this.uniform[name] = gl.getUniformLocation(prog, name);
+      if (!this.uniform[name]) throw new Error("mesh3d: shader value " + name + " not found");
+    }
+    // one buffer per kind of corner data: [shader name, data, numbers per corner, number type, scaled to 0..1 / -1..1]
+    this.attribs = [
+      ["aPos", model.positions, 3, gl.FLOAT, false], ["aNor", model.normals, 3, gl.BYTE, true], ["aCol", model.colours, 3, gl.UNSIGNED_BYTE, true],
+      ["aJnt", model.joints, 4, gl.UNSIGNED_BYTE, false], ["aWgt", model.weights, 4, gl.UNSIGNED_BYTE, true],
+    ].map(([name, data, size, type, norm]) => {
+      const loc = gl.getAttribLocation(prog, name);
+      if (loc < 0) throw new Error("mesh3d: shader input " + name + " not found");
+      const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      return { loc, buf, size, type, norm };
+    });
+    this.indexType = gl.UNSIGNED_SHORT;
+    if (model.indices instanceof Uint32Array) {
+      if (!gl.getExtension("OES_element_index_uint")) throw new Error("mesh3d: this device cannot draw models with more than 65535 corners");
+      this.indexType = gl.UNSIGNED_INT;
+    }
+    this.indexBuf = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.indexBuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, model.indices, gl.STATIC_DRAW);
+    this.count = model.indices.length;
+    this.mats = new Float32Array(nb * 16);
+    this.viewMat = new Float32Array(16);
+  }
+  // Draws the animal. pose: see restPose (null = resting shape).
+  // view: { yaw, pitch (radians), scale (share of the canvas height that one body length covers),
+  //         center: [x, y, z] (the model point shown at the middle of the canvas) }.
+  draw(pose, view = {}) {
+    const gl = this.gl, w = this.canvas.width, h = this.canvas.height, u = this.uniform;
+    const yaw = view.yaw || 0, pitch = view.pitch || 0, scale = view.scale || 0.8, c = view.center || [0, 0.4, 0];
+    // turn the model (yaw around the upright axis, then pitch to look from above), about `center`
+    const R = m4rigid(quatMul(quatX(pitch), quatY(-yaw)), [0, 0, 0], null);
+    const sx = 2 * scale * (h / w), sy = 2 * scale, sz = -0.4, V = this.viewMat;      // nearer things get a smaller depth
+    for (let col = 0; col < 3; col++) { V[col * 4] = R[col * 4] * sx; V[col * 4 + 1] = R[col * 4 + 1] * sy; V[col * 4 + 2] = R[col * 4 + 2] * sz; V[col * 4 + 3] = 0; }
+    V[12] = -(V[0] * c[0] + V[4] * c[1] + V[8] * c[2]);
+    V[13] = -(V[1] * c[0] + V[5] * c[1] + V[9] * c[2]);
+    V[14] = -(V[2] * c[0] + V[6] * c[1] + V[10] * c[2]);
+    V[15] = 1;
+    // the key light stays where it is for the viewer, so it is turned back into the model's frame
+    const k = LIGHT.keyFrom, kl = Math.hypot(k[0], k[1], k[2]), key = [0, 0, 0];
+    for (let i = 0; i < 3; i++) key[i] = (R[i * 4] * k[0] + R[i * 4 + 1] * k[1] + R[i * 4 + 2] * k[2]) / kl;
+    boneMatrices(this.model, pose, this.mats);
+
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0, 0, 0, 0); gl.clearDepth(1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
+    gl.useProgram(this.program);
+    gl.uniformMatrix4fv(u["uBones[0]"], false, this.mats);
+    gl.uniformMatrix4fv(u.uView, false, V);
+    gl.uniform3fv(u.uKeyDir, key); gl.uniform3fv(u.uKeyCol, LIGHT.key); gl.uniform3fv(u.uSky, LIGHT.sky); gl.uniform3fv(u.uGround, LIGHT.ground);
+    for (const a of this.attribs) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, a.buf); gl.enableVertexAttribArray(a.loc); gl.vertexAttribPointer(a.loc, a.size, a.type, a.norm, 0, 0);
+    }
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.indexBuf);
+    gl.drawElements(gl.TRIANGLES, this.count, this.indexType, 0);
+    const err = gl.getError();
+    if (err !== gl.NO_ERROR) throw new Error("mesh3d: drawing failed (WebGL error " + err + ")");
+  }
+  // Share of the canvas the last drawing covers (0 = nothing was drawn). For tests.
+  coverage() {
+    const gl = this.gl, w = this.canvas.width, h = this.canvas.height, px = new Uint8Array(w * h * 4);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 0) n++;
+    return n / (w * h);
+  }
+  dispose() {
+    const gl = this.gl;
+    for (const a of this.attribs) gl.deleteBuffer(a.buf);
+    gl.deleteBuffer(this.indexBuf); gl.deleteProgram(this.program);
+  }
+}
+
+// ---------------------------------------------------------------- walking
+// How each plan moves. The numbers are the ones the flat (2D) engine uses for the same animals, see
+// QUAD_KINDS in critters.js, so both walks match. Lengths are shares of the leg, angles in radians.
+//   stride: ground covered in one full cycle; duty: share of the cycle a foot is on the ground
+//   off: when in the cycle each foot lands (FL, FR, HL, HR); period: seconds for one cycle at natural speed
+//   lift: how high a swinging foot is carried; vault: how much the body rises over a planted leg
+//   ride: how straight the legs are when standing; air: how far an end of the body rises with both feet off
+//   heel / toe: how far the foot rolls; bendFront / bendHind: which way the middle joint folds (+1 forward)
+//   headLow, nod, sway: the head carried low, nodding with the steps, and swinging from side to side
+const walkerLag = 0.22;
+export const GAITS = {
+  // Heavy walker (giant panda), measured from film: one stride about a second, each foot down about 70% of
+  // it, feet landing hind, same-side fore, other hind, other fore; back level, head low and swaying.
+  walker: { stride: 1.3, duty: 0.7, lag: walkerLag, off: [1 - walkerLag, frac(1.5 - walkerLag), 0, 0.5], period: 1.0, lift: 0.11, vault: 1, ride: 0.975, air: 0,
+    heel: 0.4, toe: 0.25, bendFront: -1, bendHind: 1, headLow: 0.12, nod: 0.06, sway: 0.07 },
+  // Hopper (mara): the forefeet reach out while the hind feet stay planted, then both hind feet swing
+  // through together under the body.
+  hopper: { stride: 1.25, duty: 0.6, lag: 0.5, off: [0.5, 0.56, 0, 0.05], period: 0.7, lift: 0.22, vault: 0.75, ride: 0.96, air: 0.1,
+    heel: 0.5, toe: 0.2, bendFront: 1, bendHind: -1, headLow: 0, nod: 0.04, sway: 0.02 },
+};
+
+// Measures the skeleton once: joints, bone lengths and resting angles of every leg.
+function rigOf(model) {
+  if (model.rig) return model.rig;
+  const B = model.bones, find = (name) => { const i = B.findIndex((b) => b.name === name); if (i < 0) throw new Error("mesh3d: bone " + name + " is missing"); return i; };
+  if (!Array.isArray(model.legs) || model.legs.length !== 4) throw new Error("mesh3d: a walking pose needs four legs");
+  const legs = model.legs.map((l) => {
+    const hip = B[l.upper].head, knee = B[l.lower].head, ankle = B[l.foot].head, toe = B[l.foot].tail;
+    const a1 = Math.hypot(knee[0] - hip[0], knee[1] - hip[1]), a2 = Math.hypot(ankle[0] - knee[0], ankle[1] - knee[1]);
+    return { upper: l.upper, lower: l.lower, foot: l.foot, parent: B[l.upper].parent, front: !!l.front, hip, knee, ankle, a1, a2,
+      rest1: Math.atan2(knee[1] - hip[1], knee[0] - hip[0]), rest2: Math.atan2(ankle[1] - knee[1], ankle[0] - knee[0]),
+      footLen: Math.hypot(toe[0] - ankle[0], toe[1] - ankle[1]), drop: hip[1] - ankle[1] };
+  });
+  const mean = (a, b, f) => (f(legs[a]) + f(legs[b])) / 2;
+  const rig = { legs, pelvis: find("pelvis"), spine: find("spine"), chest: find("chest"), neck: find("neck"), head: find("head"),
+    dropFront: mean(0, 1, (l) => l.drop), dropHind: mean(2, 3, (l) => l.drop),
+    reachFront: mean(0, 1, (l) => l.a1 + l.a2), reachHind: mean(2, 3, (l) => l.a1 + l.a2),
+    span: Math.max(0.05, mean(0, 1, (l) => l.hip[0]) - mean(2, 3, (l) => l.hip[0])) };
+  model.rig = rig; return rig;
+}
+// Standing hip height above the ankle for the front or hind pair: the resting height, or a little
+// less than a dead-straight leg, whichever is lower (so there is always room for the joint to fold).
+const standHeight = (rig, K, front) => Math.min(front ? rig.dropFront : rig.dropHind, K.ride * (front ? rig.reachFront : rig.reachHind));
+
+// Leg length, stride length (both in body lengths) and the speed (body lengths a second) at which
+// one full cycle takes the gait's natural time.
+export function gaitInfo(model, gait) {
+  const K = GAITS[gait || model.meta.plan] || GAITS.walker, rig = rigOf(model);
+  const leg = (standHeight(rig, K, true) + standHeight(rig, K, false)) / 2, strideLength = K.stride * leg;
+  return { gait: K, legLength: leg, strideLength, period: K.period, naturalSpeed: strideLength / K.period };
+}
+
+// The pose of a four-legged animal walking (or hopping) on the spot.
+//   time: seconds; speed: body lengths a second (0 = standing still)
+//   opts.gait: "walker" or "hopper" (default: the model's own plan)
+//   opts.phase: place in the step cycle, 0..1, instead of working it out from time and speed
+// The same cycle logic as QuadBody in critters.js: every foot has its own place in the cycle, stays on the
+// ground for `duty` of it while the body passes over, then swings forward; the body rides over the planted legs.
+export function quadWalkPose(model, time, speed, opts = {}) {
+  const info = gaitInfo(model, opts.gait), K = info.gait, rig = rigOf(model), L = info.legLength;
+  const sp = clamp(speed / info.naturalSpeed, 0, 1);
+  const S = K.stride * L * (0.62 + 0.38 * sp);                                  // slower animals take shorter steps
+  const ph = frac(opts.phase != null ? opts.phase : (speed > 0 ? (time * speed) / S : 0));
+  const go = smooth(clamp(speed / (0.3 * info.naturalSpeed), 0, 1));            // 0 standing .. 1 properly walking
+  const half = S * K.duty * 0.5;
+  const feet = rig.legs.map((leg, i) => {
+    const p = frac(ph + K.off[i]), H = standHeight(rig, K, leg.front), reach = leg.front ? rig.reachFront : rig.reachHind;
+    const low = Math.sqrt(Math.max(H * H * 0.25, H * H - half * half * K.vault));   // hip height with the foot furthest away
+    let dx, lift = 0, want, h, w;
+    if (p < K.duty) {                                                            // on the ground: the body passes over the foot
+      const ts = p / K.duty;
+      dx = half * (1 - 2 * ts);
+      h = Math.sqrt(Math.max(H * H * 0.25, H * H - dx * dx * K.vault));
+      w = 0.15 + Math.sin(Math.PI * ts);
+      want = ts > 0.7 ? K.heel * smooth((ts - 0.7) / 0.3) : ts < 0.1 ? -K.toe * (1 - ts / 0.1) : 0;   // toes up landing, heel up leaving
+    } else {                                                                     // in the air: swinging forward
+      const u = (p - K.duty) / (1 - K.duty), arc = Math.max(0, Math.sin(Math.PI * u));
+      dx = lerp(-half, half, smooth(u));
+      lift = K.lift * reach * Math.pow(arc, 0.8);
+      h = low + K.air * reach * arc;
+      w = 0.15;
+      want = lerp(K.heel, -K.toe, smooth(u * 1.2));
+    }
+    return { dx: dx * go, lift: lift * go, want: want * go, h: lerp(H, h, go), w };
+  });
+  // ---- the body: each end rides at the height its legs give it (planted legs count most)
+  const end = (a, b) => (feet[a].h * feet[a].w + feet[b].h * feet[b].w) / (feet[a].w + feet[b].w);
+  const dF = end(0, 1) - rig.dropFront, dH = end(2, 3) - rig.dropHind, pitch = Math.atan2(dF - dH, rig.span);
+  const pose = restPose(model);
+  pose[rig.pelvis].t = [0, dH, 0];
+  pose[rig.pelvis].q = quatZ(pitch);
+  // ---- spine, neck and head: a small swing from side to side, the head carried low and nodding with the steps
+  const swing = Math.sin(ph * TAU) * K.sway * go;
+  const down = (Math.sin((ph - K.lag) * TAU * 2 + 0.5) * K.nod + K.headLow) * go;
+  pose[rig.spine].q = quatY(swing * 0.3);
+  pose[rig.neck].q = quatMul(quatY(Math.sin(ph * TAU + 0.6) * K.sway * go), quatZ(-down * 0.6));
+  pose[rig.head].q = quatMul(quatY(Math.sin(ph * TAU + 1.2) * K.sway * 0.5 * go), quatZ(-down * 0.4));
+  // ---- the legs: each foot is put where the cycle says, and the two leg bones are folded to reach it
+  const mats = boneMatrices(model, pose);
+  rig.legs.forEach((leg, i) => {
+    const ft = feet[i], heel = Math.max(0, ft.want);
+    const world = [leg.ankle[0] + ft.dx, leg.ankle[1] + ft.lift + leg.footLen * Math.sin(heel) * 0.9, leg.ankle[2]];
+    const t = m4point(m4rigidInverse(mats, leg.parent * 16), world);            // the target as the leg's parent bone sees it
+    const hx = leg.hip[0], hy = leg.hip[1], a1 = leg.a1, a2 = leg.a2;
+    let ex = t[0] - hx, ey = t[1] - hy, d = Math.hypot(ex, ey) || 1e-6;
+    const far = (a1 + a2) * 0.999, near = Math.abs(a1 - a2) * 1.001 + 1e-6, want = clamp(d, near, far);
+    ex *= want / d; ey *= want / d; d = want;
+    const along = (a1 * a1 - a2 * a2 + d * d) / (2 * d), off = Math.sqrt(Math.max(0, a1 * a1 - along * along));
+    const ux = ex / d, uy = ey / d, bend = leg.front ? K.bendFront : K.bendHind;   // (-uy, ux) points forward for a leg hanging down
+    const jx = ux * along - uy * off * bend, jy = uy * along + ux * off * bend;    // the middle joint, measured from the hip
+    const turn1 = wrap(Math.atan2(jy, jx) - leg.rest1), turn2 = wrap(Math.atan2(ey - jy, ex - jx) - leg.rest2);
+    pose[leg.upper].q = quatZ(turn1);
+    pose[leg.lower].q = quatZ(wrap(turn2 - turn1));
+    pose[leg.foot].q = quatZ(wrap(-ft.want - pitch - turn2));                    // the foot stays flat, plus its roll
+  });
+  return pose;
+}

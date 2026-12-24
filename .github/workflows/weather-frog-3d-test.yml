@@ -93,6 +93,83 @@ jobs:
             python weather-frog/web/tools/spike3d_preview.py "$f" "$RUNNER_TEMP/out/$i-preview.png"
             cp "$RUNNER_TEMP/in/$i.png" "$RUNNER_TEMP/out/$i-input.png"
           done
+      # Four-legged animals only for now: lighten the model, fit a skeleton and bone weights, and write
+      # the small files the app's 3D renderer reads (plus a rig-check picture) into out/w3d/.
+      - name: Build rigged 3D animals
+        env:
+          IDS: ${{ inputs.ids }}
+        run: |
+          pip install "numpy<2" scipy trimesh Pillow
+          mkdir -p "$RUNNER_TEMP/out/w3d" weather-frog/web/tools/w3d-test
+          built=""
+          failed=""
+          for i in $IDS; do
+            case "$i" in
+              capy-mara) plan=hopper ;;
+              panda-giant) plan=walker ;;
+              *) echo "3D rig: skipping $i (only four-legged test animals are rigged so far)"; continue ;;
+            esac
+            f=$(find "$RUNNER_TEMP/out/$i" -name "*.glb" 2>/dev/null | head -1 || true)
+            if [ -z "$f" ]; then
+              echo "::error::3D rig: no model file was made for $i"
+              failed="$failed $i"
+              continue
+            fi
+            echo "::group::3D rig $i ($plan)"
+            if python weather-frog/web/tools/build3d.py "$f" "$i" "$plan" "$RUNNER_TEMP/out/w3d"; then
+              cp "$RUNNER_TEMP/out/w3d/$i.w3d.json" "$RUNNER_TEMP/out/w3d/$i.w3d.bin" weather-frog/web/tools/w3d-test/
+              built="$built $i"
+            else
+              echo "::error::3D rig: build3d.py failed for $i (see its messages above; a rig-check picture may still be in out/w3d/)"
+              failed="$failed $i"
+            fi
+            echo "::endgroup::"
+          done
+          ls -l "$RUNNER_TEMP/out/w3d" weather-frog/web/tools/w3d-test || true
+          echo "3D rig built:${built:- none}   failed:${failed:- none}"
+          if [ -n "$failed" ]; then
+            echo "::error::3D rig failed for:$failed"
+            exit 1
+          fi
+      # Draw each rigged animal with the app's own 3D renderer in a browser without a graphics card,
+      # and keep one picture per animal: walk cycle from the side, three-quarter view, and a turn-around.
+      - name: Photograph the 3D film strips
+        if: always()
+        run: |
+          ids=""
+          for f in weather-frog/web/tools/w3d-test/*.w3d.json; do
+            [ -e "$f" ] || continue
+            ids="$ids $(basename "$f" .w3d.json)"
+          done
+          if [ -z "$ids" ]; then
+            echo "No rigged animals were built, so there is nothing to photograph."
+            exit 0
+          fi
+          echo "Photographing:$ids"
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m http.server 8765 --bind 127.0.0.1 --directory weather-frog/web > "$RUNNER_TEMP/http-server.log" 2>&1 &
+          server=$!
+          up=""
+          for n in $(seq 1 30); do
+            if curl -s -f -o /dev/null "http://127.0.0.1:8765/tools/preview_3d.html"; then up=yes; break; fi
+            sleep 1
+          done
+          if [ -z "$up" ]; then
+            echo "::error::3D film strip: the local web server did not start"
+            cat "$RUNNER_TEMP/http-server.log" || true
+            kill "$server" 2>/dev/null || true
+            exit 1
+          fi
+          rc=0
+          python weather-frog/web/tools/shot_3d.py "http://127.0.0.1:8765" "$RUNNER_TEMP/out" $ids || rc=$?
+          kill "$server" 2>/dev/null || true
+          echo "---- web server log (last lines)"
+          tail -40 "$RUNNER_TEMP/http-server.log" || true
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::3D film strip: shot_3d.py failed (see its messages above)"
+            exit "$rc"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
