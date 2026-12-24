@@ -102,7 +102,9 @@ final class BurstScrubUITests: XCTestCase {
     }
 
     /// The back swipe from the very edge of the screen still goes back to the bursts.
-    func testDragFromTheScreenEdgeStillGoesBack() {
+    func testDragFromTheScreenEdgeStillGoesBack() throws {
+        // On an iPad Burst Review sits beside the list: there is nothing to go back to.
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "no back swipe beside the list")
         ready()
         let window = app.windows.firstMatch
         let y = photo().frame.midY / window.frame.height
