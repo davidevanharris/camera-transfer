@@ -101,7 +101,8 @@ final class CullKeepAnalysisTests: XCTestCase {
         // Bumping either number drops every saved result (see the comment on `FrameAnalysis.currentVersion`).
         // Change these on purpose, together with What's New, never as a side effect.
         XCTAssertEqual(FrameAnalysis.currentVersion, 7)
-        XCTAssertEqual(CullCaptureMetadata.currentVersion, 3)
+        // 4: exposure bias and program for exposure brackets (EXIF is read again once; analysis results stay).
+        XCTAssertEqual(CullCaptureMetadata.currentVersion, 4)
     }
 
     // MARK: Write-through, kill, retry
