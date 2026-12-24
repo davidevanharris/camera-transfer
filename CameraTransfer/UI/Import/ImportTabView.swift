@@ -18,7 +18,6 @@ struct ImportTabView: View {
     var openLearn: (() -> Void)? = nil
     @State private var showFolderPicker = false
     @State private var showFilter = false
-    @State private var showLog = false
     @State private var showHistory = false
     @State private var showCullImport = false
     @State private var showSafeToFormat = false
@@ -204,17 +203,6 @@ struct ImportTabView: View {
                 }
             }
             .sheet(isPresented: $showBarMore) { barMoreSheet }
-            .sheet(isPresented: $showLog) {
-                NavigationStack {
-                    ScrollView {
-                        DebugLogView(lines: ImportLog.shared.lines(), title: "Import Log", onClear: { ImportLog.shared.clear() })
-                            .padding()
-                    }
-                    .navigationTitle("Import Log")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton { showLog = false } } }
-                }
-            }
             .fullScreenCover(item: Binding(get: { previewID.map(PreviewTarget.init) }, set: { previewID = $0?.id })) { target in
                 ImportPreviewScreen(model: model, currentID: target.id)
             }
