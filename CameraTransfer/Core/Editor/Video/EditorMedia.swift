@@ -199,7 +199,7 @@ enum EditorMediaProbe {
         info.naturalWidth = Double(size.width)
         info.naturalHeight = Double(size.height)
         info.transform = [transform.a, transform.b, transform.c, transform.d, transform.tx, transform.ty].map { Double($0) }
-        info.frameRate = fps > 0 ? Double(fps) : 30
+        info.frameRate = VideoFrameRate.usable(fps)
         info.isHDR = characteristics.contains(.containsHDRVideo)
         if let format = formats.first {
             info.codec = codecName(CMFormatDescriptionGetMediaSubType(format))

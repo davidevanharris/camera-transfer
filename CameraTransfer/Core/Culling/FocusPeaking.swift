@@ -44,7 +44,10 @@ enum FocusPeaking {
         var histogram = [Int](repeating: 0, count: bins)
         let scale = Float(bins - 1) / maximum
         for value in values {
-            histogram[min(bins - 1, max(0, Int(value * scale)))] += 1
+            // Clamped before the conversion: `Int(_:)` of NaN (a NaN value, or infinity times a zero scale)
+            // stops the app.
+            let scaled = value * scale
+            histogram[scaled.isNaN ? 0 : Int(min(Float(bins - 1), max(0, scaled)))] += 1
         }
         let target = Int((Double(values.count) * min(1, max(0, q))).rounded(.up))
         var seen = 0

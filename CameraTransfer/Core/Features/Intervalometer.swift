@@ -33,7 +33,7 @@ struct IntervalPlanInput: Equatable, Sendable {
     /// Timelapse from the clip the user wants: `clipSeconds * fps` frames over `shootingTime`.
     static func timelapse(clipSeconds: Double, fps: Double, shootingTime: TimeInterval, exposure: TimeInterval = 0,
                           startDelay: TimeInterval = 0, bytesPerShot: Int64? = nil) -> IntervalPlanInput {
-        IntervalPlanInput(count: max(Int((clipSeconds * fps).rounded()), 1), duration: shootingTime, exposure: exposure,
+        IntervalPlanInput(count: max(Int(saturating: (clipSeconds * fps).rounded()), 1), duration: shootingTime, exposure: exposure,
                           startDelay: startDelay, bytesPerShot: bytesPerShot)
     }
 }
@@ -103,7 +103,8 @@ enum IntervalPlanner {
                 finalInterval = d / Double(c - 1)
             }
         } else if let i = givenInterval, let d = givenDuration {
-            count = Int((d / i + 1e-9).rounded(.down)) + 1
+            // Saturating: a tiny interval over a long time is more than Int can hold, and is refused just below.
+            count = min(Int(saturating: (d / i + 1e-9).rounded(.down)), Int.max - 1) + 1
             finalInterval = i
         } else {
             throw IntervalPlanError.needTwoOfCountIntervalDuration

@@ -86,7 +86,8 @@ struct PhotoEditCurveTable: Sendable {
     @inline(__always)
     func value(_ x: Float) -> Float {
         if isIdentity { return x }
-        let clamped = min(max(x, 0), 1)
+        // `min(max(NaN, 0), 1)` is still NaN, and `Int(_:)` of NaN stops the app: NaN reads as 0.
+        let clamped = x.isNaN ? 0 : min(max(x, 0), 1)
         let position = clamped * Float(samples.count - 1)
         let i = Int(position)
         if i >= samples.count - 1 { return samples[samples.count - 1] }
