@@ -273,6 +273,40 @@ enum CameraSubjectBoxReader {
     }
 
     static func tiff(_ source: CameraSubjectBytes, start: Int, limit: Int) -> CameraSubjectRaw? {
+        guard let found = cameraSettings(source, start: start, limit: limit) else { return nil }
+        let settings = found.settings, maker = found.maker
+        guard let info = settings[Tag.subjectDetectInfo], info.type == 3, info.count >= 11,
+              let values = maker.integers(info, max: 32), values.count >= 11 else { return nil }
+        let tracking = settings[Tag.trackingMode].flatMap { maker.integers($0, max: 1)?.first }
+        return CameraSubjectRaw(values: values, orientation: found.orientation, storedWidth: found.storedWidth,
+                                storedHeight: found.storedHeight, trackingMode: tracking)
+    }
+
+    /// The MakerNote's CameraSettings directory (tag 0x2020) and the few IFD0 / Exif values read on the way.
+    struct CameraSettings {
+        /// The MakerNote as a TIFF structure (offsets relative to its first byte).
+        let maker: CameraSubjectTIFF
+        let settings: [UInt16: CameraSubjectTIFF.Entry]
+        let orientation: Int
+        let storedWidth: Int?
+        let storedHeight: Int?
+    }
+
+    /// CameraSettings of a JPEG or TIFF-based RAW, or nil (not OM SYSTEM / Olympus, unreadable, malformed).
+    static func cameraSettings(_ source: CameraSubjectBytes) -> CameraSettings? {
+        guard let head = source.bytes(at: 0, count: 4) else { return nil }
+        let b = Array(head)
+        if b[0] == 0xFF, b[1] == 0xD8 {
+            guard let (start, end) = jpegExifRange(source) else { return nil }
+            return cameraSettings(source, start: start, limit: end)
+        }
+        if (b[0] == 0x49 && b[1] == 0x49) || (b[0] == 0x4D && b[1] == 0x4D) {
+            return cameraSettings(source, start: 0, limit: Int.max)
+        }
+        return nil
+    }
+
+    static func cameraSettings(_ source: CameraSubjectBytes, start: Int, limit: Int) -> CameraSettings? {
         guard let order = source.bytes(at: start, count: 2) else { return nil }
         let little: Bool
         switch Array(order) {
@@ -332,11 +366,7 @@ enum CameraSubjectBoxReader {
         default:
             return nil
         }
-        guard let settings = maker.directory(at: settingsOffset),
-              let info = settings[Tag.subjectDetectInfo], info.type == 3, info.count >= 11,
-              let values = maker.integers(info, max: 32), values.count >= 11 else { return nil }
-        let tracking = settings[Tag.trackingMode].flatMap { maker.integers($0, max: 1)?.first }
-        return CameraSubjectRaw(values: values, orientation: orientation, storedWidth: width, storedHeight: height,
-                                trackingMode: tracking)
+        guard let settings = maker.directory(at: settingsOffset) else { return nil }
+        return CameraSettings(maker: maker, settings: settings, orientation: orientation, storedWidth: width, storedHeight: height)
     }
 }

@@ -4,7 +4,7 @@ import ImageIO
 /// Capture metadata needed before analysis (burst grouping and identity).
 struct CullCaptureMetadata: Codable, Hashable, Sendable {
     /// 2: adds `shot` and `makerNoteKeys`; 3: adds `cameraMake`; 4: adds `shot.exposureBias` and
-    /// `shot.exposureProgram` (exposure brackets). Cached entries of other versions are read again.
+    /// `shot.exposureProgram` (exposure brackets) and `shot.omCapture`. Cached entries of other versions are read again.
     static let currentVersion = 4
 
     var version: Int? = CullCaptureMetadata.currentVersion
@@ -35,6 +35,8 @@ struct CullShotInfo: Codable, Hashable, Sendable {
     var exposureBias: Double?
     /// EXIF ExposureProgram (1 = manual, 2 = program, 3 = aperture priority, 4 = shutter priority).
     var exposureProgram: Int?
+    /// OM SYSTEM / Olympus: drive mode and stacked-image record from the MakerNote (`OMCaptureRecordReader`).
+    var omCapture: OMCaptureRecord?
 
     /// Same exposure settings (only the values both frames have are compared; nil when none can be).
     func sameExposure(as other: CullShotInfo) -> Bool? {
@@ -64,7 +66,9 @@ enum CullMetadataReader {
               let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, options) as? [CFString: Any] else {
             return CullCaptureMetadata()
         }
-        return metadata(from: properties)
+        var result = metadata(from: properties)
+        OMCaptureRecordReader.attach(to: &result, url: url)
+        return result
     }
 
     static func metadata(from properties: [CFString: Any]) -> CullCaptureMetadata {
