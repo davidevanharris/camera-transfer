@@ -15,7 +15,7 @@ struct CullFormatBadge: View {
         if let badge = format.badge {
             Text(badge)
                 .font((compact ? Font.caption2 : Font.caption).weight(.heavy))
-                .monospacedDigit()
+                .monospaced()
                 .lineLimit(1)
                 .fixedSize()
                 .padding(.horizontal, compact ? 4 : 6)
@@ -63,14 +63,14 @@ struct CullCameraChips: View {
             HStack(spacing: 4) {
                 if selected { Image(systemName: "checkmark") }
                 Text(title).lineLimit(1)
-                Text(count.formatted()).monospacedDigit().foregroundStyle(selected ? Color.white.opacity(0.85) : .secondary)
+                Text(count.formatted()).monospaced().foregroundStyle(selected ? Color.dsOnAccent.opacity(0.85) : .secondary)
             }
             .font(.subheadline)
             .padding(.horizontal, 12)
             // A 34-point capsule inside a 44-point hit target.
             .frame(minHeight: 34)
             .background(selected ? Color.accentColor : Color(uiColor: .tertiarySystemFill), in: Capsule())
-            .foregroundStyle(selected ? Color.white : Color.primary)
+            .foregroundStyle(selected ? Color.dsOnAccent : Color.primary)
             .frame(minHeight: HitTarget.minimum)
             .contentShape(Rectangle())
         }
@@ -102,6 +102,7 @@ struct CullCameraChooserCard: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(.borderedProminent)
+            .foregroundStyle(Color.dsOnAccent)
         }
         .padding(.vertical, 4)
     }
@@ -237,7 +238,7 @@ struct CullShortcutsSheet: View {
                 } footer: {
                     Text("← and → stay inside the current burst and stop at its first and last frame. Hold ⌘ to see the shortcuts iPadOS lists.")
                 }
-                Section("Marks") {
+                Section(header: Text("Marks").sectionLabel()) {
                     CullMarkLegend()
                 }
             }

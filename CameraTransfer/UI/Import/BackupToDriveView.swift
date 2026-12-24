@@ -92,16 +92,16 @@ struct BackupToDriveView: View {
         if let progress {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Text("Backing up \(min(progress.fileIndex + 1, progress.fileCount)) of \(progress.fileCount)")
-                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .font(.subheadline.weight(.semibold).monospaced())
                 ProgressView(value: Double(progress.bytesDone), total: Double(max(progress.bytesTotal, 1)))
                 Text("\(ImportFormat.bytes(progress.bytesDone)) of \(ImportFormat.bytes(progress.bytesTotal))"
                      + (eta?.speed.map { " \u{00B7} \($0)" } ?? ""))
-                    .font(.footnote.monospacedDigit())
+                    .font(.footnote.monospaced())
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if let line = eta?.overallLine {
                     Text(line)
-                        .font(.footnote.monospacedDigit())
+                        .font(.footnote.monospaced())
                         .foregroundStyle(.secondary)
                 }
             }
@@ -142,13 +142,13 @@ struct BackupToDriveView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         } header: {
-            Text("Manifest")
+            Text("Manifest").sectionLabel()
         } footer: {
             Text("The manifest lists every verified file with its checksum. Check Before Formatting uses it to count copies on this drive.")
         }
         let problems = report.failed + report.conflicts
         if !problems.isEmpty {
-            Section("Not Backed Up (\(problems.count))") {
+            Section(header: Text("Not Backed Up (\(problems.count))").sectionLabel()) {
                 ForEach(Array(problems.prefix(300).enumerated()), id: \.offset) { _, result in
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
                         Text(result.item.relativePath).font(.subheadline).fixedSize(horizontal: false, vertical: true)

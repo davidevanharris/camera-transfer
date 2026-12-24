@@ -287,11 +287,11 @@ struct LearnEvidenceBar: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(evidence.label)
                     Spacer(minLength: Spacing.s)
-                    Text(evidence.detail).monospacedDigit().foregroundStyle(.secondary)
+                    Text(evidence.detail).monospaced().foregroundStyle(.secondary)
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     Text(evidence.label)
-                    Text(evidence.detail).monospacedDigit().foregroundStyle(.secondary)
+                    Text(evidence.detail).monospaced().foregroundStyle(.secondary)
                 }
             }
             .font(.footnote)
@@ -346,7 +346,7 @@ struct LearnBarChart: View {
                         }
                         .frame(height: 8)
                         Text(LearnText.count(value))
-                            .font(.caption.monospacedDigit())
+                            .font(.caption.monospaced())
                             .foregroundStyle(.secondary)
                             .frame(minWidth: 36, alignment: .trailing)
                     }

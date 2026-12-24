@@ -574,7 +574,7 @@ struct BurstReviewView: View {
                 Image(systemName: symbol).foregroundStyle(CullStyle.tint(mark))
             }
             if let rank, rank.suggestion != .pending, rank.suggestion != .failed {
-                Text("#\(rank.sharpnessRank)").monospacedDigit()
+                Text("#\(rank.sharpnessRank)").monospaced()
             }
         }
         .font(.caption)
@@ -665,7 +665,7 @@ struct BurstReviewView: View {
                 Text(factsLine(id: id, burst: burst, rank: rank))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                    .monospaced()
                     .lineLimit(2)
                 frameFlags(id: id, burst: burst, rank: rank, image: image)
                 if showWhy, let caption = model.caption(for: id) {
@@ -889,7 +889,7 @@ struct BurstReviewView: View {
                     HStack(spacing: 2) {
                         if rank.suggestion != .pending, rank.suggestion != .failed {
                             Text("#\(rank.sharpnessRank)")
-                                .font(.caption2.monospacedDigit().bold())
+                                .font(.caption2.monospaced().bold())
                                 .foregroundStyle(.white)
                         }
                         if let symbol = mark.symbol {
@@ -1012,7 +1012,7 @@ struct BurstReviewView: View {
                 .accessibilityLabel("Redo")
             }
             StableMenu(key: optionsMenuKey(burst)) {
-                Section("Burst") {
+                Section(header: Text("Burst").sectionLabel()) {
                     // Accept Suggestions (moved here from under the photo: Keep Best is the quick way through).
                     Button {
                         if let burst = self.burst {
@@ -1072,7 +1072,7 @@ struct BurstReviewView: View {
                     }
                     // Reject Burst is in the actions under the photo (not repeated here). Deleting goes only through Finish and Last Look (design spec v2), never from here.
                 }
-                Section("Focus stack") {
+                Section(header: Text("Focus stack").sectionLabel()) {
                     if burst.stack == nil {
                         Button {
                             if let burst = self.burst { model.setStack(true, for: burst) }
@@ -1096,7 +1096,7 @@ struct BurstReviewView: View {
                     }
                 }
                 if experimentalComposite && burst.count >= 2 && !(model.analyses[burst.bestID]?.faces ?? []).isEmpty {
-                    Section("Experimental") {
+                    Section(header: Text("Experimental").sectionLabel()) {
                         Button {
                             presentAfterMenu { compositeBurst = GroupCompositeTarget(id: burst.id) }
                         } label: {
@@ -1106,17 +1106,17 @@ struct BurstReviewView: View {
                     }
                 }
                 if let current {
-                    Section("This frame") {
+                    Section(header: Text("This frame").sectionLabel()) {
                         blurButton(current)
                     }
                 }
                 if model.sourceKind == .photos, let current {
-                    Section("Apple Photos") {
+                    Section(header: Text("Apple Photos").sectionLabel()) {
                         findInPhotosButtons(current)
                     }
                 }
                 // Full screen is the toolbar button beside this menu (not repeated here).
-                Section("View") {
+                Section(header: Text("View").sectionLabel()) {
                     Toggle(isOn: $headLock) {
                         Label("Lock zoom on the eye / head", systemImage: "scope")
                     }
@@ -1727,7 +1727,7 @@ struct CullFrameDetailsView: View {
         NavigationStack {
             List {
                 if let item = model.item(id) {
-                    Section("Shot") {
+                    Section(header: Text("Shot").sectionLabel()) {
                         row("Name", item.name)
                         if !item.files.isEmpty {
                             row("Files", item.fileNames.joined(separator: ", "))
@@ -1747,7 +1747,7 @@ struct CullFrameDetailsView: View {
                     CullSubjectKindSection(model: model, burst: burst, frameKind: model.analyses[id]?.kind)
                 }
                 if let rank {
-                    Section("Suggestion") {
+                    Section(header: Text("Suggestion").sectionLabel()) {
                         row("Suggestion", rank.suggestion.label)
                         if diagnostics {
                             row("Score in burst", String(format: "%.3f", rank.score))
@@ -1783,14 +1783,14 @@ struct CullFrameDetailsView: View {
                             }
                         }
                     } header: {
-                        Text("Eye")
+                        Text("Eye").sectionLabel()
                     } footer: {
                         Text("Vision recognises eyes only for people (face landmarks) and cats and dogs (body pose). For birds and other animals the app looks for a dark, round spot with a catchlight; anything unclear is \"uncertain\" and does not change the ranking.")
                     }
                     }
                 }
                 if diagnostics, let a = model.analyses[id] {
-                    Section("Focus measures") {
+                    Section(header: Text("Focus measures").sectionLabel()) {
                         row("Subject sharpness (texture-normalised)", String(format: "%.4f", a.subjectSharpness))
                         row("Subject gradient energy", String(format: "%.4f", a.subjectMeanSharpness))
                         row("Subject structure", String(format: "%.4f", a.subjectStructure))
@@ -1801,7 +1801,7 @@ struct CullFrameDetailsView: View {
                         row("Motion anisotropy", String(format: "%.3f", a.motionAnisotropy))
                         row("Noise σ", String(format: "%.4f", a.noiseSigma))
                     }
-                    Section("Subject and exposure") {
+                    Section(header: Text("Subject and exposure").sectionLabel()) {
                         row("Found by", a.subjectMethod.label)
                         row("Subject area", String(format: "%.1f%% of frame", a.subjectArea * 100))
                         row("Cut off by edge", a.subjectTouchesEdge ? "yes" : "no")
@@ -1817,7 +1817,7 @@ struct CullFrameDetailsView: View {
                         row("Analyzed at", "\(a.workingLongEdge) px" + (a.lowConfidence ? " (small preview)" : ""))
                     }
                     if let scene = a.scene {
-                        Section("Whole frame") {
+                        Section(header: Text("Whole frame").sectionLabel()) {
                             row("Horizon tilt", scene.horizonTilt.map { String(format: "%.1f° (%@)", $0, scene.horizonSource == "vision" ? "Vision" : "edges") } ?? "no clear horizon")
                             row("Verticals lean", scene.verticalTilt.map { String(format: "%.1f°", $0) } ?? "not enough vertical lines")
                             if let convergence = scene.verticalConvergence {
@@ -1832,7 +1832,7 @@ struct CullFrameDetailsView: View {
                         }
                     }
                 } else if let failure = model.failures[id] {
-                    Section("Not analyzed") { Text(failure) }
+                    Section(header: Text("Not analyzed").sectionLabel()) { Text(failure) }
                 }
             }
             .navigationTitle("Details")
@@ -1894,7 +1894,7 @@ struct CullSubjectKindSection: View {
                               value: frameKind.labels.prefix(3).map { "\($0.identifier.replacingOccurrences(of: "_", with: " ")) \(CullPercent.of($0.confidence))%" }.joined(separator: ", "))
             }
         } header: {
-            Text("Subject")
+            Text("Subject").sectionLabel()
         } footer: {
             Text("Decides the words and the measures used for this group: eyes and heads only for people and animals; the sharpest area and background blur for plants; horizon, sky and corners for landscapes; straight lines for buildings. Changing it re-ranks the group.")
         }

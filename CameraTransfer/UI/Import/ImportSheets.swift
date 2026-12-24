@@ -32,7 +32,7 @@ struct PhotoAlbumPicker: View {
                     finish(PhotoAlbums.defaultTitle)
                 }
             } header: {
-                Text("Suggested")
+                Text("Suggested").sectionLabel()
             }
             Section {
                 if albums.isEmpty {
@@ -46,7 +46,7 @@ struct PhotoAlbumPicker: View {
                     }
                 }
             } header: {
-                Text("Your albums")
+                Text("Your albums").sectionLabel()
             }
         }
         .navigationTitle("Album")
@@ -121,7 +121,7 @@ struct ImportFilterSheet: View {
                         Text(ImportRejectedWording.footnote(files: model.rejectedEarlierIDs.count))
                     }
                 }
-                Section("Kind") {
+                Section(header: Text("Kind").sectionLabel()) {
                     ForEach(ImportMediaKind.allCases, id: \.self) { kind in
                         Toggle(kind.label, isOn: Binding(
                             get: { model.filter.kinds.contains(kind) },
@@ -141,10 +141,10 @@ struct ImportFilterSheet: View {
                             }))
                     }
                 } header: {
-                    Text("File type")
+                    Text("File type").sectionLabel()
                 }
                 if model.availableCameraModels.count > 1 {
-                    Section("Camera") {
+                    Section(header: Text("Camera").sectionLabel()) {
                         ForEach(model.availableCameraModels, id: \.self) { name in
                             Toggle(name.isEmpty ? "Unknown camera" : name, isOn: Binding(
                                 get: { model.filter.cameraModels.isEmpty || model.filter.cameraModels.contains(name) },
@@ -156,7 +156,7 @@ struct ImportFilterSheet: View {
                         }
                     }
                 }
-                Section("Dates") {
+                Section(header: Text("Dates").sectionLabel()) {
                     Toggle("From", isOn: Binding(get: { model.filter.from != nil },
                                                  set: { model.filter.from = $0 ? (model.items.first?.sortDate ?? Date()) : nil }))
                     if let from = model.filter.from {

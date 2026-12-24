@@ -101,11 +101,19 @@ struct ImportWatchView: View {
 }
 
 enum ImportStyle {
+    /// The app's amber accent (Instrument look); the widget target has no access to the app's palette.
+    static let accent = Color(red: 0xFF / 255, green: 0xB2 / 255, blue: 0x24 / 255)
+    /// Graphite banner behind the Lock Screen view, so the amber readouts read the same as in the app.
+    static let banner = Color(red: 0x0B / 255, green: 0x0C / 255, blue: 0x0E / 255)
+    /// Paused (or suspended by iOS): a neutral grey, so it never reads as the amber of running work.
+    /// About 8:1 on the banner; the pause symbol beside it says the same thing without colour.
+    static let paused = Color(red: 0xA8 / 255, green: 0xAB / 255, blue: 0xB2 / 255)
+
     static func tint(_ context: ActivityViewContext<ImportActivityAttributes>) -> Color {
-        if context.isStale && !context.state.state.isFinal { return .orange }
+        if context.isStale && !context.state.state.isFinal { return paused }
         switch context.state.state {
-        case .running: return .blue
-        case .paused: return .orange
+        case .running: return accent
+        case .paused: return paused
         case .needsYou: return .yellow
         case .done: return .green
         case .stopped: return .gray
@@ -147,7 +155,7 @@ struct ImportTrailingText: View {
     var body: some View {
         let state = context.state
         if state.state == .running && !context.isStale, let percent = state.percentText {
-            Text(percent).monospacedDigit()
+            Text(percent).fontDesign(.monospaced).monospacedDigit()
         } else if context.isStale && !state.state.isFinal {
             Text(ImportActivityAttributes.RunState.paused.label)
         }
@@ -164,6 +172,7 @@ struct ImportCompactTrailing: View {
         // it: it shows how far the work got, or nothing.
         if !state.state.isFinal, let percent = state.percentText {
             Text(percent)
+                .fontDesign(.monospaced)
                 .monospacedDigit()
                 .foregroundStyle(ImportStyle.tint(context))
         }
@@ -230,6 +239,7 @@ struct ImportDetailLine: View {
     private func trailing(now: Date) -> some View {
         if !context.isStale, context.state.showsCountdown(now: now), let end = context.state.estimatedEnd {
             Text(timerInterval: now...end, countsDown: true)
+                .fontDesign(.monospaced)
                 .monospacedDigit()
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: 70, alignment: .trailing)
@@ -237,6 +247,7 @@ struct ImportDetailLine: View {
         } else if context.state.showsCountBesideDetail, let count = context.state.countLine,
                   !ImportStyle.detail(context).contains(count) {
             Text(count)
+                .fontDesign(.monospaced)
                 .monospacedDigit()
                 .lineLimit(1)
                 .foregroundStyle(.secondary)
@@ -268,5 +279,9 @@ struct ImportLockScreenView: View {
             }
         }
         .padding(16)
+        // Dark graphite banner whatever the Lock Screen's appearance (the app is dark only).
+        .environment(\.colorScheme, .dark)
+        .activityBackgroundTint(ImportStyle.banner)
+        .activitySystemActionForegroundColor(.white)
     }
 }

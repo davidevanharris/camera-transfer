@@ -24,7 +24,7 @@ struct NewFavoritesAlbumSheet: View {
                             .submitLabel(.done)
                             .onSubmit { commit() }
                     } header: {
-                        Text("Album Name")
+                        Text("Album Name").sectionLabel()
                     } footer: {
                         Text("Albums need Full Access to Photos. If the album cannot be used, the hearts are kept and Best Photos says so.")
                     }

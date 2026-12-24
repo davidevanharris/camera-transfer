@@ -61,7 +61,7 @@ struct PrivacyOfflinePage: View {
                     .accessibilityElement(children: .combine)
                 }
             } header: {
-                Text("What This App Can Change")
+                Text("What This App Can Change").sectionLabel()
             } footer: {
                 Text("With \"Add to Photos only\", this app can add to Photos but cannot see your library. With full access to Photos, some originals may still be in iCloud and not on this \(AppIdentity.deviceWord).")
             }

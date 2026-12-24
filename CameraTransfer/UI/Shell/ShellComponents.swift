@@ -54,7 +54,7 @@ struct TimeEstimateText: View {
 
     var body: some View {
         Text(estimate.text)
-            .font(.footnote.monospacedDigit())
+            .font(.footnote.monospaced())
             .foregroundStyle(emphasized ? HierarchicalShapeStyle.primary : .secondary)
             .contentTransition(.identity)
     }

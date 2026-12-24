@@ -78,7 +78,7 @@ struct CullSourceReviewView: View {
                 Text(source.reviewTitle).font(.headline)
                 Text(groupIDs.isEmpty ? "" : "Group \(groupIndex + 1) of \(groupIDs.count)")
                     .font(.footnote)
-                    .monospacedDigit()
+                    .monospaced()
                     .foregroundStyle(.secondary)
             }
             Spacer()
@@ -230,6 +230,7 @@ struct CullSourceReviewView: View {
                 .frame(maxWidth: .infinity, minHeight: typeSize.isAccessibilitySize ? 72 : 64)
         }
         .buttonStyle(.borderedProminent)
+        .foregroundStyle(Color.dsOnAccent)
         .tint(tint)
     }
 
@@ -260,7 +261,7 @@ struct CullSourceReviewView: View {
                                 .font(.headline)
                             Text(CullFinishWording.countsLine(kept: totals.kept, rejected: totals.rejected,
                                                               notReviewed: totals.notReviewed))
-                                .monospacedDigit()
+                                .monospaced()
                             Text(CullFinishWording.sourceUntouched)
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)

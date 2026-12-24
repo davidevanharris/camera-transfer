@@ -2,24 +2,29 @@ import XCTest
 import UIKit
 @testable import CameraTransfer
 
-/// Button labels read at 4.5:1 or more on their fill (WCAG AA for text), in light and dark, on every
-/// background a bottom bar or card can sit on.
+/// Button labels read at 4.5:1 or more on their fill (WCAG AA for text) on every background a bottom
+/// bar or card can sit on. The app is dark only (Instrument look), so only the dark appearance is checked.
 final class DSButtonContrastTests: XCTestCase {
-    private let backgrounds: [UIColor] = [.systemBackground, .secondarySystemBackground,
+    private let backgrounds: [UIColor] = [InstrumentPalette.background, InstrumentPalette.surface, InstrumentPalette.inset,
+                                          .systemBackground, .secondarySystemBackground,
                                           .systemGroupedBackground, .secondarySystemGroupedBackground]
+    private let dark = UITraitCollection(userInterfaceStyle: .dark)
 
-    func testTintedButtonLabelReadsOnItsFillInLightAndDark() throws {
+    func testTintedButtonLabelReadsOnItsFill() throws {
         let accent = try XCTUnwrap(UIColor(named: "AccentColor", in: Bundle(for: AppModel.self), compatibleWith: nil))
-        for style in [UIUserInterfaceStyle.light, .dark] {
-            let traits = UITraitCollection(userInterfaceStyle: style)
-            let label = UIColor.dsTintedLabel.resolvedColor(with: traits)
-            for background in backgrounds {
-                let fill = Self.blend(accent.resolvedColor(with: traits), over: background.resolvedColor(with: traits),
-                                      alpha: DSButtonStyle.tintedFillOpacity)
-                let ratio = Self.contrast(label, fill)
-                XCTAssertGreaterThanOrEqual(ratio, 4.5, "Finish (tinted) in \(style == .dark ? "dark" : "light") on \(background): \(ratio)")
-            }
+        let label = UIColor.dsTintedLabel.resolvedColor(with: dark)
+        for background in backgrounds {
+            let fill = Self.blend(accent.resolvedColor(with: dark), over: background.resolvedColor(with: dark),
+                                  alpha: DSButtonStyle.tintedFillOpacity)
+            let ratio = Self.contrast(label, fill)
+            XCTAssertGreaterThanOrEqual(ratio, 4.5, "Finish (tinted) on \(background): \(ratio)")
         }
+    }
+
+    func testPrimaryButtonLabelReadsOnTheAccent() throws {
+        let accent = try XCTUnwrap(UIColor(named: "AccentColor", in: Bundle(for: AppModel.self), compatibleWith: nil))
+        let ratio = Self.contrast(InstrumentPalette.onAccent, accent.resolvedColor(with: dark))
+        XCTAssertGreaterThanOrEqual(ratio, 4.5, "primary button label on amber: \(ratio)")
     }
 
     // MARK: WCAG 2 relative luminance

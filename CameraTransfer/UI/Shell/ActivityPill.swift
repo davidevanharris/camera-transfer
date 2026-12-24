@@ -148,7 +148,7 @@ struct ActivityPill: View {
             Spacer(minLength: 0)
             if let progress = ActivityCenter.overallProgress(items) {
                 Text(progress.formatted(.percent.precision(.fractionLength(0))))
-                    .font(.footnote.monospacedDigit())
+                    .font(.footnote.monospaced())
                     .foregroundStyle(.secondary)
             }
             Image(systemName: items.count == 1 ? "chevron.right" : "chevron.up")
@@ -179,8 +179,8 @@ struct ActivityPill: View {
                 .accessibilityHidden(true)
         } else {
             Text("\(items.count)")
-                .font(.footnote.weight(.bold).monospacedDigit())
-                .foregroundStyle(.white)
+                .font(.footnote.weight(.bold).monospaced())
+                .foregroundStyle(Color.dsOnAccent)
                 .frame(width: 24, height: 24)
                 .background(Color.accentColor, in: Circle())
                 .accessibilityHidden(true)

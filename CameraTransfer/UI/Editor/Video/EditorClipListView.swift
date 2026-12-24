@@ -69,7 +69,7 @@ struct EditorClipListView: View {
                         Text("\(index + 1). \(clip.displayName)")
                             .font(.body.weight(selected ? .semibold : .regular))
                         Text("\(clip.kind.label) · \(EditorTimeText.duration(range.duration)) · at \(EditorTimeText.clock(range.start))")
-                            .font(.subheadline.monospacedDigit())
+                            .font(.subheadline.monospaced())
                             .foregroundStyle(.secondary)
                         if !clip.note.isEmpty {
                             Text("“\(clip.note)”").font(.footnote).foregroundStyle(.secondary)
@@ -130,7 +130,7 @@ struct EditorClipListView: View {
                 Label(title, systemImage: symbol)
                 Spacer()
                 Text("\(EditorTimeText.clock(range.start)) · \(EditorTimeText.duration(range.duration))")
-                    .font(.subheadline.monospacedDigit())
+                    .font(.subheadline.monospaced())
                     .foregroundStyle(.secondary)
             }
         }

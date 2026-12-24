@@ -142,7 +142,7 @@ struct BatteryReadout: View {
                         .fixedSize()
                         .foregroundStyle(status.isStale ? Color.secondary : Color.primary)
                 }
-                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .font(.subheadline.weight(.semibold).monospaced())
                 if status.isStale {
                     Text(BatteryAge.text(since: reading.date, now: now))
                         .font(.caption2)
@@ -155,7 +155,7 @@ struct BatteryReadout: View {
                 Image(systemName: "battery.0percent")
                 Text("—")
             }
-            .font(.subheadline.monospacedDigit())
+            .font(.subheadline.monospaced())
             .foregroundStyle(.tertiary)
         }
     }
@@ -173,7 +173,7 @@ struct BatteryReadout: View {
                         .foregroundStyle(status.isStale ? Color.secondary : Color.primary)
                 }
                 // The same size as the Cameras list row: the battery is a status, not a headline.
-                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .font(.subheadline.weight(.semibold).monospaced())
                 Text(status.isStale
                      ? "Last read \(BatteryAge.text(since: reading.date, now: now))"
                      : "\(reading.source.shortLabel.capitalizedFirst) · \(BatteryAge.text(since: reading.date, now: now))")
@@ -186,7 +186,7 @@ struct BatteryReadout: View {
                     Image(systemName: "battery.0percent")
                     Text("—")
                 }
-                .font(.subheadline.monospacedDigit())
+                .font(.subheadline.monospaced())
                 .foregroundStyle(.tertiary)
                 Text(shortPlaceholder(status))
                     .font(.caption)

@@ -6,6 +6,7 @@ struct CameraTransferApp: App {
     @UIApplicationDelegateAdaptor(ShellAppDelegate.self) private var shellDelegate
 
     init() {
+        InstrumentTheme.applyUIKitAppearance()
         // Lock Screen activities no live work drives are removed now and each time the app returns.
         LiveActivityHub.reconcileAtLaunchAndForeground()
         // What happened to the last long job, in the import log (ended by iOS, crashed, or fine).
@@ -38,11 +39,16 @@ struct CameraTransferApp: App {
 
     var body: some Scene {
         WindowGroup {
-            if let screen = SampleMode.screen {
-                SampleScreenHost(screen: screen)
-            } else {
-                RootView()
+            Group {
+                if let screen = SampleMode.screen {
+                    SampleScreenHost(screen: screen)
+                } else {
+                    RootView()
+                }
             }
+            // Instrument look: dark only, one amber accent, whatever the system appearance.
+            .preferredColorScheme(InstrumentTheme.colorScheme)
+            .tint(Color.dsAccent)
         }
         .commands { ShellCommands() }
     }

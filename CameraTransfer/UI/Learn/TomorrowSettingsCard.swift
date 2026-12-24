@@ -196,7 +196,7 @@ enum TomorrowSettingsSamples {
 
 #Preview("Tomorrow's settings") {
     List {
-        Section("Result") {
+        Section(header: Text("Result").sectionLabel()) {
             TomorrowSettingsCard(card: TomorrowSettings.card(TomorrowSettingsSamples.finding()), open: { _ in }, dismiss: {})
         }
     }

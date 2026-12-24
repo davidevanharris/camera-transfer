@@ -234,6 +234,7 @@ struct GroupCompositeView: View {
                     Text("Save as new photo").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.borderedProminent)
+                .foregroundStyle(Color.dsOnAccent)
             }
         }
     }

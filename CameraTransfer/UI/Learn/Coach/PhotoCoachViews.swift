@@ -112,7 +112,7 @@ struct PhotoCoachCard: View {
                 } else {
                     CoachSection(title: PhotoCoachWording.doneWell, items: advice.doneWell, symbol: "checkmark.circle", tint: .green)
                     CoachSection(title: PhotoCoachWording.changeNext, items: advice.changeNext, symbol: "arrow.up.forward.circle", tint: .orange)
-                    CoachSection(title: PhotoCoachWording.edit, items: advice.edit.map { [$0] } ?? [], symbol: "slider.horizontal.3", tint: .blue)
+                    CoachSection(title: PhotoCoachWording.edit, items: advice.edit.map { [$0] } ?? [], symbol: "slider.horizontal.3", tint: .dsAccent)
                 }
                 CoachAuthorshipLabel(authorship: advice.authorship)
             } else if working {
@@ -241,7 +241,7 @@ struct LearnPhotographyReviewView: View {
             Text(review.basis).font(.subheadline).foregroundStyle(.secondary)
             card(CoachSection(title: PhotoCoachWording.strengths, items: review.strengths, symbol: "star.circle", tint: .green))
             card(CoachSection(title: PhotoCoachWording.habits, items: review.habits, symbol: "arrow.triangle.2.circlepath", tint: .orange))
-            card(CoachSection(title: PhotoCoachWording.plan, items: review.practicePlan, symbol: "figure.walk", tint: .blue))
+            card(CoachSection(title: PhotoCoachWording.plan, items: review.practicePlan, symbol: "figure.walk", tint: .dsAccent))
             CoachAuthorshipLabel(authorship: review.authorship)
             Button(PhotoCoachWording.writeAgain) { attempt += 1 }
                 .buttonStyle(.bordered)

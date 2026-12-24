@@ -374,6 +374,7 @@ struct VideoEditorWorkspace: View {
                 .frame(minHeight: 36)
         }
         .buttonStyle(.borderedProminent)
+        .foregroundStyle(Color.dsOnAccent)
         .disabled(model.project.clips.isEmpty)
         // Like the system's bar buttons: the word stays on one line at every text size.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -503,7 +504,7 @@ struct VideoEditorWorkspace: View {
         HStack(spacing: Spacing.m) {
             Image(systemName: "record.circle").foregroundStyle(Color.dsDanger).font(.title2)
             VStack(alignment: .leading) {
-                Text("Recording \(EditorTimeText.clock(EditorTime(seconds: model.recorder.elapsed)))").font(.headline.monospacedDigit())
+                Text("Recording \(EditorTimeText.clock(EditorTime(seconds: model.recorder.elapsed)))").font(.headline.monospaced())
                 ProgressView(value: model.recorder.level).tint(.green).frame(maxWidth: 160)
                     .accessibilityLabel("Input level")
             }
@@ -514,6 +515,7 @@ struct VideoEditorWorkspace: View {
                 Text("Stop").font(.headline).frame(minWidth: 80, minHeight: 44)
             }
             .buttonStyle(.borderedProminent)
+            .foregroundStyle(Color.dsOnAccent)
         }
         .foregroundStyle(.white)
         .padding(Spacing.m)

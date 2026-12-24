@@ -33,7 +33,7 @@ struct CardRenameView: View {
             }
             let suggestions = model.cardNameSuggestions(for: sourceID)
             if !suggestions.isEmpty {
-                Section("Suggestions") {
+                Section(header: Text("Suggestions").sectionLabel()) {
                     ForEach(suggestions, id: \.nickname) { suggestion in
                         Button {
                             name = suggestion.nickname

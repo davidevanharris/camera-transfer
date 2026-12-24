@@ -186,7 +186,7 @@ struct StoryHomeView: View {
     // MARK: Sections
 
     private func inProgress(_ model: StoryEditorModel) -> some View {
-        Section("In Progress") {
+        Section(header: Text("In Progress").sectionLabel()) {
             Button {
                 if model.phase == .ready { showEditor = true } else { showProgress = true }
             } label: {
@@ -246,7 +246,7 @@ struct StoryHomeView: View {
                 }
             }
         } header: {
-            Text("Suggested Stories")
+            Text("Suggested Stories").sectionLabel()
         }
     }
 
@@ -305,7 +305,7 @@ struct StoryHomeView: View {
                 Label("Stored in This App", systemImage: "folder")
             }
         } header: {
-            Text("Or Choose Videos")
+            Text("Or Choose Videos").sectionLabel()
         } footer: {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 if let message { Text(message) }
@@ -483,7 +483,7 @@ struct StoryTranscribingView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             // Capped so its longest word ("Transcribing") fits a small iPhone's width: never hyphenated.
-            Text(title).font(.title2.bold()).monospacedDigit()
+            Text(title).font(.title2.bold()).monospaced()
                 .fixedSize(horizontal: false, vertical: true)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             if model.phase == .transcribing || model.phase == .paused {
@@ -493,7 +493,7 @@ struct StoryTranscribingView: View {
                     Spacer()
                     if model.phase == .transcribing, let left = model.remainingText { Text(left) }
                 }
-                .font(.footnote.monospacedDigit())
+                .font(.footnote.monospaced())
                 .foregroundStyle(.secondary)
             } else if model.phase == .making {
                 ProgressView()
@@ -557,9 +557,9 @@ struct StoryTranscribingView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text([item.date.map { $0.formatted(date: .omitted, time: .shortened) }, item.duration > 0 ? StoryText.clock(item.duration) : nil]
                         .compactMap { $0 }.joined(separator: " \u{00B7} "))
-                    .font(.headline.monospacedDigit())
+                    .font(.headline.monospaced())
                 if let detail = detail(item) {
-                    Text(detail).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                    Text(detail).font(.subheadline.monospaced()).foregroundStyle(.secondary)
                 }
             }
             Spacer()

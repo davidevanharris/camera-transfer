@@ -43,7 +43,7 @@ struct PhotoAccessSettingsSection: View {
             Toggle("Download iCloud Originals for RAW Pairing and Editing", isOn: $allowICloud)
             PhotoSafetyLink()
         } header: {
-            Text("Library access")
+            Text("Library access").sectionLabel()
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Add to Photos only: this app can add photos but can't see your library. Full access to Photos: imports can go into an album, and photos you already have are recognized. Nothing leaves this device.")
@@ -74,7 +74,7 @@ struct PhotoAccessSettingsSection: View {
             DestinationLine(prefix: "New items go to", text: ImportDestinationSummary.current(ImportOptions()))
             AlbumChoiceRows(importer: importer, showPicker: $showAlbumPicker)
         } header: {
-            Text("Album")
+            Text("Album").sectionLabel()
         } footer: {
             Text("Used for everything this app adds to Photos.")
         }
@@ -96,7 +96,7 @@ struct PhotoAccessSettingsSection: View {
                     Button("Check again now") { importer.updateLibraryIndex() }
                 }
             } header: {
-                Text("\u{201C}Already in Photos\u{201D}")
+                Text("\u{201C}Already in Photos\u{201D}").sectionLabel()
             } footer: {
                 Text("A list of your library's file names and dates, kept on this device. A card is checked against the Photos items from its own dates, so imports never wait for this list.")
             }
@@ -150,13 +150,13 @@ struct PrivacyView: View {
                            detail: "Transferred files stay in this app's own folder (\(AppIdentity.filesPath())). Deleting the app deletes them.")
                 PrivacyRow(icon: "location.slash", title: "Location", detail: "Not used.")
             } header: {
-                Text("What each permission is for")
+                Text("What each permission is for").sectionLabel()
             }
             Section {
                 Text("Settings › Privacy & Security › App Privacy Report should list no website or domain for this app. You can also turn off Cellular Data for it in Settings › Cellular.")
                     .font(.subheadline)
             } header: {
-                Text("Check it yourself")
+                Text("Check it yourself").sectionLabel()
             }
         }
         .navigationTitle("Privacy")

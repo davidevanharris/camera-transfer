@@ -31,7 +31,7 @@ struct CullFinishUndoSection: View {
                     row(record, minutes: max(1, record.minutesLeft(now: context.date)))
                 }
             } header: {
-                Text("Undo")
+                Text("Undo").sectionLabel()
             }
             .task(id: record.appliedAt) {
                 // Gone when the time is up.

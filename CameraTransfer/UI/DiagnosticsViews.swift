@@ -235,7 +235,7 @@ struct CameraQRDiagnosticsSection: View {
                 Text("No code scanned yet.").foregroundStyle(.secondary)
             }
         } header: {
-            Text("Last scanned QR code")
+            Text("Last scanned QR code").sectionLabel()
         } footer: {
             Text("The code may contain a password or pairing secret for your own camera. Share it only with people you trust.")
         }
@@ -329,7 +329,7 @@ struct DiagnosticsScreen: View {
                 }
                 CullLogSettingsLink()
             } header: {
-                Text("Logs")
+                Text("Logs").sectionLabel()
             } footer: {
                 Text("Logs stay on this device until you share them yourself.")
             }
@@ -339,7 +339,7 @@ struct DiagnosticsScreen: View {
                     Text(line).font(.caption2.monospaced()).foregroundStyle(.secondary)
                 }
             } header: {
-                Text("Network")
+                Text("Network").sectionLabel()
             } footer: {
                 Text("The app refuses any connection that isn't to a local address. Each refusal is listed here.")
             }
@@ -358,7 +358,7 @@ struct DiagnosticsScreen: View {
             } footer: {
                 Text("Change these only for testing; the cameras use fixed addresses on their own Wi-Fi.")
             }
-            Section("This device") {
+            Section(header: Text("This device").sectionLabel()) {
                 Text(DiagnosticsInfo.header.components(separatedBy: "\n").prefix(2).joined(separator: "\n"))
                     .font(.caption.monospaced()).textSelection(.enabled)
             }

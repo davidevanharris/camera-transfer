@@ -116,7 +116,7 @@ struct AdjustCaptureTimeView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Text("Choose how far to shift them.").font(.body)
                 }
-                Section("Shift") {
+                Section(header: Text("Shift").sectionLabel()) {
                     Stepper(value: $hours, in: -23...23) {
                         LabeledContent("Hours", value: hours > 0 ? "+\(hours)" : "\(hours)")
                     }
@@ -128,7 +128,7 @@ struct AdjustCaptureTimeView: View {
                     if let newest { previewRow("Newest Photo", newest) }
                     if let oldest, oldest.localIdentifier != newest?.localIdentifier { previewRow("Oldest Photo", oldest) }
                 } header: {
-                    Text("Preview")
+                    Text("Preview").sectionLabel()
                 } footer: {
                     Text(CaptureTimeShift.footer(photos: assetIdentifiers.count, card: cardName))
                 }
@@ -187,7 +187,7 @@ struct AdjustCaptureTimeView: View {
                 .font(.headline)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .foregroundStyle(enabled ? Color.white : Color.secondary)
+                .foregroundStyle(enabled ? Color.dsOnAccent : Color.secondary)
                 .frame(maxWidth: .infinity, minHeight: 54)
                 .padding(.horizontal, 20)
                 .background(enabled ? Color.accentColor : Color.dsFill, in: Capsule())
@@ -434,7 +434,7 @@ struct MatchLocationsView: View {
                 .font(.headline)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .foregroundStyle(enabled ? Color.white : Color.secondary)
+                .foregroundStyle(enabled ? Color.dsOnAccent : Color.secondary)
                 .frame(maxWidth: .infinity, minHeight: 54)
                 .padding(.horizontal, 20)
                 .background(enabled ? Color.accentColor : Color.dsFill, in: Capsule())

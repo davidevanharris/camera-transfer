@@ -295,7 +295,7 @@ struct LTScopeSection: View {
                 DatePicker("To", selection: $to, displayedComponents: .date)
             }
         } header: {
-            Text("Photos to Check")
+            Text("Photos to Check").sectionLabel()
         } footer: {
             Text(footer)
         }

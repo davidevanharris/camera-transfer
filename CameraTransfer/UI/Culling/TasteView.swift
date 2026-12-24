@@ -157,7 +157,7 @@ struct TasteView: View {
                     resetTarget = .kind(kind)
                 }
             } header: {
-                Text(TasteText.kindPlural(kind).capitalized)
+                Text(TasteText.kindPlural(kind).capitalized).sectionLabel()
             } footer: {
                 Text("Learned values change the order of frames the app already suggests keeping, by at most about a 15% sharpness difference; they never reject anything and never change your own decisions.")
             }

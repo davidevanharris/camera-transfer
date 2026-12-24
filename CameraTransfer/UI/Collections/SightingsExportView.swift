@@ -28,7 +28,7 @@ struct SightingsExportView: View {
                     .pickerStyle(.inline)
                     .labelsHidden()
                 } header: {
-                    Text("Format")
+                    Text("Format").sectionLabel()
                 } footer: {
                     Text(format == .eBird
                          ? "One row per species per day, as eBird's Record Format upload expects. eBird takes birds only."
@@ -38,7 +38,7 @@ struct SightingsExportView: View {
                     Section {
                         TextField(SightingsExport.defaultLocationName, text: $locationName)
                     } header: {
-                        Text("Location Name")
+                        Text("Location Name").sectionLabel()
                     } footer: {
                         Text("eBird needs a name for the location. You choose the place on eBird's map when you upload.")
                     }

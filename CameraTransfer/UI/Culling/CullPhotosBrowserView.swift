@@ -29,30 +29,30 @@ struct CullPhotosBrowserView: View {
             } footer: {
                 Text("Analysis uses this device only. Photos whose originals are only in iCloud are judged from a smaller local copy (marked lower confidence) or skipped.")
             }
-            Section("Recent") {
+            Section(header: Text("Recent").sectionLabel()) {
                 ForEach(recentSizes, id: \.self) { size in
                     scopeButton(.recent(count: size), count: nil)
                 }
             }
-            Section("By day") {
+            Section(header: Text("By day").sectionLabel()) {
                 ForEach(days, id: \.self) { day in
                     scopeButton(.day(day), count: dayCounts[day])
                 }
             }
             if !sessions.isEmpty {
-                Section("Added by this app") {
+                Section(header: Text("Added by this app").sectionLabel()) {
                     ForEach(sessions.prefix(20), id: \.day) { session in
                         scopeButton(.assets(session.identifiers, title: "Added " + session.day.formatted(date: .abbreviated, time: .omitted)),
                                     count: sessionCounts[session.day])
                     }
                 }
             }
-            Section("Date range") {
+            Section(header: Text("Date range").sectionLabel()) {
                 DatePicker("From", selection: $rangeStart, displayedComponents: .date)
                 DatePicker("To", selection: $rangeEnd, displayedComponents: .date)
                 scopeButton(rangeScope, count: rangeCount)
             }
-            Section("Albums") {
+            Section(header: Text("Albums").sectionLabel()) {
                 if albums.isEmpty {
                     Text("No albums.").foregroundStyle(.secondary)
                 }
@@ -93,7 +93,7 @@ struct CullPhotosBrowserView: View {
                 Text(scope.title)
                 Spacer()
                 if let count {
-                    Text("\(count)").foregroundStyle(.secondary).monospacedDigit()
+                    Text("\(count)").foregroundStyle(.secondary).monospaced()
                 }
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
             }

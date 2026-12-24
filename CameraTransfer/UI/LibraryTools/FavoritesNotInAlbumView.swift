@@ -436,14 +436,14 @@ struct FavAlbumPicker: View {
                     Section {
                         ForEach(shared) { row($0) }
                     } header: {
-                        Text("Shared Albums")
+                        Text("Shared Albums").sectionLabel()
                     }
                 }
                 if !own.isEmpty {
                     Section {
                         ForEach(own) { row($0) }
                     } header: {
-                        Text("Your Albums")
+                        Text("Your Albums").sectionLabel()
                     }
                 }
             }

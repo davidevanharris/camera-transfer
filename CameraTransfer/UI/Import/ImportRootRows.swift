@@ -38,18 +38,18 @@ struct ImportProgressRow: View {
                     if typeSize.isAccessibilitySize {
                         VStack(alignment: .leading, spacing: Spacing.xxs) {
                             status
-                            Text(row.detail).foregroundStyle(secondary).monospacedDigit()
+                            Text(row.detail).foregroundStyle(secondary).monospaced()
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     } else {
                         ViewThatFits(in: .horizontal) {
                             HStack(spacing: Spacing.xs) {
                                 status
-                                Text("\u{00B7} \(row.detail)").foregroundStyle(secondary).monospacedDigit().lineLimit(1)
+                                Text("\u{00B7} \(row.detail)").foregroundStyle(secondary).monospaced().lineLimit(1)
                             }
                             VStack(alignment: .leading, spacing: Spacing.xxs) {
                                 status
-                                Text(row.detail).foregroundStyle(secondary).monospacedDigit()
+                                Text(row.detail).foregroundStyle(secondary).monospaced()
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }
@@ -95,7 +95,7 @@ struct ImportRecentRow: View {
                 Text(ImportCountWording.photos(entry.imported) + " added")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                    .monospaced()
                     .fixedSize(horizontal: false, vertical: true)
                 // What to do, in words, when the row's status asks for the person.
                 if let step = ImportRecentWording.nextStep(remaining: entry.remaining, notImported: entry.notImported,
@@ -162,7 +162,7 @@ struct ImportRecentStrip: View {
                         if index == shown.count - 1, more > 0 {
                             ZStack {
                                 Color.black.opacity(0.55)
-                                Text("+\(more.formatted())").font(.headline).monospacedDigit().foregroundStyle(.white)
+                                Text("+\(more.formatted())").font(.headline).monospaced().foregroundStyle(.white)
                             }
                         }
                     }

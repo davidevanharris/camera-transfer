@@ -71,7 +71,7 @@ struct CameraGuideSetupFlowView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text(flow.isComplete ? CameraGuideWording.finished : flow.progressText)
                 .font(.headline)
-                .monospacedDigit()
+                .monospaced()
             ProgressView(value: flow.progress)
                 .accessibilityLabel(flow.progressText)
             Text("Set each one on the camera, then tap \(CameraGuideWording.doneNext).")
@@ -107,7 +107,7 @@ struct CameraGuideSetupFlowView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 ForEach(Array(saveSteps.enumerated()), id: \.offset) { index, text in
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-                        Text("\(index + 1).").font(.body.weight(.semibold)).monospacedDigit()
+                        Text("\(index + 1).").font(.body.weight(.semibold)).monospaced()
                         Text(text).font(.body).fixedSize(horizontal: false, vertical: true)
                     }
                 }

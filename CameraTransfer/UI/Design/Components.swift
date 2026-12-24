@@ -12,6 +12,7 @@ extension View {
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.dsSurface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(Color.dsSeparator, lineWidth: 0.5))
     }
 
     /// Floating bar background: Liquid Glass on iOS 26 and later, a material before, and a solid
@@ -36,8 +37,8 @@ struct FloatingBarBackground: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         if reduceTransparency || contrast == .increased {
             content
-                .background(Color(uiColor: .secondarySystemBackground), in: shape)
-                .overlay(shape.strokeBorder(Color(uiColor: .separator), lineWidth: 1))
+                .background(Color.dsSurface, in: shape)
+                .overlay(shape.strokeBorder(Color.dsSeparator, lineWidth: 1))
         } else {
             translucent(content, shape: shape)
         }
@@ -48,11 +49,12 @@ struct FloatingBarBackground: ViewModifier {
         if #available(iOS 26.0, *) {
             // A light backdrop under the glass keeps text legible over bright, colourful photos.
             content
-                .background(Color(uiColor: .systemBackground).opacity(0.55), in: shape)
+                .background(Color.dsSurface.opacity(0.7), in: shape)
                 .glassEffect(.regular, in: shape)
         } else {
             content
                 .background(.regularMaterial, in: shape)
+                .overlay(shape.strokeBorder(Color.dsSeparator, lineWidth: 0.5))
                 .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
         }
     }
@@ -84,17 +86,25 @@ struct IconTile: View {
     let symbol: String
     var tint: Color = .accentColor
     var size: CGFloat = 44
-    /// Solid fill with a white symbol (settings rows) instead of a soft tint.
+    /// Graphite tile with the symbol in `tint` (settings rows) instead of a soft tint.
     var solid = false
 
     var body: some View {
-        RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
-            .fill(solid ? AnyShapeStyle(tint.gradient) : AnyShapeStyle(tint.opacity(0.15)))
+        // Instrument look: a graphite tile with a hairline edge and the symbol in the row's colour
+        // (solid tiles), or a faint tint of it (soft tiles). Corners are a little tighter than stock iOS.
+        RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
+            .fill(solid ? AnyShapeStyle(Color.dsFill) : AnyShapeStyle(tint.opacity(0.15)))
+            .overlay {
+                if solid {
+                    RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
+                        .strokeBorder(Color.dsSeparator, lineWidth: 0.5)
+                }
+            }
             .frame(width: size, height: size)
             .overlay {
                 Image(systemName: symbol)
                     .font(.system(size: size * 0.45, weight: .semibold))
-                    .foregroundStyle(solid ? Color.white : tint)
+                    .foregroundStyle(tint)
             }
             .accessibilityHidden(true)
     }
@@ -122,7 +132,7 @@ struct StatusPill: View {
         .labelStyle(.titleAndIcon)
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
-        .background(tone == .neutral ? Color.dsFill : tone.color.opacity(0.14), in: Capsule())
+        .background(tone == .neutral ? Color.dsFill : tone.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }
@@ -189,7 +199,7 @@ extension CardHeader where Trailing == EmptyView {
 
 // MARK: - Buttons
 
-/// Full-width (or hugging) capsule button. `.primary` is the one tinted action of a view;
+/// Full-width (or hugging) instrument button (rounded rectangle). `.primary` is the one tinted action of a view;
 /// `.secondary` is neutral; `.tinted` is the accent on a light accent fill (a second action that still
 /// reads as tappable beside the primary); `.destructive` is red text on the neutral fill.
 struct DSButtonStyle: ButtonStyle {
@@ -219,8 +229,8 @@ struct DSButtonStyle: ButtonStyle {
             .padding(.horizontal, labelPadding ?? (compact ? Spacing.l : Spacing.xl))
             .padding(.vertical, compact ? Spacing.s : Spacing.m)
             .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: minHeight ?? (compact ? HitTarget.minimum : 50))
-            .background(background, in: Capsule())
-            .contentShape(Capsule())
+            .background(background, in: RoundedRectangle(cornerRadius: Radius.button, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.button, style: .continuous))
             .opacity(configuration.isPressed ? 0.75 : 1)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
@@ -229,7 +239,7 @@ struct DSButtonStyle: ButtonStyle {
     private var foreground: Color {
         guard isEnabled else { return Color(uiColor: .tertiaryLabel) }
         switch kind {
-        case .primary: return .white
+        case .primary: return .dsOnAccent
         case .secondary: return .primary
         case .tinted: return .dsTintedLabel
         case .destructive: return .dsDanger
@@ -239,8 +249,8 @@ struct DSButtonStyle: ButtonStyle {
     private var background: Color {
         guard isEnabled else { return .dsFill }
         switch kind {
-        case .primary: return .accentColor
-        case .tinted: return Color.accentColor.opacity(Self.tintedFillOpacity)
+        case .primary: return .dsAccent
+        case .tinted: return Color.dsAccent.opacity(Self.tintedFillOpacity)
         case .secondary, .destructive: return .dsFill
         }
     }
@@ -348,7 +358,7 @@ struct ProgressRow: View {
             }
             if let detail {
                 Text(detail)
-                    .font(.footnote.monospacedDigit())
+                    .font(.footnote.monospaced())
                     .foregroundStyle(.secondary)
                     .lineLimit(3)
                     .truncationMode(.middle)
@@ -361,7 +371,7 @@ struct ProgressRow: View {
     private var titleText: some View {
         Text(title)
             .font(.subheadline.weight(.semibold))
-            .monospacedDigit()
+            .monospaced()
     }
 
     @ViewBuilder
@@ -517,7 +527,7 @@ struct StepList: View {
             ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
                     Text("\(index + 1)")
-                        .font(.footnote.weight(.bold).monospacedDigit())
+                        .font(.footnote.weight(.bold).monospaced())
                         .foregroundStyle(Color.accentColor)
                         .frame(minWidth: 24, minHeight: 24)
                         .background(Color.accentColor.opacity(0.14), in: Circle())
@@ -582,11 +592,11 @@ struct FactRow: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(title).foregroundStyle(.secondary)
                 Spacer(minLength: Spacing.m)
-                Text(value).monospacedDigit().multilineTextAlignment(.trailing)
+                Text(value).monospaced().multilineTextAlignment(.trailing)
             }
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(title).foregroundStyle(.secondary)
-                Text(value).monospacedDigit()
+                Text(value).monospaced()
             }
         }
         .font(.subheadline)
