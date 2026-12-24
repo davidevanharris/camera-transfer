@@ -132,12 +132,23 @@ final class SpeciesIdentifier: @unchecked Sendable {
 
     /// Every model call runs here, one at a time, whichever screen asked (Cull, Wildlife Log, Best Photos ...).
     private let queue = DispatchQueue(label: "species.model", qos: .utility, autoreleaseFrequency: .workItem)
+    /// The model lock: held for a whole preparation (seconds) and for each identification. Never taken on the
+    /// main thread; everything the main thread asks for is behind `stateLock`.
     private let lock = NSLock()
-    private var model: MLModel?
+    /// Guards the pass bookkeeping, the status lines and the observers. Held only for a few instructions and
+    /// never while waiting for `lock`, so the main thread never waits for a model load. Order: `lock`, then
+    /// `stateLock`.
+    private let stateLock = NSLock()
+    private var model: MLModel? {
+        didSet { stateLock.withLock { loadedStorage = model != nil } }
+    }
+    private var loadedStorage = false
     private var animals: SpeciesIndex?
     private var plants: SpeciesIndex?
     /// Set when preparing or loading failed; cleared at the start of the next pass (`prepare`), so it is tried once more.
     private var loadFailed = false
+    /// Tests: replaces the unpack, compile and load step (run with the model lock held, as the real one is).
+    private let loadOverride: ((() -> Bool) -> String?)?
     private var failureStorage: String?
     private var computeUnitsStorage: String?
     private var loadSecondsStorage: Double?
@@ -149,10 +160,15 @@ final class SpeciesIdentifier: @unchecked Sendable {
     private var pressureSource: DispatchSourceMemoryPressure?
 
     /// Why the model is not usable, in plain words, or nil.
-    var failure: String? { lock.withLock { failureStorage } }
-    var computeUnits: String? { lock.withLock { computeUnitsStorage } }
+    var failure: String? { stateLock.withLock { failureStorage } }
+    var computeUnits: String? { stateLock.withLock { computeUnitsStorage } }
     /// Seconds the last load took (unpack and compile included the first time).
-    var loadSeconds: Double? { lock.withLock { loadSecondsStorage } }
+    var loadSeconds: Double? { stateLock.withLock { loadSecondsStorage } }
+
+    init() { loadOverride = nil }
+
+    /// Tests: `load` stands in for preparing and loading the model.
+    init(loadOverride: @escaping (() -> Bool) -> String?) { self.loadOverride = loadOverride }
 
     private func url(_ file: String) -> URL? {
         let name = (file as NSString).deletingPathExtension
@@ -181,9 +197,10 @@ final class SpeciesIdentifier: @unchecked Sendable {
         return index.isConsistent ? index : nil
     }
 
+    /// Called with the model lock held.
     private func fail(_ line: String) {
         loadFailed = true
-        failureStorage = line
+        stateLock.withLock { failureStorage = line }
     }
 
     /// The label lists (kept after `unload`: memory-mapped matrices and the parsed names). Called with the lock held.
@@ -221,15 +238,19 @@ final class SpeciesIdentifier: @unchecked Sendable {
         defer { lock.unlock() }
         if model != nil { return nil }
         loadFailed = false
-        failureStorage = nil
+        stateLock.withLock { failureStorage = nil }
+        if let loadOverride {
+            listen()
+            return loadOverride(isCancelled)
+        }
         let started = Date()
         guard let packURL = url("species_model.pack") else {
             fail(SpeciesSettings.modelMissingLine)
-            return failureStorage
+            return failure
         }
-        guard listsLocked() else { return failureStorage }
+        guard listsLocked() else { return failure }
         if isCancelled() { return "cancelled" }
-        listenLocked()
+        listen()
         for attempt in 0..<2 {
             let compiled: URL
             do {
@@ -238,23 +259,26 @@ final class SpeciesIdentifier: @unchecked Sendable {
                 return "cancelled"
             } catch SpeciesModelStore.PrepareError.notEnoughSpace {
                 fail(Self.noSpaceLine)
-                return failureStorage
+                return failure
             } catch {
                 fail("The species model could not be prepared.")
-                return failureStorage
+                return failure
             }
             if isCancelled() { return "cancelled" }
             if let loaded = loadModelLocked(compiled) {
                 model = loaded
-                computeUnitsStorage = "Neural Engine and CPU"
-                loadSecondsStorage = Date().timeIntervalSince(started)
+                let seconds = Date().timeIntervalSince(started)
+                stateLock.withLock {
+                    computeUnitsStorage = "Neural Engine and CPU"
+                    loadSecondsStorage = seconds
+                }
                 return nil
             }
             // A cached compiled copy that will not load: remove it and prepare once more.
             if attempt == 0 { try? FileManager.default.removeItem(at: compiled.deletingLastPathComponent()) }
         }
         fail(Self.unavailableLine)
-        return failureStorage
+        return failure
     }
 
     /// `prepare` on the species queue; cancelling the task stops it between steps.
@@ -271,8 +295,8 @@ final class SpeciesIdentifier: @unchecked Sendable {
         }
     }
 
-    /// Whether the model is in memory now.
-    var isLoaded: Bool { lock.withLock { model != nil } }
+    /// Whether the model is in memory now (never waits for a load in progress).
+    var isLoaded: Bool { stateLock.withLock { loadedStorage } }
 
     /// Lets the model go (about 300 MB to 1 GB); the label lists stay. The next pass prepares it again (only loading:
     /// the compiled copy is kept). Waits for an identification in progress (the same lock): call it off the main
@@ -290,12 +314,12 @@ final class SpeciesIdentifier: @unchecked Sendable {
 
     /// A species pass starts (any screen). Pair with `endPass`.
     func beginPass() {
-        lock.withLock { activePasses += 1 }
+        stateLock.withLock { activePasses += 1 }
     }
 
     /// A species pass ended: when no other pass runs, the model is let go.
     func endPass() {
-        let idle = lock.withLock { () -> Bool in
+        let idle = stateLock.withLock { () -> Bool in
             activePasses = max(0, activePasses - 1)
             return activePasses == 0
         }
@@ -303,25 +327,33 @@ final class SpeciesIdentifier: @unchecked Sendable {
     }
 
     /// Claims a frame for identification; false when another screen is identifying it now.
-    func claim(_ key: String) -> Bool { lock.withLock { pending.claim(key) } }
-    func release(_ key: String) { lock.withLock { pending.release(key) } }
+    func claim(_ key: String) -> Bool { stateLock.withLock { pending.claim(key) } }
+    func release(_ key: String) { stateLock.withLock { pending.release(key) } }
 
     /// Unload on a memory warning, on the system's memory-pressure event and when the app goes to the background with
-    /// no pass running. Registered at the first preparation. Called with the lock held.
-    private func listenLocked() {
+    /// no pass running. Registered at the first preparation. Takes only `stateLock`, as the observers do: the
+    /// background observer runs on the main thread while a load may hold the model lock.
+    private func listen() {
+        stateLock.lock()
+        defer { stateLock.unlock() }
         guard observers.isEmpty else { return }
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil) { [weak self] _ in
             self?.unloadInBackground()
         })
         observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { [weak self] _ in
-            guard let self else { return }
-            if self.lock.withLock({ self.activePasses == 0 }) { self.unloadInBackground() }
+            self?.handleEnteredBackground()
         })
         let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .global(qos: .utility))
         source.setEventHandler { [weak self] in self?.unloadInBackground() }
         source.resume()
         pressureSource = source
+    }
+
+    /// The app went to the background (main thread): lets the model go when no pass runs. Never waits for the
+    /// model lock.
+    func handleEnteredBackground() {
+        if stateLock.withLock({ activePasses == 0 }) { unloadInBackground() }
     }
 
     /// Loads everything now (benchmark); true when it is ready. Blocking; off the main actor.
