@@ -331,47 +331,19 @@ struct CullSourceChooserView: View {
 
     @ViewBuilder
     private var burstSources: some View {
-        CullContinueReviewingSection(list: continueList, model: model)
-        // The remembered card is offered here only when Continue Reviewing does not list it already.
-        if let rememberedFolder, !continueList.records.contains(where: { $0.kind == .folder && $0.title == rememberedFolder.lastPathComponent }) {
-            Section {
-                Button {
-                    model.start(FileCullSource(folder: rememberedFolder))
-                } label: {
-                    CullLeadRow(title: rememberedFolder.lastPathComponent,
-                                subtitle: "Your Keep and Reject marks are saved",
-                                symbol: "sdcard",
-                                action: "Continue")
-                }
-                .buttonStyle(.plain)
-            } header: {
-                Text("Continue Where You Left Off")
-            }
-        }
-        if let folder = importFolder, folder != rememberedFolder {
-            Section {
-                Button {
-                    cullImportFolder = folder
-                    showCullImport = true
-                } label: {
-                    CullLeadRow(title: folder.lastPathComponent,
-                                subtitle: "Review the bursts, then import",
-                                symbol: "sdcard",
-                                action: "Cull")
-                }
-                .buttonStyle(.plain)
-            } header: {
-                Text("Open in Import")
-            }
+        let rows = startRows
+        CullContinueReviewingSection(list: continueList, model: model, rememberedName: rows.rememberedRow) {
+            if let rememberedFolder { model.start(FileCullSource(folder: rememberedFolder)) }
         }
         Section {
             Button {
                 cullImportFolder = importFolder
                 showCullImport = true
             } label: {
-                Label("Cull Before Importing\u{2026}", systemImage: "square.and.arrow.down.on.square")
+                Label(rows.cardRowTitle, systemImage: rows.card == .chooseCard ? "square.and.arrow.down.on.square" : "sdcard")
                     .frame(minHeight: HitTarget.minimum)
             }
+            .accessibilityHint(rows.cardRowHint)
             Button {
                 showFolderPicker = true
             } label: {
@@ -390,6 +362,14 @@ struct CullSourceChooserView: View {
             Text("Nothing is rejected or deleted unless you decide. A RAW and its JPEG are one photo.")
         }
         photosSection
+    }
+
+    /// Which rows show (`CullStartRows`): the remembered card inside Continue Reviewing, one Cull Before Importing row.
+    private var startRows: CullStartRows {
+        CullStartRows.decide(rememberedFolderName: rememberedFolder?.lastPathComponent,
+                             savedFolderTitles: continueList.records.filter { $0.kind == .folder }.map(\.title),
+                             hasSavedCulls: !continueList.records.isEmpty, hasNotice: continueList.notice != nil,
+                             importFolderName: importFolder?.lastPathComponent)
     }
 
     // MARK: Best of the Day

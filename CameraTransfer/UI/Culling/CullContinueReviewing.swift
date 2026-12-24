@@ -108,9 +108,12 @@ final class CullContinueList {
 struct CullContinueReviewingSection: View {
     let list: CullContinueList
     let model: CullSessionModel
+    /// The remembered card when the list does not name it already (`CullStartRows`), and how to open it.
+    var rememberedName: String? = nil
+    var openRemembered: () -> Void = {}
 
     var body: some View {
-        if !list.records.isEmpty || list.notice != nil {
+        if !list.records.isEmpty || list.notice != nil || rememberedName != nil {
             Section {
                 ForEach(list.records) { record in
                     Button {
@@ -128,6 +131,13 @@ struct CullContinueReviewingSection: View {
                         .tint(.gray)
                     }
                     .accessibilityAction(named: CullContinueWording.remove) { list.remove(record) }
+                }
+                if let rememberedName {
+                    Button(action: openRemembered) {
+                        CullLeadRow(title: rememberedName, subtitle: CullStartRows.rememberedSubtitle,
+                                    symbol: "sdcard", action: CullStartRows.rememberedAction)
+                    }
+                    .buttonStyle(.plain)
                 }
                 if let notice = list.notice {
                     Text(notice)
