@@ -1,10 +1,11 @@
 import SwiftUI
 
 /// "Undo Apply in Photos", a section of the Finish sheet for 10 minutes after an Apply (also when the sheet
-/// is opened again). Reverses only what that Apply changed (CullFinishApplyRecord); deleting is never
-/// undone here. Not shown when there is nothing to undo.
+/// is opened again, or after iOS ended the app). Reverses only what that Apply changed
+/// (CullFinishApplyRecord); deleting is never undone here, and a Favorite whose shot has a heart in the
+/// app always stays on. Not shown when there is nothing to undo.
 struct CullFinishUndoSection: View {
-    let session: AnyObject
+    let model: CullSessionModel
     /// The Finish sheet is running something else: the button waits.
     var disabled = false
     /// The outcome line and any details, for the sheet's Result.
@@ -12,9 +13,10 @@ struct CullFinishUndoSection: View {
 
     @State private var undoing = false
     private var store: CullFinishUndoStore { CullFinishUndoStore.shared }
+    private var sessionKey: String { model.filterSourceKey }
 
     var body: some View {
-        if let record = store.record(for: session), record.canUndo(now: Date()) {
+        if let record = store.record(for: sessionKey) {
             Section {
                 TimelineView(.periodic(from: .now, by: 15)) { context in
                     row(record, minutes: max(1, record.minutesLeft(now: context.date)))
@@ -26,8 +28,10 @@ struct CullFinishUndoSection: View {
                 // Gone when the time is up.
                 let left = CullFinishApplyRecord.undoWindow - Date().timeIntervalSince(record.appliedAt)
                 if left > 0 { try? await Task.sleep(nanoseconds: UInt64(left * 1_000_000_000)) }
-                guard !Task.isCancelled, store.record(for: session)?.appliedAt == record.appliedAt else { return }
-                store.set(nil, for: session)
+                guard !Task.isCancelled, !undoing,
+                      let current = store.record(for: sessionKey, now: record.appliedAt),
+                      current.appliedAt == record.appliedAt else { return }
+                store.set(nil, for: sessionKey)
             }
         }
     }
@@ -57,18 +61,26 @@ struct CullFinishUndoSection: View {
         }
     }
 
+    /// Assets of shots with a heart in the app: the owner's Favorites, never turned off by Undo.
+    private var heartedAssets: Set<String> {
+        Set(model.items.filter { model.isFavorite($0.id) }.flatMap(\.allAssetIdentifiers))
+    }
+
     private func undo(_ record: CullFinishApplyRecord) {
         guard !undoing else { return }
         undoing = true
+        let key = sessionKey
+        let keep = heartedAssets
         Task { @MainActor in
             defer { undoing = false }
-            guard let result = await CullFinishUndoRunner.undo(record) else {
-                store.set(nil, for: session)
+            guard let result = await CullFinishUndoRunner.undo(record, keepFavorites: keep) else {
+                store.set(nil, for: key)
                 report(record.isExpired(now: Date()) ? CullFinishUndoWording.expired : CullFinishUndoWording.nothingLeft, [])
                 return
             }
-            store.set(result.outcome.remaining(of: record), for: session)
-            report(CullFinishUndoWording.summary(result.outcome, albumsMade: result.plan.albumsMade),
+            store.set(result.outcome.remaining(of: record), for: key)
+            report(CullFinishUndoWording.summary(result.outcome, albumsMade: result.plan.albumsMade,
+                                                 favoritesKept: result.plan.favoritesKept),
                    Array(Set(result.outcome.errors)).sorted())
         }
     }

@@ -173,7 +173,7 @@ struct CullActionsView: View {
                     }
                     .id(Self.resultRow)
                 }
-                CullFinishUndoSection(session: model, disabled: busy) { line, details in report(line, details: details) }
+                CullFinishUndoSection(model: model, disabled: busy) { line, details in report(line, details: details) }
             }
             // The result is the list's last section, often below the button that was tapped: it is brought
             // into view when it starts (progress) and again when it ends (the summary and the recap).
@@ -653,7 +653,7 @@ struct CullActionsView: View {
         var problems: [String] = []
         // What this Apply changes, for Undo (CullFinishUndoSection).
         var record = CullFinishApplyRecord(appliedAt: Date())
-        defer { CullFinishUndoStore.shared.add(record, for: model) }
+        defer { CullFinishUndoStore.shared.add(record, for: model.filterSourceKey) }
         let keeperIDs = keepers.flatMap(\.allAssetIdentifiers)
         let rejectIDs = rejects.flatMap(\.allAssetIdentifiers)
         if albumReadiness == .ready {
