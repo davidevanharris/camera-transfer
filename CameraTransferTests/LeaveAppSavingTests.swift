@@ -61,4 +61,41 @@ final class LeaveAppSavingTests: XCTestCase {
         XCTAssertFalse(BackgroundCompute.cpuOnly, "in front, the GPU stays allowed")
     }
 
+    // MARK: Finding 10
+
+    @MainActor
+    private final class Slot {
+        var waiter: CheckedContinuation<Void, Error>?
+        func store(_ continuation: CheckedContinuation<Void, Error>) {
+            RicohWaiterSlot.store(continuation, in: &waiter) { $0.resume(throwing: RicohBLEError.timeout("test")) }
+        }
+    }
+
+    @MainActor
+    func testARicohWaiterThatIsReplacedIsFailedNotLeftHanging() async throws {
+        let slot = Slot()
+        let first = Task { @MainActor in
+            try await withCheckedThrowingContinuation { slot.store($0) }
+        }
+        // Wait until the first waiter is stored, then store a second one (an overlapping discovery).
+        for _ in 0..<200 where slot.waiter == nil { try await Task.sleep(nanoseconds: 5_000_000) }
+        XCTAssertNotNil(slot.waiter)
+        let second = Task { @MainActor in
+            try await withCheckedThrowingContinuation { slot.store($0) }
+        }
+        do {
+            try await first.value
+            XCTFail("the displaced waiter is failed")
+        } catch {}
+        for _ in 0..<200 where slot.waiter == nil { try await Task.sleep(nanoseconds: 5_000_000) }
+        slot.waiter?.resume()
+        slot.waiter = nil
+        try await second.value
+
+        var waiters: [String: Int] = ["read": 1]
+        var failed: [Int] = []
+        RicohWaiterSlot.store(2, for: "read", in: &waiters) { failed.append($0) }
+        XCTAssertEqual(failed, [1])
+        XCTAssertEqual(waiters["read"], 2)
+    }
 }
