@@ -345,8 +345,12 @@ struct LearnHomeView: View {
     private var practiceSection: some View {
         DSSectionHeader(title: LearnWording.practiceHeader)
         VStack(spacing: Spacing.s) {
-            // LESSONS SLOT: the Lessons row goes here, as the first row of Practice, in the same
-            // `card(NavigationRowLabel(…))` style as the rows below.
+            NavigationLink {
+                LearnLessonsView()
+            } label: {
+                card(NavigationRowLabel(title: "Lessons", subtitle: "30 short lessons with field drills", symbol: "book.pages", tint: .orange))
+            }
+            .buttonStyle(.plain)
             Button {
                 model.showQuiz = true
             } label: {
