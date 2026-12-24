@@ -321,7 +321,7 @@ struct CullImportEntryView: View {
                          detail: "The import starts now. Review while it runs: photos you reject before they are copied aren't imported. Photos you reject later go into the album \u{201C}\(CullPhotosLibrary.rejectsAlbumTitle)\u{201D}. Photos from cameras you leave out are imported without culling.",
                          symbol: "arrow.down.circle.dotted")
             } header: {
-                Text("How")
+                Text("How").sectionLabel()
             }
             Section {
                 if let folder = initialFolder ?? remembered {
@@ -339,7 +339,7 @@ struct CullImportEntryView: View {
                         .frame(minHeight: 44)
                 }
             } header: {
-                Text("From")
+                Text("From").sectionLabel()
             } footer: {
                 Text("Photos go to Apple Photos, into your import album if you use one. Photos imported before are skipped. Nothing is deleted from the card.")
             }
@@ -565,7 +565,7 @@ struct CullImportPlanSheet: View {
                         countRow("From cameras you left out", plan.otherCameras.count, symbol: "camera")
                     }
                 } header: {
-                    Text("On \(flow.session.sourceTitle)")
+                    Text("On \(flow.session.sourceTitle)").sectionLabel()
                 }
                 Section {
                     Picker("Import", selection: $flow.choice) {
@@ -580,7 +580,7 @@ struct CullImportPlanSheet: View {
                         Toggle("Also Import \(plan.otherCameras.count) from Other Cameras", isOn: $flow.includeOtherCameras)
                     }
                 } header: {
-                    Text("Import")
+                    Text("Import").sectionLabel()
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
                         if !plan.otherCameras.isEmpty {

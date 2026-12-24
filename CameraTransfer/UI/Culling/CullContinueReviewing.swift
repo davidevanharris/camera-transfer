@@ -151,7 +151,7 @@ struct CullContinueReviewingSection: View {
                     .font(.subheadline)
                 }
             } header: {
-                Text(CullContinueWording.sectionTitle)
+                Text(CullContinueWording.sectionTitle).sectionLabel()
             } footer: {
                 if !list.records.isEmpty { Text(CullContinueWording.footer) }
             }

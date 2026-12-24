@@ -40,7 +40,7 @@ struct LibraryCheckView: View {
                         ForEach(needed) { row($0) }
                     }
                 } header: {
-                    Text("Action Needed")
+                    Text("Action Needed").sectionLabel()
                 }
 
                 let suggestions = LTHealthCategory.allCases.filter { $0.group == .suggestions && !model.checkItems($0).isEmpty }
@@ -58,7 +58,7 @@ struct LibraryCheckView: View {
                         }
                         ForEach(suggestions) { row($0) }
                     } header: {
-                        Text("Suggestions")
+                        Text("Suggestions").sectionLabel()
                     }
                 }
             } else if model.job != .health {

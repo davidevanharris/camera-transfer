@@ -163,7 +163,7 @@ struct ImportInspectorView: View {
 
     var body: some View {
         List {
-            Section("File") {
+            Section(header: Text("File").sectionLabel()) {
                 LabeledContent("Name", value: item.filename)
                 LabeledContent("Folder", value: (item.relativePath as NSString).deletingLastPathComponent)
                 LabeledContent("Size", value: ImportFormat.bytes(item.size))
@@ -184,7 +184,7 @@ struct ImportInspectorView: View {
                     LabeledContent("Status", value: "Its JPEG is in Photos (use RAW catch-up to pair)")
                 }
             }
-            Section("Camera") {
+            Section(header: Text("Camera").sectionLabel()) {
                 if !loaded {
                     ProgressView()
                 } else if let metadata {

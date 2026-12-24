@@ -58,7 +58,7 @@ struct CullKeepExactlyView: View {
                             .foregroundStyle(.secondary)
                     }
                 } header: {
-                    Text("Preview")
+                    Text("Preview").sectionLabel()
                 } footer: {
                     Text("Set-aside photos are marked Reject; Finish decides what happens to them. Undo takes it all back.")
                 }

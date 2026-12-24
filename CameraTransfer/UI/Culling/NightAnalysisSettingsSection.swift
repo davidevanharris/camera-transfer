@@ -49,7 +49,7 @@ struct NightAnalysisSettingsSection: View {
                 }
             }
         } header: {
-            Text("Overnight")
+            Text("Overnight").sectionLabel()
         }
         .onChange(of: enabled) { _, _ in
             guard sample == nil else { return }

@@ -116,7 +116,7 @@ struct AdjustCaptureTimeView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Text("Choose how far to shift them.").font(.body)
                 }
-                Section("Shift") {
+                Section(header: Text("Shift").sectionLabel()) {
                     Stepper(value: $hours, in: -23...23) {
                         LabeledContent("Hours", value: hours > 0 ? "+\(hours)" : "\(hours)")
                     }
@@ -128,7 +128,7 @@ struct AdjustCaptureTimeView: View {
                     if let newest { previewRow("Newest Photo", newest) }
                     if let oldest, oldest.localIdentifier != newest?.localIdentifier { previewRow("Oldest Photo", oldest) }
                 } header: {
-                    Text("Preview")
+                    Text("Preview").sectionLabel()
                 } footer: {
                     Text(CaptureTimeShift.footer(photos: assetIdentifiers.count, card: cardName))
                 }

@@ -44,7 +44,7 @@ struct PhotoSafetyView: View {
                           title: "Use the internet",
                           detail: "It talks only to your cameras, on their own Wi-Fi or over Bluetooth. iCloud Photos, if you use it, syncs what's in Photos; that's Apple, not this app.")
             } header: {
-                Text("Never")
+                Text("Never").sectionLabel()
             }
 
             Section {
@@ -93,7 +93,7 @@ struct PhotoSafetyView: View {
                     SafetyRow(symbol: row.symbol, title: row.title, detail: row.detail)
                 }
             } header: {
-                Text("Only when you confirm")
+                Text("Only when you confirm").sectionLabel()
             }
 
             Section {
@@ -115,7 +115,7 @@ struct PhotoSafetyView: View {
                           title: LearnWording.safetyTitle,
                           detail: LearnWording.safetyDetail)
             } header: {
-                Text("Only if you turned it on")
+                Text("Only if you turned it on").sectionLabel()
             } footer: {
                 Text("With the standard \u{201C}Add to Photos only\u{201D} access, iOS lets this app add photos but not see or change any.")
             }

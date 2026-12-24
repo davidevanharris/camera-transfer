@@ -182,7 +182,7 @@ struct TripAlbumSheet: View {
                     .accessibilityElement(children: .combine)
                 }
             } header: {
-                Text(model.plan.proposals.count == 1 ? "Album" : "Albums")
+                Text(model.plan.proposals.count == 1 ? "Album" : "Albums").sectionLabel()
             } footer: {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     if let note = TripAlbumWording.undatedNote(model.plan.undatedCount) { Text(note) }

@@ -17,7 +17,7 @@ struct CreatorCreditSettingsSection: View {
                 }
             }
         } header: {
-            Text("Sharing")
+            Text("Sharing").sectionLabel()
         } footer: {
             Text("Adds your name and copyright to copies you share or save. Originals are not changed.")
         }
@@ -53,7 +53,7 @@ struct CreatorCreditPage: View {
                     .frame(minHeight: HitTarget.minimum)
                     .accessibilityLabel("Copyright")
             } header: {
-                Text("Creator and Copyright")
+                Text("Creator and Copyright").sectionLabel()
             } footer: {
                 Text("Written into the details of every copy this app shares, exports or saves as a new photo. Leave both empty to add nothing. Your originals are never changed.")
             }
@@ -78,7 +78,7 @@ struct CreatorCreditPage: View {
                     CreatorWatermarkPreview(credit: credit)
                 }
             } header: {
-                Text("Watermark")
+                Text("Watermark").sectionLabel()
             } footer: {
                 Text(watermarkFooter)
             }

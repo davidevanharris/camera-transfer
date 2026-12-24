@@ -644,7 +644,7 @@ struct StoryRefineSheet: View {
                         .lineLimit(1...5)
                         .focused($typing)
                 } header: {
-                    Text("Or Say What to Change")
+                    Text("Or Say What to Change").sectionLabel()
                 } footer: {
                     VStack(alignment: .leading, spacing: Spacing.s) {
                         ForEach(messages, id: \.self) { message in
@@ -807,7 +807,7 @@ struct StoryClipsSheet: View {
                 Section {
                     ForEach(model.storyVideos) { video in row(video) }
                 } header: {
-                    Text("Clips \u{00B7} \(model.storyVideos.count - excluded.count) of \(model.storyVideos.count) used")
+                    Text("Clips \u{00B7} \(model.storyVideos.count - excluded.count) of \(model.storyVideos.count) used").sectionLabel()
                 } footer: {
                     VStack(alignment: .leading, spacing: Spacing.s) {
                         ForEach(messages, id: \.self) { Text($0).foregroundStyle(StoryStyle.needsYou) }
@@ -911,7 +911,7 @@ struct StorySaveSheet: View {
 
     private var options: some View {
         Form {
-            Section("Resolution") {
+            Section(header: Text("Resolution").sectionLabel()) {
                 ForEach(model.saveOptions) { option in
                     let fits = StorySaveEstimate.fits(option.bytes, free: free)
                     Button {

@@ -186,7 +186,7 @@ struct StoryHomeView: View {
     // MARK: Sections
 
     private func inProgress(_ model: StoryEditorModel) -> some View {
-        Section("In Progress") {
+        Section(header: Text("In Progress").sectionLabel()) {
             Button {
                 if model.phase == .ready { showEditor = true } else { showProgress = true }
             } label: {
@@ -246,7 +246,7 @@ struct StoryHomeView: View {
                 }
             }
         } header: {
-            Text("Suggested Stories")
+            Text("Suggested Stories").sectionLabel()
         }
     }
 
@@ -305,7 +305,7 @@ struct StoryHomeView: View {
                 Label("Stored in This App", systemImage: "folder")
             }
         } header: {
-            Text("Or Choose Videos")
+            Text("Or Choose Videos").sectionLabel()
         } footer: {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 if let message { Text(message) }

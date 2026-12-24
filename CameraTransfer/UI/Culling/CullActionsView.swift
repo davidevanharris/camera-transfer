@@ -133,7 +133,7 @@ struct CullActionsView: View {
                 case nil:
                     EmptyView()
                 }
-                Section("Export") {
+                Section(header: Text("Export").sectionLabel()) {
                     if let exportURL {
                         ShareLink(item: exportURL) {
                             Label("Share Decisions as a Spreadsheet (CSV)", systemImage: "tablecells")
@@ -152,7 +152,7 @@ struct CullActionsView: View {
                     CullShareKeptButton(ids: keepers.map(\.id)) { shareTarget = CullShareTarget(ids: $0) }
                 }
                 if busy || undoing || summary != nil {
-                    Section("Result") {
+                    Section(header: Text("Result").sectionLabel()) {
                         if undoing && !busy {
                             HStack(spacing: Spacing.s) {
                                 ProgressView()
@@ -222,7 +222,7 @@ struct CullActionsView: View {
                     .disabled(actionsDisabled)
                 }
             } header: {
-                Text("Kept Photos")
+                Text("Kept Photos").sectionLabel()
             } footer: {
                 Text("A RAW and its JPEG become one item in Photos. " + albumNote + " Photos you marked as Favorite become Favorites after the import when the app may change photos.")
             }
@@ -242,7 +242,7 @@ struct CullActionsView: View {
                     }
                     .disabled(rejects.isEmpty || actionsDisabled || checkingProvenance)
                 } header: {
-                    Text("Rejects")
+                    Text("Rejects").sectionLabel()
                 } footer: {
                     Text(model.sourceKind == .folder
                          ? "Deletes only the files of shots you marked reject (RAW and JPEG together). Keepers and undecided shots are never deleted. A locked or read-only card cannot be changed."
@@ -290,7 +290,7 @@ struct CullActionsView: View {
                     .disabled(actionsDisabled)
                 }
             } header: {
-                Text("Set rejects aside")
+                Text("Set rejects aside").sectionLabel()
             } footer: {
                 Text("Moves every file of each shot you marked reject into a \(CullRejectMover.folderName) folder on the card, keeping its folder path. Nothing is deleted; culling and the importer skip that folder, and you can move everything back.")
             }
@@ -323,7 +323,7 @@ struct CullActionsView: View {
                 .disabled(count == 0 || actionsDisabled)
             }
         } header: {
-            Text("Ratings Files for Lightroom and Capture One")
+            Text("Ratings Files for Lightroom and Capture One").sectionLabel()
         } footer: {
             Text("A small .xmp file next to each marked photo: Favorites and the best of each burst 5 stars, other kept photos 4 stars, rejected photos marked rejected. The photos themselves are not changed.")
         }
@@ -371,7 +371,7 @@ struct CullActionsView: View {
                     EmptyView()
                 }
             } header: {
-                Text("Albums")
+                Text("Albums").sectionLabel()
             }
         }
         let kept = keepers.count
@@ -404,7 +404,7 @@ struct CullActionsView: View {
                                                                             albums: full, rate: ratePicks))
                 }
             } header: {
-                Text(CullFinishWording.sectionWithoutDeleting)
+                Text(CullFinishWording.sectionWithoutDeleting).sectionLabel()
             } footer: {
                 Text(CullFinishWording.applyFooter(kept: kept, rejected: rejected, albums: full,
                                                    keepersAlbum: CullPhotosLibrary.keepersAlbumTitle,
@@ -420,7 +420,7 @@ struct CullActionsView: View {
                 }
                 .disabled(actionsDisabled || checkingProvenance)
             } header: {
-                Text(CullFinishWording.sectionDelete)
+                Text(CullFinishWording.sectionDelete).sectionLabel()
             } footer: {
                 Text(CullFinishWording.deleteFooter(rawPairs: rejects.filter(\.isRAWPlusJPEG).count) + " " + CullFinishUndoWording.deleteNotUndoable)
             }

@@ -637,7 +637,7 @@ struct BestPhotosView: View {
                         }
                 }
             } header: {
-                Text(BestPhotosRunWording.sectionTitle)
+                Text(BestPhotosRunWording.sectionTitle).sectionLabel()
             }
         }
     }
@@ -695,7 +695,7 @@ struct BestPhotosView: View {
     private var datesSheet: some View {
         NavigationStack {
             Form {
-                Section("Dates") {
+                Section(header: Text("Dates").sectionLabel()) {
                     ForEach(BestPhotosRange.Preset.allCases.filter { $0 != .lastTrip }) { preset in
                         Button(preset.label) {
                             if let range = BestPhotosRange.preset(preset, now: Date()) { setRange(range) }
@@ -703,7 +703,7 @@ struct BestPhotosView: View {
                         }
                     }
                 }
-                Section("Your Own Dates") {
+                Section(header: Text("Your Own Dates").sectionLabel()) {
                     DatePicker("From", selection: $customStart, in: ...Date(), displayedComponents: .date)
                     DatePicker("To", selection: $customEnd, in: ...Date(), displayedComponents: .date)
                     Button("Use These Dates") {
@@ -711,7 +711,7 @@ struct BestPhotosView: View {
                         dates.close()
                     }
                 }
-                Section("How Many") {
+                Section(header: Text("How Many").sectionLabel()) {
                     Picker("Photos", selection: Binding(get: { model.amount }, set: { model.amount = $0 })) {
                         ForEach(BestPhotosPlan.amounts, id: \.self) { Text("About \($0) new").tag($0) }
                     }

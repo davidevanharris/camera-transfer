@@ -142,13 +142,13 @@ struct BackupToDriveView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         } header: {
-            Text("Manifest")
+            Text("Manifest").sectionLabel()
         } footer: {
             Text("The manifest lists every verified file with its checksum. Check Before Formatting uses it to count copies on this drive.")
         }
         let problems = report.failed + report.conflicts
         if !problems.isEmpty {
-            Section("Not Backed Up (\(problems.count))") {
+            Section(header: Text("Not Backed Up (\(problems.count))").sectionLabel()) {
                 ForEach(Array(problems.prefix(300).enumerated()), id: \.offset) { _, result in
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
                         Text(result.item.relativePath).font(.subheadline).fixedSize(horizontal: false, vertical: true)

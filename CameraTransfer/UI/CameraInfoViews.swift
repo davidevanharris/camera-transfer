@@ -38,7 +38,7 @@ struct FirmwareSection: View {
                     }
                 }
             } header: {
-                Text(entry.model.name)
+                Text(entry.model.name).sectionLabel()
             } footer: {
                 if summary.advice == nil {
                     Text("The version shows up here once you import a photo from this camera or connect it over Wi-Fi.")
@@ -131,7 +131,7 @@ struct SupportedCameraDetail: View {
 
     var body: some View {
         List {
-            Section("Ways to Import") {
+            Section(header: Text("Ways to Import").sectionLabel()) {
                 ForEach(Array(SupportedCameraWording.routes(brand: brand, model: model).enumerated()), id: \.offset) { _, route in
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
                         Text(route.title)
@@ -144,7 +144,7 @@ struct SupportedCameraDetail: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            Section("Files") {
+            Section(header: Text("Files").sectionLabel()) {
                 if !brand.files.raw.isEmpty { LabeledContent("RAW", value: brand.files.raw.map { $0.uppercased() }.joined(separator: ", ")) }
                 if !brand.files.photo.isEmpty { LabeledContent("Photos", value: brand.files.photo.map { $0.uppercased() }.joined(separator: ", ")) }
                 if !brand.files.video.isEmpty { LabeledContent("Videos", value: brand.files.video.map { $0.uppercased() }.joined(separator: ", ")) }
@@ -156,7 +156,7 @@ struct SupportedCameraDetail: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let tested = model.testedFirmware {
-                Section("Tested") {
+                Section(header: Text("Tested").sectionLabel()) {
                     Text("Tested with firmware \(tested.version).")
                 }
             }

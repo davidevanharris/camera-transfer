@@ -324,7 +324,7 @@ struct RawPairingSettingsSection: View {
                     .foregroundStyle(.orange)
             }
         } header: {
-            Text("RAW pairing")
+            Text("RAW pairing").sectionLabel()
         } footer: {
             Text("Off by default. When on, RAW catch-up replaces field JPEGs the app added with RAW+JPEG items. This needs read access to Photos: Limited Access (with no photos selected the app sees only the photos it added) or Full Access. When off, matched RAWs are stored in the app's RAW Originals folder instead. On iOS 27 and later the caption, keywords and star rating are carried over too; edits, album placement and shared-album state are not. Use RAW as the original: Photos then shows and edits the RAW instead of the JPEG.")
         }
@@ -410,7 +410,7 @@ struct RawPairingView: View {
                 resultSection(result)
             }
 
-            Section("Limits") {
+            Section(header: Text("Limits").sectionLabel()) {
                 Text(RawPairingTexts.limits)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -438,7 +438,7 @@ struct RawPairingView: View {
     }
 
     private var statusSection: some View {
-        Section("Status") {
+        Section(header: Text("Status").sectionLabel()) {
             Label(currentMode == .pairInPhotos
                   ? "Matched RAWs are paired in Photos."
                   : "Matched RAWs are stored in the app (RAW Originals), Photos is not changed.",
@@ -488,7 +488,7 @@ struct RawPairingView: View {
                 .disabled(model.isBusy || !camera.isConnected)
             }
         } header: {
-            Text("Source")
+            Text("Source").sectionLabel()
         } footer: {
             Text("Card or folder: pick the card (or its DCIM folder) in the Files picker; it is searched including subfolders. Camera: connect to the OM-3, OM-5, GR IV or DJI Osmo Action 6 (experimental Wi-Fi) from the Cameras tab first. The Sony A7CR sends files by FTP, so use a card reader for its ARW files.")
         }
@@ -516,7 +516,7 @@ struct RawPairingView: View {
                 }
             }
         } header: {
-            Text("Plan for \(plan.entries.count) RAW file\(plan.entries.count == 1 ? "" : "s") from \(model.sourceName ?? "the source")")
+            Text("Plan for \(plan.entries.count) RAW file\(plan.entries.count == 1 ? "" : "s") from \(model.sourceName ?? "the source")").sectionLabel()
         } footer: {
             Text(planFooter(plan))
         }
@@ -562,7 +562,7 @@ struct RawPairingView: View {
     }
 
     private var runningSection: some View {
-        Section("Working") {
+        Section(header: Text("Working").sectionLabel()) {
             if let progress = model.progress {
                 ProgressView(value: Double(progress.done), total: Double(max(progress.total, 1)))
                 Text("\(progress.done) of \(progress.total)\(progress.currentName.isEmpty ? "" : ": \(progress.currentName)")")
@@ -601,7 +601,7 @@ struct RawPairingView: View {
             }
             Button("Done") { model.reset() }
         } header: {
-            Text("Result")
+            Text("Result").sectionLabel()
         }
     }
 

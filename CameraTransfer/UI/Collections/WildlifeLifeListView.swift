@@ -157,7 +157,7 @@ struct WildlifeLifeListSection: View {
                     .accessibilityIdentifier("wildlife.probable")
                 }
             } header: {
-                Text("Life List")
+                Text("Life List").sectionLabel()
             } footer: {
                 Text("Only species you named count. A genus alone is listed but not counted as a species.")
             }

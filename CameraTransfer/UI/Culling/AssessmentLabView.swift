@@ -41,7 +41,7 @@ struct AssessmentLabView: View {
             } footer: {
                 Text("Highest first. Compare the order with your own taste: only your photos can show whether a model helps. Models score the same downsized image the app analyses. A dash means the signal was not measured for that photo.")
             }
-            Section("\(ids.count) analyzed photos") {
+            Section(header: Text("\(ids.count) analyzed photos").sectionLabel()) {
                 ForEach(ids.prefix(limit), id: \.self) { id in
                     AssessmentLabRow(model: model, id: id)
                 }
@@ -183,7 +183,7 @@ struct AssessmentModelsSection: View {
             weight("Image quality model (all photos)", \.technicalWeight)
             weight("Level horizon / straight verticals", \.levelWeight)
         } header: {
-            Text("Assessment models")
+            Text("Assessment models").sectionLabel()
         } footer: {
             Text("Open models that run on this device only. They are combined with Apple's aesthetics score and the measured signals, never instead of them; the aesthetic model never counts for photos of people. In burst culling it only breaks ties between frames that are equally sharp. A model that is switched off adds nothing; photos analyzed while it was off have no score until the analysis cache is cleared.")
         }

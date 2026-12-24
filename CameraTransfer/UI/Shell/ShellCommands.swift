@@ -81,7 +81,7 @@ struct KeyboardShortcutsSheet: View {
                         row(keys: shortcut.keys, title: shortcut.title)
                     }
                 } header: {
-                    Text("Everywhere")
+                    Text("Everywhere").sectionLabel()
                 } footer: {
                     Text("Hold ⌘ to see these while you work.")
                 }
@@ -90,7 +90,7 @@ struct KeyboardShortcutsSheet: View {
                         row(keys: entry.keys, title: entry.action.title)
                     }
                 } header: {
-                    Text("Cull review")
+                    Text("Cull review").sectionLabel()
                 }
             }
             .navigationTitle("Keyboard Shortcuts")

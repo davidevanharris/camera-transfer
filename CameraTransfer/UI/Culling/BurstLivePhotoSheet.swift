@@ -224,7 +224,7 @@ struct BurstLivePhotoSheet: View {
             .frame(maxWidth: .infinity, minHeight: 44)
             .disabled(saved.frames.count < 2)
         } header: {
-            Text("The originals")
+            Text("The originals").sectionLabel()
         } footer: {
             Text(LivePhotoPlan.originalsMessage(frameCount: saved.frames.count))
         }

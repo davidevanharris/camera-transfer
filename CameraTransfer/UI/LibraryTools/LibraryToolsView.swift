@@ -60,7 +60,7 @@ struct LibraryToolsView: View {
                 Button(model.manifest.complete ? "Update Now" : "Read Library Now") { model.updateIndex() }
                     .disabled(!full || model.isRunning)
             } header: {
-                Text("Library Index")
+                Text("Library Index").sectionLabel()
             } footer: {
                 Text("A small list of dates, sizes and file names kept on this device (no pictures), so later scans only read what changed. Each tool updates it first.")
             }

@@ -25,7 +25,7 @@ struct ProvenanceFileSection: View {
                 }
             }
         } header: {
-            Text("Provenance")
+            Text("Provenance").sectionLabel()
         }
         .task(id: url) {
             reports = nil

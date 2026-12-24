@@ -168,7 +168,7 @@ struct SimilarPhotosView: View {
             .padding(.vertical, Spacing.xs)
             .accessibilityElement(children: .combine)
         } header: {
-            Text(model.duplicatesScopeText)
+            Text(model.duplicatesScopeText).sectionLabel()
         } footer: {
             Text(footerText())
         }
@@ -308,7 +308,7 @@ struct SimilarGroupReview: View {
                     Text(LTSimilarWording.suggestion(group))
                         .fixedSize(horizontal: false, vertical: true)
                 } header: {
-                    Text(model.review.header(group))
+                    Text(model.review.header(group)).sectionLabel()
                 }
                 ForEach(Array(group.members.enumerated()), id: \.element) { position, id in
                     Section {

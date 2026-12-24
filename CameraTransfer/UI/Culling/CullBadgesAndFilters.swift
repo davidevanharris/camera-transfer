@@ -238,7 +238,7 @@ struct CullShortcutsSheet: View {
                 } footer: {
                     Text("← and → stay inside the current burst and stop at its first and last frame. Hold ⌘ to see the shortcuts iPadOS lists.")
                 }
-                Section("Marks") {
+                Section(header: Text("Marks").sectionLabel()) {
                     CullMarkLegend()
                 }
             }

@@ -195,7 +195,7 @@ struct StorySearchView: View {
                 .foregroundStyle(.secondary)
         }
                 if !model.recent.isEmpty {
-            Section("Recent Searches") {
+            Section(header: Text("Recent Searches").sectionLabel()) {
                 ForEach(model.recent, id: \.self) { text in
                     Button(text) { model.query = text }
                 }

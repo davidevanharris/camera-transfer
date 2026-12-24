@@ -100,7 +100,7 @@ struct SafeToFormatView: View {
                 }
             }
         }
-        Section("Copies") {
+        Section(header: Text("Copies").sectionLabel()) {
             LabeledContent("Files checked", value: "\(report.totalFiles)")
             LabeledContent("With a verified copy", value: "\(report.verifiedCount)")
             ForEach(CopyLocation.allCases, id: \.self) { location in

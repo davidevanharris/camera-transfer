@@ -28,7 +28,7 @@ struct CollectionsEntrySection: View {
             }
             .buttonStyle(.plain)
         } header: {
-            Text("Collections")
+            Text("Collections").sectionLabel()
         }
     }
 

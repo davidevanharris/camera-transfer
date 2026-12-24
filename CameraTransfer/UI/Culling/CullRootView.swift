@@ -351,7 +351,7 @@ struct CullSourceChooserView: View {
                     .frame(minHeight: HitTarget.minimum)
             }
         } header: {
-            Text("Cull From")
+            Text("Cull From").sectionLabel()
         } footer: {
             Text("Nothing is rejected or deleted unless you decide. A RAW and its JPEG are one photo.")
         }
@@ -422,7 +422,7 @@ struct CullSourceChooserView: View {
                 Text(photosMessage).font(.footnote).foregroundStyle(.secondary)
             }
         } header: {
-            Text("In Photos")
+            Text("In Photos").sectionLabel()
         } footer: {
             Text("Photos stored only in iCloud are judged from a smaller copy on this device.")
         }
@@ -520,7 +520,7 @@ struct CullBurstListView: View {
     }
 
     private var burstListTitle: some View {
-        Text(model.effectiveFilter == .all ? "Bursts" : model.filterTitle)
+        Text(model.effectiveFilter == .all ? "Bursts" : model.filterTitle).sectionLabel()
     }
 
     /// With the "Reviewed earlier" filter on: every one of them again, after a confirmation.
@@ -1039,7 +1039,7 @@ struct CullBurstRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 // A time is never broken across lines: it shrinks a little first.
                 Text(timeText)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.subheadline.monospaced().weight(.semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Text(burst.label)

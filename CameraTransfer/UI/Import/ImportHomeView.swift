@@ -246,7 +246,7 @@ struct ImportHomeView: View {
                 }
             }
         } header: {
-            Text("In Progress")
+            Text("In Progress").sectionLabel()
         }
     }
 
@@ -379,7 +379,7 @@ struct ImportHomeView: View {
                                                                              connectedCameras: live.count)
             }
         } header: {
-            Text("Connected")
+            Text("Connected").sectionLabel()
         } footer: {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Text(ImportFirstRunWording.connectedFooter(browsing: browsingDevices || SampleMode.isActive))

@@ -45,7 +45,7 @@ struct CullTuningView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } header: {
-                    Text("Strictness")
+                    Text("Strictness").sectionLabel()
                 }
                 Section {
                     Picker("Best picks per burst", selection: $keepers) {
@@ -71,7 +71,7 @@ struct CullTuningView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } header: {
-                    Text("Burst grouping")
+                    Text("Burst grouping").sectionLabel()
                 }
                 Section {
                     Toggle("Show single photos", isOn: $showSingles)
@@ -85,35 +85,35 @@ struct CullTuningView: View {
                         }
                     }
                 } header: {
-                    Text("Focus stacks")
+                    Text("Focus stacks").sectionLabel()
                 } footer: {
                     Text("Focus stacks are not ranked like bursts: their frames are focused at different depths on purpose. Choose per stack in the review; this is the default.")
                 }
                 Section {
                     Toggle("Penalise frames with no subject found", isOn: $noSubjectPenalty)
                 } header: {
-                    Text("Subject")
+                    Text("Subject").sectionLabel()
                 } footer: {
                     Text("Sharpness is measured on the subject (Vision's subject mask, a cat or dog pose, or the salient region) and normalised for how much texture it has, so sky or water around the subject does not count. When nothing is found, the centre of the frame is measured instead; with this on, such frames lose points if other frames of the burst show a subject.")
                 }
                 Section {
                     Toggle("Lock zoom on the eye / head", isOn: $headLock)
                 } header: {
-                    Text("Review")
+                    Text("Review").sectionLabel()
                 } footer: {
                     Text("Off: stepping through frames keeps the same zoom and the same part of the image. On: each frame is re-centred on its detected eye or head; frames where that is uncertain keep the same position. An open eye only breaks ties between similar frames; an uncertain eye never changes the ranking.")
                 }
                 Section {
                     MotionBlurPicker(strictSharpness: $strictSharpness, wingBlurIntentional: $wingBlurIntentional)
                 } header: {
-                    Text("Motion blur")
+                    Text("Motion blur").sectionLabel()
                 } footer: {
                     Text("Frames are judged on the head and eye when the app finds one (a face, a cat or dog head, or a clear dark eye spot on a bird). Motion blur in wings, tail, limbs or a streaked background (panning), or from a long exposure, is not counted against a frame whose head is sharp. Count all blur judges the whole subject and counts every motion blur, as before. You can also mark a single frame's blur as intentional from its menu.")
                 }
                 Section {
                     CullMarkLegend()
                 } header: {
-                    Text("Marks on frames")
+                    Text("Marks on frames").sectionLabel()
                 } footer: {
                     Text("Filled marks are your decisions and always win; outlined marks are the app's suggestions for frames you have not decided. Bulk actions such as \"Reject the rest\" never change frames you decided yourself.")
                 }
@@ -127,7 +127,7 @@ struct CullTuningView: View {
                         Slider(value: $similarThreshold, in: 0.1...0.5, step: 0.05)
                     }
                 } header: {
-                    Text("Similar shots")
+                    Text("Similar shots").sectionLabel()
                 } footer: {
                     Text("Slower successions of the same scene from one camera (for example five single frames of the same bird over half a minute) become one group labelled \"Similar shots\". Each shot must look like its neighbour and like the group's first shot (Apple's image feature print), so unrelated scenes are not chained. Rapid bursts are never split by this.")
                 }
@@ -135,14 +135,14 @@ struct CullTuningView: View {
                     Section {
                         Toggle(ResponsivenessWording.settingTitle, isOn: $showResponsiveness)
                     } header: {
-                        Text("Best Photos")
+                        Text("Best Photos").sectionLabel()
                     } footer: {
                         Text(ResponsivenessWording.settingFooter)
                     }
                     Section {
                         Toggle("Group composite (everyone smiling)", isOn: $experimentalComposite)
                     } header: {
-                        Text("Experimental")
+                        Text("Experimental").sectionLabel()
                     } footer: {
                         Text("Adds \"Group composite\" to a burst's menu: faces from other frames of the burst are blended onto the best frame and saved as a new photo named \"Composite of N frames\". Originals are never changed. It refuses when the frames cannot be aligned or the faces matched confidently. Not tested on many real bursts yet.")
                     }
@@ -292,7 +292,7 @@ struct CullSettingsSection: View {
                 }
             }
         } header: {
-            Text("Cull")
+            Text("Cull").sectionLabel()
         } footer: {
             Text("Culling runs on this device. With iCloud originals on, Photos (not this app) may download an original; with it off, such photos are judged from a smaller copy.")
         }

@@ -162,7 +162,7 @@ struct SettingsView: View {
                 .accessibilityIdentifier("settings.appearance")
             }
         } header: {
-            Text(SettingsEntry.Group.appearance.rawValue)
+            Text(SettingsEntry.Group.appearance.rawValue).sectionLabel()
         } footer: {
             Text(SettingsCatalog.explanation(SettingsCatalog.appearance))
         }
@@ -200,7 +200,7 @@ struct SettingsView: View {
                 SettingsLabel(title: "Library Tools", symbol: "wrench.and.screwdriver", tint: .purple)
             }
         } header: {
-            Text(SettingsEntry.Group.importAndCull.rawValue)
+            Text(SettingsEntry.Group.importAndCull.rawValue).sectionLabel()
         }
 
         CreatorCreditSettingsSection()
@@ -246,7 +246,7 @@ struct SettingsView: View {
                 .foregroundStyle(.primary)
             }
         } header: {
-            Text(SettingsEntry.Group.help.rawValue)
+            Text(SettingsEntry.Group.help.rawValue).sectionLabel()
         }
     }
 
@@ -264,7 +264,7 @@ struct SettingsView: View {
                     result(entry)
                 }
             } header: {
-                Text(results.count == 1 ? "1 setting" : "\(results.count) settings")
+                Text(results.count == 1 ? "1 setting" : "\(results.count) settings").sectionLabel()
             }
         }
     }
@@ -466,7 +466,7 @@ struct BaseURLSection: View {
                     .foregroundStyle(Color.dsDanger)
             }
         } header: {
-            Text(camera.displayName)
+            Text(camera.displayName).sectionLabel()
         } footer: {
             switch camera {
             case .olympus:

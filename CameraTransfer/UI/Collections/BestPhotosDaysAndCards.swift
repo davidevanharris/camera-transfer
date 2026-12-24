@@ -113,7 +113,7 @@ private struct BestPhotosDaysAndCardsSetup: View {
                     }
                     .disabled(sessions.isEmpty || runner.isActive)
                 } header: {
-                    Text(BestPhotosDaysAndCardsWording.importSectionTitle)
+                    Text(BestPhotosDaysAndCardsWording.importSectionTitle).sectionLabel()
                 } footer: {
                     if runner.isActive { Text(BestDaysWording.busyFooter) }
                 }
@@ -135,7 +135,7 @@ private struct BestPhotosDaysAndCardsSetup: View {
                 }
                 .disabled(runner.isActive)
             } header: {
-                Text(BestPhotosDaysAndCardsWording.cardSectionTitle)
+                Text(BestPhotosDaysAndCardsWording.cardSectionTitle).sectionLabel()
             } footer: {
                 Text((runner.isActive ? BestDaysWording.busyFooter + " " : "") + BestPhotosDaysAndCardsWording.cardFooter)
             }
