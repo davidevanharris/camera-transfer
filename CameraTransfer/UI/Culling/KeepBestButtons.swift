@@ -2,8 +2,9 @@ import SwiftUI
 
 /// "Keep Best 1 · sets 23 aside" and "Keep Best 2 · sets 22 aside" under the photo, in Burst Review and
 /// One-Handed Review: one tap keeps the top frames by the existing rank, sets the rest aside, and moves
-/// on (the review's `onDone`). Side by side when they fit, stacked at large text sizes. Hidden for a single
-/// photo and a focus stack; Keep Best 2 is hidden for a burst of 2 (`CullKeepBestRule.isOffered`).
+/// on (the review's `onDone`). Side by side in one row of equal widths (a label may shrink a little or wrap
+/// to two lines), stacked at accessibility text sizes. Hidden for a single photo and a focus stack; Keep
+/// Best 2 is hidden for a burst of 2 (`CullKeepBestRule.isOffered`).
 struct KeepBestButtons: View {
     let model: CullSessionModel
     let burst: CullBurstState
@@ -12,6 +13,17 @@ struct KeepBestButtons: View {
     /// Called after a Keep Best changed something, with its Undo message.
     let onDone: (_ message: String) -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// How the buttons are laid out.
+    enum Layout: Equatable { case row, stacked }
+
+    /// One row unless the text is at an accessibility size (two buttons that narrow would wrap past two
+    /// lines). A single button is always a full-width row.
+    static func layout(buttonCount: Int, isAccessibilitySize: Bool) -> Layout {
+        buttonCount > 1 && isAccessibilitySize ? .stacked : .row
+    }
+
     private var offered: [Int] {
         [1, 2].filter { CullKeepBestRule.isOffered(count: $0, burst: burst) }
     }
@@ -19,22 +31,27 @@ struct KeepBestButtons: View {
     var body: some View {
         let counts = offered
         if !counts.isEmpty {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Spacing.s) { buttons(counts) }
-                VStack(spacing: Spacing.xs) { buttons(counts) }
+            Group {
+                switch Self.layout(buttonCount: counts.count, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize) {
+                case .row:
+                    HStack(alignment: .center, spacing: Spacing.s) { buttons(counts, inRow: counts.count > 1) }
+                        .fixedSize(horizontal: false, vertical: true)
+                case .stacked:
+                    VStack(spacing: Spacing.xs) { buttons(counts, inRow: false) }
+                }
             }
             .frame(maxWidth: 760)
         }
     }
 
     @ViewBuilder
-    private func buttons(_ counts: [Int]) -> some View {
+    private func buttons(_ counts: [Int], inRow: Bool) -> some View {
         ForEach(counts, id: \.self) { count in
-            button(count)
+            button(count, inRow: inRow)
         }
     }
 
-    private func button(_ count: Int) -> some View {
+    private func button(_ count: Int, inRow: Bool) -> some View {
         let numbers = model.keepBestCounts(burst, count: count)
         let title = CullKeepBestRule.title(count: count, setsAside: numbers.setAside, isReady: burst.isReady)
         return Button {
@@ -42,9 +59,14 @@ struct KeepBestButtons: View {
         } label: {
             Text(HardwareKeyboard.title(title, shortcut: "\(count)", keyboard: showsKeyHints))
                 .monospacedDigit()
+                .minimumScaleFactor(inRow ? 0.85 : 1)
+                // Both buttons in a row take the taller one's height.
+                .frame(maxHeight: inRow ? .infinity : nil)
         }
-        // Compact (44 pt) and tinted: under the four decisions, never competing with Keep or taking the photo's room.
-        .buttonStyle(.ds(.tinted, fullWidth: true, compact: true))
+        // Compact (44 pt) and tinted: under the four decisions, never competing with Keep or taking the
+        // photo's room. Less padding beside the label in a row so it fits a half-width button.
+        .buttonStyle(DSButtonStyle(kind: .tinted, fullWidth: true, compact: true, labelPadding: inRow ? Spacing.m : nil))
+        .frame(maxHeight: inRow ? .infinity : nil)
         .disabled(numbers.keep + numbers.setAside == 0)
         .accessibilityLabel(CullKeepBestRule.accessibilityLabel(count: count, setsAside: numbers.setAside))
         .accessibilityHint(burst.isReady ? "Then shows the next burst." : "Available once this burst is analyzed.")
