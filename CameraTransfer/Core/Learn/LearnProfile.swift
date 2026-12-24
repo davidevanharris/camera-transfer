@@ -189,7 +189,9 @@ struct LearnCameraProfile: Codable, Equatable, Sendable, Identifiable {
 
 /// The whole profile: one entry per camera, plus what could not be read.
 struct LearnProfile: Codable, Equatable, Sendable {
-    static let currentVersion = 1
+    /// 2: the habit and maker-note counts (LearnHabits) were added. A profile saved with an older version
+    /// still loads; LearnStore then reads the library again from the start, so those counts fill.
+    static let currentVersion = 2
 
     var version = LearnProfile.currentVersion
     var cameras: [LearnCameraProfile] = []

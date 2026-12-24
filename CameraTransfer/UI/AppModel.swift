@@ -77,6 +77,9 @@ final class AppModel {
     let rawPairingModel: RawPairingViewModel
     let importer: ImporterModel
     var selectedTab: AppTab = .importer
+    /// A PDF manual the app was just asked to open (from Safari or Files), being added: the Learn tab shows
+    /// it on the Camera Manuals screen, then clears this.
+    var openedManuals: LearnManualsModel?
     /// Screenshot mode only: a culling session with sample bursts for the Cull tab.
     var sampleCullSession: CullSessionModel?
     /// What the Import tab shows (nil: the list of sources and cameras).
@@ -119,6 +122,31 @@ final class AppModel {
     /// "Import from the card or USB" on a camera page: none found (help sheet with Browse Files).
     var noCardSourceFor: CameraModel?
     @ObservationIgnored private var cardRoutingTask: Task<Void, Never>?
+
+    /// Learn has one screen, the tab: Settings, In This App and Import switch to it instead of pushing a
+    /// second copy. Closes Settings when it is open.
+    func openLearnTab() {
+        showSettings = false
+        settingsPath = []
+        selectedTab = .learn
+    }
+
+    /// Whether a URL the app was asked to open is a PDF (a camera manual from Safari or Files).
+    nonisolated static func isManualPDF(_ url: URL) -> Bool {
+        url.isFileURL && url.pathExtension.lowercased() == "pdf"
+    }
+
+    /// A PDF opened in this app: added to Camera Manuals (copied in, matched to its camera, made
+    /// searchable), then the Learn tab shows the Camera Manuals screen with what happened.
+    @discardableResult
+    func openManualPDF(_ url: URL) -> Bool {
+        guard AppModel.isManualPDF(url) else { return false }
+        let manuals = LearnManualsModel()
+        manuals.add([url])
+        openedManuals = manuals
+        openLearnTab()
+        return true
+    }
 
     /// "Import from the card or USB": straight into card or cable import. Leaves the camera page for
     /// the Import list, looks for cards and cameras on a cable (iOS asks once), then opens the one

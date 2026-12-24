@@ -3,8 +3,9 @@ import Photos
 import ImageIO
 
 /// One tip: the headline and what the app saw; expanded, the evidence, examples, why it matters, what to
-/// try (set apart in its own box), how the app will know it improved, the matching guide setup, "Open in
-/// Manual", and "Got it" / "Not useful".
+/// try (set apart in its own box), "Going further" for someone who knows the skill well, how the app will
+/// know it improved, the matching guide setup, "Look it up in the manual" (the page in your own manual that
+/// names the setting) or "Open in Manual", and "Got it" / "Not useful".
 struct LearnTipCard: View {
     let tip: LearnTip
     @Binding var isExpanded: Bool
@@ -17,6 +18,12 @@ struct LearnTipCard: View {
     var showsWhy = true
     /// Opens the matching setup in this camera's guide (Camera Guides), when there is one.
     var openSetup: ((CameraGuideRoute) -> Void)? = nil
+    /// "Going further": the next step for someone who knows this skill well (from the quiz).
+    var advancedTip: String? = nil
+    /// Opens your manual at the page that names the tip's setting, with the setting's name.
+    var openManualPage: ((LearnManualPageMatch, String) -> Void)? = nil
+    /// The page of your manual that names the tip's setting, when there is one (looked up off the main thread).
+    @State private var manualPage: LearnManualPageMatch?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -38,6 +45,13 @@ struct LearnTipCard: View {
         .padding(Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.dsSurface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .task(id: "\(tip.id)|\(manual?.id.uuidString ?? "")") {
+            guard openManualPage != nil, tip.kind != .goingWell, let term = tip.manualSearch else {
+                manualPage = nil
+                return
+            }
+            manualPage = await LearnManualLookup.pageAsync(cameraKey: tip.camera.key, phrase: term)
+        }
     }
 
     private var header: some View {
@@ -112,6 +126,9 @@ struct LearnTipCard: View {
             LearnParagraph(title: "Why it matters", text: tip.why)
         }
         LearnTryThisBox(title: tip.kind == .goingWell ? "Next" : "Try next time", text: tip.tryThis)
+        if let advancedTip {
+            LearnParagraph(title: "Going further", text: advancedTip)
+        }
         if !tip.check.isEmpty {
             Label {
                 Text(tip.check).fixedSize(horizontal: false, vertical: true)
@@ -141,8 +158,8 @@ struct LearnTipCard: View {
             HStack(spacing: Spacing.s) { actionButtons }
             VStack(alignment: .leading, spacing: Spacing.s) { actionButtons }
         }
-        if manual == nil, let term = tip.manualSearch, tip.kind != .goingWell {
-            Text("Add this camera's manual below to jump to \u{201C}\(term)\u{201D}.")
+        if manual == nil, manualPage == nil, let term = tip.manualSearch, tip.kind != .goingWell {
+            Text("Add this camera's manual in Camera Manuals to jump to \u{201C}\(term)\u{201D}.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -151,7 +168,15 @@ struct LearnTipCard: View {
 
     @ViewBuilder
     private var actionButtons: some View {
-        if let manual, let openManual, tip.manualSearch != nil {
+        if let manualPage, let openManualPage, let term = tip.manualSearch {
+            Button {
+                openManualPage(manualPage, term)
+            } label: {
+                Label("Look it up in the manual", systemImage: "book")
+            }
+            .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
+            .accessibilityHint("Opens \(manualPage.manual.title) at \(manualPage.pageLabel.lowercased())")
+        } else if let manual, let openManual, tip.manualSearch != nil {
             Button {
                 openManual(manual, tip.manualSearch)
             } label: {

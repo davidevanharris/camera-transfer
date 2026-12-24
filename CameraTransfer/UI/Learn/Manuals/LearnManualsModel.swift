@@ -31,10 +31,10 @@ final class LearnManualsModel {
     /// Sample mode: nothing is indexed or written in the background.
     let isSample: Bool
 
-    init(library: LearnManualLibrary = .shared, center: LearnManualIndexCenter = .shared,
+    init(library: LearnManualLibrary = .shared, center: LearnManualIndexCenter? = nil,
          yourCameras: [LearnCamera] = [], isSample: Bool = false) {
         self.library = library
-        self.center = center
+        self.center = center ?? .shared
         self.yourCameras = yourCameras
         self.isSample = isSample
     }

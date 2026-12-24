@@ -40,6 +40,12 @@ struct RootView: View {
             .onChange(of: app.selectedTab) { _, tab in
                 storedTab = tab.rawValue
             }
+            // A PDF opened in this app from Safari or Files: a camera manual for Learn. The tab is stored
+            // at once, so becoming active right after does not move back to the tab shown before.
+            .onOpenURL { url in
+                guard !SampleMode.isActive, app.openManualPDF(url) else { return }
+                storedTab = AppTab.learn.rawValue
+            }
             .onChange(of: scenePhase) { _, phase in
                 guard !SampleMode.isActive else { return }
                 switch phase {

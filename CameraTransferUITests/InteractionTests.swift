@@ -786,7 +786,8 @@ final class InteractionTests: XCTestCase {
         launch("cameras", tick: .off, extra: ["-SampleLearnTab", "empty"])
         appears(app.navigationBars["Learn"], timeout: 20, "Learn opens on its tab")
         appears(app.buttons["Read Photo Details"], timeout: 6, "the start card's button")
-        appears(app.staticTexts["No manuals yet"], timeout: 6, "the manuals' empty state")
+        appears(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "No manuals yet")).firstMatch, timeout: 6,
+                "the Camera Manuals row says there are no manuals yet")
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Reading photo details")).firstMatch.exists,
                        "no read starts by itself")
     }

@@ -15,12 +15,30 @@ enum LearnWording {
     static let emptyMessage = "Learn reads the shooting details of your photos (shutter speed, aperture, ISO and more) on this device, adds what Cull found, and turns them into tips. Nothing leaves this device."
     /// The Practice group (quiz, skills, profile; Lessons joins it).
     static let practiceHeader = "Practice"
-    static let quizFirstSubtitle = "12 short questions and 4 quick checks, so tips fit you"
+    static let quizFirstSubtitle = "5 short questions and 3 quick checks, so tips fit you"
     static let quizAgainSubtitle = "Take it again to change your tips"
     static let addOnlyNote = "With \"Add to Photos only\", Learn reads just the files kept in this app. Allow full access to Photos in Settings › Photos Access & Saving to include your library."
     /// The Photo Safety page's row.
     static let safetyTitle = "Read photo settings for Learn"
     static let safetyDetail = "Learn reads the settings saved with your photos (shutter speed, aperture, ISO and similar) on this device, with full access to Photos for your library. It stores only totals, never changes a photo, and never downloads from iCloud."
+    /// Tips whose pattern is gone from your recent photos.
+    static let improvedHeader = "Improved"
+    static let improvedDetail = "Not seen in your recent photos"
+    /// Tips held back so the screen shows only a few at a time.
+    static let moreTipsTitle = "More Tips"
+    static func moreTipsSubtitle(_ count: Int) -> String {
+        count == 1 ? "1 more tip from your photos" : "\(count) more tips from your photos"
+    }
+    /// The row that opens Camera Manuals (under Camera Guides).
+    static func manualsSubtitle(_ count: Int) -> String {
+        switch count {
+        case 0: return noManualsTitle
+        case 1: return "1 manual · search it, add more"
+        default: return "\(count) manuals · search them all, add more"
+        }
+    }
+    static let lessonsTitle = "Lessons"
+    static let lessonsSubtitle = "Short lessons with field drills"
     static let notVisible = "Focus mode, shutter type, subject detection and stabilisation are not in the standard photo details, so Learn can't see them. Tips about those features say so."
 
     /// "1,240 photos from 3 cameras".
@@ -53,11 +71,14 @@ enum LearnWording {
     }
 }
 
-/// The row that opens Learn (In This App's row group).
+/// The row that opens Learn (In This App's row group): it switches to the Learn tab, so there is only
+/// ever one Learn screen.
 struct LearnEntryRow: View {
+    let open: () -> Void
+
     var body: some View {
-        NavigationLink {
-            LearnHomeView()
+        Button {
+            open()
         } label: {
             NavigationRowLabel(title: LearnWording.title, subtitle: LearnWording.entrySubtitle, symbol: "graduationcap")
                 .padding(.horizontal, Spacing.l)
@@ -104,16 +125,14 @@ struct LearnTabRoot: View {
 }
 
 /// Learn: this week's focus and the next things to try (from your own photos), then the camera guides,
-/// your manuals, and Practice (quiz, skills, shooting profile). It is the Learn tab's root, and is also
-/// pushed from Settings, Import and Cull's Finish sheet.
+/// your manuals, and Practice (lessons, quiz, skills, shooting profile). It is the Learn tab's root, and is
+/// also pushed from Cull's Finish sheet (Settings, In This App and Import switch to the tab instead).
 struct LearnHomeView: View {
     @State private var model: LearnModel
     @State private var expanded: Set<String>
-    @State private var showImporter = false
-    @State private var manualToRemove: LearnManual?
-    /// The manual whose "…" was tapped (camera and Remove, in a dialog on the screen root).
-    @State private var manualActions: LearnManual?
     @State private var openManual: LearnManualRoute?
+    /// The Camera Manuals screen, when open.
+    @State private var manualsScreen: LearnManualsScreen?
     @State private var guideRoute: CameraGuideRoute?
     /// The Learn tab (nil when pushed from Settings, Import or Cull): the root More menu, and no quiz or
     /// photo read that starts by itself the first time.
@@ -148,7 +167,10 @@ struct LearnHomeView: View {
             if showsStatus { statusCard }
             if model.hasPhotos {
                 LearnFocusCard(model: model)
+                LearnPracticeCard(model: model)
                 nextSection
+                improvedSection
+                moreTipsRow
                 if let recap = model.recap {
                     LearnRecapCard(recap: recap)
                 }
@@ -157,7 +179,7 @@ struct LearnHomeView: View {
             }
             DSSectionHeader(title: CameraGuideWording.title)
             CameraGuidesRow()
-            manualsSection
+            manualsRow
             practiceSection
         }
         .navigationTitle(LearnWording.title)
@@ -173,6 +195,7 @@ struct LearnHomeView: View {
             // As the tab: let the tab switch draw first; the stored totals are read after.
             if tabRoot != nil { await Task.yield() }
             model.load()
+            takeOpenedManuals()
             if LearnHomeView.opensQuizOnAppear(isTabRoot: tabRoot != nil, isSample: model.isSample, answers: model.answers) {
                 model.showQuiz = true
             }
@@ -184,7 +207,7 @@ struct LearnHomeView: View {
             }
         }
         .fullScreenCover(isPresented: $model.showQuiz) {
-            LearnQuizView(initial: model.answers, finish: { answers in
+            LearnAboutYouView(initial: model.answers, finish: { answers in
                 model.saveAnswers(answers)
                 model.showQuiz = false
             }, skip: {
@@ -193,39 +216,11 @@ struct LearnHomeView: View {
             })
         }
         // Presentations hang on the screen root, never on a row.
-        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.pdf]) { result in
-            if case .success(let url) = result { model.addManual(from: url) }
-        }
         .sheet(item: $model.pendingManual) { pending in
             LearnManualCameraSheet(pending: pending, cameras: model.cameras.map(\.camera)) { camera in
                 model.assign(pending.manual, to: camera)
                 model.pendingManual = nil
             }
-        }
-        .confirmationDialog(manualActions?.title ?? "", isPresented: Binding(get: { manualActions != nil },
-                                                                             set: { if !$0 { manualActions = nil } }),
-                            titleVisibility: .visible, presenting: manualActions) { manual in
-            ForEach(model.cameras) { camera in
-                Button("For the \(camera.camera.name)") { model.assign(manual, to: camera.camera) }
-            }
-            Button("Not for One of These Cameras") { model.assign(manual, to: nil) }
-            Button("Remove Manual…", role: .destructive) {
-                Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: SheetTiming.leaveDelayNanoseconds)
-                    manualToRemove = manual
-                }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: { manual in
-            Text("Now: \(manual.displayCamera)")
-        }
-        .confirmationDialog("Remove this manual from this app?", isPresented: Binding(get: { manualToRemove != nil },
-                                                                                     set: { if !$0 { manualToRemove = nil } }),
-                            titleVisibility: .visible, presenting: manualToRemove) { manual in
-            Button("Remove 1 Manual", role: .destructive) { model.removeManual(manual) }
-            Button("Cancel", role: .cancel) {}
-        } message: { manual in
-            Text("\u{201C}\(manual.title)\u{201D} is removed from this app with its bookmarks. The PDF you picked in Files is not touched.")
         }
         .alert("Couldn't Add the Manual", isPresented: Binding(get: { model.problem != nil }, set: { if !$0 { model.problem = nil } })) {
             Button("OK", role: .cancel) {}
@@ -236,9 +231,25 @@ struct LearnHomeView: View {
             CameraGuideDestination(library: .shared, route: route)
         }
         .navigationDestination(item: $openManual) { route in
-            LearnManualReader(manual: route.manual, library: model.library, search: route.search)
+            LearnManualReader(manual: route.manual, library: model.library, search: route.search, startPage: route.page)
                 .onDisappear { model.reloadManuals() }
         }
+        .navigationDestination(item: $manualsScreen) { screen in
+            LearnManualsView(model: screen.model)
+                .onDisappear { model.reloadManuals() }
+        }
+        // A PDF opened in this app from Safari or Files (RootView adds it, then switches to this tab).
+        .onChange(of: tabRoot?.openedManuals.map { ObjectIdentifier($0) }) { _, _ in
+            takeOpenedManuals()
+        }
+    }
+
+    /// Shows the Camera Manuals screen with a PDF the app was just asked to open, once.
+    private func takeOpenedManuals() {
+        guard let app = tabRoot, let opened = app.openedManuals else { return }
+        app.openedManuals = nil
+        opened.yourCameras = model.cameras.map(\.camera)
+        manualsScreen = LearnManualsScreen(model: opened)
     }
 
     // MARK: Status
@@ -327,7 +338,55 @@ struct LearnHomeView: View {
                          openManual: { manual, term in openManual = LearnManualRoute(manual: manual, search: term) },
                          feedback: { verdict in model.give(verdict, to: personal.tip) },
                          reason: personal.reason, explainer: personal.explainer, showsWhy: personal.showsWhy,
-                         openSetup: { guideRoute = $0 })
+                         openSetup: { guideRoute = $0 },
+                         advancedTip: personal.advancedTip,
+                         openManualPage: { match, term in
+                             openManual = LearnManualRoute(manual: match.manual, search: term, page: match.page)
+                         })
+        }
+    }
+
+    /// "Improved": tips whose pattern is gone from your recent photos.
+    @ViewBuilder
+    private var improvedSection: some View {
+        let retired = model.tipSet.retired
+        if !retired.isEmpty {
+            DSSectionHeader(title: LearnWording.improvedHeader)
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                ForEach(retired) { tip in
+                    Label {
+                        VStack(alignment: .leading, spacing: Spacing.xxs) {
+                            Text(tip.title)
+                                .font(.subheadline)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text("\(tip.camera.name) · \(LearnWording.improvedDetail)")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .padding(Spacing.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.dsSurface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        }
+    }
+
+    /// "More Tips": the tips held back so only a few show at once.
+    @ViewBuilder
+    private var moreTipsRow: some View {
+        let held = model.tipSet.held
+        if !held.isEmpty {
+            NavigationLink {
+                LearnMoreTipsView(model: model)
+            } label: {
+                card(NavigationRowLabel(title: LearnWording.moreTipsTitle, subtitle: LearnWording.moreTipsSubtitle(held.count),
+                                        symbol: "list.bullet.rectangle", tint: .blue))
+            }
+            .buttonStyle(.plain)
         }
     }
 
@@ -345,8 +404,13 @@ struct LearnHomeView: View {
     private var practiceSection: some View {
         DSSectionHeader(title: LearnWording.practiceHeader)
         VStack(spacing: Spacing.s) {
-            // LESSONS SLOT: the Lessons row goes here, as the first row of Practice, in the same
-            // `card(NavigationRowLabel(…))` style as the rows below.
+            NavigationLink {
+                LearnLessonsView()
+            } label: {
+                card(NavigationRowLabel(title: LearnWording.lessonsTitle, subtitle: LearnWording.lessonsSubtitle,
+                                        symbol: "book.pages", tint: .orange))
+            }
+            .buttonStyle(.plain)
             Button {
                 model.showQuiz = true
             } label: {
@@ -390,59 +454,67 @@ struct LearnHomeView: View {
 
     // MARK: Manuals
 
-    @ViewBuilder
-    private var manualsSection: some View {
-        DSSectionHeader(title: "Camera Manuals") {
-            Button {
-                showImporter = true
-            } label: {
-                Label(LearnWording.addManual, systemImage: "plus")
-                    .frame(minHeight: HitTarget.minimum)
-            }
-            .disabled(model.isSample)
+    /// One row, under the camera guides, that opens Camera Manuals (adding, searching, each camera's place).
+    private var manualsRow: some View {
+        Button {
+            let manuals = model.isSample ? LearnManualSamples.makeModel()
+                                         : LearnManualsModel(yourCameras: model.cameras.map(\.camera))
+            manualsScreen = LearnManualsScreen(model: manuals)
+        } label: {
+            card(NavigationRowLabel(title: LearnManualWording.title, subtitle: LearnWording.manualsSubtitle(model.manuals.count),
+                                    symbol: "book.closed", tint: .indigo))
         }
-        if model.manuals.isEmpty {
-            VStack(alignment: .leading, spacing: Spacing.m) {
-                Label(LearnWording.noManualsTitle, systemImage: "book.closed")
-                    .font(.headline)
-                Text(LearnWording.noManualsMessage)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button(LearnWording.addManual) { showImporter = true }
-                    .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
-                    .disabled(model.isSample)
-            }
-            .padding(Spacing.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.dsSurface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        } else {
-            VStack(spacing: Spacing.s) {
-                ForEach(model.manuals) { manual in
-                    HStack(spacing: Spacing.s) {
-                        Button {
-                            openManual = LearnManualRoute(manual: manual, search: nil)
-                        } label: {
-                            NavigationRowLabel(title: manual.title,
-                                               subtitle: "\(manual.displayCamera) · \(manual.pageCount) pages",
-                                               symbol: "book.closed", tint: .indigo)
-                        }
-                        .buttonStyle(.plain)
-                        Button {
-                            manualActions = manual
-                        } label: {
-                            Image(systemName: "ellipsis.circle")
-                                .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
-                        }
-                        .disabled(model.isSample)
-                        .accessibilityLabel("More for \(manual.title)")
-                    }
-                    .padding(.horizontal, Spacing.l)
-                    .padding(.vertical, Spacing.s)
-                    .background(Color.dsSurface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-                }
+        .buttonStyle(.plain)
+    }
+}
+
+/// The Camera Manuals screen pushed from Learn, with its model.
+struct LearnManualsScreen: Hashable {
+    let id = UUID()
+    let model: LearnManualsModel
+
+    static func == (lhs: LearnManualsScreen, rhs: LearnManualsScreen) -> Bool { lhs.id == rhs.id }
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
+}
+
+/// "More Tips": every tip held back from the Learn screen, in the same cards.
+struct LearnMoreTipsView: View {
+    let model: LearnModel
+    @State private var expanded: Set<String> = []
+    @State private var openManual: LearnManualRoute?
+    @State private var guideRoute: CameraGuideRoute?
+
+    var body: some View {
+        CardScroll {
+            ForEach(LearnPersonalizer.personalize(model.tipSet.held, answers: model.answers)) { personal in
+                LearnTipCard(tip: personal.tip,
+                             isExpanded: Binding(get: { expanded.contains(personal.id) },
+                                                 set: { if $0 { expanded.insert(personal.id) } else { expanded.remove(personal.id) } }),
+                             manual: model.manual(for: personal.tip.camera),
+                             openManual: { manual, term in openManual = LearnManualRoute(manual: manual, search: term) },
+                             feedback: feedback(for: personal.tip),
+                             reason: personal.reason, explainer: personal.explainer, showsWhy: personal.showsWhy,
+                             openSetup: { guideRoute = $0 },
+                             advancedTip: personal.advancedTip,
+                             openManualPage: { match, term in
+                                 openManual = LearnManualRoute(manual: match.manual, search: term, page: match.page)
+                             })
             }
         }
+        .navigationTitle(LearnWording.moreTipsTitle)
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(item: $guideRoute) { route in
+            CameraGuideDestination(library: .shared, route: route)
+        }
+        .navigationDestination(item: $openManual) { route in
+            LearnManualReader(manual: route.manual, library: model.library, search: route.search, startPage: route.page)
+                .onDisappear { model.reloadManuals() }
+        }
+    }
+
+    private func feedback(for tip: LearnTip) -> ((LearnFeedback.Verdict) -> Void)? {
+        guard tip.kind != .goingWell else { return nil }
+        return { verdict in model.give(verdict, to: tip) }
     }
 }
 
@@ -450,14 +522,17 @@ struct LearnHomeView: View {
 struct LearnManualRoute: Hashable {
     var manual: LearnManual
     var search: String?
+    /// The page to open at (0-based), from "Look it up in the manual".
+    var page: Int? = nil
 
     static func == (lhs: LearnManualRoute, rhs: LearnManualRoute) -> Bool {
-        lhs.manual.id == rhs.manual.id && lhs.search == rhs.search
+        lhs.manual.id == rhs.manual.id && lhs.search == rhs.search && lhs.page == rhs.page
     }
 
     func hash(into hasher: inout Hasher) {
         hasher.combine(manual.id)
         hasher.combine(search)
+        hasher.combine(page)
     }
 }
 

@@ -76,7 +76,7 @@ final class LearnManualIndexCenter {
         let store = library.indexStore
         let pdf = library.fileURL(of: manual)
         states[id] = .building(done: 0, total: max(manual.pageCount, 1))
-        let worker = Task.detached(priority: .utility) { () -> Result<Void, Error> in
+        let worker = Task.detached(priority: .utility) { [weak self] () -> Result<Void, Error> in
             do {
                 var lastReport = 0
                 try store.build(id, pdf: pdf) { done, total in

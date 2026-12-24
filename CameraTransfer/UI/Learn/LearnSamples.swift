@@ -15,7 +15,7 @@ enum LearnSamples {
             case .learnTip:
                 LearnHomeView(model: model, expandedTip: model.next.first?.id)
             case .learnQuiz:
-                LearnQuizView(initial: sampleAnswers(complete: false), finish: { _ in }, skip: {})
+                LearnAboutYouView(initial: sampleAnswers(complete: false), finish: { _ in }, skip: {})
             case .learnRecap:
                 CardScroll {
                     if let recap = model.recap { LearnRecapCard(recap: recap) }

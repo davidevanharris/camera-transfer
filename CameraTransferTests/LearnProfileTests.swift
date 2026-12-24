@@ -278,6 +278,38 @@ final class LearnProfileBuilderTests: XCTestCase {
         XCTAssertEqual(LearnStore(directory: directory).readCount, 0)
     }
 
+    /// A profile saved by an older version still loads; the library is then read again from the start
+    /// (fingerprints and counted shots too), so the newer counts fill.
+    func testOlderProfileLoadsAndIsReadAgain() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("LearnStore-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        XCTAssertGreaterThan(LearnProfile.currentVersion, 1)
+        let old = LearnStore(directory: directory)
+        var whole = LearnProfile()
+        whole.version = 1
+        whole.cameras = [learnProfile(12) { _, shot in shot.iso = 400 }]
+        whole.photosRead = 12
+        old.update { $0.photos = whole; $0.libraryPhotoCount = 50 }
+        old.markRead(["A/L0/001"])
+        old.markCountedShots([7])
+        // The saved file is a version 1 profile, and it decodes.
+        let data = try Data(contentsOf: directory.appendingPathComponent("profile.json"))
+        let decoded = try JSONDecoder().decode(LearnStore.State.self, from: data)
+        XCTAssertEqual(decoded.photos.version, 1)
+        XCTAssertEqual(decoded.photos.photosRead, 12)
+        // A new run: asked first whether a photo was read, it starts again.
+        let reloaded = LearnStore(directory: directory)
+        XCTAssertFalse(reloaded.hasRead("A/L0/001"), "read again from the start")
+        XCTAssertEqual(reloaded.readCount, 0)
+        XCTAssertEqual(reloaded.countedShotCount, 0)
+        XCTAssertEqual(reloaded.load().photos.version, LearnProfile.currentVersion)
+        XCTAssertEqual(reloaded.load().photos.photosRead, 0)
+        XCTAssertTrue(reloaded.load().photos.cameras.isEmpty)
+        // Saved again, it stays.
+        reloaded.update { $0.photos.photosRead = 3 }
+        XCTAssertEqual(LearnStore(directory: directory).load().photos.photosRead, 3)
+    }
+
     func testFilesKeptInThisAppAreReadWithTheirVideos() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("LearnFiles-\(UUID().uuidString)")
         let folder = root.appendingPathComponent("Test Camera/100TEST")
