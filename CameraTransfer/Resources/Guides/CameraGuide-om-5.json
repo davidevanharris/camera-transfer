@@ -7,13 +7,13 @@
   "matchModels": [
     "OM-5"
   ],
-  "updated": "2026-12-22",
-  "firmware": "Written for OM-5 firmware 1.2. Mark II notes assume firmware 1.1.",
-  "intro": "The OM-5 is a small, sealed Micro Four Thirds body with strong stabilisation, Pro Capture and in-camera computational modes such as Live ND, High Res Shot and focus stacking. It has face and eye detection but no bird or animal detection, so wildlife setups rely on small AF targets that you place yourself. This guide gives setups for birds, wildlife, macro, landscapes, people, travel, night and video, and explains how to save and restore settings with the maker's tools.",
+  "updated": "2026-12-24",
+  "firmware": "Written for OM-5 firmware 1.2 (April 2024). Mark II notes assume firmware 1.1 (October 2026). Both are the latest on the maker's firmware page as of December 2026.",
+  "intro": "This guide covers the OM-5 and, through notes marked check, the OM-5 Mark II. Both are small, sealed Micro Four Thirds bodies with strong stabilisation, Pro Capture and in-camera Live ND, High Res Shot and focus stacking. Neither has bird or animal detection: only human face and eye detection. So wildlife setups rely on a small AF target that you place and steer yourself. The guide gives setups for birds, mammals, macro, landscapes, people, travel, rain, night and video, plus features you may not be using, fixes for common problems, and how to back up your settings.",
   "variants": [
     {
       "name": "OM-5 Mark II",
-      "note": "Same sensor, autofocus, burst rates and stabilisation. It uses the newer tabbed menus, a CP button for computational modes, an AF-ON button instead of AEL/AFL, USB-C with power while shooting, custom mode names, Night Vision and Handheld Assist. Settings marked check have a different name or menu path on it."
+      "note": "Same sensor, autofocus system and stabilisation. Bursts differ: the Mark II manual lists 6 fps mechanical, 10 fps silent with C-AF and 30 fps silent with focus locked; it has no 10 fps mechanical mode. It uses the newer tabbed menus, a CP button for computational modes, an AF-ON button instead of AEL/AFL, USB-C with power while switched on, custom mode names, Night Vision and Handheld Assist. Settings marked check have a different name or menu path on it."
     }
   ],
   "requiredSettings": [
@@ -39,7 +39,7 @@
       "site": "OM System",
       "kind": "makerDoc",
       "date": "2022",
-      "detail": "PDF manual IM030",
+      "detail": "PDF manual IM030; drive, Pro Capture, AF, Live ND, High Res, bracketing, custom modes and cautions sections",
       "url": "https://download.omsystem.com/pages/inst/om5/manual_om5_ENU.pdf"
     },
     {
@@ -413,6 +413,106 @@
       "site": "YouTube",
       "kind": "videoTitleOnly",
       "url": "https://www.youtube.com/watch?v=PMtZwypS4zY"
+    },
+    {
+      "id": "s32",
+      "title": "OM-5 specifications",
+      "author": "OM Digital Solutions",
+      "site": "Hosted copy on e-group UK, not the maker's site",
+      "date": "October 2022",
+      "kind": "makerDoc",
+      "detail": "Maker's spec sheet dated 17 Oct 2022, rehosted by a third party: burst buffers, bracketing, interval limits",
+      "url": "https://magazine.e-group.uk.net/pages/wp-content/uploads/2022/10/Specifications_OM-5_EN.pdf"
+    },
+    {
+      "id": "s33",
+      "title": "OM-5 product page and specifications",
+      "author": "OM Digital Solutions",
+      "site": "OM System",
+      "kind": "makerDoc",
+      "detail": "Burst rates per drive mode",
+      "url": "https://explore.omsystem.com/c/en/om-5"
+    },
+    {
+      "id": "s34",
+      "title": "OM-5 Mark II online manual: sequential and self-timer shooting",
+      "author": "OM Digital Solutions",
+      "site": "OM System",
+      "kind": "makerDoc",
+      "detail": "Burst rates and which modes refocus between frames",
+      "url": "https://learning.omsystem.com/OM-5MarkII/zz_html_manual/en/sequential_self-timer_shooting_112.html"
+    },
+    {
+      "id": "s35",
+      "title": "OM-5 Mark II online manual: Pro Capture shooting",
+      "author": "OM Digital Solutions",
+      "site": "OM System",
+      "kind": "makerDoc",
+      "detail": "ProCap and ProCapH focus, aperture and shutter limits",
+      "url": "https://learning.omsystem.com/OM-5MarkII/zz_html_manual/en/pro_capture_shooting_117.html"
+    },
+    {
+      "id": "s36",
+      "title": "OM-5 Mark II online manual: AF Limiter",
+      "author": "OM Digital Solutions",
+      "site": "OM System",
+      "kind": "makerDoc",
+      "detail": "Three ranges, and when the limiter is unavailable",
+      "url": "https://learning.omsystem.com/OM-5MarkII/zz_html_manual/en/af_limiter_64.html"
+    },
+    {
+      "id": "s37",
+      "title": "OM-5 Mark II online manual: Powering the camera via USB",
+      "author": "OM Digital Solutions",
+      "site": "OM System",
+      "kind": "makerDoc",
+      "detail": "5 V 1.5 A input while switched on",
+      "url": "https://learning.omsystem.com/OM-5MarkII/zz_html_manual/en/usb_power_delivery_274.html"
+    },
+    {
+      "id": "s38",
+      "title": "OM-5 Mark II online manual: Handheld Assist",
+      "author": "OM Digital Solutions",
+      "site": "OM System",
+      "kind": "makerDoc",
+      "detail": "Shake display for handheld long exposures",
+      "url": "https://learning.omsystem.com/OM-5MarkII/zz_html_manual/en/handheld_assist_123.html"
+    },
+    {
+      "id": "s39",
+      "title": "OM-5 Mark II online manual: Focus Stacking",
+      "author": "OM Digital Solutions",
+      "site": "OM System",
+      "kind": "makerDoc",
+      "detail": "3 to 8 shots, differential 1 to 10, 7% crop",
+      "url": "https://learning.omsystem.com/OM-5MarkII/zz_html_manual/en/focus_stacking_141.html"
+    },
+    {
+      "id": "s40",
+      "title": "The OM System guide to bird photography",
+      "author": "OM Digital Solutions",
+      "site": "OM System",
+      "kind": "article",
+      "detail": "Fieldcraft, light and shutter speeds; AF parts are written for the OM-1 Mark II",
+      "url": "https://explore.omsystem.com/us/en/bird-photography"
+    },
+    {
+      "id": "s41",
+      "title": "Q&A for OM-5",
+      "author": "OM Digital Solutions",
+      "site": "OM System",
+      "kind": "makerDoc",
+      "detail": "Focus stacking lens list and 7% crop",
+      "url": "https://support.jp.omsystem.com/en/support/imsg/digicamera/qa/products/om5/index.html"
+    },
+    {
+      "id": "s42",
+      "title": "OM-5 Mark II online manual: Focus BKT",
+      "author": "OM Digital Solutions",
+      "site": "OM System",
+      "kind": "makerDoc",
+      "detail": "3 to 999 shots, Micro Four Thirds AF lenses only",
+      "url": "https://learning.omsystem.com/OM-5MarkII/zz_html_manual/en/bracketing_focus_154.html"
     }
   ],
   "quickStart": [
@@ -572,8 +672,8 @@
     },
     {
       "id": "tip-30fps-locks",
-      "title": "30 fps locks focus on the first frame",
-      "detail": "Silent Sequential High and Pro Capture High lock focus and exposure. Only modes up to 10 fps (Silent Low, Pro Capture Low) and 6 fps mechanical (Sequential Low) refocus between frames.",
+      "title": "Only some burst modes refocus",
+      "detail": "Sequential Low (6 fps, mechanical) and Pro Capture Low (10 fps) refocus before each frame in C-AF. Sequential High (10 fps, mechanical), Silent Sequential High (30 fps) and Pro Capture High lock focus and exposure on the first frame. Silent Sequential Low (10 fps) is meant to refocus too.",
       "menu": "Drive button",
       "topic": "drive",
       "genres": [
@@ -581,10 +681,12 @@
         "wildlife",
         "sports"
       ],
-      "check": false,
-      "checkNote": "",
+      "check": true,
+      "checkNote": "The OM-5 manual's silent burst text did not come through clearly. The Mark II manual says its 10 fps silent mode refocuses. Test once: shoot a bird walking towards you and look at the last frames.",
       "sources": [
-        "s1"
+        "s1",
+        "s33",
+        "s34"
       ]
     },
     {
@@ -607,7 +709,7 @@
     {
       "id": "tip-pro-capture-limits",
       "title": "Pro Capture Low has lens and aperture limits",
-      "detail": "Pro Capture Low works only with OM and Olympus Micro Four Thirds lenses and limits the aperture to f/8. Pro Capture is off while a phone is connected over Wi-Fi.",
+      "detail": "Pro Capture Low works only with OM and Olympus Micro Four Thirds lenses and keeps the aperture at f/8 or wider. Both Pro Capture modes are off while a phone is connected over Wi-Fi. Starry Sky AF cannot be used with them.",
       "topic": "drive",
       "genres": [
         "birds"
@@ -622,16 +724,17 @@
     {
       "id": "tip-frame-limiter",
       "title": "Use the frame count limiter at 30 fps",
-      "detail": "At 30 fps the card fills fast and the buffer is smaller. A limit of about 25 frames keeps the camera responsive. Starting point to test.",
+      "detail": "The maker lists the 30 fps silent burst buffer at about 18 RAW frames, against about 138 at 10 fps silent and 149 at 10 fps mechanical. The limiter runs from 2 to 99 frames, pre-shutter frames included. At 30 fps a limit near 18 to 20 keeps the camera from stalling while it writes.",
       "menu": "Custom Menu C1 → H Settings → Frame Count Limiter",
       "topic": "storage",
       "genres": [
         "birds"
       ],
       "check": true,
-      "checkNote": "Buffer depth was not confirmed from a source we read. Test how many frames your card clears.",
+      "checkNote": "This figure comes only from a third-party copy of the maker's spec sheet; the OM-5 manual pages read do not give it. No figure exists for Pro Capture High, and buffers depend on the card. Test with yours.",
       "sources": [
-        "s1"
+        "s1",
+        "s32"
       ]
     },
     {
@@ -977,7 +1080,7 @@
     {
       "id": "tip-focus-stacking",
       "title": "In-camera focus stacking needs listed lenses",
-      "detail": "Focus Stacking merges 3 to 8 shots into one JPEG and crops a little. It works with the macro lenses and several PRO zooms.",
+      "detail": "Focus Stacking merges 3 to 8 shots into one JPEG and crops about 7% from the edges. The maker's OM-5 list covers the 8 mm fisheye, 30 mm and 60 mm macros, 90 mm macro (firmware 1.1 or later), 300 mm f/4, the PRO zooms, the 100-400 mm and the 150-400 mm. The MC-14 and MC-20 work with the 90, 300, 40-150 f/2.8, 100-400 and 150-400 mm.",
       "menu": "Shooting Menu 2 → Bracketing → Focus BKT",
       "topic": "computational",
       "genres": [
@@ -985,10 +1088,10 @@
         "food"
       ],
       "check": true,
-      "checkNote": "OM-5 Mark II: computational modes are in Shooting Menu 2 → 1. Computational Modes or on the CP button.",
+      "checkNote": "OM-5 Mark II: computational modes are in Shooting Menu 2 → 1. Computational Modes or on the CP button. Its list adds newer lenses.",
       "sources": [
         "s1",
-        "s8"
+        "s41"
       ]
     },
     {
@@ -1011,7 +1114,7 @@
     {
       "id": "tip-starry-sky",
       "title": "Starry Sky AF focuses on stars",
-      "detail": "Choose Starry Sky AF and press AEL/AFL. Use Accuracy on a tripod. The lens must be an M.Zuiko or Olympus lens of f/5.6 or faster.",
+      "detail": "Choose Starry Sky AF and press AEL/AFL to start it. Use Accuracy on a tripod. The lens must be f/5.6 or faster. It does not work in bright places or with Pro Capture.",
       "menu": "AF Mode → Starry Sky AF; Custom Menu A4 → Starry Sky AF Setting",
       "topic": "focus",
       "genres": [
@@ -1202,7 +1305,7 @@
     {
       "id": "tip-charging",
       "title": "Charging is in camera when switched off",
-      "detail": "The OM-5 charges over micro-USB only when off, in about 4 hours. It cannot run from USB while shooting.",
+      "detail": "The OM-5 charges over micro-USB only when switched off, in about 4 hours, and cannot run from USB while shooting. The Mark II has USB-C and can run from a power bank while on (5 V, 1.5 A input).",
       "topic": "battery",
       "genres": [
         "travel"
@@ -1211,13 +1314,14 @@
       "checkNote": "",
       "sources": [
         "s1",
-        "s8"
+        "s8",
+        "s37"
       ]
     },
     {
       "id": "tip-sealing",
-      "title": "Sealing needs a sealed lens",
-      "detail": "Dust and splash resistance only holds with a sealed lens and closed covers. Do not open covers or change lenses while wet.",
+      "title": "Sealing needs a sealed lens and closed covers",
+      "detail": "The manual rates the body IPX3 for splashes and IP5X for dust, but only with a sealed OM System lens attached and every cover shut. A hard knock can break the seal. Never open a cover or change lenses while the camera is wet.",
       "topic": "technique",
       "genres": [
         "general"
@@ -1290,6 +1394,715 @@
         "s1",
         "s5",
         "s19"
+      ]
+    },
+    {
+      "id": "tip-bbf-modes",
+      "title": "How back-button focus works here",
+      "detail": "AEL/AFL mode3 makes the button run S-AF or C-AF and the shutter only fire. In C-AF, mode4 does the same. In MF, mode3 makes the button do one quick S-AF. Hold the button to keep C-AF running; let go to freeze focus. On the Mark II, set AF by half-pressing to No and use the AF-ON button.",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "wildlife"
+      ],
+      "check": false,
+      "sources": [
+        "s1",
+        "s24"
+      ],
+      "menu": "Custom Menu A1 → AEL/AFL"
+    },
+    {
+      "id": "tip-steer-target",
+      "title": "Steer the target, do not wait for tracking",
+      "detail": "With no animal detection, you are the tracker. Keep a 9-target group on the bird's chest and pan with it. A field tester on the Mark II found manual placement predictable and kept most shots he wanted.",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "wildlife"
+      ],
+      "check": false,
+      "sources": [
+        "s14",
+        "s10"
+      ]
+    },
+    {
+      "id": "tip-when-give-up-tracking",
+      "title": "When to give up on tracking",
+      "detail": "Use C-AF+TR only for a big subject against a plain sky or water. Leave it as soon as the box drifts or turns red: when red, AF has stopped even though the box is shown. Reviewers found tracking loses low-contrast subjects.",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "wildlife"
+      ],
+      "check": false,
+      "sources": [
+        "s1",
+        "s9",
+        "s10"
+      ]
+    },
+    {
+      "id": "tip-limiter-three",
+      "title": "Three AF limiter ranges for three habits",
+      "detail": "Store a near band for feeders and close work, a middle band for birds in bushes, and a far band for birds on open water. Toggle with a button. The limiter is off in focus bracketing and when the lens has its own limiter switch on.",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "wildlife"
+      ],
+      "check": true,
+      "sources": [
+        "s1",
+        "s36"
+      ],
+      "menu": "Custom Menu A3 → AF Limiter",
+      "checkNote": "The note about a lens limiter switch and focus bracketing is from the Mark II manual. OM-5 Mark II: this is AF → 4. AF → AF Limiter."
+    },
+    {
+      "id": "tip-super-spot",
+      "title": "Super Spot AF for a bird deep in leaves",
+      "detail": "Press the button set to Magnify to get a zoom frame. AF then focuses on the area inside it, which can be smaller than the small target. Press OK to go back. It is slow, so use it for still birds. On the Mark II, assign Magnify in Button Settings.",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "macro"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ],
+      "menu": "Custom Menu B → Button Function → Magnify"
+    },
+    {
+      "id": "tip-pro-capture-pick",
+      "title": "Pick the right Pro Capture",
+      "detail": "Pro Capture Low (10 fps) refocuses each frame: use it when the bird will fly towards or away from you. Pro Capture High (up to 30 fps) locks focus at the half-press: use it when the bird will cross at the same distance. On the Mark II these are called ProCap and ProCapH.",
+      "topic": "drive",
+      "genres": [
+        "birds"
+      ],
+      "check": false,
+      "sources": [
+        "s1",
+        "s35"
+      ],
+      "menu": "Drive button"
+    },
+    {
+      "id": "tip-pro-capture-rhythm",
+      "title": "Pro Capture rhythm: half-press, wait, release, repeat",
+      "detail": "Buffering stops after a minute of half-press. Hold for 30 to 50 seconds, let go for a breath, then half-press again. It saves the battery too, because the sensor and screen work hard while buffering. The one-minute limit is the maker's; the rhythm is field practice.",
+      "topic": "drive",
+      "genres": [
+        "birds"
+      ],
+      "check": false,
+      "sources": [
+        "s1",
+        "s13"
+      ]
+    },
+    {
+      "id": "tip-burst-is",
+      "title": "Choose IS Priority or Fps Priority for bursts",
+      "detail": "In bursts, Fps Priority keeps the frame rate and does not recentre the sensor. IS Priority recentres each frame and slows a little. Pro Capture always uses Fps Priority. For slow perched birds, IS Priority keeps more frames sharp.",
+      "topic": "stabilisation",
+      "genres": [
+        "birds",
+        "wildlife"
+      ],
+      "check": true,
+      "sources": [
+        "s1"
+      ],
+      "menu": "Custom Menu C2 → Image Stabilizer",
+      "checkNote": "The OM-5 tab (C1 or C2) was not confirmed. OM-5 Mark II: Shooting Menu 1 → 8. Image Stabilizer → burst Image Stabilizer."
+    },
+    {
+      "id": "tip-forest-shutter",
+      "title": "Forest shade: trade shutter speed for ISO, not for sharpness",
+      "detail": "The stabiliser holds the camera still, not the bird. 1/250 s is a safe start for a perched bird; drop to 1/60 s only for a sitting bird and fire short bursts. Above about ISO 800, noise and lost detail show early on this sensor. Speeds are starting points to test; the ISO remark is a reviewer's finding.",
+      "topic": "exposure",
+      "genres": [
+        "birds",
+        "lowLight",
+        "wildlife"
+      ],
+      "check": false,
+      "sources": [
+        "s9",
+        "s10"
+      ]
+    },
+    {
+      "id": "tip-shadow-expose",
+      "title": "Do not underexpose in shade",
+      "detail": "Lifting a dark file later adds more noise than a brighter exposure at higher ISO. Keep exposure at 0 to +0.3 and check the histogram after the first frames. General practice, backed by reviewers' noise tests.",
+      "topic": "exposure",
+      "genres": [
+        "lowLight",
+        "birds"
+      ],
+      "check": false,
+      "sources": [
+        "s9"
+      ]
+    },
+    {
+      "id": "tip-stack-vs-bracket",
+      "title": "Stack in camera, or bracket for the computer",
+      "detail": "Focus Stacking gives a merged JPEG on the spot, but crops and needs a listed lens. Focus BKT keeps every frame, works with Micro Four Thirds AF lenses (not Four Thirds), and can run to hundreds of shots, so you merge later with stacking software. Both stop if you zoom.",
+      "topic": "computational",
+      "genres": [
+        "macro",
+        "food"
+      ],
+      "check": true,
+      "sources": [
+        "s1",
+        "s41",
+        "s42",
+        "s32"
+      ],
+      "menu": "Shooting Menu 2 → Bracketing → Focus BKT",
+      "checkNote": "The 3 to 999 shot range is in the Mark II manual and the third-party copy of the OM-5 spec sheet, not in the OM-5 manual pages read. OM-5 Mark II: Shooting Menu 2 → 1. Computational Modes or the CP button."
+    },
+    {
+      "id": "tip-stack-step",
+      "title": "Focus step and shot count",
+      "detail": "Start the stack at the nearest point you want sharp; the camera only steps away from you. For a small insect at the closest focus, try step 2 to 3 and 8 shots. For a flower, step 4 to 5 and fewer shots. Starting points to test.",
+      "topic": "computational",
+      "genres": [
+        "macro"
+      ],
+      "check": false,
+      "sources": [
+        "s1",
+        "s28"
+      ]
+    },
+    {
+      "id": "tip-handheld-stack",
+      "title": "Hand-held stacks work for still subjects",
+      "detail": "Brace your elbows, use the silent shutter that bracketing sets for you, and keep shots few (5 to 8) so the series is short. Wind and breathing move the subject more than the camera. Morning, before insects warm up, is easiest. Field practice.",
+      "topic": "technique",
+      "genres": [
+        "macro"
+      ],
+      "check": false,
+      "sources": [
+        "s1",
+        "s28"
+      ]
+    },
+    {
+      "id": "tip-macro-flash",
+      "title": "Flash with stacks needs time to recharge",
+      "detail": "Bracketing and stacking use the silent shutter, so flash sync drops to 1/50 s. Set a charge time in the Focus BKT options so each frame gets a full flash. On the Mark II the same options sit with Focus Stacking and Focus BKT.",
+      "topic": "computational",
+      "genres": [
+        "macro"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ],
+      "menu": "Shooting Menu 2 → Bracketing → Focus BKT → Charge Time"
+    },
+    {
+      "id": "tip-handheld-highres",
+      "title": "Handheld High Res: keep still for under a second",
+      "detail": "Handheld mode waits up to 1 second for the camera to settle, then takes several frames. Hold your breath, lean on something, and choose static scenes. If merging fails, the camera keeps only the first frame. On the Mark II it is a computational mode on the CP button.",
+      "topic": "computational",
+      "genres": [
+        "landscape",
+        "architecture",
+        "travel"
+      ],
+      "check": false,
+      "sources": [
+        "s1",
+        "s9"
+      ],
+      "menu": "Shooting Menu 2 → High Res Shot → Shooting Method"
+    },
+    {
+      "id": "tip-live-nd-limits",
+      "title": "Live ND shutter limits",
+      "detail": "The slowest shutter you can set is longer with a stronger ND: 1/30 s with ND2 up to 1/4 s with ND16. ISO stops at 800. Bracketing, HDR, High Res, keystone and Flicker Scan are blocked while it is on. On the Mark II it is a computational mode on the CP button.",
+      "topic": "computational",
+      "genres": [
+        "longExposure",
+        "landscape"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ],
+      "menu": "Shooting Menu 2 → Live ND Shooting"
+    },
+    {
+      "id": "tip-handheld-long",
+      "title": "Hand-held long exposures: stance first",
+      "detail": "Feet apart, elbows in, eye to the finder, breathe out and press gently. Fire five frames at each shutter speed and keep the sharpest. Start at 1/2 s and work longer once you see sharp results. On the Mark II, Handheld Assist shows your shake live. Speeds are starting points to test.",
+      "topic": "technique",
+      "genres": [
+        "longExposure",
+        "travel"
+      ],
+      "check": false,
+      "sources": [
+        "s1",
+        "s38",
+        "s9"
+      ]
+    },
+    {
+      "id": "tip-rain-practice",
+      "title": "Rain: dry before you open anything",
+      "detail": "Shoot in rain with a sealed lens and closed covers. Before changing a battery, card or lens, get under cover, wipe the body dry, and point the opening down. Check door seals for sand or grit after beach days.",
+      "topic": "technique",
+      "genres": [
+        "wildlife",
+        "travel"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-humidity-kit",
+      "title": "Humid days: silica gel and an open bag at night",
+      "detail": "In wet forest, store the camera at night in a dry bag or box with silica gel, not in a sealed wet bag. Fog inside the lens or finder means stop, warm and dry it before shooting again. Field practice; the maker's operating range is 30 to 90% humidity.",
+      "topic": "technique",
+      "genres": [
+        "wildlife",
+        "travel"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-custom-plan",
+      "title": "A custom mode plan for a light wildlife body",
+      "detail": "C on the dial: perched birds in cover. C2: birds in flight and active mammals. C3: Pro Capture take-offs. C4: people and travel. Put C2 and C3 on two buttons so you can jump without the menu. On the Mark II, custom modes are in Shooting Menu 1 → 1. Basic Settings/Image Quality → Custom Mode and can be named.",
+      "topic": "handling",
+      "genres": [
+        "birds",
+        "wildlife",
+        "travel"
+      ],
+      "check": false,
+      "sources": [
+        "s1",
+        "s20"
+      ],
+      "menu": "Shooting Menu 1 → Reset/Custom Modes → Assign to Custom Mode"
+    },
+    {
+      "id": "tip-buttons-worth",
+      "title": "Buttons worth setting up",
+      "detail": "Rear AEL/AFL: focus only. Fn button: Magnify for Super Spot AF. Movie or another spare button: AF Limiter. Fn lever mode2: S-AF small target in position 1, C-AF 9-target group in position 2. On the Mark II the rear button is AF-ON, set in Button Settings.",
+      "topic": "handling",
+      "genres": [
+        "birds",
+        "wildlife"
+      ],
+      "check": false,
+      "sources": [
+        "s1",
+        "s21",
+        "s25"
+      ],
+      "menu": "Custom Menu B → Button Function"
+    },
+    {
+      "id": "tip-long-day-battery",
+      "title": "A long day on small batteries",
+      "detail": "Carry three BLS-50s for a full wildlife day. Pro Capture, the EVF and wireless use it fastest. Switch off Bluetooth and Wi-Fi, set Quick Sleep Mode, and switch off between sightings rather than half-pressing for minutes. Three batteries is our starting point; the maker rates about 310 shots each.",
+      "topic": "battery",
+      "genres": [
+        "wildlife",
+        "birds",
+        "travel"
+      ],
+      "check": false,
+      "sources": [
+        "s1",
+        "s14"
+      ]
+    },
+    {
+      "id": "tip-cards",
+      "title": "Card practice for bursts",
+      "detail": "Use a fast UHS-II card for 30 fps and Pro Capture so the buffer clears quickly. Format in the camera each trip, and swap cards at lunch so one lost card does not lose the whole day. Field practice.",
+      "topic": "storage",
+      "genres": [
+        "birds",
+        "wildlife"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "feat-fn-lever-af",
+      "title": "Feature: Fn lever as an AF switch",
+      "detail": "Fn lever mode2 stores AF mode, target mode and target position for each lever position. One flick moves you from a small S-AF point to a C-AF group. On the Mark II this is Fn Lever Settings.",
+      "topic": "handling",
+      "genres": [
+        "birds",
+        "wildlife"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ],
+      "menu": "Custom Menu B → Fn Lever Function → mode2"
+    },
+    {
+      "id": "feat-orientation-linked",
+      "title": "Feature: AF point that follows orientation",
+      "detail": "Orientation Linked keeps a separate AF point and target mode for upright and level framing. Good for herons and standing mammals. On the Mark II it is in the AF menu.",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "wildlife",
+        "portrait"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ],
+      "menu": "Custom Menu A (AF/MF) → Orientation Linked"
+    },
+    {
+      "id": "feat-set-home",
+      "title": "Feature: Home position for AF",
+      "detail": "Set Home stores a favourite AF mode, target mode and point. Assign Home to a button to return to it at once. On the Mark II it is in the AF menu.",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "general"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ],
+      "menu": "Custom Menu A (AF/MF) → Set Home"
+    },
+    {
+      "id": "feat-hide-targets",
+      "title": "Feature: hide AF target modes you never use",
+      "detail": "Mode Settings lets you untick target modes, so the dial skips straight between the two or three you use. On the Mark II it is in the AF menu.",
+      "topic": "focus",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ],
+      "menu": "Custom Menu A (AF/MF) → Mode Settings"
+    },
+    {
+      "id": "feat-cafs-center-start",
+      "title": "Feature: C-AF Center Start for erratic birds",
+      "detail": "Center Start uses the middle of the group for the first focus, then lets the whole group follow. It suits birds that change direction. Center Priority suits steady flight. The Mark II manual lists only Center Priority.",
+      "topic": "focus",
+      "genres": [
+        "birds"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ],
+      "menu": "Custom Menu A1 → C-AF Center Start"
+    },
+    {
+      "id": "feat-af-scanner",
+      "title": "Feature: AF Scanner mode2",
+      "detail": "In C-AF, mode2 scans the full focus range once at the start, then stops hunting. It helps when a long lens starts far out of focus. On the Mark II it is in the AF menu.",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "wildlife"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ],
+      "menu": "Custom Menu A1 → AF Scanner"
+    },
+    {
+      "id": "feat-frame-limiter",
+      "title": "Feature: frame count limiter",
+      "detail": "Each burst mode can stop by itself after 2 to 99 frames. A short limit for Pro Capture stops you filling the card with empty branches after the bird has gone. On the Mark II it is in Sequential Shooting Settings.",
+      "topic": "drive",
+      "genres": [
+        "birds"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ],
+      "menu": "Custom Menu C → L Settings / H Settings"
+    },
+    {
+      "id": "feat-anti-shock-macro",
+      "title": "Feature: Anti-Shock for slow shutter on a tripod",
+      "detail": "Anti-Shock adds a short delay before the shutter opens, which removes shutter shake at macro and telephoto distances. Tick it in the drive list, then set the delay in Shooting Menu 2. It works with an electronic first curtain up to about 1/320 s.",
+      "topic": "drive",
+      "genres": [
+        "macro",
+        "landscape"
+      ],
+      "check": true,
+      "sources": [
+        "s1",
+        "s32"
+      ],
+      "menu": "Shooting Menu 2 → Anti-Shock/Silent",
+      "checkNote": "The 1/320 s limit comes only from a third-party copy of the maker's spec sheet; the OM-5 manual pages read do not give it. OM-5 Mark II: Shooting Menu 1 → 7. Drive Mode → Anti-Shock Settings."
+    },
+    {
+      "id": "feat-lv-closeup",
+      "title": "Feature: magnified view that keeps its zoom",
+      "detail": "LV Close Up Mode mode2 jumps to the zoom AF display when you half-press in magnified view. Useful for macro and for checking a bird's eye. On the Mark II it is LV Close Up Mode.",
+      "topic": "focus",
+      "genres": [
+        "macro",
+        "birds"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ],
+      "menu": "Custom Menu D → LV Close Up Settings"
+    },
+    {
+      "id": "feat-interval",
+      "title": "Feature: interval shooting and time lapse",
+      "detail": "Interval shooting waits up to 24 h before the first frame, then shoots every 1 s to 24 h, and can build a time-lapse movie in P, A, S and M. Good for tides, clouds and a nest you watch from far away.",
+      "topic": "computational",
+      "genres": [
+        "landscape",
+        "wildlife"
+      ],
+      "check": true,
+      "sources": [
+        "s1"
+      ],
+      "menu": "Shooting Menu 1 → Intrvl. Sh./Time Lapse",
+      "checkNote": "OM-5 Mark II: the Interval Shooting menu location was not checked."
+    },
+    {
+      "id": "fix-burst-soft-later",
+      "title": "Problem: first frame sharp, the rest soft",
+      "detail": "Likely cause: a burst mode that locks focus on the first frame (Sequential High, 30 fps silent, Pro Capture High). Fix: use Sequential Low or Pro Capture Low with C-AF for anything that changes distance.",
+      "topic": "drive",
+      "genres": [
+        "birds",
+        "wildlife"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-focus-background",
+      "title": "Problem: focus lands on the background",
+      "detail": "Likely cause: the target slipped off a small bird, or C-AF sensitivity is too high. Fix: use a smaller group, set C-AF sensitivity to −1, and set an AF limiter band.",
+      "topic": "focus",
+      "genres": [
+        "birds"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-focus-twig",
+      "title": "Problem: focus on a twig in front of the bird",
+      "detail": "Likely cause: the target covers branches nearer than the bird. Fix: small target, Super Spot AF, or MF with peaking. A limiter band that starts just behind the twigs helps.",
+      "topic": "focus",
+      "genres": [
+        "birds"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-procapture-greyed",
+      "title": "Problem: Pro Capture is greyed out or missing",
+      "detail": "Likely causes: the phone is connected over Wi-Fi, the drive option was hidden, or a third-party lens blocks Pro Capture Low. Fix: end the Wi-Fi link, tick it in the drive list, or use Pro Capture High.",
+      "topic": "drive",
+      "genres": [
+        "birds"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-procapture-stops",
+      "title": "Problem: Pro Capture icon disappears while waiting",
+      "detail": "Likely cause: half-press held over a minute. Fix: release and half-press again.",
+      "topic": "drive",
+      "genres": [
+        "birds"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-af-limiter-greyed",
+      "title": "Problem: AF Limiter will not turn on",
+      "detail": "Likely cause: focus bracketing or stacking is on, you are in movie mode, or the lens limiter switch is set. Fix: turn those off or set the lens switch to full range.",
+      "topic": "focus",
+      "genres": [
+        "birds",
+        "macro"
+      ],
+      "check": true,
+      "sources": [
+        "s1",
+        "s36"
+      ],
+      "checkNote": "The list of causes is from the Mark II manual. Check on your OM-5."
+    },
+    {
+      "id": "fix-banding",
+      "title": "Problem: stripes across the picture indoors",
+      "detail": "Likely cause: the silent shutter under LED or fluorescent light. Fix: use the mechanical shutter, Anti-Flicker Shooting, or Flicker Scan to set a shutter speed that matches the light.",
+      "topic": "exposure",
+      "genres": [
+        "family",
+        "street"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-bent-wings",
+      "title": "Problem: bent wings or tilted poles",
+      "detail": "Likely cause: rolling shutter in silent and Pro Capture modes. Fix: Sequential Low with the mechanical shutter for fast wings, or pan smoothly.",
+      "topic": "drive",
+      "genres": [
+        "birds",
+        "sports"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-burst-slow",
+      "title": "Problem: bursts slower than expected",
+      "detail": "Likely causes: ISO above 8000, Live View Boost on, IS Priority in bursts, a slow lens or zoom position, or a full buffer. Fix: keep Auto ISO at 6400, turn Live View Boost off, try Fps Priority, use a fast card.",
+      "topic": "drive",
+      "genres": [
+        "birds"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-highres-single",
+      "title": "Problem: High Res Shot saved only one normal frame",
+      "detail": "Likely cause: too much movement for the merge. Fix: brace the camera, wait for the shake icon to stop flashing, or use a tripod.",
+      "topic": "computational",
+      "genres": [
+        "landscape"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-stack-no-merge",
+      "title": "Problem: focus stacking saved frames but no merged picture",
+      "detail": "Likely causes: the lens is not on the stacking list, the subject moved, or zoom or focus changed. Fix: use a listed lens and a still subject, or switch to Focus BKT and merge on the computer.",
+      "topic": "computational",
+      "genres": [
+        "macro"
+      ],
+      "check": false,
+      "sources": [
+        "s1",
+        "s41"
+      ]
+    },
+    {
+      "id": "fix-live-nd-greyed",
+      "title": "Problem: Live ND is greyed out",
+      "detail": "Likely cause: the dial is not on S or M, or an art filter, HDR, bracketing, High Res or Flicker Scan is on. Fix: switch to S or M and turn those off.",
+      "topic": "computational",
+      "genres": [
+        "longExposure"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-face-on-animal",
+      "title": "Problem: AF jumps to a 'face' in leaves or on an animal",
+      "detail": "Likely cause: face priority is on. Fix: turn it off for animals; the maker advises this for non-human subjects in C-AF. On the Mark II this is Face & Eye Detection.",
+      "topic": "focus",
+      "genres": [
+        "wildlife",
+        "birds"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-shutter-no-focus",
+      "title": "Problem: shutter fires without focusing",
+      "detail": "Likely cause: back-button focus is set (Half Way AF off) or release priority is on. Fix: press AEL/AFL to focus first, or turn Half Way AF back on. On the Mark II the setting is AF by half-pressing.",
+      "topic": "focus",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-dead-battery",
+      "title": "Problem: camera turns off with no warning",
+      "detail": "Likely cause: a nearly flat battery, which can shut down without a low-battery warning. Fix: swap batteries early and charge every evening.",
+      "topic": "battery",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
       ]
     }
   ],
@@ -1410,10 +2223,13 @@
           "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 3. ISO/Noise Reduction."
         }
       ],
-      "why": "Without bird detection, a small target placed on the eye works best in clutter. The AF limiter and low C-AF sensitivity stop focus jumping to twigs. If AF still misses, switch to MF with peaking and magnify.",
+      "why": "Without bird detection, a small target that you place on the eye works best in clutter. The AF limiter and low C-AF sensitivity stop focus jumping to twigs. If AF still misses, use Super Spot AF or MF with peaking.",
       "watchFor": [
-        "AF points cover only part of the frame, so you may need to recompose",
-        "Electronic shutter can bend fast head turns"
+        "AF points do not reach the frame edges, so you may need to recompose",
+        "Electronic shutter can bend fast head turns",
+        "Failure: the leaf in front is sharp and the bird is soft",
+        "Spot it: zoom to 100% on the eye; if the nearest leaf edge is crisper, focus fell short",
+        "Drill: at a feeder or hedge, focus ten times on one twig-hidden bird with the small target, then ten with Super Spot AF, and compare"
       ],
       "slot": "C",
       "learnRules": [
@@ -1532,11 +2348,14 @@
           "checkNote": "OM-5 Mark II: AF → 4. AF → C-AF Center Priority."
         }
       ],
-      "why": "C-AF with a group target that you keep on the bird is more reliable here than tracking. The 6 and 10 fps modes refocus between frames; 30 fps does not. This is the weakest area of the body.",
+      "why": "C-AF with a group target that you keep on the bird is more reliable here than tracking. Sequential Low (6 fps) and the 10 fps silent mode refocus between frames; Sequential High and 30 fps do not. This is the weakest area of the body, so start with large, slow birds.",
       "watchFor": [
         "Tracking AF wanders on this body",
         "Expect lower keep rates than bodies with bird detection",
-        "Do not use 30 fps for flight"
+        "Do not use 30 fps or Sequential High for flight: focus locks on the first frame",
+        "Failure: the first frames are sharp and the rest go soft as the bird comes closer",
+        "Spot it: compare frame 1 with frame 8; if the background gets sharper, AF lost the bird",
+        "Drill: pan with gulls or herons for ten minutes, keeping the group on the head; count how many bursts stay sharp to the end"
       ],
       "slot": "C2",
       "learnRules": [
@@ -1548,7 +2367,9 @@
         "s9",
         "s10",
         "s12",
-        "s13"
+        "s13",
+        "s33",
+        "s40"
       ]
     },
     {
@@ -1648,7 +2469,11 @@
       "watchFor": [
         "Pre-capture stops after about a minute of half-press",
         "Pro Capture is off while a phone is connected over Wi-Fi",
-        "Save this setup in C3"
+        "Failure: the bird is gone before the first saved frame",
+        "Spot it: the first frame shows the bird already in the air; add pre-shutter frames",
+        "Failure: wings blurred in every frame",
+        "Spot it: wingtips smeared while the eye is sharp; go to 1/3200 s or faster",
+        "Drill: watch one perched bird, half-press, and press fully the moment it crouches; repeat until the take-off sits in the middle of the series"
       ],
       "slot": "C3",
       "learnRules": [
@@ -1658,7 +2483,8 @@
         "s1",
         "s12",
         "s13",
-        "s18"
+        "s18",
+        "s35"
       ]
     },
     {
@@ -1846,10 +2672,15 @@
           "checkNote": ""
         }
       ],
-      "why": "The 20 MP sensor gets noisy sooner than larger sensors, so use the stabiliser to keep ISO lower on still subjects. Fire short bursts and keep the sharpest frame.",
+      "why": "The 20 MP sensor gets noisy sooner than larger sensors, so use the stabiliser to keep ISO lower on still subjects. Expose brightly, fire short bursts with IS Priority and keep the sharpest frame.",
       "watchFor": [
         "Bursts slow down above ISO 8000",
-        "Slow shutter speeds only work if the animal is still"
+        "Slow shutter speeds only work if the animal is still",
+        "Failure: the bird is soft but the branch is sharp: subject motion, not shake",
+        "Spot it: a sharp perch with a smeared head means raise the shutter speed, not the stabiliser",
+        "Failure: grey, blotchy shadows after brightening",
+        "Spot it: the file needed more than +1 stop in editing; expose brighter next time",
+        "Drill: on one still bird, shoot five frames each at 1/250, 1/125 and 1/60 s; find your own sharp limit"
       ],
       "slot": "C",
       "learnRules": [
@@ -1858,6 +2689,7 @@
       ],
       "sources": [
         "s1",
+        "s9",
         "s10",
         "s12"
       ]
@@ -1950,7 +2782,10 @@
       "why": "Animals in trees sit behind branches and against bright sky, so the AF limiter and spot metering help. Short bursts catch the moment an animal looks up.",
       "watchFor": [
         "Shares C2 with birds in flight; slow the shutter after recall",
-        "Face priority off: it can mistake animals for faces"
+        "Face priority off: it can mistake animals for faces",
+        "Failure: sharp fur on the shoulder, soft eye",
+        "Spot it: zoom to the eye; move the small target to the eye, not the body",
+        "Drill: with a pet or park animal, practise moving the target to the eye by touch pad while looking through the finder"
       ],
       "slot": "C2",
       "learnRules": [
@@ -2047,7 +2882,7 @@
         },
         {
           "name": "Focus stacking",
-          "value": "On, 5 shots, focus differential 3 to 5. Starting point to test.",
+          "value": "On, 5 to 8 shots, focus differential 2 to 5. Starting point to test.",
           "menu": "Shooting Menu 2 → Bracketing → Focus BKT → Focus Stacking",
           "check": true,
           "checkNote": "OM-5 Mark II: computational modes are in Shooting Menu 2 → 1. Computational Modes or on the CP button."
@@ -2057,7 +2892,12 @@
       "watchFor": [
         "Stacking crops the edges a little",
         "Flash sync is 1/50 s in silent mode and focus bracketing",
-        "Living insects move between frames"
+        "Living insects move between frames",
+        "Failure: stack shows double edges or a ghost leg",
+        "Spot it: halos around the subject mean it moved; use fewer shots or a single frame",
+        "Failure: gaps of blur between sharp bands",
+        "Spot it: soft stripes across the subject mean the focus step is too large",
+        "Drill: on a still flower, shoot stacks at step 2, 4 and 6 with 8 shots; choose the smallest step that reaches the back"
       ],
       "slot": "",
       "learnRules": [
@@ -2066,7 +2906,8 @@
       "sources": [
         "s1",
         "s8",
-        "s28"
+        "s28",
+        "s41"
       ]
     },
     {
@@ -2164,7 +3005,9 @@
       "why": "f/5.6 to f/8 gives good depth and sharpness on this sensor. Bracket or use HDR when the sky is much brighter than the ground. High Res Shot adds detail when nothing moves.",
       "watchFor": [
         "There is no Live GND",
-        "HDR uses ISO 200 and needs a tripod"
+        "HDR uses ISO 200 and needs a tripod",
+        "Failure: grey sky with no detail",
+        "Spot it: the highlight warning blinks in the sky; bracket or lower exposure"
       ],
       "slot": "",
       "learnRules": [
@@ -2227,9 +3070,9 @@
         },
         {
           "name": "Drive",
-          "value": "Silent single (set automatically)",
-          "check": false,
-          "checkNote": ""
+          "value": "Single; the camera sets its own drive mode in Live ND",
+          "check": true,
+          "checkNote": "The manual says Live ND sets the drive mode, but the symbol did not come through. Check the screen."
         },
         {
           "name": "Stabilisation",
@@ -2273,7 +3116,10 @@
       "watchFor": [
         "Very bright areas can still clip",
         "Art filters and bracketing are blocked in Live ND",
-        "Moving people blur too"
+        "Moving people blur too",
+        "Failure: whole picture is soft, not just the water",
+        "Spot it: rocks and trees are blurred too; that is camera shake: shorten the shutter or brace the camera",
+        "Drill: at a stream, take five frames each at 1/4, 1/2 and 1 s with ND16; count the sharp ones"
       ],
       "slot": "",
       "learnRules": [
@@ -3337,6 +4183,259 @@
         "s9",
         "s10"
       ]
+    },
+    {
+      "id": "macro-focus-bracketing",
+      "title": "Macro: focus bracketing to stack later",
+      "genre": "macro",
+      "summary": "For deep stacks of still subjects, merged on a computer.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "M"
+        },
+        {
+          "name": "Shutter",
+          "value": "1/100 to 1/250 s with flash or bright light"
+        },
+        {
+          "name": "Aperture",
+          "value": "f/4 to f/5.6"
+        },
+        {
+          "name": "ISO",
+          "value": "200 to 800",
+          "menu": "Custom Menu E1 → ISO-Auto Set",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 3. ISO/Noise Reduction."
+        },
+        {
+          "name": "Focus mode",
+          "value": "S-AF on the nearest point, then let bracketing step back"
+        },
+        {
+          "name": "AF target",
+          "value": "Small target",
+          "check": false
+        },
+        {
+          "name": "Subject detection",
+          "value": "Face priority off",
+          "check": false
+        },
+        {
+          "name": "Drive",
+          "value": "Single; bracketing uses the silent shutter"
+        },
+        {
+          "name": "Stabilisation",
+          "value": "S-IS AUTO handheld; S-IS Off on a tripod",
+          "check": false
+        },
+        {
+          "name": "Metering",
+          "value": "ESP"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0"
+        },
+        {
+          "name": "File format",
+          "value": "RAW"
+        },
+        {
+          "name": "Buttons",
+          "value": "Magnify and peaking"
+        },
+        {
+          "name": "Focus BKT",
+          "value": "15 to 30 shots, step 2 to 3. Starting point to test.",
+          "menu": "Shooting Menu 2 → Bracketing → Focus BKT",
+          "check": true,
+          "checkNote": "OM-5 Mark II: computational modes are in Shooting Menu 2 → 1. Computational Modes or on the CP button."
+        }
+      ],
+      "why": "Focus BKT works with Micro Four Thirds AF lenses and keeps every frame, so a stacking program can make deeper, uncropped results than the in-camera stack. f/4 to f/5.6 keeps diffraction low; more frames do the depth.",
+      "watchFor": [
+        "Shooting stops if you zoom",
+        "Shooting stops at infinity, so start close",
+        "Failure: the back of the subject is still soft",
+        "Spot it: the last frame is still in front of the tips; add shots",
+        "Drill: stack a still shell or leaf at 15, 30 and 60 shots and see where extra frames stop helping"
+      ],
+      "slot": "",
+      "learnRules": [],
+      "sources": [
+        "s1",
+        "s39",
+        "s42"
+      ]
+    },
+    {
+      "id": "handheld-high-res",
+      "title": "Handheld High Res for travel scenes",
+      "genre": "landscape",
+      "summary": "For detail in still scenes without a tripod.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "A"
+        },
+        {
+          "name": "Shutter",
+          "value": "1/60 s or faster"
+        },
+        {
+          "name": "Aperture",
+          "value": "f/4 to f/5.6"
+        },
+        {
+          "name": "ISO",
+          "value": "200 to 800"
+        },
+        {
+          "name": "Focus mode",
+          "value": "S-AF"
+        },
+        {
+          "name": "AF target",
+          "value": "Single target"
+        },
+        {
+          "name": "Subject detection",
+          "value": "Face priority off",
+          "check": false
+        },
+        {
+          "name": "Drive",
+          "value": "High Res Shot, Handheld",
+          "menu": "Drive button → High Res Shot",
+          "check": true,
+          "checkNote": "OM-5 Mark II: computational modes are in Shooting Menu 2 → 1. Computational Modes or on the CP button."
+        },
+        {
+          "name": "Stabilisation",
+          "value": "S-IS AUTO (set by Handheld mode)",
+          "check": false
+        },
+        {
+          "name": "Metering",
+          "value": "ESP"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "−0.3 for bright skies"
+        },
+        {
+          "name": "File format",
+          "value": "RAW+JPEG"
+        },
+        {
+          "name": "Buttons",
+          "value": "High Res in My Menu"
+        }
+      ],
+      "why": "Handheld High Res merges several frames into a 50 MP file with less noise. It needs a still scene and a steady few seconds.",
+      "watchFor": [
+        "Moving leaves, water and people break the merge",
+        "Not with Live ND, HDR, bracketing or keystone",
+        "Failure: only a normal 20 MP frame was saved",
+        "Spot it: file size is normal; brace and try again",
+        "Drill: shoot one building facade five times handheld; count how many merge cleanly"
+      ],
+      "slot": "",
+      "learnRules": [],
+      "sources": [
+        "s1",
+        "s9"
+      ]
+    },
+    {
+      "id": "rain-humid-forest",
+      "title": "Rain and humid forest",
+      "genre": "wildlife",
+      "summary": "For birds and animals in rain, drizzle and wet cloud forest.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "M with Auto ISO"
+        },
+        {
+          "name": "Shutter",
+          "value": "1/500 s for active birds; 1/250 s for still ones"
+        },
+        {
+          "name": "Aperture",
+          "value": "Wide open"
+        },
+        {
+          "name": "ISO",
+          "value": "Auto, upper limit 6400",
+          "menu": "Custom Menu E1 → ISO-Auto Set",
+          "check": true,
+          "checkNote": "OM-5 Mark II: this is Shooting Menu 1 → 3. ISO/Noise Reduction."
+        },
+        {
+          "name": "Focus mode",
+          "value": "C-AF, or S-AF for still birds"
+        },
+        {
+          "name": "AF target",
+          "value": "Small target or 9-target group",
+          "check": false
+        },
+        {
+          "name": "Subject detection",
+          "value": "Face priority off",
+          "check": false
+        },
+        {
+          "name": "Drive",
+          "value": "Sequential Low 6 fps"
+        },
+        {
+          "name": "Stabilisation",
+          "value": "S-IS AUTO",
+          "check": false
+        },
+        {
+          "name": "Metering",
+          "value": "ESP"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "+0.3 in dark wet foliage"
+        },
+        {
+          "name": "File format",
+          "value": "RAW"
+        },
+        {
+          "name": "Buttons",
+          "value": "AF Limiter on a button: rain streaks can catch AF"
+        },
+        {
+          "name": "Lens",
+          "value": "A sealed lens with its hood on"
+        }
+      ],
+      "why": "The body is splash and dust sealed only with a sealed lens and closed covers. A hood keeps drops off the front element. A limiter band stops AF locking on raindrops close to the lens.",
+      "watchFor": [
+        "Do not change lens, card or battery while wet",
+        "Failure: soft, low-contrast pictures",
+        "Spot it: blurry spots in the same place in every frame: a drop on the front element; wipe it",
+        "Failure: misty finder or fog in the lens",
+        "Spot it: haze that does not change with focus; stop, dry and warm the camera",
+        "Drill: before a wet trip, practise swapping the battery under a jacket in under 20 seconds"
+      ],
+      "slot": "",
+      "learnRules": [],
+      "sources": [
+        "s1",
+        "s9",
+        "s14"
+      ]
     }
   ],
   "looks": [
@@ -3628,7 +4727,9 @@
         "Format the card in the camera",
         "Check the mode dial C setup and which C2 to C4 slot you need",
         "Set the AF limiter ranges for the day",
-        "Back up settings if you changed them"
+        "Back up settings if you changed them",
+        "Pack three charged batteries and two cards",
+        "Check covers and seals for grit"
       ]
     },
     {
@@ -3648,6 +4749,35 @@
         "Dry the camera and lens before opening covers",
         "Recharge batteries",
         "Remove the battery if storing for more than a month"
+      ]
+    },
+    {
+      "title": "Features you may not be using",
+      "items": [
+        "Fn lever mode2: two AF setups on one switch",
+        "Three AF limiter bands, on a button",
+        "Super Spot AF through Magnify",
+        "Orientation Linked AF point for upright shots",
+        "Set Home for a one-press AF reset",
+        "Frame count limiter for Pro Capture",
+        "IS Priority for bursts of still birds",
+        "Focus BKT for stacks you merge later",
+        "Handheld High Res for still travel scenes",
+        "Interval shooting for tides, clouds and nests"
+      ]
+    },
+    {
+      "title": "Quick troubleshooting",
+      "items": [
+        "First frame sharp, rest soft: switch to Sequential Low or Pro Capture Low",
+        "Focus on twigs: smaller target, AF limiter, or Super Spot AF",
+        "Pro Capture missing: disconnect the phone's Wi-Fi",
+        "Pro Capture icon gone: release and half-press again",
+        "AF Limiter greyed out: turn off focus bracketing or the lens limiter switch",
+        "Stripes indoors: mechanical shutter or Anti-Flicker Shooting",
+        "Bursts slow: ISO 6400 or lower, Live View Boost off",
+        "Live ND greyed out: use S or M mode",
+        "Shutter fires but no focus: press AEL/AFL first"
       ]
     }
   ]
