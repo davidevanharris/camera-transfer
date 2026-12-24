@@ -885,7 +885,7 @@ struct CullFullScreenViewer: View {
                 focusPanel(id)
             } else if !panes.isComparing {
                 infoLine(id)
-                PhotoCoachCullButton(session: model, id: id, burstLength: frames.count)   // Learn: Photo Coach
+                PhotoCoachCullButton(session: model, id: id, burstLength: frames.isEmpty ? nil : frames.count)   // Learn: Photo Coach
                     .padding(.horizontal, 12).frame(maxWidth: .infinity, alignment: .leading)
                 filmstrip
             }

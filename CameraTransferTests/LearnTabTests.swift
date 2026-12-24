@@ -72,6 +72,16 @@ final class LearnTabTests: XCTestCase {
         XCTAssertTrue(LearnWording.emptyMessage.contains("Nothing leaves this device"))
     }
 
+    /// Only a PDF file is taken as a manual; anything else the app is asked to open is left alone.
+    func testOnlyPDFFilesAreManuals() throws {
+        let folder = FileManager.default.temporaryDirectory
+        XCTAssertTrue(AppModel.isManualPDF(folder.appendingPathComponent("Camera manual.pdf")))
+        XCTAssertTrue(AppModel.isManualPDF(folder.appendingPathComponent("MANUAL.PDF")))
+        XCTAssertFalse(AppModel.isManualPDF(folder.appendingPathComponent("P1010001.JPG")))
+        XCTAssertFalse(AppModel.isManualPDF(folder.appendingPathComponent("manual")))
+        XCTAssertFalse(AppModel.isManualPDF(try XCTUnwrap(URL(string: "x-test-scheme:/manual.pdf"))), "not a file")
+    }
+
     func testSampleVariantNeedsSampleMode() {
         // Outside screenshot mode the launch argument does nothing.
         if !SampleMode.isActive { XCTAssertNil(LearnTabRoot.sampleVariant) }
