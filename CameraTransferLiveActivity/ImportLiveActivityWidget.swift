@@ -31,7 +31,7 @@ func importDynamicIsland(_ context: ActivityViewContext<ImportActivityAttributes
     } compactLeading: {
         ImportSymbol(context: context)
     } compactTrailing: {
-        ImportCompactTrailing(context: context)
+        ImportTrailingText(context: context)
     } minimal: {
         ImportMinimal(context: context)
     }
@@ -101,10 +101,15 @@ struct ImportWatchView: View {
 }
 
 enum ImportStyle {
+    /// The app's amber accent (Instrument look); the widget target has no access to the app's palette.
+    static let accent = Color(red: 0xFF / 255, green: 0xB2 / 255, blue: 0x24 / 255)
+    /// Graphite banner behind the Lock Screen view, so the amber readouts read the same as in the app.
+    static let banner = Color(red: 0x0B / 255, green: 0x0C / 255, blue: 0x0E / 255)
+
     static func tint(_ context: ActivityViewContext<ImportActivityAttributes>) -> Color {
         if context.isStale && !context.state.state.isFinal { return .orange }
         switch context.state.state {
-        case .running: return .blue
+        case .running: return accent
         case .paused: return .orange
         case .needsYou: return .yellow
         case .done: return .green
@@ -150,6 +155,7 @@ struct ImportTrailingText: View {
         // it: it shows how far the work got, or nothing.
         if !state.state.isFinal, let percent = state.percentText {
             Text(percent)
+                .fontDesign(.monospaced)
                 .monospacedDigit()
                 .foregroundStyle(ImportStyle.tint(context))
         }
@@ -195,6 +201,7 @@ struct ImportDetailLine: View {
             Spacer(minLength: 4)
             if !context.isStale, context.state.showsCountdown(now: now), let end = context.state.estimatedEnd {
                 Text(timerInterval: now...end, countsDown: true)
+                    .fontDesign(.monospaced)
                     .monospacedDigit()
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: 70, alignment: .trailing)
@@ -202,6 +209,7 @@ struct ImportDetailLine: View {
             } else if context.state.showsCountBesideDetail, let count = context.state.countLine,
                       !ImportStyle.detail(context).contains(count) {
                 Text(count)
+                    .fontDesign(.monospaced)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
@@ -233,5 +241,9 @@ struct ImportLockScreenView: View {
             }
         }
         .padding(16)
+        // Dark graphite banner whatever the Lock Screen's appearance (the app is dark only).
+        .environment(\.colorScheme, .dark)
+        .activityBackgroundTint(ImportStyle.banner)
+        .activitySystemActionForegroundColor(.white)
     }
 }
