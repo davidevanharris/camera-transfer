@@ -8,6 +8,8 @@ struct HomeView: View {
     @State private var previewTime: Date?
     /// An hour held on the day slider (the sun on its arc above the scene). It goes back to now by itself.
     @State private var slideTime: Date?
+    /// The height of the header's words and day slider, measured, so the landscape can be lifted clear of the tab bar.
+    @State private var headerWordsHeight: CGFloat = 0
     /// Pretend Weather: what the child picked for the picture, or nil for the real weather. Never saved.
     @State private var pretend: PretendWeather.Choice?
     @State private var shownAnimal: Animal?
@@ -143,7 +145,8 @@ struct HomeView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 0) {
-                        header(place: place, weather: weather, mood: mood, preview: preview, wide: false)
+                        header(place: place, weather: weather, mood: mood, preview: preview, wide: false,
+                               room: geo.size.height, width: geo.size.width)
                         // The cards sit on a sheet that rises over the bottom of the landscape. The first alerts are
                         // in the header, where the tab bar never covers them. While an hour is previewed the header
                         // leaves them out, so every alert is listed here.
@@ -209,7 +212,8 @@ struct HomeView: View {
         .environment(\.timeZone, weather.timeZone)
     }
 
-    private func header(place: Place, weather: Weather, mood: FrogMood, preview: HourPoint?, wide: Bool, fill: CGFloat? = nil) -> some View {
+    private func header(place: Place, weather: Weather, mood: FrogMood, preview: HourPoint?, wide: Bool, fill: CGFloat? = nil,
+                        room: CGFloat? = nil, width: CGFloat = 0) -> some View {
         let now = weather.current
         let isDay = PretendWeather.isDay(pretend, real: preview?.condition.isDay ?? now.condition.isDay)
         let palette = MoodPalette.make(mood, isDay: isDay)
@@ -218,6 +222,7 @@ struct HomeView: View {
         // Follow the clock so the landscape changes at midnight.
         return TimelineView(.everyMinute) { timeline in
             VStack(spacing: 14) {
+              VStack(spacing: 14) {
                 // What you need to know first: place, temperature, one sentence, then the details.
                 VStack(spacing: 0) {
                     // One tap lists the saved places; sharing lives in Settings, with the other grown-up items.
@@ -308,13 +313,18 @@ struct HomeView: View {
                 // Slide through the day: a sun (a moon at night) on an arc, above the landscape and outside its touch area.
                 DaySliderView(weather: weather, selected: $slideTime, still: model.calmScene)
                     .padding(.horizontal, 16)
+              }
+              .background(GeometryReader { g in Color.clear.preference(key: HeaderWordsHeightKey.self, value: g.size.height) })
+              .onPreferenceChange(HeaderWordsHeightKey.self) { headerWordsHeight = $0 }
+              .zIndex(1)   // in front of the landscape when it slides up, for the eye and for touches
 
                 // One landscape a day, the same for everyone, with one to three of its animals.
                 let day = DailyScene.dayNumber(for: timeline.date)
                 let land = DailyScene.landscape(day: day)
                 let animals: [Animal] = land.map { DailyScene.animals(day: day, landscape: $0) } ?? []
                 LandscapeView(landscape: land, animals: animals, mood: mood, isDay: isDay, day: day,
-                              onSelect: { shownAnimal = $0 })
+                              onSelect: { shownAnimal = $0 },
+                              lift: HomeLayout.sceneLift(room: room, width: width, wordsHeight: headerWordsHeight))
                     .task(id: animals.map(\.id)) { model.markSeen(animals) }
             }
             .padding(.top, 56)
@@ -1021,5 +1031,25 @@ struct Tile: View {
         .foregroundStyle(.white)
         .accessibilityElement(children: .combine)
         .glossaryWords(Glossary.terms(forTile: title))
+    }
+}
+
+/// The measured height of the Forecast header's words and day slider.
+private struct HeaderWordsHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+/// Phone layout sums for the Forecast header.
+enum HomeLayout {
+    /// How far the landscape slides up under the words so that, before any scrolling, the animals' ground stands
+    /// above the tab bar that floats over the bottom of the screen. `room` is the height above the tab bar. The
+    /// picture's top (sky and far trees) may go behind the words, never more than 38% of it.
+    static func sceneLift(room: CGFloat?, width: CGFloat, wordsHeight: CGFloat) -> CGFloat {
+        guard let room, room > 0, width > 0, wordsHeight > 0 else { return 0 }
+        let picture = width / 1.5
+        // top padding + words + gap + caption pill and its gap + picture + the room kept for name tags under it
+        let bottom = 56 + wordsHeight + 14 + 34 + picture + LandscapeView.tagRoom
+        return min(max(0, bottom - room), picture * 0.38)
     }
 }

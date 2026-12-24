@@ -275,6 +275,8 @@ struct LandscapeView: View {
     var day: Int = 0
     /// Opens Learn more when a name tag is tapped.
     var onSelect: (Animal) -> Void = { _ in }
+    /// How far the picture slides up behind the caption so the animals stand clear of the tab bar on a phone.
+    var lift: CGFloat = 0
 
     @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -332,6 +334,7 @@ struct LandscapeView: View {
                     .background(Color.black.opacity(0.26), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .padding(.horizontal, 12)
                     .accessibilityLabel(AnimalHomeWording.sceneCaptionSpoken(title: landscape.title, found: found.count, spots: landscape.spots.count))
+                    .zIndex(1)   // stays in front when the picture slides up behind it
             }
             VStack(spacing: 0) {
                 Color.clear.aspectRatio(1.5, contentMode: .fit)
@@ -342,6 +345,7 @@ struct LandscapeView: View {
                     scene(width: geo.size.width, height: geo.size.height)
                 }
             }
+            .padding(.top, -lift)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Self.summary(landscape: landscape, animals: animals))

@@ -321,14 +321,16 @@ function placeTags() {
   const clampX = (l, w) => Math.max(6, Math.min(L.W - 6 - w, l));
   const hit = (g, p) => Math.max(0, Math.min(g.left + g.w, p.left + p.w) + 4 - Math.max(g.left, p.left)) * Math.max(0, Math.min(g.top + g.h, p.top + p.h) + 4 - Math.max(g.top, p.top));
   // A tag never sits on another animal, nor on its own bat hanging at its roost (the one body that is not above its tag).
-  const bodies = (g) => items.reduce((sum, o) => sum + (o === g.self && !o.hung ? 0 : hit(g, o.body)), 0);
+  // In the app (tags above) a tag must not sit on its own animal either, hat included: that outweighs staying put.
+  const own = (g) => { const o = g.self, sz = o.top - 4 - o.head; return sc.args.tagsAbove && !o.hung ? 3 * hit(g, { left: o.x - sz * 0.42, w: sz * 0.84, top: o.head - sz * 0.22, h: sz * 1.22 }) : 0; };
+  const bodies = (g) => own(g) + items.reduce((sum, o) => sum + (o === g.self && !o.hung ? 0 : hit(g, o.body)), 0);
   // Other tags must not be covered at all; covering part of another animal is allowed only when nothing better exists.
   const overlap = (g) => bodies(g) + 20 * placed.reduce((sum, p) => sum + Math.max(0, Math.min(g.left + g.w, p.left + p.w) + 4 - Math.max(g.left, p.left)) * Math.max(0, Math.min(g.top + g.h, p.top + p.h) + 4 - Math.max(g.top, p.top)), 0);
   for (const g of items) {
     const size = g.top - 4 - g.head, mid = g.head + size / 2 - g.h / 2;
     // Under the feet first; if another tag is there, slide sideways under the animal; only then above or beside it.
     const under = Math.min(g.top, floor - g.h);
-    const cands = [[g.x - g.w / 2, under], [g.x - g.w * 0.95, under], [g.x - g.w * 0.05, under], [g.x - g.w * 1.3, under], [g.x + g.w * 0.3, under], [g.x - g.w / 2, g.head - g.h - 4], [g.x - g.w / 2, g.head - g.h * 2 - 8], [g.x + size / 2 + 4, mid], [g.x - size / 2 - 4 - g.w, mid]]
+    const cands = [[g.x - g.w / 2, under], [g.x - g.w * 0.95, under], [g.x - g.w * 0.05, under], [g.x - g.w * 1.3, under], [g.x + g.w * 0.3, under], [g.x - g.w / 2, g.head - g.h - 4 - (sc.args.tagsAbove ? size * 0.22 : 0)], [g.x - g.w / 2, g.head - g.h * 2 - 8 - (sc.args.tagsAbove ? size * 0.22 : 0)], [g.x + size / 2 + 4, mid], [g.x - size / 2 - 4 - g.w, mid]]
       .map(([l, t]) => ({ left: clampX(l, g.w), top: Math.max(ceil, Math.min(floor - g.h, t)) }));
     let best = null, bestScore = Infinity, pick = 0;
     for (const [k, c] of cands.entries()) { const s = overlap({ ...g, ...c, self: g }) + (sc.args.tagsAbove ? (k <= 4 ? g.w * g.h * 0.6 : k > 6 ? g.w * g.h * 0.15 : 0) : k > 4 ? g.w * g.h * 0.15 : 0) - (k === g.e.cand ? g.w * g.h * 0.2 : 0); /* under the feet is where a tag belongs; in the app the tab bar floats over the feet, so there it goes above the head */ if (s < bestScore) { best = c; bestScore = s; pick = k; } }
