@@ -178,6 +178,48 @@ final class MainThreadHangTests: XCTestCase {
         XCTAssertEqual(reopened.analysis(forKey: "w199")?.subjectSharpness, 199)
     }
 
+    // MARK: Finding 9: decisions saved when leaving the app
+
+    /// Holds the first write of the decisions file at a gate; later writes go straight through.
+    final class HeldWriter: @unchecked Sendable {
+        private let lock = NSLock()
+        private var held = false
+        private let wait: () -> Void
+        init(wait: @escaping () -> Void) { self.wait = wait }
+        func write(_ data: Data, _ url: URL) throws {
+            lock.lock()
+            let first = !held
+            held = true
+            lock.unlock()
+            if first { wait() }
+            try data.write(to: url, options: .atomic)
+        }
+    }
+
+    @MainActor
+    func testLeavingTheAppDoesNotWaitForTheDecisionsFileOnTheMainThread() throws {
+        let folder = CullTestSupport.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let gate = Gate()
+        let writer = HeldWriter(wait: { gate.wait() })
+        let store = CullDecisionStore(directory: folder, writer: { try writer.write($0, $1) })
+        let defaults = UserDefaults(suiteName: "hang-\(UUID().uuidString)")!
+        let model = CullSessionModel(cache: CullAnalysisCache(directory: folder), decisionStore: store,
+                                     burstEditStore: CullBurstEditStore(directory: folder),
+                                     cameraFilterStore: CullCameraFilterStore(defaults: defaults),
+                                     favoriteStore: CullFavoriteStore(directory: folder),
+                                     lifecycle: NotificationCenter())
+        model.makeBackgroundWork = { nil }
+        model.speciesEnabled = { false }
+        store.set(.keep, for: [CullContentID(rawValue: "photo-1")])
+        XCTAssertTrue(gate.waitUntilEntered(), "the decision's write is slow (a busy disk)")
+        gate.openLater()
+        let seconds = timed { model.appEnteredBackground() }
+        XCTAssertLessThan(seconds, 0.2, "the main thread waited \(seconds) s for the decisions file")
+        store.flush()
+        XCTAssertEqual(CullDecisionStore(directory: folder).decision(for: CullContentID(rawValue: "photo-1")), .keep)
+    }
+
     // MARK: Finding 3: stuck Photos reads
 
     private final class Workers: @unchecked Sendable {
