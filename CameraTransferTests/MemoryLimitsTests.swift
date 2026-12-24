@@ -182,6 +182,7 @@ final class MemoryLimitsTests: XCTestCase {
         cache.store(analysis, forKey: "a")
         cache.storeFailure("bad", forKey: "b")
         cache.forgetFailures(forKeys: ["b"])
+        XCTAssertEqual(cache.count, 1)  // a read loads the file; a change alone does not
         XCTAssertTrue(cache.isLoaded)
         cache.releaseMemory()
         XCTAssertFalse(cache.isLoaded)

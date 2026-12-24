@@ -1,6 +1,7 @@
 import Foundation
 import BackgroundTasks
 import UserNotifications
+import UIKit
 
 /// BGTaskScheduler for the overnight analysis: a processing task that needs external power and no network,
 /// not before the next local midnight. iOS chooses the real time (usually overnight while charging and idle).
@@ -61,10 +62,27 @@ enum NightAnalysis {
         UNUserNotificationCenter.current().delegate = NightReminderTapHandler.shared
         let controller = self.controller
         let ok = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: nil) { task in
-            controller.handle(SystemNightTaskHandle(task))
+            let handle = SystemNightTaskHandle(task)
+            // A launch for this task may never show a screen, so nothing else may have started tracking whether
+            // the app is in the background. On the main actor first (a few milliseconds), so the run starts on
+            // the CPU-only path.
+            Task { @MainActor in
+                prepareComputeForNightTask()
+                controller.handle(handle)
+            }
         }
         if !ok { ImportLog.shared.append("Overnight analysis: the task could not be registered") }
         controller.scheduleNext()
+    }
+
+    /// Before the overnight work starts: iOS refuses GPU work from an app in the background, so the analysis
+    /// must take the CPU-only path (`BackgroundCompute.cpuOnly`, as `performBackgroundSafe` reads). The task only
+    /// runs while the app is not in front; coming to the front later sets it back (`BackgroundCompute.start`).
+    @MainActor
+    static func prepareComputeForNightTask(applicationState: UIApplication.State? = nil) {
+        BackgroundCompute.start()
+        let state = applicationState ?? UIApplication.shared.applicationState
+        if state != .active { BackgroundCompute.set(background: true) }
     }
 
     /// After the switch changed or the app went to the background.

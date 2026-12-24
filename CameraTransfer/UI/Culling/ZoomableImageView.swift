@@ -326,6 +326,8 @@ struct ZoomableImageView: UIViewRepresentable {
         var showingReduced = false
         /// The view is being taken down: a swipe that finishes now is passed on later (see `deliver`).
         var isDismantled = false
+        /// `play` runs inside SwiftUI's update: a swipe that finishes now is passed on later (see `deliver`).
+        private var playingFromUpdate = false
         /// Press and hold (made only for views that use it).
         weak var hold: UILongPressGestureRecognizer?
         /// The frame and kind of picture on screen (see `frameKey`).
@@ -564,7 +566,7 @@ struct ZoomableImageView: UIViewRepresentable {
                     container.badge.alpha = 0
                     container.badge.transform = .identity
                 })
-                callback?(swipe)
+                deliver(callback, swipe)
                 return
             }
             let swipe: ZoomSwipe?
@@ -584,7 +586,7 @@ struct ZoomableImageView: UIViewRepresentable {
                 return
             }
             guard interactive, container.window != nil else {
-                parent.onSwipe?(swipe)
+                deliver(parent.onSwipe, swipe)
                 return
             }
             let neighbour = outcome == .next ? parent.nextImage : (outcome == .previous ? parent.previousImage : nil)
@@ -642,11 +644,12 @@ struct ZoomableImageView: UIViewRepresentable {
 
         /// Tells the view a swipe (or a button's fly-off) finished. The callback was taken from the view as
         /// it was when the gesture ended, so it names the frame that was on screen then. From a view being
-        /// taken down (another burst, the screen closing) it runs on the next turn of the main loop: never
+        /// taken down (another burst, the screen closing), or from a button press played during the view's
+        /// update (`play`), it runs on the next turn of the main loop, in the order the swipes finished: never
         /// inside SwiftUI's update.
         private func deliver(_ callback: ((ZoomSwipe) -> Void)?, _ swipe: ZoomSwipe) {
             guard let callback else { return }
-            if isDismantled {
+            if isDismantled || playingFromUpdate {
                 DispatchQueue.main.async { callback(swipe) }
             } else {
                 callback(swipe)
@@ -673,8 +676,12 @@ struct ZoomableImageView: UIViewRepresentable {
         }
 
         /// A button press: the same fly-off as the swipe for Keep and Reject, a heart pop for Favorite.
+        /// Called from `updateUIView`: ending a fly-off still running (a second press during it) runs its
+        /// completion now, so its decision is passed on after this update, not during it.
         func play(_ request: CullSwipeRequest) {
             guard let container else { return }
+            playingFromUpdate = true
+            defer { playingFromUpdate = false }
             switch request.kind {
             case .keep, .reject:
                 finishAnimation()

@@ -660,7 +660,9 @@ final class CullSessionModel {
     /// starts, and it goes on when the app is in front again (`resumeIfPaused`). The big images are let go either
     /// way. See AnalysisWindDown.swift for why.
     func appEnteredBackground() {
-        decisionStore.flush()
+        // Written off the main thread, inside a background-task assertion: iOS ends an app whose main thread is
+        // stuck while it leaves the screen.
+        decisionStore.flushBeforeSuspending()
         if source != nil { lastSourceStore?.updateOpenFrame(openFrameToSave?.rawValue) }
         releaseImagesInBackground()
         let running = task
