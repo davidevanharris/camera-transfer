@@ -107,7 +107,9 @@ jobs:
             case "$i" in
               capy-mara) plan=hopper ;;
               panda-giant) plan=walker ;;
-              *) echo "3D rig: skipping $i (only four-legged test animals are rigged so far)"; continue ;;
+              golden) plan=frog ;;
+              bat-white) plan=bat ;;
+              *) echo "3D rig: skipping $i (no 3D body plan for it yet)"; continue ;;
             esac
             f=$(find "$RUNNER_TEMP/out/$i" -name "*.glb" 2>/dev/null | head -1 || true)
             if [ -z "$f" ]; then
@@ -116,14 +118,20 @@ jobs:
               continue
             fi
             echo "::group::3D rig $i ($plan)"
-            if python weather-frog/web/tools/build3d.py "$f" "$i" "$plan" "$RUNNER_TEMP/out/w3d"; then
+            log="$RUNNER_TEMP/out/w3d/$i-build-log.txt"
+            rc=0
+            python -u weather-frog/web/tools/build3d.py "$f" "$i" "$plan" "$RUNNER_TEMP/out/w3d" > "$log" 2>&1 || rc=$?
+            cat "$log"
+            echo "::endgroup::"
+            grep -n -E "^WARNING|^DETECTED" "$log" || true
+            if [ "$rc" -eq 0 ] && [ -s "$RUNNER_TEMP/out/w3d/$i.w3d.json" ] && [ -s "$RUNNER_TEMP/out/w3d/$i.w3d.bin" ]; then
               cp "$RUNNER_TEMP/out/w3d/$i.w3d.json" "$RUNNER_TEMP/out/w3d/$i.w3d.bin" weather-frog/web/tools/w3d-test/
               built="$built $i"
             else
-              echo "::error::3D rig: build3d.py failed for $i (see its messages above; a rig-check picture may still be in out/w3d/)"
+              echo "::error::3D rig: build3d.py failed for $i with exit code $rc. Its last lines:"
+              tail -15 "$log" || true
               failed="$failed $i"
             fi
-            echo "::endgroup::"
           done
           ls -l "$RUNNER_TEMP/out/w3d" weather-frog/web/tools/w3d-test || true
           echo "3D rig built:${built:- none}   failed:${failed:- none}"

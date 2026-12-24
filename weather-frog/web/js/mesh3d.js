@@ -4,11 +4,14 @@
 // Nothing here reads a clock or rolls dice: the same inputs always give the same picture.
 //
 // Model frame (right-handed): X = forward (toward the head), Y = up, Z = the animal's right side.
-// Body length is 1 and the feet rest on y = 0. With view yaw 0 the animal faces right and shows its
-// right flank; raising yaw turns its head toward the viewer (90 = face on, 180 = facing left).
+// The X extent is 1 and the lowest point rests on y = 0. With view yaw 0 the animal faces right and
+// shows its right flank; raising yaw turns its head toward the viewer (90 = face on, 180 = facing left).
 //
-// Legs are always in the order FL, FR, HL, HR. Bones: 0 pelvis (root), 1 spine, 2 chest, 3 neck,
-// 4 head, then upper / lower / foot for each leg.
+// Skeletons, by the model's plan (L = the animal's left = -Z, R = +Z):
+//   walker, hopper: pelvis (root), spine, chest, neck, head, then upper / lower / foot for legs FL, FR, HL, HR.
+//                   A hopper's hind leg is a Z: thigh (hip to knee), shin (knee to hock), foot (hock to toes).
+//   frog:           pelvis (root), spine, head, arms AL / AR (_upper, _lower, _hand), hind legs LL / LR (_thigh, _shin, _foot).
+//   bat:            body (root), head, wings WL / WR (_arm, _fore, _hand), legs LL_leg, LR_leg.
 //
 // ---- <id>.w3d.bin layout (little-endian; must agree with web/tools/build3d.py) ----
 // Sections follow each other in this order. Each section starts on a multiple of 4 bytes
@@ -21,12 +24,20 @@
 //   5. weights    uint8   x 4 x V   bone weights, each row adds up to exactly 255
 //   6. indices    uint16 x 3 x T    (uint32 when V > 65535; see "indexType" in the json)
 
-const TAU = Math.PI * 2;
+const TAU = Math.PI * 2, DEG = Math.PI / 180;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const frac = (v) => v - Math.floor(v);
 const wrap = (a) => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };   // angle into -180..180 degrees
+// A value that changes over a cycle: keys = [[place in cycle, value], ...] in rising order, eased in between.
+function keyed(keys, u) {
+  if (u <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) {
+    if (u <= keys[i][0]) { const a = keys[i - 1], b = keys[i]; return lerp(a[1], b[1], smooth((u - a[0]) / (b[0] - a[0] || 1))); }
+  }
+  return keys[keys.length - 1][1];
+}
 
 // ---------------------------------------------------------------- small maths helpers
 // Quaternions are [x, y, z, w]. Matrices are 16 numbers, column after column (as WebGL wants them).
@@ -37,6 +48,7 @@ export function quatAxisAngle(x, y, z, angle) {
 export const quatX = (a) => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)];
 export const quatY = (a) => [0, Math.sin(a / 2), 0, Math.cos(a / 2)];
 export const quatZ = (a) => [0, 0, Math.sin(a / 2), Math.cos(a / 2)];
+export const quatConj = (q) => [-q[0], -q[1], -q[2], q[3]];
 // The turn "b first, then a".
 export function quatMul(a, b) {
   return [
@@ -45,6 +57,29 @@ export function quatMul(a, b) {
     a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
     a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
   ];
+}
+const unit = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+// The shortest turn that carries direction a onto direction b (both of length 1).
+export function quatFromTo(a, b) {
+  const d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  if (d > 0.999999) return [0, 0, 0, 1];
+  if (d < -0.999999) {                                   // opposite: half a turn about any axis square to a
+    const ax = Math.abs(a[2]) < 0.9 ? unit([a[1], -a[0], 0]) : unit([0, a[2], -a[1]]);
+    return [ax[0], ax[1], ax[2], 0];
+  }
+  const q = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0], 1 + d];
+  const l = Math.hypot(q[0], q[1], q[2], q[3]);
+  return [q[0] / l, q[1] / l, q[2] / l, q[3] / l];
+}
+// Part of the way (t = 0..1) from turn a to turn b.
+export function quatSlerp(a, b, t) {
+  let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3], s = 1;
+  if (d < 0) { d = -d; s = -1; }
+  let ka = 1 - t, kb = t;
+  if (d < 0.9995) { const th = Math.acos(d), sn = Math.sin(th); ka = Math.sin((1 - t) * th) / sn; kb = Math.sin(t * th) / sn; }
+  const q = [ka * a[0] + kb * s * b[0], ka * a[1] + kb * s * b[1], ka * a[2] + kb * s * b[2], ka * a[3] + kb * s * b[3]];
+  const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
+  return [q[0] / l, q[1] / l, q[2] / l, q[3] / l];
 }
 // A matrix that turns by quaternion q around the point `pivot` and then moves by t.
 export function m4rigid(q, pivot, t) {
@@ -95,7 +130,7 @@ const WANTED = [["positions", "float32", 3], ["normals", "int8", 3], ["colours",
 // Builds a model from the parsed json and the bytes of the .bin file. Throws a clear error if they do not fit.
 export function parseW3D(meta, buffer) {
   if (!meta || meta.format !== "w3d" || meta.version !== 1) throw new Error("w3d: not a version 1 model description");
-  const V = meta.counts.vertices, T = meta.counts.triangles, model = { meta, bones: meta.bones, legs: meta.legs };
+  const V = meta.counts.vertices, T = meta.counts.triangles, model = { meta, bones: meta.bones, legs: meta.legs || [] };
   if (buffer.byteLength !== meta.binBytes) throw new Error("w3d: the .bin file has " + buffer.byteLength + " bytes, the json expects " + meta.binBytes);
   for (const [name, kind, comps] of WANTED) {
     const part = meta.layout.find((s) => s.name === name);
@@ -135,6 +170,12 @@ export function boneMatrices(model, pose, out) {
   }
   return out;
 }
+function boneIndex(model, name) {
+  const i = model.bones.findIndex((b) => b.name === name);
+  if (i < 0) throw new Error("mesh3d: bone " + name + " is missing (is this the right plan for this model?)");
+  return i;
+}
+const boneDir = (b) => unit([b.tail[0] - b.head[0], b.tail[1] - b.head[1], b.tail[2] - b.head[2]]);
 
 // ---------------------------------------------------------------- drawing
 const VERTEX_SHADER = `
@@ -219,14 +260,14 @@ export class Mesh3D {
     this.viewMat = new Float32Array(16);
   }
   // Draws the animal. pose: see restPose (null = resting shape).
-  // view: { yaw, pitch (radians), scale (share of the canvas height that one body length covers),
+  // view: { yaw, pitch (radians), scale (share of the canvas height that one model unit covers),
   //         center: [x, y, z] (the model point shown at the middle of the canvas) }.
   draw(pose, view = {}) {
     const gl = this.gl, w = this.canvas.width, h = this.canvas.height, u = this.uniform;
     const yaw = view.yaw || 0, pitch = view.pitch || 0, scale = view.scale || 0.8, c = view.center || [0, 0.4, 0];
     // turn the model (yaw around the upright axis, then pitch to look from above), about `center`
     const R = m4rigid(quatMul(quatX(pitch), quatY(-yaw)), [0, 0, 0], null);
-    const sx = 2 * scale * (h / w), sy = 2 * scale, sz = -0.4, V = this.viewMat;      // nearer things get a smaller depth
+    const sx = 2 * scale * (h / w), sy = 2 * scale, sz = -0.2, V = this.viewMat;      // nearer things get a smaller depth; room for 5 units either way
     for (let col = 0; col < 3; col++) { V[col * 4] = R[col * 4] * sx; V[col * 4 + 1] = R[col * 4 + 1] * sy; V[col * 4 + 2] = R[col * 4 + 2] * sz; V[col * 4 + 3] = 0; }
     V[12] = -(V[0] * c[0] + V[4] * c[1] + V[8] * c[2]);
     V[13] = -(V[1] * c[0] + V[5] * c[1] + V[9] * c[2]);
@@ -267,41 +308,58 @@ export class Mesh3D {
   }
 }
 
-// ---------------------------------------------------------------- walking
-// How each plan moves. The numbers are the ones the flat (2D) engine uses for the same animals, see
+// ---------------------------------------------------------------- walking on four legs
+// How each plan moves. The numbers follow the ones the flat (2D) engine uses for the same animals, see
 // QUAD_KINDS in critters.js, so both walks match. Lengths are shares of the leg, angles in radians.
 //   stride: ground covered in one full cycle; duty: share of the cycle a foot is on the ground
 //   off: when in the cycle each foot lands (FL, FR, HL, HR); period: seconds for one cycle at natural speed
 //   lift: how high a swinging foot is carried; vault: how much the body rises over a planted leg
 //   ride: how straight the legs are when standing; air: how far an end of the body rises with both feet off
-//   heel / toe: how far the foot rolls; bendFront / bendHind: which way the middle joint folds (+1 forward)
+//   heel: how far the heel lifts as the foot leaves; toe: how far the toes point up as it lands (0 = flat)
+//   curl: how far the paw hangs bent at the wrist / ankle while it swings forward
+//   biasFront: moves the front feet's whole reach back (-) or forward (+), as a share of half a step
+//   hockFold: how far a hopper's long hind foot folds back while it swings
+//   bendFront / bendHind: which way the middle joint folds (+1 forward, -1 backward)
 //   headLow, nod, sway: the head carried low, nodding with the steps, and swinging from side to side
 const walkerLag = 0.22;
 export const GAITS = {
   // Heavy walker (giant panda), measured from film: one stride about a second, each foot down about 70% of
-  // it, feet landing hind, same-side fore, other hind, other fore; back level, head low and swaying.
-  walker: { stride: 1.3, duty: 0.7, lag: walkerLag, off: [1 - walkerLag, frac(1.5 - walkerLag), 0, 0.5], period: 1.0, lift: 0.11, vault: 1, ride: 0.975, air: 0,
-    heel: 0.4, toe: 0.25, bendFront: -1, bendHind: 1, headLow: 0.12, nod: 0.06, sway: 0.07 },
+  // it, feet landing hind, same-side fore, other hind, other fore; legs swinging 25-30 degrees either way,
+  // back level, head low and swaying. The front paws do not march: they reach less far, swing through
+  // with a bent wrist and are put down flat.
+  walker: { stride: 1.3, duty: 0.7, lag: walkerLag, off: [1 - walkerLag, frac(1.5 - walkerLag), 0, 0.5], period: 1.0, lift: 0.13, vault: 1, ride: 0.95, air: 0,
+    heel: 0.4, toe: 0.04, curl: 0.75, biasFront: -0.22, hockFold: 0, bendFront: -1, bendHind: 1, headLow: 0.22, nod: 0.06, sway: 0.1 },
   // Hopper (mara): the forefeet reach out while the hind feet stay planted, then both hind feet swing
-  // through together under the body.
+  // through together under the body. The hind leg is a Z: knee forward, hock backward.
   hopper: { stride: 1.25, duty: 0.6, lag: 0.5, off: [0.5, 0.56, 0, 0.05], period: 0.7, lift: 0.22, vault: 0.75, ride: 0.96, air: 0.1,
-    heel: 0.5, toe: 0.2, bendFront: 1, bendHind: -1, headLow: 0, nod: 0.04, sway: 0.02 },
+    heel: 0.5, toe: 0.2, curl: 0.5, biasFront: 0, hockFold: 0.7, bendFront: 1, bendHind: 1, headLow: 0, nod: 0.04, sway: 0.02 },
 };
 
 // Measures the skeleton once: joints, bone lengths and resting angles of every leg.
 function rigOf(model) {
   if (model.rig) return model.rig;
-  const B = model.bones, find = (name) => { const i = B.findIndex((b) => b.name === name); if (i < 0) throw new Error("mesh3d: bone " + name + " is missing"); return i; };
+  const B = model.bones;
   if (!Array.isArray(model.legs) || model.legs.length !== 4) throw new Error("mesh3d: a walking pose needs four legs");
   const legs = model.legs.map((l) => {
     const hip = B[l.upper].head, knee = B[l.lower].head, ankle = B[l.foot].head, toe = B[l.foot].tail;
     const a1 = Math.hypot(knee[0] - hip[0], knee[1] - hip[1]), a2 = Math.hypot(ankle[0] - knee[0], ankle[1] - knee[1]);
-    return { upper: l.upper, lower: l.lower, foot: l.foot, parent: B[l.upper].parent, front: !!l.front, hip, knee, ankle, a1, a2,
+    const z = !!l.z, bottom = l.bottom || 0, end = z ? toe : ankle;      // `end` is the point the walk puts on its ground target
+    return { upper: l.upper, lower: l.lower, foot: l.foot, parent: B[l.upper].parent, front: !!l.front, z, bottom, hip, a1, a2,
       rest1: Math.atan2(knee[1] - hip[1], knee[0] - hip[0]), rest2: Math.atan2(ankle[1] - knee[1], ankle[0] - knee[0]),
-      footLen: Math.hypot(toe[0] - ankle[0], toe[1] - ankle[1]), drop: hip[1] - ankle[1] };
+      rest3: Math.atan2(toe[1] - ankle[1], toe[0] - ankle[0]), footLen: Math.hypot(toe[0] - ankle[0], toe[1] - ankle[1]),
+      offX: end[0] - hip[0],             // where the foot stands, forward of the hip
+      endY: end[1] - bottom,             // its height with the foot on the ground (a foot lifted in the model is put down)
+      endZ: end[2],
+      drop: hip[1] - (ankle[1] - bottom) };
   });
+  // a foot that is lifted in the model also stands in the wrong place: borrow its partner's
+  for (const [a, b] of [[0, 1], [2, 3]]) {
+    if (legs[a].bottom - legs[b].bottom > 0.02) legs[a].offX = legs[b].offX;
+    else if (legs[b].bottom - legs[a].bottom > 0.02) legs[b].offX = legs[a].offX;
+  }
   const mean = (a, b, f) => (f(legs[a]) + f(legs[b])) / 2;
-  const rig = { legs, pelvis: find("pelvis"), spine: find("spine"), chest: find("chest"), neck: find("neck"), head: find("head"),
+  const rig = { legs, pelvis: boneIndex(model, "pelvis"), spine: boneIndex(model, "spine"), chest: boneIndex(model, "chest"),
+    neck: boneIndex(model, "neck"), head: boneIndex(model, "head"),
     dropFront: mean(0, 1, (l) => l.drop), dropHind: mean(2, 3, (l) => l.drop),
     reachFront: mean(0, 1, (l) => l.a1 + l.a2), reachHind: mean(2, 3, (l) => l.a1 + l.a2),
     span: Math.max(0.05, mean(0, 1, (l) => l.hip[0]) - mean(2, 3, (l) => l.hip[0])) };
@@ -335,22 +393,24 @@ export function quadWalkPose(model, time, speed, opts = {}) {
   const feet = rig.legs.map((leg, i) => {
     const p = frac(ph + K.off[i]), H = standHeight(rig, K, leg.front), reach = leg.front ? rig.reachFront : rig.reachHind;
     const low = Math.sqrt(Math.max(H * H * 0.25, H * H - half * half * K.vault));   // hip height with the foot furthest away
-    let dx, lift = 0, want, h, w;
+    let dx, lift = 0, want, h, w, arc = 0;
     if (p < K.duty) {                                                            // on the ground: the body passes over the foot
       const ts = p / K.duty;
       dx = half * (1 - 2 * ts);
       h = Math.sqrt(Math.max(H * H * 0.25, H * H - dx * dx * K.vault));
       w = 0.15 + Math.sin(Math.PI * ts);
-      want = ts > 0.7 ? K.heel * smooth((ts - 0.7) / 0.3) : ts < 0.1 ? -K.toe * (1 - ts / 0.1) : 0;   // toes up landing, heel up leaving
+      want = ts > 0.7 ? K.heel * smooth((ts - 0.7) / 0.3) : ts < 0.1 ? -K.toe * (1 - ts / 0.1) : 0;   // landing, flat, then heel up to leave
     } else {                                                                     // in the air: swinging forward
-      const u = (p - K.duty) / (1 - K.duty), arc = Math.max(0, Math.sin(Math.PI * u));
+      const u = (p - K.duty) / (1 - K.duty);
+      arc = Math.max(0, Math.sin(Math.PI * u));
       dx = lerp(-half, half, smooth(u));
       lift = K.lift * reach * Math.pow(arc, 0.8);
       h = low + K.air * reach * arc;
       w = 0.15;
-      want = lerp(K.heel, -K.toe, smooth(u * 1.2));
+      want = lerp(lerp(K.heel, K.curl, smooth(u / 0.3)), -K.toe, smooth((u - 0.55) / 0.45));          // the paw hangs bent, then flattens to land
     }
-    return { dx: dx * go, lift: lift * go, want: want * go, h: lerp(H, h, go), w };
+    if (leg.front) dx += K.biasFront * half;
+    return { dx: dx * go, lift: lift * go, want: want * go, arc: arc * go, h: lerp(H, h, go), w };
   });
   // ---- the body: each end rides at the height its legs give it (planted legs count most)
   const end = (a, b) => (feet[a].h * feet[a].w + feet[b].h * feet[b].w) / (feet[a].w + feet[b].w);
@@ -364,23 +424,160 @@ export function quadWalkPose(model, time, speed, opts = {}) {
   pose[rig.spine].q = quatY(swing * 0.3);
   pose[rig.neck].q = quatMul(quatY(Math.sin(ph * TAU + 0.6) * K.sway * go), quatZ(-down * 0.6));
   pose[rig.head].q = quatMul(quatY(Math.sin(ph * TAU + 1.2) * K.sway * 0.5 * go), quatZ(-down * 0.4));
-  // ---- the legs: each foot is put where the cycle says, and the two leg bones are folded to reach it
+  // ---- the legs: each foot is put where the cycle says, and the two upper leg bones are folded to reach it
   const mats = boneMatrices(model, pose);
   rig.legs.forEach((leg, i) => {
-    const ft = feet[i], heel = Math.max(0, ft.want);
-    const world = [leg.ankle[0] + ft.dx, leg.ankle[1] + ft.lift + leg.footLen * Math.sin(heel) * 0.9, leg.ankle[2]];
-    const t = m4point(m4rigidInverse(mats, leg.parent * 16), world);            // the target as the leg's parent bone sees it
-    const hx = leg.hip[0], hy = leg.hip[1], a1 = leg.a1, a2 = leg.a2;
-    let ex = t[0] - hx, ey = t[1] - hy, d = Math.hypot(ex, ey) || 1e-6;
-    const far = (a1 + a2) * 0.999, near = Math.abs(a1 - a2) * 1.001 + 1e-6, want = clamp(d, near, far);
-    ex *= want / d; ey *= want / d; d = want;
+    const ft = feet[i], inv = m4rigidInverse(mats, leg.parent * 16);             // to see the target as the leg's parent bone sees it
+    const homeX = leg.hip[0] + leg.offX + ft.dx;
+    let ex, ey, footTurn;
+    if (leg.z) {
+      // a Z leg stands on its toes: the long foot keeps its own angle (rolling and folding with the step),
+      // the toes go on the target, and thigh and shin reach the hock
+      const phi = leg.rest3 - ft.want - K.hockFold * ft.arc - pitch;
+      const t = m4point(inv, [homeX, leg.endY + ft.lift, leg.endZ]);
+      ex = t[0] - leg.footLen * Math.cos(phi) - leg.hip[0]; ey = t[1] - leg.footLen * Math.sin(phi) - leg.hip[1];
+      footTurn = phi - leg.rest3;
+    } else {
+      const heel = Math.max(0, ft.want);                                         // a lifting heel raises the ankle
+      const t = m4point(inv, [homeX, leg.endY + ft.lift + leg.footLen * Math.sin(heel) * 0.9, leg.endZ]);
+      ex = t[0] - leg.hip[0]; ey = t[1] - leg.hip[1];
+      footTurn = -ft.want - pitch;                                               // the foot stays flat, plus its roll
+    }
+    const a1 = leg.a1, a2 = leg.a2;
+    let d = Math.hypot(ex, ey) || 1e-6;
+    const far = (a1 + a2) * 0.999, near = Math.abs(a1 - a2) * 1.001 + 1e-6, len = clamp(d, near, far);
+    ex *= len / d; ey *= len / d; d = len;
     const along = (a1 * a1 - a2 * a2 + d * d) / (2 * d), off = Math.sqrt(Math.max(0, a1 * a1 - along * along));
     const ux = ex / d, uy = ey / d, bend = leg.front ? K.bendFront : K.bendHind;   // (-uy, ux) points forward for a leg hanging down
     const jx = ux * along - uy * off * bend, jy = uy * along + ux * off * bend;    // the middle joint, measured from the hip
     const turn1 = wrap(Math.atan2(jy, jx) - leg.rest1), turn2 = wrap(Math.atan2(ey - jy, ex - jx) - leg.rest2);
     pose[leg.upper].q = quatZ(turn1);
     pose[leg.lower].q = quatZ(wrap(turn2 - turn1));
-    pose[leg.foot].q = quatZ(wrap(-ft.want - pitch - turn2));                    // the foot stays flat, plus its roll
+    pose[leg.foot].q = quatZ(wrap(footTurn - turn2));
   });
   return pose;
+}
+
+// ---------------------------------------------------------------- frog
+// A hop, timed from film of real bullfrogs. One cycle (period seconds): still crouch, a 0.15 s push that starts
+// with the chest pitching up to about 40 degrees while the hind legs straighten fully, about 0.25 s in the air
+// (hind legs trailing straight and folding late, arms reaching forward), landing on hands and chest first with
+// the hind legs folding in about 0.06 s later, then a long rest. Places in the cycle are shares of the period.
+export const FROG = {
+  period: 1.4,
+  pushStart: 0.10, takeOff: 0.21, landing: 0.39, settled: 0.47,
+  chestUp: 40 * DEG,            // how steep the body gets during the push (from the horizontal)
+  jumpHeight: 0.42,             // top of the jump, in body lengths
+  legOut: [[-1, -0.22, 0.14], [-1, -0.16, 0.05], [-1, -0.3, 0]],     // where thigh, shin and foot point when stretched (z is to the leg's own side)
+  armBack: [-0.75, -0.6, 0.25], armForward: [0.9, -0.45, 0.12],       // where the arm points held back / reaching forward
+};
+function frogRig(model) {
+  if (model.frog) return model.frog;
+  const B = model.bones, side = (tag) => (tag === "L" ? -1 : 1);
+  const limb = (names) => names.map((n) => { const i = boneIndex(model, n); return { i, dir: boneDir(B[i]) }; });
+  const rig = { pelvis: boneIndex(model, "pelvis"), spine: boneIndex(model, "spine"), head: boneIndex(model, "head"),
+    arms: ["L", "R"].map((t) => ({ s: side(t), chain: limb(["A" + t + "_upper", "A" + t + "_lower", "A" + t + "_hand"]) })),
+    legs: ["L", "R"].map((t) => ({ s: side(t), chain: limb(["L" + t + "_thigh", "L" + t + "_shin", "L" + t + "_foot"]) })) };
+  const a = B[rig.pelvis].head, b = B[rig.head].head;
+  rig.restPitch = Math.atan2(b[1] - a[1], b[0] - a[0]);          // how steeply the sitting frog's back slopes
+  model.frog = rig; return rig;
+}
+// The pose of a frog in its hop cycle (on the spot: it rises and comes down, the caller moves it forward).
+//   time: seconds; opts.phase: place in the cycle 0..1 instead of time. Around phase 0.7 the frog simply sits.
+export function frogHopPose(model, time, opts = {}) {
+  const F = FROG, rig = frogRig(model), u = frac(opts.phase != null ? opts.phase : time / F.period);
+  const R = rig.restPitch, up = clamp(F.chestUp - R, 0, 25 * DEG);
+  const mid = (F.takeOff + F.landing) / 2;
+  const stretch = keyed([[F.pushStart, 0], [F.takeOff, 1], [F.landing - 0.06, 1], [F.landing, 0.75], [F.landing + 0.05, 0], [1, 0]], u);
+  const arms = keyed([[F.pushStart, 0], [F.takeOff, -1], [mid - 0.02, -0.6], [F.landing - 0.03, 1], [F.landing + 0.02, 0.3], [F.settled, 0], [1, 0]], u);
+  const tilt = keyed([[F.pushStart, 0], [F.pushStart + 0.06, up], [F.takeOff, up * 0.8], [mid, -R * 0.6], [F.landing, -R - 10 * DEG], [F.settled, 0], [1, 0]], u);
+  const rise = keyed([[0, 0], [F.pushStart - 0.03, -0.02], [F.pushStart, -0.02], [F.takeOff, F.jumpHeight * 0.45], [mid, F.jumpHeight],
+    [F.landing, F.jumpHeight * 0.2], [F.landing + 0.05, 0], [1, 0]], u);
+  const pose = restPose(model);
+  pose[rig.pelvis].t = [0, rise, 0];
+  pose[rig.pelvis].q = quatZ(tilt);
+  pose[rig.head].q = quatZ(-tilt * 0.25);                                        // the head stays a little more level than the body
+  // Limbs: every bone is turned from where it points at rest toward where it should point (measured in the
+  // body's own frame), by `amount`; each bone's own turn is then what is left after its parent's.
+  const aim = (chain, targets, amounts, s) => {
+    let parent = [0, 0, 0, 1];
+    chain.forEach((b, n) => {
+      const t = targets[n], want = quatSlerp([0, 0, 0, 1], quatFromTo(b.dir, unit([t[0], t[1], t[2] * s])), amounts[n]);
+      pose[b.i].q = quatMul(quatConj(parent), want);
+      parent = want;
+    });
+  };
+  for (const leg of rig.legs) aim(leg.chain, F.legOut, [stretch, stretch, stretch], leg.s);
+  const armTo = arms < 0 ? F.armBack : F.armForward, armAmount = Math.abs(arms);
+  for (const arm of rig.arms) aim(arm.chain, [armTo, armTo, armTo], [armAmount, armAmount, armAmount * 0.6], arm.s);
+  return pose;
+}
+
+// ---------------------------------------------------------------- bat
+// A wing beat, timed from wind-tunnel film: about half the cycle down, half up. Going down the wing is fully
+// spread and sweeps down AND forward, ending below and ahead of the head. Going up it folds at the wrist and
+// fingers to about half its span, is raised folded, and spreads again at the top. The body rides about ten
+// degrees head-up, rocking a little, with the legs trailing.
+export const BAT = {
+  period: 0.11,                 // seconds for one beat
+  amp: 55 * DEG, bias: 6 * DEG, // the wing swings this far above and below level (bias: a little more below)
+  sweep: 26 * DEG,              // how far forward the wing is at the bottom of the stroke
+  pitch: 10 * DEG, rock: 3 * DEG, bob: 0.03,
+};
+function batRig(model) {
+  if (model.bat) return model.bat;
+  const wing = (t) => ({ s: t === "L" ? -1 : 1, arm: boneIndex(model, "W" + t + "_arm"), fore: boneIndex(model, "W" + t + "_fore"), hand: boneIndex(model, "W" + t + "_hand") });
+  model.bat = { body: boneIndex(model, "body"), head: boneIndex(model, "head"), wings: [wing("L"), wing("R")], legs: [boneIndex(model, "LL_leg"), boneIndex(model, "LR_leg")] };
+  return model.bat;
+}
+// Sets both wings: flap = angle below level (radians, negative = raised), sweep = angle forward, fold = 0 spread .. 1 folded.
+function batWings(pose, rig, flap, sweep, fold) {
+  for (const w of rig.wings) {
+    const s = w.s;
+    pose[w.arm].q = quatMul(quatX(s * flap), quatY(s * (sweep - 0.35 * fold)));      // the upper arm also swings back as the wing folds
+    pose[w.fore].q = quatMul(quatX(s * flap * 0.2), quatY(s * 0.9 * fold));          // the elbow closes
+    pose[w.hand].q = quatMul(quatX(s * flap * 0.25), quatY(-s * 1.9 * fold));        // wrist and fingers fold back along the forearm
+  }
+}
+// The pose of a bat in its wing-beat cycle. time: seconds; opts.phase: place in the cycle 0..1 (0 = wings at the top).
+export function batFlapPose(model, time, opts = {}) {
+  const K = BAT, rig = batRig(model), u = frac(opts.phase != null ? opts.phase : time / K.period);
+  const pose = restPose(model);
+  const flap = -K.amp * Math.cos(TAU * u) + K.bias;                               // top at 0, bottom at 0.5
+  const sweep = K.sweep * (1 - Math.cos(TAU * u)) / 2;                            // furthest forward at the bottom
+  const fold = u > 0.5 ? Math.sin(Math.PI * (u - 0.5) / 0.5) : 0;                 // folded through the upstroke, spread again at the top
+  pose[rig.body].q = quatZ(K.pitch + K.rock * Math.sin(TAU * u + 0.8));
+  pose[rig.body].t = [0, -K.bob * Math.cos(TAU * (u - 0.05)), 0];                 // the body is lifted by the downstroke
+  batWings(pose, rig, flap, sweep, fold);
+  for (const leg of rig.legs) pose[leg].q = quatZ(-K.pitch * 0.5);                // the legs trail behind
+  return pose;
+}
+// A bat hanging upside down asleep, wings wrapped around its body.
+export function batHangPose(model) {
+  const rig = batRig(model), pose = restPose(model);
+  pose[rig.body].q = quatZ(-Math.PI / 2);                                         // head straight down
+  pose[rig.head].q = quatZ(0.3);
+  for (const w of rig.wings) {
+    const s = w.s;
+    pose[w.arm].q = quatMul(quatX(s * 1.25), quatY(-s * 0.3));                    // wings brought down in front of the belly
+    pose[w.fore].q = quatMul(quatX(s * 0.5), quatY(s * 0.8));
+    pose[w.hand].q = quatMul(quatX(s * 0.6), quatY(-s * 1.6));
+  }
+  return pose;
+}
+
+// ---------------------------------------------------------------- any plan
+// The moving pose for whatever kind of animal the model is: a walk (walker), a hop (hopper, frog) or a wing beat (bat).
+//   time: seconds; speed: body lengths a second for the four-legged plans (leave out for their natural speed)
+//   opts.phase: place in the cycle 0..1 instead of time
+export function poseFor(model, time, speed, opts = {}) {
+  const plan = model.meta.plan;
+  if (plan === "frog") return frogHopPose(model, time, opts);
+  if (plan === "bat") return batFlapPose(model, time, opts);
+  return quadWalkPose(model, time, speed != null ? speed : gaitInfo(model).naturalSpeed, opts);
+}
+// Seconds one cycle of poseFor takes at its natural speed.
+export function cyclePeriod(model) {
+  const plan = model.meta.plan;
+  return plan === "frog" ? FROG.period : plan === "bat" ? BAT.period : gaitInfo(model).period;
 }

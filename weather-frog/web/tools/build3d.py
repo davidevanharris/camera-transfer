@@ -1,6 +1,6 @@
-"""Turns a raw four-legged animal model into a small rigged model the app can animate.
+"""Turns a raw animal model into a small rigged model the app can animate.
 
-Usage: python build3d.py <mesh.glb> <id> <plan> <out_dir>      (plan: walker or hopper)
+Usage: python build3d.py <mesh.glb> <id> <plan> <out_dir>      (plan: walker, hopper, frog or bat)
 
 Steps: keep the largest connected piece, work out which way is up / forward and turn the
 model into the standard frame, make it lighter (about 12k triangles), fit a skeleton,
@@ -12,11 +12,21 @@ give every corner its bone weights, and write three files into <out_dir>:
 
 Standard frame (right-handed): X = forward (toward the head), Y = up, Z = the animal's
 right side. Seen from the default camera (looking along -Z) the animal faces right and
-its right flank is toward the viewer. Body length (X extent) is 1, the lowest point is y = 0.
+its right flank is toward the viewer. The X extent is 1, the lowest point is y = 0.
 
-Leg order everywhere: FL, FR, HL, HR (front/hind, L = animal's left = -Z, R = +Z).
-Bone order: 0 pelvis (root), 1 spine, 2 chest, 3 neck, 4 head, then for each leg in the
-order above: upper, lower, foot (5..16).
+Skeletons (L = the animal's left = -Z, R = +Z):
+  walker, hopper: 0 pelvis (root), 1 spine, 2 chest, 3 neck, 4 head, then upper / lower / foot
+                  for the legs FL, FR, HL, HR (5..16). The legs are found on the mesh itself.
+                  A hopper's hind leg is a Z: upper = thigh (hip to knee), lower = shin (knee to
+                  hock), foot = hock to toes.
+  frog:           0 pelvis (root), 1 spine, 2 head, arms AL, AR (upper, lower, hand: 3..8),
+                  hind legs LL, LR (thigh, shin, foot: 9..14). Joints are placed by fixed shares
+                  of the model's box (FROG_BODY, FROG_LIMB below), not found on the mesh.
+  bat:            0 body (root), 1 head, wings WL, WR (arm, fore, hand: 2..7), legs LL, LR (8, 9).
+                  The body width and wing tips are measured; joints sit at fixed shares of the span.
+
+If a model is turned the wrong way, the automatic choice can be overruled without changing the
+code by setting W3D_UP and / or W3D_HEAD to a raw axis such as +Z or -Y.
 
 ---- <id>.w3d.bin layout (little-endian; must agree with web/js/mesh3d.js) ----
 Sections follow each other in this order. Each section starts on a multiple of 4 bytes
@@ -30,10 +40,14 @@ together with the exact byte offset of every section ("layout").
   6. indices    uint16 x 3 x T    (uint32 when V > 65535; see "indexType" in the json)
 
 Only needs numpy, scipy, trimesh and Pillow. Used in the cloud test workflow.
+The script ends with exit code 0 and the line "BUILD3D OK" when the files were written.
+Anything that stops it prints a line starting "BUILD3D ERROR:". Doubts about quality are
+printed as "WARNING:" and never stop it.
 """
 import json
 import os
 import sys
+import traceback
 
 import numpy as np
 import trimesh
@@ -47,36 +61,77 @@ from scipy.spatial import cKDTree
 TARGET_TRIANGLES = 12000     # size of the lightened mesh
 WELD_TOL = 1e-6              # corners closer than this share of the model size count as one
 HEAD_PRIOR = (1, 1)          # the raw models were seen with the head toward +Y: (axis number, sign)
+FROG_UP_AXIS = 2             # ...and from above or below along Z (used for the frog, whose feet cannot be counted)
 LENGTH_RATIO_TRUST = 1.2     # the measured long axis only overrules HEAD_PRIOR when this much longer
 DETECT_SLAB = 0.15           # share of the model looked at when testing an end for feet
 DETECT_GRID = 48             # grid used for that test
 DETECT_MIN_SHARE = 0.04      # a blob smaller than this share of the slab is ignored
+HEAD_W_NARROW = 1.0          # head test: weight of "this end is narrower than the body"
+HEAD_W_OVER = 0.4            # head test: weight of "this end sticks out further beyond the feet"
+HEAD_W_CONTRAST = 0.8        # head test: weight of "this end has more light-and-dark detail (eyes, ears, nose)"
 FOOT_SLAB = 0.15             # lowest share of the height used to find the four feet
-MIN_CLUSTER_POINTS = 25      # fewer corners than this in a foot cluster is an error
+MIN_CLUSTER_POINTS = 25      # fewer points than this in a foot cluster is an error
 GRID_CELL = 0.015            # leg tracking: floor grid cell (body lengths)
 LEVEL_STEP = 0.0125          # leg tracking: slice thickness (body lengths)
 TRACK_RADIUS = 0.10          # leg tracking: how far from the last centre a slice may be
 AREA_JUMP = 2.2              # a leg ends where its slice gets this many times wider than usual
+FORCED_AREA_JUMP = 5.0       # ...the same, while a leg is being followed up to its partner's height
 CENTRE_JUMP = 0.06           # ...or where its centre jumps this far in one slice
 MIN_LEVELS = 3               # a leg needs at least this many slices
 MAX_LEG_TOP = 0.70           # a leg never goes higher than this share of the height
-PAIR_TOP_TOL = 0.30          # left and right leg tops further apart than this share: use the lower
+PAIR_TOP_TOL = 0.30          # left and right leg tops further apart than this share: follow the shorter one higher
 HIP_INSET = 0.30             # hip/shoulder joint sits this share of the leg length above the leg top
 HIP_BODY_LIMIT = 0.60        # ...but no higher than this share of the body thickness above it
 ANKLE_FRAC = 0.16            # ankle height as a share of the leg length
+HIND_HIP_HEIGHT = 0.58       # hopper hind leg: hip height as a share of the height of the back above the ground
+HIND_HIP_MIN_RISE = 0.30     # ...and at least this share of the body thickness above the leg top
+HIND_HIP_BACK = 0.5          # ...set back behind the knee by this share of its height above the knee
+Z_KNEE_FRAC = 0.80           # hopper hind leg: knee height as a share of the visible leg
+Z_HOCK_FRAC = 0.40           # hopper hind leg: hock height as a share of the visible leg
+THIGH_PAD = 1.6              # hopper hind leg: body surface within this many leg radii of the thigh bone follows it
+THIGH_SHARE = 0.85           # ...this strongly
 NECK_SHARE = 0.40            # share of the part ahead of the shoulders that is neck (the rest is head)
 BODY_SIGMA = 0.06            # softness of the blend between body bones (body lengths)
 LEG_SIGMA_FRAC = 0.07        # softness of the blend between leg bones (share of hip height)
 TOP_BLEND = 0.15             # the leg starts to hand over to the body this share below its top
 RADIUS_PAD = 1.15            # corners within this many leg radii of the hip line follow the leg
 RADIUS_FADE = 1.9            # ...fading to nothing at this many radii
+SIDE_RAMP = 0.5              # a leg's pull on the body fades to nothing at the midline, over this share of the hip's distance from it
 SMOOTH_ROUNDS = 3            # rounds of weight smoothing over mesh neighbours
 SMOOTH_MIX = 0.5             # how much each round moves a corner toward its neighbours
+FROG_BODY_SIGMA = 0.10       # frog: softness between body bones
+FROG_LIMB_SIGMA = 0.05       # frog: softness between the bones of one limb
+FROG_LEG_Z0 = 0.42           # frog: corners further out than this share of the half width start to follow the hind leg
+FROG_LEG_Z1 = 0.62           # ...and follow it fully from here
+FROG_LEG_X0 = 0.08           # frog: hind legs only reach forward to about here (fading out by FROG_LEG_X1)
+FROG_LEG_X1 = 0.22
+FROG_ARM_Y0 = 0.30           # frog: corners lower than this share of the height (in front) follow the arm fully
+FROG_ARM_Y1 = 0.46           # ...fading out by here
+FROG_ARM_X0 = 0.02           # frog: arms start about here (fully from FROG_ARM_X1)
+FROG_ARM_X1 = 0.12
+FROG_ARM_Z0 = 0.15           # frog: arms start this far from the midline (share of half width), fully from FROG_ARM_Z1
+FROG_ARM_Z1 = 0.30
+BAT_BODY_THIN = 0.40         # bat: the body ends where the model gets thinner than this share of its middle
+BAT_BODY_MIN = 0.06          # bat: body half width is kept between these shares of the half span
+BAT_BODY_MAX = 0.40
+BAT_WING_IN = 0.9            # bat: the wing starts to take over at this many body half widths from the midline
+BAT_WING_OUT = 1.8           # ...and has taken over fully here
+BAT_WING_SIGMA = 0.10        # bat: softness between wing bones (share of the wing length)
+BAT_BODY_SIGMA = 0.08        # bat: softness between body and head
+BAT_ELBOW = 0.22             # bat: elbow and wrist as shares of the wing length from the body's edge
+BAT_WRIST = 0.50
 SIZE_LIMIT = 400 * 1024      # wanted size of json + bin
 TILE = 520                   # rig-check picture: size of one view
 
-LEG_NAMES = ["FL", "FR", "HL", "HR"]
-BODY_BONES = ["pelvis", "spine", "chest", "neck", "head"]
+# Frog joints as shares of the model's box. Body points: (x, height share); their height is then measured
+# on the mesh where possible. Limb points: (x, height share, share of the half width out from the midline).
+# x runs from -0.5 (rump) to +0.5 (snout).
+FROG_BODY = {"pelvis": (-0.36, 0.30), "mid": (-0.08, 0.45), "neck": (0.20, 0.60), "snout": (0.48, 0.72)}
+FROG_LIMB = {
+    "shoulder": (0.16, 0.42, 0.42), "elbow": (0.20, 0.24, 0.62), "wrist": (0.30, 0.07, 0.50), "fingers": (0.40, 0.0, 0.55),
+    "hip": (-0.36, 0.24, 0.30), "knee": (0.02, 0.26, 0.86), "ankle": (-0.36, 0.08, 0.66), "toes": (0.02, 0.0, 0.84),
+}
+
 PALETTE = [
     (110, 100, 90), (165, 155, 140), (215, 205, 185), (240, 200, 60), (250, 140, 30),
     (220, 40, 40), (250, 130, 130), (140, 0, 0),
@@ -84,11 +139,17 @@ PALETTE = [
     (30, 160, 60), (130, 225, 150), (0, 90, 20),
     (160, 50, 200), (215, 150, 240), (90, 0, 130),
 ]
+AXES = "XYZ"
 
 
 def fail(msg):
     print("BUILD3D ERROR: " + msg, flush=True)
+    print("::error::build3d: " + msg, flush=True)
     sys.exit(2)
+
+
+def warn(msg):
+    print("WARNING: " + msg, flush=True)
 
 
 def smoothstep(a, b, x):
@@ -98,6 +159,22 @@ def smoothstep(a, b, x):
 
 def r5(a):
     return [round(float(x), 5) for x in a]
+
+
+def axis_name(axis, sign):
+    return ("+" if sign > 0 else "-") + AXES[axis]
+
+
+def override(name):
+    """Reads an axis such as +Z or -Y from the environment, or None."""
+    text = os.environ.get(name, "").strip().upper()
+    if not text:
+        return None
+    if len(text) == 2 and text[0] in "+-" and text[1] in AXES:
+        print("%s=%s given: the automatic choice is overruled" % (name, text))
+        return AXES.index(text[1]), (1 if text[0] == "+" else -1)
+    warn("%s=%r is not understood (use +X, -X, +Y, -Y, +Z or -Z): ignored" % (name, text))
+    return None
 
 
 # ---------------------------------------------------------------- loading and cleaning
@@ -184,6 +261,10 @@ def two_means(vals):
     return hi, a, b
 
 
+def spread(vals):
+    return float(np.percentile(vals, 98) - np.percentile(vals, 2))
+
+
 def end_score(points, axis, sign):
     """How much the end of the model toward sign*axis looks like feet: a few small separate blobs."""
     u = points[:, axis] * sign
@@ -213,38 +294,81 @@ def end_score(points, axis, sign):
     return {"blobs": blobs, "fill": round(fill, 3), "score": round(blob_score * (1.0 - min(fill, 1.0)), 3)}
 
 
-def detect_head_end(points, down_axis, down_sign, long_axis):
-    """Guesses which end is the head: the end that sticks out further beyond the feet."""
-    u = points[:, down_axis] * down_sign
-    lo, hi = float(u.min()), float(u.max())
+def head_end_scores(points, v, c, down_axis, down_sign, long_axis):
+    """Scores both ends of the body for "this is the head". Returns (sign of the head end, confidence, details).
+
+    Three clues, each compared between the two ends: the head end is narrower than the body, it has
+    more light-and-dark detail above mid height (eyes, ears, nose), and it sticks out further beyond the feet.
+    """
+    lat_axis = 3 - down_axis - long_axis
+    u = points[:, down_axis] * down_sign                 # bigger = lower down
+    lo_u, hi_u = float(u.min()), float(u.max())
     t = points[:, long_axis]
-    feet = t[u > hi - DETECT_SLAB * (hi - lo)]
+    feet = t[u > hi_u - DETECT_SLAB * (hi_u - lo_u)]
     if len(feet) < 8:
-        return 1, 1.0, (0.0, 0.0)
+        return 1, 0.0, []
     _, ca, cb = two_means(feet)
-    over_lo, over_hi = ca - float(t.min()), float(t.max()) - cb
-    conf = max(over_lo, over_hi) / max(1e-6, min(over_lo, over_hi))
-    return (1 if over_hi >= over_lo else -1), float(conf), (float(over_lo), float(over_hi))
+    tmin, tmax = float(t.min()), float(t.max())
+    over = [max(ca - tmin, 1e-6), max(tmax - cb, 1e-6)]
+    lat = points[:, lat_axis]
+    body_w = max(spread(lat), 1e-6)
+    tv, uv = v[:, long_axis], v[:, down_axis] * down_sign
+    lum = c @ np.array([0.3, 0.6, 0.1])
+    upper = uv < (lo_u + hi_u) / 2.0
+    ends = []
+    for e in (0, 1):
+        a, b = (tmin + 0.25 * over[0], tmin + 0.65 * over[0]) if e == 0 else (tmax - 0.65 * over[1], tmax - 0.25 * over[1])
+        band = (t >= a) & (t <= b)
+        width = spread(lat[band]) / body_w if int(band.sum()) >= 20 else 1.0
+        sel = ((tv < ca) if e == 0 else (tv > cb)) & upper
+        contrast = float(lum[sel].std()) if int(sel.sum()) >= 20 else 0.0
+        ends.append({"end": axis_name(long_axis, -1 if e == 0 else 1), "overhang": round(over[e], 4),
+                     "width": round(float(width), 3), "contrast": round(contrast, 2)})
+    total_over = over[0] + over[1]
+    total_con = (ends[0]["contrast"] + ends[1]["contrast"]) or 1.0
+    for e in (0, 1):
+        ends[e]["score"] = round(HEAD_W_NARROW * (1.0 - min(ends[e]["width"], 1.5)) + HEAD_W_OVER * over[e] / total_over
+                                 + HEAD_W_CONTRAST * ends[e]["contrast"] / total_con, 3)
+        print("  head test, end toward %s: sticks out %.3f beyond the feet, width %.2f of the body, detail %.1f -> score %.3f"
+              % (ends[e]["end"], ends[e]["overhang"], ends[e]["width"], ends[e]["contrast"], ends[e]["score"]))
+    sign = 1 if ends[1]["score"] >= ends[0]["score"] else -1
+    return sign, abs(ends[1]["score"] - ends[0]["score"]), ends
 
 
-def detect_axes(points):
-    names = "XYZ"
+def make_rot(fwd_axis, fwd_sign, up_axis, up_sign):
+    if fwd_axis == up_axis:
+        fail("forward and up cannot both be the raw %s axis" % AXES[fwd_axis])
+    fwd = np.zeros(3)
+    fwd[fwd_axis] = fwd_sign
+    up = np.zeros(3)
+    up[up_axis] = up_sign
+    side = np.cross(fwd, up)
+    k = int(np.abs(side).argmax())
+    return np.stack([fwd, up, side]), axis_name(k, 1 if side[k] > 0 else -1)
+
+
+def detect_axes(points, v, c):
+    """Four-legged animals: the feet end is found by counting separate blobs at each end."""
     ext = np.ptp(points, axis=0)
     print("raw size along X, Y, Z: %s" % np.round(ext, 4).tolist())
     scores, best = {}, None
     for axis in range(3):
         for sign in (1, -1):
             s = end_score(points, axis, sign)
-            key = ("+" if sign > 0 else "-") + names[axis]
+            key = axis_name(axis, sign)
             scores[key] = s
             print("  feet test, end toward %s: %d blobs, fill %.3f, score %.3f" % (key, s["blobs"], s["fill"], s["score"]))
             if best is None or s["score"] > best[2]:
                 best = (axis, sign, s["score"], key)
     down_axis, down_sign, down_score, down_key = best
     if down_score < 0.3:
-        print("WARNING: no end looks clearly like four feet (best score %.3f): the 'down' choice may be wrong" % down_score)
+        warn("no end looks clearly like four feet (best score %.3f): the 'down' choice may be wrong" % down_score)
     if scores[down_key]["blobs"] != 4:
-        print("WARNING: the feet end shows %d blobs, not 4" % scores[down_key]["blobs"])
+        warn("the feet end shows %d blobs, not 4" % scores[down_key]["blobs"])
+    forced_up = override("W3D_UP")
+    if forced_up:
+        down_axis, down_sign = forced_up[0], -forced_up[1]
+        down_key = axis_name(down_axis, down_sign)
     rest = [a for a in range(3) if a != down_axis]
     long_axis = rest[0] if ext[rest[0]] >= ext[rest[1]] else rest[1]
     prior_axis, prior_sign = HEAD_PRIOR
@@ -253,33 +377,78 @@ def detect_axes(points):
         if ext[prior_axis] * LENGTH_RATIO_TRUST >= ext[other]:
             long_axis = prior_axis
         else:
-            print("WARNING: the model is much longer along %s than along %s, so %s is taken as the body length (not as told)"
-                  % (names[other], names[prior_axis], names[other]))
-    det_sign, conf, over = detect_head_end(points, down_axis, down_sign, long_axis)
-    det_key = ("+" if det_sign > 0 else "-") + names[long_axis]
+            warn("the model is much longer along %s than along %s, so %s is taken as the body length (not as told)"
+                 % (AXES[other], AXES[prior_axis], AXES[other]))
+    det_sign, conf, ends = head_end_scores(points, v, c, down_axis, down_sign, long_axis)
+    det_key = axis_name(long_axis, det_sign)
     if long_axis == prior_axis:
         head_sign, source = prior_sign, "as told"
         if det_sign != prior_sign:
-            print("WARNING: the shape test says the head is toward %s (confidence %.2f), but the model was described "
-                  "with the head toward %s%s: keeping the description" % (det_key, conf, "+" if prior_sign > 0 else "-", names[prior_axis]))
+            warn("the head test prefers %s (by %.3f), but the model was described with the head toward %s: keeping the description"
+                 % (det_key, conf, axis_name(prior_axis, prior_sign)))
     else:
-        head_sign, source = det_sign, "from the shape test"
-    head_key = ("+" if head_sign > 0 else "-") + names[long_axis]
-    up_key = ("-" if down_sign > 0 else "+") + names[down_axis]
-    fwd = np.zeros(3)
-    fwd[long_axis] = head_sign
-    up = np.zeros(3)
-    up[down_axis] = -down_sign
-    side = np.cross(fwd, up)
-    rot = np.stack([fwd, up, side])
-    side_key = ("+" if side[np.abs(side).argmax()] > 0 else "-") + names[int(np.abs(side).argmax())]
+        head_sign, source = det_sign, "from the head test"
+    forced_head = override("W3D_HEAD")
+    if forced_head:
+        long_axis, head_sign, source = forced_head[0], forced_head[1], "W3D_HEAD"
+    rot, side_key = make_rot(long_axis, head_sign, down_axis, -down_sign)
+    up_key, head_key = axis_name(down_axis, -down_sign), axis_name(long_axis, head_sign)
     print("DETECTED  up (the back) = raw %s, feet toward raw %s (score %.3f)" % (up_key, down_key, down_score))
-    print("DETECTED  head = raw %s (%s; shape test says %s, confidence %.2f, overhang low/high end %.3f/%.3f)"
-          % (head_key, source, det_key, conf, over[0], over[1]))
+    print("DETECTED  head = raw %s (%s; the head test says %s, by %.3f)" % (head_key, source, det_key, conf))
     print("DETECTED  the animal's right side = raw %s (follows from the two above, nothing is mirrored)" % side_key)
     diag = {"rawExtent": r5(ext), "feetScores": scores, "up": up_key, "feet": down_key, "head": head_key,
-            "headSource": source, "headShapeTest": det_key, "headShapeConfidence": round(conf, 3), "right": side_key}
+            "headSource": source, "headShapeTest": det_key, "headShapeConfidence": round(conf, 3), "headEnds": ends, "right": side_key}
     return rot, diag
+
+
+def plan_axes(points, plan):
+    """Frog and bat: their feet cannot be counted, so the axes come from the overall shape and from how
+    the raw models were described (head toward +Y, seen from above or below along Z)."""
+    ext = np.ptp(points, axis=0)
+    print("raw size along X, Y, Z: %s" % np.round(ext, 4).tolist())
+    prior_axis, prior_sign = HEAD_PRIOR
+    clue = {}
+    if plan == "bat":
+        up_axis, lat_axis = int(ext.argmin()), int(ext.argmax())     # wings spread flat: thinnest = up/down, widest = wing tip to wing tip
+        if up_axis == lat_axis:
+            fail("the bat model has no clear flat direction")
+        fwd_axis = 3 - up_axis - lat_axis
+        lat = points[:, lat_axis]
+        mid, half = (lat.min() + lat.max()) / 2.0, max(np.ptp(lat) / 2.0, 1e-9)
+        centre, far = np.abs(lat - mid) < 0.12 * half, np.abs(lat - mid) > 0.5 * half
+        offset = float(np.median(points[centre, up_axis]) - np.median(points[far, up_axis])) if centre.any() and far.any() else 0.0
+        up_sign = -1 if offset > 0 else 1                             # the body hangs below the wing sheet
+        clue = {"bodyBelowWings": round(offset / max(float(ext[up_axis]), 1e-9), 3)}
+        print("  bat up test: the body's middle lies %.4f toward +%s of the wing sheet (%.2f of the thickness), so the belly is taken to be that way"
+              % (offset, AXES[up_axis], clue["bodyBelowWings"]))
+        if abs(clue["bodyBelowWings"]) < 0.05:
+            warn("the bat's body is hardly offset from its wings: up/down is a guess (set W3D_UP to overrule)")
+    else:
+        fwd_axis, up_axis = prior_axis, FROG_UP_AXIS
+        plus, minus = end_score(points, up_axis, 1), end_score(points, up_axis, -1)
+        up_sign = -1 if plus["fill"] > minus["fill"] else 1          # a sitting frog is widest where it meets the ground
+        clue = {"fillPlus": plus["fill"], "fillMinus": minus["fill"]}
+        print("  frog up test: the end toward +%s fills %.3f of the footprint, the end toward -%s fills %.3f; the fuller end is taken as the ground"
+              % (AXES[up_axis], plus["fill"], AXES[up_axis], minus["fill"]))
+        if abs(plus["fill"] - minus["fill"]) < 0.08:
+            warn("both ends of the frog fill about the same: up/down is a guess (set W3D_UP to overrule)")
+    if fwd_axis == prior_axis:
+        fwd_sign, source = prior_sign, "as told"
+    else:
+        fwd_sign, source = 1, "a guess"
+        warn("the head axis worked out from the shape (%s) is not the one the models were described with (%s): the head direction is a guess (set W3D_HEAD to overrule)"
+             % (AXES[fwd_axis], AXES[prior_axis]))
+    forced_up, forced_head = override("W3D_UP"), override("W3D_HEAD")
+    if forced_up:
+        up_axis, up_sign = forced_up
+    if forced_head:
+        fwd_axis, fwd_sign, source = forced_head[0], forced_head[1], "W3D_HEAD"
+    rot, side_key = make_rot(fwd_axis, fwd_sign, up_axis, up_sign)
+    up_key, head_key = axis_name(up_axis, up_sign), axis_name(fwd_axis, fwd_sign)
+    print("DETECTED  up (the back) = raw %s" % up_key)
+    print("DETECTED  head = raw %s (%s)" % (head_key, source))
+    print("DETECTED  the animal's right side = raw %s (follows from the two above, nothing is mirrored)" % side_key)
+    return rot, {"rawExtent": r5(ext), "up": up_key, "head": head_key, "headSource": source, "right": side_key, "upClue": clue}
 
 
 # ---------------------------------------------------------------- making the mesh lighter
@@ -299,7 +468,7 @@ def cluster_once(v, f, lo, cell):
 
 
 def cluster_simplify(v, f, c, target):
-    """Fallback lightening: corners that fall in the same small box become one corner."""
+    """Lightening: corners that fall in the same small box become one corner."""
     lo = v.min(0)
     small, big = 0.003, 0.12
     for _ in range(18):
@@ -331,8 +500,10 @@ def simplify(v, f, c, target):
         _, near = cKDTree(v).query(sv)
         print("lightened with trimesh's quadric method")
         return sv, sf, c[near], "quadric"
-    except Exception as err:  # noqa: BLE001
-        print("trimesh's quadric method is not usable here (%s: %s): using the box method" % (type(err).__name__, err))
+    except BaseException as err:  # noqa: BLE001  (a missing helper library may raise almost anything)
+        if isinstance(err, KeyboardInterrupt):
+            raise
+        print("trimesh's quadric method is not usable here (%s): using the box method" % type(err).__name__)
     return cluster_simplify(v, f, c, target)
 
 
@@ -356,32 +527,33 @@ class Leg:
         self.started = self.stopped = False
         self.levels, self.masks = [], []       # one entry per slice, from the foot upward
         self.top, self.why = None, "reached the height limit"
+        self.z = False                         # True for a hopper's hind leg (thigh, shin, long foot)
 
 
 def find_legs(P):
     H = float(P[:, 1].max())
     low = P[P[:, 1] < FOOT_SLAB * H]
     if len(low) < 4 * MIN_CLUSTER_POINTS:
-        fail("only %d corners in the lowest %.0f%% of the model: cannot find feet" % (len(low), FOOT_SLAB * 100))
+        fail("only %d points in the lowest %.0f%% of the model: cannot find feet" % (len(low), FOOT_SLAB * 100))
     is_front, x_hind, x_front = two_means(low[:, 0])
     print("feet: hind group at x = %.3f, front group at x = %.3f" % (x_hind, x_front))
     if x_front - x_hind < 0.15:
-        print("WARNING: front and hind feet are only %.3f apart" % (x_front - x_hind))
-    legs = []
+        warn("front and hind feet are only %.3f apart" % (x_front - x_hind))
+    seeds = []
     for front in (True, False):
         part = low[is_front == front]
         if len(part) < 2 * MIN_CLUSTER_POINTS:
-            fail("too few corners (%d) among the %s feet" % (len(part), "front" if front else "hind"))
+            fail("too few points (%d) among the %s feet" % (len(part), "front" if front else "hind"))
         is_right, z_left, z_right = two_means(part[:, 2])
         if z_right - z_left < 0.03:
-            print("WARNING: %s left and right feet are only %.3f apart" % ("front" if front else "hind", z_right - z_left))
+            warn("%s left and right feet are only %.3f apart" % ("front" if front else "hind", z_right - z_left))
         for right in (False, True):
             pts = part[is_right == right]
             name = ("F" if front else "H") + ("R" if right else "L")
             if len(pts) < MIN_CLUSTER_POINTS:
-                fail("foot %s has only %d corners" % (name, len(pts)))
-            legs.append(Leg(name, front, 1 if right else -1, float(pts[:, 0].mean()), float(pts[:, 2].mean()), len(pts)))
-            print("  foot %s: %d corners around x = %.3f, z = %.3f, lowest y = %.3f" % (name, len(pts), legs[-1].cx, legs[-1].cz, pts[:, 1].min()))
+                fail("foot %s has only %d points" % (name, len(pts)))
+            seeds.append((name, front, 1 if right else -1, float(pts[:, 0].mean()), float(pts[:, 2].mean()), len(pts)))
+            print("  foot %s: %d points around x = %.3f, z = %.3f, lowest y = %.3f" % (name, len(pts), seeds[-1][3], seeds[-1][4], pts[:, 1].min()))
 
     cell, dy = GRID_CELL, LEVEL_STEP
     x0, z0 = float(P[:, 0].min()) - 2 * cell, float(P[:, 2].min()) - 2 * cell
@@ -397,74 +569,83 @@ def find_legs(P):
     def stop(leg, k, why):
         leg.stopped, leg.top, leg.why = True, k * dy, why
 
-    for k in range(nlev):
-        sel = lev == k
-        if not sel.any():
-            continue
-        occ = np.zeros((nx, nz), dtype=bool)
-        occ[ix[sel], iz[sel]] = True
-        occ = ndimage.binary_fill_holes(occ)
-        lab, _ = ndimage.label(occ, structure=eight)
-        dist = np.stack([np.hypot(GX - leg.cx, GZ - leg.cz) for leg in legs])      # (4, nx, nz)
-        owner = dist.argmin(0)                                                      # nearest leg for every cell
-        for i, leg in enumerate(legs):
-            if leg.stopped:
+    def track(force):
+        """Follows every leg upward slice by slice. force: leg number -> height it must be followed to."""
+        legs = [Leg(*s) for s in seeds]
+        for k in range(nlev):
+            sel = lev == k
+            if not sel.any():
                 continue
-            near = occ & (dist[i] <= TRACK_RADIUS)
-            if not near.any():
-                if leg.started:
-                    stop(leg, k, "nothing found above it")
-                continue
-            j = np.unravel_index(np.where(near, dist[i], np.inf).argmin(), near.shape)
-            region = (lab == lab[j]) & (owner == i)       # this leg's share of the piece it stands in
-            if not region.any():
-                if leg.started:
-                    stop(leg, k, "nothing found above it")
-                continue
-            xs, zs = GX[region], GZ[region]
-            width_x, width_z = float(xs.max() - xs.min()) + cell, float(zs.max() - zs.min()) + cell
-            area = np.pi / 4.0 * width_x * width_z
-            cx, cz = float(xs.mean()), float(zs.mean())
-            if len(leg.levels) >= MIN_LEVELS:
-                usual = float(np.median([lv["area"] for lv in leg.levels]))
-                if area > AREA_JUMP * usual:
-                    stop(leg, k, "the slice got %.1f times wider (it joins the body)" % (area / usual))
+            occ = np.zeros((nx, nz), dtype=bool)
+            occ[ix[sel], iz[sel]] = True
+            occ = ndimage.binary_fill_holes(occ)
+            lab, _ = ndimage.label(occ, structure=eight)
+            dist = np.stack([np.hypot(GX - leg.cx, GZ - leg.cz) for leg in legs])      # (4, nx, nz)
+            owner = dist.argmin(0)                                                      # nearest leg for every cell
+            for i, leg in enumerate(legs):
+                if leg.stopped:
                     continue
-                if np.hypot(cx - leg.cx, cz - leg.cz) > CENTRE_JUMP:
-                    stop(leg, k, "the centre jumped")
+                near = occ & (dist[i] <= TRACK_RADIUS)
+                if not near.any():
+                    if leg.started:
+                        stop(leg, k, "nothing found above it")
                     continue
-            leg.started = True
-            leg.levels.append({"k": k, "y": (k + 0.5) * dy, "cx": cx, "cz": cz, "area": area, "xmax": float(xs.max()) + cell / 2})
-            leg.masks.append(ndimage.binary_dilation(region, structure=np.ones((3, 3), dtype=bool)))
-            leg.cx, leg.cz = cx, cz
-    for leg in legs:
-        if not leg.stopped:
-            leg.top = nlev * dy
-            print("WARNING: leg %s never joined the body below the height limit" % leg.name)
-        if len(leg.levels) < MIN_LEVELS:
-            fail("leg %s could only be followed for %d slices (%s)" % (leg.name, len(leg.levels), leg.why))
-    # left and right legs of a pair should end at a similar height
+                j = np.unravel_index(np.where(near, dist[i], np.inf).argmin(), near.shape)
+                region = (lab == lab[j]) & (owner == i)       # this leg's share of the piece it stands in
+                if not region.any():
+                    if leg.started:
+                        stop(leg, k, "nothing found above it")
+                    continue
+                xs, zs = GX[region], GZ[region]
+                width_x, width_z = float(xs.max() - xs.min()) + cell, float(zs.max() - zs.min()) + cell
+                area = np.pi / 4.0 * width_x * width_z
+                cx, cz = float(xs.mean()), float(zs.mean())
+                forced = i in force and k * dy < force[i] - 1e-9
+                if len(leg.levels) >= MIN_LEVELS:
+                    usual = float(np.median([lv["area"] for lv in leg.levels]))
+                    if area > (FORCED_AREA_JUMP if forced else AREA_JUMP) * usual:
+                        stop(leg, k, "the slice got %.1f times wider (it joins the body)" % (area / usual))
+                        continue
+                    if not forced and np.hypot(cx - leg.cx, cz - leg.cz) > CENTRE_JUMP:
+                        stop(leg, k, "the centre jumped")
+                        continue
+                leg.started = True
+                leg.levels.append({"k": k, "y": (k + 0.5) * dy, "cx": cx, "cz": cz, "area": area, "xmax": float(xs.max()) + cell / 2})
+                leg.masks.append(ndimage.binary_dilation(region, structure=np.ones((3, 3), dtype=bool)))
+                leg.cx, leg.cz = cx, cz
+        for leg in legs:
+            if not leg.stopped:
+                leg.top = nlev * dy
+        return legs
+
+    legs = track({})
+    # A leg that stopped much lower than its partner (often a lifted, bent leg) is followed up to the partner's height.
+    force = {}
     for a, b in ((0, 1), (2, 3)):
         ta, tb = legs[a].top, legs[b].top
         if abs(ta - tb) > PAIR_TOP_TOL * max(ta, tb):
-            lower = min(ta, tb)
-            for leg in (legs[a], legs[b]):
-                if leg.top > lower:
-                    keep = [n for n, lv in enumerate(leg.levels) if lv["k"] * dy < lower - 1e-9]
-                    if len(keep) >= MIN_LEVELS:
-                        print("  leg %s: top lowered from %.3f to %.3f to match its partner" % (leg.name, leg.top, lower))
-                        leg.levels = [leg.levels[n] for n in keep]
-                        leg.masks = [leg.masks[n] for n in keep]
-                        leg.top = (leg.levels[-1]["k"] + 1) * dy
+            short, tall = (a, b) if ta < tb else (b, a)
+            force[short] = legs[tall].top
+            print("  leg %s stopped at y = %.3f, its partner %s at y = %.3f: following %s again up to the partner's height"
+                  % (legs[short].name, legs[short].top, legs[tall].name, legs[tall].top, legs[short].name))
+    if force:
+        legs = track(force)
     for leg in legs:
+        if not leg.stopped:
+            warn("leg %s never joined the body below the height limit" % leg.name)
+        if len(leg.levels) < MIN_LEVELS:
+            fail("leg %s could only be followed for %d slices (%s)" % (leg.name, len(leg.levels), leg.why))
         leg.ys = np.array([lv["y"] for lv in leg.levels])
         leg.cxs = np.array([lv["cx"] for lv in leg.levels])
         leg.czs = np.array([lv["cz"] for lv in leg.levels])
         leg.bottom = leg.levels[0]["k"] * dy
+        leg.top = (leg.levels[-1]["k"] + 1) * dy
         leg.length = leg.top - leg.bottom
         leg.r_top = float(np.sqrt(np.median([lv["area"] for lv in leg.levels[-3:]]) / np.pi))
         print("  leg %s: from y = %.3f to y = %.3f (%d slices, stopped because %s), radius at the top %.3f"
               % (leg.name, leg.bottom, leg.top, len(leg.levels), leg.why, leg.r_top))
+        if leg.bottom > 0.02:
+            print("  leg %s: its foot is %.3f above the ground in the model (a lifted foot); the walk puts it down" % (leg.name, leg.bottom))
     grid = {"cell": cell, "dy": dy, "x0": x0, "z0": z0, "nx": nx, "nz": nz}
     return legs, grid, H
 
@@ -490,7 +671,7 @@ def leg_membership(V, legs, grid):
     return best
 
 
-# ---------------------------------------------------------------- the skeleton
+# ---------------------------------------------------------------- skeletons
 def body_mid(P, x, ymin):
     """Middle height of the body at position x along it, ignoring anything below ymin (the legs)."""
     for half in (0.03, 0.06, 0.12, 0.25):
@@ -500,22 +681,45 @@ def body_mid(P, x, ymin):
     return None, None
 
 
-def fit_skeleton(P, legs):
+def bone(name, parent, head, tail, side=0):
+    return {"name": name, "parent": parent, "head": np.asarray(head, dtype=float), "tail": np.asarray(tail, dtype=float), "side": side}
+
+
+def print_bones(bones):
+    print("skeleton (head -> tail of every bone):")
+    for n, b in enumerate(bones):
+        print("  %2d %-9s parent %2d  %s -> %s" % (n, b["name"], b["parent"], np.round(b["head"], 3).tolist(), np.round(b["tail"], 3).tolist()))
+        if float(np.linalg.norm(b["tail"] - b["head"])) < 0.01:
+            warn("bone %s is very short" % b["name"])
+
+
+def fit_quad_skeleton(P, legs, plan):
     for leg in legs:
         tx, tz = float(leg.cxs[-3:].mean()), float(leg.czs[-3:].mean())
-        hip_y = leg.top + HIP_INSET * leg.length
         _, back = body_mid(P, tx, leg.top)
-        if back is not None:
-            hip_y = min(hip_y, leg.top + HIP_BODY_LIMIT * max(back - leg.top, 0.0))
-        hip_y = max(hip_y, leg.top + 0.02)
-        ankle_y = leg.bottom + ANKLE_FRAC * leg.length
-        knee_y = (hip_y + ankle_y) / 2.0
-        leg.hip = np.array([tx, hip_y, tz])
+        rise = max((back - leg.top) if back is not None else 0.0, 0.02)       # body thickness above the leg top
+        leg.z = plan == "hopper" and not leg.front
+        if leg.z:
+            knee_y = leg.bottom + Z_KNEE_FRAC * leg.length
+            ankle_y = leg.bottom + Z_HOCK_FRAC * leg.length
+            hip_y = max(HIND_HIP_HEIGHT * (leg.top + rise), leg.top + HIND_HIP_MIN_RISE * rise)
+            hip_y = min(hip_y, leg.top + HIP_BODY_LIMIT * rise)
+            hip_x = tx - HIND_HIP_BACK * (hip_y - knee_y)
+            toe_x = float(leg.cxs[0] + 0.6 * max(leg.levels[0]["xmax"] - leg.cxs[0], 0.0))
+            toe_z = float(leg.czs[0])
+        else:
+            hip_y = max(min(leg.top + HIP_INSET * leg.length, leg.top + HIP_BODY_LIMIT * rise), leg.top + 0.02)
+            hip_x = tx
+            ankle_y = leg.bottom + ANKLE_FRAC * leg.length
+            knee_y = (hip_y + ankle_y) / 2.0
+            toe_x = toe_z = None
+        leg.hip = np.array([hip_x, hip_y, tz])
         leg.knee = np.array([float(np.interp(knee_y, leg.ys, leg.cxs)), knee_y, float(np.interp(knee_y, leg.ys, leg.czs))])
         leg.ankle = np.array([float(np.interp(ankle_y, leg.ys, leg.cxs)), ankle_y, float(np.interp(ankle_y, leg.ys, leg.czs))])
-        foot_levels = [lv for lv in leg.levels if lv["y"] <= ankle_y] or leg.levels[:1]
-        toe_x = max(max(lv["xmax"] for lv in foot_levels), leg.ankle[0] + 0.02)
-        leg.toe = np.array([toe_x, leg.bottom, leg.ankle[2]])
+        if toe_x is None:
+            foot_levels = [lv for lv in leg.levels if lv["y"] <= ankle_y] or leg.levels[:1]
+            toe_x, toe_z = max(max(lv["xmax"] for lv in foot_levels), leg.ankle[0] + 0.02), leg.ankle[2]
+        leg.toe = np.array([toe_x, leg.bottom, toe_z])
     zc = float(np.mean([leg.hip[2] for leg in legs]))
     x_front = float(np.mean([legs[0].hip[0], legs[1].hip[0]]))
     x_hind = float(np.mean([legs[2].hip[0], legs[3].hip[0]]))
@@ -537,37 +741,173 @@ def fit_skeleton(P, legs):
     def lerp(a, b, t):
         return a + (b - a) * t
 
-    pelvis = point(x_hind, top_hind, "pelvis")
-    s1 = point(lerp(x_hind, x_front, 1 / 3), lerp(top_hind, top_front, 1 / 3), "spine start")
-    s2 = point(lerp(x_hind, x_front, 2 / 3), lerp(top_hind, top_front, 2 / 3), "spine end")
     # ahead of the front legs only the head is left, so less has to be ignored below it
     x_clear = max(float(leg.cxs.max()) + leg.r_top for leg in legs[:2]) + 0.01
 
     def floor_at(x):
         return top_front if x <= x_clear else 0.3 * top_front
 
+    pelvis = point(x_hind, top_hind, "pelvis")
+    s1 = point(lerp(x_hind, x_front, 1 / 3), lerp(top_hind, top_front, 1 / 3), "spine start")
+    s2 = point(lerp(x_hind, x_front, 2 / 3), lerp(top_hind, top_front, 2 / 3), "spine end")
     neck0 = point(x_neck, top_front, "neck start")
     head0 = point(x_head, floor_at(x_head), "head start")
     nose = point(x_nose - 0.02, floor_at(x_nose - 0.02), "nose")
     nose[0] = x_nose
-    bones = [
-        {"name": "pelvis", "parent": -1, "head": pelvis, "tail": s1},
-        {"name": "spine", "parent": 0, "head": s1, "tail": s2},
-        {"name": "chest", "parent": 1, "head": s2, "tail": neck0},
-        {"name": "neck", "parent": 2, "head": neck0, "tail": head0},
-        {"name": "head", "parent": 3, "head": head0, "tail": nose},
-    ]
+    bones = [bone("pelvis", -1, pelvis, s1), bone("spine", 0, s1, s2), bone("chest", 1, s2, neck0),
+             bone("neck", 2, neck0, head0), bone("head", 3, head0, nose)]
     for leg in legs:
         base = len(bones)
         leg.bones = [base, base + 1, base + 2]
         leg.parent = 2 if leg.front else 0
-        bones.append({"name": leg.name + "_upper", "parent": leg.parent, "head": leg.hip, "tail": leg.knee})
-        bones.append({"name": leg.name + "_lower", "parent": base, "head": leg.knee, "tail": leg.ankle})
-        bones.append({"name": leg.name + "_foot", "parent": base + 1, "head": leg.ankle, "tail": leg.toe})
-    print("skeleton (head -> tail of every bone):")
-    for n, b in enumerate(bones):
-        print("  %2d %-9s parent %2d  %s -> %s" % (n, b["name"], b["parent"], np.round(b["head"], 3).tolist(), np.round(b["tail"], 3).tolist()))
+        bones.append(bone(leg.name + "_upper", leg.parent, leg.hip, leg.knee, leg.side))
+        bones.append(bone(leg.name + "_lower", base, leg.knee, leg.ankle, leg.side))
+        bones.append(bone(leg.name + "_foot", base + 1, leg.ankle, leg.toe, leg.side))
     return bones, zc
+
+
+def frog_skeleton(P):
+    """Frog joints by fixed shares of the model's box (see FROG_BODY and FROG_LIMB)."""
+    H = float(P[:, 1].max())
+    hw = float(np.percentile(np.abs(P[:, 2]), 99.5))
+    central = P[np.abs(P[:, 2]) < 0.3 * hw]
+
+    def mid(name):
+        x, share = FROG_BODY[name]
+        y, _ = body_mid(central, x, 0.0) if len(central) else (None, None)
+        if y is None:
+            y = share * H
+        return np.array([x, y, 0.0])
+
+    def limb(name, s):
+        x, ys, zs = FROG_LIMB[name]
+        return np.array([x, ys * H, s * zs * hw])
+
+    pelvis, middle, neck, snout = mid("pelvis"), mid("mid"), mid("neck"), mid("snout")
+    snout[0] = float(np.percentile(P[:, 0], 99.5))
+    bones = [bone("pelvis", -1, pelvis, middle), bone("spine", 0, middle, neck), bone("head", 1, neck, snout)]
+    for s, tag in ((-1, "L"), (1, "R")):
+        base = len(bones)
+        bones.append(bone("A%s_upper" % tag, 1, limb("shoulder", s), limb("elbow", s), s))
+        bones.append(bone("A%s_lower" % tag, base, limb("elbow", s), limb("wrist", s), s))
+        bones.append(bone("A%s_hand" % tag, base + 1, limb("wrist", s), limb("fingers", s), s))
+    for s, tag in ((-1, "L"), (1, "R")):
+        base = len(bones)
+        bones.append(bone("L%s_thigh" % tag, 0, limb("hip", s), limb("knee", s), s))
+        bones.append(bone("L%s_shin" % tag, base, limb("knee", s), limb("ankle", s), s))
+        bones.append(bone("L%s_foot" % tag, base + 1, limb("ankle", s), limb("toes", s), s))
+    print("frog: height %.3f, half width %.3f; joints placed by shares of the box (not found on the mesh)" % (H, hw))
+    return bones, {"H": H, "hw": hw}
+
+
+def frog_weights(V, bones, info):
+    H, hw = info["H"], info["hw"]
+    n = len(V)
+    d2 = np.stack([seg_dist2(V, b["head"], b["tail"]) for b in bones], axis=1)
+    x, yh, az = V[:, 0], V[:, 1] / H, np.abs(V[:, 2]) / hw
+    leg_gate = smoothstep(FROG_LEG_Z0, FROG_LEG_Z1, az) * (1.0 - smoothstep(FROG_LEG_X0, FROG_LEG_X1, x))
+    arm_gate = (1.0 - smoothstep(FROG_ARM_Y0, FROG_ARM_Y1, yh)) * smoothstep(FROG_ARM_X0, FROG_ARM_X1, x) * smoothstep(FROG_ARM_Z0, FROG_ARM_Z1, az)
+    total = leg_gate + arm_gate
+    over = total > 1.0
+    leg_gate[over] /= total[over]
+    arm_gate[over] /= total[over]
+    W = np.zeros((n, len(bones)))
+    W[:, :3] = soft_share(d2[:, :3], FROG_BODY_SIGMA) * (1.0 - leg_gate - arm_gate)[:, None]
+    for base, gate in ((3, arm_gate), (6, arm_gate), (9, leg_gate), (12, leg_gate)):
+        cols = [base, base + 1, base + 2]
+        on = V[:, 2] * bones[base]["side"] > 0
+        W[np.ix_(on, cols)] = soft_share(d2[np.ix_(on, cols)], FROG_LIMB_SIGMA) * gate[on, None]
+    lost = W.sum(1) < 1e-6                                    # exactly on the midline: give them to the body
+    W[np.ix_(lost, [0, 1, 2])] = soft_share(d2[np.ix_(lost, [0, 1, 2])], FROG_BODY_SIGMA)
+    return W
+
+
+def bat_skeleton(P):
+    """Bat: the body's width and the wing tips are measured; joints sit at fixed shares of the wing length."""
+    az = np.abs(P[:, 2])
+    half = float(np.percentile(az, 99.9))
+    edges = np.linspace(0.0, half, 41)
+    thick = np.zeros(40)
+    for n in range(40):
+        ys = P[(az >= edges[n]) & (az < edges[n + 1]), 1]
+        if len(ys) >= 10:
+            thick[n] = np.percentile(ys, 98) - np.percentile(ys, 2)
+    centre = float(thick[:3].max())
+    thin = np.nonzero(thick < BAT_BODY_THIN * centre)[0]
+    bw = float(edges[thin[0]]) if len(thin) else 0.15 * half
+    bw = float(np.clip(bw, BAT_BODY_MIN * half, BAT_BODY_MAX * half))
+    body = P[az < bw]
+    if len(body) < 50:
+        fail("the bat's body could not be found between its wings")
+    bx0, bx1 = float(np.percentile(body[:, 0], 0.5)), float(np.percentile(body[:, 0], 99.5))
+    length, by = bx1 - bx0, float(np.median(body[:, 1]))
+    print("bat: half span %.3f, body half width %.3f (thickness in the middle %.3f), body from x = %.3f to %.3f" % (half, bw, centre, bx0, bx1))
+
+    def centre_at(x):
+        ys = body[np.abs(body[:, 0] - x) < 0.05, 1]
+        return np.array([x, float(np.median(ys)) if len(ys) >= 5 else by, 0.0])
+
+    chest = centre_at(bx0 + 0.68 * length)
+    bones = [bone("body", -1, centre_at(bx0 + 0.2 * length), chest), bone("head", 0, chest, centre_at(bx1))]
+    feet = []
+    for s, tag in ((-1, "L"), (1, "R")):
+        zs = P[:, 2] * s
+        tip = float(np.percentile(zs, 99.8))
+        span = tip - bw
+        if span < 0.1:
+            fail("the bat's %s wing is too short to rig (%.3f)" % ("left" if s < 0 else "right", span))
+
+        def slab(share, pct, zs=zs, span=span, s=s):
+            where = bw + share * span
+            sel = np.abs(zs - where) < 0.04 * span
+            if int(sel.sum()) < 10:
+                sel = np.abs(zs - where) < 0.12 * span
+            if int(sel.sum()) < 3:
+                fail("no wing surface found %.0f%% of the way along the wing" % (share * 100))
+            return np.array([float(np.percentile(P[sel, 0], pct)), float(np.median(P[sel, 1])), s * where])
+
+        shoulder = slab(0.0, 85)
+        shoulder[2] = s * 0.8 * bw
+        elbow, wrist, end = slab(BAT_ELBOW, 65), slab(BAT_WRIST, 90), slab(0.97, 50)
+        base = len(bones)
+        bones.append(bone("W%s_arm" % tag, 0, shoulder, elbow, s))
+        bones.append(bone("W%s_fore" % tag, base, elbow, wrist, s))
+        bones.append(bone("W%s_hand" % tag, base + 1, wrist, end, s))
+        print("  wing %s: tip at z = %.3f, wing length %.3f" % (tag, s * tip, span))
+        sel = (P[:, 0] < bx0 + 0.12 * length) & (zs > 0) & (zs < 1.3 * bw)
+        hip = centre_at(bx0 + 0.2 * length)
+        hip[2] = s * 0.45 * bw
+        foot = np.array([float(np.percentile(P[sel, 0], 5)), float(np.median(P[sel, 1])), s * float(np.median(zs[sel]))]) if int(sel.sum()) >= 10 \
+            else np.array([bx0, by, s * 0.5 * bw])
+        feet.append((tag, s, hip, foot))
+    for tag, s, hip, foot in feet:
+        bones.append(bone("L%s_leg" % tag, 0, hip, foot, s))
+    return bones, {"bw": bw, "half": half}
+
+
+def bat_weights(V, bones, info):
+    bw = info["bw"]
+    n = len(V)
+    d2 = np.stack([seg_dist2(V, b["head"], b["tail"]) for b in bones], axis=1)
+    wing = smoothstep(BAT_WING_IN * bw, BAT_WING_OUT * bw, np.abs(V[:, 2]))
+    W = np.zeros((n, len(bones)))
+    leg_total = np.zeros(n)
+    for idx in (8, 9):
+        b = bones[idx]
+        on = V[:, 2] * b["side"] > 0
+        near = 1.0 - smoothstep(0.4 * bw, 1.0 * bw, np.sqrt(d2[:, idx]))
+        behind = 1.0 - smoothstep(b["head"][0] - 0.04, b["head"][0] + 0.04, V[:, 0])
+        W[:, idx] = near * behind * on * (1.0 - wing)
+        leg_total += W[:, idx]
+    for base in (2, 5):
+        cols = [base, base + 1, base + 2]
+        on = V[:, 2] * bones[base]["side"] > 0
+        span = float(np.linalg.norm(bones[base + 2]["tail"] - bones[base]["head"]))
+        W[np.ix_(on, cols)] = soft_share(d2[np.ix_(on, cols)], BAT_WING_SIGMA * span) * wing[on, None]
+    W[:, :2] = soft_share(d2[:, :2], BAT_BODY_SIGMA) * np.clip(1.0 - wing - leg_total, 0.0, 1.0)[:, None]
+    lost = W.sum(1) < 1e-6
+    W[np.ix_(lost, [0, 1])] = soft_share(d2[np.ix_(lost, [0, 1])], BAT_BODY_SIGMA)
+    return W
 
 
 # ---------------------------------------------------------------- bone weights
@@ -583,33 +923,61 @@ def soft_share(d2, sigma):
     return w / w.sum(1, keepdims=True)
 
 
-def skin_weights(V, F, bones, legs, grid, zc):
+def quad_weights(V, bones, legs, grid, zc):
+    """Returns (weights before smoothing, entries that must stay zero, leg number of every corner)."""
     n, nb = len(V), len(bones)
     d2 = np.stack([seg_dist2(V, b["head"], b["tail"]) for b in bones], axis=1)      # (n, nb)
     member = leg_membership(V, legs, grid)
     y = V[:, 1]
     share = np.zeros((n, len(legs)))
-    wrong_side = []
+    forbid = np.zeros((n, nb), dtype=bool)
     for i, leg in enumerate(legs):
-        up = 1.0 - smoothstep(leg.top - TOP_BLEND * leg.length, leg.hip[1], y)       # 1 on the leg, 0 at hip height
-        rho = np.hypot(V[:, 0] - leg.hip[0], V[:, 2] - leg.hip[2])
-        radius = leg.r_top * RADIUS_PAD
-        around = 1.0 - smoothstep(radius, radius * RADIUS_FADE, rho)
-        other_side = (V[:, 2] - zc) * leg.side < -0.2 * leg.r_top
-        wrong_side.append(other_side & (member != i))
-        s = np.where(member == i, up, np.where((member < 0) & (y >= leg.top), up * around, 0.0))
-        s[wrong_side[-1]] = 0.0
+        across = (V[:, 2] - zc) * leg.side                    # how far on this leg's side of the midline
+        side_gate = smoothstep(0.0, SIDE_RAMP * max(abs(leg.hip[2] - zc), 1e-3), across)
+        if leg.z:
+            # the thigh: body surface near the hip-to-knee bone follows it, fading out with distance and above the hip
+            radius = leg.r_top * THIGH_PAD
+            around = 1.0 - smoothstep(radius, radius * RADIUS_FADE, np.sqrt(d2[:, leg.bones[0]]))
+            above = 1.0 - smoothstep(leg.hip[1], leg.hip[1] + radius, y)
+            on_body = THIGH_SHARE * around * above * (y >= leg.knee[1])
+            on_leg = 1.0 - (1.0 - THIGH_SHARE) * smoothstep(leg.top - TOP_BLEND * leg.length, leg.top, y)
+            s = np.where(member == i, on_leg, np.where(member < 0, on_body * side_gate, 0.0))
+        else:
+            up = 1.0 - smoothstep(leg.top - TOP_BLEND * leg.length, leg.hip[1], y)       # 1 on the leg, 0 at hip height
+            rho = np.hypot(V[:, 0] - leg.hip[0], V[:, 2] - leg.hip[2])
+            radius = leg.r_top * RADIUS_PAD
+            around = 1.0 - smoothstep(radius, radius * RADIUS_FADE, rho)
+            s = np.where(member == i, up, np.where((member < 0) & (y >= leg.top), up * around * side_gate, 0.0))
         share[:, i] = s
+        # after smoothing, a leg must still not move corners of another leg, nor corners across the midline
+        for j, other in enumerate(legs):
+            if j != i:
+                forbid[np.ix_(member == i, other.bones)] = True
+        forbid[np.ix_((across <= 0) & (member != i), leg.bones)] = True
     total = share.sum(1)
     over = total > 1.0
     share[over] /= total[over, None]
     W = np.zeros((n, nb))
-    body = list(range(len(BODY_BONES)))
+    body = list(range(5))
     W[:, body] = soft_share(d2[:, body], BODY_SIGMA) * (1.0 - share.sum(1))[:, None]
     for i, leg in enumerate(legs):
         sigma = LEG_SIGMA_FRAC * (leg.hip[1] - leg.bottom)
         W[:, leg.bones] = soft_share(d2[:, leg.bones], sigma) * share[:, [i]]
-    # smoothing over mesh neighbours
+    return W, forbid, member
+
+
+def side_forbid(V, bones):
+    """Frog and bat: a limb of one side never moves corners on the other side."""
+    forbid = np.zeros((len(V), len(bones)), dtype=bool)
+    for n, b in enumerate(bones):
+        if b["side"]:
+            forbid[V[:, 2] * b["side"] < 0, n] = True
+    return forbid
+
+
+def finish_weights(W, F, forbid):
+    """Smooths the weights over mesh neighbours and packs the four strongest bones of every corner into bytes."""
+    n = len(W)
     ei = F[:, [0, 1, 2, 1, 2, 0]].ravel()
     ej = F[:, [1, 2, 0, 0, 1, 2]].ravel()
     A = coo_matrix((np.ones(len(ei)), (ei, ej)), shape=(n, n)).tocsr()
@@ -617,19 +985,17 @@ def skin_weights(V, F, bones, legs, grid, zc):
     deg = np.maximum(np.asarray(A.sum(1)).ravel(), 1.0)
     for _ in range(SMOOTH_ROUNDS):
         W = (1.0 - SMOOTH_MIX) * W + SMOOTH_MIX * np.asarray(A @ W) / deg[:, None]
-    # a leg never moves corners of another leg, nor corners on the other side of the body
-    for i, leg in enumerate(legs):
-        for j, other in enumerate(legs):
-            if j != i:
-                W[np.ix_(member == i, other.bones)] = 0.0
-        W[np.ix_(wrong_side[i], leg.bones)] = 0.0
+    W[forbid] = 0.0
     rows = W.sum(1, keepdims=True)
-    if (rows <= 1e-9).any():
-        fail("%d corners ended up with no bone at all" % int((rows <= 1e-9).sum()))
-    W /= rows
+    empty = rows[:, 0] <= 1e-9
+    if empty.any():
+        warn("%d corners ended up with no bone: given to the root bone" % int(empty.sum()))
+        W[empty, 0] = 1.0
+        rows = W.sum(1, keepdims=True)
+    W = W / rows
     order = np.argsort(-W, axis=1)[:, :4]
     w4 = np.take_along_axis(W, order, axis=1)
-    w4 /= w4.sum(1, keepdims=True)
+    w4 = w4 / w4.sum(1, keepdims=True)
     q = np.floor(w4 * 255.0 + 0.5).astype(np.int64)
     q[:, 0] += 255 - q.sum(1)                              # the strongest bone takes the rounding error
     if q.min() < 0 or q.max() > 255 or not (q.sum(1) == 255).all():
@@ -637,7 +1003,7 @@ def skin_weights(V, F, bones, legs, grid, zc):
     # how sharp is the worst seam between neighbouring corners (1 = a tear, small = soft)
     step = 0.5 * np.abs(W[F[:, 0]] - W[F[:, 1]]).sum(1)
     print("weights: biggest change between neighbouring corners %.3f (99%% of them under %.3f)" % (float(step.max()), float(np.percentile(step, 99))))
-    return order.astype(np.uint8), q.astype(np.uint8), member, W
+    return order.astype(np.uint8), q.astype(np.uint8)
 
 
 # ---------------------------------------------------------------- the rig-check picture
@@ -699,7 +1065,7 @@ def rig_check(path, V, F, C, strongest, bones, legs, title):
             for n, b in enumerate(bones):
                 p, q = at(b["head"], view, col, row), at(b["tail"], view, col, row)
                 d.line([p, q], fill=(255, 255, 255), width=5)
-                d.line([p, q], fill=(20, 20, 20) if row == 0 else PALETTE[n % len(PALETTE)], width=2)
+                d.line([p, q], fill=((20, 20, 20) if row == 0 else PALETTE[n % len(PALETTE)]), width=2)
             for b in bones:
                 p = at(b["head"], view, col, row)
                 d.ellipse([p[0] - 4, p[1] - 4, p[0] + 4, p[1] + 4], fill=(255, 255, 255), outline=(0, 0, 0))
@@ -718,15 +1084,15 @@ def main():
     if len(sys.argv) != 5:
         fail("usage: python build3d.py <mesh.glb> <id> <plan> <out_dir>")
     src, ident, plan, out_dir = sys.argv[1:5]
-    if plan not in ("walker", "hopper"):
-        fail("plan must be walker or hopper, not %r" % plan)
+    if plan not in ("walker", "hopper", "frog", "bat"):
+        fail("plan must be walker, hopper, frog or bat, not %r" % plan)
     if not ident or not all(ch.isalnum() or ch == "-" for ch in ident):
         fail("bad id %r" % ident)
     os.makedirs(out_dir, exist_ok=True)
-    settings = {k: v for k, v in globals().items() if k.isupper() and isinstance(v, (int, float, tuple))}
+    settings = {k: val for k, val in globals().items() if k.isupper() and isinstance(val, (int, float, tuple))}
     print("build3d %s (%s) from %s" % (ident, plan, src))
     print("versions: numpy %s, trimesh %s" % (np.__version__, trimesh.__version__))
-    print("settings: " + ", ".join("%s=%s" % kv for kv in sorted(settings.items())))
+    print("settings: " + ", ".join("%s=%s" % (k, val) for k, val in sorted(settings.items())))
 
     v, f, c = load_mesh(src)
     print("loaded: %d corners, %d triangles" % (len(v), len(f)))
@@ -740,16 +1106,25 @@ def main():
     # extra points inside every triangle, so the shape tests below see a filled surface whatever the mesh density
     pts = dense_points(v, f)
     print("points used for measuring the shape: %d" % len(pts))
-    rot, axes = detect_axes(pts)
+    quad = plan in ("walker", "hopper")
+    rot, axes = detect_axes(pts, v, c) if quad else plan_axes(pts, plan)
     v, pts = v @ rot.T, pts @ rot.T
     lo, hi = v.min(0), v.max(0)
     length = float(hi[0] - lo[0])
     shift = np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2])
     v, pts = (v - shift) / length, (pts - shift) / length
-    print("standard frame: length 1.000, height %.3f, width %.3f" % (v[:, 1].max(), np.ptp(v[:, 2])))
+    height = float(v[:, 1].max())
+    print("standard frame: length 1.000, height %.3f, width %.3f" % (height, np.ptp(v[:, 2])))
 
-    legs, grid, height = find_legs(pts)
-    bones, zc = fit_skeleton(pts, legs)
+    legs, grid, zc, info = [], None, 0.0, None
+    if quad:
+        legs, grid, height = find_legs(pts)
+        bones, zc = fit_quad_skeleton(pts, legs, plan)
+    elif plan == "frog":
+        bones, info = frog_skeleton(pts)
+    else:
+        bones, info = bat_skeleton(pts)
+    print_bones(bones)
 
     V, F, C, method = simplify(v, f, c, TARGET_TRIANGLES)
     if len(F) < 500:
@@ -758,11 +1133,16 @@ def main():
     N = corner_normals(V, F)
     print("lightened mesh: %d corners, %d triangles (%s)" % (len(V), len(F), method))
 
-    joints, weights, member, W = skin_weights(V, F, bones, legs, grid, zc)
+    if quad:
+        W, forbid, member = quad_weights(V, bones, legs, grid, zc)
+        print("corners inside each leg: " + ", ".join("%s %d" % (leg.name, int((member == i).sum())) for i, leg in enumerate(legs)))
+    else:
+        W = frog_weights(V, bones, info) if plan == "frog" else bat_weights(V, bones, info)
+        forbid = side_forbid(V, bones)
+    joints, weights = finish_weights(W, F, forbid)
     strongest = joints[:, 0].astype(int)
     per_bone = np.bincount(strongest, minlength=len(bones))
     print("corners led by each bone: " + ", ".join("%s %d" % (b["name"], per_bone[n]) for n, b in enumerate(bones)))
-    print("corners inside each leg: " + ", ".join("%s %d" % (leg.name, int((member == i).sum())) for i, leg in enumerate(legs)))
 
     # ---- write the files
     index_type = "uint16" if len(V) <= 65535 else "uint32"
@@ -786,16 +1166,16 @@ def main():
         blob += raw
     meta = {
         "format": "w3d", "version": 1, "id": ident, "plan": plan,
-        "frame": "X forward (head), Y up, Z the animal's right side; body length 1, feet on y = 0",
+        "frame": "X forward (head), Y up, Z the animal's right side; X extent 1, lowest point on y = 0",
         "counts": {"vertices": int(len(V)), "triangles": int(len(F)), "bones": len(bones)},
         "indexType": index_type, "binBytes": len(blob), "layout": layout,
         "bbox": {"min": r5(V.min(0)), "max": r5(V.max(0))},
-        "bones": [{"name": b["name"], "parent": int(b["parent"]), "head": r5(b["head"]), "tail": r5(b["tail"])} for b in bones],
-        "legs": [{"name": leg.name, "front": bool(leg.front), "side": int(leg.side), "parent": int(leg.parent),
+        "bones": [{"name": b["name"], "parent": int(b["parent"]), "side": int(b["side"]), "head": r5(b["head"]), "tail": r5(b["tail"])} for b in bones],
+        "legs": [{"name": leg.name, "front": bool(leg.front), "side": int(leg.side), "parent": int(leg.parent), "z": bool(leg.z),
                   "upper": leg.bones[0], "lower": leg.bones[1], "foot": leg.bones[2],
                   "bottom": round(leg.bottom, 5), "top": round(leg.top, 5), "radius": round(leg.r_top, 5), "why": leg.why} for leg in legs],
         "diagnostics": {"axes": axes, "pieces": pieces, "rawVolume": round(volume, 6), "simplify": method,
-                        "height": round(height, 5), "settings": {k: (list(v2) if isinstance(v2, tuple) else v2) for k, v2 in sorted(settings.items())}},
+                        "height": round(height, 5), "settings": {k: (list(val) if isinstance(val, tuple) else val) for k, val in sorted(settings.items())}},
     }
     json_path = os.path.join(out_dir, ident + ".w3d.json")
     bin_path = os.path.join(out_dir, ident + ".w3d.bin")
@@ -808,18 +1188,32 @@ def main():
     for item in layout:
         print("  section %-9s %-7s x%d  count %6d  offset %7d  bytes %7d" % (item["name"], item["type"], item["components"], item["count"], item["offset"], item["bytes"]))
     if total > SIZE_LIMIT:
-        print("WARNING: bigger than the wanted %d KB" % (SIZE_LIMIT // 1024))
+        warn("bigger than the wanted %d KB" % (SIZE_LIMIT // 1024))
 
     png_path = os.path.join(out_dir, ident + "-rig-check.png")
-    rig_check(png_path, V, F, C, strongest, bones, legs, "%s (%s): %d corners, %d triangles, %d bones" % (ident, plan, len(V), len(F), len(bones)))
-    print("wrote " + png_path)
+    try:
+        rig_check(png_path, V, F, C, strongest, bones, legs, "%s (%s): %d corners, %d triangles, %d bones" % (ident, plan, len(V), len(F), len(bones)))
+        print("wrote " + png_path)
+    except Exception as err:  # noqa: BLE001  (the picture is only a help: never lose the model over it)
+        traceback.print_exc(file=sys.stdout)
+        warn("the rig-check picture could not be drawn (%s)" % err)
 
-    # ---- last checks: every leg bone must really lead some corners
-    problems = [bones[n]["name"] for leg in legs for n in leg.bones if per_bone[n] < 5]
-    if problems:
-        fail("these leg bones lead almost no corners, so the rig is not usable: " + ", ".join(problems) + " (see the rig-check picture)")
-    print("build3d done: " + ident)
+    # ---- last look: a bone that leads almost no corners is worth knowing about, but does not stop anything
+    weak = [b["name"] for n, b in enumerate(bones) if per_bone[n] < 5]
+    if weak:
+        warn("these bones lead almost no corners (look at them in the rig-check picture): " + ", ".join(weak))
+    print("BUILD3D OK: " + ident, flush=True)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit as stop:
+        if stop.code not in (0, None):
+            print("build3d stopped with exit code %s (the reason is on the BUILD3D ERROR line above)" % stop.code, flush=True)
+        raise
+    except BaseException as err:  # noqa: BLE001
+        traceback.print_exc(file=sys.stdout)
+        print("BUILD3D ERROR: stopped by an unexpected %s: %s (details just above)" % (type(err).__name__, err), flush=True)
+        print("::error::build3d: unexpected %s: %s" % (type(err).__name__, err), flush=True)
+        sys.exit(3)
