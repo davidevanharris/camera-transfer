@@ -75,6 +75,18 @@ final class AutoImportRuleTests: XCTestCase {
         XCTAssertEqual(AutoImportRule.decide(input), .start, "this app's folder needs no Photos access")
     }
 
+    func testDestinationChangedByHandHolds() {
+        var input = ready()
+        input.currentOptions.destination = .appFolder
+        XCTAssertEqual(AutoImportRule.decide(input), .hold(.destinationNeedsChoice))
+    }
+
+    func testOnePhotoIsEnough() {
+        var input = ready()
+        input.newPhotos = 1
+        XCTAssertEqual(AutoImportRule.decide(input), .start)
+    }
+
     func testHoldsWhenSpaceIsShort() {
         var input = ready()
         input.spaceShort = true
@@ -91,21 +103,54 @@ final class AutoImportRuleTests: XCTestCase {
 
     // MARK: History
 
-    private func entry(_ name: String, _ outcome: ImportHistoryEntry.Outcome, wireless: Bool = false) -> ImportHistoryEntry {
+    private func entry(_ name: String, _ outcome: ImportHistoryEntry.Outcome, wireless: Bool = false,
+                       cardID: String? = nil) -> ImportHistoryEntry {
         var value = ImportHistoryEntry(id: UUID().uuidString, sourceName: name, startedAt: Date(timeIntervalSince1970: 0),
                                        endedAt: Date(timeIntervalSince1970: 60), outcome: outcome, destination: "Photos library",
                                        imported: 10, alreadyImported: 0, notImported: 0, remaining: 0, cause: nil, problems: [])
         if wireless { value.origin = "download" }
+        value.cardID = cardID
         return value
     }
 
     func testLastImportFailedLooksAtThisCardsNewestImport() {
         let history = [entry("Card B", .stopped), entry("Card A", .finished), entry("Card A", .finishedWithProblems)]
-        XCTAssertFalse(AutoImportRule.lastImportFailed(history: history, cardNames: ["Card A"]), "the newest of Card A finished")
-        XCTAssertTrue(AutoImportRule.lastImportFailed(history: history, cardNames: ["Card B"]))
-        XCTAssertFalse(AutoImportRule.lastImportFailed(history: history, cardNames: ["Card C"]), "never imported")
+        XCTAssertFalse(AutoImportRule.lastImportFailed(history: history, cardIDs: [], cardNames: ["Card A"]), "the newest of Card A finished")
+        XCTAssertTrue(AutoImportRule.lastImportFailed(history: history, cardIDs: [], cardNames: ["Card B"]))
+        XCTAssertFalse(AutoImportRule.lastImportFailed(history: history, cardIDs: [], cardNames: ["Card C"]), "never imported")
         let wireless = [entry("Card A", .stopped, wireless: true), entry("Card A", .interrupted)]
-        XCTAssertTrue(AutoImportRule.lastImportFailed(history: wireless, cardNames: ["Card A"]), "Wi-Fi sessions are skipped")
+        XCTAssertTrue(AutoImportRule.lastImportFailed(history: wireless, cardIDs: [], cardNames: ["Card A"]), "Wi-Fi sessions are skipped")
+        XCTAssertFalse(AutoImportRule.lastImportFailed(history: [], cardIDs: ["volumeUUID:X"], cardNames: ["Card A"]), "empty history")
+    }
+
+    func testLastImportFailedFindsARenamedCardByItsID() {
+        // Imported as "Old Name" (with its id), then renamed: the failure is still this card's.
+        let history = [entry("Old Name", .stopped, cardID: "volumeUUID:TEST-1")]
+        XCTAssertTrue(AutoImportRule.lastImportFailed(history: history, cardIDs: ["volumeUUID:TEST-1"], cardNames: ["New Name"]))
+        // A former id (the fingerprint changed when a folder was added) counts too.
+        XCTAssertTrue(AutoImportRule.lastImportFailed(history: history, cardIDs: ["fingerprint:NEW", "volumeUUID:TEST-1"],
+                                                      cardNames: ["New Name"]))
+    }
+
+    func testAnEntryWithAnIDNeverMatchesAnotherCardByName() {
+        // Two cards with the same label: the other card's failed import is not this card's.
+        let history = [entry("NO NAME", .stopped, cardID: "volumeUUID:OTHER"), entry("NO NAME", .finished, cardID: "volumeUUID:THIS")]
+        XCTAssertFalse(AutoImportRule.lastImportFailed(history: history, cardIDs: ["volumeUUID:THIS"], cardNames: ["NO NAME"]))
+        // Older entries without an id still match by name.
+        let older = [entry("NO NAME", .interrupted)]
+        XCTAssertTrue(AutoImportRule.lastImportFailed(history: older, cardIDs: ["volumeUUID:THIS"], cardNames: ["NO NAME"]))
+    }
+
+    func testHistoryEntriesKeepTheCardIDAndOlderOnesDecodeWithout() throws {
+        let withID = entry("Card A", .finished, cardID: "volumeUUID:TEST-2")
+        let decoded = try JSONDecoder().decode(ImportHistoryEntry.self, from: JSONEncoder().encode(withID))
+        XCTAssertEqual(decoded.cardID, "volumeUUID:TEST-2")
+        // An older entry: written without the key.
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(withID)) as? [String: Any])
+        object.removeValue(forKey: "cardID")
+        let older = try JSONDecoder().decode(ImportHistoryEntry.self, from: JSONSerialization.data(withJSONObject: object))
+        XCTAssertNil(older.cardID)
+        XCTAssertEqual(older.sourceName, "Card A")
     }
 
     // MARK: Stored with the card record

@@ -58,7 +58,7 @@ enum AutoImportDecision: Equatable, Sendable {
     case hold(AutoImportHold)
 }
 
-struct AutoImportInput: Equatable, Sendable {
+struct AutoImportInput: Equatable {
     var switchOn: Bool
     /// Photos (units) the saved choices would import.
     var newPhotos: Int
@@ -110,11 +110,17 @@ enum AutoImportRule {
         }
     }
 
-    /// Whether the last import of a card stopped or had problems. `history` is newest first; entries
-    /// match by any of the card's names (history keeps names, not card ids). Wi-Fi sessions are not
-    /// card imports and are skipped.
-    static func lastImportFailed(history: [ImportHistoryEntry], cardNames: Set<String>) -> Bool {
-        guard let last = history.first(where: { !$0.isWireless && cardNames.contains($0.sourceName) }) else { return false }
+    /// Whether the last import of a card stopped or had problems. `history` is newest first. An entry
+    /// that kept the card's stable id matches by id only (`cardIDs`: the card's id and its former ids),
+    /// so a renamed card is still recognised; older entries without an id match by any of the card's
+    /// names. Wi-Fi sessions are not card imports and are skipped.
+    static func lastImportFailed(history: [ImportHistoryEntry], cardIDs: Set<String>, cardNames: Set<String>) -> Bool {
+        let last = history.first { entry in
+            guard !entry.isWireless else { return false }
+            if let id = entry.cardID { return cardIDs.contains(id) }
+            return cardNames.contains(entry.sourceName)
+        }
+        guard let last else { return false }
         return last.outcome != .finished
     }
 }

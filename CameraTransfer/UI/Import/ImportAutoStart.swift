@@ -36,15 +36,31 @@ extension ImporterModel {
         return true
     }
 
-    /// The card was read: start it automatically, or show the start sheet saying why not.
+    /// The card was read: start it automatically, or show the start sheet saying why not. Runs at most
+    /// once per connection: `pendingSourceID` is set only where the start sheet is shown once per
+    /// connection, and cleared here.
     func finishAutoImportCheck(_ sourceID: String) {
         guard autoImportState.pendingSourceID == sourceID else { return }
         autoImportState.pendingSourceID = nil
+        // A start sheet is on screen (another card's, or this card's opened by hand): never start
+        // behind it, and never replace it. The person chooses there.
+        if startSheetSourceID != nil {
+            ImportLog.shared.append("Automatic import skipped: a start sheet is open")
+            return
+        }
+        // Gone or replaced while it was read.
+        guard currentSourceID == sourceID else { return }
         let decision = AutoImportRule.decide(autoImportInput(for: sourceID))
         let name = displayName(for: sourceID) ?? "The card"
         switch decision {
-        case .off, .nothingNew:
+        case .nothingNew:
             break
+        case .off:
+            // Turned off while the card was read: the start sheet shows as it would have.
+            if !plannedUnits.isEmpty,
+               !unfinishedSessions.contains(where: { $0.header.sourceID == sourceID }) {
+                startSheetSourceID = sourceID
+            }
         case .start:
             ImportLog.shared.append("Automatic import: starting with the options saved for the card")
             setSelection([])
@@ -55,6 +71,7 @@ extension ImporterModel {
             ImportLog.shared.append("Automatic import held: \(hold)")
             autoImportState.heldSourceID = sourceID
             autoImportState.hold = hold
+            // As the start sheet itself: not when an unfinished import of this card comes first.
             if !unfinishedSessions.contains(where: { $0.header.sourceID == sourceID }) {
                 startSheetSourceID = sourceID
             }
@@ -73,9 +90,12 @@ extension ImporterModel {
                                             destination: options.destination, keepCopy: options.alsoKeepCopy)
         let facts = ImportStartFacts.make(unitSizes: units.map { ($0.totalSize, $0.isVideo) },
                                           needed: estimate.needed, available: estimate.available)
-        let cardKey = cardRecord(for: sourceID)?.id
-        let saved = cardKey.flatMap { ImportChoicesStore.shared.choices(cardKey: $0, cameraModel: nil) }
-        let names = Set([displayName(for: sourceID), sources.first { $0.id == sourceID }?.name].compactMap { $0 })
+        let record = cardRecord(for: sourceID)
+        // The card's ids, newest first: choices saved under an id the card had before still count.
+        let cardIDs = record.map { [$0.id] + ($0.formerIDs ?? []).reversed() } ?? []
+        let saved = cardIDs.lazy.compactMap { ImportChoicesStore.shared.choices(cardKey: $0, cameraModel: nil) }.first
+        let names = Set([displayName(for: sourceID), sources.first { $0.id == sourceID }?.name,
+                         record?.lastVolumeName].compactMap { $0 })
         let otherWaiting = !queuedImports.isEmpty || unfinishedSessions.contains { state in
             state.header.sourceID != sourceID && !sources.contains { $0.id == state.header.sourceID }
                 && marks.mark(for: state.header.sessionID) == nil
@@ -84,13 +104,18 @@ extension ImporterModel {
         return AutoImportInput(switchOn: autoImportEnabled(for: sourceID),
                                newPhotos: units.count,
                                hasUnfinishedImport: unfinishedSessions.contains { $0.header.sourceID == sourceID },
-                               lastImportFailed: AutoImportRule.lastImportFailed(history: history, cardNames: names),
+                               lastImportFailed: AutoImportRule.lastImportFailed(history: history, cardIDs: Set(cardIDs), cardNames: names),
                                importRunning: isImporting,
                                otherCardWaiting: otherWaiting,
                                spaceShort: facts.spaceIsShort || facts.available == nil,
                                savedChoices: saved,
                                currentOptions: options,
                                photosCannotAdd: !Self.photosCanAdd())
+    }
+
+    /// The card's stable id for its Import History entry (nil when the card is not known now).
+    func historyCardID(for state: ImportSessionState) -> String? {
+        cardRecord(for: state.header.sourceID)?.id
     }
 
     private static func photosCanAdd() -> Bool {
@@ -116,9 +141,9 @@ struct ImportAutoImportToggle: View {
                     isOn = value
                     model.setAutoImport(value, for: sourceID)
                 })) {
-                    Text("Import new photos as soon as this card connects").font(.body)
+                    Text("Import New Photos Automatically").font(.body)
                 }
-                Text("Uses the options saved with this card. Never deletes from the card, and waits for you when space is short or an earlier import needs attention.")
+                Text("When this card connects, its new photos are imported with the options saved for it. Never deletes from the card. Waits for you when space is short or an earlier import needs attention.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

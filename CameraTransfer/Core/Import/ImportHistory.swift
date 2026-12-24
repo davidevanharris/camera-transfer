@@ -48,6 +48,8 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
     var albumProblem: String?
     /// "download", "autoTransfer" or "finishing" for Wi-Fi sessions; nil for card and USB imports.
     var origin: String?
+    /// The card's stable id (`CardRecord.id`) when it was known; absent in older records and Wi-Fi sessions.
+    var cardID: String?
     /// Pairs counted in `imported` whose RAW check was still to do when this entry was written (nil or 0:
     /// none; absent in older records). Once the checks have run, `resolvingRAWChecks` replaces them with
     /// the real result.
@@ -166,6 +168,7 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
             .prefix(ImportHistoryEntry.maxProblems))
         merged.unconfirmed = (unconfirmed ?? 0) + (later.unconfirmed ?? 0) > 0 ? (unconfirmed ?? 0) + (later.unconfirmed ?? 0) : nil
         merged.albumProblem = later.albumProblem ?? albumProblem
+        merged.cardID = later.cardID ?? cardID
         let laterPending = later.rawCheckPendingPairs ?? 0
         let laterPendingFiles = later.rawCheckPendingFiles ?? 0
         merged.rawCheckPendingPairs = laterPending > 0 ? laterPending : nil
