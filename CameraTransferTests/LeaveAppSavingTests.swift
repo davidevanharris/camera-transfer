@@ -47,4 +47,18 @@ final class LeaveAppSavingTests: XCTestCase {
         end()  // a second end (iOS's expiry racing the write) does nothing
     }
 
+    // MARK: Finding 7
+
+    @MainActor
+    func testTheOvernightTaskRunsOnTheCPUOnlyPath() {
+        let before = BackgroundCompute.isBackground
+        defer { BackgroundCompute.set(background: before) }
+        BackgroundCompute.set(background: false)
+        NightAnalysis.prepareComputeForNightTask(applicationState: .background)
+        XCTAssertTrue(BackgroundCompute.cpuOnly, "a background launch for the task uses the CPU only")
+        BackgroundCompute.set(background: false)
+        NightAnalysis.prepareComputeForNightTask(applicationState: .active)
+        XCTAssertFalse(BackgroundCompute.cpuOnly, "in front, the GPU stays allowed")
+    }
+
 }
