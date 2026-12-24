@@ -11,7 +11,7 @@ import numpy as np
 import trimesh
 from PIL import Image
 
-SIZE = 360
+SIZE = 420
 
 
 def rot(axis, deg):
@@ -43,16 +43,25 @@ def view(points, colours, matrix):
 def main():
     mesh = trimesh.load(sys.argv[1], force="mesh")
     pts = np.asarray(mesh.vertices, dtype=float)
+    vis = mesh.visual
+    print("colour kind", getattr(vis, "kind", None))
     try:
-        cols = np.asarray(mesh.visual.to_color().vertex_colors)[:, :3]
-    except Exception:
+        cols = np.asarray(vis.vertex_colors)[:, :3].astype(np.uint8)
+        if len(cols) != len(pts):
+            raise ValueError("colour count")
+    except Exception as err:
+        print("no colours:", err)
         cols = np.full((len(pts), 3), 150, dtype=np.uint8)
     # extra dots inside each triangle so the surface looks filled
     faces = np.asarray(mesh.faces)
-    mid = pts[faces].mean(axis=1)
-    midc = cols[faces].mean(axis=1).astype(np.uint8)
-    pts = np.vstack([pts, mid])
-    cols = np.vstack([cols, midc])
+    tri, tc = pts[faces], cols[faces].astype(float)
+    extra, extrac = [], []
+    for w in ((1/3, 1/3, 1/3), (.6, .2, .2), (.2, .6, .2), (.2, .2, .6), (.5, .5, 0), (0, .5, .5), (.5, 0, .5)):
+        w = np.array(w)
+        extra.append((tri * w[None, :, None]).sum(1))
+        extrac.append((tc * w[None, :, None]).sum(1).astype(np.uint8))
+    pts = np.vstack([pts] + extra)
+    cols = np.vstack([cols] + extrac)
     pts = pts - (pts.max(0) + pts.min(0)) / 2
     pts = pts / np.abs(pts).max()
     views = [rot("y", d) for d in (0, 45, 90, 135, 180, 270)]
