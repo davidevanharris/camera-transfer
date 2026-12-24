@@ -144,14 +144,14 @@ enum CullShareExport {
         return result
     }
 
-    private struct ImageData: @unchecked Sendable {
+    struct ImageData: @unchecked Sendable {
         var data: Data
         var uti: String?
     }
 
     /// The photo as Photos shows it (edits included), at full size. Downloads from iCloud only when the
     /// user allowed it in Settings (then Photos downloads it, not this app).
-    private static func imageData(_ asset: PHAsset, allowNetwork: Bool) async -> ImageData? {
+    static func imageData(_ asset: PHAsset, allowNetwork: Bool) async -> ImageData? {
         let options = PHImageRequestOptions()
         options.version = .current
         options.deliveryMode = .highQualityFormat

@@ -310,7 +310,7 @@ enum ShareCopies {
         return CGImageDestinationFinalize(fallback)
     }
 
-    static func copy(_ items: [ShareItem], keepLocation: Bool, progress: @escaping (Int, Int) -> Void = { _, _ in }) async -> Result {
+    static func copy(_ items: [ShareItem], keepLocation: Bool, allowICloud: Bool = false, progress: @escaping (Int, Int) -> Void = { _, _ in }) async -> Result {
         var result = Result()
         guard let folder = try? folder() else {
             result.failures.append("No room for the copies.")
@@ -341,8 +341,16 @@ enum ShareCopies {
                         result.failures.append("\(original): could not be copied")
                     }
                 } else {
-                    guard let data = await imageData(asset) else {
-                        result.failures.append("\(original): not on this device")
+                    // Cull's iCloud setting: Photos may download the original (`ShareICloudRule`).
+                    let fromICloud = ShareICloudRule.downloads(item, allowed: allowICloud)
+                    let fetched: ImageData?
+                    if fromICloud {
+                        fetched = await CullShareExport.imageData(asset, allowNetwork: allowICloud).map { ImageData(data: $0.data, uti: $0.uti) }
+                    } else {
+                        fetched = await imageData(asset)
+                    }
+                    guard let data = fetched else {
+                        result.failures.append(ShareICloudRule.missing(original, triedICloud: fromICloud))
                         continue
                     }
                     let ext = data.uti.flatMap { UTType($0)?.preferredFilenameExtension }
