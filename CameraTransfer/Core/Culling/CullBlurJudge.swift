@@ -121,6 +121,9 @@ struct CullBlurConfig: Codable, Equatable, Sendable {
     var wingBlurIntentional = true
     /// A head this sharp relative to the burst's sharpest head counts as sharp.
     var headSharpRelative = 0.75
+    /// Head regions of a burst count as the same head when each centre is within this many head sizes of
+    /// the burst's median centre.
+    var headAgreement = 1.0
     /// The rest of the subject at most this sharp relative to the head counts as blurred ...
     var restSoftRatio = 0.7
     /// ... or this much more streaked than the head.
@@ -168,11 +171,27 @@ enum CullBlurJudge {
         return regions.head > 0 && regions.headSource != .sharpestPatch
     }
 
-    /// Ranking sharpness for every frame of a burst: the head region only when every frame has one (head
-    /// and whole-subject measures are not mixed within a burst).
+    /// Ranking sharpness for every frame of a burst: the head region only when every frame has one and they
+    /// are all in the same place (head and whole-subject measures are not mixed within a burst).
     static func rankingSharpness(_ analyses: [CullContentID: FrameAnalysis], config: CullBlurConfig) -> [CullContentID: Double] {
         let useHead = !analyses.isEmpty && analyses.values.allSatisfy { hasRankingHead($0, config: config) }
+            && headsAgree(Array(analyses.values), config: config)
         return analyses.mapValues { useHead ? rankingSharpness($0, config: config) : $0.subjectSharpness }
+    }
+
+    /// Whether the frames' head regions are the same part of the burst's subject: every head box's centre
+    /// within `headAgreement` head sizes of the burst's median centre. The eye-spot guess of a bird can land on
+    /// the beak in one frame and a dark patch on the back in the next; comparing those is not comparing
+    /// heads. True for one frame or none.
+    static func headsAgree(_ analyses: [FrameAnalysis], config: CullBlurConfig) -> Bool {
+        let boxes = analyses.compactMap { $0.regions?.headBox }
+        guard boxes.count == analyses.count else { return false }
+        guard boxes.count > 1 else { return true }
+        let xs = boxes.map { $0.x + $0.width / 2 }, ys = boxes.map { $0.y + $0.height / 2 }
+        guard let mx = BurstGrouper.median(xs), let my = BurstGrouper.median(ys),
+              let side = BurstGrouper.median(boxes.map { max($0.width, $0.height) }) else { return false }
+        let limit = config.headAgreement * max(side, 0.02)
+        return zip(xs, ys).allSatisfy { ((($0 - mx) * ($0 - mx)) + (($1 - my) * ($1 - my))).squareRoot() <= limit }
     }
 
     static func classify(_ input: CullBlurInputs, config: CullBlurConfig) -> CullBlurVerdict {
