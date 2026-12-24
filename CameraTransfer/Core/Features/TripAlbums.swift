@@ -51,13 +51,21 @@ struct TripAlbumRecord: Codable, Equatable, Sendable {
 // MARK: - Names
 
 /// "12 Dec 2026", "12–19 Dec 2026", "28 Nov – 3 Dec 2026", "28 Dec 2026 – 3 Jan 2027". Capture times are
-/// the camera's clock stored as UTC (`CaptureTime`), so days are read in UTC; month names are fixed so a
-/// name never changes with the phone's language (album titles are matched by name).
+/// the camera's clock stored as UTC (`CaptureTime`), so days are read in UTC: a photo at 23:30 on the
+/// camera's clock belongs to that day, the same day Learn's outing recap (`LearnTimeline.dayKey`) and
+/// Best Photos (`BestDayKey`) give it. Month names follow the phone's language; a trip album made earlier
+/// is found again by its remembered title (`TripAlbumRecord`), so a change of language never splits a trip.
 enum TripAlbumNaming {
-    static let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    /// The calendar every day boundary here is read in (UTC, like `CaptureTime`).
+    static var calendar: Calendar { RawPairing.utcCalendar }
+
+    /// The capture day as a key ("2026-12-20"), in the same form as Best Photos and Learn use.
+    static func dayKey(_ date: Date) -> BestDayKey { BestDayKey(date, calendar: calendar) }
 
     /// `omittingYear`: leaves the year out when both ends are in that year (the done card's short label).
-    static func name(start: Date, end: Date, omittingYear: Int? = nil) -> String {
+    static func name(start: Date, end: Date, omittingYear: Int? = nil, locale: Locale = .current) -> String {
+        let months = monthSymbols(for: locale)
+        func month(_ number: Int) -> String { months[min(max(number, 1), months.count) - 1] }
         let (first, last) = start <= end ? (start, end) : (end, start)
         let a = parts(first), b = parts(last)
         let showsYear = !(omittingYear == a.year && omittingYear == b.year)
@@ -74,14 +82,31 @@ enum TripAlbumNaming {
 
     static func year(of date: Date) -> Int { parts(date).year }
 
+    /// Short stand-alone month names ("Dec", "déc.") for `locale`, cached per language.
+    static func monthSymbols(for locale: Locale) -> [String] {
+        cacheLock.lock(); defer { cacheLock.unlock() }
+        if let cached = cache[locale.identifier] { return cached }
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.calendar = calendar
+        var symbols = formatter.standaloneShortMonthSymbols ?? []
+        if symbols.count != 12 { symbols = formatter.shortMonthSymbols ?? [] }
+        if symbols.count != 12 {
+            symbols = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        }
+        cache[locale.identifier] = symbols
+        return symbols
+    }
+
+    private static let cacheLock = NSLock()
+    nonisolated(unsafe) private static var cache: [String: [String]] = [:]
+
     private struct Parts: Equatable { var year: Int; var month: Int; var day: Int }
 
     private static func parts(_ date: Date) -> Parts {
-        let c = RawPairing.utcCalendar.dateComponents([.year, .month, .day], from: date)
+        let c = calendar.dateComponents([.year, .month, .day], from: date)
         return Parts(year: c.year ?? 0, month: c.month ?? 1, day: c.day ?? 1)
     }
-
-    private static func month(_ number: Int) -> String { months[min(max(number, 1), 12) - 1] }
 }
 
 // MARK: - Planning
@@ -93,13 +118,13 @@ enum TripAlbumPlanner {
     /// `known`: trip albums made for earlier cards. In trip mode a trip that overlaps one of them, or comes
     /// within `gap` of it, adds to that album (its title is kept).
     static func plan(_ candidates: [AlbumCandidate], mode: TripAlbumMode, known: [TripAlbumRecord] = [],
-                     gap: TimeInterval = tripGap) -> TripAlbumPlan {
+                     gap: TimeInterval = tripGap, locale: Locale = .current) -> TripAlbumPlan {
         let rule = AlbumRule(grouping: mode == .trip ? .trip(gap: gap) : .day, undatedAlbumName: nil)
         let plans = AlbumPlanner.plan(candidates, rule: rule)
         var proposals: [TripAlbumProposal] = []
         for plan in plans {
             guard let start = plan.start, let end = plan.end, !plan.memberIDs.isEmpty else { continue }
-            var proposal = TripAlbumProposal(title: TripAlbumNaming.name(start: start, end: end),
+            var proposal = TripAlbumProposal(title: TripAlbumNaming.name(start: start, end: end, locale: locale),
                                              memberIDs: plan.memberIDs, start: start, end: end)
             if mode == .trip, let record = match(start: start, end: end, in: known, gap: gap) {
                 proposal.title = record.title
@@ -143,7 +168,7 @@ enum TripAlbumCandidates {
         var seen: Set<String> = []
         var result: [AlbumCandidate] = []
         for (index, ids) in units.enumerated() {
-            guard let first = ids.first, case .done(let asset?) = status(ids.joined(separator: "+")),
+            guard let first = ids.first, let asset = assetInPhotos(status(ids.joined(separator: "+"))),
                   seen.insert(asset).inserted else { continue }
             let primary = item(first)
             let recorded = unitCaptureDates.flatMap { index < $0.count ? $0[index] : nil }
@@ -152,6 +177,14 @@ enum TripAlbumCandidates {
             result.append(AlbumCandidate(id: asset, captureDate: date, cameraName: camera))
         }
         return result
+    }
+
+    /// The Photos identifier of a unit that is in Photos (done, or in Photos with its RAW check open).
+    static func assetInPhotos(_ status: ImportUnitStatus) -> String? {
+        switch status {
+        case .done(let asset?), .rawCheckPending(let asset), .inPhotosRAWUnconfirmed(let asset): return asset
+        default: return nil
+        }
     }
 }
 
@@ -194,8 +227,8 @@ enum TripAlbumRunner {
     /// Adds each proposal's photos to its album (found by title, created when missing). Photos already in
     /// an album are skipped. `ledger` holds what changed so far, so a stop part-way can still be undone.
     static func run(_ proposals: [TripAlbumProposal], writer: LTAlbumWriting, ledger: LTAlbumAddLedger,
-                    isCancelled: @escaping () -> Bool = { false },
-                    progress: @escaping (Int, Int) -> Void = { _, _ in }) async throws -> [LTAlbumAddResult] {
+                    isCancelled: () -> Bool = { false },
+                    progress: (Int, Int) -> Void = { _, _ in }) async throws -> [LTAlbumAddResult] {
         let total = proposals.reduce(0) { $0 + $1.memberIDs.count }
         var before = 0
         for proposal in proposals where !proposal.memberIDs.isEmpty {
@@ -214,15 +247,14 @@ enum TripAlbumRunner {
 
 enum TripAlbumWording {
     /// The done card's row: "Make Album: 12–19 Dec", or "Make Albums: 3 Trips".
-    static func rowTitle(_ plan: TripAlbumPlan, currentYear: Int) -> String {
+    static func rowTitle(_ plan: TripAlbumPlan, currentYear: Int, locale: Locale = .current) -> String {
         guard plan.proposals.count == 1, let only = plan.proposals.first else {
             return "Make Albums: \(plan.proposals.count.formatted()) Trips"
         }
         if only.extendsKnownTrip { return "Add to Album: \(only.title)" }
-        return "Make Album: " + TripAlbumNaming.name(start: only.start, end: only.end, omittingYear: currentYear)
+        return "Make Album: " + TripAlbumNaming.name(start: only.start, end: only.end, omittingYear: currentYear, locale: locale)
     }
 
-    /// Under the row: "From capture times, across cameras. You choose before anything is added."
     static let rowFootnote = "Groups these photos by capture date. Nothing is added until you tap the button."
 
     /// The sheet's button: "Add 120 Photos to 1 Album", "Add 450 Photos to 4 Albums".
