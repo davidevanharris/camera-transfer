@@ -473,6 +473,7 @@ struct ImportStateBody: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, Spacing.screen)
         }
+        TripAlbumRow(model: model)
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text("Next Steps")
