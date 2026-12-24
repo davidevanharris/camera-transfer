@@ -83,7 +83,7 @@ struct CullRootView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
                 // The session itself stops its analysis and lets its images go (didEnterBackground).
-                model.decisionStore.flush()
+                model.decisionStore.flushBeforeSuspending()
                 CullAnalysisCache.shared.flush()
                 model.noteSessionProgressNow()
                 NightAnalysis.scheduleNext()

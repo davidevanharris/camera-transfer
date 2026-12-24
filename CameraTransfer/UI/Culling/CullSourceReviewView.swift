@@ -56,6 +56,18 @@ struct CullSourceReviewView: View {
         .task(id: currentID) { await load() }
         .task(id: groupID) { await loadThumbnails() }
         .sheet(isPresented: $showFinish) { finishSheet }
+        // iOS asks for memory back, or the app goes to the background: only the photo shown stays decoded.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+            releaseForMemory()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+            releaseForMemory()
+        }
+    }
+
+    private func releaseForMemory() {
+        images = CullSourceReviewMemory.kept(images, only: currentID.map { [$0] } ?? [])
+        thumbnails = CullSourceReviewMemory.kept(thumbnails, only: items)
     }
 
     // MARK: Parts
@@ -385,6 +397,8 @@ struct CullSourceReviewView: View {
     }
 
     private func loadThumbnails() async {
+        // Only this group's thumbnails stay: kept for every group seen, a long review held thousands.
+        thumbnails = CullSourceReviewMemory.kept(thumbnails, only: items)
         for id in items where thumbnails[id] == nil {
             guard let asset = asset(id) else { continue }
             let result = await PhotosImageRequest.request(asset, targetSize: CGSize(width: 240, height: 240),
@@ -392,5 +406,13 @@ struct CullSourceReviewView: View {
             if Task.isCancelled { return }
             if let image = result.image { thumbnails[id] = UIImage(cgImage: image) }
         }
+    }
+}
+
+/// What the review of a group source keeps decoded (pure, for tests).
+enum CullSourceReviewMemory {
+    static func kept<Image>(_ images: [String: Image], only ids: [String]) -> [String: Image] {
+        let wanted = Set(ids)
+        return images.filter { wanted.contains($0.key) }
     }
 }

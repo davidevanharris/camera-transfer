@@ -365,27 +365,40 @@ final class CullFoundIdentifiers: @unchecked Sendable {
 
 /// Reads the JPEG (or HEIF) resource of an asset straight from this device, downsampled with ImageIO.
 /// For a RAW + JPEG asset this is the JPEG half, whichever resource Photos treats as the original.
+/// The resource is streamed to a temporary file and decoded from there, so the original is never held
+/// in memory (growing one `Data` with it crashed the app when an allocation failed under load).
 enum PhotosResourceImage {
+    /// A preview source larger than this is not read (no JPEG or HEIF original comes near it).
+    static let maxSourceBytes = 256 * 1024 * 1024
+    /// A local read that takes longer than this ends as unreadable and the Photos request is cancelled
+    /// (the same 20 s as PhotosImageRequest), so a request Photos never answers cannot hold an analysis permit.
+    static let readTimeout: TimeInterval = 20
+
     static func localJPEG(of asset: PHAsset, maxPixelSize: Int) async -> CGImage? {
-        let resources = PHAssetResource.assetResources(for: asset)
-        let preferred: [PHAssetResourceType] = [.fullSizePhoto, .photo, .alternatePhoto]
-        let candidates = preferred.flatMap { type in resources.filter { $0.type == type } }
-            .filter { RawPairing.role(of: $0.originalFilename) != .raw }
-        guard let resource = candidates.first else { return nil }
-        let options = PHAssetResourceRequestOptions()
-        options.isNetworkAccessAllowed = false
-        let data: Data? = await withCheckedContinuation { (continuation: CheckedContinuation<Data?, Never>) in
-            var buffer = Data()
-            PHAssetResourceManager.default().requestData(for: resource, options: options, dataReceivedHandler: { chunk in
-                buffer.append(chunk)
-            }, completionHandler: { error in
-                continuation.resume(returning: error == nil && !buffer.isEmpty ? buffer : nil)
-            })
-        }
-        guard let data, let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        guard let resource = PhotosPreviewResource.resource(of: asset) else { return nil }
+        return await localJPEG(from: PhotosResourceStream(resource: resource, allowNetwork: false),
+                               extension: (resource.originalFilename as NSString).pathExtension,
+                               maxPixelSize: maxPixelSize)
+    }
+
+    /// The downsampled image of a streamed resource, or nil when it is not complete, too large, cancelled,
+    /// timed out or not an image (the caller then treats the frame as unreadable).
+    static func localJPEG(from stream: PhotosResourceStreaming, extension ext: String, maxPixelSize: Int,
+                          cap: Int = maxSourceBytes, timeout: TimeInterval = readTimeout) async -> CGImage? {
+        let url = PhotosResourceBytes.temporaryFile(extension: ext)
+        let outcome = await PhotosResourceBytes.read(stream, into: .file(url, cap: cap), timeout: timeout)
+        guard case .file(let file, _, true) = outcome else { return nil }
+        defer { try? FileManager.default.removeItem(at: file) }
+        return thumbnail(atFile: file, maxPixelSize: maxPixelSize)
+    }
+
+    static func thumbnail(atFile file: URL, maxPixelSize: Int) -> CGImage? {
+        let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let source = CGImageSourceCreateWithURL(file as CFURL, sourceOptions) else { return nil }
         let thumbOptions: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
             kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
         ]
         return CGImageSourceCreateThumbnailAtIndex(source, 0, thumbOptions as CFDictionary)

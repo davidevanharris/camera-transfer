@@ -20,6 +20,8 @@ final class ImportThumbnailLoader {
 
     init() {
         memory.totalCostLimit = 64 * 1024 * 1024
+        // Emptied on a memory warning and when the app goes to the background (the disk copies stay).
+        ImageCacheRegistry.shared.register(memory, name: "Import thumbnails")
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
         diskDirectory = caches.appendingPathComponent("ImportThumbnails", isDirectory: true)
         let directory = diskDirectory

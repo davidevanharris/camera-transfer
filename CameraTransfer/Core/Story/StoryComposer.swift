@@ -230,7 +230,7 @@ enum StoryComposer {
         let videoComposition = AVMutableVideoComposition()
         videoComposition.instructions = instructions
         videoComposition.renderSize = renderSize
-        let fps = max(24, min(60, Int((sources.map(\.fps).max() ?? 30).rounded())))
+        let fps = max(24, min(60, Int(saturating: Double(sources.map(\.fps).max() ?? 30).rounded())))
         videoComposition.frameDuration = CMTime(value: 1, timescale: CMTimeScale(fps))
         // Tracks left empty (one moment only, or no sound anywhere) are removed.
         for track in videoTracks + audioTracks where track.segments.isEmpty {

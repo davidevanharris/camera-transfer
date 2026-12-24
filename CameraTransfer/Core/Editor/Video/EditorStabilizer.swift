@@ -72,7 +72,7 @@ enum EditorStabilizer {
                         progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> EditorStabilization {
         guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw EditorMediaError.noVideo }
         let (size, transform, fps) = try await track.load(.naturalSize, .preferredTransform, .nominalFrameRate)
-        let frameRate = Double(fps > 0 ? fps : 30)
+        let frameRate = VideoFrameRate.usable(fps)
         let step = max(1, Int((frameRate / 10).rounded()))
         let reader = try AVAssetReader(asset: asset)
         let output = AVAssetReaderTrackOutput(track: track, outputSettings: [

@@ -313,15 +313,11 @@ final class LTThumbnailLoader {
     /// Decoded bytes the cache may hold: Photos can return images larger than asked, so a count alone
     /// could reach hundreds of MB next to the Vision work of a scan.
     static let costLimit = 40_000_000
-    private var memoryWarning: NSObjectProtocol?
-
     init() {
         cache.countLimit = 600
         cache.totalCostLimit = Self.costLimit
-        memoryWarning = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification,
-                                                               object: nil, queue: .main) { [cache] _ in
-            cache.removeAllObjects()
-        }
+        // Emptied on a memory warning and when the app goes to the background.
+        ImageCacheRegistry.shared.register(cache, name: "Library Tools thumbnails")
     }
 
     /// Decoded size of an image in bytes (what it costs in memory, not on disk).
