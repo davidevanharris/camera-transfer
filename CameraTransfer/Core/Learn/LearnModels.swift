@@ -310,6 +310,10 @@ struct LearnShot: Sendable {
     var format: LearnFileFormat = .unknown
     var cull: LearnCullSignals?
     var decision: CullDecision = .undecided
+    /// The photo was taken with the camera held upright (EXIF Orientation 5–8), when written.
+    var vertical: Bool?
+    /// What the maker notes say (OM System and Sony only, only the fields that read cleanly).
+    var maker: LearnMakerSettings?
 
     init(ref: LearnPhotoRef? = nil, camera: LearnCamera) {
         self.ref = ref
@@ -331,4 +335,58 @@ struct LearnShot: Sendable {
         }
         return nil
     }
+
+    /// This photo's crop factor, else the family's typical one.
+    var anyCropFactor: Double? { cropFactor ?? LearnSensorSize.typicalCropFactor(camera.family) }
+
+    /// The ISO a full-frame camera would need for the same noise (ISO × crop²), when the sensor is known.
+    var fullFrameEquivalentISO: Double? {
+        guard let iso, let crop = anyCropFactor else { return nil }
+        return Double(iso) * crop * crop
+    }
+}
+
+// MARK: - Maker notes
+
+/// Autofocus mode as the maker notes give it.
+enum LearnAFMode: String, Codable, Sendable {
+    /// S-AF (OM System), AF-S (Sony): focus locks once.
+    case single
+    /// C-AF / C-AF+TR (OM System), AF-C (Sony): focus follows.
+    case continuous
+    /// AF-A (Sony): the camera chooses.
+    case automatic
+    case manual
+}
+
+/// Drive mode as the maker notes give it.
+enum LearnDrive: String, Codable, Sendable {
+    case single, sequential, proCapture, bracketing, focusBracketing, highRes, selfTimer
+}
+
+/// A picture the camera made from several frames (OM System "StackedImage").
+enum LearnStacked: String, Codable, Sendable {
+    case liveND, liveGND, highResTripod, highResHandheld, focusStacked, liveComposite, liveTime, hdr
+}
+
+/// What the subject detection was set to (OM System AI subject detection).
+enum LearnDetection: String, Codable, Sendable {
+    case off, birds, animals, people, vehicles
+}
+
+/// The settings read from a photo's maker notes. Every field is nil unless it was read cleanly.
+struct LearnMakerSettings: Hashable, Sendable {
+    var afMode: LearnAFMode?
+    /// Sony: AF area set to Wide (the whole frame).
+    var afAreaWide: Bool?
+    var detection: LearnDetection?
+    /// The detection found its subject in this frame (OM System), when it was on.
+    var detectionFound: Bool?
+    var drive: LearnDrive?
+    var stabilisation: Bool?
+    var stacked: LearnStacked?
+    /// The stacked-image field was there (so `stacked == nil` means a normal single photo).
+    var stackedRead = false
+
+    var isEmpty: Bool { self == LearnMakerSettings() }
 }
