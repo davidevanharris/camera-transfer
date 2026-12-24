@@ -337,8 +337,9 @@ final class FolderImportSource: ImportSource {
             }
             if let track = try? await asset.loadTracks(withMediaType: .video).first,
                let size = try? await track.load(.naturalSize) {
-                metadata.pixelWidth = Int(abs(size.width))
-                metadata.pixelHeight = Int(abs(size.height))
+                // A damaged file can give any size; `Int(_:)` of NaN or infinity would stop the app.
+                metadata.pixelWidth = ImportMetadata.whole(Double(abs(size.width)))
+                metadata.pixelHeight = ImportMetadata.whole(Double(abs(size.height)))
             }
             return metadata
         }

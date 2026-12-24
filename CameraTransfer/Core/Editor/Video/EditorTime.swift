@@ -13,9 +13,16 @@ struct EditorTime: Hashable, Comparable, Sendable, Codable, CustomStringConverti
 
     init(ticks: Int64) { self.ticks = ticks }
 
+    /// Longest time a value from seconds may stand for (about 31 years); far beyond any media, and well below Int64's
+    /// range in ticks (2.4 × 10^14 of 9.2 × 10^18), so adding a few such times cannot overflow.
+    static let maxSeconds = 1e9
+
     init(seconds: Double) {
         guard seconds.isFinite else { self.ticks = 0; return }
-        self.ticks = Int64((seconds * Double(Self.timescale)).rounded())
+        // Clamped first: `Int64(_:)` of a value past Int64's range (a damaged file's duration, a huge factor)
+        // stops the app.
+        let clamped = Swift.min(Self.maxSeconds, Swift.max(-Self.maxSeconds, seconds))
+        self.ticks = Int64((clamped * Double(Self.timescale)).rounded())
     }
 
     /// Converts a CMTime (rounded to the nearest tick). Invalid or indefinite times become zero.
@@ -43,7 +50,10 @@ struct EditorTime: Hashable, Comparable, Sendable, Codable, CustomStringConverti
 
     /// Scales by a factor (speed changes), rounded to the nearest tick.
     func scaled(by factor: Double) -> EditorTime {
-        EditorTime(ticks: Int64((Double(ticks) * factor).rounded()))
+        let limit = Self.maxSeconds * Double(Self.timescale)
+        let value = (Double(ticks) * factor).rounded()
+        guard value.isFinite else { return .zero }
+        return EditorTime(ticks: Int64(Swift.min(limit, Swift.max(-limit, value))))
     }
 
     func clamped(_ low: EditorTime, _ high: EditorTime) -> EditorTime {
