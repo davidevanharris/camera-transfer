@@ -198,11 +198,11 @@ struct ClipAnalyzer: Sendable {
             let handler = VNImageRequestHandler(cgImage: image, orientation: .up, options: [:])
             var faceAreas: [Double] = []
             let faces = VNDetectFaceRectanglesRequest()
-            if (try? handler.perform([faces])) != nil, let found = faces.results, !found.isEmpty {
+            if (try? handler.performBackgroundSafe([faces])) != nil, let found = faces.results, !found.isEmpty {
                 let quality = VNDetectFaceCaptureQualityRequest()
                 quality.inputFaceObservations = found
                 var qualities: [Double?] = found.map { _ in nil }
-                if (try? handler.perform([quality])) != nil, let rated = quality.results, rated.count == found.count {
+                if (try? handler.performBackgroundSafe([quality])) != nil, let rated = quality.results, rated.count == found.count {
                     qualities = rated.map { $0.faceCaptureQuality.map(Double.init) }
                 }
                 let people = VisionFrameAnalyzer.people(found, qualities: qualities, handler: handler, image: image)
@@ -216,7 +216,7 @@ struct ClipAnalyzer: Sendable {
             var bodies: [(area: Double, confidence: Double)] = []
             let humans = VNDetectHumanRectanglesRequest()
             humans.upperBodyOnly = false
-            if (try? handler.perform([humans])) != nil, let found = humans.results {
+            if (try? handler.performBackgroundSafe([humans])) != nil, let found = humans.results {
                 let clear = found.filter {
                     Double($0.boundingBox.height) >= BestPeople.minBodyHeight && Double($0.confidence) >= BestPeople.minBodyConfidence
                 }
@@ -224,7 +224,7 @@ struct ClipAnalyzer: Sendable {
                 bodies = clear.map { (area: Double($0.boundingBox.width * $0.boundingBox.height), confidence: Double($0.confidence)) }
             }
             let animals = VNRecognizeAnimalsRequest()
-            if (try? handler.perform([animals])) != nil, let found = animals.results {
+            if (try? handler.performBackgroundSafe([animals])) != nil, let found = animals.results {
                 var best: (confidence: Double, name: String?) = (0, nil)
                 for observation in found {
                     let label = observation.labels.max { $0.confidence < $1.confidence }
@@ -240,7 +240,7 @@ struct ClipAnalyzer: Sendable {
                 input.bodies = bodies
                 input.animalDetector = sample.animal > 0 ? sample.animal : nil
                 let classifier = VNClassifyImageRequest()
-                if (try? handler.perform([classifier])) != nil, let found = classifier.results {
+                if (try? handler.performBackgroundSafe([classifier])) != nil, let found = classifier.results {
                     input.labels = found.filter { $0.confidence >= 0.05 }
                         .sorted { $0.confidence > $1.confidence }
                         .prefix(60)
@@ -258,7 +258,7 @@ struct ClipAnalyzer: Sendable {
             if aesthetics {
                 if #available(iOS 18.0, *) {
                     let request = VNCalculateImageAestheticsScoresRequest()
-                        if (try? handler.perform([request])) != nil, let observation = request.results?.first,
+                        if (try? handler.performBackgroundSafe([request])) != nil, let observation = request.results?.first,
                        Double(observation.overallScore).isFinite {
                         sample.aesthetics = Double(observation.overallScore)
                     }

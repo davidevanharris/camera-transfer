@@ -50,6 +50,11 @@ struct SubjectFocusConfig: Equatable, Sendable {
     var maxCellOverlap = 0.02
     /// Plant / object kinds below this confidence are not named as the subject in reasons.
     var namedKindMinConfidence = 0.6
+    /// A foreground instance outlines a box-shaped subject when at least this share of the instance's box lies
+    /// inside the subject box ...
+    var outlineInside = 0.6
+    /// ... and the shared part covers at least this share of the subject box.
+    var outlineCover = 0.25
 
     static let standard = SubjectFocusConfig()
 }
@@ -155,6 +160,22 @@ enum SubjectChooser {
             }
         }
         return nil
+    }
+
+    /// The foreground instance that outlines a subject chosen as a box (salient object or pose): most of the
+    /// instance lies inside the box (`outlineInside`) and it fills a fair share of it (`outlineCover`). The
+    /// best covering one; nil when the subject is itself an instance or no instance matches.
+    static func outline(for chosen: SubjectCandidate, among candidates: [SubjectCandidate],
+                        config: SubjectFocusConfig = .standard) -> Int? {
+        guard chosen.source != .foregroundInstance, chosen.box.area > 0 else { return nil }
+        let matches = candidates.compactMap { candidate -> (instance: Int, cover: Double)? in
+            guard candidate.source == .foregroundInstance, let instance = candidate.instance, candidate.box.area > 0 else { return nil }
+            let shared = MissedFocus.intersection(candidate.box, chosen.box)
+            guard shared >= config.outlineInside * candidate.box.area else { return nil }
+            let cover = shared / chosen.box.area
+            return cover >= config.outlineCover ? (instance, cover) : nil
+        }
+        return matches.max { $0.cover < $1.cover }?.instance
     }
 
     /// Whether `candidates` are worth classifying at all: two or more usable regions to choose between, or

@@ -51,8 +51,14 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         // boxes (when there is no instance or pose, as before, or when the frame mentions a creature).
         var candidates: [SubjectCandidate] = []
         var instanceLabels: PixelBufferReader.Labels?
-        let maskRequest = VNGenerateForegroundInstanceMaskRequest()
-        if (try? handler.performBackgroundSafe([maskRequest])) != nil, let observation = maskRequest.results?.first,
+        var maskRequest = VNGenerateForegroundInstanceMaskRequest()
+        if (try? handler.performBackgroundSafe([maskRequest])) == nil {
+            // Tried once more: under load the request has failed for one frame and worked for the next, and a
+            // frame without its subject is measured on the centre, unlike its burst.
+            maskRequest = VNGenerateForegroundInstanceMaskRequest()
+            _ = try? handler.performBackgroundSafe([maskRequest])
+        }
+        if let observation = maskRequest.results?.first,
            let labels = PixelBufferReader.labels(observation.instanceMask) {
             instanceLabels = labels
             candidates += VisionFrameAnalyzer.instanceCandidates(labels, instances: observation.allInstances)
@@ -99,6 +105,13 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             }
             analysis.subjectBox = chosen.box
             analysis.subjectArea = chosen.area
+            // A box (salient object, pose) also holds whatever is behind the subject: sharp sticks behind a
+            // blurred bird made the bird look sharp. When a foreground instance outlines the same subject, its
+            // pixels are what is measured (the box stays the subject's box).
+            if mask == nil, let labels = instanceLabels,
+               let instance = SubjectChooser.outline(for: chosen, among: candidates) {
+                mask = VisionFrameAnalyzer.instanceMask(labels, instance: instance)
+            }
             if mask == nil { mask = SubjectMask.box(chosen.box) }
         }
         if mask == nil {
@@ -127,7 +140,8 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         var subjectWeights: [Float]?
         if let crop = LumaRenderer.render(image, region: region, maxLongEdge: config.workingSize) {
             subjectCrop = crop
-            let weights = subjectMask.weights(width: crop.width, height: crop.height, region: region)
+            let weights = FocusMeasure.inner(subjectMask.weights(width: crop.width, height: crop.height, region: region),
+                                             width: crop.width, height: crop.height, radius: VisionFrameAnalyzer.outlineMargin)
             subjectWeights = weights
             let measures = FocusMeasure.measure(crop, weights: weights)
             analysis.subjectSharpness = measures.detail
@@ -208,10 +222,13 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         // Head / eye region vs the rest of the subject vs the background (deliberate blur). The background
         // anisotropy is the one measured on the whole frame above (no second render of the frame).
         if analysis.subjectMethod != .centre || analysis.faceCount > 0 {
+            let hasSubject = analysis.subjectMethod != .centre
             func measureRegions(_ head: (box: NormRect, source: CullHeadSource)) -> CullRegionSharpness? {
-                let headRegion = head.box.padded(by: 0.1)
-                guard let headCrop = LumaRenderer.render(image, region: headRegion, maxLongEdge: config.workingSize) else { return nil }
-                let headMeasure = FocusMeasure.measure(headCrop)
+                // A face box is the face itself and is measured whole; any other head box only on the
+                // subject's own pixels.
+                guard let headMeasure = VisionFrameAnalyzer.regionMeasure(image, region: head.box.padded(by: 0.1),
+                                                                          mask: head.source != .face && hasSubject ? subjectMask : nil,
+                                                                          maxLongEdge: config.workingSize) else { return nil }
                 var regions = CullRegionSharpness(headBox: head.box, headSource: head.source, head: headMeasure.detail,
                                                   headAnisotropy: headMeasure.anisotropy, backgroundAnisotropy: backgroundAnisotropy)
                 if let crop = subjectCrop, var weights = subjectWeights {
@@ -274,9 +291,19 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         return analysis
     }
 
+    /// Pixels in from the subject's outline before they count as the subject (at the analysis size).
+    static let outlineMargin = 3
+    /// A head region with fewer subject pixels than this is not measured (it lies off the subject).
+    static let minHeadPixels = 256
+
     /// One Core Image context for the face detectors (a detector made with no context makes a new one each
     /// time), without cached intermediates.
     static let faceContext = CIContext(options: [.cacheIntermediates: false])
+    /// The same on the CPU: the GPU is not this app's while it is in the background (a frame still being
+    /// measured when the person leaves finishes there).
+    static let faceContextCPU = CIContext(options: [.cacheIntermediates: false, .useSoftwareRenderer: true])
+    /// The context for a face detector made now.
+    static var faceContextNow: CIContext { BackgroundCompute.cpuOnly ? faceContextCPU : faceContext }
 
     // MARK: Subject kind
 
@@ -348,6 +375,19 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
     }
 
     // MARK: Head region
+
+    /// Focus measures of `region` (frame coordinates) at up to `maxLongEdge` pixels. With a `mask`, only the
+    /// subject's own pixels count, a few pixels in from its outline: a box around a head also holds the
+    /// background next to it, and sharp sticks behind a blurred head scored as a sharp head. nil when the
+    /// region cannot be rendered or holds too few subject pixels (`minHeadPixels`).
+    static func regionMeasure(_ image: CGImage, region: NormRect, mask: SubjectMask?, maxLongEdge: Int) -> FocusMeasures? {
+        guard let crop = LumaRenderer.render(image, region: region, maxLongEdge: maxLongEdge) else { return nil }
+        guard let mask else { return FocusMeasure.measure(crop) }
+        let weights = FocusMeasure.inner(mask.weights(width: crop.width, height: crop.height, region: region),
+                                         width: crop.width, height: crop.height, radius: outlineMargin)
+        guard weights.reduce(0, +) >= Float(minHeadPixels) else { return nil }
+        return FocusMeasure.measure(crop, weights: weights)
+    }
 
     /// The head / eye region: a face or pose head box; a box around the eye spot (sized from the subject);
     /// else the sharpest of 3×3 cells of the subject crop (not a head, a compact stand-in).
@@ -440,7 +480,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             }
         }
         // Core Image's face detector has an explicit blink flag (CIDetectorEyeBlink).
-        if let detector = CIDetector(ofType: CIDetectorTypeFace, context: VisionFrameAnalyzer.faceContext, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]) {
+        if let detector = CIDetector(ofType: CIDetectorTypeFace, context: VisionFrameAnalyzer.faceContextNow, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]) {
             let features = detector.features(in: CIImage(cgImage: image), options: [CIDetectorEyeBlink: true])
             let faces = features.compactMap { $0 as? CIFaceFeature }
             if let largest = faces.max(by: { $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height }),
@@ -481,7 +521,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         }
         // Core Image smile and blink flags (CIDetectorSmile, CIDetectorEyeBlink), in frame coordinates.
         var ciFaces: [(box: NormRect, smile: Bool, closed: Bool)] = []
-        if let detector = CIDetector(ofType: CIDetectorTypeFace, context: VisionFrameAnalyzer.faceContext, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]) {
+        if let detector = CIDetector(ofType: CIDetectorTypeFace, context: VisionFrameAnalyzer.faceContextNow, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]) {
             let features = detector.features(in: CIImage(cgImage: image), options: [CIDetectorSmile: true, CIDetectorEyeBlink: true])
             for case let feature as CIFaceFeature in features {
                 let b = feature.bounds

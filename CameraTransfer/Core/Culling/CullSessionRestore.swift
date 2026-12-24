@@ -16,6 +16,8 @@ struct CullLastSource: Codable, Equatable, Sendable {
     var excludeFavorites = false
     /// `CullContentID.rawValue` of the burst that was open (a burst is named by its first frame).
     var openBurst: String?
+    /// `CullContentID.rawValue` of the frame of that burst that was on screen.
+    var openFrame: String?
     var savedAt = Date()
 
     /// The record for a source the session just opened; nil for a kind that cannot be reopened.
@@ -60,6 +62,18 @@ final class CullLastSourceStore: @unchecked Sendable {
         defer { lock.unlock() }
         guard var record = loadLocked(), record.kind != .closed, record.openBurst != raw else { return }
         record.openBurst = raw
+        // Another burst: the frame saved for the last one does not apply.
+        record.openFrame = nil
+        writeLocked(record)
+    }
+
+    /// Remembers which frame of the open burst is on screen; does nothing when no source is remembered or the
+    /// person closed it.
+    func updateOpenFrame(_ raw: String?) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard var record = loadLocked(), record.kind != .closed, record.openFrame != raw else { return }
+        record.openFrame = raw
         writeLocked(record)
     }
 

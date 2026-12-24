@@ -83,7 +83,10 @@ final class CullRankerTests: XCTestCase {
         let values = [analysis(10), analysis(8)]  // 80%: score gap ~0.16
         let strict = CullConfig.make(strictness: 1, keepersPerBurst: 0, gapSensitivity: 0.5)
         let lenient = CullConfig.make(strictness: 0, keepersPerBurst: 0, gapSensitivity: 0.5)
-        XCTAssertEqual(rank(values, config: strict)[id(1)]?.suggestion, .soft)
+        // Strict sets it aside; at 80% of the pick that is within the measure's spread, so it is "looks like
+        // the pick", not "soft" (see `CullRanker.softnessCheck`).
+        XCTAssertEqual(rank(values, config: strict)[id(1)]?.suggestion, .nearDuplicate)
+        XCTAssertEqual(rank(values, config: strict)[id(1)]?.suggestion.suggestedDecision, .reject)
         XCTAssertEqual(rank(values, config: lenient)[id(1)]?.suggestion, .keep)
     }
 

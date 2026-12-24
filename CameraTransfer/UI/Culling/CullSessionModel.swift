@@ -235,11 +235,19 @@ final class CullSessionModel {
     @ObservationIgnored private var backgroundWork: BackgroundWork?
     /// The job's system/Lock Screen link while analysis is paused in the background; reused on resume.
     @ObservationIgnored private var pausedWork: BackgroundWork?
-    /// Resumes a background pause by itself when the app becomes active (the screens that own a session
-    /// do not all watch the scene phase).
-    @ObservationIgnored private var activeWatcher: Task<Void, Never>?
-    /// Continued processing (system progress while the app is not in front); replaceable in tests.
-    @ObservationIgnored var makeBackgroundWork: @MainActor () -> BackgroundWork? = { BackgroundWork(kind: .cullingAnalysis) }
+    /// The job's activity pill and Live Activity; replaceable in tests. No continued processing task: the analysis
+    /// stops when the app leaves the screen (see AnalysisWindDown.swift), so there is nothing for one to keep running.
+    @ObservationIgnored var makeBackgroundWork: @MainActor () -> BackgroundWork? = { BackgroundWork.inAppOnly(kind: .cullingAnalysis) }
+    /// The short grace period in which a run stopped by leaving the app winds down (replaceable in tests).
+    @ObservationIgnored var windDown = AnalysisWindDown()
+    /// Lets the big images go when the app leaves the screen (replaceable in tests).
+    @ObservationIgnored var releaseImagesInBackground: @MainActor () -> Void = { CullImageStore.shared.releaseForMemoryWarning() }
+    /// The app's lifecycle notifications (leaving the screen, back in front).
+    @ObservationIgnored private var lifecycleObservers: NotificationObservers?
+    /// The frame that was on screen last time, for the review to open on once its burst is open (restoring).
+    @ObservationIgnored var restoreFrameID: CullContentID?
+    /// The frame on screen in the review now (`rememberOpenFrame`).
+    @ObservationIgnored private var openFrameID: CullContentID?
     @ObservationIgnored let cameraFilterStore: CullCameraFilterStore
     @ObservationIgnored private var scopedIDs: Set<CullContentID> = []
     /// Remembers which source is open so the Cull tab can reopen it (set by the Cull tab only).
@@ -273,18 +281,20 @@ final class CullSessionModel {
          decisionStore: CullDecisionStore = .shared,
          burstEditStore: CullBurstEditStore = .shared,
          cameraFilterStore: CullCameraFilterStore = .shared,
-         favoriteStore: CullFavoriteStore = .shared) {
+         favoriteStore: CullFavoriteStore = .shared,
+         lifecycle: NotificationCenter = .default) {
         self.cameraFilterStore = cameraFilterStore
         self.favoriteStore = favoriteStore
         self.analyzer = analyzer
         self.cache = cache
         self.decisionStore = decisionStore
         self.burstEditStore = burstEditStore
-        activeWatcher = BackgroundWork.whenAppBecomesActive { [weak self] in
-            guard let self else { return false }
-            self.resumeIfPaused()
-            return true
-        }
+        // Leaving the screen stops the analysis; back in front it goes on. Every session watches for itself (the
+        // screens that own a session do not all watch the scene phase).
+        lifecycleObservers = NotificationObservers(center: lifecycle, [
+            (UIApplication.didEnterBackgroundNotification, { [weak self] in self?.appEnteredBackground() }),
+            (UIApplication.didBecomeActiveNotification, { [weak self] in self?.resumeIfPaused() }),
+        ])
         Self.liveSessions.add(self)
     }
 
@@ -563,11 +573,14 @@ final class CullSessionModel {
 
     // MARK: Session
 
-    /// - Parameter openBurst: the burst to open once the first results are in (restoring the last session).
-    func start(_ newSource: CullSource, openBurst: CullContentID? = nil) {
+    /// - Parameters:
+    ///   - openBurst: the burst to open once the first results are in (restoring the last session).
+    ///   - openFrame: the frame of that burst that was on screen (restoring).
+    func start(_ newSource: CullSource, openBurst: CullContentID? = nil, openFrame: CullContentID? = nil) {
         close()
         sessionLeftListID = nil
         restoreBurstID = openBurst
+        restoreFrameID = openBurst == nil ? nil : openFrame
         source = newSource
         sourceTitle = newSource.title
         sourceKind = newSource.kind
@@ -590,6 +603,7 @@ final class CullSessionModel {
         appendLog("Opened \(newSource.title) (\(newSource.kind.rawValue))")
         if let store = lastSourceStore, var record = CullLastSource.make(for: newSource) {
             record.openBurst = restoreBurstID?.rawValue
+            record.openFrame = restoreFrameID?.rawValue
             store.save(record)
         }
         // Your taste: fitted in the background before the first ranking needs it.
@@ -641,8 +655,31 @@ final class CullSessionModel {
         if wasRunning { regroup() }
     }
 
-    /// The system ended the background time while the app was not in front: stop cleanly (every result
-    /// is cached) and continue when the app is in front again.
+    /// The app left the screen (UIKit's didEnterBackground; tests call it directly). A running analysis stops
+    /// now: the frames being measured finish and are saved inside a short grace period from iOS, nothing new
+    /// starts, and it goes on when the app is in front again (`resumeIfPaused`). The big images are let go either
+    /// way. See AnalysisWindDown.swift for why.
+    func appEnteredBackground() {
+        decisionStore.flush()
+        if source != nil { lastSourceStore?.updateOpenFrame(openFrameToSave?.rawValue) }
+        releaseImagesInBackground()
+        let running = task
+        guard phase == .analysing else {
+            cache.flush()
+            return
+        }
+        pauseForBackground()
+        let cache = self.cache
+        windDown.start(waitingFor: running) {
+            // Results of the frames that were in flight are written now, then the analyses in memory go (they
+            // are read back when the analysis continues).
+            cache.flush()
+            if AnalysisGate.shared.active == 0 { cache.releaseMemory() }
+        }
+    }
+
+    /// Stop cleanly (every result is cached) and continue when the app is in front again: the app left the
+    /// screen, or a continued task's background time ended.
     private func pauseForBackground() {
         guard phase == .analysing else { return }
         task?.cancel()
@@ -652,6 +689,7 @@ final class CullSessionModel {
         pausedInBackground = true
         stoppedEarly = true
         endSpeciesProgress()
+        backgroundWork?.finish(.paused)
         pausedWork = backgroundWork
         backgroundWork = nil
         appendLog("Analysis paused in the background (\(progressDone) of \(progressTotal) done)")
@@ -691,7 +729,7 @@ final class CullSessionModel {
     /// Back in the foreground after a pause: continue the analysis.
     func resumeIfPaused() {
         guard BackgroundPolicy.shouldResume(pausedInBackground: pausedInBackground, hasSource: source != nil,
-                                            isRunning: isRunning, appIsActive: UIApplication.shared.applicationState != .background) else { return }
+                                            isRunning: isRunning, appIsActive: !appInBackground()) else { return }
         pausedInBackground = false
         message = nil
         releaseFailedSpecies()
@@ -702,6 +740,7 @@ final class CullSessionModel {
     func closeByUser() {
         lastSourceStore?.markClosed()
         restoreBurstID = nil
+        restoreFrameID = nil
         close()
     }
 
@@ -709,6 +748,26 @@ final class CullSessionModel {
     func rememberOpenBurst() {
         guard source != nil else { return }
         lastSourceStore?.updateOpenBurst(selectedBurstID?.rawValue)
+    }
+
+    /// Notes which frame of the open burst is on screen (the review calls it as the frame changes). Written when
+    /// the app leaves the screen, not on every step, so a relaunch after iOS ended the app opens on the same photo.
+    func rememberOpenFrame(_ id: CullContentID?) {
+        openFrameID = id
+    }
+
+    /// The frame on screen, when it belongs to the burst that is open.
+    var openFrameToSave: CullContentID? {
+        guard let frame = openFrameID, let selected = selectedBurstID,
+              burst(selected)?.frameIDs.contains(frame) == true else { return nil }
+        return frame
+    }
+
+    /// The frame to open `burst` on when it is the burst being restored (used once; nil otherwise).
+    func takeRestoredFrame(in burst: CullBurstState) -> CullContentID? {
+        guard let frame = restoreFrameID else { return nil }
+        restoreFrameID = nil
+        return burst.frameIDs.contains(frame) ? frame : nil
     }
 
     /// Ends the session (decisions stay saved).
@@ -873,6 +932,12 @@ final class CullSessionModel {
         progressTotal = list.count + alreadyDone
         progressDone = alreadyDone
         savedAnalysedCount = alreadyDone
+        // Never started while the app is not on screen (a source that finished reading after the person left):
+        // it waits, paused, for the app to be in front again.
+        if appInBackground() {
+            pauseForBackground()
+            return
+        }
         // Until the saved results are matched nothing is "left": the screen says so (and the activity
         // pill stays quiet) instead of counting from zero.
         checkingSavedAnalysis = true
