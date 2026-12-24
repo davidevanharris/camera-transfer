@@ -34,7 +34,7 @@ jobs:
           grep -v -i -E "^gradio|torchmcubes" "$RUNNER_TEMP/TripoSR/requirements.txt" > "$RUNNER_TEMP/req.txt"
           cat "$RUNNER_TEMP/req.txt"
           pip install -r "$RUNNER_TEMP/req.txt"
-          pip install numpy pillow trimesh onnxruntime PyMCubes
+          pip install "numpy<2" onnxruntime PyMCubes
           # stand-in for torchmcubes (which needs a compiler set-up): same call, done by PyMCubes
           cat > "$RUNNER_TEMP/TripoSR/torchmcubes.py" <<'PY'
           import mcubes
@@ -74,6 +74,7 @@ jobs:
           IDS: ${{ inputs.ids }}
           RES: ${{ inputs.resolution }}
         run: |
+          set -o pipefail
           cd "$RUNNER_TEMP/TripoSR"
           for i in $IDS; do
             echo "::group::$i"
