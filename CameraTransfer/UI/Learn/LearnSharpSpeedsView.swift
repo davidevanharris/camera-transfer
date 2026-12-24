@@ -118,8 +118,8 @@ struct LearnSharpSpeedCard: View {
     }
 
     private func tint(_ band: LearnSharpSpeedBand) -> Color {
-        guard band.hasEnough else { return .gray }
-        return band.passes ? .green : .orange
+        guard band.hasEnough else { return Color.secondary }
+        return band.passes ? Color.dsSuccess : Color.dsWarning
     }
 
     private func bar(_ band: LearnSharpSpeedBand) -> some View {
@@ -130,7 +130,7 @@ struct LearnSharpSpeedCard: View {
                 if band.index == safeBand {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.footnote)
-                        .foregroundStyle(.green)
+                        .foregroundStyle(Color.dsSuccess)
                 }
                 Spacer(minLength: Spacing.s)
                 Text(band.hasEnough || band.analyzed == 0 ? LearnSharpSpeeds.bandValue(band) : "\(band.sharp) of \(band.analyzed) sharp, too few")
@@ -139,7 +139,7 @@ struct LearnSharpSpeedCard: View {
             }
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.secondary.opacity(0.15))
+                    Capsule().fill(Color.dsFill)
                     Capsule()
                         .fill(tint(band))
                         .frame(width: proxy.size.width * (band.sharpShare ?? 0))

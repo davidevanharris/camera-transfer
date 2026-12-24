@@ -47,12 +47,29 @@ enum LearnSharpSpeedKey {
         "ss.l.\(speed).\(subject.rawValue).\(blurred ? "b" : "a").\(name)"
     }
 
-    /// A lens name fit for a key: trimmed and shortened; nil when empty.
+    /// A lens name fit for a key: control and format characters dropped, runs of white space made one
+    /// space, trimmed and shortened to `maxLensNameLength` characters; nil when nothing is left. EXIF lens
+    /// names are free text written by the camera (or by any app that edited the file).
     static func lensName(_ raw: String?) -> String? {
         guard let raw else { return nil }
-        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        var cleaned = String.UnicodeScalarView()
+        var lastWasSpace = true
+        for scalar in raw.unicodeScalars.prefix(maxLensNameLength * 8) {
+            if CharacterSet.whitespacesAndNewlines.contains(scalar) {
+                if !lastWasSpace { cleaned.append(" ") }
+                lastWasSpace = true
+            } else if CharacterSet.controlCharacters.contains(scalar) || CharacterSet.illegalCharacters.contains(scalar)
+                        || scalar.properties.generalCategory == .format {
+                continue
+            } else {
+                cleaned.append(scalar)
+                lastWasSpace = false
+            }
+        }
+        let trimmed = String(cleaned).trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return nil }
-        return String(trimmed.prefix(maxLensNameLength))
+        let short = String(trimmed.prefix(maxLensNameLength)).trimmingCharacters(in: .whitespaces)
+        return short.isEmpty ? nil : short
     }
 
     enum Parsed: Equatable {
@@ -73,7 +90,8 @@ enum LearnSharpSpeedKey {
         if key.hasPrefix("ss.l.") {
             let parts = key.dropFirst(5).split(separator: ".", maxSplits: 3, omittingEmptySubsequences: false)
             guard parts.count == 4, let speed = Int(parts[0]), let subject = LearnSharpSpeedSubject(rawValue: String(parts[1])),
-                  parts[2] == "a" || parts[2] == "b", !parts[3].isEmpty else { return nil }
+                  parts[2] == "a" || parts[2] == "b", !parts[3].isEmpty,
+                  lensName(String(parts[3])) == String(parts[3]) else { return nil }
             return .lens(name: String(parts[3]), speed: speed, subject: subject, blurred: parts[2] == "b")
         }
         return nil
@@ -129,18 +147,88 @@ struct LearnSharpSpeedCounter {
         }
     }
 
+    /// Adds one batch's counts into a camera. Lenses the camera already counts keep counting; a new lens
+    /// is added only while the camera has fewer than `maxLenses` (lenses the profile itself lists first,
+    /// then those with the most photos). Keys that do not parse are dropped.
     static func merge(_ delta: [String: Int], into camera: inout LearnCameraProfile) {
-        var lenses = Set(camera.counts.keys.compactMap { key -> String? in
-            if case .lens(let name, _, _, _)? = LearnSharpSpeedKey.parse(key) { return name }
-            return nil
-        })
-        for (key, value) in delta.sorted(by: { $0.key < $1.key }) {
-            if case .lens(let name, _, _, _)? = LearnSharpSpeedKey.parse(key), !lenses.contains(name) {
-                guard lenses.count < maxLenses else { continue }
-                lenses.insert(name)
+        var lenses = lensNames(in: camera.counts)
+        let listed = Set(camera.lenses.keys.compactMap(LearnSharpSpeedKey.lensName))
+        var newLenses: [String: Int] = [:]
+        for (key, value) in delta {
+            if case .lens(let name, _, _, let blurred)? = LearnSharpSpeedKey.parse(key), !lenses.contains(name) {
+                newLenses[name, default: 0] += blurred ? 0 : value
+            }
+        }
+        let ranked = newLenses.sorted { a, b in
+            let aListed = listed.contains(a.key), bListed = listed.contains(b.key)
+            if aListed != bListed { return aListed }
+            if a.value != b.value { return a.value > b.value }
+            return a.key < b.key
+        }
+        for (name, _) in ranked where lenses.count < maxLenses { lenses.insert(name) }
+        for (key, value) in delta where value > 0 {
+            switch LearnSharpSpeedKey.parse(key) {
+            case .focal(let band, let speed, _, _, _)?:
+                guard isValid(band: band, speed: speed) else { continue }
+            case .lens(let name, let speed, _, _)?:
+                guard lenses.contains(name), isValid(band: 0, speed: speed) else { continue }
+            case nil:
+                continue
             }
             camera.counts[key, default: 0] += value
         }
+    }
+
+    /// Keeps a profile's "ss." counts bounded after profiles are merged (`LearnProfile.merge` adds counts
+    /// without the lens cap): at most `maxLenses` lenses per camera (lenses the profile lists first, then
+    /// those with the most photos), and keys that do not parse dropped. At most 8 focal bands × 11 speed
+    /// bands × 2 subjects × 3 stabilisation states × 2 = 1,056 focal keys and `maxLenses` × 44 lens keys
+    /// per camera remain.
+    static func bound(_ profile: inout LearnProfile) {
+        for index in profile.cameras.indices { bound(&profile.cameras[index]) }
+    }
+
+    static func bound(_ camera: inout LearnCameraProfile) {
+        var lensTotals: [String: Int] = [:]
+        var drop: [String] = []
+        for (key, value) in camera.counts where key.hasPrefix(LearnSharpSpeedKey.prefix) {
+            switch LearnSharpSpeedKey.parse(key) {
+            case .focal(let band, let speed, _, _, _)?:
+                if !isValid(band: band, speed: speed) { drop.append(key) }
+            case .lens(let name, let speed, _, let blurred)?:
+                if isValid(band: 0, speed: speed) {
+                    lensTotals[name, default: 0] += blurred ? 0 : max(0, value)
+                } else {
+                    drop.append(key)
+                }
+            case nil:
+                drop.append(key)
+            }
+        }
+        if lensTotals.count > maxLenses {
+            let listed = Set(camera.lenses.keys.compactMap(LearnSharpSpeedKey.lensName))
+            let keep = Set(lensTotals.sorted { a, b in
+                let aListed = listed.contains(a.key), bListed = listed.contains(b.key)
+                if aListed != bListed { return aListed }
+                if a.value != b.value { return a.value > b.value }
+                return a.key < b.key
+            }.prefix(maxLenses).map(\.key))
+            for key in camera.counts.keys {
+                if case .lens(let name, _, _, _)? = LearnSharpSpeedKey.parse(key), !keep.contains(name) { drop.append(key) }
+            }
+        }
+        for key in drop { camera.counts[key] = nil }
+    }
+
+    private static func lensNames(in counts: [String: Int]) -> Set<String> {
+        Set(counts.keys.compactMap { key -> String? in
+            if case .lens(let name, _, _, _)? = LearnSharpSpeedKey.parse(key) { return name }
+            return nil
+        })
+    }
+
+    private static func isValid(band: Int, speed: Int) -> Bool {
+        band >= 0 && band < LearnBins.focal.count && speed >= 0 && speed < LearnBins.shutter.count
     }
 }
 
@@ -249,19 +337,24 @@ enum LearnSharpSpeeds {
         var states = Set<LearnSharpSpeedStabilisation>()
         var hasLenses = false
         var analyzed = 0
+        var lensAnalyzed = 0
         for (key, value) in camera.counts where value > 0 {
             switch LearnSharpSpeedKey.parse(key) {
             case .focal(_, _, let subject, let state, let blurred)?:
                 subjects.insert(subject)
                 states.insert(state)
                 if !blurred { analyzed += value }
-            case .lens?:
+            case .lens(_, _, let subject, let blurred)?:
                 hasLenses = true
+                subjects.insert(subject)
+                if !blurred { lensAnalyzed += value }
             case nil:
                 continue
             }
         }
-        guard analyzed > 0 || hasLenses else { return nil }
+        // Frames without a focal length are only in the lens counts.
+        analyzed = max(analyzed, lensAnalyzed)
+        guard analyzed > 0 else { return nil }
         return LearnSharpSpeedCameraReport(cameraKey: camera.camera.key, cameraName: camera.camera.name,
                                            rows: rows(camera: camera, filter: filter), analyzed: analyzed,
                                            hasAnimals: subjects.contains(.animal), hasStill: subjects.contains(.still),
@@ -355,6 +448,8 @@ enum LearnSharpSpeeds {
     /// The row's verdict in one sentence.
     static func verdictText(_ verdict: LearnSafeSpeed) -> String {
         switch verdict {
+        case .notEnoughPhotos(let have, let need) where have >= need:
+            return "Not enough photos at any one shutter speed yet: each needs \(minPerBand) checked by Cull."
         case .notEnoughPhotos(let have, let need):
             return "Not enough photos yet: \(have) of \(need) checked by Cull."
         case .noneSafe:
