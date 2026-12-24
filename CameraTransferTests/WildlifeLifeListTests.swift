@@ -48,6 +48,69 @@ final class WildlifeLifeListTests: XCTestCase {
         XCTAssertEqual(WildlifeLifeList.key(named: "gull", taxon: gull), gull.key)
     }
 
+    func testALatinNameTypedAloneIsASpeciesOnlyWhenItIsKnown() {
+        // The pattern: capitalised genus, lowercase species, two words.
+        XCTAssertEqual(WildlifeLifeList.typedBinomial("Ardea herodias"), "Ardea herodias")
+        XCTAssertEqual(WildlifeLifeList.typedBinomial("  Pachyptila   novae-hollandiae "), "Pachyptila novae-hollandiae")
+        XCTAssertNil(WildlifeLifeList.typedBinomial("ardea herodias"))
+        XCTAssertNil(WildlifeLifeList.typedBinomial("ARDEA HERODIAS"))
+        XCTAssertNil(WildlifeLifeList.typedBinomial("Ardea Herodias"))
+        XCTAssertNil(WildlifeLifeList.typedBinomial("Ardea herodias herodias"))
+        XCTAssertNil(WildlifeLifeList.typedBinomial("Ardea"))
+        XCTAssertNil(WildlifeLifeList.typedBinomial("Ardea h"))
+        XCTAssertNil(WildlifeLifeList.typedBinomial("Larus sp."))
+        XCTAssertNil(WildlifeLifeList.typedBinomial(""))
+
+        // Nothing known: a name (it looks just like "Great egret").
+        XCTAssertEqual(WildlifeLifeList.key(named: "Ardea herodias", taxon: nil), "name|ardea herodias")
+        XCTAssertEqual(WildlifeLifeList.key(named: "Great egret", taxon: nil, known: ["species|Ardea alba"]), "name|great egret")
+        // Already in the ledger.
+        XCTAssertEqual(WildlifeLifeList.key(named: "Ardea herodias", taxon: nil, known: ["species|Ardea herodias"]), "species|Ardea herodias")
+        // A genus in the ledger does not make a binomial known.
+        XCTAssertEqual(WildlifeLifeList.key(named: "Larus argentatus", taxon: nil, known: ["genus|Larus"]), "name|larus argentatus")
+        // The model's own result for the entry, with no candidates stored.
+        let heron = taxon(.species, "Ardea herodias", common: "great blue heron")
+        XCTAssertEqual(WildlifeLifeList.key(named: "Ardea herodias", taxon: heron), "species|Ardea herodias")
+        // One of the model's candidates, not its first choice.
+        let egret = taxon(.species, "Ardea alba", common: "great egret",
+                          candidates: [SpeciesEvidence.Candidate(name: "Ardea alba", common: "great egret", probability: 0.7),
+                                       SpeciesEvidence.Candidate(name: "Egretta thula", common: "snowy egret", probability: 0.2)])
+        XCTAssertEqual(WildlifeLifeList.key(named: "Egretta thula", taxon: egret), "species|Egretta thula")
+        // A different binomial the model did not offer stays a name.
+        XCTAssertEqual(WildlifeLifeList.key(named: "Egretta garzetta", taxon: egret), "name|egretta garzetta")
+        // A genus result does not make "Larus argentatus" a species.
+        let gull = taxon(.genus, "Larus", noun: "gull")
+        XCTAssertEqual(WildlifeLifeList.key(named: "Larus argentatus", taxon: gull), "name|larus argentatus")
+    }
+
+    func testALatinNameTypedAloneJoinsTheLedgerSpecies() {
+        let named = entry("a", day(0))
+        let typed = entry("b", day(3))
+        var file = WildlifeLifeList.updating(WildlifeLifeListFile(), entry: named, note: WildlifeNote(species: "Great blue heron (Ardea herodias)"))
+        file = WildlifeLifeList.updating(file, entry: typed, note: WildlifeNote(species: "Ardea herodias"))
+        XCTAssertEqual(file.sighting(for: "b")?.key, "species|Ardea herodias")
+        // Kept as the species even when the full name is taken away later.
+        file = WildlifeLifeList.updating(file, entry: named, note: nil)
+        XCTAssertEqual(file.ledger.keys.sorted(), ["species|Ardea herodias"])
+        XCTAssertEqual(file.ledger.values.first?.entryID, "b")
+        XCTAssertEqual(WildlifeLifeList.badge(entryID: "b", ledger: file.ledger), "First sighting")
+
+        // Typed before the species was known: a name at first, the species once reconciled after it is known.
+        var later = WildlifeLifeList.reconcile(WildlifeLifeListFile(), entries: [typed], notes: ["b": WildlifeNote(species: "Ardea herodias")])
+        XCTAssertEqual(later.sighting(for: "b")?.key, "name|ardea herodias")
+        later = WildlifeLifeList.updating(later, entry: named, note: WildlifeNote(species: "Great blue heron (Ardea herodias)"))
+        XCTAssertEqual(later.ledger.count, 1)
+        later = WildlifeLifeList.reconcile(later, entries: [named, typed],
+                                           notes: ["a": WildlifeNote(species: "Great blue heron (Ardea herodias)"),
+                                                   "b": WildlifeNote(species: "Ardea herodias")])
+        XCTAssertEqual(later.sighting(for: "b")?.key, "species|Ardea herodias")
+        // Reconciling again changes nothing.
+        let again = WildlifeLifeList.reconcile(later, entries: [named, typed],
+                                               notes: ["a": WildlifeNote(species: "Great blue heron (Ardea herodias)"),
+                                                       "b": WildlifeNote(species: "Ardea herodias")])
+        XCTAssertEqual(again, later)
+    }
+
     func testSameSpeciesUnderTwoNamesIsOneRow() {
         let file = WildlifeLifeListFile(sightings: [
             sighting("a", "Great blue heron (Ardea herodias)", day(0)),
@@ -192,6 +255,56 @@ final class WildlifeLifeListTests: XCTestCase {
         let tolerant = try decoder.decode(WildlifeLifeListFile.self, from: Data(json.utf8))
         XCTAssertEqual(tolerant.ledger.keys.sorted(), ["species|Anas platyrhynchos", "species|Ardea alba"])
         XCTAssertEqual(try decoder.decode(WildlifeLifeListFile.self, from: Data("{}".utf8)).allSightings.count, 0)
+    }
+
+    func testReconcilingManyEntriesAtOnce() {
+        var entries: [WildlifeEntry] = []
+        var notes: [String: WildlifeNote] = [:]
+        for i in 0..<300 {
+            let id = "m\(i)"
+            entries.append(entry(id, day(Double(i % 30), hour: Double(i % 12))))
+            notes[id] = WildlifeNote(species: "Species \(i % 40) (Genusa species\(["a", "b", "c", "d", "e", "f", "g", "h"][i % 8])\(i % 5 == 0 ? "x" : ""))")
+        }
+        // Not an animal and an empty name: neither counts.
+        notes["m0"] = WildlifeNote(notAnimal: true, species: "Mallard")
+        notes["m1"] = WildlifeNote(species: "   ")
+        let file = WildlifeLifeList.reconcile(WildlifeLifeListFile(), entries: entries, notes: notes)
+        XCTAssertEqual(file.allSightings.count, 298)
+        XCTAssertEqual(file.ledger, WildlifeLifeList.ledger(file.allSightings))
+        // Taking every name away empties it.
+        let cleared = WildlifeLifeList.reconcile(file, entries: entries, notes: [:])
+        XCTAssertTrue(cleared.allSightings.isEmpty)
+        XCTAssertTrue(cleared.ledger.isEmpty)
+        // An empty log changes nothing and lists nothing.
+        XCTAssertEqual(WildlifeLifeList.reconcile(file, entries: [], notes: [:]), file)
+        XCTAssertTrue(WildlifeLifeList.rows(WildlifeLifeListFile(), calendar: utc).isEmpty)
+        XCTAssertEqual(WildlifeLifeList.speciesLine([]), "0 species")
+    }
+
+    func testAnUnreadableLedgerLosesNoConfirmedNames() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("LifeListNotes-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        // The names the person confirmed live in the Wildlife Log's notes, a separate file the ledger never writes.
+        let notesStore = WildlifeLogStore(directory: directory)
+        notesStore.set(WildlifeNote(species: "Mallard (Anas platyrhynchos)"), for: "a")
+        notesStore.set(WildlifeNote(species: "Great egret (Ardea alba)"), for: "b")
+        let notesBefore = try Data(contentsOf: notesStore.url)
+
+        let store = WildlifeLifeListStore(directory: directory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data("{\"sightings\": [trunc".utf8).write(to: store.url)
+        let read = await store.load()
+        XCTAssertTrue(read.allSightings.isEmpty)
+        // Rebuilt from the notes: the same firsts as before the file broke.
+        let entries = [entry("a", day(0)), entry("b", day(1))]
+        let rebuilt = WildlifeLifeList.reconcile(read, entries: entries, notes: notesStore.all())
+        XCTAssertEqual(rebuilt.ledger.keys.sorted(), ["species|Anas platyrhynchos", "species|Ardea alba"])
+        store.save(rebuilt)
+        await store.flush()
+        let reloaded = await store.load()
+        XCTAssertEqual(reloaded, rebuilt)
+        XCTAssertEqual(try Data(contentsOf: notesStore.url), notesBefore)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: directory.appendingPathComponent("WildlifeLifeList.unreadable.json").path))
     }
 
     func testStoreSavesAndLoadsOffTheMainThread() async throws {

@@ -94,6 +94,17 @@ struct WildlifeLifeListFile: Codable, Hashable, Sendable {
         ledger = WildlifeLifeList.ledger(Array(sightings.values))
     }
 
+    /// Many changes at once, the ledger worked out once (a whole log reconciled after a long outing).
+    mutating func apply(recording: [WildlifeSighting], removing: [String]) {
+        var changed = false
+        for id in removing where sightings.removeValue(forKey: id) != nil { changed = true }
+        for sighting in recording where sightings[sighting.entryID] != sighting {
+            sightings[sighting.entryID] = sighting
+            changed = true
+        }
+        if changed { ledger = WildlifeLifeList.ledger(Array(sightings.values)) }
+    }
+
     private enum CodingKeys: String, CodingKey { case version, sightings, ledger }
 
     /// Tolerant: an unreadable sighting or first is skipped, not the whole file; a first whose sighting was lost
@@ -138,7 +149,10 @@ enum WildlifeLifeList {
     /// "Great blue heron (Ardea herodias)" and "Ardea herodias" → "species|Ardea herodias"; "Gull (genus Larus)",
     /// "Larus sp." → "genus|Larus"; a common name among the model's candidates → that species; anything else
     /// "name|<lowercased words>". The same species under two names meets again in `resolve`.
-    static func key(named raw: String, taxon: WildlifeTaxon?) -> String {
+    /// A Latin binomial typed alone ("Ardea herodias": capitalised genus, lowercase species) is a species when it
+    /// is the model's result or one of its candidates for this entry, or a species already in the ledger (`known`,
+    /// the ledger's keys); otherwise it cannot be told from a common name ("Great egret") and stays a name.
+    static func key(named raw: String, taxon: WildlifeTaxon?, known: Set<String> = []) -> String {
         let name = collapse(raw)
         // "Common (Latin)" or "Group (genus Latin)"
         if name.hasSuffix(")"), let open = name.lastIndex(of: "(") {
@@ -151,6 +165,14 @@ enum WildlifeLifeList {
         let words = name.split(separator: " ").map(String.init)
         if words.count == 2, ["sp", "sp."].contains(words[1].lowercased()), let genus = latinWord(words[0]) { return "genus|\(genus)" }
         let lower = name.lowercased()
+        if let typed = typedBinomial(name) {
+            let wanted = "species|\(typed)"
+            if known.contains(wanted) { return wanted }
+            if let taxon {
+                let offered = taxon.candidates.map(\.name) + (taxon.rank == .species ? [taxon.name] : [])
+                if offered.contains(where: { binomial($0) == typed }) { return wanted }
+            }
+        }
         if let taxon {
             for candidate in taxon.candidates where candidate.name.lowercased() == lower || (!candidate.common.isEmpty && candidate.common.lowercased() == lower) {
                 if let species = binomial(candidate.name) { return "species|\(species)" }
@@ -221,9 +243,9 @@ enum WildlifeLifeList {
     // MARK: From the log
 
     /// The sighting an entry stands for: only when the person named a species and did not mark it not an animal.
-    static func sighting(_ entry: WildlifeEntry, note: WildlifeNote?) -> WildlifeSighting? {
-        guard let note, !note.notAnimal, let name = note.namedSpecies else { return nil }
-        return WildlifeSighting(entryID: entry.id, key: key(named: name, taxon: WildlifeLog.clearestTaxon(entry, note: note)),
+    static func sighting(_ entry: WildlifeEntry, note: WildlifeNote?, known: Set<String> = []) -> WildlifeSighting? {
+        guard let note, !note.notAnimal, let name = note.namedSpecies, !entry.id.isEmpty else { return nil }
+        return WildlifeSighting(entryID: entry.id, key: key(named: name, taxon: WildlifeLog.clearestTaxon(entry, note: note), known: known),
                                 name: name, date: entry.date, burstIDs: entry.bursts.map(\.id), bestFrame: entry.bestFrame)
     }
 
@@ -231,20 +253,24 @@ enum WildlifeLifeList {
     /// away removed. Entries outside the dates shown are left as they are.
     static func reconcile(_ file: WildlifeLifeListFile, entries: [WildlifeEntry], notes: [String: WildlifeNote]) -> WildlifeLifeListFile {
         var file = file
+        let known = Set(file.ledger.keys)
+        var recording: [WildlifeSighting] = []
+        var removing: [String] = []
         for entry in entries {
-            if let wanted = sighting(entry, note: notes[entry.id]) {
-                if file.sighting(for: entry.id) != wanted { file.record(wanted) }
-            } else {
-                file.remove(entryID: entry.id)
+            if let wanted = sighting(entry, note: notes[entry.id], known: known) {
+                if file.sighting(for: entry.id) != wanted { recording.append(wanted) }
+            } else if file.sighting(for: entry.id) != nil {
+                removing.append(entry.id)
             }
         }
+        file.apply(recording: recording, removing: removing)
         return file
     }
 
     /// The same for one entry whose note changed (the entry may be the only one known).
     static func updating(_ file: WildlifeLifeListFile, entry: WildlifeEntry, note: WildlifeNote?) -> WildlifeLifeListFile {
         var file = file
-        if let wanted = sighting(entry, note: note) {
+        if let wanted = sighting(entry, note: note, known: Set(file.ledger.keys)) {
             if file.sighting(for: entry.id) != wanted { file.record(wanted) }
         } else {
             file.remove(entryID: entry.id)
@@ -334,6 +360,18 @@ enum WildlifeLifeList {
         guard (2...3).contains(words.count), words.allSatisfy({ !$0.isEmpty && $0.allSatisfy { $0.isLetter || $0 == "-" } }) else { return nil }
         guard let genus = latinWord(words[0]) else { return nil }
         return "\(genus) \(words[1].lowercased())"
+    }
+
+    /// "Ardea herodias" or "Pachyptila novae-hollandiae" exactly as a Latin name is written (capitalised genus,
+    /// lowercase species, nothing else); nil for anything else, "great egret" and "ARDEA HERODIAS" included.
+    static func typedBinomial(_ text: String) -> String? {
+        let words = collapse(text).split(separator: " ").map(String.init)
+        guard words.count == 2, let genus = words.first, let species = words.last,
+              let head = genus.first, head.isUppercase, genus.count >= 2,
+              genus.dropFirst().allSatisfy({ $0.isLetter && $0.isLowercase }),
+              species.count >= 2, species.first?.isLetter == true,
+              species.allSatisfy({ ($0.isLetter && $0.isLowercase) || $0 == "-" }) else { return nil }
+        return "\(genus) \(species)"
     }
 
     /// "LARUS" → "Larus"; nil unless one word of letters.

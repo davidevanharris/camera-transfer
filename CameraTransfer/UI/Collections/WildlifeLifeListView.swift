@@ -64,6 +64,12 @@ final class WildlifeLifeListModel {
         WildlifeLifeList.badge(entryID: entry.id, ledger: file.ledger)
     }
 
+    /// The Wildlife Log's life list: the ledger on this device, or in screenshot mode an empty one that is never
+    /// read from or written to the device (the person's own list must not show in sample screens).
+    static func forLog() -> WildlifeLifeListModel {
+        SampleMode.isActive ? WildlifeLifeListModel(store: sampleStore, sample: WildlifeLifeListFile()) : WildlifeLifeListModel()
+    }
+
     /// Screenshot mode: a store nothing is written to.
     static let sampleStore = WildlifeLifeListStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("WildlifeLifeListSample"))
 
