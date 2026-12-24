@@ -5540,7 +5540,7 @@
      "en": "The Queensland koala eats gum leaves.",
      "t": "কুইন্সল্যান্ডের কোয়ালা ইউক্যালিপটাস পাতা খায়।",
      "tr": "Kuinslyander koala iukyaliptas pata khay.",
-     "say": "KU-insl-yan-der KO-a-la I-uk-ya-lip-tas PA-ta KHAY",
+     "say": "KUINS-lyan-der KO-a-la I-uk-ya-lip-tas PA-ta KHAY",
      "picture": "animal:koala-qld:3",
      "words": [
       "eats",
@@ -6118,9 +6118,9 @@
     {
      "who": "response",
      "en": "Hop, hop, hop, and count again!",
-     "t": "লাফাও, লাফাও, এবার বস!",
-     "tr": "Lafao, lafao, ebar bosh!",
-     "say": "LA-fa-o, LA-fa-o, E-bar BOSH!",
+     "t": "লাফাও, লাফাও, এবার বসো!",
+     "tr": "Lafao, lafao, ebar bosho!",
+     "say": "LA-fa-o, LA-fa-o, E-bar BO-sho!",
      "gloss": "Hop, hop, and now sit down!"
     }
    ]
@@ -6586,7 +6586,7 @@
     "en": "Where does the Queensland koala live?",
     "t": "কুইন্সল্যান্ডের কোয়ালা কোথায় থাকে?",
     "tr": "Kuinslyander koala kothay thake?",
-    "say": "KU-insl-yan-der KO-a-la KO-thay THA-ke?"
+    "say": "KUINS-lyan-der KO-a-la KO-thay THA-ke?"
    },
    "a": {
     "en": "In the gum tree.",

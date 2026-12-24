@@ -58,7 +58,7 @@ export function mountReader(host, ctx, { text, unitId, level, index, doc } = {})
       card.append(close, h("p", { class: "lpa-gloss-a" }, tx(code, hit.a)), h("p", null, en(hit.en)));
       if (hit.n) card.appendChild(h("p", { class: "lpa-small", text: hit.n }));
       if (word) addWordBits(word.word, word.level);
-      else card.appendChild(speaker(ctx, hit.a, "Hear it"));
+      else { const sp = speaker(ctx, hit.a, "Hear it"); if (sp) card.appendChild(sp); } // null when there is no voice
       say.textContent = hit.a + ": " + hit.en;
     } else {
       card.append(close, h("p", { class: "lpa-gloss-a" }, tx(code, tapped)));

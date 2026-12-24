@@ -13,7 +13,7 @@
     "again": { "t": "फिर से।", "tr": "Phir se.", "en": "Again.", "say": "PHIR se" },
     "slowly": { "t": "धीरे-धीरे।", "tr": "Dheere-dheere.", "en": "Slowly.", "say": "DHEE-re DHEE-re" },
     "whatIsIt": { "t": "यह क्या है?", "tr": "Yah kyaa hai?", "en": "What is it?", "say": "YAH KYAA hai" },
-    "whereIs": { "t": "{word} कहाँ?", "tr": "{word} kahaan?", "en": "Where is {word}?" },
+    "whereIs": { "t": "ढूँढो: {word}!", "tr": "Dhoondho: {word}!", "en": "Where is {word}?" },
     "isIt": { "t": "क्या ये {word}?", "tr": "Kyaa ye {word}?", "en": "Is it {word}?" },
     "yes": { "t": "हाँ।", "tr": "Haan.", "en": "Yes.", "say": "HAAN" },
     "no": { "t": "नहीं।", "tr": "Naheen.", "en": "No.", "say": "na-HEEN" },

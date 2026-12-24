@@ -3301,9 +3301,9 @@
   "runs": {
    "inf": {
     "en": "run",
-    "t": "跑步",
-    "tr": "pǎobù",
-    "say": "pow-boo"
+    "t": "跑",
+    "tr": "pǎo",
+    "say": "pow"
    }
   },
   "slithers": {
@@ -3400,9 +3400,9 @@
     "say": "dzigh dow shahng"
    },
    "obj": {
-    "t": "岛",
-    "tr": "dǎo",
-    "say": "dow"
+    "t": "海岛",
+    "tr": "hǎidǎo",
+    "say": "high-dow"
    }
   },
   "rock": {

@@ -3,7 +3,7 @@
  "level": 2,
  "code": "ja",
  "reviewed": false,
- "about": "Language Animals level 2, Japanese. Same conventions as ja.json (read its 'about'): standard Tokyo Japanese as a parent speaks it to a 5-10 year old; 't' in kana only (hiragana, katakana for loanwords and animal names, no kanji), words never split by spaces and a space after each phrase chunk (wakachigaki); 'tr' modified Hepburn romaji with macrons, particles as separate words, sentences capitalised; 'say' a beat guide (one hyphen-separated piece per mora, っ written as the consonant alone, long vowels written twice, pitch not marked). Japanese has no articles, gender, plural, case or verb agreement, so there is no 'f', no 'obj' and no 'g' anywhere: every word drops into every pattern as stored ('obj' slots use 't'). FORMS: nouns are bare (no 'the', no 'my': family words are what a child calls them, ママ, パパ, おにいちゃん); verbs and the play and caring actions are the plain dictionary form in both 't' and 'inf' (the patterns add ことが できるよ, のが すきだよ, いっしょに ...？); feelings and sizes are full predicates ending in a verb or an i-adjective, so 'よ' follows directly; the 'it is ...' weather words are whole clauses (はれて いる, かぜが つよい). The where-chunks ('loc', also in moreForms) and the 'to' chunks are written WITHOUT their final particle (おがわの そば, こうえん), because Japanese chooses the particle by the verb: the patterns add に (lives, is at, let's go) or で (does something at). The 'when' chunks are complete time adverbs (よる, あさ, はるに). The cards 'safe', 'clean', 'quiet' and 'needs' are the bare words (あんぜん, きれい, しずか, ひつよう); no pattern uses them. GAPS AND CHOICES: Japanese has no word for a brother or sister without saying older or younger, so 'my brother' / 'my sister' are おにいちゃん / おねえちゃん (big brother / big sister), what a small child most often says; 'the mother' / 'the father' (animal family) are おかあさん / おとうさん, so 'my mum' / 'my dad' are ママ / パパ to keep the cards apart; 'I' is わたし (boys also say ぼく). Words that share a sound: あし is both 'legs' (level 1) and 'feet', はね both 'wings' (level 1) and 'feathers', した both 'under' and 'tongue', and 'with' (と いっしょに) is close to 'together' (いっしょに): each pair carries 'avoid' so they are never rival answers. 'leaves' (food) is きの は (tree leaves) to keep it apart from level 1 はっぱ (the leaf). 'moth' is ガ, written in katakana as in children's picture encyclopedias so it is not read as the particle が. Counting: the bare counting numbers are used wherever a number fills a slot; written pages that count animals use the counter ひき (さんびき) and other things つ (ふたつ). Chants are new Japanese chants with an honest English 'gloss' on every line. Not yet checked by a native speaker.",
+ "about": "Language Animals level 2, Japanese. Same conventions as ja.json (read its 'about'): standard Tokyo Japanese as a parent speaks it to a 5-10 year old; 't' in kana only (hiragana, katakana for loanwords and animal names, no kanji), words never split by spaces and a space after each phrase chunk (wakachigaki); 'tr' modified Hepburn romaji with macrons, particles as separate words, sentences capitalised; 'say' a beat guide (one hyphen-separated piece per mora, っ written as the consonant alone, long vowels written twice, pitch not marked). Japanese has no articles, gender, plural, case or verb agreement, so there is no 'f', no 'obj' and no 'g' anywhere: every word drops into every pattern as stored ('obj' slots use 't'). FORMS: nouns are bare (no 'the', no 'my': family words are what a child calls them, ママ, パパ, おにいちゃん); verbs and the play and caring actions are the plain dictionary form in both 't' and 'inf' (the patterns add ことが できるよ, のが すきだよ, いっしょに ...？); feelings and sizes are full predicates ending in a verb or an i-adjective, so 'よ' follows directly; the 'it is ...' weather words are whole clauses (はれて いる, かぜが つよい). The where-chunks ('loc', also in moreForms) and the 'to' chunks are written WITHOUT their final particle (おがわの そば, こうえん), because Japanese chooses the particle by the verb: the patterns add に (lives, is at, let's go) or で (does something at). Things an animal sits or lives up on (tree, branch, leaf, rock, gum tree, palm tree) carry の うえ ('on top of / up in': きの うえ), because a bare きで ねむる is not natural Japanese, while きの うえで ねむる and きの うえに すんで いる both are. The 'when' chunks are complete time adverbs (よる, あさ, はるに). The cards 'safe', 'clean', 'quiet' and 'needs' are the bare words (あんぜん, きれい, しずか, ひつよう); no pattern uses them. GAPS AND CHOICES: Japanese has no word for a brother or sister without saying older or younger, so 'my brother' / 'my sister' are おにいちゃん / おねえちゃん (big brother / big sister), what a small child most often says; 'the mother' / 'the father' (animal family) are おかあさん / おとうさん, so 'my mum' / 'my dad' are ママ / パパ to keep the cards apart; 'I' is わたし (boys also say ぼく). Words that share a sound: あし is both 'legs' (level 1) and 'feet', はね both 'wings' (level 1) and 'feathers', した both 'under' and 'tongue', and 'with' (と いっしょに) is close to 'together' (いっしょに): each pair carries 'avoid' so they are never rival answers. 'leaves' (food) is きの は (tree leaves) to keep it apart from level 1 はっぱ (the leaf). 'moth' is ガ, written in katakana as in children's picture encyclopedias so it is not read as the particle が. Counting: the bare counting numbers are used wherever a number fills a slot; written pages that count animals use the counter ひき (さんびき) and other things つ (ふたつ). Chants are new Japanese chants with an honest English 'gloss' on every line. Not yet checked by a native speaker.",
  "notes": [
   "WHAT THIS IS. The English master for level 2 of Language Animals. Copy it to web/data/lang/<code>.level2.json, set \"code\", and fill in every empty \"t\" (the words in your language) and \"say\" (a sound guide a grown-up can read aloud, capitals on the stressed syllable, same style as <code>.json). Russian and Hebrew also add \"tr\" (romanised spelling) beside every \"t\". Do not change any id, \"en\", \"icon\", \"picture\", \"group\", \"words\", slot name or {placeholder}. Level 1 (<code>.json, 84 words) stays as it is; ids here never repeat a level 1 id, and ids in \"words\" lists may point to either level.",
   "WRITE FOR A CHILD OF 5 TO 10. Use the everyday word a parent would say, not the dictionary's first choice (es 'mamá' not 'madre' for 'my mum'; fr 'maman'). Keep to one regional standard per file, the same one as the level 1 file (es: Latin American; pt: Brazilian; fr: France; bzj: the Belize Kriol Project spelling).",
@@ -1216,9 +1216,9 @@
    "icon": "land:eucalypt",
    "loc": {
     "en": "in the gum tree",
-    "t": "ユーカリの き",
-    "tr": "yūkari no ki",
-    "say": "yu-u-ka-ri-no ki"
+    "t": "ユーカリの きの うえ",
+    "tr": "yūkari no ki no ue",
+    "say": "yu-u-ka-ri-no ki-no u-e"
    }
   },
   {
@@ -1321,9 +1321,9 @@
    "icon": "animal:snake-roundisland:4",
    "loc": {
     "en": "in the palm tree",
-    "t": "ヤシの き",
-    "tr": "yashi no ki",
-    "say": "ya-shi-no ki"
+    "t": "ヤシの きの うえ",
+    "tr": "yashi no ki no ue",
+    "say": "ya-shi-no ki-no u-e"
    }
   },
   {
@@ -1336,9 +1336,9 @@
    "icon": "animal:panda-red:0",
    "loc": {
     "en": "on the branch",
-    "t": "えだ",
-    "tr": "eda",
-    "say": "e-da"
+    "t": "えだの うえ",
+    "tr": "eda no ue",
+    "say": "e-da-no u-e"
    }
   },
   {
@@ -2911,17 +2911,17 @@
   "tree": {
    "loc": {
     "en": "in the tree",
-    "t": "き",
-    "tr": "ki",
-    "say": "ki"
+    "t": "きの うえ",
+    "tr": "ki no ue",
+    "say": "ki-no u-e"
    }
   },
   "leaf": {
    "loc": {
     "en": "on the leaf",
-    "t": "はっぱ",
-    "tr": "happa",
-    "say": "ha-p-pa"
+    "t": "はっぱの うえ",
+    "tr": "happa no ue",
+    "say": "ha-p-pa-no u-e"
    }
   },
   "forest": {
@@ -2967,9 +2967,9 @@
   "rock": {
    "loc": {
     "en": "on the rock",
-    "t": "いわ",
-    "tr": "iwa",
-    "say": "i-wa"
+    "t": "いわの うえ",
+    "tr": "iwa no ue",
+    "say": "i-wa-no u-e"
    }
   },
   "sky": {
@@ -5720,9 +5720,9 @@
     },
     {
      "en": "The koala mother with her joey sleeps in the gum tree.",
-     "t": "あかちゃんを おんぶした おかあさんコアラは ユーカリの きで ねむるよ。",
-     "tr": "Akachan o onbu shita okāsan koara wa yūkari no ki de nemuru yo.",
-     "say": "a-ka-cha-n-o o-n-bu-shi-ta o-ka-a-sa-n ko-a-ra-wa yu-u-ka-ri-no ki-de ne-mu-ru-yo.",
+     "t": "あかちゃんを おんぶした おかあさんコアラは ユーカリの きの うえで ねむるよ。",
+     "tr": "Akachan o onbu shita okāsan koara wa yūkari no ki no ue de nemuru yo.",
+     "say": "a-ka-cha-n-o o-n-bu-shi-ta o-ka-a-sa-n ko-a-ra-wa yu-u-ka-ri-no ki-no u-e-de ne-mu-ru-yo.",
      "picture": "animal:koala-joey:5",
      "words": [
       "mother",
@@ -6231,10 +6231,10 @@
     {
      "who": "response",
      "en": "In the gum tree, fast asleep!",
-     "t": "ユーカリの きで すやすや、すやすや！",
-     "tr": "Yūkari no ki de suyasuya, suyasuya!",
-     "say": "yu-u-ka-ri-no ki-de su-ya-su-ya, su-ya-su-ya!",
-     "gloss": "In the gum tree, sound asleep, sound asleep!"
+     "t": "ユーカリの きの うえで すやすや、すやすや！",
+     "tr": "Yūkari no ki no ue de suyasuya, suyasuya!",
+     "say": "yu-u-ka-ri-no ki-no u-e-de su-ya-su-ya, su-ya-su-ya!",
+     "gloss": "Up in the gum tree, sound asleep, sound asleep!"
     },
     {
      "who": "call",

@@ -50,7 +50,7 @@
   "chant": [
     { "t": "واحِد، اتنين، تلاتة، يَلّا نِنُطّ تاني!", "tr": "Waahid, itneen, talaata, yalla ninutt taani!", "en": "One, two, three, jump again!", "say": "WAA-hid, it-NEEN, ta-LAA-ta, YAL-la ni-NUTT TAA-ni", "sure": true },
     { "t": "أربعة، خمسة، ستّة، الضُّفدَعة بِتنُطّ.", "tr": "Arba'a, khamsa, sitta, id-dofda'a bitnutt.", "en": "Four, five, six, the frog hops.", "say": "AR-ba-'a, KHAM-sa, SIT-ta, id-DOF-da-'a bit-NUTT", "sure": true },
-    { "t": "سبعة، تمانية، تسعة، الشَّمس طِلعِت!", "tr": "Sab'a, tamanya, tis'a, ish-shams til'it!", "en": "Seven, eight, nine, the sun is here.", "say": "SAB-'a, ta-MAN-ya, TIS-'a, ish-SHAMS TI-li-'it", "sure": true },
+    { "t": "سبعة، تمانية، تسعة، الشَّمس طِلعِت!", "tr": "Sab'a, tamanya, tis'a, ish-shams til'it!", "en": "Seven, eight, nine, the sun is here.", "say": "SAB-'a, ta-MAN-ya, TIS-'a, ish-SHAMS TIL-'it", "sure": true },
     { "t": "عشرة! مع السّلامة، أشوفكُم قُرَيِّب!", "tr": "'Ashara! Ma'a s-salaama, ashuufkum 'urayyib!", "en": "Ten! Goodbye, see you soon!", "say": "'A-sha-ra! MA-'a s-sa-LAA-ma, a-SHUUF-kum 'u-RAY-yib", "sure": true }
   ],
   "noAction": [],
@@ -63,7 +63,7 @@
         { "t": "المَطَر نازِل.", "tr": "Il-matar naazil.", "en": "It is raining.", "say": "il-MA-tar NAA-zil", "picture": "wx:rain", "words": ["w:rain"], "sure": true },
         { "t": "الضُّفدَعة معاها شَمسية من ورقة شجر.", "tr": "Id-dofda'a ma'aaha shamsiyya min wara'it shagar.", "en": "The frog has a leaf umbrella.", "say": "id-DOF-da-'a ma-'AA-ha sham-SIY-ya min WA-ra-'it SHA-gar", "picture": "animal:glass-manduriacu:7", "words": ["w:leafumbrella"], "sure": false },
         { "t": "الضُّفدَعة بِتنُطّ. واحِد، اتنين، تلاتة!", "tr": "Id-dofda'a bitnutt. Waahid, itneen, talaata!", "en": "The frog hops. One, two, three!", "say": "id-DOF-da-'a bit-NUTT. WAA-hid, it-NEEN, ta-LAA-ta", "picture": "animal:glass-manduriacu:1", "words": ["w:hops", "w:one", "w:two", "w:three"], "sure": true },
-        { "t": "الشَّمس طِلعِت! وكمان قوس قُزَح!", "tr": "Ish-shams til'it! Wi-kamaan 'oos 'uzah!", "en": "The sun is out! And a rainbow too!", "say": "ish-SHAMS TI-li-'it! wi-ka-MAAN 'OOS 'U-zah", "picture": "wx:rainbow", "words": ["w:sun", "w:rainbow"], "sure": true },
+        { "t": "الشَّمس طِلعِت! وكمان قوس قُزَح!", "tr": "Ish-shams til'it! Wi-kamaan 'oos 'uzah!", "en": "The sun is out! And a rainbow too!", "say": "ish-SHAMS TIL-'it! wi-ka-MAAN 'OOS 'U-zah", "picture": "wx:rainbow", "words": ["w:sun", "w:rainbow"], "sure": true },
         { "t": "مع السّلامة يا ضُفدَعة! أشوفِك بعدين!", "tr": "Ma'a s-salaama ya dofda'a! Ashuufik ba'deen!", "en": "Goodbye, frog! See you later!", "say": "MA-'a s-sa-LAA-ma ya DOF-da-'a! a-SHUU-fik ba'-DEEN", "picture": "animal:glass-manduriacu", "words": ["w:bye", "w:seeyou"], "sure": true }
       ]
     },
@@ -73,7 +73,7 @@
       "pages": [
         { "t": "الليل جِه. القَمَر في السّما.", "tr": "Il-leel gih. Il-'amar fi s-sama.", "en": "Night has come. The moon is in the sky.", "say": "il-LEEL GIH. il-'A-mar fis-SA-ma", "picture": "wx:moon", "words": ["w:moon", "w:sky"], "sure": true },
         { "t": "بُصّوا على النّجوم! واحِد، اتنين، تلاتة!", "tr": "Bussu 'ala n-nugoom! Waahid, itneen, talaata!", "en": "Look at the stars! One, two, three!", "say": "BUS-su 'a-lan-nu-GOOM! WAA-hid, it-NEEN, ta-LAA-ta", "picture": "wx:star", "words": ["w:star", "w:one", "w:two", "w:three"], "sure": true },
-        { "t": "الكوالا قاعدة على الشَّجَرة.", "tr": "Il-kowaala 'a'da 'ala sh-shagara.", "en": "The koala is sitting in the tree.", "say": "il-ko-WAA-la 'A'-da 'a-lash-SHA-ga-ra", "picture": "animal:koala-nsw", "words": ["w:tree"], "sure": false },
+        { "t": "الكوالا قاعدة على الشَّجَرة.", "tr": "Il-kowaala 'a'da 'ala sh-shagara.", "en": "The koala is sitting in the tree.", "say": "il-ko-WAA-la 'A'-da 'a-lash-sha-GA-ra", "picture": "animal:koala-nsw", "words": ["w:tree"], "sure": false },
         { "t": "الكوالا نايمة.", "tr": "Il-kowaala nayma.", "en": "The koala is sleeping.", "say": "il-ko-WAA-la NAY-ma", "picture": "animal:koala-nsw:5", "words": ["w:sleeps"], "sure": false },
         { "t": "تِصبَحي على خير يا كوالا! أشوفِك بُكرة!", "tr": "Tisbahi 'ala kheer ya kowaala! Ashuufik bukra!", "en": "Good night, koala! See you tomorrow!", "say": "tis-BA-hi 'a-la KHEER ya ko-WAA-la! a-SHUU-fik BUK-ra", "picture": "animal:koala-nsw:9", "words": ["w:goodnight"], "sure": false }
       ]

@@ -2277,13 +2277,13 @@
    "id": "stargazes",
    "group": "play",
    "en": "looks at the stars",
-   "t": "schaut zu den Sternen",
-   "say": "SHAUT tsoo dayn SHTER-nen",
+   "t": "schaut die Sterne an",
+   "say": "SHAUT dee SHTER-ne AN",
    "icon": "wx:star",
    "inf": {
     "en": "look at the stars",
-    "t": "zu den Sternen schauen",
-    "say": "tsoo dayn SHTER-nen SHAU-en"
+    "t": "die Sterne anschauen",
+    "say": "dee SHTER-ne AN-shau-en"
    }
   },
   {
@@ -3359,7 +3359,7 @@
    "g": "f",
    "obj": {
     "t": "die Koala-Mama mit ihrem Jungen",
-    "say": "dee ko-AH-la-ma-MAH mit EE-rem YUNG-en"
+    "say": "dee ko-AH-la-MA-ma mit EE-rem YUNG-en"
    }
   },
   "panda-giant": {
@@ -3383,7 +3383,7 @@
    "g": "m",
    "obj": {
     "t": "den Roten Panda aus dem Himalaya",
-    "say": "dayn ROH-ten PAN-da aus dem hi-MAH-la-ya"
+    "say": "dayn ROH-ten PAN-da aus daym hi-MAH-la-ya"
    }
   },
   "panda-chinese-red": {
@@ -3631,7 +3631,15 @@
     }
    },
    "fill": "any",
-   "trap": "Object case. ru: accusative in 'obj' where it differs ('луну', 'радугу', 'звезду'). he: 'את' in the pattern. Others: the card form works."
+   "trap": "Object case. ru: accusative in 'obj' where it differs ('луну', 'радугу', 'звезду'). he: 'את' in the pattern. Others: the card form works.",
+   "not": [
+    "thunder",
+    "air",
+    "weather",
+    "heat",
+    "coldness",
+    "wind"
+   ]
   },
   {
    "id": "todayweather",
@@ -6042,7 +6050,7 @@
     {
      "en": "The koala mother with her joey is here.",
      "t": "Die Koala-Mama mit ihrem Jungen ist hier.",
-     "say": "dee ko-AH-la-ma-MAH mit EE-rem YUNG-en ist HEER",
+     "say": "dee ko-AH-la-MA-ma mit EE-rem YUNG-en ist HEER",
      "picture": "animal:koala-joey",
      "words": [
       "mother",
@@ -6053,7 +6061,7 @@
     {
      "en": "The koala mother with her joey climbs.",
      "t": "Die Koala-Mama mit ihrem Jungen klettert.",
-     "say": "dee ko-AH-la-ma-MAH mit EE-rem YUNG-en KLET-tert",
+     "say": "dee ko-AH-la-MA-ma mit EE-rem YUNG-en KLET-tert",
      "picture": "animal:koala-joey:1",
      "words": [
       "mother",
@@ -6064,7 +6072,7 @@
     {
      "en": "The koala mother with her joey sleeps in the gum tree.",
      "t": "Die Koala-Mama mit ihrem Jungen schläft im Eukalyptusbaum.",
-     "say": "dee ko-AH-la-ma-MAH mit EE-rem YUNG-en SHLEFT im oy-ka-LÜP-tus-baum",
+     "say": "dee ko-AH-la-MA-ma mit EE-rem YUNG-en SHLEFT im oy-ka-LÜP-tus-baum",
      "picture": "animal:koala-joey:5",
      "words": [
       "mother",

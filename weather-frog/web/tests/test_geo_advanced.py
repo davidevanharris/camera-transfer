@@ -229,7 +229,8 @@ MOUNT = r"""
   const country = await (await fetch(u('data/geo/countries/pa.json'))).json();
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const until = async (fn, ms = 6000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { const v = fn(); if (v) return v; await wait(40); } return fn(); };
-  const advAsked = () => performance.getEntriesByType('resource').filter((e) => /advanced(-template)?\.json/.test(e.name)).length;
+  // Counted by the test's own request listener: the harness's fixed clock fakes window.performance, whose entry lists are then always empty.
+  const advAsked = () => window.__wfAdvAsked();
   const host = document.createElement('div');
   host.style.cssText = 'position:fixed;left:0;top:0;width:390px;height:100vh;overflow:auto;z-index:9999;background:#fff';
   document.body.appendChild(host);
@@ -243,13 +244,13 @@ MOUNT = r"""
     out.young.push({ pick, text: host.innerText.trim(), active: window.__wfGeoAdv().active });
     stop();
   }
-  out.askedBefore = advAsked();
+  out.askedBefore = await advAsked();
   St.setPick({ kind: 'older', value: null });
   A.advChoose(5);
   const stop = A.mountAdvanced(host, ctx);
   await until(() => host.querySelector('.ga-card'));
   out.state5 = window.__wfGeoAdv();
-  out.askedAfter = advAsked();
+  out.askedAfter = await advAsked();
   out.text5 = host.innerText;
   out.closed = [...host.querySelectorAll('.ga-head')].every((b) => b.getAttribute('aria-expanded') === 'false');
   out.inputs = host.querySelectorAll('input[type=text], textarea').length;
@@ -289,8 +290,11 @@ MOUNT = r"""
 @test
 def geo_adv_panel_only_when_chosen_and_no_counts(browser, base):
     s = _session(browser, base, libs=())
+    asked = []
+    s.ctx.on("request", lambda req: re.search(r"advanced(-template)?\.json", req.url) and asked.append(req.url))
     try:
         p = s.open()
+        p.expose_function("__wfAdvAsked", lambda: len(asked))
         r = p.evaluate("async () => {" + MOUNT + "}")
         for y in r["young"]:
             assert y["text"] == "" and y["active"] is False, f"advanced UI shown for {y['pick']}: {y['text'][:80]}"

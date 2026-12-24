@@ -39,12 +39,12 @@
     { "id": "aa", "letters": "ా", "like": "a long aa as in father: the tick on the right of the letter turns ka (క) into kaa (కా)", "words": ["w:rain", "w:wind", "w:moon"] },
     { "id": "iee", "letters": "ి ీ", "like": "i as in sit (a small curl on top), and the same curl with a tail (ీ) for a long ee as in see", "words": ["w:wind", "w:blue", "w:island"] },
     { "id": "uoo", "letters": "ు ూ", "like": "u as in put (one hook on the right), and two hooks (ూ) for a long oo as in moon. Many Telugu words end in u", "words": ["w:three", "w:sun", "w:snow"] },
-    { "id": "eo", "letters": "ె ే ొ ో", "like": "e as in bed and o as in hot, short or long: a little hook on top for e, a hook and a tail on the right for o", "words": ["w:heat", "w:mountain", "w:tail", "w:ears"] },
+    { "id": "eo", "letters": "ె ే ొ ో", "like": "e as in bed and o as in go, short or long: a little hook on top for e, a hook and a tail on the right for o", "words": ["w:heat", "w:mountain", "w:tail", "w:ears"] },
     { "id": "anusvara", "letters": "ం", "like": "a small circle after a letter: an m or n sound, like the n in tent; at the end of a word it is m", "words": ["w:blue", "w:snow", "w:sea", "w:mountain"] },
     { "id": "doubled", "letters": "క్క ట్ట ప్ప వ్వ", "like": "a doubled letter: the second one is written small underneath, and the sound is held a little longer, like the k k in bookcase", "words": ["w:nose", "w:tree", "w:flower"] },
     { "id": "retroflex", "letters": "ట డ ణ ళ", "like": "t, d, n and l said with the tip of the tongue curled back to the roof of the mouth. త ద న ల are the same sounds with the tongue touching the top teeth", "words": ["w:tree", "w:mountain", "w:eyes", "w:legs"] },
     { "id": "breathy", "letters": "ఖ ఘ ధ భ", "like": "k, g, d and b with a puff of breath after them (written kh, gh, dh, bh): never the th in English 'the'", "words": ["w:cloud", "w:thanks", "w:brown", "w:goodmorning"] },
-    { "id": "sh", "letters": "శ ష", "like": "sh as in ship; the two letters sound almost the same", "words": ["w:sky", "w:goodmorning", "w:beak"] }
+    { "id": "sh", "letters": "శ ష", "like": "sh as in ship; the two letters sound almost the same", "words": ["w:sky", "w:goodmorning", "w:goodnight"] }
   ],
   "chant": [
     { "t": "ఒకటి, రెండు, మూడు, మళ్లీ గెంతు!", "tr": "Okati, rendu, moodu, mallee gentu!", "en": "One, two, three, jump again!", "say": "O-ka-ti, REN-du, MOO-du, MAL-lee GEN-tu" },

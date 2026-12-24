@@ -79,7 +79,7 @@ export function mountReference(host, ctx, { levels = [], framework = null, loadL
     const back = h("button", { type: "button", class: "lpa-soft", onclick: () => { view.hidden = true; list.hidden = false; search.hidden = false; draw(); const b = list.querySelector(`[data-lpa-ref="${r.id}"]`); focus(b || search); } }, "Back to the list");
     view.appendChild(back);
     if (entry) view.appendChild(pointView(ctx, entry, { onPractise, plan: r.plan }));
-    else view.append(h("h4", { class: "lpa-h4", text: (r.plan && r.plan.en) || r.id }), r.plan && r.plan.note ? h("p", { text: r.plan.note }) : null, h("p", { class: "lpa-small", text: "This level is not ready yet, so only the plan is shown." }));
+    else view.append(h("h4", { class: "lpa-h4", text: (r.plan && r.plan.en) || r.id }), r.plan && r.plan.note ? h("p", { text: r.plan.note }) : "", h("p", { class: "lpa-small", text: "This level is not ready yet, so only the plan is shown." }));
     list.hidden = true; search.hidden = true;
     focus(view.querySelector("h4"));
   }

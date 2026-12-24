@@ -119,7 +119,7 @@
    "id": "bignumbers",
    "en": "Numbers 11 to 20 and tens",
    "t": "Number from 11 go 100",
-   "say": "NOM-bah from11 goh100",
+   "say": "NOM-bah from i-LEV-en goh WON HON-dred",
    "form": "Counting form, as said when counting aloud.",
    "sure": false
   },
@@ -581,7 +581,7 @@
    "group": "calendar",
    "en": "Thursday",
    "t": "Thursday",
-   "say": "TOOS-day",
+   "say": "TOS-day",
    "icon": null,
    "sure": true
   },
@@ -3695,7 +3695,7 @@
   {
    "id": "needshome",
    "en": "{animal} needs a safe home.",
-   "t": "{animal} need house wey safe.",
+   "t": "{animal} need home wey safe.",
    "slots": {
     "animal": {
      "from": "animals",
@@ -5811,8 +5811,8 @@
    "unit": "u12-caring",
    "title": {
     "en": "A safe home",
-    "t": "House wey safe",
-    "say": "HOWS way SAYF",
+    "t": "Home wey safe",
+    "say": "HOHM way SAYF",
     "sure": false
    },
    "pages": [
@@ -5830,8 +5830,8 @@
     },
     {
      "en": "The Hawaiian crow needs a safe home.",
-     "t": "Di crow from Hawaii need house wey safe.",
-     "say": "dee KROH from hah-WAI-ee NEED HOWS way SAYF.",
+     "t": "Di crow from Hawaii need home wey safe.",
+     "say": "dee KROH from hah-WAI-ee NEED HOHM way SAYF.",
      "picture": "land:hawaii",
      "words": [
       "needs",
@@ -6243,7 +6243,7 @@
      "who": "response",
      "en": "Thursday, Friday, what shall we do?",
      "t": "Thursday, Friday, wetin we go do?",
-     "say": "TOOS-day, FRAI-day, WEH-tin wee goh DOO?",
+     "say": "TOS-day, FRAI-day, WEH-tin wee goh DOO?",
      "sure": false,
      "gloss": "Thursday, Friday, what shall we do?"
     },
@@ -6258,10 +6258,10 @@
     {
      "who": "response",
      "en": "Hello, hello, to every day!",
-     "t": "How far, how far, to every day!",
-     "say": "how FAH, how FAH, too EV-ree DAY!",
+     "t": "How far, how far, enjoy your day!",
+     "say": "how FAH, how FAH, en-JOY yoh DAY!",
      "sure": false,
-     "gloss": "Hello, hello, to every day!"
+     "gloss": "Hello, hello, enjoy your day!"
     }
    ]
   },
@@ -6270,8 +6270,8 @@
    "unit": "u12-caring",
    "title": {
     "en": "A safe green home",
-    "t": "House wey safe and green",
-    "say": "HOWS way SAYF and GREEN",
+    "t": "Home wey safe and green",
+    "say": "HOHM way SAYF and GREEN",
     "sure": false
    },
    "words": [
@@ -6296,8 +6296,8 @@
     {
      "who": "response",
      "en": "A safe green home for all we see!",
-     "t": "Safe green house for all wey we see!",
-     "say": "SAYF GREEN HOWS foh AWL way wee SEE!",
+     "t": "Safe green home for all wey we see!",
+     "say": "SAYF GREEN HOHM foh AWL way wee SEE!",
      "sure": false,
      "gloss": "A safe green home for all that we see!"
     },
@@ -6312,8 +6312,8 @@
     {
      "who": "response",
      "en": "A safe home is what we need!",
-     "t": "House wey safe na wetin we need!",
-     "say": "HOWS way SAYF nah WEH-tin wee NEED!",
+     "t": "Home wey safe na wetin we need!",
+     "say": "HOHM way SAYF nah WEH-tin wee NEED!",
      "sure": false,
      "gloss": "A safe home is what we need!"
     }
@@ -6746,8 +6746,8 @@
    },
    "a": {
     "en": "A safe home.",
-    "t": "House wey safe.",
-    "say": "HOWS way SAYF.",
+    "t": "Home wey safe.",
+    "say": "HOHM way SAYF.",
     "sure": false
    }
   }

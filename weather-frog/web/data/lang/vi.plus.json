@@ -9,8 +9,8 @@
   ],
   "prompts": {
     "listen": { "t": "Lắng nghe nhé.", "en": "Listen.", "say": "lang ngeh nyeh" },
-    "yourTurn": { "t": "Đến lượt rồi đấy!", "en": "Your turn!", "say": "dayn lur-ut zoy day" },
-    "again": { "t": "Lần nữa nhé.", "en": "Again.", "say": "lun nur-uh nyeh" },
+    "yourTurn": { "t": "Đến lượt bạn rồi!", "en": "Your turn!", "say": "dayn lur-ut bahn zoy" },
+    "again": { "t": "Thêm lần nữa nhé.", "en": "Again.", "say": "taym lun nur-uh nyeh" },
     "slowly": { "t": "Chậm thôi nhé.", "en": "Slowly.", "say": "chum toy nyeh" },
     "whatIsIt": { "t": "Đây là gì?", "en": "What is it?", "say": "day lah zee" },
     "whereIs": { "t": "Đâu là {word}?", "en": "Where is {word}?" },
@@ -19,9 +19,9 @@
     "no": { "t": "Không phải.", "en": "No.", "say": "khohng figh" },
     "and": { "t": "và", "en": "and", "say": "vah" },
     "today": { "t": "hôm nay", "en": "today", "say": "hohm nigh" },
-    "howAreYou": { "t": "Bạn có khỏe không?", "en": "How are you?", "say": "ban kaw khweh khohng" },
-    "imFine": { "t": "Mình khỏe, cảm ơn bạn.", "en": "I'm fine, thank you.", "say": "meeng khweh, kahm ern ban" },
-    "whatsYourName": { "t": "Bạn tên là gì?", "en": "What is your name?", "say": "ban ten lah zee" },
+    "howAreYou": { "t": "Bạn có khỏe không?", "en": "How are you?", "say": "bahn kaw khweh khohng" },
+    "imFine": { "t": "Mình khỏe, cảm ơn bạn.", "en": "I'm fine, thank you.", "say": "ming khweh, kahm ern bahn" },
+    "whatsYourName": { "t": "Bạn tên là gì?", "en": "What is your name?", "say": "bahn ten lah zee" },
     "myNameIs": { "t": "Mình tên là {name}.", "en": "My name is {name}." }
   },
   "commands": [
@@ -63,7 +63,7 @@
         { "t": "Con ếch có một chiếc ô lá.", "en": "The frog has a leaf umbrella.", "say": "kawn ayk kaw moht chyek oh lah", "picture": "animal:glass-manduriacu:7", "words": ["w:leafumbrella"] },
         { "t": "Con ếch nhảy. Một, hai, ba!", "en": "The frog hops. One, two, three!", "say": "kawn ayk nyigh. moht, high, bah", "picture": "animal:glass-manduriacu:1", "words": ["w:hops", "w:one", "w:two", "w:three"] },
         { "t": "Mặt trời đây rồi! Có cả cầu vồng nữa!", "en": "Here is the sun! And the rainbow!", "say": "mat cher-ee day zoy! kaw kah koh vohng nur-uh", "picture": "wx:rainbow", "words": ["w:sun", "w:rainbow"] },
-        { "t": "Tạm biệt bạn ếch! Hẹn gặp lại nhé!", "en": "Goodbye, frog! See you later!", "say": "tahm byet ban ayk! hen gap ligh nyeh", "picture": "animal:glass-manduriacu", "words": ["w:bye", "w:seeyou"] }
+        { "t": "Tạm biệt bạn ếch! Hẹn gặp lại nhé!", "en": "Goodbye, frog! See you later!", "say": "tahm byet bahn ayk! hen gap ligh nyeh", "picture": "animal:glass-manduriacu", "words": ["w:bye", "w:seeyou"] }
       ]
     }
   ]

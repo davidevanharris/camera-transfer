@@ -3668,7 +3668,13 @@
    "tf": "मैं {thing} देख रही हूँ।",
    "trf": "Main {thing} dekh rahee hoon.",
    "fFor": "speaker",
-   "note": "hi: things need no 'को', so the card form works. 'देख रहा हूँ' agrees with the speaker (a girl says 'देख रही हूँ'). 'मुझे ... दिख रहा है' is not used here because it would have to agree with each thing's gender and number."
+   "not": [
+    "thunder",
+    "heat",
+    "coldness",
+    "air"
+   ],
+   "note": "hi: things need no 'को', so the card form works. Thunder (बादलों की गड़गड़ाहट, a rumbling sound), heat, cold and air cannot be seen, so 'मैं ... देख रहा हूँ' is not said with them. 'देख रहा हूँ' agrees with the speaker (a girl says 'देख रही हूँ'). 'मुझे ... दिख रहा है' is not used here because it would have to agree with each thing's gender and number."
   },
   {
    "id": "todayweather",
@@ -3844,7 +3850,11 @@
    },
    "fill": "any",
    "trap": "Takes the dictionary form ('inf'). he: 'אני יכול' / 'אני יכולה' in 't' / 'f'. ru: 'Я умею {inf}'. bzj: 'Ah kyan {verb}'.",
-   "note": "hi: 'मुझे ... आता है' ('I know how to ...') takes the dictionary form (-ना) and is the same for boys and girls. 'सकना' would need the bare stem, which the file does not store."
+   "not": [
+    "grows",
+    "protects"
+   ],
+   "note": "hi: 'मुझे ... आता है' ('I know how to ...') takes the dictionary form (-ना) and is the same for boys and girls. 'सकना' would need the bare stem, which the file does not store. बढ़ना (grow) and बचाना (protect, save) make no sense here without an object, so they are left out."
   },
   {
    "id": "lets",
@@ -3863,7 +3873,11 @@
    },
    "fill": "any",
    "trap": "Build it so it takes the dictionary form: es '¡Vamos a {inf}!', pt 'Vamos {inf}!', fr 'On va {inf} !', it 'Andiamo a {inf}!', ru 'Давай {inf}!', he 'בואו {inf}!' (the infinitive already begins with ל), bzj 'Mek wi {verb}!'. Do not use a we-form of each verb.",
-   "note": "hi: 'चलो, ... शुरू करते हैं!' ('Come on, let's start ...') takes the dictionary form. The usual 'चलो, खेलते हैं!' needs a we-form of each verb, so it is used only in the written stories."
+   "not": [
+    "grows",
+    "protects"
+   ],
+   "note": "hi: 'चलो, ... शुरू करते हैं!' ('Come on, let's start ...') takes the dictionary form. The usual 'चलो, खेलते हैं!' needs a we-form of each verb, so it is used only in the written stories. बढ़ना (grow) and बचाना (protect, save) make no sense here without an object, so they are left out."
   },
   {
    "id": "animalcan",
@@ -4119,7 +4133,11 @@
    },
    "fill": "any",
    "trap": "Only ever with a verb in the dictionary form, never a noun (es 'Me gusta {inf}' stays singular; with nouns it would need gusta / gustan). pt: 'Eu gosto de {inf}'. he: 'אוהב' / 'אוהבת' in 't' / 'f'.",
-   "note": "hi: the dictionary form (-ना) counts as masculine, so 'अच्छा लगता है' never changes, for boys or girls."
+   "not": [
+    "grows",
+    "protects"
+   ],
+   "note": "hi: the dictionary form (-ना) counts as masculine, so 'अच्छा लगता है' never changes, for boys or girls. बढ़ना (grow) and बचाना (protect, save) make no sense here without an object, so they are left out."
   },
   {
    "id": "lovefamily",
@@ -6131,7 +6149,7 @@
     {
      "en": "The Queensland koala eats gum leaves.",
      "t": "क्वींसलैंड का कोआला यूकेलिप्टस के पत्ते खाता है।",
-     "tr": "Kweenslaind kaa koaalaa yookeliptas ke patte khaataa hai.",
+     "tr": "Kweensland kaa koaalaa yookeliptas ke patte khaataa hai.",
      "say": "kweens-LAIND kaa ko-AA-laa yoo-ke-LIP-tas ke PAT-te KHAA-taa hai",
      "picture": "animal:koala-qld:3",
      "words": [
@@ -7201,7 +7219,7 @@
    "q": {
     "en": "Where does the Queensland koala live?",
     "t": "क्वींसलैंड का कोआला कहाँ रहता है?",
-    "tr": "Kweenslaind kaa koaalaa kahaan rahtaa hai?",
+    "tr": "Kweensland kaa koaalaa kahaan rahtaa hai?",
     "say": "kweens-LAIND kaa ko-AA-laa ka-HAAN RAH-taa hai"
    },
    "a": {

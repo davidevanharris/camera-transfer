@@ -4,8 +4,8 @@
   "praise": [
     { "t": "দারুণ!", "tr": "Darun!", "en": "Great!", "say": "DA-run" },
     { "t": "খুব ভালো!", "tr": "Khub bhalo!", "en": "Well done!", "say": "KHUB BHA-lo" },
-    { "t": "তুমি মন দিয়ে শুনেছ!", "tr": "Tumi mon diye shunechho!", "en": "You listened carefully!", "say": "TU-mi MON DI-ye SHU-nech-chho" },
-    { "t": "ভালো চেষ্টা করেছ!", "tr": "Bhalo cheshta korechho!", "en": "Good try!", "say": "BHA-lo CHESH-ta KO-rech-chho" }
+    { "t": "তুমি মন দিয়ে শুনেছ!", "tr": "Tumi mon diye shunechho!", "en": "You listened carefully!", "say": "TU-mi MON DI-ye SHU-ne-chho" },
+    { "t": "ভালো চেষ্টা করেছ!", "tr": "Bhalo cheshta korechho!", "en": "Good try!", "say": "BHA-lo CHESH-ta KO-re-chho" }
   ],
   "prompts": {
     "listen": { "t": "শোনো।", "tr": "Shono.", "en": "Listen.", "say": "SHO-no" },

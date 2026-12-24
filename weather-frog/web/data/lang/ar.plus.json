@@ -36,7 +36,7 @@
   ],
   "sounds": [
     { "id": "ayn", "letters": "ع", "like": "a squeezed sound from deep in the throat, like the start of a gulp; it has no English letter (written ')", "words": ["w:eyes", "w:ten", "w:storm"] },
-    { "id": "haa", "letters": "ح", "like": "a strong, breathy h pushed from the throat, like breathing on cold glass to fog it up (written h)", "words": ["w:red", "w:heat", "w:rainbow"] },
+    { "id": "haa", "letters": "ح", "like": "a strong, breathy h pushed from the throat, like breathing on cold glass to fog it up (written h)", "words": ["w:red", "w:heat", "w:sea"] },
     { "id": "khaa", "letters": "خ", "like": "ch in Scottish loch: a scratchy sound at the back of the mouth (written kh)", "words": ["w:green", "w:five", "w:rock"] },
     { "id": "ghayn", "letters": "غ", "like": "a soft gargle at the back of the mouth, like the French r (written gh)", "words": ["w:cloud", "w:forest"] },
     { "id": "qaf", "letters": "ق", "like": "a k made further back, deep in the throat, where you swallow (written q)", "words": ["w:moon", "w:hops", "w:beak"] },

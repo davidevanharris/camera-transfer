@@ -1682,12 +1682,12 @@
    "en": "the koala",
    "t": "कोआला",
    "tr": "koaalaa",
-   "say": "KO-aa-laa",
+   "say": "ko-AA-laa",
    "icon": "animal:koala-qld",
    "obj": {
     "t": "कोआला",
     "tr": "koaalaa",
-    "say": "KO-aa-laa"
+    "say": "ko-AA-laa"
    }
   },
   {
@@ -1822,12 +1822,12 @@
    "en": "the guinea pig",
    "t": "गिनी पिग",
    "tr": "ginee pig",
-   "say": "gi-NEE PIG",
+   "say": "GI-nee PIG",
    "icon": "animal:capy-guineapig",
    "obj": {
     "t": "गिनी पिग",
     "tr": "ginee pig",
-    "say": "gi-NEE PIG"
+    "say": "GI-nee PIG"
    }
   },
   {
@@ -1836,12 +1836,12 @@
    "en": "the joey",
    "t": "कोआलाचे पिल्लू",
    "tr": "koaalaache pilloo",
-   "say": "KO-aa-laa-che PIL-loo",
+   "say": "ko-AA-laa-che PIL-loo",
    "icon": "animal:koala-joey:1",
    "obj": {
     "t": "कोआलाचे पिल्लू",
     "tr": "koaalaache pilloo",
-    "say": "KO-aa-laa-che PIL-loo"
+    "say": "ko-AA-laa-che PIL-loo"
    }
   },
   {
@@ -2412,14 +2412,14 @@
    "group": "play",
    "en": "rides a bike",
    "t": "सायकल चालवत आहे",
-   "tr": "saayakal chaalavat aahe",
-   "say": "SAA-ya-kal CHAA-la-vat AA-he",
+   "tr": "saaykal chaalvat aahe",
+   "say": "SAAY-kal CHAAL-vat AA-he",
    "icon": null,
    "inf": {
     "en": "ride a bike",
     "t": "सायकल चालवायला",
-    "tr": "saayakal chaalavaayalaa",
-    "say": "SAA-ya-kal CHAA-la-vaa-ya-laa"
+    "tr": "saaykal chaalvaayalaa",
+    "say": "SAAY-kal CHAAL-vaa-ya-laa"
    }
   },
   {
@@ -2427,14 +2427,14 @@
    "group": "play",
    "en": "flies a kite",
    "t": "पतंग उडवत आहे",
-   "tr": "patang udavat aahe",
-   "say": "PA-tang U-da-vat AA-he",
+   "tr": "patang udvat aahe",
+   "say": "PA-tang UD-vat AA-he",
    "icon": "wx:wind",
    "inf": {
     "en": "fly a kite",
     "t": "पतंग उडवायला",
-    "tr": "patang udavaayalaa",
-    "say": "PA-tang u-da-VAA-ya-laa"
+    "tr": "patang udvaayalaa",
+    "say": "PA-tang UD-vaa-ya-laa"
    }
   },
   {
@@ -3964,7 +3964,15 @@
    },
    "fill": "any",
    "trap": "Object case. ru: accusative in 'obj' where it differs ('луну', 'радугу', 'звезду'). he: 'את' in the pattern. Others: the card form works.",
-   "note": "mr: as in 'isee'."
+   "note": "mr: as in 'isee'. The thing seen is the subject, so a plural noun needs 'दिसत आहेत': अंडी (eggs) is left out. 'दिसणे' is only for what the eyes see, so heat, cold, air, thunder and weather (उकाडा, थंडी, हवा, गडगडाट, हवामान) are left out too.",
+   "not": [
+    "eggs",
+    "heat",
+    "coldness",
+    "air",
+    "thunder",
+    "weather"
+   ]
   },
   {
    "id": "todayweather",
@@ -4041,7 +4049,7 @@
    "id": "whatcolour",
    "en": "What colour is it? {colour}.",
    "t": "हा कोणता रंग आहे? {colour}.",
-   "tr": "Haa konataa rang aahe? {colour}.",
+   "tr": "Haa kontaa rang aahe? {colour}.",
    "slots": {
     "colour": {
      "groups": [
@@ -4131,9 +4139,10 @@
    "trap": "Takes the dictionary form ('inf'). he: 'אני יכול' / 'אני יכולה' in 't' / 'f'. ru: 'Я умею {inf}'. bzj: 'Ah kyan {verb}'.",
    "not": [
     "grows",
-    "sleeps"
+    "sleeps",
+    "protects"
    ],
-   "note": "mr: 'मला पोहायला येते' (I know how to swim) is how children say 'I can ...'. It takes the -आयला form stored as 'inf' and never changes with the speaker. 'grows' and 'sleeps' make no sense as a skill."
+   "note": "mr: 'मला पोहायला येते' (I know how to swim) is how children say 'I can ...'. It takes the -आयला form stored as 'inf' and never changes with the speaker. 'grows' and 'sleeps' make no sense as a skill; 'protects' (जपायला) needs an object in Marathi and sounds unfinished alone."
   },
   {
    "id": "lets",
@@ -4153,9 +4162,10 @@
    "fill": "any",
    "trap": "Build it so it takes the dictionary form: es '¡Vamos a {inf}!', pt 'Vamos {inf}!', fr 'On va {inf} !', it 'Andiamo a {inf}!', ru 'Давай {inf}!', he 'בואו {inf}!' (the infinitive already begins with ל), bzj 'Mek wi {verb}!'. Do not use a we-form of each verb.",
    "not": [
-    "grows"
+    "grows",
+    "protects"
    ],
-   "note": "mr: 'चला, खेळायला जाऊया!' (come on, let's go and play!) takes the -आयला form, so no we-form of each verb is needed."
+   "note": "mr: 'चला, खेळायला जाऊया!' (come on, let's go and play!) takes the -आयला form, so no we-form of each verb is needed. 'protects' (जपायला) needs an object in Marathi and sounds unfinished alone."
   },
   {
    "id": "animalcan",
@@ -4409,9 +4419,10 @@
    "fill": "any",
    "trap": "Only ever with a verb in the dictionary form, never a noun (es 'Me gusta {inf}' stays singular; with nouns it would need gusta / gustan). pt: 'Eu gosto de {inf}'. he: 'אוהב' / 'אוהבת' in 't' / 'f'.",
    "not": [
-    "grows"
+    "grows",
+    "protects"
    ],
-   "note": "mr: 'मला खेळायला आवडते' takes the -आयला form and does not change with the speaker."
+   "note": "mr: 'मला खेळायला आवडते' takes the -आयला form and does not change with the speaker. 'protects' (जपायला) needs an object in Marathi and sounds unfinished alone."
   },
   {
    "id": "lovefamily",
@@ -5847,7 +5858,7 @@
      "en": "The variable harlequin frog is here.",
      "t": "विविधरंगी हार्लेक्विन बेडूक इथे आहे.",
      "tr": "Vividhrangee haarlekvin bedook ithe aahe.",
-     "say": "vi-VIDH-ran-gee HAAR-lek-vin BE-dook I-the AA-he.",
+     "say": "VI-vidh-ran-gee HAAR-lek-vin BE-dook I-the AA-he.",
      "picture": "animal:harlequin",
      "words": [
       "here"
@@ -5857,7 +5868,7 @@
      "en": "The Panamanian golden frog and the variable harlequin frog.",
      "t": "पनामाचा सोनेरी बेडूक आणि विविधरंगी हार्लेक्विन बेडूक.",
      "tr": "Panaamaachaa soneree bedook aani vividhrangee haarlekvin bedook.",
-     "say": "pa-NAA-maa-chaa SO-ne-ree BE-dook AA-ni vi-VIDH-ran-gee HAAR-lek-vin BE-dook.",
+     "say": "pa-NAA-maa-chaa SO-ne-ree BE-dook AA-ni VI-vidh-ran-gee HAAR-lek-vin BE-dook.",
      "picture": "land:panama",
      "words": [
       "and"
@@ -5926,7 +5937,7 @@
      "en": "The Manduriacu glass frog is here.",
      "t": "मंडुरियाकूचा काचबेडूक इथे आहे.",
      "tr": "Manduriyaakoochaa kaachbedook ithe aahe.",
-     "say": "MAN-du-ri-yaa-koo-chaa KAACH-be-dook I-the AA-he.",
+     "say": "man-du-ri-YAA-koo-chaa KAACH-be-dook I-the AA-he.",
      "picture": "animal:glass-manduriacu",
      "words": [
       "here"
@@ -6043,8 +6054,8 @@
    "title": {
     "en": "What colour is it?",
     "t": "हा कोणता रंग आहे?",
-    "tr": "Haa konataa rang aahe?",
-    "say": "HAA KO-na-taa RANG AA-he?"
+    "tr": "Haa kontaa rang aahe?",
+    "say": "HAA KON-taa RANG AA-he?"
    },
    "pages": [
     {
@@ -6060,8 +6071,8 @@
     {
      "en": "What colour is it? Blue and orange.",
      "t": "हा कोणता रंग आहे? निळा आणि नारिंगी.",
-     "tr": "Haa konataa rang aahe? Nilaa aani naaringee.",
-     "say": "HAA KO-na-taa RANG AA-he? ni-LAA AA-ni NAA-rin-gee.",
+     "tr": "Haa kontaa rang aahe? Nilaa aani naaringee.",
+     "say": "HAA KON-taa RANG AA-he? ni-LAA AA-ni NAA-rin-gee.",
      "picture": "animal:bluesided:1",
      "words": [
       "blue",
@@ -6095,7 +6106,7 @@
      "en": "I see the Honduran white bat. How many? Three.",
      "t": "मला होंडुरासचे पांढरे वटवाघूळ दिसत आहे. किती? तीन.",
      "tr": "Malaa hondurasche paandhare vatvaaghool disat aahe. Kitee? Teen.",
-     "say": "ma-LAA HON-du-ras-che PAAN-dha-re VAT-vaa-ghool DI-sat AA-he. ki-TEE? TEEN.",
+     "say": "ma-LAA hon-DU-ras-che PAAN-dha-re VAT-vaa-ghool DI-sat AA-he. ki-TEE? TEEN.",
      "picture": "animal:bat-white:4",
      "words": [
       "howmany",
@@ -6316,7 +6327,7 @@
      "en": "Where is the New South Wales koala? The New South Wales koala is in the gum tree.",
      "t": "न्यू साउथ वेल्सचा कोआला कुठे आहे? न्यू साउथ वेल्सचा कोआला निलगिरीच्या झाडावर आहे.",
      "tr": "Nyoo sauth velschaa koaalaa kuthe aahe? Nyoo sauth velschaa koaalaa nilgireechyaa zaadaavar aahe.",
-     "say": "NYOO SAUTH VEL-schaa KO-aa-laa KU-the AA-he? NYOO SAUTH VEL-schaa KO-aa-laa NIL-gi-reech-yaa ZAA-daa-var AA-he.",
+     "say": "NYOO SAUTH VELS-chaa ko-AA-laa KU-the AA-he? NYOO SAUTH VELS-chaa ko-AA-laa NIL-gi-reech-yaa ZAA-daa-var AA-he.",
      "picture": "animal:koala-nsw",
      "words": [
       "where",
@@ -6337,7 +6348,7 @@
      "en": "Where is the Honduran white bat? The Honduran white bat is under the leaf tent.",
      "t": "होंडुरासचे पांढरे वटवाघूळ कुठे आहे? होंडुरासचे पांढरे वटवाघूळ पानांच्या तंबूखाली आहे.",
      "tr": "Hondurasche paandhare vatvaaghool kuthe aahe? Hondurasche paandhare vatvaaghool paanaanchyaa tambookhaalee aahe.",
-     "say": "HON-du-ras-che PAAN-dha-re VAT-vaa-ghool KU-the AA-he? HON-du-ras-che PAAN-dha-re VAT-vaa-ghool PAA-naan-chyaa TAM-boo-khaa-lee AA-he.",
+     "say": "hon-DU-ras-che PAAN-dha-re VAT-vaa-ghool KU-the AA-he? hon-DU-ras-che PAAN-dha-re VAT-vaa-ghool PAA-naan-chyaa TAM-boo-khaa-lee AA-he.",
      "picture": "animal:bat-white",
      "words": [
       "where",
@@ -6394,7 +6405,7 @@
      "en": "The Queensland koala eats gum leaves.",
      "t": "क्वीन्सलँडचा कोआला निलगिरीची पाने खात आहे.",
      "tr": "Kweenslandchaa koaalaa nilgireechee paane khaat aahe.",
-     "say": "KWEEN-slan-dchaa KO-aa-laa NIL-gi-ree-chee PAA-ne KHAAT AA-he.",
+     "say": "KWEENS-land-chaa ko-AA-laa NIL-gi-ree-chee PAA-ne KHAAT AA-he.",
      "picture": "animal:koala-qld:3",
      "words": [
       "eats",
@@ -6405,7 +6416,7 @@
      "en": "The Honduran white bat eats a fig.",
      "t": "होंडुरासचे पांढरे वटवाघूळ अंजीर खात आहे.",
      "tr": "Hondurasche paandhare vatvaaghool anjeer khaat aahe.",
-     "say": "HON-du-ras-che PAAN-dha-re VAT-vaa-ghool AN-jeer KHAAT AA-he.",
+     "say": "hon-DU-ras-che PAAN-dha-re VAT-vaa-ghool AN-jeer KHAAT AA-he.",
      "picture": "animal:bat-white:3",
      "words": [
       "eats",
@@ -6450,7 +6461,7 @@
      "en": "The Qinling panda is playful. The Qinling panda rolls.",
      "t": "चिनलिंगचा पांडा खेळकर आहे. चिनलिंगचा पांडा लोळत आहे.",
      "tr": "Chinlingchaa paandaa khelkar aahe. Chinlingchaa paandaa lolat aahe.",
-     "say": "CHIN-lin-gchaa PAAN-daa KHEL-kar AA-he. CHIN-lin-gchaa PAAN-daa LO-lat AA-he.",
+     "say": "CHIN-ling-chaa PAAN-daa KHEL-kar AA-he. CHIN-ling-chaa PAAN-daa LO-lat AA-he.",
      "picture": "animal:panda-qinling:4",
      "words": [
       "playful",
@@ -6492,7 +6503,7 @@
      "en": "The Victorian koala is asleep.",
      "t": "व्हिक्टोरियाचा कोआला गाढ झोपेत आहे.",
      "tr": "Viktoriyaachaa koaalaa gaadh zopet aahe.",
-     "say": "VIK-to-ri-yaa-chaa KO-aa-laa GAADH ZO-pet AA-he.",
+     "say": "vik-TO-ri-yaa-chaa ko-AA-laa GAADH ZO-pet AA-he.",
      "picture": "animal:koala-vic:5",
      "words": [
       "asleep"
@@ -6519,14 +6530,14 @@
     "en": "The koala family",
     "t": "कोआलाचे कुटुंब",
     "tr": "Koaalaache kutumb",
-    "say": "KO-aa-laa-che KU-tumb"
+    "say": "ko-AA-laa-che KU-tumb"
    },
    "pages": [
     {
      "en": "The koala mother with her joey is here.",
      "t": "पिल्लासोबतची कोआला आई इथे आहे.",
      "tr": "Pillaasobatchee koaalaa aaee ithe aahe.",
-     "say": "PIL-laa-so-bat-chee KO-aa-laa AA-ee I-the AA-he.",
+     "say": "PIL-laa-so-bat-chee ko-AA-laa AA-ee I-the AA-he.",
      "picture": "animal:koala-joey",
      "words": [
       "mother",
@@ -6538,7 +6549,7 @@
      "en": "The koala mother with her joey climbs.",
      "t": "पिल्लासोबतची कोआला आई चढत आहे.",
      "tr": "Pillaasobatchee koaalaa aaee chadhat aahe.",
-     "say": "PIL-laa-so-bat-chee KO-aa-laa AA-ee CHA-dhat AA-he.",
+     "say": "PIL-laa-so-bat-chee ko-AA-laa AA-ee CHA-dhat AA-he.",
      "picture": "animal:koala-joey:1",
      "words": [
       "mother",
@@ -6550,7 +6561,7 @@
      "en": "The koala mother with her joey sleeps in the gum tree.",
      "t": "पिल्लासोबतची कोआला आई निलगिरीच्या झाडावर झोपेत आहे.",
      "tr": "Pillaasobatchee koaalaa aaee nilgireechyaa zaadaavar zopet aahe.",
-     "say": "PIL-laa-so-bat-chee KO-aa-laa AA-ee NIL-gi-reech-yaa ZAA-daa-var ZO-pet AA-he.",
+     "say": "PIL-laa-so-bat-chee ko-AA-laa AA-ee NIL-gi-reech-yaa ZAA-daa-var ZO-pet AA-he.",
      "picture": "animal:koala-joey:5",
      "words": [
       "mother",
@@ -6586,8 +6597,8 @@
     {
      "en": "Let's play! Let's go to the park!",
      "t": "चला, खेळूया! चला, उद्यानात जाऊया!",
-     "tr": "Chalaa, khelooyaa!Chalaa, udyaanaat jaaooyaa!",
-     "say": "cha-LAA, khelooyaa!chalaa, UD-yaa-naat JAA-oo-yaa!",
+     "tr": "Chalaa, khelooyaa! Chalaa, udyaanaat jaaooyaa!",
+     "say": "cha-LAA, KHE-loo-yaa! cha-LAA, UD-yaa-naat JAA-oo-yaa!",
      "picture": "animal:panda-giant:4",
      "words": [
       "plays",
@@ -6717,7 +6728,7 @@
      "en": "Santa Catarina's guinea pig is rare. Santa Catarina's guinea pig lives on the island.",
      "t": "सांता कातारिनाचा गिनी पिग दुर्मीळ आहे. सांता कातारिनाचा गिनी पिग बेटावर राहतो.",
      "tr": "Saantaa kaataarinaachaa ginee pig durmeel aahe. Saantaa kaataarinaachaa ginee pig betaavar raahto.",
-     "say": "SAAN-taa KAA-taa-ri-naa-chaa gi-NEE PIG DUR-meel AA-he. SAAN-taa KAA-taa-ri-naa-chaa gi-NEE PIG BE-taa-var RAAH-to.",
+     "say": "SAAN-taa kaa-taa-RI-naa-chaa GI-nee PIG DUR-meel AA-he. SAAN-taa kaa-taa-RI-naa-chaa GI-nee PIG BE-taa-var RAAH-to.",
      "picture": "animal:capy-guineapig",
      "words": [
       "rare",
@@ -6740,7 +6751,7 @@
      "en": "The San Francisco garter snake swims in the pond. The pond is clean.",
      "t": "सॅन फ्रान्सिस्कोचा गार्टर साप तळ्यात पोहत आहे. तळे स्वच्छ आहे.",
      "tr": "San fraansiskochaa gaartar saap talyaat pohat aahe. Tale svachchh aahe.",
-     "say": "SAN FRAAN-sis-ko-chaa GAAR-tar SAAP TAL-yaat PO-hat AA-he. TA-le SVACHCHH AA-he.",
+     "say": "SAN fraan-SIS-ko-chaa GAAR-tar SAAP TAL-yaat PO-hat AA-he. TA-le SVACHCHH AA-he.",
      "picture": "animal:snake-sfgarter:4",
      "words": [
       "swims",
@@ -7037,7 +7048,7 @@
     "en": "Koala, koala",
     "t": "कोआला, कोआला",
     "tr": "Koaalaa, koaalaa",
-    "say": "KO-aa-laa, KO-aa-laa"
+    "say": "ko-AA-laa, ko-AA-laa"
    },
    "words": [
     "where",
@@ -7053,7 +7064,7 @@
      "en": "Koala, koala, where do you sleep?",
      "t": "कोआला, कोआला, झोपतोस कुठे?",
      "tr": "Koaalaa, koaalaa, zoptos kuthe?",
-     "say": "KO-aa-laa, KO-aa-laa, ZOP-tos KU-the?",
+     "say": "ko-AA-laa, ko-AA-laa, ZOP-tos KU-the?",
      "gloss": "Koala, koala, where do you sleep?"
     },
     {
@@ -7332,8 +7343,8 @@
    "q": {
     "en": "What colour is the sky?",
     "t": "आकाशाचा रंग कोणता?",
-    "tr": "Aakaashaachaa rang konataa?",
-    "say": "AA-kaa-shaa-chaa RANG KO-na-taa?"
+    "tr": "Aakaashaachaa rang kontaa?",
+    "say": "AA-kaa-shaa-chaa RANG KON-taa?"
    },
    "a": {
     "en": "Blue.",
@@ -7440,7 +7451,7 @@
     "en": "Where does the Queensland koala live?",
     "t": "क्वीन्सलँडचा कोआला कुठे राहतो?",
     "tr": "Kweenslandchaa koaalaa kuthe raahto?",
-    "say": "KWEEN-slan-dchaa KO-aa-laa KU-the RAAH-to?"
+    "say": "KWEENS-land-chaa ko-AA-laa KU-the RAAH-to?"
    },
    "a": {
     "en": "In the gum tree.",
@@ -7590,8 +7601,8 @@
    "q": {
     "en": "What day is it today?",
     "t": "आज कोणता वार आहे?",
-    "tr": "Aaj konataa vaar aahe?",
-    "say": "AAJ KO-na-taa VAAR AA-he?"
+    "tr": "Aaj kontaa vaar aahe?",
+    "say": "AAJ KON-taa VAAR AA-he?"
    },
    "a": {
     "en": "Today is Friday.",

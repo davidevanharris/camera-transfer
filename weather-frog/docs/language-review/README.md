@@ -54,14 +54,29 @@ Until a language has been read by a speaker, the app tells families so on the La
 
 | Sheet | Language | Rows | Marked unsure | Checked by a speaker yet? |
 |---|---|---|---|---|
-| `bzj.csv` | Belize Kriol | 140 | 44 | no |
+| `ar.csv` | Arabic | 214 | 0 | no |
+| `arz.csv` | Egyptian Arabic | 223 | 42 | no |
+| `bn.csv` | Bengali | 178 | 17 | no |
+| `bzj.csv` | Belize Kriol | 176 | 62 | no |
+| `de.csv` | German | 178 | 0 | no |
 | `en.csv` | English | 171 | 0 | no |
-| `es.csv` | Spanish | 140 | 0 | no |
-| `fr.csv` | French | 140 | 0 | no |
-| `he.csv` | Hebrew | 162 | 0 | no |
-| `it.csv` | Italian | 140 | 0 | no |
-| `pt.csv` | Portuguese | 140 | 0 | no |
-| `ru.csv` | Russian | 140 | 0 | no |
+| `es.csv` | Spanish | 171 | 0 | no |
+| `fr.csv` | French | 178 | 0 | no |
+| `ha.csv` | Hausa | 202 | 72 | no |
+| `he.csv` | Hebrew | 212 | 0 | no |
+| `hi.csv` | Hindi | 201 | 0 | no |
+| `id.csv` | Indonesian | 178 | 10 | no |
+| `it.csv` | Italian | 178 | 0 | no |
+| `ja.csv` | Japanese | 178 | 15 | no |
+| `mr.csv` | Marathi | 191 | 0 | no |
+| `pcm.csv` | Nigerian Pidgin | 184 | 54 | no |
+| `pt.csv` | Portuguese | 178 | 0 | no |
+| `ru.csv` | Russian | 178 | 0 | no |
+| `te.csv` | Telugu | 178 | 0 | no |
+| `tr.csv` | Turkish | 178 | 0 | no |
+| `ur.csv` | Urdu | 195 | 0 | no |
+| `vi.csv` | Vietnamese | 178 | 12 | no |
+| `zh.csv` | Mandarin Chinese | 178 | 0 | no |
 
 Rows from a language's extra file (praise, short instructions, rhymes and the like) have a section name that
 starts with "plus:".

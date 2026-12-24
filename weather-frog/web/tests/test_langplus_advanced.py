@@ -284,7 +284,7 @@ def langplus_advanced_level_card_line(browser, base):
     """The children's level card has one plain line, "I am 11 or older"; it opens the older-learner card. A grown-up
     setting hides it."""
     s = Session(browser, base, demo=True)
-    s.ctx.add_init_script("localStorage.removeItem('wf-lang-settings:v1'); window.__wfLangPlusOnly = [];")
+    s.ctx.add_init_script("localStorage.removeItem('wf-lang-settings:v1'); window.__wfLangPlusOnly = []; window.__wfLangLevelCard = true;")  # the card is on (the harness turns it off)
     try:
         p = s.open()
         p.click("#openLanguage")
@@ -306,7 +306,7 @@ def langplus_advanced_level_card_line(browser, base):
     finally:
         s.close()
     s = Session(browser, base, demo=True)
-    s.ctx.add_init_script("localStorage.setItem('wf-lang-settings:v1', JSON.stringify({ learnerLine: false })); window.__wfLangPlusOnly = [];")
+    s.ctx.add_init_script("localStorage.setItem('wf-lang-settings:v1', JSON.stringify({ learnerLine: false })); window.__wfLangPlusOnly = []; window.__wfLangLevelCard = true;")
     try:
         p = s.open()
         p.click("#openLanguage")

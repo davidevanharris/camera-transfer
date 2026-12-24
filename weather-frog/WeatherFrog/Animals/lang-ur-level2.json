@@ -1645,9 +1645,9 @@
    "id": "tadpole",
    "group": "kinds",
    "en": "the tadpole",
-   "t": "ٹیڈپول",
-   "tr": "tedpol",
-   "say": "TED-pol",
+   "t": "مینڈک کا بچہ",
+   "tr": "mendak ka bachcha",
+   "say": "MEN-dak ka BACH-cha",
    "icon": "animal:golfodulcean:4"
   },
   {
@@ -4155,8 +4155,8 @@
   {
    "id": "withme",
    "en": "{family} is with me.",
-   "t": "{family} میرے ساتھ ہے۔",
-   "tr": "{family} mere saath hai.",
+   "t": "{family} اور میں ساتھ ساتھ ہیں۔",
+   "tr": "{family} aur main saath saath hain.",
    "slots": {
     "family": {
      "ids": [
@@ -4174,7 +4174,7 @@
    },
    "fill": "any",
    "trap": "All slot words are singular, so the verb never changes. ru and he: no verb ('{family} со мной', '{family} איתי'). 'my friend' needs 'f' for a girl friend.",
-   "note": "ur: singular 'hai' for every slot word; with parents and grandparents many families say the respectful 'hain' (as in conversation q17)."
+   "note": "ur: 'mere saath hai' cannot be used: 'mere abbu' and 'mere daada' take the respectful plural (mere abbu mere saath hain) while 'mera bhai' and 'mera khaandaan' take 'hai', and the pattern has one verb. '{family} aur main saath saath hain' (my ... and I are together) has a plural subject, so 'hain' is right for every slot word, and nothing changes with the speaker."
   },
   {
    "id": "letsgo",
@@ -6352,9 +6352,9 @@
     },
     {
      "en": "Look! The father. Look! The tadpole.",
-     "t": "دیکھو! باپ۔ دیکھو! ٹیڈپول۔",
-     "tr": "Dekho! Baap. Dekho! Tedpol.",
-     "say": "DEK-ho. BAAP. DEK-ho. TED-pol",
+     "t": "دیکھو! باپ۔ دیکھو! مینڈک کا بچہ۔",
+     "tr": "Dekho! Baap. Dekho! Mendak ka bachcha.",
+     "say": "DEK-ho. BAAP. DEK-ho. MEN-dak ka BACH-cha",
      "picture": "animal:golfodulcean:4",
      "words": [
       "look",

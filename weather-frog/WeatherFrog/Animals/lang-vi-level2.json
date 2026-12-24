@@ -1,0 +1,6883 @@
+{
+  "version": 1,
+  "level": 2,
+  "code": "vi",
+  "reviewed": false,
+  "notes": [
+    "WHAT THIS IS. The English master for level 2 of Language Animals. Copy it to web/data/lang/<code>.level2.json, set \"code\", and fill in every empty \"t\" (the words in your language) and \"say\" (a sound guide a grown-up can read aloud, capitals on the stressed syllable, same style as <code>.json). Russian and Hebrew also add \"tr\" (romanised spelling) beside every \"t\". Do not change any id, \"en\", \"icon\", \"picture\", \"group\", \"words\", slot name or {placeholder}. Level 1 (<code>.json, 84 words) stays as it is; ids here never repeat a level 1 id, and ids in \"words\" lists may point to either level.",
+    "WRITE FOR A CHILD OF 5 TO 10. Use the everyday word a parent would say, not the dictionary's first choice (es 'mamá' not 'madre' for 'my mum'; fr 'maman'). Keep to one regional standard per file, the same one as the level 1 file (es: Latin American; pt: Brazilian; fr: France; bzj: the Belize Kriol Project spelling).",
+    "FORMS. Every word has one main form, \"t\", chosen so it drops straight into the phrases. Each group's \"form\" line says which. In short: nouns carry 'the' (my-family words carry 'my'; food is written as it follows 'eats'); verbs are in the he/she/it form; weather entries are whole 'it is ...' clauses; feelings, sizes and the caring adjectives are predicates that already hold their own 'is' (so Spanish can use ser, estar or tener word by word).",
+    "EXTRA FORMS THAT ARE ALREADY IN THE FILE. Some words carry a second chunk with its own English: \"loc\" (where: 'in the rainforest'), \"to\" (where to: 'to the park'), \"inf\" (dictionary form of a verb: 'play'), \"me\" (a feeling said about yourself: 'I am happy'), \"when\" (time adverb: 'at night'). Fill in \"t\" and \"say\" (and \"tr\") inside each. Write the whole chunk, preposition and case included, lower-case, no full stop. \"moreForms\" asks for the same kind of chunk for some level 1 words (dictionary forms of the ten actions, where-chunks of nine nature words).",
+    "EXTRA FORMS YOU ADD ONLY IF YOUR LANGUAGE NEEDS THEM. (1) \"f\": the feminine form, an object { \"t\", \"say\", \"tr\" } beside \"t\", on any word, chunk or phrase whose wording changes when the animal (or the speaker) is feminine: feelings, sizes, caring adjectives, colours (put colour feminines in \"moreForms\" under the colour's id), and in Hebrew also verbs and whole phrases ('גר' / 'גרה'). (2) \"obj\": the object form, same shape, where a noun changes after 'I see', 'I love', 'I wear', 'We protect' (Russian accusative: 'луну', 'мою маму'). (3) In \"animalForms\", for each of the 32 animals: \"g\" = 'm' or 'f' (the grammatical gender of the name used in <code>.json; Russian may also use 'n'), and \"obj\" only where the name changes as an object. Spanish, Portuguese, French and Italian need \"g\" and \"f\"; Russian needs \"g\", \"f\" and \"obj\"; Hebrew needs \"g\" and \"f\"; Belize Kriol needs none of these, so leave them out.",
+    "PHRASES. \"slots\" says which words may fill each {placeholder} and in which form; a slot takes only those allowed words that actually have that form (a group named in a slot can also hold words without it, and those are left out). \"trap\" names the grammar problem that phrase could hit and how the stored forms avoid it: read it before translating. If a phrase still cannot be made to work with every allowed word, list the word ids that break it in an added \"not\": [ids] on the phrase rather than bending the sentence. \"fill\" tells the app how the phrase may be used: 'any' (any allowed word), 'live' (from today's real weather or date), 'facts' (only pairs listed in \"facts\", so the app never says something untrue about an animal), 'authored' (only in the written stories and conversations).",
+    "NO NATURAL EQUIVALENT. If a word, chunk, phrase or line has no natural equivalent in your language, do not force it and do not borrow the English: add \"skip\": true to that entry (or to that one chunk) and leave \"t\" empty. The app leaves skipped items out, and leaves out any unit line, story page or phrase filling that needs them. Likely cases: spring, autumn and winter in Belize Kriol; 'gum leaves' or 'leaf tent' where only a long description exists; a feeling that Russian can only say with a dative. A short, natural paraphrase is better than a skip when a child would understand it.",
+    "STORIES AND CONVERSATIONS. Each story uses only the words and phrases of its own unit and earlier units, so a child can read it after finishing the unit. Translate each page as a whole natural sentence, but keep to the same words (the ids in \"words\") and do not add vocabulary. Animal names are the ones in <code>.json. The facts are taken from the app's animal records: do not add colours, foods, places or habits that the English does not state. In \"conversation\", {name} is the child's own name.",
+    "CHANTS. These are call-and-response chants: a grown-up or the app says the 'call' lines, the child answers with the 'response' lines. Do NOT translate them literally. Write a natural four-line chant in your language with rhythm and, if you can, rhyme, on the same theme and using as many of the listed \"words\" as fit. Put the true meaning of what you wrote in an added \"gloss\" (English) on each line so the app can show it.",
+    "ICONS. Same codes as level 1: 'animal:<id>' or 'animal:<id>:<cell 0-9>' (cells: 0 resting, 1 and 2 moving, 3 eating, 4 its special behaviour, 5 asleep, 6 sun hat, 7 leaf umbrella, 8 scarf and woolly hat, 9 nightcap), 'land:<landscape id>', 'wx:<symbol>', 'swatch:<#rrggbb>', 'dots:<1-10>', or null for a letter tile. Icons are not unique: several words share a picture (three weather words use the storm symbol), so a matching game must not offer two words with the same icon as rival answers. Days, months, numbers above ten, family members without an animal picture and the little words are letter tiles.",
+    "UNITS. Twelve units in teaching order. \"words\" is the core list a child must learn (level 1 and level 2 ids mixed); \"more\" is optional extra vocabulary on the same theme; \"phrases\" lists the two or three phrases the unit introduces and may name a level 1 phrase id ('wears'); the level 1 phrases 'does' and 'here' are taken as known throughout. \"animal\" is the unit's guide and \"habitat\" its landscape.",
+    "CHECK BEFORE YOU HAND IT BACK. The file must be valid JSON; every \"t\" is filled or its entry says \"skip\": true; no id, icon or English text has changed; every {placeholder} in a phrase's \"en\" appears once in its \"t\" (and \"f\")."
+  ],
+  "groups": [
+    {
+      "id": "sky",
+      "en": "Sky and weather",
+      "t": "Bầu trời và thời tiết",
+      "say": "boh cher-ee vah ter-ee tyet",
+      "form": "Nouns carry 'the'. The 'it is ...' entries are whole lower-case clauses, written the way the language really says that weather (es 'hace sol', 'está nublado', 'llueve'; fr 'il fait chaud', 'il pleut'; ru 'солнечно'; he 'שמשי'). They follow 'Today' and 'When' in the phrases, so do not force one verb on all of them."
+    },
+    {
+      "id": "time",
+      "en": "Seasons and time of day",
+      "t": "Các mùa và các buổi trong ngày",
+      "say": "kahk moo-uh vah kahk boo-oy chawng ngigh",
+      "form": "'t' is the noun as it follows 'I love' (with its article where the language wants one). 'when' is the adverb chunk: 'in spring', 'at night', 'in the morning' (ru 'весной', 'ночью', 'утром'; es 'en primavera', 'de noche', 'por la mañana'). Belize has a rainy season and a dry season: skip spring, autumn and winter there if they are not natural."
+    },
+    {
+      "id": "calendar",
+      "en": "Days and months",
+      "t": "Thứ và tháng",
+      "say": "tur vah tahng",
+      "form": "The bare name as it follows 'Today is' (no article, nominative). Keep the language's own capital-letter habit (es, fr, it, pt, ru write them small)."
+    },
+    {
+      "id": "feelings",
+      "en": "Feelings",
+      "t": "Cảm xúc",
+      "say": "kahm sook",
+      "form": "'t' is the predicate that follows an animal: 'is happy' (es 'está feliz', 'tiene hambre'; fr 'est content', 'a faim'; ru 'рад', 'хочет есть'; he 'שמח', 'רעב'). 'me' is the same feeling said about yourself: 'I am happy' (es 'estoy feliz', 'tengo sed'; ru 'мне холодно'), lower-case, no full stop. Where the form changes with gender, 't' is masculine and you add 'f' (see notes)."
+    },
+    {
+      "id": "family",
+      "en": "Family",
+      "t": "Gia đình",
+      "say": "zah ding",
+      "form": "My-family words carry 'my' (es 'mi mamá', fr 'ma maman', ru 'моя мама', he 'אמא שלי', it 'mia mamma') so the possessive never has to agree inside a phrase. Animal-family words carry 'the'."
+    },
+    {
+      "id": "food",
+      "en": "Food the animals eat",
+      "t": "Thức ăn của các con vật",
+      "say": "turk an koo-uh kahk kawn vut",
+      "form": "Written exactly as it follows 'eats': en 'bamboo', 'a fig' (es 'bambú', 'un higo'; fr 'du bambou', 'une figue'; ru accusative 'бамбук', 'траву'). 'drinks' is a verb in the he/she/it form."
+    },
+    {
+      "id": "homes",
+      "en": "Homes and habitats",
+      "t": "Nhà và nơi sống",
+      "say": "nyah vah ner-ee sohng",
+      "form": "'t' is the noun with 'the'. 'loc' is the whole where-chunk with its preposition and case: 'in the rainforest', 'on the branch', 'by the stream' (ru 'в тропическом лесу'; pt 'na floresta'; he 'ביער הגשם')."
+    },
+    {
+      "id": "kinds",
+      "en": "Animal kinds and babies",
+      "t": "Các loài vật và con non",
+      "say": "kahk lwigh vut vah kawn nawn",
+      "form": "Nouns with 'the', singular (except 'the eggs')."
+    },
+    {
+      "id": "body2",
+      "en": "More body parts",
+      "t": "Thêm các bộ phận cơ thể",
+      "say": "taym kahk boh fun ker tay",
+      "form": "Nouns with 'the', same style as the level 1 body words (plural where English is plural)."
+    },
+    {
+      "id": "sizes",
+      "en": "Sizes and opposites",
+      "t": "To nhỏ và từ trái nghĩa",
+      "say": "taw nyaw vah tur chigh ngee-uh",
+      "form": "'t' is the predicate that follows an animal: 'is big', 'is wet' (es chooses ser or estar per word: 'es grande', 'está mojado'; ru and he have no 'is': 'большой', 'גדול'). Masculine in 't', feminine in 'f' where it differs."
+    },
+    {
+      "id": "places",
+      "en": "Places to go",
+      "t": "Những nơi để đi",
+      "say": "nyurng ner-ee day dee",
+      "form": "'t' is the noun with 'the'. 'to' is the whole chunk that follows 'Let's go': 'to the park' (es 'al parque', fr 'au parc', ru 'в парк', he 'לפארק')."
+    },
+    {
+      "id": "play",
+      "en": "Things to do outside",
+      "t": "Vui chơi ngoài trời",
+      "say": "voo-ee cher-ee ngwigh cher-ee",
+      "form": "'t' is the he/she/it form, like the level 1 actions ('plays'). 'inf' is the dictionary form that follows 'I can', 'I like to', 'Let's' ('play': es 'jugar', ru 'играть', he 'לשחק', bzj 'play')."
+    },
+    {
+      "id": "bignumbers",
+      "en": "Numbers 11 to 20 and tens",
+      "t": "Số từ mười một đến hai mươi và số tròn chục",
+      "say": "soh tur mur-uh-ee moht dayn high mur-uh-ee vah soh chawn chook",
+      "form": "Counting form, as said when counting aloud."
+    },
+    {
+      "id": "little",
+      "en": "Question words and little words",
+      "t": "Từ để hỏi và những từ nhỏ",
+      "say": "tur day hoy vah nyurng tur nyaw",
+      "form": "Card words only: they are never dropped into a phrase slot, so write the plain dictionary form."
+    },
+    {
+      "id": "caring",
+      "en": "Caring for nature",
+      "t": "Bảo vệ thiên nhiên",
+      "say": "bow vay tyen nyen",
+      "form": "Verbs: 't' he/she/it form, 'inf' dictionary form. 'is safe', 'is clean', 'is rare', 'is quiet' are predicates like the sizes. Nouns carry 'the'."
+    }
+  ],
+  "words": [
+    {
+      "id": "thunder",
+      "group": "sky",
+      "en": "the thunder",
+      "t": "sấm",
+      "say": "sum",
+      "icon": "wx:storm"
+    },
+    {
+      "id": "lightning",
+      "group": "sky",
+      "en": "the lightning",
+      "t": "tia chớp",
+      "say": "tee-uh cherp",
+      "icon": "wx:storm",
+      "mw": "tia",
+      "bare": "chớp",
+      "baresay": "cherp",
+      "obj": {
+        "t": "tia chớp",
+        "say": "tee-uh cherp"
+      }
+    },
+    {
+      "id": "drizzle",
+      "group": "sky",
+      "en": "the drizzle",
+      "t": "mưa phùn",
+      "say": "mur-uh foon",
+      "icon": "wx:rain",
+      "mw": "cơn",
+      "obj": {
+        "t": "mưa phùn",
+        "say": "mur-uh foon"
+      }
+    },
+    {
+      "id": "snowflake",
+      "group": "sky",
+      "en": "the snowflake",
+      "t": "bông tuyết",
+      "say": "bohng twyet",
+      "icon": "wx:cold",
+      "mw": "bông",
+      "bare": "tuyết",
+      "baresay": "twyet",
+      "obj": {
+        "t": "bông tuyết",
+        "say": "bohng twyet"
+      }
+    },
+    {
+      "id": "ice",
+      "group": "sky",
+      "en": "the ice",
+      "t": "băng",
+      "say": "bang",
+      "icon": "wx:cold",
+      "obj": {
+        "t": "băng",
+        "say": "bang"
+      }
+    },
+    {
+      "id": "puddle",
+      "group": "sky",
+      "en": "the puddle",
+      "t": "vũng nước",
+      "say": "voong nur-uk",
+      "icon": null,
+      "obj": {
+        "t": "vũng nước",
+        "say": "voong nur-uk"
+      }
+    },
+    {
+      "id": "thermometer",
+      "group": "sky",
+      "en": "the thermometer",
+      "t": "cái nhiệt kế",
+      "say": "kigh nyet kay",
+      "icon": "wx:hot",
+      "mw": "cái",
+      "bare": "nhiệt kế",
+      "baresay": "nyet kay",
+      "obj": {
+        "t": "cái nhiệt kế",
+        "say": "kigh nyet kay"
+      }
+    },
+    {
+      "id": "shade",
+      "group": "sky",
+      "en": "the shade",
+      "t": "bóng râm",
+      "say": "bawng zum",
+      "icon": "animal:bat-white:5",
+      "obj": {
+        "t": "bóng râm",
+        "say": "bawng zum"
+      }
+    },
+    {
+      "id": "air",
+      "group": "sky",
+      "en": "the air",
+      "t": "không khí",
+      "say": "khohng khee",
+      "icon": "wx:wind"
+    },
+    {
+      "id": "weather",
+      "group": "sky",
+      "en": "the weather",
+      "t": "thời tiết",
+      "say": "ter-ee tyet",
+      "icon": "wx:cloud"
+    },
+    {
+      "id": "issunny",
+      "group": "sky",
+      "en": "it is sunny",
+      "t": "trời nắng",
+      "say": "cher-ee nang",
+      "icon": "wx:sun"
+    },
+    {
+      "id": "iscloudy",
+      "group": "sky",
+      "en": "it is cloudy",
+      "t": "trời nhiều mây",
+      "say": "cher-ee nyeh-oo may",
+      "icon": "wx:cloud"
+    },
+    {
+      "id": "israining",
+      "group": "sky",
+      "en": "it is raining",
+      "t": "trời mưa",
+      "say": "cher-ee mur-uh",
+      "icon": "wx:rain"
+    },
+    {
+      "id": "issnowing",
+      "group": "sky",
+      "en": "it is snowing",
+      "t": "tuyết rơi",
+      "say": "twyet zer-ee",
+      "icon": "wx:snow"
+    },
+    {
+      "id": "iswindy",
+      "group": "sky",
+      "en": "it is windy",
+      "t": "trời nhiều gió",
+      "say": "cher-ee nyeh-oo zaw",
+      "icon": "wx:wind"
+    },
+    {
+      "id": "isfoggy",
+      "group": "sky",
+      "en": "it is foggy",
+      "t": "trời có sương mù",
+      "say": "cher-ee kaw sur-ung moo",
+      "icon": "wx:fog"
+    },
+    {
+      "id": "isstormy",
+      "group": "sky",
+      "en": "there is a storm",
+      "t": "có bão",
+      "say": "kaw bow",
+      "icon": "wx:storm"
+    },
+    {
+      "id": "ishot",
+      "group": "sky",
+      "en": "it is hot",
+      "t": "trời nóng",
+      "say": "cher-ee nawng",
+      "icon": "wx:hot"
+    },
+    {
+      "id": "iscold",
+      "group": "sky",
+      "en": "it is cold",
+      "t": "trời lạnh",
+      "say": "cher-ee laing",
+      "icon": "wx:cold"
+    },
+    {
+      "id": "iswarm",
+      "group": "sky",
+      "en": "it is warm",
+      "t": "trời ấm",
+      "say": "cher-ee um",
+      "icon": "wx:sun"
+    },
+    {
+      "id": "iscool",
+      "group": "sky",
+      "en": "it is cool",
+      "t": "trời mát",
+      "say": "cher-ee maht",
+      "icon": "wx:cloud"
+    },
+    {
+      "id": "spring",
+      "group": "time",
+      "en": "spring",
+      "t": "mùa xuân",
+      "say": "moo-uh swun",
+      "icon": "land:himalaya",
+      "when": {
+        "en": "in spring",
+        "t": "vào mùa xuân",
+        "say": "vow moo-uh swun"
+      },
+      "obj": {
+        "t": "mùa xuân",
+        "say": "moo-uh swun"
+      }
+    },
+    {
+      "id": "summer",
+      "group": "time",
+      "en": "summer",
+      "t": "mùa hè",
+      "say": "moo-uh heh",
+      "icon": "wx:sun",
+      "when": {
+        "en": "in summer",
+        "t": "vào mùa hè",
+        "say": "vow moo-uh heh"
+      },
+      "obj": {
+        "t": "mùa hè",
+        "say": "moo-uh heh"
+      }
+    },
+    {
+      "id": "autumn",
+      "group": "time",
+      "en": "autumn",
+      "t": "mùa thu",
+      "say": "moo-uh too",
+      "icon": "land:qinling",
+      "when": {
+        "en": "in autumn",
+        "t": "vào mùa thu",
+        "say": "vow moo-uh too"
+      },
+      "obj": {
+        "t": "mùa thu",
+        "say": "moo-uh too"
+      }
+    },
+    {
+      "id": "winter",
+      "group": "time",
+      "en": "winter",
+      "t": "mùa đông",
+      "say": "moo-uh dohng",
+      "icon": "wx:snow",
+      "when": {
+        "en": "in winter",
+        "t": "vào mùa đông",
+        "say": "vow moo-uh dohng"
+      },
+      "obj": {
+        "t": "mùa đông",
+        "say": "moo-uh dohng"
+      }
+    },
+    {
+      "id": "rainyseason",
+      "group": "time",
+      "en": "the rainy season",
+      "t": "mùa mưa",
+      "say": "moo-uh mur-uh",
+      "icon": "wx:rain",
+      "when": {
+        "en": "in the rainy season",
+        "t": "vào mùa mưa",
+        "say": "vow moo-uh mur-uh"
+      },
+      "obj": {
+        "t": "mùa mưa",
+        "say": "moo-uh mur-uh"
+      }
+    },
+    {
+      "id": "dryseason",
+      "group": "time",
+      "en": "the dry season",
+      "t": "mùa khô",
+      "say": "moo-uh khoh",
+      "icon": "wx:hot",
+      "when": {
+        "en": "in the dry season",
+        "t": "vào mùa khô",
+        "say": "vow moo-uh khoh"
+      },
+      "obj": {
+        "t": "mùa khô",
+        "say": "moo-uh khoh"
+      }
+    },
+    {
+      "id": "day",
+      "group": "time",
+      "en": "the day",
+      "t": "ban ngày",
+      "say": "bahn ngigh",
+      "icon": "wx:sun",
+      "when": {
+        "en": "in the day",
+        "t": "vào ban ngày",
+        "say": "vow bahn ngigh"
+      }
+    },
+    {
+      "id": "night",
+      "group": "time",
+      "en": "the night",
+      "t": "ban đêm",
+      "say": "bahn daym",
+      "icon": "wx:moon",
+      "when": {
+        "en": "at night",
+        "t": "vào ban đêm",
+        "say": "vow bahn daym"
+      }
+    },
+    {
+      "id": "morning",
+      "group": "time",
+      "en": "the morning",
+      "t": "buổi sáng",
+      "say": "boo-oy sahng",
+      "icon": "wx:sun",
+      "when": {
+        "en": "in the morning",
+        "t": "vào buổi sáng",
+        "say": "vow boo-oy sahng"
+      }
+    },
+    {
+      "id": "afternoon",
+      "group": "time",
+      "en": "the afternoon",
+      "t": "buổi chiều",
+      "say": "boo-oy chyeh-oo",
+      "icon": null,
+      "when": {
+        "en": "in the afternoon",
+        "t": "vào buổi chiều",
+        "say": "vow boo-oy chyeh-oo"
+      }
+    },
+    {
+      "id": "evening",
+      "group": "time",
+      "en": "the evening",
+      "t": "buổi tối",
+      "say": "boo-oy toy",
+      "icon": "wx:star",
+      "when": {
+        "en": "in the evening",
+        "t": "vào buổi tối",
+        "say": "vow boo-oy toy"
+      }
+    },
+    {
+      "id": "sunrise",
+      "group": "time",
+      "en": "the sunrise",
+      "t": "bình minh",
+      "say": "bing ming",
+      "icon": "wx:sun"
+    },
+    {
+      "id": "sunset",
+      "group": "time",
+      "en": "the sunset",
+      "t": "hoàng hôn",
+      "say": "hwahng hohn",
+      "icon": "wx:sun"
+    },
+    {
+      "id": "today",
+      "group": "time",
+      "en": "today",
+      "t": "hôm nay",
+      "say": "hohm nigh",
+      "icon": null
+    },
+    {
+      "id": "tomorrow",
+      "group": "time",
+      "en": "tomorrow",
+      "t": "ngày mai",
+      "say": "ngigh migh",
+      "icon": null
+    },
+    {
+      "id": "yesterday",
+      "group": "time",
+      "en": "yesterday",
+      "t": "hôm qua",
+      "say": "hohm kwah",
+      "icon": null
+    },
+    {
+      "id": "now",
+      "group": "time",
+      "en": "now",
+      "t": "bây giờ",
+      "say": "bay zer",
+      "icon": null
+    },
+    {
+      "id": "monday",
+      "group": "calendar",
+      "en": "Monday",
+      "t": "thứ Hai",
+      "say": "tur high",
+      "icon": null
+    },
+    {
+      "id": "tuesday",
+      "group": "calendar",
+      "en": "Tuesday",
+      "t": "thứ Ba",
+      "say": "tur bah",
+      "icon": null
+    },
+    {
+      "id": "wednesday",
+      "group": "calendar",
+      "en": "Wednesday",
+      "t": "thứ Tư",
+      "say": "tur tur",
+      "icon": null
+    },
+    {
+      "id": "thursday",
+      "group": "calendar",
+      "en": "Thursday",
+      "t": "thứ Năm",
+      "say": "tur nam",
+      "icon": null
+    },
+    {
+      "id": "friday",
+      "group": "calendar",
+      "en": "Friday",
+      "t": "thứ Sáu",
+      "say": "tur sow",
+      "icon": null
+    },
+    {
+      "id": "saturday",
+      "group": "calendar",
+      "en": "Saturday",
+      "t": "thứ Bảy",
+      "say": "tur bigh",
+      "icon": null
+    },
+    {
+      "id": "sunday",
+      "group": "calendar",
+      "en": "Sunday",
+      "t": "Chủ nhật",
+      "say": "choo nyut",
+      "icon": null
+    },
+    {
+      "id": "january",
+      "group": "calendar",
+      "en": "January",
+      "t": "tháng Một",
+      "say": "tahng moht",
+      "icon": null
+    },
+    {
+      "id": "february",
+      "group": "calendar",
+      "en": "February",
+      "t": "tháng Hai",
+      "say": "tahng high",
+      "icon": null
+    },
+    {
+      "id": "march",
+      "group": "calendar",
+      "en": "March",
+      "t": "tháng Ba",
+      "say": "tahng bah",
+      "icon": null
+    },
+    {
+      "id": "april",
+      "group": "calendar",
+      "en": "April",
+      "t": "tháng Tư",
+      "say": "tahng tur",
+      "icon": null
+    },
+    {
+      "id": "may",
+      "group": "calendar",
+      "en": "May",
+      "t": "tháng Năm",
+      "say": "tahng nam",
+      "icon": null
+    },
+    {
+      "id": "june",
+      "group": "calendar",
+      "en": "June",
+      "t": "tháng Sáu",
+      "say": "tahng sow",
+      "icon": null
+    },
+    {
+      "id": "july",
+      "group": "calendar",
+      "en": "July",
+      "t": "tháng Bảy",
+      "say": "tahng bigh",
+      "icon": null
+    },
+    {
+      "id": "august",
+      "group": "calendar",
+      "en": "August",
+      "t": "tháng Tám",
+      "say": "tahng tahm",
+      "icon": null
+    },
+    {
+      "id": "september",
+      "group": "calendar",
+      "en": "September",
+      "t": "tháng Chín",
+      "say": "tahng cheen",
+      "icon": null
+    },
+    {
+      "id": "october",
+      "group": "calendar",
+      "en": "October",
+      "t": "tháng Mười",
+      "say": "tahng mur-uh-ee",
+      "icon": null
+    },
+    {
+      "id": "november",
+      "group": "calendar",
+      "en": "November",
+      "t": "tháng Mười Một",
+      "say": "tahng mur-uh-ee moht",
+      "icon": null
+    },
+    {
+      "id": "december",
+      "group": "calendar",
+      "en": "December",
+      "t": "tháng Mười Hai",
+      "say": "tahng mur-uh-ee high",
+      "icon": null
+    },
+    {
+      "id": "happy",
+      "group": "feelings",
+      "en": "is happy",
+      "t": "vui",
+      "say": "voo-ee",
+      "icon": "animal:panda-giant:4",
+      "me": {
+        "en": "I am happy",
+        "t": "mình vui",
+        "say": "ming voo-ee"
+      }
+    },
+    {
+      "id": "sad",
+      "group": "feelings",
+      "en": "is sad",
+      "t": "buồn",
+      "say": "boo-un",
+      "icon": null,
+      "me": {
+        "en": "I am sad",
+        "t": "mình buồn",
+        "say": "ming boo-un"
+      }
+    },
+    {
+      "id": "sleepy",
+      "group": "feelings",
+      "en": "is sleepy",
+      "t": "buồn ngủ",
+      "say": "boo-un ngoo",
+      "icon": "animal:koala-vic:5",
+      "me": {
+        "en": "I am sleepy",
+        "t": "mình buồn ngủ",
+        "say": "ming boo-un ngoo"
+      }
+    },
+    {
+      "id": "hungry",
+      "group": "feelings",
+      "en": "is hungry",
+      "t": "đói",
+      "say": "doy",
+      "icon": "animal:capy-guineapig:3",
+      "me": {
+        "en": "I am hungry",
+        "t": "mình đói",
+        "say": "ming doy"
+      }
+    },
+    {
+      "id": "thirsty",
+      "group": "feelings",
+      "en": "is thirsty",
+      "t": "khát nước",
+      "say": "khaht nur-uk",
+      "icon": null,
+      "me": {
+        "en": "I am thirsty",
+        "t": "mình khát nước",
+        "say": "ming khaht nur-uk"
+      }
+    },
+    {
+      "id": "feelhot",
+      "group": "feelings",
+      "en": "is hot",
+      "t": "thấy nóng",
+      "say": "tay nawng",
+      "icon": "animal:bat-flyingfox:4",
+      "me": {
+        "en": "I am hot",
+        "t": "mình thấy nóng",
+        "say": "ming tay nawng"
+      }
+    },
+    {
+      "id": "feelcold",
+      "group": "feelings",
+      "en": "is cold",
+      "t": "thấy lạnh",
+      "say": "tay laing",
+      "icon": "animal:panda-red:8",
+      "me": {
+        "en": "I am cold",
+        "t": "mình thấy lạnh",
+        "say": "ming tay laing"
+      }
+    },
+    {
+      "id": "calm",
+      "group": "feelings",
+      "en": "is calm",
+      "t": "bình tĩnh",
+      "say": "bing ting",
+      "icon": "animal:snake-kingcobra:4",
+      "me": {
+        "en": "I am calm",
+        "t": "mình bình tĩnh",
+        "say": "ming bing ting"
+      }
+    },
+    {
+      "id": "shy",
+      "group": "feelings",
+      "en": "is shy",
+      "t": "nhút nhát",
+      "say": "nyoot nyaht",
+      "icon": "animal:snake-kingcobra:0",
+      "me": {
+        "en": "I am shy",
+        "t": "mình thấy ngại",
+        "say": "ming tay ngigh"
+      }
+    },
+    {
+      "id": "playful",
+      "group": "feelings",
+      "en": "is playful",
+      "t": "tinh nghịch",
+      "say": "ting ngik",
+      "icon": "animal:panda-qinling:4",
+      "me": {
+        "en": "I am playful",
+        "t": "mình muốn chơi đùa",
+        "say": "ming moo-un cher-ee doo-uh"
+      }
+    },
+    {
+      "id": "curious",
+      "group": "feelings",
+      "en": "is curious",
+      "t": "tò mò",
+      "say": "taw maw",
+      "icon": "animal:capy-guineapig:4",
+      "me": {
+        "en": "I am curious",
+        "t": "mình tò mò",
+        "say": "ming taw maw"
+      }
+    },
+    {
+      "id": "friendly",
+      "group": "feelings",
+      "en": "is friendly",
+      "t": "thân thiện",
+      "say": "tun tyen",
+      "icon": "animal:snake-sfgarter:0",
+      "me": {
+        "en": "I am friendly",
+        "t": "mình thân thiện",
+        "say": "ming tun tyen"
+      }
+    },
+    {
+      "id": "well",
+      "group": "feelings",
+      "en": "is well",
+      "t": "khỏe",
+      "say": "khweh",
+      "icon": null,
+      "me": {
+        "en": "I am fine",
+        "t": "mình khỏe",
+        "say": "ming khweh"
+      }
+    },
+    {
+      "id": "mum",
+      "group": "family",
+      "en": "my mum",
+      "t": "mẹ",
+      "say": "meh",
+      "icon": "animal:koala-joey:3",
+      "obj": {
+        "t": "mẹ",
+        "say": "meh"
+      }
+    },
+    {
+      "id": "dad",
+      "group": "family",
+      "en": "my dad",
+      "t": "bố",
+      "say": "boh",
+      "icon": "animal:glass-nouns:4",
+      "obj": {
+        "t": "bố",
+        "say": "boh"
+      }
+    },
+    {
+      "id": "brother",
+      "group": "family",
+      "en": "my brother",
+      "t": "anh trai",
+      "say": "aing chigh",
+      "icon": null,
+      "obj": {
+        "t": "anh trai",
+        "say": "aing chigh"
+      }
+    },
+    {
+      "id": "sister",
+      "group": "family",
+      "en": "my sister",
+      "t": "chị gái",
+      "say": "chee gigh",
+      "icon": null,
+      "obj": {
+        "t": "chị gái",
+        "say": "chee gigh"
+      }
+    },
+    {
+      "id": "grandma",
+      "group": "family",
+      "en": "my grandma",
+      "t": "bà",
+      "say": "bah",
+      "icon": null,
+      "obj": {
+        "t": "bà",
+        "say": "bah"
+      }
+    },
+    {
+      "id": "grandpa",
+      "group": "family",
+      "en": "my grandpa",
+      "t": "ông",
+      "say": "ohng",
+      "icon": null,
+      "obj": {
+        "t": "ông",
+        "say": "ohng"
+      }
+    },
+    {
+      "id": "family",
+      "group": "family",
+      "en": "my family",
+      "t": "cả nhà",
+      "say": "kah nyah",
+      "icon": "animal:bat-white:4",
+      "obj": {
+        "t": "cả nhà",
+        "say": "kah nyah"
+      }
+    },
+    {
+      "id": "friend",
+      "group": "family",
+      "en": "my friend",
+      "t": "bạn của mình",
+      "say": "bahn koo-uh ming",
+      "icon": "animal:capy-mara:4",
+      "obj": {
+        "t": "bạn của mình",
+        "say": "bahn koo-uh ming"
+      }
+    },
+    {
+      "id": "baby",
+      "group": "family",
+      "en": "the baby",
+      "t": "em bé",
+      "say": "em beh",
+      "icon": "animal:koala-joey:2"
+    },
+    {
+      "id": "mother",
+      "group": "family",
+      "en": "the mother",
+      "t": "con mẹ",
+      "say": "kawn meh",
+      "icon": "animal:koala-joey:0",
+      "mw": "con",
+      "bare": "mẹ",
+      "baresay": "meh"
+    },
+    {
+      "id": "father",
+      "group": "family",
+      "en": "the father",
+      "t": "con bố",
+      "say": "kawn boh",
+      "icon": "animal:glass-mashpi:4",
+      "mw": "con",
+      "bare": "bố",
+      "baresay": "boh"
+    },
+    {
+      "id": "together",
+      "group": "family",
+      "en": "together",
+      "t": "cùng nhau",
+      "say": "koong nyow",
+      "icon": "animal:koala-joey:5"
+    },
+    {
+      "id": "bamboo",
+      "group": "food",
+      "en": "bamboo",
+      "t": "tre",
+      "say": "cheh",
+      "icon": "animal:panda-giant:3"
+    },
+    {
+      "id": "leaves",
+      "group": "food",
+      "en": "leaves",
+      "t": "lá cây",
+      "say": "lah kay",
+      "icon": "animal:sloth-maned:3"
+    },
+    {
+      "id": "gumleaves",
+      "group": "food",
+      "en": "gum leaves",
+      "t": "lá bạch đàn",
+      "say": "lah baik dahn",
+      "icon": "animal:koala-qld:3"
+    },
+    {
+      "id": "fruit",
+      "group": "food",
+      "en": "fruit",
+      "t": "hoa quả",
+      "say": "hwah kwah",
+      "icon": "animal:bat-spectacled:3"
+    },
+    {
+      "id": "fig",
+      "group": "food",
+      "en": "a fig",
+      "t": "quả sung",
+      "say": "kwah soong",
+      "icon": "animal:bat-white:3",
+      "mw": "quả",
+      "bare": "sung",
+      "baresay": "soong"
+    },
+    {
+      "id": "berries",
+      "group": "food",
+      "en": "berries",
+      "t": "quả mọng",
+      "say": "kwah mawng",
+      "icon": "animal:alala:3"
+    },
+    {
+      "id": "nectar",
+      "group": "food",
+      "en": "nectar",
+      "t": "mật hoa",
+      "say": "mut hwah",
+      "icon": "animal:bat-flyingfox:3"
+    },
+    {
+      "id": "insect",
+      "group": "food",
+      "en": "an insect",
+      "t": "côn trùng",
+      "say": "kohn choong",
+      "icon": "animal:glass-manduriacu:3"
+    },
+    {
+      "id": "moth",
+      "group": "food",
+      "en": "a moth",
+      "t": "bướm đêm",
+      "say": "bur-um daym",
+      "icon": "animal:bat-painted:3"
+    },
+    {
+      "id": "grass",
+      "group": "food",
+      "en": "grass",
+      "t": "cỏ",
+      "say": "kaw",
+      "icon": "animal:capy-mara:3"
+    },
+    {
+      "id": "water",
+      "group": "food",
+      "en": "water",
+      "t": "nước",
+      "say": "nur-uk",
+      "icon": "animal:snake-sfgarter:4"
+    },
+    {
+      "id": "food",
+      "group": "food",
+      "en": "food",
+      "t": "thức ăn",
+      "say": "turk an",
+      "icon": "animal:panda-qinling:3"
+    },
+    {
+      "id": "drinks",
+      "group": "food",
+      "en": "drinks",
+      "t": "uống",
+      "say": "oo-ung",
+      "icon": null,
+      "inf": {
+        "en": "drink",
+        "t": "uống",
+        "say": "oo-ung"
+      }
+    },
+    {
+      "id": "rainforest",
+      "group": "homes",
+      "en": "the rainforest",
+      "t": "rừng nhiệt đới",
+      "say": "zurng nyet der-ee",
+      "icon": "land:wettropics",
+      "loc": {
+        "en": "in the rainforest",
+        "t": "trong rừng nhiệt đới",
+        "say": "chawng zurng nyet der-ee"
+      },
+      "obj": {
+        "t": "rừng nhiệt đới",
+        "say": "zurng nyet der-ee"
+      }
+    },
+    {
+      "id": "bambooforest",
+      "group": "homes",
+      "en": "the bamboo forest",
+      "t": "rừng tre",
+      "say": "zurng cheh",
+      "icon": "land:sichuan",
+      "loc": {
+        "en": "in the bamboo forest",
+        "t": "trong rừng tre",
+        "say": "chawng zurng cheh"
+      },
+      "obj": {
+        "t": "rừng tre",
+        "say": "zurng cheh"
+      }
+    },
+    {
+      "id": "cloudforest",
+      "group": "homes",
+      "en": "the cloud forest",
+      "t": "rừng mây mù",
+      "say": "zurng may moo",
+      "icon": "land:choco",
+      "loc": {
+        "en": "in the cloud forest",
+        "t": "trong rừng mây mù",
+        "say": "chawng zurng may moo"
+      },
+      "obj": {
+        "t": "rừng mây mù",
+        "say": "zurng may moo"
+      }
+    },
+    {
+      "id": "mountainforest",
+      "group": "homes",
+      "en": "the mountain forest",
+      "t": "rừng trên núi",
+      "say": "zurng chayn noo-ee",
+      "icon": "land:himalaya",
+      "loc": {
+        "en": "in the mountain forest",
+        "t": "trong rừng trên núi",
+        "say": "chawng zurng chayn noo-ee"
+      },
+      "obj": {
+        "t": "rừng trên núi",
+        "say": "zurng chayn noo-ee"
+      }
+    },
+    {
+      "id": "gumtree",
+      "group": "homes",
+      "en": "the gum tree",
+      "t": "cây bạch đàn",
+      "say": "kay baik dahn",
+      "icon": "land:eucalypt",
+      "mw": "cây",
+      "bare": "bạch đàn",
+      "baresay": "baik dahn",
+      "loc": {
+        "en": "in the gum tree",
+        "t": "trên cây bạch đàn",
+        "say": "chayn kay baik dahn"
+      },
+      "obj": {
+        "t": "cây bạch đàn",
+        "say": "kay baik dahn"
+      }
+    },
+    {
+      "id": "mangrove",
+      "group": "homes",
+      "en": "the mangroves",
+      "t": "rừng ngập mặn",
+      "say": "zurng ngup man",
+      "icon": "land:escudo",
+      "loc": {
+        "en": "in the mangroves",
+        "t": "trong rừng ngập mặn",
+        "say": "chawng zurng ngup man"
+      },
+      "obj": {
+        "t": "rừng ngập mặn",
+        "say": "zurng ngup man"
+      }
+    },
+    {
+      "id": "grassland",
+      "group": "homes",
+      "en": "the grassland",
+      "t": "đồng cỏ",
+      "say": "dohng kaw",
+      "icon": "land:patagonia",
+      "loc": {
+        "en": "on the grassland",
+        "t": "trên đồng cỏ",
+        "say": "chayn dohng kaw"
+      },
+      "obj": {
+        "t": "đồng cỏ",
+        "say": "dohng kaw"
+      }
+    },
+    {
+      "id": "valley",
+      "group": "homes",
+      "en": "the valley",
+      "t": "thung lũng",
+      "say": "toong loong",
+      "icon": "land:costarica",
+      "loc": {
+        "en": "in the valley",
+        "t": "trong thung lũng",
+        "say": "chawng toong loong"
+      },
+      "obj": {
+        "t": "thung lũng",
+        "say": "toong loong"
+      }
+    },
+    {
+      "id": "pond",
+      "group": "homes",
+      "en": "the pond",
+      "t": "cái ao",
+      "say": "kigh ow",
+      "icon": "land:sfpeninsula",
+      "mw": "cái",
+      "bare": "ao",
+      "baresay": "ow",
+      "loc": {
+        "en": "in the pond",
+        "t": "dưới ao",
+        "say": "zur-uh-ee ow"
+      },
+      "obj": {
+        "t": "cái ao",
+        "say": "kigh ow"
+      }
+    },
+    {
+      "id": "stream",
+      "group": "homes",
+      "en": "the stream",
+      "t": "con suối",
+      "say": "kawn soo-oy",
+      "icon": "land:golfodulce",
+      "mw": "con",
+      "bare": "suối",
+      "baresay": "soo-oy",
+      "loc": {
+        "en": "by the stream",
+        "t": "bên suối",
+        "say": "bayn soo-oy"
+      },
+      "obj": {
+        "t": "con suối",
+        "say": "kawn soo-oy"
+      }
+    },
+    {
+      "id": "waterfall",
+      "group": "homes",
+      "en": "the waterfall",
+      "t": "thác nước",
+      "say": "tahk nur-uk",
+      "icon": "animal:glass-balionotus:4",
+      "loc": {
+        "en": "by the waterfall",
+        "t": "bên thác nước",
+        "say": "bayn tahk nur-uk"
+      },
+      "obj": {
+        "t": "thác nước",
+        "say": "tahk nur-uk"
+      }
+    },
+    {
+      "id": "palmtree",
+      "group": "homes",
+      "en": "the palm tree",
+      "t": "cây cọ",
+      "say": "kay kaw",
+      "icon": "animal:snake-roundisland:4",
+      "mw": "cây",
+      "bare": "cọ",
+      "baresay": "kaw",
+      "loc": {
+        "en": "in the palm tree",
+        "t": "trên cây cọ",
+        "say": "chayn kay kaw"
+      },
+      "obj": {
+        "t": "cây cọ",
+        "say": "kay kaw"
+      }
+    },
+    {
+      "id": "branch",
+      "group": "homes",
+      "en": "the branch",
+      "t": "cành cây",
+      "say": "kaing kay",
+      "icon": "animal:panda-red:0",
+      "loc": {
+        "en": "on the branch",
+        "t": "trên cành cây",
+        "say": "chayn kaing kay"
+      },
+      "obj": {
+        "t": "cành cây",
+        "say": "kaing kay"
+      }
+    },
+    {
+      "id": "ground",
+      "group": "homes",
+      "en": "the ground",
+      "t": "mặt đất",
+      "say": "mat dut",
+      "icon": "animal:koala-nsw:4",
+      "loc": {
+        "en": "on the ground",
+        "t": "trên mặt đất",
+        "say": "chayn mat dut"
+      },
+      "obj": {
+        "t": "mặt đất",
+        "say": "mat dut"
+      }
+    },
+    {
+      "id": "nest",
+      "group": "homes",
+      "en": "the nest",
+      "t": "cái tổ",
+      "say": "kigh toh",
+      "icon": "animal:sihek:4",
+      "mw": "cái",
+      "bare": "tổ",
+      "baresay": "toh",
+      "loc": {
+        "en": "in the nest",
+        "t": "trong tổ",
+        "say": "chawng toh"
+      },
+      "obj": {
+        "t": "cái tổ",
+        "say": "kigh toh"
+      }
+    },
+    {
+      "id": "leaftent",
+      "group": "homes",
+      "en": "the leaf tent",
+      "t": "lều lá",
+      "say": "lay-oo lah",
+      "icon": "animal:bat-white:0",
+      "loc": {
+        "en": "under the leaf tent",
+        "t": "dưới lều lá",
+        "say": "zur-uh-ee lay-oo lah"
+      },
+      "obj": {
+        "t": "lều lá",
+        "say": "lay-oo lah"
+      }
+    },
+    {
+      "id": "animal",
+      "group": "kinds",
+      "en": "the animal",
+      "t": "con vật",
+      "say": "kawn vut",
+      "icon": "animal:koala-vic:4",
+      "mw": "con",
+      "bare": "vật",
+      "baresay": "vut",
+      "obj": {
+        "t": "con vật",
+        "say": "kawn vut"
+      }
+    },
+    {
+      "id": "frog",
+      "group": "kinds",
+      "en": "the frog",
+      "t": "con ếch",
+      "say": "kawn ayk",
+      "icon": "animal:harlequin",
+      "mw": "con",
+      "bare": "ếch",
+      "baresay": "ayk",
+      "obj": {
+        "t": "con ếch",
+        "say": "kawn ayk"
+      }
+    },
+    {
+      "id": "sloth",
+      "group": "kinds",
+      "en": "the sloth",
+      "t": "con lười",
+      "say": "kawn lur-uh-ee",
+      "icon": "animal:sloth-southern-maned",
+      "mw": "con",
+      "bare": "lười",
+      "baresay": "lur-uh-ee",
+      "obj": {
+        "t": "con lười",
+        "say": "kawn lur-uh-ee"
+      }
+    },
+    {
+      "id": "koala",
+      "group": "kinds",
+      "en": "the koala",
+      "t": "con gấu koala",
+      "say": "kawn goh koh-AH-lah",
+      "icon": "animal:koala-qld",
+      "mw": "con",
+      "bare": "gấu koala",
+      "baresay": "goh koh-AH-lah",
+      "obj": {
+        "t": "con gấu koala",
+        "say": "kawn goh koh-AH-lah"
+      }
+    },
+    {
+      "id": "panda",
+      "group": "kinds",
+      "en": "the panda",
+      "t": "con gấu trúc",
+      "say": "kawn goh chook",
+      "icon": "animal:panda-qinling",
+      "mw": "con",
+      "bare": "gấu trúc",
+      "baresay": "goh chook",
+      "obj": {
+        "t": "con gấu trúc",
+        "say": "kawn goh chook"
+      }
+    },
+    {
+      "id": "redpanda",
+      "group": "kinds",
+      "en": "the red panda",
+      "t": "con gấu trúc đỏ",
+      "say": "kawn goh chook daw",
+      "icon": "animal:panda-chinese-red",
+      "mw": "con",
+      "bare": "gấu trúc đỏ",
+      "baresay": "goh chook daw",
+      "obj": {
+        "t": "con gấu trúc đỏ",
+        "say": "kawn goh chook daw"
+      }
+    },
+    {
+      "id": "bat",
+      "group": "kinds",
+      "en": "the bat",
+      "t": "con dơi",
+      "say": "kawn zer-ee",
+      "icon": "animal:bat-painted",
+      "mw": "con",
+      "bare": "dơi",
+      "baresay": "zer-ee",
+      "obj": {
+        "t": "con dơi",
+        "say": "kawn zer-ee"
+      }
+    },
+    {
+      "id": "flyingfox",
+      "group": "kinds",
+      "en": "the flying fox",
+      "t": "con dơi quạ",
+      "say": "kawn zer-ee kwah",
+      "icon": "animal:bat-spectacled",
+      "mw": "con",
+      "bare": "dơi quạ",
+      "baresay": "zer-ee kwah",
+      "obj": {
+        "t": "con dơi quạ",
+        "say": "kawn zer-ee kwah"
+      }
+    },
+    {
+      "id": "snake",
+      "group": "kinds",
+      "en": "the snake",
+      "t": "con rắn",
+      "say": "kawn zan",
+      "icon": "animal:snake-sfgarter",
+      "mw": "con",
+      "bare": "rắn",
+      "baresay": "zan",
+      "obj": {
+        "t": "con rắn",
+        "say": "kawn zan"
+      }
+    },
+    {
+      "id": "bird",
+      "group": "kinds",
+      "en": "the bird",
+      "t": "con chim",
+      "say": "kawn cheem",
+      "icon": "animal:alala",
+      "mw": "con",
+      "bare": "chim",
+      "baresay": "cheem",
+      "obj": {
+        "t": "con chim",
+        "say": "kawn cheem"
+      }
+    },
+    {
+      "id": "crow",
+      "group": "kinds",
+      "en": "the crow",
+      "t": "con quạ",
+      "say": "kawn kwah",
+      "icon": "animal:alala:4",
+      "mw": "con",
+      "bare": "quạ",
+      "baresay": "kwah",
+      "obj": {
+        "t": "con quạ",
+        "say": "kawn kwah"
+      }
+    },
+    {
+      "id": "kingfisher",
+      "group": "kinds",
+      "en": "the kingfisher",
+      "t": "con chim bói cá",
+      "say": "kawn cheem boy kah",
+      "icon": "animal:sihek",
+      "mw": "con",
+      "bare": "chim bói cá",
+      "baresay": "cheem boy kah",
+      "obj": {
+        "t": "con chim bói cá",
+        "say": "kawn cheem boy kah"
+      }
+    },
+    {
+      "id": "mara",
+      "group": "kinds",
+      "en": "the mara",
+      "t": "con mara",
+      "say": "kawn MAH-rah",
+      "icon": "animal:capy-mara",
+      "mw": "con",
+      "bare": "mara",
+      "baresay": "MAH-rah",
+      "sure": false,
+      "obj": {
+        "t": "con mara",
+        "say": "kawn MAH-rah"
+      }
+    },
+    {
+      "id": "guineapig",
+      "group": "kinds",
+      "en": "the guinea pig",
+      "t": "con chuột lang",
+      "say": "kawn choo-ut lahng",
+      "icon": "animal:capy-guineapig",
+      "mw": "con",
+      "bare": "chuột lang",
+      "baresay": "choo-ut lahng",
+      "obj": {
+        "t": "con chuột lang",
+        "say": "kawn choo-ut lahng"
+      }
+    },
+    {
+      "id": "joey",
+      "group": "kinds",
+      "en": "the joey",
+      "t": "con gấu koala con",
+      "say": "kawn goh koh-AH-lah kawn",
+      "icon": "animal:koala-joey:1",
+      "mw": "con",
+      "bare": "gấu koala con",
+      "baresay": "goh koh-AH-lah kawn",
+      "obj": {
+        "t": "con gấu koala con",
+        "say": "kawn goh koh-AH-lah kawn"
+      }
+    },
+    {
+      "id": "tadpole",
+      "group": "kinds",
+      "en": "the tadpole",
+      "t": "con nòng nọc",
+      "say": "kawn nawng nawk",
+      "icon": "animal:golfodulcean:4",
+      "mw": "con",
+      "bare": "nòng nọc",
+      "baresay": "nawng nawk",
+      "obj": {
+        "t": "con nòng nọc",
+        "say": "kawn nawng nawk"
+      }
+    },
+    {
+      "id": "eggs",
+      "group": "kinds",
+      "en": "the eggs",
+      "t": "trứng",
+      "say": "churng",
+      "icon": "animal:lemurleaf:4",
+      "mw": "quả",
+      "obj": {
+        "t": "trứng",
+        "say": "churng"
+      }
+    },
+    {
+      "id": "body",
+      "group": "body2",
+      "en": "the body",
+      "t": "cơ thể",
+      "say": "ker tay",
+      "icon": "animal:panda-qinling:0"
+    },
+    {
+      "id": "face",
+      "group": "body2",
+      "en": "the face",
+      "t": "khuôn mặt",
+      "say": "khoo-un mat",
+      "icon": "animal:sloth-pygmy:0",
+      "mw": "khuôn",
+      "bare": "mặt",
+      "baresay": "mat"
+    },
+    {
+      "id": "paws",
+      "group": "body2",
+      "en": "the paws",
+      "t": "bàn chân",
+      "say": "bahn chun",
+      "icon": "animal:panda-chinese-red:3",
+      "mw": "cái"
+    },
+    {
+      "id": "hands",
+      "group": "body2",
+      "en": "the hands",
+      "t": "đôi bàn tay",
+      "say": "doy bahn tigh",
+      "icon": "animal:lemurleaf:1",
+      "mw": "đôi",
+      "bare": "bàn tay",
+      "baresay": "bahn tigh"
+    },
+    {
+      "id": "feet",
+      "group": "body2",
+      "en": "the feet",
+      "t": "đôi bàn chân",
+      "say": "doy bahn chun",
+      "icon": "animal:golden:4",
+      "mw": "đôi",
+      "bare": "bàn chân",
+      "baresay": "bahn chun"
+    },
+    {
+      "id": "arms",
+      "group": "body2",
+      "en": "the arms",
+      "t": "đôi cánh tay",
+      "say": "doy kaing tigh",
+      "icon": "animal:sloth-maned:1",
+      "mw": "đôi",
+      "bare": "cánh tay",
+      "baresay": "kaing tigh"
+    },
+    {
+      "id": "back",
+      "group": "body2",
+      "en": "the back",
+      "t": "cái lưng",
+      "say": "kigh lurng",
+      "icon": "animal:koala-joey:4",
+      "mw": "cái",
+      "bare": "lưng",
+      "baresay": "lurng"
+    },
+    {
+      "id": "tummy",
+      "group": "body2",
+      "en": "the tummy",
+      "t": "cái bụng",
+      "say": "kigh boong",
+      "icon": "animal:panda-giant:5",
+      "mw": "cái",
+      "bare": "bụng",
+      "baresay": "boong"
+    },
+    {
+      "id": "tongue",
+      "group": "body2",
+      "en": "the tongue",
+      "t": "cái lưỡi",
+      "say": "kigh lur-uh-ee",
+      "icon": "animal:snake-racer:3",
+      "mw": "cái",
+      "bare": "lưỡi",
+      "baresay": "lur-uh-ee"
+    },
+    {
+      "id": "skin",
+      "group": "body2",
+      "en": "the skin",
+      "t": "làn da",
+      "say": "lahn zah",
+      "icon": "animal:glass-nouns:0",
+      "mw": "làn",
+      "bare": "da",
+      "baresay": "zah"
+    },
+    {
+      "id": "feathers",
+      "group": "body2",
+      "en": "the feathers",
+      "t": "bộ lông vũ",
+      "say": "boh lohng voo",
+      "icon": "animal:alala:5",
+      "mw": "bộ",
+      "bare": "lông vũ",
+      "baresay": "lohng voo"
+    },
+    {
+      "id": "claws",
+      "group": "body2",
+      "en": "the claws",
+      "t": "móng vuốt",
+      "say": "mawng voo-ut",
+      "icon": "animal:sloth-southern-maned:0"
+    },
+    {
+      "id": "scales",
+      "group": "body2",
+      "en": "the scales",
+      "t": "lớp vảy",
+      "say": "lerp vigh",
+      "icon": "animal:snake-roundisland:0",
+      "mw": "lớp",
+      "bare": "vảy",
+      "baresay": "vigh"
+    },
+    {
+      "id": "big",
+      "group": "sizes",
+      "en": "is big",
+      "t": "to",
+      "say": "taw",
+      "icon": "animal:bat-spectacled:1"
+    },
+    {
+      "id": "small",
+      "group": "sizes",
+      "en": "is small",
+      "t": "nhỏ",
+      "say": "nyaw",
+      "icon": "animal:glass-balionotus:0"
+    },
+    {
+      "id": "tiny",
+      "group": "sizes",
+      "en": "is tiny",
+      "t": "bé tí",
+      "say": "beh tee",
+      "icon": "animal:golfodulcean:0"
+    },
+    {
+      "id": "long",
+      "group": "sizes",
+      "en": "is long",
+      "t": "dài",
+      "say": "zigh",
+      "icon": "animal:snake-kingcobra:1"
+    },
+    {
+      "id": "tall",
+      "group": "sizes",
+      "en": "is tall",
+      "t": "cao",
+      "say": "kow",
+      "icon": "land:eucalypt"
+    },
+    {
+      "id": "fast",
+      "group": "sizes",
+      "en": "is fast",
+      "t": "nhanh",
+      "say": "nyaing",
+      "icon": "animal:capy-mara:1"
+    },
+    {
+      "id": "slow",
+      "group": "sizes",
+      "en": "is slow",
+      "t": "chậm",
+      "say": "chum",
+      "icon": "animal:sloth-pygmy:1"
+    },
+    {
+      "id": "wet",
+      "group": "sizes",
+      "en": "is wet",
+      "t": "ướt",
+      "say": "ur-ut",
+      "icon": "animal:harlequin:4"
+    },
+    {
+      "id": "dry",
+      "group": "sizes",
+      "en": "is dry",
+      "t": "khô",
+      "say": "khoh",
+      "icon": "land:patagonia"
+    },
+    {
+      "id": "fluffy",
+      "group": "sizes",
+      "en": "is fluffy",
+      "t": "lông xù",
+      "say": "lohng soo",
+      "icon": "animal:bat-white:1"
+    },
+    {
+      "id": "pretty",
+      "group": "sizes",
+      "en": "is pretty",
+      "t": "xinh đẹp",
+      "say": "sing dep",
+      "icon": "animal:bat-painted:4"
+    },
+    {
+      "id": "clever",
+      "group": "sizes",
+      "en": "is clever",
+      "t": "thông minh",
+      "say": "tohng ming",
+      "icon": "animal:alala:4"
+    },
+    {
+      "id": "gentle",
+      "group": "sizes",
+      "en": "is gentle",
+      "t": "hiền lành",
+      "say": "hyen laing",
+      "icon": "animal:snake-racer:0"
+    },
+    {
+      "id": "seethrough",
+      "group": "sizes",
+      "en": "is see-through",
+      "t": "trong suốt",
+      "say": "chawng soo-ut",
+      "icon": "animal:glass-mashpi:0"
+    },
+    {
+      "id": "awake",
+      "group": "sizes",
+      "en": "is awake",
+      "t": "đang thức",
+      "say": "dahng turk",
+      "icon": "animal:lemurleaf:0"
+    },
+    {
+      "id": "asleep",
+      "group": "sizes",
+      "en": "is asleep",
+      "t": "đang ngủ",
+      "say": "dahng ngoo",
+      "icon": "animal:lemurleaf:5"
+    },
+    {
+      "id": "park",
+      "group": "places",
+      "en": "the park",
+      "t": "công viên",
+      "say": "kohng vyen",
+      "icon": null,
+      "to": {
+        "en": "to the park",
+        "t": "ra công viên",
+        "say": "zah kohng vyen"
+      }
+    },
+    {
+      "id": "playground",
+      "group": "places",
+      "en": "the playground",
+      "t": "sân chơi",
+      "say": "sun cher-ee",
+      "icon": null,
+      "to": {
+        "en": "to the playground",
+        "t": "ra sân chơi",
+        "say": "zah sun cher-ee"
+      }
+    },
+    {
+      "id": "beach",
+      "group": "places",
+      "en": "the beach",
+      "t": "bãi biển",
+      "say": "bigh byen",
+      "icon": "land:antigua",
+      "to": {
+        "en": "to the beach",
+        "t": "ra biển",
+        "say": "zah byen"
+      }
+    },
+    {
+      "id": "school",
+      "group": "places",
+      "en": "the school",
+      "t": "trường học",
+      "say": "chur-ung hawk",
+      "icon": null,
+      "to": {
+        "en": "to school",
+        "t": "đến trường",
+        "say": "dayn chur-ung"
+      }
+    },
+    {
+      "id": "house",
+      "group": "places",
+      "en": "the house",
+      "t": "ngôi nhà",
+      "say": "ngoy nyah",
+      "icon": null,
+      "mw": "ngôi",
+      "bare": "nhà",
+      "baresay": "nyah",
+      "to": {
+        "en": "home",
+        "t": "về nhà",
+        "say": "vay nyah"
+      }
+    },
+    {
+      "id": "garden",
+      "group": "places",
+      "en": "the garden",
+      "t": "khu vườn",
+      "say": "khoo vur-un",
+      "icon": null,
+      "mw": "khu",
+      "bare": "vườn",
+      "baresay": "vur-un",
+      "to": {
+        "en": "to the garden",
+        "t": "ra vườn",
+        "say": "zah vur-un"
+      }
+    },
+    {
+      "id": "zoo",
+      "group": "places",
+      "en": "the zoo",
+      "t": "sở thú",
+      "say": "ser too",
+      "icon": null,
+      "to": {
+        "en": "to the zoo",
+        "t": "đến sở thú",
+        "say": "dayn ser too"
+      }
+    },
+    {
+      "id": "farm",
+      "group": "places",
+      "en": "the farm",
+      "t": "trang trại",
+      "say": "chahng chigh",
+      "icon": "land:costarica",
+      "to": {
+        "en": "to the farm",
+        "t": "đến trang trại",
+        "say": "dayn chahng chigh"
+      }
+    },
+    {
+      "id": "city",
+      "group": "places",
+      "en": "the city",
+      "t": "thành phố",
+      "say": "taing foh",
+      "icon": null,
+      "to": {
+        "en": "to the city",
+        "t": "vào thành phố",
+        "say": "vow taing foh"
+      }
+    },
+    {
+      "id": "outside",
+      "group": "places",
+      "en": "outside",
+      "t": "bên ngoài",
+      "say": "bayn ngwigh",
+      "icon": null,
+      "to": {
+        "en": "outside",
+        "t": "ra ngoài",
+        "say": "zah ngwigh"
+      }
+    },
+    {
+      "id": "plays",
+      "group": "play",
+      "en": "plays",
+      "t": "chơi",
+      "say": "cher-ee",
+      "icon": "animal:panda-giant:4",
+      "inf": {
+        "en": "play",
+        "t": "chơi",
+        "say": "cher-ee"
+      }
+    },
+    {
+      "id": "hideandseek",
+      "group": "play",
+      "en": "plays hide and seek",
+      "t": "chơi trốn tìm",
+      "say": "cher-ee chohn teem",
+      "icon": "animal:capy-guineapig:5",
+      "inf": {
+        "en": "play hide and seek",
+        "t": "chơi trốn tìm",
+        "say": "cher-ee chohn teem"
+      }
+    },
+    {
+      "id": "playsball",
+      "group": "play",
+      "en": "plays ball",
+      "t": "chơi bóng",
+      "say": "cher-ee bawng",
+      "icon": null,
+      "inf": {
+        "en": "play ball",
+        "t": "chơi bóng",
+        "say": "cher-ee bawng"
+      }
+    },
+    {
+      "id": "jumppuddles",
+      "group": "play",
+      "en": "jumps in puddles",
+      "t": "nhảy vào vũng nước",
+      "say": "nyigh vow voong nur-uk",
+      "icon": "wx:rain",
+      "inf": {
+        "en": "jump in puddles",
+        "t": "nhảy vào vũng nước",
+        "say": "nyigh vow voong nur-uk"
+      }
+    },
+    {
+      "id": "ridesbike",
+      "group": "play",
+      "en": "rides a bike",
+      "t": "đi xe đạp",
+      "say": "dee seh dahp",
+      "icon": null,
+      "inf": {
+        "en": "ride a bike",
+        "t": "đi xe đạp",
+        "say": "dee seh dahp"
+      }
+    },
+    {
+      "id": "flieskite",
+      "group": "play",
+      "en": "flies a kite",
+      "t": "thả diều",
+      "say": "tah zyeh-oo",
+      "icon": "wx:wind",
+      "inf": {
+        "en": "fly a kite",
+        "t": "thả diều",
+        "say": "tah zyeh-oo"
+      }
+    },
+    {
+      "id": "snowman",
+      "group": "play",
+      "en": "builds a snowman",
+      "t": "đắp người tuyết",
+      "say": "dap ngur-uh-ee twyet",
+      "icon": "wx:snow",
+      "inf": {
+        "en": "build a snowman",
+        "t": "đắp người tuyết",
+        "say": "dap ngur-uh-ee twyet"
+      }
+    },
+    {
+      "id": "picnic",
+      "group": "play",
+      "en": "has a picnic",
+      "t": "đi dã ngoại",
+      "say": "dee zah ngwigh",
+      "icon": null,
+      "inf": {
+        "en": "have a picnic",
+        "t": "đi dã ngoại",
+        "say": "dee zah ngwigh"
+      }
+    },
+    {
+      "id": "stargazes",
+      "group": "play",
+      "en": "looks at the stars",
+      "t": "ngắm sao",
+      "say": "ngam sow",
+      "icon": "wx:star",
+      "inf": {
+        "en": "look at the stars",
+        "t": "ngắm sao",
+        "say": "ngam sow"
+      }
+    },
+    {
+      "id": "birdwatch",
+      "group": "play",
+      "en": "watches the birds",
+      "t": "ngắm chim",
+      "say": "ngam cheem",
+      "icon": "animal:sihek:0",
+      "inf": {
+        "en": "watch the birds",
+        "t": "ngắm chim",
+        "say": "ngam cheem"
+      }
+    },
+    {
+      "id": "sunscreen",
+      "group": "play",
+      "en": "puts on sunscreen",
+      "t": "bôi kem chống nắng",
+      "say": "boy kem chohng nang",
+      "icon": "wx:sun",
+      "inf": {
+        "en": "put on sunscreen",
+        "t": "bôi kem chống nắng",
+        "say": "boy kem chohng nang"
+      }
+    },
+    {
+      "id": "restsshade",
+      "group": "play",
+      "en": "rests in the shade",
+      "t": "nghỉ trong bóng râm",
+      "say": "ngee chawng bawng zum",
+      "icon": "animal:bat-white:0",
+      "inf": {
+        "en": "rest in the shade",
+        "t": "nghỉ trong bóng râm",
+        "say": "ngee chawng bawng zum"
+      }
+    },
+    {
+      "id": "sunbathes",
+      "group": "play",
+      "en": "rests in the sun",
+      "t": "sưởi nắng",
+      "say": "sur-uh-ee nang",
+      "icon": "animal:snake-sfgarter:3",
+      "inf": {
+        "en": "rest in the sun",
+        "t": "sưởi nắng",
+        "say": "sur-uh-ee nang"
+      }
+    },
+    {
+      "id": "sings",
+      "group": "play",
+      "en": "sings",
+      "t": "hát",
+      "say": "haht",
+      "icon": "animal:glass-manduriacu:4",
+      "inf": {
+        "en": "sing",
+        "t": "hát",
+        "say": "haht"
+      }
+    },
+    {
+      "id": "waves",
+      "group": "play",
+      "en": "waves",
+      "t": "vẫy tay",
+      "say": "vay tigh",
+      "icon": "animal:golden:4",
+      "inf": {
+        "en": "wave",
+        "t": "vẫy tay",
+        "say": "vay tigh"
+      }
+    },
+    {
+      "id": "rolls",
+      "group": "play",
+      "en": "rolls",
+      "t": "lăn",
+      "say": "lan",
+      "icon": "animal:panda-qinling:4",
+      "inf": {
+        "en": "roll",
+        "t": "lăn",
+        "say": "lan"
+      }
+    },
+    {
+      "id": "digs",
+      "group": "play",
+      "en": "digs",
+      "t": "đào",
+      "say": "dow",
+      "icon": "animal:sihek:4",
+      "inf": {
+        "en": "dig",
+        "t": "đào",
+        "say": "dow"
+      }
+    },
+    {
+      "id": "hides",
+      "group": "play",
+      "en": "hides",
+      "t": "trốn",
+      "say": "chohn",
+      "icon": "animal:snake-racer:4",
+      "inf": {
+        "en": "hide",
+        "t": "trốn",
+        "say": "chohn"
+      }
+    },
+    {
+      "id": "hugs",
+      "group": "play",
+      "en": "hugs",
+      "t": "ôm",
+      "say": "ohm",
+      "icon": "animal:koala-nsw:5",
+      "inf": {
+        "en": "hug",
+        "t": "ôm",
+        "say": "ohm"
+      }
+    },
+    {
+      "id": "listens",
+      "group": "play",
+      "en": "listens",
+      "t": "lắng nghe",
+      "say": "lang ngeh",
+      "icon": "animal:koala-vic:0",
+      "inf": {
+        "en": "listen",
+        "t": "lắng nghe",
+        "say": "lang ngeh"
+      }
+    },
+    {
+      "id": "zero",
+      "group": "bignumbers",
+      "en": "zero",
+      "t": "không",
+      "say": "khohng",
+      "icon": null,
+      "avoid": [
+        "no",
+        "welcome"
+      ]
+    },
+    {
+      "id": "eleven",
+      "group": "bignumbers",
+      "en": "eleven",
+      "t": "mười một",
+      "say": "mur-uh-ee moht",
+      "icon": null
+    },
+    {
+      "id": "twelve",
+      "group": "bignumbers",
+      "en": "twelve",
+      "t": "mười hai",
+      "say": "mur-uh-ee high",
+      "icon": null
+    },
+    {
+      "id": "thirteen",
+      "group": "bignumbers",
+      "en": "thirteen",
+      "t": "mười ba",
+      "say": "mur-uh-ee bah",
+      "icon": null
+    },
+    {
+      "id": "fourteen",
+      "group": "bignumbers",
+      "en": "fourteen",
+      "t": "mười bốn",
+      "say": "mur-uh-ee bohn",
+      "icon": null
+    },
+    {
+      "id": "fifteen",
+      "group": "bignumbers",
+      "en": "fifteen",
+      "t": "mười lăm",
+      "say": "mur-uh-ee lam",
+      "icon": null
+    },
+    {
+      "id": "sixteen",
+      "group": "bignumbers",
+      "en": "sixteen",
+      "t": "mười sáu",
+      "say": "mur-uh-ee sow",
+      "icon": null
+    },
+    {
+      "id": "seventeen",
+      "group": "bignumbers",
+      "en": "seventeen",
+      "t": "mười bảy",
+      "say": "mur-uh-ee bigh",
+      "icon": null
+    },
+    {
+      "id": "eighteen",
+      "group": "bignumbers",
+      "en": "eighteen",
+      "t": "mười tám",
+      "say": "mur-uh-ee tahm",
+      "icon": null
+    },
+    {
+      "id": "nineteen",
+      "group": "bignumbers",
+      "en": "nineteen",
+      "t": "mười chín",
+      "say": "mur-uh-ee cheen",
+      "icon": null
+    },
+    {
+      "id": "twenty",
+      "group": "bignumbers",
+      "en": "twenty",
+      "t": "hai mươi",
+      "say": "high mur-uh-ee",
+      "icon": null
+    },
+    {
+      "id": "thirty",
+      "group": "bignumbers",
+      "en": "thirty",
+      "t": "ba mươi",
+      "say": "bah mur-uh-ee",
+      "icon": null
+    },
+    {
+      "id": "forty",
+      "group": "bignumbers",
+      "en": "forty",
+      "t": "bốn mươi",
+      "say": "bohn mur-uh-ee",
+      "icon": null
+    },
+    {
+      "id": "fifty",
+      "group": "bignumbers",
+      "en": "fifty",
+      "t": "năm mươi",
+      "say": "nam mur-uh-ee",
+      "icon": null
+    },
+    {
+      "id": "sixty",
+      "group": "bignumbers",
+      "en": "sixty",
+      "t": "sáu mươi",
+      "say": "sow mur-uh-ee",
+      "icon": null
+    },
+    {
+      "id": "seventy",
+      "group": "bignumbers",
+      "en": "seventy",
+      "t": "bảy mươi",
+      "say": "bigh mur-uh-ee",
+      "icon": null
+    },
+    {
+      "id": "eighty",
+      "group": "bignumbers",
+      "en": "eighty",
+      "t": "tám mươi",
+      "say": "tahm mur-uh-ee",
+      "icon": null
+    },
+    {
+      "id": "ninety",
+      "group": "bignumbers",
+      "en": "ninety",
+      "t": "chín mươi",
+      "say": "cheen mur-uh-ee",
+      "icon": null
+    },
+    {
+      "id": "hundred",
+      "group": "bignumbers",
+      "en": "one hundred",
+      "t": "một trăm",
+      "say": "moht cham",
+      "icon": null
+    },
+    {
+      "id": "who",
+      "group": "little",
+      "en": "who?",
+      "t": "ai?",
+      "say": "igh?",
+      "icon": null
+    },
+    {
+      "id": "what",
+      "group": "little",
+      "en": "what?",
+      "t": "cái gì?",
+      "say": "kigh zee?",
+      "icon": null
+    },
+    {
+      "id": "where",
+      "group": "little",
+      "en": "where?",
+      "t": "ở đâu?",
+      "say": "er doh?",
+      "icon": null
+    },
+    {
+      "id": "when",
+      "group": "little",
+      "en": "when?",
+      "t": "khi nào?",
+      "say": "khee now?",
+      "icon": null
+    },
+    {
+      "id": "howmany",
+      "group": "little",
+      "en": "how many?",
+      "t": "bao nhiêu?",
+      "say": "bow nyeh-oo?",
+      "icon": null
+    },
+    {
+      "id": "and",
+      "group": "little",
+      "en": "and",
+      "t": "và",
+      "say": "vah",
+      "icon": null
+    },
+    {
+      "id": "with",
+      "group": "little",
+      "en": "with",
+      "t": "với",
+      "say": "ver-ee",
+      "icon": "animal:koala-joey:0"
+    },
+    {
+      "id": "in",
+      "group": "little",
+      "en": "in",
+      "t": "trong",
+      "say": "chawng",
+      "icon": "animal:bat-painted:0"
+    },
+    {
+      "id": "on",
+      "group": "little",
+      "en": "on",
+      "t": "trên",
+      "say": "chayn",
+      "icon": "animal:golden:0"
+    },
+    {
+      "id": "under",
+      "group": "little",
+      "en": "under",
+      "t": "dưới",
+      "say": "zur-uh-ee",
+      "icon": "animal:bat-white:5"
+    },
+    {
+      "id": "up",
+      "group": "little",
+      "en": "up",
+      "t": "lên",
+      "say": "layn",
+      "icon": "animal:koala-qld:1"
+    },
+    {
+      "id": "down",
+      "group": "little",
+      "en": "down",
+      "t": "xuống",
+      "say": "soo-ung",
+      "icon": "animal:panda-red:4"
+    },
+    {
+      "id": "upsidedown",
+      "group": "little",
+      "en": "upside down",
+      "t": "lộn ngược",
+      "say": "lohn ngur-uk",
+      "icon": "animal:bat-spectacled:0"
+    },
+    {
+      "id": "here",
+      "group": "little",
+      "en": "here",
+      "t": "ở đây",
+      "say": "er day",
+      "icon": null
+    },
+    {
+      "id": "there",
+      "group": "little",
+      "en": "there",
+      "t": "ở kia",
+      "say": "er kee-uh",
+      "icon": null
+    },
+    {
+      "id": "very",
+      "group": "little",
+      "en": "very",
+      "t": "rất",
+      "say": "zut",
+      "icon": null
+    },
+    {
+      "id": "alot",
+      "group": "little",
+      "en": "a lot",
+      "t": "nhiều",
+      "say": "nyeh-oo",
+      "icon": "animal:bat-white:4"
+    },
+    {
+      "id": "alittle",
+      "group": "little",
+      "en": "a little",
+      "t": "một chút",
+      "say": "moht choot",
+      "icon": null
+    },
+    {
+      "id": "i",
+      "group": "little",
+      "en": "I",
+      "t": "mình",
+      "say": "ming",
+      "icon": null
+    },
+    {
+      "id": "you",
+      "group": "little",
+      "en": "you",
+      "t": "bạn",
+      "say": "bahn",
+      "icon": null
+    },
+    {
+      "id": "too",
+      "group": "little",
+      "en": "too",
+      "t": "cũng",
+      "say": "koong",
+      "icon": null
+    },
+    {
+      "id": "look",
+      "group": "little",
+      "en": "look!",
+      "t": "nhìn kìa!",
+      "say": "nyeen kee-uh!",
+      "icon": "animal:lemurleaf:0"
+    },
+    {
+      "id": "protects",
+      "group": "caring",
+      "en": "protects",
+      "t": "bảo vệ",
+      "say": "bow vay",
+      "icon": "animal:glass-mashpi:4",
+      "inf": {
+        "en": "protect",
+        "t": "bảo vệ",
+        "say": "bow vay"
+      }
+    },
+    {
+      "id": "plantsatree",
+      "group": "caring",
+      "en": "plants a tree",
+      "t": "trồng cây",
+      "say": "chohng kay",
+      "icon": "land:atlantic",
+      "inf": {
+        "en": "plant a tree",
+        "t": "trồng cây",
+        "say": "chohng kay"
+      }
+    },
+    {
+      "id": "cleans",
+      "group": "caring",
+      "en": "cleans up",
+      "t": "dọn dẹp",
+      "say": "zawn zep",
+      "icon": null,
+      "inf": {
+        "en": "clean up",
+        "t": "dọn dẹp",
+        "say": "zawn zep"
+      }
+    },
+    {
+      "id": "helps",
+      "group": "caring",
+      "en": "helps",
+      "t": "giúp đỡ",
+      "say": "zoop der",
+      "icon": "animal:golfodulcean:4",
+      "inf": {
+        "en": "help",
+        "t": "giúp đỡ",
+        "say": "zoop der"
+      }
+    },
+    {
+      "id": "grows",
+      "group": "caring",
+      "en": "grows",
+      "t": "lớn lên",
+      "say": "lern layn",
+      "icon": null,
+      "inf": {
+        "en": "grow",
+        "t": "lớn lên",
+        "say": "lern layn"
+      }
+    },
+    {
+      "id": "needs",
+      "group": "caring",
+      "en": "needs",
+      "t": "cần",
+      "say": "kun",
+      "icon": null
+    },
+    {
+      "id": "safe",
+      "group": "caring",
+      "en": "is safe",
+      "t": "an toàn",
+      "say": "ahn twahn",
+      "icon": "animal:bat-white:4"
+    },
+    {
+      "id": "clean",
+      "group": "caring",
+      "en": "is clean",
+      "t": "sạch",
+      "say": "saik",
+      "icon": "land:sfpeninsula"
+    },
+    {
+      "id": "rare",
+      "group": "caring",
+      "en": "is rare",
+      "t": "quý hiếm",
+      "say": "kwee hyem",
+      "icon": "animal:capy-guineapig:0"
+    },
+    {
+      "id": "quiet",
+      "group": "caring",
+      "en": "is quiet",
+      "t": "yên tĩnh",
+      "say": "yen ting",
+      "icon": "animal:sihek:5"
+    },
+    {
+      "id": "home",
+      "group": "caring",
+      "en": "the home",
+      "t": "nơi ở",
+      "say": "ner-ee er",
+      "icon": "animal:capy-guineapig:5",
+      "loc": {
+        "en": "at home",
+        "t": "ở nhà",
+        "say": "er nyah"
+      }
+    },
+    {
+      "id": "nature",
+      "group": "caring",
+      "en": "nature",
+      "t": "thiên nhiên",
+      "say": "tyen nyen",
+      "icon": "land:caribbean",
+      "obj": {
+        "t": "thiên nhiên",
+        "say": "tyen nyen"
+      }
+    },
+    {
+      "id": "earth",
+      "group": "caring",
+      "en": "the Earth",
+      "t": "Trái Đất",
+      "say": "chigh dut",
+      "icon": null,
+      "obj": {
+        "t": "Trái Đất",
+        "say": "chigh dut"
+      }
+    },
+    {
+      "id": "reserve",
+      "group": "caring",
+      "en": "the nature reserve",
+      "t": "khu bảo tồn",
+      "say": "khoo bow tohn",
+      "icon": "land:choco",
+      "mw": "khu",
+      "bare": "bảo tồn",
+      "baresay": "bow tohn",
+      "loc": {
+        "en": "in the nature reserve",
+        "t": "trong khu bảo tồn",
+        "say": "chawng khoo bow tohn"
+      }
+    },
+    {
+      "id": "people",
+      "group": "caring",
+      "en": "people",
+      "t": "mọi người",
+      "say": "moy ngur-uh-ee",
+      "icon": null
+    },
+    {
+      "id": "rubbish",
+      "group": "caring",
+      "en": "the rubbish",
+      "t": "rác",
+      "say": "zahk",
+      "icon": null
+    },
+    {
+      "id": "seed",
+      "group": "caring",
+      "en": "the seed",
+      "t": "hạt giống",
+      "say": "haht zohng",
+      "icon": null,
+      "mw": "hạt"
+    }
+  ],
+  "moreForms": {
+    "walks": {
+      "inf": {
+        "en": "walk",
+        "t": "đi bộ",
+        "say": "dee boh"
+      }
+    },
+    "hops": {
+      "inf": {
+        "en": "hop",
+        "t": "nhảy",
+        "say": "nyigh"
+      }
+    },
+    "eats": {
+      "inf": {
+        "en": "eat",
+        "t": "ăn",
+        "say": "an"
+      }
+    },
+    "sleeps": {
+      "inf": {
+        "en": "sleep",
+        "t": "ngủ",
+        "say": "ngoo"
+      }
+    },
+    "flies": {
+      "inf": {
+        "en": "fly",
+        "t": "bay",
+        "say": "bigh"
+      }
+    },
+    "hangs": {
+      "inf": {
+        "en": "hang",
+        "t": "treo ngược",
+        "say": "cheh-aw ngur-uk"
+      }
+    },
+    "swims": {
+      "inf": {
+        "en": "swim",
+        "t": "bơi",
+        "say": "ber-ee"
+      }
+    },
+    "climbs": {
+      "inf": {
+        "en": "climb",
+        "t": "leo trèo",
+        "say": "leh-aw cheh-aw"
+      }
+    },
+    "runs": {
+      "inf": {
+        "en": "run",
+        "t": "chạy",
+        "say": "chigh"
+      }
+    },
+    "slithers": {
+      "inf": {
+        "en": "slither",
+        "t": "trườn",
+        "say": "chur-un"
+      }
+    },
+    "tree": {
+      "loc": {
+        "en": "in the tree",
+        "t": "trên cây",
+        "say": "chayn kay"
+      },
+      "obj": {
+        "t": "cái cây",
+        "say": "kigh kay"
+      }
+    },
+    "leaf": {
+      "loc": {
+        "en": "on the leaf",
+        "t": "trên chiếc lá",
+        "say": "chayn chyek lah"
+      },
+      "obj": {
+        "t": "chiếc lá",
+        "say": "chyek lah"
+      }
+    },
+    "forest": {
+      "loc": {
+        "en": "in the forest",
+        "t": "trong rừng",
+        "say": "chawng zurng"
+      },
+      "obj": {
+        "t": "khu rừng",
+        "say": "khoo zurng"
+      }
+    },
+    "mountain": {
+      "loc": {
+        "en": "in the mountains",
+        "t": "trên núi",
+        "say": "chayn noo-ee"
+      },
+      "obj": {
+        "t": "ngọn núi",
+        "say": "ngawn noo-ee"
+      }
+    },
+    "river": {
+      "loc": {
+        "en": "by the river",
+        "t": "bên sông",
+        "say": "bayn sohng"
+      },
+      "obj": {
+        "t": "dòng sông",
+        "say": "zawng sohng"
+      }
+    },
+    "sea": {
+      "loc": {
+        "en": "in the sea",
+        "t": "dưới biển",
+        "say": "zur-uh-ee byen"
+      },
+      "obj": {
+        "t": "biển",
+        "say": "byen"
+      }
+    },
+    "island": {
+      "loc": {
+        "en": "on the island",
+        "t": "trên đảo",
+        "say": "chayn dow"
+      },
+      "obj": {
+        "t": "hòn đảo",
+        "say": "hawn dow"
+      }
+    },
+    "rock": {
+      "loc": {
+        "en": "on the rock",
+        "t": "trên hòn đá",
+        "say": "chayn hawn dah"
+      },
+      "obj": {
+        "t": "hòn đá",
+        "say": "hawn dah"
+      }
+    },
+    "sky": {
+      "loc": {
+        "en": "in the sky",
+        "t": "trên bầu trời",
+        "say": "chayn boh cher-ee"
+      },
+      "obj": {
+        "t": "bầu trời",
+        "say": "boh cher-ee"
+      }
+    },
+    "sun": {
+      "obj": {
+        "t": "mặt trời",
+        "say": "mat cher-ee"
+      }
+    },
+    "moon": {
+      "obj": {
+        "t": "mặt trăng",
+        "say": "mat chang"
+      }
+    },
+    "star": {
+      "obj": {
+        "t": "ngôi sao",
+        "say": "ngoy sow"
+      }
+    },
+    "cloud": {
+      "obj": {
+        "t": "đám mây",
+        "say": "dahm may"
+      }
+    },
+    "rain": {
+      "obj": {
+        "t": "mưa",
+        "say": "mur-uh"
+      }
+    },
+    "snow": {
+      "obj": {
+        "t": "tuyết",
+        "say": "twyet"
+      }
+    },
+    "storm": {
+      "obj": {
+        "t": "cơn bão",
+        "say": "kern bow"
+      }
+    },
+    "fog": {
+      "obj": {
+        "t": "sương mù",
+        "say": "sur-ung moo"
+      }
+    },
+    "rainbow": {
+      "obj": {
+        "t": "cầu vồng",
+        "say": "koh vohng"
+      }
+    },
+    "flower": {
+      "obj": {
+        "t": "bông hoa",
+        "say": "bohng hwah"
+      }
+    },
+    "sunhat": {
+      "obj": {
+        "en": "a sun hat",
+        "t": "đội mũ che nắng",
+        "say": "doy moo cheh nang"
+      }
+    },
+    "leafumbrella": {
+      "obj": {
+        "en": "a leaf umbrella",
+        "t": "che ô lá",
+        "say": "cheh oh lah"
+      }
+    },
+    "scarf": {
+      "obj": {
+        "en": "a scarf",
+        "t": "quàng khăn",
+        "say": "kwahng khan"
+      }
+    },
+    "winterhat": {
+      "obj": {
+        "en": "a woolly hat",
+        "t": "đội mũ len",
+        "say": "doy moo len"
+      }
+    },
+    "nightcap": {
+      "obj": {
+        "en": "a nightcap",
+        "t": "đội mũ ngủ",
+        "say": "doy moo ngoo"
+      }
+    },
+    "coat": {
+      "obj": {
+        "en": "a coat",
+        "t": "mặc áo khoác",
+        "say": "mak ow khwahk"
+      }
+    },
+    "raincoat": {
+      "obj": {
+        "en": "a raincoat",
+        "t": "mặc áo mưa",
+        "say": "mak ow mur-uh"
+      }
+    },
+    "boots": {
+      "obj": {
+        "en": "boots",
+        "t": "đi ủng",
+        "say": "dee oong"
+      }
+    },
+    "gloves": {
+      "obj": {
+        "en": "gloves",
+        "t": "đeo găng tay",
+        "say": "deh-aw gang tigh"
+      }
+    },
+    "shoes": {
+      "obj": {
+        "en": "shoes",
+        "t": "đi giày",
+        "say": "dee zigh"
+      }
+    }
+  },
+  "animalForms": {
+    "glass-manduriacu": {
+      "en": "the Manduriacu glass frog",
+      "obj": {
+        "t": "con ếch thủy tinh Manduriacu",
+        "say": "kawn ayk twee ting man-doo-ree-AH-koo"
+      }
+    },
+    "glass-balionotus": {
+      "en": "the Mindo glass frog",
+      "obj": {
+        "t": "con ếch thủy tinh Mindo",
+        "say": "kawn ayk twee ting MEEN-doh"
+      }
+    },
+    "glass-nouns": {
+      "en": "the Nouns' glass frog",
+      "obj": {
+        "t": "con ếch thủy tinh Nouns",
+        "say": "kawn ayk twee ting nowns"
+      }
+    },
+    "glass-mashpi": {
+      "en": "the Mashpi glass frog",
+      "obj": {
+        "t": "con ếch thủy tinh Mashpi",
+        "say": "kawn ayk twee ting MASH-pee"
+      }
+    },
+    "sloth-pygmy": {
+      "en": "the pygmy sloth",
+      "obj": {
+        "t": "con lười lùn",
+        "say": "kawn lur-uh-ee loon"
+      }
+    },
+    "sloth-maned": {
+      "en": "the northern maned sloth",
+      "obj": {
+        "t": "con lười bờm phương Bắc",
+        "say": "kawn lur-uh-ee berm fur-ung bak"
+      }
+    },
+    "sloth-southern-maned": {
+      "en": "the southern maned sloth",
+      "obj": {
+        "t": "con lười bờm phương Nam",
+        "say": "kawn lur-uh-ee berm fur-ung nahm"
+      }
+    },
+    "koala-nsw": {
+      "en": "the New South Wales koala",
+      "obj": {
+        "t": "con gấu koala vùng New South Wales",
+        "say": "kawn goh koh-AH-lah voong nyoo sowth waylz"
+      }
+    },
+    "koala-qld": {
+      "en": "the Queensland koala",
+      "obj": {
+        "t": "con gấu koala vùng Queensland",
+        "say": "kawn goh koh-AH-lah voong KWEENZ-land"
+      }
+    },
+    "koala-vic": {
+      "en": "the Victorian koala",
+      "obj": {
+        "t": "con gấu koala vùng Victoria",
+        "say": "kawn goh koh-AH-lah voong vik-TOR-ee-ah"
+      }
+    },
+    "koala-joey": {
+      "en": "the koala mother with her joey",
+      "obj": {
+        "t": "hai mẹ con gấu koala",
+        "say": "high meh kawn goh koh-AH-lah"
+      }
+    },
+    "panda-giant": {
+      "en": "the giant panda",
+      "obj": {
+        "t": "con gấu trúc lớn",
+        "say": "kawn goh chook lern"
+      }
+    },
+    "panda-qinling": {
+      "en": "the Qinling panda",
+      "obj": {
+        "t": "con gấu trúc Tần Lĩnh",
+        "say": "kawn goh chook tun ling"
+      }
+    },
+    "panda-red": {
+      "en": "the Himalayan red panda",
+      "obj": {
+        "t": "con gấu trúc đỏ Himalaya",
+        "say": "kawn goh chook daw hee-mah-LAH-yah"
+      }
+    },
+    "panda-chinese-red": {
+      "en": "the Chinese red panda",
+      "obj": {
+        "t": "con gấu trúc đỏ Trung Quốc",
+        "say": "kawn goh chook daw choong kwohk"
+      }
+    },
+    "capy-mara": {
+      "en": "the Patagonian mara",
+      "obj": {
+        "t": "con mara Patagonia",
+        "say": "kawn MAH-rah pa-ta-GOH-nee-ah"
+      }
+    },
+    "capy-guineapig": {
+      "en": "Santa Catarina's guinea pig",
+      "obj": {
+        "t": "con chuột lang Santa Catarina",
+        "say": "kawn choo-ut lahng SAN-tah ka-tah-REE-nah"
+      }
+    },
+    "bat-white": {
+      "en": "the Honduran white bat",
+      "obj": {
+        "t": "con dơi trắng Honduras",
+        "say": "kawn zer-ee chang hon-DOO-rahs"
+      }
+    },
+    "bat-flyingfox": {
+      "en": "the grey-headed flying fox",
+      "obj": {
+        "t": "con dơi quạ đầu xám",
+        "say": "kawn zer-ee kwah doh sahm"
+      }
+    },
+    "bat-painted": {
+      "en": "the painted bat",
+      "obj": {
+        "t": "con dơi cánh màu cam",
+        "say": "kawn zer-ee kaing mow kahm"
+      }
+    },
+    "bat-spectacled": {
+      "en": "the spectacled flying fox",
+      "obj": {
+        "t": "con dơi quạ đeo kính",
+        "say": "kawn zer-ee kwah deh-aw king"
+      }
+    },
+    "snake-kingcobra": {
+      "en": "the king cobra",
+      "obj": {
+        "t": "con rắn hổ mang chúa",
+        "say": "kawn zan hoh mahng choo-uh"
+      }
+    },
+    "snake-racer": {
+      "en": "the Antiguan racer snake",
+      "obj": {
+        "t": "con rắn đua Antigua",
+        "say": "kawn zan doo-uh an-TEE-gwah"
+      }
+    },
+    "snake-roundisland": {
+      "en": "the Round Island boa",
+      "obj": {
+        "t": "con trăn đảo Round",
+        "say": "kawn chan dow rownd"
+      }
+    },
+    "snake-sfgarter": {
+      "en": "the San Francisco garter snake",
+      "obj": {
+        "t": "con rắn sọc San Francisco",
+        "say": "kawn zan sawk san fran-SIS-koh"
+      }
+    },
+    "golden": {
+      "en": "the Panamanian golden frog",
+      "obj": {
+        "t": "con ếch vàng Panama",
+        "say": "kawn ayk vahng pa-na-MAH"
+      }
+    },
+    "harlequin": {
+      "en": "the variable harlequin frog",
+      "obj": {
+        "t": "con ếch hề nhiều màu",
+        "say": "kawn ayk hay nyeh-oo mow"
+      }
+    },
+    "lemurleaf": {
+      "en": "the lemur leaf frog",
+      "obj": {
+        "t": "con ếch lá vượn cáo",
+        "say": "kawn ayk lah vur-un kow"
+      }
+    },
+    "bluesided": {
+      "en": "the blue-sided leaf frog",
+      "obj": {
+        "t": "con ếch lá sườn xanh",
+        "say": "kawn ayk lah sur-un saing"
+      }
+    },
+    "golfodulcean": {
+      "en": "the Golfo Dulce poison frog",
+      "obj": {
+        "t": "con ếch độc Golfo Dulce",
+        "say": "kawn ayk dohk GOL-foh DOOL-say"
+      }
+    },
+    "sihek": {
+      "en": "the Guam kingfisher",
+      "obj": {
+        "t": "con chim bói cá Guam",
+        "say": "kawn cheem boy kah gwahm"
+      }
+    },
+    "alala": {
+      "en": "the Hawaiian crow",
+      "obj": {
+        "t": "con quạ Hawaii",
+        "say": "kawn kwah hah-WY-ee"
+      }
+    }
+  },
+  "phrases": [
+    {
+      "id": "whois",
+      "en": "Who is it? {animal}.",
+      "t": "Ai đây? Đây là {animal}.",
+      "slots": {
+        "animal": {
+          "from": "animals",
+          "form": "t"
+        }
+      },
+      "fill": "any",
+      "trap": "None: the name stands alone in its card form."
+    },
+    {
+      "id": "isee",
+      "en": "I see {animal}.",
+      "t": "Mình nhìn thấy {animal}.",
+      "slots": {
+        "animal": {
+          "from": "animals",
+          "form": "obj"
+        }
+      },
+      "fill": "any",
+      "trap": "Object case. ru: animate accusative, so use animalForms.obj ('лягушку', 'ленивца'). he: bake 'את' into the pattern (names are definite). es: write it without the personal 'a' ('Veo la rana'), which is correct for wild animals and avoids a + el = al. pt: 'Vejo {animal}'."
+    },
+    {
+      "id": "and",
+      "en": "{animal} and {animal2}.",
+      "t": "{animal} và {animal2}.",
+      "slots": {
+        "animal": {
+          "from": "animals",
+          "form": "t"
+        },
+        "animal2": {
+          "from": "animals",
+          "form": "t"
+        }
+      },
+      "fill": "any",
+      "trap": "he: the 'ו' joins the next word with no space ('{animal} ו{animal2}'). it: use 'e' (names begin with an article, so no 'ed'). es: names begin with el/la, so always 'y'."
+    },
+    {
+      "id": "whatis",
+      "en": "What is it? {thing}.",
+      "t": "Đây là cái gì? Đây là {thing}.",
+      "slots": {
+        "thing": {
+          "groups": [
+            "weather",
+            "nature",
+            "body",
+            "sky",
+            "homes",
+            "kinds",
+            "body2",
+            "places"
+          ],
+          "form": "t",
+          "only": "nouns"
+        }
+      },
+      "fill": "any",
+      "trap": "The answer is the bare card (noun with 'the'), so no indefinite article and no agreement. Do not use the 'it is ...' clause words here.",
+      "not": [
+        "heat",
+        "coldness",
+        "air",
+        "weather",
+        "thunder",
+        "wind"
+      ],
+      "note": "vi: the answer repeats 'Đây là' (this is) so the card word never has to start the sentence. Heat, cold, air, weather, wind and thunder cannot be pointed at in a picture."
+    },
+    {
+      "id": "iseething",
+      "en": "I see {thing}.",
+      "t": "Mình nhìn thấy {thing}.",
+      "slots": {
+        "thing": {
+          "groups": [
+            "weather",
+            "nature",
+            "sky",
+            "homes",
+            "kinds"
+          ],
+          "form": "obj",
+          "only": "nouns"
+        }
+      },
+      "fill": "any",
+      "trap": "Object case. ru: accusative in 'obj' where it differs ('луну', 'радугу', 'звезду'). he: 'את' in the pattern. Others: the card form works.",
+      "not": [
+        "heat",
+        "coldness",
+        "air",
+        "weather",
+        "thunder",
+        "wind"
+      ],
+      "note": "vi: nhìn thấy (see) does not go with things you cannot see (heat, cold, air, weather, wind; thunder is heard, nghe thấy). Those words have no 'obj'."
+    },
+    {
+      "id": "todayweather",
+      "en": "Today {weather}.",
+      "t": "Hôm nay {weather}.",
+      "slots": {
+        "weather": {
+          "ids": [
+            "issunny",
+            "iscloudy",
+            "israining",
+            "issnowing",
+            "iswindy",
+            "isfoggy",
+            "isstormy",
+            "ishot",
+            "iscold",
+            "iswarm",
+            "iscool"
+          ],
+          "form": "t"
+        }
+      },
+      "fill": "live",
+      "trap": "The slot is a whole clause, so each language keeps its own verb (es 'Hoy hace sol' / 'Hoy está nublado'; fr 'Aujourd'hui il pleut'; ru 'Сегодня солнечно'; he 'היום שמשי'). Just put the word for 'today' in front."
+    },
+    {
+      "id": "iwear",
+      "en": "I am wearing {clothes}.",
+      "t": "Mình đang {clothes}.",
+      "slots": {
+        "clothes": {
+          "groups": [
+            "clothes"
+          ],
+          "form": "obj"
+        }
+      },
+      "fill": "any",
+      "trap": "Clothes already carry 'a / some'. ru: either 'На мне {clothes}' (nominative, nothing to change) or 'Я ношу {clothes}' with 'obj' for 'шапку', 'куртку'. he: the verb agrees with the speaker, so give 't' ('אני לובש') and 'f' ('אני לובשת').",
+      "note": "vi: Vietnamese uses a different verb for each kind of thing worn (đội a hat, mặc a coat, đi boots and shoes, đeo gloves, quàng a scarf, che an umbrella), so each clothes word's 'obj' (in moreForms) holds its own verb and no classifier: 'Mình đang đội mũ len.' Every other word that fills an 'obj' slot has an 'obj' the same as its 't'."
+    },
+    {
+      "id": "whenwear",
+      "en": "When {weather}, I wear {clothes}.",
+      "t": "Khi {weather}, mình {clothes}.",
+      "slots": {
+        "weather": {
+          "ids": [
+            "ishot",
+            "iscold",
+            "israining",
+            "issnowing",
+            "iswindy",
+            "issunny"
+          ],
+          "form": "t"
+        },
+        "clothes": {
+          "groups": [
+            "clothes"
+          ],
+          "form": "obj"
+        }
+      },
+      "fill": "any",
+      "trap": "Clause plus clause. he: 'כש' joins the clause with no space, speaker gender as in 'iwear'. es: indicative ('Cuando hace frío, llevo ...'). The app should pair sensible items (cold with scarf, coat, gloves, woolly hat, boots; rain with raincoat, boots, leaf umbrella; sun and heat with sun hat).",
+      "note": "vi: the clothes 'obj' brings its own verb, as in 'iwear': 'Khi trời lạnh, mình quàng khăn.'"
+    },
+    {
+      "id": "whatcolour",
+      "en": "What colour is it? {colour}.",
+      "t": "Đây là màu gì? Đây là {colour}.",
+      "slots": {
+        "colour": {
+          "groups": [
+            "colours"
+          ],
+          "form": "t"
+        }
+      },
+      "fill": "any",
+      "trap": "The answer is the bare colour name (masculine citation form), so no agreement."
+    },
+    {
+      "id": "howmany",
+      "en": "How many? {number}.",
+      "t": "Có bao nhiêu? Có {number}.",
+      "slots": {
+        "number": {
+          "groups": [
+            "numbers",
+            "bignumbers"
+          ],
+          "form": "t"
+        }
+      },
+      "fill": "any",
+      "trap": "Never put a noun after the number (ru and he change the noun, es/fr/it/pt change 'how many' by gender). The picture shows what is being counted.",
+      "not": [
+        "zero"
+      ],
+      "note": "vi: 'Có không' (there are zero) would read as the question 'is there?', so zero is left out."
+    },
+    {
+      "id": "iscolour",
+      "en": "{animal} is {colour}.",
+      "t": "{animal} có {colour}.",
+      "slots": {
+        "animal": {
+          "from": "animals",
+          "form": "t"
+        },
+        "colour": {
+          "groups": [
+            "colours"
+          ],
+          "form": "t"
+        }
+      },
+      "fill": "facts",
+      "trap": "Colour agrees with the animal's noun: use the colour's 'f' when animalForms.g is 'f' (es 'La rana es amarilla'; ru 'жёлтая'; he 'צהובה'; fr 'est blanche'). es: 'es', not 'está'. Only fill from facts.colours.",
+      "note": "vi: 'có màu vàng' (has the colour yellow) is how Vietnamese says an animal is a colour; the colour word already holds màu."
+    },
+    {
+      "id": "lookbody",
+      "en": "Look! {body}.",
+      "t": "Nhìn này! Đây là {body}.",
+      "slots": {
+        "body": {
+          "groups": [
+            "body",
+            "body2"
+          ],
+          "form": "t"
+        }
+      },
+      "fill": "any",
+      "trap": "Use a pointing word, not the verb 'to be', so singular and plural both work: fr 'Regarde ! {body}.' or 'Voici {body}', it 'Ecco {body}', ru 'Смотри! {body}.' or 'Вот {body}', he 'הנה {body}', es '¡Mira! {body}.', pt 'Olha! {body}.', bzj 'Luk! {body}.'"
+    },
+    {
+      "id": "ican",
+      "en": "I can {activity}.",
+      "t": "Mình có thể {activity}.",
+      "slots": {
+        "activity": {
+          "groups": [
+            "actions",
+            "play",
+            "caring"
+          ],
+          "form": "inf"
+        }
+      },
+      "fill": "any",
+      "trap": "Takes the dictionary form ('inf'). he: 'אני יכול' / 'אני יכולה' in 't' / 'f'. ru: 'Я умею {inf}'. bzj: 'Ah kyan {verb}'.",
+      "not": [
+        "hangs",
+        "slithers",
+        "grows",
+        "protects"
+      ],
+      "note": "vi: a child does not say they can hang upside down like a bat (treo ngược), slither (trườn) or 'grow up' (lớn lên) as a skill. bảo vệ (protect) needs an object in Vietnamese, so it cannot end the sentence in 'ican', 'lets' or 'iliketo'."
+    },
+    {
+      "id": "lets",
+      "en": "Let's {activity}!",
+      "t": "Chúng mình cùng {activity} nào!",
+      "slots": {
+        "activity": {
+          "groups": [
+            "actions",
+            "play",
+            "caring"
+          ],
+          "form": "inf"
+        }
+      },
+      "fill": "any",
+      "trap": "Build it so it takes the dictionary form: es '¡Vamos a {inf}!', pt 'Vamos {inf}!', fr 'On va {inf} !', it 'Andiamo a {inf}!', ru 'Давай {inf}!', he 'בואו {inf}!' (the infinitive already begins with ל), bzj 'Mek wi {verb}!'. Do not use a we-form of each verb.",
+      "not": [
+        "hangs",
+        "slithers",
+        "grows",
+        "protects"
+      ]
+    },
+    {
+      "id": "animalcan",
+      "en": "{animal} can {activity}.",
+      "t": "{animal} có thể {activity}.",
+      "slots": {
+        "animal": {
+          "from": "animals",
+          "form": "t"
+        },
+        "activity": {
+          "groups": [
+            "actions",
+            "play"
+          ],
+          "form": "inf"
+        }
+      },
+      "fill": "facts",
+      "trap": "Dictionary form after 'can'. he: 'יכול' / 'יכולה' by the animal's gender ('t' / 'f' of the pattern). ru: 'умеет' for all. Only fill from facts.does."
+    },
+    {
+      "id": "isquality",
+      "en": "{animal} {quality}.",
+      "t": "{animal} {quality}.",
+      "slots": {
+        "animal": {
+          "from": "animals",
+          "form": "t"
+        },
+        "quality": {
+          "groups": [
+            "sizes"
+          ],
+          "form": "t"
+        }
+      },
+      "fill": "facts",
+      "trap": "The quality already holds its own 'is' (es ser or estar chosen per word). Use the quality's 'f' when animalForms.g is 'f'. Only fill from facts.is."
+    },
+    {
+      "id": "livesin",
+      "en": "{animal} lives {home}.",
+      "t": "{animal} sống {home}.",
+      "slots": {
+        "animal": {
+          "from": "animals",
+          "form": "t"
+        },
+        "home": {
+          "groups": [
+            "homes",
+            "nature",
+            "caring"
+          ],
+          "form": "loc"
+        }
+      },
+      "fill": "facts",
+      "trap": "The home comes as a finished where-chunk ('loc'), so no preposition, contraction or case inside the pattern. he: 'גר' / 'גרה' in 't' / 'f'. Only fill from facts.home."
+    },
+    {
+      "id": "whereis",
+      "en": "Where is {animal}?",
+      "t": "{animal} ở đâu?",
+      "slots": {
+        "animal": {
+          "from": "animals",
+          "form": "t"
+        }
+      },
+      "fill": "any",
+      "trap": "None in es, pt, it, fr, bzj. ru and he have no 'is': 'Где {animal}?', 'איפה {animal}?'."
+    },
+    {
+      "id": "isat",
+      "en": "{animal} is {home}.",
+      "t": "{animal} ở {home}.",
+      "slots": {
+        "animal": {
+          "from": "animals",
+          "form": "t"
+        },
+        "home": {
+          "groups": [
+            "homes",
+            "nature",
+            "caring"
+          ],
+          "form": "loc"
+        }
+      },
+      "fill": "facts",
+      "trap": "es and pt: 'está'. ru and he: no verb at all ('{animal} на дереве'). Only fill from facts.home.",
+      "not": [
+        "home"
+      ],
+      "note": "vi: the loc of 'home' is 'ở nhà', which would give 'ở ở nhà'."
+    },
+    {
+      "id": "eatsfood",
+      "en": "{animal} eats {food}.",
+      "t": "{animal} ăn {food}.",
+      "slots": {
+        "animal": {
+          "from": "animals",
+          "form": "t"
+        },
+        "food": {
+          "groups": [
+            "food"
+          ],
+          "form": "t"
+        }
+      },
+      "fill": "facts",
+      "trap": "Food is stored as it follows 'eats' (fr partitive 'du bambou', ru accusative), so nothing changes here. he: 'אוכל' / 'אוכלת' in 't' / 'f'. Only fill from facts.eats."
+    },
+    {
+      "id": "drinks",
+      "en": "{animal} drinks {food}.",
+      "t": "{animal} uống {food}.",
+      "slots": {
+        "animal": {
+          "from": "animals",
+          "form": "t"
+        },
+        "food": {
+          "ids": [
+            "nectar",
+            "water"
+          ],
+          "form": "t"
+        }
+      },
+      "fill": "facts",
+      "trap": "Same as 'eatsfood'. he: 'שותה' is the same for both genders. Only fill from facts.drinks."
+    },
+    {
+      "id": "doesat",
+      "en": "{animal} {action} {home}.",
+      "t": "{animal} {action} {home}.",
+      "slots": {
+        "animal": {
+          "from": "animals",
+          "form": "t"
+        },
+        "action": {
+          "groups": [
+            "actions",
+            "play"
+          ],
+          "form": "t"
+        },
+        "home": {
+          "groups": [
+            "homes",
+            "nature",
+            "caring"
+          ],
+          "form": "loc"
+        }
+      },
+      "fill": "facts",
+      "trap": "he/she/it verb plus where-chunk. he: the verb's 'f' for feminine animals. Check plus-file 'noAction' as for the level 1 'does' phrase. Only pair a verb and a home that are both in facts for that animal."
+    },
+    {
+      "id": "feels",
+      "en": "{animal} {feeling}.",
+      "t": "{animal} {feeling}.",
+      "slots": {
+        "animal": {
+          "from": "animals",
+          "form": "t"
+        },
+        "feeling": {
+          "groups": [
+            "feelings"
+          ],
+          "form": "t"
+        }
+      },
+      "fill": "authored",
+      "trap": "The feeling holds its own verb (es 'está feliz' but 'tiene hambre'). Feminine form by animalForms.g. ru: choose predicates with a nominative subject ('мёрзнет' for 'is cold'); if only a dative construction is natural ('лягушке жарко'), mark that word's 't' form \"skip\": true. Use only in authored lines: the app must not claim to know how an animal feels."
+    },
+    {
+      "id": "ifeel",
+      "en": "Today {feeling}.",
+      "t": "Hôm nay {feeling}.",
+      "slots": {
+        "feeling": {
+          "groups": [
+            "feelings"
+          ],
+          "form": "me"
+        }
+      },
+      "fill": "any",
+      "trap": "The slot is the whole first-person clause ('me'), so es can say 'Hoy estoy feliz' and 'Hoy tengo sed', ru 'Сегодня мне холодно'. Speaker gender: masculine in 'me.t', feminine in 'me.f'; the app shows both or lets the child choose."
+    },
+    {
+      "id": "iliketo",
+      "en": "I like to {activity}.",
+      "t": "Mình thích {activity}.",
+      "slots": {
+        "activity": {
+          "groups": [
+            "actions",
+            "play",
+            "caring"
+          ],
+          "form": "inf"
+        }
+      },
+      "fill": "any",
+      "trap": "Only ever with a verb in the dictionary form, never a noun (es 'Me gusta {inf}' stays singular; with nouns it would need gusta / gustan). pt: 'Eu gosto de {inf}'. he: 'אוהב' / 'אוהבת' in 't' / 'f'.",
+      "not": [
+        "hangs",
+        "slithers",
+        "grows",
+        "protects"
+      ]
+    },
+    {
+      "id": "lovefamily",
+      "en": "I love {family}.",
+      "t": "Mình yêu {family}.",
+      "slots": {
+        "family": {
+          "ids": [
+            "mum",
+            "dad",
+            "brother",
+            "sister",
+            "grandma",
+            "grandpa",
+            "family",
+            "friend"
+          ],
+          "form": "obj"
+        }
+      },
+      "fill": "any",
+      "trap": "The possessive is inside the word. es: personal 'a' goes in the pattern ('Quiero a {family}'). ru: accusative in 'obj' ('мою маму'). it: 'Voglio bene a {family}' fails for 'la mia famiglia'; use 'Adoro {family}'. he: 'אוהב' / 'אוהבת את {family}'."
+    },
+    {
+      "id": "withme",
+      "en": "{family} is with me.",
+      "t": "{family} ở bên mình.",
+      "slots": {
+        "family": {
+          "ids": [
+            "mum",
+            "dad",
+            "brother",
+            "sister",
+            "grandma",
+            "grandpa",
+            "family",
+            "friend"
+          ],
+          "form": "t"
+        }
+      },
+      "fill": "any",
+      "trap": "All slot words are singular, so the verb never changes. ru and he: no verb ('{family} со мной', '{family} איתי'). 'my friend' needs 'f' for a girl friend."
+    },
+    {
+      "id": "letsgo",
+      "en": "Let's go {place}!",
+      "t": "Chúng mình cùng đi {place} nào!",
+      "slots": {
+        "place": {
+          "groups": [
+            "places"
+          ],
+          "form": "to"
+        }
+      },
+      "fill": "any",
+      "trap": "The place comes as a finished 'to' chunk (es 'al parque', fr 'au parc', pt 'ao parque', it 'al parco', ru 'в парк' accusative, he 'לפארק'), so no contraction in the pattern.",
+      "note": "vi: the place chunk holds its direction word (ra công viên, đến trường, về nhà, vào thành phố)."
+    },
+    {
+      "id": "todayis",
+      "en": "Today is {day}.",
+      "t": "Hôm nay là {day}.",
+      "slots": {
+        "day": {
+          "ids": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday"
+          ],
+          "form": "t"
+        }
+      },
+      "fill": "live",
+      "trap": "Bare nominative day name. ru: no verb ('Сегодня понедельник'). he: 'היום יום שני'. fr: 'Aujourd'hui, c'est lundi'."
+    },
+    {
+      "id": "loveseason",
+      "en": "I love {season}.",
+      "t": "Mình rất thích {season}.",
+      "slots": {
+        "season": {
+          "ids": [
+            "spring",
+            "summer",
+            "autumn",
+            "winter",
+            "rainyseason",
+            "dryseason"
+          ],
+          "form": "obj"
+        }
+      },
+      "fill": "any",
+      "trap": "Seasons are all singular. es: 'Me encanta {season}' is safe here. pt: avoid 'gosto de' (de + a/o contracts); use 'Adoro {season}'. ru: accusative in 'obj' ('весну', 'зиму'). he: speaker gender in 't' / 'f'."
+    },
+    {
+      "id": "doeswhen",
+      "en": "{animal} {action} {when}.",
+      "t": "{animal} {action} {when}.",
+      "slots": {
+        "animal": {
+          "from": "animals",
+          "form": "t"
+        },
+        "action": {
+          "groups": [
+            "actions",
+            "play"
+          ],
+          "form": "t"
+        },
+        "when": {
+          "ids": [
+            "day",
+            "night",
+            "morning",
+            "evening"
+          ],
+          "form": "when"
+        }
+      },
+      "fill": "authored",
+      "trap": "The time is a finished adverb chunk and goes last, so it never needs a capital letter. Only in authored lines: the animal records say when only for the lemur leaf frog and the grey-headed flying fox."
+    },
+    {
+      "id": "needshome",
+      "en": "{animal} needs a safe home.",
+      "t": "{animal} cần một nơi ở an toàn.",
+      "slots": {
+        "animal": {
+          "from": "animals",
+          "form": "t"
+        }
+      },
+      "fill": "any",
+      "trap": "'a safe home' is fixed text, so its adjective agrees once and for all. he: 'צריך' / 'צריכה' in 't' / 'f'. True of every animal in the app."
+    },
+    {
+      "id": "weprotect",
+      "en": "We protect {nature}.",
+      "t": "Chúng mình bảo vệ {nature}.",
+      "slots": {
+        "nature": {
+          "ids": [
+            "forest",
+            "river",
+            "sea",
+            "tree",
+            "mountain",
+            "island",
+            "rainforest",
+            "bambooforest",
+            "cloudforest",
+            "mangrove",
+            "pond",
+            "nature",
+            "earth"
+          ],
+          "form": "obj"
+        }
+      },
+      "fill": "any",
+      "trap": "'We' covers boys and girls in es, pt, it, fr, ru; he uses the masculine plural 'שומרים על'. pt: use 'protegemos', not 'cuidamos de' (contraction). ru: accusative in 'obj' ('реку', 'природу')."
+    },
+    {
+      "id": "favourite",
+      "en": "My favourite animal is {animal}.",
+      "t": "Con vật mình thích nhất là {animal}.",
+      "slots": {
+        "animal": {
+          "from": "animals",
+          "form": "t"
+        }
+      },
+      "fill": "any",
+      "trap": "'favourite' agrees with the word 'animal', which never changes, so the pattern is fixed (es 'Mi animal favorito es {animal}'; ru 'Моё любимое животное — {animal}'; he 'החיה האהובה עליי היא {animal}')."
+    }
+  ],
+  "facts": {
+    "glass-manduriacu": {
+      "home": [
+        "cloudforest",
+        "stream",
+        "leaf"
+      ],
+      "eats": [
+        "insect"
+      ],
+      "does": [
+        "hops",
+        "sleeps",
+        "eats",
+        "sings"
+      ],
+      "is": [
+        "tiny",
+        "seethrough"
+      ],
+      "colours": []
+    },
+    "glass-balionotus": {
+      "home": [
+        "cloudforest",
+        "stream",
+        "leaf",
+        "waterfall"
+      ],
+      "eats": [
+        "insect"
+      ],
+      "does": [
+        "hops",
+        "sleeps",
+        "eats"
+      ],
+      "is": [
+        "small"
+      ],
+      "colours": []
+    },
+    "glass-nouns": {
+      "home": [
+        "cloudforest",
+        "stream",
+        "leaf"
+      ],
+      "eats": [
+        "insect"
+      ],
+      "does": [
+        "hops",
+        "sleeps",
+        "eats"
+      ],
+      "is": [
+        "seethrough"
+      ],
+      "colours": [
+        "green",
+        "yellow"
+      ]
+    },
+    "glass-mashpi": {
+      "home": [
+        "cloudforest",
+        "stream",
+        "leaf"
+      ],
+      "eats": [
+        "insect"
+      ],
+      "does": [
+        "hops",
+        "sleeps",
+        "eats"
+      ],
+      "is": [
+        "tiny",
+        "seethrough"
+      ],
+      "colours": []
+    },
+    "sloth-pygmy": {
+      "home": [
+        "island",
+        "mangrove",
+        "tree"
+      ],
+      "eats": [
+        "leaves"
+      ],
+      "does": [
+        "climbs",
+        "hangs",
+        "swims",
+        "sleeps",
+        "eats"
+      ],
+      "is": [
+        "slow",
+        "small"
+      ],
+      "colours": []
+    },
+    "sloth-maned": {
+      "home": [
+        "forest",
+        "tree",
+        "branch"
+      ],
+      "eats": [
+        "leaves"
+      ],
+      "does": [
+        "climbs",
+        "hangs",
+        "swims",
+        "sleeps",
+        "eats"
+      ],
+      "is": [
+        "slow"
+      ],
+      "colours": []
+    },
+    "sloth-southern-maned": {
+      "home": [
+        "forest",
+        "tree",
+        "branch"
+      ],
+      "eats": [
+        "leaves"
+      ],
+      "does": [
+        "climbs",
+        "hangs",
+        "swims",
+        "sleeps",
+        "eats"
+      ],
+      "is": [
+        "slow"
+      ],
+      "colours": []
+    },
+    "koala-nsw": {
+      "home": [
+        "gumtree",
+        "tree",
+        "branch"
+      ],
+      "eats": [
+        "gumleaves",
+        "leaves"
+      ],
+      "does": [
+        "climbs",
+        "walks",
+        "sleeps",
+        "eats"
+      ],
+      "is": [],
+      "colours": []
+    },
+    "koala-qld": {
+      "home": [
+        "gumtree",
+        "tree",
+        "branch"
+      ],
+      "eats": [
+        "gumleaves",
+        "leaves"
+      ],
+      "does": [
+        "climbs",
+        "walks",
+        "sleeps",
+        "eats"
+      ],
+      "is": [],
+      "colours": []
+    },
+    "koala-vic": {
+      "home": [
+        "gumtree",
+        "tree",
+        "branch"
+      ],
+      "eats": [
+        "gumleaves",
+        "leaves"
+      ],
+      "does": [
+        "climbs",
+        "walks",
+        "sleeps",
+        "eats"
+      ],
+      "is": [],
+      "colours": []
+    },
+    "koala-joey": {
+      "home": [
+        "gumtree",
+        "tree",
+        "branch"
+      ],
+      "eats": [
+        "gumleaves",
+        "leaves"
+      ],
+      "does": [
+        "climbs",
+        "walks",
+        "sleeps",
+        "eats"
+      ],
+      "is": [],
+      "colours": []
+    },
+    "panda-giant": {
+      "home": [
+        "bambooforest",
+        "mountain"
+      ],
+      "eats": [
+        "bamboo"
+      ],
+      "does": [
+        "walks",
+        "rolls",
+        "sleeps",
+        "eats"
+      ],
+      "is": [],
+      "colours": [
+        "black",
+        "white"
+      ]
+    },
+    "panda-qinling": {
+      "home": [
+        "bambooforest",
+        "mountain"
+      ],
+      "eats": [
+        "bamboo"
+      ],
+      "does": [
+        "walks",
+        "rolls",
+        "sleeps",
+        "eats"
+      ],
+      "is": [],
+      "colours": []
+    },
+    "panda-red": {
+      "home": [
+        "mountainforest",
+        "mountain",
+        "tree",
+        "branch"
+      ],
+      "eats": [
+        "bamboo"
+      ],
+      "does": [
+        "walks",
+        "climbs",
+        "sleeps",
+        "eats"
+      ],
+      "is": [],
+      "colours": []
+    },
+    "panda-chinese-red": {
+      "home": [
+        "mountainforest",
+        "mountain",
+        "tree",
+        "branch"
+      ],
+      "eats": [
+        "bamboo"
+      ],
+      "does": [
+        "walks",
+        "climbs",
+        "sleeps",
+        "eats"
+      ],
+      "is": [],
+      "colours": []
+    },
+    "capy-mara": {
+      "home": [
+        "grassland"
+      ],
+      "eats": [
+        "grass"
+      ],
+      "does": [
+        "runs",
+        "eats"
+      ],
+      "is": [
+        "big"
+      ],
+      "colours": []
+    },
+    "capy-guineapig": {
+      "home": [
+        "island"
+      ],
+      "eats": [
+        "grass"
+      ],
+      "does": [
+        "runs",
+        "eats"
+      ],
+      "is": [
+        "rare"
+      ],
+      "colours": []
+    },
+    "bat-white": {
+      "home": [
+        "rainforest",
+        "leaftent"
+      ],
+      "eats": [
+        "fig"
+      ],
+      "does": [
+        "flies",
+        "hangs",
+        "sleeps",
+        "eats"
+      ],
+      "is": [
+        "tiny",
+        "fluffy"
+      ],
+      "colours": [
+        "white"
+      ]
+    },
+    "bat-flyingfox": {
+      "home": [
+        "forest",
+        "tree",
+        "branch"
+      ],
+      "eats": [
+        "fruit"
+      ],
+      "does": [
+        "flies",
+        "hangs",
+        "sleeps",
+        "eats"
+      ],
+      "is": [
+        "big"
+      ],
+      "colours": [],
+      "drinks": [
+        "nectar"
+      ]
+    },
+    "bat-painted": {
+      "home": [
+        "forest"
+      ],
+      "eats": [
+        "moth"
+      ],
+      "does": [
+        "flies",
+        "hangs",
+        "sleeps",
+        "eats"
+      ],
+      "is": [
+        "tiny",
+        "pretty"
+      ],
+      "colours": [
+        "orange",
+        "black"
+      ]
+    },
+    "bat-spectacled": {
+      "home": [
+        "rainforest",
+        "tree",
+        "branch"
+      ],
+      "eats": [
+        "fruit"
+      ],
+      "does": [
+        "flies",
+        "hangs",
+        "sleeps",
+        "eats"
+      ],
+      "is": [
+        "big"
+      ],
+      "colours": []
+    },
+    "snake-kingcobra": {
+      "home": [
+        "forest"
+      ],
+      "eats": [],
+      "does": [
+        "slithers",
+        "sleeps"
+      ],
+      "is": [
+        "long"
+      ],
+      "colours": []
+    },
+    "snake-racer": {
+      "home": [
+        "island",
+        "rock"
+      ],
+      "eats": [],
+      "does": [
+        "slithers",
+        "sleeps",
+        "hides"
+      ],
+      "is": [
+        "gentle"
+      ],
+      "colours": []
+    },
+    "snake-roundisland": {
+      "home": [
+        "island",
+        "rock",
+        "palmtree"
+      ],
+      "eats": [],
+      "does": [
+        "slithers",
+        "sleeps",
+        "climbs"
+      ],
+      "is": [],
+      "colours": []
+    },
+    "snake-sfgarter": {
+      "home": [
+        "pond",
+        "rock"
+      ],
+      "eats": [],
+      "does": [
+        "slithers",
+        "sleeps",
+        "swims"
+      ],
+      "is": [],
+      "colours": []
+    },
+    "golden": {
+      "home": [
+        "stream",
+        "rock",
+        "cloudforest"
+      ],
+      "eats": [
+        "insect"
+      ],
+      "does": [
+        "walks",
+        "waves",
+        "sleeps",
+        "eats"
+      ],
+      "is": [
+        "small"
+      ],
+      "colours": [
+        "yellow"
+      ]
+    },
+    "harlequin": {
+      "home": [
+        "stream",
+        "rock"
+      ],
+      "eats": [
+        "insect"
+      ],
+      "does": [
+        "walks",
+        "sleeps",
+        "eats"
+      ],
+      "is": [
+        "small",
+        "slow"
+      ],
+      "colours": []
+    },
+    "lemurleaf": {
+      "home": [
+        "rainforest",
+        "leaf"
+      ],
+      "eats": [
+        "insect"
+      ],
+      "does": [
+        "walks",
+        "sleeps",
+        "eats"
+      ],
+      "is": [
+        "small"
+      ],
+      "colours": []
+    },
+    "bluesided": {
+      "home": [
+        "river",
+        "leaf",
+        "valley"
+      ],
+      "eats": [
+        "insect"
+      ],
+      "does": [
+        "walks",
+        "sleeps",
+        "eats"
+      ],
+      "is": [],
+      "colours": []
+    },
+    "golfodulcean": {
+      "home": [
+        "rainforest",
+        "leaf"
+      ],
+      "eats": [
+        "insect"
+      ],
+      "does": [
+        "hops",
+        "sleeps",
+        "eats"
+      ],
+      "is": [
+        "tiny"
+      ],
+      "colours": [
+        "black"
+      ]
+    },
+    "sihek": {
+      "home": [
+        "island",
+        "tree",
+        "branch"
+      ],
+      "eats": [
+        "insect"
+      ],
+      "does": [
+        "flies",
+        "digs",
+        "sleeps",
+        "eats"
+      ],
+      "is": [],
+      "colours": []
+    },
+    "alala": {
+      "home": [
+        "forest",
+        "tree",
+        "branch"
+      ],
+      "eats": [
+        "berries"
+      ],
+      "does": [
+        "flies",
+        "sleeps",
+        "eats"
+      ],
+      "is": [
+        "clever"
+      ],
+      "colours": []
+    }
+  },
+  "units": [
+    {
+      "id": "u01-hello",
+      "title": {
+        "en": "Hello",
+        "t": "Xin chào",
+        "say": "seen chow"
+      },
+      "animal": "golden",
+      "habitat": "panama",
+      "words": [
+        "hi",
+        "bye",
+        "please",
+        "thanks",
+        "welcome",
+        "yes",
+        "no",
+        "goodmorning",
+        "goodnight",
+        "seeyou",
+        "i",
+        "you",
+        "who",
+        "what",
+        "look",
+        "here",
+        "friend",
+        "and"
+      ],
+      "phrases": [
+        "whois",
+        "isee",
+        "and"
+      ],
+      "more": [
+        "there",
+        "too",
+        "well"
+      ]
+    },
+    {
+      "id": "u02-sky",
+      "title": {
+        "en": "Sky and weather",
+        "t": "Bầu trời và thời tiết",
+        "say": "boh cher-ee vah ter-ee tyet"
+      },
+      "animal": "glass-manduriacu",
+      "habitat": "choco",
+      "words": [
+        "sun",
+        "moon",
+        "star",
+        "cloud",
+        "rain",
+        "snow",
+        "wind",
+        "storm",
+        "fog",
+        "rainbow",
+        "sky",
+        "weather",
+        "today",
+        "issunny",
+        "iscloudy",
+        "israining",
+        "iswindy",
+        "isfoggy",
+        "isstormy",
+        "thunder"
+      ],
+      "phrases": [
+        "todayweather",
+        "iseething",
+        "whatis"
+      ],
+      "more": [
+        "lightning",
+        "drizzle",
+        "air",
+        "sunrise",
+        "sunset"
+      ]
+    },
+    {
+      "id": "u03-wear",
+      "title": {
+        "en": "What I wear",
+        "t": "Quần áo mình mặc",
+        "say": "kwun ow ming mak"
+      },
+      "animal": "panda-red",
+      "habitat": "himalaya",
+      "words": [
+        "sunhat",
+        "leafumbrella",
+        "scarf",
+        "winterhat",
+        "nightcap",
+        "coat",
+        "raincoat",
+        "boots",
+        "gloves",
+        "shoes",
+        "heat",
+        "coldness",
+        "ishot",
+        "iscold",
+        "issnowing",
+        "iswarm",
+        "wet",
+        "dry",
+        "puddle",
+        "shade"
+      ],
+      "phrases": [
+        "wears",
+        "iwear",
+        "whenwear"
+      ],
+      "more": [
+        "iscool",
+        "snowflake",
+        "ice",
+        "thermometer",
+        "jumppuddles",
+        "snowman",
+        "flieskite",
+        "sunscreen",
+        "restsshade"
+      ]
+    },
+    {
+      "id": "u04-colours",
+      "title": {
+        "en": "Colours and numbers",
+        "t": "Màu sắc và số đếm",
+        "say": "mow sak vah soh daym"
+      },
+      "animal": "bluesided",
+      "habitat": "costarica",
+      "words": [
+        "red",
+        "blue",
+        "green",
+        "yellow",
+        "orange",
+        "pink",
+        "purple",
+        "brown",
+        "black",
+        "white",
+        "grey",
+        "gold",
+        "one",
+        "two",
+        "three",
+        "four",
+        "five",
+        "howmany"
+      ],
+      "phrases": [
+        "whatcolour",
+        "howmany",
+        "iscolour"
+      ],
+      "more": [
+        "zero",
+        "eleven",
+        "twelve",
+        "thirteen",
+        "fourteen",
+        "fifteen",
+        "sixteen",
+        "seventeen",
+        "eighteen",
+        "nineteen",
+        "twenty",
+        "thirty",
+        "forty",
+        "fifty",
+        "sixty",
+        "seventy",
+        "eighty",
+        "ninety",
+        "hundred"
+      ]
+    },
+    {
+      "id": "u05-move",
+      "title": {
+        "en": "Animals move",
+        "t": "Các con vật di chuyển",
+        "say": "kahk kawn vut zee chwyen"
+      },
+      "animal": "capy-mara",
+      "habitat": "patagonia",
+      "words": [
+        "walks",
+        "hops",
+        "eats",
+        "sleeps",
+        "flies",
+        "hangs",
+        "swims",
+        "climbs",
+        "runs",
+        "slithers",
+        "slow",
+        "up",
+        "down",
+        "upsidedown",
+        "rolls",
+        "waves",
+        "digs",
+        "hides",
+        "animal",
+        "frog"
+      ],
+      "phrases": [
+        "animalcan",
+        "isquality",
+        "ican"
+      ],
+      "more": [
+        "fast",
+        "big",
+        "small",
+        "tiny",
+        "long",
+        "tall",
+        "seethrough",
+        "sings",
+        "hugs",
+        "listens",
+        "sunbathes",
+        "sloth",
+        "koala",
+        "panda",
+        "redpanda",
+        "bat",
+        "flyingfox",
+        "snake",
+        "bird",
+        "crow",
+        "kingfisher",
+        "mara",
+        "guineapig"
+      ]
+    },
+    {
+      "id": "u06-body",
+      "title": {
+        "en": "My body",
+        "t": "Cơ thể của mình",
+        "say": "ker tay koo-uh ming"
+      },
+      "animal": "sihek",
+      "habitat": "palmyra",
+      "words": [
+        "head",
+        "eyes",
+        "ears",
+        "nose",
+        "mouth",
+        "legs",
+        "tail",
+        "wings",
+        "beak",
+        "fur",
+        "paws",
+        "hands",
+        "feet",
+        "tongue",
+        "tummy",
+        "six",
+        "seven",
+        "eight",
+        "nine",
+        "ten"
+      ],
+      "phrases": [
+        "lookbody",
+        "lets"
+      ],
+      "more": [
+        "body",
+        "face",
+        "arms",
+        "back",
+        "skin",
+        "feathers",
+        "claws",
+        "scales"
+      ]
+    },
+    {
+      "id": "u07-homes",
+      "title": {
+        "en": "Animal homes",
+        "t": "Nhà của các con vật",
+        "say": "nyah koo-uh kahk kawn vut"
+      },
+      "animal": "sloth-pygmy",
+      "habitat": "escudo",
+      "words": [
+        "tree",
+        "leaf",
+        "forest",
+        "mountain",
+        "river",
+        "sea",
+        "island",
+        "rock",
+        "rainforest",
+        "bambooforest",
+        "cloudforest",
+        "gumtree",
+        "mangrove",
+        "grassland",
+        "pond",
+        "stream",
+        "nest",
+        "leaftent",
+        "branch",
+        "where"
+      ],
+      "phrases": [
+        "livesin",
+        "whereis",
+        "isat"
+      ],
+      "more": [
+        "mountainforest",
+        "valley",
+        "waterfall",
+        "palmtree",
+        "ground",
+        "in",
+        "on",
+        "under"
+      ]
+    },
+    {
+      "id": "u08-food",
+      "title": {
+        "en": "Food",
+        "t": "Thức ăn",
+        "say": "turk an"
+      },
+      "animal": "panda-giant",
+      "habitat": "sichuan",
+      "words": [
+        "bamboo",
+        "leaves",
+        "gumleaves",
+        "fruit",
+        "fig",
+        "berries",
+        "nectar",
+        "insect",
+        "moth",
+        "grass",
+        "water",
+        "food",
+        "drinks",
+        "flower",
+        "alot",
+        "alittle"
+      ],
+      "phrases": [
+        "eatsfood",
+        "drinks",
+        "doesat"
+      ],
+      "more": []
+    },
+    {
+      "id": "u09-feelings",
+      "title": {
+        "en": "Feelings",
+        "t": "Cảm xúc",
+        "say": "kahm sook"
+      },
+      "animal": "panda-qinling",
+      "habitat": "qinling",
+      "words": [
+        "happy",
+        "sad",
+        "sleepy",
+        "hungry",
+        "thirsty",
+        "feelhot",
+        "feelcold",
+        "calm",
+        "shy",
+        "playful",
+        "curious",
+        "friendly",
+        "awake",
+        "asleep",
+        "very",
+        "clever",
+        "gentle",
+        "pretty",
+        "fluffy"
+      ],
+      "phrases": [
+        "feels",
+        "ifeel",
+        "iliketo"
+      ],
+      "more": []
+    },
+    {
+      "id": "u10-family",
+      "title": {
+        "en": "Family and play",
+        "t": "Gia đình và trò chơi",
+        "say": "zah ding vah chaw cher-ee"
+      },
+      "animal": "koala-joey",
+      "habitat": "eucalypt",
+      "words": [
+        "mum",
+        "dad",
+        "brother",
+        "sister",
+        "grandma",
+        "grandpa",
+        "family",
+        "baby",
+        "mother",
+        "father",
+        "together",
+        "joey",
+        "tadpole",
+        "plays",
+        "hideandseek",
+        "playsball",
+        "picnic",
+        "park",
+        "playground",
+        "house"
+      ],
+      "phrases": [
+        "lovefamily",
+        "withme",
+        "letsgo"
+      ],
+      "more": [
+        "eggs",
+        "with",
+        "beach",
+        "school",
+        "garden",
+        "zoo",
+        "farm",
+        "city",
+        "outside",
+        "ridesbike",
+        "stargazes",
+        "birdwatch"
+      ]
+    },
+    {
+      "id": "u11-time",
+      "title": {
+        "en": "Seasons and days",
+        "t": "Các mùa và các ngày",
+        "say": "kahk moo-uh vah kahk ngigh"
+      },
+      "animal": "lemurleaf",
+      "habitat": "caribbean",
+      "words": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter",
+        "rainyseason",
+        "dryseason",
+        "day",
+        "night",
+        "morning",
+        "evening",
+        "tomorrow",
+        "now",
+        "when",
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday"
+      ],
+      "phrases": [
+        "todayis",
+        "doeswhen",
+        "loveseason"
+      ],
+      "more": [
+        "yesterday",
+        "afternoon",
+        "january",
+        "february",
+        "march",
+        "april",
+        "may",
+        "june",
+        "july",
+        "august",
+        "september",
+        "october",
+        "november",
+        "december"
+      ]
+    },
+    {
+      "id": "u12-caring",
+      "title": {
+        "en": "Caring for nature",
+        "t": "Bảo vệ thiên nhiên",
+        "say": "bow vay tyen nyen"
+      },
+      "animal": "alala",
+      "habitat": "hawaii",
+      "words": [
+        "protects",
+        "plantsatree",
+        "cleans",
+        "helps",
+        "grows",
+        "needs",
+        "safe",
+        "clean",
+        "rare",
+        "quiet",
+        "home",
+        "nature",
+        "earth",
+        "reserve",
+        "people",
+        "rubbish",
+        "seed"
+      ],
+      "phrases": [
+        "needshome",
+        "weprotect",
+        "favourite"
+      ],
+      "more": []
+    }
+  ],
+  "stories": [
+    {
+      "id": "s01-hello",
+      "unit": "u01-hello",
+      "title": {
+        "en": "Hello, golden frog!",
+        "t": "Xin chào, ếch vàng!",
+        "say": "seen chow, ayk vahng!"
+      },
+      "pages": [
+        {
+          "en": "Good morning! Who is it?",
+          "t": "Chào buổi sáng! Ai đây?",
+          "say": "chow boo-oy sahng! igh day?",
+          "picture": "wx:sun",
+          "words": [
+            "goodmorning",
+            "who"
+          ]
+        },
+        {
+          "en": "Look! The Panamanian golden frog.",
+          "t": "Nhìn kìa! Con ếch vàng Panama.",
+          "say": "nyeen kee-uh! kawn ayk vahng pa-na-MAH",
+          "picture": "animal:golden",
+          "words": [
+            "look"
+          ]
+        },
+        {
+          "en": "Hello! I see the Panamanian golden frog.",
+          "t": "Xin chào! Mình nhìn thấy con ếch vàng Panama.",
+          "say": "seen chow! ming nyeen tay kawn ayk vahng pa-na-MAH",
+          "picture": "animal:golden:4",
+          "words": [
+            "hi",
+            "i"
+          ]
+        },
+        {
+          "en": "The variable harlequin frog is here.",
+          "t": "Con ếch hề nhiều màu ở đây.",
+          "say": "kawn ayk hay nyeh-oo mow er day",
+          "picture": "animal:harlequin",
+          "words": [
+            "here"
+          ]
+        },
+        {
+          "en": "The Panamanian golden frog and the variable harlequin frog.",
+          "t": "Con ếch vàng Panama và con ếch hề nhiều màu.",
+          "say": "kawn ayk vahng pa-na-MAH vah kawn ayk hay nyeh-oo mow",
+          "picture": "land:panama",
+          "words": [
+            "and"
+          ]
+        },
+        {
+          "en": "Thank you! Goodbye! See you later!",
+          "t": "Cảm ơn! Tạm biệt! Hẹn gặp lại!",
+          "say": "kahm ern! tahm byet! hen gap ligh!",
+          "picture": "animal:golden:4",
+          "words": [
+            "thanks",
+            "bye",
+            "seeyou"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s02-sky",
+      "unit": "u02-sky",
+      "title": {
+        "en": "Rain in the cloud forest",
+        "t": "Mưa trong rừng mây mù",
+        "say": "mur-uh chawng zurng may moo"
+      },
+      "pages": [
+        {
+          "en": "Good morning! Today it is cloudy.",
+          "t": "Chào buổi sáng! Hôm nay trời nhiều mây.",
+          "say": "chow boo-oy sahng! hohm nigh cher-ee nyeh-oo may",
+          "picture": "wx:cloud",
+          "words": [
+            "goodmorning",
+            "today",
+            "iscloudy"
+          ]
+        },
+        {
+          "en": "I see the cloud. I see the fog.",
+          "t": "Mình nhìn thấy đám mây. Mình nhìn thấy sương mù.",
+          "say": "ming nyeen tay dahm may. ming nyeen tay sur-ung moo",
+          "picture": "land:choco",
+          "words": [
+            "cloud",
+            "fog"
+          ]
+        },
+        {
+          "en": "Look! Today it is raining.",
+          "t": "Nhìn kìa! Hôm nay trời mưa.",
+          "say": "nyeen kee-uh! hohm nigh cher-ee mur-uh",
+          "picture": "animal:glass-manduriacu:7",
+          "words": [
+            "look",
+            "today",
+            "israining"
+          ]
+        },
+        {
+          "en": "The Manduriacu glass frog is here.",
+          "t": "Con ếch thủy tinh Manduriacu ở đây.",
+          "say": "kawn ayk twee ting man-doo-ree-AH-koo er day",
+          "picture": "animal:glass-manduriacu",
+          "words": [
+            "here"
+          ]
+        },
+        {
+          "en": "I see the sun and the rain.",
+          "t": "Mình nhìn thấy mặt trời và mưa.",
+          "say": "ming nyeen tay mat cher-ee vah mur-uh",
+          "picture": "wx:sun",
+          "words": [
+            "sun",
+            "and",
+            "rain"
+          ]
+        },
+        {
+          "en": "Look! I see the rainbow.",
+          "t": "Nhìn kìa! Mình nhìn thấy cầu vồng.",
+          "say": "nyeen kee-uh! ming nyeen tay koh vohng",
+          "picture": "wx:rainbow",
+          "words": [
+            "look",
+            "rainbow"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s03-wear",
+      "unit": "u03-wear",
+      "title": {
+        "en": "A cold day",
+        "t": "Một ngày lạnh",
+        "say": "moht ngigh laing"
+      },
+      "pages": [
+        {
+          "en": "Today it is cold.",
+          "t": "Hôm nay trời lạnh.",
+          "say": "hohm nigh cher-ee laing",
+          "picture": "wx:cold",
+          "words": [
+            "today",
+            "iscold"
+          ]
+        },
+        {
+          "en": "Today it is snowing. I see the snow.",
+          "t": "Hôm nay tuyết rơi. Mình nhìn thấy tuyết.",
+          "say": "hohm nigh twyet zer-ee. ming nyeen tay twyet",
+          "picture": "wx:snow",
+          "words": [
+            "today",
+            "issnowing",
+            "snow"
+          ]
+        },
+        {
+          "en": "The Himalayan red panda is wearing a scarf.",
+          "t": "Con gấu trúc đỏ Himalaya đang quàng khăn.",
+          "say": "kawn goh chook daw hee-mah-LAH-yah dahng kwahng khan",
+          "picture": "animal:panda-red:8",
+          "words": [
+            "scarf"
+          ]
+        },
+        {
+          "en": "I am wearing a coat, a woolly hat and gloves.",
+          "t": "Mình đang mặc áo khoác, đội mũ len và đeo găng tay.",
+          "say": "ming dahng mak ow khwahk, doy moo len vah deh-aw gang tigh",
+          "picture": "animal:panda-giant:8",
+          "words": [
+            "coat",
+            "winterhat",
+            "gloves",
+            "and"
+          ]
+        },
+        {
+          "en": "When it is cold, I wear boots.",
+          "t": "Khi trời lạnh, mình đi ủng.",
+          "say": "khee cher-ee laing, ming dee oong",
+          "picture": "animal:panda-chinese-red:8",
+          "words": [
+            "iscold",
+            "boots"
+          ]
+        },
+        {
+          "en": "Good night! The Himalayan red panda is wearing a nightcap.",
+          "t": "Chúc ngủ ngon! Con gấu trúc đỏ Himalaya đang đội mũ ngủ.",
+          "say": "chook ngoo ngawn! kawn goh chook daw hee-mah-LAH-yah dahng doy moo ngoo",
+          "picture": "animal:panda-red:9",
+          "words": [
+            "goodnight",
+            "nightcap"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s04-colours",
+      "unit": "u04-colours",
+      "title": {
+        "en": "What colour is it?",
+        "t": "Màu gì đây?",
+        "say": "mow zee day?"
+      },
+      "pages": [
+        {
+          "en": "Hello! I see the blue-sided leaf frog.",
+          "t": "Xin chào! Mình nhìn thấy con ếch lá sườn xanh.",
+          "say": "seen chow! ming nyeen tay kawn ayk lah sur-un saing",
+          "picture": "animal:bluesided",
+          "words": [
+            "hi"
+          ]
+        },
+        {
+          "en": "What colour is it? Blue and orange.",
+          "t": "Đây là màu gì? Màu xanh dương và màu cam.",
+          "say": "day lah mow zee? mow saing zur-ung vah mow kahm",
+          "picture": "animal:bluesided:1",
+          "words": [
+            "blue",
+            "orange",
+            "and"
+          ]
+        },
+        {
+          "en": "The Panamanian golden frog is yellow.",
+          "t": "Con ếch vàng Panama có màu vàng.",
+          "say": "kawn ayk vahng pa-na-MAH kaw mow vahng",
+          "picture": "animal:golden",
+          "words": [
+            "yellow"
+          ]
+        },
+        {
+          "en": "The giant panda is black and white.",
+          "t": "Con gấu trúc lớn có màu đen và màu trắng.",
+          "say": "kawn goh chook lern kaw mow den vah mow chang",
+          "picture": "animal:panda-giant",
+          "words": [
+            "black",
+            "white",
+            "and"
+          ]
+        },
+        {
+          "en": "I see the Honduran white bat. How many? Three.",
+          "t": "Mình nhìn thấy con dơi trắng Honduras. Có bao nhiêu con? Có ba con.",
+          "say": "ming nyeen tay kawn zer-ee chang hon-DOO-rahs. kaw bow nyeh-oo kawn? kaw bah kawn",
+          "picture": "animal:bat-white:4",
+          "words": [
+            "howmany",
+            "three"
+          ]
+        },
+        {
+          "en": "One, two, three, four, five! Well done!",
+          "t": "Một, hai, ba, bốn, năm! Giỏi quá!",
+          "say": "moht, high, bah, bohn, nam! zoy kwah!",
+          "picture": "dots:5",
+          "words": [
+            "one",
+            "two",
+            "three",
+            "four",
+            "five"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s05-move",
+      "unit": "u05-move",
+      "title": {
+        "en": "Run, climb, roll",
+        "t": "Chạy, leo, lăn",
+        "say": "chigh, leh-aw, lan"
+      },
+      "pages": [
+        {
+          "en": "The Patagonian mara runs.",
+          "t": "Con mara Patagonia đang chạy.",
+          "say": "kawn MAH-rah pa-ta-GOH-nee-ah dahng chigh",
+          "picture": "animal:capy-mara:1",
+          "words": [
+            "runs"
+          ]
+        },
+        {
+          "en": "The pygmy sloth climbs. The pygmy sloth is slow.",
+          "t": "Con lười lùn đang leo trèo. Con lười lùn chậm.",
+          "say": "kawn lur-uh-ee loon dahng leh-aw cheh-aw. kawn lur-uh-ee loon chum",
+          "picture": "animal:sloth-pygmy:1",
+          "words": [
+            "climbs",
+            "slow"
+          ]
+        },
+        {
+          "en": "The pygmy sloth can swim.",
+          "t": "Con lười lùn có thể bơi.",
+          "say": "kawn lur-uh-ee loon kaw tay ber-ee",
+          "picture": "animal:sloth-pygmy:4",
+          "words": [
+            "swims"
+          ]
+        },
+        {
+          "en": "The grey-headed flying fox hangs upside down.",
+          "t": "Con dơi quạ đầu xám đang treo ngược.",
+          "say": "kawn zer-ee kwah doh sahm dahng cheh-aw ngur-uk",
+          "picture": "animal:bat-flyingfox",
+          "words": [
+            "hangs",
+            "upsidedown"
+          ]
+        },
+        {
+          "en": "The giant panda rolls. The Panamanian golden frog waves.",
+          "t": "Con gấu trúc lớn đang lăn. Con ếch vàng Panama đang vẫy tay.",
+          "say": "kawn goh chook lern dahng lan. kawn ayk vahng pa-na-MAH dahng vay tigh",
+          "picture": "animal:panda-giant:4",
+          "words": [
+            "rolls",
+            "waves"
+          ]
+        },
+        {
+          "en": "I can run. I can hop. I can climb up and down!",
+          "t": "Mình có thể chạy. Mình có thể nhảy. Mình có thể leo lên và leo xuống!",
+          "say": "ming kaw tay chigh. ming kaw tay nyigh. ming kaw tay leh-aw layn vah leh-aw soo-ung!",
+          "picture": "animal:koala-qld:1",
+          "words": [
+            "runs",
+            "hops",
+            "climbs",
+            "up",
+            "down",
+            "and"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s06-body",
+      "unit": "u06-body",
+      "title": {
+        "en": "Look at me!",
+        "t": "Nhìn mình này!",
+        "say": "nyeen ming nigh!"
+      },
+      "pages": [
+        {
+          "en": "Hello! The Guam kingfisher is here.",
+          "t": "Xin chào! Con chim bói cá Guam ở đây.",
+          "say": "seen chow! kawn cheem boy kah gwahm er day",
+          "picture": "animal:sihek",
+          "words": [
+            "hi",
+            "here"
+          ]
+        },
+        {
+          "en": "Look! The beak.",
+          "t": "Nhìn kìa! Cái mỏ.",
+          "say": "nyeen kee-uh! kigh maw",
+          "picture": "animal:sihek:3",
+          "words": [
+            "look",
+            "beak"
+          ]
+        },
+        {
+          "en": "Look! The wings. How many? Two.",
+          "t": "Nhìn kìa! Đôi cánh. Có bao nhiêu? Có hai.",
+          "say": "nyeen kee-uh! doy kaing. kaw bow nyeh-oo? kaw high",
+          "picture": "animal:sihek:1",
+          "words": [
+            "look",
+            "wings",
+            "howmany",
+            "two"
+          ]
+        },
+        {
+          "en": "I see the Himalayan red panda. Look! The tail.",
+          "t": "Mình nhìn thấy con gấu trúc đỏ Himalaya. Nhìn kìa! Cái đuôi.",
+          "say": "ming nyeen tay kawn goh chook daw hee-mah-LAH-yah. nyeen kee-uh! kigh doo-oy",
+          "picture": "animal:panda-red",
+          "words": [
+            "look",
+            "tail"
+          ]
+        },
+        {
+          "en": "I see the giant panda. Look! The paws and the tummy.",
+          "t": "Mình nhìn thấy con gấu trúc lớn. Nhìn kìa! Bàn chân và cái bụng.",
+          "say": "ming nyeen tay kawn goh chook lern. nyeen kee-uh! bahn chun vah kigh boong",
+          "picture": "animal:panda-giant:5",
+          "words": [
+            "look",
+            "paws",
+            "tummy",
+            "and"
+          ]
+        },
+        {
+          "en": "Look! The legs. I can hop. Let's hop!",
+          "t": "Nhìn kìa! Đôi chân. Mình có thể nhảy. Chúng mình cùng nhảy nào!",
+          "say": "nyeen kee-uh! doy chun. ming kaw tay nyigh. choong ming koong nyigh now!",
+          "picture": "animal:golfodulcean:1",
+          "words": [
+            "look",
+            "legs",
+            "hops"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s07-homes",
+      "unit": "u07-homes",
+      "title": {
+        "en": "Where is the sloth?",
+        "t": "Con lười ở đâu?",
+        "say": "kawn lur-uh-ee er doh?"
+      },
+      "pages": [
+        {
+          "en": "Where is the pygmy sloth? The pygmy sloth lives on the island.",
+          "t": "Con lười lùn ở đâu? Con lười lùn sống trên đảo.",
+          "say": "kawn lur-uh-ee loon er doh? kawn lur-uh-ee loon sohng chayn dow",
+          "picture": "land:escudo",
+          "words": [
+            "where",
+            "island"
+          ]
+        },
+        {
+          "en": "The pygmy sloth is in the mangroves.",
+          "t": "Con lười lùn ở trong rừng ngập mặn.",
+          "say": "kawn lur-uh-ee loon er chawng zurng ngup man",
+          "picture": "animal:sloth-pygmy:3",
+          "words": [
+            "mangrove"
+          ]
+        },
+        {
+          "en": "Where is the New South Wales koala? The New South Wales koala is in the gum tree.",
+          "t": "Con gấu koala vùng New South Wales ở đâu? Con gấu koala vùng New South Wales ở trên cây bạch đàn.",
+          "say": "kawn goh koh-AH-lah voong nyoo sowth waylz er doh? kawn goh koh-AH-lah voong nyoo sowth waylz er chayn kay baik dahn",
+          "picture": "animal:koala-nsw",
+          "words": [
+            "where",
+            "gumtree"
+          ]
+        },
+        {
+          "en": "The giant panda lives in the bamboo forest.",
+          "t": "Con gấu trúc lớn sống trong rừng tre.",
+          "say": "kawn goh chook lern sohng chawng zurng cheh",
+          "picture": "land:sichuan",
+          "words": [
+            "bambooforest"
+          ]
+        },
+        {
+          "en": "Where is the Honduran white bat? The Honduran white bat is under the leaf tent.",
+          "t": "Con dơi trắng Honduras ở đâu? Con dơi trắng Honduras ở dưới lều lá.",
+          "say": "kawn zer-ee chang hon-DOO-rahs er doh? kawn zer-ee chang hon-DOO-rahs er zur-uh-ee lay-oo lah",
+          "picture": "animal:bat-white",
+          "words": [
+            "where",
+            "leaftent"
+          ]
+        },
+        {
+          "en": "The Panamanian golden frog is on the rock by the stream.",
+          "t": "Con ếch vàng Panama ở trên hòn đá bên suối.",
+          "say": "kawn ayk vahng pa-na-MAH er chayn hawn dah bayn soo-oy",
+          "picture": "animal:golden",
+          "words": [
+            "rock",
+            "stream"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s08-food",
+      "unit": "u08-food",
+      "title": {
+        "en": "Time to eat",
+        "t": "Đến giờ ăn rồi",
+        "say": "dayn zer an zoy"
+      },
+      "pages": [
+        {
+          "en": "Good morning! The giant panda eats in the bamboo forest.",
+          "t": "Chào buổi sáng! Con gấu trúc lớn ăn trong rừng tre.",
+          "say": "chow boo-oy sahng! kawn goh chook lern an chawng zurng cheh",
+          "picture": "land:sichuan",
+          "words": [
+            "goodmorning",
+            "eats",
+            "bambooforest"
+          ]
+        },
+        {
+          "en": "The giant panda eats bamboo.",
+          "t": "Con gấu trúc lớn ăn tre.",
+          "say": "kawn goh chook lern an cheh",
+          "picture": "animal:panda-giant:3",
+          "words": [
+            "eats",
+            "bamboo"
+          ]
+        },
+        {
+          "en": "The Queensland koala eats gum leaves.",
+          "t": "Con gấu koala vùng Queensland ăn lá bạch đàn.",
+          "say": "kawn goh koh-AH-lah voong KWEENZ-land an lah baik dahn",
+          "picture": "animal:koala-qld:3",
+          "words": [
+            "eats",
+            "gumleaves"
+          ]
+        },
+        {
+          "en": "The Honduran white bat eats a fig.",
+          "t": "Con dơi trắng Honduras ăn quả sung.",
+          "say": "kawn zer-ee chang hon-DOO-rahs an kwah soong",
+          "picture": "animal:bat-white:3",
+          "words": [
+            "eats",
+            "fig"
+          ]
+        },
+        {
+          "en": "The Mashpi glass frog eats an insect.",
+          "t": "Con ếch thủy tinh Mashpi ăn côn trùng.",
+          "say": "kawn ayk twee ting MASH-pee an kohn choong",
+          "picture": "animal:glass-mashpi:3",
+          "words": [
+            "eats",
+            "insect"
+          ]
+        },
+        {
+          "en": "The grey-headed flying fox drinks nectar.",
+          "t": "Con dơi quạ đầu xám uống mật hoa.",
+          "say": "kawn zer-ee kwah doh sahm oo-ung mut hwah",
+          "picture": "animal:bat-flyingfox:3",
+          "words": [
+            "drinks",
+            "nectar"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s09-feelings",
+      "unit": "u09-feelings",
+      "title": {
+        "en": "How are you today?",
+        "t": "Hôm nay bạn thấy thế nào?",
+        "say": "hohm nigh bahn tay tay now?"
+      },
+      "pages": [
+        {
+          "en": "The Qinling panda is playful. The Qinling panda rolls.",
+          "t": "Con gấu trúc Tần Lĩnh tinh nghịch. Con gấu trúc Tần Lĩnh đang lăn.",
+          "say": "kawn goh chook tun ling ting ngik. kawn goh chook tun ling dahng lan",
+          "picture": "animal:panda-qinling:4",
+          "words": [
+            "playful",
+            "rolls"
+          ]
+        },
+        {
+          "en": "The king cobra is shy. The king cobra is calm.",
+          "t": "Con rắn hổ mang chúa nhút nhát. Con rắn hổ mang chúa bình tĩnh.",
+          "say": "kawn zan hoh mahng choo-uh nyoot nyaht. kawn zan hoh mahng choo-uh bing ting",
+          "picture": "animal:snake-kingcobra:4",
+          "words": [
+            "shy",
+            "calm"
+          ]
+        },
+        {
+          "en": "The Hawaiian crow is clever.",
+          "t": "Con quạ Hawaii thông minh.",
+          "say": "kawn kwah hah-WY-ee tohng ming",
+          "picture": "animal:alala:4",
+          "words": [
+            "clever"
+          ]
+        },
+        {
+          "en": "The grey-headed flying fox is hot.",
+          "t": "Con dơi quạ đầu xám thấy nóng.",
+          "say": "kawn zer-ee kwah doh sahm tay nawng",
+          "picture": "animal:bat-flyingfox:4",
+          "words": [
+            "feelhot"
+          ]
+        },
+        {
+          "en": "The Victorian koala is asleep.",
+          "t": "Con gấu koala vùng Victoria đang ngủ.",
+          "say": "kawn goh koh-AH-lah voong vik-TOR-ee-ah dahng ngoo",
+          "picture": "animal:koala-vic:5",
+          "words": [
+            "asleep"
+          ]
+        },
+        {
+          "en": "Today I am happy. I like to run!",
+          "t": "Hôm nay mình vui. Mình thích chạy!",
+          "say": "hohm nigh ming voo-ee. ming tik chigh!",
+          "picture": "animal:capy-mara:1",
+          "words": [
+            "today",
+            "happy",
+            "runs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s10-family",
+      "unit": "u10-family",
+      "title": {
+        "en": "The koala family",
+        "t": "Gia đình gấu koala",
+        "say": "zah ding goh koh-AH-lah"
+      },
+      "pages": [
+        {
+          "en": "The koala mother with her joey is here.",
+          "t": "Hai mẹ con gấu koala ở đây.",
+          "say": "high meh kawn goh koh-AH-lah er day",
+          "picture": "animal:koala-joey",
+          "words": [
+            "mother",
+            "joey",
+            "here"
+          ]
+        },
+        {
+          "en": "The koala mother with her joey climbs.",
+          "t": "Hai mẹ con gấu koala đang leo trèo.",
+          "say": "high meh kawn goh koh-AH-lah dahng leh-aw cheh-aw",
+          "picture": "animal:koala-joey:1",
+          "words": [
+            "mother",
+            "joey",
+            "climbs"
+          ]
+        },
+        {
+          "en": "The koala mother with her joey sleeps in the gum tree.",
+          "t": "Hai mẹ con gấu koala ngủ trên cây bạch đàn.",
+          "say": "high meh kawn goh koh-AH-lah ngoo chayn kay baik dahn",
+          "picture": "animal:koala-joey:5",
+          "words": [
+            "mother",
+            "joey",
+            "sleeps",
+            "gumtree"
+          ]
+        },
+        {
+          "en": "Look! The father. Look! The tadpole.",
+          "t": "Nhìn kìa! Con ếch bố. Nhìn kìa! Con nòng nọc.",
+          "say": "nyeen kee-uh! kawn ayk boh. nyeen kee-uh! kawn nawng nawk",
+          "picture": "animal:golfodulcean:4",
+          "words": [
+            "look",
+            "father",
+            "tadpole"
+          ]
+        },
+        {
+          "en": "I love my mum. I love my dad. My family is with me.",
+          "t": "Mình yêu mẹ. Mình yêu bố. Cả nhà ở bên mình.",
+          "say": "ming yeh-oo meh. ming yeh-oo boh. kah nyah er bayn ming",
+          "picture": "animal:bat-white:4",
+          "words": [
+            "mum",
+            "dad",
+            "family"
+          ]
+        },
+        {
+          "en": "Let's play! Let's go to the park!",
+          "t": "Chúng mình cùng chơi nào! Chúng mình cùng đi ra công viên nào!",
+          "say": "choong ming koong cher-ee now! choong ming koong dee zah kohng vyen now!",
+          "picture": "animal:panda-giant:4",
+          "words": [
+            "plays",
+            "park"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s11-time",
+      "unit": "u11-time",
+      "title": {
+        "en": "Day and night",
+        "t": "Ngày và đêm",
+        "say": "ngigh vah daym"
+      },
+      "pages": [
+        {
+          "en": "Today is Monday. Good morning!",
+          "t": "Hôm nay là thứ Hai. Chào buổi sáng!",
+          "say": "hohm nigh lah tur high. chow boo-oy sahng!",
+          "picture": "wx:sun",
+          "words": [
+            "today",
+            "monday",
+            "goodmorning"
+          ]
+        },
+        {
+          "en": "The lemur leaf frog is green in the day.",
+          "t": "Con ếch lá vượn cáo có màu xanh lá cây vào ban ngày.",
+          "say": "kawn ayk lah vur-un kow kaw mow saing lah kay vow bahn ngigh",
+          "picture": "animal:lemurleaf",
+          "words": [
+            "green",
+            "day"
+          ]
+        },
+        {
+          "en": "Now it is night. I see the moon.",
+          "t": "Bây giờ là ban đêm. Mình nhìn thấy mặt trăng.",
+          "say": "bay zer lah bahn daym. ming nyeen tay mat chang",
+          "picture": "wx:moon",
+          "words": [
+            "now",
+            "night",
+            "moon"
+          ]
+        },
+        {
+          "en": "The lemur leaf frog is brown at night.",
+          "t": "Con ếch lá vượn cáo có màu nâu vào ban đêm.",
+          "say": "kawn ayk lah vur-un kow kaw mow noh vow bahn daym",
+          "picture": "animal:lemurleaf:1",
+          "words": [
+            "brown",
+            "night"
+          ]
+        },
+        {
+          "en": "The lemur leaf frog eats an insect at night.",
+          "t": "Con ếch lá vượn cáo ăn côn trùng vào ban đêm.",
+          "say": "kawn ayk lah vur-un kow an kohn choong vow bahn daym",
+          "picture": "animal:lemurleaf:3",
+          "words": [
+            "eats",
+            "insect",
+            "night"
+          ]
+        },
+        {
+          "en": "The grey-headed flying fox drinks nectar at night. Good night!",
+          "t": "Con dơi quạ đầu xám uống mật hoa vào ban đêm. Chúc ngủ ngon!",
+          "say": "kawn zer-ee kwah doh sahm oo-ung mut hwah vow bahn daym. chook ngoo ngawn!",
+          "picture": "animal:bat-flyingfox:3",
+          "words": [
+            "drinks",
+            "nectar",
+            "night",
+            "goodnight"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s12-caring",
+      "unit": "u12-caring",
+      "title": {
+        "en": "A safe home",
+        "t": "Một nơi ở an toàn",
+        "say": "moht ner-ee er ahn twahn"
+      },
+      "pages": [
+        {
+          "en": "Hello! The Hawaiian crow is here. The Hawaiian crow is clever.",
+          "t": "Xin chào! Con quạ Hawaii ở đây. Con quạ Hawaii thông minh.",
+          "say": "seen chow! kawn kwah hah-WY-ee er day. kawn kwah hah-WY-ee tohng ming",
+          "picture": "animal:alala:4",
+          "words": [
+            "hi",
+            "here",
+            "clever"
+          ]
+        },
+        {
+          "en": "The Hawaiian crow needs a safe home.",
+          "t": "Con quạ Hawaii cần một nơi ở an toàn.",
+          "say": "kawn kwah hah-WY-ee kun moht ner-ee er ahn twahn",
+          "picture": "land:hawaii",
+          "words": [
+            "needs",
+            "safe",
+            "home"
+          ]
+        },
+        {
+          "en": "Santa Catarina's guinea pig is rare. Santa Catarina's guinea pig lives on the island.",
+          "t": "Con chuột lang Santa Catarina quý hiếm. Con chuột lang Santa Catarina sống trên đảo.",
+          "say": "kawn choo-ut lahng SAN-tah ka-tah-REE-nah kwee hyem. kawn choo-ut lahng SAN-tah ka-tah-REE-nah sohng chayn dow",
+          "picture": "animal:capy-guineapig",
+          "words": [
+            "rare",
+            "island"
+          ]
+        },
+        {
+          "en": "Let's plant a tree! We protect the forest.",
+          "t": "Chúng mình cùng trồng cây nào! Chúng mình bảo vệ khu rừng.",
+          "say": "choong ming koong chohng kay now! choong ming bow vay khoo zurng",
+          "picture": "land:atlantic",
+          "words": [
+            "plantsatree",
+            "protects",
+            "forest"
+          ]
+        },
+        {
+          "en": "The San Francisco garter snake swims in the pond. The pond is clean.",
+          "t": "Con rắn sọc San Francisco bơi dưới ao. Cái ao rất sạch.",
+          "say": "kawn zan sawk san fran-SIS-koh ber-ee zur-uh-ee ow. kigh ow zut saik",
+          "picture": "animal:snake-sfgarter:4",
+          "words": [
+            "swims",
+            "pond",
+            "clean"
+          ]
+        },
+        {
+          "en": "My favourite animal is the Hawaiian crow. Thank you! Goodbye!",
+          "t": "Con vật mình thích nhất là con quạ Hawaii. Cảm ơn! Tạm biệt!",
+          "say": "kawn vut ming tik nyut lah kawn kwah hah-WY-ee. kahm ern! tahm byet!",
+          "picture": "animal:alala",
+          "words": [
+            "thanks",
+            "bye"
+          ]
+        }
+      ]
+    }
+  ],
+  "chants": [
+    {
+      "id": "c1-hello",
+      "unit": "u01-hello",
+      "title": {
+        "en": "Hello chant",
+        "t": "Đồng dao xin chào",
+        "say": "dohng zow seen chow"
+      },
+      "words": [
+        "hi",
+        "who",
+        "you",
+        "yes",
+        "no",
+        "thanks",
+        "friend"
+      ],
+      "lines": [
+        {
+          "who": "call",
+          "en": "Hello, hello! Who are you?",
+          "t": "Xin chào, xin chào! Bạn là ai nào?",
+          "say": "seen chow, seen chow! bahn lah igh now?",
+          "gloss": "Hello, hello! Who are you, then?"
+        },
+        {
+          "who": "response",
+          "en": "I am a frog! And how are you?",
+          "t": "Mình là ếch xanh, nhảy cao, nhảy cao!",
+          "say": "ming lah ayk saing, nyigh kow, nyigh kow!",
+          "gloss": "I am a green frog, jumping high, jumping high!"
+        },
+        {
+          "who": "call",
+          "en": "Yes, yes, yes! No, no, no!",
+          "t": "Vâng vâng, vâng vâng! Không không, không không!",
+          "say": "vung vung, vung vung! khohng khohng, khohng khohng!",
+          "gloss": "Yes yes, yes yes! No no, no no!"
+        },
+        {
+          "who": "response",
+          "en": "Thank you, friend! It is time to go!",
+          "t": "Cảm ơn bạn nhé, mình về bên sông!",
+          "say": "kahm ern bahn nyeh, ming vay bayn sohng!",
+          "gloss": "Thank you, friend, I am going home to the river!"
+        }
+      ]
+    },
+    {
+      "id": "c2-weather",
+      "unit": "u02-sky",
+      "title": {
+        "en": "Weather chant",
+        "t": "Đồng dao thời tiết",
+        "say": "dohng zow ter-ee tyet"
+      },
+      "words": [
+        "weather",
+        "sun",
+        "cloud",
+        "rain",
+        "snow",
+        "look"
+      ],
+      "lines": [
+        {
+          "who": "call",
+          "en": "What is the weather? What is the weather?",
+          "t": "Thời tiết hôm nay, thời tiết thế nào?",
+          "say": "ter-ee tyet hohm nigh, ter-ee tyet tay now?",
+          "gloss": "The weather today, what is the weather like?"
+        },
+        {
+          "who": "response",
+          "en": "Sun and cloud are here together!",
+          "t": "Mặt trời, mây trắng, cùng nhau trên cao!",
+          "say": "mat cher-ee, may chang, koong nyow chayn kow!",
+          "gloss": "The sun and white clouds, together up high!"
+        },
+        {
+          "who": "call",
+          "en": "Is it rain or is it snow?",
+          "t": "Trời mưa hay là tuyết rơi?",
+          "say": "cher-ee mur-uh high lah twyet zer-ee?",
+          "gloss": "Is it raining, or is snow falling?"
+        },
+        {
+          "who": "response",
+          "en": "Look outside and then we know!",
+          "t": "Nhìn ra ngoài cửa, biết rồi, bạn ơi!",
+          "say": "nyeen zah ngwigh kur-uh, byet zoy, bahn er-ee!",
+          "gloss": "Look out of the window and we know, friend!"
+        }
+      ]
+    },
+    {
+      "id": "c3-wear",
+      "unit": "u03-wear",
+      "title": {
+        "en": "What shall I wear?",
+        "t": "Mặc gì đây?",
+        "say": "mak zee day?"
+      },
+      "words": [
+        "iscold",
+        "scarf",
+        "winterhat",
+        "boots",
+        "ishot",
+        "sunhat",
+        "shade"
+      ],
+      "lines": [
+        {
+          "who": "call",
+          "en": "Cold, cold, cold! What do we wear?",
+          "t": "Trời lạnh, trời lạnh, mình mặc những gì?",
+          "say": "cher-ee laing, cher-ee laing, ming mak nyurng zee?",
+          "gloss": "It is cold, it is cold, what do I put on?"
+        },
+        {
+          "who": "response",
+          "en": "A scarf, a hat, and boots, a pair!",
+          "t": "Khăn quàng, mũ len, đôi ủng, đi đi!",
+          "say": "khan kwahng, moo len, doy oong, dee dee!",
+          "gloss": "A scarf, a woolly hat, boots, off we go!"
+        },
+        {
+          "who": "call",
+          "en": "Hot, hot, hot! What do we need?",
+          "t": "Trời nóng, trời nóng, làm sao bây giờ?",
+          "say": "cher-ee nawng, cher-ee nawng, lahm sow bay zer?",
+          "gloss": "It is hot, it is hot, what now?"
+        },
+        {
+          "who": "response",
+          "en": "A sun hat on, and shade, indeed!",
+          "t": "Đội mũ che nắng, bóng râm ngồi chờ!",
+          "say": "doy moo cheh nang, bawng zum ngoy cher!",
+          "gloss": "Put on a sun hat and sit waiting in the shade!"
+        }
+      ]
+    },
+    {
+      "id": "c4-count",
+      "unit": "u06-body",
+      "title": {
+        "en": "Counting frogs",
+        "t": "Đếm ếch",
+        "say": "daym ayk"
+      },
+      "words": [
+        "one",
+        "two",
+        "three",
+        "four",
+        "five",
+        "six",
+        "seven",
+        "eight",
+        "nine",
+        "ten",
+        "hops",
+        "frog"
+      ],
+      "lines": [
+        {
+          "who": "call",
+          "en": "One, two, three, four, five!",
+          "t": "Một, hai, ba, bốn, năm!",
+          "say": "moht, high, bah, bohn, nam!",
+          "gloss": "One, two, three, four, five!"
+        },
+        {
+          "who": "response",
+          "en": "See the little frogs arrive!",
+          "t": "Ếch con nhảy đến thăm!",
+          "say": "ayk kawn nyigh dayn tam!",
+          "gloss": "Little frogs come hopping to visit!"
+        },
+        {
+          "who": "call",
+          "en": "Six, seven, eight, nine, ten!",
+          "t": "Sáu, bảy, tám, chín, mười!",
+          "say": "sow, bigh, tahm, cheen, mur-uh-ee!",
+          "gloss": "Six, seven, eight, nine, ten!"
+        },
+        {
+          "who": "response",
+          "en": "Hop, hop, hop, and count again!",
+          "t": "Nhảy, nhảy, nhảy! Đếm lại, cười tươi!",
+          "say": "nyigh, nyigh, nyigh! daym ligh, kur-uh-ee tur-uh-ee!",
+          "gloss": "Hop, hop, hop! Count again, with a big smile!"
+        }
+      ]
+    },
+    {
+      "id": "c5-move",
+      "unit": "u05-move",
+      "title": {
+        "en": "Who can climb?",
+        "t": "Ai biết leo trèo?",
+        "say": "igh byet leh-aw cheh-aw?"
+      },
+      "words": [
+        "who",
+        "climbs",
+        "flies",
+        "sky",
+        "up"
+      ],
+      "lines": [
+        {
+          "who": "call",
+          "en": "Who can climb? Who can climb?",
+          "t": "Ai biết leo trèo? Ai biết leo trèo?",
+          "say": "igh byet leh-aw cheh-aw? igh byet leh-aw cheh-aw?",
+          "gloss": "Who can climb? Who can climb?"
+        },
+        {
+          "who": "response",
+          "en": "The sloth can climb. It takes its time!",
+          "t": "Con lười chầm chậm, chậm chậm mà leo!",
+          "say": "kawn lur-uh-ee chum chum, chum chum mah leh-aw!",
+          "gloss": "The sloth climbs slowly, slowly!"
+        },
+        {
+          "who": "call",
+          "en": "Who can fly, up in the sky?",
+          "t": "Ai bay lên cao, bay trên bầu trời?",
+          "say": "igh bigh layn kow, bigh chayn boh cher-ee?",
+          "gloss": "Who flies up high, flies in the sky?"
+        },
+        {
+          "who": "response",
+          "en": "The bat can fly, way up high!",
+          "t": "Con dơi bay lượn, cao vút, tuyệt vời!",
+          "say": "kawn zer-ee bigh lur-un, kow voot, twyet ver-ee!",
+          "gloss": "The bat flies and glides, way up high, wonderful!"
+        }
+      ]
+    },
+    {
+      "id": "c6-home",
+      "unit": "u08-food",
+      "title": {
+        "en": "Koala, koala",
+        "t": "Koala ơi, koala",
+        "say": "koh-AH-lah er-ee, koh-AH-lah"
+      },
+      "words": [
+        "where",
+        "sleeps",
+        "gumtree",
+        "what",
+        "eats",
+        "bamboo"
+      ],
+      "lines": [
+        {
+          "who": "call",
+          "en": "Koala, koala, where do you sleep?",
+          "t": "Koala ơi, koala, ngủ ở đâu nào?",
+          "say": "koh-AH-lah er-ee, koh-AH-lah, ngoo er doh now?",
+          "gloss": "Koala, koala, where do you sleep?"
+        },
+        {
+          "who": "response",
+          "en": "In the gum tree, fast asleep!",
+          "t": "Trên cây bạch đàn, ngủ say trên cao!",
+          "say": "chayn kay baik dahn, ngoo sigh chayn kow!",
+          "gloss": "In the gum tree, fast asleep up high!"
+        },
+        {
+          "who": "call",
+          "en": "Panda, panda, what do you chew?",
+          "t": "Gấu trúc ơi, gấu trúc, ăn gì ngon lành?",
+          "say": "goh chook er-ee, goh chook, an zee ngawn laing?",
+          "gloss": "Panda, panda, what tasty thing do you eat?"
+        },
+        {
+          "who": "response",
+          "en": "Bamboo, bamboo, yum, bamboo!",
+          "t": "Tre xanh, tre xanh, măm măm tre xanh!",
+          "say": "cheh saing, cheh saing, mam mam cheh saing!",
+          "gloss": "Green bamboo, green bamboo, yum yum, green bamboo!"
+        }
+      ]
+    },
+    {
+      "id": "c7-days",
+      "unit": "u11-time",
+      "title": {
+        "en": "Days of the week",
+        "t": "Các ngày trong tuần",
+        "say": "kahk ngigh chawng twun"
+      },
+      "words": [
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday",
+        "plays",
+        "hi",
+        "day"
+      ],
+      "lines": [
+        {
+          "who": "call",
+          "en": "Monday, Tuesday, Wednesday, too!",
+          "t": "Thứ Hai, thứ Ba, thứ Tư, bạn ơi!",
+          "say": "tur high, tur bah, tur tur, bahn er-ee!",
+          "gloss": "Monday, Tuesday, Wednesday, friend!"
+        },
+        {
+          "who": "response",
+          "en": "Thursday, Friday, what shall we do?",
+          "t": "Thứ Năm, thứ Sáu, mình làm gì chơi?",
+          "say": "tur nam, tur sow, ming lahm zee cher-ee?",
+          "gloss": "Thursday, Friday, what shall we play?"
+        },
+        {
+          "who": "call",
+          "en": "Saturday, Sunday, let's go and play!",
+          "t": "Thứ Bảy, Chủ nhật, cùng đi chơi nào!",
+          "say": "tur bigh, choo nyut, koong dee cher-ee now!",
+          "gloss": "Saturday, Sunday, let us go and play!"
+        },
+        {
+          "who": "response",
+          "en": "Hello, hello, to every day!",
+          "t": "Xin chào, xin chào, ngày nào cũng chào!",
+          "say": "seen chow, seen chow, ngigh now koong chow!",
+          "gloss": "Hello, hello, we say hello to every day!"
+        }
+      ]
+    },
+    {
+      "id": "c8-caring",
+      "unit": "u12-caring",
+      "title": {
+        "en": "A safe green home",
+        "t": "Ngôi nhà xanh an toàn",
+        "say": "ngoy nyah saing ahn twahn"
+      },
+      "words": [
+        "tree",
+        "safe",
+        "green",
+        "home",
+        "river",
+        "plantsatree",
+        "seed",
+        "needs"
+      ],
+      "lines": [
+        {
+          "who": "call",
+          "en": "A tree for you, a tree for me!",
+          "t": "Một cây cho bạn, một cây cho mình!",
+          "say": "moht kay chaw bahn, moht kay chaw ming!",
+          "gloss": "A tree for you, a tree for me!"
+        },
+        {
+          "who": "response",
+          "en": "A safe green home for all we see!",
+          "t": "Ngôi nhà xanh mát, an toàn, xinh xinh!",
+          "say": "ngoy nyah saing maht, ahn twahn, sing sing!",
+          "gloss": "A cool green home, safe and pretty!"
+        },
+        {
+          "who": "call",
+          "en": "Clean the river, plant a seed!",
+          "t": "Dòng sông sạch sẽ, gieo hạt, trồng cây!",
+          "say": "zawng sohng saik seh, zeh-aw haht, chohng kay!",
+          "gloss": "A clean river, sow a seed, plant a tree!"
+        },
+        {
+          "who": "response",
+          "en": "A safe home is what we need!",
+          "t": "Nơi ở an toàn, ai cũng cần đây!",
+          "say": "ner-ee er ahn twahn, igh koong kun day!",
+          "gloss": "A safe home: everyone needs one!"
+        }
+      ]
+    }
+  ],
+  "conversation": [
+    {
+      "id": "q01",
+      "unit": "u01-hello",
+      "picture": "animal:golden:4",
+      "words": [
+        "hi",
+        "thanks"
+      ],
+      "q": {
+        "en": "Hello! How are you?",
+        "t": "Xin chào! Bạn có khỏe không?",
+        "say": "seen chow! bahn kaw khweh khohng?"
+      },
+      "a": {
+        "en": "I am fine, thank you.",
+        "t": "Mình khỏe, cảm ơn bạn.",
+        "say": "ming khweh, kahm ern bahn"
+      }
+    },
+    {
+      "id": "q02",
+      "unit": "u01-hello",
+      "picture": null,
+      "words": [
+        "what"
+      ],
+      "q": {
+        "en": "What is your name?",
+        "t": "Bạn tên là gì?",
+        "say": "bahn tayn lah zee?"
+      },
+      "a": {
+        "en": "My name is {name}.",
+        "t": "Mình tên là {name}.",
+        "say": "ming tayn lah {name}"
+      }
+    },
+    {
+      "id": "q03",
+      "unit": "u01-hello",
+      "picture": "animal:panda-giant",
+      "words": [
+        "who"
+      ],
+      "q": {
+        "en": "Who is it?",
+        "t": "Ai đây?",
+        "say": "igh day?"
+      },
+      "a": {
+        "en": "The giant panda.",
+        "t": "Con gấu trúc lớn.",
+        "say": "kawn goh chook lern"
+      }
+    },
+    {
+      "id": "q04",
+      "unit": "u02-sky",
+      "picture": "wx:sun",
+      "words": [
+        "weather",
+        "today",
+        "issunny"
+      ],
+      "q": {
+        "en": "What is the weather today?",
+        "t": "Hôm nay thời tiết thế nào?",
+        "say": "hohm nigh ter-ee tyet tay now?"
+      },
+      "a": {
+        "en": "Today it is sunny.",
+        "t": "Hôm nay trời nắng.",
+        "say": "hohm nigh cher-ee nang"
+      }
+    },
+    {
+      "id": "q05",
+      "unit": "u02-sky",
+      "picture": "wx:wind",
+      "words": [
+        "israining",
+        "no",
+        "iswindy"
+      ],
+      "q": {
+        "en": "Is it raining?",
+        "t": "Trời có mưa không?",
+        "say": "cher-ee kaw mur-uh khohng?"
+      },
+      "a": {
+        "en": "No. It is windy.",
+        "t": "Không. Trời nhiều gió.",
+        "say": "khohng. cher-ee nyeh-oo zaw"
+      }
+    },
+    {
+      "id": "q06",
+      "unit": "u03-wear",
+      "picture": "animal:panda-red:8",
+      "words": [
+        "coat",
+        "boots",
+        "and"
+      ],
+      "q": {
+        "en": "What are you wearing?",
+        "t": "Bạn đang mặc gì?",
+        "say": "bahn dahng mak zee?"
+      },
+      "a": {
+        "en": "I am wearing a coat and boots.",
+        "t": "Mình đang mặc áo khoác và đi ủng.",
+        "say": "ming dahng mak ow khwahk vah dee oong"
+      }
+    },
+    {
+      "id": "q07",
+      "unit": "u04-colours",
+      "picture": "swatch:#2f6fdb",
+      "words": [
+        "sky",
+        "blue"
+      ],
+      "q": {
+        "en": "What colour is the sky?",
+        "t": "Bầu trời màu gì?",
+        "say": "boh cher-ee mow zee?"
+      },
+      "a": {
+        "en": "Blue.",
+        "t": "Màu xanh dương.",
+        "say": "mow saing zur-ung"
+      }
+    },
+    {
+      "id": "q08",
+      "unit": "u06-body",
+      "picture": "animal:lemurleaf",
+      "words": [
+        "howmany",
+        "eyes",
+        "two"
+      ],
+      "q": {
+        "en": "How many eyes?",
+        "t": "Có bao nhiêu con mắt?",
+        "say": "kaw bow nyeh-oo kawn mat?"
+      },
+      "a": {
+        "en": "Two.",
+        "t": "Hai.",
+        "say": "high"
+      }
+    },
+    {
+      "id": "q09",
+      "unit": "u06-body",
+      "picture": "animal:koala-nsw",
+      "words": [
+        "nose",
+        "yes"
+      ],
+      "q": {
+        "en": "Is it the nose?",
+        "t": "Đây có phải là cái mũi không?",
+        "say": "day kaw figh lah kigh moo-ee khohng?"
+      },
+      "a": {
+        "en": "Yes! The nose.",
+        "t": "Vâng! Đây là cái mũi.",
+        "say": "vung! day lah kigh moo-ee"
+      }
+    },
+    {
+      "id": "q10",
+      "unit": "u05-move",
+      "picture": "animal:glass-manduriacu:1",
+      "words": [
+        "hops",
+        "yes"
+      ],
+      "q": {
+        "en": "Can you hop?",
+        "t": "Bạn có thể nhảy không?",
+        "say": "bahn kaw tay nyigh khohng?"
+      },
+      "a": {
+        "en": "Yes, I can hop.",
+        "t": "Vâng, mình có thể nhảy.",
+        "say": "vung, ming kaw tay nyigh"
+      }
+    },
+    {
+      "id": "q11",
+      "unit": "u05-move",
+      "picture": "animal:sloth-pygmy:1",
+      "words": [
+        "flies",
+        "no",
+        "climbs"
+      ],
+      "q": {
+        "en": "Can the pygmy sloth fly?",
+        "t": "Con lười lùn có bay được không?",
+        "say": "kawn lur-uh-ee loon kaw bigh dur-uk khohng?"
+      },
+      "a": {
+        "en": "No. The pygmy sloth climbs.",
+        "t": "Không. Con lười lùn leo trèo.",
+        "say": "khohng. kawn lur-uh-ee loon leh-aw cheh-aw"
+      }
+    },
+    {
+      "id": "q12",
+      "unit": "u07-homes",
+      "picture": "land:eucalypt",
+      "words": [
+        "where",
+        "gumtree"
+      ],
+      "q": {
+        "en": "Where does the Queensland koala live?",
+        "t": "Con gấu koala vùng Queensland sống ở đâu?",
+        "say": "kawn goh koh-AH-lah voong KWEENZ-land sohng er doh?"
+      },
+      "a": {
+        "en": "In the gum tree.",
+        "t": "Trên cây bạch đàn.",
+        "say": "chayn kay baik dahn"
+      }
+    },
+    {
+      "id": "q13",
+      "unit": "u07-homes",
+      "picture": "animal:glass-nouns",
+      "words": [
+        "where",
+        "frog",
+        "leaf"
+      ],
+      "q": {
+        "en": "Where is the frog?",
+        "t": "Con ếch ở đâu?",
+        "say": "kawn ayk er doh?"
+      },
+      "a": {
+        "en": "On the leaf.",
+        "t": "Trên chiếc lá.",
+        "say": "chayn chyek lah"
+      }
+    },
+    {
+      "id": "q14",
+      "unit": "u08-food",
+      "picture": "animal:panda-giant:3",
+      "words": [
+        "what",
+        "eats",
+        "bamboo"
+      ],
+      "q": {
+        "en": "What does the giant panda eat?",
+        "t": "Con gấu trúc lớn ăn gì?",
+        "say": "kawn goh chook lern an zee?"
+      },
+      "a": {
+        "en": "Bamboo.",
+        "t": "Tre.",
+        "say": "cheh"
+      }
+    },
+    {
+      "id": "q15",
+      "unit": "u09-feelings",
+      "picture": "animal:capy-guineapig:3",
+      "words": [
+        "hungry",
+        "yes"
+      ],
+      "q": {
+        "en": "Are you hungry?",
+        "t": "Bạn có đói không?",
+        "say": "bahn kaw doy khohng?"
+      },
+      "a": {
+        "en": "Yes, I am hungry.",
+        "t": "Vâng, mình đói.",
+        "say": "vung, ming doy"
+      }
+    },
+    {
+      "id": "q16",
+      "unit": "u09-feelings",
+      "picture": "animal:panda-giant:4",
+      "words": [
+        "today",
+        "happy"
+      ],
+      "q": {
+        "en": "How are you today?",
+        "t": "Hôm nay bạn thấy thế nào?",
+        "say": "hohm nigh bahn tay tay now?"
+      },
+      "a": {
+        "en": "Today I am happy.",
+        "t": "Hôm nay mình vui.",
+        "say": "hohm nigh ming voo-ee"
+      }
+    },
+    {
+      "id": "q17",
+      "unit": "u10-family",
+      "picture": "animal:koala-joey:3",
+      "words": [
+        "who",
+        "mum"
+      ],
+      "q": {
+        "en": "Who is with you?",
+        "t": "Ai ở bên bạn?",
+        "say": "igh er bayn bahn?"
+      },
+      "a": {
+        "en": "My mum is with me.",
+        "t": "Mẹ ở bên mình.",
+        "say": "meh er bayn ming"
+      }
+    },
+    {
+      "id": "q18",
+      "unit": "u10-family",
+      "picture": null,
+      "words": [
+        "what",
+        "playsball"
+      ],
+      "q": {
+        "en": "What do you like to do?",
+        "t": "Bạn thích làm gì?",
+        "say": "bahn tik lahm zee?"
+      },
+      "a": {
+        "en": "I like to play ball.",
+        "t": "Mình thích chơi bóng.",
+        "say": "ming tik cher-ee bawng"
+      }
+    },
+    {
+      "id": "q19",
+      "unit": "u11-time",
+      "picture": null,
+      "words": [
+        "what",
+        "day",
+        "today",
+        "friday"
+      ],
+      "q": {
+        "en": "What day is it today?",
+        "t": "Hôm nay là thứ mấy?",
+        "say": "hohm nigh lah tur may?"
+      },
+      "a": {
+        "en": "Today is Friday.",
+        "t": "Hôm nay là thứ Sáu.",
+        "say": "hohm nigh lah tur sow"
+      }
+    },
+    {
+      "id": "q20",
+      "unit": "u12-caring",
+      "picture": "animal:capy-guineapig:5",
+      "words": [
+        "what",
+        "animal",
+        "needs",
+        "safe",
+        "home"
+      ],
+      "q": {
+        "en": "What do the animals need?",
+        "t": "Các con vật cần gì?",
+        "say": "kahk kawn vut kun zee?"
+      },
+      "a": {
+        "en": "A safe home.",
+        "t": "Một nơi ở an toàn.",
+        "say": "moht ner-ee er ahn twahn"
+      }
+    }
+  ]
+}

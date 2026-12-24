@@ -2775,7 +2775,7 @@
    },
    "obj": {
     "t": "ağacı",
-    "say": "a-ğa-cı"
+    "say": "a-ğa-CI"
    }
   },
   "leaf": {
@@ -2786,7 +2786,7 @@
    },
    "obj": {
     "t": "yaprağı",
-    "say": "yap-ra-ğı"
+    "say": "yap-ra-ĞI"
    }
   },
   "forest": {
@@ -2797,7 +2797,7 @@
    },
    "obj": {
     "t": "ormanı",
-    "say": "or-ma-nı"
+    "say": "or-ma-NI"
    }
   },
   "mountain": {
@@ -3270,7 +3270,14 @@
     }
    },
    "fill": "any",
-   "trap": "The answer is the bare card (noun with 'the'), so no indefinite article and no agreement. Do not use the 'it is ...' clause words here."
+   "trap": "The answer is the bare card (noun with 'the'), so no indefinite article and no agreement. Do not use the 'it is ...' clause words here.",
+   "not": [
+    "heat",
+    "coldness",
+    "air",
+    "weather",
+    "ground"
+   ]
   },
   {
    "id": "iseething",
@@ -3486,7 +3493,11 @@
     }
    },
    "fill": "any",
-   "trap": "Build it so it takes the dictionary form: es '¡Vamos a {inf}!', pt 'Vamos {inf}!', fr 'On va {inf} !', it 'Andiamo a {inf}!', ru 'Давай {inf}!', he 'בואו {inf}!' (the infinitive already begins with ל), bzj 'Mek wi {verb}!'. Do not use a we-form of each verb."
+   "trap": "Build it so it takes the dictionary form: es '¡Vamos a {inf}!', pt 'Vamos {inf}!', fr 'On va {inf} !', it 'Andiamo a {inf}!', ru 'Давай {inf}!', he 'בואו {inf}!' (the infinitive already begins with ל), bzj 'Mek wi {verb}!'. Do not use a we-form of each verb.",
+   "not": [
+    "grows",
+    "protects"
+   ]
   },
   {
    "id": "animalcan",
@@ -5104,8 +5115,8 @@
     },
     {
      "en": "Hello! I see the Panamanian golden frog.",
-     "t": "Merhaba! Ben Panama altın kurbağasını görüyorum.",
-     "say": "MER-ha-ba! BEN PA-na-ma al-TIN kur-ba-ğa-sı-nı gö-RÜ-yo-rum",
+     "t": "Merhaba! Panama altın kurbağasını görüyorum.",
+     "say": "MER-ha-ba! PA-na-ma al-TIN kur-ba-ğa-sı-nı gö-RÜ-yo-rum",
      "picture": "animal:golden:4",
      "words": [
       "hi",
@@ -5919,7 +5930,7 @@
     {
      "en": "Let's plant a tree! We protect the forest.",
      "t": "Hadi ağaç dikelim! Biz ormanı koruyoruz.",
-     "say": "HA-di a-ĞAÇ di-KE-lim! BİZ or-ma-nı ko-RU-yo-ruz",
+     "say": "HA-di a-ĞAÇ di-KE-lim! BİZ or-ma-NI ko-RU-yo-ruz",
      "picture": "land:atlantic",
      "words": [
       "plantsatree",

@@ -22,7 +22,8 @@ WEB = Path(__file__).resolve().parent.parent
 LANG = WEB / "data" / "lang"
 FIXES = LANG / "fixes"
 APP = WEB.parent / "WeatherFrog" / "Animals"
-CODES = ["en", "es", "pt", "fr", "it", "ru", "he", "bzj"]
+CODES = ["en", "es", "pt", "fr", "it", "ru", "he", "bzj",
+         "zh", "hi", "ar", "bn", "id", "ur", "de", "ja", "pcm", "arz", "mr", "vi", "te", "ha", "tr"]
 FIELDS = {"t", "say", "tr", "tf", "sayf", "trf", "like"}   # never "en"
 WS = " \t\r\n"
 

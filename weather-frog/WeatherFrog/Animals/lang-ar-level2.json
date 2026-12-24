@@ -2687,23 +2687,23 @@
       "group": "play",
       "en": "jumps in puddles",
       "t": "يَقْفِزُ في بِرَكِ المَطَرِ",
-      "tr": "yaqfiz fi biraki al-matar",
-      "say": "YAQ-fiz fi BI-ra-ki al-MA-tar",
+      "tr": "yaqfiz fi birak al-matar",
+      "say": "YAQ-fiz fi BI-rak al-MA-tar",
       "icon": "wx:rain",
       "inf": {
         "en": "jump in puddles",
         "t": "القَفْزَ في بِرَكِ المَطَرِ",
-        "tr": "al-qafz fi biraki al-matar",
-        "say": "al-QAFZ fi BI-ra-ki al-MA-tar"
+        "tr": "al-qafz fi birak al-matar",
+        "say": "al-QAFZ fi BI-rak al-MA-tar"
       },
       "f": {
         "t": "تَقْفِزُ في بِرَكِ المَطَرِ",
-        "tr": "taqfiz fi biraki al-matar",
-        "say": "TAQ-fiz fi BI-ra-ki al-MA-tar"
+        "tr": "taqfiz fi birak al-matar",
+        "say": "TAQ-fiz fi BI-rak al-MA-tar"
       },
       "tf": "تَقْفِزُ في بِرَكِ المَطَرِ",
-      "trf": "taqfiz fi biraki al-matar",
-      "sayf": "TAQ-fiz fi BI-ra-ki al-MA-tar"
+      "trf": "taqfiz fi birak al-matar",
+      "sayf": "TAQ-fiz fi BI-rak al-MA-tar"
     },
     {
       "id": "ridesbike",
@@ -3445,7 +3445,7 @@
       "id": "look",
       "group": "little",
       "en": "look!",
-      "t": "اُنْظُروا!",
+      "t": "انْظُروا!",
       "tr": "unzuru",
       "say": "UN-zu-ru",
       "icon": "animal:lemurleaf:0"
@@ -4391,8 +4391,8 @@
       "g": "m",
       "obj": {
         "t": "الثَّعْلَبَ الطّائِرَ ذا النَّظّارَةِ",
-        "tr": "ath-tha'lab at-ta'ir dhu n-nazzara",
-        "say": "ath-THA'-lab at-TA-'ir dhun-naz-ZA-ra"
+        "tr": "ath-tha'lab at-ta'ir dha n-nazzara",
+        "say": "ath-THA'-lab at-TA-'ir dhan-naz-ZA-ra"
       }
     },
     "snake-kingcobra": {
@@ -4724,7 +4724,7 @@
     {
       "id": "lookbody",
       "en": "Look! {body}.",
-      "t": "اُنْظُروا! {body}.",
+      "t": "انْظُروا! {body}.",
       "tr": "Unzuru! {body}.",
       "slots": {
         "body": {
@@ -4737,7 +4737,7 @@
       },
       "fill": "any",
       "trap": "Use a pointing word, not the verb 'to be', so singular and plural both work: fr 'Regarde ! {body}.' or 'Voici {body}', it 'Ecco {body}', ru 'Смотри! {body}.' or 'Вот {body}', he 'הנה {body}', es '¡Mira! {body}.', pt 'Olha! {body}.', bzj 'Luk! {body}.'",
-      "note": "ar: 'اُنْظُروا!' (look, said to everyone) so no boy / girl form is needed; it is also the 'look' card."
+      "note": "ar: 'انْظُروا!' (look, said to everyone) so no boy / girl form is needed; it is also the 'look' card."
     },
     {
       "id": "ican",
@@ -6448,7 +6448,7 @@
         },
         {
           "en": "Look! The Panamanian golden frog.",
-          "t": "اُنْظُروا! الضِّفْدَعُ الذَّهَبِيُّ البَنَمِيُّ.",
+          "t": "انْظُروا! الضِّفْدَعُ الذَّهَبِيُّ البَنَمِيُّ.",
           "tr": "Unzuru! Ad-difda' adh-dhahabi al-banami.",
           "say": "UN-zu-ru ad-DIF-da' adh-dha-HA-bi al-ba-NA-mi",
           "picture": "animal:golden",
@@ -6536,7 +6536,7 @@
         },
         {
           "en": "Look! Today it is raining.",
-          "t": "اُنْظُروا! اليَوْمَ السَّماءُ تُمْطِرُ.",
+          "t": "انْظُروا! اليَوْمَ السَّماءُ تُمْطِرُ.",
           "tr": "Unzuru! Al-yawma s-sama'u tumtir.",
           "say": "UN-zu-ru al-YAW-ma s-sa-MA-'u TUM-tir",
           "picture": "animal:glass-manduriacu:7",
@@ -6570,7 +6570,7 @@
         },
         {
           "en": "Look! I see the rainbow.",
-          "t": "اُنْظُروا! أَرى قَوْسَ قُزَحَ.",
+          "t": "انْظُروا! أَرى قَوْسَ قُزَحَ.",
           "tr": "Unzuru! Ara qawsa quzah.",
           "say": "UN-zu-ru A-ra QAW-sa QU-zah",
           "picture": "wx:rainbow",
@@ -6827,7 +6827,7 @@
       "unit": "u06-body",
       "title": {
         "en": "Look at me!",
-        "t": "اُنْظُروا إِلَيَّ!",
+        "t": "انْظُروا إِلَيَّ!",
         "tr": "Unzuru ilayya!",
         "say": "UN-zu-ru i-LAY-ya"
       },
@@ -6845,7 +6845,7 @@
         },
         {
           "en": "Look! The beak.",
-          "t": "اُنْظُروا! المِنْقارُ.",
+          "t": "انْظُروا! المِنْقارُ.",
           "tr": "Unzuru! Al-minqar.",
           "say": "UN-zu-ru al-min-QAR",
           "picture": "animal:sihek:3",
@@ -6856,7 +6856,7 @@
         },
         {
           "en": "Look! The wings. How many? Two.",
-          "t": "اُنْظُروا! الجَناحانِ. كَمْ؟ اثْنانِ.",
+          "t": "انْظُروا! الجَناحانِ. كَمْ؟ اثْنانِ.",
           "tr": "Unzuru! Al-janahan. Kam? Ithnan.",
           "say": "UN-zu-ru al-ja-na-HAN KAM ith-NAN",
           "picture": "animal:sihek:1",
@@ -6869,7 +6869,7 @@
         },
         {
           "en": "I see the Himalayan red panda. Look! The tail.",
-          "t": "أَرى الباندا الحَمْراءَ مِنَ الهِمالايا. اُنْظُروا! الذَّيْلُ.",
+          "t": "أَرى الباندا الحَمْراءَ مِنَ الهِمالايا. انْظُروا! الذَّيْلُ.",
           "tr": "Ara al-panda al-hamra min al-himalaya. Unzuru! Adh-dhayl.",
           "say": "A-ra al-PAN-da al-ham-RA mi-nal-hi-ma-LA-ya UN-zu-ru adh-DHAYL",
           "picture": "animal:panda-red",
@@ -6880,7 +6880,7 @@
         },
         {
           "en": "I see the giant panda. Look! The paws and the tummy.",
-          "t": "أَرى الباندا العِمْلاقَةَ. اُنْظُروا! الكُفوفُ وَالبَطْنُ.",
+          "t": "أَرى الباندا العِمْلاقَةَ. انْظُروا! الكُفوفُ وَالبَطْنُ.",
           "tr": "Ara al-panda al-'imlaqa. Unzuru! Al-kufufu wa-l-batn.",
           "say": "A-ra al-PAN-da al-'im-LA-qa UN-zu-ru al-ku-FU-fu wa-l-BATN",
           "picture": "animal:panda-giant:5",
@@ -6893,7 +6893,7 @@
         },
         {
           "en": "Look! The legs. I can hop. Let's hop!",
-          "t": "اُنْظُروا! الأَرْجُلُ. أَسْتَطيعُ القَفْزَ. هَيّا نَقْفِزُ!",
+          "t": "انْظُروا! الأَرْجُلُ. أَسْتَطيعُ القَفْزَ. هَيّا نَقْفِزُ!",
           "tr": "Unzuru! Al-arjul. Astati'u l-qafz. Hayya naqfiz!",
           "say": "UN-zu-ru al-AR-jul as-ta-TI-'u l-QAFZ HAY-ya NAQ-fiz",
           "picture": "animal:golfodulcean:1",
@@ -7193,7 +7193,7 @@
         },
         {
           "en": "Look! The father. Look! The tadpole.",
-          "t": "اُنْظُروا! الأَبُ. اُنْظُروا! الشُّرْغوفُ.",
+          "t": "انْظُروا! الأَبُ. انْظُروا! الشُّرْغوفُ.",
           "tr": "Unzuru! Al-ab. Unzuru! Ash-shurghuf.",
           "say": "UN-zu-ru al-AB UN-zu-ru ash-shur-GHUF",
           "picture": "animal:golfodulcean:4",
@@ -7493,7 +7493,7 @@
         {
           "who": "response",
           "en": "Look outside and then we know!",
-          "t": "اُنْظُروا لِلْخارِجِ، نَعْرِفُ يا صَغيرْ!",
+          "t": "انْظُروا لِلْخارِجِ، نَعْرِفُ يا صَغيرْ!",
           "tr": "Unzuru li-l-kharij, na'rifu ya saghir!",
           "say": "UN-zu-ru li-l-KHA-rij NA'-ri-fu ya sa-GHIR",
           "gloss": "Look outside and we will know, little one!"
