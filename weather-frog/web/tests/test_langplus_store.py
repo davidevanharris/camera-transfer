@@ -286,7 +286,7 @@ def langplus_runner_reasks_once_and_saves_once(browser, base):
       out.back = [seen[3], apis[3].scored];
       apis[3].answer('right'); host.querySelector('[data-lp-next="round"]').click(); await wait(20);
       apis[4].answer('helped'); host.querySelector('[data-lp-next="round"]').click(); await wait(20);
-      out.seen = seen; out.calls = calls;
+      out.seen = seen; out.calls = calls.slice();   // a copy: the same list is emptied and used again below
       const end = host.querySelector('[data-lp-endcard]'); out.end = [!!end, end && end.querySelector('.lp-endtitle').textContent, end && end.querySelectorAll('.lp-grew li').length];
       out.plants = Array.from(host.querySelectorAll('.lp-grew .lp-plant')).map((x) => x.getAttribute('aria-label'));
       host.querySelector('[data-lp-end="done"]').click(); out.done = [done && done.keys.length, done && done.asked, closed];

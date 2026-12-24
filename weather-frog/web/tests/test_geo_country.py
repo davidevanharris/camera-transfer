@@ -50,7 +50,9 @@ def _run(browser, base, body, fail=(), reduced=False):
         p = s.open()
         before = len(s.api.requests)
         out = p.evaluate("async () => {" + PRELUDE + body + "}") or {}
-        s.assert_no_console_errors()
+        # A request the test makes fail on purpose is reported by the browser itself (not by the app's code) as
+        # "Failed to load resource ... status of 500"; that one line is expected, anything else is still an error.
+        s.assert_no_console_errors(allow=("Failed to load resource: the server responded with a status of 500",) if fail else ())
         out["_requests"] = s.api.requests[before:]
         return out
     finally:
@@ -256,9 +258,11 @@ def geo_country_flag_painter_and_stamp(browser, base):
       const pots = [...el.querySelectorAll('.gc-pot')].map((b) => b.dataset.colour);
       const potBy = (c) => el.querySelector(`.gc-pot[data-colour="${c}"]`);
       const shape = (id) => el.querySelector(`.gc-paint-mine [data-shape="${id}"]`);
-      potBy('red').click(); shape('q1').click();
+      // The flag's parts are SVG shapes, which have no .click(): send them a real click event.
+      const tapShape = (id) => shape(id).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      potBy('red').click(); tapShape('q1');
       const kept = shape('q1').getAttribute('data-fill');
-      for (const s of template.parts.flag.shapes) { potBy(s.fill).click(); shape(s.id).click(); }
+      for (const s of template.parts.flag.shapes) { potBy(s.fill).click(); tapShape(s.id); }
       const out = { pots, kept, after: !el.querySelector('.gc-paint-after').hidden, done: log.includes('done'), text: el.textContent };
       un();
       // The stamp: need 1, so opening the first part and pressing Next collects it.
