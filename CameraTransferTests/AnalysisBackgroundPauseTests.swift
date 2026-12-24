@@ -248,21 +248,18 @@ final class AnalysisBackgroundPauseTests: XCTestCase {
         XCTAssertFalse(rig.model.isRunning, "nothing to resume")
     }
 
-    func testAClosedSessionNoLongerWatchesTheLifecycle() async {
+    func testObserversStopWhenTheirHolderGoesAway() {
         let center = NotificationCenter()
-        weak var gone: CullSessionModel?
-        do {
-            let model = CullSessionModel(analyzer: FakeAnalyzer(), cache: CullAnalysisCache(directory: folder),
-                                         decisionStore: CullDecisionStore(directory: folder),
-                                         burstEditStore: CullBurstEditStore(directory: folder),
-                                         favoriteStore: CullFavoriteStore(directory: folder), lifecycle: center)
-            model.makeBackgroundWork = { nil }
-            gone = model
-        }
-        XCTAssertNil(gone, "the observers do not keep the session alive")
-        // Posting after it went away is harmless.
+        var calls = 0
+        var observers: NotificationObservers? = NotificationObservers(center: center, [
+            (UIApplication.didEnterBackgroundNotification, { calls += 1 }),
+        ])
         center.post(name: UIApplication.didEnterBackgroundNotification, object: nil)
-        center.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        XCTAssertEqual(calls, 1, "runs at once when posted on the main thread")
+        XCTAssertNotNil(observers)
+        observers = nil
+        center.post(name: UIApplication.didEnterBackgroundNotification, object: nil)
+        XCTAssertEqual(calls, 1, "removed with their holder")
     }
 
     // MARK: Wind-down (the grace period itself)
