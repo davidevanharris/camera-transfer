@@ -17,7 +17,7 @@ struct TodayCardSection: View {
                 VStack(alignment: .leading, spacing: Spacing.s) {
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
                         Text(TodayWording.title).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                        Text(TodayWording.line(summary)).font(.headline).monospacedDigit()
+                        Text(TodayWording.line(summary)).font(.headline).monospaced()
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityElement(children: .ignore)

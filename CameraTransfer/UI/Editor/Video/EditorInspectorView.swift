@@ -85,7 +85,7 @@ struct EditorSlider: View {
                 Text(title)
                 Spacer()
                 Text(format(value))
-                    .monospacedDigit()
+                    .monospaced()
                     .foregroundStyle(.secondary)
             }
             Slider(value: Binding(get: { min(range.upperBound, max(range.lowerBound, value)) }, set: { newValue in
@@ -116,7 +116,7 @@ struct EditorNudgeRow: View {
             HStack {
                 Text(title)
                 Spacer()
-                Text(value).monospacedDigit().foregroundStyle(.secondary)
+                Text(value).monospaced().foregroundStyle(.secondary)
             }
             HStack(spacing: Spacing.s) {
                 nudgeButton("−1 s", "\(title) back one second", -EditorTime(seconds: 1))
@@ -341,7 +341,7 @@ struct EditorSoundSection: View {
                 Button("Add Volume Keyframe at Playhead") { model.setVolumeKeyframe(id) }
                 ForEach(Array(audio.keyframes.enumerated()), id: \.offset) { index, key in
                     HStack {
-                        Text(EditorTimeText.timecode(key.time, rate: model.project.settings.frameRate)).monospacedDigit()
+                        Text(EditorTimeText.timecode(key.time, rate: model.project.settings.frameRate)).monospaced()
                         Slider(value: Binding(get: { key.gain }, set: { gain in
                             model.edit("Volume Keyframe") { apply(&$0) { if index < $0.keyframes.count { $0.keyframes[index].gain = gain } } }
                         }), in: 0...1)
@@ -957,7 +957,7 @@ struct EditorProjectInspector: View {
                     } label: {
                         VStack(alignment: .leading) {
                             Text(entry.caption.text).foregroundStyle(.primary)
-                            Text(EditorTimeText.timecode(entry.range.start, rate: settings.frameRate)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            Text(EditorTimeText.timecode(entry.range.start, rate: settings.frameRate)).font(.caption.monospaced()).foregroundStyle(.secondary)
                         }
                     }
                 }

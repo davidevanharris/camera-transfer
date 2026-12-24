@@ -154,7 +154,7 @@ private struct HeadCropCell: View {
                         .strokeBorder(isCurrent ? Color.accentColor : Color.clear, lineWidth: 3)
                 }
                 Text(HeadCloseUp.sharpnessCaption(percent: percent) ?? " ")
-                    .font(.caption2.monospacedDigit())
+                    .font(.caption2.monospaced())
                     .foregroundStyle((percent ?? 0) >= 100 ? Color.primary : Color.secondary)
                     .fontWeight((percent ?? 0) >= 100 ? .semibold : .regular)
                     .lineLimit(1)

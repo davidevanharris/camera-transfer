@@ -134,7 +134,7 @@ struct LearnSharpSpeedCard: View {
                 }
                 Spacer(minLength: Spacing.s)
                 Text(band.hasEnough || band.analyzed == 0 ? LearnSharpSpeeds.bandValue(band) : "\(band.sharp) of \(band.analyzed) sharp, too few")
-                    .font(.footnote.monospacedDigit())
+                    .font(.footnote.monospaced())
                     .foregroundStyle(.secondary)
             }
             GeometryReader { proxy in

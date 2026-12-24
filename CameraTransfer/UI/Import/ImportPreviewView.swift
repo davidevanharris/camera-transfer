@@ -84,7 +84,7 @@ struct ImportPreviewScreen: View {
                             Spacer()
                             VStack(spacing: 2) {
                                 Text(item.filename).font(.headline)
-                                Text("\(index + 1) of \(model.visible.count)").font(.caption).monospacedDigit()
+                                Text("\(index + 1) of \(model.visible.count)").font(.caption).monospaced()
                             }
                             .padding(.horizontal, Spacing.l)
                             .padding(.vertical, Spacing.s)

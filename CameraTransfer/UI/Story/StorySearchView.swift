@@ -211,7 +211,7 @@ struct StorySearchView: View {
                 } label: {
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
                         Text(StoryText.clock(match.time))
-                            .font(.footnote.monospacedDigit())
+                            .font(.footnote.monospaced())
                             .padding(.horizontal, Spacing.s)
                             .padding(.vertical, 2)
                             .background(StoryStyle.raised, in: Capsule())
@@ -261,7 +261,7 @@ struct StorySearchView: View {
                     if model.isListening {
                         ProgressView(value: Double(model.listenDone), total: Double(max(1, model.listenTotal)))
                         HStack {
-                            Text("Transcribing \(model.listenDone) of \(model.listenTotal) videos").font(.footnote.monospacedDigit())
+                            Text("Transcribing \(model.listenDone) of \(model.listenTotal) videos").font(.footnote.monospaced())
                             Spacer()
                             Button("Pause") { model.stopListening() }
                         }

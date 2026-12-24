@@ -109,7 +109,7 @@ struct CullActionsView: View {
                     Text(CullFinishWording.lead(model.sourceKind))
                         .font(.headline)
                     Text(CullFinishWording.countsLine(kept: totals.keep, rejected: totals.reject, notReviewed: totals.undecided))
-                        .monospacedDigit()
+                        .monospaced()
                     if let whole = CullWholeBurst.summary(model.fullyRejectedBurstCount) {
                         Text(whole)
                             .font(.footnote)

@@ -43,7 +43,7 @@ struct BurstVideoSheet: View {
                         .accessibilityValue("Frame \(end + 1) of \(frames.count)")
                 } footer: {
                     Text("\(photos.count) of \(frames.count) photos.")
-                        .monospacedDigit()
+                        .monospaced()
                 }
                 Section {
                     Picker("Speed", selection: $options.speed) {
@@ -75,11 +75,12 @@ struct BurstVideoSheet: View {
                             if busy { ProgressView() }
                             Text(busy ? (progress.map { "Saving\u{2026} \($0.0) of \($0.1)" } ?? "Saving\u{2026}") : "Save as New Video")
                                 .font(.headline)
-                                .monospacedDigit()
+                                .monospaced()
                         }
                         .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.borderedProminent)
+                    .foregroundStyle(Color.dsOnAccent)
                     .disabled(busy || photos.count < BurstVideoPlan.minimumPhotos)
                     if busy {
                         Button("Stop", role: .cancel) { task?.cancel() }
@@ -148,7 +149,7 @@ struct BurstVideoSheet: View {
                 if let id, let position = photos.firstIndex(of: id) {
                     Text("Frame \(position + 1) of \(photos.count) \u{00B7} \(String(format: "%.1f", BurstVideoPlan.duration(frames: sequence.count, speed: options.speed))) s")
                         .font(.caption.weight(.semibold))
-                        .monospacedDigit()
+                        .monospaced()
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .overPhotoBackground(Capsule())

@@ -664,7 +664,7 @@ struct ImportTabView: View {
     private var barCount: some View {
         Text(model.isSelecting ? "\(model.selection.count) selected" : (model.isScanning ? "Finding photos\u{2026}" : "\(model.visible.count) shown"))
             .font(.subheadline.weight(.semibold))
-            .monospacedDigit()
+            .monospaced()
             .lineLimit(1)
     }
 

@@ -633,7 +633,7 @@ struct BestPhotosView: View {
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button(role: .destructive) { removing = run } label: { Label("Remove", systemImage: "minus.circle") }
                             Button { renaming = RunRenameTarget(id: run.id, title: run.title ?? "") } label: { Label("Rename", systemImage: "pencil") }
-                                .tint(.blue)
+                                .tint(Color.dsFill)
                         }
                 }
             } header: {
@@ -826,7 +826,7 @@ struct BestPhotosTile: View, Equatable {
                     }
                     if let video = model.video(id) {
                         Label(StoryText.clock(video.duration), systemImage: "video.fill")
-                            .font(.caption2.weight(.semibold).monospacedDigit())
+                            .font(.caption2.weight(.semibold).monospaced())
                             .padding(Spacing.xs)
                             .background(.black.opacity(0.55), in: Capsule())
                             .foregroundStyle(.white)
@@ -907,7 +907,7 @@ private struct ResponsivenessLine: View {
 
     var body: some View {
         Text(monitor.line)
-            .font(.caption.monospacedDigit())
+            .font(.caption.monospaced())
             .foregroundStyle(.secondary)
             .accessibilityIdentifier("bestphotos.responsiveness")
     }

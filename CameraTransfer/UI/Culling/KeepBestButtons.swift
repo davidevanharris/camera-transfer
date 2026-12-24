@@ -58,7 +58,7 @@ struct KeepBestButtons: View {
             perform(count)
         } label: {
             Text(HardwareKeyboard.title(title, shortcut: "\(count)", keyboard: showsKeyHints))
-                .monospacedDigit()
+                .monospaced()
                 .minimumScaleFactor(inRow ? 0.85 : 1)
                 // Both buttons in a row take the taller one's height.
                 .frame(maxHeight: inRow ? .infinity : nil)

@@ -177,7 +177,7 @@ struct CullSessionRow: View {
                 Text(CullContinueWording.detail(record))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                    .monospaced()
                 if let note = CullContinueWording.note(record) {
                     Text(note)
                         .font(.caption)

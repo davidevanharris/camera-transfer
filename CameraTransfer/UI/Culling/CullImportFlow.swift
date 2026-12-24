@@ -526,7 +526,7 @@ struct CullImportFlowView: View {
                     let totals = session.totals
                     Text("\(totals.keep) kept \u{00B7} \(totals.reject) rejected \u{00B7} \(totals.undecided) not reviewed")
                         .font(.footnote)
-                        .monospacedDigit()
+                        .monospaced()
                 }
                 Spacer()
                 if flow.mode == .keepersOnly {
@@ -536,6 +536,7 @@ struct CullImportFlowView: View {
                         Text("Import\u{2026}").font(.subheadline.weight(.semibold))
                     }
                     .buttonStyle(.borderedProminent)
+                    .foregroundStyle(Color.dsOnAccent)
                     .frame(minHeight: 44)
                     .disabled(flow.plan.total == 0)
                 }
@@ -620,7 +621,7 @@ struct CullImportPlanSheet: View {
 
     private func countRow(_ title: String, _ count: Int, symbol: String) -> some View {
         LabeledContent {
-            Text("\(count)").monospacedDigit()
+            Text("\(count)").monospaced()
         } label: {
             Label(title, systemImage: symbol)
         }

@@ -38,7 +38,7 @@ struct SpeciesSettingsView: View {
                         .disabled(running || !modelPresent)
                     if let benchmark {
                         ForEach(Array(benchmark.lines.enumerated()), id: \.offset) { entry in
-                            Text(entry.element).font(.footnote.monospacedDigit())
+                            Text(entry.element).font(.footnote.monospaced())
                         }
                     }
                 } header: {

@@ -62,7 +62,7 @@ struct ImportHomeView: View {
                             .font(.headline)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color.dsOnAccent)
                             .frame(maxWidth: .infinity, minHeight: 54)
                             .padding(.horizontal, 20)
                             .background(Color.accentColor, in: Capsule())
@@ -403,8 +403,8 @@ struct ImportHomeView: View {
         Section {
             if let headline = ImportRecentWording.todayHeadline(importer.history, now: Date()) {
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text("Today").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                    Text(headline).font(.headline).monospacedDigit()
+                    Text("Today").sectionLabel()
+                    Text(headline).font(.headline).monospaced()
                 }
                 .accessibilityElement(children: .combine)
                 let identifiers = ImportRecentAssets.shared.today()
@@ -544,7 +544,7 @@ struct ImportSourceRow: View {
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : nil)
                     .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.6 : 1)
                 Text(nickname == nil ? detail : "\(entry.name) \u{00B7} \(detail)")
-                    .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                    .font(.footnote).foregroundStyle(.secondary).monospaced()
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

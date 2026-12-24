@@ -175,7 +175,7 @@ struct TripAlbumSheet: View {
                         Spacer(minLength: Spacing.s)
                         Text(ImportCountWording.photos(proposal.memberIDs.count))
                             .font(.subheadline)
-                            .monospacedDigit()
+                            .monospaced()
                             .foregroundStyle(.secondary)
                     }
                     .frame(minHeight: HitTarget.minimum)
@@ -223,7 +223,7 @@ struct TripAlbumSheet: View {
                 .font(.headline)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .foregroundStyle(enabled ? Color.white : Color.secondary)
+                .foregroundStyle(enabled ? Color.dsOnAccent : Color.secondary)
                 .frame(maxWidth: .infinity, minHeight: 54)
                 .padding(.horizontal, 20)
                 .background(enabled ? Color.accentColor : Color.dsFill, in: Capsule())

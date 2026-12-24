@@ -574,7 +574,7 @@ struct BurstReviewView: View {
                 Image(systemName: symbol).foregroundStyle(CullStyle.tint(mark))
             }
             if let rank, rank.suggestion != .pending, rank.suggestion != .failed {
-                Text("#\(rank.sharpnessRank)").monospacedDigit()
+                Text("#\(rank.sharpnessRank)").monospaced()
             }
         }
         .font(.caption)
@@ -665,7 +665,7 @@ struct BurstReviewView: View {
                 Text(factsLine(id: id, burst: burst, rank: rank))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                    .monospaced()
                     .lineLimit(2)
                 frameFlags(id: id, burst: burst, rank: rank, image: image)
                 if showWhy, let caption = model.caption(for: id) {
@@ -889,7 +889,7 @@ struct BurstReviewView: View {
                     HStack(spacing: 2) {
                         if rank.suggestion != .pending, rank.suggestion != .failed {
                             Text("#\(rank.sharpnessRank)")
-                                .font(.caption2.monospacedDigit().bold())
+                                .font(.caption2.monospaced().bold())
                                 .foregroundStyle(.white)
                         }
                         if let symbol = mark.symbol {

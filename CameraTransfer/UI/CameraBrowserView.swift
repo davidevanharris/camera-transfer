@@ -360,7 +360,7 @@ struct CameraBrowserView: View {
                              + (model.rejectedEarlierPhotos.isEmpty ? "" : " · \(model.rejectedEarlierPhotos.count) rejected earlier"))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                            .monospacedDigit()
+                            .monospaced()
                     }
                     Spacer(minLength: Spacing.s)
                     Button {
@@ -453,14 +453,14 @@ struct CameraBrowserView: View {
         return Group {
             if oneLine {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(headline).font(.headline).monospacedDigit()
-                    Text(rest).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                    Text(headline).font(.headline).monospaced()
+                    Text(rest).font(.subheadline).foregroundStyle(.secondary).monospaced()
                 }
                 .lineLimit(1)
                 .fixedSize()
             } else {
                 (Text(headline).font(.headline) + Text(" ") + Text(rest).font(.subheadline).foregroundStyle(.secondary))
-                    .monospacedDigit()
+                    .monospaced()
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -498,12 +498,12 @@ struct CameraBrowserView: View {
                         } label: {
                             HStack(spacing: Spacing.xs) {
                                 Text(title(filter))
-                                Text("\(number)").foregroundStyle(isOn ? Color.white.opacity(0.8) : Color.secondary)
+                                Text("\(number)").foregroundStyle(isOn ? Color.dsOnAccent.opacity(0.8) : Color.secondary)
                             }
-                            .font(.subheadline.weight(isOn ? .semibold : .regular).monospacedDigit())
+                            .font(.subheadline.weight(isOn ? .semibold : .regular).monospaced())
                             .padding(.horizontal, Spacing.m)
                             .frame(minHeight: HitTarget.minimum)
-                            .foregroundStyle(isOn ? Color.white : Color.primary)
+                            .foregroundStyle(isOn ? Color.dsOnAccent : Color.primary)
                             .background(isOn ? Color.accentColor : Color.dsFill, in: Capsule())
                         }
                         .buttonStyle(.plain)
@@ -672,12 +672,12 @@ struct CameraBrowserView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(model.isSelecting ? "\(model.selectedPhotoCount) selected" : "\(model.importCandidateCount) new")
                             .font(.subheadline.weight(.semibold))
-                            .monospacedDigit()
+                            .monospaced()
                             .lineLimit(1)
                         // "436 files · 9.8 GB · about 25 min"
                         if let line = plan.line {
                             Text(line)
-                                .font(.caption.monospacedDigit())
+                                .font(.caption.monospaced())
                                 .foregroundStyle(.secondary)
                                 .lineLimit(2)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -948,7 +948,7 @@ struct DownloadProgressPanel: View {
             // "Estimating…" for the first seconds, then "About 12 min left".
             if let timeLeft = model.timeLeftText {
                 Text(timeLeft)
-                    .font(.footnote.monospacedDigit())
+                    .font(.footnote.monospaced())
                     .foregroundStyle(.secondary)
                     .contentTransition(.identity)
             }

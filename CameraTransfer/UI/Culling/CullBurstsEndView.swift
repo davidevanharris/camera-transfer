@@ -118,7 +118,7 @@ struct CullBurstsEndView: View {
                             .accessibilityAddTraits(.isHeader)
                         Text(CullBurstsEnd.countsLine(summary))
                             .font(.headline)
-                            .monospacedDigit()
+                            .monospaced()
                         if let detail = CullBurstsEnd.detail(summary) {
                             Text(detail)
                                 .font(.subheadline)

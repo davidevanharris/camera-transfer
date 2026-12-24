@@ -330,7 +330,7 @@ struct BestCategoryChips: View {
                 .lineLimit(1)
                 .padding(.horizontal, Spacing.m)
                 .frame(minHeight: HitTarget.minimum)
-                .foregroundStyle(selected ? Color.white : Color.primary)
+                .foregroundStyle(selected ? Color.dsOnAccent : Color.primary)
                 .background(selected ? Color.accentColor : Color.dsFill, in: Capsule())
         }
         .buttonStyle(.plain)
@@ -414,7 +414,7 @@ struct BestRankBadge: View {
 
     var body: some View {
         Text("\(position)")
-            .font((small ? Font.caption : Font.headline).weight(.semibold).monospacedDigit())
+            .font((small ? Font.caption : Font.headline).weight(.semibold).monospaced())
             .foregroundStyle(.white)
             .padding(.horizontal, small ? 6 : 10)
             .padding(.vertical, small ? 2 : 4)
@@ -430,7 +430,7 @@ struct BestVideoBadge: View {
 
     var body: some View {
         Label(BestVideoText.duration(duration), systemImage: "play.fill")
-            .font((small ? Font.caption2 : Font.caption).weight(.semibold).monospacedDigit())
+            .font((small ? Font.caption2 : Font.caption).weight(.semibold).monospaced())
             .foregroundStyle(.white)
             .lineLimit(1)
             .padding(.horizontal, small ? 5 : 8)
@@ -802,7 +802,7 @@ struct BestOfDayViewer: View {
             if let counter = BestViewerPaging.counter(index: index, count: list.count) {
                 Text(counter)
                     .font(.footnote)
-                    .monospacedDigit()
+                    .monospaced()
                     .lineLimit(1)
                     .fixedSize()
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)

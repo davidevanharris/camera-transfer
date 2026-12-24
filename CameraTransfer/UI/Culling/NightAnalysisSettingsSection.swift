@@ -23,7 +23,7 @@ struct NightAnalysisSettingsSection: View {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(NightAnalysisWording.explanation(device: device))
                 if enabled {
-                    Text(NightAnalysisWording.lastRun(lastRun, now: Date())).monospacedDigit()
+                    Text(NightAnalysisWording.lastRun(lastRun, now: Date())).monospaced()
                 }
             }
             .font(.footnote)

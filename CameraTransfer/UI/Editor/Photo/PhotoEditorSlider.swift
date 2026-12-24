@@ -29,14 +29,14 @@ struct PhotoEditSlider: View {
                 if typeSize.isAccessibilitySize {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(spec.title).font(.subheadline.weight(.semibold))
-                        Text(valueText).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                        Text(valueText).font(.subheadline.monospaced()).foregroundStyle(.secondary)
                     }
                 } else {
                     HStack {
                         Text(spec.title).font(.subheadline.weight(.semibold))
                         Spacer(minLength: Spacing.s)
                         Text(valueText)
-                            .font(.subheadline.monospacedDigit())
+                            .font(.subheadline.monospaced())
                             .foregroundStyle(isDefault ? Color.secondary : Color.primary)
                     }
                 }

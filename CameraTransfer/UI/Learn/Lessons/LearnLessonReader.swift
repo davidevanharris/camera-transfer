@@ -203,7 +203,7 @@ struct LearnLessonSteps: View {
             ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
                     Text("\(index + 1)")
-                        .font(.subheadline.weight(.bold).monospacedDigit())
+                        .font(.subheadline.weight(.bold).monospaced())
                         .foregroundStyle(Color.dsTintedLabel)
                         .frame(minWidth: badge, minHeight: badge)
                         .background(Color.accentColor.opacity(DSButtonStyle.tintedFillOpacity), in: Circle())

@@ -85,7 +85,7 @@ struct CardStatusView: View {
                     .font(.headline)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.dsOnAccent)
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .padding(.horizontal, 20)
                     .background(Color.accentColor, in: Capsule())

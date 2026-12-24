@@ -93,7 +93,7 @@ struct CullPhotosBrowserView: View {
                 Text(scope.title)
                 Spacer()
                 if let count {
-                    Text("\(count)").foregroundStyle(.secondary).monospacedDigit()
+                    Text("\(count)").foregroundStyle(.secondary).monospaced()
                 }
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
             }

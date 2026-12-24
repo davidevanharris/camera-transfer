@@ -38,7 +38,7 @@ struct ImportStatusBlockView: View {
                     if let line = block.line {
                         Text(line)
                             .font(.footnote)
-                            .monospacedDigit()
+                            .monospaced()
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -119,7 +119,7 @@ struct ImportStatusBlockView: View {
         if let count = block.count {
             Text(count)
                 .font(.headline)
-                .monospacedDigit()
+                .monospaced()
                 .accessibilityHidden(true)
         }
     }
@@ -189,7 +189,7 @@ struct ImportSlotButton: View {
             .font(.headline)
             .frame(maxWidth: .infinity, minHeight: 54)
             .padding(.horizontal, 20)
-            .foregroundStyle(action.isSecondary ? Color.primary : Color.white)
+            .foregroundStyle(action.isSecondary ? Color.primary : Color.dsOnAccent)
             .background(action.isSecondary ? Color.dsFill : Color.accentColor, in: Capsule())
             .contentShape(Capsule())
             // Plain style does not dim custom colors.
@@ -292,13 +292,13 @@ struct ImportScrollHeader: View {
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(model.scanCounts.headline(isScanning: model.isScanning))
-                    .font(.headline.monospacedDigit())
+                    .font(.headline.monospaced())
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.numericText())
                 Text(([model.scanCounts.detail] + (scanDetail.map { [$0] } ?? [])).joined(separator: " \u{00B7} "))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                    .monospaced()
                     // The long list of counts stops growing at AX1, so the photos stay in reach.
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     .fixedSize(horizontal: false, vertical: true)
@@ -469,7 +469,7 @@ struct ImportStateBody: View {
         if let counts = finishCounts {
             Text(counts)
                 .font(.footnote)
-                .monospacedDigit()
+                .monospaced()
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, Spacing.screen)
         }
@@ -687,7 +687,7 @@ struct ImportFigureRow: View {
             if !stacked { Spacer(minLength: Spacing.s) }
             Text(value)
                 .font(.subheadline)
-                .monospacedDigit()
+                .monospaced()
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(stacked ? .leading : .trailing)
                 .fixedSize(horizontal: false, vertical: true)

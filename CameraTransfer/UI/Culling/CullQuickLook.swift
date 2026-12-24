@@ -144,7 +144,7 @@ struct CullLookView: View {
             HStack {
                 Text(position)
                     .font(.subheadline.weight(.semibold))
-                    .monospacedDigit()
+                    .monospaced()
                 Spacer()
                 Button {
                     dismiss()
@@ -202,6 +202,7 @@ struct CullLookView: View {
                     .frame(maxWidth: .infinity, minHeight: 50)
             }
             .buttonStyle(.borderedProminent)
+            .foregroundStyle(Color.dsOnAccent)
             Text("Looking does not change any decision.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)

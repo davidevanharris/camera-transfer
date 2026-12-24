@@ -280,6 +280,7 @@ struct EditorExportView: View {
                 Text("Add to Photos").frame(maxWidth: .infinity, minHeight: 34).font(.headline)
             }
             .buttonStyle(.borderedProminent)
+            .foregroundStyle(Color.dsOnAccent)
             Button {
                 model.startExport(effectiveSettings, destination: .files)
             } label: {
@@ -370,7 +371,7 @@ struct EditorExportView: View {
     private func progressSection(value: Double?, line: String) -> some View {
         Section {
             VStack(alignment: .leading, spacing: Spacing.s) {
-                Text(line).font(.headline).monospacedDigit()
+                Text(line).font(.headline).monospaced()
                 if let value { ProgressView(value: value) } else { ProgressView() }
                 Text("You can keep using the app. The screen stays on until this is done.")
                     .font(.footnote)

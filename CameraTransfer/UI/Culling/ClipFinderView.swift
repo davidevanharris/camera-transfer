@@ -125,7 +125,7 @@ struct ClipFinderPanel: View {
                 Text("Clip \(number(clip.id))")
                     .font(.subheadline.weight(.semibold))
                 Text("\(ClipCopyPlan.clock(range.start))\u{2013}\(ClipCopyPlan.clock(range.end)) (\(BestVideoText.seconds(range.duration)))")
-                    .font(.subheadline.monospacedDigit())
+                    .font(.subheadline.monospaced())
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 if changed {

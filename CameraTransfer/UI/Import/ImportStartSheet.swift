@@ -86,7 +86,7 @@ struct ImportStartSheet: View {
                     Text(subtitle)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                        .monospacedDigit()
+                        .monospaced()
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -303,7 +303,7 @@ struct ImportStartSheet: View {
                         .font(.headline)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.dsOnAccent)
                         .frame(maxWidth: .infinity, minHeight: 54)
                         .padding(.horizontal, 20)
                         .background(Color.accentColor, in: Capsule())
@@ -377,7 +377,7 @@ struct ImportStartStrip: View {
                                 Color.black.opacity(0.55)
                                 Text("+\(more.formatted())")
                                     .font(.headline)
-                                    .monospacedDigit()
+                                    .monospaced()
                                     .foregroundStyle(.white)
                             }
                         }

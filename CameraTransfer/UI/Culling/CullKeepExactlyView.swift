@@ -27,7 +27,7 @@ struct CullKeepExactlyView: View {
                         TextField("Number", value: $count, format: .number)
                             .keyboardType(.numberPad)
                             .multilineTextAlignment(.trailing)
-                            .monospacedDigit()
+                            .monospaced()
                             .focused($fieldFocused)
                             .frame(minWidth: 60, minHeight: 44)
                             .accessibilityLabel("Photos to keep")
@@ -43,7 +43,7 @@ struct CullKeepExactlyView: View {
                 Section {
                     Text(CullKeepExactlyWording.preview(plan))
                         .font(.body.weight(.semibold))
-                        .monospacedDigit()
+                        .monospaced()
                         .fixedSize(horizontal: false, vertical: true)
                     ForEach(CullKeepExactlyWording.notes(plan), id: \.self) { note in
                         Text(note)

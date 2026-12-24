@@ -115,7 +115,7 @@ struct LearnFocusCard: View {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(progress.text)
                     .font(.subheadline.weight(.medium))
-                    .monospacedDigit()
+                    .monospaced()
                     .fixedSize(horizontal: false, vertical: true)
                 if !progress.verdictText.isEmpty {
                     Text(progress.verdictText).font(.footnote).foregroundStyle(.secondary)

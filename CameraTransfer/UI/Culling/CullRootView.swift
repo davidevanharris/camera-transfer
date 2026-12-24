@@ -797,7 +797,7 @@ struct CullBurstListView: View {
                     } label: {
                         Label("Review Again", systemImage: "arrow.counterclockwise")
                     }
-                    .tint(.blue)
+                    .tint(Color.dsFill)
                 }
             }
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -893,15 +893,15 @@ struct CullProgressHeader: View {
                     VStack(alignment: .leading, spacing: 2) {
                         if model.speciesTotal > 0 {
                             Text(CullScreenWording.identifying(done: model.speciesDone, total: model.speciesTotal))
-                                .monospacedDigit()
+                                .monospaced()
                             Text("The bursts are listed below; the names are added as they are found.")
                         } else {
                             Text(CullProgressWording.headline(checkingSaved: model.checkingSavedAnalysis,
                                                               done: model.progressDone, total: model.progressTotal))
-                                .monospacedDigit()
+                                .monospaced()
                             if !model.checkingSavedAnalysis,
                                let saved = CullProgressWording.savedLine(saved: model.savedAnalysedCount, total: model.progressTotal) {
-                                Text(saved).monospacedDigit()
+                                Text(saved).monospaced()
                             }
                             if !model.checkingSavedAnalysis { TimeEstimateText(estimate: model.analysisEstimate, emphasized: true) }
                         }
@@ -934,7 +934,7 @@ struct CullProgressHeader: View {
                 if model.pausedByYou {
                     HStack {
                         Label("Paused \u{00B7} \(max(0, model.progressTotal - model.progressDone).formatted()) left to analyze", systemImage: StatusKind.paused.symbol)
-                            .monospacedDigit()
+                            .monospaced()
                         Spacer()
                         Button("Resume Analysis") { model.resumeAnalysis() }
                             .buttonStyle(.borderless)
@@ -970,7 +970,7 @@ struct CullProgressHeader: View {
                 Text("\(totals.keep) kept \u{00B7} \(totals.reject) rejected \u{00B7} \(totals.undecided) not reviewed")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                    .monospaced()
                 if !model.failures.isEmpty {
                     Text(model.failures.count == 1 ? "1 photo could not be analyzed." : "\(model.failures.count.formatted()) photos could not be analyzed.")
                         .font(.footnote)
@@ -985,7 +985,7 @@ struct CullProgressHeader: View {
             }
             if let updating = model.updatingLine {
                 // Photos shown with their earlier analysis (an app update changed it) while they are analysed again.
-                Text(updating).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                Text(updating).font(.footnote).foregroundStyle(.secondary).monospaced()
             }
             if model.phase != .loading, model.phase != .choosingCameras {
                 // What the list leaves out is said here, with a way to bring it back.

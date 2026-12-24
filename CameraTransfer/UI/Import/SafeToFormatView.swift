@@ -48,7 +48,7 @@ struct SafeToFormatView: View {
                     HStack(spacing: Spacing.m) {
                         ProgressView()
                         Text(progressText ?? "Checking\u{2026}")
-                            .font(.subheadline.monospacedDigit())
+                            .font(.subheadline.monospaced())
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                     }

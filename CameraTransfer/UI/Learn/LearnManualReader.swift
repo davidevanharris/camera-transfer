@@ -155,7 +155,7 @@ struct LearnManualReader: View {
         return VStack(spacing: Spacing.xxs) {
             HStack {
                 Text(pageText(shown, document: document))
-                    .font(.footnote.monospacedDigit().weight(.medium))
+                    .font(.footnote.monospaced().weight(.medium))
                 Spacer()
                 if let bookmark = live.bookmarkTitle(shown) ?? (bookmarks.contains(shown) ? "Bookmarked" : nil) {
                     Label(bookmark, systemImage: "bookmark.fill")
@@ -516,7 +516,7 @@ struct LearnManualPages: View {
                                     .frame(height: 130)
                                     .overlay(RoundedRectangle(cornerRadius: Radius.thumbnail)
                                         .strokeBorder(index == current ? Color.accentColor : Color.dsSeparator, lineWidth: index == current ? 3 : 1))
-                                Text("\(index + 1)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                                Text("\(index + 1)").font(.caption.monospaced()).foregroundStyle(.secondary)
                             }
                         }
                         .buttonStyle(.plain)

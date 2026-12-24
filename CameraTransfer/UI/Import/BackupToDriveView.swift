@@ -92,16 +92,16 @@ struct BackupToDriveView: View {
         if let progress {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Text("Backing up \(min(progress.fileIndex + 1, progress.fileCount)) of \(progress.fileCount)")
-                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .font(.subheadline.weight(.semibold).monospaced())
                 ProgressView(value: Double(progress.bytesDone), total: Double(max(progress.bytesTotal, 1)))
                 Text("\(ImportFormat.bytes(progress.bytesDone)) of \(ImportFormat.bytes(progress.bytesTotal))"
                      + (eta?.speed.map { " \u{00B7} \($0)" } ?? ""))
-                    .font(.footnote.monospacedDigit())
+                    .font(.footnote.monospaced())
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if let line = eta?.overallLine {
                     Text(line)
-                        .font(.footnote.monospacedDigit())
+                        .font(.footnote.monospaced())
                         .foregroundStyle(.secondary)
                 }
             }
