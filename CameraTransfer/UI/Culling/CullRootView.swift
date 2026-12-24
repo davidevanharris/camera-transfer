@@ -23,6 +23,8 @@ struct CullRootView: View {
     var app: AppModel? = nil
     /// "Best of Today" quick action.
     @State private var showBestOfToday = false
+    /// The Cull tab's own session (not a sample or another flow's): its log is the one in Settings.
+    private var ownsSession = false
 
     init(importer: ImporterModel? = nil, openSettings: (() -> Void)? = nil, session: CullSessionModel? = nil,
          app: AppModel? = nil) {
@@ -31,6 +33,7 @@ struct CullRootView: View {
         self.app = app
         let created = session ?? CullSessionModel()
         // The Cull tab's own session remembers what it had open (a sample or another flow's session does not).
+        ownsSession = session == nil
         if session == nil {
             created.lastSourceStore = .shared
             if !SampleMode.isActive { created.sessionIndex = .shared }
@@ -65,6 +68,7 @@ struct CullRootView: View {
             }
         }
         .onAppear {
+            if ownsSession { CullLogCenter.tabSession = model }
             // The Cull tab opens on what was open last time (a card or folder when it is still there, the
             // photos kept in this app, an Apple Photos scope, and the burst that was open): decisions and
             // analysis are saved, so this is quick. Once per launch; Close returns to the list of sources.
@@ -205,7 +209,6 @@ struct CullSourceChooserView: View {
     @State private var showFolderPicker = false
     @State private var rememberedFolder: URL?
     @State private var showTuning = false
-    @State private var showLog = false
     @State private var photosLevel = CullPhotosAccess.level
     @State private var limitedPicked: [String] = []
     @State private var photosMessage: String?
@@ -255,12 +258,10 @@ struct CullSourceChooserView: View {
                     // The shell's root More menu: Cull's own items, then Settings, History, What's New, Help.
                     RootMoreMenu(app: app) {
                         Button { showTuning = true } label: { Label("Cull Options\u{2026}", systemImage: "slider.horizontal.3") }
-                        Button { showLog = true } label: { Label("Cull Log", systemImage: "doc.text") }
                     }
                 } else {
                     Menu {
                         Button { showTuning = true } label: { Label("Cull Options\u{2026}", systemImage: "slider.horizontal.3") }
-                        Button { showLog = true } label: { Label("Cull Log", systemImage: "doc.text") }
                     } label: {
                         Label("More", systemImage: "ellipsis.circle")
                     }
@@ -285,17 +286,6 @@ struct CullSourceChooserView: View {
         }
         .sheet(isPresented: $showTuning) {
             CullTuningView(model: model)
-        }
-        .sheet(isPresented: $showLog) {
-            NavigationStack {
-                ScrollView {
-                    DebugLogView(lines: model.log, title: "Cull Log", onClear: { model.clearLog() })
-                        .padding()
-                }
-                .navigationTitle("Cull Log")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton { showLog = false } } }
-            }
         }
         .fullScreenCover(isPresented: $showCullImport) {
             CullImportEntryView(initialFolder: cullImportFolder, onClose: { showCullImport = false })
@@ -331,47 +321,19 @@ struct CullSourceChooserView: View {
 
     @ViewBuilder
     private var burstSources: some View {
-        CullContinueReviewingSection(list: continueList, model: model)
-        // The remembered card is offered here only when Continue Reviewing does not list it already.
-        if let rememberedFolder, !continueList.records.contains(where: { $0.kind == .folder && $0.title == rememberedFolder.lastPathComponent }) {
-            Section {
-                Button {
-                    model.start(FileCullSource(folder: rememberedFolder))
-                } label: {
-                    CullLeadRow(title: rememberedFolder.lastPathComponent,
-                                subtitle: "Your Keep and Reject marks are saved",
-                                symbol: "sdcard",
-                                action: "Continue")
-                }
-                .buttonStyle(.plain)
-            } header: {
-                Text("Continue Where You Left Off")
-            }
-        }
-        if let folder = importFolder, folder != rememberedFolder {
-            Section {
-                Button {
-                    cullImportFolder = folder
-                    showCullImport = true
-                } label: {
-                    CullLeadRow(title: folder.lastPathComponent,
-                                subtitle: "Review the bursts, then import",
-                                symbol: "sdcard",
-                                action: "Cull")
-                }
-                .buttonStyle(.plain)
-            } header: {
-                Text("Open in Import")
-            }
+        let rows = startRows
+        CullContinueReviewingSection(list: continueList, model: model, rememberedName: rows.rememberedRow) {
+            if let rememberedFolder { model.start(FileCullSource(folder: rememberedFolder)) }
         }
         Section {
             Button {
                 cullImportFolder = importFolder
                 showCullImport = true
             } label: {
-                Label("Cull Before Importing\u{2026}", systemImage: "square.and.arrow.down.on.square")
+                Label(rows.cardRowTitle, systemImage: rows.card == .chooseCard ? "square.and.arrow.down.on.square" : "sdcard")
                     .frame(minHeight: HitTarget.minimum)
             }
+            .accessibilityHint(rows.cardRowHint)
             Button {
                 showFolderPicker = true
             } label: {
@@ -390,6 +352,14 @@ struct CullSourceChooserView: View {
             Text("Nothing is rejected or deleted unless you decide. A RAW and its JPEG are one photo.")
         }
         photosSection
+    }
+
+    /// Which rows show (`CullStartRows`): the remembered card inside Continue Reviewing, one Cull Before Importing row.
+    private var startRows: CullStartRows {
+        CullStartRows.decide(rememberedFolderName: rememberedFolder?.lastPathComponent,
+                             savedFolderTitles: continueList.records.filter { $0.kind == .folder }.map(\.title),
+                             hasSavedCulls: !continueList.records.isEmpty, hasNotice: continueList.notice != nil,
+                             importFolderName: importFolder?.lastPathComponent)
     }
 
     @ViewBuilder
