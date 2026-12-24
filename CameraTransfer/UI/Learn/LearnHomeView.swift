@@ -11,8 +11,12 @@ enum LearnWording {
     static let addManual = "Add Manual…"
     static let noManualsTitle = "No manuals yet"
     static let noManualsMessage = "Add the PDF manual of each camera from Files: download it from the maker's website on your computer or in Safari first. This app never goes online, so it can't fetch manuals for you."
-    static let emptyTitle = "Nothing read yet"
+    static let emptyTitle = "Tips from your own photos"
     static let emptyMessage = "Learn reads the shooting details of your photos (shutter speed, aperture, ISO and more) on this device, adds what Cull found, and turns them into tips. Nothing leaves this device."
+    /// The Practice group (quiz, skills, profile; Lessons joins it).
+    static let practiceHeader = "Practice"
+    static let quizFirstSubtitle = "12 short questions and 4 quick checks, so tips fit you"
+    static let quizAgainSubtitle = "Take it again to change your tips"
     static let addOnlyNote = "With \"Add to Photos only\", Learn reads just the files kept in this app. Allow full access to Photos in Settings › Photos Access & Saving to include your library."
     /// The Photo Safety page's row.
     static let safetyTitle = "Read photo settings for Learn"
@@ -64,7 +68,44 @@ struct LearnEntryRow: View {
     }
 }
 
-/// Learn: the next three things to try, Skills, your shooting profile and your camera manuals.
+/// The Learn tab: its own navigation stack around the Learn home screen, with the root More menu.
+/// The model is made the first time the tab is shown (sample data in screenshot mode) and kept while the
+/// app runs, so coming back to the tab neither rebuilds the screen nor starts a second photo read.
+struct LearnTabRoot: View {
+    let app: AppModel
+    @State private var model: LearnModel?
+
+    /// Screenshot mode only: `-SampleLearnTab full` or `-SampleLearnTab empty` opens this tab on sample data.
+    static var sampleVariant: String? {
+        guard SampleMode.isActive, let value = UserDefaults.standard.string(forKey: "SampleLearnTab"),
+              value == "full" || value == "empty" else { return nil }
+        return value
+    }
+
+    var body: some View {
+        NavigationStack {
+            if let model {
+                LearnHomeView(model: model, tabRoot: app)
+            } else {
+                // One frame at most: the model is made on appear.
+                Color.clear.navigationTitle(LearnWording.title)
+            }
+        }
+        .onAppear {
+            guard model == nil else { return }
+            if SampleMode.isActive {
+                model = LearnSamples.makeModel(empty: LearnTabRoot.sampleVariant == "empty",
+                                               coached: LearnTabRoot.sampleVariant != "empty").0
+            } else {
+                model = LearnModel()
+            }
+        }
+    }
+}
+
+/// Learn: this week's focus and the next things to try (from your own photos), then the camera guides,
+/// your manuals, and Practice (quiz, skills, shooting profile). It is the Learn tab's root, and is also
+/// pushed from Settings, Import and Cull's Finish sheet.
 struct LearnHomeView: View {
     @State private var model: LearnModel
     @State private var expanded: Set<String>
@@ -74,41 +115,73 @@ struct LearnHomeView: View {
     @State private var manualActions: LearnManual?
     @State private var openManual: LearnManualRoute?
     @State private var guideRoute: CameraGuideRoute?
+    /// The Learn tab (nil when pushed from Settings, Import or Cull): the root More menu, and no quiz or
+    /// photo read that starts by itself the first time.
+    private let tabRoot: AppModel?
+    /// Tab root: whether this run has already read new photos once.
+    @State private var readOnce = false
 
-    init(model: LearnModel? = nil, expandedTip: String? = nil) {
+    init(model: LearnModel? = nil, expandedTip: String? = nil, tabRoot: AppModel? = nil) {
         _model = State(initialValue: model ?? LearnModel())
         _expanded = State(initialValue: expandedTip.map { [$0] } ?? [])
+        self.tabRoot = tabRoot
         CameraGuideLibrary.installLearnHook()
+    }
+
+    /// Whether the screen reads new photos by itself when it appears. Pushed: each time it opens, as
+    /// before. As the tab: once per run, and only once the person has read photos before (the first read
+    /// is always their own tap), so tapping the tab never starts a scan of the library on its own.
+    static func readsOnAppear(isTabRoot: Bool, isSample: Bool, hasPhotos: Bool, readThisRun: Bool) -> Bool {
+        guard !isSample else { return false }
+        guard isTabRoot else { return true }
+        return hasPhotos && !readThisRun
+    }
+
+    /// Whether the "About You" quiz opens by itself. Pushed: the first time Learn opens. As the tab it
+    /// never covers the screen by itself: the quiz is the first row of Practice instead.
+    static func opensQuizOnAppear(isTabRoot: Bool, isSample: Bool, answers: LearnAnswers) -> Bool {
+        !isTabRoot && !isSample && !answers.hasAnswers && !answers.skipped
     }
 
     var body: some View {
         CardScroll {
-            statusCard
+            if showsStatus { statusCard }
             if model.hasPhotos {
                 LearnFocusCard(model: model)
+                nextSection
                 if let recap = model.recap {
                     LearnRecapCard(recap: recap)
                 }
-                nextSection
-                overviewRows
             } else if !model.isReading {
-                EmptyStateView(symbol: "graduationcap", title: LearnWording.emptyTitle, message: LearnWording.emptyMessage) {
-                    Button(LearnWording.readButton) { model.read() }
-                        .buttonStyle(.ds(.primary))
-                }
+                startCard
             }
             DSSectionHeader(title: CameraGuideWording.title)
             CameraGuidesRow()
             manualsSection
+            practiceSection
         }
         .navigationTitle(LearnWording.title)
         .navigationBarTitleDisplayMode(.large)
+        .toolbar {
+            if let app = tabRoot {
+                ToolbarItem(placement: .topBarTrailing) {
+                    RootMoreMenu(app: app)
+                }
+            }
+        }
         .task {
+            // As the tab: let the tab switch draw first; the stored totals are read after.
+            if tabRoot != nil { await Task.yield() }
             model.load()
-            // "About You" the first time Learn opens (skippable; never in sample mode).
-            if !model.isSample, !model.answers.hasAnswers, !model.answers.skipped { model.showQuiz = true }
-            // Reads new photos each time Learn opens (bounded batch; nothing is downloaded).
-            if !model.isSample { model.read() }
+            if LearnHomeView.opensQuizOnAppear(isTabRoot: tabRoot != nil, isSample: model.isSample, answers: model.answers) {
+                model.showQuiz = true
+            }
+            // A bounded batch of new photos; nothing is downloaded. Off the main thread (LearnScanner).
+            if LearnHomeView.readsOnAppear(isTabRoot: tabRoot != nil, isSample: model.isSample,
+                                           hasPhotos: model.hasPhotos, readThisRun: readOnce) {
+                readOnce = true
+                model.read()
+            }
         }
         .fullScreenCover(isPresented: $model.showQuiz) {
             LearnQuizView(initial: model.answers, finish: { answers in
@@ -170,6 +243,36 @@ struct LearnHomeView: View {
 
     // MARK: Status
 
+    /// The status line shows only once there is something to say (photos read, a read running or done).
+    private var showsStatus: Bool {
+        model.hasPhotos || model.isReading || model.lastResult != nil
+    }
+
+    /// First time (no photos read): what Learn does from your photos, and the button that starts it.
+    private var startCard: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            Label(LearnWording.emptyTitle, systemImage: "sparkles")
+                .font(.headline)
+            Text(LearnWording.emptyMessage)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if !model.photosAllowed {
+                Text(LearnWording.addOnlyNote)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Button(LearnWording.readButton) { model.read() }
+                .buttonStyle(.ds(.primary, fullWidth: false, compact: true))
+                .disabled(model.isSample)
+        }
+        .padding(Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.dsSurface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .accessibilityElement(children: .contain)
+    }
+
     private var statusCard: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             if model.hasPhotos {
@@ -197,7 +300,7 @@ struct LearnHomeView: View {
                         .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
                 }
             }
-            if !model.photosAllowed {
+            if !model.photosAllowed, model.hasPhotos {
                 Text(LearnWording.addOnlyNote)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -235,30 +338,39 @@ struct LearnHomeView: View {
                 })
     }
 
-    private var overviewRows: some View {
+    // MARK: Practice
+
+    /// Practice: the quiz, then Skills and Your Shooting Profile (once photos are read).
+    @ViewBuilder
+    private var practiceSection: some View {
+        DSSectionHeader(title: LearnWording.practiceHeader)
         VStack(spacing: Spacing.s) {
-            NavigationLink {
-                LearnSkillsView(model: model)
-            } label: {
-                card(NavigationRowLabel(title: "Skills", subtitle: skillsSubtitle, symbol: "chart.bar.doc.horizontal", tint: .green))
-            }
-            .buttonStyle(.plain)
+            // LESSONS SLOT: the Lessons row goes here, as the first row of Practice, in the same
+            // `card(NavigationRowLabel(…))` style as the rows below.
             Button {
                 model.showQuiz = true
             } label: {
                 card(NavigationRowLabel(title: LearnCoachWording.quizRow,
-                                        subtitle: model.answers.hasAnswers ? "Take it again to change your tips" : "12 short questions and 4 quick checks, so tips fit you",
+                                        subtitle: model.answers.hasAnswers ? LearnWording.quizAgainSubtitle : LearnWording.quizFirstSubtitle,
                                         symbol: "person.crop.circle.badge.questionmark", tint: .purple))
             }
             .buttonStyle(.plain)
             .disabled(model.isSample)
-            NavigationLink {
-                LearnProfileView(model: model)
-            } label: {
-                card(NavigationRowLabel(title: "Your Shooting Profile", subtitle: "Settings you use, camera by camera",
-                                        symbol: "camera.metering.matrix", tint: .orange))
+            if model.hasPhotos {
+                NavigationLink {
+                    LearnSkillsView(model: model)
+                } label: {
+                    card(NavigationRowLabel(title: "Skills", subtitle: skillsSubtitle, symbol: "chart.bar.doc.horizontal", tint: .green))
+                }
+                .buttonStyle(.plain)
+                NavigationLink {
+                    LearnProfileView(model: model)
+                } label: {
+                    card(NavigationRowLabel(title: "Your Shooting Profile", subtitle: "Settings you use, camera by camera",
+                                            symbol: "camera.metering.matrix", tint: .orange))
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
     }
 
