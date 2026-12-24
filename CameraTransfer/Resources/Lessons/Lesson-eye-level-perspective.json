@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "id": "eye-level-perspective",
+  "title": "Eye level and perspective",
+  "promise": "Get down to the animal's level, and see how much more alive the photo becomes.",
+  "skill": "composition",
+  "level": "improving",
+  "minutes": 3,
+  "order": 140,
+  "subjects": [
+    "wildlife",
+    "family",
+    "macro"
+  ],
+  "rules": [],
+  "drills": [],
+  "checks": [],
+  "related": [
+    "backgrounds-position",
+    "composition-wildlife",
+    "family-natural-light"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "Most photos are taken from standing height, looking down. Animals and children live lower. At their eye level, you enter their world instead of looking at it."
+      ],
+      "diagram": "eye-level"
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "At eye level the viewer meets the animal's eyes. Looking down, they see its back.",
+        "Getting low also pushes the background further away, so it blurs more and the ground no longer fills the frame.",
+        "Shooting low across water or grass puts soft foreground blur in front of the subject, which adds depth."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Kneel, sit or lie flat. A shorebird on a beach is best from flat on the sand.",
+        "Use the tilting screen if your back will not let you lie down, or a ground pod or beanbag.",
+        "For birds high in trees, step further back so the angle is less steep, or find a slope or a bridge at canopy height.",
+        "For children: kneel to their height, and for toddlers sit on the floor.",
+        "Protect the camera when lying in sand or mud: a plastic bag or a mat under the lens."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "We see the top of the animal's head and its back",
+          "cause": "Shot from standing",
+          "fix": "Lower yourself to its eye height"
+        },
+        {
+          "see": "A cluttered ground fills the background",
+          "cause": "Looking down onto the ground",
+          "fix": "Lower angle so the background is distant"
+        },
+        {
+          "see": "Bird in a tree, only its belly is visible",
+          "cause": "Too steep an angle",
+          "fix": "Step back, or find higher ground"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "On your next outing, shoot every subject twice: once from standing, once from its eye level."
+      ],
+      "steps": [
+        "At home, put the pairs side by side."
+      ],
+      "pass": "Pass: you prefer the low version in most pairs, and on the next outing you start low without thinking."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Try a very low angle through grass or flowers so soft colour fills the foreground.",
+        "Try the opposite on purpose: looking straight down on a pattern (a flock on water, a lizard on rock)."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Composition in nature photography",
+      "by": "Nature photography teaching guides (NANPA and others)"
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "id": "action-camera-footage",
+  "title": "Action camera footage worth watching",
+  "promise": "Come home with short, steady clips that tell what happened, not hours of shaky video.",
+  "skill": "features",
+  "level": "improving",
+  "minutes": 3,
+  "order": 270,
+  "subjects": [
+    "video",
+    "travel",
+    "family"
+  ],
+  "rules": [
+    "features.noVideo"
+  ],
+  "drills": [],
+  "checks": [],
+  "related": [
+    "story-set",
+    "travel-light-kit"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "Action cameras record everything, which is the problem. Good footage is short, steady, varied and planned like a story."
+      ]
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "Nobody watches a 20-minute ride. They watch 60 seconds of the best 5-second moments."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Before you start: decide three to five shots you want (the place, the start, the action, a face, the end).",
+        "Record short clips: 5 to 15 seconds each. Start a second before the action, stop a second after.",
+        "Mount it solidly: chest or helmet for activity, a pole or a fixed mount for scenes. Turn on horizon levelling if your camera offers it.",
+        "Change point of view: one shot from you, one of you, one low, one high.",
+        "Use 4K at 50 or 60 frames per second if you might want slow motion; 24 to 30 frames per second for a natural look.",
+        "For natural-looking movement in bright light, the shutter time is often set near 1/(2 × frame rate), which needs an ND filter. Otherwise, fast shutters make motion look jittery.",
+        "Clean the lens before every session. Check the wind noise setting and use a wind cover for microphones.",
+        "At home, cut ruthlessly: a 60 to 90 second film from the day."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "Long, boring clips",
+          "cause": "Recorded everything",
+          "fix": "Short clips; plan the shots"
+        },
+        {
+          "see": "Jittery, stuttery motion",
+          "cause": "Very fast shutter in bright light",
+          "fix": "ND filter, or accept it for action"
+        },
+        {
+          "see": "Tilted horizon",
+          "cause": "Mount not level",
+          "fix": "Horizon levelling, check mount"
+        },
+        {
+          "see": "Smudged, soft footage",
+          "cause": "Water or fingerprints on the lens",
+          "fix": "Clean before each session"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "On your next outing with the action camera."
+      ],
+      "steps": [
+        "Plan five shots before you start. Record each in 5 to 15 seconds.",
+        "Edit them into a 60-second clip that evening."
+      ],
+      "pass": "Pass: the clip has five different points of view and no shot longer than 15 seconds."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Add a photo or two from your main camera between clips.",
+        "See the camera guide for your action camera for its stabilisation and levelling modes."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "The 180-degree shutter rule",
+      "by": "Film-making teaching references"
+    },
+    {
+      "title": "Stabilisation and horizon levelling",
+      "by": "DJI manuals"
+    }
+  ]
+}

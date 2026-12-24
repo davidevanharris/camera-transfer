@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "id": "shutter-speed-wildlife",
+  "title": "Shutter speed for sharp wildlife",
+  "promise": "Pick the shutter speed from the animal, not from the lens, and stop losing frames to blur.",
+  "skill": "motion",
+  "level": "improving",
+  "minutes": 4,
+  "order": 10,
+  "subjects": [
+    "wildlife"
+  ],
+  "rules": [
+    "motion.longLensSlow",
+    "motion.animalShutter",
+    "motion.handheld",
+    "motion.overall",
+    "motion.shutterPriorityAnimals",
+    "motion.fastStillSoft"
+  ],
+  "drills": [
+    "freeze-birds"
+  ],
+  "checks": [
+    "check.birdShutter"
+  ],
+  "related": [
+    "auto-iso",
+    "birds-in-flight",
+    "panning"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "Two things blur a wildlife photo: your hands and the animal. They need different cures.",
+        "Stabilisation and the old \"one over the focal length\" rule deal with your hands. Only a faster shutter deals with the animal. A heron standing still forgives 1/250 s; a warbler picking at leaves does not forgive 1/500 s, however steady you are."
+      ],
+      "diagram": "shutter-ladder"
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "Blur from movement cannot be fixed later. Noise from a higher ISO mostly can. So when in doubt, trade ISO for speed."
+      ],
+      "points": [
+        "Small birds twitch their heads several times a second. Around 1/1000 s freezes most perched small birds.",
+        "Larger birds and mammals that are still, but alive: 1/500 to 1/1000 s.",
+        "Animals walking: 1/800 to 1/1250 s. Running or flying: 1/2000 s and up.",
+        "Wing tips move much faster than bodies. Sharp wing tips on small birds can need 1/3200 s or more."
+      ]
+    },
+    {
+      "kind": "note",
+      "heading": "Your hands on a high-resolution sensor",
+      "text": [
+        "The reciprocal rule (1/600 s at 600 mm, using the 35 mm equivalent) was set for small prints. The more pixels per millimetre, the more any shake shows when you zoom in.",
+        "Shake blur in pixels grows with the pixel density. A 61 MP full-frame sensor has pixels about 3.8 µm wide; a 24 MP one about 6 µm. To keep the same sharpness at 100 % on the 61 MP camera you need roughly 1.6 times the speed (about two-thirds of a stop faster). A 20 MP Micro Four Thirds sensor has even smaller pixels (about 3.3 µm), so the same applies there.",
+        "Stabilisation buys back several stops for hand shake. It buys nothing against a moving animal."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Start from the subject: choose the speed from the list above.",
+        "Use shutter priority, or manual with Auto ISO, so the camera never quietly drops the speed (see the Auto ISO lesson).",
+        "Shoot a short burst of 3 to 5 frames. Even at a good speed, one frame in a burst is often sharper than the rest.",
+        "Zoom in on the first frames to check the eye. If it is soft, go one step faster before you change anything else.",
+        "When the light fails, accept noise up to your camera's comfortable limit before you accept a slower speed."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "The eye is soft but the branch the bird sits on is sharp",
+          "cause": "The bird moved; your hands were fine",
+          "fix": "Go faster: double the speed"
+        },
+        {
+          "see": "Everything is soft, including the branch and background, often with a double edge",
+          "cause": "Camera shake",
+          "fix": "Better stance, stabilisation on, or a faster speed; brace on a tree or beanbag"
+        },
+        {
+          "see": "The head is sharp but the wings or tail are smeared",
+          "cause": "Fast body parts outran the shutter",
+          "fix": "Accept it as movement, or go to 1/3200 s or more"
+        },
+        {
+          "see": "Sharp, but the feathers look like plastic",
+          "cause": "Very high ISO cleaned up too hard in the JPEG",
+          "fix": "Shoot RAW and use gentler noise reduction; that is still a better trade than blur"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "Find a feeder, a hedge or a pond where small birds come and go."
+      ],
+      "steps": [
+        "Shoot the same bird at 1/250, 1/500, 1/1000 and 1/2000 s, five frames each.",
+        "At home, zoom to 100 % on the eye of every frame and count the sharp ones at each speed."
+      ],
+      "pass": "Pass: you know the slowest speed that gives at least 3 sharp eyes in 5 frames for that kind of bird, and you use it next time without testing."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Write your own ladder of speeds for the animals you shoot most, and keep it in your phone notes.",
+        "Try a minimum shutter speed in Auto ISO matched to your longest lens.",
+        "Read the Panning lesson: sometimes a slow shutter is the better photo."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Bird photography how-to articles",
+      "by": "Audubon Photography (Audubon society)",
+      "note": "Typical speeds for perched and flying birds"
+    },
+    {
+      "title": "Image stabilisation and the reciprocal rule",
+      "by": "Camera makers' stabilisation guides (OM System, Sony)",
+      "note": "What stabilisation corrects and what it cannot"
+    },
+    {
+      "title": "Worked examples in this lesson",
+      "by": "Calculated for this app",
+      "note": "Figures computed from the standard optics formulas; rounded."
+    }
+  ]
+}
