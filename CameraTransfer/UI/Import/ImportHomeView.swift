@@ -45,6 +45,7 @@ struct ImportHomeView: View {
                         Text(ImportFirstRunWording.findFooter)
                     }
                 }
+                TodayCardSection(app: app)
                 // Spec 2.1: In Progress, Connected, Recent Imports, always in this order.
                 inProgressSection
                 connectedSection
