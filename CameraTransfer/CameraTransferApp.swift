@@ -6,7 +6,8 @@ struct CameraTransferApp: App {
     @UIApplicationDelegateAdaptor(ShellAppDelegate.self) private var shellDelegate
 
     init() {
-        LiveActivityWorker.endLeftoversAtLaunch()
+        // Lock Screen activities no live work drives are removed now and each time the app returns.
+        LiveActivityHub.reconcileAtLaunchAndForeground()
         // What happened to the last long job, in the import log (ended by iOS, crashed, or fine).
         RunBreadcrumbStore.shared.reportPreviousRun { ImportLog.shared.append($0) }
         // Screenshot mode only (launch argument -SampleScreen): sample settings before anything reads them.

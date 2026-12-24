@@ -7,6 +7,7 @@ final class FakeLiveActivityPresenter: LiveActivityPresenting {
 
     var areActivitiesEnabled = true
     var isAlive = false
+    var wasReplaced = false
     var refuse = false
     var requests: [(kind: ImportActivityAttributes.Kind, content: ImportActivityAttributes.ContentState, staleDate: Date?)] = []
     var updates: [(content: ImportActivityAttributes.ContentState, staleDate: Date?)] = []
@@ -190,6 +191,70 @@ final class LiveActivityTests: XCTestCase {
         XCTAssertTrue(removed.updates.isEmpty)
         c.finish(.success)
         XCTAssertTrue(removed.ends.isEmpty)
+    }
+
+    /// Work the user stopped leaves the Lock Screen at once; only a result stays for a while.
+    func testStoppedWorkIsRemovedAtOnce() throws {
+        let presenter = FakeLiveActivityPresenter()
+        let activity = make(presenter, clock: { self.t0 }, kind: .analysis)
+        activity.start(LiveActivityProgress(title: "Analyzing", done: 10, total: 100))
+        activity.finish(.cancelled)
+        let end = try XCTUnwrap(presenter.ends.first)
+        XCTAssertEqual(end.content.state, .stopped)
+        XCTAssertEqual(end.dismissAt, t0, "a stopped analysis must not linger beside the next one")
+
+        let failed = FakeLiveActivityPresenter()
+        let other = make(failed, clock: { self.t0 }, kind: .analysis)
+        other.start(LiveActivityProgress(title: "Analyzing"))
+        other.finish(.failure)
+        XCTAssertEqual(failed.ends.first?.dismissAt, t0.addingTimeInterval(other.dismissAfter))
+        XCTAssertLessThanOrEqual(other.dismissAfter, 10 * 60, "a result stays a few minutes at most")
+    }
+
+    /// Newer work of the same kind took the activity: this job does not fight to get it back.
+    func testReplacedJobDoesNotAskAgainUntilItsNextJob() {
+        let presenter = FakeLiveActivityPresenter()
+        var clock = t0
+        let activity = make(presenter, clock: { clock }, kind: .analysis)
+        activity.start(LiveActivityProgress(title: "Analyzing", done: 1, total: 10))
+        presenter.isAlive = false
+        presenter.wasReplaced = true
+        clock = t0.addingTimeInterval(10)
+        activity.report(done: 2, total: 10)
+        XCTAssertFalse(activity.isShowing)
+        XCTAssertTrue(activity.replaced)
+        activity.start(LiveActivityProgress(title: "Analyzing", done: 3, total: 10))
+        XCTAssertEqual(presenter.requests.count, 1, "no second activity for the same job")
+        activity.newJob()
+        activity.start(LiveActivityProgress(title: "Analyzing", done: 0, total: 5))
+        XCTAssertEqual(presenter.requests.count, 2, "the next job shows again")
+    }
+
+    /// Pausing and resuming an analysis keeps the one activity it had; it is never requested twice.
+    func testPausedAnalysisResumesInTheSameActivity() throws {
+        let presenter = FakeLiveActivityPresenter()
+        var clock = t0
+        let work = BackgroundWork(kind: .cullingAnalysis, scheduler: nil, isAppActive: { true }, now: { clock })
+        work.log = { _ in }
+        work.activityCenter = nil
+        work.liveActivity = make(presenter, clock: { clock }, kind: .analysis)
+        work.begin(title: "Analyzing OM-3", subtitle: "300 photos")
+        clock = t0.addingTimeInterval(5)
+        work.report(done: 30, of: 300, verb: "Analyzed", subtitle: "OM-3")
+        clock = t0.addingTimeInterval(6)
+        work.finish(.paused)
+        XCTAssertEqual(presenter.updates.last?.content.state, .paused)
+        XCTAssertTrue(presenter.ends.isEmpty, "a pause is not an end")
+        clock = t0.addingTimeInterval(60)
+        work.begin(title: "Analyzing OM-3", subtitle: "300 photos")
+        work.report(done: 31, of: 300, verb: "Analyzed", subtitle: "OM-3")
+        XCTAssertEqual(presenter.requests.count, 1, "the same activity continues")
+        XCTAssertEqual(presenter.updates.last?.content.state, .running)
+        clock = t0.addingTimeInterval(70)
+        work.finish(.cancelled)
+        XCTAssertEqual(presenter.ends.count, 1)
+        XCTAssertEqual(presenter.ends.first?.content.state, .stopped)
+        XCTAssertEqual(presenter.ends.first?.dismissAt, clock, "stopped by the user: removed at once")
     }
 
     func testKeepAliveWhileRunning() {
