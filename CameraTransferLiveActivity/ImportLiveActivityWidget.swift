@@ -146,27 +146,12 @@ struct ImportTrailingText: View {
 
     var body: some View {
         let state = context.state
-        if state.state == .running && !context.isStale, let percent = state.percentText {
-            Text(percent).monospacedDigit()
-        } else if context.isStale && !state.state.isFinal {
-            Text(ImportActivityAttributes.RunState.paused.label)
-        }
-    }
-}
-
-struct ImportCompactTrailing: View {
-    let context: ActivityViewContext<ImportActivityAttributes>
-
-    var body: some View {
-        let state = context.state
-        if state.state == .running && !context.isStale, let percent = state.percentText {
+        // The leading side already shows the state's symbol (pause, tick…), so this side never repeats
+        // it: it shows how far the work got, or nothing.
+        if !state.state.isFinal, let percent = state.percentText {
             Text(percent)
                 .monospacedDigit()
                 .foregroundStyle(ImportStyle.tint(context))
-        } else if let symbol = state.state.symbolName {
-            Image(systemName: symbol).foregroundStyle(ImportStyle.tint(context))
-        } else {
-            Image(systemName: "pause.circle.fill").foregroundStyle(ImportStyle.tint(context))
         }
     }
 }
