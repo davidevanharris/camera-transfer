@@ -263,12 +263,15 @@ final class PhotoCoachTests: XCTestCase {
         XCTAssertTrue(facts.hasEnough)
         XCTAssertEqual(facts.kept, 50)
         XCTAssertEqual(facts.decided, 200)
-        XCTAssertTrue(facts.habits.contains { $0.ruleID == "motion.longLensSlow" }, "\(facts.habits.map(\.ruleID))")
+        // Every photo is an animal at a long lens, half blurred: both blur rules hold, and Learn shows only the
+        // stronger tip of its "blur" group (the animal shutter-speed one); the long-lens one is held back.
+        XCTAssertTrue(facts.habits.contains { $0.ruleID == "motion.animalShutter" }, "\(facts.habits.map(\.ruleID))")
+        XCTAssertFalse(facts.habits.contains { $0.ruleID == "motion.longLensSlow" }, "one blur tip at a time")
         XCTAssertTrue(facts.metrics.contains { $0.title == LearnMetric.overallBlur.title && $0.part == 100 && $0.whole == 200 })
         XCTAssertEqual(facts.cameras.first?.usualMode, "A")
         XCTAssertEqual(facts.basis, "From 200 photos taken with the Test coach body.")
         let prompt = CoachPrompt.reviewPrompt(facts, habits: 3)
-        XCTAssertTrue(prompt.contains("Habit found (Test coach body): Slow shutter speeds at long focal lengths."))
+        XCTAssertTrue(prompt.contains("Habit found (Test coach body): Shutter speed for animals and birds."))
         XCTAssertTrue(prompt.contains("Kept 50 of 200 photos decided in Cull (25%)"))
         XCTAssertTrue(prompt.contains("Motion-blurred photos: 50% (100 of 200 photos)"))
     }
