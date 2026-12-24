@@ -30,7 +30,6 @@ private struct CullBurstsEndModifier: ViewModifier {
 
     @State private var showFinish = false
     @State private var showSetAside = false
-    @State private var baseline: Int?
     /// Files waiting in the card's set-aside folder (Finish stays usable so they can be moved back).
     @State private var setAsideOnCard = 0
 
@@ -51,27 +50,23 @@ private struct CullBurstsEndModifier: ViewModifier {
             }
             .onChange(of: isPresented) { _, shown in
                 guard shown else { return }
-                baseline = model.burstsEndUndoTop
                 setAsideOnCard = (model.source as? FileCullSource)?.rejectedFileCount() ?? 0
             }
-            .onChange(of: model.burstsEndUndoTop) { _, top in
+            .onChange(of: model.burstsEndUndoTop) { old, new in
                 guard isPresented else { return }
-                if CullBurstsEnd.closesOnHistoryChange(baseline: baseline, now: top, sheetOpen: sheetOpen) {
+                if CullBurstsEnd.closesOnHistoryChange(from: old, to: new, sheetOpen: sheetOpen) {
                     isPresented = false
-                } else {
-                    baseline = top
                 }
             }
             .onChange(of: model.selectedBurstID) { _, _ in
                 isPresented = false
             }
             .sheet(isPresented: $showFinish, onDismiss: {
-                baseline = model.burstsEndUndoTop
                 setAsideOnCard = (model.source as? FileCullSource)?.rejectedFileCount() ?? 0
             }) {
                 CullActionsView(model: model)
             }
-            .sheet(isPresented: $showSetAside, onDismiss: { baseline = model.burstsEndUndoTop }) {
+            .sheet(isPresented: $showSetAside) {
                 CullSetAsidePhotosView(model: model) { burstID in
                     showSetAside = false
                     isPresented = false
@@ -106,6 +101,9 @@ struct CullBurstsEndView: View {
 
     var body: some View {
         let summary = model.burstsEndSummary
+        let finishState = CullFinishWording.buttonState(kept: summary.kept, rejected: summary.setAside,
+                                                        setAside: setAsideOnCard,
+                                                        pendingFavorites: model.pendingFavorites.count)
         GeometryReader { geometry in
             ScrollView {
                 VStack(spacing: Spacing.l) {
@@ -139,9 +137,8 @@ struct CullBurstsEndView: View {
                             Text(CullBurstsEnd.finishTitle)
                         }
                         .buttonStyle(DSButtonStyle(kind: .primary))
-                        .disabled(!CullBurstsEnd.finishEnabled(summary, setAsideOnCard: setAsideOnCard,
-                                                               pendingFavorites: model.pendingFavorites.count))
-                        .accessibilityHint("Opens Finish, where you apply your Keep and Reject choices.")
+                        .disabled(finishState == .disabled)
+                        .accessibilityHint(CullFinishWording.accessibilityHint(finishState))
                         if CullBurstsEnd.showsSetAside(summary) {
                             Button(action: onSetAside) {
                                 Text(CullBurstsEnd.setAsideTitle)
@@ -175,6 +172,8 @@ struct CullBurstsEndView: View {
         }
         .background(CullWorkspace.surface.ignoresSafeArea())
         .environment(\.colorScheme, .dark)
+        // It covers the review: VoiceOver stays on this screen, not on the burst underneath.
+        .accessibilityAddTraits(.isModal)
     }
 }
 

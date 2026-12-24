@@ -83,10 +83,13 @@ enum CullBurstsEnd {
 
     // MARK: Closing
 
-    /// The screen goes away when an undo (from the screen, the Undo message or ⌘Z) brings the last burst back:
-    /// the latest undoable change is no longer the one there was when the screen opened. Changes made while a
-    /// sheet is open over the screen (Keep on a set-aside photo) move the baseline instead of closing it.
-    static func closesOnHistoryChange(baseline: Int?, now: Int?, sheetOpen: Bool) -> Bool {
-        !sheetOpen && baseline != now
+    /// The screen goes away when an undo (from the screen, the Undo message or ⌘Z) brings the last burst back.
+    /// Undo makes the latest change an older one (a smaller number) or none; a new change or a redo makes it a
+    /// newer one, so the mark that sent you here (recorded in the same moment) never closes the screen.
+    /// Changes made while a sheet is open over the screen (Finish clears the history) leave it open.
+    static func closesOnHistoryChange(from old: Int?, to new: Int?, sheetOpen: Bool) -> Bool {
+        guard !sheetOpen, let old else { return false }
+        guard let new else { return true }
+        return new < old
     }
 }
