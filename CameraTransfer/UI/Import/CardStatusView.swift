@@ -50,7 +50,7 @@ struct CardStatusView: View {
                 .accessibilityElement(children: .combine)
             }
             if let capacity, let free {
-                Section("Storage") {
+                Section(header: Text("Storage").sectionLabel()) {
                     ImportFigureRow(label: "Used", value: "\(ImportFormat.bytes(max(0, capacity - free))) of \(ImportFormat.bytes(capacity))")
                     if let room = CardStatusFacts.roomLeft(free: free, averagePhotoBytes: facts.averagePhotoBytes) {
                         ImportFigureRow(label: "Room Left", value: room)
@@ -58,14 +58,14 @@ struct CardStatusView: View {
                 }
                 .listRowInsets(EdgeInsets())
             }
-            Section("On This Card") {
+            Section(header: Text("On This Card").sectionLabel()) {
                 ImportFigureRow(label: "Photos", value: facts.photos.formatted(),
                                 footnote: facts.pairs > 0 ? "\(facts.pairs.formatted()) are RAW + JPEG pairs" : nil)
                 ImportFigureRow(label: "Videos", value: facts.videos.formatted())
                 ImportFigureRow(label: "Files", value: facts.files.formatted())
             }
             .listRowInsets(EdgeInsets())
-            Section("Condition") {
+            Section(header: Text("Condition").sectionLabel()) {
                 ImportFigureRow(label: "Readable", value: model.listFailure == nil ? "No errors" : "Couldn\u{2019}t read it",
                                 footnote: model.listFailure)
                 ImportFigureRow(label: "Capture Time", value: model.clockWarning == nil ? "Looks right" : "Check",
@@ -85,7 +85,7 @@ struct CardStatusView: View {
                     .font(.headline)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.dsOnAccent)
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .padding(.horizontal, 20)
                     .background(Color.accentColor, in: Capsule())

@@ -210,7 +210,7 @@ struct HistoryThumbnailStrip: View {
             let shown = min(limit, identifiers.count)
             if let more = HistoryTimeline.moreCount(shown: shown, identifiers: identifiers.count, total: total) {
                 Text("+\(more.formatted())")
-                    .font(.subheadline.weight(.medium).monospacedDigit())
+                    .font(.subheadline.weight(.medium).monospaced())
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .padding(.horizontal, 2)

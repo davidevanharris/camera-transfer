@@ -145,6 +145,8 @@ struct SettingsView: View {
             }
         }
 
+        // Hidden while the app is dark only (Instrument look); the stored choice is kept.
+        if InstrumentTheme.offersAppearanceChoice {
         Section {
             if typeSize.isAccessibilitySize {
                 Picker("Appearance", selection: $appearance) {
@@ -160,14 +162,15 @@ struct SettingsView: View {
                 .accessibilityIdentifier("settings.appearance")
             }
         } header: {
-            Text(SettingsEntry.Group.appearance.rawValue)
+            Text(SettingsEntry.Group.appearance.rawValue).sectionLabel()
         } footer: {
             Text(SettingsCatalog.explanation(SettingsCatalog.appearance))
+        }
         }
 
         Section {
             NavigationLink(value: SettingsRoute.importDefaults) {
-                SettingsLabel(title: "Import Defaults", symbol: "square.and.arrow.down", tint: .blue)
+                SettingsLabel(title: "Import Defaults", symbol: "square.and.arrow.down", tint: .dsAccent)
             }
             NavigationLink(value: SettingsRoute.autoTransfer) {
                 LabeledContent {
@@ -197,7 +200,7 @@ struct SettingsView: View {
                 SettingsLabel(title: "Library Tools", symbol: "wrench.and.screwdriver", tint: .purple)
             }
         } header: {
-            Text(SettingsEntry.Group.importAndCull.rawValue)
+            Text(SettingsEntry.Group.importAndCull.rawValue).sectionLabel()
         }
 
         CreatorCreditSettingsSection()
@@ -209,6 +212,9 @@ struct SettingsView: View {
                 } label: {
                     SettingsLabel(title: "Cameras", symbol: "camera", tint: .gray)
                 }
+            }
+            NavigationLink { CameraClocksPage() } label: {
+                SettingsLabel(title: "Camera Clocks", symbol: "clock.badge.checkmark", tint: .teal)
             }
             // Learn is a tab: this row closes Settings and switches to it.
             Button { app.openLearnTab() } label: {
@@ -243,13 +249,14 @@ struct SettingsView: View {
                 .foregroundStyle(.primary)
             }
         } header: {
-            Text(SettingsEntry.Group.help.rawValue)
+            Text(SettingsEntry.Group.help.rawValue).sectionLabel()
         }
     }
 
     @ViewBuilder
     private var searchResults: some View {
         let results = SettingsCatalog.search(query)
+            .filter { InstrumentTheme.offersAppearanceChoice || $0.id != SettingsCatalog.appearance }
         if results.isEmpty {
             Section {
                 Text("No settings match \u{201C}\(query)\u{201D}").foregroundStyle(.secondary)
@@ -260,7 +267,7 @@ struct SettingsView: View {
                     result(entry)
                 }
             } header: {
-                Text(results.count == 1 ? "1 setting" : "\(results.count) settings")
+                Text(results.count == 1 ? "1 setting" : "\(results.count) settings").sectionLabel()
             }
         }
     }
@@ -462,7 +469,7 @@ struct BaseURLSection: View {
                     .foregroundStyle(Color.dsDanger)
             }
         } header: {
-            Text(camera.displayName)
+            Text(camera.displayName).sectionLabel()
         } footer: {
             switch camera {
             case .olympus:

@@ -126,7 +126,7 @@ struct BestOfDayResultsView: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: wide ? 140 : 104), spacing: Spacing.xs)], spacing: Spacing.xs) {
                 ForEach(0..<(wide ? 12 : 6), id: \.self) { _ in
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(Color(uiColor: .tertiarySystemFill))
+                        .fill(Color.dsFill)
                         .aspectRatio(1, contentMode: .fit)
                 }
             }
@@ -330,7 +330,7 @@ struct BestCategoryChips: View {
                 .lineLimit(1)
                 .padding(.horizontal, Spacing.m)
                 .frame(minHeight: HitTarget.minimum)
-                .foregroundStyle(selected ? Color.white : Color.primary)
+                .foregroundStyle(selected ? Color.dsOnAccent : Color.primary)
                 .background(selected ? Color.accentColor : Color.dsFill, in: Capsule())
         }
         .buttonStyle(.plain)
@@ -414,7 +414,7 @@ struct BestRankBadge: View {
 
     var body: some View {
         Text("\(position)")
-            .font((small ? Font.caption : Font.headline).weight(.semibold).monospacedDigit())
+            .font((small ? Font.caption : Font.headline).weight(.semibold).monospaced())
             .foregroundStyle(.white)
             .padding(.horizontal, small ? 6 : 10)
             .padding(.vertical, small ? 2 : 4)
@@ -430,7 +430,7 @@ struct BestVideoBadge: View {
 
     var body: some View {
         Label(BestVideoText.duration(duration), systemImage: "play.fill")
-            .font((small ? Font.caption2 : Font.caption).weight(.semibold).monospacedDigit())
+            .font((small ? Font.caption2 : Font.caption).weight(.semibold).monospaced())
             .foregroundStyle(.white)
             .lineLimit(1)
             .padding(.horizontal, small ? 5 : 8)
@@ -802,7 +802,7 @@ struct BestOfDayViewer: View {
             if let counter = BestViewerPaging.counter(index: index, count: list.count) {
                 Text(counter)
                     .font(.footnote)
-                    .monospacedDigit()
+                    .monospaced()
                     .lineLimit(1)
                     .fixedSize()
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
@@ -1080,7 +1080,7 @@ struct BestOfDaySettingsForm: View {
                     ForEach(BestVideoShare.allCases) { Text($0.title).tag($0) }
                 }
             } header: {
-                Text("List")
+                Text("List").sectionLabel()
             } footer: {
                 Text("People in the list: Balanced aims for half people photos, Fewer for about a third, More for about two thirds. If one side runs short, its places go to the other and the list says so. Variety: More holds back look-alikes harder (one per scene), Less allows up to three. Videos compete for places up to the share chosen.")
             }
@@ -1096,7 +1096,7 @@ struct BestOfDaySettingsForm: View {
                 weight("Videos: steadiness", \.steadinessWeight)
                 weight("Videos: lively sound", \.livelinessWeight)
             } header: {
-                Text("Weights")
+                Text("Weights").sectionLabel()
             } footer: {
                 Text("Each signal is ranked across the day first (best = 1, worst = 0; photos and videos separately, and photos of people among photos of people when there are at least 4 of each), then these weights mix them. For photos of people the aesthetics score counts a quarter, and one person with closed eyes counts against the whole photo. Favorites and photos rated 5 stars always come first; photos you edited get a small boost. These are first guesses, not learned values.")
             }
@@ -1116,7 +1116,7 @@ struct BestOfDaySettingsForm: View {
                     Slider(value: $settings.spreadPenalty, in: 0...0.3)
                 }
             } header: {
-                Text("Look-alikes in Detail")
+                Text("Look-alikes in Detail").sectionLabel()
             } footer: {
                 Text("Within a burst or a group of similar shots only the best frame is ever listed. These settings apply across groups; Variety sets them all at once.")
             }

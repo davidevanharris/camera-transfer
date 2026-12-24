@@ -26,6 +26,7 @@ struct ImportTabView: View {
     @State private var showAdjustTime = false
     @State private var showLearn = false
     @State private var showMatchLocations = false
+    @State private var showTravelTimes = false
     @State private var showRename = false
     @State private var showBarMore = false
     @AppStorage(ImporterModel.deviceBrowsingKey) private var browsingDevices = false
@@ -137,6 +138,12 @@ struct ImportTabView: View {
                 AdjustCaptureTimeView(model: model, cardName: model.displayName(for: model.currentSourceID) ?? "the card",
                                       assetIdentifiers: model.importedAssetIDs, sessionID: model.importedSessionID)
             }
+            .navigationDestination(isPresented: $showTravelTimes) {
+                TravelTimesView(model: TravelTimesModel(library: TravelPhotoLibrary(),
+                                                        mode: .importSession(ids: model.importedAssetIDs, sessionID: model.importedSessionID,
+                                                                             cardName: model.displayName(for: model.currentSourceID) ?? "the card")),
+                                autoPreview: TravelSettings.autoStepOn())
+            }
             .navigationDestination(isPresented: $showMatchLocations) {
                 MatchLocationsView(model: model, cardName: model.displayName(for: model.currentSourceID) ?? "the card",
                                    assetIdentifiers: model.importedAssetIDs, sessionID: model.importedSessionID,
@@ -244,6 +251,7 @@ struct ImportTabView: View {
         case .checkBeforeFormatting: showSafeToFormat = true
         case .matchLocations: showMatchLocations = true
         case .adjustCaptureTime: showAdjustTime = true
+        case .fixTravelTimes: showTravelTimes = true
         case .openLearn:
             if let openLearn { openLearn() } else { showLearn = true }
         }
@@ -664,7 +672,7 @@ struct ImportTabView: View {
     private var barCount: some View {
         Text(model.isSelecting ? "\(model.selection.count) selected" : (model.isScanning ? "Finding photos\u{2026}" : "\(model.visible.count) shown"))
             .font(.subheadline.weight(.semibold))
-            .monospacedDigit()
+            .monospaced()
             .lineLimit(1)
     }
 
@@ -814,6 +822,8 @@ struct ImportTabView: View {
                         Button { showAdjustTime = true } label: { Label("Adjust Capture Time", systemImage: "clock") }
                             .disabled(state.isImporting || !state.hasImportedPhotos)
                         Button { showMatchLocations = true } label: { Label("Match Locations", systemImage: "mappin.and.ellipse") }
+                            .disabled(state.isImporting || !state.hasImportedPhotos)
+                        Button { showTravelTimes = true } label: { Label(TravelWording.title, systemImage: "clock.badge.checkmark") }
                             .disabled(state.isImporting || !state.hasImportedPhotos)
                     }
                     Section {

@@ -82,7 +82,7 @@ struct MissingPhotosView: View {
                         MissingPhotoRow(model: model, photo: photo)
                     }
                 } header: {
-                    if let title = group.title { Text(title) }
+                    if let title = group.title { Text(title).sectionLabel() }
                 }
             }
         }
@@ -127,7 +127,7 @@ private struct MissingPhotoRow: View {
     var body: some View {
         HStack(spacing: Spacing.m) {
             ZStack {
-                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color(uiColor: .tertiarySystemFill))
+                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.dsInset)
                 if let image {
                     Image(uiImage: image).resizable().scaledToFill()
                 } else {

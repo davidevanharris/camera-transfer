@@ -149,7 +149,7 @@ struct ShutterLadderDiagram: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text(row.subject).font(.subheadline)
                         Spacer(minLength: Spacing.s)
-                        Text(row.speed).font(.subheadline.weight(.semibold).monospacedDigit())
+                        Text(row.speed).font(.subheadline.weight(.semibold).monospaced())
                     }
                     GeometryReader { proxy in
                         Capsule()
@@ -286,7 +286,7 @@ struct DepthOfFieldDiagram: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text("Subject at \(row.distance)").font(.subheadline)
                         Spacer(minLength: Spacing.s)
-                        Text("\(row.depth) sharp").font(.subheadline.weight(.semibold).monospacedDigit())
+                        Text("\(row.depth) sharp").font(.subheadline.weight(.semibold).monospaced())
                     }
                     GeometryReader { proxy in
                         let width = max(6, proxy.size.width * row.centimetres / 45)

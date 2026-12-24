@@ -4,7 +4,7 @@
       "version": "1.0",
       "title": "A calmer app shell",
       "changes": [
-        "Learn has its own tab: short lessons with field drills, tips from your own photos, and your camera manuals.",
+        "A new look: black screens, graphite cards, amber buttons and figures in a monospaced type, like an instrument panel.",
         "Keep Best 1 and Keep Best 2 under the photo in Burst Review keep the top frames and set the rest aside in one tap.",
         "Undo Apply in Photos on the Finish sheet takes back what Apply changed, for 10 minutes afterwards."
       ],
@@ -47,7 +47,10 @@
         {
           "title": "Import",
           "changes": [
-            "A Today card on the Import tab says what came in today and what is left to review. Continue takes you to the next step.",
+            "Today, at the top of the Import tab, shows what needs you, your cameras and cards, today's numbers and a tip from Learn.",
+            "Trips puts your photos in order by date, grouped into trips and days. A day opens its bursts in Cull, its best photos or a trip album. Open it from Today or In This App.",
+            "Fix Times and Add Locations, after an import or in Library Tools, puts camera photos at the right time from your iPhone photos and adds approximate locations, marked as approximate. It shows a preview first, and Undo takes it back.",
+            "Set each camera's home time zone once in Settings › Camera Clocks. Times change only for cameras you confirmed.",
             "Make Album on an import's done card puts the photos in one album for the trip, or one per day. Undo takes out exactly what was added.",
             "Import new photos as soon as this card connects, in a card's import options, starts the import with that card's saved options. It never deletes from the card and waits for you when space is short.",
             "An import's Done notification has a Review Bursts button that opens the new bursts in Cull.",
@@ -84,7 +87,9 @@
             "The app frees memory when you leave it, and Cull no longer waits forever for a photo Photos does not send.",
             "Your Keep and Reject marks are saved safely when you leave the app, without a pause.",
             "Damaged videos and odd values no longer stop the app.",
-            "Undo after deleting items stored in this app and after changing a setting."
+            "Undo after deleting items stored in this app and after changing a setting.",
+            "The Cull list is no longer cut off at the sides after you rotate the phone.",
+            "Each import or analysis shows one card on the Lock Screen, not two, and a paused one is grey with a pause symbol."
           ]
         }
       ]

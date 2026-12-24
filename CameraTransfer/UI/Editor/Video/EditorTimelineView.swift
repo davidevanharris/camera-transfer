@@ -155,7 +155,7 @@ struct EditorTimelineView: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Rectangle().fill(Color.white.opacity(0.35)).frame(width: 1, height: 8)
                         Text(EditorTimeText.clock(EditorTime(seconds: seconds)))
-                            .font(.caption2.monospacedDigit())
+                            .font(.caption2.monospaced())
                             .foregroundStyle(.secondary)
                             .fixedSize()
                     }
@@ -514,7 +514,7 @@ struct EditorTimelineBlock: View {
                 Image(systemName: symbol)
                 Text(title).lineLimit(1)
                 if clip.kind == .video, abs(clip.speed - 1) > 0.001 {
-                    Text(EditorSpeedText.label(clip.speed)).monospacedDigit()
+                    Text(EditorSpeedText.label(clip.speed)).monospaced()
                 }
                 if clip.reversed { Image(systemName: "arrow.uturn.backward") }
                 if clip.stabilization?.enabled == true { Image(systemName: "hand.raised.slash") }

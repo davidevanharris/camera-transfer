@@ -94,7 +94,7 @@ struct LearnSharpSpeedCard: View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(row.title)
-                    .font(.dsCardTitle)
+                    .readout(.figure)
                 if let subtitle = row.subtitle {
                     Text(subtitle)
                         .font(.dsSecondary)
@@ -126,7 +126,7 @@ struct LearnSharpSpeedCard: View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             HStack(alignment: .firstTextBaseline) {
                 Text(band.label)
-                    .font(.footnote.weight(band.index == safeBand ? .semibold : .regular))
+                    .font(.footnote.monospaced().weight(band.index == safeBand ? .semibold : .regular))
                 if band.index == safeBand {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.footnote)
@@ -134,7 +134,7 @@ struct LearnSharpSpeedCard: View {
                 }
                 Spacer(minLength: Spacing.s)
                 Text(band.hasEnough || band.analyzed == 0 ? LearnSharpSpeeds.bandValue(band) : "\(band.sharp) of \(band.analyzed) sharp, too few")
-                    .font(.footnote.monospacedDigit())
+                    .font(.footnote.monospaced())
                     .foregroundStyle(.secondary)
             }
             GeometryReader { proxy in

@@ -24,6 +24,13 @@ extension AppModel {
 
     /// A Home Screen quick action or App Shortcut. Cull shows its tab and leaves the request in
     /// `pendingCullAction` for the Cull screen to act on (hook for the Cull area).
+    /// Opens Cull on Apple Photos' photos of one capture day (Trips).
+    func openCull(day: Date) {
+        showSettings = false
+        selectedTab = .cull
+        pendingCullDay = day
+    }
+
     func perform(_ action: ShellQuickAction) {
         showSettings = false
         switch action {

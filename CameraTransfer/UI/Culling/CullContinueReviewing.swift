@@ -151,7 +151,7 @@ struct CullContinueReviewingSection: View {
                     .font(.subheadline)
                 }
             } header: {
-                Text(CullContinueWording.sectionTitle)
+                Text(CullContinueWording.sectionTitle).sectionLabel()
             } footer: {
                 if !list.records.isEmpty { Text(CullContinueWording.footer) }
             }
@@ -177,7 +177,7 @@ struct CullSessionRow: View {
                 Text(CullContinueWording.detail(record))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                    .monospaced()
                 if let note = CullContinueWording.note(record) {
                     Text(note)
                         .font(.caption)

@@ -177,7 +177,7 @@ struct CullQuickReviewView: View {
             }
         }
         .font(.footnote)
-        .monospacedDigit()
+        .monospaced()
         .lineLimit(1)
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
@@ -447,7 +447,7 @@ struct CullQuickReviewView: View {
                     .font(.title3.weight(.semibold))
                 Text("\(plan.kept.count) kept \u{00B7} \(plan.rejected.count) rejected \u{00B7} \(plan.notReviewed.count) not reviewed")
                     .font(.headline)
-                    .monospacedDigit()
+                    .monospaced()
                 if !plan.hiddenSingles.isEmpty {
                     Text("\(plan.hiddenSingles.count) single \(plan.hiddenSingles.count == 1 ? "photo isn't" : "photos aren't") shown in the review and \(plan.hiddenSingles.count == 1 ? "has" : "have") no decision.")
                         .font(.subheadline)
@@ -463,6 +463,7 @@ struct CullQuickReviewView: View {
                     Text(finishTitle).font(.headline).frame(maxWidth: .infinity, minHeight: 54)
                 }
                 .buttonStyle(.borderedProminent)
+                .foregroundStyle(Color.dsOnAccent)
                 .padding(.horizontal)
             }
             Spacer()

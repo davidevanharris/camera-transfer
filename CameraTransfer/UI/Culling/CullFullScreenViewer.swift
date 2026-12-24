@@ -157,6 +157,7 @@ struct CullFullScreenViewer: View {
                         .multilineTextAlignment(.center)
                     Button("Close") { close() }
                         .buttonStyle(.borderedProminent)
+                        .foregroundStyle(Color.dsOnAccent)
                 }
                 .foregroundStyle(.white)
                 .padding()
@@ -426,7 +427,7 @@ struct CullFullScreenViewer: View {
                 .frame(minWidth: 18, minHeight: 18)
                 .background(.white, in: RoundedRectangle(cornerRadius: 4))
             Text(frameText(id))
-                .monospacedDigit()
+                .monospaced()
                 .lineLimit(1)
                 .fixedSize()
             // The photo's border shows its decision; the half-width chips of the stacked layout keep to
@@ -664,7 +665,7 @@ struct CullFullScreenViewer: View {
         } label: {
             Text(text)
                 .font(.subheadline.weight(.semibold))
-                .monospacedDigit()
+                .monospaced()
                 .lineLimit(1)
                 .padding(.horizontal, 12)
                 .frame(minWidth: 56, minHeight: 44)
@@ -865,7 +866,7 @@ struct CullFullScreenViewer: View {
             Label(capsule, systemImage: "link")
                 .labelStyle(AdaptiveLabelStyle(iconOnly: iconOnly))
                 .font(.subheadline.weight(.semibold))
-                .monospacedDigit()
+                .monospaced()
                 .lineLimit(1)
                 .padding(.horizontal, 12)
                 .frame(minHeight: 44)
@@ -972,7 +973,7 @@ struct CullFullScreenViewer: View {
         HStack(spacing: 8) {
             Text(CullFullScreenPanes.position(of: id, in: frames) ?? "")
                 .font(.subheadline.weight(.semibold))
-                .monospacedDigit()
+                .monospaced()
                 .lineLimit(1)
                 .fixedSize()
             Text(model.item(id)?.name ?? "")

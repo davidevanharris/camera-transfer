@@ -26,14 +26,14 @@ struct CameraBatteryBadge: View {
                     Text(BatteryAge.text(since: reading.date, now: now))
                         .font(.caption2)
                 }
-                .font(.footnote.monospacedDigit())
+                .font(.footnote.monospaced())
                 .foregroundStyle(.secondary)
                 .opacity(0.7)
             } else {
                 Label(reading.valueText, systemImage: reading.symbolName)
                     .lineLimit(1)
                     .fixedSize()
-                    .font(.footnote.monospacedDigit())
+                    .font(.footnote.monospaced())
                     .foregroundStyle(reading.isLow ? Color.red : Color.primary)
             }
         } else {
@@ -194,7 +194,7 @@ struct CameraBatteryDetails: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack {
                 Label(reading.valueText, systemImage: reading.symbolName)
-                    .font(.body.monospacedDigit().weight(.semibold))
+                    .font(.body.monospaced().weight(.semibold))
                 Spacer()
                 if shown {
                     Text(stale ? "last known" : "shown")

@@ -48,7 +48,7 @@ struct SafeToFormatView: View {
                     HStack(spacing: Spacing.m) {
                         ProgressView()
                         Text(progressText ?? "Checking\u{2026}")
-                            .font(.subheadline.monospacedDigit())
+                            .font(.subheadline.monospaced())
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                     }
@@ -100,7 +100,7 @@ struct SafeToFormatView: View {
                 }
             }
         }
-        Section("Copies") {
+        Section(header: Text("Copies").sectionLabel()) {
             LabeledContent("Files checked", value: "\(report.totalFiles)")
             LabeledContent("With a verified copy", value: "\(report.verifiedCount)")
             ForEach(CopyLocation.allCases, id: \.self) { location in

@@ -4,7 +4,6 @@ import SwiftUI
 /// keyboard shortcuts sheet, quick actions and App Shortcuts, and the appearance setting.
 struct ShellRootModifier: ViewModifier {
     @Bindable var app: AppModel
-    @AppStorage(ShellAppearance.key) private var appearance = ShellAppearance.system
     @State private var launched = false
     private let router = ShellRouter.shared
     private let intents = FeatureIntentRouter.shared
@@ -14,7 +13,7 @@ struct ShellRootModifier: ViewModifier {
             .activityBridge(app: app)
             .watchLink(app: app)
             .focusedSceneValue(\.shellApp, app)
-            .preferredColorScheme(appearance.colorScheme)
+            .preferredColorScheme(InstrumentTheme.colorScheme)
             .importReviewRoute(app: app)
             .sheet(isPresented: $app.showShortcuts) { KeyboardShortcutsSheet() }
             .sheet(isPresented: $app.showHistory) {

@@ -59,12 +59,12 @@ struct PhotoEditorMasksPanel: View {
     private func newMaskMenu(title: String, operation: PhotoEditMaskComponent.Operation? = nil, add: @escaping (PhotoEditMaskShapeKind) -> Void) -> some View {
         // The list never changes; the editor re-renders with every slider move and must not close it.
         StableMenu(key: title) {
-            Section("Found on this device") {
+            Section(header: Text("Found on this device").sectionLabel()) {
                 ForEach(PhotoEditMaskShapeKind.all.filter { if case .ai = $0 { return true } else { return false } }) { kind in
                     Button { add(kind) } label: { Label(kind.title, systemImage: kind.symbol) }
                 }
             }
-            Section("Draw") {
+            Section(header: Text("Draw").sectionLabel()) {
                 ForEach(PhotoEditMaskShapeKind.all.filter { if case .ai = $0 { return false } else { return true } }) { kind in
                     Button { add(kind) } label: { Label(kind.title, systemImage: kind.symbol) }
                 }

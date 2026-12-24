@@ -81,7 +81,7 @@ struct LearnManualContents: View {
                             .foregroundStyle(.primary)
                             .padding(.leading, CGFloat(min(entry.depth, 4)) * Spacing.l)
                         Spacer(minLength: Spacing.s)
-                        Text("\(entry.page + 1)").font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                        Text("\(entry.page + 1)").font(.footnote.monospaced()).foregroundStyle(.secondary)
                     }
                     .frame(minHeight: HitTarget.minimum)
                     .contentShape(Rectangle())
@@ -198,7 +198,7 @@ struct LearnManualIndexedSearchView: View {
                         }
                     }
                 } header: {
-                    Text(truncated ? "First \(hits.count) pages" : (hits.count == 1 ? "1 page" : "\(hits.count) pages"))
+                    Text(truncated ? "First \(hits.count) pages" : (hits.count == 1 ? "1 page" : "\(hits.count) pages")).sectionLabel()
                 }
             }
         }

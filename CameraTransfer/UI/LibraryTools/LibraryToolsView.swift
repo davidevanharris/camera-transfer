@@ -47,8 +47,14 @@ struct LibraryToolsView: View {
                     LTToolRow(title: FavAlbumWording.toolTitle, subtitle: FavAlbumWording.toolSubtitle,
                               symbol: "heart.rectangle", tint: .pink)
                 }
+                NavigationLink {
+                    TravelTimesView(model: TravelTimesModel(library: TravelPhotoLibrary(), mode: .library))
+                } label: {
+                    LTToolRow(title: TravelWording.title, subtitle: TravelWording.toolSubtitle,
+                              symbol: "clock.badge.checkmark", tint: .teal)
+                }
             } footer: {
-                Text("These work on your Photos library. Analysis happens on this device. They can change album membership (with Undo); they do not delete photos or change your original image files. Items only in iCloud are skipped, not downloaded.")
+                Text("These work on your Photos library. Analysis happens on this device. They can change album membership, and Fix Times and Add Locations changes dates and locations saved in Photos (all with Undo); they do not delete photos or change your original image files. Items only in iCloud are skipped, not downloaded.")
             }
             .disabled(!full)
 
@@ -60,7 +66,7 @@ struct LibraryToolsView: View {
                 Button(model.manifest.complete ? "Update Now" : "Read Library Now") { model.updateIndex() }
                     .disabled(!full || model.isRunning)
             } header: {
-                Text("Library Index")
+                Text("Library Index").sectionLabel()
             } footer: {
                 Text("A small list of dates, sizes and file names kept on this device (no pictures), so later scans only read what changed. Each tool updates it first.")
             }

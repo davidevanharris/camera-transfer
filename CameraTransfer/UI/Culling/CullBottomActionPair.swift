@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Cull's bottom bar: Review (the main action) and Finish… as `BottomActionPairLayout` decides, side by side
 /// with Review about two thirds wide, stacked when the labels would not fit, or Review alone from AX3 (Finish
-/// is then in the More menu). Standard 50 pt controls growing with the text, the app's capsule buttons, capped
-/// in width on iPad. Put it in a `BottomActionBar`.
+/// is then in the More menu). Standard 50 pt controls growing with the text, the app's rounded-rectangle buttons (a dark
+/// label on amber, amber on a faint amber fill), capped in width on iPad. Put it in a `BottomActionBar`.
 ///
 /// The arrangement is decided from the width the bar offers, inside a `Layout`. It is never measured from the
 /// buttons themselves: an earlier version kept the measured width in state and gave the buttons fixed widths

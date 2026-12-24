@@ -107,6 +107,8 @@ extension View {
 /// The app's appearance outside media workspaces: the Appearance setting, or the system's.
 enum SystemAppearance {
     @MainActor static var current: ColorScheme {
+        // The Instrument look is dark only: sheets follow the app, not the system.
+        if !InstrumentTheme.offersAppearanceChoice { return InstrumentTheme.colorScheme }
         let raw = UserDefaults.standard.string(forKey: ShellAppearance.key) ?? ShellAppearance.system.rawValue
         if let forced = ShellAppearance(rawValue: raw)?.colorScheme { return forced }
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
@@ -123,7 +125,7 @@ struct SystemAppearanceSheet: ViewModifier {
         content
             .environment(\.colorScheme, scheme)
             .preferredColorScheme(scheme)
-            .presentationBackground(Color(uiColor: .systemGroupedBackground))
+            .presentationBackground(Color.dsBackground)
     }
 }
 

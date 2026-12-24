@@ -152,7 +152,7 @@ struct EditorTransport: View {
                 .accessibilityLabel("Forward One Frame")
             }
             Text("\(model.timecode) / \(EditorTimeText.timecode(model.duration, rate: model.project.settings.frameRate))")
-                .font(.subheadline.monospacedDigit())
+                .font(.subheadline.monospaced())
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .foregroundStyle(.secondary)

@@ -283,7 +283,7 @@ struct LearnHomeView: View {
                     ProgressView()
                     Text(LearnWording.reading(model.progress))
                         .font(.subheadline)
-                        .monospacedDigit()
+                        .monospaced()
                 }
                 Button("Stop") { model.stopReading() }
                     .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
@@ -372,7 +372,7 @@ struct LearnHomeView: View {
                 LearnMoreTipsView(model: model)
             } label: {
                 card(NavigationRowLabel(title: LearnWording.moreTipsTitle, subtitle: LearnWording.moreTipsSubtitle(held.count),
-                                        symbol: "list.bullet.rectangle", tint: .blue))
+                                        symbol: "list.bullet.rectangle", tint: .dsAccent))
             }
             .buttonStyle(.plain)
         }

@@ -123,6 +123,12 @@ enum SampleScreen: String, CaseIterable {
     case librarySubjects = "library-subjects"
     /// Favorites Not in an Album on a synthetic library (no Photos access needed).
     case libraryFavoritesAlbum = "library-favorites-album"
+    /// Fix Times and Add Locations on a synthetic trip (UI/Travel/TravelTimesSamples.swift).
+    case travelTimes = "travel-times"
+    case travelTimesPreview = "travel-times-preview"
+    /// The preview scrolled to its examples, and one camera's clock page.
+    case travelTimesExamples = "travel-times-examples"
+    case cameraClock = "camera-clock"
     // App shell extras (UI/Shell/ShellSamples.swift).
     case welcome2 = "welcome-2"
     case welcome3 = "welcome-3"
@@ -231,6 +237,15 @@ enum SampleScreen: String, CaseIterable {
     case learnPhotography = "learn-photography"
     /// Cull's Continue Reviewing list (synthetic culls in every state) and the overnight analysis setting.
     case cullContinue = "cull-continue"
+    // Today and Trips (UI/Trips/TripsSamples.swift): synthetic counts and days, nothing read or saved.
+    /// The Today page with everything waiting, and with nothing to do (no camera connected).
+    case today
+    case todayEmpty = "today-empty"
+    /// The Today page of `today`, scrolled to its end (Learn tip and Trips).
+    case todayScrolled = "today-scrolled"
+    /// Trips, and one day of a trip.
+    case trips
+    case tripDay = "trip-day"
 }
 
 enum SampleMode {
@@ -338,7 +353,7 @@ enum SampleData {
         let app = AppModel()
         seedBatteries()
         // import-empty is the true first run: no camera connected, no receiver, nothing imported.
-        let firstRun = screen == .importEmpty
+        let firstRun = screen == .importEmpty || screen == .todayEmpty
         if !firstRun, let ricoh = app.browsers[.ricoh] {
             ricoh.connection = .connected("GR IV")
             let photos = samplePhotos(count: 30)
@@ -456,7 +471,8 @@ enum SampleData {
         case .bestPhotos, .printPicks, .wildlifeLog, .shareFlow, .shareReview, .captionDrafts,
              .storyHome, .storyIntro, .storyTranscribing, .storyEditor, .storyRefine, .storyVersions, .storySave, .storySearch:
             app.selectedTab = .cull
-        case .libraryTools, .librarySimilar, .libraryCheck, .librarySubjects, .libraryFavoritesAlbum:
+        case .libraryTools, .librarySimilar, .libraryCheck, .librarySubjects, .libraryFavoritesAlbum, .travelTimes, .travelTimesPreview,
+             .travelTimesExamples, .cameraClock:
             app.selectedTab = .onDevice
         case .settingsPhotoSafety, .settingsPhotosAccess, .settingsRawPairing, .settingsCulling, .settingsSony,
              .settingsDownloadHistory, .settingsFirmware, .settingsCameras, .settingsAdvanced, .settingsOffline,
@@ -504,6 +520,10 @@ enum SampleData {
             app.selectedTab = .onDevice
         case .lessons, .lesson, .lessonDrill, .lessonSearch, .learnManuals, .photoCoach, .learnPhotography:
             app.selectedTab = .learn
+        case .today, .todayEmpty, .todayScrolled:
+            TripsSamples.prepareToday(app, empty: screen == .todayEmpty)
+        case .trips, .tripDay:
+            app.selectedTab = .importer
         }
         return app
     }
@@ -848,6 +868,10 @@ struct SampleScreenHost: View {
             StorySamples.view(screen)
         case .libraryTools, .librarySimilar, .libraryCheck, .librarySubjects, .libraryFavoritesAlbum:
             LibraryToolsSamples.view(screen)
+        case .travelTimes, .travelTimesPreview, .travelTimesExamples:
+            TravelTimesSamples.view(preview: screen == .travelTimesPreview, scrolled: screen == .travelTimesExamples)
+        case .cameraClock:
+            TravelTimesSamples.clockEditor()
         case .welcome2, .welcome3, .activityList, .historyDetail:
             ShellSamples.view(screen, app: app)
         case .historyEntryChanges, .historyUnreadableNote:
@@ -869,6 +893,8 @@ struct SampleScreenHost: View {
             PhotoCoachSamples.review()
         case .cullContinue:
             CullContinueSamples.view()
+        case .trips, .tripDay:
+            TripsSamples.view(screen, app: app)
         default:
             RootView(app: app)
         }

@@ -123,7 +123,7 @@ struct CameraGuideItemCard: View {
                     if let number {
                         Text("\(number)")
                             .font(.subheadline.weight(.bold))
-                            .monospacedDigit()
+                            .monospaced()
                             .foregroundStyle(.secondary)
                             .frame(minWidth: 22, alignment: .trailing)
                     }
@@ -186,7 +186,7 @@ struct CameraGuideLookCard: View {
                 ForEach(look.parameters, id: \.self) { parameter in
                     GridRow {
                         Text(parameter.name).font(.subheadline).foregroundStyle(.secondary)
-                        Text(parameter.value).font(.subheadline.weight(.semibold)).monospacedDigit()
+                        Text(parameter.value).font(.subheadline.weight(.semibold)).monospaced()
                     }
                 }
             }
@@ -235,7 +235,7 @@ struct CameraGuideTransferCard: View {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     ForEach(Array(option.steps.enumerated()), id: \.offset) { index, step in
                         HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-                            Text("\(index + 1).").font(.subheadline.weight(.semibold)).monospacedDigit()
+                            Text("\(index + 1).").font(.subheadline.weight(.semibold)).monospaced()
                             Text(step).font(.subheadline).fixedSize(horizontal: false, vertical: true)
                         }
                     }

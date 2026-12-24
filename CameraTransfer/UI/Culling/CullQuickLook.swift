@@ -144,7 +144,7 @@ struct CullLookView: View {
             HStack {
                 Text(position)
                     .font(.subheadline.weight(.semibold))
-                    .monospacedDigit()
+                    .monospaced()
                 Spacer()
                 Button {
                     dismiss()
@@ -152,7 +152,7 @@ struct CullLookView: View {
                     Image(systemName: "xmark")
                         .font(.body.weight(.semibold))
                         .frame(width: 44, height: 44)
-                        .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+                        .background(Color.dsFill, in: Circle())
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(.cancelAction)
@@ -202,6 +202,7 @@ struct CullLookView: View {
                     .frame(maxWidth: .infinity, minHeight: 50)
             }
             .buttonStyle(.borderedProminent)
+            .foregroundStyle(Color.dsOnAccent)
             Text("Looking does not change any decision.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)

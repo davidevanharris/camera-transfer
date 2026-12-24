@@ -22,10 +22,10 @@ struct EditorClipListView: View {
                     model.moveClip(model.project.clips[from].id, to: destination)
                 }
             } header: {
-                Text("Storyline · \(model.project.clips.count) clips · \(EditorTimeText.duration(model.duration))")
+                Text("Storyline · \(model.project.clips.count) clips · \(EditorTimeText.duration(model.duration))").sectionLabel()
             }
             if !model.project.connected.isEmpty {
-                Section("Above the Storyline") {
+                Section(header: Text("Above the Storyline").sectionLabel()) {
                     ForEach(model.project.connected) { item in
                         itemRow(title: item.clip.displayName, symbol: item.clip.kind.symbol,
                                 range: model.project.range(ofConnected: item, in: model.layout), selected: model.selection == .connected(item.id)) {
@@ -35,7 +35,7 @@ struct EditorClipListView: View {
                 }
             }
             if !model.project.audio.isEmpty {
-                Section("Sound") {
+                Section(header: Text("Sound").sectionLabel()) {
                     ForEach(model.project.audio) { item in
                         itemRow(title: "\(item.role.label): \(item.displayName)", symbol: item.role.symbol,
                                 range: model.project.range(ofAudio: item, in: model.layout), selected: model.selection == .audio(item.id)) {
@@ -69,7 +69,7 @@ struct EditorClipListView: View {
                         Text("\(index + 1). \(clip.displayName)")
                             .font(.body.weight(selected ? .semibold : .regular))
                         Text("\(clip.kind.label) · \(EditorTimeText.duration(range.duration)) · at \(EditorTimeText.clock(range.start))")
-                            .font(.subheadline.monospacedDigit())
+                            .font(.subheadline.monospaced())
                             .foregroundStyle(.secondary)
                         if !clip.note.isEmpty {
                             Text("“\(clip.note)”").font(.footnote).foregroundStyle(.secondary)
@@ -130,7 +130,7 @@ struct EditorClipListView: View {
                 Label(title, systemImage: symbol)
                 Spacer()
                 Text("\(EditorTimeText.clock(range.start)) · \(EditorTimeText.duration(range.duration))")
-                    .font(.subheadline.monospacedDigit())
+                    .font(.subheadline.monospaced())
                     .foregroundStyle(.secondary)
             }
         }

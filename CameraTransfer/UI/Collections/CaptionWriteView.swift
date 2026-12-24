@@ -16,7 +16,7 @@ struct CaptionWriteView: View {
                         .frame(minHeight: 140)
                         .accessibilityLabel("Caption")
                 } header: {
-                    Text("Your Caption")
+                    Text("Your Caption").sectionLabel()
                 } footer: {
                     VStack(alignment: .leading, spacing: Spacing.xs) {
                         Text(ShareCaption.counter(text))

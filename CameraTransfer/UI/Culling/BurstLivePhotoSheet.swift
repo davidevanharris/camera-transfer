@@ -114,6 +114,7 @@ struct BurstLivePhotoSheet: View {
                     Text(LivePhotoPlan.confirmTitle).font(.headline).frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.borderedProminent)
+                .foregroundStyle(Color.dsOnAccent)
                 .disabled(busy)
                 Button(LivePhotoPlan.chooseAnotherTitle) { choosing = true }
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -169,7 +170,7 @@ struct BurstLivePhotoSheet: View {
         return Section {
             Text(LivePhotoPlan.summary(frameCount: frames.count, estimate: estimate))
                 .font(.headline)
-                .monospacedDigit()
+                .monospaced()
             Text(LivePhotoPlan.tradeOff(frameCount: frames.count))
                 .font(.callout)
             Button {
@@ -179,11 +180,12 @@ struct BurstLivePhotoSheet: View {
                     if busy { ProgressView() }
                     Text(busy ? (progress.map { "Making\u{2026} \($0.0) of \($0.1)" } ?? "Making\u{2026}") : LivePhotoPlan.makeTitle)
                         .font(.headline)
-                        .monospacedDigit()
+                        .monospaced()
                 }
                 .frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(.borderedProminent)
+            .foregroundStyle(Color.dsOnAccent)
             .disabled(!canMake)
             if busy {
                 Button("Stop", role: .cancel) { task?.cancel() }
@@ -215,13 +217,14 @@ struct BurstLivePhotoSheet: View {
                 Text(LivePhotoPlan.keepTitle(frameCount: saved.frames.count)).font(.headline).frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(.borderedProminent)
+            .foregroundStyle(Color.dsOnAccent)
             Button(LivePhotoPlan.rejectTitle(frameCount: saved.frames.count), role: .destructive) {
                 confirmReject = true
             }
             .frame(maxWidth: .infinity, minHeight: 44)
             .disabled(saved.frames.count < 2)
         } header: {
-            Text("The originals")
+            Text("The originals").sectionLabel()
         } footer: {
             Text(LivePhotoPlan.originalsMessage(frameCount: saved.frames.count))
         }

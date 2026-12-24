@@ -45,7 +45,7 @@ struct LearnManualsView: View {
                             route = LearnManualReaderRoute(manual: match.manual, page: match.page, search: phrase)
                         }
                     } header: {
-                        Text("Look it up in the manual")
+                        Text("Look it up in the manual").sectionLabel()
                     }
                 }
                 otherSection
@@ -137,7 +137,7 @@ struct LearnManualsView: View {
                 }
             }
         } header: {
-            Text("Your cameras")
+            Text("Your cameras").sectionLabel()
         } footer: {
             Text("Manuals stay on this iPhone. Search, look-ups and the guides' links to a page use your own copy.")
         }
@@ -147,7 +147,7 @@ struct LearnManualsView: View {
     private var otherSection: some View {
         let others = model.otherManuals
         if !others.isEmpty {
-            Section("Other manuals") {
+            Section(header: Text("Other manuals").sectionLabel()) {
                 ForEach(others) { manual in
                     manualRow(manual, title: manual.title,
                               subtitle: "\(manual.displayCamera) \u{00B7} \(pagesText(manual.pageCount))")
@@ -243,7 +243,7 @@ struct LearnManualsView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             } header: {
-                Text("\(group.manual.title) \u{00B7} \(group.hits.count == 1 ? "1 page" : "\(group.hits.count) pages")")
+                Text("\(group.manual.title) \u{00B7} \(group.hits.count == 1 ? "1 page" : "\(group.hits.count) pages")").sectionLabel()
             }
         }
     }
@@ -354,7 +354,7 @@ struct LearnManualAddGuide: View {
                 }
                 let missing = shelf.filter { $0.manual == nil }
                 if !missing.isEmpty {
-                    Section("Titles to search for") {
+                    Section(header: Text("Titles to search for").sectionLabel()) {
                         ForEach(missing) { item in
                             VStack(alignment: .leading, spacing: Spacing.xxs) {
                                 Text(item.officialTitle).font(.body.weight(.medium))

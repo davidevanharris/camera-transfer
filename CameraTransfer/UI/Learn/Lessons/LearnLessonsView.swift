@@ -180,7 +180,7 @@ struct LearnLessonsView: View {
                     row(lesson, snippet: library.snippet(for: lesson, query: query))
                 }
             } header: {
-                Text(found.count == 1 ? "1 lesson" : "\(found.count) lessons")
+                Text(found.count == 1 ? "1 lesson" : "\(found.count) lessons").sectionLabel()
             }
         }
     }

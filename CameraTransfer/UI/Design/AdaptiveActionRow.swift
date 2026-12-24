@@ -93,7 +93,7 @@ struct AdaptiveActionRow: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
+            .buttonBorderShape(.roundedRectangle(radius: Radius.button))
         }
     }
 
@@ -111,7 +111,7 @@ struct AdaptiveActionRow: View {
                     label(item, iconOnly: iconOnly, fills: style == .bordered)
                 }
                 .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
+                .buttonBorderShape(.roundedRectangle(radius: Radius.button))
                 .frame(maxWidth: .infinity)
             }
         }
@@ -146,7 +146,7 @@ struct AdaptiveLabelStyle: LabelStyle {
 }
 
 /// The primary decisions, always large and in the thumb zone: Undo and Favorite as round icon buttons,
-/// Reject and Keep as wide capsules with their label when it fits on one line, otherwise a large symbol.
+/// Reject and Keep as wide rounded buttons with their label when it fits on one line, otherwise a large symbol.
 /// Keep is the one filled button (the primary action, trailing); Reject is neutral with a red symbol, so
 /// a destructive action never looks like the default. The row never grows wider than `maxWidth`, so on
 /// an iPad it stays a compact group in the centre instead of two slabs across the screen.
@@ -188,7 +188,7 @@ struct DecisionRow: View {
                 .foregroundStyle(tint)
                 .frame(width: size, height: size)
         }
-        .buttonStyle(DecisionButtonStyle(fill: Color(uiColor: .tertiarySystemFill)))
+        .buttonStyle(DecisionButtonStyle(fill: Color.dsFill))
         .accessibilityLabel(label)
     }
 
@@ -208,13 +208,13 @@ struct DecisionRow: View {
             }
             .frame(maxWidth: .infinity, minHeight: height)
         }
-        .buttonStyle(DecisionButtonStyle(fill: prominent ? Color.green : Color(uiColor: .tertiarySystemFill)))
+        .buttonStyle(DecisionButtonStyle(fill: prominent ? Color.green : Color.dsFill))
         .accessibilityLabel(title)
         .accessibilityHint(title == "Keep" ? "Or swipe up on the photo." : "Or swipe down on the photo.")
     }
 }
 
-/// A capsule with a fill and a press state (dims and shrinks a little; no shrink with Reduce Motion).
+/// A rounded button with a fill and a press state (dims and shrinks a little; no shrink with Reduce Motion).
 struct DecisionButtonStyle: ButtonStyle {
     let fill: Color
 
@@ -230,8 +230,8 @@ private struct DecisionButtonBody: View {
 
     var body: some View {
         configuration.label
-            .background(fill, in: Capsule())
-            .contentShape(Capsule())
+            .background(fill, in: RoundedRectangle(cornerRadius: Radius.button, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.button, style: .continuous))
             .opacity(configuration.isPressed ? 0.7 : 1)
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)

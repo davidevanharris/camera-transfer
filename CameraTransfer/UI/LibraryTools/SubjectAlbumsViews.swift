@@ -242,7 +242,7 @@ struct SubjectAlbumPage: View {
                     .onSubmit { model.renameSubjectAlbum(subject, to: name) }
                     .submitLabel(.done)
             } header: {
-                Text("Album Name")
+                Text("Album Name").sectionLabel()
             } footer: {
                 Text("The album goes in the folder \u{201C}\(LTSubject.folderTitle)\u{201D}. If an album of this name is there already, the photos are added to it.")
             }

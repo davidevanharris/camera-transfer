@@ -84,7 +84,7 @@ struct ImportPreviewScreen: View {
                             Spacer()
                             VStack(spacing: 2) {
                                 Text(item.filename).font(.headline)
-                                Text("\(index + 1) of \(model.visible.count)").font(.caption).monospacedDigit()
+                                Text("\(index + 1) of \(model.visible.count)").font(.caption).monospaced()
                             }
                             .padding(.horizontal, Spacing.l)
                             .padding(.vertical, Spacing.s)
@@ -163,7 +163,7 @@ struct ImportInspectorView: View {
 
     var body: some View {
         List {
-            Section("File") {
+            Section(header: Text("File").sectionLabel()) {
                 LabeledContent("Name", value: item.filename)
                 LabeledContent("Folder", value: (item.relativePath as NSString).deletingLastPathComponent)
                 LabeledContent("Size", value: ImportFormat.bytes(item.size))
@@ -184,7 +184,7 @@ struct ImportInspectorView: View {
                     LabeledContent("Status", value: "Its JPEG is in Photos (use RAW catch-up to pair)")
                 }
             }
-            Section("Camera") {
+            Section(header: Text("Camera").sectionLabel()) {
                 if !loaded {
                     ProgressView()
                 } else if let metadata {

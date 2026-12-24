@@ -81,6 +81,8 @@ struct CullRootView: View {
         .shellImmersive(model.hasSession)
         .onAppear { perform(app?.pendingCullAction) }
         .onChange(of: app?.pendingCullAction) { _, action in perform(action) }
+        .onAppear { openPendingDay() }
+        .onChange(of: app?.pendingCullDay) { _, _ in openPendingDay() }
         .fullScreenCover(isPresented: $showBestOfToday) {
             BestPhotosView(onClose: { showBestOfToday = false })
         }
@@ -149,6 +151,16 @@ struct CullRootView: View {
         case .importCard, .history:
             break
         }
+    }
+
+    /// Trips asked for one capture day: Apple Photos' photos of that day open (the cull that was open is
+    /// closed first, its marks saved, as when a row of Continue Reviewing is opened).
+    private func openPendingDay() {
+        guard let app, let day = app.pendingCullDay else { return }
+        app.pendingCullDay = nil
+        guard CullPhotosAccess.level.canRead else { return }
+        CullRootView.didAutoOpen = true
+        model.start(PhotosCullSource(scope: .day(day), excludeFavorites: false))
     }
 
     /// Narrow: one-handed review unless the person chose Inspect. Wide: the full review.
@@ -351,7 +363,7 @@ struct CullSourceChooserView: View {
                     .frame(minHeight: HitTarget.minimum)
             }
         } header: {
-            Text("Cull From")
+            Text("Cull From").sectionLabel()
         } footer: {
             Text("Nothing is rejected or deleted unless you decide. A RAW and its JPEG are one photo.")
         }
@@ -422,7 +434,7 @@ struct CullSourceChooserView: View {
                 Text(photosMessage).font(.footnote).foregroundStyle(.secondary)
             }
         } header: {
-            Text("In Photos")
+            Text("In Photos").sectionLabel()
         } footer: {
             Text("Photos stored only in iCloud are judged from a smaller copy on this device.")
         }
@@ -520,7 +532,7 @@ struct CullBurstListView: View {
     }
 
     private var burstListTitle: some View {
-        Text(model.effectiveFilter == .all ? "Bursts" : model.filterTitle)
+        Text(model.effectiveFilter == .all ? "Bursts" : model.filterTitle).sectionLabel()
     }
 
     /// With the "Reviewed earlier" filter on: every one of them again, after a confirmation.
@@ -798,7 +810,7 @@ struct CullBurstListView: View {
                     } label: {
                         Label("Review Again", systemImage: "arrow.counterclockwise")
                     }
-                    .tint(.blue)
+                    .tint(Color.dsFill)
                 }
             }
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -894,15 +906,15 @@ struct CullProgressHeader: View {
                     VStack(alignment: .leading, spacing: 2) {
                         if model.speciesTotal > 0 {
                             Text(CullScreenWording.identifying(done: model.speciesDone, total: model.speciesTotal))
-                                .monospacedDigit()
+                                .monospaced()
                             Text("The bursts are listed below; the names are added as they are found.")
                         } else {
                             Text(CullProgressWording.headline(checkingSaved: model.checkingSavedAnalysis,
                                                               done: model.progressDone, total: model.progressTotal))
-                                .monospacedDigit()
+                                .monospaced()
                             if !model.checkingSavedAnalysis,
                                let saved = CullProgressWording.savedLine(saved: model.savedAnalysedCount, total: model.progressTotal) {
-                                Text(saved).monospacedDigit()
+                                Text(saved).monospaced()
                             }
                             if !model.checkingSavedAnalysis { TimeEstimateText(estimate: model.analysisEstimate, emphasized: true) }
                         }
@@ -926,7 +938,7 @@ struct CullProgressHeader: View {
                             .fixedSize()
                     }
                     .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
+                    .buttonBorderShape(.roundedRectangle(radius: Radius.button))
                     .tint(.accentColor)
                     .frame(minHeight: HitTarget.minimum)
                 }
@@ -935,7 +947,7 @@ struct CullProgressHeader: View {
                 if model.pausedByYou {
                     HStack {
                         Label("Paused \u{00B7} \(max(0, model.progressTotal - model.progressDone).formatted()) left to analyze", systemImage: StatusKind.paused.symbol)
-                            .monospacedDigit()
+                            .monospaced()
                         Spacer()
                         Button("Resume Analysis") { model.resumeAnalysis() }
                             .buttonStyle(.borderless)
@@ -971,7 +983,7 @@ struct CullProgressHeader: View {
                 Text("\(totals.keep) kept \u{00B7} \(totals.reject) rejected \u{00B7} \(totals.undecided) not reviewed")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                    .monospaced()
                 if !model.failures.isEmpty {
                     Text(model.failures.count == 1 ? "1 photo could not be analyzed." : "\(model.failures.count.formatted()) photos could not be analyzed.")
                         .font(.footnote)
@@ -986,7 +998,7 @@ struct CullProgressHeader: View {
             }
             if let updating = model.updatingLine {
                 // Photos shown with their earlier analysis (an app update changed it) while they are analysed again.
-                Text(updating).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                Text(updating).font(.footnote).foregroundStyle(.secondary).monospaced()
             }
             if model.phase != .loading, model.phase != .choosingCameras {
                 // What the list leaves out is said here, with a way to bring it back.
@@ -1040,7 +1052,7 @@ struct CullBurstRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 // A time is never broken across lines: it shrinks a little first.
                 Text(timeText)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.subheadline.monospaced().weight(.semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Text(burst.label)
@@ -1082,7 +1094,7 @@ struct CullBurstRow: View {
                 Button {
                     model.reopen(burst)
                 } label: {
-                    HStack(spacing: Spacing.xs) {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
                         Image(systemName: "arrow.counterclockwise").accessibilityHidden(true)
                         Text("Review Again")
                     }
@@ -1111,7 +1123,7 @@ struct CullBurstRow: View {
     @ViewBuilder
     private func statusLine(counts: (kept: Int, rejected: Int)) -> some View {
         if burst.count > 1 && model.isFullyRejected(burst) {
-            status("Whole burst rejected", symbol: "xmark.circle.fill", tint: .red)
+            status("Whole burst rejected", symbol: "xmark.circle.fill", tint: .dsDanger)
         } else if model.isReviewedEarlier(burst) {
             // Decided on in an earlier session: not new, not to review (open it to review again).
             status(CullReviewedEarlier.statusLine(kept: counts.kept, rejected: counts.rejected),
@@ -1121,16 +1133,17 @@ struct CullBurstRow: View {
             status("Not ready yet", symbol: "hourglass", tint: .secondary)
         } else if model.needsReview(burst) {
             status("Needs review" + (counts.kept + counts.rejected > 0 ? " \u{00B7} \(counts.kept) kept \u{00B7} \(counts.rejected) rejected" : ""),
-                   symbol: "circle.dashed", tint: .orange)
+                   symbol: "circle.dashed", tint: .dsWarning)
         } else {
-            status("Reviewed \u{00B7} \(counts.kept) kept \u{00B7} \(counts.rejected) rejected", symbol: "checkmark.circle.fill", tint: .green)
+            status("Reviewed \u{00B7} \(counts.kept) kept \u{00B7} \(counts.rejected) rejected", symbol: "checkmark.circle.fill", tint: .dsSuccess)
         }
     }
 
     /// A status in words with a tinted symbol: the colour is on the symbol only, so a long list stays calm.
     private func status(_ text: String, symbol: String, tint: Color) -> some View {
         // Not a Label: in a list row a Label puts its icon in the row's icon column, off the text's line.
-        HStack(spacing: Spacing.xs) {
+        // On the first line's baseline: centred, the symbol sank below the text once it wrapped (large sizes).
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
             Image(systemName: symbol).foregroundStyle(tint).accessibilityHidden(true)
             Text(text).foregroundStyle(.secondary)
         }

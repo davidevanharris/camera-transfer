@@ -37,7 +37,7 @@ struct CullWeeklyPicksView: View {
                                  ? "Not much this week: \(picks.count) picks from \(weekTotal) photos."
                                  : "\(picks.count) picked from \(weekTotal) photos this week. Tap one to leave it out.")
                                 .font(.body)
-                                .monospacedDigit()
+                                .monospaced()
                                 .fixedSize(horizontal: false, vertical: true)
                             Label("Chosen from what was found: people in the photo, appears sharp, at most 3 a day, one from each burst. Rejected photos are left out.",
                                   systemImage: "sparkles")

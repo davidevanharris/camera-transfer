@@ -1,0 +1,234 @@
+import Foundation
+
+// What Fix Times and Add Locations changed, kept in this app's own storage (Application Support) with
+// exactly what is needed to take it back, and to apply it again. Undo and Redo touch a photo only while
+// it still holds what the change left (a date or location changed since is left alone). Pure rules plus
+// a JSON store; nothing here touches Photos.
+
+struct TravelItemRecord: Codable, Equatable, Sendable {
+    var assetID: String
+    /// Date before the change (set only when the change moved the date).
+    var previousDate: Date?
+    var appliedDate: Date?
+    /// The approximate location this change added (the photo had none before).
+    var latitude: Double?
+    var longitude: Double?
+    var radiusMetres: Double?
+    /// Put into the "Approximate Locations" album by this change.
+    var addedToAlbum: Bool
+
+    var addedLocation: Bool { latitude != nil && longitude != nil }
+}
+
+struct TravelRun: Codable, Identifiable, Equatable, Sendable {
+    enum State: String, Codable, Sendable { case applied, undone }
+
+    var id: String
+    var appliedAt: Date
+    /// "Import from SD_CARD", "1 Mar – 9 Mar", "Photos from 2023".
+    var scopeTitle: String
+    /// Import History entry, when the photos came from one import.
+    var sessionID: String?
+    var items: [TravelItemRecord]
+    var state: State
+    var changedAt: Date?
+    /// Whether Photos kept the radius written as the location's horizontal accuracy (nil: not checked).
+    var accuracyKept: Bool?
+
+    init(id: String = UUID().uuidString, appliedAt: Date = Date(), scopeTitle: String, sessionID: String? = nil,
+         items: [TravelItemRecord], state: State = .applied, accuracyKept: Bool? = nil) {
+        self.id = id
+        self.appliedAt = appliedAt
+        self.scopeTitle = scopeTitle
+        self.sessionID = sessionID
+        self.items = items
+        self.state = state
+        self.accuracyKept = accuracyKept
+    }
+
+    var dateCount: Int { items.filter { $0.appliedDate != nil }.count }
+    var locationCount: Int { items.filter(\.addedLocation).count }
+
+    var title: String {
+        var parts: [String] = []
+        if dateCount > 0 { parts.append("\(TravelFixPlanner.photos(dateCount)) with a fixed time") }
+        if locationCount > 0 { parts.append("\(locationCount.formatted()) with an approximate location") }
+        return parts.isEmpty ? "No changes" : parts.joined(separator: ", ")
+    }
+}
+
+/// What undoing or redoing a run may touch.
+enum TravelUndoPlanner {
+    struct Plan: Equatable, Sendable {
+        var setDates: [String: Date] = [:]
+        /// Asset id to the location to set (nil: clear).
+        var setLocations: [String: TravelApproxLocation?] = [:]
+        var albumAssets: [String] = []
+        var missing = 0
+        var changedSince = 0
+
+        var count: Int { Set(setDates.keys).union(setLocations.keys).count }
+    }
+
+    /// Undo: dates back to before, locations this run added cleared, its album additions taken out.
+    static func undoPlan(_ run: TravelRun, current: [String: MetadataAssetState]) -> Plan {
+        var plan = Plan()
+        for item in run.items {
+            guard let state = current[item.assetID] else { plan.missing += 1; continue }
+            var touched = false, skipped = false
+            if let applied = item.appliedDate, let previous = item.previousDate {
+                if let date = state.creationDate, abs(date.timeIntervalSince(applied)) <= MetadataUndoPlanner.dateTolerance {
+                    plan.setDates[item.assetID] = previous; touched = true
+                } else { skipped = true }
+            }
+            if item.addedLocation {
+                if sameLocation(state, item) {
+                    plan.setLocations[item.assetID] = .some(nil); touched = true
+                } else if state.latitude != nil { skipped = true }
+            }
+            if item.addedToAlbum { plan.albumAssets.append(item.assetID) }
+            if skipped && !touched { plan.changedSince += 1 }
+        }
+        return plan
+    }
+
+    /// Redo: the same change again, only where the photo still holds what it had before the change.
+    static func redoPlan(_ run: TravelRun, current: [String: MetadataAssetState]) -> Plan {
+        var plan = Plan()
+        for item in run.items {
+            guard let state = current[item.assetID] else { plan.missing += 1; continue }
+            var touched = false, skipped = false
+            if let applied = item.appliedDate, let previous = item.previousDate {
+                if let date = state.creationDate, abs(date.timeIntervalSince(previous)) <= MetadataUndoPlanner.dateTolerance {
+                    plan.setDates[item.assetID] = applied; touched = true
+                } else { skipped = true }
+            }
+            if item.addedLocation, let lat = item.latitude, let lon = item.longitude {
+                if state.latitude == nil {
+                    plan.setLocations[item.assetID] = TravelApproxLocation(latitude: lat, longitude: lon,
+                                                                           radiusMetres: item.radiusMetres ?? 0,
+                                                                           method: .nearest, timeGap: 0)
+                    touched = true
+                } else if !sameLocation(state, item) { skipped = true }
+            }
+            if item.addedToAlbum { plan.albumAssets.append(item.assetID) }
+            if skipped && !touched { plan.changedSince += 1 }
+        }
+        return plan
+    }
+
+    private static func sameLocation(_ state: MetadataAssetState, _ item: TravelItemRecord) -> Bool {
+        guard let a = state.latitude, let b = state.longitude, let lat = item.latitude, let lon = item.longitude else { return false }
+        return abs(a - lat) <= MetadataUndoPlanner.coordinateTolerance && abs(b - lon) <= MetadataUndoPlanner.coordinateTolerance
+    }
+
+    static func outcome(undo: Bool, restored: Int, plan: Plan) -> String {
+        var text = undo ? (restored == 0 ? "Nothing needed undoing." : "Undid the change on \(TravelFixPlanner.photos(restored)).")
+            : (restored == 0 ? "Nothing needed redoing." : "Applied the change again to \(TravelFixPlanner.photos(restored)).")
+        var reasons: [String] = []
+        if plan.missing > 0 { reasons.append("\(plan.missing) no longer in Photos") }
+        if plan.changedSince > 0 { reasons.append("\(plan.changedSince) changed since") }
+        if !reasons.isEmpty { text += " Left as they are: " + reasons.joined(separator: ", ") + "." }
+        return text
+    }
+}
+
+/// Progress of the whole-library location pass, year by year (so it can stop and continue later).
+struct TravelLibraryProgress: Codable, Equatable, Sendable {
+    /// Years whose changes were written, with the run that wrote them.
+    var writtenYears: [Int: String] = [:]
+    /// Years checked and found to have nothing to change.
+    var emptyYears: Set<Int> = []
+
+    func isDone(_ year: Int) -> Bool { writtenYears[year] != nil || emptyYears.contains(year) }
+}
+
+/// The runs, newest first, plus the library pass progress, as JSON in Application Support/TravelTimes.
+final class TravelChangeStore: @unchecked Sendable {
+    static let shared: TravelChangeStore = {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return TravelChangeStore(directory: support.appendingPathComponent("TravelTimes", isDirectory: true))
+    }()
+
+    let directory: URL
+    private let lock = NSLock()
+    private var cachedApproximate: Set<String>?
+
+    init(directory: URL) {
+        self.directory = directory
+    }
+
+    private var runsURL: URL { directory.appendingPathComponent("runs.json") }
+    private var progressURL: URL { directory.appendingPathComponent("library-progress.json") }
+
+    func runs() -> [TravelRun] {
+        lock.lock()
+        defer { lock.unlock() }
+        return loadRuns()
+    }
+
+    /// Adds or replaces a run (written before Photos is changed, then updated, so an interrupted run can
+    /// still be undone).
+    func save(_ run: TravelRun) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let loaded = loadRunsForWriting() else { return }
+        var all = loaded.filter { $0.id != run.id }
+        all.append(run)
+        all.sort { $0.appliedAt > $1.appliedAt }
+        write(all, to: runsURL)
+        cachedApproximate = nil
+    }
+
+    func setState(_ id: String, _ state: TravelRun.State, at date: Date = Date()) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard var all = loadRunsForWriting() else { return }
+        guard let index = all.firstIndex(where: { $0.id == id }) else { return }
+        all[index].state = state
+        all[index].changedAt = date
+        write(all, to: runsURL)
+        cachedApproximate = nil
+    }
+
+    /// Photos that hold an approximate location added by a run that is not undone.
+    func approximateLocationIDs() -> Set<String> {
+        lock.lock()
+        defer { lock.unlock() }
+        if let cachedApproximate { return cachedApproximate }
+        let ids = Set(loadRuns().filter { $0.state == .applied }.flatMap { $0.items.filter(\.addedLocation).map(\.assetID) })
+        cachedApproximate = ids
+        return ids
+    }
+
+    func progress() -> TravelLibraryProgress {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let data = try? Data(contentsOf: progressURL),
+              let progress = try? JSONDecoder().decode(TravelLibraryProgress.self, from: data) else { return TravelLibraryProgress() }
+        return progress
+    }
+
+    func saveProgress(_ progress: TravelLibraryProgress) {
+        lock.lock()
+        defer { lock.unlock() }
+        write(progress, to: progressURL)
+    }
+
+    private func loadRuns() -> [TravelRun] {
+        loadRunsForWriting() ?? []
+    }
+
+    /// nil when the file exists but cannot be read: it is then never overwritten (its undo data stays).
+    private func loadRunsForWriting() -> [TravelRun]? {
+        guard let data = try? Data(contentsOf: runsURL) else { return [] }
+        return try? JSONDecoder().decode([TravelRun].self, from: data)
+    }
+
+    private func write<T: Encodable>(_ value: T, to url: URL) {
+        guard let data = try? JSONEncoder().encode(value) else { return }
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try? data.write(to: url, options: .atomic)
+    }
+}

@@ -85,7 +85,7 @@ struct EditorSlider: View {
                 Text(title)
                 Spacer()
                 Text(format(value))
-                    .monospacedDigit()
+                    .monospaced()
                     .foregroundStyle(.secondary)
             }
             Slider(value: Binding(get: { min(range.upperBound, max(range.lowerBound, value)) }, set: { newValue in
@@ -116,7 +116,7 @@ struct EditorNudgeRow: View {
             HStack {
                 Text(title)
                 Spacer()
-                Text(value).monospacedDigit().foregroundStyle(.secondary)
+                Text(value).monospaced().foregroundStyle(.secondary)
             }
             HStack(spacing: Spacing.s) {
                 nudgeButton("−1 s", "\(title) back one second", -EditorTime(seconds: 1))
@@ -202,7 +202,7 @@ struct EditorClipInspector: View {
     private var rate: EditorFrameRate { model.project.settings.frameRate }
 
     private var trimSection: some View {
-        Section("Precise Trim") {
+        Section(header: Text("Precise Trim").sectionLabel()) {
             if connected == nil {
                 EditorNudgeRow(title: "Start", value: EditorTimeText.timecode(model.layout.start(of: id) ?? .zero, rate: rate), frame: model.frame) { delta in
                     model.nudgeTrim(id, start: true, by: delta)
@@ -253,7 +253,7 @@ struct EditorClipInspector: View {
                 Button("Freeze Frame at Playhead") { model.freezeFrame() }
             }
         } header: {
-            Text("Speed")
+            Text("Speed").sectionLabel()
         } footer: {
             Text("0.1× to 10×. Sound keeps its pitch. Playing backwards uses a copy made in this app (picture only; the sound is muted). Very slow speeds repeat frames; there is no frame blending.")
         }
@@ -341,7 +341,7 @@ struct EditorSoundSection: View {
                 Button("Add Volume Keyframe at Playhead") { model.setVolumeKeyframe(id) }
                 ForEach(Array(audio.keyframes.enumerated()), id: \.offset) { index, key in
                     HStack {
-                        Text(EditorTimeText.timecode(key.time, rate: model.project.settings.frameRate)).monospacedDigit()
+                        Text(EditorTimeText.timecode(key.time, rate: model.project.settings.frameRate)).monospaced()
                         Slider(value: Binding(get: { key.gain }, set: { gain in
                             model.edit("Volume Keyframe") { apply(&$0) { if index < $0.keyframes.count { $0.keyframes[index].gain = gain } } }
                         }), in: 0...1)
@@ -361,7 +361,7 @@ struct EditorSoundSection: View {
                 }
             }
         } header: {
-            Text("Sound")
+            Text("Sound").sectionLabel()
         } footer: {
             Text("Volume goes up to the level the sound was recorded at (100 %); it cannot be raised further here.")
         }
@@ -458,7 +458,7 @@ struct EditorPictureSection: View {
                 apply(&project) { $0.transform.crop.height = max(0.05, 1 - value - $0.transform.crop.y); $0.transform.crop = $0.transform.crop.clamped }
             }
         } header: {
-            Text("Crop and Rotate")
+            Text("Crop and Rotate").sectionLabel()
         }
         Section {
             if t.keyframes.isEmpty {
@@ -501,7 +501,7 @@ struct EditorPictureSection: View {
                 Button("Reset Picture") { model.edit("Reset Picture") { apply(&$0) { $0.transform = EditorTransform() } } }
             }
         } header: {
-            Text("Position, Scale, Rotation")
+            Text("Position, Scale, Rotation").sectionLabel()
         }
         if clip.kind == .video {
             Section {
@@ -518,7 +518,7 @@ struct EditorPictureSection: View {
                     Button("Analyze and Stabilize") { model.stabilize(id) }
                 }
             } header: {
-                Text("Stabilization")
+                Text("Stabilization").sectionLabel()
             } footer: {
                 Text("Measured on this device with Apple's Vision framework. It removes sideways and up-down shake only: rotation and rolling-shutter wobble stay, and the picture is enlarged a little to hide the edges.")
             }
@@ -585,7 +585,7 @@ struct EditorColorSection: View {
             EditorSlider(model: model, title: "Tint", value: color.tint, range: -1...1, format: signed) { p, v in apply(&p) { $0.tint = v } }
         } header: {
             // Not "Color" again: the sheet itself is called Color.
-            Text("Light and Color")
+            Text("Light and Color").sectionLabel()
         }
         Section {
             let names = ["Blacks", "Shadows", "Midtones", "Highlights", "Whites"]
@@ -595,7 +595,7 @@ struct EditorColorSection: View {
                 }
             }
         } header: {
-            Text("Curve")
+            Text("Curve").sectionLabel()
         } footer: {
             Text("Output level at five points from black to white.")
         }
@@ -652,7 +652,7 @@ struct EditorCompositingSection: View {
                 model.edit("Move to Lane") { $0.moveConnected(item.id, to: $0.range(ofConnected: item, in: $0.layout).start, lane: lane) }
             }), in: 1...4)
         } header: {
-            Text("Compositing")
+            Text("Compositing").sectionLabel()
         }
         if item.clip.kind == .video || item.clip.kind == .photo {
             Section {
@@ -743,7 +743,7 @@ struct EditorTitleSections: View {
                 ForEach(EditorTitleStyle.allCases, id: \.self) { Text($0.label).tag($0) }
             }
         } header: {
-            Text("Title")
+            Text("Title").sectionLabel()
         }
         Section {
             Picker("Font", selection: Binding(get: { title.font }, set: { font in set("Font") { $0.font = font } })) {
@@ -759,7 +759,7 @@ struct EditorTitleSections: View {
             }
             Toggle("Keep in Title-Safe Area", isOn: Binding(get: { title.keepInSafeArea }, set: { on in set("Safe Area") { $0.keepInSafeArea = on } }))
         } header: {
-            Text("Text Style")
+            Text("Text Style").sectionLabel()
         }
         if title.style != .credits {
             Section {
@@ -773,7 +773,7 @@ struct EditorTitleSections: View {
                     apply(&p) { $0.animationDuration = EditorTime(seconds: v) }
                 }
             } header: {
-                Text("Animation")
+                Text("Animation").sectionLabel()
             } footer: {
                 Text("With Reduce Motion on, choose Fade or None.")
             }
@@ -807,7 +807,7 @@ struct EditorTransitionSection: View {
                 }
             }
         } header: {
-            Text("Transition")
+            Text("Transition").sectionLabel()
         } footer: {
             Text("A transition overlaps the two clips, so the edit gets shorter by its length. It is at most half as long as either clip.")
         }
@@ -836,7 +836,7 @@ struct EditorMarkerSection: View {
             Button("Move to Playhead") { model.edit("Move Marker", rebuildAfter: false) { $0.moveMarker(marker.id, to: model.playhead) } }
             Button("Delete Marker", role: .destructive) { model.deleteSelection() }
         } header: {
-            Text("Marker at \(EditorTimeText.timecode(model.project.time(of: marker.anchor), rate: model.project.settings.frameRate))")
+            Text("Marker at \(EditorTimeText.timecode(model.project.time(of: marker.anchor), rate: model.project.settings.frameRate))").sectionLabel()
         }
     }
 }
@@ -863,7 +863,7 @@ struct EditorCaptionSection: View {
             }
             Button("Delete Caption", role: .destructive) { model.deleteSelection() }
         } header: {
-            Text("Caption")
+            Text("Caption").sectionLabel()
         }
     }
 }
@@ -917,7 +917,7 @@ struct EditorProjectInspector: View {
                 }
                 Toggle("Smoother Playback Copies", isOn: Binding(get: { settings.useProxies }, set: { model.setUseProxies($0) }))
             } header: {
-                Text("Project")
+                Text("Project").sectionLabel()
             } footer: {
                 Text(settings.dynamicRange == .hdr
                      ? "HDR keeps the brightness range of HDR footage (HLG, 10-bit HEVC) when you export. The preview of footage played from a playback copy is SDR. Not checked on every device yet."
@@ -929,7 +929,7 @@ struct EditorProjectInspector: View {
                 }
                 Button("Normalize Loudness of All Clips") { model.normalizeLoudness() }
             } header: {
-                Text("Sound")
+                Text("Sound").sectionLabel()
             } footer: {
                 Text("Loudness is measured on this device (BS.1770, mono mix) and estimated, not certified.")
             }
@@ -957,12 +957,12 @@ struct EditorProjectInspector: View {
                     } label: {
                         VStack(alignment: .leading) {
                             Text(entry.caption.text).foregroundStyle(.primary)
-                            Text(EditorTimeText.timecode(entry.range.start, rate: settings.frameRate)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            Text(EditorTimeText.timecode(entry.range.start, rate: settings.frameRate)).font(.caption.monospaced()).foregroundStyle(.secondary)
                         }
                     }
                 }
             } header: {
-                Text("Captions")
+                Text("Captions").sectionLabel()
             } footer: {
                 Text("Speech is recognized on this device only (on-device recognition is required; nothing is sent to a server). Check the words: names and quiet speech can be wrong.")
             }
@@ -977,7 +977,7 @@ struct EditorProjectInspector: View {
             }
         }
         if shows(.markers) {
-            Section("Markers") {
+            Section(header: Text("Markers").sectionLabel()) {
                 if model.project.markers.isEmpty {
                     Text("No markers. Press M or tap Add Marker to mark the playhead.").foregroundStyle(.secondary)
                 }
@@ -1017,7 +1017,7 @@ struct EditorProjectInspector: View {
                     .accessibilityHint("Restore Version. Undo goes back.")
                 }
             } header: {
-                Text("Versions")
+                Text("Versions").sectionLabel()
             } footer: {
                 Text("Every change is saved as you go. A version is a copy of the whole edit you can go back to.")
             }

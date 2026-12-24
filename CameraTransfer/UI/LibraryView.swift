@@ -325,6 +325,17 @@ struct LibraryView: View {
                         }
                         .buttonStyle(.plain)
                     }
+                    if let app {
+                        NavigationLink {
+                            TripsView(app: app)
+                        } label: {
+                            NavigationRowLabel(title: TripWording.title, subtitle: TripWording.entrySubtitle, symbol: "calendar")
+                                .padding(.horizontal, Spacing.l)
+                                .padding(.vertical, Spacing.s)
+                                .background(Color.dsSurface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                    }
                     rawCatchUpRow
                     if let app {
                         LearnEntryRow { app.selectedTab = .learn }
@@ -498,12 +509,12 @@ struct LibraryView: View {
                     } label: {
                         HStack(spacing: Spacing.xs) {
                             Text(camera.shortName)
-                            Text("\(count)").foregroundStyle(isOn ? Color.white.opacity(0.8) : Color.secondary)
+                            Text("\(count)").foregroundStyle(isOn ? Color.dsOnAccent.opacity(0.8) : Color.secondary)
                         }
-                        .font(.subheadline.weight(isOn ? .semibold : .regular).monospacedDigit())
+                        .font(.subheadline.weight(isOn ? .semibold : .regular).monospaced())
                         .padding(.horizontal, Spacing.m)
                         .frame(minHeight: HitTarget.minimum)
-                        .foregroundStyle(isOn ? Color.white : Color.primary)
+                        .foregroundStyle(isOn ? Color.dsOnAccent : Color.primary)
                         .background(isOn ? Color.accentColor : Color.dsFill, in: Capsule())
                     }
                     .buttonStyle(.plain)
@@ -525,7 +536,7 @@ struct LibraryView: View {
                                          cameraBytes: model.cameraBytes, totalBytes: model.snapshot.totalBytes))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-                .monospacedDigit()
+                .monospaced()
                 .fixedSize(horizontal: false, vertical: true)
             if !model.onlyHereFiles.isEmpty && !model.isSelecting {
                 Button(LibraryWording.addOnlyHereTitle(model.onlyHereFiles.count, canCheck: model.snapshot.canCheckPhotos)) {

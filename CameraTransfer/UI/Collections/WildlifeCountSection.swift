@@ -16,7 +16,7 @@ struct WildlifeCountSection: View {
                     Spacer()
                     Text(WildlifeCount.label(count))
                         .foregroundStyle(.secondary)
-                        .monospacedDigit()
+                        .monospaced()
                 }
             } onIncrement: {
                 set(WildlifeCount.increased(count))

@@ -147,7 +147,7 @@ struct StoryEditorWorkspace: View {
         ToolbarItem(placement: .principal) {
             VStack(spacing: 0) {
                 Text("Story Edit").font(.headline)
-                Text(subtitle).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                Text(subtitle).font(.caption).foregroundStyle(.secondary).monospaced()
             }
             .accessibilityElement(children: .combine)
         }
@@ -155,7 +155,7 @@ struct StoryEditorWorkspace: View {
             Button { showVersions = true } label: {
                 Label("Version \(model.current?.id ?? 1)", systemImage: "clock")
                     .labelStyle(.titleAndIcon)
-                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .font(.subheadline.weight(.semibold).monospaced())
             }
             .accessibilityHint("Shows every version of this story")
             Button(action: onClose) {
@@ -232,7 +232,7 @@ struct StoryEditorWorkspace: View {
         .keyboardShortcut(.space, modifiers: [])
         .accessibilityLabel(model.isPlaying ? "Pause" : "Play")
         Text("\(StoryText.clock(model.currentTime)) / \(StoryText.clock(model.composition?.duration ?? 0))")
-            .font(.headline.monospacedDigit())
+            .font(.headline.monospaced())
             .lineLimit(1)
             .minimumScaleFactor(0.7)
     }
@@ -340,7 +340,7 @@ struct StoryMomentsList: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Removed: " + label(removed.item)).foregroundStyle(.secondary).lineLimit(2)
                                 Text("\(model.clipLabel(removed.item.videoID)) \u{00B7} \(StoryText.clock(removed.item.range.start)) \u{2013} \(StoryText.clock(removed.item.range.end))")
-                                    .font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                                    .font(.footnote.monospaced()).foregroundStyle(.secondary)
                             }
                             Spacer()
                             Button("Restore") { model.edit(.restore(id: removed.id)) }
@@ -382,7 +382,7 @@ struct StoryMomentsList: View {
         let playing = item.candidateID == model.currentItemID
         VStack(alignment: .leading, spacing: Spacing.s) {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
-                Text("\(index + 1)").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary).frame(minWidth: 20)
+                Text("\(index + 1)").font(.subheadline.monospaced()).foregroundStyle(.secondary).frame(minWidth: 20)
                 Image(systemName: item.kind == .speech ? "text.bubble" : "film")
                     .foregroundStyle(.secondary)
                     .accessibilityLabel(item.kind == .speech ? "Speech" : "No speech")
@@ -393,7 +393,7 @@ struct StoryMomentsList: View {
                     Text("\(model.clipLabel(item.videoID)) \u{00B7} \(StoryText.clock(item.range.start)) \u{2013} \(StoryText.clock(item.range.end))"
                          + (selected ? " \u{00B7} \(StoryText.length(item.duration))" : "")
                          + (item.kind == .action ? " \u{00B7} no speech" : ""))
-                        .font(.footnote.monospacedDigit())
+                        .font(.footnote.monospaced())
                         .foregroundStyle(.secondary)
                 }
             }
@@ -443,7 +443,7 @@ struct StoryListControls: View {
         HStack(spacing: Spacing.s) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).font(.caption).foregroundStyle(.secondary)
-                Text(StoryText.clock(value)).font(.headline.monospacedDigit())
+                Text(StoryText.clock(value)).font(.headline.monospaced())
             }
             Spacer(minLength: 0)
             small("\u{2212}", label: "\(title) 1 second earlier") { model.nudge(start: start, by: -1) }
@@ -644,7 +644,7 @@ struct StoryRefineSheet: View {
                         .lineLimit(1...5)
                         .focused($typing)
                 } header: {
-                    Text("Or Say What to Change")
+                    Text("Or Say What to Change").sectionLabel()
                 } footer: {
                     VStack(alignment: .leading, spacing: Spacing.s) {
                         ForEach(messages, id: \.self) { message in
@@ -774,7 +774,7 @@ struct StoryVersionsSheet: View {
                 Text("Version \(version.id)").font(.headline)
                 Text(version.description).font(.subheadline).foregroundStyle(.secondary)
                 Text("\(StoryText.clock(version.plan.duration)) \u{00B7} \(version.plan.items.count) moments \u{00B7} \(version.created.formatted(date: .omitted, time: .shortened))")
-                    .font(.caption.monospacedDigit())
+                    .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
             }
             Spacer()
@@ -807,7 +807,7 @@ struct StoryClipsSheet: View {
                 Section {
                     ForEach(model.storyVideos) { video in row(video) }
                 } header: {
-                    Text("Clips \u{00B7} \(model.storyVideos.count - excluded.count) of \(model.storyVideos.count) used")
+                    Text("Clips \u{00B7} \(model.storyVideos.count - excluded.count) of \(model.storyVideos.count) used").sectionLabel()
                 } footer: {
                     VStack(alignment: .leading, spacing: Spacing.s) {
                         ForEach(messages, id: \.self) { Text($0).foregroundStyle(StoryStyle.needsYou) }
@@ -911,7 +911,7 @@ struct StorySaveSheet: View {
 
     private var options: some View {
         Form {
-            Section("Resolution") {
+            Section(header: Text("Resolution").sectionLabel()) {
                 ForEach(model.saveOptions) { option in
                     let fits = StorySaveEstimate.fits(option.bytes, free: free)
                     Button {
@@ -966,7 +966,7 @@ struct StorySaveSheet: View {
                 Spacer()
                 if let left = StorySaveEstimate.remaining(fraction: fraction, elapsed: Date().timeIntervalSince(started)) { Text(left) }
             }
-            .font(.footnote.monospacedDigit())
+            .font(.footnote.monospaced())
             .foregroundStyle(.secondary)
             Text("You can keep editing or leave this screen. Cancel discards the unfinished file; your edit and versions stay.")
                 .font(.footnote)

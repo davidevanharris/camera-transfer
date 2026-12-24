@@ -58,6 +58,7 @@ struct LivePhotoKeyPhotoSheet: View {
                             .frame(maxWidth: .infinity, minHeight: 44)
                         }
                         .buttonStyle(.borderedProminent)
+                        .foregroundStyle(Color.dsOnAccent)
                         .disabled(busy)
                         if let failure {
                             Text(failure).font(.footnote).foregroundStyle(.red)

@@ -19,6 +19,12 @@ struct PhotoSafetyView: View {
         ("mappin.and.ellipse",
          "Add locations to imported photos in Photos",
          "Match Locations adds a location to photos of one import that have none, in Photos. This is a change to the photo\u{2019}s details, not to the image file. The button shows how many photos change, and Undo appears right after and removes only the locations it added. Later, that import\u{2019}s entry in History offers Undo This Change: it asks first, shows the count, and removes only a location that change added, and only if the photo still has it."),
+        // - Fix Times and Add Locations: TravelTimesView -> TravelPhotoLibrary.apply (PHAssetChangeRequest creationDate and
+        //   location, only photos without a location, only cameras with a confirmed clock), after a preview that names
+        //   the count; TravelChangeStore keeps the originals, so Undo This Change / Apply Again touch only what is unchanged.
+        ("clock.badge.checkmark",
+         "Fix times and add approximate locations in Photos",
+         "Fix Times and Add Locations sets the date of photos from cameras whose clock zone you confirmed, and adds an approximate location to photos that have none, from photos taken with this \(DeviceWords.word) at about the same time. This is a change to the photo\u{2019}s details, not to the image file. A preview shows the count first; Undo appears right after, and Past Changes offers Undo This Change later, which puts back only what that change did."),
         ("rectangle.stack.badge.minus",
          "Take photos out of albums",
          "Undo after adding photos to an album takes out only the photos that were just added. While Cull imports, it takes photos you no longer reject out of its \u{201C}\(CullPhotosLibrary.rejectsAlbumTitle)\u{201D} album. Photos taken out of an album stay in your library.")
@@ -44,7 +50,7 @@ struct PhotoSafetyView: View {
                           title: "Use the internet",
                           detail: "It talks only to your cameras, on their own Wi-Fi or over Bluetooth. iCloud Photos, if you use it, syncs what's in Photos; that's Apple, not this app.")
             } header: {
-                Text("Never")
+                Text("Never").sectionLabel()
             }
 
             Section {
@@ -93,7 +99,7 @@ struct PhotoSafetyView: View {
                     SafetyRow(symbol: row.symbol, title: row.title, detail: row.detail)
                 }
             } header: {
-                Text("Only when you confirm")
+                Text("Only when you confirm").sectionLabel()
             }
 
             Section {
@@ -115,7 +121,7 @@ struct PhotoSafetyView: View {
                           title: LearnWording.safetyTitle,
                           detail: LearnWording.safetyDetail)
             } header: {
-                Text("Only if you turned it on")
+                Text("Only if you turned it on").sectionLabel()
             } footer: {
                 Text("With the standard \u{201C}Add to Photos only\u{201D} access, iOS lets this app add photos but not see or change any.")
             }

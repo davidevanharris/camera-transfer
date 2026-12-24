@@ -425,7 +425,7 @@ struct WildlifeLogView: View {
     private var datesSheet: some View {
         NavigationStack {
             Form {
-                Section("Dates") {
+                Section(header: Text("Dates").sectionLabel()) {
                     ForEach(BestPhotosRange.Preset.allCases.filter { $0 != .lastTrip }) { preset in
                         Button(preset.label) {
                             if let range = BestPhotosRange.preset(preset, now: Date()) { setRange(range) }
@@ -433,7 +433,7 @@ struct WildlifeLogView: View {
                         }
                     }
                 }
-                Section("Your Own Dates") {
+                Section(header: Text("Your Own Dates").sectionLabel()) {
                     DatePicker("From", selection: $customStart, in: ...Date(), displayedComponents: .date)
                     DatePicker("To", selection: $customEnd, in: ...Date(), displayedComponents: .date)
                     Button("Use These Dates") {
@@ -482,7 +482,7 @@ struct WildlifeLogView: View {
     private func summarySection(_ entries: [WildlifeEntry]) -> some View {
         let summary = WildlifeLog.speciesSummary(entries, notes: model.notes)
         if !summary.named.isEmpty || !summary.estimated.isEmpty {
-            Section("Species Seen") {
+            Section(header: Text("Species Seen").sectionLabel()) {
                 if !summary.named.isEmpty {
                     summaryRow("Named by you", WildlifeLog.summaryLine(summary.named))
                         .accessibilityIdentifier("wildlife.speciesNamed")
@@ -543,7 +543,7 @@ struct WildlifeEntryView: View {
                     }
                     Text(entry.counts).foregroundStyle(.secondary)
                 }
-                Section("Bursts") {
+                Section(header: Text("Bursts").sectionLabel()) {
                     ScrollView(.horizontal) {
                         HStack(spacing: Spacing.s) {
                             ForEach(entry.bursts) { burst in
@@ -573,7 +573,7 @@ struct WildlifeEntryView: View {
                     speciesSection
                 }
                 WildlifeCountSection(model: model, entry: entry)
-                Section("Notes") {
+                Section(header: Text("Notes").sectionLabel()) {
                     TextField("Notes", text: $notes, axis: .vertical)
                         .lineLimit(2...6)
                 }
@@ -622,7 +622,7 @@ struct WildlifeEntryView: View {
                 Button("Clear Name") { speciesName = "" }
             }
         } header: {
-            Text("Species")
+            Text("Species").sectionLabel()
         } footer: {
             Text(choices(isEmpty: WildlifeLog.choices(entry, note: model.notes[entry.id]).isEmpty))
         }

@@ -33,14 +33,14 @@ struct TakeOffBanner: View {
             Text("Go There").frame(minHeight: HitTarget.minimum)
         }
         .buttonStyle(.bordered)
-        .buttonBorderShape(.capsule)
+        .buttonBorderShape(.roundedRectangle(radius: Radius.button))
         .accessibilityHint("Shows frame \(index + 1)")
         if let keep = TakeOffWording.keepButton(index: index, count: count) {
             Button(action: onKeepAround) {
                 Text(keep).frame(minHeight: HitTarget.minimum)
             }
             .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
+            .buttonBorderShape(.roundedRectangle(radius: Radius.button))
             .accessibilityHint("Marks those frames as kept. Other frames are not changed. You can undo it.")
         }
     }

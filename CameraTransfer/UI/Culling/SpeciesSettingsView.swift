@@ -29,7 +29,7 @@ struct SpeciesSettingsView: View {
             } footer: {
                 Text("After a burst of an animal or a plant is analyzed, its best one or two photos are identified and the result is shared by the whole burst. The Wildlife Log and Cull show the species. \(SpeciesSettings.footnote) Nothing leaves this device.")
             }
-            Section("Model") {
+            Section(header: Text("Model").sectionLabel()) {
                 NavigationLink("License and Credit") { SpeciesLicenceView() }
             }
             if diagnostics {
@@ -38,11 +38,11 @@ struct SpeciesSettingsView: View {
                         .disabled(running || !modelPresent)
                     if let benchmark {
                         ForEach(Array(benchmark.lines.enumerated()), id: \.offset) { entry in
-                            Text(entry.element).font(.footnote.monospacedDigit())
+                            Text(entry.element).font(.footnote.monospaced())
                         }
                     }
                 } header: {
-                    Text("Benchmark")
+                    Text("Benchmark").sectionLabel()
                 } footer: {
                     Text("Times 20 generated images with the species model on this device: load time, compute units, median and 95th percentile, memory and heat. No photo is read; nothing is stored.")
                 }
@@ -77,9 +77,9 @@ struct SpeciesLicenceView: View {
                 Text("BioCLIP 2 (Gu et al., 2025), Imageomics Institute. MIT licence. Names and the taxonomy used to match them come from TreeOfLife-200M (CC0 1.0), whose common names were taken from the GBIF Backbone Taxonomy (CC BY 4.0).")
                     .fixedSize(horizontal: false, vertical: true)
             } header: {
-                Text("Credit")
+                Text("Credit").sectionLabel()
             }
-            Section("MIT licence") {
+            Section(header: Text("MIT licence").sectionLabel()) {
                 Text(licence).font(.footnote).textSelection(.enabled)
             }
         }

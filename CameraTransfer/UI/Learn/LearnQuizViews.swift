@@ -62,8 +62,8 @@ struct LearnOptionButton: View {
                 Spacer(minLength: Spacing.s)
                 if let rank {
                     Text("\(rank)")
-                        .font(.subheadline.weight(.bold).monospacedDigit())
-                        .foregroundStyle(.white)
+                        .font(.subheadline.weight(.bold).monospaced())
+                        .foregroundStyle(Color.dsOnAccent)
                         .padding(Spacing.xs)
                         .frame(minWidth: 28, minHeight: 28)
                         .background(Color.accentColor, in: Capsule())
@@ -152,7 +152,7 @@ private struct LearnQuizProgress: View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             ProgressView(value: Double(index + 1), total: Double(max(total, 1)))
             Text(LearnQuizWording.progress(index, total))
-                .font(.footnote.monospacedDigit())
+                .font(.footnote.monospaced())
                 .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .ignore)

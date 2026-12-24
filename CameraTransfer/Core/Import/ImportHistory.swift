@@ -61,6 +61,9 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
     var countedFiles: Int?
     var countedPairs: Int?
     var countedVideos: Int?
+    /// Items in Photos per capture day ("2026-12-20", the camera's clock read in UTC), for Trips. Written
+    /// from the journal with every run; absent in older records and in Wi-Fi sessions.
+    var captureDays: [String: Int]?
 
     static let maxProblems = 300
 
@@ -328,6 +331,7 @@ final class ImportHistoryStore: @unchecked Sendable {
         let totals = state.historyTotals
         var result = recordResolvingRAWChecks(entry, alreadyImported: totals.alreadyImported, notImported: totals.notImported)
         result.alignWithJournal(ImportJournalCounts(state), alreadyImported: totals.alreadyImported)
+        result.captureDays = ImportCaptureDays.counts(state) ?? result.captureDays
         record(result)
         return result
     }
@@ -393,5 +397,24 @@ final class ImportHistoryStore: @unchecked Sendable {
             guard (try? fileManager.moveItem(at: fileURL, to: aside)) != nil else { return }
         }
         try? data.write(to: fileURL, options: .atomic)
+    }
+}
+
+/// Items of an import that are in Photos, counted per capture day (for Trips). Pure.
+enum ImportCaptureDays {
+    /// nil when the journal has no capture times (older records).
+    static func counts(_ state: ImportSessionState) -> [String: Int]? {
+        guard let dates = state.header.unitCaptureDates else { return nil }
+        var result: [String: Int] = [:]
+        for (index, ids) in state.header.units.enumerated() where index < dates.count {
+            guard let date = dates[index] else { continue }
+            switch state.status(of: ids.joined(separator: "+")) {
+            case .done, .rawCheckPending, .inPhotosRAWUnconfirmed:
+                result[TripAlbumNaming.dayKey(date).text, default: 0] += 1
+            default:
+                continue
+            }
+        }
+        return result
     }
 }

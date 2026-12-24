@@ -23,7 +23,7 @@ struct NightAnalysisSettingsSection: View {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(NightAnalysisWording.explanation(device: device))
                 if enabled {
-                    Text(NightAnalysisWording.lastRun(lastRun, now: Date())).monospacedDigit()
+                    Text(NightAnalysisWording.lastRun(lastRun, now: Date())).monospaced()
                 }
             }
             .font(.footnote)
@@ -49,7 +49,7 @@ struct NightAnalysisSettingsSection: View {
                 }
             }
         } header: {
-            Text("Overnight")
+            Text("Overnight").sectionLabel()
         }
         .onChange(of: enabled) { _, _ in
             guard sample == nil else { return }

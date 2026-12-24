@@ -42,7 +42,7 @@ struct ShareFlowView: View {
                     }
                 }
                 if items.contains(where: \.isMedia) {
-                    Section("Shared Albums") {
+                    Section(header: Text("Shared Albums").sectionLabel()) {
                         ForEach(sharedAlbums, id: \.id) { album in
                             choice(.sharedAlbum(id: album.id, title: album.title), title: album.title,
                                    detail: album.count == 1 ? "1 item" : "\(album.count) items", symbol: "rectangle.stack.badge.person.crop")
@@ -69,7 +69,7 @@ struct ShareFlowView: View {
                         .accessibilityHint("Not shared with anyone")
                     }
                 } header: {
-                    Text("Or")
+                    Text("Or").sectionLabel()
                 } footer: {
                     Label(ShareFlowText.sharedAlbumNote, systemImage: "info.circle")
                 }

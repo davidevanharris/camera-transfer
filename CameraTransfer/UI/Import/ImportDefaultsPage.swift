@@ -70,7 +70,7 @@ struct ImportDefaultsPage: View {
                     set: { on in update { ImportOptionsWording.setVideos(on, in: &$0.options) } }))
                     .disabled(ImportOptionsWording.videosFootnote(value.options) != nil)
             } header: {
-                Text("What to Copy")
+                Text("What to Copy").sectionLabel()
             } footer: {
                 if let note = ImportOptionsWording.videosFootnote(value.options) { Text(note) }
             }
@@ -82,7 +82,7 @@ struct ImportDefaultsPage: View {
                     Text("This App\u{2019}s Folder").tag(ImportDestinationKind.appFolder)
                 }
             } header: {
-                Text("Where It Goes")
+                Text("Where It Goes").sectionLabel()
             } footer: {
                 Text("Originals always stay on the card unless you choose to delete them for one import.")
             }
