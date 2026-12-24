@@ -1,8 +1,8 @@
 import Foundation
 import ImageIO
 
-/// Reads the shooting settings Learn needs from a photo's metadata (standard EXIF only: no maker-note
-/// parsing). Capture time, make, model and the basic exposure come from Cull's own reader
+/// Reads the shooting settings Learn needs from a photo's metadata: standard EXIF, plus a few maker-note
+/// settings for OM System and Sony (`LearnMakerNotes`). Capture time, make, model and the basic exposure come from Cull's own reader
 /// (`CullMetadataReader`), so both see a photo the same way. Metadata only, never pixels.
 enum LearnExifReader {
     /// From an image source's properties (`CGImageSourceCopyPropertiesAtIndex`). nil without a camera make
@@ -48,21 +48,42 @@ enum LearnExifReader {
             shot.lens = cleaned.isEmpty ? nil : String(cleaned.prefix(60))
         }
         shot.format = format
+        if let orientation = integer(properties[kCGImagePropertyOrientation]), (1...8).contains(orientation) {
+            shot.vertical = orientation >= 5
+        }
         return shot
     }
 
-    /// Reads a file's header only (ImageIO does not decode pixels for properties).
+    /// Adds the maker-note settings found in `bytes` (the start of the same file).
+    static func addMakerNotes(_ bytes: Data, to shot: inout LearnShot) {
+        shot.maker = LearnMakerNotes.read(bytes, family: shot.camera.family)
+    }
+
+    /// Reads a file's header only (ImageIO does not decode pixels for properties). For OM System and Sony
+    /// photos the first bytes are also read for the maker notes.
     static func shot(fileAt url: URL, ref: LearnPhotoRef?, format: LearnFileFormat) -> LearnShot? {
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithURL(url as CFURL, options),
               CGImageSourceGetCount(source) > 0,
-              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, options) as? [CFString: Any] else { return nil }
-        return shot(from: properties, ref: ref, format: format)
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, options) as? [CFString: Any],
+              var shot = shot(from: properties, ref: ref, format: format) else { return nil }
+        if shot.camera.family == .omSystem || shot.camera.family == .sony,
+           let handle = try? FileHandle(forReadingFrom: url) {
+            defer { try? handle.close() }
+            if let head = try? handle.read(upToCount: LearnMakerNotes.maxBytes) { addMakerNotes(head, to: &shot) }
+        }
+        return shot
     }
 
     /// From the first bytes of a file (a Photos resource read only as far as its metadata). nil when the
     /// bytes hold no camera details yet.
     static func shot(fromData data: Data, ref: LearnPhotoRef?, format: LearnFileFormat) -> LearnShot? {
+        guard var shot = shotFromImageIO(data, ref: ref, format: format) else { return nil }
+        addMakerNotes(data, to: &shot)
+        return shot
+    }
+
+    private static func shotFromImageIO(_ data: Data, ref: LearnPhotoRef?, format: LearnFileFormat) -> LearnShot? {
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
         let source = CGImageSourceCreateIncremental(options)
         CGImageSourceUpdateData(source, data as CFData, false)
