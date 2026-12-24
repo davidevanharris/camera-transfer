@@ -663,6 +663,7 @@ final class ImporterModel {
         // A card that is disconnected gets its start sheet again the next time it is connected.
         startSheetShownFor = startSheetShownFor.filter { id in entries.contains { $0.id == id } }
         if let id = startSheetSourceID, !entries.contains(where: { $0.id == id }) { startSheetSourceID = nil }
+        if let id = autoImportState.pendingSourceID, !entries.contains(where: { $0.id == id }) { autoImportState.pendingSourceID = nil }
         if let previous, !entries.contains(where: { $0.id == previous }), !isImporting {
             // The card or camera went away.
             items = []
@@ -1754,6 +1755,7 @@ final class ImporterModel {
         let destination = ImportDestinationSummary.actual(state.header.options, summary: summary)
         var entry = ImportHistoryEntry(state: state, summary: summary, destination: destination,
                                        suspendedBySystem: summary.stopReason == .systemPaused)
+        entry.cardID = historyCardID(for: state)
         // The checks of what is already imported, made for this card before and during the import.
         if !scanCheckReported {
             var timings = entry.timings ?? ImportTimings()
@@ -1790,6 +1792,7 @@ final class ImporterModel {
                                        remaining: state.remaining(includingFailed: false).count,
                                        cause: .suspended, problems: [])
         entry.stopReason = .appEnded
+        entry.cardID = historyCardID(for: state)
         ImportHistoryStore.shared.record(entry)
         history = ImportHistoryStore.shared.entries()
         ImportLog.shared.append("Found an interrupted import from \(state.header.sourceName): \(entry.remaining) items still to do, \(state.stagedPendingIDs.count) of them already copied off the card")
