@@ -49,6 +49,9 @@ enum SampleScreen: String, CaseIterable {
     /// The Cull full-screen viewer: one photo, and Compare 2 zoomed in (linked zoom).
     case cullFull = "cull-full"
     case cullFullCompare = "cull-full-compare"
+    /// Debug: the camera's own subject and eye boxes read from a synthetic OM SYSTEM file and drawn on a generated
+    /// picture, in two orientations (UI/Debug/CameraSubjectBoxSamples.swift).
+    case cameraSubjectBox = "camera-subject-box"
     case settings
     case privacy
     case diagnostics
@@ -403,7 +406,7 @@ enum SampleData {
         case .library, .rawPairing:
             app.selectedTab = .onDevice
             writeSampleLibrary()
-        case .cull, .cullBest, .cullBestDays:
+        case .cull, .cullBest, .cullBestDays, .cameraSubjectBox:
             app.selectedTab = .cull
         case .cullBursts, .cullReview, .cullInspect, .cullFull, .cullFullCompare:
             app.selectedTab = .cull
@@ -769,6 +772,8 @@ struct SampleScreenHost: View {
                 }
         case .cullFull, .cullFullCompare:
             SampleFullScreenHost(app: app, compare: screen == .cullFullCompare)
+        case .cameraSubjectBox:
+            CameraSubjectBoxSamples.view()
         case .rawPairing:
             NavigationStack {
                 RawPairingView(model: app.rawPairingModel, cameras: app.orderedBrowsers)
