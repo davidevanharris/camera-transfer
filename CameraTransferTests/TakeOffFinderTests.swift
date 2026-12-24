@@ -121,4 +121,58 @@ final class TakeOffFinderTests: XCTestCase {
         XCTAssertEqual(TakeOffWording.keepButton(index: 59, count: 60), "Keep 3 Before")
         XCTAssertEqual(TakeOffWording.keptMessage(frames: 9), "Kept 9 frames around the take-off")
     }
+    // MARK: Edge cases added in review
+
+    func testWordingAtTheEdgesOfTheBurst() {
+        XCTAssertEqual(TakeOffWording.keepButton(index: 0, count: 1), "Keep This Frame")
+        XCTAssertEqual(TakeOffWording.keepButton(index: 0, count: 60), "Keep 5 After")
+        XCTAssertNil(TakeOffWording.keepButton(index: 5, count: 0))
+        XCTAssertEqual(TakeOffWording.keptMessage(frames: 1), "Kept 1 frame at the take-off")
+    }
+
+    func testKeepRangeRejectsBadInput() {
+        XCTAssertNil(TakeOffFinder.keepRange(around: 0, count: 0))
+        XCTAssertNil(TakeOffFinder.keepRange(around: -1, count: 10))
+        XCTAssertEqual(TakeOffFinder.keepRange(around: 0, count: 1), 0...0)
+    }
+
+    func testTimesGoingBackwardsGiveNoAnswer() {
+        var input = frames(perchedThenLeaving())
+        input[30].time = 0
+        XCTAssertNil(TakeOffFinder.find(frames: input))
+    }
+
+    func testSameSecondTimesGiveNoAnswer() {
+        // Files without sub-second times: every gap is 0, so the burst speed is unknown.
+        XCTAssertNil(TakeOffFinder.find(frames: frames(perchedThenLeaving(), gap: 0)))
+    }
+
+    func testAFewMissingBoxesWhilePerchedStillFindTheTakeOff() throws {
+        var boxes = perchedThenLeaving()
+        boxes[5] = nil
+        boxes[6] = nil
+        let result = try XCTUnwrap(TakeOffFinder.find(frames: frames(boxes)))
+        XCTAssertEqual(result.index, 23)
+        XCTAssertGreaterThanOrEqual(result.confidence, 0.5)
+    }
+
+    func testMismatchedItemsAndAnalysesGiveNoAnswer() {
+        XCTAssertNil(TakeOffFinder.find(items: [nil, nil], analyses: [nil]))
+    }
+
+    func testMemoRunsTheFinderOnlyWhenTheBurstOrItsAnalysesChange() {
+        let memo = TakeOffFinderMemo()
+        let ids = (0..<3).map { CullContentID(rawValue: "F|T\($0)") }
+        let answer = TakeOffFinder.Result(index: 1, confidence: 0.8)
+        let key = TakeOffFinderMemo.Key(frames: ids, analysed: 2)
+        XCTAssertEqual(memo.result(for: key) { answer }, answer)
+        XCTAssertEqual(memo.result(for: key) { nil }, answer)          // held: not run again
+        XCTAssertEqual(memo.computeCount, 1)
+        XCTAssertNil(memo.result(for: TakeOffFinderMemo.Key(frames: ids, analysed: 3)) { nil })
+        XCTAssertEqual(memo.computeCount, 2)
+        XCTAssertNil(memo.result(for: TakeOffFinderMemo.Key(frames: ids, analysed: 3)) { answer })  // a held nil too
+        XCTAssertEqual(memo.computeCount, 2)
+        XCTAssertEqual(memo.result(for: TakeOffFinderMemo.Key(frames: Array(ids.prefix(2)), analysed: 3)) { answer }, answer)
+        XCTAssertEqual(memo.computeCount, 3)
+    }
 }

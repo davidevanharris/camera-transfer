@@ -158,6 +158,30 @@ enum TakeOffFinder {
     }
 }
 
+/// Holds the finder's last answer for one burst so a view can ask on every render without running it again.
+/// The answer is worked out again only when the burst's frames or the number of analysed frames change.
+/// A reference type so a SwiftUI view can keep it in `@State` and update it during `body` without a state change.
+final class TakeOffFinderMemo {
+    struct Key: Equatable {
+        let frames: [CullContentID]
+        let analysed: Int
+    }
+
+    private var key: Key?
+    private var cached: TakeOffFinder.Result?
+    /// How many times `compute` ran (for tests).
+    private(set) var computeCount = 0
+
+    func result(for key: Key, compute: () -> TakeOffFinder.Result?) -> TakeOffFinder.Result? {
+        if let held = self.key, held == key { return cached }
+        let fresh = compute()
+        computeCount += 1
+        self.key = key
+        cached = fresh
+        return fresh
+    }
+}
+
 /// What the take-off banner says.
 enum TakeOffWording {
     /// "Take-off · frame 23 of 60" (1-based).
