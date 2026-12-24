@@ -28,6 +28,15 @@ enum CullSwipeGesture {
     /// A flick (points per second) completes from a short distance.
     static let flickVelocity: CGFloat = 650
     static let flickMinimumDistance: CGFloat = 24
+    /// Width (points) of the strip at the leading edge of the screen where a drag is the system's back swipe.
+    static let backSwipeEdge: CGFloat = 24
+
+    /// Whether a touch at `x` (points from the window's left) belongs to the back swipe rather than to the
+    /// photo: only at the leading edge (the right edge in a right-to-left language). Anywhere else a drag on
+    /// the photo pages or scrubs and never leaves the screen.
+    static func isBackSwipeTouch(x: CGFloat, windowWidth: CGFloat, rightToLeft: Bool = false) -> Bool {
+        rightToLeft ? x >= windowWidth - backSwipeEdge : x <= backSwipeEdge
+    }
 
     /// The axis for a drag so far (`.undecided` until it has moved `lockDistance`). The dominant
     /// direction wins; a perfect diagonal counts as horizontal (paging is the cheaper mistake).

@@ -78,4 +78,18 @@ final class CullSwipeTests: XCTestCase {
         XCTAssertEqual(CullSwipeGesture.outcome(translation: CGPoint(x: 2, y: 3), velocity: .zero, size: size,
                                                 axis: .undecided, canGoPrevious: true, canGoNext: true), .none)
     }
+
+    func testOnlyATouchAtTheLeadingEdgeIsTheBackSwipe() {
+        // A 402 pt phone: the back swipe keeps its edge; a drag that starts anywhere else on the photo is the
+        // photo's (it used to go back to the burst list from the middle of the photo on iOS 26).
+        XCTAssertTrue(CullSwipeGesture.isBackSwipeTouch(x: 0, windowWidth: 402))
+        XCTAssertTrue(CullSwipeGesture.isBackSwipeTouch(x: 24, windowWidth: 402))
+        XCTAssertFalse(CullSwipeGesture.isBackSwipeTouch(x: 25, windowWidth: 402))
+        XCTAssertFalse(CullSwipeGesture.isBackSwipeTouch(x: 60, windowWidth: 402), "the UI test's drag back starts here")
+        XCTAssertFalse(CullSwipeGesture.isBackSwipeTouch(x: 201, windowWidth: 402))
+        XCTAssertFalse(CullSwipeGesture.isBackSwipeTouch(x: 400, windowWidth: 402))
+        // Right to left: the back swipe is at the right edge.
+        XCTAssertTrue(CullSwipeGesture.isBackSwipeTouch(x: 390, windowWidth: 402, rightToLeft: true))
+        XCTAssertFalse(CullSwipeGesture.isBackSwipeTouch(x: 10, windowWidth: 402, rightToLeft: true))
+    }
 }

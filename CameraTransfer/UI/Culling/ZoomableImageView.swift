@@ -757,27 +757,33 @@ struct ZoomableImageView: UIViewRepresentable {
             return nil
         }
 
-        /// The back swipe from the left edge.
-        private func isEdgeBackSwipe(_ recognizer: UIGestureRecognizer) -> Bool {
-            recognizer is UIScreenEdgePanGestureRecognizer || recognizer === navigationController?.interactivePopGestureRecognizer
+        /// A drag that would take the screen back: the navigation controller's back swipe and, from iOS 26,
+        /// its going back by dragging anywhere. (UIKit's recognizers for both are edge-pan subclasses, so the
+        /// class alone does not say a drag started at the edge.)
+        private func isBackSwipe(_ recognizer: UIGestureRecognizer) -> Bool {
+            if recognizer is UIScreenEdgePanGestureRecognizer { return true }
+            guard let navigation = navigationController else { return false }
+            if recognizer === navigation.interactivePopGestureRecognizer { return true }
+            if #available(iOS 26.0, *) { return recognizer === navigation.interactiveContentPopGestureRecognizer }
+            return false
         }
 
-        /// A drag that starts at the left edge is the back swipe, not a page to the previous frame: the paging
-        /// drag waits for it to fail (it fails at once for a touch away from the edge).
-        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
-                               shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-            gestureRecognizer === pan && isEdgeBackSwipe(otherGestureRecognizer)
+        /// A touch at the leading edge of the screen is left to the back swipe: the paging drag does not take it.
+        /// Anywhere else the paging drag gets the touch first.
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            guard gestureRecognizer === pan, let window = container?.window else { return true }
+            let rightToLeft = window.effectiveUserInterfaceLayoutDirection == .rightToLeft
+            return !CullSwipeGesture.isBackSwipeTouch(x: touch.location(in: window).x, windowWidth: window.bounds.width,
+                                                      rightToLeft: rightToLeft)
         }
 
-        /// iOS 26 and later: going back by dragging anywhere on the screen. On the photo it waits for the
-        /// paging drag to fail, so a drag pages the photo (as in Photos); the left-edge back swipe still works.
+        /// Every back swipe waits for the paging drag to fail, so a drag on the photo pages or scrubs (as in
+        /// Photos) and never leaves the screen. The paging drag used to wait for the back swipe instead,
+        /// meant for the edge only; on iOS 26 that recognizer also starts away from the edge, so a drag to the
+        /// right in the middle of the photo sometimes went back to the burst list.
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                                shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-            guard gestureRecognizer === pan else { return false }
-            if #available(iOS 26.0, *), let navigation = navigationController {
-                return otherGestureRecognizer === navigation.interactiveContentPopGestureRecognizer
-            }
-            return false
+            gestureRecognizer === pan && isBackSwipe(otherGestureRecognizer)
         }
 
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
@@ -802,7 +808,7 @@ struct ZoomableImageView: UIViewRepresentable {
             // Nor with a pinch (the photo would page while it zooms), nor with the back swipe (a drag from
             // the left edge would page to the previous frame and leave the screen at once).
             if gestureRecognizer === pan,
-               otherGestureRecognizer === scrollView?.pinchGestureRecognizer || isEdgeBackSwipe(otherGestureRecognizer) {
+               otherGestureRecognizer === scrollView?.pinchGestureRecognizer || isBackSwipe(otherGestureRecognizer) {
                 return false
             }
             return true

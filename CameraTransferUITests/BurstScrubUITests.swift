@@ -77,6 +77,42 @@ final class BurstScrubUITests: XCTestCase {
         XCTAssertEqual(frameName(), "IMG_4000", "back to the first frame")
     }
 
+    /// A drag to the right that starts well inside the photo (not at the screen edge) moves back through the
+    /// frames and never leaves Burst Review (iOS 26's back-by-dragging-anywhere must not take it).
+    func testDraggingRightOnThePhotoStaysInTheReview() {
+        ready()
+        let area = photo()
+        let middle = area.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        // Forward first, so there are frames to go back to.
+        area.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: middle, withVelocity: .slow, thenHoldForDuration: 0.3)
+        pause(0.8)
+        let forward = frameName()
+        for start in [0.5, 0.35] {
+            area.coordinate(withNormalizedOffset: CGVector(dx: start, dy: 0.5))
+                .press(forDuration: 0.05, thenDragTo: area.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)),
+                       withVelocity: .slow, thenHoldForDuration: 0.3)
+            pause(1)
+            XCTAssertTrue(app.descendants(matching: .any)["Frames"].firstMatch.exists,
+                          "still in Burst Review after a right drag from \(start) of the photo")
+            XCTAssertTrue(photo().exists, "the photo is still shown")
+        }
+        attach("after right drags from mid-photo")
+        XCTAssertNotEqual(frameName(), forward, "the right drags moved back through the frames")
+    }
+
+    /// The back swipe from the very edge of the screen still goes back to the bursts.
+    func testDragFromTheScreenEdgeStillGoesBack() {
+        ready()
+        let window = app.windows.firstMatch
+        let y = photo().frame.midY / window.frame.height
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: y)).withOffset(CGVector(dx: 2, dy: 0))
+            .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: y)),
+                   withVelocity: .fast, thenHoldForDuration: 0)
+        pause(1.5)
+        XCTAssertFalse(app.descendants(matching: .any)["Frames"].firstMatch.exists, "back at the burst list")
+    }
+
     func testPressAndHoldPlaysAndReturns() {
         ready()
         let before = frameName()
