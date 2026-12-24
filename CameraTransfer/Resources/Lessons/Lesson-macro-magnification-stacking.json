@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "id": "macro-magnification-stacking",
+  "title": "Macro: magnification, depth of field and focus stacking",
+  "promise": "Understand why macro depth is so thin, and when stacking is the answer.",
+  "skill": "focus",
+  "level": "confident",
+  "minutes": 3,
+  "order": 170,
+  "subjects": [
+    "macro"
+  ],
+  "rules": [
+    "focus.diffraction",
+    "focus.smallSubjects"
+  ],
+  "drills": [],
+  "checks": [],
+  "related": [
+    "macro-lighting",
+    "depth-of-field-long-lenses"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "Magnification is how big the subject is on the sensor compared with life. At 1:1 (life size), a 10 mm beetle is 10 mm on the sensor.",
+        "At that size depth of field is tiny, and it depends almost only on the f-number and the magnification, not on the lens."
+      ],
+      "diagram": "focus-stack"
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "At 1:1 on full frame at f/8, the sharp zone is about 1 mm deep. On Micro Four Thirds at the same magnification and f/8, about 0.5 mm (though the frame then covers a smaller area).",
+        "Stopping down helps, but beyond a point diffraction softens everything. At 1:1 many lenses also let in about two stops less light than the marked f-number suggests, so f/8 behaves like f/16 for exposure and diffraction. Many cameras show this effective value."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "For a single frame: f/8 to f/11 on Micro Four Thirds, f/11 to f/16 on full frame, at 1:1. Shoot side-on so the subject lies in the thin plane.",
+        "Focus by moving yourself, not the ring: set the magnification, then rock slowly forward and back and shoot a burst as the eye comes sharp.",
+        "For more depth on still subjects, stack: take a series of frames, each focused slightly further back, and merge them.",
+        "Many cameras can shift focus for you (focus bracketing), and some merge the frames in camera. Set the step small enough that each frame overlaps the next.",
+        "Keep the frames between f/4 and f/8 for stacking; let the stack give the depth.",
+        "Stack only what does not move: a resting insect early on a cool morning, a flower out of the wind, a shell."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "Only the eye is sharp, legs and wings dissolve",
+          "cause": "Depth of field less than the subject's depth",
+          "fix": "Shoot side-on, stop down, or stack"
+        },
+        {
+          "see": "Everything soft at f/22",
+          "cause": "Diffraction, worse at high magnification",
+          "fix": "Open to f/8 to f/11 and stack if needed"
+        },
+        {
+          "see": "Ghost edges or smudges in a stack",
+          "cause": "The subject or the wind moved during the series",
+          "fix": "Fewer frames, faster series, block the wind"
+        },
+        {
+          "see": "Bands of softness through a stack",
+          "cause": "Focus steps too large",
+          "fix": "Smaller step, more frames"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "Find a still subject: a flower, a leaf with a water drop, a resting insect early in the day."
+      ],
+      "steps": [
+        "Shoot one frame at f/5.6, one at f/11 and one at f/22. Then a stack of 10 to 20 frames at f/5.6.",
+        "Compare all four at the same size."
+      ],
+      "pass": "Pass: the stack is sharp from front to back with no smudges, and you can say which single aperture was best for this subject."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Learn your camera's focus bracketing settings: number of frames and step size.",
+        "Try stacking a landscape: near flowers and far mountains in a few frames."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Close-up depth of field (total DOF ≈ 2 × f-number × circle of confusion × (m + 1) ÷ m²)",
+      "by": "Standard optics, as used in macro photography references"
+    },
+    {
+      "title": "Focus bracketing and in-camera focus stacking",
+      "by": "OM System manuals"
+    },
+    {
+      "title": "Worked examples in this lesson",
+      "by": "Calculated for this app",
+      "note": "Figures computed from the standard optics formulas; rounded."
+    }
+  ]
+}

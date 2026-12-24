@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "id": "back-button-focus",
+  "title": "Back-button focus",
+  "promise": "Take focusing off the shutter button, and choose in an instant between tracking and locked focus.",
+  "skill": "focus",
+  "level": "improving",
+  "minutes": 3,
+  "order": 50,
+  "subjects": [
+    "wildlife",
+    "family"
+  ],
+  "rules": [
+    "focus.missedOverall",
+    "focus.subjectDetection"
+  ],
+  "drills": [],
+  "checks": [],
+  "related": [
+    "af-eye-branches",
+    "birds-in-flight"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "The shutter button usually does two jobs: half press to focus, full press to shoot. Back-button focus gives the focus job to a button under your thumb. The shutter button then only takes pictures."
+      ]
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "You leave the camera in continuous autofocus all the time.",
+        "Hold the thumb button: the camera tracks. Let go: focus stays where it was, and you can recompose or wait without it refocusing on a branch.",
+        "A bird that will fly any second: hold the button and track. A bird that will turn its head: focus once, let go, and wait.",
+        "When a twig steals focus, you simply stop pressing, and nothing changes."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "In the custom menus, set the shutter button not to start autofocus.",
+        "Give autofocus to a button you can reach without moving your grip (often labelled AF-ON or AEL/AFL).",
+        "Set focus mode to continuous with tracking and leave it there.",
+        "Practise at home for a week: track the cat, release, recompose, shoot.",
+        "Keep one custom mode with the old set-up if someone else will borrow the camera."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "Every frame is out of focus",
+          "cause": "You pressed the shutter without pressing the focus button",
+          "fix": "Make it a habit: thumb first, then shutter"
+        },
+        {
+          "see": "Focus is on the background after recomposing",
+          "cause": "You kept the button held while recomposing",
+          "fix": "Let go before you move the frame"
+        },
+        {
+          "see": "Focus lagged on a bird that just took off",
+          "cause": "You started pressing too late",
+          "fix": "Hold the thumb button as soon as the bird looks ready"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "At home or in a park, with a pet, a child or birds at a feeder."
+      ],
+      "steps": [
+        "Spend 10 minutes switching on purpose: track for 5 seconds, release, recompose, shoot.",
+        "Then shoot 30 frames of a moving subject using only back-button focus."
+      ],
+      "pass": "Pass: no frame missed because you forgot the thumb button, and you used both holding and releasing at least five times each."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Some cameras let a second button start a different area or detection mode: one thumb for open sky, one for clutter.",
+        "Use the same set-up on every camera you own, so your thumb never has to think."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Custom button assignment and AF activation",
+      "by": "Camera makers' manuals (OM System, Sony)",
+      "note": "Removing AF from the half-press"
+    }
+  ]
+}

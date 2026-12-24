@@ -150,6 +150,7 @@ final class LearnStore: @unchecked Sendable {
     }
 
     private func loadSeenLocked() -> Set<UInt64> {
+        _ = loadStateLocked()   // a profile of another format clears these too
         if let seen { return seen }
         let result = Set(Self.decode(try? Data(contentsOf: seenURL)))
         seen = result

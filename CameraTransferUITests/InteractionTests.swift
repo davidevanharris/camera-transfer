@@ -283,7 +283,8 @@ final class InteractionTests: XCTestCase {
         return app.buttons[title].firstMatch
     }
 
-    private var onDeviceTitle: String { "On \(isPad ? "iPad" : "iPhone")" }
+    /// The third tab's name: "In This App" on iPhone and iPad (ShellOptions.onDeviceTabTitle).
+    private var onDeviceTitle: String { "In This App" }
 
     /// A line in the job log with what is on screen right now (what a failing date test needs: did the sheet open,
     /// open late, or open and close by itself).
@@ -744,8 +745,9 @@ final class InteractionTests: XCTestCase {
         let importTab = tabButton("Import")
         let cullTab = tabButton("Cull")
         let deviceTab = tabButton(onDeviceTitle)
+        let learnTab = tabButton("Learn")
         for round in 1...5 {
-            for (title, tab) in [("Cull", cullTab), (onDeviceTitle, deviceTab), ("Import", importTab)] {
+            for (title, tab) in [("Cull", cullTab), (onDeviceTitle, deviceTab), ("Learn", learnTab), ("Import", importTab)] {
                 tab.tap()
                 waitUntil(timeout: 2, "round \(round): the app answers within 2 s: tab \(title) is selected") { tab.isSelected }
                 if title == "Import" {
@@ -757,6 +759,37 @@ final class InteractionTests: XCTestCase {
                 }
             }
         }
+    }
+
+    // MARK: L. Learn tab
+
+    /// The fourth tab opens the Learn home screen (large title, Camera Guides, Practice), with no Back button,
+    /// and the guides open from it and come back.
+    func testL1_LearnTab_OpensTheHomeScreen() {
+        launch("cameras", tick: .off, extra: ["-SampleLearnTab", "full"])
+        let learnTab = tabButton("Learn")
+        appears(learnTab, timeout: 20, "the Learn tab in the tab bar")
+        learnTab.tap()
+        waitUntil(timeout: 6, "the Learn tab is selected") { learnTab.isSelected }
+        appears(app.navigationBars["Learn"], timeout: 10, "the Learn home screen's title")
+        let guides = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Camera Guides")).firstMatch
+        appears(guides, timeout: 6, "the Camera Guides row")
+        XCTAssertFalse(app.navigationBars["Learn"].buttons["Back"].exists, "a tab root has no Back button")
+        // Away and back: the screen is still there.
+        tabButton("Import").tap()
+        learnTab.tap()
+        appears(app.navigationBars["Learn"], timeout: 6, "Learn again after switching tabs")
+    }
+
+    /// First time: no photos read and no manual added. The start card offers the read; nothing starts by itself.
+    func testL2_LearnTab_FirstTimeEmptyStates() {
+        launch("cameras", tick: .off, extra: ["-SampleLearnTab", "empty"])
+        appears(app.navigationBars["Learn"], timeout: 20, "Learn opens on its tab")
+        appears(app.buttons["Read Photo Details"], timeout: 6, "the start card's button")
+        appears(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "No manuals yet")).firstMatch, timeout: 6,
+                "the Camera Manuals row says there are no manuals yet")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Reading photo details")).firstMatch.exists,
+                       "no read starts by itself")
     }
 
     // MARK: J. Settings

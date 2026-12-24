@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "id": "macro-lighting",
+  "title": "Macro lighting and diffusion",
+  "promise": "Use a small flash and a big diffuser to freeze tiny subjects with soft, natural light.",
+  "skill": "light",
+  "level": "confident",
+  "minutes": 3,
+  "order": 180,
+  "subjects": [
+    "macro"
+  ],
+  "rules": [
+    "light.directFlashPeople"
+  ],
+  "drills": [],
+  "checks": [],
+  "related": [
+    "macro-magnification-stacking",
+    "light-direction"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "Macro needs small apertures and fast shutters at once, and there is rarely enough daylight for both. A flash close to the subject solves it: its very short burst freezes movement.",
+        "The trick is making it look soft. A light looks soft when it is big compared with the subject. Next to a 10 mm insect, a 15 cm diffuser is huge."
+      ],
+      "diagram": "flash-falloff"
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "Hard flash makes shiny hot spots on insects and black shadows. Diffused flash shows texture and colour gently."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Put a diffuser on the flash: a commercial one or a home-made one from translucent material. Bigger and closer is softer.",
+        "Bring the light forward over the lens so it reaches the subject, not the top of the lens.",
+        "Start in manual: 1/200 s, f/11, ISO 200, flash on low power, then adjust the flash power until the subject looks right.",
+        "Mind the background: light falls off fast with distance. A background four times as far from the flash as the subject gets one-sixteenth of the light, four stops darker. That is why close flash often gives a black background.",
+        "For a natural background, lower the shutter speed or raise the ISO so daylight shows behind the subject, and let the flash light only the subject.",
+        "Without flash: shoot on overcast days, in open shade, or with a reflector and a white diffuser held over the subject."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "Shiny white blobs on the insect's back",
+          "cause": "Hard, small light source",
+          "fix": "Bigger diffuser, closer"
+        },
+        {
+          "see": "Black background like a night shot",
+          "cause": "Flash fall-off, too little daylight",
+          "fix": "Slower shutter or higher ISO for the background"
+        },
+        {
+          "see": "The top of the subject is lit, the front is dark",
+          "cause": "The lens blocked the flash",
+          "fix": "Move the diffuser forward, past the front of the lens"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "Find a still flower or an insect on a cool morning."
+      ],
+      "steps": [
+        "Shoot three frames: flash bare, flash with a diffuser, flash with a diffuser and a slower shutter so the background shows.",
+        "Compare highlights and backgrounds."
+      ],
+      "pass": "Pass: your diffused frame has no hard hot spots, and you can choose a black or a natural background on purpose."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Try a second light behind the subject for a rim.",
+        "Try back-lit leaves and petals in natural light: they glow."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Inverse-square law for light",
+      "by": "Standard physics"
+    },
+    {
+      "title": "Macro flash and diffusion",
+      "by": "Macro photography teaching references"
+    }
+  ]
+}

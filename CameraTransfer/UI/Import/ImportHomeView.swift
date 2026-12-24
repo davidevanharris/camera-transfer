@@ -512,7 +512,8 @@ struct ImportHomeView: View {
         case .source(let id)?:
             NavigationStack {
                 if importer.sources.contains(where: { $0.id == id }) || importer.currentSourceID == id {
-                    ImportTabView(model: importer, openCull: { app.selectedTab = .cull }, leave: { app.importRoute = nil })
+                    ImportTabView(model: importer, openCull: { app.selectedTab = .cull }, leave: { app.importRoute = nil },
+                                  openLearn: { app.selectedTab = .learn })
                 } else {
                     EmptyStateView(symbol: "sdcard",
                                    title: "Not connected any more",

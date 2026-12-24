@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "id": "auto-iso",
+  "title": "Auto ISO, done properly",
+  "promise": "Fix the shutter speed and aperture you need and let ISO follow the light, with a ceiling you trust.",
+  "skill": "exposure",
+  "level": "confident",
+  "minutes": 3,
+  "order": 80,
+  "subjects": [
+    "wildlife",
+    "family",
+    "travel"
+  ],
+  "rules": [
+    "exposure.highISOSlowLens",
+    "exposure.tooFastHighISO",
+    "exposure.baseISOInDim",
+    "exposure.openUpInDim",
+    "exposure.highISOConfident",
+    "motion.shutterPriorityAnimals"
+  ],
+  "drills": [],
+  "checks": [
+    "check.iso"
+  ],
+  "related": [
+    "shutter-speed-wildlife",
+    "white-and-dark-birds",
+    "forest-low-light"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "In manual mode with Auto ISO, you choose the shutter speed (for the subject) and the aperture (for depth of field). The camera chooses ISO to make the exposure work. Exposure compensation still nudges brighter or darker."
+      ]
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "It removes the most common wildlife mistake: aperture priority quietly choosing a slow shutter in shade.",
+        "In changing light, under clouds or moving between sun and forest, ISO follows the light and your speed stays where the animal needs it."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Mode M. Set the shutter speed for the subject and the aperture you want, often wide open.",
+        "ISO: Auto. Set the upper limit to the highest you are happy to print. For many recent cameras that is 6400 to 12800 on full frame and 3200 to 6400 on Micro Four Thirds. Decide from your own files, not from the brochure.",
+        "Check that exposure compensation works in M with Auto ISO on your camera. Most recent ones allow it.",
+        "If the light is too dim even at the ceiling, the photo comes out dark rather than blurred. That is usually the right failure: you can lift it later.",
+        "For aperture or program modes, set a minimum shutter speed for Auto ISO if your camera allows it (some can tie it to the focal length).",
+        "Watch the ISO number in the viewfinder. When it hits the ceiling, choose: open up, slow down a little, or move closer to the light."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "ISO 12800 on a bird in sunlight",
+          "cause": "Shutter set much faster than needed",
+          "fix": "Use the slowest speed that freezes the subject (see the shutter lesson)"
+        },
+        {
+          "see": "Dark, noisy frames at dusk",
+          "cause": "The ISO ceiling was reached",
+          "fix": "Accept and lift in editing, or open the aperture, or slow down"
+        },
+        {
+          "see": "A sudden bright or dark frame",
+          "cause": "Auto ISO followed a change in background",
+          "fix": "Compensation, or full manual in steady light"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "Choose a day with changing light: clouds and sun, or a walk from open ground into woodland."
+      ],
+      "steps": [
+        "Shoot an hour in M with Auto ISO only, speed fixed for the animals you expect.",
+        "Afterwards, sort the frames by ISO and look at the highest ones at print size, not at 100 %."
+      ],
+      "pass": "Pass: no frame lost to a slow shutter, and you know the highest ISO you are happy to print from this camera."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Set up two custom modes: one for perched animals, one for flight, each with its own speed and ISO ceiling.",
+        "Try modern AI noise reduction on your highest-ISO keepers: it often moves your comfortable ceiling up a stop."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Auto ISO settings and minimum shutter speed",
+      "by": "Camera makers' manuals (OM System, Sony)",
+      "note": "Limits and compensation in M with Auto ISO"
+    }
+  ]
+}

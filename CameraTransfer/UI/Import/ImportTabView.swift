@@ -14,6 +14,8 @@ struct ImportTabView: View {
     @Environment(\.openURL) private var openURL
     /// Leaves the card's screen (Resume Later).
     var leave: (() -> Void)? = nil
+    /// Switches to the Learn tab (the outing recap's "Open Learn"); without it, Learn is pushed here.
+    var openLearn: (() -> Void)? = nil
     @State private var showFolderPicker = false
     @State private var showFilter = false
     @State private var showLog = false
@@ -254,7 +256,8 @@ struct ImportTabView: View {
         case .checkBeforeFormatting: showSafeToFormat = true
         case .matchLocations: showMatchLocations = true
         case .adjustCaptureTime: showAdjustTime = true
-        case .openLearn: showLearn = true
+        case .openLearn:
+            if let openLearn { openLearn() } else { showLearn = true }
         }
     }
 

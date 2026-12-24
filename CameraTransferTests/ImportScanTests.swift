@@ -88,7 +88,7 @@ final class ImportScanTests: XCTestCase {
         XCTAssertEqual(AppTab.restored(from: "cameras"), .importer, "Cameras is part of Import now")
         XCTAssertEqual(AppTab.restored(from: "settings"), .importer, "the retired Settings tab falls back")
         XCTAssertEqual(AppTab.restored(from: nil), .importer)
-        XCTAssertEqual(AppTab.allCases.count, 3)
+        XCTAssertEqual(AppTab.allCases.count, 4)
         XCTAssertEqual(AppTab.onDeviceTitle(device: "iPad"), "In This App")
         XCTAssertEqual(AppTab.onDeviceTitle(device: "iPhone"), "In This App")
         XCTAssertEqual(ImportRoute(stored: ImportRoute.camera(.ricoh).stored), .camera(.ricoh))

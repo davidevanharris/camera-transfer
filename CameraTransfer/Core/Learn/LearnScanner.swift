@@ -105,6 +105,7 @@ enum LearnScanner {
                                                   modified: values.contentModificationDate ?? .distantPast))
         }
         var builder = LearnProfileBuilder()
+        var habits = LearnHabitCounter()
         var cameraByTopFolder: [String: LearnCamera] = [:]
         for key in order {
             guard let group = groups[key] else { continue }
@@ -131,13 +132,16 @@ enum LearnScanner {
             let top = primary.relative.split(separator: "/").first.map(String.init) ?? ""
             if cameraByTopFolder[top] == nil { cameraByTopFolder[top] = shot.camera }
             builder.add(shot, inApp: true)
+            habits.add(shot)
         }
         // Videos count for the camera whose photos share their top folder (one folder per camera).
         for (top, count) in videosByTopFolder {
             guard let camera = cameraByTopFolder[top] else { continue }
             for _ in 0..<count { builder.addVideo(camera: camera) }
         }
-        return builder.finish()
+        var profile = builder.finish()
+        LearnHabitCounter.merge(habits.finish(), into: &profile)
+        return profile
     }
 
     // MARK: Photos
@@ -183,6 +187,7 @@ enum LearnScanner {
             let chunk = Array(units[start..<min(start + chunkSize, units.count)])
             start += chunkSize
             var builder = LearnProfileBuilder()
+            var habits = LearnHabitCounter()
             var identifiers: [String] = []
             var countedShots: [UInt64] = []
             let shots = await readShots(chunk.map { PhotosAssetBox(pending[$0.primary]) })
@@ -200,6 +205,7 @@ enum LearnScanner {
                     }
                     shot.decision = CullDecisionStore.shared.decision(for: .photosAsset(asset.localIdentifier))
                     builder.add(shot)
+                    habits.add(shot)
                     result.photosRead += 1
                     countedShots += unit.members.compactMap { shotKey(infos[$0]) }
                 case .inCloud:
@@ -210,7 +216,8 @@ enum LearnScanner {
                     result.skippedNoDetails += 1
                 }
             }
-            let partial = builder.finish()
+            var partial = builder.finish()
+            LearnHabitCounter.merge(habits.finish(), into: &partial)
             store.update { $0.photos.merge(partial) }
             store.markRead(identifiers)
             store.markCountedShots(countedShots)

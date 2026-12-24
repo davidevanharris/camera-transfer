@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "id": "printing-sharing",
+  "title": "Printing and sharing",
+  "promise": "Know how big you can print, and get prints and posts that look like your screen.",
+  "skill": "features",
+  "level": "improving",
+  "minutes": 3,
+  "order": 300,
+  "subjects": [],
+  "rules": [],
+  "drills": [],
+  "checks": [],
+  "related": [
+    "editing-restrained",
+    "culling-ruthlessly",
+    "story-set"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "A print is the final test of a photo: every fault shows, and so does every good thing. Sharing on a screen needs different settings from print."
+      ]
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "Prints that come out too dark are the most common disappointment. Screens are much brighter than paper."
+      ],
+      "points": [
+        "20 MP (5184 × 3888 pixels): about 44 × 33 cm at 300 pixels per inch, about 66 × 49 cm at 200.",
+        "61 MP (9504 × 6336): about 80 × 54 cm at 300 ppi, about 121 × 80 cm at 200.",
+        "300 ppi is for prints held in the hand. Wall prints viewed from a metre or more look fine at 150 to 200 ppi."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Print size: divide the pixel width by the pixels per inch you want.",
+        "Dim your screen when editing for print. A full-brightness phone or laptop makes everything look brighter than it will print.",
+        "Make a small test print before a large one.",
+        "Choose the paper for the photo: matte for soft, quiet images and black-and-white; lustre or gloss for bright colour and fine detail.",
+        "Sharpen a little more for print than for screen, and a little more for matte paper.",
+        "For sharing on screens, export sRGB JPEGs. For social media, about 2000 to 2500 pixels on the long side is plenty.",
+        "Remove location data before sharing photos of rare animals or of your home."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "Print darker than the screen",
+          "cause": "Edited on a very bright screen",
+          "fix": "Dim the screen; brighten the file slightly for print"
+        },
+        {
+          "see": "Dull colours on another device",
+          "cause": "Exported in a wide colour space",
+          "fix": "Export sRGB for sharing"
+        },
+        {
+          "see": "Soft large print",
+          "cause": "Cropped too hard for the size",
+          "fix": "Print smaller, or crop less"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "Choose your three best photos from the past month."
+      ],
+      "steps": [
+        "Print each at a modest size (for example 20 × 30 cm) at a local lab or at home.",
+        "Look at them in daylight beside the screen version."
+      ],
+      "pass": "Pass: you know whether your prints run dark, and you correct it before your next print order."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Print a small book of a trip as a story set.",
+        "Hang one print for a month and see whether you still like it."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Print resolution and viewing distance",
+      "by": "Print lab and printer makers' guides"
+    },
+    {
+      "title": "Worked examples in this lesson",
+      "by": "Calculated for this app",
+      "note": "Figures computed from the standard optics formulas; rounded."
+    }
+  ]
+}

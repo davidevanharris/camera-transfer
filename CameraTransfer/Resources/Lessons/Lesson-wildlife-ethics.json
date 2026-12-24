@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "id": "wildlife-ethics",
+  "title": "Ethics of wildlife photography",
+  "promise": "Know where the lines are on distance, nests, baiting and playback, and why they are there.",
+  "skill": "composition",
+  "level": "improving",
+  "minutes": 3,
+  "order": 110,
+  "subjects": [
+    "wildlife",
+    "macro"
+  ],
+  "rules": [],
+  "drills": [],
+  "checks": [],
+  "related": [
+    "fieldcraft-getting-close"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "The animal's welfare comes before the picture. Every rule below follows from that one."
+      ]
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "Disturbance has real costs: energy spent fleeing, a nest left open to predators, an animal pushed off its feeding place.",
+        "It also affects other people: places get closed when photographers crowd them, and photos taken unethically are excluded from many competitions."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to behave in the field",
+      "steps": [
+        "Use the lens, not your feet. If the animal reacts to you, you are too close.",
+        "Know the local distance rules. In US national parks the usual rule is at least 25 yards (23 m) from most wildlife and 100 yards (91 m) from bears and wolves; some parks ask for more. Check wherever you are.",
+        "Never block an animal's path, and never crowd it together with other photographers.",
+        "Keep visits to breeding sites short, and leave at once if adults stop coming back.",
+        "Do not share locations of rare or sensitive species, or of nests. Remove location data before posting.",
+        "Say how a photo was taken if it was in captivity or at a baited site."
+      ]
+    },
+    {
+      "kind": "note",
+      "heading": "Nests and young",
+      "points": [
+        "Avoid nests. Visits leave a scent trail and can lead predators straight to them.",
+        "Never move branches or leaves to open a nest to view: that cover is what protects it.",
+        "In the UK, disturbing many rare birds at the nest is illegal without a licence. Other countries have similar laws.",
+        "Never use drones near nests."
+      ]
+    },
+    {
+      "kind": "note",
+      "heading": "Baiting, playback and flash",
+      "points": [
+        "Feeding garden birds at a feeder is widely accepted. Baiting predators, especially owls with live or fake mice, is not: it teaches them to approach people and roads.",
+        "Audubon's current guide says playback of bird calls should not be used. It wastes the birds' energy and in the breeding season can draw them off their nests. Playback is banned in many reserves.",
+        "Do not use direct flash on owls or other night birds: it can blind them for a while."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "Signs in your photos that something was wrong",
+      "signs": [
+        {
+          "see": "The animal stares into the lens, body tense",
+          "cause": "It sees you as a threat",
+          "fix": "Back off until it feeds or preens again"
+        },
+        {
+          "see": "Wings half raised, alarm calls, a bird flying a short way and landing again",
+          "cause": "Repeated flushing",
+          "fix": "Leave; it is spending energy it needs"
+        },
+        {
+          "see": "An open, well-lit nest in the photo",
+          "cause": "Cover was moved, or the nest is exposed by visits",
+          "fix": "Do not photograph it; leave the cover as it was"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "On your next outing, before you lift the camera, watch the animal for one minute."
+      ],
+      "steps": [
+        "Decide: is it relaxed, alert or stressed?",
+        "If alert or stressed, step back until it relaxes, then start shooting."
+      ],
+      "pass": "Pass: you did this every time on the outing, and nothing flew off or ran away because of you."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Read the Audubon guide and the NANPA principles in full: both are short.",
+        "Check the rules of every park or reserve you visit on your travels: distances, drones and playback differ."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Guide to Ethical Bird Photography and Videography",
+      "by": "National Audubon Society",
+      "note": "Playback, flash on owls, baiting, drones and nests"
+    },
+    {
+      "title": "7 Ways to Safely Watch Wildlife",
+      "by": "US National Park Service",
+      "note": "25 yards from most wildlife, 100 yards from bears and wolves"
+    },
+    {
+      "title": "Principles of Ethical Field Practices",
+      "by": "North American Nature Photography Association (NANPA)"
+    },
+    {
+      "title": "Wildlife and Countryside Act 1981, Schedule 1",
+      "by": "UK legislation",
+      "note": "Licence needed to photograph listed birds at the nest"
+    }
+  ]
+}
