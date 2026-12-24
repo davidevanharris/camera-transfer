@@ -337,7 +337,8 @@ final class ExposureBracketGroupsTests: XCTestCase {
         XCTAssertEqual(FocusStackOption.keepAll.menuLabel(for: set), "Keep all frames")
         XCTAssertEqual(FocusStackOption.resultAndBest.menuLabel(for: nil), FocusStackOption.resultAndBest.label)
         let focus = FocusStackSet(sources: [id(0), id(1), id(2)], result: nil, resultCertain: false, evidence: .heuristic)
-        XCTAssertEqual(CaptureGroupWording.groupLabel(focus), "Focus stack · 3 frames")
+        // Found from the pictures alone (heuristic): a guess, so it says "Looks like", as its bar does.
+        XCTAssertEqual(CaptureGroupWording.groupLabel(focus), "Looks like a focus stack · 3 frames")
         XCTAssertEqual(CaptureGroupWording.barLabel(focus), "Looks like a focus stack (3 frames)")
         let why = FocusStackDecider.why(for: id(0), in: set, option: .keepAll, bestSource: id(0))
         XCTAssertEqual(CaptureGroupWording.bracketExplanation(why),
