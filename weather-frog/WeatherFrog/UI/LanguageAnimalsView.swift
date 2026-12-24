@@ -91,6 +91,8 @@ struct LanguageAnimalsView: View {
                     .accessibilityAddTraits(.isHeader)
                 if let pack = pack {
                     chooser(selected: pack, palette: palette)
+                    // "How much do you know?" (LangLevel.swift): asked once for each language, before anything else.
+                    LangLevelGate(pack: pack) {
                     // Said plainly until speakers of the language have read the words (nothing once they have).
                     LanguageNotCheckedLine(pack: pack)
                     sectionButtons(palette: palette)
@@ -99,6 +101,7 @@ struct LanguageAnimalsView: View {
                         .id(pack.code)
                     // Language Animals "plus": the feature tiles (nothing is shown until features are registered).
                     LangPlusHubHost(pack: pack)
+                    }
                 } else {
                     Card(title: "Coming soon", symbol: "globe") {
                         Text("The words are not in the app yet. Look again after the next update.")
@@ -126,7 +129,7 @@ struct LanguageAnimalsView: View {
         case .words:
             LanguageWordsSection(pack: pack, canSpeak: canSpeak, wide: wide, hear: hear, learn: learn)
         case .match:
-            LanguageMatchSection(pack: pack, canSpeak: canSpeak, hear: hear)
+            LanguageMatchSection(pack: pack, canSpeak: canSpeak, hear: hear, mood: mood?.rawValue ?? "sunny", night: !(model.selectedWeather?.current.condition.isDay ?? true))
         case .mine:
             LanguageMyWordsSection(pack: pack, learned: learned, canSpeak: canSpeak, wide: wide, hear: hear)
         }
@@ -740,6 +743,11 @@ struct LanguageMatchSection: View {
     var pack: LanguagePack
     var canSpeak: Bool
     var hear: (String, String?) -> Void
+    /// Today's weather, for the stage above the game (LangStage.swift).
+    var mood: String = "sunny"
+    var night: Bool = false
+    @StateObject private var stage = LangStageModel()
+    @Environment(\.accessibilityReduceMotion) private var stageReduceMotion
     @State private var seed = UInt64.random(in: 0..<UInt64.max)
     /// The word just asked, so it does not come twice in a row.
     @State private var lastAnswer: String?
@@ -750,6 +758,7 @@ struct LanguageMatchSection: View {
 
     var body: some View {
         Card(title: "Match it", symbol: "questionmark.circle.fill") {
+            LangStageView(stage: stage, mood: mood, night: night, reduceMotion: stageReduceMotion)   // right answers make the animals do things
             if let question = LanguagePack.matchQuestion(from: pack.words, seed: seed, avoiding: lastAnswer, hasPicture: Self.canShow) {
                 Text("Which picture is it?")
                     .font(.headline)
@@ -785,7 +794,7 @@ struct LanguageMatchSection: View {
                         // After the answer, what each picture is, in English (the buttons above already say it to VoiceOver).
                         HStack(alignment: .top, spacing: Self.gap) {
                             ForEach(question.choices) { choice in
-                                Text(choice.en)
+                                Text(pack.code == "en" ? choice.t : choice.en)
                                     .font(.subheadline.weight(.semibold))
                                     .multilineTextAlignment(.center)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -880,6 +889,7 @@ struct LanguageMatchSection: View {
         // One tap for each question; after it, the Next word button moves on.
         guard picked == nil else { return }
         picked = choice.id
+        if choice.id == question.answer.id { stage.right() } else { stage.wrong() }   // wrong: the animals only look; the run starts again
         let words = pack.matchReply(correct: choice.id == question.answer.id, answer: question.answer)
         UIAccessibility.post(notification: .announcement, argument: words.en)
     }

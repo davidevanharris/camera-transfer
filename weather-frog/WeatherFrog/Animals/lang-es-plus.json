@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "code": "es",
+  "praise": [
+    { "t": "¡Genial!", "en": "Great!", "say": "he-NIAL" },
+    { "t": "¡Muy bien!", "en": "Well done!", "say": "MUI BIEN" },
+    { "t": "¡Escuchaste con atención!", "en": "You listened carefully!", "say": "es-cu-CHAS-te con a-ten-SIÓN" },
+    { "t": "¡Buen intento!", "en": "Good try!", "say": "BUEN in-TEN-to" }
+  ],
+  "prompts": {
+    "listen": { "t": "Escucha.", "en": "Listen.", "say": "es-CU-cha" },
+    "yourTurn": { "t": "¡Te toca!", "en": "Your turn!", "say": "te TO-ca" },
+    "again": { "t": "Otra vez.", "en": "Again.", "say": "O-tra VES" },
+    "slowly": { "t": "Despacio.", "en": "Slowly.", "say": "des-PA-sio" },
+    "whatIsIt": { "t": "¿Qué es?", "en": "What is it?", "say": "KÉ ES" },
+    "whereIs": { "t": "¿Puedes encontrar {word}?", "en": "Where is {word}?" },
+    "isIt": { "t": "¿Es {word}?", "en": "Is it {word}?" },
+    "yes": { "t": "Sí.", "en": "Yes.", "say": "SÍ" },
+    "no": { "t": "No.", "en": "No.", "say": "NO" },
+    "and": { "t": "y", "en": "and", "say": "I" },
+    "today": { "t": "hoy", "en": "today", "say": "OI" },
+    "howAreYou": { "t": "¿Cómo estás?", "en": "How are you?", "say": "CÓ-mo es-TÁS" },
+    "imFine": { "t": "Estoy bien, gracias.", "en": "I'm fine, thank you.", "say": "es-TOI BIEN, GRA-sias" },
+    "whatsYourName": { "t": "¿Cómo te llamas?", "en": "What is your name?", "say": "CÓ-mo te YA-mas" },
+    "myNameIs": { "t": "Me llamo {name}.", "en": "My name is {name}." }
+  },
+  "commands": [
+    { "id": "jump", "t": "¡Salta!", "en": "Jump!", "say": "SAL-ta", "word": "w:hops" },
+    { "id": "walk", "t": "¡Camina!", "en": "Walk!", "say": "ca-MI-na", "word": "w:walks" },
+    { "id": "sleep", "t": "¡Duerme!", "en": "Sleep!", "say": "DUER-me", "word": "w:sleeps" },
+    { "id": "wave", "t": "¡Saluda con la mano!", "en": "Wave!", "say": "sa-LU-da con la MA-no", "word": null },
+    { "id": "clap", "t": "¡Aplaude!", "en": "Clap your hands!", "say": "a-PLAU-de", "word": null },
+    { "id": "touchHead", "t": "¡Tócate la cabeza!", "en": "Touch your head!", "say": "TÓ-ca-te la ca-BE-sa", "word": "w:head" },
+    { "id": "touchNose", "t": "¡Tócate la nariz!", "en": "Touch your nose!", "say": "TÓ-ca-te la na-RIS", "word": "w:nose" },
+    { "id": "spin", "t": "¡Da una vuelta!", "en": "Spin around!", "say": "DA U-na VUEL-ta", "word": null }
+  ],
+  "sounds": [
+    { "id": "vowels", "letters": "a e i o u", "like": "ah, eh, ee, oh, oo: each vowel always makes the same short, clear sound", "words": ["w:moon", "w:green", "w:island", "w:two", "w:one"] },
+    { "id": "enye", "letters": "ñ", "like": "ny in canyon", "words": ["w:mountain"] },
+    { "id": "jota", "letters": "j", "like": "a strong, breathy h, as in hat (g before e or i makes the same sound)", "words": ["w:red", "w:leaf", "w:eyes", "w:ears", "w:orange"] },
+    { "id": "hache", "letters": "h", "like": "silent: h makes no sound at all", "words": ["w:hi", "w:leaf", "w:seeyou"] },
+    { "id": "elle", "letters": "ll", "like": "y in yes: two letters, one sound", "words": ["w:rain", "w:star", "w:yellow"] },
+    { "id": "erre", "letters": "rr", "like": "a rolled r: the tongue taps quickly many times, like a purring cat (one r at the start of a word is rolled too)", "words": ["w:runs", "w:winterhat", "w:red", "w:river"] },
+    { "id": "zeta", "letters": "z, ce, ci", "like": "s in sun: in Latin America z, and c before e or i, sound like s", "words": ["w:blue", "w:shoes", "w:head", "w:nose", "w:ten", "w:five", "w:sky", "w:thanks"] },
+    { "id": "uve", "letters": "v", "like": "a soft b, as in baby: v and b sound the same", "words": ["w:wind", "w:green", "w:snow", "w:nine", "w:flies"] },
+    { "id": "qu", "letters": "qu", "like": "k in kite: the u is silent", "words": ["w:forest"] },
+    { "id": "accent", "letters": "á é í ó ú", "like": "the little mark shows the strong part of the word; the vowel sound stays the same", "words": ["w:tree", "w:brown", "w:river", "w:bye", "w:yes"] }
+  ],
+  "chant": [
+    { "t": "Uno, dos, tres, ¡salta otra vez!", "en": "One, two, three, jump again!", "say": "U-no, DOS, TRES, SAL-ta O-tra VES" },
+    { "t": "Cuatro, cinco, seis, la rana salta.", "en": "Four, five, six, the frog hops.", "say": "CUA-tro, SIN-co, SEIS, la RA-na SAL-ta" },
+    { "t": "Siete, ocho, nueve, el sol está aquí.", "en": "Seven, eight, nine, the sun is here.", "say": "SIE-te, O-cho, NUE-ve, el SOL es-TÁ a-KÍ" },
+    { "t": "¡Diez! ¡Adiós, hasta pronto!", "en": "Ten! Goodbye, see you soon!", "say": "DIES! a-DIOS, AS-ta PRON-to" }
+  ],
+  "noAction": [],
+  "stories": []
+}

@@ -72,6 +72,8 @@ final class LangRoundAPI: ObservableObject {
 // MARK: - The runner's state
 
 final class LangRunnerModel: ObservableObject {
+    /// Told each answer as it is recorded; the runner view passes it to the stage above the quiz.
+    var onResult: ((LangResult) -> Void)?
     struct Step: Identifiable {
         let id: Int
         let round: any LangRound
@@ -151,6 +153,7 @@ final class LangRunnerModel: ObservableObject {
         var result = given
         if result == .right && api.peeked { result = .helped }
         api.result = result
+        onResult?(result)   // the stage (LangStage.swift): a right answer cheers, a wrong one only looks
         if !step.isRepeat {
             ctx.store.record(ctx.code, step.round.key, skill: step.round.skill, result: result)
         }
@@ -173,7 +176,7 @@ final class LangRunnerModel: ObservableObject {
             advanceSoon(mine)
         case .wrong:
             let key = step.round.key
-            if let almost = LangPicker.fill(ctx, "almost", word: key) {
+            if let almost = LangPicker.almost(ctx, key) {
                 banner = .almost(t: almost.t, en: almost.en)
             } else {
                 banner = .kind("Almost! Have another look.")
@@ -262,6 +265,8 @@ struct LangRoundRunner: View {
     @StateObject private var model: LangRunnerModel
     @Environment(\.palette) private var palette
     @State private var showGuide = false
+    /// The strip of the animated scene above the quiz: right answers make the animals do things.
+    @StateObject private var stage = LangStageModel()
 
     init(ctx: LangPlusContext, rounds: [any LangRound], title: String = "",
          again: (() -> [any LangRound])? = nil, onDone: @escaping () -> Void) {
@@ -276,6 +281,7 @@ struct LangRoundRunner: View {
     var body: some View {
         VStack(spacing: 14) {
             header
+            LangStageView(stage: stage, mood: ctx.weather.mood, night: !ctx.weather.isDay, animals: ctx.animalsToday, reduceMotion: ctx.reduceMotion)
             if model.finished {
                 endCard
             } else if let step = model.current, let api = model.api {
@@ -312,6 +318,8 @@ struct LangRoundRunner: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(palette.sheet.ignoresSafeArea())
         .onChange(of: model.index) { showGuide = false }
+        .onAppear { model.onResult = { [stage] result in stage.answered(result) } }
+        .onChange(of: model.finished) { _, done in if done { stage.finish() } else { stage.reset() } }   // the end of a set: the party
         .onDisappear { model.leave() }
     }
 
@@ -356,7 +364,7 @@ struct LangRoundRunner: View {
         if let banner = model.banner {
             HStack(spacing: 12) {
                 if case .praise = banner, let animal = ctx.animalsToday.first {
-                    LangHopper(reduceMotion: ctx.reduceMotion) {
+                    LangHopper(reduceMotion: true) {   // fades in only: the hop is done by the animal on the stage
                         ctx.picture(LangPlusContext.animalKey(animal), size: 56)
                     }
                 }

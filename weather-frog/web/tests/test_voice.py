@@ -278,7 +278,7 @@ def real_index():
 @test
 def voice_real_credits_match_the_real_index(browser, base):
     _, index = real_index()
-    sounds = index.get("sounds", {})
+    sounds = {i: e for i, e in index.get("sounds", {}).items() if e.get("off") is not True}   # a recording that is off is not credited
     if not sounds:
         raise Skip("web/sounds/index.json lists no recordings yet")
     s = Session(browser, base, demo=True)
@@ -291,6 +291,8 @@ def voice_real_credits_match_the_real_index(browser, base):
         for key in ("credit", "licence", "source"):
             want = " ".join(str(e.get(key) or "").split()).rstrip(".")
             assert want and want in lines[i], (i, key, lines[i])
+        note = " ".join(str(e.get("note") or "").split()).rstrip(".")
+        assert not note or lines[i].endswith(note + "."), (i, "the note ends the line", lines[i])
         assert ("close relative" in lines[i]) == bool(e.get("standin")), lines[i]
     assert p.locator("#voiceCredits a").count() == 0
     s.close()
@@ -324,8 +326,99 @@ def voice_index_copy_and_recordings_are_all_there(browser=None, base=None):
     assert not extra, f"recordings that the index does not list (and so are not credited): {sorted(extra)}"
 
 
+@test
+def voice_note_is_credited_and_an_off_recording_is_silent_and_hidden(browser, base):
+    """The index's "note" ends a recording's credit line. "off": true switches a recording off: the animal only
+    moves, no sound is asked for, it never calls by itself, and its credit is not listed."""
+    s, p = demo(browser, base, DAY, **REAL)
+    index = index_for(FROGS)
+    index["sounds"][FROGS[0]]["note"] = "  Wild frog, recorded in South Australia. "
+    index["sounds"][FROGS[1]]["off"] = True
+    index["sounds"][FROGS[1]]["note"] = "An adult's call."
+    index["sounds"][FROGS[2]]["off"] = False
+    assert p.evaluate(USE, index) is True
+    p.evaluate("window.__wfClock.step(0.1)")
+    tap(p, FROGS[1])
+    snap = run(p, 4, 0.1)
+    ev = snap["voice"]["log"][0]
+    assert ev["id"] == FROGS[1] and ev["sound"] is False and ev["recorded"] is False and ev["file"] is None, ev
+    assert p.evaluate(REQUESTS) == [], "a recording that is switched off is never asked for"
+    snap = run(p, 300)
+    assert all(e["id"] != FROGS[1] for e in snap["voice"]["log"][1:]), "an animal whose recording is off never calls by itself"
+    assert all(r["id"] != FROGS[1] for r in p.evaluate(REQUESTS))
+    p.click("#t-places"); p.click("#openSettings")
+    p.wait_for_function("document.querySelectorAll('#voiceCreditList p').length === 2")
+    lines = {el.get_attribute("data-sound"): " ".join(el.text_content().split()) for el in p.locator("#voiceCreditList p").all()}
+    assert set(lines) == {FROGS[0], FROGS[2]}, lines
+    assert lines[FROGS[0]].endswith("Source: Test Sound Library. Wild frog, recorded in South Australia."), lines[FROGS[0]]
+    assert lines[FROGS[2]].endswith("Source: Test Sound Library."), "no note: the line is as it was"
+    assert "adult" not in p.locator("#voiceCredits").text_content(), "a recording that is off is not credited"
+    s.close()
+
+
+@test
+def voice_iphone_page_asks_the_app_and_plays_nothing_itself(browser, base):
+    """The iPhone app's page (js/ios-scene.js) makes no audio element: it posts { type: "voice", id, file, seconds }
+    to the app when a call starts and { type: "voiceStop" } when the call is cut short."""
+    s = Session(browser, base)
+    p = s.page
+    s.ctx.add_init_script("window.__audioMade = 0; (() => { const A = window.Audio; if (!A) return;"
+                          " window.Audio = function (...a) { window.__audioMade++; return new A(...a); }; window.Audio.prototype = A.prototype; })();")
+    # In the app the page is one packed script; here the same code is loaded as modules.
+    p.route("**/scene.bundle.js", lambda route: route.fulfill(status=200, content_type="text/javascript",
+            body="import('./js/ios-scene.js').then(() => { window.__wfIosReady = true; });"))
+    p.goto(base.split("?")[0].rstrip("/") + "/ios-scene.html", timeout=90000)
+    p.wait_for_function("window.__wfIosReady === true && !!window.WFScene", timeout=90000)
+    SET = "(o) => window.WFScene.set(Object.assign({ day: %d, mood: 'sunny', night: false, speed: 1, calm: false, style: 'storybook' }, o))" % DAY
+    p.evaluate(SET, {})
+    p.wait_for_function("!!(window.__wfScene && window.__wfScene() && window.__wfScene().animals.length)", timeout=90000)
+    ids = [a["id"] for a in p.evaluate("window.__wfScene().animals")]
+    p.evaluate("(i) => window.WFScene.sounds(i)", index_for(ids))
+    p.evaluate("document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))")   # the first touch: on the web this wakes an audio element
+    # One call, then the sounds are switched off in the middle of it (all in one go, well inside the call's 1.5 s).
+    got = p.evaluate("""(set) => { const before = (window.__wfPosted || []).length, ok = window.WFScene.callOut(0);
+        const mid = (window.__wfPosted || []).slice(before); eval(set)({ sounds: false });
+        return { ok, mid, after: (window.__wfPosted || []).slice(before + mid.length) }; }""", SET)
+    assert got["ok"] is True
+    assert got["mid"] == [{"type": "voice", "id": ids[0], "file": f"snd-{ids[0]}.m4a", "seconds": SECONDS}], got["mid"]
+    assert {"type": "voiceStop"} in got["after"], got["after"]
+    reqs = p.evaluate(REQUESTS)
+    assert len(reqs) == 1 and reqs[0]["id"] == ids[0] and reqs[0]["played"] is True and reqs[0]["skipped"] is None, reqs
+    assert p.evaluate("window.__wfVoice.hasElement") is False and p.evaluate("window.__audioMade") == 0, "the iPhone page must not make an audio element"
+    assert p.locator("audio, video").count() == 0
+    # With the sounds off a call still moves the animal, and the app is asked for nothing.
+    p.evaluate("window.__wfVoice.stop()")
+    n = p.evaluate("window.__wfPosted.length")
+    p.wait_for_function("window.__wfScene().voice.calling === null && window.__wfScene().voice.waiting === null", timeout=30000)
+    assert p.evaluate("window.WFScene.callOut(1)") is True
+    assert all(m["type"] != "voice" for m in p.evaluate("window.__wfPosted")[n:])
+    assert p.evaluate("window.__audioMade") == 0
+    s.close()
+
+
+@test
+def voice_sound_index_flag_matches_the_files(browser=None, base=None):
+    """js/data/sounds.js says whether there is a list of recordings to fetch, so a site without one never asks for it
+    (a file that is not there is an error in the browser's console). The recordings are kept for offline use one by
+    one as they are played (sw.js), not with the app's own files."""
+    import re
+    text = (ROOT / "js" / "data" / "sounds.js").read_text(encoding="utf-8")
+    m = re.search(r'^export const SOUND_INDEX = (null|"([^"]*)");', text, re.M)
+    assert m, "js/data/sounds.js must say: export const SOUND_INDEX = \"sounds/index.json\"; (or null)"
+    there = (ROOT / "sounds" / "index.json").exists()
+    if there:
+        assert m.group(2) == "sounds/index.json", "web/sounds/index.json is there: SOUND_INDEX must name it"
+    else:
+        assert m.group(1) == "null", "web/sounds/index.json is not there: SOUND_INDEX in js/data/sounds.js must be null"
+    sw = (ROOT / "sw.js").read_text(encoding="utf-8")
+    shell = re.findall(r'"([^"]+)"', re.search(r"const SHELL = \[(.*?)\];", sw, re.S).group(1))
+    assert not [f for f in shell if f.startswith("sounds/")], "recordings are kept as they are played, not with the shell"
+    assert 'const SOUNDS = "wf-sounds-' in sw and "k !== SOUNDS" in sw, "sw.js keeps the recordings in their own cache across updates"
+
+
 if __name__ == "__main__":
     try:
+        voice_sound_index_flag_matches_the_files()
         voice_index_copy_and_recordings_are_all_there()
         print("ok")
     except Skip as e:

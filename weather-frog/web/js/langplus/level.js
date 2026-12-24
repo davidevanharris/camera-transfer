@@ -228,6 +228,8 @@ export function assess(answers) {
 // ---------------- choosing what to ask (needs a context, no page) ----------------
 const kindsFor = (tier, voice, code) => (tier <= 1 ? [voice ? "hear" : "text"] : tier === 2 ? ["read", voice ? "hearSentence" : "readSentence"] : code === "en" ? ["spell", "gap", "build"] : ["gap", "build"]);
 const same = (a, b) => String(a == null ? "" : a).trim().toLowerCase() === String(b == null ? "" : b).trim().toLowerCase();
+// "avoid": [ids] on a word: words that must not be offered beside it as choices (Spanish "nada" and "de nada").
+const clash = (a, b) => (Array.isArray(a.avoid) && a.avoid.includes(b.id)) || (Array.isArray(b.avoid) && b.avoid.includes(a.id));
 function upFirst(text, code) {
   const chars = Array.from(String(text || "")), i = chars.findIndex((c) => /\p{L}/u.test(c));
   if (i < 0) return chars.join("");
@@ -250,7 +252,7 @@ function patternParts(pattern) {
 export function sentenceFor(ctx, phraseId, animalId, wordKey) {
   const pat = ((ctx.content && ctx.content.phrases) || []).find((p) => p && p.id === phraseId);
   const a = ctx.get("a:" + animalId), w = ctx.get(wordKey);
-  if (!pat || typeof pat.t !== "string" || !a || !w || !a.t || !w.t) return null;
+  if (!pat || pat.sure === false || typeof pat.t !== "string" || !a || !w || !a.t || !w.t) return null; // not-yet-sure patterns are not used
   const slot = phraseId === "wears" ? "clothes" : "action";
   const fem = slot === "action" && a.g === "f";
   const form = (f) => String((fem && f !== "en" && w[f + "f"]) || w[f] || "");
@@ -300,13 +302,13 @@ export function makeSampler(ctx, said) {
   const take = (keys, ok) => { const k = keys.find((x) => !used.has(x) && (!ok || ok(x))); if (k) used.add(k); return k || null; };
   // Other items to stand beside the right one: different words, different English, and different pictures.
   function others(key, n, pool, { icons = true, near = false } = {}) {
-    const t = ctx.get(key), out = [], seenText = new Set(), seenIcon = new Set(t.icon ? [t.icon] : []);
-    const cands = pool.filter((k) => k !== key).map((k) => ctx.get(k)).filter((x) => x && x.t && !same(x.t, t.t) && !same(x.en, t.en) && (!icons || x.icon));
+    const t = ctx.get(key), out = [], taken = [], seenText = new Set(), seenIcon = new Set(t.icon ? [t.icon] : []);
+    const cands = pool.filter((k) => k !== key).map((k) => ctx.get(k)).filter((x) => x && x.t && !same(x.t, t.t) && !same(x.en, t.en) && !clash(x, t) && (!icons || x.icon));
     const inG = shuffle(cands.filter((x) => x.group === t.group)), outG = shuffle(cands.filter((x) => x.group !== t.group));
     for (const x of near ? inG.concat(outG) : outG.concat(inG)) {
       const text = x.t.trim().toLowerCase();
-      if (seenText.has(text) || (icons && seenIcon.has(x.icon))) continue;
-      seenText.add(text); if (x.icon) seenIcon.add(x.icon);
+      if (seenText.has(text) || (icons && seenIcon.has(x.icon)) || taken.some((y) => clash(y, x))) continue;
+      seenText.add(text); if (x.icon) seenIcon.add(x.icon); taken.push(x);
       out.push(x.key);
       if (out.length >= n) break;
     }

@@ -3654,6 +3654,9 @@ ${[0, 1, 2].map((i) => `
     }
   }
 
+  // js/data/sounds.js
+  var SOUND_INDEX = "sounds/index.json";
+
   // js/voice.js
   var clamp2 = (v, a, b) => Math.max(a, Math.min(b, v));
   var lerp = (a, b, t) => a + (b - a) * t;
@@ -3680,7 +3683,7 @@ ${[0, 1, 2].map((i) => `
     SOUNDS = INDEX ? INDEX.sounds : {};
   }
   var entryOf = (id) => Object.prototype.hasOwnProperty.call(SOUNDS, id) ? SOUNDS[id] : null;
-  var usable = (e) => !!e && Array.isArray(e.env) && e.env.length >= 2;
+  var usable = (e) => !!e && e.off !== true && Array.isArray(e.env) && e.env.length >= 2;
   var hasVoice = (id) => usable(entryOf(id));
   function peakOf(env) {
     let p = PEAKS.get(env);
@@ -3816,8 +3819,15 @@ ${[0, 1, 2].map((i) => `
   function voiceCalm(world) {
     const v = world.voice;
     if (!v) return;
+    const was = v.now;
     v.now = null;
     v.next = null;
+    if (was && typeof world.onVoice === "function") {
+      try {
+        world.onVoice({ type: "voiceStop", id: was.id });
+      } catch (err) {
+      }
+    }
     for (const c of world.chars) if (c.voice) {
       c.voice.on = false;
       c.voice.level = c.voice.open = c.voice.sac = 0;
@@ -4027,8 +4037,12 @@ ${[0, 1, 2].map((i) => `
     cfg: {
       url: (id) => "sounds/" + cleanName(id) + ".m4a",
       // the web: sounds/<animal id>.m4a; the iPhone page sets "snd-<animal id>.m4a"
-      index: "sounds/index.json",
-      // null: the index is handed over (the iPhone app)
+      index: SOUND_INDEX,
+      // "sounds/index.json"; null: the site has none, or the index is handed over (the iPhone app)
+      // The iPhone app: play(ev) asks the app to play the recording and stop() asks it to be quiet. With play set
+      // this page never makes an audio element and never plays anything itself. null on the web.
+      play: null,
+      stop: null,
       // Sounds never play while the page is hidden. (In the iPhone app the page is only ever shown on screen, and its
       // own idea of being hidden is not trusted there: see scene.js.)
       hidden: () => typeof document !== "undefined" && document.hidden && !window.WF_OWN_STILLNESS
@@ -4081,6 +4095,16 @@ ${[0, 1, 2].map((i) => `
     return P.el;
   }
   function voiceStop() {
+    if (P.cfg.play) {
+      if (P.playing && P.cfg.stop) {
+        try {
+          P.cfg.stop();
+        } catch (e) {
+        }
+      }
+      done();
+      return;
+    }
     try {
       if (P.el) P.el.pause();
     } catch (e) {
@@ -4088,7 +4112,11 @@ ${[0, 1, 2].map((i) => `
     done();
   }
   function voicePlay(ev) {
-    if (!ev || !ev.sound || !ev.file || typeof Audio === "undefined") return false;
+    if (ev && ev.type === "voiceStop") {
+      if (P.cfg.play) voiceStop();
+      return false;
+    }
+    if (!ev || !ev.sound || !ev.file || !P.cfg.play && typeof Audio === "undefined") return false;
     const r = { id: ev.id, why: ev.why, file: ev.file, played: false, skipped: null };
     P.requests.push(r);
     if (P.requests.length > 50) P.requests.shift();
@@ -4099,6 +4127,22 @@ ${[0, 1, 2].map((i) => `
     if (P.playing) {
       r.skipped = "busy";
       return false;
+    }
+    const cap = Math.min(MAX_CALL, ev.seconds > 0 ? ev.seconds : MAX_CALL) * 1e3 + 200;
+    if (P.cfg.play) {
+      try {
+        r.played = !!P.cfg.play(ev);
+      } catch (e) {
+        r.played = false;
+      }
+      if (!r.played) {
+        r.skipped = "error";
+        return false;
+      }
+      P.playing = true;
+      clearTimeout(P.timer);
+      P.timer = setTimeout(done, cap);
+      return true;
     }
     try {
       const el = element();
@@ -4114,7 +4158,7 @@ ${[0, 1, 2].map((i) => `
         done();
       });
       clearTimeout(P.timer);
-      P.timer = setTimeout(voiceStop, Math.min(MAX_CALL, ev.seconds > 0 ? ev.seconds : MAX_CALL) * 1e3 + 200);
+      P.timer = setTimeout(voiceStop, cap);
     } catch (e) {
       r.played = false;
       r.skipped = "error";
@@ -4157,7 +4201,7 @@ ${[0, 1, 2].map((i) => `
   function arm() {
     if (P.armed) return;
     P.armed = true;
-    try {
+    if (!P.cfg.play) try {
       const el = element();
       el.muted = true;
       el.src = silentWav();
@@ -4199,6 +4243,9 @@ ${[0, 1, 2].map((i) => `
       get playing() {
         return P.playing;
       },
+      get hasElement() {
+        return !!P.el;
+      },
       config: voiceConfig,
       load: loadVoiceIndex,
       stop: voiceStop,
@@ -4210,13 +4257,14 @@ ${[0, 1, 2].map((i) => `
   function voiceCreditLines(index = INDEX, nameOf = (id) => id) {
     const sounds = index && index.sounds && typeof index.sounds === "object" ? index.sounds : {};
     const clean = (s) => String(s == null ? "" : s).replace(/\s+/g, " ").trim().replace(/[.]+$/, "");
-    return Object.keys(sounds).filter((id) => sounds[id] && typeof sounds[id] === "object").map((id) => {
+    return Object.keys(sounds).filter((id) => sounds[id] && typeof sounds[id] === "object" && sounds[id].off !== true).map((id) => {
       const e = sounds[id], bits = [clean(nameOf(id) || id)];
       bits.push("Recording: " + (clean(e.credit) || "recordist not named"));
       if (clean(e.licence)) bits.push("Licence: " + clean(e.licence));
       if (clean(e.source)) bits.push("Source: " + clean(e.source));
       const relative = clean(typeof e.standin === "string" ? e.standin : e.standinName);
       if (e.standin || relative) bits.push("This is a recording of a close relative" + (relative ? ": " + relative : ""));
+      if (typeof e.note === "string" && clean(e.note)) bits.push(clean(e.note));
       return { id, name: bits[0], text: bits.join(". ") + "." };
     }).sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   }
@@ -10224,7 +10272,15 @@ void main() {
   }
 
   // js/ios-scene.js
-  voiceConfig({ url: (id) => "snd-" + String(id).replace(/[^A-Za-z0-9._-]/g, "") + ".m4a", index: null });
+  voiceConfig({
+    url: (id) => "snd-" + String(id).replace(/[^A-Za-z0-9._-]/g, "") + ".m4a",
+    index: null,
+    play: (ev) => {
+      post({ type: "voice", id: String(ev.id), file: String(ev.file), seconds: +ev.seconds || 0 });
+      return true;
+    },
+    stop: () => post({ type: "voiceStop" })
+  });
   var post = (m) => {
     try {
       window.webkit.messageHandlers.wf.postMessage(m);
@@ -10245,6 +10301,7 @@ void main() {
       S.speed = typeof o.speed === "number" && o.speed > 0 ? o.speed : 1;
       S.embedded = true;
       S.sounds = o.sounds !== false;
+      if (!S.sounds) voiceStop();
       S.art = typeof o.style === "string" ? o.style : "storybook";
       last2 = { day: o.day, mood: o.mood || "sunny", night: o.night, bottomPad: typeof o.bottomPad === "number" ? o.bottomPad : 28, stage: !!o.stage };
       if (last2.stage) stageSetup();

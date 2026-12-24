@@ -43,6 +43,19 @@ enum LangPlusRegistry {
     static func builtIn() -> [LangFeature] {
         var features: [LangFeature] = []
         // FEATURES-GO-HERE
+        features.append(LangBuild.feature)
+        features.append(LangChat.feature)
+        features.append(LangEars.feature)
+        features.append(LangFrogSays.feature)
+        features.append(LangGap.feature)
+        features.append(LangGarden.feature)
+        features.append(LangHop.feature)
+        features.append(LangListenTap.feature)
+        features.append(LangReporter.feature)
+        features.append(LangSayIt.feature)
+        features.append(LangSounds.feature)
+        features.append(LangSpell.feature)
+        features.append(LangStory.feature)
         features.sort { $0.order < $1.order }
         return features
     }

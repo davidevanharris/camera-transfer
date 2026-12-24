@@ -1,0 +1,7747 @@
+{
+ "version": 1,
+ "level": 2,
+ "code": "ru",
+ "reviewed": false,
+ "notes": [
+  "WHAT THIS IS. The English master for level 2 of Language Animals. Copy it to web/data/lang/<code>.level2.json, set \"code\", and fill in every empty \"t\" (the words in your language) and \"say\" (a sound guide a grown-up can read aloud, capitals on the stressed syllable, same style as <code>.json). Russian and Hebrew also add \"tr\" (romanised spelling) beside every \"t\". Do not change any id, \"en\", \"icon\", \"picture\", \"group\", \"words\", slot name or {placeholder}. Level 1 (<code>.json, 84 words) stays as it is; ids here never repeat a level 1 id, and ids in \"words\" lists may point to either level.",
+  "WRITE FOR A CHILD OF 5 TO 10. Use the everyday word a parent would say, not the dictionary's first choice (es 'mamá' not 'madre' for 'my mum'; fr 'maman'). Keep to one regional standard per file, the same one as the level 1 file (es: Latin American; pt: Brazilian; fr: France; bzj: the Belize Kriol Project spelling).",
+  "FORMS. Every word has one main form, \"t\", chosen so it drops straight into the phrases. Each group's \"form\" line says which. In short: nouns carry 'the' (my-family words carry 'my'; food is written as it follows 'eats'); verbs are in the he/she/it form; weather entries are whole 'it is ...' clauses; feelings, sizes and the caring adjectives are predicates that already hold their own 'is' (so Spanish can use ser, estar or tener word by word).",
+  "EXTRA FORMS THAT ARE ALREADY IN THE FILE. Some words carry a second chunk with its own English: \"loc\" (where: 'in the rainforest'), \"to\" (where to: 'to the park'), \"inf\" (dictionary form of a verb: 'play'), \"me\" (a feeling said about yourself: 'I am happy'), \"when\" (time adverb: 'at night'). Fill in \"t\" and \"say\" (and \"tr\") inside each. Write the whole chunk, preposition and case included, lower-case, no full stop. \"moreForms\" asks for the same kind of chunk for some level 1 words (dictionary forms of the ten actions, where-chunks of nine nature words).",
+  "EXTRA FORMS YOU ADD ONLY IF YOUR LANGUAGE NEEDS THEM. (1) \"f\": the feminine form, an object { \"t\", \"say\", \"tr\" } beside \"t\", on any word, chunk or phrase whose wording changes when the animal (or the speaker) is feminine: feelings, sizes, caring adjectives, colours (put colour feminines in \"moreForms\" under the colour's id), and in Hebrew also verbs and whole phrases ('גר' / 'גרה'). (2) \"obj\": the object form, same shape, where a noun changes after 'I see', 'I love', 'I wear', 'We protect' (Russian accusative: 'луну', 'мою маму'). (3) In \"animalForms\", for each of the 32 animals: \"g\" = 'm' or 'f' (the grammatical gender of the name used in <code>.json; Russian may also use 'n'), and \"obj\" only where the name changes as an object. Spanish, Portuguese, French and Italian need \"g\" and \"f\"; Russian needs \"g\", \"f\" and \"obj\"; Hebrew needs \"g\" and \"f\"; Belize Kriol needs none of these, so leave them out.",
+  "PHRASES. \"slots\" says which words may fill each {placeholder} and in which form; a slot takes only those allowed words that actually have that form (a group named in a slot can also hold words without it, and those are left out). \"trap\" names the grammar problem that phrase could hit and how the stored forms avoid it: read it before translating. If a phrase still cannot be made to work with every allowed word, list the word ids that break it in an added \"not\": [ids] on the phrase rather than bending the sentence. \"fill\" tells the app how the phrase may be used: 'any' (any allowed word), 'live' (from today's real weather or date), 'facts' (only pairs listed in \"facts\", so the app never says something untrue about an animal), 'authored' (only in the written stories and conversations).",
+  "NO NATURAL EQUIVALENT. If a word, chunk, phrase or line has no natural equivalent in your language, do not force it and do not borrow the English: add \"skip\": true to that entry (or to that one chunk) and leave \"t\" empty. The app leaves skipped items out, and leaves out any unit line, story page or phrase filling that needs them. Likely cases: spring, autumn and winter in Belize Kriol; 'gum leaves' or 'leaf tent' where only a long description exists; a feeling that Russian can only say with a dative. A short, natural paraphrase is better than a skip when a child would understand it.",
+  "STORIES AND CONVERSATIONS. Each story uses only the words and phrases of its own unit and earlier units, so a child can read it after finishing the unit. Translate each page as a whole natural sentence, but keep to the same words (the ids in \"words\") and do not add vocabulary. Animal names are the ones in <code>.json. The facts are taken from the app's animal records: do not add colours, foods, places or habits that the English does not state. In \"conversation\", {name} is the child's own name.",
+  "CHANTS. These are call-and-response chants: a grown-up or the app says the 'call' lines, the child answers with the 'response' lines. Do NOT translate them literally. Write a natural four-line chant in your language with rhythm and, if you can, rhyme, on the same theme and using as many of the listed \"words\" as fit. Put the true meaning of what you wrote in an added \"gloss\" (English) on each line so the app can show it.",
+  "ICONS. Same codes as level 1: 'animal:<id>' or 'animal:<id>:<cell 0-9>' (cells: 0 resting, 1 and 2 moving, 3 eating, 4 its special behaviour, 5 asleep, 6 sun hat, 7 leaf umbrella, 8 scarf and woolly hat, 9 nightcap), 'land:<landscape id>', 'wx:<symbol>', 'swatch:<#rrggbb>', 'dots:<1-10>', or null for a letter tile. Icons are not unique: several words share a picture (three weather words use the storm symbol), so a matching game must not offer two words with the same icon as rival answers. Days, months, numbers above ten, family members without an animal picture and the little words are letter tiles.",
+  "UNITS. Twelve units in teaching order. \"words\" is the core list a child must learn (level 1 and level 2 ids mixed); \"more\" is optional extra vocabulary on the same theme; \"phrases\" lists the two or three phrases the unit introduces and may name a level 1 phrase id ('wears'); the level 1 phrases 'does' and 'here' are taken as known throughout. \"animal\" is the unit's guide and \"habitat\" its landscape.",
+  "CHECK BEFORE YOU HAND IT BACK. The file must be valid JSON; every \"t\" is filled or its entry says \"skip\": true; no id, icon or English text has changed; every {placeholder} in a phrase's \"en\" appears once in its \"t\" (and \"f\")."
+ ],
+ "groups": [
+  {
+   "id": "sky",
+   "en": "Sky and weather",
+   "t": "Не́бо и пого́да",
+   "tr": "Nebo i pogoda",
+   "say": "NE-bo i po-GO-da",
+   "form": "Nouns carry 'the'. The 'it is ...' entries are whole lower-case clauses, written the way the language really says that weather (es 'hace sol', 'está nublado', 'llueve'; fr 'il fait chaud', 'il pleut'; ru 'солнечно'; he 'שמשי'). They follow 'Today' and 'When' in the phrases, so do not force one verb on all of them."
+  },
+  {
+   "id": "time",
+   "en": "Seasons and time of day",
+   "t": "Времена́ го́да и вре́мя су́ток",
+   "tr": "Vremena goda i vremya sutok",
+   "say": "vre-me-NA GO-da i VRE-mya SU-tok",
+   "form": "'t' is the noun as it follows 'I love' (with its article where the language wants one). 'when' is the adverb chunk: 'in spring', 'at night', 'in the morning' (ru 'весной', 'ночью', 'утром'; es 'en primavera', 'de noche', 'por la mañana'). Belize has a rainy season and a dry season: skip spring, autumn and winter there if they are not natural."
+  },
+  {
+   "id": "calendar",
+   "en": "Days and months",
+   "t": "Дни и ме́сяцы",
+   "tr": "Dni i mesyatsy",
+   "say": "DNI i ME-sya-tsy",
+   "form": "The bare name as it follows 'Today is' (no article, nominative). Keep the language's own capital-letter habit (es, fr, it, pt, ru write them small)."
+  },
+  {
+   "id": "feelings",
+   "en": "Feelings",
+   "t": "Чу́вства",
+   "tr": "Chuvstva",
+   "say": "CHUV-stva",
+   "form": "'t' is the predicate that follows an animal: 'is happy' (es 'está feliz', 'tiene hambre'; fr 'est content', 'a faim'; ru 'рад', 'хочет есть'; he 'שמח', 'רעב'). 'me' is the same feeling said about yourself: 'I am happy' (es 'estoy feliz', 'tengo sed'; ru 'мне холодно'), lower-case, no full stop. Where the form changes with gender, 't' is masculine and you add 'f' (see notes)."
+  },
+  {
+   "id": "family",
+   "en": "Family",
+   "t": "Семья́",
+   "tr": "Semya",
+   "say": "sem-YA",
+   "form": "My-family words carry 'my' (es 'mi mamá', fr 'ma maman', ru 'моя мама', he 'אמא שלי', it 'mia mamma') so the possessive never has to agree inside a phrase. Animal-family words carry 'the'."
+  },
+  {
+   "id": "food",
+   "en": "Food the animals eat",
+   "t": "Что едя́т живо́тные",
+   "tr": "Chto yedyat zhivotnyye",
+   "say": "SHTO ye-DYAT zhi-VOT-ny-ye",
+   "form": "Written exactly as it follows 'eats': en 'bamboo', 'a fig' (es 'bambú', 'un higo'; fr 'du bambou', 'une figue'; ru accusative 'бамбук', 'траву'). 'drinks' is a verb in the he/she/it form."
+  },
+  {
+   "id": "homes",
+   "en": "Homes and habitats",
+   "t": "Дома́ живо́тных",
+   "tr": "Doma zhivotnykh",
+   "say": "do-MA zhi-VOT-nykh",
+   "form": "'t' is the noun with 'the'. 'loc' is the whole where-chunk with its preposition and case: 'in the rainforest', 'on the branch', 'by the stream' (ru 'в тропическом лесу'; pt 'na floresta'; he 'ביער הגשם')."
+  },
+  {
+   "id": "kinds",
+   "en": "Animal kinds and babies",
+   "t": "Живо́тные и детёныши",
+   "tr": "Zhivotnyye i detyonyshi",
+   "say": "zhi-VOT-ny-ye i de-TYO-ny-shi",
+   "form": "Nouns with 'the', singular (except 'the eggs')."
+  },
+  {
+   "id": "body2",
+   "en": "More body parts",
+   "t": "Ещё ча́сти те́ла",
+   "tr": "Yeshchyo chasti tela",
+   "say": "ye-SHCHO CHAS-ti TE-la",
+   "form": "Nouns with 'the', same style as the level 1 body words (plural where English is plural)."
+  },
+  {
+   "id": "sizes",
+   "en": "Sizes and opposites",
+   "t": "Разме́ры и противополо́жности",
+   "tr": "Razmery i protivopolozhnosti",
+   "say": "raz-ME-ry i pro-ti-vo-po-LOZH-nos-ti",
+   "form": "'t' is the predicate that follows an animal: 'is big', 'is wet' (es chooses ser or estar per word: 'es grande', 'está mojado'; ru and he have no 'is': 'большой', 'גדול'). Masculine in 't', feminine in 'f' where it differs."
+  },
+  {
+   "id": "places",
+   "en": "Places to go",
+   "t": "Куда́ пойти́",
+   "tr": "Kuda poyti",
+   "say": "ku-DA poy-TI",
+   "form": "'t' is the noun with 'the'. 'to' is the whole chunk that follows 'Let's go': 'to the park' (es 'al parque', fr 'au parc', ru 'в парк', he 'לפארק')."
+  },
+  {
+   "id": "play",
+   "en": "Things to do outside",
+   "t": "Чем заня́ться на у́лице",
+   "tr": "Chem zanyatsya na ulitse",
+   "say": "CHEM za-NYAT-sya na U-li-tse",
+   "form": "'t' is the he/she/it form, like the level 1 actions ('plays'). 'inf' is the dictionary form that follows 'I can', 'I like to', 'Let's' ('play': es 'jugar', ru 'играть', he 'לשחק', bzj 'play')."
+  },
+  {
+   "id": "bignumbers",
+   "en": "Numbers 11 to 20 and tens",
+   "t": "Больши́е чи́сла",
+   "tr": "Bolshiye chisla",
+   "say": "bol-SHI-ye CHIS-la",
+   "form": "Counting form, as said when counting aloud."
+  },
+  {
+   "id": "little",
+   "en": "Question words and little words",
+   "t": "Вопро́сы и ма́ленькие слова́",
+   "tr": "Voprosy i malenkiye slova",
+   "say": "vop-RO-sy i MA-len-ki-ye slo-VA",
+   "form": "Card words only: they are never dropped into a phrase slot, so write the plain dictionary form."
+  },
+  {
+   "id": "caring",
+   "en": "Caring for nature",
+   "t": "Бережём приро́ду",
+   "tr": "Berezhyom prirodu",
+   "say": "be-re-ZHOM pri-RO-du",
+   "form": "Verbs: 't' he/she/it form, 'inf' dictionary form. 'is safe', 'is clean', 'is rare', 'is quiet' are predicates like the sizes. Nouns carry 'the'."
+  }
+ ],
+ "words": [
+  {
+   "id": "thunder",
+   "group": "sky",
+   "en": "the thunder",
+   "t": "гром",
+   "tr": "grom",
+   "say": "GROM",
+   "icon": "wx:storm",
+   "obj": {
+    "t": "гром",
+    "tr": "grom",
+    "say": "GROM"
+   }
+  },
+  {
+   "id": "lightning",
+   "group": "sky",
+   "en": "the lightning",
+   "t": "мо́лния",
+   "tr": "molniya",
+   "say": "MOL-ni-ya",
+   "icon": "wx:storm",
+   "obj": {
+    "t": "мо́лнию",
+    "tr": "molniyu",
+    "say": "MOL-ni-yu"
+   }
+  },
+  {
+   "id": "drizzle",
+   "group": "sky",
+   "en": "the drizzle",
+   "t": "ме́лкий до́ждик",
+   "tr": "melkiy dozhdik",
+   "say": "MEL-kiy DOZH-dik",
+   "icon": "wx:rain",
+   "obj": {
+    "t": "ме́лкий до́ждик",
+    "tr": "melkiy dozhdik",
+    "say": "MEL-kiy DOZH-dik"
+   }
+  },
+  {
+   "id": "snowflake",
+   "group": "sky",
+   "en": "the snowflake",
+   "t": "снежи́нка",
+   "tr": "snezhinka",
+   "say": "sne-ZHIN-ka",
+   "icon": "wx:cold",
+   "obj": {
+    "t": "снежи́нку",
+    "tr": "snezhinku",
+    "say": "sne-ZHIN-ku"
+   }
+  },
+  {
+   "id": "ice",
+   "group": "sky",
+   "en": "the ice",
+   "t": "лёд",
+   "tr": "lyod",
+   "say": "LYOD",
+   "icon": "wx:cold",
+   "obj": {
+    "t": "лёд",
+    "tr": "lyod",
+    "say": "LYOD"
+   }
+  },
+  {
+   "id": "puddle",
+   "group": "sky",
+   "en": "the puddle",
+   "t": "лу́жа",
+   "tr": "luzha",
+   "say": "LU-zha",
+   "icon": null,
+   "obj": {
+    "t": "лу́жу",
+    "tr": "luzhu",
+    "say": "LU-zhu"
+   }
+  },
+  {
+   "id": "thermometer",
+   "group": "sky",
+   "en": "the thermometer",
+   "t": "гра́дусник",
+   "tr": "gradusnik",
+   "say": "GRA-dus-nik",
+   "icon": "wx:hot",
+   "obj": {
+    "t": "гра́дусник",
+    "tr": "gradusnik",
+    "say": "GRA-dus-nik"
+   }
+  },
+  {
+   "id": "shade",
+   "group": "sky",
+   "en": "the shade",
+   "t": "тень",
+   "tr": "ten",
+   "say": "TEN",
+   "icon": "animal:bat-white:5",
+   "obj": {
+    "t": "тень",
+    "tr": "ten",
+    "say": "TEN"
+   }
+  },
+  {
+   "id": "air",
+   "group": "sky",
+   "en": "the air",
+   "t": "во́здух",
+   "tr": "vozdukh",
+   "say": "VOZ-dukh",
+   "icon": "wx:wind",
+   "obj": {
+    "t": "во́здух",
+    "tr": "vozdukh",
+    "say": "VOZ-dukh"
+   }
+  },
+  {
+   "id": "weather",
+   "group": "sky",
+   "en": "the weather",
+   "t": "пого́да",
+   "tr": "pogoda",
+   "say": "po-GO-da",
+   "icon": "wx:cloud",
+   "obj": {
+    "t": "пого́ду",
+    "tr": "pogodu",
+    "say": "po-GO-du"
+   }
+  },
+  {
+   "id": "issunny",
+   "group": "sky",
+   "en": "it is sunny",
+   "t": "со́лнечно",
+   "tr": "solnechno",
+   "say": "SOL-nech-no",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "iscloudy",
+   "group": "sky",
+   "en": "it is cloudy",
+   "t": "о́блачно",
+   "tr": "oblachno",
+   "say": "OB-lach-no",
+   "icon": "wx:cloud"
+  },
+  {
+   "id": "israining",
+   "group": "sky",
+   "en": "it is raining",
+   "t": "идёт дождь",
+   "tr": "idyot dozhd",
+   "say": "i-DYOT DOSHT",
+   "icon": "wx:rain"
+  },
+  {
+   "id": "issnowing",
+   "group": "sky",
+   "en": "it is snowing",
+   "t": "идёт снег",
+   "tr": "idyot sneg",
+   "say": "i-DYOT SNYEK",
+   "icon": "wx:snow"
+  },
+  {
+   "id": "iswindy",
+   "group": "sky",
+   "en": "it is windy",
+   "t": "ве́трено",
+   "tr": "vetreno",
+   "say": "VET-re-no",
+   "icon": "wx:wind"
+  },
+  {
+   "id": "isfoggy",
+   "group": "sky",
+   "en": "it is foggy",
+   "t": "тума́н",
+   "tr": "tuman",
+   "say": "tu-MAN",
+   "icon": "wx:fog"
+  },
+  {
+   "id": "isstormy",
+   "group": "sky",
+   "en": "there is a storm",
+   "t": "гроза́",
+   "tr": "groza",
+   "say": "gro-ZA",
+   "icon": "wx:storm"
+  },
+  {
+   "id": "ishot",
+   "group": "sky",
+   "en": "it is hot",
+   "t": "жа́рко",
+   "tr": "zharko",
+   "say": "ZHAR-ko",
+   "icon": "wx:hot"
+  },
+  {
+   "id": "iscold",
+   "group": "sky",
+   "en": "it is cold",
+   "t": "хо́лодно",
+   "tr": "kholodno",
+   "say": "KHO-lod-no",
+   "icon": "wx:cold"
+  },
+  {
+   "id": "iswarm",
+   "group": "sky",
+   "en": "it is warm",
+   "t": "тепло́",
+   "tr": "teplo",
+   "say": "tep-LO",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "iscool",
+   "group": "sky",
+   "en": "it is cool",
+   "t": "прохла́дно",
+   "tr": "prokhladno",
+   "say": "prokh-LAD-no",
+   "icon": "wx:cloud"
+  },
+  {
+   "id": "spring",
+   "group": "time",
+   "en": "spring",
+   "t": "весна́",
+   "tr": "vesna",
+   "say": "ves-NA",
+   "icon": "land:himalaya",
+   "when": {
+    "en": "in spring",
+    "t": "весно́й",
+    "tr": "vesnoy",
+    "say": "ves-NOY"
+   },
+   "obj": {
+    "t": "весну́",
+    "tr": "vesnu",
+    "say": "ves-NU"
+   }
+  },
+  {
+   "id": "summer",
+   "group": "time",
+   "en": "summer",
+   "t": "ле́то",
+   "tr": "leto",
+   "say": "LE-to",
+   "icon": "wx:sun",
+   "when": {
+    "en": "in summer",
+    "t": "ле́том",
+    "tr": "letom",
+    "say": "LE-tom"
+   },
+   "obj": {
+    "t": "ле́то",
+    "tr": "leto",
+    "say": "LE-to"
+   }
+  },
+  {
+   "id": "autumn",
+   "group": "time",
+   "en": "autumn",
+   "t": "о́сень",
+   "tr": "osen",
+   "say": "O-sen",
+   "icon": "land:qinling",
+   "when": {
+    "en": "in autumn",
+    "t": "о́сенью",
+    "tr": "osenyu",
+    "say": "O-sen-yu"
+   },
+   "obj": {
+    "t": "о́сень",
+    "tr": "osen",
+    "say": "O-sen"
+   }
+  },
+  {
+   "id": "winter",
+   "group": "time",
+   "en": "winter",
+   "t": "зима́",
+   "tr": "zima",
+   "say": "zi-MA",
+   "icon": "wx:snow",
+   "when": {
+    "en": "in winter",
+    "t": "зимо́й",
+    "tr": "zimoy",
+    "say": "zi-MOY"
+   },
+   "obj": {
+    "t": "зи́му",
+    "tr": "zimu",
+    "say": "ZI-mu"
+   }
+  },
+  {
+   "id": "rainyseason",
+   "group": "time",
+   "en": "the rainy season",
+   "t": "сезо́н дожде́й",
+   "tr": "sezon dozhdey",
+   "say": "se-ZON dozh-DEY",
+   "icon": "wx:rain",
+   "when": {
+    "en": "in the rainy season",
+    "t": "в сезо́н дожде́й",
+    "tr": "v sezon dozhdey",
+    "say": "v se-ZON dozh-DEY"
+   },
+   "obj": {
+    "t": "сезо́н дожде́й",
+    "tr": "sezon dozhdey",
+    "say": "se-ZON dozh-DEY"
+   }
+  },
+  {
+   "id": "dryseason",
+   "group": "time",
+   "en": "the dry season",
+   "t": "сухо́й сезо́н",
+   "tr": "sukhoy sezon",
+   "say": "su-KHOY se-ZON",
+   "icon": "wx:hot",
+   "when": {
+    "en": "in the dry season",
+    "t": "в сухо́й сезо́н",
+    "tr": "v sukhoy sezon",
+    "say": "v su-KHOY se-ZON"
+   },
+   "obj": {
+    "t": "сухо́й сезо́н",
+    "tr": "sukhoy sezon",
+    "say": "su-KHOY se-ZON"
+   }
+  },
+  {
+   "id": "day",
+   "group": "time",
+   "en": "the day",
+   "t": "день",
+   "tr": "den",
+   "say": "DEN",
+   "icon": "wx:sun",
+   "when": {
+    "en": "in the day",
+    "t": "днём",
+    "tr": "dnyom",
+    "say": "DNYOM"
+   },
+   "obj": {
+    "t": "день",
+    "tr": "den",
+    "say": "DEN"
+   }
+  },
+  {
+   "id": "night",
+   "group": "time",
+   "en": "the night",
+   "t": "ночь",
+   "tr": "noch",
+   "say": "NOCH",
+   "icon": "wx:moon",
+   "when": {
+    "en": "at night",
+    "t": "но́чью",
+    "tr": "nochyu",
+    "say": "NOCH-yu"
+   },
+   "obj": {
+    "t": "ночь",
+    "tr": "noch",
+    "say": "NOCH"
+   }
+  },
+  {
+   "id": "morning",
+   "group": "time",
+   "en": "the morning",
+   "t": "у́тро",
+   "tr": "utro",
+   "say": "UT-ro",
+   "icon": "wx:sun",
+   "when": {
+    "en": "in the morning",
+    "t": "у́тром",
+    "tr": "utrom",
+    "say": "UT-rom"
+   },
+   "obj": {
+    "t": "у́тро",
+    "tr": "utro",
+    "say": "UT-ro"
+   }
+  },
+  {
+   "id": "afternoon",
+   "group": "time",
+   "en": "the afternoon",
+   "t": "вре́мя по́сле обе́да",
+   "tr": "vremya posle obeda",
+   "say": "VRE-mya POS-le o-BE-da",
+   "icon": null,
+   "when": {
+    "en": "in the afternoon",
+    "t": "по́сле обе́да",
+    "tr": "posle obeda",
+    "say": "POS-le o-BE-da"
+   },
+   "obj": {
+    "t": "вре́мя по́сле обе́да",
+    "tr": "vremya posle obeda",
+    "say": "VRE-mya POS-le o-BE-da"
+   }
+  },
+  {
+   "id": "evening",
+   "group": "time",
+   "en": "the evening",
+   "t": "ве́чер",
+   "tr": "vecher",
+   "say": "VE-cher",
+   "icon": "wx:star",
+   "when": {
+    "en": "in the evening",
+    "t": "ве́чером",
+    "tr": "vecherom",
+    "say": "VE-che-rom"
+   },
+   "obj": {
+    "t": "ве́чер",
+    "tr": "vecher",
+    "say": "VE-cher"
+   }
+  },
+  {
+   "id": "sunrise",
+   "group": "time",
+   "en": "the sunrise",
+   "t": "рассве́т",
+   "tr": "rassvet",
+   "say": "ras-SVET",
+   "icon": "wx:sun",
+   "obj": {
+    "t": "рассве́т",
+    "tr": "rassvet",
+    "say": "ras-SVET"
+   }
+  },
+  {
+   "id": "sunset",
+   "group": "time",
+   "en": "the sunset",
+   "t": "зака́т",
+   "tr": "zakat",
+   "say": "za-KAT",
+   "icon": "wx:sun",
+   "obj": {
+    "t": "зака́т",
+    "tr": "zakat",
+    "say": "za-KAT"
+   }
+  },
+  {
+   "id": "today",
+   "group": "time",
+   "en": "today",
+   "t": "сего́дня",
+   "tr": "segodnya",
+   "say": "se-VOD-nya",
+   "icon": null
+  },
+  {
+   "id": "tomorrow",
+   "group": "time",
+   "en": "tomorrow",
+   "t": "за́втра",
+   "tr": "zavtra",
+   "say": "ZAV-tra",
+   "icon": null
+  },
+  {
+   "id": "yesterday",
+   "group": "time",
+   "en": "yesterday",
+   "t": "вчера́",
+   "tr": "vchera",
+   "say": "vche-RA",
+   "icon": null
+  },
+  {
+   "id": "now",
+   "group": "time",
+   "en": "now",
+   "t": "сейча́с",
+   "tr": "seychas",
+   "say": "sey-CHAS",
+   "icon": null
+  },
+  {
+   "id": "monday",
+   "group": "calendar",
+   "en": "Monday",
+   "t": "понеде́льник",
+   "tr": "ponedelnik",
+   "say": "po-ne-DEL-nik",
+   "icon": null
+  },
+  {
+   "id": "tuesday",
+   "group": "calendar",
+   "en": "Tuesday",
+   "t": "вто́рник",
+   "tr": "vtornik",
+   "say": "VTOR-nik",
+   "icon": null
+  },
+  {
+   "id": "wednesday",
+   "group": "calendar",
+   "en": "Wednesday",
+   "t": "среда́",
+   "tr": "sreda",
+   "say": "sre-DA",
+   "icon": null
+  },
+  {
+   "id": "thursday",
+   "group": "calendar",
+   "en": "Thursday",
+   "t": "четве́рг",
+   "tr": "chetverg",
+   "say": "chet-VERG",
+   "icon": null
+  },
+  {
+   "id": "friday",
+   "group": "calendar",
+   "en": "Friday",
+   "t": "пя́тница",
+   "tr": "pyatnitsa",
+   "say": "PYAT-ni-tsa",
+   "icon": null
+  },
+  {
+   "id": "saturday",
+   "group": "calendar",
+   "en": "Saturday",
+   "t": "суббо́та",
+   "tr": "subbota",
+   "say": "sub-BO-ta",
+   "icon": null
+  },
+  {
+   "id": "sunday",
+   "group": "calendar",
+   "en": "Sunday",
+   "t": "воскресе́нье",
+   "tr": "voskresenye",
+   "say": "vos-kre-SEN-ye",
+   "icon": null
+  },
+  {
+   "id": "january",
+   "group": "calendar",
+   "en": "January",
+   "t": "янва́рь",
+   "tr": "yanvar",
+   "say": "yan-VAR",
+   "icon": null
+  },
+  {
+   "id": "february",
+   "group": "calendar",
+   "en": "February",
+   "t": "февра́ль",
+   "tr": "fevral",
+   "say": "fev-RAL",
+   "icon": null
+  },
+  {
+   "id": "march",
+   "group": "calendar",
+   "en": "March",
+   "t": "март",
+   "tr": "mart",
+   "say": "MART",
+   "icon": null
+  },
+  {
+   "id": "april",
+   "group": "calendar",
+   "en": "April",
+   "t": "апре́ль",
+   "tr": "aprel",
+   "say": "ap-REL",
+   "icon": null
+  },
+  {
+   "id": "may",
+   "group": "calendar",
+   "en": "May",
+   "t": "май",
+   "tr": "may",
+   "say": "MAY",
+   "icon": null
+  },
+  {
+   "id": "june",
+   "group": "calendar",
+   "en": "June",
+   "t": "ию́нь",
+   "tr": "iyun",
+   "say": "i-YUN",
+   "icon": null
+  },
+  {
+   "id": "july",
+   "group": "calendar",
+   "en": "July",
+   "t": "ию́ль",
+   "tr": "iyul",
+   "say": "i-YUL",
+   "icon": null
+  },
+  {
+   "id": "august",
+   "group": "calendar",
+   "en": "August",
+   "t": "а́вгуст",
+   "tr": "avgust",
+   "say": "AV-gust",
+   "icon": null
+  },
+  {
+   "id": "september",
+   "group": "calendar",
+   "en": "September",
+   "t": "сентя́брь",
+   "tr": "sentyabr",
+   "say": "sen-TYABR",
+   "icon": null
+  },
+  {
+   "id": "october",
+   "group": "calendar",
+   "en": "October",
+   "t": "октя́брь",
+   "tr": "oktyabr",
+   "say": "ok-TYABR",
+   "icon": null
+  },
+  {
+   "id": "november",
+   "group": "calendar",
+   "en": "November",
+   "t": "ноя́брь",
+   "tr": "noyabr",
+   "say": "no-YABR",
+   "icon": null
+  },
+  {
+   "id": "december",
+   "group": "calendar",
+   "en": "December",
+   "t": "дека́брь",
+   "tr": "dekabr",
+   "say": "de-KABR",
+   "icon": null
+  },
+  {
+   "id": "happy",
+   "group": "feelings",
+   "en": "is happy",
+   "t": "рад",
+   "tr": "rad",
+   "say": "RAD",
+   "icon": "animal:panda-giant:4",
+   "me": {
+    "en": "I am happy",
+    "t": "я рад",
+    "tr": "ya rad",
+    "say": "YA RAD",
+    "f": {
+     "t": "я ра́да",
+     "tr": "ya rada",
+     "say": "YA RA-da"
+    }
+   },
+   "f": {
+    "t": "ра́да",
+    "tr": "rada",
+    "say": "RA-da"
+   }
+  },
+  {
+   "id": "sad",
+   "group": "feelings",
+   "en": "is sad",
+   "t": "грусти́т",
+   "tr": "grustit",
+   "say": "grus-TIT",
+   "icon": null,
+   "me": {
+    "en": "I am sad",
+    "t": "мне гру́стно",
+    "tr": "mne grustno",
+    "say": "MNE GRUS-no"
+   }
+  },
+  {
+   "id": "sleepy",
+   "group": "feelings",
+   "en": "is sleepy",
+   "t": "хо́чет спать",
+   "tr": "khochet spat",
+   "say": "KHO-chet SPAT",
+   "icon": "animal:koala-vic:5",
+   "me": {
+    "en": "I am sleepy",
+    "t": "я хочу́ спать",
+    "tr": "ya khochu spat",
+    "say": "YA kho-CHU SPAT"
+   }
+  },
+  {
+   "id": "hungry",
+   "group": "feelings",
+   "en": "is hungry",
+   "t": "хо́чет есть",
+   "tr": "khochet yest",
+   "say": "KHO-chet YEST",
+   "icon": "animal:capy-guineapig:3",
+   "me": {
+    "en": "I am hungry",
+    "t": "я хочу́ есть",
+    "tr": "ya khochu yest",
+    "say": "YA kho-CHU YEST"
+   }
+  },
+  {
+   "id": "thirsty",
+   "group": "feelings",
+   "en": "is thirsty",
+   "t": "хо́чет пить",
+   "tr": "khochet pit",
+   "say": "KHO-chet PIT",
+   "icon": null,
+   "me": {
+    "en": "I am thirsty",
+    "t": "я хочу́ пить",
+    "tr": "ya khochu pit",
+    "say": "YA kho-CHU PIT"
+   }
+  },
+  {
+   "id": "feelhot",
+   "group": "feelings",
+   "en": "is hot",
+   "t": "перегре́лся",
+   "tr": "peregrelsya",
+   "say": "pe-reg-REL-sya",
+   "icon": "animal:bat-flyingfox:4",
+   "me": {
+    "en": "I am hot",
+    "t": "мне жа́рко",
+    "tr": "mne zharko",
+    "say": "MNE ZHAR-ko"
+   },
+   "f": {
+    "t": "перегре́лась",
+    "tr": "peregrelas",
+    "say": "pe-reg-RE-las"
+   }
+  },
+  {
+   "id": "feelcold",
+   "group": "feelings",
+   "en": "is cold",
+   "t": "мёрзнет",
+   "tr": "myorznet",
+   "say": "MYORZ-net",
+   "icon": "animal:panda-red:8",
+   "me": {
+    "en": "I am cold",
+    "t": "мне хо́лодно",
+    "tr": "mne kholodno",
+    "say": "MNE KHO-lod-no"
+   }
+  },
+  {
+   "id": "calm",
+   "group": "feelings",
+   "en": "is calm",
+   "t": "споко́йный",
+   "tr": "spokoyny",
+   "say": "spo-KOY-ny",
+   "icon": "animal:snake-kingcobra:4",
+   "me": {
+    "en": "I am calm",
+    "t": "я споко́ен",
+    "tr": "ya spokoyen",
+    "say": "YA spo-KO-yen",
+    "f": {
+     "t": "я споко́йна",
+     "tr": "ya spokoyna",
+     "say": "YA spo-KOY-na"
+    }
+   },
+   "f": {
+    "t": "споко́йная",
+    "tr": "spokoynaya",
+    "say": "spo-KOY-na-ya"
+   }
+  },
+  {
+   "id": "shy",
+   "group": "feelings",
+   "en": "is shy",
+   "t": "стесня́ется",
+   "tr": "stesnyayetsya",
+   "say": "stes-NYA-yet-sya",
+   "icon": "animal:snake-kingcobra:0",
+   "me": {
+    "en": "I am shy",
+    "t": "я стесня́юсь",
+    "tr": "ya stesnyayus",
+    "say": "YA stes-NYA-yus"
+   }
+  },
+  {
+   "id": "playful",
+   "group": "feelings",
+   "en": "is playful",
+   "t": "игри́вый",
+   "tr": "igrivy",
+   "say": "ig-RI-vy",
+   "icon": "animal:panda-qinling:4",
+   "me": {
+    "en": "I am playful",
+    "t": "мне хо́чется игра́ть",
+    "tr": "mne khochetsya igrat",
+    "say": "MNE KHO-chet-sya ig-RAT"
+   },
+   "f": {
+    "t": "игри́вая",
+    "tr": "igrivaya",
+    "say": "ig-RI-va-ya"
+   }
+  },
+  {
+   "id": "curious",
+   "group": "feelings",
+   "en": "is curious",
+   "t": "любопы́тный",
+   "tr": "lyubopytny",
+   "say": "lyu-bo-PYT-ny",
+   "icon": "animal:capy-guineapig:4",
+   "me": {
+    "en": "I am curious",
+    "t": "мне любопы́тно",
+    "tr": "mne lyubopytno",
+    "say": "MNE lyu-bo-PYT-no"
+   },
+   "f": {
+    "t": "любопы́тная",
+    "tr": "lyubopytnaya",
+    "say": "lyu-bo-PYT-na-ya"
+   }
+  },
+  {
+   "id": "friendly",
+   "group": "feelings",
+   "en": "is friendly",
+   "t": "дружелю́бный",
+   "tr": "druzhelyubny",
+   "say": "dru-zhe-LYUB-ny",
+   "icon": "animal:snake-sfgarter:0",
+   "me": {
+    "en": "I am friendly",
+    "t": "я дружелю́бный",
+    "tr": "ya druzhelyubny",
+    "say": "YA dru-zhe-LYUB-ny",
+    "f": {
+     "t": "я дружелю́бная",
+     "tr": "ya druzhelyubnaya",
+     "say": "YA dru-zhe-LYUB-na-ya"
+    }
+   },
+   "f": {
+    "t": "дружелю́бная",
+    "tr": "druzhelyubnaya",
+    "say": "dru-zhe-LYUB-na-ya"
+   }
+  },
+  {
+   "id": "well",
+   "group": "feelings",
+   "en": "is well",
+   "t": "чу́вствует себя́ хорошо́",
+   "tr": "chuvstvuyet sebya khorosho",
+   "say": "CHUV-stvu-yet se-BYA kho-ro-SHO",
+   "icon": null,
+   "me": {
+    "en": "I am fine",
+    "t": "у меня́ всё хорошо́",
+    "tr": "u menya vsyo khorosho",
+    "say": "u me-NYA VSYO kho-ro-SHO"
+   }
+  },
+  {
+   "id": "mum",
+   "group": "family",
+   "en": "my mum",
+   "t": "моя́ ма́ма",
+   "tr": "moya mama",
+   "say": "mo-YA MA-ma",
+   "icon": "animal:koala-joey:3",
+   "obj": {
+    "t": "мою́ ма́му",
+    "tr": "moyu mamu",
+    "say": "mo-YU MA-mu"
+   }
+  },
+  {
+   "id": "dad",
+   "group": "family",
+   "en": "my dad",
+   "t": "мой па́па",
+   "tr": "moy papa",
+   "say": "MOY PA-pa",
+   "icon": "animal:glass-nouns:4",
+   "obj": {
+    "t": "моего́ па́пу",
+    "tr": "moyego papu",
+    "say": "mo-ye-VO PA-pu"
+   }
+  },
+  {
+   "id": "brother",
+   "group": "family",
+   "en": "my brother",
+   "t": "мой брат",
+   "tr": "moy brat",
+   "say": "MOY BRAT",
+   "icon": null,
+   "obj": {
+    "t": "моего́ бра́та",
+    "tr": "moyego brata",
+    "say": "mo-ye-VO BRA-ta"
+   }
+  },
+  {
+   "id": "sister",
+   "group": "family",
+   "en": "my sister",
+   "t": "моя́ сестра́",
+   "tr": "moya sestra",
+   "say": "mo-YA ses-TRA",
+   "icon": null,
+   "obj": {
+    "t": "мою́ сестру́",
+    "tr": "moyu sestru",
+    "say": "mo-YU ses-TRU"
+   }
+  },
+  {
+   "id": "grandma",
+   "group": "family",
+   "en": "my grandma",
+   "t": "моя́ ба́бушка",
+   "tr": "moya babushka",
+   "say": "mo-YA BA-bush-ka",
+   "icon": null,
+   "obj": {
+    "t": "мою́ ба́бушку",
+    "tr": "moyu babushku",
+    "say": "mo-YU BA-bush-ku"
+   }
+  },
+  {
+   "id": "grandpa",
+   "group": "family",
+   "en": "my grandpa",
+   "t": "мой де́душка",
+   "tr": "moy dedushka",
+   "say": "MOY DE-dush-ka",
+   "icon": null,
+   "obj": {
+    "t": "моего́ де́душку",
+    "tr": "moyego dedushku",
+    "say": "mo-ye-VO DE-dush-ku"
+   }
+  },
+  {
+   "id": "family",
+   "group": "family",
+   "en": "my family",
+   "t": "моя́ семья́",
+   "tr": "moya semya",
+   "say": "mo-YA sem-YA",
+   "icon": "animal:bat-white:4",
+   "obj": {
+    "t": "мою́ семью́",
+    "tr": "moyu semyu",
+    "say": "mo-YU sem-YU"
+   }
+  },
+  {
+   "id": "friend",
+   "group": "family",
+   "en": "my friend",
+   "t": "мой друг",
+   "tr": "moy drug",
+   "say": "MOY DRUG",
+   "icon": "animal:capy-mara:4",
+   "f": {
+    "t": "моя́ подру́га",
+    "tr": "moya podruga",
+    "say": "mo-YA pod-RU-ga",
+    "obj": {
+     "t": "мою́ подру́гу",
+     "tr": "moyu podrugu",
+     "say": "mo-YU pod-RU-gu"
+    }
+   },
+   "obj": {
+    "t": "моего́ дру́га",
+    "tr": "moyego druga",
+    "say": "mo-ye-VO DRU-ga"
+   }
+  },
+  {
+   "id": "baby",
+   "group": "family",
+   "en": "the baby",
+   "t": "малы́ш",
+   "tr": "malysh",
+   "say": "ma-LYSH",
+   "icon": "animal:koala-joey:2",
+   "obj": {
+    "t": "малыша́",
+    "tr": "malysha",
+    "say": "ma-ly-SHA"
+   }
+  },
+  {
+   "id": "mother",
+   "group": "family",
+   "en": "the mother",
+   "t": "ма́ма",
+   "tr": "mama",
+   "say": "MA-ma",
+   "icon": "animal:koala-joey:0",
+   "obj": {
+    "t": "ма́му",
+    "tr": "mamu",
+    "say": "MA-mu"
+   }
+  },
+  {
+   "id": "father",
+   "group": "family",
+   "en": "the father",
+   "t": "па́па",
+   "tr": "papa",
+   "say": "PA-pa",
+   "icon": "animal:glass-mashpi:4",
+   "obj": {
+    "t": "па́пу",
+    "tr": "papu",
+    "say": "PA-pu"
+   }
+  },
+  {
+   "id": "together",
+   "group": "family",
+   "en": "together",
+   "t": "вме́сте",
+   "tr": "vmeste",
+   "say": "VMES-te",
+   "icon": "animal:koala-joey:5"
+  },
+  {
+   "id": "bamboo",
+   "group": "food",
+   "en": "bamboo",
+   "t": "бамбу́к",
+   "tr": "bambuk",
+   "say": "bam-BUK",
+   "icon": "animal:panda-giant:3"
+  },
+  {
+   "id": "leaves",
+   "group": "food",
+   "en": "leaves",
+   "t": "ли́стья",
+   "tr": "listya",
+   "say": "LIST-ya",
+   "icon": "animal:sloth-maned:3"
+  },
+  {
+   "id": "gumleaves",
+   "group": "food",
+   "en": "gum leaves",
+   "t": "ли́стья эвкали́пта",
+   "tr": "listya evkalipta",
+   "say": "LIST-ya ev-ka-LIP-ta",
+   "icon": "animal:koala-qld:3"
+  },
+  {
+   "id": "fruit",
+   "group": "food",
+   "en": "fruit",
+   "t": "фру́кты",
+   "tr": "frukty",
+   "say": "FRUK-ty",
+   "icon": "animal:bat-spectacled:3"
+  },
+  {
+   "id": "fig",
+   "group": "food",
+   "en": "a fig",
+   "t": "инжи́р",
+   "tr": "inzhir",
+   "say": "in-ZHIR",
+   "icon": "animal:bat-white:3"
+  },
+  {
+   "id": "berries",
+   "group": "food",
+   "en": "berries",
+   "t": "я́годы",
+   "tr": "yagody",
+   "say": "YA-go-dy",
+   "icon": "animal:alala:3"
+  },
+  {
+   "id": "nectar",
+   "group": "food",
+   "en": "nectar",
+   "t": "некта́р",
+   "tr": "nektar",
+   "say": "nek-TAR",
+   "icon": "animal:bat-flyingfox:3"
+  },
+  {
+   "id": "insect",
+   "group": "food",
+   "en": "an insect",
+   "t": "насеко́мое",
+   "tr": "nasekomoye",
+   "say": "na-se-KO-mo-ye",
+   "icon": "animal:glass-manduriacu:3"
+  },
+  {
+   "id": "moth",
+   "group": "food",
+   "en": "a moth",
+   "t": "мотылька́",
+   "tr": "motylka",
+   "say": "mo-tyl-KA",
+   "icon": "animal:bat-painted:3"
+  },
+  {
+   "id": "grass",
+   "group": "food",
+   "en": "grass",
+   "t": "траву́",
+   "tr": "travu",
+   "say": "tra-VU",
+   "icon": "animal:capy-mara:3"
+  },
+  {
+   "id": "water",
+   "group": "food",
+   "en": "water",
+   "t": "во́ду",
+   "tr": "vodu",
+   "say": "VO-du",
+   "icon": "animal:snake-sfgarter:4"
+  },
+  {
+   "id": "food",
+   "group": "food",
+   "en": "food",
+   "t": "еду́",
+   "tr": "yedu",
+   "say": "ye-DU",
+   "icon": "animal:panda-qinling:3"
+  },
+  {
+   "id": "drinks",
+   "group": "food",
+   "en": "drinks",
+   "t": "пьёт",
+   "tr": "pyot",
+   "say": "PYOT",
+   "icon": null,
+   "inf": {
+    "en": "drink",
+    "t": "пить",
+    "tr": "pit",
+    "say": "PIT"
+   }
+  },
+  {
+   "id": "rainforest",
+   "group": "homes",
+   "en": "the rainforest",
+   "t": "тропи́ческий лес",
+   "tr": "tropicheskiy les",
+   "say": "tro-PI-ches-kiy LYES",
+   "icon": "land:wettropics",
+   "loc": {
+    "en": "in the rainforest",
+    "t": "в тропи́ческом лесу́",
+    "tr": "v tropicheskom lesu",
+    "say": "v tro-PI-ches-kom le-SU"
+   },
+   "obj": {
+    "t": "тропи́ческий лес",
+    "tr": "tropicheskiy les",
+    "say": "tro-PI-ches-kiy LYES"
+   }
+  },
+  {
+   "id": "bambooforest",
+   "group": "homes",
+   "en": "the bamboo forest",
+   "t": "бамбу́ковый лес",
+   "tr": "bambukovy les",
+   "say": "bam-BU-ko-vy LYES",
+   "icon": "land:sichuan",
+   "loc": {
+    "en": "in the bamboo forest",
+    "t": "в бамбу́ковом лесу́",
+    "tr": "v bambukovom lesu",
+    "say": "v bam-BU-ko-vom le-SU"
+   },
+   "obj": {
+    "t": "бамбу́ковый лес",
+    "tr": "bambukovy les",
+    "say": "bam-BU-ko-vy LYES"
+   }
+  },
+  {
+   "id": "cloudforest",
+   "group": "homes",
+   "en": "the cloud forest",
+   "t": "тума́нный лес",
+   "tr": "tumanny les",
+   "say": "tu-MAN-ny LYES",
+   "icon": "land:choco",
+   "loc": {
+    "en": "in the cloud forest",
+    "t": "в тума́нном лесу́",
+    "tr": "v tumannom lesu",
+    "say": "v tu-MAN-nom le-SU"
+   },
+   "obj": {
+    "t": "тума́нный лес",
+    "tr": "tumanny les",
+    "say": "tu-MAN-ny LYES"
+   }
+  },
+  {
+   "id": "mountainforest",
+   "group": "homes",
+   "en": "the mountain forest",
+   "t": "го́рный лес",
+   "tr": "gorny les",
+   "say": "GOR-ny LYES",
+   "icon": "land:himalaya",
+   "loc": {
+    "en": "in the mountain forest",
+    "t": "в го́рном лесу́",
+    "tr": "v gornom lesu",
+    "say": "v GOR-nom le-SU"
+   },
+   "obj": {
+    "t": "го́рный лес",
+    "tr": "gorny les",
+    "say": "GOR-ny LYES"
+   }
+  },
+  {
+   "id": "gumtree",
+   "group": "homes",
+   "en": "the gum tree",
+   "t": "эвкали́пт",
+   "tr": "evkalipt",
+   "say": "ev-ka-LIPT",
+   "icon": "land:eucalypt",
+   "loc": {
+    "en": "in the gum tree",
+    "t": "на эвкали́пте",
+    "tr": "na evkalipte",
+    "say": "na ev-ka-LIP-te"
+   },
+   "obj": {
+    "t": "эвкали́пт",
+    "tr": "evkalipt",
+    "say": "ev-ka-LIPT"
+   }
+  },
+  {
+   "id": "mangrove",
+   "group": "homes",
+   "en": "the mangroves",
+   "t": "ма́нгровые за́росли",
+   "tr": "mangrovyye zarosli",
+   "say": "MAN-gro-vy-ye ZA-ros-li",
+   "icon": "land:escudo",
+   "loc": {
+    "en": "in the mangroves",
+    "t": "в ма́нгровых за́рослях",
+    "tr": "v mangrovykh zaroslyakh",
+    "say": "v MAN-gro-vykh ZA-ros-lyakh"
+   },
+   "obj": {
+    "t": "ма́нгровые за́росли",
+    "tr": "mangrovyye zarosli",
+    "say": "MAN-gro-vy-ye ZA-ros-li"
+   }
+  },
+  {
+   "id": "grassland",
+   "group": "homes",
+   "en": "the grassland",
+   "t": "степь",
+   "tr": "step",
+   "say": "STEP",
+   "icon": "land:patagonia",
+   "loc": {
+    "en": "on the grassland",
+    "t": "в степи́",
+    "tr": "v stepi",
+    "say": "v ste-PI"
+   },
+   "obj": {
+    "t": "степь",
+    "tr": "step",
+    "say": "STEP"
+   }
+  },
+  {
+   "id": "valley",
+   "group": "homes",
+   "en": "the valley",
+   "t": "доли́на",
+   "tr": "dolina",
+   "say": "do-LI-na",
+   "icon": "land:costarica",
+   "loc": {
+    "en": "in the valley",
+    "t": "в доли́не",
+    "tr": "v doline",
+    "say": "v do-LI-ne"
+   },
+   "obj": {
+    "t": "доли́ну",
+    "tr": "dolinu",
+    "say": "do-LI-nu"
+   }
+  },
+  {
+   "id": "pond",
+   "group": "homes",
+   "en": "the pond",
+   "t": "пруд",
+   "tr": "prud",
+   "say": "PRUD",
+   "icon": "land:sfpeninsula",
+   "loc": {
+    "en": "in the pond",
+    "t": "в пруду́",
+    "tr": "v prudu",
+    "say": "v pru-DU"
+   },
+   "obj": {
+    "t": "пруд",
+    "tr": "prud",
+    "say": "PRUD"
+   }
+  },
+  {
+   "id": "stream",
+   "group": "homes",
+   "en": "the stream",
+   "t": "руче́й",
+   "tr": "ruchey",
+   "say": "ru-CHEY",
+   "icon": "land:golfodulce",
+   "loc": {
+    "en": "by the stream",
+    "t": "у ручья́",
+    "tr": "u ruchya",
+    "say": "u ruch-YA"
+   },
+   "obj": {
+    "t": "руче́й",
+    "tr": "ruchey",
+    "say": "ru-CHEY"
+   }
+  },
+  {
+   "id": "waterfall",
+   "group": "homes",
+   "en": "the waterfall",
+   "t": "водопа́д",
+   "tr": "vodopad",
+   "say": "vo-do-PAD",
+   "icon": "animal:glass-balionotus:4",
+   "loc": {
+    "en": "by the waterfall",
+    "t": "у водопа́да",
+    "tr": "u vodopada",
+    "say": "u vo-do-PA-da"
+   },
+   "obj": {
+    "t": "водопа́д",
+    "tr": "vodopad",
+    "say": "vo-do-PAD"
+   }
+  },
+  {
+   "id": "palmtree",
+   "group": "homes",
+   "en": "the palm tree",
+   "t": "па́льма",
+   "tr": "palma",
+   "say": "PAL-ma",
+   "icon": "animal:snake-roundisland:4",
+   "loc": {
+    "en": "in the palm tree",
+    "t": "на па́льме",
+    "tr": "na palme",
+    "say": "na PAL-me"
+   },
+   "obj": {
+    "t": "па́льму",
+    "tr": "palmu",
+    "say": "PAL-mu"
+   }
+  },
+  {
+   "id": "branch",
+   "group": "homes",
+   "en": "the branch",
+   "t": "ве́тка",
+   "tr": "vetka",
+   "say": "VET-ka",
+   "icon": "animal:panda-red:0",
+   "loc": {
+    "en": "on the branch",
+    "t": "на ве́тке",
+    "tr": "na vetke",
+    "say": "na VET-ke"
+   },
+   "obj": {
+    "t": "ве́тку",
+    "tr": "vetku",
+    "say": "VET-ku"
+   }
+  },
+  {
+   "id": "ground",
+   "group": "homes",
+   "en": "the ground",
+   "t": "земля́",
+   "tr": "zemlya",
+   "say": "zem-LYA",
+   "icon": "animal:koala-nsw:4",
+   "loc": {
+    "en": "on the ground",
+    "t": "на земле́",
+    "tr": "na zemle",
+    "say": "na zem-LE"
+   },
+   "obj": {
+    "t": "зе́млю",
+    "tr": "zemlyu",
+    "say": "ZEM-lyu"
+   }
+  },
+  {
+   "id": "nest",
+   "group": "homes",
+   "en": "the nest",
+   "t": "гнездо́",
+   "tr": "gnezdo",
+   "say": "gnez-DO",
+   "icon": "animal:sihek:4",
+   "loc": {
+    "en": "in the nest",
+    "t": "в гнезде́",
+    "tr": "v gnezde",
+    "say": "v gnez-DE"
+   },
+   "obj": {
+    "t": "гнездо́",
+    "tr": "gnezdo",
+    "say": "gnez-DO"
+   }
+  },
+  {
+   "id": "leaftent",
+   "group": "homes",
+   "en": "the leaf tent",
+   "t": "шала́ш из ли́стьев",
+   "tr": "shalash iz listyev",
+   "say": "sha-LASH iz LIST-yev",
+   "icon": "animal:bat-white:0",
+   "loc": {
+    "en": "under the leaf tent",
+    "t": "в шалаше́ из ли́стьев",
+    "tr": "v shalashe iz listyev",
+    "say": "v sha-la-SHE iz LIST-yev"
+   },
+   "obj": {
+    "t": "шала́ш из ли́стьев",
+    "tr": "shalash iz listyev",
+    "say": "sha-LASH iz LIST-yev"
+   }
+  },
+  {
+   "id": "animal",
+   "group": "kinds",
+   "en": "the animal",
+   "t": "живо́тное",
+   "tr": "zhivotnoye",
+   "say": "zhi-VOT-no-ye",
+   "icon": "animal:koala-vic:4",
+   "obj": {
+    "t": "живо́тное",
+    "tr": "zhivotnoye",
+    "say": "zhi-VOT-no-ye"
+   }
+  },
+  {
+   "id": "frog",
+   "group": "kinds",
+   "en": "the frog",
+   "t": "лягу́шка",
+   "tr": "lyagushka",
+   "say": "lya-GUSH-ka",
+   "icon": "animal:harlequin",
+   "obj": {
+    "t": "лягу́шку",
+    "tr": "lyagushku",
+    "say": "lya-GUSH-ku"
+   }
+  },
+  {
+   "id": "sloth",
+   "group": "kinds",
+   "en": "the sloth",
+   "t": "лени́вец",
+   "tr": "lenivets",
+   "say": "le-NI-vets",
+   "icon": "animal:sloth-southern-maned",
+   "obj": {
+    "t": "лени́вца",
+    "tr": "lenivtsa",
+    "say": "le-NIV-tsa"
+   }
+  },
+  {
+   "id": "koala",
+   "group": "kinds",
+   "en": "the koala",
+   "t": "коа́ла",
+   "tr": "koala",
+   "say": "ko-A-la",
+   "icon": "animal:koala-qld",
+   "obj": {
+    "t": "коа́лу",
+    "tr": "koalu",
+    "say": "ko-A-lu"
+   }
+  },
+  {
+   "id": "panda",
+   "group": "kinds",
+   "en": "the panda",
+   "t": "па́нда",
+   "tr": "panda",
+   "say": "PAN-da",
+   "icon": "animal:panda-qinling",
+   "obj": {
+    "t": "па́нду",
+    "tr": "pandu",
+    "say": "PAN-du"
+   }
+  },
+  {
+   "id": "redpanda",
+   "group": "kinds",
+   "en": "the red panda",
+   "t": "кра́сная па́нда",
+   "tr": "krasnaya panda",
+   "say": "KRAS-na-ya PAN-da",
+   "icon": "animal:panda-chinese-red",
+   "obj": {
+    "t": "кра́сную па́нду",
+    "tr": "krasnuyu pandu",
+    "say": "KRAS-nu-yu PAN-du"
+   }
+  },
+  {
+   "id": "bat",
+   "group": "kinds",
+   "en": "the bat",
+   "t": "лету́чая мышь",
+   "tr": "letuchaya mysh",
+   "say": "le-TU-cha-ya MYSH",
+   "icon": "animal:bat-painted",
+   "obj": {
+    "t": "лету́чую мышь",
+    "tr": "letuchuyu mysh",
+    "say": "le-TU-chu-yu MYSH"
+   }
+  },
+  {
+   "id": "flyingfox",
+   "group": "kinds",
+   "en": "the flying fox",
+   "t": "лету́чая лиси́ца",
+   "tr": "letuchaya lisitsa",
+   "say": "le-TU-cha-ya li-SI-tsa",
+   "icon": "animal:bat-spectacled",
+   "obj": {
+    "t": "лету́чую лиси́цу",
+    "tr": "letuchuyu lisitsu",
+    "say": "le-TU-chu-yu li-SI-tsu"
+   }
+  },
+  {
+   "id": "snake",
+   "group": "kinds",
+   "en": "the snake",
+   "t": "змея́",
+   "tr": "zmeya",
+   "say": "zme-YA",
+   "icon": "animal:snake-sfgarter",
+   "obj": {
+    "t": "змею́",
+    "tr": "zmeyu",
+    "say": "zme-YU"
+   }
+  },
+  {
+   "id": "bird",
+   "group": "kinds",
+   "en": "the bird",
+   "t": "пти́ца",
+   "tr": "ptitsa",
+   "say": "PTI-tsa",
+   "icon": "animal:alala",
+   "obj": {
+    "t": "пти́цу",
+    "tr": "ptitsu",
+    "say": "PTI-tsu"
+   }
+  },
+  {
+   "id": "crow",
+   "group": "kinds",
+   "en": "the crow",
+   "t": "во́рон",
+   "tr": "voron",
+   "say": "VO-ron",
+   "icon": "animal:alala:4",
+   "obj": {
+    "t": "во́рона",
+    "tr": "vorona",
+    "say": "VO-ro-na"
+   }
+  },
+  {
+   "id": "kingfisher",
+   "group": "kinds",
+   "en": "the kingfisher",
+   "t": "зиморо́док",
+   "tr": "zimorodok",
+   "say": "zi-mo-RO-dok",
+   "icon": "animal:sihek",
+   "obj": {
+    "t": "зиморо́дка",
+    "tr": "zimorodka",
+    "say": "zi-mo-ROD-ka"
+   }
+  },
+  {
+   "id": "mara",
+   "group": "kinds",
+   "en": "the mara",
+   "t": "ма́ра",
+   "tr": "mara",
+   "say": "MA-ra",
+   "icon": "animal:capy-mara",
+   "obj": {
+    "t": "ма́ру",
+    "tr": "maru",
+    "say": "MA-ru"
+   }
+  },
+  {
+   "id": "guineapig",
+   "group": "kinds",
+   "en": "the guinea pig",
+   "t": "морска́я сви́нка",
+   "tr": "morskaya svinka",
+   "say": "mor-SKA-ya SVIN-ka",
+   "icon": "animal:capy-guineapig",
+   "obj": {
+    "t": "морску́ю сви́нку",
+    "tr": "morskuyu svinku",
+    "say": "mor-SKU-yu SVIN-ku"
+   }
+  },
+  {
+   "id": "joey",
+   "group": "kinds",
+   "en": "the joey",
+   "t": "детёныш",
+   "tr": "detyonysh",
+   "say": "de-TYO-nysh",
+   "icon": "animal:koala-joey:1",
+   "obj": {
+    "t": "детёныша",
+    "tr": "detyonysha",
+    "say": "de-TYO-ny-sha"
+   }
+  },
+  {
+   "id": "tadpole",
+   "group": "kinds",
+   "en": "the tadpole",
+   "t": "голова́стик",
+   "tr": "golovastik",
+   "say": "go-lo-VAS-tik",
+   "icon": "animal:golfodulcean:4",
+   "obj": {
+    "t": "голова́стика",
+    "tr": "golovastika",
+    "say": "go-lo-VAS-ti-ka"
+   }
+  },
+  {
+   "id": "eggs",
+   "group": "kinds",
+   "en": "the eggs",
+   "t": "икри́нки",
+   "tr": "ikrinki",
+   "say": "ik-RIN-ki",
+   "icon": "animal:lemurleaf:4",
+   "obj": {
+    "t": "икри́нки",
+    "tr": "ikrinki",
+    "say": "ik-RIN-ki"
+   }
+  },
+  {
+   "id": "body",
+   "group": "body2",
+   "en": "the body",
+   "t": "те́ло",
+   "tr": "telo",
+   "say": "TE-lo",
+   "icon": "animal:panda-qinling:0"
+  },
+  {
+   "id": "face",
+   "group": "body2",
+   "en": "the face",
+   "t": "лицо́",
+   "tr": "litso",
+   "say": "li-TSO",
+   "icon": "animal:sloth-pygmy:0"
+  },
+  {
+   "id": "paws",
+   "group": "body2",
+   "en": "the paws",
+   "t": "ла́пки",
+   "tr": "lapki",
+   "say": "LAP-ki",
+   "icon": "animal:panda-chinese-red:3"
+  },
+  {
+   "id": "hands",
+   "group": "body2",
+   "en": "the hands",
+   "t": "ладо́шки",
+   "tr": "ladoshki",
+   "say": "la-DOSH-ki",
+   "icon": "animal:lemurleaf:1"
+  },
+  {
+   "id": "feet",
+   "group": "body2",
+   "en": "the feet",
+   "t": "но́ги",
+   "tr": "nogi",
+   "say": "NO-gi",
+   "icon": "animal:golden:4"
+  },
+  {
+   "id": "arms",
+   "group": "body2",
+   "en": "the arms",
+   "t": "ру́ки",
+   "tr": "ruki",
+   "say": "RU-ki",
+   "icon": "animal:sloth-maned:1"
+  },
+  {
+   "id": "back",
+   "group": "body2",
+   "en": "the back",
+   "t": "спина́",
+   "tr": "spina",
+   "say": "spi-NA",
+   "icon": "animal:koala-joey:4"
+  },
+  {
+   "id": "tummy",
+   "group": "body2",
+   "en": "the tummy",
+   "t": "живо́тик",
+   "tr": "zhivotik",
+   "say": "zhi-VO-tik",
+   "icon": "animal:panda-giant:5"
+  },
+  {
+   "id": "tongue",
+   "group": "body2",
+   "en": "the tongue",
+   "t": "язы́к",
+   "tr": "yazyk",
+   "say": "ya-ZYK",
+   "icon": "animal:snake-racer:3"
+  },
+  {
+   "id": "skin",
+   "group": "body2",
+   "en": "the skin",
+   "t": "ко́жа",
+   "tr": "kozha",
+   "say": "KO-zha",
+   "icon": "animal:glass-nouns:0"
+  },
+  {
+   "id": "feathers",
+   "group": "body2",
+   "en": "the feathers",
+   "t": "пе́рья",
+   "tr": "perya",
+   "say": "PER-ya",
+   "icon": "animal:alala:5"
+  },
+  {
+   "id": "claws",
+   "group": "body2",
+   "en": "the claws",
+   "t": "ко́гти",
+   "tr": "kogti",
+   "say": "KOG-ti",
+   "icon": "animal:sloth-southern-maned:0"
+  },
+  {
+   "id": "scales",
+   "group": "body2",
+   "en": "the scales",
+   "t": "чешуя́",
+   "tr": "cheshuya",
+   "say": "che-shu-YA",
+   "icon": "animal:snake-roundisland:0"
+  },
+  {
+   "id": "big",
+   "group": "sizes",
+   "en": "is big",
+   "t": "большо́й",
+   "tr": "bolshoy",
+   "say": "bol-SHOY",
+   "icon": "animal:bat-spectacled:1",
+   "f": {
+    "t": "больша́я",
+    "tr": "bolshaya",
+    "say": "bol-SHA-ya"
+   }
+  },
+  {
+   "id": "small",
+   "group": "sizes",
+   "en": "is small",
+   "t": "ма́ленький",
+   "tr": "malenkiy",
+   "say": "MA-len-kiy",
+   "icon": "animal:glass-balionotus:0",
+   "f": {
+    "t": "ма́ленькая",
+    "tr": "malenkaya",
+    "say": "MA-len-ka-ya"
+   }
+  },
+  {
+   "id": "tiny",
+   "group": "sizes",
+   "en": "is tiny",
+   "t": "кро́шечный",
+   "tr": "kroshechny",
+   "say": "KRO-shech-ny",
+   "icon": "animal:golfodulcean:0",
+   "f": {
+    "t": "кро́шечная",
+    "tr": "kroshechnaya",
+    "say": "KRO-shech-na-ya"
+   }
+  },
+  {
+   "id": "long",
+   "group": "sizes",
+   "en": "is long",
+   "t": "дли́нный",
+   "tr": "dlinny",
+   "say": "DLIN-ny",
+   "icon": "animal:snake-kingcobra:1",
+   "f": {
+    "t": "дли́нная",
+    "tr": "dlinnaya",
+    "say": "DLIN-na-ya"
+   }
+  },
+  {
+   "id": "tall",
+   "group": "sizes",
+   "en": "is tall",
+   "t": "высо́кий",
+   "tr": "vysokiy",
+   "say": "vy-SO-kiy",
+   "icon": "land:eucalypt",
+   "f": {
+    "t": "высо́кая",
+    "tr": "vysokaya",
+    "say": "vy-SO-ka-ya"
+   }
+  },
+  {
+   "id": "fast",
+   "group": "sizes",
+   "en": "is fast",
+   "t": "бы́стрый",
+   "tr": "bystry",
+   "say": "BYS-try",
+   "icon": "animal:capy-mara:1",
+   "f": {
+    "t": "бы́страя",
+    "tr": "bystraya",
+    "say": "BYS-tra-ya"
+   }
+  },
+  {
+   "id": "slow",
+   "group": "sizes",
+   "en": "is slow",
+   "t": "ме́дленный",
+   "tr": "medlenny",
+   "say": "MED-len-ny",
+   "icon": "animal:sloth-pygmy:1",
+   "f": {
+    "t": "ме́дленная",
+    "tr": "medlennaya",
+    "say": "MED-len-na-ya"
+   }
+  },
+  {
+   "id": "wet",
+   "group": "sizes",
+   "en": "is wet",
+   "t": "мо́крый",
+   "tr": "mokry",
+   "say": "MOK-ry",
+   "icon": "animal:harlequin:4",
+   "f": {
+    "t": "мо́края",
+    "tr": "mokraya",
+    "say": "MOK-ra-ya"
+   }
+  },
+  {
+   "id": "dry",
+   "group": "sizes",
+   "en": "is dry",
+   "t": "сухо́й",
+   "tr": "sukhoy",
+   "say": "su-KHOY",
+   "icon": "land:patagonia",
+   "f": {
+    "t": "суха́я",
+    "tr": "sukhaya",
+    "say": "su-KHA-ya"
+   }
+  },
+  {
+   "id": "fluffy",
+   "group": "sizes",
+   "en": "is fluffy",
+   "t": "пуши́стый",
+   "tr": "pushisty",
+   "say": "pu-SHIS-ty",
+   "icon": "animal:bat-white:1",
+   "f": {
+    "t": "пуши́стая",
+    "tr": "pushistaya",
+    "say": "pu-SHIS-ta-ya"
+   }
+  },
+  {
+   "id": "pretty",
+   "group": "sizes",
+   "en": "is pretty",
+   "t": "краси́вый",
+   "tr": "krasivy",
+   "say": "kra-SI-vy",
+   "icon": "animal:bat-painted:4",
+   "f": {
+    "t": "краси́вая",
+    "tr": "krasivaya",
+    "say": "kra-SI-va-ya"
+   }
+  },
+  {
+   "id": "clever",
+   "group": "sizes",
+   "en": "is clever",
+   "t": "у́мный",
+   "tr": "umny",
+   "say": "UM-ny",
+   "icon": "animal:alala:4",
+   "f": {
+    "t": "у́мная",
+    "tr": "umnaya",
+    "say": "UM-na-ya"
+   }
+  },
+  {
+   "id": "gentle",
+   "group": "sizes",
+   "en": "is gentle",
+   "t": "ми́рный",
+   "tr": "mirny",
+   "say": "MIR-ny",
+   "icon": "animal:snake-racer:0",
+   "f": {
+    "t": "ми́рная",
+    "tr": "mirnaya",
+    "say": "MIR-na-ya"
+   }
+  },
+  {
+   "id": "seethrough",
+   "group": "sizes",
+   "en": "is see-through",
+   "t": "прозра́чный",
+   "tr": "prozrachny",
+   "say": "proz-RACH-ny",
+   "icon": "animal:glass-mashpi:0",
+   "f": {
+    "t": "прозра́чная",
+    "tr": "prozrachnaya",
+    "say": "proz-RACH-na-ya"
+   }
+  },
+  {
+   "id": "awake",
+   "group": "sizes",
+   "en": "is awake",
+   "t": "не спит",
+   "tr": "ne spit",
+   "say": "ne SPEET",
+   "icon": "animal:lemurleaf:0"
+  },
+  {
+   "id": "asleep",
+   "group": "sizes",
+   "en": "is asleep",
+   "t": "спит",
+   "tr": "spit",
+   "say": "SPEET",
+   "icon": "animal:lemurleaf:5"
+  },
+  {
+   "id": "park",
+   "group": "places",
+   "en": "the park",
+   "t": "парк",
+   "tr": "park",
+   "say": "PARK",
+   "icon": null,
+   "to": {
+    "en": "to the park",
+    "t": "в парк",
+    "tr": "v park",
+    "say": "v PARK"
+   }
+  },
+  {
+   "id": "playground",
+   "group": "places",
+   "en": "the playground",
+   "t": "де́тская площа́дка",
+   "tr": "detskaya ploshchadka",
+   "say": "DET-ska-ya plo-SHCHAD-ka",
+   "icon": null,
+   "to": {
+    "en": "to the playground",
+    "t": "на де́тскую площа́дку",
+    "tr": "na detskuyu ploshchadku",
+    "say": "na DET-sku-yu plo-SHCHAD-ku"
+   }
+  },
+  {
+   "id": "beach",
+   "group": "places",
+   "en": "the beach",
+   "t": "пляж",
+   "tr": "plyazh",
+   "say": "PLYAZH",
+   "icon": "land:antigua",
+   "to": {
+    "en": "to the beach",
+    "t": "на пляж",
+    "tr": "na plyazh",
+    "say": "na PLYAZH"
+   }
+  },
+  {
+   "id": "school",
+   "group": "places",
+   "en": "the school",
+   "t": "шко́ла",
+   "tr": "shkola",
+   "say": "SHKO-la",
+   "icon": null,
+   "to": {
+    "en": "to school",
+    "t": "в шко́лу",
+    "tr": "v shkolu",
+    "say": "v SHKO-lu"
+   }
+  },
+  {
+   "id": "house",
+   "group": "places",
+   "en": "the house",
+   "t": "дом",
+   "tr": "dom",
+   "say": "DOM",
+   "icon": null,
+   "to": {
+    "en": "home",
+    "t": "домо́й",
+    "tr": "domoy",
+    "say": "do-MOY"
+   }
+  },
+  {
+   "id": "garden",
+   "group": "places",
+   "en": "the garden",
+   "t": "сад",
+   "tr": "sad",
+   "say": "SAD",
+   "icon": null,
+   "to": {
+    "en": "to the garden",
+    "t": "в сад",
+    "tr": "v sad",
+    "say": "v SAD"
+   }
+  },
+  {
+   "id": "zoo",
+   "group": "places",
+   "en": "the zoo",
+   "t": "зоопа́рк",
+   "tr": "zoopark",
+   "say": "zo-o-PARK",
+   "icon": null,
+   "to": {
+    "en": "to the zoo",
+    "t": "в зоопа́рк",
+    "tr": "v zoopark",
+    "say": "v zo-o-PARK"
+   }
+  },
+  {
+   "id": "farm",
+   "group": "places",
+   "en": "the farm",
+   "t": "фе́рма",
+   "tr": "ferma",
+   "say": "FER-ma",
+   "icon": "land:costarica",
+   "to": {
+    "en": "to the farm",
+    "t": "на фе́рму",
+    "tr": "na fermu",
+    "say": "na FER-mu"
+   }
+  },
+  {
+   "id": "city",
+   "group": "places",
+   "en": "the city",
+   "t": "го́род",
+   "tr": "gorod",
+   "say": "GO-rod",
+   "icon": null,
+   "to": {
+    "en": "to the city",
+    "t": "в го́род",
+    "tr": "v gorod",
+    "say": "v GO-rod"
+   }
+  },
+  {
+   "id": "outside",
+   "group": "places",
+   "en": "outside",
+   "t": "на у́лице",
+   "tr": "na ulitse",
+   "say": "na U-li-tse",
+   "icon": null,
+   "to": {
+    "en": "outside",
+    "t": "на у́лицу",
+    "tr": "na ulitsu",
+    "say": "na U-li-tsu"
+   }
+  },
+  {
+   "id": "plays",
+   "group": "play",
+   "en": "plays",
+   "t": "игра́ет",
+   "tr": "igrayet",
+   "say": "ig-RA-yet",
+   "icon": "animal:panda-giant:4",
+   "inf": {
+    "en": "play",
+    "t": "игра́ть",
+    "tr": "igrat",
+    "say": "ig-RAT"
+   }
+  },
+  {
+   "id": "hideandseek",
+   "group": "play",
+   "en": "plays hide and seek",
+   "t": "игра́ет в пря́тки",
+   "tr": "igrayet v pryatki",
+   "say": "ig-RA-yet v PRYAT-ki",
+   "icon": "animal:capy-guineapig:5",
+   "inf": {
+    "en": "play hide and seek",
+    "t": "игра́ть в пря́тки",
+    "tr": "igrat v pryatki",
+    "say": "ig-RAT v PRYAT-ki"
+   }
+  },
+  {
+   "id": "playsball",
+   "group": "play",
+   "en": "plays ball",
+   "t": "игра́ет в мяч",
+   "tr": "igrayet v myach",
+   "say": "ig-RA-yet v MYACH",
+   "icon": null,
+   "inf": {
+    "en": "play ball",
+    "t": "игра́ть в мяч",
+    "tr": "igrat v myach",
+    "say": "ig-RAT v MYACH"
+   }
+  },
+  {
+   "id": "jumppuddles",
+   "group": "play",
+   "en": "jumps in puddles",
+   "t": "пры́гает по лу́жам",
+   "tr": "prygayet po luzham",
+   "say": "PRY-ga-yet po LU-zham",
+   "icon": "wx:rain",
+   "inf": {
+    "en": "jump in puddles",
+    "t": "пры́гать по лу́жам",
+    "tr": "prygat po luzham",
+    "say": "PRY-gat po LU-zham"
+   }
+  },
+  {
+   "id": "ridesbike",
+   "group": "play",
+   "en": "rides a bike",
+   "t": "ката́ется на велосипе́де",
+   "tr": "katayetsya na velosipede",
+   "say": "ka-TA-yet-sya na ve-lo-si-PE-de",
+   "icon": null,
+   "inf": {
+    "en": "ride a bike",
+    "t": "ката́ться на велосипе́де",
+    "tr": "katatsya na velosipede",
+    "say": "ka-TAT-sya na ve-lo-si-PE-de"
+   }
+  },
+  {
+   "id": "flieskite",
+   "group": "play",
+   "en": "flies a kite",
+   "t": "запуска́ет возду́шного зме́я",
+   "tr": "zapuskayet vozdushnogo zmeya",
+   "say": "za-pus-KA-yet voz-DUSH-no-vo ZME-ya",
+   "icon": "wx:wind",
+   "inf": {
+    "en": "fly a kite",
+    "t": "запуска́ть возду́шного зме́я",
+    "tr": "zapuskat vozdushnogo zmeya",
+    "say": "za-pus-KAT voz-DUSH-no-vo ZME-ya"
+   }
+  },
+  {
+   "id": "snowman",
+   "group": "play",
+   "en": "builds a snowman",
+   "t": "ле́пит снеговика́",
+   "tr": "lepit snegovika",
+   "say": "LE-pit sne-go-vi-KA",
+   "icon": "wx:snow",
+   "inf": {
+    "en": "build a snowman",
+    "t": "лепи́ть снеговика́",
+    "tr": "lepit snegovika",
+    "say": "le-PIT sne-go-vi-KA"
+   }
+  },
+  {
+   "id": "picnic",
+   "group": "play",
+   "en": "has a picnic",
+   "t": "устра́ивает пикни́к",
+   "tr": "ustraivayet piknik",
+   "say": "us-TRA-i-va-yet pik-NIK",
+   "icon": null,
+   "inf": {
+    "en": "have a picnic",
+    "t": "устра́ивать пикни́к",
+    "tr": "ustraivat piknik",
+    "say": "us-TRA-i-vat pik-NIK"
+   }
+  },
+  {
+   "id": "stargazes",
+   "group": "play",
+   "en": "looks at the stars",
+   "t": "смо́трит на звёзды",
+   "tr": "smotrit na zvyozdy",
+   "say": "SMOT-rit na ZVYOZ-dy",
+   "icon": "wx:star",
+   "inf": {
+    "en": "look at the stars",
+    "t": "смотре́ть на звёзды",
+    "tr": "smotret na zvyozdy",
+    "say": "smot-RET na ZVYOZ-dy"
+   }
+  },
+  {
+   "id": "birdwatch",
+   "group": "play",
+   "en": "watches the birds",
+   "t": "наблюда́ет за пти́цами",
+   "tr": "nablyudayet za ptitsami",
+   "say": "nab-lyu-DA-yet za PTI-tsa-mi",
+   "icon": "animal:sihek:0",
+   "inf": {
+    "en": "watch the birds",
+    "t": "наблюда́ть за пти́цами",
+    "tr": "nablyudat za ptitsami",
+    "say": "nab-lyu-DAT za PTI-tsa-mi"
+   }
+  },
+  {
+   "id": "sunscreen",
+   "group": "play",
+   "en": "puts on sunscreen",
+   "t": "ма́жется кре́мом от со́лнца",
+   "tr": "mazhetsya kremom ot solntsa",
+   "say": "MA-zhet-sya KRE-mom ot SON-tsa",
+   "icon": "wx:sun",
+   "inf": {
+    "en": "put on sunscreen",
+    "t": "ма́заться кре́мом от со́лнца",
+    "tr": "mazatsya kremom ot solntsa",
+    "say": "MA-zat-sya KRE-mom ot SON-tsa"
+   }
+  },
+  {
+   "id": "restsshade",
+   "group": "play",
+   "en": "rests in the shade",
+   "t": "отдыха́ет в тени́",
+   "tr": "otdykhayet v teni",
+   "say": "ot-dy-KHA-yet v te-NI",
+   "icon": "animal:bat-white:0",
+   "inf": {
+    "en": "rest in the shade",
+    "t": "отдыха́ть в тени́",
+    "tr": "otdykhat v teni",
+    "say": "ot-dy-KHAT v te-NI"
+   }
+  },
+  {
+   "id": "sunbathes",
+   "group": "play",
+   "en": "rests in the sun",
+   "t": "гре́ется на со́лнце",
+   "tr": "greyetsya na solntse",
+   "say": "GRE-yet-sya na SON-tse",
+   "icon": "animal:snake-sfgarter:3",
+   "inf": {
+    "en": "rest in the sun",
+    "t": "гре́ться на со́лнце",
+    "tr": "gretsya na solntse",
+    "say": "GRET-sya na SON-tse"
+   }
+  },
+  {
+   "id": "sings",
+   "group": "play",
+   "en": "sings",
+   "t": "поёт",
+   "tr": "poyot",
+   "say": "po-YOT",
+   "icon": "animal:glass-manduriacu:4",
+   "inf": {
+    "en": "sing",
+    "t": "петь",
+    "tr": "pet",
+    "say": "PET"
+   }
+  },
+  {
+   "id": "waves",
+   "group": "play",
+   "en": "waves",
+   "t": "ма́шет ла́пкой",
+   "tr": "mashet lapkoy",
+   "say": "MA-shet LAP-koy",
+   "icon": "animal:golden:4",
+   "inf": {
+    "en": "wave",
+    "t": "маха́ть ла́пкой",
+    "tr": "makhat lapkoy",
+    "say": "ma-KHAT LAP-koy"
+   }
+  },
+  {
+   "id": "rolls",
+   "group": "play",
+   "en": "rolls",
+   "t": "кувырка́ется",
+   "tr": "kuvyrkayetsya",
+   "say": "ku-vyr-KA-yet-sya",
+   "icon": "animal:panda-qinling:4",
+   "inf": {
+    "en": "roll",
+    "t": "кувырка́ться",
+    "tr": "kuvyrkatsya",
+    "say": "ku-vyr-KAT-sya"
+   }
+  },
+  {
+   "id": "digs",
+   "group": "play",
+   "en": "digs",
+   "t": "копа́ет",
+   "tr": "kopayet",
+   "say": "ko-PA-yet",
+   "icon": "animal:sihek:4",
+   "inf": {
+    "en": "dig",
+    "t": "копа́ть",
+    "tr": "kopat",
+    "say": "ko-PAT"
+   }
+  },
+  {
+   "id": "hides",
+   "group": "play",
+   "en": "hides",
+   "t": "пря́чется",
+   "tr": "pryachetsya",
+   "say": "PRYA-chet-sya",
+   "icon": "animal:snake-racer:4",
+   "inf": {
+    "en": "hide",
+    "t": "пря́таться",
+    "tr": "pryatatsya",
+    "say": "PRYA-tat-sya"
+   }
+  },
+  {
+   "id": "hugs",
+   "group": "play",
+   "en": "hugs",
+   "t": "обнима́ется",
+   "tr": "obnimayetsya",
+   "say": "ob-ni-MA-yet-sya",
+   "icon": "animal:koala-nsw:5",
+   "inf": {
+    "en": "hug",
+    "t": "обнима́ться",
+    "tr": "obnimatsya",
+    "say": "ob-ni-MAT-sya"
+   }
+  },
+  {
+   "id": "listens",
+   "group": "play",
+   "en": "listens",
+   "t": "слу́шает",
+   "tr": "slushayet",
+   "say": "SLU-sha-yet",
+   "icon": "animal:koala-vic:0",
+   "inf": {
+    "en": "listen",
+    "t": "слу́шать",
+    "tr": "slushat",
+    "say": "SLU-shat"
+   }
+  },
+  {
+   "id": "zero",
+   "group": "bignumbers",
+   "en": "zero",
+   "t": "ноль",
+   "tr": "nol",
+   "say": "NOL",
+   "icon": null
+  },
+  {
+   "id": "eleven",
+   "group": "bignumbers",
+   "en": "eleven",
+   "t": "оди́ннадцать",
+   "tr": "odinnadtsat",
+   "say": "o-DIN-nad-tsat",
+   "icon": null
+  },
+  {
+   "id": "twelve",
+   "group": "bignumbers",
+   "en": "twelve",
+   "t": "двена́дцать",
+   "tr": "dvenadtsat",
+   "say": "dve-NAD-tsat",
+   "icon": null
+  },
+  {
+   "id": "thirteen",
+   "group": "bignumbers",
+   "en": "thirteen",
+   "t": "трина́дцать",
+   "tr": "trinadtsat",
+   "say": "tri-NAD-tsat",
+   "icon": null
+  },
+  {
+   "id": "fourteen",
+   "group": "bignumbers",
+   "en": "fourteen",
+   "t": "четы́рнадцать",
+   "tr": "chetyrnadtsat",
+   "say": "che-TYR-nad-tsat",
+   "icon": null
+  },
+  {
+   "id": "fifteen",
+   "group": "bignumbers",
+   "en": "fifteen",
+   "t": "пятна́дцать",
+   "tr": "pyatnadtsat",
+   "say": "pyat-NAD-tsat",
+   "icon": null
+  },
+  {
+   "id": "sixteen",
+   "group": "bignumbers",
+   "en": "sixteen",
+   "t": "шестна́дцать",
+   "tr": "shestnadtsat",
+   "say": "shest-NAD-tsat",
+   "icon": null
+  },
+  {
+   "id": "seventeen",
+   "group": "bignumbers",
+   "en": "seventeen",
+   "t": "семна́дцать",
+   "tr": "semnadtsat",
+   "say": "sem-NAD-tsat",
+   "icon": null
+  },
+  {
+   "id": "eighteen",
+   "group": "bignumbers",
+   "en": "eighteen",
+   "t": "восемна́дцать",
+   "tr": "vosemnadtsat",
+   "say": "vo-sem-NAD-tsat",
+   "icon": null
+  },
+  {
+   "id": "nineteen",
+   "group": "bignumbers",
+   "en": "nineteen",
+   "t": "девятна́дцать",
+   "tr": "devyatnadtsat",
+   "say": "de-vyat-NAD-tsat",
+   "icon": null
+  },
+  {
+   "id": "twenty",
+   "group": "bignumbers",
+   "en": "twenty",
+   "t": "два́дцать",
+   "tr": "dvadtsat",
+   "say": "DVAD-tsat",
+   "icon": null
+  },
+  {
+   "id": "thirty",
+   "group": "bignumbers",
+   "en": "thirty",
+   "t": "три́дцать",
+   "tr": "tridtsat",
+   "say": "TRID-tsat",
+   "icon": null
+  },
+  {
+   "id": "forty",
+   "group": "bignumbers",
+   "en": "forty",
+   "t": "со́рок",
+   "tr": "sorok",
+   "say": "SO-rok",
+   "icon": null
+  },
+  {
+   "id": "fifty",
+   "group": "bignumbers",
+   "en": "fifty",
+   "t": "пятьдеся́т",
+   "tr": "pyatdesyat",
+   "say": "pyat-de-SYAT",
+   "icon": null
+  },
+  {
+   "id": "sixty",
+   "group": "bignumbers",
+   "en": "sixty",
+   "t": "шестьдеся́т",
+   "tr": "shestdesyat",
+   "say": "shest-de-SYAT",
+   "icon": null
+  },
+  {
+   "id": "seventy",
+   "group": "bignumbers",
+   "en": "seventy",
+   "t": "се́мьдесят",
+   "tr": "semdesyat",
+   "say": "SEM-de-syat",
+   "icon": null
+  },
+  {
+   "id": "eighty",
+   "group": "bignumbers",
+   "en": "eighty",
+   "t": "во́семьдесят",
+   "tr": "vosemdesyat",
+   "say": "VO-sem-de-syat",
+   "icon": null
+  },
+  {
+   "id": "ninety",
+   "group": "bignumbers",
+   "en": "ninety",
+   "t": "девяно́сто",
+   "tr": "devyanosto",
+   "say": "de-vya-NOS-to",
+   "icon": null
+  },
+  {
+   "id": "hundred",
+   "group": "bignumbers",
+   "en": "one hundred",
+   "t": "сто",
+   "tr": "sto",
+   "say": "STO",
+   "icon": null
+  },
+  {
+   "id": "who",
+   "group": "little",
+   "en": "who?",
+   "t": "кто?",
+   "tr": "kto?",
+   "say": "KTO",
+   "icon": null
+  },
+  {
+   "id": "what",
+   "group": "little",
+   "en": "what?",
+   "t": "что?",
+   "tr": "chto?",
+   "say": "SHTO",
+   "icon": null
+  },
+  {
+   "id": "where",
+   "group": "little",
+   "en": "where?",
+   "t": "где?",
+   "tr": "gde?",
+   "say": "GDE",
+   "icon": null
+  },
+  {
+   "id": "when",
+   "group": "little",
+   "en": "when?",
+   "t": "когда́?",
+   "tr": "kogda?",
+   "say": "kog-DA",
+   "icon": null
+  },
+  {
+   "id": "howmany",
+   "group": "little",
+   "en": "how many?",
+   "t": "ско́лько?",
+   "tr": "skolko?",
+   "say": "SKOL-ko",
+   "icon": null
+  },
+  {
+   "id": "and",
+   "group": "little",
+   "en": "and",
+   "t": "и",
+   "tr": "i",
+   "say": "EE",
+   "icon": null
+  },
+  {
+   "id": "with",
+   "group": "little",
+   "en": "with",
+   "t": "с",
+   "tr": "s",
+   "say": "S",
+   "icon": "animal:koala-joey:0"
+  },
+  {
+   "id": "in",
+   "group": "little",
+   "en": "in",
+   "t": "в",
+   "tr": "v",
+   "say": "V",
+   "icon": "animal:bat-painted:0"
+  },
+  {
+   "id": "on",
+   "group": "little",
+   "en": "on",
+   "t": "на",
+   "tr": "na",
+   "say": "NA",
+   "icon": "animal:golden:0"
+  },
+  {
+   "id": "under",
+   "group": "little",
+   "en": "under",
+   "t": "под",
+   "tr": "pod",
+   "say": "POD",
+   "icon": "animal:bat-white:5"
+  },
+  {
+   "id": "up",
+   "group": "little",
+   "en": "up",
+   "t": "вверх",
+   "tr": "vverkh",
+   "say": "VVERKH",
+   "icon": "animal:koala-qld:1"
+  },
+  {
+   "id": "down",
+   "group": "little",
+   "en": "down",
+   "t": "вниз",
+   "tr": "vniz",
+   "say": "VNIZ",
+   "icon": "animal:panda-red:4"
+  },
+  {
+   "id": "upsidedown",
+   "group": "little",
+   "en": "upside down",
+   "t": "вниз голово́й",
+   "tr": "vniz golovoy",
+   "say": "VNIZ go-lo-VOY",
+   "icon": "animal:bat-spectacled:0"
+  },
+  {
+   "id": "here",
+   "group": "little",
+   "en": "here",
+   "t": "здесь",
+   "tr": "zdes",
+   "say": "ZDES",
+   "icon": null
+  },
+  {
+   "id": "there",
+   "group": "little",
+   "en": "there",
+   "t": "там",
+   "tr": "tam",
+   "say": "TAM",
+   "icon": null
+  },
+  {
+   "id": "very",
+   "group": "little",
+   "en": "very",
+   "t": "о́чень",
+   "tr": "ochen",
+   "say": "O-chen",
+   "icon": null
+  },
+  {
+   "id": "alot",
+   "group": "little",
+   "en": "a lot",
+   "t": "мно́го",
+   "tr": "mnogo",
+   "say": "MNO-go",
+   "icon": "animal:bat-white:4"
+  },
+  {
+   "id": "alittle",
+   "group": "little",
+   "en": "a little",
+   "t": "немно́го",
+   "tr": "nemnogo",
+   "say": "nem-NO-go",
+   "icon": null
+  },
+  {
+   "id": "i",
+   "group": "little",
+   "en": "I",
+   "t": "я",
+   "tr": "ya",
+   "say": "YA",
+   "icon": null
+  },
+  {
+   "id": "you",
+   "group": "little",
+   "en": "you",
+   "t": "ты",
+   "tr": "ty",
+   "say": "TY",
+   "icon": null
+  },
+  {
+   "id": "too",
+   "group": "little",
+   "en": "too",
+   "t": "то́же",
+   "tr": "tozhe",
+   "say": "TO-zhe",
+   "icon": null
+  },
+  {
+   "id": "look",
+   "group": "little",
+   "en": "look!",
+   "t": "смотри́!",
+   "tr": "smotri!",
+   "say": "smot-RI",
+   "icon": "animal:lemurleaf:0"
+  },
+  {
+   "id": "protects",
+   "group": "caring",
+   "en": "protects",
+   "t": "защища́ет",
+   "tr": "zashchishchayet",
+   "say": "za-shchi-SHCHA-yet",
+   "icon": "animal:glass-mashpi:4",
+   "inf": {
+    "en": "protect",
+    "t": "защища́ть",
+    "tr": "zashchishchat",
+    "say": "za-shchi-SHCHAT"
+   }
+  },
+  {
+   "id": "plantsatree",
+   "group": "caring",
+   "en": "plants a tree",
+   "t": "сажа́ет де́рево",
+   "tr": "sazhayet derevo",
+   "say": "sa-ZHA-yet DE-re-vo",
+   "icon": "land:atlantic",
+   "inf": {
+    "en": "plant a tree",
+    "t": "сажа́ть де́рево",
+    "tr": "sazhat derevo",
+    "say": "sa-ZHAT DE-re-vo"
+   }
+  },
+  {
+   "id": "cleans",
+   "group": "caring",
+   "en": "cleans up",
+   "t": "убира́ет за собо́й",
+   "tr": "ubirayet za soboy",
+   "say": "u-bi-RA-yet za so-BOY",
+   "icon": null,
+   "inf": {
+    "en": "clean up",
+    "t": "убира́ть за собо́й",
+    "tr": "ubirat za soboy",
+    "say": "u-bi-RAT za so-BOY"
+   }
+  },
+  {
+   "id": "helps",
+   "group": "caring",
+   "en": "helps",
+   "t": "помога́ет",
+   "tr": "pomogayet",
+   "say": "po-mo-GA-yet",
+   "icon": "animal:golfodulcean:4",
+   "inf": {
+    "en": "help",
+    "t": "помога́ть",
+    "tr": "pomogat",
+    "say": "po-mo-GAT"
+   }
+  },
+  {
+   "id": "grows",
+   "group": "caring",
+   "en": "grows",
+   "t": "растёт",
+   "tr": "rastyot",
+   "say": "ras-TYOT",
+   "icon": null,
+   "inf": {
+    "en": "grow",
+    "t": "расти́",
+    "tr": "rasti",
+    "say": "ras-TI"
+   }
+  },
+  {
+   "id": "needs",
+   "group": "caring",
+   "en": "needs",
+   "t": "нужда́ется",
+   "tr": "nuzhdayetsya",
+   "say": "nuzh-DA-yet-sya",
+   "icon": null
+  },
+  {
+   "id": "safe",
+   "group": "caring",
+   "en": "is safe",
+   "t": "в безопа́сности",
+   "tr": "v bezopasnosti",
+   "say": "v be-zo-PAS-nos-ti",
+   "icon": "animal:bat-white:4"
+  },
+  {
+   "id": "clean",
+   "group": "caring",
+   "en": "is clean",
+   "t": "чи́стый",
+   "tr": "chisty",
+   "say": "CHIS-ty",
+   "icon": "land:sfpeninsula",
+   "f": {
+    "t": "чи́стая",
+    "tr": "chistaya",
+    "say": "CHIS-ta-ya"
+   }
+  },
+  {
+   "id": "rare",
+   "group": "caring",
+   "en": "is rare",
+   "t": "ре́дкий",
+   "tr": "redkiy",
+   "say": "RED-kiy",
+   "icon": "animal:capy-guineapig:0",
+   "f": {
+    "t": "ре́дкая",
+    "tr": "redkaya",
+    "say": "RED-ka-ya"
+   }
+  },
+  {
+   "id": "quiet",
+   "group": "caring",
+   "en": "is quiet",
+   "t": "ти́хий",
+   "tr": "tikhiy",
+   "say": "TI-khiy",
+   "icon": "animal:sihek:5",
+   "f": {
+    "t": "ти́хая",
+    "tr": "tikhaya",
+    "say": "TI-kha-ya"
+   }
+  },
+  {
+   "id": "home",
+   "group": "caring",
+   "en": "the home",
+   "t": "дом",
+   "tr": "dom",
+   "say": "DOM",
+   "icon": "animal:capy-guineapig:5",
+   "loc": {
+    "en": "at home",
+    "t": "до́ма",
+    "tr": "doma",
+    "say": "DO-ma"
+   },
+   "obj": {
+    "t": "дом",
+    "tr": "dom",
+    "say": "DOM"
+   }
+  },
+  {
+   "id": "nature",
+   "group": "caring",
+   "en": "nature",
+   "t": "приро́да",
+   "tr": "priroda",
+   "say": "pri-RO-da",
+   "icon": "land:caribbean",
+   "obj": {
+    "t": "приро́ду",
+    "tr": "prirodu",
+    "say": "pri-RO-du"
+   }
+  },
+  {
+   "id": "earth",
+   "group": "caring",
+   "en": "the Earth",
+   "t": "Земля́",
+   "tr": "Zemlya",
+   "say": "zem-LYA",
+   "icon": null,
+   "obj": {
+    "t": "Зе́млю",
+    "tr": "Zemlyu",
+    "say": "ZEM-lyu"
+   }
+  },
+  {
+   "id": "reserve",
+   "group": "caring",
+   "en": "the nature reserve",
+   "t": "запове́дник",
+   "tr": "zapovednik",
+   "say": "za-po-VED-nik",
+   "icon": "land:choco",
+   "loc": {
+    "en": "in the nature reserve",
+    "t": "в запове́днике",
+    "tr": "v zapovednike",
+    "say": "v za-po-VED-ni-ke"
+   },
+   "obj": {
+    "t": "запове́дник",
+    "tr": "zapovednik",
+    "say": "za-po-VED-nik"
+   }
+  },
+  {
+   "id": "people",
+   "group": "caring",
+   "en": "people",
+   "t": "лю́ди",
+   "tr": "lyudi",
+   "say": "LYU-di",
+   "icon": null
+  },
+  {
+   "id": "rubbish",
+   "group": "caring",
+   "en": "the rubbish",
+   "t": "му́сор",
+   "tr": "musor",
+   "say": "MU-sor",
+   "icon": null
+  },
+  {
+   "id": "seed",
+   "group": "caring",
+   "en": "the seed",
+   "t": "се́мечко",
+   "tr": "semechko",
+   "say": "SE-mech-ko",
+   "icon": null
+  }
+ ],
+ "moreForms": {
+  "walks": {
+   "inf": {
+    "en": "walk",
+    "t": "ходи́ть",
+    "tr": "khodit",
+    "say": "kho-DIT"
+   }
+  },
+  "hops": {
+   "inf": {
+    "en": "hop",
+    "t": "пры́гать",
+    "tr": "prygat",
+    "say": "PRY-gat"
+   }
+  },
+  "eats": {
+   "inf": {
+    "en": "eat",
+    "t": "есть",
+    "tr": "yest",
+    "say": "YEST"
+   }
+  },
+  "sleeps": {
+   "inf": {
+    "en": "sleep",
+    "t": "спать",
+    "tr": "spat",
+    "say": "SPAT"
+   }
+  },
+  "flies": {
+   "inf": {
+    "en": "fly",
+    "t": "лета́ть",
+    "tr": "letat",
+    "say": "le-TAT"
+   }
+  },
+  "hangs": {
+   "inf": {
+    "en": "hang",
+    "t": "висе́ть",
+    "tr": "viset",
+    "say": "vi-SET"
+   }
+  },
+  "swims": {
+   "inf": {
+    "en": "swim",
+    "t": "пла́вать",
+    "tr": "plavat",
+    "say": "PLA-vat"
+   }
+  },
+  "climbs": {
+   "inf": {
+    "en": "climb",
+    "t": "ла́зать",
+    "tr": "lazat",
+    "say": "LA-zat"
+   }
+  },
+  "runs": {
+   "inf": {
+    "en": "run",
+    "t": "бе́гать",
+    "tr": "begat",
+    "say": "BE-gat"
+   }
+  },
+  "slithers": {
+   "inf": {
+    "en": "slither",
+    "t": "по́лзать",
+    "tr": "polzat",
+    "say": "POL-zat"
+   }
+  },
+  "tree": {
+   "loc": {
+    "en": "in the tree",
+    "t": "на де́реве",
+    "tr": "na dereve",
+    "say": "na DE-re-ve"
+   },
+   "obj": {
+    "t": "де́рево",
+    "tr": "derevo",
+    "say": "DE-re-vo"
+   }
+  },
+  "leaf": {
+   "loc": {
+    "en": "on the leaf",
+    "t": "на листе́",
+    "tr": "na liste",
+    "say": "na lis-TE"
+   },
+   "obj": {
+    "t": "лист",
+    "tr": "list",
+    "say": "LEEST"
+   }
+  },
+  "forest": {
+   "loc": {
+    "en": "in the forest",
+    "t": "в лесу́",
+    "tr": "v lesu",
+    "say": "v le-SU"
+   },
+   "obj": {
+    "t": "лес",
+    "tr": "les",
+    "say": "LYES"
+   }
+  },
+  "mountain": {
+   "loc": {
+    "en": "in the mountains",
+    "t": "в гора́х",
+    "tr": "v gorakh",
+    "say": "v go-RAKH"
+   },
+   "obj": {
+    "t": "го́ру",
+    "tr": "goru",
+    "say": "GO-ru"
+   }
+  },
+  "river": {
+   "loc": {
+    "en": "by the river",
+    "t": "у реки́",
+    "tr": "u reki",
+    "say": "u re-KI"
+   },
+   "obj": {
+    "t": "ре́ку",
+    "tr": "reku",
+    "say": "RE-ku"
+   }
+  },
+  "sea": {
+   "loc": {
+    "en": "in the sea",
+    "t": "в мо́ре",
+    "tr": "v more",
+    "say": "v MO-re"
+   },
+   "obj": {
+    "t": "мо́ре",
+    "tr": "more",
+    "say": "MO-re"
+   }
+  },
+  "island": {
+   "loc": {
+    "en": "on the island",
+    "t": "на о́строве",
+    "tr": "na ostrove",
+    "say": "na OS-tro-ve"
+   },
+   "obj": {
+    "t": "о́стров",
+    "tr": "ostrov",
+    "say": "OS-trov"
+   }
+  },
+  "rock": {
+   "loc": {
+    "en": "on the rock",
+    "t": "на ка́мне",
+    "tr": "na kamne",
+    "say": "na KAM-ne"
+   },
+   "obj": {
+    "t": "ка́мень",
+    "tr": "kamen",
+    "say": "KA-men"
+   }
+  },
+  "sky": {
+   "loc": {
+    "en": "in the sky",
+    "t": "в не́бе",
+    "tr": "v nebe",
+    "say": "v NE-be"
+   },
+   "obj": {
+    "t": "не́бо",
+    "tr": "nebo",
+    "say": "NE-bo"
+   }
+  },
+  "sun": {
+   "obj": {
+    "t": "со́лнце",
+    "tr": "solntse",
+    "say": "SON-tse"
+   }
+  },
+  "moon": {
+   "obj": {
+    "t": "луну́",
+    "tr": "lunu",
+    "say": "lu-NU"
+   }
+  },
+  "star": {
+   "obj": {
+    "t": "звезду́",
+    "tr": "zvezdu",
+    "say": "zvez-DU"
+   }
+  },
+  "cloud": {
+   "obj": {
+    "t": "о́блако",
+    "tr": "oblako",
+    "say": "OB-la-ko"
+   }
+  },
+  "rain": {
+   "obj": {
+    "t": "дождь",
+    "tr": "dozhd",
+    "say": "DOSHT"
+   }
+  },
+  "snow": {
+   "obj": {
+    "t": "снег",
+    "tr": "sneg",
+    "say": "SNYEK"
+   }
+  },
+  "wind": {
+   "obj": {
+    "t": "ве́тер",
+    "tr": "veter",
+    "say": "VE-ter"
+   }
+  },
+  "storm": {
+   "obj": {
+    "t": "грозу́",
+    "tr": "grozu",
+    "say": "gro-ZU"
+   }
+  },
+  "fog": {
+   "obj": {
+    "t": "тума́н",
+    "tr": "tuman",
+    "say": "tu-MAN"
+   }
+  },
+  "rainbow": {
+   "obj": {
+    "t": "ра́дугу",
+    "tr": "radugu",
+    "say": "RA-du-gu"
+   }
+  },
+  "heat": {
+   "obj": {
+    "t": "жару́",
+    "tr": "zharu",
+    "say": "zha-RU"
+   }
+  },
+  "coldness": {
+   "obj": {
+    "t": "хо́лод",
+    "tr": "kholod",
+    "say": "KHO-lod"
+   }
+  },
+  "flower": {
+   "obj": {
+    "t": "цвето́к",
+    "tr": "tsvetok",
+    "say": "tsve-TOK"
+   }
+  },
+  "sunhat": {
+   "obj": {
+    "t": "шля́пу",
+    "tr": "shlyapu",
+    "say": "SHLYA-pu"
+   }
+  },
+  "leafumbrella": {
+   "obj": {
+    "t": "зо́нтик из листа́",
+    "tr": "zontik iz lista",
+    "say": "ZON-tik iz lis-TA"
+   }
+  },
+  "scarf": {
+   "obj": {
+    "t": "шарф",
+    "tr": "sharf",
+    "say": "SHARF"
+   }
+  },
+  "winterhat": {
+   "obj": {
+    "t": "ша́пку",
+    "tr": "shapku",
+    "say": "SHAP-ku"
+   }
+  },
+  "nightcap": {
+   "obj": {
+    "t": "ночно́й колпа́к",
+    "tr": "nochnoy kolpak",
+    "say": "noch-NOY kol-PAK"
+   }
+  },
+  "coat": {
+   "obj": {
+    "t": "пальто́",
+    "tr": "palto",
+    "say": "pal-TO"
+   }
+  },
+  "raincoat": {
+   "obj": {
+    "t": "дождеви́к",
+    "tr": "dozhdevik",
+    "say": "dozh-de-VIK"
+   }
+  },
+  "boots": {
+   "obj": {
+    "t": "сапоги́",
+    "tr": "sapogi",
+    "say": "sa-po-GI"
+   }
+  },
+  "gloves": {
+   "obj": {
+    "t": "перча́тки",
+    "tr": "perchatki",
+    "say": "per-CHAT-ki"
+   }
+  },
+  "shoes": {
+   "obj": {
+    "t": "боти́нки",
+    "tr": "botinki",
+    "say": "bo-TIN-ki"
+   }
+  },
+  "red": {
+   "f": {
+    "t": "кра́сная",
+    "tr": "krasnaya",
+    "say": "KRAS-na-ya"
+   }
+  },
+  "blue": {
+   "f": {
+    "t": "си́няя",
+    "tr": "sinyaya",
+    "say": "SI-nya-ya"
+   }
+  },
+  "green": {
+   "f": {
+    "t": "зелёная",
+    "tr": "zelyonaya",
+    "say": "ze-LYO-na-ya"
+   }
+  },
+  "yellow": {
+   "f": {
+    "t": "жёлтая",
+    "tr": "zhyoltaya",
+    "say": "ZHOL-ta-ya"
+   }
+  },
+  "orange": {
+   "f": {
+    "t": "ора́нжевая",
+    "tr": "oranzhevaya",
+    "say": "o-RAN-zhe-va-ya"
+   }
+  },
+  "pink": {
+   "f": {
+    "t": "ро́зовая",
+    "tr": "rozovaya",
+    "say": "RO-zo-va-ya"
+   }
+  },
+  "purple": {
+   "f": {
+    "t": "фиоле́товая",
+    "tr": "fioletovaya",
+    "say": "fi-o-LE-to-va-ya"
+   }
+  },
+  "brown": {
+   "f": {
+    "t": "кори́чневая",
+    "tr": "korichnevaya",
+    "say": "ko-RICH-ne-va-ya"
+   }
+  },
+  "black": {
+   "f": {
+    "t": "чёрная",
+    "tr": "chyornaya",
+    "say": "CHOR-na-ya"
+   }
+  },
+  "white": {
+   "f": {
+    "t": "бе́лая",
+    "tr": "belaya",
+    "say": "BE-la-ya"
+   }
+  },
+  "grey": {
+   "f": {
+    "t": "се́рая",
+    "tr": "seraya",
+    "say": "SE-ra-ya"
+   }
+  },
+  "gold": {
+   "f": {
+    "t": "золота́я",
+    "tr": "zolotaya",
+    "say": "zo-lo-TA-ya"
+   }
+  }
+ },
+ "animalForms": {
+  "glass-manduriacu": {
+   "en": "the Manduriacu glass frog",
+   "g": "f",
+   "obj": {
+    "t": "стекля́нную лягу́шку Мандуриа́ку",
+    "tr": "steklyannuyu lyagushku Manduriaku",
+    "say": "stek-LYAN-nu-yu lya-GUSH-ku man-du-ri-A-ku"
+   }
+  },
+  "glass-balionotus": {
+   "en": "the Mindo glass frog",
+   "g": "f",
+   "obj": {
+    "t": "стекля́нную лягу́шку Ми́ндо",
+    "tr": "steklyannuyu lyagushku Mindo",
+    "say": "stek-LYAN-nu-yu lya-GUSH-ku MIN-do"
+   }
+  },
+  "glass-nouns": {
+   "en": "the Nouns' glass frog",
+   "g": "f",
+   "obj": {
+    "t": "стекля́нную лягу́шку Но́унс",
+    "tr": "steklyannuyu lyagushku Nouns",
+    "say": "stek-LYAN-nu-yu lya-GUSH-ku NO-uns"
+   }
+  },
+  "glass-mashpi": {
+   "en": "the Mashpi glass frog",
+   "g": "f",
+   "obj": {
+    "t": "стекля́нную лягу́шку Ма́шпи",
+    "tr": "steklyannuyu lyagushku Mashpi",
+    "say": "stek-LYAN-nu-yu lya-GUSH-ku MASH-pi"
+   }
+  },
+  "sloth-pygmy": {
+   "en": "the pygmy sloth",
+   "g": "m",
+   "obj": {
+    "t": "ка́рликового лени́вца",
+    "tr": "karlikovogo lenivtsa",
+    "say": "KAR-li-ko-vo-vo le-NIV-tsa"
+   }
+  },
+  "sloth-maned": {
+   "en": "the northern maned sloth",
+   "g": "m",
+   "obj": {
+    "t": "се́верного оше́йникового лени́вца",
+    "tr": "severnogo osheynikovogo lenivtsa",
+    "say": "SE-ver-no-vo o-SHEY-ni-ko-vo-vo le-NIV-tsa"
+   }
+  },
+  "sloth-southern-maned": {
+   "en": "the southern maned sloth",
+   "g": "m",
+   "obj": {
+    "t": "ю́жного оше́йникового лени́вца",
+    "tr": "yuzhnogo osheynikovogo lenivtsa",
+    "say": "YUZH-no-vo o-SHEY-ni-ko-vo-vo le-NIV-tsa"
+   }
+  },
+  "koala-nsw": {
+   "en": "the New South Wales koala",
+   "g": "m",
+   "obj": {
+    "t": "коа́лу из Но́вого Ю́жного Уэ́льса",
+    "tr": "koalu iz Novogo Yuzhnogo Uelsa",
+    "say": "ko-A-lu iz NO-vo-vo YUZH-no-vo u-EL-sa"
+   }
+  },
+  "koala-qld": {
+   "en": "the Queensland koala",
+   "g": "m",
+   "obj": {
+    "t": "коа́лу из Кви́нсленда",
+    "tr": "koalu iz Kvinslenda",
+    "say": "ko-A-lu iz KVIN-slen-da"
+   }
+  },
+  "koala-vic": {
+   "en": "the Victorian koala",
+   "g": "m",
+   "obj": {
+    "t": "коа́лу из Викто́рии",
+    "tr": "koalu iz Viktorii",
+    "say": "ko-A-lu iz vik-TO-ri-i"
+   }
+  },
+  "koala-joey": {
+   "en": "the koala mother with her joey",
+   "g": "f",
+   "obj": {
+    "t": "ма́му-коа́лу с малышо́м",
+    "tr": "mamu-koalu s malyshom",
+    "say": "MA-mu-ko-A-lu s ma-ly-SHOM"
+   }
+  },
+  "panda-giant": {
+   "en": "the giant panda",
+   "g": "f",
+   "obj": {
+    "t": "большу́ю па́нду",
+    "tr": "bolshuyu pandu",
+    "say": "bol-SHU-yu PAN-du"
+   }
+  },
+  "panda-qinling": {
+   "en": "the Qinling panda",
+   "g": "f",
+   "obj": {
+    "t": "циньли́нскую па́нду",
+    "tr": "tsinlinskuyu pandu",
+    "say": "tsin-LIN-sku-yu PAN-du"
+   }
+  },
+  "panda-red": {
+   "en": "the Himalayan red panda",
+   "g": "f",
+   "obj": {
+    "t": "гимала́йскую кра́сную па́нду",
+    "tr": "gimalayskuyu krasnuyu pandu",
+    "say": "gi-ma-LAY-sku-yu KRAS-nu-yu PAN-du"
+   }
+  },
+  "panda-chinese-red": {
+   "en": "the Chinese red panda",
+   "g": "f",
+   "obj": {
+    "t": "кита́йскую кра́сную па́нду",
+    "tr": "kitayskuyu krasnuyu pandu",
+    "say": "ki-TAY-sku-yu KRAS-nu-yu PAN-du"
+   }
+  },
+  "capy-mara": {
+   "en": "the Patagonian mara",
+   "g": "f",
+   "obj": {
+    "t": "патаго́нскую ма́ру",
+    "tr": "patagonskuyu maru",
+    "say": "pa-ta-GON-sku-yu MA-ru"
+   }
+  },
+  "capy-guineapig": {
+   "en": "Santa Catarina's guinea pig",
+   "g": "f",
+   "obj": {
+    "t": "морску́ю сви́нку Са́нта-Катари́ны",
+    "tr": "morskuyu svinku Santa-Katariny",
+    "say": "mor-SKU-yu SVIN-ku SAN-ta-ka-ta-RI-ny"
+   }
+  },
+  "bat-white": {
+   "en": "the Honduran white bat",
+   "g": "m",
+   "obj": {
+    "t": "бе́лого листоно́са",
+    "tr": "belogo listonosa",
+    "say": "BE-lo-vo lis-to-NO-sa"
+   }
+  },
+  "bat-flyingfox": {
+   "en": "the grey-headed flying fox",
+   "g": "f",
+   "obj": {
+    "t": "сероголо́вую лету́чую лиси́цу",
+    "tr": "serogolovuyu letuchuyu lisitsu",
+    "say": "se-ro-go-LO-vu-yu le-TU-chu-yu li-SI-tsu"
+   }
+  },
+  "bat-painted": {
+   "en": "the painted bat",
+   "g": "f",
+   "obj": {
+    "t": "расписну́ю лету́чую мышь",
+    "tr": "raspisnuyu letuchuyu mysh",
+    "say": "ras-pis-NU-yu le-TU-chu-yu MYSH"
+   }
+  },
+  "bat-spectacled": {
+   "en": "the spectacled flying fox",
+   "g": "f",
+   "obj": {
+    "t": "очко́вую лету́чую лиси́цу",
+    "tr": "ochkovuyu letuchuyu lisitsu",
+    "say": "och-KO-vu-yu le-TU-chu-yu li-SI-tsu"
+   }
+  },
+  "snake-kingcobra": {
+   "en": "the king cobra",
+   "g": "f",
+   "obj": {
+    "t": "короле́вскую ко́бру",
+    "tr": "korolevskuyu kobru",
+    "say": "ko-ro-LEV-sku-yu KOB-ru"
+   }
+  },
+  "snake-racer": {
+   "en": "the Antiguan racer snake",
+   "g": "m",
+   "obj": {
+    "t": "антигуа́нского по́лоза",
+    "tr": "antiguanskogo poloza",
+    "say": "an-ti-gu-AN-sko-vo PO-lo-za"
+   }
+  },
+  "snake-roundisland": {
+   "en": "the Round Island boa",
+   "g": "m",
+   "obj": {
+    "t": "уда́ва с о́строва Ра́унд",
+    "tr": "udava s ostrova Raund",
+    "say": "u-DA-va s OS-tro-va RA-und"
+   }
+  },
+  "snake-sfgarter": {
+   "en": "the San Francisco garter snake",
+   "g": "f",
+   "obj": {
+    "t": "сан-франци́сскую подвя́зочную змею́",
+    "tr": "san-frantsisskuyu podvyazochnuyu zmeyu",
+    "say": "san-fran-TSIS-sku-yu pod-VYA-zoch-nu-yu zme-YU"
+   }
+  },
+  "golden": {
+   "en": "the Panamanian golden frog",
+   "g": "f",
+   "obj": {
+    "t": "пана́мскую золоту́ю лягу́шку",
+    "tr": "panamskuyu zolotuyu lyagushku",
+    "say": "pa-NAM-sku-yu zo-lo-TU-yu lya-GUSH-ku"
+   }
+  },
+  "harlequin": {
+   "en": "the variable harlequin frog",
+   "g": "f",
+   "obj": {
+    "t": "пёструю лягу́шку-арлеки́на",
+    "tr": "pyostruyu lyagushku-arlekina",
+    "say": "PYOS-tru-yu lya-GUSH-ku-ar-le-KI-na"
+   }
+  },
+  "lemurleaf": {
+   "en": "the lemur leaf frog",
+   "g": "f",
+   "obj": {
+    "t": "лему́ровую ква́кшу",
+    "tr": "lemurovuyu kvakshu",
+    "say": "le-MU-ro-vu-yu KVAK-shu"
+   }
+  },
+  "bluesided": {
+   "en": "the blue-sided leaf frog",
+   "g": "f",
+   "obj": {
+    "t": "синебо́кую ква́кшу",
+    "tr": "sinebokuyu kvakshu",
+    "say": "si-ne-BO-ku-yu KVAK-shu"
+   }
+  },
+  "golfodulcean": {
+   "en": "the Golfo Dulce poison frog",
+   "g": "m",
+   "obj": {
+    "t": "полоса́того листола́за",
+    "tr": "polosatogo listolaza",
+    "say": "po-lo-SA-to-vo lis-to-LA-za"
+   }
+  },
+  "sihek": {
+   "en": "the Guam kingfisher",
+   "g": "m",
+   "obj": {
+    "t": "гуа́мского зиморо́дка",
+    "tr": "guamskogo zimorodka",
+    "say": "gu-AM-sko-vo zi-mo-ROD-ka"
+   }
+  },
+  "alala": {
+   "en": "the Hawaiian crow",
+   "g": "m",
+   "obj": {
+    "t": "гава́йского во́рона",
+    "tr": "gavayskogo vorona",
+    "say": "ga-VAY-sko-vo VO-ro-na"
+   }
+  }
+ },
+ "phrases": [
+  {
+   "id": "whois",
+   "en": "Who is it? {animal}.",
+   "t": "Кто это? Это {animal}.",
+   "tr": "Kto eto? Eto {animal}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "None: the name stands alone in its card form."
+  },
+  {
+   "id": "isee",
+   "en": "I see {animal}.",
+   "t": "Я вижу {animal}.",
+   "tr": "Ya vizhu {animal}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "Object case. ru: animate accusative, so use animalForms.obj ('лягушку', 'ленивца'). he: bake 'את' into the pattern (names are definite). es: write it without the personal 'a' ('Veo la rana'), which is correct for wild animals and avoids a + el = al. pt: 'Vejo {animal}'."
+  },
+  {
+   "id": "and",
+   "en": "{animal} and {animal2}.",
+   "t": "{animal} и {animal2}.",
+   "tr": "{animal} i {animal2}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "animal2": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "he: the 'ו' joins the next word with no space ('{animal} ו{animal2}'). it: use 'e' (names begin with an article, so no 'ed'). es: names begin with el/la, so always 'y'."
+  },
+  {
+   "id": "whatis",
+   "en": "What is it? {thing}.",
+   "t": "Что это? Это {thing}.",
+   "tr": "Chto eto? Eto {thing}.",
+   "slots": {
+    "thing": {
+     "groups": [
+      "weather",
+      "nature",
+      "body",
+      "sky",
+      "homes",
+      "kinds",
+      "body2",
+      "places"
+     ],
+     "form": "t",
+     "only": "nouns"
+    }
+   },
+   "fill": "any",
+   "trap": "The answer is the bare card (noun with 'the'), so no indefinite article and no agreement. Do not use the 'it is ...' clause words here."
+  },
+  {
+   "id": "iseething",
+   "en": "I see {thing}.",
+   "t": "Я вижу {thing}.",
+   "tr": "Ya vizhu {thing}.",
+   "slots": {
+    "thing": {
+     "groups": [
+      "weather",
+      "nature",
+      "sky",
+      "homes",
+      "kinds"
+     ],
+     "form": "obj",
+     "only": "nouns"
+    }
+   },
+   "fill": "any",
+   "trap": "Object case. ru: accusative in 'obj' where it differs ('луну', 'радугу', 'звезду'). he: 'את' in the pattern. Others: the card form works."
+  },
+  {
+   "id": "todayweather",
+   "en": "Today {weather}.",
+   "t": "Сегодня {weather}.",
+   "tr": "Segodnya {weather}.",
+   "slots": {
+    "weather": {
+     "ids": [
+      "issunny",
+      "iscloudy",
+      "israining",
+      "issnowing",
+      "iswindy",
+      "isfoggy",
+      "isstormy",
+      "ishot",
+      "iscold",
+      "iswarm",
+      "iscool"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "live",
+   "trap": "The slot is a whole clause, so each language keeps its own verb (es 'Hoy hace sol' / 'Hoy está nublado'; fr 'Aujourd'hui il pleut'; ru 'Сегодня солнечно'; he 'היום שמשי'). Just put the word for 'today' in front."
+  },
+  {
+   "id": "iwear",
+   "en": "I am wearing {clothes}.",
+   "t": "Я надеваю {clothes}.",
+   "tr": "Ya nadevayu {clothes}.",
+   "slots": {
+    "clothes": {
+     "groups": [
+      "clothes"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "Clothes already carry 'a / some'. ru: either 'На мне {clothes}' (nominative, nothing to change) or 'Я ношу {clothes}' with 'obj' for 'шапку', 'куртку'. he: the verb agrees with the speaker, so give 't' ('אני לובש') and 'f' ('אני לובשת').",
+   "not": [
+    "leafumbrella"
+   ]
+  },
+  {
+   "id": "whenwear",
+   "en": "When {weather}, I wear {clothes}.",
+   "t": "Когда {weather}, я надеваю {clothes}.",
+   "tr": "Kogda {weather}, ya nadevayu {clothes}.",
+   "slots": {
+    "weather": {
+     "ids": [
+      "ishot",
+      "iscold",
+      "israining",
+      "issnowing",
+      "iswindy",
+      "issunny"
+     ],
+     "form": "t"
+    },
+    "clothes": {
+     "groups": [
+      "clothes"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "Clause plus clause. he: 'כש' joins the clause with no space, speaker gender as in 'iwear'. es: indicative ('Cuando hace frío, llevo ...'). The app should pair sensible items (cold with scarf, coat, gloves, woolly hat, boots; rain with raincoat, boots, leaf umbrella; sun and heat with sun hat).",
+   "not": [
+    "leafumbrella"
+   ]
+  },
+  {
+   "id": "whatcolour",
+   "en": "What colour is it? {colour}.",
+   "t": "Какой это цвет? Это {colour}.",
+   "tr": "Kakoy eto tsvet? Eto {colour}.",
+   "slots": {
+    "colour": {
+     "groups": [
+      "colours"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "The answer is the bare colour name (masculine citation form), so no agreement."
+  },
+  {
+   "id": "howmany",
+   "en": "How many? {number}.",
+   "t": "Сколько? {number}.",
+   "tr": "Skolko? {number}.",
+   "slots": {
+    "number": {
+     "groups": [
+      "numbers",
+      "bignumbers"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "Never put a noun after the number (ru and he change the noun, es/fr/it/pt change 'how many' by gender). The picture shows what is being counted."
+  },
+  {
+   "id": "iscolour",
+   "en": "{animal} is {colour}.",
+   "t": "{animal} {colour}.",
+   "tr": "{animal} {colour}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "colour": {
+     "groups": [
+      "colours"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "facts",
+   "trap": "Colour agrees with the animal's noun: use the colour's 'f' when animalForms.g is 'f' (es 'La rana es amarilla'; ru 'жёлтая'; he 'צהובה'; fr 'est blanche'). es: 'es', not 'está'. Only fill from facts.colours."
+  },
+  {
+   "id": "lookbody",
+   "en": "Look! {body}.",
+   "t": "Смотри! Вот {body}.",
+   "tr": "Smotri! Vot {body}.",
+   "slots": {
+    "body": {
+     "groups": [
+      "body",
+      "body2"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "Use a pointing word, not the verb 'to be', so singular and plural both work: fr 'Regarde ! {body}.' or 'Voici {body}', it 'Ecco {body}', ru 'Смотри! {body}.' or 'Вот {body}', he 'הנה {body}', es '¡Mira! {body}.', pt 'Olha! {body}.', bzj 'Luk! {body}.'"
+  },
+  {
+   "id": "ican",
+   "en": "I can {activity}.",
+   "t": "Я умею {activity}.",
+   "tr": "Ya umeyu {activity}.",
+   "slots": {
+    "activity": {
+     "groups": [
+      "actions",
+      "play",
+      "caring"
+     ],
+     "form": "inf"
+    }
+   },
+   "fill": "any",
+   "trap": "Takes the dictionary form ('inf'). he: 'אני יכול' / 'אני יכולה' in 't' / 'f'. ru: 'Я умею {inf}'. bzj: 'Ah kyan {verb}'."
+  },
+  {
+   "id": "lets",
+   "en": "Let's {activity}!",
+   "t": "Давай {activity}!",
+   "tr": "Davay {activity}!",
+   "slots": {
+    "activity": {
+     "groups": [
+      "actions",
+      "play",
+      "caring"
+     ],
+     "form": "inf"
+    }
+   },
+   "fill": "any",
+   "trap": "Build it so it takes the dictionary form: es '¡Vamos a {inf}!', pt 'Vamos {inf}!', fr 'On va {inf} !', it 'Andiamo a {inf}!', ru 'Давай {inf}!', he 'בואו {inf}!' (the infinitive already begins with ל), bzj 'Mek wi {verb}!'. Do not use a we-form of each verb."
+  },
+  {
+   "id": "animalcan",
+   "en": "{animal} can {activity}.",
+   "t": "{animal} умеет {activity}.",
+   "tr": "{animal} umeyet {activity}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "activity": {
+     "groups": [
+      "actions",
+      "play"
+     ],
+     "form": "inf"
+    }
+   },
+   "fill": "facts",
+   "trap": "Dictionary form after 'can'. he: 'יכול' / 'יכולה' by the animal's gender ('t' / 'f' of the pattern). ru: 'умеет' for all. Only fill from facts.does."
+  },
+  {
+   "id": "isquality",
+   "en": "{animal} {quality}.",
+   "t": "{animal} {quality}.",
+   "tr": "{animal} {quality}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "quality": {
+     "groups": [
+      "sizes"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "facts",
+   "trap": "The quality already holds its own 'is' (es ser or estar chosen per word). Use the quality's 'f' when animalForms.g is 'f'. Only fill from facts.is."
+  },
+  {
+   "id": "livesin",
+   "en": "{animal} lives {home}.",
+   "t": "{animal} живёт {home}.",
+   "tr": "{animal} zhivyot {home}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "home": {
+     "groups": [
+      "homes",
+      "nature",
+      "caring"
+     ],
+     "form": "loc"
+    }
+   },
+   "fill": "facts",
+   "trap": "The home comes as a finished where-chunk ('loc'), so no preposition, contraction or case inside the pattern. he: 'גר' / 'גרה' in 't' / 'f'. Only fill from facts.home."
+  },
+  {
+   "id": "whereis",
+   "en": "Where is {animal}?",
+   "t": "Где {animal}?",
+   "tr": "Gde {animal}?",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "None in es, pt, it, fr, bzj. ru and he have no 'is': 'Где {animal}?', 'איפה {animal}?'."
+  },
+  {
+   "id": "isat",
+   "en": "{animal} is {home}.",
+   "t": "{animal} {home}.",
+   "tr": "{animal} {home}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "home": {
+     "groups": [
+      "homes",
+      "nature",
+      "caring"
+     ],
+     "form": "loc"
+    }
+   },
+   "fill": "facts",
+   "trap": "es and pt: 'está'. ru and he: no verb at all ('{animal} на дереве'). Only fill from facts.home."
+  },
+  {
+   "id": "eatsfood",
+   "en": "{animal} eats {food}.",
+   "t": "{animal} ест {food}.",
+   "tr": "{animal} yest {food}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "food": {
+     "groups": [
+      "food"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "facts",
+   "trap": "Food is stored as it follows 'eats' (fr partitive 'du bambou', ru accusative), so nothing changes here. he: 'אוכל' / 'אוכלת' in 't' / 'f'. Only fill from facts.eats."
+  },
+  {
+   "id": "drinks",
+   "en": "{animal} drinks {food}.",
+   "t": "{animal} пьёт {food}.",
+   "tr": "{animal} pyot {food}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "food": {
+     "ids": [
+      "nectar",
+      "water"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "facts",
+   "trap": "Same as 'eatsfood'. he: 'שותה' is the same for both genders. Only fill from facts.drinks."
+  },
+  {
+   "id": "doesat",
+   "en": "{animal} {action} {home}.",
+   "t": "{animal} {action} {home}.",
+   "tr": "{animal} {action} {home}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "action": {
+     "groups": [
+      "actions",
+      "play"
+     ],
+     "form": "t"
+    },
+    "home": {
+     "groups": [
+      "homes",
+      "nature",
+      "caring"
+     ],
+     "form": "loc"
+    }
+   },
+   "fill": "facts",
+   "trap": "he/she/it verb plus where-chunk. he: the verb's 'f' for feminine animals. Check plus-file 'noAction' as for the level 1 'does' phrase. Only pair a verb and a home that are both in facts for that animal."
+  },
+  {
+   "id": "feels",
+   "en": "{animal} {feeling}.",
+   "t": "{animal} {feeling}.",
+   "tr": "{animal} {feeling}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "feeling": {
+     "groups": [
+      "feelings"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "authored",
+   "trap": "The feeling holds its own verb (es 'está feliz' but 'tiene hambre'). Feminine form by animalForms.g. ru: choose predicates with a nominative subject ('мёрзнет' for 'is cold'); if only a dative construction is natural ('лягушке жарко'), mark that word's 't' form \"skip\": true. Use only in authored lines: the app must not claim to know how an animal feels."
+  },
+  {
+   "id": "ifeel",
+   "en": "Today {feeling}.",
+   "t": "Сегодня {feeling}.",
+   "tr": "Segodnya {feeling}.",
+   "slots": {
+    "feeling": {
+     "groups": [
+      "feelings"
+     ],
+     "form": "me"
+    }
+   },
+   "fill": "any",
+   "trap": "The slot is the whole first-person clause ('me'), so es can say 'Hoy estoy feliz' and 'Hoy tengo sed', ru 'Сегодня мне холодно'. Speaker gender: masculine in 'me.t', feminine in 'me.f'; the app shows both or lets the child choose."
+  },
+  {
+   "id": "iliketo",
+   "en": "I like to {activity}.",
+   "t": "Я люблю {activity}.",
+   "tr": "Ya lyublyu {activity}.",
+   "slots": {
+    "activity": {
+     "groups": [
+      "actions",
+      "play",
+      "caring"
+     ],
+     "form": "inf"
+    }
+   },
+   "fill": "any",
+   "trap": "Only ever with a verb in the dictionary form, never a noun (es 'Me gusta {inf}' stays singular; with nouns it would need gusta / gustan). pt: 'Eu gosto de {inf}'. he: 'אוהב' / 'אוהבת' in 't' / 'f'."
+  },
+  {
+   "id": "lovefamily",
+   "en": "I love {family}.",
+   "t": "Я люблю {family}.",
+   "tr": "Ya lyublyu {family}.",
+   "slots": {
+    "family": {
+     "ids": [
+      "mum",
+      "dad",
+      "brother",
+      "sister",
+      "grandma",
+      "grandpa",
+      "family",
+      "friend"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "The possessive is inside the word. es: personal 'a' goes in the pattern ('Quiero a {family}'). ru: accusative in 'obj' ('мою маму'). it: 'Voglio bene a {family}' fails for 'la mia famiglia'; use 'Adoro {family}'. he: 'אוהב' / 'אוהבת את {family}'."
+  },
+  {
+   "id": "withme",
+   "en": "{family} is with me.",
+   "t": "{family} со мной.",
+   "tr": "{family} so mnoy.",
+   "slots": {
+    "family": {
+     "ids": [
+      "mum",
+      "dad",
+      "brother",
+      "sister",
+      "grandma",
+      "grandpa",
+      "family",
+      "friend"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "All slot words are singular, so the verb never changes. ru and he: no verb ('{family} со мной', '{family} איתי'). 'my friend' needs 'f' for a girl friend."
+  },
+  {
+   "id": "letsgo",
+   "en": "Let's go {place}!",
+   "t": "Пойдём {place}!",
+   "tr": "Poydyom {place}!",
+   "slots": {
+    "place": {
+     "groups": [
+      "places"
+     ],
+     "form": "to"
+    }
+   },
+   "fill": "any",
+   "trap": "The place comes as a finished 'to' chunk (es 'al parque', fr 'au parc', pt 'ao parque', it 'al parco', ru 'в парк' accusative, he 'לפארק'), so no contraction in the pattern."
+  },
+  {
+   "id": "todayis",
+   "en": "Today is {day}.",
+   "t": "Сегодня {day}.",
+   "tr": "Segodnya {day}.",
+   "slots": {
+    "day": {
+     "ids": [
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "friday",
+      "saturday",
+      "sunday"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "live",
+   "trap": "Bare nominative day name. ru: no verb ('Сегодня понедельник'). he: 'היום יום שני'. fr: 'Aujourd'hui, c'est lundi'."
+  },
+  {
+   "id": "loveseason",
+   "en": "I love {season}.",
+   "t": "Я люблю {season}.",
+   "tr": "Ya lyublyu {season}.",
+   "slots": {
+    "season": {
+     "ids": [
+      "spring",
+      "summer",
+      "autumn",
+      "winter",
+      "rainyseason",
+      "dryseason"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "Seasons are all singular. es: 'Me encanta {season}' is safe here. pt: avoid 'gosto de' (de + a/o contracts); use 'Adoro {season}'. ru: accusative in 'obj' ('весну', 'зиму'). he: speaker gender in 't' / 'f'."
+  },
+  {
+   "id": "doeswhen",
+   "en": "{animal} {action} {when}.",
+   "t": "{animal} {action} {when}.",
+   "tr": "{animal} {action} {when}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "action": {
+     "groups": [
+      "actions",
+      "play"
+     ],
+     "form": "t"
+    },
+    "when": {
+     "ids": [
+      "day",
+      "night",
+      "morning",
+      "evening"
+     ],
+     "form": "when"
+    }
+   },
+   "fill": "authored",
+   "trap": "The time is a finished adverb chunk and goes last, so it never needs a capital letter. Only in authored lines: the animal records say when only for the lemur leaf frog and the grey-headed flying fox."
+  },
+  {
+   "id": "needshome",
+   "en": "{animal} needs a safe home.",
+   "t": "{animal} нуждается в безопасном доме.",
+   "tr": "{animal} nuzhdayetsya v bezopasnom dome.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "'a safe home' is fixed text, so its adjective agrees once and for all. he: 'צריך' / 'צריכה' in 't' / 'f'. True of every animal in the app."
+  },
+  {
+   "id": "weprotect",
+   "en": "We protect {nature}.",
+   "t": "Мы защищаем {nature}.",
+   "tr": "My zashchishchayem {nature}.",
+   "slots": {
+    "nature": {
+     "ids": [
+      "forest",
+      "river",
+      "sea",
+      "tree",
+      "mountain",
+      "island",
+      "rainforest",
+      "bambooforest",
+      "cloudforest",
+      "mangrove",
+      "pond",
+      "nature",
+      "earth"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "'We' covers boys and girls in es, pt, it, fr, ru; he uses the masculine plural 'שומרים על'. pt: use 'protegemos', not 'cuidamos de' (contraction). ru: accusative in 'obj' ('реку', 'природу')."
+  },
+  {
+   "id": "favourite",
+   "en": "My favourite animal is {animal}.",
+   "t": "Моё любимое животное — {animal}.",
+   "tr": "Moyo lyubimoye zhivotnoye — {animal}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "'favourite' agrees with the word 'animal', which never changes, so the pattern is fixed (es 'Mi animal favorito es {animal}'; ru 'Моё любимое животное — {animal}'; he 'החיה האהובה עליי היא {animal}')."
+  }
+ ],
+ "facts": {
+  "glass-manduriacu": {
+   "home": [
+    "cloudforest",
+    "stream",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats",
+    "sings"
+   ],
+   "is": [
+    "tiny",
+    "seethrough"
+   ],
+   "colours": []
+  },
+  "glass-balionotus": {
+   "home": [
+    "cloudforest",
+    "stream",
+    "leaf",
+    "waterfall"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "small"
+   ],
+   "colours": []
+  },
+  "glass-nouns": {
+   "home": [
+    "cloudforest",
+    "stream",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "seethrough"
+   ],
+   "colours": [
+    "green",
+    "yellow"
+   ]
+  },
+  "glass-mashpi": {
+   "home": [
+    "cloudforest",
+    "stream",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "tiny",
+    "seethrough"
+   ],
+   "colours": []
+  },
+  "sloth-pygmy": {
+   "home": [
+    "island",
+    "mangrove",
+    "tree"
+   ],
+   "eats": [
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "hangs",
+    "swims",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "slow",
+    "small"
+   ],
+   "colours": []
+  },
+  "sloth-maned": {
+   "home": [
+    "forest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "hangs",
+    "swims",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "slow"
+   ],
+   "colours": []
+  },
+  "sloth-southern-maned": {
+   "home": [
+    "forest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "hangs",
+    "swims",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "slow"
+   ],
+   "colours": []
+  },
+  "koala-nsw": {
+   "home": [
+    "gumtree",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "gumleaves",
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "koala-qld": {
+   "home": [
+    "gumtree",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "gumleaves",
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "koala-vic": {
+   "home": [
+    "gumtree",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "gumleaves",
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "koala-joey": {
+   "home": [
+    "gumtree",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "gumleaves",
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "panda-giant": {
+   "home": [
+    "bambooforest",
+    "mountain"
+   ],
+   "eats": [
+    "bamboo"
+   ],
+   "does": [
+    "walks",
+    "rolls",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": [
+    "black",
+    "white"
+   ]
+  },
+  "panda-qinling": {
+   "home": [
+    "bambooforest",
+    "mountain"
+   ],
+   "eats": [
+    "bamboo"
+   ],
+   "does": [
+    "walks",
+    "rolls",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "panda-red": {
+   "home": [
+    "mountainforest",
+    "mountain",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "bamboo"
+   ],
+   "does": [
+    "walks",
+    "climbs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "panda-chinese-red": {
+   "home": [
+    "mountainforest",
+    "mountain",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "bamboo"
+   ],
+   "does": [
+    "walks",
+    "climbs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "capy-mara": {
+   "home": [
+    "grassland"
+   ],
+   "eats": [
+    "grass"
+   ],
+   "does": [
+    "runs",
+    "eats"
+   ],
+   "is": [
+    "big"
+   ],
+   "colours": []
+  },
+  "capy-guineapig": {
+   "home": [
+    "island"
+   ],
+   "eats": [
+    "grass"
+   ],
+   "does": [
+    "runs",
+    "eats"
+   ],
+   "is": [
+    "rare"
+   ],
+   "colours": []
+  },
+  "bat-white": {
+   "home": [
+    "rainforest",
+    "leaftent"
+   ],
+   "eats": [
+    "fig"
+   ],
+   "does": [
+    "flies",
+    "hangs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "tiny",
+    "fluffy"
+   ],
+   "colours": [
+    "white"
+   ]
+  },
+  "bat-flyingfox": {
+   "home": [
+    "forest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "fruit"
+   ],
+   "does": [
+    "flies",
+    "hangs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "big"
+   ],
+   "colours": [],
+   "drinks": [
+    "nectar"
+   ]
+  },
+  "bat-painted": {
+   "home": [
+    "forest"
+   ],
+   "eats": [
+    "moth"
+   ],
+   "does": [
+    "flies",
+    "hangs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "tiny",
+    "pretty"
+   ],
+   "colours": [
+    "orange",
+    "black"
+   ]
+  },
+  "bat-spectacled": {
+   "home": [
+    "rainforest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "fruit"
+   ],
+   "does": [
+    "flies",
+    "hangs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "big"
+   ],
+   "colours": []
+  },
+  "snake-kingcobra": {
+   "home": [
+    "forest"
+   ],
+   "eats": [],
+   "does": [
+    "slithers",
+    "sleeps"
+   ],
+   "is": [
+    "long"
+   ],
+   "colours": []
+  },
+  "snake-racer": {
+   "home": [
+    "island",
+    "rock"
+   ],
+   "eats": [],
+   "does": [
+    "slithers",
+    "sleeps",
+    "hides"
+   ],
+   "is": [
+    "gentle"
+   ],
+   "colours": []
+  },
+  "snake-roundisland": {
+   "home": [
+    "island",
+    "rock",
+    "palmtree"
+   ],
+   "eats": [],
+   "does": [
+    "slithers",
+    "sleeps",
+    "climbs"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "snake-sfgarter": {
+   "home": [
+    "pond",
+    "rock"
+   ],
+   "eats": [],
+   "does": [
+    "slithers",
+    "sleeps",
+    "swims"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "golden": {
+   "home": [
+    "stream",
+    "rock",
+    "cloudforest"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "walks",
+    "waves",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "small"
+   ],
+   "colours": [
+    "yellow"
+   ]
+  },
+  "harlequin": {
+   "home": [
+    "stream",
+    "rock"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "small",
+    "slow"
+   ],
+   "colours": []
+  },
+  "lemurleaf": {
+   "home": [
+    "rainforest",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "small"
+   ],
+   "colours": []
+  },
+  "bluesided": {
+   "home": [
+    "river",
+    "leaf",
+    "valley"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "golfodulcean": {
+   "home": [
+    "rainforest",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "tiny"
+   ],
+   "colours": [
+    "black"
+   ]
+  },
+  "sihek": {
+   "home": [
+    "island",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "flies",
+    "digs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "alala": {
+   "home": [
+    "forest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "berries"
+   ],
+   "does": [
+    "flies",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "clever"
+   ],
+   "colours": []
+  }
+ },
+ "units": [
+  {
+   "id": "u01-hello",
+   "title": {
+    "en": "Hello",
+    "t": "Приве́т",
+    "tr": "Privet",
+    "say": "pri-VYET"
+   },
+   "animal": "golden",
+   "habitat": "panama",
+   "words": [
+    "hi",
+    "bye",
+    "please",
+    "thanks",
+    "welcome",
+    "yes",
+    "no",
+    "goodmorning",
+    "goodnight",
+    "seeyou",
+    "i",
+    "you",
+    "who",
+    "what",
+    "look",
+    "here",
+    "friend",
+    "and"
+   ],
+   "phrases": [
+    "whois",
+    "isee",
+    "and"
+   ],
+   "more": [
+    "there",
+    "too",
+    "well"
+   ]
+  },
+  {
+   "id": "u02-sky",
+   "title": {
+    "en": "Sky and weather",
+    "t": "Не́бо и пого́да",
+    "tr": "Nebo i pogoda",
+    "say": "NE-bo i po-GO-da"
+   },
+   "animal": "glass-manduriacu",
+   "habitat": "choco",
+   "words": [
+    "sun",
+    "moon",
+    "star",
+    "cloud",
+    "rain",
+    "snow",
+    "wind",
+    "storm",
+    "fog",
+    "rainbow",
+    "sky",
+    "weather",
+    "today",
+    "issunny",
+    "iscloudy",
+    "israining",
+    "iswindy",
+    "isfoggy",
+    "isstormy",
+    "thunder"
+   ],
+   "phrases": [
+    "todayweather",
+    "iseething",
+    "whatis"
+   ],
+   "more": [
+    "lightning",
+    "drizzle",
+    "air",
+    "sunrise",
+    "sunset"
+   ]
+  },
+  {
+   "id": "u03-wear",
+   "title": {
+    "en": "What I wear",
+    "t": "Что я надева́ю",
+    "tr": "Chto ya nadevayu",
+    "say": "SHTO YA na-de-VA-yu"
+   },
+   "animal": "panda-red",
+   "habitat": "himalaya",
+   "words": [
+    "sunhat",
+    "leafumbrella",
+    "scarf",
+    "winterhat",
+    "nightcap",
+    "coat",
+    "raincoat",
+    "boots",
+    "gloves",
+    "shoes",
+    "heat",
+    "coldness",
+    "ishot",
+    "iscold",
+    "issnowing",
+    "iswarm",
+    "wet",
+    "dry",
+    "puddle",
+    "shade"
+   ],
+   "phrases": [
+    "wears",
+    "iwear",
+    "whenwear"
+   ],
+   "more": [
+    "iscool",
+    "snowflake",
+    "ice",
+    "thermometer",
+    "jumppuddles",
+    "snowman",
+    "flieskite",
+    "sunscreen",
+    "restsshade"
+   ]
+  },
+  {
+   "id": "u04-colours",
+   "title": {
+    "en": "Colours and numbers",
+    "t": "Цвета́ и чи́сла",
+    "tr": "Tsveta i chisla",
+    "say": "tsve-TA i CHIS-la"
+   },
+   "animal": "bluesided",
+   "habitat": "costarica",
+   "words": [
+    "red",
+    "blue",
+    "green",
+    "yellow",
+    "orange",
+    "pink",
+    "purple",
+    "brown",
+    "black",
+    "white",
+    "grey",
+    "gold",
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "howmany"
+   ],
+   "phrases": [
+    "whatcolour",
+    "howmany",
+    "iscolour"
+   ],
+   "more": [
+    "zero",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+    "twenty",
+    "thirty",
+    "forty",
+    "fifty",
+    "sixty",
+    "seventy",
+    "eighty",
+    "ninety",
+    "hundred"
+   ]
+  },
+  {
+   "id": "u05-move",
+   "title": {
+    "en": "Animals move",
+    "t": "Как дви́гаются живо́тные",
+    "tr": "Kak dvigayutsya zhivotnyye",
+    "say": "KAK DVI-ga-yut-sya zhi-VOT-ny-ye"
+   },
+   "animal": "capy-mara",
+   "habitat": "patagonia",
+   "words": [
+    "walks",
+    "hops",
+    "eats",
+    "sleeps",
+    "flies",
+    "hangs",
+    "swims",
+    "climbs",
+    "runs",
+    "slithers",
+    "slow",
+    "up",
+    "down",
+    "upsidedown",
+    "rolls",
+    "waves",
+    "digs",
+    "hides",
+    "animal",
+    "frog"
+   ],
+   "phrases": [
+    "animalcan",
+    "isquality",
+    "ican"
+   ],
+   "more": [
+    "fast",
+    "big",
+    "small",
+    "tiny",
+    "long",
+    "tall",
+    "seethrough",
+    "sings",
+    "hugs",
+    "listens",
+    "sunbathes",
+    "sloth",
+    "koala",
+    "panda",
+    "redpanda",
+    "bat",
+    "flyingfox",
+    "snake",
+    "bird",
+    "crow",
+    "kingfisher",
+    "mara",
+    "guineapig"
+   ]
+  },
+  {
+   "id": "u06-body",
+   "title": {
+    "en": "My body",
+    "t": "Моё те́ло",
+    "tr": "Moyo telo",
+    "say": "mo-YO TE-lo"
+   },
+   "animal": "sihek",
+   "habitat": "palmyra",
+   "words": [
+    "head",
+    "eyes",
+    "ears",
+    "nose",
+    "mouth",
+    "legs",
+    "tail",
+    "wings",
+    "beak",
+    "fur",
+    "paws",
+    "hands",
+    "feet",
+    "tongue",
+    "tummy",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten"
+   ],
+   "phrases": [
+    "lookbody",
+    "lets"
+   ],
+   "more": [
+    "body",
+    "face",
+    "arms",
+    "back",
+    "skin",
+    "feathers",
+    "claws",
+    "scales"
+   ]
+  },
+  {
+   "id": "u07-homes",
+   "title": {
+    "en": "Animal homes",
+    "t": "Где живу́т живо́тные",
+    "tr": "Gde zhivut zhivotnyye",
+    "say": "GDE zhi-VUT zhi-VOT-ny-ye"
+   },
+   "animal": "sloth-pygmy",
+   "habitat": "escudo",
+   "words": [
+    "tree",
+    "leaf",
+    "forest",
+    "mountain",
+    "river",
+    "sea",
+    "island",
+    "rock",
+    "rainforest",
+    "bambooforest",
+    "cloudforest",
+    "gumtree",
+    "mangrove",
+    "grassland",
+    "pond",
+    "stream",
+    "nest",
+    "leaftent",
+    "branch",
+    "where"
+   ],
+   "phrases": [
+    "livesin",
+    "whereis",
+    "isat"
+   ],
+   "more": [
+    "mountainforest",
+    "valley",
+    "waterfall",
+    "palmtree",
+    "ground",
+    "in",
+    "on",
+    "under"
+   ]
+  },
+  {
+   "id": "u08-food",
+   "title": {
+    "en": "Food",
+    "t": "Еда́",
+    "tr": "Yeda",
+    "say": "ye-DA"
+   },
+   "animal": "panda-giant",
+   "habitat": "sichuan",
+   "words": [
+    "bamboo",
+    "leaves",
+    "gumleaves",
+    "fruit",
+    "fig",
+    "berries",
+    "nectar",
+    "insect",
+    "moth",
+    "grass",
+    "water",
+    "food",
+    "drinks",
+    "flower",
+    "alot",
+    "alittle"
+   ],
+   "phrases": [
+    "eatsfood",
+    "drinks",
+    "doesat"
+   ],
+   "more": []
+  },
+  {
+   "id": "u09-feelings",
+   "title": {
+    "en": "Feelings",
+    "t": "Чу́вства",
+    "tr": "Chuvstva",
+    "say": "CHUV-stva"
+   },
+   "animal": "panda-qinling",
+   "habitat": "qinling",
+   "words": [
+    "happy",
+    "sad",
+    "sleepy",
+    "hungry",
+    "thirsty",
+    "feelhot",
+    "feelcold",
+    "calm",
+    "shy",
+    "playful",
+    "curious",
+    "friendly",
+    "awake",
+    "asleep",
+    "very",
+    "clever",
+    "gentle",
+    "pretty",
+    "fluffy"
+   ],
+   "phrases": [
+    "feels",
+    "ifeel",
+    "iliketo"
+   ],
+   "more": []
+  },
+  {
+   "id": "u10-family",
+   "title": {
+    "en": "Family and play",
+    "t": "Семья́ и и́гры",
+    "tr": "Semya i igry",
+    "say": "sem-YA i IG-ry"
+   },
+   "animal": "koala-joey",
+   "habitat": "eucalypt",
+   "words": [
+    "mum",
+    "dad",
+    "brother",
+    "sister",
+    "grandma",
+    "grandpa",
+    "family",
+    "baby",
+    "mother",
+    "father",
+    "together",
+    "joey",
+    "tadpole",
+    "plays",
+    "hideandseek",
+    "playsball",
+    "picnic",
+    "park",
+    "playground",
+    "house"
+   ],
+   "phrases": [
+    "lovefamily",
+    "withme",
+    "letsgo"
+   ],
+   "more": [
+    "eggs",
+    "with",
+    "beach",
+    "school",
+    "garden",
+    "zoo",
+    "farm",
+    "city",
+    "outside",
+    "ridesbike",
+    "stargazes",
+    "birdwatch"
+   ]
+  },
+  {
+   "id": "u11-time",
+   "title": {
+    "en": "Seasons and days",
+    "t": "Времена́ го́да и дни",
+    "tr": "Vremena goda i dni",
+    "say": "vre-me-NA GO-da i DNI"
+   },
+   "animal": "lemurleaf",
+   "habitat": "caribbean",
+   "words": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter",
+    "rainyseason",
+    "dryseason",
+    "day",
+    "night",
+    "morning",
+    "evening",
+    "tomorrow",
+    "now",
+    "when",
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday"
+   ],
+   "phrases": [
+    "todayis",
+    "doeswhen",
+    "loveseason"
+   ],
+   "more": [
+    "yesterday",
+    "afternoon",
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december"
+   ]
+  },
+  {
+   "id": "u12-caring",
+   "title": {
+    "en": "Caring for nature",
+    "t": "Бережём приро́ду",
+    "tr": "Berezhyom prirodu",
+    "say": "be-re-ZHOM pri-RO-du"
+   },
+   "animal": "alala",
+   "habitat": "hawaii",
+   "words": [
+    "protects",
+    "plantsatree",
+    "cleans",
+    "helps",
+    "grows",
+    "needs",
+    "safe",
+    "clean",
+    "rare",
+    "quiet",
+    "home",
+    "nature",
+    "earth",
+    "reserve",
+    "people",
+    "rubbish",
+    "seed"
+   ],
+   "phrases": [
+    "needshome",
+    "weprotect",
+    "favourite"
+   ],
+   "more": []
+  }
+ ],
+ "stories": [
+  {
+   "id": "s01-hello",
+   "unit": "u01-hello",
+   "title": {
+    "en": "Hello, golden frog!",
+    "t": "Привет, золотая лягушка!",
+    "tr": "Privet, zolotaya lyagushka!",
+    "say": "pri-VYET, zo-lo-TA-ya lya-GUSH-ka!"
+   },
+   "pages": [
+    {
+     "en": "Good morning! Who is it?",
+     "t": "Доброе утро! Кто это?",
+     "tr": "Dobroye utro! Kto eto?",
+     "say": "DOB-ro-ye UT-ro! KTO E-to?",
+     "picture": "wx:sun",
+     "words": [
+      "goodmorning",
+      "who"
+     ]
+    },
+    {
+     "en": "Look! The Panamanian golden frog.",
+     "t": "Смотри! Это панамская золотая лягушка.",
+     "tr": "Smotri! Eto panamskaya zolotaya lyagushka.",
+     "say": "smot-RI! E-to pa-NAM-ska-ya zo-lo-TA-ya lya-GUSH-ka",
+     "picture": "animal:golden",
+     "words": [
+      "look"
+     ]
+    },
+    {
+     "en": "Hello! I see the Panamanian golden frog.",
+     "t": "Привет! Я вижу панамскую золотую лягушку.",
+     "tr": "Privet! Ya vizhu panamskuyu zolotuyu lyagushku.",
+     "say": "pri-VYET! YA VI-zhu pa-NAM-sku-yu zo-lo-TU-yu lya-GUSH-ku",
+     "picture": "animal:golden:4",
+     "words": [
+      "hi",
+      "i"
+     ]
+    },
+    {
+     "en": "The variable harlequin frog is here.",
+     "t": "Пёстрая лягушка-арлекин здесь.",
+     "tr": "Pyostraya lyagushka-arlekin zdes.",
+     "say": "PYOS-tra-ya lya-GUSH-ka-ar-le-KIN ZDES",
+     "picture": "animal:harlequin",
+     "words": [
+      "here"
+     ]
+    },
+    {
+     "en": "The Panamanian golden frog and the variable harlequin frog.",
+     "t": "Панамская золотая лягушка и пёстрая лягушка-арлекин.",
+     "tr": "Panamskaya zolotaya lyagushka i pyostraya lyagushka-arlekin.",
+     "say": "pa-NAM-ska-ya zo-lo-TA-ya lya-GUSH-ka i PYOS-tra-ya lya-GUSH-ka-ar-le-KIN",
+     "picture": "land:panama",
+     "words": [
+      "and"
+     ]
+    },
+    {
+     "en": "Thank you! Goodbye! See you later!",
+     "t": "Спасибо! До свидания! До встречи!",
+     "tr": "Spasibo! Do svidaniya! Do vstrechi!",
+     "say": "spa-SI-bo! do svi-DA-ni-ya! do VSTRE-chi!",
+     "picture": "animal:golden:4",
+     "words": [
+      "thanks",
+      "bye",
+      "seeyou"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s02-sky",
+   "unit": "u02-sky",
+   "title": {
+    "en": "Rain in the cloud forest",
+    "t": "Дождь в туманном лесу",
+    "tr": "Dozhd v tumannom lesu",
+    "say": "DOSHT v tu-MAN-nom le-SU"
+   },
+   "pages": [
+    {
+     "en": "Good morning! Today it is cloudy.",
+     "t": "Доброе утро! Сегодня облачно.",
+     "tr": "Dobroye utro! Segodnya oblachno.",
+     "say": "DOB-ro-ye UT-ro! se-VOD-nya OB-lach-no",
+     "picture": "wx:cloud",
+     "words": [
+      "goodmorning",
+      "today",
+      "iscloudy"
+     ]
+    },
+    {
+     "en": "I see the cloud. I see the fog.",
+     "t": "Я вижу облако. Я вижу туман.",
+     "tr": "Ya vizhu oblako. Ya vizhu tuman.",
+     "say": "YA VI-zhu OB-la-ko. YA VI-zhu tu-MAN",
+     "picture": "land:choco",
+     "words": [
+      "cloud",
+      "fog"
+     ]
+    },
+    {
+     "en": "Look! Today it is raining.",
+     "t": "Смотри! Сегодня идёт дождь.",
+     "tr": "Smotri! Segodnya idyot dozhd.",
+     "say": "smot-RI! se-VOD-nya i-DYOT DOSHT",
+     "picture": "animal:glass-manduriacu:7",
+     "words": [
+      "look",
+      "today",
+      "israining"
+     ]
+    },
+    {
+     "en": "The Manduriacu glass frog is here.",
+     "t": "Стеклянная лягушка Мандуриаку здесь.",
+     "tr": "Steklyannaya lyagushka Manduriaku zdes.",
+     "say": "stek-LYAN-na-ya lya-GUSH-ka man-du-ri-A-ku ZDES",
+     "picture": "animal:glass-manduriacu",
+     "words": [
+      "here"
+     ]
+    },
+    {
+     "en": "I see the sun and the rain.",
+     "t": "Я вижу солнце и дождь.",
+     "tr": "Ya vizhu solntse i dozhd.",
+     "say": "YA VI-zhu SON-tse i DOSHT",
+     "picture": "wx:sun",
+     "words": [
+      "sun",
+      "and",
+      "rain"
+     ]
+    },
+    {
+     "en": "Look! I see the rainbow.",
+     "t": "Смотри! Я вижу радугу.",
+     "tr": "Smotri! Ya vizhu radugu.",
+     "say": "smot-RI! YA VI-zhu RA-du-gu",
+     "picture": "wx:rainbow",
+     "words": [
+      "look",
+      "rainbow"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s03-wear",
+   "unit": "u03-wear",
+   "title": {
+    "en": "A cold day",
+    "t": "Холодный день",
+    "tr": "Kholodny den",
+    "say": "kho-LOD-ny DEN"
+   },
+   "pages": [
+    {
+     "en": "Today it is cold.",
+     "t": "Сегодня холодно.",
+     "tr": "Segodnya kholodno.",
+     "say": "se-VOD-nya KHO-lod-no",
+     "picture": "wx:cold",
+     "words": [
+      "today",
+      "iscold"
+     ]
+    },
+    {
+     "en": "Today it is snowing. I see the snow.",
+     "t": "Сегодня идёт снег. Я вижу снег.",
+     "tr": "Segodnya idyot sneg. Ya vizhu sneg.",
+     "say": "se-VOD-nya i-DYOT SNYEK. YA VI-zhu SNYEK",
+     "picture": "wx:snow",
+     "words": [
+      "today",
+      "issnowing",
+      "snow"
+     ]
+    },
+    {
+     "en": "The Himalayan red panda is wearing a scarf.",
+     "t": "Гималайская красная панда надевает шарф.",
+     "tr": "Gimalayskaya krasnaya panda nadevayet sharf.",
+     "say": "gi-ma-LAY-ska-ya KRAS-na-ya PAN-da na-de-VA-yet SHARF",
+     "picture": "animal:panda-red:8",
+     "words": [
+      "scarf"
+     ]
+    },
+    {
+     "en": "I am wearing a coat, a woolly hat and gloves.",
+     "t": "Я надеваю пальто, шапку и перчатки.",
+     "tr": "Ya nadevayu palto, shapku i perchatki.",
+     "say": "YA na-de-VA-yu pal-TO, SHAP-ku i per-CHAT-ki",
+     "picture": "animal:panda-giant:8",
+     "words": [
+      "coat",
+      "winterhat",
+      "gloves",
+      "and"
+     ]
+    },
+    {
+     "en": "When it is cold, I wear boots.",
+     "t": "Когда холодно, я надеваю сапоги.",
+     "tr": "Kogda kholodno, ya nadevayu sapogi.",
+     "say": "kog-DA KHO-lod-no, YA na-de-VA-yu sa-po-GI",
+     "picture": "animal:panda-chinese-red:8",
+     "words": [
+      "iscold",
+      "boots"
+     ]
+    },
+    {
+     "en": "Good night! The Himalayan red panda is wearing a nightcap.",
+     "t": "Спокойной ночи! Гималайская красная панда надевает ночной колпак.",
+     "tr": "Spokoynoy nochi! Gimalayskaya krasnaya panda nadevayet nochnoy kolpak.",
+     "say": "spo-KOY-noy NO-chi! gi-ma-LAY-ska-ya KRAS-na-ya PAN-da na-de-VA-yet noch-NOY kol-PAK",
+     "picture": "animal:panda-red:9",
+     "words": [
+      "goodnight",
+      "nightcap"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s04-colours",
+   "unit": "u04-colours",
+   "title": {
+    "en": "What colour is it?",
+    "t": "Какой это цвет?",
+    "tr": "Kakoy eto tsvet?",
+    "say": "ka-KOY E-to TSVET?"
+   },
+   "pages": [
+    {
+     "en": "Hello! I see the blue-sided leaf frog.",
+     "t": "Привет! Я вижу синебокую квакшу.",
+     "tr": "Privet! Ya vizhu sinebokuyu kvakshu.",
+     "say": "pri-VYET! YA VI-zhu si-ne-BO-ku-yu KVAK-shu",
+     "picture": "animal:bluesided",
+     "words": [
+      "hi"
+     ]
+    },
+    {
+     "en": "What colour is it? Blue and orange.",
+     "t": "Какой это цвет? Синий и оранжевый.",
+     "tr": "Kakoy eto tsvet? Siniy i oranzhevy.",
+     "say": "ka-KOY E-to TSVET? SI-niy i o-RAN-zhe-vy",
+     "picture": "animal:bluesided:1",
+     "words": [
+      "blue",
+      "orange",
+      "and"
+     ]
+    },
+    {
+     "en": "The Panamanian golden frog is yellow.",
+     "t": "Панамская золотая лягушка жёлтая.",
+     "tr": "Panamskaya zolotaya lyagushka zhyoltaya.",
+     "say": "pa-NAM-ska-ya zo-lo-TA-ya lya-GUSH-ka ZHOL-ta-ya",
+     "picture": "animal:golden",
+     "words": [
+      "yellow"
+     ]
+    },
+    {
+     "en": "The giant panda is black and white.",
+     "t": "Большая панда чёрная и белая.",
+     "tr": "Bolshaya panda chyornaya i belaya.",
+     "say": "bol-SHA-ya PAN-da CHOR-na-ya i BE-la-ya",
+     "picture": "animal:panda-giant",
+     "words": [
+      "black",
+      "white",
+      "and"
+     ]
+    },
+    {
+     "en": "I see the Honduran white bat. How many? Three.",
+     "t": "Я вижу белого листоноса. Сколько? Три.",
+     "tr": "Ya vizhu belogo listonosa. Skolko? Tri.",
+     "say": "YA VI-zhu BE-lo-vo lis-to-NO-sa. SKOL-ko? TREE",
+     "picture": "animal:bat-white:4",
+     "words": [
+      "howmany",
+      "three"
+     ]
+    },
+    {
+     "en": "One, two, three, four, five! Well done!",
+     "t": "Один, два, три, четыре, пять! Молодец!",
+     "tr": "Odin, dva, tri, chetyre, pyat! Molodets!",
+     "say": "o-DIN, DVA, TREE, che-TY-re, PYAT! mo-lo-DETS!",
+     "picture": "dots:5",
+     "words": [
+      "one",
+      "two",
+      "three",
+      "four",
+      "five"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s05-move",
+   "unit": "u05-move",
+   "title": {
+    "en": "Run, climb, roll",
+    "t": "Бегать, лазать, кувыркаться",
+    "tr": "Begat, lazat, kuvyrkatsya",
+    "say": "BE-gat, LA-zat, ku-vyr-KAT-sya"
+   },
+   "pages": [
+    {
+     "en": "The Patagonian mara runs.",
+     "t": "Патагонская мара бегает.",
+     "tr": "Patagonskaya mara begayet.",
+     "say": "pa-ta-GON-ska-ya MA-ra BE-ga-yet",
+     "picture": "animal:capy-mara:1",
+     "words": [
+      "runs"
+     ]
+    },
+    {
+     "en": "The pygmy sloth climbs. The pygmy sloth is slow.",
+     "t": "Карликовый ленивец лазает. Карликовый ленивец медленный.",
+     "tr": "Karlikovy lenivets lazayet. Karlikovy lenivets medlenny.",
+     "say": "KAR-li-ko-vy le-NI-vets LA-za-yet. KAR-li-ko-vy le-NI-vets MED-len-ny",
+     "picture": "animal:sloth-pygmy:1",
+     "words": [
+      "climbs",
+      "slow"
+     ]
+    },
+    {
+     "en": "The pygmy sloth can swim.",
+     "t": "Карликовый ленивец умеет плавать.",
+     "tr": "Karlikovy lenivets umeyet plavat.",
+     "say": "KAR-li-ko-vy le-NI-vets u-ME-yet PLA-vat",
+     "picture": "animal:sloth-pygmy:4",
+     "words": [
+      "swims"
+     ]
+    },
+    {
+     "en": "The grey-headed flying fox hangs upside down.",
+     "t": "Сероголовая летучая лисица висит вниз головой.",
+     "tr": "Serogolovaya letuchaya lisitsa visit vniz golovoy.",
+     "say": "se-ro-go-LO-va-ya le-TU-cha-ya li-SI-tsa vee-SEET VNIZ go-lo-VOY",
+     "picture": "animal:bat-flyingfox",
+     "words": [
+      "hangs",
+      "upsidedown"
+     ]
+    },
+    {
+     "en": "The giant panda rolls. The Panamanian golden frog waves.",
+     "t": "Большая панда кувыркается. Панамская золотая лягушка машет лапкой.",
+     "tr": "Bolshaya panda kuvyrkayetsya. Panamskaya zolotaya lyagushka mashet lapkoy.",
+     "say": "bol-SHA-ya PAN-da ku-vyr-KA-yet-sya. pa-NAM-ska-ya zo-lo-TA-ya lya-GUSH-ka MA-shet LAP-koy",
+     "picture": "animal:panda-giant:4",
+     "words": [
+      "rolls",
+      "waves"
+     ]
+    },
+    {
+     "en": "I can run. I can hop. I can climb up and down!",
+     "t": "Я умею бегать. Я умею прыгать. Я умею лазать вверх и вниз!",
+     "tr": "Ya umeyu begat. Ya umeyu prygat. Ya umeyu lazat vverkh i vniz!",
+     "say": "YA u-ME-yu BE-gat. YA u-ME-yu PRY-gat. YA u-ME-yu LA-zat VVERKH i VNIZ!",
+     "picture": "animal:koala-qld:1",
+     "words": [
+      "runs",
+      "hops",
+      "climbs",
+      "up",
+      "down",
+      "and"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s06-body",
+   "unit": "u06-body",
+   "title": {
+    "en": "Look at me!",
+    "t": "Посмотри на меня!",
+    "tr": "Posmotri na menya!",
+    "say": "pos-mot-RI na me-NYA!"
+   },
+   "pages": [
+    {
+     "en": "Hello! The Guam kingfisher is here.",
+     "t": "Привет! Гуамский зимородок здесь.",
+     "tr": "Privet! Guamskiy zimorodok zdes.",
+     "say": "pri-VYET! gu-AM-skiy zi-mo-RO-dok ZDES",
+     "picture": "animal:sihek",
+     "words": [
+      "hi",
+      "here"
+     ]
+    },
+    {
+     "en": "Look! The beak.",
+     "t": "Смотри! Вот клюв.",
+     "tr": "Smotri! Vot klyuv.",
+     "say": "smot-RI! VOT KLYUV",
+     "picture": "animal:sihek:3",
+     "words": [
+      "look",
+      "beak"
+     ]
+    },
+    {
+     "en": "Look! The wings. How many? Two.",
+     "t": "Смотри! Вот крылья. Сколько? Два.",
+     "tr": "Smotri! Vot krylya. Skolko? Dva.",
+     "say": "smot-RI! VOT KRYL-ya. SKOL-ko? DVA",
+     "picture": "animal:sihek:1",
+     "words": [
+      "look",
+      "wings",
+      "howmany",
+      "two"
+     ]
+    },
+    {
+     "en": "I see the Himalayan red panda. Look! The tail.",
+     "t": "Я вижу гималайскую красную панду. Смотри! Вот хвост.",
+     "tr": "Ya vizhu gimalayskuyu krasnuyu pandu. Smotri! Vot khvost.",
+     "say": "YA VI-zhu gi-ma-LAY-sku-yu KRAS-nu-yu PAN-du. smot-RI! VOT KHVOST",
+     "picture": "animal:panda-red",
+     "words": [
+      "look",
+      "tail"
+     ]
+    },
+    {
+     "en": "I see the giant panda. Look! The paws and the tummy.",
+     "t": "Я вижу большую панду. Смотри! Вот лапки и животик.",
+     "tr": "Ya vizhu bolshuyu pandu. Smotri! Vot lapki i zhivotik.",
+     "say": "YA VI-zhu bol-SHU-yu PAN-du. smot-RI! VOT LAP-ki i zhi-VO-tik",
+     "picture": "animal:panda-giant:5",
+     "words": [
+      "look",
+      "paws",
+      "tummy",
+      "and"
+     ]
+    },
+    {
+     "en": "Look! The legs. I can hop. Let's hop!",
+     "t": "Смотри! Вот лапы. Я умею прыгать. Давай прыгать!",
+     "tr": "Smotri! Vot lapy. Ya umeyu prygat. Davay prygat!",
+     "say": "smot-RI! VOT LA-py. YA u-ME-yu PRY-gat. da-VAY PRY-gat!",
+     "picture": "animal:golfodulcean:1",
+     "words": [
+      "look",
+      "legs",
+      "hops"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s07-homes",
+   "unit": "u07-homes",
+   "title": {
+    "en": "Where is the sloth?",
+    "t": "Где ленивец?",
+    "tr": "Gde lenivets?",
+    "say": "GDE le-NI-vets?"
+   },
+   "pages": [
+    {
+     "en": "Where is the pygmy sloth? The pygmy sloth lives on the island.",
+     "t": "Где карликовый ленивец? Карликовый ленивец живёт на острове.",
+     "tr": "Gde karlikovy lenivets? Karlikovy lenivets zhivyot na ostrove.",
+     "say": "GDE KAR-li-ko-vy le-NI-vets? KAR-li-ko-vy le-NI-vets zhi-VYOT na OS-tro-ve",
+     "picture": "land:escudo",
+     "words": [
+      "where",
+      "island"
+     ]
+    },
+    {
+     "en": "The pygmy sloth is in the mangroves.",
+     "t": "Карликовый ленивец в мангровых зарослях.",
+     "tr": "Karlikovy lenivets v mangrovykh zaroslyakh.",
+     "say": "KAR-li-ko-vy le-NI-vets v MAN-gro-vykh ZA-ros-lyakh",
+     "picture": "animal:sloth-pygmy:3",
+     "words": [
+      "mangrove"
+     ]
+    },
+    {
+     "en": "Where is the New South Wales koala? The New South Wales koala is in the gum tree.",
+     "t": "Где коала из Нового Южного Уэльса? Коала из Нового Южного Уэльса на эвкалипте.",
+     "tr": "Gde koala iz Novogo Yuzhnogo Uelsa? Koala iz Novogo Yuzhnogo Uelsa na evkalipte.",
+     "say": "GDE ko-A-la iz NO-vo-vo YUZH-no-vo u-EL-sa? ko-A-la iz NO-vo-vo YUZH-no-vo u-EL-sa na ev-ka-LIP-te",
+     "picture": "animal:koala-nsw",
+     "words": [
+      "where",
+      "gumtree"
+     ]
+    },
+    {
+     "en": "The giant panda lives in the bamboo forest.",
+     "t": "Большая панда живёт в бамбуковом лесу.",
+     "tr": "Bolshaya panda zhivyot v bambukovom lesu.",
+     "say": "bol-SHA-ya PAN-da zhi-VYOT v bam-BU-ko-vom le-SU",
+     "picture": "land:sichuan",
+     "words": [
+      "bambooforest"
+     ]
+    },
+    {
+     "en": "Where is the Honduran white bat? The Honduran white bat is under the leaf tent.",
+     "t": "Где белый листонос? Белый листонос в шалаше из листьев.",
+     "tr": "Gde bely listonos? Bely listonos v shalashe iz listyev.",
+     "say": "GDE BE-ly lis-to-NOS? BE-ly lis-to-NOS v sha-la-SHE iz LIST-yev",
+     "picture": "animal:bat-white",
+     "words": [
+      "where",
+      "leaftent"
+     ]
+    },
+    {
+     "en": "The Panamanian golden frog is on the rock by the stream.",
+     "t": "Панамская золотая лягушка на камне у ручья.",
+     "tr": "Panamskaya zolotaya lyagushka na kamne u ruchya.",
+     "say": "pa-NAM-ska-ya zo-lo-TA-ya lya-GUSH-ka na KAM-ne u ruch-YA",
+     "picture": "animal:golden",
+     "words": [
+      "rock",
+      "stream"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s08-food",
+   "unit": "u08-food",
+   "title": {
+    "en": "Time to eat",
+    "t": "Пора есть!",
+    "tr": "Pora yest!",
+    "say": "po-RA YEST!"
+   },
+   "pages": [
+    {
+     "en": "Good morning! The giant panda eats in the bamboo forest.",
+     "t": "Доброе утро! Большая панда ест в бамбуковом лесу.",
+     "tr": "Dobroye utro! Bolshaya panda yest v bambukovom lesu.",
+     "say": "DOB-ro-ye UT-ro! bol-SHA-ya PAN-da YEST v bam-BU-ko-vom le-SU",
+     "picture": "land:sichuan",
+     "words": [
+      "goodmorning",
+      "eats",
+      "bambooforest"
+     ]
+    },
+    {
+     "en": "The giant panda eats bamboo.",
+     "t": "Большая панда ест бамбук.",
+     "tr": "Bolshaya panda yest bambuk.",
+     "say": "bol-SHA-ya PAN-da YEST bam-BUK",
+     "picture": "animal:panda-giant:3",
+     "words": [
+      "eats",
+      "bamboo"
+     ]
+    },
+    {
+     "en": "The Queensland koala eats gum leaves.",
+     "t": "Коала из Квинсленда ест листья эвкалипта.",
+     "tr": "Koala iz Kvinslenda yest listya evkalipta.",
+     "say": "ko-A-la iz KVIN-slen-da YEST LIST-ya ev-ka-LIP-ta",
+     "picture": "animal:koala-qld:3",
+     "words": [
+      "eats",
+      "gumleaves"
+     ]
+    },
+    {
+     "en": "The Honduran white bat eats a fig.",
+     "t": "Белый листонос ест инжир.",
+     "tr": "Bely listonos yest inzhir.",
+     "say": "BE-ly lis-to-NOS YEST in-ZHIR",
+     "picture": "animal:bat-white:3",
+     "words": [
+      "eats",
+      "fig"
+     ]
+    },
+    {
+     "en": "The Mashpi glass frog eats an insect.",
+     "t": "Стеклянная лягушка Машпи ест насекомое.",
+     "tr": "Steklyannaya lyagushka Mashpi yest nasekomoye.",
+     "say": "stek-LYAN-na-ya lya-GUSH-ka MASH-pi YEST na-se-KO-mo-ye",
+     "picture": "animal:glass-mashpi:3",
+     "words": [
+      "eats",
+      "insect"
+     ]
+    },
+    {
+     "en": "The grey-headed flying fox drinks nectar.",
+     "t": "Сероголовая летучая лисица пьёт нектар.",
+     "tr": "Serogolovaya letuchaya lisitsa pyot nektar.",
+     "say": "se-ro-go-LO-va-ya le-TU-cha-ya li-SI-tsa PYOT nek-TAR",
+     "picture": "animal:bat-flyingfox:3",
+     "words": [
+      "drinks",
+      "nectar"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s09-feelings",
+   "unit": "u09-feelings",
+   "title": {
+    "en": "How are you today?",
+    "t": "Как дела сегодня?",
+    "tr": "Kak dela segodnya?",
+    "say": "KAK de-LA se-VOD-nya?"
+   },
+   "pages": [
+    {
+     "en": "The Qinling panda is playful. The Qinling panda rolls.",
+     "t": "Циньлинская панда игривая. Циньлинская панда кувыркается.",
+     "tr": "Tsinlinskaya panda igrivaya. Tsinlinskaya panda kuvyrkayetsya.",
+     "say": "tsin-LIN-ska-ya PAN-da ig-RI-va-ya. tsin-LIN-ska-ya PAN-da ku-vyr-KA-yet-sya",
+     "picture": "animal:panda-qinling:4",
+     "words": [
+      "playful",
+      "rolls"
+     ]
+    },
+    {
+     "en": "The king cobra is shy. The king cobra is calm.",
+     "t": "Королевская кобра стесняется. Королевская кобра спокойная.",
+     "tr": "Korolevskaya kobra stesnyayetsya. Korolevskaya kobra spokoynaya.",
+     "say": "ko-ro-LEV-ska-ya KOB-ra stes-NYA-yet-sya. ko-ro-LEV-ska-ya KOB-ra spo-KOY-na-ya",
+     "picture": "animal:snake-kingcobra:4",
+     "words": [
+      "shy",
+      "calm"
+     ]
+    },
+    {
+     "en": "The Hawaiian crow is clever.",
+     "t": "Гавайский ворон умный.",
+     "tr": "Gavayskiy voron umny.",
+     "say": "ga-VAY-skiy VO-ron UM-ny",
+     "picture": "animal:alala:4",
+     "words": [
+      "clever"
+     ]
+    },
+    {
+     "en": "The grey-headed flying fox is hot.",
+     "t": "Сероголовой летучей лисице жарко.",
+     "tr": "Serogolovoy letuchey lisitse zharko.",
+     "say": "se-ro-go-LO-voy le-TU-chey li-SI-tse ZHAR-ko",
+     "picture": "animal:bat-flyingfox:4",
+     "words": [
+      "feelhot"
+     ]
+    },
+    {
+     "en": "The Victorian koala is asleep.",
+     "t": "Коала из Виктории спит.",
+     "tr": "Koala iz Viktorii spit.",
+     "say": "ko-A-la iz vik-TO-ri-i SPEET",
+     "picture": "animal:koala-vic:5",
+     "words": [
+      "asleep"
+     ]
+    },
+    {
+     "en": "Today I am happy. I like to run!",
+     "t": "Сегодня я рад. Я люблю бегать!",
+     "tr": "Segodnya ya rad. Ya lyublyu begat!",
+     "say": "se-VOD-nya YA RAD. YA lyub-LYU BE-gat!",
+     "picture": "animal:capy-mara:1",
+     "words": [
+      "today",
+      "happy",
+      "runs"
+     ],
+     "f": {
+      "t": "Сегодня я рада. Я люблю бегать!",
+      "tr": "Segodnya ya rada. Ya lyublyu begat!",
+      "say": "se-VOD-nya YA RA-da. YA lyub-LYU BE-gat!"
+     }
+    }
+   ]
+  },
+  {
+   "id": "s10-family",
+   "unit": "u10-family",
+   "title": {
+    "en": "The koala family",
+    "t": "Семья коал",
+    "tr": "Semya koal",
+    "say": "sem-YA ko-AL"
+   },
+   "pages": [
+    {
+     "en": "The koala mother with her joey is here.",
+     "t": "Мама-коала с малышом здесь.",
+     "tr": "Mama-koala s malyshom zdes.",
+     "say": "MA-ma-ko-A-la s ma-ly-SHOM ZDES",
+     "picture": "animal:koala-joey",
+     "words": [
+      "mother",
+      "joey",
+      "here"
+     ]
+    },
+    {
+     "en": "The koala mother with her joey climbs.",
+     "t": "Мама-коала с малышом лазает.",
+     "tr": "Mama-koala s malyshom lazayet.",
+     "say": "MA-ma-ko-A-la s ma-ly-SHOM LA-za-yet",
+     "picture": "animal:koala-joey:1",
+     "words": [
+      "mother",
+      "joey",
+      "climbs"
+     ]
+    },
+    {
+     "en": "The koala mother with her joey sleeps in the gum tree.",
+     "t": "Мама-коала с малышом спит на эвкалипте.",
+     "tr": "Mama-koala s malyshom spit na evkalipte.",
+     "say": "MA-ma-ko-A-la s ma-ly-SHOM SPEET na ev-ka-LIP-te",
+     "picture": "animal:koala-joey:5",
+     "words": [
+      "mother",
+      "joey",
+      "sleeps",
+      "gumtree"
+     ]
+    },
+    {
+     "en": "Look! The father. Look! The tadpole.",
+     "t": "Смотри! Вот папа. Смотри! Вот головастик.",
+     "tr": "Smotri! Vot papa. Smotri! Vot golovastik.",
+     "say": "smot-RI! VOT PA-pa. smot-RI! VOT go-lo-VAS-tik",
+     "picture": "animal:golfodulcean:4",
+     "words": [
+      "look",
+      "father",
+      "tadpole"
+     ]
+    },
+    {
+     "en": "I love my mum. I love my dad. My family is with me.",
+     "t": "Я люблю мою маму. Я люблю моего папу. Моя семья со мной.",
+     "tr": "Ya lyublyu moyu mamu. Ya lyublyu moyego papu. Moya semya so mnoy.",
+     "say": "YA lyub-LYU mo-YU MA-mu. YA lyub-LYU mo-ye-VO PA-pu. mo-YA sem-YA so MNOY",
+     "picture": "animal:bat-white:4",
+     "words": [
+      "mum",
+      "dad",
+      "family"
+     ]
+    },
+    {
+     "en": "Let's play! Let's go to the park!",
+     "t": "Давай играть! Пойдём в парк!",
+     "tr": "Davay igrat! Poydyom v park!",
+     "say": "da-VAY ig-RAT! poy-DYOM v PARK!",
+     "picture": "animal:panda-giant:4",
+     "words": [
+      "plays",
+      "park"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s11-time",
+   "unit": "u11-time",
+   "title": {
+    "en": "Day and night",
+    "t": "День и ночь",
+    "tr": "Den i noch",
+    "say": "DEN i NOCH"
+   },
+   "pages": [
+    {
+     "en": "Today is Monday. Good morning!",
+     "t": "Сегодня понедельник. Доброе утро!",
+     "tr": "Segodnya ponedelnik. Dobroye utro!",
+     "say": "se-VOD-nya po-ne-DEL-nik. DOB-ro-ye UT-ro!",
+     "picture": "wx:sun",
+     "words": [
+      "today",
+      "monday",
+      "goodmorning"
+     ]
+    },
+    {
+     "en": "The lemur leaf frog is green in the day.",
+     "t": "Лемуровая квакша днём зелёная.",
+     "tr": "Lemurovaya kvaksha dnyom zelyonaya.",
+     "say": "le-MU-ro-va-ya KVAK-sha DNYOM ze-LYO-na-ya",
+     "picture": "animal:lemurleaf",
+     "words": [
+      "green",
+      "day"
+     ]
+    },
+    {
+     "en": "Now it is night. I see the moon.",
+     "t": "Сейчас ночь. Я вижу луну.",
+     "tr": "Seychas noch. Ya vizhu lunu.",
+     "say": "sey-CHAS NOCH. YA VI-zhu lu-NU",
+     "picture": "wx:moon",
+     "words": [
+      "now",
+      "night",
+      "moon"
+     ]
+    },
+    {
+     "en": "The lemur leaf frog is brown at night.",
+     "t": "Лемуровая квакша ночью коричневая.",
+     "tr": "Lemurovaya kvaksha nochyu korichnevaya.",
+     "say": "le-MU-ro-va-ya KVAK-sha NOCH-yu ko-RICH-ne-va-ya",
+     "picture": "animal:lemurleaf:1",
+     "words": [
+      "brown",
+      "night"
+     ]
+    },
+    {
+     "en": "The lemur leaf frog eats an insect at night.",
+     "t": "Лемуровая квакша ест насекомое ночью.",
+     "tr": "Lemurovaya kvaksha yest nasekomoye nochyu.",
+     "say": "le-MU-ro-va-ya KVAK-sha YEST na-se-KO-mo-ye NOCH-yu",
+     "picture": "animal:lemurleaf:3",
+     "words": [
+      "eats",
+      "insect",
+      "night"
+     ]
+    },
+    {
+     "en": "The grey-headed flying fox drinks nectar at night. Good night!",
+     "t": "Сероголовая летучая лисица пьёт нектар ночью. Спокойной ночи!",
+     "tr": "Serogolovaya letuchaya lisitsa pyot nektar nochyu. Spokoynoy nochi!",
+     "say": "se-ro-go-LO-va-ya le-TU-cha-ya li-SI-tsa PYOT nek-TAR NOCH-yu. spo-KOY-noy NO-chi!",
+     "picture": "animal:bat-flyingfox:3",
+     "words": [
+      "drinks",
+      "nectar",
+      "night",
+      "goodnight"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s12-caring",
+   "unit": "u12-caring",
+   "title": {
+    "en": "A safe home",
+    "t": "Безопасный дом",
+    "tr": "Bezopasny dom",
+    "say": "be-zo-PAS-ny DOM"
+   },
+   "pages": [
+    {
+     "en": "Hello! The Hawaiian crow is here. The Hawaiian crow is clever.",
+     "t": "Привет! Гавайский ворон здесь. Гавайский ворон умный.",
+     "tr": "Privet! Gavayskiy voron zdes. Gavayskiy voron umny.",
+     "say": "pri-VYET! ga-VAY-skiy VO-ron ZDES. ga-VAY-skiy VO-ron UM-ny",
+     "picture": "animal:alala:4",
+     "words": [
+      "hi",
+      "here",
+      "clever"
+     ]
+    },
+    {
+     "en": "The Hawaiian crow needs a safe home.",
+     "t": "Гавайский ворон нуждается в безопасном доме.",
+     "tr": "Gavayskiy voron nuzhdayetsya v bezopasnom dome.",
+     "say": "ga-VAY-skiy VO-ron nuzh-DA-yet-sya v be-zo-PAS-nom DO-me",
+     "picture": "land:hawaii",
+     "words": [
+      "needs",
+      "safe",
+      "home"
+     ]
+    },
+    {
+     "en": "Santa Catarina's guinea pig is rare. Santa Catarina's guinea pig lives on the island.",
+     "t": "Морская свинка Санта-Катарины редкая. Морская свинка Санта-Катарины живёт на острове.",
+     "tr": "Morskaya svinka Santa-Katariny redkaya. Morskaya svinka Santa-Katariny zhivyot na ostrove.",
+     "say": "mor-SKA-ya SVIN-ka SAN-ta-ka-ta-RI-ny RED-ka-ya. mor-SKA-ya SVIN-ka SAN-ta-ka-ta-RI-ny zhi-VYOT na OS-tro-ve",
+     "picture": "animal:capy-guineapig",
+     "words": [
+      "rare",
+      "island"
+     ]
+    },
+    {
+     "en": "Let's plant a tree! We protect the forest.",
+     "t": "Давай сажать дерево! Мы защищаем лес.",
+     "tr": "Davay sazhat derevo! My zashchishchayem les.",
+     "say": "da-VAY sa-ZHAT DE-re-vo! MY za-shchi-SHCHA-yem LYES",
+     "picture": "land:atlantic",
+     "words": [
+      "plantsatree",
+      "protects",
+      "forest"
+     ]
+    },
+    {
+     "en": "The San Francisco garter snake swims in the pond. The pond is clean.",
+     "t": "Сан-францисская подвязочная змея плавает в пруду. Пруд чистый.",
+     "tr": "San-frantsisskaya podvyazochnaya zmeya plavayet v prudu. Prud chisty.",
+     "say": "san-fran-TSIS-ska-ya pod-VYA-zoch-na-ya zme-YA PLA-va-yet v pru-DU. PRUD CHIS-ty",
+     "picture": "animal:snake-sfgarter:4",
+     "words": [
+      "swims",
+      "pond",
+      "clean"
+     ]
+    },
+    {
+     "en": "My favourite animal is the Hawaiian crow. Thank you! Goodbye!",
+     "t": "Моё любимое животное — гавайский ворон. Спасибо! До свидания!",
+     "tr": "Moyo lyubimoye zhivotnoye — gavayskiy voron. Spasibo! Do svidaniya!",
+     "say": "mo-YO lyu-BI-mo-ye zhi-VOT-no-ye — ga-VAY-skiy VO-ron. spa-SI-bo! do svi-DA-ni-ya!",
+     "picture": "animal:alala",
+     "words": [
+      "thanks",
+      "bye"
+     ]
+    }
+   ]
+  }
+ ],
+ "chants": [
+  {
+   "id": "c1-hello",
+   "unit": "u01-hello",
+   "title": {
+    "en": "Hello chant",
+    "t": "Привет, привет!",
+    "tr": "Privet, privet!",
+    "say": "pri-VYET, pri-VYET!"
+   },
+   "words": [
+    "hi",
+    "who",
+    "you",
+    "yes",
+    "no",
+    "thanks",
+    "friend"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Hello, hello! Who are you?",
+     "t": "Привет, привет! Ты кто, дружок?",
+     "tr": "Privet, privet! Ty kto, druzhok?",
+     "say": "pri-VYET, pri-VYET! TY KTO, dru-ZHOK?",
+     "gloss": "Hello, hello! Who are you, little friend?"
+    },
+    {
+     "who": "response",
+     "en": "I am a frog! And how are you?",
+     "t": "Я лягушка! Прыг да скок!",
+     "tr": "Ya lyagushka! Pryg da skok!",
+     "say": "YA lya-GUSH-ka! PRYG DA SKOK!",
+     "gloss": "I am a frog! Hop and skip!"
+    },
+    {
+     "who": "call",
+     "en": "Yes, yes, yes! No, no, no!",
+     "t": "Да, да, да! Нет, нет, нет!",
+     "tr": "Da, da, da! Net, net, net!",
+     "say": "DA, DA, DA! NYET, NYET, NYET!",
+     "gloss": "Yes, yes, yes! No, no, no!"
+    },
+    {
+     "who": "response",
+     "en": "Thank you, friend! It is time to go!",
+     "t": "Спасибо, друг! Всем привет!",
+     "tr": "Spasibo, drug! Vsem privet!",
+     "say": "spa-SI-bo, DRUG! VSEM pri-VYET!",
+     "gloss": "Thank you, friend! Hello, everyone!"
+    }
+   ]
+  },
+  {
+   "id": "c2-weather",
+   "unit": "u02-sky",
+   "title": {
+    "en": "Weather chant",
+    "t": "Какая погода?",
+    "tr": "Kakaya pogoda?",
+    "say": "ka-KA-ya po-GO-da?"
+   },
+   "words": [
+    "weather",
+    "sun",
+    "cloud",
+    "rain",
+    "snow",
+    "look"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "What is the weather? What is the weather?",
+     "t": "Какая сегодня погода у нас?",
+     "tr": "Kakaya segodnya pogoda u nas?",
+     "say": "ka-KA-ya se-VOD-nya po-GO-da u NAS?",
+     "gloss": "What is the weather like here today?"
+    },
+    {
+     "who": "response",
+     "en": "Sun and cloud are here together!",
+     "t": "Солнце и облако вместе сейчас!",
+     "tr": "Solntse i oblako vmeste seychas!",
+     "say": "SON-tse i OB-la-ko VMES-te sey-CHAS!",
+     "gloss": "Sun and cloud together right now!"
+    },
+    {
+     "who": "call",
+     "en": "Is it rain or is it snow?",
+     "t": "Дождь или снег идёт за окном?",
+     "tr": "Dozhd ili sneg idyot za oknom?",
+     "say": "DOSHT I-li SNYEK i-DYOT za ok-NOM?",
+     "gloss": "Is rain or snow falling outside the window?"
+    },
+    {
+     "who": "response",
+     "en": "Look outside and then we know!",
+     "t": "Смотри скорей — и мы всё поймём!",
+     "tr": "Smotri skorey — i my vsyo poymyom!",
+     "say": "smot-RI sko-REY — i MY VSYO poy-MYOM!",
+     "gloss": "Look quickly, and we will know!"
+    }
+   ]
+  },
+  {
+   "id": "c3-wear",
+   "unit": "u03-wear",
+   "title": {
+    "en": "What shall I wear?",
+    "t": "Что надеть?",
+    "tr": "Chto nadet?",
+    "say": "SHTO na-DET?"
+   },
+   "words": [
+    "iscold",
+    "scarf",
+    "winterhat",
+    "boots",
+    "ishot",
+    "sunhat",
+    "shade"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Cold, cold, cold! What do we wear?",
+     "t": "Холодно, холодно! Что надеваем?",
+     "tr": "Kholodno, kholodno! Chto nadevayem?",
+     "say": "KHO-lod-no, KHO-lod-no! SHTO na-de-VA-yem?",
+     "gloss": "Cold, cold! What do we put on?"
+    },
+    {
+     "who": "response",
+     "en": "A scarf, a hat, and boots, a pair!",
+     "t": "Шарф, шапку и сапоги — и гуляем!",
+     "tr": "Sharf, shapku i sapogi — i gulyayem!",
+     "say": "SHARF, SHAP-ku i sa-po-GI — i gu-LYA-yem!",
+     "gloss": "A scarf, a woolly hat and boots, and out we go!"
+    },
+    {
+     "who": "call",
+     "en": "Hot, hot, hot! What do we need?",
+     "t": "Жарко, жарко! Что нам надо?",
+     "tr": "Zharko, zharko! Chto nam nado?",
+     "say": "ZHAR-ko, ZHAR-ko! SHTO NAM NA-do?",
+     "gloss": "Hot, hot! What do we need?"
+    },
+    {
+     "who": "response",
+     "en": "A sun hat on, and shade, indeed!",
+     "t": "Шляпа и тень — вот и прохлада!",
+     "tr": "Shlyapa i ten — vot i prokhlada!",
+     "say": "SHLYA-pa i TEN — VOT i prokh-LA-da!",
+     "gloss": "A sun hat and shade: now it is nice and cool!"
+    }
+   ]
+  },
+  {
+   "id": "c4-count",
+   "unit": "u06-body",
+   "title": {
+    "en": "Counting frogs",
+    "t": "Считаем лягушек",
+    "tr": "Schitayem lyagushek",
+    "say": "schi-TA-yem lya-GU-shek"
+   },
+   "words": [
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "hops",
+    "frog"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "One, two, three, four, five!",
+     "t": "Один, два, три, четыре, пять!",
+     "tr": "Odin, dva, tri, chetyre, pyat!",
+     "say": "o-DIN, DVA, TREE, che-TY-re, PYAT!",
+     "gloss": "One, two, three, four, five!"
+    },
+    {
+     "who": "response",
+     "en": "See the little frogs arrive!",
+     "t": "Лягушки вышли погулять!",
+     "tr": "Lyagushki vyshli pogulyat!",
+     "say": "lya-GUSH-ki VYSH-li po-gu-LYAT!",
+     "gloss": "The frogs came out for a walk!"
+    },
+    {
+     "who": "call",
+     "en": "Six, seven, eight, nine, ten!",
+     "t": "Шесть, семь, восемь, девять, десять!",
+     "tr": "Shest, sem, vosem, devyat, desyat!",
+     "say": "SHEST, SYEM, VO-sem, DE-vyat, DE-syat!",
+     "gloss": "Six, seven, eight, nine, ten!"
+    },
+    {
+     "who": "response",
+     "en": "Hop, hop, hop, and count again!",
+     "t": "Прыг, прыг, прыг — давай все вместе!",
+     "tr": "Pryg, pryg, pryg — davay vse vmeste!",
+     "say": "PRYG, PRYG, PRYG — da-VAY VSE VMES-te!",
+     "gloss": "Hop, hop, hop, all together now!"
+    }
+   ]
+  },
+  {
+   "id": "c5-move",
+   "unit": "u05-move",
+   "title": {
+    "en": "Who can climb?",
+    "t": "Кто умеет лазать?",
+    "tr": "Kto umeyet lazat?",
+    "say": "KTO u-ME-yet LA-zat?"
+   },
+   "words": [
+    "who",
+    "climbs",
+    "flies",
+    "sky",
+    "up"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Who can climb? Who can climb?",
+     "t": "Кто умеет лазать? Кто?",
+     "tr": "Kto umeyet lazat? Kto?",
+     "say": "KTO u-ME-yet LA-zat? KTO?",
+     "gloss": "Who can climb? Who?"
+    },
+    {
+     "who": "response",
+     "en": "The sloth can climb. It takes its time!",
+     "t": "Ленивец! Он залез высоко!",
+     "tr": "Lenivets! On zalez vysoko!",
+     "say": "le-NI-vets! ON za-LEZ vy-so-KO!",
+     "gloss": "The sloth! It has climbed up high!"
+    },
+    {
+     "who": "call",
+     "en": "Who can fly, up in the sky?",
+     "t": "Кто летает в небе, в вышине?",
+     "tr": "Kto letayet v nebe, v vyshine?",
+     "say": "KTO le-TA-yet v NE-be, v vy-shi-NE?",
+     "gloss": "Who flies in the sky, up high?"
+    },
+    {
+     "who": "response",
+     "en": "The bat can fly, way up high!",
+     "t": "Летучая мышь — вверх, к луне!",
+     "tr": "Letuchaya mysh — vverkh, k lune!",
+     "say": "le-TU-cha-ya MYSH — VVERKH, k lu-NE!",
+     "gloss": "The bat: up, towards the moon!"
+    }
+   ]
+  },
+  {
+   "id": "c6-home",
+   "unit": "u08-food",
+   "title": {
+    "en": "Koala, koala",
+    "t": "Коала, коала",
+    "tr": "Koala, koala",
+    "say": "ko-A-la, ko-A-la"
+   },
+   "words": [
+    "where",
+    "sleeps",
+    "gumtree",
+    "what",
+    "eats",
+    "bamboo"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Koala, koala, where do you sleep?",
+     "t": "Коала, коала, где ты спишь?",
+     "tr": "Koala, koala, gde ty spish?",
+     "say": "ko-A-la, ko-A-la, GDE TY SPISH?",
+     "gloss": "Koala, koala, where do you sleep?"
+    },
+    {
+     "who": "response",
+     "en": "In the gum tree, fast asleep!",
+     "t": "На эвкалипте, там, где тишь!",
+     "tr": "Na evkalipte, tam, gde tish!",
+     "say": "na ev-ka-LIP-te, TAM, GDE TISH!",
+     "gloss": "In the gum tree, where it is quiet!"
+    },
+    {
+     "who": "call",
+     "en": "Panda, panda, what do you chew?",
+     "t": "Панда, панда, что ты ешь?",
+     "tr": "Panda, panda, chto ty yesh?",
+     "say": "PAN-da, PAN-da, SHTO TY YESH?",
+     "gloss": "Panda, panda, what do you eat?"
+    },
+    {
+     "who": "response",
+     "en": "Bamboo, bamboo, yum, bamboo!",
+     "t": "Бамбук, бамбук! Он так свеж!",
+     "tr": "Bambuk, bambuk! On tak svezh!",
+     "say": "bam-BUK, bam-BUK! ON TAK SVEZH!",
+     "gloss": "Bamboo, bamboo! It is so fresh!"
+    }
+   ]
+  },
+  {
+   "id": "c7-days",
+   "unit": "u11-time",
+   "title": {
+    "en": "Days of the week",
+    "t": "Дни недели",
+    "tr": "Dni nedeli",
+    "say": "DNI ne-DE-li"
+   },
+   "words": [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+    "plays",
+    "hi",
+    "day"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Monday, Tuesday, Wednesday, too!",
+     "t": "Понедельник, вторник, среда!",
+     "tr": "Ponedelnik, vtornik, sreda!",
+     "say": "po-ne-DEL-nik, VTOR-nik, sre-DA!",
+     "gloss": "Monday, Tuesday, Wednesday!"
+    },
+    {
+     "who": "response",
+     "en": "Thursday, Friday, what shall we do?",
+     "t": "Четверг и пятница — да, да, да!",
+     "tr": "Chetverg i pyatnitsa — da, da, da!",
+     "say": "chet-VERG i PYAT-ni-tsa — DA, DA, DA!",
+     "gloss": "Thursday and Friday: yes, yes, yes!"
+    },
+    {
+     "who": "call",
+     "en": "Saturday, Sunday, let's go and play!",
+     "t": "Суббота, воскресенье — давай играть!",
+     "tr": "Subbota, voskresenye — davay igrat!",
+     "say": "sub-BO-ta, vos-kre-SEN-ye — da-VAY ig-RAT!",
+     "gloss": "Saturday, Sunday: let's play!"
+    },
+    {
+     "who": "response",
+     "en": "Hello, hello, to every day!",
+     "t": "Привет, привет — и каждый день опять!",
+     "tr": "Privet, privet — i kazhdy den opyat!",
+     "say": "pri-VYET, pri-VYET — i KAZH-dy DEN o-PYAT!",
+     "gloss": "Hello, hello, and again every day!"
+    }
+   ]
+  },
+  {
+   "id": "c8-caring",
+   "unit": "u12-caring",
+   "title": {
+    "en": "A safe green home",
+    "t": "Безопасный зелёный дом",
+    "tr": "Bezopasny zelyony dom",
+    "say": "be-zo-PAS-ny ze-LYO-ny DOM"
+   },
+   "words": [
+    "tree",
+    "safe",
+    "green",
+    "home",
+    "river",
+    "plantsatree",
+    "seed",
+    "needs"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "A tree for you, a tree for me!",
+     "t": "Дерево тебе и дерево мне!",
+     "tr": "Derevo tebe i derevo mne!",
+     "say": "DE-re-vo te-BE i DE-re-vo MNE!",
+     "gloss": "A tree for you and a tree for me!"
+    },
+    {
+     "who": "response",
+     "en": "A safe green home for all we see!",
+     "t": "Зелёный дом на всей Земле!",
+     "tr": "Zelyony dom na vsey Zemle!",
+     "say": "ze-LYO-ny DOM na VSEY zem-LE!",
+     "gloss": "A green home all over the Earth!"
+    },
+    {
+     "who": "call",
+     "en": "Clean the river, plant a seed!",
+     "t": "Береги реку, семечко сажай!",
+     "tr": "Beregi reku, semechko sazhay!",
+     "say": "be-re-GI RE-ku, SE-mech-ko sa-ZHAY!",
+     "gloss": "Look after the river, plant a seed!"
+    },
+    {
+     "who": "response",
+     "en": "A safe home is what we need!",
+     "t": "Безопасный дом для всех создавай!",
+     "tr": "Bezopasny dom dlya vsekh sozdavay!",
+     "say": "be-zo-PAS-ny DOM dlya VSEKH soz-da-VAY!",
+     "gloss": "Make a safe home for everyone!"
+    }
+   ]
+  }
+ ],
+ "conversation": [
+  {
+   "id": "q01",
+   "unit": "u01-hello",
+   "picture": "animal:golden:4",
+   "words": [
+    "hi",
+    "thanks"
+   ],
+   "q": {
+    "en": "Hello! How are you?",
+    "t": "Привет! Как дела?",
+    "tr": "Privet! Kak dela?",
+    "say": "pri-VYET! KAK de-LA?"
+   },
+   "a": {
+    "en": "I am fine, thank you.",
+    "t": "Хорошо, спасибо.",
+    "tr": "Khorosho, spasibo.",
+    "say": "kho-ro-SHO, spa-SI-bo"
+   }
+  },
+  {
+   "id": "q02",
+   "unit": "u01-hello",
+   "picture": null,
+   "words": [
+    "what"
+   ],
+   "q": {
+    "en": "What is your name?",
+    "t": "Как тебя зовут?",
+    "tr": "Kak tebya zovut?",
+    "say": "KAK te-BYA zo-VUT?"
+   },
+   "a": {
+    "en": "My name is {name}.",
+    "t": "Меня зовут {name}.",
+    "tr": "Menya zovut {name}.",
+    "say": "me-NYA zo-VUT {name}"
+   }
+  },
+  {
+   "id": "q03",
+   "unit": "u01-hello",
+   "picture": "animal:panda-giant",
+   "words": [
+    "who"
+   ],
+   "q": {
+    "en": "Who is it?",
+    "t": "Кто это?",
+    "tr": "Kto eto?",
+    "say": "KTO E-to?"
+   },
+   "a": {
+    "en": "The giant panda.",
+    "t": "Это большая панда.",
+    "tr": "Eto bolshaya panda.",
+    "say": "E-to bol-SHA-ya PAN-da"
+   }
+  },
+  {
+   "id": "q04",
+   "unit": "u02-sky",
+   "picture": "wx:sun",
+   "words": [
+    "weather",
+    "today",
+    "issunny"
+   ],
+   "q": {
+    "en": "What is the weather today?",
+    "t": "Какая сегодня погода?",
+    "tr": "Kakaya segodnya pogoda?",
+    "say": "ka-KA-ya se-VOD-nya po-GO-da?"
+   },
+   "a": {
+    "en": "Today it is sunny.",
+    "t": "Сегодня солнечно.",
+    "tr": "Segodnya solnechno.",
+    "say": "se-VOD-nya SOL-nech-no"
+   }
+  },
+  {
+   "id": "q05",
+   "unit": "u02-sky",
+   "picture": "wx:wind",
+   "words": [
+    "israining",
+    "no",
+    "iswindy"
+   ],
+   "q": {
+    "en": "Is it raining?",
+    "t": "Идёт дождь?",
+    "tr": "Idyot dozhd?",
+    "say": "i-DYOT DOSHT?"
+   },
+   "a": {
+    "en": "No. It is windy.",
+    "t": "Нет. Ветрено.",
+    "tr": "Net. Vetreno.",
+    "say": "NYET. VET-re-no"
+   }
+  },
+  {
+   "id": "q06",
+   "unit": "u03-wear",
+   "picture": "animal:panda-red:8",
+   "words": [
+    "coat",
+    "boots",
+    "and"
+   ],
+   "q": {
+    "en": "What are you wearing?",
+    "t": "Что ты надеваешь?",
+    "tr": "Chto ty nadevayesh?",
+    "say": "SHTO TY na-de-VA-yesh?"
+   },
+   "a": {
+    "en": "I am wearing a coat and boots.",
+    "t": "Я надеваю пальто и сапоги.",
+    "tr": "Ya nadevayu palto i sapogi.",
+    "say": "YA na-de-VA-yu pal-TO i sa-po-GI"
+   }
+  },
+  {
+   "id": "q07",
+   "unit": "u04-colours",
+   "picture": "swatch:#2f6fdb",
+   "words": [
+    "sky",
+    "blue"
+   ],
+   "q": {
+    "en": "What colour is the sky?",
+    "t": "Какого цвета небо?",
+    "tr": "Kakogo tsveta nebo?",
+    "say": "ka-KO-vo TSVE-ta NE-bo?"
+   },
+   "a": {
+    "en": "Blue.",
+    "t": "Синее.",
+    "tr": "Sineye.",
+    "say": "SI-ne-ye"
+   }
+  },
+  {
+   "id": "q08",
+   "unit": "u06-body",
+   "picture": "animal:lemurleaf",
+   "words": [
+    "howmany",
+    "eyes",
+    "two"
+   ],
+   "q": {
+    "en": "How many eyes?",
+    "t": "Сколько глаз?",
+    "tr": "Skolko glaz?",
+    "say": "SKOL-ko GLAZ?"
+   },
+   "a": {
+    "en": "Two.",
+    "t": "Два.",
+    "tr": "Dva.",
+    "say": "DVA"
+   }
+  },
+  {
+   "id": "q09",
+   "unit": "u06-body",
+   "picture": "animal:koala-nsw",
+   "words": [
+    "nose",
+    "yes"
+   ],
+   "q": {
+    "en": "Is it the nose?",
+    "t": "Это нос?",
+    "tr": "Eto nos?",
+    "say": "E-to NOS?"
+   },
+   "a": {
+    "en": "Yes! The nose.",
+    "t": "Да! Это нос.",
+    "tr": "Da! Eto nos.",
+    "say": "DA! E-to NOS"
+   }
+  },
+  {
+   "id": "q10",
+   "unit": "u05-move",
+   "picture": "animal:glass-manduriacu:1",
+   "words": [
+    "hops",
+    "yes"
+   ],
+   "q": {
+    "en": "Can you hop?",
+    "t": "Ты умеешь прыгать?",
+    "tr": "Ty umeyesh prygat?",
+    "say": "TY u-ME-yesh PRY-gat?"
+   },
+   "a": {
+    "en": "Yes, I can hop.",
+    "t": "Да, я умею прыгать.",
+    "tr": "Da, ya umeyu prygat.",
+    "say": "DA, YA u-ME-yu PRY-gat"
+   }
+  },
+  {
+   "id": "q11",
+   "unit": "u05-move",
+   "picture": "animal:sloth-pygmy:1",
+   "words": [
+    "flies",
+    "no",
+    "climbs"
+   ],
+   "q": {
+    "en": "Can the pygmy sloth fly?",
+    "t": "Карликовый ленивец умеет летать?",
+    "tr": "Karlikovy lenivets umeyet letat?",
+    "say": "KAR-li-ko-vy le-NI-vets u-ME-yet le-TAT?"
+   },
+   "a": {
+    "en": "No. The pygmy sloth climbs.",
+    "t": "Нет. Карликовый ленивец лазает.",
+    "tr": "Net. Karlikovy lenivets lazayet.",
+    "say": "NYET. KAR-li-ko-vy le-NI-vets LA-za-yet"
+   }
+  },
+  {
+   "id": "q12",
+   "unit": "u07-homes",
+   "picture": "land:eucalypt",
+   "words": [
+    "where",
+    "gumtree"
+   ],
+   "q": {
+    "en": "Where does the Queensland koala live?",
+    "t": "Где живёт коала из Квинсленда?",
+    "tr": "Gde zhivyot koala iz Kvinslenda?",
+    "say": "GDE zhi-VYOT ko-A-la iz KVIN-slen-da?"
+   },
+   "a": {
+    "en": "In the gum tree.",
+    "t": "На эвкалипте.",
+    "tr": "Na evkalipte.",
+    "say": "na ev-ka-LIP-te"
+   }
+  },
+  {
+   "id": "q13",
+   "unit": "u07-homes",
+   "picture": "animal:glass-nouns",
+   "words": [
+    "where",
+    "frog",
+    "leaf"
+   ],
+   "q": {
+    "en": "Where is the frog?",
+    "t": "Где лягушка?",
+    "tr": "Gde lyagushka?",
+    "say": "GDE lya-GUSH-ka?"
+   },
+   "a": {
+    "en": "On the leaf.",
+    "t": "На листе.",
+    "tr": "Na liste.",
+    "say": "na lis-TE"
+   }
+  },
+  {
+   "id": "q14",
+   "unit": "u08-food",
+   "picture": "animal:panda-giant:3",
+   "words": [
+    "what",
+    "eats",
+    "bamboo"
+   ],
+   "q": {
+    "en": "What does the giant panda eat?",
+    "t": "Что ест большая панда?",
+    "tr": "Chto yest bolshaya panda?",
+    "say": "SHTO YEST bol-SHA-ya PAN-da?"
+   },
+   "a": {
+    "en": "Bamboo.",
+    "t": "Бамбук.",
+    "tr": "Bambuk.",
+    "say": "bam-BUK"
+   }
+  },
+  {
+   "id": "q15",
+   "unit": "u09-feelings",
+   "picture": "animal:capy-guineapig:3",
+   "words": [
+    "hungry",
+    "yes"
+   ],
+   "q": {
+    "en": "Are you hungry?",
+    "t": "Ты хочешь есть?",
+    "tr": "Ty khochesh yest?",
+    "say": "TY KHO-chesh YEST?"
+   },
+   "a": {
+    "en": "Yes, I am hungry.",
+    "t": "Да, я хочу есть.",
+    "tr": "Da, ya khochu yest.",
+    "say": "DA, YA kho-CHU YEST"
+   }
+  },
+  {
+   "id": "q16",
+   "unit": "u09-feelings",
+   "picture": "animal:panda-giant:4",
+   "words": [
+    "today",
+    "happy"
+   ],
+   "q": {
+    "en": "How are you today?",
+    "t": "Как дела сегодня?",
+    "tr": "Kak dela segodnya?",
+    "say": "KAK de-LA se-VOD-nya?"
+   },
+   "a": {
+    "en": "Today I am happy.",
+    "t": "Сегодня я рад.",
+    "tr": "Segodnya ya rad.",
+    "say": "se-VOD-nya YA RAD",
+    "f": {
+     "t": "Сегодня я рада.",
+     "tr": "Segodnya ya rada.",
+     "say": "se-VOD-nya YA RA-da"
+    }
+   }
+  },
+  {
+   "id": "q17",
+   "unit": "u10-family",
+   "picture": "animal:koala-joey:3",
+   "words": [
+    "who",
+    "mum"
+   ],
+   "q": {
+    "en": "Who is with you?",
+    "t": "Кто с тобой?",
+    "tr": "Kto s toboy?",
+    "say": "KTO s to-BOY?"
+   },
+   "a": {
+    "en": "My mum is with me.",
+    "t": "Моя мама со мной.",
+    "tr": "Moya mama so mnoy.",
+    "say": "mo-YA MA-ma so MNOY"
+   }
+  },
+  {
+   "id": "q18",
+   "unit": "u10-family",
+   "picture": null,
+   "words": [
+    "what",
+    "playsball"
+   ],
+   "q": {
+    "en": "What do you like to do?",
+    "t": "Что ты любишь делать?",
+    "tr": "Chto ty lyubish delat?",
+    "say": "SHTO TY LYU-bish DE-lat?"
+   },
+   "a": {
+    "en": "I like to play ball.",
+    "t": "Я люблю играть в мяч.",
+    "tr": "Ya lyublyu igrat v myach.",
+    "say": "YA lyub-LYU ig-RAT v MYACH"
+   }
+  },
+  {
+   "id": "q19",
+   "unit": "u11-time",
+   "picture": null,
+   "words": [
+    "what",
+    "day",
+    "today",
+    "friday"
+   ],
+   "q": {
+    "en": "What day is it today?",
+    "t": "Какой сегодня день?",
+    "tr": "Kakoy segodnya den?",
+    "say": "ka-KOY se-VOD-nya DEN?"
+   },
+   "a": {
+    "en": "Today is Friday.",
+    "t": "Сегодня пятница.",
+    "tr": "Segodnya pyatnitsa.",
+    "say": "se-VOD-nya PYAT-ni-tsa"
+   }
+  },
+  {
+   "id": "q20",
+   "unit": "u12-caring",
+   "picture": "animal:capy-guineapig:5",
+   "words": [
+    "what",
+    "animal",
+    "needs",
+    "safe",
+    "home"
+   ],
+   "q": {
+    "en": "What do the animals need?",
+    "t": "Что нужно животным?",
+    "tr": "Chto nuzhno zhivotnym?",
+    "say": "SHTO NUZH-no zhi-VOT-nym?"
+   },
+   "a": {
+    "en": "A safe home.",
+    "t": "Безопасный дом.",
+    "tr": "Bezopasny dom.",
+    "say": "be-zo-PAS-ny DOM"
+   }
+  }
+ ]
+}

@@ -1,0 +1,6453 @@
+{
+ "version": 1,
+ "level": 2,
+ "code": "pt",
+ "reviewed": false,
+ "notes": [
+  "WHAT THIS IS. The English master for level 2 of Language Animals. Copy it to web/data/lang/<code>.level2.json, set \"code\", and fill in every empty \"t\" (the words in your language) and \"say\" (a sound guide a grown-up can read aloud, capitals on the stressed syllable, same style as <code>.json). Russian and Hebrew also add \"tr\" (romanised spelling) beside every \"t\". Do not change any id, \"en\", \"icon\", \"picture\", \"group\", \"words\", slot name or {placeholder}. Level 1 (<code>.json, 84 words) stays as it is; ids here never repeat a level 1 id, and ids in \"words\" lists may point to either level.",
+  "WRITE FOR A CHILD OF 5 TO 10. Use the everyday word a parent would say, not the dictionary's first choice (es 'mamá' not 'madre' for 'my mum'; fr 'maman'). Keep to one regional standard per file, the same one as the level 1 file (es: Latin American; pt: Brazilian; fr: France; bzj: the Belize Kriol Project spelling).",
+  "FORMS. Every word has one main form, \"t\", chosen so it drops straight into the phrases. Each group's \"form\" line says which. In short: nouns carry 'the' (my-family words carry 'my'; food is written as it follows 'eats'); verbs are in the he/she/it form; weather entries are whole 'it is ...' clauses; feelings, sizes and the caring adjectives are predicates that already hold their own 'is' (so Spanish can use ser, estar or tener word by word).",
+  "EXTRA FORMS THAT ARE ALREADY IN THE FILE. Some words carry a second chunk with its own English: \"loc\" (where: 'in the rainforest'), \"to\" (where to: 'to the park'), \"inf\" (dictionary form of a verb: 'play'), \"me\" (a feeling said about yourself: 'I am happy'), \"when\" (time adverb: 'at night'). Fill in \"t\" and \"say\" (and \"tr\") inside each. Write the whole chunk, preposition and case included, lower-case, no full stop. \"moreForms\" asks for the same kind of chunk for some level 1 words (dictionary forms of the ten actions, where-chunks of nine nature words).",
+  "EXTRA FORMS YOU ADD ONLY IF YOUR LANGUAGE NEEDS THEM. (1) \"f\": the feminine form, an object { \"t\", \"say\", \"tr\" } beside \"t\", on any word, chunk or phrase whose wording changes when the animal (or the speaker) is feminine: feelings, sizes, caring adjectives, colours (put colour feminines in \"moreForms\" under the colour's id), and in Hebrew also verbs and whole phrases ('גר' / 'גרה'). (2) \"obj\": the object form, same shape, where a noun changes after 'I see', 'I love', 'I wear', 'We protect' (Russian accusative: 'луну', 'мою маму'). (3) In \"animalForms\", for each of the 32 animals: \"g\" = 'm' or 'f' (the grammatical gender of the name used in <code>.json; Russian may also use 'n'), and \"obj\" only where the name changes as an object. Spanish, Portuguese, French and Italian need \"g\" and \"f\"; Russian needs \"g\", \"f\" and \"obj\"; Hebrew needs \"g\" and \"f\"; Belize Kriol needs none of these, so leave them out.",
+  "PHRASES. \"slots\" says which words may fill each {placeholder} and in which form; a slot takes only those allowed words that actually have that form (a group named in a slot can also hold words without it, and those are left out). \"trap\" names the grammar problem that phrase could hit and how the stored forms avoid it: read it before translating. If a phrase still cannot be made to work with every allowed word, list the word ids that break it in an added \"not\": [ids] on the phrase rather than bending the sentence. \"fill\" tells the app how the phrase may be used: 'any' (any allowed word), 'live' (from today's real weather or date), 'facts' (only pairs listed in \"facts\", so the app never says something untrue about an animal), 'authored' (only in the written stories and conversations).",
+  "NO NATURAL EQUIVALENT. If a word, chunk, phrase or line has no natural equivalent in your language, do not force it and do not borrow the English: add \"skip\": true to that entry (or to that one chunk) and leave \"t\" empty. The app leaves skipped items out, and leaves out any unit line, story page or phrase filling that needs them. Likely cases: spring, autumn and winter in Belize Kriol; 'gum leaves' or 'leaf tent' where only a long description exists; a feeling that Russian can only say with a dative. A short, natural paraphrase is better than a skip when a child would understand it.",
+  "STORIES AND CONVERSATIONS. Each story uses only the words and phrases of its own unit and earlier units, so a child can read it after finishing the unit. Translate each page as a whole natural sentence, but keep to the same words (the ids in \"words\") and do not add vocabulary. Animal names are the ones in <code>.json. The facts are taken from the app's animal records: do not add colours, foods, places or habits that the English does not state. In \"conversation\", {name} is the child's own name.",
+  "CHANTS. These are call-and-response chants: a grown-up or the app says the 'call' lines, the child answers with the 'response' lines. Do NOT translate them literally. Write a natural four-line chant in your language with rhythm and, if you can, rhyme, on the same theme and using as many of the listed \"words\" as fit. Put the true meaning of what you wrote in an added \"gloss\" (English) on each line so the app can show it.",
+  "ICONS. Same codes as level 1: 'animal:<id>' or 'animal:<id>:<cell 0-9>' (cells: 0 resting, 1 and 2 moving, 3 eating, 4 its special behaviour, 5 asleep, 6 sun hat, 7 leaf umbrella, 8 scarf and woolly hat, 9 nightcap), 'land:<landscape id>', 'wx:<symbol>', 'swatch:<#rrggbb>', 'dots:<1-10>', or null for a letter tile. Icons are not unique: several words share a picture (three weather words use the storm symbol), so a matching game must not offer two words with the same icon as rival answers. Days, months, numbers above ten, family members without an animal picture and the little words are letter tiles.",
+  "UNITS. Twelve units in teaching order. \"words\" is the core list a child must learn (level 1 and level 2 ids mixed); \"more\" is optional extra vocabulary on the same theme; \"phrases\" lists the two or three phrases the unit introduces and may name a level 1 phrase id ('wears'); the level 1 phrases 'does' and 'here' are taken as known throughout. \"animal\" is the unit's guide and \"habitat\" its landscape.",
+  "CHECK BEFORE YOU HAND IT BACK. The file must be valid JSON; every \"t\" is filled or its entry says \"skip\": true; no id, icon or English text has changed; every {placeholder} in a phrase's \"en\" appears once in its \"t\" (and \"f\")."
+ ],
+ "groups": [
+  {
+   "id": "sky",
+   "en": "Sky and weather",
+   "t": "O céu e o tempo",
+   "say": "u SEU i u TEM-pu",
+   "form": "Nouns carry 'the'. The 'it is ...' entries are whole lower-case clauses, written the way the language really says that weather (es 'hace sol', 'está nublado', 'llueve'; fr 'il fait chaud', 'il pleut'; ru 'солнечно'; he 'שמשי'). They follow 'Today' and 'When' in the phrases, so do not force one verb on all of them."
+  },
+  {
+   "id": "time",
+   "en": "Seasons and time of day",
+   "t": "As estações e o dia",
+   "say": "as es-ta-SOINS i u JI-a",
+   "form": "'t' is the noun as it follows 'I love' (with its article where the language wants one). 'when' is the adverb chunk: 'in spring', 'at night', 'in the morning' (ru 'весной', 'ночью', 'утром'; es 'en primavera', 'de noche', 'por la mañana'). Belize has a rainy season and a dry season: skip spring, autumn and winter there if they are not natural."
+  },
+  {
+   "id": "calendar",
+   "en": "Days and months",
+   "t": "Os dias e os meses",
+   "say": "us JI-as i us ME-zis",
+   "form": "The bare name as it follows 'Today is' (no article, nominative). Keep the language's own capital-letter habit (es, fr, it, pt, ru write them small)."
+  },
+  {
+   "id": "feelings",
+   "en": "Feelings",
+   "t": "Os sentimentos",
+   "say": "us sen-chi-MEN-tus",
+   "form": "'t' is the predicate that follows an animal: 'is happy' (es 'está feliz', 'tiene hambre'; fr 'est content', 'a faim'; ru 'рад', 'хочет есть'; he 'שמח', 'רעב'). 'me' is the same feeling said about yourself: 'I am happy' (es 'estoy feliz', 'tengo sed'; ru 'мне холодно'), lower-case, no full stop. Where the form changes with gender, 't' is masculine and you add 'f' (see notes)."
+  },
+  {
+   "id": "family",
+   "en": "Family",
+   "t": "A família",
+   "say": "a fa-MI-lia",
+   "form": "My-family words carry 'my' (es 'mi mamá', fr 'ma maman', ru 'моя мама', he 'אמא שלי', it 'mia mamma') so the possessive never has to agree inside a phrase. Animal-family words carry 'the'."
+  },
+  {
+   "id": "food",
+   "en": "Food the animals eat",
+   "t": "A comida dos animais",
+   "say": "a co-MI-da dus a-ni-MAIS",
+   "form": "Written exactly as it follows 'eats': en 'bamboo', 'a fig' (es 'bambú', 'un higo'; fr 'du bambou', 'une figue'; ru accusative 'бамбук', 'траву'). 'drinks' is a verb in the he/she/it form."
+  },
+  {
+   "id": "homes",
+   "en": "Homes and habitats",
+   "t": "As casas dos animais",
+   "say": "as CA-zas dus a-ni-MAIS",
+   "form": "'t' is the noun with 'the'. 'loc' is the whole where-chunk with its preposition and case: 'in the rainforest', 'on the branch', 'by the stream' (ru 'в тропическом лесу'; pt 'na floresta'; he 'ביער הגשם')."
+  },
+  {
+   "id": "kinds",
+   "en": "Animal kinds and babies",
+   "t": "Os animais e os filhotes",
+   "say": "us a-ni-MAIS i us fi-LYO-chis",
+   "form": "Nouns with 'the', singular (except 'the eggs')."
+  },
+  {
+   "id": "body2",
+   "en": "More body parts",
+   "t": "Mais partes do corpo",
+   "say": "MAIS PAR-chis du COR-pu",
+   "form": "Nouns with 'the', same style as the level 1 body words (plural where English is plural)."
+  },
+  {
+   "id": "sizes",
+   "en": "Sizes and opposites",
+   "t": "Os tamanhos e os opostos",
+   "say": "us ta-MA-nyus i us o-POS-tus",
+   "form": "'t' is the predicate that follows an animal: 'is big', 'is wet' (es chooses ser or estar per word: 'es grande', 'está mojado'; ru and he have no 'is': 'большой', 'גדול'). Masculine in 't', feminine in 'f' where it differs."
+  },
+  {
+   "id": "places",
+   "en": "Places to go",
+   "t": "Lugares para ir",
+   "say": "lu-GA-ris pa-ra IR",
+   "form": "'t' is the noun with 'the'. 'to' is the whole chunk that follows 'Let's go': 'to the park' (es 'al parque', fr 'au parc', ru 'в парк', he 'לפארק')."
+  },
+  {
+   "id": "play",
+   "en": "Things to do outside",
+   "t": "Brincadeiras lá fora",
+   "say": "brin-ca-DEI-ras LA FO-ra",
+   "form": "'t' is the he/she/it form, like the level 1 actions ('plays'). 'inf' is the dictionary form that follows 'I can', 'I like to', 'Let's' ('play': es 'jugar', ru 'играть', he 'לשחק', bzj 'play')."
+  },
+  {
+   "id": "bignumbers",
+   "en": "Numbers 11 to 20 and tens",
+   "t": "Os números de onze a vinte e as dezenas",
+   "say": "us NU-me-rus ji ON-zi a VIN-chi i as de-ZE-nas",
+   "form": "Counting form, as said when counting aloud."
+  },
+  {
+   "id": "little",
+   "en": "Question words and little words",
+   "t": "As perguntas e as palavrinhas",
+   "say": "as per-GUN-tas i as pa-la-VRI-nyas",
+   "form": "Card words only: they are never dropped into a phrase slot, so write the plain dictionary form."
+  },
+  {
+   "id": "caring",
+   "en": "Caring for nature",
+   "t": "Cuidar da natureza",
+   "say": "cui-DAR da na-tu-RE-za",
+   "form": "Verbs: 't' he/she/it form, 'inf' dictionary form. 'is safe', 'is clean', 'is rare', 'is quiet' are predicates like the sizes. Nouns carry 'the'."
+  }
+ ],
+ "words": [
+  {
+   "id": "thunder",
+   "group": "sky",
+   "en": "the thunder",
+   "t": "o trovão",
+   "say": "u tro-VOWN",
+   "icon": "wx:storm"
+  },
+  {
+   "id": "lightning",
+   "group": "sky",
+   "en": "the lightning",
+   "t": "o raio",
+   "say": "u HAI-u",
+   "icon": "wx:storm"
+  },
+  {
+   "id": "drizzle",
+   "group": "sky",
+   "en": "the drizzle",
+   "t": "a garoa",
+   "say": "a ga-RO-a",
+   "icon": "wx:rain"
+  },
+  {
+   "id": "snowflake",
+   "group": "sky",
+   "en": "the snowflake",
+   "t": "o floco de neve",
+   "say": "u FLO-cu ji NE-vi",
+   "icon": "wx:cold"
+  },
+  {
+   "id": "ice",
+   "group": "sky",
+   "en": "the ice",
+   "t": "o gelo",
+   "say": "u ZHE-lu",
+   "icon": "wx:cold"
+  },
+  {
+   "id": "puddle",
+   "group": "sky",
+   "en": "the puddle",
+   "t": "a poça",
+   "say": "a PO-sa",
+   "icon": null
+  },
+  {
+   "id": "thermometer",
+   "group": "sky",
+   "en": "the thermometer",
+   "t": "o termômetro",
+   "say": "u ter-MO-me-tru",
+   "icon": "wx:hot"
+  },
+  {
+   "id": "shade",
+   "group": "sky",
+   "en": "the shade",
+   "t": "a sombra",
+   "say": "a SOM-bra",
+   "icon": "animal:bat-white:5"
+  },
+  {
+   "id": "air",
+   "group": "sky",
+   "en": "the air",
+   "t": "o ar",
+   "say": "u AR",
+   "icon": "wx:wind"
+  },
+  {
+   "id": "weather",
+   "group": "sky",
+   "en": "the weather",
+   "t": "o tempo",
+   "say": "u TEM-pu",
+   "icon": "wx:cloud"
+  },
+  {
+   "id": "issunny",
+   "group": "sky",
+   "en": "it is sunny",
+   "t": "está sol",
+   "say": "es-TA SOL",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "iscloudy",
+   "group": "sky",
+   "en": "it is cloudy",
+   "t": "está nublado",
+   "say": "es-TA nu-BLA-du",
+   "icon": "wx:cloud"
+  },
+  {
+   "id": "israining",
+   "group": "sky",
+   "en": "it is raining",
+   "t": "está chovendo",
+   "say": "es-TA sho-VEN-du",
+   "icon": "wx:rain"
+  },
+  {
+   "id": "issnowing",
+   "group": "sky",
+   "en": "it is snowing",
+   "t": "está nevando",
+   "say": "es-TA ne-VAN-du",
+   "icon": "wx:snow"
+  },
+  {
+   "id": "iswindy",
+   "group": "sky",
+   "en": "it is windy",
+   "t": "está ventando",
+   "say": "es-TA ven-TAN-du",
+   "icon": "wx:wind"
+  },
+  {
+   "id": "isfoggy",
+   "group": "sky",
+   "en": "it is foggy",
+   "t": "tem neblina",
+   "say": "TEIN ne-BLI-na",
+   "icon": "wx:fog"
+  },
+  {
+   "id": "isstormy",
+   "group": "sky",
+   "en": "there is a storm",
+   "t": "tem tempestade",
+   "say": "TEIN tem-pes-TA-ji",
+   "icon": "wx:storm"
+  },
+  {
+   "id": "ishot",
+   "group": "sky",
+   "en": "it is hot",
+   "t": "está calor",
+   "say": "es-TA ca-LOR",
+   "icon": "wx:hot"
+  },
+  {
+   "id": "iscold",
+   "group": "sky",
+   "en": "it is cold",
+   "t": "está frio",
+   "say": "es-TA FRI-u",
+   "icon": "wx:cold"
+  },
+  {
+   "id": "iswarm",
+   "group": "sky",
+   "en": "it is warm",
+   "t": "está quentinho",
+   "say": "es-TA ken-CHI-nyu",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "iscool",
+   "group": "sky",
+   "en": "it is cool",
+   "t": "está fresco",
+   "say": "es-TA FRES-cu",
+   "icon": "wx:cloud"
+  },
+  {
+   "id": "spring",
+   "group": "time",
+   "en": "spring",
+   "t": "a primavera",
+   "say": "a pri-ma-VE-ra",
+   "icon": "land:himalaya",
+   "when": {
+    "en": "in spring",
+    "t": "na primavera",
+    "say": "na pri-ma-VE-ra"
+   }
+  },
+  {
+   "id": "summer",
+   "group": "time",
+   "en": "summer",
+   "t": "o verão",
+   "say": "u ve-ROWN",
+   "icon": "wx:sun",
+   "when": {
+    "en": "in summer",
+    "t": "no verão",
+    "say": "nu ve-ROWN"
+   }
+  },
+  {
+   "id": "autumn",
+   "group": "time",
+   "en": "autumn",
+   "t": "o outono",
+   "say": "u ou-TO-nu",
+   "icon": "land:qinling",
+   "when": {
+    "en": "in autumn",
+    "t": "no outono",
+    "say": "nu ou-TO-nu"
+   }
+  },
+  {
+   "id": "winter",
+   "group": "time",
+   "en": "winter",
+   "t": "o inverno",
+   "say": "u in-VER-nu",
+   "icon": "wx:snow",
+   "when": {
+    "en": "in winter",
+    "t": "no inverno",
+    "say": "nu in-VER-nu"
+   }
+  },
+  {
+   "id": "rainyseason",
+   "group": "time",
+   "en": "the rainy season",
+   "t": "a estação das chuvas",
+   "say": "a es-ta-SOWN das SHU-vas",
+   "icon": "wx:rain",
+   "when": {
+    "en": "in the rainy season",
+    "t": "na estação das chuvas",
+    "say": "na es-ta-SOWN das SHU-vas"
+   }
+  },
+  {
+   "id": "dryseason",
+   "group": "time",
+   "en": "the dry season",
+   "t": "a estação seca",
+   "say": "a es-ta-SOWN SE-ca",
+   "icon": "wx:hot",
+   "when": {
+    "en": "in the dry season",
+    "t": "na estação seca",
+    "say": "na es-ta-SOWN SE-ca"
+   }
+  },
+  {
+   "id": "day",
+   "group": "time",
+   "en": "the day",
+   "t": "o dia",
+   "say": "u JI-a",
+   "icon": "wx:sun",
+   "when": {
+    "en": "in the day",
+    "t": "de dia",
+    "say": "ji JI-a"
+   }
+  },
+  {
+   "id": "night",
+   "group": "time",
+   "en": "the night",
+   "t": "a noite",
+   "say": "a NOI-chi",
+   "icon": "wx:moon",
+   "when": {
+    "en": "at night",
+    "t": "de noite",
+    "say": "ji NOI-chi"
+   }
+  },
+  {
+   "id": "morning",
+   "group": "time",
+   "en": "the morning",
+   "t": "a manhã",
+   "say": "a ma-NYAN",
+   "icon": "wx:sun",
+   "when": {
+    "en": "in the morning",
+    "t": "de manhã",
+    "say": "ji ma-NYAN"
+   }
+  },
+  {
+   "id": "afternoon",
+   "group": "time",
+   "en": "the afternoon",
+   "t": "a tarde",
+   "say": "a TAR-ji",
+   "icon": null,
+   "when": {
+    "en": "in the afternoon",
+    "t": "de tarde",
+    "say": "ji TAR-ji"
+   }
+  },
+  {
+   "id": "evening",
+   "group": "time",
+   "en": "the evening",
+   "t": "a noitinha",
+   "say": "a noi-CHI-nya",
+   "icon": "wx:star",
+   "when": {
+    "en": "in the evening",
+    "t": "de noitinha",
+    "say": "ji noi-CHI-nya"
+   }
+  },
+  {
+   "id": "sunrise",
+   "group": "time",
+   "en": "the sunrise",
+   "t": "o nascer do sol",
+   "say": "u na-SER du SOL",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "sunset",
+   "group": "time",
+   "en": "the sunset",
+   "t": "o pôr do sol",
+   "say": "u POR du SOL",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "today",
+   "group": "time",
+   "en": "today",
+   "t": "hoje",
+   "say": "O-zhi",
+   "icon": null
+  },
+  {
+   "id": "tomorrow",
+   "group": "time",
+   "en": "tomorrow",
+   "t": "amanhã",
+   "say": "a-ma-NYAN",
+   "icon": null
+  },
+  {
+   "id": "yesterday",
+   "group": "time",
+   "en": "yesterday",
+   "t": "ontem",
+   "say": "ON-tein",
+   "icon": null
+  },
+  {
+   "id": "now",
+   "group": "time",
+   "en": "now",
+   "t": "agora",
+   "say": "a-GO-ra",
+   "icon": null
+  },
+  {
+   "id": "monday",
+   "group": "calendar",
+   "en": "Monday",
+   "t": "segunda-feira",
+   "say": "se-GUN-da FEI-ra",
+   "icon": null
+  },
+  {
+   "id": "tuesday",
+   "group": "calendar",
+   "en": "Tuesday",
+   "t": "terça-feira",
+   "say": "TER-sa FEI-ra",
+   "icon": null
+  },
+  {
+   "id": "wednesday",
+   "group": "calendar",
+   "en": "Wednesday",
+   "t": "quarta-feira",
+   "say": "KUAR-ta FEI-ra",
+   "icon": null
+  },
+  {
+   "id": "thursday",
+   "group": "calendar",
+   "en": "Thursday",
+   "t": "quinta-feira",
+   "say": "KIN-ta FEI-ra",
+   "icon": null
+  },
+  {
+   "id": "friday",
+   "group": "calendar",
+   "en": "Friday",
+   "t": "sexta-feira",
+   "say": "SES-ta FEI-ra",
+   "icon": null
+  },
+  {
+   "id": "saturday",
+   "group": "calendar",
+   "en": "Saturday",
+   "t": "sábado",
+   "say": "SA-ba-du",
+   "icon": null
+  },
+  {
+   "id": "sunday",
+   "group": "calendar",
+   "en": "Sunday",
+   "t": "domingo",
+   "say": "do-MIN-gu",
+   "icon": null
+  },
+  {
+   "id": "january",
+   "group": "calendar",
+   "en": "January",
+   "t": "janeiro",
+   "say": "zha-NEI-ru",
+   "icon": null
+  },
+  {
+   "id": "february",
+   "group": "calendar",
+   "en": "February",
+   "t": "fevereiro",
+   "say": "fe-ve-REI-ru",
+   "icon": null
+  },
+  {
+   "id": "march",
+   "group": "calendar",
+   "en": "March",
+   "t": "março",
+   "say": "MAR-su",
+   "icon": null
+  },
+  {
+   "id": "april",
+   "group": "calendar",
+   "en": "April",
+   "t": "abril",
+   "say": "a-BRIL",
+   "icon": null
+  },
+  {
+   "id": "may",
+   "group": "calendar",
+   "en": "May",
+   "t": "maio",
+   "say": "MAI-u",
+   "icon": null
+  },
+  {
+   "id": "june",
+   "group": "calendar",
+   "en": "June",
+   "t": "junho",
+   "say": "ZHU-nyu",
+   "icon": null
+  },
+  {
+   "id": "july",
+   "group": "calendar",
+   "en": "July",
+   "t": "julho",
+   "say": "ZHU-lyu",
+   "icon": null
+  },
+  {
+   "id": "august",
+   "group": "calendar",
+   "en": "August",
+   "t": "agosto",
+   "say": "a-GOS-tu",
+   "icon": null
+  },
+  {
+   "id": "september",
+   "group": "calendar",
+   "en": "September",
+   "t": "setembro",
+   "say": "se-TEM-bru",
+   "icon": null
+  },
+  {
+   "id": "october",
+   "group": "calendar",
+   "en": "October",
+   "t": "outubro",
+   "say": "ou-TU-bru",
+   "icon": null
+  },
+  {
+   "id": "november",
+   "group": "calendar",
+   "en": "November",
+   "t": "novembro",
+   "say": "no-VEM-bru",
+   "icon": null
+  },
+  {
+   "id": "december",
+   "group": "calendar",
+   "en": "December",
+   "t": "dezembro",
+   "say": "de-ZEM-bru",
+   "icon": null
+  },
+  {
+   "id": "happy",
+   "group": "feelings",
+   "en": "is happy",
+   "t": "está feliz",
+   "say": "es-TA fe-LIS",
+   "icon": "animal:panda-giant:4",
+   "me": {
+    "en": "I am happy",
+    "t": "estou feliz",
+    "say": "es-TOU fe-LIS"
+   }
+  },
+  {
+   "id": "sad",
+   "group": "feelings",
+   "en": "is sad",
+   "t": "está triste",
+   "say": "es-TA TRIS-chi",
+   "icon": null,
+   "me": {
+    "en": "I am sad",
+    "t": "estou triste",
+    "say": "es-TOU TRIS-chi"
+   }
+  },
+  {
+   "id": "sleepy",
+   "group": "feelings",
+   "en": "is sleepy",
+   "t": "está com sono",
+   "say": "es-TA con SO-nu",
+   "icon": "animal:koala-vic:5",
+   "me": {
+    "en": "I am sleepy",
+    "t": "estou com sono",
+    "say": "es-TOU con SO-nu"
+   }
+  },
+  {
+   "id": "hungry",
+   "group": "feelings",
+   "en": "is hungry",
+   "t": "está com fome",
+   "say": "es-TA con FO-mi",
+   "icon": "animal:capy-guineapig:3",
+   "me": {
+    "en": "I am hungry",
+    "t": "estou com fome",
+    "say": "es-TOU con FO-mi"
+   }
+  },
+  {
+   "id": "thirsty",
+   "group": "feelings",
+   "en": "is thirsty",
+   "t": "está com sede",
+   "say": "es-TA con SE-ji",
+   "icon": null,
+   "me": {
+    "en": "I am thirsty",
+    "t": "estou com sede",
+    "say": "es-TOU con SE-ji"
+   }
+  },
+  {
+   "id": "feelhot",
+   "group": "feelings",
+   "en": "is hot",
+   "t": "está com calor",
+   "say": "es-TA con ca-LOR",
+   "icon": "animal:bat-flyingfox:4",
+   "me": {
+    "en": "I am hot",
+    "t": "estou com calor",
+    "say": "es-TOU con ca-LOR"
+   }
+  },
+  {
+   "id": "feelcold",
+   "group": "feelings",
+   "en": "is cold",
+   "t": "está com frio",
+   "say": "es-TA con FRI-u",
+   "icon": "animal:panda-red:8",
+   "me": {
+    "en": "I am cold",
+    "t": "estou com frio",
+    "say": "es-TOU con FRI-u"
+   }
+  },
+  {
+   "id": "calm",
+   "group": "feelings",
+   "en": "is calm",
+   "t": "está calmo",
+   "say": "es-TA CAL-mu",
+   "f": {
+    "t": "está calma",
+    "say": "es-TA CAL-ma"
+   },
+   "icon": "animal:snake-kingcobra:4",
+   "me": {
+    "en": "I am calm",
+    "t": "estou calmo",
+    "say": "es-TOU CAL-mu",
+    "f": {
+     "t": "estou calma",
+     "say": "es-TOU CAL-ma"
+    }
+   }
+  },
+  {
+   "id": "shy",
+   "group": "feelings",
+   "en": "is shy",
+   "t": "é tímido",
+   "say": "E CHI-mi-du",
+   "f": {
+    "t": "é tímida",
+    "say": "E CHI-mi-da"
+   },
+   "icon": "animal:snake-kingcobra:0",
+   "me": {
+    "en": "I am shy",
+    "t": "estou tímido",
+    "say": "es-TOU CHI-mi-du",
+    "f": {
+     "t": "estou tímida",
+     "say": "es-TOU CHI-mi-da"
+    }
+   }
+  },
+  {
+   "id": "playful",
+   "group": "feelings",
+   "en": "is playful",
+   "t": "é brincalhão",
+   "say": "E brin-ca-LYOWN",
+   "f": {
+    "t": "é brincalhona",
+    "say": "E brin-ca-LYO-na"
+   },
+   "icon": "animal:panda-qinling:4",
+   "me": {
+    "en": "I am playful",
+    "t": "estou brincalhão",
+    "say": "es-TOU brin-ca-LYOWN",
+    "f": {
+     "t": "estou brincalhona",
+     "say": "es-TOU brin-ca-LYO-na"
+    }
+   }
+  },
+  {
+   "id": "curious",
+   "group": "feelings",
+   "en": "is curious",
+   "t": "está curioso",
+   "say": "es-TA cu-ri-O-zu",
+   "f": {
+    "t": "está curiosa",
+    "say": "es-TA cu-ri-O-za"
+   },
+   "icon": "animal:capy-guineapig:4",
+   "me": {
+    "en": "I am curious",
+    "t": "estou curioso",
+    "say": "es-TOU cu-ri-O-zu",
+    "f": {
+     "t": "estou curiosa",
+     "say": "es-TOU cu-ri-O-za"
+    }
+   }
+  },
+  {
+   "id": "friendly",
+   "group": "feelings",
+   "en": "is friendly",
+   "t": "é amigável",
+   "say": "E a-mi-GA-vel",
+   "icon": "animal:snake-sfgarter:0",
+   "me": {
+    "en": "I am friendly",
+    "t": "estou amigável",
+    "say": "es-TOU a-mi-GA-vel"
+   }
+  },
+  {
+   "id": "well",
+   "group": "feelings",
+   "en": "is well",
+   "t": "está bem",
+   "say": "es-TA BEIN",
+   "icon": null,
+   "me": {
+    "en": "I am fine",
+    "t": "estou bem",
+    "say": "es-TOU BEIN"
+   }
+  },
+  {
+   "id": "mum",
+   "group": "family",
+   "en": "my mum",
+   "t": "minha mãe",
+   "say": "MI-nya MAIN",
+   "icon": "animal:koala-joey:3"
+  },
+  {
+   "id": "dad",
+   "group": "family",
+   "en": "my dad",
+   "t": "meu pai",
+   "say": "meu PAI",
+   "icon": "animal:glass-nouns:4"
+  },
+  {
+   "id": "brother",
+   "group": "family",
+   "en": "my brother",
+   "t": "meu irmão",
+   "say": "meu ir-MOWN",
+   "icon": null
+  },
+  {
+   "id": "sister",
+   "group": "family",
+   "en": "my sister",
+   "t": "minha irmã",
+   "say": "MI-nya ir-MAN",
+   "icon": null
+  },
+  {
+   "id": "grandma",
+   "group": "family",
+   "en": "my grandma",
+   "t": "minha vovó",
+   "say": "MI-nya vo-VO",
+   "icon": null
+  },
+  {
+   "id": "grandpa",
+   "group": "family",
+   "en": "my grandpa",
+   "t": "meu vovô",
+   "say": "meu vo-VO",
+   "icon": null
+  },
+  {
+   "id": "family",
+   "group": "family",
+   "en": "my family",
+   "t": "minha família",
+   "say": "MI-nya fa-MI-lia",
+   "icon": "animal:bat-white:4"
+  },
+  {
+   "id": "friend",
+   "group": "family",
+   "en": "my friend",
+   "t": "meu amigo",
+   "say": "meu a-MI-gu",
+   "f": {
+    "t": "minha amiga",
+    "say": "MI-nya a-MI-ga"
+   },
+   "icon": "animal:capy-mara:4"
+  },
+  {
+   "id": "baby",
+   "group": "family",
+   "en": "the baby",
+   "t": "o bebê",
+   "say": "u be-BE",
+   "icon": "animal:koala-joey:2"
+  },
+  {
+   "id": "mother",
+   "group": "family",
+   "en": "the mother",
+   "t": "a mãe",
+   "say": "a MAIN",
+   "icon": "animal:koala-joey:0"
+  },
+  {
+   "id": "father",
+   "group": "family",
+   "en": "the father",
+   "t": "o pai",
+   "say": "u PAI",
+   "icon": "animal:glass-mashpi:4"
+  },
+  {
+   "id": "together",
+   "group": "family",
+   "en": "together",
+   "t": "juntos",
+   "say": "ZHUN-tus",
+   "f": {
+    "t": "juntas",
+    "say": "ZHUN-tas"
+   },
+   "icon": "animal:koala-joey:5"
+  },
+  {
+   "id": "bamboo",
+   "group": "food",
+   "en": "bamboo",
+   "t": "bambu",
+   "say": "bam-BU",
+   "icon": "animal:panda-giant:3"
+  },
+  {
+   "id": "leaves",
+   "group": "food",
+   "en": "leaves",
+   "t": "folhas",
+   "say": "FO-lyas",
+   "icon": "animal:sloth-maned:3"
+  },
+  {
+   "id": "gumleaves",
+   "group": "food",
+   "en": "gum leaves",
+   "t": "folhas de eucalipto",
+   "say": "FO-lyas ji eu-ca-LIP-tu",
+   "icon": "animal:koala-qld:3"
+  },
+  {
+   "id": "fruit",
+   "group": "food",
+   "en": "fruit",
+   "t": "frutas",
+   "say": "FRU-tas",
+   "icon": "animal:bat-spectacled:3"
+  },
+  {
+   "id": "fig",
+   "group": "food",
+   "en": "a fig",
+   "t": "um figo",
+   "say": "un FI-gu",
+   "icon": "animal:bat-white:3"
+  },
+  {
+   "id": "berries",
+   "group": "food",
+   "en": "berries",
+   "t": "frutinhas",
+   "say": "fru-CHI-nyas",
+   "icon": "animal:alala:3"
+  },
+  {
+   "id": "nectar",
+   "group": "food",
+   "en": "nectar",
+   "t": "néctar",
+   "say": "NEC-tar",
+   "icon": "animal:bat-flyingfox:3"
+  },
+  {
+   "id": "insect",
+   "group": "food",
+   "en": "an insect",
+   "t": "um inseto",
+   "say": "un in-SE-tu",
+   "icon": "animal:glass-manduriacu:3"
+  },
+  {
+   "id": "moth",
+   "group": "food",
+   "en": "a moth",
+   "t": "uma mariposa",
+   "say": "U-ma ma-ri-PO-za",
+   "icon": "animal:bat-painted:3"
+  },
+  {
+   "id": "grass",
+   "group": "food",
+   "en": "grass",
+   "t": "capim",
+   "say": "ca-PIN",
+   "icon": "animal:capy-mara:3"
+  },
+  {
+   "id": "water",
+   "group": "food",
+   "en": "water",
+   "t": "água",
+   "say": "A-gua",
+   "icon": "animal:snake-sfgarter:4"
+  },
+  {
+   "id": "food",
+   "group": "food",
+   "en": "food",
+   "t": "comida",
+   "say": "co-MI-da",
+   "icon": "animal:panda-qinling:3"
+  },
+  {
+   "id": "drinks",
+   "group": "food",
+   "en": "drinks",
+   "t": "bebe",
+   "say": "BE-bi",
+   "icon": null,
+   "inf": {
+    "en": "drink",
+    "t": "beber",
+    "say": "be-BER"
+   }
+  },
+  {
+   "id": "rainforest",
+   "group": "homes",
+   "en": "the rainforest",
+   "t": "a floresta tropical",
+   "say": "a flo-RES-ta tro-pi-CAL",
+   "icon": "land:wettropics",
+   "loc": {
+    "en": "in the rainforest",
+    "t": "na floresta tropical",
+    "say": "na flo-RES-ta tro-pi-CAL"
+   }
+  },
+  {
+   "id": "bambooforest",
+   "group": "homes",
+   "en": "the bamboo forest",
+   "t": "a floresta de bambu",
+   "say": "a flo-RES-ta ji bam-BU",
+   "icon": "land:sichuan",
+   "loc": {
+    "en": "in the bamboo forest",
+    "t": "na floresta de bambu",
+    "say": "na flo-RES-ta ji bam-BU"
+   }
+  },
+  {
+   "id": "cloudforest",
+   "group": "homes",
+   "en": "the cloud forest",
+   "t": "a floresta nublada",
+   "say": "a flo-RES-ta nu-BLA-da",
+   "icon": "land:choco",
+   "loc": {
+    "en": "in the cloud forest",
+    "t": "na floresta nublada",
+    "say": "na flo-RES-ta nu-BLA-da"
+   }
+  },
+  {
+   "id": "mountainforest",
+   "group": "homes",
+   "en": "the mountain forest",
+   "t": "a floresta da montanha",
+   "say": "a flo-RES-ta da mon-TA-nya",
+   "icon": "land:himalaya",
+   "loc": {
+    "en": "in the mountain forest",
+    "t": "na floresta da montanha",
+    "say": "na flo-RES-ta da mon-TA-nya"
+   }
+  },
+  {
+   "id": "gumtree",
+   "group": "homes",
+   "en": "the gum tree",
+   "t": "o eucalipto",
+   "say": "u eu-ca-LIP-tu",
+   "icon": "land:eucalypt",
+   "loc": {
+    "en": "in the gum tree",
+    "t": "no eucalipto",
+    "say": "nu eu-ca-LIP-tu"
+   }
+  },
+  {
+   "id": "mangrove",
+   "group": "homes",
+   "en": "the mangroves",
+   "t": "o mangue",
+   "say": "u MAN-ghi",
+   "icon": "land:escudo",
+   "loc": {
+    "en": "in the mangroves",
+    "t": "no mangue",
+    "say": "nu MAN-ghi"
+   }
+  },
+  {
+   "id": "grassland",
+   "group": "homes",
+   "en": "the grassland",
+   "t": "o campo",
+   "say": "u CAM-pu",
+   "icon": "land:patagonia",
+   "loc": {
+    "en": "on the grassland",
+    "t": "no campo",
+    "say": "nu CAM-pu"
+   }
+  },
+  {
+   "id": "valley",
+   "group": "homes",
+   "en": "the valley",
+   "t": "o vale",
+   "say": "u VA-li",
+   "icon": "land:costarica",
+   "loc": {
+    "en": "in the valley",
+    "t": "no vale",
+    "say": "nu VA-li"
+   }
+  },
+  {
+   "id": "pond",
+   "group": "homes",
+   "en": "the pond",
+   "t": "a lagoa",
+   "say": "a la-GO-a",
+   "icon": "land:sfpeninsula",
+   "loc": {
+    "en": "in the pond",
+    "t": "na lagoa",
+    "say": "na la-GO-a"
+   }
+  },
+  {
+   "id": "stream",
+   "group": "homes",
+   "en": "the stream",
+   "t": "o riacho",
+   "say": "u hi-A-shu",
+   "icon": "land:golfodulce",
+   "loc": {
+    "en": "by the stream",
+    "t": "perto do riacho",
+    "say": "PER-tu du hi-A-shu"
+   }
+  },
+  {
+   "id": "waterfall",
+   "group": "homes",
+   "en": "the waterfall",
+   "t": "a cachoeira",
+   "say": "a ca-sho-EI-ra",
+   "icon": "animal:glass-balionotus:4",
+   "loc": {
+    "en": "by the waterfall",
+    "t": "perto da cachoeira",
+    "say": "PER-tu da ca-sho-EI-ra"
+   }
+  },
+  {
+   "id": "palmtree",
+   "group": "homes",
+   "en": "the palm tree",
+   "t": "a palmeira",
+   "say": "a pal-MEI-ra",
+   "icon": "animal:snake-roundisland:4",
+   "loc": {
+    "en": "in the palm tree",
+    "t": "na palmeira",
+    "say": "na pal-MEI-ra"
+   }
+  },
+  {
+   "id": "branch",
+   "group": "homes",
+   "en": "the branch",
+   "t": "o galho",
+   "say": "u GA-lyu",
+   "icon": "animal:panda-red:0",
+   "loc": {
+    "en": "on the branch",
+    "t": "no galho",
+    "say": "nu GA-lyu"
+   }
+  },
+  {
+   "id": "ground",
+   "group": "homes",
+   "en": "the ground",
+   "t": "o chão",
+   "say": "u SHOWN",
+   "icon": "animal:koala-nsw:4",
+   "loc": {
+    "en": "on the ground",
+    "t": "no chão",
+    "say": "nu SHOWN"
+   }
+  },
+  {
+   "id": "nest",
+   "group": "homes",
+   "en": "the nest",
+   "t": "o ninho",
+   "say": "u NI-nyu",
+   "icon": "animal:sihek:4",
+   "loc": {
+    "en": "in the nest",
+    "t": "no ninho",
+    "say": "nu NI-nyu"
+   }
+  },
+  {
+   "id": "leaftent",
+   "group": "homes",
+   "en": "the leaf tent",
+   "t": "a tenda de folha",
+   "say": "a TEN-da ji FO-lya",
+   "icon": "animal:bat-white:0",
+   "loc": {
+    "en": "under the leaf tent",
+    "t": "embaixo da tenda de folha",
+    "say": "em-BAI-shu da TEN-da ji FO-lya"
+   }
+  },
+  {
+   "id": "animal",
+   "group": "kinds",
+   "en": "the animal",
+   "t": "o animal",
+   "say": "u a-ni-MAL",
+   "icon": "animal:koala-vic:4"
+  },
+  {
+   "id": "frog",
+   "group": "kinds",
+   "en": "the frog",
+   "t": "o sapo",
+   "say": "u SA-pu",
+   "icon": "animal:harlequin"
+  },
+  {
+   "id": "sloth",
+   "group": "kinds",
+   "en": "the sloth",
+   "t": "a preguiça",
+   "say": "a pre-GHI-sa",
+   "icon": "animal:sloth-southern-maned"
+  },
+  {
+   "id": "koala",
+   "group": "kinds",
+   "en": "the koala",
+   "t": "o coala",
+   "say": "u co-A-la",
+   "icon": "animal:koala-qld"
+  },
+  {
+   "id": "panda",
+   "group": "kinds",
+   "en": "the panda",
+   "t": "o panda",
+   "say": "u PAN-da",
+   "icon": "animal:panda-qinling"
+  },
+  {
+   "id": "redpanda",
+   "group": "kinds",
+   "en": "the red panda",
+   "t": "o panda-vermelho",
+   "say": "u PAN-da ver-ME-lyu",
+   "icon": "animal:panda-chinese-red"
+  },
+  {
+   "id": "bat",
+   "group": "kinds",
+   "en": "the bat",
+   "t": "o morcego",
+   "say": "u mor-SE-gu",
+   "icon": "animal:bat-painted"
+  },
+  {
+   "id": "flyingfox",
+   "group": "kinds",
+   "en": "the flying fox",
+   "t": "a raposa-voadora",
+   "say": "a ha-PO-za vo-a-DO-ra",
+   "icon": "animal:bat-spectacled"
+  },
+  {
+   "id": "snake",
+   "group": "kinds",
+   "en": "the snake",
+   "t": "a cobra",
+   "say": "a CO-bra",
+   "icon": "animal:snake-sfgarter"
+  },
+  {
+   "id": "bird",
+   "group": "kinds",
+   "en": "the bird",
+   "t": "o pássaro",
+   "say": "u PA-sa-ru",
+   "icon": "animal:alala"
+  },
+  {
+   "id": "crow",
+   "group": "kinds",
+   "en": "the crow",
+   "t": "o corvo",
+   "say": "u COR-vu",
+   "icon": "animal:alala:4"
+  },
+  {
+   "id": "kingfisher",
+   "group": "kinds",
+   "en": "the kingfisher",
+   "t": "o martim-pescador",
+   "say": "u mar-CHIN pes-ca-DOR",
+   "icon": "animal:sihek"
+  },
+  {
+   "id": "mara",
+   "group": "kinds",
+   "en": "the mara",
+   "t": "a mara",
+   "say": "a MA-ra",
+   "icon": "animal:capy-mara"
+  },
+  {
+   "id": "guineapig",
+   "group": "kinds",
+   "en": "the guinea pig",
+   "t": "o preá",
+   "say": "u pre-A",
+   "icon": "animal:capy-guineapig"
+  },
+  {
+   "id": "joey",
+   "group": "kinds",
+   "en": "the joey",
+   "t": "o filhote",
+   "say": "u fi-LYO-chi",
+   "icon": "animal:koala-joey:1"
+  },
+  {
+   "id": "tadpole",
+   "group": "kinds",
+   "en": "the tadpole",
+   "t": "o girino",
+   "say": "u zhi-RI-nu",
+   "icon": "animal:golfodulcean:4"
+  },
+  {
+   "id": "eggs",
+   "group": "kinds",
+   "en": "the eggs",
+   "t": "os ovos",
+   "say": "us O-vus",
+   "icon": "animal:lemurleaf:4"
+  },
+  {
+   "id": "body",
+   "group": "body2",
+   "en": "the body",
+   "t": "o corpo",
+   "say": "u COR-pu",
+   "icon": "animal:panda-qinling:0"
+  },
+  {
+   "id": "face",
+   "group": "body2",
+   "en": "the face",
+   "t": "o rosto",
+   "say": "u HOS-tu",
+   "icon": "animal:sloth-pygmy:0"
+  },
+  {
+   "id": "paws",
+   "group": "body2",
+   "en": "the paws",
+   "t": "as patinhas",
+   "say": "as pa-CHI-nyas",
+   "icon": "animal:panda-chinese-red:3"
+  },
+  {
+   "id": "hands",
+   "group": "body2",
+   "en": "the hands",
+   "t": "as mãos",
+   "say": "as MOWNS",
+   "icon": "animal:lemurleaf:1"
+  },
+  {
+   "id": "feet",
+   "group": "body2",
+   "en": "the feet",
+   "t": "os pés",
+   "say": "us PES",
+   "icon": "animal:golden:4"
+  },
+  {
+   "id": "arms",
+   "group": "body2",
+   "en": "the arms",
+   "t": "os braços",
+   "say": "us BRA-sus",
+   "icon": "animal:sloth-maned:1"
+  },
+  {
+   "id": "back",
+   "group": "body2",
+   "en": "the back",
+   "t": "as costas",
+   "say": "as COS-tas",
+   "icon": "animal:koala-joey:4"
+  },
+  {
+   "id": "tummy",
+   "group": "body2",
+   "en": "the tummy",
+   "t": "a barriga",
+   "say": "a ba-HI-ga",
+   "icon": "animal:panda-giant:5"
+  },
+  {
+   "id": "tongue",
+   "group": "body2",
+   "en": "the tongue",
+   "t": "a língua",
+   "say": "a LIN-gua",
+   "icon": "animal:snake-racer:3"
+  },
+  {
+   "id": "skin",
+   "group": "body2",
+   "en": "the skin",
+   "t": "a pele",
+   "say": "a PE-li",
+   "icon": "animal:glass-nouns:0"
+  },
+  {
+   "id": "feathers",
+   "group": "body2",
+   "en": "the feathers",
+   "t": "as penas",
+   "say": "as PE-nas",
+   "icon": "animal:alala:5"
+  },
+  {
+   "id": "claws",
+   "group": "body2",
+   "en": "the claws",
+   "t": "as garras",
+   "say": "as GA-has",
+   "icon": "animal:sloth-southern-maned:0"
+  },
+  {
+   "id": "scales",
+   "group": "body2",
+   "en": "the scales",
+   "t": "as escamas",
+   "say": "as es-CA-mas",
+   "icon": "animal:snake-roundisland:0"
+  },
+  {
+   "id": "big",
+   "group": "sizes",
+   "en": "is big",
+   "t": "é grande",
+   "say": "E GRAN-ji",
+   "icon": "animal:bat-spectacled:1"
+  },
+  {
+   "id": "small",
+   "group": "sizes",
+   "en": "is small",
+   "t": "é pequeno",
+   "say": "E pe-KE-nu",
+   "f": {
+    "t": "é pequena",
+    "say": "E pe-KE-na"
+   },
+   "icon": "animal:glass-balionotus:0"
+  },
+  {
+   "id": "tiny",
+   "group": "sizes",
+   "en": "is tiny",
+   "t": "é pequenininho",
+   "say": "E pe-ke-ni-NI-nyu",
+   "f": {
+    "t": "é pequenininha",
+    "say": "E pe-ke-ni-NI-nya"
+   },
+   "icon": "animal:golfodulcean:0"
+  },
+  {
+   "id": "long",
+   "group": "sizes",
+   "en": "is long",
+   "t": "é comprido",
+   "say": "E com-PRI-du",
+   "f": {
+    "t": "é comprida",
+    "say": "E com-PRI-da"
+   },
+   "icon": "animal:snake-kingcobra:1"
+  },
+  {
+   "id": "tall",
+   "group": "sizes",
+   "en": "is tall",
+   "t": "é alto",
+   "say": "E AL-tu",
+   "f": {
+    "t": "é alta",
+    "say": "E AL-ta"
+   },
+   "icon": "land:eucalypt"
+  },
+  {
+   "id": "fast",
+   "group": "sizes",
+   "en": "is fast",
+   "t": "é rápido",
+   "say": "E HA-pi-du",
+   "f": {
+    "t": "é rápida",
+    "say": "E HA-pi-da"
+   },
+   "icon": "animal:capy-mara:1"
+  },
+  {
+   "id": "slow",
+   "group": "sizes",
+   "en": "is slow",
+   "t": "é lento",
+   "say": "E LEN-tu",
+   "f": {
+    "t": "é lenta",
+    "say": "E LEN-ta"
+   },
+   "icon": "animal:sloth-pygmy:1"
+  },
+  {
+   "id": "wet",
+   "group": "sizes",
+   "en": "is wet",
+   "t": "está molhado",
+   "say": "es-TA mo-LYA-du",
+   "f": {
+    "t": "está molhada",
+    "say": "es-TA mo-LYA-da"
+   },
+   "icon": "animal:harlequin:4"
+  },
+  {
+   "id": "dry",
+   "group": "sizes",
+   "en": "is dry",
+   "t": "está seco",
+   "say": "es-TA SE-cu",
+   "f": {
+    "t": "está seca",
+    "say": "es-TA SE-ca"
+   },
+   "icon": "land:patagonia"
+  },
+  {
+   "id": "fluffy",
+   "group": "sizes",
+   "en": "is fluffy",
+   "t": "é fofinho",
+   "say": "E fo-FI-nyu",
+   "f": {
+    "t": "é fofinha",
+    "say": "E fo-FI-nya"
+   },
+   "icon": "animal:bat-white:1"
+  },
+  {
+   "id": "pretty",
+   "group": "sizes",
+   "en": "is pretty",
+   "t": "é bonito",
+   "say": "E bo-NI-tu",
+   "f": {
+    "t": "é bonita",
+    "say": "E bo-NI-ta"
+   },
+   "icon": "animal:bat-painted:4"
+  },
+  {
+   "id": "clever",
+   "group": "sizes",
+   "en": "is clever",
+   "t": "é esperto",
+   "say": "E es-PER-tu",
+   "f": {
+    "t": "é esperta",
+    "say": "E es-PER-ta"
+   },
+   "icon": "animal:alala:4"
+  },
+  {
+   "id": "gentle",
+   "group": "sizes",
+   "en": "is gentle",
+   "t": "é manso",
+   "say": "E MAN-su",
+   "f": {
+    "t": "é mansa",
+    "say": "E MAN-sa"
+   },
+   "icon": "animal:snake-racer:0"
+  },
+  {
+   "id": "seethrough",
+   "group": "sizes",
+   "en": "is see-through",
+   "t": "é transparente",
+   "say": "E trans-pa-REN-chi",
+   "icon": "animal:glass-mashpi:0"
+  },
+  {
+   "id": "awake",
+   "group": "sizes",
+   "en": "is awake",
+   "t": "está acordado",
+   "say": "es-TA a-cor-DA-du",
+   "f": {
+    "t": "está acordada",
+    "say": "es-TA a-cor-DA-da"
+   },
+   "icon": "animal:lemurleaf:0"
+  },
+  {
+   "id": "asleep",
+   "group": "sizes",
+   "en": "is asleep",
+   "t": "está dormindo",
+   "say": "es-TA dor-MIN-du",
+   "icon": "animal:lemurleaf:5"
+  },
+  {
+   "id": "park",
+   "group": "places",
+   "en": "the park",
+   "t": "o parque",
+   "say": "u PAR-ki",
+   "icon": null,
+   "to": {
+    "en": "to the park",
+    "t": "ao parque",
+    "say": "au PAR-ki"
+   }
+  },
+  {
+   "id": "playground",
+   "group": "places",
+   "en": "the playground",
+   "t": "o parquinho",
+   "say": "u par-KI-nyu",
+   "icon": null,
+   "to": {
+    "en": "to the playground",
+    "t": "ao parquinho",
+    "say": "au par-KI-nyu"
+   }
+  },
+  {
+   "id": "beach",
+   "group": "places",
+   "en": "the beach",
+   "t": "a praia",
+   "say": "a PRAI-a",
+   "icon": "land:antigua",
+   "to": {
+    "en": "to the beach",
+    "t": "à praia",
+    "say": "a PRAI-a"
+   }
+  },
+  {
+   "id": "school",
+   "group": "places",
+   "en": "the school",
+   "t": "a escola",
+   "say": "a es-CO-la",
+   "icon": null,
+   "to": {
+    "en": "to school",
+    "t": "à escola",
+    "say": "a es-CO-la"
+   }
+  },
+  {
+   "id": "house",
+   "group": "places",
+   "en": "the house",
+   "t": "a casa",
+   "say": "a CA-za",
+   "icon": null,
+   "to": {
+    "en": "home",
+    "t": "para casa",
+    "say": "pa-ra CA-za"
+   }
+  },
+  {
+   "id": "garden",
+   "group": "places",
+   "en": "the garden",
+   "t": "o jardim",
+   "say": "u zhar-JIN",
+   "icon": null,
+   "to": {
+    "en": "to the garden",
+    "t": "ao jardim",
+    "say": "au zhar-JIN"
+   }
+  },
+  {
+   "id": "zoo",
+   "group": "places",
+   "en": "the zoo",
+   "t": "o zoológico",
+   "say": "u zo-o-LO-zhi-cu",
+   "icon": null,
+   "to": {
+    "en": "to the zoo",
+    "t": "ao zoológico",
+    "say": "au zo-o-LO-zhi-cu"
+   }
+  },
+  {
+   "id": "farm",
+   "group": "places",
+   "en": "the farm",
+   "t": "a fazenda",
+   "say": "a fa-ZEN-da",
+   "icon": "land:costarica",
+   "to": {
+    "en": "to the farm",
+    "t": "à fazenda",
+    "say": "a fa-ZEN-da"
+   }
+  },
+  {
+   "id": "city",
+   "group": "places",
+   "en": "the city",
+   "t": "a cidade",
+   "say": "a si-DA-ji",
+   "icon": null,
+   "to": {
+    "en": "to the city",
+    "t": "à cidade",
+    "say": "a si-DA-ji"
+   }
+  },
+  {
+   "id": "outside",
+   "group": "places",
+   "en": "outside",
+   "t": "lá fora",
+   "say": "LA FO-ra",
+   "icon": null,
+   "to": {
+    "en": "outside",
+    "t": "lá para fora",
+    "say": "LA pa-ra FO-ra"
+   }
+  },
+  {
+   "id": "plays",
+   "group": "play",
+   "en": "plays",
+   "t": "brinca",
+   "say": "BRIN-ca",
+   "icon": "animal:panda-giant:4",
+   "inf": {
+    "en": "play",
+    "t": "brincar",
+    "say": "brin-CAR"
+   }
+  },
+  {
+   "id": "hideandseek",
+   "group": "play",
+   "en": "plays hide and seek",
+   "t": "brinca de esconde-esconde",
+   "say": "BRIN-ca ji es-CON-ji es-CON-ji",
+   "icon": "animal:capy-guineapig:5",
+   "inf": {
+    "en": "play hide and seek",
+    "t": "brincar de esconde-esconde",
+    "say": "brin-CAR ji es-CON-ji es-CON-ji"
+   }
+  },
+  {
+   "id": "playsball",
+   "group": "play",
+   "en": "plays ball",
+   "t": "joga bola",
+   "say": "ZHO-ga BO-la",
+   "icon": null,
+   "inf": {
+    "en": "play ball",
+    "t": "jogar bola",
+    "say": "zho-GAR BO-la"
+   }
+  },
+  {
+   "id": "jumppuddles",
+   "group": "play",
+   "en": "jumps in puddles",
+   "t": "pula nas poças",
+   "say": "PU-la nas PO-sas",
+   "icon": "wx:rain",
+   "inf": {
+    "en": "jump in puddles",
+    "t": "pular nas poças",
+    "say": "pu-LAR nas PO-sas"
+   }
+  },
+  {
+   "id": "ridesbike",
+   "group": "play",
+   "en": "rides a bike",
+   "t": "anda de bicicleta",
+   "say": "AN-da ji bi-si-CLE-ta",
+   "icon": null,
+   "inf": {
+    "en": "ride a bike",
+    "t": "andar de bicicleta",
+    "say": "an-DAR ji bi-si-CLE-ta"
+   }
+  },
+  {
+   "id": "flieskite",
+   "group": "play",
+   "en": "flies a kite",
+   "t": "solta pipa",
+   "say": "SOL-ta PI-pa",
+   "icon": "wx:wind",
+   "inf": {
+    "en": "fly a kite",
+    "t": "soltar pipa",
+    "say": "sol-TAR PI-pa"
+   }
+  },
+  {
+   "id": "snowman",
+   "group": "play",
+   "en": "builds a snowman",
+   "t": "faz um boneco de neve",
+   "say": "FAS un bo-NE-cu ji NE-vi",
+   "icon": "wx:snow",
+   "inf": {
+    "en": "build a snowman",
+    "t": "fazer um boneco de neve",
+    "say": "fa-ZER un bo-NE-cu ji NE-vi"
+   }
+  },
+  {
+   "id": "picnic",
+   "group": "play",
+   "en": "has a picnic",
+   "t": "faz um piquenique",
+   "say": "FAS un pi-ke-NI-ki",
+   "icon": null,
+   "inf": {
+    "en": "have a picnic",
+    "t": "fazer um piquenique",
+    "say": "fa-ZER un pi-ke-NI-ki"
+   }
+  },
+  {
+   "id": "stargazes",
+   "group": "play",
+   "en": "looks at the stars",
+   "t": "olha as estrelas",
+   "say": "O-lya as es-TRE-las",
+   "icon": "wx:star",
+   "inf": {
+    "en": "look at the stars",
+    "t": "olhar as estrelas",
+    "say": "o-LYAR as es-TRE-las"
+   }
+  },
+  {
+   "id": "birdwatch",
+   "group": "play",
+   "en": "watches the birds",
+   "t": "observa os pássaros",
+   "say": "ob-SER-va us PA-sa-rus",
+   "icon": "animal:sihek:0",
+   "inf": {
+    "en": "watch the birds",
+    "t": "observar os pássaros",
+    "say": "ob-ser-VAR us PA-sa-rus"
+   }
+  },
+  {
+   "id": "sunscreen",
+   "group": "play",
+   "en": "puts on sunscreen",
+   "t": "passa protetor solar",
+   "say": "PA-sa pro-te-TOR so-LAR",
+   "icon": "wx:sun",
+   "inf": {
+    "en": "put on sunscreen",
+    "t": "passar protetor solar",
+    "say": "pa-SAR pro-te-TOR so-LAR"
+   }
+  },
+  {
+   "id": "restsshade",
+   "group": "play",
+   "en": "rests in the shade",
+   "t": "descansa na sombra",
+   "say": "des-CAN-sa na SOM-bra",
+   "icon": "animal:bat-white:0",
+   "inf": {
+    "en": "rest in the shade",
+    "t": "descansar na sombra",
+    "say": "des-can-SAR na SOM-bra"
+   }
+  },
+  {
+   "id": "sunbathes",
+   "group": "play",
+   "en": "rests in the sun",
+   "t": "descansa no sol",
+   "say": "des-CAN-sa nu SOL",
+   "icon": "animal:snake-sfgarter:3",
+   "inf": {
+    "en": "rest in the sun",
+    "t": "descansar no sol",
+    "say": "des-can-SAR nu SOL"
+   }
+  },
+  {
+   "id": "sings",
+   "group": "play",
+   "en": "sings",
+   "t": "canta",
+   "say": "CAN-ta",
+   "icon": "animal:glass-manduriacu:4",
+   "inf": {
+    "en": "sing",
+    "t": "cantar",
+    "say": "can-TAR"
+   }
+  },
+  {
+   "id": "waves",
+   "group": "play",
+   "en": "waves",
+   "t": "acena",
+   "say": "a-SE-na",
+   "icon": "animal:golden:4",
+   "inf": {
+    "en": "wave",
+    "t": "acenar",
+    "say": "a-se-NAR"
+   }
+  },
+  {
+   "id": "rolls",
+   "group": "play",
+   "en": "rolls",
+   "t": "rola",
+   "say": "HO-la",
+   "icon": "animal:panda-qinling:4",
+   "inf": {
+    "en": "roll",
+    "t": "rolar",
+    "say": "ho-LAR"
+   }
+  },
+  {
+   "id": "digs",
+   "group": "play",
+   "en": "digs",
+   "t": "cava",
+   "say": "CA-va",
+   "icon": "animal:sihek:4",
+   "inf": {
+    "en": "dig",
+    "t": "cavar",
+    "say": "ca-VAR"
+   }
+  },
+  {
+   "id": "hides",
+   "group": "play",
+   "en": "hides",
+   "t": "se esconde",
+   "say": "si es-CON-ji",
+   "icon": "animal:snake-racer:4",
+   "inf": {
+    "en": "hide",
+    "t": "se esconder",
+    "say": "si es-con-DER"
+   }
+  },
+  {
+   "id": "hugs",
+   "group": "play",
+   "en": "hugs",
+   "t": "abraça",
+   "say": "a-BRA-sa",
+   "icon": "animal:koala-nsw:5",
+   "inf": {
+    "en": "hug",
+    "t": "abraçar",
+    "say": "a-bra-SAR"
+   }
+  },
+  {
+   "id": "listens",
+   "group": "play",
+   "en": "listens",
+   "t": "escuta",
+   "say": "es-CU-ta",
+   "icon": "animal:koala-vic:0",
+   "inf": {
+    "en": "listen",
+    "t": "escutar",
+    "say": "es-cu-TAR"
+   }
+  },
+  {
+   "id": "zero",
+   "group": "bignumbers",
+   "en": "zero",
+   "t": "zero",
+   "say": "ZE-ru",
+   "icon": null
+  },
+  {
+   "id": "eleven",
+   "group": "bignumbers",
+   "en": "eleven",
+   "t": "onze",
+   "say": "ON-zi",
+   "icon": null
+  },
+  {
+   "id": "twelve",
+   "group": "bignumbers",
+   "en": "twelve",
+   "t": "doze",
+   "say": "DO-zi",
+   "icon": null
+  },
+  {
+   "id": "thirteen",
+   "group": "bignumbers",
+   "en": "thirteen",
+   "t": "treze",
+   "say": "TRE-zi",
+   "icon": null
+  },
+  {
+   "id": "fourteen",
+   "group": "bignumbers",
+   "en": "fourteen",
+   "t": "catorze",
+   "say": "ca-TOR-zi",
+   "icon": null
+  },
+  {
+   "id": "fifteen",
+   "group": "bignumbers",
+   "en": "fifteen",
+   "t": "quinze",
+   "say": "KIN-zi",
+   "icon": null
+  },
+  {
+   "id": "sixteen",
+   "group": "bignumbers",
+   "en": "sixteen",
+   "t": "dezesseis",
+   "say": "de-ze-SEIS",
+   "icon": null
+  },
+  {
+   "id": "seventeen",
+   "group": "bignumbers",
+   "en": "seventeen",
+   "t": "dezessete",
+   "say": "de-ze-SE-chi",
+   "icon": null
+  },
+  {
+   "id": "eighteen",
+   "group": "bignumbers",
+   "en": "eighteen",
+   "t": "dezoito",
+   "say": "de-ZOI-tu",
+   "icon": null
+  },
+  {
+   "id": "nineteen",
+   "group": "bignumbers",
+   "en": "nineteen",
+   "t": "dezenove",
+   "say": "de-ze-NO-vi",
+   "icon": null
+  },
+  {
+   "id": "twenty",
+   "group": "bignumbers",
+   "en": "twenty",
+   "t": "vinte",
+   "say": "VIN-chi",
+   "icon": null
+  },
+  {
+   "id": "thirty",
+   "group": "bignumbers",
+   "en": "thirty",
+   "t": "trinta",
+   "say": "TRIN-ta",
+   "icon": null
+  },
+  {
+   "id": "forty",
+   "group": "bignumbers",
+   "en": "forty",
+   "t": "quarenta",
+   "say": "kua-REN-ta",
+   "icon": null
+  },
+  {
+   "id": "fifty",
+   "group": "bignumbers",
+   "en": "fifty",
+   "t": "cinquenta",
+   "say": "sin-KUEN-ta",
+   "icon": null
+  },
+  {
+   "id": "sixty",
+   "group": "bignumbers",
+   "en": "sixty",
+   "t": "sessenta",
+   "say": "se-SEN-ta",
+   "icon": null
+  },
+  {
+   "id": "seventy",
+   "group": "bignumbers",
+   "en": "seventy",
+   "t": "setenta",
+   "say": "se-TEN-ta",
+   "icon": null
+  },
+  {
+   "id": "eighty",
+   "group": "bignumbers",
+   "en": "eighty",
+   "t": "oitenta",
+   "say": "oi-TEN-ta",
+   "icon": null
+  },
+  {
+   "id": "ninety",
+   "group": "bignumbers",
+   "en": "ninety",
+   "t": "noventa",
+   "say": "no-VEN-ta",
+   "icon": null
+  },
+  {
+   "id": "hundred",
+   "group": "bignumbers",
+   "en": "one hundred",
+   "t": "cem",
+   "say": "SEIN",
+   "icon": null
+  },
+  {
+   "id": "who",
+   "group": "little",
+   "en": "who?",
+   "t": "quem?",
+   "say": "KEIN",
+   "icon": null
+  },
+  {
+   "id": "what",
+   "group": "little",
+   "en": "what?",
+   "t": "o quê?",
+   "say": "u KE",
+   "icon": null
+  },
+  {
+   "id": "where",
+   "group": "little",
+   "en": "where?",
+   "t": "onde?",
+   "say": "ON-ji",
+   "icon": null
+  },
+  {
+   "id": "when",
+   "group": "little",
+   "en": "when?",
+   "t": "quando?",
+   "say": "KUAN-du",
+   "icon": null
+  },
+  {
+   "id": "howmany",
+   "group": "little",
+   "en": "how many?",
+   "t": "quantos?",
+   "say": "KUAN-tus",
+   "f": {
+    "t": "quantas?",
+    "say": "KUAN-tas"
+   },
+   "icon": null
+  },
+  {
+   "id": "and",
+   "group": "little",
+   "en": "and",
+   "t": "e",
+   "say": "I",
+   "icon": null
+  },
+  {
+   "id": "with",
+   "group": "little",
+   "en": "with",
+   "t": "com",
+   "say": "CON",
+   "icon": "animal:koala-joey:0"
+  },
+  {
+   "id": "in",
+   "group": "little",
+   "en": "in",
+   "t": "em",
+   "say": "EIN",
+   "icon": "animal:bat-painted:0"
+  },
+  {
+   "id": "on",
+   "group": "little",
+   "en": "on",
+   "t": "em cima de",
+   "say": "ein SI-ma ji",
+   "icon": "animal:golden:0"
+  },
+  {
+   "id": "under",
+   "group": "little",
+   "en": "under",
+   "t": "embaixo de",
+   "say": "em-BAI-shu ji",
+   "icon": "animal:bat-white:5"
+  },
+  {
+   "id": "up",
+   "group": "little",
+   "en": "up",
+   "t": "para cima",
+   "say": "pa-ra SI-ma",
+   "icon": "animal:koala-qld:1"
+  },
+  {
+   "id": "down",
+   "group": "little",
+   "en": "down",
+   "t": "para baixo",
+   "say": "pa-ra BAI-shu",
+   "icon": "animal:panda-red:4"
+  },
+  {
+   "id": "upsidedown",
+   "group": "little",
+   "en": "upside down",
+   "t": "de cabeça para baixo",
+   "say": "ji ca-BE-sa pa-ra BAI-shu",
+   "icon": "animal:bat-spectacled:0"
+  },
+  {
+   "id": "here",
+   "group": "little",
+   "en": "here",
+   "t": "aqui",
+   "say": "a-KI",
+   "icon": null
+  },
+  {
+   "id": "there",
+   "group": "little",
+   "en": "there",
+   "t": "ali",
+   "say": "a-LI",
+   "icon": null
+  },
+  {
+   "id": "very",
+   "group": "little",
+   "en": "very",
+   "t": "muito",
+   "say": "MUIN-tu",
+   "icon": null
+  },
+  {
+   "id": "alot",
+   "group": "little",
+   "en": "a lot",
+   "t": "bastante",
+   "say": "bas-TAN-chi",
+   "icon": "animal:bat-white:4"
+  },
+  {
+   "id": "alittle",
+   "group": "little",
+   "en": "a little",
+   "t": "um pouco",
+   "say": "un POU-cu",
+   "icon": null
+  },
+  {
+   "id": "i",
+   "group": "little",
+   "en": "I",
+   "t": "eu",
+   "say": "EU",
+   "icon": null
+  },
+  {
+   "id": "you",
+   "group": "little",
+   "en": "you",
+   "t": "você",
+   "say": "vo-SE",
+   "icon": null
+  },
+  {
+   "id": "too",
+   "group": "little",
+   "en": "too",
+   "t": "também",
+   "say": "tam-BEIN",
+   "icon": null
+  },
+  {
+   "id": "look",
+   "group": "little",
+   "en": "look!",
+   "t": "olha!",
+   "say": "O-lya",
+   "icon": "animal:lemurleaf:0"
+  },
+  {
+   "id": "protects",
+   "group": "caring",
+   "en": "protects",
+   "t": "protege",
+   "say": "pro-TE-zhi",
+   "icon": "animal:glass-mashpi:4",
+   "inf": {
+    "en": "protect",
+    "t": "proteger",
+    "say": "pro-te-ZHER"
+   }
+  },
+  {
+   "id": "plantsatree",
+   "group": "caring",
+   "en": "plants a tree",
+   "t": "planta uma árvore",
+   "say": "PLAN-ta U-ma AR-vo-ri",
+   "icon": "land:atlantic",
+   "inf": {
+    "en": "plant a tree",
+    "t": "plantar uma árvore",
+    "say": "plan-TAR U-ma AR-vo-ri"
+   }
+  },
+  {
+   "id": "cleans",
+   "group": "caring",
+   "en": "cleans up",
+   "t": "limpa",
+   "say": "LIM-pa",
+   "icon": null,
+   "inf": {
+    "en": "clean up",
+    "t": "limpar",
+    "say": "lim-PAR"
+   }
+  },
+  {
+   "id": "helps",
+   "group": "caring",
+   "en": "helps",
+   "t": "ajuda",
+   "say": "a-ZHU-da",
+   "icon": "animal:golfodulcean:4",
+   "inf": {
+    "en": "help",
+    "t": "ajudar",
+    "say": "a-zhu-DAR"
+   }
+  },
+  {
+   "id": "grows",
+   "group": "caring",
+   "en": "grows",
+   "t": "cresce",
+   "say": "CRE-si",
+   "icon": null,
+   "inf": {
+    "en": "grow",
+    "t": "crescer",
+    "say": "cre-SER"
+   }
+  },
+  {
+   "id": "needs",
+   "group": "caring",
+   "en": "needs",
+   "t": "precisa",
+   "say": "pre-SI-za",
+   "icon": null
+  },
+  {
+   "id": "safe",
+   "group": "caring",
+   "en": "is safe",
+   "t": "está seguro",
+   "say": "es-TA se-GU-ru",
+   "f": {
+    "t": "está segura",
+    "say": "es-TA se-GU-ra"
+   },
+   "icon": "animal:bat-white:4"
+  },
+  {
+   "id": "clean",
+   "group": "caring",
+   "en": "is clean",
+   "t": "está limpo",
+   "say": "es-TA LIM-pu",
+   "f": {
+    "t": "está limpa",
+    "say": "es-TA LIM-pa"
+   },
+   "icon": "land:sfpeninsula"
+  },
+  {
+   "id": "rare",
+   "group": "caring",
+   "en": "is rare",
+   "t": "é raro",
+   "say": "E HA-ru",
+   "f": {
+    "t": "é rara",
+    "say": "E HA-ra"
+   },
+   "icon": "animal:capy-guineapig:0"
+  },
+  {
+   "id": "quiet",
+   "group": "caring",
+   "en": "is quiet",
+   "t": "está quieto",
+   "say": "es-TA ki-E-tu",
+   "f": {
+    "t": "está quieta",
+    "say": "es-TA ki-E-ta"
+   },
+   "icon": "animal:sihek:5"
+  },
+  {
+   "id": "home",
+   "group": "caring",
+   "en": "the home",
+   "t": "o lar",
+   "say": "u LAR",
+   "icon": "animal:capy-guineapig:5",
+   "loc": {
+    "en": "at home",
+    "t": "em casa",
+    "say": "ein CA-za"
+   }
+  },
+  {
+   "id": "nature",
+   "group": "caring",
+   "en": "nature",
+   "t": "a natureza",
+   "say": "a na-tu-RE-za",
+   "icon": "land:caribbean"
+  },
+  {
+   "id": "earth",
+   "group": "caring",
+   "en": "the Earth",
+   "t": "a Terra",
+   "say": "a TE-ha",
+   "icon": null
+  },
+  {
+   "id": "reserve",
+   "group": "caring",
+   "en": "the nature reserve",
+   "t": "a reserva natural",
+   "say": "a he-ZER-va na-tu-RAL",
+   "icon": "land:choco",
+   "loc": {
+    "en": "in the nature reserve",
+    "t": "na reserva natural",
+    "say": "na he-ZER-va na-tu-RAL"
+   }
+  },
+  {
+   "id": "people",
+   "group": "caring",
+   "en": "people",
+   "t": "as pessoas",
+   "say": "as pe-SO-as",
+   "icon": null
+  },
+  {
+   "id": "rubbish",
+   "group": "caring",
+   "en": "the rubbish",
+   "t": "o lixo",
+   "say": "u LI-shu",
+   "icon": null
+  },
+  {
+   "id": "seed",
+   "group": "caring",
+   "en": "the seed",
+   "t": "a semente",
+   "say": "a se-MEN-chi",
+   "icon": null
+  }
+ ],
+ "moreForms": {
+  "walks": {
+   "inf": {
+    "en": "walk",
+    "t": "andar",
+    "say": "an-DAR"
+   }
+  },
+  "hops": {
+   "inf": {
+    "en": "hop",
+    "t": "pular",
+    "say": "pu-LAR"
+   }
+  },
+  "eats": {
+   "inf": {
+    "en": "eat",
+    "t": "comer",
+    "say": "co-MER"
+   }
+  },
+  "sleeps": {
+   "inf": {
+    "en": "sleep",
+    "t": "dormir",
+    "say": "dor-MIR"
+   }
+  },
+  "flies": {
+   "inf": {
+    "en": "fly",
+    "t": "voar",
+    "say": "vo-AR"
+   }
+  },
+  "hangs": {
+   "inf": {
+    "en": "hang",
+    "t": "se pendurar",
+    "say": "si pen-du-RAR"
+   }
+  },
+  "swims": {
+   "inf": {
+    "en": "swim",
+    "t": "nadar",
+    "say": "na-DAR"
+   }
+  },
+  "climbs": {
+   "inf": {
+    "en": "climb",
+    "t": "subir",
+    "say": "su-BIR"
+   }
+  },
+  "runs": {
+   "inf": {
+    "en": "run",
+    "t": "correr",
+    "say": "co-HER"
+   }
+  },
+  "slithers": {
+   "inf": {
+    "en": "slither",
+    "t": "rastejar",
+    "say": "has-te-ZHAR"
+   }
+  },
+  "tree": {
+   "loc": {
+    "en": "in the tree",
+    "t": "na árvore",
+    "say": "na AR-vo-ri"
+   }
+  },
+  "leaf": {
+   "loc": {
+    "en": "on the leaf",
+    "t": "na folha",
+    "say": "na FO-lya"
+   }
+  },
+  "forest": {
+   "loc": {
+    "en": "in the forest",
+    "t": "na floresta",
+    "say": "na flo-RES-ta"
+   }
+  },
+  "mountain": {
+   "loc": {
+    "en": "in the mountains",
+    "t": "nas montanhas",
+    "say": "nas mon-TA-nyas"
+   }
+  },
+  "river": {
+   "loc": {
+    "en": "by the river",
+    "t": "perto do rio",
+    "say": "PER-tu du HI-u"
+   }
+  },
+  "sea": {
+   "loc": {
+    "en": "in the sea",
+    "t": "no mar",
+    "say": "nu MAR"
+   }
+  },
+  "island": {
+   "loc": {
+    "en": "on the island",
+    "t": "na ilha",
+    "say": "na I-lya"
+   }
+  },
+  "rock": {
+   "loc": {
+    "en": "on the rock",
+    "t": "na pedra",
+    "say": "na PE-dra"
+   }
+  },
+  "sky": {
+   "loc": {
+    "en": "in the sky",
+    "t": "no céu",
+    "say": "nu SEU"
+   }
+  },
+  "red": {
+   "f": {
+    "t": "vermelha",
+    "say": "ver-ME-lya"
+   }
+  },
+  "yellow": {
+   "f": {
+    "t": "amarela",
+    "say": "a-ma-RE-la"
+   }
+  },
+  "purple": {
+   "f": {
+    "t": "roxa",
+    "say": "HO-sha"
+   }
+  },
+  "black": {
+   "f": {
+    "t": "preta",
+    "say": "PRE-ta"
+   }
+  },
+  "white": {
+   "f": {
+    "t": "branca",
+    "say": "BRAN-ca"
+   }
+  },
+  "gold": {
+   "f": {
+    "t": "dourada",
+    "say": "dou-RA-da"
+   }
+  },
+  "thanks": {
+   "f": {
+    "t": "obrigada",
+    "say": "o-bri-GA-da"
+   }
+  },
+  "one": {
+   "f": {
+    "t": "uma",
+    "say": "U-ma"
+   }
+  },
+  "two": {
+   "f": {
+    "t": "duas",
+    "say": "DU-as"
+   }
+  }
+ },
+ "animalForms": {
+  "glass-manduriacu": {
+   "en": "the Manduriacu glass frog",
+   "g": "f"
+  },
+  "glass-balionotus": {
+   "en": "the Mindo glass frog",
+   "g": "f"
+  },
+  "glass-nouns": {
+   "en": "the Nouns' glass frog",
+   "g": "f"
+  },
+  "glass-mashpi": {
+   "en": "the Mashpi glass frog",
+   "g": "f"
+  },
+  "sloth-pygmy": {
+   "en": "the pygmy sloth",
+   "g": "f"
+  },
+  "sloth-maned": {
+   "en": "the northern maned sloth",
+   "g": "f"
+  },
+  "sloth-southern-maned": {
+   "en": "the southern maned sloth",
+   "g": "f"
+  },
+  "koala-nsw": {
+   "en": "the New South Wales koala",
+   "g": "m"
+  },
+  "koala-qld": {
+   "en": "the Queensland koala",
+   "g": "m"
+  },
+  "koala-vic": {
+   "en": "the Victorian koala",
+   "g": "m"
+  },
+  "koala-joey": {
+   "en": "the koala mother with her joey",
+   "g": "f"
+  },
+  "panda-giant": {
+   "en": "the giant panda",
+   "g": "m"
+  },
+  "panda-qinling": {
+   "en": "the Qinling panda",
+   "g": "m"
+  },
+  "panda-red": {
+   "en": "the Himalayan red panda",
+   "g": "m"
+  },
+  "panda-chinese-red": {
+   "en": "the Chinese red panda",
+   "g": "m"
+  },
+  "capy-mara": {
+   "en": "the Patagonian mara",
+   "g": "f"
+  },
+  "capy-guineapig": {
+   "en": "Santa Catarina's guinea pig",
+   "g": "m"
+  },
+  "bat-white": {
+   "en": "the Honduran white bat",
+   "g": "m"
+  },
+  "bat-flyingfox": {
+   "en": "the grey-headed flying fox",
+   "g": "f"
+  },
+  "bat-painted": {
+   "en": "the painted bat",
+   "g": "m"
+  },
+  "bat-spectacled": {
+   "en": "the spectacled flying fox",
+   "g": "f"
+  },
+  "snake-kingcobra": {
+   "en": "the king cobra",
+   "g": "f"
+  },
+  "snake-racer": {
+   "en": "the Antiguan racer snake",
+   "g": "f"
+  },
+  "snake-roundisland": {
+   "en": "the Round Island boa",
+   "g": "f"
+  },
+  "snake-sfgarter": {
+   "en": "the San Francisco garter snake",
+   "g": "f"
+  },
+  "golden": {
+   "en": "the Panamanian golden frog",
+   "g": "f"
+  },
+  "harlequin": {
+   "en": "the variable harlequin frog",
+   "g": "m"
+  },
+  "lemurleaf": {
+   "en": "the lemur leaf frog",
+   "g": "f"
+  },
+  "bluesided": {
+   "en": "the blue-sided leaf frog",
+   "g": "f"
+  },
+  "golfodulcean": {
+   "en": "the Golfo Dulce poison frog",
+   "g": "f"
+  },
+  "sihek": {
+   "en": "the Guam kingfisher",
+   "g": "m"
+  },
+  "alala": {
+   "en": "the Hawaiian crow",
+   "g": "m"
+  }
+ },
+ "phrases": [
+  {
+   "id": "whois",
+   "en": "Who is it? {animal}.",
+   "t": "Quem é? {animal}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "None: the name stands alone in its card form."
+  },
+  {
+   "id": "isee",
+   "en": "I see {animal}.",
+   "t": "Eu vejo {animal}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "Object case. ru: animate accusative, so use animalForms.obj ('лягушку', 'ленивца'). he: bake 'את' into the pattern (names are definite). es: write it without the personal 'a' ('Veo la rana'), which is correct for wild animals and avoids a + el = al. pt: 'Vejo {animal}'."
+  },
+  {
+   "id": "and",
+   "en": "{animal} and {animal2}.",
+   "t": "{animal} e {animal2}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "animal2": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "he: the 'ו' joins the next word with no space ('{animal} ו{animal2}'). it: use 'e' (names begin with an article, so no 'ed'). es: names begin with el/la, so always 'y'."
+  },
+  {
+   "id": "whatis",
+   "en": "What is it? {thing}.",
+   "t": "O que é isso? {thing}.",
+   "slots": {
+    "thing": {
+     "groups": [
+      "weather",
+      "nature",
+      "body",
+      "sky",
+      "homes",
+      "kinds",
+      "body2",
+      "places"
+     ],
+     "form": "t",
+     "only": "nouns"
+    }
+   },
+   "fill": "any",
+   "trap": "The answer is the bare card (noun with 'the'), so no indefinite article and no agreement. Do not use the 'it is ...' clause words here.",
+   "not": [
+    "outside",
+    "issunny",
+    "iscloudy",
+    "israining",
+    "issnowing",
+    "iswindy",
+    "isfoggy",
+    "isstormy",
+    "ishot",
+    "iscold",
+    "iswarm",
+    "iscool"
+   ]
+  },
+  {
+   "id": "iseething",
+   "en": "I see {thing}.",
+   "t": "Eu vejo {thing}.",
+   "slots": {
+    "thing": {
+     "groups": [
+      "weather",
+      "nature",
+      "sky",
+      "homes",
+      "kinds"
+     ],
+     "form": "obj",
+     "only": "nouns"
+    }
+   },
+   "fill": "any",
+   "trap": "Object case. ru: accusative in 'obj' where it differs ('луну', 'радугу', 'звезду'). he: 'את' in the pattern. Others: the card form works.",
+   "not": [
+    "thunder",
+    "air",
+    "weather",
+    "heat",
+    "coldness",
+    "wind",
+    "issunny",
+    "iscloudy",
+    "israining",
+    "issnowing",
+    "iswindy",
+    "isfoggy",
+    "isstormy",
+    "ishot",
+    "iscold",
+    "iswarm",
+    "iscool"
+   ]
+  },
+  {
+   "id": "todayweather",
+   "en": "Today {weather}.",
+   "t": "Hoje {weather}.",
+   "slots": {
+    "weather": {
+     "ids": [
+      "issunny",
+      "iscloudy",
+      "israining",
+      "issnowing",
+      "iswindy",
+      "isfoggy",
+      "isstormy",
+      "ishot",
+      "iscold",
+      "iswarm",
+      "iscool"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "live",
+   "trap": "The slot is a whole clause, so each language keeps its own verb (es 'Hoy hace sol' / 'Hoy está nublado'; fr 'Aujourd'hui il pleut'; ru 'Сегодня солнечно'; he 'היום שמשי'). Just put the word for 'today' in front."
+  },
+  {
+   "id": "iwear",
+   "en": "I am wearing {clothes}.",
+   "t": "Eu estou usando {clothes}.",
+   "slots": {
+    "clothes": {
+     "groups": [
+      "clothes"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "Clothes already carry 'a / some'. ru: either 'На мне {clothes}' (nominative, nothing to change) or 'Я ношу {clothes}' with 'obj' for 'шапку', 'куртку'. he: the verb agrees with the speaker, so give 't' ('אני לובש') and 'f' ('אני לובשת')."
+  },
+  {
+   "id": "whenwear",
+   "en": "When {weather}, I wear {clothes}.",
+   "t": "Quando {weather}, eu uso {clothes}.",
+   "slots": {
+    "weather": {
+     "ids": [
+      "ishot",
+      "iscold",
+      "israining",
+      "issnowing",
+      "iswindy",
+      "issunny"
+     ],
+     "form": "t"
+    },
+    "clothes": {
+     "groups": [
+      "clothes"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "Clause plus clause. he: 'כש' joins the clause with no space, speaker gender as in 'iwear'. es: indicative ('Cuando hace frío, llevo ...'). The app should pair sensible items (cold with scarf, coat, gloves, woolly hat, boots; rain with raincoat, boots, leaf umbrella; sun and heat with sun hat)."
+  },
+  {
+   "id": "whatcolour",
+   "en": "What colour is it? {colour}.",
+   "t": "Qual é a cor? {colour}.",
+   "slots": {
+    "colour": {
+     "groups": [
+      "colours"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "The answer is the bare colour name (masculine citation form), so no agreement."
+  },
+  {
+   "id": "howmany",
+   "en": "How many? {number}.",
+   "t": "Quantos? {number}.",
+   "slots": {
+    "number": {
+     "groups": [
+      "numbers",
+      "bignumbers"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "Never put a noun after the number (ru and he change the noun, es/fr/it/pt change 'how many' by gender). The picture shows what is being counted."
+  },
+  {
+   "id": "iscolour",
+   "en": "{animal} is {colour}.",
+   "t": "{animal} é {colour}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "colour": {
+     "groups": [
+      "colours"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "facts",
+   "trap": "Colour agrees with the animal's noun: use the colour's 'f' when animalForms.g is 'f' (es 'La rana es amarilla'; ru 'жёлтая'; he 'צהובה'; fr 'est blanche'). es: 'es', not 'está'. Only fill from facts.colours."
+  },
+  {
+   "id": "lookbody",
+   "en": "Look! {body}.",
+   "t": "Olha! {body}.",
+   "slots": {
+    "body": {
+     "groups": [
+      "body",
+      "body2"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "Use a pointing word, not the verb 'to be', so singular and plural both work: fr 'Regarde ! {body}.' or 'Voici {body}', it 'Ecco {body}', ru 'Смотри! {body}.' or 'Вот {body}', he 'הנה {body}', es '¡Mira! {body}.', pt 'Olha! {body}.', bzj 'Luk! {body}.'"
+  },
+  {
+   "id": "ican",
+   "en": "I can {activity}.",
+   "t": "Eu consigo {activity}.",
+   "slots": {
+    "activity": {
+     "groups": [
+      "actions",
+      "play",
+      "caring"
+     ],
+     "form": "inf"
+    }
+   },
+   "fill": "any",
+   "trap": "Takes the dictionary form ('inf'). he: 'אני יכול' / 'אני יכולה' in 't' / 'f'. ru: 'Я умею {inf}'. bzj: 'Ah kyan {verb}'.",
+   "not": [
+    "protects",
+    "hangs",
+    "hides"
+   ]
+  },
+  {
+   "id": "lets",
+   "en": "Let's {activity}!",
+   "t": "Vamos {activity}!",
+   "slots": {
+    "activity": {
+     "groups": [
+      "actions",
+      "play",
+      "caring"
+     ],
+     "form": "inf"
+    }
+   },
+   "fill": "any",
+   "trap": "Build it so it takes the dictionary form: es '¡Vamos a {inf}!', pt 'Vamos {inf}!', fr 'On va {inf} !', it 'Andiamo a {inf}!', ru 'Давай {inf}!', he 'בואו {inf}!' (the infinitive already begins with ל), bzj 'Mek wi {verb}!'. Do not use a we-form of each verb.",
+   "not": [
+    "protects",
+    "hangs",
+    "hides"
+   ]
+  },
+  {
+   "id": "animalcan",
+   "en": "{animal} can {activity}.",
+   "t": "{animal} consegue {activity}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "activity": {
+     "groups": [
+      "actions",
+      "play"
+     ],
+     "form": "inf"
+    }
+   },
+   "fill": "facts",
+   "trap": "Dictionary form after 'can'. he: 'יכול' / 'יכולה' by the animal's gender ('t' / 'f' of the pattern). ru: 'умеет' for all. Only fill from facts.does."
+  },
+  {
+   "id": "isquality",
+   "en": "{animal} {quality}.",
+   "t": "{animal} {quality}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "quality": {
+     "groups": [
+      "sizes"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "facts",
+   "trap": "The quality already holds its own 'is' (es ser or estar chosen per word). Use the quality's 'f' when animalForms.g is 'f'. Only fill from facts.is."
+  },
+  {
+   "id": "livesin",
+   "en": "{animal} lives {home}.",
+   "t": "{animal} mora {home}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "home": {
+     "groups": [
+      "homes",
+      "nature",
+      "caring"
+     ],
+     "form": "loc"
+    }
+   },
+   "fill": "facts",
+   "trap": "The home comes as a finished where-chunk ('loc'), so no preposition, contraction or case inside the pattern. he: 'גר' / 'גרה' in 't' / 'f'. Only fill from facts.home."
+  },
+  {
+   "id": "whereis",
+   "en": "Where is {animal}?",
+   "t": "Onde está {animal}?",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "None in es, pt, it, fr, bzj. ru and he have no 'is': 'Где {animal}?', 'איפה {animal}?'."
+  },
+  {
+   "id": "isat",
+   "en": "{animal} is {home}.",
+   "t": "{animal} está {home}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "home": {
+     "groups": [
+      "homes",
+      "nature",
+      "caring"
+     ],
+     "form": "loc"
+    }
+   },
+   "fill": "facts",
+   "trap": "es and pt: 'está'. ru and he: no verb at all ('{animal} на дереве'). Only fill from facts.home."
+  },
+  {
+   "id": "eatsfood",
+   "en": "{animal} eats {food}.",
+   "t": "{animal} come {food}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "food": {
+     "groups": [
+      "food"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "facts",
+   "trap": "Food is stored as it follows 'eats' (fr partitive 'du bambou', ru accusative), so nothing changes here. he: 'אוכל' / 'אוכלת' in 't' / 'f'. Only fill from facts.eats.",
+   "not": [
+    "drinks",
+    "water"
+   ]
+  },
+  {
+   "id": "drinks",
+   "en": "{animal} drinks {food}.",
+   "t": "{animal} bebe {food}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "food": {
+     "ids": [
+      "nectar",
+      "water"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "facts",
+   "trap": "Same as 'eatsfood'. he: 'שותה' is the same for both genders. Only fill from facts.drinks."
+  },
+  {
+   "id": "doesat",
+   "en": "{animal} {action} {home}.",
+   "t": "{animal} {action} {home}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "action": {
+     "groups": [
+      "actions",
+      "play"
+     ],
+     "form": "t"
+    },
+    "home": {
+     "groups": [
+      "homes",
+      "nature",
+      "caring"
+     ],
+     "form": "loc"
+    }
+   },
+   "fill": "facts",
+   "trap": "he/she/it verb plus where-chunk. he: the verb's 'f' for feminine animals. Check plus-file 'noAction' as for the level 1 'does' phrase. Only pair a verb and a home that are both in facts for that animal."
+  },
+  {
+   "id": "feels",
+   "en": "{animal} {feeling}.",
+   "t": "{animal} {feeling}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "feeling": {
+     "groups": [
+      "feelings"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "authored",
+   "trap": "The feeling holds its own verb (es 'está feliz' but 'tiene hambre'). Feminine form by animalForms.g. ru: choose predicates with a nominative subject ('мёрзнет' for 'is cold'); if only a dative construction is natural ('лягушке жарко'), mark that word's 't' form \"skip\": true. Use only in authored lines: the app must not claim to know how an animal feels."
+  },
+  {
+   "id": "ifeel",
+   "en": "Today {feeling}.",
+   "t": "Hoje {feeling}.",
+   "slots": {
+    "feeling": {
+     "groups": [
+      "feelings"
+     ],
+     "form": "me"
+    }
+   },
+   "fill": "any",
+   "trap": "The slot is the whole first-person clause ('me'), so es can say 'Hoy estoy feliz' and 'Hoy tengo sed', ru 'Сегодня мне холодно'. Speaker gender: masculine in 'me.t', feminine in 'me.f'; the app shows both or lets the child choose."
+  },
+  {
+   "id": "iliketo",
+   "en": "I like to {activity}.",
+   "t": "Eu gosto de {activity}.",
+   "slots": {
+    "activity": {
+     "groups": [
+      "actions",
+      "play",
+      "caring"
+     ],
+     "form": "inf"
+    }
+   },
+   "fill": "any",
+   "trap": "Only ever with a verb in the dictionary form, never a noun (es 'Me gusta {inf}' stays singular; with nouns it would need gusta / gustan). pt: 'Eu gosto de {inf}'. he: 'אוהב' / 'אוהבת' in 't' / 'f'.",
+   "not": [
+    "protects",
+    "hangs",
+    "hides"
+   ]
+  },
+  {
+   "id": "lovefamily",
+   "en": "I love {family}.",
+   "t": "Eu amo {family}.",
+   "slots": {
+    "family": {
+     "ids": [
+      "mum",
+      "dad",
+      "brother",
+      "sister",
+      "grandma",
+      "grandpa",
+      "family",
+      "friend"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "The possessive is inside the word. es: personal 'a' goes in the pattern ('Quiero a {family}'). ru: accusative in 'obj' ('мою маму'). it: 'Voglio bene a {family}' fails for 'la mia famiglia'; use 'Adoro {family}'. he: 'אוהב' / 'אוהבת את {family}'."
+  },
+  {
+   "id": "withme",
+   "en": "{family} is with me.",
+   "t": "{family} está comigo.",
+   "slots": {
+    "family": {
+     "ids": [
+      "mum",
+      "dad",
+      "brother",
+      "sister",
+      "grandma",
+      "grandpa",
+      "family",
+      "friend"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "All slot words are singular, so the verb never changes. ru and he: no verb ('{family} со мной', '{family} איתי'). 'my friend' needs 'f' for a girl friend."
+  },
+  {
+   "id": "letsgo",
+   "en": "Let's go {place}!",
+   "t": "Vamos {place}!",
+   "slots": {
+    "place": {
+     "groups": [
+      "places"
+     ],
+     "form": "to"
+    }
+   },
+   "fill": "any",
+   "trap": "The place comes as a finished 'to' chunk (es 'al parque', fr 'au parc', pt 'ao parque', it 'al parco', ru 'в парк' accusative, he 'לפארק'), so no contraction in the pattern."
+  },
+  {
+   "id": "todayis",
+   "en": "Today is {day}.",
+   "t": "Hoje é {day}.",
+   "slots": {
+    "day": {
+     "ids": [
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "friday",
+      "saturday",
+      "sunday"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "live",
+   "trap": "Bare nominative day name. ru: no verb ('Сегодня понедельник'). he: 'היום יום שני'. fr: 'Aujourd'hui, c'est lundi'."
+  },
+  {
+   "id": "loveseason",
+   "en": "I love {season}.",
+   "t": "Eu adoro {season}.",
+   "slots": {
+    "season": {
+     "ids": [
+      "spring",
+      "summer",
+      "autumn",
+      "winter",
+      "rainyseason",
+      "dryseason"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "Seasons are all singular. es: 'Me encanta {season}' is safe here. pt: avoid 'gosto de' (de + a/o contracts); use 'Adoro {season}'. ru: accusative in 'obj' ('весну', 'зиму'). he: speaker gender in 't' / 'f'."
+  },
+  {
+   "id": "doeswhen",
+   "en": "{animal} {action} {when}.",
+   "t": "{animal} {action} {when}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "action": {
+     "groups": [
+      "actions",
+      "play"
+     ],
+     "form": "t"
+    },
+    "when": {
+     "ids": [
+      "day",
+      "night",
+      "morning",
+      "evening"
+     ],
+     "form": "when"
+    }
+   },
+   "fill": "authored",
+   "trap": "The time is a finished adverb chunk and goes last, so it never needs a capital letter. Only in authored lines: the animal records say when only for the lemur leaf frog and the grey-headed flying fox."
+  },
+  {
+   "id": "needshome",
+   "en": "{animal} needs a safe home.",
+   "t": "{animal} precisa de um lar seguro.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "'a safe home' is fixed text, so its adjective agrees once and for all. he: 'צריך' / 'צריכה' in 't' / 'f'. True of every animal in the app."
+  },
+  {
+   "id": "weprotect",
+   "en": "We protect {nature}.",
+   "t": "Nós protegemos {nature}.",
+   "slots": {
+    "nature": {
+     "ids": [
+      "forest",
+      "river",
+      "sea",
+      "tree",
+      "mountain",
+      "island",
+      "rainforest",
+      "bambooforest",
+      "cloudforest",
+      "mangrove",
+      "pond",
+      "nature",
+      "earth"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "'We' covers boys and girls in es, pt, it, fr, ru; he uses the masculine plural 'שומרים על'. pt: use 'protegemos', not 'cuidamos de' (contraction). ru: accusative in 'obj' ('реку', 'природу')."
+  },
+  {
+   "id": "favourite",
+   "en": "My favourite animal is {animal}.",
+   "t": "Meu animal favorito é {animal}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "'favourite' agrees with the word 'animal', which never changes, so the pattern is fixed (es 'Mi animal favorito es {animal}'; ru 'Моё любимое животное — {animal}'; he 'החיה האהובה עליי היא {animal}')."
+  }
+ ],
+ "facts": {
+  "glass-manduriacu": {
+   "home": [
+    "cloudforest",
+    "stream",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats",
+    "sings"
+   ],
+   "is": [
+    "tiny",
+    "seethrough"
+   ],
+   "colours": []
+  },
+  "glass-balionotus": {
+   "home": [
+    "cloudforest",
+    "stream",
+    "leaf",
+    "waterfall"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "small"
+   ],
+   "colours": []
+  },
+  "glass-nouns": {
+   "home": [
+    "cloudforest",
+    "stream",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "seethrough"
+   ],
+   "colours": [
+    "green",
+    "yellow"
+   ]
+  },
+  "glass-mashpi": {
+   "home": [
+    "cloudforest",
+    "stream",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "tiny",
+    "seethrough"
+   ],
+   "colours": []
+  },
+  "sloth-pygmy": {
+   "home": [
+    "island",
+    "mangrove",
+    "tree"
+   ],
+   "eats": [
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "hangs",
+    "swims",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "slow",
+    "small"
+   ],
+   "colours": []
+  },
+  "sloth-maned": {
+   "home": [
+    "forest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "hangs",
+    "swims",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "slow"
+   ],
+   "colours": []
+  },
+  "sloth-southern-maned": {
+   "home": [
+    "forest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "hangs",
+    "swims",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "slow"
+   ],
+   "colours": []
+  },
+  "koala-nsw": {
+   "home": [
+    "gumtree",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "gumleaves",
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "koala-qld": {
+   "home": [
+    "gumtree",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "gumleaves",
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "koala-vic": {
+   "home": [
+    "gumtree",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "gumleaves",
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "koala-joey": {
+   "home": [
+    "gumtree",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "gumleaves",
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "panda-giant": {
+   "home": [
+    "bambooforest",
+    "mountain"
+   ],
+   "eats": [
+    "bamboo"
+   ],
+   "does": [
+    "walks",
+    "rolls",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": [
+    "black",
+    "white"
+   ]
+  },
+  "panda-qinling": {
+   "home": [
+    "bambooforest",
+    "mountain"
+   ],
+   "eats": [
+    "bamboo"
+   ],
+   "does": [
+    "walks",
+    "rolls",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "panda-red": {
+   "home": [
+    "mountainforest",
+    "mountain",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "bamboo"
+   ],
+   "does": [
+    "walks",
+    "climbs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "panda-chinese-red": {
+   "home": [
+    "mountainforest",
+    "mountain",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "bamboo"
+   ],
+   "does": [
+    "walks",
+    "climbs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "capy-mara": {
+   "home": [
+    "grassland"
+   ],
+   "eats": [
+    "grass"
+   ],
+   "does": [
+    "runs",
+    "eats"
+   ],
+   "is": [
+    "big"
+   ],
+   "colours": []
+  },
+  "capy-guineapig": {
+   "home": [
+    "island"
+   ],
+   "eats": [
+    "grass"
+   ],
+   "does": [
+    "runs",
+    "eats"
+   ],
+   "is": [
+    "rare"
+   ],
+   "colours": []
+  },
+  "bat-white": {
+   "home": [
+    "rainforest",
+    "leaftent"
+   ],
+   "eats": [
+    "fig"
+   ],
+   "does": [
+    "flies",
+    "hangs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "tiny",
+    "fluffy"
+   ],
+   "colours": [
+    "white"
+   ]
+  },
+  "bat-flyingfox": {
+   "home": [
+    "forest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "fruit"
+   ],
+   "does": [
+    "flies",
+    "hangs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "big"
+   ],
+   "colours": [],
+   "drinks": [
+    "nectar"
+   ]
+  },
+  "bat-painted": {
+   "home": [
+    "forest"
+   ],
+   "eats": [
+    "moth"
+   ],
+   "does": [
+    "flies",
+    "hangs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "tiny",
+    "pretty"
+   ],
+   "colours": [
+    "orange",
+    "black"
+   ]
+  },
+  "bat-spectacled": {
+   "home": [
+    "rainforest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "fruit"
+   ],
+   "does": [
+    "flies",
+    "hangs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "big"
+   ],
+   "colours": []
+  },
+  "snake-kingcobra": {
+   "home": [
+    "forest"
+   ],
+   "eats": [],
+   "does": [
+    "slithers",
+    "sleeps"
+   ],
+   "is": [
+    "long"
+   ],
+   "colours": []
+  },
+  "snake-racer": {
+   "home": [
+    "island",
+    "rock"
+   ],
+   "eats": [],
+   "does": [
+    "slithers",
+    "sleeps",
+    "hides"
+   ],
+   "is": [
+    "gentle"
+   ],
+   "colours": []
+  },
+  "snake-roundisland": {
+   "home": [
+    "island",
+    "rock",
+    "palmtree"
+   ],
+   "eats": [],
+   "does": [
+    "slithers",
+    "sleeps",
+    "climbs"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "snake-sfgarter": {
+   "home": [
+    "pond",
+    "rock"
+   ],
+   "eats": [],
+   "does": [
+    "slithers",
+    "sleeps",
+    "swims"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "golden": {
+   "home": [
+    "stream",
+    "rock",
+    "cloudforest"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "walks",
+    "waves",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "small"
+   ],
+   "colours": [
+    "yellow"
+   ]
+  },
+  "harlequin": {
+   "home": [
+    "stream",
+    "rock"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "small",
+    "slow"
+   ],
+   "colours": []
+  },
+  "lemurleaf": {
+   "home": [
+    "rainforest",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "small"
+   ],
+   "colours": []
+  },
+  "bluesided": {
+   "home": [
+    "river",
+    "leaf",
+    "valley"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "golfodulcean": {
+   "home": [
+    "rainforest",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "tiny"
+   ],
+   "colours": [
+    "black"
+   ]
+  },
+  "sihek": {
+   "home": [
+    "island",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "flies",
+    "digs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "alala": {
+   "home": [
+    "forest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "berries"
+   ],
+   "does": [
+    "flies",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "clever"
+   ],
+   "colours": []
+  }
+ },
+ "units": [
+  {
+   "id": "u01-hello",
+   "title": {
+    "en": "Hello",
+    "t": "Olá",
+    "say": "o-LA"
+   },
+   "animal": "golden",
+   "habitat": "panama",
+   "words": [
+    "hi",
+    "bye",
+    "please",
+    "thanks",
+    "welcome",
+    "yes",
+    "no",
+    "goodmorning",
+    "goodnight",
+    "seeyou",
+    "i",
+    "you",
+    "who",
+    "what",
+    "look",
+    "here",
+    "friend",
+    "and"
+   ],
+   "phrases": [
+    "whois",
+    "isee",
+    "and"
+   ],
+   "more": [
+    "there",
+    "too",
+    "well"
+   ]
+  },
+  {
+   "id": "u02-sky",
+   "title": {
+    "en": "Sky and weather",
+    "t": "O céu e o tempo",
+    "say": "u SEU i u TEM-pu"
+   },
+   "animal": "glass-manduriacu",
+   "habitat": "choco",
+   "words": [
+    "sun",
+    "moon",
+    "star",
+    "cloud",
+    "rain",
+    "snow",
+    "wind",
+    "storm",
+    "fog",
+    "rainbow",
+    "sky",
+    "weather",
+    "today",
+    "issunny",
+    "iscloudy",
+    "israining",
+    "iswindy",
+    "isfoggy",
+    "isstormy",
+    "thunder"
+   ],
+   "phrases": [
+    "todayweather",
+    "iseething",
+    "whatis"
+   ],
+   "more": [
+    "lightning",
+    "drizzle",
+    "air",
+    "sunrise",
+    "sunset"
+   ]
+  },
+  {
+   "id": "u03-wear",
+   "title": {
+    "en": "What I wear",
+    "t": "O que eu visto",
+    "say": "u ki EU VIS-tu"
+   },
+   "animal": "panda-red",
+   "habitat": "himalaya",
+   "words": [
+    "sunhat",
+    "leafumbrella",
+    "scarf",
+    "winterhat",
+    "nightcap",
+    "coat",
+    "raincoat",
+    "boots",
+    "gloves",
+    "shoes",
+    "heat",
+    "coldness",
+    "ishot",
+    "iscold",
+    "issnowing",
+    "iswarm",
+    "wet",
+    "dry",
+    "puddle",
+    "shade"
+   ],
+   "phrases": [
+    "wears",
+    "iwear",
+    "whenwear"
+   ],
+   "more": [
+    "iscool",
+    "snowflake",
+    "ice",
+    "thermometer",
+    "jumppuddles",
+    "snowman",
+    "flieskite",
+    "sunscreen",
+    "restsshade"
+   ]
+  },
+  {
+   "id": "u04-colours",
+   "title": {
+    "en": "Colours and numbers",
+    "t": "Cores e números",
+    "say": "CO-ris i NU-me-rus"
+   },
+   "animal": "bluesided",
+   "habitat": "costarica",
+   "words": [
+    "red",
+    "blue",
+    "green",
+    "yellow",
+    "orange",
+    "pink",
+    "purple",
+    "brown",
+    "black",
+    "white",
+    "grey",
+    "gold",
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "howmany"
+   ],
+   "phrases": [
+    "whatcolour",
+    "howmany",
+    "iscolour"
+   ],
+   "more": [
+    "zero",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+    "twenty",
+    "thirty",
+    "forty",
+    "fifty",
+    "sixty",
+    "seventy",
+    "eighty",
+    "ninety",
+    "hundred"
+   ]
+  },
+  {
+   "id": "u05-move",
+   "title": {
+    "en": "Animals move",
+    "t": "Os animais se movem",
+    "say": "us a-ni-MAIS si MO-vein"
+   },
+   "animal": "capy-mara",
+   "habitat": "patagonia",
+   "words": [
+    "walks",
+    "hops",
+    "eats",
+    "sleeps",
+    "flies",
+    "hangs",
+    "swims",
+    "climbs",
+    "runs",
+    "slithers",
+    "slow",
+    "up",
+    "down",
+    "upsidedown",
+    "rolls",
+    "waves",
+    "digs",
+    "hides",
+    "animal",
+    "frog"
+   ],
+   "phrases": [
+    "animalcan",
+    "isquality",
+    "ican"
+   ],
+   "more": [
+    "fast",
+    "big",
+    "small",
+    "tiny",
+    "long",
+    "tall",
+    "seethrough",
+    "sings",
+    "hugs",
+    "listens",
+    "sunbathes",
+    "sloth",
+    "koala",
+    "panda",
+    "redpanda",
+    "bat",
+    "flyingfox",
+    "snake",
+    "bird",
+    "crow",
+    "kingfisher",
+    "mara",
+    "guineapig"
+   ]
+  },
+  {
+   "id": "u06-body",
+   "title": {
+    "en": "My body",
+    "t": "Meu corpo",
+    "say": "meu COR-pu"
+   },
+   "animal": "sihek",
+   "habitat": "palmyra",
+   "words": [
+    "head",
+    "eyes",
+    "ears",
+    "nose",
+    "mouth",
+    "legs",
+    "tail",
+    "wings",
+    "beak",
+    "fur",
+    "paws",
+    "hands",
+    "feet",
+    "tongue",
+    "tummy",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten"
+   ],
+   "phrases": [
+    "lookbody",
+    "lets"
+   ],
+   "more": [
+    "body",
+    "face",
+    "arms",
+    "back",
+    "skin",
+    "feathers",
+    "claws",
+    "scales"
+   ]
+  },
+  {
+   "id": "u07-homes",
+   "title": {
+    "en": "Animal homes",
+    "t": "As casas dos animais",
+    "say": "as CA-zas dus a-ni-MAIS"
+   },
+   "animal": "sloth-pygmy",
+   "habitat": "escudo",
+   "words": [
+    "tree",
+    "leaf",
+    "forest",
+    "mountain",
+    "river",
+    "sea",
+    "island",
+    "rock",
+    "rainforest",
+    "bambooforest",
+    "cloudforest",
+    "gumtree",
+    "mangrove",
+    "grassland",
+    "pond",
+    "stream",
+    "nest",
+    "leaftent",
+    "branch",
+    "where"
+   ],
+   "phrases": [
+    "livesin",
+    "whereis",
+    "isat"
+   ],
+   "more": [
+    "mountainforest",
+    "valley",
+    "waterfall",
+    "palmtree",
+    "ground",
+    "in",
+    "on",
+    "under"
+   ]
+  },
+  {
+   "id": "u08-food",
+   "title": {
+    "en": "Food",
+    "t": "A comida",
+    "say": "a co-MI-da"
+   },
+   "animal": "panda-giant",
+   "habitat": "sichuan",
+   "words": [
+    "bamboo",
+    "leaves",
+    "gumleaves",
+    "fruit",
+    "fig",
+    "berries",
+    "nectar",
+    "insect",
+    "moth",
+    "grass",
+    "water",
+    "food",
+    "drinks",
+    "flower",
+    "alot",
+    "alittle"
+   ],
+   "phrases": [
+    "eatsfood",
+    "drinks",
+    "doesat"
+   ],
+   "more": []
+  },
+  {
+   "id": "u09-feelings",
+   "title": {
+    "en": "Feelings",
+    "t": "Os sentimentos",
+    "say": "us sen-chi-MEN-tus"
+   },
+   "animal": "panda-qinling",
+   "habitat": "qinling",
+   "words": [
+    "happy",
+    "sad",
+    "sleepy",
+    "hungry",
+    "thirsty",
+    "feelhot",
+    "feelcold",
+    "calm",
+    "shy",
+    "playful",
+    "curious",
+    "friendly",
+    "awake",
+    "asleep",
+    "very",
+    "clever",
+    "gentle",
+    "pretty",
+    "fluffy"
+   ],
+   "phrases": [
+    "feels",
+    "ifeel",
+    "iliketo"
+   ],
+   "more": []
+  },
+  {
+   "id": "u10-family",
+   "title": {
+    "en": "Family and play",
+    "t": "Família e brincadeiras",
+    "say": "fa-MI-lia i brin-ca-DEI-ras"
+   },
+   "animal": "koala-joey",
+   "habitat": "eucalypt",
+   "words": [
+    "mum",
+    "dad",
+    "brother",
+    "sister",
+    "grandma",
+    "grandpa",
+    "family",
+    "baby",
+    "mother",
+    "father",
+    "together",
+    "joey",
+    "tadpole",
+    "plays",
+    "hideandseek",
+    "playsball",
+    "picnic",
+    "park",
+    "playground",
+    "house"
+   ],
+   "phrases": [
+    "lovefamily",
+    "withme",
+    "letsgo"
+   ],
+   "more": [
+    "eggs",
+    "with",
+    "beach",
+    "school",
+    "garden",
+    "zoo",
+    "farm",
+    "city",
+    "outside",
+    "ridesbike",
+    "stargazes",
+    "birdwatch"
+   ]
+  },
+  {
+   "id": "u11-time",
+   "title": {
+    "en": "Seasons and days",
+    "t": "As estações e os dias",
+    "say": "as es-ta-SOINS i us JI-as"
+   },
+   "animal": "lemurleaf",
+   "habitat": "caribbean",
+   "words": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter",
+    "rainyseason",
+    "dryseason",
+    "day",
+    "night",
+    "morning",
+    "evening",
+    "tomorrow",
+    "now",
+    "when",
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday"
+   ],
+   "phrases": [
+    "todayis",
+    "doeswhen",
+    "loveseason"
+   ],
+   "more": [
+    "yesterday",
+    "afternoon",
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december"
+   ]
+  },
+  {
+   "id": "u12-caring",
+   "title": {
+    "en": "Caring for nature",
+    "t": "Cuidar da natureza",
+    "say": "cui-DAR da na-tu-RE-za"
+   },
+   "animal": "alala",
+   "habitat": "hawaii",
+   "words": [
+    "protects",
+    "plantsatree",
+    "cleans",
+    "helps",
+    "grows",
+    "needs",
+    "safe",
+    "clean",
+    "rare",
+    "quiet",
+    "home",
+    "nature",
+    "earth",
+    "reserve",
+    "people",
+    "rubbish",
+    "seed"
+   ],
+   "phrases": [
+    "needshome",
+    "weprotect",
+    "favourite"
+   ],
+   "more": []
+  }
+ ],
+ "stories": [
+  {
+   "id": "s01-hello",
+   "unit": "u01-hello",
+   "title": {
+    "en": "Hello, golden frog!",
+    "t": "Olá, rã-dourada!",
+    "say": "o-LA, HAN dou-RA-da"
+   },
+   "pages": [
+    {
+     "en": "Good morning! Who is it?",
+     "t": "Bom dia! Quem é?",
+     "say": "bon JI-a! KEIN E",
+     "picture": "wx:sun",
+     "words": [
+      "goodmorning",
+      "who"
+     ]
+    },
+    {
+     "en": "Look! The Panamanian golden frog.",
+     "t": "Olha! A rã-dourada do Panamá.",
+     "say": "O-lya! a HAN dou-RA-da du pa-na-MA",
+     "picture": "animal:golden",
+     "words": [
+      "look"
+     ]
+    },
+    {
+     "en": "Hello! I see the Panamanian golden frog.",
+     "t": "Olá! Eu vejo a rã-dourada do Panamá.",
+     "say": "o-LA! EU VE-zhu a HAN dou-RA-da du pa-na-MA",
+     "picture": "animal:golden:4",
+     "words": [
+      "hi",
+      "i"
+     ]
+    },
+    {
+     "en": "The variable harlequin frog is here.",
+     "t": "O sapo-arlequim variável está aqui.",
+     "say": "u SA-pu ar-le-KIN va-ri-A-vel es-TA a-KI",
+     "picture": "animal:harlequin",
+     "words": [
+      "here"
+     ]
+    },
+    {
+     "en": "The Panamanian golden frog and the variable harlequin frog.",
+     "t": "A rã-dourada do Panamá e o sapo-arlequim variável.",
+     "say": "a HAN dou-RA-da du pa-na-MA i u SA-pu ar-le-KIN va-ri-A-vel",
+     "picture": "land:panama",
+     "words": [
+      "and"
+     ]
+    },
+    {
+     "en": "Thank you! Goodbye! See you later!",
+     "t": "Obrigado! Tchau! Até logo!",
+     "say": "o-bri-GA-du! CHAU! a-TE LO-gu",
+     "f": {
+      "t": "Obrigada! Tchau! Até logo!",
+      "say": "o-bri-GA-da! CHAU! a-TE LO-gu"
+     },
+     "picture": "animal:golden:4",
+     "words": [
+      "thanks",
+      "bye",
+      "seeyou"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s02-sky",
+   "unit": "u02-sky",
+   "title": {
+    "en": "Rain in the cloud forest",
+    "t": "Chuva na floresta nublada",
+    "say": "SHU-va na flo-RES-ta nu-BLA-da"
+   },
+   "pages": [
+    {
+     "en": "Good morning! Today it is cloudy.",
+     "t": "Bom dia! Hoje está nublado.",
+     "say": "bon JI-a! O-zhi es-TA nu-BLA-du",
+     "picture": "wx:cloud",
+     "words": [
+      "goodmorning",
+      "today",
+      "iscloudy"
+     ]
+    },
+    {
+     "en": "I see the cloud. I see the fog.",
+     "t": "Eu vejo a nuvem. Eu vejo a neblina.",
+     "say": "EU VE-zhu a NU-vein. EU VE-zhu a ne-BLI-na",
+     "picture": "land:choco",
+     "words": [
+      "cloud",
+      "fog"
+     ]
+    },
+    {
+     "en": "Look! Today it is raining.",
+     "t": "Olha! Hoje está chovendo.",
+     "say": "O-lya! O-zhi es-TA sho-VEN-du",
+     "picture": "animal:glass-manduriacu:7",
+     "words": [
+      "look",
+      "today",
+      "israining"
+     ]
+    },
+    {
+     "en": "The Manduriacu glass frog is here.",
+     "t": "A perereca-de-vidro de Manduriacu está aqui.",
+     "say": "a pe-re-RE-ca ji VI-dru ji man-du-ria-CU es-TA a-KI",
+     "picture": "animal:glass-manduriacu",
+     "words": [
+      "here"
+     ]
+    },
+    {
+     "en": "I see the sun and the rain.",
+     "t": "Eu vejo o sol e a chuva.",
+     "say": "EU VE-zhu u SOL i a SHU-va",
+     "picture": "wx:sun",
+     "words": [
+      "sun",
+      "and",
+      "rain"
+     ]
+    },
+    {
+     "en": "Look! I see the rainbow.",
+     "t": "Olha! Eu vejo o arco-íris.",
+     "say": "O-lya! EU VE-zhu u AR-cu I-ris",
+     "picture": "wx:rainbow",
+     "words": [
+      "look",
+      "rainbow"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s03-wear",
+   "unit": "u03-wear",
+   "title": {
+    "en": "A cold day",
+    "t": "Um dia frio",
+    "say": "un JI-a FRI-u"
+   },
+   "pages": [
+    {
+     "en": "Today it is cold.",
+     "t": "Hoje está frio.",
+     "say": "O-zhi es-TA FRI-u",
+     "picture": "wx:cold",
+     "words": [
+      "today",
+      "iscold"
+     ]
+    },
+    {
+     "en": "Today it is snowing. I see the snow.",
+     "t": "Hoje está nevando. Eu vejo a neve.",
+     "say": "O-zhi es-TA ne-VAN-du. EU VE-zhu a NE-vi",
+     "picture": "wx:snow",
+     "words": [
+      "today",
+      "issnowing",
+      "snow"
+     ]
+    },
+    {
+     "en": "The Himalayan red panda is wearing a scarf.",
+     "t": "O panda-vermelho do Himalaia está usando um cachecol.",
+     "say": "u PAN-da ver-ME-lyu du i-ma-LAI-a es-TA u-ZAN-du un ca-she-COL",
+     "picture": "animal:panda-red:8",
+     "words": [
+      "scarf"
+     ]
+    },
+    {
+     "en": "I am wearing a coat, a woolly hat and gloves.",
+     "t": "Eu estou usando um casaco, um gorro e umas luvas.",
+     "say": "EU es-TOU u-ZAN-du un ca-ZA-cu, un GO-hu i U-mas LU-vas",
+     "picture": "animal:panda-giant:8",
+     "words": [
+      "coat",
+      "winterhat",
+      "gloves",
+      "and"
+     ]
+    },
+    {
+     "en": "When it is cold, I wear boots.",
+     "t": "Quando está frio, eu uso umas botas.",
+     "say": "KUAN-du es-TA FRI-u, EU U-zu U-mas BO-tas",
+     "picture": "animal:panda-chinese-red:8",
+     "words": [
+      "iscold",
+      "boots"
+     ]
+    },
+    {
+     "en": "Good night! The Himalayan red panda is wearing a nightcap.",
+     "t": "Boa noite! O panda-vermelho do Himalaia está usando uma touca de dormir.",
+     "say": "BO-a NOI-chi! u PAN-da ver-ME-lyu du i-ma-LAI-a es-TA u-ZAN-du U-ma TO-ca ji dor-MIR",
+     "picture": "animal:panda-red:9",
+     "words": [
+      "goodnight",
+      "nightcap"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s04-colours",
+   "unit": "u04-colours",
+   "title": {
+    "en": "What colour is it?",
+    "t": "Qual é a cor?",
+    "say": "KUAL E a COR"
+   },
+   "pages": [
+    {
+     "en": "Hello! I see the blue-sided leaf frog.",
+     "t": "Olá! Eu vejo a perereca de flancos azuis.",
+     "say": "o-LA! EU VE-zhu a pe-re-RE-ca ji FLAN-cus a-ZUIS",
+     "picture": "animal:bluesided",
+     "words": [
+      "hi"
+     ]
+    },
+    {
+     "en": "What colour is it? Blue and orange.",
+     "t": "Qual é a cor? Azul e laranja.",
+     "say": "KUAL E a COR? a-ZUL i la-RAN-zha",
+     "picture": "animal:bluesided:1",
+     "words": [
+      "blue",
+      "orange",
+      "and"
+     ]
+    },
+    {
+     "en": "The Panamanian golden frog is yellow.",
+     "t": "A rã-dourada do Panamá é amarela.",
+     "say": "a HAN dou-RA-da du pa-na-MA E a-ma-RE-la",
+     "picture": "animal:golden",
+     "words": [
+      "yellow"
+     ]
+    },
+    {
+     "en": "The giant panda is black and white.",
+     "t": "O panda-gigante é preto e branco.",
+     "say": "u PAN-da zhi-GAN-chi E PRE-tu i BRAN-cu",
+     "picture": "animal:panda-giant",
+     "words": [
+      "black",
+      "white",
+      "and"
+     ]
+    },
+    {
+     "en": "I see the Honduran white bat. How many? Three.",
+     "t": "Eu vejo o morcego-branco de Honduras. Quantos? Três.",
+     "say": "EU VE-zhu u mor-SE-gu BRAN-cu ji on-DU-ras. KUAN-tus? TRES",
+     "picture": "animal:bat-white:4",
+     "words": [
+      "howmany",
+      "three"
+     ]
+    },
+    {
+     "en": "One, two, three, four, five! Well done!",
+     "t": "Um, dois, três, quatro, cinco! Muito bem!",
+     "say": "UN, DOIS, TRES, KUA-tru, SIN-cu! MUIN-tu BEIN",
+     "picture": "dots:5",
+     "words": [
+      "one",
+      "two",
+      "three",
+      "four",
+      "five"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s05-move",
+   "unit": "u05-move",
+   "title": {
+    "en": "Run, climb, roll",
+    "t": "Correr, subir, rolar",
+    "say": "co-HER, su-BIR, ho-LAR"
+   },
+   "pages": [
+    {
+     "en": "The Patagonian mara runs.",
+     "t": "A mara-da-patagônia corre.",
+     "say": "a MA-ra da pa-ta-GO-nia CO-hi",
+     "picture": "animal:capy-mara:1",
+     "words": [
+      "runs"
+     ]
+    },
+    {
+     "en": "The pygmy sloth climbs. The pygmy sloth is slow.",
+     "t": "A preguiça-anã sobe. A preguiça-anã é lenta.",
+     "say": "a pre-GHI-sa a-NAN SO-bi. a pre-GHI-sa a-NAN E LEN-ta",
+     "picture": "animal:sloth-pygmy:1",
+     "words": [
+      "climbs",
+      "slow"
+     ]
+    },
+    {
+     "en": "The pygmy sloth can swim.",
+     "t": "A preguiça-anã consegue nadar.",
+     "say": "a pre-GHI-sa a-NAN con-SE-ghi na-DAR",
+     "picture": "animal:sloth-pygmy:4",
+     "words": [
+      "swims"
+     ]
+    },
+    {
+     "en": "The grey-headed flying fox hangs upside down.",
+     "t": "A raposa-voadora de cabeça cinza se pendura de cabeça para baixo.",
+     "say": "a ha-PO-za vo-a-DO-ra ji ca-BE-sa SIN-za si pen-DU-ra ji ca-BE-sa pa-ra BAI-shu",
+     "picture": "animal:bat-flyingfox",
+     "words": [
+      "hangs",
+      "upsidedown"
+     ]
+    },
+    {
+     "en": "The giant panda rolls. The Panamanian golden frog waves.",
+     "t": "O panda-gigante rola. A rã-dourada do Panamá acena.",
+     "say": "u PAN-da zhi-GAN-chi HO-la. a HAN dou-RA-da du pa-na-MA a-SE-na",
+     "picture": "animal:panda-giant:4",
+     "words": [
+      "rolls",
+      "waves"
+     ]
+    },
+    {
+     "en": "I can run. I can hop. I can climb up and down!",
+     "t": "Eu consigo correr. Eu consigo pular. Eu consigo subir. Para cima e para baixo!",
+     "say": "EU con-SI-gu co-HER. EU con-SI-gu pu-LAR. EU con-SI-gu su-BIR. pa-ra SI-ma i pa-ra BAI-shu",
+     "picture": "animal:koala-qld:1",
+     "words": [
+      "runs",
+      "hops",
+      "climbs",
+      "up",
+      "down",
+      "and"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s06-body",
+   "unit": "u06-body",
+   "title": {
+    "en": "Look at me!",
+    "t": "Olha para mim!",
+    "say": "O-lya pa-ra MIN"
+   },
+   "pages": [
+    {
+     "en": "Hello! The Guam kingfisher is here.",
+     "t": "Olá! O martim-pescador de Guam está aqui.",
+     "say": "o-LA! u mar-CHIN pes-ca-DOR ji GUAM es-TA a-KI",
+     "picture": "animal:sihek",
+     "words": [
+      "hi",
+      "here"
+     ]
+    },
+    {
+     "en": "Look! The beak.",
+     "t": "Olha! O bico.",
+     "say": "O-lya! u BI-cu",
+     "picture": "animal:sihek:3",
+     "words": [
+      "look",
+      "beak"
+     ]
+    },
+    {
+     "en": "Look! The wings. How many? Two.",
+     "t": "Olha! As asas. Quantas? Duas.",
+     "say": "O-lya! as A-zas. KUAN-tas? DU-as",
+     "picture": "animal:sihek:1",
+     "words": [
+      "look",
+      "wings",
+      "howmany",
+      "two"
+     ]
+    },
+    {
+     "en": "I see the Himalayan red panda. Look! The tail.",
+     "t": "Eu vejo o panda-vermelho do Himalaia. Olha! O rabo.",
+     "say": "EU VE-zhu u PAN-da ver-ME-lyu du i-ma-LAI-a. O-lya! u HA-bu",
+     "picture": "animal:panda-red",
+     "words": [
+      "look",
+      "tail"
+     ]
+    },
+    {
+     "en": "I see the giant panda. Look! The paws and the tummy.",
+     "t": "Eu vejo o panda-gigante. Olha! As patinhas e a barriga.",
+     "say": "EU VE-zhu u PAN-da zhi-GAN-chi. O-lya! as pa-CHI-nyas i a ba-HI-ga",
+     "picture": "animal:panda-giant:5",
+     "words": [
+      "look",
+      "paws",
+      "tummy",
+      "and"
+     ]
+    },
+    {
+     "en": "Look! The legs. I can hop. Let's hop!",
+     "t": "Olha! As patas. Eu consigo pular. Vamos pular!",
+     "say": "O-lya! as PA-tas. EU con-SI-gu pu-LAR. VA-mus pu-LAR",
+     "picture": "animal:golfodulcean:1",
+     "words": [
+      "look",
+      "legs",
+      "hops"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s07-homes",
+   "unit": "u07-homes",
+   "title": {
+    "en": "Where is the sloth?",
+    "t": "Onde está a preguiça?",
+    "say": "ON-ji es-TA a pre-GHI-sa"
+   },
+   "pages": [
+    {
+     "en": "Where is the pygmy sloth? The pygmy sloth lives on the island.",
+     "t": "Onde está a preguiça-anã? A preguiça-anã mora na ilha.",
+     "say": "ON-ji es-TA a pre-GHI-sa a-NAN? a pre-GHI-sa a-NAN MO-ra na I-lya",
+     "picture": "land:escudo",
+     "words": [
+      "where",
+      "island"
+     ]
+    },
+    {
+     "en": "The pygmy sloth is in the mangroves.",
+     "t": "A preguiça-anã está no mangue.",
+     "say": "a pre-GHI-sa a-NAN es-TA nu MAN-ghi",
+     "picture": "animal:sloth-pygmy:3",
+     "words": [
+      "mangrove"
+     ]
+    },
+    {
+     "en": "Where is the New South Wales koala? The New South Wales koala is in the gum tree.",
+     "t": "Onde está o coala de Nova Gales do Sul? O coala de Nova Gales do Sul está no eucalipto.",
+     "say": "ON-ji es-TA u co-A-la ji NO-va GA-lis du SUL? u co-A-la ji NO-va GA-lis du SUL es-TA nu eu-ca-LIP-tu",
+     "picture": "animal:koala-nsw",
+     "words": [
+      "where",
+      "gumtree"
+     ]
+    },
+    {
+     "en": "The giant panda lives in the bamboo forest.",
+     "t": "O panda-gigante mora na floresta de bambu.",
+     "say": "u PAN-da zhi-GAN-chi MO-ra na flo-RES-ta ji bam-BU",
+     "picture": "land:sichuan",
+     "words": [
+      "bambooforest"
+     ]
+    },
+    {
+     "en": "Where is the Honduran white bat? The Honduran white bat is under the leaf tent.",
+     "t": "Onde está o morcego-branco de Honduras? O morcego-branco de Honduras está embaixo da tenda de folha.",
+     "say": "ON-ji es-TA u mor-SE-gu BRAN-cu ji on-DU-ras? u mor-SE-gu BRAN-cu ji on-DU-ras es-TA em-BAI-shu da TEN-da ji FO-lya",
+     "picture": "animal:bat-white",
+     "words": [
+      "where",
+      "leaftent"
+     ]
+    },
+    {
+     "en": "The Panamanian golden frog is on the rock by the stream.",
+     "t": "A rã-dourada do Panamá está na pedra, perto do riacho.",
+     "say": "a HAN dou-RA-da du pa-na-MA es-TA na PE-dra, PER-tu du hi-A-shu",
+     "picture": "animal:golden",
+     "words": [
+      "rock",
+      "stream"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s08-food",
+   "unit": "u08-food",
+   "title": {
+    "en": "Time to eat",
+    "t": "Hora de comer",
+    "say": "O-ra ji co-MER"
+   },
+   "pages": [
+    {
+     "en": "Good morning! The giant panda eats in the bamboo forest.",
+     "t": "Bom dia! O panda-gigante come na floresta de bambu.",
+     "say": "bon JI-a! u PAN-da zhi-GAN-chi CO-mi na flo-RES-ta ji bam-BU",
+     "picture": "land:sichuan",
+     "words": [
+      "goodmorning",
+      "eats",
+      "bambooforest"
+     ]
+    },
+    {
+     "en": "The giant panda eats bamboo.",
+     "t": "O panda-gigante come bambu.",
+     "say": "u PAN-da zhi-GAN-chi CO-mi bam-BU",
+     "picture": "animal:panda-giant:3",
+     "words": [
+      "eats",
+      "bamboo"
+     ]
+    },
+    {
+     "en": "The Queensland koala eats gum leaves.",
+     "t": "O coala de Queensland come folhas de eucalipto.",
+     "say": "u co-A-la ji KUINS-land CO-mi FO-lyas ji eu-ca-LIP-tu",
+     "picture": "animal:koala-qld:3",
+     "words": [
+      "eats",
+      "gumleaves"
+     ]
+    },
+    {
+     "en": "The Honduran white bat eats a fig.",
+     "t": "O morcego-branco de Honduras come um figo.",
+     "say": "u mor-SE-gu BRAN-cu ji on-DU-ras CO-mi un FI-gu",
+     "picture": "animal:bat-white:3",
+     "words": [
+      "eats",
+      "fig"
+     ]
+    },
+    {
+     "en": "The Mashpi glass frog eats an insect.",
+     "t": "A perereca-de-vidro de Mashpi come um inseto.",
+     "say": "a pe-re-RE-ca ji VI-dru ji MASH-pi CO-mi un in-SE-tu",
+     "picture": "animal:glass-mashpi:3",
+     "words": [
+      "eats",
+      "insect"
+     ]
+    },
+    {
+     "en": "The grey-headed flying fox drinks nectar.",
+     "t": "A raposa-voadora de cabeça cinza bebe néctar.",
+     "say": "a ha-PO-za vo-a-DO-ra ji ca-BE-sa SIN-za BE-bi NEC-tar",
+     "picture": "animal:bat-flyingfox:3",
+     "words": [
+      "drinks",
+      "nectar"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s09-feelings",
+   "unit": "u09-feelings",
+   "title": {
+    "en": "How are you today?",
+    "t": "Como você está hoje?",
+    "say": "CO-mu vo-SE es-TA O-zhi"
+   },
+   "pages": [
+    {
+     "en": "The Qinling panda is playful. The Qinling panda rolls.",
+     "t": "O panda de Qinling é brincalhão. O panda de Qinling rola.",
+     "say": "u PAN-da ji chin-LING E brin-ca-LYOWN. u PAN-da ji chin-LING HO-la",
+     "picture": "animal:panda-qinling:4",
+     "words": [
+      "playful",
+      "rolls"
+     ]
+    },
+    {
+     "en": "The king cobra is shy. The king cobra is calm.",
+     "t": "A cobra-real é tímida. A cobra-real está calma.",
+     "say": "a CO-bra he-AL E CHI-mi-da. a CO-bra he-AL es-TA CAL-ma",
+     "picture": "animal:snake-kingcobra:4",
+     "words": [
+      "shy",
+      "calm"
+     ]
+    },
+    {
+     "en": "The Hawaiian crow is clever.",
+     "t": "O corvo-havaiano é esperto.",
+     "say": "u COR-vu a-vai-A-nu E es-PER-tu",
+     "picture": "animal:alala:4",
+     "words": [
+      "clever"
+     ]
+    },
+    {
+     "en": "The grey-headed flying fox is hot.",
+     "t": "A raposa-voadora de cabeça cinza está com calor.",
+     "say": "a ha-PO-za vo-a-DO-ra ji ca-BE-sa SIN-za es-TA con ca-LOR",
+     "picture": "animal:bat-flyingfox:4",
+     "words": [
+      "feelhot"
+     ]
+    },
+    {
+     "en": "The Victorian koala is asleep.",
+     "t": "O coala de Victoria está dormindo.",
+     "say": "u co-A-la ji vic-TO-ria es-TA dor-MIN-du",
+     "picture": "animal:koala-vic:5",
+     "words": [
+      "asleep"
+     ]
+    },
+    {
+     "en": "Today I am happy. I like to run!",
+     "t": "Hoje estou feliz. Eu gosto de correr!",
+     "say": "O-zhi es-TOU fe-LIS. EU GOS-tu ji co-HER",
+     "picture": "animal:capy-mara:1",
+     "words": [
+      "today",
+      "happy",
+      "runs"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s10-family",
+   "unit": "u10-family",
+   "title": {
+    "en": "The koala family",
+    "t": "A família coala",
+    "say": "a fa-MI-lia co-A-la"
+   },
+   "pages": [
+    {
+     "en": "The koala mother with her joey is here.",
+     "t": "A mamãe coala com seu filhote está aqui.",
+     "say": "a ma-MAIN co-A-la con seu fi-LYO-chi es-TA a-KI",
+     "picture": "animal:koala-joey",
+     "words": [
+      "mother",
+      "joey",
+      "here"
+     ]
+    },
+    {
+     "en": "The koala mother with her joey climbs.",
+     "t": "A mamãe coala com seu filhote sobe.",
+     "say": "a ma-MAIN co-A-la con seu fi-LYO-chi SO-bi",
+     "picture": "animal:koala-joey:1",
+     "words": [
+      "mother",
+      "joey",
+      "climbs"
+     ]
+    },
+    {
+     "en": "The koala mother with her joey sleeps in the gum tree.",
+     "t": "A mamãe coala com seu filhote dorme no eucalipto.",
+     "say": "a ma-MAIN co-A-la con seu fi-LYO-chi DOR-mi nu eu-ca-LIP-tu",
+     "picture": "animal:koala-joey:5",
+     "words": [
+      "mother",
+      "joey",
+      "sleeps",
+      "gumtree"
+     ]
+    },
+    {
+     "en": "Look! The father. Look! The tadpole.",
+     "t": "Olha! O pai. Olha! O girino.",
+     "say": "O-lya! u PAI. O-lya! u zhi-RI-nu",
+     "picture": "animal:golfodulcean:4",
+     "words": [
+      "look",
+      "father",
+      "tadpole"
+     ]
+    },
+    {
+     "en": "I love my mum. I love my dad. My family is with me.",
+     "t": "Eu amo minha mãe. Eu amo meu pai. Minha família está comigo.",
+     "say": "EU A-mu MI-nya MAIN. EU A-mu meu PAI. MI-nya fa-MI-lia es-TA co-MI-gu",
+     "picture": "animal:bat-white:4",
+     "words": [
+      "mum",
+      "dad",
+      "family"
+     ]
+    },
+    {
+     "en": "Let's play! Let's go to the park!",
+     "t": "Vamos brincar! Vamos ao parque!",
+     "say": "VA-mus brin-CAR! VA-mus au PAR-ki",
+     "picture": "animal:panda-giant:4",
+     "words": [
+      "plays",
+      "park"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s11-time",
+   "unit": "u11-time",
+   "title": {
+    "en": "Day and night",
+    "t": "Dia e noite",
+    "say": "JI-a i NOI-chi"
+   },
+   "pages": [
+    {
+     "en": "Today is Monday. Good morning!",
+     "t": "Hoje é segunda-feira. Bom dia!",
+     "say": "O-zhi E se-GUN-da FEI-ra. bon JI-a",
+     "picture": "wx:sun",
+     "words": [
+      "today",
+      "monday",
+      "goodmorning"
+     ]
+    },
+    {
+     "en": "The lemur leaf frog is green in the day.",
+     "t": "A perereca-lêmure é verde de dia.",
+     "say": "a pe-re-RE-ca LE-mu-ri E VER-ji ji JI-a",
+     "picture": "animal:lemurleaf",
+     "words": [
+      "green",
+      "day"
+     ]
+    },
+    {
+     "en": "Now it is night. I see the moon.",
+     "t": "Agora é noite. Eu vejo a lua.",
+     "say": "a-GO-ra E NOI-chi. EU VE-zhu a LU-a",
+     "picture": "wx:moon",
+     "words": [
+      "now",
+      "night",
+      "moon"
+     ]
+    },
+    {
+     "en": "The lemur leaf frog is brown at night.",
+     "t": "A perereca-lêmure é marrom de noite.",
+     "say": "a pe-re-RE-ca LE-mu-ri E ma-HON ji NOI-chi",
+     "picture": "animal:lemurleaf:1",
+     "words": [
+      "brown",
+      "night"
+     ]
+    },
+    {
+     "en": "The lemur leaf frog eats an insect at night.",
+     "t": "A perereca-lêmure come um inseto de noite.",
+     "say": "a pe-re-RE-ca LE-mu-ri CO-mi un in-SE-tu ji NOI-chi",
+     "picture": "animal:lemurleaf:3",
+     "words": [
+      "eats",
+      "insect",
+      "night"
+     ]
+    },
+    {
+     "en": "The grey-headed flying fox drinks nectar at night. Good night!",
+     "t": "A raposa-voadora de cabeça cinza bebe néctar de noite. Boa noite!",
+     "say": "a ha-PO-za vo-a-DO-ra ji ca-BE-sa SIN-za BE-bi NEC-tar ji NOI-chi. BO-a NOI-chi",
+     "picture": "animal:bat-flyingfox:3",
+     "words": [
+      "drinks",
+      "nectar",
+      "night",
+      "goodnight"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s12-caring",
+   "unit": "u12-caring",
+   "title": {
+    "en": "A safe home",
+    "t": "Um lar seguro",
+    "say": "un LAR se-GU-ru"
+   },
+   "pages": [
+    {
+     "en": "Hello! The Hawaiian crow is here. The Hawaiian crow is clever.",
+     "t": "Olá! O corvo-havaiano está aqui. O corvo-havaiano é esperto.",
+     "say": "o-LA! u COR-vu a-vai-A-nu es-TA a-KI. u COR-vu a-vai-A-nu E es-PER-tu",
+     "picture": "animal:alala:4",
+     "words": [
+      "hi",
+      "here",
+      "clever"
+     ]
+    },
+    {
+     "en": "The Hawaiian crow needs a safe home.",
+     "t": "O corvo-havaiano precisa de um lar seguro.",
+     "say": "u COR-vu a-vai-A-nu pre-SI-za ji un LAR se-GU-ru",
+     "picture": "land:hawaii",
+     "words": [
+      "needs",
+      "safe",
+      "home"
+     ]
+    },
+    {
+     "en": "Santa Catarina's guinea pig is rare. Santa Catarina's guinea pig lives on the island.",
+     "t": "O preá de Santa Catarina é raro. O preá de Santa Catarina mora na ilha.",
+     "say": "u pre-A ji SAN-ta ca-ta-RI-na E HA-ru. u pre-A ji SAN-ta ca-ta-RI-na MO-ra na I-lya",
+     "picture": "animal:capy-guineapig",
+     "words": [
+      "rare",
+      "island"
+     ]
+    },
+    {
+     "en": "Let's plant a tree! We protect the forest.",
+     "t": "Vamos plantar uma árvore! Nós protegemos a floresta.",
+     "say": "VA-mus plan-TAR U-ma AR-vo-ri! NOS pro-te-ZHE-mus a flo-RES-ta",
+     "picture": "land:atlantic",
+     "words": [
+      "plantsatree",
+      "protects",
+      "forest"
+     ]
+    },
+    {
+     "en": "The San Francisco garter snake swims in the pond. The pond is clean.",
+     "t": "A cobra-liga de São Francisco nada na lagoa. A lagoa está limpa.",
+     "say": "a CO-bra LI-ga ji SOWN fran-SIS-cu NA-da na la-GO-a. a la-GO-a es-TA LIM-pa",
+     "picture": "animal:snake-sfgarter:4",
+     "words": [
+      "swims",
+      "pond",
+      "clean"
+     ]
+    },
+    {
+     "en": "My favourite animal is the Hawaiian crow. Thank you! Goodbye!",
+     "t": "Meu animal favorito é o corvo-havaiano. Obrigado! Tchau!",
+     "say": "meu a-ni-MAL fa-vo-RI-tu E u COR-vu a-vai-A-nu. o-bri-GA-du! CHAU",
+     "f": {
+      "t": "Meu animal favorito é o corvo-havaiano. Obrigada! Tchau!",
+      "say": "meu a-ni-MAL fa-vo-RI-tu E u COR-vu a-vai-A-nu. o-bri-GA-da! CHAU"
+     },
+     "picture": "animal:alala",
+     "words": [
+      "thanks",
+      "bye"
+     ]
+    }
+   ]
+  }
+ ],
+ "chants": [
+  {
+   "id": "c1-hello",
+   "unit": "u01-hello",
+   "title": {
+    "en": "Hello chant",
+    "t": "Olá, olá!",
+    "say": "o-LA, o-LA"
+   },
+   "words": [
+    "hi",
+    "who",
+    "you",
+    "yes",
+    "no",
+    "thanks",
+    "friend"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Hello, hello! Who are you?",
+     "t": "Olá, olá! Quem é você?",
+     "say": "o-LA, o-LA! KEIN E vo-SE",
+     "gloss": "Hello, hello! Who are you?"
+    },
+    {
+     "who": "response",
+     "en": "I am a frog! And how are you?",
+     "t": "Eu sou o sapo! Vim te ver!",
+     "say": "EU SOU u SA-pu! VIN chi VER",
+     "gloss": "I am the frog! I came to see you!"
+    },
+    {
+     "who": "call",
+     "en": "Yes, yes, yes! No, no, no!",
+     "t": "Sim, sim, sim! Não, não, não!",
+     "say": "SIN, SIN, SIN! NOWN, NOWN, NOWN",
+     "gloss": "Yes, yes, yes! No, no, no!"
+    },
+    {
+     "who": "response",
+     "en": "Thank you, friend! It is time to go!",
+     "t": "Obrigado, amigo! Me dá a mão!",
+     "say": "o-bri-GA-du, a-MI-gu! mi DA a MOWN",
+     "f": {
+      "t": "Obrigada, amigo! Me dá a mão!",
+      "say": "o-bri-GA-da, a-MI-gu! mi DA a MOWN"
+     },
+     "gloss": "Thank you, friend! Give me your hand!"
+    }
+   ]
+  },
+  {
+   "id": "c2-weather",
+   "unit": "u02-sky",
+   "title": {
+    "en": "Weather chant",
+    "t": "Como está o tempo?",
+    "say": "CO-mu es-TA u TEM-pu"
+   },
+   "words": [
+    "weather",
+    "sun",
+    "cloud",
+    "rain",
+    "snow",
+    "look"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "What is the weather? What is the weather?",
+     "t": "Como está o tempo? Como está?",
+     "say": "CO-mu es-TA u TEM-pu? CO-mu es-TA",
+     "gloss": "How is the weather? How is it?"
+    },
+    {
+     "who": "response",
+     "en": "Sun and cloud are here together!",
+     "t": "Tem sol e nuvem, vem olhar!",
+     "say": "TEIN SOL i NU-vein, VEIN o-LYAR",
+     "gloss": "There is sun and cloud, come and look!"
+    },
+    {
+     "who": "call",
+     "en": "Is it rain or is it snow?",
+     "t": "É chuva ou neve que vai cair?",
+     "say": "E SHU-va ou NE-vi ki VAI ca-IR",
+     "gloss": "Is it rain or snow that is going to fall?"
+    },
+    {
+     "who": "response",
+     "en": "Look outside and then we know!",
+     "t": "Olha lá fora pra descobrir!",
+     "say": "O-lya LA FO-ra pra des-co-BRIR",
+     "gloss": "Look outside to find out!"
+    }
+   ]
+  },
+  {
+   "id": "c3-wear",
+   "unit": "u03-wear",
+   "title": {
+    "en": "What shall I wear?",
+    "t": "O que eu visto?",
+    "say": "u ki EU VIS-tu"
+   },
+   "words": [
+    "iscold",
+    "scarf",
+    "winterhat",
+    "boots",
+    "ishot",
+    "sunhat",
+    "shade"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Cold, cold, cold! What do we wear?",
+     "t": "Está frio, está frio! O que vestir?",
+     "say": "es-TA FRI-u, es-TA FRI-u! u ki ves-CHIR",
+     "gloss": "It is cold, it is cold! What to wear?"
+    },
+    {
+     "who": "response",
+     "en": "A scarf, a hat, and boots, a pair!",
+     "t": "Cachecol, gorro e botas pra sair!",
+     "say": "ca-she-COL, GO-hu i BO-tas pra sa-IR",
+     "gloss": "A scarf, a woolly hat and boots to go out!"
+    },
+    {
+     "who": "call",
+     "en": "Hot, hot, hot! What do we need?",
+     "t": "Está calor, está calor! Aonde eu vou?",
+     "say": "es-TA ca-LOR, es-TA ca-LOR! a-ON-ji EU VOU",
+     "gloss": "It is hot, it is hot! Where do I go?"
+    },
+    {
+     "who": "response",
+     "en": "A sun hat on, and shade, indeed!",
+     "t": "De chapéu de sol, na sombra eu estou!",
+     "say": "ji sha-PEU ji SOL, na SOM-bra EU es-TOU",
+     "gloss": "In a sun hat, in the shade I am!"
+    }
+   ]
+  },
+  {
+   "id": "c4-count",
+   "unit": "u06-body",
+   "title": {
+    "en": "Counting frogs",
+    "t": "Contando sapinhos",
+    "say": "con-TAN-du sa-PI-nyus"
+   },
+   "words": [
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "hops",
+    "frog"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "One, two, three, four, five!",
+     "t": "Um, dois, três, quatro, cinco!",
+     "say": "UN, DOIS, TRES, KUA-tru, SIN-cu",
+     "gloss": "One, two, three, four, five!"
+    },
+    {
+     "who": "response",
+     "en": "See the little frogs arrive!",
+     "t": "Com os sapinhos eu pulo e brinco!",
+     "say": "con us sa-PI-nyus EU PU-lu i BRIN-cu",
+     "gloss": "With the little frogs I hop and play!"
+    },
+    {
+     "who": "call",
+     "en": "Six, seven, eight, nine, ten!",
+     "t": "Seis, sete, oito, nove, dez!",
+     "say": "SEIS, SE-chi, OI-tu, NO-vi, DES",
+     "gloss": "Six, seven, eight, nine, ten!"
+    },
+    {
+     "who": "response",
+     "en": "Hop, hop, hop, and count again!",
+     "t": "Pula, pula, e conta outra vez!",
+     "say": "PU-la, PU-la, i CON-ta OU-tra VES",
+     "gloss": "Hop, hop, and count once more!"
+    }
+   ]
+  },
+  {
+   "id": "c5-move",
+   "unit": "u05-move",
+   "title": {
+    "en": "Who can climb?",
+    "t": "Quem sobe?",
+    "say": "KEIN SO-bi"
+   },
+   "words": [
+    "who",
+    "climbs",
+    "flies",
+    "sky",
+    "up"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Who can climb? Who can climb?",
+     "t": "Quem sobe, quem sobe bem devagar?",
+     "say": "KEIN SO-bi, KEIN SO-bi BEIN de-va-GAR",
+     "gloss": "Who climbs, who climbs very slowly?"
+    },
+    {
+     "who": "response",
+     "en": "The sloth can climb. It takes its time!",
+     "t": "A preguiça sobe, sem se apressar!",
+     "say": "a pre-GHI-sa SO-bi, SEIN si a-pre-SAR",
+     "gloss": "The sloth climbs, without hurrying!"
+    },
+    {
+     "who": "call",
+     "en": "Who can fly, up in the sky?",
+     "t": "Quem voa lá em cima, no céu, quem será?",
+     "say": "KEIN VO-a LA ein SI-ma, nu SEU, KEIN se-RA",
+     "gloss": "Who flies up there, in the sky, who can it be?"
+    },
+    {
+     "who": "response",
+     "en": "The bat can fly, way up high!",
+     "t": "O morcego voa pra lá e pra cá!",
+     "say": "u mor-SE-gu VO-a pra LA i pra CA",
+     "gloss": "The bat flies here and there!"
+    }
+   ]
+  },
+  {
+   "id": "c6-home",
+   "unit": "u08-food",
+   "title": {
+    "en": "Koala, koala",
+    "t": "Coala, coala",
+    "say": "co-A-la, co-A-la"
+   },
+   "words": [
+    "where",
+    "sleeps",
+    "gumtree",
+    "what",
+    "eats",
+    "bamboo"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Koala, koala, where do you sleep?",
+     "t": "Coala, coala, onde vai dormir?",
+     "say": "co-A-la, co-A-la, ON-ji VAI dor-MIR",
+     "gloss": "Koala, koala, where are you going to sleep?"
+    },
+    {
+     "who": "response",
+     "en": "In the gum tree, fast asleep!",
+     "t": "No eucalipto, é só subir!",
+     "say": "nu eu-ca-LIP-tu, E SO su-BIR",
+     "gloss": "In the gum tree, I just climb up!"
+    },
+    {
+     "who": "call",
+     "en": "Panda, panda, what do you chew?",
+     "t": "Panda, panda, o que vai comer?",
+     "say": "PAN-da, PAN-da, u ki VAI co-MER",
+     "gloss": "Panda, panda, what are you going to eat?"
+    },
+    {
+     "who": "response",
+     "en": "Bamboo, bamboo, yum, bamboo!",
+     "t": "Bambu, bambu, gostoso de roer!",
+     "say": "bam-BU, bam-BU, gos-TO-zu ji ho-ER",
+     "gloss": "Bamboo, bamboo, yummy to chew!"
+    }
+   ]
+  },
+  {
+   "id": "c7-days",
+   "unit": "u11-time",
+   "title": {
+    "en": "Days of the week",
+    "t": "Os dias da semana",
+    "say": "us JI-as da se-MA-na"
+   },
+   "words": [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+    "plays",
+    "hi",
+    "day"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Monday, Tuesday, Wednesday, too!",
+     "t": "Segunda, terça, quarta-feira!",
+     "say": "se-GUN-da, TER-sa, KUAR-ta FEI-ra",
+     "gloss": "Monday, Tuesday, Wednesday!"
+    },
+    {
+     "who": "response",
+     "en": "Thursday, Friday, what shall we do?",
+     "t": "Quinta e sexta, que brincadeira!",
+     "say": "KIN-ta i SES-ta, ki brin-ca-DEI-ra",
+     "gloss": "Thursday and Friday, what fun!"
+    },
+    {
+     "who": "call",
+     "en": "Saturday, Sunday, let's go and play!",
+     "t": "Sábado e domingo, vamos brincar!",
+     "say": "SA-ba-du i do-MIN-gu, VA-mus brin-CAR",
+     "gloss": "Saturday and Sunday, let's play!"
+    },
+    {
+     "who": "response",
+     "en": "Hello, hello, to every day!",
+     "t": "Olá pra cada dia que chegar!",
+     "say": "o-LA pra CA-da JI-a ki she-GAR",
+     "gloss": "Hello to each day that comes!"
+    }
+   ]
+  },
+  {
+   "id": "c8-caring",
+   "unit": "u12-caring",
+   "title": {
+    "en": "A safe green home",
+    "t": "Um lar verde e seguro",
+    "say": "un LAR VER-ji i se-GU-ru"
+   },
+   "words": [
+    "tree",
+    "safe",
+    "green",
+    "home",
+    "river",
+    "plantsatree",
+    "seed",
+    "needs"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "A tree for you, a tree for me!",
+     "t": "Uma árvore pra você, uma pra mim!",
+     "say": "U-ma AR-vo-ri pra vo-SE, U-ma pra MIN",
+     "gloss": "A tree for you, one for me!"
+    },
+    {
+     "who": "response",
+     "en": "A safe green home for all we see!",
+     "t": "Um lar verde e seguro, bem assim!",
+     "say": "un LAR VER-ji i se-GU-ru, BEIN a-SIN",
+     "gloss": "A green and safe home, just like that!"
+    },
+    {
+     "who": "call",
+     "en": "Clean the river, plant a seed!",
+     "t": "Limpa o rio, planta a semente!",
+     "say": "LIM-pa u HI-u, PLAN-ta a se-MEN-chi",
+     "gloss": "Clean the river, plant the seed!"
+    },
+    {
+     "who": "response",
+     "en": "A safe home is what we need!",
+     "t": "De um lar seguro precisa a gente!",
+     "say": "ji un LAR se-GU-ru pre-SI-za a ZHEN-chi",
+     "gloss": "A safe home is what we all need!"
+    }
+   ]
+  }
+ ],
+ "conversation": [
+  {
+   "id": "q01",
+   "unit": "u01-hello",
+   "picture": "animal:golden:4",
+   "words": [
+    "hi",
+    "thanks"
+   ],
+   "q": {
+    "en": "Hello! How are you?",
+    "t": "Olá! Como você está?",
+    "say": "o-LA! CO-mu vo-SE es-TA"
+   },
+   "a": {
+    "en": "I am fine, thank you.",
+    "t": "Estou bem, obrigado.",
+    "say": "es-TOU BEIN, o-bri-GA-du",
+    "f": {
+     "t": "Estou bem, obrigada.",
+     "say": "es-TOU BEIN, o-bri-GA-da"
+    }
+   }
+  },
+  {
+   "id": "q02",
+   "unit": "u01-hello",
+   "picture": null,
+   "words": [
+    "what"
+   ],
+   "q": {
+    "en": "What is your name?",
+    "t": "Qual é o seu nome?",
+    "say": "KUAL E u seu NO-mi"
+   },
+   "a": {
+    "en": "My name is {name}.",
+    "t": "Meu nome é {name}.",
+    "say": "meu NO-mi E {name}"
+   }
+  },
+  {
+   "id": "q03",
+   "unit": "u01-hello",
+   "picture": "animal:panda-giant",
+   "words": [
+    "who"
+   ],
+   "q": {
+    "en": "Who is it?",
+    "t": "Quem é?",
+    "say": "KEIN E"
+   },
+   "a": {
+    "en": "The giant panda.",
+    "t": "O panda-gigante.",
+    "say": "u PAN-da zhi-GAN-chi"
+   }
+  },
+  {
+   "id": "q04",
+   "unit": "u02-sky",
+   "picture": "wx:sun",
+   "words": [
+    "weather",
+    "today",
+    "issunny"
+   ],
+   "q": {
+    "en": "What is the weather today?",
+    "t": "Como está o tempo hoje?",
+    "say": "CO-mu es-TA u TEM-pu O-zhi"
+   },
+   "a": {
+    "en": "Today it is sunny.",
+    "t": "Hoje está sol.",
+    "say": "O-zhi es-TA SOL"
+   }
+  },
+  {
+   "id": "q05",
+   "unit": "u02-sky",
+   "picture": "wx:wind",
+   "words": [
+    "israining",
+    "no",
+    "iswindy"
+   ],
+   "q": {
+    "en": "Is it raining?",
+    "t": "Está chovendo?",
+    "say": "es-TA sho-VEN-du"
+   },
+   "a": {
+    "en": "No. It is windy.",
+    "t": "Não. Está ventando.",
+    "say": "NOWN. es-TA ven-TAN-du"
+   }
+  },
+  {
+   "id": "q06",
+   "unit": "u03-wear",
+   "picture": "animal:panda-red:8",
+   "words": [
+    "coat",
+    "boots",
+    "and"
+   ],
+   "q": {
+    "en": "What are you wearing?",
+    "t": "O que você está usando?",
+    "say": "u ki vo-SE es-TA u-ZAN-du"
+   },
+   "a": {
+    "en": "I am wearing a coat and boots.",
+    "t": "Eu estou usando um casaco e umas botas.",
+    "say": "EU es-TOU u-ZAN-du un ca-ZA-cu i U-mas BO-tas"
+   }
+  },
+  {
+   "id": "q07",
+   "unit": "u04-colours",
+   "picture": "swatch:#2f6fdb",
+   "words": [
+    "sky",
+    "blue"
+   ],
+   "q": {
+    "en": "What colour is the sky?",
+    "t": "Qual é a cor do céu?",
+    "say": "KUAL E a COR du SEU"
+   },
+   "a": {
+    "en": "Blue.",
+    "t": "Azul.",
+    "say": "a-ZUL"
+   }
+  },
+  {
+   "id": "q08",
+   "unit": "u06-body",
+   "picture": "animal:lemurleaf",
+   "words": [
+    "howmany",
+    "eyes",
+    "two"
+   ],
+   "q": {
+    "en": "How many eyes?",
+    "t": "Quantos olhos?",
+    "say": "KUAN-tus O-lyus"
+   },
+   "a": {
+    "en": "Two.",
+    "t": "Dois.",
+    "say": "DOIS"
+   }
+  },
+  {
+   "id": "q09",
+   "unit": "u06-body",
+   "picture": "animal:koala-nsw",
+   "words": [
+    "nose",
+    "yes"
+   ],
+   "q": {
+    "en": "Is it the nose?",
+    "t": "É o nariz?",
+    "say": "E u na-RIS"
+   },
+   "a": {
+    "en": "Yes! The nose.",
+    "t": "Sim! O nariz.",
+    "say": "SIN! u na-RIS"
+   }
+  },
+  {
+   "id": "q10",
+   "unit": "u05-move",
+   "picture": "animal:glass-manduriacu:1",
+   "words": [
+    "hops",
+    "yes"
+   ],
+   "q": {
+    "en": "Can you hop?",
+    "t": "Você consegue pular?",
+    "say": "vo-SE con-SE-ghi pu-LAR"
+   },
+   "a": {
+    "en": "Yes, I can hop.",
+    "t": "Sim, eu consigo pular.",
+    "say": "SIN, EU con-SI-gu pu-LAR"
+   }
+  },
+  {
+   "id": "q11",
+   "unit": "u05-move",
+   "picture": "animal:sloth-pygmy:1",
+   "words": [
+    "flies",
+    "no",
+    "climbs"
+   ],
+   "q": {
+    "en": "Can the pygmy sloth fly?",
+    "t": "A preguiça-anã consegue voar?",
+    "say": "a pre-GHI-sa a-NAN con-SE-ghi vo-AR"
+   },
+   "a": {
+    "en": "No. The pygmy sloth climbs.",
+    "t": "Não. A preguiça-anã sobe.",
+    "say": "NOWN. a pre-GHI-sa a-NAN SO-bi"
+   }
+  },
+  {
+   "id": "q12",
+   "unit": "u07-homes",
+   "picture": "land:eucalypt",
+   "words": [
+    "where",
+    "gumtree"
+   ],
+   "q": {
+    "en": "Where does the Queensland koala live?",
+    "t": "Onde mora o coala de Queensland?",
+    "say": "ON-ji MO-ra u co-A-la ji KUINS-land"
+   },
+   "a": {
+    "en": "In the gum tree.",
+    "t": "No eucalipto.",
+    "say": "nu eu-ca-LIP-tu"
+   }
+  },
+  {
+   "id": "q13",
+   "unit": "u07-homes",
+   "picture": "animal:glass-nouns",
+   "words": [
+    "where",
+    "frog",
+    "leaf"
+   ],
+   "q": {
+    "en": "Where is the frog?",
+    "t": "Onde está o sapo?",
+    "say": "ON-ji es-TA u SA-pu"
+   },
+   "a": {
+    "en": "On the leaf.",
+    "t": "Na folha.",
+    "say": "na FO-lya"
+   }
+  },
+  {
+   "id": "q14",
+   "unit": "u08-food",
+   "picture": "animal:panda-giant:3",
+   "words": [
+    "what",
+    "eats",
+    "bamboo"
+   ],
+   "q": {
+    "en": "What does the giant panda eat?",
+    "t": "O que o panda-gigante come?",
+    "say": "u ki u PAN-da zhi-GAN-chi CO-mi"
+   },
+   "a": {
+    "en": "Bamboo.",
+    "t": "Bambu.",
+    "say": "bam-BU"
+   }
+  },
+  {
+   "id": "q15",
+   "unit": "u09-feelings",
+   "picture": "animal:capy-guineapig:3",
+   "words": [
+    "hungry",
+    "yes"
+   ],
+   "q": {
+    "en": "Are you hungry?",
+    "t": "Você está com fome?",
+    "say": "vo-SE es-TA con FO-mi"
+   },
+   "a": {
+    "en": "Yes, I am hungry.",
+    "t": "Sim, estou com fome.",
+    "say": "SIN, es-TOU con FO-mi"
+   }
+  },
+  {
+   "id": "q16",
+   "unit": "u09-feelings",
+   "picture": "animal:panda-giant:4",
+   "words": [
+    "today",
+    "happy"
+   ],
+   "q": {
+    "en": "How are you today?",
+    "t": "Como você está hoje?",
+    "say": "CO-mu vo-SE es-TA O-zhi"
+   },
+   "a": {
+    "en": "Today I am happy.",
+    "t": "Hoje estou feliz.",
+    "say": "O-zhi es-TOU fe-LIS"
+   }
+  },
+  {
+   "id": "q17",
+   "unit": "u10-family",
+   "picture": "animal:koala-joey:3",
+   "words": [
+    "who",
+    "mum"
+   ],
+   "q": {
+    "en": "Who is with you?",
+    "t": "Quem está com você?",
+    "say": "KEIN es-TA con vo-SE"
+   },
+   "a": {
+    "en": "My mum is with me.",
+    "t": "Minha mãe está comigo.",
+    "say": "MI-nya MAIN es-TA co-MI-gu"
+   }
+  },
+  {
+   "id": "q18",
+   "unit": "u10-family",
+   "picture": null,
+   "words": [
+    "what",
+    "playsball"
+   ],
+   "q": {
+    "en": "What do you like to do?",
+    "t": "O que você gosta de fazer?",
+    "say": "u ki vo-SE GOS-ta ji fa-ZER"
+   },
+   "a": {
+    "en": "I like to play ball.",
+    "t": "Eu gosto de jogar bola.",
+    "say": "EU GOS-tu ji zho-GAR BO-la"
+   }
+  },
+  {
+   "id": "q19",
+   "unit": "u11-time",
+   "picture": null,
+   "words": [
+    "what",
+    "day",
+    "today",
+    "friday"
+   ],
+   "q": {
+    "en": "What day is it today?",
+    "t": "Que dia é hoje?",
+    "say": "ki JI-a E O-zhi"
+   },
+   "a": {
+    "en": "Today is Friday.",
+    "t": "Hoje é sexta-feira.",
+    "say": "O-zhi E SES-ta FEI-ra"
+   }
+  },
+  {
+   "id": "q20",
+   "unit": "u12-caring",
+   "picture": "animal:capy-guineapig:5",
+   "words": [
+    "what",
+    "animal",
+    "needs",
+    "safe",
+    "home"
+   ],
+   "q": {
+    "en": "What do the animals need?",
+    "t": "Do que os animais precisam?",
+    "say": "du ki us a-ni-MAIS pre-SI-zown"
+   },
+   "a": {
+    "en": "A safe home.",
+    "t": "De um lar seguro.",
+    "say": "ji un LAR se-GU-ru"
+   }
+  }
+ ]
+}

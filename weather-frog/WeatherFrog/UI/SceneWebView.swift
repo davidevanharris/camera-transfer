@@ -39,6 +39,11 @@ enum SceneMessage: Equatable {
     case shown
     case animal(String)
     case spots([Int], String)
+    /// An animal starts to call: the app plays its recording (AnimalSoundPlayer). Only the animal's id is kept;
+    /// the file name the page also sends is never used.
+    case voice(String)
+    /// The call was cut short (the scene was calmed or hidden, or sounds were switched off).
+    case voiceStop
 
     /// Reads a message body posted by the page; nil when it is not one of ours.
     static func parse(_ body: Any) -> SceneMessage? {
@@ -56,6 +61,11 @@ enum SceneMessage: Equatable {
             let found: [Int] = list.compactMap { item in (item as? Int) ?? (item as? NSNumber)?.intValue }
             let name: String = (dict["name"] as? String) ?? ""
             return .spots(found, name)
+        case "voice":
+            guard let id = dict["id"] as? String, !id.isEmpty else { return nil }
+            return .voice(id)
+        case "voiceStop":
+            return .voiceStop
         default:
             return nil
         }
@@ -101,9 +111,8 @@ struct SceneWebView: UIViewRepresentable {
         controller.add(WeakScriptHandler(target: coordinator), name: SceneScript.handlerName)
         let configuration = WKWebViewConfiguration()
         configuration.userContentController = controller
-        // Animal voices: a resting animal may call by itself, so a sound must not need a touch first. (The page
-        // only ever plays the app's own recordings, one at a time, and never with "Animal sounds" switched off.)
-        configuration.mediaTypesRequiringUserActionForPlayback = []
+        // Animal voices: the page plays no sound itself (a web view's sound ignores the silent switch and
+        // interrupts music). It says which animal calls, and AnimalSoundPlayer plays the recording.
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.isOpaque = false
@@ -147,6 +156,7 @@ struct SceneWebView: UIViewRepresentable {
         webView.configuration.userContentController.removeScriptMessageHandler(forName: SceneScript.handlerName)
         webView.navigationDelegate = nil
         webView.stopLoading()
+        AnimalSoundPlayer.shared.stop()   // the scene has gone: no call plays on without its animal
     }
 
     final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
@@ -217,6 +227,12 @@ struct SceneWebView: UIViewRepresentable {
                 DispatchQueue.main.async { [weak self] in
                     self?.onSpots(found, name)
                 }
+            case .voice(let id):
+                // Refused (and silent) with sounds switched off, with speaking practice at work, or for an id
+                // that is not one of the app's own recordings.
+                AnimalSoundPlayer.shared.play(id: id)
+            case .voiceStop:
+                AnimalSoundPlayer.shared.stop()
             }
         }
 
@@ -235,6 +251,7 @@ struct SceneWebView: UIViewRepresentable {
         /// iOS can end the page's process while the app is in the background: load the page again
         /// instead of giving up on it. The page says "ready" again and gets its values as on first load.
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            AnimalSoundPlayer.shared.stop()   // the page that asked for the sound is gone
             guard !failed, restarts < 2, let url = SceneWebView.sceneURL else { fail(); return }
             restarts += 1
             ready = false

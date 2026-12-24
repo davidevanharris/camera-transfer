@@ -95,13 +95,16 @@ def langplus_spell_letters_are_what_a_reader_sees(browser, base):
 def langplus_spell_rounds_grow_with_the_box(browser, base):
     r = _run(browser, base, r"""
       const out = {};
-      const ctx = await ctxFor('es', { boxes: { 'w:sun': 1, 'w:moon': 2, 'w:star': 3, 'w:cloud': 4, 'w:rain': 5, 'w:hi': 5 } });
+      const ctx = await ctxFor('es', { boxes: { 'w:sun': 1, 'w:moon': 2, 'w:star': 3, 'w:cloud': 4, 'w:rain': 5 } });
       const pick = (m) => ({ mode: m.mode, slots: m.slots.length, tiles: m.tiles.length, perSlot: m.mode === 'missing' ? m.slots.map((_, n) => m.tiles.filter((t) => t.slot === n).length) : null,
         lower: m.tiles.every((t) => t.t === t.t.toLowerCase()), shows: m.showsWord });
       for (const k of ['w:rainbow', 'w:sun', 'w:moon', 'w:star', 'w:cloud', 'w:rain']) out[k] = pick(Sp.makeModel(ctx, k));
-      // From memory needs a sound or a picture: "hola" has no picture and this device no voice.
-      out.noCue = Sp.makeModel(ctx, 'w:hi').mode;
-      out.withVoice = Sp.makeModel(await ctxFor('es', { boxes: { 'w:hi': 5 }, voice: true }), 'w:hi').mode;
+      // From memory needs a sound or a picture: a word with no picture, on a device with no voice, is scrambled.
+      const bare = (voice) => { const c = Cx.makeContext({ code: 'zz', content: { language: { code: 'zz', dir: 'ltr', voices: [] }, animals: {}, groups: [], moods: {}, phrases: [],
+        words: [{ id: 'x', group: 'g', t: 'sol', en: 'sun', icon: null }, { id: 'y', group: 'g', t: 'mar', en: 'sea', icon: null }] }, store: fakeStore({ 'w:x': 5 }), rand: mulberry(3), speech: null });
+        Object.defineProperty(c, 'hasVoice', { get: () => voice }); return c; };
+      out.noCue = Sp.makeModel(bare(false), 'w:x').mode;
+      out.withVoice = Sp.makeModel(bare(true), 'w:x').mode;
       out.tooLong = [Sp.makeModel(ctx, 'w:leafumbrella'), Sp.makeModel(ctx, 'a:golden'), Sp.makeModel(ctx, 'w:nothing'), Sp.eligible(ctx, 'w:leafumbrella'), Sp.eligible(ctx, 'w:sun')];
       out.round = (() => { const x = Sp.spellRound(ctx, 'w:sun'); return [x.key, x.skill, x.kind, x.mode, typeof x.mount, Sp.spellRound(ctx, 'w:leafumbrella')]; })();
       out.feature = [Sp.default.id, Sp.default.title, Sp.default.order, typeof Sp.default.mount, typeof Sp.default.makeRound, Sp.default.makeRound(ctx, 'w:sun').skill];
@@ -297,10 +300,11 @@ def langplus_spell_on_screen_tiles_lock_wobble_and_save_skill_b(browser, base):
       // English, look and copy, no miss: the article is already there, each tile locks, saved as "right".
       out.copy = await play('en', 'w:sun', { 'w:sun': 1 }, async (root, ctx) => {
         const parts = Sp.spellWord(ctx.get('w:sun').t, 'en').parts, seen = [root.dataset.lpSpell, word(root), root.querySelector('[data-lp-spell-word]').hidden, tiles(root).length];
+        const tall = Math.min(...Array.from(root.querySelectorAll('.lp-spell-tile')).map((b) => b.getBoundingClientRect().height));
         tapRight(root, parts); seen.push(word(root), root.querySelectorAll('.is-locked').length, tiles(root).length);
         tapRight(root, parts); tapRight(root, parts);
         await wait(50);
-        seen.push(word(root), tiles(root).length, root.querySelector('.lp-spell-line').dir, Math.min(...Array.from(root.querySelectorAll('.lp-spell-tile')).map((b) => b.getBoundingClientRect().height)));
+        seen.push(word(root), tiles(root).length, root.querySelector('.lp-spell-line').dir, tall);
         return seen;
       });
       // Spanish, scrambled, two misses on the first letter: wobble, then the right tile pulses; saved as "helped".

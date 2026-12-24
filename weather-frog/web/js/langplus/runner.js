@@ -6,7 +6,7 @@
 // and the child taps the right one to go on. That word comes back a little later in the same sitting.
 // Leaving at any moment loses nothing: every answer is saved as it is given.
 import { choicesForBox, levelOfBox, LEVEL_NAMES } from "./store.js";
-import { distractors, fill } from "./pick.js";
+import { distractors, fill, isNaming, almostLine } from "./pick.js";
 import { isKey } from "./context.js";
 import { mountStage, stageOptions } from "./stage.js";   // the strip of the animated scene above every quiz: right answers make the animals do things
 
@@ -157,7 +157,8 @@ export function choiceRound(ctx, key, opts = {}) {
     key, skill: prompt === "text" || answers === "text" ? "r" : "l", kind: "choice", prompt, answers, mode, choices, peek: target.en,
     mount(el, api) {
       let missed = false, done = false;
-      const sayPrompt = (o) => { const line = lead ? fill(ctx, lead, { word: key }) : null; return ctx.say(line ? line.t : key, o); };
+      // "Can you find {word}?" only before the name of a thing; an action or a greeting is said on its own.
+      const sayPrompt = (o) => { const line = lead && isNaming(ctx, key) ? fill(ctx, lead, { word: key }) : null; return ctx.say(line ? line.t : key, o); };
       const ask = answers === "picture" ? "Which picture is it?" : answers === "sound" ? "Which one says it?" : "Which word is it?";
       const head = h("div", { class: "lp-prompt", "data-lp-prompt": prompt });
       const hidden = wordBlock(ctx, key, { size: "big", guide: showGuide });
@@ -319,7 +320,7 @@ export function runRounds(el, ctx, rounds, { title = "", onDone, onAgain, onClos
     say: (t, o) => ctx.say(t, o),
     answer,
     almost(key) {
-      const line = fill(ctx, "almost", { word: key });
+      const line = almostLine(ctx, key);   // the full sentence for the name of a thing, "Almost!" and the word otherwise
       if (scene) scene.look(stage.querySelector(".lp-glow"));   // the animals look toward the right answer; nothing else happens
       live.textContent = "";
       live.appendChild(h("p", { class: "lp-almost" }, line && line.t ? ctx.text(line.t, "lp-mid") : wordBlock(ctx, key, { size: "mid" })));

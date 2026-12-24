@@ -455,7 +455,7 @@
    "t": "the sunrise",
    "say": "thuh SUN-ryz",
    "icon": "wx:sun",
-   "spell": "s says z; silent e at the end"
+   "spell": "the second s says z; silent e at the end"
   },
   {
    "id": "sunset",
@@ -505,7 +505,8 @@
    "en": "Monday",
    "t": "Monday",
    "say": "MUN-day",
-   "icon": null
+   "icon": null,
+   "spell": "o says a short u"
   },
   {
    "id": "tuesday",
@@ -786,6 +787,7 @@
    "t": "is playful",
    "say": "iz PLAY-ful",
    "icon": "animal:panda-qinling:4",
+   "spell": "only one l at the end: play + ful",
    "me": {
     "en": "I am playful",
     "t": "I am playful",
@@ -1095,6 +1097,7 @@
    "t": "the mountain forest",
    "say": "thuh MOWN-tun FOR-ist",
    "icon": "land:himalaya",
+   "spell": "ou, as in cloud, then tain: moun + tain",
    "loc": {
     "en": "in the mountain forest",
     "t": "in the mountain forest",
@@ -1369,7 +1372,7 @@
    "group": "kinds",
    "en": "the mara",
    "t": "the mara",
-   "say": "thuh MAR-uh",
+   "say": "thuh MAH-ruh",
    "icon": "animal:capy-mara"
   },
   {
@@ -1377,7 +1380,7 @@
    "group": "kinds",
    "en": "the guinea pig",
    "t": "the guinea pig",
-   "say": "thuh GIN-ee PIG",
+   "say": "thuh GHIN-ee PIG",
    "icon": "animal:capy-guineapig",
    "spell": "the u is quiet: g-u-i-n-e-a"
   },
@@ -1516,7 +1519,8 @@
    "en": "the scales",
    "t": "the scales",
    "say": "thuh SKAYLZ",
-   "icon": "animal:snake-roundisland:0"
+   "icon": "animal:snake-roundisland:0",
+   "spell": "sc says sk; silent e before the s"
   },
   {
    "id": "big",
@@ -2098,7 +2102,8 @@
    "en": "fourteen",
    "t": "fourteen",
    "say": "for-TEEN",
-   "icon": null
+   "icon": null,
+   "spell": "four keeps its u here; forty does not"
   },
   {
    "id": "fifteen",

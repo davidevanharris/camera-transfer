@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "code": "pt",
+  "praise": [
+    { "t": "Legal!", "en": "Great!", "say": "le-GAL" },
+    { "t": "Muito bem!", "en": "Well done!", "say": "MUIN-tu BEIN" },
+    { "t": "Você escutou com atenção!", "en": "You listened carefully!", "say": "vo-SE es-cu-TOU con a-ten-SOWN" },
+    { "t": "Boa tentativa!", "en": "Good try!", "say": "BO-a ten-ta-CHI-va" }
+  ],
+  "prompts": {
+    "listen": { "t": "Escuta.", "en": "Listen.", "say": "es-CU-ta" },
+    "yourTurn": { "t": "Sua vez!", "en": "Your turn!", "say": "SU-a VES" },
+    "again": { "t": "De novo.", "en": "Again.", "say": "ji NO-vu" },
+    "slowly": { "t": "Devagar.", "en": "Slowly.", "say": "de-va-GAR" },
+    "whatIsIt": { "t": "O que é isso?", "en": "What is it?", "say": "u ki E I-su" },
+    "whereIs": { "t": "Cadê {word}?", "en": "Where is {word}?" },
+    "isIt": { "t": "A resposta é {word}?", "en": "Is it {word}?" },
+    "yes": { "t": "Sim.", "en": "Yes.", "say": "SIN" },
+    "no": { "t": "Não.", "en": "No.", "say": "NOWN" },
+    "and": { "t": "e", "en": "and", "say": "i" },
+    "today": { "t": "hoje", "en": "today", "say": "O-zhi" },
+    "howAreYou": { "t": "Tudo bem?", "en": "How are you?", "say": "TU-du BEIN" },
+    "imFine": { "t": "Tudo bem, obrigado.", "en": "I'm fine, thank you.", "say": "TU-du BEIN, o-bri-GA-du" },
+    "whatsYourName": { "t": "Qual é o seu nome?", "en": "What is your name?", "say": "KUAL E u seu NO-mi" },
+    "myNameIs": { "t": "Meu nome é {name}.", "en": "My name is {name}." }
+  },
+  "commands": [
+    { "id": "jump", "t": "Pula!", "en": "Jump!", "say": "PU-la", "word": "w:hops" },
+    { "id": "walk", "t": "Anda!", "en": "Walk!", "say": "AN-da", "word": "w:walks" },
+    { "id": "sleep", "t": "Dorme!", "en": "Sleep!", "say": "DOR-mi", "word": "w:sleeps" },
+    { "id": "wave", "t": "Dá tchau!", "en": "Wave!", "say": "DA CHAU", "word": null },
+    { "id": "clap", "t": "Bate palmas!", "en": "Clap your hands!", "say": "BA-chi PAL-mas", "word": null },
+    { "id": "touchHead", "t": "Põe a mão na cabeça!", "en": "Touch your head!", "say": "POIN a MOWN na ca-BE-sa", "word": "w:head" },
+    { "id": "touchNose", "t": "Põe a mão no nariz!", "en": "Touch your nose!", "say": "POIN a MOWN nu na-RIS", "word": "w:nose" },
+    { "id": "spin", "t": "Gira!", "en": "Spin around!", "say": "ZHI-ra", "word": null }
+  ],
+  "sounds": [
+    { "id": "r", "letters": "r", "like": "r at the start of a word sounds like h in hat", "words": ["w:river", "w:tail", "w:pink", "w:purple"] },
+    { "id": "rr", "letters": "rr", "like": "rr in the middle of a word also sounds like h in hat", "words": ["w:runs", "w:brown", "w:winterhat"] },
+    { "id": "ch", "letters": "ch", "like": "sh in shoe", "words": ["w:rain", "w:scarf", "w:sunhat"] },
+    { "id": "lh", "letters": "lh", "like": "lli in million: l and y said together", "words": ["w:leaf", "w:island", "w:eyes", "w:red", "w:ears"] },
+    { "id": "nh", "letters": "nh", "like": "ny in canyon", "words": ["w:mountain"] },
+    { "id": "cedilha", "letters": "ç", "like": "s in sun: the little tail under the c makes it soft", "words": ["w:head"] },
+    { "id": "ao", "letters": "ão", "like": "own in town, said through the nose", "words": ["w:no"] },
+    { "id": "finalm", "letters": "m", "like": "m at the end of a word is not said with closed lips: the vowel before it hums through the nose, a little like ng in sing", "words": ["w:cloud", "w:yes", "w:one"] },
+    { "id": "de", "letters": "de", "like": "jee in jeep, said quickly, when de is at the end of a word or is the little word de", "words": ["w:green", "w:welcome", "w:storm"] },
+    { "id": "te", "letters": "te", "like": "chee in cheese, said quickly, when te is at the end of a word", "words": ["w:seven", "w:goodnight"] }
+  ],
+  "chant": [
+    { "t": "Um, dois, três, pula outra vez!", "en": "One, two, three, jump again!", "say": "UN, DOIS, TRES, PU-la O-tra VES" },
+    { "t": "Quatro, cinco, seis, o sapo pula.", "en": "Four, five, six, the frog hops.", "say": "KUA-tru, SIN-cu, SEIS, u SA-pu PU-la" },
+    { "t": "Sete, oito, nove, o sol está aqui.", "en": "Seven, eight, nine, the sun is here.", "say": "SE-chi, OI-tu, NO-vi, u SOL es-TA a-KI" },
+    { "t": "Dez! Tchau, até logo!", "en": "Ten! Goodbye, see you soon!", "say": "DES! CHAU, a-TE LO-gu" }
+  ],
+  "noAction": [],
+  "stories": [
+    {
+      "id": "rainyday",
+      "title": { "t": "Um dia de chuva", "en": "A rainy day" },
+      "pages": [
+        { "t": "Olá! A perereca está aqui.", "en": "Hello! The tree frog is here.", "say": "o-LA! a pe-re-RE-ca es-TA a-KI", "picture": "animal:glass-manduriacu", "words": ["w:hi"] },
+        { "t": "Está chovendo.", "en": "It is raining.", "say": "es-TA sho-VEN-du", "picture": "wx:rain", "words": [] },
+        { "t": "A perereca está usando um guarda-chuva de folha.", "en": "The tree frog is wearing a leaf umbrella.", "say": "a pe-re-RE-ca es-TA u-ZAN-du un GUAR-da SHU-va ji FO-lya", "picture": "animal:glass-manduriacu:7", "words": ["w:leafumbrella"] },
+        { "t": "A perereca pula. Um, dois, três!", "en": "The tree frog hops. One, two, three!", "say": "a pe-re-RE-ca PU-la. UN, DOIS, TRES", "picture": "animal:glass-manduriacu:1", "words": ["w:hops", "w:one", "w:two", "w:three"] },
+        { "t": "O sol está aqui! E o arco-íris!", "en": "The sun is here! And the rainbow!", "say": "u SOL es-TA a-KI! i u AR-cu I-ris", "picture": "wx:rainbow", "words": ["w:sun", "w:rainbow"] },
+        { "t": "Tchau, perereca! Até logo!", "en": "Goodbye, tree frog! See you later!", "say": "CHAU, pe-re-RE-ca! a-TE LO-gu", "picture": "animal:glass-manduriacu", "words": ["w:bye", "w:seeyou"] }
+      ]
+    }
+  ]
+}

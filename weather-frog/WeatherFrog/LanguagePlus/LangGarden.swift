@@ -499,7 +499,7 @@ struct LangGardenView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
                     LanguageTargetText(text: bed.title, pack: ctx.content, font: .title3.bold())
-                    if ctx.store.settings.peekAlways, !bed.en.isEmpty {
+                    if ctx.store.settings.peekAlways, ctx.code != "en", !bed.en.isEmpty {
                         Text(bed.en)
                             .font(.subheadline)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -624,7 +624,8 @@ struct LangGardenView: View {
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if !english.isEmpty {
+                    // With English as the language being learned the card is English already: no English line, no peek.
+                    if !english.isEmpty, ctx.code != "en" {
                         if peeked || ctx.store.settings.peekAlways {
                             Text(english)
                                 .font(.title3)

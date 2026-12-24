@@ -126,9 +126,16 @@ enum LangPicker {
     static func distractors<G: RandomNumberGenerator>(_ ctx: LangPlusContext, _ key: String, n: Int, mode: LangDistractorMode = .meaning,
                                                       requirePicture: Bool = false, using generator: inout G) -> [String] {
         guard let target = ctx.get(key) else { return [] }
-        let candidates = ctx.keys(target.kind).compactMap { ctx.get($0) }
-        return distractors(target: target, candidates: candidates, n: n, mode: mode, box: ctx.store.item(ctx.code, key).b,
-                           languageCode: ctx.code, requirePicture: requirePicture, using: &generator)
+        // Words the content file marks "avoid" for each other are never offered together.
+        let candidates = ctx.keys(target.kind).compactMap { ctx.get($0) }.filter { !ctx.content.mustNotMeet(key, $0.key) }
+        let picked = distractors(target: target, candidates: candidates, n: n, mode: mode, box: ctx.store.item(ctx.code, key).b,
+                                 languageCode: ctx.code, requirePicture: requirePicture, using: &generator)
+        var kept: [String] = []
+        for other in picked {
+            if kept.contains(where: { ctx.content.mustNotMeet($0, other) }) { continue }
+            kept.append(other)
+        }
+        return kept
     }
 
     static func distractors<G: RandomNumberGenerator>(target: LangEntry, candidates: [LangEntry], n: Int, mode: LangDistractorMode,
@@ -251,6 +258,35 @@ enum LangPicker {
         if let action = action { slots["action"] = action }
         if let word = word { slots["word"] = word }
         return fill(t: pattern.t, en: pattern.en, slots: slots) { ctx.get($0) }
+    }
+
+    /// False for a word that is not the name of a thing: an action ("walks"), a greeting, a weather sentence,
+    /// a command or a sound. "The answer is {word}" and "Can you find {word}?" read badly with these.
+    static func isNaming(_ ctx: LangPlusContext, _ key: String) -> Bool {
+        guard let entry = ctx.get(key) else { return false }
+        return !["actions", "hello", "moods", "commands", "sounds"].contains(entry.group)
+    }
+
+    /// The line for a near miss. The name of a thing fills the language's "almost" sentence. Any other word
+    /// gets only the sentence's opening ("Almost!") and then the word itself, so the line never reads
+    /// "The answer is walks." Nil when the language has no such phrase.
+    static func almost(_ ctx: LangPlusContext, _ key: String) -> LangFilled? {
+        if isNaming(ctx, key) { return fill(ctx, "almost", word: key) }
+        guard let pattern = ctx.phrase("almost"), let entry = ctx.get(key), !entry.t.isEmpty,
+              let opening = almostOpening(pattern.t) else { return nil }
+        let word = capitalised(entry.t)
+        let english = (almostOpening(pattern.en) ?? "Almost!") + " " + capitalised(entry.en)
+        return LangFilled(t: opening + " " + word, en: english,
+                          tokens: [LangToken(t: opening, key: nil), LangToken(t: word, key: entry.key)])
+    }
+
+    /// The start of a pattern up to its first "!" or "." before the gap ("¡Casi!" from "¡Casi! Es {word}."), or nil.
+    private static func almostOpening(_ pattern: String) -> String? {
+        guard let gap = pattern.range(of: "{") else { return nil }
+        let before = pattern[pattern.startIndex..<gap.lowerBound]
+        guard let end = before.firstIndex(where: { $0 == "!" || $0 == "." }) else { return nil }
+        let opening = String(before[before.startIndex...end]).trimmingCharacters(in: .whitespaces)
+        return opening.isEmpty ? nil : opening
     }
 
     /// Fills any pattern, such as one of the plus file's prompts ("¿Dónde está {word}?"). `slots` maps a

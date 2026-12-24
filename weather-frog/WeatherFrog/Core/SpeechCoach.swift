@@ -82,8 +82,16 @@ final class SpeechCoach: NSObject, ObservableObject {
     private var rhythmWriter: AVSpeechSynthesizer?
     private var observers: [NSObjectProtocol] = []
 
+    /// Every coach there is, held weakly, so the animals' recordings can keep quiet while any of them is at work.
+    private static let live = NSHashTable<SpeechCoach>.weakObjects()
+    /// The microphone is open, or this coach is talking or playing a recording back.
+    var isBusy: Bool { state == .listening || state == .thinking || isSpeaking || isPlayingBack }
+    /// True while any coach is busy: animal sounds (AnimalSoundPlayer) do not play then.
+    static var anyBusy: Bool { live.allObjects.contains { $0.isBusy } }
+
     override init() {
         super.init()
+        Self.live.add(self)
         synthesizer.delegate = self
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
@@ -316,6 +324,7 @@ final class SpeechCoach: NSObject, ObservableObject {
         wipeRecording()
         attempt = nil
         capture = AudioCapture()
+        AnimalSoundPlayer.shared.stop()   // never an animal's call into the microphone
         do {
             try AVAudioSession.sharedInstance().setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
             try AVAudioSession.sharedInstance().setActive(true)
@@ -439,6 +448,7 @@ final class SpeechCoach: NSObject, ObservableObject {
     }
 
     private func useSession(recording: Bool) {
+        AnimalSoundPlayer.shared.stop()   // the model voice and the child's recording are never mixed with an animal's call
         let session = AVAudioSession.sharedInstance()
         do {
             if recording {

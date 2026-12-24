@@ -8,14 +8,23 @@
 //     { type: "shown" }                          the day's landscape picture is on screen (or could not be loaded)
 //     { type: "animal", id }                     an animal was tapped: show its "Learn more" card
 //     { type: "spots", found: [0..3], name }     a hidden spot was tapped; found lists the spots found today
+//     { type: "voice", id, file, seconds }       an animal starts to call: the app plays its recording (this page plays no sound itself)
+//     { type: "voiceStop" }                      the call was cut short (the scene was calmed or hidden, or sounds were switched off)
 import { S } from "./state.js";
 import { dayPlan } from "./animals.js";
 import { setScene, startScene, sendTo, sceneNow, callOut } from "./scene.js";
-import { voiceConfig, setVoiceIndex } from "./voice.js";
+import { voiceConfig, setVoiceIndex, voiceStop } from "./voice.js";
 import { pageStage, stageSetup } from "./stage-page.js";   // quiz rewards: WFScene.stage(...) below
 // Animal voices: in the app each recording lies beside this page as snd-<animal id>.m4a, and the app hands over the
 // list of recordings (sounds-index.json) with WFScene.sounds(...), because a page opened from a file cannot fetch one.
-voiceConfig({ url: (id) => "snd-" + String(id).replace(/[^A-Za-z0-9._-]/g, "") + ".m4a", index: null });
+// The page itself plays nothing: a sound from a web view ignores the silent switch and interrupts music. It tells the
+// app which animal is calling, and the app plays the recording (AnimalSoundPlayer in WeatherFrog/Core/AnimalSounds.swift).
+// The app goes by the animal's id alone; file and seconds are only there to be read.
+voiceConfig({
+  url: (id) => "snd-" + String(id).replace(/[^A-Za-z0-9._-]/g, "") + ".m4a", index: null,
+  play: (ev) => { post({ type: "voice", id: String(ev.id), file: String(ev.file), seconds: +ev.seconds || 0 }); return true; },
+  stop: () => post({ type: "voiceStop" }),
+});
 
 const post = (m) => { try { window.webkit.messageHandlers.wf.postMessage(m); } catch (e) { (window.__wfPosted = window.__wfPosted || []).push(m); } };
 let last = null;
@@ -29,6 +38,7 @@ window.WFScene = {
     S.tab = "forecast"; S.calm = !!o.calm; S.speed = typeof o.speed === "number" && o.speed > 0 ? o.speed : 1;
     S.embedded = true;
     S.sounds = o.sounds !== false;   // the app's "Animal sounds" switch; on unless the app says off
+    if (!S.sounds) voiceStop();      // switched off in the middle of a call: quiet at once
     S.art = typeof o.style === "string" ? o.style : "storybook";
     last = { day: o.day, mood: o.mood || "sunny", night: o.night, bottomPad: typeof o.bottomPad === "number" ? o.bottomPad : 28, stage: !!o.stage };
     if (last.stage) stageSetup();   // the short strip above a language quiz: no secret spots (stage-page.js)

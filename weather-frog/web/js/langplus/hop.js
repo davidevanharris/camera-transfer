@@ -171,8 +171,9 @@ function mount(el, ctx) {
     const mood = ctx.weather && ctx.weather.real !== false ? "m:" + ctx.weather.mood : null, line = mood ? ctx.get(mood) : null;
     if (line && line.t) {
       const english = h("p", { class: "la-en", hidden: true, text: line.en || "" });
-      let always = false; try { always = ctx.store.settings().peek === "always"; } catch (e) { always = false; }
-      const peek = line.en && !always ? h("button", { type: "button", class: "lp-tool lp-peek", "aria-label": "Peek at the English", "aria-expanded": "false",
+      const noPeek = ctx.code === "en"; // learning English: the sentence is English already
+      let always = false; try { always = !noPeek && ctx.store.settings().peek === "always"; } catch (e) { always = false; }
+      const peek = line.en && !always && !noPeek ? h("button", { type: "button", class: "lp-tool lp-peek", "aria-label": "Peek at the English", "aria-expanded": "false",
         onclick: () => { english.hidden = !english.hidden; peek.setAttribute("aria-expanded", String(!english.hidden)); } }, h("span", { "aria-hidden": "true", text: "👀" })) : null;
       if (always && line.en) english.hidden = false;
       card.append(h("div", { class: "lp-row lp-hopweather", "data-hop-mood": mood }, ctx.picture(mood, 56), wordBlock(ctx, mood, { size: "mid", guide: !ctx.hasVoice }), speaker(ctx, mood), peek), english);

@@ -1,0 +1,54 @@
+/* Language Animals "plus", Chat with an Animal (js/langplus/chat.js). Loaded by that file the first time the game opens.
+   Colours come from app.css; shared pieces (lp-…) from langplus.css. Class names here start "ch-".
+   Every button is at least 48px; the right answer, the wait and whose bubble it is are told by shape and words,
+   not by colour alone. The chat is never mirrored: only the text inside a bubble follows the language's direction. */
+
+.ch-chat{display:flex;flex-direction:column;align-items:stretch;gap:12px;max-width:560px;margin:0 auto}
+.ch-chat [hidden]{display:none!important}
+.ch-friend{display:flex;justify-content:flex-start}
+
+.ch-log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.ch-line{display:flex}
+.ch-line-animal{justify-content:flex-start}
+.ch-line-model{justify-content:flex-end}
+.ch-line:not(.is-now){opacity:.7}
+
+/* A speech bubble: the animal's has its tail at the bottom left, the answer's at the bottom right and a double border. */
+.ch-bubble{display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:85%;box-sizing:border-box;padding:12px 14px;
+  background:var(--group);color:var(--plain-ink);border:2px solid var(--rule);border-radius:18px 18px 18px 4px;text-align:left}
+.ch-bubble.ch-model{border:4px double var(--accent);border-radius:18px 18px 4px 18px}
+.ch-bubble.ch-rtl{align-items:flex-end;text-align:right}
+.ch-bubble .lp-word{display:flex;flex-direction:column;gap:2px}
+.ch-bubble.ch-rtl .lp-word{align-items:flex-end}
+.ch-hear{display:flex;gap:8px}
+.ch-en{margin:0}
+
+.ch-panel{display:flex;flex-direction:column;align-items:center;gap:12px}
+.ch-panel>.lp-next{max-width:420px}
+.ch-panel .lp-row{width:100%;max-width:420px}
+.ch-panel .lp-row>*{flex:1 1 140px}
+.ch-tip{margin:0;text-align:center}
+.ch-says{min-height:1.5em;margin:0;font:700 1.125rem/1.3 var(--round);text-align:center;color:var(--plain-ink)}
+.ch-listening{margin:0;font:600 1rem/1.3 var(--round)}
+
+/* The quiet gap: three dots that fill one by one. A full dot is solid, an empty one is a ring (shape, not only colour). */
+.ch-gap{display:inline-flex;gap:14px;align-items:center;justify-content:center;direction:ltr;min-height:48px}
+.ch-dot{display:block;width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:3px solid var(--accent);background:transparent}
+.ch-dot.is-full{background:var(--accent)}
+
+/* The two answer bubbles the child can tap. */
+.ch-picks{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%}
+.ch-picks li{flex:1 1 140px;max-width:240px;display:flex}
+.ch-pick{width:100%;min-height:72px;max-width:none;align-items:center;text-align:center;cursor:pointer;font:inherit;border-radius:18px 18px 4px 18px}
+.ch-pick.ch-rtl{align-items:center;text-align:center}
+.ch-pick.lp-glow{border:4px dashed var(--accent)}
+.ch-pick.is-right{border:4px solid var(--accent)}
+.ch-pick.is-right::after{content:"✓";font-weight:700;color:var(--accent);font-size:1.25rem;line-height:1}
+.ch-pick.lp-faded{opacity:.35}
+.ch-pick:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+.ch-end,.ch-empty{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+
+@media (prefers-reduced-motion:no-preference){
+  html:not(.calm) .ch-dot{transition:background-color .3s ease}
+}

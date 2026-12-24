@@ -71,7 +71,7 @@ def _run(browser, base, body, arg=None, init=None):
 
 
 def _session(browser, base, voices=("en-US", "es-MX", "fr-FR"), storage=None):
-    s = Session(browser, base, demo=True, extra_storage=storage)
+    s = Session(browser, base, demo=True, extra_storage=storage or {"wf-lang": "es"})
     s.ctx.add_init_script("window.__wfLangPlusOnly = [];")      # no game tiles are needed here
     s.ctx.add_init_script("window.__wfLangLevelCard = true;")   # after the harness's own "false": the card is on
     s.ctx.add_init_script(NO_SPEECH if voices is None else SPEECH_STUB % json.dumps(list(voices)))
@@ -357,12 +357,12 @@ def langplus_level_card_once_per_language(browser, base):
         assert p.locator("#laRoot").is_visible() and p.locator("#lvCard").count() == 0
         assert p.evaluate("document.activeElement.id") == "laLevelChange" and "Change level" in p.inner_text("#laLevelChange")
         assert p.get_attribute("#laLevelChange", "data-lv-level") == "some"
-        p.reload(); p.wait_for_selector("#openLanguage")
+        p = s.open()                                   # the page again, with what this browser has kept
         p.click("#openLanguage"); p.wait_for_selector("#laLevelChange", timeout=20000)
         assert p.locator("#lvCard").count() == 0 and p.locator("#laRoot").is_visible()
         # Another language has no level yet: its own card, once.
         other = next(c for c in p.evaluate("window.__wfLanguage().languages") if c not in (code, "en"))
-        p.click(f"#laRoot [data-la-lang={other}]", force=True) if p.locator(f"#laRoot [data-la-lang={other}]").is_visible() else None
+        p.click(f"#laRoot [data-la-lang={other}]")
         p.wait_for_selector(f"#lvCard[data-lv-code={other}]", timeout=20000)
         assert p.inner_text("#lvTitle") == f"How much {p.get_attribute('#laRoot', 'data-lang-name')} do you know?"
         p.click("#lvNotSure")

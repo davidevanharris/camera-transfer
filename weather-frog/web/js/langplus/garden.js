@@ -173,7 +173,8 @@ function raindrop(on, sizePx = 24) {
 function mount(el, ctx, opts = {}) {
   addStyles();
   const clock = () => (typeof opts.now === "function" ? opts.now() : nowOr(opts.now));
-  const always = () => { try { return ctx.settings ? ctx.settings().peek === "always" : ctx.store.settings().peek === "always"; } catch (e) { return false; } };
+  const noPeek = ctx.code === "en"; // English is the language being learned: there is no English line to show
+  const always = () => { try { return noPeek ? false : ctx.settings ? ctx.settings().peek === "always" : ctx.store.settings().peek === "always"; } catch (e) { return false; } };
   const root = h("div", { class: "lg-root", dir: "ltr", "data-lg": "garden" });
   el.appendChild(root);
   let gone = false, stopInner = null;
@@ -297,7 +298,7 @@ function mount(el, ctx, opts = {}) {
     const drawn = plant(shape, 64); drawn.setAttribute("aria-hidden", "true");
     const back = h("button", { type: "button", class: "lp-next lp-quiet", "data-lg-back": "1", onclick: () => showGarden(key) }, "Back to the garden");
     const english = h("p", { class: "lp-peektext", "data-lg-english": "1", hidden: !always(), text: it.en || "" });
-    const peek = it.en && !always()
+    const peek = it.en && !always() && !noPeek
       ? h("button", { type: "button", class: "lp-tool lp-peek", "aria-label": "Peek at the English", "aria-expanded": "false",
         onclick: (e) => { english.hidden = false; e.currentTarget.setAttribute("aria-expanded", "true"); } }, h("span", { "aria-hidden": "true", text: "👀" }))
       : null;

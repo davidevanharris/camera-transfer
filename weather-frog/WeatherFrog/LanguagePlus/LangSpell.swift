@@ -472,7 +472,7 @@ enum LangSpell {
     static let feature = LangFeature(
         id: "spell",
         title: LangSpell.title,
-        icon: "w:hi", // a word with no picture: its tile is a big letter
+        icon: "w:hi",
         order: 16,
         available: { ctx in !LangSpell.candidates(ctx).isEmpty },
         makeView: { ctx in AnyView(LangSpellView(ctx: ctx)) },

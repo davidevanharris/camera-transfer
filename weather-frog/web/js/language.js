@@ -265,7 +265,9 @@ function newRound(d) {
   const last = L.round ? L.round.word.id : null;
   // The choices are pictures alone, so only words with a real picture play, and no two choices share a picture.
   const drawn = d.words.filter(hasPicture);
-  const differs = (w, from) => w.id !== from.id && w.en !== from.en && w.icon !== from.icon;
+  // "avoid": [ids] on a word names words that must not sit beside it as choices (Spanish "nada" and "de nada").
+  const avoids = (a, b) => Array.isArray(a.avoid) && a.avoid.includes(b.id);
+  const differs = (w, from) => w.id !== from.id && w.en !== from.en && w.icon !== from.icon && !avoids(w, from) && !avoids(from, w);
   const pool = drawn.filter((w) => w.id !== last);
   const word = pool[Math.floor(L.rand() * pool.length)] || drawn[0];
   // Two other pictures from the same group when it has enough, so the three choices look alike in kind.

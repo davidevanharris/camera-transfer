@@ -280,6 +280,7 @@ final class AppModel {
     func setAnimalSounds(_ newValue: Bool) {
         animalSounds = newValue
         defaults.set(newValue, forKey: AnimalSounds.defaultsKey)
+        if !newValue { AnimalSoundPlayer.shared.stop() }   // switched off in the middle of a call: quiet at once
     }
 
     func setMorningBriefing(_ newValue: Bool) {

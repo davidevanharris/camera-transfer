@@ -1,20 +1,46 @@
 // Weather Frog service worker. Caches the app itself and the drawings (animals and landscapes) so the app opens offline.
 // It never stores weather, radar or map responses: the app keeps its own last forecast in localStorage.
-const VERSION = "wf-web-15";
+const VERSION = "wf-web-16";
 // Drawings live in their own cache so an app update does not throw them away.
 // Bump ART if a picture is ever replaced under the same file name: drawings are answered cache first, so it would otherwise never refresh.
 const ART = "wf-art-1";
+// The animals' recordings (sounds/*.m4a) are not part of the shell: each is kept the first time it is played, in its
+// own cache, so an app update does not throw them away. Bump SOUNDS if a recording is replaced under the same name.
+const SOUNDS = "wf-sounds-1";
 const SHELL = ["./", "index.html", "css/app.css", "js/app.js", "js/state.js", "js/util.js", "js/animals.js", "js/brain.js", "js/data.js",
   "js/forecast.js", "js/animalcard.js", "js/album.js","js/motion.js", "js/movement-choice.js", "js/plan.js", "js/planner.js", "js/radar.js", "js/radarfield.js", "js/conservation.js", "js/learn.js", "js/animal-home-weather.js","js/language.js", "js/langpics.js", "js/language-honesty.js", "js/privacy-page.js", "css/honesty.css", "css/language.css", "css/langplus.css", "js/langplus/store.js", "js/langplus/pick.js", "js/langplus/context.js", "js/langplus/runner.js", "js/langplus/registry.js", "js/langplus/level.js", "js/langplus/stage.js", "js/stage-tricks.js", "js/stage-page.js", "css/stage.css",
-  "js/scene.js", "js/doing-captions.js", "js/data/doing.js","js/follow-finger.js", "js/slide-through-day.js","js/four-spot-celebration.js", "js/thunder-flinch.js", "js/artstyles.js", "js/critters.js", "js/voice.js", "js/voice-ui.js","js/fetch-the-hat.js", "js/day-length.js", "js/today-vs-usual.js","js/auto-retry.js","js/puddles-snow-caps.js", "js/scene3d.js", "js/mesh3d.js", "js/data/models3d.js", "js/data/rigs.js", "js/data/photos.js", "js/data/photorigs.js", "js/gate.js", "js/speak.js", "js/pronounce.js", "css/speak.css", "js/glossary.js","js/why.js", "js/read-it-to-me.js", "js/diary.js", "js/pretend-weather.js", "js/wind-you-can-see.js", "js/hideseek.js", "js/stage-tricks.js", "js/voice.js", "js/langplus/build.js", "js/langplus/frogsays.js", "js/langplus/garden.js", "js/langplus/hop.js", "js/langplus/listentap.js", "js/langplus/gap.js", "js/langplus/sayit.js", "js/langplus/spell.js", "js/langplus/story.js", "css/langplus-garden.css", "css/langplus-sayit.css", "js/data/animals.js", "js/data/landscapes.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
+  "js/scene.js", "css/langplus-chat.css", "js/langplus/chant.js", "js/langplus/chat.js", "js/langplus/ears.js", "js/langplus/grownup.js", "js/langplus/placement.js", "js/langplus/reporter.js", "js/langplus/sounds.js", "js/doing-captions.js", "js/data/doing.js","js/follow-finger.js", "js/slide-through-day.js","js/four-spot-celebration.js", "js/thunder-flinch.js", "js/artstyles.js", "js/critters.js", "js/voice.js", "js/voice-ui.js", "js/data/sounds.js","js/fetch-the-hat.js", "js/day-length.js", "js/today-vs-usual.js","js/auto-retry.js","js/puddles-snow-caps.js", "js/scene3d.js", "js/mesh3d.js", "js/data/models3d.js", "js/data/rigs.js", "js/data/photos.js", "js/data/photorigs.js", "js/gate.js", "js/speak.js", "js/pronounce.js", "css/speak.css", "js/glossary.js","js/why.js", "js/read-it-to-me.js", "js/diary.js", "js/pretend-weather.js", "js/wind-you-can-see.js", "js/hideseek.js", "js/stage-tricks.js", "js/voice.js", "js/langplus/build.js", "js/langplus/frogsays.js", "js/langplus/garden.js", "js/langplus/hop.js", "js/langplus/listentap.js", "js/langplus/gap.js", "js/langplus/sayit.js", "js/langplus/spell.js", "js/langplus/story.js", "css/langplus-garden.css", "css/langplus-sayit.css", "js/data/animals.js", "js/data/landscapes.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 const LEAFLET = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== ART).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== ART && k !== SOUNDS).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
+
+// One recording: from its cache, or the whole file from the network the first time (kept from then on, so it plays
+// offline). A player asks for a recording in parts (a Range request), and a part cannot be put in a cache, so the
+// whole file is kept and the part asked for is cut from it.
+async function sound(req) {
+  const cache = await caches.open(SOUNDS);
+  let full = await cache.match(req.url);
+  if (!full) {
+    const res = await fetch(req.url);
+    if (res.status !== 200) return fetch(req);   // not there, or not a whole file: let the browser see the real answer
+    await cache.put(req.url, res.clone());
+    full = res;
+  }
+  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get("range") || "");
+  if (!range || (range[1] === "" && range[2] === "")) return full;
+  const buf = await full.arrayBuffer(), size = buf.byteLength;
+  const start = range[1] === "" ? Math.max(0, size - +range[2]) : +range[1];
+  const end = range[1] === "" || range[2] === "" ? size - 1 : Math.min(+range[2], size - 1);
+  if (start > end || start >= size) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
+  return new Response(buf.slice(start, end + 1), { status: 206, statusText: "Partial Content", headers: {
+    "Content-Type": full.headers.get("Content-Type") || "audio/mp4", "Content-Range": `bytes ${start}-${end}/${size}`,
+    "Content-Length": String(end - start + 1), "Accept-Ranges": "bytes" } });
+}
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;
@@ -27,6 +53,10 @@ self.addEventListener("fetch", (e) => {
     // Pages: network first, fall back to the saved app.
     e.respondWith(fetch(req).then((res) => { const copy = res.clone(); caches.open(VERSION).then((c) => c.put("index.html", copy)); return res; })
       .catch(() => caches.match("index.html")));
+    return;
+  }
+  if (same && /\/sounds\/[^/]+\.m4a$/.test(url.pathname)) {
+    e.respondWith(sound(req).catch(() => fetch(req)));   // anything unexpected: the plain network answer, as without a worker
     return;
   }
   if (same && url.pathname.includes("/sprites/")) {

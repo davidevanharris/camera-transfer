@@ -126,7 +126,7 @@ function mount(el, ctx) {
 
   const endRun = () => { if (typeof stopRun === "function") { try { stopRun(); } catch (e) { /* leaving must always work */ } } stopRun = null; };
   const clear = () => { endRun(); try { ctx.stopSaying(); } catch (e) { /* no speech */ } root.textContent = ""; };
-  const always = () => { try { return ctx.store.settings().peek === "always"; } catch (e) { return false; } };
+  const always = () => { try { return ctx.code !== "en" && ctx.store.settings().peek === "always"; } catch (e) { return false; } };
 
   function tile(g) {
     const levels = levelCounts(ctx, g.keys);

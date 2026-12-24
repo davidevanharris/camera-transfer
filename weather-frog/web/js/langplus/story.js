@@ -366,7 +366,8 @@ function mount(el, ctx) {
   const root = h("div", { class: "lp-story", dir: "ltr", "data-lp-story": "1" });
   el.appendChild(root);
   const setting = (name) => { try { return ctx.store.settings()[name]; } catch (e) { return undefined; } };
-  const peekAlways = () => setting("peek") === "always";
+  const noPeek = ctx.code === "en"; // learning English: the page is English already
+  const peekAlways = () => !noPeek && setting("peek") === "always";
   const closeBtn = () => h("button", { type: "button", class: "lp-close", "aria-label": "Close. Your words are saved.", onclick: () => ctx.close() }, h("span", { "aria-hidden": "true", text: "✕" }));
   function clear() {
     if (typeof leaveView === "function") { try { leaveView(); } catch (e) { /* leaving must always work */ } }
@@ -443,7 +444,7 @@ function mount(el, ctx) {
       replayBtn.hidden = !voice || hidden; slowBtn.hidden = !voice || hidden;
       checkBtn.hidden = !voice || !hidden;
       guideBtn.hidden = voice || !page.say;
-      peekBtn.hidden = !page.en || peekAlways();
+      peekBtn.hidden = !page.en || peekAlways() || noPeek;
     }
     function hear(slow) {
       hush();

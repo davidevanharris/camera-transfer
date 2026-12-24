@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "code": "fr",
+  "praise": [
+    { "t": "Super !", "en": "Great!", "say": "sew-PAIR" },
+    { "t": "Bravo !", "en": "Well done!", "say": "bra-VOH" },
+    { "t": "Tu as bien écouté !", "en": "You listened carefully!", "say": "tew ah BYAN ay-koo-TAY" },
+    { "t": "Bien essayé !", "en": "Good try!", "say": "BYAN ay-say-YAY" }
+  ],
+  "prompts": {
+    "listen": { "t": "Écoute.", "en": "Listen.", "say": "ay-KOOT" },
+    "yourTurn": { "t": "À toi !", "en": "Your turn!", "say": "ah TWA" },
+    "again": { "t": "Encore une fois.", "en": "Again.", "say": "ahn-KOR ewn FWA" },
+    "slowly": { "t": "Lentement.", "en": "Slowly.", "say": "lahnt-MAHN" },
+    "whatIsIt": { "t": "Qu'est-ce que c'est ?", "en": "What is it?", "say": "kess kuh SAY" },
+    "whereIs": { "t": "Peux-tu trouver {word} ?", "en": "Where is {word}?" },
+    "isIt": { "t": "C'est {word} ?", "en": "Is it {word}?" },
+    "yes": { "t": "Oui.", "en": "Yes.", "say": "WEE" },
+    "no": { "t": "Non.", "en": "No.", "say": "NOHN" },
+    "and": { "t": "et", "en": "and", "say": "AY" },
+    "today": { "t": "aujourd'hui", "en": "today", "say": "oh-zhoor-DWEE" },
+    "howAreYou": { "t": "Comment ça va ?", "en": "How are you?", "say": "ko-MAHN sa VA" },
+    "imFine": { "t": "Ça va bien, merci.", "en": "I'm fine, thank you.", "say": "sa va BYAN, mair-SEE" },
+    "whatsYourName": { "t": "Comment tu t'appelles ?", "en": "What is your name?", "say": "ko-MAHN tew ta-PEL" },
+    "myNameIs": { "t": "Je m'appelle {name}.", "en": "My name is {name}." }
+  },
+  "commands": [
+    { "id": "jump", "t": "Saute !", "en": "Jump!", "say": "SOHT", "word": "w:hops" },
+    { "id": "walk", "t": "Marche !", "en": "Walk!", "say": "MARSH", "word": "w:walks" },
+    { "id": "sleep", "t": "Dors !", "en": "Sleep!", "say": "DOR", "word": "w:sleeps" },
+    { "id": "wave", "t": "Fais coucou !", "en": "Wave!", "say": "fay koo-KOO", "word": null },
+    { "id": "clap", "t": "Tape dans tes mains !", "en": "Clap your hands!", "say": "TAP dahn tay MAN", "word": null },
+    { "id": "touchHead", "t": "Touche ta tête !", "en": "Touch your head!", "say": "TOOSH ta TET", "word": "w:head" },
+    { "id": "touchNose", "t": "Touche ton nez !", "en": "Touch your nose!", "say": "TOOSH tohn NAY", "word": "w:nose" },
+    { "id": "spin", "t": "Tourne sur toi-même !", "en": "Spin around!", "say": "TOORN sewr twa-MEM", "word": null }
+  ],
+  "sounds": [
+    { "id": "u", "letters": "u", "like": "ee said with tightly rounded lips, as if whistling (written 'ew' in the sound guides)", "words": ["w:moon", "w:hi", "w:seeyou"] },
+    { "id": "ou", "letters": "ou", "like": "oo in moon", "words": ["w:red", "w:mouth", "w:goodmorning", "w:fog"] },
+    { "id": "oi", "letters": "oi", "like": "wa in wag: two letters, one quick sound", "words": ["w:three", "w:black", "w:star", "w:coldness", "w:bye"] },
+    { "id": "eu", "letters": "eu", "like": "u in fur, with rounded lips (written 'uh' or 'ur' in the sound guides)", "words": ["w:blue", "w:two", "w:nine", "w:flower", "w:heat"] },
+    { "id": "an", "letters": "an", "like": "ah said through the nose; the n itself is not said (en makes the same sound, as in le vent)", "words": ["w:white", "w:coat", "w:gloves", "w:orange", "w:eats"] },
+    { "id": "on", "letters": "on", "like": "oh said through the nose; the n itself is not said", "words": ["w:no", "w:goodmorning", "w:brown", "w:mountain"] },
+    { "id": "ch", "letters": "ch", "like": "sh in shoe", "words": ["w:heat", "w:mouth", "w:walks", "w:scarf", "w:sunhat"] },
+    { "id": "j", "letters": "j", "like": "s in treasure, written 'zh' in the sound guides (g before e makes the same sound, as in rouge)", "words": ["w:yellow", "w:goodmorning"] },
+    { "id": "r", "letters": "r", "like": "a soft, gentle gargle at the back of the throat, not an English r", "words": ["w:red", "w:pink", "w:river", "w:rock", "w:thanks"] },
+    { "id": "silent", "letters": "t", "like": "often silent at the end of a word: a last t, s, d or x is usually not said (but it is said in sept, huit, six and dix)", "words": ["w:green", "w:sleeps", "w:runs", "w:wind", "w:hi", "w:purple"] }
+  ],
+  "chant": [
+    { "t": "Un, deux, trois, saute encore une fois !", "en": "One, two, three, jump again!", "say": "UHN, DUH, TRWA, SOHT ahn-KOR ewn FWA" },
+    { "t": "Quatre, cinq, six, la grenouille saute.", "en": "Four, five, six, the frog hops.", "say": "KA-truh, SANK, SEESS, la gruh-NOOY SOHT" },
+    { "t": "Sept, huit, neuf, le soleil est ici.", "en": "Seven, eight, nine, the sun is here.", "say": "SET, WEET, NUHF, luh so-LAY ay tee-SEE" },
+    { "t": "Dix ! Au revoir, à bientôt !", "en": "Ten! Goodbye, see you soon!", "say": "DEESS! oh ruh-VWAR, ah byan-TOH" }
+  ],
+  "noAction": [],
+  "stories": []
+}

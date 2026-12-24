@@ -384,10 +384,14 @@ struct LangSettings: Codable, Equatable {
     var newPerDay: Int = 6
     /// Languages whose Quick Peek has been done or skipped.
     var placed: [String: Bool] = [:]
+    /// "How much do you know?" (LangLevel.swift), by language: `level` is "new", "some" or "lots" as the
+    /// level game found it, `said` what the child chose on the card. Nil until a card has been answered.
+    var level: [String: String]?
+    var said: [String: String]?
     /// Any other setting, by name (for example a feature's own switch).
     var extra: [String: LangJSON] = [:]
 
-    private static let known: Set<String> = ["lang", "mic", "slow", "peek", "newPerDay", "placed"]
+    private static let known: Set<String> = ["lang", "mic", "slow", "peek", "newPerDay", "placed", "level", "said"]
 
     init() {}
 
@@ -407,6 +411,13 @@ struct LangSettings: Codable, Equatable {
             if let value = entry.value { kept[key] = value }
         }
         placed = kept
+        // Old settings have neither field; a damaged entry is dropped and the rest kept.
+        func texts(_ name: String) -> [String: String]? {
+            let decoded: [String: LangLossy<String>]? = try? c.decodeIfPresent([String: LangLossy<String>].self, forKey: LangKey(name))
+            return decoded?.compactMapValues { $0.value }
+        }
+        level = texts("level")
+        said = texts("said")
         extra = c.langExtra(known: LangSettings.known)
     }
 
@@ -418,6 +429,8 @@ struct LangSettings: Codable, Equatable {
         try c.encode(peek, forKey: LangKey("peek"))
         try c.encode(newPerDay, forKey: LangKey("newPerDay"))
         try c.encode(placed, forKey: LangKey("placed"))
+        if let level = level { try c.encode(level, forKey: LangKey("level")) }
+        if let said = said { try c.encode(said, forKey: LangKey("said")) }
         try c.langEncodeExtra(extra, known: LangSettings.known)
     }
 
@@ -752,6 +765,7 @@ final class LangProgressStore: ObservableObject {
         cache[code] = LangProgress(lang: code)
         defaults.removeObject(forKey: LangProgressStore.progressPrefix + code)
         if settings.placed[code] != nil { settings.placed[code] = nil }
+        if learnerLevel(code) != nil || saidLevel(code) != nil { clearLearnerLevel(code) }   // the card is asked again
         changed(code, nil)
     }
 

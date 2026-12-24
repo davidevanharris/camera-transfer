@@ -471,7 +471,7 @@ function sessionRounds(ctx) {
 export default {
   id: "spell",
   title: "Spelling",
-  icon: "w:hi", // a word with no picture: its tile is a big letter
+  icon: "w:hi",
   order: 16,
   available(ctx) { try { return candidates(ctx).length > 0; } catch (e) { return false; } },
   mount(el, ctx) {

@@ -1,0 +1,1639 @@
+{
+ "_doc": [
+  "This file is BOTH the exact shape of a country file and a small, true starter for Panama.",
+  "A real country file is web/data/geo/countries/<iso2>.json with a byte-identical copy WeatherFrog/Animals/geo-<iso2>.json.",
+  "While countries/pa.json does not exist, the loaders use this file for Panama (see docs/geography-animals-spec.md, section 4).",
+  "Keys starting with _ are notes for people and are ignored by the app. Every fact carries src (source name and year).",
+  "Text for the four age bands is {b1,b2,b3,b4}. b1 is required. A missing band uses the nearest lower band.",
+  "Points are [lon, lat] in degrees (east and north are positive). Polygons are lists of points; the last point joins the first."
+ ],
+ "format": 1,
+ "template": true,
+ "iso2": "pa",
+ "iso3": "PAN",
+ "name": "Panama",
+ "nameLocal": "Panamá",
+ "nameLocalLang": "es",
+ "continent": "north-america",
+ "subregion": "central-america",
+ "src": "See src on each fact. Map points were placed by hand to about 0.1 degree.",
+ "year": 2026,
+ "check": [
+  "map.outline: drawn by hand from memory, coarse (about 0.1 to 0.2 degrees); replace with better points",
+  "map.regions: label points only, no province shapes yet",
+  "parts.climate.months: monthly values need checking against the national weather service (IMHPA) normals for Panama City",
+  "flag.colors: exact shades",
+  "map.lines chagres and canal: approximate",
+  "parts.people: census figures to be confirmed against INEC tables",
+  "stats.area: sources give 74,177 to 75,517 km2"
+ ],
+ "stats": {
+  "area": {
+   "km2": 75417,
+   "src": "UN Demographic Yearbook (2022); sources differ"
+  },
+  "pop": {
+   "n": 4064780,
+   "year": 2023,
+   "src": "INEC Panama, 2023 census"
+  },
+  "capital": {
+   "name": "Panama City",
+   "lat": 8.98,
+   "lon": -79.52,
+   "src": "Encyclopaedia Britannica (2024)"
+  },
+  "highest": {
+   "name": "Volcán Barú",
+   "m": 3475,
+   "src": "Encyclopaedia Britannica (2024)"
+  },
+  "coastKm": null,
+  "currency": {
+   "text": "The balboa and the United States dollar",
+   "src": "Encyclopaedia Britannica (2024)"
+  },
+  "languages": [
+   "Spanish"
+  ]
+ },
+ "map": {
+  "projection": {
+   "kind": "equirect",
+   "lon0": -80.1,
+   "lat0": 8.4,
+   "k": 0.9893,
+   "formula": "x = (lon - lon0) * k ; y = -(lat - lat0) ; k = cos(lat0)"
+  },
+  "bounds": [
+   -83.1,
+   7.1,
+   -77.1,
+   9.7
+  ],
+  "outline": [
+   [
+    [
+     -82.56,
+     9.57
+    ],
+    [
+     -82.25,
+     9.4
+    ],
+    [
+     -81.85,
+     9.0
+    ],
+    [
+     -81.45,
+     8.8
+    ],
+    [
+     -81.1,
+     8.8
+    ],
+    [
+     -80.7,
+     9.0
+    ],
+    [
+     -80.3,
+     9.15
+    ],
+    [
+     -79.92,
+     9.37
+    ],
+    [
+     -79.65,
+     9.6
+    ],
+    [
+     -79.1,
+     9.55
+    ],
+    [
+     -78.95,
+     9.57
+    ],
+    [
+     -78.5,
+     9.42
+    ],
+    [
+     -78.05,
+     9.25
+    ],
+    [
+     -77.7,
+     8.95
+    ],
+    [
+     -77.37,
+     8.67
+    ],
+    [
+     -77.2,
+     8.0
+    ],
+    [
+     -77.45,
+     7.7
+    ],
+    [
+     -77.89,
+     7.22
+    ],
+    [
+     -78.17,
+     7.52
+    ],
+    [
+     -78.4,
+     8.07
+    ],
+    [
+     -78.15,
+     8.4
+    ],
+    [
+     -78.5,
+     8.6
+    ],
+    [
+     -78.95,
+     8.9
+    ],
+    [
+     -79.52,
+     8.97
+    ],
+    [
+     -79.75,
+     8.8
+    ],
+    [
+     -79.9,
+     8.55
+    ],
+    [
+     -80.25,
+     8.3
+    ],
+    [
+     -80.48,
+     8.15
+    ],
+    [
+     -80.38,
+     7.95
+    ],
+    [
+     -80.1,
+     7.65
+    ],
+    [
+     -80.0,
+     7.47
+    ],
+    [
+     -80.4,
+     7.25
+    ],
+    [
+     -80.88,
+     7.21
+    ],
+    [
+     -80.95,
+     7.55
+    ],
+    [
+     -81.1,
+     7.8
+    ],
+    [
+     -81.25,
+     7.62
+    ],
+    [
+     -81.6,
+     7.75
+    ],
+    [
+     -81.9,
+     8.15
+    ],
+    [
+     -82.3,
+     8.28
+    ],
+    [
+     -82.75,
+     8.3
+    ],
+    [
+     -82.87,
+     8.03
+    ],
+    [
+     -82.95,
+     8.3
+    ],
+    [
+     -82.83,
+     8.75
+    ],
+    [
+     -82.93,
+     9.08
+    ],
+    [
+     -82.7,
+     9.45
+    ]
+   ]
+  ],
+  "islands": [
+   {
+    "id": "coiba",
+    "name": "Coiba Island",
+    "poly": [
+     [
+      -81.9,
+      7.62
+     ],
+     [
+      -81.72,
+      7.63
+     ],
+     [
+      -81.62,
+      7.42
+     ],
+     [
+      -81.72,
+      7.3
+     ],
+     [
+      -81.88,
+      7.42
+     ]
+    ]
+   },
+   {
+    "id": "pearl",
+    "name": "Pearl Islands",
+    "poly": [
+     [
+      -79.02,
+      8.48
+     ],
+     [
+      -78.88,
+      8.48
+     ],
+     [
+      -78.85,
+      8.25
+     ],
+     [
+      -78.98,
+      8.25
+     ]
+    ]
+   }
+  ],
+  "neighbours": [
+   {
+    "a2": "CR",
+    "name": "Costa Rica",
+    "labelAt": [
+     -83.0,
+     9.3
+    ]
+   },
+   {
+    "a2": "CO",
+    "name": "Colombia",
+    "labelAt": [
+     -77.2,
+     7.4
+    ]
+   }
+  ],
+  "seas": [
+   {
+    "id": "caribbean",
+    "name": "Caribbean Sea",
+    "labelAt": [
+     -80.6,
+     9.55
+    ]
+   },
+   {
+    "id": "pacific",
+    "name": "Pacific Ocean",
+    "labelAt": [
+     -79.6,
+     7.3
+    ]
+   },
+   {
+    "id": "gulf-panama",
+    "name": "Gulf of Panama",
+    "labelAt": [
+     -79.2,
+     8.35
+    ],
+    "minBand": 3
+   },
+   {
+    "id": "gulf-chiriqui",
+    "name": "Gulf of Chiriquí",
+    "labelAt": [
+     -82.2,
+     7.9
+    ],
+    "minBand": 3
+   }
+  ],
+  "regions": [
+   {
+    "id": "bocas",
+    "name": "Bocas del Toro",
+    "kind": "province",
+    "capital": "Bocas del Toro",
+    "labelAt": [
+     -82.3,
+     9.15
+    ],
+    "poly": null,
+    "text": {
+     "b1": "Bocas del Toro has islands and warm sea.",
+     "b2": "Bocas del Toro is in the north-west. It has many islands in the Caribbean Sea."
+    },
+    "src": "Encyclopaedia Britannica (2024)"
+   },
+   {
+    "id": "chiriqui",
+    "name": "Chiriquí",
+    "kind": "province",
+    "capital": "David",
+    "labelAt": [
+     -82.4,
+     8.5
+    ],
+    "poly": null,
+    "text": {
+     "b1": "Chiriquí has Panama's tallest mountain.",
+     "b2": "Chiriquí is in the west. Volcán Barú, the highest mountain in Panama, is here."
+    },
+    "src": "Encyclopaedia Britannica (2024)"
+   },
+   {
+    "id": "veraguas",
+    "name": "Veraguas",
+    "kind": "province",
+    "capital": "Santiago",
+    "labelAt": [
+     -81.0,
+     8.3
+    ],
+    "poly": null,
+    "text": {
+     "b1": "Veraguas touches two seas.",
+     "b2": "Veraguas is the only province with a coast on both the Caribbean Sea and the Pacific Ocean."
+    },
+    "src": "Encyclopaedia Britannica (2024)"
+   },
+   {
+    "id": "herrera",
+    "name": "Herrera",
+    "kind": "province",
+    "capital": "Chitré",
+    "labelAt": [
+     -80.7,
+     7.95
+    ],
+    "poly": null,
+    "text": {
+     "b1": "Herrera is Panama's smallest province."
+    },
+    "src": "Encyclopaedia Britannica (2024)"
+   },
+   {
+    "id": "lossantos",
+    "name": "Los Santos",
+    "kind": "province",
+    "capital": "Las Tablas",
+    "labelAt": [
+     -80.4,
+     7.6
+    ],
+    "poly": null,
+    "text": {
+     "b1": "Los Santos is at the bottom of a big peninsula.",
+     "b2": "Los Santos is on the Azuero Peninsula, in the south."
+    },
+    "src": "Encyclopaedia Britannica (2024)"
+   },
+   {
+    "id": "cocle",
+    "name": "Coclé",
+    "kind": "province",
+    "capital": "Penonomé",
+    "labelAt": [
+     -80.45,
+     8.6
+    ],
+    "poly": null,
+    "text": {
+     "b1": "Coclé has a town inside an old volcano.",
+     "b2": "El Valle de Antón, in Coclé, sits in the crater of an old volcano."
+    },
+    "src": "Encyclopaedia Britannica (2024)"
+   },
+   {
+    "id": "colon",
+    "name": "Colón",
+    "kind": "province",
+    "capital": "Colón",
+    "labelAt": [
+     -80.1,
+     9.2
+    ],
+    "poly": null,
+    "text": {
+     "b1": "Ships start across the canal here, by the Caribbean Sea."
+    },
+    "src": "Encyclopaedia Britannica (2024)"
+   },
+   {
+    "id": "panamaoeste",
+    "name": "Panamá Oeste",
+    "kind": "province",
+    "capital": "La Chorrera",
+    "labelAt": [
+     -79.95,
+     8.8
+    ],
+    "poly": null,
+    "text": {
+     "b1": "Panamá Oeste is the newest province.",
+     "b2": "Panamá Oeste means West Panama. It became a province in 2014."
+    },
+    "src": "Law 119 of 2013, Republic of Panama (in force 2014)"
+   },
+   {
+    "id": "panama",
+    "name": "Panamá",
+    "kind": "province",
+    "capital": "Panama City",
+    "labelAt": [
+     -79.2,
+     9.1
+    ],
+    "poly": null,
+    "text": {
+     "b1": "The capital city is here.",
+     "b2": "Panama City, the capital, is in Panamá province, beside the Pacific Ocean."
+    },
+    "src": "Encyclopaedia Britannica (2024)"
+   },
+   {
+    "id": "darien",
+    "name": "Darién",
+    "kind": "province",
+    "capital": "La Palma",
+    "labelAt": [
+     -77.9,
+     8.05
+    ],
+    "poly": null,
+    "text": {
+     "b1": "Darién is a big, wild rainforest.",
+     "b2": "Darién is the biggest province. Much of it is rainforest, and few people live there."
+    },
+    "src": "Encyclopaedia Britannica (2024)"
+   },
+   {
+    "id": "gunayala",
+    "name": "Guna Yala",
+    "kind": "comarca",
+    "capital": null,
+    "labelAt": [
+     -78.2,
+     9.33
+    ],
+    "poly": null,
+    "text": {
+     "b1": "The Guna people govern this land of many small islands.",
+     "b2": "Guna Yala is a comarca: a region that an Indigenous people governs. It is the home of the Guna people."
+    },
+    "src": "Encyclopaedia Britannica (2024)"
+   },
+   {
+    "id": "ngabebugle",
+    "name": "Ngäbe-Buglé",
+    "kind": "comarca",
+    "capital": null,
+    "labelAt": [
+     -81.7,
+     8.6
+    ],
+    "poly": null,
+    "text": {
+     "b1": "The Ngäbe and Buglé peoples govern this mountain land."
+    },
+    "src": "Encyclopaedia Britannica (2024)"
+   },
+   {
+    "id": "emberawounaan",
+    "name": "Emberá-Wounaan",
+    "kind": "comarca",
+    "capital": null,
+    "labelAt": [
+     -77.6,
+     8.35
+    ],
+    "poly": null,
+    "text": {
+     "b1": "The Emberá and Wounaan peoples govern this forest land."
+    },
+    "src": "Encyclopaedia Britannica (2024)"
+   },
+   {
+    "id": "nasotjerdi",
+    "name": "Naso Tjër Di",
+    "kind": "comarca",
+    "capital": "Sieyic",
+    "labelAt": [
+     -82.6,
+     9.3
+    ],
+    "poly": null,
+    "text": {
+     "b1": "The Naso people govern this river land.",
+     "b2": "Naso Tjër Di is the newest comarca. It was made in 2020 for the Naso people."
+    },
+    "src": "Law 188 of 2020, Republic of Panama"
+   }
+  ],
+  "places": [
+   {
+    "id": "panama-city",
+    "name": "Panama City",
+    "kind": "capital",
+    "lat": 8.98,
+    "lon": -79.52,
+    "minBand": 1,
+    "text": {
+     "b1": "Panama City is the capital.",
+     "b2": "Panama City is the capital and the biggest city. It is beside the Pacific Ocean."
+    },
+    "src": "Encyclopaedia Britannica (2024)"
+   },
+   {
+    "id": "colon-city",
+    "name": "Colón",
+    "kind": "port",
+    "lat": 9.36,
+    "lon": -79.9,
+    "minBand": 2,
+    "text": {
+     "b1": "Colón is a port by the Caribbean Sea."
+    },
+    "src": "Encyclopaedia Britannica (2024)"
+   },
+   {
+    "id": "david",
+    "name": "David",
+    "kind": "city",
+    "lat": 8.43,
+    "lon": -82.43,
+    "minBand": 2,
+    "text": {
+     "b1": "David is the biggest city in the west."
+    },
+    "src": "Encyclopaedia Britannica (2024)"
+   },
+   {
+    "id": "volcan-baru",
+    "name": "Volcán Barú",
+    "kind": "volcano",
+    "lat": 8.81,
+    "lon": -82.54,
+    "minBand": 1,
+    "text": {
+     "b1": "Volcán Barú is the tallest mountain in Panama.",
+     "b2": "Volcán Barú is a sleeping volcano. At about 3,475 metres it is the highest place in Panama."
+    },
+    "src": "Encyclopaedia Britannica (2024)"
+   },
+   {
+    "id": "el-valle",
+    "name": "El Valle de Antón",
+    "kind": "town",
+    "lat": 8.6,
+    "lon": -80.13,
+    "minBand": 2,
+    "text": {
+     "b1": "Golden frogs once lived in the streams here.",
+     "b2": "The Panamanian golden frog lived in the streams around El Valle de Antón. Today it lives only in human care."
+    },
+    "animal": "golden",
+    "src": "IUCN Red List, as shown on the animal's card in this app"
+   },
+   {
+    "id": "escudo",
+    "name": "Isla Escudo de Veraguas",
+    "kind": "island",
+    "lat": 9.1,
+    "lon": -81.56,
+    "minBand": 2,
+    "text": {
+     "b1": "Pygmy sloths live only on this small island."
+    },
+    "animal": "sloth-pygmy",
+    "src": "IUCN Red List, as shown on the animal's card in this app"
+   },
+   {
+    "id": "coiba",
+    "name": "Coiba Island",
+    "kind": "island",
+    "lat": 7.47,
+    "lon": -81.77,
+    "minBand": 3,
+    "text": {
+     "b1": "Coiba is a big island and a national park.",
+     "b2": "Coiba National Park protects the island and the sea around it. It is a World Heritage Site."
+    },
+    "src": "UNESCO World Heritage List (2024)"
+   },
+   {
+    "id": "darien-park",
+    "name": "Darién National Park",
+    "kind": "park",
+    "lat": 7.8,
+    "lon": -77.7,
+    "minBand": 3,
+    "text": {
+     "b1": "A huge rainforest park.",
+     "b2": "Darién National Park is a huge rainforest park beside Colombia. It is a World Heritage Site."
+    },
+    "src": "UNESCO World Heritage List (2024)"
+   },
+   {
+    "id": "gatun-lake",
+    "name": "Gatún Lake",
+    "kind": "lake",
+    "lat": 9.19,
+    "lon": -79.88,
+    "minBand": 2,
+    "text": {
+     "b1": "Ships sail across this lake.",
+     "b2": "Gatún Lake was made by damming the Chagres River. Ships cross it on their way through the canal."
+    },
+    "src": "Panama Canal Authority (2024)"
+   }
+  ],
+  "lines": [
+   {
+    "id": "canal",
+    "name": "Panama Canal",
+    "kind": "canal",
+    "minBand": 1,
+    "points": [
+     [
+      -79.92,
+      9.38
+     ],
+     [
+      -79.92,
+      9.27
+     ],
+     [
+      -79.88,
+      9.19
+     ],
+     [
+      -79.8,
+      9.13
+     ],
+     [
+      -79.7,
+      9.12
+     ],
+     [
+      -79.65,
+      9.05
+     ],
+     [
+      -79.61,
+      9.02
+     ],
+     [
+      -79.59,
+      9.0
+     ],
+     [
+      -79.57,
+      8.94
+     ],
+     [
+      -79.55,
+      8.88
+     ]
+    ],
+    "text": {
+     "b1": "Ships cross Panama on the canal."
+    },
+    "src": "Panama Canal Authority (2024)"
+   },
+   {
+    "id": "chagres",
+    "name": "Chagres River",
+    "kind": "river",
+    "minBand": 3,
+    "points": [
+     [
+      -79.35,
+      9.35
+     ],
+     [
+      -79.5,
+      9.25
+     ],
+     [
+      -79.65,
+      9.13
+     ],
+     [
+      -79.7,
+      9.12
+     ]
+    ],
+    "text": {
+     "b1": "This river fills the canal with water.",
+     "b2": "Rain falls on the forest, runs into the Chagres River, and fills Gatún Lake. The canal needs that fresh water to work."
+    },
+    "src": "Panama Canal Authority (2024)"
+   },
+   {
+    "id": "cordillera",
+    "name": "Cordillera Central",
+    "kind": "range",
+    "minBand": 3,
+    "points": [
+     [
+      -82.8,
+      8.9
+     ],
+     [
+      -82.2,
+      8.75
+     ],
+     [
+      -81.5,
+      8.6
+     ],
+     [
+      -80.8,
+      8.65
+     ],
+     [
+      -80.2,
+      8.7
+     ]
+    ],
+    "text": {
+     "b1": "A line of mountains runs along the middle of western Panama."
+    },
+    "src": "Encyclopaedia Britannica (2024)"
+   }
+  ],
+  "areas": [
+   {
+    "id": "gatun-lake",
+    "name": "Gatún Lake",
+    "kind": "lake",
+    "minBand": 2,
+    "poly": [
+     [
+      -79.98,
+      9.25
+     ],
+     [
+      -79.85,
+      9.27
+     ],
+     [
+      -79.75,
+      9.18
+     ],
+     [
+      -79.72,
+      9.1
+     ],
+     [
+      -79.85,
+      9.08
+     ],
+     [
+      -79.97,
+      9.15
+     ]
+    ],
+    "src": "Panama Canal Authority (2024)"
+   }
+  ],
+  "habitats": [
+   {
+    "id": "cloudforest",
+    "name": "Cloud forest",
+    "at": [
+     -80.1,
+     8.6
+    ],
+    "text": {
+     "b1": "Cool, misty forest high in the hills."
+    },
+    "landscape": "panama",
+    "src": "Encyclopaedia Britannica (2024)"
+   },
+   {
+    "id": "mangrove",
+    "name": "Mangrove island",
+    "at": [
+     -81.56,
+     9.1
+    ],
+    "text": {
+     "b1": "Trees that stand in salty water."
+    },
+    "landscape": "escudo",
+    "src": "Encyclopaedia Britannica (2024)"
+   },
+   {
+    "id": "rainforest",
+    "name": "Lowland rainforest",
+    "at": [
+     -82.3,
+     9.1
+    ],
+    "text": {
+     "b1": "Warm, wet forest near the Caribbean Sea."
+    },
+    "landscape": "caribbean",
+    "src": "Encyclopaedia Britannica (2024)"
+   }
+  ]
+ },
+ "parts": {
+  "where": {
+   "title": "Where is it?",
+   "facts": [
+    {
+     "id": "w1",
+     "text": {
+      "b1": "Panama is a thin bridge of land between two big oceans.",
+      "b2": "Panama is a narrow country. The Caribbean Sea is on one side and the Pacific Ocean is on the other.",
+      "b3": "Panama is an isthmus: a narrow strip of land with sea on both sides that joins two bigger lands. It joins North America and South America.",
+      "b4": "Panama lies on the Isthmus of Panama, the narrow land bridge that joins North and South America, at about 9 degrees north of the Equator. It borders Costa Rica to the west and Colombia to the east."
+     },
+     "src": "Encyclopaedia Britannica (2024)"
+    },
+    {
+     "id": "w2",
+     "text": {
+      "b1": "Panama is in the warm middle part of the world.",
+      "b2": "Panama is close to the Equator, so it is warm all year.",
+      "b3": "Panama is in the tropics, a little north of the Equator. It is in Central America, which is part of the continent of North America."
+     },
+     "src": "Encyclopaedia Britannica (2024)"
+    },
+    {
+     "id": "w3",
+     "minBand": 3,
+     "text": {
+      "b1": "Panama is shaped like the letter S on its side.",
+      "b2": "Panama is shaped like an S lying on its side, so in one place the sun can rise over the Pacific Ocean. At the canal, the Pacific end is further east than the Caribbean end."
+     },
+     "src": "Panama Canal Authority (2024)"
+    }
+   ],
+   "locator": {
+    "lon": -80.0,
+    "lat": 8.5,
+    "zoom": "north-america"
+   }
+  },
+  "land": {
+   "title": "Land and water",
+   "facts": [
+    {
+     "id": "l1",
+     "text": {
+      "b1": "Panama has mountains, rainforest, rivers and two coasts.",
+      "b2": "Mountains run along the middle of Panama. Rainforest covers much of the land, and there are hundreds of islands."
+     },
+     "src": "Encyclopaedia Britannica (2024)"
+    },
+    {
+     "id": "l2",
+     "text": {
+      "b1": "The tallest mountain is a sleeping volcano.",
+      "b2": "Volcán Barú is the highest mountain in Panama. On a very clear day people at the top can see both oceans.",
+      "b3": "Volcán Barú, a dormant volcano about 3,475 metres high, is the highest point in Panama. From its summit both the Pacific Ocean and the Caribbean Sea can be seen on a clear day."
+     },
+     "place": "volcan-baru",
+     "src": "Encyclopaedia Britannica (2024)"
+    }
+   ],
+   "words": [
+    {
+     "word": "isthmus",
+     "minBand": 3,
+     "means": "A narrow strip of land, with sea on both sides, that joins two bigger pieces of land.",
+     "src": "Encyclopaedia Britannica (2024)"
+    },
+    {
+     "word": "rainforest",
+     "minBand": 1,
+     "means": "A thick forest in a place where it rains a lot.",
+     "src": "Encyclopaedia Britannica (2024)"
+    }
+   ]
+  },
+  "climate": {
+   "title": "Weather and climate",
+   "liveAt": {
+    "name": "Panama City",
+    "lat": 8.98,
+    "lon": -79.52
+   },
+   "facts": [
+    {
+     "id": "c1",
+     "text": {
+      "b1": "It is warm all year in Panama.",
+      "b2": "Panama is warm all year. It does not have a cold winter. It has a dry season and a rainy season.",
+      "b3": "Panama has a tropical climate. The temperature hardly changes through the year, but the rain does: there is a dry season from about January to April and a rainy season from about May to December."
+     },
+     "src": "Encyclopaedia Britannica (2024)"
+    },
+    {
+     "id": "c2",
+     "minBand": 3,
+     "text": {
+      "b1": "It is cooler up in the mountains.",
+      "b2": "The higher you climb, the cooler it gets. The mountains of Chiriquí are much cooler than the coasts."
+     },
+     "src": "Encyclopaedia Britannica (2024)"
+    }
+   ],
+   "seasons": [
+    {
+     "id": "dry",
+     "name": "Dry season",
+     "months": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "text": {
+      "b1": "Sunny days and little rain."
+     },
+     "src": "Encyclopaedia Britannica (2024)"
+    },
+    {
+     "id": "rainy",
+     "name": "Rainy season",
+     "months": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "text": {
+      "b1": "Rain on most afternoons."
+     },
+     "src": "Encyclopaedia Britannica (2024)"
+    }
+   ],
+   "months": {
+    "place": "Panama City",
+    "tempC": [
+     27,
+     27,
+     28,
+     28,
+     28,
+     27,
+     27,
+     27,
+     27,
+     27,
+     27,
+     27
+    ],
+    "rainMm": [
+     30,
+     10,
+     15,
+     65,
+     225,
+     235,
+     170,
+     220,
+     255,
+     330,
+     250,
+     105
+    ],
+    "check": true,
+    "src": "Approximate long-term averages for Panama City, written from memory; to be replaced with IMHPA (Panama's weather service) normals"
+   }
+  },
+  "animals": {
+   "title": "Animals",
+   "intro": {
+    "b1": "These animals from the app live in Panama.",
+    "b2": "Five of the app's animals live in Panama, or lived there in the wild."
+   },
+   "list": [
+    {
+     "animal": "golden",
+     "habitat": "cloudforest",
+     "place": "el-valle",
+     "text": {
+      "b1": "The golden frog is a symbol of Panama.",
+      "b2": "The Panamanian golden frog is a national symbol of Panama. It has not been seen in the wild for years, and lives in human care."
+     },
+     "src": "IUCN Red List, as shown on the animal's card in this app"
+    },
+    {
+     "animal": "harlequin",
+     "habitat": "cloudforest",
+     "text": {
+      "b1": "This frog lives by mountain streams."
+     },
+     "src": "IUCN Red List, as shown on the animal's card in this app"
+    },
+    {
+     "animal": "sloth-pygmy",
+     "habitat": "mangrove",
+     "place": "escudo",
+     "text": {
+      "b1": "This small sloth lives on one island only.",
+      "b2": "The pygmy three-toed sloth lives only on Isla Escudo de Veraguas, a small island off Panama's Caribbean coast."
+     },
+     "src": "IUCN Red List, as shown on the animal's card in this app"
+    },
+    {
+     "animal": "bat-white",
+     "habitat": "rainforest",
+     "text": {
+      "b1": "This tiny white bat makes a tent from a leaf.",
+      "b2": "The Honduran white bat lives in the rainforest of western Panama. It bites a big leaf so that it folds into a tent."
+     },
+     "src": "IUCN Red List, as shown on the animal's card in this app"
+    },
+    {
+     "animal": "lemurleaf",
+     "habitat": "rainforest",
+     "text": {
+      "b1": "This frog sleeps under leaves in the day."
+     },
+     "src": "IUCN Red List, as shown on the animal's card in this app"
+    }
+   ]
+  },
+  "people": {
+   "title": "People and places",
+   "facts": [
+    {
+     "id": "p1",
+     "text": {
+      "b1": "About four million people live in Panama.",
+      "b2": "About four million people live in Panama. Nearly half of them live in or near Panama City.",
+      "b3": "Panama's 2023 census counted about 4.06 million people."
+     },
+     "src": "INEC Panama, 2023 census"
+    },
+    {
+     "id": "p2",
+     "text": {
+      "b1": "Most people speak Spanish.",
+      "b2": "Most people in Panama speak Spanish. Indigenous peoples also speak their own languages, such as Ngäbere and Guna.",
+      "b3": "Spanish is the official language. Panama has seven Indigenous peoples: the Ngäbe, Buglé, Guna, Emberá, Wounaan, Naso Tjërdi and Bribri, each with its own language."
+     },
+     "src": "INEC Panama, 2023 census"
+    },
+    {
+     "id": "p3",
+     "minBand": 2,
+     "text": {
+      "b1": "Some regions are governed by Indigenous peoples.",
+      "b2": "Panama has special regions called comarcas. In a comarca, an Indigenous people governs its own land."
+     },
+     "src": "Encyclopaedia Britannica (2024)"
+    },
+    {
+     "id": "p4",
+     "minBand": 2,
+     "text": {
+      "b1": "Guna women sew bright pictures called molas.",
+      "b2": "Guna women sew molas: bright pictures made from layers of cloth, worn on blouses."
+     },
+     "src": "Encyclopaedia Britannica (2024)"
+    }
+   ]
+  },
+  "landuse": {
+   "title": "How people use the land",
+   "facts": [
+    {
+     "id": "u1",
+     "text": {
+      "b1": "Ships cross Panama on a canal.",
+      "b2": "The Panama Canal lets ships go between the Atlantic and Pacific oceans without sailing all the way around South America.",
+      "b3": "The Panama Canal is about 80 kilometres long. It opened in 1914, and Panama has run it since the last day of 1999."
+     },
+     "src": "Panama Canal Authority (2024)"
+    },
+    {
+     "id": "u2",
+     "minBand": 2,
+     "text": {
+      "b1": "Farmers grow bananas and coffee.",
+      "b2": "Farmers grow bananas in the warm lowlands and coffee in the cool mountains of Chiriquí."
+     },
+     "src": "Encyclopaedia Britannica (2024)"
+    },
+    {
+     "id": "u3",
+     "minBand": 3,
+     "text": {
+      "b1": "The canal needs rain.",
+      "b2": "Every ship that crosses uses fresh water from Gatún Lake. Forests around the lake help keep the water flowing, so in dry years fewer ships can cross."
+     },
+     "src": "Panama Canal Authority (2024)"
+    }
+   ]
+  },
+  "history": {
+   "title": "A little history",
+   "steps": [
+    {
+     "id": "h1",
+     "when": "Long ago",
+     "year": null,
+     "text": {
+      "b1": "People have lived here for thousands of years.",
+      "b2": "Indigenous peoples have lived in Panama for thousands of years, long before it was called Panama."
+     },
+     "src": "Encyclopaedia Britannica (2024)"
+    },
+    {
+     "id": "h2",
+     "when": "1500s",
+     "year": 1501,
+     "text": {
+      "b1": "Ships came from Spain.",
+      "b2": "From 1501 Spanish ships arrived. Spain ruled Panama for about 300 years. This was a hard time for the Indigenous peoples."
+     },
+     "src": "Encyclopaedia Britannica (2024)"
+    },
+    {
+     "id": "h3",
+     "when": "1821",
+     "year": 1821,
+     "text": {
+      "b1": "Panama left Spain.",
+      "b2": "In 1821 Panama became independent from Spain and joined a bigger country that included Colombia."
+     },
+     "src": "Encyclopaedia Britannica (2024)"
+    },
+    {
+     "id": "h4",
+     "when": "1903",
+     "year": 1903,
+     "text": {
+      "b1": "Panama became its own country.",
+      "b2": "In 1903 Panama separated from Colombia and became its own country."
+     },
+     "src": "Encyclopaedia Britannica (2024)"
+    },
+    {
+     "id": "h5",
+     "when": "1914",
+     "year": 1914,
+     "text": {
+      "b1": "The canal opened.",
+      "b2": "The Panama Canal opened in 1914. Tens of thousands of workers built it, many from Caribbean islands, and many died doing so. The United States ran it."
+     },
+     "src": "Panama Canal Authority (2024)"
+    },
+    {
+     "id": "h6",
+     "when": "1999",
+     "year": 1999,
+     "text": {
+      "b1": "The canal became Panama's.",
+      "b2": "On 31 December 1999 the canal was handed over to Panama."
+     },
+     "src": "Panama Canal Authority (2024)"
+    }
+   ]
+  },
+  "flag": {
+   "title": "Flag",
+   "ratio": [
+    3,
+    2
+   ],
+   "colors": {
+    "white": "#ffffff",
+    "blue": "#072357",
+    "red": "#da121a"
+   },
+   "shapes": [
+    {
+     "id": "q1",
+     "t": "rect",
+     "x": 0,
+     "y": 0,
+     "w": 1.5,
+     "h": 1,
+     "fill": "white",
+     "paint": true,
+     "label": "top left square"
+    },
+    {
+     "id": "q2",
+     "t": "rect",
+     "x": 1.5,
+     "y": 0,
+     "w": 1.5,
+     "h": 1,
+     "fill": "red",
+     "paint": true,
+     "label": "top right square"
+    },
+    {
+     "id": "q3",
+     "t": "rect",
+     "x": 0,
+     "y": 1,
+     "w": 1.5,
+     "h": 1,
+     "fill": "blue",
+     "paint": true,
+     "label": "bottom left square"
+    },
+    {
+     "id": "q4",
+     "t": "rect",
+     "x": 1.5,
+     "y": 1,
+     "w": 1.5,
+     "h": 1,
+     "fill": "white",
+     "paint": true,
+     "label": "bottom right square"
+    },
+    {
+     "id": "s1",
+     "t": "star",
+     "cx": 0.75,
+     "cy": 0.5,
+     "r": 0.28,
+     "points": 5,
+     "fill": "blue",
+     "paint": true,
+     "label": "top star"
+    },
+    {
+     "id": "s2",
+     "t": "star",
+     "cx": 2.25,
+     "cy": 1.5,
+     "r": 0.28,
+     "points": 5,
+     "fill": "red",
+     "paint": true,
+     "label": "bottom star"
+    }
+   ],
+   "_shapes": "Units: the flag is ratio[0] wide and ratio[1] tall; x grows right, y grows down. t is rect (x,y,w,h), star (cx,cy,r,points; one point straight up; inner radius 0.382 r), circle (cx,cy,r), poly (pts: [[x,y],...]). Drawn in list order. paint:true shapes can be coloured in the flag painter.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": {
+      "b1": "The flag has four squares and two stars.",
+      "b2": "Panama's flag has four parts: white with a blue star, red, blue, and white with a red star.",
+      "b3": "The flag was first flown in 1903, the year Panama became a country."
+     },
+     "src": "Encyclopaedia Britannica (2024)"
+    },
+    {
+     "id": "f2",
+     "minBand": 2,
+     "text": {
+      "b1": "White stands for peace.",
+      "b2": "White stands for peace. Blue and red stood for the two main political parties of the time, sharing the country peacefully.",
+      "b3": "White stands for peace. Blue stood for the Conservative Party and red for the Liberal Party. The blue star stands for purity and honesty, and the red star for authority and law."
+     },
+     "src": "Encyclopaedia Britannica (2024)"
+    }
+   ]
+  },
+  "words": {
+   "title": "Words",
+   "languages": [
+    {
+     "code": "es",
+     "name": "Spanish",
+     "inLanguageAnimals": true,
+     "items": [
+      {
+       "id": "hello",
+       "t": "Hola",
+       "en": "Hello",
+       "say": "OH-lah",
+       "src": "Language Animals Spanish file in this app"
+      },
+      {
+       "id": "thanks",
+       "t": "Gracias",
+       "en": "Thank you",
+       "say": "GRAH-syahs",
+       "src": "Language Animals Spanish file in this app"
+      }
+     ]
+    }
+   ],
+   "_note": "Add words in an Indigenous language only from a source its speakers publish, with src; otherwise say which languages are spoken and leave the words out."
+  }
+ },
+ "journeys": [
+  {
+   "id": "canal",
+   "title": "Through the Panama Canal",
+   "vehicle": "ship",
+   "minBand": 1,
+   "intro": {
+    "b1": "Ride a ship from one ocean to the other.",
+    "b2": "Follow a ship through the Panama Canal, from the Caribbean Sea to the Pacific Ocean."
+   },
+   "path": [
+    [
+     -79.92,
+     9.38
+    ],
+    [
+     -79.92,
+     9.27
+    ],
+    [
+     -79.88,
+     9.19
+    ],
+    [
+     -79.8,
+     9.13
+    ],
+    [
+     -79.7,
+     9.12
+    ],
+    [
+     -79.65,
+     9.05
+    ],
+    [
+     -79.61,
+     9.02
+    ],
+    [
+     -79.59,
+     9.0
+    ],
+    [
+     -79.57,
+     8.94
+    ],
+    [
+     -79.55,
+     8.88
+    ]
+   ],
+   "stops": [
+    {
+     "id": "start",
+     "at": 0,
+     "name": "Caribbean Sea",
+     "kind": "sea",
+     "level": 0,
+     "text": {
+      "b1": "The ship waits by the city of Colón."
+     },
+     "src": "Panama Canal Authority (2024)"
+    },
+    {
+     "id": "gatun-locks",
+     "at": 1,
+     "name": "Gatún Locks",
+     "kind": "lock",
+     "steps": 3,
+     "level": 26,
+     "text": {
+      "b1": "Water lifts the ship up, like three big steps.",
+      "b2": "A lock is a water lift. The gates close, water pours in, and the ship floats up. Three steps lift it to the lake.",
+      "b3": "At the Gatún Locks three chambers lift the ship about 26 metres to the level of Gatún Lake. The water runs in by gravity; no pumps are used."
+     },
+     "src": "Panama Canal Authority (2024)"
+    },
+    {
+     "id": "gatun-lake",
+     "at": 2,
+     "name": "Gatún Lake",
+     "kind": "lake",
+     "level": 26,
+     "text": {
+      "b1": "The ship sails across a big lake.",
+      "b2": "The ship crosses Gatún Lake, high above the sea. The lake was made by damming the Chagres River."
+     },
+     "src": "Panama Canal Authority (2024)"
+    },
+    {
+     "id": "culebra",
+     "at": 5,
+     "name": "Culebra Cut",
+     "kind": "cut",
+     "level": 26,
+     "text": {
+      "b1": "The ship goes through a path cut in the hills.",
+      "b2": "Workers dug the Culebra Cut through the hills. It was the hardest part of the canal to build."
+     },
+     "src": "Panama Canal Authority (2024)"
+    },
+    {
+     "id": "pedro-miguel",
+     "at": 6,
+     "name": "Pedro Miguel Locks",
+     "kind": "lock",
+     "steps": 1,
+     "level": 16.5,
+     "text": {
+      "b1": "One step down.",
+      "b2": "One lock lowers the ship to a small lake called Miraflores Lake."
+     },
+     "src": "Panama Canal Authority (2024)"
+    },
+    {
+     "id": "miraflores",
+     "at": 7,
+     "name": "Miraflores Locks",
+     "kind": "lock",
+     "steps": 2,
+     "level": 0,
+     "text": {
+      "b1": "Two more steps down to the sea.",
+      "b2": "Two more steps lower the ship to the level of the Pacific Ocean."
+     },
+     "src": "Panama Canal Authority (2024)"
+    },
+    {
+     "id": "end",
+     "at": 9,
+     "name": "Pacific Ocean",
+     "kind": "sea",
+     "level": 0,
+     "text": {
+      "b1": "The ship is in the Pacific Ocean!",
+      "b2": "The ship sails under the Bridge of the Americas and out into the Pacific Ocean. The trip took about 8 to 10 hours."
+     },
+     "src": "Panama Canal Authority (2024)"
+    }
+   ],
+   "_stops": "at is an index into path. level is the height of the water in metres above the sea after the stop. kind lock has steps (how many chambers).",
+   "check": [
+    "level of Miraflores Lake (about 16.5 m)",
+    "transit time"
+   ]
+  }
+ ],
+ "compare": {
+  "with": [
+   "CR",
+   "CO",
+   "US",
+   "GB",
+   "JM"
+  ],
+  "_note": "a2 codes from world.json, used when the child's own country is not known; the child's home is added from the place saved in the app."
+ },
+ "quiz": {
+  "where": [
+   {
+    "id": "qw1",
+    "kind": "choice",
+    "minBand": 1,
+    "q": {
+     "b1": "Panama is between two big …",
+     "b2": "What is on both sides of Panama?"
+    },
+    "choices": [
+     {
+      "id": "a",
+      "text": {
+       "b1": "oceans"
+      },
+      "pic": "emoji:🌊"
+     },
+     {
+      "id": "b",
+      "text": {
+       "b1": "deserts"
+      },
+      "pic": "emoji:🏜️"
+     }
+    ],
+    "answer": "a",
+    "why": {
+     "b1": "The Caribbean Sea and the Pacific Ocean."
+    },
+    "src": "Encyclopaedia Britannica (2024)"
+   },
+   {
+    "id": "qw2",
+    "kind": "find",
+    "minBand": 2,
+    "q": {
+     "b1": "Find Panama City."
+    },
+    "target": {
+     "layer": "places",
+     "id": "panama-city"
+    },
+    "why": {
+     "b1": "Panama City is beside the Pacific Ocean."
+    },
+    "src": "Encyclopaedia Britannica (2024)"
+   }
+  ],
+  "landuse": [
+   {
+    "id": "qu1",
+    "kind": "choice",
+    "minBand": 1,
+    "q": {
+     "b1": "What lifts a ship up in the canal?"
+    },
+    "choices": [
+     {
+      "id": "a",
+      "text": {
+       "b1": "Water"
+      }
+     },
+     {
+      "id": "b",
+      "text": {
+       "b1": "A crane"
+      }
+     },
+     {
+      "id": "c",
+      "text": {
+       "b1": "Wind"
+      },
+      "minBand": 2
+     }
+    ],
+    "answer": "a",
+    "why": {
+     "b1": "Water pours into the lock and the ship floats up."
+    },
+    "src": "Panama Canal Authority (2024)"
+   }
+  ]
+ },
+ "stamp": {
+  "title": "Panama",
+  "pic": "animal:golden:0",
+  "need": 5,
+  "line": {
+   "b1": "You explored Panama!"
+  }
+ }
+}

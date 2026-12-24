@@ -715,6 +715,7 @@
    "en": "three",
    "say": "CHREE",
    "icon": "dots:3",
+   "avoid": ["tree"],
    "sure": true
   },
   {

@@ -99,7 +99,8 @@ enum LangListenTap {
 
     /// "Where is {word}?" from the plus file with the word put in, or nil when the file has no such line.
     static func lead(_ ctx: LangPlusContext, _ key: String) -> String? {
-        guard let line = ctx.plus?.prompt("whereIs"), line.t.contains("{word}"),
+        // "Can you find {word}?" only before the name of a thing; an action or a greeting is said on its own.
+        guard LangPicker.isNaming(ctx, key), let line = ctx.plus?.prompt("whereIs"), line.t.contains("{word}"),
               !line.t.replacingOccurrences(of: "{word}", with: "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               let filled = LangPicker.fill(t: line.t, en: line.en, slots: ["word": key], lookup: { ctx.get($0) }),
               !filled.t.isEmpty else { return nil }
@@ -297,7 +298,7 @@ struct LangListenTapView: View {
                         LanguageTargetText(text: group.t, pack: ctx.content, font: .title3.bold(), centered: true)
                         LanguageRomanised(text: group.tr, centered: true)
                         if !ctx.hasVoice { LanguageSayGuide(say: group.say, centered: true) }
-                        if ctx.store.settings.peekAlways, !group.en.isEmpty {
+                        if ctx.store.settings.peekAlways, ctx.code != "en", !group.en.isEmpty {
                             Text(group.en)
                                 .font(.subheadline)
                                 .multilineTextAlignment(.center)

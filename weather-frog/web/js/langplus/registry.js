@@ -13,7 +13,7 @@ import { buildContext } from "./context.js";
 // tests/test_langplus_store.py (langplus_lists_name_only_files_on_disk) compares this list with the folder.
 // Still to come, in the order of the work orders: ears, reporter, chat, sounds, chant, placement, grownup.
 // The tiles are sorted by each game's own `order`, so the order of this list does not matter.
-export const FEATURE_FILES = ["hop", "listentap", "garden", "sayit", "build", "story", "frogsays", "gap", "spell"];
+export const FEATURE_FILES = ["hop", "listentap", "garden", "sayit", "build", "story", "frogsays", "gap", "ears", "reporter", "chat", "sounds", "chant", "placement", "grownup", "spell"];
 
 const loaded = []; // { file, feature }
 let loading = null;

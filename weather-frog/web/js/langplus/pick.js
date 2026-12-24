@@ -102,28 +102,32 @@ const same = (a, b) => String(a == null ? "" : a).trim().toLowerCase() === Strin
  * mode "sound": the n nearest in sound (edit distance on the plain form of the word).
  * Never an item whose word (or English) is the same as the target's. needIcon keeps only items that have a picture.
  */
+// Two words that a content file says must not be offered side by side as choices: "avoid": [ids] on either one
+// (Spanish "nada", swims, beside "de nada", you're welcome).
+const avoidOf = (x) => (x && Array.isArray(x.avoid) ? x.avoid : []);
+export const clash = (a, b) => !!a && !!b && a.id != null && b.id != null && (avoidOf(a).includes(b.id) || avoidOf(b).includes(a.id));
 export function distractors(ctx, key, n, mode = "meaning", { needIcon = false } = {}) {
   const target = ctx.get(key);
   if (!target || !(n > 0)) return [];
   const kind = String(key).split(":")[0];
-  let pool = ctx.keys(kind).filter((k) => k !== key).map((k) => ctx.get(k)).filter((x) => x && x.t && !same(x.t, target.t) && !same(x.en, target.en));
+  let pool = ctx.keys(kind).filter((k) => k !== key).map((k) => ctx.get(k)).filter((x) => x && x.t && !same(x.t, target.t) && !same(x.en, target.en) && !clash(x, target));
   if (needIcon) pool = pool.filter((x) => !!x.icon);
   if (mode === "sound") {
     const want = soundKey(target.t, ctx.code);
     const scored = pool.map((x, i) => ({ x, i, d: editDistance(want, soundKey(x.t, ctx.code)) })).filter((s) => soundKey(s.x.t, ctx.code) !== want);
     scored.sort((a, b) => a.d - b.d || a.i - b.i);
-    const out = [], texts = new Set();
-    for (const s of scored) { const t = s.x.t.trim().toLowerCase(); if (texts.has(t)) continue; texts.add(t); out.push(s.x.key); if (out.length >= n) break; }
+    const out = [], texts = new Set(), taken = [];
+    for (const s of scored) { const t = s.x.t.trim().toLowerCase(); if (texts.has(t) || taken.some((y) => clash(y, s.x))) continue; texts.add(t); taken.push(s.x); out.push(s.x.key); if (out.length >= n) break; }
     return out;
   }
   const b = ctx.store.item(ctx.code, key).b;
   const inGroup = pool.filter((x) => x.group === target.group), outGroup = pool.filter((x) => x.group !== target.group);
   const order = b >= 3 ? shuffled(inGroup, ctx.rand).concat(shuffled(outGroup, ctx.rand)) : shuffled(outGroup, ctx.rand).concat(shuffled(inGroup, ctx.rand));
-  const out = [], icons = new Set(target.icon ? [target.icon] : []), texts = new Set();
+  const out = [], icons = new Set(target.icon ? [target.icon] : []), texts = new Set(), taken = [];
   for (const x of order) {
     const t = x.t.trim().toLowerCase();
-    if (texts.has(t) || (x.icon && icons.has(x.icon))) continue;
-    texts.add(t); if (x.icon) icons.add(x.icon);
+    if (texts.has(t) || (x.icon && icons.has(x.icon)) || taken.some((y) => clash(y, x))) continue;
+    texts.add(t); if (x.icon) icons.add(x.icon); taken.push(x);
     out.push(x.key);
     if (out.length >= n) break;
   }
@@ -186,5 +190,31 @@ export function fill(ctx, phraseId, values = {}) {
   if (tokens.length) tokens[0].t = upFirst(tokens[0].t, ctx.code);
   const out = { id: phraseId, t: plain("t"), en: plain("en"), tokens };
   if (typeof pat.tr === "string") out.tr = plain("tr");
+  return out;
+}
+
+// Words that are not the name of a thing: an action ("walks"), a greeting, a weather sentence, a command, a sound.
+// "The answer is {word}", "Is it {word}?" and "Can you find {word}?" read badly with these.
+const NOT_NAMING = new Set(["actions", "hello", "moods", "commands", "sounds"]);
+/** isNaming(ctx, key) -> true when the item names a thing (an animal, a noun, a colour, a number). */
+export function isNaming(ctx, key) {
+  const it = ctx.get(key);
+  return !!it && !NOT_NAMING.has(it.group);
+}
+/**
+ * almostLine(ctx, key) -> { t, en, tr? } for a near miss, or null (then the caller shows the bare word).
+ * A naming word fills the language's "almost" sentence. Any other word gets only the sentence's opening
+ * ("Almost!") and then the word itself, so the line never reads "The answer is walks."
+ */
+export function almostLine(ctx, key) {
+  if (isNaming(ctx, key)) return fill(ctx, "almost", { word: key });
+  const it = ctx.get(key), c = ctx.content || {};
+  const pat = Array.isArray(c.phrases) ? c.phrases.find((p) => p && p.id === "almost") : null;
+  if (!it || !it.t || !pat || typeof pat.t !== "string") return null;
+  const lead = (text) => { const m = /^([^{]*?[!.。])\s/u.exec(String(text || "")); return m ? m[1] : ""; };
+  const open = lead(pat.t);
+  if (!open) return null;
+  const out = { id: "almost", t: open + " " + upFirst(it.t, ctx.code), en: ((lead(pat.en) || "Almost!") + " " + upFirst(it.en || "", "en")).trim() };
+  if (typeof pat.tr === "string" && lead(pat.tr)) out.tr = lead(pat.tr) + " " + upFirst(it.tr || it.t, "en");
   return out;
 }

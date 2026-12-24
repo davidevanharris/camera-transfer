@@ -488,7 +488,8 @@
    "t": "nada",
    "en": "swims",
    "say": "NA-da",
-   "icon": "animal:sloth-pygmy:4"
+   "icon": "animal:sloth-pygmy:4",
+   "avoid": ["welcome"]
   },
   {
    "id": "climbs",

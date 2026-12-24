@@ -13,7 +13,13 @@
 // by the app), shaped { version, sounds: { id: { file, seconds, env: [loudness 0..1 every 20 ms], pitch, what, credit,
 // licence, source, url, standin } }, none: [ids], needsOwner: [...] }. A missing index or a missing entry means
 // "this animal has no recorded voice": it then only moves (a built-in envelope for its kind), only when it is
-// tapped or asked to, and no sound is requested.
+// tapped or asked to, and no sound is requested. An entry with "off": true is treated the same way everywhere (the
+// web and the iPhone app): the recording is never played and it is left out of the credits. An entry's optional
+// "note" (where it was recorded, or whose call it is) is shown at the end of its credit line.
+//
+// In the iPhone app the page plays nothing itself: a sound from a web view would ignore the silent switch and
+// interrupt music. ios-scene.js sets voiceConfig({ play, stop }), the page only tells the app which animal calls,
+// and the app plays its own copy of the recording (AnimalSoundPlayer in WeatherFrog/Core/AnimalSounds.swift).
 //
 // What each kind really does when it calls (see KIND below):
 //   frogs call with the mouth shut: the vocal sac under the chin swells and pulses; birds open the beak, tip
@@ -25,6 +31,7 @@
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const TAU = Math.PI * 2;
+import { SOUND_INDEX } from "./data/sounds.js";   // where the web's list of recordings is, or null when the site has none
 export const ENV_STEP = 0.02;      // seconds between two values of a loudness envelope
 export const MAX_CALL = 6;         // no call (movement or sound) lasts longer than this many seconds
 export const AUTO_GAP = 12;        // after any call, nobody calls by itself for this many seconds
@@ -45,8 +52,8 @@ export function setVoiceIndex(index) {
 }
 export const voiceIndex = () => INDEX;
 const entryOf = (id) => (Object.prototype.hasOwnProperty.call(SOUNDS, id) ? SOUNDS[id] : null);
-// A recording that can be used: it has a loudness envelope to move the mouth with.
-const usable = (e) => !!e && Array.isArray(e.env) && e.env.length >= 2;
+// A recording that can be used: it has a loudness envelope to move the mouth with, and is not switched off ("off": true).
+const usable = (e) => !!e && e.off !== true && Array.isArray(e.env) && e.env.length >= 2;
 export const hasVoice = (id) => usable(entryOf(id));
 function peakOf(env) {
   let p = PEAKS.get(env);
@@ -165,7 +172,10 @@ function finish(v) { v.now = null; v.quietUntil = v.clock + AUTO_GAP; }
 // Stops any call at once and shuts every mouth (the scene is kept still, or has just been built).
 export function voiceCalm(world) {
   const v = world.voice; if (!v) return;
+  const was = v.now;
   v.now = null; v.next = null;
+  // A call was cut short: say so, so a sound played outside the page (the iPhone app) stops with the mouth.
+  if (was && typeof world.onVoice === "function") { try { world.onVoice({ type: "voiceStop", id: was.id }); } catch (err) { /* stopping a sound must never stop the animals */ } }
   for (const c of world.chars) if (c.voice) { c.voice.on = false; c.voice.level = c.voice.open = c.voice.sac = 0; c.voice.t = 0; }
 }
 const restingNow = (c) => c.state === "rest" && !c.plan && !c.airborne && !c.trick && !c.hidden && c.hideAt == null && !(c.asleep > 0.3);
@@ -315,7 +325,10 @@ const P = {
   el: null, armed: false, playing: false, timer: 0, requests: [],
   cfg: {
     url: (id) => "sounds/" + cleanName(id) + ".m4a",                                 // the web: sounds/<animal id>.m4a; the iPhone page sets "snd-<animal id>.m4a"
-    index: "sounds/index.json",                                                      // null: the index is handed over (the iPhone app)
+    index: SOUND_INDEX,                                                              // "sounds/index.json"; null: the site has none, or the index is handed over (the iPhone app)
+    // The iPhone app: play(ev) asks the app to play the recording and stop() asks it to be quiet. With play set
+    // this page never makes an audio element and never plays anything itself. null on the web.
+    play: null, stop: null,
     // Sounds never play while the page is hidden. (In the iPhone app the page is only ever shown on screen, and its
     // own idea of being hidden is not trusted there: see scene.js.)
     hidden: () => typeof document !== "undefined" && document.hidden && !window.WF_OWN_STILLNESS,
@@ -342,21 +355,32 @@ function element() {
   return P.el;
 }
 // Stops whatever is playing (the page was hidden, or the sounds were switched off).
-export function voiceStop() { try { if (P.el) P.el.pause(); } catch (e) { /* nothing was playing */ } done(); }
+export function voiceStop() {
+  if (P.cfg.play) { if (P.playing && P.cfg.stop) { try { P.cfg.stop(); } catch (e) { /* nobody to tell */ } } done(); return; }
+  try { if (P.el) P.el.pause(); } catch (e) { /* nothing was playing */ } done();
+}
 // Plays the recording for one engine "voice" event. Never throws; returns true when the sound was started.
 // Every request is kept in a short list (window.__wfVoice.requests) so tests can see what was asked for.
 export function voicePlay(ev) {
-  if (!ev || !ev.sound || !ev.file || typeof Audio === "undefined") return false;
+  if (ev && ev.type === "voiceStop") { if (P.cfg.play) voiceStop(); return false; }   // a call was cut short (voiceCalm): the web's own sound plays on, as before
+  if (!ev || !ev.sound || !ev.file || (!P.cfg.play && typeof Audio === "undefined")) return false;
   const r = { id: ev.id, why: ev.why, file: ev.file, played: false, skipped: null };
   P.requests.push(r); if (P.requests.length > 50) P.requests.shift();
   if (P.cfg.hidden()) { r.skipped = "hidden"; return false; }
   if (P.playing) { r.skipped = "busy"; return false; }   // one voice at a time, whatever asked for it
+  const cap = Math.min(MAX_CALL, ev.seconds > 0 ? ev.seconds : MAX_CALL) * 1000 + 200;
+  if (P.cfg.play) {   // the iPhone app plays its own copy of the recording: no audio element here
+    try { r.played = !!P.cfg.play(ev); } catch (e) { r.played = false; }
+    if (!r.played) { r.skipped = "error"; return false; }
+    P.playing = true; clearTimeout(P.timer); P.timer = setTimeout(done, cap);
+    return true;
+  }
   try {
     const el = element(); el.muted = false; el.volume = 0.9; el.src = ev.file;
     P.playing = true; r.played = true;
     const p = el.play();
     if (p && p.catch) p.catch(() => { r.played = false; r.skipped = "blocked"; done(); });
-    clearTimeout(P.timer); P.timer = setTimeout(voiceStop, Math.min(MAX_CALL, ev.seconds > 0 ? ev.seconds : MAX_CALL) * 1000 + 200);
+    clearTimeout(P.timer); P.timer = setTimeout(voiceStop, cap);
   } catch (e) { r.played = false; r.skipped = "error"; done(); }
   return r.played;
 }
@@ -396,7 +420,7 @@ export function loadVoiceIndex() {
 // fetches the index. Until then nothing calls by itself, since nothing could be heard.
 function arm() {
   if (P.armed) return; P.armed = true;
-  try {
+  if (!P.cfg.play) try {
     const el = element(); el.muted = true; el.src = silentWav();
     const p = el.play();
     if (p && p.then) p.then(() => { if (!P.playing) el.pause(); el.muted = false; }).catch(() => { el.muted = false; });
@@ -412,7 +436,7 @@ export function voiceWire() {
   // Test hook: the index in use, what has been asked of the audio element, and ways to stand in for both.
   window.__wfVoice = {
     setIndex(index) { setVoiceIndex(index); loading = Promise.resolve(INDEX); return !!INDEX; },
-    get index() { return INDEX; }, get requests() { return P.requests.slice(); }, get armed() { return P.armed; }, get playing() { return P.playing; },
+    get index() { return INDEX; }, get requests() { return P.requests.slice(); }, get armed() { return P.armed; }, get playing() { return P.playing; }, get hasElement() { return !!P.el; },
     config: voiceConfig, load: loadVoiceIndex, stop: voiceStop, silence: silentWav, credits: voiceCreditLines, kinds: Object.keys(KIND),
   };
 }
@@ -421,16 +445,19 @@ export function voiceWire() {
 // One plain line per recording (no links: this is a children's app), in the order of the animals' names:
 //   "Golden frog. Recording: A. Person. Licence: CC BY 4.0. Source: xeno-canto."
 // A stand-in is marked honestly: "... This is a recording of a close relative: Domestic guinea pig (Cavia porcellus)."
+// The index's "note", when there is one, comes last: "... Source: iNaturalist. Wild koala, Millbrook, Victoria."
+// A recording that is switched off ("off": true) is not played anywhere, so it is not listed.
 export function voiceCreditLines(index = INDEX, nameOf = (id) => id) {
   const sounds = index && index.sounds && typeof index.sounds === "object" ? index.sounds : {};
   const clean = (s) => String(s == null ? "" : s).replace(/\s+/g, " ").trim().replace(/[.]+$/, "");
-  return Object.keys(sounds).filter((id) => sounds[id] && typeof sounds[id] === "object").map((id) => {
+  return Object.keys(sounds).filter((id) => sounds[id] && typeof sounds[id] === "object" && sounds[id].off !== true).map((id) => {
     const e = sounds[id], bits = [clean(nameOf(id) || id)];
     bits.push("Recording: " + (clean(e.credit) || "recordist not named"));
     if (clean(e.licence)) bits.push("Licence: " + clean(e.licence));
     if (clean(e.source)) bits.push("Source: " + clean(e.source));
     const relative = clean(typeof e.standin === "string" ? e.standin : e.standinName);   // the relative's name, when the index gives one
     if (e.standin || relative) bits.push("This is a recording of a close relative" + (relative ? ": " + relative : ""));
+    if (typeof e.note === "string" && clean(e.note)) bits.push(clean(e.note));
     return { id, name: bits[0], text: bits.join(". ") + "." };
   }).sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 }

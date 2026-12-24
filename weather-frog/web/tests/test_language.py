@@ -317,7 +317,7 @@ def language_match_has_no_score_and_always_moves_on(browser, base):
             if right:
                 assert "¡Muy bien!" in fb, fb
             elif word["group"] in NOUN_GROUPS:  # a tap on another picture just shows the right one
-                assert fb.startswith("¡Casi! Es") and word["t"] in fb, fb
+                assert fb.startswith("¡Casi!") and word["t"] in fb, fb   # "¡Casi! La respuesta es: ..."
             else:  # "Almost! It is ..." fits only a thing: a verb, greeting, colour or number is shown on its own
                 assert fb.startswith(word["t"]) and "Casi" not in fb and word["en"] in fb, fb
                 assert "is-right" in p.get_attribute(f"#laRoot [data-la-pick={r['word']}]", "class")

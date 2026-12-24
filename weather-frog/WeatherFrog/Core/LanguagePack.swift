@@ -205,9 +205,16 @@ struct LanguageWord: Decodable, Equatable, Identifiable {
     var sayf: String
     /// False when a translator is not yet sure of the entry (Belize Kriol); nil when the file does not say.
     var sure: Bool?
+    /// Ids of words that must not be offered beside this one as choices (Spanish "nada", swims, and "de nada").
+    var avoid: [String]
+
+    /// True when either word lists the other in "avoid".
+    static func clash(_ a: LanguageWord, _ b: LanguageWord) -> Bool {
+        a.avoid.contains(b.id) || b.avoid.contains(a.id)
+    }
 
     init(id: String, group: String = "", t: String = "", en: String = "", say: String = "", tr: String = "", icon: String = "",
-         tf: String = "", trf: String = "", sayf: String = "", sure: Bool? = nil) {
+         tf: String = "", trf: String = "", sayf: String = "", sure: Bool? = nil, avoid: [String] = []) {
         self.id = id
         self.group = group
         self.t = t
@@ -219,6 +226,7 @@ struct LanguageWord: Decodable, Equatable, Identifiable {
         self.trf = trf
         self.sayf = sayf
         self.sure = sure
+        self.avoid = avoid
     }
 
     /// The word as it is used beside an animal of this gender ("m", "f" or empty): the feminine form when the
@@ -243,6 +251,8 @@ struct LanguageWord: Decodable, Equatable, Identifiable {
         trf = languageText(c, "trf")
         sayf = languageText(c, "sayf")
         sure = languageFlag(c, "sure")
+        let list: [LanguageLossy<String>]? = (try? c.decodeIfPresent([LanguageLossy<String>].self, forKey: LanguageKey("avoid")))
+        avoid = (list ?? []).compactMap { $0.value }.filter { !$0.isEmpty }
     }
 }
 
@@ -529,6 +539,15 @@ struct LanguagePack: Decodable, Equatable, Identifiable {
         words.first { $0.id == id }
     }
 
+    /// True when two words (ids, or keys such as "w:swims") must not be offered together as choices: one of
+    /// them lists the other in "avoid". Anything that is not a word gives false.
+    func mustNotMeet(_ a: String, _ b: String) -> Bool {
+        let first = a.hasPrefix("w:") ? String(a.dropFirst(2)) : a
+        let second = b.hasPrefix("w:") ? String(b.dropFirst(2)) : b
+        guard let one = word(id: first), let two = word(id: second) else { return false }
+        return LanguageWord.clash(one, two)
+    }
+
     // MARK: Word cards
 
     /// The groups that have at least one word, in the file's order. Words whose group is not listed
@@ -590,10 +609,14 @@ struct LanguagePack: Decodable, Equatable, Identifiable {
         if candidates.isEmpty { candidates = pool }
         let answer = candidates[random.index(candidates.count)]
 
-        var others = pool.filter { $0.id != answer.id }
+        // Words marked "avoid" for each other never sit side by side.
+        var others = pool.filter { $0.id != answer.id && !LanguageWord.clash($0, answer) }
         var choices = [answer]
         for _ in 0..<2 {
-            choices.append(others.remove(at: random.index(others.count)))
+            guard !others.isEmpty else { return nil }
+            let next = others.remove(at: random.index(others.count))
+            choices.append(next)
+            others.removeAll { LanguageWord.clash($0, next) }
         }
         // Mix the three, so the answer is not always first.
         var position = choices.count - 1

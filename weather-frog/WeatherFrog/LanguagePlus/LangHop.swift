@@ -183,11 +183,14 @@ enum LangHop {
     private static func questionStep(_ ctx: LangPlusContext, _ key: String, box: Int, borrow: @escaping Lender, production: Bool) -> Step? {
         func lend(_ kind: StepKind) -> Step? {
             if kind.isProduction && !production { return nil }
+            // The child's level (LangLevel.swift); always allowed before the "How much do you know?" card.
+            if !LangLevelRules.lendAllowed(ctx.store, ctx.code, feature: kind.rawValue, box: box) { return nil }
             guard let round = borrow(kind.rawValue, ctx, key) else { return nil }
             return Step(key: key, kind: kind, production: kind.isProduction, round: round)
         }
-        if box <= 2 { return easyStep(ctx, key) }
-        if box == 3 { return lend(.gap) ?? lend(.build) ?? plainStep(ctx, key, box: box) }
+        // A child who said (and showed) they know some words reads sooner; no change before the card.
+        if box <= 2 && !LangLevelRules.earlyReading(ctx.store, ctx.code, box: box) { return easyStep(ctx, key) }
+        if box <= 3 { return lend(.gap) ?? lend(.build) ?? plainStep(ctx, key, box: box) }
         if speakingOn(ctx), let said = lend(.sayit) { return said }
         return lend(.build) ?? plainStep(ctx, key, box: box)
     }
@@ -385,7 +388,9 @@ struct LangHopView: View {
 
     /// Today's weather sentence with its sign. The English shows only after a peek, unless a grown-up chose "always".
     private func weatherLine(_ mood: LangEntry) -> some View {
-        let always = ctx.store.settings.peekAlways
+        // With English as the language being learned the sentence is English already: no English line, no peek.
+        let learningEnglish = ctx.code == "en"
+        let always = ctx.store.settings.peekAlways && !learningEnglish
         return VStack(spacing: 8) {
             HStack(alignment: .center, spacing: 12) {
                 ctx.picture(mood.key, size: 56)
@@ -398,7 +403,7 @@ struct LangHopView: View {
                 if ctx.hasVoice {
                     LanguageSpeakerButton(languageName: ctx.languageName) { ctx.say(mood.key) }
                 }
-                if !always, !mood.en.isEmpty {
+                if !always, !learningEnglish, !mood.en.isEmpty {
                     Button {
                         showEnglish.toggle()
                     } label: {
@@ -413,7 +418,7 @@ struct LangHopView: View {
                     .accessibilityAddTraits(showEnglish ? .isSelected : [])
                 }
             }
-            if always || showEnglish, !mood.en.isEmpty {
+            if always || showEnglish, !learningEnglish, !mood.en.isEmpty {
                 Text(mood.en)
                     .font(.subheadline)
                     .multilineTextAlignment(.center)
