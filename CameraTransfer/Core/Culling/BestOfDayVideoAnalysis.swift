@@ -250,7 +250,7 @@ struct BestVideoAnalyzer: VideoAnalyzing {
             if let frame = try? await generator.image(at: CMTime(seconds: time, preferredTimescale: 600)) {
                 let handler = VNImageRequestHandler(cgImage: frame.image, orientation: .up, options: [:])
                 let request = VNGenerateImageFeaturePrintRequest()
-                if (try? handler.perform([request])) != nil, let observation = request.results?.first {
+                if (try? handler.performBackgroundSafe([request])) != nil, let observation = request.results?.first {
                     analysis.featurePrint = VisionFrameAnalyzer.quantizedPrint(observation)
                 }
             }
@@ -270,11 +270,11 @@ struct BestVideoAnalyzer: VideoAnalyzing {
             }
             let handler = VNImageRequestHandler(cgImage: image, orientation: .up, options: [:])
             let faces = VNDetectFaceRectanglesRequest()
-            if (try? handler.perform([faces])) != nil, let found = faces.results, !found.isEmpty {
+            if (try? handler.performBackgroundSafe([faces])) != nil, let found = faces.results, !found.isEmpty {
                 let quality = VNDetectFaceCaptureQualityRequest()
                 quality.inputFaceObservations = found
                 var qualities: [Double?] = found.map { _ in nil }
-                if (try? handler.perform([quality])) != nil, let rated = quality.results, rated.count == found.count {
+                if (try? handler.performBackgroundSafe([quality])) != nil, let rated = quality.results, rated.count == found.count {
                     qualities = rated.map { $0.faceCaptureQuality.map(Double.init) }
                 }
                 let people = VisionFrameAnalyzer.people(found, qualities: qualities, handler: handler, image: image)
@@ -287,18 +287,18 @@ struct BestVideoAnalyzer: VideoAnalyzing {
             }
             let humans = VNDetectHumanRectanglesRequest()
             humans.upperBodyOnly = false
-            if (try? handler.perform([humans])) != nil, let found = humans.results {
+            if (try? handler.performBackgroundSafe([humans])) != nil, let found = humans.results {
                 sample.bodies = found.filter {
                     Double($0.boundingBox.height) >= BestPeople.minBodyHeight && Double($0.confidence) >= BestPeople.minBodyConfidence
                 }.count
             }
             let saliency = VNGenerateObjectnessBasedSaliencyImageRequest()
-            if (try? handler.perform([saliency])) != nil, let objects = saliency.results?.first?.salientObjects {
+            if (try? handler.performBackgroundSafe([saliency])) != nil, let objects = saliency.results?.first?.salientObjects {
                 sample.subject = objects.contains { $0.boundingBox.width * $0.boundingBox.height > 0.01 }
             }
             if #available(iOS 18.0, *) {
                 let aesthetics = VNCalculateImageAestheticsScoresRequest()
-                if (try? handler.perform([aesthetics])) != nil, let observation = aesthetics.results?.first {
+                if (try? handler.performBackgroundSafe([aesthetics])) != nil, let observation = aesthetics.results?.first {
                     sample.aesthetics = Double(observation.overallScore)
                 }
             }

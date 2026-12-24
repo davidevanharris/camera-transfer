@@ -82,6 +82,7 @@ struct CullRootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
+                // The session itself stops its analysis and lets its images go (didEnterBackground).
                 model.decisionStore.flush()
                 CullAnalysisCache.shared.flush()
                 model.noteSessionProgressNow()
@@ -104,15 +105,16 @@ struct CullRootView: View {
         let action = CullRestore.decide(last: last, folderReachable: folder != nil,
                                         photosCanRead: CullPhotosAccess.level.canRead, userAsked: userAsked)
         let burst = last?.openBurst.map { CullContentID(rawValue: $0) }
+        let frame = last?.openFrame.map { CullContentID(rawValue: $0) }
         switch action {
         case .none:
             break
         case .openFolder:
-            if let folder { model.start(FileCullSource(folder: folder), openBurst: burst) }
+            if let folder { model.start(FileCullSource(folder: folder), openBurst: burst, openFrame: frame) }
         case .openLibrary:
-            model.start(FileCullSource(), openBurst: burst)
+            model.start(FileCullSource(), openBurst: burst, openFrame: frame)
         case .openPhotos(let scope, let excludeFavorites):
-            model.start(PhotosCullSource(scope: scope, excludeFavorites: excludeFavorites), openBurst: burst)
+            model.start(PhotosCullSource(scope: scope, excludeFavorites: excludeFavorites), openBurst: burst, openFrame: frame)
         }
     }
 
