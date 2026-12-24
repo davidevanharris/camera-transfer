@@ -23,8 +23,10 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
     }
 
     private func analyzeImage(_ loaded: CullLoadedImage, config: CullConfig) throws -> FrameAnalysis {
-        let image = loaded.image
-        guard image.width >= 16, image.height >= 16 else { throw CullImageError.unreadable("image") }
+        guard loaded.image.width >= 16, loaded.image.height >= 16,
+              let image = VisionFrameAnalyzer.workingImage(loaded.image, workingSize: config.workingSize) else {
+            throw CullImageError.unreadable("image")
+        }
         let started = DispatchTime.now().uptimeNanoseconds
         var analysis = FrameAnalysis()
         analysis.workingLongEdge = max(image.width, image.height)
@@ -138,10 +140,13 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         var subjectCrop: LumaImage?
         // The subject weights are built once and reused for the head / rest split below.
         var subjectWeights: [Float]?
-        if let crop = LumaRenderer.render(image, region: region, maxLongEdge: config.workingSize) {
+        // An empty weight map is a refused size (see `AnalysisBudget`): not measured, like a crop that cannot be
+        // rendered.
+        if let crop = LumaRenderer.render(image, region: region, maxLongEdge: config.workingSize),
+           case let mapped = subjectMask.weights(width: crop.width, height: crop.height, region: region),
+           mapped.count == crop.pixels.count {
             subjectCrop = crop
-            let weights = FocusMeasure.inner(subjectMask.weights(width: crop.width, height: crop.height, region: region),
-                                             width: crop.width, height: crop.height, radius: VisionFrameAnalyzer.outlineMargin)
+            let weights = FocusMeasure.inner(mapped, width: crop.width, height: crop.height, radius: VisionFrameAnalyzer.outlineMargin)
             subjectWeights = weights
             let measures = FocusMeasure.measure(crop, weights: weights)
             analysis.subjectSharpness = measures.detail
@@ -162,8 +167,9 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             analysis.frameSharpness = whole.sharpness
             analysis.focusGrid = FocusMeasure.grid(frame)
             analysis.meanLuma = whole.mean
-            if analysis.subjectMethod != .centre {
-                let inside = FocusMeasure.measure(frame, weights: subjectMask.weights(width: frame.width, height: frame.height))
+            let insideWeights = analysis.subjectMethod != .centre ? subjectMask.weights(width: frame.width, height: frame.height) : []
+            if analysis.subjectMethod != .centre, insideWeights.count == frame.pixels.count {
+                let inside = FocusMeasure.measure(frame, weights: insideWeights)
                 let outside = FocusMeasure.measure(frame, weights: subjectMask.weights(width: frame.width, height: frame.height, inverted: true))
                 analysis.subjectAtFrameScale = inside.sharpness
                 analysis.backgroundSharpness = outside.sharpness
@@ -261,12 +267,18 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             var scene = SceneGeometry.measure(frame, grid: analysis.focusGrid)
             // The horizon on a frame-measure-size copy: Vision's horizon detector transforms its whole input
             // (an FFT), and at the working size that was a large allocation (crash report of 2026-12-20).
-            let horizon = VNDetectHorizonRequest()
-            let small = CullImageResize.downsample(image, maxLongEdge: config.frameMeasureSize) ?? image
-            let horizonHandler = small === image ? handler : VNImageRequestHandler(cgImage: small, orientation: .up, options: [:])
-            if (try? horizonHandler.performBackgroundSafe([horizon])) != nil, let found = horizon.results?.first {
-                scene.horizonTilt = Double(found.angle) * 180 / .pi
-                scene.horizonSource = "vision"
+            // Two crash reports end inside that detector (a write through a failed allocation of its own), so
+            // it gets only a small, valid copy, and does not run at all while memory is short: the edge-based
+            // estimate above stands, as when Vision finds no horizon.
+            if VisionFrameAnalyzer.horizonAllowed(availableMB: AnalysisLoad.availableMemoryMB(),
+                                                  secondsSinceWarning: AnalysisMemoryPressure.shared.secondsSinceWarning()),
+               let small = VisionFrameAnalyzer.horizonInput(image, maxLongEdge: config.frameMeasureSize) {
+                let horizon = VNDetectHorizonRequest()
+                let horizonHandler = small === image ? handler : VNImageRequestHandler(cgImage: small, orientation: .up, options: [:])
+                if (try? horizonHandler.performBackgroundSafe([horizon])) != nil, let found = horizon.results?.first {
+                    scene.horizonTilt = Double(found.angle) * 180 / .pi
+                    scene.horizonSource = "vision"
+                }
             }
             analysis.scene = scene
         }
@@ -289,6 +301,39 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         }
         analysis.assessorMillis = millis
         return analysis
+    }
+
+    /// The image analysed: `image` itself up to a quarter over the working size (what every source hands over),
+    /// else a copy reduced to the working size, so an oversized decode never reaches Vision or the grey copies
+    /// at full size. Nil when it is too large to read or the copy cannot be made.
+    static func workingImage(_ image: CGImage, workingSize: Int) -> CGImage? {
+        let longEdge = max(image.width, image.height)
+        let size = max(16, workingSize)
+        if longEdge <= size + size / 4 { return image }
+        // 200 megapixels: no camera photo is larger; a size beyond that is not decoded data.
+        guard AnalysisBudget.pixelCount(width: image.width, height: image.height, limit: 200_000_000) != nil else { return nil }
+        return CullImageResize.downsample(image, maxLongEdge: size)
+    }
+
+    /// Below this much memory left (MB, as iOS reports it) the horizon detector is not run.
+    static let horizonMinMemoryMB = AnalysisLoad.criticalMemoryMB
+    /// Nor within this many seconds of a memory warning.
+    static let horizonQuietSeconds: TimeInterval = 10
+
+    /// Whether Vision's horizon detector may run now. Unknown memory (Simulator, Mac) counts as enough.
+    static func horizonAllowed(availableMB: Double?, secondsSinceWarning: TimeInterval?) -> Bool {
+        if let availableMB, !(availableMB >= horizonMinMemoryMB) { return false }
+        if let seconds = secondsSinceWarning, !(seconds >= horizonQuietSeconds) { return false }
+        return true
+    }
+
+    /// The horizon detector's input: at most `maxLongEdge` px (it transforms its whole input), at least 16 px
+    /// on each side; nil when no such copy can be made (then it does not run, rather than on the full image).
+    static func horizonInput(_ image: CGImage, maxLongEdge: Int) -> CGImage? {
+        guard maxLongEdge >= 16, let small = CullImageResize.downsample(image, maxLongEdge: maxLongEdge),
+              small.width >= 16, small.height >= 16, max(small.width, small.height) <= maxLongEdge,
+              AnalysisBudget.pixelCount(width: small.width, height: small.height) != nil else { return nil }
+        return small
     }
 
     /// Pixels in from the subject's outline before they count as the subject (at the analysis size).
@@ -383,8 +428,9 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
     static func regionMeasure(_ image: CGImage, region: NormRect, mask: SubjectMask?, maxLongEdge: Int) -> FocusMeasures? {
         guard let crop = LumaRenderer.render(image, region: region, maxLongEdge: maxLongEdge) else { return nil }
         guard let mask else { return FocusMeasure.measure(crop) }
-        let weights = FocusMeasure.inner(mask.weights(width: crop.width, height: crop.height, region: region),
-                                         width: crop.width, height: crop.height, radius: outlineMargin)
+        let mapped = mask.weights(width: crop.width, height: crop.height, region: region)
+        guard mapped.count == crop.pixels.count else { return nil }
+        let weights = FocusMeasure.inner(mapped, width: crop.width, height: crop.height, radius: outlineMargin)
         guard weights.reduce(0, +) >= Float(minHeadPixels) else { return nil }
         return FocusMeasure.measure(crop, weights: weights)
     }
@@ -625,6 +671,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         let region = subjectBox.padded(by: 0.05)
         guard let crop = LumaRenderer.render(image, region: region, maxLongEdge: blobSearchSize) else { return eye }
         let weights = mask.weights(width: crop.width, height: crop.height, region: region)
+        guard weights.count == crop.pixels.count else { return eye }
         let long = Double(max(crop.width, crop.height))
         let minRadius = max(2, Int(blobMinRadius * long))
         let maxRadius = max(minRadius + 1, Int(blobMaxRadius * long))
@@ -636,7 +683,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
 
     static func quantizedPrint(_ observation: VNFeaturePrintObservation) -> Data? {
         let count = observation.elementCount
-        guard count > 0 else { return nil }
+        guard count > 0, count <= AnalysisBudget.maxPrintValues else { return nil }
         var values = [Float](repeating: 0, count: count)
         let data = observation.data
         switch observation.elementType {
@@ -662,7 +709,8 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
 
     /// One candidate per foreground instance: its box and area from the label buffer (one pass).
     static func instanceCandidates(_ labels: PixelBufferReader.Labels, instances: IndexSet) -> [SubjectCandidate] {
-        guard labels.width > 0, labels.height > 0 else { return [] }
+        guard let pixels = AnalysisBudget.pixelCount(width: labels.width, height: labels.height),
+              labels.values.count >= pixels else { return [] }
         var counts = [Int](repeating: 0, count: 256)
         var minX = [Int](repeating: Int.max, count: 256), maxX = [Int](repeating: -1, count: 256)
         var minY = [Int](repeating: Int.max, count: 256), maxY = [Int](repeating: -1, count: 256)
@@ -708,9 +756,10 @@ enum PixelBufferReader {
         let width = CVPixelBufferGetWidth(buffer)
         let height = CVPixelBufferGetHeight(buffer)
         let rowBytes = CVPixelBufferGetBytesPerRow(buffer)
-        guard width > 0, height > 0, let base = CVPixelBufferGetBaseAddress(buffer) else { return nil }
+        guard let count = AnalysisBudget.pixelCount(width: width, height: height),
+              let base = CVPixelBufferGetBaseAddress(buffer) else { return nil }
         let format = CVPixelBufferGetPixelFormatType(buffer)
-        var values = [UInt8](repeating: 0, count: width * height)
+        var values = [UInt8](repeating: 0, count: count)
         switch format {
         case kCVPixelFormatType_OneComponent8:
             for y in 0..<height {
@@ -741,12 +790,15 @@ enum LumaRenderer {
                               y: (region.y * Double(image.height)).rounded(.down),
                               width: (region.width * Double(image.width)).rounded(.down),
                               height: (region.height * Double(image.height)).rounded(.down))
-        guard cropRect.width >= 8, cropRect.height >= 8, let cropped = image.cropping(to: cropRect) else { return nil }
+        guard cropRect.width.isFinite, cropRect.height.isFinite, cropRect.width >= 8, cropRect.height >= 8,
+              let cropped = image.cropping(to: cropRect), cropped.width >= 1, cropped.height >= 1 else { return nil }
         let longEdge = max(cropped.width, cropped.height)
         let scale = longEdge > maxLongEdge ? Double(maxLongEdge) / Double(longEdge) : 1
         let width = max(8, Int((Double(cropped.width) * scale).rounded()))
         let height = max(8, Int((Double(cropped.height) * scale).rounded()))
-        var bytes = [UInt8](repeating: 0, count: width * height)
+        // Checked before anything is allocated: a refused size renders nothing (the measurement is skipped).
+        guard let count = AnalysisBudget.pixelCount(width: width, height: height) else { return nil }
+        var bytes = [UInt8](repeating: 0, count: count)
         let drawn: Bool = bytes.withUnsafeMutableBytes { raw in
             guard let context = CGContext(data: raw.baseAddress,
                                           width: width,

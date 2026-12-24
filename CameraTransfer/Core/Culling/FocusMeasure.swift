@@ -321,6 +321,7 @@ struct SubjectMask: Sendable {
 
     /// A rectangle as a mask (1 inside).
     static func box(_ rect: NormRect, resolution: Int = 64) -> SubjectMask {
+        let resolution = min(1024, max(1, resolution))
         var values = [Float](repeating: 0, count: resolution * resolution)
         for y in 0..<resolution {
             let ny = (Double(y) + 0.5) / Double(resolution)
@@ -337,6 +338,7 @@ struct SubjectMask: Sendable {
 
     /// Centre-weighted fallback: a Gaussian bump (σ = 0.2 of the frame) centred in the frame.
     static func centreWeighted(resolution: Int = 64) -> SubjectMask {
+        let resolution = min(1024, max(1, resolution))
         var values = [Float](repeating: 0, count: resolution * resolution)
         for y in 0..<resolution {
             let dy = (Double(y) + 0.5) / Double(resolution) - 0.5
@@ -350,9 +352,11 @@ struct SubjectMask: Sendable {
 
     /// Per-pixel weights for an image (or a crop of it) of `width` × `height` pixels covering `region`
     /// of the frame. `inverted` weights the background instead.
+    /// Empty (nothing allocated) when the size is not positive, overflows or is over `AnalysisBudget.maxPixels`:
+    /// callers check the count and skip that measurement.
     func weights(width: Int, height: Int, region: NormRect = NormRect(x: 0, y: 0, width: 1, height: 1), inverted: Bool = false) -> [Float] {
-        var result = [Float](repeating: 0, count: width * height)
-        guard width > 0, height > 0 else { return result }
+        guard let count = AnalysisBudget.pixelCount(width: width, height: height) else { return [] }
+        var result = [Float](repeating: 0, count: count)
         for y in 0..<height {
             let ny = region.y + (Double(y) + 0.5) / Double(height) * region.height
             for x in 0..<width {
