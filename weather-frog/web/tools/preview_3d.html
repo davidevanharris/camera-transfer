@@ -29,9 +29,10 @@
 <div id="error"></div>
 <div id="strips"></div>
 <script type="module">
-import { loadW3D, Mesh3D, poseFor, cyclePeriod, quadWalkPose, batHangPose, restPose, gaitInfo } from "../js/mesh3d.js";
+import { loadW3D, Mesh3D, poseFor, cyclePeriod, quadWalkPose, batHangPose, restPose, gaitInfo, boneMatrices, m4point, boneColour } from "../js/mesh3d.js";
 
 const FW = 230, FH = 210, PX = 2;            // frame size on the page, and how many real pixels per page pixel
+const FROG_ROOM_BEHIND = 0.9;                // extra view width (body lengths) for the frog's legs stretched out behind it
 const DEG = Math.PI / 180;
 const stats = { frames: [], renderer: "" };
 window.__stats = stats;
@@ -61,12 +62,23 @@ async function main() {
 
   // One view scale for every frame: room for the whole animal while it turns, and for what it does
   // (a frog jumps, a bat's wings swing above and below it).
+  // The frog's view is wide enough for its hind legs stretched out behind it at the top of the jump, so it
+  // stays in the frame without the view ever changing size.
   const top = box.max[1], spanX = box.max[0] - box.min[0], spanZ = box.max[2] - box.min[2];
-  const needW = Math.max(spanX, spanZ) * 1.3;
+  const needW = plan === "frog" ? Math.max(spanX, spanZ) * 1.3 + FROG_ROOM_BEHIND : Math.max(spanX, spanZ) * 1.3;
   const needH = plan === "bat" ? Math.max(spanZ * 1.15, spanX * 1.3) : plan === "frog" ? top * 1.2 + 0.6 : top * 1.2 + 0.1;
   const scale = Math.min((FW / FH) / needW, 1 / needH);
   const centerY = plan === "bat" ? (box.min[1] + box.max[1]) / 2 : plan === "frog" ? (top + 0.45) / 2 : top * 0.5;
-  const center = [(box.min[0] + box.max[0]) / 2, centerY, (box.min[2] + box.max[2]) / 2];
+  const center = [(box.min[0] + box.max[0]) / 2 - (plan === "frog" ? FROG_ROOM_BEHIND * 0.35 : 0), centerY, (box.min[2] + box.max[2]) / 2];
+  // Where the line goes: the ground (height 0) for animals that stand on it; for the flying bat a level line
+  // through the middle of its resting body, to judge the wings against; for the hanging bat the roost it hangs from.
+  const levelY = plan === "bat" ? (box.min[1] + box.max[1]) / 2 : 0;
+  const roostY = (pose) => {
+    const mats = boneMatrices(model, pose);
+    let y = -Infinity;
+    model.bones.forEach((b, i) => { if (/_leg$/.test(b.name)) y = Math.max(y, m4point(mats.subarray(i * 16, i * 16 + 16), b.tail)[1]); });
+    return isFinite(y) ? y : levelY;
+  };
   const axes = meta.diagnostics.axes;
   let about = "one cycle " + cyclePeriod(model) + " s";
   if (quad) { const g = gaitInfo(model); about = "leg length " + g.legLength.toFixed(3) + ", stride " + g.strideLength.toFixed(3) + " body lengths, one cycle " + g.period + " s at " + g.naturalSpeed.toFixed(3) + " body lengths a second"; }
@@ -75,18 +87,26 @@ async function main() {
     "   file: " + Math.round(meta.binBytes / 1024) + " KB\n" + about + "   |   drawn by: " + stats.renderer +
     "\ndetected: up = raw " + axes.up + ", head = raw " + axes.head + " (" + axes.headSource + ")";
 
-  function frame(row, label, pose, yaw, pitch) {
-    mesh.draw(pose, { yaw, pitch, scale, center });
+  // more: { bones: true } colours the animal by its strongest bone; { lineY } puts the line at another height.
+  // The view scale and centre are the same for every frame on the page, so any change of size is real.
+  function frame(row, label, pose, yaw, pitch, more = {}) {
+    const at = more.center || center;                     // only the hanging bat is looked at from another place (same scale)
+    mesh.draw(pose, { yaw, pitch, scale, center: at, bones: !!more.bones });
     const cover = mesh.coverage();
     stats.frames.push({ label, cover: Math.round(cover * 10000) / 10000 });
     const fig = document.createElement("figure"), c = document.createElement("canvas"), cap = document.createElement("figcaption");
     c.width = FW * PX; c.height = FH * PX;
     const g = c.getContext("2d");
     g.fillStyle = "#e6eef5"; g.fillRect(0, 0, c.width, c.height);
-    if (!pitch && plan !== "bat") {                       // the ground line (only right when looking level)
-      const y = Math.round((0.5 + center[1] * scale) * c.height) + 0.5;
-      g.fillStyle = "#d3e2d0"; g.fillRect(0, y, c.width, c.height - y);
-      g.strokeStyle = "#7f9c7a"; g.lineWidth = 1; g.beginPath(); g.moveTo(0, y); g.lineTo(c.width, y); g.stroke();
+    if (Math.abs(pitch) < 60 * DEG) {
+      // The line at height lineY, under the middle of the view (seen from straight above there is no such line).
+      const lineY = more.lineY != null ? more.lineY : levelY;
+      const y = Math.round((0.5 + (at[1] - lineY) * Math.cos(pitch) * scale) * c.height) + 0.5;
+      if (plan !== "bat") { g.fillStyle = "#d3e2d0"; g.fillRect(0, y, c.width, c.height - y); }
+      g.strokeStyle = plan === "bat" ? "#9aa9b8" : "#7f9c7a"; g.lineWidth = 1;
+      if (plan === "bat" && more.lineY == null) g.setLineDash([6, 6]);
+      g.beginPath(); g.moveTo(0, y); g.lineTo(c.width, y); g.stroke();
+      g.setLineDash([]);
     }
     g.drawImage(glCanvas, 0, 0);
     cap.textContent = label;
@@ -118,8 +138,33 @@ async function main() {
   frame(row, "back", rest, -90 * DEG, 0);
   frame(row, "from above", rest, 0, 90 * DEG);
   if (quad) frame(row, "standing (speed 0)", quadWalkPose(model, 0, 0), 0, 0);
-  else if (plan === "bat") { frame(row, "hanging, side", batHangPose(model), 0, 0); frame(row, "hanging, front", batHangPose(model), 90 * DEG, 0); }
-  else frame(row, "sitting (cycle 0.7)", moving(0.7), 35 * DEG, 10 * DEG);
+  else if (plan === "bat") {
+    // the roost line goes near the top of the frame and the bat hangs below it, drawn at the same scale as every other frame
+    const hang = batHangPose(model), lineY = roostY(hang), body = model.bones.find((b) => b.name === "body");
+    const look = { lineY, center: [body.head[0], lineY - 0.38 / scale, body.head[2]] };
+    frame(row, "hanging, side", hang, 0, 0, look);
+    frame(row, "hanging, front", hang, 90 * DEG, 0, look);
+  } else frame(row, "sitting (cycle 0.7)", moving(0.7), 35 * DEG, 10 * DEG);
+
+  // Rig check in 3D: every corner in the colour of the bone that pulls it hardest, so the split into body
+  // and limbs (and where each limb's joints are) can be seen, at rest and in the middle of the movement.
+  const check = strip("Rig check: colour = strongest bone (resting shape from the side, above, front and three-quarter; then in motion)");
+  const bones = { bones: true };
+  frame(check, "bones, side", rest, 0, 0, bones);
+  frame(check, "bones, from above", rest, 0, 90 * DEG, bones);
+  frame(check, "bones, front", rest, 90 * DEG, 0, bones);
+  frame(check, "bones, three-quarter", rest, 35 * DEG, 10 * DEG, bones);
+  const busy = plan === "frog" ? [0.2, 0.3] : plan === "bat" ? [0.25, 0.75] : [0.25, 0.625];
+  for (const p of busy) frame(check, "bones, cycle " + p, moving(p), 0, 0, bones);
+  frame(check, "bones, cycle " + busy[0] + ", above", moving(busy[0]), 0, 90 * DEG, bones);
+  const key = document.createElement("div");
+  key.style.cssText = "margin-top:6px;font-size:12px;display:flex;flex-wrap:wrap;gap:4px 12px";
+  model.bones.forEach((b, i) => {
+    const item = document.createElement("span"), dot = document.createElement("span"), c = boneColour(i);
+    dot.style.cssText = "display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:rgb(" + c.join(",") + ")";
+    item.append(dot, b.name); key.append(item);
+  });
+  document.getElementById("strips").append(key);
 }
 
 main().then(() => { window.__done = true; }).catch((err) => {

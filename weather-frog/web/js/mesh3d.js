@@ -214,6 +214,14 @@ void main() {
 // key light from the upper left in front. The colours in the model already carry the photo's shading.
 export const LIGHT = { sky: [0.98, 0.98, 1.0], ground: [0.66, 0.64, 0.62], key: [0.24, 0.23, 0.2], keyFrom: [-0.45, 0.75, 0.6] };
 
+// The colour that stands for bone number i in the rig-check drawings: neighbouring numbers get very different
+// colours (the hue steps round the colour wheel by the golden angle, and the brightness alternates).
+export function boneColour(i) {
+  const h = ((i * 137.508) % 360) / 60, v = i % 2 ? 235 : 170, x = v * (1 - Math.abs((h % 2) - 1)), lo = 40;
+  const rgb = h < 1 ? [v, x, 0] : h < 2 ? [x, v, 0] : h < 3 ? [0, v, x] : h < 4 ? [0, x, v] : h < 5 ? [x, 0, v] : [v, 0, x];
+  return rgb.map((c) => Math.round(lo + c * (255 - lo) / 255));
+}
+
 export class Mesh3D {
   // canvas: the canvas to draw on (it gets its own WebGL context). model: from loadW3D / parseW3D.
   constructor(canvas, model) {
@@ -247,8 +255,9 @@ export class Mesh3D {
       const loc = gl.getAttribLocation(prog, name);
       if (loc < 0) throw new Error("mesh3d: shader input " + name + " not found");
       const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-      return { loc, buf, size, type, norm };
+      return { name, loc, buf, size, type, norm };
     });
+    this.boneColours = null;             // made the first time a drawing asks for the "which bone" colours
     this.indexType = gl.UNSIGNED_SHORT;
     if (model.indices instanceof Uint32Array) {
       if (!gl.getExtension("OES_element_index_uint")) throw new Error("mesh3d: this device cannot draw models with more than 65535 corners");
@@ -261,7 +270,8 @@ export class Mesh3D {
   }
   // Draws the animal. pose: see restPose (null = resting shape).
   // view: { yaw, pitch (radians), scale (share of the canvas height that one model unit covers),
-  //         center: [x, y, z] (the model point shown at the middle of the canvas) }.
+  //         center: [x, y, z] (the model point shown at the middle of the canvas),
+  //         bones: true to colour every corner by its strongest bone instead of its own colour (for checking a rig) }.
   draw(pose, view = {}) {
     const gl = this.gl, w = this.canvas.width, h = this.canvas.height, u = this.uniform;
     const yaw = view.yaw || 0, pitch = view.pitch || 0, scale = view.scale || 0.8, c = view.center || [0, 0.4, 0];
@@ -287,12 +297,27 @@ export class Mesh3D {
     gl.uniformMatrix4fv(u.uView, false, V);
     gl.uniform3fv(u.uKeyDir, key); gl.uniform3fv(u.uKeyCol, LIGHT.key); gl.uniform3fv(u.uSky, LIGHT.sky); gl.uniform3fv(u.uGround, LIGHT.ground);
     for (const a of this.attribs) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, a.buf); gl.enableVertexAttribArray(a.loc); gl.vertexAttribPointer(a.loc, a.size, a.type, a.norm, 0, 0);
+      const buf = a.name === "aCol" && view.bones ? this.boneColourBuffer() : a.buf;
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(a.loc); gl.vertexAttribPointer(a.loc, a.size, a.type, a.norm, 0, 0);
     }
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.indexBuf);
     gl.drawElements(gl.TRIANGLES, this.count, this.indexType, 0);
     const err = gl.getError();
     if (err !== gl.NO_ERROR) throw new Error("mesh3d: drawing failed (WebGL error " + err + ")");
+  }
+  // For checking a rig (draw with view.bones = true): every corner gets the colour of the bone that pulls it hardest.
+  boneColourBuffer() {
+    if (this.boneColours) return this.boneColours;
+    const gl = this.gl, m = this.model, n = m.positions.length / 3, data = new Uint8Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      let best = 0;
+      for (let k = 1; k < 4; k++) if (m.weights[i * 4 + k] > m.weights[i * 4 + best]) best = k;
+      const c = boneColour(m.joints[i * 4 + best]);
+      data[i * 3] = c[0]; data[i * 3 + 1] = c[1]; data[i * 3 + 2] = c[2];
+    }
+    this.boneColours = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.boneColours); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    return this.boneColours;
   }
   // Share of the canvas the last drawing covers (0 = nothing was drawn). For tests.
   coverage() {
@@ -304,6 +329,7 @@ export class Mesh3D {
   dispose() {
     const gl = this.gl;
     for (const a of this.attribs) gl.deleteBuffer(a.buf);
+    if (this.boneColours) gl.deleteBuffer(this.boneColours);
     gl.deleteBuffer(this.indexBuf); gl.deleteProgram(this.program);
   }
 }
@@ -316,7 +342,8 @@ export class Mesh3D {
 //   lift: how high a swinging foot is carried; vault: how much the body rises over a planted leg
 //   ride: how straight the legs are when standing; air: how far an end of the body rises with both feet off
 //   heel: how far the heel lifts as the foot leaves; toe: how far the toes point up as it lands (0 = flat)
-//   curl: how far the paw hangs bent at the wrist / ankle while it swings forward
+//   curl, curlHind: how far the front / hind paw hangs bent at the wrist / ankle while it swings forward
+//   minReach: the ankle never comes nearer the hip than this share of their distance when standing (limits how far the leg folds)
 //   biasFront: moves the front feet's whole reach back (-) or forward (+), as a share of half a step
 //   hockFold: how far a hopper's long hind foot folds back while it swings
 //   bendFront / bendHind: which way the middle joint folds (+1 forward, -1 backward)
@@ -328,11 +355,12 @@ export const GAITS = {
   // back level, head low and swaying. The front paws do not march: they reach less far, swing through
   // with a bent wrist and are put down flat.
   walker: { stride: 1.3, duty: 0.7, lag: walkerLag, off: [1 - walkerLag, frac(1.5 - walkerLag), 0, 0.5], period: 1.0, lift: 0.13, vault: 1, ride: 0.95, air: 0,
-    heel: 0.4, toe: 0.04, curl: 0.75, biasFront: -0.22, hockFold: 0, bendFront: -1, bendHind: 1, headLow: 0.22, nod: 0.06, sway: 0.1 },
+    heel: 0.4, toe: 0.04, curl: 0.75, curlHind: 0.3, biasFront: -0.22, hockFold: 0, minReach: 0.5, bendFront: -1, bendHind: 1, headLow: 0.22, nod: 0.06, sway: 0.1 },
   // Hopper (mara): the forefeet reach out while the hind feet stay planted, then both hind feet swing
   // through together under the body. The hind leg is a Z: knee forward, hock backward.
-  hopper: { stride: 1.25, duty: 0.6, lag: 0.5, off: [0.5, 0.56, 0, 0.05], period: 0.7, lift: 0.22, vault: 0.75, ride: 0.96, air: 0.1,
-    heel: 0.5, toe: 0.2, curl: 0.5, biasFront: 0, hockFold: 0.7, bendFront: 1, bendHind: 1, headLow: 0, nod: 0.04, sway: 0.02 },
+  // The hind leg folds only a little as it swings (hockFold, minReach), so each part stays a straight, stiff piece.
+  hopper: { stride: 1.25, duty: 0.6, lag: 0.5, off: [0.5, 0.56, 0, 0.05], period: 0.7, lift: 0.16, vault: 0.75, ride: 0.96, air: 0.1,
+    heel: 0.35, toe: 0.15, curl: 0.3, curlHind: 0.3, biasFront: 0, hockFold: 0.35, minReach: 0.72, bendFront: 1, bendHind: 1, headLow: 0, nod: 0.04, sway: 0.02 },
 };
 
 // Measures the skeleton once: joints, bone lengths and resting angles of every leg.
@@ -344,18 +372,34 @@ function rigOf(model) {
     const hip = B[l.upper].head, knee = B[l.lower].head, ankle = B[l.foot].head, toe = B[l.foot].tail;
     const a1 = Math.hypot(knee[0] - hip[0], knee[1] - hip[1]), a2 = Math.hypot(ankle[0] - knee[0], ankle[1] - knee[1]);
     const z = !!l.z, bottom = l.bottom || 0, end = z ? toe : ankle;      // `end` is the point the walk puts on its ground target
+    const rest3 = Math.atan2(toe[1] - ankle[1], toe[0] - ankle[0]);
     return { upper: l.upper, lower: l.lower, foot: l.foot, parent: B[l.upper].parent, front: !!l.front, z, bottom, hip, a1, a2,
+      dir1: [(knee[0] - hip[0]) / (a1 || 1), (knee[1] - hip[1]) / (a1 || 1), (knee[2] - hip[2]) / (a1 || 1)],          // upper bone, per unit of side-view length
+      dir2: [(ankle[0] - knee[0]) / (a2 || 1), (ankle[1] - knee[1]) / (a2 || 1), (ankle[2] - knee[2]) / (a2 || 1)],    // lower bone, the same
+      reach0: Math.hypot(ankle[0] - hip[0], ankle[1] - hip[1]),      // hip to ankle (hock) in the model's own stance
+      grow1: 0, grow2: 0,                // how much longer the upper / lower bone is made (only for a leg lifted in the model)
       rest1: Math.atan2(knee[1] - hip[1], knee[0] - hip[0]), rest2: Math.atan2(ankle[1] - knee[1], ankle[0] - knee[0]),
-      rest3: Math.atan2(toe[1] - ankle[1], toe[0] - ankle[0]), footLen: Math.hypot(toe[0] - ankle[0], toe[1] - ankle[1]),
+      rest3, aim3: rest3,                // the foot's angle in the model, and the angle it should have standing
+      footLen: Math.hypot(toe[0] - ankle[0], toe[1] - ankle[1]),
       offX: end[0] - hip[0],             // where the foot stands, forward of the hip
       endY: end[1] - bottom,             // its height with the foot on the ground (a foot lifted in the model is put down)
       endZ: end[2],
       drop: hip[1] - (ankle[1] - bottom) };
   });
-  // a foot that is lifted in the model also stands in the wrong place: borrow its partner's
+  // A foot that is lifted in the model belongs to a bent leg: measured straight up and down that leg comes out
+  // too short, stands in the wrong place and has a curled foot. It borrows its partner's standing place, foot
+  // angle and lengths (its two bones are slid apart a little to make up the difference), so that standing
+  // still all four feet are planted.
+  const borrow = (a, b) => {
+    const A = legs[a], P = legs[b];
+    A.offX = P.offX; A.aim3 = P.rest3; A.drop = P.drop; A.reach0 = P.reach0;
+    A.grow1 = Math.max(0, P.a1 - A.a1);
+    A.grow2 = Math.max(0, P.a2 - A.a2) + (A.z ? Math.max(0, P.footLen - A.footLen) : 0);
+    A.a1 += A.grow1; A.a2 += A.grow2;
+  };
   for (const [a, b] of [[0, 1], [2, 3]]) {
-    if (legs[a].bottom - legs[b].bottom > 0.02) legs[a].offX = legs[b].offX;
-    else if (legs[b].bottom - legs[a].bottom > 0.02) legs[b].offX = legs[a].offX;
+    if (legs[a].bottom - legs[b].bottom > 0.02) borrow(a, b);
+    else if (legs[b].bottom - legs[a].bottom > 0.02) borrow(b, a);
   }
   const mean = (a, b, f) => (f(legs[a]) + f(legs[b])) / 2;
   const rig = { legs, pelvis: boneIndex(model, "pelvis"), spine: boneIndex(model, "spine"), chest: boneIndex(model, "chest"),
@@ -407,7 +451,7 @@ export function quadWalkPose(model, time, speed, opts = {}) {
       lift = K.lift * reach * Math.pow(arc, 0.8);
       h = low + K.air * reach * arc;
       w = 0.15;
-      want = lerp(lerp(K.heel, K.curl, smooth(u / 0.3)), -K.toe, smooth((u - 0.55) / 0.45));          // the paw hangs bent, then flattens to land
+      want = lerp(lerp(K.heel, leg.front ? K.curl : K.curlHind, smooth(u / 0.3)), -K.toe, smooth((u - 0.55) / 0.45));   // the paw hangs bent, then flattens to land
     }
     if (leg.front) dx += K.biasFront * half;
     return { dx: dx * go, lift: lift * go, want: want * go, arc: arc * go, h: lerp(H, h, go), w };
@@ -433,7 +477,7 @@ export function quadWalkPose(model, time, speed, opts = {}) {
     if (leg.z) {
       // a Z leg stands on its toes: the long foot keeps its own angle (rolling and folding with the step),
       // the toes go on the target, and thigh and shin reach the hock
-      const phi = leg.rest3 - ft.want - K.hockFold * ft.arc - pitch;
+      const phi = leg.aim3 - ft.want - K.hockFold * ft.arc - pitch;
       const t = m4point(inv, [homeX, leg.endY + ft.lift, leg.endZ]);
       ex = t[0] - leg.footLen * Math.cos(phi) - leg.hip[0]; ey = t[1] - leg.footLen * Math.sin(phi) - leg.hip[1];
       footTurn = phi - leg.rest3;
@@ -441,11 +485,11 @@ export function quadWalkPose(model, time, speed, opts = {}) {
       const heel = Math.max(0, ft.want);                                         // a lifting heel raises the ankle
       const t = m4point(inv, [homeX, leg.endY + ft.lift + leg.footLen * Math.sin(heel) * 0.9, leg.endZ]);
       ex = t[0] - leg.hip[0]; ey = t[1] - leg.hip[1];
-      footTurn = -ft.want - pitch;                                               // the foot stays flat, plus its roll
+      footTurn = leg.aim3 - leg.rest3 - ft.want - pitch;                         // the foot stays flat, plus its roll
     }
     const a1 = leg.a1, a2 = leg.a2;
     let d = Math.hypot(ex, ey) || 1e-6;
-    const far = (a1 + a2) * 0.999, near = Math.abs(a1 - a2) * 1.001 + 1e-6, len = clamp(d, near, far);
+    const far = (a1 + a2) * 0.999, near = Math.max(Math.abs(a1 - a2) * 1.001 + 1e-6, (K.minReach || 0) * leg.reach0), len = clamp(d, Math.min(near, far), far);
     ex *= len / d; ey *= len / d; d = len;
     const along = (a1 * a1 - a2 * a2 + d * d) / (2 * d), off = Math.sqrt(Math.max(0, a1 * a1 - along * along));
     const ux = ex / d, uy = ey / d, bend = leg.front ? K.bendFront : K.bendHind;   // (-uy, ux) points forward for a leg hanging down
@@ -454,6 +498,8 @@ export function quadWalkPose(model, time, speed, opts = {}) {
     pose[leg.upper].q = quatZ(turn1);
     pose[leg.lower].q = quatZ(wrap(turn2 - turn1));
     pose[leg.foot].q = quatZ(wrap(footTurn - turn2));
+    if (leg.grow1) pose[leg.lower].t = [leg.dir1[0] * leg.grow1, leg.dir1[1] * leg.grow1, leg.dir1[2] * leg.grow1];
+    if (leg.grow2) pose[leg.foot].t = [leg.dir2[0] * leg.grow2, leg.dir2[1] * leg.grow2, leg.dir2[2] * leg.grow2];
   });
   return pose;
 }
@@ -468,8 +514,10 @@ export const FROG = {
   pushStart: 0.10, takeOff: 0.21, landing: 0.39, settled: 0.47,
   chestUp: 40 * DEG,            // how steep the body gets during the push (from the horizontal)
   jumpHeight: 0.42,             // top of the jump, in body lengths
-  legOut: [[-1, -0.22, 0.14], [-1, -0.16, 0.05], [-1, -0.3, 0]],     // where thigh, shin and foot point when stretched (z is to the leg's own side)
-  armBack: [-0.75, -0.6, 0.25], armForward: [0.9, -0.45, 0.12],       // where the arm points held back / reaching forward
+  open: 0.85,                   // how far the folded hind leg opens (1 = dead straight)
+  hipTurn: 150 * DEG,           // the most the thigh swings back at the hip (before `open` is applied)
+  legBack: [-1, -0.2, 0.12],    // where the stretched leg points, in the sitting body's own frame after levelling it (z is to the leg's own side)
+  armBack: 0.6, armForward: 0.7,   // how far the arm swings back along the body / forward to land (radians, at the shoulder)
 };
 function frogRig(model) {
   if (model.frog) return model.frog;
@@ -497,19 +545,25 @@ export function frogHopPose(model, time, opts = {}) {
   pose[rig.pelvis].t = [0, rise, 0];
   pose[rig.pelvis].q = quatZ(tilt);
   pose[rig.head].q = quatZ(-tilt * 0.25);                                        // the head stays a little more level than the body
-  // Limbs: every bone is turned from where it points at rest toward where it should point (measured in the
-  // body's own frame), by `amount`; each bone's own turn is then what is left after its parent's.
-  const aim = (chain, targets, amounts, s) => {
-    let parent = [0, 0, 0, 1];
-    chain.forEach((b, n) => {
-      const t = targets[n], want = quatSlerp([0, 0, 0, 1], quatFromTo(b.dir, unit([t[0], t[1], t[2] * s])), amounts[n]);
-      pose[b.i].q = quatMul(quatConj(parent), want);
-      parent = want;
-    });
-  };
-  for (const leg of rig.legs) aim(leg.chain, F.legOut, [stretch, stretch, stretch], leg.s);
-  const armTo = arms < 0 ? F.armBack : F.armForward, armAmount = Math.abs(arms);
-  for (const arm of rig.arms) aim(arm.chain, [armTo, armTo, armTo], [armAmount, armAmount, armAmount * 0.6], arm.s);
+  // Hind legs: start from the folded sitting shape and only open the joints. Each bone turns about its own
+  // joint: the shin swings open toward the line of the thigh, the foot toward the line of the shin, and the
+  // thigh swings back at the hip (by a limited angle) so the opened leg trails behind the body.
+  const none = [0, 0, 0, 1], amount = stretch * F.open;
+  const cr = Math.cos(R), sr = Math.sin(R);
+  for (const leg of rig.legs) {
+    const [thigh, shin, foot] = leg.chain;
+    // "back along the body": FROG.legBack is given for a level body, so it is tipped up by the sitting slope
+    const lb = F.legBack, back = unit([lb[0] * cr - lb[1] * sr, lb[0] * sr + lb[1] * cr, lb[2] * leg.s]);
+    let hip = quatFromTo(thigh.dir, back);
+    const angle = 2 * Math.acos(clamp(hip[3], -1, 1));
+    if (angle > F.hipTurn) hip = quatSlerp(none, hip, F.hipTurn / angle);
+    pose[thigh.i].q = quatSlerp(none, hip, amount);
+    pose[shin.i].q = quatSlerp(none, quatFromTo(shin.dir, thigh.dir), amount);
+    pose[foot.i].q = quatSlerp(none, quatFromTo(foot.dir, shin.dir), amount);
+  }
+  // Arms: only the shoulder turns, a little back along the body in the air, then forward to land on.
+  const armTurn = arms < 0 ? arms * F.armBack : arms * F.armForward;
+  for (const arm of rig.arms) pose[arm.chain[0].i].q = quatZ(armTurn);
   return pose;
 }
 
@@ -559,9 +613,9 @@ export function batHangPose(model) {
   pose[rig.head].q = quatZ(0.3);
   for (const w of rig.wings) {
     const s = w.s;
-    pose[w.arm].q = quatMul(quatX(s * 1.25), quatY(-s * 0.3));                    // wings brought down in front of the belly
-    pose[w.fore].q = quatMul(quatX(s * 0.5), quatY(s * 0.8));
-    pose[w.hand].q = quatMul(quatX(s * 0.6), quatY(-s * 1.6));
+    pose[w.arm].q = quatMul(quatX(s * 1.3), quatY(-s * 0.3));                     // wings brought round in front of the belly...
+    pose[w.fore].q = quatMul(quatX(s * 0.7), quatY(s * 0.8));                     // ...each part wrapping further round the body
+    pose[w.hand].q = quatMul(quatX(s * 0.8), quatY(-s * 1.6));
   }
   return pose;
 }

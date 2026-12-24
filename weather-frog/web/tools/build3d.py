@@ -20,10 +20,13 @@ Skeletons (L = the animal's left = -Z, R = +Z):
                   A hopper's hind leg is a Z: upper = thigh (hip to knee), lower = shin (knee to
                   hock), foot = hock to toes.
   frog:           0 pelvis (root), 1 spine, 2 head, arms AL, AR (upper, lower, hand: 3..8),
-                  hind legs LL, LR (thigh, shin, foot: 9..14). Joints are placed by fixed shares
-                  of the model's box (FROG_BODY, FROG_LIMB below), not found on the mesh.
+                  hind legs LL, LR (thigh, shin, foot: 9..14). The limbs are found on the mesh
+                  (see frog_find); only if that fails are joints placed by fixed shares of the
+                  model's box (FROG_BODY, FROG_LIMB below), with a loud "FROG FALLBACK" warning.
   bat:            0 body (root), 1 head, wings WL, WR (arm, fore, hand: 2..7), legs LL, LR (8, 9).
-                  The body width and wing tips are measured; joints sit at fixed shares of the span.
+                  Axes as the raw model was described (flat along Z, head +Y, wing tips along X;
+                  belly = the paler side). The body width and wing tips are measured; joints sit
+                  at fixed shares of the wing length.
 
 If a model is turned the wrong way, the automatic choice can be overruled without changing the
 code by setting W3D_UP and / or W3D_HEAD to a raw axis such as +Z or -Y.
@@ -99,6 +102,20 @@ RADIUS_FADE = 1.9            # ...fading to nothing at this many radii
 SIDE_RAMP = 0.5              # a leg's pull on the body fades to nothing at the midline, over this share of the hip's distance from it
 SMOOTH_ROUNDS = 3            # rounds of weight smoothing over mesh neighbours
 SMOOTH_MIX = 0.5             # how much each round moves a corner toward its neighbours
+Z_LEG_SIGMA_FRAC = 0.035     # hopper hind leg: sharper blend between its bones (share of hip height), so each part stays stiff
+Z_LEG_KEEP = 0.75            # hopper hind leg: share of the unsmoothed weights its corners keep
+FROG_VOXEL = 0.012           # frog: size of the small cubes the model is filled with to find its limbs (body lengths)
+FROG_OPEN_R = 0.065          # frog: anything thinner than this radius is a limb, anything fatter is body
+FROG_PROTRUDE = 0.045        # frog: a thin piece must stick out at least this far from the body to count as a limb
+FROG_MIN_LIMB = 60           # frog: ...and be at least this many cubes
+FROG_MIN_ATTACH_GAP = 0.15   # frog: shoulder and hip of one side must be at least this far apart along the body
+FROG_HIP_SPAN = 0.07         # frog: the hip is the rearmost part, this long, of where the hind leg touches the body
+FROG_BINS = 14               # frog: slices along a limb used to find its centre line and its two bends
+FROG_JOINT_BLEND = 0.10      # frog: share of a limb's length over which two neighbouring limb bones blend
+FROG_COLLAR = 0.15           # frog: share of a limb's length, from the body, over which the body lets go of it
+FROG_COLLAR_MIN = 0.5        # frog: how strongly the limb already holds its corners right at the body
+FROG_COLLAR_R = 0.08         # frog: body corners further than this from a limb's root never follow that limb
+FROG_LIMB_KEEP = 0.6         # frog: share of the unsmoothed weights that limb corners keep
 FROG_BODY_SIGMA = 0.10       # frog: softness between body bones
 FROG_LIMB_SIGMA = 0.05       # frog: softness between the bones of one limb
 FROG_LEG_Z0 = 0.42           # frog: corners further out than this share of the half width start to follow the hind leg
@@ -401,7 +418,96 @@ def detect_axes(points, v, c):
     return rot, diag
 
 
-def plan_axes(points, plan):
+def vec_name(d):
+    return "(%.2f, %.2f, %.2f)" % (d[0], d[1], d[2])
+
+
+def bat_axes(points, v, f, c, ext):
+    """Which way the bat lies. As described, seen along raw Z it is spread out with its head toward +Y and its
+    wing tips along X. The model may be tilted a little, so the exact directions are measured (the flattest
+    direction is up/down, the middle one the body) and used when they agree with the description to within
+    about 45 degrees. If they do not agree, the description is kept and a warning printed; setting
+    W3D_BAT_MEASURED=1 makes the build trust the measured directions instead.
+    Signs: the belly is the paler side; the head is as described (a yellowness test is printed as a check).
+    """
+    prior_axis, prior_sign = HEAD_PRIOR
+    told_fwd = np.zeros(3)
+    told_fwd[prior_axis] = 1.0
+    told_up = np.zeros(3)
+    told_up[FROG_UP_AXIS] = 1.0
+    centred = points - points.mean(0)
+    _, vecs = np.linalg.eigh(centred.T @ centred / len(centred))        # columns: flattest direction first, widest last
+    thin, body, span = vecs[:, 0], vecs[:, 1], vecs[:, 2]
+    print("  bat shape: flattest direction %s, body direction %s, wing-tip direction %s" % (vec_name(thin), vec_name(body), vec_name(span)))
+    agree = abs(float(thin @ told_up)) >= 0.7 and abs(float(body @ told_fwd)) >= 0.7
+    trust = os.environ.get("W3D_BAT_MEASURED", "").strip() == "1"
+    if agree or trust:
+        up_dir, fwd_dir, source = thin.copy(), body.copy(), "measured" + ("" if agree else " (W3D_BAT_MEASURED=1)")
+    else:
+        up_dir, fwd_dir, source = told_up, told_fwd, "as told"
+        warn("the bat's measured directions do not match the description (flat along %s, head along %s): keeping the description. "
+             "If the picture comes out rolled over, run again with W3D_BAT_MEASURED=1" % (AXES[FROG_UP_AXIS], AXES[prior_axis]))
+    # up or down: the paler side is the belly
+    nrm = corner_normals(v, f)
+    lum = c @ np.array([0.3, 0.6, 0.1])
+    facing = nrm @ up_dir
+    lum_plus = float(lum[facing > 0.5].mean()) if (facing > 0.5).any() else 0.0
+    lum_minus = float(lum[facing < -0.5].mean()) if (facing < -0.5).any() else 0.0
+    if lum_plus > lum_minus:
+        up_dir = -up_dir
+    print("  bat up test: one side has brightness %.1f, the other %.1f; the paler one is taken as the belly, so up = %s"
+          % (max(lum_plus, lum_minus), min(lum_plus, lum_minus), vec_name(up_dir)))
+    if abs(lum_plus - lum_minus) < 6:
+        warn("both sides of the bat are about equally bright: up/down is a guess (set W3D_UP to overrule)")
+    # head end: as described when the body lies roughly along the described axis; the yellow test is a check
+    fwd_dir = fwd_dir - up_dir * float(fwd_dir @ up_dir)
+    fwd_dir = fwd_dir / max(float(np.linalg.norm(fwd_dir)), 1e-9)
+    lat = v @ np.cross(fwd_dir, up_dir)
+    mid, half = (lat.min() + lat.max()) / 2.0, max(float(np.ptp(lat)) / 2.0, 1e-9)
+    central = np.abs(lat - mid) < 0.15 * half
+    t, yellow = (v @ fwd_dir)[central], ((c[:, 0] + c[:, 1]) / 2.0 - c[:, 2])[central]
+    y_lo = y_hi = 0.0
+    if len(t) >= 20:
+        t0, t1 = float(t.min()), float(t.max())
+        lo_end, hi_end = t < t0 + 0.25 * (t1 - t0), t > t1 - 0.25 * (t1 - t0)
+        y_lo = float(yellow[lo_end].mean()) if lo_end.any() else 0.0
+        y_hi = float(yellow[hi_end].mean()) if hi_end.any() else 0.0
+    yellow_sign = 1 if y_hi >= y_lo else -1                             # along fwd_dir as it stands now
+    along_told = float(fwd_dir @ told_fwd) * prior_sign
+    if abs(along_told) >= 0.7:
+        head_sign, head_source = (1 if along_told > 0 else -1), "as told"
+        if yellow_sign != head_sign:
+            warn("the yellow test puts the bat's head at the other end than described: keeping the description (set W3D_HEAD to overrule)")
+    else:
+        head_sign, head_source = yellow_sign, "from the yellow test"
+        warn("the bat's body does not lie along the described head axis, so the head end is taken from the yellow test")
+    fwd_dir = fwd_dir * head_sign
+    print("  bat head test: yellowness of the two ends of the body is %.1f and %.1f (the head has the yellow nose and ears); head = %s (%s)"
+          % (y_lo, y_hi, vec_name(fwd_dir), head_source))
+    forced_up, forced_head = override("W3D_UP"), override("W3D_HEAD")
+    if forced_up:
+        up_dir = np.zeros(3)
+        up_dir[forced_up[0]] = forced_up[1]
+        source = "W3D_UP"
+    if forced_head:
+        fwd_dir = np.zeros(3)
+        fwd_dir[forced_head[0]] = forced_head[1]
+        head_source = "W3D_HEAD"
+    fwd_dir = fwd_dir - up_dir * float(fwd_dir @ up_dir)
+    if float(np.linalg.norm(fwd_dir)) < 1e-6:
+        fail("forward and up cannot be the same direction")
+    fwd_dir = fwd_dir / float(np.linalg.norm(fwd_dir))
+    side = np.cross(fwd_dir, up_dir)
+    print("DETECTED  up (the back) = raw %s (%s)" % (vec_name(up_dir), source))
+    print("DETECTED  head = raw %s (%s)" % (vec_name(fwd_dir), head_source))
+    print("DETECTED  the animal's right side = raw %s (follows from the two above, nothing is mirrored)" % vec_name(side))
+    diag = {"rawExtent": r5(ext), "up": vec_name(up_dir), "head": vec_name(fwd_dir), "headSource": head_source, "upSource": source,
+            "right": vec_name(side), "upClue": {"brightA": round(lum_plus, 2), "brightB": round(lum_minus, 2), "yellowLow": round(y_lo, 2), "yellowHigh": round(y_hi, 2)},
+            "measured": {"flattest": r5(thin), "body": r5(body), "wingTips": r5(span), "agreesWithDescription": bool(agree)}}
+    return np.stack([fwd_dir, up_dir, side]), diag
+
+
+def plan_axes(points, plan, v, f, c):
     """Frog and bat: their feet cannot be counted, so the axes come from the overall shape and from how
     the raw models were described (head toward +Y, seen from above or below along Z)."""
     ext = np.ptp(points, axis=0)
@@ -409,20 +515,9 @@ def plan_axes(points, plan):
     prior_axis, prior_sign = HEAD_PRIOR
     clue = {}
     if plan == "bat":
-        up_axis, lat_axis = int(ext.argmin()), int(ext.argmax())     # wings spread flat: thinnest = up/down, widest = wing tip to wing tip
-        if up_axis == lat_axis:
-            fail("the bat model has no clear flat direction")
-        fwd_axis = 3 - up_axis - lat_axis
-        lat = points[:, lat_axis]
-        mid, half = (lat.min() + lat.max()) / 2.0, max(np.ptp(lat) / 2.0, 1e-9)
-        centre, far = np.abs(lat - mid) < 0.12 * half, np.abs(lat - mid) > 0.5 * half
-        offset = float(np.median(points[centre, up_axis]) - np.median(points[far, up_axis])) if centre.any() and far.any() else 0.0
-        up_sign = -1 if offset > 0 else 1                             # the body hangs below the wing sheet
-        clue = {"bodyBelowWings": round(offset / max(float(ext[up_axis]), 1e-9), 3)}
-        print("  bat up test: the body's middle lies %.4f toward +%s of the wing sheet (%.2f of the thickness), so the belly is taken to be that way"
-              % (offset, AXES[up_axis], clue["bodyBelowWings"]))
-        if abs(clue["bodyBelowWings"]) < 0.05:
-            warn("the bat's body is hardly offset from its wings: up/down is a guess (set W3D_UP to overrule)")
+        return bat_axes(points, v, f, c, ext)
+    if plan != "frog":
+        fail("no way to work out the axes for plan %r" % plan)
     else:
         fwd_axis, up_axis = prior_axis, FROG_UP_AXIS
         plus, minus = end_score(points, up_axis, 1), end_score(points, up_axis, -1)
@@ -822,6 +917,214 @@ def frog_weights(V, bones, info):
     return W
 
 
+def geodesic(mask, seeds, limit=600):
+    """Steps needed to reach every cube of `mask` from the `seeds`, moving only through the mask (-1 = cannot be reached)."""
+    dist = np.full(mask.shape, -1, dtype=np.int32)
+    reached = seeds & mask
+    dist[reached] = 0
+    frontier = reached
+    all_ways = np.ones((3, 3, 3), dtype=bool)
+    for step in range(1, limit):
+        grow = ndimage.binary_dilation(frontier, structure=all_ways) & mask & ~reached
+        if not grow.any():
+            break
+        dist[grow] = step
+        reached = reached | grow
+        frontier = grow
+    return dist
+
+
+def frog_find(P):
+    """Finds the frog's body and four limbs on the mesh itself. Returns (bones, info), or None if that fails.
+
+    The model is filled with small cubes. Everything fatter than FROG_OPEN_R is body; thin pieces that stick
+    out of it are limbs. On each side the limb cubes are shared between the arm and the hind leg by which of
+    the two places where they join the body (shoulder, hip) is nearer when travelling through the limb. Each
+    limb's centre line is followed outward from the body and broken at its two sharpest bends, which gives
+    three bones that lie inside the folded limb.
+    """
+    cell = FROG_VOXEL
+    lo = P.min(0) - 3 * cell
+    idx = np.floor((P - lo) / cell).astype(int)
+    shape = tuple(int(n) for n in idx.max(0) + 4)
+    shell = np.zeros(shape, dtype=bool)
+    shell[idx[:, 0], idx[:, 1], idx[:, 2]] = True
+    solid = ndimage.binary_erosion(ndimage.binary_fill_holes(ndimage.binary_dilation(shell))) | shell
+    print("frog: filled with %d cubes of %.3f (%d of them on the surface), grid %s" % (int(solid.sum()), cell, int(shell.sum()), shape))
+    if solid.sum() < 1.5 * shell.sum():
+        warn("the frog's surface has holes at this cube size, so its inside could not be filled")
+        return None
+    r = FROG_OPEN_R / cell
+    depth = ndimage.distance_transform_edt(solid)
+    print("frog: the fattest part is %.3f deep inside; parts thinner than %.3f (FROG_OPEN_R) count as limbs" % (float(depth.max()) * cell, FROG_OPEN_R))
+    core = depth > r
+    lab, count = ndimage.label(core, structure=np.ones((3, 3, 3), dtype=int))
+    if count == 0:
+        warn("the frog has no part fatter than %.3f" % FROG_OPEN_R)
+        return None
+    core = lab == (int(np.bincount(lab.ravel())[1:].argmax()) + 1)
+    torso = solid & (ndimage.distance_transform_edt(~core) <= r + 0.5)
+    thin = solid & ~torso
+    lab, count = ndimage.label(thin, structure=np.ones((3, 3, 3), dtype=int))
+    if count == 0:
+        warn("no thin pieces were found on the frog")
+        return None
+    out = ndimage.distance_transform_edt(~torso)                       # how far outside the body, in cubes
+    far = np.asarray(ndimage.maximum(out, labels=lab, index=np.arange(1, count + 1)))
+    sizes = np.bincount(lab.ravel(), minlength=count + 1)[1:]
+    good = (far * cell >= FROG_PROTRUDE) & (sizes >= FROG_MIN_LIMB)
+    limb = np.isin(lab, np.nonzero(good)[0] + 1)
+    print("frog: body %d cubes, thin pieces %d (%d of them count as limb, %d cubes)" % (int(torso.sum()), count, int(good.sum()), int(limb.sum())))
+    ii = np.indices(shape)
+    X, Y, Z = [(ii[a] + 0.5) * cell + lo[a] for a in range(3)]
+    zc = float(Z[torso].mean())
+    near_torso = ndimage.binary_dilation(torso, structure=np.ones((3, 3, 3), dtype=bool), iterations=2)
+    pieces = {}
+    for s in (-1, 1):
+        side = limb & ((Z - zc) * s > 0)
+        seeds = side & near_torso
+        if int(seeds.sum()) < 6:
+            warn("no limb joins the body on the frog's %s side" % ("left" if s < 0 else "right"))
+            return None
+        # Separate patches where limb touches body: the one furthest forward is the shoulder, the one reaching
+        # furthest back is the hind leg's. If there is only one patch, it is split in two along the body.
+        patch, patches = ndimage.label(seeds, structure=np.ones((3, 3, 3), dtype=int))
+        big = [k for k in range(1, patches + 1) if int((patch == k).sum()) >= 4]
+        if len(big) >= 2:
+            k_front = max(big, key=lambda k: float(X[patch == k].mean()))
+            k_back = min([k for k in big if k != k_front], key=lambda k: float(X[patch == k].min()))
+            seed_front, seed_back = patch == k_front, patch == k_back
+        else:
+            is_front, _, _ = two_means(X[seeds])
+            seed_front = np.zeros(shape, dtype=bool)
+            seed_back = np.zeros(shape, dtype=bool)
+            seed_front[seeds] = is_front
+            seed_back[seeds] = ~is_front
+        if not seed_front.any() or not seed_back.any():
+            warn("shoulder and hip could not be told apart on the frog's %s side" % ("left" if s < 0 else "right"))
+            return None
+        x_front, x_back = float(X[seed_front].mean()), float(X[seed_back].min())
+        if x_front - x_back < FROG_MIN_ATTACH_GAP:
+            warn("only one place where limbs join the body was found on the frog's %s side (x = %.3f and %.3f)" % ("left" if s < 0 else "right", x_back, x_front))
+            return None
+        print("  %s side: shoulder patch around x = %.3f, hip patch from x = %.3f" % ("left" if s < 0 else "right", x_front, x_back))
+        g_front, g_back = geodesic(side, seed_front), geodesic(side, seed_back)
+        front = (g_front >= 0) & ((g_back < 0) | (g_front <= g_back))
+        back = (g_back >= 0) & ~front
+        # A folded thigh lies against the flank, so the leg touches the body along its whole length; the leg
+        # really joins the body at the rear end of that patch, the hip. Places along the leg are counted from there.
+        hip_seed = seed_back & back & (X <= x_back + FROG_HIP_SPAN)
+        g_leg = geodesic(back, hip_seed) if hip_seed.any() else g_back
+        g_leg[back & (g_leg < 0)] = max(int(g_leg.max()), 0)            # parts cut off from the hip count as the far end
+        pieces[(s, True)], pieces[(s, False)] = (front, g_front), (back, g_leg)
+
+    # the body line, measured on the body cubes
+    x0, x1 = float(np.percentile(X[torso], 1)), float(np.percentile(X[torso], 99))
+    length = x1 - x0
+    y_all = float(Y[torso].mean())
+
+    def centre(x):
+        sel = torso & (np.abs(X - x) < 0.04)
+        return np.array([x, float(Y[sel].mean()) if int(sel.sum()) >= 5 else y_all, zc])
+
+    pelvis, middle, neck = centre(x0 + 0.12 * length), centre(x0 + 0.42 * length), centre(x0 + 0.70 * length)
+    snout = centre(x1 - 0.03)
+    snout[0] = x1
+    bones = [bone("pelvis", -1, pelvis, middle), bone("spine", 0, middle, neck), bone("head", 1, neck, snout)]
+    label = np.full(shape, -1, dtype=np.int8)
+    label[solid] = 0                                                    # body, and anything thin that is not a limb
+    along = np.zeros(shape, dtype=np.float32)                           # place along the limb, 0 at the body .. 1 at the tip
+    limbs = []
+    plan = [((-1, True), "AL", ("upper", "lower", "hand"), 1), ((1, True), "AR", ("upper", "lower", "hand"), 1),
+            ((-1, False), "LL", ("thigh", "shin", "foot"), 0), ((1, False), "LR", ("thigh", "shin", "foot"), 0)]
+    for number, (key, tag, parts, parent) in enumerate(plan, start=1):
+        mask, g = pieces[key]
+        if int(mask.sum()) < FROG_MIN_LIMB:
+            warn("limb %s is too small to rig (%d cubes)" % (tag, int(mask.sum())))
+            return None
+        gv = g[mask].astype(float)
+        reach = float(gv.max())
+        if reach < 6:
+            warn("limb %s is too short to rig" % tag)
+            return None
+        pts = np.stack([X[mask], Y[mask], Z[mask]], axis=1)
+        nb = int(min(FROG_BINS, reach + 1))
+        edges = np.linspace(0.0, reach + 1e-6, nb + 1)
+        which = np.clip(np.digitize(gv, edges) - 1, 0, nb - 1)
+        cents, mids = [], []
+        for k in range(nb):
+            sel = which == k
+            if int(sel.sum()) >= 3:
+                cents.append(pts[sel].mean(0))
+                mids.append((edges[k] + edges[k + 1]) / 2.0 / reach)
+        m = len(cents)
+        if m < 4:
+            warn("limb %s could not be followed along its length" % tag)
+            return None
+        cents = np.array(cents)
+        best = None
+        for i in range(1, m - 2):                                       # try every pair of places for the two bends
+            for j in range(i + 1, m - 1):
+                err = float(seg_dist2(cents[:i + 1], cents[0], cents[i]).sum() + seg_dist2(cents[i:j + 1], cents[i], cents[j]).sum()
+                            + seg_dist2(cents[j:], cents[j], cents[m - 1]).sum())
+                if best is None or err < best[0]:
+                    best = (err, i, j)
+        _, i, j = best
+        base = len(bones)
+        s = key[0]
+        bones.append(bone("%s_%s" % (tag, parts[0]), parent, cents[0], cents[i], s))
+        bones.append(bone("%s_%s" % (tag, parts[1]), base, cents[i], cents[j], s))
+        bones.append(bone("%s_%s" % (tag, parts[2]), base + 1, cents[j], cents[m - 1], s))
+        label[mask] = number
+        along[mask] = (gv / reach).astype(np.float32)
+        limbs.append({"tag": tag, "base": base, "parent": parent, "j1": float(mids[i]), "j2": float(mids[j]), "root": cents[0]})
+        print("  limb %s: %d cubes, %d steps long, bends at %.2f and %.2f of its length" % (tag, int(mask.sum()), int(reach), mids[i], mids[j]))
+    # for any place in the grid: the nearest cube that has a label (corners of the light mesh can fall just outside)
+    nearest = ndimage.distance_transform_edt(label < 0, return_distances=False, return_indices=True)
+    print("frog: limbs found on the mesh")
+    return bones, {"found": True, "cell": cell, "lo": lo, "shape": shape, "label": label, "along": along, "nearest": nearest, "limbs": limbs}
+
+
+def frog_found_weights(V, bones, info):
+    """Weights for a frog whose limbs were found: a limb corner follows only its own limb's bones, chosen by
+    how far along the limb it is; body corners follow the body bones."""
+    n, nb = len(V), len(bones)
+    shape = np.array(info["shape"])
+    idx = np.clip(np.floor((V - info["lo"]) / info["cell"]).astype(int), 0, shape - 1)
+    src = info["nearest"][:, idx[:, 0], idx[:, 1], idx[:, 2]]             # (3, n)
+    lab = info["label"][src[0], src[1], src[2]].astype(int)
+    u = info["along"][src[0], src[1], src[2]].astype(float)
+    d2 = np.stack([seg_dist2(V, b["head"], b["tail"]) for b in bones[:3]], axis=1)
+    W = np.zeros((n, nb))
+    W[:, :3] = soft_share(d2, FROG_BODY_SIGMA)
+    forbid = np.zeros((n, nb), dtype=bool)
+    keep = np.zeros(n)
+    half = FROG_JOINT_BLEND / 2.0
+    for number, limb in enumerate(info["limbs"], start=1):
+        on = lab == number
+        cols = [limb["base"], limb["base"] + 1, limb["base"] + 2]
+        uu = u[on]
+        first = 1.0 - smoothstep(limb["j1"] - half, limb["j1"] + half, uu)
+        last = smoothstep(limb["j2"] - half, limb["j2"] + half, uu)
+        middle = np.clip(1.0 - first - last, 0.0, 1.0)
+        hold = FROG_COLLAR_MIN + (1.0 - FROG_COLLAR_MIN) * smoothstep(0.0, FROG_COLLAR, uu)
+        rows = np.zeros((int(on.sum()), nb))
+        rows[:, cols[0]], rows[:, cols[1]], rows[:, cols[2]] = first * hold, middle * hold, last * hold
+        rows[:, limb["parent"]] = np.clip(1.0 - (first + middle + last) * hold, 0.0, 1.0)
+        W[on] = rows
+        keep[on] = FROG_LIMB_KEEP
+        allowed = np.zeros(nb, dtype=bool)
+        allowed[cols + [limb["parent"]]] = True
+        forbid[np.ix_(on, ~allowed)] = True
+        # body corners only follow this limb close to where it joins the body
+        away = (lab == 0) & (np.linalg.norm(V - limb["root"], axis=1) > FROG_COLLAR_R)
+        forbid[np.ix_(away, cols)] = True
+        # ...and corners of the other limbs never do
+        forbid[np.ix_((lab > 0) & ~on, cols)] = True
+        print("  limb %s: %d corners" % (limb["tag"], int(on.sum())))
+    return W, forbid, keep
+
+
 def bat_skeleton(P):
     """Bat: the body's width and the wing tips are measured; joints sit at fixed shares of the wing length."""
     az = np.abs(P[:, 2])
@@ -960,10 +1263,13 @@ def quad_weights(V, bones, legs, grid, zc):
     W = np.zeros((n, nb))
     body = list(range(5))
     W[:, body] = soft_share(d2[:, body], BODY_SIGMA) * (1.0 - share.sum(1))[:, None]
+    keep = np.zeros(n)                                         # share of these unsmoothed weights a corner keeps later
     for i, leg in enumerate(legs):
-        sigma = LEG_SIGMA_FRAC * (leg.hip[1] - leg.bottom)
+        sigma = (Z_LEG_SIGMA_FRAC if leg.z else LEG_SIGMA_FRAC) * (leg.hip[1] - leg.bottom)
         W[:, leg.bones] = soft_share(d2[:, leg.bones], sigma) * share[:, [i]]
-    return W, forbid, member
+        if leg.z:
+            keep[member == i] = Z_LEG_KEEP
+    return W, forbid, member, keep
 
 
 def side_forbid(V, bones):
@@ -975,16 +1281,20 @@ def side_forbid(V, bones):
     return forbid
 
 
-def finish_weights(W, F, forbid):
-    """Smooths the weights over mesh neighbours and packs the four strongest bones of every corner into bytes."""
+def finish_weights(W, F, forbid, keep=None, rounds=SMOOTH_ROUNDS):
+    """Smooths the weights over mesh neighbours and packs the four strongest bones of every corner into bytes.
+    keep: for every corner, the share of its unsmoothed weights it keeps (stiff limbs keep most of them)."""
     n = len(W)
+    raw = W.copy()
     ei = F[:, [0, 1, 2, 1, 2, 0]].ravel()
     ej = F[:, [1, 2, 0, 0, 1, 2]].ravel()
     A = coo_matrix((np.ones(len(ei)), (ei, ej)), shape=(n, n)).tocsr()
     A.data[:] = 1.0
     deg = np.maximum(np.asarray(A.sum(1)).ravel(), 1.0)
-    for _ in range(SMOOTH_ROUNDS):
+    for _ in range(rounds):
         W = (1.0 - SMOOTH_MIX) * W + SMOOTH_MIX * np.asarray(A @ W) / deg[:, None]
+    if keep is not None:
+        W = keep[:, None] * raw + (1.0 - keep)[:, None] * W
     W[forbid] = 0.0
     rows = W.sum(1, keepdims=True)
     empty = rows[:, 0] <= 1e-9
@@ -1107,7 +1417,7 @@ def main():
     pts = dense_points(v, f)
     print("points used for measuring the shape: %d" % len(pts))
     quad = plan in ("walker", "hopper")
-    rot, axes = detect_axes(pts, v, c) if quad else plan_axes(pts, plan)
+    rot, axes = detect_axes(pts, v, c) if quad else plan_axes(pts, plan, v, f, c)
     v, pts = v @ rot.T, pts @ rot.T
     lo, hi = v.min(0), v.max(0)
     length = float(hi[0] - lo[0])
@@ -1121,7 +1431,13 @@ def main():
         legs, grid, height = find_legs(pts)
         bones, zc = fit_quad_skeleton(pts, legs, plan)
     elif plan == "frog":
-        bones, info = frog_skeleton(pts)
+        found = frog_find(pts)
+        if found is None:
+            warn("FROG FALLBACK: the frog's limbs could not be found on the mesh, so joints are placed by fixed shares of its box. "
+                 "Expect the limbs to smear when they move.")
+            bones, info = frog_skeleton(pts)
+        else:
+            bones, info = found
     else:
         bones, info = bat_skeleton(pts)
     print_bones(bones)
@@ -1133,13 +1449,17 @@ def main():
     N = corner_normals(V, F)
     print("lightened mesh: %d corners, %d triangles (%s)" % (len(V), len(F), method))
 
+    keep, rounds = None, SMOOTH_ROUNDS
     if quad:
-        W, forbid, member = quad_weights(V, bones, legs, grid, zc)
+        W, forbid, member, keep = quad_weights(V, bones, legs, grid, zc)
         print("corners inside each leg: " + ", ".join("%s %d" % (leg.name, int((member == i).sum())) for i, leg in enumerate(legs)))
+    elif plan == "frog" and info.get("found"):
+        W, forbid, keep = frog_found_weights(V, bones, info)
+        rounds = 1
     else:
         W = frog_weights(V, bones, info) if plan == "frog" else bat_weights(V, bones, info)
         forbid = side_forbid(V, bones)
-    joints, weights = finish_weights(W, F, forbid)
+    joints, weights = finish_weights(W, F, forbid, keep, rounds)
     strongest = joints[:, 0].astype(int)
     per_bone = np.bincount(strongest, minlength=len(bones))
     print("corners led by each bone: " + ", ".join("%s %d" % (b["name"], per_bone[n]) for n, b in enumerate(bones)))
