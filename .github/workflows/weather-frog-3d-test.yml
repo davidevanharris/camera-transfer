@@ -87,10 +87,8 @@ jobs:
                   canvas = Image.new("RGB", (side, side), corner)
                   canvas.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
                   canvas.resize((512, 512), Image.LANCZOS).save(f"{tmp}/in/{i}.png")
-                  # the animal's outline in the same framing (white = animal), for painting the 3D model's skin
-                  outline = Image.new("L", (side, side), 0)
-                  outline.paste(far, ((side - far.width) // 2, (side - far.height) // 2))
-                  outline.resize((512, 512), Image.LANCZOS).save(f"{tmp}/in/{i}-mask.png")
+                  # no outline file is written for these: build3d.py finds the animal itself by flooding the plain
+                  # background in from the borders (see skin3d.py), which keeps a grey animal on grey whole
                   print(f"{i}: source = {special} (dedicated 3D picture), size {w}x{h}, corner colour {corner}, animal box {box}")
                   continue
               im = Image.open(f"{src}/photo-{i}.webp").convert("RGBA")

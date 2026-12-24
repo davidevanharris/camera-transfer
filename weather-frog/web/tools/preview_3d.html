@@ -89,7 +89,7 @@ async function main() {
   const tex = meta.texture || null, fit = tex && tex.fit ? tex.fit : null;
   const skinNote = !tex ? "skin: none (plain corner colours)"
     : "skin: " + tex.file + " " + tex.width + "x" + tex.height + ", " + Math.round(tex.bytes / 1024) + " KB, painted from " + tex.source +
-      (fit && fit.overlap != null ? " (outline overlap " + fit.overlap + (fit.used ? ", " + Math.round(fit.fromPicture * 100) + "% from the picture, " + Math.round(fit.fromMirror * 100) + "% mirrored" : ", picture NOT used") + ")" : "") +
+      (fit && fit.overlap != null ? " (outline overlap " + fit.overlap + (fit.used ? ", " + Math.round(fit.fromPicture * 100) + "% from the picture, " + Math.round(fit.fromMirror * 100) + "% mirrored or straight through" + (fit.fromFill != null ? ", " + Math.round(fit.fromFill * 100) + "% filled in, " + Math.round(fit.fromOwn * 100) + "% the model's own colour" : "") : ", picture NOT used") + ")" : "") +
       (model.picture ? "" : "   !! the skin picture did not load: plain corner colours are shown");
   stats.skin = { named: !!tex, loaded: !!model.picture };
   document.getElementById("info").textContent =

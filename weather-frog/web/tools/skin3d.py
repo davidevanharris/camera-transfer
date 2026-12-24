@@ -7,10 +7,15 @@ Each dot of that picture belongs to one place on the animal's surface, and gets 
   1. If the place can be seen in the source picture (the picture the 3D model was made from), it takes
      the picture's colour there. The camera that took the picture is found by matching the model's
      outline to the animal's outline in the picture.
-  2. If not, but the same place on the other side of the body can be seen (an animal is its own mirror
-     image left to right), it takes the colour from there.
-  3. Otherwise it keeps the colour the 3D model came with (top of the back, belly, hidden parts).
-  The three are blended smoothly by how squarely the surface faces the camera.
+  2. If not, it takes the picture's colour "straight through" the animal: a place on the far side is first
+     mirrored to the near side (an animal is its own mirror image left to right) and looked up there; the top
+     of the back, the belly and the face seen from the front take the colour of the nearest bit of animal in
+     the picture. This is only trusted where the picture shows the same part of the body there (trunk for
+     trunk, a leg for the same leg or its twin), so a leg never takes the colour of the belly behind it.
+  3. If not, it takes the colour of nearby painted dots in the same view, and failing that a typical
+     picture colour of the same bone (the bone that moves that bit of skin most).
+  4. Only then does it keep the colour the 3D model came with.
+  The steps are blended smoothly into each other, and the log says how much each one painted in each view.
 
 Coordinates: "standard" is the frame build3d.py works in (X forward, Y up, Z the animal's right, length 1);
 "raw" is the frame the model file came in, which is the frame of the camera.
@@ -33,9 +38,17 @@ FIT_MIN = 0.75               # below this the source picture is not used at all
 FACE_LO = 0.15               # a surface turned this little toward the camera takes nothing from the picture...
 FACE_HI = 0.50               # ...and from here on takes it fully (cosine of the angle)
 DEPTH_EPS = 0.02             # a place this far (raw units) behind the nearest surface still counts as seen
-MIRROR_NEAR = 0.012          # mirrored colour: the mirrored place must be this close to the real surface (standard units)...
-MIRROR_FAR = 0.035           # ...fading to nothing at this distance
-MASK_SHRINK = 2              # the picture's animal outline is pulled in by this many dots, so no background leaks in
+MASK_SHRINK = 3              # the picture's animal outline is pulled in by this many dots, so no background leaks in
+SNAP_REACH = 14              # a lookup that lands this many picture dots outside the animal still takes the nearest animal colour (fading out)
+BLEND_SOFT = 3.0             # joins between the sources are faded over about this many skin-picture dots
+SPREAD_REACH = 12            # picture colour spreads this many skin-picture dots into unpainted neighbours of the same view
+FILL_MIN = 40                # a bone needs this many picture-painted dots before it can lend its colour to its unpainted ones
+FILL_NEIGHBOURS = 24         # ...and each unpainted dot takes the middle colour of this many nearest painted dots of its bone
+FILL_DETAIL = (0.85, 1.18)   # the model's own light-and-dark pattern is kept on filled dots, within these factors
+FLOOD_MIN, FLOOD_MAX = 12, 24  # plain background: a dot this close (0..255) to the border colour counts as background (set from the border's own noise)
+SHADOW_BAND = 0.10           # a ground shadow is looked for in this lowest share of the animal's height...
+SHADOW_WIDE = 0.15           # ...as a grey strip at least this wide (share of the animal's width)...
+SHADOW_THIN = 10             # ...and at most this many dots thick
 GAIN_LIMITS = (0.6, 1.6)     # the model's own colours are tinted toward the picture's by a factor kept within this
 QUALITIES = (90, 84, 78, 70, 60, 50)   # picture file quality settings tried, best first, until the file is small enough
 
@@ -214,10 +227,30 @@ def depth_map(cam, raw_pts, size):
 class Picture:
     """Looks colours up in the source picture for places on the model."""
 
-    def __init__(self, rgb, mask, cam, zmap):
+    def __init__(self, rgb, mask, cam, zmap, bones=None):
         self.rgb, self.cam, self.zmap, self.size = rgb.astype(np.float32), cam, zmap, rgb.shape[0]
         inner = ndimage.binary_erosion(mask, structure=np.ones((3, 3), dtype=bool), iterations=MASK_SHRINK)
+        if not inner.any():
+            inner = mask.copy()
         self.inner = inner.astype(np.float32)
+        # for every dot of the picture: how far the nearest dot well inside the animal is, and which dot that is
+        self.away, self.nearest = ndimage.distance_transform_edt(~inner, return_indices=True)
+        self.bones = bones if bones is not None else np.zeros(inner.shape, dtype=np.int64)   # the bone seen at each dot
+
+    def through(self, raw):
+        """The picture's colour where raw places fall in it, hidden or not; a place that falls just outside the
+        animal takes the nearest animal colour. Returns (colours, how many dots outside it fell, bone seen there)."""
+        u, v, _ = self.cam.dots(raw)
+        u, v = np.nan_to_num(u, nan=-1e6, posinf=1e6, neginf=-1e6), np.nan_to_num(v, nan=-1e6, posinf=1e6, neginf=-1e6)
+        cu, cv = np.clip(u, 0, self.size - 1), np.clip(v, 0, self.size - 1)
+        iu, iv = np.round(cu).astype(int), np.round(cv).astype(int)
+        outside = self.away[iv, iu] + np.hypot(u - cu, v - cv)
+        row, col = self.nearest[0][iv, iu], self.nearest[1][iv, iu]
+        coords = np.stack([cv, cu])
+        smooth = np.stack([ndimage.map_coordinates(self.rgb[:, :, k], coords, order=1, mode="nearest") for k in range(3)], axis=1)
+        well_in = ndimage.map_coordinates(self.inner, coords, order=1, mode="nearest") > 0.95
+        colours = np.where((well_in & (outside < 0.5))[:, None], smooth, self.rgb[row, col])
+        return colours, outside, self.bones[row, col]
 
     def look(self, raw, raw_normal):
         """Returns (colours, weight 0..1) for raw places with their outward directions."""
@@ -228,24 +261,145 @@ class Picture:
         coords = np.stack([v, u])
         inside = (u >= 0) & (u <= self.size - 1) & (v >= 0) & (v <= self.size - 1)
         iu, iv = np.clip(np.round(u).astype(int), 0, self.size - 1), np.clip(np.round(v).astype(int), 0, self.size - 1)
-        seen = inside & (depth <= self.zmap[iv, iu] + DEPTH_EPS)
+        seen = inside * (1.0 - smoothstep(DEPTH_EPS, 2.5 * DEPTH_EPS, depth - self.zmap[iv, iu]))
         on_animal = ndimage.map_coordinates(self.inner, coords, order=1, mode="nearest") > 0.95
         col = np.stack([ndimage.map_coordinates(self.rgb[:, :, k], coords, order=1, mode="nearest") for k in range(3)], axis=1)
         weight = smoothstep(FACE_LO, FACE_HI, facing) * seen * on_animal
         return col, weight
 
 
+# ---------------------------------------------------------------- the animal's outline in a picture with a plain background
+def biggest_piece(grid):
+    lab, n = ndimage.label(grid)
+    if n <= 1:
+        return grid
+    sizes = np.bincount(lab.ravel())
+    sizes[0] = 0
+    return lab == int(sizes.argmax())
+
+
+def animal_outline(rgb, log, warn):
+    """Finds the animal in a picture whose background is one plain colour. The background is flooded in from
+    the picture's borders (so a grey animal on grey keeps its inside), holes are filled, the largest piece
+    is kept, and a thin flat ground shadow under the feet is dropped. Returns a yes/no grid."""
+    f = rgb.astype(np.float64)
+    ring = np.ones(rgb.shape[:2], dtype=bool)
+    ring[4:-4, 4:-4] = False
+    back = np.median(f[ring], axis=0)
+    noise = float(np.percentile(np.abs(f[ring] - back).max(1), 99))
+    tol = float(np.clip(noise + 8.0, FLOOD_MIN, FLOOD_MAX))
+    if noise > 40:
+        warn("the source picture's border is not one plain colour (it varies by %.0f): the animal's outline may be wrong" % noise)
+    like = np.abs(f - back).max(2) <= tol                               # dots that look like background
+    # the flood runs only through background at least 5 dots wide, so it cannot seep in between hairs
+    core = ndimage.binary_erosion(like, structure=np.ones((5, 5), dtype=bool), border_value=1)
+    lab, _ = ndimage.label(core)
+    edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+    flood = np.isin(lab, edge[edge > 0])
+    if flood.any():
+        flood = ndimage.binary_dilation(flood, structure=np.ones((3, 3), dtype=bool), iterations=3, mask=like)
+    animal = ndimage.binary_opening(~flood, structure=np.ones((3, 3), dtype=bool))
+    animal = ndimage.binary_fill_holes(biggest_piece(animal))
+    log("skin: outline by flooding the background in from the borders: background colour %s, tolerance %.0f, the animal covers %.1f%% of the picture"
+        % (np.round(back).astype(int).tolist(), tol, 100.0 * animal.mean()))
+    rows, cols = np.nonzero(animal.any(1))[0], np.nonzero(animal.any(0))[0]
+    if len(rows) < 8 or len(cols) < 8:
+        return animal
+    # a ground shadow: grey, a little darker than the background, wide and thin, at the very bottom
+    band = np.zeros(animal.shape, dtype=bool)
+    band[int(rows[-1] - SHADOW_BAND * (rows[-1] - rows[0])):] = True
+    darker = back.mean() - f.mean(2)
+    grey = (f.max(2) - f.min(2)) <= (back.max() - back.min()) + 14
+    cand = animal & band & (darker > 4) & (darker < 80) & grey
+    wide = max(31, int(SHADOW_WIDE * (cols[-1] - cols[0])))
+    strip = ndimage.binary_opening(cand, structure=np.ones((1, wide), dtype=bool))
+    thick = ndimage.binary_opening(strip, structure=np.ones((SHADOW_THIN + 1, 1), dtype=bool))
+    shadow = strip & ~thick
+    if int(shadow.sum()) > 0:
+        trimmed = ndimage.binary_fill_holes(biggest_piece(ndimage.binary_opening(animal & ~shadow, structure=np.ones((3, 3), dtype=bool))))
+        if trimmed.sum() > 0.7 * animal.sum():
+            log("skin: dropped a ground shadow of %d dots from the outline" % int(animal.sum() - trimmed.sum()))
+            animal = trimmed
+    return animal
+
+
+# ---------------------------------------------------------------- parts of the body
+def body_parts(bones):
+    """For every bone: part = 0 if it lies on the mid-line (head, neck, trunk, tail), else a number of its
+    own limb; pair = one number shared by a limb and its mirror twin on the other side (0 on the mid-line)."""
+    n = len(bones)
+    part = np.zeros(n, dtype=np.int64)
+    for b in range(n):
+        if int(bones[b]["side"]) == 0:
+            continue
+        root = b
+        for _ in range(n):
+            parent = int(bones[root]["parent"])
+            if parent < 0 or int(bones[parent]["side"]) == 0:
+                break
+            root = parent
+        part[b] = 1 + root
+    pair = part.copy()
+    roots = [r for r in range(n) if part[r] == 1 + r]
+    done = set()
+    for r in roots:
+        if r in done:
+            continue
+        for q in roots:
+            if q != r and q not in done and int(bones[q]["parent"]) == int(bones[r]["parent"]) \
+                    and int(bones[q]["side"]) == -int(bones[r]["side"]):
+                pair[part == 1 + q] = 1 + r
+                done.update((r, q))
+                break
+    return part, pair
+
+
+def bone_map(cam, raw_pts, bone, size):
+    """For every dot of the picture: the bone of the nearest part of the model seen there (gaps take their neighbour's)."""
+    u, v, depth = cam.dots(raw_pts)
+    iu, iv = np.round(u).astype(int), np.round(v).astype(int)
+    ok = np.nonzero((iu >= 0) & (iu < size) & (iv >= 0) & (iv < size))[0]
+    grid = np.full((size, size), -1, dtype=np.int64)
+    if len(ok) == 0:
+        return np.zeros((size, size), dtype=np.int64)
+    ok = ok[np.argsort(-depth[ok], kind="stable")]                      # furthest first: the nearest is written last and stays
+    grid[iv[ok], iu[ok]] = bone[ok]
+    idx = ndimage.distance_transform_edt(grid < 0, return_distances=False, return_indices=True)
+    return grid[idx[0], idx[1]]
+
+
+def spread(values, filled, sigma, only=None):
+    """Blurs per-dot values (N or N x K) over the skin picture, counting painted dots only (and only those in 'only')."""
+    weight = np.zeros(filled.shape)
+    weight[filled] = 1.0 if only is None else only.astype(np.float64)
+    den = np.maximum(ndimage.gaussian_filter(weight, sigma), 1e-6)
+    vals = values.reshape(len(values), -1)
+    out = np.zeros(vals.shape)
+    for k in range(vals.shape[1]):
+        g = np.zeros(filled.shape)
+        g[filled] = vals[:, k] * weight[filled]
+        out[:, k] = (ndimage.gaussian_filter(g, sigma) / den)[filled]
+    return out.reshape(values.shape)
+
+
+def soften(w, filled):
+    """Pulls the edge of a painted region in a little and fades it, so no hard joins or stray flecks are left."""
+    return np.minimum(w, smoothstep(0.3, 0.9, spread(w, filled, BLEND_SOFT)))
+
+
 # ---------------------------------------------------------------- the whole job
-def bake(V, F, N, full_v, full_c, dense, to_raw, rot, mirror_z, picture_path, mask_path, out_dir, ident, budget, log, warn):
+def bake(V, F, N, full_v, full_c, dense, to_raw, rot, mirror_z, picture_path, mask_path, out_dir, ident, budget, log, warn,
+         lead=None, bones=None):
     """Unwraps the lightened mesh (V, F, N: standard frame) and paints its skin picture.
 
     full_v, full_c: corners and colours of the model before lightening (standard frame); dense: measuring
     points on its surface; to_raw(points): standard -> raw; rot: the turn from raw to standard (rows);
-    mirror_z: where the animal's mid-plane is (standard z); budget: the most bytes the picture file may take.
+    mirror_z: where the animal's mid-plane is (standard z); budget: the most bytes the picture file may take;
+    lead: for every corner of V the bone that moves it most, bones: the bones (each with "parent" and "side").
     Returns {"remap", "faces", "uv", "texture": {...}}; raises if the picture cannot be made.
     """
-    log("skin: picture %d x %d, settings FACE %.2f..%.2f, DEPTH_EPS %.3f, MIRROR %.3f..%.3f, FIT_MIN %.2f"
-        % (TEX_SIZE, TEX_SIZE, FACE_LO, FACE_HI, DEPTH_EPS, MIRROR_NEAR, MIRROR_FAR, FIT_MIN))
+    log("skin: picture %d x %d, settings FACE %.2f..%.2f, DEPTH_EPS %.3f, MASK_SHRINK %d, SNAP_REACH %d, BLEND_SOFT %.1f, SPREAD_REACH %d, FIT_MIN %.2f"
+        % (TEX_SIZE, TEX_SIZE, FACE_LO, FACE_HI, DEPTH_EPS, MASK_SHRINK, SNAP_REACH, BLEND_SOFT, SPREAD_REACH, FIT_MIN))
     remap, F2, px, corner_view, tri_view, scale = unwrap(V, F)
     counts = np.bincount(tri_view, minlength=6)
     log("skin: unwrapped at %.0f dots per body length; corners %d -> %d; triangles per view: %s"
@@ -267,6 +421,19 @@ def bake(V, F, N, full_v, full_c, dense, to_raw, rot, mirror_z, picture_path, ma
     Nn = (N2[tri] * w[:, :, None]).sum(1)
     Nn /= np.maximum(np.linalg.norm(Nn, axis=1, keepdims=True), 1e-9)
     log("skin: %d dots to paint (%.0f%% of the picture)" % (len(P), 100.0 * filled.mean()))
+    view_dot = tri_view[face[filled]]                                   # which of the six views every dot is in
+    if lead is not None and bones:
+        part_of, pair_of = body_parts(bones)
+        lead = np.asarray(lead).astype(np.int64)
+        lead_dot = lead[remap][tri[np.arange(len(tri)), w.argmax(1)]]   # the bone that moves every dot most
+        limbs = sorted(set(int(x) for x in part_of if x > 0))
+        log("skin: %d bones, %d of them in %d limbs (a limb takes picture colour only from itself or its twin)"
+            % (len(bones), int((part_of > 0).sum()), len(limbs)))
+    else:
+        part_of = pair_of = np.zeros(1, dtype=np.int64)
+        lead_dot = np.zeros(len(P), dtype=np.int64)
+        lead = None
+    part_dot, pair_dot = part_of[lead_dot], pair_of[lead_dot]
 
     # 3. the model's own colours
     tree = cKDTree(full_v)
@@ -284,9 +451,8 @@ def bake(V, F, N, full_v, full_c, dense, to_raw, rot, mirror_z, picture_path, ma
             mask = np.asarray(Image.open(mask_path).convert("L").resize((rgb.shape[1], rgb.shape[0]), Image.BILINEAR)) > 127
             log("skin: source picture %s (%d x %d), animal outline from %s" % (picture_path, rgb.shape[1], rgb.shape[0], mask_path))
         else:
-            corner = np.median(np.stack([rgb[:4, :4].reshape(-1, 3), rgb[:4, -4:].reshape(-1, 3), rgb[-4:, :4].reshape(-1, 3), rgb[-4:, -4:].reshape(-1, 3)]).reshape(-1, 3), axis=0)
-            mask = np.abs(rgb.astype(int) - corner.astype(int)).max(2) > 24
-            log("skin: source picture %s; no outline file, so everything unlike the corner colour %s counts as animal" % (picture_path, corner.astype(int).tolist()))
+            log("skin: source picture %s (%d x %d); no outline file, so the outline is found in the picture itself" % (picture_path, rgb.shape[1], rgb.shape[0]))
+            mask = animal_outline(rgb, log, warn)
         raw_dense = to_raw(dense)
         cam, score = fit_camera(raw_dense, mask, log)
         fit = {"used": False, "overlap": round(float(score), 4)}
@@ -302,7 +468,11 @@ def bake(V, F, N, full_v, full_c, dense, to_raw, rot, mirror_z, picture_path, ma
             else:
                 if score < FIT_GOOD:
                     warn("the model's outline covers %.2f of the animal in the source picture (under %.2f): expect colours slightly out of place" % (score, FIT_GOOD))
-                pic = Picture(rgb, mask, cam, depth_map(cam, raw_dense, rgb.shape[0]))
+                seen_bone = None
+                if lead is not None:
+                    _, at = cKDTree(V).query(dense)
+                    seen_bone = bone_map(cam, raw_dense, lead[at], rgb.shape[0])
+                pic = Picture(rgb, mask, cam, depth_map(cam, raw_dense, rgb.shape[0]), seen_bone)
                 try:
                     check = np.zeros(rgb.shape, dtype=np.uint8)
                     u, v, _ = cam.dots(raw_dense[:: max(1, len(raw_dense) // 200000)])
@@ -316,30 +486,98 @@ def bake(V, F, N, full_v, full_c, dense, to_raw, rot, mirror_z, picture_path, ma
         log("skin: no source picture was given: the skin keeps the model's own colours")
 
     if pic is not None:
+        n = len(P)
         # 1. straight from the picture
-        raw_n = Nn @ rot
-        direct, w_direct = pic.look(to_raw(P), raw_n)
-        # 2. from the same place on the other side of the body, if that place really is on the animal
-        Pm, Nm = P.copy(), Nn.copy()
-        Pm[:, 2] = 2.0 * mirror_z - Pm[:, 2]
-        Nm[:, 2] = -Nm[:, 2]
-        off, _ = tree.query(Pm)
-        mirrored, w_mirror = pic.look(to_raw(Pm), Nm @ rot)
-        w_mirror = w_mirror * (1.0 - smoothstep(MIRROR_NEAR, MIRROR_FAR, off))
+        direct, w_a = pic.look(to_raw(P), Nn @ rot)
+        w_a = soften(w_a, filled)
         # tint the model's own colours toward the picture's, so the joins do not show
-        sure = w_direct > 0.6
+        sure = w_a > 0.6
         if int(sure.sum()) > 500:
             gain = np.clip(direct[sure].mean(0) / np.maximum(own[sure].mean(0), 1.0), GAIN_LIMITS[0], GAIN_LIMITS[1])
             own = np.clip(own * gain, 0, 255)
             log("skin: the model's own colours are tinted by %s to match the picture" % np.round(gain, 2).tolist())
-        rest = w_mirror[:, None] * mirrored + (1.0 - w_mirror[:, None]) * own
-        colour = w_direct[:, None] * direct + (1.0 - w_direct[:, None]) * rest
-        share_direct = float(w_direct.mean())
-        share_mirror = float(((1.0 - w_direct) * w_mirror).mean())
-        log("skin: colour comes %.0f%% from the picture, %.0f%% from the picture mirrored, %.0f%% from the model's own colours"
-            % (share_direct * 100, share_mirror * 100, (1.0 - share_direct - share_mirror) * 100))
-        source = "the source picture, its mirror image and the model's own colours"
-        fit.update({"used": True, "fromPicture": round(share_direct, 3), "fromMirror": round(share_mirror, 3)})
+
+        # 2. straight through the animal. Places on the far side of the mid-plane are mirrored to the near side first.
+        cam_z = float((pic.cam.toward @ rot.T)[2])                      # which standard side the camera is on
+        far_side = (P[:, 2] - mirror_z) * (1.0 if cam_z >= 0 else -1.0) < 0
+        Pm = P.copy()
+        Pm[far_side, 2] = 2.0 * mirror_z - Pm[far_side, 2]
+        col1, out1, bone1 = pic.through(to_raw(Pm))
+        bone1 = np.clip(bone1, 0, len(part_of) - 1)
+        # trusted only where the picture shows the same kind of part: mid-line for mid-line, a limb for itself or its twin
+        match1 = np.where(part_dot == 0, part_of[bone1] == 0, (part_of[bone1] > 0) & (pair_of[bone1] == pair_dot))
+        w1 = match1 * (1.0 - smoothstep(0.5 * SNAP_REACH, SNAP_REACH, out1))
+        # a far-side limb can also be seen itself in the picture (from its inner side): same limb, same fur
+        col2, out2, bone2 = pic.through(to_raw(P))
+        bone2 = np.clip(bone2, 0, len(part_of) - 1)
+        w2 = far_side * (part_dot > 0) * (part_of[bone2] == part_dot) * (1.0 - smoothstep(0.5 * SNAP_REACH, SNAP_REACH, out2))
+        w_b = w1 + (1.0 - w1) * w2
+        through = (w1[:, None] * col1 + ((1.0 - w1) * w2)[:, None] * col2) / np.maximum(w_b, 1e-6)[:, None]
+        w_b = soften(w_b, filled)
+        w_pic = 1.0 - (1.0 - w_a) * (1.0 - w_b)                         # how much of each dot the picture paints, one way or the other
+        from_pic = w_a[:, None] * direct + ((1.0 - w_a) * w_b)[:, None] * through
+        col_pic = (from_pic / np.maximum(w_pic, 1e-6)[:, None]).astype(np.float32)
+        painted = w_pic >= 0.8
+
+        # 3a. picture colour spreads into unpainted neighbours of the same view
+        w_i, col_i = np.zeros(n), np.zeros((n, 3))
+        if painted.any():
+            grid = np.zeros(filled.shape, dtype=bool)
+            grid[filled] = painted
+            number = np.full(filled.shape, -1, dtype=np.int64)
+            number[filled] = np.arange(n)
+            away, idx = ndimage.distance_transform_edt(~grid, return_indices=True)
+            rows, cols = np.nonzero(filled)                             # same order as the dots
+            giver = number[idx[0][rows, cols], idx[1][rows, cols]]
+            good = (giver >= 0) & (view_dot[np.maximum(giver, 0)] == view_dot)
+            w_i = good * (1.0 - smoothstep(0.4 * SPREAD_REACH, SPREAD_REACH, away[rows, cols]))
+            col_i = col_pic[np.maximum(giver, 0)].astype(np.float64)
+
+        # 3b. a typical picture colour of the same bone (failing that, of the same limb or of the mid-line parts)
+        w_c, fill = np.zeros(n), np.zeros((n, 3))
+        need = w_pic < 0.999
+        for keys in (lead_dot, part_dot):
+            for b in np.unique(keys[need & (w_c == 0)]):
+                givers = np.nonzero(painted & (keys == b))[0]
+                if len(givers) < FILL_MIN:
+                    continue
+                givers = givers[:: max(1, len(givers) // 20000)]
+                takers = np.nonzero(need & (keys == b) & (w_c == 0))[0]
+                k = min(FILL_NEIGHBOURS, len(givers))
+                bone_tree, cols_b = cKDTree(P[givers]), col_pic[givers]
+                for start in range(0, len(takers), 40000):
+                    t = takers[start:start + 40000]
+                    _, nn = bone_tree.query(P[t], k=k)
+                    fill[t] = np.median(cols_b[np.asarray(nn).reshape(len(t), k)], axis=1)
+                    w_c[t] = 1.0
+        if w_c.any():
+            have = w_c > 0
+            fill = spread(fill, filled, 2.0, only=have)                 # no hard steps between neighbouring fills
+            light = own.mean(1)
+            detail = np.clip(light / np.maximum(spread(light, filled, 4.0), 1.0), FILL_DETAIL[0], FILL_DETAIL[1])
+            fill = np.clip(fill * detail[:, None], 0, 255)              # keeps the model's own light-and-dark pattern
+
+        rest = w_c[:, None] * fill + (1.0 - w_c[:, None]) * own
+        rest = w_i[:, None] * col_i + (1.0 - w_i[:, None]) * rest
+        colour = from_pic + (1.0 - w_pic[:, None]) * rest
+
+        shares = np.stack([w_a, (1.0 - w_a) * w_b, (1.0 - w_pic) * w_i, (1.0 - w_pic) * (1.0 - w_i) * w_c], axis=1)
+        shares = np.concatenate([shares, 1.0 - shares.sum(1, keepdims=True)], axis=1)
+        names = ("seen in the picture", "picture mirrored / straight through", "spread from neighbours", "same-bone fill", "model's own colour")
+        log("skin: where the colour comes from, per view (%s):" % " / ".join(names))
+        for k in range(6):
+            sel = view_dot == k
+            if sel.any():
+                log("skin:   %-10s %6d dots: %s" % (VIEW_NAMES[k], int(sel.sum()), " / ".join("%3.0f%%" % (100.0 * x) for x in shares[sel].mean(0))))
+        total = shares.mean(0)
+        log("skin:   %-10s %6d dots: %s" % ("all", n, " / ".join("%3.0f%%" % (100.0 * x) for x in total)))
+        log("skin: colour comes %.0f%% from the picture, %.0f%% from the picture mirrored or straight through, %.0f%% from fills, %.0f%% from the model's own colours"
+            % (total[0] * 100, total[1] * 100, (total[2] + total[3]) * 100, total[4] * 100))
+        if total[0] + total[1] < 0.7:
+            warn("only %.0f%% of the skin is painted from the picture (the aim is well over that): see the per-view lines above" % (100.0 * (total[0] + total[1])))
+        source = "the source picture (seen, mirrored or straight through), fills from it, and the model's own colours"
+        fit.update({"used": True, "fromPicture": round(float(total[0]), 3), "fromMirror": round(float(total[1]), 3),
+                    "fromFill": round(float(total[2] + total[3]), 3), "fromOwn": round(float(total[4]), 3)})
 
     image = np.zeros((TEX_SIZE, TEX_SIZE, 3), dtype=np.uint8)
     image[filled] = np.clip(np.round(colour), 0, 255).astype(np.uint8)

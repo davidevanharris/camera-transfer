@@ -1763,7 +1763,7 @@ def main():
         # (about 30 bytes a corner once some corners are doubled, 6 a triangle, and the description)
         room = SIZE_LIMIT - int(len(V) * SKIN_CORNER_GROWTH * 30 + len(F) * 6 + 16 * 1024)
         skin = skin3d.bake(V, F, N, v, c, pts, to_raw, rot, mid_z, picture_path, mask_path, out_dir, ident,
-                           max(room, SKIN_MIN_ROOM), print, warn)
+                           max(room, SKIN_MIN_ROOM), print, warn, lead=joints[:, 0].astype(int), bones=bones)
     except Exception as err:  # noqa: BLE001  (a model with plain corner colours is better than no model)
         traceback.print_exc(file=sys.stdout)
         warn("the skin picture could not be made (%s): the model keeps its plain corner colours" % err)
