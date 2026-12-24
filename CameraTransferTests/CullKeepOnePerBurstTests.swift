@@ -63,7 +63,7 @@ final class CullKeepOnePerBurstTests: XCTestCase {
     }
 
     func testABurstIsNeverRejectedWhole() {
-        let b = burst("A", count: 2, suggestions: [.failed, .failed])
+        let b = burst("A", count: 2, best: nil, suggestions: [.failed, .failed])
         XCTAssertTrue(CullKeepOnePerBurst.perBurst(b, decisions: [:], favorites: []).isEmpty)
     }
 
