@@ -225,6 +225,13 @@ enum SampleScreen: String, CaseIterable {
     case learnPhotography = "learn-photography"
     /// Cull's Continue Reviewing list (synthetic culls in every state) and the overnight analysis setting.
     case cullContinue = "cull-continue"
+    // Today and Trips (UI/Trips/TripsSamples.swift): synthetic counts and days, nothing read or saved.
+    /// The Today page with everything waiting, and with nothing to do (no camera connected).
+    case today
+    case todayEmpty = "today-empty"
+    /// Trips, and one day of a trip.
+    case trips
+    case tripDay = "trip-day"
 }
 
 enum SampleMode {
@@ -332,7 +339,7 @@ enum SampleData {
         let app = AppModel()
         seedBatteries()
         // import-empty is the true first run: no camera connected, no receiver, nothing imported.
-        let firstRun = screen == .importEmpty
+        let firstRun = screen == .importEmpty || screen == .todayEmpty
         if !firstRun, let ricoh = app.browsers[.ricoh] {
             ricoh.connection = .connected("GR IV")
             let photos = samplePhotos(count: 30)
@@ -497,6 +504,10 @@ enum SampleData {
             app.selectedTab = .onDevice
         case .lessons, .lesson, .lessonDrill, .lessonSearch, .learnManuals, .photoCoach, .learnPhotography:
             app.selectedTab = .learn
+        case .today, .todayEmpty:
+            TripsSamples.prepareToday(app, empty: screen == .todayEmpty)
+        case .trips, .tripDay:
+            app.selectedTab = .importer
         }
         return app
     }
@@ -862,6 +873,8 @@ struct SampleScreenHost: View {
             PhotoCoachSamples.review()
         case .cullContinue:
             CullContinueSamples.view()
+        case .trips, .tripDay:
+            TripsSamples.view(screen, app: app)
         default:
             RootView(app: app)
         }

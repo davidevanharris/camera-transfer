@@ -325,6 +325,17 @@ struct LibraryView: View {
                         }
                         .buttonStyle(.plain)
                     }
+                    if let app {
+                        NavigationLink {
+                            TripsView(app: app)
+                        } label: {
+                            NavigationRowLabel(title: TripWording.title, subtitle: TripWording.entrySubtitle, symbol: "calendar")
+                                .padding(.horizontal, Spacing.l)
+                                .padding(.vertical, Spacing.s)
+                                .background(Color.dsSurface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                    }
                     rawCatchUpRow
                     if let app {
                         LearnEntryRow { app.selectedTab = .learn }
