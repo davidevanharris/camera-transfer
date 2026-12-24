@@ -13,9 +13,16 @@ struct EditorTime: Hashable, Comparable, Sendable, Codable, CustomStringConverti
 
     init(ticks: Int64) { self.ticks = ticks }
 
+    /// Longest time a value from seconds may stand for (about 31 years); far beyond any media, and well below Int64's
+    /// range in ticks (2.4 × 10^14 of 9.2 × 10^18), so adding a few such times cannot overflow.
+    static let maxSeconds = 1e9
+
     init(seconds: Double) {
         guard seconds.isFinite else { self.ticks = 0; return }
-        self.ticks = Int64((seconds * Double(Self.timescale)).rounded())
+        // Clamped first: `Int64(_:)` of a value past Int64's range (a damaged file's duration, a huge factor)
+        // stops the app.
+        let clamped = Swift.min(Self.maxSeconds, Swift.max(-Self.maxSeconds, seconds))
+        self.ticks = Int64((clamped * Double(Self.timescale)).rounded())
     }
 
     /// Converts a CMTime (rounded to the nearest tick). Invalid or indefinite times become zero.
@@ -35,15 +42,32 @@ struct EditorTime: Hashable, Comparable, Sendable, Codable, CustomStringConverti
     var cmTime: CMTime { CMTime(value: ticks, timescale: CMTimeScale(Self.timescale)) }
 
     static func < (lhs: EditorTime, rhs: EditorTime) -> Bool { lhs.ticks < rhs.ticks }
-    static func + (lhs: EditorTime, rhs: EditorTime) -> EditorTime { EditorTime(ticks: lhs.ticks + rhs.ticks) }
-    static func - (lhs: EditorTime, rhs: EditorTime) -> EditorTime { EditorTime(ticks: lhs.ticks - rhs.ticks) }
-    static func += (lhs: inout EditorTime, rhs: EditorTime) { lhs.ticks += rhs.ticks }
-    static func -= (lhs: inout EditorTime, rhs: EditorTime) { lhs.ticks -= rhs.ticks }
-    static prefix func - (value: EditorTime) -> EditorTime { EditorTime(ticks: -value.ticks) }
+    // Ticks decoded from a project file can be anything; plain `+` / `-` on Int64 stops the app on overflow,
+    // so sums and differences are held at Int64's ends instead.
+    static func + (lhs: EditorTime, rhs: EditorTime) -> EditorTime { EditorTime(ticks: saturatingAdd(lhs.ticks, rhs.ticks)) }
+    static func - (lhs: EditorTime, rhs: EditorTime) -> EditorTime { EditorTime(ticks: saturatingSubtract(lhs.ticks, rhs.ticks)) }
+    static func += (lhs: inout EditorTime, rhs: EditorTime) { lhs = lhs + rhs }
+    static func -= (lhs: inout EditorTime, rhs: EditorTime) { lhs = lhs - rhs }
+    static prefix func - (value: EditorTime) -> EditorTime { EditorTime(ticks: saturatingSubtract(0, value.ticks)) }
+
+    static func saturatingAdd(_ a: Int64, _ b: Int64) -> Int64 {
+        let (sum, overflow) = a.addingReportingOverflow(b)
+        return overflow ? (b > 0 ? .max : .min) : sum
+    }
+
+    static func saturatingSubtract(_ a: Int64, _ b: Int64) -> Int64 {
+        let (difference, overflow) = a.subtractingReportingOverflow(b)
+        return overflow ? (b < 0 ? .max : .min) : difference
+    }
 
     /// Scales by a factor (speed changes), rounded to the nearest tick.
     func scaled(by factor: Double) -> EditorTime {
-        EditorTime(ticks: Int64((Double(ticks) * factor).rounded()))
+        let limit = Self.maxSeconds * Double(Self.timescale)
+        let value = (Double(ticks) * factor).rounded()
+        // A product past Double's range is infinite, not "no value": it clamps like any other huge time.
+        // Only NaN (a NaN factor, or zero times infinity) has no meaning and becomes zero.
+        guard !value.isNaN else { return .zero }
+        return EditorTime(ticks: Int64(Swift.min(limit, Swift.max(-limit, value))))
     }
 
     func clamped(_ low: EditorTime, _ high: EditorTime) -> EditorTime {

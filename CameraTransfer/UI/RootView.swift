@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// Three tabs: Import (cards, cables and cameras in one list), Cull, and On iPhone / On iPad (what is
-/// kept in this app but not in Photos, import history, RAW catch-up). Settings opens as a sheet from a
-/// gear on each tab's root screen. On iPad the three tabs stay in the tab bar at the top: no tab sidebar,
-/// so the only sidebar button on screen is the Import or Cull list's own (it shows and hides that list).
-/// The selected tab is kept per scene across backgrounding and relaunch.
+/// Four tabs: Import (cards, cables and cameras in one list), Cull, In This App (what is kept in this app
+/// but not in Photos, import history, RAW catch-up) and Learn (tips from your photos, camera guides,
+/// manuals). Settings opens as a sheet from each tab root's More menu. On iPad the tabs stay in the tab
+/// bar at the top: no tab sidebar, so the only sidebar button on screen is the Import or Cull list's own
+/// (it shows and hides that list). The selected tab is kept per scene across backgrounding and relaunch.
 @MainActor
 struct RootView: View {
     @State private var app: AppModel
@@ -32,10 +32,19 @@ struct RootView: View {
                 restoredTab = true
                 if !SampleMode.isActive, !ShellRouter.shared.routedThisRun {
                     app.selectedTab = AppTab.restored(from: storedTab)
+                } else if LearnTabRoot.sampleVariant != nil {
+                    // Screenshot mode with `-SampleLearnTab full|empty`: the Learn tab on sample data.
+                    app.selectedTab = .learn
                 }
             }
             .onChange(of: app.selectedTab) { _, tab in
                 storedTab = tab.rawValue
+            }
+            // A PDF opened in this app from Safari or Files: a camera manual for Learn. The tab is stored
+            // at once, so becoming active right after does not move back to the tab shown before.
+            .onOpenURL { url in
+                guard !SampleMode.isActive, app.openManualPDF(url) else { return }
+                storedTab = AppTab.learn.rawValue
             }
             .onChange(of: scenePhase) { _, phase in
                 guard !SampleMode.isActive else { return }
@@ -87,9 +96,12 @@ struct RootView: View {
                 Tab(AppTab.onDevice.title, systemImage: AppTab.onDevice.symbol, value: AppTab.onDevice) {
                     onDeviceTab
                 }
+                Tab(AppTab.learn.title, systemImage: AppTab.learn.symbol, value: AppTab.learn) {
+                    learnTab
+                }
             }
             // Not .sidebarAdaptable: its sidebar button sat beside the list's own, two look-alike buttons
-            // with different effects. Three tabs fit the tab bar; the list's button is the one that matters.
+            // with different effects. Four tabs fit the tab bar; the list's button is the one that matters.
             .tabViewStyle(.tabBarOnly)
         } else {
             TabView(selection: $app.selectedTab) {
@@ -102,6 +114,9 @@ struct RootView: View {
                 onDeviceTab
                     .tabItem { Label(AppTab.onDevice.title, systemImage: AppTab.onDevice.symbol) }
                     .tag(AppTab.onDevice)
+                learnTab
+                    .tabItem { Label(AppTab.learn.title, systemImage: AppTab.learn.symbol) }
+                    .tag(AppTab.learn)
             }
         }
     }
@@ -125,6 +140,12 @@ struct RootView: View {
         .shellAccessory(app: app, tab: .onDevice,
                         immersive: ShellAccessoryPolicy.isImmersive(tab: .onDevice,
                                                                     librarySelecting: app.libraryModel.isSelecting))
+    }
+
+    /// Learn as a tab root: its own navigation stack (inside `LearnTabRoot`) and the root More menu.
+    private var learnTab: some View {
+        LearnTabRoot(app: app)
+            .shellAccessory(app: app, tab: .learn)
     }
 
     private var cullTab: some View {

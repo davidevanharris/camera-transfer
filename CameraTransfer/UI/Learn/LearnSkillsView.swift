@@ -37,7 +37,7 @@ struct LearnSkillsView: View {
             CameraGuideDestination(library: .shared, route: route)
         }
         .navigationDestination(item: $openManual) { route in
-            LearnManualReader(manual: route.manual, library: model.library, search: route.search)
+            LearnManualReader(manual: route.manual, library: model.library, search: route.search, startPage: route.page)
         }
     }
 
@@ -60,7 +60,10 @@ struct LearnSkillsView: View {
                          manual: model.manual(for: tip.camera),
                          openManual: { manual, term in openManual = LearnManualRoute(manual: manual, search: term) },
                          feedback: feedback(for: tip),
-                         openSetup: { guideRoute = $0 })
+                         openSetup: { guideRoute = $0 },
+                         openManualPage: { match, term in
+                             openManual = LearnManualRoute(manual: match.manual, search: term, page: match.page)
+                         })
         }
     }
 }

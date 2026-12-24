@@ -248,7 +248,7 @@ struct CullQuickReviewView: View {
                         .background(CullStyle.tint(mark).opacity(0.85), in: Capsule())
                         .foregroundStyle(.white)
                 } else if let rank {
-                    Label(rank.suggestion.label, systemImage: CullStyle.symbol(rank.suggestion))
+                    Label(rank.suggestionLabel, systemImage: CullStyle.symbol(rank.suggestion))
                         .font(.caption.weight(.semibold))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
@@ -308,7 +308,8 @@ struct CullQuickReviewView: View {
                           onScrollSelect: { id in
                               guard id != shownID else { return }
                               current = id
-                              scrubber.ticked()
+                              scrubber.ticked(at: frames.firstIndex(of: id) ?? 0, frames: frames,
+                                              marks: BurstScrubMarks(model: model, burst: burst))
                           },
                           onScrollingChanged: { scrubber.stripScrolling($0) },
                           accessibilityLabel: "Frames",
@@ -334,6 +335,7 @@ struct CullQuickReviewView: View {
                 .overlay(Rectangle().strokeBorder(CullStyle.color(decision), lineWidth: 2))
                 .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
                 .opacity(decision == .reject ? 0.5 : 1)
+                .burstScrubRing(scrubber.ring, id: id, cornerRadius: 3)
                 .onTapGesture { current = id }
                 .cullQuickLook(model: model, id: id) {
                     CullFavoriteMenuButton(model: model, id: id)
@@ -382,6 +384,7 @@ struct CullQuickReviewView: View {
                         onReject: { requestDecision(.reject, burst: burst) },
                         onKeep: { requestDecision(.keep, burst: burst) },
                         onFavorite: { if let id = shownID { toggleFavorite(id) } })
+            KeepBestButtons(model: model, burst: burst) { keepBestDone($0) }
             KeepOnlyKeptButton(counts: model.keepOnlyKeptCounts(burst)) {
                 let counts = model.keepOnlyKeptCounts(burst)
                 model.keepOnlyKept(burst)
@@ -540,9 +543,18 @@ struct CullQuickReviewView: View {
                 CullHeartFeedback.tapped(on: on)
                 showToast(on ? "Favorite: \(model.item(id)?.name ?? "")" : "Removed Favorite")
             }
+        case .keepBest1, .keepBest2:
+            if let message = model.keepBest(burst, count: action == .keepBest1 ? 1 : 2) { keepBestDone(message) }
         case .compare, .peaking, .headLock: return .ignored
         }
         return .handled
+    }
+
+    /// After Keep Best 1 or 2 changed the burst: its Undo message, the burst-done haptic, the next burst.
+    private func keepBestDone(_ message: String) {
+        CullHaptics.burstDone()
+        showToast(message)
+        goToNextBurst()
     }
 
     private func pickStartBurst() {
@@ -637,7 +649,7 @@ struct CullQuickReviewView: View {
         case .keep: parts.append("Kept")
         case .reject: parts.append("Rejected")
         case .undecided:
-            if let suggestion = burst?.ranks[id]?.suggestion { parts.append("Suggested: \(suggestion.label)") }
+            if let rank = burst?.ranks[id] { parts.append("Suggested: \(rank.suggestionLabel)") }
         }
         if model.isFavorite(id) { parts.append("Favorite") }
         return parts.joined(separator: ", ")

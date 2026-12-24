@@ -39,7 +39,8 @@ struct CullBurstState: Identifiable, Hashable {
     }
 
     /// The single best frame (or the first frame while analysing).
-    var bestID: CullContentID { picks.first ?? frameIDs[0] }
+    /// An empty burst gives the burst's (empty) id rather than stopping the app on `frameIDs[0]`.
+    var bestID: CullContentID { picks.first ?? frameIDs.first ?? id }
 
     var isSimilarShots: Bool { burst.kind == .similarShots && count > 1 }
 
@@ -178,6 +179,11 @@ final class CullSessionModel {
     private(set) var favorites: Set<CullContentID> = []
     /// Photos sources: hearts Photos refused to write; "Apply" writes them (`true` = make Favorite).
     private(set) var pendingFavorites: [CullContentID: Bool] = [:]
+    /// When the hearts were last read for the source (Undo of Finish: hearts read after an Apply include
+    /// the Favorites it turned on).
+    @ObservationIgnored private(set) var favoritesLoadedAt: Date?
+    /// Shots given a heart in the app since the hearts were read.
+    @ObservationIgnored private(set) var heartedSinceLoad: Set<CullContentID> = []
 
     // Options for other modes built on a session ("Best of the day").
     /// Show and analyse single photos whatever the Tuning switch says.
@@ -660,7 +666,9 @@ final class CullSessionModel {
     /// starts, and it goes on when the app is in front again (`resumeIfPaused`). The big images are let go either
     /// way. See AnalysisWindDown.swift for why.
     func appEnteredBackground() {
-        decisionStore.flush()
+        // Written off the main thread, inside a background-task assertion: iOS ends an app whose main thread is
+        // stuck while it leaves the screen.
+        decisionStore.flushBeforeSuspending()
         if source != nil { lastSourceStore?.updateOpenFrame(openFrameToSave?.rawValue) }
         releaseImagesInBackground()
         let running = task
@@ -805,6 +813,8 @@ final class CullSessionModel {
         finishedFrames = []
         favorites = []
         pendingFavorites = [:]
+        favoritesLoadedAt = nil
+        heartedSinceLoad = []
         selectedBurstID = nil
         history.clear()
         withdrawPostedUndoIfGone()
@@ -1195,7 +1205,7 @@ final class CullSessionModel {
     }
 
     func stackOption(for burst: CullBurstState) -> FocusStackOption {
-        burstEdits.stackOptions[burst.id] ?? CullPreferences.stackOption()
+        burstEdits.stackOptions[burst.id] ?? FocusStackOption.automatic(for: burst.stack, preference: CullPreferences.stackOption())
     }
 
     /// Re-reads the tuning settings and re-ranks from the cached analysis.
@@ -1274,6 +1284,7 @@ final class CullSessionModel {
         guard !values.isEmpty else { return }
         for (id, value) in values {
             if value { favorites.insert(id) } else { favorites.remove(id) }
+            if value { heartedSinceLoad.insert(id) } else { heartedSinceLoad.remove(id) }
         }
         guard sourceKind == .photos else {
             for (id, value) in values {
@@ -1351,6 +1362,10 @@ final class CullSessionModel {
 
     /// Reads hearts for a newly loaded source.
     private func loadFavorites(_ loaded: [CullItem], kind: CullSourceKind) async {
+        defer {
+            favoritesLoadedAt = Date()
+            heartedSinceLoad = []
+        }
         if kind == .photos {
             let library = await Task.detached(priority: .userInitiated) {
                 CullPhotosUserState.favorites(of: loaded)
@@ -1709,7 +1724,7 @@ final class CullSessionModel {
         let defaults = UserDefaults.standard
         guard !defaults.bool(forKey: TasteLearner.noticeKey) else { return }
         defaults.set(true, forKey: TasteLearner.noticeKey)
-        message = "Your choices are now remembered on this device (numbers only) to learn your taste. Cull Options > Your Taste shows what was learned and can reset it."
+        message = "Your choices are now remembered on this device (numbers only) to learn your taste. Cull Settings › Your taste shows what was learned and can reset it."
     }
 
     func subjectKindOverride(_ burst: CullBurstState) -> SubjectKind? {
@@ -1884,8 +1899,9 @@ extension CullSessionModel {
     /// Screenshot mode only (sample data): the burst list header in a given state of the analysis, without
     /// analysing anything.
     func showSampleProgress(analysing: Bool, checkingSaved: Bool = false, done: Int = 0, total: Int = 0,
-                            saved: Int = 0, failed: Int = 0) {
+                            saved: Int = 0, failed: Int = 0, cameras: [CullCameraCount] = []) {
         guard SampleMode.isActive else { return }
+        if !cameras.isEmpty { cameraCounts = cameras }
         phase = analysing ? .analysing : .finished
         message = nil
         checkingSavedAnalysis = checkingSaved

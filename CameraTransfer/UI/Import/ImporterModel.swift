@@ -154,6 +154,8 @@ final class ImporterModel {
     @ObservationIgnored var runExclusions: (sessionID: String, exclusions: ImportExclusions)?
     /// The start sheet (spec 2.2) for this source, when a checked card has new photos.
     var startSheetSourceID: String?
+    /// A trusted card's automatic start (ImportAutoStart.swift).
+    var autoImportState = AutoImportState()
     /// Sources whose start sheet was shown in this connection (shown once per connection).
     @ObservationIgnored private var startSheetShownFor: Set<String> = []
     /// The options were changed by hand for the open card (remembered choices no longer applied).
@@ -661,6 +663,7 @@ final class ImporterModel {
         // A card that is disconnected gets its start sheet again the next time it is connected.
         startSheetShownFor = startSheetShownFor.filter { id in entries.contains { $0.id == id } }
         if let id = startSheetSourceID, !entries.contains(where: { $0.id == id }) { startSheetSourceID = nil }
+        if let id = autoImportState.pendingSourceID, !entries.contains(where: { $0.id == id }) { autoImportState.pendingSourceID = nil }
         if let previous, !entries.contains(where: { $0.id == previous }), !isImporting {
             // The card or camera went away.
             items = []
@@ -746,7 +749,7 @@ final class ImporterModel {
            !SampleMode.isActive || SampleMode.screen == .importStart || SampleMode.screen == .importOptions
                || SampleMode.screen == .importStartRejected {
             startSheetShownFor.insert(sourceID)
-            startSheetSourceID = sourceID
+            if !holdStartSheetForAutoImport(sourceID) { startSheetSourceID = sourceID }
         }
     }
 
@@ -851,6 +854,7 @@ final class ImporterModel {
                     // Nothing new (or an unfinished import comes first): no start sheet.
                     self.startSheetSourceID = nil
                 }
+                self.finishAutoImportCheck(source.id)
                 // An empty card is said by the grid itself (with Read Again), not by a second banner.
                 ImportLog.shared.append("Listed \(listed.count) files on \(source.displayName)")
                 if let resume = self.unfinishedSessions.first(where: { $0.header.sourceID == source.id }),
@@ -884,6 +888,7 @@ final class ImporterModel {
                 if self.isScanning { self.phase = .browsing }
                 self.listFailure = CameraError.userMessage(for: error, baseURL: nil)
                 if self.startSheetSourceID == source.id { self.startSheetSourceID = nil }
+                self.cancelAutoImportCheck(source.id)
                 if self.resumeAfterListing != nil {
                     self.resumeAfterListing = nil
                     self.resumeNote = "Resume waits until the card can be read."
@@ -1750,6 +1755,7 @@ final class ImporterModel {
         let destination = ImportDestinationSummary.actual(state.header.options, summary: summary)
         var entry = ImportHistoryEntry(state: state, summary: summary, destination: destination,
                                        suspendedBySystem: summary.stopReason == .systemPaused)
+        entry.cardID = historyCardID(for: state)
         // The checks of what is already imported, made for this card before and during the import.
         if !scanCheckReported {
             var timings = entry.timings ?? ImportTimings()
@@ -1786,6 +1792,7 @@ final class ImporterModel {
                                        remaining: state.remaining(includingFailed: false).count,
                                        cause: .suspended, problems: [])
         entry.stopReason = .appEnded
+        entry.cardID = historyCardID(for: state)
         ImportHistoryStore.shared.record(entry)
         history = ImportHistoryStore.shared.entries()
         ImportLog.shared.append("Found an interrupted import from \(state.header.sourceName): \(entry.remaining) items still to do, \(state.stagedPendingIDs.count) of them already copied off the card")
@@ -2547,6 +2554,7 @@ final class ImporterModel {
         let input = endedInput(state: state, summary: summary)
         guard let block = ImportStatusWording.block(input),
               let content = ImportNotificationWording.content(card: input.cardName, block: block, input: input) else { return }
+        ImportReviewNotificationCenter.keep(ImportReviewNotification.offer(state: state, isDone: block.status == .done))
         notifier.send(content, id: state.header.sessionID, urgent: block.status == .needsYou)
     }
 

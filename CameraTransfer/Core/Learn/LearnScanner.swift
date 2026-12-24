@@ -105,6 +105,8 @@ enum LearnScanner {
                                                   modified: values.contentModificationDate ?? .distantPast))
         }
         var builder = LearnProfileBuilder()
+        var habits = LearnHabitCounter()
+        var sharpSpeeds = LearnSharpSpeedCounter()
         var cameraByTopFolder: [String: LearnCamera] = [:]
         for key in order {
             guard let group = groups[key] else { continue }
@@ -131,13 +133,18 @@ enum LearnScanner {
             let top = primary.relative.split(separator: "/").first.map(String.init) ?? ""
             if cameraByTopFolder[top] == nil { cameraByTopFolder[top] = shot.camera }
             builder.add(shot, inApp: true)
+            habits.add(shot)
+            sharpSpeeds.add(shot, stabilisation: shot.maker?.stabilisation)
         }
         // Videos count for the camera whose photos share their top folder (one folder per camera).
         for (top, count) in videosByTopFolder {
             guard let camera = cameraByTopFolder[top] else { continue }
             for _ in 0..<count { builder.addVideo(camera: camera) }
         }
-        return builder.finish()
+        var profile = builder.finish()
+        LearnHabitCounter.merge(habits.finish(), into: &profile)
+        sharpSpeeds.merge(into: &profile)
+        return profile
     }
 
     // MARK: Photos
@@ -183,6 +190,8 @@ enum LearnScanner {
             let chunk = Array(units[start..<min(start + chunkSize, units.count)])
             start += chunkSize
             var builder = LearnProfileBuilder()
+            var habits = LearnHabitCounter()
+            var sharpSpeeds = LearnSharpSpeedCounter()
             var identifiers: [String] = []
             var countedShots: [UInt64] = []
             let shots = await readShots(chunk.map { PhotosAssetBox(pending[$0.primary]) })
@@ -200,6 +209,8 @@ enum LearnScanner {
                     }
                     shot.decision = CullDecisionStore.shared.decision(for: .photosAsset(asset.localIdentifier))
                     builder.add(shot)
+                    habits.add(shot)
+                    sharpSpeeds.add(shot, stabilisation: shot.maker?.stabilisation)
                     result.photosRead += 1
                     countedShots += unit.members.compactMap { shotKey(infos[$0]) }
                 case .inCloud:
@@ -210,8 +221,10 @@ enum LearnScanner {
                     result.skippedNoDetails += 1
                 }
             }
-            let partial = builder.finish()
-            store.update { $0.photos.merge(partial) }
+            var partial = builder.finish()
+            LearnHabitCounter.merge(habits.finish(), into: &partial)
+            sharpSpeeds.merge(into: &partial)
+            store.update { $0.photos.merge(partial); LearnSharpSpeedCounter.bound(&$0.photos) }
             store.markRead(identifiers)
             store.markCountedShots(countedShots)
             done += identifiers.count
@@ -323,60 +336,25 @@ enum LearnScanner {
         case failed
     }
 
-    private final class ReadBox: @unchecked Sendable {
-        let lock = NSLock()
-        var data = Data()
-        var finished = false
-        var requestID: PHAssetResourceDataRequestID = PHInvalidAssetResourceDataRequestID
-        var stoppedEarly = false
-    }
-
-    /// Up to `limit` bytes of a resource from this device only.
+    /// Up to `limit` bytes of a resource from this device only. Small reads stay in memory; a whole-file
+    /// read goes through a temporary file and is mapped, so it is never grown in memory.
     private static func readBytes(_ resource: PHAssetResource, limit: Int) async -> ReadOutcome {
-        let options = PHAssetResourceRequestOptions()
-        options.isNetworkAccessAllowed = false
-        let box = ReadBox()
-        return await withCheckedContinuation { (continuation: CheckedContinuation<ReadOutcome, Never>) in
-            func finish(_ outcome: ReadOutcome) {
-                box.lock.lock()
-                let already = box.finished
-                box.finished = true
-                box.lock.unlock()
-                if !already { continuation.resume(returning: outcome) }
+        let stream = PhotosResourceStream(resource: resource)
+        if limit <= headerBytes {
+            switch await PhotosResourceBytes.read(stream, into: .prefix(limit: limit), timeout: 30) {
+            case .bytes(let data, let complete): return .data(data, complete: complete)
+            case .notLocal: return .notLocal
+            default: return .failed
             }
-            let id = PHAssetResourceManager.default().requestData(for: resource, options: options, dataReceivedHandler: { chunk in
-                box.lock.lock()
-                box.data.append(chunk)
-                let enough = box.data.count >= limit && !box.stoppedEarly
-                if enough { box.stoppedEarly = true }
-                let data = box.data
-                let requestID = box.requestID
-                box.lock.unlock()
-                if enough {
-                    finish(.data(data, complete: false))
-                    if requestID != PHInvalidAssetResourceDataRequestID {
-                        PHAssetResourceManager.default().cancelDataRequest(requestID)
-                    }
-                }
-            }, completionHandler: { error in
-                box.lock.lock()
-                let data = box.data
-                box.lock.unlock()
-                if let error = error as NSError? {
-                    if error.domain == PHPhotosErrorDomain, error.code == PHPhotosError.Code.networkAccessRequired.rawValue {
-                        finish(.notLocal)
-                    } else {
-                        finish(data.isEmpty ? .failed : .data(data, complete: false))
-                    }
-                } else {
-                    finish(data.isEmpty ? .failed : .data(data, complete: true))
-                }
-            })
-            box.lock.lock()
-            box.requestID = id
-            let stopped = box.stoppedEarly
-            box.lock.unlock()
-            if stopped { PHAssetResourceManager.default().cancelDataRequest(id) }
+        }
+        let url = PhotosResourceBytes.temporaryFile(extension: (resource.originalFilename as NSString).pathExtension)
+        switch await PhotosResourceBytes.read(stream, into: .file(url, cap: limit, keepPrefix: true), timeout: 120) {
+        case .file(let file, _, let complete):
+            defer { try? FileManager.default.removeItem(at: file) }
+            guard let data = try? Data(contentsOf: file, options: .alwaysMapped), !data.isEmpty else { return .failed }
+            return .data(data, complete: complete)
+        case .notLocal: return .notLocal
+        default: return .failed
         }
     }
 }

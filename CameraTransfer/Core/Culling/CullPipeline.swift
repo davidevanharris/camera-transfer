@@ -128,11 +128,12 @@ struct CullPipeline: Sendable {
         await deliver(CullAnalysisBatch(analyses: partition.cached, failures: partition.failed, stale: partition.stale,
                                         done: done, total: total, fromCache: true))
         guard !remaining.isEmpty else { return }
-        // Load the learned models once before the first frame (their first prediction is slow).
-        _ = await CullBlockingWork.perform(.analysis) { AssessmentModels.shared.warmUp() }
+        // The analyser gets ready once before the first frame (the real one loads its learned models, whose
+        // first prediction is slow; a fake one has nothing to load).
+        let analyzer = self.analyzer
+        await CullBlockingWork.perform(.analysis) { analyzer.warmUp() }
 
         let source = self.source
-        let analyzer = self.analyzer
         let config = self.config
         let cache = self.cache
         var pending = CullAnalysisBatch(done: done, total: total)

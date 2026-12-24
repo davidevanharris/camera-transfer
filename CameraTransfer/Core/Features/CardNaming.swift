@@ -121,6 +121,8 @@ struct CardRecord: Codable, Equatable, Identifiable, Sendable {
     /// recognises the card by `CardRegistry.match`'s looser rule. Kept so an import begun under the
     /// old id still knows its card (nil in older records).
     var formerIDs: [String]? = nil
+    /// "Import new photos as soon as this card connects" (nil or false: off; see `AutoImportRule`).
+    var autoImport: Bool? = nil
 
     var id: String { identity.kind.rawValue + ":" + identity.key }
     /// What to show: the nickname, else the volume name.
@@ -209,6 +211,16 @@ final class CardNicknameStore: @unchecked Sendable {
         guard let index = all.firstIndex(where: { $0.id == id }) else { return }
         let trimmed = nickname?.trimmingCharacters(in: .whitespacesAndNewlines)
         all[index].nickname = (trimmed?.isEmpty ?? true) ? nil : trimmed
+        save(all)
+    }
+
+    /// Turns "Import new photos as soon as this card connects" on or off for a card.
+    func setAutoImport(_ on: Bool, for id: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        var all = load()
+        guard let index = all.firstIndex(where: { $0.id == id }) else { return }
+        all[index].autoImport = on ? true : nil
         save(all)
     }
 

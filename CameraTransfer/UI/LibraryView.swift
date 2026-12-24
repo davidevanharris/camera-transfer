@@ -326,7 +326,9 @@ struct LibraryView: View {
                         .buttonStyle(.plain)
                     }
                     rawCatchUpRow
-                    LearnEntryRow()
+                    if let app {
+                        LearnEntryRow { app.selectedTab = .learn }
+                    }
                 }
                 // Set apart from the photos above: these rows are not part of the grid.
                 .padding(.top, Spacing.xl)

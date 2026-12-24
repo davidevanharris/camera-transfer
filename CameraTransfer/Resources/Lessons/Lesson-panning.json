@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "id": "panning",
+  "title": "Panning: sharp subject, flowing background",
+  "promise": "Use a slow shutter on purpose to show speed, and get a sharp head more often than not.",
+  "skill": "motion",
+  "level": "confident",
+  "minutes": 3,
+  "order": 20,
+  "subjects": [
+    "wildlife",
+    "travel",
+    "street"
+  ],
+  "rules": [
+    "motion.fastWorks",
+    "motion.overall"
+  ],
+  "drills": [],
+  "checks": [],
+  "related": [
+    "shutter-speed-wildlife",
+    "birds-in-flight"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "You swing the camera with the subject while the shutter is open. The subject stays still in the frame; the background streaks.",
+        "The result says speed in a way a frozen frame cannot: a flying egret over streaked reeds, a running dog, a passing cyclist."
+      ],
+      "diagram": "panning"
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "A frozen bird in flight can look stuck to the sky. Panning adds movement and hides a busy background in soft streaks.",
+        "It also works in poor light, when a fast shutter would need a very high ISO."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Pick a subject that moves across you along a steady line, not toward you.",
+        "Shutter priority. Start at 1/60 s for cyclists and cars, 1/30 s for running animals, 1/15 to 1/30 s for large birds in flight. Go slower as you get better.",
+        "Continuous autofocus with tracking, and a burst.",
+        "Set stabilisation to its panning mode if your camera has one, or a mode that only corrects up-and-down shake.",
+        "Plant your feet facing where you will take the picture. Pick the subject up early, twist from the hips and follow it smoothly.",
+        "Press the shutter while you are already moving, and keep swinging after the burst ends: the follow-through matters most.",
+        "Expect a low keep rate. Ten frames for one keeper is normal."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "Everything is blurred, the subject too",
+          "cause": "Swing too jerky, or the speed too slow for your skill",
+          "fix": "Go one step faster; follow through"
+        },
+        {
+          "see": "The subject is sharp but the background barely streaks",
+          "cause": "Shutter too fast, or the background too close in tone",
+          "fix": "Go slower; choose a background with lights and darks"
+        },
+        {
+          "see": "The body is sharp but the head is smeared",
+          "cause": "The head bobs while the body glides (walking birds, running animals)",
+          "fix": "Time the frame at the top of the stride, or pick gliding birds"
+        },
+        {
+          "see": "Diagonal streaks",
+          "cause": "You tilted while swinging",
+          "fix": "Keep the swing level; turn from the hips, not the arms"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "Find a road or path with steady traffic (cyclists are ideal), or a place where gulls or herons fly past."
+      ],
+      "steps": [
+        "Do 20 bursts at 1/60 s, then 20 at 1/30 s, then 20 at 1/15 s.",
+        "Count the bursts with at least one frame where the head or the rider's face is sharp."
+      ],
+      "pass": "Pass: at least one sharp head in 4 bursts out of 10 at 1/30 s."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Try panning birds taking off over water at 1/20 s.",
+        "Add a burst of flash with rear-curtain sync for a sharp subject and a trail behind it.",
+        "Keep one frozen frame of each pass too: you will not always know which you prefer until later."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Panning technique and image stabilisation modes",
+      "by": "Camera makers' manuals (stabilisation chapter)",
+      "note": "Panning modes correct only one direction of shake"
+    },
+    {
+      "title": "Creative motion blur in nature photography",
+      "by": "Nature photography teaching guides (NANPA and others)"
+    }
+  ]
+}

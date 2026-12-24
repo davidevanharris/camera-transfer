@@ -124,7 +124,8 @@ struct AVBestTrimBackend: BestTrimBackend {
         let asset = try await BestVideoLibrary.asset(for: video)
         let timeRange = CMTimeRange(start: CMTime(seconds: range.start, preferredTimescale: 600),
                                     end: CMTime(seconds: range.end, preferredTimescale: 600))
-        let metadata = (try? await asset.load(.metadata)) ?? []
+        // The creator and copyright from Settings › Sharing, as on every other copy the app writes.
+        let metadata = CreatorCreditMetadata.videoMetadata(existing: (try? await asset.load(.metadata)) ?? [], credit: .current)
         do {
             try await export(asset, preset: AVAssetExportPresetPassthrough, range: timeRange, metadata: metadata, to: url)
             return false

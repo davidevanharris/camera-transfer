@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "id": "travel-light-kit",
+  "title": "Travel: a light kit and a daily routine",
+  "promise": "Carry less, shoot more, and never lose a day's photos.",
+  "skill": "features",
+  "level": "improving",
+  "minutes": 3,
+  "order": 240,
+  "subjects": [
+    "travel",
+    "family",
+    "wildlife"
+  ],
+  "rules": [
+    "features.rawPlusJPEG",
+    "composition.oneFocalRange"
+  ],
+  "drills": [],
+  "checks": [],
+  "related": [
+    "gear-tropics",
+    "story-set",
+    "culling-ruthlessly"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "The best travel kit is the one you still carry on day ten. Every extra lens is weight on every walk."
+      ]
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "Tired photographers miss pictures. A light kit is out of the bag more often.",
+        "Most lost travel photos come from a lost bag, a failed card or a stolen phone, not from bad technique."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Choose one long lens for wildlife and one small, wide camera or lens for everything else. Add a third only if it earns its place every day.",
+        "Pack two batteries per camera at least, a charger that runs from USB, and a short cable for each device.",
+        "Use several smaller cards rather than one large one, and rotate them each day.",
+        "Every evening: charge, import the day's photos with this app, and keep the files in two places before you format a card.",
+        "Every evening: a quick first cull while the day is fresh. Delete the obvious failures.",
+        "Every morning: clear the front element, check settings back to your usual starting point, card in, battery in.",
+        "Keep cards with photos on them separate from the camera bag when you travel between places."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "A great day lost to a corrupt card",
+          "cause": "One card, one copy",
+          "fix": "Two copies every evening, then format"
+        },
+        {
+          "see": "Missed the moment, the camera was in the bag",
+          "cause": "Too heavy to keep out",
+          "fix": "Lighter kit; a sling or harness"
+        },
+        {
+          "see": "Strange settings on the first frames of the day",
+          "cause": "Yesterday's settings still on",
+          "fix": "A morning reset to your custom mode"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "Before your next trip, or for one weekend."
+      ],
+      "steps": [
+        "Pack the kit you would take, then take one item out.",
+        "Each evening of the trip, do the routine: charge, import, two copies, quick cull."
+      ],
+      "pass": "Pass: you used every item you carried, and every day's photos were in two places before the next morning."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Save a custom mode for your usual starting point (wildlife speed, Auto ISO) so the morning reset is one turn of the dial.",
+        "Print a small card with your kit list and routine and keep it in the bag."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Memory card care and formatting",
+      "by": "Camera and card makers' guides"
+    }
+  ]
+}

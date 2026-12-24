@@ -3,7 +3,10 @@ import XCTest
 
 /// The Cull review must hold up at every text size: rows never squeeze labels into narrow columns.
 final class ControlLayoutTests: XCTestCase {
-    private let burstActions = ["Clear", "Accept Suggestions", "Reject Burst", "Next Burst"]
+    /// Burst Review's row (Accept Suggestions moved to the ••• menu; Keep Best 1 / 2 sit above the row).
+    private let burstActions = ["Clear", "Reject Burst", "Next Burst"]
+    /// One-Handed Review's row, which keeps Accept Suggestions.
+    private let quickActions = ["Accept Suggestions", "Reject Burst", "Next Burst"]
     private let viewTools = ["100%", "Compare", "Peaking", "Details"]
     // Usable widths: smallest iPhone (375 - 32), standard (402 - 32), largest (440 - 32).
     private let widths: [Double] = [343, 370, 408]
@@ -13,7 +16,7 @@ final class ControlLayoutTests: XCTestCase {
     func testNeverLabelledWhenTheLabelsDoNotFit() {
         for width in widths {
             for size in ControlLayout.sizeNames.indices {
-                for titles in [burstActions, viewTools, ["Reject", "Keep"]] {
+                for titles in [burstActions, quickActions, viewTools, ["Reject", "Keep"]] {
                     let arrangement = ControlLayout.arrangement(titles: titles, available: width, sizeIndex: size)
                     let scale = ControlLayout.textScale(sizeIndex: size)
                     let total = titles.map { ControlLayout.labelledWidth($0, scale: scale) }.reduce(0, +) + 8 * Double(titles.count - 1)
@@ -31,21 +34,25 @@ final class ControlLayoutTests: XCTestCase {
     func testOrdinarySizesKeepWordsOnTheStandardPhone() {
         // The owner's setting is xLarge: the burst actions stay as words (one or two rows), never icons.
         for name in ["xSmall", "Large", "xLarge"] {
-            let arrangement = ControlLayout.arrangement(titles: burstActions, available: 370, sizeIndex: index(name),
-                                                        allowsIconsOnly: false)
-            switch arrangement {
-            case .labelled, .twoRows: break
-            default: XCTFail("\(name): \(arrangement)")
+            for titles in [burstActions, quickActions] {
+                let arrangement = ControlLayout.arrangement(titles: titles, available: 370, sizeIndex: index(name),
+                                                            allowsIconsOnly: false)
+                switch arrangement {
+                case .labelled, .twoRows: break
+                default: XCTFail("\(name) \(titles): \(arrangement)")
+                }
             }
         }
         XCTAssertEqual(ControlLayout.arrangement(titles: ["Reject", "Keep"], available: 246, sizeIndex: index("xLarge")), .labelled)
     }
 
     func testTwoRowsWrapLikeText() {
-        // Three actions that don't fit on one line at xLarge on the standard phone wrap 2 + 1.
-        let three = ["Accept Suggestions", "Reject Burst", "Next Burst"]
-        XCTAssertEqual(ControlLayout.arrangement(titles: three, available: 378, sizeIndex: index("xLarge"), allowsIconsOnly: false),
+        // Three actions that don't fit on one line at xLarge on the standard phone wrap like text: One-Handed
+        // Review's long Accept title alone on the first row, Burst Review's shorter row 2 + 1.
+        XCTAssertEqual(ControlLayout.arrangement(titles: quickActions, available: 378, sizeIndex: index("xLarge"), allowsIconsOnly: false),
                        .twoRows(firstRow: 1))
+        XCTAssertEqual(ControlLayout.arrangement(titles: burstActions, available: 378, sizeIndex: index("xLarge"), allowsIconsOnly: false),
+                       .twoRows(firstRow: 2))
         XCTAssertEqual(ControlLayout.arrangement(titles: burstActions, available: 370, sizeIndex: index("xLarge"), allowsIconsOnly: false),
                        .twoRows(firstRow: 2))
     }
@@ -53,6 +60,8 @@ final class ControlLayoutTests: XCTestCase {
     func testAccessibilitySizesCollapseIntoAMenu() {
         for name in ["AX1", "AX3", "AX5"] {
             XCTAssertEqual(ControlLayout.arrangement(titles: burstActions, available: 343, sizeIndex: index(name),
+                                                     allowsIconsOnly: false), .menu, name)
+            XCTAssertEqual(ControlLayout.arrangement(titles: quickActions, available: 343, sizeIndex: index(name),
                                                      allowsIconsOnly: false), .menu, name)
             XCTAssertNotEqual(ControlLayout.arrangement(titles: viewTools, available: 343, sizeIndex: index(name)), .labelled, name)
         }

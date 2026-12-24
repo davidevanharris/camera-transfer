@@ -495,15 +495,18 @@ final class CullCrashFuzzTests: XCTestCase {
         }
     }
 
-    /// Memory over a long run: the real analyser on 160 different synthetic 2048 px photos, four at a time
-    /// (as on an iPad). The footprint after the first 32 photos and at the end may differ by at most 200 MB;
-    /// a per-photo leak of 1.5 MB or more fails. Prints "CULLMEM" with the numbers.
+    /// Memory over a long run: the real analyser on 48 different synthetic 2048 px photos, four at a time
+    /// (as on an iPad). After the first 16 photos (caches and models loaded, four photos in flight) the
+    /// footprint may grow by less than 1.5 MB per photo over the other 32: a per-photo leak of 1.5 MB or more
+    /// fails. (160 photos took more than the 5-minute limit in a Debug Simulator build; 32 photos past the
+    /// warm-up still show a steady leak.) Prints "CULLMEM" with the numbers.
     func testAnalyzerMemoryStaysFlatOverManyPhotos() throws {
         let start = FootprintSampler.footprintMB()
         try XCTSkipIf(start <= 0, "The footprint is not readable here")
         let analyzer = VisionFrameAnalyzer()
         let config = CullConfig()
-        let total = 160, warm = 32, workers = 4
+        let total = 48, warm = 16, workers = 4
+        let leakPerPhotoMB = 1.5
         let next = Counter()
         let done = Counter()
         let lock = NSLock()
@@ -532,7 +535,7 @@ final class CullCrashFuzzTests: XCTestCase {
         print(String(format: "CULLMEM photos=%d start=%.0fMB afterWarm=%.0fMB end=%.0fMB peak=%.0fMB seconds=%.1f",
                      total, start, warmValue, end, peak, Date().timeIntervalSince(started)))
         XCTAssertEqual(done.value, total)
-        XCTAssertLessThan(end - warmValue, 200, "memory grew with every photo analysed")
+        XCTAssertLessThan(end - warmValue, leakPerPhotoMB * Double(total - warm), "memory grew with every photo analysed")
     }
 
     // MARK: The analysis cache

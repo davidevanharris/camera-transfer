@@ -7,49 +7,13 @@ import UniformTypeIdentifiers
 //
 // What iOS allows (checked against Apple's documentation):
 // - PhotoKit lists shared albums (PHAssetCollectionSubtype.albumCloudShared) but documents no way for an
-//   app to create one or add photos to one; `CullSharedAlbumProbe` asks PhotoKit on the device
-//   (PHCollection.canPerform(.addContent)) and the app reports the answer instead of assuming it.
+//   app to create one or add photos to one.
 // - UIActivity.ActivityType has no constant for "Add to Shared Album", so the app cannot preselect that
 //   activity or name it. The supported route is the system share sheet with the photos; the app can only
 //   exclude the documented system activities it does not need, so the Shared Album row is near the top.
 // - Whether the Shared Album sheet takes a caption from the shared text is not documented. The caption is
 //   offered to the share sheet as text and copied to the clipboard, so it can be pasted into the comment.
 // The app itself uploads nothing: the system's Photos service does the Shared Album upload.
-
-/// What PhotoKit says about shared albums on this device.
-struct CullSharedAlbumProbe: Equatable, Sendable {
-    /// Shared albums the app can see (needs read access).
-    var sharedAlbums = 0
-    /// Of those, how many PhotoKit says an app may add photos to.
-    var addable = 0
-    var canRead = false
-
-    static func run() -> CullSharedAlbumProbe {
-        var probe = CullSharedAlbumProbe()
-        let status = PhotoAccess.readWriteStatus()
-        probe.canRead = status == .authorized || status == .limited
-        guard probe.canRead else { return probe }
-        let albums = PHAssetCollection.fetchAssetCollections(with: .album, subtype: .albumCloudShared, options: nil)
-        albums.enumerateObjects { collection, _, _ in
-            probe.sharedAlbums += 1
-            if collection.canPerform(.addContent) { probe.addable += 1 }
-        }
-        return probe
-    }
-
-    var summary: String {
-        guard canRead else {
-            return "Without read access the app cannot check the shared albums; it uses the system share sheet either way."
-        }
-        if sharedAlbums == 0 {
-            return "PhotoKit lists no shared albums the app can see (it may hide them); the share sheet still offers \"Add to Shared Album\"."
-        }
-        if addable == 0 {
-            return "PhotoKit lists \(sharedAlbums) shared album(s) and says apps may add to none of them, so the share sheet is the way."
-        }
-        return "PhotoKit lists \(sharedAlbums) shared album(s) and reports \(addable) as addable; the app still uses the share sheet, the documented route."
-    }
-}
 
 /// Pure choices for the share sheet.
 enum CullSharePlanner {
@@ -144,14 +108,14 @@ enum CullShareExport {
         return result
     }
 
-    private struct ImageData: @unchecked Sendable {
+    struct ImageData: @unchecked Sendable {
         var data: Data
         var uti: String?
     }
 
     /// The photo as Photos shows it (edits included), at full size. Downloads from iCloud only when the
     /// user allowed it in Settings (then Photos downloads it, not this app).
-    private static func imageData(_ asset: PHAsset, allowNetwork: Bool) async -> ImageData? {
+    static func imageData(_ asset: PHAsset, allowNetwork: Bool) async -> ImageData? {
         let options = PHImageRequestOptions()
         options.version = .current
         options.deliveryMode = .highQualityFormat

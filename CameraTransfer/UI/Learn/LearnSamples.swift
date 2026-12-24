@@ -15,7 +15,7 @@ enum LearnSamples {
             case .learnTip:
                 LearnHomeView(model: model, expandedTip: model.next.first?.id)
             case .learnQuiz:
-                LearnQuizView(initial: sampleAnswers(complete: false), finish: { _ in }, skip: {})
+                LearnAboutYouView(initial: sampleAnswers(complete: false), finish: { _ in }, skip: {})
             case .learnRecap:
                 CardScroll {
                     if let recap = model.recap { LearnRecapCard(recap: recap) }
@@ -28,6 +28,8 @@ enum LearnSamples {
                 LearnSkillsView(model: model)
             case .learnProfile:
                 LearnProfileView(model: model)
+            case .learnSharpSpeeds:
+                LearnSharpSpeedsView(profile: LearnSharpSpeedSamples.profile())
             case .learnReader:
                 if let manual {
                     LearnManualReader(manual: manual, library: model.library, search: nil)
@@ -214,17 +216,8 @@ enum LearnSamples {
             }
         }
         guard let document = PDFDocument(data: data) else { return data }
-        let root = PDFOutline()
-        for (index, text) in headings.enumerated() {
-            guard let page = document.page(at: index + 1) else { continue }
-            let item = PDFOutline()
-            item.label = text
-            item.destination = PDFDestination(page: page, at: CGPoint(x: 0, y: bounds.height))
-            root.insertChild(item, at: root.numberOfChildren)
-        }
-        document.outlineRoot = root
-        document.documentAttributes = [PDFDocumentAttribute.titleAttribute: "Sample Camera Manual"]
-        return document.dataRepresentation() ?? data
+        let outline = headings.enumerated().map { PDFOutlineWriter.Entry(label: $0.element, page: $0.offset + 1) }
+        return PDFOutlineWriter.data(pagesOf: document, outline: outline, title: "Sample Camera Manual") ?? data
     }
 }
 

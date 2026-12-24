@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "id": "light-direction",
+  "title": "Light: golden hour, overcast, harsh midday and backlight",
+  "promise": "Choose the light, or use whatever light you have on purpose.",
+  "skill": "light",
+  "level": "improving",
+  "minutes": 3,
+  "order": 120,
+  "subjects": [
+    "wildlife",
+    "landscape",
+    "travel",
+    "family"
+  ],
+  "rules": [
+    "light.midday",
+    "light.goldenHours",
+    "light.artificialJPEG"
+  ],
+  "drills": [
+    "golden-light"
+  ],
+  "checks": [],
+  "related": [
+    "backgrounds-position",
+    "family-natural-light",
+    "macro-lighting"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "Light has a direction, a size and a colour. Change any of them and the photo changes, even with the same animal in the same pose."
+      ],
+      "diagram": "light-direction"
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "Most people shoot in the middle of the day because that is when they are out. Most memorable wildlife and landscape photos are taken in the first and last hours."
+      ]
+    },
+    {
+      "kind": "note",
+      "heading": "The four kinds of light",
+      "points": [
+        "Low sun (golden hour): warm, soft, from the side. Long shadows show shape and texture. Eyes get a catchlight.",
+        "Overcast: a huge soft source. No harsh shadows, saturated colour. Excellent for birds in woodland, for white birds and for portraits. Keep the bright sky out of the frame.",
+        "Harsh midday: hard shadows under brows and wings, dark eye sockets, glare. Work in open shade, or go somewhere else in the day.",
+        "Backlight: the sun behind the subject. Rim light around fur and feathers, glowing translucent wings and ears. Needs extra exposure, or makes a silhouette."
+      ]
+    },
+    {
+      "kind": "note",
+      "heading": "In the tropics",
+      "text": [
+        "Near the equator the sun climbs fast: from the horizon to 6° high takes about 24 minutes, against about 37 minutes at 50° latitude in spring and autumn. Golden light is short. Be in place before sunrise, and by mid-morning look for shade and forest."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Check the sunrise and sunset times before an outing, and plan to be in place half an hour before.",
+        "With low front light, keep the sun behind your shoulder for a catchlight in the eye.",
+        "Try moving round the subject so the light comes from the side.",
+        "For backlight, shoot from low so the subject is against a dark background, and add +1 EV or more. Shade the lens.",
+        "At midday, shoot in shade, under forest, or at things that look good in hard light: patterns, shadows, black-and-white."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "Dark eye sockets on animals, harsh shadows under the chin",
+          "cause": "High sun",
+          "fix": "Shade, the hour after sunrise, or overcast days"
+        },
+        {
+          "see": "Grey, flat, washed-out sky",
+          "cause": "Overcast sky in the frame",
+          "fix": "Frame it out; tighter crop or lower background"
+        },
+        {
+          "see": "A dark animal against a bright, backlit background",
+          "cause": "Exposure set for the background",
+          "fix": "Add exposure; pick a dark background"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "Shoot the same subject (a bird at a feeder, a tree, a building) at three times of day: half an hour after sunrise, at noon, and in the last hour."
+      ],
+      "steps": [
+        "Use the same position and lens each time.",
+        "Put the three photos side by side."
+      ],
+      "pass": "Pass: you can say what changed in each and which you would print, and you plan your next outing around that light."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Try deliberate silhouettes: birds on a wire at sunset, exposed for the sky.",
+        "Learn to see light on overcast days: a gap in the clouds gives soft directional light for a few minutes."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Sun elevation and twilight",
+      "by": "Standard astronomy (solar elevation rate near the horizon is about 15° per hour times the cosine of latitude, at the equinoxes)"
+    },
+    {
+      "title": "Worked examples in this lesson",
+      "by": "Calculated for this app",
+      "note": "Figures computed from the standard optics formulas; rounded."
+    }
+  ]
+}

@@ -70,11 +70,39 @@ final class CullAnalysisCache: @unchecked Sendable {
         var f: CullFailureMark?
     }
 
+    /// One change made while the analyses were not in memory, applied again once they are read back.
+    private enum Change {
+        case analysis(String, FrameAnalysis)
+        case failure(String, CullFailureMark)
+        case forget([String])
+    }
+
+    /// Changes made while `entries` is nil, in order; replayed over what the file holds when it is read back.
+    private var changesWhileUnloaded: [Change] = []
+    /// One whole-file read at a time. Taken before `lock`, never while holding it; only readers take it, so a
+    /// change or a flush never waits for a read of the file.
+    private let loadLock = NSLock()
+    /// Raised by `clear`, so a read or a compaction of the file started before it is dropped.
+    private var loadGeneration = 0
+    /// Whether `needsLeadingNewline` reflects the file's end (unknown until the file was read or peeked at).
+    private var tailKnown = false
+    /// Lines appended while a compaction writes its new file; added to that file before it replaces the old one.
+    /// Nil when no compaction runs.
+    private var compactedLines: [Data]?
+    /// Tests: runs just before the file is decoded (outside the lock).
+    private let beforeDecode: (@Sendable () -> Void)?
+    /// Tests: runs after a compaction wrote its new file, before it replaces the old one (outside the lock).
+    private let beforeCompactionSwap: (@Sendable () -> Void)?
+
     init(directory: URL? = nil,
          appVersion: String = CullAnalysisCache.currentAppVersion,
          maxPendingAge: TimeInterval = 2,
          appender: (@Sendable (URL, Data) throws -> Void)? = nil,
-         timer: (@Sendable (TimeInterval, @escaping @Sendable () -> Void) -> Void)? = nil) {
+         timer: (@Sendable (TimeInterval, @escaping @Sendable () -> Void) -> Void)? = nil,
+         beforeDecode: (@Sendable () -> Void)? = nil,
+         beforeCompactionSwap: (@Sendable () -> Void)? = nil) {
+        self.beforeDecode = beforeDecode
+        self.beforeCompactionSwap = beforeCompactionSwap
         let base = directory ?? CullStorage.directory
         fileURL = base.appendingPathComponent("analysis.jsonl")
         self.appVersion = appVersion
@@ -83,54 +111,47 @@ final class CullAnalysisCache: @unchecked Sendable {
         self.timer = timer ?? { delay, fire in DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + delay, execute: fire) }
     }
 
+    /// Reads (this and the ones below) may wait for a whole-file read in progress, and do one themselves after
+    /// `releaseMemory`: call them off the main thread, as every caller does (pipeline, overnight run, Learn).
     func analysis(forKey key: String) -> FrameAnalysis? {
-        lock.lock()
-        defer { lock.unlock() }
-        ensureLoadedLocked()
-        return entries?[key]
+        withLoaded { entries?[key] }
     }
 
     func analyses(forKeys keys: [String]) -> [String: FrameAnalysis] {
-        lock.lock()
-        defer { lock.unlock() }
-        ensureLoadedLocked()
-        var result: [String: FrameAnalysis] = [:]
-        for key in keys {
-            if let value = entries?[key] { result[key] = value }
+        withLoaded {
+            var result: [String: FrameAnalysis] = [:]
+            for key in keys {
+                if let value = entries?[key] { result[key] = value }
+            }
+            return result
         }
-        return result
     }
 
     /// Older-version results for keys that have no current result (see `staleEntries`).
     func staleAnalyses(forKeys keys: [String]) -> [String: FrameAnalysis] {
-        lock.lock()
-        defer { lock.unlock() }
-        ensureLoadedLocked()
-        var result: [String: FrameAnalysis] = [:]
-        for key in keys where entries?[key] == nil {
-            if let value = staleEntries[key] { result[key] = value }
+        withLoaded {
+            var result: [String: FrameAnalysis] = [:]
+            for key in keys where entries?[key] == nil {
+                if let value = staleEntries[key] { result[key] = value }
+            }
+            return result
         }
-        return result
     }
 
     /// Keys with an older-version result only (tests, the overnight planner).
     var staleCount: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        ensureLoadedLocked()
-        return staleEntries.count
+        withLoaded { staleEntries.count }
     }
 
     /// Frames that could not be analysed by this app version (for the keys given).
     func failures(forKeys keys: [String]) -> [String: String] {
-        lock.lock()
-        defer { lock.unlock() }
-        ensureLoadedLocked()
-        var result: [String: String] = [:]
-        for key in keys {
-            if let mark = failureMarks[key], mark.app == appVersion, entries?[key] == nil { result[key] = mark.why }
+        withLoaded {
+            var result: [String: String] = [:]
+            for key in keys {
+                if let mark = failureMarks[key], mark.app == appVersion, entries?[key] == nil { result[key] = mark.why }
+            }
+            return result
         }
-        return result
     }
 
     func failure(forKey key: String) -> String? {
@@ -138,35 +159,29 @@ final class CullAnalysisCache: @unchecked Sendable {
     }
 
     var count: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        ensureLoadedLocked()
-        return entries?.count ?? 0
+        withLoaded { entries?.count ?? 0 }
     }
 
     /// Number of failure marks for this app version.
     var failureCount: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        ensureLoadedLocked()
-        return failureMarks.values.filter { $0.app == appVersion }.count
+        withLoaded { failureMarks.values.filter { $0.app == appVersion }.count }
     }
 
+    /// Changes never read the file: when the analyses are not in memory (after `releaseMemory`, or before the first
+    /// read) the change is kept and applied when they are read back, so a caller on the main thread never waits
+    /// for a whole-file decode.
     func store(_ analysis: FrameAnalysis, forKey key: String) {
         lock.lock()
         defer { lock.unlock() }
-        ensureLoadedLocked()
         guard analysis.version == FrameAnalysis.currentVersion else {
             // An earlier result updated in place (e.g. the faces refresh on a photo not analysed again yet): it
             // stays an earlier result, so the photo is still analysed again.
             guard entries?[key] == nil, analysis.version < FrameAnalysis.currentVersion else { return }
-            staleEntries[key] = analysis
+            applyLocked(.analysis(key, analysis))
             append(Record(k: key, a: analysis, f: nil))
             return
         }
-        entries?[key] = analysis
-        staleEntries[key] = nil
-        failureMarks[key] = nil
+        applyLocked(.analysis(key, analysis))
         append(Record(k: key, a: analysis, f: nil))
     }
 
@@ -174,9 +189,8 @@ final class CullAnalysisCache: @unchecked Sendable {
     func storeFailure(_ reason: String, forKey key: String) {
         lock.lock()
         defer { lock.unlock() }
-        ensureLoadedLocked()
         let mark = CullFailureMark(app: appVersion, why: reason)
-        failureMarks[key] = mark
+        applyLocked(.failure(key, mark))
         append(Record(k: key, a: nil, f: mark))
     }
 
@@ -185,8 +199,7 @@ final class CullAnalysisCache: @unchecked Sendable {
     func forgetFailures(forKeys keys: [String]) {
         lock.lock()
         defer { lock.unlock() }
-        ensureLoadedLocked()
-        for key in keys { failureMarks[key] = nil }
+        applyLocked(.forget(keys))
     }
 
     func flush() {
@@ -202,6 +215,10 @@ final class CullAnalysisCache: @unchecked Sendable {
         staleEntries = [:]
         failureMarks = [:]
         marksLoaded = true
+        changesWhileUnloaded = []
+        loadGeneration += 1
+        tailKnown = true
+        compactedLines = nil
         pending = []
         pendingSince = nil
         timerGeneration += 1
@@ -316,6 +333,10 @@ final class CullAnalysisCache: @unchecked Sendable {
 
     private func writePendingLocked() {
         guard !pending.isEmpty else { return }
+        if !tailKnown {
+            needsLeadingNewline = CullAnalysisCache.endsWithoutNewline(fileURL)
+            tailKnown = true
+        }
         var blob = Data()
         if needsLeadingNewline { blob.append(0x0A) }
         for line in pending {
@@ -325,6 +346,7 @@ final class CullAnalysisCache: @unchecked Sendable {
         do {
             try appender(fileURL, blob)
             lineCount += pending.count
+            compactedLines?.append(contentsOf: pending)
             pending = []
             pendingSince = nil
             needsLeadingNewline = false
@@ -343,17 +365,56 @@ final class CullAnalysisCache: @unchecked Sendable {
         }
     }
 
-    private func ensureLoadedLocked() {
-        guard entries == nil else { return }
-        var loaded: [String: FrameAnalysis] = [:]
+    /// Whether the file's last byte is not a newline (a torn line): cheap, reads one byte.
+    static func endsWithoutNewline(_ url: URL) -> Bool {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
+        defer { try? handle.close() }
+        guard let end = try? handle.seekToEnd(), end > 0 else { return false }
+        guard (try? handle.seek(toOffset: end - 1)) != nil, let last = try? handle.read(upToCount: 1)?.first else { return false }
+        return last != 0x0A
+    }
+
+    /// Applies one change to what is in memory; while the analyses are not in memory it is also kept, to be
+    /// applied again over the file's contents when they are read back. Called with the lock held.
+    private func applyLocked(_ change: Change) {
+        if entries == nil { changesWhileUnloaded.append(change) }
+        Self.apply(change, entries: &entries, stale: &staleEntries, marks: &failureMarks)
+    }
+
+    private static func apply(_ change: Change, entries: inout [String: FrameAnalysis]?, stale: inout [String: FrameAnalysis],
+                              marks: inout [String: CullFailureMark]) {
+        switch change {
+        case let .analysis(key, analysis):
+            if analysis.version == FrameAnalysis.currentVersion {
+                entries?[key] = analysis
+                stale[key] = nil
+                marks[key] = nil
+            } else if entries?[key] == nil, analysis.version < FrameAnalysis.currentVersion {
+                stale[key] = analysis
+            }
+        case let .failure(key, mark):
+            marks[key] = mark
+        case let .forget(keys):
+            for key in keys { marks[key] = nil }
+        }
+    }
+
+    private struct Decoded {
+        var entries: [String: FrameAnalysis] = [:]
         var stale: [String: FrameAnalysis] = [:]
         var marks: [String: CullFailureMark] = [:]
         var lines = 0
+        var tornTail = false
+    }
+
+    /// Reads the whole file (no lock needed: it only reads the file).
+    private static func decodeFile(_ url: URL) -> Decoded {
+        var result = Decoded()
         // Mapped: the file's pages are read as needed and do not count as this app's memory.
-        if let data = try? Data(contentsOf: fileURL, options: .mappedIfSafe) {
+        if let data = try? Data(contentsOf: url, options: .mappedIfSafe) {
             let decoder = CullAnalysisCache.makeDecoder()
             for slice in data.split(separator: 0x0A, omittingEmptySubsequences: true) {
-                lines += 1
+                result.lines += 1
                 // A torn last line (app killed mid-write) or an older format is skipped.
                 guard let record = try? decoder.decode(Record.self, from: Data(slice)) else { continue }
                 if let analysis = record.a {
@@ -361,63 +422,124 @@ final class CullAnalysisCache: @unchecked Sendable {
                     // never counted as analysed (see `FrameAnalysis.currentVersion`). A newer version (after going
                     // back to an older build) is ignored.
                     guard analysis.version == FrameAnalysis.currentVersion else {
-                        if analysis.version < FrameAnalysis.currentVersion, analysis.version >= (stale[record.k]?.version ?? 0) {
-                            stale[record.k] = analysis
+                        if analysis.version < FrameAnalysis.currentVersion, analysis.version >= (result.stale[record.k]?.version ?? 0) {
+                            result.stale[record.k] = analysis
                         }
                         continue
                     }
-                    loaded[record.k] = analysis
-                    marks[record.k] = nil
-                } else if let mark = record.f, loaded[record.k] == nil {
-                    marks[record.k] = mark
+                    result.entries[record.k] = analysis
+                    result.marks[record.k] = nil
+                } else if let mark = record.f, result.entries[record.k] == nil {
+                    result.marks[record.k] = mark
                 }
             }
-            if let last = data.last, last != 0x0A { needsLeadingNewline = true }
+            if let last = data.last, last != 0x0A { result.tornTail = true }
         }
-        for key in loaded.keys { stale[key] = nil }
-        entries = loaded
-        staleEntries = stale
-        if !marksLoaded {
-            failureMarks = marks
-            marksLoaded = true
-        }
-        lineCount = lines
-        // Rewrite when mostly superseded or stale lines.
-        if lines > 1000 && lines > (loaded.count + stale.count + marks.count) * 2 {
-            compactLocked()
-        }
+        for key in result.entries.keys { result.stale[key] = nil }
+        return result
     }
 
-    private func compactLocked() {
-        guard let entries else { return }
+    /// Runs `body` with the lock held and the analyses in memory. When they are not, the file is decoded first,
+    /// outside the lock (one reader at a time), and swapped in with the changes made meanwhile applied over it.
+    private func withLoaded<T>(_ body: () -> T) -> T {
+        lock.lock()
+        if entries != nil {
+            defer { lock.unlock() }
+            return body()
+        }
+        lock.unlock()
+        loadLock.lock()
+        lock.lock()
+        if entries != nil {
+            defer { lock.unlock(); loadLock.unlock() }
+            return body()
+        }
+        let generation = loadGeneration
+        lock.unlock()
+        beforeDecode?()
+        let decoded = Self.decodeFile(fileURL)
+        lock.lock()
+        var needsCompaction = false
+        if entries == nil, generation == loadGeneration {
+            var loaded: [String: FrameAnalysis]? = decoded.entries
+            var stale = decoded.stale
+            var marks = marksLoaded ? failureMarks : decoded.marks
+            // Every change, in order. Marks kept in memory already have them, and replaying them all in order
+            // leaves each key as its last change set it (replaying only some could undo a later mark).
+            for change in changesWhileUnloaded {
+                Self.apply(change, entries: &loaded, stale: &stale, marks: &marks)
+            }
+            changesWhileUnloaded = []
+            entries = loaded
+            staleEntries = stale
+            failureMarks = marks
+            marksLoaded = true
+            if !tailKnown {
+                needsLeadingNewline = decoded.tornTail
+                tailKnown = true
+            }
+            lineCount = decoded.lines
+            // Rewrite when mostly superseded or stale lines.
+            needsCompaction = decoded.lines > 1000 && decoded.lines > (decoded.entries.count + decoded.stale.count + decoded.marks.count) * 2
+        }
+        let result = body()
+        lock.unlock()
+        loadLock.unlock()
+        if needsCompaction { compact() }
+        return result
+    }
+
+    /// Rewrites the file with one line per key. The encoding and writing run outside the lock; lines appended
+    /// meanwhile are added to the new file before it replaces the old one, under the lock.
+    private func compact() {
+        lock.lock()
+        guard compactedLines == nil, let snapshot = entries else { lock.unlock(); return }
+        let stale = staleEntries
+        let marks = failureMarks
+        let generation = loadGeneration
+        compactedLines = []
+        lock.unlock()
+
         var blob = Data()
         let encoder = CullAnalysisCache.makeEncoder()
         var written = 0
-        for (key, value) in entries {
-            if let line = try? encoder.encode(Record(k: key, a: value, f: nil)) {
+        func add(_ record: Record) {
+            if let line = try? encoder.encode(record) {
                 blob.append(line)
                 blob.append(0x0A)
                 written += 1
             }
         }
+        for (key, value) in snapshot { add(Record(k: key, a: value, f: nil)) }
         // Older-version results stay until the photo is analysed again.
-        for (key, value) in staleEntries where entries[key] == nil {
-            if let line = try? encoder.encode(Record(k: key, a: value, f: nil)) {
-                blob.append(line)
-                blob.append(0x0A)
-                written += 1
-            }
+        for (key, value) in stale where snapshot[key] == nil { add(Record(k: key, a: value, f: nil)) }
+        for (key, mark) in marks where mark.app == appVersion && snapshot[key] == nil { add(Record(k: key, a: nil, f: mark)) }
+        let temporary = fileURL.deletingLastPathComponent().appendingPathComponent("analysis.jsonl.compacting")
+        let wrote = (try? blob.write(to: temporary)) != nil
+        beforeCompactionSwap?()
+
+        lock.lock()
+        defer { lock.unlock() }
+        let appended = compactedLines ?? []
+        compactedLines = nil
+        guard wrote, generation == loadGeneration else {
+            try? FileManager.default.removeItem(at: temporary)
+            return
         }
-        for (key, mark) in failureMarks where mark.app == appVersion && entries[key] == nil {
-            if let line = try? encoder.encode(Record(k: key, a: nil, f: mark)) {
-                blob.append(line)
-                blob.append(0x0A)
-                written += 1
-            }
+        var tail = Data()
+        for line in appended {
+            tail.append(line)
+            tail.append(0x0A)
         }
-        if (try? blob.write(to: fileURL, options: .atomic)) != nil {
-            lineCount = written
+        do {
+            if !tail.isEmpty { try CullAnalysisCache.appendToFile(temporary, tail) }
+            // rename(2) replaces the file in one step: a kill leaves either the old file or the new one.
+            guard rename(temporary.path, fileURL.path) == 0 else { throw CocoaError(.fileWriteUnknown) }
+            lineCount = written + appended.count
             needsLeadingNewline = false
+            tailKnown = true
+        } catch {
+            try? FileManager.default.removeItem(at: temporary)
         }
     }
 }
@@ -438,10 +560,15 @@ final class CullDecisionStore: @unchecked Sendable {
 
     static let shared = CullDecisionStore(reviewHistory: .shared)
 
-    init(directory: URL? = nil, reviewHistory: ReviewHistoryStore? = nil) {
+    /// Writes the encoded file (tests pass their own to hold or watch a write).
+    private let writer: @Sendable (Data, URL) throws -> Void
+
+    init(directory: URL? = nil, reviewHistory: ReviewHistoryStore? = nil,
+         writer: (@Sendable (Data, URL) throws -> Void)? = nil) {
         let base = directory ?? CullStorage.directory
         fileURL = base.appendingPathComponent("decisions.json")
         self.reviewHistory = reviewHistory
+        self.writer = writer ?? { data, url in try data.write(to: url, options: .atomic) }
     }
 
     func decision(for id: CullContentID) -> CullDecision {
@@ -514,7 +641,7 @@ final class CullDecisionStore: @unchecked Sendable {
             let latest = self.generation == current
             self.lock.unlock()
             guard latest else { return }
-            CullDecisionStore.write(snapshot, to: url)
+            self.write(snapshot, to: url)
         }
     }
 
@@ -530,8 +657,84 @@ final class CullDecisionStore: @unchecked Sendable {
         lock.lock()
         let snapshot = entries
         lock.unlock()
-        if let snapshot { CullDecisionStore.write(snapshot, to: fileURL) }
+        if let snapshot { write(snapshot, to: fileURL) }
     }
+
+    /// Ends a background-task assertion; safe to call from any thread, more than once.
+    typealias KeepAliveEnd = @Sendable () -> Void
+
+    /// The app is leaving the screen: everything decided is written as `flush` does, but on the write queue,
+    /// never on the caller's (main) thread. `keepAlive` starts a background-task assertion before anything is
+    /// queued and the returned closure ends it once the file is on disk, so iOS does not suspend the app
+    /// before the decisions are saved. `done` (tests) runs after that.
+    @MainActor
+    func flushBeforeSuspending(keepAlive: @MainActor () -> KeepAliveEnd = CullDecisionStore.applicationKeepAlive,
+                               done: (@Sendable () -> Void)? = nil) {
+        let end = keepAlive()
+        let url = fileURL
+        let history = reviewHistory
+        // After the writes already queued; it writes everything decided up to the moment it runs.
+        writeQueue.async { [weak self] in
+            if let self {
+                self.lock.lock()
+                let snapshot = self.entries
+                self.lock.unlock()
+                if let snapshot { self.write(snapshot, to: url) }
+            }
+            history?.flush()
+            end()
+            done?()
+        }
+    }
+
+    /// A UIKit background-task assertion, ended once by whichever comes first: the closure or iOS's expiry.
+    @MainActor
+    static func applicationKeepAlive() -> KeepAliveEnd {
+        #if canImport(UIKit)
+        let task = KeepAliveTask()
+        task.start(UIApplication.shared.beginBackgroundTask(withName: "Save Cull decisions") { task.end() })
+        return { task.end() }
+        #else
+        return {}
+        #endif
+    }
+
+    #if canImport(UIKit)
+    /// One background-task identifier, ended exactly once by whichever comes first (tests pass their own `endTask`).
+    final class KeepAliveTask: @unchecked Sendable {
+        private let lock = NSLock()
+        private var identifier: UIBackgroundTaskIdentifier = .invalid
+        private let endTask: @Sendable (UIBackgroundTaskIdentifier) -> Void
+
+        init(endTask: @escaping @Sendable (UIBackgroundTaskIdentifier) -> Void = { id in
+            MainActor.assumeIsolated { UIApplication.shared.endBackgroundTask(id) }
+        }) {
+            self.endTask = endTask
+        }
+
+        func start(_ id: UIBackgroundTaskIdentifier) {
+            lock.lock()
+            identifier = id
+            lock.unlock()
+        }
+
+        func end() {
+            lock.lock()
+            let ending = identifier
+            identifier = .invalid
+            lock.unlock()
+            guard ending != .invalid else { return }
+            // From iOS's expiry handler (main thread) the task must end before the handler returns, or iOS
+            // ends the app: so at once there, and on the main queue from the write queue.
+            if Thread.isMainThread {
+                endTask(ending)
+            } else {
+                let endTask = self.endTask
+                DispatchQueue.main.async { endTask(ending) }
+            }
+        }
+    }
+    #endif
 
     /// Every decision, for an undo of "Forget all decisions".
     func snapshot() -> [String: CullDecision] {
@@ -578,10 +781,10 @@ final class CullDecisionStore: @unchecked Sendable {
         return loadLocked().count
     }
 
-    private static func write(_ entries: [String: CullDecision], to url: URL) {
+    private func write(_ entries: [String: CullDecision], to url: URL) {
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try JSONEncoder().encode(entries).write(to: url, options: .atomic)
+            try writer(JSONEncoder().encode(entries), url)
         } catch {
             // Kept in memory; written with the next change.
         }

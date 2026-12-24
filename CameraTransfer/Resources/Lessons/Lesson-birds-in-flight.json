@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "id": "birds-in-flight",
+  "title": "Birds in flight, from start to finish",
+  "promise": "Find the bird, keep it in the frame and get it sharp: a full method for flying birds.",
+  "skill": "motion",
+  "level": "confident",
+  "minutes": 3,
+  "order": 30,
+  "subjects": [
+    "wildlife"
+  ],
+  "rules": [
+    "motion.animalShutter",
+    "features.proCapture",
+    "focus.subjectDetection",
+    "features.noBursts"
+  ],
+  "drills": [
+    "freeze-birds"
+  ],
+  "checks": [],
+  "related": [
+    "shutter-speed-wildlife",
+    "af-eye-branches",
+    "back-button-focus",
+    "auto-iso"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "A flying bird is three problems in a row: finding it in the viewfinder, keeping it there, and getting a sharp frame. Solve them in that order."
+      ]
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "Most missed flight shots are not focus failures. The bird was never properly in the frame, or the lens was too long to find it."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Settings first: shutter 1/2000 s (1/3200 s for small, fast birds), aperture wide open or a stop down, Auto ISO.",
+        "Continuous autofocus with tracking. Use a zone or large area plus bird detection; a single point is too hard to hold on a small bird against sky.",
+        "High-speed burst. If your camera offers pre-capture (frames saved from just before you press), use it for take-offs.",
+        "Zoom out to find the bird, then zoom in. With a fixed lens, keep both eyes open and look past the camera with the other eye.",
+        "Stand with the sun behind you and the wind at your back: birds take off and land into the wind, so they will come toward you.",
+        "Start tracking before the bird is where you want it. Lock focus on it early and press in bursts.",
+        "Work one flight path at a time: a bird returning to the same perch, a gull circling a harbour."
+      ]
+    },
+    {
+      "kind": "note",
+      "heading": "Exposure against the sky",
+      "text": [
+        "A bird against bright sky meters too dark. Use +0.7 to +1.3 exposure compensation against a white sky, or set manual exposure for the bird's light and leave it.",
+        "A bird against dark trees meters too bright. Use −0.7 or so, and check the highlight warning on white birds."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "The bird is in the frame but soft, and the background or sky is sharp",
+          "cause": "Autofocus never locked on the bird",
+          "fix": "Larger AF area, bird detection on, lock on earlier"
+        },
+        {
+          "see": "The body is sharp, wing tips blurred",
+          "cause": "Shutter speed too slow for the wings",
+          "fix": "Go to 1/3200 s or faster"
+        },
+        {
+          "see": "The bird is cut off at the frame edge",
+          "cause": "Too long a focal length, or late tracking",
+          "fix": "Zoom out a little, leave room, crop later"
+        },
+        {
+          "see": "The bird is a dark shape",
+          "cause": "Metered for the bright sky",
+          "fix": "Add exposure compensation, or use manual exposure set for the bird"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "Go somewhere with many birds flying a predictable path: gulls at a harbour, terns along a beach, swallows over a pond."
+      ],
+      "steps": [
+        "Spend 20 minutes on one species only.",
+        "Shoot 20 bursts. Note how many start with the bird already in the frame and in focus."
+      ],
+      "pass": "Pass: 10 of 20 bursts have at least one frame with a sharp eye and the whole bird in the frame."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Practise on large, slow birds (herons, pelicans, gulls) before swifts and swallows.",
+        "Try a red-dot sight on the hot shoe for finding birds at very long focal lengths.",
+        "Shoot the moment of take-off with pre-capture: it is often the most dramatic frame."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Bird photography how-to articles",
+      "by": "Audubon Photography (Audubon society)",
+      "note": "Settings and fieldcraft for flight shots"
+    },
+    {
+      "title": "Pro Capture and pre-capture modes",
+      "by": "OM System and Sony manuals",
+      "note": "How frames before the press are kept"
+    }
+  ]
+}

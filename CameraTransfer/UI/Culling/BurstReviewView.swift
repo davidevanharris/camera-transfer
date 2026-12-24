@@ -44,6 +44,9 @@ struct BurstReviewView: View {
     @AppStorage(SettingsKey.cullHeadLock) private var headLock = false
     @AppStorage(SettingsKey.cullShowPeaking) private var showPeaking = false
     @AppStorage(SettingsKey.cullShowWhy) private var showWhy = true
+    @AppStorage(SettingsKey.cullShowClipping) private var showClipping = false
+    /// The clipping warning for the photo on screen (`CullClippingWarningModel`), while it is on.
+    @State private var clipping = CullClippingWarningModel()
     @AppStorage(SettingsKey.cullExperimentalComposite) private var experimentalCompositeSwitch = false
     /// Settings › Advanced › Diagnostics: experimental features work only with it on.
     @AppStorage(DiagnosticsSetting.key) private var diagnostics = false
@@ -76,6 +79,8 @@ struct BurstReviewView: View {
     @State private var memoryGeneration = 0
     /// Long edge in pixels of the burst's full images, so a preview keeps the same zoom and position.
     @State private var fullLongEdge: CGFloat?
+    /// "All bursts reviewed" over the review: Next on the last burst found nowhere to go (CullBurstsEndView).
+    @State private var allReviewed = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -107,6 +112,9 @@ struct BurstReviewView: View {
         let headLock: Bool
         let peaking: Bool
         let showWhy: Bool
+        let clipping: Bool
+        let acceptTitle: String
+        let canAccept: Bool
     }
 
     private struct StackMenuKey: Equatable {
@@ -168,6 +176,15 @@ struct BurstReviewView: View {
                             stackBar(burst: burst, stack: stack)
                         }
                         inspectorBar(burst: burst, wide: wide)
+                        // What the camera recorded for this group (OM High Res, Live ND, focus stacking).
+                        if let line = model.item(burst.bestID)?.shot?.omCapture?.line {
+                            Text(line)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, Spacing.l)
+                                .padding(.bottom, Spacing.xs)
+                        }
                         if let notice = model.reviewNotice {
                             Text(notice)
                                 .font(.footnote)
@@ -176,6 +193,9 @@ struct BurstReviewView: View {
                                 .padding(.horizontal, Spacing.l)
                                 .padding(.bottom, Spacing.xs)
                         }
+                        TakeOffBannerSlot(model: model, frameIDs: burst.frameIDs,
+                                          onGoTo: { current = $0 }, onUndoMessage: { showToast($0) })
+                        BurstHeadStrip(model: model, burst: burst, current: current, refresh: images.count) { id in current = id }
                         filmstrip(burst: burst, thumbSize: CGFloat(CullFilmstripRule.thumbSize(width: Double(geometry.size.width),
                                                                                               height: Double(geometry.size.height))),
                                   width: geometry.size.width)
@@ -243,6 +263,9 @@ struct BurstReviewView: View {
                     keyFocus = true
                 }
                 .onChange(of: headLock) { _, value in sync.headLock = value }
+                .cullClippingWarning(clipping, enabled: showClipping, id: current,
+                                     image: current.flatMap { displayImage($0) },
+                                     analysis: current.flatMap { model.analyses[$0] })
                 .navigationTitle(title(burst))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { toolbar(burst: burst) }
@@ -285,18 +308,19 @@ struct BurstReviewView: View {
             model.rememberOpenFrame(id)
         }
         .cullWorkspace()
+        .cullBurstsEnd(model: model, isPresented: $allReviewed)
     }
 
     /// The bar's title is short (HIG): the time of the burst. What kind of group it is and how many
     /// frames it has are on the line under the photo.
     private func title(_ burst: CullBurstState) -> String {
         if let time = model.item(burst.id)?.captureDate.map({ $0.formatted(date: .omitted, time: .standard) }) { return time }
-        return burst.stack == nil ? "Burst" : "Focus stack"
+        return CaptureGroupWording.title(burst.stack) ?? "Burst"
     }
 
     /// "Similar shots · 81", "Focus stack · 15 frames".
     private func groupLabel(_ burst: CullBurstState) -> String {
-        if let stack = burst.stack { return "Focus stack · \(stack.count) frames" }
+        if let stack = burst.stack { return CaptureGroupWording.groupLabel(stack) }
         if let species = model.speciesLine(for: burst) {
             if let rare = model.rareSightingNote(for: burst) { return "\(burst.label) · \(species) · \(rare)" }
             return "\(burst.label) · \(species)"
@@ -367,7 +391,7 @@ struct BurstReviewView: View {
         let afterID = single ? frameAfterDecision(on: id, burst: burst) : nil
         return ZStack(alignment: .topLeading) {
             ZoomableImageView(image: image?.image,
-                              overlay: showPeaking ? peaks[id] : nil,
+                              overlay: showPeaking ? peaks[id] : (showClipping ? clipping.overlay(for: id) : nil),
                               scale: scale,
                               centre: ZoomMath.paneCentre(shared: zoom.centre, sharedAnchor: zoom.anchor, frameAnchor: anchor, headLock: headLock),
                               revision: zoom.revision,
@@ -422,6 +446,11 @@ struct BurstReviewView: View {
                                 showNearby: { nearby = $0 }) { editing = $0 }
                     .padding(Spacing.s)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: label == nil ? .topTrailing : .trailing)
+            }
+            if showClipping, clipping.showsBadge(for: id) {
+                CullClippingBadge()
+                    .padding(Spacing.s)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: label == nil ? .topLeading : .top)
             }
             // One photo: nothing else covers it (its facts are on the line below, Favorite is beside Keep).
             // Compare: each pane says which frame it is, and has its own Favorite and reason.
@@ -491,7 +520,7 @@ struct BurstReviewView: View {
         case .keep: parts.append("Kept")
         case .reject: parts.append("Rejected")
         case .undecided:
-            if let suggestion = burst.ranks[id]?.suggestion { parts.append("Suggested: \(suggestion.label)") }
+            if let rank = burst.ranks[id] { parts.append("Suggested: \(rank.suggestionLabel)") }
         }
         if model.isFavorite(id) { parts.append("Favorite") }
         if showWhy, let caption = model.caption(for: id) { parts.append(caption) }
@@ -563,8 +592,8 @@ struct BurstReviewView: View {
     /// Focus stacks: what was detected, the choice for this stack, and a one-tap override.
     private func stackBar(burst: CullBurstState, stack: FocusStackSet) -> some View {
         HStack(spacing: 10) {
-            Label(stack.evidence == .heuristic ? "Looks like a focus stack (\(stack.count) frames)" : "Focus stack (\(stack.count) frames)",
-                  systemImage: "square.stack.3d.down.right")
+            Label(CaptureGroupWording.barLabel(stack),
+                  systemImage: stack.isExposureBracket ? "plusminus.circle" : "square.stack.3d.down.right")
                 .foregroundStyle(.purple)
             Spacer()
             let chosen = model.stackOption(for: burst)
@@ -574,14 +603,14 @@ struct BurstReviewView: View {
                         model.setStackOption(option, for: burst)
                     } label: {
                         if chosen == option {
-                            Label(option.label, systemImage: "checkmark")
+                            Label(option.menuLabel(for: stack), systemImage: "checkmark")
                         } else {
-                            Text(option.label)
+                            Text(option.menuLabel(for: stack))
                         }
                     }
                 }
             } label: {
-                Text(chosen.label)
+                Text(chosen.menuLabel(for: stack))
             }
             .equatable()
             Button("Treat as normal burst") { model.setStack(false, for: burst) }
@@ -656,7 +685,7 @@ struct BurstReviewView: View {
     /// "Keep candidate", or "Kept by you (suggested: near duplicate)".
     private func markText(mark: CullFrameMark, rank: FrameRank?) -> String {
         guard let rank else { return mark.isUserDecision ? mark.label : "" }
-        return mark.isUserDecision ? "\(mark.label) (suggested: \(rank.suggestion.label.lowercased()))" : rank.suggestion.label
+        return mark.isUserDecision ? "\(mark.label) (suggested: \(rank.suggestionLabel.lowercased()))" : rank.suggestionLabel
     }
 
     /// "Frame 12 of 81 · Sharpness #45 (64% of the sharpest) · RAW (ORF) + JPEG · Similar shots · 81".
@@ -752,6 +781,7 @@ struct BurstReviewView: View {
                 toolButton(compareMode ? "Single Photo" : "Compare", symbol: "rectangle.split.2x1",
                            isOn: compareMode, isDisabled: burst.count < 2 && !compareMode) { toggleCompare(burst: burst) }
                 toolButton("Focus Peaking", symbol: "scope", isOn: showPeaking) { showPeaking.toggle() }
+                toolButton(CullClippingWarningModel.title, symbol: CullClippingWarningModel.symbol, isOn: showClipping) { showClipping.toggle() }
                 toolButton("Details", symbol: "info.circle", isOn: false) { showDetails = true }
             }
             .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
@@ -790,7 +820,8 @@ struct BurstReviewView: View {
                           onScrollSelect: { id in
                               guard id != current else { return }
                               current = id
-                              scrubber.ticked()
+                              scrubber.ticked(at: frames.firstIndex(of: id) ?? 0, frames: frames,
+                                              marks: BurstScrubMarks(model: model, burst: burst))
                           },
                           onScrollingChanged: { moving in
                               if moving { stopPlayback(returning: false) }
@@ -807,7 +838,7 @@ struct BurstReviewView: View {
     /// VoiceOver's value for the strip: "Frame 3 of 12", then what the frame's own label says.
     private func frameStripValue(_ id: CullContentID, frames: [CullContentID], burst: CullBurstState) -> String {
         let rank = burst.ranks[id]
-        let label = CullDecision.frameLabel(decision: model.decision(id), favorite: model.isFavorite(id), suggestion: rank?.suggestion.label,
+        let label = CullDecision.frameLabel(decision: model.decision(id), favorite: model.isFavorite(id), suggestion: rank?.suggestionLabel,
                                             eye: rank?.eye?.label, name: model.item(id)?.name,
                                             format: model.item(id)?.format.accessibilityLabel)
         guard let index = frames.firstIndex(of: id) else { return label }
@@ -816,6 +847,7 @@ struct BurstReviewView: View {
 
     private func stripCell(id: CullContentID, burst: CullBurstState, size: CGFloat, cell: PhotoStripCell) -> some View {
         filmstripCell(id: id, burst: burst, size: size, cell: cell)
+            .burstScrubRing(scrubber.ring, id: id)
             .onTapGesture { current = id }
             .cullQuickLook(model: model, id: id) {
                 Button("Compare with current") {
@@ -917,6 +949,7 @@ struct BurstReviewView: View {
                 // One floating group for the four decisions (glass on iOS 26 and later).
                 .padding(6)
                 .dsFloatingBar(cornerRadius: 40)
+            KeepBestButtons(model: model, burst: burst, showsKeyHints: showsKeyHints) { keepBestDone($0) }
             KeepOnlyKeptButton(counts: model.keepOnlyKeptCounts(burst)) {
                 let counts = model.keepOnlyKeptCounts(burst)
                 model.keepOnlyKept(burst)
@@ -931,14 +964,6 @@ struct BurstReviewView: View {
                           symbol: "circle.dashed", isDisabled: current.map { model.decision($0) == .undecided } ?? true,
                           accessibilityLabel: "Clear the mark on this photo") {
                     if let current { decide(.undecided, id: current, burst: burst, advance: false) }
-                },
-                RowAction(id: "accept", title: model.acceptSuggestionsTitle(burst),
-                          symbol: "wand.and.stars", isDisabled: !burst.isReady || !model.hasSuggestionsToAccept(burst),
-                          isEmphasized: true,
-                          accessibilityLabel: "Accept suggestions for this burst") {
-                    bulk("Suggestions accepted for this burst", burst: burst) { model.acceptSuggestions(burst) }
-                    CullHaptics.burstDone()
-                    goToNextBurst()
                 },
                 RowAction(id: "rejectBurst", title: "Reject Burst", symbol: "xmark.square", isDestructive: true,
                           isDisabled: burst.count < 2 || model.isFullyRejected(burst),
@@ -988,6 +1013,18 @@ struct BurstReviewView: View {
             }
             StableMenu(key: optionsMenuKey(burst)) {
                 Section("Burst") {
+                    // Accept Suggestions (moved here from under the photo: Keep Best is the quick way through).
+                    Button {
+                        if let burst = self.burst {
+                            bulk("Suggestions accepted for this burst", burst: burst) { model.acceptSuggestions(burst) }
+                            CullHaptics.burstDone()
+                            goToNextBurst()
+                        }
+                    } label: {
+                        Label(model.acceptSuggestionsTitle(burst), systemImage: "wand.and.stars")
+                    }
+                    .disabled(!burst.isReady || !model.hasSuggestionsToAccept(burst))
+                    .accessibilityLabel("Accept suggestions for this burst")
                     Button {
                         // The burst as it is now (the menu keeps the one it was built with).
                         if let burst = self.burst {
@@ -1132,7 +1169,10 @@ struct BurstReviewView: View {
                        canUseAlbums: CullPhotosAccess.canUseAlbums,
                        headLock: headLock,
                        peaking: showPeaking,
-                       showWhy: showWhy)
+                       showWhy: showWhy,
+                       clipping: showClipping,
+                       acceptTitle: model.acceptSuggestionsTitle(burst),
+                       canAccept: burst.isReady && model.hasSuggestionsToAccept(burst))
     }
 
     /// Hardware keyboard (iPad), mapped by `CullKeyMap`. Letter keys, Space, Return and ⌘ combinations
@@ -1146,6 +1186,7 @@ struct BurstReviewView: View {
             (.space, [], .space, []), (.return, [], .returnKey, []),
             ("c", [], .character("c"), []), ("f", [], .character("f"), []), ("h", [], .character("h"), []),
             (".", [], .character("."), []),
+            ("1", [], .character("1"), []), ("2", [], .character("2"), []),
             ("z", .command, .character("z"), .command), ("z", [.command, .shift], .character("z"), [.command, .shift]),
             (.leftArrow, .command, .left, .command), (.rightArrow, .command, .right, .command)
         ]
@@ -1218,8 +1259,17 @@ struct BurstReviewView: View {
                 model.toggleFavorite(current)
                 CullHeartFeedback.tapped(on: on)
             }
+        case .keepBest1, .keepBest2:
+            if let message = model.keepBest(self.burst ?? burst, count: action == .keepBest1 ? 1 : 2) { keepBestDone(message) }
         }
         keyFocus = true
+    }
+
+    /// After Keep Best 1 or 2 changed the burst: its Undo message, the burst-done haptic, the next burst.
+    private func keepBestDone(_ message: String) {
+        showToast(message)
+        CullHaptics.burstDone()
+        goToNextBurst()
     }
 
     // MARK: Behaviour
@@ -1415,7 +1465,7 @@ struct BurstReviewView: View {
     private func scrubTo(_ index: Int, frames: [CullContentID]) {
         guard frames.indices.contains(index), frames[index] != current else { return }
         current = frames[index]
-        scrubber.ticked()
+        scrubber.ticked(at: index, frames: frames, marks: BurstScrubMarks(model: model, burst: burst))
     }
 
     /// A sideways drag on the photo: the frame under the drag's distance, shown at once.
@@ -1559,9 +1609,11 @@ struct BurstReviewView: View {
     private func goToNextBurst() {
         swipeRequest = nil
         model.finishBurstIfStarted(burstID)
-        if let next = model.nextBurstNeedingReview(after: burstID) ?? model.adjacentBurst(to: burstID, offset: 1) {
+        let nextBurst = model.nextBurstNeedingReview(after: burstID) ?? model.adjacentBurst(to: burstID, offset: 1)
+        if let next = nextBurst {
             model.selectedBurstID = next
         }
+        allReviewed = CullBurstsEnd.shows(nextBurst: nextBurst)
     }
 
     // MARK: Loading

@@ -84,6 +84,7 @@ final class ImportNotifier: ImportNotifying {
         note.sound = .default
         // Time Sensitive needs its capability; without it iOS delivers the notification as Active.
         note.interruptionLevel = urgent ? .timeSensitive : .active
+        ImportReviewNotificationCenter.attach(to: note, sessionID: id)
         let request = UNNotificationRequest(identifier: "import-" + id, content: note, trigger: nil)
         UNUserNotificationCenter.current().add(request) { error in
             if let error { ImportLog.shared.append("Notification not sent: \(error.localizedDescription)") }

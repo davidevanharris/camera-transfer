@@ -283,7 +283,8 @@ final class InteractionTests: XCTestCase {
         return app.buttons[title].firstMatch
     }
 
-    private var onDeviceTitle: String { "On \(isPad ? "iPad" : "iPhone")" }
+    /// The third tab's name: "In This App" on iPhone and iPad (ShellOptions.onDeviceTabTitle).
+    private var onDeviceTitle: String { "In This App" }
 
     /// A line in the job log with what is on screen right now (what a failing date test needs: did the sheet open,
     /// open late, or open and close by itself).
@@ -678,21 +679,41 @@ final class InteractionTests: XCTestCase {
 
     private func runG2(_ tick: Tick) {
         launchCullReview(tick)
-        let accept = app.buttons["Accept suggestions for this burst"].firstMatch
-        appears(accept, timeout: 20, "Accept suggestions for this burst")
+        // Accept Suggestions lives in the burst options menu (Keep Best 1 / 2 are under the photo). The menu item
+        // reads "Accept: Keep 3, Reject 9" once the burst is analysed ("Analyzing…" before), so it is found by
+        // its title; the VoiceOver label is matched too in case the system uses it for menu items.
+        let menu = app.buttons["Burst and view options"].firstMatch
+        let accept = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Accept")).firstMatch
+        var ready = false
         // Does the analysis move at all? One line per 5 s with the progress words on screen.
-        for round in 1...4 {
+        for round in 1...8 {
+            tap(menu, "the burst options menu")
+            _ = accept.waitForExistence(timeout: 3)
+            ready = accept.exists && accept.isEnabled
             let words = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "left of", "Analyz")).firstMatch
-            print("PROGRESS|cull-review|round \(round)|\(words.exists ? words.label : "(no progress text)")|accept enabled: \(accept.exists && accept.isEnabled)")
-            if accept.exists && accept.isEnabled { break }
+            print("PROGRESS|cull-review|round \(round)|\(words.exists ? words.label : "(no progress text)")|accept enabled: \(ready)")
+            if ready { break }
+            dismissPopup { !accept.exists }
             let pause = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in false }, object: nil)
             _ = XCTWaiter().wait(for: [pause], timeout: 5)
         }
-        waitUntil(timeout: 20, "Accept suggestions is enabled (analysis finished and suggestions to accept)") { accept.exists && accept.isEnabled }
+        XCTAssertTrue(ready, "Accept Suggestions is enabled in the burst options menu (analysis finished and suggestions to accept)")
+        guard ready else { return }
         let start = Date()
-        tap(accept, atCenter: true, "Accept suggestions for this burst")
+        tap(accept, atCenter: true, "Accept Suggestions in the burst options menu")
         waitUntil(timeout: 5, "the burst is decided within 5 s of tapping Accept (an Undo turns on)") { self.enabledUndo() != nil }
         print("INTERACTION|\(device)|accept-suggestions answered in \(String(format: "%.1f", Date().timeIntervalSince(start))) s")
+    }
+
+    /// Keep Best 1 sits under the photo in Burst Review: once the burst is analysed it decides the whole burst
+    /// in one tap, and Undo takes it back.
+    func testG3_CullReview_KeepBestOneDecidesTheBurst() {
+        launchCullReview(.hz(4))
+        let keepBest = app.buttons["cull.keepBest1"].firstMatch
+        appears(keepBest, timeout: 20, "Keep Best 1 under the photo")
+        waitUntil(timeout: 40, "Keep Best 1 is enabled (the burst is analysed)") { keepBest.exists && keepBest.isEnabled }
+        tap(keepBest, atCenter: true, "Keep Best 1")
+        waitUntil(timeout: 5, "the burst is decided within 5 s of tapping Keep Best 1 (an Undo turns on)") { self.enabledUndo() != nil }
     }
 
     // MARK: H. Activity pill
@@ -744,8 +765,9 @@ final class InteractionTests: XCTestCase {
         let importTab = tabButton("Import")
         let cullTab = tabButton("Cull")
         let deviceTab = tabButton(onDeviceTitle)
+        let learnTab = tabButton("Learn")
         for round in 1...5 {
-            for (title, tab) in [("Cull", cullTab), (onDeviceTitle, deviceTab), ("Import", importTab)] {
+            for (title, tab) in [("Cull", cullTab), (onDeviceTitle, deviceTab), ("Learn", learnTab), ("Import", importTab)] {
                 tab.tap()
                 waitUntil(timeout: 2, "round \(round): the app answers within 2 s: tab \(title) is selected") { tab.isSelected }
                 if title == "Import" {
@@ -759,6 +781,37 @@ final class InteractionTests: XCTestCase {
         }
     }
 
+    // MARK: L. Learn tab
+
+    /// The fourth tab opens the Learn home screen (large title, Camera Guides, Practice), with no Back button,
+    /// and the guides open from it and come back.
+    func testL1_LearnTab_OpensTheHomeScreen() {
+        launch("cameras", tick: .off, extra: ["-SampleLearnTab", "full"])
+        let learnTab = tabButton("Learn")
+        appears(learnTab, timeout: 20, "the Learn tab in the tab bar")
+        learnTab.tap()
+        waitUntil(timeout: 6, "the Learn tab is selected") { learnTab.isSelected }
+        appears(app.navigationBars["Learn"], timeout: 10, "the Learn home screen's title")
+        let guides = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Camera Guides")).firstMatch
+        appears(guides, timeout: 6, "the Camera Guides row")
+        XCTAssertFalse(app.navigationBars["Learn"].buttons["Back"].exists, "a tab root has no Back button")
+        // Away and back: the screen is still there.
+        tabButton("Import").tap()
+        learnTab.tap()
+        appears(app.navigationBars["Learn"], timeout: 6, "Learn again after switching tabs")
+    }
+
+    /// First time: no photos read and no manual added. The start card offers the read; nothing starts by itself.
+    func testL2_LearnTab_FirstTimeEmptyStates() {
+        launch("cameras", tick: .off, extra: ["-SampleLearnTab", "empty"])
+        appears(app.navigationBars["Learn"], timeout: 20, "Learn opens on its tab")
+        appears(app.buttons["Read Photo Details"], timeout: 6, "the start card's button")
+        appears(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "No manuals yet")).firstMatch, timeout: 6,
+                "the Camera Manuals row says there are no manuals yet")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Reading photo details")).firstMatch.exists,
+                       "no read starts by itself")
+    }
+
     // MARK: J. Settings
 
     func testJ1_Settings_AppearanceKeepsItsValue() {
@@ -769,8 +822,8 @@ final class InteractionTests: XCTestCase {
             tap(control.buttons[title], "\(title) in Appearance")
             waitUntil("\(title) is selected") { control.buttons[title].isSelected }
             // Leave the page and come back.
-            tap(app.buttons["Cull Options"].firstMatch, "Cull Options")
-            appears(app.navigationBars["Cull Options"], timeout: 8, "the Cull Options page")
+            tap(app.buttons["Cull Settings"].firstMatch, "Cull Settings")
+            appears(app.navigationBars["Cull Settings"], timeout: 8, "the Cull Settings page")
             tap(app.navigationBars.buttons["Settings"].firstMatch, "the back button")
             appears(app.segmentedControls.firstMatch, timeout: 8, "the first Settings page again")
             waitUntil("\(title) is still selected after leaving and coming back") {
@@ -782,9 +835,9 @@ final class InteractionTests: XCTestCase {
     func testJ2_Settings_CullOptionToggleKeepsItsValue() {
         launch("settings-culling", tick: .off)
         let toggle = app.switches.firstMatch
-        appears(toggle, timeout: 30, "the first switch on Cull Options")
+        appears(toggle, timeout: 30, "the first switch on Cull Settings")
         let before = valueText(of: toggle)
-        XCTAssertTrue(toggle.isEnabled, "the first Cull Options switch is enabled")
+        XCTAssertTrue(toggle.isEnabled, "the first Cull Settings switch is enabled")
         // A SwiftUI Toggle: first tap the switch element, then (if nothing changed) its trailing edge, where the control is.
         toggle.tap()
         let flipped = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in self.valueText(of: toggle) != before }, object: nil)
@@ -795,7 +848,7 @@ final class InteractionTests: XCTestCase {
         waitUntil("the switch changes (\"\(before)\" -> \"\(valueText(of: toggle))\")") { self.valueText(of: toggle) != before }
         let changed = valueText(of: toggle)
         tap(app.navigationBars.buttons.firstMatch, "the back button")
-        tap(app.buttons["Cull Options"].firstMatch, "Cull Options again")
+        tap(app.buttons["Cull Settings"].firstMatch, "Cull Settings again")
         let again = app.switches.firstMatch
         appears(again, timeout: 8, "the switch after coming back")
         XCTAssertEqual(valueText(of: again), changed, "the switch kept its value after leaving and coming back")

@@ -132,7 +132,9 @@ final class LibraryIndexStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         if let cache { return cache }
-        let loaded = (try? Data(contentsOf: recordsURL, options: .mappedIfSafe)).flatMap { try? JSONDecoder().decode([LibraryAssetRecord].self, from: $0) } ?? []
+        // Read a batch at a time (`LibraryIndexFile`): decoding the whole file at once held a tree of every
+        // value of every record beside the records.
+        let loaded = LibraryIndexFile.read(from: recordsURL) ?? []
         cache = loaded
         return loaded
     }
@@ -146,13 +148,15 @@ final class LibraryIndexStore: @unchecked Sendable {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    private func save(_ records: [LibraryAssetRecord], token: PHPersistentChangeToken?) {
+    func save(_ records: [LibraryAssetRecord], token: PHPersistentChangeToken?) {
         lock.lock()
         defer { lock.unlock() }
         cache = records
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try JSONEncoder().encode(records).write(to: recordsURL, options: .atomic)
+            // Written a batch at a time (`LibraryIndexFile`), the same bytes as encoding it whole: encoding a
+            // library of hundreds of thousands of items at once failed to allocate (crash report, LibraryIndex).
+            try LibraryIndexFile.write(records, to: recordsURL)
             if let token,
                let data = try? NSKeyedArchiver.archivedData(withRootObject: token, requiringSecureCoding: true) {
                 try data.write(to: tokenURL, options: .atomic)

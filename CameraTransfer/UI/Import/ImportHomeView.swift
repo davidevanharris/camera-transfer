@@ -12,7 +12,6 @@ struct ImportHomeView: View {
     @State private var waitingForPickedSource = false
     @State private var showCameraDetails = false
     @State private var browseAfterHelp = false
-    @State private var showLog = false
     @State private var report: ImportHistoryEntry?
     @State private var camerasOpen = false
     /// "Wi-Fi Cameras" was opened (or left closed) by the rule once; after that it is the person's.
@@ -45,11 +44,13 @@ struct ImportHomeView: View {
                         Text(ImportFirstRunWording.findFooter)
                     }
                 }
+                TodayCardSection(app: app)
                 // Spec 2.1: In Progress, Connected, Recent Imports, always in this order.
                 inProgressSection
                 connectedSection
                 recentSection
             }
+            .modifier(TodayCardRefresh(app: app))
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 // One primary action on screen: beside an open card or camera (iPad), that screen's own
                 // button is the primary, so the root button steps aside.
@@ -83,14 +84,12 @@ struct ImportHomeView: View {
                                             ideal: typeSize.isAccessibilitySize ? 440 : 360,
                                             max: typeSize.isAccessibilitySize ? 520 : 420)
             .toolbar {
-                // The shell's root More menu (Settings, History, What's New, Help); the Import tab's
-                // own action first. On iPhone the collapsed split carries sidebar items onto a pushed
+                // The shell's root More menu (Settings, History, What's New, Help; the Import
+                // Log is in Settings). On iPhone the collapsed split carries sidebar items onto a pushed
                 // camera or card page, which has its own More: only the tab root shows this one.
                 if !(sizeClass == .compact && app.importRoute != nil) {
                     ToolbarItem(placement: .topBarTrailing) {
-                        RootMoreMenu(app: app) {
-                            Button { showLog = true } label: { Label("Import Log", systemImage: "doc.text") }
-                        }
+                        RootMoreMenu(app: app)
                     }
                 }
             }
@@ -138,17 +137,6 @@ struct ImportHomeView: View {
                                  importer.selectionVersion += 1
                              },
                              onStarted: { app.importRoute = .source(target.id) })
-        }
-        .sheet(isPresented: $showLog) {
-            NavigationStack {
-                ScrollView {
-                    DebugLogView(lines: ImportLog.shared.lines(), title: "Import Log", onClear: { ImportLog.shared.clear() })
-                        .padding()
-                }
-                .navigationTitle("Import Log")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton { showLog = false } } }
-            }
         }
         .sheet(item: $report) { entry in
             NavigationStack {
@@ -512,7 +500,8 @@ struct ImportHomeView: View {
         case .source(let id)?:
             NavigationStack {
                 if importer.sources.contains(where: { $0.id == id }) || importer.currentSourceID == id {
-                    ImportTabView(model: importer, openCull: { app.selectedTab = .cull }, leave: { app.importRoute = nil })
+                    ImportTabView(model: importer, openCull: { app.selectedTab = .cull }, leave: { app.importRoute = nil },
+                                  openLearn: { app.selectedTab = .learn })
                 } else {
                     EmptyStateView(symbol: "sdcard",
                                    title: "Not connected any more",

@@ -17,6 +17,8 @@ final class WildlifeLogModel {
     /// Screenshot mode only: entries to show instead of a real reading of Photos, and whether species are on there.
     @ObservationIgnored var sampleBursts: [WildlifeBurst]?
     var sampleSpeciesOn: Bool?
+    /// The life list (named species, firsts); see WildlifeLifeListView.swift.
+    var lifeList = WildlifeLifeListModel.forLog()
 
     init(store: WildlifeLogStore = .shared, now: Date = Date()) {
         self.store = store
@@ -152,10 +154,12 @@ final class WildlifeLogModel {
         let previous = notes[entry.id]
         notes[entry.id] = note
         store.set(note, for: entry.id)
+        lifeList.update(entry, note: note)
         if note?.notAnimal == true {
             UndoCenter.shared.post("Marked as not an animal") { [weak self] in
                 self?.notes[entry.id] = previous
                 self?.store.set(previous, for: entry.id)
+                self?.lifeList.update(entry, note: previous)
             }
         }
     }
@@ -203,6 +207,10 @@ final class WildlifeLogModel {
             burst("s7", 340, .bird, frames: 15, kept: 0, gull)
         ]
         if on { model.notes = ["s4": WildlifeNote(kind: .mammal, species: "Mantled howler (Alouatta palliata)")] }
+        if on {
+            model.lifeList = .sample()
+            model.lifeList.reconcile(model.entries, notes: model.notes)
+        }
         return model
     }
 
@@ -223,6 +231,7 @@ struct WildlifeLogView: View {
     @State private var model: WildlifeLogModel
     @State private var open: WildlifeEntry?
     @State private var share: [ShareItem]?
+    @State private var exportingSightings = false
     @State private var level = CullPhotosAccess.level
     @State private var dates = SheetGate()
     @State private var customStart = Calendar.current.startOfDay(for: Date())
@@ -326,6 +335,7 @@ struct WildlifeLogView: View {
                     if !entries.isEmpty {
                         summarySection(entries)
                     }
+                    WildlifeLifeListSection(lifeList: model.lifeList, entries: entries, notes: model.notes, range: model.range)
                     if model.peopleTotal > 0 {
                         Section {
                             StatusLabel(kind: .running, text: HumanRefresh.progressLine(photos: model.peopleTotal),
@@ -357,6 +367,7 @@ struct WildlifeLogView: View {
             }
             .onChange(of: model.session.isRunning) { _, running in
                 if !running { model.refreshPeople() }
+                if !running { model.lifeList.reconcile(model.entries, notes: model.notes) }
             }
             .onChange(of: model.waitingForOtherWork) { _, waiting in
                 // Cull's analysis or an import ended: identify what waited for it.
@@ -378,6 +389,10 @@ struct WildlifeLogView: View {
                             Label("Share Log as Text\u{2026}", systemImage: "text.quote")
                         }
                         .disabled(shown.isEmpty)
+                        Button { presentAfterMenu { exportingSightings = true } } label: {
+                            Label("Export Sightings\u{2026}", systemImage: "tablecells")
+                        }
+                        .disabled(shown.isEmpty)
                     } label: { Image(systemName: "ellipsis.circle").frame(width: HitTarget.minimum, height: HitTarget.minimum) }
                         .equatable()
                         .accessibilityLabel("More")
@@ -391,6 +406,7 @@ struct WildlifeLogView: View {
             .sheet(isPresented: Binding(get: { share != nil }, set: { if !$0 { share = nil } })) {
                 if let share { ShareFlowView(items: share) }
             }
+            .sheet(isPresented: $exportingSightings) { SightingsExportView(model: model, entries: shown) }
         }
     }
 
@@ -497,6 +513,7 @@ struct WildlifeLogView: View {
                 if let species = WildlifeLog.speciesLine(entry, note: model.notes[entry.id]) {
                     Text(species).font(.subheadline).accessibilityIdentifier("wildlife.species")
                 }
+                if let badge = model.lifeList.badge(entry) { WildlifeFirstSightingBadge(text: badge) }
                 Text("\(entry.date.formatted(date: .omitted, time: .shortened)) \u{00B7} \(entry.counts)")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
@@ -555,6 +572,7 @@ struct WildlifeEntryView: View {
                 if model.speciesState == .on {
                     speciesSection
                 }
+                WildlifeCountSection(model: model, entry: entry)
                 Section("Notes") {
                     TextField("Notes", text: $notes, axis: .vertical)
                         .lineLimit(2...6)

@@ -126,7 +126,8 @@ enum StoryExporter {
         session.videoComposition = edit.videoComposition
         session.audioMix = edit.audioMix
         session.shouldOptimizeForNetworkUse = false
-        if let date { session.metadata = dateMetadata(date) }
+        let items = CreatorCreditMetadata.videoMetadata(existing: date.map(dateMetadata) ?? [], credit: .current)
+        if !items.isEmpty { session.metadata = items }
         let poll = Task {
             while !Task.isCancelled {
                 progress(Double(session.progress))

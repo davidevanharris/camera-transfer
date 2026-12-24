@@ -134,7 +134,7 @@ enum EditorReversed {
         guard duration.seconds <= maximumSeconds else { throw EditorDerivedError.tooLong(maximumSeconds) }
         guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw EditorMediaError.noVideo }
         let (size, transform, fps) = try await track.load(.naturalSize, .preferredTransform, .nominalFrameRate)
-        let frameRate = Double(fps > 0 ? fps : 30)
+        let frameRate = VideoFrameRate.usable(fps)
         let temporary = folder.appendingPathComponent("making-\(UUID().uuidString).mov")
         let writer = try AVAssetWriter(outputURL: temporary, fileType: .mov)
         let largest = max(size.width, size.height)

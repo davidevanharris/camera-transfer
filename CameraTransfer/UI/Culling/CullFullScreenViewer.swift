@@ -885,6 +885,8 @@ struct CullFullScreenViewer: View {
                 focusPanel(id)
             } else if !panes.isComparing {
                 infoLine(id)
+                PhotoCoachCullButton(session: model, id: id, burstLength: frames.isEmpty ? nil : frames.count)   // Learn: Photo Coach
+                    .padding(.horizontal, 12).frame(maxWidth: .infinity, alignment: .leading)
                 filmstrip
             }
             // Compare 2 keeps the panel short so pane B stays visible on a small iPhone: the frames
@@ -997,7 +999,8 @@ struct CullFullScreenViewer: View {
                           onScrollSelect: { id in
                               guard id != panes.activeID else { return }
                               panes.show(id)
-                              scrubber.ticked()
+                              scrubber.ticked(at: frames.firstIndex(of: id) ?? 0, frames: frames,
+                                              marks: BurstScrubMarks(model: model, burst: model.burst(burstID)))
                           },
                           onScrollingChanged: { moving in
                               if moving { stopPlayback(returning: false) }
@@ -1028,6 +1031,7 @@ struct CullFullScreenViewer: View {
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
                 .opacity(decision == .reject ? 0.55 : 1)
+                .burstScrubRing(scrubber.ring, id: id, cornerRadius: 3)
         }
         .buttonStyle(.plain)
         .cullQuickLook(model: model, id: id)
@@ -1095,7 +1099,7 @@ struct CullFullScreenViewer: View {
     private func scrubTo(_ index: Int) {
         guard frames.indices.contains(index), frames[index] != panes.activeID else { return }
         panes.show(frames[index])
-        scrubber.ticked()
+        scrubber.ticked(at: index, frames: frames, marks: BurstScrubMarks(model: model, burst: model.burst(burstID)))
     }
 
     private func scrubDrag(_ event: ZoomScrub) {

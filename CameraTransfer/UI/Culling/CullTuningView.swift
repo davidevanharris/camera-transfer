@@ -2,8 +2,12 @@ import SwiftUI
 
 /// Strictness, keepers per burst and burst-gap sensitivity. Changing them re-ranks and regroups from the
 /// cached analysis; no file is read again.
+/// The one Cull settings page: Cull's "Cull Settings…" sheet (with a session) and Settings › Cull Settings
+/// (no session) both show it. Tuning first, then iCloud, ratings, the cache and overnight analysis.
 struct CullTuningView: View {
-    let model: CullSessionModel
+    /// The open session to re-rank when tuning changes; nil from Settings (the next session reads the settings).
+    let model: CullSessionModel?
+    var presentation: CullSettingsPresentation = .sheet
 
     @Environment(\.dismiss) private var dismiss
     @AppStorage(SettingsKey.cullStrictness) private var strictness = 0.5
@@ -26,7 +30,7 @@ struct CullTuningView: View {
     private let subjectQualityModelBundled = SubjectQualitySetting.isShown()
 
     var body: some View {
-        NavigationStack {
+        CullSettingsNavigation(presentation: presentation) {
             Form {
                 Section {
                     Slider(value: $strictness, in: 0...1) {
@@ -100,13 +104,11 @@ struct CullTuningView: View {
                     Text("Off: stepping through frames keeps the same zoom and the same part of the image. On: each frame is re-centred on its detected eye or head; frames where that is uncertain keep the same position. An open eye only breaks ties between similar frames; an uncertain eye never changes the ranking.")
                 }
                 Section {
-                    Toggle("Treat wing / limb motion blur as intentional", isOn: $wingBlurIntentional)
-                        .disabled(strictSharpness)
-                    Toggle("Strict sharpness (everything frozen)", isOn: $strictSharpness)
+                    MotionBlurPicker(strictSharpness: $strictSharpness, wingBlurIntentional: $wingBlurIntentional)
                 } header: {
                     Text("Motion blur")
                 } footer: {
-                    Text("Frames are judged on the head and eye when the app finds one (a face, a cat or dog head, or a clear dark eye spot on a bird). Motion blur in wings, tail, limbs or a streaked background (panning), or from a long exposure, is not counted against a frame whose head is sharp. Strict sharpness judges the whole subject and counts every motion blur, as before. You can also mark a single frame's blur as intentional from its menu.")
+                    Text("Frames are judged on the head and eye when the app finds one (a face, a cat or dog head, or a clear dark eye spot on a bird). Motion blur in wings, tail, limbs or a streaked background (panning), or from a long exposure, is not counted against a frame whose head is sharp. Count all blur judges the whole subject and counts every motion blur, as before. You can also mark a single frame's blur as intentional from its menu.")
                 }
                 Section {
                     CullMarkLegend()
@@ -161,14 +163,16 @@ struct CullTuningView: View {
                 } footer: {
                     Text("How many to list, the share of people photos, how hard look-alikes are held back, how many videos, the few named weights that rank the day's best photos and videos, and the on-device assessment models.")
                 }
-                Section {
-                    NavigationLink {
-                        TasteView(model: model)
-                    } label: {
-                        Label("Your taste", systemImage: "person.crop.circle.badge.checkmark")
+                if let model {
+                    Section {
+                        NavigationLink {
+                            TasteView(model: model)
+                        } label: {
+                            Label("Your taste", systemImage: "person.crop.circle.badge.checkmark")
+                        }
+                    } footer: {
+                        Text("What the app has learned from your own choices, on this device: switch it off, see the app's own ranking, reset, or move it to another device with Export and Import.")
                     }
-                } footer: {
-                    Text("What the app has learned from your own choices, on this device: switch it off, see the app's own ranking, reset, or move it to another device with Export and Import.")
                 }
                 Section {
                     NavigationLink {
@@ -179,7 +183,7 @@ struct CullTuningView: View {
                 } footer: {
                     Text("Name the animal or plant in a burst, on this device. Off until you turn it on.")
                 }
-                if diagnostics {
+                if diagnostics, let model {
                     Section {
                         NavigationLink {
                             AssessmentLabView(model: model)
@@ -207,24 +211,26 @@ struct CullTuningView: View {
                         strictSharpness = false
                     }
                 }
+                CullSettingsSection()
+                NightAnalysisSettingsSection()
             }
-            .navigationTitle("Cull Options")
+            .navigationTitle(presentation.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    CloseButton { dismiss() }
+                    if presentation == .sheet { CloseButton { dismiss() } }
                 }
             }
-            .onChange(of: strictness) { _, _ in model.applyTuning() }
-            .onChange(of: keepers) { _, _ in model.applyTuning() }
-            .onChange(of: gapSensitivity) { _, _ in model.applyTuning() }
-            .onChange(of: noSubjectPenalty) { _, _ in model.applyTuning() }
-            .onChange(of: showSingles) { _, _ in model.applyTuning() }
-            .onChange(of: stackOption) { _, _ in model.applyTuning() }
-            .onChange(of: similarWindow) { _, _ in model.applyTuning() }
-            .onChange(of: wingBlurIntentional) { _, _ in model.applyTuning() }
-            .onChange(of: strictSharpness) { _, _ in model.applyTuning() }
-            .onChange(of: similarThreshold) { _, _ in model.applyTuning() }
+            .onChange(of: strictness) { _, _ in CullTuningChange.apply(to: model) }
+            .onChange(of: keepers) { _, _ in CullTuningChange.apply(to: model) }
+            .onChange(of: gapSensitivity) { _, _ in CullTuningChange.apply(to: model) }
+            .onChange(of: noSubjectPenalty) { _, _ in CullTuningChange.apply(to: model) }
+            .onChange(of: showSingles) { _, _ in CullTuningChange.apply(to: model) }
+            .onChange(of: stackOption) { _, _ in CullTuningChange.apply(to: model) }
+            .onChange(of: similarWindow) { _, _ in CullTuningChange.apply(to: model) }
+            .onChange(of: wingBlurIntentional) { _, _ in CullTuningChange.apply(to: model) }
+            .onChange(of: strictSharpness) { _, _ in CullTuningChange.apply(to: model) }
+            .onChange(of: similarThreshold) { _, _ in CullTuningChange.apply(to: model) }
         }
     }
 

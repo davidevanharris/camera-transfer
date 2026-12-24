@@ -154,19 +154,18 @@ struct ImportTrailingText: View {
     }
 }
 
+/// The Dynamic Island's compact trailing side.
 struct ImportCompactTrailing: View {
     let context: ActivityViewContext<ImportActivityAttributes>
 
     var body: some View {
         let state = context.state
-        if state.state == .running && !context.isStale, let percent = state.percentText {
+        // The leading side already shows the state's symbol (pause, tick…), so this side never repeats
+        // it: it shows how far the work got, or nothing.
+        if !state.state.isFinal, let percent = state.percentText {
             Text(percent)
                 .monospacedDigit()
                 .foregroundStyle(ImportStyle.tint(context))
-        } else if let symbol = state.state.symbolName {
-            Image(systemName: symbol).foregroundStyle(ImportStyle.tint(context))
-        } else {
-            Image(systemName: "pause.circle.fill").foregroundStyle(ImportStyle.tint(context))
         }
     }
 }
@@ -198,28 +197,49 @@ struct ImportProgressBar: View {
 }
 
 /// "120 of 800 · About 14 min left" and, when an estimate exists, a countdown.
+///
+/// The detail and the count share one line when both fit. When they do not ("Open the app to continue"
+/// beside "1,269 of 1,918", or any line at a large text size) the detail gets its own line, up to two,
+/// and the count goes under it, so nothing is cut off.
 struct ImportDetailLine: View {
     let context: ActivityViewContext<ImportActivityAttributes>
 
     var body: some View {
         let now = Date()
-        HStack(spacing: 6) {
-            Text(ImportStyle.detail(context))
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                detail.lineLimit(1)
+                Spacer(minLength: 4)
+                trailing(now: now)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                detail
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                trailing(now: now)
+            }
+        }
+    }
+
+    private var detail: some View {
+        Text(ImportStyle.detail(context))
+            .foregroundStyle(.secondary)
+    }
+
+    @ViewBuilder
+    private func trailing(now: Date) -> some View {
+        if !context.isStale, context.state.showsCountdown(now: now), let end = context.state.estimatedEnd {
+            Text(timerInterval: now...end, countsDown: true)
+                .monospacedDigit()
+                .multilineTextAlignment(.trailing)
+                .frame(maxWidth: 70, alignment: .trailing)
+                .foregroundStyle(.secondary)
+        } else if context.state.showsCountBesideDetail, let count = context.state.countLine,
+                  !ImportStyle.detail(context).contains(count) {
+            Text(count)
+                .monospacedDigit()
                 .lineLimit(1)
                 .foregroundStyle(.secondary)
-            Spacer(minLength: 4)
-            if !context.isStale, context.state.showsCountdown(now: now), let end = context.state.estimatedEnd {
-                Text(timerInterval: now...end, countsDown: true)
-                    .monospacedDigit()
-                    .multilineTextAlignment(.trailing)
-                    .frame(maxWidth: 70, alignment: .trailing)
-                    .foregroundStyle(.secondary)
-            } else if context.state.showsCountBesideDetail, let count = context.state.countLine,
-                      !ImportStyle.detail(context).contains(count) {
-                Text(count)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            }
         }
     }
 }

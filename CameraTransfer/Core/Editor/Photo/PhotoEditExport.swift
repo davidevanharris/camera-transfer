@@ -175,7 +175,9 @@ enum PhotoEditExporter {
     }
 
     /// Writes the final image. Throws when Core Image cannot write the format.
+    /// `credit`: creator, copyright and watermark for new copies only (empty for Save to Original).
     static func write(_ input: CIImage, originalProperties: [String: Any], to url: URL, options: PhotoEditExportOptions,
+                      credit: CreatorCredit = CreatorCredit(),
                       context: CIContext = PhotoEditRenderService.shared.exportContext) throws {
         var image = PhotoEditRenderer.atOrigin(sized(input, options: options))
         let extent = image.extent.integral
@@ -184,7 +186,9 @@ enum PhotoEditExporter {
             // Opaque formats: transparent areas (if any) become black rather than undefined.
             image = image.composited(over: CIImage(color: CIColor(red: 0, green: 0, blue: 0)).cropped(to: extent))
         }
-        image = image.settingProperties(properties(from: originalProperties, options: options, pixelSize: extent.size))
+        image = CreatorWatermark.applying(to: image, credit: credit)
+        image = image.settingProperties(CreatorCreditMetadata.merged(into: properties(from: originalProperties, options: options, pixelSize: extent.size),
+                                                                    credit: CreatorCreditMetadata.credit(credit, for: options.metadata)))
         let space = options.colorSpace.colorSpace
         let qualityKey = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
         let lossy: [CIImageRepresentationOption: Any] = [qualityKey: min(max(options.quality, 0.05), 1)]

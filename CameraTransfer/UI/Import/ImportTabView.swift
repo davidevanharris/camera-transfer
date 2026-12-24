@@ -14,9 +14,10 @@ struct ImportTabView: View {
     @Environment(\.openURL) private var openURL
     /// Leaves the card's screen (Resume Later).
     var leave: (() -> Void)? = nil
+    /// Switches to the Learn tab (the outing recap's "Open Learn"); without it, Learn is pushed here.
+    var openLearn: (() -> Void)? = nil
     @State private var showFolderPicker = false
     @State private var showFilter = false
-    @State private var showLog = false
     @State private var showHistory = false
     @State private var showCullImport = false
     @State private var showSafeToFormat = false
@@ -202,17 +203,6 @@ struct ImportTabView: View {
                 }
             }
             .sheet(isPresented: $showBarMore) { barMoreSheet }
-            .sheet(isPresented: $showLog) {
-                NavigationStack {
-                    ScrollView {
-                        DebugLogView(lines: ImportLog.shared.lines(), title: "Import Log", onClear: { ImportLog.shared.clear() })
-                            .padding()
-                    }
-                    .navigationTitle("Import Log")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton { showLog = false } } }
-                }
-            }
             .fullScreenCover(item: Binding(get: { previewID.map(PreviewTarget.init) }, set: { previewID = $0?.id })) { target in
                 ImportPreviewScreen(model: model, currentID: target.id)
             }
@@ -254,7 +244,8 @@ struct ImportTabView: View {
         case .checkBeforeFormatting: showSafeToFormat = true
         case .matchLocations: showMatchLocations = true
         case .adjustCaptureTime: showAdjustTime = true
-        case .openLearn: showLearn = true
+        case .openLearn:
+            if let openLearn { openLearn() } else { showLearn = true }
         }
     }
 

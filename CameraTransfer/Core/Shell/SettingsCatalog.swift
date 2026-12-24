@@ -82,8 +82,9 @@ enum SettingsCatalog {
                       explanation: "Replace field JPEGs in Photos with RAW+JPEG pairs.",
                       group: .importAndCull, place: .page(.rawPairing), keywords: ["raw", "jpeg", "pair", "catch-up"]),
         SettingsEntry(id: "culling", title: "Cull Settings",
-                      explanation: "Ratings, iCloud originals, card deletion, the analysis cache and overnight analysis.",
-                      group: .importAndCull, place: .page(.culling), keywords: ["favorites", "ratings", "reject", "cache", "analysis", "icloud", "overnight", "night", "charging", "reminder"]),
+                      explanation: "Strictness, bursts, ratings, iCloud originals, the analysis cache and overnight analysis.",
+                      group: .importAndCull, place: .page(.culling), keywords: ["favorites", "ratings", "reject", "cache", "analysis", "icloud", "overnight", "night", "charging", "reminder",
+                                                                                "cull options", "tuning", "strictness", "lenient", "best picks", "keepers", "burst gap", "burst grouping", "single photos", "singles", "focus stacks", "subject", "eye", "head", "zoom", "motion blur", "wing", "sharpness", "similar shots", "similarity", "forget decisions"]),
         SettingsEntry(id: "supportedCameras", title: "Cameras",
                       explanation: "Which cameras work, and how each one connects.",
                       group: .cameras, place: .page(.supportedCameras), keywords: ["ricoh", "om system", "dji", "sony", "compatibility", "tested"]),
@@ -111,7 +112,7 @@ enum SettingsCatalog {
                       group: .advanced, place: .page(.firmware), keywords: ["update", "version"]),
         SettingsEntry(id: "diagnostics", title: "Logs and Troubleshooting",
                       explanation: "Logs, camera addresses and connection details.",
-                      group: .advanced, place: .page(.diagnostics), keywords: ["log", "debug", "troubleshoot", "support", "diagnostics", "address"])
+                      group: .advanced, place: .page(.diagnostics), keywords: ["log", "debug", "troubleshoot", "support", "diagnostics", "address", "import log", "cull log"])
     ]
 
     /// Entries matching every word of `query` in their title, explanation, group or keywords; best

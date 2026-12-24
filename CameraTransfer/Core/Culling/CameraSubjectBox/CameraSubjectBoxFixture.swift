@@ -21,6 +21,9 @@ struct CameraSubjectBoxFixture {
     var settingsPointerType: UInt16 = 13
     /// Segments put before the Exif one (JPEG only), e.g. an APP0.
     var leadingSegments: [Data] = []
+    /// CameraSettings 0x0600 DriveMode (int16u) and 0x0804 StackedImage (int32u), when set (`OMCaptureRecordReader`).
+    var driveMode: [Int]?
+    var stackedImage: [Int]?
 
     // MARK: Writing
 
@@ -43,6 +46,11 @@ struct CameraSubjectBoxFixture {
     private static func shorts(_ tag: UInt16, _ values: [Int], _ little: Bool) -> Field {
         Field(tag: tag, type: 3, count: UInt32(values.count),
               payload: values.flatMap { u16(UInt16(truncatingIfNeeded: $0), little) })
+    }
+
+    private static func longs(_ tag: UInt16, _ values: [Int], _ little: Bool) -> Field {
+        Field(tag: tag, type: 4, count: UInt32(values.count),
+              payload: values.flatMap { u32(UInt32(truncatingIfNeeded: $0), little) })
     }
 
     private static func long(_ tag: UInt16, _ value: Int, _ little: Bool, type: UInt16 = 4) -> Field {
@@ -85,6 +93,8 @@ struct CameraSubjectBoxFixture {
                                   at: mainOffset, little: little)
         var settingsFields = [Self.shorts(0x030B, values, little)]
         if let trackingMode { settingsFields.append(Self.shorts(0x0309, [trackingMode], little)) }
+        if let driveMode { settingsFields.append(Self.shorts(0x0600, driveMode, little)) }
+        if let stackedImage { settingsFields.append(Self.longs(0x0804, stackedImage, little)) }
         let settings = Self.directory(settingsFields, at: settingsOffset, little: little)
         return head + main + settings
     }

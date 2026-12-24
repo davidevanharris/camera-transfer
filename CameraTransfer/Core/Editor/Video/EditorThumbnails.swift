@@ -10,12 +10,22 @@ actor EditorThumbnailCache {
 
     private let memory = NSCache<NSString, UIImage>()
     private var generators: [String: AVAssetImageGenerator] = [:]
-    private var stills: [String: UIImage] = [:]
+    /// Photos placed in the timeline, at the strip's size. Was a dictionary that only grew, for the life of the
+    /// app (nothing called `clearMemory`).
+    private let stills = NSCache<NSString, UIImage>()
     private let folder: URL
+    static let memoryLimit = 48 * 1024 * 1024
+    static let stillsLimit = 32 * 1024 * 1024
 
     init(folder: URL = EditorCacheName.folder("Thumbnails")) {
         self.folder = folder
         memory.countLimit = 600
+        memory.totalCostLimit = Self.memoryLimit
+        stills.countLimit = 200
+        stills.totalCostLimit = Self.stillsLimit
+        // Emptied on a memory warning and when the app goes to the background (the disk copies stay).
+        ImageCacheRegistry.shared.register(memory, name: "Editor filmstrip")
+        ImageCacheRegistry.shared.register(stills, name: "Editor stills")
     }
 
     /// Times are rounded to this step (seconds).
@@ -29,23 +39,23 @@ actor EditorThumbnailCache {
         let pixelHeight = max(32, (height * 2).rounded())
         if resolver.isStill(ref) {
             let key = "still|\(ref.cacheKey)|\(Int(pixelHeight))"
-            if let image = stills[key] { return image }
+            if let image = stills.object(forKey: key as NSString) { return image }
             guard let cg = try? await resolver.image(for: ref, maxPixelSize: pixelHeight * 2) else { return nil }
             let image = UIImage(cgImage: cg)
-            stills[key] = image
+            stills.setObject(image, forKey: key as NSString, cost: ThumbnailCacheLimits.cost(image))
             return image
         }
         let key = "\(EditorCacheName.hash(ref.cacheKey))-\(time.ticks)-\(Int(pixelHeight))"
         if let image = memory.object(forKey: key as NSString) { return image }
         let file = folder.appendingPathComponent(key + ".jpg")
         if let data = try? Data(contentsOf: file), let image = UIImage(data: data) {
-            memory.setObject(image, forKey: key as NSString)
+            memory.setObject(image, forKey: key as NSString, cost: ThumbnailCacheLimits.cost(image))
             return image
         }
         guard let generator = await generator(for: ref, height: pixelHeight, resolver: resolver) else { return nil }
         guard let cg = try? await generator.image(at: time.cmTime).image else { return nil }
         let image = UIImage(cgImage: cg)
-        memory.setObject(image, forKey: key as NSString)
+        memory.setObject(image, forKey: key as NSString, cost: ThumbnailCacheLimits.cost(image))
         if let data = image.jpegData(compressionQuality: 0.7) { try? data.write(to: file, options: [.atomic]) }
         return image
     }
@@ -67,7 +77,7 @@ actor EditorThumbnailCache {
     func clearMemory() {
         memory.removeAllObjects()
         generators.removeAll()
-        stills.removeAll()
+        stills.removeAllObjects()
     }
 }
 

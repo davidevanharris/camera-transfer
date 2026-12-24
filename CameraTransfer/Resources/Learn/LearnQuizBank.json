@@ -1,0 +1,4647 @@
+{
+ "version": 1,
+ "skills": [
+  {
+   "id": "exposure",
+   "title": "Exposure and metering",
+   "basic": "The camera aims for average brightness, so bright scenes come out too dark and dark scenes too bright. Exposure compensation tells it you know better. Watch the highlight warning, not the screen brightness.",
+   "advanced": "Meter for the subject, not the scene: with Auto ISO in manual, compensation moves the ISO. Expose as bright as you can without clipping the feathers you care about.",
+   "practice": "Practise reading the highlight warning and dialling compensation before the first frame."
+  },
+  {
+   "id": "autofocus",
+   "title": "Autofocus and subject detection",
+   "basic": "Use continuous AF for anything that might move, and put the AF point on the eye or head. Zoom in on the screen to check focus while you can still fix it.",
+   "advanced": "Match the AF area to the background: wide for open sky, small in clutter. Tune tracking sensitivity and use a limiter so focus does not jump to twigs.",
+   "practice": "Practise moving a small AF point onto a bird's head quickly without looking away."
+  },
+  {
+   "id": "shutter",
+   "title": "Shutter speed and motion",
+   "basic": "Stabilisation steadies your hands, not the animal. For birds and animals, choose the shutter speed first and let the ISO rise to keep it.",
+   "advanced": "Set a minimum shutter speed or use manual with Auto ISO, and pick the speed from the subject's movement, not the focal length rule.",
+   "practice": "Practise picking a shutter speed for the subject before you raise the camera."
+  },
+  {
+   "id": "depthOfField",
+   "title": "Depth of field",
+   "basic": "A bigger f-number makes more of the scene sharp front to back but lets in less light. Getting closer makes the sharp zone thinner.",
+   "advanced": "Control the background with distance as much as aperture, and stop before diffraction softens the detail on your sensor size.",
+   "practice": "Practise moving so the background is far behind the subject."
+  },
+  {
+   "id": "iso",
+   "title": "ISO and noise",
+   "basic": "Noise comes from too little light. Raising ISO to keep a fast enough shutter is usually the better choice, because blur cannot be fixed later.",
+   "advanced": "Most modern sensors gain little from shooting dark and brightening later. Expose properly at the needed ISO and use AI noise reduction on the RAW.",
+   "practice": "Practise letting the ISO rise instead of slowing the shutter on still, dim mornings."
+  },
+  {
+   "id": "light",
+   "title": "Light and time of day",
+   "basic": "Low sun at the start and end of the day lights the side of an animal and puts a catchlight in its eye. Midday light is hard and from above.",
+   "advanced": "Plan the angle to the light before the subject arrives, and use backlight and overcast on purpose, not by accident.",
+   "practice": "Practise noting where the sun is before you choose where to stand."
+  },
+  {
+   "id": "composition",
+   "title": "Composition",
+   "basic": "Get down to eye level, give space in front of the subject, and look for a clean background. Scan the edges before you press.",
+   "advanced": "Mix tight portraits with wider habitat frames, and use the background, layers and light to tell where and how the animal lives.",
+   "practice": "Practise checking the background and the four edges before each frame."
+  },
+  {
+   "id": "fieldcraft",
+   "title": "Wildlife fieldcraft and ethics",
+   "basic": "If an animal changes its behaviour because of you, you are too close. Stay low, move slowly, and let it come to you.",
+   "advanced": "Read the wind, cover and the animal's habits to predict where it will be. Never trade the animal's welfare for a photo.",
+   "practice": "Practise stopping and waiting whenever an animal looks up at you."
+  },
+  {
+   "id": "birdsInFlight",
+   "title": "Birds in flight",
+   "basic": "Start around 1/2000 s, continuous AF and a wide area against the sky. Zoom out to find the bird, then follow it smoothly.",
+   "advanced": "Predict take-offs from behaviour and the wind, use pre-capture, and pan from the hips with follow-through.",
+   "practice": "Practise following gulls or pigeons with smooth pans and short bursts."
+  },
+  {
+   "id": "macro",
+   "title": "Macro and close-ups",
+   "basic": "Depth of field is paper thin up close. Use a mid aperture, keep still, and move the camera gently to fine-tune focus.",
+   "advanced": "Use diffused flash for small apertures and to freeze motion, and focus stack still subjects for depth.",
+   "practice": "Practise rocking the camera slowly to find focus on a still flower."
+  },
+  {
+   "id": "landscape",
+   "title": "Landscapes",
+   "basic": "A strong foreground, a level horizon and the right light make most landscapes. Use a tripod and a timer for slow shutter speeds.",
+   "advanced": "Use filters and long lenses on purpose, and be out when the weather changes.",
+   "practice": "Practise finding one strong foreground before setting up."
+  },
+  {
+   "id": "people",
+   "title": "Family and people",
+   "basic": "Keep the eyes sharp, take a short burst for groups, and use soft window or bounced light.",
+   "advanced": "Work with expression and moment: let people be busy, get to their level, and use focal length to keep faces natural.",
+   "practice": "Practise short bursts of three or four frames for every group photo."
+  },
+  {
+   "id": "travel",
+   "title": "Travel",
+   "basic": "Carry a light kit you will use, back up every day or two, and go out early or late for light and space.",
+   "advanced": "Plan for light, crowds and local customs, and shoot a mix of wide scenes, details and people to tell the story.",
+   "practice": "Practise copying your cards to a second place every evening of a trip."
+  },
+  {
+   "id": "lowLight",
+   "title": "Low light",
+   "basic": "Open the aperture first, then choose the slowest safe shutter speed, then raise the ISO.",
+   "advanced": "Use stabilisation, bursts and bracing to stretch handheld speeds, and manual focus on a light when AF hunts.",
+   "practice": "Practise opening up first, then shutter, then ISO, in that order."
+  },
+  {
+   "id": "editing",
+   "title": "Editing basics",
+   "basic": "Crop and straighten, then set exposure and white balance, then make small local changes.",
+   "advanced": "Guide the eye with gentle local brightening, mask your sharpening, and cull hard before you edit.",
+   "practice": "Practise culling to one best frame per moment before you edit anything."
+  },
+  {
+   "id": "workflow",
+   "title": "Files and workflow",
+   "basic": "RAW keeps the most room to fix exposure and colour. Copy cards before formatting them in the camera.",
+   "advanced": "Keep three copies in two kinds of storage with one away from home, and keyword trips while you remember them.",
+   "practice": "Practise a 3-2-1 backup after your next outing."
+  }
+ ],
+ "probes": [
+  "check.birdShutter",
+  "check.egret",
+  "af.cafVsSaf"
+ ],
+ "questions": [
+  {
+   "id": "check.egret",
+   "skill": "exposure",
+   "difficulty": 1,
+   "prompt": "A white egret stands against dark mangroves. What does −0.7 to −1 exposure compensation do?",
+   "options": [
+    {
+     "id": "protect",
+     "label": "Keeps detail in the white feathers"
+    },
+    {
+     "id": "nothing",
+     "label": "Nothing, the camera knows it's white"
+    },
+    {
+     "id": "brighter",
+     "label": "Makes the bird brighter"
+    }
+   ],
+   "correct": "protect",
+   "explanation": "The camera aims for an average brightness. With a dark background it brightens everything, and white feathers turn pure white. Dialling exposure down keeps their detail; the dark background can be lifted later.",
+   "rules": [
+    "exposure.clippedNoComp",
+    "exposure.clippedDespiteComp",
+    "exposure.patternClipped"
+   ]
+  },
+  {
+   "id": "exp.darkBird",
+   "skill": "exposure",
+   "difficulty": 1,
+   "prompt": "A black cormorant sits on bright, sunlit water. The photo comes out with the bird as a dark blob. What helps most?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Lower the ISO"
+    },
+    {
+     "id": "b",
+     "label": "Use a faster shutter speed"
+    },
+    {
+     "id": "c",
+     "label": "Switch to spot white balance"
+    },
+    {
+     "id": "d",
+     "label": "Add +0.7 to +1 exposure compensation"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Bright water fools the meter into darkening the whole scene. Adding exposure brings the dark feathers up so they show detail. Check the highlights on the water do not blink after you do."
+  },
+  {
+   "id": "exp.histogramRight",
+   "skill": "exposure",
+   "difficulty": 2,
+   "prompt": "Your histogram has a tall spike pressed against the right edge. What does it mean?",
+   "options": [
+    {
+     "id": "a",
+     "label": "The photo is perfectly exposed"
+    },
+    {
+     "id": "b",
+     "label": "The photo is underexposed"
+    },
+    {
+     "id": "c",
+     "label": "The colours are oversaturated"
+    },
+    {
+     "id": "d",
+     "label": "Some bright areas are pure white with no detail"
+    }
+   ],
+   "correct": "d",
+   "explanation": "The right edge of the histogram is pure white. A spike there means part of the picture has no detail left to recover. Turn exposure down until the spike just leaves the edge.",
+   "rules": [
+    "exposure.clippedNoComp",
+    "exposure.patternClipped"
+   ]
+  },
+  {
+   "id": "exp.blinkies",
+   "skill": "exposure",
+   "difficulty": 1,
+   "prompt": "What is the quickest way to check, in the field, that a white bird's feathers kept their detail?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Look at the photo with the screen at full brightness"
+    },
+    {
+     "id": "b",
+     "label": "Check the shutter speed was fast enough"
+    },
+    {
+     "id": "c",
+     "label": "Zoom into the photo on the screen"
+    },
+    {
+     "id": "d",
+     "label": "Turn on the highlight warning and look for blinking areas"
+    }
+   ],
+   "correct": "d",
+   "explanation": "The highlight warning flashes areas that are pure white. Screen brightness lies, but the warning does not. If the feathers blink, dial exposure down and shoot again."
+  },
+  {
+   "id": "exp.matrixVsSpot",
+   "skill": "exposure",
+   "difficulty": 2,
+   "prompt": "A small backlit bird on a branch against a bright sky keeps coming out as a silhouette. Which metering change helps most?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Turning off stabilisation"
+    },
+    {
+     "id": "b",
+     "label": "A faster shutter speed"
+    },
+    {
+     "id": "c",
+     "label": "Spot or centre-weighted metering on the bird, or plus compensation"
+    },
+    {
+     "id": "d",
+     "label": "Matrix metering with no compensation"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Matrix metering is ruled by the bright sky, so the small bird goes dark. Metering on the bird itself, or adding exposure, gives it the light it needs. The sky will be brighter, which is usually the right trade."
+  },
+  {
+   "id": "exp.manualAutoISO",
+   "skill": "exposure",
+   "difficulty": 2,
+   "prompt": "Why do many wildlife photographers use manual mode with Auto ISO?",
+   "options": [
+    {
+     "id": "a",
+     "label": "They fix the shutter speed and aperture, and the camera sets brightness with ISO"
+    },
+    {
+     "id": "b",
+     "label": "It turns off the light meter"
+    },
+    {
+     "id": "c",
+     "label": "It makes the camera focus faster"
+    },
+    {
+     "id": "d",
+     "label": "It gives the lowest noise in every photo"
+    }
+   ],
+   "correct": "a",
+   "explanation": "You choose the shutter speed the animal needs and the aperture you want. Auto ISO then keeps the brightness right as light changes. Exposure compensation still works on most cameras in this mode.",
+   "rules": [
+    "exposure.onlyAuto",
+    "motion.shutterPriorityAnimals"
+   ]
+  },
+  {
+   "id": "exp.aperturePriorityRisk",
+   "skill": "exposure",
+   "difficulty": 2,
+   "prompt": "You shoot birds in aperture priority as the light fades. What is the hidden risk?",
+   "options": [
+    {
+     "id": "a",
+     "label": "The aperture slowly closes down"
+    },
+    {
+     "id": "b",
+     "label": "The photos get brighter and brighter"
+    },
+    {
+     "id": "c",
+     "label": "The ISO falls to its lowest value"
+    },
+    {
+     "id": "d",
+     "label": "The camera quietly lowers the shutter speed until the bird blurs"
+    }
+   ],
+   "correct": "d",
+   "explanation": "In aperture priority the camera keeps your aperture and lengthens the exposure when light drops. Nothing warns you until the photos are soft. Set a minimum shutter speed for Auto ISO, or use shutter priority or manual.",
+   "rules": [
+    "motion.shutterPriorityAnimals",
+    "motion.animalShutter"
+   ]
+  },
+  {
+   "id": "exp.snowGrey",
+   "skill": "exposure",
+   "difficulty": 1,
+   "prompt": "Your snow scenes come out grey. Why?",
+   "options": [
+    {
+     "id": "a",
+     "label": "The ISO is too low"
+    },
+    {
+     "id": "b",
+     "label": "The shutter speed is too fast"
+    },
+    {
+     "id": "c",
+     "label": "Snow reflects blue light into the lens"
+    },
+    {
+     "id": "d",
+     "label": "The meter makes bright scenes average grey, so snow needs plus compensation"
+    }
+   ],
+   "correct": "d",
+   "explanation": "A light meter assumes the scene is middle grey. Bright snow fools it into making the picture darker. Add about +1 to +1.7 so snow looks white again, then check the highlights."
+  },
+  {
+   "id": "exp.oneStop",
+   "skill": "exposure",
+   "difficulty": 2,
+   "prompt": "Going from 1/500 s to 1/1000 s halves the light. To keep the same brightness, what else could you change?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Change the aperture from f/5.6 to f/8"
+    },
+    {
+     "id": "b",
+     "label": "Raise ISO from 800 to 1000"
+    },
+    {
+     "id": "c",
+     "label": "Lower ISO from 800 to 400"
+    },
+    {
+     "id": "d",
+     "label": "Raise ISO from 800 to 1600"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Halving the light is one stop. Doubling the ISO is one stop back, so the brightness is the same. Closing the aperture to f/8 would take away another stop."
+  },
+  {
+   "id": "exp.ettr",
+   "skill": "exposure",
+   "difficulty": 3,
+   "prompt": "Shooting RAW, why might you expose a bit brighter than looks right, as long as nothing clips?",
+   "options": [
+    {
+     "id": "a",
+     "label": "It makes the shutter speed faster"
+    },
+    {
+     "id": "b",
+     "label": "The shadows get more light, so they are cleaner when you darken in editing"
+    },
+    {
+     "id": "c",
+     "label": "It sharpens the image"
+    },
+    {
+     "id": "d",
+     "label": "The camera records more colours in bright photos"
+    }
+   ],
+   "correct": "b",
+   "explanation": "A digital sensor records the most detail in the bright tones. Giving the scene more light, without blowing highlights, means less noise when you pull it back down. It only pays off with RAW files."
+  },
+  {
+   "id": "exp.bracket",
+   "skill": "exposure",
+   "difficulty": 2,
+   "prompt": "When is exposure bracketing most useful?",
+   "options": [
+    {
+     "id": "a",
+     "label": "When using flash for portraits"
+    },
+    {
+     "id": "b",
+     "label": "When a scene has more contrast than one exposure can hold, like a bright sky over a dark valley"
+    },
+    {
+     "id": "c",
+     "label": "When shooting in fog"
+    },
+    {
+     "id": "d",
+     "label": "When the subject is moving fast"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Bracketing takes several frames at different brightness. You keep the best one or blend them later. Moving subjects make blending hard, so it suits landscapes and buildings most.",
+   "rules": [
+    "features.neverBracketed"
+   ]
+  },
+  {
+   "id": "check.iso",
+   "skill": "iso",
+   "difficulty": 1,
+   "prompt": "When should you raise the ISO?",
+   "options": [
+    {
+     "id": "flash",
+     "label": "Only when using flash"
+    },
+    {
+     "id": "never",
+     "label": "Never: always keep the lowest ISO"
+    },
+    {
+     "id": "speed",
+     "label": "When the shutter speed would otherwise be too slow for the subject"
+    }
+   ],
+   "correct": "speed",
+   "explanation": "ISO is the price you pay to keep the shutter speed you need. Some noise can be cleaned up; blur from a slow shutter cannot.",
+   "rules": [
+    "exposure.baseISOInDim",
+    "exposure.highISOSlowLens",
+    "exposure.tooFastHighISO"
+   ]
+  },
+  {
+   "id": "iso.noiseCause",
+   "skill": "iso",
+   "difficulty": 2,
+   "prompt": "What mostly causes noise in a high-ISO photo?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Too little light reached the sensor"
+    },
+    {
+     "id": "b",
+     "label": "The lens is not sharp enough"
+    },
+    {
+     "id": "c",
+     "label": "The sensor gets hot at high ISO"
+    },
+    {
+     "id": "d",
+     "label": "The ISO setting adds grain on purpose"
+    }
+   ],
+   "correct": "a",
+   "explanation": "Noise comes from having little light to work with. Raising ISO brightens the signal, and the noise becomes visible with it. More light, from a wider aperture or a slower shutter, is what really reduces it.",
+   "rules": [
+    "exposure.highISOSlowLens",
+    "exposure.openUpInDim"
+   ]
+  },
+  {
+   "id": "iso.underexposeWorse",
+   "skill": "iso",
+   "difficulty": 3,
+   "prompt": "Dusk, ISO 6400. Is it better to shoot at ISO 3200 one stop dark and brighten it later?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Yes, lower ISO always means less noise"
+    },
+    {
+     "id": "b",
+     "label": "Yes, RAW files have no noise"
+    },
+    {
+     "id": "c",
+     "label": "Usually not: brightening later gives about the same or more noise"
+    },
+    {
+     "id": "d",
+     "label": "Only if you use JPEG"
+    }
+   ],
+   "correct": "c",
+   "explanation": "The light reaching the sensor is the same either way. Many modern sensors gain little or nothing from a lower ISO that you push later, and dark JPEGs get worse. Expose properly at the higher ISO."
+  },
+  {
+   "id": "iso.denoise",
+   "skill": "iso",
+   "difficulty": 1,
+   "prompt": "Modern AI noise reduction in editing apps means you can usually…",
+   "options": [
+    {
+     "id": "a",
+     "label": "Accept a higher ISO to keep a faster shutter speed"
+    },
+    {
+     "id": "b",
+     "label": "Skip focusing carefully"
+    },
+    {
+     "id": "c",
+     "label": "Shoot JPEG instead of RAW"
+    },
+    {
+     "id": "d",
+     "label": "Shoot everything at base ISO"
+    }
+   ],
+   "correct": "a",
+   "explanation": "Good noise reduction cleans high-ISO RAW files far better than a few years ago. Blur from a slow shutter still cannot be fixed. So favour the shutter speed and let the ISO rise.",
+   "rules": [
+    "exposure.tooFastHighISO",
+    "exposure.highISOConfident"
+   ]
+  },
+  {
+   "id": "iso.baseIsoDim",
+   "skill": "iso",
+   "difficulty": 2,
+   "prompt": "Indoors in dim light, your camera chose ISO 200 and 1/15 s. What is likely to go wrong?",
+   "options": [
+    {
+     "id": "a",
+     "label": "People and hands blur from the slow shutter"
+    },
+    {
+     "id": "b",
+     "label": "The background goes too dark"
+    },
+    {
+     "id": "c",
+     "label": "The photos are too noisy"
+    },
+    {
+     "id": "d",
+     "label": "The colours turn blue"
+    }
+   ],
+   "correct": "a",
+   "explanation": "A low ISO looks clean but forces a slow shutter. At 1/15 s people move and the photo is soft. Raising the ISO to get 1/125 s or faster keeps faces sharp.",
+   "rules": [
+    "exposure.baseISOInDim",
+    "motion.peopleIndoor"
+   ]
+  },
+  {
+   "id": "iso.tooFast",
+   "skill": "iso",
+   "difficulty": 2,
+   "prompt": "A perched owl in bright shade: 1/4000 s at ISO 6400. What could you change?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Raise the ISO further"
+    },
+    {
+     "id": "b",
+     "label": "Keep 1/4000 s, owls move fast"
+    },
+    {
+     "id": "c",
+     "label": "Close the aperture to f/16"
+    },
+    {
+     "id": "d",
+     "label": "Slow the shutter to about 1/500 s and let the ISO fall"
+    }
+   ],
+   "correct": "d",
+   "explanation": "A still bird does not need 1/4000 s. Every halving of the shutter speed lets the ISO drop by a stop. Three stops less ISO is a much cleaner file.",
+   "rules": [
+    "exposure.tooFastHighISO"
+   ]
+  },
+  {
+   "id": "iso.jpegNoise",
+   "skill": "iso",
+   "difficulty": 2,
+   "prompt": "Why do high-ISO JPEGs often look smeary compared with the RAW file edited later?",
+   "options": [
+    {
+     "id": "a",
+     "label": "JPEGs are always lower resolution"
+    },
+    {
+     "id": "b",
+     "label": "The camera applies strong noise reduction that removes fine detail like feathers"
+    },
+    {
+     "id": "c",
+     "label": "The camera skips sharpening in JPEG"
+    },
+    {
+     "id": "d",
+     "label": "JPEG files cannot store high ISO"
+    }
+   ],
+   "correct": "b",
+   "explanation": "The camera cleans noise in a JPEG once, with no second chance. Feather detail goes with it. RAW lets you choose how much to clean, often with better tools.",
+   "rules": [
+    "exposure.highISOJPEG"
+   ]
+  },
+  {
+   "id": "check.aperture",
+   "skill": "depthOfField",
+   "difficulty": 1,
+   "prompt": "You change the aperture from f/4 to f/8. What happens to depth of field (how much is sharp front to back)?",
+   "options": [
+    {
+     "id": "same",
+     "label": "It stays the same"
+    },
+    {
+     "id": "less",
+     "label": "Less is sharp"
+    },
+    {
+     "id": "more",
+     "label": "More is sharp"
+    }
+   ],
+   "correct": "more",
+   "explanation": "A larger f-number is a smaller opening, so more of the scene is sharp front to back. Less light comes in, so the shutter speed or ISO has to make up for it.",
+   "rules": [
+    "exposure.alwaysWideOpen",
+    "focus.diffraction",
+    "exposure.openUpInDim"
+   ]
+  },
+  {
+   "id": "dof.closer",
+   "skill": "depthOfField",
+   "difficulty": 1,
+   "prompt": "Same lens and aperture. As you get closer to the subject, depth of field…",
+   "options": [
+    {
+     "id": "a",
+     "label": "Gets shallower"
+    },
+    {
+     "id": "b",
+     "label": "Stays the same"
+    },
+    {
+     "id": "c",
+     "label": "Depends only on the ISO"
+    },
+    {
+     "id": "d",
+     "label": "Gets deeper"
+    }
+   ],
+   "correct": "a",
+   "explanation": "Depth of field shrinks fast as the subject gets closer. That is why close-ups need small apertures. It is also why a distant bird can look sharp even wide open."
+  },
+  {
+   "id": "dof.groupPortrait",
+   "skill": "depthOfField",
+   "difficulty": 1,
+   "prompt": "Two rows of family members, wide open at f/1.8, and the back row is soft. What fixes it?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Focus on the background"
+    },
+    {
+     "id": "b",
+     "label": "Close the aperture to about f/5.6 or f/8"
+    },
+    {
+     "id": "c",
+     "label": "Use a faster shutter speed"
+    },
+    {
+     "id": "d",
+     "label": "Raise the ISO"
+    }
+   ],
+   "correct": "b",
+   "explanation": "At f/1.8 only a thin slice is sharp, so one row falls outside it. A smaller aperture deepens that slice to hold both rows. Focus on the front row's eyes.",
+   "rules": [
+    "exposure.alwaysWideOpen"
+   ]
+  },
+  {
+   "id": "dof.diffraction",
+   "skill": "depthOfField",
+   "difficulty": 2,
+   "prompt": "Why are landscapes at f/22 often less sharp than at f/8?",
+   "options": [
+    {
+     "id": "a",
+     "label": "The camera cannot focus at f/22"
+    },
+    {
+     "id": "b",
+     "label": "Diffraction: a tiny opening spreads the light and softens fine detail"
+    },
+    {
+     "id": "c",
+     "label": "The shutter is slower at f/22"
+    },
+    {
+     "id": "d",
+     "label": "Lenses are not designed to close that far"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Light bends at the edges of a very small opening. Past a point, that blur outweighs the extra depth of field. On smaller sensors it starts sooner, around f/8 on Micro Four Thirds.",
+   "rules": [
+    "focus.diffraction"
+   ]
+  },
+  {
+   "id": "dof.sensorSize",
+   "skill": "depthOfField",
+   "difficulty": 3,
+   "prompt": "Same framing and the same f-number: Micro Four Thirds versus full frame. Which has more depth of field?",
+   "options": [
+    {
+     "id": "a",
+     "label": "They are the same"
+    },
+    {
+     "id": "b",
+     "label": "Full frame"
+    },
+    {
+     "id": "c",
+     "label": "Micro Four Thirds, by about two stops"
+    },
+    {
+     "id": "d",
+     "label": "It depends on the ISO"
+    }
+   ],
+   "correct": "c",
+   "explanation": "To frame the same view, the smaller sensor uses a shorter lens. That gives deeper depth of field at the same f-number. f/4 on Micro Four Thirds looks roughly like f/8 on full frame."
+  },
+  {
+   "id": "dof.cleanBackground",
+   "skill": "depthOfField",
+   "difficulty": 2,
+   "prompt": "You want a soft, clean background behind a perched bird. Besides a wide aperture, what helps most?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Raise the ISO"
+    },
+    {
+     "id": "b",
+     "label": "Move so the background is far behind the bird"
+    },
+    {
+     "id": "c",
+     "label": "Stand further from the bird"
+    },
+    {
+     "id": "d",
+     "label": "Use a wider lens"
+    }
+   ],
+   "correct": "b",
+   "explanation": "The further the background is behind the subject, the softer it gets. Moving a few steps to put distant trees behind the bird often matters more than the f-number. Getting closer to the bird helps too."
+  },
+  {
+   "id": "dof.hyperfocal",
+   "skill": "depthOfField",
+   "difficulty": 3,
+   "prompt": "For a landscape with flowers close to you and mountains far away, where is a good place to focus?",
+   "options": [
+    {
+     "id": "a",
+     "label": "On the nearest flower"
+    },
+    {
+     "id": "b",
+     "label": "On the mountains at infinity"
+    },
+    {
+     "id": "c",
+     "label": "Anywhere, at f/22 everything is sharp"
+    },
+    {
+     "id": "d",
+     "label": "About a third of the way into the scene, or use focus stacking"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Focusing at infinity wastes the sharp zone beyond the mountains. Focusing a little into the scene spreads it over the near and far parts. When that is not enough, take several frames at different distances and stack them."
+  },
+  {
+   "id": "dof.eyeSharp",
+   "skill": "depthOfField",
+   "difficulty": 2,
+   "prompt": "A fox is facing you, close, at f/2.8. The nose is sharp but the eyes are soft. What went wrong?",
+   "options": [
+    {
+     "id": "a",
+     "label": "The shutter speed was too slow"
+    },
+    {
+     "id": "b",
+     "label": "Focus landed on the nose, and the depth of field is too thin to reach the eyes"
+    },
+    {
+     "id": "c",
+     "label": "The lens was zoomed in too far"
+    },
+    {
+     "id": "d",
+     "label": "The ISO was too high"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Close up and wide open, the sharp zone can be only a few centimetres. The eyes are what viewers look at first. Focus on the near eye, and close down a stop or two if the nose must be sharp too."
+  },
+  {
+   "id": "check.birdShutter",
+   "skill": "shutter",
+   "difficulty": 2,
+   "prompt": "A small bird is perched, and you're at 600 mm (35 mm equivalent). Which is the slowest shutter speed likely to give sharp photos?",
+   "options": [
+    {
+     "id": "250",
+     "label": "1/250 s"
+    },
+    {
+     "id": "60",
+     "label": "1/60 s"
+    },
+    {
+     "id": "8000",
+     "label": "Only 1/8000 s"
+    },
+    {
+     "id": "1000",
+     "label": "1/1000 s"
+    }
+   ],
+   "correct": "1000",
+   "explanation": "Small birds move in tiny, quick twitches, and a long lens magnifies every one. Around 1/1000 s freezes most of them; stabilisation only steadies your hands, not the bird.",
+   "rules": [
+    "motion.longLensSlow",
+    "motion.animalShutter",
+    "motion.handheld"
+   ]
+  },
+  {
+   "id": "sh.reciprocal",
+   "skill": "shutter",
+   "difficulty": 1,
+   "prompt": "An old rule for hand-holding says the shutter speed should be at least 1 over the focal length. At 400 mm (35 mm equivalent), that is…",
+   "options": [
+    {
+     "id": "a",
+     "label": "1/100 s"
+    },
+    {
+     "id": "b",
+     "label": "1/400 s"
+    },
+    {
+     "id": "c",
+     "label": "1/4000 s"
+    },
+    {
+     "id": "d",
+     "label": "1/40 s"
+    }
+   ],
+   "correct": "b",
+   "explanation": "The rule guards against your own shake, which a longer lens magnifies. Stabilisation lets you go slower for still subjects. It does nothing for a moving animal.",
+   "rules": [
+    "motion.handheld",
+    "motion.overall"
+   ]
+  },
+  {
+   "id": "sh.stabilisationLimit",
+   "skill": "shutter",
+   "difficulty": 1,
+   "prompt": "Your stabilisation promises 7 stops. What does it not help with?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Your hands shaking"
+    },
+    {
+     "id": "b",
+     "label": "Using a long lens handheld"
+    },
+    {
+     "id": "c",
+     "label": "Shooting a landscape at a slow speed"
+    },
+    {
+     "id": "d",
+     "label": "A subject that moves"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Stabilisation moves the sensor or lens to cancel your shake. It cannot stop a bird turning its head. For moving subjects, only a faster shutter speed helps.",
+   "rules": [
+    "motion.longLensSlow",
+    "motion.handheld"
+   ]
+  },
+  {
+   "id": "sh.panning",
+   "skill": "shutter",
+   "difficulty": 2,
+   "prompt": "You want a running deer sharp with a streaky background. Which approach works?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Use 2 seconds on a tripod"
+    },
+    {
+     "id": "b",
+     "label": "Use 1/4000 s and a tripod"
+    },
+    {
+     "id": "c",
+     "label": "Hold still at 1/2000 s"
+    },
+    {
+     "id": "d",
+     "label": "Follow the deer smoothly at about 1/30 to 1/125 s and keep panning through the shot"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Panning keeps the deer still in the frame while the background moves past. The slower speed turns the background into streaks. Expect a low keep rate, and shoot bursts."
+  },
+  {
+   "id": "sh.walkingAnimal",
+   "skill": "shutter",
+   "difficulty": 1,
+   "prompt": "A deer walking slowly across a meadow. A sensible starting shutter speed is…",
+   "options": [
+    {
+     "id": "a",
+     "label": "About 1/30 s"
+    },
+    {
+     "id": "b",
+     "label": "About 1/500 s"
+    },
+    {
+     "id": "c",
+     "label": "Only 1/8000 s"
+    },
+    {
+     "id": "d",
+     "label": "About 1/8 s"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Walking animals move their legs and heads more than you think. Around 1/500 s freezes most of it at long focal lengths. Go faster if it starts to trot.",
+   "rules": [
+    "motion.animalShutter"
+   ]
+  },
+  {
+   "id": "sh.electronicRolling",
+   "skill": "shutter",
+   "difficulty": 3,
+   "prompt": "With the electronic shutter, a fast wingbeat looks bent and stretched. Why?",
+   "options": [
+    {
+     "id": "a",
+     "label": "The sensor is read line by line, and the wing moved while it was read"
+    },
+    {
+     "id": "b",
+     "label": "Stabilisation was on"
+    },
+    {
+     "id": "c",
+     "label": "The shutter speed was too slow"
+    },
+    {
+     "id": "d",
+     "label": "The ISO was too high"
+    }
+   ],
+   "correct": "a",
+   "explanation": "An electronic shutter reads the sensor row by row, which takes time on many cameras. Fast motion and flickering lights can distort. Stacked sensors read much faster; otherwise use the mechanical shutter for very fast action.",
+   "rules": [
+    "features.electronicShutter"
+   ]
+  },
+  {
+   "id": "sh.waterfall",
+   "skill": "shutter",
+   "difficulty": 1,
+   "prompt": "To make a waterfall look silky, you need…",
+   "options": [
+    {
+     "id": "a",
+     "label": "A slow shutter speed, around 1/2 s or longer, on a steady support"
+    },
+    {
+     "id": "b",
+     "label": "A fast shutter speed"
+    },
+    {
+     "id": "c",
+     "label": "The widest aperture"
+    },
+    {
+     "id": "d",
+     "label": "A high ISO"
+    }
+   ],
+   "correct": "a",
+   "explanation": "Moving water blurs into smooth lines when the shutter stays open. The camera must not move, so use a tripod or a steady rest. In bright light an ND filter lets you go slow enough.",
+   "rules": [
+    "features.ndFilter",
+    "features.longExposureModes"
+   ]
+  },
+  {
+   "id": "sh.minShutter",
+   "skill": "shutter",
+   "difficulty": 2,
+   "prompt": "What does a minimum shutter speed setting for Auto ISO do?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Sets the fastest speed the camera may use"
+    },
+    {
+     "id": "b",
+     "label": "Turns off Auto ISO below that speed"
+    },
+    {
+     "id": "c",
+     "label": "Locks the aperture"
+    },
+    {
+     "id": "d",
+     "label": "Keeps the shutter at or above a speed you set, raising ISO instead"
+    }
+   ],
+   "correct": "d",
+   "explanation": "In aperture priority the camera would otherwise slow down as light drops. With a minimum, it raises ISO first. When ISO runs out, it may still go slower.",
+   "rules": [
+    "motion.shutterPriorityAnimals"
+   ]
+  },
+  {
+   "id": "sh.kidsRunning",
+   "skill": "shutter",
+   "difficulty": 1,
+   "prompt": "Children running on a beach. Which shutter speed is most likely to freeze them?",
+   "options": [
+    {
+     "id": "a",
+     "label": "1/15 s"
+    },
+    {
+     "id": "b",
+     "label": "1/1000 s"
+    },
+    {
+     "id": "c",
+     "label": "1/125 s"
+    },
+    {
+     "id": "d",
+     "label": "1/60 s"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Running arms and legs move fast. 1/1000 s freezes most of it; bright beach light makes it easy. Slower speeds look sharp on the screen and soft on a big display."
+  },
+  {
+   "id": "af.cafVsSaf",
+   "skill": "autofocus",
+   "difficulty": 1,
+   "prompt": "A bird is hopping along a branch toward you. Which focus mode should you use?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Manual focus"
+    },
+    {
+     "id": "b",
+     "label": "Continuous AF (C-AF or AF-C)"
+    },
+    {
+     "id": "c",
+     "label": "Focus lock"
+    },
+    {
+     "id": "d",
+     "label": "Single AF (S-AF or AF-S)"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Single AF locks once and stays there, so the bird moves out of focus. Continuous AF keeps adjusting while you hold the button. Use it for anything that might move.",
+   "rules": [
+    "focus.missedOverall"
+   ]
+  },
+  {
+   "id": "af.backButton",
+   "skill": "autofocus",
+   "difficulty": 2,
+   "prompt": "What is the main benefit of back-button focus for wildlife?",
+   "options": [
+    {
+     "id": "a",
+     "label": "It turns on subject detection"
+    },
+    {
+     "id": "b",
+     "label": "It makes the autofocus motor faster"
+    },
+    {
+     "id": "c",
+     "label": "It saves battery"
+    },
+    {
+     "id": "d",
+     "label": "You can focus continuously, or stop and recompose, without the shutter button changing focus"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Focusing moves to a thumb button, and the shutter only takes the picture. Hold the button to track; let go to keep focus where it is. It makes switching between still and moving subjects instant."
+  },
+  {
+   "id": "af.smallPoint",
+   "skill": "autofocus",
+   "difficulty": 1,
+   "prompt": "A small bird is in a thick bush and the camera keeps focusing on the leaves. What helps most?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Switch to aperture priority"
+    },
+    {
+     "id": "b",
+     "label": "Use a faster shutter speed"
+    },
+    {
+     "id": "c",
+     "label": "Use the widest AF area"
+    },
+    {
+     "id": "d",
+     "label": "Use a single small AF point and put it on the bird's head"
+    }
+   ],
+   "correct": "d",
+   "explanation": "A wide area grabs whatever is nearest and most contrasty, usually leaves. A small point tells the camera exactly where to look. Some cameras also let detection work inside that point.",
+   "rules": [
+    "focus.smallSubjects"
+   ]
+  },
+  {
+   "id": "af.limiter",
+   "skill": "autofocus",
+   "difficulty": 2,
+   "prompt": "Your long lens sometimes racks all the way through the range and loses the bird. Which setting helps?",
+   "options": [
+    {
+     "id": "a",
+     "label": "The focus limiter, set to the far range"
+    },
+    {
+     "id": "b",
+     "label": "A smaller aperture"
+    },
+    {
+     "id": "c",
+     "label": "Turning off stabilisation"
+    },
+    {
+     "id": "d",
+     "label": "Higher ISO"
+    }
+   ],
+   "correct": "a",
+   "explanation": "A limiter stops the lens hunting through close distances you are not using. Focus comes back faster when it slips. Remember to turn it off for close birds."
+  },
+  {
+   "id": "af.detectionBranch",
+   "skill": "autofocus",
+   "difficulty": 2,
+   "prompt": "Bird detection is on, but the camera picks a bright branch instead of the dark bird. What is a good next step?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Make the AF area smaller and place it on the bird"
+    },
+    {
+     "id": "b",
+     "label": "Raise the shutter speed"
+    },
+    {
+     "id": "c",
+     "label": "Use a smaller aperture"
+    },
+    {
+     "id": "d",
+     "label": "Turn off continuous AF"
+    }
+   ],
+   "correct": "a",
+   "explanation": "Detection works best when it can see the bird clearly. Low contrast, clutter or backlight confuse it. A smaller area over the bird guides the camera.",
+   "rules": [
+    "focus.subjectDetection",
+    "focus.smallSubjects"
+   ]
+  },
+  {
+   "id": "af.sensitivity",
+   "skill": "autofocus",
+   "difficulty": 3,
+   "prompt": "Birds behind passing reeds keep stealing your focus. Which tracking setting helps?",
+   "options": [
+    {
+     "id": "a",
+     "label": "A faster shutter speed"
+    },
+    {
+     "id": "b",
+     "label": "Higher tracking sensitivity"
+    },
+    {
+     "id": "c",
+     "label": "Lower tracking sensitivity, so focus waits before jumping to something new"
+    },
+    {
+     "id": "d",
+     "label": "Turn off the viewfinder"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Low sensitivity makes the camera hold its distance for a moment when something crosses. The reeds pass and focus stays on the bird. Raise it when the subject suddenly changes speed."
+  },
+  {
+   "id": "af.eyeDetect",
+   "skill": "autofocus",
+   "difficulty": 1,
+   "prompt": "Why is eye detection so useful for people and animals?",
+   "options": [
+    {
+     "id": "a",
+     "label": "It turns on red-eye reduction"
+    },
+    {
+     "id": "b",
+     "label": "It makes the shutter faster"
+    },
+    {
+     "id": "c",
+     "label": "It puts focus on the eye, where viewers look first"
+    },
+    {
+     "id": "d",
+     "label": "It brightens the eyes"
+    }
+   ],
+   "correct": "c",
+   "explanation": "A sharp eye makes a portrait feel sharp even if other parts are soft. Placing a point exactly on a moving eye is hard. Eye detection does it for you."
+  },
+  {
+   "id": "af.checkFocus",
+   "skill": "autofocus",
+   "difficulty": 1,
+   "prompt": "On the camera screen, the photo looks sharp. What is the best way to check focus?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Look at the shutter speed"
+    },
+    {
+     "id": "b",
+     "label": "Look at the whole photo on the screen"
+    },
+    {
+     "id": "c",
+     "label": "Check the histogram"
+    },
+    {
+     "id": "d",
+     "label": "Zoom in on the eye at 100 per cent"
+    }
+   ],
+   "correct": "d",
+   "explanation": "A small screen hides soft focus. Zooming in shows whether the eye or the twig is sharp. Do it after the first few frames, while you can still fix it.",
+   "rules": [
+    "focus.missedOverall"
+   ]
+  },
+  {
+   "id": "af.manualTouch",
+   "skill": "autofocus",
+   "difficulty": 3,
+   "prompt": "Focus keeps landing on a twig in front of a perched bird. What technique rescues the shot?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Switch to manual focus or use AF+MF to turn the ring onto the bird"
+    },
+    {
+     "id": "b",
+     "label": "Use matrix metering"
+    },
+    {
+     "id": "c",
+     "label": "Raise the ISO"
+    },
+    {
+     "id": "d",
+     "label": "Shoot a longer burst"
+    }
+   ],
+   "correct": "a",
+   "explanation": "When the camera cannot see past the twig, your hand can. Many cameras let you turn the focus ring while AF is held. Focus peaking helps you see when the bird is sharp."
+  },
+  {
+   "id": "bif.shutter",
+   "skill": "birdsInFlight",
+   "difficulty": 1,
+   "prompt": "A medium-sized bird is flying past. A good starting shutter speed is…",
+   "options": [
+    {
+     "id": "a",
+     "label": "1/60 s"
+    },
+    {
+     "id": "b",
+     "label": "1/2000 s"
+    },
+    {
+     "id": "c",
+     "label": "1/250 s"
+    },
+    {
+     "id": "d",
+     "label": "1/500 s, wings blur nicely"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Wings move far faster than the body. Around 1/2000 s freezes most birds in flight; small fast birds need more. A little wing blur can look good, but start sharp.",
+   "rules": [
+    "motion.animalShutter",
+    "motion.fastWorks"
+   ]
+  },
+  {
+   "id": "bif.wideArea",
+   "skill": "birdsInFlight",
+   "difficulty": 1,
+   "prompt": "For a bird against a clear blue sky, which AF area is usually best?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Centre point with single AF"
+    },
+    {
+     "id": "b",
+     "label": "Manual focus"
+    },
+    {
+     "id": "c",
+     "label": "A single tiny point"
+    },
+    {
+     "id": "d",
+     "label": "A wide area or the whole frame, with bird detection if you have it"
+    }
+   ],
+   "correct": "d",
+   "explanation": "With nothing else in the sky, the camera can easily find the bird. A wide area forgives keeping it in a small box. Against trees, switch to a smaller area."
+  },
+  {
+   "id": "bif.preCapture",
+   "skill": "birdsInFlight",
+   "difficulty": 2,
+   "prompt": "Why do pre-capture modes (frames kept from before the full press) help with take-offs?",
+   "options": [
+    {
+     "id": "a",
+     "label": "They improve autofocus"
+    },
+    {
+     "id": "b",
+     "label": "They lower noise"
+    },
+    {
+     "id": "c",
+     "label": "They make the shutter speed faster"
+    },
+    {
+     "id": "d",
+     "label": "Your reaction is too slow: the frames from the moment before you pressed are kept"
+    }
+   ],
+   "correct": "d",
+   "explanation": "By the time you see a bird leave and press, it is gone. Pre-capture keeps a rolling buffer while you half-press. You get the moment of take-off back.",
+   "rules": [
+    "features.proCapture"
+   ]
+  },
+  {
+   "id": "bif.findBird",
+   "skill": "birdsInFlight",
+   "difficulty": 1,
+   "prompt": "Through a long lens, you keep losing the flying bird. What helps most?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Zoom out to find and follow it, or keep both eyes open"
+    },
+    {
+     "id": "b",
+     "label": "Switch to single AF"
+    },
+    {
+     "id": "c",
+     "label": "Use a smaller AF point"
+    },
+    {
+     "id": "d",
+     "label": "Use a slower shutter speed"
+    }
+   ],
+   "correct": "a",
+   "explanation": "A narrow view makes a moving bird hard to find. Starting wider lets you lock on, then zoom in. Keeping your other eye open shows where the bird is going."
+  },
+  {
+   "id": "bif.lightBehind",
+   "skill": "birdsInFlight",
+   "difficulty": 2,
+   "prompt": "For flight shots, where should the sun usually be?",
+   "options": [
+    {
+     "id": "a",
+     "label": "It makes no difference"
+    },
+    {
+     "id": "b",
+     "label": "Directly overhead"
+    },
+    {
+     "id": "c",
+     "label": "Behind you, so it lights the bird's face and underside"
+    },
+    {
+     "id": "d",
+     "label": "Behind the bird"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Sun behind you lights the side of the bird you see. With the sun behind the bird you get silhouettes. Choose your position before the birds arrive."
+  },
+  {
+   "id": "bif.wind",
+   "skill": "birdsInFlight",
+   "difficulty": 3,
+   "prompt": "Large birds usually take off and land in which direction?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Away from water"
+    },
+    {
+     "id": "b",
+     "label": "Toward the sun"
+    },
+    {
+     "id": "c",
+     "label": "Into the wind"
+    },
+    {
+     "id": "d",
+     "label": "With the wind behind them"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Flying into the wind gives lift at low speed. Knowing the wind tells you which way a bird will lift off. Position yourself so it comes toward you or passes side-on."
+  },
+  {
+   "id": "bif.burstPrediction",
+   "skill": "birdsInFlight",
+   "difficulty": 2,
+   "prompt": "A heron is about to take off. When should you start your burst?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Just before, when it leans forward or lowers its body"
+    },
+    {
+     "id": "b",
+     "label": "Only once it is in the air"
+    },
+    {
+     "id": "c",
+     "label": "After it lands again"
+    },
+    {
+     "id": "d",
+     "label": "When it is far away"
+    }
+   ],
+   "correct": "a",
+   "explanation": "Many birds give signs before flight: they crouch, lean or empty their bowels. Starting a short burst then catches the first wingbeats. Pre-capture makes this easier.",
+   "rules": [
+    "features.proCapture",
+    "features.noBursts"
+   ]
+  },
+  {
+   "id": "bif.exposure",
+   "skill": "birdsInFlight",
+   "difficulty": 2,
+   "prompt": "A bird flies across a grey, bright sky and comes out dark. With Auto ISO in manual mode, what do you change?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Lower the shutter speed"
+    },
+    {
+     "id": "b",
+     "label": "Add plus exposure compensation"
+    },
+    {
+     "id": "c",
+     "label": "Change to single AF"
+    },
+    {
+     "id": "d",
+     "label": "Close the aperture"
+    }
+   ],
+   "correct": "b",
+   "explanation": "A bright sky makes the meter darken everything. Plus compensation lifts the bird. In manual with Auto ISO, compensation changes the ISO for you."
+  },
+  {
+   "id": "bif.panSmooth",
+   "skill": "birdsInFlight",
+   "difficulty": 3,
+   "prompt": "What body technique gives more sharp flight shots?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Twist from the hips with elbows in, and keep panning after the shot"
+    },
+    {
+     "id": "b",
+     "label": "Stop moving the moment you press"
+    },
+    {
+     "id": "c",
+     "label": "Hold the camera out at arm's length"
+    },
+    {
+     "id": "d",
+     "label": "Move only your arms"
+    }
+   ],
+   "correct": "a",
+   "explanation": "Turning from the hips gives a smooth, steady swing. Stopping when you press makes the bird drift and blur. Follow through, as in golf."
+  },
+  {
+   "id": "light.golden",
+   "skill": "light",
+   "difficulty": 1,
+   "prompt": "Why do many wildlife photographers shoot in the first and last hours of the day?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Shadows are harsher, which adds drama"
+    },
+    {
+     "id": "b",
+     "label": "The camera meters more accurately"
+    },
+    {
+     "id": "c",
+     "label": "The light is low, soft and warm, and animals are often more active"
+    },
+    {
+     "id": "d",
+     "label": "There is less noise in the middle of the day"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Low sun lights the side of an animal and puts a catchlight in its eye. Midday light comes from above and leaves dark eye sockets. Many animals also feed at dawn and dusk.",
+   "rules": [
+    "light.midday",
+    "light.goldenHours"
+   ]
+  },
+  {
+   "id": "light.midday",
+   "skill": "light",
+   "difficulty": 2,
+   "prompt": "You must photograph a bird at noon in strong sun. What helps most?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Use a slower shutter speed"
+    },
+    {
+     "id": "b",
+     "label": "Look for open shade, or a subject that faces the sun"
+    },
+    {
+     "id": "c",
+     "label": "Use the widest aperture"
+    },
+    {
+     "id": "d",
+     "label": "Raise the ISO"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Hard overhead light makes deep shadows and hot highlights. In open shade the light is even and soft. Overcast days act like a huge soft box.",
+   "rules": [
+    "light.midday"
+   ]
+  },
+  {
+   "id": "light.overcast",
+   "skill": "light",
+   "difficulty": 1,
+   "prompt": "Overcast days are good for…",
+   "options": [
+    {
+     "id": "a",
+     "label": "Freezing very fast action at low ISO"
+    },
+    {
+     "id": "b",
+     "label": "Bright, punchy landscapes with blue skies"
+    },
+    {
+     "id": "c",
+     "label": "Soft, even light for portraits, forests and birds without harsh shadows"
+    },
+    {
+     "id": "d",
+     "label": "Silhouettes at sunset"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Cloud spreads the light so shadows are gentle. Colours look rich and white feathers hold detail. Keep grey sky out of the frame, as it looks dull."
+  },
+  {
+   "id": "light.catchlight",
+   "skill": "light",
+   "difficulty": 2,
+   "prompt": "What is a catchlight?",
+   "options": [
+    {
+     "id": "a",
+     "label": "A flash setting"
+    },
+    {
+     "id": "b",
+     "label": "The brightest part of the sky"
+    },
+    {
+     "id": "c",
+     "label": "A lens flare across the frame"
+    },
+    {
+     "id": "d",
+     "label": "A small bright reflection in the eye that makes it look alive"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Without a catchlight, dark eyes look flat and lifeless. It comes from the sun or sky reflecting in the eye. Wait until the animal turns its head toward the light."
+  },
+  {
+   "id": "light.backlight",
+   "skill": "light",
+   "difficulty": 2,
+   "prompt": "A backlit deer with glowing edges on its fur. How do you expose it?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Always use flash"
+    },
+    {
+     "id": "b",
+     "label": "Meter for the sky"
+    },
+    {
+     "id": "c",
+     "label": "Use the lowest shutter speed possible"
+    },
+    {
+     "id": "d",
+     "label": "Expose for the bright rim, and let the rest go dark, or add plus compensation for detail"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Backlight is about the glowing outline. Decide whether you want a moody rim or detail in the animal, then set exposure for that. Shade the lens from the sun to avoid flare."
+  },
+  {
+   "id": "light.blueHour",
+   "skill": "light",
+   "difficulty": 2,
+   "prompt": "The blue hour is…",
+   "options": [
+    {
+     "id": "a",
+     "label": "The time when the white balance is set to daylight"
+    },
+    {
+     "id": "b",
+     "label": "The hour after noon"
+    },
+    {
+     "id": "c",
+     "label": "The short time after sunset or before sunrise when the sky is deep blue"
+    },
+    {
+     "id": "d",
+     "label": "Any time with blue sky"
+    }
+   ],
+   "correct": "c",
+   "explanation": "The sun is below the horizon, and the sky glows evenly. City lights and twilight sky balance well then. It lasts only twenty to forty minutes."
+  },
+  {
+   "id": "light.whiteBalance",
+   "skill": "light",
+   "difficulty": 2,
+   "prompt": "Under warm indoor lights, the JPEGs look orange. Shooting RAW, what is the simplest fix?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Correct the white balance when editing"
+    },
+    {
+     "id": "b",
+     "label": "Raise the ISO"
+    },
+    {
+     "id": "c",
+     "label": "Use a faster shutter speed"
+    },
+    {
+     "id": "d",
+     "label": "Nothing can fix it"
+    }
+   ],
+   "correct": "a",
+   "explanation": "RAW files store white balance as a setting, not baked in. Pick a neutral area in your editor and the colour is fixed. With JPEG, set the white balance before you shoot.",
+   "rules": [
+    "light.artificialJPEG"
+   ]
+  },
+  {
+   "id": "comp.eyeLevel",
+   "skill": "composition",
+   "difficulty": 1,
+   "prompt": "What change most often makes wildlife photos more intimate?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Use the widest lens"
+    },
+    {
+     "id": "b",
+     "label": "Shoot from as high as possible"
+    },
+    {
+     "id": "c",
+     "label": "Get down to the animal's eye level"
+    },
+    {
+     "id": "d",
+     "label": "Always centre the animal"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Looking down on an animal makes it look small and distant. At its eye level you see its world. The background also moves further away and softens."
+  },
+  {
+   "id": "comp.space",
+   "skill": "composition",
+   "difficulty": 1,
+   "prompt": "A bird is looking to the right. Where should most of the empty space be?",
+   "options": [
+    {
+     "id": "a",
+     "label": "It makes no difference"
+    },
+    {
+     "id": "b",
+     "label": "On the left, behind it"
+    },
+    {
+     "id": "c",
+     "label": "Above it"
+    },
+    {
+     "id": "d",
+     "label": "On the right, in front of it"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Space in the direction of a gaze or movement gives the subject somewhere to look or go. Without it, the frame feels cramped. Break the rule only on purpose.",
+   "rules": [
+    "composition.cutOff"
+   ]
+  },
+  {
+   "id": "comp.tiny",
+   "skill": "composition",
+   "difficulty": 1,
+   "prompt": "Your bird photos often show a tiny bird in a big frame. What helps first?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Shoot wider to show more"
+    },
+    {
+     "id": "b",
+     "label": "Use a smaller aperture"
+    },
+    {
+     "id": "c",
+     "label": "Get closer, with fieldcraft or a hide, before reaching for a longer lens or crop"
+    },
+    {
+     "id": "d",
+     "label": "Raise the ISO"
+    }
+   ],
+   "correct": "c",
+   "explanation": "A small bird in a big frame gives little detail and a weak picture. Getting closer improves sharpness and the background too. Cropping a lot loses detail.",
+   "rules": [
+    "composition.tinySubject",
+    "composition.tinyAtLongFocal"
+   ]
+  },
+  {
+   "id": "comp.background",
+   "skill": "composition",
+   "difficulty": 2,
+   "prompt": "What usually makes the biggest difference between a snapshot and a strong wildlife photo?",
+   "options": [
+    {
+     "id": "a",
+     "label": "A higher megapixel camera"
+    },
+    {
+     "id": "b",
+     "label": "A clean, simple background"
+    },
+    {
+     "id": "c",
+     "label": "A higher ISO"
+    },
+    {
+     "id": "d",
+     "label": "A faster shutter speed"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Busy backgrounds pull the eye away from the animal. Small steps sideways can change what is behind it. Check the edges and the background before you press."
+  },
+  {
+   "id": "comp.horizon",
+   "skill": "composition",
+   "difficulty": 1,
+   "prompt": "A wide coastal scene has a tilted horizon. What is the fix?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Level it in the camera with the level display, or straighten when editing"
+    },
+    {
+     "id": "b",
+     "label": "Raise the ISO"
+    },
+    {
+     "id": "c",
+     "label": "Close the aperture"
+    },
+    {
+     "id": "d",
+     "label": "Use a faster shutter speed"
+    }
+   ],
+   "correct": "a",
+   "explanation": "A tilted sea looks like it is pouring out of the frame. Most cameras can show a level in the viewfinder. Straightening later crops a little off the edges."
+  },
+  {
+   "id": "comp.edges",
+   "skill": "composition",
+   "difficulty": 2,
+   "prompt": "Before pressing, why scan the edges of the frame?",
+   "options": [
+    {
+     "id": "a",
+     "label": "To check the exposure"
+    },
+    {
+     "id": "b",
+     "label": "To check the focus"
+    },
+    {
+     "id": "c",
+     "label": "To catch cut-off feet, wing tips or bright distractions"
+    },
+    {
+     "id": "d",
+     "label": "To check the battery"
+    }
+   ],
+   "correct": "c",
+   "explanation": "The eye goes to the subject and misses the edges. Cut-off wings or a bright twig at the edge spoil a frame. A quick look round the edges takes a second.",
+   "rules": [
+    "composition.cutOff"
+   ]
+  },
+  {
+   "id": "comp.environmental",
+   "skill": "composition",
+   "difficulty": 2,
+   "prompt": "When does a wide view of an animal in its habitat beat a tight portrait?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Only with very small animals"
+    },
+    {
+     "id": "b",
+     "label": "When the place tells the story, like a puffin on a cliff top above the sea"
+    },
+    {
+     "id": "c",
+     "label": "Only in bad light"
+    },
+    {
+     "id": "d",
+     "label": "Never, tight is always better"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Tight portraits show the animal. Wider frames show how and where it lives. A mix of both makes a stronger set from a trip.",
+   "rules": [
+    "composition.oneFocalRange"
+   ]
+  },
+  {
+   "id": "comp.leadingLines",
+   "skill": "composition",
+   "difficulty": 1,
+   "prompt": "What does a leading line do in a landscape?",
+   "options": [
+    {
+     "id": "a",
+     "label": "It sharpens the photo"
+    },
+    {
+     "id": "b",
+     "label": "It makes the photo brighter"
+    },
+    {
+     "id": "c",
+     "label": "It hides the horizon"
+    },
+    {
+     "id": "d",
+     "label": "It draws the eye into the picture toward the subject"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Paths, rivers and fences lead the viewer's eye. Starting near a corner and running toward the subject works well. Look for them before you set up."
+  },
+  {
+   "id": "comp.vertical",
+   "skill": "composition",
+   "difficulty": 2,
+   "prompt": "When does turning the camera to vertical (portrait) usually help?",
+   "options": [
+    {
+     "id": "a",
+     "label": "For tall subjects, like a standing heron or a waterfall"
+    },
+    {
+     "id": "b",
+     "label": "Only on a tripod"
+    },
+    {
+     "id": "c",
+     "label": "Never for wildlife"
+    },
+    {
+     "id": "d",
+     "label": "Only for people"
+    }
+   ],
+   "correct": "a",
+   "explanation": "A tall subject in a wide frame leaves empty space on both sides. A vertical frame fills it. Phones and social media also show vertical photos larger."
+  },
+  {
+   "id": "field.distance",
+   "skill": "fieldcraft",
+   "difficulty": 1,
+   "prompt": "A bird stops feeding and stares at you. What should you do?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Stop, stay low and still, or back away: you are too close"
+    },
+    {
+     "id": "b",
+     "label": "Move closer slowly while it watches"
+    },
+    {
+     "id": "c",
+     "label": "Make a noise so it looks at the camera"
+    },
+    {
+     "id": "d",
+     "label": "Use flash to get the shot fast"
+    }
+   ],
+   "correct": "a",
+   "explanation": "Changed behaviour means the animal is stressed. Pushing on can make it flee and waste its energy. Good photos come from animals that stay relaxed."
+  },
+  {
+   "id": "field.nest",
+   "skill": "fieldcraft",
+   "difficulty": 1,
+   "prompt": "You find an active nest. What is the right approach?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Clear branches for a clean view"
+    },
+    {
+     "id": "b",
+     "label": "Wait close by until the parents return"
+    },
+    {
+     "id": "c",
+     "label": "Use flash to light the chicks"
+    },
+    {
+     "id": "d",
+     "label": "Keep well back, keep it brief, and never move plants to open the view"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Disturbance at a nest can make parents abandon it, and moved plants expose it to predators. Many countries protect nesting birds by law. A good photo is never worth a failed nest."
+  },
+  {
+   "id": "field.playback",
+   "skill": "fieldcraft",
+   "difficulty": 2,
+   "prompt": "Why is playing bird calls to attract birds discouraged, especially in breeding season?",
+   "options": [
+    {
+     "id": "a",
+     "label": "It makes the birds too tame"
+    },
+    {
+     "id": "b",
+     "label": "It drains the phone battery"
+    },
+    {
+     "id": "c",
+     "label": "It stresses birds, which spend energy defending against a rival that is not there"
+    },
+    {
+     "id": "d",
+     "label": "Birds cannot hear recorded calls"
+    }
+   ],
+   "correct": "c",
+   "explanation": "A territorial bird hears an intruder and must respond. Repeated playback takes it from feeding or the nest. Many reserves ban it."
+  },
+  {
+   "id": "field.baiting",
+   "skill": "fieldcraft",
+   "difficulty": 2,
+   "prompt": "What is the problem with baiting owls or foxes for photos?",
+   "options": [
+    {
+     "id": "a",
+     "label": "There is no problem at all"
+    },
+    {
+     "id": "b",
+     "label": "It changes their behaviour and can make them approach roads and people"
+    },
+    {
+     "id": "c",
+     "label": "Baited animals look unnatural in every photo"
+    },
+    {
+     "id": "d",
+     "label": "It makes the photos too easy"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Animals that link people with food lose their caution. That puts them near cars and people who may harm them. Patience and knowing their habits work better."
+  },
+  {
+   "id": "field.wind",
+   "skill": "fieldcraft",
+   "difficulty": 2,
+   "prompt": "Approaching a mammal like a deer, the wind should be…",
+   "options": [
+    {
+     "id": "a",
+     "label": "Blowing from the animal toward you"
+    },
+    {
+     "id": "b",
+     "label": "Blowing from you toward the animal"
+    },
+    {
+     "id": "c",
+     "label": "Behind the animal and you"
+    },
+    {
+     "id": "d",
+     "label": "Irrelevant"
+    }
+   ],
+   "correct": "a",
+   "explanation": "Mammals smell you long before they see you. With the wind in your face, your scent goes away from them. Plan your approach around it."
+  },
+  {
+   "id": "field.approach",
+   "skill": "fieldcraft",
+   "difficulty": 2,
+   "prompt": "What is the best way to approach a feeding shorebird?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Walk straight at it quickly"
+    },
+    {
+     "id": "b",
+     "label": "Wait until it faces away, then run"
+    },
+    {
+     "id": "c",
+     "label": "Stand tall so it sees you are not a predator"
+    },
+    {
+     "id": "d",
+     "label": "Slowly and low, in short moves, stopping when it looks up"
+    }
+   ],
+   "correct": "d",
+   "explanation": "A low, slow shape is less threatening. Stopping when it looks up lets it relax again. Often, sitting still and letting it come to you works best."
+  },
+  {
+   "id": "field.hide",
+   "skill": "fieldcraft",
+   "difficulty": 1,
+   "prompt": "Why do hides (blinds) work so well?",
+   "options": [
+    {
+     "id": "a",
+     "label": "They hide your shape and movement, so animals behave naturally close by"
+    },
+    {
+     "id": "b",
+     "label": "They keep the camera dry"
+    },
+    {
+     "id": "c",
+     "label": "They make the light softer"
+    },
+    {
+     "id": "d",
+     "label": "They attract animals"
+    }
+   ],
+   "correct": "a",
+   "explanation": "Animals react to a human shape and motion. Hidden, you can be close without causing stress. A car can work as a hide too."
+  },
+  {
+   "id": "field.patience",
+   "skill": "fieldcraft",
+   "difficulty": 1,
+   "prompt": "A kingfisher uses one perch. What is often the best strategy?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Make noise to make it fly"
+    },
+    {
+     "id": "b",
+     "label": "Set up at a respectful distance and wait for it to return"
+    },
+    {
+     "id": "c",
+     "label": "Move closer each time it leaves"
+    },
+    {
+     "id": "d",
+     "label": "Chase it along the river"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Many birds come back to favourite perches. Waiting quietly lets you prepare light and background. You get relaxed behaviour instead of a fleeing bird."
+  },
+  {
+   "id": "field.drone",
+   "skill": "fieldcraft",
+   "difficulty": 3,
+   "prompt": "Flying a drone near nesting birds or wild animals is…",
+   "options": [
+    {
+     "id": "a",
+     "label": "Recommended for close portraits"
+    },
+    {
+     "id": "b",
+     "label": "Fine at any height"
+    },
+    {
+     "id": "c",
+     "label": "Harmless, animals ignore drones"
+    },
+    {
+     "id": "d",
+     "label": "Often stressful for them and banned in many protected areas"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Many birds see a drone as a predator. They may attack it or leave nests and young. Check local rules, and keep well away from wildlife."
+  },
+  {
+   "id": "field.camouflage",
+   "skill": "fieldcraft",
+   "difficulty": 2,
+   "prompt": "What matters most when trying to blend in?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Using a shiny lens hood"
+    },
+    {
+     "id": "b",
+     "label": "Talking quietly"
+    },
+    {
+     "id": "c",
+     "label": "Breaking up your outline and moving slowly"
+    },
+    {
+     "id": "d",
+     "label": "Wearing bright colours"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Animals notice shape and movement more than colour. A hood or net breaks your outline. Slow movement matters more than any clothing."
+  },
+  {
+   "id": "macro.dof",
+   "skill": "macro",
+   "difficulty": 1,
+   "prompt": "In macro photos, depth of field is very thin. Which aperture is a common starting point?",
+   "options": [
+    {
+     "id": "a",
+     "label": "f/22 or smaller always"
+    },
+    {
+     "id": "b",
+     "label": "It does not matter in macro"
+    },
+    {
+     "id": "c",
+     "label": "The widest aperture"
+    },
+    {
+     "id": "d",
+     "label": "Around f/8 to f/11 (full frame), or f/4 to f/5.6 (Micro Four Thirds)"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Close up, even small apertures leave little in focus. A mid aperture balances depth with sharpness. Go smaller and diffraction softens the detail."
+  },
+  {
+   "id": "macro.stacking",
+   "skill": "macro",
+   "difficulty": 2,
+   "prompt": "What does focus stacking do?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Combines frames to freeze motion"
+    },
+    {
+     "id": "b",
+     "label": "Combines frames focused at different distances into one with deep sharpness"
+    },
+    {
+     "id": "c",
+     "label": "Stacks exposures to reduce noise"
+    },
+    {
+     "id": "d",
+     "label": "Adds blur to the background"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Each frame is sharp at one distance. Blending them gives sharpness from front to back. It works best with still subjects."
+  },
+  {
+   "id": "macro.wind",
+   "skill": "macro",
+   "difficulty": 1,
+   "prompt": "A flower moves in the breeze in your macro shot. What helps?",
+   "options": [
+    {
+     "id": "a",
+     "label": "A lower ISO"
+    },
+    {
+     "id": "b",
+     "label": "A faster shutter speed, or shield it from wind and wait for a lull"
+    },
+    {
+     "id": "c",
+     "label": "Use a tripod only"
+    },
+    {
+     "id": "d",
+     "label": "A smaller aperture"
+    }
+   ],
+   "correct": "b",
+   "explanation": "A tripod holds the camera, not the flower. Even small movements show at macro sizes. Shield the plant, shoot in calm moments, or use flash."
+  },
+  {
+   "id": "macro.insectsMorning",
+   "skill": "macro",
+   "difficulty": 2,
+   "prompt": "Why are early mornings good for insect macro photos?",
+   "options": [
+    {
+     "id": "a",
+     "label": "The light is harsher"
+    },
+    {
+     "id": "b",
+     "label": "Insects are cold and still, and the air is calmer"
+    },
+    {
+     "id": "c",
+     "label": "Insects are more active"
+    },
+    {
+     "id": "d",
+     "label": "Colours are brighter at noon"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Cold insects cannot fly until they warm up. You can get close without them leaving. Dew and soft light are a bonus."
+  },
+  {
+   "id": "macro.focusMove",
+   "skill": "macro",
+   "difficulty": 2,
+   "prompt": "At macro distances, how do many people fine-tune focus?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Turn the focus ring constantly"
+    },
+    {
+     "id": "b",
+     "label": "Use wide area AF"
+    },
+    {
+     "id": "c",
+     "label": "Set the lens to close focus, then move the camera slightly back and forth"
+    },
+    {
+     "id": "d",
+     "label": "Zoom in and out"
+    }
+   ],
+   "correct": "c",
+   "explanation": "At life size, turning the ring also changes the framing. Rocking the camera, or using a focus rail, is more precise. Burst mode helps catch the sharp moment."
+  },
+  {
+   "id": "macro.flash",
+   "skill": "macro",
+   "difficulty": 3,
+   "prompt": "Why do macro photographers often use a diffused flash?",
+   "options": [
+    {
+     "id": "a",
+     "label": "It is required for focus"
+    },
+    {
+     "id": "b",
+     "label": "It warms the colours"
+    },
+    {
+     "id": "c",
+     "label": "It freezes motion and allows small apertures with low ISO"
+    },
+    {
+     "id": "d",
+     "label": "It makes the background bright"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Small apertures and close distances need a lot of light. A short flash burst also freezes hand shake and insect movement. Diffusing it softens hard shadows."
+  },
+  {
+   "id": "macro.background",
+   "skill": "macro",
+   "difficulty": 1,
+   "prompt": "How do you get a clean background behind a small flower?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Choose an angle where the background is far away"
+    },
+    {
+     "id": "b",
+     "label": "Use flash on the background"
+    },
+    {
+     "id": "c",
+     "label": "Raise the ISO"
+    },
+    {
+     "id": "d",
+     "label": "Close the aperture all the way"
+    }
+   ],
+   "correct": "a",
+   "explanation": "A distant background blurs into smooth colour. Lowering your position or moving sideways changes it. Watch for bright spots behind the subject."
+  },
+  {
+   "id": "land.tripod",
+   "skill": "landscape",
+   "difficulty": 1,
+   "prompt": "On a tripod with a long exposure, what should you usually do with stabilisation?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Leave it on, always"
+    },
+    {
+     "id": "b",
+     "label": "Use only lens stabilisation"
+    },
+    {
+     "id": "c",
+     "label": "Turn it off, unless the camera says it detects a tripod"
+    },
+    {
+     "id": "d",
+     "label": "Set it to the strongest mode"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Some stabilisers try to correct shake that is not there and blur the photo. Many cameras now detect a tripod. Check your manual, and use a timer or remote too."
+  },
+  {
+   "id": "land.nd",
+   "skill": "landscape",
+   "difficulty": 2,
+   "prompt": "What does an ND (neutral density) filter do?",
+   "options": [
+    {
+     "id": "a",
+     "label": "It cuts light evenly so you can use slower shutter speeds or wider apertures"
+    },
+    {
+     "id": "b",
+     "label": "It adds contrast"
+    },
+    {
+     "id": "c",
+     "label": "It darkens the sky only"
+    },
+    {
+     "id": "d",
+     "label": "It reduces glare on water"
+    }
+   ],
+   "correct": "a",
+   "explanation": "ND filters are like sunglasses for the lens. They let you blur clouds or water in daylight. A polariser, not an ND, cuts glare.",
+   "rules": [
+    "features.ndFilter"
+   ]
+  },
+  {
+   "id": "land.polariser",
+   "skill": "landscape",
+   "difficulty": 2,
+   "prompt": "A polarising filter is strongest when the sun is…",
+   "options": [
+    {
+     "id": "a",
+     "label": "Directly behind you"
+    },
+    {
+     "id": "b",
+     "label": "It works the same everywhere"
+    },
+    {
+     "id": "c",
+     "label": "At 90 degrees to the direction you are pointing"
+    },
+    {
+     "id": "d",
+     "label": "Directly in front of you"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Polarisation is strongest at right angles to the sun. It deepens blue sky and removes glare on water and leaves. With wide lenses, the sky can look uneven."
+  },
+  {
+   "id": "land.foreground",
+   "skill": "landscape",
+   "difficulty": 1,
+   "prompt": "What makes a wide-angle landscape feel deep?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Using a telephoto"
+    },
+    {
+     "id": "b",
+     "label": "Keeping everything far away"
+    },
+    {
+     "id": "c",
+     "label": "Only sky and mountains"
+    },
+    {
+     "id": "d",
+     "label": "A strong foreground close to the lens"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Wide lenses stretch near things and shrink far ones. A rock or flower close by leads into the scene. Without it, the picture feels empty."
+  },
+  {
+   "id": "land.telephoto",
+   "skill": "landscape",
+   "difficulty": 2,
+   "prompt": "Why use a telephoto lens for landscapes?",
+   "options": [
+    {
+     "id": "a",
+     "label": "It shows more of the scene"
+    },
+    {
+     "id": "b",
+     "label": "It needs no tripod"
+    },
+    {
+     "id": "c",
+     "label": "To pick out layers and details, and to make distant hills look closer together"
+    },
+    {
+     "id": "d",
+     "label": "It is always sharper than a wide lens"
+    }
+   ],
+   "correct": "c",
+   "explanation": "A long lens compresses distance, so ridges stack up. It isolates patterns of light. Many good landscapes come from the long end."
+  },
+  {
+   "id": "land.weather",
+   "skill": "landscape",
+   "difficulty": 1,
+   "prompt": "Which weather is often best for dramatic landscape light?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Clear blue sky at noon"
+    },
+    {
+     "id": "b",
+     "label": "When a storm is breaking or clearing"
+    },
+    {
+     "id": "c",
+     "label": "Thick fog at midday every time"
+    },
+    {
+     "id": "d",
+     "label": "Steady drizzle all day"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Breaking weather brings shafts of light, clouds and colour. Clear noon skies are flat. Be out when the forecast changes."
+  },
+  {
+   "id": "land.seascape",
+   "skill": "landscape",
+   "difficulty": 2,
+   "prompt": "For waves, what shutter speed range gives a soft but still shaped look?",
+   "options": [
+    {
+     "id": "a",
+     "label": "30 seconds or more"
+    },
+    {
+     "id": "b",
+     "label": "About 1/4 to 1 second"
+    },
+    {
+     "id": "c",
+     "label": "1/2000 s"
+    },
+    {
+     "id": "d",
+     "label": "1/60 s"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Very long exposures turn the sea to mist. Short ones freeze every drop. In between, water keeps its shape with soft trails; try a few speeds."
+  },
+  {
+   "id": "people.eyes",
+   "skill": "people",
+   "difficulty": 1,
+   "prompt": "In a family photo, what must be sharp?",
+   "options": [
+    {
+     "id": "a",
+     "label": "The eyes"
+    },
+    {
+     "id": "b",
+     "label": "The background"
+    },
+    {
+     "id": "c",
+     "label": "The clothes"
+    },
+    {
+     "id": "d",
+     "label": "The hands"
+    }
+   ],
+   "correct": "a",
+   "explanation": "People look at eyes first. If they are soft, the whole photo feels soft. Use eye detection or focus on the nearest eye."
+  },
+  {
+   "id": "people.blinks",
+   "skill": "people",
+   "difficulty": 1,
+   "prompt": "With a group of ten people, how do you avoid someone blinking?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Ask everyone to look at the sun"
+    },
+    {
+     "id": "b",
+     "label": "Take several frames in a short burst"
+    },
+    {
+     "id": "c",
+     "label": "Use one carefully timed frame"
+    },
+    {
+     "id": "d",
+     "label": "Use a slow shutter speed"
+    }
+   ],
+   "correct": "b",
+   "explanation": "The chance that someone blinks grows with every person. A short burst of three or four gives you a clean frame. Pick the best one later.",
+   "rules": [
+    "people.blinks"
+   ]
+  },
+  {
+   "id": "people.flash",
+   "skill": "people",
+   "difficulty": 2,
+   "prompt": "Indoor flash photos look harsh and flat. What helps?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Point the flash straight at faces"
+    },
+    {
+     "id": "b",
+     "label": "Use a slower shutter"
+    },
+    {
+     "id": "c",
+     "label": "Use a stronger flash"
+    },
+    {
+     "id": "d",
+     "label": "Bounce the flash off a ceiling or wall"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Direct flash makes hard shadows and shiny skin. Bouncing spreads the light and softens it. If you cannot bounce, use the room's light with a higher ISO.",
+   "rules": [
+    "light.directFlashPeople"
+   ]
+  },
+  {
+   "id": "people.kidsLevel",
+   "skill": "people",
+   "difficulty": 1,
+   "prompt": "How do you get more natural photos of children?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Get down to their eye level and let them play"
+    },
+    {
+     "id": "b",
+     "label": "Shoot from above"
+    },
+    {
+     "id": "c",
+     "label": "Have them stand still and pose"
+    },
+    {
+     "id": "d",
+     "label": "Use a slow shutter for soft light"
+    }
+   ],
+   "correct": "a",
+   "explanation": "Children look more like themselves when they are busy. At their height you see their world. A fast shutter keeps them sharp."
+  },
+  {
+   "id": "people.windowLight",
+   "skill": "people",
+   "difficulty": 2,
+   "prompt": "Where is a good place for a soft portrait indoors?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Facing a bright lamp"
+    },
+    {
+     "id": "b",
+     "label": "Under a ceiling light"
+    },
+    {
+     "id": "c",
+     "label": "With the window behind them, no fill"
+    },
+    {
+     "id": "d",
+     "label": "Beside a window with no direct sun"
+    }
+   ],
+   "correct": "d",
+   "explanation": "A window is a large, soft light. Turning the face slightly toward it gives gentle shadows. A white card or wall fills the other side."
+  },
+  {
+   "id": "people.consent",
+   "skill": "people",
+   "difficulty": 2,
+   "prompt": "Photographing people while travelling, what is good practice?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Only children are allowed"
+    },
+    {
+     "id": "b",
+     "label": "Shoot from far away so they do not notice"
+    },
+    {
+     "id": "c",
+     "label": "Ask first or show the photo, and respect a no"
+    },
+    {
+     "id": "d",
+     "label": "Shoot without asking, it is fine abroad"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Many people welcome a photo when asked. Some cultures and places forbid it. Respect leads to better portraits too."
+  },
+  {
+   "id": "people.focalPortrait",
+   "skill": "people",
+   "difficulty": 2,
+   "prompt": "Why are 85–135 mm (35 mm equivalent) popular for headshots?",
+   "options": [
+    {
+     "id": "a",
+     "label": "They need no focus"
+    },
+    {
+     "id": "b",
+     "label": "They are wider than standard lenses"
+    },
+    {
+     "id": "c",
+     "label": "They flatter faces by keeping a comfortable distance"
+    },
+    {
+     "id": "d",
+     "label": "They show more background"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Close up with a wide lens, noses grow and faces distort. From further back, proportions look natural. The background also blurs more."
+  },
+  {
+   "id": "travel.lightKit",
+   "skill": "travel",
+   "difficulty": 1,
+   "prompt": "For a long travel day of walking, what kit choice usually brings better photos?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Every lens you own"
+    },
+    {
+     "id": "b",
+     "label": "Only the heaviest lens"
+    },
+    {
+     "id": "c",
+     "label": "A light setup you will actually carry and use"
+    },
+    {
+     "id": "d",
+     "label": "No spare battery"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Heavy bags stay in the car. A small kit means you shoot more and move freely. Bring a spare battery and card."
+  },
+  {
+   "id": "travel.backup",
+   "skill": "travel",
+   "difficulty": 1,
+   "prompt": "On a two-week trip, how should you protect your photos?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Copy cards to a second place every day or two"
+    },
+    {
+     "id": "b",
+     "label": "Delete as you go"
+    },
+    {
+     "id": "c",
+     "label": "Keep everything on one big card"
+    },
+    {
+     "id": "d",
+     "label": "Wait until home to copy anything"
+    }
+   ],
+   "correct": "a",
+   "explanation": "Cards fail, and bags get lost. A second copy each day means a loss costs one day, not the trip. Keep the copies apart."
+  },
+  {
+   "id": "travel.landmark",
+   "skill": "travel",
+   "difficulty": 2,
+   "prompt": "How do you avoid the same photo of a famous landmark everyone takes?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Shoot only in JPEG"
+    },
+    {
+     "id": "b",
+     "label": "Go early or late, try a different angle, or include local life"
+    },
+    {
+     "id": "c",
+     "label": "Use the most popular viewpoint at noon"
+    },
+    {
+     "id": "d",
+     "label": "Use the widest lens from the car park"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Crowds and flat light make the standard photo. Odd hours give light and space. Details and people make it yours."
+  },
+  {
+   "id": "travel.lens",
+   "skill": "travel",
+   "difficulty": 2,
+   "prompt": "One lens for a travel day of towns, food and a bit of wildlife: which is most flexible?",
+   "options": [
+    {
+     "id": "a",
+     "label": "A fisheye"
+    },
+    {
+     "id": "b",
+     "label": "A zoom covering about 24 to 200 mm (35 mm equivalent)"
+    },
+    {
+     "id": "c",
+     "label": "A 600 mm prime"
+    },
+    {
+     "id": "d",
+     "label": "A macro lens only"
+    }
+   ],
+   "correct": "b",
+   "explanation": "A wide-to-tele zoom covers streets, rooms and distant details. It saves lens changes in dust. Add a long lens only for planned wildlife days."
+  },
+  {
+   "id": "travel.cards",
+   "skill": "travel",
+   "difficulty": 2,
+   "prompt": "Why carry several smaller memory cards instead of one huge card?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Smaller cards are always faster"
+    },
+    {
+     "id": "b",
+     "label": "A lost or failed card loses fewer photos"
+    },
+    {
+     "id": "c",
+     "label": "Cameras need two cards"
+    },
+    {
+     "id": "d",
+     "label": "Big cards cannot store RAW"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Spreading photos over cards limits the damage. Swapping cards each day also helps with backups. Use reliable brands."
+  },
+  {
+   "id": "travel.batteries",
+   "skill": "travel",
+   "difficulty": 1,
+   "prompt": "In cold weather, batteries drain quickly. What helps?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Leave the camera on all the time"
+    },
+    {
+     "id": "b",
+     "label": "Use only the screen"
+    },
+    {
+     "id": "c",
+     "label": "Keep spares in an inside pocket and swap them"
+    },
+    {
+     "id": "d",
+     "label": "Put them in the freezer overnight"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Cold slows the chemistry in batteries. Warm spares give their full charge. A drained cold battery often recovers when it warms."
+  },
+  {
+   "id": "travel.airport",
+   "skill": "travel",
+   "difficulty": 2,
+   "prompt": "When flying, where should your camera and batteries go?",
+   "options": [
+    {
+     "id": "a",
+     "label": "In checked luggage with the batteries in the camera only"
+    },
+    {
+     "id": "b",
+     "label": "In your cabin bag; lithium spares must not go in checked luggage"
+    },
+    {
+     "id": "c",
+     "label": "Anywhere, rules are the same"
+    },
+    {
+     "id": "d",
+     "label": "In checked luggage, wrapped well"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Checked bags get thrown around and lost. Airlines generally require spare lithium batteries in the cabin. Check your airline's rules before you fly."
+  },
+  {
+   "id": "travel.street",
+   "skill": "travel",
+   "difficulty": 2,
+   "prompt": "Why do many travel photographers like zone focusing for street scenes?",
+   "options": [
+    {
+     "id": "a",
+     "label": "It gives the shallowest depth of field"
+    },
+    {
+     "id": "b",
+     "label": "It works best in the dark"
+    },
+    {
+     "id": "c",
+     "label": "It makes the camera silent"
+    },
+    {
+     "id": "d",
+     "label": "Everything in a set distance range is sharp, so you can shoot without waiting for focus"
+    }
+   ],
+   "correct": "d",
+   "explanation": "You set the focus distance and a smaller aperture in advance. Anything in that range is sharp. It is fast and discreet."
+  },
+  {
+   "id": "low.wideOpen",
+   "skill": "lowLight",
+   "difficulty": 1,
+   "prompt": "In a dark forest, the first exposure setting to change is usually…",
+   "options": [
+    {
+     "id": "a",
+     "label": "Open the aperture as wide as the lens allows"
+    },
+    {
+     "id": "b",
+     "label": "Use the fastest shutter speed"
+    },
+    {
+     "id": "c",
+     "label": "Lower the ISO"
+    },
+    {
+     "id": "d",
+     "label": "Close the aperture to f/11"
+    }
+   ],
+   "correct": "a",
+   "explanation": "A wider aperture lets in more light without making noise or blur. Open up first, then choose a shutter speed, then raise ISO. Depth of field gets thinner, so focus carefully.",
+   "rules": [
+    "exposure.openUpInDim",
+    "exposure.highISOSlowLens"
+   ]
+  },
+  {
+   "id": "low.handheldNight",
+   "skill": "lowLight",
+   "difficulty": 2,
+   "prompt": "Handheld at night with a still scene: what lets you use the slowest shutter speed?",
+   "options": [
+    {
+     "id": "a",
+     "label": "The flash on full power"
+    },
+    {
+     "id": "b",
+     "label": "A higher shutter speed"
+    },
+    {
+     "id": "c",
+     "label": "Continuous AF"
+    },
+    {
+     "id": "d",
+     "label": "Strong stabilisation, a steady stance, and a burst to pick the sharpest"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Modern stabilisation lets you hold a second or more with care. Brace against a wall, breathe out and press gently. Take several frames; one will be sharper."
+  },
+  {
+   "id": "low.stars",
+   "skill": "lowLight",
+   "difficulty": 3,
+   "prompt": "For sharp stars with a wide lens on full frame, a common starting exposure is…",
+   "options": [
+    {
+     "id": "a",
+     "label": "1/250 s at f/2"
+    },
+    {
+     "id": "b",
+     "label": "2 minutes at f/8"
+    },
+    {
+     "id": "c",
+     "label": "About 15 to 20 seconds at the widest aperture"
+    },
+    {
+     "id": "d",
+     "label": "5 seconds at f/16"
+    }
+   ],
+   "correct": "c",
+   "explanation": "The earth turns, so long exposures make stars streak. Wide lenses hide it for longer. Focus manually on a bright star, and raise the ISO."
+  },
+  {
+   "id": "low.focus",
+   "skill": "lowLight",
+   "difficulty": 2,
+   "prompt": "Autofocus hunts in the dark. What helps?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Use the widest AF area"
+    },
+    {
+     "id": "b",
+     "label": "Raise the shutter speed"
+    },
+    {
+     "id": "c",
+     "label": "Use a smaller aperture"
+    },
+    {
+     "id": "d",
+     "label": "Focus on a bright edge or light, or use manual focus with magnification"
+    }
+   ],
+   "correct": "d",
+   "explanation": "AF needs contrast to work. A lit edge gives it something to grab. In very dark scenes, magnify the view and focus by hand."
+  },
+  {
+   "id": "low.owlDusk",
+   "skill": "lowLight",
+   "difficulty": 2,
+   "prompt": "An owl at dusk, 500 mm, still. 1/60 s gives a clean ISO, 1/500 s gives ISO 12800. Which is the safer start?",
+   "options": [
+    {
+     "id": "a",
+     "label": "1/60 s single frames"
+    },
+    {
+     "id": "b",
+     "label": "1/15 s with stabilisation"
+    },
+    {
+     "id": "c",
+     "label": "1/2000 s"
+    },
+    {
+     "id": "d",
+     "label": "Around 1/250 s and a burst, accepting higher ISO"
+    }
+   ],
+   "correct": "d",
+   "explanation": "A still owl blinks and turns its head. Too slow risks blur, and noise can be cleaned later. Try a short burst at a middle speed and check the results."
+  },
+  {
+   "id": "low.lightPainting",
+   "skill": "lowLight",
+   "difficulty": 3,
+   "prompt": "In a long night exposure of a landscape, light painting a tree means…",
+   "options": [
+    {
+     "id": "a",
+     "label": "Briefly lighting it with a torch during the exposure"
+    },
+    {
+     "id": "b",
+     "label": "Shooting at sunset"
+    },
+    {
+     "id": "c",
+     "label": "Turning on high ISO noise reduction"
+    },
+    {
+     "id": "d",
+     "label": "Using a flash at full power"
+    }
+   ],
+   "correct": "a",
+   "explanation": "A weak torch adds light only where you point it. Moving the beam keeps it soft. Use warm, dim light and keep it short."
+  },
+  {
+   "id": "edit.order",
+   "skill": "editing",
+   "difficulty": 1,
+   "prompt": "In a RAW editor, what is a sensible order of adjustments?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Noise reduction last after exporting"
+    },
+    {
+     "id": "b",
+     "label": "Crop and straighten, then exposure and white balance, then local tweaks"
+    },
+    {
+     "id": "c",
+     "label": "Saturation first"
+    },
+    {
+     "id": "d",
+     "label": "Sharpen first, then everything else"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Big decisions first: the frame and the overall brightness. Then fix colour. Local changes and sharpening come last."
+  },
+  {
+   "id": "edit.highlights",
+   "skill": "editing",
+   "difficulty": 2,
+   "prompt": "A sky is too bright in a RAW file. Which slider usually helps most?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Shadows (up)"
+    },
+    {
+     "id": "b",
+     "label": "Clarity (up)"
+    },
+    {
+     "id": "c",
+     "label": "Highlights (down)"
+    },
+    {
+     "id": "d",
+     "label": "Vibrance (up)"
+    }
+   ],
+   "correct": "c",
+   "explanation": "The highlights slider brings back detail in the brightest areas. RAW files often hold more than the preview showed. Pure white areas cannot be recovered."
+  },
+  {
+   "id": "edit.oversaturate",
+   "skill": "editing",
+   "difficulty": 2,
+   "prompt": "Why use vibrance rather than saturation for a mild colour boost?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Saturation only works on RAW"
+    },
+    {
+     "id": "b",
+     "label": "Vibrance boosts muted colours more and protects skin and already strong colours"
+    },
+    {
+     "id": "c",
+     "label": "They are exactly the same"
+    },
+    {
+     "id": "d",
+     "label": "Vibrance makes the photo brighter"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Saturation raises all colours equally and can make skin orange. Vibrance is gentler. Small amounts look natural."
+  },
+  {
+   "id": "edit.crop",
+   "skill": "editing",
+   "difficulty": 1,
+   "prompt": "You crop a bird photo heavily. What is the cost?",
+   "options": [
+    {
+     "id": "a",
+     "label": "The exposure changes"
+    },
+    {
+     "id": "b",
+     "label": "The colours change"
+    },
+    {
+     "id": "c",
+     "label": "Nothing at all"
+    },
+    {
+     "id": "d",
+     "label": "Fewer pixels, so less detail when printed or viewed big"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Cropping throws away pixels. Small crops are fine; big ones show noise and softness. Getting closer in the field always wins.",
+   "rules": [
+    "composition.tinySubject"
+   ]
+  },
+  {
+   "id": "edit.sharpen",
+   "skill": "editing",
+   "difficulty": 2,
+   "prompt": "Oversharpening often shows up as…",
+   "options": [
+    {
+     "id": "a",
+     "label": "Bright halos along edges and crunchy noise"
+    },
+    {
+     "id": "b",
+     "label": "Softer edges"
+    },
+    {
+     "id": "c",
+     "label": "Darker shadows"
+    },
+    {
+     "id": "d",
+     "label": "Warmer colours"
+    }
+   ],
+   "correct": "a",
+   "explanation": "Sharpening raises contrast at edges. Too much makes white outlines and grainy skies. Use a mask so smooth areas stay smooth."
+  },
+  {
+   "id": "edit.cull",
+   "skill": "editing",
+   "difficulty": 1,
+   "prompt": "After a wildlife day with 2,000 frames, what speeds up editing most?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Keep everything in case"
+    },
+    {
+     "id": "b",
+     "label": "Export everything as JPEG"
+    },
+    {
+     "id": "c",
+     "label": "Edit every frame lightly"
+    },
+    {
+     "id": "d",
+     "label": "Cull hard first: keep only the best frame of each moment"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Most frames are near duplicates. Picking the best of each burst first leaves a few dozen to edit. Delete the rest or archive them.",
+   "rules": [
+    "features.longBurstsLowKeep"
+   ]
+  },
+  {
+   "id": "edit.dodgeBurn",
+   "skill": "editing",
+   "difficulty": 3,
+   "prompt": "Local brightening of the subject and darkening of the edges helps because…",
+   "options": [
+    {
+     "id": "a",
+     "label": "It corrects white balance"
+    },
+    {
+     "id": "b",
+     "label": "The eye goes to the brightest part of the picture"
+    },
+    {
+     "id": "c",
+     "label": "It reduces noise"
+    },
+    {
+     "id": "d",
+     "label": "It sharpens the subject"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Gentle brightening on the subject and darker edges guide the viewer. Keep it subtle, or it looks like a spotlight. A radial mask is a quick way to start."
+  },
+  {
+   "id": "wf.raw",
+   "skill": "workflow",
+   "difficulty": 1,
+   "prompt": "What is the main advantage of RAW over JPEG?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Faster bursts"
+    },
+    {
+     "id": "b",
+     "label": "Photos look better straight from the camera"
+    },
+    {
+     "id": "c",
+     "label": "More room to fix exposure and white balance later"
+    },
+    {
+     "id": "d",
+     "label": "Smaller files"
+    }
+   ],
+   "correct": "c",
+   "explanation": "RAW keeps all the data the sensor recorded. You can rescue highlights, shadows and colour. JPEGs are smaller and ready to share but less forgiving.",
+   "rules": [
+    "features.noRAW"
+   ]
+  },
+  {
+   "id": "wf.rawPlusJpeg",
+   "skill": "workflow",
+   "difficulty": 2,
+   "prompt": "When does RAW plus JPEG make sense?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Only for video"
+    },
+    {
+     "id": "b",
+     "label": "Always: it has no cost"
+    },
+    {
+     "id": "c",
+     "label": "Never: it is useless"
+    },
+    {
+     "id": "d",
+     "label": "When you want a quick JPEG to share and a RAW for the best ones"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Two files per shot fill cards faster and double the culling. Many people shoot RAW only and export later. Use both when you need instant sharing.",
+   "rules": [
+    "features.rawPlusJPEG"
+   ]
+  },
+  {
+   "id": "wf.formatCard",
+   "skill": "workflow",
+   "difficulty": 1,
+   "prompt": "What is the safest way to clear a card for reuse?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Format it on a phone"
+    },
+    {
+     "id": "b",
+     "label": "Delete files on a computer"
+    },
+    {
+     "id": "c",
+     "label": "Format it in the camera after copying and checking your photos"
+    },
+    {
+     "id": "d",
+     "label": "Never clear it"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Formatting in the camera sets the card up the way that camera expects. Copy and check first. Deleting from a computer can leave hidden files."
+  },
+  {
+   "id": "wf.backup321",
+   "skill": "workflow",
+   "difficulty": 2,
+   "prompt": "The 3-2-1 backup rule means…",
+   "options": [
+    {
+     "id": "a",
+     "label": "Three copies, on two kinds of storage, one kept elsewhere"
+    },
+    {
+     "id": "b",
+     "label": "Three cards, two cameras, one bag"
+    },
+    {
+     "id": "c",
+     "label": "Back up every 3 days, 2 times, for 1 year"
+    },
+    {
+     "id": "d",
+     "label": "Three folders on one drive"
+    }
+   ],
+   "correct": "a",
+   "explanation": "One drive can fail, and one house can burn. Spreading copies protects against both. An off-site copy can be a drive at a friend's place."
+  },
+  {
+   "id": "wf.keywords",
+   "skill": "workflow",
+   "difficulty": 2,
+   "prompt": "Why add keywords or species names soon after a trip?",
+   "options": [
+    {
+     "id": "a",
+     "label": "It improves image quality"
+    },
+    {
+     "id": "b",
+     "label": "It makes files smaller"
+    },
+    {
+     "id": "c",
+     "label": "So you can find photos years later"
+    },
+    {
+     "id": "d",
+     "label": "It is needed to open RAW files"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Memories fade fast, and folders get big. Names and places added now save hours later. A few words per batch is enough."
+  },
+  {
+   "id": "wf.burstCost",
+   "skill": "workflow",
+   "difficulty": 2,
+   "prompt": "Long bursts in every situation mostly cost you…",
+   "options": [
+    {
+     "id": "a",
+     "label": "Better exposure"
+    },
+    {
+     "id": "b",
+     "label": "Sharper photos"
+    },
+    {
+     "id": "c",
+     "label": "Nothing"
+    },
+    {
+     "id": "d",
+     "label": "Storage and hours of culling near-identical frames"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Bursts are for action. For still subjects, a few frames are plenty. Shorter bursts mean faster culling.",
+   "rules": [
+    "features.longBurstsLowKeep"
+   ]
+  },
+  {
+   "id": "wf.colorSpace",
+   "skill": "workflow",
+   "difficulty": 3,
+   "prompt": "Sharing on the web, which colour space should exported JPEGs use?",
+   "options": [
+    {
+     "id": "a",
+     "label": "ProPhoto RGB"
+    },
+    {
+     "id": "b",
+     "label": "Any, browsers ignore it"
+    },
+    {
+     "id": "c",
+     "label": "sRGB"
+    },
+    {
+     "id": "d",
+     "label": "Adobe RGB"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Most screens and apps expect sRGB. Wider spaces can look dull if the viewer ignores them. Keep wider spaces for printing workflows."
+  },
+  {
+   "id": "wf.heif",
+   "skill": "workflow",
+   "difficulty": 3,
+   "prompt": "Compared with JPEG at similar quality, HEIF files are usually…",
+   "options": [
+    {
+     "id": "a",
+     "label": "Only for video"
+    },
+    {
+     "id": "b",
+     "label": "Larger and lower quality"
+    },
+    {
+     "id": "c",
+     "label": "Exactly the same"
+    },
+    {
+     "id": "d",
+     "label": "Smaller, with support for more colour depth"
+    }
+   ],
+   "correct": "d",
+   "explanation": "HEIF uses newer compression. It keeps quality at smaller sizes and can store 10-bit colour. Some older apps cannot open it."
+  },
+  {
+   "id": "light.sideLight",
+   "skill": "light",
+   "difficulty": 2,
+   "prompt": "Why does side light from a low sun suit textured subjects like bark or fur?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Small shadows show the texture"
+    },
+    {
+     "id": "b",
+     "label": "It makes colours cooler"
+    },
+    {
+     "id": "c",
+     "label": "It needs no exposure change"
+    },
+    {
+     "id": "d",
+     "label": "It hides all shadows"
+    }
+   ],
+   "correct": "a",
+   "explanation": "Light from the side catches every ridge and leaves a tiny shadow behind it. That makes texture stand out. Front light flattens it."
+  },
+  {
+   "id": "light.harshFill",
+   "skill": "light",
+   "difficulty": 3,
+   "prompt": "Bright sun leaves a deep shadow over a child's eyes under a hat. Which quick fix helps most?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Use a faster shutter speed"
+    },
+    {
+     "id": "b",
+     "label": "Lower the ISO"
+    },
+    {
+     "id": "c",
+     "label": "Turn them so the light falls on the face, or add a little fill flash"
+    },
+    {
+     "id": "d",
+     "label": "Close the aperture to f/16"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Shadows under a brim hide the eyes. Turning the face to the light or a touch of fill flash opens them up. Moving into open shade works too."
+  },
+  {
+   "id": "low.indoorEvents",
+   "skill": "lowLight",
+   "difficulty": 1,
+   "prompt": "A school play in a dim hall, no flash allowed. What is a good starting point?",
+   "options": [
+    {
+     "id": "a",
+     "label": "1/8 s with stabilisation"
+    },
+    {
+     "id": "b",
+     "label": "Widest aperture, about 1/250 s, Auto ISO"
+    },
+    {
+     "id": "c",
+     "label": "f/11, 1/30 s, ISO 100"
+    },
+    {
+     "id": "d",
+     "label": "Flash on, then cover it"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Moving children need a fairly fast shutter. A wide aperture gathers light and Auto ISO does the rest. Clean the noise later."
+  },
+  {
+   "id": "low.cityNight",
+   "skill": "lowLight",
+   "difficulty": 2,
+   "prompt": "At night in a city, street lights look orange and the sky black. When do you get a blue sky with the lights?",
+   "options": [
+    {
+     "id": "a",
+     "label": "At midnight"
+    },
+    {
+     "id": "b",
+     "label": "In the blue hour, just after sunset"
+    },
+    {
+     "id": "c",
+     "label": "Only with a blue filter"
+    },
+    {
+     "id": "d",
+     "label": "Two hours after sunset"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Just after sunset, the sky is still bright enough to show deep blue. It balances the warm lights. Later, the sky turns black."
+  },
+  {
+   "id": "iso.autoMax",
+   "skill": "iso",
+   "difficulty": 2,
+   "prompt": "Why set a maximum for Auto ISO?",
+   "options": [
+    {
+     "id": "a",
+     "label": "To turn off noise reduction"
+    },
+    {
+     "id": "b",
+     "label": "To make the shutter faster"
+    },
+    {
+     "id": "c",
+     "label": "To stop the camera going to an ISO whose noise you find too strong"
+    },
+    {
+     "id": "d",
+     "label": "To keep the aperture wide"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Without a limit, Auto ISO can climb very high in the dark. A maximum keeps files to a level you accept. Above it, the camera slows the shutter instead."
+  },
+  {
+   "id": "om3.detectInTarget",
+   "skill": "autofocus",
+   "difficulty": 2,
+   "prompt": "OM-3: bird detection is on, but no white frame appears on a bird near the edge of the frame. What should you try first?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Raise the ISO"
+    },
+    {
+     "id": "b",
+     "label": "Move or enlarge the AF target so it covers the bird"
+    },
+    {
+     "id": "c",
+     "label": "Turn on C-AF+TR"
+    },
+    {
+     "id": "d",
+     "label": "Switch to the mechanical shutter"
+    }
+   ],
+   "correct": "b",
+   "explanation": "The OM-3 looks for the subject where the AF target is. If the bird is outside it, the camera may not find it. Move the target over the bird, or make it larger.",
+   "camera": "om-3",
+   "source": "OM System OM-3 online manual, Subject Detection"
+  },
+  {
+   "id": "om3.trToCAF",
+   "skill": "autofocus",
+   "difficulty": 3,
+   "prompt": "OM-3: you choose C-AF+TR, then turn Subject Detection to Birds. What happens to the AF mode?",
+   "options": [
+    {
+     "id": "a",
+     "label": "It changes to S-AF"
+    },
+    {
+     "id": "b",
+     "label": "Subject Detection turns itself off"
+    },
+    {
+     "id": "c",
+     "label": "It stays C-AF+TR and both work together"
+    },
+    {
+     "id": "d",
+     "label": "It changes to C-AF, which still follows the detected bird while you half-press"
+    }
+   ],
+   "correct": "d",
+   "explanation": "With any detection type on, the OM-3 uses C-AF instead of C-AF+TR. C-AF then follows the detected subject across the frame. Older guides that pair detection with C-AF+TR do not apply.",
+   "camera": "om-3",
+   "source": "OM System OM-3 online manual, Subject Detection"
+  },
+  {
+   "id": "om3.detectType",
+   "skill": "fieldcraft",
+   "difficulty": 1,
+   "prompt": "OM-3: you are photographing a fox. Which Subject Detection setting fits best?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Motorsports"
+    },
+    {
+     "id": "b",
+     "label": "Dogs & Cats"
+    },
+    {
+     "id": "c",
+     "label": "Birds"
+    },
+    {
+     "id": "d",
+     "label": "Human"
+    }
+   ],
+   "correct": "b",
+   "explanation": "The OM-3's Dogs & Cats setting covers dogs, cats and similar animals, looking for the head or eyes. A fox is close enough to try it. If it struggles, fall back to a small AF target.",
+   "camera": "om-3",
+   "source": "OM System OM-3 online manual, Subject Detection"
+  },
+  {
+   "id": "om3.sh1sh2",
+   "skill": "birdsInFlight",
+   "difficulty": 2,
+   "prompt": "OM-3: a bird may fly straight toward you. Which Pro Capture mode refocuses during the burst?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Both refocus in the same way"
+    },
+    {
+     "id": "b",
+     "label": "Neither: Pro Capture always locks focus"
+    },
+    {
+     "id": "c",
+     "label": "ProCap SH1 (up to 120 fps)"
+    },
+    {
+     "id": "d",
+     "label": "ProCap SH2 (up to 50 fps), which focuses before each frame with C-AF"
+    }
+   ],
+   "correct": "d",
+   "explanation": "In SH1 the OM-3 uses single AF, so focus stays where it was. SH2 focuses before each frame, which suits a subject whose distance changes. Use SH1 only when the bird will stay at the same distance.",
+   "camera": "om-3",
+   "source": "OM System OM-3 online manual, Pro Capture shooting"
+  },
+  {
+   "id": "om3.preFrames",
+   "skill": "birdsInFlight",
+   "difficulty": 1,
+   "prompt": "OM-3 Pro Capture: what does the camera save when you press the shutter all the way?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Frames from the half-press buffer before the full press, up to the number you set"
+    },
+    {
+     "id": "b",
+     "label": "Only frames after the full press"
+    },
+    {
+     "id": "c",
+     "label": "Every frame since the camera was switched on"
+    },
+    {
+     "id": "d",
+     "label": "One frame at the moment of the press"
+    }
+   ],
+   "correct": "a",
+   "explanation": "While you half-press, the OM-3 keeps a rolling buffer. The full press saves the set number of frames from just before, then carries on. That catches a take-off your reaction would miss.",
+   "camera": "om-3",
+   "source": "OM System OM-3 online manual, Pro Capture shooting"
+  },
+  {
+   "id": "om3.proCapWifi",
+   "skill": "workflow",
+   "difficulty": 2,
+   "prompt": "OM-3: Pro Capture is greyed out. Which of these is a reason?",
+   "options": [
+    {
+     "id": "a",
+     "label": "The card is nearly full"
+    },
+    {
+     "id": "b",
+     "label": "The ISO is set to Auto"
+    },
+    {
+     "id": "c",
+     "label": "Image stabilisation is on"
+    },
+    {
+     "id": "d",
+     "label": "The camera is connected to a phone over Wi-Fi"
+    }
+   ],
+   "correct": "d",
+   "explanation": "The OM-3 manual says Pro Capture is not available while the camera is connected to a smartphone over Wi-Fi. End the connection and it comes back.",
+   "camera": "om-3",
+   "source": "OM System OM-3 online manual, Pro Capture shooting"
+  },
+  {
+   "id": "om3.proCapMinute",
+   "skill": "birdsInFlight",
+   "difficulty": 2,
+   "prompt": "OM-3: you have been half-pressing for a long time, waiting for a bird. Pro Capture stops. Why?",
+   "options": [
+    {
+     "id": "a",
+     "label": "The buffer is full of RAW files"
+    },
+    {
+     "id": "b",
+     "label": "Half-pressing for over a minute ends the capture; release and half-press again"
+    },
+    {
+     "id": "c",
+     "label": "The battery is too cold"
+    },
+    {
+     "id": "d",
+     "label": "Subject detection lost the bird"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Pro Capture stops after about a minute of half-press. Let go and half-press again when the bird looks ready. Watching for signs of take-off helps you time it.",
+   "camera": "om-3",
+   "source": "OM System OM-3 online manual, Pro Capture shooting"
+  },
+  {
+   "id": "om3.liveND",
+   "skill": "landscape",
+   "difficulty": 2,
+   "prompt": "OM-3 Live ND on a bright waterfall: what does it do, and what is its catch?",
+   "options": [
+    {
+     "id": "a",
+     "label": "It blends many exposures to look like a slow shutter, but does not cut light to the sensor, so very bright areas can still blow out"
+    },
+    {
+     "id": "b",
+     "label": "It only darkens the sky"
+    },
+    {
+     "id": "c",
+     "label": "It works like a glass ND filter in every way"
+    },
+    {
+     "id": "d",
+     "label": "It slows the shutter by moving the aperture"
+    }
+   ],
+   "correct": "a",
+   "explanation": "Live ND combines a series of frames into one photo, from ND2 up to ND64 on the OM-3. Because no filter blocks the light, very bright spots may still clip. Check the highlight warning.",
+   "camera": "om-3",
+   "source": "OM System OM-3 online manual, Live ND shooting"
+  },
+  {
+   "id": "om5.noDetection",
+   "skill": "autofocus",
+   "difficulty": 1,
+   "prompt": "OM-5: what kind of subject detection does the camera have?",
+   "options": [
+    {
+     "id": "a",
+     "label": "None at all"
+    },
+    {
+     "id": "b",
+     "label": "Face and eye priority only, so for animals you place a small AF target yourself"
+    },
+    {
+     "id": "c",
+     "label": "Bird, animal and vehicle detection"
+    },
+    {
+     "id": "d",
+     "label": "Bird detection only"
+    }
+   ],
+   "correct": "b",
+   "explanation": "The original OM-5 offers face and eye priority but no bird or animal detection. For wildlife, put a small AF target on the head and keep it there.",
+   "camera": "om-5",
+   "source": "OM System OM-5 instruction manual, Face Priority and AF"
+  },
+  {
+   "id": "om5.proCapHigh",
+   "skill": "birdsInFlight",
+   "difficulty": 2,
+   "prompt": "OM-5: a bird is about to fly toward you. Pro Capture High or Low?",
+   "options": [
+    {
+     "id": "a",
+     "label": "High (up to 30 fps), because faster is always better"
+    },
+    {
+     "id": "b",
+     "label": "Either, both refocus"
+    },
+    {
+     "id": "c",
+     "label": "Neither, Pro Capture needs manual focus"
+    },
+    {
+     "id": "d",
+     "label": "Low (up to 10 fps), because it refocuses before each shot in C-AF"
+    }
+   ],
+   "correct": "d",
+   "explanation": "In Pro Capture High the OM-5 locks focus and exposure at the half-press. Low focuses before each frame when C-AF is set. Use High when the bird will stay at the same distance.",
+   "camera": "om-5",
+   "source": "OM System OM-5 instruction manual, Pro Capture shooting"
+  },
+  {
+   "id": "om5.proCapLowAperture",
+   "skill": "birdsInFlight",
+   "difficulty": 3,
+   "prompt": "OM-5: in Pro Capture Low you set f/11, but the camera will not go there. Why?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Pro Capture Low limits the aperture to f/8 or wider"
+    },
+    {
+     "id": "b",
+     "label": "The ISO is too low"
+    },
+    {
+     "id": "c",
+     "label": "The lens cannot close to f/11"
+    },
+    {
+     "id": "d",
+     "label": "Pro Capture needs the widest aperture"
+    }
+   ],
+   "correct": "a",
+   "explanation": "The manual says Pro Capture Low restricts the aperture to between the lens's widest and f/8. It also cannot be used with Four Thirds or third-party lenses. Choose f/8 or a wider aperture.",
+   "camera": "om-5",
+   "source": "OM System OM-5 instruction manual, Pro Capture Low"
+  },
+  {
+   "id": "om5.preFrames",
+   "skill": "birdsInFlight",
+   "difficulty": 2,
+   "prompt": "OM-5: how many frames can Pro Capture keep from before the full press?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Up to 4"
+    },
+    {
+     "id": "b",
+     "label": "Up to 14"
+    },
+    {
+     "id": "c",
+     "label": "Up to 70"
+    },
+    {
+     "id": "d",
+     "label": "Unlimited, while you half-press"
+    }
+   ],
+   "correct": "b",
+   "explanation": "The OM-5 keeps at most 14 frames before the full press, in both High and Low. At 30 fps that is about half a second. Half-press as the bird gets ready.",
+   "camera": "om-5",
+   "source": "OM System OM-5 instruction manual, Pro Capture shooting"
+  },
+  {
+   "id": "om5.liveND",
+   "skill": "landscape",
+   "difficulty": 3,
+   "prompt": "OM-5: what is the strongest Live ND setting?",
+   "options": [
+    {
+     "id": "a",
+     "label": "ND16 (4 stops)"
+    },
+    {
+     "id": "b",
+     "label": "ND2 (1 stop)"
+    },
+    {
+     "id": "c",
+     "label": "ND1000 (10 stops)"
+    },
+    {
+     "id": "d",
+     "label": "ND64 (6 stops)"
+    }
+   ],
+   "correct": "a",
+   "explanation": "The OM-5 offers Live ND from ND2 to ND16, in one-stop steps. For stronger effects in bright sun, add a glass ND filter. Live ND still needs a steady camera.",
+   "camera": "om-5",
+   "source": "OM System OM-5 instruction manual, Live ND shooting"
+  },
+  {
+   "id": "om5.proCapWifi",
+   "skill": "workflow",
+   "difficulty": 2,
+   "prompt": "OM-5: Pro Capture is not available. Which is a reason the manual gives?",
+   "options": [
+    {
+     "id": "a",
+     "label": "The flash is closed"
+    },
+    {
+     "id": "b",
+     "label": "The camera is connected to a phone over Wi-Fi"
+    },
+    {
+     "id": "c",
+     "label": "The camera is in aperture priority"
+    },
+    {
+     "id": "d",
+     "label": "The card is formatted exFAT"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Pro Capture does not work while the OM-5 is connected to a smartphone over Wi-Fi. Disconnect first. Transfer photos after the action.",
+   "camera": "om-5",
+   "source": "OM System OM-5 instruction manual, Pro Capture shooting"
+  },
+  {
+   "id": "gr4.crop",
+   "skill": "travel",
+   "difficulty": 1,
+   "prompt": "GR IV: the lens is a fixed 28 mm equivalent. How do you get a tighter view in the camera?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Turn the lens ring to zoom"
+    },
+    {
+     "id": "b",
+     "label": "Use the ND filter"
+    },
+    {
+     "id": "c",
+     "label": "Switch on Macro"
+    },
+    {
+     "id": "d",
+     "label": "Use Crop at 35 mm or 50 mm, which records fewer pixels"
+    }
+   ],
+   "correct": "d",
+   "explanation": "The GR IV has no zoom. Crop changes the view to 35 mm or 50 mm by using the middle of the sensor. You lose pixels, so cropping later can work as well.",
+   "camera": "gr-iv",
+   "source": "Ricoh GR IV operating manual, Crop"
+  },
+  {
+   "id": "gr4.macro",
+   "skill": "macro",
+   "difficulty": 1,
+   "prompt": "GR IV: after a close-up of food, a street scene is blurred. What is the likely cause?",
+   "options": [
+    {
+     "id": "a",
+     "label": "The ND filter is on"
+    },
+    {
+     "id": "b",
+     "label": "Macro mode is still on; it focuses only about 6 to 15 cm from the lens"
+    },
+    {
+     "id": "c",
+     "label": "Shake reduction is off"
+    },
+    {
+     "id": "d",
+     "label": "The ISO is too high"
+    }
+   ],
+   "correct": "b",
+   "explanation": "In macro mode the GR IV only focuses 6 to 15 cm from the front of the lens. Distant scenes then stay soft. Press the macro button again to leave it.",
+   "camera": "gr-iv",
+   "source": "Ricoh GR IV operating manual, Shooting close-ups (Macro)"
+  },
+  {
+   "id": "gr4.snap",
+   "skill": "travel",
+   "difficulty": 2,
+   "prompt": "GR IV: why set Snap focus to 2 m for street photos?",
+   "options": [
+    {
+     "id": "a",
+     "label": "It sets the shutter to 1/2 s"
+    },
+    {
+     "id": "b",
+     "label": "It makes the lens zoom to 2 m"
+    },
+    {
+     "id": "c",
+     "label": "The lens is pre-set to 2 m, so shots fire with no focus delay and that zone is sharp"
+    },
+    {
+     "id": "d",
+     "label": "It turns on face detection"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Snap focus fixes the focus at a distance you choose, from 0.3 m to 5 m or infinity. With a moderate aperture, people around that distance are sharp. There is no waiting for autofocus.",
+   "camera": "gr-iv",
+   "source": "Ricoh GR IV operating manual, Snap Focus Distance"
+  },
+  {
+   "id": "gr4.nd",
+   "skill": "landscape",
+   "difficulty": 2,
+   "prompt": "GR IV: the built-in ND filter darkens the image by about how much, and why use it?",
+   "options": [
+    {
+     "id": "a",
+     "label": "About 2 stops, to allow a wider aperture or slower shutter in bright light"
+    },
+    {
+     "id": "b",
+     "label": "It removes reflections"
+    },
+    {
+     "id": "c",
+     "label": "It only darkens the sky"
+    },
+    {
+     "id": "d",
+     "label": "About 10 stops, for very long exposures"
+    }
+   ],
+   "correct": "a",
+   "explanation": "The GR IV's ND filter cuts about 2 EV. That lets you blur water a little or shoot wide open in sun. For long exposures in daylight you need a stronger external filter.",
+   "camera": "gr-iv",
+   "source": "Ricoh GR IV operating manual, Using the ND Filter"
+  },
+  {
+   "id": "gr4.detection",
+   "skill": "people",
+   "difficulty": 2,
+   "prompt": "GR IV: which detection does the camera offer?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Bird and animal detection"
+    },
+    {
+     "id": "b",
+     "label": "Face and eye detection only, no animal detection"
+    },
+    {
+     "id": "c",
+     "label": "Vehicle detection"
+    },
+    {
+     "id": "d",
+     "label": "No detection at all"
+    }
+   ],
+   "correct": "b",
+   "explanation": "The GR IV offers Face/Eye Detection for people. For pets and animals, use a small AF point or snap focus. Detection needs a clear view of the face.",
+   "camera": "gr-iv",
+   "source": "Ricoh GR IV operating manual, Face/Eye Detection"
+  },
+  {
+   "id": "gr4.fullPressSnap",
+   "skill": "autofocus",
+   "difficulty": 3,
+   "prompt": "GR IV with Full Press Snap on: what happens when you jab the shutter straight down?",
+   "options": [
+    {
+     "id": "a",
+     "label": "It always autofocuses first"
+    },
+    {
+     "id": "b",
+     "label": "It fires at the snap distance; a normal half-press still autofocuses"
+    },
+    {
+     "id": "c",
+     "label": "It turns off autofocus completely"
+    },
+    {
+     "id": "d",
+     "label": "It takes a burst"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Full Press Snap fires at the set snap distance when you press straight through. A half-press still focuses as normal. It is made for moments too quick for autofocus.",
+   "camera": "gr-iv",
+   "source": "Ricoh GR IV operating manual, Full Press Snap"
+  },
+  {
+   "id": "oa6.aperture",
+   "skill": "exposure",
+   "difficulty": 1,
+   "prompt": "Osmo Action 6: what is special about its lens compared with most action cameras?",
+   "options": [
+    {
+     "id": "a",
+     "label": "It has a variable aperture, from f/2.0 to f/4.0"
+    },
+    {
+     "id": "b",
+     "label": "It zooms optically 5 times"
+    },
+    {
+     "id": "c",
+     "label": "It has interchangeable lenses"
+    },
+    {
+     "id": "d",
+     "label": "It has a fixed f/8 aperture"
+    }
+   ],
+   "correct": "a",
+   "explanation": "Most action cameras have a fixed aperture. The Action 6 can close from f/2.0 to f/4.0. A wider aperture helps in low light; a narrower one gives more depth of field.",
+   "camera": "osmo-action-6",
+   "source": "DJI Osmo Action 6 specifications"
+  },
+  {
+   "id": "oa6.preRec",
+   "skill": "fieldcraft",
+   "difficulty": 1,
+   "prompt": "Osmo Action 6: an animal may appear at any moment. Which feature catches the start of the action?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Timelapse"
+    },
+    {
+     "id": "b",
+     "label": "Night mode"
+    },
+    {
+     "id": "c",
+     "label": "Pre-Rec, which keeps a rolling buffer from 5 seconds up to 5 minutes before you press record"
+    },
+    {
+     "id": "d",
+     "label": "Slow motion"
+    }
+   ],
+   "correct": "c",
+   "explanation": "With Pre-Rec on, the camera is always holding the last few seconds or minutes. When you press record, the clip includes what happened before. It suits wildlife and children.",
+   "camera": "osmo-action-6",
+   "source": "DJI Osmo Action 6 specifications"
+  },
+  {
+   "id": "oa6.water",
+   "skill": "travel",
+   "difficulty": 1,
+   "prompt": "Osmo Action 6: how deep can it go underwater without a case?",
+   "options": [
+    {
+     "id": "a",
+     "label": "60 m"
+    },
+    {
+     "id": "b",
+     "label": "1 m"
+    },
+    {
+     "id": "c",
+     "label": "It is not waterproof without a case"
+    },
+    {
+     "id": "d",
+     "label": "20 m"
+    }
+   ],
+   "correct": "d",
+   "explanation": "DJI lists the Action 6 as waterproof to 20 m with no housing. Rinse it in fresh water after the sea.",
+   "camera": "osmo-action-6",
+   "source": "DJI Osmo Action 6 specifications"
+  },
+  {
+   "id": "oa6.8k",
+   "skill": "workflow",
+   "difficulty": 3,
+   "prompt": "Osmo Action 6: what are the limits of its 8K video?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Only in slow motion"
+    },
+    {
+     "id": "b",
+     "label": "Any aspect ratio at up to 120 fps"
+    },
+    {
+     "id": "c",
+     "label": "Only underwater"
+    },
+    {
+     "id": "d",
+     "label": "16:9 only, at 24, 25 or 30 fps"
+    }
+   ],
+   "correct": "d",
+   "explanation": "DJI lists 8K at 7680 by 4320, 16:9 only, at 24, 25 or 30 frames a second. Use 4K for higher frame rates. 8K files are large, so carry spare cards.",
+   "camera": "osmo-action-6",
+   "source": "DJI Osmo Action 6 specifications"
+  },
+  {
+   "id": "oa6.stabilisation",
+   "skill": "shutter",
+   "difficulty": 2,
+   "prompt": "Osmo Action 6: which of these is one of its stabilisation modes?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Pixel Shift"
+    },
+    {
+     "id": "b",
+     "label": "HorizonSteady"
+    },
+    {
+     "id": "c",
+     "label": "Sensor Shift IBIS 7 stops"
+    },
+    {
+     "id": "d",
+     "label": "Optical SteadyShot"
+    }
+   ],
+   "correct": "b",
+   "explanation": "DJI lists four stabilisation modes for the Action 6: RockSteady 3.0, RockSteady 3.0+, HorizonBalancing and HorizonSteady. The other answers are features of other cameras. Pick the mode in the camera before you record.",
+   "camera": "osmo-action-6",
+   "source": "DJI Osmo Action 6 specifications"
+  },
+  {
+   "id": "a7cr.apsc",
+   "skill": "composition",
+   "difficulty": 1,
+   "prompt": "Sony A7CR: what does APS-C S35 Shooting set to On do to the view?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Crops the view to about 1.5 times the lens's focal length"
+    },
+    {
+     "id": "b",
+     "label": "Doubles the resolution"
+    },
+    {
+     "id": "c",
+     "label": "Turns on digital zoom of 4 times"
+    },
+    {
+     "id": "d",
+     "label": "Widens the view"
+    }
+   ],
+   "correct": "a",
+   "explanation": "In APS-C mode the A7CR uses the middle of the sensor, so a 400 mm lens frames like 600 mm. Files are smaller than full frame. It also lets you use APS-C lenses.",
+   "camera": "a7cr",
+   "source": "Sony α7CR Help Guide, APS-C S35 Shooting"
+  },
+  {
+   "id": "a7cr.minSS",
+   "skill": "shutter",
+   "difficulty": 2,
+   "prompt": "Sony A7CR: what does ISO AUTO Min. SS do?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Sets the slowest flash speed in M"
+    },
+    {
+     "id": "b",
+     "label": "Turns on the electronic shutter"
+    },
+    {
+     "id": "c",
+     "label": "Sets the shutter speed at which Auto ISO starts rising, in P and A modes"
+    },
+    {
+     "id": "d",
+     "label": "Limits the highest ISO"
+    }
+   ],
+   "correct": "c",
+   "explanation": "In P or A with ISO AUTO, the camera keeps the shutter at or above that speed by raising ISO first. Faster and Faster settings suit moving animals. It does not apply in S or M.",
+   "camera": "a7cr",
+   "source": "Sony α7CR Help Guide, ISO AUTO Min. SS"
+  },
+  {
+   "id": "a7cr.minSSLimit",
+   "skill": "shutter",
+   "difficulty": 3,
+   "prompt": "Sony A7CR, aperture priority, Min. SS at 1/1000 s. In deep shade the photos still blur. Why?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Min. SS only works in manual mode"
+    },
+    {
+     "id": "b",
+     "label": "Min. SS only works with flash"
+    },
+    {
+     "id": "c",
+     "label": "The setting resets every shot"
+    },
+    {
+     "id": "d",
+     "label": "Once ISO reaches its Auto maximum, the shutter goes slower than the minimum"
+    }
+   ],
+   "correct": "d",
+   "explanation": "Min. SS is a target, not a hard limit: if the exposure is still too dark at the top ISO, the shutter slows. Raise the Auto ISO maximum or open the aperture.",
+   "camera": "a7cr",
+   "source": "Sony α7CR Help Guide, ISO AUTO Min. SS"
+  },
+  {
+   "id": "a7cr.birdEye",
+   "skill": "autofocus",
+   "difficulty": 2,
+   "prompt": "Sony A7CR with Recognition Target set to Bird: what helps it find the eye?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Turn off continuous AF"
+    },
+    {
+     "id": "b",
+     "label": "Keep the whole head in the frame"
+    },
+    {
+     "id": "c",
+     "label": "Use a slow shutter speed"
+    },
+    {
+     "id": "d",
+     "label": "Zoom in until only the eye fills the frame"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Sony's guide says to keep the whole head in the frame for animal and bird eye recognition. If a bird is not found, try Zone or Spot and put the frame near it.",
+   "camera": "a7cr",
+   "source": "Sony α7CR Help Guide, Recognition Target"
+  },
+  {
+   "id": "a7cr.hiPlus",
+   "skill": "birdsInFlight",
+   "difficulty": 2,
+   "prompt": "Sony A7CR: why might Hi be better than Hi+ for a bird flying erratically?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Hi+ does not show the scene live in the viewfinder, which makes following hard"
+    },
+    {
+     "id": "b",
+     "label": "Hi+ has no autofocus"
+    },
+    {
+     "id": "c",
+     "label": "Hi is the faster mode"
+    },
+    {
+     "id": "d",
+     "label": "Hi+ only shoots JPEG"
+    }
+   ],
+   "correct": "a",
+   "explanation": "In Hi+ the A7CR does not show the subject in real time on the monitor or viewfinder. Hi is a little slower but easier to follow. Try both on a predictable bird first.",
+   "camera": "a7cr",
+   "source": "Sony α7CR Help Guide, Continuous Shooting"
+  },
+  {
+   "id": "a7cr.rawBurst",
+   "skill": "workflow",
+   "difficulty": 3,
+   "prompt": "Sony A7CR: your bursts are slower than expected. Which setting can cause it?",
+   "options": [
+    {
+     "id": "a",
+     "label": "JPEG fine"
+    },
+    {
+     "id": "b",
+     "label": "Uncompressed or lossless compressed RAW"
+    },
+    {
+     "id": "c",
+     "label": "Compressed RAW"
+    },
+    {
+     "id": "d",
+     "label": "Auto white balance"
+    }
+   ],
+   "correct": "b",
+   "explanation": "Sony's guide says continuous shooting slows with uncompressed or lossless compressed RAW, and with flash. Compressed RAW keeps bursts faster. Test which files you need.",
+   "camera": "a7cr",
+   "source": "Sony α7CR Help Guide, Continuous Shooting"
+  },
+  {
+   "id": "a7cr.autoTarget",
+   "skill": "autofocus",
+   "difficulty": 3,
+   "prompt": "Sony A7CR, Recognition Target on Auto: how do you reduce the camera picking the wrong kind of subject?",
+   "options": [
+    {
+     "id": "a",
+     "label": "Turn on APS-C mode"
+    },
+    {
+     "id": "b",
+     "label": "Use Hi+ drive"
+    },
+    {
+     "id": "c",
+     "label": "Untick the subject types you do not want on the Auto Recog. Target screen"
+    },
+    {
+     "id": "d",
+     "label": "Raise the ISO"
+    }
+   ],
+   "correct": "c",
+   "explanation": "Auto chooses among the types that are ticked. Leaving only Animal and Bird ticked on a wildlife day avoids it locking on to people or cars. This needs firmware 2.00 or later.",
+   "camera": "a7cr",
+   "source": "Sony α7CR Help Guide, Recognition Target"
+  }
+ ]
+}

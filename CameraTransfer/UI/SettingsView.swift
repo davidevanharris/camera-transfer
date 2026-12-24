@@ -53,12 +53,7 @@ enum SettingsRoute: Hashable {
                 .navigationTitle("RAW Pairing")
                 .navigationBarTitleDisplayMode(.inline)
         case .culling:
-            Form {
-                CullSettingsSection()
-                NightAnalysisSettingsSection()
-            }
-                .navigationTitle("Cull Settings")
-                .navigationBarTitleDisplayMode(.inline)
+            CullTuningView(model: nil, presentation: .page)
         case .sonyReceiver:
             SonyReceiverSettings(ftpController: app.ftpController)
         case .downloadHistory:
@@ -78,7 +73,8 @@ enum SettingsRoute: Hashable {
         case .importDefaults:
             ImportDefaultsPage()
         case .learn:
-            LearnHomeView()
+            // Learn is a tab: this page only switches to it (Settings closes).
+            Color.clear.onAppear { app.openLearnTab() }
         }
     }
 }
@@ -204,6 +200,8 @@ struct SettingsView: View {
             Text(SettingsEntry.Group.importAndCull.rawValue)
         }
 
+        CreatorCreditSettingsSection()
+
         Section {
             NavigationLink(value: SettingsRoute.supportedCameras) {
                 LabeledContent {
@@ -212,9 +210,11 @@ struct SettingsView: View {
                     SettingsLabel(title: "Cameras", symbol: "camera", tint: .gray)
                 }
             }
-            NavigationLink(value: SettingsRoute.learn) {
+            // Learn is a tab: this row closes Settings and switches to it.
+            Button { app.openLearnTab() } label: {
                 SettingsLabel(title: "Learn", symbol: "graduationcap", tint: .green)
             }
+            .foregroundStyle(.primary)
             Button { showWhatsNew = true } label: {
                 LabeledContent {
                     Text("Version \(appVersion)")
@@ -268,6 +268,12 @@ struct SettingsView: View {
     @ViewBuilder
     private func result(_ entry: SettingsEntry) -> some View {
         switch entry.place {
+        case .page(.learn):
+            // Learn is a tab: the result closes Settings and switches to it.
+            Button { app.openLearnTab() } label: {
+                SettingText(title: entry.title, explanation: entry.explanation, path: SettingsCatalog.path(entry))
+            }
+            .foregroundStyle(.primary)
         case .page(let page):
             NavigationLink(value: SettingsRoute(page)) {
                 SettingText(title: entry.title, explanation: entry.explanation, path: SettingsCatalog.path(entry))

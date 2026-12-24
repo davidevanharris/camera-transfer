@@ -1,7 +1,7 @@
 import Foundation
 import CoreGraphics
 
-/// The switch for the subject quality model: off by default, shown in Cull Options › Experimental (with
+/// The switch for the subject quality model: off by default, shown in Cull Settings › Experimental (with
 /// Diagnostics on) only when a model file is bundled, and in effect only while both hold.
 enum SubjectQualitySetting {
     static let key = "cullSubjectQualityModel"

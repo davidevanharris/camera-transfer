@@ -34,6 +34,8 @@ enum FocusStackEvidence: String, Codable, Sendable {
     case heuristic
     /// The user chose "Treat as focus stack".
     case manual
+    /// The camera recorded the set (OM SYSTEM / Olympus focus bracketing and stacking, `OMCameraStack`).
+    case camera
 }
 
 /// A detected focus-stack set within a burst.
@@ -45,8 +47,13 @@ struct FocusStackSet: Hashable, Sendable {
     /// The result was recognised from metadata (its size), not only guessed as the last, most evenly sharp frame.
     var resultCertain: Bool
     var evidence: FocusStackEvidence
+    /// A focus stack, or an exposure bracket handled the same way (not ranked as a burst, same keep choice).
+    var kind: CaptureGroupKind = .focusStack
+    /// Exposure brackets: the EV step between neighbouring frames.
+    var evStep: Double? = nil
 
     var count: Int { sources.count + (result == nil ? 0 : 1) }
+    var isExposureBracket: Bool { kind == .exposureBracket }
     var frameIDs: [CullContentID] { sources + (result.map { [$0] } ?? []) }
 }
 
@@ -78,6 +85,7 @@ enum FocusStackDetector {
     /// Detects a focus stack among `frames` (one burst, any order). Nil when it does not look like one.
     static func detect(_ frames: [FocusStackFrame]) -> FocusStackSet? {
         let ordered = sorted(frames)
+        if let recorded = OMCameraStack.focusStack(ordered) { return recorded }
         guard ordered.count >= 3 else { return nil }
         let (result, certain) = stackedResult(ordered)
         let sources = ordered.filter { $0.id != result }
@@ -114,6 +122,7 @@ enum FocusStackDetector {
     /// it is clearly the most evenly sharp frame of the set (probable). Nil otherwise.
     static func stackedResult(_ ordered: [FocusStackFrame]) -> (CullContentID?, Bool) {
         guard let last = ordered.last, ordered.count >= 3 else { return (nil, false) }
+        if let marked = OMCameraStack.markedResult(ordered) { return (marked, true) }
         let others = ordered.dropLast()
         if let size = pixelSize(last), others.allSatisfy({ pixelSize($0) != nil }) {
             let cropped = others.allSatisfy { other in
@@ -213,6 +222,9 @@ struct CullStackWhy: Hashable, Sendable {
     var resultCertain: Bool
     var hasResult: Bool
     var isBestSource: Bool
+    /// The set is an exposure bracket, not a focus stack.
+    var isExposureBracket: Bool = false
+    var evStep: Double? = nil
 }
 
 enum FocusStackDecider {
@@ -233,7 +245,8 @@ enum FocusStackDecider {
 
     static func why(for id: CullContentID, in set: FocusStackSet, option: FocusStackOption, bestSource: CullContentID?) -> CullStackWhy {
         CullStackWhy(count: set.count, evidence: set.evidence, option: option, isResult: id == set.result,
-                     resultCertain: set.resultCertain, hasResult: set.result != nil, isBestSource: id == bestSource)
+                     resultCertain: set.resultCertain, hasResult: set.result != nil, isBestSource: id == bestSource,
+                     isExposureBracket: set.isExposureBracket, evStep: set.evStep)
     }
 }
 

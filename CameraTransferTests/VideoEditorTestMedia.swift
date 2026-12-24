@@ -37,10 +37,19 @@ enum VideoEditorTestMedia {
         writer.startSession(atSourceTime: .zero)
         let frames = Int((seconds * Double(fps)).rounded())
         for index in 0..<frames {
-            var waited = 0
-            while !input.isReadyForMoreMediaData && waited < 5_000 {
-                try await Task.sleep(nanoseconds: 1_000_000)
-                waited += 1
+            // The first frame of a process can wait several seconds while the Simulator's software encoder
+            // starts (more under load); appending before the input is ready raises an exception, so wait by
+            // the clock, and stop with the writer's error if it failed.
+            let deadline = Date().addingTimeInterval(60)
+            while !input.isReadyForMoreMediaData {
+                if writer.status == .failed || writer.status == .cancelled {
+                    throw writer.error ?? NSError(domain: "VideoEditorTestMedia", code: 1)
+                }
+                guard Date() < deadline else {
+                    throw NSError(domain: "VideoEditorTestMedia", code: 2,
+                                  userInfo: [NSLocalizedDescriptionKey: "the writer was not ready for frame \(index) within 60 s"])
+                }
+                try await Task.sleep(nanoseconds: 5_000_000)
             }
             guard let buffer = pixelBuffer(width: width, height: height, index: index, pan: pan, color: color) else { continue }
             adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(index), timescale: fps))

@@ -189,6 +189,12 @@ enum SampleScreen: String, CaseIterable {
     case cullCheckingSaved = "cull-checking-saved"
     case cullAnalyzingLeft = "cull-analyzing-left"
     case cullFailuresRetry = "cull-failures-retry"
+    /// The Cull burst list at its widest content: analysis running with saved results, bursts reviewed
+    /// earlier, four cameras with long names and four-digit counts (a check that nothing runs off the screen).
+    case cullOverflowCheck = "cull-overflow-check"
+    /// The same, turned to landscape and back to portrait a few seconds after it opens (the bar was once held
+    /// at its landscape width afterwards, the list cut off on both sides).
+    case cullOverflowRotated = "cull-overflow-rotated"
     /// The Wildlife Log while reading photos, and with no photos in the dates.
     case wildlifeReading = "wildlife-reading"
     case wildlifeNone = "wildlife-none"
@@ -200,6 +206,7 @@ enum SampleScreen: String, CaseIterable {
     case learnTip = "learn-tip"
     case learnSkills = "learn-skills"
     case learnProfile = "learn-profile"
+    case learnSharpSpeeds = "learn-sharp-speeds"
     case learnReader = "learn-reader"
     case learnEmpty = "learn-empty"
     case learnQuiz = "learn-quiz"
@@ -213,6 +220,15 @@ enum SampleScreen: String, CaseIterable {
     case guideFlow = "guide-flow"
     case guideSearch = "guide-search"
     case guideSources = "guide-sources"
+    // Lessons (UI/Learn/Lessons/LearnLessonSamples.swift): the bundled lessons, progress in a temp folder.
+    case lessons, lesson
+    case lessonDrill = "lesson-drill"
+    case lessonSearch = "lesson-search"
+    /// The Camera Manuals screen (UI/Learn/Manuals/LearnManualSamples.swift): a made-up manual in a temp folder.
+    case learnManuals = "learn-manuals"
+    /// Photo Coach (UI/Learn/Coach/PhotoCoachSamples.swift): the card for a made-up photo, and Your Photography.
+    case photoCoach = "photo-coach"
+    case learnPhotography = "learn-photography"
     /// Cull's Continue Reviewing list (synthetic culls in every state) and the overnight analysis setting.
     case cullContinue = "cull-continue"
 }
@@ -475,16 +491,19 @@ enum SampleData {
              .importRejectedEarlier, .importStartRejected, .cullReviewedEarlier:
             PolishSamples.prepare(app, screen: screen)
         case .importInProgressAway, .importInProgressAwayEnd, .importRecentNeedsYou, .importReportWhatHappened,
-             .cullCheckingSaved, .cullAnalyzingLeft, .cullFailuresRetry:
+             .cullCheckingSaved, .cullAnalyzingLeft, .cullFailuresRetry, .cullOverflowCheck,
+             .cullOverflowRotated:
             LateChangeSamples.prepare(app, screen: screen)
         case .cullSpeciesGroups, .cullSpeciesChooser:
             SpeciesOrderSamples.prepare(app, screen: screen)
         case .wildlifeReading, .wildlifeNone, .wildlifeSpecies, .wildlifeIdentify, .cullContinue:
             app.selectedTab = .cull
-        case .learn, .learnTip, .learnSkills, .learnProfile, .learnReader, .learnEmpty, .learnQuiz, .learnFocus, .learnProgress, .learnRecap:
+        case .learn, .learnTip, .learnSkills, .learnProfile, .learnSharpSpeeds, .learnReader, .learnEmpty, .learnQuiz, .learnFocus, .learnProgress, .learnRecap:
             app.selectedTab = .onDevice
         case .guides, .guide, .guideSetup, .guideFlow, .guideSearch, .guideSources:
             app.selectedTab = .onDevice
+        case .lessons, .lesson, .lessonDrill, .lessonSearch, .learnManuals, .photoCoach, .learnPhotography:
+            app.selectedTab = .learn
         }
         return app
     }
@@ -836,10 +855,18 @@ struct SampleScreenHost: View {
         case .importReportWhatHappened, .importInProgressAwayEnd, .importRecentNeedsYou, .wildlifeReading, .wildlifeNone,
              .wildlifeSpecies, .wildlifeIdentify:
             LateChangeSamples.view(screen, app: app)
-        case .learn, .learnTip, .learnSkills, .learnProfile, .learnReader, .learnEmpty, .learnQuiz, .learnFocus, .learnProgress, .learnRecap:
+        case .learn, .learnTip, .learnSkills, .learnProfile, .learnSharpSpeeds, .learnReader, .learnEmpty, .learnQuiz, .learnFocus, .learnProgress, .learnRecap:
             LearnSamples.view(screen)
         case .guides, .guide, .guideSetup, .guideFlow, .guideSearch, .guideSources:
             CameraGuideSamples.view(screen)
+        case .lessons, .lesson, .lessonDrill, .lessonSearch:
+            LearnLessonSamples.view(LearnLessonSampleScreen(rawValue: screen.rawValue) ?? .lessons)
+        case .learnManuals:
+            LearnManualSamples.view()
+        case .photoCoach:
+            PhotoCoachSamples.photoCoach()
+        case .learnPhotography:
+            PhotoCoachSamples.review()
         case .cullContinue:
             CullContinueSamples.view()
         default:

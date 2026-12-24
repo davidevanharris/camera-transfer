@@ -268,6 +268,22 @@ private struct Pending<T> {
     let continuation: CheckedContinuation<T, Error>
 }
 
+/// A new waiter never silently replaces one still waiting (the automatic re-discovery after a connect can
+/// overlap an explicit one, two reads of one characteristic can overlap): the displaced waiter is failed, so its
+/// task ends instead of hanging forever. The same rule as `DJIWaiterSlot`.
+enum RicohWaiterSlot {
+    static func store<Waiter>(_ waiter: Waiter, in slot: inout Waiter?, failDisplaced: (Waiter) -> Void) {
+        let displaced = slot
+        slot = waiter
+        if let displaced { failDisplaced(displaced) }
+    }
+
+    static func store<Key: Hashable, Waiter>(_ waiter: Waiter, for key: Key, in waiters: inout [Key: Waiter],
+                                             failDisplaced: (Waiter) -> Void) {
+        DJIWaiterSlot.store(waiter, for: key, in: &waiters, failDisplaced: failDisplaced)
+    }
+}
+
 /// Pairs with the Ricoh GR IV and wakes its Wi-Fi over Bluetooth LE. All state lives on the main actor;
 /// CoreBluetooth calls back on the main queue through `RicohBLEDelegateProxy`.
 ///
@@ -748,7 +764,9 @@ final class RicohBLE {
             waiter.continuation.resume(throwing: RicohBLEError.noCameraFound)
         }
         let found = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<CBPeripheral, Error>) in
-            scanWaiter = Pending(token: token, continuation: continuation)
+            RicohWaiterSlot.store(Pending(token: token, continuation: continuation), in: &scanWaiter) {
+                $0.continuation.resume(throwing: RicohBLEError.noCameraFound)
+            }
         }
         stopScan()
         remember(id: found.identifier, name: found.name ?? "Ricoh camera")
@@ -802,7 +820,9 @@ final class RicohBLE {
         }
         peripheralsByID[targetID] = target
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            connectWaiter = Pending(token: token, continuation: continuation)
+            RicohWaiterSlot.store(Pending(token: token, continuation: continuation), in: &connectWaiter) {
+                $0.continuation.resume(throwing: RicohBLEError.timeout("connecting"))
+            }
             central.connect(target, options: nil)
         }
     }
@@ -818,7 +838,9 @@ final class RicohBLE {
             waiter.continuation.resume(throwing: RicohBLEError.timeout("discovering services"))
         }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            servicesWaiter = Pending(token: servicesToken, continuation: continuation)
+            RicohWaiterSlot.store(Pending(token: servicesToken, continuation: continuation), in: &servicesWaiter) {
+                $0.continuation.resume(throwing: RicohBLEError.timeout("discovering services"))
+            }
             target.discoverServices(nil)
         }
         let services = target.services ?? []
@@ -831,7 +853,9 @@ final class RicohBLE {
             waiter.continuation.resume(throwing: RicohBLEError.timeout("discovering characteristics"))
         }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            characteristicsWaiter = Pending(token: characteristicsToken, continuation: continuation)
+            RicohWaiterSlot.store(Pending(token: characteristicsToken, continuation: continuation), in: &characteristicsWaiter) {
+                $0.continuation.resume(throwing: RicohBLEError.timeout("discovering characteristics"))
+            }
             servicesLeft = services.count
             for service in services {
                 target.discoverCharacteristics(nil, for: service)
@@ -973,7 +997,9 @@ final class RicohBLE {
             waiter.continuation.resume(throwing: RicohBLEError.timeout("reading \(uuid.uuidString)"))
         }
         return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Data, Error>) in
-            readWaiters[uuid] = Pending(token: token, continuation: continuation)
+            RicohWaiterSlot.store(Pending(token: token, continuation: continuation), for: uuid, in: &readWaiters) {
+                $0.continuation.resume(throwing: RicohBLEError.timeout("reading \(uuid.uuidString)"))
+            }
             peripheral.readValue(for: characteristic)
         }
     }
@@ -990,7 +1016,9 @@ final class RicohBLE {
             waiter.continuation.resume(throwing: RicohBLEError.timeout("writing \(uuid.uuidString)"))
         }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            writeWaiters[uuid] = Pending(token: token, continuation: continuation)
+            RicohWaiterSlot.store(Pending(token: token, continuation: continuation), for: uuid, in: &writeWaiters) {
+                $0.continuation.resume(throwing: RicohBLEError.timeout("writing \(uuid.uuidString)"))
+            }
             peripheral.writeValue(data, for: characteristic, type: .withResponse)
         }
     }

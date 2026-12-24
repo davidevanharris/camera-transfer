@@ -92,17 +92,38 @@ final class MemoryLimitsTests: XCTestCase {
 
     func testBlockingWorkSkipsJobsCancelledBeforeTheyStart() async throws {
         let blocker = DispatchSemaphore(value: 0)
-        let first = Task { try await CullBlockingWork.run(.display) { blocker.wait(); return 1 } }
-        try await Task.sleep(nanoseconds: 20_000_000)
+        let started = expectation(description: "the first decode holds the display lane")
+        let waitingBefore = CullBlockingWork.waitingCount(.display)
+        let first = Task {
+            try await CullBlockingWork.run(.display) { started.fulfill(); blocker.wait(); return 1 }
+        }
+        await fulfillment(of: [started], timeout: 30)
         let ran = Counter()
         let second = Task { try await CullBlockingWork.run(.display) { ran.add(1); return 2 } }
-        try await Task.sleep(nanoseconds: 20_000_000)
+        // The second decode is queued behind the first (not started) before it is cancelled.
+        try await waitForCondition("the second decode waits for the lane") {
+            CullBlockingWork.waitingCount(.display) == waitingBefore + 1
+        }
+        XCTAssertEqual(ran.value, 0)
         second.cancel()
-        blocker.signal()
-        _ = try await first.value
         let result = await second.result
         XCTAssertThrowsError(try result.get())
+        blocker.signal()
+        _ = try await first.value
         XCTAssertEqual(ran.value, 0, "a swiped-past review image is never decoded")
+        XCTAssertEqual(CullBlockingWork.waitingCount(.display), waitingBefore)
+    }
+
+    /// Waits for `condition` by yielding (no fixed sleeps); fails after `timeout` so a broken lane cannot hang.
+    private func waitForCondition(_ what: String, timeout: TimeInterval = 30, _ condition: () -> Bool) async throws {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition() {
+            guard Date() < deadline else {
+                XCTFail("Timed out waiting: \(what)")
+                throw CancellationError()
+            }
+            await Task.yield()
+        }
     }
 
     func testDisplayDecodesRunOneAtATime() async throws {
@@ -182,6 +203,7 @@ final class MemoryLimitsTests: XCTestCase {
         cache.store(analysis, forKey: "a")
         cache.storeFailure("bad", forKey: "b")
         cache.forgetFailures(forKeys: ["b"])
+        XCTAssertEqual(cache.count, 1)  // a read loads the file; a change alone does not
         XCTAssertTrue(cache.isLoaded)
         cache.releaseMemory()
         XCTAssertFalse(cache.isLoaded)

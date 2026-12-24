@@ -157,15 +157,7 @@ struct BestOfDaySetupView: View {
                     DatePicker("From", selection: $day, in: ...Date(), displayedComponents: .date)
                     DatePicker("To", selection: $rangeEnd, in: day...max(day, Date()), displayedComponents: .date)
                 case .importSession:
-                    if sessions.isEmpty {
-                        Text("This app has not imported photos yet.").foregroundStyle(.secondary)
-                    } else {
-                        Picker("Import", selection: $importIndex) {
-                            ForEach(Array(sessions.enumerated()), id: \.offset) { index, session in
-                                Text("\(session.day.formatted(date: .abbreviated, time: .omitted)) · \(session.identifiers.count) photos").tag(index)
-                            }
-                        }
-                    }
+                    BestOfDayImportPicker(sessions: sessions, index: $importIndex)
                 }
                 if photosChoice != .day {
                     Button {
@@ -229,8 +221,8 @@ struct BestOfDaySetupView: View {
             let end = calendar.date(byAdding: .day, value: 1, to: last) ?? last.addingTimeInterval(86400)
             return .dateRange(start, end)
         case .importSession:
-            let session = sessions[min(importIndex, max(0, sessions.count - 1))]
-            return .assets(session.identifiers, title: "Imported \(session.day.formatted(date: .abbreviated, time: .omitted))")
+            // The button is disabled without sessions; the day is only a safe value, never started.
+            return BestOfDayImportChoice.scope(sessions, index: importIndex) ?? .day(calendar.startOfDay(for: day))
         }
     }
 }

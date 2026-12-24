@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "id": "af-eye-branches",
+  "title": "Autofocus that stays on the eye, even behind branches",
+  "promise": "Set autofocus so it finds the eye, and take control when twigs and leaves get in the way.",
+  "skill": "focus",
+  "level": "confident",
+  "minutes": 3,
+  "order": 40,
+  "subjects": [
+    "wildlife",
+    "macro"
+  ],
+  "rules": [
+    "focus.smallSubjects",
+    "focus.missedOverall",
+    "focus.subjectDetection",
+    "motion.fastStillSoft"
+  ],
+  "drills": [
+    "focus-small"
+  ],
+  "checks": [],
+  "related": [
+    "back-button-focus",
+    "depth-of-field-long-lenses",
+    "birds-in-flight"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "Your camera can find a bird's eye on its own, but only if it can see it. In a bush, the nearest thing with contrast often wins: a twig in front of the bird.",
+        "So you need two set-ups: one that hunts for the eye in the open, and one small, precise one for clutter."
+      ],
+      "diagram": "af-branches"
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "With a long lens the zone of sharpness can be a few centimetres. Focus on a twig 20 cm in front and the bird is soft, even if the photo looks fine on the back of the camera."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "In the open: continuous autofocus, a large area or the whole frame, and bird or animal detection on. Let the camera find the eye.",
+        "In clutter: switch detection off or to a small area, and pick a single small point. Put it right on the eye, or on the head if the eye is hidden.",
+        "Use a focus limiter on the lens if it has one, so it does not hunt to the far background.",
+        "If your camera lets you, set tracking sensitivity to stay locked on longer, so a passing branch does not steal focus.",
+        "When nothing works: manual focus. Many cameras let you turn the focus ring after autofocus has locked. Magnify the view and roll focus onto the eye.",
+        "Shoot a burst while rocking very slightly forward and back: one frame often lands on the eye."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "A twig in front is sharp and the bird is soft",
+          "cause": "Autofocus took the nearest contrast",
+          "fix": "Smaller focus point, or manual focus override"
+        },
+        {
+          "see": "The background is sharp, the bird soft",
+          "cause": "The area was too large and found the background, or focus hunted",
+          "fix": "Focus limiter, smaller area, start focus on something near the bird"
+        },
+        {
+          "see": "The beak or chest is sharp, the eye is not",
+          "cause": "Very shallow depth of field and the point was on the body",
+          "fix": "Put the point on the eye; stop down a little"
+        },
+        {
+          "see": "Detection jumps between two birds",
+          "cause": "The camera picked the closer or bigger one",
+          "fix": "Small area on the bird you want"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "Go to a hedge, scrub or reed bed where small birds sit inside cover."
+      ],
+      "steps": [
+        "Set up a custom mode or button for a single small point, so you can switch in one press.",
+        "Take 30 frames of birds partly hidden by twigs, switching between detection and the small point.",
+        "At home, check each eye at 100 %."
+      ],
+      "pass": "Pass: at least half the frames with the small point have a sharp eye, and you can switch between set-ups without looking."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Learn your camera's focus-peaking display for manual focus on the eye.",
+        "Find out which part your detection picks first (eye, head or body) and when it gives up.",
+        "See the camera guide for your model: it lists where these settings live."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Autofocus area modes and subject detection",
+      "by": "Camera makers' manuals (OM System, Sony)",
+      "note": "Area sizes, detection and tracking sensitivity"
+    },
+    {
+      "title": "Depth of field figures",
+      "by": "Calculated for this app",
+      "note": "See the depth of field lesson"
+    }
+  ]
+}

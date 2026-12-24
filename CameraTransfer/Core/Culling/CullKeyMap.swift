@@ -24,6 +24,7 @@ enum CullKeyAction: String, CaseIterable, Sendable {
     case undo, redo
     case rejectBurst
     case favorite
+    case keepBest1, keepBest2
 
     var title: String {
         switch self {
@@ -43,6 +44,8 @@ enum CullKeyAction: String, CaseIterable, Sendable {
         case .redo: return "Redo"
         case .rejectBurst: return "Reject whole burst"
         case .favorite: return "Favorite (heart; also keeps)"
+        case .keepBest1: return "Keep Best 1, set the rest aside"
+        case .keepBest2: return "Keep Best 2, set the rest aside"
         }
     }
 }
@@ -71,6 +74,9 @@ enum CullKeyMap {
             case "h": return .headLock
             // "." as in Apple Photos (F is focus peaking here).
             case ".": return .favorite
+            // Plain 1 and 2 (⌘1 / ⌘2 are the shell's tabs).
+            case "1": return .keepBest1
+            case "2": return .keepBest2
             default: return nil
             }
         }
@@ -80,6 +86,8 @@ enum CullKeyMap {
     static let help: [(keys: String, action: CullKeyAction)] = [
         ("K or P", .keep),
         (".", .favorite),
+        ("1", .keepBest1),
+        ("2", .keepBest2),
         ("X", .reject),
         ("U", .clear),
         ("Shift-X", .rejectBurst),

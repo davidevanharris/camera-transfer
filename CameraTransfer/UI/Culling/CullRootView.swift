@@ -23,6 +23,8 @@ struct CullRootView: View {
     var app: AppModel? = nil
     /// "Best of Today" quick action.
     @State private var showBestOfToday = false
+    /// The Cull tab's own session (not a sample or another flow's): its log is the one in Settings.
+    private var ownsSession = false
 
     init(importer: ImporterModel? = nil, openSettings: (() -> Void)? = nil, session: CullSessionModel? = nil,
          app: AppModel? = nil) {
@@ -31,6 +33,7 @@ struct CullRootView: View {
         self.app = app
         let created = session ?? CullSessionModel()
         // The Cull tab's own session remembers what it had open (a sample or another flow's session does not).
+        ownsSession = session == nil
         if session == nil {
             created.lastSourceStore = .shared
             if !SampleMode.isActive { created.sessionIndex = .shared }
@@ -65,6 +68,7 @@ struct CullRootView: View {
             }
         }
         .onAppear {
+            if ownsSession { CullLogCenter.tabSession = model }
             // The Cull tab opens on what was open last time (a card or folder when it is still there, the
             // photos kept in this app, an Apple Photos scope, and the burst that was open): decisions and
             // analysis are saved, so this is quick. Once per launch; Close returns to the list of sources.
@@ -78,12 +82,12 @@ struct CullRootView: View {
         .onAppear { perform(app?.pendingCullAction) }
         .onChange(of: app?.pendingCullAction) { _, action in perform(action) }
         .fullScreenCover(isPresented: $showBestOfToday) {
-            BestOfDayView(onClose: { showBestOfToday = false })
+            BestPhotosView(onClose: { showBestOfToday = false })
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
                 // The session itself stops its analysis and lets its images go (didEnterBackground).
-                model.decisionStore.flush()
+                model.decisionStore.flushBeforeSuspending()
                 CullAnalysisCache.shared.flush()
                 model.noteSessionProgressNow()
                 NightAnalysis.scheduleNext()
@@ -95,6 +99,10 @@ struct CullRootView: View {
             }
         }
         .onChange(of: model.selectedBurstID) { _, _ in model.rememberOpenBurst() }
+        // Settings › Cull Settings changed the tuning: re-rank the open cull (CullSettingsPage.swift).
+        .onReceive(NotificationCenter.default.publisher(for: .cullTuningChangedInSettings)) { _ in
+            if model.hasSession { model.applyTuning() }
+        }
     }
 
     /// Reopens what was open last time when it is reachable (see `CullRestore`). Never starts a source the
@@ -119,8 +127,8 @@ struct CullRootView: View {
     }
 
     /// Home Screen quick actions and App Shortcuts (shell): "Cull Latest" continues the open source at the
-    /// next burst that needs review, or reopens the last card or folder; "Best of Today" opens Best of
-    /// the Day.
+    /// next burst that needs review, or reopens the last card or folder; "Best of Today" opens Best Photos
+    /// on today.
     private func perform(_ action: ShellQuickAction?) {
         guard let action, let app else { return }
         app.pendingCullAction = nil
@@ -201,7 +209,6 @@ struct CullSourceChooserView: View {
     @State private var showFolderPicker = false
     @State private var rememberedFolder: URL?
     @State private var showTuning = false
-    @State private var showLog = false
     @State private var photosLevel = CullPhotosAccess.level
     @State private var limitedPicked: [String] = []
     @State private var photosMessage: String?
@@ -209,7 +216,8 @@ struct CullSourceChooserView: View {
     @State private var collections: CollectionsDestination?
     @State private var storyEntry: StoryEntryDestination?
     @State private var cullImportFolder: URL?
-    @State private var showBestOfDay = false
+    /// Ranked Days and Cards (BestPhotosDaysAndCards.swift): the overnight days in two taps from Cull.
+    @State private var showDaysAndCards = false
     /// Continue Reviewing: unfinished culls (CullContinueReviewing.swift).
     private let continueList = CullContinueList.shared
     @Environment(\.openURL) private var openURL
@@ -235,6 +243,7 @@ struct CullSourceChooserView: View {
                 burstSources
             case .best:
                 CollectionsEntrySection(destination: $collections)
+                BestPhotosDaysAndCardsRow { showDaysAndCards = true }
                 StoryEditEntrySection(destination: $storyEntry)
             }
             if let message = model.message {
@@ -251,13 +260,11 @@ struct CullSourceChooserView: View {
                 if let app {
                     // The shell's root More menu: Cull's own items, then Settings, History, What's New, Help.
                     RootMoreMenu(app: app) {
-                        Button { showTuning = true } label: { Label("Cull Options\u{2026}", systemImage: "slider.horizontal.3") }
-                        Button { showLog = true } label: { Label("Cull Log", systemImage: "doc.text") }
+                        Button { showTuning = true } label: { Label("Cull Settings\u{2026}", systemImage: "slider.horizontal.3") }
                     }
                 } else {
                     Menu {
-                        Button { showTuning = true } label: { Label("Cull Options\u{2026}", systemImage: "slider.horizontal.3") }
-                        Button { showLog = true } label: { Label("Cull Log", systemImage: "doc.text") }
+                        Button { showTuning = true } label: { Label("Cull Settings\u{2026}", systemImage: "slider.horizontal.3") }
                     } label: {
                         Label("More", systemImage: "ellipsis.circle")
                     }
@@ -283,26 +290,13 @@ struct CullSourceChooserView: View {
         .sheet(isPresented: $showTuning) {
             CullTuningView(model: model)
         }
-        .sheet(isPresented: $showLog) {
-            NavigationStack {
-                ScrollView {
-                    DebugLogView(lines: model.log, title: "Cull Log", onClear: { model.clearLog() })
-                        .padding()
-                }
-                .navigationTitle("Cull Log")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton { showLog = false } } }
-            }
-        }
         .fullScreenCover(isPresented: $showCullImport) {
             CullImportEntryView(initialFolder: cullImportFolder, onClose: { showCullImport = false })
-        }
-        .fullScreenCover(isPresented: $showBestOfDay) {
-            BestOfDayView(onClose: { showBestOfDay = false })
         }
         // Collections and Story Edit open from the list's root, not from their rows: the page picker above
         // swaps those rows out, and a cover attached to a row goes with it.
         .collectionsCovers($collections)
+        .bestPhotosDaysAndCardsCover(isPresented: $showDaysAndCards)
         .storyCovers($storyEntry)
         .onAppear {
             rememberedFolder = CullFolderBookmark.resolve()
@@ -331,47 +325,19 @@ struct CullSourceChooserView: View {
 
     @ViewBuilder
     private var burstSources: some View {
-        CullContinueReviewingSection(list: continueList, model: model)
-        // The remembered card is offered here only when Continue Reviewing does not list it already.
-        if let rememberedFolder, !continueList.records.contains(where: { $0.kind == .folder && $0.title == rememberedFolder.lastPathComponent }) {
-            Section {
-                Button {
-                    model.start(FileCullSource(folder: rememberedFolder))
-                } label: {
-                    CullLeadRow(title: rememberedFolder.lastPathComponent,
-                                subtitle: "Your Keep and Reject marks are saved",
-                                symbol: "sdcard",
-                                action: "Continue")
-                }
-                .buttonStyle(.plain)
-            } header: {
-                Text("Continue Where You Left Off")
-            }
-        }
-        if let folder = importFolder, folder != rememberedFolder {
-            Section {
-                Button {
-                    cullImportFolder = folder
-                    showCullImport = true
-                } label: {
-                    CullLeadRow(title: folder.lastPathComponent,
-                                subtitle: "Review the bursts, then import",
-                                symbol: "sdcard",
-                                action: "Cull")
-                }
-                .buttonStyle(.plain)
-            } header: {
-                Text("Open in Import")
-            }
+        let rows = startRows
+        CullContinueReviewingSection(list: continueList, model: model, rememberedName: rows.rememberedRow) {
+            if let rememberedFolder { model.start(FileCullSource(folder: rememberedFolder)) }
         }
         Section {
             Button {
                 cullImportFolder = importFolder
                 showCullImport = true
             } label: {
-                Label("Cull Before Importing\u{2026}", systemImage: "square.and.arrow.down.on.square")
+                Label(rows.cardRowTitle, systemImage: rows.card == .chooseCard ? "square.and.arrow.down.on.square" : "sdcard")
                     .frame(minHeight: HitTarget.minimum)
             }
+            .accessibilityHint(rows.cardRowHint)
             Button {
                 showFolderPicker = true
             } label: {
@@ -392,30 +358,12 @@ struct CullSourceChooserView: View {
         photosSection
     }
 
-    // MARK: Best of the Day
-
-    @ViewBuilder
-    private var bestOfDay: some View {
-        Section {
-            VStack(alignment: .leading, spacing: Spacing.s) {
-                Label("Best Photos", systemImage: "sparkles")
-                    .font(.headline)
-                Text("The day's best photos in ranked order, with the reason for each. Mark the ones you like as Favorites.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Button {
-                    showBestOfDay = true
-                } label: {
-                    Text("Find the Best Photos\u{2026}")
-                        .frame(maxWidth: .infinity, minHeight: HitTarget.minimum)
-                }
-                .buttonStyle(.borderedProminent)
-                .padding(.top, Spacing.xs)
-            }
-            .padding(.vertical, Spacing.xs)
-        } footer: {
-            Text("From a day in Photos or from a card. Nothing is changed until you tap \u{2665}.")
-        }
+    /// Which rows show (`CullStartRows`): the remembered card inside Continue Reviewing, one Cull Before Importing row.
+    private var startRows: CullStartRows {
+        CullStartRows.decide(rememberedFolderName: rememberedFolder?.lastPathComponent,
+                             savedFolderTitles: continueList.records.filter { $0.kind == .folder }.map(\.title),
+                             hasSavedCulls: !continueList.records.isEmpty, hasNotice: continueList.notice != nil,
+                             importFolderName: importFolder?.lastPathComponent)
     }
 
     @ViewBuilder
@@ -548,10 +496,12 @@ struct CullBurstListView: View {
     @State private var confirmClose = false
     @State private var quickReview = false
     @State private var showWeeklyPicks = false
+    @State private var showKeepExactly = false
     @State private var confirmStopAnalysis = false
     @State private var confirmReviewAll = false
     @State private var showFilterChoices = false
     @State private var clipBurst: GroupCompositeTarget?
+    @State private var keepOnePlan: CullKeepOnePerBurst.Plan?
     /// Files waiting in the card's set-aside folder (Finish can move them back).
     @State private var setAsideCount = 0
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -690,6 +640,7 @@ struct CullBurstListView: View {
                         Label("One-Handed Review", systemImage: "hand.point.up.left")
                     }
                     .disabled(model.visibleBursts.isEmpty)
+                    CullKeepOnePerBurstButton(model: model, plan: $keepOnePlan)
                     if model.isRunning || model.pausedByYou {
                         Button(role: .destructive) {
                             presentAfterMenu { confirmStopAnalysis = true }
@@ -698,6 +649,12 @@ struct CullBurstListView: View {
                         }
                     }
                     Button {
+                        presentAfterMenu { showKeepExactly = true }
+                    } label: {
+                        Label(CullKeepExactlyWording.menuTitle, systemImage: "number.circle")
+                    }
+                    .disabled(model.visibleBursts.isEmpty)
+                    Button {
                         presentAfterMenu { showWeeklyPicks = true }
                     } label: {
                         Label("Family Picks\u{2026}", systemImage: "person.2")
@@ -705,7 +662,7 @@ struct CullBurstListView: View {
                     Button {
                         presentAfterMenu { showTuning = true }
                     } label: {
-                        Label("Cull Options\u{2026}", systemImage: "slider.horizontal.3")
+                        Label("Cull Settings\u{2026}", systemImage: "slider.horizontal.3")
                     }
                 } label: {
                     Label("More", systemImage: "ellipsis.circle")
@@ -720,8 +677,12 @@ struct CullBurstListView: View {
             BottomActionBar { actionPair }
                 .environment(\.colorScheme, .dark)
         }
+        .cullKeepOnePerBurstConfirmation(model: model, plan: $keepOnePlan)
         .sheet(isPresented: $showWeeklyPicks) {
             CullWeeklyPicksView(model: model)
+        }
+        .sheet(isPresented: $showKeepExactly) {
+            CullKeepExactlyView(model: model)
         }
         .sheet(item: $clipBurst) { target in
             BurstVideoSheet(model: model, burstID: target.id)
@@ -797,10 +758,11 @@ struct CullBurstListView: View {
     }
 
     /// Review is the bar's one main action (filled, wider); Finish… is the second (tinted, narrower), greyed
-    /// out until there is something to finish. Sizes and stacking: `BottomActionPairLayout`.
+    /// out until there is something to finish. Sizes and stacking: `BottomActionPairLayout`, placed by
+    /// `CullBottomActionPair` in the width the bar offers.
     private var actionPair: some View {
         let state = finishState
-        return BottomActionPair(
+        return CullBottomActionPair(
             primary: BottomPairAction(title: "Review", symbol: "play.fill", isEnabled: !model.visibleBursts.isEmpty,
                                       accessibilityHint: "Opens the next burst that needs review.") {
                 if let next = model.nextBurstNeedingReview(after: nil) ?? model.visibleBursts.first?.id {
@@ -1098,8 +1060,8 @@ struct CullBurstRow: View {
                         .accessibilityIdentifier("cull.rareSpecies")
                 }
                 if let stack = burst.stack {
-                    Label(stack.evidence == .heuristic ? "Looks like a focus stack · \(stack.count)" : "Focus stack · \(stack.count)",
-                          systemImage: "square.stack.3d.down.right")
+                    Label(CaptureGroupWording.listLabel(stack),
+                          systemImage: stack.isExposureBracket ? "plusminus.circle" : "square.stack.3d.down.right")
                         .font(.caption)
                         .foregroundStyle(.purple)
                 }

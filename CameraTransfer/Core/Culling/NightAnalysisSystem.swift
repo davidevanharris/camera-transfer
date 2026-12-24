@@ -1,6 +1,7 @@
 import Foundation
 import BackgroundTasks
 import UserNotifications
+import UIKit
 
 /// BGTaskScheduler for the overnight analysis: a processing task that needs external power and no network,
 /// not before the next local midnight. iOS chooses the real time (usually overnight while charging and idle).
@@ -61,10 +62,27 @@ enum NightAnalysis {
         UNUserNotificationCenter.current().delegate = NightReminderTapHandler.shared
         let controller = self.controller
         let ok = BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: nil) { task in
+            // A launch for this task may never show a screen, so nothing else may have started tracking whether
+            // the app is in the background. The task runs while the app is not in front: the CPU-only path from
+            // the first request, before the work starts. The handler itself is set up here at once (it sets the
+            // expiration handler before anything else); the tracking starts on the main actor just after and
+            // sets the real state.
+            BackgroundCompute.set(background: true)
             controller.handle(SystemNightTaskHandle(task))
+            Task { @MainActor in prepareComputeForNightTask() }
         }
         if !ok { ImportLog.shared.append("Overnight analysis: the task could not be registered") }
         controller.scheduleNext()
+    }
+
+    /// Before the overnight work starts: iOS refuses GPU work from an app in the background, so the analysis
+    /// must take the CPU-only path (`BackgroundCompute.cpuOnly`, as `performBackgroundSafe` reads). The task only
+    /// runs while the app is not in front; coming to the front later sets it back (`BackgroundCompute.start`).
+    @MainActor
+    static func prepareComputeForNightTask(applicationState: UIApplication.State? = nil) {
+        BackgroundCompute.start()
+        let state = applicationState ?? UIApplication.shared.applicationState
+        BackgroundCompute.set(background: state == .background)
     }
 
     /// After the switch changed or the app went to the background.

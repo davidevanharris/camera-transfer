@@ -159,11 +159,25 @@ struct WildlifeNote: Codable, Hashable, Sendable {
     var notes = ""
     /// The species the person named ("Great blue heron (Ardea herodias)", or their own words); nil when they did not.
     var species: String? = nil
+    /// How many individuals the person counted; nil when not counted. Older files have none.
+    var count: Int? = nil
 
     /// The named species, trimmed; nil when empty.
     var namedSpecies: String? {
         let trimmed = species?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return trimmed.isEmpty ? nil : trimmed
+    }
+}
+
+extension WildlifeNote {
+    /// Tolerant: a missing or unreadable field gets its default instead of losing every note in the file.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try? c.decodeIfPresent(WildlifeKind.self, forKey: .kind)
+        notAnimal = (try? c.decodeIfPresent(Bool.self, forKey: .notAnimal)) ?? false
+        notes = (try? c.decodeIfPresent(String.self, forKey: .notes)) ?? ""
+        species = try? c.decodeIfPresent(String.self, forKey: .species)
+        count = WildlifeCount.clamped(try? c.decodeIfPresent(Int.self, forKey: .count))
     }
 }
 

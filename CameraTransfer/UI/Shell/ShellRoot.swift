@@ -15,6 +15,7 @@ struct ShellRootModifier: ViewModifier {
             .watchLink(app: app)
             .focusedSceneValue(\.shellApp, app)
             .preferredColorScheme(appearance.colorScheme)
+            .importReviewRoute(app: app)
             .sheet(isPresented: $app.showShortcuts) { KeyboardShortcutsSheet() }
             .sheet(isPresented: $app.showHistory) {
                 NavigationStack {
