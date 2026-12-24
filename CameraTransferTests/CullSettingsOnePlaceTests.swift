@@ -93,6 +93,7 @@ final class CullSettingsOnePlaceTests: XCTestCase {
 
     // MARK: One re-rank per change
 
+    @MainActor
     private func tuningLines(_ model: CullSessionModel) -> Int {
         model.log.filter { $0.contains("Tuning:") }.count
     }
