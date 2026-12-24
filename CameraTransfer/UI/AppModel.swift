@@ -1,20 +1,22 @@
 import SwiftUI
 import Observation
 
-/// Three tabs, named for what people do there: Import (every way photos come in), Cull, and the
-/// place for what is kept in this app but not in Photos ("On iPhone" / "On iPad", the way the Files
-/// app names this device's storage; "Library" would collide with Photos' own Library).
+/// Four tabs, named for what people do there: Import (every way photos come in), Cull, the place for
+/// what is kept in this app but not in Photos ("In This App"), and Learn (tips from your own photos,
+/// camera guides and your manuals). The order of `allCases` is the order in the tab bar.
 enum AppTab: String, Hashable, CaseIterable {
     case importer
     case cull
     /// Raw value kept from the old Library tab so a stored selection carries over.
     case onDevice = "library"
+    case learn
 
     var title: String {
         switch self {
         case .importer: return ShellOptions.importTabTitle
         case .cull: return ShellOptions.cullTabTitle
         case .onDevice: return AppTab.onDeviceTitle(device: AppIdentity.deviceWord)
+        case .learn: return ShellOptions.learnTabTitle
         }
     }
 
@@ -28,6 +30,7 @@ enum AppTab: String, Hashable, CaseIterable {
         case .importer: return "square.and.arrow.down"
         case .cull: return "rectangle.stack.badge.minus"
         case .onDevice: return AppIdentity.deviceWord == "iPad" ? "ipad" : "iphone"
+        case .learn: return "graduationcap"
         }
     }
 

@@ -4,13 +4,14 @@ import SwiftUI
 /// (the shortcut overlay, or the menu bar on iPadOS 26 and later). Cull's own keys are unchanged and
 /// listed in the same sheet.
 enum ShellShortcut: CaseIterable {
-    case importTab, cullTab, onDeviceTab, settings, history, shortcuts, undo
+    case importTab, cullTab, onDeviceTab, learnTab, settings, history, shortcuts, undo
 
     var keys: String {
         switch self {
         case .importTab: return "⌘1"
         case .cullTab: return "⌘2"
         case .onDeviceTab: return "⌘3"
+        case .learnTab: return "⌘4"
         case .settings: return "⌘,"
         case .history: return "⌘Y"
         case .shortcuts: return "⌘/"
@@ -23,6 +24,7 @@ enum ShellShortcut: CaseIterable {
         case .importTab: return "Go to Import"
         case .cullTab: return "Go to Cull"
         case .onDeviceTab: return "Go to \(AppTab.onDevice.title)"
+        case .learnTab: return "Go to \(AppTab.learn.title)"
         case .settings: return "Settings"
         case .history: return "Import History"
         case .shortcuts: return "Keyboard Shortcuts"
@@ -42,7 +44,7 @@ extension FocusedValues {
     }
 }
 
-/// The Go menu (⌘1–⌘3, ⌘, and ⌘/).
+/// The Go menu (⌘1–⌘4, ⌘, and ⌘/).
 struct ShellCommands: Commands {
     @FocusedValue(\.shellApp) private var app
 
@@ -54,6 +56,8 @@ struct ShellCommands: Commands {
                 .keyboardShortcut("2", modifiers: .command)
             Button(AppTab.onDevice.title) { app?.selectedTab = .onDevice }
                 .keyboardShortcut("3", modifiers: .command)
+            Button(AppTab.learn.title) { app?.selectedTab = .learn }
+                .keyboardShortcut("4", modifiers: .command)
             Divider()
             Button("Settings") { app?.showSettings = true }
                 .keyboardShortcut(",", modifiers: .command)
