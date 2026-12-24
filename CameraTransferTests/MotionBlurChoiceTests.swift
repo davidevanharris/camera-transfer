@@ -14,6 +14,7 @@ final class MotionBlurChoiceTests: XCTestCase {
     func testDefaultsReadAsForgive() {
         let defaults = UserDefaults(suiteName: "MotionBlurChoiceTests")!
         defaults.removePersistentDomain(forName: "MotionBlurChoiceTests")
+        defer { defaults.removePersistentDomain(forName: "MotionBlurChoiceTests") }
         let config = CullPreferences.config(defaults).blur
         XCTAssertEqual(MotionBlurChoice(strictSharpness: config.strictSharpness,
                                         wingBlurIntentional: config.wingBlurIntentional), .forgiveWingsAndPanning)
@@ -70,6 +71,21 @@ final class MotionBlurChoiceTests: XCTestCase {
         XCTAssertEqual(MotionBlurChoice.options(current: .countAllBlur), [.forgiveWingsAndPanning, .countAllBlur])
         XCTAssertEqual(MotionBlurChoice.options(current: .forgivePanningOnly),
                        [.forgiveWingsAndPanning, .countAllBlur, .forgivePanningOnly])
+    }
+
+    /// The two stored values read back as the same choice through `CullPreferences`, as the ranker sees them.
+    func testStoredValuesReachRankingConfig() throws {
+        let suite = "MotionBlurChoiceTests.ranking"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        for choice in MotionBlurChoice.pickable {
+            let values = try XCTUnwrap(choice.stored)
+            defaults.set(values.strictSharpness, forKey: SettingsKey.cullStrictSharpness)
+            defaults.set(values.wingBlurIntentional, forKey: SettingsKey.cullWingBlurIntentional)
+            let blur = CullPreferences.config(defaults).blur
+            XCTAssertEqual(MotionBlurChoice(strictSharpness: blur.strictSharpness,
+                                            wingBlurIntentional: blur.wingBlurIntentional), choice)
+        }
     }
 
     func testTitles() {
