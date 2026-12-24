@@ -657,7 +657,10 @@ enum LTCameraReader {
         let done = DispatchSemaphore(value: 0)
         let id = manager.requestData(for: resource, options: options, dataReceivedHandler: { chunk in
             box.lock.lock()
-            box.data.append(chunk)
+            // Never more than `limit` bytes: chunks Photos still delivers after the cancel are dropped.
+            guard !box.wantsCancel else { box.lock.unlock(); return }
+            let room = limit - box.data.count
+            box.data.append(chunk.prefix(max(0, room)))
             let full = box.data.count >= limit
             let requestID = box.requestID
             if full { box.wantsCancel = true }
