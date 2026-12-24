@@ -518,10 +518,13 @@ final class LearnDismissalTests: XCTestCase {
         let same = LearnTipEngine.evaluate(blurProfile(rate: 40), feedback: feedback)
         XCTAssertNil(same.tips.first { $0.id == id })
         XCTAssertNotNil(same.dismissed.first { $0.id == id })
-        // A small change (40% -> 45%): still hidden.
-        XCTAssertNil(LearnTipEngine.evaluate(blurProfile(rate: 45), feedback: feedback).tips.first { $0.id == id })
+        // A small change (40% -> 45%): still hidden. (Held tips count as back: shown or held behind a
+        // stronger tip of the same group.)
+        let small = LearnTipEngine.evaluate(blurProfile(rate: 45), feedback: feedback)
+        XCTAssertNil((small.tips + small.held).first { $0.id == id })
         // A big change (40% -> 70%): back.
-        XCTAssertNotNil(LearnTipEngine.evaluate(blurProfile(rate: 70), feedback: feedback).tips.first { $0.id == id })
+        let big = LearnTipEngine.evaluate(blurProfile(rate: 70), feedback: feedback)
+        XCTAssertNotNil((big.tips + big.held).first { $0.id == id })
     }
 
     func testNotUsefulNeedsAnEvenBiggerChange() throws {
