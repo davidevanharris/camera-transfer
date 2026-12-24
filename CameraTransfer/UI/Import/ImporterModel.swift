@@ -154,6 +154,8 @@ final class ImporterModel {
     @ObservationIgnored var runExclusions: (sessionID: String, exclusions: ImportExclusions)?
     /// The start sheet (spec 2.2) for this source, when a checked card has new photos.
     var startSheetSourceID: String?
+    /// A trusted card's automatic start (ImportAutoStart.swift).
+    var autoImportState = AutoImportState()
     /// Sources whose start sheet was shown in this connection (shown once per connection).
     @ObservationIgnored private var startSheetShownFor: Set<String> = []
     /// The options were changed by hand for the open card (remembered choices no longer applied).
@@ -746,7 +748,7 @@ final class ImporterModel {
            !SampleMode.isActive || SampleMode.screen == .importStart || SampleMode.screen == .importOptions
                || SampleMode.screen == .importStartRejected {
             startSheetShownFor.insert(sourceID)
-            startSheetSourceID = sourceID
+            if !holdStartSheetForAutoImport(sourceID) { startSheetSourceID = sourceID }
         }
     }
 
@@ -851,6 +853,7 @@ final class ImporterModel {
                     // Nothing new (or an unfinished import comes first): no start sheet.
                     self.startSheetSourceID = nil
                 }
+                self.finishAutoImportCheck(source.id)
                 // An empty card is said by the grid itself (with Read Again), not by a second banner.
                 ImportLog.shared.append("Listed \(listed.count) files on \(source.displayName)")
                 if let resume = self.unfinishedSessions.first(where: { $0.header.sourceID == source.id }),
@@ -884,6 +887,7 @@ final class ImporterModel {
                 if self.isScanning { self.phase = .browsing }
                 self.listFailure = CameraError.userMessage(for: error, baseURL: nil)
                 if self.startSheetSourceID == source.id { self.startSheetSourceID = nil }
+                self.cancelAutoImportCheck(source.id)
                 if self.resumeAfterListing != nil {
                     self.resumeAfterListing = nil
                     self.resumeNote = "Resume waits until the card can be read."
