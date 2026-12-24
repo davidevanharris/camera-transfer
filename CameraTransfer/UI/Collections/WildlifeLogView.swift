@@ -223,6 +223,7 @@ struct WildlifeLogView: View {
     @State private var model: WildlifeLogModel
     @State private var open: WildlifeEntry?
     @State private var share: [ShareItem]?
+    @State private var exportingSightings = false
     @State private var level = CullPhotosAccess.level
     @State private var dates = SheetGate()
     @State private var customStart = Calendar.current.startOfDay(for: Date())
@@ -378,6 +379,10 @@ struct WildlifeLogView: View {
                             Label("Share Log as Text\u{2026}", systemImage: "text.quote")
                         }
                         .disabled(shown.isEmpty)
+                        Button { presentAfterMenu { exportingSightings = true } } label: {
+                            Label("Export Sightings\u{2026}", systemImage: "tablecells")
+                        }
+                        .disabled(shown.isEmpty)
                     } label: { Image(systemName: "ellipsis.circle").frame(width: HitTarget.minimum, height: HitTarget.minimum) }
                         .equatable()
                         .accessibilityLabel("More")
@@ -391,6 +396,7 @@ struct WildlifeLogView: View {
             .sheet(isPresented: Binding(get: { share != nil }, set: { if !$0 { share = nil } })) {
                 if let share { ShareFlowView(items: share) }
             }
+            .sheet(isPresented: $exportingSightings) { SightingsExportView(model: model, entries: shown) }
         }
     }
 
