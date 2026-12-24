@@ -134,7 +134,7 @@ enum LearnScanner {
             if cameraByTopFolder[top] == nil { cameraByTopFolder[top] = shot.camera }
             builder.add(shot, inApp: true)
             habits.add(shot)
-            sharpSpeeds.add(shot)
+            sharpSpeeds.add(shot, stabilisation: shot.maker?.stabilisation)
         }
         // Videos count for the camera whose photos share their top folder (one folder per camera).
         for (top, count) in videosByTopFolder {
@@ -210,7 +210,7 @@ enum LearnScanner {
                     shot.decision = CullDecisionStore.shared.decision(for: .photosAsset(asset.localIdentifier))
                     builder.add(shot)
                     habits.add(shot)
-                    sharpSpeeds.add(shot)
+                    sharpSpeeds.add(shot, stabilisation: shot.maker?.stabilisation)
                     result.photosRead += 1
                     countedShots += unit.members.compactMap { shotKey(infos[$0]) }
                 case .inCloud:

@@ -28,6 +28,8 @@ enum LearnSamples {
                 LearnSkillsView(model: model)
             case .learnProfile:
                 LearnProfileView(model: model)
+            case .learnSharpSpeeds:
+                LearnSharpSpeedsView(profile: LearnSharpSpeedSamples.profile())
             case .learnReader:
                 if let manual {
                     LearnManualReader(manual: manual, library: model.library, search: nil)

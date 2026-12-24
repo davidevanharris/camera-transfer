@@ -10,6 +10,8 @@ struct ShareFlowView: View {
     var thumbnails: [BestVideoItem] = []
     /// The new-favorites action: a new album starts with the dated session name.
     var forNewFavorites = false
+    /// A photo not on this device may be fetched from iCloud (Cull's setting, `CullShareNetworkRule`).
+    var allowsICloudDownload = false
     var onDone: (String?) -> Void = { _ in }
 
     @Environment(\.dismiss) private var dismiss
@@ -79,7 +81,7 @@ struct ShareFlowView: View {
             .navigationDestination(isPresented: $showReview) {
                 if let destination {
                     ReviewBeforeSharingView(items: items, destination: destination, captionFacts: captionFacts,
-                                            thumbnails: thumbnails) { message in
+                                            thumbnails: thumbnails, allowsICloudDownload: allowsICloudDownload) { message in
                         onDone(message)
                         dismiss()
                     }
@@ -161,6 +163,7 @@ struct ReviewBeforeSharingView: View {
     let destination: ShareDestination
     var captionFacts: CaptionFacts?
     var thumbnails: [BestVideoItem] = []
+    var allowsICloudDownload = false
     var onFinished: (String?) -> Void
 
     @State private var located: Set<String> = []
@@ -394,7 +397,7 @@ struct ReviewBeforeSharingView: View {
             }
         case .sharedAlbum, .newSharedAlbum, .otherApps:
             working = "Preparing copies\u{2026}"
-            let copies = await ShareCopies.copy(sharing, keepLocation: !removeLocation)
+            let copies = await ShareCopies.copy(sharing, keepLocation: !removeLocation, allowNetwork: allowsICloudDownload)
             working = nil
             let texts = sharing.compactMap { item -> String? in if case .text(let text) = item { return text } else { return nil } }
             let shareItems = ShareCaption.activityItems(files: copies.files, texts: texts, caption: caption)

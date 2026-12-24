@@ -75,3 +75,16 @@ final class CullShareItemsTests: XCTestCase {
         XCTAssertEqual(CullShareWording.kept(42), "Share 42 Kept\u{2026}")
     }
 }
+
+/// A Cull share fetches from iCloud only while Cull's "allow iCloud download" setting is on.
+final class CullShareNetworkRuleTests: XCTestCase {
+    func testCullShareFollowsTheSetting() {
+        XCTAssertTrue(CullShareNetworkRule.allowsNetwork(fromCull: true, setting: true))
+        XCTAssertFalse(CullShareNetworkRule.allowsNetwork(fromCull: true, setting: false))
+    }
+
+    func testOtherSharesStayOnThisDevice() {
+        XCTAssertFalse(CullShareNetworkRule.allowsNetwork(fromCull: false, setting: true))
+        XCTAssertFalse(CullShareNetworkRule.allowsNetwork(fromCull: false, setting: false))
+    }
+}

@@ -171,7 +171,6 @@ struct LearnHomeView: View {
                 nextSection
                 improvedSection
                 moreTipsRow
-                LearnSharpSpeedsEntryRow(profile: model.profile)
                 if let recap = model.recap {
                     LearnRecapCard(recap: recap)
                 }
@@ -436,6 +435,7 @@ struct LearnHomeView: View {
                                             symbol: "camera.metering.matrix", tint: .orange))
                 }
                 .buttonStyle(.plain)
+                LearnSharpSpeedsEntryRow(profile: model.profile)
             }
         }
     }

@@ -310,7 +310,9 @@ enum ShareCopies {
         return CGImageDestinationFinalize(fallback)
     }
 
-    static func copy(_ items: [ShareItem], keepLocation: Bool, progress: @escaping (Int, Int) -> Void = { _, _ in }) async -> Result {
+    /// `allowNetwork`: a photo not on this device may come from iCloud (`CullShareNetworkRule`); videos never do.
+    static func copy(_ items: [ShareItem], keepLocation: Bool, allowNetwork: Bool = false,
+                     progress: @escaping (Int, Int) -> Void = { _, _ in }) async -> Result {
         var result = Result()
         guard let folder = try? folder() else {
             result.failures.append("No room for the copies.")
@@ -341,7 +343,13 @@ enum ShareCopies {
                         result.failures.append("\(original): could not be copied")
                     }
                 } else {
-                    guard let data = await imageData(asset) else {
+                    let fetched: ImageData?
+                    if allowNetwork {
+                        fetched = await CullShareExport.photoData(asset, allowNetwork: true).map { ImageData(data: $0.data, uti: $0.uti) }
+                    } else {
+                        fetched = await imageData(asset)
+                    }
+                    guard let data = fetched else {
                         result.failures.append("\(original): not on this device")
                         continue
                     }

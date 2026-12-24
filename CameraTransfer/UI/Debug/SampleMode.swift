@@ -200,6 +200,7 @@ enum SampleScreen: String, CaseIterable {
     case learnTip = "learn-tip"
     case learnSkills = "learn-skills"
     case learnProfile = "learn-profile"
+    case learnSharpSpeeds = "learn-sharp-speeds"
     case learnReader = "learn-reader"
     case learnEmpty = "learn-empty"
     case learnQuiz = "learn-quiz"
@@ -490,7 +491,7 @@ enum SampleData {
             SpeciesOrderSamples.prepare(app, screen: screen)
         case .wildlifeReading, .wildlifeNone, .wildlifeSpecies, .wildlifeIdentify, .cullContinue:
             app.selectedTab = .cull
-        case .learn, .learnTip, .learnSkills, .learnProfile, .learnReader, .learnEmpty, .learnQuiz, .learnFocus, .learnProgress, .learnRecap:
+        case .learn, .learnTip, .learnSkills, .learnProfile, .learnSharpSpeeds, .learnReader, .learnEmpty, .learnQuiz, .learnFocus, .learnProgress, .learnRecap:
             app.selectedTab = .onDevice
         case .guides, .guide, .guideSetup, .guideFlow, .guideSearch, .guideSources:
             app.selectedTab = .onDevice
@@ -847,7 +848,7 @@ struct SampleScreenHost: View {
         case .importReportWhatHappened, .importInProgressAwayEnd, .importRecentNeedsYou, .wildlifeReading, .wildlifeNone,
              .wildlifeSpecies, .wildlifeIdentify:
             LateChangeSamples.view(screen, app: app)
-        case .learn, .learnTip, .learnSkills, .learnProfile, .learnReader, .learnEmpty, .learnQuiz, .learnFocus, .learnProgress, .learnRecap:
+        case .learn, .learnTip, .learnSkills, .learnProfile, .learnSharpSpeeds, .learnReader, .learnEmpty, .learnQuiz, .learnFocus, .learnProgress, .learnRecap:
             LearnSamples.view(screen)
         case .guides, .guide, .guideSetup, .guideFlow, .guideSearch, .guideSources:
             CameraGuideSamples.view(screen)
