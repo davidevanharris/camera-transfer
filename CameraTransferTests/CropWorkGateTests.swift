@@ -91,7 +91,8 @@ final class CropWorkGateTests: XCTestCase {
         XCTAssertEqual(end, 0)
     }
 
-    func testLimitIsAtLeastOne() {
-        XCTAssertEqual(CropWorkGate(limit: 0).limit, 1)
+    func testLimitIsAtLeastOne() async {
+        let limit = await CropWorkGate(limit: 0).limit
+        XCTAssertEqual(limit, 1)
     }
 }
