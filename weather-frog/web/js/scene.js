@@ -9,6 +9,7 @@ import { S } from "./state.js";
 import { World, whenPicturesChange } from "./critters.js";
 import { RIGS } from "./data/rigs.js";
 import { PHOTOS } from "./data/photos.js";
+import { PHOTO_RIGS } from "./data/photorigs.js";
 import { restCell, cellPos, ACCESSORY, RESTING_WORDS, landImage, todayNumber } from "./animals.js";
 import { esc, store } from "./util.js";
 
@@ -174,7 +175,7 @@ export function setScene(args) {
     // Scene time starts at 0 for each day's scene; the loop is a function of that time.
     sc = { key, day, land, list, members: makeMembers(list, land.id), start: clock.t, t: 0, cmd: null, mood, found: loadFound(key), layout: null, els: [],
       set,
-      world: new World({ seed: day, base: SPRITES, rigs: RIGS, photos: set === "photo" ? new Set(PHOTOS.animals) : null }) };
+      world: new World({ seed: day, base: SPRITES, rigs: RIGS, photos: set === "photo" ? new Set(PHOTOS.animals) : null, lifeRigs: set === "photo" ? { ...PHOTO_RIGS } : null }) };
     fresh = true;
   }
   sc.args = args; sc.mood = mood; sc.night = !!isNight;
@@ -265,9 +266,10 @@ whenPicturesChange(() => {
   // A Lifelike picture that cannot be loaded must not leave an invisible animal: that one animal goes back to its
   // drawn puppet. It is taken off this scene's list of photographs, and the cast is built again so it gets its real body.
   if (sc) {
-    const bad = sc.world.photos ? sc.world.chars.filter((c) => c.photo && c.sheet.failed) : [];
+    // (Lifelike parts that cannot be loaded: that animal goes back to its one whole photograph first.)
+    const bad = sc.world.photos ? sc.world.chars.filter((c) => (c.photo && c.sheet.failed) || (c.life && c.partsPic.failed)) : [];
     if (bad.length) {
-      for (const c of bad) sc.world.photos.delete(c.id);
+      for (const c of bad) { if (c.life) delete sc.world.lifeRigs[c.id]; else sc.world.photos.delete(c.id); }
       sc.world.setCast(sc.members, { W: sc.layout.W, ground: groundAt, sizeOf, roost: roostNow() });
       if (still()) sc.world.settle();
     }

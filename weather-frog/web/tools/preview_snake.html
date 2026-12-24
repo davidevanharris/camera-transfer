@@ -1,0 +1,51 @@
+<!doctype html><meta charset="utf-8"><title>Snake preview</title>
+<body style="margin:0;background:#7fa98a">
+<canvas id="c"></canvas>
+<script type="module">
+// Film strips of snakes. ?ids=a,b&act=go|turn|stop|rest|sleep|wake|eat|special|ripple&n=8&cols=4&dt=0.12&cw=460&ch=200&size=150&pre=1.2&cam=follow|fixed&joints=1
+import { World } from "../js/critters.js";
+import { RIGS } from "../js/data/rigs.js";
+const q = new URLSearchParams(location.search), all = Object.keys(RIGS).filter((id) => RIGS[id].plan === "snake");
+const ids = (q.get("ids") || all.join(",")).split(",").filter(Boolean), acts = (q.get("act") || "go").split(",");
+const n = +(q.get("n") || 8), cols = +(q.get("cols") || 4), dtQ = +(q.get("dt") || 0), CW = +(q.get("cw") || 460), CH = +(q.get("ch") || 200), size = +(q.get("size") || 150), preQ = q.get("pre");
+const DT = { go: 0.25, back: 0.25, turn: 0.22, stop: 0.3, rest: 0.8, sleep: 0.7, wake: 0.3, eat: 0.1, special: 0.4, ripple: 0.2 }, PRE = { sleep: 0, rest: 0, eat: 1.05, special: 0.3 };
+const fixed = q.get("cam") === "fixed", joints = q.get("joints") === "1", per = Math.ceil(n / cols), c = document.getElementById("c");
+const rows = [];
+ids.forEach((id) => acts.forEach((act) => {
+  const w = new World({ seed: +(q.get("seed") || 7), base: "../sprites/", rigs: RIGS, photos: null, lifeRigs: null });
+  w.setCast([{ id, kind: "Snake", move: "slither", d: 1, home: 0.45, low: 0.05, high: 0.95, index: 0, spacing: 0, leaderId: id }], { W: 1400, ground: () => 0, sizeOf: () => size });
+  rows.push({ w, act, id });
+}));
+c.width = CW * cols; c.height = CH * per * rows.length; const ctx = c.getContext("2d");
+ctx.font = "12px system-ui";
+async function run() {
+  for (let i = 0; i < 600 && !rows.every((r) => r.w.chars[0].partsPic.ok); i++) await new Promise((r) => setTimeout(r, 200));   // pictures load
+  rows.forEach(({ w, act, id }, row) => {
+    const ch = w.chars[0]; ch.wait = 999; const dt = dtQ || DT[act] || 0.12, pre = preQ != null ? +preQ : PRE[act] != null ? PRE[act] : 1.2;
+    const quiet = () => { ch.wait = 999; };
+    if (act === "go") { ch.goTo(1300, "rest"); w.step(pre); }
+    else if (act === "back") { ch.goTo(50, "rest"); w.step(pre); }
+    else if (act === "turn") { ch.goTo(1300, "rest"); w.step(pre + 1.5); ch.goTo(50, "rest"); }
+    else if (act === "stop") { ch.goTo(ch.x + size * 1.2, "rest"); w.step(pre); }
+    else if (act === "rest") { ch.goTo(ch.x + size * 1.5, "rest"); w.step(4); quiet(); w.step(pre); }
+    else if (act === "sleep") { ch.goTo(ch.x + size * 1.5, "rest"); w.step(4); quiet(); ch.act("sleep"); w.step(pre); }
+    else if (act === "wake") { ch.goTo(ch.x + size * 1.5, "rest"); w.step(4); quiet(); ch.act("sleep"); w.step(5); ch.goTo(1300, "rest"); }
+    else if (act === "eat" || act === "special") { ch.goTo(ch.x + size * 1.5, "rest"); w.step(4); quiet(); ch.act(act); w.step(pre); }
+    else if (act === "ripple") { ch.goTo(ch.x + size * 1.5, "rest"); w.step(4); quiet(); ch.ripple = 1.5; }
+    const cam0 = ch.x;
+    for (let i = 0; i < n; i++) {
+      w.step(dt); if (act !== "go" && act !== "turn" && act !== "back" && act !== "stop" && act !== "wake") quiet();
+      const cxp = (i % cols) * CW, cyp = (row * per + Math.floor(i / cols)) * CH;
+      ctx.save(); ctx.beginPath(); ctx.rect(cxp, cyp, CW, CH); ctx.clip();
+      ctx.fillStyle = (i + row) % 2 ? "#7fa98a" : "#86b091"; ctx.fillRect(cxp, cyp, CW, CH);
+      ctx.fillStyle = "#234"; ctx.fillText(`${id} ${act} #${i} ${ch.state}`, cxp + 6, cyp + 14);
+      const camx = (q.get("cam") ? fixed : !["go", "back", "wake", "stop"].includes(act)) ? cam0 : ch.x - ch.facing * size * 0.6;
+      ctx.translate(cxp + CW / 2 - camx, cyp + CH - 62); w.draw(ctx);
+      if (joints && ch.body.pts) { const b = ch.body; ctx.fillStyle = "#fff"; for (const p of b.pts) { ctx.beginPath(); ctx.arc(ch.x + p.x * ch.k * ch.facing, (-b.th * 0.5 - p.z * b.depth - p.h) * ch.k, 1.5, 0, 7); ctx.fill(); } }
+      ctx.restore();
+    }
+  });
+  document.title = "done";
+}
+run();
+</script>

@@ -1,0 +1,50 @@
+<!doctype html><meta charset="utf-8"><title>Quad gait preview</title>
+<body style="margin:0;background:#7fa98a">
+<canvas id="c"></canvas>
+<script type="module">
+// Film strips of the four-legged animals. One row per animal and art set.
+// ?ids=a,b&set=life|drawn|both&n=8&dt=0.12&act=walk|stop|turn|sit|eat|special|sleep|poke|idle&size=150&dbg=1&pre=1.2
+import { World } from "../js/critters.js";
+import { RIGS } from "../js/data/rigs.js";
+import { PHOTO_RIGS } from "../js/data/photorigs.js";
+import { ANIMALS } from "../js/data/animals.js";
+const q = new URLSearchParams(location.search), ids = (q.get("ids") || Object.keys(RIGS).filter((k) => RIGS[k].plan === "quad").join(",")).split(",").filter(Boolean);
+const sets = q.get("set") === "both" ? ["life", "drawn"] : [q.get("set") || "drawn"], n = +(q.get("n") || 8), dt = +(q.get("dt") || 0.12);
+const act = q.get("act") || "walk", size = +(q.get("size") || 150), dbg = q.get("dbg") === "1", pre = +(q.get("pre") || 1.2);
+const CW = Math.round(size * 1.55), CH = Math.round(size * 1.4), c = document.getElementById("c");
+const rowsList = []; ids.forEach((id) => sets.forEach((set) => { if (set !== "life" || PHOTO_RIGS[id]) rowsList.push([id, set]); }));
+c.width = CW * n; c.height = CH * rowsList.length; const ctx = c.getContext("2d");
+const moveOf = (id) => { const a = (ANIMALS || []).find((x) => x.id === id); return (a && a.move) || "walk"; };
+const worlds = rowsList.map(([id, set]) => {
+  const w = new World({ seed: 7, base: "../sprites/", rigs: RIGS, photos: set === "life" ? new Set([id]) : null, lifeRigs: set === "life" ? PHOTO_RIGS : null });
+  w.setCast([{ id, kind: id, move: moveOf(id), d: 1, home: 0.3, low: 0.02, high: 0.98, index: 0, spacing: 0, leaderId: id }], { W: 3000, ground: () => 0, sizeOf: () => size });
+  return w;
+});
+const quiet = (ch) => { ch.fidT = 99; ch.wait = 99; };
+async function run() {
+  await new Promise((r) => setTimeout(r, 1500));   // pictures load
+  worlds.forEach((w, row) => {
+    const ch = w.chars[0]; if (dbg) ch.body.dbg = true;
+    quiet(ch);
+    if (act === "walk") { ch.goTo(2900, "rest"); w.step(pre); }
+    else if (act === "start") { w.step(0.5); quiet(ch); ch.goTo(2900, "rest"); }
+    else if (act === "stop") { ch.goTo(ch.x + size * +(q.get("far") || 1.2), "rest"); w.step(pre); }
+    else if (act === "turn") { ch.goTo(ch.x + size * 2, "rest"); w.step(pre); ch.goTo(0, "rest"); }
+    else { w.step(0.6); quiet(ch); if (act === "eat" || act === "special" || act === "sleep") { ch.act(act); ch.hold = 99; } w.step(pre); }
+    for (let i = 0; i < n; i++) {
+      quiet(ch);
+      if (act === "sit") ch.sit = 3;
+      if (act === "poke" && i === 1) ch.poke();
+      if (act === "scratch") ch.scratch = 1;
+      w.step(dt);
+      ctx.save(); ctx.beginPath(); ctx.rect(i * CW, row * CH, CW, CH); ctx.clip();
+      ctx.translate(i * CW + CW / 2 - ch.x, row * CH + CH - 22);
+      // ground marks fixed in the world: a planted foot must stay on its mark from one frame to the next
+      ctx.fillStyle = "rgba(0,0,0,0.25)"; for (let x = Math.floor((ch.x - CW) / 20) * 20; x < ch.x + CW; x += 20) ctx.fillRect(x, 2, x % 100 === 0 ? 3 : 1, x % 100 === 0 ? 10 : 5);
+      w.draw(ctx); ctx.restore();
+    }
+  });
+  document.title = "done";
+}
+run();
+</script>

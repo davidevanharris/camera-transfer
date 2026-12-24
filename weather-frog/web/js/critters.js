@@ -51,6 +51,7 @@ const WEATHER = {
 const REST_CELL = { sunny: 6, hot: 6, rainy: 7, stormy: 7, snowy: 8, cold: 8, clearNight: 9 };
 const ACCESSORY = { 6: "hat", 7: "leaf", 8: "scarf", 9: "nightcap" };
 // How fast each travel style goes, in body sizes per second.
+const SNAKE_PACE = { "snake-sfgarter": 1.6, "snake-kingcobra": 1.1, "snake-racer": 0.9, "snake-roundisland": 0.7 };
 const PACE = { hop: 1.0, walk: 0.42, run: 1.25, climb: 0.2, fly: 1.5, slither: 0.5 };
 
 // ---------------------------------------------------------------- the puppet bodies
@@ -158,118 +159,442 @@ const QUAD_CROWN = {
   "panda-qinling": [0.48, 0.13], "panda-red": [0.5, 0.2], "sloth-maned": [0.62, 0.12], "sloth-pygmy": [0.52, 0.1],
   "sloth-southern-maned": [0.5, 0.1],
 };
+// How each kind of four-legged animal really moves. Lengths are shares of the leg (hip to ground), angles in radians.
+//   ride: hip height standing; hip: how far below the middle of the body the legs join it
+//   stride: ground covered in one full cycle of the four feet; duty: share of the cycle a foot is on the ground
+//   lag: how long after a back foot the front foot on the same side lands (0.25 = even four-beat walk, 0.5 = trot)
+//   lift: how high a swinging foot is carried; vault: how much the body rises over a planted leg and sinks between
+//   heel, toe: how far the foot rolls (heel lifting as it pushes off, toes up as it reaches); elbow, knee: which way they bend
+//   fast: the gait it changes to above `from` leg lengths a second (off: when each foot lands; air: how high it flies)
+const QUAD_KINDS = {
+  // Giant pandas: a slow, rolling, flat-footed four-beat walk, head carried low and swinging.
+  bear: { ride: 0.975, hip: 0.3, leg: 0.95, span: 0.56, stride: 1.3, duty: 0.68, lag: 0.22, lift: 0.11, vault: 1, heel: 0.4, toe: 0.25, elbow: 1, knee: -1, headLow: 0.12, nod: 0.06, settle: 0.36, up: 1.0, ease: 14,
+    fast: { from: 2.3, off: [0.52, 0.66, 0, 0.12], duty: 0.42, stride: 2.4, lift: 0.3, air: 0.1 } },
+  // Red pandas: lighter and quicker on their feet, nearer a trot, the long tail held out behind.
+  red: { ride: 0.96, hip: 0.25, leg: 0.92, droop: 0.2, stride: 1.35, duty: 0.62, lag: 0.32, lift: 0.15, vault: 0.8, heel: 0.42, toe: 0.3, elbow: 1, knee: -1, headLow: 0.04, nod: 0.05, settle: 0.24, up: 0.95, ease: 18,
+    fast: { from: 2.1, off: [0.5, 0.6, 0, 0.08], duty: 0.4, stride: 2.4, lift: 0.32, air: 0.14 } },
+  // Koalas: an awkward waddling walk on the ground; in a hurry, a bounding gallop with the back feet landing together.
+  koala: { ride: 0.93, hip: 0.22, leg: 0.88, stride: 1.1, duty: 0.66, lag: 0.27, lift: 0.15, vault: 1, heel: 0.32, toe: 0.3, elbow: 1, knee: -1, headLow: 0.02, nod: 0.07, settle: 0.34, up: 1.05, sleepUp: 0.55, ease: 14,
+    fast: { from: 1.5, off: [0.5, 0.58, 0, 0.06], duty: 0.42, stride: 2.0, lift: 0.3, air: 0.12 } },
+  // Sloths on the ground: belly almost dragging, one long hooked arm at a time reaching far ahead, then hauling.
+  sloth: { ride: 0.48, hip: 0.2, stride: 1.35, duty: 0.82, lag: 0.25, lift: 0.3, vault: 0.25, heel: 0.3, toe: 0.7, elbow: 1, knee: -1, headLow: -0.1, nod: 0.03, settle: 1.2, up: 0.9, ease: 5,
+    reachF: 0.5, reachB: 0.3, surge: 0.07 },
+  // Patagonian maras: long straight legs, a neat walk; at speed a bounding gallop, and now and then a stiff-legged stot.
+  mara: { ride: 0.96, hip: 0.14, grazeRot: 0.75, grazeLow: 0.8, stride: 1.25, duty: 0.62, lag: 0.25, lift: 0.22, vault: 0.75, heel: 0.7, toe: 0.2, elbow: -1, knee: 1, headLow: 0, nod: 0.04, settle: 0.2, up: 0, ease: 18,
+    fast: { from: 2.2, off: [0.5, 0.6, 0, 0.1], duty: 0.36, stride: 3.0, lift: 0.34, air: 0.16 },
+    stot: { off: [0.03, 0.07, 0, 0.04], duty: 0.34, stride: 2.4, lift: 0.36, air: 0.4 } },
+  // Guinea pigs: tiny legs under a low body, a level-backed scurrying trot.
+  cavy: { ride: 0.86, hip: 0.3, legScale: 0.6, grazeRot: 0.2, stride: 1.5, duty: 0.6, lag: 0.5, lift: 0.16, vault: 0.3, heel: 0.5, toe: 0.2, elbow: 1, knee: -1, headLow: 0.03, nod: 0.02, settle: 0.14, up: 0, ease: 24,
+    fast: { from: 2.2, off: [0.5, 0, 0, 0.5], duty: 0.5, stride: 1.9, lift: 0.2, air: 0 } },
+};
+// Measures a leg picture once (per picture and part): where its column, knee, ankle and toes are, so the leg can be
+// cut into a thigh, a shank and a foot that turn on real joints. Where the picture cannot be read, it uses sensible shares.
+function quadLegShape(pic, r, hipShare) {
+  const key = r[0] + ":" + r[1]; pic.quadGeo = pic.quadGeo || {};
+  if (pic.quadGeo[key]) return pic.quadGeo[key];
+  const w = r[2], h = r[3], hipY = h * hipShare;
+  let colW = w * 0.5, kx = w * 0.42, ax = w * 0.42, hx = w * 0.42, ankY = h * 0.86, kneeY = hipY + (h * 0.86 - hipY) * 0.5, toe = w * 0.45, kr = w * 0.27, ar = w * 0.25, lum = 128;
+  try {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d"); x.drawImage(pic.img, r[0], r[1], w, h, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h).data, lo = new Int16Array(h), hi = new Int16Array(h);
+    for (let y = 0; y < h; y++) { let l = -1, e = -1; for (let i = 0; i < w; i++) if (d[(y * w + i) * 4 + 3] > 90) { if (l < 0) l = i; e = i; } lo[y] = l; hi[y] = e; }
+    const wid = (y) => (hi[y] < 0 ? 0 : hi[y] - lo[y] + 1), mid = (y) => (lo[y] + hi[y]) / 2;
+    let colY = Math.round(h * 0.6); colW = w;
+    for (let y = Math.round(h * 0.45); y < h * 0.8; y++) if (wid(y) > 0 && wid(y) < colW) { colW = wid(y); colY = y; }
+    let footTop = Math.round(h * 0.88);
+    for (let y = colY; y < h - 2; y++) if (hi[y] > hi[colY] + colW * 0.2) { footTop = y; break; }
+    ankY = Math.round(clamp(footTop - colW * 0.04, h * 0.66, h * 0.93));
+    ax = lo[ankY] + Math.min(wid(ankY), colW * 1.15) / 2;
+    for (let y = footTop; y < h; y++) if (hi[y] - ax > toe || y === footTop) toe = hi[y] - ax;
+    const len = ankY - hipY, yH = Math.round(hipY);
+    kneeY = hipY + len * 0.5;
+    if (wid(yH) > colW * 1.3) { let y = Math.round(hipY + len * 0.3); while (y < ankY && wid(y) > colW * 1.3) y++; kneeY = clamp(y, hipY + len * 0.42, hipY + len * 0.6); }
+    kneeY = Math.round(kneeY); kx = lo[kneeY] + Math.min(wid(kneeY), colW * 1.3) / 2; hx = lerp(kx, mid(yH), 0.3);
+    kr = Math.min(wid(kneeY), colW * 1.5) / 2; ar = Math.min(wid(ankY), colW * 1.15) / 2;
+    let sum = 0, cnt = 0; for (let i = 0; i < d.length; i += 28) if (d[i + 3] > 200) { sum += d[i] * 0.3 + d[i + 1] * 0.6 + d[i + 2] * 0.1; cnt++; }
+    if (cnt) lum = sum / cnt;
+  } catch (e) { /* unreadable picture: the shares above stand */ }
+  const g = { hipY, kneeY, ankY, hx, kx, ax, colW, kr, ar, lum, toe: Math.max(toe, colW * 0.3) * 0.55,
+    t: Math.hypot(kx - hx, kneeY - hipY), s: Math.hypot(ax - kx, ankY - kneeY), aT: Math.atan2(kneeY - hipY, kx - hx), aS: Math.atan2(ankY - kneeY, ax - kx) };
+  pic.quadGeo[key] = g; return g;
+}
+// Draws rows y0..y1 (and columns x0..x1) of a part, scaled, with the picture point (px, py) at (x, y), turned by rot.
+function quadPiece(ctx, img, r, x0, x1, y0, y1, px, py, x, y, rot, sc) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); if (sc !== 1) ctx.scale(sc, sc);
+  ctx.drawImage(img, r[0] + x0, r[1] + y0, x1 - x0, y1 - y0, x0 - px, y0 - py, x1 - x0, y1 - y0); ctx.restore();
+}
+// Draws the round of a part's picture about (cx, cy), radius rad, at (x, y), turned by rot: the cap over a joint.
+function quadJoint(ctx, img, r, cx, cy, rad, x, y, rot, sc) {
+  const x0 = Math.max(0, cx - rad), y0 = Math.max(0, cy - rad), x1 = Math.min(r[2], cx + rad), y1 = Math.min(r[3], cy + rad);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); if (sc !== 1) ctx.scale(sc, sc);
+  ctx.beginPath(); ctx.arc(0, 0, rad, 0, TAU); ctx.clip();
+  ctx.drawImage(img, r[0] + x0, r[1] + y0, x1 - x0, y1 - y0, x0 - cx, y0 - cy, x1 - x0, y1 - y0); ctx.restore();
+}
+// A lifelike parts picture toned for the legs on the far side, made once: real fur falls into shade there, so a
+// light or mid-toned leg is darkened; a black leg (pandas) cannot get darker, so it is lifted a little into haze instead.
+function quadFar(pic, shade) {
+  const key = shade ? "quadFarShade" : "quadFarHaze";
+  if (pic[key] === undefined) {
+    pic[key] = null;
+    try {
+      const c = document.createElement("canvas"); c.width = pic.img.naturalWidth; c.height = pic.img.naturalHeight;
+      const x = c.getContext("2d"); x.drawImage(pic.img, 0, 0); x.globalCompositeOperation = "source-atop";
+      x.fillStyle = shade ? "rgba(40,36,36,0.22)" : "rgba(150,160,172,0.24)"; x.fillRect(0, 0, c.width, c.height);
+      pic[key] = c;
+    } catch (e) { pic[key] = null; }
+  }
+  return pic[key];
+}
+const quadFrac = (v) => v - Math.floor(v);
 class QuadBody extends Body {
   constructor(ch) {
     super(ch);
-    const P = this.P, sloth = ch.rig.style === "sloth";
+    const P = this.P, id = String(ch.id || ""), sloth = ch.rig.style === "sloth";
+    const K = this.K = QUAD_KINDS[sloth ? "sloth" : id.startsWith("koala") ? "koala" : id === "capy-mara" ? "mara" : id.startsWith("capy") ? "cavy"
+      : id.includes("red") ? "red" : id.startsWith("panda") ? "bear" : ch.move === "run" ? "mara" : "bear"];
     this.bw = P.body[2]; this.bh = P.body[3];
-    this.L = Math.min(P.front[3], P.back[3]) * 0.8;            // hip to ground with a straight leg
-    this.span = this.bw * 0.5; this.bone = this.L * 0.56;
-    this.ride = sloth ? 0.6 : 0.9;                             // how high the hips ride, as a share of the leg
-    this.run = ch.move === "run";
-    const splay = sloth ? this.L * 0.5 : 0, far = this.bw * 0.07;
-    this.steps = new Stepper([this.span / 2 + splay, this.span / 2 + splay + far, -this.span / 2 - splay, -this.span / 2 - splay + far],
-      this.L * (this.run ? 1.15 : ch.move === "climb" ? 0.62 : 0.8), this.run ? 0.13 : ch.move === "climb" ? 0.4 : 0.2, this.L * (this.run ? 0.3 : 0.2));
-    this.hb = this.L * this.ride; this.hf = this.hb; this.dist = ch.rand(); this.bob = 0;
+    const raw = Math.min(P.front[3], P.back[3]) * 0.8;        // hip to ground with a straight leg, as the pictures are drawn
+    this.ls = K.legScale || 1; this.L = (raw / 0.8) * (K.leg || 0.8) * this.ls;   // leg: how much of the leg picture hangs below the hip
+    this.span = this.bw * (K.span || 0.5);                     // shoulder to hip
+    this.H = this.L * K.ride;                                  // how high the hips ride
+    this.seat = this.bh * (0.5 - K.hip) * 0.96;                // hip height with the rump on the ground
+    this.joey = ch.rig.style === "joey";
+    // Where the head joins the body (shares of the body picture) and how big it is drawn. A lifelike head has no neck
+    // of its own, so a long-necked animal's sits higher on the shoulders, a little smaller, and bows less to graze.
+    const neckless = ch.life && K === QUAD_KINDS.mara;
+    this.nx = neckless ? 0.43 : 0.4; this.ny = neckless ? 0.42 : 0.24; this.hs = neckless ? 0.86 : 1;
+    this.grazeRot = (K.grazeRot || 0) * (neckless ? 0.6 : 1); this.grazeDrop = neckless ? 0.3 : 0;
+    const far = this.bw * 0.07, rf = (K.reachF || 0) * this.L, rb = (K.reachB || 0) * this.L, L = this.L;
+    this.hipX = [this.span / 2, this.span / 2 + far, -this.span / 2, -this.span / 2 + far];
+    // Where each foot likes to stand, forward of the body: 0 near front, 1 far front, 2 near back, 3 far back.
+    this.rest = [this.span / 2 + rf + L * 0.03, this.span / 2 + rf + far - L * 0.05, -this.span / 2 - rb - L * 0.03, -this.span / 2 - rb + far + L * 0.05];
+    this.off = [1 - K.lag, quadFrac(1.5 - K.lag), 0, 0.5];     // lateral sequence: back foot, then the front foot on that side
+    this.feet = [0, 1, 2, 3].map(() => ({ x: 0, from: 0, u: 1, sw: false, lift: 0, pitch: 0, set: false }));
+    this.ph = ch.rand(); this.fast = 0; this.stot = 0; this.still = 1; this.air = 0; this.up = 0; this.graze = 0; this.surge = 0; this.lastFacing = ch.facing;
+    this.hb = this.H; this.hf = this.H; this.bob = 0;
     this.head = { x: 0, v: 0 }; this.tail = { x: 0, v: 0 }; this.wag = 0; this.ta = [0, 0, 0, 0, 0];
-    this.natural = this.L * this.ride + this.bh * 0.62 + P.head[3] * 0.55; this.fit = sloth ? 0.66 : 0.8;
+    this.natural = raw * (sloth ? 0.6 : 0.9) + this.bh * 0.62 + P.head[3] * 0.55; this.fit = sloth ? 0.66 : 0.8;
   }
   update(dt) {
-    const ch = this.ch, lie = ch.asleep, moving = Math.abs(ch.vx) > ch.pace * 0.06;
-    this.steps.update(ch, dt, ch.airborne);
-    this.dist += (Math.abs(ch.vx) * dt) / (this.steps.stride * ch.k);
-    const H = this.L * this.ride * (1 - 0.6 * lie), sit = smooth(Math.min(1, ch.sit * 2)) * (moving ? 0 : 1);
-    this.hb = approach(this.hb, Math.max(this.bh * 0.3, H * (1 - 0.3 * sit) - (this.sinkB || 0)), 16, dt);
-    const fl = this.steps.feet, give = moving && !ch.airborne ? this.L * 0.5 : 0;
-    const frontLift = (fl[0].lift + fl[1].lift) / (this.steps.liftHeight || 1), backLift = (fl[2].lift + fl[3].lift) / (this.steps.liftHeight || 1);
-    this.hf = approach(this.hf, Math.max(this.bh * 0.3, H - give * 0.16 * frontLift), 16, dt);
-    this.hb -= 0; this.sinkB = give * 0.16 * backLift;
-    // The body rises and falls with the steps; a runner bounds.
-    const stepBob = this.steps.lift * 0.4 + (moving ? Math.abs(Math.sin(this.dist * TAU)) * this.L * 0.035 : 0) + (this.run && moving ? Math.abs(Math.sin(this.dist * Math.PI)) * this.L * 0.16 : 0);
-    this.bob = approach(this.bob, stepBob, 22, dt);
-    const sniffing = ch.sniff > 0 ? 0.55 + 0.12 * Math.sin(ch.t * 16) : 0;
-    spring(this.head, (moving ? Math.sin(this.dist * TAU * 2 + 1) * 0.05 + (this.hf - this.hb) / this.span * 0.9 : 0) + ch.look * 0.3 + lie * 0.42 + ch.nod + sniffing + Math.sin(ch.t * 0.8 + ch.seedPhase) * 0.05, 90, 12, dt);
+    const ch = this.ch, K = this.K, k = ch.k, L = this.L, lie = ch.asleep, feet = this.feet;
+    const ground = !ch.airborne, vabs = Math.abs(ch.vx), moving = ground && vabs > ch.pace * 0.05, sp = clamp(vabs / (ch.pace + 1e-6), 0, 1);
+    // ---- which gait: a walk, or above a certain speed for its leg length the kind's fast gait (bound, gallop, scurry)
+    const F = K.fast, T = K.stot, lps = vabs / (k * L + 1e-6), quick = !!F && moving && lps > F.from;
+    this.fast = approach(this.fast, quick ? 1 : 0, 5, dt);
+    this.stot = approach(this.stot, T && quick && Math.sin(ch.t * 0.9 + ch.seedPhase) > 0.5 ? 1 : 0, 5, dt);
+    const g = this.fast, st = this.stot;
+    let duty = K.duty, S = K.stride, lift = K.lift, air = 0;
+    if (g > 0.001) { duty = lerp(duty, F.duty, g); S = lerp(S, F.stride, g); lift = lerp(lift, F.lift, g); air = F.air * g; }
+    if (st > 0.001) { duty = lerp(duty, T.duty, st); S = lerp(S, T.stride, st); lift = lerp(lift, T.lift, st); air = lerp(air, T.air, st); }
+    S *= L * (0.62 + 0.38 * sp); lift *= L;
+    // ---- the feet: the gait clock runs on distance covered, so a planted foot stays exactly where it was put down
+    if (SNAP || !feet[0].set) for (let i = 0; i < 4; i++) { const ft = feet[i]; ft.x = ch.x + ch.facing * this.rest[i] * k; ft.sw = false; ft.u = 1; ft.lift = 0; ft.pitch = 0; ft.set = true; }
+    if (ch.facing !== this.lastFacing) { for (let i = 0; i < 4; i++) { const ft = feet[i]; ft.x = 2 * ch.x - ft.x; ft.from = 2 * ch.x - ft.from; } this.lastFacing = ch.facing; }
+    const dl = (Math.sign(ch.vx) || ch.facing) * ch.facing, dph = moving ? (vabs * dt) / (S * k) : 0;
+    this.ph = quadFrac(this.ph + dph); this.still = moving ? 0 : this.still + dt;
+    let swinging = 0, worst = -1, worstD = L * 0.16;
+    for (let i = 0; i < 4; i++) if (feet[i].sw) swinging++;
+    for (let i = 0; i < 4; i++) {
+      const ft = feet[i]; let o = this.off[i]; if (g > 0.001) o = lerp(o, F.off[i], g); if (st > 0.001) o = lerp(o, T.off[i], st);
+      const p = quadFrac(this.ph + o), home = this.rest[i];
+      if (!ground) { ft.x = ch.x + ch.facing * home * k; ft.sw = false; ft.u = 1; ft.lift = 0; ft.pitch = approach(ft.pitch, 0, 20, dt); continue; }
+      let want = 0;
+      if (ft.sw) {
+        const to = ch.x + ch.facing * (home + (moving ? dl * duty * S * 0.5 : 0)) * k;
+        if (moving) { const up = p >= duty ? (p - duty) / (1 - duty) : p < duty * 0.5 ? 1 : 0; ft.u += dph / (1 - duty) + Math.max(0, up - ft.u) * Math.min(1, dt * 9); }   // a foot that left late hurries; one that left early does not
+        else ft.u += dt / K.settle;
+        if (ft.u >= 1) { ft.u = 1; ft.sw = false; ft.x = to; ft.lift = 0; }
+        else { ft.x = lerp(ft.from, to, smooth(ft.u)); ft.lift = lift * (moving ? 1 : 0.55) * Math.pow(Math.sin(Math.PI * ft.u), 0.8); }
+        want = lerp(K.heel, -K.toe, smooth(ft.u * 1.2));        // the foot hangs toes down as it leaves, toes up as it reaches
+      } else {
+        const local = ((ft.x - ch.x) * ch.facing) / k, behind = (home - local) * dl;
+        if (moving) {
+          if ((p >= duty && behind > S * 0.1) || behind > S * (duty * 0.5 + 0.2)) { ft.sw = true; ft.u = 0; ft.from = ft.x; }
+          else { const ts = p / duty; want = p < duty ? (ts > 0.7 && behind > 0 ? K.heel * smooth((ts - 0.7) / 0.3) : ts < 0.1 ? -K.toe * (1 - ts / 0.1) : 0) : 0; }
+        } else if (Math.abs(home - local) > worstD) { worst = i; worstD = Math.abs(home - local); }
+      }
+      ft.pitch = approach(ft.pitch, want, 26, dt);
+    }
+    // Standing still, feet left out of place step home one at a time, so the animal squares itself up.
+    if (!moving && ground && swinging === 0 && worst >= 0 && this.still > K.settle * 0.4) { const ft = feet[worst]; ft.sw = true; ft.u = 0; ft.from = ft.x; }
+    // ---- the body: each end vaults over its planted legs (highest over a foot, lowest as the feet change), or flies
+    const hipH = (a, b) => {
+      let n = 0, h = 0;
+      for (let i = a; i <= b; i++) { const ft = feet[i]; if (!ft.sw) { const d = ((ft.x - ch.x) * ch.facing) / k - this.rest[i]; h +=Math.sqrt(Math.max(this.H * this.H * 0.25, this.H * this.H - d * d * K.vault)); n++; } }
+      return n ? h / n : this.H + air * L * Math.sin(Math.PI * clamp((feet[a].u + feet[b].u) / 2, 0, 1));
+    };
+    const still = moving ? 0 : 1, sit = smooth(Math.min(1, ch.sit * 2)) * still, eating = ch.state === "eat" && still && ground;
+    this.up = approach(this.up, eating && K.up && !lie ? 1 : 0, 4, dt);
+    this.graze = approach(this.graze, eating && !K.up ? 1 : 0, 4, dt);
+    this.air = approach(this.air, ground ? 0 : 1, 14, dt);
+    const up = this.up, low = Math.max(sit, up), seat = this.seat, napUp = K.sleepUp || 0;
+    let hb = ground ? hipH(2, 3) : this.H, hf = ground ? hipH(0, 1) : this.H;
+    if (g > 0.001) { const mid = (hb + hf) / 2, d = clamp(hf - hb, -this.span * 0.3, this.span * 0.3); hb = mid - d / 2; hf = mid + d / 2; }   // a galloper rocks; it does not rear
+    hf = lerp(hf, Math.max(seat, hf * (K.grazeLow || 0.9)), this.graze);                                       // a grazer dips its shoulders to the grass
+    hb = lerp(hb, seat, low); hf = lerp(hf, hf * 0.88, sit * (1 - up)); hf = lerp(hf, seat + this.span * Math.sin(K.up || 0), up);
+    hb = lerp(hb, seat, lie); hf = lerp(hf, seat + this.span * Math.sin(napUp), lie);
+    this.hb = approach(this.hb, hb, K.ease, dt); this.hf = approach(this.hf, hf, K.ease, dt);
+    // A hauling animal (the sloth) slides forward in pulses: it hangs back as an arm reaches, then drags up to it.
+    this.surge = approach(this.surge, moving && K.surge ? Math.sin(this.ph * TAU * 2 + 1.2) * K.surge * L : 0, 8, dt);
+    // ---- head, tail
+    const chew = up * (0.22 + 0.05 * Math.sin(ch.t * 13) + 0.2 * Math.max(0, Math.sin(ch.t * 1.7 + ch.seedPhase)));
+    const sniffing = (ch.sniff > 0 ? (0.55 + 0.12 * Math.sin(ch.t * 16)) * (1 - up) : 0) + this.graze * this.grazeRot;
+    const stride = moving ? Math.sin((this.ph - K.lag) * TAU * 2 + 0.5) * K.nod * (1 - g) + K.headLow * sp + air * 0.5 * Math.sin(this.ph * TAU + 1) : 0;
+    spring(this.head, stride + ch.look * 0.3 + lie * (0.42 + napUp * 0.6) + ch.nod + sniffing + chew + Math.sin(ch.t * 0.8 + ch.seedPhase) * 0.05, 90, 12, dt);
     this.wag = Math.max(0, this.wag - dt);
-    spring(this.tail, 0.12 - 0.3 * clamp(Math.abs(ch.vx) / (ch.pace + 1e-6), 0, 1) + ch.wind * 0.3 + (this.wag > 0 ? Math.sin(ch.t * 14) * 0.4 : Math.sin(ch.t * 1.3 + ch.seedPhase) * 0.07) - lie * 0.3, 60, 9, dt);
-    this.ta[0] = this.tail.x - 0.5;
+    spring(this.tail, 0.12 - 0.3 * sp + (moving ? Math.sin(this.ph * TAU + 0.8) * 0.09 : 0) + ch.wind * 0.3 + (this.wag > 0 ? Math.sin(ch.t * 14) * 0.4 : Math.sin(ch.t * 1.3 + ch.seedPhase) * 0.07) - lie * 0.3 + up * 0.5, 60, 9, dt);
+    this.ta[0] = this.tail.x - (K.droop || 0.5);
     for (let i = 1; i < this.ta.length; i++) this.ta[i] = approach(this.ta[i], this.ta[i - 1] + 0.14, 13 - i * 2, dt);   // each part of the tail follows the one before
-    this.top = (this.hb + this.hf) / 2 + this.bh * 0.62 + this.P.head[3] * 0.5 * (1 - lie * 0.6);
+    this.top = (this.hb + this.hf) / 2 + this.bh * 0.62 + this.P.head[3] * 0.5 * (1 - lie * 0.6) + up * this.span * 0.25;
   }
   frame() {
     const breathe = 1 + Math.sin(this.ch.t * this.ch.breathRate + this.ch.seedPhase) * 0.032 * (1 + this.ch.pant);
-    return { rot: clamp(-Math.atan2(this.hf - this.hb, this.span) * 0.9, -0.38, 0.38), cy: -((this.hb + this.hf) / 2 + this.bh * 0.14) - this.bob, breathe };
+    const rot = -Math.asin(clamp((this.hf - this.hb) / this.span, -0.92, 0.92));
+    // The hips stay over their place on the ground however far the body tips up.
+    return { rot, cx: -(this.span / 2) * (1 - Math.cos(rot)) + this.surge, cy: -((this.hb + this.hf) / 2 + this.bh * this.K.hip) - this.bob, breathe };
   }
-  at(f, lx, ly) { const c = Math.cos(f.rot), s = Math.sin(f.rot); return { x: lx * c - ly * s, y: f.cy + lx * s + ly * c }; }
+  at(f, lx, ly) { const c = Math.cos(f.rot), s = Math.sin(f.rot); return { x: f.cx + lx * c - ly * s, y: f.cy + lx * s + ly * c }; }
+  // Where the neck joins the head and how the head is turned: the head stays nearly level as the body pitches.
+  headPose(f) {
+    const lie = this.ch.asleep, n = this.at(f, this.bw * this.nx, -this.bh * lerp(this.ny, 0.24, lie));
+    n.y += lie * this.bh * 0.16 + this.graze * this.grazeDrop * this.bh; n.rot = f.rot * 0.3 + this.head.x; return n;
+  }
   // The top of the skull, turned and lowered exactly as the head picture is drawn, so a hat stays on while the
   // animal eats, sits, looks round or sleeps.
   headAnchor() {
-    const f = this.frame(), n = this.at(f, this.bw * 0.4, -this.bh * 0.24), a = f.rot + this.head.x, hw = this.P.head[2], hh = this.P.head[3];
+    const n = this.headPose(this.frame()), a = n.rot, hw = this.P.head[2] * this.hs, hh = this.P.head[3] * this.hs;
     const crown = this.ch.rig.crown || QUAD_CROWN[this.ch.id] || [0.48, 0.12];
     const ox = (crown[0] - 0.34) * hw, oy = (crown[1] - 0.7) * hh, c = Math.cos(a), s = Math.sin(a);
-    return { x: n.x + ox * c - oy * s, y: n.y + this.ch.asleep * this.bh * 0.16 + ox * s + oy * c, rot: a };
+    return { x: n.x + ox * c - oy * s, y: n.y + ox * s + oy * c, rot: a };
+  }
+  // Where a paw goes when the animal sits up to eat: the near one holds the food at the mouth, the far one steadies it.
+  paw(hp, farS) {
+    const hw = this.P.head[2], hh = this.P.head[3], c = Math.cos(hp.rot), s = Math.sin(hp.rot);
+    const lx = hw * (farS ? 0.58 : 0.52), ly = hh * (farS ? 0.44 : 0.3) + hh * 0.05 * Math.sin(this.ch.t * 1.7 + this.ch.seedPhase);
+    return { x: hp.x + lx * c - ly * s, y: hp.y + lx * s + ly * c };
+  }
+  // One leg: a thigh, a shank and a foot cut from the leg picture, turning at the hip, the knee and the ankle.
+  leg(ctx, f, hp, i) {
+    const P = this.P, K = this.K, ch = this.ch, front = i < 2, farS = i & 1;
+    const name = front ? (farS && P.frontFar ? "frontFar" : "front") : farS && P.backFar ? "backFar" : "back", r = P[name];
+    if (!r || !ch.partsPic.ok) return;
+    const ls = this.ls, L = this.L, g = quadLegShape(ch.partsPic, r, 1 - (L / ls) / r[3]), ft = this.feet[i];
+    const a = (r[3] - g.ankY) * ls, tl = g.toe * ls, len = (g.t + g.s) * ls, depth = farS ? -L * 0.04 : 0;   // the far feet stand a little higher up the picture
+    const hip = this.at(f, this.hipX[i], this.bh * K.hip); hip.y += depth;
+    // On the ground the foot rolls: flat, then up on its toes to push off; toes up to reach, landing on the heel.
+    let th = ft.pitch, c = Math.cos(th), s = Math.sin(th);
+    const fx = ((ft.x - ch.x) * ch.facing) / ch.k, gy = depth - ft.lift;
+    let ax = th > 0 ? fx + tl - tl * c + a * s : fx + a * s, ay = th > 0 ? gy - tl * s - a * c : gy - a * c;
+    const mix = (w, x, y, t2) => { ax = lerp(ax, x, w); ay = lerp(ay, y, w); th = lerp(th, t2, w); };
+    const lie = ch.asleep, up = this.up, sit = smooth(Math.min(1, ch.sit * 2)) * (Math.abs(ch.vx) > ch.pace * 0.05 ? 0 : 1);
+    if (!front && sit > 0.01) mix(sit * (1 - up), hip.x + L * 0.34, depth - a, 0);                                  // sitting on its haunches
+    if (up > 0.01) {
+      if (front) { const p = this.paw(hp, farS); mix(up, p.x, p.y, 0.9); }                                           // paws up to the mouth
+      else mix(up, hip.x + len * 0.8, depth - a * 0.8, -1.15);                                                      // back legs stuck out in front, soles showing
+    }
+    if (lie > 0.01) mix(lie, hip.x + L * (front ? 0.85 : 0.62), depth - a, 0);                                       // tucked forward to sleep
+    if (this.air > 0.01) mix(this.air, hip.x + L * (front ? 0.3 : -0.28), hip.y + len * 0.74, front ? -0.3 : 0.7);   // legs reach and trail in the air
+    if (i === 2 && ch.scratch > 0 && !ch.airborne) { const w = smooth(Math.min(1, ch.scratch * 3)); mix(w, hip.x + L * 0.55, hip.y + L * (0.2 + 0.06 * Math.sin(ch.t * 26)), 0.4); }
+    let kn = reach(hip.x, hip.y, ax, ay, g.t * ls, g.s * ls, front ? K.elbow : K.knee);
+    if (kn.jy > depth - g.kr * ls * 0.5) kn = reach(hip.x, hip.y, ax, ay, g.t * ls, g.s * ls, front ? -K.elbow : -K.knee);   // a joint never sinks into the ground: it folds the other way (a mara sitting)
+    const img = (farS && (ch.life ? quadFar(ch.partsPic, g.lum > 75) : this.farPicture())) || ch.partsPic.img, w = r[2];
+    const aS = Math.atan2(kn.ey - kn.jy, kn.ex - kn.jx) - g.aS, aT = Math.atan2(kn.jy - hip.y, kn.jx - hip.x) - g.aT;
+    // A round of the leg's own fur at the knee and at the ankle fills the outside of each bend, so no gap or corner shows.
+    quadJoint(ctx, img, r, g.kx, g.kneeY, g.kr, kn.jx, kn.jy, (aS + aT) / 2, ls);
+    quadJoint(ctx, img, r, g.ax, g.ankY, g.ar, kn.ex, kn.ey, aS, ls);
+    quadPiece(ctx, img, r, 0, w, g.ankY - 1, r[3], g.ax, g.ankY, kn.ex, kn.ey, th, ls);
+    quadPiece(ctx, img, r, 0, w, g.kneeY - 1, g.ankY + 1, g.kx, g.kneeY, kn.jx, kn.jy, aS, ls);
+    quadPiece(ctx, img, r, 0, w, 0, g.kneeY + 1, g.hx, g.hipY, hip.x, hip.y, aT, ls);
+    if (this.dbg) { ctx.fillStyle = farS ? "#0ff" : "#ff0"; for (const q of [[hip.x, hip.y], [kn.jx, kn.jy], [kn.ex, kn.ey], [fx, gy]]) ctx.fillRect(q[0] - 4, q[1] - 4, 8, 8); }
   }
   draw(ctx) {
-    const P = this.P, f = this.frame(), L = this.L, ch = this.ch, lie = ch.asleep;
-    const drawLeg = (i, name) => {
-      const front = i < 2, r = P[name]; if (!r || !this.steps.feet) return;
-      const hip = this.at(f, (front ? 1 : -1) * this.span / 2 + (i % 2 ? this.bw * 0.07 : 0), this.bh * 0.14);
-      let fx = this.steps.local(ch, i), fy = -this.steps.feet[i].lift;
-      if (ch.airborne) { fx = hip.x + (front ? 0.16 : -0.12) * L; fy = hip.y + L * 0.78; }                       // legs hang and reach in the air
-      if (lie > 0.01) { fx = lerp(fx, hip.x + L * (front ? 0.85 : 0.7), lie); fy = lerp(fy, -r[2] * 0.25, lie); }   // tucked forward to sleep
-      if (i === 2 && ch.scratch > 0 && !ch.airborne) { const a = smooth(Math.min(1, ch.scratch * 3)); fx = lerp(fx, hip.x + L * 0.5, a); fy = lerp(fy, hip.y + L * (0.3 + 0.07 * Math.sin(ch.t * 26)), a); }
-      const k = reach(hip.x, hip.y, fx, fy, this.bone, this.bone, front ? -1 : 1);
-      this.bent(ctx, name, [[hip.x, hip.y], [k.jx, k.jy], [k.ex, k.ey]], { cap: 1 - L / r[3], far: i % 2 === 1 });
-    };
-    drawLeg(3, P.backFar ? "backFar" : "back"); drawLeg(1, P.frontFar ? "frontFar" : "front");
+    const P = this.P, f = this.frame(), ch = this.ch, hp = this.headPose(f), up = this.up;
+    if (!this.feet[0].set) return;
+    this.leg(ctx, f, hp, 3); this.leg(ctx, f, hp, 1);
     if (ch.rig.tail && P.extra) {
       const t0 = this.at(f, -this.bw * 0.4, this.bh * 0.1),   // the tail grows from the rump, low at the back, and hangs before it lifts
        seg = (P.extra[2] * 0.94) / this.ta.length, pts = [[t0.x, t0.y]];
       for (const a of this.ta) { const p = pts[pts.length - 1]; pts.push([p[0] - Math.cos(a + f.rot) * seg, Math.min(-P.extra[3] * 0.3, p[1] - Math.sin(a + f.rot) * seg)]); }
       this.bent(ctx, "extra", pts, { cap: 0.06, across: true });
     }
-    ctx.save(); ctx.translate(0, f.cy); ctx.rotate(f.rot); ctx.scale(1, f.breathe); this.part(ctx, "body", this.bw / 2, this.bh / 2); ctx.restore();
-    drawLeg(2, "back"); drawLeg(0, "front");
-    const n = this.at(f, this.bw * 0.4, -this.bh * 0.24), hd = this.eyesShut() && P.headShut ? "headShut" : "head";
-    this.put(ctx, hd, n.x, n.y + lie * this.bh * 0.16, f.rot + this.head.x, P.head[2] * 0.34, P.head[3] * 0.7);
+    ctx.save(); ctx.translate(f.cx, f.cy); ctx.rotate(f.rot); ctx.scale(1, f.breathe); this.part(ctx, "body", this.bw / 2, this.bh / 2); ctx.restore();
+    this.leg(ctx, f, hp, 2);
+    const food = !ch.rig.tail && P.extra, held = up > 0.5;
+    if (!held) this.leg(ctx, f, hp, 0);
+    // A grazer's food lies on the ground under its nose.
+    if (food && this.graze > 0.02) { ctx.save(); ctx.globalAlpha *= clamp(this.graze * 1.5, 0, 1); this.put(ctx, "extra", hp.x + (Math.cos(hp.rot) * 0.6 + Math.sin(hp.rot) * 0.1) * P.head[2], 0, 0, P.extra[2] / 2, P.extra[3], 0.6, 0.6); ctx.restore(); }
+    this.put(ctx, this.eyesShut() && P.headShut ? "headShut" : "head", hp.x, hp.y, hp.rot, P.head[2] * 0.34, P.head[3] * 0.7, this.hs, this.hs);
+    // Sitting up to eat: the food is held to the mouth, the near paw in front of it.
+    if (held) {
+      if (food) { const p = this.paw(hp, 0); ctx.save(); ctx.globalAlpha *= clamp(up * 2 - 1, 0, 1); this.put(ctx, "extra", p.x, p.y, hp.rot - 0.55, P.extra[2] * 0.5, P.extra[3] * 0.72, 0.62, 0.62); ctx.restore(); }
+      this.leg(ctx, f, hp, 0);
+    }
   }
 }
 
-// ---- frogs: hands and feet planted on the ground, legs that fold, push off and trail
+// ---- frogs: a real hop (crouch, the legs unfold hip, knee, ankle; the hands land first; the legs fold back under),
+// a slow diagonal walk for the stream toads, hand-over-hand creeping for the leaf frogs, and a throat that never stops.
+// How each kind of frog moves on the ground. Lengths are shares of the body picture's width (stride), the thigh
+// (rise: how high the body is carried when walking) or the arm (hand: how high a stepping hand lifts).
+//   off: when in the walk cycle each limb lifts: near hand, far hand, near foot, far foot. duty: share of the cycle a foot is down.
+const FROG_HOP = { duty: 0.7, off: [0.42, 0.92, 0, 0.5], stride: 0.5, rise: 0.2, hand: 0.14, sway: 0, wave: 0, pump: 2.4 };
+const FROG_TOAD = { duty: 0.68, off: [0.42, 0.92, 0, 0.5], stride: 0.85, rise: 0.7, hand: 0.22, sway: 0.3, wave: 0, pump: 2.9 };   // diagonal pairs nearly together
+const FROG_WAVER = Object.assign({}, FROG_TOAD, { wave: 1 });                                                                      // the golden frog signals with a hand
+const FROG_CREEP = { duty: 0.8, off: [0.3, 0.8, 0, 0.5], stride: 0.8, rise: 0.62, hand: 0.42, sway: 1, wave: 0, pump: 1.7 };       // one limb at a time, reaching far
+function frogStyle(ch) {
+  if (ch.move === "hop") return FROG_HOP;
+  if (ch.id === "golden") return FROG_WAVER;
+  if (/leaf|bluesided/.test(ch.id)) return FROG_CREEP;
+  return FROG_TOAD;
+}
 class FrogBody extends Body {
   constructor(ch) {
     super(ch);
-    const P = this.P;
+    const P = this.P, m = this.m = ch.rig.limb != null ? ch.rig.limb : ch.move === "hop" ? 0.55 : 0.64;   // the part sheets draw the limbs much too big for the body
     this.bw = P.body[2]; this.bh = P.body[3];
-    // The part sheets draw arms and legs much too big for the body, so they are drawn smaller (limb scale).
-    const m = this.m = ch.rig.limb != null ? ch.rig.limb : 0.55;
-    this.lt = P.thigh[3] * 0.8 * m; this.ls = P.shin[3] * 0.8 * m; this.lf = P.foot[2] * 0.86 * m; this.la = P.arm[3] * 0.84 * m; this.footH = P.foot[3] * m;
+    this.lt = P.thigh[3] * 0.8 * m; this.ls = P.shin[3] * 0.8 * m; this.la = P.arm[3] * 0.84 * m;
+    const fm = this.fm = ch.move === "hop" ? m : m * 0.78;             // a walker's feet are smaller than a leaper's
+    this.lf = P.foot[2] * 0.86 * fm; this.footH = P.foot[3] * fm;
+    this.kneeR = P.thigh[2] * m * 0.36; this.reachL = this.lt + this.ls;                                    // hip to ankle with a straight leg
     this.sitH = this.lt * 0.3 + this.footH * 0.7;                       // hip height when sitting folded
-    this.hopper = ch.move === "hop";
-    const far = this.bw * 0.06;
-    this.steps = new Stepper([this.bw * 0.3, this.bw * 0.3 + far, -this.bw * 0.2, -this.bw * 0.2 + far], this.lt * 0.9, 0.17, this.footH * 0.9);
+    this.st = frogStyle(ch); this.hopper = ch.move === "hop";
+    this.rest = [this.bw * 0.34, this.bw * 0.43, -this.bw * 0.24, -this.bw * 0.18];   // hands, then ankles, forward of the body
+    this.ft = null; this.ph = ch.rand(); this.walk = 0; this.faced = ch.facing;
     this.sit = ch.rig.sit != null ? ch.rig.sit : 0; this.pitch = { x: this.sit, v: 0 };
-    this.ext = 0; this.hip = this.sitH; this.fwd = 0; this.wasAir = false;
+    this.hip = this.sitH; this.fwd = 0; this.wasAir = false; this.airT = 0; this.land = 0; this.power = 1; this.fp = 0;
+    this.legs = [0, 1].map(() => ({ held: false, fly: 0, ox: 0, oy: 0, fa: 0, hx: 0, hy: 0, kx: 0, ky: 0, ax: 0, ay: 0, rot: 0, flip: 1 }));
+    this.arms = [0, 1].map(() => ({ off: false, fly: 0, ox: 0, oy: 0, sx: 0, sy: 0, ex: 0, ey: 0, hx: 0, hy: 0 }));
+    this.waveA = 0; this.swallow = 0; this.nod0 = 0; this.ready = false;
     this.natural = this.bh * 0.95 + this.sitH; this.fit = 0.66;
   }
+  eyesShut() { return super.eyesShut() || (this.swallow > 0 && this.swallow < 0.3); }   // a frog shuts its eyes to swallow: they sink in and push the food down
+  plant() {
+    const ch = this.ch; if (!this.ft) this.ft = this.rest.map(() => ({ x: 0, lift: 0, u: 1, from: 0, walk: false }));
+    for (let i = 0; i < 4; i++) { const o = this.ft[i]; o.x = ch.x + ch.facing * this.rest[i] * ch.k; o.lift = 0; o.u = 1; }
+  }
+  // Walking: each hand and foot stays where it was put while the body travels over it, then lifts and swings
+  // forward when its turn in the cycle comes. Standing still, a limb left out of place steps back under the body.
+  gait(dt, moving) {
+    const ch = this.ch, st = this.st, k = ch.k, S = st.stride * this.bw * k, dir = Math.sign(ch.vx) || ch.facing;
+    const d = moving ? (Math.abs(ch.vx) * dt) / S : 0, ph0 = this.ph; this.ph += d;
+    let busy = 0; for (let i = 0; i < 4; i++) if (this.ft[i].u < 1) busy++;
+    for (let i = 0; i < 4; i++) {
+      const o = this.ft[i], home = ch.x + ch.facing * this.rest[i] * k, high = i < 2 ? st.hand * this.la : this.lt * 0.3;
+      if (o.u < 1) {
+        o.u = Math.min(1, o.u + Math.max(o.walk ? d / (1 - st.duty) : 0, dt / (o.walk && moving ? 2 : 0.24)));
+        o.x = lerp(o.from, home + (moving ? dir * S * st.duty * 0.5 : 0), smooth(o.u));
+        o.lift = o.u >= 1 ? 0 : Math.sin(Math.PI * o.u) * high * (o.walk ? 1 : 0.5);
+      } else {
+        const behind = (home - o.x) * dir;
+        if (moving && (Math.floor(this.ph - st.off[i]) > Math.floor(ph0 - st.off[i]) || behind > S * (st.duty * 0.5 + 0.14))) { o.from = o.x; o.u = 0; o.walk = true; }
+        else if (!moving && Math.abs(home - o.x) > S * 0.1 && busy === 0) { o.from = o.x; o.u = 0; o.walk = false; busy = 1; }
+      }
+    }
+  }
   update(dt) {
-    const ch = this.ch, air = ch.airborne;
-    if (this.wasAir && !air && this.steps.feet) { this.steps.plant(ch); this.land = 1; }
-    this.land = Math.max(0, (this.land || 0) - dt * 3.2);   // the squash on landing, easing away       // land with hands and feet under the body
-    this.wasAir = air;
-    this.steps.update(ch, dt, air || (this.hopper && ch.launch > 0));
-    const moving = Math.abs(ch.vx) > 1 && !air;
-    // Pushing off: the hips rise and travel forward over the planted feet, which is what straightens the legs.
-    const push = air ? 0 : ch.launch;
-    this.hip = approach(this.hip, (this.sitH * (1 - 0.3 * ch.crouch) * (1 - 0.45 * Math.sin(Math.PI * Math.min(1, this.land * 1.2))) * (1 - 0.3 * ch.asleep) + (moving ? this.lt * 0.3 + this.steps.lift * 1.2 : 0)) * (1 - push) + (this.lt + this.ls) * 0.8 * push, 40, dt);
-    this.fwd = approach(this.fwd, push * (this.lt + this.ls) * 0.55, 40, dt);
-    this.ext = approach(this.ext, air ? (ch.vy > 0 ? 1 : 0.45) : 0, air ? 22 : 30, dt);       // legs trail in the air, then tuck to land
-    let pitch = this.sit + ch.asleep * 0.12;
-    if (air) pitch = this.sit + clamp(-Math.atan2(ch.vy, Math.abs(ch.vx) + 1) * 0.55 + 0.2, -0.55, 0.45);
-    else if (push > 0) pitch = this.sit - 0.25;
-    else if (moving) pitch = this.sit - 0.06 + 0.09 * ((this.steps.feet[0].lift + this.steps.feet[1].lift) - (this.steps.feet[2].lift + this.steps.feet[3].lift)) / (this.footH * 0.9);
-    if (ch.crouch > 0) pitch += 0.12 * ch.crouch;
+    const ch = this.ch, st = this.st, k = ch.k, air = ch.airborne, L = this.reachL, la = this.la, bw = this.bw, bh = this.bh, gy = ch.y / k;
+    if (!this.ft || SNAP || ch.facing !== this.faced) { this.plant(); this.faced = ch.facing; }
+    if (air && !this.wasAir) { this.airT = 0; this.legs[0].held = this.legs[1].held = true; this.power = clamp(Math.hypot(ch.vx, ch.vy) / (ch.size * 2.6), 0.25, 1); }
+    if (!air && this.wasAir) { this.plant(); this.land = 1; this.legs[0].held = this.legs[1].held = false; }
+    this.wasAir = air; this.land = Math.max(0, this.land - dt * 3.2);
+    if (air) this.airT += dt;
+    const moving = !air && Math.abs(ch.vx) > ch.pace * 0.06;
+    if (!air) this.gait(dt, moving);
+    this.walk = approach(this.walk, moving ? 1 : 0, 6, dt);
+    if (!this.hopper) { this.rest[2] = -bw * (0.27 - 0.03 * this.walk); this.rest[3] = this.rest[2] + bw * 0.06; }   // a walker's feet step out behind it; it draws them in to sit
+    const w = this.walk, push = air ? 0 : ch.launch, eating = ch.state === "eat" && !air, special = ch.state === "special" && !air;
+    // How far through the leap it is (0 at take-off, 1 at touch-down), from the arc it is on.
+    let fp = 0; if (air) { const tl = (ch.vy + Math.sqrt(ch.vy * ch.vy + 2 * ch.g * Math.max(0, ch.y))) / ch.g; fp = this.airT / (this.airT + tl + 1e-6); }
+    this.fp = fp;
+    // Swallowing: a moment after each lunge the eyes shut and the head dips.
+    if (eating && ch.nod > 0.4 && this.nod0 <= 0.4) this.swallow = 0.62;
+    this.nod0 = ch.nod; this.swallow = Math.max(0, this.swallow - dt);
+    const gulpDip = this.swallow > 0 && this.swallow < 0.3 ? Math.sin(Math.PI * this.swallow / 0.3) : 0, lunge = eating ? clamp(ch.nod * 1.6, 0, 1) : 0;
+    // Hips: folded low when sitting, carried high to walk, thrown up and forward over the planted feet to leap.
+    const squash = Math.sin(Math.PI * Math.min(1, this.land * 1.2)), beat = Math.sin(this.ph * TAU * 2);
+    const ground = this.sitH * (1 - 0.3 * ch.crouch - 0.36 * ch.asleep - 0.4 * squash) + w * this.lt * (st.rise + 0.05 * beat);
+    this.hip = approach(this.hip, air ? L * 0.5 : lerp(ground, L * 0.62, push), air ? 7 : push > 0 ? 40 : this.land > 0 ? 13 : 16, dt);
+    this.fwd = approach(this.fwd, air ? 0 : push * L * 0.75 + lunge * bw * 0.2 + w * st.sway * bw * 0.035 * Math.sin(this.ph * TAU * 2 + 1), air ? 5 : push > 0 ? 40 : 18, dt);
+    // Pitch: nose up to leap, along the arc in the air, nose down to land on the hands; level when walking so the hands still reach.
+    let pitch = this.sit + ch.asleep * 0.22 + gulpDip * 0.07;
+    if (air) pitch = this.sit + clamp(-Math.atan2(ch.vy, Math.abs(ch.vx) + ch.size * 0.5) * 0.62 + 0.14, -0.24, 0.42);
+    else if (push > 0) pitch = this.sit - 0.16 * push;
+    else pitch += w * (clamp(Math.asin(clamp((this.hip + bh * 0.08 - la * 0.84) / (bw * 0.5), -0.2, 0.6)), 0, 0.34) + 0.025 * Math.sin(this.ph * TAU * 2 + 2.2)) - 0.1 * ch.crouch + lunge * 0.1;
     spring(this.pitch, pitch + ch.nod * 0.5, 120, 14, dt);
-    this.top = this.hip + this.bh;
+    this.top = this.hip + bh;
+    const f = this.frame();
+    // ---- hind legs
+    // (a leap on the spot has nothing to trail behind: the legs hang below and fold; they do not kick up over the back)
+    const th = clamp(Math.atan2(ch.vy, Math.abs(ch.vx) + ch.size * 0.4), lerp(0.85, -0.45, clamp(Math.abs(ch.vx) / (ch.size * 1.5), 0, 1)), 1.15), ext = L * lerp(0.6, 0.985, this.power);
+    const fold = air ? smooth((fp - 0.5) / 0.5) * 0.8 : 1, R = L * 0.975, toeR = this.lf * 0.9;
+    for (let j = 0; j < 2; j++) {
+      const lg = this.legs[j], o = this.ft[2 + j], hp = this.at(f, -bw * 0.3, bh * 0.3); if (j) { hp.x += bw * 0.06; hp.y -= bh * 0.03; }
+      let ax = ((o.x - ch.x) * ch.facing) / k, ay = gy - this.footH * 0.3 - o.lift, rot = o.u < 1 ? Math.asin(Math.min(1, o.lift / (this.lf * 0.9))) * (1 - 1.5 * smooth((o.u - 0.25) / 0.6)) : 0, flip = 1, over = false;
+      if (j === 1 && ch.stretch > 0 && !air && !(st.wave && special)) {   // stretching a leg out behind: it slides back and the foot turns over
+        const a = Math.sin(Math.PI * Math.min(1, ch.stretch / 0.9)); ax -= L * 0.8 * a; ay -= this.footH * 0.35 * a; flip = 1 - 2 * smooth(a * 1.4);
+      }
+      // A planted foot whose leg is at full stretch comes up onto its toes: the heel lifts and the foot turns about the toes.
+      if (flip === 1 && Math.hypot(ax - hp.x, ay - hp.y) > R) {
+        const tx = ax + toeR, D = Math.hypot(hp.x - tx, hp.y - ay), c = (D * D + toeR * toeR - R * R) / (2 * D * toeR);
+        if (c >= 1) over = true;
+        const b = Math.acos(clamp(c, -1, 1)), to = Math.atan2(hp.y - ay, hp.x - tx), a1 = to - b;   // from the toes: up and back toward the hip
+        ax = tx + Math.cos(a1) * toeR; ay = ay + Math.sin(a1) * toeR; rot = a1 + Math.PI;
+      }
+      if (air && lg.held && (over || this.airT > 0.12)) { lg.held = false; lg.ox = ax - hp.x; lg.oy = ay - hp.y; lg.fa = rot; }   // the toes leave the ground
+      if (!lg.held) {
+        // In the air the legs trail straight out behind, then fold forward under the body, ready to land.
+        const rate = 26 - j * 6;
+        lg.ox = approach(lg.ox, lerp(-Math.cos(th) * ext, -0.1 * L, fold), rate, dt); lg.oy = approach(lg.oy, lerp(Math.sin(th) * ext, 0.4 * L, fold), rate, dt);
+        lg.fa = approach(lg.fa, lerp(Math.PI - th, 0, fold), rate, dt);
+      }
+      lg.fly = approach(lg.fly, air && !lg.held ? 1 : 0, air ? 60 : 14, dt);
+      if (lg.fly > 0.002) { ax = lerp(ax, hp.x + lg.ox, lg.fly); ay = Math.min(lerp(ay, hp.y + lg.oy, lg.fly), gy - this.footH * 0.3); rot = lerp(rot, lg.fa, lg.fly); }
+      if (rot > 0 && rot < Math.PI) {   // the toes never go into the ground, however the foot is turned
+        const lim = Math.asin(clamp((gy - ay) / (this.lf * 1.08), 0, 1)); rot = rot < Math.PI / 2 ? Math.min(rot, lim) : Math.max(rot, Math.PI - lim);
+      }
+      const kn = reach(hp.x, hp.y, ax, ay, this.lt, this.ls, -1);
+      // A frog's legs splay out sideways, so seen from the side the knee does not sit where two flat bones would put it:
+      // folded or walking, the thigh lies forward along the flank and swings back as the foot is left behind. Only a
+      // leg near full stretch (leaping, trailing, stretching) is a plain two-bone reach.
+      let kx = kn.jx, ky = kn.jy;
+      const g = (1 - lg.fly) * (1 - push) * (1 - smooth((Math.hypot(kn.ex - hp.x, kn.ey - hp.y) / L - 0.72) / 0.2));
+      if (g > 0.002) {
+        const drop = (gy - hp.y) * (0.12 + 0.22 * w), s = clamp((hp.x + bw * 0.12 - kn.ex) / (bw * 0.6), 0, 1), run = Math.sqrt(Math.max(0, this.lt * this.lt * 0.85 - drop * drop));
+        kx = lerp(kx, hp.x + lerp(1, -0.3, s) * run, g); ky = lerp(ky, hp.y + drop, g);
+      }
+      lg.hx = hp.x; lg.hy = hp.y; lg.kx = kx; lg.ky = Math.min(ky, gy - this.kneeR);   // a folded knee rests on the ground, not in it
+      lg.ax = kn.ex; lg.ay = kn.ey; lg.rot = rot; lg.flip = flip;
+    }
+    // ---- arms
+    const waving = st.wave && ((ch.reachT > 0 && !eating) || (special && ch.stateT > 0.25 && ch.stateT < 2.3));
+    this.waveA = approach(this.waveA, waving ? 1 : 0, waving ? 9 : 7, dt);
+    const reachQ = smooth((fp - 0.3) / 0.4), lifted = air || push > 0.3;
+    for (let j = 0; j < 2; j++) {
+      const ar = this.arms[j], o = this.ft[j], sh = this.at(f, bw * 0.2, bh * 0.22); if (j) sh.x += bw * 0.07;
+      let hx = ((o.x - ch.x) * ch.facing) / k, hy = gy - la * 0.03 - o.lift;
+      if (j === 0 && !air) {
+        if (this.waveA > 0.002) {            // the semaphore: the hand comes up and circles in the air
+          const a = ch.t * 8.5; hx = lerp(hx, sh.x + la * (0.62 + 0.2 * Math.cos(a)), this.waveA); hy = lerp(hy, sh.y - la * (0.2 + 0.3 * Math.sin(a)), this.waveA);
+        } else if (ch.reachT > 0) {
+          const a = Math.sin(Math.PI * Math.min(1, ch.reachT / (eating ? 0.5 : 0.8)));
+          if (eating) { const mo = this.at(f, bw * 0.45, bh * 0.02); hx = lerp(hx, mo.x, a); hy = lerp(hy, mo.y, a); }   // a hand to the mouth, pushing the food in
+          else { hx += la * 0.5 * a; hy -= la * 0.7 * a; }                                                             // lifting a hand
+        }
+      }
+      // Leaping: the hands leave first and tuck back along the chest, then reach forward and down to land on.
+      if (lifted && !ar.off) { ar.ox = hx - sh.x; ar.oy = hy - sh.y; }
+      ar.off = lifted;
+      if (lifted || ar.fly > 0.002) {
+        const rate = 24 - j * 5;
+        if (lifted) { ar.ox = approach(ar.ox, lerp(-0.34 * la, 0.6 * la, reachQ), rate, dt); ar.oy = approach(ar.oy, lerp(0.68 * la, 0.74 * la, reachQ), rate, dt); }
+        ar.fly = approach(ar.fly, lifted ? 1 : 0, lifted ? 40 : 20, dt);
+        hx = lerp(hx, sh.x + ar.ox, ar.fly); hy = Math.min(lerp(hy, sh.y + ar.oy, ar.fly), gy - la * 0.03);
+      }
+      const el = reach(sh.x, sh.y, hx, hy, la * 0.52, la * 0.52, 1);
+      ar.sx = sh.x; ar.sy = sh.y; ar.ex = el.jx; ar.ey = el.jy; ar.hx = el.ex; ar.hy = el.ey;
+    }
+    this.ready = true;
   }
   frame() {
     const rot = this.pitch.x, hipL = { x: -this.bw * 0.3, y: this.bh * 0.3 }, c = Math.cos(rot), s = Math.sin(rot);
@@ -278,50 +603,69 @@ class FrogBody extends Body {
   at(f, lx, ly) { const c = Math.cos(f.rot), s = Math.sin(f.rot); return { x: f.cx + lx * c - ly * s, y: f.cy + lx * s + ly * c }; }
   headAnchor() { const f = this.frame(), p = this.at(f, this.bw * 0.3, -this.bh * 0.5); return { x: p.x, y: p.y, rot: f.rot * 0.6 }; }
   // One straight part stretched between two points (a thigh, a shin).
-  bone(ctx, name, a, b, base) {
-    const r = this.P[name] || this.P[base], m = this.m, len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    ctx.save(); ctx.translate(a[0], a[1]); ctx.rotate(Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.PI / 2); ctx.scale(m, len / (r[3] * 0.8));
+  bone(ctx, name, ax, ay, bx, by, base) {
+    const r = this.P[name] || this.P[base], m = this.m, len = Math.hypot(bx - ax, by - ay);
+    ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.atan2(by - ay, bx - ax) - Math.PI / 2); ctx.scale(m, len / (r[3] * 0.8));
     this.part(ctx, this.P[name] ? name : base, r[2] / 2, r[3] * 0.1); ctx.restore();
   }
+  drawLeg(ctx, j, sfx) {
+    const P = this.P, lg = this.legs[j], m = this.fm;
+    this.put(ctx, P["foot" + sfx] ? "foot" + sfx : "foot", lg.ax, lg.ay, lg.rot, P.foot[2] * 0.07, P.foot[3] * 0.5, m * lg.flip, m);
+    this.bone(ctx, "shin" + sfx, lg.kx, lg.ky, lg.ax, lg.ay, "shin");
+    this.bone(ctx, "thigh" + sfx, lg.hx, lg.hy, lg.kx, lg.ky, "thigh");
+  }
+  drawArm(ctx, j, sfx) {
+    const P = this.P, ar = this.arms[j];
+    this.bent(ctx, P["arm" + sfx] ? "arm" + sfx : "arm", [[ar.sx, ar.sy], [ar.ex, ar.ey], [ar.hx, ar.hy]], { cap: 0.08, wide: this.m });
+  }
   draw(ctx) {
-    const P = this.P, f = this.frame(), ch = this.ch, air = ch.airborne, m = this.m, reachLen = this.lt + this.ls;
-    const leg = (i, sfx) => {
-      const hip = this.at(f, -this.bw * 0.3, this.bh * 0.3); if (i === 3) { hip.x += this.bw * 0.06; hip.y -= this.bh * 0.03; }
-      let ax, ay, footRot = 0;
-      if (air) { ax = hip.x - reachLen * (0.25 + 0.7 * this.ext); ay = hip.y + reachLen * (0.55 - 0.3 * this.ext); footRot = lerp(0.6, 2.5, this.ext); }
-      else { ax = this.steps.local(ch, i); ay = -this.footH * 0.5 - this.steps.feet[i].lift; footRot = 0.7 * this.steps.feet[i].lift / (this.footH * 0.9); }
-      if (i === 3 && ch.stretch > 0 && !air) { const a = Math.sin(Math.PI * Math.min(1, ch.stretch / 0.9)); ax -= reachLen * 0.7 * a; ay = Math.min(ay, -this.footH * 0.5); }   // stretching a leg out behind
-      const k = reach(hip.x, hip.y, ax, ay, this.lt, this.ls, 0);
-      this.put(ctx, P["foot" + sfx] ? "foot" + sfx : "foot", k.ex, k.ey, footRot, P.foot[2] * 0.07, P.foot[3] * 0.5, m, m);
-      this.bone(ctx, "shin" + sfx, [k.jx, k.jy], [k.ex, k.ey], "shin");
-      this.bone(ctx, "thigh" + sfx, [hip.x, hip.y], [k.jx, k.jy], "thigh");
-    };
-    const arm = (i, sfx) => {
-      const sh = this.at(f, this.bw * 0.2, this.bh * 0.22); if (i === 1) sh.x += this.bw * 0.07;
-      let hx, hy;
-      if (air) { hx = sh.x + this.la * (ch.vy > 0 ? -0.25 : 0.7); hy = sh.y + this.la * (ch.vy > 0 ? 0.8 : 0.65); }
-      else { hx = this.steps.local(ch, i); hy = -this.footH * 0.25 - this.steps.feet[i].lift; }
-      if (i === 0 && ch.reachT > 0 && !air) { const a = Math.sin(Math.PI * Math.min(1, ch.reachT / 0.8)); hx += this.la * 0.5 * a; hy -= this.la * 0.7 * a; }          // lifting a hand
-      const k = reach(sh.x, sh.y, hx, hy, this.la * 0.52, this.la * 0.52, 1);
-      this.bent(ctx, P["arm" + sfx] ? "arm" + sfx : "arm", [[sh.x, sh.y], [k.jx, k.jy], [k.ex, k.ey]], { cap: 0.08, wide: m });
-    };
-    if (!this.steps.feet) return;
-    leg(3, "Far"); arm(1, "Far");
-    // A frog's throat never stops: a quick shallow pulse, deeper when it gulps.
-    const breathe = 1 + Math.sin(ch.t * 9 + ch.seedPhase) * (0.022 + 0.035 * Math.min(1, ch.gulp)) * (air ? 0 : 1);
-    ctx.save(); ctx.translate(f.cx, f.cy); ctx.rotate(f.rot); ctx.scale(1, breathe * (1 - 0.08 * ch.asleep));
-    this.part(ctx, this.eyesShut() && P.bodyShut ? "bodyShut" : "body", this.bw / 2, this.bh / 2); ctx.restore();
-    arm(0, ""); leg(2, "");
+    if (!this.ready) return;
+    const P = this.P, f = this.frame(), ch = this.ch, air = ch.airborne, name = this.eyesShut() && P.bodyShut ? "bodyShut" : "body", r = P[name];
+    this.drawLeg(ctx, 1, "Far"); this.drawArm(ctx, 1, "Far");
+    // The flanks breathe slowly; the throat never stops: a quick shallow flutter, deep when it gulps or swallows.
+    const flank = 1 + Math.sin(ch.t * (ch.asleep > 0.5 ? 1.6 : 3.1) + ch.seedPhase) * 0.014 * (air ? 0 : 1);
+    const deep = Math.min(1, ch.gulp) + (this.swallow > 0 && this.swallow < 0.3 ? 1 : 0);
+    const throat = air ? 0 : (0.5 + 0.5 * Math.sin(ch.t * TAU * this.st.pump * (deep > 0 ? 0.6 : 1) + ch.seedPhase)) * (0.1 + 0.16 * Math.min(1, deep)) * (1 - 0.7 * ch.asleep);
+    ctx.save(); ctx.translate(f.cx, f.cy); ctx.rotate(f.rot); ctx.scale(1, flank * (1 - 0.08 * ch.asleep));
+    this.part(ctx, name, this.bw / 2, this.bh / 2);
+    if (throat > 0.004 && r && ch.partsPic.ok) {   // the skin under the jaw, drawn again a little deeper, hung from the mouth line
+      const x0 = 0.52, x1 = 0.92, y0 = 0.42, y1 = 0.76, sh = r[3] * (y1 - y0);
+      ctx.drawImage(ch.partsPic.img, r[0] + r[2] * x0, r[1] + r[3] * y0, r[2] * (x1 - x0), sh, r[2] * (x0 - 0.5), r[3] * (y0 - 0.5), r[2] * (x1 - x0), sh * (1 + throat));
+    }
+    ctx.restore();
+    this.drawArm(ctx, 0, ""); this.drawLeg(ctx, 0, "");
   }
 }
 
-// ---- bats and birds: flapping wings, real flight
+// ---- bats and birds: flapping wings, real flight, and a bird's walk and hop on the ground
 const CROWN = { sihek: [0.4, 0.07], alala: [0.66, 0.08] };
+// How each kind of flyer moves, from what is known of the real animals.
+//   hz: wingbeats a second at full effort (cruising is about three quarters of it)
+//   up, dn: how far the wing rises above and falls below level (radians); fwd: how far forward it sweeps at the bottom
+//   (the wing pictures lean back by themselves, so this is more than it looks)
+//   D: share of the beat spent on the downstroke; fold: how far the wrist folds on the upstroke; lag: how far the
+//   outer wing trails the inner wing (share of a beat); bob, rock: how much the body lifts and pitches with each beat
+//   gait: how a bird goes on the ground; perch: how upright it sits (radians, nose up is negative)
+const FLYER_KIND = {
+  alala: { hz: 4.6, up: 1.15, dn: 0.85, fwd: 0.7, D: 0.56, fold: 0.6, lag: 0.09, bob: 0.1, rock: 0.07, gait: "walk", perch: 0 },      // a crow: deep, deliberate beats; walks, hops when it hurries
+  sihek: { hz: 9, up: 0.8, dn: 0.55, fwd: 0.8, D: 0.5, fold: 0.45, lag: 0.07, bob: 0.045, rock: 0.03, gait: "hop", perch: -0.2 },     // a kingfisher: fast shallow beats; sits upright, only hops
+  fox: { hz: 3.6, up: 1.0, dn: 1.05, fwd: 1.35, D: 0.58, fold: 0.75, lag: 0.11, bob: 0.13, rock: 0.1 },                               // a flying fox: slow deep beats that reach far forward
+  tiny: { hz: 11, up: 0.95, dn: 0.9, fwd: 1.2, D: 0.52, fold: 0.6, lag: 0.1, bob: 0.07, rock: 0.06, flutter: 1 },                    // a tiny bat: a fast flutter, never quite steady
+};
+// Where the wing is in its beat. u: how far through the beat (0 = top, wings up). Fills o.e (1 = fully up, -1 = fully
+// down) and o.fold (0 on the downstroke, rising to 1 in the middle of the upstroke).
+function flyerStroke(u, D, o) {
+  u -= Math.floor(u);
+  if (u < D) { o.e = Math.cos(Math.PI * u / D); o.fold = 0; }
+  else { const v = (u - D) / (1 - D); o.e = -Math.cos(Math.PI * v); o.fold = Math.sin(Math.PI * v); }
+  return o;
+}
 class FlyerBody extends Body {
   constructor(ch) {
     super(ch);
     const P = this.P;
     this.bat = ch.rig.plan === "bat";
+    this.K = FLYER_KIND[this.bat ? (/flyingfox|spectacled/.test(ch.id) ? "fox" : "tiny") : ch.id === "sihek" ? "sihek" : "alala"];
     this.bw = P.body[2]; this.bh = P.body[3]; this.ws = P.wing[3]; this.wingScale = ch.rig.wingScale || Math.min(ch.rig.plan === "bat" ? 1.4 : 0.98, (1.25 * this.bw) / this.ws);
     this.flap = ch.rand() * TAU; this.open = 0; this.pitch = { x: 0, v: 0 }; this.tail = { x: 0, v: 0 }; this.sway = { x: 0, v: 0 };
     this.legL = P.leg ? P.leg[3] * 0.85 : this.bh * 0.5;
@@ -332,189 +676,522 @@ class FlyerBody extends Body {
     // Where the top of the head is in the body picture (share of its width and height): the beak makes the
     // picture much wider than the head, so the middle of the picture is not the head.
     this.crown = ch.rig.crown || CROWN[ch.id] || [0.6, 0.06];
+    // A bird's legs: hip height standing straight, the two bones (thigh and shank), and the two feet, each planted
+    // at a place on the ground (x, in scene pixels) until it steps or hops on.
+    this.hipH = this.legL + this.bh * 0.2; this.boneA = this.hipH * 0.47; this.boneB = this.hipH * 0.6;
+    this.feet = this.bat ? null : [{ x: 0, u: 1, from: 0, to: 0, lift: 0, rest: -this.bw * 0.04 }, { x: 0, u: 1, from: 0, to: 0, lift: 0, rest: this.bw * 0.06 }];
+    this.next = 0; this.still = 0; this.hopping = false; this.hopY = 0;
+    this.hip = this.hipH * 0.93; this.sink = { x: 0, v: 0 }; this.lurch = { x: 0, v: 0 }; this.bobS = { x: 0, v: 0 };
+    this.wasAir = false; this.airT = 0; this.push = 0; this.plantX = 0; this.alt = 0; this.lagY = 0; this.peckAmt = 0; this.hangS = this.bat ? 1 : 0; this.hang = this.hangS; this.fan = 0; this.effort = 0;
+    this.s1 = { e: 1, fold: 0 }; this.s2 = { e: 1, fold: 0 }; this.f = { x: 0, y: 0, rot: 0 }; this.stand = this.legL;
+  }
+  // Where foot i is, forward of the body, in body units.
+  rel(i) { return ((this.feet[i].x - this.ch.x) * this.ch.facing) / this.ch.k; }
+  plantFeet() { for (const ft of this.feet) { ft.x = this.ch.x + this.ch.facing * ft.rest * this.ch.k; ft.u = 1; ft.lift = 0; } this.hopping = false; }
+  // Walking and hopping. A walking bird swings one foot at a time while the other stays planted where it was put
+  // down; a hopping bird leaves the ground with both feet together. Either way a foot on the ground never slides.
+  ground(dt) {
+    const ch = this.ch, k = ch.k, feet = this.feet, H = this.hipH, sp = Math.abs(ch.vx) / k, moving = Math.abs(ch.vx) > ch.pace * 0.06, dir = (Math.sign(ch.vx) || ch.facing) * ch.facing;
+    if (SNAP || Math.abs(this.rel(0)) > H * 3 || Math.abs(this.rel(1)) > H * 3) this.plantFeet();
+    const hops = this.K.gait === "hop" || sp > H * 2.1;                      // a crow walks, and breaks into hops when it hurries
+    const S = H * (hops ? 1.25 : 0.68);                                      // step (or hop) length
+    const T = hops ? 0.24 : clamp((0.7 * S) / (sp + 1e-6), 0.13, 0.3);       // time a foot spends in the air
+    let swinging = false;
+    for (const ft of feet) if (ft.u < 1) {
+      ft.u = Math.min(1, ft.u + dt / ft.T); ft.x = lerp(ft.from, ft.to, smooth(ft.u)); ft.lift = Math.sin(Math.PI * ft.u) * ft.h; swinging = true;
+      if (ft.u >= 1) { ft.lift = 0; if (this.hopping && ft === feet[0]) { this.hopping = false; this.sink.v += 2.2; if (this.tail) this.tail.v -= 5; } }
+    }
+    this.hopY = this.hopping ? Math.sin(Math.PI * feet[0].u) * H * 0.3 : 0;
+    this.still = moving || swinging ? 0 : this.still + dt;
+    const go = (ft, toRel, T, h) => { ft.from = ft.x; ft.to = ch.x + ch.facing * toRel * k + ch.vx * T; ft.u = 0; ft.T = T; ft.h = h; };
+    if (!swinging) {
+      if (hops) {
+        // Both feet together: crouch as the body runs on ahead of them, spring, and land ahead.
+        const r0 = this.rel(0) - feet[0].rest;
+        if ((moving && r0 * dir < -S * 0.22) || (!moving && this.still > 0.2 && Math.abs(r0) > S * 0.12)) {
+          for (const ft of feet) go(ft, ft.rest + (moving ? dir * S * 0.3 : 0), T, H * 0.22);
+          this.hopping = true; this.pitch.v -= 1.5;
+        }
+      } else if (moving) {
+        // The foot whose turn it is lifts when the other, planted, foot has passed back under the body.
+        const ft = feet[this.next], other = feet[this.next ^ 1], back = (this.rel(this.next ^ 1) - other.rest) * dir;
+        if (back < -S * 0.5 + 1.25 * sp * T) { go(ft, ft.rest + dir * (S * 0.5 + 0.25 * sp * T), T, H * 0.2); this.next ^= 1; }
+      } else if (this.still > 0.3) {
+        // Stopped with the feet apart: bring them together, the farther one first.
+        const d0 = Math.abs(this.rel(0) - feet[0].rest), d1 = Math.abs(this.rel(1) - feet[1].rest), i = d0 > d1 ? 0 : 1;
+        if (Math.max(d0, d1) > S * 0.14) { go(feet[i], feet[i].rest, 0.2, H * 0.1); this.next = i ^ 1; }
+      }
+    }
+    // The body rides highest over a single planted foot and dips when both are down; the head and body thrust
+    // forward as a foot swings through and are held back while the bird stands on both.
+    let rise = 0, thrust = -1;
+    if (!hops) for (const ft of feet) if (ft.u < 1) { rise += ft.lift / (ft.h + 1e-6); thrust = ft.u < 0.4 ? lerp(-1, 1, smooth(ft.u / 0.4)) : lerp(1, -1, (ft.u - 0.4) / 0.6); }
+    spring(this.bobS, moving || swinging ? rise * H * 0.05 - (hops && !this.hopping && moving ? clamp(-(this.rel(0) - feet[0].rest) * dir / (S * 0.22), 0, 1) * H * 0.1 : 0) : 0, 300, 26, dt);
+    spring(this.lurch, moving && !hops ? thrust : 0, 220, 22, dt);
   }
   update(dt) {
-    const ch = this.ch, flying = ch.airborne;
-    const stretchOpen = ch.wingStretch > 0 ? (this.bat ? 0.28 : 0.85) * Math.sin(Math.PI * Math.min(1, ch.wingStretch / 0.9)) : 0;
+    const ch = this.ch, K = this.K, flying = ch.airborne, bat = this.bat, k = ch.k;
+    // Leaving the ground or the roost: the beat starts from the top, so the first thing the wings do is push down.
+    if (flying && !this.wasAir) { this.flap = 0; this.airT = 0; this.push = bat ? 0 : 1; this.plantX = ch.x; }
+    if (!flying && this.wasAir && !bat) { this.plantFeet(); this.sink.v += 3; }                 // touching down: the legs give
+    this.wasAir = flying; this.airT = flying ? this.airT + dt : 0;
+    const stretchOpen = ch.wingStretch > 0 ? (bat ? 0.28 : 0.85) * Math.sin(Math.PI * Math.min(1, ch.wingStretch / 0.9)) : 0;
     this.open = approach(this.open, flying ? 1 : stretchOpen, flying ? 14 : 9, dt);
     const effort = flying ? clamp(0.55 + ch.vy / (ch.pace * 0.8) + Math.abs(ch.ax) * 0.4, 0.25, 1.3) : 0;
     this.effort = approach(this.effort || 0, effort, 6, dt);
-    this.flap += dt * TAU * (this.bat ? 5.2 : 4.4) * (0.45 + 0.55 * this.effort) * ch.tempo;
-    const pitch = flying ? clamp(-ch.vy / (Math.abs(ch.vx) + ch.pace * 0.6), -0.6, 0.6) * 0.6 : 0;
-    const peck = ch.peck > 0 ? 0.55 * Math.abs(Math.sin(ch.peck * 7)) : 0;
-    spring(this.pitch, pitch + ch.nod * 0.4 + peck + (flying ? 0 : ch.look * 0.12), 70, 11, dt);
-    spring(this.tail, flying ? -this.pitch.x * 0.6 + Math.sin(this.flap - 1) * 0.16 : Math.sin(ch.t * 2.1 + ch.seedPhase) * 0.08 + ch.wind * 0.2, 60, 9, dt);
-    spring(this.sway, ch.wind * 0.22 + Math.sin(ch.t * 1.1 + ch.seedPhase) * 0.04, 22, 2.2, dt);
-    const hang = this.bat ? 1 - this.open : 0;
-    this.hang = hang;
+    this.flap += dt * TAU * K.hz * (0.45 + 0.55 * this.effort) * ch.tempo;
+    const u = this.flap / TAU - Math.floor(this.flap / TAU);
     const down = !flying || ch.landing;
     this.gear = approach(this.gear, down ? 1 : 0, down ? 12 : 5, dt);
     this.reach = approach(this.reach, flying && down ? 1 : 0, 10, dt);     // feet reach forward for the ground
-    this.stand = this.legL * this.gear * (1 - 0.3 * ch.asleep);
-    this.top = this.bat ? this.bh : this.stand + this.bh;
+    // In the air the body pitches with the climb, rocks nose-up against each downstroke, and rears back to brake.
+    let pitch = 0;
+    if (flying) pitch = clamp(-ch.vy / (Math.abs(ch.vx) + ch.pace * 0.6), -0.6, 0.6) * 0.6 - K.rock * Math.cos(TAU * (u - K.D * 0.5)) - (bat ? 0.1 : 0.4 * this.reach);
+    if (bat) {
+      // Letting go and hanging up again: the body swings between level flight and head-down under the twig.
+      // (It lets go and falls head first while the wings open; the first downstroke then swings it level.)
+      this.hangS = flying ? Math.min(this.hangS, 1 - smooth((this.airT - 0.07) / 0.4)) : approach(this.hangS, 1, 8, dt);
+      this.hang = this.hangS;
+      this.fan = approach(this.fan, !flying && ch.pant > 0 && K === FLYER_KIND.fox ? 1 : 0, 3, dt);   // a flying fox fans itself in the heat
+      spring(this.pitch, pitch + ch.nod * 0.4, 70, 11, dt);
+      spring(this.tail, 0, 60, 9, dt);
+      spring(this.sway, ch.wind * 0.22 + Math.sin(ch.t * 1.1 + ch.seedPhase) * 0.04, 22, 2.2, dt);
+      this.stand = this.legL * this.gear * (1 - 0.3 * ch.asleep);
+      this.top = this.bh;
+      return;
+    }
+    this.hang = 0;
+    // On the ground: feet, legs, the peck and the little bobs of a perched bird.
+    if (!flying) this.ground(dt); else { this.hopping = false; this.hopY = 0; spring(this.bobS, 0, 300, 26, dt); spring(this.lurch, 0, 220, 22, dt); }
+    const moving = !flying && Math.abs(ch.vx) > ch.pace * 0.06;
+    // Eating: two quick pecks, then the head comes up to look about. Otherwise a peck is one dip and back.
+    let peck = ch.peck > 0 ? Math.abs(Math.sin(ch.peck * 7)) : 0;
+    if (ch.state === "eat" && ch.peck > 0) { const c = (ch.stateT % 1.7) / 1.7; peck = c < 0.6 ? Math.pow(Math.abs(Math.sin(c / 0.6 * TAU)), 0.7) : 0; }
+    // A kingfisher does not peck at the ground. It beats what it has caught against its perch, three quick whacks,
+    // then throws its head back and swallows. (Its idle "peck" is a look down at the ground below.)
+    let whack = 0;
+    if (K.gait === "hop") {
+      const c = (ch.stateT % 2.6) / 2.6;
+      whack = ch.state === "eat" && ch.peck > 0 ? (c < 0.55 ? 0.75 * Math.pow(Math.abs(Math.sin(c / 0.55 * Math.PI * 3)), 2) - 0.1 : c < 0.92 ? -0.45 - 0.07 * Math.sin(c * 80) : 0) : 0.3 * peck;
+      peck = 0;
+    }
+    this.whack = approach(this.whack || 0, flying ? 0 : whack, 30, dt);
+    this.peckAmt = approach(this.peckAmt, flying ? 0 : peck, 26, dt);
+    // A kingfisher on its perch bobs: a quick dip of the whole body with a flick of the tail, every few seconds.
+    const bc = (ch.t * 0.37 + ch.seedPhase) % 1, dip = K.gait === "hop" && !flying && !moving && ch.asleep < 0.3 && bc < 0.16 ? Math.sin(Math.PI * bc / 0.16) * Math.abs(Math.sin(TAU * bc / 0.08)) : 0;
+    spring(this.sink, 0, 160, 15, dt);
+    const upright = (K.perch || 0) * (flying || moving ? 0 : 1) * (1 - this.peckAmt) * (1 - 0.5 * ch.asleep);
+    spring(this.pitch, pitch + ch.nod * 0.4 + this.peckAmt * 1.15 + upright + (flying ? 0 : ch.look * 0.12 + this.lurch.x * 0.045 - dip * 0.16 + (this.hopping ? 0.12 * Math.cos(Math.PI * this.feet[0].u) : 0)), flying ? 70 : 110, flying ? 11 : 14, dt);
+    spring(this.tail, flying ? -this.pitch.x * 0.5 - 0.22 * Math.cos(TAU * (u - K.D * 0.6)) * (0.5 + 0.5 * this.effort) - 0.5 * this.reach : Math.sin(ch.t * 2.1 + ch.seedPhase) * 0.06 + ch.wind * 0.2 + dip * 0.5 + this.peckAmt * 0.25 - this.lurch.x * 0.05 - upright * 0.6, 60, 9, dt);
+    spring(this.sway, ch.wind * 0.22 + Math.sin(ch.t * 1.1 + ch.seedPhase) * 0.04, 22, 2.2, dt);
+    // Taking off: the feet stay on the ground while the legs straighten and throw the body up, then they let go and trail.
+    // (The body is drawn a moment behind its true height, and dips first: a crouch, then the leap. Coming down, the
+    // same lag lets it settle onto its legs.)
+    this.alt = approach(this.alt, ch.y, 9, dt);
+    this.lagY = (ch.y - this.alt) / k + (flying && this.push > 0 && this.airT < 0.2 ? this.hipH * 0.3 * Math.sin(Math.PI * this.airT / 0.2) : 0);
+    if (flying && this.push > 0) {
+      const hx = ((ch.x - this.plantX) * ch.facing) / k, hy = ch.y / k - this.lagY + this.hip;
+      if (this.push >= 1 && (Math.hypot(hx, hy) > (this.boneA + this.boneB) * 0.97 || this.airT > 0.3)) this.push = 0.99;
+      if (this.push < 1) this.push = Math.max(0, this.push - dt * 7);
+    } else if (!flying) this.push = 0;
+    // How high the hips ride: lower to sleep, to peck, to bob and to land; lifted a little by each step.
+    const Hh = this.hipH * (0.93 - 0.42 * ch.asleep - 0.42 * this.peckAmt - 0.2 * dip - clamp(this.sink.x, -0.1, 0.4)) + this.bobS.x;
+    this.hip = approach(this.hip, flying ? this.legL * this.gear + this.bh * 0.2 : Hh, 30, dt);
+    this.stand = this.hip - this.bh * 0.2;
+    this.top = this.stand + this.bh + this.hopY;
+  }
+  // Where the middle of the body picture is, and how it is turned, for this moment.
+  frame() {
+    const f = this.f, ch = this.ch, K = this.K, u = this.flap / TAU - Math.floor(this.flap / TAU);
+    const beat = ch.airborne ? -Math.cos(TAU * (u - K.D - 0.1)) * this.bh * K.bob * Math.min(1, this.airT * 4) : 0;   // lifted by each downstroke, sinking on each upstroke
+    if (this.bat) {
+      const hang = this.hang, twigY = -ch.hangHeight / ch.k, fl = K.flutter && ch.airborne ? 1 - hang : 0;
+      f.rot = lerp(this.pitch.x, Math.PI / 2 + this.sway.x - ch.nod * 0.5 * hang, smooth(hang));
+      f.x = Math.sin(this.sway.x) * this.bw * 0.4 * hang + fl * Math.sin(ch.t * 9.1 + ch.seedPhase) * this.bw * 0.05;
+      f.y = lerp(-ch.y / ch.k, twigY + this.legL * 0.7 + this.bw * 0.5, hang) + beat * (1 - hang) + fl * Math.sin(ch.t * 13.3 + ch.seedPhase * 2) * this.bh * 0.06;
+      return f;
+    }
+    const hipY = this.bh * 0.3, rot = this.pitch.x + (this.whack || 0);
+    f.rot = rot; f.x = (ch.airborne ? 0 : this.lurch.x * this.bw * 0.035 + this.peckAmt * this.bw * 0.16) + hipY * Math.sin(rot);
+    f.y = -this.hip - this.hopY - hipY * Math.cos(rot) + beat + this.lagY;
+    return f;
   }
   // The top of the head, turned with the body, so a hat sits on the head and nods with it.
   headAnchor() {
     if (this.bat) return null;
-    const lx = (this.crown[0] - 0.5) * this.bw, ly = (this.crown[1] - 0.5) * this.bh, c = Math.cos(this.pitch.x), s = Math.sin(this.pitch.x);
-    const bob = this.ch.airborne ? Math.sin(this.flap) * this.bh * 0.07 : 0;   // the same lift on each wingbeat as the body
-    return { x: lx * c - ly * s, y: -(this.stand + this.bh * 0.5) + bob + lx * s + ly * c, rot: this.pitch.x };
+    const f = this.frame(), lx = (this.crown[0] - 0.5) * this.bw, ly = (this.crown[1] - 0.5) * this.bh, c = Math.cos(f.rot), s = Math.sin(f.rot);
+    return { x: f.x + lx * c - ly * s, y: f.y + lx * s + ly * c, rot: f.rot };
+  }
+  // One wing, from the shoulder (the origin) through the wrist to the tip.
+  //   th1, th2: how far the inner and outer wing are raised (radians; below level is negative)
+  //   a1, a2: how far each leans back (forward is negative); l1, l2: how long each is drawn; chord: how broad
+  // Seen from the side a level wing points at the viewer and all but vanishes; it never swings round like a clock
+  // hand. Below the body the picture is mirrored, so the front edge of the wing stays in front.
+  wingAt(ctx, far, th1, th2, a1, a2, l1, l2, chord, alpha) {
+    const P = this.P, name = far && P.wingFar ? "wingFar" : "wing", len = P.wing[3] * this.wingScale * (this.bat ? 1 : 1.3), side = far ? 1 : -1, cam = 0.22;
+    let m1 = Math.sin(th1) + side * cam * Math.cos(th1), m2 = Math.sin(th2) + side * cam * Math.cos(th2);
+    // The whole wing is drawn on one side of level at a time (the picture cannot fold back through itself): a part
+    // still on the other side shows edge-on.
+    const flip = m1 * 0.45 * l1 + m2 * 0.6 * l2 < 0 ? -1 : 1;
+    // (A fast wing is never caught dead level: at 9 to 11 beats a second the eye sees a blur with some depth to it.)
+    const least = this.K.hz > 8 ? 0.3 : 0.11;
+    m1 = Math.max(least, m1 * flip); m2 = Math.max(least, m2 * flip);
+    const wx = -Math.sin(a1) * m1 * len * 0.45 * l1, wy = -Math.cos(a1) * m1 * len * 0.45 * l1;
+    const tx = wx - Math.sin(a2) * m2 * len * 0.6 * l2, ty = wy - Math.cos(a2) * m2 * len * 0.6 * l2;
+    ctx.save(); if (flip < 0) ctx.scale(1, -1);
+    this.bent(ctx, name, [[0, 0], [wx, wy], [tx, ty]], { cap: 0.04, up: true, wide: this.wingScale * (far ? 0.92 : 1) * chord, px: this.ch.life && this.bat ? 0.9 : 0.8, alpha });
+    ctx.restore();
+  }
+  // A wing in flight: an extended, forward-reaching downstroke; an upstroke with the wrist folded and the wing
+  // drawn in; the outer wing always a moment behind the inner.
+  wing(ctx, far) {
+    const K = this.K, ch = this.ch, o = this.open, u = this.flap / TAU + (far ? 0.035 : 0);
+    const s1 = flyerStroke(u, K.D, this.s1), s2 = flyerStroke(u - K.lag, K.D, this.s2), amp = (0.72 + 0.34 * this.effort) * (0.35 + 0.65 * o), flare = 0.3 * this.reach;
+    const th1 = (s1.e > 0 ? K.up : K.dn) * s1.e * amp + flare, th2 = (s2.e > 0 ? K.up : K.dn) * s2.e * amp * 1.15 + flare;
+    const a1 = lerp(0.15, -K.fwd, (1 - s1.e) / 2) + 0.35 * this.reach, a2 = lerp(0.25, -K.fwd * 1.15, (1 - s2.e) / 2) + K.fold * s2.fold * 0.9 + 0.35 * this.reach;
+    this.wingAt(ctx, far, th1, th2, a1, a2, (1 - 0.3 * K.fold * s1.fold) * (0.4 + 0.6 * o), (1 - 0.5 * K.fold * s2.fold) * (0.4 + 0.6 * o), 1 - 0.3 * K.fold * s2.fold, clamp(o * 3 - 0.6, 0, 1));
   }
   draw(ctx) {
-    const P = this.P, ch = this.ch, o = this.open, bat = this.bat;
-    const wing = (far) => {
-      // Shoulder, wrist, tip. The outer wing follows the inner wing a moment later: that lag is what reads as a wingbeat.
-      const name = far && P.wingFar ? "wingFar" : "wing", ph = this.flap + (far ? 0.4 : 0), len = P.wing[3] * this.wingScale * 0.94 * (ch.airborne ? 1 : 0.35 + 0.65 * o);
-      const dir = (a) => [-Math.sin(a) * 0.65, -Math.cos(a)];                       // 0 is straight up, half a turn is straight down
-      const air = ch.airborne, inner = air ? 0.95 + 0.8 * Math.sin(ph) : 0.75, outer = air ? 1.0 + 0.95 * Math.sin(ph - 0.75) : 1.15;
-      const sx = far ? this.bw * 0.1 : 0, sy = far ? -this.bh * 0.04 : 0, d1 = dir(inner), d2 = dir(outer);
-      const w = [sx + d1[0] * len * 0.45, sy + d1[1] * len * 0.45], t = [w[0] + d2[0] * len * 0.55, w[1] + d2[1] * len * 0.55];
-      this.bent(ctx, name, [[sx, sy], w, t], { cap: 0.04, up: true, wide: this.wingScale * (far ? 0.92 : 1), px: 0.8, alpha: Math.min(1, o * 3) });
-    };
+    const P = this.P, ch = this.ch, o = this.open, bat = this.bat, f = this.frame(), K = this.K;
     if (bat) {
-      // At rest a bat hangs head down from its twig and sways. In flight the body levels out.
-      const twigY = -ch.hangHeight / ch.k, hang = this.hang, rot = lerp(this.pitch.x, Math.PI / 2 + this.sway.x, hang);
-      const cy = lerp(-ch.y / ch.k, twigY + this.legL * 0.7 + this.bw * 0.5, hang) + (ch.airborne ? Math.sin(this.flap) * this.bh * 0.08 * (1 - hang) : 0);
+      // At rest a bat hangs head down from its twig, wrapped in its wings, and sways. In flight the body levels out.
+      const twigY = -ch.hangHeight / ch.k, hang = this.hang, air = ch.airborne;
+      const st = ch.wingStretch > 0 && !air ? Math.sin(Math.PI * Math.min(1, ch.wingStretch / 0.9)) : 0, fan = this.fan * (1 - ch.asleep);
       if (hang > 0.02 && P.extra && !ch.roost) { ctx.save(); ctx.globalAlpha *= clamp(hang * 1.5, 0, 1); this.part(ctx, "extra", -(-P.extra[2] / 2), -(twigY - P.extra[3] * 0.5)); ctx.restore(); }
       if (hang > 0.5 && P.leg) this.put(ctx, "leg", this.sway.x * this.legL * 0.3, twigY + (P.extra ? P.extra[3] * 0.1 : 0), this.sway.x, P.leg[2] / 2, P.leg[3] * 0.1);
-      ctx.save(); ctx.translate(Math.sin(this.sway.x) * this.bw * 0.4 * hang, cy); ctx.rotate(rot);
-      if (o > 0.05) { ctx.save(); ctx.translate(this.bw * 0.08, -this.bh * 0.12); wing(true); ctx.restore(); }
-      this.part(ctx, this.eyesShut() && P.bodyShut ? "bodyShut" : "body", this.bw / 2, this.bh / 2);
-      if (o > 0.05) { ctx.save(); ctx.translate(this.bw * 0.08, -this.bh * 0.12); wing(false); ctx.restore(); }
-      if (o < 0.95 && P.wingFold) { ctx.save(); ctx.translate(this.bw * 0.06, 0); ctx.rotate(-Math.PI / 2 - 0.05); ctx.scale(0.9 + 0.1 * ch.asleep, 0.9); this.part(ctx, "wingFold", P.wingFold[2] / 2, P.wingFold[3] * 0.1, 1 - o); ctx.restore(); }
+      ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
+      const flying = air || hang < 0.9;
+      if (flying && P.leg && hang < 0.5) this.put(ctx, "leg", -this.bw * 0.36, this.bh * 0.12, -Math.PI / 2 + 0.25 + 0.2 * Math.sin(this.flap - 1), P.leg[2] / 2, P.leg[3] * 0.95, K.flutter && !ch.life ? 0.36 : 0.5, K.flutter && !ch.life ? 0.36 : 0.5);   // feet trail behind in flight
+      if (flying && o > 0.2) { ctx.save(); ctx.translate(this.bw * 0.07, -this.bh * 0.18); this.wing(ctx, true); ctx.restore(); }
+      const breathe = 1 + Math.sin(ch.t * ch.breathRate + ch.seedPhase) * 0.02 * (1 + ch.pant) * hang;
+      ctx.save(); ctx.scale(1, breathe); this.part(ctx, this.eyesShut() && P.bodyShut ? "bodyShut" : "body", this.bw / 2, this.bh / 2); ctx.restore();
+      if (flying && o > 0.2) { ctx.save(); ctx.translate(this.bw * 0.01, -this.bh * 0.14); this.wing(ctx, false); ctx.restore(); }
+      if (hang > 0.4 && P.wingFold) {
+        // Wrapped: the folded wings cloak the body, drawn tighter in sleep and in the cold.
+        const wrap = 0.9 + 0.08 * ch.asleep + 0.05 * ch.shiver - 0.12 * Math.max(st, fan);
+        // (It hangs from the rump end down to the neck, so the face looks out below it.)
+        ctx.save(); ctx.translate(-this.bw * 0.4, this.bh * 0.06); ctx.rotate(-Math.PI / 2 - 0.05); ctx.scale(wrap * Math.min(1, (this.bh * 0.8) / P.wingFold[2]), (this.bw * 0.72) / P.wingFold[3]); this.part(ctx, "wingFold", P.wingFold[2] / 2, P.wingFold[3] * 0.04, clamp((hang - 0.4) * 2.5, 0, 1)); ctx.restore();
+      }
+      if (!flying && (st > 0.02 || fan > 0.02)) {
+        // One wing let out from the wrap: a long slow stretch, or (a flying fox on a hot day) a steady fanning.
+        const a = Math.max(st, fan), beat = fan > st ? Math.sin(ch.t * 13 + ch.seedPhase) : 0;
+        ctx.save(); ctx.translate(this.bw * 0.08, -this.bh * 0.12);
+        this.wingAt(ctx, false, 0.75 + 0.3 * beat * fan, 0.9 + 0.45 * beat * fan + 0.2 * st, -0.9 + 0.5 * st, -0.5 + 0.9 * st + 0.3 * beat * fan, 0.5 + 0.4 * a, 0.3 + 0.6 * a, 0.85, Math.min(1, a * 4));
+        ctx.restore();
+      }
       ctx.restore();
       return;
     }
-    const stand = this.stand, g = this.gear, cy = -(stand + this.bh * 0.5) + (ch.airborne ? Math.sin(this.flap) * this.bh * 0.07 : 0);   // the body lifts on each downstroke
-    // The hips turn with the body, so the legs stay joined to it when it tips forward to land or to peck.
-    const pc = Math.cos(this.pitch.x), ps = Math.sin(this.pitch.x), hipY = this.bh * 0.3;
-    if (P.leg && g > 0.1) for (const dx of [0.06, -0.04]) this.put(ctx, dx > 0 && P.legFar ? "legFar" : "leg", this.bw * dx * pc - hipY * ps, cy + this.bw * dx * ps + hipY * pc, -0.3 * this.reach, P.leg[2] / 2, P.leg[3] - this.legL - this.bh * 0.2, 1, g);
-    ctx.save(); ctx.translate(0, cy); ctx.rotate(this.pitch.x);
+    const air = ch.airborne, c = Math.cos(f.rot), s = Math.sin(f.rot), hipY = this.bh * 0.3, g = this.gear, L = this.boneA + this.boneB;
+    // Legs: two bones each, the joint pointing back like a bird's. Planted on the ground they carry the body;
+    // in the air they trail tucked under the tail, and swing down and forward to land.
+    const leg = (i) => {
+      const dx = this.feet[i].rest, hx = f.x + dx * c - hipY * s, hy = f.y + dx * s + hipY * c;
+      let fx, fy;
+      if (air) {
+        const tx = hx + (-0.62 * c - 0.2 * s) * L, ty = hy + (-0.62 * s + 0.2 * c) * L;              // trailing
+        const lx = hx + (0.1 + 0.3 * this.reach) * L, ly = hy + 0.9 * L;                              // let down
+        fx = lerp(tx, lx, g); fy = lerp(ty, ly, g);
+        if (this.push > 0) { const p = smooth(this.push); fx = lerp(fx, ((this.plantX - ch.x) * ch.facing) / ch.k + dx, p); fy = lerp(fy, ch.y / ch.k, p); }
+      } else { fx = this.rel(i); fy = -this.feet[i].lift; }
+      // (The top of the thigh is hidden in the body feathers: the leg picture starts a little way down it.)
+      const kn = reach(hx, hy, fx, fy, this.boneA, this.boneB, 1), skip = clamp((L - P.leg[3]) / this.boneA, 0, 0.9);
+      this.bent(ctx, i && P.legFar ? "legFar" : "leg", [[lerp(hx, kn.jx, skip), lerp(hy, kn.jy, skip)], [kn.jx, kn.jy], [kn.ex, kn.ey]], { px: 0.5, far: i === 1 && !P.legFar });
+    };
+    if (P.leg) { leg(1); leg(0); }
+    ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
     const fluff = 1 + 0.05 * ch.asleep + Math.sin(ch.t * ch.breathRate + ch.seedPhase) * 0.015;
-    if (P.tail) this.put(ctx, "tail", -this.bw * 0.4, this.bh * 0.02, this.tail.x - 0.1, P.tail[2] * 0.95, P.tail[3] * 0.5);
-    if (o > 0.05 && ch.airborne) { ctx.save(); ctx.translate(this.bw * 0.04, -this.bh * 0.1); wing(true); ctx.restore(); }
+    if (P.tail) this.put(ctx, "tail", -this.bw * 0.4, this.bh * 0.02, this.tail.x - 0.1, P.tail[2] * 0.95, P.tail[3] * 0.5, 1, 1 + 0.3 * this.reach);   // the tail fans to brake
+    if (o > 0.05 && air) { ctx.save(); ctx.translate(this.bw * 0.1, -this.bh * 0.14); this.wing(ctx, true); ctx.restore(); }
     ctx.save(); ctx.scale(fluff, fluff); this.part(ctx, this.eyesShut() && P.bodyShut ? "bodyShut" : "body", this.bw / 2, this.bh / 2); ctx.restore();
-    if (o > 0.05) { ctx.save(); ctx.translate(this.bw * 0.04, -this.bh * 0.1); wing(false); ctx.restore(); }
-    if (o < 0.95 && P.wingFold) { ctx.save(); ctx.translate(this.bw * 0.05, -this.bh * 0.08); ctx.rotate(0.35); ctx.scale(0.8, 0.8); this.part(ctx, "wingFold", P.wingFold[2] * 0.78, P.wingFold[3] * 0.1, clamp(1 - o * 2.5, 0, 1)); ctx.restore(); }
+    if (o > 0.05) {
+      ctx.save(); ctx.translate(this.bw * 0.04, -this.bh * 0.1);
+      if (air) this.wing(ctx, false);
+      else this.wingAt(ctx, false, 1.0 * o, 1.2 * o, 0.75, 0.95 - 0.3 * o, 0.45 + 0.55 * o, 0.45 + 0.55 * o, 1, Math.min(1, o * 3));   // a stretch: the wing lifted up and back
+      ctx.restore();
+    }
+    if (o < 0.95 && P.wingFold) { ctx.save(); ctx.translate(this.bw * 0.05, -this.bh * 0.08); ctx.rotate(K.gait === "walk" ? 0.7 : 0.4); ctx.scale(0.8, 0.8); this.part(ctx, "wingFold", P.wingFold[2] * 0.78, P.wingFold[3] * 0.1, clamp(1 - o * 2.5, 0, 1)); ctx.restore(); }
     ctx.restore();
   }
 }
 
-// ---- snakes: a chain of points that follows the head, so the wave travels down the body
+// ---- snakes: the body lies along the path its head took over the ground, so the bends stay put and the snake
+// slides through them (lateral undulation). The ground is seen from a little above: a bend to the far side shows
+// higher on the screen, one to the near side lower, and whatever lies nearer or higher is drawn over the rest.
+//   lam: length of one wave on the ground; amp: how wide the bends are; slow: share of that width kept at a crawl
+//   (heavy snakes creep almost straight); rect: how much belly-creep ripple shows; go / rest: how high the head is
+//   carried moving / stopped; peri: how much higher it goes to look round; tongue: seconds between tongue bursts.
+//   (lengths in body thicknesses)
+const SNAKE_KIND = {
+  "snake-kingcobra": { lam: 7.4, amp: 1.2, slow: 0.2, rect: 1, go: 0.1, rest: 0.5, peri: 0.4, tongue: 3.4 },
+  "snake-racer": { lam: 5.8, amp: 1.05, slow: 0.55, rect: 0.3, go: 0.05, rest: 0.16, peri: 0.5, tongue: 2.6 },
+  "snake-roundisland": { lam: 6.6, amp: 0.95, slow: 0.3, rect: 1, go: 0.12, rest: 0.3, peri: 0.6, tongue: 3 },
+  "snake-sfgarter": { lam: 4.7, amp: 1.35, slow: 0.75, rect: 0, go: 0.15, rest: 0.34, peri: 0.5, tongue: 1.5 },
+};
+const SNAKE_CAP = 256;   // points kept of the head's path
 class SnakeBody extends Body {
   constructor(ch) {
     super(ch);
-    const P = this.P;
-    this.n = 30; this.th = P.strip[3];
-    this.len = this.th * 11; this.seg = this.len / this.n;
-    this.pts = []; this.wave = ch.rand() * TAU; this.tongue = 0; this.lift = { x: 0, v: 0 };
-    this.natural = this.len; this.fit = 1.75; this.top = this.th * 1.6; this.dir = 1; this.lambda = this.th * 5.5; this.swing = 0.45;
-    this.hood = P.head[3] > P.head[2]; // a head drawn upright from the front (the king cobra's hood)
-    for (let i = 0; i <= this.n; i++) this.pts.push({ x: -i * this.seg * 0.92, y: 0 });
+    const P = this.P, th = P.strip[3], n = 30, m = n * 5;
+    this.K = SNAKE_KIND[ch.id] || SNAKE_KIND["snake-racer"];
+    this.n = n; this.th = th; this.len = th * 12.5; this.seg = this.len / n;
+    this.natural = this.len; this.fit = 1.75; this.top = th * 1.6; this.depth = 0.5;
+    this.hood = P.head[3] > P.head[2];   // a head drawn upright on its own neck (the king cobra's hood)
+    this.pts = []; for (let i = 0; i <= n; i++) this.pts.push({ x: -i * this.seg, z: 0, h: 0 });
+    this.tu = new Float64Array(SNAKE_CAP); this.tz = new Float64Array(SNAKE_CAP); this.tc = new Float64Array(SNAKE_CAP); this.ts = new Float64Array(SNAKE_CAP);
+    this.ti = -1; this.tn = 0; this.tk = 0; this.hu = 0; this.hz = 0; this.hc = 0; this.dir = 1; this.bu = 0; this.arc = Math.PI; this.arcZ = 0; this.over = 0; this.gone = 0;
+    this.phase = ch.rand() * TAU; this.A = this.K.amp * th * 0.8; this.lane = 0; this.turnS = ch.rand() < 0.5 ? 1 : -1;
+    this.lift = { x: 0, v: 0 }; this.coil = 0; this.still = 0; this.lazy = false; this.peri = 0; this.periOn = 0; this.perT = 1.5 + ch.rand() * 3;
+    this.tongue = 0; this.flick = 0; this.tWait = 0.6 + ch.rand() * 2; this.rip = 0; this.sway = 0; this.hface = 1; this.spd = 0;
+    this.hd = new Float32Array(n); this.cl = new Float32Array(n);
+    this.cx = new Float32Array(n + 1); this.cy = new Float32Array(n + 1); this.ck = new Float32Array(n + 1);
+    this.qx = new Float32Array(m + 1); this.qy = new Float32Array(m + 1); this.qk = new Float32Array(m + 1); this.ql = new Float32Array(m + 1);
+    this.ang = new Float32Array(m); this.key = new Float32Array(m); this.ord = new Int16Array(m); for (let j = 0; j < m; j++) this.ord[j] = m - 1 - j;
+  }
+  eyesShut() { return this.ch.asleep > 0.5; }   // snakes have no eyelids: they never blink
+  put(u, z, c, s) { const i = this.ti = (this.ti + 1) % SNAKE_CAP; this.tu[i] = u; this.tz[i] = z; this.tc[i] = c; this.ts[i] = s; if (this.tn < SNAKE_CAP) this.tn++; }
+  // Lays a first path behind the head, as if the snake had just slithered in.
+  seed() {
+    const ch = this.ch, U = ch.x / ch.k, dir = ch.facing, ds = this.th * 0.1, N = Math.min(SNAKE_CAP - 2, Math.ceil((this.len * 1.7) / ds)), lam = this.K.lam * this.th;
+    this.tk = ch.k; this.dir = dir; this.lane = 0; this.arc = Math.PI; this.over = 0; this.tn = 0; this.ti = -1;
+    let s = 0, pu = 0, pz = 0;
+    for (let j = N; j >= 0; j--) {
+      const u = U - dir * j * ds, z = this.A * Math.sin(this.phase - (j * ds * TAU) / lam);
+      if (j < N) s += Math.hypot(u - pu, z - pz);
+      pu = u; pz = z; this.put(u, z, 0, s);
+    }
+    this.hu = this.bu = U; this.hz = pz; this.hc = 0;
+  }
+  // Records where the head goes. Its side-to-side weave depends only on the ground it has covered, so a snake
+  // that stops keeps its bends, and one that turns round leads a U-turn into the next lane for the body to follow.
+  follow(dt) {
+    const ch = this.ch, th = this.th, K = this.K, X = ch.x / ch.k, R = th * 1.1;
+    if (this.tk !== ch.k || Math.abs(X - this.bu) > this.len * 0.6) this.seed();
+    const dX = X - this.bu; this.bu = X;
+    if (Math.abs(dX) > 1e-7 && (dX > 0 ? 1 : -1) !== this.dir) {
+      // Turning round: the head swings out and round in a half circle into the next lane (it does not flip over).
+      this.over -= this.dir * R * Math.sin(this.arc); this.dir = -this.dir; this.arc = 0; this.arcZ = this.lane;
+      this.turnS = this.lane > th * 0.3 ? -1 : this.lane < -th * 0.3 ? 1 : -this.turnS;
+    }
+    let bulge = 0;
+    if (this.arc < Math.PI) {
+      this.arc = SNAP ? Math.PI : Math.min(Math.PI, this.arc + (dt * Math.PI) / 0.8);
+      this.lane = this.arcZ + this.turnS * R * (1 - Math.cos(this.arc)); bulge = -this.dir * R * Math.sin(this.arc);
+    }
+    this.over = approach(this.over, 0, 6, dt);
+    const U = X + bulge + this.over, moved = Math.abs(U - this.hu);
+    if (moved > 1e-7) {
+      const e = 1 - Math.exp(-moved / (th * 1.5));
+      this.A += (K.amp * th * lerp(K.slow, 1, smooth(this.spd / 0.7)) - this.A) * e;
+      this.phase += (moved * TAU) / (K.lam * th);
+      if (this.arc >= Math.PI) this.lane *= Math.exp(-moved / (this.len * 4));   // it drifts back to its own line
+      this.gone += moved;
+    }
+    this.hu = U; this.hc = this.lane; this.hz = this.lane + this.A * Math.sin(this.phase) * (1 - 0.85 * Math.sin(this.arc));   // (no weaving inside the turn itself)
+    const i = this.ti, gap = Math.hypot(U - this.tu[i], this.hz - this.tz[i]);
+    if (gap >= th * 0.1) this.put(U, this.hz, this.lane, this.ts[i] + gap);
+  }
+  // Puts p where the head was when it had covered `s` of its path, as a point `d` back along the body: the bends
+  // are narrow just behind the head (it is held steady) and widen toward the tail.
+  at(s, d, p) {
+    const C = SNAKE_CAP, ts = this.ts, th = this.th; let li = this.li, age = this.age;
+    while (ts[li] > s && age < this.tn - 1) { li = (li - 1 + C) % C; age++; }
+    while (age > 0 && ts[(li + 1) % C] <= s) { li = (li + 1) % C; age--; }
+    this.li = li; this.age = age;
+    const up = (li + 1) % C, top = age === 0, us = top ? this.sH : ts[up], uu = top ? this.hu : this.tu[up], uz = top ? this.hz : this.tz[up], uc = top ? this.hc : this.tc[up];
+    const ls = ts[li], w = us > ls ? clamp((s - ls) / (us - ls), 0, 1) : 1, c = lerp(this.tc[li], uc, w);
+    const env = (0.22 + 0.78 * smooth(d / (th * 3.6))) * (1 + (0.3 * d) / this.len);
+    p.x = lerp(this.tu[li], uu, w);
+    p.z = c + (lerp(this.tz[li], uz, w) - c) * env + this.rip * th * 0.45 * Math.sin((d * TAU) / (this.K.lam * th) - this.ch.t * 5) * smooth(d / (th * 2.5));
+    p.h = 0;
   }
   update(dt) {
-    const ch = this.ch, k = ch.k, v = ch.vx / k, speed = Math.abs(v);
-    // The wave is tied to the ground the snake has covered: it travels down the body exactly as fast as the snake
-    // moves forward, so each bend stays where it was made, as with a real snake. Standing still freezes it.
-    this.wave += speed * dt * TAU / this.lambda + (ch.ripple > 0 ? dt * 2.2 : 0);
-    this.swing = approach(this.swing, clamp(speed / (ch.pace / k * 0.4 + 1e-6), 0.45, 1), 3, dt);
-    this.follow();
-    for (let i = 0; i <= this.n; i++) {
-      const env = Math.min(1, 0.25 + i / 7) * (1 - 0.35 * Math.pow(i / this.n, 2));
-      this.pts[i].x = this.behind(i * this.seg * 0.92);
-      const amp = this.th * 1.7 * env * this.swing;
-      // Seen from the side the sideways bends show as low arches: keep every bend on or above the ground.
-      this.pts[i].y = (Math.sin(this.wave - (i * this.seg * TAU) / this.lambda) - 1) * amp;
+    const ch = this.ch, th = this.th, K = this.K, n = this.n, seg = this.seg, pts = this.pts;
+    const sp = this.spd = clamp(Math.abs(ch.vx) / (ch.pace + 1e-6), 0, 1);
+    this.follow(dt);
+    // ---- what the snake is up to
+    const resting = ch.state === "rest" && !ch.plan && sp < 0.05, awake = ch.asleep < 0.1;
+    if (resting && this.still === 0) this.lazy = ch.rand() < 0.45;
+    this.still = resting ? this.still + dt : 0;
+    // Periscoping: now and then a resting snake raises its head and neck to look about.
+    if (resting && awake) { this.perT -= dt; if (this.perT <= 0) { this.periOn = this.periOn ? 0 : 1; this.perT = this.periOn ? 1.4 + ch.rand() * 1.8 : 2.2 + ch.rand() * 4; } }
+    else { this.periOn = 0; if (this.perT < 0.9) this.perT = 0.9; }
+    this.peri = approach(this.peri, this.periOn, 3, dt);
+    // Coiling: asleep it lies in a coil with its head on top; left alone for a while it may draw itself into a loose one.
+    const coilTo = ch.state === "sleep" ? 1 : resting && this.lazy && this.still > 2.4 ? 0.8 : 0;
+    this.coil = approach(this.coil, coilTo, coilTo > this.coil ? 1.4 : 3.2, dt);
+    // The head: carried low and level on the move, a little higher when stopped; a nod up rears it, a nod down strikes.
+    let want = (sp > 0.08 ? K.go : K.rest) + this.peri * K.peri;
+    if (!this.hood) want = lerp(want, Math.min(want, 0.2 + 0.12 * this.peri), this.coil);   // from a coil it only lifts its head a little
+    if (ch.state === "eat") want += 0.4;                    // neck drawn back in an S, ready to dart
+    want = want * (1 - 0.85 * ch.asleep) + ch.nod * (ch.nod < 0 ? 1.4 : this.hood ? 0.6 : 0.8);
+    spring(this.lift, want, 40, 9, dt);
+    // The tongue flicks in bursts: out and in a few times, then a pause. (Character asks for one by setting `tongue`.)
+    if (this.tongue > 0) { this.flick = Math.max(this.flick, 0.58); this.tongue = 0; }
+    this.flick = Math.max(0, this.flick - dt); this.tWait -= dt * (sp > 0.08 ? 1.4 : 1);
+    if (this.tWait <= 0 && awake) { this.flick = 0.58 + Math.floor(ch.rand() * 3) * 0.3; this.tWait = K.tongue * (0.5 + ch.rand()); }
+    this.rip = approach(this.rip, clamp(ch.ripple, 0, 1), 5, dt);
+    this.sway = approach(this.sway, ch.look * 0.8 + this.peri * Math.sin(ch.t * 1.6 + ch.seedPhase) * 0.9 + (ch.state === "special" ? Math.sin(ch.stateT * 3) * 0.8 : 0), 5, dt);
+
+    // ---- 1. on the ground: each point of the body sits where the head was, that far back along its path.
+    const sH = this.sH = this.ts[this.ti] + Math.hypot(this.hu - this.tu[this.ti], this.hz - this.tz[this.ti]);
+    // (How far back along the path each next point lies is corrected until it is one joint's length from the
+    // last, so the points stay evenly spaced although the bends are narrowed or widened: the skin never stretches.)
+    this.li = this.ti; this.age = 0; this.at(sH, 0, pts[0]);
+    let s = sH, gain = 1;
+    for (let i = 1; i <= n; i++) {
+      const p = pts[i], q = pts[i - 1], d = i * seg; let step = seg * gain;
+      for (let pass = 0; pass < 3; pass++) {
+        this.at(s - step, d, p);
+        const got = Math.hypot(p.x - q.x, p.z - q.z);
+        if (got < seg * 0.05 || Math.abs(got - seg) < seg * 0.01) break;
+        step *= clamp(seg / got, 0.5, 2);
+      }
+      gain = step / seg; s -= step;
     }
-    // Where the body has doubled back past itself (after a turn), that stretch lies a little further away, so
-    // the two lanes read as a U on the ground and not as one thick ribbon.
-    for (let i = 0; i <= this.n; i++) {
-      let back = 0, count = 0;
-      for (let j = Math.max(0, i - 3); j <= Math.min(this.n - 1, i + 3); j++) { back += this.pts[j + 1].x > this.pts[j].x + 1e-6 ? 1 : 0; count++; }
-      this.pts[i].fold = approach(this.pts[i].fold || 0, count ? back / count : 0, 9, dt);
+    // ---- 2. coiling: every joint bends a little more, the same way, so the body winds up behind the head
+    // (tighter near the head, wider toward the tail), and the inner turns ride up on the outer ones.
+    const cm = smooth(this.coil);
+    if (cm > 0.002) {
+      const hd = this.hd, cl = this.cl, sense = this.dir;
+      for (let i = 0; i < n; i++) {
+        const dx = pts[i].x - pts[i + 1].x, dz = pts[i].z - pts[i + 1].z; let a = Math.atan2(dz, dx);
+        if (i > 0) { while (a - hd[i - 1] > Math.PI) a -= TAU; while (a - hd[i - 1] < -Math.PI) a += TAU; }
+        hd[i] = a; cl[i] = Math.hypot(dx, dz);
+      }
+      let coiled = hd[0];
+      for (let i = 0; i < n; i++) {
+        if (i > 0) coiled -= (sense * seg) / (th * (0.8 + (1.15 * i) / n));
+        const a = lerp(hd[i], coiled, cm), l = lerp(cl[i], seg, cm);
+        pts[i + 1].x = pts[i].x - Math.cos(a) * l; pts[i + 1].z = pts[i].z - Math.sin(a) * l;
+      }
+      for (let i = 0; i <= n; i++) pts[i].h = cm * th * 1.05 * smooth(1 - i / (n * 0.7));
     }
-    spring(this.lift, (speed < 1 ? 0.45 : 0.04) * (1 - ch.asleep) + ch.nod, 40, 9, dt);
-    this.tongue -= dt; if (this.tongue < -2.5 - ch.rand() * 3 && !ch.asleep) this.tongue = 0.35;
+    // ---- 3. raising the front: the neck pitches up from the ground and (except for the cobra, whose picture is
+    // an upright hood) levels off again at the head. The raised part keeps its length, so the head draws back as it rises.
+    const L = this.lift.x, Lc = clamp(L, 0, 1), Dl = th * (this.hood ? 2.2 + 1.8 * Lc : 2 + 2.1 * Lc);
+    const top = this.hood ? lerp(1.5, 0.95, ch.asleep) - 0.2 * sp + 0.1 * this.sway * Lc : clamp(1.4 * L, -0.25, 1.3);
+    const ib = Math.min(n - 1, Math.ceil(Dl / seg));
+    // The head picture is a side view: it faces along the body, and in a turn it swings through facing us.
+    this.hface = approach(this.hface, (pts[0].x - pts[2].x) * ch.facing < 0 ? -1 : 1, 14, dt);
+    // A raised neck is held over the body, pointing where the head points: it does not snake along the ground's
+    // bends, and in a turn it swings round as one instead of folding up.
+    let aimTo = Math.atan2(pts[0].z - pts[1].z, pts[0].x - pts[1].x);
+    if (this.aim === undefined || SNAP) this.aim = aimTo;
+    while (aimTo - this.aim > Math.PI) aimTo -= TAU; while (aimTo - this.aim < -Math.PI) aimTo += TAU;
+    this.aim = approach(this.aim, aimTo, 8, dt);
+    const stiff = this.hood ? 1 : clamp(Lc * 2.5, 0, 1);
+    let ox = pts[ib].x, oz = pts[ib].z, oh = pts[ib].h, bx = ox, bz = oz, bh = oh;
+    for (let i = ib - 1; i >= 0; i--) {
+      const p = pts[i], u = clamp(1 - (i * seg) / Dl, 0, 1);
+      let lie = Math.atan2(p.z - oz, p.x - ox); while (lie - this.aim > Math.PI) lie -= TAU; while (lie - this.aim < -Math.PI) lie += TAU;
+      const way = lerp(lie, this.aim, smooth(u * 1.6) * stiff), pit = this.hood ? top * smooth(u * 1.2) : top * (0.92 * Math.sin(Math.PI * u) + 0.2 * u), c = Math.cos(pit) * seg;
+      bh += seg * Math.sin(pit) + (p.h - oh); bx += Math.cos(way) * c; bz += Math.sin(way) * c;
+      ox = p.x; oz = p.z; oh = p.h;
+      p.x = bx; p.z = bz + this.sway * th * 0.6 * u * u * Lc; p.h = Math.max(oh, bh);
+    }
+    for (let i = 0; i <= n; i++) pts[i].x = (pts[i].x - this.bu) * ch.facing;   // into the body's own space (x forward)
+    this.top = Math.max(th * 1.6, pts[0].h + (this.hood ? th * 3.6 : th * 1.3));
   }
-  // The body lies where the head has been: a record of the head's path along the ground, so a snake that turns
-  // round doubles back past its own body instead of flipping over in one go.
-  follow() {
-    const ch = this.ch, x = ch.x, need = this.len * ch.k * 1.15;
-    if (!this.trail || this.trailK !== ch.k || Math.abs(x - this.lastX) > ch.size * 0.6) { this.trail = [{ s: 0, x }]; this.cum = 0; this.trailK = ch.k; this.back = -ch.facing; }
-    const moved = Math.abs(x - this.lastX);
-    if (moved > 0.01) { this.cum += moved; this.trail.push({ s: this.cum, x }); }
-    this.lastX = x;
-    while (this.trail.length > 2 && this.trail[1].s < this.cum - need) this.trail.shift();
+  // Where the tongue leaves the snout in the tongue picture (found once, by looking at the picture), so the part
+  // of the tongue beyond the snout can wave up and down. Null when it cannot be told: the tongue then only flicks.
+  tongueRoot() {
+    if (this.troot === undefined) {
+      this.troot = null;
+      try {
+        const r = this.P.headTongue, x = Math.min(r[2] - 3, this.P.head[2] - 1), c = document.createElement("canvas"); c.width = 1; c.height = r[3];
+        const g = c.getContext("2d"); g.drawImage(this.ch.partsPic.img, r[0] + x, r[1], 1, r[3], 0, 0, 1, r[3]);
+        const d = g.getImageData(0, 0, 1, r[3]).data; let sum = 0, cnt = 0;
+        for (let y = 0; y < r[3]; y++) if (d[y * 4 + 3] > 90) { sum += y; cnt++; }
+        if (cnt && cnt < r[3] * 0.25) this.troot = { x, y: sum / cnt };
+      } catch (e) { this.troot = null; }
+    }
+    return this.troot;
   }
-  // Where the body is, `d` part-pixels back along that path, in the snake's own space (x forward).
-  behind(d) {
-    const ch = this.ch, T = this.trail;
-    if (!T) return -d;
-    const s = this.cum - d * ch.k; let wx;
-    if (s <= T[0].s) wx = T[0].x + this.back * (T[0].s - s);
-    else { let j = T.length - 1; while (j > 0 && T[j - 1].s > s) j--; const a = T[Math.max(0, j - 1)], b = T[j], u = b.s > a.s ? (s - a.s) / (b.s - a.s) : 1; wx = a.x + (b.x - a.x) * clamp(u, 0, 1); }
-    return ((wx - ch.x) * ch.facing) / ch.k;
+  // Draws the head picture with its pivot at the origin. With the tongue out, its tip waves up and down.
+  face(ctx, name, px, py) {
+    const root = name === "headTongue" ? this.tongueRoot() : null;
+    if (!root) { this.part(ctx, name, px, py); return; }
+    const r = this.P[name], img = this.ch.partsPic.img, wave = Math.sin(((this.flick % 0.3) / 0.3) * TAU * 2) * 0.5;
+    ctx.drawImage(img, r[0], r[1], root.x, r[3], -px, -py, root.x, r[3]);
+    ctx.save(); ctx.translate(root.x - px, root.y - py); ctx.rotate(wave); ctx.drawImage(img, r[0] + root.x, r[1], r[2] - root.x, r[3], -0.5, -root.y, r[2] - root.x + 0.5, r[3]); ctx.restore();
   }
   // The top of the head, as it was last drawn (so a hat sits on the head wherever the head is).
   headAnchor() { return this.hat || { x: this.th, y: -this.th * 1.3, rot: 0 }; }
   draw(ctx) {
-    const P = this.P, pts = this.pts, n = this.n, th = this.th, strip = P.strip, pic = this.ch.partsPic;
+    const P = this.P, pts = this.pts, n = this.n, th = this.th, strip = P.strip, pic = this.ch.partsPic, ch = this.ch;
     if (!pic.ok) return;
-    const ground = -th * 0.5, sw = strip[2], slice = Math.min(sw * 0.2, this.seg * 1.2), usable = Math.max(1, sw - slice - 2);
-    const lifted = (i) => this.lift.x * th * 1.6 * Math.pow(Math.max(0, 1 - i / 6), 2);
-    // A cobra holds its head up: the front of the body curves smoothly from flat on the ground to upright under the hood.
-    const m = 12, rise = this.hood ? th * 1.7 * (1 - 0.6 * this.ch.asleep) : 0;
-    const P2 = (i) => {
-      const away = (pts[i].fold || 0) * th * 1.05;
-      if (!this.hood || i >= m) return { x: pts[i].x, y: ground + pts[i].y * 0.42 - lifted(i) - away };
-      const u = 1 - i / m, e = u * u, base = pts[m];   // steepest at the top, where it meets the upright hood
-      return { x: base.x + (pts[i].x - base.x) * (1 - 0.55 * u * u), y: ground + pts[i].y * 0.42 * (1 - e) - rise * e - away * (1 - e) };
-    };
-    // The body is one smooth curve through the chain, drawn in thin slices of the skin picture, so bends are round
-    // and no gaps open on the outside of a bend. Tail first, head last, so the nearer coils overlap properly.
-    const first = this.hood ? 4 : 0;   // the hood picture has its own neck: the body stops where that neck begins
-    const ctrl = []; for (let i = first; i <= n; i++) ctrl.push(P2(i));
-    const q = [], SUB = 5, cr = (a0, a1, a2, a3, u) => 0.5 * (2 * a1 + (a2 - a0) * u + (2 * a0 - 5 * a1 + 4 * a2 - a3) * u * u + (3 * a1 - a0 - 3 * a2 + a3) * u * u * u);
-    for (let i = 0; i < ctrl.length - 1; i++) {
-      const p0 = ctrl[Math.max(0, i - 1)], p1 = ctrl[i], p2 = ctrl[i + 1], p3 = ctrl[Math.min(ctrl.length - 1, i + 2)];
-      for (let k = 0; k < SUB; k++) q.push({ x: cr(p0.x, p1.x, p2.x, p3.x, k / SUB), y: cr(p0.y, p1.y, p2.y, p3.y, k / SUB) });
+    const f = this.depth, ground = -th * 0.5, SUB = 5, m = n * SUB;
+    const cx = this.cx, cy = this.cy, ck = this.ck, qx = this.qx, qy = this.qy, qk = this.qk, L = this.ql, ang = this.ang, key = this.key, ord = this.ord;
+    for (let i = 0; i <= n; i++) { const p = pts[i]; cx[i] = p.x; cy[i] = ground - p.z * f - p.h; ck[i] = p.h - 0.6 * p.z; }
+    // Its shadow lies on the ground under it, also under a raised neck.
+    ctx.save(); ctx.globalAlpha *= 0.16; ctx.strokeStyle = "#000"; ctx.lineWidth = th * 0.8; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath();
+    for (let i = 0; i <= n; i += 2) { const p = pts[i], y = ground - p.z * f + th * 0.42 - Math.min(p.h, th) * 0.25; if (i) ctx.lineTo(p.x, y); else ctx.moveTo(p.x, y); }
+    ctx.stroke(); ctx.restore();
+    // The body is one smooth curve through the chain, drawn in thin slices of the skin picture.
+    for (let i = 0; i < n; i++) {
+      const a = Math.max(0, i - 1), b = i + 1, c = Math.min(n, i + 2);
+      for (let k = 0; k < SUB; k++) {
+        const u = k / SUB, u2 = u * u, u3 = u2 * u, j = i * SUB + k;
+        qx[j] = 0.5 * (2 * cx[i] + (cx[b] - cx[a]) * u + (2 * cx[a] - 5 * cx[i] + 4 * cx[b] - cx[c]) * u2 + (3 * cx[i] - cx[a] - 3 * cx[b] + cx[c]) * u3);
+        qy[j] = 0.5 * (2 * cy[i] + (cy[b] - cy[a]) * u + (2 * cy[a] - 5 * cy[i] + 4 * cy[b] - cy[c]) * u2 + (3 * cy[i] - cy[a] - 3 * cy[b] + cy[c]) * u3);
+        qk[j] = lerp(ck[i], ck[b], u);
+      }
     }
-    q.push(ctrl[ctrl.length - 1]);
-    const L = [0]; for (let j = 1; j < q.length; j++) L.push(L[j - 1] + Math.hypot(q[j].x - q[j - 1].x, q[j].y - q[j - 1].y));
-    const total = L[L.length - 1] || 1, tail = P.tailTip, tailFrom = tail ? total * 0.74 : total;
-    const kTex = strip[3] / th, room = Math.max(4, sw - 14), wAt = (l) => th * (1 - 0.42 * Math.pow(l / total, 2)), wTail = wAt(tailFrom);
-    let was = null;
-    for (let j = q.length - 2; j >= 0; j--) {
-      const a = q[j + 1], b = q[j], d = L[j + 1] - L[j]; if (d < 1e-3) continue;
-      const ang = Math.atan2(b.y - a.y, b.x - a.x), inTail = tail && (L[j] + L[j + 1]) / 2 > tailFrom;
+    qx[m] = cx[n]; qy[m] = cy[n]; qk[m] = ck[n]; L[0] = 0;
+    for (let j = 0; j < m; j++) {
+      const dx = qx[j] - qx[j + 1], dy = qy[j] - qy[j + 1];
+      L[j + 1] = L[j] + Math.hypot(dx, dy); ang[j] = Math.atan2(dy, dx); key[j] = (qk[j] + qk[j + 1]) * 0.5;
+    }
+    // Far and low first, near and high last, so coils and doubled-back stretches overlap the right way.
+    for (let a = 1; a < m; a++) { const v = ord[a], kv = key[v]; let b = a - 1; while (b >= 0 && key[ord[b]] > kv) { ord[b + 1] = ord[b]; b--; } ord[b + 1] = v; }
+    const total = L[m] || 1, tail = P.tailTip, tailFrom = tail ? total * 0.74 : total;
+    const kTex = strip[3] / th, sw = strip[2], room = Math.max(4, sw - 14), wTail = th * (1 - 0.42 * 0.74 * 0.74);
+    const breath = Math.sin(ch.t * ch.breathRate + ch.seedPhase) * 0.035, creep = clamp(this.spd * 8, 0, 1) * (1 - smooth(this.spd / 0.6)) * this.K.rect * 0.05, cw = th * 2.4;
+    for (let o = 0; o < m; o++) {
+      const j = ord[o], ax = qx[j + 1], ay = qy[j + 1], d = L[j + 1] - L[j]; if (d < 1e-3) continue;
+      const a = ang[j], mid = (L[j] + L[j + 1]) * 0.5, t = mid / total;
       let sx, sy, sWid, sHt, w;
-      if (inTail) {
+      if (tail && mid > tailFrom) {
         // The tail picture already narrows to a point: it is laid along the last stretch of the curve.
         const span = total - tailFrom, tw = tail[2] - 4, u0 = Math.max(0, (L[j] - tailFrom) / span), u1 = Math.min(1, (L[j + 1] - tailFrom) / span);
         sx = tail[0] + 1 + (1 - u1) * tw; sy = tail[1]; sWid = Math.max(0.5, (u1 - u0) * tw); sHt = tail[3]; w = wTail;
       } else {
-        w = wAt((L[j] + L[j + 1]) / 2); sWid = Math.min(12, Math.max(1, d * kTex)); sHt = strip[3]; sy = strip[1];
+        // The sides swell and sink with each breath, and a slow creep shows as ripples passing down the belly.
+        w = th * (1 - 0.42 * t * t) * (1 + breath * Math.sin(Math.PI * clamp(t * 2.2, 0, 1)) + creep * Math.sin(((mid - this.gone) * TAU) / cw));
+        sWid = Math.min(12, Math.max(1, d * kTex)); sHt = strip[3]; sy = strip[1];
         sx = strip[0] + 1 + room - ((L[j + 1] * kTex) % room);
       }
       // A tight bend is filled with a fan of thin slices, so its outside is a round elbow and not a row of corners.
-      if (was != null) {
-        let da = ang - was; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+      if (j < m - 1) {
+        const was = ang[j + 1]; let da = a - was; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
         const steps = Math.min(40, Math.floor(Math.abs(da) / 0.06));
-        for (let k = 1; k <= steps; k++) { ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(was + (da * k) / (steps + 1)); ctx.drawImage(pic.img, sx, sy, Math.min(sWid, 1.5), sHt, -1.25, -w / 2, 2.5, w); ctx.restore(); }
+        for (let k = 1; k <= steps; k++) { const r = was + (da * k) / (steps + 1); ctx.save(); ctx.translate(ax, ay); ctx.rotate(r); if (Math.cos(r) < -0.02) ctx.scale(1, -1); ctx.drawImage(pic.img, sx, sy, Math.min(sWid, 1.5), sHt, -1.25, -w / 2, 2.5, w); ctx.restore(); }
       }
-      was = ang;
-      ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(ang); ctx.drawImage(pic.img, sx, sy, sWid, sHt, -0.75, -w / 2, d + 1.5, w); ctx.restore();
+      // (The skin picture has the belly along its lower edge: a stretch that runs back toward the tail end of the
+      // screen is turned over, so the belly stays underneath.)
+      ctx.save(); ctx.translate(ax, ay); ctx.rotate(a); if (Math.cos(a) < -0.02) ctx.scale(1, -1); ctx.drawImage(pic.img, sx, sy, sWid, sHt, -0.75, -w / 2, d + 1.5, w); ctx.restore();
     }
-    const h = q[0], nx = ctrl[1], ha = Math.atan2(h.y - nx.y, h.x - nx.x), flip = Math.cos(ha) < 0;
-    const name = this.eyesShut() && P.headShut ? "headShut" : this.tongue > 0 && P.headTongue ? "headTongue" : "head";
-    if (this.hood) { const s = (th * 2.9) / P.head[3]; this.hat = { x: h.x, y: h.y + th * 0.5 - P.head[3] * s * 0.9, rot: 0 }; ctx.save(); const lean = clamp((Math.atan2(h.y - nx.y, h.x - nx.x) + Math.PI / 2) * 0.35, -0.3, 0.3); ctx.translate(h.x, h.y + th * 0.5); ctx.rotate(lean); ctx.scale(s, s); this.part(ctx, name, P[name][2] * 0.5, P[name][3] * 0.92); ctx.restore(); return; }
+    const hx = qx[0], hy = qy[0], ha = Math.atan2(hy - cy[1], hx - cx[1]);
+    const name = this.eyesShut() && P.headShut ? "headShut" : this.flick > 0 && this.flick % 0.3 > 0.07 && P.headTongue ? "headTongue" : "head";
+    if (this.hood) {
+      // The hood picture stands on its own neck (low on its left): that neck carries on from the top of the raised
+      // body. The hood spreads when the cobra rears, and turns to face the way the body is heading.
+      const s = (th * 3.25) / P.head[3];
+      const fx = (Math.abs(this.hface) < 0.2 ? (this.hface < 0 ? -0.2 : 0.2) : this.hface) * lerp(0.86, 1.05, smooth(this.lift.x)), rot = ha + Math.PI / 2;
+      const px = P.head[2] * 0.34, py = P[name][3] * 0.985, tx = P.head[2] * 0.2 * s * fx, ty = -P.head[3] * 0.93 * s, c = Math.cos(rot), sn = Math.sin(rot);
+      this.hat = { x: hx + c * tx - sn * ty, y: hy + sn * tx + c * ty, rot: rot * 0.5 };
+      ctx.save(); ctx.translate(hx, hy); ctx.rotate(rot); ctx.scale(s * fx, s); this.face(ctx, name, px, py); ctx.restore(); return;
+    }
     // The head picture ends in a neck as thick as the body, low on its left edge: that neck sits over the end of the body.
     // (The neck is drawn a little thicker than the skin strip, so the head is scaled to make the two the same.)
-    const hd = P[name], neckH = strip[3] * 1.09, hs = strip[3] / neckH, neckY = hd[3] - 1 - neckH / 2, px = strip[3] * 0.3, f = flip ? -1 : 1;
-    const lx = (hd[2] * 0.62 - px) * hs, ly = -neckY * hs * f, c = Math.cos(ha), sn = Math.sin(ha);
-    this.hat = { x: h.x + c * lx - sn * ly, y: h.y + sn * lx + c * ly, rot: flip ? 0 : ha };
-    ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(ha); if (flip) ctx.scale(1, -1); ctx.scale(hs, hs);
-    this.part(ctx, name, px, neckY); ctx.restore();
+    // The head stays nearly level (it never points at the sky when the body under it runs away from us).
+    const sg = this.hface < 0 ? -1 : 1, wide = Math.max(0.3, Math.abs(this.hface)), hdp = P[name], neckH = strip[3] * 1.09, hs = strip[3] / neckH, neckY = hdp[3] - 1 - neckH / 2, px = strip[3] * 0.3;
+    let tilt = sg < 0 ? ha - Math.PI : ha; while (tilt > Math.PI) tilt -= TAU; while (tilt < -Math.PI) tilt += TAU; tilt = clamp(tilt, -0.9, 0.9);
+    const lx = (hdp[2] * 0.62 - px) * hs * sg * wide, ly = -neckY * hs, c = Math.cos(tilt), sn = Math.sin(tilt);
+    this.hat = { x: hx + c * lx - sn * ly, y: hy + sn * lx + c * ly, rot: tilt * sg };
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(tilt); ctx.scale(hs * sg * wide, hs);
+    this.face(ctx, name, px, neckY); ctx.restore();
   }
 }
 
@@ -559,11 +1236,15 @@ class Character {
     this.rand = makeRng(fnv(spec.id) ^ Math.imul(world.seed + 1, 2654435761));
     this.seedPhase = this.rand() * TAU;
     // A photo art set shows the animal as one cut-out photograph, moved as a whole, where it has one.
-    this.photo = !!(world.photos && world.photos.has(spec.id));
+    // Where it also has lifelike parts (its own head, body, legs, wings or tail on the skeleton), it is a full puppet
+    // with real fur, feathers or skin: every limb moves. Only an animal without such parts is one whole photograph.
+    const life = (world.lifeRigs && world.lifeRigs[spec.id]) || null;
+    this.life = !!life;
+    this.photo = !life && !!(world.photos && world.photos.has(spec.id));
     this.sheet = picture(world.base + (this.photo ? "photo-" : "") + spec.id + ".webp");
-    const rig = !this.photo && world.rigs && world.rigs[spec.id];
+    const rig = life || (!this.photo && world.rigs && world.rigs[spec.id]);
     this.rig = rig || { plan: "sprite", parts: {} };
-    this.partsPic = rig ? picture(world.base + spec.id + "-parts.webp") : { ok: false };
+    this.partsPic = rig ? picture(world.base + (life ? "photo-" : "") + spec.id + "-parts.webp") : { ok: false };
     // What kind of body the animal really has, whatever draws it: a photograph is still a snake, a bird or a bat.
     this.shape = (world.rigs && world.rigs[spec.id] && world.rigs[spec.id].plan) || this.rig.plan;
     this.hover = this.photo && this.shape === "bat";   // pictured in full flight: it hovers low; it cannot hang up or stand
@@ -581,12 +1262,13 @@ class Character {
   }
   resize(size) {
     this.size = size; this.k = (size * this.body.fit) / this.body.natural;
-    this.pace = size * (PACE[this.move] || 0.42); this.g = size * 9;
+    this.pace = size * (PACE[this.move] || 0.42) * (this.id === "lemurleaf" || this.id === "bluesided" ? 0.6 : this.rig.style === "sloth" ? 0.45 : SNAKE_PACE[this.id] || 1);   // leaf frogs creep; a sloth is never brisk; a garter snake is quick
+    this.g = size * 9;
     this.hangHeight = this.roost ? this.roost.h : size * 1.05;
     if (this.hung) { this.perchY = this.hangHeight - (this.body.legL * 0.7 + this.body.bw * 0.5) * this.k; if (!this.airborne) this.y = this.perchY; }
     if (this.hover) { this.perchY = size * 0.4; if (!this.airborne) this.y = this.perchY; }
   }
-  get restCell() { return this.photo ? 0 : REST_CELL[this.world.mood] || 0; }   // a photograph wears no drawn hat
+  get restCell() { return this.photo || this.life ? 0 : REST_CELL[this.world.mood] || 0; }   // a photograph wears no drawn hat
   get hung() { return this.rig.plan === "bat"; }
   // ---- what to do next
   setState(s) { if (this.state !== s) { this.state = s; this.stateT = 0; } }
@@ -661,7 +1343,7 @@ class Character {
       else { this.sit = 0.6; if (beat(0.9)) b.wag = 0.7; this.lookBias = Math.sin(t * 2.2); this.lookHold = 0.3; if (beat(1.6)) this.nod = -0.35; }
     } else if (plan === "frog") {
       if (eat) { if (beat(1.0)) { this.nod = 0.55; this.reachT = 0.5; this.squash.v += 1.5; } this.gulp = 1; }   // lunge and swallow
-      else { this.gulp = 1.6; if (beat(1.3)) this.stretch = 0.9; if (t > 2.6 && t < 2.7) this.jump(0.45); }
+      else { this.gulp = 1.6; if (beat(1.3)) this.stretch = 0.9; if (t > 2.6 && t < 2.7 && this.id !== "golden") this.jump(0.45); }   /* the golden frog keeps waving: its semaphore is the special */
     } else if (plan === "bird") {
       if (eat) this.peck = 0.6;
       else { if (beat(1.4)) this.wingStretch = 0.9; if (beat(0.7)) this.nod = -0.4; if (b.tail && beat(0.5)) b.tail.v += 6; }
@@ -735,7 +1417,10 @@ class Character {
         want = dir * Math.min(top, Math.abs(dist) * 2.6 + top * 0.12);
       }
     }
-    if (this.flyer) this.fly(dt, p, want, arrived);
+    // A bird on the ground goes a short way on foot (a crow walks, a kingfisher hops along): it only takes off for a real trip.
+    const foot = !!p && this.rig.plan === "bird" && (p.foot != null ? p.foot : (p.foot = !this.airborne && !this.hung && Math.abs(p.x - this.x) < this.size * 1.5));
+    if (foot) want = clamp(want, -this.size * 0.48, this.size * 0.48);
+    if (this.flyer && !foot) this.fly(dt, p, want, arrived);
     else if (this.rig.plan === "frog" && this.move === "hop" || (this.rig.plan === "sprite" && this.move === "hop")) this.hopAlong(dt, p, arrived);
     else {
       const before = this.vx;
@@ -756,7 +1441,7 @@ class Character {
     if (arrived || !p) { this.vx = 0; this.crouch = approach(this.crouch, 0, 12, dt); this.launch = 0; if (arrived) this.arrive(); return; }
     if (this.hopPause > 0) { this.hopPause -= dt; this.crouch = approach(this.crouch, this.hopPause < 0.14 ? 1 : 0, 26, dt); return; }
     // Crouch, then the legs unfold and throw the body along a real arc.
-    if (this.launch < 1) { this.crouch = approach(this.crouch, 0, 30, dt); this.launch = Math.min(1, this.launch + dt / 0.07); return; }
+    if (this.launch < 1) { this.crouch = approach(this.crouch, 0, 30, dt); if (this.flipTo) { this.launch = 0; return; }   /* it finishes turning round before it leaps */ this.launch = Math.min(1, this.launch + dt / 0.1); return; }
     const dist = p.x - this.x, len = Math.min(Math.abs(dist), this.size * (0.75 + this.rand() * 0.5)), T = 0.34 + 0.2 * (len / (this.size * 1.25));
     this.vx = Math.sign(dist) * len / T; this.vy = this.g * T / 2; this.airborne = true; this.hopping = true; this.launch = 0; this.squash.v = 2.5;
   }
@@ -889,7 +1574,7 @@ class Character {
     const air = clamp(Math.abs(this.y) / (this.size * 1.2), 0, 1);
     // A photograph's shadow is as wide as its picture and a little stronger, so it sits on the ground.
     const rx = this.photo && this.sheet.ok ? (this.photoBox().w / 256) * this.size * 0.42 : this.size * (this.rig.plan === "snake" ? 0.5 : 0.32);
-    ctx.save(); ctx.globalAlpha *= (this.photo ? 0.28 : 0.2) * (1 - 0.6 * air); ctx.fillStyle = "#000"; ctx.beginPath();
+    ctx.save(); ctx.globalAlpha *= (this.rig.plan === "snake" ? 0 : this.photo ? 0.28 : 0.2) * (1 - 0.6 * air);   /* a snake lays its own shadow along its whole body */ ctx.fillStyle = "#000"; ctx.beginPath();
     ctx.ellipse(this.x, gy + this.size * 0.01, rx * (1 - 0.4 * air), this.size * 0.045 * (1 - 0.4 * air), 0, 0, TAU); ctx.fill(); ctx.restore();
     ctx.save();
     ctx.translate(this.x + jitter, gy - (this.hung ? 0 : this.y));
@@ -963,8 +1648,8 @@ function drawProp(ctx, kind, x, y, rot, s, alpha) {
 
 // ---------------------------------------------------------------- the world
 export class World {
-  constructor({ seed = 1, base = "sprites/", rigs = null, photos = null } = {}) {
-    this.seed = seed; this.base = base; this.rigs = rigs; this.photos = photos; this.chars = []; this.props = []; this.drops = [];
+  constructor({ seed = 1, base = "sprites/", rigs = null, photos = null, lifeRigs = null } = {}) {
+    this.seed = seed; this.base = base; this.rigs = rigs; this.photos = photos; this.lifeRigs = lifeRigs; this.chars = []; this.props = []; this.drops = [];
     this.W = 400; this.ground = () => 300; this.mood = "sunny"; this.time = 0; this.acc = 0; this.poi = null; this.rand = makeRng(seed ^ 0x9e3779b9);
   }
   // members: [{ id, kind, move, size, d, home (0..1), low, high (0..1), leaderId, index, spacing (0..1) }]
@@ -974,13 +1659,14 @@ export class World {
     const oldW = this.W; this.W = W; this.ground = ground;
     this.chars = members.map((m) => {
       const bat = this.rigs && this.rigs[m.id] && this.rigs[m.id].plan === "bat";
-      const size = sizeOf(m) * (bat ? 0.62 : 1), home = bat && roost && !(this.photos && this.photos.has(m.id)) ? { x: roost.x + m.index * size * 0.55, h: Math.max(size * 0.5, ground(m.d) - roost.y) } : null;
+      const size = sizeOf(m) * (bat ? 0.62 : 1), home = bat && roost && !(this.photos && this.photos.has(m.id) && !(this.lifeRigs && this.lifeRigs[m.id])) ? { x: roost.x + m.index * size * 0.55, h: Math.max(size * 0.5, ground(m.d) - roost.y) } : null;
       const spec = { id: m.id, kind: m.kind, move: m.leaderMove || m.move, size, d: m.d, low: m.low * W, high: m.high * W, slot: m.index, spacing: m.spacing * W,
         x: home ? home.x : clamp((m.home + m.spacing * m.index) * W, 0, W), facing: m.index % 2 ? -1 : 1, roost: home };
       const c = old.get(m.id);
       // (A photograph's rig is only a stand-in, so it is known by being a photograph: kept while this world still
       // shows that animal as one. One whose picture failed is off the list, and is built again as its drawn puppet.)
-      if (c && (c.photo ? !!(this.photos && this.photos.has(m.id)) : c.rig === ((this.rigs && this.rigs[m.id]) || c.rig))) { const rel = c.x / (oldW || W); Object.assign(c, { d: m.d, low: spec.low, high: spec.high, spacing: spec.spacing, roost: home }); c.x = home && !c.airborne && !c.plan ? home.x : rel * W; if (c.plan) c.plan.x = c.plan.back && home ? home.x : (c.plan.x / (oldW || W)) * W; c.resize(size); return c; }
+      const life = (this.lifeRigs && this.lifeRigs[m.id]) || null;
+      if (c && (c.photo ? !life && !!(this.photos && this.photos.has(m.id)) : c.rig === (life || (this.rigs && this.rigs[m.id]) || c.rig))) { const rel = c.x / (oldW || W); Object.assign(c, { d: m.d, low: spec.low, high: spec.high, spacing: spec.spacing, roost: home }); c.x = home && !c.airborne && !c.plan ? home.x : rel * W; if (c.plan) c.plan.x = c.plan.back && home ? home.x : (c.plan.x / (oldW || W)) * W; c.resize(size); return c; }
       return new Character(this, spec);
     });
     for (const [i, m] of members.entries()) this.chars[i].leader = m.index ? this.chars.find((c) => c.id === m.leaderId) || null : null;

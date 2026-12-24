@@ -1,0 +1,34 @@
+<!doctype html><meta charset="utf-8"><title>Lifelike puppet preview</title>
+<body style="margin:0;background:#7fa98a">
+<canvas id="c"></canvas>
+<script type="module">
+// Draws film strips of animals moving: one row per animal and art set. ?ids=a,b&set=life|drawn|both&n=8&dt=0.12
+import { World } from "../js/critters.js";
+import { RIGS } from "../js/data/rigs.js";
+import { PHOTO_RIGS } from "../js/data/photorigs.js";
+import { ANIMALS } from "../js/data/animals.js";
+const q = new URLSearchParams(location.search), ids = (q.get("ids") || Object.keys(PHOTO_RIGS).join(",")).split(",").filter(Boolean);
+const sets = q.get("set") === "both" ? ["life", "drawn"] : [q.get("set") || "life"], n = +(q.get("n") || 8), dt = +(q.get("dt") || 0.12);
+const CW = 230, CH = 210, rows = ids.length * sets.length, c = document.getElementById("c");
+c.width = CW * n; c.height = CH * rows; const ctx = c.getContext("2d");
+const moveOf = (id) => { const a = (ANIMALS || []).find((x) => x.id === id); return (a && a.move) || { frog: "hop", bat: "fly", bird: "hop", snake: "slither" }[RIGS[id].plan] || "walk"; };
+const worlds = [];
+ids.forEach((id) => sets.forEach((set) => {
+  const w = new World({ seed: 7, base: "../sprites/", rigs: RIGS, photos: set === "life" ? new Set([id]) : null, lifeRigs: set === "life" ? PHOTO_RIGS : null });
+  w.setCast([{ id, kind: id, move: moveOf(id), d: 1, home: 0.3, low: 0.1, high: 0.9, index: 0, spacing: 0, leaderId: id }], { W: 900, ground: () => 0, sizeOf: () => 150 });
+  worlds.push(w);
+}));
+async function run() {
+  await new Promise((r) => setTimeout(r, 1500));   // pictures load
+  worlds.forEach((w, row) => {
+    const ch = w.chars[0]; ch.goTo(800, "rest"); w.step(1.2);
+    for (let i = 0; i < n; i++) {
+      w.step(dt);
+      ctx.save(); ctx.beginPath(); ctx.rect(i * CW, row * CH, CW, CH); ctx.clip();
+      ctx.translate(i * CW + CW / 2 - ch.x, row * CH + CH - 22); w.draw(ctx); ctx.restore();
+    }
+  });
+  document.title = "done";
+}
+run();
+</script>

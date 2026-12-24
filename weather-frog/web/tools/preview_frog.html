@@ -1,0 +1,51 @@
+<!doctype html><meta charset="utf-8"><title>Frog gait preview</title>
+<body style="margin:0;background:#7fa98a">
+<canvas id="c"></canvas>
+<script type="module">
+// Film strips of frogs: one row per animal.
+// ?ids=a,b&set=drawn|life&n=8&dt=0.12&act=go|rest|eat|special|sleep|poke&size=150&cw=230&ch=210&pre=1.2&joints=1&track=1&to=1.2 (walk only that many body sizes, to see the stop; negative turns round)
+import { World } from "../js/critters.js";
+import { RIGS } from "../js/data/rigs.js";
+import { PHOTO_RIGS } from "../js/data/photorigs.js";
+import { ANIMALS } from "../js/data/animals.js";
+const q = new URLSearchParams(location.search), frogs = Object.keys(RIGS).filter((k) => RIGS[k].plan === "frog");
+const ids = (q.get("ids") || frogs.join(",")).split(",").filter(Boolean), set = q.get("set") || "drawn";
+const n = +(q.get("n") || 8), dt = +(q.get("dt") || 0.12), act = q.get("act") || "go", size = +(q.get("size") || 150), pre = +(q.get("pre") || 1.2);
+const CW = +(q.get("cw") || 230), CH = +(q.get("ch") || 210), joints = q.get("joints") === "1", track = q.get("track") !== "0", c = document.getElementById("c");
+c.width = CW * n; c.height = CH * ids.length * (set === "both" ? 2 : 1); const ctx = c.getContext("2d");
+const moveOf = (id) => { const a = (ANIMALS || []).find((x) => x.id === id); return (a && a.move) || "hop"; };
+const rowsOf = ids.flatMap((id) => (set === "both" ? ["life", "drawn"] : [set]).map((st) => [id, st]));
+const worlds = rowsOf.map(([id, st]) => {
+  const life = st === "life" && PHOTO_RIGS[id];
+  const w = new World({ seed: +(q.get("seed") || 7), base: "../sprites/", rigs: RIGS, photos: life ? new Set([id]) : null, lifeRigs: life ? PHOTO_RIGS : null });
+  w.setCast([{ id, kind: id, move: moveOf(id), d: 1, home: 0.3, low: 0.02, high: 0.98, index: 0, spacing: 0, leaderId: id }], { W: 3000, ground: () => 0, sizeOf: () => size });
+  return w;
+});
+function dots(ch) {
+  const b = ch.body, k = ch.k, X = (x) => ch.x + x * k * ch.facing, Y = (y) => -ch.y + y * k, dot = (x, y, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X(x), Y(y), 2.2, 0, 7); ctx.fill(); };
+  if (!b.legs) return;
+  b.legs.forEach((l, j) => { ctx.strokeStyle = j ? "#024" : "#d00"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(l.hx), Y(l.hy)); ctx.lineTo(X(l.kx), Y(l.ky)); ctx.lineTo(X(l.ax), Y(l.ay)); ctx.stroke(); dot(l.hx, l.hy, "#fff"); dot(l.kx, l.ky, "#ff0"); dot(l.ax, l.ay, "#0ff"); });
+  b.arms.forEach((a, j) => { ctx.strokeStyle = j ? "#024" : "#d00"; ctx.beginPath(); ctx.moveTo(X(a.sx), Y(a.sy)); ctx.lineTo(X(a.ex), Y(a.ey)); ctx.lineTo(X(a.hx), Y(a.hy)); ctx.stroke(); dot(a.sx, a.sy, "#fff"); dot(a.hx, a.hy, "#f0f"); });
+}
+async function run() {
+  await new Promise((r) => setTimeout(r, 3000));   // pictures load
+  worlds.forEach((w, row) => {
+    const ch = w.chars[0];
+    if (!(ch.g > 0)) { ch.g = ch.size * 9; console.log("NOTE: Character.g was not set (resize lost its gravity line); the preview set it"); }
+    ch.wait = 1e9; ch.fidT = act === "rest" ? 0.2 : 1e9;
+    if (act === "go") { ch.goTo(q.get("to") ? ch.x + +q.get("to") * size : 2800, "rest"); w.step(pre); }
+    else { w.step(0.5); if (act === "poke") ch.poke(); else if (act !== "rest") ch.act(act); w.step(pre); }
+    const x0 = ch.x;
+    for (let i = 0; i < n; i++) {
+      w.step(dt);
+      ctx.save(); ctx.beginPath(); ctx.rect(i * CW, row * CH, CW, CH); ctx.clip();
+      ctx.translate(i * CW + (track ? CW / 2 - ch.x : CW * 0.3 - x0 - (ch.x - x0) * 0), row * CH + CH - 22);
+      ctx.fillStyle = "rgba(0,0,0,0.12)"; ctx.fillRect(ch.x - 2000, 0, 4000, 1);
+      for (let g = Math.floor((ch.x - CW) / 40) * 40; g < ch.x + CW; g += 40) ctx.fillRect(g, 0, 1, 6);   // ground ticks: a planted foot must not slide past them
+      w.draw(ctx); if (joints) dots(ch); ctx.restore();
+    }
+  });
+  document.title = "done";
+}
+run();
+</script>

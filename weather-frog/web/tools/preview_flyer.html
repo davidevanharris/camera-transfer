@@ -1,0 +1,53 @@
+<!doctype html><meta charset="utf-8"><title>Flyer puppet preview</title>
+<body style="margin:0;background:#7fa98a">
+<canvas id="c"></canvas>
+<script type="module">
+// Film strips of birds and bats: one row per "id:act". ?rows=alala:fly,sihek:walk&n=8&dt=0.12&size=130&cw=230&ch=330&pre=..&mood=hot
+// acts: fly, takeoff, land, walk (ground gait, birds; forces the walker steering), rest, eat, special, sleep, stretch, wake
+import { World } from "../js/critters.js";
+import { RIGS } from "../js/data/rigs.js";
+import { PHOTO_RIGS } from "../js/data/photorigs.js";
+const q = new URLSearchParams(location.search);
+const rowsQ = (q.get("rows") || "alala:fly,sihek:fly,bat-flyingfox:fly,bat-white:fly").split(",").filter(Boolean).map((s) => s.split(":"));
+const n = +(q.get("n") || 8), dt = +(q.get("dt") || 0.12), size = +(q.get("size") || 130), preQ = q.get("pre"), mood = q.get("mood");
+const CW = +(q.get("cw") || 230), CH = +(q.get("ch") || 330), c = document.getElementById("c");
+c.width = CW * n; c.height = CH * rowsQ.length; const ctx = c.getContext("2d");
+const rows = rowsQ.map(([id, act, set]) => {
+  const life = (set || q.get("set")) === "life" && PHOTO_RIGS[id];   // a third field, id:act:life, shows the lifelike parts
+  const w = new World({ seed: 7, base: "../sprites/", rigs: RIGS, photos: life ? new Set([id]) : null, lifeRigs: life ? PHOTO_RIGS : null });
+  w.setCast([{ id, kind: id, move: "fly", d: 1, home: 0.3, low: 0.02, high: 0.98, index: 0, spacing: 0, leaderId: id }], { W: 2400, ground: () => 0, sizeOf: () => size / (RIGS[id].plan === "bat" ? 0.62 : 1) });
+  if (mood) w.setMood(mood);
+  return { w, id, act: act || "fly" };
+});
+async function run() {
+  for (let i = 0; i < 40 && !rows.every((r) => r.w.chars[0].partsPic.ok); i++) await new Promise((r) => setTimeout(r, 200));   // pictures load
+  if (!rows.every((r) => r.w.chars[0].partsPic.ok)) { location.reload(); return; }
+  rows.forEach(({ w, act }, row) => {
+    const ch = w.chars[0]; let pre = 0; ch.wait = 1e9; ch.fidT = 1e9;
+    w.step(0.5);
+    if (act === "fly") { ch.goTo(ch.x + 1500, "rest"); pre = 1.2; }
+    else if (act === "takeoff") { ch.goTo(ch.x + 1500, "rest"); pre = 0; }
+    else if (act === "land") { ch.goTo(ch.x + size * 5, "rest"); for (let i = 0; i < 2000 && Math.abs(ch.plan ? ch.plan.x - ch.x : 0) > size * (+q.get("near") || 1.5); i++) w.step(1 / 60); }
+    else if (act === "walk" || act === "hop") { ch.flyer = false; ch.pace = size * (act === "hop" ? 1.1 : 0.5); ch.goTo(ch.x + 1500, "rest"); pre = 1.0; }
+    else if (act === "start") { ch.flyer = false; ch.pace = size * 0.5; ch.goTo(ch.x + size * 1.2, "rest"); pre = 0; }
+    else if (act === "foot") { ch.goTo(ch.x + size * (+q.get("trip") || 1.2), "rest"); pre = 0; }   // the real flow: a short trip on foot
+    else if (act === "footfly") { ch.goTo(ch.x + size * 1.0, "rest"); for (let i = 0; i < 900 && ch.plan; i++) w.step(1 / 60); ch.goTo(ch.x + size * 6, "rest"); pre = 0; }   // arrive on foot, then take off
+    else if (act === "rest") { ch.fidT = 0.3; pre = 0; }
+    else if (act === "stretch") { ch.wingStretch = 0.9; ch.fidT = 1e9; }
+    else if (act === "peck") { ch.peck = 0.9; }
+    else if (act === "sleep") { ch.act("sleep"); pre = 1.5; }
+    else { ch.act(act); pre = 0.2; }
+    w.step(preQ != null ? +preQ : pre);
+    for (let i = 0; i < n; i++) {
+      w.step(dt);
+      ctx.save(); ctx.beginPath(); ctx.rect(i * CW, row * CH, CW, CH); ctx.clip();
+      ctx.translate(i * CW + CW / 2 - ch.x, row * CH + CH - 24);
+      ctx.fillStyle = "rgba(0,0,0,0.12)"; ctx.fillRect(ch.x - CW, 0, CW * 2, 2);
+      ctx.fillStyle = "rgba(255,255,255,0.35)"; for (let gx = Math.floor((ch.x - CW) / 50) * 50; gx < ch.x + CW; gx += 50) ctx.fillRect(gx, 2, 2, 8);   // ground ticks: feet must not slide past them
+      w.draw(ctx); ctx.restore();
+    }
+  });
+  document.title = "done";
+}
+run();
+</script>
