@@ -27,6 +27,10 @@ struct CullQuickReviewView: View {
     @State private var neighboursReady = 0
     @State private var showList = false
     @State private var loadedBurst: CullContentID?
+    /// The frame the burst opened on, and whether you have moved off it since (scrolled, tapped, swiped,
+    /// decided): until you have, the review moves to the best pick once analysis finds it.
+    @State private var openedOn: CullContentID?
+    @State private var movedInBurst = false
     /// Went past the last burst: the end screen stays until you choose a burst (regrouping does not move you).
     @State private var reachedEnd = false
     @FocusState private var keyFocus: Bool
@@ -36,6 +40,8 @@ struct CullQuickReviewView: View {
     @State private var focusNote: String?
     @AppStorage(SettingsKey.cullShowWhy) private var showWhy = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The filmstrip moving under a finger: its tick, and the full photo waits until it slows.
+    @State private var scrubber = BurstScrubber()
     @State private var editing: CullEditRequest?
     @State private var nearby: NearbyPhotosTarget?
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -95,6 +101,10 @@ struct CullQuickReviewView: View {
             }
         }
         .task(id: shownID) { await loadImage() }
+        .onChange(of: current) { _, id in
+            if id != openedOn { movedInBurst = true }
+        }
+        .onChange(of: burst?.bestID) { _, _ in moveToPickIfUntouched() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
             // The frames beside the one on screen go; the photo on screen stays.
             model.images.releaseNeighbours()
@@ -290,48 +300,49 @@ struct CullQuickReviewView: View {
         .frame(maxHeight: .infinity)
     }
 
+    /// The burst's frames in a strip that works like the scrubber in Photos (`PhotoStrip`): drag it and the
+    /// frame under the centre shows at once (its small copy; the full photo once the strip slows).
     private func filmstrip(burst: CullBurstState, size: CGFloat) -> some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 4) {
-                    ForEach(burst.frameIDs, id: \.self) { id in
-                        let decision = model.decision(id)
-                        CullThumbnail(model: model, id: id, size: size)
-                            .overlay(alignment: .topTrailing) {
-                                let mark = CullFrameMark.of(suggestion: burst.ranks[id]?.suggestion, decision: decision)
-                                if let symbol = mark.symbol {
-                                    Image(systemName: symbol).font(.caption2.weight(.bold))
-                                        .foregroundStyle(CullStyle.tint(mark))
-                                        .padding(2)
-                                        .background(.black.opacity(0.5), in: Circle())
-                                        .padding(1)
-                                }
-                            }
-                            .overlay(Rectangle().strokeBorder(id == shownID ? Color.accentColor : CullStyle.color(decision),
-                                                              lineWidth: id == shownID ? 3 : 2))
-                            .opacity(decision == .reject ? 0.5 : 1)
-                            .id(id)
-                            .onTapGesture { current = id }
-                            .cullQuickLook(model: model, id: id) {
-                                CullFavoriteMenuButton(model: model, id: id)
-                                Button("Keep") { mark(.keep, id: id) }
-                                Button("Reject") { mark(.reject, id: id) }
-                                Button("Clear Mark") { mark(.undecided, id: id) }
-                            }
-                            // One element per frame: the badges and thumbnail inside are decorative.
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(CullDecision.frameLabel(decision: decision, favorite: model.isFavorite(id), suggestion: nil,
-                                                                                eye: nil, name: model.item(id)?.name, format: nil))
-                            .accessibilityAddTraits(id == shownID ? [.isButton, .isSelected] : .isButton)
+        let frames = burst.frameIDs
+        return PhotoStrip(ids: frames, current: shownID, metrics: PhotoStripMetrics(height: size), animated: !reduceMotion,
+                          onScrollSelect: { id in
+                              guard id != shownID else { return }
+                              current = id
+                              scrubber.ticked()
+                          },
+                          onScrollingChanged: { scrubber.stripScrolling($0) },
+                          accessibilityLabel: "Frames",
+                          accessibilityValue: { id in
+                              let label = CullDecision.frameLabel(decision: model.decision(id), favorite: model.isFavorite(id), suggestion: nil,
+                                                                  eye: nil, name: model.item(id)?.name, format: nil)
+                              guard let index = frames.firstIndex(of: id) else { return label }
+                              return "Frame \(index + 1) of \(frames.count), \(label)"
+                          },
+                          onSelect: { id in current = id }) { id, cell in
+            let decision = model.decision(id)
+            CullThumbnail(model: model, id: id, size: size, width: cell.width)
+                .overlay(alignment: cell.isNarrow ? .top : .topTrailing) {
+                    let mark = CullFrameMark.of(suggestion: burst.ranks[id]?.suggestion, decision: decision)
+                    if let symbol = mark.symbol {
+                        Image(systemName: symbol).font(.system(size: cell.isNarrow ? 9 : 11, weight: .bold))
+                            .foregroundStyle(CullStyle.tint(mark))
+                            .padding(2)
+                            .background(.black.opacity(0.5), in: Circle())
+                            .padding(1)
                     }
                 }
-                .padding(.horizontal, 8)
-            }
-            .frame(height: size + 8)
-            .onChange(of: shownID) { _, id in
-                if let id { withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(id, anchor: .center) } }
-            }
+                .overlay(Rectangle().strokeBorder(CullStyle.color(decision), lineWidth: 2))
+                .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+                .opacity(decision == .reject ? 0.5 : 1)
+                .onTapGesture { current = id }
+                .cullQuickLook(model: model, id: id) {
+                    CullFavoriteMenuButton(model: model, id: id)
+                    Button("Keep") { mark(.keep, id: id) }
+                    Button("Reject") { mark(.reject, id: id) }
+                    Button("Clear Mark") { mark(.undecided, id: id) }
+                }
         }
+        .padding(.vertical, 4)
         .background(CullWorkspace.panel)
         .overlay(alignment: .top) { CullWorkspace.hairline.frame(height: 0.5) }
     }
@@ -554,8 +565,24 @@ struct CullQuickReviewView: View {
         let sameBurstRegrouped = loadedBurst.map { burst.frameIDs.contains($0) } ?? false
         loadedBurst = burst.id
         if sameBurstRegrouped, let current, burst.frameIDs.contains(current) { return }
-        current = burst.frameIDs.first { model.decision($0) == .undecided } ?? burst.bestID
+        // Opens on the best pick (your first kept frame when you have kept any), as Burst Review does.
+        let start = CullViewerRules.openingFrame(frames: burst.frameIDs, best: burst.bestID,
+                                                 firstKept: burst.frameIDs.first { model.decision($0) == .keep })
+        // Set before `current`, so moving to the opening frame does not count as you moving.
+        openedOn = start
+        movedInBurst = false
+        current = start
         model.zoom = CullZoomState(revision: model.zoom.revision + 1)
+    }
+
+    /// Analysis found the best pick after the burst opened: show it, unless you have moved in this burst.
+    private func moveToPickIfUntouched() {
+        guard let burst, loadedBurst == burst.id,
+              let target = CullViewerRules.frameWhenPickKnown(openedOn: openedOn, current: current, userMoved: movedInBurst,
+                                                              frames: burst.frameIDs, best: burst.bestID,
+                                                              firstKept: burst.frameIDs.first { model.decision($0) == .keep }) else { return }
+        openedOn = target
+        current = target
     }
 
     /// Keep / Reject buttons: the photo plays the swipe's fly-off, which then decides (as a swipe does).
@@ -718,6 +745,13 @@ struct CullQuickReviewView: View {
             return
         }
         imageFailure = nil
+        // Scrubbing the filmstrip: the small copy shows at once; the full photo (and its neighbours) only
+        // once the strip rests on a frame.
+        if model.images.cachedDisplay(id) == nil, let delay = scrubber.fullImageDelay(playing: false), delay > 0 {
+            loadedImage = nil
+            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            if Task.isCancelled { return }
+        }
         async let neighbours: Void = loadNeighbours(of: id, source: source)
         if let cached = model.images.cachedDisplay(id) {
             loadedImage = (id, cached)

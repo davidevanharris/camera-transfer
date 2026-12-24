@@ -18,6 +18,9 @@ struct CullSourceReviewView: View {
     @State private var showFinish = false
     /// Bumped after each decision so the view re-reads the source (it may not be observable).
     @State private var revision = 0
+    /// The filmstrip moving under a finger: its tick, and the full photo waits until it slows.
+    @State private var scrubber = BurstScrubber()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -152,35 +155,36 @@ struct CullSourceReviewView: View {
             .padding(.vertical, 6)
     }
 
+    /// The group's photos in a strip that works like the scrubber in Photos (`PhotoStrip`).
     private func filmstrip(group: String) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(Array(items.enumerated()), id: \.element) { position, id in
-                    Button {
-                        current = id
-                    } label: {
-                        ZStack {
-                            Color(white: 0.15)
-                            if let thumb = thumbnails[id] {
-                                Image(uiImage: thumb).resizable().scaledToFill()
-                            }
-                        }
-                        .frame(width: 56, height: 56)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                        .opacity(source.reviewDecision(for: id) == .reject ? 0.42 : 1)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 6)
-                                .strokeBorder(id == currentID ? Color.white : .clear, lineWidth: 2.5)
-                        }
+        let _ = revision
+        let ids = items
+        return PhotoStrip(ids: ids, current: currentID, metrics: PhotoStripMetrics(height: 56), animated: !reduceMotion,
+                          onScrollSelect: { id in
+                              guard id != currentID else { return }
+                              current = id
+                              scrubber.ticked()
+                          },
+                          onScrollingChanged: { scrubber.stripScrolling($0) },
+                          accessibilityLabel: "Photos in this group",
+                          accessibilityValue: { id in photoLabel(id, group: group, position: ids.firstIndex(of: id)) },
+                          onSelect: { id in current = id }) { id, cell in
+            Button {
+                current = id
+            } label: {
+                ZStack {
+                    Color(white: 0.15)
+                    if let thumb = thumbnails[id] {
+                        Image(uiImage: thumb).resizable().scaledToFill()
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(photoLabel(id, group: group, position: position))
                 }
+                .frame(width: cell.width, height: 56)
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .opacity(source.reviewDecision(for: id) == .reject ? 0.42 : 1)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
+            .buttonStyle(.plain)
         }
-        .id(revision)
+        .padding(.vertical, 6)
     }
 
     private func decisions(_ id: String) -> some View {
@@ -368,6 +372,11 @@ struct CullSourceReviewView: View {
         let keep = CullViewerRules.retained(around: id, in: items)
         images = images.filter { keep.contains($0.key) }
         guard images[id] == nil, let asset = asset(id) else { return }
+        // Scrubbing the strip: the thumbnail shows at once; the full photo only once the strip rests.
+        if let delay = scrubber.fullImageDelay(playing: false), delay > 0 {
+            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            if Task.isCancelled { return }
+        }
         let result = await PhotosImageRequest.request(asset, targetSize: CGSize(width: 3000, height: 3000),
                                                       deliveryMode: .highQuality, network: false)
         // Moved on meanwhile: this photo is no longer shown, so it is not kept.

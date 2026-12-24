@@ -1,49 +1,9 @@
 import XCTest
 @testable import CameraTransfer
 
-/// Scrubbing a burst like a Live Photo: filmstrip position, drag distance, playback rate, preview budget
+/// Scrubbing a burst like a Live Photo: drag distance, playback rate, preview budget
 /// and when the sharp image is loaded.
 final class BurstScrubTests: XCTestCase {
-    // MARK: Filmstrip
-
-    func testFingerPicksTheCellUnderIt() {
-        // 10 cells of 62 pt starting at 20 pt.
-        XCTAssertEqual(BurstScrub.frameIndex(atX: 21, rowOrigin: 20, cellWidth: 62, count: 10), 0)
-        XCTAssertEqual(BurstScrub.frameIndex(atX: 20 + 62 * 3 + 1, rowOrigin: 20, cellWidth: 62, count: 10), 3)
-        XCTAssertEqual(BurstScrub.frameIndex(atX: 20 + 62 * 10 - 1, rowOrigin: 20, cellWidth: 62, count: 10), 9)
-    }
-
-    func testFingerOffTheEndsStaysOnTheFirstOrLastFrame() {
-        XCTAssertEqual(BurstScrub.frameIndex(atX: -40, rowOrigin: 20, cellWidth: 62, count: 10), 0)
-        XCTAssertEqual(BurstScrub.frameIndex(atX: 5000, rowOrigin: 20, cellWidth: 62, count: 10), 9)
-        XCTAssertNil(BurstScrub.frameIndex(atX: 50, rowOrigin: 0, cellWidth: 62, count: 0))
-        XCTAssertEqual(BurstScrub.frameIndex(atX: 50, rowOrigin: 0, cellWidth: 0, count: 4), 0, "no width: first frame, no crash")
-    }
-
-    func testScrolledStripMapsThroughItsOffset() {
-        // Scrolled 600 pt: the content starts 600 pt left of the strip (plus 12 pt padding).
-        let origin = -600.0 + 12
-        XCTAssertEqual(BurstScrub.frameIndex(atX: 10, rowOrigin: origin, cellWidth: 62, count: 40), 9)
-    }
-
-    func testCentredRowOrigin() {
-        XCTAssertEqual(BurstScrub.centredRowOrigin(width: 400, cellWidth: 62, count: 4), 76)
-    }
-
-    func testEdgeZonesScrollAndGoFasterDeeperIn() {
-        let zone = BurstScrub.edgeZone(cellWidth: 62)
-        XCTAssertEqual(zone, 46.5)
-        XCTAssertEqual(BurstScrub.edgeDirection(x: 10, width: 390, zone: zone), -1)
-        XCTAssertEqual(BurstScrub.edgeDirection(x: 380, width: 390, zone: zone), 1)
-        XCTAssertEqual(BurstScrub.edgeDirection(x: 200, width: 390, zone: zone), 0)
-        XCTAssertEqual(BurstScrub.edgeDirection(x: 10, width: 60, zone: zone), 0, "too narrow for edge zones")
-        let shallow = BurstScrub.edgeStepInterval(x: 380 - 30, width: 390, zone: zone)
-        let deep = BurstScrub.edgeStepInterval(x: 389, width: 390, zone: zone)
-        XCTAssertLessThan(deep, shallow)
-        XCTAssertEqual(BurstScrub.edgeStepInterval(x: 500, width: 390, zone: zone), BurstScrub.fastEdgeStep, accuracy: 0.0001)
-        XCTAssertEqual(BurstScrub.edgeStepInterval(x: -30, width: 390, zone: zone), BurstScrub.fastEdgeStep, accuracy: 0.0001)
-    }
-
     // MARK: Drag on the photo
 
     func testShortDragIsOneFrameAndDirectionFollowsPaging() {

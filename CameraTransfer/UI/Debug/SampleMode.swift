@@ -620,7 +620,13 @@ enum SampleData {
 
     /// A fake card of bursts (DCIM/100BURST): six bursts of five frames a second apart, a few minutes
     /// between bursts, plus three single photos. Generated images only.
+    /// `-SampleLongBurst 150`: the first sample burst has that many frames (each numbered), to try the filmstrip
+    /// on a long burst.
+    static var longBurst: Int { max(0, min(400, UserDefaults.standard.integer(forKey: "SampleLongBurst"))) }
+
     static func writeSampleBursts(name: String = "BURST_CARD", firstNumber: Int = 4000) throws -> URL {
+        let long = longBurst
+        let name = long > 0 && name == "BURST_CARD" ? "BURST_CARD_LONG\(long)" : name
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         let card = caches.appendingPathComponent(name, isDirectory: true)
         let folder = card.appendingPathComponent("DCIM/100BURST", isDirectory: true)
@@ -628,13 +634,16 @@ enum SampleData {
         let base = Date(timeIntervalSince1970: 1_780_000_000)
         var number = firstNumber
         for burst in 0..<6 {
-            for frame in 0..<5 {
+            for frame in 0..<(burst == 0 && long > 0 ? long : 5) {
                 let url = folder.appendingPathComponent(String(format: "IMG_%04d.JPG", number))
                 number += 1
                 if FileManager.default.fileExists(atPath: url.path) { continue }
                 let date = base.addingTimeInterval(TimeInterval(burst * 300 + frame))
                 // Same scene within a burst (index by burst), slightly different frames.
-                try SampleImages.jpegData(index: burst * 7, size: CGSize(width: 1200, height: 800), date: date).write(to: url)
+                // A long burst shoots at 10 frames a second, each frame numbered.
+                let shot = burst == 0 && long > 0 ? base.addingTimeInterval(Double(frame) * 0.1) : date
+                try SampleImages.jpegData(index: burst * 7, size: CGSize(width: 1200, height: 800), date: shot,
+                                          label: burst == 0 && long > 0 ? "\(frame + 1)" : nil).write(to: url)
             }
         }
         for single in 0..<3 {
@@ -666,7 +675,7 @@ enum SampleData {
 
 /// Generated "landscape" images: a sky gradient, a sun and layered hills. No real photos.
 enum SampleImages {
-    static func image(index: Int, size: CGSize) -> UIImage {
+    static func image(index: Int, size: CGSize, label: String? = nil) -> UIImage {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         return UIGraphicsImageRenderer(size: size, format: format).image { context in
@@ -700,12 +709,20 @@ enum SampleImages {
                 cg.closePath()
                 cg.fillPath()
             }
+            if let label {
+                // A big frame number, so the frames of a long sample burst can be told apart.
+                let attributes: [NSAttributedString.Key: Any] = [
+                    .font: UIFont.systemFont(ofSize: size.height * 0.3, weight: .heavy),
+                    .foregroundColor: UIColor(white: 1, alpha: 0.9)
+                ]
+                (label as NSString).draw(at: CGPoint(x: size.width * 0.06, y: size.height * 0.04), withAttributes: attributes)
+            }
         }
     }
 
     /// JPEG data with an EXIF capture date and a placeholder camera model.
-    static func jpegData(index: Int, size: CGSize, date: Date) -> Data {
-        let image = image(index: index, size: size)
+    static func jpegData(index: Int, size: CGSize, date: Date, label: String? = nil) -> Data {
+        let image = image(index: index, size: size, label: label)
         let data = NSMutableData()
         guard let cgImage = image.cgImage,
               let destination = CGImageDestinationCreateWithData(data as CFMutableData, UTType.jpeg.identifier as CFString, 1, nil) else {

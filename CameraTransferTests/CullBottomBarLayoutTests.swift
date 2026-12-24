@@ -106,14 +106,4 @@ final class CullBottomBarLayoutTests: XCTestCase {
         XCTAssertEqual(CullFilmstripRule.thumbSize(width: 672, height: 1300), 72, "13-inch iPad beside the list")
         XCTAssertEqual(CullFilmstripRule.thumbSize(width: 1032, height: 1300), 88, "13-inch iPad, list hidden")
     }
-
-    func testAShortStripIsAPlainCentredRow() {
-        // Five 88 pt frames under a 13-inch iPad photo fit: no scroll view (which pushed them off to the right).
-        XCTAssertTrue(CullFilmstripRule.fitsWithoutScrolling(count: 5, cellWidth: 94, padding: 12, available: 672))
-        XCTAssertFalse(CullFilmstripRule.fitsWithoutScrolling(count: 40, cellWidth: 62, padding: 12, available: 402))
-        XCTAssertTrue(CullFilmstripRule.fitsWithoutScrolling(count: 0, cellWidth: 62, padding: 12, available: 10))
-        // Exactly full still fits; one point more does not.
-        XCTAssertTrue(CullFilmstripRule.fitsWithoutScrolling(count: 2, cellWidth: 40, spacing: 4, padding: 12, available: 108))
-        XCTAssertFalse(CullFilmstripRule.fitsWithoutScrolling(count: 2, cellWidth: 40, spacing: 4, padding: 12, available: 107))
-    }
 }

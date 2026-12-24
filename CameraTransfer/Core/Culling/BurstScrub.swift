@@ -1,52 +1,9 @@
 import Foundation
 
-/// Moving through a burst like scrubbing a Live Photo: the rules behind the filmstrip scrubber, the drag
-/// on the big photo, press-and-hold playback and the switch from the quick preview to the sharp image.
+/// Moving through a burst like scrubbing a Live Photo: the rules behind the drag on the big photo,
+/// press-and-hold playback and the switch from the quick preview to the sharp image.
 /// Pure, so they are tested without a screen.
 enum BurstScrub {
-    // MARK: Filmstrip
-
-    /// The frame under a finger at `x` (points, in the strip's own space) on a row of cells `cellWidth`
-    /// wide whose first cell starts at `rowOrigin`. Left of the first cell is the first frame, right of the
-    /// last is the last, so the finger never "falls off" the strip. Nil for an empty strip.
-    static func frameIndex(atX x: Double, rowOrigin: Double, cellWidth: Double, count: Int) -> Int? {
-        guard count > 0 else { return nil }
-        guard cellWidth > 0, x.isFinite, rowOrigin.isFinite else { return 0 }
-        let raw = ((x - rowOrigin) / cellWidth).rounded(.down)
-        return Int(min(Double(count - 1), max(0, raw)))
-    }
-
-    /// Where a strip whose cells all fit is drawn: centred in `width`, so its first cell starts here.
-    static func centredRowOrigin(width: Double, cellWidth: Double, count: Int) -> Double {
-        (width - cellWidth * Double(max(0, count))) / 2
-    }
-
-    /// Width (points) of the zone at each end of a strip that scrolls: a finger held in it moves on
-    /// through the frames beyond the edge.
-    static func edgeZone(cellWidth: Double) -> Double {
-        max(24, cellWidth * 0.75)
-    }
-
-    /// -1 (towards earlier frames), +1 (later frames) or 0 for a finger at `x` in a strip `width` wide.
-    static func edgeDirection(x: Double, width: Double, zone: Double) -> Int {
-        guard width > zone * 2, zone > 0 else { return 0 }
-        if x < zone { return -1 }
-        if x > width - zone { return 1 }
-        return 0
-    }
-
-    /// Seconds between frames while a finger is held in an edge zone: the deeper into the zone, the faster
-    /// (from about 8 to 25 frames a second). A finger past the edge counts as all the way in.
-    static func edgeStepInterval(x: Double, width: Double, zone: Double) -> Double {
-        guard zone > 0 else { return slowEdgeStep }
-        let depth = x < zone ? (zone - x) / zone : (x - (width - zone)) / zone
-        let clamped = min(1, max(0, depth))
-        return slowEdgeStep - (slowEdgeStep - fastEdgeStep) * clamped
-    }
-
-    static let slowEdgeStep = 0.12
-    static let fastEdgeStep = 0.04
-
     // MARK: Drag on the photo
 
     /// The first frame comes after this much drag (points): a short drag is the next frame.
