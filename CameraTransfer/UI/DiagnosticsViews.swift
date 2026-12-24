@@ -327,6 +327,7 @@ struct DiagnosticsScreen: View {
                 } label: {
                     SettingsLabel(title: "Import Log", symbol: "square.and.arrow.down", tint: .gray)
                 }
+                CullLogSettingsLink()
             } header: {
                 Text("Logs")
             } footer: {

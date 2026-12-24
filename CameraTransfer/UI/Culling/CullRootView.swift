@@ -23,6 +23,8 @@ struct CullRootView: View {
     var app: AppModel? = nil
     /// "Best of Today" quick action.
     @State private var showBestOfToday = false
+    /// The Cull tab's own session (not a sample or another flow's): its log is the one in Settings.
+    private var ownsSession = false
 
     init(importer: ImporterModel? = nil, openSettings: (() -> Void)? = nil, session: CullSessionModel? = nil,
          app: AppModel? = nil) {
@@ -31,6 +33,7 @@ struct CullRootView: View {
         self.app = app
         let created = session ?? CullSessionModel()
         // The Cull tab's own session remembers what it had open (a sample or another flow's session does not).
+        ownsSession = session == nil
         if session == nil {
             created.lastSourceStore = .shared
             if !SampleMode.isActive { created.sessionIndex = .shared }
@@ -65,6 +68,7 @@ struct CullRootView: View {
             }
         }
         .onAppear {
+            if ownsSession { CullLogCenter.tabSession = model }
             // The Cull tab opens on what was open last time (a card or folder when it is still there, the
             // photos kept in this app, an Apple Photos scope, and the burst that was open): decisions and
             // analysis are saved, so this is quick. Once per launch; Close returns to the list of sources.
@@ -201,7 +205,6 @@ struct CullSourceChooserView: View {
     @State private var showFolderPicker = false
     @State private var rememberedFolder: URL?
     @State private var showTuning = false
-    @State private var showLog = false
     @State private var photosLevel = CullPhotosAccess.level
     @State private var limitedPicked: [String] = []
     @State private var photosMessage: String?
@@ -252,12 +255,10 @@ struct CullSourceChooserView: View {
                     // The shell's root More menu: Cull's own items, then Settings, History, What's New, Help.
                     RootMoreMenu(app: app) {
                         Button { showTuning = true } label: { Label("Cull Options\u{2026}", systemImage: "slider.horizontal.3") }
-                        Button { showLog = true } label: { Label("Cull Log", systemImage: "doc.text") }
                     }
                 } else {
                     Menu {
                         Button { showTuning = true } label: { Label("Cull Options\u{2026}", systemImage: "slider.horizontal.3") }
-                        Button { showLog = true } label: { Label("Cull Log", systemImage: "doc.text") }
                     } label: {
                         Label("More", systemImage: "ellipsis.circle")
                     }
@@ -282,17 +283,6 @@ struct CullSourceChooserView: View {
         }
         .sheet(isPresented: $showTuning) {
             CullTuningView(model: model)
-        }
-        .sheet(isPresented: $showLog) {
-            NavigationStack {
-                ScrollView {
-                    DebugLogView(lines: model.log, title: "Cull Log", onClear: { model.clearLog() })
-                        .padding()
-                }
-                .navigationTitle("Cull Log")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton { showLog = false } } }
-            }
         }
         .fullScreenCover(isPresented: $showCullImport) {
             CullImportEntryView(initialFolder: cullImportFolder, onClose: { showCullImport = false })

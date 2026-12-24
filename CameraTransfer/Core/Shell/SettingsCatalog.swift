@@ -111,7 +111,7 @@ enum SettingsCatalog {
                       group: .advanced, place: .page(.firmware), keywords: ["update", "version"]),
         SettingsEntry(id: "diagnostics", title: "Logs and Troubleshooting",
                       explanation: "Logs, camera addresses and connection details.",
-                      group: .advanced, place: .page(.diagnostics), keywords: ["log", "debug", "troubleshoot", "support", "diagnostics", "address"])
+                      group: .advanced, place: .page(.diagnostics), keywords: ["log", "debug", "troubleshoot", "support", "diagnostics", "address", "import log", "cull log"])
     ]
 
     /// Entries matching every word of `query` in their title, explanation, group or keywords; best
