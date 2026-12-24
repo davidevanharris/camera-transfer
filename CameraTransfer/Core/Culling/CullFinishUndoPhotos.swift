@@ -1,5 +1,4 @@
 import Foundation
-import Observation
 import Photos
 
 /// Apply in Photos, recording what each step changes (see CullFinishApplyRecord). The changes themselves
@@ -12,9 +11,11 @@ enum CullFinishApplyRecorder {
         let album = CullFinishUndoPhotos.album(titled: title)
         let members = album.map { CullFinishUndoPhotos.members(of: $0, among: identifiers) } ?? []
         let found = CullFinishUndoPhotos.found(identifiers)
-        let change = CullFinishApplyRecord.albumChange(title: title, requested: identifiers, albumExisted: album != nil,
+        var change = CullFinishApplyRecord.albumChange(title: title, requested: identifiers, albumExisted: album != nil,
                                                        members: members, found: found)
         try await CullPhotosActions.addToAlbum(titled: title, identifiers: identifiers)
+        // The album `addToAlbum` used: the one found above, or the one it just made.
+        change?.albumID = (album ?? CullFinishUndoPhotos.album(titled: title))?.localIdentifier
         return change
     }
 
@@ -33,14 +34,16 @@ enum CullFinishApplyRecorder {
 enum CullFinishUndoRunner {
     /// Reverses what the record says Apply changed, as far as Photos still shows it. Nil when the record
     /// has expired or nothing is left to undo.
-    static func undo(_ record: CullFinishApplyRecord, now: Date = Date())
+    /// `keepFavorites`: assets with a heart in the app, whose Favorite always stays on.
+    static func undo(_ record: CullFinishApplyRecord, keepFavorites: Set<String>, now: Date = Date())
         async -> (outcome: CullFinishUndoOutcome, plan: CullFinishUndoPlan)? {
         let current = CullFinishUndoPhotos.state(CullFinishUndoPlan.assetsToCheck(record))
-        guard let plan = CullFinishUndoPlan.make(record: record, now: now, current: current) else { return nil }
+        guard let plan = CullFinishUndoPlan.make(record: record, now: now, current: current,
+                                                 keepFavorites: keepFavorites) else { return nil }
         var outcome = CullFinishUndoOutcome()
         for removal in plan.albumRemovals where !removal.assets.isEmpty {
             do {
-                try await CullPhotosActions.removeFromAlbum(titled: removal.title, identifiers: removal.assets)
+                try await CullFinishUndoPhotos.removeFromAlbum(removal)
                 outcome.removed[removal.title, default: 0] += removal.assets.count
             } catch {
                 outcome.failedAlbums.insert(removal.title)
@@ -69,37 +72,29 @@ enum CullFinishUndoRunner {
     }
 }
 
-/// The last Apply of each open cull session, kept in memory while the app runs (the Finish sheet can be
-/// closed and opened again within the 10 minutes).
-@MainActor
-@Observable
-final class CullFinishUndoStore {
-    static let shared = CullFinishUndoStore()
-
-    private var records: [ObjectIdentifier: CullFinishApplyRecord] = [:]
-
-    func record(for session: AnyObject) -> CullFinishApplyRecord? {
-        records[ObjectIdentifier(session)]
-    }
-
-    /// Adds an Apply's record (joined with an earlier one still in time).
-    func add(_ record: CullFinishApplyRecord, for session: AnyObject) {
-        let key = ObjectIdentifier(session)
-        let combined = CullFinishApplyRecord.combine(records[key], record)
-        records[key] = combined.isEmpty ? nil : combined
-    }
-
-    func set(_ record: CullFinishApplyRecord?, for session: AnyObject) {
-        records[ObjectIdentifier(session)] = record
-    }
-}
-
 /// The Photos reads (and the rating write) Undo needs.
 enum CullFinishUndoPhotos {
     static func album(titled title: String) -> PHAssetCollection? {
         let options = PHFetchOptions()
         options.predicate = NSPredicate(format: "title == %@", title)
         return PHAssetCollection.fetchAssetCollections(with: .album, subtype: .albumRegular, options: options).firstObject
+    }
+
+    /// Takes Apply's photos back out of the album it added them to. Found by its identifier; by title only
+    /// when the identifier was not recorded. An album that is gone has nothing to take out.
+    static func removeFromAlbum(_ removal: CullFinishUndoPlan.AlbumRemoval) async throws {
+        guard !removal.assets.isEmpty else { return }
+        guard let albumID = removal.albumID else {
+            try await CullPhotosActions.removeFromAlbum(titled: removal.title, identifiers: removal.assets)
+            return
+        }
+        guard let album = PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [albumID], options: nil).firstObject else {
+            return
+        }
+        try await PHPhotoLibrary.shared().performChanges {
+            let assets = PHAsset.fetchAssets(withLocalIdentifiers: removal.assets, options: nil)
+            PHAssetCollectionChangeRequest(for: album)?.removeAssets(assets)
+        }
     }
 
     /// Which of these assets are in the album already.

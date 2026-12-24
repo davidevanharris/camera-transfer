@@ -16,6 +16,9 @@ struct CullFinishApplyRecord: Equatable, Sendable {
         var created: Bool
         /// Assets that were not in the album before and that Apply added.
         var added: [String]
+        /// Photos' identifier of the album Apply added to, so Undo takes the photos out of that album and
+        /// not another one with the same title. Nil when it could not be read (Undo then goes by title).
+        var albumID: String? = nil
     }
 
     /// One asset whose Favorite or rating Apply changed.
@@ -99,6 +102,7 @@ struct CullFinishApplyRecord: Equatable, Sendable {
 struct CullFinishUndoPlan: Equatable, Sendable {
     struct AlbumRemoval: Equatable, Sendable {
         var title: String
+        var albumID: String? = nil
         var assets: [String]
     }
 
@@ -109,6 +113,8 @@ struct CullFinishUndoPlan: Equatable, Sendable {
     var starRestores: [String: Int] = [:]
     /// Albums Apply made: they stay (now possibly empty); removing an album is left to the user in Photos.
     var albumsMade: [String] = []
+    /// Favorites Apply set that stay on because the shot has a heart in the app.
+    var favoritesKept = 0
 
     var isEmpty: Bool {
         albumRemovals.allSatisfy { $0.assets.isEmpty } && favoritesOff.isEmpty && starRestores.isEmpty
@@ -117,17 +123,29 @@ struct CullFinishUndoPlan: Equatable, Sendable {
     /// Nil when the record has expired or there is nothing left to undo. `current` is each recorded
     /// asset's state now (missing: Photos no longer has it, so it is left alone). A Favorite turned off
     /// since, or a rating changed since, was the user's own choice and stays.
+    /// `keepFavorites`: assets whose shot carries a heart in the app (the owner's own Favorite); their
+    /// Favorite is never turned off, even when Apply was the one that set it.
     static func make(record: CullFinishApplyRecord, now: Date,
-                     current: [String: (stars: Int, favorite: Bool)]) -> CullFinishUndoPlan? {
+                     current: [String: (stars: Int, favorite: Bool)],
+                     keepFavorites: Set<String> = []) -> CullFinishUndoPlan? {
         guard record.canUndo(now: now) else { return nil }
         var plan = CullFinishUndoPlan()
         for album in record.albums {
-            if !album.added.isEmpty { plan.albumRemovals.append(AlbumRemoval(title: album.title, assets: album.added)) }
-            if album.created { plan.albumsMade.append(album.title) }
+            if !album.added.isEmpty {
+                plan.albumRemovals.append(AlbumRemoval(title: album.title, albumID: album.albumID, assets: album.added))
+            }
+            if album.created && !plan.albumsMade.contains(album.title) { plan.albumsMade.append(album.title) }
         }
+        var favoritesSeen = Set<String>()
         for mark in record.marks {
             guard let state = current[mark.asset] else { continue }
-            if mark.turnedOnFavorite && state.favorite { plan.favoritesOff.append(mark.asset) }
+            if mark.turnedOnFavorite && state.favorite {
+                if keepFavorites.contains(mark.asset) {
+                    plan.favoritesKept += 1
+                } else if favoritesSeen.insert(mark.asset).inserted {
+                    plan.favoritesOff.append(mark.asset)
+                }
+            }
             if let previous = mark.previousStars, let set = mark.newStars, state.stars == set {
                 plan.starRestores[mark.asset] = previous
             }
@@ -178,7 +196,7 @@ enum CullFinishUndoWording {
     /// Under the button: what Undo does and how long it is offered.
     static func explanation(minutesLeft: Int) -> String {
         let time = minutesLeft == 1 ? "1 more minute" : "\(minutesLeft) more minutes"
-        return "For \(time): takes the photos back out of the albums and turns off only the Favorites and ratings this Apply set."
+        return "For \(time): takes the photos back out of the albums and undoes only the Favorites and ratings this Apply set."
     }
 
     static func accessibilityHint(minutesLeft: Int) -> String {
@@ -189,7 +207,7 @@ enum CullFinishUndoWording {
     static let deleteNotUndoable = "Deleting cannot be undone in this app."
 
     /// "Undone: 12 taken out of “Cull – Keepers”; 3 Favorites turned off."
-    static func summary(_ outcome: CullFinishUndoOutcome, albumsMade: [String]) -> String {
+    static func summary(_ outcome: CullFinishUndoOutcome, albumsMade: [String], favoritesKept: Int = 0) -> String {
         var parts: [String] = []
         for title in outcome.removed.keys.sorted() {
             guard let count = outcome.removed[title], count > 0 else { continue }
@@ -202,6 +220,10 @@ enum CullFinishUndoWording {
             parts.append(outcome.ratingsRestored == 1 ? "1 rating put back" : "\(outcome.ratingsRestored) ratings put back")
         }
         var line = parts.isEmpty ? "Nothing was undone" : "Undone: " + parts.joined(separator: "; ")
+        if favoritesKept > 0 {
+            line += favoritesKept == 1 ? ". 1 Favorite stays on because it has a heart in this app"
+                : ". \(favoritesKept) Favorites stay on because they have a heart in this app"
+        }
         if outcome.anyFailed { line += ". Some changes were not undone; tap Undo to try again" }
         let kept = albumsMade.filter { title in !outcome.failedAlbums.contains(title) }
         if !kept.isEmpty {
