@@ -1,14 +1,16 @@
 import SwiftUI
 
 /// "Keep Exactly…" from the burst list's More menu: type a number and the app keeps that many photos across every
-/// burst, spread over species and days, and sets the rest aside. Shows what it will do before it does it; one
-/// step the shell's Undo takes back. Never sets aside a photo you kept or favorited.
+/// burst, spread over species and days, and sets the rest aside. Shows what it will do before it does it, and does
+/// exactly that; one step the shell's Undo takes back. Never sets aside a photo you kept or favorited.
 struct CullKeepExactlyView: View {
     let model: CullSessionModel
 
     @Environment(\.dismiss) private var dismiss
     @State private var count = 0
     @State private var candidates: [CullKeepExactly.Candidate] = []
+    /// Photos considered (a focus stack counts once).
+    @State private var total = 0
     @State private var loaded = false
     @FocusState private var fieldFocused: Bool
 
@@ -30,13 +32,13 @@ struct CullKeepExactlyView: View {
                             .frame(minWidth: 60, minHeight: 44)
                             .accessibilityLabel("Photos to keep")
                     }
-                    Stepper("Change by 1", value: $count, in: 0...max(0, candidates.count))
+                    Stepper("Photos to keep", value: $count, in: 0...max(0, total))
                         .labelsHidden()
                         .frame(minHeight: 44)
                         .accessibilityLabel("Photos to keep")
                         .accessibilityValue("\(count)")
                 } footer: {
-                    Text("Keeps the best photo of each species first, then each species on other days, then one from each burst, then the next best. Photos you kept or favorited stay kept and count toward the number.")
+                    Text("Keeps the best photo of each species first, then each species on other days, then one from each burst, then the next best. A focus stack counts as one photo and is kept or set aside whole. Photos you kept or favorited stay kept and count toward the number.")
                 }
                 Section {
                     Text(CullKeepExactlyWording.preview(plan))
@@ -50,7 +52,8 @@ struct CullKeepExactlyView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if model.isRunning {
-                        Label("Still analyzing: the choice may change.", systemImage: "hourglass")
+                        Label("Still analyzing: photos analyzed after you open this are left as they are.",
+                              systemImage: "hourglass")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -69,7 +72,8 @@ struct CullKeepExactlyView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(CullKeepExactlyWording.applyTitle(plan)) {
                         fieldFocused = false
-                        if model.applyKeepExactly(count) { CullHaptics.burstDone() }
+                        // The plan shown is the plan applied.
+                        if model.applyKeepExactly(plan) { CullHaptics.burstDone() }
                         dismiss()
                     }
                     .disabled(!loaded || plan.changes.isEmpty)
@@ -79,9 +83,10 @@ struct CullKeepExactlyView: View {
         .onAppear {
             guard !loaded else { return }
             candidates = model.keepExactlyCandidates()
-            let kept = candidates.filter { $0.isProtected }.count
+            let start = CullKeepExactly.plan(candidates, target: 0)
+            total = start.total
             // Start from what is kept now, or a tenth of the photos when nothing is.
-            count = kept > 0 ? kept : min(candidates.count, max(1, candidates.count / 10))
+            count = start.protectedCount > 0 ? start.protectedCount : min(total, max(1, total / 10))
             loaded = true
         }
         .onChange(of: count) { _, value in
