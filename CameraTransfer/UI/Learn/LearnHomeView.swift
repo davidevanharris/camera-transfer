@@ -8,7 +8,6 @@ enum LearnWording {
     static let nextHeader = "3 Things to Try Next"
     static let readButton = "Read Photo Details"
     static let readMoreButton = "Read More Photos"
-    static let addManual = "Add Manual…"
     static let noManualsTitle = "No manuals yet"
     static let noManualsMessage = "Add the PDF manual of each camera from Files: download it from the maker's website on your computer or in Safari first. This app never goes online, so it can't fetch manuals for you."
     static let emptyTitle = "Tips from your own photos"
@@ -215,18 +214,6 @@ struct LearnHomeView: View {
                 if !model.answers.hasAnswers { model.skipQuiz() }
                 model.showQuiz = false
             })
-        }
-        // Presentations hang on the screen root, never on a row.
-        .sheet(item: $model.pendingManual) { pending in
-            LearnManualCameraSheet(pending: pending, cameras: model.cameras.map(\.camera)) { camera in
-                model.assign(pending.manual, to: camera)
-                model.pendingManual = nil
-            }
-        }
-        .alert("Couldn't Add the Manual", isPresented: Binding(get: { model.problem != nil }, set: { if !$0 { model.problem = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(model.problem ?? "")
         }
         .navigationDestination(item: $guideRoute) { route in
             CameraGuideDestination(library: .shared, route: route)
@@ -536,82 +523,5 @@ struct LearnManualRoute: Hashable {
         hasher.combine(manual.id)
         hasher.combine(search)
         hasher.combine(page)
-    }
-}
-
-/// "Which camera is this manual for?" right after adding one.
-struct LearnManualCameraSheet: View {
-    let pending: LearnPendingManual
-    let cameras: [LearnCamera]
-    let choose: (LearnCamera?) -> Void
-    @State private var selection: String?
-
-    private var choices: [LearnCamera] {
-        var list = cameras
-        if let suggestion = pending.suggestion, !list.contains(where: { $0.key == suggestion.key || $0.name == suggestion.name }) {
-            list.insert(suggestion, at: 0)
-        }
-        return list
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Text(pending.manual.title).font(.headline)
-                    Text("\(pending.manual.pageCount) pages")
-                        .foregroundStyle(.secondary)
-                } footer: {
-                    if let suggestion = pending.suggestion {
-                        Text("It looks like the manual of the \(suggestion.name). Change it if that's wrong.")
-                    } else {
-                        Text("The camera could not be told from the manual's first pages. Choose it below.")
-                    }
-                }
-                Section("Camera") {
-                    ForEach(choices) { camera in
-                        choiceRow(camera.name, key: camera.key)
-                    }
-                    choiceRow("Not for one of these cameras", key: "")
-                }
-            }
-            .navigationTitle("Which Camera?")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
-                        let key = selection ?? ""
-                        choose(choices.first { $0.key == key })
-                    }
-                    .fontWeight(.semibold)
-                }
-            }
-            .onAppear {
-                if selection == nil {
-                    selection = pending.suggestion.flatMap { suggestion in
-                        choices.first { $0.key == suggestion.key || $0.name == suggestion.name }?.key
-                    } ?? ""
-                }
-            }
-        }
-        .presentationDetents([.medium, .large])
-        .interactiveDismissDisabled()
-    }
-
-    private func choiceRow(_ title: String, key: String) -> some View {
-        Button {
-            selection = key
-        } label: {
-            HStack {
-                Text(title).foregroundStyle(.primary)
-                Spacer()
-                if selection == key {
-                    Image(systemName: "checkmark").foregroundStyle(Color.accentColor).fontWeight(.semibold)
-                }
-            }
-            .frame(minHeight: HitTarget.minimum)
-            .contentShape(Rectangle())
-        }
-        .accessibilityAddTraits(selection == key ? .isSelected : [])
     }
 }

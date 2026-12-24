@@ -2,8 +2,9 @@ import SwiftUI
 
 /// Photo Coach in Cull's viewers: one small button over the photo ("How to Make This Better") that opens a
 /// sheet with the photo's details and the coach card below them. A sheet, so advice never covers the photo
-/// while you decide. Files are read for their settings (header only, off the main thread); a Photos item
-/// has no settings read here, so the advice rests on Cull's analysis alone.
+/// while you decide. Files are read for their settings (header only, off the main thread); a Photos item, or
+/// a file whose header can't be read, uses the settings Cull already stored for it. Nothing is shown for an
+/// id that is not a photo of the session (a video in Best Photos).
 struct PhotoCoachCullButton: View {
     let session: CullSessionModel
     let id: CullContentID
@@ -12,6 +13,12 @@ struct PhotoCoachCullButton: View {
     @State private var showing = false
 
     var body: some View {
+        if session.item(id) != nil {
+            button
+        }
+    }
+
+    private var button: some View {
         Button {
             showing = true
         } label: {
@@ -79,23 +86,45 @@ struct PhotoCoachCullSheet: View {
         }
     }
 
-    /// The photo's settings from its file's header; nil for a Photos item or a file without camera details.
+    /// The photo's settings from its file's header; when there is no file (a Photos item) or the header
+    /// can't be read, the settings Cull stored for it. nil when neither is known.
     nonisolated static func readShot(_ item: CullItem?) -> LearnShot? {
-        guard let item, let file = item.primaryFile else { return nil }
-        let format = LearnFileFormat.from(extensions: item.files.map { $0.url.pathExtension })
-        return LearnExifReader.shot(fileAt: file.url, ref: nil, format: format)
+        guard let item else { return nil }
+        if let file = item.primaryFile {
+            let format = LearnFileFormat.from(extensions: item.files.map { $0.url.pathExtension })
+            if let shot = LearnExifReader.shot(fileAt: file.url, ref: nil, format: format) { return shot }
+        }
+        return storedShot(item)
+    }
+
+    /// The settings Cull stored for the item (shutter, aperture, ISO, focal length) and its camera name.
+    nonisolated static func storedShot(_ item: CullItem) -> LearnShot? {
+        guard let info = item.shot else { return nil }
+        let name = item.cameraName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let camera = name.isEmpty ? LearnCamera.unknown
+            : LearnCamera(key: "|\(name.uppercased())", name: name, family: LearnCamera.family(make: name, model: name))
+        var shot = LearnShot(camera: camera)
+        shot.exposureTime = info.exposureTime
+        shot.fNumber = info.fNumber
+        shot.iso = info.iso
+        shot.focalLength = info.focalLength
+        shot.format = LearnFileFormat.from(extensions: item.files.isEmpty ? item.photosExtensions
+                                                                           : item.files.map { $0.url.pathExtension })
+        let known = [info.exposureTime, info.fNumber, info.focalLength].contains { $0 != nil } || info.iso != nil
+        return known ? shot : nil
     }
 
     /// "OM-3 · 1/500 s · f/5.6 · ISO 800 · 300 mm".
     static func settingsLine(_ shot: LearnShot?) -> String? {
         guard let shot else { return nil }
-        var parts = [shot.camera.name]
-        if let time = shot.exposureTime, time > 0 {
+        var parts: [String] = []
+        if shot.camera != LearnCamera.unknown { parts.append(shot.camera.name) }
+        if let time = shot.exposureTime, time.isFinite, time > 0 {
             parts.append(time >= 1 ? String(format: "%.1f s", time) : "1/\(Int((1 / time).rounded())) s")
         }
-        if let f = shot.fNumber { parts.append(String(format: "f/%.1f", f)) }
-        if let iso = shot.iso { parts.append("ISO \(iso)") }
-        if let focal = shot.focalLength { parts.append("\(Int(focal.rounded())) mm") }
-        return parts.joined(separator: " · ")
+        if let f = shot.fNumber, f.isFinite, f > 0 { parts.append(String(format: "f/%.1f", f)) }
+        if let iso = shot.iso, iso > 0 { parts.append("ISO \(iso)") }
+        if let focal = shot.focalLength, focal.isFinite, focal > 0 { parts.append("\(Int(focal.rounded())) mm") }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
