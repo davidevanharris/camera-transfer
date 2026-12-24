@@ -162,7 +162,7 @@ jobs:
               "$RUNNER_TEMP/in/$i.png" "$RUNNER_TEMP/in/$i-mask.png" > "$log" 2>&1 || rc=$?
             cat "$log"
             echo "::endgroup::"
-            grep -n -E "^WARNING|^DETECTED|^skin:" "$log" || true
+            grep -n -E "^WARNING|^DETECTED|^skin:|^NUMBERS|^legs:|^tail:|^head:|^ears:" "$log" || true
             if [ "$rc" -eq 0 ] && [ -s "$RUNNER_TEMP/out/w3d/$i.w3d.json" ] && [ -s "$RUNNER_TEMP/out/w3d/$i.w3d.bin" ]; then
               cp "$RUNNER_TEMP/out/w3d/$i.w3d.json" "$RUNNER_TEMP/out/w3d/$i.w3d.bin" weather-frog/web/tools/w3d-test/
               # the skin picture (if one was made), and the source picture for the film strip to show beside the model
@@ -178,6 +178,12 @@ jobs:
             fi
           done
           ls -l "$RUNNER_TEMP/out/w3d" weather-frog/web/tools/w3d-test || true
+          # one line per animal to compare from run to run: edge-on skin, flecks thrown out, legs found, head, tail, ears
+          echo "---- numbers per animal"
+          grep -h "^NUMBERS" "$RUNNER_TEMP"/out/w3d/*-build-log.txt | tee "$RUNNER_TEMP/out/w3d/numbers.txt" || true
+          echo "---- warnings per animal"
+          grep -H "^WARNING" "$RUNNER_TEMP"/out/w3d/*-build-log.txt | sed "s|^.*/||" || true
+          { echo "### 3D rig numbers"; echo '```'; cat "$RUNNER_TEMP/out/w3d/numbers.txt" 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
           echo "3D rig built:${built:- none}   failed:${failed:- none}"
           if [ -n "$failed" ]; then
             echo "::error::3D rig failed for:$failed"

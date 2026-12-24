@@ -93,7 +93,8 @@ def main():
                         problem = "the model names a skin picture but the page could not load it"
                     for item in stats.get("frames", []):
                         print("  frame %-22s covers %.4f of its canvas" % (item.get("label"), item.get("cover", 0)))
-                    if not problem and len(stats.get("frames", [])) < 22:
+                    # 22 strip frames, 5 + 7 close-ups (the last 7: from above, face on, from behind and below) and 7 rig frames
+                    if not problem and len(stats.get("frames", [])) < 40:
                         problem = "only %d frames were drawn" % len(stats.get("frames", []))
             except Exception as err:  # noqa: BLE001
                 print("  could not read the page's numbers: %s" % err)

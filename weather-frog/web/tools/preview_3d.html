@@ -21,7 +21,7 @@
   figure { margin: 0; }
   figure canvas { display: block; width: 230px; height: 210px; border: 1px solid #c9d2da; border-radius: 6px; }
   figcaption { font-size: 12px; color: #51606e; text-align: center; margin-top: 2px; }
-  figure.big canvas, figure.big img { width: 440px; height: 400px; }
+  figure.big canvas, figure.big img { width: 470px; height: 430px; }
   figure.big img { display: block; border: 1px solid #c9d2da; border-radius: 6px; object-fit: contain; background: #e6eef5; }
 </style>
 </head>
@@ -34,7 +34,7 @@
 import { loadW3D, Mesh3D, poseFor, cyclePeriod, quadWalkPose, batHangPose, restPose, gaitInfo, boneMatrices, m4point, boneColour } from "../js/mesh3d.js";
 
 const FW = 230, FH = 210, PX = 2;            // frame size on the page, and how many real pixels per page pixel
-const BW = 440, BH = 400;                    // size of a close-up frame on the page
+const BW = 470, BH = 430;                    // size of a close-up frame on the page
 const CLOSE = 1.6;                           // a close-up shows the animal this much larger again (about 3 times a normal frame in all)
 const FROG_ROOM_BEHIND = 0.9;                // extra view width (body lengths) for the frog's legs stretched out behind it
 const DEG = Math.PI / 180;
@@ -92,10 +92,19 @@ async function main() {
       (fit && fit.overlap != null ? " (outline overlap " + fit.overlap + (fit.used ? ", " + Math.round(fit.fromPicture * 100) + "% from the picture, " + Math.round(fit.fromMirror * 100) + "% mirrored or straight through" + (fit.fromFill != null ? ", " + Math.round(fit.fromFill * 100) + "% filled in, " + Math.round(fit.fromOwn * 100) + "% the model's own colour" : "") : ", picture NOT used") + ")" : "") +
       (model.picture ? "" : "   !! the skin picture did not load: plain corner colours are shown");
   stats.skin = { named: !!tex, loaded: !!model.picture };
+  // the numbers build3d.py prints on its NUMBERS line, so the sheet can be judged without the log
+  const dg = meta.diagnostics || {}, nums = dg.numbers || null;
+  const numbersNote = !nums ? "" : "\nnumbers: edge-on dots " + (fit && fit.edgeOn != null ? Math.round(fit.edgeOn * 100) + "%" : "n/a") +
+    ", flecks rejected " + (fit && fit.flecks != null ? fit.flecks + " (" + fit.fleckDots + " dots)" : "n/a") +
+    ", legs found " + (nums.legsFound != null ? nums.legsFound + " of 4" + (nums.legsInARow ? " (pairs of legs in a row, each rigged as one)" : "") : "n/a") +
+    (nums.legsWeak && nums.legsWeak.length ? ", WEAK LEGS: " + nums.legsWeak.join(" ") : "") +
+    (nums.legsBorrowed && nums.legsBorrowed.length ? ", placed like their partner: " + nums.legsBorrowed.join(" ") : "") +
+    ", head turned " + (dg.headTurn != null ? dg.headTurn + "°" : "n/a") + ", tail straightened " + (dg.tailStraightened ? dg.tailStraightened : "no") +
+    ", ears split " + (nums.earsSplit ? "yes" : "no");
   document.getElementById("info").textContent =
     "plan: " + plan + "   corners: " + meta.counts.vertices + "   triangles: " + meta.counts.triangles + "   bones: " + meta.counts.bones +
     "   file: " + Math.round(meta.binBytes / 1024) + " KB" + (tex ? " + " + Math.round(tex.bytes / 1024) + " KB skin" : "") + "\n" + skinNote + "\n" + about + "   |   drawn by: " + stats.renderer +
-    "\ndetected: up = raw " + axes.up + ", head = raw " + axes.head + " (" + axes.headSource + ")";
+    "\ndetected: up = raw " + axes.up + ", head = raw " + axes.head + " (" + axes.headSource + ")" + numbersNote;
 
   // more: { bones: true } colours the animal by its strongest bone; { lineY } puts the line at another height.
   // The view scale and centre are the same for every frame on the page, so any change of size is real.
@@ -165,8 +174,8 @@ async function main() {
   const flankAt = [(box.min[0] + box.max[0]) / 2, (box.min[1] + box.max[1]) * 0.55, (box.min[2] + box.max[2]) / 2];
   const closeRow = strip("Close-ups for judging the skin (about 3 times larger), the source picture, and the skin picture");
   closeRow.style.flexWrap = "wrap";
-  function closeUp(label, at, yaw, pitch) {
-    bigMesh.draw(rest, { yaw, pitch, scale: scale * CLOSE, center: at });
+  function closeUp(label, at, yaw, pitch, zoom = CLOSE) {
+    bigMesh.draw(rest, { yaw, pitch, scale: scale * zoom, center: at });
     const cover = bigMesh.coverage();
     stats.frames.push({ label, cover: Math.round(cover * 10000) / 10000 });
     const fig = document.createElement("figure"), c = document.createElement("canvas"), cap = document.createElement("figcaption");
@@ -190,6 +199,16 @@ async function main() {
   closeUp("head, three-quarter", headAt, 35 * DEG, 10 * DEG);
   closeUp("head, other side", headAt, 180 * DEG, 0);
   closeUp("head, face on", headAt, 90 * DEG, 0);
+  // The views a side picture cannot show, large enough to judge: the back from above (streaks or bands across it?),
+  // the face from the front (two separate ears? one nose? the same on both sides?), the chest and the rump.
+  const WHOLE = 1.2;                                   // the whole animal just fits a close-up frame at this zoom
+  closeUp("whole animal, from above", center, 0, 90 * DEG, WHOLE);
+  closeUp("back and head, from above", [headAt[0] - 0.25 * spanX, headAt[1], center[2]], 0, 90 * DEG);
+  closeUp("whole animal, face on", center, 90 * DEG, 0, WHOLE);
+  closeUp("face, from the front and 25° above", headAt, 90 * DEG, 25 * DEG, CLOSE * 1.25);
+  closeUp("face, front three-quarter (turned 60°)", headAt, 60 * DEG, 5 * DEG, CLOSE * 1.25);
+  closeUp("whole animal, from behind", center, -90 * DEG, 0, WHOLE);
+  closeUp("whole animal, from below", center, 0, -90 * DEG, WHOLE);
   const folder = new URL(dir.replace(/\/?$/, "/"), location.href).href;
   await picture("source picture (what the model was made from)", folder + id + "-source.png");
   if (tex && /^[A-Za-z0-9.-]+$/.test(tex.file)) await picture("skin picture: right, left / top, bottom / front, back", folder + tex.file);

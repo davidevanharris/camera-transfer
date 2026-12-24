@@ -12,8 +12,14 @@ Each dot of that picture belongs to one place on the animal's surface, and gets 
      of the back, the belly and the face seen from the front take the colour of the nearest bit of animal in
      the picture. This is only trusted where the picture shows the same part of the body there (trunk for
      trunk, a leg for the same leg or its twin), so a leg never takes the colour of the belly behind it.
-  3. If not, it takes the colour of nearby painted dots in the same view, and failing that a typical
-     picture colour of the same bone (the bone that moves that bit of skin most).
+     A surface that the camera sees nearly edge-on (the top of the back, the forehead, the chest, the inner
+     faces of the limbs: more than about 70 degrees away from the camera's line of sight) takes NOTHING from
+     the picture this way, because a sliver of the picture would be stretched into streaks across it.
+     Lookups within a few picture dots of a border between a limb and the body are not trusted either, and
+     small specks whose colour does not fit their surroundings ("flecks") are thrown out.
+  3. If not, it takes a smooth blend of the nearest well-painted skin of the same part of the body (trunk and
+     head for themselves, a leg for itself or its twin), measured over the animal in 3D with the left and
+     right sides folded onto each other, so the markings run on over the back and the face is its own mirror.
   4. Only then does it keep the colour the 3D model came with.
   The steps are blended smoothly into each other, and the log says how much each one painted in each view.
 
@@ -35,15 +41,19 @@ CAM_YAWS = tuple(range(-12, 13, 2))  # camera turns about the upright axis that 
 FIT_GRID = 256               # outlines are compared on a grid this size
 FIT_GOOD = 0.90              # outline overlap from here up is a good fit
 FIT_MIN = 0.75               # below this the source picture is not used at all
-FACE_LO = 0.15               # a surface turned this little toward the camera takes nothing from the picture...
-FACE_HI = 0.50               # ...and from here on takes it fully (cosine of the angle)
+FACE_LO = 0.26               # a surface turned this little toward (or straight away from) the camera takes nothing from the picture (about 75 degrees off)...
+FACE_HI = 0.45               # ...and from here on takes it fully (cosine of the angle: about 63 degrees off); in between it fades
+PART_ERODE = 3               # picture dots this close to a border between a limb and the body (or another limb) are not trusted
+FLECK_TOL = 60               # a mirrored dot this far (0..255) from the middle colour of the painted skin around it is odd...
+FLECK_MAX = 24               # ...and odd dots in a speck of at most this many skin-picture dots are thrown out as a fleck
+FLECK_AREA = 128             # the surroundings a dot is compared with: about this many skin-picture dots
 DEPTH_EPS = 0.02             # a place this far (raw units) behind the nearest surface still counts as seen
 MASK_SHRINK = 3              # the picture's animal outline is pulled in by this many dots, so no background leaks in
 SNAP_REACH = 14              # a lookup that lands this many picture dots outside the animal still takes the nearest animal colour (fading out)
 BLEND_SOFT = 3.0             # joins between the sources are faded over about this many skin-picture dots
-SPREAD_REACH = 12            # picture colour spreads this many skin-picture dots into unpainted neighbours of the same view
-FILL_MIN = 40                # a bone needs this many picture-painted dots before it can lend its colour to its unpainted ones
-FILL_NEIGHBOURS = 24         # ...and each unpainted dot takes the middle colour of this many nearest painted dots of its bone
+FILL_MIN = 40                # a part of the body needs this many picture-painted dots before it can lend its colour to its unpainted ones
+FILL_NEIGHBOURS = 24         # ...and each unpainted dot blends this many nearest painted dots of its part (nearer ones count more)
+FILL_NEAR = 0.004            # ...where dots nearer than this (body lengths) count about equally
 FILL_DETAIL = (0.85, 1.18)   # the model's own light-and-dark pattern is kept on filled dots, within these factors
 FLOOD_MIN, FLOOD_MAX = 12, 24  # plain background: a dot this close (0..255) to the border colour counts as background (set from the border's own noise)
 SHADOW_BAND = 0.10           # a ground shadow is looked for in this lowest share of the animal's height...
@@ -227,7 +237,7 @@ def depth_map(cam, raw_pts, size):
 class Picture:
     """Looks colours up in the source picture for places on the model."""
 
-    def __init__(self, rgb, mask, cam, zmap, bones=None):
+    def __init__(self, rgb, mask, cam, zmap, bones=None, edge=None):
         self.rgb, self.cam, self.zmap, self.size = rgb.astype(np.float32), cam, zmap, rgb.shape[0]
         inner = ndimage.binary_erosion(mask, structure=np.ones((3, 3), dtype=bool), iterations=MASK_SHRINK)
         if not inner.any():
@@ -236,10 +246,13 @@ class Picture:
         # for every dot of the picture: how far the nearest dot well inside the animal is, and which dot that is
         self.away, self.nearest = ndimage.distance_transform_edt(~inner, return_indices=True)
         self.bones = bones if bones is not None else np.zeros(inner.shape, dtype=np.int64)   # the bone seen at each dot
+        # for every dot of the picture: 0 next to a border between two parts of the body, 1 well away from one
+        self.edge = edge if edge is not None else np.ones(inner.shape, dtype=np.float32)
 
     def through(self, raw):
         """The picture's colour where raw places fall in it, hidden or not; a place that falls just outside the
-        animal takes the nearest animal colour. Returns (colours, how many dots outside it fell, bone seen there)."""
+        animal takes the nearest animal colour. Returns (colours, how many dots outside it fell, bone seen there,
+        trust 0..1 that the place is not on a border between two parts of the body)."""
         u, v, _ = self.cam.dots(raw)
         u, v = np.nan_to_num(u, nan=-1e6, posinf=1e6, neginf=-1e6), np.nan_to_num(v, nan=-1e6, posinf=1e6, neginf=-1e6)
         cu, cv = np.clip(u, 0, self.size - 1), np.clip(v, 0, self.size - 1)
@@ -250,7 +263,7 @@ class Picture:
         smooth = np.stack([ndimage.map_coordinates(self.rgb[:, :, k], coords, order=1, mode="nearest") for k in range(3)], axis=1)
         well_in = ndimage.map_coordinates(self.inner, coords, order=1, mode="nearest") > 0.95
         colours = np.where((well_in & (outside < 0.5))[:, None], smooth, self.rgb[row, col])
-        return colours, outside, self.bones[row, col]
+        return colours, outside, self.bones[row, col], self.edge[row, col]
 
     def look(self, raw, raw_normal):
         """Returns (colours, weight 0..1) for raw places with their outward directions."""
@@ -264,7 +277,7 @@ class Picture:
         seen = inside * (1.0 - smoothstep(DEPTH_EPS, 2.5 * DEPTH_EPS, depth - self.zmap[iv, iu]))
         on_animal = ndimage.map_coordinates(self.inner, coords, order=1, mode="nearest") > 0.95
         col = np.stack([ndimage.map_coordinates(self.rgb[:, :, k], coords, order=1, mode="nearest") for k in range(3)], axis=1)
-        weight = smoothstep(FACE_LO, FACE_HI, facing) * seen * on_animal
+        weight = smoothstep(FACE_LO, FACE_HI, facing) * seen * on_animal * self.edge[iv, iu]
         return col, weight
 
 
@@ -368,6 +381,21 @@ def bone_map(cam, raw_pts, bone, size):
     return grid[idx[0], idx[1]]
 
 
+def part_borders(labels):
+    """For every dot of the picture: 0 within PART_ERODE dots of a place where the part of the body changes, 1 well away."""
+    border = np.zeros(labels.shape, dtype=bool)
+    d = labels[:, 1:] != labels[:, :-1]
+    border[:, 1:] |= d
+    border[:, :-1] |= d
+    d = labels[1:] != labels[:-1]
+    border[1:] |= d
+    border[:-1] |= d
+    if not border.any():
+        return np.ones(labels.shape, dtype=np.float32)
+    away = ndimage.distance_transform_edt(~border)
+    return smoothstep(PART_ERODE - 1.0, PART_ERODE + 1.0, away).astype(np.float32)
+
+
 def spread(values, filled, sigma, only=None):
     """Blurs per-dot values (N or N x K) over the skin picture, counting painted dots only (and only those in 'only')."""
     weight = np.zeros(filled.shape)
@@ -389,17 +417,19 @@ def soften(w, filled):
 
 # ---------------------------------------------------------------- the whole job
 def bake(V, F, N, full_v, full_c, dense, to_raw, rot, mirror_z, picture_path, mask_path, out_dir, ident, budget, log, warn,
-         lead=None, bones=None):
+         lead=None, bones=None, joints=None, weights=None):
     """Unwraps the lightened mesh (V, F, N: standard frame) and paints its skin picture.
 
     full_v, full_c: corners and colours of the model before lightening (standard frame); dense: measuring
     points on its surface; to_raw(points): standard -> raw; rot: the turn from raw to standard (rows);
     mirror_z: where the animal's mid-plane is (standard z); budget: the most bytes the picture file may take;
-    lead: for every corner of V the bone that moves it most, bones: the bones (each with "parent" and "side").
+    lead: for every corner of V the bone that moves it most, bones: the bones (each with "parent" and "side");
+    joints, weights: the four bones of every corner of V and their weights (0..255), used to draw the line
+    between a limb and the body smoothly through the triangles instead of along their edges.
     Returns {"remap", "faces", "uv", "texture": {...}}; raises if the picture cannot be made.
     """
-    log("skin: picture %d x %d, settings FACE %.2f..%.2f, DEPTH_EPS %.3f, MASK_SHRINK %d, SNAP_REACH %d, BLEND_SOFT %.1f, SPREAD_REACH %d, FIT_MIN %.2f"
-        % (TEX_SIZE, TEX_SIZE, FACE_LO, FACE_HI, DEPTH_EPS, MASK_SHRINK, SNAP_REACH, BLEND_SOFT, SPREAD_REACH, FIT_MIN))
+    log("skin: picture %d x %d, settings FACE %.2f..%.2f, DEPTH_EPS %.3f, MASK_SHRINK %d, SNAP_REACH %d, BLEND_SOFT %.1f, PART_ERODE %d, FLECK_TOL %d, FLECK_MAX %d, FIT_MIN %.2f"
+        % (TEX_SIZE, TEX_SIZE, FACE_LO, FACE_HI, DEPTH_EPS, MASK_SHRINK, SNAP_REACH, BLEND_SOFT, PART_ERODE, FLECK_TOL, FLECK_MAX, FIT_MIN))
     remap, F2, px, corner_view, tri_view, scale = unwrap(V, F)
     counts = np.bincount(tri_view, minlength=6)
     log("skin: unwrapped at %.0f dots per body length; corners %d -> %d; triangles per view: %s"
@@ -434,6 +464,34 @@ def bake(V, F, N, full_v, full_c, dense, to_raw, rot, mirror_z, picture_path, ma
         lead_dot = np.zeros(len(P), dtype=np.int64)
         lead = None
     part_dot, pair_dot = part_of[lead_dot], pair_of[lead_dot]
+    nb = len(part_of)
+    # mid-line bones that are the same or joined (parent and child) may lend each other picture colour: head and neck
+    # yes, head and chest no. A dot on the mid-line that a limb bone happens to lead counts as the bone the limb hangs from.
+    near_bone = np.eye(nb, dtype=bool)
+    mid_bone = np.arange(nb)
+    if lead is not None:
+        for b in range(nb):
+            parent = int(bones[b]["parent"])
+            if 0 <= parent < nb:
+                near_bone[b, parent] = near_bone[parent, b] = True
+            if part_of[b] > 0:
+                up = int(bones[int(part_of[b]) - 1]["parent"])
+                mid_bone[b] = up if 0 <= up < nb else 0
+        if joints is not None and weights is not None and len(limbs):
+            # which limb a dot belongs to is read from the blended bone weights, so the border between a leg and the
+            # body is a smooth line (per corner it ran along triangle edges and left triangle-shaped flecks)
+            pj = part_of[np.clip(np.asarray(joints).astype(np.int64), 0, nb - 1)]            # (corners, 4)
+            wj = np.asarray(weights).astype(np.float64) / 255.0
+            share_c = np.stack([((pj == limb) * wj).sum(1) for limb in limbs], axis=1)   # (corners, limbs)
+            share_d = (share_c[remap][tri] * w[:, :, None]).sum(1)
+            best = share_d.argmax(1)
+            limb_ids = np.array(limbs, dtype=np.int64)
+            part_dot = np.where(share_d[np.arange(len(P)), best] > 0.5, limb_ids[best], 0)
+            pair_of_part = np.zeros(int(limb_ids.max()) + 1, dtype=np.int64)
+            for limb in limbs:
+                pair_of_part[limb] = pair_of[limb - 1]
+            pair_dot = pair_of_part[part_dot]
+            log("skin: dots in limbs (by blended bone weights): %d of %d" % (int((part_dot > 0).sum()), len(P)))
 
     # 3. the model's own colours
     tree = cKDTree(full_v)
@@ -472,7 +530,12 @@ def bake(V, F, N, full_v, full_c, dense, to_raw, rot, mirror_z, picture_path, ma
                 if lead is not None:
                     _, at = cKDTree(V).query(dense)
                     seen_bone = bone_map(cam, raw_dense, lead[at], rgb.shape[0])
-                pic = Picture(rgb, mask, cam, depth_map(cam, raw_dense, rgb.shape[0]), seen_bone)
+                    edge = part_borders(part_of[np.clip(seen_bone, 0, nb - 1)])
+                    log("skin: %.1f%% of the picture's dots lie within %d dots of a border between two parts of the body and are not trusted"
+                        % (100.0 * float((edge[mask] < 0.5).mean()) if mask.any() else 0.0, PART_ERODE))
+                else:
+                    edge = None
+                pic = Picture(rgb, mask, cam, depth_map(cam, raw_dense, rgb.shape[0]), seen_bone, edge)
                 try:
                     check = np.zeros(rgb.shape, dtype=np.uint8)
                     u, v, _ = cam.dots(raw_dense[:: max(1, len(raw_dense) // 200000)])
@@ -487,9 +550,13 @@ def bake(V, F, N, full_v, full_c, dense, to_raw, rot, mirror_z, picture_path, ma
 
     if pic is not None:
         n = len(P)
+        raw_n = Nn @ rot
+        # how nearly edge-on to the camera every dot's surface is (1 = edge-on: the picture would be stretched into streaks there)
+        trust = smoothstep(FACE_LO, FACE_HI, np.abs(raw_n @ pic.cam.toward))
+        edge_share = float((1.0 - trust).mean())
         # 1. straight from the picture
-        direct, w_a = pic.look(to_raw(P), Nn @ rot)
-        w_a = soften(w_a, filled)
+        direct, w_look = pic.look(to_raw(P), raw_n)
+        w_a = soften(w_look, filled)
         # tint the model's own colours toward the picture's, so the joins do not show
         sure = w_a > 0.6
         if int(sure.sum()) > 500:
@@ -502,53 +569,85 @@ def bake(V, F, N, full_v, full_c, dense, to_raw, rot, mirror_z, picture_path, ma
         far_side = (P[:, 2] - mirror_z) * (1.0 if cam_z >= 0 else -1.0) < 0
         Pm = P.copy()
         Pm[far_side, 2] = 2.0 * mirror_z - Pm[far_side, 2]
-        col1, out1, bone1 = pic.through(to_raw(Pm))
-        bone1 = np.clip(bone1, 0, len(part_of) - 1)
-        # trusted only where the picture shows the same kind of part: mid-line for mid-line, a limb for itself or its twin
-        match1 = np.where(part_dot == 0, part_of[bone1] == 0, (part_of[bone1] > 0) & (pair_of[bone1] == pair_dot))
-        w1 = match1 * (1.0 - smoothstep(0.5 * SNAP_REACH, SNAP_REACH, out1))
+        col1, out1, bone1, edge1 = pic.through(to_raw(Pm))
+        bone1 = np.clip(bone1, 0, nb - 1)
+        # trusted only where the picture shows the same part: on the mid-line the same bone or one joined to it
+        # (a muzzle takes from the head, not the chest), a limb itself or its twin; never edge-on, never on a border
+        match1 = np.where(part_dot == 0, (part_of[bone1] == 0) & near_bone[mid_bone[lead_dot], bone1],
+                          (part_of[bone1] > 0) & (pair_of[bone1] == pair_dot))
+        w1 = match1 * edge1 * trust * (1.0 - smoothstep(0.5 * SNAP_REACH, SNAP_REACH, out1))
         # a far-side limb can also be seen itself in the picture (from its inner side): same limb, same fur
-        col2, out2, bone2 = pic.through(to_raw(P))
-        bone2 = np.clip(bone2, 0, len(part_of) - 1)
-        w2 = far_side * (part_dot > 0) * (part_of[bone2] == part_dot) * (1.0 - smoothstep(0.5 * SNAP_REACH, SNAP_REACH, out2))
+        col2, out2, bone2, edge2 = pic.through(to_raw(P))
+        bone2 = np.clip(bone2, 0, nb - 1)
+        w2 = far_side * (part_dot > 0) * (part_of[bone2] == part_dot) * edge2 * trust * (1.0 - smoothstep(0.5 * SNAP_REACH, SNAP_REACH, out2))
         w_b = w1 + (1.0 - w1) * w2
         through = (w1[:, None] * col1 + ((1.0 - w1) * w2)[:, None] * col2) / np.maximum(w_b, 1e-6)[:, None]
         w_b = soften(w_b, filled)
         w_pic = 1.0 - (1.0 - w_a) * (1.0 - w_b)                         # how much of each dot the picture paints, one way or the other
         from_pic = w_a[:, None] * direct + ((1.0 - w_a) * w_b)[:, None] * through
         col_pic = (from_pic / np.maximum(w_pic, 1e-6)[:, None]).astype(np.float32)
+
+        # 2b. flecks: a small speck of mirrored or straight-through colour that does not fit the painted skin of the
+        # same part around it (orange on a black leg, dark on a white muzzle) landed on the wrong part of the picture.
+        # Dots that are a true mirror image of a place the camera sees (an eye, a nose) are never thrown out.
+        Nm = Nn.copy()
+        Nm[far_side, 2] *= -1.0
+        _, w_true = pic.look(to_raw(Pm), Nm @ rot)
+        cand = (w_pic >= 0.5) & (w_true < 0.5)
+        odd = np.zeros(n, dtype=bool)
+        for key in np.unique(pair_dot[cand]):
+            givers = np.nonzero((w_pic >= 0.8) & (pair_dot == key))[0]
+            if len(givers) < FILL_MIN:
+                continue
+            step = max(2, len(givers) // 20000)
+            givers = givers[::step]
+            k = int(min(len(givers), max(8, min(64, int(round(FLECK_AREA / float(step)))))))
+            tree_k, cols_k = cKDTree(P[givers]), col_pic[givers]
+            takers = np.nonzero(cand & (pair_dot == key))[0]
+            for start in range(0, len(takers), 20000):
+                t = takers[start:start + 20000]
+                _, nn = tree_k.query(P[t], k=k)
+                middle = np.median(cols_k[np.asarray(nn).reshape(len(t), k)], axis=1)
+                odd[t] = np.abs(col_pic[t] - middle).max(1) > FLECK_TOL
+        fleck, fleck_count, kept_count = np.zeros(n, dtype=bool), 0, 0
+        if odd.any():
+            grid = np.zeros(filled.shape, dtype=bool)
+            grid[filled] = odd
+            lab, _ = ndimage.label(grid, structure=np.ones((3, 3), dtype=int))
+            sizes = np.bincount(lab.ravel())
+            small = sizes <= FLECK_MAX
+            small[0] = False
+            fleck_count, kept_count = int(small.sum()), int(len(sizes) - 1 - small.sum())
+            fleck = ndimage.binary_dilation(small[lab], structure=np.ones((3, 3), dtype=bool))[filled]
+            keep = 1.0 - fleck
+            w_a, w_b, w_pic, from_pic = w_a * keep, w_b * keep, w_pic * keep, from_pic * keep[:, None]
+        fleck_dots = int(fleck.sum())
+        log("skin: flecks: %d small specks (%d dots, %.2f%% of the skin) did not fit the painted skin around them and were thrown out; "
+            "%d larger odd patches were kept (markings)" % (fleck_count, fleck_dots, 100.0 * fleck_dots / max(n, 1), kept_count))
         painted = w_pic >= 0.8
 
-        # 3a. picture colour spreads into unpainted neighbours of the same view
-        w_i, col_i = np.zeros(n), np.zeros((n, 3))
-        if painted.any():
-            grid = np.zeros(filled.shape, dtype=bool)
-            grid[filled] = painted
-            number = np.full(filled.shape, -1, dtype=np.int64)
-            number[filled] = np.arange(n)
-            away, idx = ndimage.distance_transform_edt(~grid, return_indices=True)
-            rows, cols = np.nonzero(filled)                             # same order as the dots
-            giver = number[idx[0][rows, cols], idx[1][rows, cols]]
-            good = (giver >= 0) & (view_dot[np.maximum(giver, 0)] == view_dot)
-            w_i = good * (1.0 - smoothstep(0.4 * SPREAD_REACH, SPREAD_REACH, away[rows, cols]))
-            col_i = col_pic[np.maximum(giver, 0)].astype(np.float64)
-
-        # 3b. a typical picture colour of the same bone (failing that, of the same limb or of the mid-line parts)
+        # 3. everything the picture does not paint (edge-on skin, borders, flecks, hidden places) takes a smooth blend
+        # of the nearest painted skin of the same part of the body: measured in 3D, with the left and right sides
+        # folded onto each other, so the result is the same on both sides and runs on over the back and the face.
         w_c, fill = np.zeros(n), np.zeros((n, 3))
         need = w_pic < 0.999
-        for keys in (lead_dot, part_dot):
+        Pf = P.copy()
+        Pf[:, 2] = mirror_z + np.abs(Pf[:, 2] - mirror_z)
+        for keys in (pair_dot, np.zeros(n, dtype=np.int64)):            # first its own part; failing that, any painted skin
             for b in np.unique(keys[need & (w_c == 0)]):
                 givers = np.nonzero(painted & (keys == b))[0]
                 if len(givers) < FILL_MIN:
                     continue
-                givers = givers[:: max(1, len(givers) // 20000)]
+                givers = givers[:: max(1, len(givers) // 30000)]
                 takers = np.nonzero(need & (keys == b) & (w_c == 0))[0]
                 k = min(FILL_NEIGHBOURS, len(givers))
-                bone_tree, cols_b = cKDTree(P[givers]), col_pic[givers]
+                part_tree, cols_b = cKDTree(Pf[givers]), col_pic[givers].astype(np.float64)
                 for start in range(0, len(takers), 40000):
                     t = takers[start:start + 40000]
-                    _, nn = bone_tree.query(P[t], k=k)
-                    fill[t] = np.median(cols_b[np.asarray(nn).reshape(len(t), k)], axis=1)
+                    dist, nn = part_tree.query(Pf[t], k=k)
+                    dist, nn = np.asarray(dist).reshape(len(t), k), np.asarray(nn).reshape(len(t), k)
+                    pull = 1.0 / (dist + FILL_NEAR) ** 2
+                    fill[t] = (cols_b[nn] * pull[:, :, None]).sum(1) / pull.sum(1, keepdims=True)
                     w_c[t] = 1.0
         if w_c.any():
             have = w_c > 0
@@ -558,26 +657,28 @@ def bake(V, F, N, full_v, full_c, dense, to_raw, rot, mirror_z, picture_path, ma
             fill = np.clip(fill * detail[:, None], 0, 255)              # keeps the model's own light-and-dark pattern
 
         rest = w_c[:, None] * fill + (1.0 - w_c[:, None]) * own
-        rest = w_i[:, None] * col_i + (1.0 - w_i[:, None]) * rest
         colour = from_pic + (1.0 - w_pic[:, None]) * rest
 
-        shares = np.stack([w_a, (1.0 - w_a) * w_b, (1.0 - w_pic) * w_i, (1.0 - w_pic) * (1.0 - w_i) * w_c], axis=1)
+        shares = np.stack([w_a, (1.0 - w_a) * w_b, (1.0 - w_pic) * w_c], axis=1)
         shares = np.concatenate([shares, 1.0 - shares.sum(1, keepdims=True)], axis=1)
-        names = ("seen in the picture", "picture mirrored / straight through", "spread from neighbours", "same-bone fill", "model's own colour")
+        names = ("seen in the picture", "picture mirrored / straight through", "blended from the nearest painted skin", "model's own colour", "edge-on to the camera")
         log("skin: where the colour comes from, per view (%s):" % " / ".join(names))
         for k in range(6):
             sel = view_dot == k
             if sel.any():
-                log("skin:   %-10s %6d dots: %s" % (VIEW_NAMES[k], int(sel.sum()), " / ".join("%3.0f%%" % (100.0 * x) for x in shares[sel].mean(0))))
+                log("skin:   %-10s %6d dots: %s / %3.0f%%" % (VIEW_NAMES[k], int(sel.sum()), " / ".join("%3.0f%%" % (100.0 * x) for x in shares[sel].mean(0)),
+                                                         100.0 * float((1.0 - trust[sel]).mean())))
         total = shares.mean(0)
-        log("skin:   %-10s %6d dots: %s" % ("all", n, " / ".join("%3.0f%%" % (100.0 * x) for x in total)))
-        log("skin: colour comes %.0f%% from the picture, %.0f%% from the picture mirrored or straight through, %.0f%% from fills, %.0f%% from the model's own colours"
-            % (total[0] * 100, total[1] * 100, (total[2] + total[3]) * 100, total[4] * 100))
-        if total[0] + total[1] < 0.7:
-            warn("only %.0f%% of the skin is painted from the picture (the aim is well over that): see the per-view lines above" % (100.0 * (total[0] + total[1])))
-        source = "the source picture (seen, mirrored or straight through), fills from it, and the model's own colours"
+        log("skin:   %-10s %6d dots: %s / %3.0f%%" % ("all", n, " / ".join("%3.0f%%" % (100.0 * x) for x in total), 100.0 * edge_share))
+        log("skin: colour comes %.0f%% from the picture, %.0f%% from the picture mirrored or straight through, %.0f%% from blends of nearby painted skin, %.0f%% from the model's own colours"
+            % (total[0] * 100, total[1] * 100, total[2] * 100, total[3] * 100))
+        log("skin: %.0f%% of the dots are edge-on to the camera (not painted by stretching the picture)" % (100.0 * edge_share))
+        if total[0] + total[1] < 0.45:
+            warn("only %.0f%% of the skin is painted from the picture itself (the rest is blended from it): see the per-view lines above" % (100.0 * (total[0] + total[1])))
+        source = "the source picture (seen, mirrored or straight through), blends of it over edge-on skin, and the model's own colours"
         fit.update({"used": True, "fromPicture": round(float(total[0]), 3), "fromMirror": round(float(total[1]), 3),
-                    "fromFill": round(float(total[2] + total[3]), 3), "fromOwn": round(float(total[4]), 3)})
+                    "fromFill": round(float(total[2]), 3), "fromOwn": round(float(total[3]), 3),
+                    "edgeOn": round(edge_share, 3), "flecks": fleck_count, "fleckDots": fleck_dots})
 
     image = np.zeros((TEX_SIZE, TEX_SIZE, 3), dtype=np.uint8)
     image[filled] = np.clip(np.round(colour), 0, 255).astype(np.uint8)
