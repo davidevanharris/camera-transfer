@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "id": "forest-low-light",
+  "title": "Forest and low light",
+  "promise": "Get usable photos of birds and animals under the canopy, where light is a stop or three short.",
+  "skill": "exposure",
+  "level": "confident",
+  "minutes": 3,
+  "order": 220,
+  "subjects": [
+    "wildlife",
+    "travel"
+  ],
+  "rules": [
+    "exposure.highISOSlowLens",
+    "exposure.openUpInDim",
+    "exposure.baseISOInDim",
+    "motion.handheld",
+    "exposure.highISOJPEG"
+  ],
+  "drills": [],
+  "checks": [],
+  "related": [
+    "auto-iso",
+    "shutter-speed-wildlife",
+    "gear-tropics"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "Under forest, light can be many times dimmer than in the open. You have three levers: a slower shutter, a wider aperture and a higher ISO. Pull them in the order that hurts least."
+      ]
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "Forests hold some of the most interesting animals, but most photos from them are dark or blurred. A plan in advance gets you sharp ones."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Wide open first. This is where a fast lens earns its weight.",
+        "Then lower the shutter speed as far as the subject allows: a still bird on a branch can work at 1/250 s or even slower with good stabilisation. Shoot bursts, and keep the sharpest.",
+        "Then raise ISO. Shoot RAW, and use modern noise reduction afterwards. A sharp noisy frame beats a clean blurred one.",
+        "Brace yourself: a tree trunk, a monopod, elbows on knees.",
+        "Look for light gaps: the edge of a clearing, a stream, a trail. Animals in a patch of light are far easier.",
+        "Fill flash at low power with a flash extender can add a catchlight, but use it sparingly and never on owls or night birds.",
+        "Underexpose slightly rather than clip a bright gap, then lift the shadows in RAW."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "A noisy, smeared frame from a JPEG",
+          "cause": "High ISO with in-camera noise reduction",
+          "fix": "Shoot RAW; reduce noise in editing"
+        },
+        {
+          "see": "All frames soft at slow speeds",
+          "cause": "Subject or hand movement",
+          "fix": "Burst of 5 to 10; brace; wait for a still moment"
+        },
+        {
+          "see": "Bright gaps in the canopy blown out",
+          "cause": "Exposed for the dark animal",
+          "fix": "Frame them out or expose a little less"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "Walk into woodland or forest on a bright day."
+      ],
+      "steps": [
+        "Find a still subject (a perched bird, a mushroom, a statue) in shade. Shoot bursts at 1/500, 1/250, 1/125 and 1/60 s.",
+        "Count the sharp frames at each speed."
+      ],
+      "pass": "Pass: you know the slowest speed at which at least one in five frames is sharp for you, handheld, with your longest lens."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Try deliberate motion in the forest: intentional camera movement on tree trunks.",
+        "Visit at the forest edge in the late afternoon, when light comes in sideways."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Image stabilisation performance",
+      "by": "Camera makers' specifications"
+    },
+    {
+      "title": "Guide to Ethical Bird Photography",
+      "by": "National Audubon Society",
+      "note": "Flash on night birds"
+    }
+  ]
+}

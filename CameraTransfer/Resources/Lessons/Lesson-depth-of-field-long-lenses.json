@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "id": "depth-of-field-long-lenses",
+  "title": "Depth of field at long focal lengths",
+  "promise": "Know how thin the sharp zone really is with a long lens, and use it on purpose.",
+  "skill": "focus",
+  "level": "confident",
+  "minutes": 3,
+  "order": 90,
+  "subjects": [
+    "wildlife"
+  ],
+  "rules": [
+    "exposure.alwaysWideOpen",
+    "focus.diffraction",
+    "focus.smallSubjects",
+    "exposure.apertureVariety"
+  ],
+  "drills": [],
+  "checks": [
+    "check.aperture"
+  ],
+  "related": [
+    "af-eye-branches",
+    "backgrounds-position",
+    "macro-magnification-stacking"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "Depth of field is how much is sharp in front of and behind the point you focused on. It grows with the square of the distance: twice as far, about four times as deep.",
+        "With a long lens up close it is very thin. A heron's head at 5 m can be deeper than the whole sharp zone."
+      ],
+      "diagram": "dof-distance"
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "Wildlife photographers often shoot wide open for speed and background blur. Close up, that can leave the eye sharp and the beak soft, or the near eye sharp and the far one not."
+      ],
+      "points": [
+        "Full frame, 600 mm at f/6.3: about 2.3 cm sharp at 5 m, 10 cm at 10 m, 40 cm at 20 m.",
+        "The same view on Micro Four Thirds (300 mm at f/6.3): about 5 cm at 5 m, 20 cm at 10 m. The smaller sensor gives twice the depth at the same f-number.",
+        "Stopping down from f/6.3 to f/8 adds only about a quarter more depth."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Focus on the eye nearest to you. Always.",
+        "Close and side-on: wide open is usually fine, the head is in one plane.",
+        "Close and head-on, or two animals at different distances: stop down one or two stops, and raise ISO to pay for it.",
+        "Far away: depth is generous, stay wide open for speed.",
+        "Do not stop down past about f/11 on Micro Four Thirds or f/16 on full frame for depth alone: diffraction softens everything. If that is not enough, step back or accept the thin zone.",
+        "Background blur depends mostly on how far the background is behind the subject, more than on the f-number. See the backgrounds lesson."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "Eye sharp, beak tip soft",
+          "cause": "Depth too thin for a head pointing at you",
+          "fix": "Stop down one stop, or shoot from the side"
+        },
+        {
+          "see": "Near animal sharp, the one behind soft",
+          "cause": "Two subjects at different distances",
+          "fix": "Stop down and focus between them, about a third in"
+        },
+        {
+          "see": "Everything slightly soft at f/16 or f/22",
+          "cause": "Diffraction",
+          "fix": "Open up to f/8 to f/11"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "Find something you can shoot from 5 m and from 15 m: a duck on a pond, a garden statue or a fence post with a label on it."
+      ],
+      "steps": [
+        "At each distance, shoot at the widest aperture and two stops smaller, focused on the nearest eye or letter.",
+        "Compare how much is sharp, front to back."
+      ],
+      "pass": "Pass: you can say, before you shoot, whether a scene needs stopping down, and you are right on the next five close subjects."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "For a sharp animal and a soft background at once, get lower and move so the background is far away, rather than stopping down.",
+        "Read the macro lesson: at close range depth of field is measured in millimetres and stacking takes over."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Depth of field formulas",
+      "by": "Standard optics, as used in photography textbooks",
+      "note": "Circle of confusion 0.03 mm (full frame) and 0.015 mm (Micro Four Thirds)"
+    },
+    {
+      "title": "Worked examples in this lesson",
+      "by": "Calculated for this app",
+      "note": "Figures computed from the standard optics formulas; rounded."
+    }
+  ]
+}

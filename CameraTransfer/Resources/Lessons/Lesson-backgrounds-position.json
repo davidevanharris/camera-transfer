@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "id": "backgrounds-position",
+  "title": "Backgrounds and working your position",
+  "promise": "Make clean, soft backgrounds by moving your feet, not by editing.",
+  "skill": "composition",
+  "level": "confident",
+  "minutes": 3,
+  "order": 130,
+  "subjects": [
+    "wildlife",
+    "macro",
+    "family"
+  ],
+  "rules": [
+    "composition.tinySubject",
+    "exposure.alwaysWideOpen"
+  ],
+  "drills": [],
+  "checks": [],
+  "related": [
+    "depth-of-field-long-lenses",
+    "eye-level-perspective",
+    "light-direction"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "With a long lens, a small step changes the background a lot, because the lens sees only a narrow slice of the world behind the subject.",
+        "The softness of the background depends most on how far it is behind the subject, compared with how far the subject is from you."
+      ],
+      "diagram": "background-distance"
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "The background is often most of the frame. A bright branch, a fence or a busy pattern pulls the eye away from the animal.",
+        "A clean background makes an ordinary animal look special."
+      ],
+      "points": [
+        "Full frame, 600 mm at f/6.3, subject at 10 m: a background 1 m behind is blurred into discs about half a millimetre wide on the sensor, which still shows its shapes. At 10 m behind it is about 3 mm, and at 50 m about 5 mm: smooth colour."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Before you shoot, look past the subject. What is directly behind it?",
+        "Move sideways a step or two to put something dark, even or distant behind the animal.",
+        "Lower yourself: shooting from lower puts the background further away (distant trees instead of the ground).",
+        "Choose subjects that are far from what is behind them: a bird on an exposed perch, not one against a wall.",
+        "Watch the edges of the frame: bright spots and branches crossing the corners pull the eye out.",
+        "Use colour: a green background behind a red bird, a dark shadowed bank behind a lit heron."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "A branch appears to grow out of the bird's head",
+          "cause": "Background line lined up with the subject",
+          "fix": "Step sideways"
+        },
+        {
+          "see": "Sharp, busy background",
+          "cause": "Background close behind the subject",
+          "fix": "Find a subject further from its background, or get lower"
+        },
+        {
+          "see": "A bright patch draws the eye",
+          "cause": "Sunlit spot behind the subject",
+          "fix": "Move so it falls outside the frame or behind the animal"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "Pick one subject that will stay put: a perched bird, a flower, a statue."
+      ],
+      "steps": [
+        "Take one frame from where you stand. Then take five more, each after moving: left, right, lower, higher, further back with a longer focal length.",
+        "Choose the best background of the six."
+      ],
+      "pass": "Pass: the best frame was not the first one, and you can say why."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Set up near a perch with a distant background and wait for birds to use it.",
+        "Look at the photos you like most from other photographers: notice the backgrounds before the subjects."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Blur disc size and background blur",
+      "by": "Standard optics, as used in photography textbooks",
+      "note": "Blur disc = focal length × magnification ÷ f-number, for a background at infinity"
+    },
+    {
+      "title": "Worked examples in this lesson",
+      "by": "Calculated for this app",
+      "note": "Figures computed from the standard optics formulas; rounded."
+    }
+  ]
+}

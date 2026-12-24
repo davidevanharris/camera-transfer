@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "id": "editing-restrained",
+  "title": "Editing: a restrained workflow",
+  "promise": "Edit a photo in a few minutes so it looks like the moment felt, not like an effect.",
+  "skill": "features",
+  "level": "confident",
+  "minutes": 3,
+  "order": 290,
+  "subjects": [],
+  "rules": [
+    "features.rawPlusJPEG",
+    "features.noRAW",
+    "exposure.highISOJPEG"
+  ],
+  "drills": [],
+  "checks": [],
+  "related": [
+    "culling-ruthlessly",
+    "printing-sharing",
+    "histogram-highlights"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "A restrained edit fixes what the camera got wrong and helps the eye to the subject. It stops before anyone notices the editing."
+      ]
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "Heavy edits age badly: oversaturated colour, halos and over-sharpening are the first things a viewer sees.",
+        "A fixed order makes editing quick, so you edit more of your keepers."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Crop and straighten first: level horizons, give the animal space to move into.",
+        "White balance: make whites and greys neutral, then warm or cool to taste.",
+        "Exposure and contrast: set the overall brightness; pull highlights down, lift shadows a little.",
+        "Noise reduction for high ISO, before sharpening. Modern AI noise reduction is very good; use it on high-ISO keepers.",
+        "Local work: brighten the subject's face or eye slightly, darken distractions at the edges.",
+        "Colour: a small touch of vibrance rather than saturation. Check skin and feathers stay natural.",
+        "Sharpening: low, with a mask so the background is left alone.",
+        "Step away, then look again. Compare with the unedited version before you save."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "Halos around birds against sky",
+          "cause": "Too much clarity or shadow lifting",
+          "fix": "Pull back the local contrast"
+        },
+        {
+          "see": "Neon greens and blues",
+          "cause": "Saturation pushed",
+          "fix": "Use vibrance, lower saturation"
+        },
+        {
+          "see": "Crunchy, gritty feathers",
+          "cause": "Over-sharpening",
+          "fix": "Less sharpening, use a mask"
+        },
+        {
+          "see": "Grey, flat look",
+          "cause": "Highlights and shadows both pushed to the middle",
+          "fix": "Restore some contrast"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "Choose five keepers from your last outing."
+      ],
+      "steps": [
+        "Edit each in the order above, in under five minutes each.",
+        "Put each edit next to the original."
+      ],
+      "pass": "Pass: each edit is clearly better and none looks edited at first glance."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Make a preset with your usual starting point for each camera.",
+        "Try the same photo in black and white: a strong photo survives without colour."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Raw processing order and noise reduction",
+      "by": "Photo editing software documentation"
+    }
+  ]
+}

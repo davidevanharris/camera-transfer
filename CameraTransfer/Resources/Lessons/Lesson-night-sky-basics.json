@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "id": "night-sky-basics",
+  "title": "Night sky basics",
+  "promise": "Take sharp star photos with the right exposure time for your own camera, not a rule of thumb from film days.",
+  "skill": "exposure",
+  "level": "confident",
+  "minutes": 3,
+  "order": 210,
+  "subjects": [
+    "landscape",
+    "travel"
+  ],
+  "rules": [
+    "features.longExposureModes",
+    "exposure.highISOConfident"
+  ],
+  "drills": [],
+  "checks": [],
+  "related": [
+    "landscape-focus-tripod-filters",
+    "forest-low-light"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "The Earth turns, so stars drift across the frame. Keep the exposure short enough and they stay points; too long and they become short streaks.",
+        "How long you can go depends on the focal length, the aperture and how big your pixels are."
+      ]
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "The old \"500 rule\" (500 divided by the 35 mm equivalent focal length) was set for film and small prints. On today's sensors it gives visible trails when you zoom in.",
+        "A better guide is the NPF rule, worked out by the French astronomer Frédéric Michaud: time in seconds ≈ (35 × f-number + 30 × pixel pitch in µm) ÷ real focal length in mm."
+      ],
+      "points": [
+        "Full frame 61 MP (pixels about 3.8 µm), 20 mm at f/1.8: NPF about 9 s. The 500 rule says 25 s.",
+        "Full frame 24 MP (pixels about 6 µm), 20 mm at f/1.8: about 12 s.",
+        "Micro Four Thirds 20 MP (pixels about 3.3 µm), 8 mm at f/1.8: about 20 s. The 500 rule says 31 s.",
+        "Near the celestial poles stars move less, so a little longer is fine; these figures are the safe limit."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Go somewhere dark, away from towns, ideally without a bright moon. Let your eyes adjust and use a red torch.",
+        "Tripod. Widest lens, widest aperture, or one stop down if the corners are poor.",
+        "Manual focus on a bright star or a distant light, using the magnified view. Then do not touch the ring. Tape it if needed.",
+        "Exposure time from the NPF rule. Start at ISO 3200 on full frame or 1600 on Micro Four Thirds, then adjust by the histogram: the peak a third of the way from the left.",
+        "Use a two-second timer. Turn off stabilisation if your camera recommends it on a tripod.",
+        "Shoot RAW, white balance about 3800 to 4200 K for a natural sky.",
+        "For a sharp foreground, take a separate frame at blue hour, or a longer one at low ISO, and combine later."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "Stars are short lines",
+          "cause": "Exposure too long",
+          "fix": "Shorten it to the NPF time"
+        },
+        {
+          "see": "Stars are soft blobs",
+          "cause": "Focus missed (autofocus at night, or infinity mark is not true infinity)",
+          "fix": "Manual focus on a bright star with the magnified view"
+        },
+        {
+          "see": "A dark, noisy sky",
+          "cause": "Underexposed",
+          "fix": "Raise ISO or open up; the peak should leave the left edge"
+        },
+        {
+          "see": "Orange glow along the horizon",
+          "cause": "Light pollution",
+          "fix": "Darker site; face away from towns"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "On a clear, dark night, with a tripod."
+      ],
+      "steps": [
+        "Work out the NPF time for your widest lens. Shoot at that time, at double it, and at the 500 rule time.",
+        "Zoom in on stars near the corners at home."
+      ],
+      "pass": "Pass: the NPF frame shows round stars at 100 %, and you know your camera's limit for your lens."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Stack many short frames to reduce noise.",
+        "Try a star tracker for longer exposures at lower ISO.",
+        "Some cameras have a starry-sky autofocus mode: test it against manual focus."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "The NPF rule for star photography",
+      "by": "Frédéric Michaud, French amateur astronomer; popularised by PhotoPills and photography magazines",
+      "note": "Simplified form: (35 × N + 30 × p) ÷ f"
+    },
+    {
+      "title": "Sensor sizes and pixel counts",
+      "by": "Camera makers' specifications"
+    },
+    {
+      "title": "Worked examples in this lesson",
+      "by": "Calculated for this app",
+      "note": "Figures computed from the standard optics formulas; rounded."
+    }
+  ]
+}

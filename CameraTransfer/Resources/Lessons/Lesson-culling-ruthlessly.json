@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "id": "culling-ruthlessly",
+  "title": "Culling your own work ruthlessly",
+  "promise": "Keep only the photos that are better than the others, and learn from the ones you throw away.",
+  "skill": "features",
+  "level": "improving",
+  "minutes": 3,
+  "order": 280,
+  "subjects": [],
+  "rules": [
+    "features.longBurstsLowKeep",
+    "features.proCapture",
+    "focus.missedOverall"
+  ],
+  "drills": [],
+  "checks": [],
+  "related": [
+    "editing-restrained",
+    "story-set",
+    "printing-sharing"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "Culling is choosing. Ten near-identical frames do not make a better day than one strong frame. The photos you keep define you as a photographer."
+      ]
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "A huge library hides your best work. A small one makes it easy to find, share and print.",
+        "Looking at your rejects shows exactly what goes wrong most: blur, focus, exposure or composition. That is the next lesson to read."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "First pass, fast: reject anything technically broken (blurred, missed focus, eyes closed). Do not linger.",
+        "Second pass, bursts: from each burst, keep the one with the sharpest eye and the best pose. Reject the rest.",
+        "Third pass, slow: among the survivors, ask \"would I print this?\". If not, it is a maybe at best.",
+        "In this app's Cull, bursts and similar photos are grouped, frames can be sorted by sharpness, and rejects get a last look before they go. Use them to make the first two passes quick.",
+        "Learn reads what Cull found (blur, missed focus, small subjects), so your tips here improve as you cull.",
+        "Wait a day before the third pass. Your memory of the moment makes every photo feel better than it is."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "Thousands of keepers you never look at again",
+          "cause": "No second or third pass",
+          "fix": "Keep fewer: one frame per moment"
+        },
+        {
+          "see": "Deleted a frame you later wanted",
+          "cause": "Culled too fast while tired",
+          "fix": "Keep a short-term maybe album; empty it after a week"
+        },
+        {
+          "see": "The same mistakes on every outing",
+          "cause": "Rejects not looked at",
+          "fix": "Count what went wrong, then read the matching lesson"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "After your next outing."
+      ],
+      "steps": [
+        "Cull the whole outing in three passes, in this order.",
+        "Count your keepers as a share of everything you shot."
+      ],
+      "pass": "Pass: fewer than one in ten frames kept, and you can name the most common reason for the rejects."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Keep a yearly album of your best twelve photos. Each year, the bar goes up.",
+        "Ask someone you trust to pick their favourite three from your keepers: their choice often differs from yours."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Editing and selecting your work",
+      "by": "Photography teaching references"
+    }
+  ]
+}

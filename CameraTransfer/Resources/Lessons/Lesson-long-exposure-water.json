@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "id": "long-exposure-water",
+  "title": "Long exposure water",
+  "promise": "Choose how water looks, from frozen splash to silk to mist, by choosing the shutter speed.",
+  "skill": "motion",
+  "level": "confident",
+  "minutes": 3,
+  "order": 200,
+  "subjects": [
+    "landscape",
+    "travel"
+  ],
+  "rules": [
+    "features.ndFilter",
+    "features.longExposureModes"
+  ],
+  "drills": [],
+  "checks": [],
+  "related": [
+    "landscape-focus-tripod-filters",
+    "panning"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "Water has no correct look. The shutter speed decides it, so decide on purpose."
+      ]
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "The same waterfall looks wild at 1/1000 s, flowing at 1/8 s and dreamy at 2 s.",
+        "In daylight you often cannot get long exposures without an ND (neutral density) filter, which darkens the whole scene evenly."
+      ],
+      "points": [
+        "1/1000 s and faster: frozen splash and drops.",
+        "1/15 to 1/4 s: water shows flow lines but keeps texture. Often the best for waterfalls.",
+        "1/2 to 2 s: smooth, silky streams; waves become soft lines.",
+        "10 to 30 s or more: sea becomes mist, clouds streak."
+      ]
+    },
+    {
+      "kind": "note",
+      "heading": "Filter strengths",
+      "points": [
+        "Each stop doubles the time. A 3-stop filter (ND8) turns 1/60 s into about 1/8 s.",
+        "A 6-stop filter (ND64) turns 1/60 s into about 1 s.",
+        "A 10-stop filter (ND1000) turns 1/60 s into about 17 s."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Tripod, on firm ground, out of the spray. Turn stabilisation off if your camera recommends it on a tripod.",
+        "Compose and focus before fitting a dark filter; then switch to manual focus so it does not hunt.",
+        "Lowest ISO, f/8 to f/11. Fit the filter and work out the time; use the camera's long exposure or bulb mode if needed.",
+        "Use a self-timer or remote, and cover the viewfinder on cameras that leak light through it.",
+        "Some cameras offer a live long-exposure or live ND mode: watch the effect build on the screen.",
+        "Shoot a range of times, from 1/8 s to several seconds. Choose later."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "Rocks and trees soft too",
+          "cause": "Tripod moved, or wind",
+          "fix": "Firmer ground, weigh the tripod, shorter time"
+        },
+        {
+          "see": "Water a white featureless sheet",
+          "cause": "Too long, and highlights clipped",
+          "fix": "Shorter time, less exposure"
+        },
+        {
+          "see": "A colour cast",
+          "cause": "Strong ND filter",
+          "fix": "Set white balance on a grey card, or correct later"
+        },
+        {
+          "see": "Hot pixels or noise in long frames",
+          "cause": "Sensor heat",
+          "fix": "Long-exposure noise reduction on, or shorter frames"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "Find moving water: a stream, a waterfall or waves on rocks."
+      ],
+      "steps": [
+        "Shoot the same composition at 1/500, 1/30, 1/4, 1 and 4 s.",
+        "Line up the five frames."
+      ],
+      "pass": "Pass: you have chosen a favourite speed for this kind of water and can explain why."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Try handheld water at 1/4 s with a burst: modern stabilisation often gives one sharp frame.",
+        "Blur moving clouds over a still landscape with a 10-stop filter."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Neutral density filters and exposure factors",
+      "by": "Filter makers' guides",
+      "note": "ND8 = 3 stops, ND64 = 6 stops, ND1000 ≈ 10 stops"
+    },
+    {
+      "title": "Live ND and live composite modes",
+      "by": "OM System manuals"
+    },
+    {
+      "title": "Worked examples in this lesson",
+      "by": "Calculated for this app",
+      "note": "Figures computed from the standard optics formulas; rounded."
+    }
+  ]
+}
