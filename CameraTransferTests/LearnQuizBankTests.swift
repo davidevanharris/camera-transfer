@@ -115,16 +115,22 @@ final class LearnPracticeTests: XCTestCase {
         var asked: [String] = []
         let eligible = Set(bank.eligible(cameras: []).map(\.id))
         var n = 0.0
+        var lastSet: [String] = []
         while asked.count < eligible.count {
             let set = LearnPractice.pick(bank: bank, profile: profile, cameras: [], now: day(n), seed: UInt64(n))
             XCTAssertFalse(set.isEmpty)
             for question in set { profile.record(question, correct: true, at: day(n)) }
             profile.finishPractice(eligible: eligible, at: day(n))
             asked += set.map(\.id)
+            lastSet = set.map(\.id)
             n += 1
         }
-        XCTAssertEqual(Set(asked.prefix(eligible.count)).count, eligible.count, "every question once before any repeat")
-        XCTAssertEqual(Set(asked), eligible)
+        // The last set may top up with questions seen longest ago once the unseen ones run out (in any
+        // order within that set); every day before it holds only questions never asked.
+        let beforeLast = asked.dropLast(lastSet.count)
+        XCTAssertEqual(Set(beforeLast).count, beforeLast.count, "no repeat before the bank is used up")
+        XCTAssertEqual(Set(asked), eligible, "every question once")
+        XCTAssertLessThanOrEqual(asked.count - eligible.count, lastSet.count - 1, "repeats only to fill the last set")
         XCTAssertEqual(profile.rounds, 1, "the round is over")
         XCTAssertTrue(profile.seen.isEmpty)
     }
