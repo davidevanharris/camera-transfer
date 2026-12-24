@@ -82,7 +82,7 @@ struct MissingPhotosView: View {
                         MissingPhotoRow(model: model, photo: photo)
                     }
                 } header: {
-                    if let title = group.title { Text(title) }
+                    if let title = group.title { Text(title).sectionLabel() }
                 }
             }
         }

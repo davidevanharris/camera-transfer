@@ -382,7 +382,7 @@ struct RawPairingView: View {
             sourceSection
 
             if model.phase == .scanning {
-                Section("Scanning \(model.sourceName ?? "")") {
+                Section(header: Text("Scanning \(model.sourceName ?? "")").sectionLabel()) {
                     HStack {
                         ProgressView()
                         Text(model.scannedCount > 0 ? "\(model.scannedCount) files checked\u{2026}" : "Looking for RAW files\u{2026}")

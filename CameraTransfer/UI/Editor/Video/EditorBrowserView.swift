@@ -48,11 +48,11 @@ struct EditorMediaBrowser: View {
                 }
                 .disabled(busy)
             } header: {
-                Text("Add at the Playhead")
+                Text("Add at the Playhead").sectionLabel()
             } footer: {
                 Text(connect ? "Added as B-roll or picture in picture, connected to the clip under the playhead." : "Inserted into the storyline at the playhead; later clips move along.")
             }
-            Section("Titles") {
+            Section(header: Text("Titles").sectionLabel()) {
                 Button { add { model.addTitle(.centered) } } label: { Label("Centered Title", systemImage: "textformat.size") }
                 Button { add { model.addTitle(.lowerThird) } } label: { Label("Lower Third", systemImage: "text.below.photo") }
                 Button { add { model.addTitle(.credits) } } label: { Label("Rolling Credits", systemImage: "list.bullet.rectangle") }
@@ -68,7 +68,7 @@ struct EditorMediaBrowser: View {
                     Label("Record Voice-Over at the Playhead", systemImage: "mic")
                 }
             } header: {
-                Text("Sound")
+                Text("Sound").sectionLabel()
             } footer: {
                 Text("Music lowers under speech automatically. Songs from Apple Music with copy protection can't be used.")
             }
@@ -104,7 +104,7 @@ struct EditorMediaBrowser: View {
                     .accessibilityHint(connect ? "Adds above the storyline" : "Adds to the storyline at the playhead")
                 }
             } header: {
-                Text(AppTab.onDevice.title)
+                Text(AppTab.onDevice.title).sectionLabel()
             } footer: {
                 Text("Files kept in this app are read in place and never changed.")
             }
@@ -329,7 +329,7 @@ struct EditorExportView: View {
                 Toggle("Only the Selected Range (\(EditorTimeText.clock(range.start)) – \(EditorTimeText.clock(range.end)))", isOn: $onlyRange)
             }
         } header: {
-            Text("Video")
+            Text("Video").sectionLabel()
         } footer: {
             Text(settings.dynamicRange == .hdr && settings.codec == .hevc
                  ? "HDR is exported as 10-bit HEVC (HLG). Players that do not support HDR show it converted. HDR export has not been checked on every device."
@@ -354,7 +354,7 @@ struct EditorExportView: View {
                     }
                 }
             } header: {
-                Text("Captions")
+                Text("Captions").sectionLabel()
             } footer: {
                 Text(model.project.captions.burnIn ? "Captions are drawn into the video. A subtitle file can be saved as well." : "Captions are not drawn into the video (turn on Burn Into Exported Video in Captions). Save a subtitle file to upload with it.")
             }

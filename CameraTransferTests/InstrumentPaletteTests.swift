@@ -18,6 +18,19 @@ final class InstrumentPaletteTests: XCTestCase {
         }
     }
 
+    /// Most secondary lines use the system's secondary text colour (`.secondary`), a translucent grey: it is
+    /// checked as drawn, blended over each surface, the lightest graphite fill included.
+    func testSystemSecondaryTextReadsOnEverySurface() {
+        let dark = UITraitCollection(userInterfaceStyle: .dark)
+        let secondary = UIColor.secondaryLabel.resolvedColor(with: dark)
+        let alpha = Double(DSButtonContrastTests.components(secondary).a)
+        for (name, surface) in surfaces {
+            let drawn = DSButtonContrastTests.blend(secondary, over: surface, alpha: alpha)
+            let value = ratio(drawn, surface)
+            XCTAssertGreaterThanOrEqual(value, 4.5, "system secondary text on \(name): \(value)")
+        }
+    }
+
     func testAccentReadsAsTextOnEverySurface() {
         for (name, surface) in surfaces {
             XCTAssertGreaterThanOrEqual(ratio(P.accent, surface), 4.5, "amber text on \(name)")

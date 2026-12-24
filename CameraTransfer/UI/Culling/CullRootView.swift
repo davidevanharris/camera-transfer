@@ -1094,7 +1094,7 @@ struct CullBurstRow: View {
                 Button {
                     model.reopen(burst)
                 } label: {
-                    HStack(spacing: Spacing.xs) {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
                         Image(systemName: "arrow.counterclockwise").accessibilityHidden(true)
                         Text("Review Again")
                     }
@@ -1123,7 +1123,7 @@ struct CullBurstRow: View {
     @ViewBuilder
     private func statusLine(counts: (kept: Int, rejected: Int)) -> some View {
         if burst.count > 1 && model.isFullyRejected(burst) {
-            status("Whole burst rejected", symbol: "xmark.circle.fill", tint: .red)
+            status("Whole burst rejected", symbol: "xmark.circle.fill", tint: .dsDanger)
         } else if model.isReviewedEarlier(burst) {
             // Decided on in an earlier session: not new, not to review (open it to review again).
             status(CullReviewedEarlier.statusLine(kept: counts.kept, rejected: counts.rejected),
@@ -1133,16 +1133,17 @@ struct CullBurstRow: View {
             status("Not ready yet", symbol: "hourglass", tint: .secondary)
         } else if model.needsReview(burst) {
             status("Needs review" + (counts.kept + counts.rejected > 0 ? " \u{00B7} \(counts.kept) kept \u{00B7} \(counts.rejected) rejected" : ""),
-                   symbol: "circle.dashed", tint: .orange)
+                   symbol: "circle.dashed", tint: .dsWarning)
         } else {
-            status("Reviewed \u{00B7} \(counts.kept) kept \u{00B7} \(counts.rejected) rejected", symbol: "checkmark.circle.fill", tint: .green)
+            status("Reviewed \u{00B7} \(counts.kept) kept \u{00B7} \(counts.rejected) rejected", symbol: "checkmark.circle.fill", tint: .dsSuccess)
         }
     }
 
     /// A status in words with a tinted symbol: the colour is on the symbol only, so a long list stays calm.
     private func status(_ text: String, symbol: String, tint: Color) -> some View {
         // Not a Label: in a list row a Label puts its icon in the row's icon column, off the text's line.
-        HStack(spacing: Spacing.xs) {
+        // On the first line's baseline: centred, the symbol sank below the text once it wrapped (large sizes).
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
             Image(systemName: symbol).foregroundStyle(tint).accessibilityHidden(true)
             Text(text).foregroundStyle(.secondary)
         }

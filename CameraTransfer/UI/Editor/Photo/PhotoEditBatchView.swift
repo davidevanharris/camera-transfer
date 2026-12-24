@@ -88,7 +88,7 @@ struct PhotoEditBatchView: View {
                         }
                     }
                 } header: {
-                    Text("Edit Settings for \(photos.count) Photo\(photos.count == 1 ? "" : "s")")
+                    Text("Edit Settings for \(photos.count) Photo\(photos.count == 1 ? "" : "s")").sectionLabel()
                 } footer: {
                     Text("Applying replaces the chosen parts of each photo's stored edit; it is a step you can undo in the editor. Original files are not changed.")
                 }

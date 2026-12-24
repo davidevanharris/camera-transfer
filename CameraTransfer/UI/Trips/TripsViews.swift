@@ -191,7 +191,7 @@ struct TripHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
             Text(trip.title(currentYear: currentYear)).font(.headline)
-            Text(TripWording.tripLine(trip)).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+            Text(TripWording.tripLine(trip)).font(.footnote).foregroundStyle(.secondary).monospaced()
         }
         .padding(.vertical, Spacing.xxs)
         .frame(minHeight: HitTarget.minimum, alignment: .leading)
@@ -209,7 +209,7 @@ struct TripDayRow: View {
             Text(TripWording.dayTitle(facts.day, currentYear: currentYear)).font(.body.weight(.semibold))
             let line = TripWording.dayLine(facts)
             if !line.isEmpty {
-                Text(line).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                Text(line).font(.footnote).foregroundStyle(.secondary).monospaced()
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !facts.thumbnails.isEmpty {
@@ -277,7 +277,7 @@ struct TripDayView: View {
                 let line = TripWording.dayLine(facts)
                 Text(line.isEmpty ? "Nothing recorded for this day." : line)
                     .font(.body)
-                    .monospacedDigit()
+                    .monospaced()
                     .fixedSize(horizontal: false, vertical: true)
                 if let trip {
                     Text("Part of \(trip.title(currentYear: year))")

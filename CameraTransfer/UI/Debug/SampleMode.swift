@@ -238,6 +238,8 @@ enum SampleScreen: String, CaseIterable {
     /// The Today page with everything waiting, and with nothing to do (no camera connected).
     case today
     case todayEmpty = "today-empty"
+    /// The Today page of `today`, scrolled to its end (Learn tip and Trips).
+    case todayScrolled = "today-scrolled"
     /// Trips, and one day of a trip.
     case trips
     case tripDay = "trip-day"
@@ -514,7 +516,7 @@ enum SampleData {
             app.selectedTab = .onDevice
         case .lessons, .lesson, .lessonDrill, .lessonSearch, .learnManuals, .photoCoach, .learnPhotography:
             app.selectedTab = .learn
-        case .today, .todayEmpty:
+        case .today, .todayEmpty, .todayScrolled:
             TripsSamples.prepareToday(app, empty: screen == .todayEmpty)
         case .trips, .tripDay:
             app.selectedTab = .importer

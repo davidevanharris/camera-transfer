@@ -32,8 +32,8 @@ struct BestDaysListSection: View {
             Button(BestDaysWording.showEarlier) { runner.showEarlierDays() }
                 .frame(minHeight: HitTarget.minimum)
         } header: {
-            HStack {
-                Text(BestDaysWording.sectionTitle)
+            HStack(alignment: .firstTextBaseline) {
+                Text(BestDaysWording.sectionTitle).sectionLabel()
                 Spacer()
                 if !runner.selection.isEmpty {
                     Button(BestDaysWording.clear) { runner.clearSelection() }

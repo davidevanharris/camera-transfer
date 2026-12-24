@@ -83,7 +83,7 @@ struct TravelTimesView: View {
                 }
             }
         } header: {
-            Text("Which Photos")
+            Text("Which Photos").sectionLabel()
         } footer: {
             Text(model.libraryScope == .dates ? TravelWording.datesFooter : TravelWording.allPhotosFooter)
         }
@@ -96,7 +96,7 @@ struct TravelTimesView: View {
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text(String(year.year)).font(.body.weight(.semibold)).foregroundStyle(.primary)
+                    Text(String(year.year)).readout(.figure).foregroundStyle(.primary)
                     Text(TravelWording.yearStatus(year, progress: model.progress))
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
@@ -132,11 +132,11 @@ struct TravelTimesView: View {
                 NavigationLink {
                     CameraClockEditor(camera: camera, model: model)
                 } label: {
-                    LabeledContent(camera.displayName, value: TravelWording.clockSummary(model.clocks[camera.rawValue]))
+                    CameraClockRowLabel(name: camera.displayName, summary: TravelWording.clockSummary(model.clocks[camera.rawValue]))
                 }
             }
         } header: {
-            Text("Camera Clocks")
+            Text("Camera Clocks").sectionLabel()
         } footer: {
             Text(TravelWording.clocksFooter)
         }
@@ -174,14 +174,14 @@ struct TravelTimesView: View {
                 StatusLabel(kind: .needsYou, text: TravelWording.unconfirmed(plan.unconfirmedCameras))
             }
         } header: {
-            Text("Preview")
+            Text("Preview").sectionLabel()
         }
         let samples = Array(plan.changes.prefix(8))
         if !samples.isEmpty {
             Section {
                 ForEach(samples) { change in changeRow(change) }
             } header: {
-                Text("Examples")
+                Text("Examples").sectionLabel()
             } footer: {
                 Text(TravelWording.previewFooter)
             }
@@ -205,7 +205,7 @@ struct TravelTimesView: View {
                     .frame(minHeight: HitTarget.minimum)
                 }
             } header: {
-                Text("Could Not Decide (\(plan.undecided.count.formatted()))")
+                Text("Could Not Decide (\(plan.undecided.count.formatted()))").sectionLabel()
             }
         }
     }
@@ -218,11 +218,11 @@ struct TravelTimesView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 if let shift = change.shift {
-                    Text("Time \(TravelFixPlanner.shiftText(shift))").font(.body.weight(.semibold))
+                    Text("Time \(TravelFixPlanner.shiftText(shift))").font(.body.weight(.semibold).monospaced())
                 }
                 if let local = change.localClock, let offset = change.localOffsetSeconds {
                     Text("Local time there: \(TravelWording.clockText(local)) (\(CameraHomeClock.utcLabel(offset))\(change.localOffsetApproximate ? ", estimated" : ""))")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.subheadline.monospaced()).foregroundStyle(.secondary)
                 }
                 if let location = change.location {
                     Label(TravelWording.approximate(location), systemImage: "mappin.and.ellipse")
@@ -239,7 +239,7 @@ struct TravelTimesView: View {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text(run.scopeTitle).font(.body.weight(.semibold))
                     Text(run.title).font(.subheadline).foregroundStyle(.secondary)
-                    Text(TravelWording.runStatus(run)).font(.subheadline).foregroundStyle(.secondary)
+                    Text(TravelWording.runStatus(run)).font(.subheadline.monospaced()).foregroundStyle(.secondary)
                     if run.state == .applied {
                         Button("Undo This Change") { Task { await model.undo(run) } }
                             .frame(minHeight: HitTarget.minimum)
@@ -253,7 +253,7 @@ struct TravelTimesView: View {
                 .buttonStyle(.borderless)
             }
         } header: {
-            Text("Past Changes")
+            Text("Past Changes").sectionLabel()
         } footer: {
             Text(TravelWording.runsFooter)
         }
@@ -287,21 +287,16 @@ struct TravelTimesView: View {
     }
 
     private func slotButton(_ title: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        // The app's primary button: a dark label on amber (grey on graphite while it cannot be used).
         Button(action: action) {
-            Text(title)
-                .font(.headline)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .foregroundStyle(enabled ? Color.white : Color.secondary)
-                .frame(maxWidth: .infinity, minHeight: 54)
-                .padding(.horizontal, 20)
-                .background(enabled ? Color.accentColor : Color.dsFill, in: Capsule())
+            Text(title).font(.headline)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(DSButtonStyle(kind: .primary, minHeight: 54))
         .disabled(!enabled)
         .padding(.horizontal, Spacing.screen)
         .padding(.vertical, Spacing.s)
-        .background(Color(uiColor: .systemGroupedBackground))
+        .background(Color.dsBackground)
+        .overlay(alignment: .top) { Rectangle().fill(Color.dsSeparator).frame(height: 0.5) }
     }
 }
 
@@ -327,16 +322,16 @@ struct CameraClockEditor: View {
                 Text("\(camera.displayName)\u{2019}s clock is always set to:")
                     .font(.body)
                 Text(TravelWording.clockSummary(draft, showState: false))
-                    .font(.title3.weight(.semibold))
+                    .readout(.figure)
                     .accessibilityAddTraits(.isHeader)
             } footer: {
                 Text(TravelWording.editorFooter)
             }
-            Section("Time Zone") {
+            Section(header: Text("Time Zone").sectionLabel()) {
                 Stepper(value: Binding(get: { draft.fixedOffsetSeconds / 900 },
                                        set: { draft.fixedOffsetSeconds = $0 * 900; draft.followsDaylightSaving = false; draft.confirmed = false }),
                         in: -48...56) {
-                    LabeledContent("Offset", value: CameraHomeClock.utcLabel(draft.fixedOffsetSeconds))
+                    LabeledContent("Offset") { Text(CameraHomeClock.utcLabel(draft.fixedOffsetSeconds)).readout() }
                 }
                 Button("Use This \(DeviceWords.word)\u{2019}s Time Zone") {
                     draft = CameraHomeClock.make(cameraKey: camera.rawValue, zone: .current)
@@ -350,10 +345,10 @@ struct CameraClockEditor: View {
                 Stepper(value: Binding(get: { Int(draft.driftSeconds) / 10 },
                                        set: { draft.driftSeconds = TimeInterval($0 * 10); draft.confirmed = false }),
                         in: -180...180) {
-                    LabeledContent("Clock Is", value: TravelWording.drift(draft.driftSeconds))
+                    LabeledContent("Clock Is") { Text(TravelWording.drift(draft.driftSeconds)).readout() }
                 }
             } header: {
-                Text("Fast or Slow")
+                Text("Fast or Slow").sectionLabel()
             } footer: {
                 Text("Only if the camera\u{2019}s clock runs ahead or behind. Most cameras are within a minute.")
             }
@@ -409,9 +404,11 @@ struct CameraClocksPage: View {
                     NavigationLink {
                         CameraClockEditor(camera: camera, model: model)
                     } label: {
-                        LabeledContent(camera.displayName, value: TravelWording.clockSummary(model.clocks[camera.rawValue]))
+                        CameraClockRowLabel(name: camera.displayName, summary: TravelWording.clockSummary(model.clocks[camera.rawValue]))
                     }
                 }
+            } header: {
+                Text("Cameras").sectionLabel()
             } footer: {
                 Text(TravelWording.clocksFooter)
             }
@@ -423,6 +420,20 @@ struct CameraClocksPage: View {
         }
         .navigationTitle("Camera Clocks")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// A camera and its clock setting ("UTC+01:00, daylight saving") as a readout.
+struct CameraClockRowLabel: View {
+    let name: String
+    let summary: String
+
+    var body: some View {
+        LabeledContent {
+            Text(summary).readout().foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+        } label: {
+            Text(name)
+        }
     }
 }
 

@@ -198,7 +198,7 @@ struct LearnManualIndexedSearchView: View {
                         }
                     }
                 } header: {
-                    Text(truncated ? "First \(hits.count) pages" : (hits.count == 1 ? "1 page" : "\(hits.count) pages"))
+                    Text(truncated ? "First \(hits.count) pages" : (hits.count == 1 ? "1 page" : "\(hits.count) pages")).sectionLabel()
                 }
             }
         }

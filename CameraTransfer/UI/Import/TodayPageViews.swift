@@ -93,7 +93,7 @@ struct TodayNeedRowView: View {
                     .frame(width: 28)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text(row.title).font(.body.weight(.semibold)).monospacedDigit()
+                    Text(row.title).font(.body.weight(.semibold)).monospaced()
                     Text(row.detail).font(.footnote).foregroundStyle(.secondary)
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -149,8 +149,8 @@ struct TodayNumbersRow: View {
         LazyVGrid(columns: columns, alignment: .leading, spacing: Spacing.m) {
             ForEach(items, id: \.label) { item in
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text(item.value.formatted()).font(.dsFigure)
-                    Text(item.label).font(.footnote).foregroundStyle(.secondary)
+                    Text(item.value.formatted()).readout(.figure)
+                    Text(item.label).sectionLabel()
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityElement(children: .ignore)

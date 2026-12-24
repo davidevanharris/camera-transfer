@@ -68,7 +68,7 @@ struct SimilarPhotosView: View {
                             }
                             .buttonStyle(.plain)
                         } header: {
-                            Text("\(LTDates.long(group.created)) \u{00B7} \(model.review.header(group))")
+                            Text("\(LTDates.long(group.created)) \u{00B7} \(model.review.header(group))").sectionLabel()
                         }
                     }
                     if groups.count > shownGroups {

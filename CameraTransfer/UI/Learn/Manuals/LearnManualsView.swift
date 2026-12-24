@@ -243,7 +243,7 @@ struct LearnManualsView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             } header: {
-                Text("\(group.manual.title) \u{00B7} \(group.hits.count == 1 ? "1 page" : "\(group.hits.count) pages")")
+                Text("\(group.manual.title) \u{00B7} \(group.hits.count == 1 ? "1 page" : "\(group.hits.count) pages")").sectionLabel()
             }
         }
     }

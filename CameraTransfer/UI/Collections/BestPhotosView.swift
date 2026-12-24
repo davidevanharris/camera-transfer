@@ -660,10 +660,11 @@ struct BestPhotosView: View {
                 .equatable()
             }
         } header: {
-            HStack {
+            HStack(alignment: .firstTextBaseline) {
                 Text(day.date == .distantPast ? "No date" : StorySuggester.dayName(day.date, now: Date(), calendar: .current))
+                    .sectionLabel()
                 Spacer()
-                Text("\(day.ids.count) suggested").textCase(nil)
+                Text("\(day.ids.count) suggested").readout(.caption).textCase(nil).foregroundStyle(Color.dsSecondaryLabel)
             }
         }
     }

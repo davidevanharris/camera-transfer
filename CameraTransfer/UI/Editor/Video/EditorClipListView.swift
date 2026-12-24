@@ -22,10 +22,10 @@ struct EditorClipListView: View {
                     model.moveClip(model.project.clips[from].id, to: destination)
                 }
             } header: {
-                Text("Storyline · \(model.project.clips.count) clips · \(EditorTimeText.duration(model.duration))")
+                Text("Storyline · \(model.project.clips.count) clips · \(EditorTimeText.duration(model.duration))").sectionLabel()
             }
             if !model.project.connected.isEmpty {
-                Section("Above the Storyline") {
+                Section(header: Text("Above the Storyline").sectionLabel()) {
                     ForEach(model.project.connected) { item in
                         itemRow(title: item.clip.displayName, symbol: item.clip.kind.symbol,
                                 range: model.project.range(ofConnected: item, in: model.layout), selected: model.selection == .connected(item.id)) {
@@ -35,7 +35,7 @@ struct EditorClipListView: View {
                 }
             }
             if !model.project.audio.isEmpty {
-                Section("Sound") {
+                Section(header: Text("Sound").sectionLabel()) {
                     ForEach(model.project.audio) { item in
                         itemRow(title: "\(item.role.label): \(item.displayName)", symbol: item.role.symbol,
                                 range: model.project.range(ofAudio: item, in: model.layout), selected: model.selection == .audio(item.id)) {

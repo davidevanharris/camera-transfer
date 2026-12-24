@@ -74,7 +74,7 @@ struct PhotoEditSaveSheet: View {
                                symbol: "photo.on.rectangle", enabled: model.canSaveToOriginal)
                 destinationRow(.files, title: PhotoEditSaveWording.fileTitle, detail: PhotoEditSaveWording.fileDetail, symbol: "folder", enabled: true)
             } header: {
-                Text("Where")
+                Text("Where").sectionLabel()
             }
             if destination != .original {
                 PhotoEditExportFormatSection(options: $options, sizeChoice: $sizeChoice)
@@ -210,7 +210,7 @@ struct PhotoEditExportFormatSection: View {
     static let sizes: [(String, Int?)] = [("Full Size", nil), ("4096 px", 4096), ("2048 px", 2048), ("1080 px", 1080)]
 
     var body: some View {
-        Section("Format") {
+        Section(header: Text("Format").sectionLabel()) {
             Picker("Format", selection: $options.format) {
                 ForEach(PhotoEditExportOptions.Format.allCases) { f in Text(f.title).tag(f) }
             }
@@ -288,7 +288,7 @@ struct PhotoEditPresetsSheet: View {
 
     var body: some View {
         List {
-            Section("Apply") {
+            Section(header: Text("Apply").sectionLabel()) {
                 ForEach(model.presets) { preset in
                     Button {
                         model.applyPreset(preset)
@@ -317,7 +317,7 @@ struct PhotoEditPresetsSheet: View {
                 }
                 .disabled(!model.hasChanges)
             } header: {
-                Text("New Preset")
+                Text("New Preset").sectionLabel()
             } footer: {
                 Text("A preset stores settings, not pixels: the light, colour, detail and effect settings you changed. Crop, masks, retouching and layers are not included.")
             }
@@ -346,7 +346,7 @@ struct PhotoEditVersionsSheet: View {
                 Text("Versions are kept with the edit in this app. Restoring one is a normal step you can undo.")
             }
             if !model.versions.isEmpty {
-                Section("Saved Versions") {
+                Section(header: Text("Saved Versions").sectionLabel()) {
                     ForEach(model.versions) { version in
                         Button {
                             model.restore(version)
@@ -399,7 +399,7 @@ struct PhotoEditHistorySheet: View {
                 Text("Tap a step to go back to it. Later steps stay available until you make a new change.")
             }
             if !model.saves.isEmpty {
-                Section("Saved") {
+                Section(header: Text("Saved").sectionLabel()) {
                     ForEach(Array(model.saves.enumerated()), id: \.offset) { _, save in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(saveTitle(save.kind))

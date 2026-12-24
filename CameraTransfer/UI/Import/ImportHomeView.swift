@@ -24,10 +24,12 @@ struct ImportHomeView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var importer: ImporterModel { app.importer }
+    private static let sampleBottomID = "today.sample.bottom"
 
     var body: some View {
         let _ = SampleTicker.watch()
         NavigationSplitView {
+            ScrollViewReader { scrollProxy in
             List(selection: $app.importRoute) {
                 // The Today page (spec: Today, Needs You first). Each section shows only with something in it;
                 // Cameras and Cards always shows, so every way to import stays one tap away.
@@ -64,13 +66,17 @@ struct ImportHomeView: View {
                     Section {
                         TodayTipRow(tip: tip) { app.selectedTab = .learn }
                     } header: {
-                        Text(TodayPageWording.learn)
+                        Text(TodayPageWording.learn).sectionLabel()
                     }
                 }
                 if sections.contains(.trips) {
                     Section {
                         NavigationLink(value: ImportRoute.trips) { TodayTripsRowLabel() }
                     }
+                }
+                // Screenshot mode only: the end of the page, for the today-scrolled capture.
+                if SampleMode.screen == .todayScrolled {
+                    Color.clear.frame(height: 1).listRowBackground(Color.clear).id(Self.sampleBottomID)
                 }
             }
             .modifier(TodayPageRefresh(app: app))
@@ -81,21 +87,14 @@ struct ImportHomeView: View {
                     Button {
                         perform(action)
                     } label: {
-                        Text(action.label)
-                            .font(.headline)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .foregroundStyle(Color.dsOnAccent)
-                            .frame(maxWidth: .infinity, minHeight: 54)
-                            .padding(.horizontal, 20)
-                            .background(Color.accentColor, in: Capsule())
-                            .contentShape(Capsule())
+                        Text(action.label).font(.headline)
                     }
-                    .buttonStyle(.plain)
+                    // The app's primary button (dark label on amber, the instrument's rounded rectangle).
+                    .buttonStyle(DSButtonStyle(kind: .primary, minHeight: 54))
                     .padding(.horizontal, Spacing.screen)
                     .padding(.top, 6)
                     .padding(.bottom, Spacing.s)
-                    .background(Color(uiColor: .systemGroupedBackground))
+                    .background(Color.dsBackground)
                 }
             }
             // The last row ("Wi-Fi Cameras") scrolls clear of the tab bar and the activity pill: the
@@ -115,6 +114,12 @@ struct ImportHomeView: View {
                         RootMoreMenu(app: app)
                     }
                 }
+            }
+            .task {
+                guard SampleMode.screen == .todayScrolled else { return }
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                scrollProxy.scrollTo(Self.sampleBottomID, anchor: .bottom)
+            }
             }
         } detail: {
             detail
@@ -452,8 +457,8 @@ struct ImportHomeView: View {
                     .buttonStyle(.plain)
                 }
             } header: {
-                HStack {
-                    Text(numbers.isEmpty ? "Recent Imports" : TodayPageWording.numbers)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(numbers.isEmpty ? "Recent Imports" : TodayPageWording.numbers).sectionLabel()
                     Spacer()
                     Button("Import History") { app.showHistory = true }
                         .font(.subheadline)
