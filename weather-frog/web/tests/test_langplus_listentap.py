@@ -250,6 +250,17 @@ def langplus_listentap_opens_from_the_hub(browser, base):
     """The real Spanish file through the real hub: the tile, the groups that can be played, a first sitting, and the way back."""
     es = json.loads((ROOT / "data" / "lang" / "es.json").read_text(encoding="utf-8"))
     with_picture = [g["id"] for g in es["groups"] if any(w.get("group") == g["id"] and w.get("icon") for w in es["words"])]
+    # Level 2 (js/langplus/level2.js): the words of the first unit on the path are open from the start, so their
+    # groups follow the level 1 groups when one of their words has a picture and there is another word to choose from.
+    l2 = json.loads((ROOT / "data" / "lang" / "es.level2.json").read_text(encoding="utf-8"))
+    l1_ids = {w["id"] for w in es["words"]}
+    first = l2["units"][0] if l2.get("units") else {}
+    open_ids = set(first.get("words", [])) | set(first.get("more", []))
+    open_words = [w for w in l2["words"] if w.get("id") in open_ids and w["id"] not in l1_ids and w.get("t") and not w.get("skip")]
+    for g in l2.get("groups", []):
+        mine = [w for w in open_words if w.get("group") == g["id"]]
+        if g["id"] not in with_picture and len(mine) > 1 and any(w.get("icon") for w in mine):
+            with_picture.append(g["id"])
     s = Session(browser, base, demo=True)
     s.ctx.add_init_script('window.__wfLangPlusOnly = ["listentap"];')
     try:

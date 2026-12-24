@@ -88,6 +88,27 @@ def data_copies_language_plus_files_identical(browser=None, base=None):
     assert not problems, "Language Animals plus data copies:\n  " + "\n  ".join(problems)
 
 
+@test
+def data_copies_language_level2_and_lists(browser=None, base=None):
+    """web/data/lang/<code>.level2.json is copied to WeatherFrog/Animals/lang-<code>-level2.json, and the "plus" and
+    "level2" lists in index.json name exactly the languages whose file is really there (the web only asks for a
+    listed file, so a file left off the list is never used, and a listed file that is missing is a 404)."""
+    problems = []
+    idx = json.loads((ROOT / "data" / "lang" / "index.json").read_text(encoding="utf-8"))
+    for kind in ("plus", "level2"):
+        on_disk = sorted(c for c in LANG_CODES if (ROOT / "data" / "lang" / f"{c}.{kind}.json").exists())
+        listed = idx.get(kind, [])
+        if sorted(listed) != on_disk or len(set(listed)) != len(listed):
+            problems.append(f'index.json "{kind}" lists {listed}, but the files on disk are for {on_disk}')
+        for code in on_disk:
+            web, app = ROOT / "data" / "lang" / f"{code}.{kind}.json", APP_DATA / f"lang-{code}-{kind}.json"
+            if not app.exists():
+                problems.append(f"lang {code}: WeatherFrog/Animals/{app.name} is missing (copy web/data/lang/{web.name} there)")
+            elif web.read_bytes() != app.read_bytes():
+                problems.append(f"lang {code}: web/data/lang/{web.name} and WeatherFrog/Animals/{app.name} differ. Copy the web file over the app file.")
+    assert not problems, "Language Animals level2 copies and index lists:\n  " + "\n  ".join(problems)
+
+
 def _photo_lists(text, where):
     """The two lists of the Lifelike art set ("animals" and "lands") as written in `text`."""
     out = {}
@@ -120,10 +141,54 @@ def data_copies_bundle_matches_web_engine(browser=None, base=None):
                                       f"only on the web: {sorted(set(web[key]) - set(app[key]))}). {hint}")
 
 
+# Geography Animals (docs/geography-animals-spec.md 4): web/data/geo/... is copied to a flat name in WeatherFrog/Animals/.
+# The first three always exist; each country file (countries/<iso2>.json -> geo-<iso2>.json, and its
+# countries/<iso2>.advanced.json -> geo-<iso2>-advanced.json) is checked when either copy exists.
+GEO_PAIRS = [("geo/world.json", "geo-world.json"), ("geo/world-shapes.json", "geo-world-shapes.json"),
+             ("geo/country-template.json", "geo-country-template.json")]
+GEO_OPTIONAL_PAIRS = [("geo/country-advanced-template.json", "geo-country-advanced-template.json")]
+
+
+@test
+def data_copies_geography_files_identical(browser=None, base=None):
+    pairs, optional = list(GEO_PAIRS), list(GEO_OPTIONAL_PAIRS)
+    countries = ROOT / "data" / "geo" / "countries"
+    for p in sorted(countries.glob("*.json")) if countries.exists() else []:
+        m = re.fullmatch(r"([a-z]{2})(\.advanced)?\.json", p.name)
+        if m:
+            optional.append((f"geo/countries/{p.name}", f"geo-{m.group(1)}{'-advanced' if m.group(2) else ''}.json"))
+    for name in sorted(x.name for x in APP_DATA.glob("geo-*.json")):
+        m = re.fullmatch(r"geo-([a-z]{2})(-advanced)?\.json", name)
+        if m:
+            optional.append((f"geo/countries/{m.group(1)}{'.advanced' if m.group(2) else ''}.json", name))
+    problems = []
+    for web_name, app_name in pairs + sorted(set(optional)):
+        web, app = ROOT / "data" / web_name, APP_DATA / app_name
+        if (web_name, app_name) not in pairs and not web.exists() and not app.exists():
+            continue
+        if not web.exists() or not app.exists():
+            problems.append(f"{'web/data/' + web_name if not web.exists() else 'WeatherFrog/Animals/' + app_name} is missing "
+                            f"(copy web/data/{web_name} to WeatherFrog/Animals/{app_name}).")
+            continue
+        a, b = web.read_bytes(), app.read_bytes()
+        if a != b:
+            at = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+            problems.append(f"web/data/{web_name} and WeatherFrog/Animals/{app_name} differ (first difference at byte {at}; "
+                            f"sizes {len(a)} and {len(b)}). Copy the web file over the app file.")
+            continue
+        try:
+            json.loads(a.decode("utf-8"))
+        except ValueError as e:
+            problems.append(f"web/data/{web_name} is not valid JSON: {e}")
+    assert not problems, "Geography Animals data copies:\n  " + "\n  ".join(problems)
+
+
 if __name__ == "__main__":
     data_copies_animals_identical()
     data_copies_landscapes_identical()
     data_copies_bundle_matches_web_engine()
     data_copies_language_files_identical()
     data_copies_language_plus_files_identical()
+    data_copies_language_level2_and_lists()
+    data_copies_geography_files_identical()
     print("Both JSON copies are identical, and the app's scene bundle matches the web engine.")

@@ -95,7 +95,8 @@ struct GeoLiveWeatherCard: View {
     }
 
     var body: some View {
-        Group {
+        // A real container (not Group): `.task` on a Group with no content never runs, so the card would never load.
+        VStack(spacing: 0) {
             if let there, let point {
                 let words = GeoLiveWeather.sentence(name: point.name, there: there, here: here)
                 VStack(alignment: .leading, spacing: 6) {

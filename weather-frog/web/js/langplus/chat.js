@@ -170,8 +170,8 @@ export function buildScript(ctx, { now } = {}) {
  * (onEnd is called once); stop() takes it down without calling onEnd.
  */
 export function startGap(onEnd) {
-  let total = gapMs, done = false, timer = 0;
-  const started = Date.now();
+  // The time gone is counted from the timer's own steps, not the wall clock (which can stand still or jump).
+  let total = gapMs, done = false, timer = 0, gone = 0;
   const dots = [0, 1, 2].map(() => h("i", { class: "ch-dot" }));
   const el = h("span", { class: "ch-gap", role: "img", "aria-label": "Waiting for you. Take your time.", "data-ch-gap": total }, dots);
   const finish = (call) => {
@@ -182,10 +182,11 @@ export function startGap(onEnd) {
   };
   const tick = () => {
     if (done) return;
-    const gone = Date.now() - started;
     dots.forEach((d, i) => d.classList.toggle("is-full", gone >= (total * (i + 1)) / 3));
     if (gone >= total) return finish(true);
-    timer = setTimeout(tick, Math.max(20, Math.min(100, total - gone)));
+    const step = Math.max(20, Math.min(100, total - gone));
+    clearTimeout(timer);
+    timer = setTimeout(() => { gone += step; tick(); }, step);
   };
   tick();
   return {

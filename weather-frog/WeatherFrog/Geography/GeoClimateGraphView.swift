@@ -111,7 +111,9 @@ struct GeoClimateGraphView: View {
     private enum Prompt: Equatable { case wettest, dry, difference, why }
 
     private var prompts: [Prompt] {
-        band >= .b4 ? [.wettest, .dry, .difference, .why] : [.wettest, .dry]
+        guard band >= .b4 else { return [.wettest, .dry] }
+        // "Why?" only when the data has a line to answer it; an empty "Why?" would look like a question left hanging.
+        return whyLine.isEmpty ? [.wettest, .dry, .difference] : [.wettest, .dry, .difference, .why]
     }
 
     var body: some View {
@@ -207,7 +209,9 @@ struct GeoClimateGraphView: View {
             let right = GeoClimateMath.wettest(rain)
             answer(month, right: Set(right), said: said, rightWord: "the wettest month")
         case .dry:
-            let right = GeoClimateMath.drySeason(climate?.seasons ?? [], rain: rain)
+            let season = GeoClimateMath.drySeason(climate?.seasons ?? [], rain: rain)
+            // Never an empty answer (rain much the same all year): then the driest month is the one that glows.
+            let right = season.isEmpty ? Set(GeoClimateMath.driest(rain)) : season
             answer(month, right: right, said: said, rightWord: "a dry-season month")
         case .difference:
             let wet = GeoClimateMath.wettest(rain).first ?? 1

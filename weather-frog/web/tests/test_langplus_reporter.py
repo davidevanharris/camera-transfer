@@ -95,11 +95,11 @@ def langplus_reporter_lines_for_each_mood(browser, base):
       out.night = L(rep('clearNight', { isDay: false })); out.cloudy = L(rep('cloudy'));
       out.guides = Rep.reportLines(rep('sunny')).map((l) => l.say);
       // Fewer lines when something is missing; never a broken sentence.
-      out.noAction = L(rep('cloudy', { plus: { ...plus, noAction: ['frog'] } })).map((l) => l.id);
-      out.noMove = L(rep('cloudy', { move: null })).map((l) => l.id);
-      out.noAnimal = L(rep('sunny', { animals: [] })).map((l) => l.id);
-      out.noHello = L(rep('sunny', { content: { ...content, words: content.words.filter((w) => w.group !== 'hello') } })).map((l) => l.id);
-      out.noPhrase = L(rep('sunny', { content: { ...content, phrases: content.phrases.filter((p) => p.id !== 'wears') } })).map((l) => l.id);
+      out.noAction = L(rep('cloudy', { plus: { ...plus, noAction: ['frog'] } })).map((l) => l[0]);
+      out.noMove = L(rep('cloudy', { move: null })).map((l) => l[0]);
+      out.noAnimal = L(rep('sunny', { animals: [] })).map((l) => l[0]);
+      out.noHello = L(rep('sunny', { content: { ...content, words: content.words.filter((w) => w.group !== 'hello') } })).map((l) => l[0]);
+      out.noPhrase = L(rep('sunny', { content: { ...content, phrases: content.phrases.filter((p) => p.id !== 'wears') } })).map((l) => l[0]);
       const p = Rep.plan(rep('snowy')); out.plan = [p.mood, p.pretend, p.animal, p.cell, p.second, p.hello, p.bye];
       out.available = [f.available(rep('sunny')), f.available(rep('windy')), f.available(rep('sunny', { animals: [] }))];
       // The cards: today's among them, never two kinds of weather that can both be true, never two clothes drawn alike.

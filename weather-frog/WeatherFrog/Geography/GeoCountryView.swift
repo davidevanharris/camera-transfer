@@ -163,7 +163,10 @@ struct GeoCountryView: View {
         }
         .onChange(of: store.stamps) { _, stamps in
             let has = store.hasStamp(country.iso2)
-            if hadStamp == false, has { stampDay = stamps[country.iso2] ?? "" }
+            if hadStamp == false, has {
+                // Inside an animation, so the stamp's scale-in transition actually plays (a fade with Reduce Motion).
+                withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.5)) { stampDay = stamps[country.iso2] ?? "" }
+            }
             hadStamp = has
         }
         .overlay {

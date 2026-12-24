@@ -89,7 +89,10 @@ export function articleLength(text, code) {
  */
 export function spellWord(text, code) {
   const s = tidy(text), n = articleLength(s, code);
-  const parts = splitLetters(s.slice(0, n)).map((p) => ({ ...p, given: true })).concat(splitLetters(s.slice(n)).map((p) => ({ ...p, given: false })));
+  // Cut the whole text once (cutting the article on its own would trim away the space after it), then mark the
+  // parts that fall inside the article as given.
+  let used = 0;
+  const parts = splitLetters(s).map((p) => { const given = used < n; used += p.t.length; return { ...p, given }; });
   return { parts, count: parts.filter((p) => p.kind === "letter" && !p.given).length };
 }
 export const eligibleCount = (n) => n >= MIN_LETTERS && n <= MAX_LETTERS;

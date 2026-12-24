@@ -608,7 +608,8 @@ struct GeoEntryCard: View {
                         }
                         .accessibilityElement(children: .combine)
                     }
-                    Text("More about this country is coming.")
+                    // Territories and other places are not called countries (some are disputed).
+                    Text(entry.isCountry ? "More about this country is coming." : "More about this place is coming.")
                         .font(.headline)
                         .padding(.top, 6)
                 }
@@ -670,7 +671,8 @@ struct GeoEntryCard: View {
         }
         if entry.pop > 0 {
             var value = GeoLibrary.about(Double(entry.pop)) + " people"
-            if entry.popYear > 0 { value += " (\(entry.popYear))" }
+            // Band 1: no year (spec 1.4, numbers for the youngest are "about four million" at most).
+            if entry.popYear > 0, band >= .b2 { value += " (\(entry.popYear))" }
             lines.append(Line(label: "People", value: value))
         }
         if entry.status == "territory", let of = entry.of, let world, let owner = GeoLibrary.entry(of, in: world) {

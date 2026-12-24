@@ -15,17 +15,17 @@
  "src": "See src on each fact.",
  "year": 2026,
  "check": [
-  "parts.people p1: 2023 census total 4,064,780 (INEC Cuadro 1); 'about half in Panamá and Panamá Oeste' from provincial totals as recalled, confirm",
-  "parts.people p10: school year March to December; check MEDUCA calendar for the current year",
-  "parts.people p14: Panama qualified for the 2026 men's World Cup (reported November 2025); confirm",
+  "parts.people p1: checked 2026 (fact-check 2): census 4,064,780; Panamá 1,439,575 + Panamá Oeste 653,665 = about 51%; Indigenous 698,114 (17.2%) and Afro-descendant 1,286,857 (31.7%) also confirmed from INEC census results",
+  "parts.people p10: checked 2026: MEDUCA 2026 year ran 2 March to 18 December; 2027 starts 1 March; re-check each year",
+  "parts.people p14: checked 2026: Panama qualified on 18 November 2025 (Concacaf)",
   "parts.people p16: holiday list per Labour Code art. 46; confirm dates and Carnival wording",
   "parts.landuse u3: Gatún Lake 'one of the biggest lakes ever made by people' when made",
-  "parts.landuse u6: lakes supply drinking water to about half of Panama's people (ACP says over half); confirm",
+  "parts.landuse u6: checked 2026: ACP says the lakes serve more than 50% of the population; press says about 2 million people, about half; 'about half' kept",
   "parts.landuse u11: Cobre Panamá status changes; re-check before each release (status as of late 2026: no final decision)",
   "parts.flag f4: coat of arms element list and the laws cited were not checked against the law texts",
-  "parts.flag f5: harpy eagle national bird law number (Law 18 of 2002) not checked against the law text",
-  "parts.flag f7: national tree decree number (1969) not checked against the decree text",
-  "parts.history h10: 1964 deaths (21 Panamanians, 4 US soldiers are commonly given); h11: 1989 deaths disputed, kept vague on purpose",
+  "parts.flag f5: Law 18 of 10 April 2002 (Gaceta Oficial 24530) confirmed by press and Justia listing; law text itself not read",
+  "parts.flag f7: Cabinet Decree 371 of 26 November 1969 confirmed only by secondary sources (press, STRI); decree text not found",
+  "parts.history h10: 1964 deaths: sources give 21 to 23 Panamanians and 3 or 4 US soldiers, so text now says 'several US soldiers'; h11: 1989 deaths disputed, kept vague on purpose",
   "journeys.canal: lock lifts, chamber sizes and path points as noted in journeys[0].check",
   "parts.words: Guna and Ngäbere greetings left out (no reliable source verified)",
   "quiz: find/ref items point at map ids from the architect's template (panama-city, colon-city, gatun-lake, volcan-baru, gunayala); they must exist in map.places/map.regions",
@@ -779,7 +779,7 @@
      "b1": "Volcán Barú is the tallest mountain in Panama.",
      "b2": "Volcán Barú is a sleeping volcano. At about 3,475 metres it is the highest place in Panama.",
      "b3": "Volcán Barú, about 3,475 m high, is Panama's highest point. It is a dormant volcano: it has not erupted for about 500 years. On a clear day you can see both oceans from the top.",
-     "b4": "Volcán Barú (about 3,475 m; some sources give 3,474 m) is Panama's highest point and its only volcano thought likely to erupt again. Its last known eruption was around 500 years ago."
+     "b4": "Volcán Barú (about 3,475 m; some sources give 3,474 m) is Panama's highest point. Its last known eruption was around 500 years ago, and scientists think it could erupt again."
     },
     "src": "Encyclopaedia Britannica (2024); Smithsonian Global Volcanism Program (2024)"
    },
@@ -1453,10 +1453,10 @@
      "text": {
       "b1": "Panama is a thin strip of land between two seas.",
       "b2": "Panama is a narrow land bridge. It joins North America to South America, with the Pacific Ocean on one side and the Caribbean Sea on the other.",
-      "b3": "Panama is an isthmus: a narrow strip of land with sea on both sides that joins two bigger lands. It links North America and South America. At its narrowest it is only about 50 km wide.",
-      "b4": "Panama forms the southern end of the isthmus that links North and South America, separating the Pacific Ocean from the Caribbean Sea (part of the Atlantic). It is about 50 to 60 km wide at its narrowest, between the Gulf of San Blas and the Bay of Panama."
+      "b3": "Panama is an isthmus: a narrow strip of land with sea on both sides that joins two bigger lands. It links North America and South America. At its narrowest it is only about 50 to 60 km wide.",
+      "b4": "Panama forms the southern end of the isthmus that links North and South America, separating the Pacific Ocean from the Caribbean Sea (part of the Atlantic). Sources put its narrowest width at about 50 to 60 km."
      },
-     "src": "Encyclopaedia Britannica, Panama (2024)"
+     "src": "Encyclopaedia Britannica, Panama (2024); Geography of Panama, Wikipedia (read 2026: 60 km); Guinness World Records, longest transcontinental isthmus (read 2026: 50 km)"
     },
     {
      "id": "l-rise",
@@ -1535,10 +1535,10 @@
      "text": {
       "b1": "The two seas have very different tides.",
       "b2": "The Pacific side has big tides. The Caribbean side has very small ones.",
-      "b3": "The two coasts are very different. On the Pacific side the sea rises and falls a lot every day: several metres at Panama City. On the Caribbean side the tide changes by less than half a metre.",
-      "b4": "Tides differ strikingly across the isthmus: at Panama City the Pacific tide can range by more than 5 m, while at Colón the Caribbean tide is usually under half a metre. That is why the Pacific locks of the canal must cope with a big change in sea level through the day."
+      "b3": "The two coasts are very different. On the Pacific side the sea rises and falls a lot every day: several metres at Panama City. On the Caribbean side the tide changes by less than 1 metre.",
+      "b4": "Tides differ strikingly across the isthmus: at Panama City the Pacific tide can range by more than 5 m, while at Colón the Caribbean tide changes by less than 1 m. That is why the Pacific locks of the canal must cope with a big change in sea level through the day."
      },
-     "src": "Panama Canal Authority (2024)"
+     "src": "Panama Canal Authority, tide tables for Balboa and Cristóbal (2024); Geography of Panama, Wikipedia (read 2026: Pacific over 7 m, Caribbean about 70 cm); US Naval Institute Proceedings, Panama Tides (1926: Balboa spring range 6.8 m)"
     },
     {
      "id": "l-bci",
@@ -1559,9 +1559,9 @@
       "b1": "The tallest mountain is a sleeping volcano.",
       "b2": "Volcán Barú is the highest mountain in Panama. On a very clear day people at the top can see both oceans.",
       "b3": "Volcán Barú, a dormant volcano about 3,475 metres high, is the highest point in Panama. From its top both the Pacific Ocean and the Caribbean Sea can be seen on a clear day.",
-      "b4": "Panama's highest point is Volcán Barú, about 3,475 m (some sources say 3,474 m). Its lowest points are its coasts, at sea level (0 m). So the land rises nearly 3.5 km from the shore to the summit, which is less than 40 km from the Pacific."
+      "b4": "Panama's highest point is Volcán Barú, about 3,475 m (some sources say 3,474 m). Its lowest points are its coasts, at sea level (0 m). So the land rises nearly 3.5 km from the shore to the summit."
      },
-     "src": "Encyclopaedia Britannica (2024)"
+     "src": "Encyclopaedia Britannica (2024); Smithsonian Global Volcanism Program, Barú (3,474 m)"
     },
     {
      "id": "l-geo-4",
@@ -1578,10 +1578,10 @@
      "text": {
       "b1": "Panama has hundreds of rivers.",
       "b2": "Panama has about 500 rivers. Most are short and full of water, because it rains a lot.",
-      "b3": "Panama has about 500 rivers. About 350 flow to the Pacific and about 150 to the Caribbean. The Caribbean side's rivers are shorter and steeper, because the mountains are close to that coast.",
+      "b3": "Panama has about 500 rivers. About 350 flow to the Pacific and about 150 to the Caribbean. The rivers on the Caribbean side are mostly shorter and faster.",
       "b4": "Panama has 52 river basins and about 500 rivers: 34 basins and about 350 rivers drain to the Pacific, 18 basins and about 150 rivers to the Caribbean. Big Pacific rivers include the Chiriquí Viejo, Bayano, Tuira and Chucunaque; on the Caribbean side the Chagres matters most, because it feeds the canal."
      },
-     "src": "INEC Panama, Panama en Cifras, ch. 1 Localizacion, limites y superficie (2025)"
+     "src": "INEC Panama, Panama en Cifras, ch. 1 Localizacion, limites y superficie (2025); Geography of Panama, Wikipedia (read 2026: Pacific rivers longer and slower)"
     },
     {
      "id": "l-geo-6",
@@ -1764,11 +1764,11 @@
      "text": {
       "b1": "The Caribbean side of Panama gets more rain.",
       "b2": "The Caribbean side of Panama is much wetter than the Pacific side. Colón gets far more rain than Panama City.",
-      "b3": "Rain is much heavier on the Caribbean side. In a year Colón, on the Caribbean coast, gets about 3,500 mm of rain, while Panama City, on the Pacific coast, gets about 1,900 mm: a little more than half as much.",
-      "b4": "Rainfall is strongly uneven: Colón on the Caribbean coast averages about 3,470 mm a year and Panama City on the Pacific about 1,900 mm, even though they are only about 70 km apart. Bocas del Toro, further west on the Caribbean, gets rain in every month. Sources differ on exact totals depending on the station and the years used."
+      "b3": "Rain is much heavier on the Caribbean side. In a year Colón, on the Caribbean coast, gets about 3,500 mm of rain, while Panama City, on the Pacific coast, gets about 2,000 mm: a little more than half as much.",
+      "b4": "Rainfall is strongly uneven: Colón on the Caribbean coast averages about 3,470 mm a year and Panama City on the Pacific about 1,960 mm (1991-2020), even though they are only about 60 km apart. Bocas del Toro, further west on the Caribbean, gets rain in every month. Sources differ on exact totals depending on the station and the years used."
      },
      "minBand": 1,
-     "src": "Climate of Panama, Wikipedia summary of WMO and ETESA normals (read 2026)"
+     "src": "Climate of Panama, Wikipedia summary of WMO and ETESA normals (read 2026: Colón 3,471 mm); WMO climate normals 1991-2020, Panama City, as tabled on Wikipedia (read 2026: 1,959 mm); distance measured between the two cities' coordinates in this file"
     },
     {
      "id": "c4",
@@ -1801,9 +1801,9 @@
       "b1": "High in the mountains it is cooler.",
       "b2": "The higher you go, the cooler it gets. In the mountain town of Boquete it feels like spring all year.",
       "b3": "Boquete sits about 1,200 metres up in the mountains of Chiriquí. Its average temperature is about 20 to 21 °C, much cooler than about 27 °C by the coast. Mist and fine drizzle often drift through the forests there.",
-      "b4": "Air cools by roughly 6 °C for every 1,000 m of height, so the Chiriquí highlands are far cooler than the coasts. Boquete, at about 1,200 m, averages about 20.7 °C (2006-2014) against about 27 °C in David, 40 km away on the plain. Higher still, on the slopes of Volcán Barú and in the Talamanca range, frosts can happen on clear nights."
+      "b4": "Air cools by roughly 6 °C for every 1,000 m of height, so the Chiriquí highlands are far cooler than the coasts. Boquete, at about 1,200 m, averages about 20.7 °C (2006-2014) against about 27 °C in David, 40 km away on the plain. Higher still, in the Talamanca mountains, frosts sometimes happen."
      },
-     "src": "INEC Panama, Boquete (Los Naranjos) station 2006-2014, as tabled on Wikipedia (read 2026)"
+     "src": "INEC Panama, Boquete (Los Naranjos) station 2006-2014, as tabled on Wikipedia (read 2026); Climate of Panama, Wikipedia (read 2026: frosts in the Cordillera de Talamanca)"
     },
     {
      "id": "c7",
@@ -1813,9 +1813,9 @@
       "b1": "Big hurricanes almost never hit Panama.",
       "b2": "Hurricanes hardly ever hit Panama. Panama is very close to the Equator, and hurricanes usually pass further north.",
       "b3": "As a rule, hurricanes do not reach Panama. Hurricanes need the spin of the Earth to start turning, and that spin is very weak this close to the Equator, so they form and travel further north. Storms passing north of Panama can still bring heavy rain and floods.",
-      "b4": "Panama lies south of the main hurricane belt. Tropical storms need the Coriolis effect to spin up, and it is weak at low latitudes, so Atlantic hurricanes usually form and track further north. Hurricane Martha (1969) is the only hurricane on record to have reached Panama's coast, and passing storms such as Otto (2016) have still caused deadly floods there."
+      "b4": "Panama lies south of the main hurricane belt. Tropical storms need the Coriolis effect to spin up, and it is weak at low latitudes, so Atlantic hurricanes usually form and track further north. Martha (1969), which had weakened from a hurricane to a strong tropical storm before it came ashore in Veraguas, is the only tropical cyclone on record to make landfall in Panama. Passing storms such as Hurricane Otto (2016) have still caused deadly winds, floods and landslides there."
      },
-     "src": "NOAA National Hurricane Center, tropical cyclone climatology and Hurricane Martha (1969) report"
+     "src": "NOAA National Hurricane Center, tropical cyclone climatology and Hurricane Martha (1969) report; Hurricane Martha and Hurricane Otto, Wikipedia (read 2026)"
     },
     {
      "id": "c8",
@@ -2018,12 +2018,12 @@
      "place": "el-valle",
      "where": "Central Panama: El Valle de Antón and Cerro Campana",
      "text": {
-      "b1": "The golden frog is Panama's special national animal.",
-      "b2": "The Panamanian golden frog is Panama's national animal. A frog sickness took it from the wild, and now it lives safely in zoos.",
-      "b3": "This bright yellow toad lived only by mountain streams in central Panama, around El Valle de Antón. A frog disease called chytrid spread there, and it has not been seen in the wild since 2009. About 2,000 live in human care, and scientists are trying to bring them back.",
-      "b4": "Atelopus zeteki is endemic to the forested streams of west-central Panama. Chytrid fungus swept through its range in the 2000s and it is Critically Endangered, with no wild sightings since 2009. Rescue groups in Panama and the United States keep it alive in care, and the Smithsonian has begun trial releases. Panama celebrates it every 14 August."
+      "b1": "The golden frog is a special symbol of Panama.",
+      "b2": "The Panamanian golden frog is a national symbol of Panama. A frog sickness took it from the wild, and now it lives safely in zoos.",
+      "b3": "This bright yellow toad lived only by mountain streams in central Panama, around El Valle de Antón. A frog disease called chytrid spread there, and it has not been seen in the wild since 2009. Many now live in zoos and rescue centres, and scientists are trying to bring them back.",
+      "b4": "Atelopus zeteki is endemic to the forested streams of west-central Panama. Chytrid fungus swept through its range in the 2000s and it is Critically Endangered, with no wild sightings since 2009. Rescue groups in Panama and the United States keep it alive in care, and in 2026 a Smithsonian-led project ran its first trial release of captive-bred golden frogs. By a law of 2010, Panama celebrates it every 14 August."
      },
-     "src": "IUCN Red List range, as shown on the animal's card in this app (2026)"
+     "src": "IUCN Red List (Critically Endangered); Smithsonian Tropical Research Institute, PARC golden frog release (2026: no wild sightings since 2009); Panamanian golden frog, Wikipedia (read 2026: 14 August, law of 2010)"
     },
     {
      "animal": "harlequin",
@@ -2031,11 +2031,11 @@
      "where": "Mountain streams of western and central Panama",
      "text": {
       "b1": "This bright frog lives by rocky mountain streams.",
-      "b2": "The variable harlequin frog lives by fast mountain streams in Panama and Costa Rica. Its colours can be green, yellow, orange or pink.",
+      "b2": "The variable harlequin frog lives by fast mountain streams in Panama and Costa Rica. Its bright colours warn other animals not to eat it.",
       "b3": "This small, slow toad lives by rocky streams in the mountain forests of Panama and Costa Rica. The frog disease chytrid made it vanish from most places. In Panama, scientists have raised harlequin frogs in care and released some back into the wild.",
-      "b4": "Atelopus varius once lived along streams in the mountains of Costa Rica and western and central Panama. It is Critically Endangered after chytrid caused collapses in the 1980s-2000s; scientists still study whether changing weather helped the disease spread. The Panama Amphibian Rescue and Conservation Project has released captive-bred frogs to test their return."
+      "b4": "Atelopus varius once lived along streams in the mountains of Costa Rica and western and central Panama. It is Critically Endangered after chytrid caused collapses in the 1980s-2000s; scientists still study whether changing weather helped the disease spread. In 2018 the Panama Amphibian Rescue and Conservation Project released about 500 captive-bred frogs in Colón province to test their return."
      },
-     "src": "IUCN Red List range, as shown on the animal's card in this app (2026)"
+     "src": "IUCN Red List (2020, Critically Endangered); Atelopus varius, Wikipedia (read 2026: aposematic colours); Smithsonian National Zoo, Smithsonian Releases Endangered Frogs in Panama (2018)"
     },
     {
      "animal": "lemurleaf",
@@ -2045,9 +2045,9 @@
       "b1": "This frog sleeps on leaves in the day.",
       "b2": "The lemur leaf frog sleeps on leaves by day and hunts insects at night. It lives in Panama, Costa Rica and Colombia.",
       "b3": "The lemur leaf frog lives in wet forests on mountain slopes in Panama, Costa Rica and north-west Colombia. By day it is green and sleeps stuck to a leaf. At night it turns brown and climbs about hunting insects.",
-      "b4": "Agalychnis lemur lives in humid forests on the slopes of Costa Rica, Panama and north-western Colombia. It is Critically Endangered on the IUCN Red List, with chytrid fungus and forest loss the main threats and climate change listed as another. It changes colour from green by day to reddish-brown at night."
+      "b4": "Agalychnis lemur lives in humid forests on the slopes of Costa Rica, Panama and north-western Colombia. It is Critically Endangered on the IUCN Red List, with chytrid fungus and forest loss the main threats. It changes colour from green by day to brown at night."
      },
-     "src": "IUCN Red List range, as shown on the animal's card in this app (2026)"
+     "src": "IUCN Red List (Critically Endangered); Agalychnis lemur, Wikipedia (read 2026: range, threats, colour change)"
     },
     {
      "animal": "sloth-pygmy",
@@ -2058,9 +2058,9 @@
       "b1": "This little sloth lives on one small island.",
       "b2": "The pygmy three-toed sloth lives only on Isla Escudo de Veraguas, a small island off Panama's Caribbean coast.",
       "b3": "The pygmy three-toed sloth is the smallest sloth in the world. It lives only on Isla Escudo de Veraguas, an island about 17 km off the Caribbean coast. It eats mangrove leaves and moves slowly through the trees.",
-      "b4": "Bradypus pygmaeus is found only on Isla Escudo de Veraguas, a small island in the Caribbean that lies within the Ngäbe-Buglé Comarca. It is Critically Endangered: the whole species lives on one island, so building, tourism, rising seas and storms all matter. It likely became smaller than mainland sloths after the island was cut off by rising seas thousands of years ago."
+      "b4": "Bradypus pygmaeus is found only on Isla Escudo de Veraguas, a small island about 17.6 km off Panama's Caribbean coast. It is Critically Endangered: the whole species lives on one island, so building, tourism, rising seas and storms all matter. It likely became smaller than mainland sloths after the island was cut off by rising seas thousands of years ago."
      },
-     "src": "IUCN Red List range, as shown on the animal's card in this app (2026)"
+     "src": "IUCN Red List (Critically Endangered); Kaviar et al., PLOS ONE (2012: island 17.6 km offshore, red mangroves); Pygmy three-toed sloth, Wikipedia (read 2026)"
     },
     {
      "animal": "bat-white",
@@ -2072,7 +2072,7 @@
       "b3": "This fluffy white bat is about as long as your thumb. Its range reaches from Honduras to western Panama. Small groups snuggle under a leaf they have nibbled into a tent, and the green light through the leaf helps hide their white fur.",
       "b4": "Ectophylla alba lives in lowland Caribbean rainforest from Honduras to western Panama, which is the southern end of its range. It cuts the side veins of heliconia leaves so they droop into a tent and feeds mainly on figs. It is listed as Near Threatened, mostly because its forest is being cleared."
      },
-     "src": "IUCN Red List range, as shown on the animal's card in this app (2026)"
+     "src": "IUCN Red List (Near Threatened; range Honduras, Nicaragua, Costa Rica, western Panama); Honduran white bat, Wikipedia (read 2026: 37-47 mm long, Ficus colubrinae figs, Heliconia tents)"
     },
     {
      "animal": "bluesided",
@@ -2080,7 +2080,7 @@
      "where": "One record in the mountains of the Ngäbe-Buglé Comarca, western Panama",
      "text": {
       "b1": "One blue-sided leaf frog was found in Panama.",
-      "b2": "The blue-sided leaf frog lives mostly in Costa Rica. Only one has ever been found in Panama, high in the western mountains.",
+      "b2": "The blue-sided leaf frog lives mostly in Costa Rica. Only one has been reported from Panama, high in the western mountains.",
       "b3": "The blue-sided leaf frog lives mainly in the mountains of Costa Rica. Just one has been found in Panama, in the mountains of the Ngäbe-Buglé Comarca, reported in 2011. Scientists do not yet know whether a group of these frogs lives there.",
       "b4": "Agalychnis annae is mostly a Costa Rican species. A single individual was reported in 2011 from about 1,600 m in the Comarca Ngäbe-Buglé, western Panama, and the IUCN notes that more surveys are needed to know whether a breeding population exists there. Its status in Panama is therefore uncertain."
      },
@@ -2088,8 +2088,8 @@
     }
    ],
    "intro": {
-    "b1": "These animals from the app live in Panama.",
-    "b2": "Six of the app's animals live in Panama. Some are very rare.",
+    "b1": "These animals from the app are found in Panama.",
+    "b2": "Six of the app's animals have been found in Panama. Some are very rare.",
     "b3": "Six of the app's animals live in Panama, from a tiny sloth on one island to frogs of the misty mountains. One of them, the blue-sided leaf frog, has been found there only once.",
     "b4": "Six of the app's animals have ranges that reach Panama, according to the IUCN Red List. Panama's position on the land bridge, its two coasts and its mountains give it a great mix of habitats, so many species live here and some live nowhere else."
    },
@@ -2194,10 +2194,10 @@
      "text": {
       "b1": "Humpback whales visit Panama to have babies.",
       "b2": "Humpback whales swim to Panama's warm Pacific waters to have their calves.",
-      "b3": "Every year from about July to October, humpback whales swim thousands of kilometres from the cold seas near Antarctica to Panama's warm Pacific waters. There they have their calves and sing their long songs.",
-      "b4": "Humpback whales from the southern hemisphere migrate up to about 8,000 km to breed off Panama's Pacific coast from about July to October; a smaller number from the northern hemisphere arrive around December to March. Panama has set special shipping lanes near the canal to lower the risk of ships hitting them."
+      "b3": "Every year from about June to October, humpback whales swim thousands of kilometres from the cold seas near Antarctica to Panama's warm Pacific waters. There they have their calves and sing their long songs.",
+      "b4": "Humpback whales from the southern hemisphere migrate about 8,000 km from Antarctic waters to breed off Panama's Pacific coast from about June to October. Since 2014 Panama has had special shipping lanes in the Gulf of Panama, based on Smithsonian whale tracking, to lower the risk of ships hitting them."
      },
-     "src": "Smithsonian Tropical Research Institute (2024)"
+     "src": "Smithsonian Tropical Research Institute (2024); Smithsonian Global, Humpback highway: traffic separation schemes (lanes in force December 2014); UNDP, Acrobats of the ocean (about 8,000 km, June to October)"
     },
     {
      "id": "brown-sloth",
@@ -2435,7 +2435,7 @@
       "b1": "Ships cross Panama on a canal between two oceans.",
       "b2": "The Panama Canal is a waterway across Panama. Ships use it to go between the Atlantic and the Pacific without sailing around South America.",
       "b3": "The canal is about 80 kilometres long. It joins the Caribbean Sea, which is part of the Atlantic Ocean, to the Pacific Ocean, and saves ships a trip of thousands of kilometres around South America.",
-      "b4": "The canal is about 80 km long. It opened in 1914 and has been run by Panama, through the Panama Canal Authority, since 31 December 1999. Goods moving between Asia and the east coast of the Americas are among its biggest users."
+      "b4": "The canal is about 80 km long. It opened in 1914 and has been run by Panama, through the Panama Canal Authority, since 31 December 1999. Ships carrying goods between Asia and the east coast of the Americas are among its biggest users."
      },
      "src": "Panama Canal Authority (2024)"
     },
@@ -2503,9 +2503,9 @@
      "text": {
       "b1": "Colón has a huge area of warehouses full of goods.",
       "b2": "The Colón Free Zone is a huge area of warehouses. Companies bring goods there and send them on to other countries.",
-      "b3": "The Colón Free Zone opened in 1948, beside the Caribbean end of the canal. It is one of the biggest free-trade zones in the world. Goods wait there without import taxes and are sent on, mostly to Latin America."
+      "b3": "The Colón Free Zone was set up in 1948, beside the Caribbean end of the canal. It is one of the biggest free-trade zones in the world. Goods wait there without import taxes and are sent on, mostly to Latin America."
      },
-     "src": "Encyclopaedia Britannica (2024)"
+     "src": "Encyclopaedia Britannica (2024); Decree-Law 18 of 17 June 1948, Republic of Panama"
     },
     {
      "id": "u8",
@@ -2544,10 +2544,10 @@
      "text": {
       "b1": "Panama has copper under the ground.",
       "b2": "Panama has a big copper mine, but it stopped digging in 2023.",
-      "b3": "Panama has a large copper mine called Cobre Panamá. After huge protests, Panama's Supreme Court cancelled its contract in November 2023, and the mine stopped digging new rock.",
-      "b4": "Cobre Panamá was one of the biggest copper mines in the Americas. In 2023 many people protested, worried about forests and water; others wanted the jobs and money. The Supreme Court cancelled the contract in November 2023. In 2026 some rock dug before was being processed, but the mine's future had not been decided."
+      "b3": "Panama has a large copper mine called Cobre Panamá. After huge protests, Panama's Supreme Court ruled its contract unconstitutional in November 2023, and the mine stopped digging new rock.",
+      "b4": "Cobre Panamá was one of the biggest copper mines in the Americas. In 2023 many people protested, worried about forests and water; others wanted the jobs and money. In November 2023 the Supreme Court ruled the mine's contract unconstitutional. In 2026 the government allowed rock dug before to be processed, but by December 2026 the mine's future had not been decided."
      },
-     "src": "Reuters and mining press reports (2023 to 2026); Supreme Court of Panama ruling (2023)"
+     "src": "Reuters and mining press reports (2023 to 2026: stockpile processing allowed January 2026; no decision before a public consultation, December 2026); Supreme Court of Panama ruling (November 2023)"
     }
    ]
   },
@@ -2676,9 +2676,9 @@
      "minBand": 4,
      "text": {
       "b1": "People argued about who should run the canal.",
-      "b2": "In January 1964 Panamanian students tried to raise their flag in the Canal Zone. Fighting followed, and more than twenty Panamanians and four US soldiers died. Panama remembers 9 January as Martyrs' Day, and the events led to talks about returning the canal."
+      "b2": "In January 1964 Panamanian students tried to raise their flag in the Canal Zone. Fighting followed, and more than twenty Panamanians and several US soldiers died. Panama remembers 9 January as Martyrs' Day, and the events led to talks about returning the canal."
      },
-     "src": "Encyclopaedia Britannica (2024)"
+     "src": "Encyclopaedia Britannica (2024); sources differ on the deaths (21 to 23 Panamanians; 3 or 4 US soldiers: Reuters 2025, American Heritage)"
     },
     {
      "id": "h11",
@@ -3030,7 +3030,7 @@
      "text": {
       "b1": "The ship sails across a big lake.",
       "b2": "The ship crosses Gatún Lake, high above the sea. The lake was made by damming the Chagres River.",
-      "b3": "Ships follow a marked channel across Gatún Lake for about 37 km. The lake's fresh water fills the locks."
+      "b3": "Ships follow a marked channel across Gatún Lake for more than 30 km. The lake's fresh water fills the locks."
      },
      "sees": {
       "b1": "Green islands and forest all around the water."
@@ -4915,7 +4915,7 @@
     "kind": "choice",
     "minBand": 2,
     "q": {
-     "b1": "Which frog is Panama's national animal?"
+     "b1": "Which frog does Panama celebrate every 14 August?"
     },
     "choices": [
      {
@@ -4935,9 +4935,9 @@
     ],
     "answer": "a",
     "why": {
-     "b1": "The Panamanian golden frog is celebrated every 14 August."
+     "b1": "The Panamanian golden frog is a national symbol of Panama. It has its own day, every 14 August."
     },
-    "src": "IUCN Red List range, as shown on the animal's card in this app (2026)"
+    "src": "Panamanian golden frog, Wikipedia (read 2026: National Golden Frog Day, 14 August, law of 2010)"
    }
   ]
  },

@@ -476,7 +476,9 @@ def language_chooser_switches_every_language_on_offer(browser, base):
         return
     assert [b.get_attribute("data-la-lang") for b in p.locator("#laRoot .la-lang").all()] == offered
     assert p.get_attribute("#laRoot [data-la-lang=es]", "aria-pressed") == "true"
-    for code in offered[1:] + offered[:1]:
+    # Spanish is shown first (whatever the index order): visit every other language, then come back to Spanish,
+    # so each click really changes the language (a tap on the language already shown changes nothing).
+    for code in [c for c in offered if c != "es"] + ["es"]:
         d = _doc(code)
         p.click(f"#laRoot [data-la-lang={code}]")
         p.wait_for_selector(f"#laRoot[data-lang={code}]")
