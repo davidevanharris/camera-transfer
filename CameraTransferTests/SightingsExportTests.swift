@@ -155,7 +155,8 @@ final class SightingsExportTests: XCTestCase {
         XCTAssertEqual(eBird.map(\.name.key), ["ardea herodias", "larus", "gyps rueppelli", "mallard"])
         let tally = SightingsExport.tally(entries, notes: notes, rows: eBird, format: .eBird)
         // e1a and e2 make one row; the fox is not a bird; e5 has no species named; e8 is not an animal.
-        XCTAssertEqual(tally, SightingsExport.Tally(rows: 4, otherKinds: 1, unnamed: 1, located: 0))
+        // "Mallard" has no scientific part.
+        XCTAssertEqual(tally, SightingsExport.Tally(rows: 4, otherKinds: 1, unnamed: 1, located: 0, ownWords: 1))
         let iNat = SightingsExport.rows(entries, notes: notes, format: .iNaturalist, includeLocation: false, calendar: calendar)
         XCTAssertEqual(SightingsExport.tally(entries, notes: notes, rows: iNat, format: .iNaturalist).otherKinds, 0)
     }
