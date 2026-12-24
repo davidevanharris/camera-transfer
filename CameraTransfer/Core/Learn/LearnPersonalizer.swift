@@ -11,8 +11,23 @@ struct LearnPersonalTip: Identifiable, Hashable, Sendable {
     /// The "Why it matters" paragraph; left out for advanced photographers unless a check was missed.
     var showsWhy: Bool
     var score: Double
+    /// The quiz skill the tip speaks to.
+    var skill: LearnQuizSkill? = nil
+    /// How the advice is pitched, from your measured level in that skill (standard until measured).
+    var depth: LearnAdviceDepth = .standard
+    /// For someone who knows the skill well: the next step beyond the tip ("Going further").
+    var advancedTip: String? = nil
 
     var id: String { tip.id }
+}
+
+/// How a tip is pitched.
+enum LearnAdviceDepth: String, Sendable {
+    /// The plain explanation is shown, and the tip moves up.
+    case basic
+    case standard
+    /// Basics are left out and an advanced tip is added.
+    case advanced
 }
 
 /// Weights and filters tips by the quiz answers. Only tips the photos already confirm exist here (each rule's
@@ -32,8 +47,16 @@ enum LearnPersonalizer {
     static let subjectBoost = 1.0
     static let offSubjectPenalty = 2.0
 
+    /// A measured weak skill: how much its tips move up.
+    static let weakSkillBoost = 1.5
+
     static func personalize(_ tips: [LearnTip], answers: LearnAnswers) -> [LearnPersonalTip] {
+        personalize(tips, answers: answers, bank: .shared)
+    }
+
+    static func personalize(_ tips: [LearnTip], answers: LearnAnswers, bank: LearnQuizBank) -> [LearnPersonalTip] {
         let result = LearnQuiz.score(answers)
+        let skills = answers.skills
         let frustrations = answers.frustrations
         let subjects = Set(answers.subjects)
         let goal = answers.goal
@@ -71,9 +94,37 @@ enum LearnPersonalizer {
             if level == .advanced, basicsRules.contains(tip.ruleID), reason == nil {
                 score -= offSubjectPenalty
             }
-            let explainer = explainers[tip.ruleID]
-            let showsWhy = level != .advanced || explainer != nil
-            personal.append(LearnPersonalTip(tip: tip, reason: reason, explainer: explainer, showsWhy: showsWhy, score: score))
+            var explainer = explainers[tip.ruleID]
+            var showsWhy = level != .advanced || explainer != nil
+            var depth = LearnAdviceDepth.standard
+            var advancedTip: String?
+            let skill = LearnQuizSkill.forRule(tip.ruleID)
+            // Your measured level in the tip's skill words it: the basic explanation for someone new to
+            // it, the advanced tip (and no basics) for someone who knows it well.
+            if let skill, case let measured = skills.level(skill), measured.isMeasured {
+                let text = bank.skill(skill)
+                switch measured.band {
+                case .basic:
+                    depth = .basic
+                    showsWhy = true
+                    if explainer == nil { explainer = text?.basic }
+                    if tip.kind != .goingWell {
+                        score += weakSkillBoost
+                        if reason == nil, let title = text?.title {
+                            reason = "Your quiz answers suggest \(title.lowercased()) is worth working on."
+                        }
+                    }
+                case .intermediate:
+                    break
+                case .advanced:
+                    depth = .advanced
+                    showsWhy = explainer != nil
+                    advancedTip = text?.advanced
+                    if basicsRules.contains(tip.ruleID), reason == nil { score -= offSubjectPenalty }
+                }
+            }
+            personal.append(LearnPersonalTip(tip: tip, reason: reason, explainer: explainer, showsWhy: showsWhy, score: score,
+                                             skill: skill, depth: depth, advancedTip: advancedTip))
         }
         // Kind first (what to work on before what goes well), then the score.
         return personal.sorted { lhs, rhs in
@@ -87,5 +138,16 @@ enum LearnPersonalizer {
     /// "3 things to try next", personalised.
     static func next(_ tips: [LearnTip], answers: LearnAnswers) -> [LearnPersonalTip] {
         Array(personalize(tips, answers: answers).filter { $0.tip.kind != .goingWell }.prefix(3))
+    }
+
+    /// Skills to practise, weakest measured first, then the ones that matter most to you.
+    static func skillsToPractise(_ answers: LearnAnswers) -> [LearnQuizSkill] {
+        let skills = answers.skills
+        let interests = LearnPractice.interests(answers)
+        return LearnQuizSkill.allCases.sorted { lhs, rhs in
+            let l = LearnPractice.need(skills.level(lhs), interest: interests[lhs] ?? 0)
+            let r = LearnPractice.need(skills.level(rhs), interest: interests[rhs] ?? 0)
+            return l != r ? l > r : lhs.rawValue < rhs.rawValue
+        }
     }
 }
