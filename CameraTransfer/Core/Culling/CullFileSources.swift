@@ -237,7 +237,10 @@ final class FileCullSource: CullSource, @unchecked Sendable {
         let url = primary.url
         let role = primary.role
         return try await CullBlockingWork.run(CullBlockingWork.lane(for: purpose)) {
-            try CullImageDecoder.load(url: url, role: role, maxPixelSize: maxPixelSize, purpose: purpose)
+            var loaded = try CullImageDecoder.load(url: url, role: role, maxPixelSize: maxPixelSize, purpose: purpose)
+            // The camera's subject boxes, from the file's metadata bytes only (see CameraSubjectBoxProvider).
+            if purpose == .analysis { loaded.cameraSubject = CameraSubjectBoxProvider.box(for: url) }
+            return loaded
         }
     }
 

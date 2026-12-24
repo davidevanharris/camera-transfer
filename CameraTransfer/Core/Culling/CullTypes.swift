@@ -173,6 +173,9 @@ struct CullLoadedImage: @unchecked Sendable {
     /// A smaller rendition than asked for (RAW preview, or a Photos item whose original is not on the device).
     var lowConfidence: Bool = false
     var note: String?
+    /// The camera's own subject and eye boxes (OM SYSTEM files read for analysis), when it wrote them. Not used
+    /// by the analyzer yet: see docs/CAMERA-SUBJECT-BOX.md.
+    var cameraSubject: CameraSubjectBox?
 
     var longEdge: Int { max(image.width, image.height) }
 }
