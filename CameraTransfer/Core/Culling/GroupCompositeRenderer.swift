@@ -230,6 +230,7 @@ enum GroupCompositeRenderer {
             properties[kCGImagePropertyExifDictionary] = [kCGImagePropertyExifDateTimeOriginal: ClockAlignment.exifString(captureDate),
                                                           kCGImagePropertyExifUserComment: caption]
         }
+        properties = CreatorCreditMetadata.merged(into: properties, credit: .current)
         CGImageDestinationAddImage(destination, image, properties as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { throw GroupCompositeError.renderFailed }
         return data as Data

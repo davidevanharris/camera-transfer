@@ -78,8 +78,9 @@ enum LivePhotoWriter {
         try? FileManager.default.removeItem(at: videoURL)
         do {
             let still = input.still
+            let credit = CreatorCredit.current
             let stillSize = try await Task.detached(priority: .userInitiated) {
-                try writeStill(still, identifier: identifier, to: photoURL)
+                try writeStill(still, identifier: identifier, to: photoURL, credit: credit)
             }.value
             let (videoSize, codec) = try await writeVideo(input, identifier: identifier, to: videoURL, progress: progress)
             return LivePhotoFiles(photoURL: photoURL, videoURL: videoURL, identifier: identifier, stillPixelSize: stillSize,
@@ -100,7 +101,8 @@ enum LivePhotoWriter {
 
     /// Writes the key photo as HEIC at full size. Returns its stored pixel size (before orientation).
     @discardableResult
-    static func writeStill(_ source: LivePhotoStillSource, identifier: String, to url: URL) throws -> CGSize {
+    static func writeStill(_ source: LivePhotoStillSource, identifier: String, to url: URL,
+                           credit: CreatorCredit = CreatorCredit()) throws -> CGSize {
         let imageSource: CGImageSource?
         switch source {
         case .file(let file): imageSource = CGImageSourceCreateWithURL(file as CFURL, nil)
@@ -117,8 +119,10 @@ enum LivePhotoWriter {
             image = CGImageSourceCreateThumbnailAtIndex(imageSource, index, options as CFDictionary)
         }
         guard let image else { throw WriteError.keyPhotoUnreadable }
-        let properties = stillProperties(CGImageSourceCopyPropertiesAtIndex(imageSource, index, nil) as? [CFString: Any] ?? [:],
-                                         identifier: identifier, width: image.width, height: image.height)
+        let properties = CreatorCreditMetadata.merged(
+            into: stillProperties(CGImageSourceCopyPropertiesAtIndex(imageSource, index, nil) as? [CFString: Any] ?? [:],
+                                  identifier: identifier, width: image.width, height: image.height),
+            credit: credit)
         guard let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.heic.identifier as CFString, 1, nil) else {
             throw WriteError.failed("HEIC cannot be written on this device")
         }
@@ -181,7 +185,7 @@ enum LivePhotoWriter {
         contentID.keySpace = .quickTimeMetadata
         contentID.value = identifier as NSString
         contentID.dataType = kCMMetadataBaseDataType_UTF8 as String
-        writer.metadata = [contentID]
+        writer.metadata = [contentID as AVMetadataItem] + CreatorCreditMetadata.videoItems(for: .current)
 
         let settings: [String: Any] = [
             AVVideoCodecKey: codec,

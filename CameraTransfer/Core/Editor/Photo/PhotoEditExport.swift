@@ -187,7 +187,8 @@ enum PhotoEditExporter {
             image = image.composited(over: CIImage(color: CIColor(red: 0, green: 0, blue: 0)).cropped(to: extent))
         }
         image = CreatorWatermark.applying(to: image, credit: credit)
-        image = image.settingProperties(CreatorCreditMetadata.merged(into: properties(from: originalProperties, options: options, pixelSize: extent.size), credit: credit))
+        image = image.settingProperties(CreatorCreditMetadata.merged(into: properties(from: originalProperties, options: options, pixelSize: extent.size),
+                                                                    credit: CreatorCreditMetadata.credit(credit, for: options.metadata)))
         let space = options.colorSpace.colorSpace
         let qualityKey = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
         let lossy: [CIImageRepresentationOption: Any] = [qualityKey: min(max(options.quality, 0.05), 1)]
