@@ -51,6 +51,7 @@ struct ImportHomeView: View {
                 connectedSection
                 recentSection
             }
+            .modifier(TodayCardRefresh(app: app))
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 // One primary action on screen: beside an open card or camera (iPad), that screen's own
                 // button is the primary, so the root button steps aside.
