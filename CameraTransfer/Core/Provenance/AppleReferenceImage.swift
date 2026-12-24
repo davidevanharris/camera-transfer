@@ -106,32 +106,10 @@ enum ProvenanceInspector {
         guard let resource = resources.first(where: { $0.type == .photo }) ?? resources.first(where: { $0.type == .alternatePhoto }) else {
             return nil
         }
-        let options = PHAssetResourceRequestOptions()
-        options.isNetworkAccessAllowed = false
-        let buffer = ProvenanceDataBuffer()
-        return await withCheckedContinuation { (continuation: CheckedContinuation<Data?, Never>) in
-            _ = PHAssetResourceManager.default().requestData(for: resource, options: options, dataReceivedHandler: { chunk in
-                buffer.append(chunk)
-            }, completionHandler: { error in
-                continuation.resume(returning: error == nil ? buffer.data : nil)
-            })
-        }
-    }
-}
-
-final class ProvenanceDataBuffer: @unchecked Sendable {
-    private let lock = NSLock()
-    private var storage = Data()
-
-    func append(_ chunk: Data) {
-        lock.lock()
-        storage.append(chunk)
-        lock.unlock()
+        // Streamed through a temporary file and mapped, never grown in memory; bounded in size.
+        return await PhotosResourceBytes.wholeData(of: resource, cap: maxOriginalBytes)
     }
 
-    var data: Data {
-        lock.lock()
-        defer { lock.unlock() }
-        return storage
-    }
+    /// An original larger than this is not read for Content Credentials.
+    static let maxOriginalBytes = 512 * 1024 * 1024
 }

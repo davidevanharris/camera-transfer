@@ -115,21 +115,15 @@ enum LivePhotoLibrary {
         return try await data(of: resource)
     }
 
+    /// A key photo larger than this is not read.
+    static let maxStillBytes = 256 * 1024 * 1024
+
+    /// Streamed through a temporary file and mapped, never grown in memory; bounded in size.
     private static func data(of resource: PHAssetResource) async throws -> Data {
-        let options = PHAssetResourceRequestOptions()
-        options.isNetworkAccessAllowed = false
-        return try await withCheckedThrowingContinuation { continuation in
-            var buffer = Data()
-            PHAssetResourceManager.default().requestData(for: resource, options: options, dataReceivedHandler: { chunk in
-                buffer.append(chunk)
-            }, completionHandler: { error in
-                if error == nil && !buffer.isEmpty {
-                    continuation.resume(returning: buffer)
-                } else {
-                    continuation.resume(throwing: LibraryError.notOnDevice)
-                }
-            })
+        guard let data = await PhotosResourceBytes.wholeData(of: resource, cap: maxStillBytes), !data.isEmpty else {
+            throw LibraryError.notOnDevice
         }
+        return data
     }
 
     // MARK: Change Key Photo
