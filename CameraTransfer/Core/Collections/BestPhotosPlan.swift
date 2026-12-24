@@ -25,15 +25,19 @@ struct BestPhotosRange: Hashable, Sendable {
 
     static func preset(_ preset: Preset, now: Date, calendar: Calendar = .current, lastTrip: BestPhotosRange? = nil) -> BestPhotosRange? {
         let today = calendar.startOfDay(for: now)
-        let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? today.addingTimeInterval(86_400)
+        // The start of the day `offset` days from today. Counted from midday and then taken to that day's
+        // start: where the clocks change at midnight a day can start at 1:00, and adding days to that start
+        // would land an hour into the other day (or miss its first hour).
+        func dayStart(_ offset: Int) -> Date {
+            let midday = calendar.date(byAdding: .hour, value: 12, to: today) ?? today.addingTimeInterval(43_200)
+            let shifted = calendar.date(byAdding: .day, value: offset, to: midday) ?? midday.addingTimeInterval(Double(offset) * 86_400)
+            return calendar.startOfDay(for: shifted)
+        }
+        let tomorrow = dayStart(1)
         switch preset {
         case .today: return BestPhotosRange(start: today, end: tomorrow)
-        case .yesterday:
-            let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today.addingTimeInterval(-86_400)
-            return BestPhotosRange(start: yesterday, end: today)
-        case .thisWeek:
-            let start = calendar.date(byAdding: .day, value: -6, to: today) ?? today
-            return BestPhotosRange(start: start, end: tomorrow)
+        case .yesterday: return BestPhotosRange(start: dayStart(-1), end: today)
+        case .thisWeek: return BestPhotosRange(start: dayStart(-6), end: tomorrow)
         case .lastTrip: return lastTrip
         }
     }

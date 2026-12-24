@@ -61,19 +61,22 @@ final class BestPhotosEntryTests: XCTestCase {
             calendar.locale = Locale(identifier: "en_US_POSIX")
             for instant in instants {
                 let reference = Date(timeIntervalSince1970: instant)
-                let startOfDay = calendar.startOfDay(for: reference)
-                let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay)!
-                for now in [startOfDay.addingTimeInterval(1), reference, endOfDay.addingTimeInterval(-1)] {
+                let day = calendar.dateInterval(of: .day, for: reference)!
+                for now in [day.start.addingTimeInterval(1), reference, day.end.addingTimeInterval(-1)] {
                     let today = calendar.startOfDay(for: now)
                     for preset in BestPhotosRange.Preset.allCases {
                         let label = "\(preset.rawValue) in \(zone) at \(now)"
                         let range = BestPhotosRouting.openingRange(preset, now: now, calendar: calendar)
                         XCTAssertLessThan(range.start, range.end, label)
+                        // Whole days, however long (23 or 25 hours when the clocks change, starting at 1:00 where
+                        // they change at midnight).
+                        let todayInterval = calendar.dateInterval(of: .day, for: now)!
                         if preset == .yesterday {
                             XCTAssertEqual(range.end, today, label)
                             XCTAssertLessThanOrEqual(range.end, now, label)
-                            XCTAssertEqual(calendar.dateComponents([.day], from: range.start, to: range.end).day, 1, label)
+                            XCTAssertEqual(range.start, calendar.dateInterval(of: .day, for: today.addingTimeInterval(-1))!.start, label)
                         } else {
+                            XCTAssertEqual(range.end, todayInterval.end, label)
                             XCTAssertLessThanOrEqual(range.start, now, label)
                             XCTAssertGreaterThan(range.end, now, label)
                         }
