@@ -411,10 +411,13 @@ enum ShareCopies {
     }
 
     /// Passthrough copy; without location the sharing metadata filter drops location and personal fields.
-    static func exportVideo(_ asset: AVAsset, to url: URL, keepLocation: Bool) async -> Bool {
+    /// The credit goes in through `session.metadata`, which that filter never touches (it applies to the
+    /// source's own items only), so the creator is kept even though the filter would drop it as personal.
+    static func exportVideo(_ asset: AVAsset, to url: URL, keepLocation: Bool,
+                            credit: CreatorCredit = .current) async -> Bool {
         guard let session = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetPassthrough) else { return false }
         if !keepLocation { session.metadataItemFilter = AVMetadataItemFilter.forSharing() }
-        if let credited = await CreatorCreditWriter.videoMetadata(for: asset, keepLocation: keepLocation, credit: .current) { session.metadata = credited }
+        if let credited = await CreatorCreditWriter.videoMetadata(for: asset, keepLocation: keepLocation, credit: credit) { session.metadata = credited }
         session.shouldOptimizeForNetworkUse = true
         do {
             if #available(iOS 18.0, *) {
