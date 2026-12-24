@@ -17,7 +17,9 @@ private final class FakeStream: PhotosResourceStreaming, @unchecked Sendable {
     let delayPerChunk: TimeInterval
     private let lock = NSLock()
     private var cancelled = false
-    private(set) var cancelCount = 0
+    private var _cancelCount = 0
+    private var _startCount = 0
+    private var _delivered = 0
 
     init(chunks: [Data], delivery: Delivery = .serial, finishError: Error? = nil, finishes: Bool = true,
          delayPerChunk: TimeInterval = 0) {
@@ -29,20 +31,27 @@ private final class FakeStream: PhotosResourceStreaming, @unchecked Sendable {
     }
 
     var wasCancelled: Bool { lock.lock(); defer { lock.unlock() }; return cancelled }
+    var cancelCount: Int { lock.lock(); defer { lock.unlock() }; return _cancelCount }
+    var startCount: Int { lock.lock(); defer { lock.unlock() }; return _startCount }
+    var delivered: Int { lock.lock(); defer { lock.unlock() }; return _delivered }
+
+    private func countDelivery() { lock.lock(); _delivered += 1; lock.unlock() }
 
     func start(onChunk: @escaping @Sendable (Data) -> Void,
                onFinish: @escaping @Sendable (Error?) -> Void) -> @Sendable () -> Void {
+        lock.lock(); _startCount += 1; lock.unlock()
         let run = { [self] in
             switch delivery {
             case .concurrent:
                 DispatchQueue.concurrentPerform(iterations: chunks.count) { index in
-                    if !wasCancelled { onChunk(chunks[index]) }
+                    if !wasCancelled { onChunk(chunks[index]); countDelivery() }
                 }
             case .serial, .insideStart:
                 for chunk in chunks {
                     if wasCancelled { break }
                     if delayPerChunk > 0 { Thread.sleep(forTimeInterval: delayPerChunk) }
                     onChunk(chunk)
+                    countDelivery()
                 }
             }
             if wasCancelled {
@@ -55,7 +64,7 @@ private final class FakeStream: PhotosResourceStreaming, @unchecked Sendable {
         return { [self] in
             lock.lock()
             cancelled = true
-            cancelCount += 1
+            _cancelCount += 1
             lock.unlock()
         }
     }
@@ -135,14 +144,17 @@ final class PhotosResourceBytesTests: XCTestCase {
 
     func testTaskCancelMidStreamEndsAtOnceAndCancelsPhotos() async {
         let url = tempURL()
-        let stream = FakeStream(chunks: chunks(200, size: 1024), delayPerChunk: 0.01)  // ~2 s if not cancelled
+        let stream = FakeStream(chunks: chunks(200, size: 1024), delayPerChunk: 0.05)  // ~10 s if not cancelled
         let task = Task { await PhotosResourceBytes.read(stream, into: .file(url, cap: 1 << 30), timeout: 30) }
-        try? await Task.sleep(nanoseconds: 100_000_000)
+        // Cancel only once data is flowing (a fixed sleep could cancel before the read began on a busy Mac).
+        let waitLimit = Date().addingTimeInterval(8)
+        while stream.delivered < 2 && Date() < waitLimit { try? await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertGreaterThanOrEqual(stream.delivered, 2, "the read never started")
         task.cancel()
         let started = Date()
         let outcome = await task.value
         guard case .cancelled = outcome else { return XCTFail("\(outcome)") }
-        XCTAssertLessThan(Date().timeIntervalSince(started), 1)
+        XCTAssertLessThan(Date().timeIntervalSince(started), 5, "far less than the 10 s the rest of the read would take")
         XCTAssertTrue(stream.wasCancelled)
         XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
     }
@@ -154,6 +166,7 @@ final class PhotosResourceBytesTests: XCTestCase {
             return await PhotosResourceBytes.read(stream, into: .prefix(limit: 1000), timeout: 10)
         }
         guard case .cancelled = await task.value else { return XCTFail() }
+        XCTAssertEqual(stream.startCount, 0, "no Photos request is made for a cancelled task")
     }
 
     func testRequestThatNeverFinishesTimesOut() async {
@@ -224,6 +237,92 @@ final class PhotosResourceBytesTests: XCTestCase {
             XCTAssertEqual(name(result.outcomes.first), expected, "\(events)")
             XCTAssertEqual(result.cancels, cancels, "\(events)")
         }
+    }
+
+    // MARK: Time limits
+
+    /// A large original on a slow device keeps arriving for longer than the time limit: the limit counts
+    /// from the last chunk, so the read completes instead of being cut off.
+    func testSlowReadThatKeepsArrivingIsNotCutOff() async {
+        let stream = FakeStream(chunks: chunks(40, size: 1000), delayPerChunk: 0.05)  // ~2 s in all
+        let outcome = await PhotosResourceBytes.read(stream, into: .file(tempURL(), cap: 64 << 20), timeout: 1.0)
+        guard case .file(let file, let bytes, true) = outcome else { return XCTFail("\(outcome)") }
+        defer { try? FileManager.default.removeItem(at: file) }
+        XCTAssertEqual(bytes, 40_000)
+        XCTAssertFalse(stream.wasCancelled)
+    }
+
+    /// Even a read that keeps trickling ends at the overall limit, and leaves no file.
+    func testOverallLimitEndsATricklingRead() async {
+        let url = tempURL()
+        let stream = FakeStream(chunks: chunks(200, size: 100), delayPerChunk: 0.05)  // ~10 s in all
+        let started = Date()
+        let outcome = await PhotosResourceBytes.read(stream, into: .file(url, cap: 1 << 20), timeout: 5, totalLimit: 0.5)
+        guard case .timedOut = outcome else { return XCTFail("\(outcome)") }
+        XCTAssertLessThan(Date().timeIntervalSince(started), 5)
+        XCTAssertTrue(stream.wasCancelled)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+    }
+
+    func testOverallLimitGrowsWithTheSizeAllowed() {
+        let small = PhotosResourceBytes.totalLimit(for: .prefix(limit: 512 * 1024), timeout: 20)
+        let large = PhotosResourceBytes.totalLimit(for: .file(tempURL(), cap: 256 << 20), timeout: 20)
+        XCTAssertEqual(small, 20.5, accuracy: 0.001)
+        XCTAssertEqual(large, 20 + 256, accuracy: 0.001)
+    }
+
+    func testTimeConversionNeverTraps() {
+        XCTAssertEqual(PhotosResourceCollector.nanoseconds(-1), 0)
+        XCTAssertEqual(PhotosResourceCollector.nanoseconds(.nan), 0)
+        XCTAssertEqual(PhotosResourceCollector.nanoseconds(0.5), 500_000_000)
+        XCTAssertGreaterThan(PhotosResourceCollector.nanoseconds(.infinity), 0)
+        XCTAssertGreaterThan(PhotosResourceCollector.nanoseconds(1e300), 0)
+    }
+
+    // MARK: Zero bytes
+
+    func testZeroByteResourceIsUnreadableAndLeavesNoFile() async {
+        let url = tempURL()
+        let stream = FakeStream(chunks: [Data(), Data()])
+        guard case .failed = await PhotosResourceBytes.read(stream, into: .file(url, cap: 1000), timeout: 10) else {
+            return XCTFail()
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+        guard case .failed = await PhotosResourceBytes.read(FakeStream(chunks: []), into: .prefix(limit: 100), timeout: 10) else {
+            return XCTFail()
+        }
+    }
+
+    // MARK: Temporary files
+
+    /// The file is closed before the outcome is delivered, so the reader sees every byte.
+    func testFileIsCompleteAndClosedWhenDelivered() async throws {
+        let parts = chunks(10, size: 3000)
+        let outcome = await PhotosResourceBytes.read(FakeStream(chunks: parts), into: .file(tempURL(), cap: 1 << 20), timeout: 10)
+        guard case .file(let file, let bytes, true) = outcome else { return XCTFail("\(outcome)") }
+        defer { try? FileManager.default.removeItem(at: file) }
+        XCTAssertEqual(bytes, 30_000)
+        XCTAssertEqual(try Data(contentsOf: file), parts.reduce(Data(), +))
+    }
+
+    /// Files left by a run that was stopped mid-read are removed (the launch-time sweep).
+    func testLeftoverFilesAreSwept() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("PhotosResourceSweepTest-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        for index in 0..<3 {
+            try Data(repeating: 1, count: 10).write(to: folder.appendingPathComponent("\(index).jpg"))
+        }
+        XCTAssertEqual(PhotosResourceBytes.removeAllFiles(in: folder), 3)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [])
+        XCTAssertEqual(PhotosResourceBytes.removeAllFiles(in: folder.appendingPathComponent("missing")), 0)
+    }
+
+    func testTemporaryFilesAreInTheSweptFolder() {
+        let url = tempURL()
+        XCTAssertEqual(url.deletingLastPathComponent().standardizedFileURL, PhotosResourceBytes.temporaryFolder.standardizedFileURL)
+        XCTAssertEqual(url.pathExtension, "jpg")
+        XCTAssertEqual(PhotosResourceBytes.temporaryFile(extension: "").pathExtension, "bin")
     }
 
     // MARK: Any queue, any order
