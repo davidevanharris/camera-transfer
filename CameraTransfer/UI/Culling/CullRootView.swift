@@ -938,7 +938,7 @@ struct CullProgressHeader: View {
                             .fixedSize()
                     }
                     .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
+                    .buttonBorderShape(.roundedRectangle(radius: Radius.button))
                     .tint(.accentColor)
                     .frame(minHeight: HitTarget.minimum)
                 }

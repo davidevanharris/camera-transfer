@@ -62,12 +62,23 @@ final class TravelSampleLibrary: TravelLibraryProviding, @unchecked Sendable {
 
 @MainActor
 enum TravelTimesSamples {
-    static func view(preview: Bool) -> some View {
+    static func model() -> TravelTimesModel {
+        TravelTimesModel(library: TravelSampleLibrary(), mode: .library,
+                         defaults: UserDefaults(suiteName: "travel-samples") ?? .standard,
+                         clocks: TravelSampleLibrary.clocks, now: TravelSampleLibrary.base)
+    }
+
+    /// `scrolled`: the preview's examples in view (travel-times-examples).
+    static func view(preview: Bool, scrolled: Bool = false) -> some View {
         NavigationStack {
-            TravelTimesView(model: TravelTimesModel(library: TravelSampleLibrary(), mode: .library,
-                                                    defaults: UserDefaults(suiteName: "travel-samples") ?? .standard,
-                                                    clocks: TravelSampleLibrary.clocks, now: TravelSampleLibrary.base),
-                            checksAccess: false, autoPreview: preview)
+            TravelTimesView(model: model(), checksAccess: false, autoPreview: preview || scrolled, scrollsToPreview: scrolled)
+        }
+    }
+
+    /// One camera's clock page (camera-clock), for a camera whose clock is confirmed on UTC.
+    static func clockEditor() -> some View {
+        NavigationStack {
+            CameraClockEditor(camera: .sony, model: model())
         }
     }
 }

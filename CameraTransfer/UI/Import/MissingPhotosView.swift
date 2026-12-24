@@ -127,7 +127,7 @@ private struct MissingPhotoRow: View {
     var body: some View {
         HStack(spacing: Spacing.m) {
             ZStack {
-                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color(uiColor: .tertiarySystemFill))
+                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.dsInset)
                 if let image {
                     Image(uiImage: image).resizable().scaledToFill()
                 } else {

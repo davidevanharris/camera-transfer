@@ -24,7 +24,7 @@ struct ImportHomeView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var importer: ImporterModel { app.importer }
-    private static let sampleBottomID = "today.sample.bottom"
+    private static let sampleBottomID = "todaySampleBottom"
 
     var body: some View {
         let _ = SampleTicker.watch()

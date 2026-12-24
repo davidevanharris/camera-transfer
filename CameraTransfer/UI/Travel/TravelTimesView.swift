@@ -10,16 +10,21 @@ struct TravelTimesView: View {
     @State private var accessVersion = 0
     @State private var showAllUndecided = false
     private let autoPreview: Bool
+    /// Screenshot mode only: once the preview is ready, scroll to it.
+    private let scrollsToPreview: Bool
+    private static let previewID = "travelPreview"
 
-    init(model: TravelTimesModel, checksAccess: Bool = true, autoPreview: Bool = false) {
+    init(model: TravelTimesModel, checksAccess: Bool = true, autoPreview: Bool = false, scrollsToPreview: Bool = false) {
         _model = State(initialValue: model)
         self.checksAccess = checksAccess
         self.autoPreview = autoPreview
+        self.scrollsToPreview = scrollsToPreview
     }
 
     private var hasAccess: Bool { !checksAccess || PhotoAccess.hasFullLibrary() }
 
     var body: some View {
+        ScrollViewReader { proxy in
         List {
             if !hasAccess {
                 Section {
@@ -46,6 +51,11 @@ struct TravelTimesView: View {
         .task {
             guard hasAccess else { return }
             if autoPreview, model.plan == nil { await model.preview() }
+            if scrollsToPreview {
+                try? await Task.sleep(nanoseconds: 600_000_000)
+                proxy.scrollTo(Self.previewID, anchor: .top)
+            }
+        }
         }
     }
 
@@ -176,6 +186,7 @@ struct TravelTimesView: View {
         } header: {
             Text("Preview").sectionLabel()
         }
+        .id(Self.previewID)
         let samples = Array(plan.changes.prefix(8))
         if !samples.isEmpty {
             Section {
@@ -222,11 +233,15 @@ struct TravelTimesView: View {
                 }
                 if let local = change.localClock, let offset = change.localOffsetSeconds {
                     Text("Local time there: \(TravelWording.clockText(local)) (\(CameraHomeClock.utcLabel(offset))\(change.localOffsetApproximate ? ", estimated" : ""))")
-                        .font(.subheadline.monospaced()).foregroundStyle(.secondary)
+                        .font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
                 }
                 if let location = change.location {
-                    Label(TravelWording.approximate(location), systemImage: "mappin.and.ellipse")
-                        .font(.subheadline)
+                    // Not a Label: in a list row its icon would move to the row's icon column, off the text.
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+                        Image(systemName: "mappin.and.ellipse").foregroundStyle(Color.accentColor).accessibilityHidden(true)
+                        Text(TravelWording.approximate(location))
+                    }
+                    .font(.subheadline)
                 }
             }
         }

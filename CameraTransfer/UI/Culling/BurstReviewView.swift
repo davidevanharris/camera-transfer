@@ -615,7 +615,7 @@ struct BurstReviewView: View {
             .equatable()
             Button("Treat as normal burst") { model.setStack(false, for: burst) }
                 .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
+                .buttonBorderShape(.roundedRectangle(radius: Radius.button))
         }
         .font(.footnote)
         .padding(.horizontal, Spacing.l)
@@ -769,7 +769,7 @@ struct BurstReviewView: View {
                         .font(.subheadline)
                         .padding(.horizontal, Spacing.m)
                         .frame(minHeight: HitTarget.minimum)
-                        .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+                        .background(Color.dsFill, in: Capsule())
                 }
                 .equatable()
                 .accessibilityLabel("Frames to compare")
@@ -784,7 +784,7 @@ struct BurstReviewView: View {
                 toolButton(CullClippingWarningModel.title, symbol: CullClippingWarningModel.symbol, isOn: showClipping) { showClipping.toggle() }
                 toolButton("Details", symbol: "info.circle", isOn: false) { showDetails = true }
             }
-            .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+            .background(Color.dsFill, in: Capsule())
         }
     }
 

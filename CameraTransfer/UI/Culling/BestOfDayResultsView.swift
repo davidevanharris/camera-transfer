@@ -126,7 +126,7 @@ struct BestOfDayResultsView: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: wide ? 140 : 104), spacing: Spacing.xs)], spacing: Spacing.xs) {
                 ForEach(0..<(wide ? 12 : 6), id: \.self) { _ in
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(Color(uiColor: .tertiarySystemFill))
+                        .fill(Color.dsFill)
                         .aspectRatio(1, contentMode: .fit)
                 }
             }

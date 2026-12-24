@@ -93,7 +93,7 @@ struct TodayNeedRowView: View {
                     .frame(width: 28)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text(row.title).font(.body.weight(.semibold)).monospaced()
+                    Text(row.title).font(.body.weight(.semibold)).monospacedDigit()
                     Text(row.detail).font(.footnote).foregroundStyle(.secondary)
                 }
                 .fixedSize(horizontal: false, vertical: true)

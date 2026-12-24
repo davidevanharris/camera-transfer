@@ -165,7 +165,7 @@ struct TomorrowSettingsCard: View {
                     }
                 }
                 .padding(Spacing.s)
-                .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
+                .background(Color.dsInset, in: RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
             }
             if let slotNote = card.slotNote {
                 Text(slotNote).font(.footnote).foregroundStyle(.secondary)

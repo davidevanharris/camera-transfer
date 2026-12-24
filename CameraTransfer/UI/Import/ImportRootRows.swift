@@ -57,10 +57,12 @@ struct ImportProgressRow: View {
                 }
                 .font(.subheadline)
                 if let warning = row.cardWarning {
-                    Label {
+                    // Not a Label: in a list row its icon moved to the row's icon column, off the text's line.
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(onSelection ? Color.white : Color.dsWarning)
+                            .accessibilityHidden(true)
                         Text(warning).fixedSize(horizontal: false, vertical: true)
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(onSelection ? Color.white : StatusStyle.amber)
                     }
                     .font(.footnote)
                 }

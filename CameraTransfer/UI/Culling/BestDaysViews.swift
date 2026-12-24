@@ -37,9 +37,11 @@ struct BestDaysListSection: View {
                 Spacer()
                 if !runner.selection.isEmpty {
                     Button(BestDaysWording.clear) { runner.clearSelection() }
+                        .font(.subheadline.weight(.semibold))
                         .textCase(nil)
                 } else if !runner.selectableDays.isEmpty {
                     Button(BestDaysWording.selectAll) { runner.selectAll() }
+                        .font(.subheadline.weight(.semibold))
                         .textCase(nil)
                 }
             }

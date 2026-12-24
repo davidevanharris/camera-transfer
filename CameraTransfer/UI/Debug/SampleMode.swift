@@ -126,6 +126,9 @@ enum SampleScreen: String, CaseIterable {
     /// Fix Times and Add Locations on a synthetic trip (UI/Travel/TravelTimesSamples.swift).
     case travelTimes = "travel-times"
     case travelTimesPreview = "travel-times-preview"
+    /// The preview scrolled to its examples, and one camera's clock page.
+    case travelTimesExamples = "travel-times-examples"
+    case cameraClock = "camera-clock"
     // App shell extras (UI/Shell/ShellSamples.swift).
     case welcome2 = "welcome-2"
     case welcome3 = "welcome-3"
@@ -468,7 +471,8 @@ enum SampleData {
         case .bestPhotos, .printPicks, .wildlifeLog, .shareFlow, .shareReview, .captionDrafts,
              .storyHome, .storyIntro, .storyTranscribing, .storyEditor, .storyRefine, .storyVersions, .storySave, .storySearch:
             app.selectedTab = .cull
-        case .libraryTools, .librarySimilar, .libraryCheck, .librarySubjects, .libraryFavoritesAlbum, .travelTimes, .travelTimesPreview:
+        case .libraryTools, .librarySimilar, .libraryCheck, .librarySubjects, .libraryFavoritesAlbum, .travelTimes, .travelTimesPreview,
+             .travelTimesExamples, .cameraClock:
             app.selectedTab = .onDevice
         case .settingsPhotoSafety, .settingsPhotosAccess, .settingsRawPairing, .settingsCulling, .settingsSony,
              .settingsDownloadHistory, .settingsFirmware, .settingsCameras, .settingsAdvanced, .settingsOffline,
@@ -864,8 +868,10 @@ struct SampleScreenHost: View {
             StorySamples.view(screen)
         case .libraryTools, .librarySimilar, .libraryCheck, .librarySubjects, .libraryFavoritesAlbum:
             LibraryToolsSamples.view(screen)
-        case .travelTimes, .travelTimesPreview:
-            TravelTimesSamples.view(preview: screen == .travelTimesPreview)
+        case .travelTimes, .travelTimesPreview, .travelTimesExamples:
+            TravelTimesSamples.view(preview: screen == .travelTimesPreview, scrolled: screen == .travelTimesExamples)
+        case .cameraClock:
+            TravelTimesSamples.clockEditor()
         case .welcome2, .welcome3, .activityList, .historyDetail:
             ShellSamples.view(screen, app: app)
         case .historyEntryChanges, .historyUnreadableNote:

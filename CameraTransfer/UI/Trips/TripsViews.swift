@@ -276,8 +276,7 @@ struct TripDayView: View {
                 }
                 let line = TripWording.dayLine(facts)
                 Text(line.isEmpty ? "Nothing recorded for this day." : line)
-                    .font(.body)
-                    .monospaced()
+                    .readout()
                     .fixedSize(horizontal: false, vertical: true)
                 if let trip {
                     Text("Part of \(trip.title(currentYear: year))")
@@ -339,15 +338,29 @@ struct TripDayView: View {
     }
 
     private func actionLabel(_ title: String, _ symbol: String, _ detail: String) -> some View {
+        TripActionLabel(title: title, symbol: symbol, detail: detail)
+    }
+}
+
+/// An action row of a trip day: amber symbol, a title in the primary colour and a grey line under it (inside a
+/// button the hierarchical styles would take the amber tint). Dimmed while the button cannot be used.
+struct TripActionLabel: View {
+    let title: String
+    let symbol: String
+    let detail: String
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
         HStack(spacing: Spacing.m) {
-            Image(systemName: symbol).font(.title3).foregroundStyle(.tint).frame(width: 28).accessibilityHidden(true)
+            Image(systemName: symbol).font(.title3).foregroundStyle(Color.accentColor).frame(width: 28).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(title).font(.body).foregroundStyle(.primary)
-                Text(detail).font(.footnote).foregroundStyle(.secondary)
+                Text(title).font(.body).foregroundStyle(Color.primary)
+                Text(detail).font(.footnote).foregroundStyle(Color.dsSecondaryLabel)
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
+        .opacity(isEnabled ? 1 : 0.45)
         .frame(minHeight: HitTarget.minimum)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)

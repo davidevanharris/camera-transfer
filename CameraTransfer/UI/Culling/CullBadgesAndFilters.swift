@@ -69,7 +69,7 @@ struct CullCameraChips: View {
             .padding(.horizontal, 12)
             // A 34-point capsule inside a 44-point hit target.
             .frame(minHeight: 34)
-            .background(selected ? Color.accentColor : Color(uiColor: .tertiarySystemFill), in: Capsule())
+            .background(selected ? Color.accentColor : Color.dsFill, in: Capsule())
             .foregroundStyle(selected ? Color.dsOnAccent : Color.primary)
             .frame(minHeight: HitTarget.minimum)
             .contentShape(Rectangle())
