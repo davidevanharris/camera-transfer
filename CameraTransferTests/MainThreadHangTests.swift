@@ -178,6 +178,47 @@ final class MainThreadHangTests: XCTestCase {
         XCTAssertEqual(reopened.analysis(forKey: "w199")?.subjectSharpness, 199)
     }
 
+    // MARK: Finding 3: stuck Photos reads
+
+    private final class Workers: @unchecked Sendable {
+        private let lock = NSLock()
+        private(set) var started = 0
+        private(set) var running = 0
+        private(set) var peak = 0
+        func begin() { lock.lock(); started += 1; running += 1; peak = max(peak, running); lock.unlock() }
+        func end() { lock.lock(); running -= 1; lock.unlock() }
+    }
+
+    func testAReaderThatNeverReturnsHoldsAFixedNumberOfThreadsAndTheRunEnds() async throws {
+        let workers = Workers()
+        let stuck = DispatchSemaphore(value: 0)
+        let batches = CullBoundedBatchRunner.batches(of: Array(0..<40), size: 4)
+        let work: @Sendable ([Int]) -> Void = { _ in
+            workers.begin()
+            stuck.wait()  // Photos never answers
+            workers.end()
+        }
+        let start = Date()
+        // Two passes, as the Photos listing does, and a second listing opened meanwhile.
+        var pending = batches
+        for _ in 0..<2 where !pending.isEmpty {
+            pending = try await CullBoundedBatchRunner.run(batches: pending, concurrency: 3, seconds: 0.3,
+                                                           work: work, finished: { _ in })
+        }
+        let again = try await CullBoundedBatchRunner.run(batches: batches, concurrency: 3, seconds: 0.3,
+                                                         work: work, finished: { _ in })
+        let seconds = Date().timeIntervalSince(start)
+        let started = workers.started
+        let peak = workers.peak
+        // Let the stuck threads go, so the shared slots are free for other tests.
+        stuck.signal(count: 100)
+        for _ in 0..<200 where CullWorkerSlots.photosReads.inUse > 0 { try await Task.sleep(nanoseconds: 20_000_000) }
+        XCTAssertLessThanOrEqual(started, 3, "threads stuck in the read: \(started)")
+        XCTAssertLessThanOrEqual(peak, 3)
+        XCTAssertEqual(Set(pending.flatMap { $0 }), Set(0..<40), "every unread photo is handed back as not read")
+        XCTAssertEqual(Set(again.flatMap { $0 }), Set(0..<40))
+        XCTAssertLessThan(seconds, 10, "the runs end")
+    }
 }
 
 private extension DispatchSemaphore {
