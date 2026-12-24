@@ -7176,7 +7176,15 @@ void main() {
     "capy-mara": { plan: "hopper" },
     "panda-giant": { plan: "walker" },
     "panda-qinling": { plan: "walker" },
-    "capy-guineapig": { plan: "walker" }
+    "capy-guineapig": { plan: "walker" },
+    "panda-red": { plan: "walker" },
+    "panda-chinese-red": { plan: "walker" },
+    "koala-joey": { plan: "walker" },
+    "koala-nsw": { plan: "walker" },
+    "koala-qld": { plan: "walker" },
+    "sloth-maned": { plan: "walker" },
+    "sloth-pygmy": { plan: "walker" },
+    "sloth-southern-maned": { plan: "walker" }
   };
 
   // js/scene3d.js
