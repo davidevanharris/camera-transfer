@@ -100,13 +100,11 @@ struct CullTuningView: View {
                     Text("Off: stepping through frames keeps the same zoom and the same part of the image. On: each frame is re-centred on its detected eye or head; frames where that is uncertain keep the same position. An open eye only breaks ties between similar frames; an uncertain eye never changes the ranking.")
                 }
                 Section {
-                    Toggle("Treat wing / limb motion blur as intentional", isOn: $wingBlurIntentional)
-                        .disabled(strictSharpness)
-                    Toggle("Strict sharpness (everything frozen)", isOn: $strictSharpness)
+                    MotionBlurPicker(strictSharpness: $strictSharpness, wingBlurIntentional: $wingBlurIntentional)
                 } header: {
                     Text("Motion blur")
                 } footer: {
-                    Text("Frames are judged on the head and eye when the app finds one (a face, a cat or dog head, or a clear dark eye spot on a bird). Motion blur in wings, tail, limbs or a streaked background (panning), or from a long exposure, is not counted against a frame whose head is sharp. Strict sharpness judges the whole subject and counts every motion blur, as before. You can also mark a single frame's blur as intentional from its menu.")
+                    Text("Frames are judged on the head and eye when the app finds one (a face, a cat or dog head, or a clear dark eye spot on a bird). Motion blur in wings, tail, limbs or a streaked background (panning), or from a long exposure, is not counted against a frame whose head is sharp. Count all blur judges the whole subject and counts every motion blur, as before. You can also mark a single frame's blur as intentional from its menu.")
                 }
                 Section {
                     CullMarkLegend()
