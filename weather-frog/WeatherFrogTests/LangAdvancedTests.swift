@@ -39,15 +39,16 @@ final class LangAdvancedTests: XCTestCase {
     func testFixtureAndFrameworkDecode() throws {
         let level = try XCTUnwrap(sample, "the shared fixture is missing or does not decode")
         XCTAssertEqual(level.units.count, 2)
-        XCTAssertEqual(level.units[0].title.t, "Ayer en el sendero")
+        XCTAssertEqual(level.units[0].title.t, "Una caminata")
+        XCTAssertEqual(level.units[0].title.en, "A walk")
         XCTAssertEqual(level.units[0].grammar.first?.table?.rows.count, 3)
-        XCTAssertNil(level.units[1].grammar.first?.table, "a null table is read as no table")
-        // The unknown drill type is skipped, not fatal.
-        XCTAssertEqual(level.units[0].drills.count, expect["drillCount"] as? Int)
-        XCTAssertFalse(level.units[0].drills.contains { $0.id == "l3u01-d11" })
+        XCTAssertTrue(level.units[1].grammar.isEmpty)
+        // Every drill in the fixture is of a known type (unknown types are covered in testDamagedInputIsEmptyNotFatal).
+        XCTAssertEqual(level.units[0].drills.map { $0.id }, ["d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9"])
+        XCTAssertEqual(level.units[0].texts.first?.questions.count, 1)
         XCTAssertEqual(level.units[0].texts.first?.questions.first?.answer, .index(0))
-        XCTAssertEqual(level.units[0].texts.first?.questions[1].answer, .truth(true))
-        XCTAssertEqual(level.units[0].texts.first?.questions[2].answer, .texts(["una rana", "rana"]))
+        XCTAssertEqual(level.units[0].texts.first?.questions.first?.whereAt, 0)
+        XCTAssertEqual(level.units[0].writing.first?.id, "l3u01-w1")
 
         let fw = try XCTUnwrap(framework)
         XCTAssertEqual(fw.bands.map { $0.id }, ["u11", "s1", "s2", "ug", "gr"])
@@ -75,7 +76,9 @@ final class LangAdvancedTests: XCTestCase {
             let code = row["code"] as? String ?? ""
             let levels = LangAdvanced.offeredLevels(band: band, code: code, framework: framework)
             XCTAssertEqual(levels, row["levels"] as? [Int], "\(band) \(code)")
-            XCTAssertEqual(LangAdvanced.trackOrder(band: band, levels: levels), row["track"] as? [Int], "\(band) \(code)")
+            // The track lists the study levels (3 and up) only; Graduate puts level 6 first.
+            let study = (row["levels"] as? [Int] ?? []).filter { $0 >= 3 }
+            XCTAssertEqual(LangAdvanced.trackOrder(band: band, levels: levels), band == "gr" ? Array(study.reversed()) : study, "\(band) \(code)")
             // The same with no framework file at all.
             XCTAssertEqual(LangAdvanced.offeredLevels(band: band, code: code, framework: nil), row["levels"] as? [Int])
         }
@@ -87,6 +90,8 @@ final class LangAdvancedTests: XCTestCase {
             }
         }
         XCTAssertTrue(LangAdvanced.studyLevels(band: "u11", code: "es", framework: framework).isEmpty)
+        XCTAssertEqual(LangAdvanced.trackOrder(band: "gr", levels: [1, 2, 3, 4, 5, 6]), [6, 5, 4, 3])
+        XCTAssertEqual(LangAdvanced.trackOrder(band: "ug", levels: [1, 2, 3, 4, 5, 6]), [3, 4, 5, 6])
     }
 
     func testSettingsShape() throws {
@@ -126,19 +131,26 @@ final class LangAdvancedTests: XCTestCase {
     }
 
     func testChecksFromFixture() throws {
-        let rows = expect["checks"] as? [Any] ?? []
+        // The web's shapes for "given": a string (translate), strings per gap (cloze), token order (reorder)
+        // or [left, right] pairs (match, turned into the index of the right side chosen for each left side).
+        let rows = expect["check"] as? [Any] ?? []
         XCTAssertFalse(rows.isEmpty)
         for case let row as [String: Any] in rows {
             let id = row["drill"] as? String ?? ""
             let d = try XCTUnwrap(drill(id), id)
             let given: LangAdvAnswer
-            if let index = row["index"] as? Int {
-                given = .index(index)
-            } else if let order = row["order"] as? [Int] {
+            if let chosen = row["given"] as? [[String]] {
+                guard case .match(let m) = d else { return XCTFail("\(id) is not a match drill") }
+                given = .pairs(m.pairs.map { pair in
+                    let right = chosen.first { $0.first == pair.left }?.last ?? ""
+                    return m.pairs.firstIndex { $0.right == right } ?? -1
+                })
+            } else if let texts = row["given"] as? [String] {
+                given = texts.count == 1 ? .text(texts[0]) : .texts(texts)
+            } else if let order = row["given"] as? [Int] {
                 given = .order(order)
             } else {
-                let texts = row["given"] as? [String] ?? []
-                given = texts.count == 1 ? .text(texts[0]) : .texts(texts)
+                given = .text(row["given"] as? String ?? "")
             }
             let check = LangAdvanced.checkAnswer(d, given: given, code: "es")
             XCTAssertEqual(check.result, result(row["result"] as? String ?? ""), "\(id) \(given)")
@@ -147,31 +159,39 @@ final class LangAdvancedTests: XCTestCase {
     }
 
     func testAccentSlipIsHelpedAndUnknownTranslationIsJudged() throws {
-        let cloze = try XCTUnwrap(drill("l3u01-d1"))
+        let cloze = try XCTUnwrap(drill("d1"))
         let slip = LangAdvanced.checkAnswer(cloze, given: .text("caminámos"), code: "es")
         XCTAssertEqual(slip.result, .helped)
         XCTAssertEqual(slip.note, LangAdvanced.accentNote)
         XCTAssertEqual(slip.show, "caminamos")
-        let translate = try XCTUnwrap(drill("l3u01-d7"))
-        let unknown = LangAdvanced.checkAnswer(translate, given: .text("Una rana fue vista por nosotros."), code: "es")
+        let translate = try XCTUnwrap(drill("d2"))
+        let unknown = LangAdvanced.checkAnswer(translate, given: .text("Fui caminando hasta el río"), code: "es")
         XCTAssertEqual(unknown.result, .judge, "the app never says an unlisted translation is wrong")
-        XCTAssertEqual(unknown.show, "Vimos una rana.")
+        XCTAssertEqual(unknown.show, "caminé al río\nyo caminé al río")
         XCTAssertEqual(LangAdvResult.judge.stored, .wrong)
-        let near = LangAdvanced.checkAnswer(translate, given: .text("Veímos una rana"), code: "es")
+        let near = LangAdvanced.checkAnswer(translate, given: .text("camino al río"), code: "es")
         XCTAssertEqual(near.result, .helped)
-        XCTAssertEqual(near.note, "The past of 'ver' is vimos.")
-        let match = try XCTUnwrap(drill("l3u01-d4"))
-        XCTAssertEqual(LangAdvanced.checkAnswer(match, given: .pairs([0, 1, 2]), code: "es").result, .right)
-        XCTAssertEqual(LangAdvanced.checkAnswer(match, given: .pairs([1, 0, 2]), code: "es").result, .wrong)
+        XCTAssertEqual(near.note, "That is the present: I walk.")
+        let match = try XCTUnwrap(drill("d4"))
+        XCTAssertEqual(LangAdvanced.checkAnswer(match, given: .pairs([0, 1]), code: "es").result, .right)
+        XCTAssertEqual(LangAdvanced.checkAnswer(match, given: .pairs([1, 0]), code: "es").result, .wrong)
     }
 
     func testReadingQuestions() throws {
+        // The fixture's one question: a choice.
         let text = try XCTUnwrap(sample?.units[0].texts.first)
-        XCTAssertEqual(LangAdvanced.checkQuestion(text.questions[0], given: .index(0), code: "es").result, .right)
-        XCTAssertEqual(LangAdvanced.checkQuestion(text.questions[1], given: .index(1), code: "es").result, .right)
-        XCTAssertEqual(LangAdvanced.checkQuestion(text.questions[1], given: .index(0), code: "es").result, .wrong)
-        XCTAssertEqual(LangAdvanced.checkQuestion(text.questions[2], given: .text("Rana."), code: "es").result, .right)
-        XCTAssertEqual(LangAdvanced.checkQuestion(text.questions[2], given: .text("un sapo"), code: "es").result, .judge)
+        let choice = try XCTUnwrap(text.questions.first)
+        XCTAssertEqual(LangAdvanced.checkQuestion(choice, given: .index(0), code: "es").result, .right)
+        XCTAssertEqual(LangAdvanced.checkQuestion(choice, given: .index(1), code: "es").result, .wrong)
+        // True or false and short answers, decoded from the shapes a level file uses.
+        let json = #"[{"id":"q2","type":"truefalse","answer":true},{"id":"q3","type":"short","answer":["una rana","rana"]}]"#
+        let more = try JSONDecoder().decode([LangAdvQuestion].self, from: Data(json.utf8))
+        XCTAssertEqual(more[0].answer, .truth(true))
+        XCTAssertEqual(more[1].answer, .texts(["una rana", "rana"]))
+        XCTAssertEqual(LangAdvanced.checkQuestion(more[0], given: .index(1), code: "es").result, .right)
+        XCTAssertEqual(LangAdvanced.checkQuestion(more[0], given: .index(0), code: "es").result, .wrong)
+        XCTAssertEqual(LangAdvanced.checkQuestion(more[1], given: .text("Rana."), code: "es").result, .right)
+        XCTAssertEqual(LangAdvanced.checkQuestion(more[1], given: .text("un sapo"), code: "es").result, .judge)
     }
 
     // MARK: Generated drills and sets
@@ -191,7 +211,8 @@ final class LangAdvancedTests: XCTestCase {
         }
         let walk = try XCTUnwrap(unit.words.first { $0.id == "caminar" })
         let forms = LangAdvanced.formDrills(walk, code: "es", framework: framework)
-        XCTAssertEqual(forms.map { $0.id }.sorted(), ["caminar#f.pret.1s", "caminar#f.pret.3p"], "the infinitive equal to the word is not asked")
+        XCTAssertEqual(forms.map { $0.id }.sorted(), ["caminar#f.pres.1s", "caminar#f.pret.1s", "caminar#f.pret.3s"],
+                       "the infinitive equal to the word is not asked")
         let first = try XCTUnwrap(forms.first { $0.id == "caminar#f.pret.1s" })
         XCTAssertEqual(LangAdvanced.checkAnswer(first, given: .text("caminé"), code: "es").result, .right)
         XCTAssertEqual(LangAdvanced.checkAnswer(first, given: .text("camine"), code: "es").result, .helped)
@@ -227,12 +248,30 @@ final class LangAdvancedTests: XCTestCase {
         let level = try XCTUnwrap(sample)
         let text = try XCTUnwrap(level.units[0].texts.first)
         let index = LangAdvanced.wordIndex([level])
-        for case let row as [String: Any] in expect["gloss"] as? [Any] ?? [] {
-            let hit = LangAdvanced.glossAt(text, paragraph: row["paragraph"] as? Int ?? 0, offset: row["offset"] as? Int ?? 0,
-                                           index: index, code: "es")
-            let wanted = row["en"] as? String
-            XCTAssertEqual(hit?.en, wanted, "\(row)")
-            if let base = row["base"] as? String { XCTAssertEqual(hit?.base, base) }
+        // As the web test taps: one character into the first place the word stands in the paragraph.
+        func tap(_ body: String, _ word: String) -> Int {
+            guard let r = body.range(of: word) else { return -1 }
+            return body.distance(from: body.startIndex, to: r.lowerBound) + 1
+        }
+        let rows = expect["gloss"] as? [Any] ?? []
+        XCTAssertFalse(rows.isEmpty)
+        for case let row as [String: Any] in rows {
+            let p = row["paragraph"] as? Int ?? 0
+            let word = row["word"] as? String ?? ""
+            let hit = LangAdvanced.glossAt(text, paragraph: p, offset: tap(text.body[p], word), index: index, code: "es")
+            switch row["from"] as? String ?? "" {
+            case "gloss":
+                let a = row["a"] as? String ?? ""
+                let entry = try XCTUnwrap(text.gloss.first { $0.a == a }, a)
+                XCTAssertEqual(hit?.surface, a, "\(row)")
+                XCTAssertEqual(hit?.en, entry.en, "\(row)")
+            case "words":
+                let ref = try XCTUnwrap(index.byID[row["id"] as? String ?? ""], "\(row)")
+                XCTAssertEqual(hit?.wordKey, ref.key, "\(row)")
+                XCTAssertEqual(hit?.en, ref.word.en, "\(row)")
+            default:
+                XCTAssertNil(hit, "\(row)")
+            }
         }
         XCTAssertEqual(index.lookup("senderos", code: "es")?.word.id, "sendero", "forms without their article are found")
         XCTAssertEqual(index.lookup("caminé", code: "es")?.key, "v3:caminar")
@@ -247,17 +286,35 @@ final class LangAdvancedTests: XCTestCase {
         XCTAssertEqual(LangAdvanced.glossAt(heText, paragraph: 0, offset: tapped, index: heIndex, code: "he")?.en, "book")
         XCTAssertEqual(heIndex.lookup("סֵפֶר", code: "he")?.word.id, "book")
         XCTAssertNil(LangAdvanced.glossAt(heText, paragraph: 4, offset: 0, index: heIndex, code: "he"))
+
+        // The fixture's Hebrew text and words: a prefixed plural and a past form are found by the word index.
+        let heWords = try XCTUnwrap(fixture["heWords"].flatMap { try? JSONSerialization.data(withJSONObject: $0) }
+            .flatMap { LangAdvanced.decodeLevel($0, code: "he", level: 3, strict: false) })
+        let shared = try JSONDecoder().decode(LangAdvText.self, from: JSONSerialization.data(withJSONObject: try XCTUnwrap(fixture["heText"])))
+        let sharedIndex = LangAdvanced.wordIndex([heWords])
+        let heRows = expect["heGloss"] as? [Any] ?? []
+        XCTAssertFalse(heRows.isEmpty)
+        for case let row as [String: Any] in heRows {
+            let word = row["word"] as? String ?? ""
+            let hit = LangAdvanced.glossAt(shared, paragraph: 0, offset: tap(shared.body[0], word), index: sharedIndex, code: "he")
+            XCTAssertEqual(hit?.wordKey, sharedIndex.byID[row["id"] as? String ?? ""]?.key, "\(row)")
+            XCTAssertNotNil(hit?.wordKey, "\(row)")
+        }
     }
 
     // MARK: Grammar reference
 
     func testGrammarSearchIgnoresAccents() throws {
         let level = try XCTUnwrap(sample)
-        for case let row as [String: Any] in expect["grammarSearch"] as? [Any] ?? [] {
-            let hits = LangAdvanced.searchGrammar([level], framework: nil, query: row["query"] as? String ?? "", code: "es")
-            XCTAssertEqual(hits.map { $0.pointID }, row["ids"] as? [String], "\(row)")
+        let rows = expect["search"] as? [Any] ?? []
+        XCTAssertFalse(rows.isEmpty)
+        for case let row as [String: Any] in rows {
+            let hits = LangAdvanced.searchGrammar([level], framework: nil, query: row["q"] as? String ?? "", code: "es")
+            if let first = row["first"] as? String { XCTAssertEqual(hits.first?.pointID, first, "\(row)") }
+            if let count = row["count"] as? Int { XCTAssertEqual(hits.count, count, "\(row)") }
         }
-        XCTAssertEqual(LangAdvanced.searchGrammar([level], framework: nil, query: "", code: "es").count, 2)
+        // The fixture level has one grammar point.
+        XCTAssertEqual(LangAdvanced.searchGrammar([level], framework: nil, query: "", code: "es").count, 1)
         XCTAssertTrue(LangAdvanced.searchGrammar([level], framework: nil, query: "zzzz", code: "es").isEmpty)
     }
 
@@ -265,13 +322,17 @@ final class LangAdvancedTests: XCTestCase {
 
     func testMirror() throws {
         let m = try XCTUnwrap(expect["mirror"] as? [String: Any])
-        let writing = try XCTUnwrap(sample?.units[0].writing.first { $0.id == m["writing"] as? String })
+        // As the web test: the unit's first writing task.
+        let writing = try XCTUnwrap(sample?.units[0].writing.first)
         let mirror = LangAdvanced.mirror(m["draft"] as? String ?? "", writing: writing, code: "es")
-        XCTAssertEqual(mirror.words, m["words"] as? Int)
+        XCTAssertEqual(mirror.words, m["count"] as? Int)
         XCTAssertEqual(mirror.used, m["used"] as? [String])
-        XCTAssertEqual(mirror.repeated, m["repeated"] as? [String])
-        XCTAssertEqual(mirror.longest.first, m["longestFirst"] as? String)
-        XCTAssertEqual(mirror.range, [20, 60])
+        XCTAssertEqual(mirror.range, [5, 20])
+        // "within": the count is inside the wanted range.
+        XCTAssertEqual(m["place"] as? String, "within")
+        XCTAssertTrue(mirror.range.count == 2 && mirror.range[0] <= mirror.words && mirror.words <= mirror.range[1])
+        XCTAssertEqual(mirror.repeated, [])
+        XCTAssertEqual(mirror.longest.first, "Ayer caminé por el sendero.")
         let empty = LangAdvanced.mirror("", writing: nil, code: "es")
         XCTAssertEqual(empty.words, 0)
         XCTAssertTrue(empty.used.isEmpty && empty.longest.isEmpty && empty.repeated.isEmpty)
@@ -280,18 +341,16 @@ final class LangAdvancedTests: XCTestCase {
     // MARK: Level check
 
     func testPlacementStaircase() {
-        for case let row as [String: Any] in expect["placement"] as? [Any] ?? [] {
+        let rows = expect["placement"] as? [Any] ?? []
+        XCTAssertFalse(rows.isEmpty)
+        for case let row as [String: Any] in rows {
             var state = LangAdvPlacementState(levels: row["levels"] as? [Int] ?? [], start: row["start"] as? Int ?? 3)
-            var after: [Int] = []
-            var doneAt: Int?
-            for (i, right) in (row["answers"] as? [Bool] ?? []).enumerated() {
+            for right in row["answers"] as? [Bool] ?? [] {
                 state = LangAdvanced.stepPlacement(state, right: right)
-                after.append(state.level)
-                if state.done && doneAt == nil { doneAt = i + 1 }
             }
-            XCTAssertEqual(after, row["levelsAfter"] as? [Int], "\(row)")
-            XCTAssertEqual(doneAt, row["done"] as? Int)
-            XCTAssertEqual(LangAdvanced.placementResult(state), row["result"] as? Int)
+            XCTAssertEqual(state.level, row["level"] as? Int, "\(row)")
+            XCTAssertEqual(LangAdvanced.placementResult(state), row["level"] as? Int, "\(row)")
+            if row["done"] as? Bool == true { XCTAssertTrue(state.done, "\(row)") }
         }
         var long = LangAdvPlacementState(levels: [3, 4], start: 3)
         for i in 0..<30 { long = LangAdvanced.stepPlacement(long, right: i % 3 == 0) }
