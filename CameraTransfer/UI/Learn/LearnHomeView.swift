@@ -171,6 +171,7 @@ struct LearnHomeView: View {
                 nextSection
                 improvedSection
                 moreTipsRow
+                LearnSharpSpeedsEntryRow(profile: model.profile)
                 if let recap = model.recap {
                     LearnRecapCard(recap: recap)
                 }

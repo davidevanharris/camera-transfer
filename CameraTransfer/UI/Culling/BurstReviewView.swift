@@ -44,6 +44,9 @@ struct BurstReviewView: View {
     @AppStorage(SettingsKey.cullHeadLock) private var headLock = false
     @AppStorage(SettingsKey.cullShowPeaking) private var showPeaking = false
     @AppStorage(SettingsKey.cullShowWhy) private var showWhy = true
+    @AppStorage(SettingsKey.cullShowClipping) private var showClipping = false
+    /// The clipping warning for the photo on screen (`CullClippingWarningModel`), while it is on.
+    @State private var clipping = CullClippingWarningModel()
     @AppStorage(SettingsKey.cullExperimentalComposite) private var experimentalCompositeSwitch = false
     /// Settings › Advanced › Diagnostics: experimental features work only with it on.
     @AppStorage(DiagnosticsSetting.key) private var diagnostics = false
@@ -109,6 +112,7 @@ struct BurstReviewView: View {
         let headLock: Bool
         let peaking: Bool
         let showWhy: Bool
+        let clipping: Bool
         let acceptTitle: String
         let canAccept: Bool
     }
@@ -185,6 +189,11 @@ struct BurstReviewView: View {
                                                                                               height: Double(geometry.size.height))),
                                   width: geometry.size.width)
                         // BURST EXTRAS SLOT: a horizontal strip between the photo and the decision bar goes here.
+                        TakeOffBannerSlot(model: model, frameIDs: burst.frameIDs,
+                                          onGoTo: { current = $0 }, onUndoMessage: { showToast($0) })
+                        if burst.count > 1 {
+                            BurstHeadStrip(model: model, burst: burst, current: current, refresh: previewsReady) { id in current = id }
+                        }
                         decisionBar(burst: burst, width: geometry.size.width)
                     }
                     .onAppear {
@@ -249,6 +258,9 @@ struct BurstReviewView: View {
                     keyFocus = true
                 }
                 .onChange(of: headLock) { _, value in sync.headLock = value }
+                .cullClippingWarning(clipping, enabled: showClipping, id: current,
+                                     image: current.flatMap { displayImage($0) },
+                                     analysis: current.flatMap { model.analyses[$0] })
                 .navigationTitle(title(burst))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { toolbar(burst: burst) }
@@ -298,12 +310,12 @@ struct BurstReviewView: View {
     /// frames it has are on the line under the photo.
     private func title(_ burst: CullBurstState) -> String {
         if let time = model.item(burst.id)?.captureDate.map({ $0.formatted(date: .omitted, time: .standard) }) { return time }
-        return burst.stack == nil ? "Burst" : "Focus stack"
+        return CaptureGroupWording.title(burst.stack) ?? "Burst"
     }
 
     /// "Similar shots · 81", "Focus stack · 15 frames".
     private func groupLabel(_ burst: CullBurstState) -> String {
-        if let stack = burst.stack { return "Focus stack · \(stack.count) frames" }
+        if let stack = burst.stack { return CaptureGroupWording.groupLabel(stack) }
         if let species = model.speciesLine(for: burst) {
             if let rare = model.rareSightingNote(for: burst) { return "\(burst.label) · \(species) · \(rare)" }
             return "\(burst.label) · \(species)"
@@ -374,7 +386,7 @@ struct BurstReviewView: View {
         let afterID = single ? frameAfterDecision(on: id, burst: burst) : nil
         return ZStack(alignment: .topLeading) {
             ZoomableImageView(image: image?.image,
-                              overlay: showPeaking ? peaks[id] : nil,
+                              overlay: showPeaking ? peaks[id] : (showClipping ? clipping.overlay(for: id) : nil),
                               scale: scale,
                               centre: ZoomMath.paneCentre(shared: zoom.centre, sharedAnchor: zoom.anchor, frameAnchor: anchor, headLock: headLock),
                               revision: zoom.revision,
@@ -429,6 +441,11 @@ struct BurstReviewView: View {
                                 showNearby: { nearby = $0 }) { editing = $0 }
                     .padding(Spacing.s)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: label == nil ? .topTrailing : .trailing)
+            }
+            if showClipping, clipping.showsBadge(for: id) {
+                CullClippingBadge()
+                    .padding(Spacing.s)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: label == nil ? .topLeading : .top)
             }
             // One photo: nothing else covers it (its facts are on the line below, Favorite is beside Keep).
             // Compare: each pane says which frame it is, and has its own Favorite and reason.
@@ -570,7 +587,7 @@ struct BurstReviewView: View {
     /// Focus stacks: what was detected, the choice for this stack, and a one-tap override.
     private func stackBar(burst: CullBurstState, stack: FocusStackSet) -> some View {
         HStack(spacing: 10) {
-            Label(stack.evidence == .heuristic ? "Looks like a focus stack (\(stack.count) frames)" : "Focus stack (\(stack.count) frames)",
+            Label(CaptureGroupWording.barLabel(stack),
                   systemImage: "square.stack.3d.down.right")
                 .foregroundStyle(.purple)
             Spacer()
@@ -581,14 +598,14 @@ struct BurstReviewView: View {
                         model.setStackOption(option, for: burst)
                     } label: {
                         if chosen == option {
-                            Label(option.label, systemImage: "checkmark")
+                            Label(option.label(for: burst.stack), systemImage: "checkmark")
                         } else {
-                            Text(option.label)
+                            Text(option.label(for: burst.stack))
                         }
                     }
                 }
             } label: {
-                Text(chosen.label)
+                Text(chosen.label(for: burst.stack))
             }
             .equatable()
             Button("Treat as normal burst") { model.setStack(false, for: burst) }
@@ -759,6 +776,7 @@ struct BurstReviewView: View {
                 toolButton(compareMode ? "Single Photo" : "Compare", symbol: "rectangle.split.2x1",
                            isOn: compareMode, isDisabled: burst.count < 2 && !compareMode) { toggleCompare(burst: burst) }
                 toolButton("Focus Peaking", symbol: "scope", isOn: showPeaking) { showPeaking.toggle() }
+                toolButton(CullClippingWarningModel.title, symbol: CullClippingWarningModel.symbol, isOn: showClipping) { showClipping.toggle() }
                 toolButton("Details", symbol: "info.circle", isOn: false) { showDetails = true }
             }
             .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
@@ -1147,6 +1165,7 @@ struct BurstReviewView: View {
                        headLock: headLock,
                        peaking: showPeaking,
                        showWhy: showWhy,
+                       clipping: showClipping,
                        acceptTitle: model.acceptSuggestionsTitle(burst),
                        canAccept: burst.isReady && model.hasSuggestionsToAccept(burst))
     }

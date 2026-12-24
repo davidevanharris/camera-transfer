@@ -1055,7 +1055,7 @@ struct CullBurstRow: View {
                         .accessibilityIdentifier("cull.rareSpecies")
                 }
                 if let stack = burst.stack {
-                    Label(stack.evidence == .heuristic ? "Looks like a focus stack · \(stack.count)" : "Focus stack · \(stack.count)",
+                    Label(CaptureGroupWording.listLabel(stack),
                           systemImage: "square.stack.3d.down.right")
                         .font(.caption)
                         .foregroundStyle(.purple)

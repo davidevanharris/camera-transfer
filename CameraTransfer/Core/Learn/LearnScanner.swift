@@ -106,6 +106,7 @@ enum LearnScanner {
         }
         var builder = LearnProfileBuilder()
         var habits = LearnHabitCounter()
+        var sharpSpeeds = LearnSharpSpeedCounter()
         var cameraByTopFolder: [String: LearnCamera] = [:]
         for key in order {
             guard let group = groups[key] else { continue }
@@ -133,6 +134,7 @@ enum LearnScanner {
             if cameraByTopFolder[top] == nil { cameraByTopFolder[top] = shot.camera }
             builder.add(shot, inApp: true)
             habits.add(shot)
+            sharpSpeeds.add(shot)
         }
         // Videos count for the camera whose photos share their top folder (one folder per camera).
         for (top, count) in videosByTopFolder {
@@ -141,6 +143,7 @@ enum LearnScanner {
         }
         var profile = builder.finish()
         LearnHabitCounter.merge(habits.finish(), into: &profile)
+        sharpSpeeds.merge(into: &profile)
         return profile
     }
 
@@ -188,6 +191,7 @@ enum LearnScanner {
             start += chunkSize
             var builder = LearnProfileBuilder()
             var habits = LearnHabitCounter()
+            var sharpSpeeds = LearnSharpSpeedCounter()
             var identifiers: [String] = []
             var countedShots: [UInt64] = []
             let shots = await readShots(chunk.map { PhotosAssetBox(pending[$0.primary]) })
@@ -206,6 +210,7 @@ enum LearnScanner {
                     shot.decision = CullDecisionStore.shared.decision(for: .photosAsset(asset.localIdentifier))
                     builder.add(shot)
                     habits.add(shot)
+                    sharpSpeeds.add(shot)
                     result.photosRead += 1
                     countedShots += unit.members.compactMap { shotKey(infos[$0]) }
                 case .inCloud:
@@ -218,6 +223,7 @@ enum LearnScanner {
             }
             var partial = builder.finish()
             LearnHabitCounter.merge(habits.finish(), into: &partial)
+            sharpSpeeds.merge(into: &partial)
             store.update { $0.photos.merge(partial) }
             store.markRead(identifiers)
             store.markCountedShots(countedShots)
