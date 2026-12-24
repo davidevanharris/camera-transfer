@@ -19,13 +19,17 @@ struct CullLogSettingsLink: View {
     }
 }
 
+@MainActor
 private struct CullLogPage: View {
     var body: some View {
+        let session = CullLogCenter.tabSession
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s) {
-                DebugLogView(lines: CullLogCenter.tabSession?.log ?? [], title: "Cull Log",
-                             onClear: { CullLogCenter.tabSession?.clearLog() }, startsExpanded: true)
-                Text("The Cull Log covers the Cull tab since the app was opened.")
+                DebugLogView(lines: session?.log ?? [], title: "Cull Log",
+                             onClear: session.map { model -> () -> Void in { model.clearLog() } }, startsExpanded: true)
+                Text(session == nil
+                     ? "Open the Cull tab to start the Cull Log."
+                     : "The Cull Log covers the Cull tab since the app was opened.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

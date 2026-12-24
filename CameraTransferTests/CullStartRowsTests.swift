@@ -69,4 +69,21 @@ final class CullStartRowsTests: XCTestCase {
     func testBlankImportNameFallsBackToChoosing() {
         XCTAssertEqual(rows(importing: "").card, .chooseCard)
     }
+
+    func testRememberedAndADifferentCardInImportEachHaveOneRow() {
+        let result = rows(remembered: "CARD_A", importing: "CARD_B")
+        XCTAssertEqual(result.rememberedRow, "CARD_A")
+        XCTAssertEqual(result.card, .card(name: "CARD_B"))
+        XCTAssertEqual(result.cardRowTitle, "Cull CARD_B Before Importing\u{2026}")
+    }
+
+    func testChoosingRowHintAsksForACardOrFolder() {
+        XCTAssertTrue(rows().cardRowHint.hasPrefix("Choose a card or folder"))
+    }
+
+    func testAPhotosCullListedDoesNotHideTheRememberedCard() {
+        // Saved culls of other kinds give no folder titles, so the remembered card still has its row.
+        let result = rows(remembered: "CARD_A", saved: [], hasSaved: true)
+        XCTAssertEqual(result.rememberedRow, "CARD_A")
+    }
 }
