@@ -59,7 +59,7 @@ final class WalkerPolishTests: XCTestCase {
     }
 
     func testCullOptionsIsTheOneNameForTuning() {
-        XCTAssertTrue(CullScreenWording.singlesFooter(count: 3).hasSuffix("turn them on in Cull Options."))
+        XCTAssertTrue(CullScreenWording.singlesFooter(count: 3).hasSuffix("turn them on in Cull Settings."))
     }
 
     // MARK: Cull progress (items 14 and 19)

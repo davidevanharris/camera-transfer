@@ -57,7 +57,7 @@ struct StallStats: Equatable, Sendable {
 
 enum ResponsivenessSetting {
     static let key = "bestPhotos.showResponsiveness"
-    /// Off unless the owner turned it on in Cull Options, with Diagnostics on in Settings › Advanced.
+    /// Off unless the owner turned it on in Cull Settings, with Diagnostics on in Settings › Advanced.
     static var isOn: Bool { DiagnosticsSetting.allows(key) }
 }
 

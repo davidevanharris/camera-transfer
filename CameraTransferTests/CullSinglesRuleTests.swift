@@ -115,7 +115,7 @@ final class CullSinglesRuleTests: XCTestCase {
         XCTAssertTrue(model.singlesShownForThisSource)
 
         model.start(FakeCullSource(items: shots(bursts: 1, singles: 2)))
-        XCTAssertFalse(model.singlesShownForThisSource, "a new source starts from the Cull Options switch")
+        XCTAssertFalse(model.singlesShownForThisSource, "a new source starts from the Cull Settings switch")
         await model.untilWorkEnds()
         XCTAssertEqual(model.phase, .finished)
         XCTAssertFalse(model.bursts.isEmpty)

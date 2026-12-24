@@ -186,8 +186,8 @@ final class CullScreenHonestyTests: XCTestCase {
         await untilDone(model)
         XCTAssertEqual(model.phase, .finished)
         XCTAssertEqual(model.hiddenSinglesCount, 7)
-        XCTAssertEqual(CullScreenWording.singlesFooter(count: 7), "7 single photos are not shown. To review them too, turn them on in Cull Options.")
-        XCTAssertEqual(CullScreenWording.singlesFooter(count: 1), "1 single photo is not shown. To review them too, turn them on in Cull Options.")
+        XCTAssertEqual(CullScreenWording.singlesFooter(count: 7), "7 single photos are not shown. To review them too, turn them on in Cull Settings.")
+        XCTAssertEqual(CullScreenWording.singlesFooter(count: 1), "1 single photo is not shown. To review them too, turn them on in Cull Settings.")
         model.close()
     }
 

@@ -1,18 +1,17 @@
 import SwiftUI
 
 /// Where the one Cull settings page (`CullTuningView`) is shown: as Cull's sheet, or pushed in Settings.
+/// Both are titled "Cull Settings"; only the navigation differs.
 enum CullSettingsPresentation: Equatable {
-    /// Cull's "Cull Options…" sheet: its own navigation stack and a Close button.
+    /// Cull's "Cull Settings…" sheet: its own navigation stack and a Close button.
     case sheet
     /// Settings › Cull Settings: pushed onto Settings' stack, Back instead of Close.
     case page
 
-    var title: String {
-        switch self {
-        case .sheet: "Cull Options"
-        case .page: "Cull Settings"
-        }
-    }
+    /// The page's one title, the same from Cull and from Settings.
+    static let title = "Cull Settings"
+
+    var title: String { Self.title }
 }
 
 /// A navigation stack for the sheet; nothing extra when the page is pushed inside Settings (a stack
@@ -34,15 +33,33 @@ extension Notification.Name {
     static let cullTuningChangedInSettings = Notification.Name("CullTuningChangedInSettings")
 }
 
-extension Optional where Wrapped == CullSessionModel {
-    /// Re-ranks the given session (Cull's sheet). From Settings there is none: tell the Cull tab, which
-    /// re-ranks its open cull; a cull opened later reads the settings when it starts.
-    @MainActor
-    func applyTuning() {
-        if let session = self {
-            session.applyTuning()
-        } else {
-            NotificationCenter.default.post(name: .cullTuningChangedInSettings, object: nil)
-        }
+/// One re-rank per change. Cull's sheet re-ranks its own session; Settings has none, so it tells the Cull
+/// tab (`cullTuningChangedInSettings`), which re-ranks its open cull; a cull opened later reads the
+/// settings when it starts. Changes made in the same update (Reset to defaults sets about ten values) are
+/// joined into one re-rank on the next turn of the main loop.
+@MainActor
+enum CullTuningChange {
+    private static weak var pendingSession: CullSessionModel?
+    private static var pendingBroadcast = false
+    private static var scheduled = false
+
+    /// A tuning value changed on the page; `session` is the sheet's session, nil from Settings.
+    static func apply(to session: CullSessionModel?) {
+        if let session { pendingSession = session } else { pendingBroadcast = true }
+        guard !scheduled else { return }
+        scheduled = true
+        Task { @MainActor in flush() }
+    }
+
+    /// Re-ranks (or tells the Cull tab) once for everything asked since the last flush. Safe to call again:
+    /// with nothing pending it does nothing.
+    static func flush() {
+        scheduled = false
+        let session = pendingSession
+        let broadcast = pendingBroadcast
+        pendingSession = nil
+        pendingBroadcast = false
+        session?.applyTuning()
+        if broadcast { NotificationCenter.default.post(name: .cullTuningChangedInSettings, object: nil) }
     }
 }

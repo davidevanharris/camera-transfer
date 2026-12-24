@@ -255,12 +255,12 @@ struct CullSourceChooserView: View {
                 if let app {
                     // The shell's root More menu: Cull's own items, then Settings, History, What's New, Help.
                     RootMoreMenu(app: app) {
-                        Button { showTuning = true } label: { Label("Cull Options\u{2026}", systemImage: "slider.horizontal.3") }
+                        Button { showTuning = true } label: { Label("Cull Settings\u{2026}", systemImage: "slider.horizontal.3") }
                         Button { showLog = true } label: { Label("Cull Log", systemImage: "doc.text") }
                     }
                 } else {
                     Menu {
-                        Button { showTuning = true } label: { Label("Cull Options\u{2026}", systemImage: "slider.horizontal.3") }
+                        Button { showTuning = true } label: { Label("Cull Settings\u{2026}", systemImage: "slider.horizontal.3") }
                         Button { showLog = true } label: { Label("Cull Log", systemImage: "doc.text") }
                     } label: {
                         Label("More", systemImage: "ellipsis.circle")
@@ -709,7 +709,7 @@ struct CullBurstListView: View {
                     Button {
                         presentAfterMenu { showTuning = true }
                     } label: {
-                        Label("Cull Options\u{2026}", systemImage: "slider.horizontal.3")
+                        Label("Cull Settings\u{2026}", systemImage: "slider.horizontal.3")
                     }
                 } label: {
                     Label("More", systemImage: "ellipsis.circle")

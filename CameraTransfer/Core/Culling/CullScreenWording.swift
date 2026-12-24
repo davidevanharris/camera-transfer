@@ -25,7 +25,7 @@ enum CullScreenWording {
 
     /// The footer of the list while single photos are off.
     static func singlesFooter(count: Int) -> String {
-        let tail = "To review them too, turn them on in Cull Options."
+        let tail = "To review them too, turn them on in Cull Settings."
         switch count {
         case 0: return "Single photos are not shown. \(tail)"
         case 1: return "1 single photo is not shown. \(tail)"
@@ -73,12 +73,12 @@ enum CullScreenWording {
     }
 }
 
-/// When a source's single photos are shown. The Cull Options switch is the default; a source with no bursts at
+/// When a source's single photos are shown. The Cull Settings switch is the default; a source with no bursts at
 /// all shows its single photos by itself (otherwise the list would be empty), and the footer button shows them
 /// for the source open now. Pure, so the rule is tested without a session.
 enum CullSinglesRule {
     /// - Parameters:
-    ///   - preference: the "Show single photos" switch in Cull Options.
+    ///   - preference: the "Show single photos" switch in Cull Settings.
     ///   - forced: a mode built on a session that always shows them (Best Photos, Print Picks).
     ///   - shownForThisSource: shown for the source open now (no bursts, or the footer button).
     static func showsSingles(preference: Bool, forced: Bool, shownForThisSource: Bool) -> Bool {
