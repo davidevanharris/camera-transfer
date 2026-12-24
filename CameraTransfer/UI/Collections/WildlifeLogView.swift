@@ -561,6 +561,7 @@ struct WildlifeEntryView: View {
                 if model.speciesState == .on {
                     speciesSection
                 }
+                WildlifeCountSection(model: model, entry: entry)
                 Section("Notes") {
                     TextField("Notes", text: $notes, axis: .vertical)
                         .lineLimit(2...6)
