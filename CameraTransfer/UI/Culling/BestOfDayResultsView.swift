@@ -970,6 +970,7 @@ struct BestOfDayViewer: View {
                         Text(suggestion.reason).font(.footnote).foregroundStyle(.white)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    PhotoCoachCullButton(session: session, id: id)   // Learn: Photo Coach
                     if list.count > 1 {
                         strip(shown: id)
                     }

@@ -427,6 +427,7 @@ struct LearnHomeView: View {
                     card(NavigationRowLabel(title: "Skills", subtitle: skillsSubtitle, symbol: "chart.bar.doc.horizontal", tint: .green))
                 }
                 .buttonStyle(.plain)
+                LearnPhotographyReviewRow(model: model)
                 NavigationLink {
                     LearnProfileView(model: model)
                 } label: {

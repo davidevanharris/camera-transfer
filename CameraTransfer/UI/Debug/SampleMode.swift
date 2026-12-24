@@ -219,6 +219,9 @@ enum SampleScreen: String, CaseIterable {
     case lessonSearch = "lesson-search"
     /// The Camera Manuals screen (UI/Learn/Manuals/LearnManualSamples.swift): a made-up manual in a temp folder.
     case learnManuals = "learn-manuals"
+    /// Photo Coach (UI/Learn/Coach/PhotoCoachSamples.swift): the card for a made-up photo, and Your Photography.
+    case photoCoach = "photo-coach"
+    case learnPhotography = "learn-photography"
     /// Cull's Continue Reviewing list (synthetic culls in every state) and the overnight analysis setting.
     case cullContinue = "cull-continue"
 }
@@ -491,7 +494,7 @@ enum SampleData {
             app.selectedTab = .onDevice
         case .guides, .guide, .guideSetup, .guideFlow, .guideSearch, .guideSources:
             app.selectedTab = .onDevice
-        case .lessons, .lesson, .lessonDrill, .lessonSearch, .learnManuals:
+        case .lessons, .lesson, .lessonDrill, .lessonSearch, .learnManuals, .photoCoach, .learnPhotography:
             app.selectedTab = .learn
         }
         return app
@@ -852,6 +855,10 @@ struct SampleScreenHost: View {
             LearnLessonSamples.view(LearnLessonSampleScreen(rawValue: screen.rawValue) ?? .lessons)
         case .learnManuals:
             LearnManualSamples.view()
+        case .photoCoach:
+            PhotoCoachSamples.photoCoach()
+        case .learnPhotography:
+            PhotoCoachSamples.review()
         case .cullContinue:
             CullContinueSamples.view()
         default:

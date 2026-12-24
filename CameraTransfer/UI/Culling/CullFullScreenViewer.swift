@@ -885,6 +885,8 @@ struct CullFullScreenViewer: View {
                 focusPanel(id)
             } else if !panes.isComparing {
                 infoLine(id)
+                PhotoCoachCullButton(session: model, id: id, burstLength: frames.count)   // Learn: Photo Coach
+                    .padding(.horizontal, 12).frame(maxWidth: .infinity, alignment: .leading)
                 filmstrip
             }
             // Compare 2 keeps the panel short so pane B stays visible on a small iPhone: the frames

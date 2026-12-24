@@ -76,14 +76,15 @@ final class LearnManualIndexCenter {
         let store = library.indexStore
         let pdf = library.fileURL(of: manual)
         states[id] = .building(done: 0, total: max(manual.pageCount, 1))
-        let worker = Task.detached(priority: .utility) { [weak self] () -> Result<Void, Error> in
+        let worker = Task.detached(priority: .utility) { () -> Result<Void, Error> in
             do {
                 var lastReport = 0
                 try store.build(id, pdf: pdf) { done, total in
                     // A few updates a second at most.
                     guard done == total || done - lastReport >= max(1, total / 50) else { return }
                     lastReport = done
-                    Task { @MainActor [weak self] in self?.report(id, done: done, total: total) }
+                    // The center lives as long as the app (`shared`), so holding it here is fine.
+                    Task { @MainActor in self.report(id, done: done, total: total) }
                 }
                 return .success(())
             } catch {
