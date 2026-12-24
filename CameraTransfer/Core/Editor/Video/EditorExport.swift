@@ -260,6 +260,7 @@ final class EditorExporter: @unchecked Sendable {
             }
         }
 
+        writer.metadata = CreatorCreditMetadata.videoMetadata(existing: writer.metadata, credit: .current)
         guard reader.startReading() else { throw EditorExportError.cannotStart(reader.error?.localizedDescription ?? "the clips could not be read.") }
         guard writer.startWriting() else {
             reader.cancelReading()

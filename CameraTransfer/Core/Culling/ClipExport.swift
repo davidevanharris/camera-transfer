@@ -204,7 +204,7 @@ enum ClipExporter {
             throw BestTrimError.exportFailed("this video cannot be exported")
         }
         session.timeRange = range
-        session.metadata = metadata
+        session.metadata = CreatorCreditMetadata.videoMetadata(existing: metadata, credit: .current)
         session.shouldOptimizeForNetworkUse = false
         do {
             if #available(iOS 18.0, *) {

@@ -142,16 +142,52 @@ enum CreatorCreditMetadata {
     /// `properties` with the credit added into its TIFF and IPTC dictionaries. Only the creator and
     /// copyright keys are set: nothing else is added, so location removed earlier stays removed.
     static func merged(into properties: [String: Any], credit: CreatorCredit) -> [String: Any] {
-        let credit = dictionary(for: credit)
-        guard !credit.isEmpty else { return properties }
+        let fields = dictionary(for: credit)
+        guard !fields.isEmpty else { return properties }
         var out = properties
-        for (key, value) in credit {
+        for (key, value) in fields {
             guard let add = value as? [String: Any] else { continue }
-            var existing = out[key] as? [String: Any] ?? [:]
+            var existing = stringKeyed(out[key])
             existing.merge(add) { _, new in new }
             out[key] = existing
         }
         return out
+    }
+
+    /// The same for property dictionaries keyed by the ImageIO constants themselves.
+    static func merged(into properties: [CFString: Any], credit: CreatorCredit) -> [CFString: Any] {
+        let fields = dictionary(for: credit)
+        guard !fields.isEmpty else { return properties }
+        var out = properties
+        for (key, value) in fields {
+            guard let add = value as? [String: Any] else { continue }
+            var existing = stringKeyed(out[key as CFString])
+            existing.merge(add) { _, new in new }
+            out[key as CFString] = existing
+        }
+        return out
+    }
+
+    /// A nested property dictionary with String keys, whichever way it was keyed; empty when absent.
+    static func stringKeyed(_ value: Any?) -> [String: Any] {
+        if let dictionary = value as? [String: Any] { return dictionary }
+        if let dictionary = value as? [CFString: Any] {
+            return Dictionary(dictionary.map { ($0.key as String, $0.value) }, uniquingKeysWith: { first, _ in first })
+        }
+        if let dictionary = value as? NSDictionary {
+            var out: [String: Any] = [:]
+            for (key, entry) in dictionary {
+                if let key = key as? String { out[key] = entry }
+            }
+            return out
+        }
+        return [:]
+    }
+
+    /// The credit to write for an editor export: none when the person chose Metadata "None" (the
+    /// watermark, if on, is still drawn: it is part of the picture, not the file's details).
+    static func credit(_ credit: CreatorCredit, for metadata: PhotoEditExportOptions.Metadata) -> CreatorCredit {
+        metadata == .none ? CreatorCredit() : credit
     }
 
     /// The same fields as image metadata, for lossless copies (`CGImageDestinationCopyImageSource`
@@ -306,8 +342,13 @@ enum CreatorWatermark {
         guard let laidOut = layout(text, imageSize: size, credit: credit) else { return image }
         let (laid, box, fontSize) = laidOut
         let space = image.colorSpace.flatMap { $0.model == .rgb ? $0 : nil } ?? CGColorSpace(name: CGColorSpace.sRGB)!
+        // Opaque photos stay opaque (no alpha channel in the written copy).
+        let opaque: [CGImageAlphaInfo] = [.none, .noneSkipFirst, .noneSkipLast]
+        let alpha: CGImageAlphaInfo = opaque.contains(image.alphaInfo) ? .noneSkipLast : .premultipliedLast
         guard let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0,
-                                      space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return image }
+                                      space: space, bitmapInfo: alpha.rawValue)
+                ?? CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0,
+                             space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: alpha.rawValue) else { return image }
         context.draw(image, in: CGRect(origin: .zero, size: size))
         draw(laid, in: box, context: context, height: size.height, fontSize: fontSize)
         return context.makeImage() ?? image
@@ -413,9 +454,13 @@ enum CreatorCreditWriter {
 
     /// A video's metadata for a share copy with the credit; nil when there is nothing to add (the
     /// export then keeps the asset's own metadata as before).
-    static func videoMetadata(for asset: AVAsset, credit: CreatorCredit) async -> [AVMetadataItem]? {
+    /// Without location the asset's own items are first filtered for sharing here too, so nothing the
+    /// session's sharing filter would drop comes back through `session.metadata`. (That filter stays on
+    /// the session for track-level and timed metadata.)
+    static func videoMetadata(for asset: AVAsset, keepLocation: Bool, credit: CreatorCredit) async -> [AVMetadataItem]? {
         guard !credit.isEmpty else { return nil }
-        let existing = (try? await asset.load(.metadata)) ?? []
+        var existing = (try? await asset.load(.metadata)) ?? []
+        if !keepLocation { existing = AVMetadataItem.metadataItems(from: existing, filteredBy: AVMetadataItemFilter.forSharing()) }
         return CreatorCreditMetadata.videoMetadata(existing: existing, credit: credit)
     }
 }
