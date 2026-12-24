@@ -62,6 +62,8 @@ enum OlympusParser {
     /// Decodes FAT-packed date and time integers:
     /// date = ((year - 1980) << 9) | (month << 5) | day, time = (hour << 11) | (minute << 5) | (second / 2).
     static func decodeFATDateTime(date: Int, time: Int, timeZone: TimeZone = .current) -> Date? {
+        // FAT date and time are 16-bit words; anything larger gives absurd years Calendar need not handle.
+        guard (0...0xFFFF).contains(date), (0...0xFFFF).contains(time) else { return nil }
         let year = (date >> 9) + 1980
         let month = (date >> 5) & 0x0F
         let day = date & 0x1F

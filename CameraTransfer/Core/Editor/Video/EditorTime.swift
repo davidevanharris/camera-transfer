@@ -42,11 +42,23 @@ struct EditorTime: Hashable, Comparable, Sendable, Codable, CustomStringConverti
     var cmTime: CMTime { CMTime(value: ticks, timescale: CMTimeScale(Self.timescale)) }
 
     static func < (lhs: EditorTime, rhs: EditorTime) -> Bool { lhs.ticks < rhs.ticks }
-    static func + (lhs: EditorTime, rhs: EditorTime) -> EditorTime { EditorTime(ticks: lhs.ticks + rhs.ticks) }
-    static func - (lhs: EditorTime, rhs: EditorTime) -> EditorTime { EditorTime(ticks: lhs.ticks - rhs.ticks) }
-    static func += (lhs: inout EditorTime, rhs: EditorTime) { lhs.ticks += rhs.ticks }
-    static func -= (lhs: inout EditorTime, rhs: EditorTime) { lhs.ticks -= rhs.ticks }
-    static prefix func - (value: EditorTime) -> EditorTime { EditorTime(ticks: -value.ticks) }
+    // Ticks decoded from a project file can be anything; plain `+` / `-` on Int64 stops the app on overflow,
+    // so sums and differences are held at Int64's ends instead.
+    static func + (lhs: EditorTime, rhs: EditorTime) -> EditorTime { EditorTime(ticks: saturatingAdd(lhs.ticks, rhs.ticks)) }
+    static func - (lhs: EditorTime, rhs: EditorTime) -> EditorTime { EditorTime(ticks: saturatingSubtract(lhs.ticks, rhs.ticks)) }
+    static func += (lhs: inout EditorTime, rhs: EditorTime) { lhs = lhs + rhs }
+    static func -= (lhs: inout EditorTime, rhs: EditorTime) { lhs = lhs - rhs }
+    static prefix func - (value: EditorTime) -> EditorTime { EditorTime(ticks: saturatingSubtract(0, value.ticks)) }
+
+    static func saturatingAdd(_ a: Int64, _ b: Int64) -> Int64 {
+        let (sum, overflow) = a.addingReportingOverflow(b)
+        return overflow ? (b > 0 ? .max : .min) : sum
+    }
+
+    static func saturatingSubtract(_ a: Int64, _ b: Int64) -> Int64 {
+        let (difference, overflow) = a.subtractingReportingOverflow(b)
+        return overflow ? (b < 0 ? .max : .min) : difference
+    }
 
     /// Scales by a factor (speed changes), rounded to the nearest tick.
     func scaled(by factor: Double) -> EditorTime {

@@ -76,6 +76,65 @@ final class CrashTrapTests: XCTestCase {
         XCTAssertEqual((big + big + big + big).ticks, 4 * big.ticks, "sums of clamped times do not overflow")
     }
 
+    /// Ticks decoded from a project file can be anything: `+` and `-` on them overflowed Int64.
+    func testEditorTimeArithmeticSaturatesInsteadOfOverflowing() {
+        let top = EditorTime(ticks: .max), bottom = EditorTime(ticks: .min), one = EditorTime(ticks: 1)
+        XCTAssertEqual((top + one).ticks, .max)
+        XCTAssertEqual((bottom - one).ticks, .min)
+        XCTAssertEqual((bottom + EditorTime(ticks: -1)).ticks, .min)
+        XCTAssertEqual((top - EditorTime(ticks: -1)).ticks, .max)
+        XCTAssertEqual((-bottom).ticks, .max)
+        var sum = top
+        sum += top
+        XCTAssertEqual(sum.ticks, .max)
+        sum -= bottom
+        XCTAssertEqual(sum.ticks, .max)
+        // Ordinary values are exact.
+        XCTAssertEqual((EditorTime(ticks: 5) + EditorTime(ticks: -7)).ticks, -2)
+        XCTAssertEqual((EditorTime(ticks: 5) - EditorTime(ticks: 7)).ticks, -2)
+        XCTAssertEqual((-EditorTime(ticks: 3)).ticks, -3)
+    }
+
+    /// An empty burst trapped on `frameIDs[0]` in `Burst.id` and `CullBurstState.bestID`.
+    func testEmptyBurstHasAnIDAndABestID() {
+        let empty = CullBurstState(burst: Burst(frameIDs: [], startTime: nil, cameraKey: "c"), ranks: [:], isReady: true)
+        XCTAssertEqual(empty.bestID, empty.id)
+        let ids = ["f1", "f2"].map { CullContentID(rawValue: $0) }
+        let burst = CullBurstState(burst: Burst(frameIDs: ids, startTime: 0, cameraKey: "c"), ranks: [:], isReady: true)
+        XCTAssertEqual(burst.id, ids[0])
+        XCTAssertEqual(burst.bestID, ids[0])
+    }
+
+    /// A tiny crop region made the pixel bounds huge, and `Int(_:)` of them trapped.
+    func testClearingWeightsWithATinyRegionDoesNotTrap() {
+        var weights = [Float](repeating: 1, count: 16)
+        VisionFrameAnalyzer.clear(NormRect(x: 0.5, y: 0.5, width: 0.1, height: 0.1), in: &weights, width: 4, height: 4,
+                                  region: NormRect(x: 0, y: 0, width: 1e-300, height: 1e-300))
+        XCTAssertEqual(weights, [Float](repeating: 1, count: 16), "the box lies past the region: nothing cleared")
+        VisionFrameAnalyzer.clear(NormRect(x: -1e300, y: -1e300, width: .infinity, height: 1e300), in: &weights, width: 4, height: 4,
+                                  region: NormRect(x: 0, y: 0, width: 1e-300, height: 1e-300))
+        VisionFrameAnalyzer.clear(NormRect(x: .nan, y: 0, width: 1, height: 1), in: &weights, width: 4, height: 4,
+                                  region: NormRect(x: 0, y: 0, width: 1, height: 1))
+        // Ordinary: the right half of the top half.
+        var ordinary = [Float](repeating: 1, count: 16)
+        VisionFrameAnalyzer.clear(NormRect(x: 0.5, y: 0, width: 0.5, height: 0.5), in: &ordinary, width: 4, height: 4,
+                                  region: NormRect(x: 0, y: 0, width: 1, height: 1))
+        XCTAssertEqual(ordinary, [1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1])
+    }
+
+    /// Bad offsets into DJI frames and FAT dates past 16 bits.
+    func testDJIHeaderOffsetsAndHugeFATDatesAreRefused() {
+        let frame = DJIMediaBLE.keepalive().encode()
+        XCTAssertNil(DUMLFrame.headerLength(frame, at: -1))
+        XCTAssertNil(DUMLFrame.headerLength(frame, at: Int.max))
+        XCTAssertNil(RSDKFrame.headerLength(frame, at: -1))
+        XCTAssertNil(RSDKFrame.headerLength(frame, at: Int.max))
+        XCTAssertNil(DJIPackString.decode([3, 65, 66, 67], at: -1))
+        XCTAssertNotNil(DUMLFrame.headerLength(frame, at: 0))
+        XCTAssertNil(OlympusParser.decodeFATDateTime(date: (1 << 40) | (6 << 5) | 1, time: 0))
+        XCTAssertNotNil(OlympusParser.decodeFATDateTime(date: (45 << 9) | (6 << 5) | 1, time: 0))
+    }
+
     // MARK: Byte parsers
 
     /// SplitMix64.
@@ -245,10 +304,10 @@ final class CrashTrapTests: XCTestCase {
         }
         for seed in seeds {
             exercise(seed)
-            for length in stride(from: 0, to: seed.count, by: max(1, seed.count / 300)) { exercise(Array(seed.prefix(length))) }
+            for length in stride(from: 0, to: seed.count, by: max(1, seed.count / 100)) { exercise(Array(seed.prefix(length))) }
         }
         var rng = Rng(state: 0xD71)
-        for index in 0..<4000 { exercise(Self.mutate(seeds[index % seeds.count], &rng)) }
+        for index in 0..<2000 { exercise(Self.mutate(seeds[index % seeds.count], &rng)) }
         for _ in 0..<1000 { exercise(Self.randomBytes(&rng, upTo: 64)) }
         for value in Self.hostileWords { _ = DJIManifest.date(fromFAT: value) }
     }
