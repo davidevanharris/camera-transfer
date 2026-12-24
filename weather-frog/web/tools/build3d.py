@@ -21,11 +21,12 @@ Skeletons (L = the animal's left = -Z, R = +Z):
                   hock), foot = hock to toes.
   frog:           0 pelvis (root), 1 spine, 2 head, arms AL, AR (upper, lower, hand: 3..8),
                   hind legs LL, LR (thigh, shin, foot: 9..14). The limbs are found on the mesh
-                  (see frog_find); only if that fails are joints placed by fixed shares of the
+                  (see frog_find; a limb that cannot be found is mirrored from its partner on the
+                  other side); only if fewer than two limbs are found are joints placed by fixed shares of the
                   model's box (FROG_BODY, FROG_LIMB below), with a loud "FROG FALLBACK" warning.
   bat:            0 body (root), 1 head, wings WL, WR (arm, fore, hand: 2..7), legs LL, LR (8, 9).
-                  Axes as the raw model was described (flat along Z, head +Y, wing tips along X;
-                  belly = the paler side). The body width and wing tips are measured; joints sit
+                  Axes are measured on the model (flattest direction = up/down, widest = wing tips,
+                  belly = the paler side, head = the yellower end of the body). The body width and wing tips are measured; joints sit
                   at fixed shares of the wing length.
 
 If a model is turned the wrong way, the automatic choice can be overruled without changing the
@@ -110,6 +111,11 @@ FROG_PROTRUDE = 0.045        # frog: a thin piece must stick out at least this f
 FROG_MIN_LIMB = 60           # frog: ...and be at least this many cubes
 FROG_MIN_ATTACH_GAP = 0.15   # frog: shoulder and hip of one side must be at least this far apart along the body
 FROG_HIP_SPAN = 0.07         # frog: the hip is the rearmost part, this long, of where the hind leg touches the body
+FROG_MIN_STEPS = 6          # frog: a limb must be at least this many cubes long, measured through the limb
+FROG_MIRROR_R_MIN = 0.03     # frog: a limb that was not found takes the cubes within this distance of its bones at least...
+FROG_MIRROR_R_MAX = 0.08     # ...and this at most (in between: as thick as its partner on the other side)
+BAT_SWAP_GAIN = 0.6          # bat: body and wing axes are swapped only if that makes it this many times more symmetric
+BAT_SYMMETRY_WARN = 0.06     # bat: warn if the mirrored wings miss each other by more than this share of the span
 FROG_BINS = 14               # frog: slices along a limb used to find its centre line and its two bends
 FROG_JOINT_BLEND = 0.10      # frog: share of a limb's length over which two neighbouring limb bones blend
 FROG_COLLAR = 0.15           # frog: share of a limb's length, from the body, over which the body lets go of it
@@ -422,31 +428,47 @@ def vec_name(d):
     return "(%.2f, %.2f, %.2f)" % (d[0], d[1], d[2])
 
 
+def mirror_gap(q):
+    """How far a cloud of points (columns: forward, up, side) is from being its own mirror image left to
+    right: the mean distance from a mirrored point to the nearest real one, as a share of the side-to-side size."""
+    if len(q) > 4000:
+        q = q[:: len(q) // 4000]
+    q = q - np.array([0.0, 0.0, (q[:, 2].min() + q[:, 2].max()) / 2.0])
+    d, _ = cKDTree(q).query(q * np.array([1.0, 1.0, -1.0]))
+    return float(d.mean()) / max(float(np.ptp(q[:, 2])), 1e-9)
+
+
 def bat_axes(points, v, f, c, ext):
-    """Which way the bat lies. As described, seen along raw Z it is spread out with its head toward +Y and its
-    wing tips along X. The model may be tilted a little, so the exact directions are measured (the flattest
-    direction is up/down, the middle one the body) and used when they agree with the description to within
-    about 45 degrees. If they do not agree, the description is kept and a warning printed; setting
-    W3D_BAT_MEASURED=1 makes the build trust the measured directions instead.
-    Signs: the belly is the paler side; the head is as described (a yellowness test is printed as a check).
+    """Which way the bat lies, measured on the model itself (it can sit at any angle in the raw frame):
+    the flattest direction is up/down, the widest direction of the flat sheet is the wing-tip axis and the
+    remaining one is the body. The belly is the paler side; the head is the end of the body with the most
+    yellow (nose and ears). W3D_UP and W3D_HEAD overrule the result with a raw axis.
     """
-    prior_axis, prior_sign = HEAD_PRIOR
-    told_fwd = np.zeros(3)
-    told_fwd[prior_axis] = 1.0
-    told_up = np.zeros(3)
-    told_up[FROG_UP_AXIS] = 1.0
-    centred = points - points.mean(0)
+    centre = points.mean(0)
+    centred = points - centre
     _, vecs = np.linalg.eigh(centred.T @ centred / len(centred))        # columns: flattest direction first, widest last
-    thin, body, span = vecs[:, 0], vecs[:, 1], vecs[:, 2]
+    thin, body, span = vecs[:, 0].copy(), vecs[:, 1].copy(), vecs[:, 2].copy()
     print("  bat shape: flattest direction %s, body direction %s, wing-tip direction %s" % (vec_name(thin), vec_name(body), vec_name(span)))
-    agree = abs(float(thin @ told_up)) >= 0.7 and abs(float(body @ told_fwd)) >= 0.7
-    trust = os.environ.get("W3D_BAT_MEASURED", "").strip() == "1"
-    if agree or trust:
-        up_dir, fwd_dir, source = thin.copy(), body.copy(), "measured" + ("" if agree else " (W3D_BAT_MEASURED=1)")
-    else:
-        up_dir, fwd_dir, source = told_up, told_fwd, "as told"
-        warn("the bat's measured directions do not match the description (flat along %s, head along %s): keeping the description. "
-             "If the picture comes out rolled over, run again with W3D_BAT_MEASURED=1" % (AXES[FROG_UP_AXIS], AXES[prior_axis]))
+    # check: the two wings should be mirror images about the body's mid-plane
+    gap = mirror_gap(centred @ np.stack([body, thin, span]).T)
+    gap_other = mirror_gap(centred @ np.stack([span, thin, body]).T)
+    print("  bat symmetry score: mirrored left-to-right the wings miss each other by %.1f%% of the span (0 = perfect mirror); "
+          "with body and wing axes swapped it would be %.1f%%" % (gap * 100, gap_other * 100))
+    if gap_other < BAT_SWAP_GAIN * gap:
+        warn("the bat is far more symmetric about its widest direction than about the other one: the wings look partly folded, "
+             "so the narrower direction is taken as the wing-tip axis")
+        body, span, gap = span, body, gap_other
+    if gap > BAT_SYMMETRY_WARN:
+        warn("the bat's two wings are not close to mirror images (%.1f%% of the span): its axes may be wrong (set W3D_UP / W3D_HEAD to overrule)" % (gap * 100))
+    lat_all, up_all = centred @ span, centred @ thin
+    half = max(float(np.abs(lat_all).max()), 1e-9)
+    inner, outer = np.abs(lat_all) < 0.2 * half, np.abs(lat_all) > 0.5 * half
+    thick_in = float(np.percentile(up_all[inner], 98) - np.percentile(up_all[inner], 2)) if inner.any() else 0.0
+    thick_out = float(np.percentile(up_all[outer], 98) - np.percentile(up_all[outer], 2)) if outer.any() else 0.0
+    print("  bat body check: thickness in the middle %.3f, out on the wings %.3f" % (thick_in, thick_out))
+    if thick_in < 1.3 * thick_out:
+        warn("the middle of the bat is not clearly thicker than its wings: the body may not be where it is expected")
+    up_dir, fwd_dir, source = thin, body, "measured"
     # up or down: the paler side is the belly
     nrm = corner_normals(v, f)
     lum = c @ np.array([0.3, 0.6, 0.1])
@@ -459,12 +481,9 @@ def bat_axes(points, v, f, c, ext):
           % (max(lum_plus, lum_minus), min(lum_plus, lum_minus), vec_name(up_dir)))
     if abs(lum_plus - lum_minus) < 6:
         warn("both sides of the bat are about equally bright: up/down is a guess (set W3D_UP to overrule)")
-    # head end: as described when the body lies roughly along the described axis; the yellow test is a check
-    fwd_dir = fwd_dir - up_dir * float(fwd_dir @ up_dir)
-    fwd_dir = fwd_dir / max(float(np.linalg.norm(fwd_dir)), 1e-9)
-    lat = v @ np.cross(fwd_dir, up_dir)
-    mid, half = (lat.min() + lat.max()) / 2.0, max(float(np.ptp(lat)) / 2.0, 1e-9)
-    central = np.abs(lat - mid) < 0.15 * half
+    # head end: the end of the body (the middle strip between the wings) with the most yellow
+    lat = (v - centre) @ span
+    central = np.abs(lat) < 0.15 * half
     t, yellow = (v @ fwd_dir)[central], ((c[:, 0] + c[:, 1]) / 2.0 - c[:, 2])[central]
     y_lo = y_hi = 0.0
     if len(t) >= 20:
@@ -472,18 +491,13 @@ def bat_axes(points, v, f, c, ext):
         lo_end, hi_end = t < t0 + 0.25 * (t1 - t0), t > t1 - 0.25 * (t1 - t0)
         y_lo = float(yellow[lo_end].mean()) if lo_end.any() else 0.0
         y_hi = float(yellow[hi_end].mean()) if hi_end.any() else 0.0
-    yellow_sign = 1 if y_hi >= y_lo else -1                             # along fwd_dir as it stands now
-    along_told = float(fwd_dir @ told_fwd) * prior_sign
-    if abs(along_told) >= 0.7:
-        head_sign, head_source = (1 if along_told > 0 else -1), "as told"
-        if yellow_sign != head_sign:
-            warn("the yellow test puts the bat's head at the other end than described: keeping the description (set W3D_HEAD to overrule)")
-    else:
-        head_sign, head_source = yellow_sign, "from the yellow test"
-        warn("the bat's body does not lie along the described head axis, so the head end is taken from the yellow test")
-    fwd_dir = fwd_dir * head_sign
-    print("  bat head test: yellowness of the two ends of the body is %.1f and %.1f (the head has the yellow nose and ears); head = %s (%s)"
-          % (y_lo, y_hi, vec_name(fwd_dir), head_source))
+    head_source = "from the yellow test"
+    if y_hi < y_lo:
+        fwd_dir = -fwd_dir
+    print("  bat head test: yellowness of the two ends of the body is %.1f and %.1f (the head has the yellow nose and ears); head = %s"
+          % (y_lo, y_hi, vec_name(fwd_dir)))
+    if abs(y_hi - y_lo) < 2:
+        warn("both ends of the bat's body are about equally yellow: the head end is a guess (set W3D_HEAD to overrule)")
     forced_up, forced_head = override("W3D_UP"), override("W3D_HEAD")
     if forced_up:
         up_dir = np.zeros(3)
@@ -503,7 +517,8 @@ def bat_axes(points, v, f, c, ext):
     print("DETECTED  the animal's right side = raw %s (follows from the two above, nothing is mirrored)" % vec_name(side))
     diag = {"rawExtent": r5(ext), "up": vec_name(up_dir), "head": vec_name(fwd_dir), "headSource": head_source, "upSource": source,
             "right": vec_name(side), "upClue": {"brightA": round(lum_plus, 2), "brightB": round(lum_minus, 2), "yellowLow": round(y_lo, 2), "yellowHigh": round(y_hi, 2)},
-            "measured": {"flattest": r5(thin), "body": r5(body), "wingTips": r5(span), "agreesWithDescription": bool(agree)}}
+            "measured": {"flattest": r5(thin), "body": r5(body), "wingTips": r5(span), "mirrorGap": round(gap, 4),
+                         "thickMiddle": round(thick_in, 4), "thickWings": round(thick_out, 4)}}
     return np.stack([fwd_dir, up_dir, side]), diag
 
 
@@ -979,13 +994,29 @@ def frog_find(P):
     X, Y, Z = [(ii[a] + 0.5) * cell + lo[a] for a in range(3)]
     zc = float(Z[torso].mean())
     near_torso = ndimage.binary_dilation(torso, structure=np.ones((3, 3, 3), dtype=bool), iterations=2)
+    # the body line, measured on the body cubes
+    x0, x1 = float(np.percentile(X[torso], 1)), float(np.percentile(X[torso], 99))
+    length = x1 - x0
+    y_all = float(Y[torso].mean())
+
+    def centre(x):
+        sel = torso & (np.abs(X - x) < 0.04)
+        return np.array([x, float(Y[sel].mean()) if int(sel.sum()) >= 5 else y_all, zc])
+
+    pelvis, middle, neck = centre(x0 + 0.12 * length), centre(x0 + 0.42 * length), centre(x0 + 0.70 * length)
+    snout = centre(x1 - 0.03)
+    snout[0] = x1
+    bones = [bone("pelvis", -1, pelvis, middle), bone("spine", 0, middle, neck), bone("head", 1, neck, snout)]
+
+    # which limb cubes belong to which limb; a limb that cannot be told apart here is simply left out for now
     pieces = {}
     for s in (-1, 1):
+        name = "left" if s < 0 else "right"
         side = limb & ((Z - zc) * s > 0)
         seeds = side & near_torso
         if int(seeds.sum()) < 6:
-            warn("no limb joins the body on the frog's %s side" % ("left" if s < 0 else "right"))
-            return None
+            warn("no limb joins the body on the frog's %s side" % name)
+            continue
         # Separate patches where limb touches body: the one furthest forward is the shoulder, the one reaching
         # furthest back is the hind leg's. If there is only one patch, it is split in two along the body.
         patch, patches = ndimage.label(seeds, structure=np.ones((3, 3, 3), dtype=int))
@@ -1000,52 +1031,45 @@ def frog_find(P):
             seed_back = np.zeros(shape, dtype=bool)
             seed_front[seeds] = is_front
             seed_back[seeds] = ~is_front
-        if not seed_front.any() or not seed_back.any():
-            warn("shoulder and hip could not be told apart on the frog's %s side" % ("left" if s < 0 else "right"))
+        front = back = None
+        if seed_front.any() and seed_back.any() and float(X[seed_front].mean()) - float(X[seed_back].min()) >= FROG_MIN_ATTACH_GAP:
+            print("  %s side: shoulder patch around x = %.3f, hip patch from x = %.3f" % (name, float(X[seed_front].mean()), float(X[seed_back].min())))
+            g_front, g_back = geodesic(side, seed_front), geodesic(side, seed_back)
+            front = (g_front >= 0) & ((g_back < 0) | (g_front <= g_back))
+            back = (g_back >= 0) & ~front
+        elif float(X[seeds].mean()) > x0 + 0.5 * length:
+            print("  %s side: only one place where a limb joins the body (around x = %.3f, in the front half): taken as the arm" % (name, float(X[seeds].mean())))
+            g_front = geodesic(side, seeds)
+            front = g_front >= 0
+        else:
+            print("  %s side: only one place where a limb joins the body (around x = %.3f, in the back half): taken as the hind leg" % (name, float(X[seeds].mean())))
+            seed_back = seeds
+            g_back = geodesic(side, seeds)
+            back = g_back >= 0
+        if front is not None:
+            pieces[(s, True)] = (front, g_front)
+        if back is not None:
+            # A folded thigh lies against the flank, so the leg touches the body along its whole length; the leg
+            # really joins the body at the rear end of that patch, the hip. Places along the leg are counted from there.
+            hip_seed = seed_back & back & (X <= float(X[seed_back].min()) + FROG_HIP_SPAN)
+            g_leg = geodesic(back, hip_seed) if hip_seed.any() else g_back
+            g_leg[back & (g_leg < 0)] = max(int(g_leg.max()), 0)        # parts cut off from the hip count as the far end
+            pieces[(s, False)] = (back, g_leg)
+
+    def fit(tag, piece):
+        """The centre line of one limb, broken at its two bends. None (with the reason printed) if it cannot be done."""
+        if piece is None:
+            print("  limb %s: not found (no cubes)" % tag)
             return None
-        x_front, x_back = float(X[seed_front].mean()), float(X[seed_back].min())
-        if x_front - x_back < FROG_MIN_ATTACH_GAP:
-            warn("only one place where limbs join the body was found on the frog's %s side (x = %.3f and %.3f)" % ("left" if s < 0 else "right", x_back, x_front))
-            return None
-        print("  %s side: shoulder patch around x = %.3f, hip patch from x = %.3f" % ("left" if s < 0 else "right", x_front, x_back))
-        g_front, g_back = geodesic(side, seed_front), geodesic(side, seed_back)
-        front = (g_front >= 0) & ((g_back < 0) | (g_front <= g_back))
-        back = (g_back >= 0) & ~front
-        # A folded thigh lies against the flank, so the leg touches the body along its whole length; the leg
-        # really joins the body at the rear end of that patch, the hip. Places along the leg are counted from there.
-        hip_seed = seed_back & back & (X <= x_back + FROG_HIP_SPAN)
-        g_leg = geodesic(back, hip_seed) if hip_seed.any() else g_back
-        g_leg[back & (g_leg < 0)] = max(int(g_leg.max()), 0)            # parts cut off from the hip count as the far end
-        pieces[(s, True)], pieces[(s, False)] = (front, g_front), (back, g_leg)
-
-    # the body line, measured on the body cubes
-    x0, x1 = float(np.percentile(X[torso], 1)), float(np.percentile(X[torso], 99))
-    length = x1 - x0
-    y_all = float(Y[torso].mean())
-
-    def centre(x):
-        sel = torso & (np.abs(X - x) < 0.04)
-        return np.array([x, float(Y[sel].mean()) if int(sel.sum()) >= 5 else y_all, zc])
-
-    pelvis, middle, neck = centre(x0 + 0.12 * length), centre(x0 + 0.42 * length), centre(x0 + 0.70 * length)
-    snout = centre(x1 - 0.03)
-    snout[0] = x1
-    bones = [bone("pelvis", -1, pelvis, middle), bone("spine", 0, middle, neck), bone("head", 1, neck, snout)]
-    label = np.full(shape, -1, dtype=np.int8)
-    label[solid] = 0                                                    # body, and anything thin that is not a limb
-    along = np.zeros(shape, dtype=np.float32)                           # place along the limb, 0 at the body .. 1 at the tip
-    limbs = []
-    plan = [((-1, True), "AL", ("upper", "lower", "hand"), 1), ((1, True), "AR", ("upper", "lower", "hand"), 1),
-            ((-1, False), "LL", ("thigh", "shin", "foot"), 0), ((1, False), "LR", ("thigh", "shin", "foot"), 0)]
-    for number, (key, tag, parts, parent) in enumerate(plan, start=1):
-        mask, g = pieces[key]
-        if int(mask.sum()) < FROG_MIN_LIMB:
-            warn("limb %s is too small to rig (%d cubes)" % (tag, int(mask.sum())))
+        mask, g = piece
+        cubes = int(mask.sum())
+        if cubes < FROG_MIN_LIMB:
+            print("  limb %s: not usable, too small (%d cubes)" % (tag, cubes))
             return None
         gv = g[mask].astype(float)
         reach = float(gv.max())
-        if reach < 6:
-            warn("limb %s is too short to rig" % tag)
+        if reach < FROG_MIN_STEPS:
+            print("  limb %s: not usable, too short (%d cubes, %d steps = %.3f long)" % (tag, cubes, int(reach), reach * cell))
             return None
         pts = np.stack([X[mask], Y[mask], Z[mask]], axis=1)
         nb = int(min(FROG_BINS, reach + 1))
@@ -1059,7 +1083,7 @@ def frog_find(P):
                 mids.append((edges[k] + edges[k + 1]) / 2.0 / reach)
         m = len(cents)
         if m < 4:
-            warn("limb %s could not be followed along its length" % tag)
+            print("  limb %s: not usable, it could not be followed along its length (%d cubes)" % (tag, cubes))
             return None
         cents = np.array(cents)
         best = None
@@ -1070,18 +1094,85 @@ def frog_find(P):
                 if best is None or err < best[0]:
                     best = (err, i, j)
         _, i, j = best
-        base = len(bones)
+        joints = np.array([cents[0], cents[i], cents[j], cents[m - 1]])
+        d2 = np.stack([seg_dist2(pts, joints[k], joints[k + 1]) for k in range(3)], axis=1).min(1)
+        radius = float(np.clip(np.percentile(np.sqrt(d2), 90), FROG_MIRROR_R_MIN, FROG_MIRROR_R_MAX))
+        bone_len = float(sum(np.linalg.norm(joints[k + 1] - joints[k]) for k in range(3)))
+        print("  limb %s: found, %d cubes, %d steps = %.3f long through the limb (bones add up to %.3f), bends at %.2f and %.2f of its length"
+              % (tag, cubes, int(reach), reach * cell, bone_len, mids[i], mids[j]))
+        return {"mask": mask, "along": gv / reach, "joints": joints, "j1": float(mids[i]), "j2": float(mids[j]), "radius": radius}
+
+    plan = [((-1, True), "AL", ("upper", "lower", "hand"), 1), ((1, True), "AR", ("upper", "lower", "hand"), 1),
+            ((-1, False), "LL", ("thigh", "shin", "foot"), 0), ((1, False), "LR", ("thigh", "shin", "foot"), 0)]
+    fits = {tag: fit(tag, pieces.get(key)) for key, tag, _, _ in plan}
+    n_found = sum(1 for ft in fits.values() if ft is not None)
+    if n_found < 2:
+        warn("only %d of the frog's four limbs could be found on the mesh" % n_found)
+        return None
+
+    label = np.full(shape, -1, dtype=np.int8)
+    label[solid] = 0                                                    # body, and anything thin that is not a limb
+    along = np.zeros(shape, dtype=np.float32)                           # place along the limb, 0 at the body .. 1 at the tip
+    limbs, status, later, guess = [], [], [], None
+    for number, (key, tag, parts, parent) in enumerate(plan, start=1):
         s = key[0]
-        bones.append(bone("%s_%s" % (tag, parts[0]), parent, cents[0], cents[i], s))
-        bones.append(bone("%s_%s" % (tag, parts[1]), base, cents[i], cents[j], s))
-        bones.append(bone("%s_%s" % (tag, parts[2]), base + 1, cents[j], cents[m - 1], s))
-        label[mask] = number
-        along[mask] = (gv / reach).astype(np.float32)
-        limbs.append({"tag": tag, "base": base, "parent": parent, "j1": float(mids[i]), "j2": float(mids[j]), "root": cents[0]})
-        print("  limb %s: %d cubes, %d steps long, bends at %.2f and %.2f of its length" % (tag, int(mask.sum()), int(reach), mids[i], mids[j]))
+        partner = tag[0] + ("R" if tag[1] == "L" else "L")
+        ft = fits[tag]
+        if ft is not None:
+            joints, how = ft["joints"], "found"
+        elif fits[partner] is not None:
+            # the same limb on the other side, mirrored across the middle of the body
+            joints = fits[partner]["joints"].copy()
+            joints[:, 2] = 2.0 * zc - joints[:, 2]
+            how = "mirrored from " + partner
+        else:
+            if guess is None:
+                guess = {b["name"]: b for b in frog_skeleton(P)[0]}
+            names = ["%s_%s" % (tag, part) for part in parts]
+            joints = np.array([guess[names[0]]["head"], guess[names[1]]["head"], guess[names[2]]["head"], guess[names[2]]["tail"]])
+            how = "guessed from the model's box"
+        base = len(bones)
+        bones.append(bone("%s_%s" % (tag, parts[0]), parent, joints[0], joints[1], s))
+        bones.append(bone("%s_%s" % (tag, parts[1]), base, joints[1], joints[2], s))
+        bones.append(bone("%s_%s" % (tag, parts[2]), base + 1, joints[2], joints[3], s))
+        lens = np.array([max(float(np.linalg.norm(joints[k + 1] - joints[k])), 1e-9) for k in range(3)])
+        if ft is not None:
+            label[ft["mask"]] = number
+            along[ft["mask"]] = ft["along"].astype(np.float32)
+            j1, j2 = ft["j1"], ft["j2"]
+        else:
+            j1, j2 = float(lens[0] / lens.sum()), float((lens[0] + lens[1]) / lens.sum())
+            radius = fits[partner]["radius"] if fits[partner] is not None else FROG_MIRROR_R_MIN
+            later.append((number, tag, joints, lens, s, radius))
+        limbs.append({"tag": tag, "base": base, "parent": parent, "j1": j1, "j2": j2, "root": joints[0], "how": how})
+        status.append("%s %s" % (tag, how))
+    # A limb that was not found gets the cubes near its bones: on its own side, outside the fat core of the
+    # body, and not already part of a limb that was found. Places along it are measured along its bones.
+    for number, tag, joints, lens, s, radius in later:
+        cand = solid & ~core & (label == 0) & ((Z - zc) * s > 0)
+        where = np.nonzero(cand)
+        pts = np.stack([X[where], Y[where], Z[where]], axis=1)
+        d2s, places = [], []
+        start = 0.0
+        for k in range(3):
+            a, ab = joints[k], joints[k + 1] - joints[k]
+            t = np.clip(((pts - a) @ ab) / max(float(ab @ ab), 1e-12), 0.0, 1.0)
+            d2s.append(((pts - (a + t[:, None] * ab)) ** 2).sum(1))
+            places.append((start + t * lens[k]) / lens.sum())
+            start += lens[k]
+        d2s, places = np.stack(d2s, axis=1), np.stack(places, axis=1)
+        nearest_seg = d2s.argmin(1)
+        rows = np.arange(len(pts))
+        take = d2s[rows, nearest_seg] <= radius * radius
+        picked = tuple(w[take] for w in where)
+        label[picked] = number
+        along[picked] = places[rows, nearest_seg][take].astype(np.float32)
+        print("  limb %s: given %d cubes within %.3f of its bones" % (tag, int(take.sum()), radius))
     # for any place in the grid: the nearest cube that has a label (corners of the light mesh can fall just outside)
     nearest = ndimage.distance_transform_edt(label < 0, return_distances=False, return_indices=True)
-    print("frog: limbs found on the mesh")
+    print("frog limbs: " + ", ".join(status))
+    if n_found < 4:
+        warn("not all of the frog's limbs were found on the mesh: " + ", ".join(status))
     return bones, {"found": True, "cell": cell, "lo": lo, "shape": shape, "label": label, "along": along, "nearest": nearest, "limbs": limbs}
 
 
