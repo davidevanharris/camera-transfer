@@ -210,10 +210,12 @@ final class QuickShareExporter {
             kCGImageSourceShouldCacheImmediately: true
         ]
         if maxPixel > 0 { thumbnailOptions[kCGImageSourceThumbnailMaxPixelSize] = maxPixel }
-        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnailOptions as CFDictionary) else {
+        guard var image = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnailOptions as CFDictionary) else {
             return failure("The image could not be decoded.")
         }
-        let output = QuickSharePlanner.outputProperties(from: properties, width: image.width, height: image.height, options: options)
+        let credit = CreatorCredit.current
+        image = CreatorWatermark.applying(to: image, credit: credit)
+        let output = CreatorCreditMetadata.merged(into: QuickSharePlanner.outputProperties(from: properties, width: image.width, height: image.height, options: options), credit: credit)
         guard let destination = CGImageDestinationCreateWithURL(outputURL as CFURL, format.typeIdentifier as CFString, 1, nil) else {
             var result = failure("Cannot write \(format.rawValue.uppercased()) here.")
             result.didDecode = true

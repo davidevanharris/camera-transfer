@@ -93,7 +93,7 @@ enum PhotoEditBatch {
                 target = folder.appendingPathComponent(PhotoEditExporter.fileName(original: name, format: options.format, suffix: "-Edited-\(n)"))
                 n += 1
             }
-            try PhotoEditExporter.write(image, originalProperties: original.properties, to: target, options: options)
+            try PhotoEditExporter.write(image, originalProperties: original.properties, to: target, options: options, credit: .current)
             return PhotoEditBatchItemResult(name: name, problem: nil, file: target)
         } catch {
             return PhotoEditBatchItemResult(name: name, problem: (error as? LocalizedError)?.errorDescription ?? error.localizedDescription)

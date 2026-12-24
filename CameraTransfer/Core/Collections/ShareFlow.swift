@@ -295,6 +295,7 @@ enum ShareCopies {
 
     /// Writes image data to `url`, without location when asked (lossless copy of the image data).
     static func writeImage(_ data: Data, to url: URL, keepLocation: Bool) -> Bool {
+        if let written = CreatorCreditWriter.writeShareCopy(data, to: url, keepLocation: keepLocation, credit: .current) { return written }
         if keepLocation { return (try? data.write(to: url)) != nil }
         guard let source = CGImageSourceCreateWithData(data as CFData, nil), let type = CGImageSourceGetType(source),
               let destination = CGImageDestinationCreateWithURL(url as CFURL, type, CGImageSourceGetCount(source), nil) else { return false }
@@ -406,6 +407,7 @@ enum ShareCopies {
     static func exportVideo(_ asset: AVAsset, to url: URL, keepLocation: Bool) async -> Bool {
         guard let session = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetPassthrough) else { return false }
         if !keepLocation { session.metadataItemFilter = AVMetadataItemFilter.forSharing() }
+        if let credited = await CreatorCreditWriter.videoMetadata(for: asset, credit: .current) { session.metadata = credited }
         session.shouldOptimizeForNetworkUse = true
         do {
             if #available(iOS 18.0, *) {
