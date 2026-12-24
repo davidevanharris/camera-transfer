@@ -1195,7 +1195,7 @@ final class CullSessionModel {
     }
 
     func stackOption(for burst: CullBurstState) -> FocusStackOption {
-        burstEdits.stackOptions[burst.id] ?? CullPreferences.stackOption()
+        burstEdits.stackOptions[burst.id] ?? FocusStackOption.automatic(for: burst.stack, preference: CullPreferences.stackOption())
     }
 
     /// Re-reads the tuning settings and re-ranks from the cached analysis.

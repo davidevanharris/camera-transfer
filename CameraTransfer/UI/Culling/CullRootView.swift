@@ -1098,8 +1098,8 @@ struct CullBurstRow: View {
                         .accessibilityIdentifier("cull.rareSpecies")
                 }
                 if let stack = burst.stack {
-                    Label(stack.evidence == .heuristic ? "Looks like a focus stack · \(stack.count)" : "Focus stack · \(stack.count)",
-                          systemImage: "square.stack.3d.down.right")
+                    Label(CaptureGroupWording.listLabel(stack),
+                          systemImage: stack.isExposureBracket ? "plusminus.circle" : "square.stack.3d.down.right")
                         .font(.caption)
                         .foregroundStyle(.purple)
                 }

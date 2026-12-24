@@ -248,7 +248,7 @@ struct CullQuickReviewView: View {
                         .background(CullStyle.tint(mark).opacity(0.85), in: Capsule())
                         .foregroundStyle(.white)
                 } else if let rank {
-                    Label(rank.suggestion.label, systemImage: CullStyle.symbol(rank.suggestion))
+                    Label(rank.suggestionLabel, systemImage: CullStyle.symbol(rank.suggestion))
                         .font(.caption.weight(.semibold))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
@@ -637,7 +637,7 @@ struct CullQuickReviewView: View {
         case .keep: parts.append("Kept")
         case .reject: parts.append("Rejected")
         case .undecided:
-            if let suggestion = burst?.ranks[id]?.suggestion { parts.append("Suggested: \(suggestion.label)") }
+            if let rank = burst?.ranks[id] { parts.append("Suggested: \(rank.suggestionLabel)") }
         }
         if model.isFavorite(id) { parts.append("Favorite") }
         return parts.joined(separator: ", ")

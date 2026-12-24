@@ -291,12 +291,12 @@ struct BurstReviewView: View {
     /// frames it has are on the line under the photo.
     private func title(_ burst: CullBurstState) -> String {
         if let time = model.item(burst.id)?.captureDate.map({ $0.formatted(date: .omitted, time: .standard) }) { return time }
-        return burst.stack == nil ? "Burst" : "Focus stack"
+        return CaptureGroupWording.title(burst.stack) ?? "Burst"
     }
 
     /// "Similar shots · 81", "Focus stack · 15 frames".
     private func groupLabel(_ burst: CullBurstState) -> String {
-        if let stack = burst.stack { return "Focus stack · \(stack.count) frames" }
+        if let stack = burst.stack { return CaptureGroupWording.groupLabel(stack) }
         if let species = model.speciesLine(for: burst) {
             if let rare = model.rareSightingNote(for: burst) { return "\(burst.label) · \(species) · \(rare)" }
             return "\(burst.label) · \(species)"
@@ -491,7 +491,7 @@ struct BurstReviewView: View {
         case .keep: parts.append("Kept")
         case .reject: parts.append("Rejected")
         case .undecided:
-            if let suggestion = burst.ranks[id]?.suggestion { parts.append("Suggested: \(suggestion.label)") }
+            if let rank = burst.ranks[id] { parts.append("Suggested: \(rank.suggestionLabel)") }
         }
         if model.isFavorite(id) { parts.append("Favorite") }
         if showWhy, let caption = model.caption(for: id) { parts.append(caption) }
@@ -563,8 +563,8 @@ struct BurstReviewView: View {
     /// Focus stacks: what was detected, the choice for this stack, and a one-tap override.
     private func stackBar(burst: CullBurstState, stack: FocusStackSet) -> some View {
         HStack(spacing: 10) {
-            Label(stack.evidence == .heuristic ? "Looks like a focus stack (\(stack.count) frames)" : "Focus stack (\(stack.count) frames)",
-                  systemImage: "square.stack.3d.down.right")
+            Label(CaptureGroupWording.barLabel(stack),
+                  systemImage: stack.isExposureBracket ? "plusminus.circle" : "square.stack.3d.down.right")
                 .foregroundStyle(.purple)
             Spacer()
             let chosen = model.stackOption(for: burst)
@@ -574,14 +574,14 @@ struct BurstReviewView: View {
                         model.setStackOption(option, for: burst)
                     } label: {
                         if chosen == option {
-                            Label(option.label, systemImage: "checkmark")
+                            Label(option.menuLabel(for: stack), systemImage: "checkmark")
                         } else {
-                            Text(option.label)
+                            Text(option.menuLabel(for: stack))
                         }
                     }
                 }
             } label: {
-                Text(chosen.label)
+                Text(chosen.menuLabel(for: stack))
             }
             .equatable()
             Button("Treat as normal burst") { model.setStack(false, for: burst) }
@@ -656,7 +656,7 @@ struct BurstReviewView: View {
     /// "Keep candidate", or "Kept by you (suggested: near duplicate)".
     private func markText(mark: CullFrameMark, rank: FrameRank?) -> String {
         guard let rank else { return mark.isUserDecision ? mark.label : "" }
-        return mark.isUserDecision ? "\(mark.label) (suggested: \(rank.suggestion.label.lowercased()))" : rank.suggestion.label
+        return mark.isUserDecision ? "\(mark.label) (suggested: \(rank.suggestionLabel.lowercased()))" : rank.suggestionLabel
     }
 
     /// "Frame 12 of 81 · Sharpness #45 (64% of the sharpest) · RAW (ORF) + JPEG · Similar shots · 81".
@@ -807,7 +807,7 @@ struct BurstReviewView: View {
     /// VoiceOver's value for the strip: "Frame 3 of 12", then what the frame's own label says.
     private func frameStripValue(_ id: CullContentID, frames: [CullContentID], burst: CullBurstState) -> String {
         let rank = burst.ranks[id]
-        let label = CullDecision.frameLabel(decision: model.decision(id), favorite: model.isFavorite(id), suggestion: rank?.suggestion.label,
+        let label = CullDecision.frameLabel(decision: model.decision(id), favorite: model.isFavorite(id), suggestion: rank?.suggestionLabel,
                                             eye: rank?.eye?.label, name: model.item(id)?.name,
                                             format: model.item(id)?.format.accessibilityLabel)
         guard let index = frames.firstIndex(of: id) else { return label }

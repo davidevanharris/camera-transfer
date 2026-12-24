@@ -126,6 +126,7 @@ enum CullExplainer {
 
     /// One or two sentences for a kept frame of a focus stack: that it is a stack and which option applied.
     static func stackExplanation(_ stack: CullStackWhy) -> String {
+        if let bracket = CaptureGroupWording.bracketExplanation(stack) { return bracket }
         let set: String
         switch stack.evidence {
         case .metadata: set = "a focus stack of \(stack.count) frames (focus distance steps in the metadata)"
@@ -162,6 +163,7 @@ enum CullExplainer {
         case .unusable:
             return (why.unusable ?? "Unusable") + "."
         case .stackExtra:
+            if let bracket = CaptureGroupWording.bracketRejectReason(why.stack) { return bracket }
             let kept = why.stack?.hasResult == false ? "only the best source frame is kept" : "only the stacked result and the best source frame are kept"
             return "Other source frame of a focus stack (\(kept))."
         case .nearDuplicate, .soft:

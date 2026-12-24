@@ -101,16 +101,73 @@ final class ExposureBracketGroupsTests: XCTestCase {
         XCTAssertEqual(ExposureBracketGrouper.sets(list).first?.frameIDs.count, 3)
     }
 
-    func testShutterStepsInAutomaticModeAreNotABracket() {
-        let shutters = [1.0 / 250, 1.0 / 500, 1.0 / 125]
-        let list = shutters.enumerated().map { index, time -> ExposureBracketFrame in
+    /// Aperture priority with a constant bias: only shutter speeds, at 0.2 s.
+    private func shutterFrames(_ shutters: [Double], bias: Double? = 0, program: Int = 3) -> [ExposureBracketFrame] {
+        shutters.enumerated().map { index, time -> ExposureBracketFrame in
             var shot = CullShotInfo()
-            shot.exposureProgram = 3
-            shot.exposureBias = 0
+            shot.exposureProgram = program
+            shot.exposureBias = bias
             shot.exposureTime = time
+            shot.fNumber = 8
+            shot.iso = 200
             return ExposureBracketFrame(id: id(index), cameraKey: "camA", time: t0 + Double(index) * 0.2, shot: shot)
         }
-        XCTAssertTrue(ExposureBracketGrouper.sets(list).isEmpty)
+    }
+
+    func testShutterStepsInAutomaticModeOutOfCameraOrderAreNotABracket() {
+        // Getting steadily brighter (light changing during a burst), not base, darker, brighter.
+        XCTAssertTrue(ExposureBracketGrouper.sets(shutterFrames([1.0 / 500, 1.0 / 250, 1.0 / 125])).isEmpty)
+        // Base first but brighter second.
+        XCTAssertTrue(ExposureBracketGrouper.sets(shutterFrames([1.0 / 250, 1.0 / 125, 1.0 / 500])).isEmpty)
+        // Uneven around the base.
+        XCTAssertTrue(ExposureBracketGrouper.sets(shutterFrames([1.0 / 250, 1.0 / 500, 1.0 / 60])).isEmpty)
+        // Same exposure throughout.
+        XCTAssertTrue(ExposureBracketGrouper.sets(shutterFrames([1.0 / 250, 1.0 / 250, 1.0 / 250])).isEmpty)
+    }
+
+    func testBracketFoundFromShutterStepsWhenBiasDoesNotStep() throws {
+        // A camera that writes only the dial's compensation (+0.3) in ExposureBiasValue: the bracket shows in
+        // the shutter speeds, in the documented order (base, darker, brighter).
+        let sets = ExposureBracketGrouper.sets(shutterFrames([1.0 / 250, 1.0 / 500, 1.0 / 125], bias: 0.3))
+        XCTAssertEqual(sets.first?.frameIDs, [id(0), id(1), id(2)])
+        XCTAssertEqual(try XCTUnwrap(sets.first?.evStep), 1, accuracy: 0.01)
+    }
+
+    func testFiveFrameSettingsBracketInEitherCameraOrder() {
+        let b = 1.0 / 250
+        // Base, darker, brighter, darker, brighter.
+        XCTAssertEqual(ExposureBracketGrouper.sets(shutterFrames([b, b / 2, b * 2, b / 4, b * 4])).first?.frameIDs.count, 5)
+        // Base, the darker frames, then the brighter ones.
+        XCTAssertEqual(ExposureBracketGrouper.sets(shutterFrames([b, b / 2, b / 4, b * 2, b * 4])).first?.frameIDs.count, 5)
+    }
+
+    func testSettingsFallbackIgnoresManualAndUnknownModes() {
+        // Unknown mode: no fallback. Manual mode uses the detector's own settings path (covered above).
+        XCTAssertTrue(ExposureBracketGrouper.settingsBrackets(shutterFrames([1.0 / 250, 1.0 / 500, 1.0 / 125], program: 0)).isEmpty)
+        XCTAssertTrue(ExposureBracketGrouper.settingsBrackets(shutterFrames([1.0 / 250, 1.0 / 500, 1.0 / 125], program: 1)).isEmpty)
+    }
+
+    func testCameraOrderStepRejectsDamagedValues() {
+        let date = Date(timeIntervalSince1970: t0)
+        let zero = (0..<3).map { BracketFrame(id: "z\($0)", captureDate: date, cameraKey: "camA", exposureTime: 0) }
+        XCTAssertNil(ExposureBracketGrouper.cameraOrderStep(zero))
+        XCTAssertNil(ExposureBracketGrouper.cameraOrderStep([]))
+        let mixedBias = [0.0, 1, 0].enumerated().map {
+            BracketFrame(id: "m\($0.offset)", captureDate: date, cameraKey: "camA", exposureBias: $0.element,
+                         exposureTime: [1.0 / 250, 1.0 / 500, 1.0 / 125][$0.offset])
+        }
+        XCTAssertNil(ExposureBracketGrouper.cameraOrderStep(mixedBias))
+    }
+
+    func testCameraOrderBiasBracketWithCompensation() throws {
+        // Compensation +0.7 with a 1 EV bracket: 0.7, -0.3, 1.7 (the bracket is applied around the dial's value).
+        let sets = ExposureBracketGrouper.sets(frames([0.7, -0.3, 1.7]))
+        XCTAssertEqual(sets.first?.frameIDs.count, 3)
+        XCTAssertEqual(try XCTUnwrap(sets.first?.evStep), 1, accuracy: 0.001)
+    }
+
+    func testFiveFrameDarkerFirstBiasBracket() {
+        XCTAssertEqual(ExposureBracketGrouper.sets(frames([0, -0.3, -0.7, 0.3, 0.7])).first?.frameIDs.count, 5)
     }
 
     func testNoExposureDataNoBracket() {
@@ -276,8 +333,9 @@ final class ExposureBracketGroupsTests: XCTestCase {
         XCTAssertEqual(CaptureGroupWording.barLabel(set), "Exposure bracket (3 frames, 1 EV steps)")
         XCTAssertEqual(CaptureGroupWording.title(set), "Exposure bracket")
         XCTAssertNil(CaptureGroupWording.title(nil))
-        XCTAssertEqual(FocusStackOption.resultAndBest.label(for: set), "Keep best exposure only")
-        XCTAssertEqual(FocusStackOption.resultAndBest.label(for: nil), FocusStackOption.resultAndBest.label)
+        XCTAssertEqual(FocusStackOption.resultAndBest.menuLabel(for: set), "Keep best frame only")
+        XCTAssertEqual(FocusStackOption.keepAll.menuLabel(for: set), "Keep all frames")
+        XCTAssertEqual(FocusStackOption.resultAndBest.menuLabel(for: nil), FocusStackOption.resultAndBest.label)
         let focus = FocusStackSet(sources: [id(0), id(1), id(2)], result: nil, resultCertain: false, evidence: .heuristic)
         XCTAssertEqual(CaptureGroupWording.groupLabel(focus), "Focus stack · 3 frames")
         XCTAssertEqual(CaptureGroupWording.barLabel(focus), "Looks like a focus stack (3 frames)")
@@ -285,5 +343,27 @@ final class ExposureBracketGroupsTests: XCTestCase {
         XCTAssertEqual(CaptureGroupWording.bracketExplanation(why),
                        "Best frame of an exposure bracket of 3 frames (exposures 1 EV apart, from the metadata). All its frames are kept, so they can be merged later.")
         XCTAssertNil(CaptureGroupWording.bracketExplanation(FocusStackDecider.why(for: id(0), in: focus, option: .keepAll, bestSource: nil)))
+    }
+
+    func testKeepOneWordingForBrackets() {
+        let set = ExposureBracketGrouper.stackSet(ExposureBracketSet(frameIDs: [id(0), id(1), id(2)], evStep: nil))
+        let other = FocusStackDecider.why(for: id(1), in: set, option: .resultAndBest, bestSource: id(0))
+        XCTAssertEqual(CaptureGroupWording.suggestionLabel(.stackExtra, stack: other), "Other bracket frame")
+        XCTAssertEqual(CaptureGroupWording.suggestionLabel(.keep, stack: other), CullSuggestion.keep.label)
+        XCTAssertEqual(CaptureGroupWording.bracketRejectReason(other), "Other frame of an exposure bracket (only the best frame is kept).")
+        XCTAssertEqual(CaptureGroupWording.bracketExplanation(other),
+                       "Frame of an exposure bracket of 3 frames (different exposures, from the metadata). Only the best frame is kept.")
+        XCTAssertEqual(CaptureGroupWording.barLabel(set), "Exposure bracket (3 frames)")
+
+        let focus = FocusStackSet(sources: [id(0), id(1), id(2)], result: nil, resultCertain: false, evidence: .metadata)
+        let focusOther = FocusStackDecider.why(for: id(1), in: focus, option: .resultAndBest, bestSource: id(0))
+        XCTAssertEqual(CaptureGroupWording.suggestionLabel(.stackExtra, stack: focusOther), "Other stack frame")
+        XCTAssertNil(CaptureGroupWording.bracketRejectReason(focusOther))
+        XCTAssertNil(CaptureGroupWording.bracketRejectReason(nil))
+
+        var rank = FrameRank(score: 0, relativeSharpness: 0, sharpnessRank: 2, suggestion: .stackExtra)
+        rank.why.stack = other
+        XCTAssertEqual(rank.suggestionLabel, "Other bracket frame")
+        XCTAssertEqual(CullExplainer.stackExplanation(other), CaptureGroupWording.bracketExplanation(other))
     }
 }
