@@ -202,3 +202,96 @@ final class LearnSharpSpeedsTests: XCTestCase {
         XCTAssertEqual(LearnSharpSpeeds.headline(made), "Sharp handheld down to 1/125 s at 36–50 mm")
     }
 }
+
+final class LearnSharpSpeedBoundsTests: XCTestCase {
+    private func lensKey(_ name: String, blurred: Bool = false) -> String {
+        LearnSharpSpeedKey.lens(name, speed: 3, subject: .still, blurred: blurred)
+    }
+
+    func testLensNameDropsControlCharactersAndFoldsSpace() {
+        XCTAssertEqual(LearnSharpSpeedKey.lensName("  Test\n50mm\t F1.8\u{0}\u{7}\u{200B} "), "Test 50mm F1.8")
+        XCTAssertNil(LearnSharpSpeedKey.lensName("\u{1}\u{2}\n\t "))
+        XCTAssertNil(LearnSharpSpeedKey.lensName(""))
+        XCTAssertNil(LearnSharpSpeedKey.lensName(nil))
+    }
+
+    func testLensNameIsCappedAndStable() throws {
+        let long = String(repeating: "x", count: 5000)
+        let name = try XCTUnwrap(LearnSharpSpeedKey.lensName(long))
+        XCTAssertEqual(name.count, LearnSharpSpeedKey.maxLensNameLength)
+        XCTAssertEqual(LearnSharpSpeedKey.lensName(name), name)
+        // Cut where a space falls: no trailing space left.
+        let spaced = String(repeating: "a", count: LearnSharpSpeedKey.maxLensNameLength - 1) + " tail"
+        XCTAssertEqual(LearnSharpSpeedKey.lensName(spaced), String(repeating: "a", count: LearnSharpSpeedKey.maxLensNameLength - 1))
+    }
+
+    func testDeltaUsesTheCleanLensName() {
+        let delta = LearnSharpSpeedCounter.delta(for: shot(exposure: 1.0 / 500, focal35: nil, lens: "Test\r\n25mm\u{0}"))
+        XCTAssertEqual(delta, [lensKey("Test 25mm"): 1])
+    }
+
+    func testParseRejectsUncleanLensNames() {
+        XCTAssertNil(LearnSharpSpeedKey.parse("ss.l.3.st.a.Test\n25mm"))
+        XCTAssertNil(LearnSharpSpeedKey.parse("ss.l.3.st.a. Test"))
+        XCTAssertNil(LearnSharpSpeedKey.parse("ss.l.3.st.a." + String(repeating: "x", count: 61)))
+    }
+
+    func testMergeDropsUnparsableAndOutOfRangeKeys() {
+        var camera = LearnCameraProfile(camera: testCamera)
+        LearnSharpSpeedCounter.merge(["ss.f.99.3.st.na.a": 1, "ss.f.2.99.st.na.a": 1, "ss.l.99.st.a.Test": 1,
+                                      "ss.junk": 1, "ss.f.2.3.st.na.a": 4], into: &camera)
+        XCTAssertEqual(camera.counts, ["ss.f.2.3.st.na.a": 4])
+    }
+
+    func testBoundCapsLensesAfterProfileMerge() throws {
+        // Each batch stays under the cap, but merged profiles add their counts without it.
+        var stored = profile((0..<LearnSharpSpeedCounter.maxLenses).flatMap { index in
+            shots(index == 0 ? 1 : 2, exposure: 1.0 / 500, blurred: 0, lens: "Old \(index)")
+        })
+        let batch = profile((0..<5).flatMap { index in shots(10, exposure: 1.0 / 500, blurred: 0, lens: "New \(index)") })
+        stored.merge(batch)
+        func lensNames(_ profile: LearnProfile) -> Set<String> {
+            Set(profile.cameras.flatMap(\.counts.keys).compactMap { key -> String? in
+                if case .lens(let name, _, _, _)? = LearnSharpSpeedKey.parse(key) { return name }
+                return nil
+            })
+        }
+        XCTAssertEqual(lensNames(stored).count, LearnSharpSpeedCounter.maxLenses + 5)
+        LearnSharpSpeedCounter.bound(&stored)
+        let kept = lensNames(stored)
+        XCTAssertEqual(kept.count, LearnSharpSpeedCounter.maxLenses)
+        // The profile's own lens list (first come, capped) wins over photo counts.
+        let listed = try Set(XCTUnwrap(stored.camera(testCamera.key)).lenses.keys)
+        XCTAssertEqual(kept, listed)
+        // Focal counts are untouched.
+        XCTAssertEqual(stored.camera(testCamera.key)?.counts["ss.f.2.3.st.na.a"], 2 * LearnSharpSpeedCounter.maxLenses - 1 + 50)
+    }
+
+    func testBoundDropsGarbageKeysAndKeepsOtherCounts() {
+        var camera = LearnCameraProfile(camera: testCamera)
+        camera.counts = ["ss.junk": 3, "ss.f.2.3.st.na.a": 4, "h.photos": 9, "analyzed": 2, "ss.l.3.st.a.Test\u{0}": 1]
+        LearnSharpSpeedCounter.bound(&camera)
+        XCTAssertEqual(camera.counts, ["ss.f.2.3.st.na.a": 4, "h.photos": 9, "analyzed": 2])
+    }
+
+    func testWordingWhenTheRowHasPhotosButNoBandHasEnough() {
+        XCTAssertEqual(LearnSharpSpeeds.verdictText(.notEnoughPhotos(have: 36, need: 30)),
+                       "Not enough photos at any one shutter speed yet: each needs 10 checked by Cull.")
+    }
+
+    func testCameraWithLensCountsOnlyStillReports() throws {
+        let made = profile(shots(30, exposure: 1.0 / 500, blurred: 0).map { pair in
+            var shot = pair.0
+            shot.focalLength = nil
+            shot.focalLength35 = nil
+            return (shot, pair.1)
+        })
+        let camera = try XCTUnwrap(LearnSharpSpeeds.report(made).first)
+        XCTAssertEqual(camera.analyzed, 30)
+        XCTAssertTrue(camera.rows.isEmpty)
+        XCTAssertTrue(camera.hasLenses)
+        let stored = try XCTUnwrap(made.camera(testCamera.key))
+        let lensRows = LearnSharpSpeeds.rows(camera: stored, filter: LearnSharpSpeedFilter(grouping: .lens))
+        XCTAssertEqual(lensRows.map(\.title), ["Test 50mm"])
+    }
+}
