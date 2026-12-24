@@ -748,7 +748,19 @@ struct SampleScreenHost: View {
 
     init(screen: SampleScreen) {
         self.screen = screen
-        _app = State(initialValue: SampleData.makeApp(for: screen))
+        _app = State(initialValue: SampleScreenHost.app(for: screen))
+    }
+
+    /// Made once: SwiftUI runs this view's initializer again whenever the scene is rebuilt (leaving the app and
+    /// coming back, for one), and `makeApp` starts sample sessions each time it runs, which then analysed side by
+    /// side with nothing to end them.
+    private static var made: (screen: SampleScreen, app: AppModel)?
+
+    private static func app(for screen: SampleScreen) -> AppModel {
+        if let made, made.screen == screen { return made.app }
+        let app = SampleData.makeApp(for: screen)
+        made = (screen, app)
+        return app
     }
 
     var body: some View {

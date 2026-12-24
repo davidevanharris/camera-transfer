@@ -217,15 +217,16 @@ struct BurstReviewView: View {
                     keyFocus = true
                 }
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
-                    // The frames beside the one on screen and the overlays go; the photos on screen stay.
-                    model.images.releaseNeighbours()
-                    peaks = [:]
-                    // Compare panes beside the current frame go too (they are loaded again when shown).
-                    images = images.filter { $0.key == current }
-                    paneCopies = [:]
-                    neighboursReady += 1
-                    // The scrub previews went too: planned again with the smaller budget.
-                    memoryGeneration += 1
+                    releaseForMemory()
+                    reloadAroundCurrent()
+                }
+                // Leaving the app: the same, so the app holds as little as it can while it is in the background, but
+                // nothing is loaded again until it is back in front.
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+                    releaseForMemory()
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+                    reloadAroundCurrent()
                 }
                 .onChange(of: compareMode) { _, _ in keyFocus = true }
                 .onChange(of: current) { _, id in
@@ -279,7 +280,10 @@ struct BurstReviewView: View {
             }
         }
         .task(id: loadKey) { await loadPanes() }
-        .onChange(of: current) { _, _ in model.reviewNotice = nil }
+        .onChange(of: current) { _, id in
+            model.reviewNotice = nil
+            model.rememberOpenFrame(id)
+        }
         .cullWorkspace()
     }
 
@@ -1223,9 +1227,13 @@ struct BurstReviewView: View {
     /// A new burst: start at its best frame, at fit size.
     private func resetIfNeeded(_ burst: CullBurstState) {
         guard loadedBurst != burst.id else { return }
-        let start = CullViewerRules.frameOnOpening(burst: burst.id, frames: burst.frameIDs, best: burst.bestID,
-                                                   firstKept: firstKept(burst),
-                                                   previousBurst: loadedBurst, current: current)
+        // The burst being restored after iOS ended the app opens on the frame that was on screen then; any
+        // other opening starts on the best pick (or your first kept frame).
+        let restored = model.takeRestoredFrame(in: burst)
+        let start = restored
+            ?? CullViewerRules.frameOnOpening(burst: burst.id, frames: burst.frameIDs, best: burst.bestID,
+                                              firstKept: firstKept(burst),
+                                              previousBurst: loadedBurst, current: current)
         loadedBurst = burst.id
         sync.headLock = headLock
         guard let start else {
@@ -1234,7 +1242,8 @@ struct BurstReviewView: View {
         }
         // Set before `current`, so moving to the opening frame does not count as you moving.
         openedOn = start
-        movedInBurst = false
+        // A frame restored after a relaunch is yours: the review never moves off it to a pick found later.
+        movedInBurst = restored != nil
         current = start
         compareIDs = defaultCompare(for: start, burst: burst).map { [$0] } ?? []
         if burst.count < 2 { compareMode = false }
@@ -1254,6 +1263,22 @@ struct BurstReviewView: View {
         openedOn = target
         current = target
         if !compareMode { compareIDs = defaultCompare(for: target, burst: burst).map { [$0] } ?? [] }
+    }
+
+    /// iOS asked for memory, or the app left the screen: the frames beside the one on screen and the overlays go;
+    /// the photo on screen stays.
+    private func releaseForMemory() {
+        model.images.releaseNeighbours()
+        peaks = [:]
+        // Compare panes beside the current frame go too (they are loaded again when shown).
+        images = images.filter { $0.key == current }
+        paneCopies = [:]
+    }
+
+    /// The neighbours and the scrub previews are loaded again (the previews planned with the budget of the moment).
+    private func reloadAroundCurrent() {
+        neighboursReady += 1
+        memoryGeneration += 1
     }
 
     private func defaultCompare(for id: CullContentID, burst: CullBurstState) -> CullContentID? {

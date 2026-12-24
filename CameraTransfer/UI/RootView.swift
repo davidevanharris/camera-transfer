@@ -14,8 +14,13 @@ struct RootView: View {
     @State private var restoredTab = false
 
     init(app: AppModel? = nil) {
-        _app = State(initialValue: app ?? AppModel())
+        _app = State(initialValue: app ?? RootView.launchModel)
     }
+
+    /// The app's one model, made the first time it is asked for. SwiftUI may run this initializer again when the scene
+    /// is rebuilt; a new `AppModel` each time (cameras, importer, FTP controller) was thrown away at once, but its
+    /// initializer had already run.
+    private static let launchModel = AppModel()
 
     var body: some View {
         tabs
