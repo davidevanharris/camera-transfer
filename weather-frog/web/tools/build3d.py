@@ -67,6 +67,12 @@ WELD_TOL = 1e-6              # corners closer than this share of the model size 
 HEAD_PRIOR = (1, 1)          # the raw models were seen with the head toward +Y: (axis number, sign)
 FROG_UP_AXIS = 2             # ...and from above or below along Z (used for the frog, whose feet cannot be counted)
 LENGTH_RATIO_TRUST = 1.2     # the measured long axis only overrules HEAD_PRIOR when this much longer
+QUAD_UP_AXIS = 2             # four-legged animals: up is always this raw axis (+Z): the model keeps the picture's up
+ROUND_FOOTPRINT = 1.3        # a footprint less than this many times longer than wide is too round to give the body direction
+YAW_SCAN = 15                # the body direction is fine-tuned within this many degrees either way, for the best left-right mirror
+YAW_SCAN_GAIN = 0.9          # ...but only if that makes the mirror miss smaller than this share of the unturned miss
+HEAD_PRIOR_COS = 0.87        # body within about 30 degrees of raw Y: the head is toward +Y as described, whatever the head test says
+HEAD_TEST_TRUST = 0.15       # otherwise the head test decides if its two ends differ by at least this much
 UP_W_MIRROR = 1.0            # up test: weight of "the side axis this choice implies is the one the model mirrors best across" (feet score is 0..1)
 UP_MIRROR_TRUST = 0.2        # the mirror test also fixes the body axis when the best axis beats the next by this share
 DETECT_SLAB = 0.15           # share of the model looked at when testing an end for feet
@@ -410,51 +416,106 @@ def detect_axes(points, v, c):
                   % (key, s["blobs"], s["fill"], s["score"], AXES[side_axis], bonus, total))
             if best is None or total > best[4]:
                 best = (axis, sign, s["score"], key, total)
-    down_axis, down_sign, down_score, down_key = best[:4]
-    if down_score < 0.3:
-        warn("no end looks clearly like four feet (best score %.3f): the 'down' choice may be wrong" % down_score)
-    if scores[down_key]["blobs"] != 4:
-        warn("the feet end shows %d blobs, not 4" % scores[down_key]["blobs"])
+    print("  (the candidates above are printed for information only: for four-legged animals up is always raw +%s, "
+          "because the pictures show the animal upright and the model keeps the picture's up)" % AXES[QUAD_UP_AXIS])
+    up_axis, up_sign = QUAD_UP_AXIS, 1
     forced_up = override("W3D_UP")
     if forced_up:
-        down_axis, down_sign = forced_up[0], -forced_up[1]
-        down_key = axis_name(down_axis, down_sign)
-    rest = [a for a in range(3) if a != down_axis]
-    long_axis = rest[0] if ext[rest[0]] >= ext[rest[1]] else rest[1]
+        up_axis, up_sign = forced_up
+    up_key, down_key = axis_name(up_axis, up_sign), axis_name(up_axis, -up_sign)
+    down_score = scores[down_key]["score"]
+    if scores[down_key]["blobs"] != 4:
+        warn("the feet end (raw %s) shows %d blobs, not 4" % (down_key, scores[down_key]["blobs"]))
+    up = np.zeros(3)
+    up[up_axis] = up_sign
+
+    # Which way the body points, seen from above. The picture may be a three-quarter view, so the body can lie
+    # at any angle. It is the long direction of the footprint of the upper half of the model (the upper half,
+    # so that splayed legs matter less).
+    hz = [a for a in range(3) if a != up_axis]
+    height = points[:, up_axis] * up_sign
+    upper = points[height > (height.min() + height.max()) / 2.0][:, hz]
+    q = upper - upper.mean(0)
+    vals, vecs = np.linalg.eigh(q.T @ q / max(len(q), 1))
+    fwd0 = np.zeros(3)
+    fwd0[hz[0]], fwd0[hz[1]] = vecs[0, 1], vecs[1, 1]
+    fwd0 /= max(float(np.linalg.norm(fwd0)), 1e-9)
+    print("  body axis: the upper half's footprint is %.2f times longer than wide; long direction = raw %s"
+          % (float(np.sqrt(vals[1] / max(vals[0], 1e-12))), vec_name(fwd0)))
+    if vals[1] < ROUND_FOOTPRINT * ROUND_FOOTPRINT * vals[0]:
+        told = np.zeros(3)
+        told[HEAD_PRIOR[0]] = 1.0
+        told = told - up * float(told @ up)
+        if float(np.linalg.norm(told)) > 1e-6:
+            fwd0 = told / float(np.linalg.norm(told))
+        warn("the animal's footprint is nearly round, so its long direction says little: the body is taken to lie along raw %s as described, "
+             "then fine-tuned by the mirror check (set W3D_HEAD to overrule)" % AXES[HEAD_PRIOR[0]])
+
+    # Fine adjustment: an animal is its own mirror image left to right, so turn a few degrees either way and
+    # keep the angle at which it mirrors best about its mid-plane.
+    sample = points[:: max(1, len(points) // 4000)]
+
+    def turned(deg):
+        a = np.radians(deg)
+        fwd = fwd0 * np.cos(a) + np.cross(up, fwd0) * np.sin(a)
+        return fwd, np.cross(fwd, up)
+
+    def miss(deg):
+        fwd, side = turned(deg)
+        return mirror_plane(sample @ np.stack([fwd, up, side]).T)[1]
+
+    miss0 = miss(0)
+    best_deg, best_miss = 0, miss0
+    for deg in range(-YAW_SCAN, YAW_SCAN + 1):
+        if deg:
+            m = miss(deg)
+            if m < best_miss:
+                best_deg, best_miss = deg, m
+    if best_miss > YAW_SCAN_GAIN * miss0:
+        best_deg, best_miss = 0, miss0                                  # not clearly better: leave it
+    fwd, side = turned(best_deg)
+    print("  mirror check: turned as measured the two sides miss each other by %.2f%% of the width; best within +-%d degrees is %+d degrees "
+          "(%.2f%%); using %+d" % (miss0 * 100, YAW_SCAN, best_deg, best_miss * 100, best_deg))
+
+    # Which end is the head. The test works in the turned frame: there the body runs along X and up is Y.
+    turn = np.stack([fwd, up, side])
+    print("  head test (in the turned frame: +X = toward raw %s, -X = the other end):" % vec_name(fwd))
+    det_sign, conf, ends = head_end_scores(points @ turn.T, v @ turn.T, c, 1, -1, 0)
     prior_axis, prior_sign = HEAD_PRIOR
-    side_axis = min(rest, key=lambda a: gaps[a])
-    if mirror_bonus(side_axis) >= UP_MIRROR_TRUST:
-        long_axis = rest[0] if side_axis == rest[1] else rest[1]
-        print("  body axis: %s (the model mirrors clearly best across %s, so that is the side axis)" % (AXES[long_axis], AXES[side_axis]))
-        if long_axis != prior_axis:
-            warn("the body lies along %s, not along %s as the models were described: the head end comes from the head test" % (AXES[long_axis], AXES[prior_axis]))
-    elif prior_axis in rest and prior_axis != long_axis:
-        other = long_axis
-        if ext[prior_axis] * LENGTH_RATIO_TRUST >= ext[other]:
-            long_axis = prior_axis
-        else:
-            warn("the model is much longer along %s than along %s, so %s is taken as the body length (not as told)"
-                 % (AXES[other], AXES[prior_axis], AXES[other]))
-    det_sign, conf, ends = head_end_scores(points, v, c, down_axis, down_sign, long_axis)
-    det_key = axis_name(long_axis, det_sign)
-    if long_axis == prior_axis:
-        head_sign, source = prior_sign, "as told"
-        if det_sign != prior_sign:
-            warn("the head test prefers %s (by %.3f), but the model was described with the head toward %s: keeping the description"
-                 % (det_key, conf, axis_name(prior_axis, prior_sign)))
-    else:
+    prior = np.zeros(3)
+    prior[prior_axis] = prior_sign
+    along = float(fwd @ prior)
+    told_sign = 1 if along >= 0 else -1
+    if abs(along) >= HEAD_PRIOR_COS:
+        head_sign, source = told_sign, "as told (the body lies close to raw %s)" % axis_name(prior_axis, prior_sign)
+        if det_sign != told_sign:
+            warn("the head test prefers the other end (by %.3f), but the model was described with the head toward %s: keeping the description"
+                 % (conf, axis_name(prior_axis, prior_sign)))
+    elif conf >= HEAD_TEST_TRUST:
         head_sign, source = det_sign, "from the head test"
+    else:
+        head_sign, source = told_sign, "the head test is weak, so the end on the raw %s side is taken (the pictures face that way)" % axis_name(prior_axis, prior_sign)
+        warn("the head test is weak (%.3f): the head is taken as the end on the raw %s side (set W3D_HEAD to overrule)" % (conf, axis_name(prior_axis, prior_sign)))
+    fwd = fwd * head_sign
     forced_head = override("W3D_HEAD")
     if forced_head:
-        long_axis, head_sign, source = forced_head[0], forced_head[1], "W3D_HEAD"
-    rot, side_key = make_rot(long_axis, head_sign, down_axis, -down_sign)
-    up_key, head_key = axis_name(down_axis, -down_sign), axis_name(long_axis, head_sign)
-    print("DETECTED  up (the back) = raw %s, feet toward raw %s (score %.3f)" % (up_key, down_key, down_score))
-    print("DETECTED  head = raw %s (%s; the head test says %s, by %.3f)" % (head_key, source, det_key, conf))
-    print("DETECTED  the animal's right side = raw %s (follows from the two above, nothing is mirrored)" % side_key)
-    diag = {"rawExtent": r5(ext), "feetScores": scores, "up": up_key, "feet": down_key, "head": head_key,
-            "headSource": source, "headShapeTest": det_key, "headShapeConfidence": round(conf, 3), "headEnds": ends, "right": side_key}
-    return rot, diag
+        want = np.zeros(3)
+        want[forced_head[0]] = forced_head[1]
+        want = want - up * float(want @ up)
+        if float(np.linalg.norm(want)) < 1e-6:
+            fail("forward and up cannot both be the raw %s axis" % AXES[up_axis])
+        fwd, source = want / float(np.linalg.norm(want)), "W3D_HEAD"
+    side = np.cross(fwd, up)
+    yaw = float(np.degrees(np.arctan2(float(np.cross(prior, fwd) @ up), float(prior @ fwd))))
+    print("DETECTED  up (the back) = raw %s, feet toward raw %s (feet score %.3f)" % (up_key, down_key, down_score))
+    print("DETECTED  head = raw %s (%s; the head test alone says %s, by %.3f)"
+          % (vec_name(fwd), source, vec_name(turn[0] * det_sign), conf))
+    print("DETECTED  yaw: the body is turned %+.1f degrees from raw %s, about the up axis" % (yaw, axis_name(prior_axis, prior_sign)))
+    print("DETECTED  the animal's right side = raw %s (follows from the two above, nothing is mirrored)" % vec_name(side))
+    diag = {"rawExtent": r5(ext), "feetScores": scores, "up": up_key, "feet": down_key, "head": vec_name(fwd),
+            "headSource": source, "headShapeTest": vec_name(turn[0] * det_sign), "headShapeConfidence": round(conf, 3), "headEnds": ends,
+            "right": vec_name(side), "yawDegrees": round(yaw, 2), "yawFineTune": int(best_deg), "mirrorMiss": round(best_miss, 4)}
+    return np.stack([fwd, up, side]), diag
 
 
 def vec_name(d):
