@@ -205,9 +205,19 @@ struct CullFinishUndoOutcome: Equatable, Sendable {
     }
 }
 
+/// What the Finish sheet allows while something runs.
+enum CullFinishActivity {
+    /// Apply, Delete and the other actions wait while an action or an Undo of Apply runs.
+    static func actionsDisabled(busy: Bool, undoing: Bool) -> Bool {
+        busy || undoing
+    }
+}
+
 /// The words for Undo on the Finish sheet.
 enum CullFinishUndoWording {
     static let buttonTitle = "Undo Apply in Photos"
+    /// In Result while Undo runs.
+    static let inProgress = "Undoing Apply in Photos\u{2026}"
 
     /// Under the button: what Undo does and how long it is offered.
     static func explanation(minutesLeft: Int) -> String {

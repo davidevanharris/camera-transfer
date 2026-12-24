@@ -10,6 +10,8 @@ struct CullActionsView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(SettingsKey.cullRatePicks) private var ratePicks = true
     @State private var busy = false
+    /// Undo of Apply in Photos is running (CullFinishUndoSection): the other actions wait for it.
+    @State private var undoing = false
     @State private var progress: (Int, Int)?
     @State private var summary: String?
     @State private var cancelRequested = false
@@ -94,7 +96,9 @@ struct CullActionsView: View {
 
     /// The Result section's place in the list.
     private static let resultRow = "cull.finish.result"
-    private var showsResult: Bool { busy || summary != nil }
+    private var showsResult: Bool { busy || undoing || summary != nil }
+    /// The sheet's actions wait while an action or an Undo runs.
+    private var actionsDisabled: Bool { CullFinishActivity.actionsDisabled(busy: busy, undoing: undoing) }
 
     private var actionList: some View {
         ScrollViewReader { proxy in
@@ -147,8 +151,15 @@ struct CullActionsView: View {
                     .disabled(hearted.isEmpty)
                     CullShareKeptButton(ids: keepers.map(\.id)) { shareTarget = CullShareTarget(ids: $0) }
                 }
-                if busy || summary != nil {
+                if busy || undoing || summary != nil {
                     Section("Result") {
+                        if undoing && !busy {
+                            HStack(spacing: Spacing.s) {
+                                ProgressView()
+                                Text(CullFinishUndoWording.inProgress).font(.footnote)
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
                         if busy {
                             if let progress {
                                 ProgressView(value: Double(progress.0), total: Double(max(1, progress.1)))
@@ -161,7 +172,7 @@ struct CullActionsView: View {
                         if let summary {
                             VStack(alignment: .leading, spacing: 0) {
                                 Text(summary).font(.footnote)
-                                if !busy {
+                                if !busy && !undoing {
                                     // Learn's recap of this outing, when it has read enough of these photos (else nothing).
                                     LearnOutingRecapSlot(captureDates: model.scopedItems.compactMap(\.captureDate),
                                                          spacingAbove: Spacing.l) { showLearn = true }
@@ -173,7 +184,7 @@ struct CullActionsView: View {
                     }
                     .id(Self.resultRow)
                 }
-                CullFinishUndoSection(model: model, disabled: busy) { line, details in report(line, details: details) }
+                CullFinishUndoSection(model: model, disabled: busy, undoing: $undoing) { line, details in report(line, details: details) }
             }
             // The result is the list's last section, often below the button that was tapped: it is brought
             // into view when it starts (progress) and again when it ends (the summary and the recap).
@@ -201,14 +212,14 @@ struct CullActionsView: View {
                 } label: {
                     Label(CullFinishWording.importTitle(kept: keepers.count), systemImage: "photo.badge.plus")
                 }
-                .disabled(busy)
+                .disabled(actionsDisabled)
                 if model.sourceKind == .folder {
                     Button {
                         confirmation = .copyToLibrary
                     } label: {
                         Label(CullFinishWording.copyTitle(kept: keepers.count), systemImage: "folder.badge.plus")
                     }
-                    .disabled(busy)
+                    .disabled(actionsDisabled)
                 }
             } header: {
                 Text("Kept Photos")
@@ -229,7 +240,7 @@ struct CullActionsView: View {
                     } label: {
                         Label(deleteFilesTitle, systemImage: "trash")
                     }
-                    .disabled(rejects.isEmpty || busy || checkingProvenance)
+                    .disabled(rejects.isEmpty || actionsDisabled || checkingProvenance)
                 } header: {
                     Text("Rejects")
                 } footer: {
@@ -268,7 +279,7 @@ struct CullActionsView: View {
                     } label: {
                         Label("Move \(rejects.count) Rejected \(rejects.count == 1 ? "Photo" : "Photos") to \(CullRejectMover.folderName)", systemImage: "folder.badge.minus")
                     }
-                    .disabled(busy)
+                    .disabled(actionsDisabled)
                 }
                 if rejectedOnCard > 0 {
                     Button {
@@ -276,7 +287,7 @@ struct CullActionsView: View {
                     } label: {
                         Label("Move \(rejectedOnCard) files back from \(CullRejectMover.folderName)", systemImage: "arrow.uturn.backward")
                     }
-                    .disabled(busy)
+                    .disabled(actionsDisabled)
                 }
             } header: {
                 Text("Set rejects aside")
@@ -309,7 +320,7 @@ struct CullActionsView: View {
                 } label: {
                     Label("Write \(count) XMP sidecars to the card", systemImage: "doc.badge.plus")
                 }
-                .disabled(count == 0 || busy)
+                .disabled(count == 0 || actionsDisabled)
             }
         } header: {
             Text("Ratings Files for Lightroom and Capture One")
@@ -389,7 +400,7 @@ struct CullActionsView: View {
                         Label(CullFinishWording.applyTitle(kept: kept, rejected: rejected, albums: full, rate: ratePicks, canRate: canRate),
                               systemImage: "rectangle.stack.badge.plus")
                     }
-                    .disabled(busy || !CullFinishWording.applyDoesSomething(kept: kept, rejected: rejected, pendingFavorites: pending,
+                    .disabled(actionsDisabled || !CullFinishWording.applyDoesSomething(kept: kept, rejected: rejected, pendingFavorites: pending,
                                                                             albums: full, rate: ratePicks))
                 }
             } header: {
@@ -407,7 +418,7 @@ struct CullActionsView: View {
                 } label: {
                     Label(CullFinishWording.deleteTitle(rejected: rejected), systemImage: "trash")
                 }
-                .disabled(busy || checkingProvenance)
+                .disabled(actionsDisabled || checkingProvenance)
             } header: {
                 Text(CullFinishWording.sectionDelete)
             } footer: {
@@ -567,7 +578,7 @@ struct CullActionsView: View {
     // MARK: Running
 
     private func run(_ kind: Confirmation) {
-        guard !busy else { return }
+        guard !actionsDisabled else { return }
         busy = true
         summary = nil
         progress = nil

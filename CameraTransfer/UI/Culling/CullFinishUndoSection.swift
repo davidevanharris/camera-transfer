@@ -11,7 +11,16 @@ struct CullFinishUndoSection: View {
     /// The outcome line and any details, for the sheet's Result.
     var report: (String, [String]) -> Void
 
-    @State private var undoing = false
+    init(model: CullSessionModel, disabled: Bool = false, undoing: Binding<Bool>,
+         report: @escaping (String, [String]) -> Void) {
+        self.model = model
+        self.disabled = disabled
+        self._undoing = undoing
+        self.report = report
+    }
+
+    /// Undo is running (the sheet disables its other actions until it ends).
+    @Binding var undoing: Bool
     private var store: CullFinishUndoStore { CullFinishUndoStore.shared }
     private var sessionKey: String { model.filterSourceKey }
 
