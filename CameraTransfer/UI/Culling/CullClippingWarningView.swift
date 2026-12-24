@@ -15,7 +15,7 @@ extension SettingsKey {
 final class CullClippingWarningModel {
     /// Title and symbol of the toolbar button.
     static let title = "Clipping Warning"
-    static let symbol = "sun.max.trianglebadge.exclamationmark"
+    static let symbol = "exclamationmark.triangle"
     /// One blink: markers on, then faint, this long in all.
     static let blinkPeriod: TimeInterval = 1.0
 
