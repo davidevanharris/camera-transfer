@@ -170,6 +170,7 @@ struct CullActionsView: View {
                     }
                     .id(Self.resultRow)
                 }
+                CullFinishUndoSection(session: model, disabled: busy) { line, details in report(line, details: details) }
             }
             // The result is the list's last section, often below the button that was tapped: it is brought
             // into view when it starts (progress) and again when it ends (the summary and the recap).
@@ -407,7 +408,7 @@ struct CullActionsView: View {
             } header: {
                 Text(CullFinishWording.sectionDelete)
             } footer: {
-                Text(CullFinishWording.deleteFooter(rawPairs: rejects.filter(\.isRAWPlusJPEG).count))
+                Text(CullFinishWording.deleteFooter(rawPairs: rejects.filter(\.isRAWPlusJPEG).count) + " " + CullFinishUndoWording.deleteNotUndoable)
             }
         }
     }
@@ -434,6 +435,8 @@ struct CullActionsView: View {
     private func proceed(_ kind: Confirmation) {
         switch kind {
         case .deleteFiles, .deletePhotos: confirmDelete(kind)
+        // Apply deletes nothing and can be undone for 10 minutes (CullFinishUndoSection): no alert.
+        case .applyPhotos: run(kind)
         default: confirmation = kind
         }
     }
@@ -455,8 +458,8 @@ struct CullActionsView: View {
                                       consequence: "Deletes them from this app's storage. Copies already added to Photos stay there; photos that exist only in this app cannot be brought back.",
                                       place: "stored in this app", deletes: true)
         case .applyPhotos:
-            return CullLastLookAction(title: { _ in "Apply in Photos\u{2026}" },
-                                      consequence: "Rejected photos go into the album \u{201C}\(CullPhotosLibrary.rejectsAlbumTitle)\u{201D}. This changes album membership in Photos; nothing is deleted.",
+            return CullLastLookAction(title: { _ in "Apply in Photos" },
+                                      consequence: "Rejected photos go into the album \u{201C}\(CullPhotosLibrary.rejectsAlbumTitle)\u{201D}. This changes album membership in Photos; nothing is deleted. You can undo it for 10 minutes.",
                                       place: "in Photos", deletes: false)
         default:
             return CullLastLookAction(title: { _ in "Continue" }, consequence: "", place: "", deletes: false)
@@ -645,13 +648,16 @@ struct CullActionsView: View {
     private func applyInPhotos(keepers: [CullItem], rejects: [CullItem]) async {
         var done: [String] = []
         var problems: [String] = []
+        // What this Apply changes, for Undo (CullFinishUndoSection).
+        var record = CullFinishApplyRecord(appliedAt: Date())
+        defer { CullFinishUndoStore.shared.add(record, for: model) }
         let keeperIDs = keepers.flatMap(\.allAssetIdentifiers)
         let rejectIDs = rejects.flatMap(\.allAssetIdentifiers)
         if albumReadiness == .ready {
             do {
-                try await CullPhotosActions.addToAlbum(titled: CullPhotosLibrary.rejectsAlbumTitle, identifiers: rejectIDs)
+                if let change = try await CullFinishApplyRecorder.addToAlbum(titled: CullPhotosLibrary.rejectsAlbumTitle, identifiers: rejectIDs) { record.albums.append(change) }
                 if !rejects.isEmpty { done.append("\(rejects.count) rejects added to \"\(CullPhotosLibrary.rejectsAlbumTitle)\"") }
-                try await CullPhotosActions.addToAlbum(titled: CullPhotosLibrary.keepersAlbumTitle, identifiers: keeperIDs)
+                if let change = try await CullFinishApplyRecorder.addToAlbum(titled: CullPhotosLibrary.keepersAlbumTitle, identifiers: keeperIDs) { record.albums.append(change) }
                 if !keepers.isEmpty { done.append("\(keepers.count) keepers added to \"\(CullPhotosLibrary.keepersAlbumTitle)\"") }
             } catch {
                 problems.append("Not added to the albums; the photos themselves are unchanged. (\(error.localizedDescription))")
@@ -662,7 +668,8 @@ struct CullActionsView: View {
         }
         if ratePicks {
             do {
-                let result = try await CullPhotosActions.applyMarks(model.photoMarks())
+                let result = try await CullFinishApplyRecorder.applyMarks(model.photoMarks())
+                record.marks = result.changes
                 done.append("\(result.rated) rated, \(result.favorited) marked Favorite")
                 if !CullPhotosActions.ratingsAvailable { done.append("star ratings need iOS 27") }
             } catch {
