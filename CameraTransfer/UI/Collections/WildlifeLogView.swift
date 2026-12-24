@@ -18,7 +18,7 @@ final class WildlifeLogModel {
     @ObservationIgnored var sampleBursts: [WildlifeBurst]?
     var sampleSpeciesOn: Bool?
     /// The life list (named species, firsts); see WildlifeLifeListView.swift.
-    var lifeList = WildlifeLifeListModel()
+    var lifeList = WildlifeLifeListModel.forLog()
 
     init(store: WildlifeLogStore = .shared, now: Date = Date()) {
         self.store = store
