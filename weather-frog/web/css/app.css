@@ -116,6 +116,14 @@ main{flex:1;outline:none;display:flex;flex-direction:column}
 .daylabel{position:absolute;left:50%;bottom:0;transform:translateX(-50%);margin:0;padding:1px 10px;border-radius:999px;background:rgba(8,20,36,.5);color:#fff;font-weight:600;font-size:.8125rem;line-height:1.3;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){.daythumb{transition:none}}
 @media (min-width:900px){#tab-forecast .scene .dayslide{margin-top:auto}#tab-forecast .scene .dayslide:not([hidden]) + .land{margin-top:8px}}
+/* No jump when the forecast arrives. Before the script has drawn anything (.booting) and while the forecast is loading (.skeleton),
+   the row of the Why and Read buttons, the day slider and the Pretend button keep their room, so the picture and the cards below stay put. */
+.hdr.booting .whybtn[hidden],.hdr.skeleton .whybtn[hidden]{display:inline-flex;visibility:hidden}
+#fbody:not(:has(#pretend)) > .spotsline{margin-top:54px}
+@media (max-width:899px){
+  .hdr.booting ~ .dayslide[hidden],.hdr.skeleton ~ .dayslide[hidden]{display:block;visibility:hidden}
+  .scene:not(:has(.dayslide)) > .hdr.booting ~ .land{margin-top:76px}
+}
 .hills{position:absolute;inset:0;width:100%;height:100%;z-index:0}
 #skyObjects{position:absolute;left:0;right:0;top:-34px;height:90px;pointer-events:none;z-index:0}
 .sun{position:absolute;right:8%;top:-4px;width:56px;height:56px;border-radius:50%;background:#ffd84a;box-shadow:0 0 50px rgba(255,214,80,.75)}

@@ -1,0 +1,35 @@
+{
+ "code": "ru",
+ "fixes": [
+  { "section": "phrases", "id": "almost", "field": "t", "from": "Почти! Это {word}.", "to": "Почти! Правильный ответ: {word}.", "why": "'Это …' only works for nouns; the plus quizzes fill this pattern with any word, giving 'Это ходит.' or 'Это до свидания.'. The colon pattern is grammatical for every word class.", "agreed": "both", "confidence": "sure" },
+  { "section": "phrases", "id": "almost", "field": "tr", "from": "Pochti! Eto {word}.", "to": "Pochti! Pravilny otvet: {word}.", "why": "Romanisation of the corrected sentence.", "agreed": "both", "confidence": "sure" },
+  { "section": "words", "id": "no", "field": "say", "from": "NET", "to": "NYET", "why": "An English reader says the English word 'net'; the soft 'nye' is the sound of the word.", "agreed": "both", "confidence": "sure" },
+  { "section": "words", "id": "sleeps", "field": "say", "from": "SPIT", "to": "SPEET", "why": "Reads as the English word 'spit' (short i); Russian и is 'ee'.", "agreed": "both", "confidence": "sure" },
+  { "section": "words", "id": "hangs", "field": "say", "from": "vi-SIT", "to": "vee-SEET", "why": "Reads as the English word 'visit'.", "agreed": "both", "confidence": "sure" },
+  { "section": "words", "id": "three", "field": "say", "from": "TRI", "to": "TREE", "why": "An English reader says 'try'.", "agreed": "both", "confidence": "sure" },
+  { "section": "words", "id": "leaf", "field": "say", "from": "LIST", "to": "LEEST", "why": "Reads as the English word 'list' (short i).", "agreed": "both", "confidence": "sure" },
+  { "section": "words", "id": "seven", "field": "say", "from": "SEM", "to": "SYEM", "why": "Soft с: the y-glide is the audible part of this one-syllable word, and the guide already keeps it in YEST and PYAT.", "agreed": "both", "confidence": "fairly sure" },
+  { "section": "words", "id": "forest", "field": "say", "from": "LES", "to": "LYES", "why": "Soft л; 'LES' reads as English 'less'.", "agreed": "both", "confidence": "fairly sure" },
+  { "section": "words", "id": "snow", "field": "say", "from": "SNEG", "to": "SNYEK", "why": "Soft н, and the final г is said as k.", "agreed": "both", "confidence": "fairly sure" },
+  { "section": "moods", "id": "snowy", "field": "say", "from": "i-DYOT SNEG", "to": "i-DYOT SNYEK", "why": "Keeps the sentence in step with the word 'snow'.", "agreed": "both", "confidence": "fairly sure" },
+  { "section": "words", "id": "rain", "field": "say", "from": "DOZHD", "to": "DOSHT", "why": "The final cluster is devoiced in speech; 'DOZHD' is nearly unsayable for an English reader.", "agreed": "both", "confidence": "fairly sure" },
+  { "section": "moods", "id": "rainy", "field": "say", "from": "i-DYOT DOZHD", "to": "i-DYOT DOSHT", "why": "Keeps the sentence in step with the word 'rain'.", "agreed": "both", "confidence": "fairly sure" },
+  { "section": "words", "id": "hi", "field": "say", "from": "pri-VET", "to": "pri-VYET", "why": "The stressed syllable reads as English 'vet'; the soft 'vyet' is how the word sounds. First word a child meets.", "agreed": "both", "confidence": "fairly sure" },
+  { "section": "animals", "id": "koala-nsw", "field": "say", "from": "ko-A-la iz NO-vo-go YUZH-no-go u-EL-sa", "to": "ko-A-la iz NO-vo-vo YUZH-no-vo u-EL-sa", "why": "The ending -ого is said with a v, never a g; 'go' teaches a spelling pronunciation. The unstressed o is left as written, as in the rest of the guide.", "agreed": "one", "confidence": "sure" },
+  { "section": "words", "id": "yellow", "field": "say", "from": "ZHYOL-ty", "to": "ZHOL-ty", "why": "ж is always hard, so there is no y-glide before the vowel.", "agreed": "one", "confidence": "fairly sure" },
+  { "section": "words", "id": "black", "field": "say", "from": "CHYOR-ny", "to": "CHOR-ny", "why": "ч already carries the softness; the extra y adds a sound Russian does not have here.", "agreed": "one", "confidence": "fairly sure" }
+ ],
+ "doubts": [
+  { "section": "phrases", "id": "wears", "note": "Reviewers disagree, so kept. 'одевается: вот {clothes}' means 'is getting dressed: here is …', not 'is wearing', and is odd with the leaf umbrella. The true pattern is '{animal} носит {clothes}.', which needs an object form for two words only (шляпу, шапку); the file stores no such form. Either add that form and switch, or change the English gloss to 'is getting dressed: here is {clothes}'." },
+  { "section": "words", "id": "legs", "note": "'лапы' is right for an animal (the icon is a mara) but means paws; a child's own legs are 'ноги', and 'лапы' said of a person is jokey. If any plus activity points body words at the child, use 'но́ги' (nogi, NO-gi); otherwise change the English to 'the paws'. One reviewer only, and the English field is outside this fix format." },
+  { "section": "animals", "id": "capy-guineapig", "note": "Reviewers propose different changes ('морская свинка из Санта-Катарины' vs 'свинка Санта-Катарины'), so kept. The bare genitive can read as 'Saint Catarina's guinea pig'; adding 'из' would match the koala lines." },
+  { "section": "animals", "id": "glass-manduriacu", "note": "Also glass-balionotus and glass-mashpi: one reviewer wants 'из' before the place name so it does not read as the frog's own name; the other accepts the current text. No settled Russian names exist. Kept." },
+  { "section": "words", "id": "*", "note": "The 'say' guide is a spelling transliteration. Only the cases where it produces a wrong English word or a wrong consonant are fixed here. Still open as one policy decision: write stressed и as 'ee' (SEE-niy, spa-SEE-bo, a-DEEN), у as 'oo' (loo-NA, too-MAN, OO-shi), soft е as 'ye' (VYE-ter, NYE-bo, DYE-re-vo, BYE-ly, SYE-ry, also groups.hello pri-VYET-stvi-ya), and optionally show unstressed o as 'a' and final devoicing (ga-la-VA, OS-traf, KLYUF, u-DAF)." },
+  { "section": "words", "id": "sunhat", "note": "'шляпа' is any brimmed hat; the child's sun hat is 'панамка'. Not wrong; taste." },
+  { "section": "words", "id": "bye", "note": "'привет' is informal and 'до свидания' formal; the matching childlike pair is привет / пока. Taste." },
+  { "section": "groups", "id": "hello", "note": "'Приветствия' also holds please, thank you, yes and no; 'Вежливые слова' would fit better. Taste." },
+  { "section": "words", "id": "blue", "note": "'синий' is dark blue and fits the swatch; never show it over a sky-blue picture (that is 'голубой'). Colours and one/two are masculine dictionary forms, so no pattern may combine them with a noun." },
+  { "section": "words", "id": "walks", "note": "The action verbs are the habitual forms (ходит, летает, плавает, бегает, ползает, лазает), right for facts about an animal. A sentence shown while the animal moves one way on screen would need идёт, летит, плывёт, бежит, ползёт, лезет." },
+  { "section": "plus", "id": "*", "note": "ru.plus.json did not exist, so the plus content is unreviewed. Filled sentences mix accented inserted words with unaccented pattern text; check that the speech voice ignores U+0301." }
+ ]
+}

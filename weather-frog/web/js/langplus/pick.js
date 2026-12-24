@@ -50,6 +50,7 @@ export function pickSession(code, pool, { size = 8, maxNew = 3, now, groupOf: gi
 
 // ---------------- sound-alike comparison ----------------
 const ARTICLES = {
+  en: ["the", "a", "an", "some"],
   es: ["el", "la", "los", "las", "un", "una", "unos", "unas"],
   pt: ["o", "a", "os", "as", "um", "uma", "uns", "umas"],
   fr: ["le", "la", "les", "un", "une", "des", "du", "de la"],

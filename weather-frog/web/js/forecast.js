@@ -117,6 +117,7 @@ export function renderScene(w) {
   $("prevPlace").hidden = !showNav; $("nextPlace").hidden = !showNav;
   $("dots").innerHTML = showNav ? S.places.map((_, i) => `<i class="${i === S.sel ? "on" : ""}"></i>`).join("") : "";
   const hdr = $("hdr");
+  hdr.classList.remove("booting"); // from here on the page is drawn by the script (css/app.css: no jump when the forecast arrives)
   hdr.classList.toggle("skeleton", !w && !!place);
   drawDaySlider(w, (x) => { renderScene(x); renderWear(x); });   // slide through the day: where the sun is, and how it asks for another hour
   if (!w) {

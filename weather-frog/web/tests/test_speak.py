@@ -21,7 +21,9 @@ BEATS = {
     "fr": {"grenouille": 2, "tortue": 2, "oiseau": 2, "éléphant": 3, "papillon": 3, "léopard": 3, "l'ours": 1, "chauve-souris": 3},
     "it": {"rana": 2, "farfalla": 3, "leone": 3, "scoiattolo": 4, "giraffa": 3, "zio": 2, "l'orso": 2, "città": 2},
     "ru": {"лягу́шка": 3, "черепа́ха": 4, "ёж": 1, "кот": 1, "бабочка": 3},
-    "bzj": {"taiga": 2, "frag": 1, "manki": 2, "snayk": 1, "aligeta": 4},
+    "bzj": {"taiga": 2, "frag": 1, "manki": 2, "snayk": 1, "aligeta": 4, "glaas": 1, "snoa": 1, "klowd": 1, "sebm": 2, "koala": 3, "Victoria": 4},
+    "en": {"frog": 1, "turtle": 2, "butterfly": 3, "koala": 3, "giant": 2, "nation": 2, "maned": 1, "headed": 2, "clothes": 1, "foxes": 2,
+           "eyes": 1, "flying": 2, "playing": 2, "boa": 2, "boat": 1, "snake": 1, "goodbye": 2},
 }
 HEBREW = [("צפרדע", "tzfardea", 3), ("חתול", "chatul", 2), ("כלב", "kelev", 2), ("פיל", "pil", 1), ("פעם", "pa'am", 2)]
 

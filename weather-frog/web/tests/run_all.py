@@ -20,6 +20,7 @@ import test_idea_four_spot_celebration  # noqa: F401  (four-spot celebration: th
 import test_idea_puddles_snow_caps  # noqa: F401  (puddles and snow caps: rain puddles that splash, snow caps on resting heads)
 import test_models3d  # noqa: F401  (3D animal models: files, poses, and the flat puppet where WebGL is missing)
 import test_language  # noqa: F401  (Language Animals: the seven language files and the screen)
+import test_langpics  # noqa: F401  (Language Animals pictures drawn in code: the same table in both apps, a picture for every word, no text)
 import test_idea_thunder_flinch  # noqa: F401  (thunder flinch: a storm's soft brightening makes the animals duck, then peek)
 import test_idea_copycat_wave  # noqa: F401  (copycat wave: a tapped animal's friends jump after it)
 import test_idea_slide_through_day  # noqa: F401  (slide through the day: a sun on an arc shows each hour of today, then drifts back to now)
@@ -34,8 +35,11 @@ import test_idea_pretend_weather  # noqa: F401  (pretend weather: picture button
 import test_idea_read_it_to_me  # noqa: F401  (read it to me: a speaker button reads the forecast sentence, and an animal's name and home sentence)
 import test_idea_look_outside_diary  # noqa: F401  (Look Outside diary: five picture buttons, a 7-day strip beside the forecast, cleared in Settings)
 import test_idea_movement_three_choices  # noqa: F401  (movement: three choices: Still, Gentle or Lively in place of the speed slider and the switch)
+import test_language_honesty  # noqa: F401  (Language Animals said honestly: "not yet checked by speakers" line, dotted mark on unsure Kriol words)
+import test_privacy  # noqa: F401  (privacy proof: Language Animals asks only for the app's own files and writes no cookie; "Privacy and your child" page)
 import test_speak  # noqa: F401  (Language Animals speaking practice: beats from spelling, the rhythm check, microphone off by default, nothing leaves the device)
 import test_idea_tap_a_word_glossary  # noqa: F401  (tap-a-word glossary: dotted weather words open a two-sentence meaning with today's number)
+import test_voice  # noqa: F401  (animal voices: a tapped animal calls and its mouth follows the sound; one call at a time; credits; the sound files)
 
 # Language Animals "plus": every tests/test_langplus_*.py is picked up by itself (one file per game). A file that
 # cannot be imported becomes one failing test with the reason, so the other tests still run.

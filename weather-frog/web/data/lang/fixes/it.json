@@ -1,0 +1,92 @@
+{
+  "code": "it",
+  "fixes": [
+    {
+      "section": "phrases",
+      "id": "almost",
+      "field": "t",
+      "from": "Quasi! È {word}.",
+      "to": "Quasi! La risposta giusta è: {word}.",
+      "why": "\"È\" is singular, so it is wrong with every plural word that fills the slot (\"È gli occhi\", \"È le zampe\", \"È degli stivali\" need \"Sono\") and with action words (\"È cammina\"). The colon form is correct for every word in the file. The English line can stay as it is.",
+      "agreed": "both",
+      "confidence": "sure"
+    },
+    {
+      "section": "phrases",
+      "id": "wears",
+      "field": "t",
+      "from": "{animal} indossa {clothes}.",
+      "to": "{animal} porta {clothes}.",
+      "why": "\"Indossare\" is only for garments put on the body, so \"indossa un ombrello\" is wrong. \"Porta\" means both wears and carries, is right for all ten clothes words, and is the everyday word a child uses.",
+      "agreed": "both",
+      "confidence": "sure"
+    },
+    {
+      "section": "animals",
+      "id": "glass-manduriacu",
+      "field": "say",
+      "from": "la RA-na di VE-tro di man-du-ria-CU",
+      "to": "la RA-na di VE-tro di man-du-RIA-cu",
+      "why": "Manduriacu is a Spanish place name ending in a vowel with no written accent, so the stress falls on the second-to-last syllable, not the last.",
+      "agreed": "both",
+      "confidence": "fairly sure"
+    }
+  ],
+  "doubts": [
+    {
+      "section": "words",
+      "id": "leafumbrella",
+      "note": "Both reviewers prefer \"un ombrello di foglie\" (say \"un om-BREL-lo di FOL-lye\") to the current \"un ombrello di foglia\", which reads like a translation. Not applied because the picture shows one single leaf and the plural says several; one reviewer called it taste. A person who knows the picture should choose between \"un ombrello di foglie\" and \"una foglia per ombrello\"."
+    },
+    {
+      "section": "words",
+      "id": "legs",
+      "note": "\"le zampe\" is correct but only for animals; a person's legs are \"le gambe\". The English gloss \"the legs\" should become \"the legs (of an animal)\". Not applied here because this file format has no field for changing the English gloss. One reviewer, sure; I agree."
+    },
+    {
+      "section": "words",
+      "id": "hi",
+      "note": "\"ciao\" is used both when arriving and when leaving; the English gloss could be \"hello / bye\". Gloss change only, so not applied here. One reviewer."
+    },
+    {
+      "section": "animals",
+      "id": "alala",
+      "note": "The sound guide \"a-UAI\" is hard for an English reader. Reviewers disagree on the replacement (\"a-UA-i\" or \"a-WAI\"), so it is kept."
+    },
+    {
+      "section": "animals",
+      "id": "panda-qinling",
+      "note": "Qinling is a mountain range, so \"di Qinling\" reads like a town. Reviewers disagree on the replacement (\"del Qinling\" or \"dei monti Qinling\") and both call it taste, so it is kept."
+    },
+    {
+      "section": "animals",
+      "id": "koala-vic",
+      "note": "\"il koala del Victoria\" is correct. One reviewer suggests \"dello stato di Victoria\" as clearer for a child; the other would keep it. Kept."
+    },
+    {
+      "section": "words",
+      "id": "six",
+      "note": "Sound guide in general: it keeps Italian vowel letters, so an English adult may misread \"SEI\", \"SI\", \"DIE-chi\", \"TIE\", \"CHE\", \"E\", \"U-na\", \"DU-e\". Both reviewers say the app should show a one-line key beside the guide (a = ah, e = eh, i = ee, o = oh, u = oo; ch as in church). Line-by-line respellings were proposed by one reviewer only and some are no clearer (\"DYE-chi\" still reads as \"die\"), so none are applied. This is a job for the app, not the content."
+    },
+    {
+      "section": "words",
+      "id": "rock",
+      "note": "One reviewer would respell doubled sounds in the guide (\"ROC-cha\" to \"ROT-cha\", \"PIOJ-ja\" to \"PIOD-ja\", \"CUC-cho-lo\" to \"CUT-cho-lo\"). Taste, one reviewer, kept."
+    },
+    {
+      "section": "phrases",
+      "id": "does",
+      "note": "Animal names are stored in lower case (\"il panda gigante\"), so every sentence that starts with {animal} needs its first letter made a capital by the app (\"Il panda gigante dorme.\"). Not checked whether the app already does this."
+    },
+    {
+      "section": "groups",
+      "id": "weather",
+      "note": "\"Il tempo\" also means time. It is the normal word for weather, so it is kept; \"Il meteo\" or \"Il tempo e il cielo\" are the alternatives the reviewers named."
+    },
+    {
+      "section": "words",
+      "id": "red",
+      "note": "Colours are listed in the masculine form only (rosso, giallo, nero, bianco, grigio, dorato) while animal names show feminine forms (\"la rana dorata\", \"la testa grigia\"). Correct as dictionary forms; a second feminine form could be shown if the app gains a place for it."
+    }
+  ]
+}

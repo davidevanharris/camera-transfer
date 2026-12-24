@@ -1,5 +1,6 @@
 {
  "version": 1,
+ "reviewed": false,
  "language": {
   "code": "fr",
   "en": "French",
@@ -366,7 +367,7 @@
    "group": "clothes",
    "t": "un parapluie en feuille",
    "en": "a leaf umbrella",
-   "say": "uhn pa-ra-PLWEE ahn FUH-y",
+   "say": "uhn pa-ra-PLWEE ahn FUH-yuh",
    "icon": "animal:glass-manduriacu:7"
   },
   {
@@ -399,15 +400,15 @@
    "t": "un manteau",
    "en": "a coat",
    "say": "uhn mahn-TOH",
-   "icon": null
+   "icon": "pic:coat"
   },
   {
    "id": "raincoat",
    "group": "clothes",
    "t": "un imperméable",
    "en": "a raincoat",
-   "say": "uhn an-pair-may-AH-bluh",
-   "icon": null
+   "say": "uhn nan-pair-may-AH-bluh",
+   "icon": "pic:raincoat"
   },
   {
    "id": "boots",
@@ -415,7 +416,7 @@
    "t": "des bottes",
    "en": "boots",
    "say": "day BOT",
-   "icon": null
+   "icon": "pic:boots"
   },
   {
    "id": "gloves",
@@ -423,7 +424,7 @@
    "t": "des gants",
    "en": "gloves",
    "say": "day GAHN",
-   "icon": null
+   "icon": "pic:gloves"
   },
   {
    "id": "shoes",
@@ -431,7 +432,7 @@
    "t": "des chaussures",
    "en": "shoes",
    "say": "day shoh-SEWR",
-   "icon": null
+   "icon": "pic:shoes"
   },
   {
    "id": "walks",
@@ -478,7 +479,7 @@
    "group": "actions",
    "t": "se suspend",
    "en": "hangs",
-   "say": "suh sews-PAHN",
+   "say": "suh sewss-PAHN",
    "icon": "animal:bat-flyingfox:4"
   },
   {
@@ -695,7 +696,7 @@
    "t": "la tête",
    "en": "the head",
    "say": "la TET",
-   "icon": "animal:panda-giant"
+   "icon": "pic:head"
   },
   {
    "id": "eyes",
@@ -703,7 +704,7 @@
    "t": "les yeux",
    "en": "the eyes",
    "say": "lay ZYUH",
-   "icon": "animal:lemurleaf"
+   "icon": "pic:eyes"
   },
   {
    "id": "ears",
@@ -711,7 +712,7 @@
    "t": "les oreilles",
    "en": "the ears",
    "say": "lay zo-RAY",
-   "icon": "animal:koala-vic"
+   "icon": "pic:ears"
   },
   {
    "id": "nose",
@@ -719,7 +720,7 @@
    "t": "le nez",
    "en": "the nose",
    "say": "luh NAY",
-   "icon": "animal:koala-nsw"
+   "icon": "pic:nose"
   },
   {
    "id": "mouth",
@@ -727,7 +728,7 @@
    "t": "la bouche",
    "en": "the mouth",
    "say": "la BOOSH",
-   "icon": "animal:golden"
+   "icon": "pic:mouth"
   },
   {
    "id": "legs",
@@ -735,7 +736,7 @@
    "t": "les pattes",
    "en": "the legs",
    "say": "lay PAT",
-   "icon": "animal:capy-mara"
+   "icon": "pic:legs"
   },
   {
    "id": "tail",
@@ -743,7 +744,7 @@
    "t": "la queue",
    "en": "the tail",
    "say": "la KUH",
-   "icon": "animal:panda-red"
+   "icon": "pic:tail"
   },
   {
    "id": "wings",
@@ -751,7 +752,7 @@
    "t": "les ailes",
    "en": "the wings",
    "say": "lay ZEL",
-   "icon": "animal:bat-flyingfox:1"
+   "icon": "pic:wings"
   },
   {
    "id": "beak",
@@ -759,7 +760,7 @@
    "t": "le bec",
    "en": "the beak",
    "say": "luh BEK",
-   "icon": "animal:sihek"
+   "icon": "pic:beak"
   },
   {
    "id": "fur",
@@ -767,7 +768,7 @@
    "t": "la fourrure",
    "en": "the fur",
    "say": "la foo-REWR",
-   "icon": "animal:panda-chinese-red"
+   "icon": "pic:fur"
   },
   {
    "id": "tree",
@@ -782,8 +783,8 @@
    "group": "nature",
    "t": "la feuille",
    "en": "the leaf",
-   "say": "la FUH-y",
-   "icon": null
+   "say": "la FUH-yuh",
+   "icon": "pic:leaf"
   },
   {
    "id": "flower",
@@ -791,7 +792,7 @@
    "t": "la fleur",
    "en": "the flower",
    "say": "la FLUR",
-   "icon": null
+   "icon": "pic:flower"
   },
   {
    "id": "forest",
@@ -847,7 +848,7 @@
    "t": "le ciel",
    "en": "the sky",
    "say": "luh SYEL",
-   "icon": null
+   "icon": "pic:sky"
   },
   {
    "id": "hi",
@@ -855,7 +856,7 @@
    "t": "salut",
    "en": "hello",
    "say": "sa-LEW",
-   "icon": null
+   "icon": "pic:hi"
   },
   {
    "id": "bye",
@@ -863,7 +864,7 @@
    "t": "au revoir",
    "en": "goodbye",
    "say": "oh ruh-VWAR",
-   "icon": null
+   "icon": "pic:bye"
   },
   {
    "id": "please",
@@ -871,7 +872,7 @@
    "t": "s'il te plaît",
    "en": "please",
    "say": "seel tuh PLAY",
-   "icon": null
+   "icon": "pic:please"
   },
   {
    "id": "thanks",
@@ -879,15 +880,15 @@
    "t": "merci",
    "en": "thank you",
    "say": "mair-SEE",
-   "icon": null
+   "icon": "pic:thanks"
   },
   {
    "id": "welcome",
    "group": "hello",
    "t": "de rien",
    "en": "you're welcome",
-   "say": "duh RYAN",
-   "icon": null
+   "say": "duh ree-AN",
+   "icon": "pic:welcome"
   },
   {
    "id": "yes",
@@ -895,7 +896,7 @@
    "t": "oui",
    "en": "yes",
    "say": "WEE",
-   "icon": null
+   "icon": "pic:yes"
   },
   {
    "id": "no",
@@ -903,7 +904,7 @@
    "t": "non",
    "en": "no",
    "say": "NOHN",
-   "icon": null
+   "icon": "pic:no"
   },
   {
    "id": "goodmorning",
@@ -911,7 +912,7 @@
    "t": "bonjour",
    "en": "good morning",
    "say": "bohn-ZHOOR",
-   "icon": "wx:sun"
+   "icon": "pic:goodmorning"
   },
   {
    "id": "goodnight",
@@ -919,7 +920,7 @@
    "t": "bonne nuit",
    "en": "good night",
    "say": "bon NWEE",
-   "icon": "wx:moon"
+   "icon": "pic:goodnight"
   },
   {
    "id": "seeyou",
@@ -927,7 +928,7 @@
    "t": "à plus tard",
    "en": "see you later",
    "say": "ah plew TAR",
-   "icon": null
+   "icon": "pic:seeyou"
   }
  ],
  "moods": {

@@ -11,6 +11,9 @@ import { animalById, dayPlan, todayNumber, restCell, spriteStyle, rng } from "./
 import { moodFor, nowOf } from "./brain.js";
 import { artStyle } from "./artstyles.js";
 import "./speak.js"; // draws the grown-up "speaking" switch in Settings
+import { draw as drawPic, has as hasPic } from "./langpics.js"; // the weather signs and word pictures, drawn in code
+import { showQuizStage, quizStage } from "./langplus/stage.js"; // Match it: a strip of the animated scene; right answers make the animals do things
+import { notCheckedHTML, unsureMark } from "./language-honesty.js"; // "not yet checked by speakers" line, dotted mark on unsure words
 
 const params = new URLSearchParams(location.search);
 const KEY_LANG = "wf-lang", KEY_WORDS = "wf-lang-words";
@@ -19,8 +22,6 @@ const VIEWS = [["today", "Today"], ["cards", "Word cards"], ["match", "Match it"
 const WEAR_WORD = { 6: "sunhat", 7: "leafumbrella", 8: "scarf", 9: "nightcap" };
 const MOVE_WORD = { hop: "hops", climb: "climbs", walk: "walks", run: "runs", fly: "flies", slither: "slithers" };
 const MOOD_WX = { sunny: "sun", clearNight: "moon", cloudy: "cloud", foggy: "fog", rainy: "rain", stormy: "storm", snowy: "snow", windy: "wind", hot: "hot", cold: "cold" };
-// The app's own weather symbols (the same ones the forecast uses), plus a few in the same style.
-const WX = { sun: "☀️", moon: "🌙", star: "⭐", cloud: "☁️", rain: "🌧️", snow: "🌨️", wind: "🌬️", storm: "⛈️", fog: "🌫️", rainbow: "🌈", hot: "🌡️", cold: "❄️" };
 const TILE_COLOURS = ["#0f7a6b", "#1f5f9e", "#8a4fa3", "#b5541c", "#2e7d32", "#a33a5c"];
 
 const L = {
@@ -93,6 +94,10 @@ function fill(d, pat, field, parts) {
 export const plain = (text) => String(text || "").normalize("NFC").replace(/\u0301/g, "");
 // Groups whose words are things ("the sun", "a scarf"): only these fit "Almost! It is ...".
 const NOUN_GROUPS = new Set(["weather", "clothes", "body", "nature"]);
+// The English line under a word or sentence. When the language being learned is English the line above it already
+// says the same thing, so it is left out.
+const isEnglish = (d) => d.language.code === "en";
+const enLine = (d, text, tag = "span", cls = "la-en") => (isEnglish(d) ? "" : `<${tag} class="${cls}">${esc(text)}</${tag}>`);
 // The small helper lines under a word: its romanised spelling (Russian, Hebrew) and how to say it (for a grown-up).
 function helpLines(item) {
   return (item.tr ? `<span class="la-tr">${esc(item.tr)}</span>` : "") + (item.say ? `<span class="la-sayguide"><span class="sr">Say it like this: </span>${esc(item.say)}</span>` : "");
@@ -112,11 +117,21 @@ function pic(icon, item, d) {
     if (s) return `<span class="la-pic la-sprite" aria-hidden="true" style="${spriteStyle(s, Math.max(0, Math.min(9, Number(b) || 0)))}"></span>`;
   }
   if (kind === "land" && /^[a-z0-9-]+$/.test(a || "")) return `<span class="la-pic la-land" aria-hidden="true" style="background-image:url(sprites/land-${a}.webp)"></span>`;
-  if (kind === "wx" && WX[a]) return `<span class="la-pic la-wx" aria-hidden="true">${WX[a]}</span>`;
+  if ((kind === "wx" || kind === "pic") && hasPic(icon)) return `<span class="la-pic la-drawn${kind === "wx" ? " la-wx" : ""}" aria-hidden="true">${drawPic(icon)}</span>`;
   if (kind === "swatch" && /^#[0-9a-f]{6}$/i.test(a || "")) return `<span class="la-pic la-swatch" aria-hidden="true" style="background:${a}"></span>`;
   if (kind === "dots" && Number(a) >= 1 && Number(a) <= 10) return `<span class="la-pic la-dots" aria-hidden="true">${"<i></i>".repeat(Number(a))}</span>`;
   const t = item ? item.t : "";
   return `<span class="la-pic la-letter" aria-hidden="true" style="background:${TILE_COLOURS[hash(item ? item.id || t : "") % TILE_COLOURS.length]}"${d ? ` lang="${esc(d.language.code)}"` : ""}>${esc(letterOf(t))}</span>`;
+}
+// True when a word has a real picture (never a letter tile, which would show the word's first letter).
+function hasPicture(w) {
+  const [kind, a] = String((w && w.icon) || "").split(":");
+  if (kind === "animal") return !!animalById(a);
+  if (kind === "land") return /^[a-z0-9-]+$/.test(a || "");
+  if (kind === "wx" || kind === "pic") return hasPic(w.icon);
+  if (kind === "swatch") return /^#[0-9a-f]{6}$/i.test(a || "");
+  if (kind === "dots") return Number(a) >= 1 && Number(a) <= 10;
+  return false;
 }
 
 // ---------------- Speech: only ever with a voice of the language itself ----------------
@@ -126,7 +141,8 @@ function voiceFor(d) {
     const voices = window.speechSynthesis.getVoices() || [];
     for (const want of d.language.voices || []) {
       const w = String(want).toLowerCase();
-      const v = voices.find((x) => { const l = String(x.lang || "").replace(/_/g, "-").toLowerCase(); return l === w || l.startsWith(w + "-"); });
+      // Only a voice that lives on the device: a voice that works over the internet (localService false) would send the word away.
+      const v = voices.find((x) => { if (!x || x.localService === false) return false; const l = String(x.lang || "").replace(/_/g, "-").toLowerCase(); return l === w || l.startsWith(w + "-"); });
       if (v) return v;
     }
   } catch (e) { /* no speech */ }
@@ -182,7 +198,7 @@ function todayHTML(d) {
   const m = mood && d.moods[mood];
   out.push(`<section class="la-box" aria-labelledby="la-h-wx"><h2 id="la-h-wx">Today's weather in ${esc(d.language.en)}</h2>`);
   if (m) {
-    out.push(`<div class="la-line">${pic("wx:" + MOOD_WX[mood])}<p class="la-sentence" id="laWeather" data-la-mood="${esc(mood)}"><span class="la-big">${T(d, m.t)}</span>${helpLines(m)}<span class="la-en">${esc(m.en)}</span></p>${speaker(d, m.t)}</div>`);
+    out.push(`<div class="la-line">${pic("wx:" + MOOD_WX[mood])}<p class="la-sentence" id="laWeather" data-la-mood="${esc(mood)}"><span class="la-big">${T(d, m.t)}</span>${helpLines(m)}${enLine(d, m.en)}</p>${speaker(d, m.t)}</div>`);
   } else {
     out.push(`<p class="la-note" id="laNoWeather">Add a place on the Places tab to see today's weather here.</p>`);
   }
@@ -196,10 +212,10 @@ function todayHTML(d) {
     const st = pat ? fill(d, pat, "t", parts) : "", se = pat ? fill(d, pat, "en", parts) : "";
     const str = pat && pat.tr && a.tr ? fill(d, pat, "tr", parts) : "";
     out.push(`<li class="la-animal" data-la-animal="${esc(s.id)}"><span class="la-pic la-sprite big" aria-hidden="true" style="${spriteStyle(s, cell)}"></span><div class="la-abody">` +
-      `<h3 class="la-aname">${T(d, upFirst(a.t, d.language.code))}</h3>${helpLines(a)}` +
+      `<h3 class="la-aname">${T(d, upFirst(a.t, d.language.code))}${unsureMark(a)}</h3>${helpLines(a)}` +
       `<p class="la-aen">${esc(s.common)} <i lang="la">${esc(s.latin)}</i></p>` +
       `<div class="la-arow">${speaker(d, a.t, "a:" + s.id)}</div>` +
-      (st ? `<div class="la-line la-says"><p class="la-sentence" data-la-phrase="${esc(pat.id)}"><span class="la-mid">${T(d, st)}</span>${str ? `<span class="la-tr">${esc(str)}</span>` : ""}<span class="la-en">${esc(se)}</span></p>${speaker(d, st, "a:" + s.id)}</div>` : "") +
+      (st ? `<div class="la-line la-says"><p class="la-sentence" data-la-phrase="${esc(pat.id)}"><span class="la-mid">${T(d, st)}</span>${str ? `<span class="la-tr">${esc(str)}</span>` : ""}${enLine(d, se)}</p>${speaker(d, st, "a:" + s.id)}</div>` : "") +
       `</div></li>`);
   }
   out.push(`</ul></section>`);
@@ -213,23 +229,23 @@ function groupPic(d, g) {
 }
 function faceHTML(d, w, english) {
   return english
-    ? `<span class="la-word la-enword">${esc(w.en)}</span><span class="la-side">English</span>`
+    ? (isEnglish(d) && w.say ? `<span class="la-word la-enword">${esc(w.say)}</span><span class="la-side">Say it like this</span>` : `<span class="la-word la-enword">${esc(w.en)}</span><span class="la-side">English</span>`)
     : `<span class="la-word">${T(d, w.t)}</span>${helpLines(w)}<span class="la-side">${esc(d.language.en)}</span>`;
 }
 function cardHTML(d, w) {
   const en = L.flipped.has(w.id);
-  return `<li class="la-card" data-la-card="${esc(w.id)}"><button type="button" class="la-flip" data-la-flip="${esc(w.id)}" data-la-side="${en ? "en" : "t"}" aria-describedby="laFlipHelp">` +
+  return `<li class="la-card" data-la-card="${esc(w.id)}">${unsureMark(w)}<button type="button" class="la-flip" data-la-flip="${esc(w.id)}" data-la-side="${en ? "en" : "t"}" aria-describedby="laFlipHelp">` +
     `${pic(w.icon, w, d)}<span class="la-face">${faceHTML(d, w, en)}</span></button>${speaker(d, w.t, "w:" + w.id)}</li>`;
 }
 function cardsHTML(d) {
   const g = d.groups.find((x) => x.id === L.group);
   if (!g) {
     return `<h2 class="la-h" id="la-h-groups">Pick a group</h2><ul class="la-grid la-groups" aria-labelledby="la-h-groups">` + d.groups.filter((x) => d.words.some((w) => w.group === x.id)).map((x) =>
-      `<li><button type="button" class="la-group" data-la-group="${esc(x.id)}">${groupPic(d, x)}<span class="la-word">${T(d, x.t)}</span>${x.tr ? `<span class="la-tr">${esc(x.tr)}</span>` : ""}<span class="la-en">${esc(x.en)}</span></button></li>`).join("") + `</ul>`;
+      `<li><button type="button" class="la-group" data-la-group="${esc(x.id)}">${groupPic(d, x)}<span class="la-word">${T(d, x.t)}</span>${x.tr ? `<span class="la-tr">${esc(x.tr)}</span>` : ""}${enLine(d, x.en)}</button></li>`).join("") + `</ul>`;
   }
   const words = d.words.filter((w) => w.group === g.id);
   return `<button type="button" class="la-backgroups" data-la-group="">‹ All groups</button>` +
-    `<h2 class="la-h" id="la-h-cards">${T(d, g.t)} <span class="la-hen">${esc(g.en)}</span></h2>` +
+    `<h2 class="la-h" id="la-h-cards">${T(d, g.t)} ${enLine(d, g.en, "span", "la-hen")}</h2>` +
     `<p class="la-note" id="laFlipHelp">Tap a card to turn it over.</p>` +
     `<ul class="la-grid la-cards" aria-labelledby="la-h-cards">${words.map((w) => cardHTML(d, w)).join("")}</ul>`;
 }
@@ -247,16 +263,23 @@ function shuffle(list, rand) {
 function newRound(d) {
   if (!L.rand) L.rand = rng(seedNow() + hash(d.language.code));
   const last = L.round ? L.round.word.id : null;
-  const pool = d.words.filter((w) => w.id !== last);
-  const word = pool[Math.floor(L.rand() * pool.length)] || d.words[0];
+  // The choices are pictures alone, so only words with a real picture play, and no two choices share a picture.
+  const drawn = d.words.filter(hasPicture);
+  const differs = (w, from) => w.id !== from.id && w.en !== from.en && w.icon !== from.icon;
+  const pool = drawn.filter((w) => w.id !== last);
+  const word = pool[Math.floor(L.rand() * pool.length)] || drawn[0];
   // Two other pictures from the same group when it has enough, so the three choices look alike in kind.
-  const same = d.words.filter((w) => w.group === word.group && w.id !== word.id && w.en !== word.en);
-  const others = shuffle(same.length >= 2 ? same : d.words.filter((w) => w.id !== word.id && w.en !== word.en), L.rand).slice(0, 2);
-  L.round = { word, choices: shuffle([word, ...others], L.rand), picked: null };
+  const rest = word ? drawn.filter((w) => differs(w, word)) : [];
+  const same = rest.filter((w) => w.group === word.group);
+  const mixed = shuffle(same.length >= 2 ? same : rest, L.rand);
+  const first = mixed[0], second = first && (mixed.find((w) => differs(w, first)) || rest.find((w) => differs(w, first)));
+  if (!second) { L.round = null; return; } // fewer than three pictures: no game
+  L.round = { word, choices: shuffle([word, first, second], L.rand), picked: null };
   L.roundNo++;
 }
 function matchHTML(d) {
   if (!L.round) newRound(d);
+  if (!L.round) return `<section class="la-box la-match"><h2>Which picture is it?</h2><p class="la-note" id="laNoMatch">There are not enough pictures for this game yet.</p></section>`;
   const r = L.round, w = r.word, done = r.picked != null, right = done && r.picked === w.id;
   let fb = "";
   if (done) {
@@ -264,14 +287,17 @@ function matchHTML(d) {
     const pat = right ? phrase(d, "yes") : NOUN_GROUPS.has(w.group) ? phrase(d, "almost") : null;
     const t = pat ? fill(d, pat, "t", { word: w }) : w.t, en = pat ? fill(d, pat, "en", { word: w }) : w.en;
     const tr = pat ? (pat.tr ? fill(d, pat, "tr", { word: w }) : "") : w.tr || "";
-    fb = `<div class="la-feedback ${right ? "ok" : "near"}" id="laFeedback"${pat ? ` data-la-phrase="${esc(pat.id)}"` : ""}><p class="la-mid">${T(d, t)}</p>${tr ? `<p class="la-tr">${esc(tr)}</p>` : ""}<p class="la-en">${esc(en)}</p></div>` +
+    fb = `<div class="la-feedback ${right ? "ok" : "near"}" id="laFeedback"${pat ? ` data-la-phrase="${esc(pat.id)}"` : ""}><p class="la-mid">${T(d, t)}</p>${tr ? `<p class="la-tr">${esc(tr)}</p>` : ""}${enLine(d, en, "p")}</div>` +
       `<button type="button" class="la-next" id="laNext" data-la-next="1">Next word</button>`;
   }
   return `<section class="la-box la-match" aria-labelledby="la-h-match" data-la-round="${L.roundNo}"><h2 id="la-h-match">Which picture is it?</h2>` +
     `<div class="la-line la-prompt"><p class="la-sentence" id="laPrompt" tabindex="-1" data-la-word="${esc(w.id)}"><span class="la-big">${T(d, w.t)}</span>${helpLines(w)}</p>${speaker(d, w.t, "w:" + w.id)}</div>` +
     `<ul class="la-grid la-choices" aria-label="Choices">${r.choices.map((c) => {
       const cls = !done ? "" : c.id === w.id ? " is-right" : c.id === r.picked ? " is-picked" : " is-other";
-      return `<li><button type="button" class="la-choice${cls}" data-la-pick="${esc(c.id)}"${done ? ` aria-disabled="true"` : ""}>${pic(c.icon, c, d)}<span class="la-enword">${esc(c.en)}</span>` +
+      // A choice is its picture alone: any English would turn the game into reading English. A screen reader hears the
+      // word in the language being learned. The English comes under each picture once the child has answered.
+      return `<li><button type="button" class="la-choice${cls}" data-la-pick="${esc(c.id)}"${done ? ` aria-disabled="true"` : ""}>${pic(c.icon, c, d)}${T(d, c.t, "sr")}` +
+        (done ? `<span class="la-enword">${esc(isEnglish(d) ? c.t : c.en)}</span>` : "") +
         (done && c.id === w.id ? `<span class="sr"> (this is the one)</span>` : "") + `</button></li>`;
     }).join("")}</ul>` +
     `<div id="laAfter" role="status" aria-live="polite">${fb}</div></section>`;
@@ -287,7 +313,7 @@ function mineHTML(d) {
   }).filter(Boolean);
   if (!items.length) return `<section class="la-box"><h2>My words</h2><p class="la-note" id="laMineEmpty">No words yet. Turn over a word card or tap a speaker, and the word will wait for you here.</p></section>`;
   return `<section class="la-box" aria-labelledby="la-h-mine"><h2 id="la-h-mine">My words in ${esc(d.language.en)}</h2>` +
-    `<ul class="la-grid la-mine" id="laMine">${items.map((x) => `<li class="la-mineitem" data-la-mine="${esc(x.key)}">${pic(x.icon, x.item, d)}<span class="la-word">${T(d, x.t)}</span>${x.tr ? `<span class="la-tr">${esc(x.tr)}</span>` : ""}<span class="la-en">${esc(x.en)}</span></li>`).join("")}</ul>` +
+    `<ul class="la-grid la-mine" id="laMine">${items.map((x) => `<li class="la-mineitem" data-la-mine="${esc(x.key)}">${pic(x.icon, x.item, d)}<span class="la-word">${T(d, x.t)}</span>${x.tr ? `<span class="la-tr">${esc(x.tr)}</span>` : ""}${enLine(d, x.en)}</li>`).join("")}</ul>` +
     `<p class="la-note">These words stay on this device. A grown-up can clear them in Settings.</p></section>`;
 }
 
@@ -302,11 +328,13 @@ function render(focus) {
   const d = doc();
   if (!d) { root.innerHTML = `<p class="la-note" role="status" id="laFailed">The words couldn't load. Check the internet, then open Language Animals again.</p>`; root.dataset.ready = "0"; return; }
   const body = L.view === "cards" ? cardsHTML(d) : L.view === "match" ? matchHTML(d) : L.view === "mine" ? mineHTML(d) : todayHTML(d);
-  root.innerHTML = chooserHTML() +
+  root.innerHTML = chooserHTML() + notCheckedHTML(d) +
     `<div class="la-views" role="group" aria-label="Parts of Language Animals">${VIEWS.map(([id, name]) => `<button type="button" class="la-view" data-la-view="${id}" aria-pressed="${id === L.view}">${name}</button>`).join("")}</div>` +
     `<p class="sr" id="laLive" aria-live="polite"></p>` +
     `<div class="la-body" id="laBody" data-la-view="${L.view}">${body}</div>`;
-  root.dataset.ready = "1"; root.dataset.lang = L.code;
+  root.dataset.ready = "1"; root.dataset.lang = L.code; root.dataset.langName = d.language.en; // the name is for langplus/level.js
+  // Match it has the stage at its top (langplus/stage.js); it keeps its animals while this screen draws itself again.
+  showQuizStage(L.view === "match" ? root.querySelector(".la-match") : null, () => { const t = todayState(); return { animals: t.list.map((s) => s.id), mood: t.mood || "sunny", night: t.mood === "clearNight", code: d.language.code, dir: dirOf(d), name: (id) => (d.animals[id] && d.animals[id].t) || "" }; });
   if (focus) { const el = root.querySelector(focus); if (el) el.focus(); }
 }
 function say(html) { const live = $("laLive"); if (live) live.innerHTML = html; }
@@ -321,7 +349,7 @@ function onClick(e) {
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (err) { /* no speech */ }
     return render(`[data-la-lang="${L.code}"]`);
   }
-  if (ds.laView) { L.view = ds.laView; if (L.view === "match" && !L.round) newRound(d); render(`[data-la-view="${L.view}"]`); if (L.view === "match") speak(L.round.word.t); return; }
+  if (ds.laView) { L.view = ds.laView; if (L.view === "match" && !L.round) newRound(d); render(`[data-la-view="${L.view}"]`); if (L.view === "match" && L.round) speak(L.round.word.t); return; }
   if (ds.laGroup != null && (t.classList.contains("la-group") || t.classList.contains("la-backgroups"))) {
     const was = L.group; L.group = ds.laGroup || null; L.flipped.clear();
     return render(L.group ? ".la-backgroups" : `[data-la-group="${was}"]`);
@@ -333,7 +361,7 @@ function onClick(e) {
     t.dataset.laSide = en ? "en" : "t";
     t.querySelector(".la-face").innerHTML = faceHTML(d, w, en);
     remember("w:" + w.id);
-    say(en ? `English: ${esc(w.en)}` : `${esc(d.language.en)}: ${T(d, w.t)}`);
+    say(en ? (isEnglish(d) && w.say ? `Say it like this: ${esc(w.say)}` : `English: ${esc(w.en)}`) : `${esc(d.language.en)}: ${T(d, w.t)}`);
     return;
   }
   if (ds.laSay) { speak(ds.laSay); if (ds.laHeard) remember(ds.laHeard); return; }
@@ -341,9 +369,11 @@ function onClick(e) {
     const r = L.round; if (!r || r.picked != null) return;
     r.picked = ds.laPick; remember("w:" + r.word.id);
     render("#laNext");
+    const st = quizStage();   // right: one step up the ladder (hop, flip, special move, a friend, a party); wrong: the animals only look at the right picture
+    if (st) { if (r.picked === r.word.id) st.right(); else st.look($("laRoot").querySelector(".la-choice.is-right")); }
     return;
   }
-  if (ds.laNext) { newRound(d); render("#laPrompt"); speak(L.round.word.t); return; }
+  if (ds.laNext) { newRound(d); render("#laPrompt"); if (L.round) speak(L.round.word.t); return; }
 }
 
 // Called by app.js whenever the screen is shown.

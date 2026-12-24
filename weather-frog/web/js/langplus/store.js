@@ -246,6 +246,8 @@ export function reset(code) {
   ls.del(progressKey(c));
   const s = settings();
   if (s.placed[c]) { delete s.placed[c]; ls.set(SETTINGS_KEY, s); }
+  // The "how much do you know?" card (level.js) is asked again for this language.
+  for (const n of ["level", "said", "levelCheck"]) if (isObj(s[n]) && s[n][c] != null) { delete s[n][c]; ls.set(SETTINGS_KEY, s); }
   for (const fn of Array.from(listeners)) { try { fn(code, null); } catch (e) { /* ignore */ } }
 }
 

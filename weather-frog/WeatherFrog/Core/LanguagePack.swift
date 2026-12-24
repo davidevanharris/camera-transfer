@@ -68,6 +68,7 @@ struct LanguageInfo: Decodable, Equatable {
     /// Names for the languages the app knows, used when a file leaves them out.
     static func builtIn(_ code: String) -> LanguageInfo {
         switch code {
+        case "en": return LanguageInfo(code: code, en: "English", own: "English", dir: "ltr", voices: ["en-US", "en-GB", "en-AU", "en"])
         case "es": return LanguageInfo(code: code, en: "Spanish", own: "Español", dir: "ltr", voices: ["es-MX", "es-US", "es"])
         case "pt": return LanguageInfo(code: code, en: "Portuguese", own: "Português", dir: "ltr", voices: ["pt-BR", "pt"])
         case "fr": return LanguageInfo(code: code, en: "French", own: "Français", dir: "ltr", voices: ["fr-FR", "fr"])
@@ -144,10 +145,12 @@ struct LanguageGroup: Decodable, Equatable, Identifiable {
 }
 
 /// The picture on a word card, as the file names it: "wx:sun", "animal:golden:6", "land:choco",
-/// "swatch:#f08a24", "dots:3", or nothing.
+/// "swatch:#f08a24", "dots:3", "pic:leaf", or nothing.
 enum LanguageIcon: Equatable {
-    /// A weather sign, as an SF Symbol name.
+    /// An SF Symbol name. No icon in the files reads as this any more: weather signs are drawn (see `pic`).
     case symbol(String)
+    /// A picture drawn in code by `LanguagePic`: a weather sign ("wx:sun") or a word's own picture ("pic:leaf").
+    case pic(String)
     /// One of an animal's bundled pictures (cell 0 to 9).
     case animal(id: String, cell: Int)
     /// A landscape's bundled picture.
@@ -163,14 +166,10 @@ enum LanguageIcon: Equatable {
         let parts = text.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: ":").map(String.init)
         guard parts.count >= 2, !parts[1].isEmpty else { return .letter }
         switch parts[0] {
-        case "wx":
-            let symbols: [String: String] = [
-                "sun": "sun.max.fill", "moon": "moon.fill", "star": "star.fill", "cloud": "cloud.fill",
-                "rain": "cloud.rain.fill", "snow": "snowflake", "wind": "wind", "storm": "cloud.bolt.rain.fill",
-                "fog": "cloud.fog.fill", "rainbow": "rainbow", "hot": "thermometer.sun.fill", "cold": "thermometer.snowflake",
-            ]
-            if let name = symbols[parts[1]] { return .symbol(name) }
-            return .letter
+        case "wx", "pic":
+            // Both are drawn from the one table in LanguagePics; "wx" may only name a weather sign.
+            guard parts.count == 2, let name = LanguagePics.name(for: parts[0] + ":" + parts[1]) else { return .letter }
+            return .pic(name)
         case "animal":
             let cell = parts.count > 2 ? (Int(parts[2]) ?? 0) : 0
             return .animal(id: parts[1], cell: min(max(cell, 0), 9))
@@ -315,13 +314,17 @@ struct LanguagePack: Decodable, Equatable, Identifiable {
     /// Weather sentences by mood id (a FrogMood raw value such as "sunny" or "clearNight").
     var moods: [String: LanguageSentence]
     var phrases: [LanguageSentence]
+    /// True once speakers of the language have read the words. A file that does not say counts as not yet read.
+    var reviewed: Bool
 
     var id: String { language.code }
     var code: String { language.code }
 
     init(language: LanguageInfo, animals: [String: LanguageAnimalName] = [:], groups: [LanguageGroup] = [],
-         words: [LanguageWord] = [], moods: [String: LanguageSentence] = [:], phrases: [LanguageSentence] = [], version: Int = 1) {
+         words: [LanguageWord] = [], moods: [String: LanguageSentence] = [:], phrases: [LanguageSentence] = [], version: Int = 1,
+         reviewed: Bool = false) {
         self.version = version
+        self.reviewed = reviewed
         self.about = ""
         self.language = language
         self.animals = animals
@@ -335,6 +338,7 @@ struct LanguagePack: Decodable, Equatable, Identifiable {
         let c = try decoder.container(keyedBy: LanguageKey.self)
         let decodedVersion: Int? = (try? c.decodeIfPresent(Int.self, forKey: LanguageKey("version")))
         version = decodedVersion ?? 1
+        reviewed = languageFlag(c, "reviewed") ?? false
         about = languageText(c, "about")
         let decodedLanguage: LanguageInfo? = (try? c.decodeIfPresent(LanguageInfo.self, forKey: LanguageKey("language")))
         language = decodedLanguage ?? LanguageInfo(code: "")
@@ -548,11 +552,19 @@ struct LanguagePack: Decodable, Equatable, Identifiable {
 
     // MARK: Match it
 
+    /// True when the word's icon names a real picture, not a letter tile (which would show the word's first letter).
+    static func hasPicture(_ word: LanguageWord) -> Bool {
+        LanguageIcon.parse(word.icon) != .letter
+    }
+
     /// Builds one question. The same words and seed always give the same question. The three choices have
-    /// different ids, different words and different meanings, and the answer is always one of them.
+    /// different ids, different words, different meanings and different pictures, and the answer is always one of them.
+    /// The choices are shown as pictures alone, so a word plays only when `hasPicture` says it has a real one.
     /// Gives nil when there are fewer than three usable words. `avoiding` keeps the same word from coming twice in a row.
-    static func matchQuestion(from words: [LanguageWord], seed: UInt64, avoiding: String? = nil) -> LanguageMatchQuestion? {
+    static func matchQuestion(from words: [LanguageWord], seed: UInt64, avoiding: String? = nil,
+                              hasPicture: (LanguageWord) -> Bool = LanguagePack.hasPicture) -> LanguageMatchQuestion? {
         var pool: [LanguageWord] = []
+        var pictures: [LanguageIcon] = []
         var ids = Set<String>()
         var meanings = Set<String>()
         var texts = Set<String>()
@@ -562,6 +574,10 @@ struct LanguagePack: Decodable, Equatable, Identifiable {
             let text = speakable(word.t).trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             guard !word.id.isEmpty, !meaning.isEmpty, !text.isEmpty else { continue }
             guard !ids.contains(word.id), !meanings.contains(meaning), !texts.contains(text) else { continue }
+            // Two words with the same picture could not be told apart, so the second one sits out.
+            let picture = LanguageIcon.parse(word.icon)
+            guard hasPicture(word), picture != .letter, !pictures.contains(picture) else { continue }
+            pictures.append(picture)
             ids.insert(word.id)
             meanings.insert(meaning)
             texts.insert(text)
@@ -613,7 +629,7 @@ struct LanguagePack: Decodable, Equatable, Identifiable {
 /// The languages in the app, read once from the bundle.
 enum LanguageLibrary {
     /// The order used when lang-index.json is missing.
-    static let defaultOrder = ["es", "pt", "fr", "it", "ru", "he", "bzj"]
+    static let defaultOrder = ["en", "es", "fr", "pt", "ru", "it", "he", "bzj"]
 
     /// Every language whose file is in the app and can be read, in display order.
     static let packs: [LanguagePack] = load()

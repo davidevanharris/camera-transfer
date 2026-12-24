@@ -57,6 +57,8 @@ final class AppModel {
     var albumSpots: [String: [Int]] = [:]
     /// Stops the scene's movement (moving animals, falling rain).
     var calmScene = false
+    /// "Animal sounds" in Settings: the animals' recorded calls in the scene. On unless switched off.
+    var animalSounds = true
     /// How fast the animals move: 1 is the gentle default, 0.25 very slow, 3 lively.
     var animationSpeed: Double = 1
     /// The scene's art style (an ArtStyle raw value).
@@ -89,6 +91,7 @@ final class AppModel {
         seenAnimals = Set(defaults.stringArray(forKey: "seenAnimals") ?? [])
         albumSpots = AnimalAlbum.load(from: defaults)
         calmScene = defaults.bool(forKey: "calmScene")
+        animalSounds = defaults.object(forKey: AnimalSounds.defaultsKey) == nil ? true : defaults.bool(forKey: AnimalSounds.defaultsKey)
         artStyle = defaults.string(forKey: "artStyle") ?? "storybook"
         // "nature" was an earlier style; anyone who had picked it now gets the lifelike pictures.
         if artStyle == "nature" { artStyle = "photo" }
@@ -272,6 +275,11 @@ final class AppModel {
     func setCalmScene(_ newValue: Bool) {
         calmScene = newValue
         defaults.set(newValue, forKey: "calmScene")
+    }
+
+    func setAnimalSounds(_ newValue: Bool) {
+        animalSounds = newValue
+        defaults.set(newValue, forKey: AnimalSounds.defaultsKey)
     }
 
     func setMorningBriefing(_ newValue: Bool) {

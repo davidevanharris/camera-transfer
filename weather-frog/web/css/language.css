@@ -55,6 +55,9 @@
 .la-sprite.big{width:96px;height:96px}
 .la-land{background-size:cover;background-position:center}
 .la-wx{font-size:2.5rem;line-height:1}
+/* A picture drawn in code (js/langpics.js): it brings its own coloured plate, so it needs no tile behind it. */
+.la-drawn{background:none}
+.la-drawn svg{width:100%;height:100%}
 .la-swatch{border:2px solid var(--rule)}
 .la-letter{color:#fff;font:700 2.25rem/1 var(--round)}
 .la-dots{flex-wrap:wrap;gap:4px;padding:8px;align-content:center}
@@ -85,8 +88,10 @@
 /* Match it */
 .la-prompt{margin:0 0 14px}
 .la-choices{grid-template-columns:repeat(3,1fr)}
-@media (max-width:400px){.la-choices{grid-template-columns:1fr}.la-choice{flex-direction:row;justify-content:flex-start;min-height:88px;padding:8px 12px;gap:14px;text-align:left}}
-.la-choice .la-enword{font:600 1.0625rem/1.25 var(--round)}
+/* A choice is a big picture and nothing else; its English name comes under it after the answer. Three across at every width. */
+.la-choice .la-pic{width:100%;max-width:132px;height:auto;aspect-ratio:1}
+@media (max-width:400px){.la-choices{gap:6px}.la-choice{padding:8px 4px;min-height:112px}.la-choice .la-enword{font-size:.9375rem}}
+.la-choice .la-enword{font:600 1.0625rem/1.25 var(--round);overflow-wrap:anywhere}
 .la-choice.is-right{border-color:var(--great);border-width:4px;background:color-mix(in srgb,var(--great) 12%,var(--group))}
 .la-choice.is-right::after{content:"✓";font-weight:700;color:var(--great);font-size:1.25rem}
 .la-choice.is-other,.la-choice.is-picked{opacity:.6}

@@ -114,6 +114,8 @@ struct SettingsView: View {
                     Text(MovementChoice.footer)
                 }
 
+                AnimalSoundsSwitch()   // "Animal sounds": the animals' recorded calls, on by default (UI/AnimalSoundsSettings.swift)
+
                 Section {
                     ForEach(AnimalLibrary.landscapes) { land in
                         let members = AnimalLibrary.members(of: land)
@@ -185,10 +187,14 @@ struct SettingsView: View {
                     Text("Weather Frog uses these free sources. Official warnings are only for places in the United States. A grown-up can open these pages.")
                 }
 
+                AnimalSoundsCredits()   // who recorded each animal's call, its licence and source (plain text)
+
                 Section("Privacy") {
                     Text("Weather Frog has no accounts, ads or tracking. To get the weather, your location goes to the weather sources above, and to Apple to name the place and draw the map. Only places in or near the United States go to the US National Weather Service. Real photos of the animals come from Wikimedia Commons when you open Learn more.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                    // A plain page of text (Core/PrivacyPage.swift): what is kept, what is asked for, the microphone.
+                    NavigationLink(PrivacyPage.title) { PrivacyAndYourChildView() }
                 }
             }
             .navigationTitle("Settings")

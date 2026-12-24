@@ -31,7 +31,7 @@ def data_copies_landscapes_identical(browser=None, base=None):
 
 
 # Language Animals: web/data/lang/<code>.json is copied to WeatherFrog/Animals/lang-<code>.json (a flat name in the app folder).
-LANG_CODES = ["es", "pt", "fr", "it", "ru", "he", "bzj"]
+LANG_CODES = ["en", "es", "fr", "pt", "ru", "it", "he", "bzj"]  # in order of number of speakers
 
 
 def _check_lang_identical(code):
@@ -47,7 +47,7 @@ def _check_lang_identical(code):
 
 @test
 def data_copies_language_files_identical(browser=None, base=None):
-    """All seven languages and the index: every one is reported, not just the first that is missing or different."""
+    """All eight languages and the index: every one is reported, not just the first that is missing or different."""
     problems = []
     for code in ["index"] + LANG_CODES:
         try:

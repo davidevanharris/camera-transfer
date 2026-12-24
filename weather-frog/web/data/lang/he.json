@@ -1,5 +1,6 @@
 {
  "version": 1,
+ "reviewed": false,
  "language": {
   "code": "he",
   "en": "Hebrew",
@@ -97,7 +98,7 @@
    "tr": "ima koala im ha-gur shela",
    "en": "the koala mother with her joey",
    "kind": "קוֹאָלָה",
-   "say": "I-ma ko-A-la im ha-GUR she-LA",
+   "say": "EE-ma ko-A-la im ha-GUR she-LA",
    "g": "f"
   },
   "panda-giant": {
@@ -117,7 +118,7 @@
    "g": "f"
   },
   "panda-red": {
-   "t": "הַפַּנְדָּה הָאֲדֻמָּה מֵהַהִימָלָיָה",
+   "t": "הַפַּנְדָּה הָאֲדֻמָּה מֵהַהִימָלָאיָה",
    "tr": "ha-panda ha-aduma me-ha-himalaya",
    "en": "the Himalayan red panda",
    "kind": "פַּנְדָּה",
@@ -141,7 +142,7 @@
    "g": "f"
   },
   "capy-guineapig": {
-   "t": "חֲזִיר הַיָּם מִסַּנְטָה קָתָרִינָה",
+   "t": "חֲזִיר הַיָּם מִסַּנְטָה קָטָרִינָה",
    "tr": "khazir ha-yam mi-santa katarina",
    "en": "Santa Catarina's guinea pig",
    "kind": "חֲזִיר יָם",
@@ -201,7 +202,7 @@
    "tr": "ha-khanak me-ha-i raund",
    "en": "the Round Island boa",
    "kind": "חַנָּק",
-   "say": "ha-kha-NAK me-ha-I RAUND",
+   "say": "ha-kha-NAK me-ha-EE RAUND",
    "g": "m"
   },
   "snake-sfgarter": {
@@ -262,10 +263,10 @@
   },
   "alala": {
    "t": "הָעוֹרֵב מֵהָוַאי",
-   "tr": "ha-orev me-hawai",
+   "tr": "ha-orev me-havai",
    "en": "the Hawaiian crow",
    "kind": "עוֹרֵב",
-   "say": "ha-o-REV me-ha-WAI",
+   "say": "ha-o-REV me-ha-VAI",
    "g": "m"
   }
  },
@@ -488,7 +489,7 @@
    "tr": "meil",
    "en": "a coat",
    "say": "me-IL",
-   "icon": null
+   "icon": "pic:coat"
   },
   {
    "id": "raincoat",
@@ -497,7 +498,7 @@
    "tr": "meil geshem",
    "en": "a raincoat",
    "say": "me-IL GE-shem",
-   "icon": null
+   "icon": "pic:raincoat"
   },
   {
    "id": "boots",
@@ -506,7 +507,7 @@
    "tr": "magafayim",
    "en": "boots",
    "say": "ma-ga-FA-yim",
-   "icon": null
+   "icon": "pic:boots"
   },
   {
    "id": "gloves",
@@ -515,7 +516,7 @@
    "tr": "kfafot",
    "en": "gloves",
    "say": "kfa-FOT",
-   "icon": null
+   "icon": "pic:gloves"
   },
   {
    "id": "shoes",
@@ -524,7 +525,7 @@
    "tr": "naalayim",
    "en": "shoes",
    "say": "na-a-LA-yim",
-   "icon": null
+   "icon": "pic:shoes"
   },
   {
    "id": "walks",
@@ -583,7 +584,7 @@
    "say": "AF",
    "tf": "עָפָה",
    "trf": "afa",
-   "sayf": "A-fa",
+   "sayf": "a-FA",
    "icon": "animal:alala:1"
   },
   {
@@ -631,7 +632,7 @@
    "say": "RATS",
    "tf": "רָצָה",
    "trf": "ratsa",
-   "sayf": "RA-tsa",
+   "sayf": "ra-TSA",
    "icon": "animal:capy-mara:1"
   },
   {
@@ -887,7 +888,7 @@
    "tr": "ha-rosh",
    "en": "the head",
    "say": "ha-ROSH",
-   "icon": "animal:panda-giant"
+   "icon": "pic:head"
   },
   {
    "id": "eyes",
@@ -896,7 +897,7 @@
    "tr": "ha-eynayim",
    "en": "the eyes",
    "say": "ha-ey-NA-yim",
-   "icon": "animal:lemurleaf"
+   "icon": "pic:eyes"
   },
   {
    "id": "ears",
@@ -905,7 +906,7 @@
    "tr": "ha-oznayim",
    "en": "the ears",
    "say": "ha-oz-NA-yim",
-   "icon": "animal:koala-vic"
+   "icon": "pic:ears"
   },
   {
    "id": "nose",
@@ -914,7 +915,7 @@
    "tr": "ha-af",
    "en": "the nose",
    "say": "ha-AF",
-   "icon": "animal:koala-nsw"
+   "icon": "pic:nose"
   },
   {
    "id": "mouth",
@@ -923,7 +924,7 @@
    "tr": "ha-pe",
    "en": "the mouth",
    "say": "ha-PE",
-   "icon": "animal:golden"
+   "icon": "pic:mouth"
   },
   {
    "id": "legs",
@@ -932,7 +933,7 @@
    "tr": "ha-raglayim",
    "en": "the legs",
    "say": "ha-rag-LA-yim",
-   "icon": "animal:capy-mara"
+   "icon": "pic:legs"
   },
   {
    "id": "tail",
@@ -941,7 +942,7 @@
    "tr": "ha-zanav",
    "en": "the tail",
    "say": "ha-za-NAV",
-   "icon": "animal:panda-red"
+   "icon": "pic:tail"
   },
   {
    "id": "wings",
@@ -950,7 +951,7 @@
    "tr": "ha-knafayim",
    "en": "the wings",
    "say": "ha-kna-FA-yim",
-   "icon": "animal:bat-flyingfox:1"
+   "icon": "pic:wings"
   },
   {
    "id": "beak",
@@ -959,7 +960,7 @@
    "tr": "ha-makor",
    "en": "the beak",
    "say": "ha-ma-KOR",
-   "icon": "animal:sihek"
+   "icon": "pic:beak"
   },
   {
    "id": "fur",
@@ -968,7 +969,7 @@
    "tr": "ha-parva",
    "en": "the fur",
    "say": "ha-par-VA",
-   "icon": "animal:panda-chinese-red"
+   "icon": "pic:fur"
   },
   {
    "id": "tree",
@@ -986,7 +987,7 @@
    "tr": "he-ale",
    "en": "the leaf",
    "say": "he-a-LE",
-   "icon": null
+   "icon": "pic:leaf"
   },
   {
    "id": "flower",
@@ -995,7 +996,7 @@
    "tr": "ha-perakh",
    "en": "the flower",
    "say": "ha-PE-rakh",
-   "icon": null
+   "icon": "pic:flower"
   },
   {
    "id": "forest",
@@ -1039,7 +1040,7 @@
    "t": "הָאִי",
    "tr": "ha-i",
    "en": "the island",
-   "say": "ha-I",
+   "say": "ha-EE",
    "icon": "land:escudo"
   },
   {
@@ -1058,7 +1059,7 @@
    "tr": "ha-shamayim",
    "en": "the sky",
    "say": "ha-sha-MA-yim",
-   "icon": null
+   "icon": "pic:sky"
   },
   {
    "id": "hi",
@@ -1067,7 +1068,7 @@
    "tr": "shalom",
    "en": "hello",
    "say": "sha-LOM",
-   "icon": null
+   "icon": "pic:hi"
   },
   {
    "id": "bye",
@@ -1076,7 +1077,7 @@
    "tr": "lehitraot",
    "en": "goodbye",
    "say": "le-hit-ra-OT",
-   "icon": null
+   "icon": "pic:bye"
   },
   {
    "id": "please",
@@ -1085,7 +1086,7 @@
    "tr": "bevakasha",
    "en": "please",
    "say": "be-va-ka-SHA",
-   "icon": null
+   "icon": "pic:please"
   },
   {
    "id": "thanks",
@@ -1094,7 +1095,7 @@
    "tr": "toda",
    "en": "thank you",
    "say": "to-DA",
-   "icon": null
+   "icon": "pic:thanks"
   },
   {
    "id": "welcome",
@@ -1103,7 +1104,7 @@
    "tr": "al lo davar",
    "en": "you're welcome",
    "say": "AL LO da-VAR",
-   "icon": null
+   "icon": "pic:welcome"
   },
   {
    "id": "yes",
@@ -1112,7 +1113,7 @@
    "tr": "ken",
    "en": "yes",
    "say": "KEN",
-   "icon": null
+   "icon": "pic:yes"
   },
   {
    "id": "no",
@@ -1121,7 +1122,7 @@
    "tr": "lo",
    "en": "no",
    "say": "LO",
-   "icon": null
+   "icon": "pic:no"
   },
   {
    "id": "goodmorning",
@@ -1130,7 +1131,7 @@
    "tr": "boker tov",
    "en": "good morning",
    "say": "BO-ker TOV",
-   "icon": "wx:sun"
+   "icon": "pic:goodmorning"
   },
   {
    "id": "goodnight",
@@ -1139,7 +1140,7 @@
    "tr": "layla tov",
    "en": "good night",
    "say": "LAI-la TOV",
-   "icon": "wx:moon"
+   "icon": "pic:goodnight"
   },
   {
    "id": "seeyou",
@@ -1148,7 +1149,7 @@
    "tr": "nitrae akhar kakh",
    "en": "see you later",
    "say": "nit-ra-E a-KHAR KAKH",
-   "icon": null
+   "icon": "pic:seeyou"
   }
  ],
  "moods": {

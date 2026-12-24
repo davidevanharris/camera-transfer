@@ -1,0 +1,53 @@
+{
+ "code": "bzj",
+ "fixes": [
+  {
+   "section": "animals",
+   "id": "glass-manduriacu",
+   "field": "say",
+   "from": "dee GLAHS spring CHIK-in fah(n) man-doo-ree-ah-KOO",
+   "to": "dee GLAHS spring CHIK-in fah(n) man-doo-RYAH-koo",
+   "why": "Manduriacu is a Spanish-spelled place name ending in a vowel with no accent mark, so the stress falls on the next-to-last syllable, not the last.",
+   "agreed": "one",
+   "confidence": "fairly sure"
+  },
+  {
+   "section": "words",
+   "id": "winterhat",
+   "field": "say",
+   "from": "wah(n) WUL KYAP",
+   "to": "wah(n) WUL KYAP (wul like 'wool')",
+   "why": "The dictionary's spelling guide gives Kriol 'u' the vowel of 'put/foot' (u = fut). A bare 'WUL' is read to rhyme with 'dull'. Same hint style as 'fut like foot' already used for legs.",
+   "agreed": "one",
+   "confidence": "sure"
+  }
+ ],
+ "doubts": [
+  { "section": "animals", "id": "(all frogs)", "note": "Reviewer B wanted 'frag' in place of 'spring chikin'. Rejected: the Kriol-Inglish Dikshineri has 'frog n. spring chikin' and 'spring chikin n. 1) frog (both sg. & pl.)', and has no entry 'frag'. Keep 'spring chikin'. A teacher may want to tell children it has nothing to do with chickens." },
+  { "section": "words", "id": "yellow", "note": "Keep 'yala'. Dictionary headword is 'yala (var: yalo, yela, yelo)'; 'yelo' (New Testament) is only a listed variant." },
+  { "section": "words", "id": "purple", "note": "Keep 'maav'. Dictionary: 'purple adj. maav' and 'maav adj. mauve, purple'. 'perpl' is in the New Testament but not in the dictionary." },
+  { "section": "words", "id": "thanks", "note": "Keep 'tenk yu'. Dictionary: 'tenk yu phr. thank you'. The New Testament spells the verb 'tank'; both exist." },
+  { "section": "words", "id": "gloves", "note": "Keep 'globz'. Dictionary headword 'globz (var: glovz) n. glove (both sg. & pl.)'." },
+  { "section": "words", "id": "orange", "note": "Keep 'hareenj'. Dictionary headword 'hareenj (var: areenj) n. orange' (the fruit; 'areenj' is listed among colours). 'sure' could be true." },
+  { "section": "words", "id": "slithers", "note": "Keep 'klaar'. Dictionary headword 'klaar (var: kraal) v. crawl'. 'sure' should be true (flag is not a patchable field)." },
+  { "section": "groups", "id": "nature", "note": "'naycha n. nature' is a dictionary headword; 'sure' should be true." },
+  { "section": "moods", "id": "clearNight", "note": "Keep 'Di nait klayr.' Dictionary gives adjective 'klayr/klyaa', both valid. Sentence is still constructed; 'sure' stays false." },
+  { "section": "moods", "id": "sunny", "note": "Keep 'Ih soni.' Dictionary: 'sunny adj. soni'. Reviewer B could not see the dictionary." },
+  { "section": "words", "id": "fog", "note": "'di fag' is marked sure:true but the dictionary has no entry for fog or foggy; the form is a guess by sound rule, and it looks like an English slur on screen. No attested replacement found. 'sure' should be false; consider dropping the word and the 'foggy' mood for Kriol. Needs a Kriol speaker." },
+  { "section": "moods", "id": "foggy", "note": "'Fag deh.' rests on the unattested word above. No attested replacement." },
+  { "section": "moods", "id": "stormy", "note": "'Staam deh.' is marked sure:true but that bare sentence is not attested. The dictionary has 'staami adj. stormy', so 'Ih staami.' (say 'ee STAH-mee', English 'It is stormy.') matches the attested 'Ih soni' pattern. Not issued as a fix because only one reviewer raised it and the English line would have to change with it." },
+  { "section": "words", "id": "coat", "note": "Dictionary glosses 'koat' as 'suit coat' and gives 'jekit' for the garment worn against cold ('Put aan yu jekit mek yu noh kech jraaf'). 'wahn jekit' (say 'wah(n) JEK-it') may fit the picture better. One reviewer only; left as is. 'rayn koat' is fine." },
+  { "section": "words", "id": "rainbow", "note": "'di raynboa' has no dictionary entry (built by spelling rule; Reviewer B reports it in the New Testament). Leave text; 'sure' is doubtful." },
+  { "section": "words", "id": "snow", "note": "'snoa' is in the dictionary only inside 'snoa koanz' (snow cone). Text is fine." },
+  { "section": "words", "id": "hops", "note": "Sound guides for short 'o' are uneven: 'son' and 'ron' carry '(like sun/run)' but JOMP, BRONG, MONG-tin, NOM-ba, om-BREL-a and WEL-kom carry no hint. The dictionary says Kriol short o is 'not exactly the same as in English', so no exact hint is issued here; a speaker should set one rule for all of them." },
+  { "section": "words", "id": "sunhat", "note": "'wahn hat' is just 'a hat', and 'hat' also means 'hot' ('Ih hat.'). Both are correct Kriol. Do not use 'son hat': the dictionary's 'son-hat' means hot sun." },
+  { "section": "words", "id": "three", "note": "'chree' is both 'three' and 'tree' in Kriol (correct). A quiz that offers both will show 'Da chree.' against 'Da di chree.'" },
+  { "section": "words", "id": "welcome", "note": "'yu welkom' is attested only as welcome to a place ('yu welkom da mi hows'), not as the reply to thanks. Keep sure:false." },
+  { "section": "words", "id": "goodnight", "note": "'gud nait' is also an evening greeting in Kriol, not only a bedtime goodbye." },
+  { "section": "animals", "id": "alala", "note": "Keep 'di blak berd fahn Hawaii'. Reviewer B's 'blakbod' is in the dictionary as 'blackbird; keel-tailed grackle', a different bird; Kriol has no plain word for crow." },
+  { "section": "animals", "id": "sloth-maned", "note": "Neither maned sloth says 'maned'; they differ only by north/south, and the pygmy sloth lives further north than both. 'di naadan sloth' or 'di sloth wid lang hyaa fahn di naat' were offered; matter of taste, left as is." },
+  { "section": "phrases", "id": "wears", "note": "Grammatical with all ten clothes words, but 'di wayr wahn leef ombrela' (wearing an umbrella) is odd, as it would be in English." },
+  { "section": "phrases", "id": "does", "note": "'di' + verb is the progressive ('is climbing'); the English line shows the simple form ('climbs'). Kriol is correct; the English gloss is loose." },
+  { "section": "phrases", "id": "(all)", "note": "Every animal name starts with lower-case 'di', so sentences built from phrases start lower-case unless the app capitalises the first letter." }
+ ]
+}

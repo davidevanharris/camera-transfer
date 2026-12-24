@@ -1,5 +1,6 @@
 {
  "version": 1,
+ "reviewed": false,
  "language": {
   "code": "pt",
   "en": "Portuguese",
@@ -43,16 +44,16 @@
    "say": "a pre-GHI-sa a-NAN"
   },
   "sloth-maned": {
-   "t": "a preguiça-de-coleira do norte",
+   "t": "a preguiça-de-coleira-do-nordeste",
    "en": "the northern maned sloth",
    "kind": "preguiça",
-   "say": "a pre-GHI-sa ji co-LEI-ra du NOR-chi"
+   "say": "a pre-GHI-sa ji co-LEI-ra du nor-DES-chi"
   },
   "sloth-southern-maned": {
-   "t": "a preguiça-de-coleira do sul",
+   "t": "a preguiça-de-coleira-do-sudeste",
    "en": "the southern maned sloth",
    "kind": "preguiça",
-   "say": "a pre-GHI-sa ji co-LEI-ra du SUL"
+   "say": "a pre-GHI-sa ji co-LEI-ra du su-DES-chi"
   },
   "koala-nsw": {
    "t": "o coala de Nova Gales do Sul",
@@ -136,7 +137,7 @@
    "t": "a raposa-voadora de óculos",
    "en": "the spectacled flying fox",
    "kind": "raposa-voadora",
-   "say": "a ha-PO-za vo-a-DO-ra ji Ó-cu-lus"
+   "say": "a ha-PO-za vo-a-DO-ra ji O-cu-lus"
   },
   "snake-kingcobra": {
    "t": "a cobra-real",
@@ -398,7 +399,7 @@
    "t": "um casaco",
    "en": "a coat",
    "say": "un ca-ZA-cu",
-   "icon": null
+   "icon": "pic:coat"
   },
   {
    "id": "raincoat",
@@ -406,7 +407,7 @@
    "t": "uma capa de chuva",
    "en": "a raincoat",
    "say": "U-ma CA-pa ji SHU-va",
-   "icon": null
+   "icon": "pic:raincoat"
   },
   {
    "id": "boots",
@@ -414,7 +415,7 @@
    "t": "umas botas",
    "en": "boots",
    "say": "U-mas BO-tas",
-   "icon": null
+   "icon": "pic:boots"
   },
   {
    "id": "gloves",
@@ -422,15 +423,15 @@
    "t": "umas luvas",
    "en": "gloves",
    "say": "U-mas LU-vas",
-   "icon": null
+   "icon": "pic:gloves"
   },
   {
    "id": "shoes",
    "group": "clothes",
    "t": "uns sapatos",
    "en": "shoes",
-   "say": "UNS sa-PA-tus",
-   "icon": null
+   "say": "uns sa-PA-tus",
+   "icon": "pic:shoes"
   },
   {
    "id": "walks",
@@ -491,9 +492,9 @@
   {
    "id": "climbs",
    "group": "actions",
-   "t": "escala",
+   "t": "sobe",
    "en": "climbs",
-   "say": "es-CA-la",
+   "say": "SO-bi",
    "icon": "animal:koala-qld:1"
   },
   {
@@ -694,7 +695,7 @@
    "t": "a cabeça",
    "en": "the head",
    "say": "a ca-BE-sa",
-   "icon": "animal:panda-giant"
+   "icon": "pic:head"
   },
   {
    "id": "eyes",
@@ -702,7 +703,7 @@
    "t": "os olhos",
    "en": "the eyes",
    "say": "us O-lyus",
-   "icon": "animal:lemurleaf"
+   "icon": "pic:eyes"
   },
   {
    "id": "ears",
@@ -710,7 +711,7 @@
    "t": "as orelhas",
    "en": "the ears",
    "say": "as o-RE-lyas",
-   "icon": "animal:koala-vic"
+   "icon": "pic:ears"
   },
   {
    "id": "nose",
@@ -718,7 +719,7 @@
    "t": "o nariz",
    "en": "the nose",
    "say": "u na-RIS",
-   "icon": "animal:koala-nsw"
+   "icon": "pic:nose"
   },
   {
    "id": "mouth",
@@ -726,7 +727,7 @@
    "t": "a boca",
    "en": "the mouth",
    "say": "a BO-ca",
-   "icon": "animal:golden"
+   "icon": "pic:mouth"
   },
   {
    "id": "legs",
@@ -734,7 +735,7 @@
    "t": "as patas",
    "en": "the legs",
    "say": "as PA-tas",
-   "icon": "animal:capy-mara"
+   "icon": "pic:legs"
   },
   {
    "id": "tail",
@@ -742,7 +743,7 @@
    "t": "o rabo",
    "en": "the tail",
    "say": "u HA-bu",
-   "icon": "animal:panda-red"
+   "icon": "pic:tail"
   },
   {
    "id": "wings",
@@ -750,7 +751,7 @@
    "t": "as asas",
    "en": "the wings",
    "say": "as A-zas",
-   "icon": "animal:bat-flyingfox:1"
+   "icon": "pic:wings"
   },
   {
    "id": "beak",
@@ -758,7 +759,7 @@
    "t": "o bico",
    "en": "the beak",
    "say": "u BI-cu",
-   "icon": "animal:sihek"
+   "icon": "pic:beak"
   },
   {
    "id": "fur",
@@ -766,7 +767,7 @@
    "t": "o pelo",
    "en": "the fur",
    "say": "u PE-lu",
-   "icon": "animal:panda-chinese-red"
+   "icon": "pic:fur"
   },
   {
    "id": "tree",
@@ -782,7 +783,7 @@
    "t": "a folha",
    "en": "the leaf",
    "say": "a FO-lya",
-   "icon": null
+   "icon": "pic:leaf"
   },
   {
    "id": "flower",
@@ -790,7 +791,7 @@
    "t": "a flor",
    "en": "the flower",
    "say": "a FLOR",
-   "icon": null
+   "icon": "pic:flower"
   },
   {
    "id": "forest",
@@ -846,7 +847,7 @@
    "t": "o céu",
    "en": "the sky",
    "say": "u SEU",
-   "icon": null
+   "icon": "pic:sky"
   },
   {
    "id": "hi",
@@ -854,7 +855,7 @@
    "t": "olá",
    "en": "hello",
    "say": "o-LA",
-   "icon": null
+   "icon": "pic:hi"
   },
   {
    "id": "bye",
@@ -862,7 +863,7 @@
    "t": "tchau",
    "en": "goodbye",
    "say": "CHAU",
-   "icon": null
+   "icon": "pic:bye"
   },
   {
    "id": "please",
@@ -870,7 +871,7 @@
    "t": "por favor",
    "en": "please",
    "say": "por fa-VOR",
-   "icon": null
+   "icon": "pic:please"
   },
   {
    "id": "thanks",
@@ -878,7 +879,7 @@
    "t": "obrigado",
    "en": "thank you",
    "say": "o-bri-GA-du",
-   "icon": null
+   "icon": "pic:thanks"
   },
   {
    "id": "welcome",
@@ -886,7 +887,7 @@
    "t": "de nada",
    "en": "you're welcome",
    "say": "ji NA-da",
-   "icon": null
+   "icon": "pic:welcome"
   },
   {
    "id": "yes",
@@ -894,7 +895,7 @@
    "t": "sim",
    "en": "yes",
    "say": "SIN",
-   "icon": null
+   "icon": "pic:yes"
   },
   {
    "id": "no",
@@ -902,7 +903,7 @@
    "t": "não",
    "en": "no",
    "say": "NOWN",
-   "icon": null
+   "icon": "pic:no"
   },
   {
    "id": "goodmorning",
@@ -910,7 +911,7 @@
    "t": "bom dia",
    "en": "good morning",
    "say": "bon JI-a",
-   "icon": "wx:sun"
+   "icon": "pic:goodmorning"
   },
   {
    "id": "goodnight",
@@ -918,7 +919,7 @@
    "t": "boa noite",
    "en": "good night",
    "say": "BO-a NOI-chi",
-   "icon": "wx:moon"
+   "icon": "pic:goodnight"
   },
   {
    "id": "seeyou",
@@ -926,7 +927,7 @@
    "t": "até logo",
    "en": "see you later",
    "say": "a-TE LO-gu",
-   "icon": null
+   "icon": "pic:seeyou"
   }
  ],
  "moods": {
@@ -999,7 +1000,7 @@
   },
   {
    "id": "almost",
-   "t": "Quase! É {word}.",
+   "t": "Quase! A resposta é: {word}.",
    "en": "Almost! It is {word}."
   },
   {

@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "code": "en",
+  "praise": [
+    { "t": "Great!", "en": "Great!", "say": "GRAYT" },
+    { "t": "Well done!", "en": "Well done!", "say": "WEL DUN" },
+    { "t": "You listened carefully!", "en": "You listened carefully!", "say": "yoo LIS-und KAIR-ful-ee" },
+    { "t": "Good job!", "en": "Good try!", "say": "good JOB" }
+  ],
+  "prompts": {
+    "listen": { "t": "Listen.", "en": "Listen.", "say": "LIS-un" },
+    "yourTurn": { "t": "Your turn!", "en": "Your turn!", "say": "yor TURN" },
+    "again": { "t": "Again.", "en": "Again.", "say": "uh-GEN" },
+    "slowly": { "t": "Slowly.", "en": "Slowly.", "say": "SLOH-lee" },
+    "whatIsIt": { "t": "What is it?", "en": "What is it?", "say": "wut IZ it" },
+    "whereIs": { "t": "Can you find {word}?", "en": "Where is {word}?" },
+    "isIt": { "t": "Is it {word}?", "en": "Is it {word}?" },
+    "yes": { "t": "Yes.", "en": "Yes.", "say": "YES" },
+    "no": { "t": "No.", "en": "No.", "say": "NOH" },
+    "and": { "t": "and", "en": "and", "say": "AND" },
+    "today": { "t": "today", "en": "today", "say": "tuh-DAY" },
+    "howAreYou": { "t": "How are you?", "en": "How are you?", "say": "how AR yoo" },
+    "imFine": { "t": "I'm fine, thank you.", "en": "I'm fine, thank you.", "say": "eyem FYN, THANK yoo" },
+    "whatsYourName": { "t": "What is your name?", "en": "What is your name?", "say": "wut iz yor NAYM" },
+    "myNameIs": { "t": "My name is {name}.", "en": "My name is {name}." }
+  },
+  "commands": [
+    { "id": "jump", "t": "Jump!", "en": "Jump!", "say": "JUMP", "word": "w:hops" },
+    { "id": "walk", "t": "Walk!", "en": "Walk!", "say": "WAWK", "word": "w:walks" },
+    { "id": "sleep", "t": "Sleep!", "en": "Sleep!", "say": "SLEEP", "word": "w:sleeps" },
+    { "id": "wave", "t": "Wave!", "en": "Wave!", "say": "WAYV", "word": null },
+    { "id": "clap", "t": "Clap your hands!", "en": "Clap your hands!", "say": "KLAP yor HANDZ", "word": null },
+    { "id": "touchHead", "t": "Touch your head!", "en": "Touch your head!", "say": "TUCH yor HED", "word": "w:head" },
+    { "id": "touchNose", "t": "Touch your nose!", "en": "Touch your nose!", "say": "TUCH yor NOHZ", "word": "w:nose" },
+    { "id": "spin", "t": "Spin around!", "en": "Spin around!", "say": "SPIN uh-ROWND", "word": null }
+  ],
+  "sounds": [
+    { "id": "sh", "letters": "sh", "like": "sh as in shoes: one quiet sound from two letters", "words": ["w:shoes"] },
+    { "id": "th", "letters": "th", "like": "th as in three: the tongue peeps out between the teeth", "words": ["w:three", "w:thanks"] },
+    { "id": "ee", "letters": "ee", "like": "ee as in tree: two letters, one long sound", "words": ["w:tree", "w:green", "w:three", "w:sleeps", "w:seeyou"] },
+    { "id": "oo", "letters": "oo", "like": "oo as in moon: a long sound. In good, oo is a shorter sound", "words": ["w:moon", "w:boots"] },
+    { "id": "ai", "letters": "ai", "like": "ai as in rain: it says the name of the letter a, and it comes in the middle of a word", "words": ["w:rain", "w:tail", "w:rainbow", "w:raincoat"] },
+    { "id": "ay", "letters": "ay", "like": "ay as in gray: the same sound as ai, at the end of a word", "words": ["w:grey"] },
+    { "id": "silente", "letters": "e", "like": "silent e as in nine: the e at the end makes no sound, and the vowel before it says its name", "words": ["w:nine", "w:five", "w:white"] },
+    { "id": "ck", "letters": "ck", "like": "ck as in rock: two letters, one k sound, after a short vowel", "words": ["w:rock", "w:black"] },
+    { "id": "ow", "letters": "ow", "like": "ow as in brown. Careful: in snow, yellow and rainbow, ow says the name of the letter o", "words": ["w:brown", "w:flower"] },
+    { "id": "ou", "letters": "ou", "like": "ou as in cloud: the same sound as ow in brown (but not in four or you)", "words": ["w:cloud", "w:mouth", "w:mountain"] }
+  ],
+  "chant": [
+    { "t": "One, two, three, jump again!", "en": "One, two, three, jump again!", "say": "WUN, TOO, THREE, JUMP uh-GEN" },
+    { "t": "Four, five, six, the frog hops.", "en": "Four, five, six, the frog hops.", "say": "FOR, FYV, SIKS, thuh FROG HOPS" },
+    { "t": "Seven, eight, nine, the sun is here.", "en": "Seven, eight, nine, the sun is here.", "say": "SEV-un, AYT, NYN, thuh SUN iz HEER" },
+    { "t": "Ten! Goodbye, see you soon!", "en": "Ten! Goodbye, see you soon!", "say": "TEN! good-BY, SEE yoo SOON" }
+  ],
+  "noAction": [],
+  "stories": []
+}

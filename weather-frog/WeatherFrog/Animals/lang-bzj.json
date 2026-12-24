@@ -1,5 +1,6 @@
 {
  "version": 1,
+ "reviewed": false,
  "language": {
   "code": "bzj",
   "en": "Belize Kriol",
@@ -13,7 +14,7 @@
    "t": "di glaas spring chikin fahn Manduriacu",
    "en": "the Manduriacu glass frog",
    "kind": "spring chikin",
-   "say": "dee GLAHS spring CHIK-in fah(n) man-doo-ree-ah-KOO",
+   "say": "dee GLAHS spring CHIK-in fah(n) man-doo-RYAH-koo",
    "sure": false
   },
   "glass-balionotus": {
@@ -433,7 +434,7 @@
    "group": "clothes",
    "t": "wahn wul kyap",
    "en": "a woolly hat",
-   "say": "wah(n) WUL KYAP",
+   "say": "wah(n) WUL KYAP (wul like 'wool')",
    "icon": "animal:panda-giant:8",
    "sure": false
   },
@@ -452,7 +453,7 @@
    "t": "wahn koat",
    "en": "a coat",
    "say": "wah(n) KOHT",
-   "icon": null,
+   "icon": "pic:coat",
    "sure": true
   },
   {
@@ -461,7 +462,7 @@
    "t": "wahn rayn koat",
    "en": "a raincoat",
    "say": "wah(n) RAYN KOHT",
-   "icon": null,
+   "icon": "pic:raincoat",
    "sure": true
   },
   {
@@ -470,7 +471,7 @@
    "t": "boots",
    "en": "boots",
    "say": "BOOTS",
-   "icon": null,
+   "icon": "pic:boots",
    "sure": true
   },
   {
@@ -479,7 +480,7 @@
    "t": "globz",
    "en": "gloves",
    "say": "GLOBZ",
-   "icon": null,
+   "icon": "pic:gloves",
    "sure": true
   },
   {
@@ -488,7 +489,7 @@
    "t": "shooz",
    "en": "shoes",
    "say": "SHOOZ",
-   "icon": null,
+   "icon": "pic:shoes",
    "sure": true
   },
   {
@@ -785,7 +786,7 @@
    "t": "di hed",
    "en": "the head",
    "say": "dee HED",
-   "icon": "animal:panda-giant",
+   "icon": "pic:head",
    "sure": true
   },
   {
@@ -794,7 +795,7 @@
    "t": "di aiy dehn",
    "en": "the eyes",
    "say": "dee EYE deh(n)",
-   "icon": "animal:lemurleaf",
+   "icon": "pic:eyes",
    "sure": true
   },
   {
@@ -803,7 +804,7 @@
    "t": "di ayz",
    "en": "the ears",
    "say": "dee AYZ (rhymes with 'days')",
-   "icon": "animal:koala-vic",
+   "icon": "pic:ears",
    "sure": true
   },
   {
@@ -812,7 +813,7 @@
    "t": "di noaz",
    "en": "the nose",
    "say": "dee NOHZ",
-   "icon": "animal:koala-nsw",
+   "icon": "pic:nose",
    "sure": true
   },
   {
@@ -821,7 +822,7 @@
    "t": "di mowt",
    "en": "the mouth",
    "say": "dee MOWT (rhymes with 'out')",
-   "icon": "animal:golden",
+   "icon": "pic:mouth",
    "sure": true
   },
   {
@@ -830,7 +831,7 @@
    "t": "di fut dehn",
    "en": "the legs",
    "say": "dee FUT deh(n) (fut like 'foot')",
-   "icon": "animal:capy-mara",
+   "icon": "pic:legs",
    "sure": true
   },
   {
@@ -839,7 +840,7 @@
    "t": "di tayl",
    "en": "the tail",
    "say": "dee TAYL",
-   "icon": "animal:panda-red",
+   "icon": "pic:tail",
    "sure": true
   },
   {
@@ -848,7 +849,7 @@
    "t": "di wing dehn",
    "en": "the wings",
    "say": "dee WING deh(n)",
-   "icon": "animal:bat-flyingfox:1",
+   "icon": "pic:wings",
    "sure": true
   },
   {
@@ -857,7 +858,7 @@
    "t": "di beek",
    "en": "the beak",
    "say": "dee BEEK",
-   "icon": "animal:sihek",
+   "icon": "pic:beak",
    "sure": true
   },
   {
@@ -866,7 +867,7 @@
    "t": "di fer",
    "en": "the fur",
    "say": "dee FUR",
-   "icon": "animal:panda-chinese-red",
+   "icon": "pic:fur",
    "sure": true
   },
   {
@@ -884,7 +885,7 @@
    "t": "di leef",
    "en": "the leaf",
    "say": "dee LEEF",
-   "icon": null,
+   "icon": "pic:leaf",
    "sure": true
   },
   {
@@ -893,7 +894,7 @@
    "t": "di flowaz",
    "en": "the flower",
    "say": "dee FLOW-az (FLOW rhymes with 'cow')",
-   "icon": null,
+   "icon": "pic:flower",
    "sure": true
   },
   {
@@ -956,7 +957,7 @@
    "t": "di skai",
    "en": "the sky",
    "say": "dee SKY",
-   "icon": null,
+   "icon": "pic:sky",
    "sure": true
   },
   {
@@ -965,7 +966,7 @@
    "t": "heloa",
    "en": "hello",
    "say": "heh-LOH",
-   "icon": null,
+   "icon": "pic:hi",
    "sure": true
   },
   {
@@ -974,7 +975,7 @@
    "t": "gudbai",
    "en": "goodbye",
    "say": "gud-BYE",
-   "icon": null,
+   "icon": "pic:bye",
    "sure": true
   },
   {
@@ -983,7 +984,7 @@
    "t": "pleez",
    "en": "please",
    "say": "PLEEZ",
-   "icon": null,
+   "icon": "pic:please",
    "sure": true
   },
   {
@@ -992,7 +993,7 @@
    "t": "tenk yu",
    "en": "thank you",
    "say": "TENK yoo",
-   "icon": null,
+   "icon": "pic:thanks",
    "sure": true
   },
   {
@@ -1001,7 +1002,7 @@
    "t": "yu welkom",
    "en": "you're welcome",
    "say": "yoo WEL-kom",
-   "icon": null,
+   "icon": "pic:welcome",
    "sure": false
   },
   {
@@ -1010,7 +1011,7 @@
    "t": "yes",
    "en": "yes",
    "say": "YES",
-   "icon": null,
+   "icon": "pic:yes",
    "sure": true
   },
   {
@@ -1019,7 +1020,7 @@
    "t": "no",
    "en": "no",
    "say": "NOH",
-   "icon": null,
+   "icon": "pic:no",
    "sure": true
   },
   {
@@ -1028,7 +1029,7 @@
    "t": "gud maanin",
    "en": "good morning",
    "say": "gud MAH-nin",
-   "icon": "wx:sun",
+   "icon": "pic:goodmorning",
    "sure": true
   },
   {
@@ -1037,7 +1038,7 @@
    "t": "gud nait",
    "en": "good night",
    "say": "gud NITE",
-   "icon": "wx:moon",
+   "icon": "pic:goodnight",
    "sure": true
   },
   {
@@ -1046,7 +1047,7 @@
    "t": "si yu layta",
    "en": "see you later",
    "say": "see yoo LAY-ta",
-   "icon": null,
+   "icon": "pic:seeyou",
    "sure": true
   }
  ],

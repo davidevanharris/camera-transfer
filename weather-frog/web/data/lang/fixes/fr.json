@@ -1,0 +1,137 @@
+{
+ "code": "fr",
+ "fixes": [
+  {
+   "section": "words",
+   "id": "welcome",
+   "field": "say",
+   "from": "duh RYAN",
+   "to": "duh ree-AN",
+   "why": "An English-speaking grown-up reads \"RYAN\" as the name Ryan (RYE-an), which is nothing like \"rien\". \"ree-AN\" gives the right sound.",
+   "agreed": "both",
+   "confidence": "sure"
+  },
+  {
+   "section": "words",
+   "id": "raincoat",
+   "field": "say",
+   "from": "uhn an-pair-may-AH-bluh",
+   "to": "uhn nan-pair-may-AH-bluh",
+   "why": "The liaison is obligatory: the n of \"un\" is sounded onto the vowel (un‿imperméable). The file already marks liaison elsewhere (lay ZYUH, lay zo-RAY, lay zak-SYOHN). \"uhn\" is kept so that \"un\" is written the same way as in every other line.",
+   "agreed": "both",
+   "confidence": "sure"
+  },
+  {
+   "section": "words",
+   "id": "hangs",
+   "field": "say",
+   "from": "suh sews-PAHN",
+   "to": "suh sewss-PAHN",
+   "why": "\"sews\" is an English word and is read \"soze\", with a z sound. The s in \"suspend\" is a hard s; \"sewss\" follows the file's own SEESS and DEESS.",
+   "agreed": "one",
+   "confidence": "sure"
+  },
+  {
+   "section": "words",
+   "id": "leaf",
+   "field": "say",
+   "from": "la FUH-y",
+   "to": "la FUH-yuh",
+   "why": "A bare \"-y\" cannot be read aloud. \"-yuh\" shows the final y glide and matches the file's own \"mohn-TAN-yuh\".",
+   "agreed": "both",
+   "confidence": "fairly sure"
+  },
+  {
+   "section": "words",
+   "id": "leafumbrella",
+   "field": "say",
+   "from": "uhn pa-ra-PLWEE ahn FUH-y",
+   "to": "uhn pa-ra-PLWEE ahn FUH-yuh",
+   "why": "Same as \"leaf\": a bare \"-y\" cannot be read aloud; \"-yuh\" matches \"mohn-TAN-yuh\".",
+   "agreed": "both",
+   "confidence": "fairly sure"
+  }
+ ],
+ "doubts": [
+  {
+   "section": "words",
+   "id": "hi",
+   "note": "The English gloss is misleading, but 'en' is not a field this file may fix. \"salut\" is the informal \"hi\" (friends only; it also means \"bye\"), not \"hello\". Both reviewers want en \"hello\" changed to \"hi\". Sure."
+  },
+  {
+   "section": "words",
+   "id": "goodmorning",
+   "note": "The English gloss is misleading, but 'en' is not a field this file may fix. \"bonjour\" is the all-day \"hello\"; French has no separate \"good morning\". One reviewer wants en \"hello (good day)\", the other suggested \"good morning / hello\". With \"hi\" fixed, the pair becomes bonjour = hello, salut = hi. Fairly sure."
+  },
+  {
+   "section": "words",
+   "id": "legs",
+   "note": "\"les pattes\" is right for animals only; a person's legs are \"les jambes\". The English \"the legs\" would be safer as \"the legs (of an animal)\", or say so in the grown-up notes. One reviewer; 'en' is not a fixable field here."
+  },
+  {
+   "section": "words",
+   "id": "star, storm, rainbow, tree, island",
+   "note": "\"l'étoile\", \"l'orage\", \"l'arc-en-ciel\", \"l'arbre\", \"l'île\" hide the gender behind l'. All five are correct. One reviewer suggested \"une étoile / un orage / un arc-en-ciel / un arbre / une île\" or a (m)/(f) tag on the card. Kept, because the file's rule is \"the\" for these groups; a gender tag in the app would be the cleaner fix."
+  },
+  {
+   "section": "words",
+   "id": "hangs",
+   "note": "\"se suspend\" is correct but a little bookish. One reviewer prefers \"s'accroche\" (say \"sa-KROSH\"); the other notes it means \"clings\" and would keep the current word. Reviewers disagree, so the text is kept and only the 'say' is fixed."
+  },
+  {
+   "section": "animals",
+   "id": "sihek",
+   "note": "Both reviewers believe the official French bird name of Todiramphus cinnamominus is \"martin-chasseur cannelle\"; neither could check it online. \"le martin-chasseur de Guam\" matches the English and is clearer for a child. Kept."
+  },
+  {
+   "section": "animals",
+   "id": "capy-guineapig",
+   "note": "Children know \"cochon d'Inde\" better than \"cobaye\", but \"cobaye\" is correct and is the usual word for wild Cavia. Matter of taste. Kept."
+  },
+  {
+   "section": "animals",
+   "id": "glass-manduriacu, glass-balionotus, glass-nouns, glass-mashpi, golden, harlequin, golfodulcean",
+   "note": "\"gruh-NOOY\" could be \"gruh-NOO-yuh\" to match the new \"FUH-yuh\", but the current guide is readable and close. Matter of taste. Kept."
+  },
+  {
+   "section": "animals",
+   "id": "glass-nouns, harlequin, golfodulcean, bat-painted",
+   "note": "No established French common names; the current plain descriptions are sensible. Specialist alternatives (\"des Nouns\", \"atélope variable\", \"phyllobate\", \"kérivoule peinte\") are obscure for children. Kept."
+  },
+  {
+   "section": "phrases",
+   "id": "yes",
+   "note": "\"Très bien !\" is correct. \"Bravo !\" is a little closer to \"Well done!\" for a child. Matter of taste. Kept."
+  },
+  {
+   "section": "phrases",
+   "id": "almost, yes",
+   "note": "Checked the bytes: both lines already have a no-break space (U+00A0) before \"!\" and \":\", so nothing will wrap. No change needed; make sure answer-matching and speech code tolerate U+00A0."
+  },
+  {
+   "section": "phrases",
+   "id": "wears, does, here",
+   "note": "Animal names start in lower case (\"la grenouille…\"), so the app must capitalise the first letter when a name opens a sentence. All three patterns are grammatical with every animal, clothes word and action; no noAction entries are needed for French."
+  },
+  {
+   "section": "words",
+   "id": "(file-wide say convention)",
+   "note": "Nasal vowels are written AN / AHN / OHN / UHN (NAN, PANT, GRANP, SANK, BLAHN, NOHN). An English reader will sound a full n. Best fixed once in the grown-up help text: \"In AN, AHN, OHN and UHN the n is not sounded — say the vowel through your nose.\" No per-line change."
+  },
+  {
+   "section": "words",
+   "id": "please",
+   "note": "\"s'il te plaît\" is the form for one child or friend; to a grown-up it is \"s'il vous plaît\". Worth a line in the grown-up notes."
+  },
+  {
+   "section": "words",
+   "id": "brown",
+   "note": "\"marron\" is standard in France; \"brun\" is usual in Canada, Belgium and Switzerland. The file lists an fr-CA voice. Kept unless Canadian French is a target."
+  },
+  {
+   "section": "words",
+   "id": "(colours)",
+   "note": "Only masculine colour forms are taught (blanc, vert, gris, violet, noir, bleu, doré). Nothing is wrong today, but do not add an \"{animal} est {colour}\" pattern without feminine forms (blanche, verte, grise, violette, noire, bleue, dorée)."
+  }
+ ]
+}

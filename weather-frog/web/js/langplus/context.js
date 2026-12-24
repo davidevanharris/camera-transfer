@@ -13,6 +13,7 @@ import { S, currentWeather } from "../state.js";
 import { animalById, dayPlan, todayNumber, restCell, spriteStyle } from "../animals.js";
 import { moodFor, nowOf } from "../brain.js";
 import { artStyle } from "../artstyles.js";
+import { draw as drawPic, has as hasPic } from "../langpics.js"; // the weather signs and word pictures, drawn in code
 
 export const MOOD_WX = { sunny: "sun", clearNight: "moon", cloudy: "cloud", foggy: "fog", rainy: "rain", stormy: "storm", snowy: "snow", windy: "wind", hot: "hot", cold: "cold" };
 export const WX = { sun: "☀️", moon: "🌙", star: "⭐", cloud: "☁️", rain: "🌧️", snow: "🌨️", wind: "🌬️", storm: "⛈️", fog: "🌫️", rainbow: "🌈", hot: "🌡️", cold: "❄️" };
@@ -40,9 +41,17 @@ export async function loadContent(code) {
   if (!contentCache.has(code)) contentCache.set(code, getJSON(`data/lang/${code}.json`).then((d) => (validContent(d, code) ? d : null)).catch(() => null));
   return contentCache.get(code);
 }
-// The plus file is optional: missing, broken or for another language all give null, and the games do less.
+// Which languages have a plus file: the "plus" list in data/lang/index.json. A plus file is only asked for when it
+// is named there, because asking for a file that is not there puts a "404" error in the browser console.
+let plusListed = null;
+function plusCodes() {
+  if (!plusListed) plusListed = getJSON("data/lang/index.json").then((idx) => (idx && Array.isArray(idx.plus) ? idx.plus.map(String) : [])).catch(() => []);
+  return plusListed;
+}
+// The plus file is optional: not listed, missing, broken or for another language all give null, and the games do less.
 export async function loadPlus(code) {
   if (!/^[a-z]{2,3}$/.test(String(code))) return null;
+  if (!(await plusCodes()).includes(code)) return null;
   if (!plusCache.has(code)) plusCache.set(code, getJSON(`data/lang/${code}.plus.json`).then((d) => (d && typeof d === "object" && !Array.isArray(d) && d.code === code ? d : null)).catch(() => null));
   return plusCache.get(code);
 }
@@ -123,10 +132,10 @@ function pictureEl(icon, item, code, sizePx) {
   } else if (kind === "land" && /^[a-z0-9-]+$/.test(a || "")) {
     el.classList.add("la-land");
     el.style.backgroundImage = `url(sprites/land-${a}.webp)`;
-  } else if (kind === "wx" && WX[a]) {
-    el.classList.add("la-wx");
-    el.style.fontSize = Math.round(size * 0.55) + "px";
-    el.textContent = WX[a];
+  } else if ((kind === "wx" || kind === "pic") && hasPic(icon)) {
+    el.classList.add("la-drawn");
+    if (kind === "wx") el.classList.add("la-wx");
+    el.innerHTML = drawPic(icon, size);
   } else if (kind === "swatch" && /^#[0-9a-f]{6}$/i.test(a || "")) {
     el.classList.add("la-swatch");
     el.style.background = a;

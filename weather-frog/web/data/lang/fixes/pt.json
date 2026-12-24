@@ -1,0 +1,162 @@
+{
+ "code": "pt",
+ "fixes": [
+  {
+   "section": "phrases",
+   "id": "almost",
+   "field": "t",
+   "from": "Quase! É {word}.",
+   "to": "Quase! A resposta é: {word}.",
+   "why": "\"É\" is wrong before the seven plural words that can fill it (\"É umas botas\", \"É os olhos\", \"É as asas\" need \"São\"). \"A resposta é: …\" is correct with every word. The English line can stay, or become \"Almost! The answer is: {word}.\"",
+   "agreed": "both",
+   "confidence": "sure"
+  },
+  {
+   "section": "animals",
+   "id": "sloth-maned",
+   "field": "t",
+   "from": "a preguiça-de-coleira do norte",
+   "to": "a preguiça-de-coleira-do-nordeste",
+   "why": "This is the Brazilian name for Bradypus torquatus since the 2022 split. It lives in Bahia and Sergipe (the Nordeste); \"do norte\" means the Amazon region to a Brazilian, where it does not live.",
+   "agreed": "both",
+   "confidence": "fairly sure"
+  },
+  {
+   "section": "animals",
+   "id": "sloth-maned",
+   "field": "say",
+   "from": "a pre-GHI-sa ji co-LEI-ra du NOR-chi",
+   "to": "a pre-GHI-sa ji co-LEI-ra du nor-DES-chi",
+   "why": "Sound guide for the corrected name (goes with the name fix; apply both or neither).",
+   "agreed": "both",
+   "confidence": "fairly sure"
+  },
+  {
+   "section": "animals",
+   "id": "sloth-southern-maned",
+   "field": "t",
+   "from": "a preguiça-de-coleira do sul",
+   "to": "a preguiça-de-coleira-do-sudeste",
+   "why": "This is the Brazilian name for Bradypus crinitus. It lives in Rio de Janeiro and Espírito Santo (the Sudeste); \"do sul\" points a Brazilian to the South region, which has no sloths.",
+   "agreed": "both",
+   "confidence": "fairly sure"
+  },
+  {
+   "section": "animals",
+   "id": "sloth-southern-maned",
+   "field": "say",
+   "from": "a pre-GHI-sa ji co-LEI-ra du SUL",
+   "to": "a pre-GHI-sa ji co-LEI-ra du su-DES-chi",
+   "why": "Sound guide for the corrected name (goes with the name fix; apply both or neither).",
+   "agreed": "both",
+   "confidence": "fairly sure"
+  },
+  {
+   "section": "words",
+   "id": "climbs",
+   "field": "t",
+   "from": "escala",
+   "to": "sobe",
+   "why": "\"Escalar\" is mountaineering and needs an object, so \"O coala escala.\" sounds unfinished. \"Sobe\" is the child's word (o coala sobe na árvore). \"Trepa\" must be avoided: it is rude slang in Brazil.",
+   "agreed": "both",
+   "confidence": "fairly sure"
+  },
+  {
+   "section": "words",
+   "id": "climbs",
+   "field": "say",
+   "from": "es-CA-la",
+   "to": "SO-bi",
+   "why": "Sound guide for \"sobe\" (goes with the word fix; apply both or neither).",
+   "agreed": "both",
+   "confidence": "fairly sure"
+  },
+  {
+   "section": "words",
+   "id": "shoes",
+   "field": "say",
+   "from": "UNS sa-PA-tus",
+   "to": "uns sa-PA-tus",
+   "why": "The article is not stressed (compare \"un sha-PEU\"), and the app reads a part in capitals as a second stress.",
+   "agreed": "both",
+   "confidence": "sure"
+  },
+  {
+   "section": "animals",
+   "id": "bat-spectacled",
+   "field": "say",
+   "from": "a ha-PO-za vo-a-DO-ra ji Ó-cu-lus",
+   "to": "a ha-PO-za vo-a-DO-ra ji O-cu-lus",
+   "why": "The only accented letter in any sound guide; the capitals already mark the stress.",
+   "agreed": "both",
+   "confidence": "sure"
+  }
+ ],
+ "doubts": [
+  {
+   "section": "moods",
+   "id": "clearNight",
+   "note": "Both reviewers prefer \"O céu está limpo.\" (say \"u SEU es-TA LIN-pu\", English \"The sky is clear.\") because \"A noite está limpa.\" can read as \"the night is clean\". Not applied: it needs the English line changed too, and this fixes file cannot change 'en'. Apply by hand, all three fields together."
+  },
+  {
+   "section": "words",
+   "id": "thanks",
+   "note": "Both reviewers note that a girl says \"obrigada\". Not applied: \"obrigado / obrigada\" as one word would break the speaking check and any spelling game, which expect a single word. Better: keep \"obrigado\" and add a grown-up note or a feminine form (tf \"obrigada\", sayf \"o-bri-GA-da\") if the app can show it."
+  },
+  {
+   "section": "phrases",
+   "id": "almost",
+   "note": "The English line \"Almost! It is {word}.\" has the same fault with plurals (\"It is boots\"); \"Almost! The answer is: {word}.\" would match the corrected Portuguese."
+  },
+  {
+   "section": "words",
+   "id": "legs",
+   "note": "\"as patas\" is right for animals only; a child's own legs are \"as pernas\". The English gloss \"the legs\" would be safer as \"the legs (of an animal)\". One reviewer; needs an 'en' change."
+  },
+  {
+   "section": "words",
+   "id": "tail",
+   "note": "\"o rabo\" is the normal Brazilian word for an animal's tail but can also mean \"bottom\"; \"a cauda\" (say \"a CAU-da\") is the school word. Reviewers differ on how much it matters; kept."
+  },
+  {
+   "section": "animals",
+   "id": "golden",
+   "note": "Atelopus zeteki is a toad and its sister species here (harlequin) is \"sapo\", so \"o sapo-dourado do Panamá\" (kind \"sapo\") would be more consistent. \"rã-dourada-do-panamá\" is also in use; kept."
+  },
+  {
+   "section": "words",
+   "id": "sunhat",
+   "note": "\"chapéu de sol\" can also mean a parasol. One reviewer suggests \"um chapéu de palha\" if the drawing is a straw hat; the other finds the current text fine in Brazil. Kept."
+  },
+  {
+   "section": "animals",
+   "id": "snake-sfgarter",
+   "note": "\"cobra-liga\" is a made-up rendering with no settled Portuguese name, and \"São Francisco\" suggests the Brazilian river. Neither reviewer could vouch for a better name."
+  },
+  {
+   "section": "animals",
+   "id": "glass-nouns",
+   "note": "\"de Nouns\" reads as a place, but the frog is named after a group called Nouns. No Portuguese name exists; kept."
+  },
+  {
+   "section": "animals",
+   "id": "capy-guineapig",
+   "note": "The Brazilian name for Cavia intermedia is \"o preá-de-moleques-do-sul\"; the current plain description matches the English and is acceptable."
+  },
+  {
+   "section": "animals",
+   "id": "snake-roundisland",
+   "note": "\"Ilha Round\" is half-translated; \"Ilha Redonda\" is possible. One reviewer, matter of taste; kept."
+  },
+  {
+   "section": "words",
+   "id": "yes",
+   "note": "Sound guides use Portuguese vowel values throughout (i = ee, u = oo, e = eh, eu = eh-oo, final l left as L), so an English reader may misread SIN, UN, SEU, sha-PEU, SEIS, TRES, dou-RA-du, NAUNS, RAUND, KUINS-land. The reviewers proposed different respellings, and changing a few lines would make the guide inconsistent. Best fix is a one-line key for the grown-up, or one consistent respelling pass."
+  },
+  {
+   "section": "plus",
+   "id": "(file)",
+   "note": "pt.plus.json does not exist, so no extra content was reviewed."
+  }
+ ]
+}

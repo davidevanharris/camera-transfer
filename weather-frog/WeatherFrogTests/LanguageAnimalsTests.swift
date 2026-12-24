@@ -41,8 +41,9 @@ final class LanguageAnimalsTests: XCTestCase {
         try XCTUnwrap(LanguagePack.decode(Data(sample.utf8), code: "ru"))
     }
 
+    /// Words for the game, each with its own picture (the game shows pictures alone, so a word without one sits out).
     private func words(_ count: Int) -> [LanguageWord] {
-        (0..<count).map { LanguageWord(id: "w\($0)", group: "g", t: "palabra \($0)", en: "word \($0)") }
+        (0..<count).map { LanguageWord(id: "w\($0)", group: "g", t: "palabra \($0)", en: "word \($0)", icon: "dots:\($0 + 1)") }
     }
 
     // MARK: Reading the files
@@ -302,10 +303,10 @@ final class LanguageAnimalsTests: XCTestCase {
     }
 
     func testWordsThatDifferOnlyByAStressMarkCountOnce() {
-        let list = [LanguageWord(id: "a", t: "за\u{0301}мок", en: "castle"), LanguageWord(id: "b", t: "замок", en: "lock"),
-                    LanguageWord(id: "c", t: "дом", en: "house")]
+        let list = [LanguageWord(id: "a", t: "за\u{0301}мок", en: "castle", icon: "dots:1"), LanguageWord(id: "b", t: "замок", en: "lock", icon: "dots:2"),
+                    LanguageWord(id: "c", t: "дом", en: "house", icon: "dots:3")]
         XCTAssertNil(LanguagePack.matchQuestion(from: list, seed: 3))
-        XCTAssertNotNil(LanguagePack.matchQuestion(from: list + [LanguageWord(id: "d", t: "лес", en: "forest")], seed: 3))
+        XCTAssertNotNil(LanguagePack.matchQuestion(from: list + [LanguageWord(id: "d", t: "лес", en: "forest", icon: "dots:4")], seed: 3))
     }
 
     // MARK: Word cards
@@ -320,14 +321,18 @@ final class LanguageAnimalsTests: XCTestCase {
     }
 
     func testWordIcons() {
-        XCTAssertEqual(LanguageIcon.parse("wx:sun"), .symbol("sun.max.fill"))
+        // Weather signs and word pictures are both drawn in code, from the one table in LanguagePics.
+        XCTAssertEqual(LanguageIcon.parse("wx:sun"), .pic("sun"))
+        XCTAssertEqual(LanguageIcon.parse("wx:cold"), .pic("cold"))
+        XCTAssertEqual(LanguageIcon.parse("pic:leaf"), .pic("leaf"))
+        XCTAssertEqual(LanguageIcon.parse("pic:sun"), .pic("sun"))
         XCTAssertEqual(LanguageIcon.parse("animal:golden:6"), .animal(id: "golden", cell: 6))
         XCTAssertEqual(LanguageIcon.parse("animal:panda-red"), .animal(id: "panda-red", cell: 0))
         XCTAssertEqual(LanguageIcon.parse("animal:golden:99"), .animal(id: "golden", cell: 9))
         XCTAssertEqual(LanguageIcon.parse("land:choco"), .land("choco"))
         XCTAssertEqual(LanguageIcon.parse("swatch:#f08a24"), .swatch(0xF08A24))
         XCTAssertEqual(LanguageIcon.parse("dots:3"), .dots(3))
-        for odd in ["", "wx:volcano", "swatch:#12", "swatch:#zzzzzz", "dots:0", "dots:many", "sun", "emoji:x", "wx:"] {
+        for odd in ["", "wx:volcano", "wx:leaf", "wx:sun:3", "pic:volcano", "pic:", "swatch:#12", "swatch:#zzzzzz", "dots:0", "dots:many", "sun", "emoji:x", "wx:"] {
             XCTAssertEqual(LanguageIcon.parse(odd), .letter, odd)
         }
         XCTAssertEqual(LanguageWordTile.letter(for: LanguageWord(id: "sun", t: "el sol")), "S")
@@ -349,13 +354,17 @@ final class LanguageAnimalsTests: XCTestCase {
     }
 
     func testMatchQuestionHasThreeDifferentChoicesWithTheAnswer() {
-        // Repeated ids, repeated meanings, repeated words and empty ones must never give two choices alike.
+        // Repeated ids, repeated meanings, repeated words, repeated pictures and empty ones must never give two
+        // choices alike, and a word with no picture (it would show as a letter) is never a choice.
         var list = words(5)
-        list.append(LanguageWord(id: "w0", t: "otra", en: "another"))
-        list.append(LanguageWord(id: "same-meaning", t: "distinta", en: "Word 1"))
-        list.append(LanguageWord(id: "same-word", t: "PALABRA 2", en: "something else"))
-        list.append(LanguageWord(id: "no-meaning", t: "vacía", en: " "))
-        list.append(LanguageWord(id: "no-word", t: "", en: "nothing"))
+        list.append(LanguageWord(id: "w0", t: "otra", en: "another", icon: "swatch:#000001"))
+        list.append(LanguageWord(id: "same-meaning", t: "distinta", en: "Word 1", icon: "swatch:#000002"))
+        list.append(LanguageWord(id: "same-word", t: "PALABRA 2", en: "something else", icon: "swatch:#000003"))
+        list.append(LanguageWord(id: "no-meaning", t: "vacía", en: " ", icon: "swatch:#000004"))
+        list.append(LanguageWord(id: "no-word", t: "", en: "nothing", icon: "swatch:#000005"))
+        list.append(LanguageWord(id: "same-picture", t: "dibujo", en: "a drawing", icon: "dots:1"))
+        list.append(LanguageWord(id: "no-picture", t: "letra", en: "a letter"))
+        list.append(LanguageWord(id: "bad-picture", t: "nada", en: "nothing at all", icon: "pic:no-such-picture"))
         for seed in 0..<300 {
             guard let question = LanguagePack.matchQuestion(from: list, seed: UInt64(seed)) else {
                 return XCTFail("no question for seed \(seed)")
@@ -366,6 +375,9 @@ final class LanguageAnimalsTests: XCTestCase {
             XCTAssertEqual(Set(question.choices.map { $0.t.lowercased() }).count, 3)
             XCTAssertTrue(question.choices.contains(question.answer))
             XCTAssertFalse(question.choices.contains { $0.en.trimmingCharacters(in: .whitespaces).isEmpty || $0.t.isEmpty })
+            XCTAssertTrue(question.choices.allSatisfy(LanguagePack.hasPicture))
+            XCTAssertEqual(Set(question.choices.map(\.icon)).count, 3)
+            XCTAssertFalse(question.choices.contains { ["same-picture", "no-picture", "bad-picture"].contains($0.id) })
         }
         // The answer is not always in the same place.
         let places = Set((0..<60).compactMap { seed -> Int? in
@@ -380,7 +392,13 @@ final class LanguageAnimalsTests: XCTestCase {
         XCTAssertNil(LanguagePack.matchQuestion(from: words(2), seed: 1))
         XCTAssertNotNil(LanguagePack.matchQuestion(from: words(3), seed: 1))
         // Two words that mean the same count once.
-        XCTAssertNil(LanguagePack.matchQuestion(from: words(2) + [LanguageWord(id: "x", t: "equis", en: "word 0")], seed: 1))
+        XCTAssertNil(LanguagePack.matchQuestion(from: words(2) + [LanguageWord(id: "x", t: "equis", en: "word 0", icon: "dots:9")], seed: 1))
+        // A third word with no picture, or with a picture another word already has, does not make a game.
+        XCTAssertNil(LanguagePack.matchQuestion(from: words(2) + [LanguageWord(id: "x", t: "equis", en: "ex")], seed: 1))
+        XCTAssertNil(LanguagePack.matchQuestion(from: words(2) + [LanguageWord(id: "x", t: "equis", en: "ex", icon: "dots:1")], seed: 1))
+        XCTAssertNotNil(LanguagePack.matchQuestion(from: words(2) + [LanguageWord(id: "x", t: "equis", en: "ex", icon: "pic:leaf")], seed: 1))
+        // The screen can also leave out a word whose picture file is not in the app.
+        XCTAssertNil(LanguagePack.matchQuestion(from: words(3), seed: 1, hasPicture: { $0.id != "w1" }))
         let list = words(4)
         for seed in 0..<100 {
             let question = LanguagePack.matchQuestion(from: list, seed: UInt64(seed), avoiding: "w2")

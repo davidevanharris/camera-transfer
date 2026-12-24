@@ -91,6 +91,8 @@ struct LanguageAnimalsView: View {
                     .accessibilityAddTraits(.isHeader)
                 if let pack = pack {
                     chooser(selected: pack, palette: palette)
+                    // Said plainly until speakers of the language have read the words (nothing once they have).
+                    LanguageNotCheckedLine(pack: pack)
                     sectionButtons(palette: palette)
                     content(pack: pack)
                         // A new language starts each part afresh.
@@ -318,6 +320,9 @@ struct LanguageWordTile: View {
                         .font(.system(size: size * 0.48))
                         .foregroundStyle(.white)
                 }
+            case .pic(let name):
+                // Drawn in code on its own coloured plate (LanguagePics): weather signs and word pictures.
+                LanguagePic(name: name)
             case .animal(let id, let cell):
                 if let image = SpriteStore.image(id: id, cell: cell) {
                     Image(uiImage: image)
@@ -421,9 +426,12 @@ struct LanguageTodaySection: View {
                                 LanguageSpeakerButton(languageName: pack.language.en) { hear(sentence.t, nil) }
                             }
                         }
-                        Text(line.en)
-                            .font(.headline)
-                            .fixedSize(horizontal: false, vertical: true)
+                        // With English as the language, the line above already says it.
+                        if pack.code != "en" {
+                            Text(line.en)
+                                .font(.headline)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     } else {
                         Text(line.en)
                             .font(.headline)
@@ -529,11 +537,13 @@ struct LanguageTodaySection: View {
                     VStack(alignment: .leading, spacing: 2) {
                         LanguageTargetText(text: sentence.t, pack: pack, font: .body.weight(.semibold))
                         LanguageRomanised(text: sentence.tr)
-                        Text(sentence.en)
-                            .font(.subheadline)
-                            .opacity(0.9)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if pack.code != "en" {
+                            Text(sentence.en)
+                                .font(.subheadline)
+                                .opacity(0.9)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
                     if canSpeak {
                         LanguageSpeakerButton(languageName: pack.language.en) { hear(sentence.t, nil) }
@@ -591,9 +601,11 @@ struct LanguageWordsSection: View {
                                 LanguageTargetText(text: group.t, pack: pack, font: .title2.bold(), centered: true)
                                 LanguageRomanised(text: group.tr, centered: true)
                             }
-                            Text(group.en)
-                                .font(.headline)
-                                .multilineTextAlignment(.center)
+                            if pack.code != "en" || group.t.isEmpty {
+                                Text(group.en)
+                                    .font(.headline)
+                                    .multilineTextAlignment(.center)
+                            }
                             Text(count == 1 ? "1 word" : "\(count) words")
                                 .font(.subheadline)
                                 .opacity(0.85)
@@ -626,8 +638,10 @@ struct LanguageWordsSection: View {
                 if !group.t.isEmpty {
                     LanguageTargetText(text: group.t, pack: pack, font: .title2.bold())
                 }
-                Text(group.en)
-                    .font(.headline)
+                if pack.code != "en" || group.t.isEmpty {
+                    Text(group.en)
+                        .font(.headline)
+                }
                 Text("Tap a card to turn it over.")
                     .font(.subheadline)
                     .opacity(0.9)
@@ -682,11 +696,11 @@ struct LanguageWordCard: View {
                 VStack(spacing: 8) {
                     LanguageWordTile(word: word, size: 72)
                     if isFlipped {
-                        Text(word.en)
+                        Text(pack.code == "en" && !word.say.isEmpty ? word.say : word.en)
                             .font(.title2.bold())
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text("English")
+                        Text(pack.code == "en" && !word.say.isEmpty ? "Say it like this" : "English")
                             .font(.footnote)
                             .opacity(0.85)
                     } else {
@@ -710,6 +724,12 @@ struct LanguageWordCard: View {
             }
         }
         .modifier(LanguagePanel())
+        // A word the translators were not sure of ("sure": false, Belize Kriol) carries a small dotted mark.
+        .overlay(alignment: .topTrailing) {
+            if word.isStillBeingChecked {
+                LanguageStillBeingCheckedMark().padding(10)
+            }
+        }
     }
 }
 
@@ -725,11 +745,13 @@ struct LanguageMatchSection: View {
     @State private var lastAnswer: String?
     /// The choice tapped for this question, once one has been.
     @State private var picked: String?
+    /// The space between two choices.
+    private static let gap: CGFloat = 10
 
     var body: some View {
         Card(title: "Match it", symbol: "questionmark.circle.fill") {
-            if let question = LanguagePack.matchQuestion(from: pack.words, seed: seed, avoiding: lastAnswer) {
-                Text("What does this mean?")
+            if let question = LanguagePack.matchQuestion(from: pack.words, seed: seed, avoiding: lastAnswer, hasPicture: Self.canShow) {
+                Text("Which picture is it?")
                     .font(.headline)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(alignment: .center, spacing: 12) {
@@ -744,9 +766,37 @@ struct LanguageMatchSection: View {
                         }
                     }
                 }
-                ForEach(question.choices) { choice in
-                    choiceButton(choice, question: question)
+                // Three big pictures side by side and no words. The clear strip is three squares wide and one tall.
+                VStack(spacing: 6) {
+                    Color.clear
+                        .aspectRatio(3, contentMode: .fit)
+                        .overlay {
+                            GeometryReader { proxy in
+                                let side = max(44, min((proxy.size.width - 2 * Self.gap) / 3, proxy.size.height))
+                                HStack(spacing: Self.gap) {
+                                    ForEach(question.choices) { choice in
+                                        choiceButton(choice, question: question, side: side)
+                                    }
+                                }
+                                .frame(width: proxy.size.width, height: proxy.size.height)
+                            }
+                        }
+                    if picked != nil {
+                        // After the answer, what each picture is, in English (the buttons above already say it to VoiceOver).
+                        HStack(alignment: .top, spacing: Self.gap) {
+                            ForEach(question.choices) { choice in
+                                Text(choice.en)
+                                    .font(.subheadline.weight(.semibold))
+                                    .multilineTextAlignment(.center)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                    }
                 }
+                .frame(maxWidth: 3 * 132 + 2 * Self.gap)
+                .frame(maxWidth: .infinity)
                 if let picked = picked {
                     reply(correct: picked == question.answer.id, question: question)
                     Button {
@@ -760,44 +810,53 @@ struct LanguageMatchSection: View {
                     .tint(Color(red: 0.10, green: 0.42, blue: 0.24))
                 }
             } else {
-                Text("There are not enough \(pack.language.en) words for this game yet.")
+                Text("There are not enough \(pack.language.en) pictures for this game yet.")
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
-    private func choiceButton(_ choice: LanguageWord, question: LanguageMatchQuestion) -> some View {
+    /// A word plays only when its picture can really be shown: an animal or landscape picture must be in the app.
+    private static func canShow(_ word: LanguageWord) -> Bool {
+        switch LanguageIcon.parse(word.icon) {
+        case .animal(let id, let cell): return SpriteStore.image(id: id, cell: cell) != nil
+        case .land(let id): return SpriteStore.landscapeImage(id: id) != nil
+        case .letter: return false
+        default: return true
+        }
+    }
+
+    /// One choice: its picture alone, `side` points square. Any English here would turn the game into reading
+    /// English, so the English names come under the pictures only after the answer. Before it, VoiceOver says
+    /// the word in the language being learned.
+    private func choiceButton(_ choice: LanguageWord, question: LanguageMatchQuestion, side: CGFloat) -> some View {
         let isAnswer = choice.id == question.answer.id
         let showRight = picked != nil && isAnswer
+        let frame = RoundedRectangle(cornerRadius: side * 0.24, style: .continuous)
+        let word = Text(LanguagePack.attributed(choice.t, code: pack.code))
+        let meaning = pack.code == "en" ? "" : ", \(choice.en)"
         return Button {
             pick(choice, question: question)
         } label: {
-            HStack(spacing: 12) {
-                // A letter tile would give the answer away, so only real pictures are shown here.
-                if LanguageIcon.parse(choice.icon) != .letter {
-                    LanguageWordTile(word: choice, size: 48)
+            LanguageWordTile(word: choice, size: side)
+                .background(Color.white.opacity(0.14), in: frame)
+                .opacity(picked != nil && !isAnswer ? 0.55 : 1)
+                .overlay(frame.stroke(Color.white.opacity(showRight ? 1 : 0.35), lineWidth: showRight ? 4 : 1))
+                .overlay(alignment: .bottomTrailing) {
+                    if showRight {
+                        Image(systemName: "checkmark")
+                            .font(.headline.weight(.bold))
+                            .foregroundStyle(.white)
+                            .padding(6)
+                            .background(Color(red: 0.10, green: 0.42, blue: 0.24), in: Circle())
+                            .padding(4)
+                            .accessibilityHidden(true)
+                    }
                 }
-                Text(choice.en)
-                    .font(.title3.weight(.semibold))
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                if showRight {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.title2)
-                        .accessibilityHidden(true)
-                }
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-            .background(Color.white.opacity(showRight ? 0.34 : 0.14), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.white.opacity(showRight ? 1 : 0.35), lineWidth: showRight ? 3 : 1))
-            .contentShape(Rectangle())
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(showRight ? "\(choice.en), the right meaning" : choice.en)
+        .accessibilityLabel(picked == nil ? word : word + Text(showRight ? meaning + ", the right picture" : meaning))
     }
 
     @ViewBuilder
@@ -807,10 +866,12 @@ struct LanguageMatchSection: View {
             if let target = words.t {
                 LanguageTargetText(text: target, pack: pack, font: .title3.bold())
             }
-            Text(words.en)
-                .font(.headline)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if pack.code != "en" || words.t == nil {
+                Text(words.en)
+                    .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         .padding(.vertical, 4)
     }
@@ -891,10 +952,12 @@ struct LanguageMyWordsSection: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 LanguageTargetText(text: item.t, pack: pack, font: .title3.bold())
                                 LanguageRomanised(text: item.tr)
-                                Text(item.en)
-                                    .font(.subheadline)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                if pack.code != "en" {
+                                    Text(item.en)
+                                        .font(.subheadline)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
                             }
                             if canSpeak {
                                 LanguageSpeakerButton(languageName: pack.language.en) { hear(item.t, nil) }

@@ -81,6 +81,7 @@ enum PronunciationScore {
     /// Locales to try for on-device speech recognition, best first. Belize Kriol has none.
     static func recognitionLocales(for languageCode: String) -> [String] {
         switch baseLanguageCode(languageCode) {
+        case "en": return ["en-US", "en-GB", "en-AU"]
         case "es": return ["es-MX", "es-US", "es-ES"]
         case "pt": return ["pt-BR"]
         case "fr": return ["fr-FR", "fr-CA"]
@@ -94,6 +95,7 @@ enum PronunciationScore {
     /// Voices to try for the model voice, best first. Belize Kriol has none.
     static func voiceCandidates(for languageCode: String) -> [String] {
         switch baseLanguageCode(languageCode) {
+        case "en": return ["en-US", "en-GB", "en-AU", "en"]
         case "es": return ["es-MX", "es-US", "es-ES", "es"]
         case "pt": return ["pt-BR", "pt"]
         case "fr": return ["fr-FR", "fr-CA", "fr"]
@@ -111,6 +113,7 @@ enum PronunciationScore {
     /// Leading words that a child may leave off without it counting against them.
     static func articles(for languageCode: String) -> Set<String> {
         switch baseLanguageCode(languageCode) {
+        case "en": return ["the", "a", "an", "some"]
         case "es": return ["el", "la", "los", "las", "un", "una", "unos", "unas"]
         case "pt": return ["o", "a", "os", "as", "um", "uma", "uns", "umas"]
         case "fr": return ["le", "la", "les", "l", "un", "une", "des"]

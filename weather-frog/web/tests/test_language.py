@@ -13,7 +13,7 @@ GROUPS = ["weather", "clothes", "actions", "colours", "numbers", "body", "nature
 NEEDED_WORDS = {"sunhat", "leafumbrella", "scarf", "nightcap"} | {"hops", "climbs", "walks", "runs", "flies", "slithers"}
 NEEDED_PHRASES = {"wears", "does", "here", "almost", "yes"}
 NOUN_GROUPS = {"weather", "clothes", "body", "nature"}
-ICON = re.compile(r"^(animal:[a-z0-9-]+(:[0-9])?|land:[a-z0-9-]+|wx:(sun|moon|star|cloud|rain|snow|wind|storm|fog|rainbow|hot|cold)|swatch:#[0-9a-fA-F]{6}|dots:([1-9]|10))$")
+ICON = re.compile(r"^(animal:[a-z0-9-]+(:[0-9])?|land:[a-z0-9-]+|wx:(sun|moon|star|cloud|rain|snow|wind|storm|fog|rainbow|hot|cold)|swatch:#[0-9a-fA-F]{6}|dots:([1-9]|10)|pic:[a-z]+)$")
 
 
 def _index():
@@ -94,7 +94,8 @@ def language_spanish_file_is_complete(browser=None, base=None):
         assert w["group"] in GROUPS, w
         assert w["id"] not in seen, f"word id used twice: {w['id']}"
         seen.add(w["id"])
-        assert "icon" in w and (w["icon"] is None or ICON.match(w["icon"])), w
+        # Every word has a picture (tests/test_langpics.py checks that each one can be shown): none is a letter tile.
+        assert isinstance(w.get("icon"), str) and ICON.match(w["icon"]), w
         if w["icon"] and w["icon"].startswith("animal:"):
             assert w["icon"].split(":")[1] in ids, w
         if w["icon"] and w["icon"].startswith("land:"):
@@ -120,7 +121,7 @@ def language_spanish_file_is_complete(browser=None, base=None):
 def language_files_all_match_spanish(browser=None, base=None):
     """Every language in index.json has a file with the same ids as Spanish, its own code, and text for every entry."""
     codes = _index()
-    assert codes == ["es", "pt", "fr", "it", "ru", "he", "bzj"], codes
+    assert codes == ["en", "es", "fr", "pt", "ru", "it", "he", "bzj"], codes  # in order of number of speakers
     problems = []
     for code in codes:
         if not (LANG / f"{code}.json").exists():
@@ -138,7 +139,7 @@ def language_files_all_match_spanish(browser=None, base=None):
             problems.append(f"{code}: language.dir is {lang.get('dir')!r}")
         if not (lang.get("en") and lang.get("own") and isinstance(lang.get("voices"), list)):
             problems.append(f"{code}: language needs en, own and a voices list")
-        if any(str(v).lower().startswith("en") for v in lang.get("voices") or []):
+        if code != "en" and any(str(v).lower().startswith("en") for v in lang.get("voices") or []):
             problems.append(f"{code}: an English voice must never read this language")
         pairs = [("animals", set(ES["animals"]), set(d.get("animals") or {})),
                  ("groups", {g["id"] for g in ES["groups"]}, {g.get("id") for g in d.get("groups") or []}),
@@ -292,6 +293,19 @@ def language_match_has_no_score_and_always_moves_on(browser, base):
             assert len(r["choices"]) == 3 and len(set(r["choices"])) == 3 and r["word"] in r["choices"] and r["picked"] is None, r
             assert p.locator("#laRoot .la-choice").count() == 3 and p.locator("#laNext").count() == 0
             word = next(w for w in ES["words"] if w["id"] == r["word"])
+            # A choice is its picture and nothing else. No English to read (the game would test English reading), and
+            # never a letter tile (it would show the word's first letter). The only text in a choice is for a screen
+            # reader, and it is the Spanish word, marked as Spanish.
+            chosen = [next(w for w in ES["words"] if w["id"] == c) for c in r["choices"]]
+            assert p.locator("#laRoot .la-choice .la-enword").count() == 0 and p.locator("#laRoot .la-choice .la-letter").count() == 0, f"round {i}"
+            assert p.locator("#laRoot .la-choice > .la-pic").count() == 3
+            assert len({c["icon"] for c in chosen}) == 3, f"round {i}: two choices share a picture: {[c['icon'] for c in chosen]}"
+            for c in chosen:
+                button = f"#laRoot [data-la-pick={c['id']}]"
+                assert p.evaluate("(sel) => document.querySelector(sel).textContent.trim()", button) == c["t"], f"round {i}: {c['id']} shows more than its picture"
+                assert p.locator(f"{button} .la-t.sr[lang=es]").count() == 1
+                size = p.evaluate("(sel) => { const b = document.querySelector(sel + ' .la-pic').getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; }", button)
+                assert size[0] == size[1] and size[0] >= 72, f"round {i}: the picture for {c['id']} is {size}"
             assert p.inner_text("#laPrompt .la-t") == word["t"]
             say = p.inner_text("#laPrompt .la-sayguide") if p.locator("#laPrompt .la-sayguide").count() else ""
             text = p.inner_text("#laBody").replace(say, "")
@@ -309,9 +323,14 @@ def language_match_has_no_score_and_always_moves_on(browser, base):
                 assert "is-right" in p.get_attribute(f"#laRoot [data-la-pick={r['word']}]", "class")
             assert p.locator("#laFeedback .la-t[lang=es]").count() == 1
             assert not banned.search(p.inner_text("#laFeedback")), fb
+            # Only now does each picture get its English name.
+            assert p.locator("#laRoot .la-choice .la-enword").all_inner_texts() == [c["en"] for c in chosen], f"round {i}"
             # A second tap changes nothing; the only way on is "Next word", and it always works.
             assert p.evaluate("document.activeElement.id") == "laNext"
-            p.click(f"#laRoot [data-la-pick={r['choices'][0]}]")
+            # Once a round is answered the choices say so (aria-disabled), so the tap is forced: Playwright will not
+            # click a control that is marked disabled, but a child's finger can still land on it.
+            assert p.locator("#laRoot .la-choice[aria-disabled=true]").count() == 3, "an answered round marks its three choices as done"
+            p.click(f"#laRoot [data-la-pick={r['choices'][0]}]", force=True)
             assert p.evaluate(STATE)["round"]["picked"] == pick
             p.click("#laNext")
             after = p.evaluate(STATE)["round"]
@@ -477,7 +496,7 @@ def language_chooser_switches_every_language_on_offer(browser, base):
                 assert p.inner_text("#laWeather .la-t") == d["moods"]["sunny"]["t"], code
             assert p.locator(f"#laRoot .la-t:not([lang={code}])").count() == 0, (code, name)
             assert p.locator(f"#laRoot .la-t:not([dir={d['language']['dir']}])").count() == 0, (code, name)
-        assert p.locator("#laRoot .la-speak:visible").count() == 0, code  # only an English voice on this device
+        assert code == "en" or p.locator("#laRoot .la-speak:visible").count() == 0, code  # only an English voice on this device
         assert p.evaluate("document.documentElement.dir") in ("", "ltr")
         assert p.evaluate("localStorage.getItem('wf-lang')") == json.dumps(code)
     # My words is kept per language, and the choice is remembered.
@@ -537,6 +556,9 @@ def language_sentences_agree_and_start_with_a_capital(browser, base):
                 if pat.get("tr") and a.get("tr"):
                     tr = p.inner_text(f"#laRoot [data-la-animal={aid}] [data-la-phrase=does] .la-tr")
                     assert (w["trf"] if fem else w["tr"]) in tr, (aid, tr)
+            if code == "en":  # the interface is English already: the English line is not printed a second time
+                assert p.locator(f"#laRoot [data-la-animal={aid}] [data-la-phrase=does] .la-en").count() == 0
+                continue
             en = p.inner_text(f"#laRoot [data-la-animal={aid}] [data-la-phrase=does] .la-en")
             assert en[0].isupper() and en.endswith(w["en"] + "."), (code, aid, en)
     if "he" in offered:  # both kinds of animal were on screen, so both verb forms were checked
@@ -554,7 +576,7 @@ def language_missing_file_is_not_offered(browser, base):
     s.ctx.route("**/data/lang/fr.json", lambda r: r.fulfill(status=200, body='{"language":{"code":"xx"}}', headers={"Content-Type": "application/json"}))
     p = _open(s)
     st = p.evaluate(STATE)
-    assert "pt" not in st["languages"] and "fr" not in st["languages"] and st["languages"][0] == "es" and st["code"] == "es", st
+    assert "pt" not in st["languages"] and "fr" not in st["languages"] and st["languages"][:2] == ["en", "es"] and st["code"] == "es", st
     assert p.locator("#laRoot [data-la-lang=pt], #laRoot [data-la-lang=fr]").count() == 0
     assert p.inner_text("#laWeather .la-t") == "Hace sol."
     s.close()
@@ -577,6 +599,34 @@ def language_fits_a_small_phone_and_respects_reduced_motion(browser, base):
         moving = p.evaluate("[...document.querySelectorAll('#tab-language *')].filter(e => { const c = getComputedStyle(e); return (c.animationName && c.animationName !== 'none') || parseFloat(c.transitionDuration) > 0; }).length")
         assert moving == 0, f"{name}: {moving} elements still animate with reduced motion"
         s.shot(f"language-320-{name}")
+    s.assert_no_console_errors()
+    s.close()
+
+
+@test
+def language_asks_for_no_file_that_is_missing(browser, base):
+    """Opening Language Animals in every language on offer, with the games under it, asks for nothing that is not
+    there. An optional file (a game in js/langplus, a <code>.plus.json) is asked for only when a list names it:
+    a missing file is a "404" line in the browser console even when the code copes with it."""
+    s = _session(browser, base, voices=("en-US",), day=20803)
+    failed = []
+    s.page.on("response", lambda r: r.status >= 400 and r.url.startswith(base.split("?")[0].rsplit("/", 1)[0]) and failed.append(f"{r.status} {r.url}"))
+    s.page.on("requestfailed", lambda r: r.url.startswith("http://127.0.0.1") and failed.append(f"failed {r.url}"))
+    p = _open(s)
+    offered = p.evaluate(STATE)["languages"]
+    assert offered == [c for c in _index() if (LANG / f"{c}.json").exists()], offered
+    for code in offered[1:] + offered[:1] if len(offered) > 1 else offered:
+        if len(offered) > 1:
+            p.click(f"#laRoot [data-la-lang={code}]")
+        p.wait_for_selector(f"#laRoot[data-lang={code}]")
+        # The games load after the words: wait until the tiles for this language are in place.
+        p.wait_for_function("(c) => window.__wfLangPlus && window.__wfLangPlus().ready && window.__wfLangPlus().code === c", arg=code, timeout=30000)
+        for name in ("today", "cards", "match", "mine"):
+            _view(p, name)
+        p.wait_for_timeout(200)
+        assert failed == [], f"{code}: Language Animals asked for files that are not there: {failed}"
+    st = p.evaluate("window.__wfLangPlus()")
+    assert len(st["features"]) >= 1, f"the games listed in js/langplus/registry.js did not load: {st}"
     s.assert_no_console_errors()
     s.close()
 

@@ -65,7 +65,9 @@ final class IdeaWatchTidyUpTests: XCTestCase {
         utc.timeZone = TimeZone(secondsFromGMT: 0)!
         var tokyo = Calendar(identifier: .gregorian)
         tokyo.timeZone = TimeZone(secondsFromGMT: 9 * 3600)!
-        let date = Date(timeIntervalSince1970: 1_800_000_000 - 1_800_000_000 % 86_400 + 5 * 3600 + 59 * 60)   // 05:59 UTC
+        let midnight: Int = 1_800_000_000 - 1_800_000_000 % 86_400
+        let seconds: Int = midnight + 5 * 3600 + 59 * 60
+        let date = Date(timeIntervalSince1970: TimeInterval(seconds))   // 05:59 UTC
         XCTAssertEqual(DailyScene.hourOfDay(for: date, calendar: utc), 5)
         XCTAssertEqual(DailyScene.hourOfDay(for: date.addingTimeInterval(60), calendar: utc), 6)
         XCTAssertEqual(DailyScene.hourOfDay(for: date, calendar: tokyo), 14)

@@ -12,8 +12,12 @@
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/language.css">
 <link rel="stylesheet" href="css/langplus.css">
+<link rel="stylesheet" href="css/stage.css">
 <script type="module" src="js/langplus/registry.js"></script>
+<script type="module" src="js/langplus/level.js"></script>
 <link rel="stylesheet" href="css/speak.css">
+<link rel="stylesheet" href="css/honesty.css">
+<script type="module" src="js/privacy-page.js"></script>
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -32,7 +36,7 @@
     <div class="scene" id="scene">
       <div class="sky" id="sky" aria-hidden="true"></div>
       <canvas class="particles back" id="pBack" aria-hidden="true"></canvas>
-      <header class="hdr" id="hdr">
+      <header class="hdr booting" id="hdr"><!-- "booting" until the script first draws the header: css/app.css keeps room for what arrives with the forecast -->
         <h1 class="sr" id="hdrSummary">Weather Frog</h1>
         <div class="placebar">
           <button class="nav" id="prevPlace" type="button" aria-label="Previous place" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -156,6 +160,8 @@
     <div class="grouphead" id="gh-motion">Movement</div>
     <div class="group" id="movement" role="radiogroup" aria-labelledby="gh-motion" aria-describedby="speedHelp"><label class="row"><input type="radio" name="movement" value="still" id="calm" style="width:22px;height:22px;accent-color:var(--accent)"><span class="grow">Still<small>The animals, rain and snow stay still.</small></span></label><label class="row"><input type="radio" name="movement" value="gentle" id="moveGentle" checked style="width:22px;height:22px;accent-color:var(--accent)"><span class="grow">Gentle<small>The usual speed.</small></span></label><label class="row"><input type="radio" name="movement" value="lively" id="moveLively" style="width:22px;height:22px;accent-color:var(--accent)"><span class="grow">Lively<small>The animals move faster.</small></span></label></div>
     <p class="groupfoot" id="speedHelp">Each animal moves in its own natural way: hopping, walking, climbing, slithering or flying. If your device is set to reduce motion, the animals skip their spins and jumps.</p>
+    <!-- Animal sounds: the switch for the animals' recorded calls, on by default (drawn by js/voice-ui.js) -->
+    <div id="voiceSetting"></div>
     <div class="grouphead" id="gh-order">Forecast order</div>
     <p class="groupfoot">Choose the order of the cards on Forecast.</p>
     <ul class="group list" id="orderList" aria-labelledby="gh-order"></ul>
@@ -180,9 +186,12 @@
       <p>Rain radar: <a href="https://www.rainviewer.com/" rel="noopener" target="_blank">RainViewer</a>. Temperature, wind and air quality maps: <a href="https://open-meteo.com/" rel="noopener" target="_blank">Open-Meteo</a> (CC BY 4.0). Map: © <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap</a> contributors, drawn with <a href="https://leafletjs.com/" rel="noopener" target="_blank">Leaflet</a>.</p>
     </div></div>
     <p class="groupfoot">Weather Frog uses these free sources. Official warnings are only for places in the United States. A grown-up opens these pages.</p>
+    <!-- Animal sounds: who recorded each call, its licence and where it came from (filled from sounds/index.json by js/voice-ui.js) -->
+    <div id="voiceCredits"></div>
     <div class="grouphead">Privacy</div>
     <div class="group"><div class="row col prose">
       <p>No accounts, ads or tracking. Your places and settings stay on this device.</p>
+      <button type="button" class="btn alt" id="openPrivacy" aria-haspopup="dialog">Privacy and your child</button>
       <p>Your location goes only to the weather services above, to get your forecast. The map loads from RainViewer, Open-Meteo and OpenStreetMap, and its map code (Leaflet) loads from cdnjs, run by Cloudflare. Real photos of the animals come from Wikimedia Commons when you open Learn more.</p>
       <p>What to wear and best times are ideas from the forecast. For weather warnings, listen to your local weather service and the grown-ups around you.</p>
     </div></div>
@@ -211,6 +220,40 @@
     <p id="gateMsg" class="gatemsg" role="alert"></p>
     <div class="gatebtns"><button type="submit" class="btn" id="gateGo">Open the page</button><button type="button" class="btn alt" id="gateCancel">Not now</button></div>
   </form>
+</dialog>
+<!-- "Privacy and your child": plain text, no links. Opened from Settings by js/privacy-page.js. Every sentence here is
+     backed by the code (see tests/test_privacy.py); change the code and this text together. -->
+<dialog id="privacyPage" class="privacypage" aria-labelledby="privacyTitle">
+  <div class="sheethead"><h2 id="privacyTitle" tabindex="-1">Privacy and your child</h2><button type="button" class="close" id="privacyClose" aria-label="Close">✕</button></div>
+  <div class="pp-body">
+    <p>Weather Frog is made for children. It has no accounts, no ads and no tracking. Nobody signs in, and the app never asks for a child's name, age or anything else about them.</p>
+    <h3>What is kept on this device</h3>
+    <p>The app keeps these in this browser's own storage on this device, and nowhere else:</p>
+    <ul>
+      <li>The places you added, and which one is chosen.</li>
+      <li>Your settings: units, art style, movement, the order of the cards, the activities on Plan, and whether speaking practice is on.</li>
+      <li>The last forecast for each place, and a copy of the app's own files and drawings, so the app still opens without the internet.</li>
+      <li>The animals and secret spots your child has found, and the Look Outside diary.</li>
+      <li>In Language Animals: the chosen language, the words your child has met, and how their practice is going.</li>
+    </ul>
+    <p>The app sets no cookies. A grown-up can clear My words and the diary in Settings. Clearing this site's data in the browser removes everything.</p>
+    <h3>What the app asks the internet for</h3>
+    <p>To show the weather, the app asks a few free services for it. Each one is sent only what it needs to answer:</p>
+    <ul>
+      <li>Open-Meteo, for the forecast, air quality and pollen. It is sent where the chosen place is on the map (latitude and longitude), your units, and which weather values are wanted. If you use your own location, it is rounded to about 1 kilometre first. Open-Meteo is also asked for the usual temperatures at that place, for the weather where today's animals live, and for the temperature, wind and air maps on Radar (points across the part of the map on screen). When you search for a place, the name you type is sent to Open-Meteo's place search.</li>
+      <li>The US National Weather Service, for official warnings. It is sent where the chosen place is on the map, and only for places in or near the United States.</li>
+      <li>RainViewer, for the rain radar. The app asks for the list of recent radar pictures, then for the map squares that cover the part of the map on screen.</li>
+      <li>OpenStreetMap, for the map under the radar: the map squares on screen. The code that draws the map (Leaflet) comes from cdnjs, which is run by Cloudflare.</li>
+      <li>Wikimedia Commons, for real photos of an animal, only when Learn more is opened.</li>
+    </ul>
+    <p>The app puts no name, account or identifying number in any of these requests. As with everything on the internet, each service can see the internet address a request came from and what kind of browser sent it.</p>
+    <p>Language Animals asks the internet for nothing except the app's own files.</p>
+    <p>A few screens have links to other websites, such as the sources in Learn more. A link opens only after a question for grown-ups, and those websites have their own privacy rules. This page and Language Animals have no links.</p>
+    <h3>The microphone</h3>
+    <p>The microphone is off. It stays off until a grown-up turns on Speaking practice in Settings, which asks a question for grown-ups first. The browser then asks for permission too. After that the app listens only while your child is taking a turn at saying a word. Your child's voice is checked on this device. It is never saved and never sent anywhere.</p>
+    <h3>The voices</h3>
+    <p>Words are spoken by the voices that are already on this device. The app does not send words away to be spoken. If the device has no voice for a language, the app shows how to say the word instead.</p>
+  </div>
 </dialog>
 <noscript><p style="padding:20px">Weather Frog needs JavaScript to show the forecast.</p></noscript>
 </body>

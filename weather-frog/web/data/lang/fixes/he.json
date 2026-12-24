@@ -1,0 +1,152 @@
+{
+ "code": "he",
+ "fixes": [
+  {
+   "section": "words",
+   "id": "flies",
+   "field": "sayf",
+   "from": "A-fa",
+   "to": "a-FA",
+   "why": "Present-tense feminine עָפָה is stressed on the last syllable; A-fa is the past tense (she flew).",
+   "agreed": "both",
+   "confidence": "sure"
+  },
+  {
+   "section": "words",
+   "id": "runs",
+   "field": "sayf",
+   "from": "RA-tsa",
+   "to": "ra-TSA",
+   "why": "Present-tense feminine רָצָה is stressed on the last syllable; RA-tsa is the past tense (she ran).",
+   "agreed": "both",
+   "confidence": "sure"
+  },
+  {
+   "section": "animals",
+   "id": "capy-guineapig",
+   "field": "t",
+   "from": "חֲזִיר הַיָּם מִסַּנְטָה קָתָרִינָה",
+   "to": "חֲזִיר הַיָּם מִסַּנְטָה קָטָרִינָה",
+   "why": "The Brazilian state Santa Catarina is spelled קטרינה with ט in Hebrew, not ת. Sound, tr and say are unchanged.",
+   "agreed": "both",
+   "confidence": "fairly sure"
+  },
+  {
+   "section": "words",
+   "id": "island",
+   "field": "say",
+   "from": "ha-I",
+   "to": "ha-EE",
+   "why": "An English-speaking adult reads a lone capital I as 'eye'; the sound is 'ee'.",
+   "agreed": "both",
+   "confidence": "sure"
+  },
+  {
+   "section": "animals",
+   "id": "snake-roundisland",
+   "field": "say",
+   "from": "ha-kha-NAK me-ha-I RAUND",
+   "to": "ha-kha-NAK me-ha-EE RAUND",
+   "why": "A lone capital I is read as 'eye'; the sound is 'ee'.",
+   "agreed": "both",
+   "confidence": "sure"
+  },
+  {
+   "section": "animals",
+   "id": "koala-joey",
+   "field": "say",
+   "from": "I-ma ko-A-la im ha-GUR she-LA",
+   "to": "EE-ma ko-A-la im ha-GUR she-LA",
+   "why": "'I-ma' is read as 'eye-ma'; the word is 'EE-ma' (mum).",
+   "agreed": "both",
+   "confidence": "sure"
+  },
+  {
+   "section": "animals",
+   "id": "alala",
+   "field": "tr",
+   "from": "ha-orev me-hawai",
+   "to": "ha-orev me-havai",
+   "why": "The pointed text הָוַאי is read with v, and the voice says v; the romanised spelling should match what the child hears.",
+   "agreed": "both",
+   "confidence": "fairly sure"
+  },
+  {
+   "section": "animals",
+   "id": "alala",
+   "field": "say",
+   "from": "ha-o-REV me-ha-WAI",
+   "to": "ha-o-REV me-ha-VAI",
+   "why": "Same as tr: Hebrew says Hawaii with v.",
+   "agreed": "both",
+   "confidence": "fairly sure"
+  },
+  {
+   "section": "animals",
+   "id": "panda-red",
+   "field": "t",
+   "from": "הַפַּנְדָּה הָאֲדֻמָּה מֵהַהִימָלָיָה",
+   "to": "הַפַּנְדָּה הָאֲדֻמָּה מֵהַהִימָלָאיָה",
+   "why": "The usual Hebrew spelling of the Himalaya is הימלאיה, with א. Sound, tr and say are unchanged.",
+   "agreed": "one",
+   "confidence": "fairly sure"
+  }
+ ],
+ "doubts": [
+  {
+   "section": "phrases",
+   "id": "wears",
+   "note": "The Hebrew '{animal} עִם {clothes}.' means 'with', not 'is wearing'. Both reviewers agree the Hebrew should stay (a real verb would change with garment and gender). Reviewer B asks for the English gloss to become '{animal} with {clothes}.'; 'en' is outside the fixable fields here, so the app owner should decide."
+  },
+  {
+   "section": "animals",
+   "id": "koala-joey",
+   "note": "In the 'wears' pattern this gives 'אִמָּא קוֹאָלָה עִם הַגּוּר שֶׁלָּהּ עִם צָעִיף' (two עִם; unclear who has the scarf). Both reviewers noticed. Best fixed in code by leaving this animal out of the 'wears' pattern; Reviewer B's shorter name 'אִמָּא קוֹאָלָה וְהַגּוּר' is an alternative."
+  },
+  {
+   "section": "animals",
+   "id": "glass-manduriacu, glass-balionotus, glass-nouns, glass-mashpi, harlequin, lemurleaf, bluesided, golfodulcean",
+   "note": "Reviewer A: the textbook construct form is צְפַרְדַּע־ (tsfarda), not צְפַרְדֵּעַ. Reviewer B passed the names as they are. Everyday speech and the speech voice say 'tsfardea' in both positions, so the current text is kept; a Hebrew teacher should make the call."
+  },
+  {
+   "section": "animals",
+   "id": "golfodulcean",
+   "note": "Reviewer A wants a dagesh in the ד of דוּלְסֶה. Only one reviewer, and the bare ד after a word ending in a vowel is defensible; sound is the same. Kept. Also the 'say' ending 'DUL-se' may be read with a silent e."
+  },
+  {
+   "section": "animals",
+   "id": "koala-nsw",
+   "note": "Reviewers disagree on 'saut weils' / 'SAUT WEILS' (A keeps; B wants 'sauth veyls' and וֵילְס without the double yod). Kept. Worth one listen to how the voice reads וֵיילְס."
+  },
+  {
+   "section": "animals",
+   "id": "koala-nsw, koala-qld, koala-vic",
+   "note": "Koala is masculine in dictionaries (g 'm' kept), but many Israeli children say it as feminine. Both reviewers would keep 'm'; a parent note would help."
+  },
+  {
+   "section": "animals",
+   "id": "capy-guineapig",
+   "note": "Reviewers disagree on the name: A keeps חֲזִיר יָם (the word children know); B prefers the zoological שַׁרְקָן and notes some families dislike 'pig'. Kept."
+  },
+  {
+   "section": "animals",
+   "id": "harlequin",
+   "note": "Reviewer B: הַמִּשְׁתַּנָּה sounds like מִשְׁתָּנָה (urinal) and suggests הַמְגֻוֶּנֶת (many-coloured). One reviewer, a matter of taste; kept, but worth a native speaker's ear."
+  },
+  {
+   "section": "words",
+   "id": "storm",
+   "note": "Both reviewers say הַסּוּפָה is correct but סְעָרָה is the word a young child hears more (also moods/stormy). Matter of taste; kept."
+  },
+  {
+   "section": "words",
+   "id": "mouth, leaf, leafumbrella, swims, eight, seeyou",
+   "note": "Reviewer B: a final 'e' in the 'say' guide (ha-PE, shmo-NE) may be read as silent; '-eh' would be clearer, and 'AU' (NAUNS, RAUND) may be read as 'aw'. B also asks for a line in 'about' explaining the vowels. Style choice for the whole file, one reviewer; not changed."
+  },
+  {
+   "section": "words",
+   "id": "black",
+   "note": "tf שְׁחוֹרָה uses the full spelling while the other colours use the short one (שָׁחֹר, אֲפֹרָה). Same sound; matter of taste; kept."
+  }
+ ]
+}

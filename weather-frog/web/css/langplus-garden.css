@@ -1,0 +1,38 @@
+/* Language Animals "plus", The Garden (js/langplus/garden.js adds this file to the page when the garden is first
+   opened). Shared pieces (.lp-…) are in langplus.css. Every button is at least 48px; a plant's level is told by
+   its shape and "ready to water" by the watering-can shape, never by colour alone; nothing here moves. */
+.lg-root{background:var(--group);border-radius:18px;padding:12px 14px 16px}
+.lg-root[data-lg=review],.lg-root[data-lg=hop]{background:transparent;padding:0}
+
+/* The week: seven raindrops, always left to right */
+.lg-week{display:flex;gap:6px;justify-content:center;align-items:center;direction:ltr;margin:0 0 10px}
+.lg-week li{display:inline-flex}
+.lg-drop{display:inline-flex;color:var(--muted)}
+.lg-drop.is-on{color:var(--accent)}
+
+.lg-legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin:0 0 10px;font-size:.9375rem}
+.lg-legend li{display:inline-flex;align-items:center;gap:4px}
+
+.lg-water{margin:0 0 14px}
+.lg-line{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;font:600 1.0625rem/1.3 var(--round);text-align:center}
+.lg-can{display:inline-flex;flex:none;color:var(--accent)}
+.lg-waterbtn{gap:10px}
+.lg-waterbtn .lg-can{color:inherit}
+
+/* Beds */
+.lg-bed{margin:0 0 14px;padding:10px;border-radius:16px;background:color-mix(in srgb,var(--accent) 6%,var(--group));border:2px solid var(--rule)}
+.lg-bedtitle{font:700 1.0625rem/1.3 var(--round);margin:0 0 8px}
+.lg-bedtitle .la-en{font-weight:400}
+.lg-plants{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.lg-plantbtn{width:100%;min-height:112px;padding:8px 6px;border-radius:14px;background:var(--group);border:2px solid var(--rule);color:inherit;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;text-align:center}
+.lg-plantbtn .lp-word{font-size:1rem}
+.lg-plantpic{position:relative;display:inline-flex}
+.lg-plantpic .lg-can{position:absolute;top:-4px;right:-18px}
+/* A thirsty plant also has a dashed edge: a second, shape-based sign. */
+.lg-plantbtn[data-lg-thirsty="1"]{border-style:dashed;border-color:var(--accent)}
+
+/* A plant's card, and the empty garden */
+.lg-card,.lg-empty{padding:8px 0 0}
+.lg-state{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:0;font-size:1rem}
+.lg-card .lp-next,.lg-empty .lp-next{max-width:420px}

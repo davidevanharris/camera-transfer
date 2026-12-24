@@ -1,5 +1,6 @@
 {
  "version": 1,
+ "reviewed": false,
  "language": {
   "code": "it",
   "en": "Italian",
@@ -16,7 +17,7 @@
    "t": "la rana di vetro di Manduriacu",
    "en": "the Manduriacu glass frog",
    "kind": "rana",
-   "say": "la RA-na di VE-tro di man-du-ria-CU"
+   "say": "la RA-na di VE-tro di man-du-RIA-cu"
   },
   "glass-balionotus": {
    "t": "la rana di vetro di Mindo",
@@ -398,7 +399,7 @@
    "t": "un cappotto",
    "en": "a coat",
    "say": "un cap-POT-to",
-   "icon": null
+   "icon": "pic:coat"
   },
   {
    "id": "raincoat",
@@ -406,7 +407,7 @@
    "t": "un impermeabile",
    "en": "a raincoat",
    "say": "un im-per-me-A-bi-le",
-   "icon": null
+   "icon": "pic:raincoat"
   },
   {
    "id": "boots",
@@ -414,7 +415,7 @@
    "t": "degli stivali",
    "en": "boots",
    "say": "DE-lyi sti-VA-li",
-   "icon": null
+   "icon": "pic:boots"
   },
   {
    "id": "gloves",
@@ -422,7 +423,7 @@
    "t": "dei guanti",
    "en": "gloves",
    "say": "dei GUAN-ti",
-   "icon": null
+   "icon": "pic:gloves"
   },
   {
    "id": "shoes",
@@ -430,7 +431,7 @@
    "t": "delle scarpe",
    "en": "shoes",
    "say": "DEL-le SCAR-pe",
-   "icon": null
+   "icon": "pic:shoes"
   },
   {
    "id": "walks",
@@ -694,7 +695,7 @@
    "t": "la testa",
    "en": "the head",
    "say": "la TES-ta",
-   "icon": "animal:panda-giant"
+   "icon": "pic:head"
   },
   {
    "id": "eyes",
@@ -702,7 +703,7 @@
    "t": "gli occhi",
    "en": "the eyes",
    "say": "lyi OK-ki",
-   "icon": "animal:lemurleaf"
+   "icon": "pic:eyes"
   },
   {
    "id": "ears",
@@ -710,7 +711,7 @@
    "t": "le orecchie",
    "en": "the ears",
    "say": "le o-REK-kie",
-   "icon": "animal:koala-vic"
+   "icon": "pic:ears"
   },
   {
    "id": "nose",
@@ -718,7 +719,7 @@
    "t": "il naso",
    "en": "the nose",
    "say": "il NA-zo",
-   "icon": "animal:koala-nsw"
+   "icon": "pic:nose"
   },
   {
    "id": "mouth",
@@ -726,7 +727,7 @@
    "t": "la bocca",
    "en": "the mouth",
    "say": "la BOC-ca",
-   "icon": "animal:golden"
+   "icon": "pic:mouth"
   },
   {
    "id": "legs",
@@ -734,7 +735,7 @@
    "t": "le zampe",
    "en": "the legs",
    "say": "le TSAM-pe",
-   "icon": "animal:capy-mara"
+   "icon": "pic:legs"
   },
   {
    "id": "tail",
@@ -742,7 +743,7 @@
    "t": "la coda",
    "en": "the tail",
    "say": "la CO-da",
-   "icon": "animal:panda-red"
+   "icon": "pic:tail"
   },
   {
    "id": "wings",
@@ -750,7 +751,7 @@
    "t": "le ali",
    "en": "the wings",
    "say": "le A-li",
-   "icon": "animal:bat-flyingfox:1"
+   "icon": "pic:wings"
   },
   {
    "id": "beak",
@@ -758,7 +759,7 @@
    "t": "il becco",
    "en": "the beak",
    "say": "il BEC-co",
-   "icon": "animal:sihek"
+   "icon": "pic:beak"
   },
   {
    "id": "fur",
@@ -766,7 +767,7 @@
    "t": "il pelo",
    "en": "the fur",
    "say": "il PE-lo",
-   "icon": "animal:panda-chinese-red"
+   "icon": "pic:fur"
   },
   {
    "id": "tree",
@@ -782,7 +783,7 @@
    "t": "la foglia",
    "en": "the leaf",
    "say": "la FOL-lya",
-   "icon": null
+   "icon": "pic:leaf"
   },
   {
    "id": "flower",
@@ -790,7 +791,7 @@
    "t": "il fiore",
    "en": "the flower",
    "say": "il FIO-re",
-   "icon": null
+   "icon": "pic:flower"
   },
   {
    "id": "forest",
@@ -846,7 +847,7 @@
    "t": "il cielo",
    "en": "the sky",
    "say": "il CHE-lo",
-   "icon": null
+   "icon": "pic:sky"
   },
   {
    "id": "hi",
@@ -854,7 +855,7 @@
    "t": "ciao",
    "en": "hello",
    "say": "CHA-o",
-   "icon": null
+   "icon": "pic:hi"
   },
   {
    "id": "bye",
@@ -862,7 +863,7 @@
    "t": "arrivederci",
    "en": "goodbye",
    "say": "ar-ri-ve-DER-chi",
-   "icon": null
+   "icon": "pic:bye"
   },
   {
    "id": "please",
@@ -870,7 +871,7 @@
    "t": "per favore",
    "en": "please",
    "say": "per fa-VO-re",
-   "icon": null
+   "icon": "pic:please"
   },
   {
    "id": "thanks",
@@ -878,7 +879,7 @@
    "t": "grazie",
    "en": "thank you",
    "say": "GRA-tsie",
-   "icon": null
+   "icon": "pic:thanks"
   },
   {
    "id": "welcome",
@@ -886,7 +887,7 @@
    "t": "prego",
    "en": "you're welcome",
    "say": "PRE-go",
-   "icon": null
+   "icon": "pic:welcome"
   },
   {
    "id": "yes",
@@ -894,7 +895,7 @@
    "t": "sì",
    "en": "yes",
    "say": "SI",
-   "icon": null
+   "icon": "pic:yes"
   },
   {
    "id": "no",
@@ -902,7 +903,7 @@
    "t": "no",
    "en": "no",
    "say": "NO",
-   "icon": null
+   "icon": "pic:no"
   },
   {
    "id": "goodmorning",
@@ -910,7 +911,7 @@
    "t": "buongiorno",
    "en": "good morning",
    "say": "buon-JOR-no",
-   "icon": "wx:sun"
+   "icon": "pic:goodmorning"
   },
   {
    "id": "goodnight",
@@ -918,7 +919,7 @@
    "t": "buonanotte",
    "en": "good night",
    "say": "buo-na-NOT-te",
-   "icon": "wx:moon"
+   "icon": "pic:goodnight"
   },
   {
    "id": "seeyou",
@@ -926,7 +927,7 @@
    "t": "a dopo",
    "en": "see you later",
    "say": "a DO-po",
-   "icon": null
+   "icon": "pic:seeyou"
   }
  ],
  "moods": {
@@ -984,7 +985,7 @@
  "phrases": [
   {
    "id": "wears",
-   "t": "{animal} indossa {clothes}.",
+   "t": "{animal} porta {clothes}.",
    "en": "{animal} is wearing {clothes}."
   },
   {
@@ -999,7 +1000,7 @@
   },
   {
    "id": "almost",
-   "t": "Quasi! È {word}.",
+   "t": "Quasi! La risposta giusta è: {word}.",
    "en": "Almost! It is {word}."
   },
   {

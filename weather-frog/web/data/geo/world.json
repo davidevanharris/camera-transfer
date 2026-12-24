@@ -1,0 +1,667 @@
+{
+ "version": 1,
+ "src": "Country list and codes: ISO 3166-1 (2024). Regions: UN Statistics Division M49 standard (2024). UN membership: United Nations (193 members and 2 observer states, 2024). Population: rounded estimates in the style of UN World Population Prospects 2024, for mid-2024 unless popYear says otherwise. Area: UN Demographic Yearbook and national statistics offices, total area in km2. Capitals, languages and currencies: national governments and ISO 4217 (2025). Capital points are to 2 decimal places.",
+ "year": 2026,
+ "srcNote": "Every figure was written from memory by the app's makers and has not yet been checked line by line against the sources named in src. Countries listed in check need a look first. Populations are rounded and are good for comparing sizes, not for exact counts.",
+ "notes": {
+  "continent": "Seven continents. A country's continent follows its UN M49 region; the Americas are split into North America (Northern America, Central America and the Caribbean) and South America. A country that lies on two continents is listed once, with both in 'spans'. Small far-off islands follow M49 too, so an island near Antarctica can be listed under South America, Africa or Oceania.",
+  "status": "un-member: one of the 193 member states of the United Nations. un-observer: one of the 2 non-member observer states. other: a place whose status is not agreed or that is none of the others (see its note). territory: a place governed by, or belonging with, the country in 'of'. The words follow the United Nations and take no side.",
+  "point": "lat and lon are the capital city when pointIs is 'capital'. When pointIs is 'centre' the place has no separate capital and the point is the place itself.",
+  "projection": "None here. Shapes for maps are in world-shapes.json."
+ },
+ "continents": [
+  {
+   "id": "asia",
+   "name": "Asia",
+   "area": 44600000,
+   "labelAt": [
+    90,
+    45
+   ]
+  },
+  {
+   "id": "africa",
+   "name": "Africa",
+   "area": 30400000,
+   "labelAt": [
+    20,
+    8
+   ]
+  },
+  {
+   "id": "north-america",
+   "name": "North America",
+   "area": 24700000,
+   "labelAt": [
+    -102,
+    45
+   ]
+  },
+  {
+   "id": "south-america",
+   "name": "South America",
+   "area": 17800000,
+   "labelAt": [
+    -60,
+    -12
+   ]
+  },
+  {
+   "id": "antarctica",
+   "name": "Antarctica",
+   "area": 14200000,
+   "labelAt": [
+    20,
+    -80
+   ]
+  },
+  {
+   "id": "europe",
+   "name": "Europe",
+   "area": 10200000,
+   "labelAt": [
+    18,
+    52
+   ]
+  },
+  {
+   "id": "oceania",
+   "name": "Oceania",
+   "area": 8500000,
+   "labelAt": [
+    135,
+    -25
+   ]
+  }
+ ],
+ "continentsSrc": "Areas are rounded, in km2. Encyclopaedia Britannica (2024). Sources differ by a few hundred thousand km2, and on where Europe ends and Asia begins.",
+ "oceans": [
+  {
+   "id": "pacific",
+   "name": "Pacific Ocean",
+   "area": 165000000,
+   "labelAt": [
+    -150,
+    5
+   ]
+  },
+  {
+   "id": "atlantic",
+   "name": "Atlantic Ocean",
+   "area": 106000000,
+   "labelAt": [
+    -32,
+    25
+   ]
+  },
+  {
+   "id": "indian",
+   "name": "Indian Ocean",
+   "area": 70500000,
+   "labelAt": [
+    78,
+    -25
+   ]
+  },
+  {
+   "id": "southern",
+   "name": "Southern Ocean",
+   "area": 20300000,
+   "labelAt": [
+    -100,
+    -64
+   ]
+  },
+  {
+   "id": "arctic",
+   "name": "Arctic Ocean",
+   "area": 14000000,
+   "labelAt": [
+    -150,
+    82
+   ]
+  }
+ ],
+ "oceansSrc": "Areas are rounded, in km2, and include the seas at each ocean's edges. NOAA and Encyclopaedia Britannica (2024). Many maps show five oceans; some older ones show four, without the Southern Ocean.",
+ "subregions": [
+  {
+   "id": "northern-africa",
+   "name": "Northern Africa",
+   "continent": "africa"
+  },
+  {
+   "id": "eastern-africa",
+   "name": "Eastern Africa",
+   "continent": "africa"
+  },
+  {
+   "id": "middle-africa",
+   "name": "Middle Africa",
+   "continent": "africa"
+  },
+  {
+   "id": "southern-africa",
+   "name": "Southern Africa",
+   "continent": "africa"
+  },
+  {
+   "id": "western-africa",
+   "name": "Western Africa",
+   "continent": "africa"
+  },
+  {
+   "id": "caribbean",
+   "name": "Caribbean",
+   "continent": "north-america"
+  },
+  {
+   "id": "central-america",
+   "name": "Central America",
+   "continent": "north-america"
+  },
+  {
+   "id": "northern-america",
+   "name": "Northern America",
+   "continent": "north-america"
+  },
+  {
+   "id": "south-america",
+   "name": "South America",
+   "continent": "south-america"
+  },
+  {
+   "id": "central-asia",
+   "name": "Central Asia",
+   "continent": "asia"
+  },
+  {
+   "id": "eastern-asia",
+   "name": "Eastern Asia",
+   "continent": "asia"
+  },
+  {
+   "id": "south-eastern-asia",
+   "name": "South-eastern Asia",
+   "continent": "asia"
+  },
+  {
+   "id": "southern-asia",
+   "name": "Southern Asia",
+   "continent": "asia"
+  },
+  {
+   "id": "western-asia",
+   "name": "Western Asia",
+   "continent": "asia"
+  },
+  {
+   "id": "eastern-europe",
+   "name": "Eastern Europe",
+   "continent": "europe"
+  },
+  {
+   "id": "northern-europe",
+   "name": "Northern Europe",
+   "continent": "europe"
+  },
+  {
+   "id": "southern-europe",
+   "name": "Southern Europe",
+   "continent": "europe"
+  },
+  {
+   "id": "western-europe",
+   "name": "Western Europe",
+   "continent": "europe"
+  },
+  {
+   "id": "australia-and-new-zealand",
+   "name": "Australia and New Zealand",
+   "continent": "oceania"
+  },
+  {
+   "id": "melanesia",
+   "name": "Melanesia",
+   "continent": "oceania"
+  },
+  {
+   "id": "micronesia",
+   "name": "Micronesia",
+   "continent": "oceania"
+  },
+  {
+   "id": "polynesia",
+   "name": "Polynesia",
+   "continent": "oceania"
+  }
+ ],
+ "ready": [
+  "pa"
+ ],
+ "check": [
+  {
+   "a2": "AE",
+   "why": "area 71,024 or 83,600 km2 depending on source"
+  },
+  {
+   "a2": "AF",
+   "why": "population estimate"
+  },
+  {
+   "a2": "BF",
+   "why": "official languages changed by the 2024 constitutional revision"
+  },
+  {
+   "a2": "BG",
+   "why": "currency: euro since 1 January 2026"
+  },
+  {
+   "a2": "CN",
+   "why": "area about 9.6 million km2; figures differ"
+  },
+  {
+   "a2": "CW",
+   "why": "population: census 2023 about 156,000; UN estimate is higher. Currency: Caribbean guilder (XCG) since 2025"
+  },
+  {
+   "a2": "EC",
+   "why": "area 256,370 or 283,561 km2 depending on source"
+  },
+  {
+   "a2": "EH",
+   "why": "population estimate"
+  },
+  {
+   "a2": "ER",
+   "why": "area and population are estimates; no recent census"
+  },
+  {
+   "a2": "ET",
+   "why": "languages: five federal working languages were approved in 2020; confirm status"
+  },
+  {
+   "a2": "FR",
+   "why": "metropolitan figures only"
+  },
+  {
+   "a2": "GI",
+   "why": "population estimate"
+  },
+  {
+   "a2": "GP",
+   "why": "population estimate"
+  },
+  {
+   "a2": "GQ",
+   "why": "capital changed to Ciudad de la Paz in January 2026 (news reports); coordinates approximate"
+  },
+  {
+   "a2": "GS",
+   "why": "currency (pound sterling)"
+  },
+  {
+   "a2": "ID",
+   "why": "capital move to Nusantara under way"
+  },
+  {
+   "a2": "IL",
+   "why": "area depends on which territories are counted (20,770 to 22,072 km2)"
+  },
+  {
+   "a2": "IO",
+   "why": "sovereignty treaty with Mauritius signed 2025; confirm it has come into force"
+  },
+  {
+   "a2": "KM",
+   "why": "area with or without Mayotte (2,235 or 1,862 km2)"
+  },
+  {
+   "a2": "KP",
+   "why": "population estimate"
+  },
+  {
+   "a2": "MF",
+   "why": "population estimate"
+  },
+  {
+   "a2": "ML",
+   "why": "official languages changed by the 2023 constitution"
+  },
+  {
+   "a2": "MO",
+   "why": "population estimate"
+  },
+  {
+   "a2": "NC",
+   "why": "population: 2019 census 271,000; UN estimate higher"
+  },
+  {
+   "a2": "NE",
+   "why": "language status changed in 2025"
+  },
+  {
+   "a2": "NO",
+   "why": "mainland area; 385,207 km2 with Svalbard and Jan Mayen"
+  },
+  {
+   "a2": "PA",
+   "why": "area: sources give 74,177 to 75,517 km2; Panama's statistics office gives 74,472.7 km2 for land only"
+  },
+  {
+   "a2": "PH",
+   "why": "area 300,000 or about 343,000 km2 depending on source"
+  },
+  {
+   "a2": "PK",
+   "why": "area depends on whether disputed areas are counted"
+  },
+  {
+   "a2": "PS",
+   "why": "area is the West Bank and Gaza Strip; population estimate"
+  },
+  {
+   "a2": "RS",
+   "why": "figures exclude Kosovo"
+  },
+  {
+   "a2": "SD",
+   "why": "population estimate during conflict"
+  },
+  {
+   "a2": "SJ",
+   "why": "area: Svalbard 61,022 km2 plus Jan Mayen 377 km2"
+  },
+  {
+   "a2": "SL",
+   "why": "currency code SLE since 2022"
+  },
+  {
+   "a2": "SS",
+   "why": "area 644,329 or 658,841 km2 depending on source"
+  },
+  {
+   "a2": "SX",
+   "why": "currency: Caribbean guilder (XCG) since 2025"
+  },
+  {
+   "a2": "SY",
+   "why": "population estimate during conflict"
+  },
+  {
+   "a2": "TK",
+   "why": "population 1,500 to 2,600 depending on census and on who is counted"
+  },
+  {
+   "a2": "UA",
+   "why": "population estimate during war; area includes Crimea, which Russia occupies"
+  },
+  {
+   "a2": "US",
+   "why": "area differs by definition (9.37 to 9.83 million km2); language status changed by executive order in 2025"
+  },
+  {
+   "a2": "VA",
+   "why": "population about 500 to 800"
+  },
+  {
+   "a2": "VE",
+   "why": "currency code VES (VED also in ISO since 2021)"
+  },
+  {
+   "a2": "ZW",
+   "why": "currency: Zimbabwe Gold (ZWG) since April 2024, used beside the US dollar"
+  }
+ ],
+ "countries": [
+  {"a2": "AF", "a3": "AFG", "name": "Afghanistan", "capital": "Kabul", "lat": 34.53, "lon": 69.17, "pointIs": "capital", "continent": "asia", "subregion": "southern-asia", "area": 652864, "pop": 42650000, "popYear": 2024, "languages": ["Pashto", "Dari"], "currency": {"code": "AFN", "name": "Afghan afghani"}, "status": "un-member"},
+  {"a2": "AL", "a3": "ALB", "name": "Albania", "capital": "Tirana", "lat": 41.33, "lon": 19.82, "pointIs": "capital", "continent": "europe", "subregion": "southern-europe", "area": 28748, "pop": 2790000, "popYear": 2024, "languages": ["Albanian"], "currency": {"code": "ALL", "name": "Albanian lek"}, "status": "un-member"},
+  {"a2": "DZ", "a3": "DZA", "name": "Algeria", "capital": "Algiers", "lat": 36.75, "lon": 3.06, "pointIs": "capital", "continent": "africa", "subregion": "northern-africa", "area": 2381741, "pop": 46800000, "popYear": 2024, "languages": ["Arabic", "Tamazight"], "currency": {"code": "DZD", "name": "Algerian dinar"}, "status": "un-member"},
+  {"a2": "AD", "a3": "AND", "name": "Andorra", "capital": "Andorra la Vella", "lat": 42.51, "lon": 1.52, "pointIs": "capital", "continent": "europe", "subregion": "southern-europe", "area": 468, "pop": 82000, "popYear": 2024, "languages": ["Catalan"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member"},
+  {"a2": "AO", "a3": "AGO", "name": "Angola", "capital": "Luanda", "lat": -8.84, "lon": 13.23, "pointIs": "capital", "continent": "africa", "subregion": "middle-africa", "area": 1246700, "pop": 37890000, "popYear": 2024, "languages": ["Portuguese"], "currency": {"code": "AOA", "name": "Angolan kwanza"}, "status": "un-member"},
+  {"a2": "AG", "a3": "ATG", "name": "Antigua and Barbuda", "capital": "St. John's", "lat": 17.12, "lon": -61.85, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 442, "pop": 94000, "popYear": 2024, "languages": ["English"], "currency": {"code": "XCD", "name": "East Caribbean dollar"}, "status": "un-member"},
+  {"a2": "AR", "a3": "ARG", "name": "Argentina", "capital": "Buenos Aires", "lat": -34.6, "lon": -58.38, "pointIs": "capital", "continent": "south-america", "subregion": "south-america", "area": 2780400, "pop": 45700000, "popYear": 2024, "languages": ["Spanish"], "currency": {"code": "ARS", "name": "Argentine peso"}, "status": "un-member"},
+  {"a2": "AM", "a3": "ARM", "name": "Armenia", "capital": "Yerevan", "lat": 40.18, "lon": 44.51, "pointIs": "capital", "continent": "asia", "subregion": "western-asia", "area": 29743, "pop": 2970000, "popYear": 2024, "languages": ["Armenian"], "currency": {"code": "AMD", "name": "Armenian dram"}, "status": "un-member"},
+  {"a2": "AU", "a3": "AUS", "name": "Australia", "capital": "Canberra", "lat": -35.28, "lon": 149.13, "pointIs": "capital", "continent": "oceania", "subregion": "australia-and-new-zealand", "area": 7692024, "pop": 26710000, "popYear": 2024, "languages": ["English"], "currency": {"code": "AUD", "name": "Australian dollar"}, "status": "un-member", "languageNote": "English is the main language; the country has no official language in its laws."},
+  {"a2": "AT", "a3": "AUT", "name": "Austria", "capital": "Vienna", "lat": 48.21, "lon": 16.37, "pointIs": "capital", "continent": "europe", "subregion": "western-europe", "area": 83879, "pop": 9120000, "popYear": 2024, "languages": ["German"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member"},
+  {"a2": "AZ", "a3": "AZE", "name": "Azerbaijan", "capital": "Baku", "lat": 40.41, "lon": 49.87, "pointIs": "capital", "continent": "asia", "subregion": "western-asia", "area": 86600, "pop": 10340000, "popYear": 2024, "languages": ["Azerbaijani"], "currency": {"code": "AZN", "name": "Azerbaijani manat"}, "status": "un-member"},
+  {"a2": "BS", "a3": "BHS", "name": "Bahamas", "capital": "Nassau", "lat": 25.05, "lon": -77.36, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 13943, "pop": 401000, "popYear": 2024, "languages": ["English"], "currency": {"code": "BSD", "name": "Bahamian dollar"}, "status": "un-member"},
+  {"a2": "BH", "a3": "BHR", "name": "Bahrain", "capital": "Manama", "lat": 26.23, "lon": 50.59, "pointIs": "capital", "continent": "asia", "subregion": "western-asia", "area": 786, "pop": 1610000, "popYear": 2024, "languages": ["Arabic"], "currency": {"code": "BHD", "name": "Bahraini dinar"}, "status": "un-member"},
+  {"a2": "BD", "a3": "BGD", "name": "Bangladesh", "capital": "Dhaka", "lat": 23.81, "lon": 90.41, "pointIs": "capital", "continent": "asia", "subregion": "southern-asia", "area": 148460, "pop": 173560000, "popYear": 2024, "languages": ["Bengali"], "currency": {"code": "BDT", "name": "Bangladeshi taka"}, "status": "un-member"},
+  {"a2": "BB", "a3": "BRB", "name": "Barbados", "capital": "Bridgetown", "lat": 13.1, "lon": -59.61, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 430, "pop": 282000, "popYear": 2024, "languages": ["English"], "currency": {"code": "BBD", "name": "Barbadian dollar"}, "status": "un-member"},
+  {"a2": "BY", "a3": "BLR", "name": "Belarus", "capital": "Minsk", "lat": 53.9, "lon": 27.57, "pointIs": "capital", "continent": "europe", "subregion": "eastern-europe", "area": 207600, "pop": 9060000, "popYear": 2024, "languages": ["Belarusian", "Russian"], "currency": {"code": "BYN", "name": "Belarusian ruble"}, "status": "un-member"},
+  {"a2": "BE", "a3": "BEL", "name": "Belgium", "capital": "Brussels", "lat": 50.85, "lon": 4.35, "pointIs": "capital", "continent": "europe", "subregion": "western-europe", "area": 30528, "pop": 11740000, "popYear": 2024, "languages": ["Dutch", "French", "German"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member"},
+  {"a2": "BZ", "a3": "BLZ", "name": "Belize", "capital": "Belmopan", "lat": 17.25, "lon": -88.77, "pointIs": "capital", "continent": "north-america", "subregion": "central-america", "area": 22966, "pop": 417000, "popYear": 2024, "languages": ["English"], "currency": {"code": "BZD", "name": "Belize dollar"}, "status": "un-member"},
+  {"a2": "BJ", "a3": "BEN", "name": "Benin", "capital": "Porto-Novo", "lat": 6.5, "lon": 2.6, "pointIs": "capital", "continent": "africa", "subregion": "western-africa", "area": 114763, "pop": 14460000, "popYear": 2024, "languages": ["French"], "currency": {"code": "XOF", "name": "West African CFA franc"}, "status": "un-member", "capitalNote": "Porto-Novo is the capital. The government works in Cotonou."},
+  {"a2": "BT", "a3": "BTN", "name": "Bhutan", "capital": "Thimphu", "lat": 27.47, "lon": 89.64, "pointIs": "capital", "continent": "asia", "subregion": "southern-asia", "area": 38394, "pop": 791000, "popYear": 2024, "languages": ["Dzongkha"], "currency": {"code": "BTN", "name": "Bhutanese ngultrum"}, "status": "un-member"},
+  {"a2": "BO", "a3": "BOL", "name": "Bolivia", "capital": "Sucre", "lat": -19.04, "lon": -65.26, "pointIs": "capital", "continent": "south-america", "subregion": "south-america", "area": 1098581, "pop": 12410000, "popYear": 2024, "languages": ["Spanish", "Quechua", "Aymara", "Guaraní"], "currency": {"code": "BOB", "name": "Bolivian boliviano"}, "status": "un-member", "capitalNote": "Sucre is the capital in the constitution. The government works in La Paz.", "languageNote": "Bolivia has Spanish and 36 Indigenous languages as official languages. Four are listed."},
+  {"a2": "BA", "a3": "BIH", "name": "Bosnia and Herzegovina", "capital": "Sarajevo", "lat": 43.86, "lon": 18.41, "pointIs": "capital", "continent": "europe", "subregion": "southern-europe", "area": 51197, "pop": 3160000, "popYear": 2024, "languages": ["Bosnian", "Croatian", "Serbian"], "currency": {"code": "BAM", "name": "Bosnia and Herzegovina convertible mark"}, "status": "un-member"},
+  {"a2": "BW", "a3": "BWA", "name": "Botswana", "capital": "Gaborone", "lat": -24.65, "lon": 25.91, "pointIs": "capital", "continent": "africa", "subregion": "southern-africa", "area": 581730, "pop": 2520000, "popYear": 2024, "languages": ["English", "Setswana"], "currency": {"code": "BWP", "name": "Botswana pula"}, "status": "un-member"},
+  {"a2": "BR", "a3": "BRA", "name": "Brazil", "capital": "Brasília", "lat": -15.79, "lon": -47.88, "pointIs": "capital", "continent": "south-america", "subregion": "south-america", "area": 8515767, "pop": 212000000, "popYear": 2024, "languages": ["Portuguese"], "currency": {"code": "BRL", "name": "Brazilian real"}, "status": "un-member"},
+  {"a2": "BN", "a3": "BRN", "name": "Brunei", "capital": "Bandar Seri Begawan", "lat": 4.89, "lon": 114.94, "pointIs": "capital", "continent": "asia", "subregion": "south-eastern-asia", "area": 5765, "pop": 463000, "popYear": 2024, "languages": ["Malay"], "currency": {"code": "BND", "name": "Brunei dollar"}, "status": "un-member"},
+  {"a2": "BG", "a3": "BGR", "name": "Bulgaria", "capital": "Sofia", "lat": 42.7, "lon": 23.32, "pointIs": "capital", "continent": "europe", "subregion": "eastern-europe", "area": 110879, "pop": 6760000, "popYear": 2024, "languages": ["Bulgarian"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member"},
+  {"a2": "BF", "a3": "BFA", "name": "Burkina Faso", "capital": "Ouagadougou", "lat": 12.37, "lon": -1.52, "pointIs": "capital", "continent": "africa", "subregion": "western-africa", "area": 274200, "pop": 23550000, "popYear": 2024, "languages": ["Mooré", "Dioula", "Fulfulde", "French"], "currency": {"code": "XOF", "name": "West African CFA franc"}, "status": "un-member", "languageNote": "Since 2024 Burkina Faso's national languages are official, and French is a working language."},
+  {"a2": "BI", "a3": "BDI", "name": "Burundi", "capital": "Gitega", "lat": -3.43, "lon": 29.93, "pointIs": "capital", "continent": "africa", "subregion": "eastern-africa", "area": 27834, "pop": 14050000, "popYear": 2024, "languages": ["Kirundi", "French", "English"], "currency": {"code": "BIF", "name": "Burundian franc"}, "status": "un-member", "capitalNote": "Gitega is the political capital. Bujumbura is the biggest city."},
+  {"a2": "CV", "a3": "CPV", "name": "Cabo Verde", "capital": "Praia", "lat": 14.93, "lon": -23.51, "pointIs": "capital", "continent": "africa", "subregion": "western-africa", "area": 4033, "pop": 525000, "popYear": 2024, "languages": ["Portuguese"], "currency": {"code": "CVE", "name": "Cabo Verdean escudo"}, "status": "un-member"},
+  {"a2": "KH", "a3": "KHM", "name": "Cambodia", "capital": "Phnom Penh", "lat": 11.56, "lon": 104.92, "pointIs": "capital", "continent": "asia", "subregion": "south-eastern-asia", "area": 181035, "pop": 17640000, "popYear": 2024, "languages": ["Khmer"], "currency": {"code": "KHR", "name": "Cambodian riel"}, "status": "un-member"},
+  {"a2": "CM", "a3": "CMR", "name": "Cameroon", "capital": "Yaoundé", "lat": 3.87, "lon": 11.52, "pointIs": "capital", "continent": "africa", "subregion": "middle-africa", "area": 475442, "pop": 29120000, "popYear": 2024, "languages": ["French", "English"], "currency": {"code": "XAF", "name": "Central African CFA franc"}, "status": "un-member"},
+  {"a2": "CA", "a3": "CAN", "name": "Canada", "capital": "Ottawa", "lat": 45.42, "lon": -75.7, "pointIs": "capital", "continent": "north-america", "subregion": "northern-america", "area": 9984670, "pop": 39740000, "popYear": 2024, "languages": ["English", "French"], "currency": {"code": "CAD", "name": "Canadian dollar"}, "status": "un-member"},
+  {"a2": "CF", "a3": "CAF", "name": "Central African Republic", "capital": "Bangui", "lat": 4.39, "lon": 18.56, "pointIs": "capital", "continent": "africa", "subregion": "middle-africa", "area": 622984, "pop": 5330000, "popYear": 2024, "languages": ["French", "Sango"], "currency": {"code": "XAF", "name": "Central African CFA franc"}, "status": "un-member"},
+  {"a2": "TD", "a3": "TCD", "name": "Chad", "capital": "N'Djamena", "lat": 12.13, "lon": 15.06, "pointIs": "capital", "continent": "africa", "subregion": "middle-africa", "area": 1284000, "pop": 20300000, "popYear": 2024, "languages": ["French", "Arabic"], "currency": {"code": "XAF", "name": "Central African CFA franc"}, "status": "un-member"},
+  {"a2": "CL", "a3": "CHL", "name": "Chile", "capital": "Santiago", "lat": -33.45, "lon": -70.67, "pointIs": "capital", "continent": "south-america", "subregion": "south-america", "area": 756102, "pop": 19760000, "popYear": 2024, "languages": ["Spanish"], "currency": {"code": "CLP", "name": "Chilean peso"}, "status": "un-member", "capitalNote": "Santiago is the capital. The parliament meets in Valparaíso."},
+  {"a2": "CN", "a3": "CHN", "name": "China", "capital": "Beijing", "lat": 39.9, "lon": 116.41, "pointIs": "capital", "continent": "asia", "subregion": "eastern-asia", "area": 9596961, "pop": 1419320000, "popYear": 2024, "languages": ["Mandarin Chinese"], "currency": {"code": "CNY", "name": "Chinese yuan (renminbi)"}, "status": "un-member", "languageNote": "Mandarin (Standard Chinese) is the national language. Many other languages are spoken.", "note": "The area and population given are for mainland China. Hong Kong, Macao and Taiwan are listed separately here."},
+  {"a2": "CO", "a3": "COL", "name": "Colombia", "capital": "Bogotá", "lat": 4.71, "lon": -74.07, "pointIs": "capital", "continent": "south-america", "subregion": "south-america", "area": 1141748, "pop": 52890000, "popYear": 2024, "languages": ["Spanish"], "currency": {"code": "COP", "name": "Colombian peso"}, "status": "un-member"},
+  {"a2": "KM", "a3": "COM", "name": "Comoros", "capital": "Moroni", "lat": -11.7, "lon": 43.26, "pointIs": "capital", "continent": "africa", "subregion": "eastern-africa", "area": 2235, "pop": 870000, "popYear": 2024, "languages": ["Comorian", "Arabic", "French"], "currency": {"code": "KMF", "name": "Comorian franc"}, "status": "un-member", "note": "The area given includes Mayotte, which the Comoros claims and France governs."},
+  {"a2": "CG", "a3": "COG", "name": "Congo", "capital": "Brazzaville", "lat": -4.27, "lon": 15.28, "pointIs": "capital", "continent": "africa", "subregion": "middle-africa", "area": 342000, "pop": 6330000, "popYear": 2024, "languages": ["French"], "currency": {"code": "XAF", "name": "Central African CFA franc"}, "status": "un-member"},
+  {"a2": "CR", "a3": "CRI", "name": "Costa Rica", "capital": "San José", "lat": 9.93, "lon": -84.08, "pointIs": "capital", "continent": "north-america", "subregion": "central-america", "area": 51100, "pop": 5130000, "popYear": 2024, "languages": ["Spanish"], "currency": {"code": "CRC", "name": "Costa Rican colón"}, "status": "un-member"},
+  {"a2": "HR", "a3": "HRV", "name": "Croatia", "capital": "Zagreb", "lat": 45.81, "lon": 15.98, "pointIs": "capital", "continent": "europe", "subregion": "southern-europe", "area": 56594, "pop": 3880000, "popYear": 2024, "languages": ["Croatian"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member"},
+  {"a2": "CU", "a3": "CUB", "name": "Cuba", "capital": "Havana", "lat": 23.11, "lon": -82.37, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 109884, "pop": 10980000, "popYear": 2024, "languages": ["Spanish"], "currency": {"code": "CUP", "name": "Cuban peso"}, "status": "un-member"},
+  {"a2": "CY", "a3": "CYP", "name": "Cyprus", "capital": "Nicosia", "lat": 35.17, "lon": 33.37, "pointIs": "capital", "continent": "asia", "subregion": "western-asia", "area": 9251, "pop": 1360000, "popYear": 2024, "languages": ["Greek", "Turkish"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member", "note": "The north of the island is run separately. Only Türkiye recognises the north as a country."},
+  {"a2": "CZ", "a3": "CZE", "name": "Czechia", "capital": "Prague", "lat": 50.08, "lon": 14.44, "pointIs": "capital", "continent": "europe", "subregion": "eastern-europe", "area": 78871, "pop": 10740000, "popYear": 2024, "languages": ["Czech"], "currency": {"code": "CZK", "name": "Czech koruna"}, "status": "un-member"},
+  {"a2": "CI", "a3": "CIV", "name": "Côte d'Ivoire", "capital": "Yamoussoukro", "lat": 6.83, "lon": -5.29, "pointIs": "capital", "continent": "africa", "subregion": "western-africa", "area": 322463, "pop": 31930000, "popYear": 2024, "languages": ["French"], "currency": {"code": "XOF", "name": "West African CFA franc"}, "status": "un-member", "capitalNote": "Yamoussoukro is the capital. Abidjan is the biggest city, and much of the government works there."},
+  {"a2": "CD", "a3": "COD", "name": "Democratic Republic of the Congo", "capital": "Kinshasa", "lat": -4.32, "lon": 15.31, "pointIs": "capital", "continent": "africa", "subregion": "middle-africa", "area": 2344858, "pop": 109280000, "popYear": 2024, "languages": ["French"], "currency": {"code": "CDF", "name": "Congolese franc"}, "status": "un-member"},
+  {"a2": "DK", "a3": "DNK", "name": "Denmark", "capital": "Copenhagen", "lat": 55.68, "lon": 12.57, "pointIs": "capital", "continent": "europe", "subregion": "northern-europe", "area": 42933, "pop": 5980000, "popYear": 2024, "languages": ["Danish"], "currency": {"code": "DKK", "name": "Danish krone"}, "status": "un-member"},
+  {"a2": "DJ", "a3": "DJI", "name": "Djibouti", "capital": "Djibouti", "lat": 11.59, "lon": 43.15, "pointIs": "capital", "continent": "africa", "subregion": "eastern-africa", "area": 23200, "pop": 1170000, "popYear": 2024, "languages": ["French", "Arabic"], "currency": {"code": "DJF", "name": "Djiboutian franc"}, "status": "un-member"},
+  {"a2": "DM", "a3": "DMA", "name": "Dominica", "capital": "Roseau", "lat": 15.3, "lon": -61.39, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 751, "pop": 66000, "popYear": 2024, "languages": ["English"], "currency": {"code": "XCD", "name": "East Caribbean dollar"}, "status": "un-member"},
+  {"a2": "DO", "a3": "DOM", "name": "Dominican Republic", "capital": "Santo Domingo", "lat": 18.47, "lon": -69.9, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 48671, "pop": 11430000, "popYear": 2024, "languages": ["Spanish"], "currency": {"code": "DOP", "name": "Dominican peso"}, "status": "un-member"},
+  {"a2": "EC", "a3": "ECU", "name": "Ecuador", "capital": "Quito", "lat": -0.18, "lon": -78.47, "pointIs": "capital", "continent": "south-america", "subregion": "south-america", "area": 283561, "pop": 18140000, "popYear": 2024, "languages": ["Spanish"], "currency": {"code": "USD", "name": "United States dollar"}, "status": "un-member"},
+  {"a2": "EG", "a3": "EGY", "name": "Egypt", "capital": "Cairo", "lat": 30.04, "lon": 31.24, "pointIs": "capital", "continent": "africa", "subregion": "northern-africa", "area": 1002450, "pop": 116500000, "popYear": 2024, "languages": ["Arabic"], "currency": {"code": "EGP", "name": "Egyptian pound"}, "status": "un-member", "spans": ["africa", "asia"]},
+  {"a2": "SV", "a3": "SLV", "name": "El Salvador", "capital": "San Salvador", "lat": 13.69, "lon": -89.19, "pointIs": "capital", "continent": "north-america", "subregion": "central-america", "area": 21041, "pop": 6340000, "popYear": 2024, "languages": ["Spanish"], "currency": {"code": "USD", "name": "United States dollar"}, "status": "un-member"},
+  {"a2": "GQ", "a3": "GNQ", "name": "Equatorial Guinea", "capital": "Ciudad de la Paz", "lat": 1.59, "lon": 10.82, "pointIs": "capital", "continent": "africa", "subregion": "middle-africa", "area": 28051, "pop": 1890000, "popYear": 2024, "languages": ["Spanish", "French", "Portuguese"], "currency": {"code": "XAF", "name": "Central African CFA franc"}, "status": "un-member", "capitalNote": "Ciudad de la Paz, on the mainland, was named the capital in January 2026. Before that the capital was Malabo, on the island of Bioko."},
+  {"a2": "ER", "a3": "ERI", "name": "Eritrea", "capital": "Asmara", "lat": 15.34, "lon": 38.93, "pointIs": "capital", "continent": "africa", "subregion": "eastern-africa", "area": 117600, "pop": 3540000, "popYear": 2024, "languages": ["Tigrinya", "Arabic", "English"], "currency": {"code": "ERN", "name": "Eritrean nakfa"}, "status": "un-member", "languageNote": "Eritrea has no official language. Tigrinya, Arabic and English are the most used by the government."},
+  {"a2": "EE", "a3": "EST", "name": "Estonia", "capital": "Tallinn", "lat": 59.44, "lon": 24.75, "pointIs": "capital", "continent": "europe", "subregion": "northern-europe", "area": 45339, "pop": 1360000, "popYear": 2024, "languages": ["Estonian"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member"},
+  {"a2": "SZ", "a3": "SWZ", "name": "Eswatini", "capital": "Mbabane", "lat": -26.31, "lon": 31.14, "pointIs": "capital", "continent": "africa", "subregion": "southern-africa", "area": 17364, "pop": 1240000, "popYear": 2024, "languages": ["siSwati", "English"], "currency": {"code": "SZL", "name": "Swazi lilangeni"}, "status": "un-member", "capitalNote": "Mbabane is the capital. The king's home and the parliament are in Lobamba."},
+  {"a2": "ET", "a3": "ETH", "name": "Ethiopia", "capital": "Addis Ababa", "lat": 9.03, "lon": 38.74, "pointIs": "capital", "continent": "africa", "subregion": "eastern-africa", "area": 1104300, "pop": 132000000, "popYear": 2024, "languages": ["Amharic"], "currency": {"code": "ETB", "name": "Ethiopian birr"}, "status": "un-member", "languageNote": "Amharic is the working language of the national government. Regions use other languages too, such as Oromo, Somali, Tigrinya and Afar."},
+  {"a2": "FJ", "a3": "FJI", "name": "Fiji", "capital": "Suva", "lat": -18.14, "lon": 178.44, "pointIs": "capital", "continent": "oceania", "subregion": "melanesia", "area": 18272, "pop": 929000, "popYear": 2024, "languages": ["English", "Fijian", "Fiji Hindi"], "currency": {"code": "FJD", "name": "Fijian dollar"}, "status": "un-member"},
+  {"a2": "FI", "a3": "FIN", "name": "Finland", "capital": "Helsinki", "lat": 60.17, "lon": 24.94, "pointIs": "capital", "continent": "europe", "subregion": "northern-europe", "area": 338455, "pop": 5620000, "popYear": 2024, "languages": ["Finnish", "Swedish"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member"},
+  {"a2": "FR", "a3": "FRA", "name": "France", "capital": "Paris", "lat": 48.86, "lon": 2.35, "pointIs": "capital", "continent": "europe", "subregion": "western-europe", "area": 551695, "pop": 66550000, "popYear": 2024, "languages": ["French"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member", "note": "The area and population given are for France in Europe. France's overseas regions are listed separately here."},
+  {"a2": "GA", "a3": "GAB", "name": "Gabon", "capital": "Libreville", "lat": 0.39, "lon": 9.45, "pointIs": "capital", "continent": "africa", "subregion": "middle-africa", "area": 267668, "pop": 2540000, "popYear": 2024, "languages": ["French"], "currency": {"code": "XAF", "name": "Central African CFA franc"}, "status": "un-member"},
+  {"a2": "GM", "a3": "GMB", "name": "Gambia", "capital": "Banjul", "lat": 13.45, "lon": -16.58, "pointIs": "capital", "continent": "africa", "subregion": "western-africa", "area": 11295, "pop": 2760000, "popYear": 2024, "languages": ["English"], "currency": {"code": "GMD", "name": "Gambian dalasi"}, "status": "un-member"},
+  {"a2": "GE", "a3": "GEO", "name": "Georgia", "capital": "Tbilisi", "lat": 41.72, "lon": 44.79, "pointIs": "capital", "continent": "asia", "subregion": "western-asia", "area": 69700, "pop": 3810000, "popYear": 2024, "languages": ["Georgian"], "currency": {"code": "GEL", "name": "Georgian lari"}, "status": "un-member"},
+  {"a2": "DE", "a3": "DEU", "name": "Germany", "capital": "Berlin", "lat": 52.52, "lon": 13.4, "pointIs": "capital", "continent": "europe", "subregion": "western-europe", "area": 357592, "pop": 84550000, "popYear": 2024, "languages": ["German"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member"},
+  {"a2": "GH", "a3": "GHA", "name": "Ghana", "capital": "Accra", "lat": 5.56, "lon": -0.2, "pointIs": "capital", "continent": "africa", "subregion": "western-africa", "area": 238533, "pop": 34430000, "popYear": 2024, "languages": ["English"], "currency": {"code": "GHS", "name": "Ghanaian cedi"}, "status": "un-member"},
+  {"a2": "GR", "a3": "GRC", "name": "Greece", "capital": "Athens", "lat": 37.98, "lon": 23.73, "pointIs": "capital", "continent": "europe", "subregion": "southern-europe", "area": 131957, "pop": 10050000, "popYear": 2024, "languages": ["Greek"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member"},
+  {"a2": "GD", "a3": "GRD", "name": "Grenada", "capital": "St. George's", "lat": 12.05, "lon": -61.75, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 344, "pop": 117000, "popYear": 2024, "languages": ["English"], "currency": {"code": "XCD", "name": "East Caribbean dollar"}, "status": "un-member"},
+  {"a2": "GT", "a3": "GTM", "name": "Guatemala", "capital": "Guatemala City", "lat": 14.63, "lon": -90.51, "pointIs": "capital", "continent": "north-america", "subregion": "central-america", "area": 108889, "pop": 18410000, "popYear": 2024, "languages": ["Spanish"], "currency": {"code": "GTQ", "name": "Guatemalan quetzal"}, "status": "un-member"},
+  {"a2": "GN", "a3": "GIN", "name": "Guinea", "capital": "Conakry", "lat": 9.64, "lon": -13.58, "pointIs": "capital", "continent": "africa", "subregion": "western-africa", "area": 245857, "pop": 14750000, "popYear": 2024, "languages": ["French"], "currency": {"code": "GNF", "name": "Guinean franc"}, "status": "un-member"},
+  {"a2": "GW", "a3": "GNB", "name": "Guinea-Bissau", "capital": "Bissau", "lat": 11.86, "lon": -15.6, "pointIs": "capital", "continent": "africa", "subregion": "western-africa", "area": 36125, "pop": 2200000, "popYear": 2024, "languages": ["Portuguese"], "currency": {"code": "XOF", "name": "West African CFA franc"}, "status": "un-member"},
+  {"a2": "GY", "a3": "GUY", "name": "Guyana", "capital": "Georgetown", "lat": 6.8, "lon": -58.16, "pointIs": "capital", "continent": "south-america", "subregion": "south-america", "area": 214969, "pop": 831000, "popYear": 2024, "languages": ["English"], "currency": {"code": "GYD", "name": "Guyanese dollar"}, "status": "un-member"},
+  {"a2": "HT", "a3": "HTI", "name": "Haiti", "capital": "Port-au-Prince", "lat": 18.54, "lon": -72.34, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 27750, "pop": 11770000, "popYear": 2024, "languages": ["Haitian Creole", "French"], "currency": {"code": "HTG", "name": "Haitian gourde"}, "status": "un-member"},
+  {"a2": "HN", "a3": "HND", "name": "Honduras", "capital": "Tegucigalpa", "lat": 14.07, "lon": -87.19, "pointIs": "capital", "continent": "north-america", "subregion": "central-america", "area": 112492, "pop": 10830000, "popYear": 2024, "languages": ["Spanish"], "currency": {"code": "HNL", "name": "Honduran lempira"}, "status": "un-member"},
+  {"a2": "HU", "a3": "HUN", "name": "Hungary", "capital": "Budapest", "lat": 47.5, "lon": 19.04, "pointIs": "capital", "continent": "europe", "subregion": "eastern-europe", "area": 93028, "pop": 9680000, "popYear": 2024, "languages": ["Hungarian"], "currency": {"code": "HUF", "name": "Hungarian forint"}, "status": "un-member"},
+  {"a2": "IS", "a3": "ISL", "name": "Iceland", "capital": "Reykjavík", "lat": 64.15, "lon": -21.94, "pointIs": "capital", "continent": "europe", "subregion": "northern-europe", "area": 103000, "pop": 393000, "popYear": 2024, "languages": ["Icelandic"], "currency": {"code": "ISK", "name": "Icelandic króna"}, "status": "un-member"},
+  {"a2": "IN", "a3": "IND", "name": "India", "capital": "New Delhi", "lat": 28.61, "lon": 77.21, "pointIs": "capital", "continent": "asia", "subregion": "southern-asia", "area": 3287263, "pop": 1450940000, "popYear": 2024, "languages": ["Hindi", "English"], "currency": {"code": "INR", "name": "Indian rupee"}, "status": "un-member", "languageNote": "Hindi and English are the languages of the national government. India's states use many more official languages.", "note": "Countries do not agree about the region of Kashmir. Figures for area differ between sources."},
+  {"a2": "ID", "a3": "IDN", "name": "Indonesia", "capital": "Jakarta", "lat": -6.21, "lon": 106.85, "pointIs": "capital", "continent": "asia", "subregion": "south-eastern-asia", "area": 1904569, "pop": 283490000, "popYear": 2024, "languages": ["Indonesian"], "currency": {"code": "IDR", "name": "Indonesian rupiah"}, "status": "un-member", "capitalNote": "Jakarta is the capital. A new capital city, Nusantara, is being built on the island of Borneo."},
+  {"a2": "IR", "a3": "IRN", "name": "Iran", "capital": "Tehran", "lat": 35.69, "lon": 51.39, "pointIs": "capital", "continent": "asia", "subregion": "southern-asia", "area": 1648195, "pop": 91570000, "popYear": 2024, "languages": ["Persian"], "currency": {"code": "IRR", "name": "Iranian rial"}, "status": "un-member"},
+  {"a2": "IQ", "a3": "IRQ", "name": "Iraq", "capital": "Baghdad", "lat": 33.31, "lon": 44.37, "pointIs": "capital", "continent": "asia", "subregion": "western-asia", "area": 438317, "pop": 46040000, "popYear": 2024, "languages": ["Arabic", "Kurdish"], "currency": {"code": "IQD", "name": "Iraqi dinar"}, "status": "un-member"},
+  {"a2": "IE", "a3": "IRL", "name": "Ireland", "capital": "Dublin", "lat": 53.35, "lon": -6.26, "pointIs": "capital", "continent": "europe", "subregion": "northern-europe", "area": 70273, "pop": 5260000, "popYear": 2024, "languages": ["Irish", "English"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member"},
+  {"a2": "IL", "a3": "ISR", "name": "Israel", "capital": "Jerusalem", "lat": 31.78, "lon": 35.22, "pointIs": "capital", "continent": "asia", "subregion": "western-asia", "area": 22072, "pop": 9390000, "popYear": 2024, "languages": ["Hebrew"], "currency": {"code": "ILS", "name": "Israeli new shekel"}, "status": "un-member", "capitalNote": "Israel names Jerusalem as its capital. Countries do not agree about the status of Jerusalem, and many keep their embassies in Tel Aviv.", "languageNote": "Hebrew is the official language. Arabic has a special status.", "note": "Countries do not agree about some of Israel's borders. The area given is the one Israel's statistics office uses."},
+  {"a2": "IT", "a3": "ITA", "name": "Italy", "capital": "Rome", "lat": 41.9, "lon": 12.5, "pointIs": "capital", "continent": "europe", "subregion": "southern-europe", "area": 301340, "pop": 59340000, "popYear": 2024, "languages": ["Italian"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member"},
+  {"a2": "JM", "a3": "JAM", "name": "Jamaica", "capital": "Kingston", "lat": 17.97, "lon": -76.79, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 10991, "pop": 2840000, "popYear": 2024, "languages": ["English"], "currency": {"code": "JMD", "name": "Jamaican dollar"}, "status": "un-member"},
+  {"a2": "JP", "a3": "JPN", "name": "Japan", "capital": "Tokyo", "lat": 35.68, "lon": 139.69, "pointIs": "capital", "continent": "asia", "subregion": "eastern-asia", "area": 377975, "pop": 123750000, "popYear": 2024, "languages": ["Japanese"], "currency": {"code": "JPY", "name": "Japanese yen"}, "status": "un-member"},
+  {"a2": "JO", "a3": "JOR", "name": "Jordan", "capital": "Amman", "lat": 31.95, "lon": 35.93, "pointIs": "capital", "continent": "asia", "subregion": "western-asia", "area": 89342, "pop": 11550000, "popYear": 2024, "languages": ["Arabic"], "currency": {"code": "JOD", "name": "Jordanian dinar"}, "status": "un-member"},
+  {"a2": "KZ", "a3": "KAZ", "name": "Kazakhstan", "capital": "Astana", "lat": 51.17, "lon": 71.43, "pointIs": "capital", "continent": "asia", "subregion": "central-asia", "area": 2724900, "pop": 20590000, "popYear": 2024, "languages": ["Kazakh", "Russian"], "currency": {"code": "KZT", "name": "Kazakhstani tenge"}, "status": "un-member", "spans": ["asia", "europe"]},
+  {"a2": "KE", "a3": "KEN", "name": "Kenya", "capital": "Nairobi", "lat": -1.29, "lon": 36.82, "pointIs": "capital", "continent": "africa", "subregion": "eastern-africa", "area": 580367, "pop": 56400000, "popYear": 2024, "languages": ["Swahili", "English"], "currency": {"code": "KES", "name": "Kenyan shilling"}, "status": "un-member"},
+  {"a2": "KI", "a3": "KIR", "name": "Kiribati", "capital": "South Tarawa", "lat": 1.33, "lon": 172.98, "pointIs": "capital", "continent": "oceania", "subregion": "micronesia", "area": 811, "pop": 135000, "popYear": 2024, "languages": ["English", "Gilbertese"], "currency": {"code": "AUD", "name": "Australian dollar"}, "status": "un-member", "capitalNote": "The government is on South Tarawa, part of Tarawa atoll."},
+  {"a2": "KW", "a3": "KWT", "name": "Kuwait", "capital": "Kuwait City", "lat": 29.38, "lon": 47.98, "pointIs": "capital", "continent": "asia", "subregion": "western-asia", "area": 17818, "pop": 4930000, "popYear": 2024, "languages": ["Arabic"], "currency": {"code": "KWD", "name": "Kuwaiti dinar"}, "status": "un-member"},
+  {"a2": "KG", "a3": "KGZ", "name": "Kyrgyzstan", "capital": "Bishkek", "lat": 42.87, "lon": 74.59, "pointIs": "capital", "continent": "asia", "subregion": "central-asia", "area": 199951, "pop": 7190000, "popYear": 2024, "languages": ["Kyrgyz", "Russian"], "currency": {"code": "KGS", "name": "Kyrgyz som"}, "status": "un-member"},
+  {"a2": "LA", "a3": "LAO", "name": "Laos", "capital": "Vientiane", "lat": 17.97, "lon": 102.6, "pointIs": "capital", "continent": "asia", "subregion": "south-eastern-asia", "area": 236800, "pop": 7770000, "popYear": 2024, "languages": ["Lao"], "currency": {"code": "LAK", "name": "Lao kip"}, "status": "un-member"},
+  {"a2": "LV", "a3": "LVA", "name": "Latvia", "capital": "Riga", "lat": 56.95, "lon": 24.11, "pointIs": "capital", "continent": "europe", "subregion": "northern-europe", "area": 64589, "pop": 1870000, "popYear": 2024, "languages": ["Latvian"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member"},
+  {"a2": "LB", "a3": "LBN", "name": "Lebanon", "capital": "Beirut", "lat": 33.89, "lon": 35.5, "pointIs": "capital", "continent": "asia", "subregion": "western-asia", "area": 10452, "pop": 5810000, "popYear": 2024, "languages": ["Arabic"], "currency": {"code": "LBP", "name": "Lebanese pound"}, "status": "un-member"},
+  {"a2": "LS", "a3": "LSO", "name": "Lesotho", "capital": "Maseru", "lat": -29.31, "lon": 27.48, "pointIs": "capital", "continent": "africa", "subregion": "southern-africa", "area": 30355, "pop": 2340000, "popYear": 2024, "languages": ["Sesotho", "English"], "currency": {"code": "LSL", "name": "Lesotho loti"}, "status": "un-member"},
+  {"a2": "LR", "a3": "LBR", "name": "Liberia", "capital": "Monrovia", "lat": 6.3, "lon": -10.8, "pointIs": "capital", "continent": "africa", "subregion": "western-africa", "area": 111369, "pop": 5610000, "popYear": 2024, "languages": ["English"], "currency": {"code": "LRD", "name": "Liberian dollar"}, "status": "un-member"},
+  {"a2": "LY", "a3": "LBY", "name": "Libya", "capital": "Tripoli", "lat": 32.89, "lon": 13.19, "pointIs": "capital", "continent": "africa", "subregion": "northern-africa", "area": 1759540, "pop": 7380000, "popYear": 2024, "languages": ["Arabic"], "currency": {"code": "LYD", "name": "Libyan dinar"}, "status": "un-member"},
+  {"a2": "LI", "a3": "LIE", "name": "Liechtenstein", "capital": "Vaduz", "lat": 47.14, "lon": 9.52, "pointIs": "capital", "continent": "europe", "subregion": "western-europe", "area": 160, "pop": 40000, "popYear": 2024, "languages": ["German"], "currency": {"code": "CHF", "name": "Swiss franc"}, "status": "un-member"},
+  {"a2": "LT", "a3": "LTU", "name": "Lithuania", "capital": "Vilnius", "lat": 54.69, "lon": 25.28, "pointIs": "capital", "continent": "europe", "subregion": "northern-europe", "area": 65300, "pop": 2860000, "popYear": 2024, "languages": ["Lithuanian"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member"},
+  {"a2": "LU", "a3": "LUX", "name": "Luxembourg", "capital": "Luxembourg", "lat": 49.61, "lon": 6.13, "pointIs": "capital", "continent": "europe", "subregion": "western-europe", "area": 2586, "pop": 673000, "popYear": 2024, "languages": ["Luxembourgish", "French", "German"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member"},
+  {"a2": "MG", "a3": "MDG", "name": "Madagascar", "capital": "Antananarivo", "lat": -18.88, "lon": 47.51, "pointIs": "capital", "continent": "africa", "subregion": "eastern-africa", "area": 587041, "pop": 31960000, "popYear": 2024, "languages": ["Malagasy", "French"], "currency": {"code": "MGA", "name": "Malagasy ariary"}, "status": "un-member"},
+  {"a2": "MW", "a3": "MWI", "name": "Malawi", "capital": "Lilongwe", "lat": -13.97, "lon": 33.79, "pointIs": "capital", "continent": "africa", "subregion": "eastern-africa", "area": 118484, "pop": 21660000, "popYear": 2024, "languages": ["English", "Chichewa"], "currency": {"code": "MWK", "name": "Malawian kwacha"}, "status": "un-member"},
+  {"a2": "MY", "a3": "MYS", "name": "Malaysia", "capital": "Kuala Lumpur", "lat": 3.14, "lon": 101.69, "pointIs": "capital", "continent": "asia", "subregion": "south-eastern-asia", "area": 330803, "pop": 35560000, "popYear": 2024, "languages": ["Malay"], "currency": {"code": "MYR", "name": "Malaysian ringgit"}, "status": "un-member", "capitalNote": "Kuala Lumpur is the capital. Much of the government works in Putrajaya."},
+  {"a2": "MV", "a3": "MDV", "name": "Maldives", "capital": "Malé", "lat": 4.18, "lon": 73.51, "pointIs": "capital", "continent": "asia", "subregion": "southern-asia", "area": 300, "pop": 528000, "popYear": 2024, "languages": ["Dhivehi"], "currency": {"code": "MVR", "name": "Maldivian rufiyaa"}, "status": "un-member"},
+  {"a2": "ML", "a3": "MLI", "name": "Mali", "capital": "Bamako", "lat": 12.64, "lon": -8.0, "pointIs": "capital", "continent": "africa", "subregion": "western-africa", "area": 1240192, "pop": 24480000, "popYear": 2024, "languages": ["Bambara", "French"], "currency": {"code": "XOF", "name": "West African CFA franc"}, "status": "un-member", "languageNote": "Since 2023 Mali's 13 national languages are official, and French is a working language. Bambara is the most spoken."},
+  {"a2": "MT", "a3": "MLT", "name": "Malta", "capital": "Valletta", "lat": 35.9, "lon": 14.51, "pointIs": "capital", "continent": "europe", "subregion": "southern-europe", "area": 316, "pop": 540000, "popYear": 2024, "languages": ["Maltese", "English"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member"},
+  {"a2": "MH", "a3": "MHL", "name": "Marshall Islands", "capital": "Majuro", "lat": 7.09, "lon": 171.38, "pointIs": "capital", "continent": "oceania", "subregion": "micronesia", "area": 181, "pop": 38000, "popYear": 2024, "languages": ["Marshallese", "English"], "currency": {"code": "USD", "name": "United States dollar"}, "status": "un-member"},
+  {"a2": "MR", "a3": "MRT", "name": "Mauritania", "capital": "Nouakchott", "lat": 18.08, "lon": -15.98, "pointIs": "capital", "continent": "africa", "subregion": "western-africa", "area": 1030700, "pop": 5170000, "popYear": 2024, "languages": ["Arabic"], "currency": {"code": "MRU", "name": "Mauritanian ouguiya"}, "status": "un-member"},
+  {"a2": "MU", "a3": "MUS", "name": "Mauritius", "capital": "Port Louis", "lat": -20.16, "lon": 57.5, "pointIs": "capital", "continent": "africa", "subregion": "eastern-africa", "area": 2040, "pop": 1270000, "popYear": 2024, "languages": ["English", "French"], "currency": {"code": "MUR", "name": "Mauritian rupee"}, "status": "un-member", "languageNote": "Mauritius has no official language in its laws. English and French are used in parliament, and most people speak Mauritian Creole."},
+  {"a2": "MX", "a3": "MEX", "name": "Mexico", "capital": "Mexico City", "lat": 19.43, "lon": -99.13, "pointIs": "capital", "continent": "north-america", "subregion": "central-america", "area": 1964375, "pop": 130860000, "popYear": 2024, "languages": ["Spanish"], "currency": {"code": "MXN", "name": "Mexican peso"}, "status": "un-member", "languageNote": "Spanish is the main language. Mexico also recognises 68 Indigenous languages as national languages."},
+  {"a2": "FM", "a3": "FSM", "name": "Micronesia (Federated States of)", "capital": "Palikir", "lat": 6.92, "lon": 158.16, "pointIs": "capital", "continent": "oceania", "subregion": "micronesia", "area": 702, "pop": 113000, "popYear": 2024, "languages": ["English"], "currency": {"code": "USD", "name": "United States dollar"}, "status": "un-member"},
+  {"a2": "MD", "a3": "MDA", "name": "Moldova", "capital": "Chișinău", "lat": 47.01, "lon": 28.86, "pointIs": "capital", "continent": "europe", "subregion": "eastern-europe", "area": 33846, "pop": 3030000, "popYear": 2024, "languages": ["Romanian"], "currency": {"code": "MDL", "name": "Moldovan leu"}, "status": "un-member"},
+  {"a2": "MC", "a3": "MCO", "name": "Monaco", "capital": "Monaco", "lat": 43.74, "lon": 7.42, "pointIs": "capital", "continent": "europe", "subregion": "western-europe", "area": 2.08, "pop": 39000, "popYear": 2024, "languages": ["French"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member"},
+  {"a2": "MN", "a3": "MNG", "name": "Mongolia", "capital": "Ulaanbaatar", "lat": 47.92, "lon": 106.92, "pointIs": "capital", "continent": "asia", "subregion": "eastern-asia", "area": 1564116, "pop": 3480000, "popYear": 2024, "languages": ["Mongolian"], "currency": {"code": "MNT", "name": "Mongolian tögrög"}, "status": "un-member"},
+  {"a2": "ME", "a3": "MNE", "name": "Montenegro", "capital": "Podgorica", "lat": 42.44, "lon": 19.26, "pointIs": "capital", "continent": "europe", "subregion": "southern-europe", "area": 13812, "pop": 638000, "popYear": 2024, "languages": ["Montenegrin"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member", "capitalNote": "Podgorica is the capital. Cetinje is the old royal capital."},
+  {"a2": "MA", "a3": "MAR", "name": "Morocco", "capital": "Rabat", "lat": 34.02, "lon": -6.84, "pointIs": "capital", "continent": "africa", "subregion": "northern-africa", "area": 446550, "pop": 38080000, "popYear": 2024, "languages": ["Arabic", "Tamazight"], "currency": {"code": "MAD", "name": "Moroccan dirham"}, "status": "un-member", "note": "The figures given do not include Western Sahara, which is listed separately here."},
+  {"a2": "MZ", "a3": "MOZ", "name": "Mozambique", "capital": "Maputo", "lat": -25.97, "lon": 32.57, "pointIs": "capital", "continent": "africa", "subregion": "eastern-africa", "area": 801590, "pop": 34630000, "popYear": 2024, "languages": ["Portuguese"], "currency": {"code": "MZN", "name": "Mozambican metical"}, "status": "un-member"},
+  {"a2": "MM", "a3": "MMR", "name": "Myanmar", "capital": "Naypyidaw", "lat": 19.76, "lon": 96.08, "pointIs": "capital", "continent": "asia", "subregion": "south-eastern-asia", "area": 676578, "pop": 54500000, "popYear": 2024, "languages": ["Burmese"], "currency": {"code": "MMK", "name": "Myanmar kyat"}, "status": "un-member", "capitalNote": "Naypyidaw has been the capital since 2006. Yangon is the biggest city."},
+  {"a2": "NA", "a3": "NAM", "name": "Namibia", "capital": "Windhoek", "lat": -22.56, "lon": 17.08, "pointIs": "capital", "continent": "africa", "subregion": "southern-africa", "area": 824292, "pop": 3030000, "popYear": 2024, "languages": ["English"], "currency": {"code": "NAD", "name": "Namibian dollar"}, "status": "un-member"},
+  {"a2": "NR", "a3": "NRU", "name": "Nauru", "capital": "Yaren", "lat": -0.55, "lon": 166.92, "pointIs": "capital", "continent": "oceania", "subregion": "micronesia", "area": 21, "pop": 12000, "popYear": 2024, "languages": ["Nauruan", "English"], "currency": {"code": "AUD", "name": "Australian dollar"}, "status": "un-member", "capitalNote": "Nauru has no official capital. The government works in Yaren."},
+  {"a2": "NP", "a3": "NPL", "name": "Nepal", "capital": "Kathmandu", "lat": 27.72, "lon": 85.32, "pointIs": "capital", "continent": "asia", "subregion": "southern-asia", "area": 147516, "pop": 29650000, "popYear": 2024, "languages": ["Nepali"], "currency": {"code": "NPR", "name": "Nepalese rupee"}, "status": "un-member"},
+  {"a2": "NL", "a3": "NLD", "name": "Netherlands", "capital": "Amsterdam", "lat": 52.37, "lon": 4.9, "pointIs": "capital", "continent": "europe", "subregion": "western-europe", "area": 41543, "pop": 18230000, "popYear": 2024, "languages": ["Dutch"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member", "capitalNote": "Amsterdam is the capital. The government works in The Hague."},
+  {"a2": "NZ", "a3": "NZL", "name": "New Zealand", "capital": "Wellington", "lat": -41.29, "lon": 174.78, "pointIs": "capital", "continent": "oceania", "subregion": "australia-and-new-zealand", "area": 268021, "pop": 5210000, "popYear": 2024, "languages": ["English", "Māori", "New Zealand Sign Language"], "currency": {"code": "NZD", "name": "New Zealand dollar"}, "status": "un-member"},
+  {"a2": "NI", "a3": "NIC", "name": "Nicaragua", "capital": "Managua", "lat": 12.11, "lon": -86.24, "pointIs": "capital", "continent": "north-america", "subregion": "central-america", "area": 130373, "pop": 6920000, "popYear": 2024, "languages": ["Spanish"], "currency": {"code": "NIO", "name": "Nicaraguan córdoba"}, "status": "un-member"},
+  {"a2": "NE", "a3": "NER", "name": "Niger", "capital": "Niamey", "lat": 13.51, "lon": 2.11, "pointIs": "capital", "continent": "africa", "subregion": "western-africa", "area": 1267000, "pop": 27030000, "popYear": 2024, "languages": ["Hausa", "French"], "currency": {"code": "XOF", "name": "West African CFA franc"}, "status": "un-member", "languageNote": "In 2025 Niger named Hausa its national language, and French a working language."},
+  {"a2": "NG", "a3": "NGA", "name": "Nigeria", "capital": "Abuja", "lat": 9.06, "lon": 7.49, "pointIs": "capital", "continent": "africa", "subregion": "western-africa", "area": 923768, "pop": 232680000, "popYear": 2024, "languages": ["English"], "currency": {"code": "NGN", "name": "Nigerian naira"}, "status": "un-member"},
+  {"a2": "KP", "a3": "PRK", "name": "North Korea", "capital": "Pyongyang", "lat": 39.02, "lon": 125.75, "pointIs": "capital", "continent": "asia", "subregion": "eastern-asia", "area": 120540, "pop": 26500000, "popYear": 2024, "languages": ["Korean"], "currency": {"code": "KPW", "name": "North Korean won"}, "status": "un-member"},
+  {"a2": "MK", "a3": "MKD", "name": "North Macedonia", "capital": "Skopje", "lat": 42.0, "lon": 21.43, "pointIs": "capital", "continent": "europe", "subregion": "southern-europe", "area": 25713, "pop": 1820000, "popYear": 2024, "languages": ["Macedonian", "Albanian"], "currency": {"code": "MKD", "name": "Macedonian denar"}, "status": "un-member"},
+  {"a2": "NO", "a3": "NOR", "name": "Norway", "capital": "Oslo", "lat": 59.91, "lon": 10.75, "pointIs": "capital", "continent": "europe", "subregion": "northern-europe", "area": 323802, "pop": 5580000, "popYear": 2024, "languages": ["Norwegian", "Sámi"], "currency": {"code": "NOK", "name": "Norwegian krone"}, "status": "un-member", "languageNote": "Norwegian has two written forms, Bokmål and Nynorsk.", "note": "The area given is for mainland Norway. Svalbard and Jan Mayen are listed separately here."},
+  {"a2": "OM", "a3": "OMN", "name": "Oman", "capital": "Muscat", "lat": 23.59, "lon": 58.41, "pointIs": "capital", "continent": "asia", "subregion": "western-asia", "area": 309500, "pop": 5280000, "popYear": 2024, "languages": ["Arabic"], "currency": {"code": "OMR", "name": "Omani rial"}, "status": "un-member"},
+  {"a2": "PK", "a3": "PAK", "name": "Pakistan", "capital": "Islamabad", "lat": 33.68, "lon": 73.05, "pointIs": "capital", "continent": "asia", "subregion": "southern-asia", "area": 881913, "pop": 251270000, "popYear": 2024, "languages": ["Urdu", "English"], "currency": {"code": "PKR", "name": "Pakistani rupee"}, "status": "un-member", "note": "Countries do not agree about the region of Kashmir. Figures for area differ between sources."},
+  {"a2": "PW", "a3": "PLW", "name": "Palau", "capital": "Ngerulmud", "lat": 7.5, "lon": 134.62, "pointIs": "capital", "continent": "oceania", "subregion": "micronesia", "area": 459, "pop": 18000, "popYear": 2024, "languages": ["Palauan", "English"], "currency": {"code": "USD", "name": "United States dollar"}, "status": "un-member"},
+  {"a2": "PA", "a3": "PAN", "name": "Panama", "capital": "Panama City", "lat": 8.98, "lon": -79.52, "pointIs": "capital", "continent": "north-america", "subregion": "central-america", "area": 75417, "pop": 4520000, "popYear": 2024, "languages": ["Spanish"], "currency": {"code": "PAB", "name": "Panamanian balboa"}, "status": "un-member"},
+  {"a2": "PG", "a3": "PNG", "name": "Papua New Guinea", "capital": "Port Moresby", "lat": -9.44, "lon": 147.18, "pointIs": "capital", "continent": "oceania", "subregion": "melanesia", "area": 462840, "pop": 10580000, "popYear": 2024, "languages": ["English", "Tok Pisin", "Hiri Motu", "Papua New Guinean Sign Language"], "currency": {"code": "PGK", "name": "Papua New Guinean kina"}, "status": "un-member", "languageNote": "Papua New Guinea has more than 800 languages, more than any other country."},
+  {"a2": "PY", "a3": "PRY", "name": "Paraguay", "capital": "Asunción", "lat": -25.26, "lon": -57.58, "pointIs": "capital", "continent": "south-america", "subregion": "south-america", "area": 406752, "pop": 6930000, "popYear": 2024, "languages": ["Spanish", "Guaraní"], "currency": {"code": "PYG", "name": "Paraguayan guaraní"}, "status": "un-member"},
+  {"a2": "PE", "a3": "PER", "name": "Peru", "capital": "Lima", "lat": -12.05, "lon": -77.04, "pointIs": "capital", "continent": "south-america", "subregion": "south-america", "area": 1285216, "pop": 34220000, "popYear": 2024, "languages": ["Spanish", "Quechua", "Aymara"], "currency": {"code": "PEN", "name": "Peruvian sol"}, "status": "un-member"},
+  {"a2": "PH", "a3": "PHL", "name": "Philippines", "capital": "Manila", "lat": 14.6, "lon": 120.98, "pointIs": "capital", "continent": "asia", "subregion": "south-eastern-asia", "area": 300000, "pop": 115840000, "popYear": 2024, "languages": ["Filipino", "English"], "currency": {"code": "PHP", "name": "Philippine peso"}, "status": "un-member", "languageNote": "Filipino and English are official. People speak more than 100 other languages."},
+  {"a2": "PL", "a3": "POL", "name": "Poland", "capital": "Warsaw", "lat": 52.23, "lon": 21.01, "pointIs": "capital", "continent": "europe", "subregion": "eastern-europe", "area": 312696, "pop": 38540000, "popYear": 2024, "languages": ["Polish"], "currency": {"code": "PLN", "name": "Polish złoty"}, "status": "un-member"},
+  {"a2": "PT", "a3": "PRT", "name": "Portugal", "capital": "Lisbon", "lat": 38.72, "lon": -9.14, "pointIs": "capital", "continent": "europe", "subregion": "southern-europe", "area": 92212, "pop": 10430000, "popYear": 2024, "languages": ["Portuguese"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member"},
+  {"a2": "QA", "a3": "QAT", "name": "Qatar", "capital": "Doha", "lat": 25.29, "lon": 51.53, "pointIs": "capital", "continent": "asia", "subregion": "western-asia", "area": 11586, "pop": 3050000, "popYear": 2024, "languages": ["Arabic"], "currency": {"code": "QAR", "name": "Qatari riyal"}, "status": "un-member"},
+  {"a2": "RO", "a3": "ROU", "name": "Romania", "capital": "Bucharest", "lat": 44.43, "lon": 26.1, "pointIs": "capital", "continent": "europe", "subregion": "eastern-europe", "area": 238397, "pop": 19020000, "popYear": 2024, "languages": ["Romanian"], "currency": {"code": "RON", "name": "Romanian leu"}, "status": "un-member"},
+  {"a2": "RU", "a3": "RUS", "name": "Russia", "capital": "Moscow", "lat": 55.76, "lon": 37.62, "pointIs": "capital", "continent": "europe", "subregion": "eastern-europe", "area": 17098246, "pop": 144820000, "popYear": 2024, "languages": ["Russian"], "currency": {"code": "RUB", "name": "Russian ruble"}, "status": "un-member", "spans": ["europe", "asia"]},
+  {"a2": "RW", "a3": "RWA", "name": "Rwanda", "capital": "Kigali", "lat": -1.95, "lon": 30.06, "pointIs": "capital", "continent": "africa", "subregion": "eastern-africa", "area": 26338, "pop": 14260000, "popYear": 2024, "languages": ["Kinyarwanda", "French", "English", "Swahili"], "currency": {"code": "RWF", "name": "Rwandan franc"}, "status": "un-member"},
+  {"a2": "KN", "a3": "KNA", "name": "Saint Kitts and Nevis", "capital": "Basseterre", "lat": 17.3, "lon": -62.72, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 261, "pop": 47000, "popYear": 2024, "languages": ["English"], "currency": {"code": "XCD", "name": "East Caribbean dollar"}, "status": "un-member"},
+  {"a2": "LC", "a3": "LCA", "name": "Saint Lucia", "capital": "Castries", "lat": 14.01, "lon": -60.99, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 616, "pop": 180000, "popYear": 2024, "languages": ["English"], "currency": {"code": "XCD", "name": "East Caribbean dollar"}, "status": "un-member"},
+  {"a2": "VC", "a3": "VCT", "name": "Saint Vincent and the Grenadines", "capital": "Kingstown", "lat": 13.16, "lon": -61.23, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 389, "pop": 101000, "popYear": 2024, "languages": ["English"], "currency": {"code": "XCD", "name": "East Caribbean dollar"}, "status": "un-member"},
+  {"a2": "WS", "a3": "WSM", "name": "Samoa", "capital": "Apia", "lat": -13.83, "lon": -171.77, "pointIs": "capital", "continent": "oceania", "subregion": "polynesia", "area": 2842, "pop": 218000, "popYear": 2024, "languages": ["Samoan", "English"], "currency": {"code": "WST", "name": "Samoan tālā"}, "status": "un-member"},
+  {"a2": "SM", "a3": "SMR", "name": "San Marino", "capital": "San Marino", "lat": 43.94, "lon": 12.45, "pointIs": "capital", "continent": "europe", "subregion": "southern-europe", "area": 61, "pop": 34000, "popYear": 2024, "languages": ["Italian"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member"},
+  {"a2": "SA", "a3": "SAU", "name": "Saudi Arabia", "capital": "Riyadh", "lat": 24.71, "lon": 46.68, "pointIs": "capital", "continent": "asia", "subregion": "western-asia", "area": 2149690, "pop": 33960000, "popYear": 2024, "languages": ["Arabic"], "currency": {"code": "SAR", "name": "Saudi riyal"}, "status": "un-member"},
+  {"a2": "SN", "a3": "SEN", "name": "Senegal", "capital": "Dakar", "lat": 14.69, "lon": -17.44, "pointIs": "capital", "continent": "africa", "subregion": "western-africa", "area": 196722, "pop": 18500000, "popYear": 2024, "languages": ["French"], "currency": {"code": "XOF", "name": "West African CFA franc"}, "status": "un-member"},
+  {"a2": "RS", "a3": "SRB", "name": "Serbia", "capital": "Belgrade", "lat": 44.79, "lon": 20.45, "pointIs": "capital", "continent": "europe", "subregion": "southern-europe", "area": 77474, "pop": 6740000, "popYear": 2024, "languages": ["Serbian"], "currency": {"code": "RSD", "name": "Serbian dinar"}, "status": "un-member", "note": "The area and population given here do not include Kosovo, which declared independence in 2008. Serbia does not recognise that."},
+  {"a2": "SC", "a3": "SYC", "name": "Seychelles", "capital": "Victoria", "lat": -4.62, "lon": 55.45, "pointIs": "capital", "continent": "africa", "subregion": "eastern-africa", "area": 452, "pop": 130000, "popYear": 2024, "languages": ["Seychellois Creole", "English", "French"], "currency": {"code": "SCR", "name": "Seychellois rupee"}, "status": "un-member"},
+  {"a2": "SL", "a3": "SLE", "name": "Sierra Leone", "capital": "Freetown", "lat": 8.48, "lon": -13.23, "pointIs": "capital", "continent": "africa", "subregion": "western-africa", "area": 71740, "pop": 8640000, "popYear": 2024, "languages": ["English"], "currency": {"code": "SLE", "name": "Sierra Leonean leone"}, "status": "un-member"},
+  {"a2": "SG", "a3": "SGP", "name": "Singapore", "capital": "Singapore", "lat": 1.29, "lon": 103.85, "pointIs": "capital", "continent": "asia", "subregion": "south-eastern-asia", "area": 735, "pop": 5830000, "popYear": 2024, "languages": ["English", "Malay", "Mandarin Chinese", "Tamil"], "currency": {"code": "SGD", "name": "Singapore dollar"}, "status": "un-member"},
+  {"a2": "SK", "a3": "SVK", "name": "Slovakia", "capital": "Bratislava", "lat": 48.15, "lon": 17.11, "pointIs": "capital", "continent": "europe", "subregion": "eastern-europe", "area": 49035, "pop": 5510000, "popYear": 2024, "languages": ["Slovak"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member"},
+  {"a2": "SI", "a3": "SVN", "name": "Slovenia", "capital": "Ljubljana", "lat": 46.06, "lon": 14.51, "pointIs": "capital", "continent": "europe", "subregion": "southern-europe", "area": 20273, "pop": 2120000, "popYear": 2024, "languages": ["Slovene"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member"},
+  {"a2": "SB", "a3": "SLB", "name": "Solomon Islands", "capital": "Honiara", "lat": -9.43, "lon": 159.95, "pointIs": "capital", "continent": "oceania", "subregion": "melanesia", "area": 28896, "pop": 819000, "popYear": 2024, "languages": ["English"], "currency": {"code": "SBD", "name": "Solomon Islands dollar"}, "status": "un-member"},
+  {"a2": "SO", "a3": "SOM", "name": "Somalia", "capital": "Mogadishu", "lat": 2.05, "lon": 45.32, "pointIs": "capital", "continent": "africa", "subregion": "eastern-africa", "area": 637657, "pop": 19010000, "popYear": 2024, "languages": ["Somali", "Arabic"], "currency": {"code": "SOS", "name": "Somali shilling"}, "status": "un-member"},
+  {"a2": "ZA", "a3": "ZAF", "name": "South Africa", "capital": "Pretoria", "lat": -25.75, "lon": 28.19, "pointIs": "capital", "continent": "africa", "subregion": "southern-africa", "area": 1221037, "pop": 64010000, "popYear": 2024, "languages": ["isiZulu", "isiXhosa", "Afrikaans", "English", "Sepedi", "Setswana", "Sesotho", "Xitsonga", "siSwati", "Tshivenda", "isiNdebele", "South African Sign Language"], "currency": {"code": "ZAR", "name": "South African rand"}, "status": "un-member", "capitalNote": "South Africa has three capitals: Pretoria (government), Cape Town (parliament) and Bloemfontein (courts).", "languageNote": "South Africa has 12 official languages."},
+  {"a2": "KR", "a3": "KOR", "name": "South Korea", "capital": "Seoul", "lat": 37.57, "lon": 126.98, "pointIs": "capital", "continent": "asia", "subregion": "eastern-asia", "area": 100410, "pop": 51720000, "popYear": 2024, "languages": ["Korean"], "currency": {"code": "KRW", "name": "South Korean won"}, "status": "un-member"},
+  {"a2": "SS", "a3": "SSD", "name": "South Sudan", "capital": "Juba", "lat": 4.85, "lon": 31.58, "pointIs": "capital", "continent": "africa", "subregion": "eastern-africa", "area": 658841, "pop": 11940000, "popYear": 2024, "languages": ["English"], "currency": {"code": "SSP", "name": "South Sudanese pound"}, "status": "un-member"},
+  {"a2": "ES", "a3": "ESP", "name": "Spain", "capital": "Madrid", "lat": 40.42, "lon": -3.7, "pointIs": "capital", "continent": "europe", "subregion": "southern-europe", "area": 505990, "pop": 47910000, "popYear": 2024, "languages": ["Spanish"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-member"},
+  {"a2": "LK", "a3": "LKA", "name": "Sri Lanka", "capital": "Sri Jayawardenepura Kotte", "lat": 6.89, "lon": 79.9, "pointIs": "capital", "continent": "asia", "subregion": "southern-asia", "area": 65610, "pop": 23100000, "popYear": 2024, "languages": ["Sinhala", "Tamil"], "currency": {"code": "LKR", "name": "Sri Lankan rupee"}, "status": "un-member", "capitalNote": "Sri Jayawardenepura Kotte is the capital. Colombo, next to it, is the biggest city."},
+  {"a2": "SD", "a3": "SDN", "name": "Sudan", "capital": "Khartoum", "lat": 15.5, "lon": 32.56, "pointIs": "capital", "continent": "africa", "subregion": "northern-africa", "area": 1861484, "pop": 50450000, "popYear": 2024, "languages": ["Arabic", "English"], "currency": {"code": "SDG", "name": "Sudanese pound"}, "status": "un-member"},
+  {"a2": "SR", "a3": "SUR", "name": "Suriname", "capital": "Paramaribo", "lat": 5.85, "lon": -55.2, "pointIs": "capital", "continent": "south-america", "subregion": "south-america", "area": 163820, "pop": 634000, "popYear": 2024, "languages": ["Dutch"], "currency": {"code": "SRD", "name": "Surinamese dollar"}, "status": "un-member"},
+  {"a2": "SE", "a3": "SWE", "name": "Sweden", "capital": "Stockholm", "lat": 59.33, "lon": 18.07, "pointIs": "capital", "continent": "europe", "subregion": "northern-europe", "area": 450295, "pop": 10610000, "popYear": 2024, "languages": ["Swedish"], "currency": {"code": "SEK", "name": "Swedish krona"}, "status": "un-member"},
+  {"a2": "CH", "a3": "CHE", "name": "Switzerland", "capital": "Bern", "lat": 46.95, "lon": 7.45, "pointIs": "capital", "continent": "europe", "subregion": "western-europe", "area": 41285, "pop": 8920000, "popYear": 2024, "languages": ["German", "French", "Italian", "Romansh"], "currency": {"code": "CHF", "name": "Swiss franc"}, "status": "un-member", "capitalNote": "Switzerland has no capital in its laws. The government works in Bern."},
+  {"a2": "SY", "a3": "SYR", "name": "Syria", "capital": "Damascus", "lat": 33.51, "lon": 36.29, "pointIs": "capital", "continent": "asia", "subregion": "western-asia", "area": 185180, "pop": 24670000, "popYear": 2024, "languages": ["Arabic"], "currency": {"code": "SYP", "name": "Syrian pound"}, "status": "un-member"},
+  {"a2": "ST", "a3": "STP", "name": "São Tomé and Príncipe", "capital": "São Tomé", "lat": 0.34, "lon": 6.73, "pointIs": "capital", "continent": "africa", "subregion": "middle-africa", "area": 964, "pop": 236000, "popYear": 2024, "languages": ["Portuguese"], "currency": {"code": "STN", "name": "São Tomé and Príncipe dobra"}, "status": "un-member"},
+  {"a2": "TJ", "a3": "TJK", "name": "Tajikistan", "capital": "Dushanbe", "lat": 38.56, "lon": 68.77, "pointIs": "capital", "continent": "asia", "subregion": "central-asia", "area": 143100, "pop": 10590000, "popYear": 2024, "languages": ["Tajik"], "currency": {"code": "TJS", "name": "Tajik somoni"}, "status": "un-member"},
+  {"a2": "TZ", "a3": "TZA", "name": "Tanzania", "capital": "Dodoma", "lat": -6.16, "lon": 35.75, "pointIs": "capital", "continent": "africa", "subregion": "eastern-africa", "area": 945087, "pop": 68560000, "popYear": 2024, "languages": ["Swahili", "English"], "currency": {"code": "TZS", "name": "Tanzanian shilling"}, "status": "un-member", "capitalNote": "Dodoma is the capital. Dar es Salaam is the biggest city."},
+  {"a2": "TH", "a3": "THA", "name": "Thailand", "capital": "Bangkok", "lat": 13.76, "lon": 100.5, "pointIs": "capital", "continent": "asia", "subregion": "south-eastern-asia", "area": 513120, "pop": 71670000, "popYear": 2024, "languages": ["Thai"], "currency": {"code": "THB", "name": "Thai baht"}, "status": "un-member"},
+  {"a2": "TL", "a3": "TLS", "name": "Timor-Leste", "capital": "Dili", "lat": -8.56, "lon": 125.57, "pointIs": "capital", "continent": "asia", "subregion": "south-eastern-asia", "area": 14919, "pop": 1400000, "popYear": 2024, "languages": ["Tetum", "Portuguese"], "currency": {"code": "USD", "name": "United States dollar"}, "status": "un-member"},
+  {"a2": "TG", "a3": "TGO", "name": "Togo", "capital": "Lomé", "lat": 6.13, "lon": 1.22, "pointIs": "capital", "continent": "africa", "subregion": "western-africa", "area": 56785, "pop": 9520000, "popYear": 2024, "languages": ["French"], "currency": {"code": "XOF", "name": "West African CFA franc"}, "status": "un-member"},
+  {"a2": "TO", "a3": "TON", "name": "Tonga", "capital": "Nukuʻalofa", "lat": -21.14, "lon": -175.2, "pointIs": "capital", "continent": "oceania", "subregion": "polynesia", "area": 747, "pop": 104000, "popYear": 2024, "languages": ["Tongan", "English"], "currency": {"code": "TOP", "name": "Tongan paʻanga"}, "status": "un-member"},
+  {"a2": "TT", "a3": "TTO", "name": "Trinidad and Tobago", "capital": "Port of Spain", "lat": 10.65, "lon": -61.52, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 5128, "pop": 1510000, "popYear": 2024, "languages": ["English"], "currency": {"code": "TTD", "name": "Trinidad and Tobago dollar"}, "status": "un-member"},
+  {"a2": "TN", "a3": "TUN", "name": "Tunisia", "capital": "Tunis", "lat": 36.81, "lon": 10.18, "pointIs": "capital", "continent": "africa", "subregion": "northern-africa", "area": 163610, "pop": 12280000, "popYear": 2024, "languages": ["Arabic"], "currency": {"code": "TND", "name": "Tunisian dinar"}, "status": "un-member"},
+  {"a2": "TM", "a3": "TKM", "name": "Turkmenistan", "capital": "Ashgabat", "lat": 37.95, "lon": 58.38, "pointIs": "capital", "continent": "asia", "subregion": "central-asia", "area": 488100, "pop": 7490000, "popYear": 2024, "languages": ["Turkmen"], "currency": {"code": "TMT", "name": "Turkmen manat"}, "status": "un-member"},
+  {"a2": "TV", "a3": "TUV", "name": "Tuvalu", "capital": "Funafuti", "lat": -8.52, "lon": 179.2, "pointIs": "capital", "continent": "oceania", "subregion": "polynesia", "area": 26, "pop": 10000, "popYear": 2024, "languages": ["Tuvaluan", "English"], "currency": {"code": "AUD", "name": "Australian dollar"}, "status": "un-member"},
+  {"a2": "TR", "a3": "TUR", "name": "Türkiye", "capital": "Ankara", "lat": 39.93, "lon": 32.86, "pointIs": "capital", "continent": "asia", "subregion": "western-asia", "area": 783562, "pop": 87470000, "popYear": 2024, "languages": ["Turkish"], "currency": {"code": "TRY", "name": "Turkish lira"}, "status": "un-member", "spans": ["asia", "europe"]},
+  {"a2": "UG", "a3": "UGA", "name": "Uganda", "capital": "Kampala", "lat": 0.35, "lon": 32.58, "pointIs": "capital", "continent": "africa", "subregion": "eastern-africa", "area": 241550, "pop": 50020000, "popYear": 2024, "languages": ["English", "Swahili"], "currency": {"code": "UGX", "name": "Ugandan shilling"}, "status": "un-member"},
+  {"a2": "UA", "a3": "UKR", "name": "Ukraine", "capital": "Kyiv", "lat": 50.45, "lon": 30.52, "pointIs": "capital", "continent": "europe", "subregion": "eastern-europe", "area": 603550, "pop": 37860000, "popYear": 2024, "languages": ["Ukrainian"], "currency": {"code": "UAH", "name": "Ukrainian hryvnia"}, "status": "un-member"},
+  {"a2": "AE", "a3": "ARE", "name": "United Arab Emirates", "capital": "Abu Dhabi", "lat": 24.45, "lon": 54.38, "pointIs": "capital", "continent": "asia", "subregion": "western-asia", "area": 83600, "pop": 11030000, "popYear": 2024, "languages": ["Arabic"], "currency": {"code": "AED", "name": "United Arab Emirates dirham"}, "status": "un-member"},
+  {"a2": "GB", "a3": "GBR", "name": "United Kingdom", "capital": "London", "lat": 51.51, "lon": -0.13, "pointIs": "capital", "continent": "europe", "subregion": "northern-europe", "area": 242495, "pop": 69140000, "popYear": 2024, "languages": ["English"], "currency": {"code": "GBP", "name": "Pound sterling"}, "status": "un-member", "languageNote": "English is the main language. Welsh is also official in Wales."},
+  {"a2": "US", "a3": "USA", "name": "United States of America", "capital": "Washington, D.C.", "lat": 38.9, "lon": -77.04, "pointIs": "capital", "continent": "north-america", "subregion": "northern-america", "area": 9833517, "pop": 345430000, "popYear": 2024, "languages": ["English"], "currency": {"code": "USD", "name": "United States dollar"}, "status": "un-member", "languageNote": "English is the main language. It was named the official language by an order of the president in 2025.", "note": "The area given includes the 50 states and Washington, D.C. Territories such as Puerto Rico are listed separately here."},
+  {"a2": "UY", "a3": "URY", "name": "Uruguay", "capital": "Montevideo", "lat": -34.9, "lon": -56.19, "pointIs": "capital", "continent": "south-america", "subregion": "south-america", "area": 176215, "pop": 3390000, "popYear": 2024, "languages": ["Spanish"], "currency": {"code": "UYU", "name": "Uruguayan peso"}, "status": "un-member"},
+  {"a2": "UZ", "a3": "UZB", "name": "Uzbekistan", "capital": "Tashkent", "lat": 41.31, "lon": 69.28, "pointIs": "capital", "continent": "asia", "subregion": "central-asia", "area": 448978, "pop": 36360000, "popYear": 2024, "languages": ["Uzbek"], "currency": {"code": "UZS", "name": "Uzbek sum"}, "status": "un-member"},
+  {"a2": "VU", "a3": "VUT", "name": "Vanuatu", "capital": "Port Vila", "lat": -17.73, "lon": 168.32, "pointIs": "capital", "continent": "oceania", "subregion": "melanesia", "area": 12189, "pop": 328000, "popYear": 2024, "languages": ["Bislama", "English", "French"], "currency": {"code": "VUV", "name": "Vanuatu vatu"}, "status": "un-member"},
+  {"a2": "VE", "a3": "VEN", "name": "Venezuela", "capital": "Caracas", "lat": 10.49, "lon": -66.88, "pointIs": "capital", "continent": "south-america", "subregion": "south-america", "area": 916445, "pop": 28410000, "popYear": 2024, "languages": ["Spanish"], "currency": {"code": "VES", "name": "Venezuelan bolívar"}, "status": "un-member"},
+  {"a2": "VN", "a3": "VNM", "name": "Viet Nam", "capital": "Hanoi", "lat": 21.03, "lon": 105.85, "pointIs": "capital", "continent": "asia", "subregion": "south-eastern-asia", "area": 331212, "pop": 100990000, "popYear": 2024, "languages": ["Vietnamese"], "currency": {"code": "VND", "name": "Vietnamese dong"}, "status": "un-member"},
+  {"a2": "YE", "a3": "YEM", "name": "Yemen", "capital": "Sana'a", "lat": 15.37, "lon": 44.19, "pointIs": "capital", "continent": "asia", "subregion": "western-asia", "area": 527968, "pop": 40580000, "popYear": 2024, "languages": ["Arabic"], "currency": {"code": "YER", "name": "Yemeni rial"}, "status": "un-member"},
+  {"a2": "ZM", "a3": "ZMB", "name": "Zambia", "capital": "Lusaka", "lat": -15.39, "lon": 28.32, "pointIs": "capital", "continent": "africa", "subregion": "eastern-africa", "area": 752612, "pop": 21310000, "popYear": 2024, "languages": ["English"], "currency": {"code": "ZMW", "name": "Zambian kwacha"}, "status": "un-member"},
+  {"a2": "ZW", "a3": "ZWE", "name": "Zimbabwe", "capital": "Harare", "lat": -17.83, "lon": 31.05, "pointIs": "capital", "continent": "africa", "subregion": "eastern-africa", "area": 390757, "pop": 16630000, "popYear": 2024, "languages": ["English", "Shona", "Ndebele"], "currency": {"code": "ZWG", "name": "Zimbabwe Gold"}, "status": "un-member", "languageNote": "Zimbabwe has 16 official languages. Three of the most spoken are listed."},
+  {"a2": "VA", "a3": "VAT", "name": "Holy See (Vatican City)", "capital": "Vatican City", "lat": 41.9, "lon": 12.45, "pointIs": "capital", "continent": "europe", "subregion": "southern-europe", "area": 0.49, "pop": 500, "popYear": 2024, "languages": ["Italian", "Latin"], "currency": {"code": "EUR", "name": "Euro"}, "status": "un-observer", "note": "The Holy See has been a non-member observer state at the United Nations since 1964. Vatican City is the smallest country in the world."},
+  {"a2": "PS", "a3": "PSE", "name": "State of Palestine", "capital": "Ramallah", "lat": 31.9, "lon": 35.2, "pointIs": "capital", "continent": "asia", "subregion": "western-asia", "area": 6020, "pop": 5500000, "popYear": 2024, "languages": ["Arabic"], "currency": {"code": "ILS", "name": "Israeli new shekel"}, "status": "un-observer", "capitalNote": "Palestine names East Jerusalem as its capital. Its government works in Ramallah, which is the point given.", "note": "The State of Palestine has been a non-member observer state at the United Nations since 2012. Its borders and its capital are not agreed."},
+  {"a2": "AQ", "a3": "ATA", "name": "Antarctica", "capital": null, "lat": -90.0, "lon": 0.0, "pointIs": "centre", "continent": "antarctica", "subregion": null, "area": 14200000, "pop": 0, "popYear": 2024, "languages": [], "currency": null, "status": "other", "note": "Antarctica has no country, no capital and no people who live there all their lives. Scientists visit and work there. Countries share it peacefully under the Antarctic Treaty of 1959. The point given is the South Pole."},
+  {"a2": "CK", "a3": "COK", "name": "Cook Islands", "capital": "Avarua", "lat": -21.21, "lon": -159.78, "pointIs": "capital", "continent": "oceania", "subregion": "polynesia", "area": 236, "pop": 15000, "popYear": 2024, "languages": ["English", "Cook Islands Māori"], "currency": {"code": "NZD", "name": "New Zealand dollar"}, "status": "other", "note": "The Cook Islands govern themselves in free association with New Zealand. They are not a member of the United Nations."},
+  {"a2": "XK", "a3": "XKX", "name": "Kosovo", "capital": "Pristina", "lat": 42.66, "lon": 21.17, "pointIs": "capital", "continent": "europe", "subregion": "southern-europe", "area": 10887, "pop": 1590000, "popYear": 2024, "languages": ["Albanian", "Serbian"], "currency": {"code": "EUR", "name": "Euro"}, "status": "other", "note": "Kosovo declared independence from Serbia in 2008. About half of the UN's members recognise it as a country; Serbia does not. It is not a member of the United Nations. XK and XKX are temporary codes, not official ISO codes."},
+  {"a2": "NU", "a3": "NIU", "name": "Niue", "capital": "Alofi", "lat": -19.06, "lon": -169.92, "pointIs": "capital", "continent": "oceania", "subregion": "polynesia", "area": 260, "pop": 1700, "popYear": 2024, "languages": ["Niuean", "English"], "currency": {"code": "NZD", "name": "New Zealand dollar"}, "status": "other", "note": "Niue governs itself in free association with New Zealand. It is not a member of the United Nations."},
+  {"a2": "TW", "a3": "TWN", "name": "Taiwan", "capital": "Taipei", "lat": 25.03, "lon": 121.57, "pointIs": "capital", "continent": "asia", "subregion": "eastern-asia", "area": 36197, "pop": 23400000, "popYear": 2024, "languages": ["Mandarin Chinese"], "currency": {"code": "TWD", "name": "New Taiwan dollar"}, "status": "other", "note": "Taiwan is governed separately. It is not a member of the United Nations. The People's Republic of China says Taiwan is part of China. Countries do not agree about its status."},
+  {"a2": "EH", "a3": "ESH", "name": "Western Sahara", "capital": "Laayoune (El Aaiún)", "lat": 27.15, "lon": -13.2, "pointIs": "capital", "continent": "africa", "subregion": "northern-africa", "area": 266000, "pop": 590000, "popYear": 2024, "languages": ["Arabic"], "currency": {"code": "MAD", "name": "Moroccan dirham"}, "status": "other", "capitalNote": "Laayoune is the biggest city. It is in the part that Morocco controls.", "note": "Countries do not agree about who governs Western Sahara. Morocco controls most of it, and the Polisario Front claims it. The United Nations lists it as a non-self-governing territory."},
+  {"a2": "AX", "a3": "ALA", "name": "Åland Islands", "capital": "Mariehamn", "lat": 60.1, "lon": 19.94, "pointIs": "capital", "continent": "europe", "subregion": "northern-europe", "area": 1580, "pop": 30500, "popYear": 2024, "languages": ["Swedish"], "currency": {"code": "EUR", "name": "Euro"}, "status": "territory", "of": "FI"},
+  {"a2": "AS", "a3": "ASM", "name": "American Samoa", "capital": "Pago Pago", "lat": -14.28, "lon": -170.7, "pointIs": "capital", "continent": "oceania", "subregion": "polynesia", "area": 199, "pop": 47000, "popYear": 2024, "languages": ["English", "Samoan"], "currency": {"code": "USD", "name": "United States dollar"}, "status": "territory", "of": "US"},
+  {"a2": "AI", "a3": "AIA", "name": "Anguilla", "capital": "The Valley", "lat": 18.22, "lon": -63.05, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 91, "pop": 15000, "popYear": 2024, "languages": ["English"], "currency": {"code": "XCD", "name": "East Caribbean dollar"}, "status": "territory", "of": "GB"},
+  {"a2": "AW", "a3": "ABW", "name": "Aruba", "capital": "Oranjestad", "lat": 12.52, "lon": -70.03, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 180, "pop": 108000, "popYear": 2024, "languages": ["Dutch", "Papiamento"], "currency": {"code": "AWG", "name": "Aruban florin"}, "status": "territory", "of": "NL", "note": "One of the four countries inside the Kingdom of the Netherlands."},
+  {"a2": "BM", "a3": "BMU", "name": "Bermuda", "capital": "Hamilton", "lat": 32.29, "lon": -64.78, "pointIs": "capital", "continent": "north-america", "subregion": "northern-america", "area": 54, "pop": 64600, "popYear": 2024, "languages": ["English"], "currency": {"code": "BMD", "name": "Bermudian dollar"}, "status": "territory", "of": "GB"},
+  {"a2": "BQ", "a3": "BES", "name": "Bonaire, Sint Eustatius and Saba", "capital": "Kralendijk", "lat": 12.15, "lon": -68.27, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 328, "pop": 30000, "popYear": 2024, "languages": ["Dutch"], "currency": {"code": "USD", "name": "United States dollar"}, "status": "territory", "of": "NL"},
+  {"a2": "BV", "a3": "BVT", "name": "Bouvet Island", "capital": null, "lat": -54.42, "lon": 3.36, "pointIs": "centre", "continent": "south-america", "subregion": "south-america", "area": 49, "pop": 0, "popYear": 2024, "languages": [], "currency": null, "status": "territory", "of": "NO", "note": "Nobody lives here. The point given is the middle of the island."},
+  {"a2": "IO", "a3": "IOT", "name": "British Indian Ocean Territory", "capital": null, "lat": -7.31, "lon": 72.41, "pointIs": "centre", "continent": "africa", "subregion": "eastern-africa", "area": 60, "pop": 0, "popYear": 2024, "languages": ["English"], "currency": {"code": "USD", "name": "United States dollar"}, "status": "territory", "of": "GB", "note": "A United Kingdom territory. In 2025 the United Kingdom and Mauritius signed a treaty to pass the islands to Mauritius. No one lives there except people working at a military base."},
+  {"a2": "VG", "a3": "VGB", "name": "British Virgin Islands", "capital": "Road Town", "lat": 18.43, "lon": -64.62, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 151, "pop": 39000, "popYear": 2024, "languages": ["English"], "currency": {"code": "USD", "name": "United States dollar"}, "status": "territory", "of": "GB"},
+  {"a2": "KY", "a3": "CYM", "name": "Cayman Islands", "capital": "George Town", "lat": 19.29, "lon": -81.38, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 264, "pop": 74000, "popYear": 2024, "languages": ["English"], "currency": {"code": "KYD", "name": "Cayman Islands dollar"}, "status": "territory", "of": "GB"},
+  {"a2": "CX", "a3": "CXR", "name": "Christmas Island", "capital": "Flying Fish Cove", "lat": -10.42, "lon": 105.68, "pointIs": "capital", "continent": "oceania", "subregion": "australia-and-new-zealand", "area": 135, "pop": 1700, "popYear": 2024, "languages": ["English"], "currency": {"code": "AUD", "name": "Australian dollar"}, "status": "territory", "of": "AU"},
+  {"a2": "CC", "a3": "CCK", "name": "Cocos (Keeling) Islands", "capital": "West Island", "lat": -12.19, "lon": 96.83, "pointIs": "capital", "continent": "oceania", "subregion": "australia-and-new-zealand", "area": 14, "pop": 600, "popYear": 2024, "languages": ["English"], "currency": {"code": "AUD", "name": "Australian dollar"}, "status": "territory", "of": "AU"},
+  {"a2": "CW", "a3": "CUW", "name": "Curaçao", "capital": "Willemstad", "lat": 12.11, "lon": -68.93, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 444, "pop": 156000, "popYear": 2023, "languages": ["Dutch", "Papiamento", "English"], "currency": {"code": "XCG", "name": "Caribbean guilder"}, "status": "territory", "of": "NL", "note": "One of the four countries inside the Kingdom of the Netherlands."},
+  {"a2": "FK", "a3": "FLK", "name": "Falkland Islands (Malvinas)", "capital": "Stanley", "lat": -51.69, "lon": -57.86, "pointIs": "capital", "continent": "south-america", "subregion": "south-america", "area": 12173, "pop": 3700, "popYear": 2024, "languages": ["English"], "currency": {"code": "FKP", "name": "Falkland Islands pound"}, "status": "territory", "of": "GB", "note": "The islands are a United Kingdom territory. Argentina also claims them, and calls them the Islas Malvinas. The United Nations lists them as a non-self-governing territory."},
+  {"a2": "FO", "a3": "FRO", "name": "Faroe Islands", "capital": "Tórshavn", "lat": 62.01, "lon": -6.77, "pointIs": "capital", "continent": "europe", "subregion": "northern-europe", "area": 1399, "pop": 54000, "popYear": 2024, "languages": ["Faroese", "Danish"], "currency": {"code": "DKK", "name": "Danish krone"}, "status": "territory", "of": "DK", "note": "The Faroe Islands govern themselves inside the Kingdom of Denmark."},
+  {"a2": "GF", "a3": "GUF", "name": "French Guiana", "capital": "Cayenne", "lat": 4.92, "lon": -52.33, "pointIs": "capital", "continent": "south-america", "subregion": "south-america", "area": 83534, "pop": 309000, "popYear": 2024, "languages": ["French"], "currency": {"code": "EUR", "name": "Euro"}, "status": "territory", "of": "FR"},
+  {"a2": "PF", "a3": "PYF", "name": "French Polynesia", "capital": "Papeete", "lat": -17.54, "lon": -149.57, "pointIs": "capital", "continent": "oceania", "subregion": "polynesia", "area": 4167, "pop": 282000, "popYear": 2024, "languages": ["French"], "currency": {"code": "XPF", "name": "CFP franc"}, "status": "territory", "of": "FR"},
+  {"a2": "TF", "a3": "ATF", "name": "French Southern Territories", "capital": null, "lat": -49.35, "lon": 70.22, "pointIs": "centre", "continent": "africa", "subregion": "eastern-africa", "area": 7747, "pop": 0, "popYear": 2024, "languages": ["French"], "currency": {"code": "EUR", "name": "Euro"}, "status": "territory", "of": "FR", "note": "No one lives here all the time; scientists stay at research stations. The point given is the Port-aux-Français station."},
+  {"a2": "GI", "a3": "GIB", "name": "Gibraltar", "capital": "Gibraltar", "lat": 36.14, "lon": -5.35, "pointIs": "capital", "continent": "europe", "subregion": "southern-europe", "area": 6.8, "pop": 34000, "popYear": 2024, "languages": ["English"], "currency": {"code": "GIP", "name": "Gibraltar pound"}, "status": "territory", "of": "GB", "note": "Gibraltar is a United Kingdom territory. Spain also claims it."},
+  {"a2": "GL", "a3": "GRL", "name": "Greenland", "capital": "Nuuk", "lat": 64.18, "lon": -51.72, "pointIs": "capital", "continent": "north-america", "subregion": "northern-america", "area": 2166086, "pop": 56000, "popYear": 2024, "languages": ["Greenlandic"], "currency": {"code": "DKK", "name": "Danish krone"}, "status": "territory", "of": "DK", "note": "Greenland governs itself inside the Kingdom of Denmark."},
+  {"a2": "GP", "a3": "GLP", "name": "Guadeloupe", "capital": "Basse-Terre", "lat": 16.0, "lon": -61.73, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 1628, "pop": 380000, "popYear": 2024, "languages": ["French"], "currency": {"code": "EUR", "name": "Euro"}, "status": "territory", "of": "FR"},
+  {"a2": "GU", "a3": "GUM", "name": "Guam", "capital": "Hagåtña", "lat": 13.48, "lon": 144.75, "pointIs": "capital", "continent": "oceania", "subregion": "micronesia", "area": 549, "pop": 168000, "popYear": 2024, "languages": ["English", "CHamoru"], "currency": {"code": "USD", "name": "United States dollar"}, "status": "territory", "of": "US"},
+  {"a2": "GG", "a3": "GGY", "name": "Guernsey", "capital": "St Peter Port", "lat": 49.46, "lon": -2.54, "pointIs": "capital", "continent": "europe", "subregion": "northern-europe", "area": 78, "pop": 64000, "popYear": 2024, "languages": ["English"], "currency": {"code": "GBP", "name": "Pound sterling"}, "status": "territory", "of": "GB", "note": "A Crown Dependency: it governs itself, and the United Kingdom looks after its defence."},
+  {"a2": "HM", "a3": "HMD", "name": "Heard Island and McDonald Islands", "capital": null, "lat": -53.1, "lon": 73.51, "pointIs": "centre", "continent": "oceania", "subregion": "australia-and-new-zealand", "area": 412, "pop": 0, "popYear": 2024, "languages": [], "currency": null, "status": "territory", "of": "AU", "note": "Nobody lives here. The point given is on Heard Island."},
+  {"a2": "HK", "a3": "HKG", "name": "Hong Kong", "capital": null, "lat": 22.28, "lon": 114.16, "pointIs": "centre", "continent": "asia", "subregion": "eastern-asia", "area": 1114, "pop": 7410000, "popYear": 2024, "languages": ["Chinese", "English"], "currency": {"code": "HKD", "name": "Hong Kong dollar"}, "status": "territory", "of": "CN", "note": "A Special Administrative Region of China. It is one city, so it has no separate capital."},
+  {"a2": "IM", "a3": "IMN", "name": "Isle of Man", "capital": "Douglas", "lat": 54.15, "lon": -4.48, "pointIs": "capital", "continent": "europe", "subregion": "northern-europe", "area": 572, "pop": 84000, "popYear": 2024, "languages": ["English", "Manx"], "currency": {"code": "GBP", "name": "Pound sterling"}, "status": "territory", "of": "GB", "note": "A Crown Dependency: it governs itself, and the United Kingdom looks after its defence."},
+  {"a2": "JE", "a3": "JEY", "name": "Jersey", "capital": "Saint Helier", "lat": 49.19, "lon": -2.1, "pointIs": "capital", "continent": "europe", "subregion": "northern-europe", "area": 116, "pop": 104000, "popYear": 2024, "languages": ["English", "French"], "currency": {"code": "GBP", "name": "Pound sterling"}, "status": "territory", "of": "GB", "note": "A Crown Dependency: it governs itself, and the United Kingdom looks after its defence."},
+  {"a2": "MO", "a3": "MAC", "name": "Macao", "capital": null, "lat": 22.2, "lon": 113.55, "pointIs": "centre", "continent": "asia", "subregion": "eastern-asia", "area": 33, "pop": 690000, "popYear": 2024, "languages": ["Chinese", "Portuguese"], "currency": {"code": "MOP", "name": "Macanese pataca"}, "status": "territory", "of": "CN", "note": "A Special Administrative Region of China. It is one city, so it has no separate capital."},
+  {"a2": "MQ", "a3": "MTQ", "name": "Martinique", "capital": "Fort-de-France", "lat": 14.6, "lon": -61.07, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 1128, "pop": 343000, "popYear": 2024, "languages": ["French"], "currency": {"code": "EUR", "name": "Euro"}, "status": "territory", "of": "FR"},
+  {"a2": "YT", "a3": "MYT", "name": "Mayotte", "capital": "Mamoudzou", "lat": -12.78, "lon": 45.23, "pointIs": "capital", "continent": "africa", "subregion": "eastern-africa", "area": 374, "pop": 320000, "popYear": 2024, "languages": ["French"], "currency": {"code": "EUR", "name": "Euro"}, "status": "territory", "of": "FR", "note": "Mayotte is a part of France. The Comoros also claims it."},
+  {"a2": "MS", "a3": "MSR", "name": "Montserrat", "capital": "Brades", "lat": 16.79, "lon": -62.21, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 102, "pop": 4400, "popYear": 2024, "languages": ["English"], "currency": {"code": "XCD", "name": "East Caribbean dollar"}, "status": "territory", "of": "GB", "note": "The old capital, Plymouth, was buried by a volcano in the 1990s. The government now works from Brades."},
+  {"a2": "NC", "a3": "NCL", "name": "New Caledonia", "capital": "Nouméa", "lat": -22.27, "lon": 166.46, "pointIs": "capital", "continent": "oceania", "subregion": "melanesia", "area": 18575, "pop": 290000, "popYear": 2024, "languages": ["French"], "currency": {"code": "XPF", "name": "CFP franc"}, "status": "territory", "of": "FR"},
+  {"a2": "NF", "a3": "NFK", "name": "Norfolk Island", "capital": "Kingston", "lat": -29.06, "lon": 167.96, "pointIs": "capital", "continent": "oceania", "subregion": "australia-and-new-zealand", "area": 36, "pop": 2200, "popYear": 2024, "languages": ["English", "Norfuk"], "currency": {"code": "AUD", "name": "Australian dollar"}, "status": "territory", "of": "AU"},
+  {"a2": "MP", "a3": "MNP", "name": "Northern Mariana Islands", "capital": "Saipan", "lat": 15.18, "lon": 145.75, "pointIs": "capital", "continent": "oceania", "subregion": "micronesia", "area": 464, "pop": 44000, "popYear": 2024, "languages": ["English", "Chamorro", "Carolinian"], "currency": {"code": "USD", "name": "United States dollar"}, "status": "territory", "of": "US"},
+  {"a2": "PN", "a3": "PCN", "name": "Pitcairn", "capital": "Adamstown", "lat": -25.07, "lon": -130.1, "pointIs": "capital", "continent": "oceania", "subregion": "polynesia", "area": 47, "pop": 40, "popYear": 2024, "languages": ["English", "Pitkern"], "currency": {"code": "NZD", "name": "New Zealand dollar"}, "status": "territory", "of": "GB"},
+  {"a2": "PR", "a3": "PRI", "name": "Puerto Rico", "capital": "San Juan", "lat": 18.47, "lon": -66.11, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 8870, "pop": 3240000, "popYear": 2024, "languages": ["Spanish", "English"], "currency": {"code": "USD", "name": "United States dollar"}, "status": "territory", "of": "US", "note": "A self-governing territory of the United States."},
+  {"a2": "RE", "a3": "REU", "name": "Réunion", "capital": "Saint-Denis", "lat": -20.88, "lon": 55.45, "pointIs": "capital", "continent": "africa", "subregion": "eastern-africa", "area": 2511, "pop": 880000, "popYear": 2024, "languages": ["French"], "currency": {"code": "EUR", "name": "Euro"}, "status": "territory", "of": "FR"},
+  {"a2": "BL", "a3": "BLM", "name": "Saint Barthélemy", "capital": "Gustavia", "lat": 17.9, "lon": -62.85, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 21, "pop": 11000, "popYear": 2024, "languages": ["French"], "currency": {"code": "EUR", "name": "Euro"}, "status": "territory", "of": "FR"},
+  {"a2": "SH", "a3": "SHN", "name": "Saint Helena, Ascension and Tristan da Cunha", "capital": "Jamestown", "lat": -15.92, "lon": -5.72, "pointIs": "capital", "continent": "africa", "subregion": "western-africa", "area": 394, "pop": 5300, "popYear": 2024, "languages": ["English"], "currency": {"code": "SHP", "name": "Saint Helena pound"}, "status": "territory", "of": "GB"},
+  {"a2": "MF", "a3": "MAF", "name": "Saint Martin (French part)", "capital": "Marigot", "lat": 18.07, "lon": -63.08, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 53, "pop": 32000, "popYear": 2024, "languages": ["French"], "currency": {"code": "EUR", "name": "Euro"}, "status": "territory", "of": "FR"},
+  {"a2": "PM", "a3": "SPM", "name": "Saint Pierre and Miquelon", "capital": "Saint-Pierre", "lat": 46.78, "lon": -56.18, "pointIs": "capital", "continent": "north-america", "subregion": "northern-america", "area": 242, "pop": 5800, "popYear": 2024, "languages": ["French"], "currency": {"code": "EUR", "name": "Euro"}, "status": "territory", "of": "FR"},
+  {"a2": "SX", "a3": "SXM", "name": "Sint Maarten (Dutch part)", "capital": "Philipsburg", "lat": 18.03, "lon": -63.05, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 34, "pop": 43000, "popYear": 2024, "languages": ["Dutch", "English"], "currency": {"code": "XCG", "name": "Caribbean guilder"}, "status": "territory", "of": "NL", "note": "One of the four countries inside the Kingdom of the Netherlands. It shares one island with Saint Martin (French part)."},
+  {"a2": "GS", "a3": "SGS", "name": "South Georgia and the South Sandwich Islands", "capital": null, "lat": -54.28, "lon": -36.49, "pointIs": "centre", "continent": "south-america", "subregion": "south-america", "area": 3903, "pop": 0, "popYear": 2024, "languages": ["English"], "currency": {"code": "GBP", "name": "Pound sterling"}, "status": "territory", "of": "GB", "note": "The islands are a United Kingdom territory. Argentina also claims them. Nobody lives there all the time."},
+  {"a2": "SJ", "a3": "SJM", "name": "Svalbard and Jan Mayen", "capital": "Longyearbyen", "lat": 78.22, "lon": 15.64, "pointIs": "capital", "continent": "europe", "subregion": "northern-europe", "area": 61399, "pop": 2500, "popYear": 2024, "languages": ["Norwegian"], "currency": {"code": "NOK", "name": "Norwegian krone"}, "status": "territory", "of": "NO"},
+  {"a2": "TK", "a3": "TKL", "name": "Tokelau", "capital": null, "lat": -9.2, "lon": -171.85, "pointIs": "centre", "continent": "oceania", "subregion": "polynesia", "area": 12, "pop": 1500, "popYear": 2024, "languages": ["Tokelauan", "English"], "currency": {"code": "NZD", "name": "New Zealand dollar"}, "status": "territory", "of": "NZ", "note": "Tokelau has three atolls and no capital; each atoll has its own centre. The point given is Nukunonu."},
+  {"a2": "TC", "a3": "TCA", "name": "Turks and Caicos Islands", "capital": "Cockburn Town", "lat": 21.46, "lon": -71.14, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 948, "pop": 46000, "popYear": 2024, "languages": ["English"], "currency": {"code": "USD", "name": "United States dollar"}, "status": "territory", "of": "GB"},
+  {"a2": "UM", "a3": "UMI", "name": "United States Minor Outlying Islands", "capital": null, "lat": 16.73, "lon": -169.53, "pointIs": "centre", "continent": "oceania", "subregion": "micronesia", "area": 34, "pop": 0, "popYear": 2024, "languages": ["English"], "currency": {"code": "USD", "name": "United States dollar"}, "status": "territory", "of": "US", "note": "Small islands scattered across the Pacific Ocean, and one in the Caribbean Sea. No one lives there all the time. The point given is Johnston Atoll."},
+  {"a2": "VI", "a3": "VIR", "name": "United States Virgin Islands", "capital": "Charlotte Amalie", "lat": 18.34, "lon": -64.93, "pointIs": "capital", "continent": "north-america", "subregion": "caribbean", "area": 347, "pop": 85000, "popYear": 2024, "languages": ["English"], "currency": {"code": "USD", "name": "United States dollar"}, "status": "territory", "of": "US"},
+  {"a2": "WF", "a3": "WLF", "name": "Wallis and Futuna", "capital": "Mata-Utu", "lat": -13.28, "lon": -176.17, "pointIs": "capital", "continent": "oceania", "subregion": "polynesia", "area": 142, "pop": 11300, "popYear": 2024, "languages": ["French"], "currency": {"code": "XPF", "name": "CFP franc"}, "status": "territory", "of": "FR"}
+ ]
+}

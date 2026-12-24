@@ -292,7 +292,7 @@ struct LangRoundRunner: View {
                                 .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityLabel("Sound guide: \(entry.say)")
                         }
-                        if api.peeked || ctx.store.settings.peekAlways, !model.peekText.isEmpty {
+                        if api.peeked || ctx.store.settings.peekAlways, ctx.code != "en", !model.peekText.isEmpty {
                             Text(model.peekText)
                                 .font(.title3)
                                 .multilineTextAlignment(.center)
@@ -364,7 +364,7 @@ struct LangRoundRunner: View {
                     switch banner {
                     case .praise(let t, let en):
                         LanguageTargetText(text: t, pack: ctx.content, font: .title2.bold(), centered: true)
-                        if ctx.store.settings.peekAlways, !en.isEmpty {
+                        if ctx.store.settings.peekAlways, ctx.code != "en", !en.isEmpty {
                             Text(en).font(.subheadline)
                         }
                     case .kind(let words):
@@ -374,7 +374,7 @@ struct LangRoundRunner: View {
                             .fixedSize(horizontal: false, vertical: true)
                     case .almost(let t, let en):
                         LanguageTargetText(text: t, pack: ctx.content, font: .title3.bold(), centered: true)
-                        if (model.api?.peeked ?? false) || ctx.store.settings.peekAlways, !en.isEmpty {
+                        if (model.api?.peeked ?? false) || ctx.store.settings.peekAlways, ctx.code != "en", !en.isEmpty {
                             Text(en).font(.subheadline)
                         }
                     }
@@ -395,7 +395,8 @@ struct LangRoundRunner: View {
             } else {
                 toolButton("text.bubble.fill", label: "Sound guide", on: showGuide) { showGuide.toggle() }
             }
-            if !ctx.store.settings.peekAlways {
+            // The screen is in English already, so with English as the language there is nothing to peek at.
+            if !ctx.store.settings.peekAlways, ctx.code != "en" {
                 toolButton("eye.fill", label: "Peek at the English", on: api.peeked) { model.peek() }
             }
             Spacer(minLength: 0)

@@ -8,8 +8,12 @@
 import * as store from "./store.js";
 import { buildContext } from "./context.js";
 
-// In the order of the work orders (= each game's `order`).
-export const FEATURE_FILES = ["hop", "listentap", "garden", "sayit", "build", "story", "frogsays", "gap", "ears", "reporter", "chat", "sounds", "chant", "placement", "grownup"];
+// The game files that are REALLY in this folder, and nothing else: every name here is asked for, and asking for a
+// file that is not there puts a "404" error in the browser console. When you add a game file, add its name here;
+// tests/test_langplus_store.py (langplus_lists_name_only_files_on_disk) compares this list with the folder.
+// Still to come, in the order of the work orders: ears, reporter, chat, sounds, chant, placement, grownup.
+// The tiles are sorted by each game's own `order`, so the order of this list does not matter.
+export const FEATURE_FILES = ["hop", "listentap", "garden", "sayit", "build", "story", "frogsays", "gap", "spell"];
 
 const loaded = []; // { file, feature }
 let loading = null;

@@ -178,6 +178,9 @@ class Session:
             self.ctx.add_init_script(f"window.__wfDay = {int(day)};")
         if geo == "denied":
             self.ctx.add_init_script("navigator.geolocation.getCurrentPosition = (ok, err) => setTimeout(() => err({code: 1, message: 'User denied Geolocation'}), 50);")
+        # Language Animals asks "How much do you know?" the first time a language is opened (js/langplus/level.js).
+        # Tests of other things go straight to the words; test_langplus_level.py sets this back to true.
+        self.ctx.add_init_script("window.__wfLangLevelCard = false;")
         self.page = self.ctx.new_page()
         self.errors = []
         self.page.on("console", lambda m: m.type == "error" and self.errors.append(m.text))

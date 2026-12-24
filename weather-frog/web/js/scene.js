@@ -20,6 +20,8 @@ import { isLastSpot, celebrationTrick, celebrationLine } from "./four-spot-celeb
 import { seekTap, seekVeil, seekState, seekEnd } from "./hideseek.js";   // hide and seek, once all four spots are found
 import { noteSpot } from "./album.js";   // the album keeps every secret spot found, across days
 import { thunderShow, thunderInfo } from "./thunder-flinch.js";
+import { voiceWire, voiceScene, voiceTap, voiceAsk, voiceState } from "./voice.js";   // animal voices: the engine says who calls; the recording is played here, outside it
+import { stageReport } from "./stage-tricks.js";   // quiz rewards in Language Animals: what tests read
 
 // What the animals do when they reach each hidden spot (index 0 to 3). At night the last one is a nap.
 export const SPOT_ACTIONS = ["special", "eat", "hop", "rest"];
@@ -199,6 +201,7 @@ export function setScene(args) {
   sc.world.setMood(mood);
   sc.world.hush = () => still() || gentle();   // thunder: no brightening and no ducking then, only words
   sc.world.quiet = gentle();   // reduced motion: puddles do not splash and a snow cap melts instead of flying off
+  voiceScene(sc.world, { off: () => S.sounds === false, rate: S.speed });   // animal voices (voice.js): the "Animal sounds" switch, and the mouth keeps time with the sound at any speed
   sc.world.setCast(sc.members, { W: sc.layout.W, ground: groundAt, sizeOf, roost: roostNow() });
   if (fresh || still()) sc.world.settle();
   build();
@@ -251,7 +254,7 @@ function build() {
   sc.els = sc.members.map((a) => {
     const el = document.querySelector(`#animals .critter[data-id="${a.id}"]`);
     // A touch makes the animal jump and look; the click that follows opens its card.
-    el.addEventListener("pointerdown", () => { if (!still()) sc.world.poke(a.id, !gentle()); });   // gentle: only the tapped one reacts, no wave
+    el.addEventListener("pointerdown", () => { if (!still()) sc.world.poke(a.id, !gentle()); voiceTap(sc.world, a.id, { still: still(), gentle: gentle() }); });   // gentle: only the tapped one reacts, no wave
     return { el, tag: document.querySelector(`#tags .tag[data-card="${a.id}"]`), last: {} };
   });
   const narrow = L.W < 300;
@@ -379,9 +382,16 @@ window.__wfClock = {
 window.__wfScene = () => sc && {
   key: sc.key, set: sc.set, photos: sc.world.chars.filter((c) => c.photo || c.life).map((c) => c.id), puppets: sc.world.chars.filter((c) => c.life).map((c) => c.id), solid: sc.world.chars.filter((c) => c.solidDrawn).map((c) => c.id), land: sc.land.id, mood: sc.mood, t: sc.t, found: [...sc.found].sort(), cmd: sc.cmd, seek: seekState(sc.world), follow: followInfo(), props: sc.world.props.length, thunder: { ...thunderInfo(sc.world), drawn: sc.glow || 0 },party: !!sc.world.party, bits: sc.world.drops.map((d) => d.kind || "drop"),
   ground: groundInfo(sc.world),   // { puddles, drawn, places, splashes, caps, capsThrown, snowBits }
+  stage: stageReport(sc.world),   // quiz rewards (stage-tricks.js): { level, streak, last, move, hero, friend, cheers, looks, pending, tricks }
+  voice: voiceState(sc.world),    // { calling, waiting, t, seconds, count, log: [{ id, at, why, sound, file, seconds, kind, recorded }] } (voice.js)
   animals: sc.world.info().map((f, i) => { const m = sc.members[i];
     return { id: m.id, kind: m.kind, move: m.move, leader: f.leader, index: m.index, size: f.size, W: sc.layout.W, home: m.home, low: m.low, high: m.high, spacing: m.spacing,
-      state: f.state, x: f.x / sc.layout.W, d: m.d, lift: f.y / f.size, airborne: f.airborne, facing: f.facing, rig: f.rig, accessory: f.accessory, fetch: f.fetch, fetched: f.fetched,gear: f.gear, trick: f.trick, hidden: f.hidden, hiding: f.hiding, doing: f.doing, caption: doingCaption(m.id, f.doing), startled: f.startled,copy: f.copy, asleep: f.asleep, roost: f.roost == null ? null : f.roost / sc.layout.W, top: f.top, bottom: f.bottom, vx: f.vx / f.size }; }),
+      state: f.state, x: f.x / sc.layout.W, d: m.d, lift: f.y / f.size, airborne: f.airborne, facing: f.facing, rig: f.rig, accessory: f.accessory, fetch: f.fetch, fetched: f.fetched,gear: f.gear, trick: f.trick, hidden: f.hidden, hiding: f.hiding, doing: f.doing, caption: doingCaption(m.id, f.doing), startled: f.startled,copy: f.copy, voice: f.voice, asleep: f.asleep, roost: f.roost == null ? null : f.roost / sc.layout.W, top: f.top, bottom: f.bottom, vx: f.vx / f.size }; }),
 };
 export const sceneNow = () => sc;
+// Animal voices (voice.js): asks one of today's animals to call. who: its id, or its place in the cast (0 is the first).
+// With the scene kept still, or not on screen, only the sound plays; with reduced motion the movement is much smaller.
+export const callOut = (who) => !!sc && voiceAsk(sc.world, who, { still: still() || S.tab !== "forecast", gentle: gentle() });
+voiceWire();   // the first touch wakes the sound; the page being hidden stops it
+if (window.__wfVoice) window.__wfVoice.callOut = callOut;   // test hook (and a handle for the language quizzes on the web)
 export { todayNumber };

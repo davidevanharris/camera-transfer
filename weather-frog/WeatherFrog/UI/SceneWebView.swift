@@ -14,12 +14,14 @@ enum SceneScript {
     }
 
     /// `window.WFScene.set({...})` with every value checked, so the result is always valid JavaScript.
-    static func call(day: Int, mood: String, night: Bool, speed: Double, calm: Bool, style: String = ArtStyle.storybook.rawValue) -> String {
+    /// `sounds` is the "Animal sounds" switch: the page is told only when it is off, so the usual call reads as before.
+    static func call(day: Int, mood: String, night: Bool, speed: Double, calm: Bool, style: String = ArtStyle.storybook.rawValue, sounds: Bool = true) -> String {
+        let soundsText = sounds ? "" : ",\"sounds\":false"
         let safeSpeed: Double = speed.isFinite ? min(max(speed, 0.25), 3) : 1
         let speedText = String(format: "%.3f", safeSpeed)
         let nightText = night ? "true" : "false"
         let calmText = calm ? "true" : "false"
-        return "window.WFScene && window.WFScene.set({\"day\":\(day),\"mood\":\"\(cleanMood(mood))\",\"night\":\(nightText),\"speed\":\(speedText),\"calm\":\(calmText),\"style\":\"\(ArtStyle(rawValue: style)?.rawValue ?? ArtStyle.storybook.rawValue)\"});"
+        return "window.WFScene && window.WFScene.set({\"day\":\(day),\"mood\":\"\(cleanMood(mood))\",\"night\":\(nightText),\"speed\":\(speedText),\"calm\":\(calmText),\"style\":\"\(ArtStyle(rawValue: style)?.rawValue ?? ArtStyle.storybook.rawValue)\"\(soundsText)});"
     }
 
     /// Only plain letters and digits can reach the page; anything else becomes "sunny".
@@ -99,6 +101,9 @@ struct SceneWebView: UIViewRepresentable {
         controller.add(WeakScriptHandler(target: coordinator), name: SceneScript.handlerName)
         let configuration = WKWebViewConfiguration()
         configuration.userContentController = controller
+        // Animal voices: a resting animal may call by itself, so a sound must not need a touch first. (The page
+        // only ever plays the app's own recordings, one at a time, and never with "Animal sounds" switched off.)
+        configuration.mediaTypesRequiringUserActionForPlayback = []
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.isOpaque = false
@@ -193,6 +198,10 @@ struct SceneWebView: UIViewRepresentable {
                 ready = true
                 shown = false
                 sentScript = nil
+                // Animal voices: the page cannot fetch a file itself, so it is handed the list of recordings.
+                if let sounds = AnimalSounds.pageScript(from: AnimalSounds.indexData()) {
+                    webView?.evaluateJavaScript(sounds, completionHandler: nil)
+                }
                 push()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
                     self?.show()   // a page that never says so still takes over

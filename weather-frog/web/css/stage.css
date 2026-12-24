@@ -1,0 +1,18 @@
+/* Language Animals: the stage, a short strip of the animated scene at the top of every quiz (js/langplus/stage.js).
+   The animals are drawn on the canvas by the scene engine; this file only places the strip, its picture and tags. */
+.wf-stage{position:relative;height:150px;margin:0 0 12px;border-radius:18px;overflow:hidden;background:linear-gradient(#bfe3ff,#e8f6d8);isolation:isolate;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.wf-stage[data-mood="rainy"],.wf-stage[data-mood="stormy"],.wf-stage[data-mood="cloudy"],.wf-stage[data-mood="foggy"]{background:linear-gradient(#b9c6d3,#dfe7df)}
+.wf-stage[data-mood="snowy"],.wf-stage[data-mood="cold"]{background:linear-gradient(#d5e6f5,#f2f6f8)}
+.wf-stage[data-mood="hot"]{background:linear-gradient(#ffd9a0,#f6eccb)}
+.wf-stage.is-night,.wf-stage[data-mood="clearNight"]{background:linear-gradient(#1c2a4a,#33466b)}
+/* The day's landscape picture, as wide as the strip and sitting on its bottom edge, so the ground shows. */
+.wf-stage-pic{position:absolute;inset:0;z-index:0;background-repeat:no-repeat;background-position:center bottom;background-size:100% auto;pointer-events:none}
+.wf-stage.is-night .wf-stage-pic{filter:brightness(.62) saturate(.8) hue-rotate(-8deg)}
+.wf-stage.is-night .wf-stage-canvas{filter:brightness(.86)}
+.wf-stage-canvas{position:absolute;left:0;top:0;z-index:2;display:block}
+.wf-stage-tags{position:absolute;inset:0;z-index:6;pointer-events:none}
+.wf-stage-tag{position:absolute;max-width:60%;padding:2px 8px;border-radius:9px;background:rgba(10,20,14,.7);color:#fff;font:600 .75rem/1.3 system-ui,sans-serif;white-space:nowrap}
+.wf-stage-tag bdi{display:block;overflow:hidden;text-overflow:ellipsis}   /* the tag itself is not clipped: a sparkle sits just above it */
+.wf-stage-stars svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+@media (min-width:700px){.wf-stage{height:170px}}
+@media print{.wf-stage{display:none}}

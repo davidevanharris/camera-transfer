@@ -11,6 +11,7 @@ export const S = {
   units: store.get("wf-units", null) || guessUnits(),
   favs: store.get("wf-favs", []),
   calm: store.get("wf-calm", false) === true,
+  sounds: store.get("wf-animal-sounds", true) !== false, // Settings, "Animal sounds": the animals' recorded calls (js/voice.js). On unless switched off.
   speaking: store.get("wf-speaking", false) === true, // Language Animals: a grown-up has turned on speaking practice (the microphone). Off until then.
   art: store.get("wf-art", "storybook"), // the scene's art style (see artstyles.js)
   speed: store.get("wf-speed", 1), // how fast the animals move: 1 is the gentle default
@@ -43,6 +44,7 @@ export function persist() {
   store.set("wf-units", S.units);
   store.set("wf-favs", S.favs);
   store.set("wf-calm", S.calm);
+  store.set("wf-animal-sounds", S.sounds !== false);
   store.set("wf-speaking", S.speaking === true);
   store.set("wf-speed", S.speed);
   store.set("wf-art", S.art);

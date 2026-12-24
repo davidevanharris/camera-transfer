@@ -168,26 +168,44 @@ function hebrewPoints(word) {
 
 // Belize Kriol, and any other language written with Latin letters that has no rules above: one beat per group of
 // vowels, with two small English-like corrections (a silent final e, and a final "tl"/"bl" that makes its own beat).
-function vowelGroups(word) {
+// Inside a group of vowels a new beat starts at "ia", "io", "iu" (gi-ant, Vic-to-ri-a, Man-du-ri-a-cu), at an "ii"
+// that ends the word (Ha-wai-i) and, in English only, at an "oa" that ends the word (bo-a). Other doubled and paired
+// vowels are one beat: Kriol "aa", "oo", "ee", "ay", "ai", "ow", "oa" (glaas, snoa, heloa), English "ea", "ou", "oa" (boat).
+// A few words do not show their beats in their spelling at all:
+const ODD_BEATS = { koala: 3, koalas: 3, joey: 2, joeys: 2, dulce: 2 };
+function vowelGroups(word, english = false) {
+  if (ODD_BEATS[word] != null) return { count: ODD_BEATS[word], stress: null, sure: false };
   let count = 0, open = false;
   for (let k = 0; k < word.length; k++) {
-    const ch = word[k];
+    const ch = word[k], prev = word[k - 1], last = k === word.length - 1;
     let v = isIn("aeiouáéíóúàèìòùâêîôû", ch);
     if (ch === "y" && k > 0 && !open && !isIn("aeiou", word[k + 1])) v = true; // "y" as a vowel: sky, monky
     if (v && !open) count++;
+    else if (v && prev === "i" && isIn("aou", ch) && !(english && /[tscgx]io(n|us)/.test(word.slice(k - 2, k + 3)))) count++; // gi-ant, but not na-tion
+    else if (v && last && ((prev === "i" && ch === "i") || (english && prev === "o" && ch === "a"))) count++; // Hawai-i, and English bo-a
     open = v;
   }
+  if (english) {
+    // English endings that are written but not said: man(e)d, cloth(e)s, ey(e)s; and fly-ing, where the y is a beat.
+    if (count > 1 && /[^aeioutd]ed$/.test(word) && !/[^aeioulr]led$/.test(word)) count--;
+    else if (count > 1 && /[^aeiou]es$/.test(word) && !/(s|z|x|c|g|ch|sh)es$/.test(word) && !/[^aeioulr]les$/.test(word)) count--;
+    else if (count > 1 && /[aeiou]ye$/.test(word)) count--;
+    if (/[^aeiou]ying$/.test(word)) count++;
+  } else if (count >= 1 && /[bdptkgvz][mn]$/.test(word)) count++; // Kriol "sebm" (seven): the last m is a beat of its own
   if (count > 1 && /[^aeiouy]e$/.test(word) && !/[^aeiou]le$/.test(word)) count--; // snake, kite
   if (count >= 1 && /[^aeiouylr]l$/.test(word)) count++; // taatl
   return { count, stress: count === 1 ? 1 : null, sure: count === 1 };
 }
+const english = (word) => vowelGroups(word, true);
 
-const RULES = { es: spanish, pt: portuguese, fr: french, it: italian, ru: russian };
+const RULES = { es: spanish, pt: portuguese, fr: french, it: italian, ru: russian, en: english };
 
 // The app's word lists carry a hand-written "say it like this" guide: beats split by hyphens and spaces, the strong
 // beat in capitals ("la RA-na", "tsfar-DE-a"). When there is one it is the best source: somebody wrote the beats down.
+// A guide may also carry notes in brackets, which are not beats: a hint for the reader ("dee SOWT (rhymes with 'out')")
+// and, in Belize Kriol, "(n)" straight after a vowel for a vowel said through the nose ("fah(n)" is one beat).
 function fromGuide(guide) {
-  const parts = String(guide || "").normalize("NFC").split(/[^\p{L}\p{M}'’ʼ]+/u).filter(Boolean);
+  const parts = String(guide || "").normalize("NFC").replace(/\([^()]*\)|\[[^[\]]*\]/g, "").split(/[^\p{L}\p{M}'’ʼ]+/u).filter(Boolean);
   if (!parts.length) return null;
   const stresses = [];
   parts.forEach((part, k) => { if (part === part.toUpperCase() && part !== part.toLowerCase()) stresses.push(k + 1); });

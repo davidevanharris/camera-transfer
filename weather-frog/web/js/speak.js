@@ -499,7 +499,7 @@ export function mountSpeakingSetting(container) {
   container.innerHTML =
     `<div class="group speak-setting"><label class="row"><span class="grow">Speaking practice<small>Lets a child say the words in Language Animals, using the microphone. ${esc(WORDS.privacy)}</small></span>` +
     `<input type="checkbox" id="speakingSwitch" class="switch" role="switch"></label>` +
-    `<form class="row col speak-gate" id="speakGate" novalidate hidden><label for="speakGateAnswer" class="gateq">Grown-ups: what is <span id="speakGateQ"></span>?</label>` +
+    `<form class="row col speak-gate" id="speakGate" novalidate hidden><label for="speakGateAnswer" class="speakgateq">Grown-ups: what is <span id="speakGateQ"></span>?</label>` +
     `<input id="speakGateAnswer" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="go" aria-describedby="speakGateMsg">` +
     `<p id="speakGateMsg" class="gatemsg" role="alert"></p>` +
     `<div class="gatebtns"><button type="submit" class="btn" id="speakGateGo">Turn on speaking</button><button type="button" class="btn alt" id="speakGateCancel">Not now</button></div></form></div>` +

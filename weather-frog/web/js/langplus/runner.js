@@ -8,6 +8,7 @@
 import { choicesForBox, levelOfBox, LEVEL_NAMES } from "./store.js";
 import { distractors, fill } from "./pick.js";
 import { isKey } from "./context.js";
+import { mountStage, stageOptions } from "./stage.js";   // the strip of the animated scene above every quiz: right answers make the animals do things
 
 export const REST_AFTER_MS = 15 * 60 * 1000;
 let visitStart = 0, restShown = false;
@@ -267,10 +268,13 @@ export function runRounds(el, ctx, rounds, { title = "", onDone, onAgain, onClos
     h("div", { class: "lp-top" }, closeBtn, h("h2", { class: "lp-title", text: title || "" }), dots),
     tools, peekBox, stage, live, nextBtn);
   el.appendChild(root);
+  let scene = null;   // the stage (stage.js). A quiz must work without it, so nothing here may throw.
+  try { scene = mountStage(root, stageOptions(ctx), { before: tools }); } catch (e) { scene = null; }
 
-  const always = () => { try { return ctx.settings ? ctx.settings().peek === "always" : ctx.store.settings().peek === "always"; } catch (e) { return false; } };
+  const noPeek = ctx.code === "en"; // the screen is in English already: there is nothing to peek at
+  const always = () => { try { return noPeek ? false : ctx.settings ? ctx.settings().peek === "always" : ctx.store.settings().peek === "always"; } catch (e) { return false; } };
   function showPeek(byTap) {
-    if (!peekText) return;
+    if (!peekText || noPeek) return;
     peekBox.textContent = peekText; peekBox.hidden = false;
     peekBtn.setAttribute("aria-expanded", "true");
     if (byTap && !answered) peeked = true;
@@ -278,7 +282,7 @@ export function runRounds(el, ctx, rounds, { title = "", onDone, onAgain, onClos
   function refreshTools() {
     const canHear = !!replayFn && ctx.hasVoice;
     replayBtn.hidden = !canHear; slowBtn.hidden = !canHear;
-    peekBtn.hidden = !peekText || always();
+    peekBtn.hidden = !peekText || always() || noPeek;
   }
   function drawDots() {
     dots.textContent = "";
@@ -303,7 +307,8 @@ export function runRounds(el, ctx, rounds, { title = "", onDone, onAgain, onClos
     live.textContent = "";
     const who = (ctx.animalsToday || [])[0];
     const pic = who ? ctx.picture("animal:" + who, 64) : null;
-    if (pic) pic.classList.add(ctx.reduceMotion ? "lp-fadein" : "lp-hop");
+    if (pic) pic.classList.add("lp-fadein");   // the hop itself is done by the animal on the stage
+    if (scene) scene.right();                  // one step up the ladder: hop, flip, special move, a friend, a party
     const line = h("p", { class: "lp-praise" }, pic, p && p.t ? ctx.text(p.t, "lp-mid") : "Well done!");
     live.appendChild(line);
     if (p && p.en && always()) live.appendChild(h("p", { class: "la-en", text: p.en }));
@@ -315,6 +320,7 @@ export function runRounds(el, ctx, rounds, { title = "", onDone, onAgain, onClos
     answer,
     almost(key) {
       const line = fill(ctx, "almost", { word: key });
+      if (scene) scene.look(stage.querySelector(".lp-glow"));   // the animals look toward the right answer; nothing else happens
       live.textContent = "";
       live.appendChild(h("p", { class: "lp-almost" }, line && line.t ? ctx.text(line.t, "lp-mid") : wordBlock(ctx, key, { size: "mid" })));
       if (line && line.en && always()) live.appendChild(h("p", { class: "la-en", text: line.en }));
@@ -335,6 +341,7 @@ export function runRounds(el, ctx, rounds, { title = "", onDone, onAgain, onClos
     if (q.scored && r.key && r.record !== false) {
       try { touched.set(r.key, ctx.store.record(ctx.code, r.key, { skill: r.skill || undefined, result: res })); } catch (e) { /* saving must not stop the game */ }
     } else if (r.key && !touched.has(r.key)) touched.set(r.key, null);
+    if (res === "wrong" && scene) scene.look(stage.querySelector(".is-right, .lp-glow"));   // the ladder quietly starts again
     if (res === "wrong" && r.key) {
       const times = comeBack.get(r.key) || 0;
       if (times < 2) {
@@ -362,6 +369,7 @@ export function runRounds(el, ctx, rounds, { title = "", onDone, onAgain, onClos
   }
   function endCard() {
     takeDown(); addTime();
+    if (scene) scene.finish();   // the end of the set: the party, then a bow
     tools.hidden = true; at = queue.length; drawDots();
     const keys = Array.from(touched.keys()), n = keys.length;
     const items = h("ul", { class: "lp-grew" });
@@ -404,6 +412,7 @@ export function runRounds(el, ctx, rounds, { title = "", onDone, onAgain, onClos
   function start() {
     queue = first.map((round) => ({ round, scored: true }));
     at = -1; touched = new Map(); comeBack = new Map(); started = Date.now(); timed = false;
+    if (scene) scene.reset();
     tools.hidden = false;
     go();
   }
@@ -413,6 +422,7 @@ export function runRounds(el, ctx, rounds, { title = "", onDone, onAgain, onClos
     if (stopped) return;
     stopped = true;
     takeDown(); addTime();
+    if (scene) scene.unmount();
     try { if (ctx.speech) { ctx.speech.stop(); ctx.speech.drop(); } } catch (e) { /* ignore */ }
     if (root.parentNode) root.parentNode.removeChild(root);
   };

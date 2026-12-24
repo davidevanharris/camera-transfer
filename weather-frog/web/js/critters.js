@@ -8,10 +8,12 @@
 // The engine has no timers of its own: call step(seconds) and draw(ctx). Same seed + same steps = same result.
 
 import { seekUpdate, seekDraw } from "./hideseek.js";   // hide and seek: animals duck out of sight at a secret spot until it is tapped
+import { voiceTick, voiceCall, voiceCalm, voiceInfo, voiceOf, quadMouth, frogSac, flyerMouth } from "./voice.js";   // animal voices: who calls when, and the mouth, throat and beak that move with the call
 import { planParty, stepParty, partyBeat } from "./four-spot-celebration.js";   // all four secret spots found: everyone jumps in turn
 import { thunderTick, thunderCalm, startled } from "./thunder-flinch.js";   // storms: one soft brightening, and everyone ducks, then peeks
 import { keepHat, fetchStep, hatsStep, hatStays, hatAlpha } from "./fetch-the-hat.js";   // a knocked-off hat stays on the ground until its animal walks over and puts it back on
 import { groundTick, drawPuddles, drawCaps } from "./puddles-snow-caps.js";   // rain puddles on the ground, snow caps on resting heads
+import { stageTrick, stageStep, stageArm } from "./stage-tricks.js";   // quiz rewards in Language Animals: flip, duet, conga, bow
 export const STEP = 1 / 60;
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -354,7 +356,7 @@ class QuadBody extends Body {
     this.top = (this.hb + this.hf) / 2 + this.bh * 0.62 + this.P.head[3] * 0.5 * (1 - lie * 0.6) + up * this.span * 0.25;
   }
   frame() {
-    const breathe = 1 + Math.sin(this.ch.t * this.ch.breathRate + this.ch.seedPhase) * 0.032 * (1 + this.ch.pant);
+    const breathe = 1 + Math.sin(this.ch.t * this.ch.breathRate + this.ch.seedPhase) * 0.032 * (1 + this.ch.pant) + voiceOf(this.ch).sac * 0.07;   // (a bellow heaves the chest: voice.js)
     const rot = -Math.asin(clamp((this.hf - this.hb) / this.span, -0.92, 0.92));
     // The hips stay over their place on the ground however far the body tips up.
     return { rot, cx: -(this.span / 2) * (1 - Math.cos(rot)) + this.surge, cy: -((this.hb + this.hf) / 2 + this.bh * this.K.hip) - this.bob, breathe };
@@ -401,6 +403,7 @@ class QuadBody extends Body {
     if (lie > 0.01) mix(lie, hip.x + L * (front ? 0.85 : 0.62), depth - a, 0);                                       // tucked forward to sleep
     if (this.air > 0.01) mix(this.air, hip.x + L * (front ? 0.3 : -0.28), hip.y + len * 0.74, front ? -0.3 : 0.7);   // legs reach and trail in the air
     if (i === 2 && ch.scratch > 0 && !ch.airborne) { const w = smooth(Math.min(1, ch.scratch * 3)); mix(w, hip.x + L * 0.55, hip.y + L * (0.2 + 0.06 * Math.sin(ch.t * 26)), 0.4); }
+    if (i === 0 && ch.armWave && !ch.airborne) { const aw = stageArm(ch); if (aw) mix(aw.w, hip.x + L * aw.x, hip.y - L * aw.y, -0.6); }   // a slow happy wave of the near arm (stage-tricks.js)
     let kn = reach(hip.x, hip.y, ax, ay, g.t * ls, g.s * ls, front ? K.elbow : K.knee);
     if (kn.jy > depth - g.kr * ls * 0.5) kn = reach(hip.x, hip.y, ax, ay, g.t * ls, g.s * ls, front ? -K.elbow : -K.knee);   // a joint never sinks into the ground: it folds the other way (a mara sitting)
     const img = (farS && (ch.life ? quadFar(ch.partsPic, g.lum > 75) : this.farPicture())) || ch.partsPic.img, w = r[2];
@@ -430,6 +433,7 @@ class QuadBody extends Body {
     // A grazer's food lies on the ground under its nose.
     if (food && this.graze > 0.02) { ctx.save(); ctx.globalAlpha *= clamp(this.graze * 1.5, 0, 1); this.put(ctx, "extra", hp.x + (Math.cos(hp.rot) * 0.6 + Math.sin(hp.rot) * 0.1) * P.head[2], 0, 0, P.extra[2] / 2, P.extra[3], 0.6, 0.6); ctx.restore(); }
     this.put(ctx, this.eyesShut() && P.headShut ? "headShut" : "head", hp.x, hp.y, hp.rot, P.head[2] * 0.34, P.head[3] * 0.7, this.hs, this.hs);
+    quadMouth(ctx, this, hp);   // calling: the mouth opens with the sound (voice.js)
     // Sitting up to eat: the food is held to the mouth, the near paw in front of it.
     if (held) {
       if (food) { const p = this.paw(hp, 0); ctx.save(); ctx.globalAlpha *= clamp(up * 2 - 1, 0, 1); this.put(ctx, "extra", p.x, p.y, hp.rot - 0.55, P.extra[2] * 0.5, P.extra[3] * 0.72, 0.62, 0.62); ctx.restore(); }
@@ -630,8 +634,9 @@ class FrogBody extends Body {
     // The flanks breathe slowly; the throat never stops: a quick shallow flutter, deep when it gulps or swallows.
     const flank = 1 + Math.sin(ch.t * (ch.asleep > 0.5 ? 1.6 : 3.1) + ch.seedPhase) * 0.014 * (air ? 0 : 1);
     const deep = Math.min(1, ch.gulp) + (this.swallow > 0 && this.swallow < 0.3 ? 1 : 0);
-    const throat = air ? 0 : (0.5 + 0.5 * Math.sin(ch.t * TAU * this.st.pump * (deep > 0 ? 0.6 : 1) + ch.seedPhase)) * (0.1 + 0.16 * Math.min(1, deep)) * (1 - 0.7 * ch.asleep);
+    const throat = air ? 0 : voiceOf(ch).sac * 0.45 + (0.5 + 0.5 * Math.sin(ch.t * TAU * this.st.pump * (deep > 0 ? 0.6 : 1) + ch.seedPhase)) * (0.1 + 0.16 * Math.min(1, deep)) * (1 - 0.7 * ch.asleep);
     ctx.save(); ctx.translate(f.cx, f.cy); ctx.rotate(f.rot); ctx.scale(1, flank * (1 - 0.08 * ch.asleep));
+    frogSac(ctx, this, r);   // calling: the vocal sac swells out under the chin, mouth shut (voice.js)
     this.part(ctx, name, this.bw / 2, this.bh / 2);
     if (throat > 0.004 && r && ch.partsPic.ok) {   // the skin under the jaw, drawn again a little deeper, hung from the mouth line
       const x0 = 0.52, x1 = 0.92, y0 = 0.42, y1 = 0.76, sh = r[3] * (y1 - y0);
@@ -870,6 +875,7 @@ class FlyerBody extends Body {
       if (flying && o > 0.2) { ctx.save(); ctx.translate(this.bw * 0.07, -this.bh * 0.18); this.wing(ctx, true); ctx.restore(); }
       const breathe = 1 + Math.sin(ch.t * ch.breathRate + ch.seedPhase) * 0.02 * (1 + ch.pant) * hang;
       ctx.save(); ctx.scale(1, breathe); this.part(ctx, this.eyesShut() && P.bodyShut ? "bodyShut" : "body", this.bw / 2, this.bh / 2); ctx.restore();
+      flyerMouth(ctx, this);   // calling: a bat's small mouth opens (voice.js)
       if (flying && o > 0.2) { ctx.save(); ctx.translate(this.bw * 0.01, -this.bh * 0.14); this.wing(ctx, false); ctx.restore(); }
       if (hang > 0.4 && P.wingFold) {
         // Wrapped: the folded wings cloak the body, drawn tighter in sleep and in the cold.
@@ -909,6 +915,7 @@ class FlyerBody extends Body {
     if (P.tail) this.put(ctx, "tail", -this.bw * 0.4, this.bh * 0.02, this.tail.x - 0.1, P.tail[2] * 0.95, P.tail[3] * 0.5, 1, 1 + 0.3 * this.reach);   // the tail fans to brake
     if (o > 0.05 && air) { ctx.save(); ctx.translate(this.bw * 0.1, -this.bh * 0.14); this.wing(ctx, true); ctx.restore(); }
     ctx.save(); ctx.scale(fluff, fluff); this.part(ctx, this.eyesShut() && P.bodyShut ? "bodyShut" : "body", this.bw / 2, this.bh / 2); ctx.restore();
+    flyerMouth(ctx, this);   // calling: the lower beak swings open (voice.js)
     if (o > 0.05) {
       ctx.save(); ctx.translate(this.bw * 0.04, -this.bh * 0.1);
       if (air) this.wing(ctx, false);
@@ -1319,7 +1326,7 @@ class Character {
       if (p.delay > 0) { p.delay -= dt; return; }
       if (!p.started) {
         // Already there: do the thing without setting off.
-        if (Math.abs(p.x - this.x) < Math.max(2, this.size * 0.03) && !this.airborne) { this.plan = null; if (p.then !== "rest") this.act(p.then); return; }
+        if (Math.abs(p.x - this.x) < Math.max(2, this.size * 0.03) && !this.airborne) { this.plan = null; if (p.then !== "rest") this.act(p.then); if (p.trick && p.then !== "sleep") { this.startTrick(p.trick); this.wait = Math.max(this.wait, 2.6); }   /* the spot still puts on its show (as in arrive), and the animal stays for all of it */ return; }
         p.started = true; this.setState("move"); this.asleep = 0;
       }
       return;
@@ -1353,6 +1360,8 @@ class Character {
     else if (what === "eat" || what === "special") { this.setState(what); this.hold = 4; this.pose = this.body.sprite && !this.photo ? { cell: what === "eat" ? 3 : 4 } : null; }   // a photograph has no other pose to change to
     else { this.setState("rest"); }
   }
+  // A fidget's own little hop. With reduced motion (world.quiet) nobody leaves the ground by itself: it is a small stretch instead.
+  bounce(power) { if (this.world.quiet) this.squash.v = 1.6; else this.jump(power); }
   jump(power) { if (!this.airborne && !this.flyer && this.shape !== "snake") { this.vy = this.g * 0.33 * power; this.airborne = true; this.squash.v = 3; } }
   poke() { if (!this.flyer && this.shape !== "snake") this.dropAccessory(); if (this.state === "sleep") { this.setState("rest"); this.pose = null; this.asleep = 0; } this.jump(0.7); if (this.body.wag != null) this.body.wag = 1.5; this.nod = -0.3; }
   dropAccessory() {
@@ -1411,7 +1420,7 @@ class Character {
       if (r < 0.4) this.nod = 0.35;                                                   // dip the head end
       else if (r < 0.7) this.squash.v = 1.6;                                          // a little stretch
       else if (r < 0.9) { this.lookBias = this.rand() < 0.5 ? -1 : 1; this.lookHold = 1; }   // look round
-      else if (!this.flyer && this.shape !== "snake") this.jump(0.18);                // a little bounce
+      else if (!this.flyer && this.shape !== "snake") this.bounce(0.18);              // a little bounce
       return;
     }
     if (plan === "quad") {
@@ -1420,13 +1429,13 @@ class Character {
       else if (r < 0.68) { b.wag = 1.4; }                                             // swish the tail
       else if (r < 0.82) { this.sit = 2.5 + this.rand() * 2.5; }                      // sit down for a bit
       else if (r < 0.92) { this.scratch = 1.2; }                                      // scratch with a back leg
-      else this.jump(0.22);                                                          // a little bounce
+      else this.bounce(0.22);                                                        // a little bounce
     } else if (plan === "frog") {
       if (r < 0.35) this.gulp = 1.6;                                                  // throat pumping
       else if (r < 0.55) { this.stretch = 0.9; }                                      // stretch a back leg
       else if (r < 0.75) { this.reachT = 0.8; }                                       // lift an arm, shuffle
       else if (r < 0.9) { this.body.blink = 0.4; this.nod = 0.25; }                   // slow blink and a bob
-      else this.jump(0.3);                                                           // hop on the spot
+      else this.bounce(0.3);                                                         // hop on the spot
     } else if (plan === "bird") {
       if (r < 0.35) this.peck = 0.9;                                                  // peck at the ground
       else if (r < 0.6) { if (b.tail) b.tail.v += 9; }                                // flick the tail
@@ -1539,6 +1548,7 @@ class Character {
     } else if (k.kind === "twirl") {      // spin right round, twice, with a shower of stars
       if (beat([0.05, 0.5, 0.95, 1.4])) { if (this.rig.plan === "snake") this.ripple = 1.5; else this.face(-this.facing); if (k.beat % 2 === 0) w.burst(this, "star", 7); }
     } else if (k.kind === "party") partyBeat(this, beat, jumps);   // all four spots found (four-spot-celebration.js)
+    stageTrick(this, k, dt);   // quiz rewards (stage-tricks.js); it leaves every other trick alone
     if (k.t > 2.2) { this.trick = null; this.duck = 0; }
   }
   // Ask to face the other way. A snake folds its body round instead, so it flips at once.
@@ -1801,7 +1811,9 @@ export class World {
   splash(c) { const b = c.box(); for (let i = 0; i < 8; i++) this.drops.push({ x: c.x + (this.rand() - 0.5) * c.size * 0.5, y: b.top + c.size * 0.3, vx: (this.rand() - 0.5) * c.size * 3, vy: -this.rand() * c.size * 2.2, t: 0 }); }
   // Puts every animal straight into its finished pose without letting time pass. Needed when a scene first
   // appears and whenever the scene is kept still: with no time passing, nothing would ease into place.
-  settle() { thunderCalm(this); SNAP = true; try { for (const c of this.chars) c.update(0); } finally { SNAP = false; } }
+  // Animal voices (voice.js): asks an animal to call. who: its id, or its place in the cast. False when it cannot.
+  callOut(who, opts) { return voiceCall(this, who, opts); }
+  settle() { thunderCalm(this); voiceCalm(this); SNAP = true; try { for (const c of this.chars) c.update(0); } finally { SNAP = false; } }
   step(seconds) {
     this.acc += seconds; let n = 0;
     while (this.acc >= STEP - 1e-9 && n < 600) { this.acc -= STEP; this.tick(STEP); n++; }
@@ -1811,9 +1823,11 @@ export class World {
     this.time += dt;
     thunderTick(this, dt, (WEATHER[this.mood] || {}).jumpy);
     if (this.wave.length) this.copycats(dt);
+    voiceTick(this, dt);   // animal voices: who calls, and each mouth following its call (voice.js)
     for (const c of this.chars) c.update(dt);
     groundTick(this, dt);   // puddle splashes and snow caps (puddles-snow-caps.js)
     if (this.party) stepParty(this, dt);
+    if (this.stage) stageStep(this, dt);   // quiz rewards: a friend arriving, the conga's turns, the bows (stage-tricks.js)
     for (const p of this.props) { p.t += dt; p.vy += 900 * (p.s / 40) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; if (p.y > p.ground - p.s * 0.2) { p.y = p.ground - p.s * 0.2; p.vy *= -0.35; p.vx *= 0.6; p.vr *= 0.5; } }
     hatsStep(this, dt); this.props = this.props.filter(hatStays);   // a hat waits on the ground for its animal; any other prop fades in 1.6 s
     for (const d of this.drops) {
@@ -1850,7 +1864,7 @@ export class World {
   // What the page needs to place buttons and name tags, and what tests read.
   info() {
     return this.chars.map((c) => { const b = c.box(); return { id: c.id, x: c.x, top: b.top, bottom: b.bottom, size: c.size, d: c.d, state: c.plan && c.plan.started ? "move" : c.state, facing: c.facing, y: c.y,
-      airborne: c.airborne, vx: c.vx, rig: c.rig.plan, accessory: c.accessoryOn, fetch: c.fetch || null, fetched: c.fetched || 0, leader: c.leader ? c.leader.id : null, asleep: c.asleep, roost: c.roost ? c.roost.x : null, gear: c.body.gear != null ? c.body.gear : null, trick: c.trick ? c.trick.kind : null, hidden: !!c.hidden, hiding: c.hideAt == null ? null : c.hideAt, /* doing: what a caption may name; never for one whole photograph, which cannot show it */ doing: c.photo || c.hidden || c.trick || c.airborne || c.hatDip || (c.plan && c.plan.started) ? null : c.state === "eat" || c.state === "special" || c.state === "sleep" ? c.state : null, cap: c.cap || 0, puddles: (this.puddles || []).length,startled: startled(c),copy: (this.wave.find((w) => w.c === c) || { t: null }).t }; });
+      airborne: c.airborne, vx: c.vx, rig: c.rig.plan, accessory: c.accessoryOn, fetch: c.fetch || null, fetched: c.fetched || 0, leader: c.leader ? c.leader.id : null, asleep: c.asleep, roost: c.roost ? c.roost.x : null, gear: c.body.gear != null ? c.body.gear : null, trick: c.trick ? c.trick.kind : null, hidden: !!c.hidden, hiding: c.hideAt == null ? null : c.hideAt, /* doing: what a caption may name; never for one whole photograph, which cannot show it */ doing: c.photo || c.hidden || c.trick || c.airborne || c.hatDip || (c.plan && c.plan.started) ? null : c.state === "eat" || c.state === "special" || c.state === "sleep" ? c.state : null, cap: c.cap || 0, puddles: (this.puddles || []).length,startled: startled(c),copy: (this.wave.find((w) => w.c === c) || { t: null }).t, voice: voiceInfo(c) /* calling: { on, open, sac, level, t, kind } (voice.js) */ }; });
   }
 }
 export function whenPicturesChange(fn) { onPicture = fn; }

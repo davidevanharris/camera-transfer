@@ -30,7 +30,8 @@
 
 /* The grown-up question under the switch in Settings */
 .speak-gate{gap:4px}
-.speak-gate .gateq{font-size:1.0625rem}
+/* Its own class: ".gateq" is the one question in the "Ask a grown-up" dialog (index.html), and must stay the only one on the page. */
+.speak-gate .speakgateq{display:block;font-weight:700;font-size:1.0625rem;margin:4px 0 8px}
 #speakGateAnswer{width:100%;min-height:48px;padding:8px 12px;border-radius:12px;border:2px solid #767680;background:var(--group);color:var(--plain-ink);font-size:1.125rem}
 #speakGateAnswer[aria-invalid=true]{border-color:#8a2a00}
 .speak-gate .btn.alt{background:transparent;color:var(--plain-ink);box-shadow:inset 0 0 0 2px #767680}

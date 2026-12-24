@@ -1,0 +1,107 @@
+{
+ "code": "es",
+ "fixes": [
+  {
+   "section": "phrases",
+   "id": "almost",
+   "field": "t",
+   "from": "¡Casi! Es {word}.",
+   "to": "¡Casi! La respuesta es: {word}.",
+   "why": "\"Es\" is singular and needs a noun after it, so the sentence is wrong for every plural word (\"Es unas botas\", \"Es los ojos\", \"Es las alas\" would need \"Son\") and for every action (\"Es camina\", \"Es se desliza\"). \"La respuesta es: …\" (\"The answer is: …\") is correct with every word in the file and still matches the English line \"Almost! It is {word}.\". Both reviewers found the error; they offered different rewordings, and this one is chosen because the English line does not have to change.",
+   "agreed": "both",
+   "confidence": "sure"
+  },
+  {
+   "section": "animals",
+   "id": "glass-manduriacu",
+   "field": "say",
+   "from": "la RA-na de cris-TAL de man-du-ria-CU",
+   "to": "la RA-na de cris-TAL de man-du-RIA-cu",
+   "why": "\"Manduriacu\" has no written accent and ends in a vowel, so the stress falls on the second-to-last syllable. The guide put it on the last one, which would need the spelling \"Manduriacú\".",
+   "agreed": "both",
+   "confidence": "fairly sure"
+  },
+  {
+   "section": "words",
+   "id": "hangs",
+   "field": "t",
+   "from": "se cuelga",
+   "to": "cuelga",
+   "why": "\"se cuelga\" means \"hangs itself up\" and wants something after it (\"se cuelga de la rama\"); standing alone it can be read as \"hangs himself\". The plain state is \"cuelga\": \"El murciélago cuelga.\" Both reviewers proposed the same change (one called it taste, one was fairly sure).",
+   "agreed": "both",
+   "confidence": "fairly sure"
+  },
+  {
+   "section": "words",
+   "id": "hangs",
+   "field": "say",
+   "from": "se CUEL-ga",
+   "to": "CUEL-ga",
+   "why": "Follows the change of \"se cuelga\" to \"cuelga\".",
+   "agreed": "both",
+   "confidence": "fairly sure"
+  }
+ ],
+ "doubts": [
+  {
+   "section": "words",
+   "id": "ten",
+   "note": "The sound guide \"DIES\" reads as the English word \"dies\". Both reviewers flagged it but disagree on the respelling (DYES / DYESS / dee-ES), so it is left. The same goes for other guides that look like English words: \"PIE-dra\" (pie), \"hi-GAN-te\" (hi), \"A-se\" (ace), \"AI\" (A.I.), \"CO-me\" (come), \"U-no / U-na / U-nas / U-nos\" (you), \"SUR\" (sir), \"CUY\". The stress capitals are all correct. The cheapest cure is one line of on-screen help: vowels are always a=ah, e=eh, i=ee, o=oh, u=oo; ie = yeh, ue = weh; h is the English h. A full respelling would need one consistent pass over the whole file, not spot fixes."
+  },
+  {
+   "section": "words",
+   "id": "rock",
+   "note": "\"la piedra\" is \"stone\"; \"la roca\" (say \"la RO-ca\") fits the English \"rock\" and the landscape picture better. Both reviewers suggested it but both called it taste, so it is left."
+  },
+  {
+   "section": "words",
+   "id": "legs",
+   "note": "\"las patas\" is only for animals and furniture; for a person the word is \"las piernas\" and \"patas\" is rude or jokey. The Spanish is right for this app; consider changing the English to \"the legs (of an animal)\". Raised by one reviewer; it is an English-side change, so not a fix here."
+  },
+  {
+   "section": "words",
+   "id": "swims",
+   "note": "\"nada\" (swims) also means \"nothing\", and the same file teaches \"de nada\". Correct Spanish; do not show \"nada\" and \"de nada\" side by side as quiz choices."
+  },
+  {
+   "section": "words",
+   "id": "brown",
+   "note": "\"café\" is right for Mexico, Central America, Colombia and Chile and matches the es-MX / es-US voices; Argentina, Peru, Uruguay and Venezuela say \"marrón\". No neutral word exists. Left."
+  },
+  {
+   "section": "words",
+   "id": "orange",
+   "note": "\"anaranjado\" and \"rosado\" (pink) are correct; \"naranja\" and \"rosa\" are equally common and shorter. Taste, left."
+  },
+  {
+   "section": "words",
+   "id": "beak",
+   "note": "\"el pico\" is the only word for beak but is vulgar slang in Chile; \"la cola\" (tail) is a mild word for \"bottom\" in Argentina and Chile. Both are the standard words. Left."
+  },
+  {
+   "section": "groups",
+   "id": "weather",
+   "note": "\"El tiempo\" is the school term but also means \"time\"; everyday Latin American speech often says \"El clima\". Taste, left."
+  },
+  {
+   "section": "animals",
+   "id": "snake-sfgarter",
+   "note": "\"jarretera\" is the accepted name but a word no child knows. One reviewer offered \"la culebra de liga de San Francisco\"; the other saw no better neutral name. Left."
+  },
+  {
+   "section": "animals",
+   "id": "capy-guineapig",
+   "note": "\"cuy\" is the Andean word (Mexico \"cuyo\", elsewhere \"cobayo\" / \"conejillo de Indias\"). It is the accepted name for this species. Left."
+  },
+  {
+   "section": "animals",
+   "id": "bluesided",
+   "note": "Agalychnis annae has no single settled Spanish name; \"rana de hoja de costados azules\" is a fair plain description. Left."
+  },
+  {
+   "section": "plus",
+   "id": "es.plus.json",
+   "note": "The file did not exist, so it is unreviewed. When it is written: \"¿Es {word}?\" and \"¿Dónde está {word}?\" break for plural words (need \"Son\" / \"están\") — keep plural words out of those prompts; use tú throughout (never vos or vosotros); body parts take the article in commands (\"Tócate la cabeza\", not \"Toca tu cabeza\")."
+  }
+ ]
+}

@@ -423,7 +423,8 @@ struct LandscapeView: View {
                                                   speed: model.animationSpeed,
                                                   // Only the app's own "Keep the scene still" switch stops the animals here.
                                                   calm: model.calmScene,
-                                                  style: model.artStyle),
+                                                  style: model.artStyle,
+                                                  sounds: model.animalSounds),
                          onReady: { webScene = .ready },
                          onAnimal: { id in openAnimal(id: id) },
                          onSpots: { list, name in updateFound(list, tapped: !name.isEmpty) },

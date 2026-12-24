@@ -20,6 +20,7 @@ import { glossClick } from "./glossary.js";
 import { learnSheet, wirePhotos } from "./learn.js";
 import { initRadar, showRadar, stopRadar, radarUnitsChanged, radarStillChanged } from "./radar.js";
 import { initLanguage, showLanguage } from "./language.js";
+import "./voice-ui.js";   // Settings: the "Animal sounds" switch and the recording credits (draws itself)
 
 const announcer = document.createElement("div");
 announcer.className = "sr"; announcer.setAttribute("aria-live", "polite"); announcer.id = "announce";

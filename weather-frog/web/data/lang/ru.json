@@ -1,5 +1,6 @@
 {
  "version": 1,
+ "reviewed": false,
  "language": {
   "code": "ru",
   "en": "Russian",
@@ -66,7 +67,7 @@
    "tr": "koala iz Novogo Yuzhnogo Uelsa",
    "en": "the New South Wales koala",
    "kind": "коала",
-   "say": "ko-A-la iz NO-vo-go YUZH-no-go u-EL-sa"
+   "say": "ko-A-la iz NO-vo-vo YUZH-no-vo u-EL-sa"
   },
   "koala-qld": {
    "t": "коа́ла из Кви́нсленда",
@@ -338,7 +339,7 @@
    "t": "дождь",
    "tr": "dozhd",
    "en": "the rain",
-   "say": "DOZHD",
+   "say": "DOSHT",
    "icon": "wx:rain"
   },
   {
@@ -347,7 +348,7 @@
    "t": "снег",
    "tr": "sneg",
    "en": "the snow",
-   "say": "SNEG",
+   "say": "SNYEK",
    "icon": "wx:snow"
   },
   {
@@ -456,7 +457,7 @@
    "tr": "palto",
    "en": "a coat",
    "say": "pal-TO",
-   "icon": null
+   "icon": "pic:coat"
   },
   {
    "id": "raincoat",
@@ -465,7 +466,7 @@
    "tr": "dozhdevik",
    "en": "a raincoat",
    "say": "dozh-de-VIK",
-   "icon": null
+   "icon": "pic:raincoat"
   },
   {
    "id": "boots",
@@ -474,7 +475,7 @@
    "tr": "sapogi",
    "en": "boots",
    "say": "sa-po-GI",
-   "icon": null
+   "icon": "pic:boots"
   },
   {
    "id": "gloves",
@@ -483,7 +484,7 @@
    "tr": "perchatki",
    "en": "gloves",
    "say": "per-CHAT-ki",
-   "icon": null
+   "icon": "pic:gloves"
   },
   {
    "id": "shoes",
@@ -492,7 +493,7 @@
    "tr": "botinki",
    "en": "shoes",
    "say": "bo-TIN-ki",
-   "icon": null
+   "icon": "pic:shoes"
   },
   {
    "id": "walks",
@@ -527,7 +528,7 @@
    "t": "спит",
    "tr": "spit",
    "en": "sleeps",
-   "say": "SPIT",
+   "say": "SPEET",
    "icon": "animal:koala-nsw:5"
   },
   {
@@ -545,7 +546,7 @@
    "t": "виси́т",
    "tr": "visit",
    "en": "hangs",
-   "say": "vi-SIT",
+   "say": "vee-SEET",
    "icon": "animal:bat-flyingfox:4"
   },
   {
@@ -617,7 +618,7 @@
    "t": "жёлтый",
    "tr": "zhyolty",
    "en": "yellow",
-   "say": "ZHYOL-ty",
+   "say": "ZHOL-ty",
    "icon": "swatch:#f2cf2e"
   },
   {
@@ -662,7 +663,7 @@
    "t": "чёрный",
    "tr": "chyorny",
    "en": "black",
-   "say": "CHYOR-ny",
+   "say": "CHOR-ny",
    "icon": "swatch:#1b1b1b"
   },
   {
@@ -716,7 +717,7 @@
    "t": "три",
    "tr": "tri",
    "en": "three",
-   "say": "TRI",
+   "say": "TREE",
    "icon": "dots:3"
   },
   {
@@ -752,7 +753,7 @@
    "t": "семь",
    "tr": "sem",
    "en": "seven",
-   "say": "SEM",
+   "say": "SYEM",
    "icon": "dots:7"
   },
   {
@@ -789,7 +790,7 @@
    "tr": "golova",
    "en": "the head",
    "say": "go-lo-VA",
-   "icon": "animal:panda-giant"
+   "icon": "pic:head"
   },
   {
    "id": "eyes",
@@ -798,7 +799,7 @@
    "tr": "glaza",
    "en": "the eyes",
    "say": "gla-ZA",
-   "icon": "animal:lemurleaf"
+   "icon": "pic:eyes"
   },
   {
    "id": "ears",
@@ -807,7 +808,7 @@
    "tr": "ushi",
    "en": "the ears",
    "say": "U-shi",
-   "icon": "animal:koala-vic"
+   "icon": "pic:ears"
   },
   {
    "id": "nose",
@@ -816,7 +817,7 @@
    "tr": "nos",
    "en": "the nose",
    "say": "NOS",
-   "icon": "animal:koala-nsw"
+   "icon": "pic:nose"
   },
   {
    "id": "mouth",
@@ -825,7 +826,7 @@
    "tr": "rot",
    "en": "the mouth",
    "say": "ROT",
-   "icon": "animal:golden"
+   "icon": "pic:mouth"
   },
   {
    "id": "legs",
@@ -834,7 +835,7 @@
    "tr": "lapy",
    "en": "the legs",
    "say": "LA-py",
-   "icon": "animal:capy-mara"
+   "icon": "pic:legs"
   },
   {
    "id": "tail",
@@ -843,7 +844,7 @@
    "tr": "khvost",
    "en": "the tail",
    "say": "KHVOST",
-   "icon": "animal:panda-red"
+   "icon": "pic:tail"
   },
   {
    "id": "wings",
@@ -852,7 +853,7 @@
    "tr": "krylya",
    "en": "the wings",
    "say": "KRYL-ya",
-   "icon": "animal:bat-flyingfox:1"
+   "icon": "pic:wings"
   },
   {
    "id": "beak",
@@ -861,7 +862,7 @@
    "tr": "klyuv",
    "en": "the beak",
    "say": "KLYUV",
-   "icon": "animal:sihek"
+   "icon": "pic:beak"
   },
   {
    "id": "fur",
@@ -870,7 +871,7 @@
    "tr": "sherst",
    "en": "the fur",
    "say": "SHERST",
-   "icon": "animal:panda-chinese-red"
+   "icon": "pic:fur"
   },
   {
    "id": "tree",
@@ -887,8 +888,8 @@
    "t": "лист",
    "tr": "list",
    "en": "the leaf",
-   "say": "LIST",
-   "icon": null
+   "say": "LEEST",
+   "icon": "pic:leaf"
   },
   {
    "id": "flower",
@@ -897,7 +898,7 @@
    "tr": "tsvetok",
    "en": "the flower",
    "say": "tsve-TOK",
-   "icon": null
+   "icon": "pic:flower"
   },
   {
    "id": "forest",
@@ -905,7 +906,7 @@
    "t": "лес",
    "tr": "les",
    "en": "the forest",
-   "say": "LES",
+   "say": "LYES",
    "icon": "land:choco"
   },
   {
@@ -960,7 +961,7 @@
    "tr": "nebo",
    "en": "the sky",
    "say": "NE-bo",
-   "icon": null
+   "icon": "pic:sky"
   },
   {
    "id": "hi",
@@ -968,8 +969,8 @@
    "t": "приве́т",
    "tr": "privet",
    "en": "hello",
-   "say": "pri-VET",
-   "icon": null
+   "say": "pri-VYET",
+   "icon": "pic:hi"
   },
   {
    "id": "bye",
@@ -978,7 +979,7 @@
    "tr": "do svidaniya",
    "en": "goodbye",
    "say": "do svi-DA-ni-ya",
-   "icon": null
+   "icon": "pic:bye"
   },
   {
    "id": "please",
@@ -987,7 +988,7 @@
    "tr": "pozhaluysta",
    "en": "please",
    "say": "po-ZHA-lu-sta",
-   "icon": null
+   "icon": "pic:please"
   },
   {
    "id": "thanks",
@@ -996,7 +997,7 @@
    "tr": "spasibo",
    "en": "thank you",
    "say": "spa-SI-bo",
-   "icon": null
+   "icon": "pic:thanks"
   },
   {
    "id": "welcome",
@@ -1005,7 +1006,7 @@
    "tr": "ne za chto",
    "en": "you're welcome",
    "say": "NE za shto",
-   "icon": null
+   "icon": "pic:welcome"
   },
   {
    "id": "yes",
@@ -1014,7 +1015,7 @@
    "tr": "da",
    "en": "yes",
    "say": "DA",
-   "icon": null
+   "icon": "pic:yes"
   },
   {
    "id": "no",
@@ -1022,8 +1023,8 @@
    "t": "нет",
    "tr": "net",
    "en": "no",
-   "say": "NET",
-   "icon": null
+   "say": "NYET",
+   "icon": "pic:no"
   },
   {
    "id": "goodmorning",
@@ -1032,7 +1033,7 @@
    "tr": "dobroye utro",
    "en": "good morning",
    "say": "DOB-ro-ye UT-ro",
-   "icon": "wx:sun"
+   "icon": "pic:goodmorning"
   },
   {
    "id": "goodnight",
@@ -1041,7 +1042,7 @@
    "tr": "spokoynoy nochi",
    "en": "good night",
    "say": "spo-KOY-noy NO-chi",
-   "icon": "wx:moon"
+   "icon": "pic:goodnight"
   },
   {
    "id": "seeyou",
@@ -1050,7 +1051,7 @@
    "tr": "do vstrechi",
    "en": "see you later",
    "say": "do VSTRE-chi",
-   "icon": null
+   "icon": "pic:seeyou"
   }
  ],
  "moods": {
@@ -1082,7 +1083,7 @@
    "t": "Идёт дождь.",
    "tr": "Idyot dozhd.",
    "en": "It is raining.",
-   "say": "i-DYOT DOZHD"
+   "say": "i-DYOT DOSHT"
   },
   "stormy": {
    "t": "Гроза.",
@@ -1094,7 +1095,7 @@
    "t": "Идёт снег.",
    "tr": "Idyot sneg.",
    "en": "It is snowing.",
-   "say": "i-DYOT SNEG"
+   "say": "i-DYOT SNYEK"
   },
   "windy": {
    "t": "Ветрено.",
@@ -1136,8 +1137,8 @@
   },
   {
    "id": "almost",
-   "t": "Почти! Это {word}.",
-   "tr": "Pochti! Eto {word}.",
+   "t": "Почти! Правильный ответ: {word}.",
+   "tr": "Pochti! Pravilny otvet: {word}.",
    "en": "Almost! It is {word}."
   },
   {

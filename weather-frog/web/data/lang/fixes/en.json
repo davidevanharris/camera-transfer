@@ -1,0 +1,182 @@
+{
+  "code": "en",
+  "fixes": [
+    {
+      "section": "plus",
+      "id": "prompts.whereIs",
+      "field": "t",
+      "from": "Where is {word}?",
+      "to": "Can you find {word}?",
+      "why": "\"Where is\" is singular, so it is wrong with every plural word that fills the slot: \"Where is the eyes / the ears / the legs / the wings / some boots / some gloves / some shoes?\" \"Can you find\" is correct for singular nouns, plural nouns and colors. The shared English line can stay as it is.",
+      "agreed": "both",
+      "confidence": "sure"
+    },
+    {
+      "section": "phrases",
+      "id": "almost",
+      "field": "t",
+      "from": "Almost! It is {word}.",
+      "to": "Almost! The answer is {word}.",
+      "why": "\"It is some boots / some gloves / some shoes\" and \"It is the eyes / the ears / the legs / the wings\" are wrong in number. \"The answer is\" is correct for every noun, plural, color, number and greeting. The shared English line can stay as it is.",
+      "agreed": "both",
+      "confidence": "sure"
+    },
+    {
+      "section": "plus",
+      "id": "praise[3]",
+      "field": "t",
+      "from": "Good try!",
+      "to": "Good job!",
+      "why": "The praise list is shown after a right answer (js/langplus/runner.js praise()). In English \"Good try!\" is what you say after a miss, so a child who was right is told they were not. \"Good job!\" is the everyday American praise.",
+      "agreed": "one",
+      "confidence": "sure"
+    },
+    {
+      "section": "plus",
+      "id": "praise[3]",
+      "field": "say",
+      "from": "good TRY",
+      "to": "good JOB",
+      "why": "Sound guide for the corrected praise line \"Good job!\".",
+      "agreed": "one",
+      "confidence": "sure"
+    },
+    {
+      "section": "plus",
+      "id": "sounds.ow",
+      "field": "like",
+      "from": "ow as in brown",
+      "to": "ow as in brown. Careful: in snow, yellow and rainbow, ow says the name of the letter o",
+      "why": "snow, yellow and rainbow are taught words in the same file and spell the other sound with ow (so does \"Slowly.\"). The bare rule sets a child who is learning to spell up to misread them.",
+      "agreed": "both",
+      "confidence": "sure"
+    },
+    {
+      "section": "plus",
+      "id": "sounds.oo",
+      "field": "like",
+      "from": "oo as in moon",
+      "to": "oo as in moon: a long sound. In good, oo is a shorter sound",
+      "why": "\"good morning\", \"good night\" and \"goodbye\" are taught words with the short oo, so the rule needs the exception beside it.",
+      "agreed": "both",
+      "confidence": "fairly sure"
+    },
+    {
+      "section": "plus",
+      "id": "sounds.ou",
+      "field": "like",
+      "from": "ou as in cloud: the same sound as ow in brown",
+      "to": "ou as in cloud: the same sound as ow in brown (but not in four or you)",
+      "why": "\"four\", \"thank you\", \"you're welcome\" and \"see you later\" are taught words where ou has a different sound.",
+      "agreed": "one",
+      "confidence": "fairly sure"
+    },
+    {
+      "section": "animals",
+      "id": "capy-guineapig",
+      "field": "say",
+      "from": "SAN-tuh kat-uh-REE-nuz GIN-ee PIG",
+      "to": "SAN-tuh kat-uh-REE-nuz GHIN-ee PIG",
+      "why": "\"GIN\" is a real word said \"jin\" (the drink), so a grown-up reads a soft g. \"GHIN\" forces the hard g of guinea.",
+      "agreed": "both",
+      "confidence": "fairly sure"
+    },
+    {
+      "section": "animals",
+      "id": "bat-white",
+      "field": "say",
+      "from": "thuh hon-DUR-un WYT BAT",
+      "to": "thuh hon-DOOR-un WYT BAT",
+      "why": "\"DUR\" reads as \"der\"; the stressed vowel of Honduran is \"oor\".",
+      "agreed": "both",
+      "confidence": "fairly sure"
+    },
+    {
+      "section": "words",
+      "id": "flower",
+      "field": "say",
+      "from": "thuh FLOW-ur",
+      "to": "thuh FLOU-ur",
+      "why": "\"FLOW\" is a real word said \"floh\", so the guide gives the wrong vowel. \"FLOU\" (as in flour) gives the right one.",
+      "agreed": "both",
+      "confidence": "fairly sure"
+    },
+    {
+      "section": "plus",
+      "id": "prompts.imFine",
+      "field": "say",
+      "from": "ime FYN, THANK yoo",
+      "to": "eyem FYN, THANK yoo",
+      "why": "\"ime\" is not readable as \"I'm\"; the file already writes this sound as EYE (EYEZ, EYE-lund).",
+      "agreed": "both",
+      "confidence": "fairly sure"
+    },
+    {
+      "section": "animals",
+      "id": "capy-mara",
+      "field": "say",
+      "from": "thuh pat-uh-GOH-nee-un MAR-uh",
+      "to": "thuh pat-uh-GOH-nee-un MAH-ruh",
+      "why": "\"MAR-uh\" can be read \"MAIR-uh\"; the word is said MAH-ruh.",
+      "agreed": "one",
+      "confidence": "fairly sure"
+    }
+  ],
+  "doubts": [
+    {
+      "section": "phrases",
+      "id": "wears",
+      "note": "Both reviewers agree that \"{animal} is wearing a leaf umbrella.\" is wrong English (you hold or carry an umbrella, you do not wear it). They disagree on the cure, so the text is unchanged: one wants the pattern changed to \"{animal} has {clothes}.\" (true for all ten words but loses \"wearing\"), the other wants the code to use \"{animal} is holding a leaf umbrella.\" for that one word and keep \"is wearing\" for the other nine. The second is better English teaching but needs code; a person must choose."
+    },
+    {
+      "section": "phrases",
+      "id": "almost",
+      "note": "Even with the fix, js/langplus/runner.js almost(key) fills this pattern with any key. Action words, moods and commands still read badly (\"The answer is walks.\", \"The answer is It is sunny.\"). The code should skip the pattern for those, as js/language.js already does for non-noun groups."
+    },
+    {
+      "section": "plus",
+      "id": "prompts.isIt",
+      "note": "\"Is it {word}?\" is fine for singular nouns, colors and numbers, awkward for \"some boots\" and wrong for action words (\"Is it walks?\"). No short wording fixes all cases; restrict which words fill it in code."
+    },
+    {
+      "section": "plus",
+      "id": "praise[3]",
+      "note": "The fix changes \"t\" and \"say\" only. The \"en\" value of the same entry is still \"Good try!\"; it should be set to \"Good job!\" too if this file's \"en\" is ever shown. Also \"field\": \"like\" is used for three sounds fixes (ow, oo, ou) because that is the field that holds the text; an applying script must accept it."
+    },
+    {
+      "section": "words",
+      "id": "grey",
+      "note": "Six entries have an \"en\" that differs from the American \"t\": words.grey (grey / gray), animals.bat-flyingfox (grey-headed / gray-headed), groups.colours (Colours / Colors), words.winterhat (a woolly hat / a winter hat), words.gold (golden / gold), words.boots, gloves, shoes (no \"some\"). js/language.js and js/langplus/runner.js now hide the English line when the language is English, but js/langplus/garden.js, hop.js and listentap.js show \"en\" when the peek setting is \"always\" without that check. Either add the check there or set these \"en\" values equal to \"t\", or the child sees two spellings of one word."
+    },
+    {
+      "section": "plus",
+      "id": "commands.jump",
+      "note": "\"Jump!\" is linked to the word \"hops\", so two different English words are shown as one. One reviewer wants \"Hop!\" (and \"hop again\" in the chant). Not applied: only one reviewer raised it and the line is shared with the other languages."
+    },
+    {
+      "section": "moods",
+      "id": "stormy",
+      "note": "Both reviewers prefer \"It is stormy.\" (say \"it iz STOR-mee\") for the pattern with sunny / cloudy / foggy / windy, and \"It is a clear night.\" for clearNight. The current lines are correct English, so this is taste and not applied."
+    },
+    {
+      "section": "phrases",
+      "id": "yes",
+      "note": "\"Well done!\" (also praise[1]) is correct but sounds British or formal to American children; \"Great job!\" is the everyday form. Taste, not applied."
+    },
+    {
+      "section": "plus",
+      "id": "sounds.th",
+      "note": "The rule describes only the quiet th of three and thank, but every noun card starts with \"the\", where th buzzes. Likewise silent e has taught exceptions (one, some, gloves). A short note for each would help; only one reviewer asked, so not applied."
+    },
+    {
+      "section": "words",
+      "id": "nightcap",
+      "note": "Correct word for the hat, but to adults it also means a bedtime drink. \"a sleeping cap\" avoids that and is less standard. Left as is."
+    },
+    {
+      "section": "animals",
+      "id": "capy-guineapig",
+      "note": "\"Santa Catarina's guinea pig\" is the only animal without \"the\", and \"the Nouns' glass frog\" is the only possessive with it. Both are accepted names; the reviewers proposed opposite ways to make them consistent, so neither is changed."
+    }
+  ]
+}
