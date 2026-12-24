@@ -184,7 +184,7 @@ struct BestOfDayResultsView: View {
                     let ids = model.favoritesInList
                     presentAfterMenu { shareTarget = CullShareTarget(ids: ids) }
                 } label: {
-                    Label("Share Favorites to a Shared Album\u{2026}", systemImage: "rectangle.stack.badge.person.crop")
+                    Label("Share Favorites\u{2026}", systemImage: "square.and.arrow.up")
                 }
                 .disabled(model.favoritesInList.isEmpty)
                 Button {

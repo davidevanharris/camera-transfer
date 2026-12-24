@@ -142,9 +142,10 @@ struct CullActionsView: View {
                     Button {
                         shareTarget = CullShareTarget(ids: hearted)
                     } label: {
-                        Label("Share \(hearted.count) Favorites to a Shared Album\u{2026}", systemImage: "rectangle.stack.badge.person.crop")
+                        Label(CullShareWording.favorites(hearted.count), systemImage: "square.and.arrow.up")
                     }
                     .disabled(hearted.isEmpty)
+                    CullShareKeptButton(ids: keepers.map(\.id)) { shareTarget = CullShareTarget(ids: $0) }
                 }
                 if busy || summary != nil {
                     Section("Result") {
