@@ -80,6 +80,12 @@ struct LearnTip: Identifiable, Hashable, Sendable {
     var metric: Double
     /// How far past the rule's threshold (0...1); orders tips of the same kind.
     var strength: Double
+    /// How the app will know it improved: "The app keeps counting. This tip retires when …".
+    var check: String = ""
+    /// The finding is about the photos taken since this day (nil: all photos read).
+    var since: Date? = nil
+    /// The guide situation to open, by guide id, when no situation in that guide lists the rule itself.
+    var setups: [String: String] = [:]
 
     var id: String { "\(ruleID)|\(camera.key)" }
 
@@ -130,7 +136,28 @@ enum LearnText {
 
     static func millimetres(_ value: Double) -> String { "\(Int(value.rounded())) mm" }
 
-    static func basis(_ sample: Int, camera: LearnCamera) -> String {
-        "From \(photos(sample)) taken with the \(camera.name)."
+    static func basis(_ sample: Int, camera: LearnCamera, since: Date? = nil) -> String {
+        guard let since else { return "From \(photos(sample)) taken with the \(camera.name)." }
+        return "From \(photos(sample)) taken with the \(camera.name) since \(day(since))."
+    }
+
+    /// "26 Sep 2026" (capture days are the camera's clock, kept as UTC).
+    static func day(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_GB")
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = "d MMM yyyy"
+        return formatter.string(from: date)
+    }
+
+    /// "1/250 s or slower" style bound for a shutter speed.
+    static func orSlower(_ seconds: Double) -> String { "\(shutter(seconds)) or slower" }
+
+    /// The "how you'll know" line from a rule's condition ("fewer than 1 in 4 look blurred").
+    static func check(_ condition: String) -> String {
+        guard !condition.isEmpty else {
+            return "The app keeps counting your new photos. This tip goes away once they no longer show the pattern."
+        }
+        return "The app keeps counting your new photos. This tip goes away once \(condition)."
     }
 }

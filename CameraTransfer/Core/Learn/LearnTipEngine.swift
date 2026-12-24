@@ -1,7 +1,8 @@
 import Foundation
 
-// Runs the rules over a profile, orders the tips, and leaves out the ones you dismissed (until their
-// numbers change a lot). Pure apart from `LearnFeedbackStore`'s file.
+// Runs the rules over a profile, orders the tips, and leaves out the ones you dismissed (for a while, and
+// until their numbers change), the ones whose pattern is gone from your recent photos (retired), and any
+// beyond a small number at a time. Pure apart from `LearnFeedbackStore`'s file.
 
 /// "Got it" or "Not useful" on a tip, with the numbers it showed then.
 struct LearnFeedback: Codable, Equatable, Sendable {
@@ -14,22 +15,42 @@ struct LearnFeedback: Codable, Equatable, Sendable {
     var sample: Int
     var date: Date
 
-    /// Whether `tip` now differs enough from what was dismissed to show again.
-    func allowsReturn(of tip: LearnTip) -> Bool {
-        let change = abs(tip.metric - metric)
+    /// Days a "Got it" keeps a tip away at least, and after which it may return while the pattern is
+    /// still there.
+    static let gotItQuietDays = 21.0
+    static let gotItReturnDays = 120.0
+    /// The same for "Not useful".
+    static let notUsefulQuietDays = 90.0
+    static let notUsefulReturnDays = 365.0
+
+    /// Whether `tip` may show again: never in the quiet days after the answer; then when its number got
+    /// clearly worse (for a problem; changed a lot, for other tips), or once a long time has passed and
+    /// the pattern is still there.
+    func allowsReturn(of tip: LearnTip, now: Date = Date()) -> Bool {
+        let days = now.timeIntervalSince(date) / 86_400
+        let change = tip.kind == .problem ? tip.metric - metric : abs(tip.metric - metric)
         switch verdict {
-        case .gotIt: return change >= max(0.15, metric * 0.5)
-        case .notUseful: return change >= max(0.3, metric)
+        case .gotIt:
+            guard days >= Self.gotItQuietDays else { return false }
+            return days >= Self.gotItReturnDays || change >= max(0.15, metric * 0.5)
+        case .notUseful:
+            guard days >= Self.notUsefulQuietDays else { return false }
+            return days >= Self.notUsefulReturnDays || change >= max(0.3, metric)
         }
     }
 }
 
 /// The tips one profile gives, ordered.
 struct LearnTipSet: Equatable, Sendable {
-    /// Every tip that is not dismissed, most useful first.
+    /// The tips to show, most useful first (at most `LearnTipEngine.maxToWorkOn` to work on and
+    /// `maxGoingWell` going well).
     var tips: [LearnTip]
     /// Tips hidden by "Got it" or "Not useful".
     var dismissed: [LearnTip]
+    /// Tips whose pattern was in older photos but is gone from the recent ones: improved.
+    var retired: [LearnTip] = []
+    /// Tips that hold but are not shown now: past the cap, or a weaker variant of a shown tip.
+    var held: [LearnTip] = []
 
     /// "3 things to try next": problems first, then features; never what is going well.
     var next: [LearnTip] { Array(tips.filter { $0.kind != .goingWell }.prefix(3)) }
@@ -60,36 +81,101 @@ struct LearnSkill: Identifiable, Equatable, Sendable {
 }
 
 enum LearnTipEngine {
+    /// Tips to work on shown at once (all cameras), and per camera.
+    static let maxToWorkOn = 8
+    static let maxPerCamera = 5
+    static let maxGoingWell = 4
+
     static func evaluate(_ profile: LearnProfile, rules: [LearnRule] = LearnRules.all,
-                         feedback: [String: LearnFeedback] = [:]) -> LearnTipSet {
+                         feedback: [String: LearnFeedback] = [:], now: Date = Date()) -> LearnTipSet {
         var shown: [LearnTip] = []
         var hidden: [LearnTip] = []
+        var retired: [LearnTip] = []
         for camera in profile.cameras {
-            for tip in tips(for: camera, rules: rules) {
-                if let given = feedback[tip.id], !given.allowsReturn(of: tip) {
+            let judged = judge(camera, rules: rules)
+            retired += judged.retired
+            for tip in judged.tips {
+                if let given = feedback[tip.id], !given.allowsReturn(of: tip, now: now) {
                     hidden.append(tip)
                 } else {
                     shown.append(tip)
                 }
             }
         }
-        return LearnTipSet(tips: order(shown), dismissed: order(hidden))
+        let groups = Dictionary(rules.compactMap { rule in rule.group.map { (rule.id, $0) } }, uniquingKeysWith: { a, _ in a })
+        let (kept, held) = cap(order(shown), groups: groups)
+        return LearnTipSet(tips: kept, dismissed: order(hidden), retired: order(retired), held: held)
+    }
+
+    /// The best tip of each group (per camera), then at most `maxPerCamera` per camera to work on,
+    /// `maxToWorkOn` in all and `maxGoingWell` going well. `ordered` is already ordered.
+    static func cap(_ ordered: [LearnTip], groups: [String: String]) -> (kept: [LearnTip], held: [LearnTip]) {
+        var kept: [LearnTip] = []
+        var held: [LearnTip] = []
+        var seenGroups = Set<String>()
+        var perCamera: [String: Int] = [:]
+        var work = 0
+        var good = 0
+        for tip in ordered {
+            if let group = groups[tip.ruleID], !seenGroups.insert("\(tip.camera.key)|\(group)").inserted {
+                held.append(tip)
+                continue
+            }
+            if tip.kind == .goingWell {
+                guard good < maxGoingWell else { held.append(tip); continue }
+                good += 1
+            } else {
+                guard work < maxToWorkOn, perCamera[tip.camera.key, default: 0] < maxPerCamera else { held.append(tip); continue }
+                work += 1
+                perCamera[tip.camera.key, default: 0] += 1
+            }
+            kept.append(tip)
+        }
+        return (kept, held)
     }
 
     /// The tips one camera's profile gives (each rule whose condition holds on enough photos).
     static func tips(for camera: LearnCameraProfile, rules: [LearnRule] = LearnRules.all) -> [LearnTip] {
-        rules.compactMap { rule in
-            guard rule.applies(to: camera.camera.family), let measure = rule.measure(camera),
-                  measure.sample >= rule.minSample else { return nil }
-            return LearnTip(ruleID: rule.id, camera: camera.camera, topic: rule.topic, kind: rule.kind,
-                            title: rule.title, finding: measure.finding,
-                            basis: LearnText.basis(measure.sample, camera: camera.camera),
-                            why: rule.why(camera), tryThis: rule.tryThis(camera),
-                            manualSearch: rule.manual(camera.camera.family), evidence: measure.evidence,
-                            chart: measure.chart, examples: measure.examples.map { camera.examples($0) } ?? [],
-                            sampleSize: measure.sample, metric: measure.metric,
-                            strength: min(1, max(0, measure.strength)))
+        judge(camera, rules: rules).tips
+    }
+
+    /// Each rule on one camera. A rule that can be judged on recent photos alone (it has a `sample`) and
+    /// has enough of them speaks about those; if its pattern is in older photos but not in the recent
+    /// ones, its tip is retired. Otherwise it speaks about every photo read.
+    static func judge(_ camera: LearnCameraProfile, rules: [LearnRule] = LearnRules.all) -> (tips: [LearnTip], retired: [LearnTip]) {
+        let guideID = LearnRule.guideID(for: camera.camera)
+        let recent = camera.recent()
+        var tips: [LearnTip] = []
+        var retired: [LearnTip] = []
+        for rule in rules where rule.applies(to: camera.camera.family) && rule.applies(toGuide: guideID) {
+            let full = rule.measure(camera).flatMap { $0.sample >= rule.minSample ? $0 : nil }
+            if let sample = rule.sample, let recent, recent.profile.photos < camera.photos,
+               sample(recent.profile) >= rule.minSample {
+                if let measure = rule.measure(recent.profile), measure.sample >= rule.minSample {
+                    var tip = makeTip(rule, measure, profile: recent.profile, since: recent.since)
+                    tip.examples = measure.examples.map { camera.examples($0) } ?? []
+                    tip.chart = nil
+                    tips.append(tip)
+                } else if let full {
+                    retired.append(makeTip(rule, full, profile: camera, since: nil))
+                }
+                continue
+            }
+            if let full { tips.append(makeTip(rule, full, profile: camera, since: nil)) }
         }
+        return (tips, retired)
+    }
+
+    static func makeTip(_ rule: LearnRule, _ measure: LearnMeasure, profile: LearnCameraProfile, since: Date?) -> LearnTip {
+        LearnTip(ruleID: rule.id, camera: profile.camera, topic: rule.topic, kind: rule.kind,
+                 title: rule.title, finding: measure.finding,
+                 basis: LearnText.basis(measure.sample, camera: profile.camera, since: since),
+                 why: rule.why(profile), tryThis: rule.tryThis(profile),
+                 manualSearch: rule.manual(profile.camera.family), evidence: measure.evidence,
+                 chart: measure.chart, examples: measure.examples.map { profile.examples($0) } ?? [],
+                 sampleSize: measure.sample, metric: measure.metric,
+                 strength: min(1, max(0, measure.strength)),
+                 check: rule.kind == .goingWell ? "" : LearnText.check(rule.check), since: since, setups: rule.setups)
     }
 
     /// Problems, then features, then what is going well; inside each, the strongest finding on the most
