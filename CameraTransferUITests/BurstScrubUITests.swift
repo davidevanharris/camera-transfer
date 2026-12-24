@@ -1,7 +1,7 @@
 import XCTest
 
-/// Burst Review scrubs like a Live Photo: a sideways drag on the photo or along the filmstrip changes the
-/// frame under the finger at once, and press and hold plays the burst, then returns. Generated sample data.
+/// Burst Review scrubs like a Live Photo: a sideways drag on the photo or on the filmstrip changes the
+/// frame at once, and press and hold plays the burst, then returns. Generated sample data.
 final class BurstScrubUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -61,22 +61,20 @@ final class BurstScrubUITests: XCTestCase {
         XCTAssertNotEqual(frameName(), after, "dragging back moves back")
     }
 
-    func testDragAlongTheFilmstripPicksTheFrameUnderTheFinger() {
+    func testDraggingTheFilmstripMovesThroughFrames() {
         ready()
-        let cells = app.buttons.matching(NSPredicate(format: "label CONTAINS 'IMG_'"))
-        XCTAssertGreaterThanOrEqual(cells.count, 5, "the filmstrip shows the burst's frames")
-        let first = cells.element(boundBy: 0)
-        let last = cells.element(boundBy: cells.count - 1)
-        first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .press(forDuration: 0.05, thenDragTo: last.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
-                   withVelocity: .slow, thenHoldForDuration: 0.3)
-        pause(0.5)
-        attach("strip dragged to the last frame")
-        XCTAssertEqual(frameName(), "IMG_4004", "the last frame of the first burst")
-        last.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .press(forDuration: 0.05, thenDragTo: first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
-                   withVelocity: .slow, thenHoldForDuration: 0.3)
-        pause(0.5)
+        // The strip is one adjustable element ("Frames"); the frame under its centre is the one shown.
+        let strip = app.descendants(matching: .any)["Frames"].firstMatch
+        XCTAssertTrue(strip.waitForExistence(timeout: 5), "the filmstrip is shown")
+        XCTAssertEqual(frameName(), "IMG_4000")
+        let right = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+        let left = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+        right.press(forDuration: 0.05, thenDragTo: left, withVelocity: .slow, thenHoldForDuration: 0.3)
+        pause(1.5)
+        attach("strip dragged left")
+        XCTAssertEqual(frameName(), "IMG_4004", "dragged past every frame of the first burst: the last one")
+        left.press(forDuration: 0.05, thenDragTo: right, withVelocity: .slow, thenHoldForDuration: 0.3)
+        pause(1.5)
         XCTAssertEqual(frameName(), "IMG_4000", "back to the first frame")
     }
 

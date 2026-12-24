@@ -382,6 +382,8 @@ struct CullThumbnail: View {
     var size: CGFloat = 64
     /// "RAW+J" / "RAW" badge in the bottom-left corner.
     var showsFormat = true
+    /// Width when it is not square (a slice of the photo in the filmstrip); `size` is then the height.
+    var width: CGFloat?
 
     @State private var image: UIImage?
 
@@ -396,7 +398,7 @@ struct CullThumbnail: View {
                 ProgressView().controlSize(.small)
             }
         }
-        .frame(width: size, height: size)
+        .frame(width: width ?? size, height: size)
         .clipped()
         .overlay(alignment: .bottomLeading) {
             if showsFormat, let format = model.item(id)?.format {

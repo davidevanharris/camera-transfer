@@ -62,12 +62,33 @@ enum CullViewerRules {
     /// shown for the next burst's frame.
     /// Burst Review opening a burst (`burst`, with `frames`): the frame to show, or nil to stay on
     /// `current`. Stays only when it is the same burst regrouped (it holds the burst shown before) and
-    /// `current` is still in it; any other burst starts at its best frame, never on a frame of the burst left.
+    /// `current` is still in it; any other burst starts on `openingFrame`, never on a frame of the burst left.
     static func frameOnOpening(burst: CullContentID, frames: [CullContentID], best: CullContentID,
+                               firstKept: CullContentID? = nil,
                                previousBurst: CullContentID?, current: CullContentID?) -> CullContentID? {
         let sameBurstRegrouped = previousBurst.map { frames.contains($0) } ?? false
         if sameBurstRegrouped, let current, frames.contains(current) { return nil }
+        return openingFrame(frames: frames, best: best, firstKept: firstKept)
+    }
+
+    /// The frame a burst opens on (first open, Next Burst, after Reject Burst, coming back to it): your first
+    /// kept frame when you have kept any, else the starred best pick (`best`, the first frame while the burst
+    /// is still analysed). Nil for a burst with no frames.
+    static func openingFrame(frames: [CullContentID], best: CullContentID, firstKept: CullContentID?) -> CullContentID? {
+        if let firstKept, frames.contains(firstKept) { return firstKept }
         return frames.contains(best) ? best : frames.first
+    }
+
+    /// A burst opened before its analysis finished starts on its first frame; once the best pick is known,
+    /// the viewer moves to it, but only while you are still on the frame it opened on and have not moved
+    /// (scrolled, tapped, swiped, decided) in that burst: the view is never pulled away from what you are
+    /// looking at. Returns the frame to move to, or nil to stay.
+    static func frameWhenPickKnown(openedOn: CullContentID?, current: CullContentID?, userMoved: Bool,
+                                   frames: [CullContentID], best: CullContentID,
+                                   firstKept: CullContentID?) -> CullContentID? {
+        guard !userMoved, let openedOn, current == openedOn else { return nil }
+        guard let target = openingFrame(frames: frames, best: best, firstKept: firstKept), target != current else { return nil }
+        return target
     }
 
     static func imageForShownFrame(loadedFor: CullContentID?, shown: CullContentID?) -> Bool {

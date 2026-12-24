@@ -789,6 +789,9 @@ struct BestOfDayViewer: View {
     @State private var lastPosition: Int?
     @State private var editing: CullEditRequest?
     @State private var nearby: NearbyPhotosTarget?
+    /// The thumbnail strip moving under a finger: its tick, and the full photo waits until it slows.
+    @State private var scrubber = BurstScrubber()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var list: [BestSuggestion] { model.visible.filter { $0.kind == .photo } }
 
@@ -891,7 +894,8 @@ struct BestOfDayViewer: View {
         let index = list.firstIndex { $0.id == id }
         let previousID = index.flatMap { $0 > 0 ? list[$0 - 1].id : nil }
         let nextID = index.flatMap { $0 + 1 < list.count ? list[$0 + 1].id : nil }
-        let preview = model.cachedImage(id)
+        // While the strip scrubs past photos whose list copy is not decoded, their thumbnail stands in.
+        let preview = model.cachedImage(id) ?? session.images.cachedThumbnail(id)
         ZStack(alignment: .top) {
             Color.black.ignoresSafeArea()
             // The 1000 px list copy is only a stand-in (shown at Fit): the shared zoom is applied to, and
@@ -966,6 +970,9 @@ struct BestOfDayViewer: View {
                         Text(suggestion.reason).font(.footnote).foregroundStyle(.white)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    if list.count > 1 {
+                        strip(shown: id)
+                    }
                     HStack {
                         Button { step(-1, from: id) } label: { Label("Previous", systemImage: "chevron.left") }
                             .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
@@ -997,12 +1004,44 @@ struct BestOfDayViewer: View {
             failure = nil
             if let position = list.first(where: { $0.id == id })?.position { lastPosition = position }
             guard let item = session.item(id), let source = session.source else { return }
+            // Scrubbing the strip: the list copy shows at once; the full photo only once the strip rests.
+            if let delay = scrubber.fullImageDelay(playing: false), delay > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                if Task.isCancelled { return }
+            }
             let loaded = await session.images.display(for: item, source: source)
             // Cancelled (the photo changed, the viewer closed): the next photo's task owns the screen, so this
             // photo's image is never shown under another photo's heart, Not This One or Edit.
             guard !Task.isCancelled else { return }
             image = loaded
             if loaded == nil { failure = session.images.failure(id) ?? "\(item.name) could not be loaded." }
+        }
+    }
+
+    /// The list's photos in a strip that works like the scrubber in Photos (`PhotoStrip`).
+    private func strip(shown: CullContentID) -> some View {
+        let ids = list.map(\.id)
+        return PhotoStrip(ids: ids, current: shown, metrics: PhotoStripMetrics(height: 44), animated: !reduceMotion,
+                          onScrollSelect: { id in
+                              guard id != shownID else { return }
+                              current = id
+                              scrubber.ticked()
+                          },
+                          onScrollingChanged: { scrubber.stripScrolling($0) },
+                          accessibilityLabel: "Best photos",
+                          accessibilityValue: { id in
+                              let name = session.item(id)?.name ?? "Photo"
+                              guard let index = ids.firstIndex(of: id) else { return name }
+                              return "\(index + 1) of \(ids.count), \(name)"
+                          },
+                          onSelect: { id in current = id }) { id, cell in
+            Button {
+                current = id
+            } label: {
+                CullThumbnail(model: session, id: id, size: 44, showsFormat: false, width: cell.width)
+                    .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+            }
+            .buttonStyle(.plain)
         }
     }
 
