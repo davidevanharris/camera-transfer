@@ -78,7 +78,7 @@ struct CullRootView: View {
         .onAppear { perform(app?.pendingCullAction) }
         .onChange(of: app?.pendingCullAction) { _, action in perform(action) }
         .fullScreenCover(isPresented: $showBestOfToday) {
-            BestOfDayView(onClose: { showBestOfToday = false })
+            BestPhotosView(onClose: { showBestOfToday = false })
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
@@ -209,7 +209,6 @@ struct CullSourceChooserView: View {
     @State private var collections: CollectionsDestination?
     @State private var storyEntry: StoryEntryDestination?
     @State private var cullImportFolder: URL?
-    @State private var showBestOfDay = false
     /// Continue Reviewing: unfinished culls (CullContinueReviewing.swift).
     private let continueList = CullContinueList.shared
     @Environment(\.openURL) private var openURL
@@ -296,9 +295,6 @@ struct CullSourceChooserView: View {
         }
         .fullScreenCover(isPresented: $showCullImport) {
             CullImportEntryView(initialFolder: cullImportFolder, onClose: { showCullImport = false })
-        }
-        .fullScreenCover(isPresented: $showBestOfDay) {
-            BestOfDayView(onClose: { showBestOfDay = false })
         }
         // Collections and Story Edit open from the list's root, not from their rows: the page picker above
         // swaps those rows out, and a cover attached to a row goes with it.
@@ -390,32 +386,6 @@ struct CullSourceChooserView: View {
             Text("Nothing is rejected or deleted unless you decide. A RAW and its JPEG are one photo.")
         }
         photosSection
-    }
-
-    // MARK: Best of the Day
-
-    @ViewBuilder
-    private var bestOfDay: some View {
-        Section {
-            VStack(alignment: .leading, spacing: Spacing.s) {
-                Label("Best Photos", systemImage: "sparkles")
-                    .font(.headline)
-                Text("The day's best photos in ranked order, with the reason for each. Mark the ones you like as Favorites.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Button {
-                    showBestOfDay = true
-                } label: {
-                    Text("Find the Best Photos\u{2026}")
-                        .frame(maxWidth: .infinity, minHeight: HitTarget.minimum)
-                }
-                .buttonStyle(.borderedProminent)
-                .padding(.top, Spacing.xs)
-            }
-            .padding(.vertical, Spacing.xs)
-        } footer: {
-            Text("From a day in Photos or from a card. Nothing is changed until you tap \u{2665}.")
-        }
     }
 
     @ViewBuilder

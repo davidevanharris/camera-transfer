@@ -29,9 +29,10 @@ final class BestPhotosModel {
     @ObservationIgnored private var progressThrottle = Throttle(interval: 15)
     private static let saveQueue = DispatchQueue(label: "bestphotos.runs.save", qos: .utility)
 
-    init(now: Date = Date(), store: BestPhotosRunStore = .shared, persistent: Bool = !SampleMode.isActive) {
+    init(now: Date = Date(), opening preset: BestPhotosRange.Preset = BestPhotosRouting.openingPreset,
+         store: BestPhotosRunStore = .shared, persistent: Bool = !SampleMode.isActive) {
         best = BestOfDayModel()
-        range = BestPhotosRange.preset(.today, now: now) ?? BestPhotosRange(start: now, end: now)
+        range = BestPhotosRouting.openingRange(preset, now: now)
         self.store = store
         self.persistent = persistent
     }
@@ -429,7 +430,15 @@ final class BestPhotosModel {
 
 struct BestPhotosView: View {
     var onClose: () -> Void
-    @State private var model = BestPhotosModel()
+    @State private var model: BestPhotosModel
+    /// Ranked Days and Cards (cards and overnight days, which this screen does not read).
+    @State private var showDaysAndCards = false
+
+    /// Every way in opens here on today's dates (`BestPhotosRouting`).
+    init(onClose: @escaping () -> Void, opening preset: BestPhotosRange.Preset = BestPhotosRouting.openingPreset) {
+        self.onClose = onClose
+        _model = State(initialValue: BestPhotosModel(opening: preset))
+    }
     @State private var dates = SheetGate()
     @State private var customStart = Calendar.current.startOfDay(for: Date())
     @State private var customEnd = Calendar.current.startOfDay(for: Date())
@@ -461,6 +470,7 @@ struct BestPhotosView: View {
                         Text("Best Photos reads your library on this device. Allow access to Photos to use it.")
                         Button("Allow Access to Photos\u{2026}") { Task { level = await CullPhotosAccess.request() } }
                     }
+                    BestPhotosDaysAndCardsRow { showDaysAndCards = true }
                 } else if !model.started {
                     Section {
                         Button("Find Best Photos") { model.start() }
@@ -471,6 +481,7 @@ struct BestPhotosView: View {
                         Text("Judged on this device from sharpness, light, faces and framing; people looking at the camera rank higher. The number is new suggestions: favorites you already have in these dates are shown too. Nothing is changed until you tap \u{2665}.")
                     }
                     recentRuns
+                    BestPhotosDaysAndCardsRow { showDaysAndCards = true }
                 } else {
                     BestPhotosStatusSection(model: model)
                     ForEach(model.days) { day in
@@ -552,6 +563,7 @@ struct BestPhotosView: View {
             .onChange(of: model.favorites) { model.sync() }
             .onChange(of: model.best.settled) { model.updateFinishedState() }
             .sheet(isPresented: $showAlbumOption) { NewFavoritesAlbumSheet() }
+            .fullScreenCover(isPresented: $showDaysAndCards) { BestPhotosDaysAndCardsView(onClose: { showDaysAndCards = false }) }
             .sheet(isPresented: Binding(get: { share != nil }, set: { if !$0 { share = nil } })) {
                 if let share { ShareFlowView(items: share, captionFacts: captionFacts, forNewFavorites: shareIsNew) }
             }
