@@ -3,7 +3,8 @@ import Foundation
 /// Cull haptics, the design spec's five kinds (v2 §90). Each has a visible twin (badge, toast, snap).
 /// Played by `CullHaptics` with the system's feedback generators, which follow the system setting
 /// (Settings › Sounds & Haptics › System Haptics): when that is off, nothing plays. No haptic for
-/// changing frame, scrolling, opening screens or deleting.
+/// scrolling, opening screens or deleting. Scrubbing a burst ticks per frame and bumps on the frames that
+/// matter (`scrubPulse`, `BurstScrubFeel`).
 enum CullHapticEvent: CaseIterable, Sendable {
     /// Keep, Reject, Mark Undecided, Favorite on or off, Keep A Only / B Only / Both.
     case decision
@@ -46,5 +47,11 @@ enum CullHapticPattern {
         case .reject: return CullHapticPulse(style: .rigid)
         case .undecided: return pulse(for: .decision)
         }
+    }
+
+    /// Scrubbing a burst: a light selection tick for each frame, a firmer medium bump on the suggested pick
+    /// or a frame the owner kept (`BurstScrubFeel` says which). Its visible twin is the ring on the thumbnail.
+    static func scrubPulse(for bump: BurstScrubFeel.Bump) -> CullHapticPulse {
+        bump.isFirm ? CullHapticPulse(style: .medium) : CullHapticPulse(style: .selection)
     }
 }

@@ -7,6 +7,12 @@ import UIKit
 @MainActor
 final class BurstScrubber {
     private let selection = UISelectionFeedbackGenerator()
+    private let bump = UIImpactFeedbackGenerator(style: .medium)
+    /// The brief ring on the thumbnail of the mark frame just bumped (`BurstScrubRingOverlay`).
+    let ring = BurstScrubRing()
+    /// The frame the last scrub tick of this gesture landed on (nil: none yet in this gesture).
+    private var lastTicked: CullContentID?
+    private var lastFirm: Date?
     /// A finger is on the photo or on the filmstrip, moving through frames.
     private(set) var fingerDown = false
     /// The finger is moving the filmstrip.
@@ -30,6 +36,28 @@ final class BurstScrubber {
         lastStep = Date()
     }
 
+    /// The frame changed by scrubbing to frame `index` of `frames`: the light tick, or a firmer bump and a
+    /// brief ring when the scrub lands on or passes a mark frame (`BurstScrubFeel`).
+    func ticked(at index: Int, frames: [CullContentID], marks: BurstScrubMarks) {
+        let from = lastTicked.flatMap { frames.firstIndex(of: $0) }
+        let feel = BurstScrubFeel.bump(from: from, to: index, count: frames.count,
+                                       secondsSinceLastFirm: lastFirm.map { Date().timeIntervalSince($0) },
+                                       isMark: { marks.isMark(frames[$0]) })
+        lastTicked = frames.indices.contains(index) ? frames[index] : nil
+        guard case .firm(let ringIndex) = feel else {
+            ticked()
+            return
+        }
+        // The firm bump (`CullHapticPattern.scrubPulse`): a medium impact, which plays nothing when
+        // System Haptics is off, like every Cull haptic.
+        bump.impactOccurred()
+        bump.prepare()
+        selection.prepare()
+        lastStep = Date()
+        lastFirm = Date()
+        ring.show(frames[ringIndex])
+    }
+
     /// The frame changed by an arrow key (no haptic: a key is felt already).
     func noteStep() {
         lastStep = Date()
@@ -41,7 +69,9 @@ final class BurstScrubber {
         fingerDown = true
         onStrip = false
         startIndex = index
+        lastTicked = nil
         selection.prepare()
+        bump.prepare()
     }
 
     /// The frame a drag of `dragX` points shows, counted from the frame it began on.
@@ -52,6 +82,7 @@ final class BurstScrubber {
     func endDrag() {
         fingerDown = false
         onStrip = false
+        lastTicked = nil
         lastStep = Date()
     }
 
@@ -61,9 +92,11 @@ final class BurstScrubber {
     /// it moves, each frame shows its preview and the full image waits until the strip slows.
     func stripScrolling(_ moving: Bool) {
         if moving {
+            if !fingerDown { lastTicked = nil }
             onStrip = true
             fingerDown = true
             selection.prepare()
+            bump.prepare()
         } else {
             endDrag()
         }
@@ -93,6 +126,8 @@ final class BurstScrubber {
         stopPlaying()
         fingerDown = false
         onStrip = false
+        lastTicked = nil
+        ring.clear()
     }
 }
 

@@ -790,7 +790,8 @@ struct BurstReviewView: View {
                           onScrollSelect: { id in
                               guard id != current else { return }
                               current = id
-                              scrubber.ticked()
+                              scrubber.ticked(at: frames.firstIndex(of: id) ?? 0, frames: frames,
+                                              marks: BurstScrubMarks(model: model, burst: burst))
                           },
                           onScrollingChanged: { moving in
                               if moving { stopPlayback(returning: false) }
@@ -816,6 +817,7 @@ struct BurstReviewView: View {
 
     private func stripCell(id: CullContentID, burst: CullBurstState, size: CGFloat, cell: PhotoStripCell) -> some View {
         filmstripCell(id: id, burst: burst, size: size, cell: cell)
+            .burstScrubRing(scrubber.ring, id: id)
             .onTapGesture { current = id }
             .cullQuickLook(model: model, id: id) {
                 Button("Compare with current") {
@@ -1415,7 +1417,7 @@ struct BurstReviewView: View {
     private func scrubTo(_ index: Int, frames: [CullContentID]) {
         guard frames.indices.contains(index), frames[index] != current else { return }
         current = frames[index]
-        scrubber.ticked()
+        scrubber.ticked(at: index, frames: frames, marks: BurstScrubMarks(model: model, burst: burst))
     }
 
     /// A sideways drag on the photo: the frame under the drag's distance, shown at once.
