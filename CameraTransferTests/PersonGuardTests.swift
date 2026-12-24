@@ -136,7 +136,7 @@ final class PersonGuardTests: XCTestCase {
         XCTAssertFalse(text.contains("\"human\""))
         let decoded = try JSONDecoder().decode(FrameAnalysis.self, from: data)
         XCTAssertNil(decoded.human)
-        XCTAssertEqual(FrameAnalysis.currentVersion, 6)
+        XCTAssertEqual(FrameAnalysis.currentVersion, 7)
         XCTAssertEqual(decoded.version, FrameAnalysis.currentVersion)
     }
 
