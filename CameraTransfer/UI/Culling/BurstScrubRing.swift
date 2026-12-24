@@ -64,7 +64,7 @@ struct BurstScrubRingOverlay: ViewModifier {
             if on {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .strokeBorder(Color.accentColor, lineWidth: 3)
-                    .transition(reduceMotion ? .identity : .scale(scale: 1.12).combined(with: .opacity))
+                    .transition(reduceMotion ? AnyTransition.identity : AnyTransition.scale(scale: 1.12).combined(with: .opacity))
                     .accessibilityHidden(true)
                     .allowsHitTesting(false)
             }
@@ -75,7 +75,7 @@ struct BurstScrubRingOverlay: ViewModifier {
 
 extension View {
     /// The brief ring when scrubbing passes this frame and it is a mark frame (`BurstScrubRing`).
-    func burstScrubRing(_ ring: BurstScrubRing, id: CullContentID) -> some View {
-        modifier(BurstScrubRingOverlay(ring: ring, id: id))
+    func burstScrubRing(_ ring: BurstScrubRing, id: CullContentID, cornerRadius: CGFloat = 4) -> some View {
+        modifier(BurstScrubRingOverlay(ring: ring, id: id, cornerRadius: cornerRadius))
     }
 }
