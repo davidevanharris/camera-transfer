@@ -37,18 +37,31 @@ final class LibraryIndexMemoryTests: XCTestCase {
 
     // MARK: Same results
 
+    /// A plain `JSONEncoder` does not fix the order of an object's keys (on newer systems it differs from one
+    /// encode to the next, same length, different bytes), so the bytes are compared with a sorted-keys
+    /// `JSONEncoder` for the whole array, and the values with a plain one's.
     func testTheFileIsByteForByteWhatJSONEncoderWrites() throws {
+        let sorted = JSONEncoder()
+        sorted.outputFormatting = [.sortedKeys]
         for count in [0, 1, 2, 7, 10, 11, 25] {
             let records = Self.awkward + Self.library(count)
             for batch in [1, 3, 10, 2_000] {
                 var written = Data()
                 try LibraryIndexFile.write(records, batchSize: batch) { written.append($0) }
-                XCTAssertEqual(written, try JSONEncoder().encode(records), "\(records.count) records, batches of \(batch)")
+                let label = "\(records.count) records, batches of \(batch)"
+                XCTAssertEqual(written, try sorted.encode(records), label)
+                XCTAssertEqual(try Self.jsonValue(written), try Self.jsonValue(JSONEncoder().encode(records)), label)
+                XCTAssertEqual(try JSONDecoder().decode([LibraryAssetRecord].self, from: written), records, label)
             }
         }
         let empty = folder.appendingPathComponent("empty.json")
         try LibraryIndexFile.write([], to: empty)
         XCTAssertEqual(try Data(contentsOf: empty), try JSONEncoder().encode([LibraryAssetRecord]()))
+    }
+
+    /// The JSON value of `data` (objects compare by their keys and values, not their order).
+    private static func jsonValue(_ data: Data) throws -> NSArray {
+        try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? NSArray)
     }
 
     func testReadingInBatchesGivesTheSameRecordsAsJSONDecoder() throws {
@@ -80,7 +93,9 @@ final class LibraryIndexMemoryTests: XCTestCase {
 
         let other = folder.appendingPathComponent("other", isDirectory: true)
         LibraryIndexStore(directory: other).save(records, token: nil)
-        XCTAssertEqual(try Data(contentsOf: other.appendingPathComponent("records.json")), try JSONEncoder().encode(records))
+        let sorted = JSONEncoder()
+        sorted.outputFormatting = [.sortedKeys]
+        XCTAssertEqual(try Data(contentsOf: other.appendingPathComponent("records.json")), try sorted.encode(records))
         XCTAssertEqual(LibraryIndexStore(directory: other).records(), records)
         // Saving again replaces the file.
         LibraryIndexStore(directory: other).save(Array(records.prefix(3)), token: nil)
@@ -141,12 +156,15 @@ final class LibraryIndexMemoryTests: XCTestCase {
         XCTAssertEqual(LibraryIndexStore(directory: folder).records(), [])
     }
 
-    /// What `JSONDecoder` refuses for the whole array is refused in batches too.
+    /// What `JSONDecoder` refuses for the whole array is refused in batches too. The batched reader is strict
+    /// JSON: a trailing comma ("[a,]") is refused, though newer systems' `JSONDecoder` accepts it.
     func testMalformedArraysAreRefusedAsJSONDecoderWould() throws {
         let one = String(decoding: try JSONEncoder().encode(Self.awkward[1]), as: UTF8.self)
         for text in ["[\(one),]", "[,\(one)]", "[\(one),,\(one)]", "[\(one)] x", "[\(one)]]", "[\(one)}", "\(one)"] {
             XCTAssertThrowsError(try LibraryIndexFile.read(Data(text.utf8), batchSize: 1), text)
-            XCTAssertThrowsError(try JSONDecoder().decode([LibraryAssetRecord].self, from: Data(text.utf8)), "JSONDecoder: \(text)")
+            if text != "[\(one),]" {
+                XCTAssertThrowsError(try JSONDecoder().decode([LibraryAssetRecord].self, from: Data(text.utf8)), "JSONDecoder: \(text)")
+            }
         }
         XCTAssertEqual(try LibraryIndexFile.read(Data(" [ \(one) , \(one) ] \n".utf8), batchSize: 1).count, 2)
         XCTAssertEqual(try LibraryIndexFile.read(Data("[]".utf8)), [])

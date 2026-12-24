@@ -2,8 +2,9 @@ import Foundation
 
 /// Reads and writes the Photos index file (`records.json`) a batch of records at a time.
 ///
-/// The file is one JSON array of `LibraryAssetRecord`, the same bytes `JSONEncoder().encode(records)` makes,
-/// so files written before and after this change read the same. What changed is the memory used: encoding or
+/// The file is one JSON array of `LibraryAssetRecord`, the same bytes a `JSONEncoder` with sorted keys makes for
+/// the whole array. Files written before this change (one plain `JSONEncoder` pass, whose key order is not
+/// fixed: on newer systems it changes from one encode to the next) hold the same values and read the same. What changed is the memory used: encoding or
 /// decoding the whole array at once built a tree of every value of every record (several hundred bytes per
 /// record, beside the records themselves and the file's bytes), which on a library of hundreds of thousands
 /// of items was hundreds of MB at once and could fail to allocate. Here only `batchSize` records are encoded or
@@ -57,10 +58,19 @@ enum LibraryIndexFile {
         }
     }
 
-    /// The file's bytes, a piece at a time, to `output` (tests compare them with `JSONEncoder`'s).
+    /// The encoder for one batch. Keys are sorted so every batch, and every save of the same records, writes the
+    /// same bytes (a plain `JSONEncoder` may order an object's keys differently from one encode to the next).
+    static func makeEncoder() -> JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return encoder
+    }
+
+    /// The file's bytes, a piece at a time, to `output` (tests compare them with `makeEncoder()`'s for the
+    /// whole array).
     static func write(_ records: [LibraryAssetRecord], batchSize: Int = batchSize,
                       output: (Data) throws -> Void) throws {
-        let encoder = JSONEncoder()
+        let encoder = makeEncoder()
         let size = max(1, batchSize)
         try output(Data("[".utf8))
         var start = 0
