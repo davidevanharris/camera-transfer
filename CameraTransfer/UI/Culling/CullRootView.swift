@@ -95,6 +95,10 @@ struct CullRootView: View {
             }
         }
         .onChange(of: model.selectedBurstID) { _, _ in model.rememberOpenBurst() }
+        // Settings › Cull Settings changed the tuning: re-rank the open cull (CullSettingsPage.swift).
+        .onReceive(NotificationCenter.default.publisher(for: .cullTuningChangedInSettings)) { _ in
+            if model.hasSession { model.applyTuning() }
+        }
     }
 
     /// Reopens what was open last time when it is reachable (see `CullRestore`). Never starts a source the
