@@ -13,6 +13,17 @@ import Foundation
 // - nothing else from the same camera right before or right after the set (within the same gap), unless
 //   that frame belongs to another bracket (continuous bracketing). A dial turned during a burst leaves
 //   frames before or after the "steps", a bracket does not.
+//
+// What the documentation says (checked 2026-12): EXIF ExposureBiasValue is the standard exposure bias tag,
+// but neither the ExifTool tag tables nor the makers' manuals state that OM System or Sony bodies write the
+// per-frame bracket offset there. The manuals do document how a bracket is shot: OM System varies shutter
+// speed in A, aperture in S, both in P, shutter (or ISO with Auto ISO) in M, around any compensation set,
+// base frame first, then the darker frames, then the brighter ones; Sony shifts from the base to darker and
+// then to lighter. Sony's maker notes have a ReleaseMode "Exposure Bracketing" value and OM System's an
+// ExposureShift field, but ImageIO documents no keys for either, so neither is read. So when the bias does
+// not step, `settingsBrackets` looks for that documented pattern in the shutter / aperture / ISO values.
+// Photos library items carry no `shot` (PhotoKit gives no EXIF without reading the image data), so brackets
+// are only found for files (card, folder, the app's Library).
 
 /// What bracket grouping needs from one shot.
 struct ExposureBracketFrame: Sendable {
@@ -61,10 +72,18 @@ enum ExposureBracketGrouper {
         options.maxGap = maxGap
         options.minExposureFrames = minFrames
         options.minFocusFrames = Int.max
-        let candidates = BracketDetector.detect(bracketFrames, options: options)
+        let fromBias = BracketDetector.detect(bracketFrames, options: options)
             .filter { $0.kind == .exposureBracket }
             .map { ExposureBracketSet(frameIDs: $0.frameIDs.map(CullContentID.init(rawValue:)), evStep: $0.evStep) }
             .filter { shapeIsBracket($0, frames: byKey) }
+        let taken = Set(fromBias.flatMap(\.frameIDs))
+        let fromSettings = settingsBrackets(byKey.values.filter { !taken.contains($0.id) })
+            .filter { shapeIsBracket($0, frames: byKey) }
+        let candidates = (fromBias + fromSettings).map { set -> ExposureBracketSet in
+            var set = set
+            set.evStep = evenStep(of: set, frames: byKey) ?? set.evStep
+            return set
+        }
 
         // Neighbours, per camera in capture order (every timed frame counts, with or without exposure data).
         let byCamera = Dictionary(grouping: byKey.values, by: \.cameraKey).mapValues { frames in
@@ -78,7 +97,12 @@ enum ExposureBracketGrouper {
             if kept.count == accepted.count { break }
             accepted = kept
         }
-        return accepted
+        // Capture order (the fallback's sets come per camera in no fixed order).
+        return accepted.sorted { lhs, rhs in
+            let l = lhs.frameIDs.first.flatMap { byKey[$0.rawValue]?.time } ?? 0
+            let r = rhs.frameIDs.first.flatMap { byKey[$0.rawValue]?.time } ?? 0
+            return (l, lhs.frameIDs.first?.rawValue ?? "") < (r, rhs.frameIDs.first?.rawValue ?? "")
+        }
     }
 
     static func bracketFrame(_ frame: ExposureBracketFrame) -> BracketFrame? {
@@ -87,6 +111,92 @@ enum ExposureBracketGrouper {
         return BracketFrame(id: frame.id.rawValue, captureDate: Date(timeIntervalSince1970: time), cameraKey: frame.cameraKey,
                             exposureBias: shot.exposureBias, exposureTime: shot.exposureTime, fNumber: shot.fNumber,
                             iso: shot.iso, exposureProgram: shot.exposureProgram)
+    }
+
+    /// Fallback for P/A/S modes when ExposureBiasValue does not step (a camera that records only the dial's
+    /// compensation there): the camera changes shutter and/or aperture (or ISO) instead. Only the camera's own
+    /// documented order counts: the base exposure first, then a darker frame, and the exposures spread evenly
+    /// and symmetrically around the base. A burst in changing light does not follow that pattern.
+    static func settingsBrackets(_ frames: [ExposureBracketFrame]) -> [ExposureBracketSet] {
+        let usable = frames.compactMap { frame -> BracketFrame? in
+            guard let time = frame.time, let shot = frame.shot, let program = shot.exposureProgram,
+                  (2...4).contains(program), let exposureTime = shot.exposureTime, exposureTime > 0 else { return nil }
+            return BracketFrame(id: frame.id.rawValue, captureDate: Date(timeIntervalSince1970: time), cameraKey: frame.cameraKey,
+                                exposureBias: shot.exposureBias, exposureTime: exposureTime, fNumber: shot.fNumber,
+                                iso: shot.iso, exposureProgram: program)
+        }
+        var result: [ExposureBracketSet] = []
+        for (_, members) in Dictionary(grouping: usable, by: \.cameraKey) {
+            let ordered = members.sorted { ($0.captureDate, $0.id) < ($1.captureDate, $1.id) }
+            for run in BracketDetector.runs(ordered, maxGap: maxGap) {
+                var index = 0
+                while index + minFrames <= run.count {
+                    var found = 0
+                    var length = min(maxFrames, run.count - index)
+                    if length % 2 == 0 { length -= 1 }
+                    while length >= minFrames {
+                        if let step = cameraOrderStep(Array(run[index..<(index + length)])) {
+                            result.append(ExposureBracketSet(frameIDs: run[index..<(index + length)].map { CullContentID(rawValue: $0.id) },
+                                                             evStep: step))
+                            found = length
+                            break
+                        }
+                        length -= 2
+                    }
+                    index += max(found, 1)
+                }
+            }
+        }
+        return result
+    }
+
+    /// The EV step when `frames` (capture order) are base, darker, ... spread evenly around the base, with the
+    /// same exposure bias on all; nil otherwise.
+    static func cameraOrderStep(_ frames: [BracketFrame]) -> Double? {
+        let count = frames.count
+        guard count >= minFrames, count % 2 == 1 else { return nil }
+        let biases = frames.map { $0.exposureBias ?? 0 }
+        guard let firstBias = biases.first, biases.allSatisfy({ abs($0 - firstBias) < 0.05 }) else { return nil }
+        let values = frames.compactMap(\.settingsEV)
+        guard values.count == count, values.allSatisfy(\.isFinite),
+              let low = values.min(), let high = values.max() else { return nil }
+        let step = (high - low) / Double(count - 1)
+        guard step >= 0.29, step.isFinite else { return nil }
+        let base = values[0]
+        let half = (count - 1) / 2
+        var offsets: [Int] = []
+        for value in values.dropFirst() {
+            let raw = (value - base) / step
+            guard raw.isFinite else { return nil }
+            let offset = Int(raw.rounded())
+            guard offset != 0, abs(offset) <= half, abs(value - (base + Double(offset) * step)) <= 0.15 else { return nil }
+            offsets.append(offset)
+        }
+        guard let second = offsets.first, second < 0 else { return nil }
+        let expected = Set((1...half).flatMap { [$0, -$0] })
+        guard Set(offsets) == expected, offsets.count == expected.count else { return nil }
+        return step
+    }
+
+    /// The step from the extremes of the set's exposure values ((max - min) / (count - 1)), which reads
+    /// 1/3-stop brackets better than the first gap alone; nil when the values are unknown.
+    static func evenStep(of set: ExposureBracketSet, frames: [String: ExposureBracketFrame]) -> Double? {
+        let members = set.frameIDs.compactMap { frames[$0.rawValue] }
+        guard members.count == set.frameIDs.count, members.count >= 2 else { return nil }
+        let biases = members.compactMap { $0.shot?.exposureBias }
+        var values = biases
+        if biases.count != members.count || Set(biases.map { ($0 * 100).rounded() }).count < 2 {
+            values = members.compactMap(settingsEV)
+        }
+        guard values.count == members.count, let low = values.min(), let high = values.max() else { return nil }
+        let step = (high - low) / Double(members.count - 1)
+        return step.isFinite && step > 0 ? step : nil
+    }
+
+    private static func settingsEV(_ frame: ExposureBracketFrame) -> Double? {
+        guard let shot = frame.shot else { return nil }
+        return BracketFrame(id: frame.id.rawValue, captureDate: Date(timeIntervalSince1970: 0), cameraKey: frame.cameraKey,
+                            exposureTime: shot.exposureTime, fNumber: shot.fNumber, iso: shot.iso).settingsEV
     }
 
     /// Odd count within the camera range, tight timing, one focal length.
@@ -193,12 +303,12 @@ extension FocusStackOption {
         set?.isExposureBracket == true ? .keepAll : preference
     }
 
-    /// The menu wording for this kind of set.
-    func label(for set: FocusStackSet?) -> String {
-        guard set?.isExposureBracket == true else { return self.label }
+    /// The menu wording for this kind of set (a bracket has no stacked result, so "keep one" is the best frame).
+    func menuLabel(for set: FocusStackSet?) -> String {
+        guard set?.isExposureBracket == true else { return label }
         switch self {
         case .keepAll: return "Keep all frames"
-        case .resultAndBest: return "Keep best exposure only"
+        case .resultAndBest: return "Keep best frame only"
         }
     }
 }
@@ -255,4 +365,21 @@ enum CaptureGroupWording {
         }
         return first + " " + second
     }
+
+    /// The reason for a bracket frame set aside by "Keep best frame only"; nil for a focus stack.
+    static func bracketRejectReason(_ why: CullStackWhy?) -> String? {
+        guard let why, why.isExposureBracket else { return nil }
+        return "Other frame of an exposure bracket (only the best frame is kept)."
+    }
+
+    /// The suggestion's short label: "Other bracket frame" instead of "Other stack frame" in a bracket.
+    static func suggestionLabel(_ suggestion: CullSuggestion, stack: CullStackWhy?) -> String {
+        if suggestion == .stackExtra, stack?.isExposureBracket == true { return "Other bracket frame" }
+        return suggestion.label
+    }
+}
+
+extension FrameRank {
+    /// `suggestion.label`, worded for exposure brackets.
+    var suggestionLabel: String { CaptureGroupWording.suggestionLabel(suggestion, stack: why.stack) }
 }

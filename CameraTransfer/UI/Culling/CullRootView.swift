@@ -1056,7 +1056,7 @@ struct CullBurstRow: View {
                 }
                 if let stack = burst.stack {
                     Label(CaptureGroupWording.listLabel(stack),
-                          systemImage: "square.stack.3d.down.right")
+                          systemImage: stack.isExposureBracket ? "plusminus.circle" : "square.stack.3d.down.right")
                         .font(.caption)
                         .foregroundStyle(.purple)
                 }

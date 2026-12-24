@@ -164,6 +164,7 @@ enum CullExplainer {
         case .unusable:
             return (why.unusable ?? "Unusable") + "."
         case .stackExtra:
+            if let bracket = CaptureGroupWording.bracketRejectReason(why.stack) { return bracket }
             let kept = why.stack?.hasResult == false ? "only the best source frame is kept" : "only the stacked result and the best source frame are kept"
             return "Other source frame of a focus stack (\(kept))."
         case .nearDuplicate, .soft:
