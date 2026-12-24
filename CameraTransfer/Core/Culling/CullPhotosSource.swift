@@ -382,7 +382,7 @@ enum PhotosResourceImage {
 
     static func localJPEG(of asset: PHAsset, maxPixelSize: Int) async -> CGImage? {
         guard let resource = PhotosPreviewResource.resource(of: asset) else { return nil }
-        return await localJPEG(from: PhotosResourceStream(resource: resource, allowNetwork: false),
+        return await localJPEG(from: PhotosResourceStream(resource: resource),
                                extension: (resource.originalFilename as NSString).pathExtension,
                                maxPixelSize: maxPixelSize)
     }

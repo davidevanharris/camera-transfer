@@ -24,15 +24,17 @@ protocol PhotosResourceStreaming: Sendable {
                onFinish: @escaping @Sendable (Error?) -> Void) -> @Sendable () -> Void
 }
 
-/// The real request: a Photos resource, from this device unless `allowNetwork` says otherwise.
+/// The real request: a Photos resource, from this device only. Nothing here downloads from iCloud: a resource
+/// that is only in iCloud ends the read as `.notLocal` (`isNotLocal`), and the caller decides what to do, under
+/// the person's iCloud setting, with its own request. (Every reader of these bounded reads wants the local
+/// bytes: Cull's local JPEG, Learn's photo details, `wholeData`.)
 struct PhotosResourceStream: PhotosResourceStreaming, @unchecked Sendable {
     let resource: PHAssetResource
-    let allowNetwork: Bool
 
     func start(onChunk: @escaping @Sendable (Data) -> Void,
                onFinish: @escaping @Sendable (Error?) -> Void) -> @Sendable () -> Void {
         let options = PHAssetResourceRequestOptions()
-        options.isNetworkAccessAllowed = allowNetwork
+        options.isNetworkAccessAllowed = false
         let manager = PHAssetResourceManager.default()
         let id = manager.requestData(for: resource, options: options, dataReceivedHandler: onChunk, completionHandler: onFinish)
         return { manager.cancelDataRequest(id) }
@@ -130,7 +132,7 @@ enum PhotosResourceBytes {
     /// memory. Nil when it cannot be read from this device or is over `cap`.
     static func wholeData(of resource: PHAssetResource, cap: Int, timeout: TimeInterval = 120) async -> Data? {
         let url = temporaryFile(extension: (resource.originalFilename as NSString).pathExtension)
-        let outcome = await read(PhotosResourceStream(resource: resource, allowNetwork: false),
+        let outcome = await read(PhotosResourceStream(resource: resource),
                                  into: .file(url, cap: cap), timeout: timeout)
         guard case .file(let file, _, true) = outcome else { return nil }
         defer { try? FileManager.default.removeItem(at: file) }

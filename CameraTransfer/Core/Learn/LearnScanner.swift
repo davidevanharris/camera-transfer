@@ -339,7 +339,7 @@ enum LearnScanner {
     /// Up to `limit` bytes of a resource from this device only. Small reads stay in memory; a whole-file
     /// read goes through a temporary file and is mapped, so it is never grown in memory.
     private static func readBytes(_ resource: PHAssetResource, limit: Int) async -> ReadOutcome {
-        let stream = PhotosResourceStream(resource: resource, allowNetwork: false)
+        let stream = PhotosResourceStream(resource: resource)
         if limit <= headerBytes {
             switch await PhotosResourceBytes.read(stream, into: .prefix(limit: limit), timeout: 30) {
             case .bytes(let data, let complete): return .data(data, complete: complete)
