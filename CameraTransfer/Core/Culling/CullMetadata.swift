@@ -3,8 +3,9 @@ import ImageIO
 
 /// Capture metadata needed before analysis (burst grouping and identity).
 struct CullCaptureMetadata: Codable, Hashable, Sendable {
-    /// 2: adds `shot` and `makerNoteKeys`; 3: adds `cameraMake`. Cached entries of other versions are read again.
-    static let currentVersion = 3
+    /// 2: adds `shot` and `makerNoteKeys`; 3: adds `cameraMake`; 4: adds `shot.exposureBias` and
+    /// `shot.exposureProgram` (exposure brackets). Cached entries of other versions are read again.
+    static let currentVersion = 4
 
     var version: Int? = CullCaptureMetadata.currentVersion
     var date: Date?
@@ -30,6 +31,10 @@ struct CullShotInfo: Codable, Hashable, Sendable {
     var subjectDistance: Double?
     var pixelWidth: Int?
     var pixelHeight: Int?
+    /// EXIF ExposureBiasValue (EV): the compensation, and in an exposure bracket the bracket offset.
+    var exposureBias: Double?
+    /// EXIF ExposureProgram (1 = manual, 2 = program, 3 = aperture priority, 4 = shutter priority).
+    var exposureProgram: Int?
 
     /// Same exposure settings (only the values both frames have are compared; nil when none can be).
     func sameExposure(as other: CullShotInfo) -> Bool? {
@@ -73,6 +78,12 @@ enum CullMetadataReader {
         shot.subjectDistance = (exif[kCGImagePropertyExifSubjectDistance] as? NSNumber)?.doubleValue
         shot.pixelWidth = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue
         shot.pixelHeight = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue
+        if let bias = (exif[kCGImagePropertyExifExposureBiasValue] as? NSNumber)?.doubleValue, bias.isFinite, abs(bias) <= 15 {
+            shot.exposureBias = bias
+        }
+        if let program = (exif[kCGImagePropertyExifExposureProgram] as? NSNumber)?.intValue, (0...9).contains(program) {
+            shot.exposureProgram = program
+        }
         result.shot = shot
         if let maker = properties[kCGImagePropertyMakerOlympusDictionary] as? [AnyHashable: Any], !maker.isEmpty {
             result.makerNoteKeys = maker.keys.map { "\($0)" }.sorted()

@@ -29,13 +29,18 @@ enum CullRegrouper {
             guard let pa = analyses[a]?.featurePrint, let pb = analyses[b]?.featurePrint else { return nil }
             return FeaturePrintMath.distance(pa, pb)
         }
-        let grouped = BurstEditor.apply(BurstGrouper.group(frames, config: config, distance: distance), edits: edits)
         var shots: [CullContentID: CullShotInfo] = [:]
         var byID: [CullContentID: CullItem] = [:]
         for item in input.items {
             if let shot = item.shot { shots[item.id] = shot }
             if byID[item.id] == nil { byID[item.id] = item }
         }
+        // Exposure brackets get their own group before the manual edits apply (so a split or join still wins).
+        let automatic = BurstGrouper.group(frames, config: config, distance: distance)
+        let brackets = ExposureBracketGrouper.sets(input.items.map(ExposureBracketFrame.init(item:)))
+        let carved = ExposureBracketGrouper.carve(automatic, sets: brackets,
+                                                  startTimes: byID.compactMapValues { $0.captureDate?.timeIntervalSince1970 })
+        let grouped = BurstEditor.apply(carved.bursts, edits: edits)
         let intentional = edits.intentionalBlur
         return grouped.map { burst in
             let ready = burst.frameIDs.allSatisfy { analyses[$0] != nil || failed.contains($0) }
@@ -56,10 +61,16 @@ enum CullRegrouper {
                                            subjectCentre: analysis.map { NormPoint(x: $0.subjectBox.midX, y: $0.subjectBox.midY) },
                                            featurePrint: analysis?.featurePrint)
                 }
-                stack = edits.forceStack.contains(burst.id) ? FocusStackDetector.manual(stackFrames) : FocusStackDetector.detect(stackFrames)
+                if edits.forceStack.contains(burst.id) {
+                    stack = FocusStackDetector.manual(stackFrames)
+                } else if let bracket = carved.bracketIDs[burst.id], bracket.frameIDs == burst.frameIDs {
+                    stack = ExposureBracketGrouper.stackSet(bracket)
+                } else {
+                    stack = FocusStackDetector.detect(stackFrames)
+                }
             }
             if let stack {
-                let option = edits.stackOptions[burst.id] ?? input.defaultStackOption
+                let option = edits.stackOptions[burst.id] ?? FocusStackOption.automatic(for: stack, preference: input.defaultStackOption)
                 ranks = FocusStackRanking.apply(stack, option: option, ranks: ranks, analyses: analyses, failed: failed, config: config)
             }
             return CullBurstState(burst: burst, ranks: ranks, isReady: ready, stack: stack, kind: kind)

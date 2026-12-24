@@ -45,8 +45,13 @@ struct FocusStackSet: Hashable, Sendable {
     /// The result was recognised from metadata (its size), not only guessed as the last, most evenly sharp frame.
     var resultCertain: Bool
     var evidence: FocusStackEvidence
+    /// A focus stack, or an exposure bracket handled the same way (not ranked as a burst, same keep choice).
+    var kind: CaptureGroupKind = .focusStack
+    /// Exposure brackets: the EV step between neighbouring frames.
+    var evStep: Double? = nil
 
     var count: Int { sources.count + (result == nil ? 0 : 1) }
+    var isExposureBracket: Bool { kind == .exposureBracket }
     var frameIDs: [CullContentID] { sources + (result.map { [$0] } ?? []) }
 }
 
@@ -213,6 +218,9 @@ struct CullStackWhy: Hashable, Sendable {
     var resultCertain: Bool
     var hasResult: Bool
     var isBestSource: Bool
+    /// The set is an exposure bracket, not a focus stack.
+    var isExposureBracket: Bool = false
+    var evStep: Double? = nil
 }
 
 enum FocusStackDecider {
@@ -233,7 +241,8 @@ enum FocusStackDecider {
 
     static func why(for id: CullContentID, in set: FocusStackSet, option: FocusStackOption, bestSource: CullContentID?) -> CullStackWhy {
         CullStackWhy(count: set.count, evidence: set.evidence, option: option, isResult: id == set.result,
-                     resultCertain: set.resultCertain, hasResult: set.result != nil, isBestSource: id == bestSource)
+                     resultCertain: set.resultCertain, hasResult: set.result != nil, isBestSource: id == bestSource,
+                     isExposureBracket: set.isExposureBracket, evStep: set.evStep)
     }
 }
 
