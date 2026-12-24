@@ -277,6 +277,11 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
     /// One Core Image context for the face detectors (a detector made with no context makes a new one each
     /// time), without cached intermediates.
     static let faceContext = CIContext(options: [.cacheIntermediates: false])
+    /// The same on the CPU: the GPU is not this app's while it is in the background (a frame still being
+    /// measured when the person leaves finishes there).
+    static let faceContextCPU = CIContext(options: [.cacheIntermediates: false, .useSoftwareRenderer: true])
+    /// The context for a face detector made now.
+    static var faceContextNow: CIContext { BackgroundCompute.cpuOnly ? faceContextCPU : faceContext }
 
     // MARK: Subject kind
 
@@ -440,7 +445,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             }
         }
         // Core Image's face detector has an explicit blink flag (CIDetectorEyeBlink).
-        if let detector = CIDetector(ofType: CIDetectorTypeFace, context: VisionFrameAnalyzer.faceContext, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]) {
+        if let detector = CIDetector(ofType: CIDetectorTypeFace, context: VisionFrameAnalyzer.faceContextNow, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]) {
             let features = detector.features(in: CIImage(cgImage: image), options: [CIDetectorEyeBlink: true])
             let faces = features.compactMap { $0 as? CIFaceFeature }
             if let largest = faces.max(by: { $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height }),
@@ -481,7 +486,7 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         }
         // Core Image smile and blink flags (CIDetectorSmile, CIDetectorEyeBlink), in frame coordinates.
         var ciFaces: [(box: NormRect, smile: Bool, closed: Bool)] = []
-        if let detector = CIDetector(ofType: CIDetectorTypeFace, context: VisionFrameAnalyzer.faceContext, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]) {
+        if let detector = CIDetector(ofType: CIDetectorTypeFace, context: VisionFrameAnalyzer.faceContextNow, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]) {
             let features = detector.features(in: CIImage(cgImage: image), options: [CIDetectorSmile: true, CIDetectorEyeBlink: true])
             for case let feature as CIFaceFeature in features {
                 let b = feature.bounds

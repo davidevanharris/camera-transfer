@@ -606,7 +606,7 @@ enum LTAnalyzer {
     static func featurePrint(_ image: CGImage, orientation: CGImagePropertyOrientation) -> Data? {
         let handler = VNImageRequestHandler(cgImage: image, orientation: orientation, options: [:])
         let request = VNGenerateImageFeaturePrintRequest()
-        guard (try? handler.perform([request])) != nil, let observation = request.results?.first else { return nil }
+        guard (try? handler.performBackgroundSafe([request])) != nil, let observation = request.results?.first else { return nil }
         return VisionFrameAnalyzer.quantizedPrint(observation)
     }
 
@@ -615,11 +615,11 @@ enum LTAnalyzer {
     static func subject(_ image: CGImage, orientation: CGImagePropertyOrientation, config: CullConfig) -> LTSubjectResult {
         let handler = VNImageRequestHandler(cgImage: image, orientation: orientation, options: [:])
         let faces = VNDetectFaceRectanglesRequest()
-        let faceObservations: [VNFaceObservation] = (try? handler.perform([faces])) != nil ? (faces.results ?? []) : []
+        let faceObservations: [VNFaceObservation] = (try? handler.performBackgroundSafe([faces])) != nil ? (faces.results ?? []) : []
         let humans = VNDetectHumanRectanglesRequest()
         humans.upperBodyOnly = false
         var bodies: [CullBody] = []
-        if (try? handler.perform([humans])) != nil, let found = humans.results {
+        if (try? handler.performBackgroundSafe([humans])) != nil, let found = humans.results {
             bodies = found.prefix(12).map { observation in
                 let b = observation.boundingBox
                 return CullBody(box: NormRect(x: Double(b.minX), y: Double(1 - b.maxY), width: Double(b.width), height: Double(b.height)),

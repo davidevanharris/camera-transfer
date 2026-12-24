@@ -459,6 +459,14 @@ final class BackgroundWork {
         liveActivity = ImportLiveActivity.makeDefault(kind: ImportActivityAttributes.Kind(kind))
     }
 
+    /// A job that stops when the app leaves the screen (photo analysis, see AnalysisWindDown.swift): the activity
+    /// pill and its Live Activity, no continued processing task.
+    static func inAppOnly(kind: BackgroundWorkKind) -> BackgroundWork {
+        let work = BackgroundWork(kind: kind, scheduler: nil)
+        work.liveActivity = ImportLiveActivity.makeDefault(kind: ImportActivityAttributes.Kind(kind))
+        return work
+    }
+
     static func defaultScheduler() -> ContinuedTaskScheduling? {
         if #available(iOS 26.0, *) { return SystemContinuedTaskScheduler() }
         return nil
