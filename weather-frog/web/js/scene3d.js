@@ -79,49 +79,77 @@ function mixPose(a, b, w) {
 //   up: 0..1, sitting up to eat: the front of the body may then leave the ground.
 // Answers the pose; pose.pitch is the tilt that was really used.
 function crouchPose(model, lower, pitch, up) {
-  const pose = quadWalkPose(model, 0, 0, { phase: 0 }), rig = model.rig;     // standing square (this also measures the legs: model.rig)
-  pose.pitch = 0;
-  if (!rig || !Array.isArray(rig.legs) || rig.legs.length !== 4 || rig.pelvis == null) return pose;
-  const K = GAITS[model.meta.plan] || GAITS.walker, pel = pose[rig.pelvis], span = rig.span || 0.4;
+  const base = quadWalkPose(model, 0, 0, { phase: 0 }), rig = model.rig;     // standing square (this also measures the legs: model.rig)
+  base.pitch = 0;
+  if (!rig || !Array.isArray(rig.legs) || rig.legs.length !== 4 || rig.pelvis == null) return base;
+  const K = GAITS[model.meta.plan] || GAITS.walker, pel = base[rig.pelvis], span = rig.span || 0.4;
   const stand = 2 * Math.atan2(pel.q[2], pel.q[3]);                           // the tilt of the standing body
   const nearOf = (l) => Math.max(Math.abs(l.a1 - l.a2) * 1.001 + 1e-6, FOLD * l.reach0);
+  // A leg the model builder found only the paw of (the rest is part of the body's shape) is a stub: far shorter than
+  // its partner. It cannot fold, so it must not decide how far its end of the body sinks; the body itself does
+  // that when it touches the ground (see the loop below).
+  const stub = (l) => rig.legs.some((o) => o !== l && o.front === l.front && l.reach0 < 0.5 * o.reach0);
   // how far each end can sink before its legs are folded as far as they go
-  const room = (front) => { let r = Infinity; for (const l of rig.legs) if (l.front === front) r = Math.min(r, Math.max(0, l.drop + pel.t[1] - nearOf(l))); return isFinite(r) ? r : 0; };
-  const sink = clamp(lower, 0, room(false));
+  const room = (front) => { let r = Infinity; for (const l of rig.legs) if (l.front === front && !stub(l)) r = Math.min(r, Math.max(0, l.drop + pel.t[1] - nearOf(l))); return isFinite(r) ? r : 0; };
+  const roomFront = room(true), most = (s) => Math.asin(clamp(s / span, -0.9, 0.9));
+  // The pose with the hips sunk by `sink` and the body tipped by `tilt` (front up), every foot kept on the ground.
+  const solve = (sink, tilt) => {
+    const pose = base.map((p) => ({ q: p.q.slice(), t: p.t.slice() })), P = stand + tilt;
+    pose[rig.pelvis].t = [pel.t[0], pel.t[1] - sink, pel.t[2]];
+    pose[rig.pelvis].q = quatZ(P);
+    const mats = boneMatrices(model, pose);
+    for (const leg of rig.legs) {
+      const o = leg.parent * 16, inv = m4rigidInverse(mats, o);              // to see the foot's place as the leg's parent bone sees it
+      let homeX = leg.hip[0] + leg.offX, ex, ey, footTurn;
+      if (leg.z) {                                                            // a Z leg stands on its toes; thigh and shin reach the hock
+        const phi = leg.aim3 - P, t = m4point(inv, [homeX, leg.endY, leg.endZ]);
+        ex = t[0] - leg.footLen * Math.cos(phi) - leg.hip[0]; ey = t[1] - leg.footLen * Math.sin(phi) - leg.hip[1];
+        footTurn = phi - leg.rest3;
+      } else {
+        // A hip that has come down nearer its foot than the leg can fold: the foot slides forward along the ground
+        // (the leg is tucked forward, as a lying animal's is) and is not pushed down into the ground.
+        const hip = m4point(mats.subarray(o, o + 16), leg.hip), h = hip[1] - leg.endY, near = nearOf(leg);
+        if (Math.abs(h) < near && Math.hypot(homeX - hip[0], h) < near) homeX = hip[0] + Math.sqrt(near * near - h * h);
+        const t = m4point(inv, [homeX, leg.endY, leg.endZ]);
+        ex = t[0] - leg.hip[0]; ey = t[1] - leg.hip[1];
+        footTurn = leg.aim3 - leg.rest3 - P;                                  // the foot stays flat on the ground
+      }
+      const a1 = leg.a1, a2 = leg.a2;
+      let d = Math.hypot(ex, ey) || 1e-6;
+      const far = (a1 + a2) * 0.999, near = nearOf(leg), len = clamp(d, Math.min(near, far), far);
+      ex *= len / d; ey *= len / d; d = len;
+      const along = (a1 * a1 - a2 * a2 + d * d) / (2 * d), off = Math.sqrt(Math.max(0, a1 * a1 - along * along));
+      const ux = ex / d, uy = ey / d, bend = leg.front ? K.bendFront : K.bendHind;
+      const jx = ux * along - uy * off * bend, jy = uy * along + ux * off * bend;         // the middle joint, measured from the hip
+      const turn1 = wrap(Math.atan2(jy, jx) - leg.rest1), turn2 = wrap(Math.atan2(ey - jy, ex - jx) - leg.rest2);
+      pose[leg.upper].q = quatZ(turn1);
+      pose[leg.lower].q = quatZ(wrap(turn2 - turn1));
+      pose[leg.foot].q = quatZ(wrap(footTurn - turn2));
+    }
+    return pose;
+  };
+  let sink = clamp(lower, 0, room(false));
   // The front sinks by `sink` less what the tilt lifts it. It may not sink further than its legs fold, and it only
   // leaves the ground when the animal sits up to eat.
-  const least = Math.asin(clamp((sink - room(true)) / span, -0.9, 0.9)), most = Math.max(least, Math.asin(clamp(sink / span, -0.9, 0.9)));
-  const tilt = lerp(clamp(pitch, least, most), Math.max(pitch, least), clamp(up, 0, 1)), P = stand + tilt;
-  pel.t = [pel.t[0], pel.t[1] - sink, pel.t[2]];
-  pel.q = quatZ(P);
-  const mats = boneMatrices(model, pose);
-  for (const leg of rig.legs) {
-    const inv = m4rigidInverse(mats, leg.parent * 16), homeX = leg.hip[0] + leg.offX;     // the foot's place, as the leg's parent bone sees it
-    let ex, ey, footTurn;
-    if (leg.z) {                                                              // a Z leg stands on its toes; thigh and shin reach the hock
-      const phi = leg.aim3 - P, t = m4point(inv, [homeX, leg.endY, leg.endZ]);
-      ex = t[0] - leg.footLen * Math.cos(phi) - leg.hip[0]; ey = t[1] - leg.footLen * Math.sin(phi) - leg.hip[1];
-      footTurn = phi - leg.rest3;
-    } else {
-      const t = m4point(inv, [homeX, leg.endY, leg.endZ]);
-      ex = t[0] - leg.hip[0]; ey = t[1] - leg.hip[1];
-      footTurn = leg.aim3 - leg.rest3 - P;                                    // the foot stays flat on the ground
+  const least = Math.asin(clamp((sink - roomFront) / span, -0.9, 0.9));
+  let tilt = lerp(clamp(pitch, least, Math.max(least, most(sink))), Math.max(pitch, least), clamp(up, 0, 1));
+  let pose = solve(sink, tilt);
+  // A stub at the front (see above) is really a limb that is part of the body's shape and already reaches the
+  // ground, so the front of such an animal cannot sink far: where it touches, the front is held up and the hips
+  // still sink all the way, so the animal lies down behind with its hind legs folded. The feet stay planted.
+  const GROUND = -0.03, pivot = model.bones[rig.pelvis].head[0], free = up > 0.001;
+  if (rig.legs.some((l) => l.front && stub(l))) {
+    for (let n = 0; n < 5; n++) {
+      const low = posedBounds(model, pose).low, lever = low[0] - pivot;
+      if (!(low[1] < GROUND) || lever < 0.35 * span || (!free && tilt > most(sink) - 1e-4)) break;
+      tilt = Math.min(free ? Infinity : most(sink), tilt + Math.asin(clamp((GROUND - low[1] + 0.002) / lever, 0, 0.9)));
+      pose = solve(sink, tilt);
     }
-    const a1 = leg.a1, a2 = leg.a2;
-    let d = Math.hypot(ex, ey) || 1e-6;
-    const far = (a1 + a2) * 0.999, near = nearOf(leg), len = clamp(d, Math.min(near, far), far);
-    ex *= len / d; ey *= len / d; d = len;
-    const along = (a1 * a1 - a2 * a2 + d * d) / (2 * d), off = Math.sqrt(Math.max(0, a1 * a1 - along * along));
-    const ux = ex / d, uy = ey / d, bend = leg.front ? K.bendFront : K.bendHind;
-    const jx = ux * along - uy * off * bend, jy = uy * along + ux * off * bend;           // the middle joint, measured from the hip
-    const turn1 = wrap(Math.atan2(jy, jx) - leg.rest1), turn2 = wrap(Math.atan2(ey - jy, ex - jx) - leg.rest2);
-    pose[leg.upper].q = quatZ(turn1);
-    pose[leg.lower].q = quatZ(wrap(turn2 - turn1));
-    pose[leg.foot].q = quatZ(wrap(footTurn - turn2));
   }
-  // A tipped body can push a round rump or belly through the ground (a koala sitting back): rest it on the ground.
-  const lowest = posedBounds(model, pose).min[1];
-  if (lowest < -0.03) pel.t = [pel.t[0], pel.t[1] - lowest - 0.03, pel.t[2]];
+  // A tipped body can push a round rump or belly through the ground (a koala sitting back): the whole animal is
+  // lifted to rest on it.
+  const lowest = posedBounds(model, pose).min[1], root = pose[rig.pelvis];
+  if (lowest < GROUND) root.t = [root.t[0], root.t[1] - lowest + GROUND, root.t[2]];
   pose.pitch = tilt;
   return pose;
 }
@@ -167,11 +195,12 @@ export function solidPose(model, st) {
   return pose;
 }
 
-// The box that holds every corner of the posed model: { min: [x, y, z], max: [x, y, z] }. For tests: it shows
-// that a pose keeps the feet on the ground. (The same sums as the vertex shader in mesh3d.js.)
+// The box that holds every corner of the posed model: { min: [x, y, z], max: [x, y, z], low: the lowest corner }.
+// It shows where a pose touches the ground. (The same sums as the vertex shader in mesh3d.js.)
 export function posedBounds(model, pose) {
   const m = boneMatrices(model, pose), P = model.positions, J = model.joints, W = model.weights, n = P.length / 3;
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  let low = [0, Infinity, 0];
   for (let i = 0; i < n; i++) {
     const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], out = [0, 0, 0];
     for (let k = 0; k < 4; k++) {
@@ -182,8 +211,9 @@ export function posedBounds(model, pose) {
       out[2] += w * (m[o + 2] * x + m[o + 6] * y + m[o + 10] * z + m[o + 14]);
     }
     for (let a = 0; a < 3; a++) { if (out[a] < min[a]) min[a] = out[a]; if (out[a] > max[a]) max[a] = out[a]; }
+    if (out[1] < low[1]) low = out;
   }
-  return { min, max };
+  return { min, max, low };
 }
 
 // ---------------------------------------------------------------- measuring a model, once
