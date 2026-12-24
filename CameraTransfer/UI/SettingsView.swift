@@ -53,12 +53,7 @@ enum SettingsRoute: Hashable {
                 .navigationTitle("RAW Pairing")
                 .navigationBarTitleDisplayMode(.inline)
         case .culling:
-            Form {
-                CullSettingsSection()
-                NightAnalysisSettingsSection()
-            }
-                .navigationTitle("Cull Settings")
-                .navigationBarTitleDisplayMode(.inline)
+            CullTuningView(model: nil, presentation: .page)
         case .sonyReceiver:
             SonyReceiverSettings(ftpController: app.ftpController)
         case .downloadHistory:
