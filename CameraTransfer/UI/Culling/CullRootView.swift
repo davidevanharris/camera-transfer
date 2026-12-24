@@ -758,10 +758,11 @@ struct CullBurstListView: View {
     }
 
     /// Review is the bar's one main action (filled, wider); Finish… is the second (tinted, narrower), greyed
-    /// out until there is something to finish. Sizes and stacking: `BottomActionPairLayout`.
+    /// out until there is something to finish. Sizes and stacking: `BottomActionPairLayout`, placed by
+    /// `CullBottomActionPair` in the width the bar offers.
     private var actionPair: some View {
         let state = finishState
-        return BottomActionPair(
+        return CullBottomActionPair(
             primary: BottomPairAction(title: "Review", symbol: "play.fill", isEnabled: !model.visibleBursts.isEmpty,
                                       accessibilityHint: "Opens the next burst that needs review.") {
                 if let next = model.nextBurstNeedingReview(after: nil) ?? model.visibleBursts.first?.id {
