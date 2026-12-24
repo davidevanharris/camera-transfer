@@ -64,15 +64,17 @@ final class PhotoStripUITests: XCTestCase {
 
     func testAFlingGlidesThroughTheBurstAndComesToRestOnAFrame() {
         ready()
-        attach("long burst, first frame")
-        XCTAssertEqual(stripFrame(), 1)
+        // The burst opens on its best pick (the first frame until analysis finds one).
+        attach("long burst, opened")
+        let start = stripFrame() ?? 0
+        assertAgree("on opening")
         strip().swipeLeft(velocity: .fast)
         // Still gliding: the big photo follows the frames crossing the centre.
         attach("mid-scroll")
         pause(3)
         attach("settled")
         let settled = stripFrame() ?? 0
-        XCTAssertGreaterThan(settled, 3, "a fling moves on several frames")
+        XCTAssertGreaterThan(settled, start + 3, "a fling moves on several frames")
         assertAgree("after a fling")
         // A slow drag back moves back, and the photo agrees again.
         let strip = strip()
@@ -86,21 +88,23 @@ final class PhotoStripUITests: XCTestCase {
 
     func testATapOnAThumbnailShowsIt() {
         ready()
+        let start = stripFrame() ?? 0
         // A slice to the right of the centre.
         strip().coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
         pause(1.5)
         attach("after a tap on a thumbnail")
-        XCTAssertGreaterThan(stripFrame() ?? 0, 1, "the tapped frame is shown and centred")
+        XCTAssertGreaterThan(stripFrame() ?? 0, start, "the tapped frame is shown and centred")
         assertAgree("after a tap")
     }
 
     func testASwipeOnThePhotoMovesTheStrip() {
         ready()
+        let start = stripFrame() ?? 0
         photo().swipeLeft()
         pause(1.5)
         attach("after a swipe on the photo")
         // A sideways drag on the photo scrubs through frames (as far as the drag goes).
-        XCTAssertGreaterThan(stripFrame() ?? 0, 1, "a later frame")
+        XCTAssertGreaterThan(stripFrame() ?? 0, start, "a later frame")
         assertAgree("after a swipe on the photo")
     }
 }

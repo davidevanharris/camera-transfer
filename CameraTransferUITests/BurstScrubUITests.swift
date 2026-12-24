@@ -66,7 +66,6 @@ final class BurstScrubUITests: XCTestCase {
         // The strip is one adjustable element ("Frames"); the frame under its centre is the one shown.
         let strip = app.descendants(matching: .any)["Frames"].firstMatch
         XCTAssertTrue(strip.waitForExistence(timeout: 5), "the filmstrip is shown")
-        XCTAssertEqual(frameName(), "IMG_4000")
         let right = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
         let left = strip.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
         right.press(forDuration: 0.05, thenDragTo: left, withVelocity: .slow, thenHoldForDuration: 0.3)
