@@ -113,15 +113,9 @@ enum CullShareExport {
         var uti: String?
     }
 
-    /// The photo as Photos shows it, for the share flow (`ShareCopies`): from iCloud only when
-    /// `allowNetwork` (the Cull setting, through `CullShareNetworkRule`).
-    static func photoData(_ asset: PHAsset, allowNetwork: Bool) async -> ImageData? {
-        await imageData(asset, allowNetwork: allowNetwork)
-    }
-
     /// The photo as Photos shows it (edits included), at full size. Downloads from iCloud only when the
     /// user allowed it in Settings (then Photos downloads it, not this app).
-    private static func imageData(_ asset: PHAsset, allowNetwork: Bool) async -> ImageData? {
+    static func imageData(_ asset: PHAsset, allowNetwork: Bool) async -> ImageData? {
         let options = PHImageRequestOptions()
         options.version = .current
         options.deliveryMode = .highQualityFormat

@@ -70,7 +70,7 @@ struct CullWeeklyPicksView: View {
                         Button {
                             shareTarget = CullShareTarget(ids: chosen)
                         } label: {
-                            Label("Share \(chosen.count)\u{2026}", systemImage: "square.and.arrow.up")
+                            Label(chosen.count == 1 ? "Share 1 Photo\u{2026}" : "Share \(chosen.count) Photos\u{2026}", systemImage: "square.and.arrow.up")
                                 .font(.headline)
                         }
                         .buttonStyle(.dsPrimary)

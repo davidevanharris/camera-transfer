@@ -10,8 +10,10 @@ struct ShareFlowView: View {
     var thumbnails: [BestVideoItem] = []
     /// The new-favorites action: a new album starts with the dated session name.
     var forNewFavorites = false
-    /// A photo not on this device may be fetched from iCloud (Cull's setting, `CullShareNetworkRule`).
-    var allowsICloudDownload = false
+    /// Cull: Photos may download originals from iCloud for the copies (Cull's setting).
+    var allowICloudDownload = false
+    /// Cull: open on Review Before Sharing when a Shared Album is preselected (`ShareFlowStart`).
+    var startAtReview = false
     var onDone: (String?) -> Void = { _ in }
 
     @Environment(\.dismiss) private var dismiss
@@ -21,6 +23,7 @@ struct ShareFlowView: View {
     @State private var showReview = false
     @State private var showAlbumPicker = false
     @State private var showNewAlbum = false
+    @State private var openedReview = false
 
     private var reviewButton: some View {
         Button("Review Before Sharing") { showReview = true }
@@ -81,7 +84,7 @@ struct ShareFlowView: View {
             .navigationDestination(isPresented: $showReview) {
                 if let destination {
                     ReviewBeforeSharingView(items: items, destination: destination, captionFacts: captionFacts,
-                                            thumbnails: thumbnails, allowsICloudDownload: allowsICloudDownload) { message in
+                                            thumbnails: thumbnails, allowICloudDownload: allowICloudDownload) { message in
                         onDone(message)
                         dismiss()
                     }
@@ -128,6 +131,10 @@ struct ShareFlowView: View {
                     albums = CollectionAlbums.list(shared: false)
                 }
                 if destination == nil { destination = items.contains(where: \.isMedia) ? (sharedAlbums.first.map { .sharedAlbum(id: $0.id, title: $0.title) } ?? .otherApps) : .otherApps }
+                if ShareFlowStart.opensReview(asked: startAtReview, destination: destination, alreadyOpened: openedReview) {
+                    openedReview = true
+                    showReview = true
+                }
             }
         }
     }
@@ -163,7 +170,7 @@ struct ReviewBeforeSharingView: View {
     let destination: ShareDestination
     var captionFacts: CaptionFacts?
     var thumbnails: [BestVideoItem] = []
-    var allowsICloudDownload = false
+    var allowICloudDownload = false
     var onFinished: (String?) -> Void
 
     @State private var located: Set<String> = []
@@ -397,7 +404,7 @@ struct ReviewBeforeSharingView: View {
             }
         case .sharedAlbum, .newSharedAlbum, .otherApps:
             working = "Preparing copies\u{2026}"
-            let copies = await ShareCopies.copy(sharing, keepLocation: !removeLocation, allowNetwork: allowsICloudDownload)
+            let copies = await ShareCopies.copy(sharing, keepLocation: !removeLocation, allowICloud: allowICloudDownload)
             working = nil
             let texts = sharing.compactMap { item -> String? in if case .text(let text) = item { return text } else { return nil } }
             let shareItems = ShareCaption.activityItems(files: copies.files, texts: texts, caption: caption)

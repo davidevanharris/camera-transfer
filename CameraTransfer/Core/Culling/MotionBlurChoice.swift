@@ -1,6 +1,6 @@
 import Foundation
 
-/// Cull Options' one motion-blur choice, stored in the two existing settings
+/// Cull Settings' one motion-blur choice, stored in the two existing settings
 /// (`SettingsKey.cullStrictSharpness` and `SettingsKey.cullWingBlurIntentional`), so nothing is migrated.
 /// Those settings feed `CullBlurConfig` at ranking time only; frame analysis and its cache do not read them.
 enum MotionBlurChoice: String, CaseIterable, Identifiable, Sendable {

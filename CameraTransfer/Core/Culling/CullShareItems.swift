@@ -4,15 +4,6 @@ import Foundation
 // (`ShareFlowView`: where to, Review Before Sharing, caption drafts). This maps the shots to what that
 // flow shares. Pure: no PhotoKit, no files read.
 
-/// Whether a share may fetch an original from iCloud: only a share started from Cull, and only while
-/// Cull's "allow iCloud download" setting is on (as the share sheet before it). Otherwise a photo that
-/// is not on this device is reported as "not on this device". Pure.
-enum CullShareNetworkRule {
-    static func allowsNetwork(fromCull: Bool, setting: Bool) -> Bool {
-        fromCull && setting
-    }
-}
-
 enum CullShareItems {
     /// One shot as a share item: a Photos shot is its asset (the primary one; a separately added RAW of
     /// the same shot is not shared twice); a card, folder or Library shot is its JPEG / HEIF file (the RAW

@@ -1,7 +1,7 @@
 import XCTest
 @testable import CameraTransfer
 
-/// Cull Options' one motion-blur choice over the two stored settings.
+/// Cull Settings' one motion-blur choice over the two stored settings.
 final class MotionBlurChoiceTests: XCTestCase {
     /// Every combination of the two stored values.
     func testEveryStoredCombination() {

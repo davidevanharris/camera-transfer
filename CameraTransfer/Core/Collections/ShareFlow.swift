@@ -295,7 +295,6 @@ enum ShareCopies {
 
     /// Writes image data to `url`, without location when asked (lossless copy of the image data).
     static func writeImage(_ data: Data, to url: URL, keepLocation: Bool) -> Bool {
-        if let written = CreatorCreditWriter.writeShareCopy(data, to: url, keepLocation: keepLocation, credit: .current) { return written }
         if keepLocation { return (try? data.write(to: url)) != nil }
         guard let source = CGImageSourceCreateWithData(data as CFData, nil), let type = CGImageSourceGetType(source),
               let destination = CGImageDestinationCreateWithURL(url as CFURL, type, CGImageSourceGetCount(source), nil) else { return false }
@@ -311,9 +310,7 @@ enum ShareCopies {
         return CGImageDestinationFinalize(fallback)
     }
 
-    /// `allowNetwork`: a photo not on this device may come from iCloud (`CullShareNetworkRule`); videos never do.
-    static func copy(_ items: [ShareItem], keepLocation: Bool, allowNetwork: Bool = false,
-                     progress: @escaping (Int, Int) -> Void = { _, _ in }) async -> Result {
+    static func copy(_ items: [ShareItem], keepLocation: Bool, allowICloud: Bool = false, progress: @escaping (Int, Int) -> Void = { _, _ in }) async -> Result {
         var result = Result()
         guard let folder = try? folder() else {
             result.failures.append("No room for the copies.")
@@ -344,14 +341,16 @@ enum ShareCopies {
                         result.failures.append("\(original): could not be copied")
                     }
                 } else {
+                    // Cull's iCloud setting: Photos may download the original (`ShareICloudRule`).
+                    let fromICloud = ShareICloudRule.downloads(item, allowed: allowICloud)
                     let fetched: ImageData?
-                    if allowNetwork {
-                        fetched = await CullShareExport.photoData(asset, allowNetwork: true).map { ImageData(data: $0.data, uti: $0.uti) }
+                    if fromICloud {
+                        fetched = await CullShareExport.imageData(asset, allowNetwork: allowICloud).map { ImageData(data: $0.data, uti: $0.uti) }
                     } else {
                         fetched = await imageData(asset)
                     }
                     guard let data = fetched else {
-                        result.failures.append("\(original): not on this device")
+                        result.failures.append(ShareICloudRule.missing(original, triedICloud: fromICloud))
                         continue
                     }
                     let ext = data.uti.flatMap { UTType($0)?.preferredFilenameExtension }
@@ -415,7 +414,6 @@ enum ShareCopies {
     static func exportVideo(_ asset: AVAsset, to url: URL, keepLocation: Bool) async -> Bool {
         guard let session = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetPassthrough) else { return false }
         if !keepLocation { session.metadataItemFilter = AVMetadataItemFilter.forSharing() }
-        if let credited = await CreatorCreditWriter.videoMetadata(for: asset, credit: .current) { session.metadata = credited }
         session.shouldOptimizeForNetworkUse = true
         do {
             if #available(iOS 18.0, *) {
