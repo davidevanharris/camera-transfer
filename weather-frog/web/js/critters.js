@@ -1444,7 +1444,7 @@ class Character {
       }
     }
     // A bird on the ground goes a short way on foot (a crow walks, a kingfisher hops along): it only takes off for a real trip.
-    const foot = !!p && this.rig.plan === "bird" && (p.foot != null ? p.foot : (p.foot = !this.airborne && !this.hung && Math.abs(p.x - this.x) < this.size * 1.5));
+    const foot = !!p && this.rig.plan === "bird" && (p.foot != null ? p.foot : (p.foot = !this.airborne && !this.hung && Math.abs(p.x - this.x) < this.size * (this.id === "sihek" ? 0.45 : 0.8)));   /* a crow walks a few steps; a kingfisher hardly ever does */
     if (foot) want = clamp(want, -this.size * 0.48, this.size * 0.48);
     if (this.flyer && !foot) this.fly(dt, p, want, arrived);
     else if (this.rig.plan === "frog" && this.move === "hop" || (this.rig.plan === "sprite" && this.move === "hop")) this.hopAlong(dt, p, arrived);

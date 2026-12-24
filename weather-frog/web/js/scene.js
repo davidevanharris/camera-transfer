@@ -350,7 +350,7 @@ window.__wfClock = {
 };
 // Test hook: what each animal is doing now (x is 0 to 1 across the scene; lift is height above the ground in body sizes).
 window.__wfScene = () => sc && {
-  key: sc.key, set: sc.set, photos: sc.world.chars.filter((c) => c.photo).map((c) => c.id), land: sc.land.id, mood: sc.mood, t: sc.t, found: [...sc.found].sort(), cmd: sc.cmd, props: sc.world.props.length, bits: sc.world.drops.map((d) => d.kind || "drop"),
+  key: sc.key, set: sc.set, photos: sc.world.chars.filter((c) => c.photo || c.life).map((c) => c.id), puppets: sc.world.chars.filter((c) => c.life).map((c) => c.id), land: sc.land.id, mood: sc.mood, t: sc.t, found: [...sc.found].sort(), cmd: sc.cmd, props: sc.world.props.length, bits: sc.world.drops.map((d) => d.kind || "drop"),
   animals: sc.world.info().map((f, i) => { const m = sc.members[i];
     return { id: m.id, kind: m.kind, move: m.move, leader: f.leader, index: m.index, size: f.size, W: sc.layout.W, home: m.home, low: m.low, high: m.high, spacing: m.spacing,
       state: f.state, x: f.x / sc.layout.W, d: m.d, lift: f.y / f.size, airborne: f.airborne, facing: f.facing, rig: f.rig, accessory: f.accessory, gear: f.gear, trick: f.trick, asleep: f.asleep, roost: f.roost == null ? null : f.roost / sc.layout.W, top: f.top, bottom: f.bottom, vx: f.vx / f.size }; }),

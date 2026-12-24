@@ -1,12 +1,12 @@
 // Weather Frog service worker. Caches the app itself and the drawings (animals and landscapes) so the app opens offline.
 // It never stores weather, radar or map responses: the app keeps its own last forecast in localStorage.
-const VERSION = "wf-web-11";
+const VERSION = "wf-web-12";
 // Drawings live in their own cache so an app update does not throw them away.
 // Bump ART if a picture is ever replaced under the same file name: drawings are answered cache first, so it would otherwise never refresh.
 const ART = "wf-art-1";
 const SHELL = ["./", "index.html", "css/app.css", "js/app.js", "js/state.js", "js/util.js", "js/animals.js", "js/brain.js", "js/data.js",
   "js/forecast.js", "js/animalcard.js", "js/motion.js", "js/plan.js", "js/planner.js", "js/radar.js", "js/radarfield.js", "js/conservation.js", "js/learn.js",
-  "js/scene.js", "js/artstyles.js", "js/critters.js", "js/data/rigs.js", "js/data/photos.js", "js/gate.js", "js/data/animals.js", "js/data/landscapes.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
+  "js/scene.js", "js/artstyles.js", "js/critters.js", "js/data/rigs.js", "js/data/photos.js", "js/data/photorigs.js", "js/gate.js", "js/data/animals.js", "js/data/landscapes.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 const LEAFLET = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/";
 
 self.addEventListener("install", (e) => {

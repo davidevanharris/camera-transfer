@@ -5757,7 +5757,7 @@ ${[0, 1, 2].map((i) => `
           want = dir * Math.min(top, Math.abs(dist) * 2.6 + top * 0.12);
         }
       }
-      const foot = !!p && this.rig.plan === "bird" && (p.foot != null ? p.foot : p.foot = !this.airborne && !this.hung && Math.abs(p.x - this.x) < this.size * 1.5);
+      const foot = !!p && this.rig.plan === "bird" && (p.foot != null ? p.foot : p.foot = !this.airborne && !this.hung && Math.abs(p.x - this.x) < this.size * (this.id === "sihek" ? 0.45 : 0.8));
       if (foot) want = clamp(want, -this.size * 0.48, this.size * 0.48);
       if (this.flyer && !foot) this.fly(dt, p, want, arrived);
       else if (this.rig.plan === "frog" && this.move === "hop" || this.rig.plan === "sprite" && this.move === "hop") this.hopAlong(dt, p, arrived);
@@ -6880,7 +6880,8 @@ ${[0, 1, 2].map((i) => `
   window.__wfScene = () => sc && {
     key: sc.key,
     set: sc.set,
-    photos: sc.world.chars.filter((c) => c.photo).map((c) => c.id),
+    photos: sc.world.chars.filter((c) => c.photo || c.life).map((c) => c.id),
+    puppets: sc.world.chars.filter((c) => c.life).map((c) => c.id),
     land: sc.land.id,
     mood: sc.mood,
     t: sc.t,
