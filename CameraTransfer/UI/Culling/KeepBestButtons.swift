@@ -13,7 +13,7 @@ struct KeepBestButtons: View {
     let onDone: (_ message: String) -> Void
 
     private var offered: [Int] {
-        [1, 2].filter { CullKeepBestRule.isOffered(count: $0, frameCount: burst.count, isStack: burst.stack != nil) }
+        [1, 2].filter { CullKeepBestRule.isOffered(count: $0, burst: burst) }
     }
 
     var body: some View {
@@ -43,7 +43,8 @@ struct KeepBestButtons: View {
             Text(HardwareKeyboard.title(title, shortcut: "\(count)", keyboard: showsKeyHints))
                 .monospacedDigit()
         }
-        .buttonStyle(.ds(count == 1 ? .primary : .tinted, fullWidth: true))
+        // Compact (44 pt) and tinted: under the four decisions, never competing with Keep or taking the photo's room.
+        .buttonStyle(.ds(.tinted, fullWidth: true, compact: true))
         .disabled(numbers.keep + numbers.setAside == 0)
         .accessibilityLabel(CullKeepBestRule.accessibilityLabel(count: count, setsAside: numbers.setAside))
         .accessibilityHint(burst.isReady ? "Then shows the next burst." : "Available once this burst is analyzed.")

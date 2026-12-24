@@ -112,6 +112,65 @@ final class CullKeepBestTests: XCTestCase {
         XCTAssertEqual(CullKeepBestRule.doneMessage(count: 2, kept: 2, setAside: 4), "Kept the best 2, set 4 aside")
     }
 
+    func testRankOrderTiesKeepTheBurstOrderAndUnscoredFramesGoLast() {
+        let scores: [CullContentID: Double] = [ids[0]: 0.5, ids[1]: 0.9, ids[2]: 0.5, ids[4]: 0.5]
+        let suggestions = Dictionary(uniqueKeysWithValues: ids.map { ($0, CullSuggestion.keep) })
+        let order = CullBulkDecisions.rankOrder(frameIDs: ids, picks: [], scores: scores, suggestions: suggestions)
+        XCTAssertEqual(order, [ids[1], ids[0], ids[2], ids[4], ids[3], ids[5]])
+    }
+
+    func testRankOrderIgnoresPicksFromAnotherBurst() {
+        let stranger = CullContentID(rawValue: "F|OTHER")
+        let order = CullBulkDecisions.rankOrder(frameIDs: ids, picks: [stranger, ids[3]], scores: scores, suggestions: suggestions)
+        XCTAssertFalse(order.contains(stranger))
+        XCTAssertEqual(order.first, ids[3])
+        XCTAssertEqual(order.count, ids.count)
+    }
+
+    func testKeepBestMoreThanRankedKeepsThemAllAndSetsNothingAside() {
+        let changes = CullBulkDecisions.keepBest(count: 2, ranked: [ids[3]], decisions: [:])
+        XCTAssertEqual(changes, [ids[3]: .keep])
+    }
+
+    func testKeepBestCountsAFrameYouAlreadyKeptAmongTheBest() {
+        // You kept the top frame: Keep Best 1 only sets the undecided rest aside.
+        let changes = CullBulkDecisions.keepBest(count: 1, ranked: ranked, decisions: [ids[3]: .keep])
+        XCTAssertNil(changes[ids[3]])
+        XCTAssertEqual(changes.values.filter { $0 == .keep }.count, 0)
+        XCTAssertEqual(changes.values.filter { $0 == .reject }.count, 5)
+    }
+
+    func testEveryFrameRejectedByYouChangesNothing() {
+        let decisions = Dictionary(uniqueKeysWithValues: ids.map { ($0, CullDecision.reject) })
+        XCTAssertTrue(CullBulkDecisions.keepBest(count: 2, ranked: ranked, decisions: decisions).isEmpty)
+    }
+
+    func testNotOfferedForFocusStacksOrExposureBrackets() {
+        let burst = CullBurstState(burst: Burst(frameIDs: ids, startTime: nil, cameraKey: "T"), ranks: [:], isReady: true)
+        XCTAssertTrue(CullKeepBestRule.isOffered(count: 1, burst: burst))
+        XCTAssertTrue(CullKeepBestRule.isOffered(count: 2, burst: burst))
+        // An exposure bracket is carried as a stack set with every frame a source and no stacked result.
+        var bracket = burst
+        bracket.stack = FocusStackSet(sources: ids, result: nil, resultCertain: false, evidence: .metadata)
+        XCTAssertFalse(CullKeepBestRule.isOffered(count: 1, burst: bracket))
+        XCTAssertFalse(CullKeepBestRule.isOffered(count: 2, burst: bracket))
+        var stack = burst
+        stack.stack = FocusStackSet(sources: Array(ids.dropLast()), result: ids[5], resultCertain: true, evidence: .metadata)
+        XCTAssertFalse(CullKeepBestRule.isOffered(count: 1, burst: stack))
+    }
+
+    func testDoneMessageWhenNothingIsSetAside() {
+        XCTAssertEqual(CullKeepBestRule.doneMessage(count: 1, kept: 1, setAside: 0), "Kept the best photo")
+        XCTAssertEqual(CullKeepBestRule.doneMessage(count: 2, kept: 0, setAside: 0), "Nothing changed")
+        XCTAssertEqual(CullKeepBestRule.accessibilityLabel(count: 1, setsAside: 0), "Keep the best photo")
+    }
+
+    func testFullScreenKeysOneAndTwoStayCompare() {
+        // In the full-screen viewer 1 and 2 choose a side in Compare 2; Keep Best never takes them there.
+        XCTAssertEqual(CullFullScreenCommand.command(for: .character("1")), .compare(.keepAOnly))
+        XCTAssertEqual(CullFullScreenCommand.command(for: .character("2")), .compare(.keepBOnly))
+    }
+
     func testKeysOneAndTwo() {
         XCTAssertEqual(CullKeyMap.action(for: .character("1")), .keepBest1)
         XCTAssertEqual(CullKeyMap.action(for: .character("2")), .keepBest2)

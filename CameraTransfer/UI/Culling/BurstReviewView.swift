@@ -166,7 +166,6 @@ struct BurstReviewView: View {
                                         .transition(.opacity)
                                 }
                             }
-                            // VIEWER OVERLAY SLOT: an overlay layered on the big photo goes here (.overlay { ... }).
                         if let stack = burst.stack {
                             stackBar(burst: burst, stack: stack)
                         }
@@ -182,7 +181,6 @@ struct BurstReviewView: View {
                         filmstrip(burst: burst, thumbSize: CGFloat(CullFilmstripRule.thumbSize(width: Double(geometry.size.width),
                                                                                               height: Double(geometry.size.height))),
                                   width: geometry.size.width)
-                        // BURST EXTRAS SLOT: a horizontal strip between the photo and the decision bar goes here.
                         decisionBar(burst: burst, width: geometry.size.width)
                     }
                     .onAppear {

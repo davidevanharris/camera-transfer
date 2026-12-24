@@ -220,7 +220,7 @@ enum CullFullScreenCommand: Equatable, Sendable {
         case .keep, .reject, .clear, .favorite, .undo, .redo, .toggleZoom: return .action(action)
         case .compare: return .toggleCompare
         case .previousFrame, .nextFrame, .previousBurst, .nextBurst, .nextUndecidedBurst,
-             .peaking, .headLock, .rejectBurst:
+             .peaking, .headLock, .rejectBurst, .keepBest1, .keepBest2:
             return nil
         }
     }
