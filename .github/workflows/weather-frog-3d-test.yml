@@ -31,10 +31,22 @@ jobs:
           git clone --depth 1 https://github.com/VAST-AI-Research/TripoSR.git "$RUNNER_TEMP/TripoSR"
           python -m pip install --upgrade pip setuptools wheel
           pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-          grep -v -i -E "^gradio" "$RUNNER_TEMP/TripoSR/requirements.txt" > "$RUNNER_TEMP/req.txt"
+          grep -v -i -E "^gradio|torchmcubes" "$RUNNER_TEMP/TripoSR/requirements.txt" > "$RUNNER_TEMP/req.txt"
           cat "$RUNNER_TEMP/req.txt"
           pip install -r "$RUNNER_TEMP/req.txt"
-          pip install numpy pillow trimesh onnxruntime
+          pip install numpy pillow trimesh onnxruntime PyMCubes
+          # stand-in for torchmcubes (which needs a compiler set-up): same call, done by PyMCubes
+          cat > "$RUNNER_TEMP/TripoSR/torchmcubes.py" <<'PY'
+          import mcubes
+          import numpy as np
+          import torch
+
+
+          def marching_cubes(vol, thresh):
+              v, f = mcubes.marching_cubes(vol.detach().cpu().numpy(), thresh)
+              v = np.ascontiguousarray(v[:, [2, 1, 0]]).astype("float32")
+              return torch.from_numpy(v), torch.from_numpy(f.astype("int64"))
+          PY
       - name: Prepare pictures
         env:
           IDS: ${{ inputs.ids }}
