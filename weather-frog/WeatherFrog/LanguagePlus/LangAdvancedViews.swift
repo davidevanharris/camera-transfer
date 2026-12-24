@@ -44,7 +44,7 @@ extension LangAdvanced {
         case "it": return ["à", "è", "é", "ì", "ò", "ù"]
         case "ru": return "абвгдеёжзийклмнопрстуфхцчшщъыьэюя".map { String($0) }
         case "he": return "אבגדהוזחטיכךלמםנןסעפףצץקרשת".map { String($0) } + ["־", "׳", "״"]
-        default: return []
+        default: return scriptLetterBank(code)
         }
     }
 
@@ -82,7 +82,8 @@ final class LangAdvSession: ObservableObject {
     }
 
     var code: String { ctx.code }
-    var isHebrew: Bool { ctx.code == "he" }
+    /// True for every right-to-left language (Hebrew, Arabic, Egyptian Arabic, Urdu); the name is kept from before.
+    var isHebrew: Bool { LangScript.isRightToLeft(ctx.code) }
     var hasVoice: Bool { ctx.hasVoice }
 
     var offered: [Int] {
@@ -240,7 +241,7 @@ private struct LangAdvLetterBank: View {
                 HStack(spacing: 6) {
                     ForEach(letters, id: \.self) { letter in
                         Button {
-                            add(letter)
+                            add(LangAdvanced.bankInsert(letter))
                         } label: {
                             Text(letter)
                                 .font(.title3)
@@ -321,8 +322,8 @@ struct LangAdvTrackView: View {
                     levelCard(level)
                 }
                 foundationsCard
-                if session.code == "bzj" && session.offered.contains(4) {
-                    Text("For reading and writing about science, carry on in English.")
+                if LangAdvanced.stopAtFour.contains(session.code) && session.offered.contains(4) {
+                    Text(LangAdvanced.stopAtFourLine(session.code))
                         .font(.body)
                         .fixedSize(horizontal: false, vertical: true)
                         .advCard()
@@ -449,7 +450,7 @@ struct LangAdvAboutView: View {
                 ForEach(lines, id: \.self) { line in
                     Text(line).fixedSize(horizontal: false, vertical: true)
                 }
-                if session.code == "bzj", let why = session.framework?.languages["bzj"]?.why, !why.isEmpty {
+                if LangAdvanced.stopAtFour.contains(session.code), let why = session.framework?.languages[session.code]?.why, !why.isEmpty {
                     Text(why).fixedSize(horizontal: false, vertical: true)
                 }
                 ForEach(session.readyFiles, id: \.level) { file in
@@ -936,6 +937,11 @@ struct LangAdvReaderView: View {
     }
 
     private func runs(_ paragraph: String) -> [LangAdvRun] {
+        if LangScript.noSpaces(session.code), let i = text.body.firstIndex(of: paragraph) {
+            return LangAdvanced.readerPieces(text, paragraph: i, index: session.index, code: session.code).enumerated().map { n, piece in
+                LangAdvRun(id: n, text: piece.text, start: piece.start, isWord: piece.isWord)
+            }
+        }
         var out: [LangAdvRun] = []
         var current = ""
         var start = 0
@@ -961,7 +967,7 @@ struct LangAdvReaderView: View {
     private func paragraphView(_ i: Int, _ paragraph: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: 8) {
-                LangAdvFlowLayout {
+                LangAdvFlowLayout(lineSpacing: LangAdvanced.markedScripts.contains(session.code) || session.code == "vi" ? 10 : 4) {
                     ForEach(runs(paragraph)) { run in
                         if run.isWord {
                             Text(run.text)
@@ -985,6 +991,7 @@ struct LangAdvReaderView: View {
                     .accessibilityLabel("Hear this paragraph")
                 }
             }
+            if text.kana.indices.contains(i) { Text(text.kana[i]).font(.footnote) }
             if text.tr.indices.contains(i) { Text(text.tr[i]).font(.footnote).italic() }
         }
         .advCard()
@@ -1169,7 +1176,7 @@ private struct LangAdvResultLine: View {
     private var headline: String {
         switch judged ?? check.result {
         case .right: return "Right."
-        case .helped: return check.note == LangAdvanced.accentNote ? "Right. Check the accents." : "Nearly: see the note."
+        case .helped: return LangAdvanced.helpedNotes.contains(check.note) ? "Right. \(check.note)." : "Nearly: see the note."
         case .wrong: return "Not this time. It will come back later."
         case .judge: return "This answer is not on the list. Does yours mean the same?"
         }
@@ -1670,7 +1677,9 @@ struct LangAdvWritingView: View {
             if !writing.prompt.t.isEmpty && writing.prompt.t != writing.prompt.en {
                 Text(writing.prompt.t).advDir(session.isHebrew).fixedSize(horizontal: false, vertical: true)
             }
-            if writing.words.count == 2 {
+            if LangScript.noSpaces(session.code) && writing.chars.count == 2 {
+                Text("Length: \(writing.chars[0]) to \(writing.chars[1]) characters.").font(.subheadline)
+            } else if writing.words.count == 2 {
                 Text("Length: \(writing.words[0]) to \(writing.words[1]) words.").font(.subheadline)
             }
             if !writing.useful.isEmpty {
@@ -1694,7 +1703,8 @@ struct LangAdvWritingView: View {
     private func mirrorCard(_ m: LangAdvMirror) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Your draft, counted").font(.headline)
-            Text(m.range.count == 2 ? "Words: \(m.words). Wanted: \(m.range[0]) to \(m.range[1])." : "Words: \(m.words).")
+            let unitName = m.unit == "chars" ? "Characters" : "Words"
+            Text(m.range.count == 2 ? "\(unitName): \(m.words). Wanted: \(m.range[0]) to \(m.range[1])." : "\(unitName): \(m.words).")
             if !m.used.isEmpty { Text("You used: " + m.used.joined(separator: ", ")).fixedSize(horizontal: false, vertical: true) }
             if !m.longest.isEmpty {
                 Text("Your longest sentences:").font(.subheadline.bold())
@@ -1793,9 +1803,9 @@ struct LangAdvWordListView: View {
     }
 
     var body: some View {
-        let q = LangAdvanced.fold(LangAdvanced.normalise(query, code: session.code))
+        let q = LangAdvanced.fold(LangAdvanced.normalise(query, code: session.code), code: session.code)
         let shown = q.isEmpty ? refs : refs.filter { ref in
-            LangAdvanced.fold(LangAdvanced.normalise(ref.word.t, code: session.code)).contains(q)
+            LangAdvanced.fold(LangAdvanced.normalise(ref.word.t, code: session.code), code: session.code).contains(q)
                 || LangAdvanced.fold(ref.word.en.lowercased()).contains(q)
         }
         LangAdvScreen(title: title) {

@@ -123,9 +123,11 @@ def speak_beats_agree_with_the_word_lists(browser, base):
         return
     r = p.evaluate("""async (items) => { const m = await import('./js/pronounce.js'); const by = {};
       for (const [code, t, tr, say] of items) { const g = m.expected(t, code, { tr, say }).syllables, r = m.expected(t, code, tr).syllables;
-        const b = by[code] = by[code] || { n: 0, same: 0, far: [] }; b.n++; if (g === r) b.same++; else if (r == null || Math.abs(g - r) > 1) b.far.push([t, say, g, r]); }
+        const b = by[code] = by[code] || { n: 0, same: 0, none: 0, far: [] }; b.n++; if (r == null) b.none++; if (g === r) b.same++; else if (r == null || Math.abs(g - r) > 1) b.far.push([t, say, g, r]); }
       return by; }""", items)
     for code, b in r.items():
+        if b["none"] == b["n"]:
+            continue   # no spelling rules for this script at all: its beats come only from the written guide
         assert b["far"] == [], (code, b["far"][:5])
         assert b["same"] >= 0.8 * b["n"], (code, b)
     s.close()

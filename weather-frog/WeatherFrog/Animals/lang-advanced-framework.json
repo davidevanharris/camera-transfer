@@ -18,7 +18,8 @@
   "Word counts: levels 1 to 6 together teach about 3,430 words (84 + 245 + 500 + 700 + 900 + 1,000). Published estimates of the vocabulary behind each CEFR level differ widely between studies and languages, and several are well above this total for B2 and C1. Levels 5 and 6 therefore mean 'B2 and C1 tasks inside the app's own subjects', not general proficiency.",
   "Belize Kriol stops at level 4 (see languages.bzj.why).",
   "No text, drill or model answer is machine-marked as good or bad writing. Drills have right answers; writing has a checklist and a model, never a grade.",
-  "Every level file starts with reviewed: false and stays so until a fluent speaker has read it."
+  "Every level file starts with reviewed: false and stays so until a fluent speaker has read it.",
+  "Nigerian Pidgin and Egyptian Arabic also stop at level 4 (see languages.pcm.why and languages.arz.why); Hausa levels 5 and 6 take academic words only from published Hausa."
  ],
  "learner": {
   "settingsKey": {
@@ -186,6 +187,204 @@
    "standard": "Belize Kriol Project spelling, as in bzj.json. Every word, example and text line carries 'sure' (true only if attested in a listed source).",
    "why": "Published Kriol that we can build on is a dictionary, one descriptive grammar, a New Testament and a small amount of other writing. Schooling and university study in Belize are in English, and we know of no published Kriol academic register or agreed Kriol terms for ecology and climate. Levels 5 and 6 would have to be invented by us, so they are not offered: after level 4 the app points to the English track. Levels 3 and 4 use smaller word targets, take only attested words (a theme that cannot be filled is made smaller, never padded with coined words), and have no listening, dictation or sound-pair drills because there is no device voice.",
    "afterLevel4": "Offer: 'For reading and writing about science, carry on in English.' (opens the English track at the learner's band)"
+  },
+  "zh": {
+   "levels": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "track": "second-language",
+   "standard": "Mandarin Chinese, mainland standard, Simplified characters, as in zh.json. 'tr' (romanised, as in the language's own file) is required at levels 3 and 4 on words, examples, grammar-table cells (as {t, tr}) and text paragraphs (a 'tr' list, one line per paragraph), and optional at levels 5 and 6 (words keep it at every level). Pinyin follows zh.json: tone marks, word by word. Texts are written without spaces and every text carries 'tok' (fieldNotes.tok). Lengths are counted in characters: writing tasks give 'chars' instead of 'words', and a text of N English-equivalent words is roughly 1.6 N characters (a rough guide only). Measure words go in forms.mw.",
+   "script": "Han (Simplified); no spaces between words; full-width punctuation.",
+   "keyboard": "system keyboard (pinyin input); no letter bank",
+   "answers": "answerRules.byLanguage.zh"
+  },
+  "hi": {
+   "levels": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "track": "second-language",
+   "standard": "Standard Hindi in Devanagari, as in hi.json; sentences end with the danda (।). 'tr' (romanised, as in the language's own file) is required at levels 3 and 4 on words, examples, grammar-table cells (as {t, tr}) and text paragraphs (a 'tr' list, one line per paragraph), and optional at levels 5 and 6 (words keep it at every level). The simple romanisation of hi.json, not IAST.",
+   "script": "Devanagari; stacked vowel signs need extra line height.",
+   "keyboard": "letter bank + system keyboard",
+   "answers": "answerRules.byLanguage.hi"
+  },
+  "ar": {
+   "levels": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "track": "second-language",
+   "standard": "Modern Standard Arabic, as in ar.json. Level 3: 't' fully vowelled, as in level 2. Levels 4 to 6: 't' without short-vowel marks except shadda and any mark that prevents a misreading, and every word carries 'nq', its fully vowelled form, shown in the word card and the reference. 'tr' (romanised, as in the language's own file) is required at levels 3 and 4 on words, examples, grammar-table cells (as {t, tr}) and text paragraphs (a 'tr' list, one line per paragraph), and optional at levels 5 and 6 (words keep it at every level). Right to left; numbers keep left-to-right order.",
+   "script": "Arabic, right to left; vowel marks above and below need extra line height.",
+   "keyboard": "letter bank + system keyboard",
+   "answers": "answerRules.byLanguage.ar"
+  },
+  "bn": {
+   "levels": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "track": "second-language",
+   "standard": "Standard colloquial Bengali (cholito bhasha) with Bangla Academy spelling and Bangladesh wording where the two standards differ, as in bn.json; sentences end with the danda (।). 'tr' (romanised, as in the language's own file) is required at levels 3 and 4 on words, examples, grammar-table cells (as {t, tr}) and text paragraphs (a 'tr' list, one line per paragraph), and optional at levels 5 and 6 (words keep it at every level). The sound-based romanisation of bn.json. Classifiers go in forms.mw.",
+   "script": "Bengali; stacked vowel signs and conjuncts need extra line height.",
+   "keyboard": "letter bank + system keyboard",
+   "answers": "answerRules.byLanguage.bn"
+  },
+  "id": {
+   "levels": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "track": "second-language",
+   "standard": "Standard Indonesian as in id.json (the formal register is taught; everyday Jakarta forms are shown as such). Latin script, so there is no 'tr'. Classifiers (seekor, sebuah, seorang) go in forms.mw.",
+   "script": "Latin.",
+   "keyboard": "system keyboard",
+   "answers": "answerRules.byLanguage.id"
+  },
+  "ur": {
+   "levels": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "track": "second-language",
+   "standard": "Urdu in plain Unicode Urdu letters, as in ur.json; short-vowel marks only where a learner could misread a word; sentences end with ۔ and questions with ؟. 'tr' (romanised, as in the language's own file) is required at levels 3 and 4 on words, examples, grammar-table cells (as {t, tr}) and text paragraphs (a 'tr' list, one line per paragraph), and optional at levels 5 and 6 (words keep it at every level). Right to left; numbers keep left-to-right order.",
+   "script": "Arabic script for Urdu (Nastaliq where the device has it), right to left; Nastaliq needs much more line height than other scripts.",
+   "keyboard": "letter bank + system keyboard",
+   "answers": "answerRules.byLanguage.ur"
+  },
+  "de": {
+   "levels": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "track": "second-language",
+   "standard": "Standard German of Germany, as in de.json, in the reformed spelling; Austrian and Swiss forms are shown as such. Latin script, so there is no 'tr'. Nouns keep their capitals and their article in 't' (der Fluss).",
+   "script": "Latin.",
+   "keyboard": "letter bank (ä ö ü ß) + system keyboard",
+   "answers": "answerRules.byLanguage.de"
+  },
+  "ja": {
+   "levels": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "track": "second-language",
+   "standard": "Standard Tokyo Japanese. Unlike levels 1 and 2 (kana only, with a space after each phrase), levels 3 to 6 use ordinary written Japanese: kanji and kana with no spaces. Kanji come only from the jōyō list; at level 3 a guide is the kanji of Japanese primary grades 1 to 3, other words in kana. Every word whose 't' has kanji carries 'kana' (its reading in hiragana). 'tr' (romanised, as in the language's own file) is required at levels 3 and 4 on words, examples, grammar-table cells (as {t, tr}) and text paragraphs (a 'tr' list, one line per paragraph), and optional at levels 5 and 6 (words keep it at every level). Romaji follows ja.json (modified Hepburn). Texts carry 'tok' (fieldNotes.tok) and may carry 'kana' (one line per paragraph) at levels 3 and 4. Lengths are counted in characters: writing tasks give 'chars', and N English-equivalent words is roughly 2.5 N characters (a rough guide only). Counters go in forms.mw.",
+   "script": "Kanji and kana; no spaces between words; full-width punctuation.",
+   "keyboard": "system keyboard (kana or romaji input); no letter bank",
+   "answers": "answerRules.byLanguage.ja"
+  },
+  "pcm": {
+   "levels": [
+    3,
+    4
+   ],
+   "track": "second-language",
+   "standard": "Nigerian Pidgin (Naija) in the spelling of BBC News Pidgin, as in pcm.json. No device voice: every word and example carries 'say', and there are no listening, dictation or sound-pair drills. Every word, example, text line and drill carries 'sure' (true only for common published usage or what follows directly from it). Spelling varies, so accepted answers list the common spellings.",
+   "script": "Latin.",
+   "keyboard": "system keyboard",
+   "voice": false,
+   "why": "Naija is spoken very widely in Nigeria (published estimates differ greatly) and is written in news, notably BBC News Pidgin, and in some books, but schooling, science and university study in Nigeria are in English, its spelling is not standardised, and we know of no agreed Naija academic register. Levels 5 and 6 would have to be invented by us, so they are not offered; after level 4 the app points to the English track. Levels 3 and 4 have smaller word targets and take attested words only.",
+   "afterLevel4": "Offer: 'For reading and writing about science, carry on in English.' (opens the English track at the learner's band)",
+   "answers": "answerRules.byLanguage.pcm"
+  },
+  "arz": {
+   "levels": [
+    3,
+    4
+   ],
+   "track": "second-language",
+   "standard": "Egyptian Arabic of Cairo, as in arz.json: written the way Egyptians write their speech, with vowel marks only where a learner could misread a word. 'tr' (romanised, as in the language's own file) is required at levels 3 and 4 on words, examples, grammar-table cells (as {t, tr}) and text paragraphs (a 'tr' list, one line per paragraph), and optional at levels 5 and 6 (words keep it at every level). The Cairo romanisation of arz.json. No device voice: every word and example carries 'say', and there are no listening, dictation or sound-pair drills. Every word, example, text line and drill carries 'sure' (true only for usage found in a listed source, such as a published dictionary of Egyptian Arabic, or common published usage).",
+   "script": "Arabic, right to left.",
+   "keyboard": "letter bank + system keyboard",
+   "voice": false,
+   "why": "Egyptian Arabic is the everyday language of Egypt and is written informally, but schooling, science and almost all formal writing in Egypt are in Modern Standard Arabic, and we know of no agreed Egyptian academic register. Levels 5 and 6 would have to be invented by us, so they are not offered; after level 4 the app points to the Arabic (MSA) track.",
+   "afterLevel4": "Offer: 'For reading and writing about science, carry on in Modern Standard Arabic.' (opens the ar track at the learner's band)",
+   "answers": "answerRules.byLanguage.arz"
+  },
+  "mr": {
+   "levels": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "track": "second-language",
+   "standard": "Standard Marathi in Devanagari, as in mr.json; sentences end with a full stop. 'tr' (romanised, as in the language's own file) is required at levels 3 and 4 on words, examples, grammar-table cells (as {t, tr}) and text paragraphs (a 'tr' list, one line per paragraph), and optional at levels 5 and 6 (words keep it at every level). The simple romanisation of mr.json.",
+   "script": "Devanagari; stacked vowel signs need extra line height.",
+   "keyboard": "letter bank + system keyboard",
+   "answers": "answerRules.byLanguage.mr"
+  },
+  "vi": {
+   "levels": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "track": "second-language",
+   "standard": "Northern standard Vietnamese (Hà Nội), as in vi.json, with every tone and vowel mark. Latin script, so there is no 'tr'. A file keeps one style of tone-mark placement in oa, oe, uy. Classifiers go in forms.mw.",
+   "script": "Latin with stacked tone and vowel marks; needs extra line height.",
+   "keyboard": "letter bank (ă â đ ê ô ơ ư and the five tone marks) + system keyboard",
+   "answers": "answerRules.byLanguage.vi"
+  },
+  "te": {
+   "levels": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "track": "second-language",
+   "standard": "Everyday standard Telugu in Telugu script, as in te.json; sentences end with a full stop. 'tr' (romanised, as in the language's own file) is required at levels 3 and 4 on words, examples, grammar-table cells (as {t, tr}) and text paragraphs (a 'tr' list, one line per paragraph), and optional at levels 5 and 6 (words keep it at every level). The simple romanisation of te.json.",
+   "script": "Telugu; tall stacked consonant and vowel signs need extra line height.",
+   "keyboard": "letter bank + system keyboard",
+   "answers": "answerRules.byLanguage.te"
+  },
+  "ha": {
+   "levels": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "track": "second-language",
+   "standard": "Hausa in everyday boko spelling, as in ha.json: hooked letters ɓ ɗ ƙ and ʼy; tone and vowel length are not written. Latin script, so there is no 'tr'. No device voice: every word and example carries 'say', and there are no listening, dictation or sound-pair drills. Every word, example, text line and drill carries 'sure' as in ha.json. At levels 5 and 6, science and academic words are taken from published Hausa (newspapers, BBC Hausa, school books, dictionaries); a theme that cannot be filled is made smaller, never padded with coined words.",
+   "script": "Latin with hooked letters.",
+   "keyboard": "letter bank (ɓ ɗ ƙ ƴ ʼ) + system keyboard",
+   "voice": false,
+   "answers": "answerRules.byLanguage.ha"
+  },
+  "tr": {
+   "levels": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "track": "second-language",
+   "standard": "Standard Turkish of Turkey, as in tr.json, in the Türk Dil Kurumu spelling. Latin script, so there is no 'tr' field (the field name, not the language).",
+   "script": "Latin; dotted İ i and dotless I ı are different letters.",
+   "keyboard": "letter bank (ç ğ ı İ ö ş ü) + system keyboard",
+   "answers": "answerRules.byLanguage.tr"
   }
  },
  "levels": [
@@ -249,7 +448,22 @@
       "it": "Verbs in -are, -ere, -ire (with the -isc- type: finisco); essere, avere, andare, fare; subject pronouns are usually left out.",
       "ru": "Two conjugation patterns (читаю, читаешь / говорю, говоришь); consonant changes in the first person (любить > люблю); no present-tense form of 'to be'.",
       "he": "The present has four forms that agree in gender and number, not in person (m.sg, f.sg, m.pl, f.pl); there is no present-tense 'to be'; pa'al verbs first.",
-      "bzj": "The verb does not change for person. The marker 'di' before the verb shows an action going on now. Pronouns: Ah, yu, ih, wi, unu, dehn."
+      "bzj": "The verb does not change for person. The marker 'di' before the verb shows an action going on now. Pronouns: Ah, yu, ih, wi, unu, dehn.",
+      "zh": "Verbs never change for person or number. Present meaning comes from the bare verb and time words; 在 / 正在 + verb (or 呢 at the end) for an action going on now. 是 links two nouns but is not used before an adjective (天气很冷, with 很 as a light link).",
+      "hi": "Habitual present: stem + ता / ती / ते + होना (वह पढ़ता है, वह पढ़ती है); progressive: stem + रहा / रही / रहे + होना (मैं पढ़ रहा हूँ). The participle agrees in gender and number, the auxiliary in person (हूँ, है, हो, हैं); तू, तुम and आप take different forms.",
+      "ur": "Habitual present: stem + تا / تی / تے + ہونا (وہ پڑھتا ہے، وہ پڑھتی ہے); progressive with رہا / رہی / رہے (میں پڑھ رہا ہوں). The participle agrees in gender and number, the auxiliary in person (ہوں، ہے، ہو، ہیں); تُو، تم and آپ take different forms.",
+      "bn": "Verbs change for person and for three levels of respect (তুই / তুমি / আপনি: করিস, করো, করেন), not for number or gender. Simple present (আমি পড়ি) for habits, present continuous with -ছ- (আমি পড়ছি) for now.",
+      "ar": "The imperfect (present) verb with prefixes and suffixes for person, gender and number (يكتب، تكتب، يكتبون); no present 'to be' in a nominal sentence (الجوّ باردٌ); verb before subject is usual in writing (يعيش الدبّ في الغابة); the dual for recognition at this level.",
+      "arz": "The present and habits use بـ + imperfect (بيكتب biyiktib, بتكتب, بيكتبوا); the bare imperfect after 'want' and 'must' and in wishes; no present 'to be' (الجو برد).",
+      "pcm": "Verbs never change: dey before the verb for something going on now or a habit (I dey chop; e dey rain); verbs of state need no dey (I sabi, I like am); na and be for 'is' (na my papa; e be teacher).",
+      "id": "Verbs never change for person or tense; prefixes such as meN- and ber- come with the verb (membaca, berjalan) and are learned with it; sedang for 'doing now'; no 'to be' before adjectives (hari ini panas), adalah before nouns in formal style.",
+      "de": "Present endings for every person (ich gehe, du gehst, er geht, wir gehen, ihr geht, sie gehen); vowel change in the du and er forms of some verbs (fahren: du fährst; sehen: er sieht); sein, haben, werden; the present also serves for the near future.",
+      "ja": "Verbs do not change for person or number; polite -masu forms (食べます) and plain dictionary forms (食べる); the two verb groups (godan and ichidan) and the two irregular verbs (する, くる); the non-past covers habits and the future; -ている for an action going on or a resulting state.",
+      "mr": "Simple present with person and gender endings (मी करतो / करते, तू करतोस, तो करतो, ती करते, आम्ही करतो, ते करतात); present continuous with -त आहे (मी वाचत आहे; वाचतोय in speech).",
+      "vi": "Verbs never change; đang for 'doing now', thường / hay for habits; là links nouns (tôi là học sinh) but is not used before adjectives (trời lạnh).",
+      "te": "Verbs take person, number and gender endings; present continuous with -తున్న- (నేను చదువుతున్నాను), and the non-past -తా- form for habits and the future (నేను చదువుతాను); no present 'to be' in descriptions (ఇది పెద్ద చెట్టు).",
+      "ha": "The verb does not change for person; the person-aspect pronoun before it does. Continuous: inaa, kanaa, kinaa, yanaa, tanaa, munaa, kunaa, sunaa + verbal noun (yanaa karatu = he is reading); habitual: nakan, yakan ... (yakan zo = he usually comes).",
+      "tr": "Present continuous -(I)yor for now and often for habits (geliyorum, geliyorsun, geliyor); person endings; vowel harmony and the consonant changes it brings (gitmek: gidiyor); the aorist for general truths comes in g4."
      },
      "bzjSure": true
     },
@@ -264,7 +478,22 @@
       "it": "Masculine and feminine; plurals -i, -e; the article changes with the first sound (il, lo, l', la, i, gli, le).",
       "ru": "Three genders shown by the ending; no articles; nominative plural endings (-ы/-и, -а/-я).",
       "he": "Masculine and feminine; plural -ים and -ות with exceptions; the article ה־ joined to the word; no indefinite article.",
-      "bzj": "Articles 'di' and 'wahn'; plural shown by 'dehn' after the noun (di berd dehn); nouns have no gender."
+      "bzj": "Articles 'di' and 'wahn'; plural shown by 'dehn' after the noun (di berd dehn); nouns have no gender.",
+      "zh": "No gender, no articles and no plural ending on most nouns; 们 only on people (朋友们) and pronouns. Teach measure words instead: number or 这 / 那 + measure word + noun (一只鸟, 两条河, 三棵树, 这个人); 个 is the general one; 两, not 二, before a measure word.",
+      "hi": "Two genders; no articles. Masculine nouns in -आ change (लड़का, लड़के, लड़कों); other masculines change only in the oblique plural; feminine -ई nouns take -इयाँ (नदी, नदियाँ), others -एँ (बात, बातें). Every case form is built on the oblique.",
+      "ur": "Two genders; no articles. Masculine nouns in -ا change (لڑکا، لڑکے، لڑکوں); feminine nouns in -ی take -یاں (ندی، ندیاں), others -یں (بات، باتیں); Arabic plurals in some learned words (حالات، معلومات) for recognition.",
+      "bn": "No grammatical gender and no articles. Classifiers do the job: -টা / -টি for 'the one' (পাখিটা), -গুলো / -গুলি for definite plurals, -রা for people (ছেলেরা), একটা / একটি for 'a'; after a number the noun stays singular (তিনটা পাখি; West Bengal তিনটে).",
+      "ar": "Masculine and feminine (ة, and some feminine words without it: شمس، أرض); sound plurals (-ون / -ين, -ات) and broken plurals learned with each noun (جبل، جبال); the article ال with sun letters; tanwin for indefinite.",
+      "arz": "Masculine and feminine (ـة, said -a); sound plurals (ـين -iin, ـات -aat) and broken plurals learned with each noun; the article ال (il-) joining sun letters (الشمس ish-shams); the dual ـين (-een) for pairs and times (يومين yomeen).",
+      "pcm": "No gender and no endings: dem after a definite noun for the plural (di pikin dem), a bare noun for general meaning; di for 'the', one for 'a'.",
+      "id": "No gender, articles or plural ending: number comes from context, numbers (tiga burung) or doubling (burung-burung); ini and itu after the noun; classifiers with numbers: seekor (animals), sebuah (things), seorang (people), sebatang (long things).",
+      "de": "Three genders, learned with each noun (der Fluss, die Wiese, das Tal); several plural patterns (-e, -er, -n / -en, -s, umlaut, none); der / die / das and ein / eine; every noun is written with a capital.",
+      "ja": "No gender, articles or (usually) plural: counters with numbers (三匹の犬, 二本の木, 一枚の紙); たち for groups of people; は and が carry much of what 'the' and 'a' do.",
+      "mr": "Three genders; no articles. Plurals depend on gender and ending (मुलगा, मुलगे; नदी, नद्या; झाड, झाडे); the oblique stem comes before every case ending (झाडावर, नदीत).",
+      "vi": "No gender, articles or plural ending; classifiers come between a number or các / những and the noun (một con chim, hai cái bàn, ba cây bút); những / các for plurals; này and đó after the noun.",
+      "te": "Gender follows meaning: in the singular masculine (men) against non-masculine (women, animals, things); in the plural human against non-human. Plurals in -లు with sound changes (చెట్టు, చెట్లు; పిల్లి, పిల్లులు); no articles (ఒక for 'a').",
+      "ha": "Masculine and feminine in the singular (most nouns ending in -a are feminine, though not all); many plural patterns learned with each noun (gida, gidaje; itace, itatuwa); no article, but a definite suffix -n / -r (gidan = the house) for recognition.",
+      "tr": "No gender and no articles; plural -lAr by vowel harmony (kuşlar, ağaçlar), not used after numbers (üç kuş); bir for 'a'; the accusative -(y)I marks a definite object (kuşu gördüm)."
      },
      "bzjSure": true
     },
@@ -279,7 +508,22 @@
       "it": "Agree in gender and number; most follow the noun; bello and quello change like the article.",
       "ru": "Agree in gender, number and case (nominative forms here); hard and soft endings.",
       "he": "Follow the noun and agree in gender, number and definiteness (הצפרדע הקטנה).",
-      "bzj": "Adjectives do not change; they come before the noun and can be the predicate with no linking verb (di waata koal)."
+      "bzj": "Adjectives do not change; they come before the noun and can be the predicate with no linking verb (di waata koal).",
+      "zh": "No agreement. Adjectives come before the noun, with 的 after longer or contrastive ones (红花, 很大的湖); as a predicate an adjective works like a verb, with no 是 (这条河很长).",
+      "hi": "Adjectives come before the noun. Those in -आ agree in gender, number and case (बड़ा पेड़, बड़ी नदी, बड़े पेड़ों में); the rest never change (सुंदर).",
+      "ur": "Adjectives come before the noun; those in -ا agree in gender, number and case (بڑا درخت، بڑی ندی، بڑے درختوں میں), the rest never change (خوبصورت).",
+      "bn": "No agreement: adjectives come before the noun and never change (বড় নদী, বড় গাছগুলো).",
+      "ar": "After the noun, agreeing in gender, number, case and definiteness (نهرٌ طويلٌ، النهرُ الطويلُ); plurals of things take feminine singular adjectives (الجبالُ العاليةُ).",
+      "arz": "After the noun, agreeing in gender and definiteness (بنت طويلة, البنت الطويلة); plural adjectives for people; comparatives such as أكبر never change.",
+      "pcm": "No agreement: adjectives come before the noun (big tree) or after the subject with no 'is' (di tree big); doubling for strength (small small).",
+      "id": "No agreement: adjectives follow the noun (sungai panjang); yang before an adjective for 'the one that is' (rumah yang besar).",
+      "de": "No ending after the noun or after 'sein' (der Baum ist groß); before a noun the ending depends on gender, case and the word in front (der große Baum, ein großer Baum, große Bäume): nominative and accusative here, the dative in g4.government.",
+      "ja": "No agreement, but adjectives conjugate: い-adjectives (高い, 高くない, 高かった) and な-adjectives (静かな川, 静かだ, 静かじゃない); both come before the noun.",
+      "mr": "Adjectives in -आ agree in gender, number and case (मोठा मुलगा, मोठी नदी, मोठे झाड); others do not change (सुंदर).",
+      "vi": "No agreement: adjectives follow the noun (sông dài, con chim nhỏ) and work as predicates without là (sông này dài).",
+      "te": "Adjectives come before the noun and do not change (పెద్ద చెట్టు, పెద్ద చెట్లు); as predicates they take endings (అది పెద్దది).",
+      "ha": "Adjectives agree in gender and number (babban gida, babbar mota, manyan gidaje) and stand before the noun with the linker -n / -r, or after it (gida babba).",
+      "tr": "No agreement: adjectives come before the noun and never change (büyük ağaç, büyük ağaçlar); bir goes between adjective and noun (büyük bir ağaç)."
      },
      "bzjSure": true
     },
@@ -294,7 +538,22 @@
       "it": "Passato prossimo with avere or essere; participle agreement with essere; common irregular participles.",
       "ru": "Past in -л from the infinitive stem, agreeing in gender and number, not person; first meeting with the perfective partner for a single finished event (написал).",
       "he": "Past tense of pa'al: endings for person, gender and number (כתבתי, כתבת, כתב, כתבה, כתבנו, כתבו).",
-      "bzj": "'mi' before the verb marks the past (Ah mi si di frog); an action verb with no marker is often understood as past from the context."
+      "bzj": "'mi' before the verb marks the past (Ah mi si di frog); an action verb with no marker is often understood as past from the context.",
+      "zh": "No tense. 了 after the verb marks a completed event (我们看了三只猴子); 没(有) + verb for 'did not', with 了 dropped. Time words (昨天) set the time; 了 is not a past tense and is not used for habits.",
+      "hi": "Perfective past: stem + -आ / -ई / -ए (वह गया, वह गई). With transitive verbs the subject takes ने and the verb agrees with the object, or stays masculine singular when the object has को (मैंने एक हिरन देखा; मैंने चिड़िया देखी).",
+      "ur": "Perfective past (وہ گیا، وہ گئی). With transitive verbs the subject takes نے and the verb agrees with the object, or stays masculine singular when the object has کو (میں نے ہرن دیکھا؛ میں نے چڑیا دیکھی).",
+      "bn": "Simple past with -ল- endings (আমি দেখলাম, তুমি দেখলে, সে দেখল, আপনি দেখলেন); the negative of a finished past is the present + নি (আমি দেখিনি).",
+      "ar": "The perfect (past) with suffixes (كتبتُ، كتبتَ، كتبتِ، كتبَ، كتبتْ، كتبنا، كتبوا); لم + jussive for 'did not' (لم يكتبْ), ما + perfect in plainer prose.",
+      "arz": "Past with suffixes (كتبت katabt, كتب katab, كتبت katabit, كتبنا katabna, كتبوا katabu); negative ما...ش around the verb (ما كتبتش ma-katabtish).",
+      "pcm": "The bare verb for a finished past event (I see am yesterday); don for completed, often 'already' (I don chop); bin / ben for an earlier past (e bin dey there).",
+      "id": "No tense: time words and sudah (already) mark the past (kemarin kami melihat harimau; saya sudah makan); tidak and belum for 'did not' and 'not yet'.",
+      "de": "The Perfekt for the spoken past: haben or sein + past participle at the end (ich habe gesehen, wir sind gegangen); sein with verbs of motion and change of state.",
+      "ja": "Past with -ました / -た (見ました, 見た), built by the te-form sound rules (行った, 読んだ, 書いた); negative -ませんでした / -なかった.",
+      "mr": "Past from the past stem (गेला, गेली, गेले). With transitive verbs a third-person subject takes ने / नी (मी and तू stay as they are) and the verb agrees with the object (मी आंबा खाल्ला; त्याने पुस्तक वाचले).",
+      "vi": "No tense: đã before the verb, rồi at the end, or a time word (hôm qua tôi đã thấy một con khỉ; tôi ăn rồi); không and chưa for 'did not' and 'not yet'.",
+      "te": "Past with person endings (నేను చూశాను, అతను చూశాడు, ఆమె చూసింది, వాళ్ళు చూశారు); negative past with లేదు (చూడలేదు).",
+      "ha": "Completive pronouns naa, kaa, kin, yaa, taa, mun, kun, sun + verb (naa ga zaki = I saw a lion); the relative completive (na, ka, kika, ya, ta, muka, kuka, suka) in narration, questions and relative clauses.",
+      "tr": "Past -DI with person endings (gördüm, gördün, gördü, gördük, gördünüz, gördüler); d becomes t after a voiceless consonant (gittim); negative -mA- (görmedim)."
      },
      "bzjSure": true
     },
@@ -309,7 +568,22 @@
       "it": "Imperfetto (parlavo); essere, fare, dire, bere.",
       "ru": "The imperfective past for a process or a repeated action (читал), set against the perfective (прочитал).",
       "he": "Hebrew has one past tense; a past habit is said with היה + the present form (היה הולך) or with a time word.",
-      "bzj": "'mi di' + verb for an action that was going on. A marker for past habit ('yoostu') needs checking against the dictionary and the grammar."
+      "bzj": "'mi di' + verb for an action that was going on. A marker for past habit ('yoostu') needs checking against the dictionary and the grammar.",
+      "zh": "Past habits and backgrounds use time words and plain verbs (以前我常常去河边), never 了; 在 or 着 for something going on at the time (我们到的时候, 雨在下).",
+      "hi": "Habitual past: ता / ती / ते + था / थी / थे (वह रोज़ आता था); past progressive: रहा / रही / रहे + था (बारिश हो रही थी). These never take ने.",
+      "ur": "Habitual past تا تھا (وہ روز آتا تھا) and past progressive رہا تھا (بارش ہو رہی تھی); these never take نے.",
+      "bn": "Habitual past with -ত- (আমরা নদীতে যেতাম) and past continuous with -ছিল- (বৃষ্টি পড়ছিল).",
+      "ar": "كان + imperfect for habits and backgrounds (كان يمشي كل يوم); كان with an accusative predicate (كان الجوُّ بارداً) for recognition.",
+      "arz": "كان + بـ-imperfect for habits and backgrounds (كنت بروح kunt baruuh); كان in every person.",
+      "pcm": "dey or bin dey for what was going on or a past habit (dat time, I dey go school for village); time words set the time.",
+      "id": "Time words and plain verbs for habits and backgrounds (dulu kami sering ke sungai); sedang for what was going on; biasanya.",
+      "de": "Präteritum of sein, haben and the modal verbs (war, hatte, konnte), used even in speech; früher, immer, oft for habits; the Präteritum of other verbs comes in g4.past.contrast.",
+      "ja": "-ていました / -ていた for what was going on (雨が降っていた); よく or いつも + past for habits.",
+      "mr": "Habitual past with -त असे or, in speech, -आयचो (मी रोज जात असे / जायचो); past continuous with -त होता (पाऊस पडत होता).",
+      "vi": "Time words and plain verbs for habits (ngày xưa tôi hay đi bơi); đang for what was going on (lúc đó trời đang mưa).",
+      "te": "Habitual past with -ఏ- forms (నేను రోజూ వెళ్ళేవాడిని, said by a man; వెళ్ళేదాన్ని, by a woman); -తుండగా for 'while it was going on' (వర్షం పడుతుండగా).",
+      "ha": "The continuous with a time word for what was going on (lokacin yanaa barci); the habitual kan for past habits (mukan je kogi = we used to go to the river).",
+      "tr": "-(I)yordu for what was going on (yağmur yağıyordu), -(A)rdI for past habits (her gün nehre giderdik)."
      },
      "bzjSure": false
     },
@@ -324,7 +598,22 @@
       "it": "The present with a time word; a first look at the futuro semplice; 'stare per' for 'about to'. Italian has no 'going to' future.",
       "ru": "быть in the future + imperfective infinitive (буду читать) against the perfective verb's present-shaped form (прочитаю).",
       "he": "Future tense of pa'al with its prefixes (אכתוב, תכתוב, יכתוב); in speech also the present with a time word.",
-      "bzj": "'wahn' + verb for the future (Ah wahn go). Other spoken future forms need checking."
+      "bzj": "'wahn' + verb for the future (Ah wahn go). Other spoken future forms need checking.",
+      "zh": "要, 会, 打算, 想 + verb, with time words (明天); 会 also predicts (明天会下雨); 快要 / 就要 ... 了 for 'about to'.",
+      "hi": "Future: -ऊँगा / -एगा / -एगी / -एँगे (मैं जाऊँगा, वह जाएगी); plans with the present progressive (कल हम जा रहे हैं) and with वाला for 'about to' (हम निकलने वाले हैं).",
+      "ur": "Future in گا / گی / گے, written as a separate word in Urdu (میں جاؤں گا، وہ جائے گی); plans with the present progressive (کل ہم جا رہے ہیں) and والا for 'about to' (ہم نکلنے والے ہیں).",
+      "bn": "Future with -ব- (আমি যাব, তুমি যাবে, সে যাবে, আপনি যাবেন); plans also with the present continuous (কাল যাচ্ছি).",
+      "ar": "سـ / سوف + imperfect (سأسافر غداً); لن + subjunctive for 'will not' (لن أسافرَ).",
+      "arz": "هـ + imperfect for the future (هروح haruuh; also spelled with ح), negative مش هـ (مش هروح); ناوي for 'intend to'.",
+      "pcm": "go + verb (I go come tomorrow); go dey for a future process; wan for 'about to' or 'want' (e wan rain).",
+      "id": "akan (formal) and mau (speech), nanti, besok; segera and hampir for 'soon, about to'.",
+      "de": "The present with a time word is usual for plans (morgen fahren wir); werden + infinitive for predictions and promises (es wird regnen).",
+      "ja": "Non-past with a time word (明日行きます), つもりです for intentions, 予定です for plans, -ましょう / -よう for 'let's'.",
+      "mr": "Future endings (मी जाईन, तू जाशील, तो जाईल, आम्ही जाऊ, ते जातील); plans with -णार आहे (आम्ही उद्या जाणार आहोत).",
+      "vi": "sẽ before the verb, sắp for 'about to', định / muốn for plans, with ngày mai and other time words.",
+      "te": "The non-past also gives the future (రేపు వెళ్తాను); plans with అనుకుంటున్నాను (I am thinking of).",
+      "ha": "Future zan, zaa ka, zaa ki, zai, zaa ta, zaa mu, zaa ku, zaa su + verb (zan tafi gobe).",
+      "tr": "-(y)AcAk with person endings (gideceğim, gideceksin, gidecek), k becoming ğ before a vowel; the present continuous for fixed plans."
      },
      "bzjSure": false
     },
@@ -339,7 +628,22 @@
       "it": "lo, la, li, le; gli, le; placed before the verb.",
       "ru": "Accusative and dative forms of the pronouns (меня, тебя, его; мне, тебе, ему).",
       "he": "את with endings (אותי, אותך, אותו) and ל־ with endings (לי, לך, לו).",
-      "bzj": "Mostly the same form for subject and object, with separate first-person and third-person object forms (mi, ahn). Check each form in the dictionary."
+      "bzj": "Mostly the same form for subject and object, with separate first-person and third-person object forms (mi, ahn). Check each form in the dictionary.",
+      "zh": "Pronouns have one form: 我 is both 'I' and 'me'; the place after the verb or a coverb shows the object (他看见我了; 给我). 它 for animals and things, usually left out when clear.",
+      "hi": "Object and oblique forms: मुझे / मुझको, तुम्हें, उसे / उसको, उन्हें; मुझसे, मेरे साथ; possessives मेरा / मेरी / मेरे agree with the thing owned.",
+      "ur": "Object and oblique forms مجھے / مجھ کو، تمہیں، اسے / اس کو، انہیں; مجھ سے، میرے ساتھ; possessives میرا / میری / میرے agree with the thing owned.",
+      "bn": "Object forms with -কে (আমাকে, তোমাকে, তাকে, তাঁকে); possessive -র / -এর (আমার, তোমার, তার); the chandrabindu marks the respectful pronouns (তিনি, তাঁকে, তাঁর).",
+      "ar": "Attached pronouns on verbs, nouns and prepositions (رأيتُه، كتابُها، معي، لهم); independent pronouns (أنا، أنتَ، أنتِ، هو، هي، نحن، أنتم، هم).",
+      "arz": "Suffix pronouns on verbs, nouns and prepositions (شفته shuftu, بيتها beetha, معايا ma'aaya, ليهم liihum); ما...ش wraps around them (ما شفتوش ma-shuftuush).",
+      "pcm": "Subject forms I, you, e, we, una, dem; object forms me, you, am, us, una, dem (I see am); possessive my, your, im, our, una, dem.",
+      "id": "Pronouns do not change for object: saya / aku, kamu / Anda, dia, kami (not including you) and kita (including you), mereka; attached -ku, -mu, -nya (bukuku, rumahnya; melihatnya).",
+      "de": "Accusative and dative pronouns (mich / mir, dich / dir, ihn / ihm, sie / ihr, uns, euch, sie / ihnen, Sie / Ihnen); du against Sie.",
+      "ja": "Pronouns are usually left out and the particle shows the role: を for the object, に for 'to' (先生に会う); 私, and あなた is often avoided in favour of names; 彼 / 彼女.",
+      "mr": "Object and dative forms मला, तुला, त्याला, तिला, आम्हाला, त्यांना; possessives माझा / माझी / माझे agree with the thing owned.",
+      "vi": "Pronouns do not change for object (anh ấy thấy tôi); kinship words used as pronouns by age and relationship (anh, chị, em, cô, chú, bác, ông, bà); chúng tôi (not including you) against chúng ta (including you).",
+      "te": "Case forms of pronouns: నన్ను, నాకు, నా; నిన్ను, నీకు, నీ; అతన్ని, అతనికి, అతని; ఆమెను, ఆమెకు; మీరు as polite 'you'.",
+      "ha": "Object pronouns after the verb (ni, ka, ki, shi, ta, mu, ku, su), possessive suffixes joined with -n / -r (gidana, motarsa), independent pronouns (ni, kai, ke, shi, ita, mu, ku, su).",
+      "tr": "Pronouns in cases: beni, seni, onu; bana, sana, ona; benden, benimle; possessive endings on the noun (evim, evin, evi), with or without benim."
      },
      "bzjSure": false
     },
@@ -354,7 +658,22 @@
       "it": "Articulated prepositions (nel, della, sul, al, dagli).",
       "ru": "Accusative for the object, prepositional for place (в лесу, на острове), genitive after нет and in 'у меня есть'; a first look at the dative.",
       "he": "את before a definite object; the one-letter prepositions ב־, ל־, מ־, כ־ and how ב־ and ל־ absorb the article.",
-      "bzj": "Prepositions eena, pahn, fi, tu, fahn, wid."
+      "bzj": "Prepositions eena, pahn, fi, tu, fahn, wid.",
+      "zh": "No cases: word order (subject, verb, object) and coverbs. 在 + place before the verb (在湖边吃饭); 从, 到, 往, 给, 跟; place words with 上, 里, 下, 旁边 after the noun (树上, 河里); 有 for 'there is' and 'have'.",
+      "hi": "Postpositions after the oblique form: ने, को, से, में, पर, तक, का / के / की (agreeing with the thing owned). 'To have': मेरे पास ... है for things, मुझे ... है for feelings and illness, मेरे दो भाई हैं for family.",
+      "ur": "Postpositions, written as separate words after the oblique form: نے، کو، سے، میں، پر، تک، کا / کے / کی. 'To have': میرے پاس ... ہے for things, مجھے بخار ہے for illness and feelings, میرے دو بھائی ہیں for family.",
+      "bn": "Case endings: -কে for a person or a definite object, -র / -এর for 'of', -এ / -তে for place (বনে, নদীতে); postpositions after the genitive (গাছের নিচে, বাড়ির পাশে); 'to have': আমার একটা বই আছে.",
+      "ar": "Case endings: nominative -u, accusative -a, genitive -i (shown in vowelled text, dropped in pause); prepositions take the genitive (في الغابةِ); the iḍāfa (بيتُ الدبِّ); 'to have' with عند, لدى or لِـ.",
+      "arz": "No case endings: word order and prepositions (في, على, من, لـ, مع, عند); possession with بتاع / بتاعة / بتوع (الكتاب بتاعي) or a construct (بيت العيلة); 'to have' with عند + pronoun (عندي كلب 'andi kalb).",
+      "pcm": "Word order and a few prepositions: for (at, in, to: for house, for market), from, with; give and take in verb series (take knife cut am); im own, my own for possession.",
+      "id": "Word order and prepositions: di (at), ke (to), dari (from), pada, untuk, dengan; possession by order (rumah Ani); ada for 'there is' and 'have'.",
+      "de": "Four cases: nominative, accusative, dative, and the genitive for recognition; prepositions with the accusative (für, durch, ohne, um), with the dative (mit, bei, von, zu, aus, nach, seit), and the two-way ones (in, auf, an: wo? dative, wohin? accusative); im, am, zum, zur, ins.",
+      "ja": "Particles after the noun: は (topic), が (subject), を (object), に (time, goal, place of being), で (place of action, means), へ, と, から, まで, の; いる and ある for 'there is' (living, not living).",
+      "mr": "Case suffixes on the oblique stem: -ला (to, object), -ने (by), -त (in), -वर (on), -हून / -पासून (from), -चा / -ची / -चे (of, agreeing); 'to have': माझ्याकडे ... आहे; मला ... आहे for feelings.",
+      "vi": "Word order and prepositions: ở (at), đến / tới (to), từ (from), với, cho, bằng (by means of); place words trên, dưới, trong, ngoài, cạnh; của for 'of' (often left out); có for 'there is' and 'have'.",
+      "te": "Case suffixes on the oblique stem: -ని / -ను (object), -కి / -కు (to), -లో (in), -మీద / -పైన (on), -తో (with), -నుంచి / -నుండి (from); the oblique alone for 'of'; 'to have': నాకు ఒక పుస్తకం ఉంది.",
+      "ha": "Word order (subject, aspect pronoun, verb, object) and prepositions a, cikin, kan, ga, daga, da, zuwa; the genitive linker -n / -r (gidan Audu, motar Audu); 'to have': inaa da ... (I am with ...).",
+      "tr": "Case suffixes by vowel harmony: -(y)I (definite object), -(y)A (to), -DA (at, in), -DAn (from), -(n)In (of); postpositions ile, için, gibi; 'to have': var / yok with a possessive (bir köpeğim var)."
      },
      "bzjSure": true
     },
@@ -369,7 +688,22 @@
       "it": "più / meno ... di (or che), (così) ... come, migliore / meglio, il più ... di.",
       "ru": "более + adjective, the simple comparative (быстрее), чем or the genitive, самый.",
       "he": "יותר ... מ־, הכי or ביותר for the superlative, כמו for 'as ... as'.",
-      "bzj": "Comparative forms with '-a' and with 'moa ... dan' are reported for Kriol; confirm every example before use."
+      "bzj": "Comparative forms with '-a' and with 'moa ... dan' are reported for Kriol; confirm every example before use.",
+      "zh": "A 比 B + adjective (这条河比那条河长), with an amount after it (长三米, 长得多); 没有 ... 那么 for 'not as ... as'; 跟 ... 一样 for 'as ... as'; 最 for 'the most'. 很 is not used inside a 比 sentence.",
+      "hi": "से for 'than' (वह मुझसे लंबा है), ज़्यादा / कम + adjective, सबसे + adjective for 'the most' (सबसे ऊँचा पहाड़), जितना ... उतना and की तरह / जैसा for 'as ... as'.",
+      "ur": "سے for 'than' (وہ مجھ سے لمبا ہے), زیادہ / کم, سب سے for 'the most' (سب سے اونچا پہاڑ), جتنا ... اتنا and کی طرح for 'as ... as'.",
+      "bn": "-এর চেয়ে / -এর থেকে + (আরও) adjective (নদীটা পুকুরের চেয়ে বড়); সবচেয়ে for 'the most'; -এর মতো for 'like, as ... as'.",
+      "ar": "The pattern أفعل (أكبر، أطول) + من for 'more than'; the same pattern before a noun or with ال for 'the most' (أكبرُ جبلٍ، الأكبر); أكثر + accusative noun for long adjectives (أكثر جمالاً); مثل for 'like'.",
+      "arz": "أفعل + من (أكبر من akbar min); أفعل + noun for 'the most' (أكبر جبل); أكتر + adjective where there is no أفعل form; زي for 'like'.",
+      "pcm": "pass for 'more than' (dis tree tall pass dat one); pass all for the most; reach and like for 'as ... as' (usage varies; check with a source).",
+      "id": "lebih + adjective + daripada (gunung ini lebih tinggi daripada itu), paling or ter- for the most (paling tinggi, tertinggi), se- + adjective for 'as ... as' (setinggi).",
+      "de": "-er + als (größer als), am -sten (am größten), so ... wie for 'as ... as'; umlaut in many short adjectives (alt, älter); gut, besser, am besten; viel, mehr, am meisten.",
+      "ja": "AはBより + adjective (この川はあの川より長い), AとBとどちらが ...か, いちばん / 最も for 'the most', ほど ... ない for 'not as ... as', 同じぐらい.",
+      "mr": "-पेक्षा + (जास्त) adjective (नदी तलावापेक्षा मोठी आहे), सगळ्यात / सर्वात for the most, -सारखा and -इतका for 'like, as ... as'.",
+      "vi": "adjective + hơn (cao hơn), bằng for 'as ... as' (cao bằng), nhất for 'the most' (cao nhất), không ... bằng for 'not as ... as'.",
+      "te": "-కంటే + adjective (ఈ నది ఆ నది కంటే పెద్దది), అన్నిటికంటే / అందరికంటే for the most, -లా and -అంత for 'like, as ... as'.",
+      "ha": "The verb fi, 'exceed': Audu yaa fi Musa tsawo (Audu is taller than Musa); fi duka for the most; kamar for 'like'.",
+      "tr": "-DAn daha + adjective (dağ tepeden daha yüksek), en for the most (en yüksek dağ), kadar for 'as ... as' (benim kadar uzun), gibi for 'like'."
      },
      "bzjSure": false
     },
@@ -384,7 +718,22 @@
       "it": "non before the verb; questions by intonation; non ... mai / niente / più.",
       "ru": "Questions by intonation and with ли; не; нет + genitive; double negation (никогда не).",
       "he": "לא and אין; question words; האם in formal questions.",
-      "bzj": "'noh' before the verb; questions by intonation; question words weh, hoo, wen, wai, how."
+      "bzj": "'noh' before the verb; questions by intonation; question words weh, hoo, wen, wai, how.",
+      "zh": "吗 at the end for yes/no; verb-not-verb questions (你去不去?); question words stay in place (你看见了什么?). 不 for present and future, 没(有) for completed events and for 有; 呢 for 'and you?'.",
+      "hi": "क्या at the start (or rising tone) for yes/no; question words stay in place (तुम कहाँ जा रहे हो?). नहीं before the verb, often dropping है; मत in commands; न in some subjunctive and formal uses.",
+      "ur": "کیا at the start for yes/no; question words stay in place; نہیں before the verb (ہے often dropped), مت in commands, نہ in some subjunctive and formal uses.",
+      "bn": "কি for yes/no (তুমি কি যাবে?), question words in place; না after the verb (আমি যাই না), নি for the past, নেই for 'there is not' (পানি নেই), নয় for 'is not' with a noun.",
+      "ar": "هل and أ for yes/no; ماذا، ما، من، أين، متى، كيف، لماذا، كم (+ accusative singular); negation: لا + present, لم + jussive (past), لن + subjunctive (future), ليس for nominal sentences.",
+      "arz": "Question words usually stand where the answer would go (إنت رايح فين؟ inta raayih feen?); yes/no by intonation; ما...ش around verbs, مش before nouns, adjectives, participles and the future.",
+      "pcm": "Questions by tone, or with abi / shey (you go come, abi?); wetin (what), who, where, when, how, why or wetin make; no before the verb (I no go); never for 'not yet' (I never chop).",
+      "id": "apakah or rising tone for yes/no; apa, siapa, di mana, ke mana, kapan, bagaimana, mengapa / kenapa, berapa; tidak for verbs and adjectives, bukan for nouns and tags (..., bukan?), belum for 'not yet', jangan in commands.",
+      "de": "Verb first for yes/no; question words (wer, was, wo, wohin, woher, wann, wie, warum) with the verb second; nicht against kein (kein Wasser); doch to answer a negative question.",
+      "ja": "か at the end for questions (行きますか), question words in place (何, だれ, どこ, いつ, なぜ / どうして, どう); negative verbs (-ません, -ない) and adjectives (-くない, じゃない).",
+      "mr": "का at the end for yes/no (तू येणार का?), question words in place; नाही after the verb (मी जात नाही), नको (don't want; don't), नव्हता (was not), negative future (मी जाणार नाही).",
+      "vi": "có ... không? for yes/no (anh có đi không?), đã ... chưa? for 'yet', question words in place (gì, ai, đâu, khi nào / bao giờ, sao / tại sao, thế nào); không, chưa, and không phải for nouns.",
+      "te": "-ఆ at the end of a word for yes/no (నువ్వు వస్తావా?), question words (ఏమిటి, ఎవరు, ఎక్కడ, ఎప్పుడు, ఎందుకు, ఎలా); negative verb forms (నేను వెళ్ళను), లేదు for 'is not there, did not', కాదు for 'is not' with nouns.",
+      "ha": "ko at the start, or tone, for yes/no; question words at the front (mee, wa, ina, yaushe, yaya, nawa) with relative aspect forms; ba ... ba around completive and future clauses (bai zo ba = he did not come); a separate negative continuous (ba ya zuwa).",
+      "tr": "The question particle mI, written apart and following vowel harmony (geliyor musun?); ne, kim, nerede, nereye, ne zaman, nasıl, neden / niçin, kaç; -mA- on verbs, değil for nouns and adjectives, yok for 'there is not'."
      },
      "bzjSure": true
     },
@@ -399,7 +748,22 @@
       "it": "potere, dovere, volere, bisogna + infinitive.",
       "ru": "мочь, хотеть (mixed conjugation); надо / нужно with the dative; можно / нельзя.",
       "he": "יכול, צריך, רוצה (agreeing like any present form) + infinitive; אפשר, אסור, מותר.",
-      "bzj": "kyan and its negative, mos, hafu, waahn. The can / cannot pair differs mainly in the vowel, so the app teaches it in writing only."
+      "bzj": "kyan and its negative, mos, hafu, waahn. The can / cannot pair differs mainly in the vowel, so the app teaches it in writing only.",
+      "zh": "能, 会 (a learned skill), 可以 (allowed), 要, 想, 应该, 得 (děi, must); 不用 for 'need not'; 不能 / 不可以 for 'must not'.",
+      "hi": "सकना after the stem (मैं तैर सकता हूँ); चाहना + infinitive (मैं जाना चाहता हूँ); obligation with को + infinitive + है / पड़ना / चाहिए (मुझे जाना है; मुझे जाना पड़ा; तुम्हें आराम करना चाहिए).",
+      "ur": "سکنا (میں تیر سکتا ہوں), چاہنا + infinitive, کو + infinitive + ہے / پڑنا / چاہیے (مجھے جانا ہے؛ تمہیں آرام کرنا چاہیے).",
+      "bn": "পারা for 'can' (আমি সাঁতার কাটতে পারি), চাওয়া (যেতে চাই); obligation with the genitive + -তে হবে (আমার যেতে হবে); উচিত (তোমার বিশ্রাম নেওয়া উচিত).",
+      "ar": "يستطيع أن / يمكن أن + subjunctive (يمكن أن نرى), يجب أن، يريد أن، ينبغي أن، يجوز / لا يجوز.",
+      "arz": "عايز / عايزة / عايزين + imperfect, يقدر and ممكن (can, may), لازم (must), ما ينفعش (it won't do, not allowed).",
+      "pcm": "fit (can: I fit swim), suppose (should), must, wan (want); no fit for 'cannot'.",
+      "id": "bisa / dapat (can), boleh (may), harus (must), perlu (need), mau / ingin (want), tidak usah / tidak perlu (need not).",
+      "de": "können, müssen, dürfen, wollen, sollen, möchten + infinitive at the end (ich kann schwimmen); nicht müssen = need not; nicht dürfen = must not.",
+      "ja": "The potential form (泳げる, 見られる), -なければならない (must), -てもいい (may), -てはいけない (must not), -たい (want to), -なくてもいい (need not).",
+      "mr": "शकणे for 'can' (मी पोहू शकतो), -आयचे आहे for want or plan (मला जायचे आहे), पाहिजे / हवे for need and should (मला पाणी पाहिजे).",
+      "vi": "có thể (can), biết (know how to), được (allowed; also after a verb: đi được), phải / cần (must, need), muốn (want), nên (should), không cần (need not).",
+      "te": "-గల- for 'can' (ఈదగలను) and -వచ్చు for 'may' (రావచ్చు); -ఆలి for 'must' (వెళ్ళాలి); కావాలి for 'want, need'; -అక్కర్లేదు for 'need not'.",
+      "ha": "iya (can: zan iya iyo), so (want: inaa so in tafi), dole / wajibi + subjunctive (must), ya kamata + subjunctive (should).",
+      "tr": "-(y)Abil- for 'can' (yüzebilirim), -(y)AmA- for 'cannot' (yüzemem), -mAlI for 'must' (gitmeliyim), lazım / gerek, istemek for 'want'."
      },
      "bzjSure": false
     },
@@ -414,7 +778,22 @@
       "it": "tu, noi, voi and the formal Lei; negative tu = non + infinitive.",
       "ru": "Imperative in -й / -и / -ь (+ -те); the usual aspect choice (negative commands are imperfective).",
       "he": "True imperatives of common verbs (בוא, לך, שב, קח); future forms used as commands in speech; אל + future for 'don't'.",
-      "bzj": "The bare verb gives a command; 'noh' + verb for 'don't'."
+      "bzj": "The bare verb gives a command; 'noh' + verb for 'don't'.",
+      "zh": "The bare verb; 请 for politeness; 吧 at the end softens (走吧); 别 or 不要 + verb for 'don't'; a doubled verb (看看) for 'have a quick look'.",
+      "hi": "Three levels: तू (bare stem: बैठ), तुम (-ओ: बैठो), आप (-इए: बैठिए); मत for 'don't' (मत छुओ); the infinitive as a softer or later instruction (कल आना).",
+      "ur": "تُو (بیٹھ), تم (بیٹھو), آپ (بیٹھیے / بیٹھیں); مت for 'don't'; the infinitive as a softer or later instruction.",
+      "bn": "By respect level: তুই কর, তুমি করো, আপনি করুন; the future imperative (করবে, করবেন) for later; না after the verb for 'don't' (যেও না, যাবেন না).",
+      "ar": "The imperative from the jussive stem (اكتبْ، اكتبي، اكتبوا); لا + jussive for 'don't' (لا تلمسْ); من فضلك or رجاءً.",
+      "arz": "Imperatives (اكتب iktib, اكتبي iktibi, اكتبوا iktibu); ما + imperfect + ش for 'don't' (ما تلمسش); لو سمحت / لو سمحتي.",
+      "pcm": "The bare verb (come here); abeg for please; no + verb or make you no ... for 'don't' (no touch am; make you no go).",
+      "id": "The verb without meN- (Baca! Duduk!); -lah to soften; tolong, silakan, mari / ayo; jangan for 'don't'.",
+      "de": "du, ihr and Sie forms (geh! geht! gehen Sie!), bitte, mal to soften; separable verbs split (komm mit!).",
+      "ja": "-てください (polite request), -ないでください (please don't); -なさい from parents and teachers; plain imperatives (行け) are blunt and only recognised.",
+      "mr": "तू forms (बस, जा) and तुम्ही forms (बसा, जा), कृपया for please; नको / नका for 'don't' (जाऊ नका).",
+      "vi": "The verb with đi or nhé at the end (ăn đi; đi nhé); hãy before the verb; đừng / không được for 'don't'; mời and xin for politeness; ạ for respect.",
+      "te": "Singular (చూడు, రా) and plural or polite (చూడండి, రండి); -వద్దు / -ఒద్దు for 'don't' (వెళ్ళొద్దు).",
+      "ha": "The imperative form of the verb (zo! tafi!); the subjunctive for polite commands (ka zo, ki zo); kada / kar + subjunctive for 'don't' (kada ka taɓa).",
+      "tr": "The bare stem for sen (gel!), -(y)In / -(y)InIz for siz and politeness (gelin, geliniz), lütfen; negative -mA (gelme!); -sIn for 'let him, let her'."
      },
      "bzjSure": true
     },
@@ -429,7 +808,22 @@
       "it": "e (ed), o, ma, perché, quindi, quando, poi, prima, dopo.",
       "ru": "и, а, но, или, потому что, поэтому, когда, потом, сначала; the contrast between и, а and но.",
       "he": "ו־, אבל, או, כי, אז, כש־, אחר כך, קודם.",
-      "bzj": "ahn, bot, kaa / bikaaz, soh, wen, den."
+      "bzj": "ahn, bot, kaa / bikaaz, soh, wen, den.",
+      "zh": "和 joins nouns, not clauses; clauses take 也, 还, 但是 / 可是, 因为 ... 所以 (often both halves), 然后, 先 ... 再 ..., ... 的时候 (when), 以后 and 以前 after the clause.",
+      "hi": "और, लेकिन / पर, या, क्योंकि, इसलिए, तो, जब ... तब, पहले ... फिर / उसके बाद.",
+      "ur": "اور، لیکن / مگر، یا، کیونکہ، اس لیے، تو، جب ... تب / تو، پہلے ... پھر.",
+      "bn": "আর / এবং, কিন্তু, বা / অথবা, কারণ, তাই, যখন ... তখন, প্রথমে ... তারপর.",
+      "ar": "و، فـ، ثمّ، لكنْ / لكنّ، أو، لأنّ، لذلك، عندما، قبل أن / بعد أن; و and فـ are joined to the next word.",
+      "arz": "و, بس (but; only), أو and ولا (in questions), عشان (because; so that), عشان كده (so), لما (when), بعدين (then), الأول ... وبعدين.",
+      "pcm": "and, but, or, because / bikos, so, wen (when), den / after (then), first ... after.",
+      "id": "dan, tetapi / tapi, atau, karena, jadi / sehingga, ketika / waktu, lalu / kemudian, pertama ... setelah itu.",
+      "de": "und, aber, oder, denn keep normal order; weil, dass, wenn, als send the verb to the end (weil es regnet); dann, zuerst, danach put the verb before the subject (dann gehen wir).",
+      "ja": "そして, でも / しかし, それから, だから, から / ので after a clause (because), とき (when), the te-form to join actions, まず ... それから ...",
+      "mr": "आणि, पण, किंवा, कारण, म्हणून, जेव्हा ... तेव्हा, आधी ... मग / नंतर.",
+      "vi": "và, nhưng, hoặc / hay (hay in questions), vì / bởi vì ... nên ..., khi, rồi / sau đó, trước ... sau đó.",
+      "te": "-ఊ ... -ఊ and మరియు (formal) for 'and', కానీ, లేదా, ఎందుకంటే, అందుకే, -నప్పుడు (when), తర్వాత, ముందు ... తర్వాత.",
+      "ha": "da (and, with: joins nouns), kuma (and, also: joins clauses), amma, ko (or), domin / saboda (because), saboda haka (so), idan / lokacin da (when), sannan / bayan haka (then).",
+      "tr": "ve, ama / fakat, veya / ya da, çünkü, bu yüzden, -(y)IncA and -DIğIndA for 'when' (eve gelince; eve geldiğimde), sonra, önce, de / da (also, written apart)."
      },
      "bzjSure": false
     },
@@ -444,7 +838,22 @@
       "it": "Numbers; dates with the article (il 3 maggio); the decimal comma.",
       "ru": "What numbers do to the noun (1 + nominative singular, 2 to 4 + genitive singular, 5 and up + genitive plural); dates in the genitive.",
       "he": "Numbers have masculine and feminine sets, and the form with ־ה goes with masculine nouns (שלושה ימים); dates; telling the time.",
-      "bzj": "Numbers, days and clock times as in the dictionary; months and units follow English."
+      "bzj": "Numbers, days and clock times as in the dictionary; months and units follow English.",
+      "zh": "Numbers with a measure word; dates from large to small (2026年12月24日, 星期四); times (三点半); money 块 / 元; units 公里, 米, 度; 万 (10,000) is the unit after 千.",
+      "hi": "Numbers from 1 to 100 each have their own word and are learned one by one; dates (24 दिसंबर) and days; time (तीन बजे, साढ़े तीन, सवा, पौने); लाख (100,000) and करोड़ (10,000,000) in amounts; Devanagari or international digits.",
+      "ur": "Numbers from 1 to 100 are learned one by one; dates (24 دسمبر) and days; time (تین بجے، ساڑھے تین، سوا، پونے); لاکھ and کروڑ; Urdu digits (۱۲۳) or international digits, and numbers always run left to right.",
+      "bn": "Numbers from 1 to 100 are learned one by one; classifiers with numbers (দুটো, দুটি); Gregorian dates, and the Bengali calendar for recognition (পহেলা বৈশাখ); time (তিনটা বাজে, সাড়ে তিনটা); লাখ and কোটি; Bengali digits (১২৩).",
+      "ar": "Numbers 3 to 10 take the opposite gender to the noun and a genitive plural (ثلاثة كتب، ثلاث بنات); 11 to 99 take an accusative singular (عشرون طالباً); dates and times; Arabic-Indic digits (١٢٣) are usual in the Arab east, Western digits in the Maghreb.",
+      "arz": "3 to 10 + plural (تلات كتب talat kutub), 11 and up + singular (عشرين كتاب 'ishriin kitaab); time (الساعة تلاتة ونص); money (جنيه, قرش); Arabic-Indic or Western digits.",
+      "pcm": "English numbers said the Naija way, with no plural after a number (two pikin); dates and times as in Nigerian English; naira and kobo.",
+      "id": "belas (11 to 19), puluh, ratus, ribu, juta, with se- for one (seratus); dates (24 Desember 2026); time (jam tiga; setengah empat = 3:30, half towards the next hour); decimal comma and thousands point (1.000,5).",
+      "de": "Numbers say the units before the tens (einundzwanzig); dates (am 24. Dezember) with the ordinal dot; the 24-hour clock and halb drei = 2:30; decimal comma (2,5) and a full stop or space for thousands.",
+      "ja": "Two sets of numbers (いち, に, さん; ひとつ, ふたつ) and counters with sound changes (いっぽん, さんぼん); dates (12月24日) with irregular day readings (ついたち, はつか); era names (令和) for recognition; 万 (10,000) as a unit.",
+      "mr": "Numbers from 1 to 100 are learned one by one; dates (२४ डिसेंबर) and days; time (तीन वाजले, साडेतीन, सव्वा, पावणे); लाख and कोटी; Devanagari or international digits.",
+      "vi": "Numbers with sound changes (mười, hai mươi, hai mươi mốt, mười lăm); classifiers with numbers; dates from small to large (ngày 24 tháng 12 năm 2026); time (ba giờ rưỡi); nghìn (north) / ngàn (south); decimal comma and thousands point.",
+      "te": "Numbers from 1 to 100, regular in their tens; counting people with special forms (ఇద్దరు, ముగ్గురు); dates (డిసెంబర్ 24); time (మూడు గంటలు, మూడున్నర); లక్ష and కోటి; international digits are usual.",
+      "ha": "Numbers with sha for 11 to 19 (goma sha biyu = 12), ashirin, talatin, ɗari, dubu; dates (24 ga Disamba); time (ƙarfe uku); naira and kobo.",
+      "tr": "Regular numbers (on bir, yirmi iki, yüz, bin); dates (24 Aralık 2026); time (saat üç buçuk; üçü çeyrek geçiyor); no plural after numbers; decimal comma (2,5) and a full stop for thousands."
      },
      "bzjSure": false
     }
@@ -453,7 +862,8 @@
     "target": 500,
     "perUnit": 50,
     "targetByLanguage": {
-     "bzj": 350
+     "bzj": 350,
+     "pcm": 400
     },
     "themes": [
      {
@@ -822,7 +1232,22 @@
       "it": "Passato prossimo against imperfetto.",
       "ru": "Aspect pairs in the past and how pairs are formed (prefixes: писать / написать; suffixes: решать / решить; unrelated pairs: говорить / сказать, брать / взять).",
       "he": "The simple past against היה + present form; ordering events with כש־, אחרי ש־, לפני ש־.",
-      "bzj": "'mi' against 'mi di'; 'don' + verb for something completed."
+      "bzj": "'mi' against 'mi di'; 'don' + verb for something completed.",
+      "zh": "Stories use verb 了 for events in sequence, 着 and 在 for what was going on, and 的时候 and 以后 for order; sentence-final 了 for a change of state (下雨了 = it has started raining) is told apart from verb 了.",
+      "hi": "Perfective past for events against habitual and progressive past for background (जब मैं पढ़ रहा था, तब बिजली चली गई); the ने rule in every perfective tense.",
+      "ur": "Perfective past for events against habitual and progressive past for background (جب میں پڑھ رہا تھا تو بجلی چلی گئی); the نے rule in every perfective tense.",
+      "bn": "Simple past for events against past continuous and habitual past for background (যখন আমি পড়ছিলাম, তখন বিদ্যুৎ চলে গেল).",
+      "ar": "Perfect verbs for events against كان + imperfect for background (بينما كنّا نمشي، رأينا غزالاً); عندما، بينما، بعد أن، قبل أن.",
+      "arz": "Past for events against كان + بـ-imperfect or a participle for background (واحنا ماشيين، شفنا غزالة); لما, بعد ما, قبل ما.",
+      "pcm": "The bare verb or don for events against dey or bin dey for background (as we dey waka, we see one antelope); wen, after, before.",
+      "id": "sudah / telah for finished events, sedang / masih for what was going on (ketika kami sedang berjalan, hujan turun).",
+      "de": "Perfekt in speech, Präteritum in written stories (strong, weak and mixed verbs: ging, sah, dachte); als for one past moment, wenn for 'whenever', während; nachdem with the Plusquamperfekt.",
+      "ja": "Past against -ていた for background; とき, あとで, まえに, ながら; -てから for 'after'.",
+      "mr": "Past for events against -त होता for background (मी वाचत होतो तेव्हा वीज गेली); जेव्हा ... तेव्हा, नंतर, आधी.",
+      "vi": "đã / rồi for events, đang for background (khi chúng tôi đang đi thì trời mưa); khi, lúc, sau khi, trước khi.",
+      "te": "Past for events against the habitual past and -తుండగా for background; -న తర్వాత (after), -కముందు (before).",
+      "ha": "The completive (relative completive in narration: sai ya ...) for events against the continuous for background (muna tafiya sai muka ga barewa).",
+      "tr": "-DI for events against -(I)yordu for background; -(y)ken (while: yürürken), -DIktAn sonra, -mAdAn önce."
      },
      "bzjSure": false
     },
@@ -837,7 +1262,22 @@
       "it": "da + present for an action still going on; già, non ancora; the passato remoto for recognition in reading only.",
       "ru": "Russian has no perfect: aspect with уже and ещё не carries the meaning.",
       "he": "Hebrew has no perfect: כבר and עדיין לא with the past; כבר + present for 'have been ... for'.",
-      "bzj": "'don' + verb (Ah don eet)."
+      "bzj": "'don' + verb (Ah don eet).",
+      "zh": "No perfect tense: 过 for experience (你去过云南吗?), 已经 ... 了 for 'already', 还没(有) ... (呢) for 'not yet'; a duration with 了 ... 了 for 'have been ... for' (我学了两年了).",
+      "hi": "Present perfect: perfective + है (मैंने खाना खाया है); past perfect + था; चुकना for 'already' (वह जा चुका था); अभी तक नहीं for 'not yet'; से for 'for / since' (दो साल से).",
+      "ur": "Perfective + ہے / تھا (میں نے کھانا کھایا ہے), چکنا for 'already' (وہ جا چکا تھا), ابھی تک نہیں for 'not yet', سے for 'for / since' (دو سال سے).",
+      "bn": "Present perfect with -এছ- (আমি খেয়েছি), past perfect with -এছিল- (সে চলে গিয়েছিল); এখনো ... নি for 'not yet' (এখনো খাইনি); ধরে for duration (দুই বছর ধরে).",
+      "ar": "No separate perfect: قد / لقد + perfect for 'has already' (قد وصل), لم ... بعدُ or لمّا + jussive for 'not yet', منذ for 'since, for'.",
+      "arz": "No perfect tense: the active participle often carries it (أنا واكل ana waakil = I have eaten); لسه + negative for 'not yet' (لسه ما كلتش); بقالي + time for 'I have been ... for' (بقالي سنتين هنا).",
+      "pcm": "don for 'have done, already' (I don see am); never + verb for 'have never, not yet' (I never chop); since for 'since, for'.",
+      "id": "sudah / telah (already), belum (not yet), pernah for 'have ever' (pernah ke Bali?), sejak and selama for since and for.",
+      "de": "The German Perfekt is a general past, not the English perfect; schon, noch nicht, and seit + present for 'have been ... for' (ich wohne seit zwei Jahren hier).",
+      "ja": "No perfect tense: もう + past (もう食べた), まだ -ていない for 'not yet', -たことがある for experience, -ている for a present result (結婚している), ずっと and から for duration.",
+      "mr": "Present perfect with आहे (मी जेवलो आहे / जेवलोय), past perfect with होता (तो गेला होता); अजून ... नाही for 'not yet'; -पासून for 'since, for' (दोन वर्षांपासून).",
+      "vi": "No perfect tense: đã ... rồi, chưa ... bao giờ / chưa từng for experience, đã từng, được + time ... rồi for 'have been ... for' (tôi học tiếng Việt được hai năm rồi).",
+      "te": "Everyday speech uses the past with ఇప్పటికే for 'already' and ఇంకా ... లేదు for 'not yet' (ఇంకా తినలేదు); -నుంచి for 'since, for'; perfect forms with ఉన్నాను (వచ్చి ఉన్నాను) for recognition.",
+      "ha": "No separate perfect: riga for 'already' (yaa riga yaa ci), the negative completive + tukuna for 'not yet' (bai ci ba tukuna), tun for 'since'.",
+      "tr": "No perfect tense: -DI with zaten / çoktan (already), henüz ... -mAdI for 'not yet' (henüz yemedim), -DIr with the present for duration (iki yıldır burada yaşıyorum)."
      },
      "bzjSure": false
     },
@@ -852,7 +1292,22 @@
       "it": "Futuro semplice and condizionale presente (parlerò, parlerei); stems (sar-, avr-, andr-, potr-).",
       "ru": "бы + the past form for 'would'; the two futures by aspect, consolidated.",
       "he": "The future in every person across the verb patterns met so far.",
-      "bzj": "'wahn' for the future. A form for 'would' needs checking in the grammar before any example is written."
+      "bzj": "'wahn' for the future. A form for 'would' needs checking in the grammar before any example is written.",
+      "zh": "会, 要 and the formal 将 for the future. There is no conditional form: 'would' comes from 会 or 就 in a condition (如果下雨, 我们就不去) or from context.",
+      "hi": "The future in every person; 'would' in unreal sentences with the habitual participle (मैं जाता) or होता; the presumptive future for guesses (वह घर पर होगा = he must be at home).",
+      "ur": "The future in every person; 'would' in unreal sentences with the habitual participle (میں جاتا) or ہوتا; the presumptive future for guesses (وہ گھر پر ہوگا).",
+      "bn": "The future in every person and respect level; 'would' in unreal sentences with the habitual past (আমি যেতাম).",
+      "ar": "سـ / سوف in every person; كان سـ / كان سوف for 'was going to'; there is no conditional verb form: 'would' comes from لو ... لـ (g5) or from context.",
+      "arz": "هـ in every person; كان هـ for 'was going to' and 'would have' (كنت هروح).",
+      "pcm": "go for the future; for 'would have', for + don or bin go are reported (I for don come); this varies by speaker and is not yet checked.",
+      "id": "akan in every person; 'would' with akan or mungkin and context; there is no verb form for it.",
+      "de": "werden + infinitive; würde + infinitive for 'would', and the Konjunktiv II forms of sein, haben and the modals (wäre, hätte, könnte).",
+      "ja": "Non-past, and だろう / でしょう for predictions; no verb form for 'would': だろう, -たら in unreal sentences, or context.",
+      "mr": "The future in every person; 'would' with the conditional -ले असते (मी गेलो असतो).",
+      "vi": "sẽ in every person; 'would' with sẽ, or thì in a condition, or context.",
+      "te": "The non-past for the future; for 'would' the habitual-past forms are used in unreal sentences (to be checked with a grammar).",
+      "ha": "The future in every person; 'would' in unreal sentences with da + relative completive (g5) or from context.",
+      "tr": "Future -(y)AcAk; the aorist -r / -Ir / -Ar for habits, promises and offers (yardım ederim); -(y)AcAktI for 'was going to'; 'would' with -sA ... -Ir / -(y)AcAk (g5)."
      },
      "bzjSure": false
     },
@@ -867,7 +1322,22 @@
       "it": "se + present or future; quando + future.",
       "ru": "если + future, когда + future.",
       "he": "אם + future in both halves; כש־ / כאשר + future.",
-      "bzj": "'if' and 'wen' clauses; the marking of the main verb needs checking."
+      "bzj": "'if' and 'wen' clauses; the marking of the main verb needs checking.",
+      "zh": "如果 / 要是 ... (的话), ... 就 ...; 一 ... 就 ... for 'as soon as'; 的时候 and 以后 with future meaning need no change of verb.",
+      "hi": "अगर / यदि ... तो ..., with the future or the subjunctive in the if-part (अगर बारिश हुई / होगी तो हम नहीं जाएँगे); जब ... तब for time.",
+      "ur": "اگر ... تو ..., with the future or the subjunctive in the if-part; جب ... تو for time.",
+      "bn": "যদি ... তাহলে / তবে, and the very common conditional participle -লে (বৃষ্টি হলে আমরা যাব); যখন ... তখন.",
+      "ar": "إذا + perfect with future meaning (إذا أمطرت بقينا في البيت), often with فـ before the result; إنْ + jussive in more formal style.",
+      "arz": "لو or إذا + past with future meaning (لو مطرت، هنقعد في البيت); لما for 'when' about the future.",
+      "pcm": "if + the bare verb or don, with go in the result (if rain fall, we go stay house).",
+      "id": "kalau / jika / apabila ... (maka) ...; a condition about the future needs no change of verb.",
+      "de": "wenn + present, with the present or future in the result; the verb goes to the end of the wenn-clause and first in the main clause (wenn es regnet, bleiben wir zu Hause).",
+      "ja": "Four conditionals: -たら (when, if; the most general), -ば, -と (whenever, natural results), なら (if that is so); とき for 'when'.",
+      "mr": "जर ... तर ..., with the future or the past in the if-part (जर पाऊस पडला तर आम्ही जाणार नाही); -ल्यास (if) in writing.",
+      "vi": "nếu ... thì ...; khi / lúc for time about the future, with sẽ in the result.",
+      "te": "The conditional -తే on the verb (వర్షం పడితే మేము వెళ్ళము), with ఒకవేళ for emphasis; -నప్పుడు for 'when'.",
+      "ha": "idan / in + completive or subjunctive in the if-part, the future in the result (idan ruwa yaa sauka, zaa mu zauna a gida).",
+      "tr": "-sA attached to the verb (yağmur yağarsa evde kalırız: aorist + -sA for real conditions), eğer at the start for emphasis; -DIğIndA / -(y)IncA for 'when'."
      },
      "bzjSure": false
     },
@@ -882,7 +1352,22 @@
       "it": "Congiuntivo presente; after pensare che, è importante che, affinché, benché. In everyday speech the indicative often replaces it after verbs of opinion; the file teaches the written norm and says so.",
       "ru": "чтобы + the past form after wishes (хочу, чтобы ты пришёл); чтобы + infinitive for purpose.",
       "he": "No subjunctive: ש־ + future after רוצה, חשוב, מבקש; כדי + infinitive and כדי ש־ + future.",
-      "bzj": "'fi' + verb for purpose. Wishes about another person's action need checking."
+      "bzj": "'fi' + verb for purpose. Wishes about another person's action need checking.",
+      "zh": "No subjunctive. Wishes and requests: 希望, 想, 让 / 叫 + person + verb (妈妈让我早点回家); purpose with 为了, or 来 / 去 between two verbs; 请 + person + verb.",
+      "hi": "A true subjunctive (मैं जाऊँ, वह जाए, हम जाएँ): after चाहना कि, ताकि, शायद, and in suggestions (चलें? = shall we go?); purpose with के लिए + oblique infinitive (देखने के लिए).",
+      "ur": "A true subjunctive (میں جاؤں، وہ جائے، ہم جائیں): after چاہنا کہ, تاکہ, شاید, and in suggestions (چلیں؟); purpose with کے لیے + oblique infinitive (دیکھنے کے لیے).",
+      "bn": "No separate subjunctive: wishes and purpose with যেন / যাতে (যেন সে তাড়াতাড়ি আসে), the infinitive -তে (দেখতে গেলাম), জন্য with the verbal noun (দেখার জন্য), and the third-person imperative for 'let' (সে আসুক).",
+      "ar": "A true subjunctive (المضارع المنصوب, ending -a) after أنْ، لن، كي / لكي and حتى of purpose (أريد أن أرى الدبّ).",
+      "arz": "No subjunctive mood: the bare imperfect (without بـ) after عايز, لازم, ممكن and عشان of purpose; يا ريت for wishes.",
+      "pcm": "make + subject + verb for wishes, requests and purpose (I want make you come; dem talk say make we go); so dat.",
+      "id": "No subjunctive: supaya / agar + clause for purpose and wishes, untuk + verb, semoga / mudah-mudahan for hopes, minta / menyuruh + verb for requests.",
+      "de": "Konjunktiv II for wishes and politeness (ich hätte gern ..., könnten Sie ...?, wenn ich doch ... hätte); damit and um ... zu for purpose (um die Vögel zu sehen).",
+      "ja": "No subjunctive: -てほしい (want someone to), -ように (so that; wishes), ために (purpose), -ましょう / -よう, -ばいい (it would be good to).",
+      "mr": "Optative and subjunctive-like forms: -आवे (त्याने यावे = he should come, may he come), -ऊ दे (let), -साठी with the verbal noun (पाहण्यासाठी) for purpose.",
+      "vi": "No subjunctive: để + clause (purpose), muốn + person + verb, mong / hy vọng for wishes, bảo / yêu cầu + person + verb for requests.",
+      "te": "No subjunctive: -ఆలని for 'that ... should' (అతను రావాలని కోరుకుంటున్నాను), -డానికి for purpose (చూడడానికి), the hortative -దాం (వెళ్దాం = let's go).",
+      "ha": "A true subjunctive set (in, ka, ki, ya, ta, mu, ku, su + verb) after so (want), don / domin (so that), ya kamata, and in polite suggestions.",
+      "tr": "The optative -(y)A (gidelim = let's go; gideyim mi?), istemek + -mAsInI (gelmeni istiyorum = I want you to come), -mAk için and diye for purpose."
      },
      "bzjSure": false
     },
@@ -897,7 +1382,22 @@
       "it": "che, cui after a preposition (in cui, di cui), dove.",
       "ru": "который: gender and number from the noun, case from its job in the clause; где, что.",
       "he": "ש־ (and written אשר); the pronoun that is repeated inside the clause (המקום שגרתי בו).",
-      "bzj": "'weh' introduces the clause (di berd weh liv ya)."
+      "bzj": "'weh' introduces the clause (di berd weh liv ya).",
+      "zh": "Relative clauses come before the noun with 的, and there is no relative pronoun (住在山上的熊; 我们昨天看见的鸟); 'where' and 'when' use the same pattern (我们住的地方).",
+      "hi": "Relative-correlative pairs: जो ... वह (जो चिड़िया गा रही है, वह बुलबुल है), जहाँ ... वहाँ, जब ... तब; जो becomes जिस / जिन before a postposition.",
+      "ur": "Relative-correlative pairs: جو ... وہ، جہاں ... وہاں، جب ... تب; جو becomes جس / جن before a postposition.",
+      "bn": "Relative-correlative pairs: যে ... সে (যে পাখিটা গাইছে, সেটা দোয়েল), যা ... তা, যেখানে ... সেখানে, যখন ... তখন; participle phrases instead (গাছে বসা পাখি).",
+      "ar": "الذي، التي، اللذان، اللتان، الذين، اللواتي after a definite noun; none after an indefinite noun (رأيت طائراً يطير); the returning pronoun inside the clause (البيت الذي سكنتُ فيه).",
+      "arz": "اللي for every gender and number (العصفورة اللي بتغني); no اللي after an indefinite noun; the returning pronoun (البيت اللي ساكنين فيه).",
+      "pcm": "wey after any noun (di bird wey dey sing; di place wey we stay); no other relative word is needed.",
+      "id": "yang after any noun (burung yang bernyanyi); -nya inside the clause (orang yang rumahnya besar); di mana as a relative is common but careful writing prefers yang or tempat + clause.",
+      "de": "Relative pronouns der / die / das in the case of their role in the clause (der Vogel, den wir sahen; die Frau, der ich half), verb at the end; wo for places, was after alles, etwas, nichts.",
+      "ja": "Relative clauses come before the noun in plain form, with no relative pronoun (歌っている鳥, 私たちが泊まった宿); が may become の inside the clause (目の大きい猫).",
+      "mr": "Relative-correlative pairs: जो / जी / जे ... तो / ती / ते (जो पक्षी गातो तो कोकिळ आहे), जिथे ... तिथे, जेव्हा ... तेव्हा; participles instead (गाणारा पक्षी).",
+      "vi": "mà or nothing between the noun and the clause, which follows the noun (con chim (mà) tôi thấy hôm qua; nơi (mà) ...).",
+      "te": "Relative participles before the noun, with no relative pronoun: -ఇన (past: నేను చూసిన పక్షి), -ఏ (non-past: పాడే పక్షి), -తున్న (going on: పాడుతున్న పక్షి).",
+      "ha": "wanda, wadda, waɗanda (by gender and number) or da with relative aspect forms (tsuntsun da yake waƙa = the bird that is singing); inda for 'where', lokacin da for 'when'.",
+      "tr": "No relative pronoun: participles before the noun: -(y)An for the subject (şarkı söyleyen kuş), -DIK + possessive for other roles (gördüğümüz kuş), -(y)AcAK + possessive for the future (gideceğimiz yer)."
      },
      "bzjSure": true
     },
@@ -912,7 +1412,22 @@
       "it": "Reflexive verbs (with essere); ci and ne; combined forms (me lo, glielo); piacere.",
       "ru": "Verbs in -ся; свой and себя; нравиться with the dative.",
       "he": "Reflexive and reciprocal meaning through hitpa'el; של against possessive endings; עצמי, עצמו.",
-      "bzj": "Forms in -self are listed in the dictionary; check each before use."
+      "bzj": "Forms in -self are listed in the dictionary; check each before use.",
+      "zh": "自己 for 'self' (他自己做的), 互相 for 'each other'; there are no reflexive verbs. 'Like' is a plain verb (我喜欢熊猫). Possession with 的, left out with family and close ties (我妈妈).",
+      "hi": "अपना for 'one's own' when it points back to the subject (वह अपने घर गया); ख़ुद / अपने आप for 'self'; एक-दूसरे for 'each other'; 'like' as पसंद होना or अच्छा लगना with को (मुझे बारिश पसंद है).",
+      "ur": "اپنا pointing back to the subject; خود / اپنے آپ for 'self'; ایک دوسرے for 'each other'; 'like' as پسند ہونا or اچھا لگنا with کو.",
+      "bn": "নিজে / নিজের for 'self, own'; একে অপরকে for 'each other'; 'like' with the genitive and ভালো লাগা (আমার বৃষ্টি ভালো লাগে).",
+      "ar": "نفس + pronoun for 'self' (نفسه، أنفسهم), reflexive and reciprocal meaning in forms V, VI and VIII (تعلّم، تعاون، اجتمع); بعضهم بعضاً for 'each other'; 'like': يحبّ, or أعجبني with the liker as object.",
+      "arz": "نفس + pronoun (نفسه) and verbs in اِت- with reflexive or passive sense (اتغسل); بعض for 'each other' (بيحبوا بعض); 'like': بحب, or عجبني (it pleased me).",
+      "pcm": "self / imself for 'self' (e wash imself); each other; no reflexive verbs; 'like': like (I like am).",
+      "id": "diri for 'self' (melihat dirinya), sendiri for 'by oneself', saling for 'each other' (saling membantu); 'like': suka (saya suka hujan).",
+      "de": "Reflexive verbs (sich waschen, sich freuen), sich in accusative and dative (ich wasche mir die Hände), einander; 'like' with gefallen + dative (der Wald gefällt mir), mögen and gern.",
+      "ja": "自分 for 'self', お互いに for 'each other'; giving and receiving verbs (あげる, くれる, もらう; -てあげる, -てくれる, -てもらう) which show direction and favour; 好き with が (雨が好きです).",
+      "mr": "स्वतः and आपला for 'self, own'; एकमेकांना for 'each other'; 'like' with the dative (मला पाऊस आवडतो).",
+      "vi": "tự / chính mình for 'self', nhau for 'each other' (giúp nhau), lẫn nhau; 'like': thích.",
+      "te": "తను / తాను for 'self' pointing back to the subject, స్వయంగా, ఒకరినొకరు for 'each other'; 'like' with the dative (నాకు వర్షం ఇష్టం).",
+      "ha": "kai + possessive for 'self' (kansa, kanta, kanmu); juna for 'each other'; 'like' with so or ji daɗi.",
+      "tr": "kendi (kendim, kendin, kendisi) for 'self', birbiri for 'each other' (birbirimize); reflexive -(I)n- and reciprocal -(I)ş- verbs (yıkanmak, görüşmek); 'like': sevmek, hoşuna gitmek."
      },
      "bzjSure": false
     },
@@ -927,7 +1442,22 @@
       "it": "Verbs with a fixed preposition (pensare a, dipendere da); di, a, da, per.",
       "ru": "All six cases, singular and plural; the instrumental; which preposition takes which case.",
       "he": "The preposition each verb takes (מגן על, משפיע על, תלוי ב־); the construct state (שמורת טבע) and how it is made definite.",
-      "bzj": "Verbs with 'fi', 'pahn', 'wid': only pairs attested in the dictionary's examples."
+      "bzj": "Verbs with 'fi', 'pahn', 'wid': only pairs attested in the dictionary's examples.",
+      "zh": "Which coverb or pattern a word takes: 对 ... 有影响, 跟 ... 有关系, 对 ... 感兴趣, 离 for distance (离学校很远); verb-object words that cannot take a second object (帮忙 against 帮助; 跟 ... 见面).",
+      "hi": "Which postposition a word takes: से मिलना, से डरना, के बारे में, पर निर्भर होना, की रक्षा करना, के लिए ज़िम्मेदार; compound postpositions (के पास, के बाद, की तरफ़).",
+      "ur": "Which postposition a word takes: سے ملنا، سے ڈرنا، کے بارے میں، پر منحصر ہونا، کی حفاظت کرنا، کا ذمہ دار; compound postpositions (کے پاس، کے بعد، کی طرف).",
+      "bn": "Which case or postposition a word takes: -কে বলা, -এর সাথে দেখা করা, -কে ভয় পাওয়া, -এর ওপর নির্ভর করা, -এর জন্য দায়ী, -এর বিষয়ে.",
+      "ar": "Verbs and their prepositions (اعتمد على، أثّر في / على، بحث عن، حافظ على); إنّ and its sisters with an accusative subject (إنّ الغابةَ كبيرةٌ); كان and its sisters with an accusative predicate.",
+      "arz": "Which preposition a verb takes: اعتمد على, سأل عن, خاف من, اتعامل مع, حافظ على.",
+      "pcm": "Fixed verb + preposition pairs, many from English (depend on, care for), and verb series in place of prepositions (carry am go, bring am come).",
+      "id": "Verbs and their prepositions or suffixes: bergantung pada, tertarik pada, terdiri atas / dari, berdasarkan; -i and -kan turning a verb plus preposition into a verb with a direct object (mendekati rumah).",
+      "de": "The dative in full; verbs with the dative (helfen, danken, gehören); verbs with fixed prepositions and their case (warten auf + acc., denken an + acc., Angst haben vor + dat., abhängen von); da- and wo- compounds (darauf, worauf).",
+      "ja": "Particles that verbs take: に会う, に乗る, が分かる, について, によって, に影響する, を守る; transitive and intransitive pairs (開ける / 開く, 始める / 始まる).",
+      "mr": "Which case a word takes: -ला भेटणे, -ला घाबरणे, -वर अवलंबून असणे, -चे रक्षण करणे, -बद्दल; postpositions after the genitive (-च्या जवळ, -च्या नंतर).",
+      "vi": "Which word a verb takes: phụ thuộc vào, quan tâm đến, ảnh hưởng đến / tới, bảo vệ ... khỏi.",
+      "te": "Which case a verb takes: -ని కలవడం, -కి భయపడడం, -మీద ఆధారపడడం, -ని కాపాడడం, -గురించి; postpositions after the oblique (దగ్గర, తర్వాత).",
+      "ha": "Verbs and their prepositions: dogara ga / da, kare daga, gaya wa, yi wa (do for); the indirect-object marker wa / ma.",
+      "tr": "Which case a verb takes: -(y)A bakmak, -DAn korkmak, -(y)A bağlı olmak, -(y)I korumak, -(y)A yardım etmek; postpositions with their cases (-DAn önce, -(y)A göre, -(n)In için)."
      },
      "bzjSure": false
     },
@@ -942,7 +1472,22 @@
       "it": "essere or avere as the auxiliary; stare + gerundio.",
       "ru": "Verbs of motion: one-way against round-trip pairs (идти / ходить, ехать / ездить) and the prefixes при-, у-, в-, вы-.",
       "he": "Binyanim, first pass: root and pattern; pa'al, pi'el and hif'il in the present and past.",
-      "bzj": "The three linking words: 'da' (is a ...), 'deh' (is at ...), and none before an adjective; verbs in a series (go bring)."
+      "bzj": "The three linking words: 'da' (is a ...), 'deh' (is at ...), and none before an adjective; verbs in a series (go bring).",
+      "zh": "Complements, first pass: result complements (看见, 听懂, 做完), direction complements (走进来, 拿出去), potential forms (看得见 / 看不见), the degree complement with 得 (他跑得很快), and 把 sentences with a result (他把门关上了).",
+      "hi": "Compound verbs, first pass: stem + जाना, लेना, देना, डालना, पड़ना for completion, benefit or suddenness (खा लिया, गिर गया, बता दो); the conjunctive participle -कर (खाकर = having eaten).",
+      "ur": "Compound verbs, first pass (کھا لیا، گر گیا، بتا دو), and the conjunctive participle with کر, written apart (کھا کر).",
+      "bn": "Compound verbs, first pass: conjunctive participle + ফেলা, নেওয়া, দেওয়া, যাওয়া, পড়া (খেয়ে ফেলা, পড়ে যাওয়া, বলে দাও); the conjunctive participle -এ for sequence (খেয়ে বের হলাম).",
+      "ar": "Roots and verb forms (أوزان), first pass: forms I to X with their usual meanings and masdars (درس / درّس، شارك، أرسل، تعلّم، اجتمع، استخدم).",
+      "arz": "The active participle with present, perfect and near-future senses (رايح, واكل, مسافر بكره), and the main verb stems (كتب, كتّب, اتكتب, استعمل).",
+      "pcm": "The tense-aspect markers in combination: bin, dey, don, go, fit and their order (e don dey rain; I go don finish; I bin dey go).",
+      "id": "Affixes, first pass: meN- with its sound changes (menulis, memukul, menyapu), ber-, di-, -kan, -i, ter-, pe-, pe-an, ke-an.",
+      "de": "Word order, first pass: verb second in main clauses, verb last in subordinate clauses, separable verbs (ankommen: wir kommen an; dass wir ankommen), and the bracket of auxiliary or modal + participle or infinitive.",
+      "ja": "Politeness, first pass: plain against polite forms, and honorific (尊敬語: いらっしゃる, おっしゃる, お- -になる) and humble (謙譲語: まいる, 申す, お- -する) forms for recognition.",
+      "mr": "Agreement and the ergative pattern, first pass: whether the verb agrees with the subject, the object or neither in each tense (त्याने मुलीला पाहिले, with neuter agreement).",
+      "vi": "Classifiers and pronouns, first pass: classifier choice by shape and kind (con, cái, cây, quả / trái, tờ, chiếc, quyển / cuốn), and choosing pronouns by age and relationship.",
+      "te": "Joining verbs, first pass: the conjunctive participle -ఇ (తిని వెళ్ళాను = having eaten, I went), helping verbs added to it (చదివేశాను, పడిపోయింది), and sound changes at joins (సంధి).",
+      "ha": "Person-aspect pronouns in full, first pass: completive, continuous, future, subjunctive and habitual, in general and relative sets; the verb grades (classes of verbs by ending and tone) for recognition.",
+      "tr": "Agglutination and vowel harmony, first pass: the order of suffixes on a noun (ev-ler-im-de) and on a verb (gel-me-yecek-ler), two-way and four-way harmony, and consonant changes (kitap, kitabı)."
      },
      "bzjSure": false
     },
@@ -957,7 +1502,22 @@
       "it": "essere or venire + participle; the si construction.",
       "ru": "The they-form with no subject (говорят); -ся passives of imperfective verbs; short participles for recognition (построен).",
       "he": "The subjectless plural (אומרים ש־); nif'al introduced; pu'al and huf'al for recognition.",
-      "bzj": "Kriol has no passive verb form; the sources describe an impersonal 'dehn' and unmarked passives. Only attested sentences are used."
+      "bzj": "Kriol has no passive verb form; the sources describe an impersonal 'dehn' and unmarked passives. Only attested sentences are used.",
+      "zh": "被 (in speech also 让 / 叫) + doer + verb + result, often for something unwelcome (鱼被鸟吃了); many passives carry no mark (问题解决了); 有人说 for 'it is said'.",
+      "hi": "Passive with the perfective + जाना (पेड़ काटे गए), mostly in writing; in speech the subjectless plural (कहते हैं कि ...).",
+      "ur": "Passive with the perfective + جانا (درخت کاٹے گئے), mostly in writing; in speech the subjectless plural (کہتے ہیں کہ ...).",
+      "bn": "Passive and impersonal sentences with the verbal noun + হওয়া / যাওয়া (বাড়িটা তৈরি হয়েছে; দেখা যায়); in speech লোকে বলে (people say).",
+      "ar": "The internal passive with changed vowels (كُتِبَ، يُكتَب), mostly in formal writing and shown with marks; form VII for 'got done' (انكسر); تمّ + masdar in news style (تمّ بناء السدّ).",
+      "arz": "اِت- and اِن- verbs for the passive (البيت اتبنى; الكوباية اتكسرت); the subjectless 'they' (بيقولوا إن ...).",
+      "pcm": "No passive form: the subjectless dem (dem build di house for 1990), or don + adjective for a result (di cup don break).",
+      "id": "di- + verb for the passive with a third-person or no doer (rumah itu dibangun pada 1990; dibaca oleh guru); the object-first form with pronouns (buku itu saya baca); ter- for accidental results.",
+      "de": "werden + participle (der Wald wird geschützt), von + dative for the doer; man for 'people, one' (man sagt).",
+      "ja": "Passive -(ら)れる (木が切られた), the 'suffering' passive (雨に降られた = I got caught in the rain), に for the doer.",
+      "mr": "Passive with जाणे (झाडे तोडली गेली), mostly in writing; impersonal sentences (असे म्हणतात की ...).",
+      "vi": "được for a welcome passive (rừng được bảo vệ), bị for an unwelcome one (cây bị chặt), with or without the doer; người ta for 'people' (người ta nói rằng).",
+      "te": "Passive with -బడు, mainly in writing (చెట్లు నరకబడ్డాయి); in speech the subjectless 'they' (అంటారు = people say).",
+      "ha": "Impersonal an (an gina gidan = the house was built) and grade 7 verbs for 'get done' (gidan yaa ginu); the doer is not named.",
+      "tr": "Passive -Il / -In (bu ev 1990'da yapıldı), with tarafından for the doer; the impersonal passive (burada yüzülmez = one does not swim here)."
      },
      "bzjSure": false
     },
@@ -972,7 +1532,22 @@
       "it": "dire che; se.",
       "ru": "что and ли; the tense of the original words is kept.",
       "he": "ש־ and אם; the tense of the original words is kept.",
-      "bzj": "'seh' after verbs of saying and thinking (Ih tel mi seh ...)."
+      "bzj": "'seh' after verbs of saying and thinking (Ih tel mi seh ...).",
+      "zh": "说 + the words, with no change of tense or word order; 问 + a question (他问我去不去); 告诉 + person; 听说 for hearsay.",
+      "hi": "कि + the original words, tense unchanged (उसने कहा कि वह आएगा); questions with कि + question word or क्या.",
+      "ur": "کہ + the original words, tense unchanged; questions with کہ + question word or کیا.",
+      "bn": "যে + the original words with the tense kept (সে বলল যে সে আসবে), or the quotative বলে after the words; questions with কি.",
+      "ar": "قال إنّ / ذكر أنّ + the clause; سأل إذا كان or هل; the tense of the original words is usually kept.",
+      "arz": "قال إن + the clause, tense kept; سأل إذا / لو ...; question words stay as they were said.",
+      "pcm": "say + the words, tense unchanged (e talk say e go come); ask if / weda.",
+      "id": "bahwa + the words (dia berkata bahwa dia akan datang), tense unchanged; apakah for yes/no questions.",
+      "de": "dass with the verb last; ob for yes/no questions; the indicative is usual in speech (er sagt, dass er kommt); Konjunktiv I comes in g5.",
+      "ja": "と言う / と思う after plain forms (彼は来ると言った); か or かどうか for questions; the tense is not shifted.",
+      "mr": "की + the original words (तो म्हणाला की तो येईल), or the quotative म्हणून after them; tense unchanged.",
+      "vi": "nói rằng / là + the words, tense unchanged; hỏi + question, or có ... không.",
+      "te": "The quotative అని after the words, tense unchanged (అతను వస్తానని చెప్పాడు); questions with -ఆ + అని.",
+      "ha": "cewa + the words (yaa ce zai zo), wai for hearsay; ko for 'whether'.",
+      "tr": "-DIğInI / -(y)AcAğInI söyledi (geleceğini söyledi), or diye after the quoted words (geleceğim diye söyledi); questions with -Ip -mAdIğInI."
      },
      "bzjSure": true
     },
@@ -987,7 +1562,22 @@
       "it": "anche se, però, tuttavia, quindi, per + infinitive, nonostante, mentre, per esempio.",
       "ru": "хотя, однако, поэтому, чтобы, несмотря на, пока, например.",
       "he": "למרות ש־, אבל, לכן, כדי, בזמן ש־, למשל.",
-      "bzj": "Only connectors attested in the sources; where Kriol writing borrows the English word, say so."
+      "bzj": "Only connectors attested in the sources; where Kriol writing borrows the English word, say so.",
+      "zh": "虽然 ... 但是 / 可是, 不过, 所以, 因此, 为了, 一边 ... 一边 ..., 比如, 而且, 不但 ... 而且 ...; a connector in each half is normal.",
+      "hi": "हालाँकि / यद्यपि ... फिर भी, लेकिन, इसलिए, ताकि, जबकि, उदाहरण के लिए, बल्कि.",
+      "ur": "اگرچہ ... پھر بھی، لیکن، اس لیے، تاکہ، جبکہ، مثال کے طور پر، بلکہ.",
+      "bn": "যদিও ... তবুও, তবে, তাই / সেজন্য, যাতে, যখন, যেমন, বরং.",
+      "ar": "مع أنّ / رغم أنّ، لكنّ، لذلك، لكي، بينما، مثلاً، بل.",
+      "arz": "مع إن ... بس, عشان كده, عشان + imperfect (purpose), في الوقت اللي (while), مثلاً, بالعكس.",
+      "pcm": "even though, but, so, so dat, while, for example, instead.",
+      "id": "meskipun / walaupun ... tetapi, namun, oleh karena itu, supaya, sementara, misalnya, bahkan.",
+      "de": "obwohl (verb last), trotzdem and deshalb (verb second), damit, während, zum Beispiel, sondern after a negative.",
+      "ja": "のに / けれども / が (although, but), しかし, だから / したがって, ために / ように, ながら, 例えば.",
+      "mr": "जरी ... तरी, पण / परंतु, म्हणून, यासाठी, तर, उदाहरणार्थ, उलट.",
+      "vi": "tuy / mặc dù ... nhưng, tuy nhiên, vì vậy / do đó, để, trong khi, ví dụ, thậm chí.",
+      "te": "-అయినా / అయినప్పటికీ (although), కానీ, అందువల్ల, -డానికి, -తుండగా, ఉదాహరణకు, బదులుగా.",
+      "ha": "ko da yake / duk da (although), amma, saboda haka, don / domin (so that), yayin da (while), misali, maimakon.",
+      "tr": "-mAsInA rağmen and gerçi (although), ama, bu yüzden / bu nedenle, -mAk için, -ken, örneğin, aksine."
      },
      "bzjSure": false
     },
@@ -1002,7 +1592,22 @@
       "it": "qualche, alcuni, molto, poco, troppo, abbastanza; qualcuno, nessuno, niente; ne.",
       "ru": "много, мало, несколько + genitive; никто and ничто in their cases.",
       "he": "כל, כמה, הרבה, מעט, מספיק; אף אחד לא, שום דבר לא.",
-      "bzj": "Quantity words as listed in the dictionary; check each."
+      "bzj": "Quantity words as listed in the dictionary; check each.",
+      "zh": "很多 / 不少 / 一些 / 几 + measure word; 每 + measure word ... 都; question word + 都 / 也 for 'every' or 'no' (谁都知道; 什么都没看见); 一点儿 against 有点儿.",
+      "hi": "बहुत, थोड़ा, कुछ, कई, सब / सारा, हर; कोई / कुछ for 'some, any' and कोई नहीं, कुछ नहीं for 'nobody, nothing'; emphatic ही and भी.",
+      "ur": "بہت، تھوڑا، کچھ، کئی، سب / سارا، ہر; کوئی / کچھ and کوئی نہیں، کچھ نہیں; emphatic ہی and بھی.",
+      "bn": "অনেক, কিছু, কয়েকটা, সব, প্রত্যেক; কেউ / কিছু and কেউ না, কিছু না; emphatic -ই and -ও (আমিও, এখনই).",
+      "ar": "كلّ (كلّ يوم = every day; كلّ الأيام = all the days), بعض، عدّة، كثير من، قليل من، لا أحد، لا شيء، أيّ.",
+      "arz": "كل, كل الـ, شوية, كتير, بعض, كام + singular (كام كتاب؟), حد (anyone), ما حدش (nobody), ولا حاجة / مفيش حاجة (nothing).",
+      "pcm": "plenty, small, some, all, every, each; nobody, nothing, anything.",
+      "id": "banyak, sedikit, beberapa, semua, setiap, para (groups of people); tidak ada yang (nobody, nothing), apa pun, siapa pun.",
+      "de": "viel / viele, wenig / wenige, einige, mehrere, alle, jeder, niemand, nichts, etwas, kein, and the adjective endings after them.",
+      "ja": "たくさん, 少し, いくつか, 全部 / すべて, 毎- (毎日), 誰も / 何も + negative (nobody, nothing), 誰でも / 何でも (anybody, anything).",
+      "mr": "खूप, थोडे, काही, अनेक, सर्व, प्रत्येक; कोणी ... नाही, काही ... नाही; emphatic -च and -ही.",
+      "vi": "nhiều, ít, một vài, mấy, mọi, mỗi, tất cả; không ai (nobody), không gì (nothing), ai cũng / gì cũng (everybody, everything).",
+      "te": "చాలా, కొంచెం, కొన్ని, అన్ని, ప్రతి; ఎవరూ ... లేదు, ఏమీ ... లేదు (nobody, nothing); ఎవరైనా, ఏదైనా.",
+      "ha": "da yawa, kaɗan, wasu, duk / dukan, kowa (everyone), kowane (every), babu kowa (nobody), babu komai (nothing), wani / wata (some).",
+      "tr": "çok, az, birkaç, bazı, bütün / tüm, her; hiç kimse ... -mA- (nobody), hiçbir şey (nothing), herkes, her şey."
      },
      "bzjSure": false
     },
@@ -1017,7 +1622,22 @@
       "it": "-zione, -tà, -mente, -oso, -abile; altered forms (-ino, -one); false friends with English.",
       "ru": "-ость, -ение, -тель, -ный; prefixes that change the meaning; international words.",
       "he": "Noun patterns (mishkalim) and the action noun that belongs to each verb pattern; loanwords and the words coined for them.",
-      "bzj": "Doubling of words and compounds described in the grammar; attested examples only."
+      "bzj": "Doubling of words and compounds described in the grammar; attested examples only.",
+      "zh": "Words built from characters: 动物 (move + thing); suffix-like 家, 者, 性, 化 (科学家, 研究者, 多样性, 现代化); loans by sound (咖啡) and by meaning (电脑); characters that look alike (人 / 入, 己 / 已).",
+      "hi": "Sanskrit-based (तत्सम) words beside everyday and Persian-Arabic ones (पानी / जल; ज़मीन / भूमि); suffixes -ता, -पन, -ई, -दार, -वाला; prefixes अ-, अन-, ग़ैर-, बे-; English loans in science.",
+      "ur": "Persian and Arabic word-building: izafat compounds (سطحِ سمندر = sea level), Arabic verbal nouns (تحفظ، تحقیق), suffixes -ی، -دار، -گاہ، -ستان (چراگاہ، ریگستان), prefixes بے-، غیر-، نا-; English loans in science.",
+      "bn": "Sanskrit-based (তৎসম) words beside everyday ones (ভূমি / জমি); Bangladesh and West Bengal choices (পানি / জল); suffixes -তা, -ত্ব, -ই; prefixes অ-, অপ-, বি-, নি-; Persian and English loans.",
+      "ar": "Root families: one root, many patterns (كتب: كاتب، مكتب، مكتبة، كتاب، مكتوب); patterns for place (مَفْعَل), tool (مِفْعال), doer (فاعل); loans beside coined words (حاسوب / كمبيوتر).",
+      "arz": "Root families shared with Standard Arabic (كتاب, مكتب, مكتبة, كاتب); everyday words that differ from MSA (عربية for 'car', not سيارة); loanwords from French, Italian, Turkish and English (أسانسير).",
+      "pcm": "Words from English with changed meanings (carry = take, chop = eat), from Portuguese (sabi, pikin), from Nigerian languages (wahala, oga), compounds (bad belle = envy), and English science terms used as they are.",
+      "id": "Families from one root with affixes (ajar: belajar, mengajar, pelajar, pelajaran); loans from Sanskrit, Arabic, Dutch and English (bahasa, kabar, kantor, komputer); acronyms (puskesmas).",
+      "de": "Compounds (der Regenwald, das Naturschutzgebiet; the last part gives the gender), suffixes -ung, -heit, -keit, -schaft (feminine) and -chen (neuter), prefixes un-, ver-, be-, er-; false friends (bekommen = get, Gift = poison).",
+      "ja": "Kanji compounds read with on-readings (森林, 動物, 環境) beside Japanese words with kun-readings (森, 動く); suffixes -的, -性, -化, -者; katakana loans whose meaning shifted (マンション = block of flats).",
+      "mr": "Sanskrit-based (तत्सम) words beside everyday ones (पाणी / जल); suffixes -ता, -पणा, -कार, -दार; prefixes अ-, अन-, बिन-; Persian-origin and English loans.",
+      "vi": "Sino-Vietnamese compounds (động vật, môi trường, khí hậu) beside native words (con vật, trời); reduplication (xanh xanh, nho nhỏ); loans from French (cà phê, ga) and English.",
+      "te": "Sanskrit loans (తత్సమ) beside native words (జలం / నీళ్ళు); suffixes -తనం, -కారుడు, -దారు; compounds; English loans in science.",
+      "ha": "Nouns from verbs: place nouns ma-...-a (makaranta = school, from karanta 'read'), agent nouns ma-...-i (manomi = farmer, from noma); verbal nouns; loans from Arabic (littafi = book) and English (mota).",
+      "tr": "Suffixes that make words: -CI (balıkçı), -lIk (ormanlık), -lI / -sIz (tuzlu, tuzsuz), -sAl, -lAş-; loans from Arabic, Persian and French beside words coined in the language reform of the 1930s onward (bilim)."
      },
      "bzjSure": false
     }
@@ -1026,7 +1646,8 @@
     "target": 700,
     "perUnit": 70,
     "targetByLanguage": {
-     "bzj": 400
+     "bzj": 400,
+     "pcm": 500
     },
     "themes": [
      {
@@ -1401,7 +2022,20 @@
       "pt": "Present, imperfect (falasse) and future (falar, fizer) subjunctive; embora, caso, a menos que, antes que.",
       "it": "Congiuntivo presente, passato, imperfetto and trapassato with the agreement of tenses; sebbene, purché, a meno che, prima che.",
       "ru": "чтобы clauses; бы in wishes and polite requests; что бы ни, как бы ни.",
-      "he": "Modality by words rather than verb forms: ש־ + future, ייתכן ש־, כדאי ש־, הלוואי ש־."
+      "he": "Modality by words rather than verb forms: ש־ + future, ייתכן ש־, כדאי ש־, הלוואי ש־.",
+      "zh": "No verb mood: modality by words: 也许, 可能, 恐怕, 难道 (doubt); 即使 ... 也, 不管 / 无论 ... 都 (concession); 除非 ... 才 / 否则; 但愿 for wishes.",
+      "hi": "The subjunctive after wishes, doubt and need (शायद वह आए; हो सकता है कि ...; ज़रूरी है कि हम ... करें); चाहे ... for 'whether, even if'; the presumptive future for guesses.",
+      "ur": "The subjunctive after wishes, doubt and need (شاید وہ آئے؛ ہو سکتا ہے کہ ...؛ ضروری ہے کہ ہم ... کریں); چاہے for 'even if'; the presumptive for guesses.",
+      "bn": "Modality by words: হয়তো, সম্ভবত, যেন + verb, যদিও ... তবুও, যা-ই হোক; the third-person imperative for wishes (সে আসুক).",
+      "ar": "Subjunctive and jussive in depth: أنْ in all its uses, لام الأمر with the jussive (لِنذهبْ = let us go), the jussive in conditions, ليت and لعلّ for wishes and hopes, رغم أنّ and ولو for concession.",
+      "id": "Modality by words: mungkin, barangkali, seharusnya, sebaiknya, meskipun, sekalipun, semoga, andaikan.",
+      "de": "Konjunktiv II in full (the simple forms of strong verbs for recognition: käme, ginge; würde elsewhere); als ob + Konjunktiv II; Konjunktiv I for reported speech in g5.reported.advanced.",
+      "ja": "Modality with endings and words: かもしれない, はず, に違いない, らしい, ようだ / みたいだ, そうだ (looks like; I hear); -ても (even if), -のに (although).",
+      "mr": "Modality with -आवे, कदाचित, the presumptive असेल (तो घरी असेल = he must be at home), जरी ... तरी; requests with की + -आवे.",
+      "vi": "Modality by words: có lẽ, chắc, hình như, dù ... cũng, giá mà for wishes, lẽ ra / đáng lẽ (should have).",
+      "te": "Modality by suffixes and words: -వచ్చు (may), -ఏమో and బహుశా (perhaps), -ఆలి (should), -ఇనా (even if), -ఆలని (wish that).",
+      "ha": "The subjunctive in full: after wishes (Allah ya ba mu ruwa), purpose, ya kamata, kafin (before), and ko da (even if).",
+      "tr": "-sA for wishes (keşke gelse), -mAlI, -sA bile and -DIğI halde for concession, -(y)AbilIr for possibility; the evidential -mIş for hearsay and inference."
      }
     },
     {
@@ -1414,7 +2048,20 @@
       "pt": "se + imperfect subjunctive, then futuro do pretérito (in speech often the imperfeito); se + tivesse + participle.",
       "it": "se + congiuntivo imperfetto, then condizionale; se + trapassato, then condizionale passato.",
       "ru": "если бы + past ... бы + past; the time (now or then) comes from the context.",
-      "he": "אילו or לו, or אם + היה + present form; הייתי + present form in the result; the formal לולא / אלמלא for recognition."
+      "he": "אילו or לו, or אם + היה + present form; הייתי + present form in the result; the formal לולא / אלמלא for recognition.",
+      "zh": "No special verb form: 要是 / 如果 ... 就 ..., 早知道 ... 就 ..., with 了 or 会 in the result to show it did not happen (要是你早来, 就看见了); 假如 in writing.",
+      "hi": "The habitual participle without auxiliary in both halves for what did not or cannot happen (अगर तुम आते तो हम चलते; अगर मुझे पता होता ...); the time comes from context.",
+      "ur": "The habitual participle without auxiliary in both halves (اگر تم آتے تو ہم چلتے؛ اگر مجھے پتا ہوتا ...); the time comes from context.",
+      "bn": "যদি + habitual past ... তাহলে + habitual past (যদি জানতাম, তাহলে আসতাম) for both now and the past; context gives the time.",
+      "ar": "لو + perfect ... لـ + perfect (لو جئتَ لرأيتَ الدبّ), for now or the past; لولا + noun for 'if it were not for'.",
+      "id": "seandainya / andaikan / kalau saja ..., ... pasti / tentu ...; context shows that it did not happen.",
+      "de": "wenn + Konjunktiv II for now (wenn ich Zeit hätte, würde ich ...), hätte / wäre + participle for the past (wenn es geregnet hätte, wären wir geblieben); wenn can be dropped with the verb first (hätte ich das gewusst, ...).",
+      "ja": "-ば / -たら ... のに for what did not happen (もっと早く来ればよかったのに), -ていたら ... だろう for an unreal past; context gives the time.",
+      "mr": "जर ... असते तर ... असते (जर मला माहीत असते तर मी आलो असतो): the conditional -ले असते in both halves.",
+      "vi": "nếu ... thì ..., giá mà / giả sử ..., with đã or rồi in the result to show it did not happen (nếu anh đến sớm thì đã thấy rồi).",
+      "te": "For an unreal past, -ఇ ఉంటే in the if-part with a habitual-past form in the result (నువ్వు వచ్చి ఉంటే చూసేవాడివి); details to be checked with a grammar.",
+      "ha": "da + relative completive in both halves (da na sani, da ban zo ba = had I known, I would not have come).",
+      "tr": "-sA ... -Ir / -(y)AcAk for an imagined present (param olsa alırdım), -sAydI ... -Irdi / -(y)AcAktI for the past (bilseydim gelirdim)."
      }
     },
     {
@@ -1427,7 +2074,20 @@
       "pt": "Mais-que-perfeito composto (tinha feito); the simple form (fizera) for recognition in literary texts; futuro composto.",
       "it": "Trapassato prossimo, futuro anteriore; the passato remoto in reading.",
       "ru": "Order of events through aspect and verbal adverbs (читая, прочитав); tense in subordinate clauses is relative to the main verb.",
-      "he": "כבר + past and לאחר ש־ for an earlier event; tense in subordinate clauses is relative to the main verb."
+      "he": "כבר + past and לאחר ש־ for an earlier event; tense in subordinate clauses is relative to the main verb.",
+      "zh": "Order of events by 以前 / 以后 / 之前 / 之后, 先 ... 然后 ..., 早就 ... 了 (had long since), 已经 ... 了 (had already); the time is fixed once and verbs stay unchanged.",
+      "hi": "Past perfect (वह जा चुका था / गया था), the conjunctive participle for sequence (खाकर निकला), के बाद / से पहले with oblique infinitives (खाने के बाद).",
+      "ur": "Past perfect, چکنا, the conjunctive participle for sequence, کے بعد / سے پہلے with oblique infinitives (کھانے کے بعد).",
+      "bn": "Past perfect (-এছিল-), chains of conjunctive participles for order, -এর পরে / আগে with verbal nouns (খাওয়ার পরে).",
+      "ar": "كان قد + perfect for the pluperfect (كان قد غادر), سيكون قد for the future perfect, بعد أن / قبل أن, and the ḥāl clause (جاء راكضاً; و + pronoun clause).",
+      "id": "telah ... sebelum, setelah / sesudah, sudah ... ketika; the time is set once and verbs stay the same.",
+      "de": "Plusquamperfekt with nachdem, the order of events in a story, and the future perfect (wird ... gesehen haben) for guesses about the past.",
+      "ja": "-てから, -たあとで, -たところ, -ていた for earlier events; tense in a clause is relative to the main clause (行く前に against 行った後で).",
+      "mr": "Past perfect, the conjunctive participle -ऊन (खाऊन निघालो) for sequence, -ल्यानंतर and -ण्यापूर्वी.",
+      "vi": "đã ... trước khi, sau khi ... thì ..., vừa / mới (just), rồi; the time is set once and verbs stay unchanged.",
+      "te": "Chains of conjunctive participles for order (లేచి, తిని, బయలుదేరాను), -న తర్వాత, -కముందు.",
+      "ha": "Relative completive in narration (sai ya tashi, ya tafi), bayan and kafin, riga for 'had already'.",
+      "tr": "-mIştI (pluperfect), -(y)IncA, -DIktAn sonra, -(y)Ip for chaining actions (kalkıp gitti), and the evidential past -mIş for events not seen."
      }
     },
     {
@@ -1440,7 +2100,20 @@
       "pt": "ser against estar + participle; verbs with two participles (aceitado / aceito); se.",
       "it": "essere, venire and andare + participle (va fatto = it must be done); the si construction.",
       "ru": "Participles: active and passive, present and past, long and short forms; -ся passives.",
-      "he": "All seven binyanim and their active-passive pairings (pa'al and nif'al, pi'el and pu'al, hif'il and huf'al), with hitpa'el; passive participles."
+      "he": "All seven binyanim and their active-passive pairings (pa'al and nif'al, pi'el and pu'al, hif'il and huf'al), with hitpa'el; passive participles.",
+      "zh": "被, 受到 / 遭到 + noun (受到保护, 遭到破坏), 由 + doer (由政府管理), the written 为 ... 所 + verb for recognition, and topic-first sentences as the usual way to leave the doer out (这个湖已经污染了).",
+      "hi": "Passive with जाना in every tense (किया जाता है, किया गया, किया जाएगा), common in news and science; द्वारा for the doer (सरकार द्वारा); the 'cannot' passive (मुझसे खाया नहीं गया).",
+      "ur": "Passive with جانا in every tense (کیا جاتا ہے، کیا گیا، کیا جائے گا); کے ذریعے or کی جانب سے for the doer; the 'cannot' passive (مجھ سے کھایا نہیں گیا).",
+      "bn": "Passive with the verbal noun + হওয়া / যাওয়া in every tense (গাছ কাটা হয়েছে), কর্তৃক / দ্বারা for the doer in formal writing.",
+      "ar": "The internal passive across tenses and forms, passive participles (مفعول، مُستخدَم), تمّ + masdar and form VII; the doer is usually left out (من قِبَل appears in news but careful writers avoid it).",
+      "id": "di- passive in every register, the object-first form with saya, kami, kita, ter- and ke-an passives (kehujanan = caught in the rain); oleh for the doer.",
+      "de": "werden passive in every tense (wurde gebaut, ist gebaut worden), the sein passive for a state (das Tor ist geschlossen), modal + passive infinitive (muss geschützt werden), sich lassen + infinitive.",
+      "ja": "The passive in writing (と考えられている, 知られている), the causative -(さ)せる and the causative-passive -(さ)せられる, and によって for the doer in formal style.",
+      "mr": "Passive with जाणे in every tense (केले जाते, केले गेले, केले जाईल), कडून / द्वारे for the doer.",
+      "vi": "được and bị in every register, do / bởi for the doer in writing (do chính phủ quản lý), and topic-first sentences.",
+      "te": "The -బడు passive in formal writing and news, the doer with -చేత or ద్వారా, and impersonal sentences as the usual spoken choice.",
+      "ha": "Impersonal an across aspects (ana gina, an gina, zaa a gina) and grade 7 for results; how modern writing names a doer needs checking with published Hausa.",
+      "tr": "Passive in every tense and in academic style (... olduğu görülmüştür), causative -DIr / -t (yaptırmak), causative + passive, tarafından."
      }
     },
     {
@@ -1453,7 +2126,20 @@
       "pt": "The personal infinitive in full (para eles entenderem); gerúndio; participle clauses.",
       "it": "Gerundio semplice and composto; participle clauses; infinito passato.",
       "ru": "Verbal adverbs and participial phrases, with their commas.",
-      "he": "The infinitive, the action noun of each binyan (כתיבה, דיבור, הגנה, התפתחות) and the passive participle."
+      "he": "The infinitive, the action noun of each binyan (כתיבה, דיבור, הגנה, התפתחות) and the passive participle.",
+      "zh": "Verbs stand as subjects and objects without change (保护森林很重要); verb + 着 for manner (笑着说); 来 / 去 + verb for purpose; nominal 的 phrases (研究的结果; 吃的).",
+      "hi": "Participles -ता हुआ (बहती हुई नदी), -आ हुआ (टूटा हुआ पेड़), -कर, oblique infinitives with postpositions (पढ़ने में, जाने से पहले), and वाला (पढ़ने वाले).",
+      "ur": "Participles -تا ہوا (بہتی ہوئی ندی), -ا ہوا (ٹوٹا ہوا درخت), کر, oblique infinitives with postpositions, and والا (پڑھنے والے).",
+      "bn": "Conjunctive participle -এ, conditional -লে, infinitive -তে, verbal noun (করা, যাওয়া) and the adjectival participle (বয়ে যাওয়া নদী; ভাঙা গাছ).",
+      "ar": "The masdar as the main non-finite form (حماية الغابات), active and passive participles (الطيور المهاجرة), the ḥāl and the absolute object (ارتفع ارتفاعاً كبيراً).",
+      "id": "Nouns from verbs with pe-an, per-an and ke-an (penelitian, perubahan, keberhasilan); sambil + verb (while), dengan + verb for manner.",
+      "de": "zu + infinitive clauses (es ist wichtig, die Wälder zu schützen), um / ohne / statt ... zu; Partizip I and II as adjectives (der fließende Fluss, das gefällte Holz).",
+      "ja": "The te-form and the bare stem for joining clauses (in writing: 調べ, 考え), の and こと as nominalisers (森を守ることは大切だ), -ながら, and -つつ for recognition.",
+      "mr": "Participles -णारा (doer: गाणारा), -लेला (done: तोडलेले झाड), -त असलेला (going on), -ऊन, -ताना (while), and the verbal noun -णे with cases (पाहण्यासाठी).",
+      "vi": "Verbs as nouns with việc, sự, cuộc (việc bảo vệ rừng, sự thay đổi), để + verb for purpose, vừa ... vừa ... for 'while'.",
+      "te": "The conjunctive participle -ఇ, conditional -తే, concessive -ఇనా, -డానికి, the verbal noun -డం (చదవడం), and relative participles.",
+      "ha": "Verbal nouns as the main non-finite form, used with the continuous; adjectival participles (dafaffe = cooked, from dafa).",
+      "tr": "Verbal nouns -mA and -mAk (ormanı korumak önemlidir), participles -(y)An, -DIK, -(y)AcAK, converbs -(y)ArAk (manner), -(y)Ip, -(y)IncA, -mAdAn."
      }
     },
     {
@@ -1466,7 +2152,20 @@
       "pt": "cujo, o qual; preposition + que / quem.",
       "it": "il quale; il cui; ciò che.",
       "ru": "который in every case and after prepositions; чей; то, что; a participial phrase as the alternative.",
-      "he": "ש־, אשר and ה־ + present form; the repeated pronoun after a preposition (שבו, שעליה)."
+      "he": "ש־, אשר and ה־ + present form; the repeated pronoun after a preposition (שבו, שעליה).",
+      "zh": "Long modifiers before the noun with 的, sometimes stacked (那些在河边生活了很多年的老人); 所 + verb + 的 in writing (我们所知道的); moving a long modifier into its own clause for clarity.",
+      "hi": "जो in every case form (जिसने, जिसे, जिसमें, जिनके), the correlative left out or put first, and participle phrases as the alternative (पेड़ पर बैठी चिड़िया).",
+      "ur": "جو in every case form (جس نے، جسے، جس میں، جن کے), and participle phrases as the alternative (درخت پر بیٹھی چڑیا).",
+      "bn": "যে / যা / যার / যাকে / যেখানে with the correlative, and participle phrases as the alternative.",
+      "ar": "Relative pronouns in every number including the dual, ما and مَن as relatives (ما نعرفه), the returning pronoun after prepositions (التي يعيش فيها).",
+      "id": "yang in long phrases, yang + -nya for 'whose', di- passives inside the clause (hutan yang ditebang), and di mana / yang mana in formal styles, used sparingly.",
+      "de": "Relative pronouns in the genitive (dessen, deren) and after prepositions (mit dem, in der), wo(r)- + preposition after was; the extended participial phrase as the written alternative (der seit Jahren bedrohte Wald).",
+      "ja": "Long relative clauses before the noun, stacked clauses, and という + noun (気候が変わるという問題).",
+      "mr": "जो / जी / जे in every case (ज्याने, ज्याला, ज्यात), and participle phrases as the written alternative.",
+      "vi": "Long clauses after the noun with mà, nested clauses, and là in identifying sentences.",
+      "te": "Long relative-participle phrases before the noun, -ఇన + వారు / ది for 'the one who' (వచ్చినవారు), and the correlative ఏ ... ఆ for recognition.",
+      "ha": "wanda / da with relative aspect forms, with prepositions inside the clause (gidan da muke zaune a ciki), and the focus construction that uses the same forms.",
+      "tr": "Long participle phrases before the noun, -DIK and -(y)AcAK with possessives in every role, and ki clauses (from Persian) for recognition."
      }
     },
     {
@@ -1479,7 +2178,20 @@
       "pt": "Tense shifts; requests with que + imperfect subjunctive.",
       "it": "Agreement of tenses; di + infinitive or che + congiuntivo.",
       "ru": "чтобы for requests; ли for questions; a wider set of reporting verbs.",
-      "he": "ש־ + future for requests (ביקש ש־); reporting verbs and their prepositions."
+      "he": "ש־ + future for requests (ביקש ש־); reporting verbs and their prepositions.",
+      "zh": "Reporting verbs 认为, 表示, 指出, 强调, 承认, 建议 + clause, with no change of tense; 据说 / 据 ... 说 for hearsay; 要求 / 请 + person + verb for requests.",
+      "hi": "Reporting verbs (बताना, पूछना, कहना कि, मानना, दावा करना, सुझाव देना); requests with कि + subjunctive (उसने कहा कि हम चुप रहें).",
+      "ur": "Reporting verbs (بتانا، پوچھنا، کہنا کہ، ماننا، دعویٰ کرنا، تجویز دینا); requests with کہ + subjunctive.",
+      "bn": "Reporting verbs (জানানো, প্রশ্ন করা, দাবি করা, পরামর্শ দেওয়া, স্বীকার করা); requests with যেন / যাতে or the infinitive (আমাকে যেতে বলল).",
+      "ar": "Reporting verbs (أكّد أنّ، أوضح أنّ، أشار إلى أنّ، اقترح أن، طلب أن + subjunctive).",
+      "id": "Reporting verbs (menyatakan, menjelaskan, menegaskan, mengakui, menyarankan) + bahwa; requests with meminta agar / supaya.",
+      "de": "Konjunktiv I in news and written reports (er sagte, er sei müde), with Konjunktiv II where the forms look like the indicative (sie hätten keine Zeit); reporting verbs (behaupten, betonen, erklären, vorschlagen).",
+      "ja": "Quotation with と and verbs of saying and thinking (述べる, 主張する, 指摘する), ように言う / 頼む for requests, そうだ for hearsay.",
+      "mr": "Reporting verbs (सांगणे, विचारणे, म्हणणे, दावा करणे, सुचवणे); requests with की + -आवे (त्याने सांगितले की आम्ही थांबावे).",
+      "vi": "Reporting verbs (cho rằng, khẳng định, nhấn mạnh, thừa nhận, đề nghị) + rằng / là; requests with yêu cầu / đề nghị + person + verb.",
+      "te": "Reporting verbs with అని (చెప్పారు, అడిగారు, వాదించారు, సూచించారు, అంగీకరించారు); requests with -మని (రమ్మని చెప్పాడు).",
+      "ha": "Reporting verbs (ce, faɗa, tambaya, nuna, bayyana) + cewa; requests with cewa + subjunctive.",
+      "tr": "Reporting verbs (belirtmek, vurgulamak, iddia etmek, önermek) with -DIğInI / -(y)AcAğInI; requests with -mAsInI istemek; -mIş for hearsay."
      }
     },
     {
@@ -1492,7 +2204,20 @@
       "pt": "no entanto, por outro lado, portanto, além disso, ou seja.",
       "it": "tuttavia, invece, pertanto, inoltre, cioè, da un lato ... dall'altro.",
       "ru": "тем не менее, зато, следовательно, кроме того, то есть, с одной стороны ... с другой стороны.",
-      "he": "עם זאת, לעומת זאת, לכן, בנוסף, כלומר, מצד אחד ... מצד שני."
+      "he": "עם זאת, לעומת זאת, לכן, בנוסף, כלומר, מצד אחד ... מצד שני.",
+      "zh": "然而, 不过, 可见, 因此, 此外, 另外, 也就是说, 一方面 ... 另一方面 ..., 相反, 例如, 总之.",
+      "hi": "फिर भी, इसके बावजूद, दूसरी ओर, इसलिए / अतः, इसके अलावा, यानी / अर्थात, एक ओर ... दूसरी ओर.",
+      "ur": "پھر بھی، اس کے باوجود، دوسری طرف، لہٰذا، اس کے علاوہ، یعنی، ایک طرف ... دوسری طرف.",
+      "bn": "তবুও, তা সত্ত্বেও, অন্যদিকে, সুতরাং, এছাড়া, অর্থাৎ, একদিকে ... অন্যদিকে.",
+      "ar": "ومع ذلك، في المقابل، لذا، إضافةً إلى ذلك، أي، من ناحية ... ومن ناحية أخرى، أمّا ... فـ.",
+      "id": "namun demikian, sebaliknya, oleh sebab itu, selain itu, yaitu / yakni, di satu sisi ... di sisi lain.",
+      "de": "dennoch, allerdings, dagegen, folglich, außerdem, das heißt, einerseits ... andererseits, zwar ... aber.",
+      "ja": "しかし, 一方, それに対して, したがって, さらに, つまり, 一方では ... 他方では.",
+      "mr": "तरीही, याउलट, म्हणून / त्यामुळे, शिवाय, म्हणजे, एकीकडे ... दुसरीकडे.",
+      "vi": "tuy nhiên, ngược lại, do đó, ngoài ra, nghĩa là / tức là, một mặt ... mặt khác.",
+      "te": "అయినప్పటికీ, దానికి విరుద్ధంగా, కాబట్టి, అంతేకాకుండా, అంటే, ఒక వైపు ... మరొక వైపు.",
+      "ha": "duk da haka, a gefe guda ... a ɗaya gefen, saboda haka, ban da haka, wato.",
+      "tr": "buna rağmen, öte yandan, bu nedenle, ayrıca, yani, bir yandan ... öte yandan."
      }
     },
     {
@@ -1505,7 +2230,20 @@
       "pt": "Nominalisation; o fato de + personal infinitive.",
       "it": "Nominalisation; il fatto che + congiuntivo.",
       "ru": "Verbal nouns in -ние and chains of genitives (охрана окружающей среды).",
-      "he": "Action nouns; chains of the construct state against של."
+      "he": "Action nouns; chains of the construct state against של.",
+      "zh": "Written Chinese uses two-character verbs as nouns (进行研究, 加以保护, 对 ... 的影响), 的-chains (气候变化对鸟类迁徙的影响) and formal measure words (一项研究, 一种方法).",
+      "hi": "Formal Hindi makes nouns of actions with करना / होना (संरक्षण करना, वृद्धि होना) and chains with का / के / की (जलवायु परिवर्तन का प्रभाव); Sanskrit compounds (पर्यावरण, जलवायु).",
+      "ur": "Nouns of action with کرنا / ہونا (تحفظ کرنا، اضافہ ہونا), and chains of izafat and کا / کے / کی (موسمیاتی تبدیلی کے اثرات).",
+      "bn": "Verbal nouns and Sanskrit compounds (জলবায়ু পরিবর্তন, পরিবেশ সংরক্ষণ) and chains with -এর (জলবায়ু পরিবর্তনের প্রভাব).",
+      "ar": "Masdar and iḍāfa chains (حماية البيئة، تأثير تغيّر المناخ في ...), with the article only on the last noun of an iḍāfa.",
+      "id": "pe-an, per-an and ke-an nouns in chains (pengaruh perubahan iklim terhadap ...), with terhadap for 'on, towards'.",
+      "de": "Nominalisation with -ung and the genitive (der Schutz der Wälder, die Erhaltung der Artenvielfalt), the dense noun style of official and academic texts.",
+      "ja": "Written Japanese with kanji compounds + する (保護する, 研究を行う) and の-chains (気候変動の影響の評価), kept clear.",
+      "mr": "Verbal nouns and Sanskrit compounds (पर्यावरण संरक्षण, हवामान बदल) and chains with -चा / -ची / -चे (हवामान बदलाचा परिणाम).",
+      "vi": "Sino-Vietnamese nouns with sự, việc, quá trình (sự biến đổi khí hậu, quá trình phát triển) and chains with của.",
+      "te": "Verbal nouns in -డం and Sanskrit compounds (పర్యావరణ పరిరక్షణ, వాతావరణ మార్పు) in genitive chains.",
+      "ha": "Verbal nouns and genitive chains (kare muhalli, sauyin yanayi = climate change); formal terms from Arabic and English.",
+      "tr": "Nouns in -mA and -(y)Iş and possessive chains (iklim değişikliğinin etkileri: the -(n)In ... -(s)I pattern)."
      }
     },
     {
@@ -1518,7 +2256,20 @@
       "pt": "Periphrases (acabar de, voltar a, andar + gerúndio); ficar, tornar-se, virar.",
       "it": "Periphrases (stare per, finire per, continuare a); fare and lasciare + infinitive; pronominal verbs (andarsene, farcela).",
       "ru": "Aspect in depth: prefixes that change meaning (пере-, до-, за-), secondary imperfectives (-ыва-), aspect in the infinitive, the imperative and under negation; prefixed verbs of motion completed.",
-      "he": "Weak roots and what they do to each binyan: final ה, initial נ, initial י, middle ו / י, doubled roots."
+      "he": "Weak roots and what they do to each binyan: final ה, initial נ, initial י, middle ו / י, doubled roots.",
+      "zh": "Measure words and complements in depth: abstract measure words (项, 种, 次), measure words for actions (去过三次, 看一下), extended meanings of direction complements (想起来, 坚持下去, 停下来), 把 with longer results.",
+      "hi": "Compound verbs in depth: which light verb goes with which meaning, why they usually drop under negation (नहीं खाया rather than नहीं खा लिया), and the ने rule decided by the light verb (मैंने खा लिया, but मैं खा गया).",
+      "ur": "Compound verbs in depth: which light verb carries which meaning, why they usually drop under negation, and the نے rule decided by the light verb (میں نے کھا لیا، but میں کھا گیا).",
+      "bn": "Compound verbs and respect levels in depth: which light verb carries which meaning, compound verbs under negation, and the three-way respect system in pronouns and verbs (তারা / তাঁরা).",
+      "ar": "Weak and doubled roots in the verb forms: initial و (وصل), hollow (قال، باع), defective (مشى، دعا), doubled (ردّ) and hamzated roots, and how each changes by tense and form.",
+      "id": "Affixes in depth: -kan against -i, memper-, ber-an, the meanings of ke-an, and the sound changes of meN- and peN- before every first letter.",
+      "de": "Word order in depth: the middle field (time, manner, place; pronouns first), several verbs at the end (weil er hätte kommen sollen), the field after the verb, and separable against inseparable prefixes (übersetzen, 'ferry across', against übersetzen, 'translate').",
+      "ja": "Politeness in depth: honorific, humble and polite forms in letters and talks, and the plain である style of academic writing against the です・ます style.",
+      "mr": "Agreement in depth: the ergative pattern in compound tenses, neuter default agreement, the honorific plural, and compound verbs (खाऊन टाकणे, निघून जाणे).",
+      "vi": "Classifiers and pronouns in depth: classifiers in written style, choosing and changing pronouns as relationships change, polite particles (ạ, dạ, vâng), northern against southern forms (vâng / dạ, nghìn / ngàn).",
+      "te": "Suffix stacking in depth (case, plural, emphatic -ఏ, inclusive -ఊ), sandhi at joins in writing, and helping verbs that add completion, benefit or continuation.",
+      "ha": "Verb grades and aspects in depth: the grades and their usual meanings (towards the speaker, away, for someone, completely, 'get done'), and the relative aspect forms in focus, questions and relative clauses.",
+      "tr": "Agglutination in depth: long verb chains (görüşebilecekmişiz), the copula -DIr in written claims, -mIş against -DI, and the order of suffixes."
      }
     },
     {
@@ -1531,7 +2282,20 @@
       "pt": "é que; clefts (foi ... que).",
       "it": "Left and right dislocation with a pronoun; è ... che.",
       "ru": "Word order as known-then-new information; the particles же, ведь, именно.",
-      "he": "Fronting; זה ... ש־; the pronoun used as a linking word (הוא, היא)."
+      "he": "Fronting; זה ... ש־; the pronoun used as a linking word (הוא, היא).",
+      "zh": "Topic first (这个问题, 我们明天再说); 是 ... 的 to focus on when, where or how a past event happened (我们是坐船去的); 连 ... 都 / 也 for 'even'; 就 and 才 for 'as early as' and 'not until'.",
+      "hi": "Word order is free within subject-object-verb: the place just before the verb is the focus; ही, भी and तो as emphasis particles.",
+      "ur": "Free order within subject-object-verb; the place just before the verb is the focus; ہی، بھی، تو for emphasis.",
+      "bn": "Free order around subject-object-verb with focus before the verb; emphatic -ই and -ও; তো for 'after all'.",
+      "ar": "Verbal against nominal order, the fronted predicate (في الغابة دبٌّ), إنّ and لقد for emphasis, إنّما for 'only'.",
+      "id": "Topic first with -nya (rumah itu, atapnya bocor), -lah and pun for focus, adalah / ialah in formal definitions.",
+      "de": "Anything can stand first, before the verb, to set the topic or for emphasis (den Wald haben wir gestern gesehen); modal particles doch, ja, eben, halt, mal.",
+      "ja": "は against が for topic and new information, のだ / んです for explanation, こそ, さえ, も for emphasis; flexible order with the verb last.",
+      "mr": "Free order within subject-object-verb, focus before the verb, emphatic -च, -ही and तर.",
+      "vi": "Topic first with thì (con mèo này thì rất lười), chính for 'the very', sentence particles (đấy, cơ, chứ).",
+      "te": "Free order before the verb, with the focus just before it; the emphatic -ఏ (నేనే = I myself) and focus sentences with -ది (వచ్చింది అతనే).",
+      "ha": "Focus by fronting with ne / ce and relative aspect forms (zaki ne muka gani = it was a lion we saw); kam and dai for topic and contrast.",
+      "tr": "Subject-object-verb with the focus just before the verb, order changes for emphasis, and the particles de / da, ki, ise, bile."
      }
     },
     {
@@ -1544,7 +2308,20 @@
       "pt": "Percentages; fractions; aumentar / diminuir em.",
       "it": "Percentages with the article (il 30%); fractions; aumentare / diminuire di.",
       "ru": "Numerals in their cases, collective numerals, fractions and decimals read aloud; на and в with amounts of change.",
-      "he": "Numbers above ten, ordinals, אחוז / אחוזים, fractions; ב־ with amounts of change."
+      "he": "Numbers above ten, ordinals, אחוז / אחוזים, fractions; ב־ with amounts of change.",
+      "zh": "Large numbers in 万 and 亿 (一百万 = 1,000,000; 一亿 = 100,000,000), fractions (三分之一), per cent (百分之二十), decimals with 点, 倍 for 'times', 增加了 (by) against 增加到 (to), 左右 and 多 for about.",
+      "hi": "Fractions (आधा, तिहाई, चौथाई, डेढ़, ढाई), प्रतिशत, decimals with दशमलव, लाख and करोड़ against million and billion, बढ़ना / घटना with से ... तक.",
+      "ur": "آدھا، تہائی، چوتھائی، ڈیڑھ، ڈھائی; فیصد; اعشاریہ for the decimal point; لاکھ، کروڑ، ارب against million and billion; بڑھنا / گھٹنا with سے ... تک.",
+      "bn": "Fractions (আধা / অর্ধেক, সিকি, দেড়, আড়াই), শতাংশ / শতকরা, দশমিক for decimals, লাখ / কোটি against million / billion, বাড়া / কমা.",
+      "ar": "Numbers with full agreement (for recognition), ordinals (الأوّل، الثاني), fractions (نصف، ثلث، ربع، خُمس), في المئة / بالمئة, بنسبة, ارتفع بـ (by) against إلى (to).",
+      "id": "persen, setengah, sepertiga, seperempat; decimal comma (2,5); kali lipat (-fold); naik / turun sebesar (by) against menjadi (to).",
+      "de": "Prozent, fractions (ein Drittel, drei Viertel), decimal comma, um ... gestiegen (by) against auf ... gestiegen (to); die Milliarde = 10^9 and die Billion = 10^12, unlike English 'billion'.",
+      "ja": "Large numbers in 万 and 億 (1億 = 100,000,000), 割 (tenths) and パーセント, fractions (三分の一), 倍, 増加 and 減少, に増える (to) against an amount + 増える (by).",
+      "mr": "Fractions (अर्धा, पाव, दीड, अडीच), टक्के, decimals, लाख / कोटी against million / billion, वाढणे / घटणे.",
+      "vi": "phần trăm, fractions (một phần ba), decimal comma, triệu, tỷ (10^9), tăng / giảm (by) against tăng lên / giảm xuống còn (to).",
+      "te": "Fractions (సగం, పావు, ముప్పావు, ఒకటిన్నర), శాతం, decimals, లక్ష / కోటి against million / billion, పెరగడం / తగ్గడం.",
+      "ha": "Fractions with rabi (half) and 'x out of y' (kashi 20 cikin ɗari = 20 per cent); miliyan and biliyan from English; terms for rates and trends to be taken from published Hausa.",
+      "tr": "yüzde, said and written before the number (yüzde 20, %20), fractions (üçte bir), decimal comma, milyar (10^9), -DAn ... -(y)A (from ... to), ... arttı (rose by)."
      }
     },
     {
@@ -1557,7 +2334,20 @@
       "pt": "você, o senhor / a senhora, regional tu; spoken against written Brazilian Portuguese.",
       "it": "tu against Lei; formal letters.",
       "ru": "ты against вы; name and patronymic; spoken against bookish words.",
-      "he": "Spoken against written forms (אני לא against אינני; של against possessive endings)."
+      "he": "Spoken against written forms (אני לא against אינני; של against possessive endings).",
+      "zh": "Spoken against written words (在 / 于, 的 / 之, 很 / 十分, 现在 / 目前); polite 您; four-character set phrases (成语) for recognition, used sparingly.",
+      "hi": "तू, तुम and आप; Sanskritised written Hindi against everyday Hindustani with Persian and English words; Hindi and Urdu share a spoken base but differ in script and formal vocabulary.",
+      "ur": "تُو، تم، آپ and polite verbs (تشریف لائیے); Persian and Arabic vocabulary in writing against everyday Hindustani; Urdu and Hindi share a spoken base but differ in script and formal vocabulary.",
+      "bn": "তুই / তুমি / আপনি; standard colloquial (চলিত) against the old literary sadhu style (করিয়াছিল against করেছিল), the latter for recognition only.",
+      "ar": "Modern Standard Arabic against the spoken dialects: learners will hear the same ideas said differently in Egyptian, Levantine, Gulf or Maghrebi speech; formal address in letters (حضرة، سيادة).",
+      "id": "Formal Indonesian against everyday Jakarta-style speech (tidak / nggak, saya / aku, Anda / kamu), Bapak and Ibu as polite 'you'; schools teach the formal standard.",
+      "de": "du against Sie and when to switch; written Standard German against regional speech; Austrian and Swiss Standard German have their own words, and Swiss writing uses ss for ß.",
+      "ja": "Plain, polite and honorific speech; tendencies in speech often described as male or female, described here and not taught as rules; written である against spoken です・ます.",
+      "mr": "तू / तुम्ही / आपण; standard written Marathi against regional speech; Sanskrit-based formal vocabulary.",
+      "vi": "Kinship pronouns against neutral tôi / bạn; Sino-Vietnamese words in formal writing against native words in speech; northern and southern standards.",
+      "te": "Spoken standard against formal written Telugu (the older literary గ్రాంథికం style for recognition only); the honorific plural (మీరు, వారు); Sanskrit words in formal writing.",
+      "ha": "Plural ku for respect, titles such as Malam and Hajiya; written standard based on Kano Hausa; Niger writes ƴ where Nigeria writes ʼy.",
+      "tr": "sen against siz and the polite -(y)InIz forms; Arabic and Persian words in older or formal texts beside the coined words of the language reform."
      }
     }
    ],
@@ -1934,7 +2724,20 @@
       "pt": "Typical openers (Este trabalho analisa ...).",
       "it": "Typical openers (Il presente studio esamina ...).",
       "ru": "Typical openers (В статье рассматривается ...); reflexive and noun-heavy phrasing.",
-      "he": "Typical openers (מאמר זה בוחן ...)."
+      "he": "Typical openers (מאמר זה בוחן ...).",
+      "zh": "Abstract moves and openers: 本文 / 本研究 + 探讨 / 分析 / 考察 ..., 结果表明, 研究发现, and a 关键词 line; 本 means 'this' in formal writing.",
+      "hi": "Openers such as इस लेख में ... का अध्ययन किया गया है and प्रस्तुत शोध ...; the formal passive; Sanskrit terms of the field beside common English loans.",
+      "ur": "Openers such as اس مقالے میں ... کا جائزہ لیا گیا ہے and زیرِ نظر تحقیق; the formal passive; Persian-Arabic terms beside English loans.",
+      "bn": "Openers such as এই প্রবন্ধে ... আলোচনা করা হয়েছে and বর্তমান গবেষণায়; passive with হওয়া; Sanskrit terms beside English loans.",
+      "ar": "Openers (تتناول هذه الدراسة ...، يهدف هذا البحث إلى ...، تشير النتائج إلى أنّ) and الكلمات المفتاحية.",
+      "id": "Abstract moves: penelitian ini bertujuan untuk ..., metode ..., hasil penelitian menunjukkan bahwa ..., kata kunci; often with an English abstract beside it.",
+      "de": "Openers (Die vorliegende Arbeit untersucht ..., Ziel dieser Studie ist es, ...), passive and man; many journals add an English abstract.",
+      "ja": "Abstracts (要旨 / 要約) in である style: 本研究では ...を明らかにする / 検討する, 結果, ...が示唆された, and a キーワード line.",
+      "mr": "Openers such as या लेखात ... चा अभ्यास केला आहे and प्रस्तुत संशोधनात; the formal passive; Sanskrit terms beside English loans.",
+      "vi": "Abstract moves: bài báo này nghiên cứu / phân tích ..., kết quả cho thấy ..., từ khóa; often with an English abstract.",
+      "te": "Openers such as ఈ వ్యాసంలో ... పరిశీలించబడింది and ప్రస్తుత పరిశోధన; Sanskrit terms beside English loans.",
+      "ha": "Hausa academic prose exists (Hausa studies, newspapers, BBC Hausa), but most science is written in English: abstract openers must be taken from published Hausa writing and marked sure only when found there.",
+      "tr": "Abstract (özet) moves: bu çalışmada ... amaçlanmıştır, yöntem, bulgular ... göstermektedir, anahtar kelimeler; passive and -DIr."
      }
     },
     {
@@ -1947,7 +2750,20 @@
       "pt": "-se; nós.",
       "it": "The impersonal and passive si; noi.",
       "ru": "The author's мы; subjectless sentences; short participles (было установлено).",
-      "he": "Passive binyanim; ניתן ל־, יש ל־, נמצא כי; the first person plural."
+      "he": "Passive binyanim; ניתן ל־, יש ל־, נמצא כי; the first person plural.",
+      "zh": "本文, 笔者 or 我们 for the author; subjectless sentences (研究发现 ...); 可 / 应 / 须 + verb; a topic-first sentence is preferred to 被 where both work.",
+      "hi": "Passive with जाना (पाया गया कि), हम for the authors, impersonal चाहिए and सकता है.",
+      "ur": "Passive with جانا (یہ پایا گیا کہ), ہم for the authors, impersonal چاہیے and سکتا ہے.",
+      "bn": "Passive with করা হয় and দেখা গেছে যে; আমরা for the authors; impersonal উচিত and যেতে পারে.",
+      "ar": "The passive and تمّ + masdar, the authors' نحن, or impersonal يُلاحَظ أنّ and يمكن القول إنّ.",
+      "id": "di- passive, penulis / peneliti for the author, or kami; dapat dikatakan bahwa.",
+      "de": "Passive, man, sich lassen and the author's wir; ich is accepted in some fields and avoided in others.",
+      "ja": "The である style and the passive (と考えられる, が示された); 本研究 or 筆者 for the author; no 'I'.",
+      "mr": "Passive with जाणे (असे आढळून आले की), आम्ही for the authors, impersonal -आवे.",
+      "vi": "chúng tôi for the authors, tác giả; impersonal có thể thấy rằng; được + verb.",
+      "te": "The -బడు passive, మేము for the authors, impersonal -వచ్చు and -ఆలి.",
+      "ha": "Impersonal an (an gano cewa = it was found that), and mu for the authors.",
+      "tr": "Passive (incelenmiştir, bulunmuştur), the authors' biz, -DIr for general claims, and -mAktAdIr for the formal present."
      }
     },
     {
@@ -1960,7 +2776,20 @@
       "pt": "define-se como, consiste em, divide-se em.",
       "it": "si intende per, si definisce come, comprende.",
       "ru": "под ... понимается; представляет собой; являться + instrumental.",
-      "he": "מוגדר כ־, נחשב ל־, מהווה, מתחלק ל־."
+      "he": "מוגדר כ־, נחשב ל־, מהווה, מתחלק ל־.",
+      "zh": "... 是指 ..., 所谓 ... 是 ..., 称为 / 叫做, 分为 ... 类, 包括, 以 ... 为例, 指的是.",
+      "hi": "... को ... कहते हैं, ... से तात्पर्य है, ... का अर्थ है, ... में बाँटा जा सकता है, उदाहरण के लिए.",
+      "ur": "... کو ... کہتے ہیں، ... سے مراد ... ہے، ... کی تعریف یوں کی جاتی ہے، ... میں تقسیم کیا جا سکتا ہے.",
+      "bn": "... বলতে বোঝায় ..., ... কে ... বলা হয়, ... এর সংজ্ঞা, ... ভাগে ভাগ করা যায়, যেমন.",
+      "ar": "يُعرَّف ... بأنّه، يُقصَد بـ ...، يُطلَق على ... اسم، ينقسم إلى، على سبيل المثال.",
+      "id": "... adalah / merupakan ..., yang dimaksud dengan ... adalah, disebut, dibagi menjadi, terdiri atas, misalnya.",
+      "de": "... wird definiert als ..., unter ... versteht man ..., ... bezeichnet ..., ... lässt sich in ... unterteilen, z. B.",
+      "ja": "...とは...のことである, ...と定義する, ...と呼ばれる, ...に分類される, 例えば.",
+      "mr": "... म्हणजे ..., ... ला ... असे म्हणतात, ... ची व्याख्या, ... मध्ये विभागता येते, उदाहरणार्थ.",
+      "vi": "... là ..., ... được định nghĩa là ..., ... được gọi là ..., được chia thành, bao gồm, ví dụ như.",
+      "te": "... అంటే ..., ... ని ... అంటారు, ... నిర్వచనం, ... గా విభజించవచ్చు, ఉదాహరణకు.",
+      "ha": "... shi ne / ita ce ..., ana kiran ... da ..., misali.",
+      "tr": "... olarak tanımlanır, ... denir, ... -DIr, ... ikiye ayrılır, örneğin."
      }
     },
     {
@@ -1973,7 +2802,20 @@
       "pt": "parece que, é provável que + subjunctive; the futuro do pretérito for an unconfirmed report (teria).",
       "it": "sembra che + congiuntivo; the conditional for an unconfirmed report (sarebbe).",
       "ru": "по-видимому, вероятно, как представляется, можно предположить.",
-      "he": "נראה כי, ייתכן ש־, ככל הנראה; עשוי for a possible outcome and עלול for an unwelcome one."
+      "he": "נראה כי, ייתכן ש־, ככל הנראה; עשוי for a possible outcome and עלול for an unwelcome one.",
+      "zh": "可能, 也许, 似乎, 大概, 在一定程度上, 一般来说, 尚不清楚 and 有待进一步研究 for open questions.",
+      "hi": "शायद, संभवतः, ऐसा लगता है कि, माना जाता है कि, हो सकता है कि + subjunctive.",
+      "ur": "شاید، غالباً، ایسا لگتا ہے کہ، سمجھا جاتا ہے کہ، ممکن ہے کہ + subjunctive.",
+      "bn": "সম্ভবত, হয়তো, মনে হয় যে, ধারণা করা হয় যে, হতে পারে.",
+      "ar": "ربّما، قد + imperfect for 'may' (قد يؤدّي), يبدو أنّ، من المحتمل أن، يُرجَّح أنّ.",
+      "id": "mungkin, diduga, tampaknya, kemungkinan besar, cenderung, dapat.",
+      "de": "vermutlich, wahrscheinlich, möglicherweise, offenbar / anscheinend, es scheint, dass ...; Konjunktiv II (dürfte, könnte) for careful claims.",
+      "ja": "と考えられる, と思われる, 可能性がある, ようである, と推測される; かもしれない is less formal.",
+      "mr": "कदाचित, बहुधा, असे दिसते की, असे मानले जाते की, शक्यता आहे.",
+      "vi": "có thể, có lẽ, dường như, nhiều khả năng, được cho là.",
+      "te": "బహుశా, సాధ్యమే, అనిపిస్తుంది, భావిస్తున్నారు, -వచ్చు.",
+      "ha": "watakila, mai yiwuwa, da alama, ana zaton cewa.",
+      "tr": "muhtemelen, -(y)AbilIr, -DIğI düşünülmektedir, görünmektedir, olası."
      }
     },
     {
@@ -1986,7 +2828,20 @@
       "pt": "acarretar, dever-se a, decorrer de, estar associado a.",
       "it": "comportare, essere dovuto a, derivare da, essere associato a.",
       "ru": "приводить к + dative, обусловлен + instrumental, вследствие + genitive, быть связанным с + instrumental.",
-      "he": "גורם ל־, נובע מ־, מוביל ל־, בעקבות, קשור ל־."
+      "he": "גורם ל־, נובע מ־, מוביל ל־, בעקבות, קשור ל־.",
+      "zh": "导致, 造成 (usually of something bad), 引起, 由于 ... (因此), 因而, 从而; 与 ... 有关 / 相关 for a link that is not shown to be a cause.",
+      "hi": "के कारण, की वजह से, के फलस्वरूप, ... का परिणाम है; से जुड़ा होना for a link that is not shown to be a cause.",
+      "ur": "کی وجہ سے، کے باعث، کے نتیجے میں، ... کا نتیجہ ہے; سے وابستہ / سے منسلک for a link that is not shown to be a cause.",
+      "bn": "-এর কারণে, -এর ফলে, ফলস্বরূপ, ... এর জন্য দায়ী; -এর সঙ্গে সম্পর্কিত for a link that is not shown to be a cause.",
+      "ar": "أدّى إلى، نتج عن، بسبب، نتيجةً لـ; يرتبط بـ for a link that is not shown to be a cause.",
+      "id": "menyebabkan, mengakibatkan, akibat, disebabkan oleh, sehingga; berkaitan / berhubungan dengan for a link that is not shown to be a cause.",
+      "de": "führen zu, zurückzuführen sein auf, infolge + genitive, aufgrund + genitive, bewirken; mit ... zusammenhängen for a link that is not shown to be a cause.",
+      "ja": "によって, ため(に), の結果, を引き起こす, をもたらす; と関連している / と関係がある for a link that is not shown to be a cause.",
+      "mr": "-मुळे, -च्या परिणामी, कारणीभूत ठरणे; -शी संबंधित for a link that is not shown to be a cause.",
+      "vi": "gây ra (often of something bad), dẫn đến, do ... nên, là nguyên nhân của; có liên quan đến for a link that is not shown to be a cause.",
+      "te": "-వల్ల, -కారణంగా, ఫలితంగా, దారితీయడం; -తో సంబంధం ఉండడం for a link that is not shown to be a cause.",
+      "ha": "saboda, sanadiyyar, yaa haifar da, yaa jawo; yana da alaƙa da for a link that is not shown to be a cause.",
+      "tr": "-(y)A neden olmak / yol açmak, -DAn kaynaklanmak, nedeniyle, sonucunda; ile ilişkili for a link that is not shown to be a cause."
      }
     },
     {
@@ -1999,7 +2854,20 @@
       "pt": "Decimal comma; in Brazil 'bilhão' is 10^9, while in Portugal 10^9 is 'mil milhões'.",
       "it": "Decimal comma; 'miliardo' is 10^9.",
       "ru": "Numerals in oblique cases (около пятисот видов; с 1990 по 2020 год); 'миллиард' is 10^9.",
-      "he": "כ־ for 'about' (כ־500 מינים); numerals inside right-to-left text; 'מיליארד' is 10^9."
+      "he": "כ־ for 'about' (כ־500 מינים); numerals inside right-to-left text; 'מיליארד' is 10^9.",
+      "zh": "约 / 大约 / 左右; 万 and 亿 against thousand and million (a common slip when translating); 从 ... 到 ..., 增长了 against 增长到, 占 ... 的百分之 ...; ranges written 10至20 or 10~20.",
+      "hi": "लगभग, करीब; लाख and करोड़ against दस लाख (million) and अरब (1,000 million); Indian digit grouping (1,00,000) against international grouping; one digit set per text.",
+      "ur": "تقریباً، لگ بھگ; لاکھ، کروڑ، ارب; numbers keep their left-to-right order inside right-to-left text; one digit set (Urdu or international) per text.",
+      "bn": "প্রায়, আনুমানিক; লাখ and কোটি against million and billion; South Asian digit grouping (১,০০,০০০) against international grouping; one digit set per text.",
+      "ar": "نحو، حوالي، تقريباً; مليون and مليار (10^9); numbers keep their left-to-right order inside right-to-left text; one digit set per text; the Arabic decimal separator ٫ with Arabic-Indic digits.",
+      "id": "sekitar, kurang lebih; ribu, juta, miliar (10^9), triliun (10^12); decimal comma and thousands point (1.250,5).",
+      "de": "etwa, rund, ca.; Milliarde against Billion; decimal comma; a space or full stop for thousands; a space before % in careful typesetting (25 %).",
+      "ja": "約, およそ, 程度; 万 and 億 against thousand and million; half-width digits are usual in horizontal text; 割 and パーセント.",
+      "mr": "सुमारे, अंदाजे; लाख / कोटी against million / billion; Indian digit grouping (१,००,०००); one digit set per text.",
+      "vi": "khoảng, xấp xỉ; triệu, tỷ; decimal comma and thousands point; tăng ... lần (times).",
+      "te": "సుమారు, దాదాపు; లక్ష / కోటి against million / billion; Indian digit grouping (1,00,000); international digits are usual.",
+      "ha": "kusan and wajen (about); miliyan, biliyan; international digits.",
+      "tr": "yaklaşık, civarında; milyar; decimal comma and a full stop for thousands; the per cent sign before the number (%20)."
      }
     },
     {
@@ -2012,7 +2880,20 @@
       "pt": "segundo, de acordo com; apontar, defender, demonstrar.",
       "it": "secondo + source (often with the conditional); sottolineare, sostenere, dimostrare.",
       "ru": "согласно + dative, по данным + genitive, как отмечает ...",
-      "he": "לפי, לדברי, על פי, כפי שמציין ..."
+      "he": "לפי, לדברי, על פי, כפי שמציין ...",
+      "zh": "据 ... (报道 / 统计), 根据 ..., ... 认为 / 指出 / 发现, 正如 ... 所说; author (year) references; rewording, never copying.",
+      "hi": "के अनुसार, ... का कहना है कि, ... ने पाया कि, जैसा कि ... ने लिखा है.",
+      "ur": "کے مطابق، ... کا کہنا ہے کہ، ... نے پایا کہ، جیسا کہ ... نے لکھا ہے.",
+      "bn": "-এর মতে, অনুযায়ী, ... উল্লেখ করেছেন যে, ... দেখিয়েছেন যে.",
+      "ar": "وفقاً لـ، بحسب، يرى ... أنّ، أشار ... إلى أنّ، كما ذكر ...",
+      "id": "menurut, berdasarkan, ... menyatakan bahwa, sebagaimana dikemukakan oleh; author (year).",
+      "de": "laut + dative or genitive, nach Müller (2020), wie ... zeigt, and Konjunktiv I for other people's claims (Müller zufolge sei ...).",
+      "ja": "...によれば / によると, ...は...と述べている, ...(2020)は...を指摘した; author (year).",
+      "mr": "-च्या मते, -नुसार, ... यांनी नमूद केले आहे की, ... यांच्या अभ्यासानुसार.",
+      "vi": "theo ..., ... cho rằng / chỉ ra rằng, như ... đã nêu; author (year).",
+      "te": "-ప్రకారం, ... అభిప్రాయం ప్రకారం, ... పేర్కొన్నారు, ... చూపించారు.",
+      "ha": "a cewar ..., bisa ga ..., kamar yadda ... ya faɗa.",
+      "tr": "-(y)A göre, ... belirttiği gibi, ... (2020) tarafından; author (year)."
      }
     },
     {
@@ -2025,7 +2906,20 @@
       "pt": "embora, contudo, todavia, não obstante, por conseguinte, ao passo que.",
       "it": "sebbene, tuttavia, ciononostante, pertanto, bensì, d'altronde.",
       "ru": "хотя, тем не менее, однако, следовательно, таким образом, в то время как.",
-      "he": "אף על פי כן, אולם, לפיכך, יתרה מזו, מחד גיסא ... מאידך גיסא."
+      "he": "אף על פי כן, אולם, לפיכך, יתרה מזו, מחד גיסא ... מאידך גיסא.",
+      "zh": "首先, 其次, 最后; 诚然 ... 但 ...; 然而; 由此可见; 综上所述; 不可否认.",
+      "hi": "हालाँकि, फिर भी, अतः, इस प्रकार, इसके विपरीत, निष्कर्षतः.",
+      "ur": "اگرچہ، پھر بھی، لہٰذا، اس طرح، اس کے برعکس، خلاصہ یہ کہ.",
+      "bn": "যদিও, তবুও, সুতরাং, এভাবে, বিপরীতে, পরিশেষে.",
+      "ar": "ومع ذلك، إلّا أنّ، لذلك / وعليه، فضلاً عن ذلك، من جهة ... ومن جهة أخرى، خلاصة القول.",
+      "id": "namun, meskipun demikian, oleh karena itu, dengan demikian, sebaliknya, kesimpulannya.",
+      "de": "zwar ... aber, dennoch, folglich, somit, demgegenüber, zusammenfassend lässt sich sagen.",
+      "ja": "確かに ...が, しかしながら, したがって, このように, 以上のことから, 他方.",
+      "mr": "जरी, तरीही, म्हणून, अशा प्रकारे, याउलट, निष्कर्ष असा की.",
+      "vi": "tuy nhiên, mặc dù vậy, do đó, như vậy, trái lại, tóm lại.",
+      "te": "అయినప్పటికీ, అయినా, కాబట్టి, ఈ విధంగా, దీనికి భిన్నంగా, ముగింపుగా.",
+      "ha": "duk da haka, amma, saboda haka, a taƙaice, a ƙarshe.",
+      "tr": "ancak, bununla birlikte, dolayısıyla, böylece, aksine, sonuç olarak."
      }
     },
     {
@@ -2038,7 +2932,20 @@
       "pt": "Formal pronoun placement after the verb; forms with the pronoun inside the verb (dir-se-ia) for recognition; the compound future subjunctive.",
       "it": "Mixed conditional sentences; clauses built on a gerund or participle instead of a full verb.",
       "ru": "то, что / тем, что / для того чтобы; chains of participial and verbal-adverb phrases; the dash.",
-      "he": "Formal conjunctions (כי, אשר, משום ש־, על אף ש־, הואיל ו־); the infinitive with a prefix and an ending (בבואו, בהיותו); possessive endings on nouns (ספרו)."
+      "he": "Formal conjunctions (כי, אשר, משום ש־, על אף ש־, הואיל ו־); the infinitive with a prefix and an ending (בבואו, בהיותו); possessive endings on nouns (ספרו).",
+      "zh": "Long pre-noun modifiers kept readable, parallel phrases (既 ... 又 ..., 不仅 ... 而且 ...), formal 之 and 其, the comma 逗号 against the enumeration comma 顿号 (、).",
+      "hi": "Long relative-correlative sentences, participle chains and कि clauses inside कि clauses, and where to break them.",
+      "ur": "Long جو ... وہ sentences, participle chains, کہ clauses and izafat chains, and where to break them.",
+      "bn": "Long যে ... সে sentences, chains of conjunctive participles and nested যে clauses, and where to break them.",
+      "ar": "Long sentences joined with و and فـ, nested relative clauses, حيث as a loose 'where, since', and when to begin a new sentence; parallel iḍāfa and masdar phrases.",
+      "id": "Long sentences with yang, bahwa and sehingga; parallel phrases; when to split a sentence.",
+      "de": "Nested subordinate clauses with verbs piled at the end, extended attributes before the noun, and the comma rules for clauses and infinitive groups.",
+      "ja": "Long modifiers before nouns, clauses chained with the stem and the te-form, and when to cut a sentence; parallel phrases with また and および.",
+      "mr": "Long जो ... तो sentences, participle chains and nested की clauses, and where to break them.",
+      "vi": "Long sentences with mà, rằng, để, nhằm; parallel phrases; when to split a sentence.",
+      "te": "Long chains of participles before the final verb, quotations inside quotations with అని, and where to break them.",
+      "ha": "Long sentences joined with kuma, da, wanda and cewa; focus and relative forms in series; when to split a sentence.",
+      "tr": "Long participle and converb chains before the final verb, ki clauses, and commas to keep them clear."
      }
     },
     {
@@ -2051,7 +2958,20 @@
       "pt": "este último, tal, esse against este in pointing back.",
       "it": "quest'ultimo, tale, suddetto, ciò.",
       "ru": "данный, последний, таковой, указанный.",
-      "he": "האחרון, כאמור, להלן, לעיל, הנ\"ל."
+      "he": "האחרון, כאמור, להלן, לעיל, הנ\"ל.",
+      "zh": "上述, 该 + noun (该地区), 此, 前者 / 后者, 以下, 总之, 换言之.",
+      "hi": "उपर्युक्त, निम्नलिखित, उक्त, यह, पहला ... दूसरा, अंत में.",
+      "ur": "مذکورہ، درجِ ذیل، مندرجہ بالا، یہ، اول ... دوم، آخر میں.",
+      "bn": "উপরোক্ত, নিম্নলিখিত, উক্ত, এই, প্রথমত ... দ্বিতীয়ত, শেষে.",
+      "ar": "المذكور، الآنف الذكر، ما يلي، هذا / ذلك، الأوّل ... الثاني، وأخيراً.",
+      "id": "tersebut after a noun (hutan tersebut), berikut, di atas, hal ini, pertama ... kedua, akhirnya.",
+      "de": "dieser / jener, Ersterer / Letzterer, oben genannt, im Folgenden, wie bereits erwähnt.",
+      "ja": "前述の, 以下, この / その, 前者 / 後者, 第一に ... 第二に, 最後に.",
+      "mr": "वरील, खालील, उपरोक्त, हा / ही / हे, पहिले ... दुसरे, शेवटी.",
+      "vi": "nói trên, sau đây, này / đó, thứ nhất ... thứ hai, cuối cùng.",
+      "te": "పై, కింది, పైన పేర్కొన్న, ఈ, మొదటిది ... రెండవది, చివరగా.",
+      "ha": "wannan, waccan, waɗannan, abin da aka ambata, na farko ... na biyu, a ƙarshe.",
+      "tr": "söz konusu, yukarıda belirtilen, aşağıdaki, bu / şu, birincisi ... ikincisi, son olarak."
      }
     },
     {
@@ -2064,7 +2984,20 @@
       "pt": "Chains with de and stacked nominalisations.",
       "it": "Chains with di and stacked nominalisations.",
       "ru": "Genitive chains (исследование влияния изменения климата на ...).",
-      "he": "Long construct chains, and when writers break them with של."
+      "he": "Long construct chains, and when writers break them with של.",
+      "zh": "Unpacking 的-chains and noun stacks (人类活动对森林生态系统的影响) into clauses; 的 is dropped in fixed terms (气候变化, 生物多样性).",
+      "hi": "Unpacking का / के / की chains and Sanskrit compounds into clauses.",
+      "ur": "Unpacking izafat chains and کا / کے / کی chains into clauses.",
+      "bn": "Unpacking -এর chains and Sanskrit compounds into clauses.",
+      "ar": "Unpacking long iḍāfa and masdar chains into verbal sentences.",
+      "id": "Unpacking chains of pe-an nouns into verb clauses.",
+      "de": "Unpacking compounds and genitive chains (die Abschätzung der Folgen des Klimawandels) into clauses.",
+      "ja": "Unpacking の-chains and kanji compounds into clauses.",
+      "mr": "Unpacking -चा chains and Sanskrit compounds into clauses.",
+      "vi": "Unpacking chains with sự, việc and của into clauses.",
+      "te": "Unpacking Sanskrit compounds and genitive chains into clauses.",
+      "ha": "Unpacking genitive chains with -n / -r into clauses.",
+      "tr": "Unpacking possessive chains (-(n)In ... -(s)I) into clauses."
      }
     },
     {
@@ -2077,7 +3010,20 @@
       "pt": "realizar um estudo; terms and their everyday twins.",
       "it": "condurre uno studio; terms and their everyday twins.",
       "ru": "проводить исследование; international terms beside native ones (биоразнообразие, среда обитания).",
-      "he": "לערוך מחקר; coined Hebrew terms beside loanwords (מגוון ביולוגי, בית גידול, מערכת אקולוגית, קיימות)."
+      "he": "לערוך מחקר; coined Hebrew terms beside loanwords (מגוון ביולוגי, בית גידול, מערכת אקולוגית, קיימות).",
+      "zh": "Fixed verb-noun pairs (进行调查, 采取措施, 发挥作用, 产生影响); mainland terms where Taiwan or Hong Kong usage differs, for recognition; spoken words kept out of academic prose.",
+      "hi": "Collocations (शोध करना, निष्कर्ष निकालना, ध्यान देना); Sanskrit-based terms against English loans and when each is expected.",
+      "ur": "Collocations (تحقیق کرنا، نتیجہ اخذ کرنا، توجہ دینا); Urdu terms against English loans and when each is expected.",
+      "bn": "Collocations (গবেষণা করা, সিদ্ধান্তে পৌঁছানো, গুরুত্ব দেওয়া); Bangla terms against English loans; Bangladesh against West Bengal word choice.",
+      "ar": "Collocations (أجرى دراسة، اتّخذ إجراءات، أدّى دوراً / لعب دوراً); coined terms beside loans (التنوّع البيولوجي / الحيوي، الاستدامة); terms that differ between countries.",
+      "id": "Collocations (melakukan penelitian, mengambil langkah, memainkan peran); Indonesian terms against loans (keanekaragaman hayati, pembangunan berkelanjutan).",
+      "de": "Collocations (eine Untersuchung durchführen, Maßnahmen ergreifen, eine Rolle spielen); German terms against English loans (Nachhaltigkeit; Artenvielfalt / Biodiversität).",
+      "ja": "Fixed verb-noun pairs (調査を行う, 対策を講じる, 役割を果たす); kanji terms against katakana loans (生物多様性; 持続可能性 / サステナビリティ).",
+      "mr": "Collocations (संशोधन करणे, निष्कर्ष काढणे, लक्ष देणे); Marathi terms against English loans.",
+      "vi": "Collocations (tiến hành nghiên cứu, áp dụng biện pháp, đóng vai trò); Sino-Vietnamese terms (đa dạng sinh học, phát triển bền vững) against loans.",
+      "te": "Collocations (పరిశోధన చేయడం, నిర్ణయం తీసుకోవడం, పాత్ర పోషించడం); Telugu terms against English loans.",
+      "ha": "Science terms (yanayi = weather, climate; muhalli = environment) vary between writers: every level 6 term carries a source and 'sure'.",
+      "tr": "Collocations (araştırma yapmak, önlem almak, rol oynamak); Turkish coinages against loans (biyolojik çeşitlilik, sürdürülebilirlik)."
      }
     },
     {
@@ -2090,7 +3036,20 @@
       "pt": "The 1990 spelling agreement (obligatory in Brazil since 2016); the grave accent of crase (à); the hyphen.",
       "it": "è against é (perché); elision and the apostrophe; the optional d in 'ed', 'ad'.",
       "ru": "Commas with clauses and participial phrases; the dash; ё is optional in most print.",
-      "he": "Full spelling without vowel points under the Academy's rules (revised 2017); marks for abbreviations (׳ and ״); numbers and Latin names inside right-to-left text."
+      "he": "Full spelling without vowel points under the Academy's rules (revised 2017); marks for abbreviations (׳ and ״); numbers and Latin names inside right-to-left text.",
+      "zh": "Simplified characters as in the 2013 List of Commonly Used Standard Chinese Characters (通用规范汉字表); full-width punctuation (，。、；：“”《》) with no spaces; 《》 for titles; Arabic digits for figures.",
+      "hi": "Spelling as standardised by the Central Hindi Directorate (केंद्रीय हिंदी निदेशालय); anusvara against chandrabindu; the nukta (ज़, फ़) is often left out in print; the danda । as full stop, Western commas and question marks.",
+      "ur": "Urdu letters, not their Arabic look-alikes (ی not ي, ک not ك, ہ for the round he, ے at the end); ۔ as full stop, ، comma, ؟ question mark; numbers left to right; short-vowel marks only against a misreading; Nastaliq is the traditional style for print.",
+      "bn": "Bangla Academy standard spelling (which prefers ই and উ in words that are not tatsama), the danda । as full stop, Western commas and question marks, Bengali digits.",
+      "ar": "Arabic punctuation (، ؛ ؟), numbers left to right, hamza spelling rules, ة against ه and final ى against ي (Egyptian print often writes ى for final ي; careful MSA keeps them apart), vowel marks only against a misreading.",
+      "id": "Official spelling (EYD; the fifth edition is dated 2022, to be checked) and the KBBI dictionary; di- joined as a prefix and written apart as a preposition (ditulis against di rumah); italics for foreign words.",
+      "de": "The reformed spelling (1996, revised 2006) kept by the Council for German Orthography; ß after long vowels and diphthongs, ss after short vowels; capitals for nouns; comma rules; „ “ quotation marks.",
+      "ja": "The 2010 list of standard kanji (常用漢字, 2,136 characters) with its okurigana rules, full-width punctuation (、。「」), half-width digits in horizontal writing, no spaces between words.",
+      "mr": "Standard Marathi spelling as set by the state's official rules (first issued in the 1960s, revised since; to be checked), anusvara use, the full stop and Western punctuation.",
+      "vi": "Every tone and vowel mark written; two accepted placements of the tone mark in oa, oe, uy (hoà / hòa, thuý / thúy): a file keeps one style; capitals for proper names; decimal comma; “ ” quotation marks.",
+      "te": "Modern standard spelling, sandhi written joined where that is standard, full stops and Western punctuation, international digits.",
+      "ha": "Boko spelling as standardised in Nigeria (ɓ ɗ ƙ, ʼy; Niger uses ƴ), tone and vowel length not written, the apostrophe for the glottal catch, Western punctuation.",
+      "tr": "The Türk Dil Kurumu spelling guide (Yazım Kılavuzu); İ i and I ı kept apart in capitals; an apostrophe before suffixes on proper names (Türkiye'de); mI and de / da written apart."
      }
     }
    ],
@@ -2702,7 +3661,13 @@
    "one form for every apostrophe and quotation mark",
    "drop the final . ! ? and, for Spanish, the opening ¿ ¡",
    "Russian: ё and е count as the same; stress marks removed",
-   "Hebrew: vowel points and cantillation removed; maqaf and hyphen count as the same"
+   "Hebrew: vowel points and cantillation removed; maqaf and hyphen count as the same",
+   "Chinese and Japanese: NFKC (full-width and half-width count as the same), every space removed, final 。！？ dropped",
+   "Arabic, Egyptian Arabic and Urdu: short-vowel marks, shadda, sukun, dagger alef and tatweel removed; Urdu: Arabic look-alike letters count as the Urdu letter (ي ی, ك ک, ه ہ)",
+   "Hindi, Marathi, Bengali, Telugu: ZWJ and ZWNJ removed, final danda dropped; Hindi and Marathi: the nukta is optional",
+   "every script's digits (Arabic-Indic, Urdu, Devanagari, Bengali, Telugu, full-width) count as the same as 0-9",
+   "Turkish: lower case follows Turkish (I to ı, İ to i)",
+   "Vietnamese: the two placements of a tone mark in oa, oe, uy count as the same (hoà = hòa)"
   ],
   "accents": "A typed answer that matches only after removing accents is 'helped', and the app shows the accented form: 'Check the accents'. It is never counted wrong, because not every keyboard makes accents easy; the letter bank offers every accented letter of the language.",
   "results": {
@@ -2717,7 +3682,37 @@
    "a timer",
    "a streak",
    "a count of mistakes"
-  ]
+  ],
+  "byLanguage": {
+   "zh": "Compared in characters after the shared rules (no spaces, NFKC, final 。！？ dropped; commas and quotation marks inside do not decide). Traditional characters are not matched to Simplified unless listed. Pinyin is shown, never typed as an answer: at levels 3 and 4 give 'options' to cloze items where typing characters would be the hard part.",
+   "ja": "Compared after the shared rules (no spaces, NFKC so half-width katakana and full-width letters count as the same, final 。！？ dropped). Hiragana typed where the answer has katakana, or the reverse, is 'helped' ('Check: hiragana or katakana'). A kana-only spelling of a word written with kanji is accepted only when listed, so list it: '見る / みる'. Only jōyō kanji are ever required.",
+   "ar": "Vowel marks never decide (right with or without). Alef with hamza or madda (أ إ آ ٱ) typed as plain ا, final ى for ي or the reverse, and final ة typed as ه are 'helped' ('Check the hamza and the letter shapes'). Arabic-Indic and Western digits count as the same.",
+   "arz": "Vowel marks never decide. Alef with or without hamza and final ى / ي count as the same (Egyptian writing does not keep them apart); final ة typed as ه is 'helped'. Spelling varies, so list the common spellings (هروح / حروح).",
+   "ur": "Vowel marks never decide. Arabic look-alike letters count as the Urdu letter (ي ی, ك ک, ه ہ); ے and ی are different letters. Urdu, Arabic-Indic and Western digits count as the same; final ۔ and ؟ are dropped.",
+   "hi": "Vowel signs and the virama are letters, never 'accents': no accent-blind matching. A missing nukta counts as the same (much Hindi print leaves it out); chandrabindu typed as anusvara, or the reverse, is 'helped' ('Check the nasal mark'). Final । is dropped; Devanagari and Western digits count as the same.",
+   "mr": "As Hindi: vowel signs and the virama are letters; the nukta is optional; chandrabindu against anusvara is 'helped'; Devanagari and Western digits count as the same.",
+   "bn": "Vowel signs and the hasanta are letters: no accent-blind matching. Final । is dropped; Bengali and Western digits count as the same. Bangladesh and West Bengal spellings of the same word are accepted only when listed.",
+   "te": "Vowel signs and the virama are letters: no accent-blind matching. Telugu and Western digits count as the same.",
+   "vi": "Tone and vowel marks are part of the spelling. An answer right except for its marks (đ typed as d included) is 'helped' ('Check the tone marks'), never right and never wrong. The two tone-mark placements (hoà / hòa) count as the same.",
+   "tr": "Turkish lower case (I to ı, İ to i). A letter typed without its mark (ı as i, ş as s, ğ as g, ç as c, ö as o, ü as u, â as a) is 'helped' ('Check the special letters').",
+   "de": "Case is not checked; the answer shown keeps German capitals. ss for ß, ae / oe / ue for ä / ö / ü, or a vowel without its umlaut, are 'helped' ('Check the special letters').",
+   "id": "The shared rules only.",
+   "ha": "ʼ and ' count as the same. The hooked letters typed plain (ɓ as b, ɗ as d, ƙ as k, ƴ as y) are 'helped' ('Check the hooked letters'). Tone and length marks are never required.",
+   "pcm": "The shared rules only. Spelling varies: list the common spellings, BBC News Pidgin first; unlisted translations go to 'judge' as everywhere."
+  },
+  "helpedNote": {
+   "default": "Check the accents.",
+   "vi": "Check the tone marks.",
+   "tr": "Check the special letters.",
+   "de": "Check the special letters.",
+   "ha": "Check the hooked letters.",
+   "ar": "Check the hamza and the letter shapes.",
+   "arz": "Check the letter shapes.",
+   "ur": "Check the letter shapes.",
+   "ja": "Check: hiragana or katakana.",
+   "hi": "Check the nasal mark.",
+   "mr": "Check the nasal mark."
+  }
  },
  "pos": [
   "n",
@@ -2925,7 +3920,285 @@
   "bzj": {
    "any": []
   },
-  "note": "'forms' is one flat object of key to text. 'asp' is ipf or pf; 'pair' is the id of the aspect partner; 'aux' is the auxiliary verb; 'g' is m, f or n; 'anim' is true or false; 'binyan' is one of paal, nifal, piel, pual, hifil, hufal, hitpael; 'root' is written with dots (כ.ת.ב). At levels 3 and 4 a verb needs only the forms its unit drills; full paradigms live in grammar tables."
+  "zh": {
+   "n": [
+    "mw"
+   ]
+  },
+  "hi": {
+   "v": [
+    "inf",
+    "hab.ms",
+    "hab.fs",
+    "prog.ms",
+    "past.ms",
+    "past.fs",
+    "past.mp",
+    "subj.3s",
+    "fut.3ms",
+    "fut.3fs",
+    "imp.tum",
+    "imp.aap"
+   ],
+   "n": [
+    "g",
+    "pl",
+    "obl.s",
+    "obl.p"
+   ],
+   "adj": [
+    "f",
+    "mp"
+   ]
+  },
+  "ar": {
+   "v": [
+    "root",
+    "form",
+    "past.3ms",
+    "pres.3ms",
+    "masdar",
+    "ap",
+    "pp",
+    "imp.ms",
+    "pass.3ms"
+   ],
+   "n": [
+    "g",
+    "pl",
+    "du"
+   ],
+   "adj": [
+    "f",
+    "pl",
+    "fpl",
+    "elative"
+   ]
+  },
+  "bn": {
+   "v": [
+    "vn",
+    "pres.1",
+    "pres.2i",
+    "pres.2",
+    "pres.2h",
+    "pres.3",
+    "past.3",
+    "fut.3",
+    "perf.3",
+    "cp",
+    "cond"
+   ],
+   "n": [
+    "mw",
+    "pl"
+   ]
+  },
+  "id": {
+   "v": [
+    "root"
+   ],
+   "n": [
+    "mw"
+   ]
+  },
+  "ur": {
+   "v": [
+    "inf",
+    "hab.ms",
+    "hab.fs",
+    "prog.ms",
+    "past.ms",
+    "past.fs",
+    "past.mp",
+    "subj.3s",
+    "fut.3ms",
+    "fut.3fs",
+    "imp.tum",
+    "imp.aap"
+   ],
+   "n": [
+    "g",
+    "pl",
+    "obl.s",
+    "obl.p"
+   ],
+   "adj": [
+    "f",
+    "mp"
+   ]
+  },
+  "de": {
+   "v": [
+    "inf",
+    "pres.2s",
+    "pres.3s",
+    "pret.1s",
+    "pret.3s",
+    "pp",
+    "aux",
+    "sep",
+    "subj2.1s",
+    "imp.2s"
+   ],
+   "n": [
+    "g",
+    "pl",
+    "gen.s",
+    "dat.p"
+   ],
+   "adj": [
+    "comp",
+    "sup"
+   ]
+  },
+  "ja": {
+   "v": [
+    "group",
+    "masu",
+    "te",
+    "ta",
+    "nai",
+    "pot",
+    "pass",
+    "caus",
+    "vol",
+    "cond"
+   ],
+   "adj": [
+    "type",
+    "neg",
+    "past",
+    "te"
+   ],
+   "n": [
+    "mw"
+   ]
+  },
+  "pcm": {
+   "any": []
+  },
+  "arz": {
+   "v": [
+    "root",
+    "past.3ms",
+    "pres.3ms",
+    "ap",
+    "imp.ms",
+    "imp.fs",
+    "imp.p"
+   ],
+   "n": [
+    "g",
+    "pl",
+    "du"
+   ],
+   "adj": [
+    "f",
+    "pl",
+    "elative"
+   ]
+  },
+  "mr": {
+   "v": [
+    "inf",
+    "pres.1ms",
+    "pres.3ms",
+    "pres.3fs",
+    "pres.3p",
+    "past.3ms",
+    "past.3fs",
+    "past.3ns",
+    "fut.1s",
+    "fut.3s",
+    "imp.2s",
+    "imp.2p"
+   ],
+   "n": [
+    "g",
+    "pl",
+    "obl"
+   ],
+   "adj": [
+    "f",
+    "n",
+    "pl"
+   ]
+  },
+  "vi": {
+   "n": [
+    "mw"
+   ]
+  },
+  "te": {
+   "v": [
+    "inf",
+    "pres.1s",
+    "pres.3m",
+    "pres.3nm",
+    "past.1s",
+    "past.3m",
+    "past.3nm",
+    "fut.1s",
+    "neg.1s",
+    "imp.s",
+    "imp.p",
+    "cp",
+    "rel.past",
+    "rel.np",
+    "cond",
+    "vn"
+   ],
+   "n": [
+    "g",
+    "pl",
+    "obl",
+    "acc",
+    "dat"
+   ]
+  },
+  "ha": {
+   "v": [
+    "grade",
+    "vn",
+    "imp"
+   ],
+   "n": [
+    "g",
+    "pl",
+    "f"
+   ],
+   "adj": [
+    "f",
+    "pl"
+   ]
+  },
+  "tr": {
+   "v": [
+    "inf",
+    "prog.1s",
+    "past.3s",
+    "fut.3s",
+    "aor.3s",
+    "aorneg.3s",
+    "evid.3s",
+    "cond.3s",
+    "nec.3s",
+    "pot.3s",
+    "pass",
+    "caus"
+   ],
+   "n": [
+    "acc",
+    "dat",
+    "loc",
+    "abl",
+    "gen",
+    "poss.3s",
+    "pl"
+   ]
+  },
+  "note": "'forms' is one flat object of key to text. 'asp' is ipf or pf; 'pair' is the id of the aspect partner; 'aux' is the auxiliary verb; 'g' is m, f or n; 'anim' is true or false; 'binyan' is one of paal, nifal, piel, pual, hifil, hufal, hitpael; 'root' is written with dots (כ.ת.ב). At levels 3 and 4 a verb needs only the forms its unit drills; full paradigms live in grammar tables. New languages: 'mw' is the measure word, classifier or counter (zh 只, ja 匹, vi con, id seekor, bn টা); 'form' is the Arabic verb form I to X; 'masdar' the Arabic verbal noun; 'ap' / 'pp' active and passive participle; 'elative' the af'al form; 'du' the dual; 'obl' the oblique form; 'vn' a verbal noun; 'cp' the conjunctive participle (hi kar, bn -e, te -i); 'hab', 'prog', 'perf' habitual, progressive, perfect; 'subj2' Konjunktiv II; 'aor' / 'aorneg' the Turkish aorist and its negative; 'evid' the -mIş past; 'nec' -mAlI; 'pot' -(y)Abil; 'group' (ja godan, ichidan, irregular) and 'type' (ja i, na) and 'grade' (ha verb grade) and 'sep' (de separable prefix) are information only; persons: 1ms I (man speaking), 3ns it (neuter), 3m he, 3nm she or it (te), 2i you (bn tui), 2h you (bn apni), tum / aap (hi, ur imperatives), s / p one person / several or polite, np non-past."
  },
  "fileShape": {
   "version": 1,
@@ -3165,7 +4438,15 @@
    "questions[].type": "choice (answer = option index), truefalse (answer = true or false), order (answer = list of indexes), short (answer = list of accepted texts)",
    "texts[].facts": "list of {claim, src, year}; a statement about the real world that is not in 'facts' fails the check",
    "texts[].table": "datanote only: {caption, cols, rows, src}",
-   "writing[].look": "words and grammar ids the desk looks for in the learner's text, to show 'You used: ...'; it is a mirror, not a mark"
+   "writing[].look": "words and grammar ids the desk looks for in the learner's text, to show 'You used: ...'; it is a mirror, not a mark",
+   "tok": "zh and ja only, required on every text (and allowed on examples and drills): a list with one entry per body paragraph; each entry is that paragraph cut into pieces, in order, so that the pieces joined with nothing give the paragraph exactly (any space or punctuation is a piece of its own). Word pieces become tappable; punctuation pieces do not. Cut as a learner's dictionary would: particles apart in ja (森 / に / 行きました), a number and its measure word apart from the noun in zh (一只 / 鸟 or 一 / 只 / 鸟, one way through the file). Every word piece must be findable like any body word (gloss 'a', this file's words and forms, levels 1 and 2). Without 'tok' the reader cuts at the longest known words, which is weaker.",
+   "kana": "ja only: on a word whose 't' has kanji, its reading in hiragana (required); on texts, optionally, a list with one kana line per paragraph at levels 3 and 4.",
+   "nq (ar)": "ar: the fully vowelled form; required on every word from level 4 (where 't' drops short-vowel marks), optional on examples. he: the pointed copy, as before.",
+   "tr (new languages)": "Required at levels 3 and 4, optional at 5 and 6, for zh (pinyin), ja (Hepburn), ar, arz, ur, hi, bn, mr, te, each in the romanisation of its own language file; on texts 'tr' is a list, one line per paragraph. Never used for de, id, vi, tr, ha, pcm (Latin script).",
+   "sure (new languages)": "pcm, arz and ha, as in bzj: on every word, example, text and drill; true only if attested in a listed source or common published usage.",
+   "say (new languages)": "Required on every word and example for languages with no device voice (bzj, pcm, arz, ha); optional elsewhere.",
+   "forms (information keys)": "Never asked as a 'Give the form' drill: g, anim, asp, pair, root, binyan, family, syll, tricky, noun, cs, cpl, and for the new languages form, group, type, sep, grade, kana, mwtr. aux is asked only where formLabel names it (fr, it, de).",
+   "chars": "zh and ja writing tasks: [min, max] counted in characters (Han, kana, letters and digits; punctuation and spaces not counted), given instead of 'words'. The desk counts characters for these languages."
   }
  },
  "checks": [
@@ -3176,7 +4457,11 @@
   "every gloss 'a' occurs in its body; every body word resolves (see fieldNotes.gloss)",
   "every answer index is in range; every accept list is non-empty and has no duplicates after normalising",
   "no drill of a voice type in bzj files",
-  "web file and app copy are byte-identical"
+  "web file and app copy are byte-identical",
+  "zh and ja: every text has 'tok' with one entry per paragraph, and each entry joins exactly to its paragraph",
+  "no drill of a voice type in bzj, pcm, arz or ha files; pcm and arz files exist for levels 3 and 4 only",
+  "ar from level 4 and ja at every level: every word has 'nq' (ar) or, when 't' has kanji, 'kana' (ja)",
+  "zh and ja writing tasks give 'chars', not 'words'"
  ],
  "src": [
   {
@@ -3256,6 +4541,72 @@
    "what": "Acordo Ortográfico da Língua Portuguesa (1990); obligatory in Brazil from 1 January 2016",
    "year": 2016,
    "use": "Portuguese spelling"
+  },
+  {
+   "id": "zhchar",
+   "what": "通用规范汉字表 (List of Commonly Used Standard Chinese Characters)",
+   "year": 2013,
+   "use": "Simplified character forms"
+  },
+  {
+   "id": "joyo",
+   "what": "常用漢字表 (Jōyō kanji list), Agency for Cultural Affairs, Japan",
+   "year": 2010,
+   "use": "which kanji a Japanese level file may require"
+  },
+  {
+   "id": "dedu",
+   "what": "Rat für deutsche Rechtschreibung, Deutsche Rechtschreibung: Regeln und Wörterverzeichnis",
+   "year": 2006,
+   "use": "German spelling (later updates exist)"
+  },
+  {
+   "id": "tdk",
+   "what": "Türk Dil Kurumu, Yazım Kılavuzu",
+   "year": "current edition",
+   "use": "Turkish spelling"
+  },
+  {
+   "id": "eyd",
+   "what": "Ejaan Bahasa Indonesia yang Disempurnakan (EYD) and the Kamus Besar Bahasa Indonesia (KBBI)",
+   "year": "2022 (EYD fifth edition, to be checked)",
+   "use": "Indonesian spelling"
+  },
+  {
+   "id": "chd",
+   "what": "Central Hindi Directorate, standard Devanagari spelling for Hindi",
+   "year": "to be checked",
+   "use": "Hindi spelling"
+  },
+  {
+   "id": "bnacad",
+   "what": "Bangla Academy, standard Bangla spelling rules and dictionary",
+   "year": "to be checked",
+   "use": "Bengali spelling"
+  },
+  {
+   "id": "arzdict",
+   "what": "Martin Hinds and El-Said Badawi, A Dictionary of Egyptian Arabic",
+   "year": 1986,
+   "use": "Egyptian Arabic words and spellings"
+  },
+  {
+   "id": "pcmgram",
+   "what": "Nicholas Faraclas, Nigerian Pidgin (Descriptive Grammars series)",
+   "year": 1996,
+   "use": "Naija tense-aspect markers, wey, say, make"
+  },
+  {
+   "id": "pcmbbc",
+   "what": "BBC News Pidgin",
+   "year": "2017 onward",
+   "use": "attested Naija usage and spelling"
+  },
+  {
+   "id": "hadict",
+   "what": "Paul Newman, A Hausa-English Dictionary",
+   "year": 2007,
+   "use": "Hausa words; the person-aspect system and grades are also described in Newman's reference grammar (2000)"
   }
  ],
  "unverified": [
@@ -3263,6 +4614,9 @@
   "Every bzj grammar note with bzjSure: false, and the wording of all bzj notes, needs a Kriol speaker and the grammar book.",
   "The mapping of Hebrew and Russian teaching traditions onto CEFR letters is approximate and not official.",
   "Regional claims (Spanish perfect, Italian subjunctive in speech, French 'après que', the decimal mark in Spanish-speaking countries) describe tendencies; writers must not turn them into rules.",
-  "Unit topics name subjects only. Every factual sentence in a level file needs its own source and year."
+  "Unit topics name subjects only. Every factual sentence in a level file needs its own source and year.",
+  "The grammar notes, answer rules and form keys for zh, hi, ar, bn, id, ur, de, ja, pcm, arz, mr, vi, te, ha and tr were written from general knowledge on 2026-12-24 without re-reading a grammar; every one needs a fluent speaker or a grammar book before a file is marked reviewed. Notes that say 'to be checked' are the least sure.",
+  "pcm, arz and Hausa notes in particular: usage varies by region and speaker, and published descriptions differ.",
+  "The character-per-word ratios for zh (1.6) and ja (2.5) are rough guides, not measured."
  ]
 }

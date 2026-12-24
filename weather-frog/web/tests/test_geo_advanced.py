@@ -314,7 +314,8 @@ def geo_adv_panel_only_when_chosen_and_no_counts(browser, base):
         assert r["state7"]["band"] == 7 and r["saved7"] == {"v": 1, "chosen": 5, "band": 7}, (r["state7"], r["saved7"])
         assert r["refs7"] > 0
         assert r["sliders7"] >= 10 and r["leftout"] is True
-        assert "still to come" in r["choroText"] or "Shading totals" in r["choroText"], r["choroText"][:200]
+        # No figures yet, a numeric set (with its warning about totals), or the first set being names only (the drawn map and its note).
+        assert "still to come" in r["choroText"] or "Shading totals" in r["choroText"] or "soft circle" in r["choroText"], r["choroText"][:200]
         assert "Panama City" in r["climateText"]
         assert r["afterReset"] is None
         s.assert_no_console_errors(allow=FAILED_LOAD)

@@ -10,7 +10,8 @@
 //   and the grammar reference, the reader, the drill engine, the writing desk (files in ./adv/).
 // The pure functions are in adv/core.js and are exported again from here for tests.
 import { h, tx, en, both, addStyle, notChecked, focus, live, NAMES } from "./adv/ui.js";
-import { offeredLevels, trackOrder, buildSet, wordIndex, fold, tableDrills, formDrills, OLDER, LANG_LEVELS } from "./adv/core.js";
+import { offeredLevels, trackOrder, buildSet, wordIndex, fold, tableDrills, formDrills, OLDER, LANG_LEVELS, STOP_AT_4_NOTE } from "./adv/core.js";
+import { isVoiceless } from "./script.js";
 import { loadFramework, loadLevel, loadBasics, levelsListed, isSaved, loadIndex, loadedLevels } from "./adv/load.js";
 import { band, advOf, unitState, isMine, toggleMine, record, clearDrafts, draftCount, markGrammar, markSet } from "./adv/state.js";
 import { mountDrills } from "./adv/drill.js";
@@ -96,6 +97,7 @@ function mount(el, ctx) {
       }
       main.appendChild(ul);
       if (code === "bzj") main.appendChild(h("p", { class: "lpa-note", text: "Belize Kriol goes up to level 4. For reading and writing about science, carry on in English: choose English on the Language Animals screen." }));
+      else if (STOP_AT_4_NOTE[code]) main.appendChild(h("p", { class: "lpa-note", text: STOP_AT_4_NOTE[code].short }));
       main.appendChild(h("div", { class: "lpa-row" },
         h("button", { type: "button", class: "lpa-soft", id: "lpaFoundations", onclick: () => go({ name: "words", n: 0 }) }, "Foundations: the words of levels 1 and 2"),
         h("button", { type: "button", class: "lpa-soft", id: "lpaRef", onclick: () => go({ name: "ref" }) }, "Grammar reference"),
@@ -167,7 +169,7 @@ function mount(el, ctx) {
       } else if (tab === "practise") {
         panel.append(h("p", { text: "Sets of ten. Wrong answers come back once later in the set." }),
           h("button", { type: "button", class: "lpa-go", id: "lpaStartSet", onclick: () => go({ name: "drill", n, id }) }, "Start a set"));
-        if (!ctx.hasVoice || code === "bzj") panel.appendChild(h("p", { class: "lpa-small", text: "This device has no voice for this language, so listening items are shown as text instead." }));
+        if (!ctx.hasVoice || isVoiceless(code)) panel.appendChild(h("p", { class: "lpa-small", text: "This device has no voice for this language, so listening items are shown as text instead." }));
       } else if (tab === "write") {
         const ws = (u.writing || []).filter((w) => w && w.id);
         if (!ws.length) panel.appendChild(h("p", { text: "No writing task in this unit yet." }));
@@ -264,6 +266,7 @@ function mount(el, ctx) {
     about() {
       const title = h("h2", { class: "lpa-h", tabindex: "-1", text: "About these levels" });
       main.append(title, h("ul", { class: "lpa-about" }, ABOUT.map((t) => h("li", { text: t }))));
+      if (STOP_AT_4_NOTE[code]) main.appendChild(h("p", { text: STOP_AT_4_NOTE[code].why }));
       if (code === "bzj") main.appendChild(h("p", { text: "Belize Kriol stops at level 4. Published Kriol is a dictionary, one grammar, a New Testament and a little other writing, and we know of no Kriol words agreed for science, so levels 5 and 6 would have to be made up. They are not offered." }));
       focus(title);
     },

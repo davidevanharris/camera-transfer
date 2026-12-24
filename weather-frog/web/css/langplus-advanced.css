@@ -122,3 +122,10 @@ textarea.lpa-input { resize: vertical; line-height: 1.5; }
 @media (max-width: 520px) { .lpa-match { grid-template-columns: 1fr; } .lpa-wordlist li { grid-template-columns: 1fr auto; } .lpa-wordlist .lpa-wen { grid-column: 1; } }
 @media (prefers-reduced-motion: reduce) { .lpa-root *, .lpa-card * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 @media (prefers-color-scheme: dark) { .lpa-root, .lpa-card { --lpa-line: rgba(255,255,255,.22); --lpa-tint: rgba(120,200,150,.12); } .lpa-w.is-glossed { background: #5c4b00; color: #fff; } }
+
+/* Scripts with marks stacked above and below the letters need more room between lines (levels 3 to 6 for ar, arz, ur, hi, mr, bn, te, vi). */
+.lpa-root :is([lang|="ar"], [lang|="arz"], [lang|="hi"], [lang|="mr"], [lang|="bn"], [lang|="te"], [lang|="vi"]):not([lang$="-Latn"]),
+.lpa-card :is([lang|="ar"], [lang|="arz"], [lang|="hi"], [lang|="mr"], [lang|="bn"], [lang|="te"], [lang|="vi"]):not([lang$="-Latn"]) { line-height: 1.9; }
+.lpa-root [lang|="ur"]:not([lang$="-Latn"]), .lpa-card [lang|="ur"]:not([lang$="-Latn"]) { line-height: 2.3; font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", serif; }
+.lpa-root .lpa-key[lang|="ur"] { line-height: 1.6; }
+.lpa-root [lang|="zh"], .lpa-root [lang|="ja"], .lpa-card [lang|="zh"], .lpa-card [lang|="ja"] { line-break: strict; word-break: normal; }

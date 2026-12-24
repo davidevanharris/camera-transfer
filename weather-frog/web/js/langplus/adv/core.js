@@ -1,12 +1,24 @@
 // Language Animals, levels 3 to 6 for older learners: the pure part (docs/language-advanced-spec.md sections 2, 5, 6).
 // No page, no storage, no requests: every function here can be run in a test with plain objects.
 // Every input may be missing or the wrong shape; nothing here throws on bad data, it returns an empty answer instead.
+import { graphemes, isVoiceless, noSpaces } from "../script.js";
 
 export const BANDS = ["u11", "s1", "s2", "ug", "gr"];
 export const OLDER = ["s1", "s2", "ug", "gr"];
 // Used only when the framework file cannot be read. The framework's own lists win when it is there.
 export const BAND_LEVELS = { u11: [1, 2], s1: [1, 2, 3, 4], s2: [1, 2, 3, 4, 5], ug: [1, 2, 3, 4, 5, 6], gr: [1, 2, 3, 4, 5, 6] };
-export const LANG_LEVELS = { en: [3, 4, 5, 6], es: [3, 4, 5, 6], fr: [3, 4, 5, 6], pt: [3, 4, 5, 6], ru: [3, 4, 5, 6], it: [3, 4, 5, 6], he: [3, 4, 5, 6], bzj: [3, 4] };
+export const LANG_LEVELS = { en: [3, 4, 5, 6], es: [3, 4, 5, 6], fr: [3, 4, 5, 6], pt: [3, 4, 5, 6], ru: [3, 4, 5, 6], it: [3, 4, 5, 6], he: [3, 4, 5, 6], bzj: [3, 4],
+  zh: [3, 4, 5, 6], hi: [3, 4, 5, 6], ar: [3, 4, 5, 6], bn: [3, 4, 5, 6], id: [3, 4, 5, 6], ur: [3, 4, 5, 6], de: [3, 4, 5, 6], ja: [3, 4, 5, 6],
+  pcm: [3, 4], arz: [3, 4], mr: [3, 4, 5, 6], vi: [3, 4, 5, 6], te: [3, 4, 5, 6], ha: [3, 4, 5, 6], tr: [3, 4, 5, 6] };
+/** Languages whose study track stops at level 4 (framework languages.<code>.why says why). */
+export const STOP_AT_4 = new Set(["bzj", "pcm", "arz"]);
+/** What the track says for the other languages that stop at level 4 (Kriol keeps its own lines). */
+export const STOP_AT_4_NOTE = {
+  pcm: { short: "Nigerian Pidgin goes up to level 4. For reading and writing about science, carry on in English: choose English on the Language Animals screen.",
+    why: "Nigerian Pidgin stops at level 4. It is written in news and some books, but schooling and science in Nigeria are in English, its spelling is not fixed, and we know of no agreed Pidgin words for science, so levels 5 and 6 would have to be made up. They are not offered." },
+  arz: { short: "Egyptian Arabic goes up to level 4. For reading and writing about science, carry on in Modern Standard Arabic: choose Arabic on the Language Animals screen.",
+    why: "Egyptian Arabic stops at level 4. Schooling, science and formal writing in Egypt are in Modern Standard Arabic, and we know of no agreed Egyptian Arabic style for academic writing, so levels 5 and 6 would have to be made up. They are not offered." },
+};
 export const VOICE_TYPES = ["dictation", "minpair", "listen", "spell"];
 export const PLACEMENT = { min: 12, max: 20, hold: 4 };
 
@@ -34,7 +46,7 @@ export function offeredLevels(band, code, framework, present) {
     if (!Number.isInteger(n) || n < 1 || n > 6 || out.includes(n)) continue;
     if (n <= 2) { out.push(n); continue; }
     if (!langList.map(Number).includes(n)) continue;
-    if (code === "bzj" && n > 4) continue;
+    if (STOP_AT_4.has(code) && n > 4) continue;
     if (Array.isArray(present) && !present.map(Number).includes(n)) continue;
     out.push(n);
   }
@@ -58,20 +70,78 @@ export function normalise(text, code) {
     .replace(/[\u2010\u2011]/g, "-")
     .replace(/\u00A0/g, " ");
   if (code === "es") s = s.replace(/[¿¡]/g, "");
+  s = scriptRules(s, code);
+  if (code === "tr") s = s.replace(/I/g, "ı").replace(/İ/g, "i");
   s = s.replace(/\s+/g, " ").trim().toLowerCase();
-  s = s.replace(/[\s.!?…]+$/u, "").trim();
+  s = s.replace(/[\s.!?…。．！？؟۔।॥]+$/u, "").trim();
+  if (noSpaces(code)) s = s.replace(/\s+/g, "");
   return s;
+}
+// framework answerRules.normalise for the scripts added with zh … tr: width, digits, joiners, Arabic-script marks.
+const ARABIC_SCRIPT = new Set(["ar", "arz", "ur"]);
+const DIGIT_ZEROS = [0x0660, 0x06F0, 0x0966, 0x09E6, 0x0C66, 0xFF10];
+const ARABIC_MARKS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED\u0640]/g;
+function scriptRules(text, code) {
+  let s = text;
+  if (noSpaces(code) || ARABIC_SCRIPT.has(code)) s = s.normalize("NFKC");
+  s = s.replace(/[\u200C\u200D\u200B\u2060\uFEFF]/g, "");
+  s = s.replace(/[\u0660-\u0669\u06F0-\u06F9\u0966-\u096F\u09E6-\u09EF\u0C66-\u0C6F\uFF10-\uFF19]/g, (ch) => {
+    const c = ch.codePointAt(0);
+    for (const z of DIGIT_ZEROS) if (c >= z && c <= z + 9) return String(c - z);
+    return ch;
+  });
+  if (ARABIC_SCRIPT.has(code)) s = s.replace(ARABIC_MARKS, "");
+  if (code === "ur") s = s.replace(/\u064A/g, "\u06CC").replace(/\u0649/g, "\u06CC").replace(/\u0643/g, "\u06A9").replace(/\u0647/g, "\u06C1");
+  if (code === "arz") s = s.replace(/[\u0622\u0623\u0625\u0671]/g, "\u0627").replace(/\u0649/g, "\u064A");
+  if (code === "hi" || code === "mr") s = s.normalize("NFD").replace(/\u093C/g, "").normalize("NFC");
+  return s;
+}
+/** Vietnamese: the tone mark moved to one fixed place in each syllable, so hoà and hòa (old and new style) are the same. */
+const VI_TONES = /[\u0300\u0301\u0303\u0309\u0323]/g;
+const VI_VOWELS = /[aăâeêioôơuưy]+/u;
+function viTones(text) {
+  return str(text).replace(/\p{L}[\p{L}\p{M}]*/gu, (syl) => {
+    const marks = syl.normalize("NFD").match(VI_TONES);
+    if (!marks) return syl;
+    const base = syl.normalize("NFD").replace(VI_TONES, "").normalize("NFC");
+    const m = VI_VOWELS.exec(base);
+    if (!m) return syl;
+    const at = m.index + m[0].length;
+    return (base.slice(0, at) + marks[0] + base.slice(at)).normalize("NFC");
+  });
 }
 /** A looser key for sentences: commas, colons, brackets and quotation marks do not decide an answer. */
 export function loose(text, code) {
-  return normalise(text, code).replace(/[,;:"()«»\[\]]/g, " ").replace(/\s+[-–—]\s+/g, " ").replace(/\s+/g, " ").trim();
+  let s = normalise(text, code).replace(/[,;:"()«»\[\]、，،؛：「」『』《》〈〉“”]/g, " ").replace(/\s+[-–—]\s+/g, " ").replace(/\s+/g, " ").trim();
+  if (noSpaces(code)) s = s.replace(/\s+/g, "");
+  if (code === "vi") s = viTones(s);
+  return s;
 }
-/** Accents taken off (Russian й and Hebrew letters are kept as they are). */
+/**
+ * Accents taken off (Russian й and Hebrew letters are kept as they are), plus each language's "helped" slips
+ * (framework answerRules.byLanguage): Turkish ı, Vietnamese đ, Hausa hooked letters, Arabic hamza seats and ة,
+ * Japanese katakana read as hiragana, Hindi and Marathi chandrabindu as anusvara. Only combining marks U+0300 to U+036F
+ * are taken off, so Indic vowel signs, Arabic letters and Japanese voicing marks are never touched.
+ */
 export function stripAccents(text, code) {
   const s = str(text).normalize("NFD");
-  const out = code === "ru" ? s.replace(/[\u0300-\u0305\u0307-\u036f]/g, "") : s.replace(/[\u0300-\u036f]/g, "");
-  return out.normalize("NFC");
+  let out = (code === "ru" ? s.replace(/[\u0300-\u0305\u0307-\u036f]/g, "") : s.replace(/[\u0300-\u036f]/g, "")).normalize("NFC");
+  if (code === "tr") out = out.replace(/ı/g, "i");
+  else if (code === "vi") out = out.replace(/đ/g, "d");
+  else if (code === "ha") out = out.replace(/ɓ/g, "b").replace(/ɗ/g, "d").replace(/ƙ/g, "k").replace(/ƴ/g, "y");
+  else if (code === "ar") out = out.replace(/[\u0622\u0623\u0625\u0671]/g, "\u0627").replace(/\u0649/g, "\u064A").replace(/\u0629/g, "\u0647");
+  else if (code === "arz") out = out.replace(/\u0629/g, "\u0647");
+  else if (code === "ja") out = out.replace(/[\u30A1-\u30F6]/g, (ch) => String.fromCodePoint(ch.codePointAt(0) - 0x60));
+  else if (code === "hi" || code === "mr") out = out.replace(/\u0901/g, "\u0902");
+  return out;
 }
+/** German: ss for ß and ae, oe, ue for ä, ö, ü are slips ("helped"), as is a vowel without its umlaut. */
+const deSpelled = (s) => str(s).replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
+const HELPED_NOTE = { vi: "Check the tone marks.", tr: "Check the special letters.", de: "Check the special letters.", ha: "Check the hooked letters.",
+  ar: "Check the hamza and the letter shapes.", arz: "Check the letter shapes.", ur: "Check the letter shapes.", ja: "Check: hiragana or katakana.",
+  hi: "Check the nasal mark.", mr: "Check the nasal mark." };
+/** The note shown with a "helped" answer (framework answerRules.helpedNote). */
+export const helpedNote = (code) => HELPED_NOTE[code] || "Check the accents.";
 /** For searching: normalised, accents off, light punctuation off. */
 export function fold(text, code) { return stripAccents(loose(text, code), code); }
 
@@ -88,17 +158,23 @@ function matchOne(given, accepted, code) {
   for (const a of accepted) if (loose(a, code) === g) return { result: "right", hit: a };
   const ga = stripAccents(g, code);
   for (const a of accepted) if (stripAccents(loose(a, code), code) === ga) return { result: "helped", hit: a };
+  if (code === "de") {
+    const gd = stripAccents(deSpelled(g), code);
+    for (const a of accepted) if (stripAccents(deSpelled(loose(a, code)), code) === gd) return { result: "helped", hit: a };
+  }
   return null;
 }
-/** Where two texts first part company (for dictation): index in the normalised texts and the two pieces from there. */
+/**
+ * Where two texts first part company (for dictation): index in the normalised texts and the two pieces from there.
+ * Counted in letters as a reader sees them, so a vowel sign or mark is never cut from its letter.
+ */
 export function firstDifference(given, want, code) {
-  const a = normalise(given, code), b = normalise(want, code);
+  const a = graphemes(normalise(given, code)), b = graphemes(normalise(want, code));
   let i = 0;
   while (i < a.length && i < b.length && a[i] === b[i]) i++;
   if (i === a.length && i === b.length) return null;
-  return { at: i, got: a.slice(i, i + 12), want: b.slice(i, i + 12) };
+  return { at: a.slice(0, i).join("").length, got: a.slice(i, i + 12).join(""), want: b.slice(i, i + 12).join("") };
 }
-const ACCENT_NOTE = "Check the accents.";
 
 /**
  * checkAnswer(drill, given, code) -> { result: "right" | "helped" | "wrong" | "judge", show, note, diff? }
@@ -124,7 +200,7 @@ export function checkAnswer(drill, given, code) {
         if (m.result === "helped") worst = "helped";
       }
       const show = type === "cloze" ? fillGaps(d.t, gaps.map((g) => g[0] || "")) : gaps.map((g) => g[0] || "").join(", ");
-      return { result: worst, show, note: worst === "helped" ? ACCENT_NOTE : "" };
+      return { result: worst, show, note: worst === "helped" ? helpedNote(code) : "" };
     }
     case "translate":
     case "rephrase":
@@ -132,7 +208,7 @@ export function checkAnswer(drill, given, code) {
       const accept = variantsKeepSlash(d.accept);
       const show = accept.join("\n");
       const m = matchOne(given, accept, code);
-      if (m) return { result: m.result, show: m.hit, note: m.result === "helped" ? ACCENT_NOTE : "" };
+      if (m) return { result: m.result, show: m.hit, note: m.result === "helped" ? helpedNote(code) : "" };
       for (const n of arr(d.near)) {
         if (!isObj(n)) continue;
         const mn = matchOne(given, [str(n.t)], code);
@@ -145,7 +221,7 @@ export function checkAnswer(drill, given, code) {
       const accept = variantsKeepSlash(d.accept);
       const m = matchOne(given, accept, code);
       const why = isObj(d.why) ? str(d.why.en) : str(d.why);
-      if (m) return { result: m.result, show: m.hit, note: m.result === "helped" ? ACCENT_NOTE : why };
+      if (m) return { result: m.result, show: m.hit, note: m.result === "helped" ? helpedNote(code) : why };
       return { result: "wrong", show: accept[0] || "", note: why };
     }
     case "dictation":
@@ -153,7 +229,7 @@ export function checkAnswer(drill, given, code) {
       const want = str(d.t);
       const accept = [want, ...variantsKeepSlash(d.accept)].filter(Boolean);
       const m = matchOne(given, accept, code);
-      if (m) return { result: m.result, show: want, note: m.result === "helped" ? ACCENT_NOTE : "" };
+      if (m) return { result: m.result, show: want, note: m.result === "helped" ? helpedNote(code) : "" };
       return { result: "wrong", show: want, note: "", diff: firstDifference(given, want, code) };
     }
     case "spell": {
@@ -164,7 +240,7 @@ export function checkAnswer(drill, given, code) {
     case "reorder": {
       const tokens = arr(d.tokens).map(str);
       const picked = arr(given).map(Number);
-      const text = (idx) => idx.map((i) => tokens[i]).join(" ");
+      const text = (idx) => idx.map((i) => tokens[i]).join(noSpaces(code) ? "" : " ");
       const acc = arr(d.accept).filter(Array.isArray);
       const ok = picked.length === tokens.length && acc.some((a) => loose(text(a), code) === loose(text(picked), code));
       return { result: ok ? "right" : "wrong", show: acc.length ? text(acc[0]) : "", note: "" };
@@ -214,7 +290,7 @@ export function checkQuestion(q, given, code) {
   if (x.type === "short") {
     const acc = variantsKeepSlash(x.answer);
     const m = matchOne(given, acc, code);
-    if (m) return { result: m.result, show: m.hit, note: m.result === "helped" ? ACCENT_NOTE : "" };
+    if (m) return { result: m.result, show: m.hit, note: m.result === "helped" ? helpedNote(code) : "" };
     if (!loose(given, code)) return { result: "wrong", show: acc.join(" / "), note: "" };
     return { result: "judge", show: acc.join("\n"), note: "" };
   }
@@ -248,17 +324,27 @@ export function tableDrills(entry, count = 1, rng = Math.random, hideCount = 4, 
   return out;
 }
 
-const NOT_ASKED = ["g", "anim", "asp", "pair", "root", "binyan", "family", "syll", "tricky", "noun", "cs", "cpl"];
-const TENSE = { pres: "present", pret: "preterite (simple past)", impf: "imperfect", fut: "future", subj: "present subjunctive", subjfut: "future subjunctive", past: "past", imp: "imperative", short: "short form" };
+const NOT_ASKED = ["g", "anim", "asp", "pair", "root", "binyan", "family", "syll", "tricky", "noun", "cs", "cpl", "form", "group", "type", "sep", "grade", "kana", "mwtr"];
+const TENSE = { pres: "present", pret: "preterite (simple past)", impf: "imperfect", fut: "future", subj: "present subjunctive", subjfut: "future subjunctive", past: "past", imp: "imperative", short: "short form",
+  hab: "habitual", prog: "progressive", perf: "present perfect", aor: "aorist", aorneg: "negative aorist", evid: "-mIş past (heard or inferred)", cond: "conditional", nec: "must (-mAlI)",
+  pot: "can (-(y)Abil)", neg: "negative", subj2: "Konjunktiv II", rel: "relative participle", pass: "passive", poss: "possessive" };
 const PERSON = { "1s": "I", "2s": "you, one person", "3s": "he or she", "1p": "we", "2p": "you, more than one", "3p": "they",
-  ms: "masculine singular", fs: "feminine singular", mp: "masculine plural", fp: "feminine plural", "3ms": "he", "3fs": "she", m: "masculine", f: "feminine", n: "neuter", p: "plural" };
-const CASE = { nom: "nominative", gen: "genitive", dat: "dative", acc: "accusative", ins: "instrumental", pre: "prepositional" };
+  ms: "masculine singular", fs: "feminine singular", mp: "masculine plural", fp: "feminine plural", "3ms": "he", "3fs": "she", m: "masculine", f: "feminine", n: "neuter", p: "plural",
+  "1ms": "I (a man speaking)", "3m": "he", "3nm": "she or it", "3ns": "it (neuter)", "1": "I", "2i": "you (tui, close)", "2": "you (tumi)", "2h": "you (apni, polite)", "3": "he or she",
+  "3h": "he or she (polite)", tum: "tum (familiar you)", aap: "aap (polite you)", s: "one person", np: "non-past" };
+const CASE = { nom: "nominative", gen: "genitive", dat: "dative", acc: "accusative", ins: "instrumental", pre: "prepositional", loc: "locative", abl: "ablative", obl: "oblique" };
 const SIMPLE = { inf: "infinitive", pl: "plural", f: "feminine", fpl: "feminine plural", comp: "comparative", sup: "superlative", ger: "gerund", pp: "past participle", ppr: "present participle",
-  aux: "helping verb (avoir or être)", "3s": "he/she/it form", past: "simple past", ing: "-ing form", mp: "masculine plural", fp: "feminine plural", m: "masculine", n: "neuter", p: "plural" };
+  aux: "helping verb (avoir or être)", "3s": "he/she/it form", past: "simple past", ing: "-ing form", mp: "masculine plural", fp: "feminine plural", m: "masculine", n: "neuter", p: "plural",
+  mw: "measure word", masu: "polite -masu form", te: "te-form", ta: "plain past (-ta)", nai: "plain negative (-nai)", pot: "potential (can)", pass: "passive", caus: "causative",
+  vol: "volitional (let's)", cond: "conditional", neg: "negative", masdar: "verbal noun (masdar)", ap: "active participle", elative: "elative (comparative and superlative)", du: "dual",
+  vn: "verbal noun", cp: "conjunctive participle", imp: "imperative", obl: "oblique form", acc: "accusative", dat: "dative", loc: "locative", abl: "ablative", gen: "genitive" };
 /** A plain English name for a key of words[].forms ("pres.1s" -> "present, I"). */
 export function formLabel(key, code) {
   const k = str(key);
   if (code === "it" && k === "aux") return "helping verb (avere or essere)";
+  if (code === "de" && k === "aux") return "helping verb (haben or sein)";
+  if ((code === "ar" || code === "arz") && k === "pp") return "passive participle";
+  if ((code === "hi" || code === "ur" || code === "mr") && k.startsWith("subj.")) return `subjunctive, ${PERSON[k.slice(5)] || k.slice(5)}`;
   if (SIMPLE[k] && !k.includes(".")) return SIMPLE[k];
   const [a, b] = k.split(".");
   if (CASE[a]) return `${CASE[a]} ${b === "p" ? "plural" : "singular"}`;
@@ -300,7 +386,7 @@ export function formDrills(word, code, framework, level) {
 export function buildSet(unit, opts = {}) {
   const u = isObj(unit) ? unit : {};
   const { size = 10, kinds = null, hasVoice = false, rng = Math.random, code = "", framework = null, level = null } = opts;
-  const voice = hasVoice === true && code !== "bzj";
+  const voice = hasVoice === true && !isVoiceless(code);
   const grammar = arr(u.grammar).filter(isObj), words = arr(u.words).filter(isObj);
   const gById = new Map(grammar.map((g) => [str(g.id), g])), wById = new Map(words.map((w) => [str(w.id), w]));
   const want = Array.isArray(kinds) && kinds.length ? kinds : null;
@@ -375,6 +461,7 @@ export function usable(d) {
 const ARTICLES = {
   es: ["el", "la", "los", "las", "un", "una", "unos", "unas"], fr: ["le", "la", "les", "l'", "un", "une", "des", "se", "s'"], it: ["il", "lo", "la", "i", "gli", "le", "l'", "un", "uno", "una", "un'"],
   pt: ["o", "a", "os", "as", "um", "uma"], en: ["the", "a", "an", "to"], bzj: ["di", "wahn"], ru: [], he: [],
+  de: ["der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "einer", "eines", "sich"],
 };
 const HE_PREFIX = /^[והבלמשכ]/;
 /** The keys a word is found under: its text and each form, lower-cased, with and without a leading article. */
@@ -408,6 +495,7 @@ export function wordIndex(levelFiles) {
     for (const w of words) {
       if (!isObj(w) || !str(w.t)) continue;
       for (const k of lookupKeys(w.t, code)) add(k, { word: w, level });
+      if (str(w.kana)) for (const k of lookupKeys(w.kana, code)) add(k, { word: w, level });
       if (isObj(w.forms)) for (const f of Object.keys(w.forms)) {
         if (NOT_ASKED.includes(f) || typeof w.forms[f] !== "string") continue;
         for (const k of lookupKeys(w.forms[f], code)) add(k, { word: w, level, form: f });
@@ -416,13 +504,41 @@ export function wordIndex(levelFiles) {
   }
   return map;
 }
-const TOKEN = /[\p{L}\p{M}\p{N}]+(?:['’\-־][\p{L}\p{M}\p{N}]+)*/gu;
-/** The words of a paragraph with where each starts and ends. */
-export function tokens(paragraph) {
+const TOKEN = /[\p{L}\p{M}\p{N}\u200C\u200D]+(?:['’\-־][\p{L}\p{M}\p{N}\u200C\u200D]+)*/gu;
+const WORDY = /[\p{L}\p{N}]/u;
+/**
+ * tokens(paragraph, code?, tok?, known?) -> the words of a paragraph with where each starts and ends.
+ * Chinese and Japanese have no spaces: the text's own `tok` list for this paragraph is used when its pieces join to
+ * the paragraph exactly; otherwise the paragraph is cut at the longest words in `known` (a Map such as a wordIndex,
+ * a Set or a list of texts), and anything left is one letter at a time. Punctuation is never a word.
+ */
+export function tokens(paragraph, code, tok, known) {
   const out = [], s = str(paragraph);
+  if (noSpaces(code)) {
+    const own = Array.isArray(tok) && tok.length && tok.map(str).join("") === s ? tok.map(str) : null;
+    let at = 0;
+    for (const p of own || cutSpaceless(s, known)) { if (WORDY.test(p)) out.push({ text: p, start: at, end: at + p.length }); at += p.length; }
+    return out;
+  }
   let m;
   TOKEN.lastIndex = 0;
   while ((m = TOKEN.exec(s))) out.push({ text: m[0], start: m.index, end: m.index + m[0].length });
+  return out;
+}
+function cutSpaceless(s, known) {
+  const has = known instanceof Map || known instanceof Set ? (k) => known.has(k) : ((set) => (k) => set.has(k))(new Set(arr(known).map(str)));
+  const keys = known instanceof Map || known instanceof Set ? Array.from(known.keys()) : arr(known).map(str);
+  let max = 1;
+  for (const k of keys) if (k.length > max) max = Math.min(k.length, 12);
+  const out = [];
+  let i = 0;
+  while (i < s.length) {
+    let hit = "";
+    for (let n = Math.min(max, s.length - i); n >= 2 && !hit; n--) { const c = s.slice(i, i + n); if (has(c) || has(c.toLowerCase())) hit = c; }
+    if (!hit) { const g = graphemes(s.slice(i, i + 8))[0] || ""; hit = g && s.startsWith(g, i) ? g : Array.from(s.slice(i, i + 2))[0]; }
+    out.push(hit);
+    i += hit.length;
+  }
   return out;
 }
 /**
@@ -436,11 +552,11 @@ export function glossAt(text, paragraph, offset, index, code) {
   if (!body) return null;
   const lang = code || str(t.code);
   const at = Math.max(0, Math.min(body.length - 1, Math.floor(Number(offset) || 0)));
-  const low = body.toLowerCase();
+  const low = (lang === "tr" ? body.replace(/İ/g, "i").replace(/I/g, "ı") : body).toLowerCase();
   let best = null;
   for (const g of arr(t.gloss)) {
     if (!isObj(g) || !str(g.a)) continue;
-    const a = str(g.a).toLowerCase();
+    const a = (lang === "tr" ? str(g.a).replace(/İ/g, "i").replace(/I/g, "ı") : str(g.a)).toLowerCase();
     let from = low.indexOf(a);
     while (from >= 0) {
       const end = from + a.length;
@@ -450,11 +566,11 @@ export function glossAt(text, paragraph, offset, index, code) {
   }
   if (best) return best;
   if (!(index instanceof Map)) return null;
-  const toks = tokens(body);
+  const toks = tokens(body, lang, arr(t.tok)[paragraph], index);
   const i = toks.findIndex((k) => k.start <= at && at < k.end);
   if (i < 0) return null;
-  // Longest run first: three words, then two, then the word alone (each run must hold the tapped word).
-  for (let len = 3; len >= 1; len--) {
+  // Longest run first: three words (four pieces in Chinese and Japanese), then fewer, then the word alone (each run must hold the tapped word).
+  for (let len = noSpaces(lang) ? 4 : 3; len >= 1; len--) {
     for (let s = Math.max(0, i - len + 1); s <= i && s + len <= toks.length; s++) {
       const run = toks.slice(s, s + len), phrase = body.slice(run[0].start, run[len - 1].end);
       const hit = findWord(phrase, index, lang);
@@ -533,9 +649,11 @@ export function searchGrammar(levelFiles, framework, query, code) {
 }
 
 // ---------------- the writing desk's mirror ----------------
-const SENTENCE_END = /[.!?…。]+["'”»)]*\s+|\n+/u;
+const SENTENCE_END = /[.!?…]+["'”»)]*\s+|[。！？]+[」』”)）]*\s*|[؟۔।॥]+\s*|\n+/u;
 /** Words in a text (letters and numbers, with inner apostrophes and hyphens). */
 export const wordsIn = (text) => tokens(text).map((t) => t.text);
+/** Characters that count in Chinese and Japanese (letters and digits; punctuation and spaces do not count). */
+export const charsIn = (text) => graphemes(str(text)).filter((g) => WORDY.test(g)).length;
 /**
  * mirror(draft, writing, code) -> { count, min, max, place: "under" | "within" | "over" | null, used: [..],
  * longest: [{ text, words }] (three), repeats: [{ word, n }] (four times or more) }. It never judges.
@@ -543,8 +661,10 @@ export const wordsIn = (text) => tokens(text).map((t) => t.text);
 export function mirror(draft, writing, code) {
   const w = isObj(writing) ? writing : {};
   const text = str(draft);
-  const words = wordsIn(text), count = words.length;
-  const range = Array.isArray(w.words) && w.words.length >= 2 ? w.words.map(Number) : null;
+  const chars = noSpaces(code);
+  const words = wordsIn(text), count = chars ? charsIn(text) : words.length;
+  const want = chars && Array.isArray(w.chars) ? w.chars : w.words;
+  const range = Array.isArray(want) && want.length >= 2 ? want.map(Number) : null;
   const min = range && Number.isFinite(range[0]) ? range[0] : null, max = range && Number.isFinite(range[1]) ? range[1] : null;
   const place = min == null || max == null ? null : count < min ? "under" : count > max ? "over" : "within";
   const flat = " " + fold(text.replace(/[^\p{L}\p{M}\p{N}'’\-־\s]/gu, " "), code) + " ";
@@ -552,14 +672,14 @@ export function mirror(draft, writing, code) {
   const used = [];
   for (const x of [...arr(look.words), ...arr(look.connectors)]) {
     const k = fold(str(x).replace(/[^\p{L}\p{M}\p{N}'’\-־\s]/gu, " "), code);
-    if (k && flat.includes(" " + k + " ") && !used.includes(str(x))) used.push(str(x));
+    if (k && (chars ? fold(text, code).includes(k) : flat.includes(" " + k + " ")) && !used.includes(str(x))) used.push(str(x));
   }
-  const sentences = text.split(SENTENCE_END).map((s) => s.trim()).filter(Boolean).map((s) => ({ text: s, words: wordsIn(s).length }));
+  const sentences = text.split(SENTENCE_END).map((s) => s.trim()).filter(Boolean).map((s) => ({ text: s, words: chars ? charsIn(s) : wordsIn(s).length }));
   const longest = sentences.slice().sort((a, b) => b.words - a.words).slice(0, 3).filter((s) => s.words > 0);
   const counts = new Map();
-  for (const x of words) { const k = fold(x, code); if (k.length < 3) continue; counts.set(k, (counts.get(k) || 0) + 1); }
+  if (!chars) for (const x of words) { const k = fold(x, code); if (graphemes(k).length < 3) continue; counts.set(k, (counts.get(k) || 0) + 1); }
   const repeats = Array.from(counts.entries()).filter(([, n]) => n >= 4).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([word, n]) => ({ word, n }));
-  return { count, min, max, place, used, longest, repeats, sentences: sentences.length };
+  return { count, unit: chars ? "chars" : "words", min, max, place, used, longest, repeats, sentences: sentences.length };
 }
 
 // ---------------- the level check (section 2.2) ----------------
@@ -601,7 +721,7 @@ export function checkLevelFile(doc, code, n, framework) {
   if (doc.version !== 1) return no("version");
   if (Number(doc.level) !== Number(n)) return no("level");
   if (str(doc.code) !== str(code)) return no("code");
-  if (code === "bzj" && Number(n) > 4) return no("Kriol stops at level 4");
+  if (STOP_AT_4.has(str(code)) && Number(n) > 4) return no(code === "bzj" ? "Kriol stops at level 4" : "this language stops at level 4");
   const units = arr(doc.units);
   if (units.length !== 10) return no("ten units");
   const plan = isObj(framework) ? arr(framework.levels).find((L) => isObj(L) && Number(L.level) === Number(n)) : null;
@@ -611,7 +731,7 @@ export function checkLevelFile(doc, code, n, framework) {
     if (!isObj(u) || u.id !== id) return no("unit " + id);
     if (planIds && planIds.length === 10 && planIds[i] !== id) return no("framework order");
     for (const f of ["words", "texts", "drills", "writing", "grammar"]) if (u[f] != null && !Array.isArray(u[f])) return no(id + " " + f);
-    if (code === "bzj" && arr(u.drills).some((d) => isObj(d) && VOICE_TYPES.includes(d.type))) return no("voice drill in Kriol");
+    if (isVoiceless(str(code)) && arr(u.drills).some((d) => isObj(d) && VOICE_TYPES.includes(d.type))) return no(code === "bzj" ? "voice drill in Kriol" : "voice drill in a language with no voice");
   }
   return { ok: true, why: "" };
 }

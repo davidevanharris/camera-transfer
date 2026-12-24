@@ -6,7 +6,7 @@
 //      the result is one line, "Level 4 looks like a good place to start". No score, no count, no letter.
 // Also: learnerSection(ctx) for the grown-up area (change or clear the band, hide the line on the level card).
 import { h, tx, en, live, focus, addStyle, NAMES } from "./ui.js";
-import { offeredLevels, newPlacement, stepPlacement, placementResult, checkAnswer, OLDER } from "./core.js";
+import { offeredLevels, newPlacement, stepPlacement, placementResult, checkAnswer, OLDER, STOP_AT_4_NOTE } from "./core.js";
 import { loadFramework, loadLevel, levelsListed } from "./load.js";
 import { band, setBand, advOf, setAdv, lineShown, setLineShown } from "./state.js";
 
@@ -60,6 +60,7 @@ export async function openOlderCard(host, code, { back, done, start = "band" } =
     card.appendChild(h("ul", { class: "lpa-choices" }, rows.map((n) => h("li", null,
       h("button", { type: "button", class: "lpa-choice", "data-lpa-know": String(n), onclick: () => stepOffer(n) }, KNOW[n] || `Level ${n}`)))));
     if (code === "bzj") card.appendChild(h("p", { class: "lpa-small", text: "Belize Kriol goes up to level 4. For reading and writing about science, carry on in English." }));
+    else if (STOP_AT_4_NOTE[code]) card.appendChild(h("p", { class: "lpa-small", text: STOP_AT_4_NOTE[code].short }));
     card.appendChild(h("button", { type: "button", class: "lpa-soft", onclick: stepBand }, "Go back"));
     card.appendChild(say);
   }

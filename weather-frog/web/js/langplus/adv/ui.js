@@ -52,6 +52,16 @@ const BANKS = {
   en: "", bzj: "",
   ru: "а б в г д е ё ж з и й к л м н о п р с т у ф х ц ч ш щ ъ ы ь э ю я",
   he: "א ב ג ד ה ו ז ח ט י כ ך ל מ ם נ ן ס ע פ ף צ ץ ק ר ש ת ־ ׳",
+  // Added with levels 3 to 6 for 15 more languages. A key starting with ◌ types only its mark (a vowel sign or tone mark).
+  de: "ä ö ü ß Ä Ö Ü „ “", tr: "ç ğ ı İ ö ş ü â Ç Ğ Ö Ş Ü", vi: "ă â đ ê ô ơ ư Đ ◌̀ ◌́ ◌̉ ◌̃ ◌̣", ha: "ɓ ɗ ƙ ƴ ʼ Ɓ Ɗ Ƙ",
+  id: "", pcm: "", zh: "", ja: "",
+  ar: "ء آ أ ؤ إ ئ ا ب ة ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن ه و ى ي ◌َ ◌ُ ◌ِ ◌ّ ◌ْ ◌ً ◌ٌ ◌ٍ ؟ ، ؛",
+  arz: "ء آ أ إ ا ب ة ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن ه و ى ي ؟ ،",
+  ur: "ا آ ب پ ت ٹ ث ج چ ح خ د ڈ ذ ر ڑ ز ژ س ش ص ض ط ظ ع غ ف ق ک گ ل م ن ں و ہ ھ ء ی ے ۔ ؟ ،",
+  hi: "अ आ इ ई उ ऊ ऋ ए ऐ ओ औ क ख ग घ ङ च छ ज झ ञ ट ठ ड ढ ण त थ द ध न प फ ब भ म य र ल व श ष स ह ◌ा ◌ि ◌ी ◌ु ◌ू ◌ृ ◌े ◌ै ◌ो ◌ौ ◌ं ◌ँ ◌ः ◌् ◌़ ।",
+  mr: "अ आ इ ई उ ऊ ऋ ए ऐ ओ औ क ख ग घ ङ च छ ज झ ञ ट ठ ड ढ ण त थ द ध न प फ ब भ म य र ल व श ष स ह ळ ◌ा ◌ि ◌ी ◌ु ◌ू ◌ृ ◌े ◌ै ◌ो ◌ौ ◌ं ◌ँ ◌ः ◌्",
+  bn: "অ আ ই ঈ উ ঊ ঋ এ ঐ ও ঔ ক খ গ ঘ ঙ চ ছ জ ঝ ঞ ট ঠ ড ঢ ণ ত থ দ ধ ন প ফ ব ভ ম য র ল শ ষ স হ ড় ঢ় য় ৎ ◌া ◌ি ◌ী ◌ু ◌ূ ◌ৃ ◌ে ◌ৈ ◌ো ◌ৌ ◌ং ◌ঁ ◌ঃ ◌্ ।",
+  te: "అ ఆ ఇ ఈ ఉ ఊ ఋ ఎ ఏ ఐ ఒ ఓ ఔ క ఖ గ ఘ ఙ చ ఛ జ ఝ ఞ ట ఠ డ ఢ ణ త థ ద ధ న ప ఫ బ భ మ య ర ల వ శ ష స హ ళ ఱ ◌ా ◌ి ◌ీ ◌ు ◌ూ ◌ృ ◌ె ◌ే ◌ై ◌ొ ◌ో ◌ౌ ◌ం ◌ః ◌్",
 };
 export const bankLetters = (code) => (BANKS[code] || "").split(" ").filter(Boolean);
 /** The letter bank under a typing box: each key types its letter where the caret is. Null when the language needs none. */
@@ -60,10 +70,11 @@ export function letterBank(code, input) {
   if (!letters.length || !input) return null;
   const box = h("div", { class: "lpa-bank" + (letters.length > 20 ? " lpa-bank-full" : ""), role: "group", "aria-label": "Letters" });
   for (const ch of letters) {
-    box.appendChild(h("button", { type: "button", class: "lpa-key", lang: code, "aria-label": `Type ${ch}`, onmousedown: (e) => e.preventDefault(), onclick: () => {
+    const ins = ch.startsWith("\u25CC") ? ch.slice(1) : ch;
+    box.appendChild(h("button", { type: "button", class: "lpa-key", lang: code, "aria-label": ins === ch ? `Type ${ch}` : `Add the mark ${ch}`, onmousedown: (e) => e.preventDefault(), onclick: () => {
       const s = input.selectionStart == null ? input.value.length : input.selectionStart, e = input.selectionEnd == null ? s : input.selectionEnd;
-      input.value = input.value.slice(0, s) + ch + input.value.slice(e);
-      try { input.setSelectionRange(s + ch.length, s + ch.length); } catch (err) { /* ignore */ }
+      input.value = input.value.slice(0, s) + ins + input.value.slice(e);
+      try { input.setSelectionRange(s + ins.length, s + ins.length); } catch (err) { /* ignore */ }
       input.dispatchEvent(new Event("input", { bubbles: true }));
       try { input.focus(); } catch (err) { /* ignore */ }
     } }, h("bdi", { dir: dirOf(code), text: ch })));

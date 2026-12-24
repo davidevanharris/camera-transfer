@@ -586,7 +586,7 @@ def language_missing_file_is_not_offered(browser, base):
     s.ctx.route("**/data/lang/fr.json", lambda r: r.fulfill(status=200, body='{"language":{"code":"xx"}}', headers={"Content-Type": "application/json"}))
     p = _open(s)
     st = p.evaluate(STATE)
-    assert "pt" not in st["languages"] and "fr" not in st["languages"] and st["languages"][:2] == ["en", "es"] and st["code"] == "es", st
+    assert "pt" not in st["languages"] and "fr" not in st["languages"] and st["languages"][0] == "en" and "es" in st["languages"] and st["code"] == "es", st   # the rest keep the order of the index (speakers)
     assert p.locator("#laRoot [data-la-lang=pt], #laRoot [data-la-lang=fr]").count() == 0
     assert p.inner_text("#laWeather .la-t") == "Hace sol."
     s.close()

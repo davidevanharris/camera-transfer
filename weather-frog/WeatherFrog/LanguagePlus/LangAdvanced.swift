@@ -378,6 +378,8 @@ struct LangAdvWord: Decodable, Equatable, Identifiable {
     var tr: String = ""
     var st: String = ""
     var nq: String = ""
+    /// Japanese: the reading in hiragana of a word written with kanji.
+    var kana: String = ""
     var ex: LangAdvExample?
     var sure: Bool?
 
@@ -400,6 +402,7 @@ struct LangAdvWord: Decodable, Equatable, Identifiable {
         en = c.langString("en") ?? ""
         pos = c.langString("pos") ?? ""
         theme = c.langString("theme") ?? c.langString("group") ?? ""
+        kana = c.langString("kana") ?? ""
         let raw: [String: LangJSON]? = try? c.decodeIfPresent([String: LangJSON].self, forKey: LangKey("forms"))
         var kept: [String: String] = [:]
         for (key, value) in raw ?? [:] {
@@ -526,6 +529,10 @@ struct LangAdvText: Decodable, Equatable, Identifiable {
     var table: LangAdvTable?
     /// Romanised paragraphs (Russian, Hebrew), when given.
     var tr: [String] = []
+    /// Chinese and Japanese: each paragraph cut into pieces that join back to it exactly.
+    var tok: [[String]] = []
+    /// Japanese: a kana line per paragraph, when given.
+    var kana: [String] = []
 
     init(id: String, kind: String = "reading", title: LangAdvT = LangAdvT(), body: [String], gloss: [LangAdvGloss] = [],
          questions: [LangAdvQuestion] = [], invented: Bool = false) {
@@ -551,6 +558,8 @@ struct LangAdvText: Decodable, Equatable, Identifiable {
         who = c.advList("who")
         table = c.advOne("table")
         tr = c.advList("tr")
+        tok = c.advList("tok")
+        kana = c.advList("kana")
     }
 }
 
@@ -560,6 +569,8 @@ struct LangAdvWriting: Decodable, Equatable, Identifiable {
     var prompt = LangAdvT()
     /// [fewest, most] words wanted; may be empty.
     var words: [Int] = []
+    /// Chinese and Japanese: [fewest, most] characters wanted; may be empty.
+    var chars: [Int] = []
     var checklist: [LangAdvT] = []
     var useful: [LangAdvT] = []
     var lookWords: [String] = []
@@ -582,6 +593,7 @@ struct LangAdvWriting: Decodable, Equatable, Identifiable {
         kind = c.langString("kind") ?? ""
         prompt = c.advOne("prompt") ?? LangAdvT()
         words = c.advList("words")
+        chars = c.advList("chars")
         checklist = c.advList("checklist")
         useful = c.advList("useful")
         if let look = try? c.nestedContainer(keyedBy: LangKey.self, forKey: LangKey("look")) {
@@ -1151,7 +1163,7 @@ struct LangAdvWordIndex: Equatable {
     var byID: [String: LangAdvWordRef] = [:]
 
     func lookup(_ text: String, code: String) -> LangAdvWordRef? {
-        byText[LangAdvanced.fold(LangAdvanced.normalise(text, code: code))]
+        byText[LangAdvanced.fold(LangAdvanced.normalise(text, code: code), code: code)]
     }
 }
 
@@ -1184,6 +1196,8 @@ struct LangAdvMirror: Equatable {
     var used: [String]
     var longest: [String]
     var repeated: [String]
+    /// "words", or "chars" in Chinese and Japanese.
+    var unit: String = "words"
 }
 
 /// The level check for older learners (spec 2.2).
@@ -1239,6 +1253,9 @@ enum LangAdvanced {
     static let defaultLanguageLevels: [String: [Int]] = [
         "en": [3, 4, 5, 6], "es": [3, 4, 5, 6], "fr": [3, 4, 5, 6], "pt": [3, 4, 5, 6], "ru": [3, 4, 5, 6],
         "it": [3, 4, 5, 6], "he": [3, 4, 5, 6], "bzj": [3, 4],
+        "zh": [3, 4, 5, 6], "hi": [3, 4, 5, 6], "ar": [3, 4, 5, 6], "bn": [3, 4, 5, 6], "id": [3, 4, 5, 6], "ur": [3, 4, 5, 6],
+        "de": [3, 4, 5, 6], "ja": [3, 4, 5, 6], "pcm": [3, 4], "arz": [3, 4], "mr": [3, 4, 5, 6], "vi": [3, 4, 5, 6],
+        "te": [3, 4, 5, 6], "ha": [3, 4, 5, 6], "tr": [3, 4, 5, 6],
     ]
     /// The plain subtitles, when the framework is missing.
     static let defaultPlain: [Int: String] = [
@@ -1272,7 +1289,7 @@ enum LangAdvanced {
         for n in bandLevels where (1...6).contains(n) && !out.contains(n) {
             if n <= 2 { out.append(n); continue }
             guard langLevels.contains(n) else { continue }
-            if code == "bzj" && n > 4 { continue }
+            if stopAtFour.contains(code) && n > 4 { continue }
             out.append(n)
         }
         return out.sorted()
@@ -1322,12 +1339,13 @@ enum LangAdvanced {
             if code == "es" && (v == 0x00BF || v == 0x00A1) { continue }
             scalars.append(scalar)
         }
-        var s = String(scalars).lowercased()
+        var s = scriptRules(String(scalars), code: code).lowercased()
         s = s.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
-        while let last = s.last, ".!?…".contains(last) {
+        while let last = s.last, ".!?…。．！？؟۔।॥".contains(last) {
             s.removeLast()
             s = s.trimmingCharacters(in: .whitespaces)
         }
+        if LangScript.noSpaces(code) { s = s.filter { !$0.isWhitespace } }
         return s
     }
 
@@ -1343,15 +1361,17 @@ enum LangAdvanced {
         guard !g.isEmpty else { return .none }
         let wanted = accepted.map { normalise($0, code: code) }
         if wanted.contains(g) { return .exact }
-        let gf = fold(g)
-        if wanted.contains(where: { fold($0) == gf }) { return .accents }
+        if code == "vi", wanted.contains(where: { viTones($0) == viTones(g) }) { return .exact }
+        let gf = fold(g, code: code)
+        if wanted.contains(where: { fold($0, code: code) == gf }) { return .accents }
+        if code == "de", wanted.contains(where: { fold(germanSpelled($0)) == fold(germanSpelled(g)) }) { return .accents }
         return .none
     }
 
     /// The accepted form that the learner's text matches once accents are ignored, else the first one.
     private static func shown(_ given: String, _ accepted: [String], code: String) -> String {
-        let gf = fold(normalise(given, code: code))
-        return accepted.first(where: { fold(normalise($0, code: code)) == gf }) ?? accepted.first ?? ""
+        let gf = fold(normalise(given, code: code), code: code)
+        return accepted.first(where: { fold(normalise($0, code: code), code: code) == gf }) ?? accepted.first ?? ""
     }
 
     static let accentNote = "Check the accents"
@@ -1371,7 +1391,7 @@ enum LangAdvanced {
         let show = accepted.enumerated().map { i, list in shown(i < given.count ? given[i] : "", list, code: code) }.joined(separator: joiner)
         switch worst {
         case .exact: return LangAdvCheck(result: .right, show: show)
-        case .accents: return LangAdvCheck(result: .helped, show: show, note: accentNote)
+        case .accents: return LangAdvCheck(result: .helped, show: show, note: helpedNote(code))
         case .none: return LangAdvCheck(result: .wrong, show: show)
         }
     }
@@ -1404,7 +1424,7 @@ enum LangAdvanced {
             return checkParts(texts(given), d.answers, code: code)
 
         case .reorder(let d):
-            let show = d.accept.first.map { order in order.compactMap { d.tokens.indices.contains($0) ? d.tokens[$0] : nil }.joined(separator: " ") } ?? ""
+            let show = d.accept.first.map { order in order.compactMap { d.tokens.indices.contains($0) ? d.tokens[$0] : nil }.joined(separator: LangScript.noSpaces(code) ? "" : " ") } ?? ""
             guard case .order(let order) = given else { return LangAdvCheck(result: .wrong, show: show) }
             if d.accept.contains(order) { return LangAdvCheck(result: .right, show: show) }
             // Two tokens with the same text may stand in either place.
@@ -1449,7 +1469,7 @@ enum LangAdvanced {
             let accepted = d.accept.joined(separator: "\n")
             switch compare(answer, d.accept, code: code) {
             case .exact: return LangAdvCheck(result: .right, show: shown(answer, d.accept, code: code))
-            case .accents: return LangAdvCheck(result: .helped, show: shown(answer, d.accept, code: code), note: accentNote)
+            case .accents: return LangAdvCheck(result: .helped, show: shown(answer, d.accept, code: code), note: helpedNote(code))
             case .none: break
             }
             let g = normalise(answer, code: code)
@@ -1463,7 +1483,7 @@ enum LangAdvanced {
             let why = d.why.en.isEmpty ? d.why.t : d.why.en
             switch compare(answer, d.accept, code: code) {
             case .exact: return LangAdvCheck(result: .right, show: shown(answer, d.accept, code: code), note: why)
-            case .accents: return LangAdvCheck(result: .helped, show: shown(answer, d.accept, code: code), note: accentNote)
+            case .accents: return LangAdvCheck(result: .helped, show: shown(answer, d.accept, code: code), note: helpedNote(code))
             case .none: return LangAdvCheck(result: .wrong, show: d.accept.first ?? "", note: why)
             }
 
@@ -1472,7 +1492,7 @@ enum LangAdvanced {
             let accepted = [d.t] + d.accept
             switch compare(answer, accepted, code: code) {
             case .exact: return LangAdvCheck(result: .right, show: d.t)
-            case .accents: return LangAdvCheck(result: .helped, show: d.t, note: accentNote)
+            case .accents: return LangAdvCheck(result: .helped, show: d.t, note: helpedNote(code))
             case .none:
                 return LangAdvCheck(result: .wrong, show: d.t,
                                     firstDifference: firstDifference(normalise(answer, code: code), normalise(d.t, code: code)))
@@ -1516,7 +1536,7 @@ enum LangAdvanced {
             let answer = texts(given).first ?? ""
             switch compare(answer, accepted, code: code) {
             case .exact: return LangAdvCheck(result: .right, show: shown(answer, accepted, code: code))
-            case .accents: return LangAdvCheck(result: .helped, show: shown(answer, accepted, code: code), note: accentNote)
+            case .accents: return LangAdvCheck(result: .helped, show: shown(answer, accepted, code: code), note: helpedNote(code))
             case .none: return LangAdvCheck(result: .judge, show: accepted.joined(separator: "\n"))
             }
         case .none:
@@ -1527,23 +1547,39 @@ enum LangAdvanced {
     // MARK: Generated drills
 
     /// Form keys that describe a word rather than ask for a form.
-    static let notAsked: Set<String> = ["g", "anim", "asp", "pair", "binyan", "root", "family", "syll", "tricky", "aux"]
+    static let notAsked: Set<String> = ["g", "anim", "asp", "pair", "binyan", "root", "family", "syll", "tricky", "aux",
+                                        "form", "group", "type", "sep", "grade", "kana", "mwtr"]
 
     /// Plain names for form keys, for the "Give the form" question.
     static func formLabel(_ key: String) -> String {
         let persons: [String: String] = ["1s": "I", "2s": "you (one)", "3s": "he, she", "1p": "we", "2p": "you (all)", "3p": "they",
                                          "ms": "masculine", "fs": "feminine", "mp": "masculine plural", "fp": "feminine plural",
-                                         "3ms": "he", "3fs": "she", "m": "masculine", "f": "feminine", "n": "neuter", "p": "plural"]
+                                         "3ms": "he", "3fs": "she", "m": "masculine", "f": "feminine", "n": "neuter", "p": "plural",
+                                         "1ms": "I (a man speaking)", "3m": "he", "3nm": "she or it", "3ns": "it (neuter)", "1": "I",
+                                         "2i": "you (tui, close)", "2": "you (tumi)", "2h": "you (apni, polite)", "3": "he or she",
+                                         "3h": "he or she (polite)", "tum": "tum (familiar you)", "aap": "aap (polite you)",
+                                         "s": "one person", "np": "non-past"]
         let tenses: [String: String] = ["pres": "present", "pret": "preterite (finished past)", "impf": "imperfect", "fut": "future",
-                                        "subj": "present subjunctive", "subjfut": "future subjunctive", "past": "past", "imp": "command"]
+                                        "subj": "present subjunctive", "subjfut": "future subjunctive", "past": "past", "imp": "command",
+                                        "hab": "habitual", "prog": "progressive", "perf": "present perfect", "aor": "aorist",
+                                        "aorneg": "negative aorist", "evid": "-mIş past (heard or inferred)", "cond": "conditional",
+                                        "nec": "must (-mAlI)", "pot": "can (-(y)Abil)", "neg": "negative", "subj2": "Konjunktiv II",
+                                        "rel": "relative participle", "pass": "passive", "poss": "possessive"]
         let whole: [String: String] = ["pl": "plural", "fpl": "feminine plural", "f": "feminine", "comp": "comparative", "sup": "superlative",
                                        "inf": "infinitive", "ger": "gerund", "pp": "past participle", "ppr": "present participle",
                                        "3s": "he/she/it form", "past": "past", "ing": "-ing form", "cs": "construct form",
                                        "cpl": "construct plural", "noun": "related noun", "short.m": "short form (masculine)",
-                                       "mp": "masculine plural", "fp": "feminine plural", "m": "masculine", "n": "neuter", "p": "plural"]
+                                       "mp": "masculine plural", "fp": "feminine plural", "m": "masculine", "n": "neuter", "p": "plural",
+                                       "mw": "measure word", "masu": "polite -masu form", "te": "te-form", "ta": "plain past (-ta)",
+                                       "nai": "plain negative (-nai)", "pot": "potential (can)", "pass": "passive", "caus": "causative",
+                                       "vol": "volitional (let's)", "cond": "conditional", "neg": "negative", "masdar": "verbal noun (masdar)",
+                                       "ap": "active participle", "elative": "elative (comparative and superlative)", "du": "dual",
+                                       "vn": "verbal noun", "cp": "conjunctive participle", "imp": "command", "obl": "oblique form",
+                                       "acc": "accusative", "dat": "dative", "loc": "locative", "abl": "ablative", "gen": "genitive"]
         if let name = whole[key] { return name }
         let parts = key.split(separator: ".").map(String.init)
-        let cases: [String: String] = ["nom": "nominative", "gen": "genitive", "dat": "dative", "acc": "accusative", "ins": "instrumental", "pre": "prepositional"]
+        let cases: [String: String] = ["nom": "nominative", "gen": "genitive", "dat": "dative", "acc": "accusative", "ins": "instrumental", "pre": "prepositional",
+                                       "loc": "locative", "abl": "ablative", "obl": "oblique"]
         if parts.count == 2, let c = cases[parts[0]] {
             return c + (parts[1] == "s" ? " singular" : " plural")
         }
@@ -1604,6 +1640,7 @@ enum LangAdvanced {
     static func buildSet<R: RandomNumberGenerator>(_ unit: LangAdvUnit, size: Int = 10, kinds: Set<String>? = nil,
                                                    hasVoice: Bool, code: String, framework: LangAdvFramework? = nil,
                                                    rng: inout R) -> [LangAdvDrill] {
+        let hasVoice = hasVoice && !LangScript.isVoiceless(code)
         let grammar = Dictionary(unit.grammar.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let words = Dictionary(unit.words.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         var pool: [LangAdvDrill] = []
@@ -1705,12 +1742,12 @@ enum LangAdvanced {
         var index = LangAdvWordIndex()
         func add(_ ref: LangAdvWordRef, code: String) {
             if index.byID[ref.word.id] == nil { index.byID[ref.word.id] = ref }
-            var texts = [ref.word.t, ref.word.st, ref.word.nq]
+            var texts = [ref.word.t, ref.word.st, ref.word.nq, ref.word.kana]
             for (key, value) in ref.word.forms where !notAsked.contains(key) || key == "aux" {
                 texts += value.components(separatedBy: " / ")
             }
             for text in texts {
-                let norm = fold(normalise(text, code: code))
+                let norm = fold(normalise(text, code: code), code: code)
                 guard !norm.isEmpty, norm != "true", norm != "false" else { continue }
                 if index.byText[norm] == nil { index.byText[norm] = ref }
                 let parts = norm.split(separator: " ").map(String.init)
@@ -1786,6 +1823,7 @@ enum LangAdvanced {
             return LangAdvGlossHit(surface: best.surface, en: best.gloss.en, base: ref?.word.t ?? "", note: note,
                                    wordKey: ref?.key, say: ref?.word.say ?? "")
         }
+        if LangScript.noSpaces(code) { return spacelessGloss(text, paragraph: paragraph, offset: offset, index: index, code: code) }
         guard let found = wordAt(p, offset: offset) else { return nil }
         var tries = [found.word]
         if code == "he" {
@@ -1810,10 +1848,10 @@ enum LangAdvanced {
     /// ignored. An empty query gives every point. Framework points missing from the files fill the gaps
     /// for the levels the files cover, with the framework's line and note.
     static func searchGrammar(_ levels: [LangLevelFile], framework: LangAdvFramework?, query: String, code: String) -> [LangAdvGrammarHit] {
-        let q = fold(normalise(query, code: code))
+        let q = fold(normalise(query, code: code), code: code)
         func hits(_ fields: [String]) -> Bool {
             guard !q.isEmpty else { return true }
-            return fields.contains { fold(normalise($0, code: code)).contains(q) }
+            return fields.contains { fold(normalise($0, code: code), code: code).contains(q) }
         }
         var out: [LangAdvGrammarHit] = []
         var seen = Set<String>()
@@ -1853,6 +1891,7 @@ enum LangAdvanced {
     /// The desk's mirror: word count against the range, which `look` words appear, the three longest
     /// sentences and words used four times or more. It counts; it never judges.
     static func mirror(_ draft: String, writing: LangAdvWriting?, code: String) -> LangAdvMirror {
+        if LangScript.noSpaces(code) { return spacelessMirror(draft, writing: writing, code: code) }
         let tokens = draft.split(whereSeparator: { $0.isWhitespace }).map(String.init)
             .filter { $0.contains(where: { $0.isLetter || $0.isNumber }) }
         // Plain words, for whole-word search: punctuation becomes space.
@@ -1863,13 +1902,13 @@ enum LangAdvanced {
         for word in writing?.lookWords ?? [] {
             let w = normalise(word, code: code)
             guard !w.isEmpty, !used.contains(word) else { continue }
-            if plain.contains(" " + w + " ") || fold(plain).contains(" " + fold(w) + " ") { used.append(word) }
+            if plain.contains(" " + w + " ") || fold(plain, code: code).contains(" " + fold(w, code: code) + " ") { used.append(word) }
         }
         var sentences: [String] = []
         var current = ""
         for ch in draft {
             current.append(ch)
-            if ".!?…\n".contains(ch) {
+            if ".!?…\n。！？؟۔।".contains(ch) {
                 let s = current.trimmingCharacters(in: .whitespacesAndNewlines)
                 if s.contains(where: { $0.isLetter }) { sentences.append(s) }
                 current = ""
@@ -1882,7 +1921,7 @@ enum LangAdvanced {
             count(a.element) != count(b.element) ? count(a.element) > count(b.element) : a.offset < b.offset
         }.prefix(3).map { $0.element }
         var counts: [String: Int] = [:]
-        for token in plain.split(separator: " ").map({ fold(String($0)) }) where token.count >= 3 {
+        for token in plain.split(separator: " ").map({ fold(String($0), code: code) }) where token.count >= 3 {
             counts[token, default: 0] += 1
         }
         let repeated = counts.filter { $0.value >= 4 }

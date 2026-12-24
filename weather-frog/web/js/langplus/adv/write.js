@@ -17,8 +17,10 @@ export function mountDesk(host, ctx, { writing, unit } = {}) {
   const title = h("h3", { class: "lpa-h", id: "lpaDeskTitle", tabindex: "-1", text: "Writing desk" });
   root.appendChild(title);
   if (w.prompt) root.appendChild(h("div", { class: "lpa-prompt" }, w.prompt.en ? h("p", null, en(w.prompt.en)) : null, w.prompt.t && w.prompt.t !== w.prompt.en ? h("p", null, tx(code, w.prompt.t)) : null));
-  const range = Array.isArray(w.words) && w.words.length >= 2 ? w.words : null;
-  if (range) root.appendChild(h("p", { class: "lpa-small", text: `Length: about ${range[0]} to ${range[1]} words.` }));
+  const byChars = (code === "zh" || code === "ja") && Array.isArray(w.chars) && w.chars.length >= 2;
+  const unitWord = byChars ? "characters" : "words";
+  const range = byChars ? w.chars : Array.isArray(w.words) && w.words.length >= 2 ? w.words : null;
+  if (range) root.appendChild(h("p", { class: "lpa-small", text: `Length: about ${range[0]} to ${range[1]} ${unitWord}.` }));
   const useful = Array.isArray(w.useful) ? w.useful.filter((u) => u && u.t) : [];
   if (useful.length) root.appendChild(h("details", { class: "lpa-details", open: true }, h("summary", { text: "Useful phrases" }),
     h("ul", { class: "lpa-useful" }, useful.map((u) => h("li", null, tx(code, u.t), u.en ? h("span", null, " — ", en(u.en)) : null, u.note ? h("span", { class: "lpa-small" }, ` (${u.note})`) : null)))));
@@ -65,10 +67,11 @@ export function mountDesk(host, ctx, { writing, unit } = {}) {
     if (tp.input.value.trim() && unit && unit.id) markWrote(code, unit.id, id);
     out.hidden = false; out.textContent = "";
     out.appendChild(h("h4", { class: "lpa-h4", text: "What your draft has" }));
-    const len = m.min != null ? `${m.count} words. The task asks for about ${m.min} to ${m.max}.` : `${m.count} words.`;
+    const unitName = m.unit === "chars" ? "characters" : "words";
+    const len = m.min != null ? `${m.count} ${unitName}. The task asks for about ${m.min} to ${m.max}.` : `${m.count} ${unitName}.`;
     out.appendChild(h("p", { "data-lpa-count": String(m.count), text: len }));
     out.appendChild(h("p", null, m.used.length ? h("span", null, "You used: ", m.used.map((u, i) => [i ? ", " : "", tx(code, u)])) : "None of the listed words appear yet."));
-    if (m.longest.length) out.appendChild(h("div", null, h("p", { text: "Your longest sentences:" }), h("ol", { class: "lpa-longest" }, m.longest.map((s) => h("li", null, tx(code, s.text), h("span", { class: "lpa-small" }, ` (${s.words} words)`))))));
+    if (m.longest.length) out.appendChild(h("div", null, h("p", { text: "Your longest sentences:" }), h("ol", { class: "lpa-longest" }, m.longest.map((s) => h("li", null, tx(code, s.text), h("span", { class: "lpa-small" }, ` (${s.words} ${unitName})`))))));
     if (m.repeats.length) out.appendChild(h("p", null, "Words you used four times or more: ", m.repeats.map((r, i) => [i ? ", " : "", tx(code, r.word), ` (${r.n})`])));
     say.textContent = len;
     focus(out.querySelector("h4"));

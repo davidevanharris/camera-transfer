@@ -23,10 +23,10 @@ export function mountReader(host, ctx, { text, unitId, level, index, doc } = {})
   const trList = Array.isArray(t.tr) ? t.tr : null;
   body.forEach((p, pi) => {
     const para = h("p", { class: "lpa-para", lang: code, dir: dirOf(code), "data-lpa-p": String(pi), tabindex: "-1" });
-    const m = t.kind === "dialogue" ? /^([^:]{1,30}):\s*/.exec(p) : null;
+    const m = t.kind === "dialogue" ? /^([^:：]{1,30})[:：]\s*/.exec(p) : null;
     let at = 0;
     if (m) { para.appendChild(h("b", { class: "lpa-speaker-name", text: m[1] + ": " })); at = m[0].length; }
-    for (const k of tokens(p)) {
+    for (const k of tokens(p, code, Array.isArray(t.tok) ? t.tok[pi] : null, index)) {
       if (k.start < at) continue;
       if (k.start > at) para.appendChild(document.createTextNode(p.slice(at, k.start)));
       para.appendChild(h("span", { class: "lpa-w", "data-o": String(k.start) }, k.text));
@@ -34,6 +34,7 @@ export function mountReader(host, ctx, { text, unitId, level, index, doc } = {})
     }
     if (at < p.length) para.appendChild(document.createTextNode(p.slice(at)));
     const row = h("div", { class: "lpa-pararow" }, para, speaker(ctx, m ? p.slice(m[0].length) : p, "Hear this paragraph"));
+    if (Array.isArray(t.kana) && t.kana[pi]) row.appendChild(h("p", { class: "lpa-tr", lang: "ja-Hira", text: String(t.kana[pi]) }));
     if (trList && trList[pi]) row.appendChild(h("p", { class: "lpa-tr", lang: code + "-Latn", text: String(trList[pi]) }));
     paras.push(para);
     root.appendChild(row);
