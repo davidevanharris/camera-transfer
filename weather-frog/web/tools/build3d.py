@@ -111,9 +111,15 @@ FROG_PROTRUDE = 0.045        # frog: a thin piece must stick out at least this f
 FROG_MIN_LIMB = 60           # frog: ...and be at least this many cubes
 FROG_MIN_ATTACH_GAP = 0.15   # frog: shoulder and hip of one side must be at least this far apart along the body
 FROG_HIP_SPAN = 0.07         # frog: the hip is the rearmost part, this long, of where the hind leg touches the body
+FROG_PARTNER_SHARE = 0.5     # frog: a limb shorter than this share of its partner on the other side counts as not found
+FROG_OUTER_SHARE = 0.45      # frog: a limb that was not found may also take body cubes further out than this share of the body's half width
 FROG_MIN_STEPS = 6          # frog: a limb must be at least this many cubes long, measured through the limb
 FROG_MIRROR_R_MIN = 0.03     # frog: a limb that was not found takes the cubes within this distance of its bones at least...
 FROG_MIRROR_R_MAX = 0.08     # ...and this at most (in between: as thick as its partner on the other side)
+BAT_BODY_STRIP = 0.12        # bat: the body strip used for the belly and head tests is this share of the half span either side of the middle
+BAT_HEAD_W_SHAPE = 1.0       # bat head test: weight of "this end of the body is fatter and wider"
+BAT_HEAD_W_COLOUR = 0.5      # bat head test: weight of "this end is more yellow-orange"
+BAT_JOINT_BLEND = 0.06       # bat: share of the wing length over which two neighbouring wing bones blend
 BAT_SWAP_GAIN = 0.6          # bat: body and wing axes are swapped only if that makes it this many times more symmetric
 BAT_SYMMETRY_WARN = 0.06     # bat: warn if the mirrored wings miss each other by more than this share of the span
 FROG_BINS = 14               # frog: slices along a limb used to find its centre line and its two bends
@@ -469,35 +475,72 @@ def bat_axes(points, v, f, c, ext):
     if thick_in < 1.3 * thick_out:
         warn("the middle of the bat is not clearly thicker than its wings: the body may not be where it is expected")
     up_dir, fwd_dir, source = thin, body, "measured"
-    # up or down: the paler side is the belly
+    # Up or down: the belly is pale, nearly white fur and the back is darker and more coloured. Only the body
+    # strip between the wings is looked at, because both faces of the wings are the same grey.
     nrm = corner_normals(v, f)
     lum = c @ np.array([0.3, 0.6, 0.1])
+    sat = c.max(1) - c.min(1)                                           # 0 = grey or white, large = strongly coloured
     facing = nrm @ up_dir
-    lum_plus = float(lum[facing > 0.5].mean()) if (facing > 0.5).any() else 0.0
-    lum_minus = float(lum[facing < -0.5].mean()) if (facing < -0.5).any() else 0.0
-    if lum_plus > lum_minus:
+    # where the body is, side to side: the thick part (the wings need not be the same size)
+    lat0 = bat_body_middle(np.stack([centred @ body, centred @ thin, lat_all], axis=1))
+    print("  bat body strip: centred %.3f to the side of the middle of the whole model, %.3f wide" % (lat0, 2 * BAT_BODY_STRIP * half))
+    strip = np.abs((v - centre) @ span - lat0) < BAT_BODY_STRIP * half
+    plus, minus = strip & (facing > 0.4), strip & (facing < -0.4)
+    if int(plus.sum()) < 20 or int(minus.sum()) < 20:
+        warn("too little of the bat's body strip faces up or down to test it: the whole surface is used instead")
+        plus, minus = facing > 0.5, facing < -0.5
+    lum_plus, lum_minus = (float(lum[plus].mean()) if plus.any() else 0.0), (float(lum[minus].mean()) if minus.any() else 0.0)
+    sat_plus, sat_minus = (float(sat[plus].mean()) if plus.any() else 0.0), (float(sat[minus].mean()) if minus.any() else 0.0)
+    pale_plus, pale_minus = lum_plus - sat_plus, lum_minus - sat_minus
+    print("  bat up test (body strip only): the side facing %s has brightness %.1f and colour strength %.1f; the other side %.1f and %.1f"
+          % (vec_name(up_dir), lum_plus, sat_plus, lum_minus, sat_minus))
+    if pale_plus > pale_minus:
         up_dir = -up_dir
-    print("  bat up test: one side has brightness %.1f, the other %.1f; the paler one is taken as the belly, so up = %s"
-          % (max(lum_plus, lum_minus), min(lum_plus, lum_minus), vec_name(up_dir)))
-    if abs(lum_plus - lum_minus) < 6:
-        warn("both sides of the bat are about equally bright: up/down is a guess (set W3D_UP to overrule)")
-    # head end: the end of the body (the middle strip between the wings) with the most yellow
-    lat = (v - centre) @ span
-    central = np.abs(lat) < 0.15 * half
-    t, yellow = (v @ fwd_dir)[central], ((c[:, 0] + c[:, 1]) / 2.0 - c[:, 2])[central]
-    y_lo = y_hi = 0.0
-    if len(t) >= 20:
-        t0, t1 = float(t.min()), float(t.max())
-        lo_end, hi_end = t < t0 + 0.25 * (t1 - t0), t > t1 - 0.25 * (t1 - t0)
-        y_lo = float(yellow[lo_end].mean()) if lo_end.any() else 0.0
-        y_hi = float(yellow[hi_end].mean()) if hi_end.any() else 0.0
-    head_source = "from the yellow test"
-    if y_hi < y_lo:
+    print("  bat up test: the paler, greyer side is taken as the belly, so up = %s" % vec_name(up_dir))
+    if abs(pale_plus - pale_minus) < 6:
+        warn("both sides of the bat's body are about equally pale: up/down is a guess (set W3D_UP to overrule)")
+    # Head end: the head is a rounded blob with two ears and an orange-yellow nose; the tail end is thin, with
+    # two small yellow feet. So the fatter end of the body strip counts most, and its yellow-orange colour helps.
+    rel = v - centre
+    lat, upv, t = rel @ span - lat0, rel @ up_dir, rel @ fwd_dir
+    central = np.abs(lat) < BAT_BODY_STRIP * half
+    warm = (c[:, 0] + c[:, 1]) / 2.0 - c[:, 2]                          # yellow and orange are strong in red and green, weak in blue
+    y_lo = y_hi = fat_lo = fat_hi = wide_lo = wide_hi = 0.0
+    if int(central.sum()) >= 40:
+        t0, t1 = float(np.percentile(t[central], 1)), float(np.percentile(t[central], 99))
+        ends = []
+        for a_, b_ in ((t0, t0 + 0.22 * (t1 - t0)), (t1 - 0.22 * (t1 - t0), t1)):
+            sel = central & (t >= a_) & (t <= b_)
+            wider = (np.abs(lat) < 2.0 * BAT_BODY_STRIP * half) & (t >= a_) & (t <= b_)
+            if int(sel.sum()) < 10:
+                ends.append((0.0, 0.0, 0.0))
+                continue
+            fat = float(np.percentile(upv[sel], 97) - np.percentile(upv[sel], 3))
+            # how wide the thick part is here: corners well above or below the wing sheet
+            mid_up = float(np.median(upv[wider]))
+            bulge = wider & (np.abs(upv - mid_up) > 0.35 * fat)
+            wide = float(np.percentile(lat[bulge], 95) - np.percentile(lat[bulge], 5)) if int(bulge.sum()) >= 10 else 0.0
+            ends.append((float(np.percentile(warm[sel], 90)), fat, wide))
+        (y_lo, fat_lo, wide_lo), (y_hi, fat_hi, wide_hi) = ends
+
+    def lean(hi, lo):
+        return (hi - lo) / max(abs(hi) + abs(lo), 1e-9)                # -1 .. 1, positive = the far end has more
+
+    shape_lean = 0.6 * lean(fat_hi, fat_lo) + 0.4 * lean(wide_hi, wide_lo)
+    colour_lean = lean(y_hi, y_lo)
+    total = BAT_HEAD_W_SHAPE * shape_lean + BAT_HEAD_W_COLOUR * colour_lean
+    print("  bat head test, shape: one end of the body is %.3f thick and %.3f wide, the other %.3f thick and %.3f wide (the head is the fat, wide end)"
+          % (fat_lo, wide_lo, fat_hi, wide_hi))
+    print("  bat head test, colour: yellow-orange strength of the two ends is %.1f and %.1f (nose leaf and ears; but the feet are yellow too)" % (y_lo, y_hi))
+    print("  bat head test: shape leans %+.2f, colour leans %+.2f, together %+.2f (positive = the second end is the head)" % (shape_lean, colour_lean, total))
+    head_source = "from the shape and colour of the body's ends"
+    if total < 0:
         fwd_dir = -fwd_dir
-    print("  bat head test: yellowness of the two ends of the body is %.1f and %.1f (the head has the yellow nose and ears); head = %s"
-          % (y_lo, y_hi, vec_name(fwd_dir)))
-    if abs(y_hi - y_lo) < 2:
-        warn("both ends of the bat's body are about equally yellow: the head end is a guess (set W3D_HEAD to overrule)")
+    print("  bat head = %s" % vec_name(fwd_dir))
+    if abs(total) < 0.08:
+        warn("the two ends of the bat's body look alike: the head end is a guess (set W3D_HEAD to overrule)")
+    elif shape_lean * colour_lean < 0:
+        warn("shape and colour disagree about which end of the bat is the head: the stronger one was followed (set W3D_HEAD to overrule)")
     forced_up, forced_head = override("W3D_UP"), override("W3D_HEAD")
     if forced_up:
         up_dir = np.zeros(3)
@@ -516,7 +559,8 @@ def bat_axes(points, v, f, c, ext):
     print("DETECTED  head = raw %s (%s)" % (vec_name(fwd_dir), head_source))
     print("DETECTED  the animal's right side = raw %s (follows from the two above, nothing is mirrored)" % vec_name(side))
     diag = {"rawExtent": r5(ext), "up": vec_name(up_dir), "head": vec_name(fwd_dir), "headSource": head_source, "upSource": source,
-            "right": vec_name(side), "upClue": {"brightA": round(lum_plus, 2), "brightB": round(lum_minus, 2), "yellowLow": round(y_lo, 2), "yellowHigh": round(y_hi, 2)},
+            "right": vec_name(side), "upClue": {"brightA": round(lum_plus, 2), "brightB": round(lum_minus, 2), "colourA": round(sat_plus, 2), "colourB": round(sat_minus, 2),
+                                                 "yellowLow": round(y_lo, 2), "yellowHigh": round(y_hi, 2), "fatLow": round(fat_lo, 4), "fatHigh": round(fat_hi, 4)},
             "measured": {"flattest": r5(thin), "body": r5(body), "wingTips": r5(span), "mirrorGap": round(gap, 4),
                          "thickMiddle": round(thick_in, 4), "thickWings": round(thick_out, 4)}}
     return np.stack([fwd_dir, up_dir, side]), diag
@@ -1100,11 +1144,20 @@ def frog_find(P):
         bone_len = float(sum(np.linalg.norm(joints[k + 1] - joints[k]) for k in range(3)))
         print("  limb %s: found, %d cubes, %d steps = %.3f long through the limb (bones add up to %.3f), bends at %.2f and %.2f of its length"
               % (tag, cubes, int(reach), reach * cell, bone_len, mids[i], mids[j]))
-        return {"mask": mask, "along": gv / reach, "joints": joints, "j1": float(mids[i]), "j2": float(mids[j]), "radius": radius}
+        return {"mask": mask, "along": gv / reach, "joints": joints, "j1": float(mids[i]), "j2": float(mids[j]), "radius": radius,
+                "length": reach * cell, "tag": tag}
 
     plan = [((-1, True), "AL", ("upper", "lower", "hand"), 1), ((1, True), "AR", ("upper", "lower", "hand"), 1),
             ((-1, False), "LL", ("thigh", "shin", "foot"), 0), ((1, False), "LR", ("thigh", "shin", "foot"), 0)]
     fits = {tag: fit(tag, pieces.get(key)) for key, tag, _, _ in plan}
+    # A limb much shorter than its partner was only partly found (the rest is merged into the body): it is
+    # treated as not found, and gets its partner's joints mirrored instead.
+    for a, b in (("AL", "AR"), ("LL", "LR")):
+        if fits[a] is not None and fits[b] is not None:
+            short, full = (a, b) if fits[a]["length"] < fits[b]["length"] else (b, a)
+            if fits[short]["length"] < FROG_PARTNER_SHARE * fits[full]["length"]:
+                print("  limb %s: only %.3f long against %.3f for %s: treated as not found" % (short, fits[short]["length"], fits[full]["length"], full))
+                fits[short] = None
     n_found = sum(1 for ft in fits.values() if ft is not None)
     if n_found < 2:
         warn("only %d of the frog's four limbs could be found on the mesh" % n_found)
@@ -1114,6 +1167,7 @@ def frog_find(P):
     label[solid] = 0                                                    # body, and anything thin that is not a limb
     along = np.zeros(shape, dtype=np.float32)                           # place along the limb, 0 at the body .. 1 at the tip
     limbs, status, later, guess = [], [], [], None
+    half_width = float(np.percentile(np.abs(Z[torso] - zc), 99))
     for number, (key, tag, parts, parent) in enumerate(plan, start=1):
         s = key[0]
         partner = tag[0] + ("R" if tag[1] == "L" else "L")
@@ -1149,7 +1203,9 @@ def frog_find(P):
     # A limb that was not found gets the cubes near its bones: on its own side, outside the fat core of the
     # body, and not already part of a limb that was found. Places along it are measured along its bones.
     for number, tag, joints, lens, s, radius in later:
-        cand = solid & ~core & (label == 0) & ((Z - zc) * s > 0)
+        # Outside the fat core of the body, or inside it but on the outer part of this side: a folded thigh or
+        # arm lies against the flank, so some of it is inside what counts as body.
+        cand = solid & (label == 0) & ((Z - zc) * s > 0) & (~core | ((Z - zc) * s > FROG_OUTER_SHARE * half_width))
         where = np.nonzero(cand)
         pts = np.stack([X[where], Y[where], Z[where]], axis=1)
         d2s, places = [], []
@@ -1216,6 +1272,27 @@ def frog_found_weights(V, bones, info):
     return W, forbid, keep
 
 
+def bat_body_middle(P):
+    """Sideways position of the middle of the bat's body: the thick part of the model."""
+    z = P[:, 2]
+    edges = np.linspace(float(z.min()), float(z.max()), 61)
+    thick = np.zeros(60)
+    for n in range(60):
+        ys = P[(z >= edges[n]) & (z < edges[n + 1]), 1]
+        if len(ys) >= 10:
+            thick[n] = np.percentile(ys, 98) - np.percentile(ys, 2)
+    top = int(thick.argmax())
+    if thick[top] <= 0:
+        return 0.0
+    a = b = top                                                         # the run of thick slices around the thickest one
+    while a > 0 and thick[a - 1] > 0.6 * thick[top]:
+        a -= 1
+    while b < 59 and thick[b + 1] > 0.6 * thick[top]:
+        b += 1
+    mids = (edges[a:b + 1] + edges[a + 1:b + 2]) / 2.0
+    return float((mids * thick[a:b + 1]).sum() / thick[a:b + 1].sum())
+
+
 def bat_skeleton(P):
     """Bat: the body's width and the wing tips are measured; joints sit at fixed shares of the wing length."""
     az = np.abs(P[:, 2])
@@ -1243,11 +1320,12 @@ def bat_skeleton(P):
 
     chest = centre_at(bx0 + 0.68 * length)
     bones = [bone("body", -1, centre_at(bx0 + 0.2 * length), chest), bone("head", 0, chest, centre_at(bx1))]
-    feet = []
+    feet, spans = [], {}
     for s, tag in ((-1, "L"), (1, "R")):
         zs = P[:, 2] * s
         tip = float(np.percentile(zs, 99.8))
         span = tip - bw
+        spans[s] = span
         if span < 0.1:
             fail("the bat's %s wing is too short to rig (%.3f)" % ("left" if s < 0 else "right", span))
 
@@ -1276,28 +1354,37 @@ def bat_skeleton(P):
         feet.append((tag, s, hip, foot))
     for tag, s, hip, foot in feet:
         bones.append(bone("L%s_leg" % tag, 0, hip, foot, s))
-    return bones, {"bw": bw, "half": half}
+    return bones, {"bw": bw, "half": half, "span": spans, "bx0": bx0, "length": length}
 
 
 def bat_weights(V, bones, info):
+    """Bat: each wing is cut along its span into three bands (arm, forearm, hand) at the same shares of the
+    wing length where the elbow and wrist were put, measured from the body's edge on each side separately.
+    The membrane between body and arm follows the arm. The legs only get the two small spikes at the tail."""
     bw = info["bw"]
     n = len(V)
     d2 = np.stack([seg_dist2(V, b["head"], b["tail"]) for b in bones], axis=1)
     wing = smoothstep(BAT_WING_IN * bw, BAT_WING_OUT * bw, np.abs(V[:, 2]))
     W = np.zeros((n, len(bones)))
     leg_total = np.zeros(n)
+    tail_end = 1.0 - smoothstep(info["bx0"] + 0.06 * info["length"], info["bx0"] + 0.14 * info["length"], V[:, 0])
     for idx in (8, 9):
         b = bones[idx]
         on = V[:, 2] * b["side"] > 0
-        near = 1.0 - smoothstep(0.4 * bw, 1.0 * bw, np.sqrt(d2[:, idx]))
-        behind = 1.0 - smoothstep(b["head"][0] - 0.04, b["head"][0] + 0.04, V[:, 0])
-        W[:, idx] = near * behind * on * (1.0 - wing)
+        near = 1.0 - smoothstep(0.3 * bw, 0.7 * bw, np.sqrt(d2[:, idx]))
+        W[:, idx] = near * tail_end * on * (1.0 - wing)
         leg_total += W[:, idx]
+    half = BAT_JOINT_BLEND / 2.0
     for base in (2, 5):
-        cols = [base, base + 1, base + 2]
-        on = V[:, 2] * bones[base]["side"] > 0
-        span = float(np.linalg.norm(bones[base + 2]["tail"] - bones[base]["head"]))
-        W[np.ix_(on, cols)] = soft_share(d2[np.ix_(on, cols)], BAT_WING_SIGMA * span) * wing[on, None]
+        s = bones[base]["side"]
+        on = V[:, 2] * s > 0
+        u = (V[on, 2] * s - bw) / max(info["span"][s], 1e-9)             # 0 at the body's edge .. 1 at the wing tip
+        arm = 1.0 - smoothstep(BAT_ELBOW - half, BAT_ELBOW + half, u)
+        hand = smoothstep(BAT_WRIST - half, BAT_WRIST + half, u)
+        fore = np.clip(1.0 - arm - hand, 0.0, 1.0)
+        W[np.ix_(on, [base, base + 1, base + 2])] = np.stack([arm, fore, hand], axis=1) * wing[on, None]
+        print("  wing %s: corners mostly following arm %d, forearm %d, hand %d" % ("L" if s < 0 else "R",
+              int(((arm > 0.5) & (wing[on] > 0.5)).sum()), int(((fore > 0.5) & (wing[on] > 0.5)).sum()), int(((hand > 0.5) & (wing[on] > 0.5)).sum())))
     W[:, :2] = soft_share(d2[:, :2], BAT_BODY_SIGMA) * np.clip(1.0 - wing - leg_total, 0.0, 1.0)[:, None]
     lost = W.sum(1) < 1e-6
     W[np.ix_(lost, [0, 1])] = soft_share(d2[np.ix_(lost, [0, 1])], BAT_BODY_SIGMA)
@@ -1515,6 +1602,12 @@ def main():
     shift = np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2])
     v, pts = (v - shift) / length, (pts - shift) / length
     height = float(v[:, 1].max())
+    if plan == "bat":
+        # left and right are measured from the middle of the BODY (the thick part), not of the whole model
+        zmid = bat_body_middle(pts)
+        v[:, 2] -= zmid
+        pts[:, 2] -= zmid
+        print("bat: the body's centre line is %.3f to the side of the middle of the whole model; left and right are measured from it" % zmid)
     print("standard frame: length 1.000, height %.3f, width %.3f" % (height, np.ptp(v[:, 2])))
 
     legs, grid, zc, info = [], None, 0.0, None

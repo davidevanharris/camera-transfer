@@ -66,9 +66,9 @@ async function main() {
   // stays in the frame without the view ever changing size.
   const top = box.max[1], spanX = box.max[0] - box.min[0], spanZ = box.max[2] - box.min[2];
   const needW = plan === "frog" ? Math.max(spanX, spanZ) * 1.3 + FROG_ROOM_BEHIND : Math.max(spanX, spanZ) * 1.3;
-  const needH = plan === "bat" ? Math.max(spanZ * 1.15, spanX * 1.3) : plan === "frog" ? top * 1.2 + 0.6 : top * 1.2 + 0.1;
+  const needH = plan === "bat" ? Math.max(spanZ * 1.15, spanX * 1.3) : plan === "frog" ? top * 1.2 + 0.9 : top * 1.2 + 0.1;
   const scale = Math.min((FW / FH) / needW, 1 / needH);
-  const centerY = plan === "bat" ? (box.min[1] + box.max[1]) / 2 : plan === "frog" ? (top + 0.45) / 2 : top * 0.5;
+  const centerY = plan === "bat" ? (box.min[1] + box.max[1]) / 2 : plan === "frog" ? (top + 0.75) / 2 : top * 0.5;
   const center = [(box.min[0] + box.max[0]) / 2 - (plan === "frog" ? FROG_ROOM_BEHIND * 0.35 : 0), centerY, (box.min[2] + box.max[2]) / 2];
   // Where the line goes: the ground (height 0) for animals that stand on it; for the flying bat a level line
   // through the middle of its resting body, to judge the wings against; for the hanging bat the roost it hangs from.
