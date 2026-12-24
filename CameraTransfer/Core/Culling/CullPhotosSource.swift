@@ -217,10 +217,15 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
                 if learned { resourceCache.flush() }
             }
             let finished: @Sendable ([Int]) -> Void = { batch in progress(counter.add(batch.count)) }
+            // A batch is named by its photos, not its positions: another listing running at the same time
+            // numbers its own photos from 0, and must not be taken for this one's stuck read (or the reverse).
+            let identifiers = toRead.map(\.asset.localIdentifier)
+            let key: @Sendable ([Int]) -> String = { batch in CullBatchKey.photos(batch, identifiers: identifiers) }
             var pending = CullBoundedBatchRunner.batches(of: missingPositions, size: PhotosCullSource.resourceBatchSize)
             for _ in 0..<2 where !pending.isEmpty {
                 pending = try await CullBoundedBatchRunner.run(batches: pending, concurrency: PhotosCullSource.resourceConcurrency,
-                                                               seconds: PhotosCullSource.resourceBatchSeconds, work: work, finished: finished)
+                                                               seconds: PhotosCullSource.resourceBatchSeconds, key: key,
+                                                               work: work, finished: finished)
             }
             for index in rows.indices {
                 let known = resourceCache.entry(for: rows[index].identifier)

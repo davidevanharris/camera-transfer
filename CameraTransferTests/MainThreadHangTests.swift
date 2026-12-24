@@ -320,3 +320,40 @@ final class MainThreadHangTests: XCTestCase {
 private extension DispatchSemaphore {
     func signal(count: Int) { for _ in 0..<count { signal() } }
 }
+
+/// Two Photos listings that overlap number their own photos from 0. A stuck batch of one must not stop the
+/// other's batch at the same positions (other photos) from being read.
+final class CullBatchKeyCollisionTests: XCTestCase {
+    func testOverlappingListingsDoNotShareABatchByPosition() async throws {
+        let slots = CullWorkerSlots(count: 3)
+        let stuck = DispatchSemaphore(value: 0)
+        let firstIDs = ["A0", "A1", "A2", "A3"]
+        let secondIDs = ["B0", "B1", "B2", "B3"]
+        let first = try await CullBoundedBatchRunner.run(
+            batches: [[0, 1, 2, 3]], concurrency: 1, seconds: 0.2, slots: slots,
+            key: { CullBatchKey.photos($0, identifiers: firstIDs) },
+            work: { _ in stuck.wait() }, finished: { _ in })
+        XCTAssertEqual(first, [[0, 1, 2, 3]], "the stuck batch is handed back")
+        XCTAssertEqual(slots.inUse, 1)
+        // The second listing's batch has the same positions but other photos: it is read.
+        let read = CullReadCounter()
+        let second = try await CullBoundedBatchRunner.run(
+            batches: [[0, 1, 2, 3]], concurrency: 1, seconds: 30, slots: slots,
+            key: { CullBatchKey.photos($0, identifiers: secondIDs) },
+            work: { _ in }, finished: { _ = read.add($0.count) })
+        XCTAssertTrue(second.isEmpty)
+        XCTAssertEqual(read.add(0), 4)
+        // The same photos again (the first listing's retry) are still not sent while the read is stuck.
+        let retry = try await CullBoundedBatchRunner.run(
+            batches: [[0, 1, 2, 3]], concurrency: 1, seconds: 30, slots: slots,
+            key: { CullBatchKey.photos($0, identifiers: firstIDs) },
+            work: { _ in XCTFail("sent twice") }, finished: { _ in })
+        XCTAssertEqual(retry, [[0, 1, 2, 3]])
+        stuck.signal()
+    }
+
+    func testPhotosKeyNamesThePhotos() {
+        XCTAssertEqual(CullBatchKey.photos([1, 2], identifiers: ["a", "b", "c"]), "b\nc")
+        XCTAssertNotEqual(CullBatchKey.photos([0, 1], identifiers: ["a", "b"]), CullBatchKey.photos([0, 1], identifiers: ["x", "y"]))
+    }
+}
