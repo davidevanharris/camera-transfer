@@ -1,0 +1,500 @@
+import SwiftUI
+import UIKit
+
+/// Fix Times and Add Locations from iPhone Photos. Reached from an import's Next Steps and its More menu
+/// (that import's photos), and from Library Tools (a date range, or All Photos year by year).
+struct TravelTimesView: View {
+    @State private var model: TravelTimesModel
+    private let checksAccess: Bool
+    @Environment(\.openURL) private var openURL
+    @State private var accessVersion = 0
+    @State private var showAllUndecided = false
+    private let autoPreview: Bool
+
+    init(model: TravelTimesModel, checksAccess: Bool = true, autoPreview: Bool = false) {
+        _model = State(initialValue: model)
+        self.checksAccess = checksAccess
+        self.autoPreview = autoPreview
+    }
+
+    private var hasAccess: Bool { !checksAccess || PhotoAccess.hasFullLibrary() }
+
+    var body: some View {
+        List {
+            if !hasAccess {
+                Section {
+                    ForEach(FullLibraryGateWording.lines(feature: "Fixing times and adding locations", mode: PhotoAccess.mode(),
+                                                         status: PhotoAccess.readWriteStatus(),
+                                                         appName: AppIdentity.displayName), id: \.self) { line in
+                        Text(line).font(.body).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .id(accessVersion)
+            } else {
+                introSection
+                if model.mode == .library { scopeSection }
+                optionsSection
+                clocksSection
+                statusSection
+                if model.phase == .preview, let plan = model.plan { previewSections(plan) }
+                if !model.runs.isEmpty { runsSection }
+            }
+        }
+        .navigationTitle(TravelWording.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom, spacing: 0) { if hasAccess { slot } }
+        .task {
+            guard hasAccess else { return }
+            if autoPreview, model.plan == nil { await model.preview() }
+        }
+    }
+
+    // MARK: Sections
+
+    private var introSection: some View {
+        Section {
+            Text(TravelWording.intro)
+                .font(.body)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder
+    private var scopeSection: some View {
+        Section {
+            Picker("Photos", selection: Binding(get: { model.libraryScope }, set: { model.libraryScope = $0; model.invalidate() })) {
+                ForEach(TravelTimesModel.LibraryScope.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .disabled(model.isBusy)
+            if model.libraryScope == .dates {
+                DatePicker("From", selection: Binding(get: { model.start }, set: { model.start = $0; model.invalidate() }),
+                           displayedComponents: .date)
+                DatePicker("To", selection: Binding(get: { model.end }, set: { model.end = $0; model.invalidate() }),
+                           in: model.start..., displayedComponents: .date)
+            } else {
+                if model.years.isEmpty {
+                    Button("Count Photos by Year") { Task { await model.loadYears() } }
+                        .frame(minHeight: HitTarget.minimum)
+                        .disabled(model.isBusy)
+                }
+                ForEach(model.years) { year in
+                    yearRow(year)
+                }
+            }
+        } header: {
+            Text("Which Photos")
+        } footer: {
+            Text(model.libraryScope == .dates ? TravelWording.datesFooter : TravelWording.allPhotosFooter)
+        }
+    }
+
+    private func yearRow(_ year: TravelYear) -> some View {
+        Button {
+            model.selectedYear = year.year
+            model.invalidate()
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text(String(year.year)).font(.body.weight(.semibold)).foregroundStyle(.primary)
+                    Text(TravelWording.yearStatus(year, progress: model.progress))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                Spacer()
+                if model.selectedYear == year.year {
+                    Image(systemName: "checkmark").foregroundStyle(Color.accentColor).accessibilityHidden(true)
+                }
+            }
+            .frame(minHeight: HitTarget.minimum)
+            .contentShape(Rectangle())
+        }
+        .disabled(model.isBusy)
+        .accessibilityAddTraits(model.selectedYear == year.year ? .isSelected : [])
+    }
+
+    private var optionsSection: some View {
+        Section {
+            Toggle("Fix Times", isOn: Binding(get: { model.options.fixTimes }, set: { model.setFixTimes($0) }))
+            Toggle("Add Approximate Locations", isOn: Binding(get: { model.options.addLocations }, set: { model.setAddLocations($0) }))
+            if model.options.addLocations {
+                Toggle("Add to \u{201C}\(TravelSettings.albumTitle)\u{201D} Album",
+                       isOn: Binding(get: { model.useAlbum }, set: { model.setUseAlbum($0) }))
+            }
+        } footer: {
+            Text(TravelWording.optionsFooter)
+        }
+        .disabled(model.isBusy)
+    }
+
+    private var clocksSection: some View {
+        Section {
+            ForEach(CameraModel.allCases) { camera in
+                NavigationLink {
+                    CameraClockEditor(camera: camera, model: model)
+                } label: {
+                    LabeledContent(camera.displayName, value: TravelWording.clockSummary(model.clocks[camera.rawValue]))
+                }
+            }
+        } header: {
+            Text("Camera Clocks")
+        } footer: {
+            Text(TravelWording.clocksFooter)
+        }
+    }
+
+    @ViewBuilder
+    private var statusSection: some View {
+        switch model.phase {
+        case .working(let text):
+            Section { StatusLabel(kind: .preparing, text: text) }
+        case .writing(let done, let total):
+            Section {
+                StatusLabel(kind: .running, text: "Changing \(done.formatted()) of \(TravelFixPlanner.photos(total))\u{2026}",
+                            progress: total > 0 ? Double(done) / Double(total) : nil)
+            }
+        default:
+            EmptyView()
+        }
+        if let message = model.message {
+            Section { Text(message).font(.body).fixedSize(horizontal: false, vertical: true) }
+        }
+        if let errorText = model.errorText {
+            Section { Text(errorText).foregroundStyle(StatusStyle.red).fixedSize(horizontal: false, vertical: true) }
+        }
+    }
+
+    @ViewBuilder
+    private func previewSections(_ plan: TravelPlan) -> some View {
+        Section {
+            Text(TravelFixPlanner.summary(plan))
+                .font(.body.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Nothing changes until you tap the button.").font(.body)
+            if !plan.unconfirmedCameras.isEmpty {
+                StatusLabel(kind: .needsYou, text: TravelWording.unconfirmed(plan.unconfirmedCameras))
+            }
+        } header: {
+            Text("Preview")
+        }
+        let samples = Array(plan.changes.prefix(8))
+        if !samples.isEmpty {
+            Section {
+                ForEach(samples) { change in changeRow(change) }
+            } header: {
+                Text("Examples")
+            } footer: {
+                Text(TravelWording.previewFooter)
+            }
+        }
+        if !plan.undecided.isEmpty {
+            Section {
+                ForEach(showAllUndecided ? plan.undecided : Array(plan.undecided.prefix(5))) { item in
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        Text(item.reason.text).font(.body)
+                        if item.stillChanged {
+                            Text("Its time is still fixed; only the local time there is unknown.")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                if plan.undecided.count > 5 {
+                    Button(showAllUndecided ? "Show Fewer" : "Show All \(plan.undecided.count.formatted())") {
+                        showAllUndecided.toggle()
+                    }
+                    .frame(minHeight: HitTarget.minimum)
+                }
+            } header: {
+                Text("Could Not Decide (\(plan.undecided.count.formatted()))")
+            }
+        }
+    }
+
+    private func changeRow(_ change: TravelChange) -> some View {
+        HStack(alignment: .top, spacing: Spacing.m) {
+            ImportAssetThumb(identifier: change.id)
+                .frame(width: 56, height: 56)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.thumbnail))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                if let shift = change.shift {
+                    Text("Time \(TravelFixPlanner.shiftText(shift))").font(.body.weight(.semibold))
+                }
+                if let local = change.localClock, let offset = change.localOffsetSeconds {
+                    Text("Local time there: \(TravelWording.clockText(local)) (\(CameraHomeClock.utcLabel(offset))\(change.localOffsetApproximate ? ", estimated" : ""))")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                if let location = change.location {
+                    Label(TravelWording.approximate(location), systemImage: "mappin.and.ellipse")
+                        .font(.subheadline)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var runsSection: some View {
+        Section {
+            ForEach(model.runs.prefix(10)) { run in
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Text(run.scopeTitle).font(.body.weight(.semibold))
+                    Text(run.title).font(.subheadline).foregroundStyle(.secondary)
+                    Text(TravelWording.runStatus(run)).font(.subheadline).foregroundStyle(.secondary)
+                    if run.state == .applied {
+                        Button("Undo This Change") { Task { await model.undo(run) } }
+                            .frame(minHeight: HitTarget.minimum)
+                            .disabled(model.isBusy)
+                    } else {
+                        Button("Apply Again") { Task { await model.redo(run) } }
+                            .frame(minHeight: HitTarget.minimum)
+                            .disabled(model.isBusy)
+                    }
+                }
+                .buttonStyle(.borderless)
+            }
+        } header: {
+            Text("Past Changes")
+        } footer: {
+            Text(TravelWording.runsFooter)
+        }
+    }
+
+    // MARK: Bottom button
+
+    @ViewBuilder
+    private var slot: some View {
+        if model.phase == .preview, let plan = model.plan {
+            slotButton(plan.isEmpty ? (isYearMode ? "Mark \(model.selectedYear.map { String($0) } ?? "") Done" : "Nothing to Change")
+                                    : TravelFixPlanner.buttonLabel(plan),
+                       enabled: !plan.isEmpty || isYearMode) {
+                Task { await model.apply() }
+            }
+        } else if !model.isBusy {
+            slotButton(previewTitle, enabled: canPreview) { Task { await model.preview() } }
+        }
+    }
+
+    private var isYearMode: Bool { model.mode == .library && model.libraryScope == .allPhotos }
+
+    private var previewTitle: String {
+        if isYearMode, let year = model.selectedYear { return "Preview \(year)" }
+        return "Preview Changes"
+    }
+
+    private var canPreview: Bool {
+        guard model.options.fixTimes || model.options.addLocations else { return false }
+        return !isYearMode || model.selectedYear != nil
+    }
+
+    private func slotButton(_ title: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.headline)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(enabled ? Color.white : Color.secondary)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .padding(.horizontal, 20)
+                .background(enabled ? Color.accentColor : Color.dsFill, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .padding(.horizontal, Spacing.screen)
+        .padding(.vertical, Spacing.s)
+        .background(Color(uiColor: .systemGroupedBackground))
+    }
+}
+
+// MARK: - One camera's clock
+
+struct CameraClockEditor: View {
+    let camera: CameraModel
+    let model: TravelTimesModel
+    @State private var draft: CameraHomeClock
+    @State private var suggestion: CameraClockSuggestion?
+    @State private var looking = false
+
+    init(camera: CameraModel, model: TravelTimesModel) {
+        self.camera = camera
+        self.model = model
+        _draft = State(initialValue: model.clocks[camera.rawValue]
+                       ?? CameraHomeClock.make(cameraKey: camera.rawValue, zone: .current))
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                Text("\(camera.displayName)\u{2019}s clock is always set to:")
+                    .font(.body)
+                Text(TravelWording.clockSummary(draft, showState: false))
+                    .font(.title3.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+            } footer: {
+                Text(TravelWording.editorFooter)
+            }
+            Section("Time Zone") {
+                Stepper(value: Binding(get: { draft.fixedOffsetSeconds / 900 },
+                                       set: { draft.fixedOffsetSeconds = $0 * 900; draft.followsDaylightSaving = false; draft.confirmed = false }),
+                        in: -48...56) {
+                    LabeledContent("Offset", value: CameraHomeClock.utcLabel(draft.fixedOffsetSeconds))
+                }
+                Button("Use This \(DeviceWords.word)\u{2019}s Time Zone") {
+                    draft = CameraHomeClock.make(cameraKey: camera.rawValue, zone: .current)
+                }
+                .frame(minHeight: HitTarget.minimum)
+                Toggle("Clock Changes for Daylight Saving", isOn: Binding(get: { draft.followsDaylightSaving },
+                                                                       set: { draft.followsDaylightSaving = $0; draft.confirmed = false }))
+                    .disabled(TimeZone(identifier: draft.zoneIdentifier)?.secondsFromGMT(for: Date()) != draft.fixedOffsetSeconds)
+            }
+            Section {
+                Stepper(value: Binding(get: { Int(draft.driftSeconds) / 10 },
+                                       set: { draft.driftSeconds = TimeInterval($0 * 10); draft.confirmed = false }),
+                        in: -180...180) {
+                    LabeledContent("Clock Is", value: TravelWording.drift(draft.driftSeconds))
+                }
+            } header: {
+                Text("Fast or Slow")
+            } footer: {
+                Text("Only if the camera\u{2019}s clock runs ahead or behind. Most cameras are within a minute.")
+            }
+            Section {
+                if let suggestion {
+                    Text(TravelWording.suggestion(suggestion)).font(.body).fixedSize(horizontal: false, vertical: true)
+                    Button("Use Suggestion") {
+                        let zone = CameraClockSuggester.zone(forOffset: suggestion.offsetSeconds, at: Date())
+                        draft = CameraHomeClock(cameraKey: camera.rawValue, zoneIdentifier: zone.identifier,
+                                                fixedOffsetSeconds: suggestion.offsetSeconds, driftSeconds: suggestion.driftSeconds)
+                    }
+                    .frame(minHeight: HitTarget.minimum)
+                } else if looking {
+                    StatusLabel(kind: .preparing, text: "Comparing with iPhone photos\u{2026}")
+                } else {
+                    Button("Suggest from Photos") {
+                        looking = true
+                        Task {
+                            suggestion = await model.suggestion(for: camera.rawValue)
+                            looking = false
+                        }
+                    }
+                    .frame(minHeight: HitTarget.minimum)
+                }
+            } footer: {
+                Text("Compares this camera\u{2019}s photos with iPhone photos taken minutes apart, on this \(DeviceWords.word).")
+            }
+            Section {
+                Button(draft.confirmed ? "Confirmed" : "This Is Right") {
+                    draft.confirmed = true
+                    model.setClock(draft)
+                }
+                .frame(minHeight: HitTarget.minimum)
+                .disabled(draft.confirmed)
+            } footer: {
+                Text("Times of this camera\u{2019}s photos change only once you confirm.")
+            }
+        }
+        .navigationTitle("Camera Clock")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Settings › Cameras › Camera Clocks: the same per-camera settings outside a run.
+struct CameraClocksPage: View {
+    @State private var model = TravelTimesModel(library: TravelPhotoLibrary(), mode: .library)
+    @AppStorage(TravelSettings.autoStepKey) private var autoStep = true
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(CameraModel.allCases) { camera in
+                    NavigationLink {
+                        CameraClockEditor(camera: camera, model: model)
+                    } label: {
+                        LabeledContent(camera.displayName, value: TravelWording.clockSummary(model.clocks[camera.rawValue]))
+                    }
+                }
+            } footer: {
+                Text(TravelWording.clocksFooter)
+            }
+            Section {
+                Toggle("Offer After Each Import", isOn: $autoStep)
+            } footer: {
+                Text("After an import, \u{201C}\(TravelWording.title)\u{201D} is the first next step once a camera clock is confirmed. It always shows a preview first.")
+            }
+        }
+        .navigationTitle("Camera Clocks")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+// MARK: - Words
+
+enum TravelWording {
+    static let title = "Fix Times and Add Locations"
+    static let toolSubtitle = "From iPhone photos: camera times in step, and approximate places. Preview first."
+    static let intro = "Your cameras\u{2019} clocks stay on one time zone. Photos taken with this \(DeviceWords.word) show where you were and in which time zone, so camera photos can get the right time and an approximate location."
+    static let datesFooter = "Photos taken between these dates."
+    static let allPhotosFooter = "Goes through your whole library a year at a time. Each year shows a preview first; you can stop and continue later."
+    static let optionsFooter = "Locations are added only to photos without one and are marked approximate. Times change only for cameras whose clock you confirmed. Changes go to the details saved in Photos, not to the image files."
+    static let clocksFooter = "Set once per camera: the time zone its clock is on. Nothing changes for a camera until you confirm it."
+    static let editorFooter = "If you never change the camera\u{2019}s time zone when you travel, this is the zone it was set to at home."
+    static let previewFooter = "Times are set to the true moment, so camera photos sort next to iPhone photos. Photos shows them in the time zone it saved them with."
+    static let runsFooter = "Undo puts back exactly what each change replaced, and only where nothing changed since. Apply Again does the same change again."
+
+    static func clockSummary(_ clock: CameraHomeClock?, showState: Bool = true) -> String {
+        guard let clock else { return "Not set" }
+        var text = clock.offsetLabel()
+        if clock.followsDaylightSaving { text += ", daylight saving" }
+        if showState && !clock.confirmed { text += " (not confirmed)" }
+        return text
+    }
+
+    static func unconfirmed(_ keys: Set<String>) -> String {
+        let names = keys.sorted().map { CameraModel(rawValue: $0)?.displayName ?? $0 }
+        return "Confirm the clock of \(names.joined(separator: ", ")) to change its photos."
+    }
+
+    static func approximate(_ location: TravelApproxLocation) -> String {
+        let radius = location.radiusMetres < 1_000 ? "\(Int((location.radiusMetres / 100).rounded(.up)) * 100) m"
+            : String(format: "%.1f km", location.radiusMetres / 1_000)
+        return "Approximate location, within about \(radius)"
+    }
+
+    static func clockText(_ naive: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        return formatter.string(from: naive)
+    }
+
+    static func drift(_ seconds: TimeInterval) -> String {
+        guard seconds != 0 else { return "On time" }
+        let total = Int(abs(seconds))
+        let text = total >= 60 ? "\(total / 60) min \(total % 60) s" : "\(total) s"
+        return seconds > 0 ? "\(text) fast" : "\(text) slow"
+    }
+
+    static func suggestion(_ s: CameraClockSuggestion) -> String {
+        var text = "Suggested: \(CameraHomeClock.utcLabel(s.offsetSeconds))"
+        if s.driftSeconds != 0 { text += ", \(drift(s.driftSeconds))" }
+        return text + " (\(s.support) photos taken minutes apart agree)."
+    }
+
+    static func yearStatus(_ year: TravelYear, progress: TravelLibraryProgress) -> String {
+        if progress.writtenYears[year.year] != nil { return "Done" }
+        if progress.emptyYears.contains(year.year) { return "Checked, nothing to change" }
+        return year.withoutLocation == 1 ? "1 item without a location" : "\(year.withoutLocation.formatted()) items without a location"
+    }
+
+    static func runStatus(_ run: TravelRun) -> String {
+        var text = run.state == .undone ? "Undone" : "Applied \(run.appliedAt.formatted(date: .abbreviated, time: .shortened))"
+        if run.locationCount > 0 {
+            switch run.accuracyKept {
+            case true?: text += " \u{00B7} Photos keeps the approximate radius"
+            case false?: text += " \u{00B7} Photos did not keep the radius; the album and this list mark them"
+            case nil: break
+            }
+        }
+        return text
+    }
+}
