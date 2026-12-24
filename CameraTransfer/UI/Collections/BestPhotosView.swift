@@ -439,6 +439,14 @@ struct BestPhotosView: View {
         self.onClose = onClose
         _model = State(initialValue: BestPhotosModel(opening: preset))
     }
+
+    /// Opens on the given dates (a day of a trip, from Trips).
+    init(onClose: @escaping () -> Void, range: BestPhotosRange) {
+        self.onClose = onClose
+        let model = BestPhotosModel()
+        model.range = range
+        _model = State(initialValue: model)
+    }
     @State private var dates = SheetGate()
     @State private var customStart = Calendar.current.startOfDay(for: Date())
     @State private var customEnd = Calendar.current.startOfDay(for: Date())

@@ -81,6 +81,8 @@ struct CullRootView: View {
         .shellImmersive(model.hasSession)
         .onAppear { perform(app?.pendingCullAction) }
         .onChange(of: app?.pendingCullAction) { _, action in perform(action) }
+        .onAppear { openPendingDay() }
+        .onChange(of: app?.pendingCullDay) { _, _ in openPendingDay() }
         .fullScreenCover(isPresented: $showBestOfToday) {
             BestPhotosView(onClose: { showBestOfToday = false })
         }
@@ -149,6 +151,16 @@ struct CullRootView: View {
         case .importCard, .history:
             break
         }
+    }
+
+    /// Trips asked for one capture day: Apple Photos' photos of that day open (the cull that was open is
+    /// closed first, its marks saved, as when a row of Continue Reviewing is opened).
+    private func openPendingDay() {
+        guard let app, let day = app.pendingCullDay else { return }
+        app.pendingCullDay = nil
+        guard CullPhotosAccess.level.canRead else { return }
+        CullRootView.didAutoOpen = true
+        model.start(PhotosCullSource(scope: .day(day), excludeFavorites: false))
     }
 
     /// Narrow: one-handed review unless the person chose Inspect. Wide: the full review.

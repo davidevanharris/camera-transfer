@@ -29,6 +29,20 @@ struct ImportHomeView: View {
         let _ = SampleTicker.watch()
         NavigationSplitView {
             List(selection: $app.importRoute) {
+                // The Today page (spec: Today, Needs You first). Each section shows only with something in it;
+                // Cameras and Cards always shows, so every way to import stays one tap away.
+                let page = TodayPageModel.shared.data
+                let rows = inProgressRows
+                let unfinished = rows.filter { $0.status != .running && $0.status != .waiting }
+                let live = rows.filter { $0.status == .running || $0.status == .waiting }
+                let sections = TodayPageRule.sections(unfinishedImports: unfinished.count, needs: page.needs,
+                                                      numbers: page.numbers, hasTip: page.tip != nil,
+                                                      hasTrips: page.hasTrips)
+                if sections.contains(.needsYou) {
+                    needsYouSection(unfinished: unfinished, needs: page.needs)
+                } else {
+                    Section { TodayAllClearRow() }
+                }
                 if !browsingDevices && !SampleMode.isActive {
                     // First run: the one clear first step. Cards appear by themselves only after it.
                     Section {
@@ -44,13 +58,22 @@ struct ImportHomeView: View {
                         Text(ImportFirstRunWording.findFooter)
                     }
                 }
-                TodayCardSection(app: app)
-                // Spec 2.1: In Progress, Connected, Recent Imports, always in this order.
-                inProgressSection
-                connectedSection
-                recentSection
+                connectedSection(running: live)
+                numbersSection(page.numbers)
+                if let tip = page.tip {
+                    Section {
+                        TodayTipRow(tip: tip) { app.selectedTab = .learn }
+                    } header: {
+                        Text(TodayPageWording.learn)
+                    }
+                }
+                if sections.contains(.trips) {
+                    Section {
+                        NavigationLink(value: ImportRoute.trips) { TodayTripsRowLabel() }
+                    }
+                }
             }
-            .modifier(TodayCardRefresh(app: app))
+            .modifier(TodayPageRefresh(app: app))
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 // One primary action on screen: beside an open card or camera (iPad), that screen's own
                 // button is the primary, so the root button steps aside.
@@ -78,7 +101,7 @@ struct ImportHomeView: View {
             // The last row ("Wi-Fi Cameras") scrolls clear of the tab bar and the activity pill: the
             // list gets its own room at the bottom instead of relying on the container's inset.
             .contentMargins(.bottom, Spacing.xxl + Spacing.xl, for: .scrollContent)
-            .navigationTitle("Import")
+            .navigationTitle(TodayPageWording.title)
             // At accessibility sizes the sidebar is wider, so card names are not cut off.
             .navigationSplitViewColumnWidth(min: typeSize.isAccessibilitySize ? 380 : 300,
                                             ideal: typeSize.isAccessibilitySize ? 440 : 360,
@@ -192,61 +215,64 @@ struct ImportHomeView: View {
         let id: String
     }
 
-    /// Running, paused, needs-you and queued imports (spec 2.1).
+    /// Needs You: paused, stopped and needs-you imports (the card screen's own words), then culls waiting.
     @ViewBuilder
-    private var inProgressSection: some View {
-        let rows = inProgressRows
+    private func needsYouSection(unfinished: [ImportInProgressRow], needs: TodayNeeds) -> some View {
         Section {
-            if rows.isEmpty {
-                Text("Nothing in progress.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            ForEach(rows) { row in
-                let removable = removableSession(for: row)
-                Group {
-                    if row.canOpen {
-                        NavigationLink(value: ImportRoute.source(row.sourceID)) {
-                            ImportProgressRow(row: row)
-                        }
-                    } else {
-                        // The card is away, so its own screen (where Discard lives) can't be opened:
-                        // the row carries the way out itself.
-                        HStack(spacing: Spacing.s) {
-                            ImportProgressRow(row: row)
-                            if let removable {
-                                Spacer(minLength: 0)
-                                // One action: a plain button, not a menu. A menu inside a list row is
-                                // closed again each time the row is rebuilt for progress.
-                                Button {
-                                    removeTarget = removable
-                                } label: {
-                                    Image(systemName: "ellipsis.circle")
-                                        .font(.title3)
-                                        .frame(width: 44, height: 44)
-                                        .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.borderless)
-                                .accessibilityLabel("\(ImportInProgressWording.removeTitle): \(row.name)")
-                            }
-                        }
-                    }
-                }
-                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    if let removable {
-                        Button(ImportInProgressWording.removeShortTitle, role: .destructive) { removeTarget = removable }
-                    }
-                }
-                .contextMenu {
-                    if let removable {
-                        Button(ImportInProgressWording.removeTitle, systemImage: "xmark.circle", role: .destructive) {
-                            removeTarget = removable
-                        }
-                    }
-                }
+            importRows(unfinished)
+            ForEach(TodayPageRule.rows(needs)) { row in
+                TodayNeedRowView(row: row) { app.perform(row.action) }
             }
         } header: {
-            Text("In Progress").sectionLabel()
+            Text(TodayPageWording.needsYou).sectionLabel()
+        }
+    }
+
+    /// Rows of imports (running, waiting or unfinished), each opening its card when it is connected.
+    @ViewBuilder
+    private func importRows(_ rows: [ImportInProgressRow]) -> some View {
+        ForEach(rows) { row in
+            let removable = removableSession(for: row)
+            Group {
+                if row.canOpen {
+                    NavigationLink(value: ImportRoute.source(row.sourceID)) {
+                        ImportProgressRow(row: row)
+                    }
+                } else {
+                    // The card is away, so its own screen (where Discard lives) can't be opened:
+                    // the row carries the way out itself.
+                    HStack(spacing: Spacing.s) {
+                        ImportProgressRow(row: row)
+                        if let removable {
+                            Spacer(minLength: 0)
+                            // One action: a plain button, not a menu. A menu inside a list row is
+                            // closed again each time the row is rebuilt for progress.
+                            Button {
+                                removeTarget = removable
+                            } label: {
+                                Image(systemName: "ellipsis.circle")
+                                    .font(.title3)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel("\(ImportInProgressWording.removeTitle): \(row.name)")
+                        }
+                    }
+                }
+            }
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                if let removable {
+                    Button(ImportInProgressWording.removeShortTitle, role: .destructive) { removeTarget = removable }
+                }
+            }
+            .contextMenu {
+                if let removable {
+                    Button(ImportInProgressWording.removeTitle, systemImage: "xmark.circle", role: .destructive) {
+                        removeTarget = removable
+                    }
+                }
+            }
         }
     }
 
@@ -269,7 +295,9 @@ struct ImportHomeView: View {
             rows.append(ImportInProgressRow(id: state.header.sessionID, sourceID: state.header.sourceID,
                                             name: importer.displayName(for: state.header.sourceID) ?? state.header.sourceName,
                                             status: .running, word: "Importing",
-                                            detail: block?.count ?? "",
+                                            // The card's count and, once known, the time left.
+                                            detail: [block?.count ?? "", importer.timeLeftText.hasPrefix("Estimating") ? "" : importer.timeLeftText]
+                                                .filter { !$0.isEmpty }.joined(separator: " \u{00B7} "),
                                             canOpen: isConnected(state.header.sourceID),
                                             cardWarning: importer.cardWarning(forSource: state.header.sourceID)))
         }
@@ -315,11 +343,14 @@ struct ImportHomeView: View {
         importer.sources.contains { $0.id == sourceID }
     }
 
+    /// Cameras and Cards: imports running now, then every connected card and camera by name, Browse Files
+    /// and the Wi-Fi cameras.
     @ViewBuilder
-    private var connectedSection: some View {
+    private func connectedSection(running: [ImportInProgressRow]) -> some View {
         let live = connectedCameras
         Section {
-            if importer.sources.isEmpty && live.isEmpty {
+            importRows(running)
+            if importer.sources.isEmpty && live.isEmpty && running.isEmpty {
                 Text(ImportFirstRunWording.connectedEmpty)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -379,7 +410,7 @@ struct ImportHomeView: View {
                                                                              connectedCameras: live.count)
             }
         } header: {
-            Text("Connected").sectionLabel()
+            Text(TodayPageWording.camerasAndCards).sectionLabel()
         } footer: {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Text(ImportFirstRunWording.connectedFooter(browsing: browsingDevices || SampleMode.isActive))
@@ -396,44 +427,38 @@ struct ImportHomeView: View {
         }
     }
 
-    /// Today's and yesterday's imports, headed by today's total (spec 2.1).
+    /// Today's Numbers: imported, kept, rejected and favorites today, the strip of today's photos and the
+    /// imports of today and yesterday (each opens its report). Hidden when there is nothing to show.
     @ViewBuilder
-    private var recentSection: some View {
+    private func numbersSection(_ numbers: TodayNumbers) -> some View {
         let recent = ImportRecentWording.recent(importer.history, now: Date())
-        Section {
-            if let headline = ImportRecentWording.todayHeadline(importer.history, now: Date()) {
-                VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text("Today").sectionLabel()
-                    Text(headline).font(.headline).monospaced()
+        if !numbers.isEmpty || !recent.isEmpty {
+            Section {
+                if !numbers.isEmpty {
+                    TodayNumbersRow(numbers: numbers)
                 }
-                .accessibilityElement(children: .combine)
                 let identifiers = ImportRecentAssets.shared.today()
                 if !identifiers.isEmpty, PhotoAccess.hasFullLibrary() {
                     ImportRecentStrip(identifiers: identifiers,
                                       addedToday: ImportRecentWording.addedToday(importer.history, now: Date()))
                         .listRowInsets(EdgeInsets())
                 }
-            }
-            if recent.isEmpty {
-                Text("No imports today or yesterday.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            ForEach(recent) { entry in
-                Button {
-                    report = entry
-                } label: {
-                    ImportRecentRow(entry: entry)
+                ForEach(recent) { entry in
+                    Button {
+                        report = entry
+                    } label: {
+                        ImportRecentRow(entry: entry)
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
-            }
-        } header: {
-            HStack {
-                Text("Recent Imports")
-                Spacer()
-                Button("Import History") { app.showHistory = true }
-                    .font(.subheadline)
-                    .textCase(nil)
+            } header: {
+                HStack {
+                    Text(numbers.isEmpty ? "Recent Imports" : TodayPageWording.numbers)
+                    Spacer()
+                    Button("Import History") { app.showHistory = true }
+                        .font(.subheadline)
+                        .textCase(nil)
+                }
             }
         }
     }
@@ -487,7 +512,7 @@ struct ImportHomeView: View {
 
     private func isAvailable(_ route: ImportRoute) -> Bool {
         switch route {
-        case .camera: return true
+        case .camera, .trips: return true
         case .source(let id): return importer.sources.contains { $0.id == id }
         }
     }
@@ -513,6 +538,10 @@ struct ImportHomeView: View {
                 CameraDestination(app: app, camera: camera)
             }
             .id(camera)
+        case .trips?:
+            NavigationStack {
+                TripsView(app: app)
+            }
         case nil:
             EmptyStateView(symbol: "square.and.arrow.down",
                            title: "Import photos",
