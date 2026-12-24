@@ -7,15 +7,20 @@ struct TakeOffFrame: Equatable, Sendable {
     var time: TimeInterval?
     /// The subject's box; nil when no subject was found (the analyser fell back to the centre region).
     var box: NormRect?
+    /// Whether `time` has fractions of a second. Without them, frames of a fast burst share whole seconds and the
+    /// finder spaces them evenly in file order instead (see `TakeOffFinder.stepGaps`).
+    var hasSubsecond: Bool
 
-    init(time: TimeInterval?, box: NormRect?) {
+    init(time: TimeInterval?, box: NormRect?, hasSubsecond: Bool = true) {
         self.time = time
         self.box = box
+        self.hasSubsecond = hasSubsecond
     }
 
     /// From a shot and its cached analysis. A centre-weighted fallback region is not a subject, so it gives no box.
     init(item: CullItem?, analysis: FrameAnalysis?) {
         time = item?.captureDate?.timeIntervalSinceReferenceDate
+        hasSubsecond = item?.hasSubsecond ?? false
         if let analysis, analysis.subjectMethod != .centre, analysis.subjectBox.area > 0 {
             box = analysis.subjectBox
         } else {
@@ -70,10 +75,7 @@ enum TakeOffFinder {
     /// The take-off frame, or nil when there is no clear one (or the burst is too short or too slow).
     static func find(frames: [TakeOffFrame]) -> Result? {
         guard frames.count >= Thresholds.minFrames else { return nil }
-        let times = frames.compactMap(\.time)
-        guard times.count == frames.count else { return nil }
-        let gaps = zip(times.dropFirst(), times).map { $0 - $1 }
-        guard gaps.allSatisfy({ $0 >= 0 }), let medianGap = median(gaps), medianGap > 0,
+        guard let gaps = stepGaps(frames), let medianGap = median(gaps), medianGap > 0,
               medianGap < Thresholds.maxMedianGap else { return nil }
 
         // step[i]: change from frame i-1 to frame i; nil when not measurable.
@@ -108,6 +110,38 @@ enum TakeOffFinder {
             return Result(index: i, confidence: confidence)
         }
         return nil
+    }
+
+    /// The time from each frame to the next (count - 1 values), or nil when times are missing or go backwards.
+    ///
+    /// With sub-second times these are the real gaps. Without them (files with no SubSecTimeOriginal, or a Photos
+    /// date on a whole second), a fast burst puts several frames in each whole second, so the real gaps are mostly
+    /// 0. Then the frames are taken as evenly spaced in file order: the rate is the typical number of frames per
+    /// whole second (the first and last seconds are usually partial, so they count only when there are no
+    /// others), each step within a second or into the next second is 1 / rate, and a jump of two or more whole
+    /// seconds is a pause of at least one second (so the pause check still applies).
+    static func stepGaps(_ frames: [TakeOffFrame]) -> [Double]? {
+        let times = frames.compactMap(\.time)
+        guard times.count == frames.count, times.count >= 2 else { return nil }
+        let real = zip(times.dropFirst(), times).map { $0 - $1 }
+        guard real.allSatisfy({ $0 >= 0 }) else { return nil }
+        let wholeSeconds = frames.contains { !$0.hasSubsecond } || (median(real) ?? 0) == 0
+        guard wholeSeconds else { return real }
+
+        let seconds = times.map { Int($0.rounded(.down)) }
+        guard zip(seconds.dropFirst(), seconds).allSatisfy({ $0 >= $1 }) else { return nil }
+        // Frames per whole second, in order.
+        var buckets: [Int] = []
+        for (index, second) in seconds.enumerated() {
+            if index > 0, second == seconds[index - 1] { buckets[buckets.count - 1] += 1 } else { buckets.append(1) }
+        }
+        let interior = buckets.count > 2 ? Array(buckets.dropFirst().dropLast()) : buckets
+        let rate = max(1, median(interior.map(Double.init)) ?? 1)
+        let gap = 1 / rate
+        return zip(seconds.dropFirst(), seconds).map { next, previous in
+            let jump = next - previous
+            return jump <= 1 ? gap : Double(jump - 1) + gap
+        }
     }
 
     /// From shots and their cached analyses, in burst order.

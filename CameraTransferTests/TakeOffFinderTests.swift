@@ -142,9 +142,78 @@ final class TakeOffFinderTests: XCTestCase {
         XCTAssertNil(TakeOffFinder.find(frames: input))
     }
 
-    func testSameSecondTimesGiveNoAnswer() {
-        // Files without sub-second times: every gap is 0, so the burst speed is unknown.
-        XCTAssertNil(TakeOffFinder.find(frames: frames(perchedThenLeaving(), gap: 0)))
+    func testAllInOneSecondWithoutFractionsIsAFastBurst() throws {
+        // Every gap is 0 even though the frames claim sub-second times: taken as one second of evenly spaced frames.
+        let result = try XCTUnwrap(TakeOffFinder.find(frames: frames(perchedThenLeaving(), gap: 0)))
+        XCTAssertEqual(result.index, 23)
+    }
+
+    // MARK: Whole-second capture times (no SubSecTimeOriginal)
+
+    /// Frames at `fps` whose times are cut to the whole second, as a file without sub-second EXIF gives them.
+    /// `offset` shifts the start inside the first second, so the first and last seconds are partial.
+    private func wholeSecondFrames(_ boxes: [NormRect?], fps: Double, offset: Double = 0) -> [TakeOffFrame] {
+        boxes.enumerated().map { index, box in
+            TakeOffFrame(time: (100 + offset + Double(index) / fps).rounded(.down), box: box, hasSubsecond: false)
+        }
+    }
+
+    func testWholeSecondTimesStillFindTheTakeOff() throws {
+        let result = try XCTUnwrap(TakeOffFinder.find(frames: wholeSecondFrames(perchedThenLeaving(), fps: 20)))
+        XCTAssertEqual(result.index, 23)
+    }
+
+    func testWholeSecondTimesWithPartialFirstAndLastSeconds() throws {
+        let input = wholeSecondFrames(perchedThenLeaving(), fps: 20, offset: 0.65)
+        let result = try XCTUnwrap(TakeOffFinder.find(frames: input))
+        XCTAssertEqual(result.index, 23)
+    }
+
+    func testSlowBurstWithWholeSecondTimesIsIgnored() {
+        // One frame a second: the rate estimate is 1 fps, not a fast burst.
+        XCTAssertNil(TakeOffFinder.find(frames: wholeSecondFrames(perchedThenLeaving(), fps: 1)))
+        // Two a second is still not under the half-second gate.
+        XCTAssertNil(TakeOffFinder.find(frames: wholeSecondFrames(perchedThenLeaving(), fps: 2)))
+    }
+
+    func testWholeSecondGapsComeFromFramesPerSecond() throws {
+        // Seconds 100 (3 frames, partial), 101 (10), 102 (10), then a pause to 105 (2, partial).
+        let seconds = Array(repeating: 100.0, count: 3) + Array(repeating: 101.0, count: 10)
+            + Array(repeating: 102.0, count: 10) + Array(repeating: 105.0, count: 2)
+        let input = seconds.map { TakeOffFrame(time: $0, box: nil, hasSubsecond: false) }
+        let gaps = try XCTUnwrap(TakeOffFinder.stepGaps(input))
+        XCTAssertEqual(gaps.count, input.count - 1)
+        XCTAssertEqual(gaps[0], 0.1, accuracy: 1e-9)          // within a second
+        XCTAssertEqual(gaps[2], 0.1, accuracy: 1e-9)          // into the next second
+        XCTAssertEqual(gaps[22], 2.1, accuracy: 1e-9)         // 102 -> 105: a pause of over a second
+        XCTAssertGreaterThan(gaps[22], TakeOffFinder.Thresholds.maxStepGap)
+    }
+
+    func testPauseInWholeSecondTimesIsNotMeasuredAsATakeOff() {
+        // Perched, then a two-second pause, then the subject is elsewhere: the jump spans the pause, so no answer.
+        var input = wholeSecondFrames(Array(repeating: box(0.4, 0.4), count: 40), fps: 20)
+        for i in 30..<40 { input[i].box = box(0.7, 0.4) }
+        // Control: without the pause the same jump is a take-off.
+        XCTAssertEqual(TakeOffFinder.find(frames: input)?.index, 30)
+        for i in 30..<40 { input[i].time = (input[i].time ?? 0) + 3 }
+        XCTAssertNil(TakeOffFinder.find(frames: input))
+    }
+
+    func testRealSubSecondGapsAreKept() throws {
+        let input = [0.0, 0.05, 0.12, 0.2].map { TakeOffFrame(time: 100 + $0, box: nil, hasSubsecond: true) }
+        let gaps = try XCTUnwrap(TakeOffFinder.stepGaps(input))
+        XCTAssertEqual(gaps[0], 0.05, accuracy: 1e-9)
+        XCTAssertEqual(gaps[1], 0.07, accuracy: 1e-9)
+        XCTAssertEqual(gaps[2], 0.08, accuracy: 1e-9)
+    }
+
+    func testWholeSecondTimesGoingBackwardsGiveNoAnswer() {
+        let input = [101.0, 100.0, 100.0].map { TakeOffFrame(time: $0, box: nil, hasSubsecond: false) }
+        XCTAssertNil(TakeOffFinder.stepGaps(input))
+    }
+
+    func testItemWithoutSubsecondMarksTheFrame() {
+        XCTAssertFalse(TakeOffFrame(item: nil, analysis: nil).hasSubsecond)
     }
 
     func testAFewMissingBoxesWhilePerchedStillFindTheTakeOff() throws {
