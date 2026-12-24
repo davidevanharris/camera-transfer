@@ -64,7 +64,9 @@ struct EditorTime: Hashable, Comparable, Sendable, Codable, CustomStringConverti
     func scaled(by factor: Double) -> EditorTime {
         let limit = Self.maxSeconds * Double(Self.timescale)
         let value = (Double(ticks) * factor).rounded()
-        guard value.isFinite else { return .zero }
+        // A product past Double's range is infinite, not "no value": it clamps like any other huge time.
+        // Only NaN (a NaN factor, or zero times infinity) has no meaning and becomes zero.
+        guard !value.isNaN else { return .zero }
         return EditorTime(ticks: Int64(Swift.min(limit, Swift.max(-limit, value))))
     }
 
