@@ -34,12 +34,14 @@ func makeManualPDF(title: String? = nil, pages: [[String]], outline: [(String, I
         }
         document.outlineRoot = root
     }
-    var options: [PDFDocumentWriteOption: Any] = [:]
     if let password {
-        options[.userPasswordOption] = password
-        options[.ownerPasswordOption] = password + "-owner"
+        let options: [PDFDocumentWriteOption: Any] = [.userPasswordOption: password, .ownerPasswordOption: password + "-owner"]
+        guard document.write(to: url, withOptions: options) else { throw NSError(domain: "test", code: 2) }
+    } else {
+        // As the app's own sample manual is written, which keeps the outline.
+        guard let written = document.dataRepresentation() else { throw NSError(domain: "test", code: 2) }
+        try written.write(to: url)
     }
-    guard document.write(to: url, withOptions: options) else { throw NSError(domain: "test", code: 2) }
 }
 
 final class LearnManualTextTests: XCTestCase {
@@ -320,8 +322,8 @@ final class LearnManualIndexTests: XCTestCase {
             XCTAssertEqual(error as? LearnManualError, .notPDF)
         }
         XCTAssertTrue(library.manuals().isEmpty)
-        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: library.directory.path).filter { $0.hasSuffix(".pdf") }, [],
-                       "nothing copied for refused files")
+        let copied = (try? FileManager.default.contentsOfDirectory(atPath: library.directory.path)) ?? []
+        XCTAssertEqual(copied.filter { $0.hasSuffix(".pdf") }, [], "nothing copied for refused files")
     }
 
     func testAHandedOverFileIsRemovedAfterCopying() throws {
