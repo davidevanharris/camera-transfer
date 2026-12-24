@@ -67,6 +67,8 @@ WELD_TOL = 1e-6              # corners closer than this share of the model size 
 HEAD_PRIOR = (1, 1)          # the raw models were seen with the head toward +Y: (axis number, sign)
 FROG_UP_AXIS = 2             # ...and from above or below along Z (used for the frog, whose feet cannot be counted)
 LENGTH_RATIO_TRUST = 1.2     # the measured long axis only overrules HEAD_PRIOR when this much longer
+UP_W_MIRROR = 1.0            # up test: weight of "the side axis this choice implies is the one the model mirrors best across" (feet score is 0..1)
+UP_MIRROR_TRUST = 0.2        # the mirror test also fixes the body axis when the best axis beats the next by this share
 DETECT_SLAB = 0.15           # share of the model looked at when testing an end for feet
 DETECT_GRID = 48             # grid used for that test
 DETECT_MIN_SHARE = 0.04      # a blob smaller than this share of the slab is ignored
@@ -380,16 +382,35 @@ def detect_axes(points, v, c):
     """Four-legged animals: the feet end is found by counting separate blobs at each end."""
     ext = np.ptp(points, axis=0)
     print("raw size along X, Y, Z: %s" % np.round(ext, 4).tolist())
+    # An animal is its own mirror image left to right, but not top to bottom or front to back. So the raw axis
+    # about which the model mirrors best is the side axis, and "down" must be one of the other two.
+    gaps = []
+    for axis in range(3):
+        order = [a for a in range(3) if a != axis] + [axis]
+        _, g, _ = mirror_plane(points[:, order])
+        gaps.append(g * float(ext[axis]))                              # mean miss distance, in model units
+    second = sorted(gaps)[1]
+
+    def mirror_bonus(axis):
+        return float(np.clip((second - gaps[axis]) / max(second, 1e-9), 0.0, 1.0))   # only the best-mirroring axis gets more than 0
+
+    print("  mirror test: mirrored across X, Y, Z the model misses itself by %s (the smallest marks the side axis)" % np.round(gaps, 4).tolist())
     scores, best = {}, None
     for axis in range(3):
         for sign in (1, -1):
             s = end_score(points, axis, sign)
             key = axis_name(axis, sign)
+            rest = [a for a in range(3) if a != axis]
+            side_axis = min(rest, key=lambda a: gaps[a])
+            bonus = mirror_bonus(side_axis)
+            total = s["score"] + UP_W_MIRROR * bonus
+            s["mirror"], s["total"] = round(bonus, 3), round(total, 3)
             scores[key] = s
-            print("  feet test, end toward %s: %d blobs, fill %.3f, score %.3f" % (key, s["blobs"], s["fill"], s["score"]))
-            if best is None or s["score"] > best[2]:
-                best = (axis, sign, s["score"], key)
-    down_axis, down_sign, down_score, down_key = best
+            print("  down candidate %s: %d foot blobs, fill %.3f, feet score %.3f; side axis would be %s, mirror score %.3f; total %.3f"
+                  % (key, s["blobs"], s["fill"], s["score"], AXES[side_axis], bonus, total))
+            if best is None or total > best[4]:
+                best = (axis, sign, s["score"], key, total)
+    down_axis, down_sign, down_score, down_key = best[:4]
     if down_score < 0.3:
         warn("no end looks clearly like four feet (best score %.3f): the 'down' choice may be wrong" % down_score)
     if scores[down_key]["blobs"] != 4:
@@ -401,7 +422,13 @@ def detect_axes(points, v, c):
     rest = [a for a in range(3) if a != down_axis]
     long_axis = rest[0] if ext[rest[0]] >= ext[rest[1]] else rest[1]
     prior_axis, prior_sign = HEAD_PRIOR
-    if prior_axis in rest and prior_axis != long_axis:
+    side_axis = min(rest, key=lambda a: gaps[a])
+    if mirror_bonus(side_axis) >= UP_MIRROR_TRUST:
+        long_axis = rest[0] if side_axis == rest[1] else rest[1]
+        print("  body axis: %s (the model mirrors clearly best across %s, so that is the side axis)" % (AXES[long_axis], AXES[side_axis]))
+        if long_axis != prior_axis:
+            warn("the body lies along %s, not along %s as the models were described: the head end comes from the head test" % (AXES[long_axis], AXES[prior_axis]))
+    elif prior_axis in rest and prior_axis != long_axis:
         other = long_axis
         if ext[prior_axis] * LENGTH_RATIO_TRUST >= ext[other]:
             long_axis = prior_axis

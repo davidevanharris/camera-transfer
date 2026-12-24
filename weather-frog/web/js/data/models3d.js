@@ -7,4 +7,6 @@
 export const MODELS3D = {
   "capy-mara": { plan: "hopper" },
   "panda-giant": { plan: "walker" },
+  "panda-qinling": { plan: "walker" },
+  "capy-guineapig": { plan: "walker" },
 };

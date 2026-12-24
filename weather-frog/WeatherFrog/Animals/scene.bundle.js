@@ -7174,7 +7174,9 @@ void main() {
   // js/data/models3d.js
   var MODELS3D = {
     "capy-mara": { plan: "hopper" },
-    "panda-giant": { plan: "walker" }
+    "panda-giant": { plan: "walker" },
+    "panda-qinling": { plan: "walker" },
+    "capy-guineapig": { plan: "walker" }
   };
 
   // js/scene3d.js

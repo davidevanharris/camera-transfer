@@ -54,20 +54,47 @@ jobs:
           mkdir -p "$RUNNER_TEMP/in" "$RUNNER_TEMP/out"
           python - <<'EOF'
           import os
-          from PIL import Image
+          from PIL import Image, ImageChops, ImageFilter
           src = "weather-frog/WeatherFrog/Animals"
+          src3d = "weather-frog/web/tools/src3d"     # dedicated standing side-view pictures on a plain background; used when present
           tmp = os.environ["RUNNER_TEMP"]
+          FILL = 0.85          # the animal fills this share of the square picture
+          DIFFERENT = 24       # a pixel this far (0..255) from the corner colour counts as animal, not background
           for i in os.environ["IDS"].split():
               if not all(c.isalnum() or c == "-" for c in i):
                   raise SystemExit("bad id " + i)
+              special = f"{src3d}/{i}.png"
+              if os.path.exists(special):
+                  # No transparency here: the background is whatever colour the corners are. The animal is found
+                  # as everything that differs from that colour, and the square is padded with the same colour.
+                  im = Image.open(special).convert("RGB")
+                  w, h = im.size
+                  k = max(4, min(w, h) // 64)
+                  patches = [im.crop(b).resize((1, 1), Image.BOX).getpixel((0, 0))
+                             for b in ((0, 0, k, k), (w - k, 0, w, k), (0, h - k, k, h), (w - k, h - k, w, h))]
+                  corner = tuple(sorted(p[ch] for p in patches)[1] for ch in range(3))
+                  diff = ImageChops.difference(im, Image.new("RGB", im.size, corner))
+                  r, g, b = diff.split()
+                  far = ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda d: 255 if d > DIFFERENT else 0)
+                  box = far.filter(ImageFilter.MedianFilter(5)).getbbox()          # the filter drops stray specks
+                  if box and (box[2] - box[0]) * (box[3] - box[1]) < 0.02 * w * h:
+                      print(f"::warning::{i}: almost nothing in {special} differs from its corner colour; using the whole picture")
+                      box = None
+                  im = im.crop(box) if box else im
+                  side = int(max(im.size) / FILL)
+                  canvas = Image.new("RGB", (side, side), corner)
+                  canvas.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
+                  canvas.resize((512, 512), Image.LANCZOS).save(f"{tmp}/in/{i}.png")
+                  print(f"{i}: source = {special} (dedicated 3D picture), size {w}x{h}, corner colour {corner}, animal box {box}")
+                  continue
               im = Image.open(f"{src}/photo-{i}.webp").convert("RGBA")
               box = im.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox()
               im = im.crop(box) if box else im
-              side = int(max(im.size) / 0.85)
+              side = int(max(im.size) / FILL)
               canvas = Image.new("RGBA", (side, side), (127, 127, 127, 255))
               canvas.alpha_composite(im, ((side - im.width) // 2, (side - im.height) // 2))
               canvas.convert("RGB").resize((512, 512), Image.LANCZOS).save(f"{tmp}/in/{i}.png")
-              print(i, im.size, "alpha box", box)
+              print(f"{i}: source = {src}/photo-{i}.webp (app picture), size {im.size}, alpha box {box}")
           EOF
       - name: Make models
         env:
