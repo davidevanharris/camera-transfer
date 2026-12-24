@@ -57,6 +57,23 @@ final class TodaySummaryTests: XCTestCase {
         XCTAssertEqual(summary.burstsToReview, 2)
     }
 
+    func testDayBoundaryUsesTheCalendar() {
+        let startOfDay = utc.startOfDay(for: now)
+        let history = [entry("just-before", endedAt: startOfDay.addingTimeInterval(-1), imported: 50),
+                       entry("just-after", endedAt: startOfDay, imported: 3)]
+        let culls = [cull("yesterday", opened: startOfDay.addingTimeInterval(-1), toReview: 9)]
+        let summary = TodaySummaryRule.summary(history: history, culls: culls, now: now, calendar: utc)
+        XCTAssertEqual(summary.imported, 3)
+        XCTAssertEqual(summary.burstsToReview, 0)
+    }
+
+    func testUnknownBurstCountIsNeverReadyToFinish() {
+        let summary = TodaySummaryRule.summary(history: [], culls: [cull("overnight-unopened", opened: now, toReview: nil)],
+                                               now: now, calendar: utc)
+        XCTAssertTrue(summary.isEmpty)
+        XCTAssertNil(summary.nextStep)
+    }
+
     func testNegativeNumbersNeverCount() {
         let summary = TodaySummaryRule.summary(history: [entry("a", endedAt: now, imported: -5)],
                                                culls: [cull("x", opened: now, toReview: -3)], now: now, calendar: utc)
@@ -108,13 +125,13 @@ final class TodaySummaryTests: XCTestCase {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let history = ImportHistoryStore(fileURL: folder.appendingPathComponent("history.json"))
-        history.record(entry("a", endedAt: Date(), imported: 7))
+        history.record(entry("a", endedAt: now, imported: 7))
         let culls = CullSessionIndexStore(directory: folder)
-        culls.upsert(cull("c", opened: Date(), toReview: 3))
+        culls.upsert(cull("c", opened: now, toReview: 3))
         let historyBytes = try Data(contentsOf: history.fileURL)
         let cullBytes = try Data(contentsOf: culls.fileURL)
 
-        let summary = await TodaySummaryLoader.load(history: history, culls: culls)
+        let summary = await TodaySummaryLoader.load(history: history, culls: culls, now: now)
         XCTAssertEqual(summary.imported, 7)
         XCTAssertEqual(summary.burstsToReview, 3)
         XCTAssertEqual(try Data(contentsOf: history.fileURL), historyBytes)
@@ -126,5 +143,56 @@ final class TodaySummaryTests: XCTestCase {
         let summary = await TodaySummaryLoader.load(history: ImportHistoryStore(fileURL: folder.appendingPathComponent("none.json")),
                                                     culls: CullSessionIndexStore(directory: folder))
         XCTAssertTrue(summary.isEmpty)
+    }
+
+    // MARK: - Card model (reads once per key)
+
+    private actor ReadCounter {
+        private(set) var count = 0
+        func next() -> Int {
+            count += 1
+            return count
+        }
+    }
+
+    @MainActor
+    func testModelReadsOncePerKey() async {
+        let counter = ReadCounter()
+        let model = TodayCardModel(read: {
+            let n = await counter.next()
+            return TodaySummary(imported: n, burstsToReview: 0, readyToFinish: 0)
+        })
+        await model.load(.init(text: "a", active: true))
+        await model.load(.init(text: "a", active: true))
+        var reads = await counter.count
+        XCTAssertEqual(reads, 1)
+        XCTAssertEqual(model.summary.imported, 1)
+
+        await model.load(.init(text: "b", active: true))
+        reads = await counter.count
+        XCTAssertEqual(reads, 2)
+        XCTAssertEqual(model.summary.imported, 2)
+    }
+
+    @MainActor
+    func testModelReadsAgainAfterBackgroundOrLeaving() async {
+        let counter = ReadCounter()
+        let model = TodayCardModel(read: {
+            let n = await counter.next()
+            return TodaySummary(imported: n, burstsToReview: 0, readyToFinish: 0)
+        })
+        await model.load(.init(text: "a", active: true))
+        await model.load(.init(text: "a", active: false))
+        var reads = await counter.count
+        XCTAssertEqual(reads, 1, "nothing is read in the background")
+        await model.load(.init(text: "a", active: true))
+        reads = await counter.count
+        XCTAssertEqual(reads, 2)
+
+        model.forget()
+        await model.load(.init(text: "a", active: true))
+        reads = await counter.count
+        XCTAssertEqual(reads, 3)
+        XCTAssertEqual(model.summary.imported, 3)
     }
 }
