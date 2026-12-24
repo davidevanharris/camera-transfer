@@ -94,6 +94,8 @@ final class ShellAppDelegate: NSObject, UIApplicationDelegate {
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         // Undo is the banner (and ⌘Z), never a shake.
         application.applicationSupportsShakeToEdit = false
+        // "Review Bursts" on the import's Done notification (after the overnight reminder's handler is set).
+        ImportReviewNotificationCenter.install()
         return true
     }
 

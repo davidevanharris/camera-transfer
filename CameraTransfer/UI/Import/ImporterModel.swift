@@ -2547,6 +2547,7 @@ final class ImporterModel {
         let input = endedInput(state: state, summary: summary)
         guard let block = ImportStatusWording.block(input),
               let content = ImportNotificationWording.content(card: input.cardName, block: block, input: input) else { return }
+        ImportReviewNotificationCenter.keep(ImportReviewNotification.offer(state: state, isDone: block.status == .done))
         notifier.send(content, id: state.header.sessionID, urgent: block.status == .needsYou)
     }
 
