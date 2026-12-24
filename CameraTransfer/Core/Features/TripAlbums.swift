@@ -89,7 +89,7 @@ enum TripAlbumNaming {
         let formatter = DateFormatter()
         formatter.locale = locale
         formatter.calendar = calendar
-        var symbols = formatter.standaloneShortMonthSymbols ?? []
+        var symbols = formatter.shortStandaloneMonthSymbols ?? []
         if symbols.count != 12 { symbols = formatter.shortMonthSymbols ?? [] }
         if symbols.count != 12 {
             symbols = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
