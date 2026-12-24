@@ -20,6 +20,7 @@ struct BurstHeadStrip: View {
 
     @AppStorage(BurstHeadStrip.expandedKey) private var expanded = false
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .caption) private var cellSize: CGFloat = 88
 
     var body: some View {
@@ -51,17 +52,18 @@ struct BurstHeadStrip: View {
     private var strip: some View {
         let frames = burst.frameIDs
         let isPerson = burst.kind.map { $0.kind == .person }
-        let inputs = Dictionary(uniqueKeysWithValues: frames.map { id in
+        let inputs = Dictionary(frames.map { id in
             (id, HeadCropInputs(analysis: model.analyses[id], eyeAnchor: model.anchor(for: id), isPerson: isPerson))
-        })
+        }, uniquingKeysWith: { first, _ in first })
         let percents = HeadCloseUp.relativeSharpness(inputs.mapValues(\.sharpness))
         let pixelEdge = min(400, Int((cellSize * max(1, displayScale)).rounded()))
         return ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: Spacing.s) {
                     ForEach(Array(frames.enumerated()), id: \.element) { index, id in
-                        let image = bestImage(id)
-                        HeadCropCell(id: id, inputs: inputs[id] ?? HeadCropInputs(), image: image, refresh: refresh,
+                        let dims = Self.bestImage(id, in: model.images)?.cgImage.map { (w: $0.width, h: $0.height) }
+                        HeadCropCell(id: id, inputs: inputs[id] ?? HeadCropInputs(), images: model.images,
+                                     imageWidth: dims?.w ?? 0, imageHeight: dims?.h ?? 0, refresh: refresh,
                                      pixelEdge: pixelEdge, size: cellSize, percent: percents[id],
                                      isCurrent: id == current, index: index, count: frames.count,
                                      onSelect: onSelect)
@@ -79,7 +81,7 @@ struct BurstHeadStrip: View {
 
     private func scroll(_ proxy: ScrollViewProxy, to id: CullContentID?, animated: Bool) {
         guard let id else { return }
-        if animated {
+        if animated && !reduceMotion {
             withAnimation(.easeInOut(duration: 0.2)) { proxy.scrollTo(id, anchor: .center) }
         } else {
             proxy.scrollTo(id, anchor: .center)
@@ -87,18 +89,25 @@ struct BurstHeadStrip: View {
     }
 
     /// The sharpest image of the frame already in memory (never a new decode).
-    private func bestImage(_ id: CullContentID) -> UIImage? {
-        let images = model.images
-        return images.cachedDisplay(id)?.image ?? images.cachedReduced(id) ?? images.cachedScrub(id) ?? images.cachedThumbnail(id)
+    @MainActor static func bestImage(_ id: CullContentID, in images: CullImageCache) -> UIImage? {
+        images.cachedDisplay(id)?.image ?? images.cachedReduced(id) ?? images.cachedScrub(id) ?? images.cachedThumbnail(id)
     }
 }
 
+/// Close-up work shared by every strip: at most two crops are cut at once, off the main thread.
+enum HeadCropWork {
+    static let gate = CropWorkGate(limit: 2)
+}
+
 /// One close-up: cut and scaled off the main thread from an image already decoded; cut again when a sharper
-/// copy of the frame arrives.
+/// copy of the frame arrives. The cell keeps only the image's size, never the image: the large frame stays in
+/// the cache (which may let it go) and is looked up only for the moment the crop is cut.
 private struct HeadCropCell: View {
     let id: CullContentID
     let inputs: HeadCropInputs
-    let image: UIImage?
+    let images: CullImageCache
+    let imageWidth: Int
+    let imageHeight: Int
     let refresh: Int
     let pixelEdge: Int
     let size: CGFloat
@@ -119,8 +128,7 @@ private struct HeadCropCell: View {
     }
 
     private var key: Key {
-        let cg = image?.cgImage
-        return Key(inputs: inputs, width: cg?.width ?? 0, height: cg?.height ?? 0, pixelEdge: pixelEdge)
+        Key(inputs: inputs, width: imageWidth, height: imageHeight, pixelEdge: pixelEdge)
     }
 
     var body: some View {
@@ -162,15 +170,26 @@ private struct HeadCropCell: View {
         .task(id: key) { await makeCrop() }
     }
 
-    private func makeCrop() async {
-        guard let cg = image?.cgImage, cg.width > 0, cg.height > 0 else { return }
+    /// Runs in the cell's `.task(id:)`: cancelled when the cell scrolls away or its key changes. Waits for one of
+    /// the shared slots first (a cancelled waiter never runs), and cancels the off-main work with the task.
+    @MainActor private func makeCrop() async {
+        guard imageWidth > 0, imageHeight > 0 else { return }
+        let gate = HeadCropWork.gate
+        do { try await gate.acquire() } catch { return }
+        // Looked up only now, after waiting, so a queued cell holds no large image.
+        guard !Task.isCancelled, let cg = BurstHeadStrip.bestImage(id, in: images)?.cgImage, cg.width > 0, cg.height > 0 else {
+            await gate.release()
+            return
+        }
         let inputs = inputs
         let edge = pixelEdge
-        let result = await Task.detached(priority: .userInitiated) { () -> (CGImage, HeadCropSource)? in
+        let job = Task.detached(priority: .userInitiated) { () -> (CGImage, HeadCropSource)? in
+            guard !Task.isCancelled else { return nil }
             let plan = HeadCloseUp.crop(inputs, width: Double(cg.width), height: Double(cg.height))
             let rect = HeadCloseUp.pixelRect(plan.rect, width: cg.width, height: cg.height)
-            // A crop larger than the cell is scaled into its own small bitmap; a smaller one is copied, so the
-            // close-up never keeps the frame's large image alive.
+            // Always a new small bitmap: a crop larger than the cell is scaled into its own bitmap (the shared
+            // `cropping` view is dropped at once), a smaller one is copied, so the close-up never keeps the frame's
+            // large image alive.
             let small: CGImage?
             if max(rect.width, rect.height) > CGFloat(edge), let shared = cg.cropping(to: rect) {
                 small = CullImageResize.downsample(shared, maxLongEdge: edge)
@@ -178,7 +197,13 @@ private struct HeadCropCell: View {
                 small = CullImageResize.copyCrop(cg, rect: rect)
             }
             return small.map { ($0, plan.source) }
-        }.value
+        }
+        let result = await withTaskCancellationHandler {
+            await job.value
+        } onCancel: {
+            job.cancel()
+        }
+        await gate.release()
         guard !Task.isCancelled, let result else { return }
         crop = UIImage(cgImage: result.0)
         source = result.1

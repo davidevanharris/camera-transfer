@@ -202,4 +202,63 @@ final class HeadCloseUpTests: XCTestCase {
         XCTAssertEqual(HeadCloseUp.accessibilityLabel(index: 0, count: 2, source: .subject, percent: nil),
                        "Frame 1 of 2, subject close-up")
     }
+
+    // MARK: Edge cases (review)
+
+    func testEyeAtTheCornerStaysInside() {
+        let crop = HeadCloseUp.crop(HeadCropInputs(eyePoint: NormPoint(x: 0, y: 0),
+                                                   headBox: NormRect(x: 0, y: 0, width: 0.1, height: 0.1)), width: w, height: h)
+        XCTAssertEqual(crop.source, .eye)
+        XCTAssertEqual(crop.rect.x, 0, accuracy: 1e-9)
+        XCTAssertEqual(crop.rect.y, 0, accuracy: 1e-9)
+        assertInside(crop.rect)
+        assertSquare(crop.rect, width: w, height: h)
+    }
+
+    func testHugeEyeRadiusIsCappedAtTheShortSide() {
+        let crop = HeadCloseUp.crop(HeadCropInputs(eyePoint: NormPoint(x: 0.5, y: 0.5), eyeRadiusInSubject: 5,
+                                                   subjectBox: NormRect(x: 0, y: 0, width: 1, height: 1)), width: w, height: h)
+        XCTAssertEqual(crop.rect.height, 1, accuracy: 1e-9)
+        assertInside(crop.rect)
+    }
+
+    func testEyeWithNothingElseUsesAShareOfTheFrame() {
+        let crop = HeadCloseUp.crop(HeadCropInputs(eyePoint: NormPoint(x: 0.5, y: 0.5)), width: w, height: h)
+        XCTAssertEqual(crop.source, .eye)
+        XCTAssertEqual(crop.rect.width * w, w * HeadCloseUp.eyeShareOfFrame, accuracy: 0.5)
+    }
+
+    func testTinyImageGivesAValidSquareInside() {
+        for (iw, ih) in [(1.0, 1.0), (3.0, 2.0), (2.0, 7.0)] {
+            let crop = HeadCloseUp.crop(HeadCropInputs(headBox: NormRect(x: 0.9, y: 0.9, width: 0.1, height: 0.1)), width: iw, height: ih)
+            assertInside(crop.rect)
+            XCTAssertGreaterThan(crop.rect.width, 0)
+            XCTAssertGreaterThan(crop.rect.height, 0)
+            let px = HeadCloseUp.pixelRect(crop.rect, width: Int(iw), height: Int(ih))
+            XCTAssertGreaterThanOrEqual(px.width, 1)
+            XCTAssertLessThanOrEqual(px.maxX, CGFloat(iw))
+            XCTAssertLessThanOrEqual(px.maxY, CGFloat(ih))
+        }
+    }
+
+    func testNonFiniteSizeFallsBackToTheMinimum() {
+        let r = HeadCloseUp.square(centreX: 100, centreY: 100, side: .infinity, width: w, height: h)
+        XCTAssertEqual(r.width * w, w * HeadCloseUp.minimumShareOfLongEdge, accuracy: 0.5)
+        assertInside(r)
+    }
+
+    func testRelativeSharpnessIgnoresNegativeAndInfinite() {
+        let result = HeadCloseUp.relativeSharpness(["a": 2.0, "b": -1.0, "c": Double.infinity, "d": 1.0])
+        XCTAssertEqual(result, ["a": 100, "d": 50])
+        XCTAssertTrue(HeadCloseUp.relativeSharpness([String: Double?]()).isEmpty)
+    }
+
+    func testPersonFaceWithNoSharpnessGivesNoPercent() {
+        var a = FrameAnalysis()
+        a.kind = SubjectKindEvidence(kind: .person, confidence: 0.9, source: .face)
+        a.faces = []
+        let inputs = HeadCropInputs(analysis: a, eyeAnchor: nil)
+        XCTAssertNil(inputs.faceBox)
+        XCTAssertNil(inputs.sharpness)
+    }
 }
