@@ -46,17 +46,22 @@ enum AppTab: String, Hashable, CaseIterable {
 enum ImportRoute: Hashable {
     case source(String)
     case camera(CameraModel)
+    /// Trips (from the Today page).
+    case trips
 
-    /// For scene storage: "source:<id>" or "camera:<raw value>".
+    /// For scene storage: "source:<id>", "camera:<raw value>" or "trips".
     var stored: String {
         switch self {
         case .source(let id): return "source:" + id
         case .camera(let camera): return "camera:" + camera.rawValue
+        case .trips: return "trips"
         }
     }
 
     init?(stored: String) {
-        if stored.hasPrefix("source:") {
+        if stored == "trips" {
+            self = .trips
+        } else if stored.hasPrefix("source:") {
             self = .source(String(stored.dropFirst("source:".count)))
         } else if stored.hasPrefix("camera:"), let camera = CameraModel(rawValue: String(stored.dropFirst("camera:".count))) {
             self = .camera(camera)
@@ -94,6 +99,8 @@ final class AppModel {
     var showWelcome = false
     var whatsNew: WhatsNewEntry?
     var pendingCullAction: ShellQuickAction?
+    /// A capture day to open in Cull (from Trips): Cull starts Apple Photos' photos of that day.
+    var pendingCullDay: Date?
     /// DJI's official Bluetooth remote (R SDK); shared so a future Apple Watch target can use it too.
     let djiRemote: DJIRemoteController
 
