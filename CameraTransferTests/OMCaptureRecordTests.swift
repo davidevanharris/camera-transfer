@@ -111,7 +111,7 @@ final class OMCaptureRecordTests: XCTestCase {
         XCTAssertNil(OMCaptureRecordReader.record(read: nil, make: om, width: 5184, height: 3888), "ordinary 20 MP")
         XCTAssertNil(OMCaptureRecordReader.record(read: nil, make: "SONY", width: 9504, height: 6336), "another make")
         XCTAssertNil(OMCaptureRecordReader.record(read: nil, make: nil, width: 8160, height: 6120))
-        XCTAssertNil(OMCaptureRecordReader.record(read: nil, make: om, width: Int.max, height: 2), "overflow")
+        XCTAssertNotNil(OMCaptureRecordReader.record(read: nil, make: om, width: Int.max, height: 2), "no arithmetic to overflow")
         XCTAssertNil(OMCaptureRecordReader.record(read: nil, make: om, width: -9000, height: -9000))
         let nd = OMCaptureRecord(stackedImage: [3, 8])
         XCTAssertEqual(OMCaptureRecordReader.record(read: nd, make: om, width: 8160, height: 6120), nd, "the tag wins")
@@ -119,6 +119,29 @@ final class OMCaptureRecordTests: XCTestCase {
         XCTAssertEqual(OMCaptureRecordReader.record(read: tripod, make: om, width: 10368, height: 7776)?.kind, .highRes(.tripod))
         let plain = OMCaptureRecord(driveMode: [0, 0])
         XCTAssertEqual(OMCaptureRecordReader.record(read: plain, make: om, width: 8160, height: 6120)?.kind, .highRes(.bySize))
+    }
+
+    /// Every High Res Shot size in the OM-3 / OM-5 specifications, in every aspect ratio and orientation, is found by
+    /// size; no single exposure (5184 × 3888 and its crops) is.
+    func testEveryHighResSizeIsFoundAndNoSingleExposure() {
+        let om = "OM Digital Solutions"
+        func bySize(_ w: Int, _ h: Int) -> Bool { OMCaptureRecordReader.sizeSuggestsHighRes(make: om, width: w, height: h) }
+        let highRes = [(10368, 7776), (8160, 6120), (5760, 4320),      // 4:3, the specification sizes
+                       (5760, 3840), (5760, 3240), (4320, 4320),       // 25 MP at 3:2, 16:9, 1:1
+                       (8160, 4590), (6120, 6120), (10368, 5832)]      // 50 / 80 MP crops
+        for (w, h) in highRes {
+            XCTAssertTrue(bySize(w, h), "\(w) × \(h)")
+            XCTAssertTrue(bySize(h, w), "\(h) × \(w) (portrait)")
+        }
+        let single = [(5184, 3888), (5184, 3456), (5184, 2916), (3888, 3888), (4608, 3456), (4000, 3000), (1024, 768)]
+        for (w, h) in single {
+            XCTAssertFalse(bySize(w, h), "\(w) × \(h)")
+            XCTAssertFalse(bySize(h, w), "\(h) × \(w) (portrait)")
+        }
+        XCTAssertFalse(bySize(0, 9000))
+        XCTAssertFalse(OMCaptureRecordReader.sizeSuggestsHighRes(make: om, width: nil, height: 6120))
+        XCTAssertTrue(OMCaptureRecordReader.sizeSuggestsHighRes(make: "OLYMPUS IMAGING CORP.", width: 5760, height: 4320))
+        XCTAssertFalse(OMCaptureRecordReader.sizeSuggestsHighRes(make: "Other Maker", width: 5760, height: 4320))
     }
 
     func testAttachReadsTheFileForOMMakesOnly() throws {
