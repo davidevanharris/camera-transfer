@@ -1,12 +1,12 @@
 // Weather Frog service worker. Caches the app itself and the drawings (animals and landscapes) so the app opens offline.
 // It never stores weather, radar or map responses: the app keeps its own last forecast in localStorage.
-const VERSION = "wf-web-12";
+const VERSION = "wf-web-13";
 // Drawings live in their own cache so an app update does not throw them away.
 // Bump ART if a picture is ever replaced under the same file name: drawings are answered cache first, so it would otherwise never refresh.
 const ART = "wf-art-1";
 const SHELL = ["./", "index.html", "css/app.css", "js/app.js", "js/state.js", "js/util.js", "js/animals.js", "js/brain.js", "js/data.js",
   "js/forecast.js", "js/animalcard.js", "js/motion.js", "js/plan.js", "js/planner.js", "js/radar.js", "js/radarfield.js", "js/conservation.js", "js/learn.js",
-  "js/scene.js", "js/artstyles.js", "js/critters.js", "js/data/rigs.js", "js/data/photos.js", "js/data/photorigs.js", "js/gate.js", "js/data/animals.js", "js/data/landscapes.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
+  "js/scene.js", "js/artstyles.js", "js/critters.js", "js/scene3d.js", "js/mesh3d.js", "js/data/models3d.js", "js/data/rigs.js", "js/data/photos.js", "js/data/photorigs.js", "js/gate.js", "js/data/animals.js", "js/data/landscapes.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 const LEAFLET = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/";
 
 self.addEventListener("install", (e) => {
@@ -34,7 +34,8 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => { if (res.ok) { const copy = res.clone(); caches.open(ART).then((c) => c.put(req, copy)); } return res; })));
     return;
   }
-  // App files and Leaflet: answer from the cache at once, refresh it in the background.
+  // App files and Leaflet: answer from the cache at once, refresh it in the background. (The 3D animal models in
+  // models3d/ go this way too: each is kept the first time it is used, and a rebuilt model replaces the old one.)
   e.respondWith(caches.match(req, { ignoreSearch: same }).then((hit) => {
     const net = fetch(req).then((res) => { if (res.ok || res.type === "opaque") { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); } return res; }).catch(() => hit);
     return hit || net;

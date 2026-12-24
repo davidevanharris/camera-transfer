@@ -4811,11 +4811,11 @@ ${[0, 1, 2].map((i) => `
           ctx.restore();
         }
         if (hang > 0.4 && P.wingFold) {
-          const wrap = 0.9 + 0.08 * ch.asleep + 0.05 * ch.shiver - 0.12 * Math.max(st, fan);
+          const wrap3 = 0.9 + 0.08 * ch.asleep + 0.05 * ch.shiver - 0.12 * Math.max(st, fan);
           ctx.save();
           ctx.translate(-this.bw * 0.4, this.bh * 0.06);
           ctx.rotate(-Math.PI / 2 - 0.05);
-          ctx.scale(wrap * Math.min(1, this.bh * 0.8 / P.wingFold[2]), this.bw * 0.72 / P.wingFold[3]);
+          ctx.scale(wrap3 * Math.min(1, this.bh * 0.8 / P.wingFold[2]), this.bw * 0.72 / P.wingFold[3]);
           this.part(ctx, "wingFold", P.wingFold[2] / 2, P.wingFold[3] * 0.04, clamp((hang - 0.4) * 2.5, 0, 1));
           ctx.restore();
         }
@@ -5433,6 +5433,7 @@ ${[0, 1, 2].map((i) => `
       const rig = life || !this.photo && world.rigs && world.rigs[spec.id];
       this.rig = rig || { plan: "sprite", parts: {} };
       this.partsPic = rig ? picture(world.base + (life ? "photo-" : "") + spec.id + "-parts.webp") : { ok: false };
+      if (life && world.solid) world.solid.want(spec.id);
       this.shape = world.rigs && world.rigs[spec.id] && world.rigs[spec.id].plan || this.rig.plan;
       this.hover = this.photo && this.shape === "bat";
       if (this.photo && this.shape === "bird") this.move = "hop";
@@ -5608,7 +5609,26 @@ ${[0, 1, 2].map((i) => `
       const a = this.accessoryPoint();
       this.world.props.push({ kind: ACCESSORY[this.restCell], x: a.x, y: a.y, vx: -this.facing * this.size * 0.75 + this.wind * this.size, vy: -this.size * 0.9, rot: 0, vr: (this.rand() - 0.5) * 4, s: this.size * 0.34, t: 0, ground: this.world.ground(this.d) });
     }
+    // The drawer of this animal's 3D model, when the model is what is drawn just now; otherwise null.
+    get solid() {
+      const s = this.world.solid;
+      return s && this.life && this.poseMix < 0.02 && s.ready(this) ? s : null;
+    }
+    // Where the 3D model stands: the point on the ground under the animal (a bat: the middle of its body), with the
+    // same shiver, lean and squash as the flat puppet. The model turns by itself, so there is no mirroring here.
+    solidPlace() {
+      const dz = this.dz || 0, near = 1 + 0.07 * dz, sq = this.squash.x, gy = this.world.ground(this.d) + dz * this.size * 0.07;
+      return {
+        x: this.x + (this.shiver ? Math.sin(this.t * 70) * this.size * 6e-3 : 0),
+        y: gy - (this.hung ? lerp(this.y, this.perchY, this.body.hang || 0) : this.y),
+        lean: this.wind * 0.07 + (this.shakeT > 0 ? Math.sin(this.t * 55) * 0.09 * this.shakeT : 0),
+        sx: (2 - sq) * near,
+        sy: sq * near * (1 - 0.55 * (this.duck || 0))
+      };
+    }
     accessoryPoint() {
+      const solid = this.solid, crown = solid && solid.crown(this, this.solidPlace());
+      if (crown) return { x: crown.x, y: crown.y, rot: 0 };
       const h = this.body.headAnchor && this.body.headAnchor();
       const gy = this.world.ground(this.d);
       if (!h) return { x: this.x, y: gy - this.size * 0.8, rot: 0, none: true };
@@ -6005,7 +6025,9 @@ ${[0, 1, 2].map((i) => `
         const mid = gy - lerp(this.y, this.perchY, this.body.hang || 0);
         return { x: this.x, top: mid - this.size * 0.5, bottom: mid + this.size * 0.5, w: this.size };
       }
-      const bottom = gy - this.y, top = bottom - h;
+      const bottom = gy - this.y;
+      const solid = this.solid, crown = solid && solid.crown(this, this.solidPlace());
+      const top = crown ? Math.min(crown.y, bottom - this.size * 0.3) : bottom - h;
       return { x: this.x, top, bottom, w: this.size };
     }
     // The drawn size of this animal's photograph in the body's 256-unit space (only once the picture has loaded).
@@ -6054,12 +6076,15 @@ ${[0, 1, 2].map((i) => `
       ctx.ellipse(this.x, gy + this.size * 0.01, rx * (1 - 0.4 * air), this.size * 0.045 * (1 - 0.4 * air), 0, 0, TAU);
       ctx.fill();
       ctx.restore();
+      const solid = this.solid;
+      this.solidDrawn = !!solid && solid.draw(ctx, this, this.solidPlace());
       ctx.save();
       ctx.translate(this.x + jitter, gy - (this.hung ? 0 : this.y));
       ctx.rotate(lean);
       ctx.scale(this.facing * this.turn * yaw * (2 - sq) * near, sq * near * (1 - 0.55 * (this.duck || 0)));
       const mix = this.poseMix;
-      if (mix < 0.98 && !(this.body.sprite && mix > 0.5)) {
+      if (this.solidDrawn) {
+      } else if (mix < 0.98 && !(this.body.sprite && mix > 0.5)) {
         ctx.save();
         ctx.globalAlpha *= 1 - mix;
         ctx.scale(this.k, this.k);
@@ -6076,6 +6101,10 @@ ${[0, 1, 2].map((i) => `
         ctx.restore();
       }
       ctx.restore();
+      if (this.solidDrawn && this.accessoryOn) {
+        const a = this.accessoryPoint();
+        if (!a.none) drawProp(ctx, ACCESSORY[this.restCell], a.x, a.y, a.rot, this.size * 0.34, 1);
+      }
       if (this.asleep > 0.6) {
         const z = this.t * 0.5 % 1, b = this.box();
         ctx.save();
@@ -6199,12 +6228,15 @@ ${[0, 1, 2].map((i) => `
     ctx.restore();
   }
   var World = class {
-    constructor({ seed = 1, base = "sprites/", rigs = null, photos = null, lifeRigs = null } = {}) {
+    // solid: the drawer of true 3D models (scene3d.js), or null. Where it has a finished model of a lifelike animal
+    // and the device can draw it, that model is drawn in place of the flat puppet. It never changes what an animal does.
+    constructor({ seed = 1, base = "sprites/", rigs = null, photos = null, lifeRigs = null, solid = null } = {}) {
       this.seed = seed;
       this.base = base;
       this.rigs = rigs;
       this.photos = photos;
       this.lifeRigs = lifeRigs;
+      this.solid = solid;
       this.chars = [];
       this.props = [];
       this.drops = [];
@@ -6465,6 +6497,1087 @@ ${[0, 1, 2].map((i) => `
     onPicture = fn;
   }
 
+  // js/mesh3d.js
+  var TAU2 = Math.PI * 2;
+  var DEG = Math.PI / 180;
+  var clamp2 = (v, a, b) => Math.max(a, Math.min(b, v));
+  var lerp2 = (a, b, t) => a + (b - a) * t;
+  var smooth2 = (t) => {
+    t = clamp2(t, 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  var frac = (v) => v - Math.floor(v);
+  var wrap = (a) => {
+    a = (a + Math.PI) % TAU2;
+    if (a < 0) a += TAU2;
+    return a - Math.PI;
+  };
+  function keyed(keys, u) {
+    if (u <= keys[0][0]) return keys[0][1];
+    for (let i = 1; i < keys.length; i++) {
+      if (u <= keys[i][0]) {
+        const a = keys[i - 1], b = keys[i];
+        return lerp2(a[1], b[1], smooth2((u - a[0]) / (b[0] - a[0] || 1)));
+      }
+    }
+    return keys[keys.length - 1][1];
+  }
+  var quatX = (a) => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)];
+  var quatY = (a) => [0, Math.sin(a / 2), 0, Math.cos(a / 2)];
+  var quatZ = (a) => [0, 0, Math.sin(a / 2), Math.cos(a / 2)];
+  function quatMul(a, b) {
+    return [
+      a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+      a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+      a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+      a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]
+    ];
+  }
+  var unit = (v) => {
+    const l = Math.hypot(v[0], v[1], v[2]) || 1;
+    return [v[0] / l, v[1] / l, v[2] / l];
+  };
+  function quatFromTo(a, b) {
+    const d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    if (d > 0.999999) return [0, 0, 0, 1];
+    if (d < -0.999999) {
+      const ax = Math.abs(a[2]) < 0.9 ? unit([a[1], -a[0], 0]) : unit([0, a[2], -a[1]]);
+      return [ax[0], ax[1], ax[2], 0];
+    }
+    const q = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0], 1 + d];
+    const l = Math.hypot(q[0], q[1], q[2], q[3]);
+    return [q[0] / l, q[1] / l, q[2] / l, q[3] / l];
+  }
+  function quatSlerp(a, b, t) {
+    let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3], s = 1;
+    if (d < 0) {
+      d = -d;
+      s = -1;
+    }
+    let ka = 1 - t, kb = t;
+    if (d < 0.9995) {
+      const th = Math.acos(d), sn = Math.sin(th);
+      ka = Math.sin((1 - t) * th) / sn;
+      kb = Math.sin(t * th) / sn;
+    }
+    const q = [ka * a[0] + kb * s * b[0], ka * a[1] + kb * s * b[1], ka * a[2] + kb * s * b[2], ka * a[3] + kb * s * b[3]];
+    const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
+    return [q[0] / l, q[1] / l, q[2] / l, q[3] / l];
+  }
+  function m4rigid(q, pivot, t) {
+    const x = q[0], y = q[1], z = q[2], w = q[3], m = new Float32Array(16);
+    m[0] = 1 - 2 * (y * y + z * z);
+    m[1] = 2 * (x * y + w * z);
+    m[2] = 2 * (x * z - w * y);
+    m[4] = 2 * (x * y - w * z);
+    m[5] = 1 - 2 * (x * x + z * z);
+    m[6] = 2 * (y * z + w * x);
+    m[8] = 2 * (x * z + w * y);
+    m[9] = 2 * (y * z - w * x);
+    m[10] = 1 - 2 * (x * x + y * y);
+    const px = pivot[0], py = pivot[1], pz = pivot[2];
+    m[12] = px + (t ? t[0] : 0) - (m[0] * px + m[4] * py + m[8] * pz);
+    m[13] = py + (t ? t[1] : 0) - (m[1] * px + m[5] * py + m[9] * pz);
+    m[14] = pz + (t ? t[2] : 0) - (m[2] * px + m[6] * py + m[10] * pz);
+    m[15] = 1;
+    return m;
+  }
+  function m4mulInto(out, oo, a, ao, b, bo) {
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 4; r++) {
+        let s = 0;
+        for (let k = 0; k < 4; k++) s += a[ao + k * 4 + r] * b[bo + c * 4 + k];
+        out[oo + c * 4 + r] = s;
+      }
+    }
+  }
+  function m4rigidInverse(m, o = 0) {
+    const r = new Float32Array(16);
+    for (let c = 0; c < 3; c++) for (let k = 0; k < 3; k++) r[c * 4 + k] = m[o + k * 4 + c];
+    const tx = m[o + 12], ty = m[o + 13], tz = m[o + 14];
+    r[12] = -(r[0] * tx + r[4] * ty + r[8] * tz);
+    r[13] = -(r[1] * tx + r[5] * ty + r[9] * tz);
+    r[14] = -(r[2] * tx + r[6] * ty + r[10] * tz);
+    r[15] = 1;
+    return r;
+  }
+  function m4point(m, p) {
+    return [
+      m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12],
+      m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13],
+      m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]
+    ];
+  }
+  var KINDS = { float32: [Float32Array, 4], int8: [Int8Array, 1], uint8: [Uint8Array, 1], uint16: [Uint16Array, 2], uint32: [Uint32Array, 4] };
+  var WANTED = [["positions", "float32", 3], ["normals", "int8", 3], ["colours", "uint8", 3], ["joints", "uint8", 4], ["weights", "uint8", 4], ["indices", null, 3]];
+  function parseW3D(meta, buffer) {
+    if (!meta || meta.format !== "w3d" || meta.version !== 1) throw new Error("w3d: not a version 1 model description");
+    const V = meta.counts.vertices, T = meta.counts.triangles, model = { meta, bones: meta.bones, legs: meta.legs || [] };
+    if (buffer.byteLength !== meta.binBytes) throw new Error("w3d: the .bin file has " + buffer.byteLength + " bytes, the json expects " + meta.binBytes);
+    for (const [name, kind, comps] of WANTED) {
+      const part = meta.layout.find((s) => s.name === name);
+      if (!part) throw new Error("w3d: section " + name + " is missing");
+      const type = kind || meta.indexType, count = name === "indices" ? T : V, [Ctor, size] = KINDS[type] || [];
+      if (!Ctor || part.type !== type || part.components !== comps || part.count !== count || part.bytes !== count * comps * size)
+        throw new Error("w3d: section " + name + " does not match the agreed layout");
+      if (part.offset % 4 !== 0 || part.offset + part.bytes > buffer.byteLength) throw new Error("w3d: section " + name + " is out of place");
+      model[name] = new Ctor(buffer, part.offset, count * comps);
+    }
+    if (!Array.isArray(meta.bones) || meta.bones.length !== meta.counts.bones || !meta.bones.length) throw new Error("w3d: bad bone list");
+    meta.bones.forEach((b, i) => {
+      if (b.parent >= i) throw new Error("w3d: bone " + i + " comes before its parent");
+    });
+    return model;
+  }
+  async function loadW3D(dir, id) {
+    const base = String(dir).replace(/\/?$/, "/") + id + ".w3d.";
+    const get = async (url) => {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error("w3d: could not load " + url + " (" + r.status + ")");
+      return r;
+    };
+    const meta = await (await get(base + "json")).json();
+    const buffer = await (await get(base + "bin")).arrayBuffer();
+    return parseW3D(meta, buffer);
+  }
+  function restPose(model) {
+    return model.bones.map(() => ({ q: [0, 0, 0, 1], t: [0, 0, 0] }));
+  }
+  function boneMatrices(model, pose, out) {
+    const bones = model.bones, n = bones.length;
+    out = out || new Float32Array(n * 16);
+    for (let i = 0; i < n; i++) {
+      const b = bones[i], p = pose && pose[i], local = m4rigid(p && p.q ? p.q : [0, 0, 0, 1], b.head, p && p.t);
+      if (b.parent >= 0) m4mulInto(out, i * 16, out, b.parent * 16, local, 0);
+      else out.set(local, i * 16);
+    }
+    return out;
+  }
+  function boneIndex(model, name) {
+    const i = model.bones.findIndex((b) => b.name === name);
+    if (i < 0) throw new Error("mesh3d: bone " + name + " is missing (is this the right plan for this model?)");
+    return i;
+  }
+  var boneDir = (b) => unit([b.tail[0] - b.head[0], b.tail[1] - b.head[1], b.tail[2] - b.head[2]]);
+  var VERTEX_SHADER = `
+attribute vec3 aPos;
+attribute vec3 aNor;
+attribute vec3 aCol;
+attribute vec4 aJnt;
+attribute vec4 aWgt;
+uniform mat4 uBones[NB];
+uniform mat4 uView;
+varying vec3 vCol;
+varying vec3 vNor;
+void main() {
+  mat4 m = aWgt.x * uBones[int(aJnt.x + 0.5)] + aWgt.y * uBones[int(aJnt.y + 0.5)]
+         + aWgt.z * uBones[int(aJnt.z + 0.5)] + aWgt.w * uBones[int(aJnt.w + 0.5)];
+  vec4 p = m * vec4(aPos, 1.0);
+  vNor = (m * vec4(aNor, 0.0)).xyz;
+  vCol = aCol;
+  gl_Position = uView * vec4(p.xyz, 1.0);
+}`;
+  var FRAGMENT_SHADER = `
+precision mediump float;
+varying vec3 vCol;
+varying vec3 vNor;
+uniform vec3 uKeyDir;
+uniform vec3 uKeyCol;
+uniform vec3 uSky;
+uniform vec3 uGround;
+void main() {
+  vec3 n = normalize(vNor);
+  vec3 light = mix(uGround, uSky, n.y * 0.5 + 0.5) + uKeyCol * max(dot(n, uKeyDir), 0.0);
+  gl_FragColor = vec4(vCol * light, 1.0);
+}`;
+  var LIGHT = { sky: [0.98, 0.98, 1], ground: [0.66, 0.64, 0.62], key: [0.24, 0.23, 0.2], keyFrom: [-0.45, 0.75, 0.6] };
+  function boneColour(i) {
+    const h = i * 137.508 % 360 / 60, v = i % 2 ? 235 : 170, x = v * (1 - Math.abs(h % 2 - 1)), lo = 40;
+    const rgb = h < 1 ? [v, x, 0] : h < 2 ? [x, v, 0] : h < 3 ? [0, v, x] : h < 4 ? [0, x, v] : h < 5 ? [x, 0, v] : [v, 0, x];
+    return rgb.map((c) => Math.round(lo + c * (255 - lo) / 255));
+  }
+  var Mesh3D = class {
+    // canvas: the canvas to draw on (it gets its own WebGL context). model: from loadW3D / parseW3D.
+    constructor(canvas, model) {
+      this.canvas = canvas;
+      this.model = model;
+      const opts = { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, preserveDrawingBuffer: true };
+      const gl = this.gl = canvas.getContext("webgl", opts) || canvas.getContext("experimental-webgl", opts);
+      if (!gl) throw new Error("mesh3d: this device could not start WebGL");
+      const nb = model.bones.length;
+      if (nb * 4 + 8 > gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS)) throw new Error("mesh3d: too many bones (" + nb + ") for this device");
+      const shader = (type, src) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error("mesh3d: shader did not compile: " + gl.getShaderInfoLog(s));
+        return s;
+      };
+      const prog = this.program = gl.createProgram();
+      gl.attachShader(prog, shader(gl.VERTEX_SHADER, "#define NB " + nb + "\n" + VERTEX_SHADER));
+      gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("mesh3d: shaders did not link: " + gl.getProgramInfoLog(prog));
+      gl.useProgram(prog);
+      this.uniform = {};
+      for (const name of ["uBones[0]", "uView", "uKeyDir", "uKeyCol", "uSky", "uGround"]) {
+        this.uniform[name] = gl.getUniformLocation(prog, name);
+        if (!this.uniform[name]) throw new Error("mesh3d: shader value " + name + " not found");
+      }
+      this.attribs = [
+        ["aPos", model.positions, 3, gl.FLOAT, false],
+        ["aNor", model.normals, 3, gl.BYTE, true],
+        ["aCol", model.colours, 3, gl.UNSIGNED_BYTE, true],
+        ["aJnt", model.joints, 4, gl.UNSIGNED_BYTE, false],
+        ["aWgt", model.weights, 4, gl.UNSIGNED_BYTE, true]
+      ].map(([name, data, size, type, norm]) => {
+        const loc = gl.getAttribLocation(prog, name);
+        if (loc < 0) throw new Error("mesh3d: shader input " + name + " not found");
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+        return { name, loc, buf, size, type, norm };
+      });
+      this.boneColours = null;
+      this.indexType = gl.UNSIGNED_SHORT;
+      if (model.indices instanceof Uint32Array) {
+        if (!gl.getExtension("OES_element_index_uint")) throw new Error("mesh3d: this device cannot draw models with more than 65535 corners");
+        this.indexType = gl.UNSIGNED_INT;
+      }
+      this.indexBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.indexBuf);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, model.indices, gl.STATIC_DRAW);
+      this.count = model.indices.length;
+      this.mats = new Float32Array(nb * 16);
+      this.viewMat = new Float32Array(16);
+    }
+    // Draws the animal. pose: see restPose (null = resting shape).
+    // view: { yaw, pitch (radians), scale (share of the canvas height that one model unit covers),
+    //         center: [x, y, z] (the model point shown at the middle of the canvas),
+    //         bones: true to colour every corner by its strongest bone instead of its own colour (for checking a rig) }.
+    draw(pose, view = {}) {
+      const gl = this.gl, w = this.canvas.width, h = this.canvas.height, u = this.uniform;
+      const yaw = view.yaw || 0, pitch = view.pitch || 0, scale = view.scale || 0.8, c = view.center || [0, 0.4, 0];
+      const R = m4rigid(quatMul(quatX(pitch), quatY(-yaw)), [0, 0, 0], null);
+      const sx = 2 * scale * (h / w), sy = 2 * scale, sz = -0.2, V = this.viewMat;
+      for (let col = 0; col < 3; col++) {
+        V[col * 4] = R[col * 4] * sx;
+        V[col * 4 + 1] = R[col * 4 + 1] * sy;
+        V[col * 4 + 2] = R[col * 4 + 2] * sz;
+        V[col * 4 + 3] = 0;
+      }
+      V[12] = -(V[0] * c[0] + V[4] * c[1] + V[8] * c[2]);
+      V[13] = -(V[1] * c[0] + V[5] * c[1] + V[9] * c[2]);
+      V[14] = -(V[2] * c[0] + V[6] * c[1] + V[10] * c[2]);
+      V[15] = 1;
+      const k = LIGHT.keyFrom, kl = Math.hypot(k[0], k[1], k[2]), key = [0, 0, 0];
+      for (let i = 0; i < 3; i++) key[i] = (R[i * 4] * k[0] + R[i * 4 + 1] * k[1] + R[i * 4 + 2] * k[2]) / kl;
+      boneMatrices(this.model, pose, this.mats);
+      gl.viewport(0, 0, w, h);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clearDepth(1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      gl.disable(gl.CULL_FACE);
+      gl.disable(gl.BLEND);
+      gl.useProgram(this.program);
+      gl.uniformMatrix4fv(u["uBones[0]"], false, this.mats);
+      gl.uniformMatrix4fv(u.uView, false, V);
+      gl.uniform3fv(u.uKeyDir, key);
+      gl.uniform3fv(u.uKeyCol, LIGHT.key);
+      gl.uniform3fv(u.uSky, LIGHT.sky);
+      gl.uniform3fv(u.uGround, LIGHT.ground);
+      for (const a of this.attribs) {
+        const buf = a.name === "aCol" && view.bones ? this.boneColourBuffer() : a.buf;
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.enableVertexAttribArray(a.loc);
+        gl.vertexAttribPointer(a.loc, a.size, a.type, a.norm, 0, 0);
+      }
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.indexBuf);
+      gl.drawElements(gl.TRIANGLES, this.count, this.indexType, 0);
+      const err = gl.getError();
+      if (err !== gl.NO_ERROR) throw new Error("mesh3d: drawing failed (WebGL error " + err + ")");
+    }
+    // For checking a rig (draw with view.bones = true): every corner gets the colour of the bone that pulls it hardest.
+    boneColourBuffer() {
+      if (this.boneColours) return this.boneColours;
+      const gl = this.gl, m = this.model, n = m.positions.length / 3, data = new Uint8Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        let best = 0;
+        for (let k = 1; k < 4; k++) if (m.weights[i * 4 + k] > m.weights[i * 4 + best]) best = k;
+        const c = boneColour(m.joints[i * 4 + best]);
+        data[i * 3] = c[0];
+        data[i * 3 + 1] = c[1];
+        data[i * 3 + 2] = c[2];
+      }
+      this.boneColours = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.boneColours);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      return this.boneColours;
+    }
+    // Share of the canvas the last drawing covers (0 = nothing was drawn). For tests.
+    coverage() {
+      const gl = this.gl, w = this.canvas.width, h = this.canvas.height, px = new Uint8Array(w * h * 4);
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      let n = 0;
+      for (let i = 3; i < px.length; i += 4) if (px[i] > 0) n++;
+      return n / (w * h);
+    }
+    dispose() {
+      const gl = this.gl;
+      for (const a of this.attribs) gl.deleteBuffer(a.buf);
+      if (this.boneColours) gl.deleteBuffer(this.boneColours);
+      gl.deleteBuffer(this.indexBuf);
+      gl.deleteProgram(this.program);
+    }
+  };
+  var walkerLag = 0.22;
+  var GAITS = {
+    // Heavy walker (giant panda), measured from film: one stride about a second, each foot down about 70% of
+    // it, feet landing hind, same-side fore, other hind, other fore; legs swinging 25-30 degrees either way,
+    // back level, head low and swaying. The front paws do not march: they reach less far, swing through
+    // with a bent wrist and are put down flat.
+    walker: {
+      stride: 1.3,
+      duty: 0.7,
+      lag: walkerLag,
+      off: [1 - walkerLag, frac(1.5 - walkerLag), 0, 0.5],
+      period: 1,
+      lift: 0.13,
+      vault: 1,
+      ride: 0.95,
+      air: 0,
+      heel: 0.4,
+      toe: 0.04,
+      curl: 0.75,
+      curlHind: 0.3,
+      biasFront: -0.22,
+      hockFold: 0,
+      minReach: 0.5,
+      bendFront: -1,
+      bendHind: 1,
+      headLow: 0.22,
+      nod: 0.06,
+      sway: 0.1
+    },
+    // Hopper (mara): the forefeet reach out while the hind feet stay planted, then both hind feet swing
+    // through together under the body. The hind leg is a Z: knee forward, hock backward.
+    // The hind leg folds only a little as it swings (hockFold, minReach), so each part stays a straight, stiff piece.
+    hopper: {
+      stride: 1.25,
+      duty: 0.6,
+      lag: 0.5,
+      off: [0.5, 0.56, 0, 0.05],
+      period: 0.7,
+      lift: 0.16,
+      vault: 0.75,
+      ride: 0.96,
+      air: 0.1,
+      heel: 0.35,
+      toe: 0.15,
+      curl: 0.3,
+      curlHind: 0.3,
+      biasFront: 0,
+      hockFold: 0.35,
+      minReach: 0.72,
+      bendFront: 1,
+      bendHind: 1,
+      headLow: 0,
+      nod: 0.04,
+      sway: 0.02
+    }
+  };
+  function rigOf(model) {
+    if (model.rig) return model.rig;
+    const B = model.bones;
+    if (!Array.isArray(model.legs) || model.legs.length !== 4) throw new Error("mesh3d: a walking pose needs four legs");
+    const legs = model.legs.map((l) => {
+      const hip = B[l.upper].head, knee = B[l.lower].head, ankle = B[l.foot].head, toe = B[l.foot].tail;
+      const a1 = Math.hypot(knee[0] - hip[0], knee[1] - hip[1]), a2 = Math.hypot(ankle[0] - knee[0], ankle[1] - knee[1]);
+      const z = !!l.z, bottom = l.bottom || 0, end = z ? toe : ankle;
+      const rest3 = Math.atan2(toe[1] - ankle[1], toe[0] - ankle[0]);
+      return {
+        upper: l.upper,
+        lower: l.lower,
+        foot: l.foot,
+        parent: B[l.upper].parent,
+        front: !!l.front,
+        z,
+        bottom,
+        hip,
+        a1,
+        a2,
+        dir1: [(knee[0] - hip[0]) / (a1 || 1), (knee[1] - hip[1]) / (a1 || 1), (knee[2] - hip[2]) / (a1 || 1)],
+        // upper bone, per unit of side-view length
+        dir2: [(ankle[0] - knee[0]) / (a2 || 1), (ankle[1] - knee[1]) / (a2 || 1), (ankle[2] - knee[2]) / (a2 || 1)],
+        // lower bone, the same
+        reach0: Math.hypot(ankle[0] - hip[0], ankle[1] - hip[1]),
+        // hip to ankle (hock) in the model's own stance
+        grow1: 0,
+        grow2: 0,
+        // how much longer the upper / lower bone is made (only for a leg lifted in the model)
+        rest1: Math.atan2(knee[1] - hip[1], knee[0] - hip[0]),
+        rest2: Math.atan2(ankle[1] - knee[1], ankle[0] - knee[0]),
+        rest3,
+        aim3: rest3,
+        // the foot's angle in the model, and the angle it should have standing
+        footLen: Math.hypot(toe[0] - ankle[0], toe[1] - ankle[1]),
+        offX: end[0] - hip[0],
+        // where the foot stands, forward of the hip
+        endY: end[1] - bottom,
+        // its height with the foot on the ground (a foot lifted in the model is put down)
+        endZ: end[2],
+        drop: hip[1] - (ankle[1] - bottom)
+      };
+    });
+    const borrow = (a, b) => {
+      const A = legs[a], P = legs[b];
+      A.offX = P.offX;
+      A.aim3 = P.rest3;
+      A.drop = P.drop;
+      A.reach0 = P.reach0;
+      A.grow1 = Math.max(0, P.a1 - A.a1);
+      A.grow2 = Math.max(0, P.a2 - A.a2) + (A.z ? Math.max(0, P.footLen - A.footLen) : 0);
+      A.a1 += A.grow1;
+      A.a2 += A.grow2;
+    };
+    for (const [a, b] of [[0, 1], [2, 3]]) {
+      if (legs[a].bottom - legs[b].bottom > 0.02) borrow(a, b);
+      else if (legs[b].bottom - legs[a].bottom > 0.02) borrow(b, a);
+    }
+    const mean = (a, b, f) => (f(legs[a]) + f(legs[b])) / 2;
+    const rig = {
+      legs,
+      pelvis: boneIndex(model, "pelvis"),
+      spine: boneIndex(model, "spine"),
+      chest: boneIndex(model, "chest"),
+      neck: boneIndex(model, "neck"),
+      head: boneIndex(model, "head"),
+      dropFront: mean(0, 1, (l) => l.drop),
+      dropHind: mean(2, 3, (l) => l.drop),
+      reachFront: mean(0, 1, (l) => l.a1 + l.a2),
+      reachHind: mean(2, 3, (l) => l.a1 + l.a2),
+      span: Math.max(0.05, mean(0, 1, (l) => l.hip[0]) - mean(2, 3, (l) => l.hip[0]))
+    };
+    model.rig = rig;
+    return rig;
+  }
+  var standHeight = (rig, K, front) => Math.min(front ? rig.dropFront : rig.dropHind, K.ride * (front ? rig.reachFront : rig.reachHind));
+  function gaitInfo(model, gait) {
+    const K = GAITS[gait || model.meta.plan] || GAITS.walker, rig = rigOf(model);
+    const leg = (standHeight(rig, K, true) + standHeight(rig, K, false)) / 2, strideLength = K.stride * leg;
+    return { gait: K, legLength: leg, strideLength, period: K.period, naturalSpeed: strideLength / K.period };
+  }
+  function quadWalkPose(model, time, speed, opts = {}) {
+    const info = gaitInfo(model, opts.gait), K = info.gait, rig = rigOf(model), L = info.legLength;
+    const sp = clamp2(speed / info.naturalSpeed, 0, 1);
+    const S2 = K.stride * L * (0.62 + 0.38 * sp);
+    const ph = frac(opts.phase != null ? opts.phase : speed > 0 ? time * speed / S2 : 0);
+    const go = smooth2(clamp2(speed / (0.3 * info.naturalSpeed), 0, 1));
+    const half = S2 * K.duty * 0.5;
+    const feet = rig.legs.map((leg, i) => {
+      const p = frac(ph + K.off[i]), H = standHeight(rig, K, leg.front), reach2 = leg.front ? rig.reachFront : rig.reachHind;
+      const low = Math.sqrt(Math.max(H * H * 0.25, H * H - half * half * K.vault));
+      let dx, lift = 0, want, h, w, arc = 0;
+      if (p < K.duty) {
+        const ts = p / K.duty;
+        dx = half * (1 - 2 * ts);
+        h = Math.sqrt(Math.max(H * H * 0.25, H * H - dx * dx * K.vault));
+        w = 0.15 + Math.sin(Math.PI * ts);
+        want = ts > 0.7 ? K.heel * smooth2((ts - 0.7) / 0.3) : ts < 0.1 ? -K.toe * (1 - ts / 0.1) : 0;
+      } else {
+        const u = (p - K.duty) / (1 - K.duty);
+        arc = Math.max(0, Math.sin(Math.PI * u));
+        dx = lerp2(-half, half, smooth2(u));
+        lift = K.lift * reach2 * Math.pow(arc, 0.8);
+        h = low + K.air * reach2 * arc;
+        w = 0.15;
+        want = lerp2(lerp2(K.heel, leg.front ? K.curl : K.curlHind, smooth2(u / 0.3)), -K.toe, smooth2((u - 0.55) / 0.45));
+      }
+      if (leg.front) dx += K.biasFront * half;
+      return { dx: dx * go, lift: lift * go, want: want * go, arc: arc * go, h: lerp2(H, h, go), w };
+    });
+    const end = (a, b) => (feet[a].h * feet[a].w + feet[b].h * feet[b].w) / (feet[a].w + feet[b].w);
+    const dF = end(0, 1) - rig.dropFront, dH = end(2, 3) - rig.dropHind, pitch = Math.atan2(dF - dH, rig.span);
+    const pose = restPose(model);
+    pose[rig.pelvis].t = [0, dH, 0];
+    pose[rig.pelvis].q = quatZ(pitch);
+    const swing = Math.sin(ph * TAU2) * K.sway * go;
+    const down = (Math.sin((ph - K.lag) * TAU2 * 2 + 0.5) * K.nod + K.headLow) * go;
+    pose[rig.spine].q = quatY(swing * 0.3);
+    pose[rig.neck].q = quatMul(quatY(Math.sin(ph * TAU2 + 0.6) * K.sway * go), quatZ(-down * 0.6));
+    pose[rig.head].q = quatMul(quatY(Math.sin(ph * TAU2 + 1.2) * K.sway * 0.5 * go), quatZ(-down * 0.4));
+    const mats = boneMatrices(model, pose);
+    rig.legs.forEach((leg, i) => {
+      const ft = feet[i], inv = m4rigidInverse(mats, leg.parent * 16);
+      const homeX = leg.hip[0] + leg.offX + ft.dx;
+      let ex, ey, footTurn;
+      if (leg.z) {
+        const phi = leg.aim3 - ft.want - K.hockFold * ft.arc - pitch;
+        const t = m4point(inv, [homeX, leg.endY + ft.lift, leg.endZ]);
+        ex = t[0] - leg.footLen * Math.cos(phi) - leg.hip[0];
+        ey = t[1] - leg.footLen * Math.sin(phi) - leg.hip[1];
+        footTurn = phi - leg.rest3;
+      } else {
+        const heel = Math.max(0, ft.want);
+        const t = m4point(inv, [homeX, leg.endY + ft.lift + leg.footLen * Math.sin(heel) * 0.9, leg.endZ]);
+        ex = t[0] - leg.hip[0];
+        ey = t[1] - leg.hip[1];
+        footTurn = leg.aim3 - leg.rest3 - ft.want - pitch;
+      }
+      const a1 = leg.a1, a2 = leg.a2;
+      let d = Math.hypot(ex, ey) || 1e-6;
+      const far = (a1 + a2) * 0.999, near = Math.max(Math.abs(a1 - a2) * 1.001 + 1e-6, (K.minReach || 0) * leg.reach0), len = clamp2(d, Math.min(near, far), far);
+      ex *= len / d;
+      ey *= len / d;
+      d = len;
+      const along = (a1 * a1 - a2 * a2 + d * d) / (2 * d), off = Math.sqrt(Math.max(0, a1 * a1 - along * along));
+      const ux = ex / d, uy = ey / d, bend = leg.front ? K.bendFront : K.bendHind;
+      const jx = ux * along - uy * off * bend, jy = uy * along + ux * off * bend;
+      const turn1 = wrap(Math.atan2(jy, jx) - leg.rest1), turn2 = wrap(Math.atan2(ey - jy, ex - jx) - leg.rest2);
+      pose[leg.upper].q = quatZ(turn1);
+      pose[leg.lower].q = quatZ(wrap(turn2 - turn1));
+      pose[leg.foot].q = quatZ(wrap(footTurn - turn2));
+      if (leg.grow1) pose[leg.lower].t = [leg.dir1[0] * leg.grow1, leg.dir1[1] * leg.grow1, leg.dir1[2] * leg.grow1];
+      if (leg.grow2) pose[leg.foot].t = [leg.dir2[0] * leg.grow2, leg.dir2[1] * leg.grow2, leg.dir2[2] * leg.grow2];
+    });
+    return pose;
+  }
+  var FROG = {
+    period: 1.4,
+    pushStart: 0.1,
+    takeOff: 0.21,
+    landing: 0.39,
+    settled: 0.47,
+    chestUp: 40 * DEG,
+    // how steep the body gets during the push (from the horizontal)
+    jumpHeight: 0.55,
+    // top of the jump, in body lengths
+    open: 0.92,
+    // how far the folded hind leg opens (1 = dead straight)
+    hipTurn: 162 * DEG,
+    // the most the thigh swings back at the hip (before `open` is applied)
+    legBack: [-1, -0.3, 0.1],
+    // where the stretched leg points, in the sitting body's own frame after levelling it (z is to the leg's own side)
+    armBack: 0.6,
+    armForward: 0.7
+    // how far the arm swings back along the body / forward to land (radians, at the shoulder)
+  };
+  function frogRig(model) {
+    if (model.frog) return model.frog;
+    const B = model.bones, side = (tag) => tag === "L" ? -1 : 1;
+    const limb = (names) => names.map((n) => {
+      const i = boneIndex(model, n);
+      return { i, dir: boneDir(B[i]) };
+    });
+    const rig = {
+      pelvis: boneIndex(model, "pelvis"),
+      spine: boneIndex(model, "spine"),
+      head: boneIndex(model, "head"),
+      arms: ["L", "R"].map((t) => ({ s: side(t), chain: limb(["A" + t + "_upper", "A" + t + "_lower", "A" + t + "_hand"]) })),
+      legs: ["L", "R"].map((t) => ({ s: side(t), chain: limb(["L" + t + "_thigh", "L" + t + "_shin", "L" + t + "_foot"]) }))
+    };
+    const a = B[rig.pelvis].head, b = B[rig.head].head;
+    rig.restPitch = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    model.frog = rig;
+    return rig;
+  }
+  function frogHopPose(model, time, opts = {}) {
+    const F2 = FROG, rig = frogRig(model), u = frac(opts.phase != null ? opts.phase : time / F2.period);
+    const R = rig.restPitch, up = clamp2(F2.chestUp - R, 0, 25 * DEG);
+    const mid = (F2.takeOff + F2.landing) / 2;
+    const stretch = keyed([[F2.pushStart, 0], [F2.takeOff, 1], [F2.landing - 0.06, 1], [F2.landing, 0.75], [F2.landing + 0.05, 0], [1, 0]], u);
+    const arms = keyed([[F2.pushStart, 0], [F2.takeOff, -1], [mid - 0.02, -0.6], [F2.landing - 0.03, 1], [F2.landing + 0.02, 0.3], [F2.settled, 0], [1, 0]], u);
+    const tilt = keyed([[F2.pushStart, 0], [F2.pushStart + 0.06, up], [F2.takeOff, up * 0.8], [mid, -R * 0.6], [F2.landing, -R - 10 * DEG], [F2.settled, 0], [1, 0]], u);
+    const rise = keyed([
+      [0, 0],
+      [F2.pushStart - 0.03, -0.02],
+      [F2.pushStart, -0.02],
+      [F2.takeOff, F2.jumpHeight * 0.45],
+      [mid, F2.jumpHeight],
+      [F2.landing, F2.jumpHeight * 0.2],
+      [F2.landing + 0.05, 0],
+      [1, 0]
+    ], u);
+    const pose = restPose(model);
+    pose[rig.pelvis].t = [0, rise, 0];
+    pose[rig.pelvis].q = quatZ(tilt);
+    pose[rig.head].q = quatZ(-tilt * 0.25);
+    const none = [0, 0, 0, 1], amount = stretch * F2.open;
+    const cr = Math.cos(R), sr = Math.sin(R);
+    for (const leg of rig.legs) {
+      const [thigh, shin, foot] = leg.chain;
+      const lb = F2.legBack, back = unit([lb[0] * cr - lb[1] * sr, lb[0] * sr + lb[1] * cr, lb[2] * leg.s]);
+      let hip = quatFromTo(thigh.dir, back);
+      const angle = 2 * Math.acos(clamp2(hip[3], -1, 1));
+      if (angle > F2.hipTurn) hip = quatSlerp(none, hip, F2.hipTurn / angle);
+      pose[thigh.i].q = quatSlerp(none, hip, amount);
+      pose[shin.i].q = quatSlerp(none, quatFromTo(shin.dir, thigh.dir), amount);
+      pose[foot.i].q = quatSlerp(none, quatFromTo(foot.dir, shin.dir), amount);
+    }
+    const armTurn = arms < 0 ? arms * F2.armBack : arms * F2.armForward;
+    for (const arm of rig.arms) pose[arm.chain[0].i].q = quatZ(armTurn);
+    return pose;
+  }
+  var BAT = {
+    period: 0.11,
+    // seconds for one beat
+    amp: 55 * DEG,
+    bias: 6 * DEG,
+    // the wing swings this far above and below level (bias: a little more below)
+    sweep: 26 * DEG,
+    // how far forward the wing is at the bottom of the stroke
+    pitch: 10 * DEG,
+    rock: 3 * DEG,
+    bob: 0.03
+  };
+  function batRig(model) {
+    if (model.bat) return model.bat;
+    const wing = (t) => ({ s: t === "L" ? -1 : 1, arm: boneIndex(model, "W" + t + "_arm"), fore: boneIndex(model, "W" + t + "_fore"), hand: boneIndex(model, "W" + t + "_hand") });
+    model.bat = { body: boneIndex(model, "body"), head: boneIndex(model, "head"), wings: [wing("L"), wing("R")], legs: [boneIndex(model, "LL_leg"), boneIndex(model, "LR_leg")] };
+    return model.bat;
+  }
+  function batWings(pose, rig, flap, sweep, fold) {
+    for (const w of rig.wings) {
+      const s = w.s;
+      pose[w.arm].q = quatMul(quatX(s * flap), quatY(s * (sweep - 0.35 * fold)));
+      pose[w.fore].q = quatMul(quatX(s * flap * 0.2), quatY(s * 0.9 * fold));
+      pose[w.hand].q = quatMul(quatX(s * flap * 0.25), quatY(-s * 1.9 * fold));
+    }
+  }
+  function batFlapPose(model, time, opts = {}) {
+    const K = BAT, rig = batRig(model), u = frac(opts.phase != null ? opts.phase : time / K.period);
+    const pose = restPose(model);
+    const flap = -K.amp * Math.cos(TAU2 * u) + K.bias;
+    const sweep = K.sweep * (1 - Math.cos(TAU2 * u)) / 2;
+    const fold = u > 0.5 ? Math.sin(Math.PI * (u - 0.5) / 0.5) : 0;
+    pose[rig.body].q = quatZ(K.pitch + K.rock * Math.sin(TAU2 * u + 0.8));
+    pose[rig.body].t = [0, -K.bob * Math.cos(TAU2 * (u - 0.05)), 0];
+    batWings(pose, rig, flap, sweep, fold);
+    for (const leg of rig.legs) pose[leg].q = quatZ(-K.pitch * 0.5);
+    return pose;
+  }
+  function batHangPose(model) {
+    const rig = batRig(model), pose = restPose(model);
+    pose[rig.body].q = quatZ(-Math.PI / 2);
+    pose[rig.head].q = quatZ(0.3);
+    for (const w of rig.wings) {
+      const s = w.s;
+      pose[w.arm].q = quatMul(quatX(s * 1.3), quatY(-s * 0.3));
+      pose[w.fore].q = quatMul(quatX(s * 0.7), quatY(s * 0.8));
+      pose[w.hand].q = quatMul(quatX(s * 0.8), quatY(-s * 1.6));
+    }
+    return pose;
+  }
+
+  // js/data/models3d.js
+  var MODELS3D = {
+    "capy-mara": { plan: "hopper" },
+    "panda-giant": { plan: "walker" }
+  };
+
+  // js/scene3d.js
+  var TAU3 = Math.PI * 2;
+  var clamp3 = (v, a, b) => Math.max(a, Math.min(b, v));
+  var lerp3 = (a, b, t) => a + (b - a) * t;
+  var smooth3 = (t) => {
+    t = clamp3(t, 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  var frac2 = (v) => v - Math.floor(v);
+  var wrap2 = (a) => {
+    a = (a + Math.PI) % TAU3;
+    if (a < 0) a += TAU3;
+    return a - Math.PI;
+  };
+  var num = (v, otherwise) => typeof v === "number" && isFinite(v) ? v : otherwise;
+  var TILT = 0.14;
+  var QUARTER = 0.16;
+  var FOLD = 0.34;
+  function engineState(ch, unit2) {
+    const b = ch.body || {}, vabs = Math.abs(num(ch.vx, 0));
+    const st = {
+      side: ch.facing === -1 ? -1 : 1,
+      // which way it faces: 1 right, -1 left
+      speed: vabs / Math.max(1e-6, unit2),
+      // body lengths a second
+      go: clamp3(vabs / (num(ch.pace, 1) * 0.3 + 1e-6), 0, 1),
+      // 0 standing .. 1 properly on the move
+      phase: num(b.ph, 0),
+      // the engine's own step cycle (four legs)
+      hind: 1,
+      front: 1,
+      pitch: 0,
+      up: clamp3(num(b.up, 0), 0, 1),
+      // how high each end is carried (1 = standing), body tilt, sitting up to eat
+      head: num(ch.nod, 0),
+      look: num(ch.look, 0),
+      // head lowered (radians) and looking round
+      launch: clamp3(num(ch.launch, 0), 0, 1),
+      pause: Math.max(0, num(ch.hopPause, 0)),
+      // a frog's hop: pushing off, and just landed
+      air: ch.airborne ? 1 : 0,
+      rise: num(ch.vy, 0) / (num(ch.g, 1) * 0.22 + 1e-6),
+      // off the ground; going up (+) or coming down (-)
+      flap: typeof b.flap === "number" ? frac2(b.flap / TAU3) : 0,
+      hang: clamp3(num(b.hang, 0), 0, 1)
+      // a bat's wing beat, and hanging at its roost
+    };
+    if (b.H > 0 && b.span > 0 && typeof b.hb === "number" && typeof b.hf === "number") {
+      st.hind = b.hb / b.H;
+      st.front = b.hf / b.H;
+      st.pitch = Math.asin(clamp3((b.hf - b.hb) / b.span, -0.92, 0.92));
+      st.head = lerp3(num(b.head && b.head.x, 0), num(ch.nod, 0), st.go);
+    }
+    return st;
+  }
+  function yawOf(ch, plan) {
+    const t = clamp3((num(ch.turn, 1) - 0.16) / 0.84, 0, 1), a = lerp3(Math.PI / 2, QUARTER, t), right = ch.facing !== -1;
+    let yaw = right ? a : Math.PI - a;
+    if (plan === "bat") {
+      const hang = smooth3(num(ch.body && ch.body.hang, 0)) * (ch.airborne ? 0 : 1);
+      yaw = lerp3(yaw, right ? -Math.PI / 2 : Math.PI * 1.5, hang);
+    }
+    return yaw;
+  }
+  var rootOf = (model) => Math.max(0, model.bones.findIndex((b) => b.parent < 0));
+  function mixPose(a, b, w) {
+    if (w <= 1e-3) return a;
+    if (w >= 0.999) return b;
+    return a.map((p, i) => ({ q: quatSlerp(p.q, b[i].q, w), t: [lerp3(p.t[0], b[i].t[0], w), lerp3(p.t[1], b[i].t[1], w), lerp3(p.t[2], b[i].t[2], w)] }));
+  }
+  function crouchPose(model, lower, pitch, up) {
+    const pose = quadWalkPose(model, 0, 0, { phase: 0 }), rig = model.rig;
+    pose.pitch = 0;
+    if (!rig || !Array.isArray(rig.legs) || rig.legs.length !== 4 || rig.pelvis == null) return pose;
+    const K = GAITS[model.meta.plan] || GAITS.walker, pel = pose[rig.pelvis], span = rig.span || 0.4;
+    const stand = 2 * Math.atan2(pel.q[2], pel.q[3]);
+    const nearOf = (l) => Math.max(Math.abs(l.a1 - l.a2) * 1.001 + 1e-6, FOLD * l.reach0);
+    const room = (front) => {
+      let r = Infinity;
+      for (const l of rig.legs) if (l.front === front) r = Math.min(r, Math.max(0, l.drop + pel.t[1] - nearOf(l)));
+      return isFinite(r) ? r : 0;
+    };
+    const sink = clamp3(lower, 0, room(false));
+    const least = Math.asin(clamp3((sink - room(true)) / span, -0.9, 0.9)), most = Math.max(least, Math.asin(clamp3(sink / span, -0.9, 0.9)));
+    const tilt = lerp3(clamp3(pitch, least, most), Math.max(pitch, least), clamp3(up, 0, 1)), P = stand + tilt;
+    pel.t = [pel.t[0], pel.t[1] - sink, pel.t[2]];
+    pel.q = quatZ(P);
+    const mats = boneMatrices(model, pose);
+    for (const leg of rig.legs) {
+      const inv = m4rigidInverse(mats, leg.parent * 16), homeX = leg.hip[0] + leg.offX;
+      let ex, ey, footTurn;
+      if (leg.z) {
+        const phi = leg.aim3 - P, t = m4point(inv, [homeX, leg.endY, leg.endZ]);
+        ex = t[0] - leg.footLen * Math.cos(phi) - leg.hip[0];
+        ey = t[1] - leg.footLen * Math.sin(phi) - leg.hip[1];
+        footTurn = phi - leg.rest3;
+      } else {
+        const t = m4point(inv, [homeX, leg.endY, leg.endZ]);
+        ex = t[0] - leg.hip[0];
+        ey = t[1] - leg.hip[1];
+        footTurn = leg.aim3 - leg.rest3 - P;
+      }
+      const a1 = leg.a1, a2 = leg.a2;
+      let d = Math.hypot(ex, ey) || 1e-6;
+      const far = (a1 + a2) * 0.999, near = nearOf(leg), len = clamp3(d, Math.min(near, far), far);
+      ex *= len / d;
+      ey *= len / d;
+      d = len;
+      const along = (a1 * a1 - a2 * a2 + d * d) / (2 * d), off = Math.sqrt(Math.max(0, a1 * a1 - along * along));
+      const ux = ex / d, uy = ey / d, bend = leg.front ? K.bendFront : K.bendHind;
+      const jx = ux * along - uy * off * bend, jy = uy * along + ux * off * bend;
+      const turn1 = wrap2(Math.atan2(jy, jx) - leg.rest1), turn2 = wrap2(Math.atan2(ey - jy, ex - jx) - leg.rest2);
+      pose[leg.upper].q = quatZ(turn1);
+      pose[leg.lower].q = quatZ(wrap2(turn2 - turn1));
+      pose[leg.foot].q = quatZ(wrap2(footTurn - turn2));
+    }
+    pose.pitch = tilt;
+    return pose;
+  }
+  function solidPose(model, st) {
+    const plan = model.meta.plan;
+    if (plan === "frog") {
+      const F2 = FROG;
+      const phase = st.air ? lerp3(F2.takeOff, F2.landing, clamp3(0.5 - 0.5 * num(st.rise, 0), 0, 1)) : st.launch > 0 ? lerp3(F2.pushStart, F2.takeOff, st.launch) : st.pause > 0 ? lerp3(F2.settled, F2.landing, clamp3(st.pause / 0.5, 0, 1)) : 0.7;
+      const pose2 = frogHopPose(model, 0, { phase }), root = pose2[rootOf(model)];
+      root.t = [root.t[0], Math.min(0, root.t[1]), root.t[2]];
+      return pose2;
+    }
+    if (plan === "bat") {
+      const fly = batFlapPose(model, 0, { phase: num(st.flap, 0) }), hang = st.air ? 0 : smooth3(num(st.hang, 0));
+      return hang > 1e-3 ? mixPose(fly, batHangPose(model), hang) : fly;
+    }
+    let pose = quadWalkPose(model, 0, num(st.speed, 0), { phase: num(st.phase, 0) });
+    const rig = model.rig, go = clamp3(num(st.go, 0), 0, 1);
+    const low = Math.max(1 - num(st.hind, 1), 1 - num(st.front, 1), num(st.up, 0)), w = smooth3((low - 0.03) / 0.1) * (1 - go);
+    let tilt = 0;
+    if (w > 1e-3 && rig && rig.legs) {
+      const hip = rig.legs.reduce((s, l) => s + (l.front ? 0 : l.drop / 2), 0);
+      const down = crouchPose(model, (1 - num(st.hind, 1)) * hip, num(st.pitch, 0), num(st.up, 0));
+      tilt = down.pitch * w;
+      pose = mixPose(pose, down, w);
+    }
+    if (rig && rig.neck != null && rig.head != null) {
+      const down = clamp3(num(st.head, 0), -0.7, 1.2) + 0.7 * tilt, turn = clamp3(Math.abs(num(st.look, 0)), 0, 1) * 0.6 * (st.side === -1 ? -1 : 1);
+      for (const [i, share] of [[rig.neck, 0.45], [rig.head, 0.55]]) pose[i].q = quatMul(quatMul(quatY(-turn * share), quatZ(-down * share)), pose[i].q);
+    }
+    return pose;
+  }
+  function measure(model) {
+    const B = model.bones, plan = model.meta.plan, P = model.positions, n = P.length / 3;
+    let bb = model.meta.bbox;
+    if (!bb || !Array.isArray(bb.min) || !Array.isArray(bb.max)) {
+      bb = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+      for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) {
+        const v = P[i * 3 + a];
+        if (v < bb.min[a]) bb.min[a] = v;
+        if (v > bb.max[a]) bb.max[a] = v;
+      }
+    }
+    let anchor = [(bb.min[0] + bb.max[0]) / 2, 0, 0];
+    if (Array.isArray(model.legs) && model.legs.length === 4) {
+      const hipX = (front) => {
+        let s = 0, c = 0;
+        for (const l of model.legs) if (!!l.front === front && B[l.upper]) {
+          s += B[l.upper].head[0];
+          c++;
+        }
+        return c ? s / c : anchor[0];
+      };
+      anchor = [(hipX(true) + hipX(false)) / 2, 0, 0];
+    }
+    if (plan === "bat") anchor = B[rootOf(model)].head.slice();
+    let halfW = 0;
+    for (const x of [bb.min[0], bb.max[0]]) for (const z of [bb.min[2], bb.max[2]]) halfW = Math.max(halfW, Math.hypot(x - anchor[0], z - anchor[2]));
+    halfW += plan === "frog" ? 0.85 : 0.25;
+    let up = bb.max[1] - anchor[1] + 0.4, down = anchor[1] - bb.min[1] + 0.25;
+    if (plan === "bat") up = down = halfW = Math.max(up, down, halfW);
+    const head = B.findIndex((b) => b.name === "head");
+    let crown = head >= 0 ? B[head].tail.slice() : [anchor[0], bb.max[1], anchor[2]];
+    if (head >= 0) {
+      let best = -Infinity;
+      for (let i = 0; i < n; i++) {
+        let k = 0;
+        for (let j = 1; j < 4; j++) if (model.weights[i * 4 + j] > model.weights[i * 4 + k]) k = j;
+        if (model.joints[i * 4 + k] === head && P[i * 3 + 1] > best) {
+          best = P[i * 3 + 1];
+          crown = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
+        }
+      }
+    }
+    return { anchor, halfW, up, down, span: Math.max(2 * halfW, up + down), head, crown };
+  }
+  function lengthOf(ch, spec) {
+    const b = ch.body || {}, P = b.P || {}, k = num(ch.k, 1);
+    let len = num(ch.size, 100) * 0.8;
+    if (b.bw > 0 && P.head && typeof b.nx === "number") len = (b.bw * (0.5 + b.nx) + P.head[2] * 0.66 * num(b.hs, 1)) * k;
+    else if (b.bw > 0) len = b.bw * k;
+    return len * num(spec && spec.scale, 1);
+  }
+  var turnOf = (yaw) => m4rigid(quatMul(quatX(TILT), quatY(-yaw)), [0, 0, 0], null);
+  var seen = (R, p, a) => [R[0] * (p[0] - a[0]) + R[4] * (p[1] - a[1]) + R[8] * (p[2] - a[2]), R[1] * (p[0] - a[0]) + R[5] * (p[1] - a[1]) + R[9] * (p[2] - a[2])];
+  var waiting = /* @__PURE__ */ new Map();
+  function loadPacked(url, id) {
+    return new Promise((resolve, reject) => {
+      if (!window.__wfModel3D) {
+        window.__wfModel3D = (meta, text) => {
+          const w = meta && waiting.get(meta.id);
+          if (!w) return;
+          waiting.delete(meta.id);
+          try {
+            const raw = atob(text), bytes = new Uint8Array(raw.length);
+            for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+            w.resolve(parseW3D(meta, bytes.buffer));
+          } catch (e) {
+            w.reject(e);
+          }
+        };
+      }
+      waiting.set(id, { resolve, reject });
+      const s = document.createElement("script");
+      s.async = true;
+      s.onerror = () => {
+        waiting.delete(id);
+        s.remove();
+        reject(new Error("no packed model for " + id));
+      };
+      s.onload = () => {
+        s.remove();
+        if (waiting.has(id)) {
+          waiting.delete(id);
+          reject(new Error("the packed model for " + id + " held nothing"));
+        }
+      };
+      s.src = url;
+      document.head.appendChild(s);
+    });
+  }
+  var GL_OPTIONS = { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, preserveDrawingBuffer: true };
+  var SIZES = [256, 384, 512, 768, 1024];
+  var Solid3D = class {
+    constructor() {
+      this.models = /* @__PURE__ */ new Map();
+      this.canvas = null;
+      this.gl = null;
+      this.dead = false;
+      this.lost = false;
+      this.onChange = null;
+      this.base = null;
+    }
+    // Is there a graphics context to draw models with? Asked once; "no" is final (the scene then stays flat).
+    usable() {
+      if (this.dead) return false;
+      if (this.gl) return !this.lost;
+      try {
+        if (typeof document === "undefined") throw new Error("no page");
+        const c = document.createElement("canvas");
+        c.width = c.height = SIZES[0];
+        const gl = c.getContext("webgl", GL_OPTIONS) || c.getContext("experimental-webgl", GL_OPTIONS);
+        if (!gl || gl.isContextLost && gl.isContextLost()) throw new Error("no WebGL");
+        c.addEventListener("webglcontextlost", (e) => {
+          e.preventDefault();
+          this.lost = true;
+          this.forget();
+          this.changed();
+        });
+        c.addEventListener("webglcontextrestored", () => {
+          this.lost = false;
+          this.forget();
+          this.changed();
+        });
+        this.canvas = c;
+        this.gl = gl;
+      } catch (e) {
+        this.dead = true;
+        return false;
+      }
+      return true;
+    }
+    forget() {
+      for (const e of this.models.values()) e.mesh = null;
+    }
+    changed() {
+      if (this.onChange) {
+        try {
+          this.onChange();
+        } catch (e) {
+        }
+      }
+    }
+    // Starts fetching an animal's model in the background, if it has one. Until it is ready the flat puppet is drawn.
+    want(id) {
+      const spec = Object.prototype.hasOwnProperty.call(MODELS3D, id) ? MODELS3D[id] : null;
+      if (!spec || this.models.has(id) || !this.usable()) return;
+      const e = { id, spec, state: "loading", model: null, geo: null, mesh: null };
+      this.models.set(id, e);
+      const fail = () => {
+        e.state = "failed";
+        e.model = null;
+        e.mesh = null;
+        this.changed();
+      };
+      try {
+        if (this.base == null) this.base = typeof window !== "undefined" && window.WF_SPRITES != null ? window.WF_SPRITES : "models3d/";
+        const packed = typeof location !== "undefined" && location.protocol === "file:";
+        (packed ? loadPacked(this.base + id + ".w3d.js", id) : loadW3D(this.base || ".", id)).then((model) => {
+          if (model.meta.plan !== spec.plan) throw new Error("the model's plan is not the listed one");
+          solidPose(model, engineState({}, 1));
+          e.geo = measure(model);
+          e.model = model;
+          e.state = "ready";
+          this.changed();
+        }).catch(fail);
+      } catch (err) {
+        fail();
+      }
+    }
+    entry(ch) {
+      const e = ch && this.models.get(ch.id);
+      return e && e.state === "ready" && this.usable() ? e : null;
+    }
+    // Can this animal be drawn from its model right now?
+    ready(ch) {
+      return !!this.entry(ch);
+    }
+    // Draws the animal from its model into the scene. at: { x, y, lean, sx, sy } is the animal's place (the ground
+    // point under it, in scene pixels) with the engine's lean and squash. Answers false, having drawn nothing, when
+    // the model cannot be drawn: the caller then draws the flat puppet in the same frame.
+    draw(ctx, ch, at) {
+      const e = this.entry(ch);
+      if (!e) return false;
+      const g = e.geo, unit2 = lengthOf(ch, e.spec);
+      let size;
+      try {
+        if (!(unit2 > 0) || this.gl.isContextLost()) return false;
+        const mesh = e.mesh || (e.mesh = new Mesh3D(this.canvas, e.model));
+        const yaw = yawOf(ch, e.model.meta.plan), R = turnOf(yaw), mid = (g.up - g.down) / 2;
+        const zoom = ctx.getTransform ? Math.abs(ctx.getTransform().a) || 1 : 1;
+        const need = g.span * unit2 * zoom * Math.max(Math.abs(at.sx), Math.abs(at.sy), 1);
+        size = Math.max(this.canvas.width, SIZES.find((s2) => s2 >= need) || SIZES[SIZES.length - 1]);
+        if (this.canvas.width !== size || this.canvas.height !== size) {
+          this.canvas.width = size;
+          this.canvas.height = size;
+        }
+        const center = [g.anchor[0] + R[1] * mid, g.anchor[1] + R[5] * mid, g.anchor[2] + R[9] * mid];
+        mesh.draw(solidPose(e.model, engineState(ch, unit2)), { yaw, pitch: TILT, scale: 1 / g.span, center });
+        if (this.gl.isContextLost()) return false;
+      } catch (err) {
+        if (!(this.gl && this.gl.isContextLost && this.gl.isContextLost())) {
+          e.state = "failed";
+          e.mesh = null;
+        }
+        return false;
+      }
+      const s = size / g.span, h = g.up + g.down;
+      ctx.save();
+      try {
+        ctx.translate(at.x, at.y);
+        if (at.lean) ctx.rotate(at.lean);
+        ctx.scale(at.sx, at.sy);
+        ctx.drawImage(this.canvas, size / 2 - g.halfW * s, size / 2 - h / 2 * s, 2 * g.halfW * s, h * s, -g.halfW * unit2, -g.up * unit2, 2 * g.halfW * unit2, h * unit2);
+      } catch (err) {
+        e.state = "failed";
+        e.mesh = null;
+        ctx.restore();
+        return false;
+      }
+      ctx.restore();
+      return true;
+    }
+    // Where the top of the model's skull is in the scene (pixels), following the pose and the camera: the place a
+    // hat sits, and the top of the animal for name tags, taps and sleepy Zs. Null when the model is not in use.
+    crown(ch, at) {
+      const e = this.entry(ch);
+      if (!e) return null;
+      try {
+        const g = e.geo, unit2 = lengthOf(ch, e.spec), pose = solidPose(e.model, engineState(ch, unit2));
+        let p = g.crown;
+        if (g.head >= 0) {
+          const m = boneMatrices(e.model, pose);
+          p = m4point(m.subarray(g.head * 16, g.head * 16 + 16), g.crown);
+        }
+        const v = seen(turnOf(yawOf(ch, e.model.meta.plan)), p, g.anchor);
+        const x = at.x + v[0] * unit2 * at.sx, y = at.y - v[1] * unit2 * at.sy;
+        return isFinite(x) && isFinite(y) ? { x, y } : null;
+      } catch (err) {
+        return null;
+      }
+    }
+    // For tests and for looking into a problem: is there WebGL, and how far each model has got.
+    status() {
+      const models = {};
+      for (const [id, e] of this.models) models[id] = e.state;
+      return { webgl: !this.dead && !!this.gl && !this.lost, models };
+    }
+  };
+  var solid3d = new Solid3D();
+  function whenModelsChange(fn) {
+    solid3d.onChange = fn;
+  }
+  if (typeof window !== "undefined") window.__wf3d = () => solid3d.status();
+
   // js/data/rigs.js
   var RIGS = { "alala": { "cells": { "0": [0.109, 0.039, 0.887, 0.961], "3": [0.059, 0.043, 0.941, 0.961], "4": [0.039, 0.18, 0.961, 0.961], "5": [0.082, 0.039, 0.914, 0.957] }, "parts": { "body": [0, 302, 285, 209], "bodyShut": [287, 302, 285, 209], "leg": [0, 513, 137, 201], "legFar": [139, 513, 137, 201], "tail": [278, 513, 202, 148], "wing": [0, 0, 202, 300], "wingFar": [204, 0, 202, 300], "wingFold": [408, 0, 169, 292] }, "plan": "bird" }, "bat-flyingfox": { "cells": { "0": [0.211, 0.039, 0.789, 0.961], "3": [0.238, 0.039, 0.758, 0.961], "4": [0.043, 0.094, 0.961, 0.961], "5": [0.219, 0.039, 0.785, 0.961] }, "parts": { "body": [0, 302, 259, 201], "bodyShut": [261, 302, 259, 201], "extra": [0, 505, 263, 123], "leg": [265, 505, 55, 118], "wing": [140, 0, 184, 210], "wingFar": [326, 0, 184, 210], "wingFold": [0, 0, 138, 300] }, "plan": "bat" }, "bat-painted": { "cells": { "0": [0.215, 0.043, 0.781, 0.961], "3": [0.039, 0.195, 0.957, 0.957], "4": [0.039, 0.32, 0.961, 0.957], "5": [0.215, 0.039, 0.785, 0.961] }, "parts": { "body": [0, 302, 239, 211], "bodyShut": [241, 302, 239, 211], "extra": [0, 515, 229, 121], "leg": [482, 302, 74, 127], "wing": [0, 0, 206, 300], "wingFar": [208, 0, 206, 300], "wingFold": [416, 0, 97, 260] }, "plan": "bat" }, "bat-spectacled": { "cells": { "0": [0.238, 0.039, 0.754, 0.961], "3": [0.246, 0.039, 0.754, 0.961], "4": [0.039, 0.199, 0.961, 0.961], "5": [0.246, 0.039, 0.75, 0.957] }, "parts": { "body": [258, 302, 254, 210], "bodyShut": [0, 302, 256, 211], "extra": [0, 515, 198, 102], "leg": [514, 302, 87, 115], "wing": [129, 0, 229, 263], "wingFar": [360, 0, 229, 263], "wingFold": [0, 0, 127, 300] }, "plan": "bat" }, "bat-white": { "cells": { "0": [0.129, 0.043, 0.863, 0.961], "3": [0.141, 0.039, 0.859, 0.961], "4": [0.039, 0.266, 0.961, 0.961], "5": [0.137, 0.043, 0.867, 0.961] }, "parts": { "body": [266, 302, 266, 237], "bodyShut": [0, 302, 264, 238], "extra": [0, 542, 286, 147], "leg": [288, 542, 92, 109], "wing": [135, 0, 200, 249], "wingFar": [337, 0, 200, 249], "wingFold": [0, 0, 133, 300] }, "plan": "bat" }, "bluesided": { "cells": { "0": [0.043, 0.113, 0.961, 0.961], "3": [0.039, 0.258, 0.957, 0.961], "4": [0.039, 0.254, 0.961, 0.961], "5": [0.039, 0.461, 0.961, 0.961] }, "parts": { "arm": [0, 0, 154, 259], "armFar": [156, 0, 154, 259], "body": [0, 261, 297, 238], "bodyShut": [299, 261, 300, 237], "foot": [70, 501, 265, 170], "footFar": [337, 501, 265, 170], "shin": [601, 261, 68, 224], "shinFar": [0, 501, 68, 224], "thigh": [312, 0, 106, 240], "thighFar": [420, 0, 106, 240] }, "plan": "frog" }, "capy-guineapig": { "cells": { "0": [0.039, 0.352, 0.926, 0.961], "3": [0.039, 0.41, 0.957, 0.961], "4": [0.113, 0.043, 0.879, 0.961], "5": [0.043, 0.312, 0.961, 0.961] }, "parts": { "back": [234, 211, 132, 183], "backFar": [368, 211, 132, 183], "body": [0, 0, 300, 209], "extra": [0, 419, 113, 130], "front": [502, 211, 89, 169], "frontFar": [593, 211, 89, 169], "head": [302, 0, 232, 206], "headShut": [0, 211, 232, 206] }, "plan": "quad" }, "capy-mara": { "cells": { "0": [0.164, 0.043, 0.836, 0.961], "3": [0.039, 0.25, 0.953, 0.961], "4": [0.043, 0.246, 0.957, 0.961], "5": [0.039, 0.152, 0.957, 0.957] }, "parts": { "back": [375, 0, 110, 243], "backFar": [487, 0, 110, 243], "body": [74, 281, 300, 180], "extra": [376, 281, 115, 73], "front": [599, 0, 72, 242], "frontFar": [0, 281, 72, 242], "head": [0, 0, 186, 279], "headShut": [188, 0, 185, 279] }, "plan": "quad" }, "glass-balionotus": { "cells": { "0": [0.039, 0.176, 0.957, 0.957], "3": [0.043, 0.34, 0.961, 0.961], "4": [0.043, 0.07, 0.957, 0.961], "5": [0.039, 0.438, 0.957, 0.961] }, "parts": { "arm": [0, 0, 105, 262], "armFar": [107, 0, 105, 262], "body": [0, 264, 298, 257], "bodyShut": [214, 0, 298, 258], "foot": [80, 523, 300, 152], "footFar": [382, 523, 300, 152], "shin": [572, 264, 78, 202], "shinFar": [0, 523, 78, 202], "thigh": [300, 264, 134, 218], "thighFar": [436, 264, 134, 218] }, "plan": "frog" }, "glass-manduriacu": { "cells": { "0": [0.039, 0.164, 0.961, 0.961], "3": [0.039, 0.328, 0.961, 0.961], "4": [0.066, 0.039, 0.934, 0.961], "5": [0.043, 0.43, 0.961, 0.961] }, "parts": { "arm": [0, 280, 127, 261], "armFar": [129, 280, 127, 261], "body": [0, 0, 300, 278], "bodyShut": [302, 0, 299, 277], "foot": [79, 543, 236, 131], "footFar": [317, 543, 236, 131], "shin": [546, 280, 77, 226], "shinFar": [0, 543, 77, 226], "thigh": [258, 280, 142, 245], "thighFar": [402, 280, 142, 245] }, "plan": "frog" }, "glass-mashpi": { "cells": { "0": [0.039, 0.215, 0.961, 0.961], "3": [0.039, 0.383, 0.961, 0.961], "4": [0.039, 0.039, 0.961, 0.961], "5": [0.039, 0.492, 0.961, 0.957] }, "parts": { "arm": [0, 268, 97, 261], "armFar": [99, 268, 97, 261], "body": [0, 0, 300, 266], "bodyShut": [302, 0, 299, 266], "foot": [0, 531, 270, 148], "footFar": [272, 531, 270, 148], "shin": [462, 268, 70, 203], "shinFar": [534, 268, 70, 203], "thigh": [198, 268, 130, 219], "thighFar": [330, 268, 130, 219] }, "plan": "frog" }, "glass-nouns": { "cells": { "0": [0.043, 0.273, 0.961, 0.961], "3": [0.039, 0.281, 0.961, 0.961], "4": [0.039, 0.129, 0.961, 0.961], "5": [0.039, 0.52, 0.961, 0.961] }, "parts": { "arm": [0, 266, 124, 254], "armFar": [126, 266, 124, 254], "body": [0, 0, 300, 264], "bodyShut": [302, 0, 300, 264], "foot": [0, 522, 272, 132], "footFar": [274, 522, 272, 132], "shin": [530, 266, 83, 207], "shinFar": [615, 266, 83, 207], "thigh": [252, 266, 137, 240], "thighFar": [391, 266, 137, 240] }, "plan": "frog" }, "golden": { "cells": { "0": [0.055, 0.043, 0.941, 0.957], "3": [0.039, 0.199, 0.961, 0.957], "4": [0.039, 0.164, 0.961, 0.957], "5": [0.039, 0.254, 0.961, 0.961] }, "parts": { "arm": [0, 0, 104, 295], "armFar": [106, 0, 104, 295], "body": [0, 297, 299, 246], "bodyShut": [301, 297, 300, 246], "foot": [85, 545, 284, 152], "footFar": [371, 545, 284, 152], "shin": [603, 297, 83, 239], "shinFar": [0, 545, 83, 239], "thigh": [212, 0, 137, 253], "thighFar": [351, 0, 137, 253] }, "plan": "frog" }, "golfodulcean": { "cells": { "0": [0.039, 0.254, 0.961, 0.961], "3": [0.039, 0.336, 0.961, 0.957], "4": [0.043, 0.273, 0.961, 0.961], "5": [0.043, 0.477, 0.961, 0.961] }, "parts": { "arm": [0, 0, 101, 244], "armFar": [103, 0, 101, 244], "body": [0, 246, 300, 195], "bodyShut": [302, 246, 300, 195], "foot": [0, 443, 237, 118], "footFar": [239, 443, 237, 118], "shin": [460, 0, 73, 206], "shinFar": [535, 0, 73, 206], "thigh": [206, 0, 125, 226], "thighFar": [333, 0, 125, 226] }, "plan": "frog" }, "harlequin": { "cells": { "0": [0.098, 0.039, 0.902, 0.961], "3": [0.043, 0.238, 0.961, 0.961], "4": [0.039, 0.07, 0.961, 0.957], "5": [0.039, 0.363, 0.961, 0.961] }, "parts": { "arm": [0, 0, 119, 292], "armFar": [121, 0, 119, 292], "body": [242, 0, 300, 279], "bodyShut": [0, 294, 299, 277], "foot": [81, 573, 262, 157], "footFar": [345, 573, 262, 157], "shin": [597, 294, 79, 236], "shinFar": [0, 573, 79, 236], "thigh": [301, 294, 146, 255], "thighFar": [449, 294, 146, 255] }, "plan": "frog" }, "koala-joey": { "cells": { "0": [0.062, 0.039, 0.938, 0.961], "3": [0.09, 0.039, 0.906, 0.961], "4": [0.043, 0.211, 0.961, 0.957], "5": [0.113, 0.039, 0.887, 0.961] }, "parts": { "back": [272, 0, 168, 267], "backFar": [442, 0, 168, 267], "body": [0, 0, 270, 282], "extra": [302, 532, 156, 147], "front": [0, 284, 111, 246], "frontFar": [113, 284, 111, 246], "head": [226, 284, 299, 235], "headShut": [0, 532, 300, 234] }, "plan": "quad", "style": "joey" }, "koala-nsw": { "cells": { "0": [0.141, 0.043, 0.859, 0.957], "3": [0.098, 0.039, 0.895, 0.957], "4": [0.043, 0.152, 0.961, 0.961], "5": [0.137, 0.039, 0.863, 0.961] }, "parts": { "back": [0, 0, 148, 239], "backFar": [150, 0, 148, 239], "body": [0, 459, 275, 180], "extra": [277, 459, 161, 135], "front": [300, 0, 126, 237], "frontFar": [428, 0, 126, 237], "head": [0, 241, 300, 216], "headShut": [302, 241, 299, 216] }, "plan": "quad" }, "koala-qld": { "cells": { "0": [0.062, 0.039, 0.934, 0.961], "3": [0.07, 0.039, 0.926, 0.957], "4": [0.039, 0.238, 0.957, 0.961], "5": [0.141, 0.043, 0.863, 0.961] }, "parts": { "back": [0, 0, 162, 267], "backFar": [164, 0, 162, 267], "body": [0, 497, 269, 186], "extra": [271, 497, 209, 186], "front": [328, 0, 110, 251], "frontFar": [440, 0, 110, 251], "head": [302, 269, 300, 225], "headShut": [0, 269, 300, 226] }, "plan": "quad" }, "koala-vic": { "cells": { "0": [0.082, 0.039, 0.918, 0.961], "3": [0.137, 0.039, 0.859, 0.961], "4": [0.039, 0.203, 0.961, 0.961], "5": [0.148, 0.039, 0.848, 0.961] }, "parts": { "back": [0, 0, 174, 264], "backFar": [176, 0, 174, 264], "body": [0, 486, 280, 196], "extra": [282, 486, 150, 176], "front": [352, 0, 135, 253], "frontFar": [489, 0, 135, 253], "head": [302, 266, 295, 216], "headShut": [0, 266, 300, 218] }, "plan": "quad" }, "lemurleaf": { "cells": { "0": [0.043, 0.18, 0.957, 0.961], "3": [0.043, 0.277, 0.961, 0.957], "4": [0.117, 0.039, 0.879, 0.957], "5": [0.043, 0.469, 0.957, 0.961] }, "parts": { "arm": [0, 0, 105, 252], "armFar": [107, 0, 105, 252], "body": [0, 254, 291, 205], "bodyShut": [293, 254, 293, 205], "foot": [0, 461, 300, 165], "footFar": [302, 461, 300, 165], "shin": [309, 0, 46, 226], "shinFar": [452, 0, 46, 226], "thigh": [214, 0, 93, 226], "thighFar": [357, 0, 93, 226] }, "plan": "frog" }, "panda-chinese-red": { "cells": { "0": [0.156, 0.039, 0.84, 0.961], "3": [0.074, 0.125, 0.918, 0.961], "4": [0.219, 0.039, 0.781, 0.961], "5": [0.039, 0.41, 0.961, 0.961] }, "parts": { "back": [460, 0, 140, 208], "backFar": [0, 221, 140, 208], "body": [396, 221, 300, 180], "extra": [0, 431, 277, 164], "front": [142, 221, 125, 189], "frontFar": [269, 221, 125, 189], "head": [0, 0, 228, 219], "headShut": [230, 0, 228, 219] }, "plan": "quad", "tail": true }, "panda-giant": { "cells": { "0": [0.137, 0.039, 0.859, 0.961], "3": [0.156, 0.043, 0.84, 0.961], "4": [0.039, 0.074, 0.961, 0.961], "5": [0.051, 0.039, 0.949, 0.961] }, "parts": { "back": [0, 0, 197, 275], "backFar": [199, 0, 197, 275], "body": [157, 531, 300, 229], "extra": [398, 0, 159, 267], "front": [494, 277, 155, 248], "frontFar": [0, 531, 155, 248], "head": [0, 277, 245, 252], "headShut": [247, 277, 245, 252] }, "plan": "quad" }, "panda-qinling": { "cells": { "0": [0.254, 0.191, 0.91, 0.961], "3": [0.113, 0.039, 0.887, 0.961], "4": [0.164, 0.316, 0.895, 0.961], "5": [0.039, 0.234, 0.961, 0.961] }, "parts": { "back": [0, 507, 151, 231], "backFar": [153, 507, 151, 231], "body": [312, 0, 300, 254], "extra": [523, 264, 142, 239], "front": [0, 0, 154, 262], "frontFar": [156, 0, 154, 262], "head": [263, 264, 258, 240], "headShut": [0, 264, 261, 241] }, "plan": "quad" }, "panda-red": { "cells": { "0": [0.199, 0.043, 0.793, 0.961], "3": [0.066, 0.043, 0.93, 0.957], "4": [0.207, 0.039, 0.789, 0.961], "5": [0.039, 0.387, 0.957, 0.961] }, "parts": { "back": [0, 0, 140, 228], "backFar": [142, 0, 140, 228], "body": [0, 436, 296, 193], "extra": [298, 436, 300, 170], "front": [284, 0, 115, 222], "frontFar": [401, 0, 115, 222], "head": [0, 230, 226, 204], "headShut": [228, 230, 226, 204] }, "plan": "quad", "tail": true }, "sihek": { "cells": { "0": [0.039, 0.059, 0.961, 0.961], "3": [0.039, 0.137, 0.957, 0.961], "4": [0.074, 0.039, 0.922, 0.957], "5": [0.074, 0.043, 0.922, 0.961] }, "parts": { "body": [0, 302, 285, 229], "bodyShut": [287, 302, 285, 229], "leg": [574, 302, 104, 125], "legFar": [0, 533, 104, 125], "tail": [106, 533, 213, 103], "wing": [0, 0, 219, 300], "wingFar": [221, 0, 219, 300], "wingFold": [442, 0, 175, 271] }, "plan": "bird" }, "sloth-maned": { "cells": { "0": [0.039, 0.238, 0.957, 0.961], "3": [0.039, 0.133, 0.961, 0.961], "4": [0.039, 0.336, 0.961, 0.961], "5": [0.043, 0.113, 0.961, 0.961] }, "parts": { "back": [260, 0, 129, 248], "backFar": [391, 0, 129, 248], "body": [0, 503, 300, 217], "extra": [302, 503, 144, 169], "front": [0, 0, 128, 281], "frontFar": [130, 0, 128, 281], "head": [0, 283, 239, 218], "headShut": [241, 283, 240, 218] }, "plan": "quad", "style": "sloth" }, "sloth-pygmy": { "cells": { "0": [0.039, 0.102, 0.961, 0.961], "3": [0.043, 0.039, 0.961, 0.957], "4": [0.039, 0.371, 0.961, 0.961], "5": [0.039, 0.105, 0.961, 0.961] }, "parts": { "back": [220, 0, 133, 225], "backFar": [355, 0, 133, 225], "body": [0, 274, 300, 193], "extra": [226, 469, 170, 173], "front": [0, 0, 108, 272], "frontFar": [110, 0, 108, 272], "head": [302, 274, 222, 187], "headShut": [0, 469, 224, 186] }, "plan": "quad", "style": "sloth" }, "sloth-southern-maned": { "cells": { "0": [0.039, 0.078, 0.961, 0.957], "3": [0.09, 0.039, 0.91, 0.957], "4": [0.043, 0.395, 0.961, 0.961], "5": [0.074, 0.039, 0.926, 0.961] }, "parts": { "back": [302, 253, 117, 199], "backFar": [421, 253, 117, 199], "body": [0, 253, 300, 209], "extra": [540, 253, 126, 133], "front": [0, 0, 102, 251], "frontFar": [104, 0, 102, 251], "head": [208, 0, 220, 219], "headShut": [430, 0, 220, 219] }, "plan": "quad", "style": "sloth" }, "snake-kingcobra": { "cells": { "0": [0.082, 0.039, 0.914, 0.957], "3": [0.039, 0.496, 0.957, 0.961], "4": [0.133, 0.039, 0.859, 0.961], "5": [0.039, 0.359, 0.957, 0.957] }, "parts": { "extra": [0, 232, 236, 88], "head": [0, 0, 164, 230], "headShut": [166, 0, 164, 230], "headTongue": [332, 0, 186, 230], "strip": [238, 232, 300, 53], "tailTip": [0, 322, 251, 53] }, "plan": "snake" }, "snake-racer": { "cells": { "0": [0.039, 0.188, 0.957, 0.961], "3": [0.039, 0.516, 0.957, 0.957], "4": [0.039, 0.492, 0.961, 0.961], "5": [0.039, 0.406, 0.957, 0.961] }, "parts": { "extra": [0, 125, 283, 96], "head": [255, 0, 214, 121], "headShut": [471, 0, 210, 120], "headTongue": [0, 0, 253, 123], "strip": [0, 223, 300, 53], "tailTip": [285, 125, 262, 54] }, "plan": "snake" }, "snake-roundisland": { "cells": { "0": [0.051, 0.043, 0.949, 0.957], "3": [0.039, 0.512, 0.957, 0.961], "4": [0.277, 0.039, 0.723, 0.957], "5": [0.039, 0.355, 0.961, 0.957] }, "parts": { "extra": [0, 105, 267, 92], "head": [0, 0, 217, 103], "headShut": [219, 0, 217, 103], "headTongue": [438, 0, 238, 103], "strip": [269, 105, 300, 55], "tailTip": [0, 199, 259, 54] }, "plan": "snake" }, "snake-sfgarter": { "cells": { "0": [0.043, 0.113, 0.961, 0.957], "3": [0.039, 0.52, 0.961, 0.957], "4": [0.039, 0.66, 0.961, 0.961], "5": [0.043, 0.309, 0.961, 0.961] }, "parts": { "extra": [290, 126, 281, 101], "head": [0, 0, 262, 124], "headShut": [264, 0, 260, 124], "headTongue": [0, 126, 288, 124], "strip": [288, 252, 300, 76], "tailTip": [0, 252, 286, 77] }, "plan": "snake" } };
 
@@ -6472,7 +7585,7 @@ ${[0, 1, 2].map((i) => `
   var PHOTOS = { "animals": ["alala", "bat-flyingfox", "bat-painted", "bat-spectacled", "bat-white", "bluesided", "capy-guineapig", "capy-mara", "glass-balionotus", "glass-manduriacu", "glass-mashpi", "glass-nouns", "golden", "golfodulcean", "harlequin", "koala-joey", "koala-nsw", "koala-qld", "koala-vic", "lemurleaf", "panda-chinese-red", "panda-giant", "panda-qinling", "panda-red", "sihek", "sloth-maned", "sloth-pygmy", "sloth-southern-maned", "snake-kingcobra", "snake-racer", "snake-roundisland", "snake-sfgarter"], "lands": ["antigua", "atlantic", "caribbean", "choco", "costarica", "escudo", "eucalypt", "golfodulce", "hawaii", "himalaya", "moleques", "palmyra", "panama", "patagonia", "qinling", "roundisland", "sfpeninsula", "sichuan", "thai", "wettropics"] };
 
   // js/data/photorigs.js
-  var PHOTO_RIGS = { "bat-flyingfox": { "parts": { "body": [0, 302, 253, 196], "bodyShut": [255, 302, 257, 195], "extra": [0, 500, 266, 139], "leg": [268, 500, 57, 126], "wing": [154, 0, 194, 218], "wingFar": [350, 0, 194, 218], "wingFold": [0, 0, 152, 300] }, "plan": "bat" }, "bat-white": { "parts": { "body": [0, 302, 267, 227], "bodyShut": [269, 302, 267, 227], "extra": [0, 531, 296, 160], "leg": [298, 531, 100, 127], "wing": [134, 0, 237, 249], "wingFar": [373, 0, 237, 249], "wingFold": [0, 0, 132, 300] }, "plan": "bat" }, "bluesided": { "parts": { "arm": [0, 0, 150, 255], "armFar": [152, 0, 150, 255], "body": [304, 0, 300, 235], "bodyShut": [234, 257, 297, 232], "foot": [0, 494, 264, 166], "footFar": [266, 494, 264, 166], "shin": [533, 257, 78, 226], "shinFar": [613, 257, 78, 226], "thigh": [0, 257, 115, 235], "thighFar": [117, 257, 115, 235] }, "plan": "frog" }, "capy-mara": { "parts": { "back": [0, 0, 130, 251], "backFar": [132, 0, 130, 251], "body": [215, 253, 300, 181], "extra": [517, 253, 124, 80], "front": [264, 0, 90, 249], "frontFar": [356, 0, 90, 249], "head": [448, 0, 213, 236], "headShut": [0, 253, 213, 236] }, "plan": "quad" }, "glass-balionotus": { "parts": { "arm": [0, 0, 106, 251], "armFar": [108, 0, 106, 251], "body": [216, 0, 300, 244], "bodyShut": [0, 253, 300, 243], "foot": [81, 498, 284, 147], "footFar": [367, 498, 284, 147], "shin": [570, 253, 79, 191], "shinFar": [0, 498, 79, 191], "thigh": [302, 253, 132, 206], "thighFar": [436, 253, 132, 206] }, "plan": "frog" }, "glass-manduriacu": { "parts": { "arm": [0, 275, 128, 261], "armFar": [130, 275, 128, 261], "body": [0, 0, 299, 273], "bodyShut": [301, 0, 300, 273], "foot": [80, 538, 234, 130], "footFar": [316, 538, 234, 130], "shin": [548, 275, 78, 227], "shinFar": [0, 538, 78, 227], "thigh": [260, 275, 142, 243], "thighFar": [404, 275, 142, 243] }, "plan": "frog" }, "glass-mashpi": { "parts": { "arm": [0, 269, 103, 262], "armFar": [105, 269, 103, 262], "body": [0, 0, 295, 267], "bodyShut": [297, 0, 300, 266], "foot": [0, 533, 270, 145], "footFar": [272, 533, 270, 145], "shin": [470, 269, 71, 209], "shinFar": [543, 269, 71, 209], "thigh": [210, 269, 128, 222], "thighFar": [340, 269, 128, 222] }, "plan": "frog" }, "glass-nouns": { "parts": { "arm": [0, 251, 114, 241], "armFar": [116, 251, 114, 241], "body": [0, 0, 300, 249], "bodyShut": [302, 0, 299, 247], "foot": [0, 494, 259, 133], "footFar": [261, 494, 259, 133], "shin": [504, 251, 80, 198], "shinFar": [586, 251, 80, 198], "thigh": [232, 251, 134, 230], "thighFar": [368, 251, 134, 230] }, "plan": "frog" }, "golden": { "parts": { "arm": [0, 0, 104, 286], "armFar": [106, 0, 104, 286], "body": [0, 288, 300, 236], "bodyShut": [302, 288, 298, 236], "foot": [82, 526, 271, 148], "footFar": [355, 526, 271, 148], "shin": [602, 288, 80, 231], "shinFar": [0, 526, 80, 231], "thigh": [212, 0, 139, 244], "thighFar": [353, 0, 139, 244] }, "plan": "frog" }, "harlequin": { "parts": { "arm": [0, 0, 124, 299], "armFar": [126, 0, 124, 299], "body": [252, 0, 300, 288], "bodyShut": [0, 301, 299, 285], "foot": [85, 588, 271, 173], "footFar": [358, 588, 271, 173], "shin": [607, 301, 83, 243], "shinFar": [0, 588, 83, 243], "thigh": [301, 301, 151, 265], "thighFar": [454, 301, 151, 265] }, "plan": "frog" }, "koala-joey": { "parts": { "back": [274, 0, 182, 286], "backFar": [458, 0, 182, 286], "body": [0, 0, 272, 286], "extra": [302, 561, 175, 167], "front": [0, 288, 128, 271], "frontFar": [130, 288, 128, 271], "head": [260, 288, 299, 247], "headShut": [0, 561, 300, 245] }, "plan": "quad", "style": "joey" }, "koala-nsw": { "parts": { "back": [0, 0, 153, 241], "backFar": [155, 0, 153, 241], "body": [0, 469, 263, 176], "extra": [265, 469, 165, 141], "front": [310, 0, 135, 236], "frontFar": [447, 0, 135, 236], "head": [0, 243, 300, 224], "headShut": [302, 243, 299, 223] }, "plan": "quad" }, "koala-qld": { "parts": { "back": [0, 0, 186, 284], "backFar": [188, 0, 186, 284], "body": [0, 530, 291, 203], "extra": [293, 530, 227, 188], "front": [376, 0, 135, 268], "frontFar": [513, 0, 135, 268], "head": [0, 286, 299, 242], "headShut": [301, 286, 300, 241] }, "plan": "quad" }, "koala-vic": { "parts": { "back": [0, 0, 201, 295], "backFar": [203, 0, 201, 295], "body": [299, 576, 284, 195], "extra": [0, 809, 175, 186], "front": [406, 0, 151, 277], "frontFar": [0, 297, 151, 277], "head": [153, 297, 300, 232], "headShut": [0, 576, 297, 231] }, "plan": "quad" }, "lemurleaf": { "parts": { "arm": [0, 0, 102, 254], "armFar": [104, 0, 102, 254], "body": [0, 256, 288, 194], "bodyShut": [290, 256, 288, 194], "foot": [0, 452, 300, 161], "footFar": [302, 452, 300, 161], "shin": [309, 0, 50, 229], "shinFar": [462, 0, 50, 229], "thigh": [208, 0, 99, 229], "thighFar": [361, 0, 99, 229] }, "plan": "frog" }, "panda-chinese-red": { "parts": { "back": [475, 0, 162, 221], "backFar": [0, 227, 162, 221], "body": [0, 450, 300, 179], "extra": [302, 450, 280, 172], "front": [164, 227, 139, 207], "frontFar": [305, 227, 139, 207], "head": [0, 0, 233, 225], "headShut": [235, 0, 238, 223] }, "plan": "quad", "tail": true }, "panda-giant": { "parts": { "back": [0, 0, 229, 274], "backFar": [231, 0, 229, 274], "body": [169, 535, 300, 229], "extra": [462, 0, 172, 268], "front": [510, 276, 167, 253], "frontFar": [0, 535, 167, 253], "head": [0, 276, 253, 257], "headShut": [255, 276, 253, 256] }, "plan": "quad" }, "panda-qinling": { "parts": { "back": [263, 531, 171, 242], "backFar": [436, 531, 171, 242], "body": [350, 0, 300, 260], "extra": [0, 279, 178, 250], "front": [0, 0, 173, 277], "frontFar": [175, 0, 173, 277], "head": [180, 279, 260, 244], "headShut": [0, 531, 261, 244] }, "plan": "quad" }, "panda-red": { "parts": { "back": [0, 0, 149, 233], "backFar": [151, 0, 149, 233], "body": [0, 440, 297, 195], "extra": [299, 440, 300, 174], "front": [302, 0, 125, 229], "frontFar": [429, 0, 125, 229], "head": [0, 235, 232, 203], "headShut": [234, 235, 229, 203] }, "plan": "quad", "tail": true }, "snake-kingcobra": { "parts": { "extra": [0, 232, 232, 88], "head": [197, 0, 165, 229], "headShut": [364, 0, 165, 229], "headTongue": [0, 0, 195, 230], "strip": [0, 322, 300, 55], "tailTip": [234, 232, 252, 57] }, "plan": "snake" }, "snake-racer": { "parts": { "extra": [0, 119, 279, 90], "head": [0, 0, 212, 117], "headShut": [214, 0, 210, 117], "headTongue": [426, 0, 247, 117], "strip": [281, 119, 300, 49], "tailTip": [0, 211, 262, 49] }, "plan": "snake" }, "snake-roundisland": { "parts": { "extra": [0, 106, 268, 92], "head": [0, 0, 217, 104], "headShut": [219, 0, 217, 104], "headTongue": [438, 0, 244, 104], "strip": [270, 106, 300, 55], "tailTip": [0, 200, 259, 52] }, "plan": "snake" }, "snake-sfgarter": { "parts": { "extra": [264, 126, 282, 100], "head": [0, 0, 263, 124], "headShut": [0, 126, 262, 122], "headTongue": [265, 0, 295, 124], "strip": [0, 250, 300, 78], "tailTip": [302, 250, 285, 78] }, "plan": "snake" } };
+  var PHOTO_RIGS = { "alala": { "parts": { "body": [296, 302, 280, 206], "bodyShut": [0, 514, 283, 206], "leg": [0, 302, 146, 210], "legFar": [148, 302, 146, 210], "tail": [285, 514, 218, 158], "wing": [182, 0, 210, 299], "wingFar": [394, 0, 210, 299], "wingFold": [0, 0, 180, 300] }, "plan": "bird" }, "bat-flyingfox": { "parts": { "body": [0, 302, 253, 196], "bodyShut": [255, 302, 257, 195], "extra": [0, 500, 266, 139], "leg": [268, 500, 57, 126], "wing": [154, 0, 194, 218], "wingFar": [350, 0, 194, 218], "wingFold": [0, 0, 152, 300] }, "plan": "bat" }, "bat-painted": { "parts": { "body": [0, 302, 251, 223], "bodyShut": [253, 302, 249, 223], "extra": [0, 527, 237, 137], "leg": [504, 302, 83, 142], "wing": [0, 0, 213, 300], "wingFar": [215, 0, 213, 300], "wingFold": [430, 0, 102, 260] }, "plan": "bat" }, "bat-spectacled": { "parts": { "body": [280, 302, 277, 219], "bodyShut": [0, 302, 278, 220], "extra": [0, 524, 204, 125], "leg": [559, 302, 86, 127], "wing": [131, 0, 237, 257], "wingFar": [370, 0, 237, 257], "wingFold": [0, 0, 129, 300] }, "plan": "bat" }, "bat-white": { "parts": { "body": [0, 302, 267, 227], "bodyShut": [269, 302, 267, 227], "extra": [0, 531, 296, 160], "leg": [298, 531, 100, 127], "wing": [134, 0, 237, 249], "wingFar": [373, 0, 237, 249], "wingFold": [0, 0, 132, 300] }, "plan": "bat" }, "bluesided": { "parts": { "arm": [0, 0, 150, 255], "armFar": [152, 0, 150, 255], "body": [304, 0, 300, 235], "bodyShut": [234, 257, 297, 232], "foot": [0, 494, 264, 166], "footFar": [266, 494, 264, 166], "shin": [533, 257, 78, 226], "shinFar": [613, 257, 78, 226], "thigh": [0, 257, 115, 235], "thighFar": [117, 257, 115, 235] }, "plan": "frog" }, "capy-guineapig": { "parts": { "back": [302, 216, 142, 208], "backFar": [446, 216, 142, 208], "body": [0, 216, 300, 210], "extra": [236, 428, 137, 146], "front": [0, 428, 116, 193], "frontFar": [118, 428, 116, 193], "head": [0, 0, 229, 214], "headShut": [231, 0, 231, 214] }, "plan": "quad" }, "capy-mara": { "parts": { "back": [0, 0, 130, 251], "backFar": [132, 0, 130, 251], "body": [215, 253, 300, 181], "extra": [517, 253, 124, 80], "front": [264, 0, 90, 249], "frontFar": [356, 0, 90, 249], "head": [448, 0, 213, 236], "headShut": [0, 253, 213, 236] }, "plan": "quad" }, "glass-balionotus": { "parts": { "arm": [0, 0, 106, 251], "armFar": [108, 0, 106, 251], "body": [216, 0, 300, 244], "bodyShut": [0, 253, 300, 243], "foot": [81, 498, 284, 147], "footFar": [367, 498, 284, 147], "shin": [570, 253, 79, 191], "shinFar": [0, 498, 79, 191], "thigh": [302, 253, 132, 206], "thighFar": [436, 253, 132, 206] }, "plan": "frog" }, "glass-manduriacu": { "parts": { "arm": [0, 275, 128, 261], "armFar": [130, 275, 128, 261], "body": [0, 0, 299, 273], "bodyShut": [301, 0, 300, 273], "foot": [80, 538, 234, 130], "footFar": [316, 538, 234, 130], "shin": [548, 275, 78, 227], "shinFar": [0, 538, 78, 227], "thigh": [260, 275, 142, 243], "thighFar": [404, 275, 142, 243] }, "plan": "frog" }, "glass-mashpi": { "parts": { "arm": [0, 269, 103, 262], "armFar": [105, 269, 103, 262], "body": [0, 0, 295, 267], "bodyShut": [297, 0, 300, 266], "foot": [0, 533, 270, 145], "footFar": [272, 533, 270, 145], "shin": [470, 269, 71, 209], "shinFar": [543, 269, 71, 209], "thigh": [210, 269, 128, 222], "thighFar": [340, 269, 128, 222] }, "plan": "frog" }, "glass-nouns": { "parts": { "arm": [0, 251, 114, 241], "armFar": [116, 251, 114, 241], "body": [0, 0, 300, 249], "bodyShut": [302, 0, 299, 247], "foot": [0, 494, 259, 133], "footFar": [261, 494, 259, 133], "shin": [504, 251, 80, 198], "shinFar": [586, 251, 80, 198], "thigh": [232, 251, 134, 230], "thighFar": [368, 251, 134, 230] }, "plan": "frog" }, "golden": { "parts": { "arm": [0, 0, 104, 286], "armFar": [106, 0, 104, 286], "body": [0, 288, 300, 236], "bodyShut": [302, 288, 298, 236], "foot": [82, 526, 271, 148], "footFar": [355, 526, 271, 148], "shin": [602, 288, 80, 231], "shinFar": [0, 526, 80, 231], "thigh": [212, 0, 139, 244], "thighFar": [353, 0, 139, 244] }, "plan": "frog" }, "golfodulcean": { "parts": { "arm": [0, 0, 100, 251], "armFar": [102, 0, 100, 251], "body": [0, 253, 299, 197], "bodyShut": [301, 253, 300, 197], "foot": [0, 452, 249, 121], "footFar": [251, 452, 249, 121], "shin": [460, 0, 81, 211], "shinFar": [543, 0, 81, 211], "thigh": [204, 0, 126, 230], "thighFar": [332, 0, 126, 230] }, "plan": "frog" }, "harlequin": { "parts": { "arm": [0, 0, 124, 299], "armFar": [126, 0, 124, 299], "body": [252, 0, 300, 288], "bodyShut": [0, 301, 299, 285], "foot": [85, 588, 271, 173], "footFar": [358, 588, 271, 173], "shin": [607, 301, 83, 243], "shinFar": [0, 588, 83, 243], "thigh": [301, 301, 151, 265], "thighFar": [454, 301, 151, 265] }, "plan": "frog" }, "koala-joey": { "parts": { "back": [274, 0, 182, 286], "backFar": [458, 0, 182, 286], "body": [0, 0, 272, 286], "extra": [302, 561, 175, 167], "front": [0, 288, 128, 271], "frontFar": [130, 288, 128, 271], "head": [260, 288, 299, 247], "headShut": [0, 561, 300, 245] }, "plan": "quad", "style": "joey" }, "koala-nsw": { "parts": { "back": [0, 0, 153, 241], "backFar": [155, 0, 153, 241], "body": [0, 469, 263, 176], "extra": [265, 469, 165, 141], "front": [310, 0, 135, 236], "frontFar": [447, 0, 135, 236], "head": [0, 243, 300, 224], "headShut": [302, 243, 299, 223] }, "plan": "quad" }, "koala-qld": { "parts": { "back": [0, 0, 186, 284], "backFar": [188, 0, 186, 284], "body": [0, 530, 291, 203], "extra": [293, 530, 227, 188], "front": [376, 0, 135, 268], "frontFar": [513, 0, 135, 268], "head": [0, 286, 299, 242], "headShut": [301, 286, 300, 241] }, "plan": "quad" }, "koala-vic": { "parts": { "back": [0, 0, 201, 295], "backFar": [203, 0, 201, 295], "body": [299, 576, 284, 195], "extra": [0, 809, 175, 186], "front": [406, 0, 151, 277], "frontFar": [0, 297, 151, 277], "head": [153, 297, 300, 232], "headShut": [0, 576, 297, 231] }, "plan": "quad" }, "lemurleaf": { "parts": { "arm": [0, 0, 102, 254], "armFar": [104, 0, 102, 254], "body": [0, 256, 288, 194], "bodyShut": [290, 256, 288, 194], "foot": [0, 452, 300, 161], "footFar": [302, 452, 300, 161], "shin": [309, 0, 50, 229], "shinFar": [462, 0, 50, 229], "thigh": [208, 0, 99, 229], "thighFar": [361, 0, 99, 229] }, "plan": "frog" }, "panda-chinese-red": { "parts": { "back": [475, 0, 162, 221], "backFar": [0, 227, 162, 221], "body": [0, 450, 300, 179], "extra": [302, 450, 280, 172], "front": [164, 227, 139, 207], "frontFar": [305, 227, 139, 207], "head": [0, 0, 233, 225], "headShut": [235, 0, 238, 223] }, "plan": "quad", "tail": true }, "panda-giant": { "parts": { "back": [0, 0, 229, 274], "backFar": [231, 0, 229, 274], "body": [169, 535, 300, 229], "extra": [462, 0, 172, 268], "front": [510, 276, 167, 253], "frontFar": [0, 535, 167, 253], "head": [0, 276, 253, 257], "headShut": [255, 276, 253, 256] }, "plan": "quad" }, "panda-qinling": { "parts": { "back": [263, 531, 171, 242], "backFar": [436, 531, 171, 242], "body": [350, 0, 300, 260], "extra": [0, 279, 178, 250], "front": [0, 0, 173, 277], "frontFar": [175, 0, 173, 277], "head": [180, 279, 260, 244], "headShut": [0, 531, 261, 244] }, "plan": "quad" }, "panda-red": { "parts": { "back": [0, 0, 149, 233], "backFar": [151, 0, 149, 233], "body": [0, 440, 297, 195], "extra": [299, 440, 300, 174], "front": [302, 0, 125, 229], "frontFar": [429, 0, 125, 229], "head": [0, 235, 232, 203], "headShut": [234, 235, 229, 203] }, "plan": "quad", "tail": true }, "sihek": { "parts": { "body": [0, 302, 280, 227], "bodyShut": [282, 302, 281, 227], "leg": [565, 302, 110, 128], "legFar": [0, 531, 110, 128], "tail": [112, 531, 214, 102], "wing": [0, 0, 218, 300], "wingFar": [220, 0, 218, 300], "wingFold": [440, 0, 174, 275] }, "plan": "bird" }, "sloth-maned": { "parts": { "back": [292, 0, 144, 254], "backFar": [438, 0, 144, 254], "body": [0, 532, 300, 230], "extra": [302, 532, 154, 175], "front": [0, 0, 144, 292], "frontFar": [146, 0, 144, 292], "head": [0, 294, 256, 236], "headShut": [258, 294, 257, 234] }, "plan": "quad", "style": "sloth" }, "sloth-pygmy": { "parts": { "back": [252, 0, 147, 237], "backFar": [401, 0, 147, 237], "body": [0, 292, 300, 203], "extra": [222, 497, 168, 177], "front": [0, 0, 124, 290], "frontFar": [126, 0, 124, 290], "head": [302, 292, 221, 192], "headShut": [0, 497, 220, 191] }, "plan": "quad", "style": "sloth" }, "sloth-southern-maned": { "parts": { "back": [256, 0, 145, 226], "backFar": [403, 0, 145, 226], "body": [0, 502, 300, 219], "extra": [302, 502, 152, 153], "front": [0, 0, 126, 277], "frontFar": [128, 0, 126, 277], "head": [0, 279, 234, 221], "headShut": [236, 279, 234, 221] }, "plan": "quad", "style": "sloth" }, "snake-kingcobra": { "parts": { "extra": [0, 232, 232, 88], "head": [197, 0, 165, 229], "headShut": [364, 0, 165, 229], "headTongue": [0, 0, 195, 230], "strip": [0, 322, 300, 55], "tailTip": [234, 232, 252, 57] }, "plan": "snake" }, "snake-racer": { "parts": { "extra": [0, 119, 279, 90], "head": [0, 0, 212, 117], "headShut": [214, 0, 210, 117], "headTongue": [426, 0, 247, 117], "strip": [281, 119, 300, 49], "tailTip": [0, 211, 262, 49] }, "plan": "snake" }, "snake-roundisland": { "parts": { "extra": [0, 106, 268, 92], "head": [0, 0, 217, 104], "headShut": [219, 0, 217, 104], "headTongue": [438, 0, 244, 104], "strip": [270, 106, 300, 55], "tailTip": [0, 200, 259, 52] }, "plan": "snake" }, "snake-sfgarter": { "parts": { "extra": [264, 126, 282, 100], "head": [0, 0, 263, 124], "headShut": [0, 126, 262, 122], "headTongue": [265, 0, 295, 124], "strip": [0, 250, 300, 78], "tailTip": [302, 250, 285, 78] }, "plan": "snake" } };
 
   // js/scene.js
   var SPOT_ACTIONS = ["special", "eat", "hop", "rest"];
@@ -6492,7 +7605,7 @@ ${[0, 1, 2].map((i) => `
   var reduced = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var still = () => S.calm || S.speed <= 0;
   var gentle = () => reduced();
-  var clamp2 = (v, a, b) => Math.max(a, Math.min(b, v));
+  var clamp4 = (v, a, b) => Math.max(a, Math.min(b, v));
   var SPRITES = typeof window !== "undefined" && window.WF_SPRITES != null ? window.WF_SPRITES : "sprites/";
   var sc = null;
   var badLands = /* @__PURE__ */ new Set();
@@ -6523,7 +7636,7 @@ ${[0, 1, 2].map((i) => `
         }
         low = Math.max(low, a + share * 0.5);
         high = Math.min(high, b - share * 0.5 - span);
-        if (high < low) low = high = clamp2((low + high) / 2, m, Math.max(m, 1 - m - span));
+        if (high < low) low = high = clamp4((low + high) / 2, m, Math.max(m, 1 - m - span));
         home = (low + high) / 2;
       }
       const leader = group[0];
@@ -6562,7 +7675,7 @@ ${[0, 1, 2].map((i) => `
     const then = n === 3 && sc.mood === "clearNight" ? "sleep" : SPOT_ACTIONS[n];
     sc.cmd = { spot: n, x: spot.x, at: sc.t, instant: still() };
     const box = clientX != null && sc.canvas ? sc.canvas.getBoundingClientRect() : null;
-    const px = box ? clamp2(clientX - box.left, 0, sc.layout.W) : spot.x * sc.layout.W;
+    const px = box ? clamp4(clientX - box.left, 0, sc.layout.W) : spot.x * sc.layout.W;
     sc.cmd.x = px / sc.layout.W;
     const quiet = still() || gentle(), trick = quiet ? null : spotTrick(spot.name);
     sc.world.sendAll(px, gentle() && then === "hop" ? "rest" : then, still(), trick);
@@ -6631,7 +7744,7 @@ ${[0, 1, 2].map((i) => `
   }
   var TAG_ROOM = 54;
   function layoutFor(W, H, wide, { fromTop = false, bottomPad = null } = {}) {
-    const scale = clamp2(W / 430, 0.68, 1.5), picH = W / 1.5, picTop = fromTop ? 0 : H - picH;
+    const scale = clamp4(W / 430, 0.68, 1.5), picH = W / 1.5, picTop = fromTop ? 0 : H - picH;
     const floor = H - (bottomPad != null ? bottomPad : wide ? 6 : 30);
     const yFar = picTop + picH * 0.74;
     const yNear = Math.max(yFar + 30, Math.min(picTop + picH * 0.9, floor - TAG_ROOM));
@@ -6657,7 +7770,14 @@ ${[0, 1, 2].map((i) => `
         layout: null,
         els: [],
         set,
-        world: new World({ seed: day, base: SPRITES, rigs: RIGS, photos: set === "photo" ? new Set(PHOTOS.animals) : null, lifeRigs: set === "photo" ? { ...PHOTO_RIGS } : null })
+        world: new World({
+          seed: day,
+          base: SPRITES,
+          rigs: RIGS,
+          photos: set === "photo" ? new Set(PHOTOS.animals) : null,
+          lifeRigs: set === "photo" ? { ...PHOTO_RIGS } : null,
+          solid: set === "photo" ? solid3d : null
+        })
       };
       fresh = true;
     }
@@ -6713,7 +7833,7 @@ ${[0, 1, 2].map((i) => `
     document.getElementById("landTitle").textContent = `Today's animals come from ${land.title}`;
     const top = L.picTop + L.picH * 0.3, bottom = Math.min(L.H - (L.wide ? 0 : 24), L.picTop + L.picH);
     document.getElementById("spots").innerHTML = land.spots.map((s, n) => {
-      const w = L.W / 4, left = clamp2(s.x * L.W - w / 2, 0, L.W - w);
+      const w = L.W / 4, left = clamp4(s.x * L.W - w / 2, 0, L.W - w);
       return `<button type="button" class="spot" data-spot="${n}" style="left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;width:${w.toFixed(1)}px;height:${Math.max(44, bottom - top).toFixed(1)}px"><span class="spotname">${esc(spotLabel(s.name))}</span></button>`;
     }).join("");
     const words = RESTING_WORDS[restCell(sc.mood)];
@@ -6779,6 +7899,7 @@ ${[0, 1, 2].map((i) => `
     }
     draw(true);
   });
+  whenModelsChange(() => draw(true));
   function placeTags() {
     const L = sc.layout, floor = L.floor, ceil = 2;
     const items = (sc.info || sc.world.info()).map((f, i) => {
@@ -6882,6 +8003,7 @@ ${[0, 1, 2].map((i) => `
     set: sc.set,
     photos: sc.world.chars.filter((c) => c.photo || c.life).map((c) => c.id),
     puppets: sc.world.chars.filter((c) => c.life).map((c) => c.id),
+    solid: sc.world.chars.filter((c) => c.solidDrawn).map((c) => c.id),
     land: sc.land.id,
     mood: sc.mood,
     t: sc.t,

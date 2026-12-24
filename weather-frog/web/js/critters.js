@@ -1271,6 +1271,9 @@ class Character {
     const rig = life || (!this.photo && world.rigs && world.rigs[spec.id]);
     this.rig = rig || { plan: "sprite", parts: {} };
     this.partsPic = rig ? picture(world.base + (life ? "photo-" : "") + spec.id + "-parts.webp") : { ok: false };
+    // A lifelike puppet that also has a true 3D model: the model is fetched in the background and, once it is
+    // there, drawn in place of the flat parts (see draw). Until then, and on a device that cannot, the puppet shows.
+    if (life && world.solid) world.solid.want(spec.id);
     // What kind of body the animal really has, whatever draws it: a photograph is still a snake, a bird or a bat.
     this.shape = (world.rigs && world.rigs[spec.id] && world.rigs[spec.id].plan) || this.rig.plan;
     this.hover = this.photo && this.shape === "bat";   // pictured in full flight: it hovers low; it cannot hang up or stand
@@ -1353,7 +1356,19 @@ class Character {
     const a = this.accessoryPoint();
     this.world.props.push({ kind: ACCESSORY[this.restCell], x: a.x, y: a.y, vx: -this.facing * this.size * 0.75 + this.wind * this.size, vy: -this.size * 0.9, rot: 0, vr: (this.rand() - 0.5) * 4, s: this.size * 0.34, t: 0, ground: this.world.ground(this.d) });
   }
+  // The drawer of this animal's 3D model, when the model is what is drawn just now; otherwise null.
+  get solid() { const s = this.world.solid; return s && this.life && this.poseMix < 0.02 && s.ready(this) ? s : null; }
+  // Where the 3D model stands: the point on the ground under the animal (a bat: the middle of its body), with the
+  // same shiver, lean and squash as the flat puppet. The model turns by itself, so there is no mirroring here.
+  solidPlace() {
+    const dz = this.dz || 0, near = 1 + 0.07 * dz, sq = this.squash.x, gy = this.world.ground(this.d) + dz * this.size * 0.07;
+    return { x: this.x + (this.shiver ? Math.sin(this.t * 70) * this.size * 0.006 : 0), y: gy - (this.hung ? lerp(this.y, this.perchY, this.body.hang || 0) : this.y),
+      lean: this.wind * 0.07 + (this.shakeT > 0 ? Math.sin(this.t * 55) * 0.09 * this.shakeT : 0), sx: (2 - sq) * near, sy: sq * near * (1 - 0.55 * (this.duck || 0)) };
+  }
   accessoryPoint() {
+    // On a 3D model the hat sits on the model's own skull, wherever the pose and the turn have put it.
+    const solid = this.solid, crown = solid && solid.crown(this, this.solidPlace());
+    if (crown) return { x: crown.x, y: crown.y, rot: 0 };
     const h = this.body.headAnchor && this.body.headAnchor(); const gy = this.world.ground(this.d);
     if (!h) return { x: this.x, y: gy - this.size * 0.8, rot: 0, none: true };
     return { x: this.x + h.x * this.k * this.facing, y: gy - this.y + h.y * this.k, rot: h.rot * this.facing };
@@ -1566,7 +1581,10 @@ class Character {
   box() {
     const dz = this.dz || 0, gy = this.world.ground(this.d) + dz * this.size * 0.07, h = Math.max(this.size * 0.5, this.body.top * this.k) * (1 + 0.07 * dz);
     if (this.hung) { const mid = gy - lerp(this.y, this.perchY, this.body.hang || 0); return { x: this.x, top: mid - this.size * 0.5, bottom: mid + this.size * 0.5, w: this.size }; }
-    const bottom = gy - this.y, top = bottom - h;
+    const bottom = gy - this.y;
+    // A 3D model's top is its own head, so name tags, taps and sleepy Zs follow the model and not the hidden puppet.
+    const solid = this.solid, crown = solid && solid.crown(this, this.solidPlace());
+    const top = crown ? Math.min(crown.y, bottom - this.size * 0.3) : bottom - h;
     return { x: this.x, top, bottom, w: this.size };
   }
   // The drawn size of this animal's photograph in the body's 256-unit space (only once the picture has loaded).
@@ -1602,12 +1620,18 @@ class Character {
     const rx = this.photo && this.sheet.ok ? (this.photoBox().w / 256) * this.size * 0.42 : this.size * (this.rig.plan === "snake" ? 0.5 : 0.32);
     ctx.save(); ctx.globalAlpha *= (this.rig.plan === "snake" ? 0 : this.photo ? 0.28 : 0.2) * (1 - 0.6 * air);   /* a snake lays its own shadow along its whole body */ ctx.fillStyle = "#000"; ctx.beginPath();
     ctx.ellipse(this.x, gy + this.size * 0.01, rx * (1 - 0.4 * air), this.size * 0.045 * (1 - 0.4 * air), 0, 0, TAU); ctx.fill(); ctx.restore();
+    // Lifelike in true 3D: the model is posed from this same engine state and drawn where the puppet would stand.
+    // If it cannot be drawn this frame (see scene3d.js) nothing has been drawn yet, and the puppet is drawn below.
+    const solid = this.solid;
+    this.solidDrawn = !!solid && solid.draw(ctx, this, this.solidPlace());
     ctx.save();
     ctx.translate(this.x + jitter, gy - (this.hung ? 0 : this.y));
     ctx.rotate(lean);
     ctx.scale(this.facing * this.turn * yaw * (2 - sq) * near, sq * near * (1 - 0.55 * (this.duck || 0)));
     const mix = this.poseMix;
-    if (mix < 0.98 && !(this.body.sprite && mix > 0.5)) {
+    if (this.solidDrawn) {
+      // (A hat on a 3D model is drawn after this, in scene space: the model's head is not in the puppet's space.)
+    } else if (mix < 0.98 && !(this.body.sprite && mix > 0.5)) {
       ctx.save(); ctx.globalAlpha *= 1 - mix; ctx.scale(this.k, this.k); this.body.draw(ctx);
       // The accessory is drawn in the body's own space: it squashes, leans, shivers, turns and mirrors with the head.
       const h = this.accessoryOn && mix < 0.5 && this.partsPic.ok && this.body.headAnchor ? this.body.headAnchor() : null;
@@ -1619,6 +1643,7 @@ class Character {
       ctx.save(); ctx.scale(s, s * breathe); this.drawCell(ctx, this.lastPose.cell, this.body.sprite ? 1 : mix); ctx.restore();
     }
     ctx.restore();
+    if (this.solidDrawn && this.accessoryOn) { const a = this.accessoryPoint(); if (!a.none) drawProp(ctx, ACCESSORY[this.restCell], a.x, a.y, a.rot, this.size * 0.34, 1); }
     if (this.asleep > 0.6) { // sleepy Zs
       const z = (this.t * 0.5) % 1, b = this.box();
       ctx.save(); ctx.globalAlpha *= Math.sin(Math.PI * z) * 0.9; ctx.fillStyle = "#fff"; ctx.font = `bold ${Math.round(this.size * (0.13 + 0.08 * z))}px system-ui, sans-serif`;
@@ -1674,8 +1699,10 @@ function drawProp(ctx, kind, x, y, rot, s, alpha) {
 
 // ---------------------------------------------------------------- the world
 export class World {
-  constructor({ seed = 1, base = "sprites/", rigs = null, photos = null, lifeRigs = null } = {}) {
-    this.seed = seed; this.base = base; this.rigs = rigs; this.photos = photos; this.lifeRigs = lifeRigs; this.chars = []; this.props = []; this.drops = [];
+  // solid: the drawer of true 3D models (scene3d.js), or null. Where it has a finished model of a lifelike animal
+  // and the device can draw it, that model is drawn in place of the flat puppet. It never changes what an animal does.
+  constructor({ seed = 1, base = "sprites/", rigs = null, photos = null, lifeRigs = null, solid = null } = {}) {
+    this.seed = seed; this.base = base; this.rigs = rigs; this.photos = photos; this.lifeRigs = lifeRigs; this.solid = solid; this.chars = []; this.props = []; this.drops = [];
     this.W = 400; this.ground = () => 300; this.mood = "sunny"; this.time = 0; this.acc = 0; this.poi = null; this.rand = makeRng(seed ^ 0x9e3779b9);
   }
   // members: [{ id, kind, move, size, d, home (0..1), low, high (0..1), leaderId, index, spacing (0..1) }]

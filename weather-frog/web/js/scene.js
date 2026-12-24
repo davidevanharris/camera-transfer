@@ -7,6 +7,7 @@
 import { applyArtStyle, boilArtStyle, artStyle } from "./artstyles.js";
 import { S } from "./state.js";
 import { World, whenPicturesChange } from "./critters.js";
+import { solid3d, whenModelsChange } from "./scene3d.js";
 import { RIGS } from "./data/rigs.js";
 import { PHOTOS } from "./data/photos.js";
 import { PHOTO_RIGS } from "./data/photorigs.js";
@@ -175,7 +176,8 @@ export function setScene(args) {
     // Scene time starts at 0 for each day's scene; the loop is a function of that time.
     sc = { key, day, land, list, members: makeMembers(list, land.id), start: clock.t, t: 0, cmd: null, mood, found: loadFound(key), layout: null, els: [],
       set,
-      world: new World({ seed: day, base: SPRITES, rigs: RIGS, photos: set === "photo" ? new Set(PHOTOS.animals) : null, lifeRigs: set === "photo" ? { ...PHOTO_RIGS } : null }) };
+      world: new World({ seed: day, base: SPRITES, rigs: RIGS, photos: set === "photo" ? new Set(PHOTOS.animals) : null, lifeRigs: set === "photo" ? { ...PHOTO_RIGS } : null,
+        solid: set === "photo" ? solid3d : null }) };   // Lifelike only: animals with a 3D model are drawn from it where the device can
     fresh = true;
   }
   sc.args = args; sc.mood = mood; sc.night = !!isNight;
@@ -277,6 +279,10 @@ whenPicturesChange(() => {
   draw(true);
 });
 
+// A 3D model that has just arrived (or failed, or lost its graphics context) changes what is drawn: draw again,
+// also when the scene is kept still and no other picture would be drawn.
+whenModelsChange(() => draw(true));
+
 // Name tags follow their animals and stay inside the scene and apart. Nearest animals are placed first; each tag
 // tries under its animal, above its head, then beside it, and takes the spot with the least overlap.
 function placeTags() {
@@ -350,7 +356,7 @@ window.__wfClock = {
 };
 // Test hook: what each animal is doing now (x is 0 to 1 across the scene; lift is height above the ground in body sizes).
 window.__wfScene = () => sc && {
-  key: sc.key, set: sc.set, photos: sc.world.chars.filter((c) => c.photo || c.life).map((c) => c.id), puppets: sc.world.chars.filter((c) => c.life).map((c) => c.id), land: sc.land.id, mood: sc.mood, t: sc.t, found: [...sc.found].sort(), cmd: sc.cmd, props: sc.world.props.length, bits: sc.world.drops.map((d) => d.kind || "drop"),
+  key: sc.key, set: sc.set, photos: sc.world.chars.filter((c) => c.photo || c.life).map((c) => c.id), puppets: sc.world.chars.filter((c) => c.life).map((c) => c.id), solid: sc.world.chars.filter((c) => c.solidDrawn).map((c) => c.id), land: sc.land.id, mood: sc.mood, t: sc.t, found: [...sc.found].sort(), cmd: sc.cmd, props: sc.world.props.length, bits: sc.world.drops.map((d) => d.kind || "drop"),
   animals: sc.world.info().map((f, i) => { const m = sc.members[i];
     return { id: m.id, kind: m.kind, move: m.move, leader: f.leader, index: m.index, size: f.size, W: sc.layout.W, home: m.home, low: m.low, high: m.high, spacing: m.spacing,
       state: f.state, x: f.x / sc.layout.W, d: m.d, lift: f.y / f.size, airborne: f.airborne, facing: f.facing, rig: f.rig, accessory: f.accessory, gear: f.gear, trick: f.trick, asleep: f.asleep, roost: f.roost == null ? null : f.roost / sc.layout.W, top: f.top, bottom: f.bottom, vx: f.vx / f.size }; }),

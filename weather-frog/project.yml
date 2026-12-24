@@ -29,6 +29,13 @@ targets:
       - path: WeatherFrog/Animals/scene.bundle.js
         buildPhase: resources
         optional: true
+      # The 3D animal models, packed one script each by web/tools/build_ios_scene.sh (<id>.w3d.js). The scene page
+      # loads them from beside itself, so they are copied as resources like the page, never compiled.
+      - path: WeatherFrog/Animals
+        includes:
+          - "*.w3d.js"
+        buildPhase: resources
+        optional: true
     dependencies:
       # The Apple Watch app installs with the iPhone app: copied into WeatherFrog.app/Watch.
       - target: WeatherFrogWatch
