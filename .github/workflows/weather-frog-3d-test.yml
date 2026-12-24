@@ -1,0 +1,87 @@
+name: Weather Frog 3D model test
+
+# Started by hand only. Turns Lifelike animal pictures into test 3D models with the
+# open TripoSR model (MIT licence) on a free runner with no graphics card, and keeps
+# the models plus preview sheets as a download. Nothing is added to the app.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: "Animal ids, separated by spaces"
+        default: "capy-mara panda-giant golden"
+      resolution:
+        description: "Surface detail (marching cubes resolution)"
+        default: "256"
+
+permissions:
+  contents: read
+
+jobs:
+  models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install TripoSR
+        run: |
+          git clone --depth 1 https://github.com/VAST-AI-Research/TripoSR.git "$RUNNER_TEMP/TripoSR"
+          python -m pip install --upgrade pip setuptools wheel
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          grep -v -i -E "^gradio" "$RUNNER_TEMP/TripoSR/requirements.txt" > "$RUNNER_TEMP/req.txt"
+          cat "$RUNNER_TEMP/req.txt"
+          pip install -r "$RUNNER_TEMP/req.txt"
+          pip install numpy pillow trimesh onnxruntime
+      - name: Prepare pictures
+        env:
+          IDS: ${{ inputs.ids }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/in" "$RUNNER_TEMP/out"
+          python - <<'EOF'
+          import os
+          from PIL import Image
+          src = "weather-frog/WeatherFrog/Animals"
+          tmp = os.environ["RUNNER_TEMP"]
+          for i in os.environ["IDS"].split():
+              if not all(c.isalnum() or c == "-" for c in i):
+                  raise SystemExit("bad id " + i)
+              im = Image.open(f"{src}/photo-{i}.webp").convert("RGBA")
+              box = im.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox()
+              im = im.crop(box) if box else im
+              side = int(max(im.size) / 0.85)
+              canvas = Image.new("RGBA", (side, side), (127, 127, 127, 255))
+              canvas.alpha_composite(im, ((side - im.width) // 2, (side - im.height) // 2))
+              canvas.convert("RGB").resize((512, 512), Image.LANCZOS).save(f"{tmp}/in/{i}.png")
+              print(i, im.size, "alpha box", box)
+          EOF
+      - name: Make models
+        env:
+          IDS: ${{ inputs.ids }}
+          RES: ${{ inputs.resolution }}
+        run: |
+          cd "$RUNNER_TEMP/TripoSR"
+          for i in $IDS; do
+            echo "::group::$i"
+            /usr/bin/time -v python run.py "$RUNNER_TEMP/in/$i.png" --device cpu --no-remove-bg \
+              --mc-resolution "$RES" --model-save-format glb --output-dir "$RUNNER_TEMP/out/$i" 2>&1 | tail -40
+            echo "::endgroup::"
+          done
+          find "$RUNNER_TEMP/out" -type f | head -50
+      - name: Draw preview sheets
+        env:
+          IDS: ${{ inputs.ids }}
+        run: |
+          for i in $IDS; do
+            f=$(find "$RUNNER_TEMP/out/$i" -name "*.glb" | head -1)
+            python weather-frog/web/tools/spike3d_preview.py "$f" "$RUNNER_TEMP/out/$i-preview.png"
+            cp "$RUNNER_TEMP/in/$i.png" "$RUNNER_TEMP/out/$i-input.png"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: weather-frog-3d-test
+          path: ${{ runner.temp }}/out
+          retention-days: 5
