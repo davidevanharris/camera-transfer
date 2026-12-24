@@ -92,8 +92,8 @@ final class TripAlbumSheetModel {
             do {
                 _ = try await TripAlbumRunner.run(proposals, writer: LTLiveAlbumWriter(), ledger: ledger,
                                                   isCancelled: { flag.isSet },
-                                                  progress: { [weak self] done, total in
-                                                      Task { @MainActor in self?.progress = (done, total) }
+                                                  progress: { done, total in
+                                                      Task { @MainActor in self.progress = (done, total) }
                                                   })
             } catch {
                 failure = error
