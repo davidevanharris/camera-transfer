@@ -61,7 +61,7 @@ struct SightingsExportView: View {
                         }
                     }
                 } footer: {
-                    Text("Only species you named are exported. Counts the log does not know go to eBird as X (present). The app does not upload anything.")
+                    Text("Only species you named are exported, with the number from How Many in each entry. Entries not counted go to eBird as X (present). The app does not upload anything.")
                 }
             }
             .navigationTitle("Export Sightings")
@@ -99,13 +99,20 @@ struct SightingsExportView: View {
 }
 
 enum SightingsExportWording {
-    /// "4 species-days in the file. 1 left out: eBird takes birds only. 2 entries have no species named by you."
+    /// "4 rows in the file. 1 entry left out: eBird takes birds only. 2 entries have no species named by you."
     static func summary(_ tally: SightingsExport.Tally, format: SightingsFormat) -> String {
         var parts = [tally.rows == 0 ? "Nothing to export yet: name the species in an entry first."
                      : (tally.rows == 1 ? "1 row in the file." : "\(tally.rows) rows in the file.")]
-        if tally.otherKinds > 0 { parts.append("\(tally.otherKinds) left out: eBird takes birds only.") }
+        if tally.otherKinds > 0 {
+            parts.append(tally.otherKinds == 1 ? "1 entry left out: eBird takes birds only."
+                                               : "\(tally.otherKinds) entries left out: eBird takes birds only.")
+        }
         if tally.unnamed > 0 {
             parts.append(tally.unnamed == 1 ? "1 entry has no species named by you." : "\(tally.unnamed) entries have no species named by you.")
+        }
+        if format == .iNaturalist, tally.ownWords > 0 {
+            parts.append((tally.ownWords == 1 ? "1 name has" : "\(tally.ownWords) names have")
+                         + " no scientific name. iNaturalist turns down the whole file if a name matches no single species there.")
         }
         return parts.joined(separator: " ")
     }
@@ -117,8 +124,9 @@ extension WildlifeLogModel {
         var assetToBurst: [String: String] = [:]
         for entry in entries where notes[entry.id]?.namedSpecies != nil {
             for burst in entry.bursts {
-                if let asset = session.item(CullContentID(rawValue: burst.bestFrame))?.assetIdentifier {
-                    assetToBurst[asset] = burst.id
+                // A Photos frame's id is "P|" and the asset's identifier (as the log's thumbnails read it).
+                if burst.bestFrame.hasPrefix("P|") {
+                    assetToBurst[String(burst.bestFrame.dropFirst(2))] = burst.id
                 }
             }
         }

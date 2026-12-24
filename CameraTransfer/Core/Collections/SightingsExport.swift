@@ -13,11 +13,18 @@ import Foundation
 // "All observations reported?" Y or N. Location name and either the common or the scientific name are required.
 // eBird takes birds only.
 //
+// Re-checked 2026-12-24 against Appendix A (eBird Data Fields): column order as above; Common Name at most 128
+// characters, Species Comments and Submission Comments at most 4000, Location Name at most 254, Number below
+// 999999, Duration below 1440 minutes. eBird does not name an encoding; UTF-8 without a byte order mark is written.
+//
 // iNaturalist CSV import (the import page's rules and its importer): a header row, then up to 8 columns in this
 // order: Taxon name, Date observed (YYYY-MM-DD HH:MM), Description, Place name, Latitude / y coord / northing,
 // Longitude / x coord / easting, Tags, Geoprivacy. Text with commas is enclosed in double quotes and double
-// quotes are used nowhere else. The importer reads the file as ISO-8859-1 (Latin-1), so that file is written in
-// Latin-1. The taxon name must match a taxon there; scientific names (genus alone included) match best.
+// quotes are used nowhere else. Re-checked 2026-12-24 against the importer's source: it reads columns by
+// position (the first row is always taken as the header), reads the file as ISO-8859-1 (Latin-1), so that file
+// is written in Latin-1, skips rows whose first cell starts with "#", and turns down the WHOLE file if any taxon
+// name does not match exactly one taxon. Scientific names (genus alone included) match best, so the sheet says
+// how many names have no scientific part.
 
 /// Where the file is going.
 enum SightingsFormat: String, CaseIterable, Identifiable, Hashable, Sendable {
@@ -166,8 +173,8 @@ enum SightingsExport {
     /// Confirmed species, one row per species per day, in time order. Entries without a species the person named
     /// are left out, and so are kinds the format does not take (eBird: birds only).
     /// - Parameters:
-    ///   - counts: individuals per entry id, when recorded (the largest number of a day wins: the same animals
-    ///     are often photographed again).
+    ///   - counts: individuals per entry id, overriding the entry's own "How many" (`WildlifeNote.count`). The
+    ///     largest number of a day wins: the same animals are often photographed again.
     ///   - coordinates: photo locations per burst id; used only when `includeLocation`.
     static func rows(_ entries: [WildlifeEntry], notes: [String: WildlifeNote], format: SightingsFormat,
                      includeLocation: Bool, counts: [String: Int] = [:], coordinates: [String: SightingCoordinate] = [:],
@@ -185,7 +192,7 @@ enum SightingsExport {
             let coordinate = includeLocation
                 ? entry.bursts.sorted { $0.date < $1.date }.lazy.compactMap { coordinates[$0.id] }.first
                 : nil
-            let count = counts[entry.id].flatMap { $0 > 0 ? $0 : nil }
+            let count = WildlifeCount.clamped(counts[entry.id] ?? note.count)
             if let i = index[key] {
                 rows[i].first = min(rows[i].first, entry.date)
                 rows[i].last = max(rows[i].last, last)
@@ -211,6 +218,9 @@ enum SightingsExport {
         var unnamed: Int
         /// Rows with a location (only when locations are included).
         var located: Int
+        /// Rows whose name has no scientific part (the person's own words); iNaturalist turns down the whole
+        /// file when one of them matches no single taxon there.
+        var ownWords: Int = 0
     }
 
     static func tally(_ entries: [WildlifeEntry], notes: [String: WildlifeNote], rows: [SightingRow],
@@ -222,7 +232,8 @@ enum SightingsExport {
             if note?.notAnimal == true { continue }
             if note?.namedSpecies == nil { unnamed += 1 } else if !format.accepts(entry.kind) { other += 1 }
         }
-        return Tally(rows: rows.count, otherKinds: other, unnamed: unnamed, located: rows.filter { $0.coordinate != nil }.count)
+        return Tally(rows: rows.count, otherKinds: other, unnamed: unnamed, located: rows.filter { $0.coordinate != nil }.count,
+                     ownWords: rows.filter { $0.name.scientific == nil }.count)
     }
 
     /// The file's text: eBird rows with no header row, or iNaturalist's header row then rows; CRLF line ends.
@@ -263,12 +274,12 @@ enum SightingsExport {
     static func eBirdCells(_ row: SightingRow, locationName: String, includeLocation: Bool, calendar: Calendar) -> [String] {
         let coordinate = includeLocation ? row.coordinate : nil
         return [
-            row.name.isGenusOnly ? "" : row.name.common,
-            row.name.genus ?? "",
-            row.name.isGenusOnly ? "sp." : (row.name.epithet ?? ""),
+            String((row.name.isGenusOnly ? "" : row.name.common).prefix(128)),
+            String((row.name.genus ?? "").prefix(64)),
+            String((row.name.isGenusOnly ? "sp." : (row.name.epithet ?? "")).prefix(64)),
             row.count.map(String.init) ?? "X",
-            row.notes.joined(separator: "; "),
-            locationName,
+            String(row.notes.joined(separator: "; ").prefix(4000)),
+            String(locationName.prefix(254)),
             coordinate.map { degrees($0.latitude) } ?? "",
             coordinate.map { degrees($0.longitude) } ?? "",
             format(row.first, "MM/dd/yyyy", calendar),
@@ -318,22 +329,24 @@ enum SightingsExport {
     }
 
     /// The bytes of the file: UTF-8 for eBird, ISO-8859-1 for iNaturalist (what its importer reads). Letters
-    /// outside Latin-1 are written as their closest plain letters ("ő" → "o"), anything else as "?".
+    /// outside Latin-1 are written as their closest plain letters ("ő" → "o"), anything else as "?". The text is
+    /// composed first (NFC) so "e" plus a combining accent becomes "é", and a leftover combining mark is dropped.
     static func data(_ csv: String, format: SightingsFormat) -> Data {
         switch format {
         case .eBird:
-            return Data(csv.utf8)
+            return Data(csv.precomposedStringWithCanonicalMapping.utf8)
         case .iNaturalist:
+            let composed = csv.precomposedStringWithCanonicalMapping
             var bytes: [UInt8] = []
-            bytes.reserveCapacity(csv.utf8.count)
-            for scalar in csv.unicodeScalars {
+            bytes.reserveCapacity(composed.utf8.count)
+            for scalar in composed.unicodeScalars {
                 if scalar.value < 256 {
                     bytes.append(UInt8(scalar.value))
                     continue
                 }
+                if scalar.properties.generalCategory == .nonspacingMark { continue }
                 let folded = String(scalar).applyingTransform(StringTransform("Any-Latin; Latin-ASCII"), reverse: false) ?? "?"
                 for plain in folded.unicodeScalars { bytes.append(plain.value < 128 ? UInt8(plain.value) : 0x3F) }
-                if folded.isEmpty { bytes.append(0x3F) }
             }
             return Data(bytes)
         }
