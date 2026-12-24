@@ -4,7 +4,7 @@ extension CullSessionModel {
     /// The counts of the "All bursts reviewed" screen (`CullBurstsEnd`).
     var burstsEndSummary: CullBurstsEnd.Summary {
         let list = visibleBursts
-        let totals = totals
+        let totals = self.totals
         return CullBurstsEnd.Summary(bursts: list.count,
                                      notReviewed: list.filter { needsReview($0) }.count,
                                      kept: totals.keep,
