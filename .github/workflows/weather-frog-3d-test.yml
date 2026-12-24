@@ -105,8 +105,10 @@ jobs:
           failed=""
           for i in $IDS; do
             case "$i" in
+              *-parts) echo "3D rig: skipping $i (a parts sheet, not an animal)"; continue ;;
               capy-mara) plan=hopper ;;
-              panda-giant) plan=walker ;;
+              # every other four-legged animal walks: capybara family, pandas (giant and red), koalas, sloths
+              capy-*|panda-*|redpanda-*|koala-*|sloth-*) plan=walker ;;
               golden) plan=frog ;;
               bat-white) plan=bat ;;
               *) echo "3D rig: skipping $i (no 3D body plan for it yet)"; continue ;;

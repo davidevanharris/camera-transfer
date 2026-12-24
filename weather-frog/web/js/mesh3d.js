@@ -513,9 +513,9 @@ export const FROG = {
   period: 1.4,
   pushStart: 0.10, takeOff: 0.21, landing: 0.39, settled: 0.47,
   chestUp: 40 * DEG,            // how steep the body gets during the push (from the horizontal)
-  jumpHeight: 0.7,              // top of the jump, in body lengths
-  open: 1.0,                    // how far the folded hind leg opens (1 = dead straight)
-  hipTurn: 175 * DEG,           // the most the thigh swings back at the hip (before `open` is applied)
+  jumpHeight: 0.55,             // top of the jump, in body lengths
+  open: 0.92,                   // how far the folded hind leg opens (1 = dead straight)
+  hipTurn: 162 * DEG,           // the most the thigh swings back at the hip (before `open` is applied)
   legBack: [-1, -0.3, 0.1],     // where the stretched leg points, in the sitting body's own frame after levelling it (z is to the leg's own side)
   armBack: 0.6, armForward: 0.7,   // how far the arm swings back along the body / forward to land (radians, at the shoulder)
 };
