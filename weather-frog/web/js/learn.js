@@ -4,6 +4,8 @@ import { spriteStyle, restCell, RESTING_WORDS } from "./animals.js";
 import { esc } from "./util.js";
 import { recordFor, STATUS, CLIMATE_LINES, statusWords } from "./conservation.js";
 import { homeName, speciesById } from "./animalcard.js";
+import { readAnimalButton } from "./read-it-to-me.js";   // "Read it to me" on Learn more: the common name and the home sentence
+import { glossWord } from "./glossary.js";   // tap-a-word glossary: "Endangered" and "Climate" are dotted words
 
 const safeUrl = (u) => (/^https?:\/\//i.test(String(u || "")) ? String(u) : "");
 const link = (url, text) => { const u = safeUrl(url); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(text)}<span class="sr"> (opens in a new tab after a grown-up check)</span></a>` : esc(text); };
@@ -14,7 +16,7 @@ export function statusBadge(r) {
   const st = r && STATUS[r.status];
   if (!st) return "";
   const dots = "●".repeat(st.dots) + "○".repeat(5 - st.dots);
-  return `<span class="status st-${r.status}${r.statusLabel ? " long" : ""}"><span class="sdots" aria-hidden="true">${dots}</span>${esc(statusWords(r))}</span>`;
+  return `<span class="status st-${r.status}${r.statusLabel ? " long" : ""}"><span class="sdots" aria-hidden="true">${dots}</span>${!r.statusLabel && /Endangered/.test(st.name) ? glossWord(st.name, "endangered") : esc(statusWords(r))}</span>`;
 }
 
 // ---------------- Forecast: Meet today's animals ----------------
@@ -57,10 +59,11 @@ export function learnHTML(s, mood) {
   parts.push(`<div class="ahero"><div class="asprite" role="img" aria-label="Cartoon of ${/^[aeiouʻ]/i.test(s.common) ? "an" : "a"} ${esc(s.common)}, ${esc(RESTING_WORDS[cell])}" style="${spriteStyle(s, cell)}"></div></div>`);
   parts.push(`<p class="aname"><span class="sr">${esc(s.common)}, </span><i lang="la">${esc(s.latin)}</i></p>`);
   parts.push(`<p class="agroup">${esc(homeName(s))}</p>`);
+  parts.push(readAnimalButton(s.common, r && r.homeSentence));
   parts.push(`<div class="lstatus">${statusBadge(r)}<p>${esc(st ? st.line : "")}</p>` +
     (safeUrl(r.statusUrl) ? `<p class="small">Status from ${link(r.statusUrl, r.statusAuthority || "the source")}</p>` : "") + `</div>`);
   parts.push(`<section class="lsec" aria-labelledby="h-lmore"><h3 id="h-lmore">About this animal</h3><p>${esc(r.learnMore)}</p>` +
-    `<p class="climate"><span aria-hidden="true">🌍 </span><b>Climate change: </b>${esc(CLIMATE_LINES[r.climate] || CLIMATE_LINES.unclear)}</p></section>`);
+    `<p class="climate"><span aria-hidden="true">🌍 </span><b>${glossWord("Climate", "climate")} change: </b>${esc(CLIMATE_LINES[r.climate] || CLIMATE_LINES.unclear)}</p></section>`);
   if (r.indigenous) parts.push(`<section class="lsec" aria-labelledby="h-people"><h3 id="h-people">People and this animal</h3><p>${esc(r.indigenous)}</p>` +
     (safeUrl(r.indigenousUrl) ? `<p class="small">From ${link(r.indigenousUrl, hostOf(r.indigenousUrl))}</p>` : "") + `</section>`);
   const photos = (r.photos || []).slice(0, 3);

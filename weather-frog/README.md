@@ -16,6 +16,7 @@ An iPhone and iPad weather app with a rotating cast of illustrated animals dress
 
 ## Data
 - Forecast, air quality, pollen, place search: Open-Meteo (CC BY 4.0, free for non-commercial use)
+- Air quality: CAMS (Copernicus Atmosphere Monitoring Service), which Open-Meteo asks to be credited alongside it
 - Radar: RainViewer (personal use; past frames only, tiles up to zoom 7)
 - Alerts: US National Weather Service
 

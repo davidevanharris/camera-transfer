@@ -1,8 +1,11 @@
 // Weather Frog for the web: boot, tabs, places, settings and events.
-import { speedName } from "./motion.js";
+import { movementChoice, movementValues, movementAnnouncement, showMovement } from "./movement-choice.js";
 import { startScene, sendTo, setArtStyle } from "./scene.js";
 import { ART_STYLES, artStyle } from "./artstyles.js";
 import { initGate } from "./gate.js";
+import { initDiary, renderDiary } from "./diary.js";
+import { backOnline, wantsRetry } from "./auto-retry.js";
+import { initPretend } from "./pretend-weather.js";
 import { S, persist, currentPlace, currentWeather, CARD_KEYS } from "./state.js";
 import { $, esc, ago, deg, fmtTime, fmtWeekday, localDay, store } from "./util.js";
 import { ANIMALS, LANDSCAPES, animalById, spriteStyle } from "./animals.js";
@@ -12,8 +15,11 @@ import { renderScene, renderBody, renderSkeleton, toggleDays, daySheet, alertShe
 import { renderPlan, openDetail, closeDetail, toggleFav, detailId, toggleShowAll, setLeaving, customForm, readCustomForm, addCustom, deleteCustom } from "./plan.js";
 import { setCustom } from "./planner.js";
 import { metIds } from "./animalcard.js";
+import { initAlbum, renderAlbum, albumClick } from "./album.js";
+import { glossClick } from "./glossary.js";
 import { learnSheet, wirePhotos } from "./learn.js";
 import { initRadar, showRadar, stopRadar, radarUnitsChanged, radarStillChanged } from "./radar.js";
+import { initLanguage, showLanguage } from "./language.js";
 
 const announcer = document.createElement("div");
 announcer.className = "sr"; announcer.setAttribute("aria-live", "polite"); announcer.id = "announce";
@@ -33,6 +39,7 @@ function render() {
   renderStatus(w);
   renderPlan(w);
   renderPlaces();
+  renderDiary();
   if (S.demo) renderDemo();
 }
 
@@ -138,10 +145,10 @@ function selectPlace(i) {
 
 // ---------------- Tabs ----------------
 const TABS = ["forecast", "plan", "radar", "places"];
-const SCREENS = TABS.concat("settings");
+const SCREENS = TABS.concat("settings", "language", "album"); // Language Animals is a screen opened from Forecast, not a tab
 function showTab(name, focusTab) {
   S.tab = name;
-  const tabName = name === "settings" ? "places" : name;
+  const tabName = name === "settings" ? "places" : name === "language" || name === "album" ? "forecast" : name;
   document.body.classList.toggle("on-forecast", name === "forecast");
   document.body.classList.toggle("on-plain", name !== "forecast");
   document.querySelectorAll('[role="tab"]').forEach((b) => {
@@ -153,6 +160,8 @@ function showTab(name, focusTab) {
   if (name === "radar") { const w = currentWeather(); showRadar(currentPlace(), w ? w.offset : 0); } else stopRadar();
   if (name === "forecast") requestAnimationFrame(() => renderScene(currentWeather()));
   if (name === "settings") renderSettings();
+  if (name === "album") renderAlbum();
+  if (name === "language") showLanguage();
   if (name === "places") { renderPlaces(); loadOthers(); }
   window.scrollTo(0, 0);
 }
@@ -297,9 +306,7 @@ function applyCalm() { document.documentElement.classList.toggle("calm", S.calm)
 function renderSettings() {
   if (!$("artStyle").options.length) $("artStyle").innerHTML = ART_STYLES.map((s) => `<option value="${s.id}">${s.name}</option>`).join("");
   $("artStyle").value = artStyle(S.art).id; $("artAbout").textContent = artStyle(S.art).about;
-  $("calm").checked = S.calm;
-  $("speed").value = S.speed; $("speed").disabled = S.calm;
-  $("speed").setAttribute("aria-valuetext", speedName(S.speed)); $("speedName").textContent = speedName(S.speed);
+  showMovement(document, S.calm, S.speed);
   $("unitList").innerHTML = [["imperial", "°F, mph, inches"], ["metric", "°C, km/h, mm"]].map(([v, l]) =>
     `<label class="row"><input type="radio" name="units" value="${v}" ${S.units === v ? "checked" : ""} style="width:22px;height:22px;accent-color:var(--accent)"><span class="grow">${l}</span></label>`).join("");
   renderOrder();
@@ -367,6 +374,8 @@ function wire() {
     if (!t) return;
     const d = t.dataset;
     if (d.tab) return showTab(d.tab);
+    if (albumClick(t, { showTab, openCard })) return;   // the Animal album: its button, its way back, its animals (album.js)
+    if (glossClick(t, { openSheet, weather: currentWeather })) return;   // tap-a-word glossary: a dotted word opens its meaning (glossary.js)
     if (d.action === "retry") return refresh();
     if (d.retry === "radar") { const w = currentWeather(); return showRadar(currentPlace(), w ? w.offset : 0); }
     if (d.action === "locate" || t.id === "useLocation") { store.set("wf-welcomed", true); return locate(); }
@@ -415,6 +424,8 @@ function wire() {
     if (t.id === "placeBtn") return showTab("places");
     if (t.id === "openSettings") { showTab("settings"); $("h-settings").focus(); return; }
     if (t.id === "settingsBack") { showTab("places"); $("openSettings").focus(); return; }
+    if (t.id === "openLanguage") { showTab("language"); $("h-language").focus(); return; }
+    if (t.id === "languageBack") { showTab("forecast"); $("openLanguage").focus(); return; }
     if (t.id === "moreDays") { toggleDays(); renderBody(currentWeather()); $("moreDays").focus(); return; }
     if (t.id === "showAllActs") { toggleShowAll(); renderPlan(currentWeather()); $("showAllActs").focus(); return; }
     if (d.mood) { S.demoMood = d.mood; refresh(); return; }
@@ -439,18 +450,21 @@ function wire() {
     if (!o || (document.activeElement && document.activeElement !== document.body && !$("sheet").contains(document.activeElement))) return;
     for (const sel of o) { const el = sel && document.querySelector(sel); if (el && el.offsetParent !== null) { el.focus(); return; } }
   });
-  $("speed").addEventListener("input", (e) => {
-    S.speed = Math.min(3, Math.max(0.25, +e.target.value || 1)); persist();
-    e.target.setAttribute("aria-valuetext", speedName(S.speed)); $("speedName").textContent = speedName(S.speed);
-  });
   $("artStyle").innerHTML = ART_STYLES.map((s) => `<option value="${s.id}">${s.name}</option>`).join(""); $("artStyle").value = artStyle(S.art).id;
   $("artStyle").addEventListener("change", (e) => { setArtStyle(e.target.value); $("artAbout").textContent = artStyle(S.art).about; persist(); announce(`Art style: ${artStyle(S.art).name}.`); });
-  $("calm").addEventListener("change", (e) => { S.calm = e.target.checked; $("speed").disabled = S.calm; persist(); applyCalm(); radarStillChanged(); renderScene(currentWeather()); announce(S.calm ? "The scene is still." : "The scene moves again."); });
+  // Movement: Still, Gentle or Lively (js/movement-choice.js) writes the saved "keep still" and speed values.
+  $("movement").addEventListener("change", (e) => {
+    if (e.target.name !== "movement") return;
+    const wasStill = S.calm, v = movementValues(e.target.value, S.speed);
+    S.calm = v.calm; S.speed = v.speed; persist(); applyCalm(); radarStillChanged(); renderScene(currentWeather());
+    announce(movementAnnouncement(movementChoice(S.calm, S.speed), wasStill));
+  });
   document.addEventListener("change", (e) => { if (e.target.id === "leavingAt") { setLeaving(+e.target.value); renderPlan(currentWeather()); $("leavingAt").focus(); } });
   document.addEventListener("keydown", (e) => {
     // Escape goes back only when no dialog (the sheet or the "Ask a grown-up" check) is open.
     if (e.key === "Escape" && S.tab === "plan" && detailId() && !document.querySelector("dialog[open]")) { e.preventDefault(); $("planBack").click(); }
     if (e.key === "Escape" && S.tab === "settings" && !document.querySelector("dialog[open]")) { e.preventDefault(); $("settingsBack").click(); }
+    if (e.key === "Escape" && S.tab === "language" && !document.querySelector("dialog[open]")) { e.preventDefault(); $("languageBack").click(); }
   });
   $("unitList").addEventListener("change", (e) => { if (e.target.name === "units") { S.units = e.target.value; persist(); S.weather.clear(); refresh(); radarUnitsChanged(); announce(e.target.value === "metric" ? "Using °C, km/h and mm." : "Using °F, mph and inches."); } });
   $("sheet").addEventListener("click", (e) => { if (e.target === $("sheet")) $("sheet").close(); });
@@ -487,7 +501,8 @@ function wire() {
   });
   let rt = 0;
   window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (S.tab === "forecast") renderScene(currentWeather()); }, 120); });
-  window.addEventListener("online", () => { const w = currentWeather(); if (w && w.errors.forecast) refresh(); });
+  // The internet is back: get a new forecast by itself, at most once every 30 seconds (js/auto-retry.js).
+  window.addEventListener("online", backOnline(() => refresh(), () => { const p = currentPlace(); return !S.demo && !!p && !S.loading.has(p.id) && wantsRetry(currentWeather(), Date.now()); }));
   // Back at the front: restart the rain, and get a new forecast when the one on screen is over 15 minutes old.
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) return;
@@ -515,12 +530,16 @@ if (S.places.length) store.set("wf-welcomed", true);
 applyOrder();
 applyCalm();
 initRadar();
+initPretend(() => renderScene(currentWeather())); // Pretend Weather: its button, pictures and banner
 wire();
+initAlbum();
 showTab("forecast");
 render();
 refresh();
 startScene();
 initGate();
+initDiary();
+initLanguage();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }

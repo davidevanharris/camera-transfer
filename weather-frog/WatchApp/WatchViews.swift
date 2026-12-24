@@ -1,8 +1,9 @@
 import SwiftUI
 import UIKit
 
-/// Five pages, swiped with the Digital Crown: the Frog face (an in-app clock face, see FrogFaceView.swift),
-/// Now, What to wear, Next hours and About. Each page sits on a sky that matches the weather.
+/// Four pages, swiped with the Digital Crown: the Frog face (an in-app clock face, see FrogFaceView.swift),
+/// Now, What to wear and Next hours (which ends with the short "about" notes). Each page sits on a sky that
+/// matches the weather.
 struct WatchRootView: View {
     @Environment(WatchModel.self) private var model
     @State private var page = WatchRootView.firstPage
@@ -18,8 +19,6 @@ struct WatchRootView: View {
                     .tag(2)
                 HoursPage()
                     .tag(3)
-                AboutPage()
-                    .tag(4)
             }
             .tabViewStyle(.verticalPage)
             .navigationDestination(for: String.self) { id in
@@ -34,7 +33,7 @@ struct WatchRootView: View {
     /// Always the Frog face. Debug builds can open another page for screenshots: launch with `-startPage 2`.
     private static var firstPage: Int {
         #if DEBUG
-        return min(max(UserDefaults.standard.integer(forKey: "startPage"), 0), 4)
+        return WatchPages.clamped(UserDefaults.standard.integer(forKey: "startPage"))   // 0...3
         #else
         return 0
         #endif
@@ -123,14 +122,31 @@ struct NowPage: View {
                         .watchCard()
                     }
                     TimelineView(.everyMinute) { timeline in
-                        if let animal = model.todayAnimals(at: timeline.date).first {
-                            NavigationLink(value: animal.id) {
-                                AnimalRow(animal: animal, glow: sky.glow, animated: isShowing)
-                                    .watchCard()
-                                    .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        // All of today's animals, each with both names and a tap to its card.
+                        let animals = model.todayAnimals(at: timeline.date)
+                        if !animals.isEmpty {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(WatchPages.animalsHeading(count: animals.count))
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 4)
+                                    .padding(.top, 2)
+                                    .accessibilityAddTraits(.isHeader)
+                                ForEach(animals) { animal in
+                                    NavigationLink(value: animal.id) {
+                                        AnimalRow(animal: animal, glow: sky.glow, animated: isShowing, label: nil)
+                                            .watchCard()
+                                            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityHint("Shows how this animal is doing")
+                                }
+                                Text("Real animals that are in danger in the wild. Tap one to learn about it.")
+                                    .font(.caption2)
+                                    .foregroundStyle(.softWhite)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .padding(.horizontal, 4)
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityHint("Shows how this animal is doing")
                         }
                     }
                     AttributionText()
@@ -172,15 +188,20 @@ struct AnimalRow: View {
     var animal: Animal
     var glow: Color = .white
     var animated: Bool = true
+    /// Small words over the names; nil when a heading above the rows already says it.
+    var label: String? = "Today's animal"
     @ScaledMetric(relativeTo: .footnote) private var pictureSize: CGFloat = 54
 
     var body: some View {
         HStack(spacing: 8) {
+            // An animal without a watch picture gets the coloured paw placeholder (see AnimalStill).
             LivingAnimal(id: animal.id, size: pictureSize, animated: animated, glow: glow)
             VStack(alignment: .leading, spacing: 1) {
-                Text("Today's animal")
-                    .font(.caption2)
-                    .foregroundStyle(.softWhite)
+                if let label {
+                    Text(label)
+                        .font(.caption2)
+                        .foregroundStyle(.softWhite)
+                }
                 // Both names in full, however long: they wrap, they are never cut off.
                 Text(animal.shortCommon)
                     .font(.footnote.weight(.semibold))
@@ -254,7 +275,7 @@ struct WatchStatusView: View {
                     .font(.title2)
                     .symbolRenderingMode(.hierarchical)
                     .accessibilityHidden(true)
-                Text("Open Weather Frog on your iPhone to choose a place.")
+                Text(WatchPages.noPlaceMessage)
                     .font(.footnote)
                     .fixedSize(horizontal: false, vertical: true)
             case .ready:
@@ -288,7 +309,7 @@ struct WatchStatusView: View {
 
 struct AttributionText: View {
     var body: some View {
-        Text("Weather data: Open-Meteo.com and the US National Weather Service")
+        Text("Weather data: Open-Meteo (CC BY 4.0) and the US National Weather Service. Air quality: CAMS (Copernicus Atmosphere Monitoring Service).")
             .font(.caption2)
             .foregroundStyle(.softWhite)
             .fixedSize(horizontal: false, vertical: true)
@@ -332,11 +353,12 @@ struct WearPage: View {
                     }
                     .watchCard()
 
-                    Text("For a walk outside. Suggestions from the forecast only.")
+                    Text("For a walk outside. These are ideas from the forecast.")
                         .font(.caption2)
                         .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(.softWhite)
                         .padding(.horizontal, 4)
+                    AttributionText()
                 } else {
                     WatchStatusView()
                 }
@@ -344,7 +366,7 @@ struct WearPage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .scenePadding(.horizontal)   // keeps words clear of the screen's curved edges on every watch size
         }
-        .navigationTitle("Wear")
+        .navigationTitle("What to wear")
         .pageSky()
     }
 }
@@ -419,6 +441,8 @@ struct HoursPage: View {
                 } else {
                     WatchStatusView()
                 }
+                // What used to be the About page: where the place and units come from, and what the first page is.
+                AboutNotes()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .scenePadding(.horizontal)   // keeps words clear of the screen's curved edges on every watch size
@@ -510,48 +534,32 @@ private struct HourRow: View {
     }
 }
 
-// MARK: - About
+// MARK: - About notes (at the end of Next hours)
 
-struct AboutPage: View {
+/// The short notes that used to be a page of their own. Words only: no links on the watch.
+private struct AboutNotes: View {
     @Environment(WatchModel.self) private var model
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                VStack(alignment: .leading, spacing: 6) {
-                    CardHeading(title: "Weather Frog", symbol: "cloud.sun.fill", tint: Color(hex: 0xFFD66B))
-                    Text("Weather data: Open-Meteo.com and the US National Weather Service")
-                        .font(.footnote)
-                        .foregroundStyle(.white)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(model.unitsFromPhone ? "Place and units come from Weather Frog on your iPhone." : "Units follow this watch's region. Open Weather Frog on your iPhone to share its place and units.")
-                        .font(.caption2)
-                        .foregroundStyle(.softWhite)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .watchCard()
-                VStack(alignment: .leading, spacing: 6) {
-                    CardHeading(title: "Animals", symbol: "pawprint.fill", tint: Color(hex: 0xFFC56B))
-                    Text("Each day shows real animals that are in danger in the wild. Tap the animal on the first page to learn about it.")
-                        .font(.caption2)
-                        .foregroundStyle(.softWhite)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .watchCard()
-                VStack(alignment: .leading, spacing: 6) {
-                    CardHeading(title: "Frog face", symbol: "clock.fill", tint: Color(hex: 0xB8C8FF))
-                    Text("The first page is a clock you can leave open. It is part of this app, so it shows while Weather Frog is open.")
-                        .font(.caption2)
-                        .foregroundStyle(.softWhite)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .watchCard()
+        VStack(alignment: .leading, spacing: 6) {
+            CardHeading(title: "Weather Frog", symbol: "cloud.sun.fill", tint: Color(hex: 0xFFD66B))
+            Text(WatchPages.unitsNote(fromPhone: model.unitsFromPhone))
+                .font(.caption2)
+                .foregroundStyle(.softWhite)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("The first page is a clock you can leave open. It is part of this app, so it shows while Weather Frog is open.")
+                .font(.caption2)
+                .foregroundStyle(.softWhite)
+                .fixedSize(horizontal: false, vertical: true)
+            if model.weather == nil {
+                // With a forecast the same words already sit just above this card.
+                Text("Weather data: Open-Meteo (CC BY 4.0) and the US National Weather Service. Air quality: CAMS (Copernicus Atmosphere Monitoring Service).")
+                    .font(.caption2)
+                    .foregroundStyle(.softWhite)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .scenePadding(.horizontal)   // keeps words clear of the screen's curved edges on every watch size
         }
-        .navigationTitle("About")
-        .pageSky(detail: 0.4)
+        .watchCard()
     }
 }
 
@@ -583,10 +591,12 @@ struct AnimalCardView: View {
                         .padding(.top, 2)
                 }
                 .watchCard()
-                if !animal.homeSentence.isEmpty || !animal.quoteSource.isEmpty {
+                // The short sentence in a young reader's words when there is one, otherwise the full one.
+                let sentence = animal.watchCardSentence
+                if !sentence.isEmpty || !animal.quoteSource.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
-                        if !animal.homeSentence.isEmpty {
-                            Text(animal.homeSentence)
+                        if !sentence.isEmpty {
+                            Text(sentence)
                                 .font(.footnote)
                                 .foregroundStyle(.white)
                                 .fixedSize(horizontal: false, vertical: true)

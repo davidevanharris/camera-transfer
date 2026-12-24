@@ -1,0 +1,1012 @@
+{
+ "version": 1,
+ "language": {
+  "code": "es",
+  "en": "Spanish",
+  "own": "Español",
+  "dir": "ltr",
+  "voices": [
+   "es-MX",
+   "es-US",
+   "es"
+  ]
+ },
+ "about": "Language Animals content. 't' is the text in this language, 'en' the English, 'say' a stress guide for a grown-up (capitals on the stressed syllable), 'tr' an optional romanised spelling. Word icons: 'animal:<animal id>' or 'animal:<animal id>:<sprite cell 0-9>' (an existing animal drawing), 'land:<landscape id>' (an existing landscape picture), 'wx:<sun|moon|star|cloud|rain|snow|wind|storm|fog|rainbow|hot|cold>' (a weather symbol), 'swatch:<#rrggbb>' (a block of colour), 'dots:<1-10>' (that many dots), or null (a big letter tile). Icons and ids are the same in every language file. Animal names carry 'the' in both languages (the app's own English name is shown beside them). Clothes carry 'a / some' and actions are in the he/she/it form, so they drop straight into the phrases. Phrase placeholders: {animal}, {clothes}, {action}, {word}.",
+ "animals": {
+  "glass-manduriacu": {
+   "t": "la rana de cristal de Manduriacu",
+   "en": "the Manduriacu glass frog",
+   "kind": "rana",
+   "say": "la RA-na de cris-TAL de man-du-ria-CU"
+  },
+  "glass-balionotus": {
+   "t": "la rana de cristal de Mindo",
+   "en": "the Mindo glass frog",
+   "kind": "rana",
+   "say": "la RA-na de cris-TAL de MIN-do"
+  },
+  "glass-nouns": {
+   "t": "la rana de cristal de Nouns",
+   "en": "the Nouns' glass frog",
+   "kind": "rana",
+   "say": "la RA-na de cris-TAL de NAUNS"
+  },
+  "glass-mashpi": {
+   "t": "la rana de cristal de Mashpi",
+   "en": "the Mashpi glass frog",
+   "kind": "rana",
+   "say": "la RA-na de cris-TAL de MASH-pi"
+  },
+  "sloth-pygmy": {
+   "t": "el perezoso pigmeo",
+   "en": "the pygmy sloth",
+   "kind": "perezoso",
+   "say": "el pe-re-SO-so pig-ME-o"
+  },
+  "sloth-maned": {
+   "t": "el perezoso de collar del norte",
+   "en": "the northern maned sloth",
+   "kind": "perezoso",
+   "say": "el pe-re-SO-so de co-YAR del NOR-te"
+  },
+  "sloth-southern-maned": {
+   "t": "el perezoso de collar del sur",
+   "en": "the southern maned sloth",
+   "kind": "perezoso",
+   "say": "el pe-re-SO-so de co-YAR del SUR"
+  },
+  "koala-nsw": {
+   "t": "el koala de Nueva Gales del Sur",
+   "en": "the New South Wales koala",
+   "kind": "koala",
+   "say": "el ko-A-la de NUE-va GA-les del SUR"
+  },
+  "koala-qld": {
+   "t": "el koala de Queensland",
+   "en": "the Queensland koala",
+   "kind": "koala",
+   "say": "el ko-A-la de KUINS-land"
+  },
+  "koala-vic": {
+   "t": "el koala de Victoria",
+   "en": "the Victorian koala",
+   "kind": "koala",
+   "say": "el ko-A-la de vic-TO-ria"
+  },
+  "koala-joey": {
+   "t": "la mamá koala con su cría",
+   "en": "the koala mother with her joey",
+   "kind": "koala",
+   "say": "la ma-MÁ ko-A-la con su CRÍ-a"
+  },
+  "panda-giant": {
+   "t": "el panda gigante",
+   "en": "the giant panda",
+   "kind": "panda",
+   "say": "el PAN-da hi-GAN-te"
+  },
+  "panda-qinling": {
+   "t": "el panda de Qinling",
+   "en": "the Qinling panda",
+   "kind": "panda",
+   "say": "el PAN-da de chin-LING"
+  },
+  "panda-red": {
+   "t": "el panda rojo del Himalaya",
+   "en": "the Himalayan red panda",
+   "kind": "panda",
+   "say": "el PAN-da RO-ho del i-ma-LA-ya"
+  },
+  "panda-chinese-red": {
+   "t": "el panda rojo chino",
+   "en": "the Chinese red panda",
+   "kind": "panda",
+   "say": "el PAN-da RO-ho CHI-no"
+  },
+  "capy-mara": {
+   "t": "la mara patagónica",
+   "en": "the Patagonian mara",
+   "kind": "mara",
+   "say": "la MA-ra pa-ta-GÓ-ni-ca"
+  },
+  "capy-guineapig": {
+   "t": "el cuy de Santa Catarina",
+   "en": "Santa Catarina's guinea pig",
+   "kind": "cuy",
+   "say": "el CUY de SAN-ta ca-ta-RI-na"
+  },
+  "bat-white": {
+   "t": "el murciélago blanco hondureño",
+   "en": "the Honduran white bat",
+   "kind": "murciélago",
+   "say": "el mur-SIÉ-la-go BLAN-co on-du-RE-ño"
+  },
+  "bat-flyingfox": {
+   "t": "el zorro volador de cabeza gris",
+   "en": "the grey-headed flying fox",
+   "kind": "zorro volador",
+   "say": "el SO-rro vo-la-DOR de ca-BE-sa GRIS"
+  },
+  "bat-painted": {
+   "t": "el murciélago pintado",
+   "en": "the painted bat",
+   "kind": "murciélago",
+   "say": "el mur-SIÉ-la-go pin-TA-do"
+  },
+  "bat-spectacled": {
+   "t": "el zorro volador de anteojos",
+   "en": "the spectacled flying fox",
+   "kind": "zorro volador",
+   "say": "el SO-rro vo-la-DOR de an-te-O-hos"
+  },
+  "snake-kingcobra": {
+   "t": "la cobra real",
+   "en": "the king cobra",
+   "kind": "cobra",
+   "say": "la CO-bra re-AL"
+  },
+  "snake-racer": {
+   "t": "la culebra corredora de Antigua",
+   "en": "the Antiguan racer snake",
+   "kind": "culebra",
+   "say": "la cu-LE-bra co-rre-DO-ra de an-TI-gua"
+  },
+  "snake-roundisland": {
+   "t": "la boa de Round Island",
+   "en": "the Round Island boa",
+   "kind": "boa",
+   "say": "la BO-a de RAUND AI-land"
+  },
+  "snake-sfgarter": {
+   "t": "la culebra de jarretera de San Francisco",
+   "en": "the San Francisco garter snake",
+   "kind": "culebra",
+   "say": "la cu-LE-bra de ha-rre-TE-ra de SAN fran-SIS-co"
+  },
+  "golden": {
+   "t": "la rana dorada de Panamá",
+   "en": "the Panamanian golden frog",
+   "kind": "rana",
+   "say": "la RA-na do-RA-da de pa-na-MÁ"
+  },
+  "harlequin": {
+   "t": "la rana arlequín variable",
+   "en": "the variable harlequin frog",
+   "kind": "rana",
+   "say": "la RA-na ar-le-KÍN va-RIA-ble"
+  },
+  "lemurleaf": {
+   "t": "la rana lémur",
+   "en": "the lemur leaf frog",
+   "kind": "rana",
+   "say": "la RA-na LÉ-mur"
+  },
+  "bluesided": {
+   "t": "la rana de hoja de costados azules",
+   "en": "the blue-sided leaf frog",
+   "kind": "rana",
+   "say": "la RA-na de O-ha de cos-TA-dos a-SU-les"
+  },
+  "golfodulcean": {
+   "t": "la rana venenosa del Golfo Dulce",
+   "en": "the Golfo Dulce poison frog",
+   "kind": "rana",
+   "say": "la RA-na ve-ne-NO-sa del GOL-fo DUL-se"
+  },
+  "sihek": {
+   "t": "el martín pescador de Guam",
+   "en": "the Guam kingfisher",
+   "kind": "martín pescador",
+   "say": "el mar-TÍN pes-ca-DOR de GUAM"
+  },
+  "alala": {
+   "t": "el cuervo hawaiano",
+   "en": "the Hawaiian crow",
+   "kind": "cuervo",
+   "say": "el CUER-vo ha-wa-YA-no"
+  }
+ },
+ "groups": [
+  {
+   "id": "weather",
+   "en": "Weather",
+   "t": "El tiempo",
+   "say": "el TIEM-po"
+  },
+  {
+   "id": "clothes",
+   "en": "Clothes",
+   "t": "La ropa",
+   "say": "la RO-pa"
+  },
+  {
+   "id": "actions",
+   "en": "Actions",
+   "t": "Las acciones",
+   "say": "las ac-SIO-nes"
+  },
+  {
+   "id": "colours",
+   "en": "Colours",
+   "t": "Los colores",
+   "say": "los co-LO-res"
+  },
+  {
+   "id": "numbers",
+   "en": "Numbers",
+   "t": "Los números",
+   "say": "los NÚ-me-ros"
+  },
+  {
+   "id": "body",
+   "en": "Body",
+   "t": "El cuerpo",
+   "say": "el CUER-po"
+  },
+  {
+   "id": "nature",
+   "en": "Nature",
+   "t": "La naturaleza",
+   "say": "la na-tu-ra-LE-sa"
+  },
+  {
+   "id": "hello",
+   "en": "Hello",
+   "t": "Los saludos",
+   "say": "los sa-LU-dos"
+  }
+ ],
+ "words": [
+  {
+   "id": "sun",
+   "group": "weather",
+   "t": "el sol",
+   "en": "the sun",
+   "say": "el SOL",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "moon",
+   "group": "weather",
+   "t": "la luna",
+   "en": "the moon",
+   "say": "la LU-na",
+   "icon": "wx:moon"
+  },
+  {
+   "id": "star",
+   "group": "weather",
+   "t": "la estrella",
+   "en": "the star",
+   "say": "la es-TRE-ya",
+   "icon": "wx:star"
+  },
+  {
+   "id": "cloud",
+   "group": "weather",
+   "t": "la nube",
+   "en": "the cloud",
+   "say": "la NU-be",
+   "icon": "wx:cloud"
+  },
+  {
+   "id": "rain",
+   "group": "weather",
+   "t": "la lluvia",
+   "en": "the rain",
+   "say": "la YU-via",
+   "icon": "wx:rain"
+  },
+  {
+   "id": "snow",
+   "group": "weather",
+   "t": "la nieve",
+   "en": "the snow",
+   "say": "la NIE-ve",
+   "icon": "wx:snow"
+  },
+  {
+   "id": "wind",
+   "group": "weather",
+   "t": "el viento",
+   "en": "the wind",
+   "say": "el VIEN-to",
+   "icon": "wx:wind"
+  },
+  {
+   "id": "storm",
+   "group": "weather",
+   "t": "la tormenta",
+   "en": "the storm",
+   "say": "la tor-MEN-ta",
+   "icon": "wx:storm"
+  },
+  {
+   "id": "fog",
+   "group": "weather",
+   "t": "la niebla",
+   "en": "the fog",
+   "say": "la NIE-bla",
+   "icon": "wx:fog"
+  },
+  {
+   "id": "rainbow",
+   "group": "weather",
+   "t": "el arcoíris",
+   "en": "the rainbow",
+   "say": "el ar-co-Í-ris",
+   "icon": "wx:rainbow"
+  },
+  {
+   "id": "heat",
+   "group": "weather",
+   "t": "el calor",
+   "en": "the heat",
+   "say": "el ca-LOR",
+   "icon": "wx:hot"
+  },
+  {
+   "id": "coldness",
+   "group": "weather",
+   "t": "el frío",
+   "en": "the cold",
+   "say": "el FRÍ-o",
+   "icon": "wx:cold"
+  },
+  {
+   "id": "sunhat",
+   "group": "clothes",
+   "t": "un sombrero",
+   "en": "a sun hat",
+   "say": "un som-BRE-ro",
+   "icon": "animal:golden:6"
+  },
+  {
+   "id": "leafumbrella",
+   "group": "clothes",
+   "t": "un paraguas de hoja",
+   "en": "a leaf umbrella",
+   "say": "un pa-RA-guas de O-ha",
+   "icon": "animal:glass-manduriacu:7"
+  },
+  {
+   "id": "scarf",
+   "group": "clothes",
+   "t": "una bufanda",
+   "en": "a scarf",
+   "say": "U-na bu-FAN-da",
+   "icon": "animal:panda-red:8"
+  },
+  {
+   "id": "winterhat",
+   "group": "clothes",
+   "t": "un gorro",
+   "en": "a woolly hat",
+   "say": "un GO-rro",
+   "icon": "animal:panda-giant:8"
+  },
+  {
+   "id": "nightcap",
+   "group": "clothes",
+   "t": "un gorro de dormir",
+   "en": "a nightcap",
+   "say": "un GO-rro de dor-MIR",
+   "icon": "animal:koala-nsw:9"
+  },
+  {
+   "id": "coat",
+   "group": "clothes",
+   "t": "un abrigo",
+   "en": "a coat",
+   "say": "un a-BRI-go",
+   "icon": null
+  },
+  {
+   "id": "raincoat",
+   "group": "clothes",
+   "t": "un impermeable",
+   "en": "a raincoat",
+   "say": "un im-per-me-A-ble",
+   "icon": null
+  },
+  {
+   "id": "boots",
+   "group": "clothes",
+   "t": "unas botas",
+   "en": "boots",
+   "say": "U-nas BO-tas",
+   "icon": null
+  },
+  {
+   "id": "gloves",
+   "group": "clothes",
+   "t": "unos guantes",
+   "en": "gloves",
+   "say": "U-nos GUAN-tes",
+   "icon": null
+  },
+  {
+   "id": "shoes",
+   "group": "clothes",
+   "t": "unos zapatos",
+   "en": "shoes",
+   "say": "U-nos sa-PA-tos",
+   "icon": null
+  },
+  {
+   "id": "walks",
+   "group": "actions",
+   "t": "camina",
+   "en": "walks",
+   "say": "ca-MI-na",
+   "icon": "animal:panda-giant:1"
+  },
+  {
+   "id": "hops",
+   "group": "actions",
+   "t": "salta",
+   "en": "hops",
+   "say": "SAL-ta",
+   "icon": "animal:glass-manduriacu:1"
+  },
+  {
+   "id": "eats",
+   "group": "actions",
+   "t": "come",
+   "en": "eats",
+   "say": "CO-me",
+   "icon": "animal:panda-giant:3"
+  },
+  {
+   "id": "sleeps",
+   "group": "actions",
+   "t": "duerme",
+   "en": "sleeps",
+   "say": "DUER-me",
+   "icon": "animal:koala-nsw:5"
+  },
+  {
+   "id": "flies",
+   "group": "actions",
+   "t": "vuela",
+   "en": "flies",
+   "say": "VUE-la",
+   "icon": "animal:alala:1"
+  },
+  {
+   "id": "hangs",
+   "group": "actions",
+   "t": "se cuelga",
+   "en": "hangs",
+   "say": "se CUEL-ga",
+   "icon": "animal:bat-flyingfox:4"
+  },
+  {
+   "id": "swims",
+   "group": "actions",
+   "t": "nada",
+   "en": "swims",
+   "say": "NA-da",
+   "icon": "animal:sloth-pygmy:4"
+  },
+  {
+   "id": "climbs",
+   "group": "actions",
+   "t": "trepa",
+   "en": "climbs",
+   "say": "TRE-pa",
+   "icon": "animal:koala-qld:1"
+  },
+  {
+   "id": "runs",
+   "group": "actions",
+   "t": "corre",
+   "en": "runs",
+   "say": "CO-rre",
+   "icon": "animal:capy-mara:1"
+  },
+  {
+   "id": "slithers",
+   "group": "actions",
+   "t": "se desliza",
+   "en": "slithers",
+   "say": "se des-LI-sa",
+   "icon": "animal:snake-racer:1"
+  },
+  {
+   "id": "red",
+   "group": "colours",
+   "t": "rojo",
+   "en": "red",
+   "say": "RO-ho",
+   "icon": "swatch:#d93a3a"
+  },
+  {
+   "id": "blue",
+   "group": "colours",
+   "t": "azul",
+   "en": "blue",
+   "say": "a-SUL",
+   "icon": "swatch:#2f6fdb"
+  },
+  {
+   "id": "green",
+   "group": "colours",
+   "t": "verde",
+   "en": "green",
+   "say": "VER-de",
+   "icon": "swatch:#2e9e4f"
+  },
+  {
+   "id": "yellow",
+   "group": "colours",
+   "t": "amarillo",
+   "en": "yellow",
+   "say": "a-ma-RI-yo",
+   "icon": "swatch:#f2cf2e"
+  },
+  {
+   "id": "orange",
+   "group": "colours",
+   "t": "anaranjado",
+   "en": "orange",
+   "say": "a-na-ran-HA-do",
+   "icon": "swatch:#f08a24"
+  },
+  {
+   "id": "pink",
+   "group": "colours",
+   "t": "rosado",
+   "en": "pink",
+   "say": "ro-SA-do",
+   "icon": "swatch:#f48fb1"
+  },
+  {
+   "id": "purple",
+   "group": "colours",
+   "t": "morado",
+   "en": "purple",
+   "say": "mo-RA-do",
+   "icon": "swatch:#8e44ad"
+  },
+  {
+   "id": "brown",
+   "group": "colours",
+   "t": "café",
+   "en": "brown",
+   "say": "ca-FÉ",
+   "icon": "swatch:#7a4a2b"
+  },
+  {
+   "id": "black",
+   "group": "colours",
+   "t": "negro",
+   "en": "black",
+   "say": "NE-gro",
+   "icon": "swatch:#1b1b1b"
+  },
+  {
+   "id": "white",
+   "group": "colours",
+   "t": "blanco",
+   "en": "white",
+   "say": "BLAN-co",
+   "icon": "swatch:#ffffff"
+  },
+  {
+   "id": "grey",
+   "group": "colours",
+   "t": "gris",
+   "en": "grey",
+   "say": "GRIS",
+   "icon": "swatch:#8d8d93"
+  },
+  {
+   "id": "gold",
+   "group": "colours",
+   "t": "dorado",
+   "en": "golden",
+   "say": "do-RA-do",
+   "icon": "swatch:#d4a017"
+  },
+  {
+   "id": "one",
+   "group": "numbers",
+   "t": "uno",
+   "en": "one",
+   "say": "U-no",
+   "icon": "dots:1"
+  },
+  {
+   "id": "two",
+   "group": "numbers",
+   "t": "dos",
+   "en": "two",
+   "say": "DOS",
+   "icon": "dots:2"
+  },
+  {
+   "id": "three",
+   "group": "numbers",
+   "t": "tres",
+   "en": "three",
+   "say": "TRES",
+   "icon": "dots:3"
+  },
+  {
+   "id": "four",
+   "group": "numbers",
+   "t": "cuatro",
+   "en": "four",
+   "say": "CUA-tro",
+   "icon": "dots:4"
+  },
+  {
+   "id": "five",
+   "group": "numbers",
+   "t": "cinco",
+   "en": "five",
+   "say": "SIN-co",
+   "icon": "dots:5"
+  },
+  {
+   "id": "six",
+   "group": "numbers",
+   "t": "seis",
+   "en": "six",
+   "say": "SEIS",
+   "icon": "dots:6"
+  },
+  {
+   "id": "seven",
+   "group": "numbers",
+   "t": "siete",
+   "en": "seven",
+   "say": "SIE-te",
+   "icon": "dots:7"
+  },
+  {
+   "id": "eight",
+   "group": "numbers",
+   "t": "ocho",
+   "en": "eight",
+   "say": "O-cho",
+   "icon": "dots:8"
+  },
+  {
+   "id": "nine",
+   "group": "numbers",
+   "t": "nueve",
+   "en": "nine",
+   "say": "NUE-ve",
+   "icon": "dots:9"
+  },
+  {
+   "id": "ten",
+   "group": "numbers",
+   "t": "diez",
+   "en": "ten",
+   "say": "DIES",
+   "icon": "dots:10"
+  },
+  {
+   "id": "head",
+   "group": "body",
+   "t": "la cabeza",
+   "en": "the head",
+   "say": "la ca-BE-sa",
+   "icon": "animal:panda-giant"
+  },
+  {
+   "id": "eyes",
+   "group": "body",
+   "t": "los ojos",
+   "en": "the eyes",
+   "say": "los O-hos",
+   "icon": "animal:lemurleaf"
+  },
+  {
+   "id": "ears",
+   "group": "body",
+   "t": "las orejas",
+   "en": "the ears",
+   "say": "las o-RE-has",
+   "icon": "animal:koala-vic"
+  },
+  {
+   "id": "nose",
+   "group": "body",
+   "t": "la nariz",
+   "en": "the nose",
+   "say": "la na-RIS",
+   "icon": "animal:koala-nsw"
+  },
+  {
+   "id": "mouth",
+   "group": "body",
+   "t": "la boca",
+   "en": "the mouth",
+   "say": "la BO-ca",
+   "icon": "animal:golden"
+  },
+  {
+   "id": "legs",
+   "group": "body",
+   "t": "las patas",
+   "en": "the legs",
+   "say": "las PA-tas",
+   "icon": "animal:capy-mara"
+  },
+  {
+   "id": "tail",
+   "group": "body",
+   "t": "la cola",
+   "en": "the tail",
+   "say": "la CO-la",
+   "icon": "animal:panda-red"
+  },
+  {
+   "id": "wings",
+   "group": "body",
+   "t": "las alas",
+   "en": "the wings",
+   "say": "las A-las",
+   "icon": "animal:bat-flyingfox:1"
+  },
+  {
+   "id": "beak",
+   "group": "body",
+   "t": "el pico",
+   "en": "the beak",
+   "say": "el PI-co",
+   "icon": "animal:sihek"
+  },
+  {
+   "id": "fur",
+   "group": "body",
+   "t": "el pelo",
+   "en": "the fur",
+   "say": "el PE-lo",
+   "icon": "animal:panda-chinese-red"
+  },
+  {
+   "id": "tree",
+   "group": "nature",
+   "t": "el árbol",
+   "en": "the tree",
+   "say": "el ÁR-bol",
+   "icon": "land:eucalypt"
+  },
+  {
+   "id": "leaf",
+   "group": "nature",
+   "t": "la hoja",
+   "en": "the leaf",
+   "say": "la O-ha",
+   "icon": null
+  },
+  {
+   "id": "flower",
+   "group": "nature",
+   "t": "la flor",
+   "en": "the flower",
+   "say": "la FLOR",
+   "icon": null
+  },
+  {
+   "id": "forest",
+   "group": "nature",
+   "t": "el bosque",
+   "en": "the forest",
+   "say": "el BOS-ke",
+   "icon": "land:choco"
+  },
+  {
+   "id": "mountain",
+   "group": "nature",
+   "t": "la montaña",
+   "en": "the mountain",
+   "say": "la mon-TA-ña",
+   "icon": "land:qinling"
+  },
+  {
+   "id": "river",
+   "group": "nature",
+   "t": "el río",
+   "en": "the river",
+   "say": "el RÍ-o",
+   "icon": "land:panama"
+  },
+  {
+   "id": "sea",
+   "group": "nature",
+   "t": "el mar",
+   "en": "the sea",
+   "say": "el MAR",
+   "icon": "land:palmyra"
+  },
+  {
+   "id": "island",
+   "group": "nature",
+   "t": "la isla",
+   "en": "the island",
+   "say": "la IS-la",
+   "icon": "land:escudo"
+  },
+  {
+   "id": "rock",
+   "group": "nature",
+   "t": "la piedra",
+   "en": "the rock",
+   "say": "la PIE-dra",
+   "icon": "land:antigua"
+  },
+  {
+   "id": "sky",
+   "group": "nature",
+   "t": "el cielo",
+   "en": "the sky",
+   "say": "el SIE-lo",
+   "icon": null
+  },
+  {
+   "id": "hi",
+   "group": "hello",
+   "t": "hola",
+   "en": "hello",
+   "say": "O-la",
+   "icon": null
+  },
+  {
+   "id": "bye",
+   "group": "hello",
+   "t": "adiós",
+   "en": "goodbye",
+   "say": "a-DIOS",
+   "icon": null
+  },
+  {
+   "id": "please",
+   "group": "hello",
+   "t": "por favor",
+   "en": "please",
+   "say": "por fa-VOR",
+   "icon": null
+  },
+  {
+   "id": "thanks",
+   "group": "hello",
+   "t": "gracias",
+   "en": "thank you",
+   "say": "GRA-sias",
+   "icon": null
+  },
+  {
+   "id": "welcome",
+   "group": "hello",
+   "t": "de nada",
+   "en": "you're welcome",
+   "say": "de NA-da",
+   "icon": null
+  },
+  {
+   "id": "yes",
+   "group": "hello",
+   "t": "sí",
+   "en": "yes",
+   "say": "SÍ",
+   "icon": null
+  },
+  {
+   "id": "no",
+   "group": "hello",
+   "t": "no",
+   "en": "no",
+   "say": "NO",
+   "icon": null
+  },
+  {
+   "id": "goodmorning",
+   "group": "hello",
+   "t": "buenos días",
+   "en": "good morning",
+   "say": "BUE-nos DÍ-as",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "goodnight",
+   "group": "hello",
+   "t": "buenas noches",
+   "en": "good night",
+   "say": "BUE-nas NO-ches",
+   "icon": "wx:moon"
+  },
+  {
+   "id": "seeyou",
+   "group": "hello",
+   "t": "hasta luego",
+   "en": "see you later",
+   "say": "AS-ta LUE-go",
+   "icon": null
+  }
+ ],
+ "moods": {
+  "sunny": {
+   "t": "Hace sol.",
+   "en": "It is sunny.",
+   "say": "A-se SOL"
+  },
+  "clearNight": {
+   "t": "La noche está despejada.",
+   "en": "The night is clear.",
+   "say": "la NO-che es-TÁ des-pe-HA-da"
+  },
+  "cloudy": {
+   "t": "Está nublado.",
+   "en": "It is cloudy.",
+   "say": "es-TÁ nu-BLA-do"
+  },
+  "foggy": {
+   "t": "Hay niebla.",
+   "en": "It is foggy.",
+   "say": "AI NIE-bla"
+  },
+  "rainy": {
+   "t": "Está lloviendo.",
+   "en": "It is raining.",
+   "say": "es-TÁ yo-VIEN-do"
+  },
+  "stormy": {
+   "t": "Hay tormenta.",
+   "en": "There is a storm.",
+   "say": "AI tor-MEN-ta"
+  },
+  "snowy": {
+   "t": "Está nevando.",
+   "en": "It is snowing.",
+   "say": "es-TÁ ne-VAN-do"
+  },
+  "windy": {
+   "t": "Hace viento.",
+   "en": "It is windy.",
+   "say": "A-se VIEN-to"
+  },
+  "hot": {
+   "t": "Hace calor.",
+   "en": "It is hot.",
+   "say": "A-se ca-LOR"
+  },
+  "cold": {
+   "t": "Hace frío.",
+   "en": "It is cold.",
+   "say": "A-se FRÍ-o"
+  }
+ },
+ "phrases": [
+  {
+   "id": "wears",
+   "t": "{animal} lleva {clothes}.",
+   "en": "{animal} is wearing {clothes}."
+  },
+  {
+   "id": "does",
+   "t": "{animal} {action}.",
+   "en": "{animal} {action}."
+  },
+  {
+   "id": "here",
+   "t": "{animal} está aquí.",
+   "en": "{animal} is here."
+  },
+  {
+   "id": "almost",
+   "t": "¡Casi! Es {word}.",
+   "en": "Almost! It is {word}."
+  },
+  {
+   "id": "yes",
+   "t": "¡Muy bien!",
+   "en": "Well done!"
+  }
+ ]
+}

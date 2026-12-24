@@ -1,0 +1,909 @@
+import SwiftUI
+import AVFoundation
+import UIKit
+
+/// Says a word out loud, slowly, with a voice of the language being learned. Nothing leaves the device.
+final class LanguageSpeaker {
+    private let synthesizer = AVSpeechSynthesizer()
+    /// The voice languages on this device, read once: asking the system each time is slow.
+    private static let availableCodes: [String] = AVSpeechSynthesisVoice.speechVoices().map { $0.language }
+
+    /// The voice for a language, or nil when the device has none (the speaker buttons are then hidden).
+    static func voice(for pack: LanguagePack) -> AVSpeechSynthesisVoice? {
+        guard let code = pack.voiceCode(available: availableCodes) else { return nil }
+        return AVSpeechSynthesisVoice(language: code)
+    }
+
+    func say(_ text: String, voice: AVSpeechSynthesisVoice) {
+        synthesizer.stopSpeaking(at: .immediate)
+        let utterance = AVSpeechUtterance(string: LanguagePack.speakable(text))
+        utterance.voice = voice
+        // Slower than the usual speed, so a child can hear each sound.
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.8
+        synthesizer.speak(utterance)
+    }
+
+    func stop() {
+        synthesizer.stopSpeaking(at: .immediate)
+    }
+}
+
+/// The four parts of Language Animals.
+enum LanguageSection: String, CaseIterable, Identifiable {
+    case today, words, match, mine
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .today: return "Today"
+        case .words: return "Word cards"
+        case .match: return "Match it"
+        case .mine: return "My words"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .today: return "sun.max.fill"
+        case .words: return "square.grid.2x2.fill"
+        case .match: return "questionmark.circle.fill"
+        case .mine: return "star.fill"
+        }
+    }
+}
+
+/// Language Animals: today's weather and animals in another language, word cards, a gentle matching game
+/// and the child's own collection of words.
+struct LanguageAnimalsView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var code = ""
+    @State private var section: LanguageSection = .today
+    /// Saved ids of the words heard or turned over in the chosen language.
+    @State private var learned: [String] = []
+    @State private var voice: AVSpeechSynthesisVoice?
+    @State private var speaker = LanguageSpeaker()
+    private let packs = LanguageLibrary.packs
+    private let store = LanguageWordsStore()
+
+    private var mood: FrogMood? {
+        guard let weather = model.selectedWeather else { return nil }
+        return FrogBrain.mood(for: weather, units: model.units)
+    }
+
+    private var palette: MoodPalette {
+        guard let weather = model.selectedWeather else { return MoodPalette.make(.sunny, isDay: true) }
+        return MoodPalette.make(FrogBrain.mood(for: weather, units: model.units), isDay: weather.current.condition.isDay)
+    }
+
+    private var wide: Bool { sizeClass == .regular }
+
+    var body: some View {
+        let palette = self.palette
+        let pack = LanguageLibrary.pack(code: code.isEmpty ? store.chosenLanguage : code, in: packs)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Language Animals")
+                    .font(.largeTitle.bold())
+                    .foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                if let pack = pack {
+                    chooser(selected: pack, palette: palette)
+                    sectionButtons(palette: palette)
+                    content(pack: pack)
+                        // A new language starts each part afresh.
+                        .id(pack.code)
+                    // Language Animals "plus": the feature tiles (nothing is shown until features are registered).
+                    LangPlusHubHost(pack: pack)
+                } else {
+                    Card(title: "Coming soon", symbol: "globe") {
+                        Text("The words are not in the app yet. Look again after the next update.")
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: 900)
+            .frame(maxWidth: .infinity)
+        }
+        .background(palette.sheet.ignoresSafeArea())
+        .environment(\.palette, palette)
+        .onAppear { load(pack) }
+        .onDisappear { speaker.stop() }
+    }
+
+    @ViewBuilder
+    private func content(pack: LanguagePack) -> some View {
+        let canSpeak = voice != nil
+        switch section {
+        case .today:
+            LanguageTodaySection(pack: pack, mood: mood, animals: todaysAnimals, learned: learned,
+                                 canSpeak: canSpeak, hear: hear)
+        case .words:
+            LanguageWordsSection(pack: pack, canSpeak: canSpeak, wide: wide, hear: hear, learn: learn)
+        case .match:
+            LanguageMatchSection(pack: pack, canSpeak: canSpeak, hear: hear)
+        case .mine:
+            LanguageMyWordsSection(pack: pack, learned: learned, canSpeak: canSpeak, wide: wide, hear: hear)
+        }
+    }
+
+    private var todaysAnimals: [Animal] {
+        DailyScene.animals(day: DailyScene.dayNumber(for: Date()))
+    }
+
+    // MARK: Choosing
+
+    private func chooser(selected: LanguagePack, palette: MoodPalette) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 10) {
+                ForEach(packs) { pack in
+                    let isOn = pack.code == selected.code
+                    Button {
+                        choose(pack)
+                    } label: {
+                        VStack(spacing: 2) {
+                            Text(LanguagePack.attributed(pack.language.own, code: pack.code))
+                                .font(.headline)
+                            Text(pack.language.en)
+                                .font(.subheadline)
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .frame(minWidth: 96, minHeight: 56)
+                        .background(isOn ? Color.white : palette.card.opacity(0.94),
+                                    in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .foregroundStyle(isOn ? palette.card : Color.white)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(isOn ? .isSelected : [])
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Language")
+    }
+
+    private func sectionButtons(palette: MoodPalette) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: wide ? 180 : 140), spacing: 10)], spacing: 10) {
+            ForEach(LanguageSection.allCases) { item in
+                let isOn = item == section
+                Button {
+                    speaker.stop()
+                    section = item
+                } label: {
+                    Label(item.title, systemImage: item.symbol)
+                        .font(.headline)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(isOn ? Color.white : palette.card.opacity(0.94),
+                                    in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .foregroundStyle(isOn ? palette.card : Color.white)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+            }
+        }
+    }
+
+    private func load(_ pack: LanguagePack?) {
+        guard let pack = pack else { return }
+        code = pack.code
+        learned = store.words(for: pack.code)
+        voice = LanguageSpeaker.voice(for: pack)
+    }
+
+    private func choose(_ pack: LanguagePack) {
+        speaker.stop()
+        store.setChosenLanguage(pack.code)
+        load(pack)
+    }
+
+    /// Says the text, and remembers the word when it has an id. Does nothing when the device has no voice for the language.
+    private func hear(_ text: String, _ id: String?) {
+        guard let voice = voice else { return }
+        speaker.say(text, voice: voice)
+        if let id = id { learn(id) }
+    }
+
+    private func learn(_ id: String) {
+        guard !code.isEmpty else { return }
+        learned = store.add(id, for: code)
+    }
+}
+
+// MARK: - Shared pieces
+
+/// Words in the language being learned. VoiceOver reads them in that language, and a right-to-left
+/// language such as Hebrew is set from the right, without turning the rest of the screen round.
+struct LanguageTargetText: View {
+    var text: String
+    var pack: LanguagePack
+    var font: Font = .title3.bold()
+    var centered = false
+    @Environment(\.layoutDirection) private var direction
+
+    var body: some View {
+        let rightToLeft = pack.isRightToLeft
+        Text(LanguagePack.attributed(text, code: pack.code))
+            .font(font)
+            .multilineTextAlignment(rightToLeft ? .leading : (centered ? .center : .leading))
+            .fixedSize(horizontal: false, vertical: true)
+            // In a right-to-left setting the leading edge is the right-hand one.
+            .frame(maxWidth: .infinity, alignment: rightToLeft ? .leading : (centered ? .center : .leading))
+            .environment(\.layoutDirection, rightToLeft ? .rightToLeft : direction)
+    }
+}
+
+/// The lines under a word: its spelling in Latin letters, when the language uses another alphabet.
+struct LanguageRomanised: View {
+    var text: String
+    var centered = false
+
+    var body: some View {
+        if !text.isEmpty {
+            Text(text)
+                .font(.subheadline)
+                .italic()
+                .opacity(0.9)
+                .multilineTextAlignment(centered ? .center : .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
+                .accessibilityLabel("In our letters: \(text)")
+        }
+    }
+}
+
+/// How to say a word, for a grown-up or an older child to read out. Always shown when there is no voice.
+struct LanguageSayGuide: View {
+    var say: String
+    var centered = false
+
+    var body: some View {
+        if !say.isEmpty {
+            Text("Say: \(say)")
+                .font(.footnote)
+                .opacity(0.9)
+                .multilineTextAlignment(centered ? .center : .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
+        }
+    }
+}
+
+struct LanguageSpeakerButton: View {
+    var languageName: String
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "speaker.wave.2.fill")
+                .font(.title3)
+                .frame(minWidth: 48, minHeight: 48)
+                .background(Color.white.opacity(0.18), in: Circle())
+                .foregroundStyle(.white)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Hear it in \(languageName)")
+    }
+}
+
+/// The picture on a word card: an existing animal or landscape picture, a weather sign, a colour, some dots,
+/// or a coloured tile with the word's first letter.
+struct LanguageWordTile: View {
+    var word: LanguageWord
+    var size: CGFloat
+
+    static func letter(for word: LanguageWord) -> String {
+        let last = word.t.split(separator: " ").last.map(String.init) ?? word.t
+        guard let first = last.first(where: { $0.isLetter }) else { return "?" }
+        return String(first).uppercased()
+    }
+
+    private var tileColor: Color {
+        Color(hue: SpriteStore.placeholderHue(for: word.id), saturation: 0.55, brightness: 0.5)
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
+        Group {
+            switch LanguageIcon.parse(word.icon) {
+            case .symbol(let name):
+                ZStack {
+                    shape.fill(tileColor)
+                    Image(systemName: name)
+                        .font(.system(size: size * 0.48))
+                        .foregroundStyle(.white)
+                }
+            case .animal(let id, let cell):
+                if let image = SpriteStore.image(id: id, cell: cell) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .interpolation(.high)
+                        .scaledToFit()
+                } else {
+                    letterTile(shape)
+                }
+            case .land(let id):
+                if let image = SpriteStore.landscapeImage(id: id) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: size, height: size)
+                        .clipShape(shape)
+                } else {
+                    letterTile(shape)
+                }
+            case .swatch(let hex):
+                shape.fill(Color(hex: hex))
+                    .overlay(shape.stroke(Color.white.opacity(0.9), lineWidth: 2))
+            case .dots(let count):
+                ZStack {
+                    shape.fill(tileColor)
+                    dots(count)
+                }
+            case .letter:
+                letterTile(shape)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+
+    /// That many white dots, in rows, sized to fit the tile.
+    private func dots(_ count: Int) -> some View {
+        let perRow = count > 12 ? 5 : (count > 6 ? 4 : 3)
+        let rows = (count + perRow - 1) / perRow
+        let gap = size * 0.05
+        let dot = (size * 0.76 - gap * CGFloat(max(perRow, rows) - 1)) / CGFloat(max(perRow, rows))
+        return VStack(spacing: gap) {
+            ForEach(0..<rows, id: \.self) { row in
+                HStack(spacing: gap) {
+                    ForEach(0..<min(perRow, count - row * perRow), id: \.self) { _ in
+                        Circle()
+                            .fill(Color.white)
+                            .frame(width: dot, height: dot)
+                    }
+                }
+            }
+        }
+    }
+
+    private func letterTile(_ shape: RoundedRectangle) -> some View {
+        ZStack {
+            shape.fill(tileColor)
+            Text(Self.letter(for: word))
+                .font(.system(size: size * 0.5, weight: .bold, design: .rounded))
+                .foregroundStyle(.white)
+        }
+    }
+}
+
+/// The rounded panel the word cards sit on: the same colour and corners as the Forecast cards.
+private struct LanguagePanel: ViewModifier {
+    @Environment(\.palette) private var palette
+
+    func body(content: Content) -> some View {
+        content
+            .padding(14)
+            .frame(maxWidth: .infinity)
+            .background(palette.card.opacity(0.94), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .foregroundStyle(.white)
+    }
+}
+
+// MARK: - Today
+
+struct LanguageTodaySection: View {
+    var pack: LanguagePack
+    var mood: FrogMood?
+    var animals: [Animal]
+    var learned: [String]
+    var canSpeak: Bool
+    var hear: (String, String?) -> Void
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Card(title: "Today in \(pack.language.en)", symbol: "sun.max.fill") {
+                if let mood = mood {
+                    let line = pack.moodLine(mood.rawValue)
+                    if let sentence = line.sentence {
+                        HStack(alignment: .top, spacing: 12) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                LanguageTargetText(text: sentence.t, pack: pack, font: .title2.bold())
+                                LanguageRomanised(text: sentence.tr)
+                                if !canSpeak { LanguageSayGuide(say: sentence.say) }
+                            }
+                            if canSpeak {
+                                LanguageSpeakerButton(languageName: pack.language.en) { hear(sentence.t, nil) }
+                            }
+                        }
+                        Text(line.en)
+                            .font(.headline)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Text(line.en)
+                            .font(.headline)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("This sentence is not in \(pack.language.en) yet.")
+                            .font(.subheadline)
+                            .opacity(0.85)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                } else {
+                    Text("Once a forecast loads, today's weather sentence shows here.")
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            Card(title: "Today's animals", symbol: "pawprint.fill") {
+                if animals.isEmpty {
+                    Text("The animals are hiding today. Look again tomorrow.")
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                ForEach(animals) { animal in
+                    animalRow(animal)
+                    if animal.id != animals.last?.id {
+                        Divider().overlay(Color.white.opacity(0.2))
+                    }
+                }
+            }
+        }
+    }
+
+    /// A sentence about the animal from the file's patterns: what it wears in this weather, else how it moves, else "is here".
+    static func phrase(for animal: Animal, name: LanguageAnimalName, mood: FrogMood?, pack: LanguagePack) -> (t: String, en: String, tr: String)? {
+        var tries: [(String, String, LanguageWord?)] = []
+        if let accessory = mood?.accessory {
+            let wordID: String
+            switch accessory {
+            case .sunHat: wordID = "sunhat"
+            case .leaf: wordID = "leafumbrella"
+            case .scarf: wordID = "scarf"
+            case .nightcap: wordID = "nightcap"
+            }
+            tries.append(("wears", "clothes", pack.word(id: wordID)))
+        }
+        let moves = ["hop": "hops", "walk": "walks", "run": "runs", "climb": "climbs", "fly": "flies",
+                     "slither": "slithers", "swim": "swims", "hang": "hangs"]
+        if let wordID = moves[animal.move] {
+            tries.append(("does", "action", pack.word(id: wordID)))
+        }
+        for (phraseID, gap, word) in tries {
+            // An action word beside a feminine animal takes its feminine form, in the languages that have one.
+            guard let form = word?.form(gender: gap == "action" ? name.g : ""), let word = word,
+                  let pattern = pack.surePhrase(id: phraseID),
+                  let target = LanguagePack.fill(pattern.t, values: ["animal": name.t, gap: form.t]),
+                  let english = LanguagePack.fill(pattern.en, values: ["animal": name.en, gap: word.en]) else { continue }
+            let latin = LanguagePack.fill(pattern.tr, values: ["animal": name.tr, gap: form.tr]) ?? ""
+            return (target, english, latin)
+        }
+        if let pattern = pack.surePhrase(id: "here"),
+           let target = LanguagePack.fill(pattern.t, values: ["animal": name.t]),
+           let english = LanguagePack.fill(pattern.en, values: ["animal": name.en]) {
+            return (target, english, LanguagePack.fill(pattern.tr, values: ["animal": name.tr]) ?? "")
+        }
+        return nil
+    }
+
+    @ViewBuilder
+    private func animalRow(_ animal: Animal) -> some View {
+        let name = pack.animals[animal.id]
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 12) {
+                AnimalPicture(animal: animal, cell: 0, size: 72)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    if let name = name {
+                        LanguageTargetText(text: name.t, pack: pack, font: .title3.bold())
+                        LanguageRomanised(text: name.tr)
+                        if !canSpeak { LanguageSayGuide(say: name.say) }
+                    }
+                    Text(animal.common)
+                        .font(.headline)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(animal.latin)
+                        .font(.subheadline)
+                        .italic()
+                        .opacity(0.85)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if name == nil {
+                        Text("No \(pack.language.en) name yet.")
+                            .font(.footnote)
+                            .opacity(0.85)
+                    }
+                }
+                if let name = name, canSpeak {
+                    LanguageSpeakerButton(languageName: pack.language.en) {
+                        hear(name.t, LanguageWordsStore.animalKey(animal.id))
+                    }
+                }
+            }
+            if let name = name, !name.en.isEmpty,
+               let sentence = Self.phrase(for: animal, name: name, mood: mood, pack: pack) {
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        LanguageTargetText(text: sentence.t, pack: pack, font: .body.weight(.semibold))
+                        LanguageRomanised(text: sentence.tr)
+                        Text(sentence.en)
+                            .font(.subheadline)
+                            .opacity(0.9)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    if canSpeak {
+                        LanguageSpeakerButton(languageName: pack.language.en) { hear(sentence.t, nil) }
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+// MARK: - Word cards
+
+struct LanguageWordsSection: View {
+    var pack: LanguagePack
+    var canSpeak: Bool
+    var wide: Bool
+    var hear: (String, String?) -> Void
+    var learn: (String) -> Void
+    /// The group whose words are showing; nil shows the groups.
+    @State private var openGroup: LanguageGroup?
+    /// Ids of the cards showing their English side.
+    @State private var flipped: Set<String> = []
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var columns: [GridItem] {
+        [GridItem(.adaptive(minimum: wide ? 230 : 150), spacing: 12)]
+    }
+
+    var body: some View {
+        if let group = openGroup {
+            words(in: group)
+        } else {
+            groups
+        }
+    }
+
+    private var groups: some View {
+        let list = pack.wordGroups
+        return VStack(alignment: .leading, spacing: 12) {
+            if list.isEmpty {
+                Card(title: "Word cards", symbol: "square.grid.2x2.fill") {
+                    Text("There are no \(pack.language.en) word cards yet.")
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            LazyVGrid(columns: columns, spacing: 12) {
+                ForEach(list) { group in
+                    let count = pack.words(in: group).count
+                    Button {
+                        openGroup = group
+                    } label: {
+                        VStack(spacing: 6) {
+                            if !group.t.isEmpty {
+                                LanguageTargetText(text: group.t, pack: pack, font: .title2.bold(), centered: true)
+                                LanguageRomanised(text: group.tr, centered: true)
+                            }
+                            Text(group.en)
+                                .font(.headline)
+                                .multilineTextAlignment(.center)
+                            Text(count == 1 ? "1 word" : "\(count) words")
+                                .font(.subheadline)
+                                .opacity(0.85)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 96)
+                        .modifier(LanguagePanel())
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Opens these word cards")
+                }
+            }
+        }
+    }
+
+    private func words(in group: LanguageGroup) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Button {
+                openGroup = nil
+            } label: {
+                Label("All groups", systemImage: "chevron.backward")
+                    .font(.headline)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 48)
+                    .background(Color.white.opacity(0.18), in: Capsule())
+                    .foregroundStyle(.white)
+            }
+            .buttonStyle(.plain)
+            VStack(alignment: .leading, spacing: 2) {
+                if !group.t.isEmpty {
+                    LanguageTargetText(text: group.t, pack: pack, font: .title2.bold())
+                }
+                Text(group.en)
+                    .font(.headline)
+                Text("Tap a card to turn it over.")
+                    .font(.subheadline)
+                    .opacity(0.9)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(.white)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            LazyVGrid(columns: columns, spacing: 12) {
+                ForEach(pack.words(in: group)) { word in
+                    LanguageWordCard(word: word, pack: pack, isFlipped: flipped.contains(word.id), canSpeak: canSpeak,
+                                     spins: !reduceMotion,
+                                     flip: { flip(word) },
+                                     hear: { hear(word.t, LanguageWordsStore.wordKey(word.id)) })
+                }
+            }
+        }
+    }
+
+    private func flip(_ word: LanguageWord) {
+        let change = {
+            if flipped.contains(word.id) {
+                flipped.remove(word.id)
+            } else {
+                flipped.insert(word.id)
+            }
+        }
+        // With Reduce Motion the card changes side at once, with no turning.
+        if reduceMotion {
+            change()
+        } else {
+            withAnimation(.easeInOut(duration: 0.4)) { change() }
+        }
+        learn(LanguageWordsStore.wordKey(word.id))
+    }
+}
+
+/// One word card: the word in the language on the front, English on the back.
+struct LanguageWordCard: View {
+    var word: LanguageWord
+    var pack: LanguagePack
+    var isFlipped: Bool
+    var canSpeak: Bool
+    /// False with Reduce Motion: the card then changes side without turning.
+    var spins: Bool
+    var flip: () -> Void
+    var hear: () -> Void
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Button(action: flip) {
+                VStack(spacing: 8) {
+                    LanguageWordTile(word: word, size: 72)
+                    if isFlipped {
+                        Text(word.en)
+                            .font(.title2.bold())
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("English")
+                            .font(.footnote)
+                            .opacity(0.85)
+                    } else {
+                        LanguageTargetText(text: word.t, pack: pack, font: .title2.bold(), centered: true)
+                        LanguageRomanised(text: word.tr, centered: true)
+                        Text(pack.language.en)
+                            .font(.footnote)
+                            .opacity(0.85)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 150)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .rotation3DEffect(.degrees(spins && isFlipped ? 360 : 0), axis: (x: 0, y: 1, z: 0))
+            .accessibilityHint(isFlipped ? "Turns the card back to \(pack.language.en)" : "Turns the card over to English")
+            if canSpeak {
+                LanguageSpeakerButton(languageName: pack.language.en, action: hear)
+            } else {
+                LanguageSayGuide(say: word.say, centered: true)
+            }
+        }
+        .modifier(LanguagePanel())
+    }
+}
+
+// MARK: - Match it
+
+/// One word and three big choices. Every tap gets a kind answer; there is no score, clock or way to lose.
+struct LanguageMatchSection: View {
+    var pack: LanguagePack
+    var canSpeak: Bool
+    var hear: (String, String?) -> Void
+    @State private var seed = UInt64.random(in: 0..<UInt64.max)
+    /// The word just asked, so it does not come twice in a row.
+    @State private var lastAnswer: String?
+    /// The choice tapped for this question, once one has been.
+    @State private var picked: String?
+
+    var body: some View {
+        Card(title: "Match it", symbol: "questionmark.circle.fill") {
+            if let question = LanguagePack.matchQuestion(from: pack.words, seed: seed, avoiding: lastAnswer) {
+                Text("What does this mean?")
+                    .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        LanguageTargetText(text: question.answer.t, pack: pack, font: .largeTitle.bold())
+                        LanguageRomanised(text: question.answer.tr)
+                        if !canSpeak { LanguageSayGuide(say: question.answer.say) }
+                    }
+                    if canSpeak {
+                        LanguageSpeakerButton(languageName: pack.language.en) {
+                            hear(question.answer.t, LanguageWordsStore.wordKey(question.answer.id))
+                        }
+                    }
+                }
+                ForEach(question.choices) { choice in
+                    choiceButton(choice, question: question)
+                }
+                if let picked = picked {
+                    reply(correct: picked == question.answer.id, question: question)
+                    Button {
+                        next(after: question)
+                    } label: {
+                        Label("Next word", systemImage: "arrow.right")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color(red: 0.10, green: 0.42, blue: 0.24))
+                }
+            } else {
+                Text("There are not enough \(pack.language.en) words for this game yet.")
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func choiceButton(_ choice: LanguageWord, question: LanguageMatchQuestion) -> some View {
+        let isAnswer = choice.id == question.answer.id
+        let showRight = picked != nil && isAnswer
+        return Button {
+            pick(choice, question: question)
+        } label: {
+            HStack(spacing: 12) {
+                // A letter tile would give the answer away, so only real pictures are shown here.
+                if LanguageIcon.parse(choice.icon) != .letter {
+                    LanguageWordTile(word: choice, size: 48)
+                }
+                Text(choice.en)
+                    .font(.title3.weight(.semibold))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if showRight {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.title2)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .background(Color.white.opacity(showRight ? 0.34 : 0.14), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(Color.white.opacity(showRight ? 1 : 0.35), lineWidth: showRight ? 3 : 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(showRight ? "\(choice.en), the right meaning" : choice.en)
+    }
+
+    @ViewBuilder
+    private func reply(correct: Bool, question: LanguageMatchQuestion) -> some View {
+        let words = pack.matchReply(correct: correct, answer: question.answer)
+        VStack(alignment: .leading, spacing: 4) {
+            if let target = words.t {
+                LanguageTargetText(text: target, pack: pack, font: .title3.bold())
+            }
+            Text(words.en)
+                .font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func pick(_ choice: LanguageWord, question: LanguageMatchQuestion) {
+        // One tap for each question; after it, the Next word button moves on.
+        guard picked == nil else { return }
+        picked = choice.id
+        let words = pack.matchReply(correct: choice.id == question.answer.id, answer: question.answer)
+        UIAccessibility.post(notification: .announcement, argument: words.en)
+    }
+
+    private func next(after question: LanguageMatchQuestion) {
+        picked = nil
+        lastAnswer = question.answer.id
+        seed = seed &+ 1
+    }
+}
+
+// MARK: - My words
+
+/// The words and animal names the child has heard or turned over, for the chosen language.
+struct LanguageMyWordsSection: View {
+    var pack: LanguagePack
+    var learned: [String]
+    var canSpeak: Bool
+    var wide: Bool
+    var hear: (String, String?) -> Void
+
+    private struct Item: Identifiable {
+        var id: String
+        var t: String
+        var tr: String
+        var en: String
+        var word: LanguageWord?
+        var animal: Animal?
+    }
+
+    private var items: [Item] {
+        var result: [Item] = []
+        for key in learned {
+            if key.hasPrefix("w:"), let word = pack.word(id: String(key.dropFirst(2))) {
+                result.append(Item(id: key, t: word.t, tr: word.tr, en: word.en, word: word, animal: nil))
+            } else if key.hasPrefix("a:") {
+                let animalID = String(key.dropFirst(2))
+                if let name = pack.animals[animalID], let animal = AnimalLibrary.animal(id: animalID) {
+                    result.append(Item(id: key, t: name.t, tr: name.tr, en: animal.common, word: nil, animal: animal))
+                }
+            }
+        }
+        return result
+    }
+
+    var body: some View {
+        let list = items
+        VStack(alignment: .leading, spacing: 12) {
+            if list.isEmpty {
+                Card(title: "My words", symbol: "star.fill") {
+                    Text(canSpeak ? "Turn over a word card or tap a speaker. The word is then kept here."
+                                  : "Turn over a word card. The word is then kept here.")
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                Text("My \(pack.language.en) words")
+                    .font(.title2.bold())
+                    .foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: wide ? 300 : 260), spacing: 12)], spacing: 12) {
+                    ForEach(list) { item in
+                        HStack(alignment: .center, spacing: 12) {
+                            if let animal = item.animal {
+                                AnimalPicture(animal: animal, cell: 0, size: 56)
+                                    .accessibilityHidden(true)
+                            } else if let word = item.word {
+                                LanguageWordTile(word: word, size: 56)
+                            }
+                            VStack(alignment: .leading, spacing: 2) {
+                                LanguageTargetText(text: item.t, pack: pack, font: .title3.bold())
+                                LanguageRomanised(text: item.tr)
+                                Text(item.en)
+                                    .font(.subheadline)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            if canSpeak {
+                                LanguageSpeakerButton(languageName: pack.language.en) { hear(item.t, nil) }
+                            }
+                        }
+                        .modifier(LanguagePanel())
+                    }
+                }
+            }
+        }
+    }
+}

@@ -4,15 +4,20 @@ import Charts
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @State private var shownAlert: WeatherAlert?
-    @State private var askingToShare = false
-    @State private var sharing = false
     /// An hour the person tapped in the hourly strip: the scene shows that hour until they go back to now.
     @State private var previewTime: Date?
+    /// An hour held on the day slider (the sun on its arc above the scene). It goes back to now by itself.
+    @State private var slideTime: Date?
+    /// Pretend Weather: what the child picked for the picture, or nil for the real weather. Never saved.
+    @State private var pretend: PretendWeather.Choice?
     @State private var shownAnimal: Animal?
     @State private var shownDay: DayPoint?
     @Environment(\.scenePhase) private var scenePhase
     var openPlaces: () -> Void
     var openPlan: () -> Void = {}
+    /// First-launch welcome: whether location is turned off for this app, and how to ask for the place again.
+    var isLocationDenied: () -> Bool = { false }
+    var useLocation: () -> Void = {}
 
     var body: some View {
         NavigationStack {
@@ -26,16 +31,16 @@ struct HomeView: View {
                     } else {
                         LoadingScene()
                     }
-                } else if model.isFindingPlace {
-                    LoadingScene(text: "Finding your place…")
                 } else {
-                    ContentUnavailableView {
-                        Label("No place yet", systemImage: "location.slash")
-                    } description: {
-                        Text("Turn on location, or add a place, to see the weather there.")
-                    } actions: {
-                        Button("Add a place", action: openPlaces)
-                            .buttonStyle(.borderedProminent)
+                    // The welcome the first time, then the plain "No place yet" (see FirstLaunch).
+                    let start = FirstLaunch.state(hasPlace: false, welcomed: model.welcomed, isFinding: model.isFindingPlace,
+                                                  locationDenied: isLocationDenied()) ?? .noPlace
+                    if start == .finding {
+                        LoadingScene(text: FirstLaunch.findingText)
+                    } else {
+                        WelcomeView(state: start,
+                                    useLocation: { model.setWelcomed(); useLocation() },
+                                    search: { model.setWelcomed(); openPlaces() })
                     }
                 }
             }
@@ -54,22 +59,10 @@ struct HomeView: View {
                     .presentationDetents([.medium, .large])
             }
         }
-        .sheet(isPresented: $askingToShare) {
-            GrownUpGateView(url: nil,
-                            explanation: "This button sends the forecast to someone outside the app. A grown-up can type the answer to share it.",
-                            action: "Share") {
-                // After the check has closed.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { sharing = true }
-            }
-        }
-        .sheet(isPresented: $sharing) {
-            if let place = model.selectedPlace, let weather = model.selectedWeather {
-                ShareSheet(text: shareText(place: place, weather: weather))
-                    .presentationDetents([.medium, .large])
-            }
-        }
         // A previewed hour belongs to the place and the moment it was tapped in: go back to now when either changes.
         .onChange(of: model.selectedPlace?.id) { _, _ in previewTime = nil }
+        // "Read it to me" stops when the place changes or a sheet opens over the forecast.
+        .onChange(of: "\(model.selectedPlace?.id ?? "")|\(shownAlert != nil)|\(shownAnimal != nil)|\(shownDay != nil)") { _, _ in ReadAloud.shared.stop() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { previewTime = nil }
         }
@@ -84,28 +77,38 @@ struct HomeView: View {
                 let day = DailyScene.dayNumber(for: timeline.date)
                 let land = DailyScene.landscape(day: day)
                 let animals: [Animal] = land.map { DailyScene.animals(day: day, landscape: $0) } ?? []
-                MeetAnimalsCard(landscape: land, animals: animals, onLearnMore: { shownAnimal = $0 })
+                MeetAnimalsCard(landscape: land, animals: animals, onLearnMore: { shownAnimal = $0 }, here: weather, units: model.units)
             }
         case "activities": FavoritesCard(weather: weather, openPlan: openPlan)
         case "wear": WearNowCard(weather: weather, units: model.units, hour: previewHour(weather))
         case "rain": NextHoursRainCard(weather: weather, units: model.units)
         case "hourly": HourlyCard(weather: weather, selected: $previewTime)
-        case "daily": DailyCard(weather: weather, units: model.units, onSelect: { shownDay = $0 })
-        case "details": DetailGrid(weather: weather, units: model.units)
+        case "daily":
+            // Today's high beside the usual for this week (TodayVsUsualCard.swift). The two share one stack with no
+            // gap, and the usual card brings its own gap when it has something to say, so no room is taken until then.
+            VStack(spacing: 0) {
+                DailyCard(weather: weather, units: model.units, onSelect: { shownDay = $0 })
+                if let place = model.selectedPlace { TodayVsUsualCard(weather: weather, place: place, units: model.units) }
+            }
+        case "details":
+            if let place = model.selectedPlace { DayLengthCard(weather: weather, latitude: place.latitude) }
+            DetailGrid(weather: weather, units: model.units)
         default: EmptyView()
         }
     }
 
     /// The forecast hour the person tapped, while it is still in the list.
     private func previewHour(_ weather: Weather) -> HourPoint? {
+        if let slid = DaySlide.hour(at: slideTime, in: weather) { return slid }
         guard let time = previewTime else { return nil }
         return weather.upcomingHours.first { $0.time == time }
     }
 
     private func forecast(place: Place, weather: Weather) -> some View {
-        let preview = previewTime.flatMap { time in weather.upcomingHours.first { $0.time == time } }
-        let mood = preview.map { FrogBrain.mood(for: $0, units: model.units) } ?? FrogBrain.mood(for: weather, units: model.units)
-        let palette = MoodPalette.make(mood, isDay: preview?.condition.isDay ?? weather.current.condition.isDay)
+        let preview = DaySlide.hour(at: slideTime, in: weather) ?? previewTime.flatMap { time in weather.upcomingHours.first { $0.time == time } }
+        // Pretend Weather changes only the picture's mood and light; every number on the screen stays real.
+        let mood = PretendWeather.mood(pretend, real: preview.map { FrogBrain.mood(for: $0, units: model.units) } ?? FrogBrain.mood(for: weather, units: model.units))
+        let palette = MoodPalette.make(mood, isDay: PretendWeather.isDay(pretend, real: preview?.condition.isDay ?? weather.current.condition.isDay))
         // The iPad tab bar floats at the top from iPadOS 18; before that it sits at the bottom.
         let topBar: Bool = { if #available(iOS 18, *) { return true } else { return false } }()
 
@@ -144,7 +147,7 @@ struct HomeView: View {
                         // The cards sit on a sheet that rises over the bottom of the landscape. The first alerts are
                         // in the header, where the tab bar never covers them. While an hour is previewed the header
                         // leaves them out, so every alert is listed here.
-                        cards(weather: weather, alerts: preview == nil ? Array(weather.alerts.dropFirst(2)) : weather.alerts)
+                        cards(weather: weather, alerts: preview == nil || slideTime != nil ? Array(weather.alerts.dropFirst(2)) : weather.alerts)
                             .padding(.top, 18)
                             .padding(.bottom, 96)   // the last line ends above the tab bar that floats over the page
                             .background(palette.sheet.opacity(0.62), in: UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28))
@@ -156,7 +159,7 @@ struct HomeView: View {
         .background(
             // The weather at the place on screen fills the whole background: its sky, clouds, rain, snow or stars
             // stay put behind the cards, which sit on a see-through sheet.
-            SkyScene(mood: mood, isDay: preview?.condition.isDay ?? weather.current.condition.isDay, still: model.calmScene)
+            SkyScene(mood: mood, isDay: PretendWeather.isDay(pretend, real: preview?.condition.isDay ?? weather.current.condition.isDay), still: model.calmScene)
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
         )
@@ -168,6 +171,7 @@ struct HomeView: View {
 
     private func cards(weather: Weather, alerts: [WeatherAlert]) -> some View {
         VStack(spacing: 14) {
+            PretendWeatherControl(choice: $pretend, placeID: model.selectedPlace?.id ?? "")
             if weather.isOffline {
                 HStack(spacing: 10) {
                     Image(systemName: "wifi.slash")
@@ -192,8 +196,9 @@ struct HomeView: View {
             }
             ForEach(model.cardOrder, id: \.self) { id in
                 card(id, weather: weather)
+                if id == "animals" { LookOutsideCard() }   // the Look Outside diary sits under "Meet today's animals"
             }
-            Text("Updated \(Fmt.time(weather.fetchedAt, in: .current)). Weather data: Open-Meteo (CC BY 4.0), RainViewer and the US National Weather Service. Official warnings are only for places in the United States.")
+            Text("Updated \(Fmt.time(weather.fetchedAt, in: .current)). Weather data: Open-Meteo (CC BY 4.0), RainViewer and the US National Weather Service. \(WindLook.camsCredit) Official warnings are only for places in the United States.")
                 .font(.footnote)
                 .foregroundStyle(.white.opacity(0.75))
                 .multilineTextAlignment(.center)
@@ -206,26 +211,17 @@ struct HomeView: View {
 
     private func header(place: Place, weather: Weather, mood: FrogMood, preview: HourPoint?, wide: Bool, fill: CGFloat? = nil) -> some View {
         let now = weather.current
-        let isDay = preview?.condition.isDay ?? now.condition.isDay
+        let isDay = PretendWeather.isDay(pretend, real: preview?.condition.isDay ?? now.condition.isDay)
         let palette = MoodPalette.make(mood, isDay: isDay)
+        // While the day slider is held, the header keeps its shape (no "Back to now", the alerts stay): it goes back by itself.
+        let held = slideTime == nil ? preview : nil
         // Follow the clock so the landscape changes at midnight.
         return TimelineView(.everyMinute) { timeline in
             VStack(spacing: 14) {
                 // What you need to know first: place, temperature, one sentence, then the details.
                 VStack(spacing: 0) {
-                    Button(action: openPlaces) {
-                        HStack(spacing: 6) {
-                            if place.isCurrentLocation {
-                                Image(systemName: "location.fill").font(.footnote)
-                            }
-                            Text(place.name).font(.headline)
-                            Image(systemName: "chevron.down").font(.footnote.weight(.bold))
-                        }
-                        .frame(minHeight: 44)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(place.isCurrentLocation ? "\(place.name), your location" : place.name)
-                    .accessibilityHint("Shows your places")
+                    // One tap lists the saved places; sharing lives in Settings, with the other grown-up items.
+                    PlaceMenuButton(place: place, openPlaces: openPlaces)
 
                     Text(Fmt.temp(preview?.temperature ?? now.temperature))
                         .font(.system(size: 88, weight: .regular, design: .rounded))
@@ -238,12 +234,18 @@ struct HomeView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 6)
                         .frame(maxWidth: 380)
+                    if preview == nil, let why = FrogBrain.why(for: weather, units: model.units) {
+                        // "Why?" beside the verdict: one short answer from the numbers on the screen (Core/WhyExplainer.swift).
+                        WhyButton(answer: why).id(why.id)
+                    }
+                    // "Read it to me": the place, temperature, this sentence, what to wear and any alert sentence, aloud (UI/ReadItToMe.swift).
+                    ReadItButton(id: "forecast", parts: { ReadAloud.forecastParts(place: place, weather: weather, units: model.units, preview: preview) }, onDark: true)
                     Text(preview.map { "Feels like \(Fmt.temp($0.feelsLike)) · Wind \(Int($0.windSpeed.rounded())) \(model.units.windLabel)" } ?? metaLine(weather))
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
                         .padding(.top, 4)
-                    if preview == nil, let wear = ActivityPlanner.wearLine(weather: weather, units: model.units) {
+                    if held == nil, let wear = ActivityPlanner.wearLine(weather: weather, units: model.units) {
                         // The thing a family opens the app for, without scrolling: what to put on, and what to take.
                         Label(wear, systemImage: "tshirt")
                             .font(.subheadline.weight(.semibold))
@@ -253,7 +255,7 @@ struct HomeView: View {
                             .frame(maxWidth: 380)
                             .accessibilityLabel("What to wear now: \(wear)")
                     }
-                    if !wide && preview == nil {
+                    if !wide && held == nil {
                         // On a phone the alert sits here, in view the moment the app opens.
                         ForEach(weather.alerts.prefix(2)) { alert in
                             Button { shownAlert = alert } label: {
@@ -273,7 +275,7 @@ struct HomeView: View {
                             .padding(.top, 10)
                         }
                     }
-                    if preview != nil {
+                    if held != nil {
                         Button {
                             withAnimation(.easeInOut(duration: 0.3)) { previewTime = nil }
                         } label: {
@@ -285,18 +287,8 @@ struct HomeView: View {
                         }
                         .buttonStyle(.plain)
                         .padding(.top, 6)
-                    } else {
-                        // Sharing leaves the app (Messages, Mail), so a grown-up is asked first.
-                        Button { askingToShare = true } label: {
-                            Label("Share", systemImage: "square.and.arrow.up")
-                                .labelStyle(.iconOnly)
-                                .font(.body.weight(.semibold))
-                                .frame(width: 44, height: 44)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Share this forecast")
-                        .accessibilityHint("Asks a grown-up first")
                     }
+                    PretendWeatherBanner(choice: $pretend)
                 }
                 .foregroundStyle(.white)
                 // Keeps the words readable where the shade below fades out.
@@ -312,6 +304,10 @@ struct HomeView: View {
                 }
 
                 if fill != nil { Spacer(minLength: 0) }
+
+                // Slide through the day: a sun (a moon at night) on an arc, above the landscape and outside its touch area.
+                DaySliderView(weather: weather, selected: $slideTime, still: model.calmScene)
+                    .padding(.horizontal, 16)
 
                 // One landscape a day, the same for everyone, with one to three of its animals.
                 let day = DailyScene.dayNumber(for: timeline.date)
@@ -331,10 +327,6 @@ struct HomeView: View {
     private func savedWhen(_ date: Date) -> String {
         let day = Calendar.current.isDateInToday(date) ? "today" : date.formatted(.dateTime.weekday(.wide))
         return "\(day) at \(Fmt.time(date, in: .current))"
-    }
-
-    private func shareText(place: Place, weather: Weather) -> String {
-        "\(place.name): \(Fmt.temp(weather.current.temperature)), \(weather.current.condition.title.lowercased()). \(FrogBrain.line(for: weather, units: model.units)) (Weather Frog)"
     }
 
     /// "Sunny · High 81° · Low 62° · Feels like 78°"
@@ -575,7 +567,7 @@ struct DailyCard: View {
         let days = weather.daily
         let minLow = days.map(\.low).min() ?? 0
         let maxHigh = days.map(\.high).max() ?? 1
-        Card(title: "\(days.count)-day forecast", symbol: "calendar") {
+        Card(title: ForecastCards.dailyTitle(days: days.count), symbol: "calendar") {
             VStack(spacing: 0) {
                 ForEach(days) { day in
                     Button { onSelect(day) } label: {
@@ -682,7 +674,7 @@ struct DayDetailView: View {
                     } header: {
                         Text("Good for")
                     } footer: {
-                        Text("Suggestions from the forecast only. See Plan for every activity.")
+                        Text("These are ideas from the forecast. See Plan for every activity.")
                     }
                 }
 
@@ -788,7 +780,7 @@ struct WearNowCard: View {
                             }
                         }
                     }
-                    Text("For a walk outside. Suggestions from the forecast only.")
+                    Text("For a walk outside. These are ideas from the forecast.")
                         .font(.footnote)
                         .foregroundStyle(.white.opacity(0.8))
                 }
@@ -906,7 +898,7 @@ struct DetailGrid: View {
             }
             Tile(title: "Wind", symbol: "wind",
                  value: "\(Int(now.windSpeed.rounded())) \(units.windLabel)",
-                 note: "\(Fmt.windWord(now.windSpeed, units: units)) from the \(Fmt.compassWord(now.windDirection)). Gusts \(Int(now.windGusts.rounded())) \(units.windLabel).")
+                 note: WindLook.note(speed: now.windSpeed, direction: now.windDirection, gusts: now.windGusts, units: units))
             Tile(title: "Humidity", symbol: "humidity",
                  value: "\(Int(now.humidity.rounded()))%",
                  note: hour.map { "Dew point \(Fmt.temp($0.dewPoint))" } ?? "")
@@ -948,6 +940,7 @@ struct DetailGrid: View {
                      value: pollenLevel(air),
                      note: "Grass, birch, ragweed")
             }
+            GlossaryWordsTile()   // tap-a-word glossary: Weather, Climate, Forecast, Radar
         }
     }
 
@@ -1010,7 +1003,8 @@ struct Tile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Label(title, systemImage: symbol)
+            // A title that is a glossary word has a dotted underline, and the tile opens its meaning (GlossarySheet.swift).
+            Label { GlossaryWordText(text: title, dotted: !Glossary.terms(forTile: title).isEmpty) } icon: { Image(systemName: symbol) }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(palette.secondary)
             Text(value)
@@ -1026,5 +1020,6 @@ struct Tile: View {
         .background(palette.card.opacity(0.94), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .foregroundStyle(.white)
         .accessibilityElement(children: .combine)
+        .glossaryWords(Glossary.terms(forTile: title))
     }
 }

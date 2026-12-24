@@ -135,7 +135,7 @@ struct GrownUpGateView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Not now") { dismiss() }
                 }
             }
             // On an iPad the keypad floats over the sheet and hides its title, so it waits for a tap there.

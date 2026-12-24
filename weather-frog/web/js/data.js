@@ -9,6 +9,7 @@ export const ENDPOINTS = {
   geocode: "https://geocoding-api.open-meteo.com/v1/search",
   alerts: "https://api.weather.gov/alerts/active",
   radar: "https://api.rainviewer.com/public/weather-maps.json",
+  archive: "https://archive-api.open-meteo.com/v1/archive",   // past weather, for "today versus the usual" (js/today-vs-usual.js)
 };
 const CURRENT = "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m";
 const HOURLY = "temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,uv_index,visibility,dew_point_2m,is_day,snowfall,cloud_cover";
@@ -21,6 +22,13 @@ export function forecastURL(place, units) {
     hourly: HOURLY, daily: DAILY, timezone: "auto", timeformat: "unixtime", forecast_days: "14", past_days: "1",
     temperature_unit: m ? "celsius" : "fahrenheit", wind_speed_unit: m ? "kmh" : "mph", precipitation_unit: m ? "mm" : "inch",
   });
+  return `${ENDPOINTS.forecast}?${q}`;
+}
+
+// The weather right now at one far-away point: "Weather near the animals' home" (js/animal-home-weather.js).
+export function homeWeatherURL(lat, lon, units) {
+  const q = new URLSearchParams({ latitude: lat.toFixed(1), longitude: lon.toFixed(1), current: "temperature_2m,weather_code,is_day,precipitation",
+    timezone: "auto", temperature_unit: units === "metric" ? "celsius" : "fahrenheit", precipitation_unit: units === "metric" ? "mm" : "inch" });
   return `${ENDPOINTS.forecast}?${q}`;
 }
 
@@ -183,7 +191,7 @@ export function sampleWeather({ mood = "cloudy", units = "imperial", place, now 
     hourly.push({
       time: t, temp: T(Math.round(tf)), feels: T(Math.round(tf + (mood === "hot" ? 5 : mood === "windy" || mood === "cold" ? -6 : 0))), pop,
       precip: wet && pop > 40 ? P(code === 73 ? 0.04 : 0.06) : 0, code, wind: W(Math.round(wind)), gusts: W(Math.round(wind * 1.6)), uv,
-      vis: mood === "foggy" && near ? 480 : 16000, dew: T(Math.round(tf - (w.rain ? 2 : 12))), isDay: day,
+      vis: mood === "foggy" && near ? 480 : 16000, dew: T(Math.round(tf - (w.rain || (mood === "foggy" && near) ? 2 : 12))), isDay: day,
       snow: code === 73 && pop > 40 ? (metric ? 1.5 : 0.6) : 0, cloud: code >= 2 ? 85 : 10,
     });
   }

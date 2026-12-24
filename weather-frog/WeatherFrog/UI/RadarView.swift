@@ -177,7 +177,7 @@ struct RadarView: View {
             } else if fieldLoading && field?.layer != layer {
                 ProgressView("Loading…")
             }
-            Text("\(layer.longTitle) now, drawn from forecast values. Data: Open-Meteo (CC BY 4.0).")
+            Text("\(layer.longTitle) now, drawn from forecast values. Data: Open-Meteo (CC BY 4.0).\(layer == .air ? " " + WindLook.camsCredit : "")")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

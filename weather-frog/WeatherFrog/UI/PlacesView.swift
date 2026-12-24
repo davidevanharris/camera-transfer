@@ -16,7 +16,7 @@ struct PlacesView: View {
                 if query.trimmingCharacters(in: .whitespaces).isEmpty {
                     if model.places.isEmpty {
                         ContentUnavailableView("No places yet", systemImage: "mappin.and.ellipse",
-                                               description: Text("Search for a city to add it."))
+                                               description: Text("Search for a city or town to add it."))
                     }
                     ForEach(model.places) { place in
                         Button {
@@ -39,12 +39,12 @@ struct PlacesView: View {
                     let typed = query.trimmingCharacters(in: .whitespaces)
                     if typed.count < 2 {
                         // One letter is not searched yet, so it cannot have "no matches".
-                        Text("Keep typing to search.")
+                        Text("Type at least two letters.")
                             .foregroundStyle(.secondary)
                     } else if searching && results.isEmpty {
                         ProgressView().accessibilityLabel("Searching")
                     } else if results.isEmpty {
-                        Text(searchFailed ? "Can't search right now. Check your internet connection." : "No matches for \"\(query)\".")
+                        Text(searchFailed ? "Can't search right now. Check your internet connection." : "No places match \"\(typed)\". Check the spelling or try a nearby town.")
                             .foregroundStyle(.secondary)
                     }
                     ForEach(results) { place in
@@ -69,7 +69,7 @@ struct PlacesView: View {
             }
             .navigationTitle("Places")
             // Always in view: a search field hidden until the list is pulled down is one nobody finds.
-            .searchable(text: $query, isPresented: $searchActive, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search for a city")
+            .searchable(text: $query, isPresented: $searchActive, placement: .navigationBarDrawer(displayMode: .always), prompt: "City or town")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {

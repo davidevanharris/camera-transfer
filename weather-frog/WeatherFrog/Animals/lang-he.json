@@ -1,0 +1,1248 @@
+{
+ "version": 1,
+ "language": {
+  "code": "he",
+  "en": "Hebrew",
+  "own": "עברית",
+  "dir": "rtl",
+  "voices": [
+   "he-IL",
+   "he"
+  ]
+ },
+ "about": "Language Animals content, Hebrew. 't' is the text in Hebrew with full vowel points (nikud), 'tr' a simple romanised spelling for children (kh = the throaty sound of ח and כ, ts = צ, sh = שׁ, 'ha-' / 'he-' = the, 'mi-' / 'me-' = from), 'en' the English, 'say' a stress guide for a grown-up (capitals on the stressed syllable). Icons and ids are the same in every language file. Hebrew verbs and adjectives agree in gender, so every animal carries 'g': 'm' or 'f', and every action word (and every colour) carries the masculine form in 't' / 'tr' / 'say' and the feminine form in 'tf' / 'trf' / 'sayf'. When an {action} is put beside an {animal} whose 'g' is 'f', use 'tf' (and 'trf', 'sayf'); otherwise use 't'. Nothing else needs agreement: the 'wears', 'here' and 'almost' patterns are worded so they are correct for every animal and every word. Animal names, body, nature and weather nouns carry 'the' (the prefix ha-); clothes have no article, as Hebrew has no word for 'a'. Numbers are the counting forms. Phrase placeholders: {animal}, {clothes}, {action}, {word}; each is a whole token with spaces around it.",
+ "animals": {
+  "glass-manduriacu": {
+   "t": "צְפַרְדֵּעַ הַזְּכוּכִית מִמַּנְדּוּרְיָאקוּ",
+   "tr": "tsfardea ha-zkhukhit mi-manduriaku",
+   "en": "the Manduriacu glass frog",
+   "kind": "צְפַרְדֵּעַ",
+   "say": "tsfar-DE-a ha-zkhu-KHIT mi-man-du-ri-A-ku",
+   "g": "f"
+  },
+  "glass-balionotus": {
+   "t": "צְפַרְדֵּעַ הַזְּכוּכִית מִמִּינְדּוֹ",
+   "tr": "tsfardea ha-zkhukhit mi-mindo",
+   "en": "the Mindo glass frog",
+   "kind": "צְפַרְדֵּעַ",
+   "say": "tsfar-DE-a ha-zkhu-KHIT mi-MIN-do",
+   "g": "f"
+  },
+  "glass-nouns": {
+   "t": "צְפַרְדֵּעַ הַזְּכוּכִית שֶׁל נָאוּנְס",
+   "tr": "tsfardea ha-zkhukhit shel nauns",
+   "en": "the Nouns' glass frog",
+   "kind": "צְפַרְדֵּעַ",
+   "say": "tsfar-DE-a ha-zkhu-KHIT shel NAUNS",
+   "g": "f"
+  },
+  "glass-mashpi": {
+   "t": "צְפַרְדֵּעַ הַזְּכוּכִית מִמַּשְׁפִּי",
+   "tr": "tsfardea ha-zkhukhit mi-mashpi",
+   "en": "the Mashpi glass frog",
+   "kind": "צְפַרְדֵּעַ",
+   "say": "tsfar-DE-a ha-zkhu-KHIT mi-MASH-pi",
+   "g": "f"
+  },
+  "sloth-pygmy": {
+   "t": "הָעַצְלָן הַנַּנָּסִי",
+   "tr": "ha-atslan ha-nanasi",
+   "en": "the pygmy sloth",
+   "kind": "עַצְלָן",
+   "say": "ha-ats-LAN ha-na-na-SI",
+   "g": "m"
+  },
+  "sloth-maned": {
+   "t": "הָעַצְלָן הָרַעְמָתִי הַצְּפוֹנִי",
+   "tr": "ha-atslan ha-ramati ha-tsfoni",
+   "en": "the northern maned sloth",
+   "kind": "עַצְלָן",
+   "say": "ha-ats-LAN ha-ra-ma-TI ha-tsfo-NI",
+   "g": "m"
+  },
+  "sloth-southern-maned": {
+   "t": "הָעַצְלָן הָרַעְמָתִי הַדְּרוֹמִי",
+   "tr": "ha-atslan ha-ramati ha-dromi",
+   "en": "the southern maned sloth",
+   "kind": "עַצְלָן",
+   "say": "ha-ats-LAN ha-ra-ma-TI ha-dro-MI",
+   "g": "m"
+  },
+  "koala-nsw": {
+   "t": "הַקּוֹאָלָה מִנְּיוּ סָאוּת׳ וֵיילְס",
+   "tr": "ha-koala mi-nyu saut weils",
+   "en": "the New South Wales koala",
+   "kind": "קוֹאָלָה",
+   "say": "ha-ko-A-la mi-NYU SAUT WEILS",
+   "g": "m"
+  },
+  "koala-qld": {
+   "t": "הַקּוֹאָלָה מִקְּוִינְסְלֶנְד",
+   "tr": "ha-koala mi-kvinslend",
+   "en": "the Queensland koala",
+   "kind": "קוֹאָלָה",
+   "say": "ha-ko-A-la mi-KVINS-lend",
+   "g": "m"
+  },
+  "koala-vic": {
+   "t": "הַקּוֹאָלָה מִוִּיקְטוֹרְיָה",
+   "tr": "ha-koala mi-viktorya",
+   "en": "the Victorian koala",
+   "kind": "קוֹאָלָה",
+   "say": "ha-ko-A-la mi-vik-TOR-ya",
+   "g": "m"
+  },
+  "koala-joey": {
+   "t": "אִמָּא קוֹאָלָה עִם הַגּוּר שֶׁלָּהּ",
+   "tr": "ima koala im ha-gur shela",
+   "en": "the koala mother with her joey",
+   "kind": "קוֹאָלָה",
+   "say": "I-ma ko-A-la im ha-GUR she-LA",
+   "g": "f"
+  },
+  "panda-giant": {
+   "t": "הַפַּנְדָּה הָעֲנָקִית",
+   "tr": "ha-panda ha-anakit",
+   "en": "the giant panda",
+   "kind": "פַּנְדָּה",
+   "say": "ha-PAN-da ha-a-na-KIT",
+   "g": "f"
+  },
+  "panda-qinling": {
+   "t": "הַפַּנְדָּה מִצִּ׳ינְלִינְג",
+   "tr": "ha-panda mi-chinling",
+   "en": "the Qinling panda",
+   "kind": "פַּנְדָּה",
+   "say": "ha-PAN-da mi-chin-LING",
+   "g": "f"
+  },
+  "panda-red": {
+   "t": "הַפַּנְדָּה הָאֲדֻמָּה מֵהַהִימָלָיָה",
+   "tr": "ha-panda ha-aduma me-ha-himalaya",
+   "en": "the Himalayan red panda",
+   "kind": "פַּנְדָּה",
+   "say": "ha-PAN-da ha-a-du-MA me-ha-hi-ma-LA-ya",
+   "g": "f"
+  },
+  "panda-chinese-red": {
+   "t": "הַפַּנְדָּה הָאֲדֻמָּה הַסִּינִית",
+   "tr": "ha-panda ha-aduma ha-sinit",
+   "en": "the Chinese red panda",
+   "kind": "פַּנְדָּה",
+   "say": "ha-PAN-da ha-a-du-MA ha-si-NIT",
+   "g": "f"
+  },
+  "capy-mara": {
+   "t": "הַמָּרָה הַפָּטָגוֹנִית",
+   "tr": "ha-mara ha-patagonit",
+   "en": "the Patagonian mara",
+   "kind": "מָרָה",
+   "say": "ha-MA-ra ha-pa-ta-GO-nit",
+   "g": "f"
+  },
+  "capy-guineapig": {
+   "t": "חֲזִיר הַיָּם מִסַּנְטָה קָתָרִינָה",
+   "tr": "khazir ha-yam mi-santa katarina",
+   "en": "Santa Catarina's guinea pig",
+   "kind": "חֲזִיר יָם",
+   "say": "kha-ZIR ha-YAM mi-SAN-ta ka-ta-RI-na",
+   "g": "m"
+  },
+  "bat-white": {
+   "t": "הָעֲטַלֵּף הַלָּבָן מֵהוֹנְדּוּרָס",
+   "tr": "ha-atalef ha-lavan me-honduras",
+   "en": "the Honduran white bat",
+   "kind": "עֲטַלֵּף",
+   "say": "ha-a-ta-LEF ha-la-VAN me-hon-DU-ras",
+   "g": "m"
+  },
+  "bat-flyingfox": {
+   "t": "הַשּׁוּעָל הַמְעוֹפֵף אֲפֹר הָרֹאשׁ",
+   "tr": "ha-shual ha-meofef afor ha-rosh",
+   "en": "the grey-headed flying fox",
+   "kind": "שׁוּעָל מְעוֹפֵף",
+   "say": "ha-shu-AL ha-me-o-FEF a-FOR ha-ROSH",
+   "g": "m"
+  },
+  "bat-painted": {
+   "t": "הָעֲטַלֵּף הַמְצֻיָּר",
+   "tr": "ha-atalef ha-metsuyar",
+   "en": "the painted bat",
+   "kind": "עֲטַלֵּף",
+   "say": "ha-a-ta-LEF ha-me-tsu-YAR",
+   "g": "m"
+  },
+  "bat-spectacled": {
+   "t": "הַשּׁוּעָל הַמְעוֹפֵף הַמְמֻשְׁקָף",
+   "tr": "ha-shual ha-meofef ha-memushkaf",
+   "en": "the spectacled flying fox",
+   "kind": "שׁוּעָל מְעוֹפֵף",
+   "say": "ha-shu-AL ha-me-o-FEF ha-me-mush-KAF",
+   "g": "m"
+  },
+  "snake-kingcobra": {
+   "t": "הַקּוֹבְּרָה הַמַּלְכוּתִית",
+   "tr": "ha-kobra ha-malkhutit",
+   "en": "the king cobra",
+   "kind": "קוֹבְּרָה",
+   "say": "ha-KOB-ra ha-mal-khu-TIT",
+   "g": "f"
+  },
+  "snake-racer": {
+   "t": "הַנָּחָשׁ הַזָּרִיז מֵאַנְטִיגוּאָה",
+   "tr": "ha-nakhash ha-zariz me-antigua",
+   "en": "the Antiguan racer snake",
+   "kind": "נָחָשׁ",
+   "say": "ha-na-KHASH ha-za-RIZ me-an-TI-gu-a",
+   "g": "m"
+  },
+  "snake-roundisland": {
+   "t": "הַחַנָּק מֵהָאִי רָאוּנְד",
+   "tr": "ha-khanak me-ha-i raund",
+   "en": "the Round Island boa",
+   "kind": "חַנָּק",
+   "say": "ha-kha-NAK me-ha-I RAUND",
+   "g": "m"
+  },
+  "snake-sfgarter": {
+   "t": "נְחַשׁ הַבִּירִית מִסַּן פְרַנְסִיסְקוֹ",
+   "tr": "nekhash ha-birit mi-san fransisko",
+   "en": "the San Francisco garter snake",
+   "kind": "נָחָשׁ",
+   "say": "ne-KHASH ha-bi-RIT mi-SAN fran-SIS-ko",
+   "g": "m"
+  },
+  "golden": {
+   "t": "הַצְּפַרְדֵּעַ הַזְּהֻבָּה מִפָּנָמָה",
+   "tr": "ha-tsfardea ha-zehuba mi-panama",
+   "en": "the Panamanian golden frog",
+   "kind": "צְפַרְדֵּעַ",
+   "say": "ha-tsfar-DE-a ha-ze-hu-BA mi-PA-na-ma",
+   "g": "f"
+  },
+  "harlequin": {
+   "t": "צְפַרְדֵּעַ הָאַרְלֵקִין הַמִּשְׁתַּנָּה",
+   "tr": "tsfardea ha-arlekin ha-mishtana",
+   "en": "the variable harlequin frog",
+   "kind": "צְפַרְדֵּעַ",
+   "say": "tsfar-DE-a ha-ar-le-KIN ha-mish-ta-NA",
+   "g": "f"
+  },
+  "lemurleaf": {
+   "t": "צְפַרְדֵּעַ הֶעָלִים הַלֶּמוּרִית",
+   "tr": "tsfardea he-alim ha-lemurit",
+   "en": "the lemur leaf frog",
+   "kind": "צְפַרְדֵּעַ",
+   "say": "tsfar-DE-a he-a-LIM ha-le-MU-rit",
+   "g": "f"
+  },
+  "bluesided": {
+   "t": "צְפַרְדֵּעַ הֶעָלִים כְּחֻלַּת הַצְּדָדִים",
+   "tr": "tsfardea he-alim kekhulat ha-tsdadim",
+   "en": "the blue-sided leaf frog",
+   "kind": "צְפַרְדֵּעַ",
+   "say": "tsfar-DE-a he-a-LIM ke-khu-LAT ha-tsda-DIM",
+   "g": "f"
+  },
+  "golfodulcean": {
+   "t": "צְפַרְדֵּעַ הָרַעַל מִגּוֹלְפוֹ דוּלְסֶה",
+   "tr": "tsfardea ha-raal mi-golfo dulse",
+   "en": "the Golfo Dulce poison frog",
+   "kind": "צְפַרְדֵּעַ",
+   "say": "tsfar-DE-a ha-RA-al mi-GOL-fo DUL-se",
+   "g": "f"
+  },
+  "sihek": {
+   "t": "הַשַּׁלְדָּג מִגּוּאָם",
+   "tr": "ha-shaldag mi-guam",
+   "en": "the Guam kingfisher",
+   "kind": "שַׁלְדָּג",
+   "say": "ha-shal-DAG mi-gu-AM",
+   "g": "m"
+  },
+  "alala": {
+   "t": "הָעוֹרֵב מֵהָוַאי",
+   "tr": "ha-orev me-hawai",
+   "en": "the Hawaiian crow",
+   "kind": "עוֹרֵב",
+   "say": "ha-o-REV me-ha-WAI",
+   "g": "m"
+  }
+ },
+ "groups": [
+  {
+   "id": "weather",
+   "en": "Weather",
+   "t": "מֶזֶג הָאֲוִיר",
+   "tr": "mezeg ha-avir",
+   "say": "ME-zeg ha-a-VIR"
+  },
+  {
+   "id": "clothes",
+   "en": "Clothes",
+   "t": "בְּגָדִים",
+   "tr": "begadim",
+   "say": "be-ga-DIM"
+  },
+  {
+   "id": "actions",
+   "en": "Actions",
+   "t": "פְּעֻלּוֹת",
+   "tr": "peulot",
+   "say": "pe-u-LOT"
+  },
+  {
+   "id": "colours",
+   "en": "Colours",
+   "t": "צְבָעִים",
+   "tr": "tsvaim",
+   "say": "tsva-IM"
+  },
+  {
+   "id": "numbers",
+   "en": "Numbers",
+   "t": "מִסְפָּרִים",
+   "tr": "misparim",
+   "say": "mis-pa-RIM"
+  },
+  {
+   "id": "body",
+   "en": "Body",
+   "t": "הַגּוּף",
+   "tr": "ha-guf",
+   "say": "ha-GUF"
+  },
+  {
+   "id": "nature",
+   "en": "Nature",
+   "t": "הַטֶּבַע",
+   "tr": "ha-teva",
+   "say": "ha-TE-va"
+  },
+  {
+   "id": "hello",
+   "en": "Hello",
+   "t": "בְּרָכוֹת",
+   "tr": "brakhot",
+   "say": "bra-KHOT"
+  }
+ ],
+ "words": [
+  {
+   "id": "sun",
+   "group": "weather",
+   "t": "הַשֶּׁמֶשׁ",
+   "tr": "ha-shemesh",
+   "en": "the sun",
+   "say": "ha-SHE-mesh",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "moon",
+   "group": "weather",
+   "t": "הַיָּרֵחַ",
+   "tr": "ha-yareakh",
+   "en": "the moon",
+   "say": "ha-ya-RE-akh",
+   "icon": "wx:moon"
+  },
+  {
+   "id": "star",
+   "group": "weather",
+   "t": "הַכּוֹכָב",
+   "tr": "ha-kokhav",
+   "en": "the star",
+   "say": "ha-ko-KHAV",
+   "icon": "wx:star"
+  },
+  {
+   "id": "cloud",
+   "group": "weather",
+   "t": "הֶעָנָן",
+   "tr": "he-anan",
+   "en": "the cloud",
+   "say": "he-a-NAN",
+   "icon": "wx:cloud"
+  },
+  {
+   "id": "rain",
+   "group": "weather",
+   "t": "הַגֶּשֶׁם",
+   "tr": "ha-geshem",
+   "en": "the rain",
+   "say": "ha-GE-shem",
+   "icon": "wx:rain"
+  },
+  {
+   "id": "snow",
+   "group": "weather",
+   "t": "הַשֶּׁלֶג",
+   "tr": "ha-sheleg",
+   "en": "the snow",
+   "say": "ha-SHE-leg",
+   "icon": "wx:snow"
+  },
+  {
+   "id": "wind",
+   "group": "weather",
+   "t": "הָרוּחַ",
+   "tr": "ha-ruakh",
+   "en": "the wind",
+   "say": "ha-RU-akh",
+   "icon": "wx:wind"
+  },
+  {
+   "id": "storm",
+   "group": "weather",
+   "t": "הַסּוּפָה",
+   "tr": "ha-sufa",
+   "en": "the storm",
+   "say": "ha-su-FA",
+   "icon": "wx:storm"
+  },
+  {
+   "id": "fog",
+   "group": "weather",
+   "t": "הָעֲרָפֶל",
+   "tr": "ha-arafel",
+   "en": "the fog",
+   "say": "ha-a-ra-FEL",
+   "icon": "wx:fog"
+  },
+  {
+   "id": "rainbow",
+   "group": "weather",
+   "t": "הַקֶּשֶׁת",
+   "tr": "ha-keshet",
+   "en": "the rainbow",
+   "say": "ha-KE-shet",
+   "icon": "wx:rainbow"
+  },
+  {
+   "id": "heat",
+   "group": "weather",
+   "t": "הַחֹם",
+   "tr": "ha-khom",
+   "en": "the heat",
+   "say": "ha-KHOM",
+   "icon": "wx:hot"
+  },
+  {
+   "id": "coldness",
+   "group": "weather",
+   "t": "הַקֹּר",
+   "tr": "ha-kor",
+   "en": "the cold",
+   "say": "ha-KOR",
+   "icon": "wx:cold"
+  },
+  {
+   "id": "sunhat",
+   "group": "clothes",
+   "t": "כּוֹבַע שֶׁמֶשׁ",
+   "tr": "kova shemesh",
+   "en": "a sun hat",
+   "say": "KO-va SHE-mesh",
+   "icon": "animal:golden:6"
+  },
+  {
+   "id": "leafumbrella",
+   "group": "clothes",
+   "t": "מִטְרִיַּת עָלֶה",
+   "tr": "mitriyat ale",
+   "en": "a leaf umbrella",
+   "say": "mit-ri-YAT a-LE",
+   "icon": "animal:glass-manduriacu:7"
+  },
+  {
+   "id": "scarf",
+   "group": "clothes",
+   "t": "צָעִיף",
+   "tr": "tsaif",
+   "en": "a scarf",
+   "say": "tsa-IF",
+   "icon": "animal:panda-red:8"
+  },
+  {
+   "id": "winterhat",
+   "group": "clothes",
+   "t": "כּוֹבַע צֶמֶר",
+   "tr": "kova tsemer",
+   "en": "a woolly hat",
+   "say": "KO-va TSE-mer",
+   "icon": "animal:panda-giant:8"
+  },
+  {
+   "id": "nightcap",
+   "group": "clothes",
+   "t": "כּוֹבַע שֵׁנָה",
+   "tr": "kova shena",
+   "en": "a nightcap",
+   "say": "KO-va she-NA",
+   "icon": "animal:koala-nsw:9"
+  },
+  {
+   "id": "coat",
+   "group": "clothes",
+   "t": "מְעִיל",
+   "tr": "meil",
+   "en": "a coat",
+   "say": "me-IL",
+   "icon": null
+  },
+  {
+   "id": "raincoat",
+   "group": "clothes",
+   "t": "מְעִיל גֶּשֶׁם",
+   "tr": "meil geshem",
+   "en": "a raincoat",
+   "say": "me-IL GE-shem",
+   "icon": null
+  },
+  {
+   "id": "boots",
+   "group": "clothes",
+   "t": "מַגָּפַיִם",
+   "tr": "magafayim",
+   "en": "boots",
+   "say": "ma-ga-FA-yim",
+   "icon": null
+  },
+  {
+   "id": "gloves",
+   "group": "clothes",
+   "t": "כְּפָפוֹת",
+   "tr": "kfafot",
+   "en": "gloves",
+   "say": "kfa-FOT",
+   "icon": null
+  },
+  {
+   "id": "shoes",
+   "group": "clothes",
+   "t": "נַעֲלַיִם",
+   "tr": "naalayim",
+   "en": "shoes",
+   "say": "na-a-LA-yim",
+   "icon": null
+  },
+  {
+   "id": "walks",
+   "group": "actions",
+   "t": "הוֹלֵךְ",
+   "tr": "holekh",
+   "en": "walks",
+   "say": "ho-LEKH",
+   "tf": "הוֹלֶכֶת",
+   "trf": "holekhet",
+   "sayf": "ho-LE-khet",
+   "icon": "animal:panda-giant:1"
+  },
+  {
+   "id": "hops",
+   "group": "actions",
+   "t": "קוֹפֵץ",
+   "tr": "kofets",
+   "en": "hops",
+   "say": "ko-FETS",
+   "tf": "קוֹפֶצֶת",
+   "trf": "kofetset",
+   "sayf": "ko-FE-tset",
+   "icon": "animal:glass-manduriacu:1"
+  },
+  {
+   "id": "eats",
+   "group": "actions",
+   "t": "אוֹכֵל",
+   "tr": "okhel",
+   "en": "eats",
+   "say": "o-KHEL",
+   "tf": "אוֹכֶלֶת",
+   "trf": "okhelet",
+   "sayf": "o-KHE-let",
+   "icon": "animal:panda-giant:3"
+  },
+  {
+   "id": "sleeps",
+   "group": "actions",
+   "t": "יָשֵׁן",
+   "tr": "yashen",
+   "en": "sleeps",
+   "say": "ya-SHEN",
+   "tf": "יְשֵׁנָה",
+   "trf": "yeshena",
+   "sayf": "ye-she-NA",
+   "icon": "animal:koala-nsw:5"
+  },
+  {
+   "id": "flies",
+   "group": "actions",
+   "t": "עָף",
+   "tr": "af",
+   "en": "flies",
+   "say": "AF",
+   "tf": "עָפָה",
+   "trf": "afa",
+   "sayf": "A-fa",
+   "icon": "animal:alala:1"
+  },
+  {
+   "id": "hangs",
+   "group": "actions",
+   "t": "תָּלוּי",
+   "tr": "taluy",
+   "en": "hangs",
+   "say": "ta-LUY",
+   "tf": "תְּלוּיָה",
+   "trf": "tluya",
+   "sayf": "tlu-YA",
+   "icon": "animal:bat-flyingfox:4"
+  },
+  {
+   "id": "swims",
+   "group": "actions",
+   "t": "שׂוֹחֶה",
+   "tr": "sokhe",
+   "en": "swims",
+   "say": "so-KHE",
+   "tf": "שׂוֹחָה",
+   "trf": "sokha",
+   "sayf": "so-KHA",
+   "icon": "animal:sloth-pygmy:4"
+  },
+  {
+   "id": "climbs",
+   "group": "actions",
+   "t": "מְטַפֵּס",
+   "tr": "metapes",
+   "en": "climbs",
+   "say": "me-ta-PES",
+   "tf": "מְטַפֶּסֶת",
+   "trf": "metapeset",
+   "sayf": "me-ta-PE-set",
+   "icon": "animal:koala-qld:1"
+  },
+  {
+   "id": "runs",
+   "group": "actions",
+   "t": "רָץ",
+   "tr": "rats",
+   "en": "runs",
+   "say": "RATS",
+   "tf": "רָצָה",
+   "trf": "ratsa",
+   "sayf": "RA-tsa",
+   "icon": "animal:capy-mara:1"
+  },
+  {
+   "id": "slithers",
+   "group": "actions",
+   "t": "זוֹחֵל",
+   "tr": "zokhel",
+   "en": "slithers",
+   "say": "zo-KHEL",
+   "tf": "זוֹחֶלֶת",
+   "trf": "zokhelet",
+   "sayf": "zo-KHE-let",
+   "icon": "animal:snake-racer:1"
+  },
+  {
+   "id": "red",
+   "group": "colours",
+   "t": "אָדֹם",
+   "tr": "adom",
+   "en": "red",
+   "say": "a-DOM",
+   "tf": "אֲדֻמָּה",
+   "trf": "aduma",
+   "sayf": "a-du-MA",
+   "icon": "swatch:#d93a3a"
+  },
+  {
+   "id": "blue",
+   "group": "colours",
+   "t": "כָּחֹל",
+   "tr": "kakhol",
+   "en": "blue",
+   "say": "ka-KHOL",
+   "tf": "כְּחֻלָּה",
+   "trf": "kekhula",
+   "sayf": "ke-khu-LA",
+   "icon": "swatch:#2f6fdb"
+  },
+  {
+   "id": "green",
+   "group": "colours",
+   "t": "יָרֹק",
+   "tr": "yarok",
+   "en": "green",
+   "say": "ya-ROK",
+   "tf": "יְרֻקָּה",
+   "trf": "yeruka",
+   "sayf": "ye-ru-KA",
+   "icon": "swatch:#2e9e4f"
+  },
+  {
+   "id": "yellow",
+   "group": "colours",
+   "t": "צָהֹב",
+   "tr": "tsahov",
+   "en": "yellow",
+   "say": "tsa-HOV",
+   "tf": "צְהֻבָּה",
+   "trf": "tsehuba",
+   "sayf": "tse-hu-BA",
+   "icon": "swatch:#f2cf2e"
+  },
+  {
+   "id": "orange",
+   "group": "colours",
+   "t": "כָּתֹם",
+   "tr": "katom",
+   "en": "orange",
+   "say": "ka-TOM",
+   "tf": "כְּתֻמָּה",
+   "trf": "ketuma",
+   "sayf": "ke-tu-MA",
+   "icon": "swatch:#f08a24"
+  },
+  {
+   "id": "pink",
+   "group": "colours",
+   "t": "וָרֹד",
+   "tr": "varod",
+   "en": "pink",
+   "say": "va-ROD",
+   "tf": "וְרֻדָּה",
+   "trf": "veruda",
+   "sayf": "ve-ru-DA",
+   "icon": "swatch:#f48fb1"
+  },
+  {
+   "id": "purple",
+   "group": "colours",
+   "t": "סָגֹל",
+   "tr": "sagol",
+   "en": "purple",
+   "say": "sa-GOL",
+   "tf": "סְגֻלָּה",
+   "trf": "sgula",
+   "sayf": "sgu-LA",
+   "icon": "swatch:#8e44ad"
+  },
+  {
+   "id": "brown",
+   "group": "colours",
+   "t": "חוּם",
+   "tr": "khum",
+   "en": "brown",
+   "say": "KHUM",
+   "tf": "חוּמָה",
+   "trf": "khuma",
+   "sayf": "khu-MA",
+   "icon": "swatch:#7a4a2b"
+  },
+  {
+   "id": "black",
+   "group": "colours",
+   "t": "שָׁחֹר",
+   "tr": "shakhor",
+   "en": "black",
+   "say": "sha-KHOR",
+   "tf": "שְׁחוֹרָה",
+   "trf": "shkhora",
+   "sayf": "shkho-RA",
+   "icon": "swatch:#1b1b1b"
+  },
+  {
+   "id": "white",
+   "group": "colours",
+   "t": "לָבָן",
+   "tr": "lavan",
+   "en": "white",
+   "say": "la-VAN",
+   "tf": "לְבָנָה",
+   "trf": "levana",
+   "sayf": "le-va-NA",
+   "icon": "swatch:#ffffff"
+  },
+  {
+   "id": "grey",
+   "group": "colours",
+   "t": "אָפֹר",
+   "tr": "afor",
+   "en": "grey",
+   "say": "a-FOR",
+   "tf": "אֲפֹרָה",
+   "trf": "afora",
+   "sayf": "a-fo-RA",
+   "icon": "swatch:#8d8d93"
+  },
+  {
+   "id": "gold",
+   "group": "colours",
+   "t": "זָהֹב",
+   "tr": "zahov",
+   "en": "golden",
+   "say": "za-HOV",
+   "tf": "זְהֻבָּה",
+   "trf": "zehuba",
+   "sayf": "ze-hu-BA",
+   "icon": "swatch:#d4a017"
+  },
+  {
+   "id": "one",
+   "group": "numbers",
+   "t": "אַחַת",
+   "tr": "akhat",
+   "en": "one",
+   "say": "a-KHAT",
+   "icon": "dots:1"
+  },
+  {
+   "id": "two",
+   "group": "numbers",
+   "t": "שְׁתַּיִם",
+   "tr": "shtayim",
+   "en": "two",
+   "say": "SHTA-yim",
+   "icon": "dots:2"
+  },
+  {
+   "id": "three",
+   "group": "numbers",
+   "t": "שָׁלוֹשׁ",
+   "tr": "shalosh",
+   "en": "three",
+   "say": "sha-LOSH",
+   "icon": "dots:3"
+  },
+  {
+   "id": "four",
+   "group": "numbers",
+   "t": "אַרְבַּע",
+   "tr": "arba",
+   "en": "four",
+   "say": "AR-ba",
+   "icon": "dots:4"
+  },
+  {
+   "id": "five",
+   "group": "numbers",
+   "t": "חָמֵשׁ",
+   "tr": "khamesh",
+   "en": "five",
+   "say": "kha-MESH",
+   "icon": "dots:5"
+  },
+  {
+   "id": "six",
+   "group": "numbers",
+   "t": "שֵׁשׁ",
+   "tr": "shesh",
+   "en": "six",
+   "say": "SHESH",
+   "icon": "dots:6"
+  },
+  {
+   "id": "seven",
+   "group": "numbers",
+   "t": "שֶׁבַע",
+   "tr": "sheva",
+   "en": "seven",
+   "say": "SHE-va",
+   "icon": "dots:7"
+  },
+  {
+   "id": "eight",
+   "group": "numbers",
+   "t": "שְׁמוֹנֶה",
+   "tr": "shmone",
+   "en": "eight",
+   "say": "shmo-NE",
+   "icon": "dots:8"
+  },
+  {
+   "id": "nine",
+   "group": "numbers",
+   "t": "תֵּשַׁע",
+   "tr": "tesha",
+   "en": "nine",
+   "say": "TE-sha",
+   "icon": "dots:9"
+  },
+  {
+   "id": "ten",
+   "group": "numbers",
+   "t": "עֶשֶׂר",
+   "tr": "eser",
+   "en": "ten",
+   "say": "E-ser",
+   "icon": "dots:10"
+  },
+  {
+   "id": "head",
+   "group": "body",
+   "t": "הָרֹאשׁ",
+   "tr": "ha-rosh",
+   "en": "the head",
+   "say": "ha-ROSH",
+   "icon": "animal:panda-giant"
+  },
+  {
+   "id": "eyes",
+   "group": "body",
+   "t": "הָעֵינַיִם",
+   "tr": "ha-eynayim",
+   "en": "the eyes",
+   "say": "ha-ey-NA-yim",
+   "icon": "animal:lemurleaf"
+  },
+  {
+   "id": "ears",
+   "group": "body",
+   "t": "הָאָזְנַיִם",
+   "tr": "ha-oznayim",
+   "en": "the ears",
+   "say": "ha-oz-NA-yim",
+   "icon": "animal:koala-vic"
+  },
+  {
+   "id": "nose",
+   "group": "body",
+   "t": "הָאַף",
+   "tr": "ha-af",
+   "en": "the nose",
+   "say": "ha-AF",
+   "icon": "animal:koala-nsw"
+  },
+  {
+   "id": "mouth",
+   "group": "body",
+   "t": "הַפֶּה",
+   "tr": "ha-pe",
+   "en": "the mouth",
+   "say": "ha-PE",
+   "icon": "animal:golden"
+  },
+  {
+   "id": "legs",
+   "group": "body",
+   "t": "הָרַגְלַיִם",
+   "tr": "ha-raglayim",
+   "en": "the legs",
+   "say": "ha-rag-LA-yim",
+   "icon": "animal:capy-mara"
+  },
+  {
+   "id": "tail",
+   "group": "body",
+   "t": "הַזָּנָב",
+   "tr": "ha-zanav",
+   "en": "the tail",
+   "say": "ha-za-NAV",
+   "icon": "animal:panda-red"
+  },
+  {
+   "id": "wings",
+   "group": "body",
+   "t": "הַכְּנָפַיִם",
+   "tr": "ha-knafayim",
+   "en": "the wings",
+   "say": "ha-kna-FA-yim",
+   "icon": "animal:bat-flyingfox:1"
+  },
+  {
+   "id": "beak",
+   "group": "body",
+   "t": "הַמַּקּוֹר",
+   "tr": "ha-makor",
+   "en": "the beak",
+   "say": "ha-ma-KOR",
+   "icon": "animal:sihek"
+  },
+  {
+   "id": "fur",
+   "group": "body",
+   "t": "הַפַּרְוָה",
+   "tr": "ha-parva",
+   "en": "the fur",
+   "say": "ha-par-VA",
+   "icon": "animal:panda-chinese-red"
+  },
+  {
+   "id": "tree",
+   "group": "nature",
+   "t": "הָעֵץ",
+   "tr": "ha-ets",
+   "en": "the tree",
+   "say": "ha-ETS",
+   "icon": "land:eucalypt"
+  },
+  {
+   "id": "leaf",
+   "group": "nature",
+   "t": "הֶעָלֶה",
+   "tr": "he-ale",
+   "en": "the leaf",
+   "say": "he-a-LE",
+   "icon": null
+  },
+  {
+   "id": "flower",
+   "group": "nature",
+   "t": "הַפֶּרַח",
+   "tr": "ha-perakh",
+   "en": "the flower",
+   "say": "ha-PE-rakh",
+   "icon": null
+  },
+  {
+   "id": "forest",
+   "group": "nature",
+   "t": "הַיַּעַר",
+   "tr": "ha-yaar",
+   "en": "the forest",
+   "say": "ha-YA-ar",
+   "icon": "land:choco"
+  },
+  {
+   "id": "mountain",
+   "group": "nature",
+   "t": "הָהָר",
+   "tr": "ha-har",
+   "en": "the mountain",
+   "say": "ha-HAR",
+   "icon": "land:qinling"
+  },
+  {
+   "id": "river",
+   "group": "nature",
+   "t": "הַנָּהָר",
+   "tr": "ha-nahar",
+   "en": "the river",
+   "say": "ha-na-HAR",
+   "icon": "land:panama"
+  },
+  {
+   "id": "sea",
+   "group": "nature",
+   "t": "הַיָּם",
+   "tr": "ha-yam",
+   "en": "the sea",
+   "say": "ha-YAM",
+   "icon": "land:palmyra"
+  },
+  {
+   "id": "island",
+   "group": "nature",
+   "t": "הָאִי",
+   "tr": "ha-i",
+   "en": "the island",
+   "say": "ha-I",
+   "icon": "land:escudo"
+  },
+  {
+   "id": "rock",
+   "group": "nature",
+   "t": "הַסֶּלַע",
+   "tr": "ha-sela",
+   "en": "the rock",
+   "say": "ha-SE-la",
+   "icon": "land:antigua"
+  },
+  {
+   "id": "sky",
+   "group": "nature",
+   "t": "הַשָּׁמַיִם",
+   "tr": "ha-shamayim",
+   "en": "the sky",
+   "say": "ha-sha-MA-yim",
+   "icon": null
+  },
+  {
+   "id": "hi",
+   "group": "hello",
+   "t": "שָׁלוֹם",
+   "tr": "shalom",
+   "en": "hello",
+   "say": "sha-LOM",
+   "icon": null
+  },
+  {
+   "id": "bye",
+   "group": "hello",
+   "t": "לְהִתְרָאוֹת",
+   "tr": "lehitraot",
+   "en": "goodbye",
+   "say": "le-hit-ra-OT",
+   "icon": null
+  },
+  {
+   "id": "please",
+   "group": "hello",
+   "t": "בְּבַקָּשָׁה",
+   "tr": "bevakasha",
+   "en": "please",
+   "say": "be-va-ka-SHA",
+   "icon": null
+  },
+  {
+   "id": "thanks",
+   "group": "hello",
+   "t": "תּוֹדָה",
+   "tr": "toda",
+   "en": "thank you",
+   "say": "to-DA",
+   "icon": null
+  },
+  {
+   "id": "welcome",
+   "group": "hello",
+   "t": "עַל לֹא דָּבָר",
+   "tr": "al lo davar",
+   "en": "you're welcome",
+   "say": "AL LO da-VAR",
+   "icon": null
+  },
+  {
+   "id": "yes",
+   "group": "hello",
+   "t": "כֵּן",
+   "tr": "ken",
+   "en": "yes",
+   "say": "KEN",
+   "icon": null
+  },
+  {
+   "id": "no",
+   "group": "hello",
+   "t": "לֹא",
+   "tr": "lo",
+   "en": "no",
+   "say": "LO",
+   "icon": null
+  },
+  {
+   "id": "goodmorning",
+   "group": "hello",
+   "t": "בֹּקֶר טוֹב",
+   "tr": "boker tov",
+   "en": "good morning",
+   "say": "BO-ker TOV",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "goodnight",
+   "group": "hello",
+   "t": "לַיְלָה טוֹב",
+   "tr": "layla tov",
+   "en": "good night",
+   "say": "LAI-la TOV",
+   "icon": "wx:moon"
+  },
+  {
+   "id": "seeyou",
+   "group": "hello",
+   "t": "נִתְרָאֶה אַחַר כָּךְ",
+   "tr": "nitrae akhar kakh",
+   "en": "see you later",
+   "say": "nit-ra-E a-KHAR KAKH",
+   "icon": null
+  }
+ ],
+ "moods": {
+  "sunny": {
+   "t": "יֵשׁ שֶׁמֶשׁ.",
+   "tr": "Yesh shemesh.",
+   "en": "It is sunny.",
+   "say": "YESH SHE-mesh"
+  },
+  "clearNight": {
+   "t": "הַלַּיְלָה בָּהִיר.",
+   "tr": "Ha-layla bahir.",
+   "en": "The night is clear.",
+   "say": "ha-LAI-la ba-HIR"
+  },
+  "cloudy": {
+   "t": "מְעֻנָּן.",
+   "tr": "Meunan.",
+   "en": "It is cloudy.",
+   "say": "me-u-NAN"
+  },
+  "foggy": {
+   "t": "יֵשׁ עֲרָפֶל.",
+   "tr": "Yesh arafel.",
+   "en": "It is foggy.",
+   "say": "YESH a-ra-FEL"
+  },
+  "rainy": {
+   "t": "יוֹרֵד גֶּשֶׁם.",
+   "tr": "Yored geshem.",
+   "en": "It is raining.",
+   "say": "yo-RED GE-shem"
+  },
+  "stormy": {
+   "t": "יֵשׁ סוּפָה.",
+   "tr": "Yesh sufa.",
+   "en": "There is a storm.",
+   "say": "YESH su-FA"
+  },
+  "snowy": {
+   "t": "יוֹרֵד שֶׁלֶג.",
+   "tr": "Yored sheleg.",
+   "en": "It is snowing.",
+   "say": "yo-RED SHE-leg"
+  },
+  "windy": {
+   "t": "יֵשׁ רוּחַ.",
+   "tr": "Yesh ruakh.",
+   "en": "It is windy.",
+   "say": "YESH RU-akh"
+  },
+  "hot": {
+   "t": "חַם.",
+   "tr": "Kham.",
+   "en": "It is hot.",
+   "say": "KHAM"
+  },
+  "cold": {
+   "t": "קַר.",
+   "tr": "Kar.",
+   "en": "It is cold.",
+   "say": "KAR"
+  }
+ },
+ "phrases": [
+  {
+   "id": "wears",
+   "t": "{animal} עִם {clothes}.",
+   "tr": "{animal} im {clothes}.",
+   "en": "{animal} is wearing {clothes}."
+  },
+  {
+   "id": "does",
+   "t": "{animal} {action}.",
+   "tr": "{animal} {action}.",
+   "en": "{animal} {action}."
+  },
+  {
+   "id": "here",
+   "t": "{animal} כָּאן.",
+   "tr": "{animal} kan.",
+   "en": "{animal} is here."
+  },
+  {
+   "id": "almost",
+   "t": "כִּמְעַט! הַתְּשׁוּבָה הִיא {word}.",
+   "tr": "Kimat! Ha-tshuva hi {word}.",
+   "en": "Almost! It is {word}."
+  },
+  {
+   "id": "yes",
+   "t": "כָּל הַכָּבוֹד!",
+   "tr": "Kol ha-kavod!",
+   "en": "Well done!"
+  }
+ ]
+}

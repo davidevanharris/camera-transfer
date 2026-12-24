@@ -4,14 +4,15 @@ import SwiftUI
 struct WeatherFrogApp: App {
     @State private var model = AppModel()
     /// Screenshot runs can open on another tab with the launch argument "-startTab 1".
-    @State private var tab = min(max(UserDefaults.standard.integer(forKey: "startTab"), 0), 3)
+    @State private var tab = min(max(UserDefaults.standard.integer(forKey: "startTab"), 0), 4)
     @Environment(\.scenePhase) private var scenePhase
     private let location = LocationManager()
 
     var body: some Scene {
         WindowGroup {
             TabView(selection: $tab) {
-                HomeView(openPlaces: { tab = 3 }, openPlan: { tab = 1 })
+                HomeView(openPlaces: { tab = 3 }, openPlan: { tab = 1 },
+                         isLocationDenied: { location.isDenied }, useLocation: { findPlace() })
                     .tabItem { Label("Forecast", systemImage: "cloud.sun.fill") }
                     .tag(0)
                 PlanView()
@@ -23,6 +24,10 @@ struct WeatherFrogApp: App {
                 PlacesView(onSelect: { tab = 0 })
                     .tabItem { Label("Places", systemImage: "mappin.and.ellipse") }
                     .tag(3)
+                // Language Animals: the short name keeps five tabs readable on an iPhone.
+                LanguageAnimalsView()
+                    .tabItem { Label("Languages", systemImage: "character.bubble.fill") }
+                    .tag(4)
             }
             .environment(model)
             .task {
@@ -42,6 +47,8 @@ struct WeatherFrogApp: App {
                 location.start()
                 WatchLink.shared.start()
                 sendPlaceToWatch()
+                // The internet is back: get a new forecast by itself, at most once every 30 seconds.
+                NetworkWatch.shared.start { [model] in Task { await model.refresh(force: false) } }
                 await model.refresh(force: false)
                 // Keep the forecast fresh while the app stays open.
                 while !Task.isCancelled {
@@ -58,6 +65,17 @@ struct WeatherFrogApp: App {
                     Task { await model.refresh(force: false) }
                 }
             }
+        }
+    }
+
+    /// "Use my location" on the welcome: look for the place again. No new question: the same one the app asks at launch.
+    private func findPlace() {
+        guard !location.isDenied else { return }
+        model.isFindingPlace = true
+        location.start()
+        Task {
+            try? await Task.sleep(for: .seconds(30))
+            model.isFindingPlace = false
         }
     }
 

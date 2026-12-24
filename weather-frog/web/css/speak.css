@@ -1,0 +1,40 @@
+/* Language Animals: speaking practice (js/speak.js). Uses the app's own colours (see :root in app.css).
+   Every button is at least 56px tall and the row wraps, so it works at 320px. Nothing moves when the device asks
+   for less motion or "Keep the scene still" is on (app.css turns every animation off in both cases). */
+.speak{--speak-line:var(--accent);--speak-pitch:#b45309;--speak-beat:var(--muted);--speak-rule:var(--rule);
+  display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:18px;background:var(--group);color:var(--plain-ink);border:1px solid var(--rule);text-align:center;min-width:0}
+.speak [hidden]{display:none!important}
+.speak p{margin:0}
+.speak-word{display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
+.speak-text{font:700 1.75rem/1.25 var(--round);unicode-bidi:isolate}
+.speak-tr{color:var(--muted);font-size:1rem}
+.speak-guide{color:var(--muted);font-size:.9375rem;letter-spacing:.02em}
+
+.speak-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.speak-btn{flex:1 1 132px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:8px 14px;border-radius:16px;
+  font:700 1.0625rem/1.2 var(--round);background:var(--group);color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent);cursor:pointer}
+.speak-btn svg{flex:none;width:26px;height:26px}
+.speak-btn:disabled{opacity:.55;cursor:default}
+.speak-mic{flex-basis:100%;min-height:64px;background:var(--accent);color:var(--accent-ink);box-shadow:none;font-size:1.1875rem}
+.speak-mic.is-listening{background:#b3261e;color:#fff;animation:speak-pulse 1.2s ease-in-out infinite}
+@keyframes speak-pulse{50%{box-shadow:0 0 0 8px rgba(179,38,30,.22)}}
+
+.speak-status{font:600 1.0625rem/1.35 var(--round);min-height:1.35em}
+.speak-result{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.speak-starsrow{display:flex;justify-content:center}
+.speak-stars{display:inline-flex;gap:6px}
+.speak-stars svg{width:44px;height:44px;fill:none;stroke:var(--muted);stroke-width:1.6;stroke-linejoin:round}
+.speak-stars svg.on{fill:#f5b301;stroke:#a86b00}
+.speak-pic{display:block;width:100%;height:120px;border-radius:12px;background:var(--plain-bg)}
+.speak-note{color:var(--muted);font-size:.8125rem;line-height:1.35}
+
+/* The grown-up question under the switch in Settings */
+.speak-gate{gap:4px}
+.speak-gate .gateq{font-size:1.0625rem}
+#speakGateAnswer{width:100%;min-height:48px;padding:8px 12px;border-radius:12px;border:2px solid #767680;background:var(--group);color:var(--plain-ink);font-size:1.125rem}
+#speakGateAnswer[aria-invalid=true]{border-color:#8a2a00}
+.speak-gate .btn.alt{background:transparent;color:var(--plain-ink);box-shadow:inset 0 0 0 2px #767680}
+.speak-gate .btn:disabled{opacity:.45;cursor:not-allowed}
+
+@media (prefers-color-scheme:dark){.speak{--speak-pitch:#f0a35e}.speak-stars svg.on{stroke:#f5b301}.speak-mic.is-listening{background:#e0564d}}
+@media (max-width:340px){.speak{padding:10px}.speak-text{font-size:1.5rem}.speak-btn{flex-basis:100%}.speak-stars svg{width:38px;height:38px}}

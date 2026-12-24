@@ -34,9 +34,10 @@ one request each; none is a photograph, and none comes from Wikimedia Commons.
 ## Apple Watch app
 `WatchApp/` is a single-target SwiftUI watch app (watchOS 10+, target `WeatherFrogWatch`, bundle ID
 `com.davidharris.WeatherFrog.watchkitapp`), embedded in the iPhone app (`WeatherFrog.app/Watch`). Pages: Frog face
-(an in-app clock with the day's weather and animal; the app opens here), Now (place, temperature, one-line summary,
-high/low, today's main animal), What to wear, Next 8 hours, About; tapping the animal on the face or on Now opens its
-status and home sentence. It compiles the phone's `Core/` files listed in `project.yml` rather than copies.
+(an in-app clock with the day's weather and one of the day's animals, a different one each hour; the app opens here),
+Now (place, temperature, one-line summary, high/low, all of today's animals), What to wear, Next 8 hours (ending with
+the short notes that used to be the About page); tapping an animal on the face or on Now opens its status and its
+short kid sentence (the home sentence when there is none). It compiles the phone's `Core/` files listed in `project.yml` rather than copies.
 - Place: the phone sends its selected place (name, coordinates rounded to 2 decimals) and units with
   WatchConnectivity (`Core/WatchLink.swift` on the phone, `PhoneLink` in `WatchApp/WatchModel.swift`). Without that,
   the watch asks for its own location; failing both it asks the child to open the phone app.

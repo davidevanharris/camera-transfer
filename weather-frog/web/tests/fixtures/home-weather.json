@@ -1,0 +1,11 @@
+{
+ "about": "Answers for the one small request behind 'Weather near the animals' home' (js/animal-home-weather.js). Values are in °C and mm; tests/home_fixture.py converts them when the app asks for °F and inches. Keys are 'lat,lon' as in data/landscapes.json; any other point gets 'default'.",
+ "default": {"temperature_2m": 21.4, "weather_code": 2, "is_day": 1, "precipitation": 0.0},
+ "points": {
+  "27.1,88.1": {"temperature_2m": 3.2, "weather_code": 73, "is_day": 0, "precipitation": 0.4},
+  "0.2,-78.9": {"temperature_2m": 14.6, "weather_code": 61, "is_day": 1, "precipitation": 0.6},
+  "-31.4,152.9": {"temperature_2m": 26.5, "weather_code": 0, "is_day": 1, "precipitation": 0.0},
+  "-42.5,-64.0": {"temperature_2m": -3.6, "weather_code": 0, "is_day": 0, "precipitation": 0.0},
+  "14.4,101.4": {"temperature_2m": 29.8, "weather_code": 95, "is_day": 1, "precipitation": 2.1}
+ }
+}

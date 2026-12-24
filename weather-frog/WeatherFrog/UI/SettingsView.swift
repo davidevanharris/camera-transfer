@@ -9,6 +9,9 @@ struct SettingsView: View {
     @State private var shownAnimal: Animal?
     /// True when the morning forecast is switched on but notifications are not allowed for the app.
     @State private var notificationsOff = false
+    /// Language Animals: asking before the saved words are cleared, and saying so afterwards.
+    @State private var askingToClearWords = false
+    @State private var clearedWords = false
 
     /// How many of today's library animals have been met (old ids from earlier versions are not counted).
     static func metCount(_ seen: Set<String>, library: [Animal] = AnimalLibrary.all) -> Int {
@@ -87,28 +90,28 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Animal movement speed")
-                        Slider(value: Binding(get: { model.animationSpeed }, set: { model.setAnimationSpeed($0) }),
-                               in: 0.25...3, step: 0.25) {
-                            Text("Animal movement speed")
-                        } minimumValueLabel: {
-                            Image(systemName: "tortoise").accessibilityHidden(true)
-                        } maximumValueLabel: {
-                            Image(systemName: "hare").accessibilityHidden(true)
+                    // Still, Gentle or Lively (Core/MovementChoice.swift) writes the saved "keep still" and speed values.
+                    Picker("Movement", selection: Binding(
+                        get: { MovementChoice.choice(calm: model.calmScene, speed: model.animationSpeed) },
+                        set: { choice in
+                            let v = choice.values(keeping: model.animationSpeed)
+                            if v.speed != model.animationSpeed { model.setAnimationSpeed(v.speed) }
+                            model.setCalmScene(v.calm)
+                        })) {
+                        ForEach(MovementChoice.allCases) { choice in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(choice.name)
+                                Text(choice.about).font(.footnote).foregroundStyle(.secondary)
+                            }
+                            .tag(choice)
                         }
-                        .accessibilityValue(Self.speedName(model.animationSpeed))
-                        Text(Self.speedName(model.animationSpeed))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
                     }
-                    .disabled(model.calmScene)
-                    Toggle("Keep the scene still",
-                           isOn: Binding(get: { model.calmScene }, set: { model.setCalmScene($0) }))
+                    .pickerStyle(.inline)
+                    .labelsHidden()
                 } header: {
                     Text("Movement")
                 } footer: {
-                    Text("The animals move like they do in the wild. Keeping the scene still also stops the rain and snow.")
+                    Text(MovementChoice.footer)
                 }
 
                 Section {
@@ -151,8 +154,29 @@ struct SettingsView: View {
                     Text("Each day the app shows one place and one to three animals that live there, or once did. A check mark shows the animals you have met. You have met \(Self.metCount(model.seenAnimals)) of \(AnimalLibrary.all.count) animals.")
                 }
 
+                LookOutsideDiarySettings()
+
+                Section {
+                    Button("Clear my language words", role: .destructive) { askingToClearWords = true }
+                        .confirmationDialog("Clear the words kept in My words, in every language?",
+                                            isPresented: $askingToClearWords, titleVisibility: .visible) {
+                            Button("Clear my language words", role: .destructive) {
+                                LanguageWordsStore().clearAll()
+                                clearedWords = true
+                            }
+                            Button("Keep them", role: .cancel) {}
+                        }
+                } header: {
+                    Text("Language Animals")
+                } footer: {
+                    Text(clearedWords ? "The words are cleared." : "My words in Language Animals are kept on this device only. This forgets them. The chosen language stays.")
+                }
+
+                ShareForecastSettings()
+
                 Section {
                     GrownUpLink("Forecast and air quality: Open-Meteo (CC BY 4.0)", address: "https://open-meteo.com/")
+                    Text(WindLook.camsCredit)
                     GrownUpLink("Radar: RainViewer", address: "https://www.rainviewer.com/")
                     GrownUpLink("Warnings: US National Weather Service", address: "https://www.weather.gov/")
                 } header: {

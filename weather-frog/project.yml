@@ -54,6 +54,8 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: "Weather Frog"
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.weather
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Weather Frog uses your location to show the forecast where you are."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Weather Frog listens when your child taps the microphone to practise saying words. The sound stays on this device and is not saved."
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Weather Frog checks the words your child says, on this device only. Nothing is sent anywhere or saved."
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

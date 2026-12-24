@@ -1,0 +1,92 @@
+/* Language Animals "plus" (js/langplus/*.js): the game tiles, the round runner and the shared pieces the games use.
+   Colours come from app.css (:root) and the picture classes (.la-pic …) from language.css. Every button is at
+   least 48px, nothing is told by colour alone, and nothing moves unless the device allows motion (and Calm is off).
+   Games add their own rules in their own files or below their own heading here; shared class names start "lp-". */
+
+#laPlusRoot{padding:0 16px 16px;color:var(--plain-ink)}
+#laPlusRoot:empty{display:none}
+#laPlusRoot ul,#laPlusRoot ol{list-style:none;margin:0;padding:0}
+#laPlusRoot [hidden]{display:none!important}
+.lp-t{unicode-bidi:isolate}
+
+/* The tiles */
+.lp-hub{background:var(--group);border-radius:18px;padding:16px;margin:4px 0 12px}
+.lp-hub h2{font:700 1.125rem/1.3 var(--round);margin:0 0 10px}
+.lp-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.lp-tile{width:100%;min-height:128px;padding:12px 8px;border-radius:18px;background:color-mix(in srgb,var(--accent) 8%,var(--group));border:2px solid var(--rule);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:inherit}
+.lp-tiletitle{font:700 1rem/1.25 var(--round);overflow-wrap:anywhere}
+
+/* The runner */
+.lp-run{background:var(--group);border-radius:18px;padding:12px 14px 16px}
+.lp-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px}
+.lp-close{flex:none;width:48px;height:48px;border-radius:24px;background:transparent;color:var(--plain-ink);box-shadow:inset 0 0 0 2px var(--rule);font-size:1.25rem;display:inline-flex;align-items:center;justify-content:center}
+.lp-title{flex:1 1 120px;min-width:0;font:700 1.125rem/1.25 var(--round);margin:0}
+.lp-dots{display:flex;gap:6px;flex-wrap:wrap;align-items:center;direction:ltr}
+.lp-dots li{width:12px;height:12px;border-radius:50%;border:2px solid var(--muted);box-sizing:border-box}
+.lp-dots li.is-done{background:var(--accent);border-color:var(--accent)}
+.lp-dots li.is-now{width:16px;height:16px;border-color:var(--accent);border-width:4px}
+.lp-tools{display:flex;gap:10px;justify-content:flex-end;margin:0 0 8px}
+.lp-tool{width:48px;height:48px;border-radius:24px;background:color-mix(in srgb,var(--accent) 12%,var(--group));color:var(--accent);display:inline-flex;align-items:center;justify-content:center;font-size:1.5rem;line-height:1}
+.lp-tool svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lp-peektext{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 9%,var(--group));color:var(--plain-ink);font-size:1rem}
+.lp-peektext::before{content:"English: ";color:var(--muted)}
+.lp-stage{min-height:120px}
+.lp-feedback{min-height:1.5em;margin:10px 0 0}
+.lp-feedback p{margin:0}
+.lp-praise,.lp-almost{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--accent) 10%,var(--group))}
+.lp-note{color:var(--plain-ink)}
+.lp-next{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;margin-top:12px;padding:0 16px;border-radius:16px;background:var(--accent);color:var(--accent-ink);font:700 1.0625rem/1.2 var(--round)}
+.lp-next.lp-quiet{background:transparent;color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.lp-row{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:12px}
+.lp-two>*{flex:1 1 140px;margin-top:12px}
+
+/* Words */
+.lp-word{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;font:700 1.125rem/1.25 var(--round);overflow-wrap:anywhere;min-width:0}
+.lp-word.lp-big{font-size:1.75rem;line-height:1.2}
+.lp-word.lp-mid{font-size:1.1875rem}
+.lp-mid{font:700 1.1875rem/1.3 var(--round)}
+.lp-word .la-tr,.lp-word .la-sayguide{font-weight:400}
+.lp-ask{font:600 1.0625rem/1.3 var(--round);margin:0 0 10px;text-align:center}
+.lp-english{font:700 1.5rem/1.2 var(--round);margin:0}
+
+/* Speaker buttons; with no voice for the language they open the sound guide in large letters instead */
+.lp-speakwrap{display:inline-flex;flex-direction:column;align-items:center;gap:6px}
+.lp-speak svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lp-speak .lp-turtle{font-size:1.5rem;line-height:1}
+.lp-speak .lp-abc{font:700 1rem/1 var(--round)}
+.lp-guidebig{font:700 1.5rem/1.25 var(--round);letter-spacing:.02em;text-align:center}
+
+/* Meeting a word, and choosing */
+.lp-meet,.lp-choiceround,.lp-card{display:flex;flex-direction:column;align-items:center;gap:12px}
+.lp-prompt{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px;margin:0 0 4px}
+.lp-choices{display:grid;gap:10px;width:100%;grid-template-columns:repeat(2,1fr)}
+.lp-choices.lp-n3{grid-template-columns:repeat(3,1fr)}
+@media (max-width:400px){.lp-choices.lp-n3{grid-template-columns:repeat(2,1fr)}}
+.lp-choice{width:100%;min-height:112px;padding:10px 8px;border-radius:18px;background:var(--group);border:2px solid var(--rule);color:inherit;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+.lp-choice.lp-choose{min-height:48px;font:700 1rem/1.2 var(--round)}
+.lp-soundtile{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 8px;border-radius:18px;border:2px solid var(--rule)}
+/* The right one glows with a thick dashed ring (a shape as well as a colour); a mistaken tap just fades away. */
+.lp-choice.lp-glow{border:4px dashed var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--group))}
+.lp-choice.is-right{border:4px solid var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--group))}
+.lp-choice.is-right::after{content:"✓";font-weight:700;color:var(--accent);font-size:1.25rem;line-height:1}
+.lp-choice.lp-faded{opacity:.35}
+
+/* The end card */
+.lp-endtitle{font:700 1.375rem/1.25 var(--round);margin:4px 0;text-align:center}
+.lp-grew{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;width:100%}
+.lp-grew li{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:14px;background:color-mix(in srgb,var(--accent) 7%,var(--group))}
+.lp-plant{display:inline-flex;flex:none}
+.lp-pic{flex:none}
+
+/* Movement: only where the device allows it and Calm is off. Otherwise things simply appear. */
+@media (prefers-reduced-motion:no-preference){
+  html:not(.calm) .lp-hop{animation:lp-hop .7s ease-out 1}
+  html:not(.calm) .lp-wobble{animation:lp-wobble .45s ease-in-out 1}
+  html:not(.calm) .lp-choice{transition:opacity .4s,background-color .2s,border-color .2s}
+  html:not(.calm) .lp-fadein{animation:lp-fadein .5s ease-out 1}
+}
+@keyframes lp-hop{0%{transform:translateY(0)}35%{transform:translateY(-14px)}70%{transform:translateY(0)}85%{transform:translateY(-5px)}100%{transform:translateY(0)}}
+@keyframes lp-wobble{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+@keyframes lp-fadein{from{opacity:0}to{opacity:1}}

@@ -10,6 +10,10 @@
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/language.css">
+<link rel="stylesheet" href="css/langplus.css">
+<script type="module" src="js/langplus/registry.js"></script>
+<link rel="stylesheet" href="css/speak.css">
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -38,6 +42,9 @@
         <div class="dots" id="dots" aria-hidden="true"></div>
         <div class="temp" id="temp" aria-hidden="true">&nbsp;</div>
         <p class="verdict" id="verdict">Loading forecast…</p>
+        <button type="button" class="readbtn" id="readBtn" data-readit="forecast" hidden></button>
+        <button type="button" class="whybtn" id="whyBtn" aria-expanded="false" aria-controls="whyText" hidden><span>Why?</span></button>
+        <p class="whytext" id="whyText" aria-live="polite" hidden></p>
         <p class="meta" id="meta" aria-hidden="true">&nbsp;</p>
         <div class="preview" id="preview" hidden><span id="previewText"></span> <button type="button" id="previewBack" class="chip-dark">Back to now</button></div>
       </header>
@@ -63,8 +70,10 @@
       <p class="sr" id="spotsLive" aria-live="polite"></p>
       <div id="status" role="status" aria-live="polite"></div>
       <div id="welcome" hidden></div>
+      <button type="button" class="la-open" id="openLanguage"><span class="la-open-pic" aria-hidden="true">🗣️</span><span class="la-open-text"><b>Language Animals</b><small>Learn words in other languages with today's animals</small></span><span aria-hidden="true">›</span></button>
       <div id="forecastBody">
         <section class="card meet" id="meetCard" aria-labelledby="h-meet"><h2 id="h-meet">Meet today's animals</h2><ul class="meetlist" id="meetList"></ul></section>
+        <section class="card diary" id="diaryCard" aria-labelledby="h-diary"><h2 id="h-diary">Look Outside diary</h2><p class="diaryq" id="diaryQ">Look out of the window. What do you see?</p><div class="diarybtns" id="diaryBtns" role="group" aria-labelledby="diaryQ"></div><p class="diarymsg" id="diaryMsg" role="status" aria-live="polite" hidden></p><div id="diaryStrip"></div><p class="foot">Tap a picture once a day. Your diary stays on this device.</p></section>
         <div id="favs"></div>
         <section class="card" id="wearCard" aria-labelledby="h-wear" hidden><h2 id="h-wear">What to wear now</h2><ul class="wear" id="wear"></ul><div id="bringBox" hidden><h3 id="h-bring" class="subhead">Bring for later today</h3><ul class="wear" id="bring" aria-labelledby="h-bring"></ul></div><p class="foot">For a walk outside. These are ideas from the forecast.</p></section>
         <section class="card" id="next2Card" aria-labelledby="h-next2"><h2 id="h-next2">Next 2 hours</h2><div id="next2" class="next2"></div></section>
@@ -75,6 +84,7 @@
         <section class="card" id="snowCard" aria-labelledby="h-snow" hidden><h2 id="h-snow">Snow</h2><div id="snow"></div></section>
         <section class="card" id="daysCard" aria-labelledby="h-days"><h2 id="h-days">14 days</h2><p class="subline" id="compareLine" hidden></p><div id="days"></div><button type="button" class="more" id="moreDays" aria-expanded="false">Show 14 days</button></section>
         <section class="card" id="uvCard" aria-labelledby="h-uv"><h2 id="h-uv">UV today</h2><p class="hint uvhelp">UV tells you how strong the sun is. The higher the number, the sooner you need sunscreen.</p><div id="uv"></div></section>
+        <section class="card" id="dayLengthCard" aria-labelledby="h-daylen" hidden><h2 id="h-daylen">Daylight today</h2><div id="dayLength"></div></section>
         <div class="tiles" id="tiles"></div>
         <p class="credit" id="credit"></p>
       </div>
@@ -100,7 +110,7 @@
         <p id="radarMsg" class="rmsg" role="status">Loading radar…</p>
         <div id="rainLegend"><p class="legend" aria-label="Radar colors from light to heavy rain"><span class="lg l1"></span>Light rain <span class="lg l2"></span>Medium rain <span class="lg l3"></span>Heavy rain</p></div>
         <div id="fieldInfo" hidden><p id="layerHere" class="here"></p><div id="layerLegend" class="flegend"></div><p id="layerRange" class="rmsg"></p></div>
-        <p class="rcredit">Rain radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>. Temperature, wind and air quality: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).</p>
+        <p class="rcredit">Rain radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>. Temperature, wind and air quality: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Air quality: CAMS (Copernicus Atmosphere Monitoring Service).</p>
       </div>
     </div>
   </section>
@@ -127,6 +137,15 @@
     <div class="group" id="compare"></div>
   </section>
 
+  <!-- Language Animals (js/language.js, css/language.css, data/lang/*.json): opened from Forecast; everything inside #laRoot is drawn by the script -->
+  <section class="screen plain" id="tab-language" role="region" aria-labelledby="h-language" hidden>
+    <button type="button" class="back" id="languageBack">‹ Forecast</button>
+    <h1 class="title" id="h-language" tabindex="-1">Language Animals</h1>
+    <p class="groupfoot">Words in other languages, with today's animals. Nothing here is timed, and there are no wrong answers.</p>
+    <div id="laRoot" data-ready="0"></div>
+    <div id="laPlusRoot"></div><!-- Language Animals "plus" games (js/langplus/registry.js draws the tiles here) -->
+  </section>
+
   <section class="screen plain" id="tab-settings" role="region" aria-labelledby="h-settings" hidden>
     <button type="button" class="back" id="settingsBack">‹ Places</button>
     <h1 class="title" id="h-settings" tabindex="-1">Settings</h1>
@@ -135,19 +154,28 @@
     <div class="grouphead" id="gh-art">Art style</div>
     <div class="group"><label class="row" for="artStyle"><span class="grow">Art style<small id="artAbout">Soft, smooth picture-book shapes.</small></span><select id="artStyle"></select></label></div>
     <div class="grouphead" id="gh-motion">Movement</div>
-    <div class="group"><div class="row speedrow"><label class="grow" for="speed">Animal movement speed<small id="speedName">Gentle (the usual speed)</small></label><input type="range" id="speed" min="0.25" max="3" step="0.25" value="1" aria-describedby="speedHelp"></div><label class="row"><span class="grow">Keep the scene still<small>Animals and rain stay still. If your device is set to reduce motion, the animals skip their spins and jumps.</small></span><input type="checkbox" id="calm" class="switch" role="switch"></label></div>
-    <p class="groupfoot" id="speedHelp">Each animal moves in its own natural way: hopping, walking, climbing, slithering or flying.</p>
+    <div class="group" id="movement" role="radiogroup" aria-labelledby="gh-motion" aria-describedby="speedHelp"><label class="row"><input type="radio" name="movement" value="still" id="calm" style="width:22px;height:22px;accent-color:var(--accent)"><span class="grow">Still<small>The animals, rain and snow stay still.</small></span></label><label class="row"><input type="radio" name="movement" value="gentle" id="moveGentle" checked style="width:22px;height:22px;accent-color:var(--accent)"><span class="grow">Gentle<small>The usual speed.</small></span></label><label class="row"><input type="radio" name="movement" value="lively" id="moveLively" style="width:22px;height:22px;accent-color:var(--accent)"><span class="grow">Lively<small>The animals move faster.</small></span></label></div>
+    <p class="groupfoot" id="speedHelp">Each animal moves in its own natural way: hopping, walking, climbing, slithering or flying. If your device is set to reduce motion, the animals skip their spins and jumps.</p>
     <div class="grouphead" id="gh-order">Forecast order</div>
     <p class="groupfoot">Choose the order of the cards on Forecast.</p>
     <ul class="group list" id="orderList" aria-labelledby="gh-order"></ul>
     <button type="button" class="showall" id="orderReset">Restore the usual order</button>
+    <!-- Language Animals: clear the saved words (js/language.js) -->
+    <div class="grouphead" id="gh-language">Language Animals</div>
+    <div class="group" role="group" aria-labelledby="gh-language"><div class="row col"><p class="note">My words remembers the words a child has turned over or listened to in Language Animals. They stay on this device.</p>
+      <button type="button" class="btn alt" id="laClearWords">Clear My words</button><p class="note" id="laClearNote" role="status"></p></div></div>
+    <!-- Language Animals: the grown-up switch for speaking practice, off by default (drawn by js/speak.js) -->
+    <div id="speakSetting"></div>
     <div class="grouphead" id="gh-animals">Animal library</div>
     <p class="groupfoot">Each day the app visits a real wild place. One to three animals that live there, or once did, come out. They are all rare or in danger in the wild. Tap an animal to learn about it.</p>
     <p class="groupfoot" id="metCount"></p>
     <div id="library"></div>
+    <div class="grouphead" id="gh-diary">Look Outside diary</div>
+    <div class="group" id="diarySettings" role="group" aria-labelledby="gh-diary"></div>
+    <p class="groupfoot">The diary keeps what you saw for the last 7 days. It stays on this device. A grown-up can clear it here.</p>
     <div class="grouphead">Weather data</div>
     <div class="group"><div class="row col prose">
-      <p>Forecast, air quality and pollen: <a href="https://open-meteo.com/" rel="noopener" target="_blank">Open-Meteo</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>.</p>
+      <p>Forecast, air quality and pollen: <a href="https://open-meteo.com/" rel="noopener" target="_blank">Open-Meteo</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>. <span id="camsCredit">Air quality: CAMS (Copernicus Atmosphere Monitoring Service).</span></p>
       <p>Alerts: <a href="https://www.weather.gov/" rel="noopener" target="_blank">US National Weather Service</a>.</p>
       <p>Rain radar: <a href="https://www.rainviewer.com/" rel="noopener" target="_blank">RainViewer</a>. Temperature, wind and air quality maps: <a href="https://open-meteo.com/" rel="noopener" target="_blank">Open-Meteo</a> (CC BY 4.0). Map: © <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap</a> contributors, drawn with <a href="https://leafletjs.com/" rel="noopener" target="_blank">Leaflet</a>.</p>
     </div></div>
