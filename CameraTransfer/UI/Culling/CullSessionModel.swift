@@ -39,7 +39,8 @@ struct CullBurstState: Identifiable, Hashable {
     }
 
     /// The single best frame (or the first frame while analysing).
-    var bestID: CullContentID { picks.first ?? frameIDs[0] }
+    /// An empty burst gives the burst's (empty) id rather than stopping the app on `frameIDs[0]`.
+    var bestID: CullContentID { picks.first ?? frameIDs.first ?? id }
 
     var isSimilarShots: Bool { burst.kind == .similarShots && count > 1 }
 

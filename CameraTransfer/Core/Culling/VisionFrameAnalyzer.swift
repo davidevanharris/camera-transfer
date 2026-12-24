@@ -416,10 +416,12 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
     /// Zeroes the weights inside `box` (frame coordinates) for a crop covering `region`.
     static func clear(_ box: NormRect, in weights: inout [Float], width: Int, height: Int, region: NormRect) {
         guard region.width > 0, region.height > 0 else { return }
-        let x0 = max(0, Int(((box.x - region.x) / region.width * Double(width)).rounded(.down)))
-        let x1 = min(width, Int(((box.x + box.width - region.x) / region.width * Double(width)).rounded(.up)))
-        let y0 = max(0, Int(((box.y - region.y) / region.height * Double(height)).rounded(.down)))
-        let y1 = min(height, Int(((box.y + box.height - region.y) / region.height * Double(height)).rounded(.up)))
+        // Clamped before `Int(_:)`: a tiny region makes these huge (or NaN), which would stop the app.
+        func pixel(_ v: Double, _ limit: Int) -> Int { v.isNaN ? 0 : Int(min(Double(limit), max(0, v))) }
+        let x0 = pixel(((box.x - region.x) / region.width * Double(width)).rounded(.down), width)
+        let x1 = pixel(((box.x + box.width - region.x) / region.width * Double(width)).rounded(.up), width)
+        let y0 = pixel(((box.y - region.y) / region.height * Double(height)).rounded(.down), height)
+        let y1 = pixel(((box.y + box.height - region.y) / region.height * Double(height)).rounded(.up), height)
         guard x0 < x1, y0 < y1 else { return }
         for y in y0..<y1 {
             for x in x0..<x1 { weights[y * width + x] = 0 }
@@ -602,7 +604,8 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         let clamped = NormRect(x: max(0, region.x), y: max(0, region.y),
                                width: min(1, region.x + region.width) - max(0, region.x),
                                height: min(1, region.y + region.height) - max(0, region.y))
-        guard clamped.width > 0, clamped.height > 0,
+        // At least a pixel each way: a sliver gives a huge scale, and `Int(_:)` of it would stop the app.
+        guard radius.isFinite, clamped.width * width >= 1, clamped.height * height >= 1,
               let crop = LumaRenderer.render(image, region: clamped, maxLongEdge: 256) else { return eye }
         let scale = Double(crop.width) / (clamped.width * width)
         let r = max(1, Int((radius * scale).rounded()))

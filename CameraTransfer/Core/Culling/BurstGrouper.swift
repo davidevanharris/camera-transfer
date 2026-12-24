@@ -39,8 +39,8 @@ enum BurstKind: String, Hashable, Sendable {
 
 /// A burst: consecutive frames of one camera. A single frame is a burst of one.
 struct Burst: Identifiable, Hashable, Sendable {
-    /// The first frame's id.
-    var id: CullContentID { frameIDs[0] }
+    /// The first frame's id (an empty id for an empty burst, rather than stopping the app on `frameIDs[0]`).
+    var id: CullContentID { frameIDs.first ?? CullContentID(rawValue: "") }
     var frameIDs: [CullContentID]
     var startTime: Double?
     var cameraKey: String
