@@ -7,9 +7,9 @@
   "matchModels": [
     "Osmo Action 6"
   ],
-  "updated": "2026-12-22",
+  "updated": "2026-12-24",
   "firmware": "Written for firmware 01.06.01.37 (November 2026). Earlier firmware lacks some features, such as 8K video, Live Photo and the newest Film Tones.",
-  "intro": "The Osmo Action 6 is a waterproof action camera with a large square sensor and a variable f/2.0 to f/4.0 aperture. It handles low light, water and fast movement well. This guide covers first setup, settings for common situations, Film Tone looks and how to save setups as custom modes.",
+  "intro": "The Osmo Action 6 is a waterproof action camera with a 1/1.1-inch square sensor and a variable f/2.0 to f/4.0 aperture. It is waterproof to 20 m on its own and 60 m in its case. It handles low light, water and fast movement well, but its wide fixed lens makes distant subjects small. This guide covers first setup, settings for the trips you film, fixes for common problems, Film Tone looks and how to save setups as custom modes.",
   "variants": [],
   "requiredSettings": [
     "Mode",
@@ -326,6 +326,24 @@
       "date": "2025-12-06",
       "kind": "videoTitleOnly",
       "url": "https://www.youtube.com/watch?v=N_09RAOzu2E"
+    },
+    {
+      "id": "s34",
+      "title": "Osmo Action 6 store page and footnotes",
+      "author": "DJI",
+      "site": "DJI Store",
+      "kind": "makerDoc",
+      "detail": "Footnotes on Starburst, SuperNight, Film Tone, microphones and the depth gauge",
+      "url": "https://store.dji.com/product/osmo-action-6"
+    },
+    {
+      "id": "s35",
+      "title": "DJI Action 6 review: a new benchmark in action camera performance",
+      "author": "Simon Wyndham",
+      "site": "RedShark News",
+      "date": "2025-11-28",
+      "kind": "review",
+      "url": "https://www.redsharknews.com/dji-action-6-review-a-new-benchmark-in-action-camera-performance"
     }
   ],
   "quickStart": [
@@ -393,7 +411,7 @@
     {
       "id": "qs-6",
       "title": "Leave the aperture on Auto",
-      "detail": "Variable Aperture on Auto with the f/2.0 to f/4.0 range opens up in dim light and closes down in sun.",
+      "detail": "Variable Aperture on Auto (f/2.0 to f/4.0) opens up in dim light and closes down in sun. The other choices are Large Aperture (f/2.0), Fixed f/2.8 and Starburst (f/4.0). Not every choice is offered in every mode.",
       "menu": "Liveview → image and audio parameters → Variable Aperture",
       "check": false,
       "checkNote": "",
@@ -408,7 +426,7 @@
       "detail": "Setting texture and noise reduction to -1 avoids the over-sharpened look. Go to -2 if you edit later.",
       "menu": "Image and audio parameters → Image Adjustment",
       "check": true,
-      "checkNote": "The setting is called Texture or Sharpness depending on firmware. Check the exact name on your camera.",
+      "checkNote": "DJI's manual does not name this control. Two creators call it Texture, in Image Adjustment. Check the name on your camera.",
       "sources": [
         "s10",
         "s9"
@@ -417,19 +435,20 @@
     {
       "id": "qs-8",
       "title": "Set up the Quick Switch button",
-      "detail": "Choose which modes one press of the power button cycles through, or make it start and stop Pre-Rec.",
+      "detail": "Choose what one press of the power button does: switch between modes, start and end Pre-Rec, lock the screen, turn the screen off, or zoom. Mode switching is the default.",
       "menu": "Control Center → Quick Switch",
       "check": false,
       "checkNote": "",
       "sources": [
         "s1",
-        "s4"
+        "s4",
+        "s2"
       ]
     },
     {
       "id": "qs-9",
       "title": "Save your setups as custom modes",
-      "detail": "Save each finished setup as a custom mode so you can recall it in one step. Five slots (C1 to C5) are reported.",
+      "detail": "Save each finished setup as a custom mode so you can recall it in one step. Five slots are reported; this guide calls them Custom 1 to Custom 5.",
       "menu": "Control Center → Custom Modes",
       "check": true,
       "checkNote": "DJI does not state the slot count. Check how many custom modes your camera allows.",
@@ -442,13 +461,14 @@
     {
       "id": "qs-10",
       "title": "Pair a DJI Mic and keep a backup track",
-      "detail": "Up to two DJI Mic transmitters connect directly. Turn on Built-in Mic Audio Backup so the camera mics record too.",
+      "detail": "Up to two DJI Mic 2, Mic 3 or Mic Mini transmitters connect without a receiver. The first DJI Mic does not connect directly. Turn on Built-in Mic Audio Backup so the camera mics record too.",
       "menu": "Control Center → Settings → Wireless Microphone",
       "check": false,
       "checkNote": "",
       "sources": [
         "s1",
-        "s5"
+        "s5",
+        "s34"
       ]
     }
   ],
@@ -519,7 +539,7 @@
     {
       "id": "tip-snapshot",
       "title": "Start recording from power-off",
-      "detail": "With the camera off, press the shutter button to power on and record at once. It turns off again 3 s after you stop.",
+      "detail": "With the camera off, press the shutter button to power on and record at once. It turns off again 3 s after you stop. By default it uses your last settings; you can pick a mode for it.",
       "topic": "handling",
       "genres": [
         "sports",
@@ -586,7 +606,7 @@
     {
       "id": "tip-starburst",
       "title": "Starburst for city lights",
-      "detail": "Starburst sets f/4.0 and turns point lights into six-point stars. DJI suggests it for night scenes brighter than 80 lux.",
+      "detail": "Starburst fixes the aperture at f/4.0 and turns point lights into six-point stars. DJI suggests it for city night scenes brighter than about 80 lux. It focuses from 20 cm.",
       "topic": "exposure",
       "genres": [
         "lowLight",
@@ -595,7 +615,8 @@
       "check": false,
       "checkNote": "",
       "sources": [
-        "s4"
+        "s4",
+        "s34"
       ],
       "menu": "Variable Aperture → Starburst"
     },
@@ -617,7 +638,7 @@
     {
       "id": "tip-super-slow",
       "title": "Make 960 fps clips in playback",
-      "detail": "Record normal video at 100 to 240 fps. In playback, tap the snail icon to make a 1080p super slow-motion clip.",
+      "detail": "Record normal 16:9 video at 100 fps or more. In playback, tap the snail icon to make a 1080p super slow-motion clip, up to 960 fps. It works up to six times per clip, not in the first 1.5 s or the last 2 s.",
       "topic": "video",
       "genres": [
         "sports",
@@ -647,7 +668,7 @@
     {
       "id": "tip-dlogm-or-tone",
       "title": "D-Log M only if you will grade",
-      "detail": "D-Log M is flat 10-bit footage for grading. If you won't edit colour, use Normal or a Film Tone.",
+      "detail": "D-Log M is flat 10-bit footage for grading. Film Tone and Quality Priority grey out when it is on. If you won't edit colour, use Normal or a Film Tone.",
       "topic": "image",
       "genres": [
         "video",
@@ -658,6 +679,7 @@
       "sources": [
         "s1",
         "s5",
+        "s9",
         "s19"
       ],
       "menu": "Image and audio parameters → Colour"
@@ -665,7 +687,7 @@
     {
       "id": "tip-film-tone-limits",
       "title": "Know where Film Tone works",
-      "detail": "Film Tone works in 16:9 up to 4K 60 fps or 4:3 up to 4K 30 fps. It is off in 8K and when D-Log M is on.",
+      "detail": "Film Tone works in 16:9 up to 4K 60 fps or 4:3 up to 4K 30 fps. It is off in 8K, Custom square, SuperNight, Subject Tracking, Slow Motion, Timelapse, 38 MP and 34 MP photos, and with D-Log M.",
       "topic": "image",
       "genres": [
         "video"
@@ -674,14 +696,14 @@
       "checkNote": "",
       "sources": [
         "s4",
-        "s3",
+        "s34",
         "s9"
       ]
     },
     {
       "id": "tip-live-photo",
       "title": "Use Live Photo for moments",
-      "detail": "Photo mode can save 4K Live Photos (firmware 01.03.05.08 or later). Not at 38 MP and not in burst.",
+      "detail": "Photo mode can save 4K Live Photos (firmware 01.03.05.08 or later). They are 4K, not full resolution, and burst is not offered with them.",
       "topic": "drive",
       "genres": [
         "family",
@@ -771,17 +793,18 @@
     {
       "id": "tip-macro-not-waterproof",
       "title": "The Macro Lens is not waterproof",
-      "detail": "With the Macro Lens fitted the camera is not waterproof. Swap lens covers only when the camera is dry and in a clean place.",
+      "detail": "With the Macro Lens fitted the camera is not waterproof. Swap lens covers only when the camera is dry and in a clean place. REDive says the same of the FOV Boost Lens.",
       "topic": "handling",
       "genres": [
         "macro",
         "underwater"
       ],
-      "check": false,
-      "checkNote": "",
+      "check": true,
+      "checkNote": "DJI's manual states this for the Macro Lens. For the FOV Boost Lens, check its own manual.",
       "sources": [
         "s1",
-        "s15"
+        "s15",
+        "s19"
       ]
     },
     {
@@ -801,7 +824,7 @@
     {
       "id": "tip-depth-data",
       "title": "Record dive depth",
-      "detail": "Depth & Altitude adds depth data you can show as a dashboard in Mimo. Depth shows from 1 m down.",
+      "detail": "Depth & Altitude adds depth or altitude data you can show as a dashboard in Mimo. Depth shows from 1 m down, and only without the waterproof case.",
       "topic": "video",
       "genres": [
         "underwater"
@@ -810,7 +833,8 @@
       "checkNote": "",
       "sources": [
         "s1",
-        "s4"
+        "s4",
+        "s34"
       ],
       "menu": "Control Center → Settings → Depth & Altitude"
     },
@@ -833,7 +857,7 @@
     {
       "id": "tip-horizon",
       "title": "Use horizon modes for rolls and boats",
-      "detail": "HorizonBalancing corrects tilt up to 45 degrees. HorizonSteady keeps the horizon level through a full turn but crops more.",
+      "detail": "HorizonBalancing corrects tilt up to 45 degrees each way. HorizonSteady keeps the horizon level through a full turn but crops more. Both need 16:9 or Custom square at 60 fps or less.",
       "topic": "stabilisation",
       "genres": [
         "sports",
@@ -843,6 +867,7 @@
       "checkNote": "",
       "sources": [
         "s1",
+        "s3",
         "s10"
       ]
     },
@@ -873,9 +898,10 @@
         "lowLight"
       ],
       "check": true,
-      "checkNote": "Check the ISO range options in PRO on your camera.",
+      "checkNote": "DJI does not document the ISO range control. One creator sets ISO Auto with a range of 100 to 12800 in PRO.",
       "sources": [
-        "s14"
+        "s14",
+        "s9"
       ],
       "menu": "Image and audio parameters → PRO → ISO"
     },
@@ -914,7 +940,7 @@
     {
       "id": "tip-voice-quiet",
       "title": "Use voice control only in quiet places",
-      "detail": "Voice commands work in English or Mandarin within about 1 m. Noise can trigger it, so many users leave it off.",
+      "detail": "Voice commands work in English or Mandarin within about 1 m: start recording, stop recording, take photo, shut down. Noise can trigger it, so many users leave it off.",
       "topic": "handling",
       "genres": [
         "family"
@@ -979,7 +1005,7 @@
     {
       "id": "tip-fast-charge",
       "title": "Fast charge with a 30 W charger",
-      "detail": "A PD 3.0 charger of 30 W or more charges to about 80% in about 22 minutes. Charging works only between 5 and 40 °C.",
+      "detail": "DJI recommends a USB-C PD 3.0 charger of 30 W or more and quotes about 22 minutes to 80%. The battery charges only between 5 and 40 °C.",
       "topic": "battery",
       "genres": [
         "travel"
@@ -995,7 +1021,7 @@
     {
       "id": "tip-cold",
       "title": "Charge fully before cold use",
-      "detail": "The camera is rated to -20 °C, with about 167 minutes of runtime there. Start with a full battery charged indoors.",
+      "detail": "The camera works down to -20 °C. DJI quotes about 167 minutes there against 240 at 25 °C, in its own test. Charge fully indoors first and keep spares warm in a pocket.",
       "topic": "battery",
       "genres": [
         "travel",
@@ -1022,6 +1048,599 @@
         "s9",
         "s20",
         "s24"
+      ]
+    },
+    {
+      "id": "feat-loop",
+      "title": "Loop Recording for long drives",
+      "detail": "Loop Recording keeps recording and overwrites the oldest footage, so the card never fills. Use it on a dashboard when you only want the last few minutes.",
+      "menu": "Video mode → swipe up → upper left → Loop Recording",
+      "topic": "video",
+      "genres": [
+        "travel",
+        "sports"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "feat-earbuds",
+      "title": "Use wireless earbuds as a mic",
+      "detail": "Paired wireless earbuds can record your voice for the video. They only record; they do not play sound back.",
+      "menu": "Control Center → Settings → Wireless Earbuds",
+      "topic": "video",
+      "genres": [
+        "travel",
+        "family"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "feat-backup-format",
+      "title": "Choose how the backup audio is saved",
+      "detail": "Built-in Mic Audio Backup can save the camera mics as a separate .aac file or as an extra track in the video. The extra track is easier to keep with the clip.",
+      "menu": "Control Center → Settings → Built-in Mic Audio Backup",
+      "topic": "video",
+      "genres": [
+        "video",
+        "family"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "feat-orientation-lock",
+      "title": "Lock the orientation",
+      "detail": "Orientation Lock stops the picture flipping between horizontal and vertical when you tilt the camera on a walk.",
+      "menu": "Control Center → Orientation Lock",
+      "topic": "handling",
+      "genres": [
+        "travel",
+        "general"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "feat-screen-lock",
+      "title": "Lock the screen in a pocket or on a mount",
+      "detail": "Screen Lock stops accidental touches. You can also put Lock Screen or Screen Off on the Quick Switch button.",
+      "menu": "Control Center → Screen Lock",
+      "topic": "handling",
+      "genres": [
+        "general",
+        "sports"
+      ],
+      "check": false,
+      "sources": [
+        "s1",
+        "s4"
+      ]
+    },
+    {
+      "id": "feat-fixed-28",
+      "title": "Fixed f/2.8 for a classic action look",
+      "detail": "Fixed f/2.8 holds the aperture still, like older action cameras, so brightness does not change mid-clip. It focuses from 35 cm.",
+      "menu": "Image and audio parameters → Variable Aperture",
+      "topic": "exposure",
+      "genres": [
+        "sports",
+        "general"
+      ],
+      "check": false,
+      "sources": [
+        "s4"
+      ]
+    },
+    {
+      "id": "feat-long-photo",
+      "title": "Long exposures in Photo mode",
+      "detail": "Photo mode allows shutter speeds up to 30 s. On a tripod this gives clean night photos and silky water.",
+      "topic": "exposure",
+      "genres": [
+        "lowLight",
+        "landscape",
+        "longExposure"
+      ],
+      "check": false,
+      "sources": [
+        "s3"
+      ]
+    },
+    {
+      "id": "feat-timelapse-stills",
+      "title": "Time-lapse keeps the stills",
+      "detail": "The original photos from a Timelapse can be downloaded and used on a computer. It is the nearest thing to an interval photo mode.",
+      "topic": "drive",
+      "genres": [
+        "landscape",
+        "travel"
+      ],
+      "check": false,
+      "sources": [
+        "s4"
+      ]
+    },
+    {
+      "id": "feat-photo-tones",
+      "title": "Film Tones for photos",
+      "detail": "Since firmware 01.02.05.21, Photo mode can save stylised photos with a Film Tone. Not in 38 MP or 34 MP photos.",
+      "topic": "image",
+      "genres": [
+        "travel",
+        "street"
+      ],
+      "check": false,
+      "sources": [
+        "s2",
+        "s34"
+      ]
+    },
+    {
+      "id": "feat-portrait",
+      "title": "Portrait mode for skin tones",
+      "detail": "Portrait mode, added in firmware 01.01.02.30, aims for better skin tones. Try it for family clips in soft light.",
+      "topic": "image",
+      "genres": [
+        "family",
+        "portrait"
+      ],
+      "check": true,
+      "checkNote": "DJI does not say where Portrait mode sits. Look in the mode list.",
+      "sources": [
+        "s2",
+        "s4"
+      ]
+    },
+    {
+      "id": "feat-altitude",
+      "title": "Show altitude on a hike",
+      "detail": "Depth & Altitude can record altitude while you film. Mimo can overlay it on the video as a dashboard.",
+      "menu": "Control Center → Settings → Depth & Altitude",
+      "topic": "video",
+      "genres": [
+        "travel",
+        "landscape"
+      ],
+      "check": false,
+      "sources": [
+        "s1",
+        "s4"
+      ]
+    },
+    {
+      "id": "feat-remote",
+      "title": "Start the camera from a distance",
+      "detail": "The DJI Mimo app, the GPS Bluetooth remote and Osmo FrameTap can start recording when the camera is mounted out of reach. FrameTap needs firmware 01.06.01.37.",
+      "topic": "handling",
+      "genres": [
+        "wildlife",
+        "family",
+        "sports"
+      ],
+      "check": false,
+      "sources": [
+        "s1",
+        "s2",
+        "s4",
+        "s6"
+      ]
+    },
+    {
+      "id": "feat-invisistick",
+      "title": "Hide the selfie stick",
+      "detail": "InvisiStick in DJI Mimo removes the stick from the video. DJI suggests its 1.5 m Extension Rod and keeping hands off the rod.",
+      "topic": "video",
+      "genres": [
+        "travel",
+        "family"
+      ],
+      "check": false,
+      "sources": [
+        "s4"
+      ]
+    },
+    {
+      "id": "feat-peaking",
+      "title": "Focus peaking with the Macro Lens",
+      "detail": "With the Macro Lens fitted you focus by hand. Focus Peaking shows what is sharp, in Video mode at 30 fps or below.",
+      "menu": "Image and audio parameters → Focus Peaking",
+      "topic": "focus",
+      "genres": [
+        "macro"
+      ],
+      "check": false,
+      "sources": [
+        "s2",
+        "s4"
+      ]
+    },
+    {
+      "id": "feat-playback",
+      "title": "Speed through playback",
+      "detail": "In playback, press and hold a blank part of the screen to play at double speed. Swipe from the right edge to return to the live view.",
+      "topic": "handling",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "feat-timecode",
+      "title": "Timecode for two cameras",
+      "detail": "Sync the timecode to the system time, or use a timecode box on the USB-C port, so clips from two cameras line up.",
+      "menu": "Control Center → Settings → Timecode",
+      "topic": "video",
+      "genres": [
+        "video"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "feat-webcam",
+      "title": "Use it as a webcam",
+      "detail": "Connect by USB-C and tap Webcam. Firmware 01.04.13.03 added 4K webcam video.",
+      "topic": "video",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "sources": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "id": "feat-battery-case",
+      "title": "Battery case as a power bank",
+      "detail": "The Multifunctional Battery Case 3 charges the batteries, fullest first, and can charge a phone. It is not waterproof.",
+      "topic": "battery",
+      "genres": [
+        "travel"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "feat-big-battery",
+      "title": "A larger battery is supported",
+      "detail": "Firmware 01.06.01.37 added the 2150 mAh Osmo Extreme Battery Plus. The battery in the box is 1950 mAh.",
+      "topic": "battery",
+      "genres": [
+        "travel"
+      ],
+      "check": false,
+      "sources": [
+        "s2",
+        "s34"
+      ]
+    },
+    {
+      "id": "fix-horizon-grey",
+      "title": "Horizon modes greyed out",
+      "detail": "Likely cause: 4:3, 8K, SuperNight or more than 60 fps. Fix: choose 16:9 or Custom square at 60 fps or less.",
+      "topic": "stabilisation",
+      "genres": [
+        "general",
+        "sports"
+      ],
+      "check": false,
+      "sources": [
+        "s3",
+        "s4",
+        "s34"
+      ]
+    },
+    {
+      "id": "fix-filmtone-grey",
+      "title": "Film Tone greyed out",
+      "detail": "Likely cause: D-Log M, 8K, Custom square, SuperNight, Slow Motion or Timelapse. Fix: switch to Normal colour in 16:9 up to 4K 60 fps.",
+      "topic": "image",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "sources": [
+        "s34",
+        "s9"
+      ]
+    },
+    {
+      "id": "fix-zoom-missing",
+      "title": "Zoom is missing",
+      "detail": "Likely cause: 38 MP or 34 MP photos, SuperNight, Subject Tracking, Slow Motion or Timelapse. Fix: use normal Video or a lower photo size.",
+      "topic": "handling",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "sources": [
+        "s3"
+      ]
+    },
+    {
+      "id": "fix-colour-jump",
+      "title": "Colour jumps in the middle of a clip",
+      "detail": "Likely cause: Auto white balance reacting as light changes, or a covered colour sensor. Fix: keep the sensor near the logo clear, and start a new clip at a new depth or angle.",
+      "topic": "image",
+      "genres": [
+        "underwater",
+        "travel"
+      ],
+      "check": false,
+      "sources": [
+        "s4",
+        "s18"
+      ]
+    },
+    {
+      "id": "fix-fog",
+      "title": "Fog inside the lens cover",
+      "detail": "Likely cause: the cover was changed while the camera was damp. Fix: let the camera dry fully before you change covers; use an anti-fog insert in the case.",
+      "topic": "handling",
+      "genres": [
+        "underwater"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-shutter-dead",
+      "title": "Shutter button stops working on a dive",
+      "detail": "Likely cause: button protection turns on near 14 m without the case. Fix: use the Quick Switch button underwater; after surfacing, follow the screen to restore the button.",
+      "topic": "handling",
+      "genres": [
+        "underwater"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-silent-slowmo",
+      "title": "Slow-motion clip has no sound",
+      "detail": "Likely cause: Slow Motion mode saves audio as a separate file. Fix: find the audio file next to the video, or record normal video at 100 or 120 fps.",
+      "topic": "video",
+      "genres": [
+        "sports"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-no-super-slow",
+      "title": "Snail icon missing in playback",
+      "detail": "Likely cause: the clip is not 16:9, is under 100 fps, or is too short. Fix: record 16:9 at 100 fps or more and keep 2 s spare at each end.",
+      "topic": "video",
+      "genres": [
+        "sports"
+      ],
+      "check": false,
+      "sources": [
+        "s1",
+        "s4"
+      ]
+    },
+    {
+      "id": "fix-missing-clips",
+      "title": "Clips missing on the computer",
+      "detail": "Likely cause: they were saved to internal storage and you used a card reader. Fix: connect the camera by USB-C instead.",
+      "topic": "storage",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "sources": [
+        "s1",
+        "s4"
+      ]
+    },
+    {
+      "id": "fix-usb-not-seen",
+      "title": "Camera not seen over USB",
+      "detail": "Likely cause: the camera did not pick a USB mode. Fix: open Control Center → Settings → USB mode, then reconnect.",
+      "menu": "Control Center → Settings → USB mode",
+      "topic": "transfer",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-update-fails",
+      "title": "Firmware update fails",
+      "detail": "Fix: restart the camera and Mimo, turn on Wi-Fi and Bluetooth on the phone, connect and try again. Contact DJI if it fails twice.",
+      "topic": "transfer",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "sources": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "id": "fix-hot",
+      "title": "Camera gets hot or stops",
+      "detail": "Likely cause: 4K 120 fps, SuperNight, Subject Tracking, high bitrate or Quality Priority, held still in sun. Fix: shade it, lower the frame rate and turn those off for long takes.",
+      "topic": "video",
+      "genres": [
+        "general",
+        "travel"
+      ],
+      "check": false,
+      "sources": [
+        "s4",
+        "s10"
+      ]
+    },
+    {
+      "id": "fix-no-charge",
+      "title": "Battery will not charge",
+      "detail": "Likely cause: it is below 5 °C or above 40 °C. Fix: bring it indoors and let it warm or cool first.",
+      "topic": "battery",
+      "genres": [
+        "travel"
+      ],
+      "check": false,
+      "sources": [
+        "s3"
+      ]
+    },
+    {
+      "id": "fix-mic-pair",
+      "title": "DJI Mic will not link",
+      "detail": "Likely cause: the first DJI Mic does not link directly. Fix: use a Mic 2, Mic 3 or Mic Mini, or the original receiver with the 3.5 mm adapter.",
+      "topic": "video",
+      "genres": [
+        "family",
+        "video"
+      ],
+      "check": true,
+      "checkNote": "Using the first DJI Mic through its receiver and the adapter is not confirmed by DJI for this camera.",
+      "sources": [
+        "s4",
+        "s5",
+        "s34"
+      ]
+    },
+    {
+      "id": "fix-tracking-lost",
+      "title": "Subject Tracking stops following",
+      "detail": "Likely cause: the person was lost for more than 90 s, or the subject is not a person. Fix: lock onto them again and restart the recording.",
+      "topic": "video",
+      "genres": [
+        "kids",
+        "family"
+      ],
+      "check": false,
+      "sources": [
+        "s4"
+      ]
+    },
+    {
+      "id": "fix-halo",
+      "title": "Bright halo around trees against sky",
+      "detail": "Likely cause: the camera's tone mapping, reported by RedShark News. Fix: try -0.3 to -0.7 EV or D-Log M, and avoid deep blue sky behind fine branches.",
+      "topic": "image",
+      "genres": [
+        "landscape",
+        "travel"
+      ],
+      "check": false,
+      "sources": [
+        "s35"
+      ]
+    },
+    {
+      "id": "fix-card-split",
+      "title": "Card recordings stop at about 17 GB",
+      "detail": "RedShark News reported this on early firmware; internal storage was not affected. Fix: update the firmware and test a long take before relying on it.",
+      "topic": "storage",
+      "genres": [
+        "general"
+      ],
+      "check": true,
+      "checkNote": "DJI's release notes do not say this was fixed. Test a long recording to your card.",
+      "sources": [
+        "s35",
+        "s2"
+      ]
+    },
+    {
+      "id": "off-computer",
+      "title": "Copy footage to a computer",
+      "detail": "Connect by USB-C and tap Transfer File: USB on the camera. The camera cannot record while it transfers. Reconnect if a copy stops.",
+      "topic": "transfer",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "off-phone-mimo",
+      "title": "Copy footage to a phone with Mimo",
+      "detail": "Connect in DJI Mimo, open the album and download. Mimo reaches both the card and internal storage.",
+      "topic": "transfer",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "sources": [
+        "s1",
+        "s4"
+      ]
+    },
+    {
+      "id": "off-phone-cable",
+      "title": "Copy to a phone by cable",
+      "detail": "Phones that support USB OTG can see the files with the supplied cable, in the phone's own files or album app.",
+      "topic": "transfer",
+      "genres": [
+        "general"
+      ],
+      "check": true,
+      "checkNote": "DJI says devices that support OTG. Whether your phone does depends on the phone.",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "off-cloud",
+      "title": "Upload to the cloud or a home NAS",
+      "detail": "Firmware 01.02.05.21 added upload to services including OneDrive, Google Drive and a NAS. Pick files in the Mimo album and tap the cloud icon.",
+      "topic": "transfer",
+      "genres": [
+        "general",
+        "travel"
+      ],
+      "check": false,
+      "sources": [
+        "s2",
+        "s4",
+        "s13"
+      ]
+    },
+    {
+      "id": "off-extra-files",
+      "title": "Some audio comes as separate files",
+      "detail": "Slow Motion audio and, if you chose it, the backup mic audio are saved as separate files next to the video. Copy them too.",
+      "topic": "transfer",
+      "genres": [
+        "video"
+      ],
+      "check": false,
+      "sources": [
+        "s1"
       ]
     }
   ],
@@ -1095,9 +1714,9 @@
         },
         {
           "name": "Audio",
-          "value": "Built-in mics, wind reduction on",
-          "check": false,
-          "checkNote": ""
+          "value": "Built-in mics, wind noise reduction on",
+          "check": true,
+          "checkNote": "DJI's manual does not list this setting. One creator shows Wind Reduction set to Standard in the audio settings."
         },
         {
           "name": "Image Adjustment",
@@ -1109,7 +1728,7 @@
           "name": "Bitrate",
           "value": "High",
           "check": true,
-          "checkNote": "Check the bitrate option name in Settings."
+          "checkNote": "Two creators set Bitrate to High in Settings. DJI does not document it."
         },
         {
           "name": "Quality Priority",
@@ -1121,9 +1740,11 @@
       "why": "4K gives detail even for 1080p sharing, and 60 fps leaves room to slow motion down. Lower sharpening looks more natural. A slight minus exposure protects skies and water. For a cinematic look, shoot 24 or 25 fps at about 1/50 s with an ND16 to ND32 filter.",
       "watchFor": [
         "High bitrate and Quality Priority add heat",
-        "Locked white balance shifts when light changes"
+        "Locked white balance shifts when light changes",
+        "Common failure: bright sky or water clipped to white. Spot it as flat white areas with no detail. Use -0.3 to -0.7 EV",
+        "Practise: film the same view at 0 and -0.7 EV and compare the sky at home"
       ],
-      "slot": "C1",
+      "slot": "Custom 1",
       "learnRules": [
         "features.ndFilter"
       ],
@@ -1150,7 +1771,7 @@
         },
         {
           "name": "Resolution and frame rate",
-          "value": "4K 16:9, 24 to 30 fps",
+          "value": "4K 16:9, 24 to 30 fps (SuperNight has no 4:3)",
           "check": false,
           "checkNote": ""
         },
@@ -1170,11 +1791,11 @@
           "name": "Aperture",
           "value": "Large Aperture f/2.0 in SuperNight; Auto f/2.0 to f/4.0 in Video",
           "check": true,
-          "checkNote": "Check which aperture options SuperNight offers."
+          "checkNote": "DJI says some aperture modes are not offered in SuperNight. Check which ones your camera shows."
         },
         {
           "name": "Stabilisation",
-          "value": "RockSteady",
+          "value": "RockSteady or RockSteady+ (SuperNight offers no horizon modes)",
           "check": false,
           "checkNote": ""
         },
@@ -1219,9 +1840,12 @@
       "watchFor": [
         "SuperNight runs hot; keep clips short",
         "Detail can look smeared in SuperNight",
-        "No Film Tone in SuperNight"
+        "No Film Tone in SuperNight",
+        "SuperNight records 10-bit and offers no HorizonBalancing or HorizonSteady",
+        "Common failure: faces and leaves look painted. Spot it as smooth, waxy patches when you pause. Add light or use Video mode",
+        "Practise: film one street in SuperNight and in Video mode, then compare detail and noise"
       ],
-      "slot": "C2",
+      "slot": "Custom 2",
       "learnRules": [
         "exposure.openUpInDim"
       ],
@@ -1230,7 +1854,9 @@
         "s4",
         "s3",
         "s14",
-        "s16"
+        "s16",
+        "s34",
+        "s35"
       ]
     },
     {
@@ -1247,7 +1873,7 @@
         },
         {
           "name": "Resolution and frame rate",
-          "value": "4K 4:3 at 60 fps (100 or 120 for slow motion later)",
+          "value": "4K 16:9 at 60 fps; 4K 4:3 only when you won't need a horizon mode",
           "check": false,
           "checkNote": ""
         },
@@ -1271,7 +1897,7 @@
         },
         {
           "name": "Stabilisation",
-          "value": "RockSteady+ (HorizonSteady for rolls and flips)",
+          "value": "RockSteady+ (HorizonSteady for rolls and flips, in 16:9 only)",
           "check": false,
           "checkNote": ""
         },
@@ -1312,13 +1938,15 @@
           "checkNote": ""
         }
       ],
-      "why": "4:3 leaves room to reframe. Stronger stabilisation crops more but holds steady. Slow shutters smear with electronic stabilisation, so a cinematic setup uses about 1/200 s at 60 fps rather than 1/120 s.",
+      "why": "Stronger stabilisation crops more but holds steady. The horizon modes need 16:9 or Custom square at 60 fps or less, so 4:3 is for reframing when the camera stays upright. Slow shutters smear with electronic stabilisation, so a cinematic setup uses about 1/200 s at 60 fps rather than 1/120 s.",
       "watchFor": [
         "4K 120 fps runs hot",
         "A stiff handlebar shows jitter",
-        "HorizonSteady works only at 60 fps or below"
+        "HorizonSteady works only at 60 fps or below",
+        "Common failure: fine buzzing in the picture from a hard mount. Spot it as a shimmer on still edges. Add a rubber pad or move the mount",
+        "Practise: ride the same short stretch in RockSteady+ and HorizonSteady and compare the crop"
       ],
-      "slot": "C3",
+      "slot": "Custom 3",
       "sources": [
         "s11",
         "s22",
@@ -1341,7 +1969,7 @@
         },
         {
           "name": "Resolution and frame rate",
-          "value": "4K 16:9 or 9:16, 25 or 30 fps",
+          "value": "4K 16:9, or 9:16 (firmware 01.04.13.03 or later), 25 or 30 fps",
           "check": false,
           "checkNote": ""
         },
@@ -1412,10 +2040,12 @@
           "checkNote": ""
         }
       ],
-      "why": "Timelapse takes stills at a set interval, so the camera must not move. Locked white balance stops colour flicker. The interval values are a starting point; DJI offers 0.5 s to 60 min.",
+      "why": "Timelapse takes stills at a set interval, so the camera must not move. Locked white balance stops colour flicker. DJI offers intervals from 0.5 to 40 s and from 1 to 60 min, and durations from 5 min to 5 h or no limit. The values here are a starting point.",
       "watchFor": [
         "Use a tripod or a firm mount",
-        "Original stills can be downloaded and used separately"
+        "Original stills can be downloaded and used separately",
+        "Common failure: the frame jumps once or twice. Spot it as a sudden shift in the finished clip. Tighten the mount and keep hands off",
+        "Practise: run a 10 minute cloud time-lapse at 2 s and another at 5 s and compare the speed"
       ],
       "slot": "",
       "learnRules": [
@@ -1425,7 +2055,8 @@
         "s3",
         "s2",
         "s4",
-        "s9"
+        "s9",
+        "s1"
       ]
     },
     {
@@ -1510,7 +2141,9 @@
       "why": "Hyperlapse compresses a moving trip into seconds. Auto speed picks the rate for you. Fixed speeds run from x2 to x30.",
       "watchFor": [
         "Keep the camera pointing one way",
-        "Long runs drain the battery"
+        "Long runs drain the battery",
+        "Common failure: the view swings from side to side. Spot it as the horizon sliding in the clip. Hold the camera to your chest or mount it",
+        "Practise: walk the same path at Auto and at x10 and keep the one that reads better"
       ],
       "slot": "",
       "sources": [
@@ -1601,15 +2234,19 @@
         "Touchscreens do not work underwater",
         "Below about 14 m the shutter button locks; use the Quick Switch button",
         "No Macro Lens in water",
-        "Colour fades with depth; get close"
+        "Colour fades with depth; get close",
+        "The depth display works only without the waterproof case",
+        "Common failure: colour jumps mid-clip as you change depth or turn toward the sun. Spot it as a sudden shift from blue to green. Stop and restart the clip at the new depth",
+        "Practise: film a reef patch from 1 m away and from 3 m and compare the colour"
       ],
-      "slot": "C4",
+      "slot": "Custom 4",
       "sources": [
         "s8",
         "s4",
         "s1",
         "s18",
-        "s19"
+        "s19",
+        "s34"
       ]
     },
     {
@@ -1707,9 +2344,11 @@
       "watchFor": [
         "Subject Tracking is for people, not animals",
         "Use a wrist strap over water",
-        "Pre-Rec uses more battery"
+        "Pre-Rec uses more battery",
+        "Common failure: animals are specks in the frame. Spot it as a subject smaller than a thumbnail on the phone. Wait until it is close or film the scene, not the animal",
+        "Practise: film a gull or a buoy at 5, 10 and 20 m with and without 2x zoom"
       ],
-      "slot": "C5",
+      "slot": "Custom 5",
       "sources": [
         "s1",
         "s4",
@@ -1799,9 +2438,11 @@
       "why": "Dewarp removes fisheye stretch on close faces. A direct-paired mic gives clear voices, and the backup track covers a mic dropout. Square video can be cropped for both phone and TV.",
       "watchFor": [
         "Voice Control can trigger on nearby talk",
-        "Shares C1 if you need the slot elsewhere"
+        "Shares Custom 1 if you need the slot elsewhere",
+        "Common failure: a voice that sounds far away and roomy. Spot it on playback with earphones. Clip a mic near the mouth",
+        "Practise: record ten seconds with the camera mics and with a DJI Mic, then compare"
       ],
-      "slot": "C1",
+      "slot": "Custom 1",
       "sources": [
         "s9",
         "s4",
@@ -1886,15 +2527,17 @@
           "name": "Screen Off When Recording",
           "value": "10 min",
           "check": true,
-          "checkNote": "Check the exact name in Settings."
+          "checkNote": "One creator names it Screen Off When Recording. DJI does not document it; check Settings."
         }
       ],
       "why": "Square 4K lets you decide later between horizontal and vertical. Auto settings cope with changing light. A short screen timeout saves battery.",
       "watchFor": [
-        "Shares C1 with daylight video",
-        "Film Tone is not available in square Custom"
+        "Shares Custom 1 with daylight video",
+        "Film Tone is not available in square Custom",
+        "Common failure: every clip framed for the wrong screen. Spot it when a vertical crop cuts off heads. Keep faces near the middle of the square",
+        "Practise: crop one square clip to 16:9 and 9:16 in Mimo and see what each keeps"
       ],
-      "slot": "C1",
+      "slot": "Custom 1",
       "sources": [
         "s9",
         "s13",
@@ -1977,10 +2620,12 @@
       "why": "The camera is waterproof without a case when the doors are sealed. The touchscreens work when wet. Rain on the mics is loud, so a covered external mic helps. These are starting points.",
       "watchFor": [
         "Wipe drops off the lens cover often",
-        "Shares C1 with daylight video",
-        "Dry naturally afterwards"
+        "Shares Custom 1 with daylight video",
+        "Dry naturally afterwards",
+        "Common failure: a soft blur from a drop on the lens. Spot it as a bright smudge that stays still while the scene moves. Wipe and check the screen",
+        "Practise: flick the camera downward to shed drops before each clip"
       ],
-      "slot": "C1",
+      "slot": "Custom 1",
       "sources": [
         "s1",
         "s3"
@@ -2062,12 +2707,15 @@
       "why": "Low ISO keeps stacked RAW files clean. Dynamic range is limited, so slightly under-exposing protects the sky. f/4.0 is slightly sharper with less colour fringing. The exposure values are a starting point.",
       "watchFor": [
         "No zoom at 38 MP",
-        "Blue fringes can show at bright edges"
+        "Blue fringes can show at bright edges",
+        "Common failure: blue edges on branches against sky. Spot it at 100% view. Use f/4.0 and avoid backlit branches",
+        "Practise: shoot one view in RAW at ISO 100 and at ISO 800 and compare noise"
       ],
       "slot": "",
       "learnRules": [
         "light.midday",
-        "exposure.clippedNoComp"
+        "exposure.clippedNoComp",
+        "features.noRAW"
       ],
       "sources": [
         "s17",
@@ -2157,7 +2805,9 @@
       "why": "A countdown gives everyone time to get ready, and burst (up to 30 shots in 3 s) catches a frame without blinks. Palm gesture or voice can also trigger the shot.",
       "watchFor": [
         "Live Photo has no burst",
-        "Faces at the edge stretch in Wide"
+        "Faces at the edge stretch in Wide",
+        "Common failure: a stretched person at the edge of the frame. Spot it as a wide face or arm in the corner. Move people toward the middle",
+        "Practise: set a 5 s countdown and burst, then pick the frame where nobody blinks"
       ],
       "slot": "",
       "learnRules": [
@@ -2183,7 +2833,7 @@
         },
         {
           "name": "Resolution and frame rate",
-          "value": "4K 4x (120 fps) or 1080p 8x (240 fps)",
+          "value": "4K 4x (120 fps) or 1080p 8x (240 fps); 9:16 also offered",
           "check": false,
           "checkNote": ""
         },
@@ -2245,7 +2895,9 @@
       "why": "Slow Motion mode gives up to 8x at 1080p. Normal video at 100 fps or more keeps stabilisation and sound, and you can make 960 fps clips in playback later. Use bright light, since high frame rates need short shutters.",
       "watchFor": [
         "4K 120 fps runs hot",
-        "No electronic stabilisation in Slow Motion mode"
+        "No electronic stabilisation in Slow Motion mode",
+        "Common failure: dark, noisy slow motion. Spot it as grain and smearing in shade. Shoot high frame rates in sun",
+        "Practise: film a splash at 4K 120 fps and make a super slow clip from it in playback"
       ],
       "slot": "",
       "sources": [
@@ -2253,6 +2905,826 @@
         "s1",
         "s4",
         "s8"
+      ]
+    },
+    {
+      "id": "hiking-walking",
+      "title": "Hiking and walking",
+      "genre": "travel",
+      "summary": "Trail walks with the camera in the hand, on a short stick or on a chest or backpack strap.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Video",
+          "check": false
+        },
+        {
+          "name": "Resolution and frame rate",
+          "value": "4K 16:9 at 60 fps (50 in 50 Hz regions)",
+          "check": false
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "ISO",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "Aperture",
+          "value": "Auto, f/2.0 to f/4.0",
+          "menu": "Image and audio parameters → Variable Aperture",
+          "check": false
+        },
+        {
+          "name": "Stabilisation",
+          "value": "RockSteady; RockSteady+ on rough ground",
+          "check": false
+        },
+        {
+          "name": "Field of view",
+          "value": "Wide, or Natural Wide among trees",
+          "check": false
+        },
+        {
+          "name": "Colour",
+          "value": "Normal",
+          "check": false
+        },
+        {
+          "name": "White balance",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "Exposure comp",
+          "value": "-0.3 EV",
+          "check": false
+        },
+        {
+          "name": "Audio",
+          "value": "Built-in mics, wind noise reduction on",
+          "check": true,
+          "checkNote": "DJI's manual does not list this setting. One creator shows Wind Reduction set to Standard in the audio settings."
+        },
+        {
+          "name": "Pre-Rec",
+          "value": "Off on the trail; on when you stop for a view or an animal",
+          "check": false
+        },
+        {
+          "name": "Screen Off When Recording",
+          "value": "Short timeout to save battery",
+          "check": true,
+          "checkNote": "One creator names it Screen Off When Recording. DJI does not document it; check Settings."
+        }
+      ],
+      "why": "RockSteady keeps some natural sway, which reads as walking rather than floating. RockSteady+ trims the edges a little more for a steadier picture, and HorizonSteady crops the most. 60 fps leaves room to slow the best moments to half speed. Natural Wide keeps tree trunks upright.",
+      "watchFor": [
+        "Shares Custom 1 with daylight video",
+        "Each step up in stabilisation crops more of the frame",
+        "Common failure: footage that bobs with every step. Spot it as the horizon pumping up and down. Bend your elbow, walk heel to toe, or use RockSteady+",
+        "Common failure: the trail fills the frame. Spot it as half the shot being ground. Tilt the camera up a little on a chest mount",
+        "Practise: walk the same 50 m in RockSteady and RockSteady+ and compare the crop and the sway"
+      ],
+      "slot": "Custom 1",
+      "learnRules": [],
+      "sources": [
+        "s1",
+        "s8",
+        "s10",
+        "s35"
+      ]
+    },
+    {
+      "id": "kids-family-action",
+      "title": "Kids on the move",
+      "genre": "kids",
+      "summary": "Children running, jumping, cycling and playing, filmed by a parent or from a mount.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Video",
+          "check": false
+        },
+        {
+          "name": "Resolution and frame rate",
+          "value": "4K 16:9 at 60 fps, or 100 to 120 fps for slow motion later",
+          "check": false
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "ISO",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "Aperture",
+          "value": "Auto, f/2.0 to f/4.0",
+          "menu": "Image and audio parameters → Variable Aperture",
+          "check": false
+        },
+        {
+          "name": "Stabilisation",
+          "value": "RockSteady",
+          "check": false
+        },
+        {
+          "name": "Field of view",
+          "value": "Standard (Dewarp) up close, Wide for groups",
+          "check": false
+        },
+        {
+          "name": "Colour",
+          "value": "Normal",
+          "check": false
+        },
+        {
+          "name": "White balance",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "Exposure comp",
+          "value": "-0.3 EV",
+          "check": false
+        },
+        {
+          "name": "Audio",
+          "value": "Built-in mics, or a DJI Mic on the child for voices",
+          "check": false
+        },
+        {
+          "name": "Pre-Rec",
+          "value": "On, 15 to 30 s",
+          "check": false
+        },
+        {
+          "name": "Quick Switch button",
+          "value": "Start/End Pre-Rec",
+          "check": false
+        },
+        {
+          "name": "Subject Tracking",
+          "value": "For one child, up to 2.7K 60 fps; people only",
+          "check": false
+        }
+      ],
+      "why": "Pre-Rec keeps the seconds before you press record, so you catch the jump you did not see coming. 60 fps or more lets you slow it down. Dewarp keeps close faces from stretching. Subject Tracking keeps one person framed but records 2.7K at most, and stops if it loses them for more than 90 s.",
+      "watchFor": [
+        "Subject Tracking follows people only, not pets",
+        "Common failure: the moment happened before you pressed record. Spot it as a clip that starts after the jump. Keep Pre-Rec armed",
+        "Common failure: the child is a small figure in a big frame. Spot it on the phone screen. Get within 2 m or use 2x zoom",
+        "Practise: film a run toward you at 120 fps and make a super slow clip of the moment they pass"
+      ],
+      "slot": "",
+      "learnRules": [
+        "features.noBursts"
+      ],
+      "sources": [
+        "s1",
+        "s3",
+        "s4"
+      ]
+    },
+    {
+      "id": "vehicles-mounts",
+      "title": "Cars, bikes and boats on a mount",
+      "genre": "sports",
+      "summary": "The camera fixed to a dashboard, handlebar, helmet, kayak or boat rail.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Video",
+          "check": false
+        },
+        {
+          "name": "Resolution and frame rate",
+          "value": "4K 16:9 at 60 fps",
+          "check": false
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "ISO",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "Aperture",
+          "value": "Auto, f/2.0 to f/4.0",
+          "menu": "Image and audio parameters → Variable Aperture",
+          "check": false
+        },
+        {
+          "name": "Stabilisation",
+          "value": "HorizonBalancing; HorizonSteady for big rolls",
+          "check": false
+        },
+        {
+          "name": "Field of view",
+          "value": "Wide",
+          "check": false
+        },
+        {
+          "name": "Colour",
+          "value": "Normal",
+          "check": false
+        },
+        {
+          "name": "White balance",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "Exposure comp",
+          "value": "-0.3 EV",
+          "check": false
+        },
+        {
+          "name": "Audio",
+          "value": "Built-in mics, wind noise reduction on",
+          "check": true,
+          "checkNote": "DJI's manual does not list this setting. One creator shows Wind Reduction set to Standard in the audio settings."
+        },
+        {
+          "name": "Loop Recording",
+          "value": "On for long drives, if you only want the last few minutes",
+          "check": false
+        },
+        {
+          "name": "Mount",
+          "value": "Quick-release mount with the locking screws tight",
+          "check": false
+        }
+      ],
+      "why": "A level horizon makes vehicle footage easy to watch. HorizonBalancing corrects up to 45 degrees of tilt with less crop; HorizonSteady holds through a full turn but crops more. Both need 16:9 at 60 fps or less. Loop Recording overwrites old footage so the card never fills on a long drive.",
+      "watchFor": [
+        "Adhesive bases stick only once, to clean curved surfaces, between -10 and 40 °C. Press for 10 s and wait 30 min before fitting the camera",
+        "Tie a safety leash to anything over water",
+        "Common failure: jitter from engine or road vibration. Spot it as a shimmer on still parts of the car. Move the mount or add a rubber pad",
+        "Common failure: a crooked horizon after a turn. Spot it on the first corner. Check the horizon mode is on and the mode is 16:9",
+        "Practise: mount the camera, film one minute, then check it before you set off"
+      ],
+      "slot": "",
+      "learnRules": [],
+      "sources": [
+        "s1",
+        "s3",
+        "s4",
+        "s10",
+        "s11"
+      ]
+    },
+    {
+      "id": "wildlife-distance",
+      "title": "Wildlife at a distance",
+      "genre": "wildlife",
+      "summary": "Animals more than a few metres away. This camera is the wrong tool, but it can still help.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Video",
+          "check": false
+        },
+        {
+          "name": "Resolution and frame rate",
+          "value": "4K 16:9 at 60 fps",
+          "check": false
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "ISO",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "Aperture",
+          "value": "Auto, f/2.0 to f/4.0",
+          "menu": "Image and audio parameters → Variable Aperture",
+          "check": false
+        },
+        {
+          "name": "Stabilisation",
+          "value": "RockSteady",
+          "check": false
+        },
+        {
+          "name": "Field of view",
+          "value": "Wide; 2x zoom when the animal is near",
+          "check": false
+        },
+        {
+          "name": "Colour",
+          "value": "Normal",
+          "check": false
+        },
+        {
+          "name": "White balance",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "Exposure comp",
+          "value": "-0.3 EV",
+          "check": false
+        },
+        {
+          "name": "Audio",
+          "value": "Built-in mics, wind noise reduction on",
+          "check": true,
+          "checkNote": "DJI's manual does not list this setting. One creator shows Wind Reduction set to Standard in the audio settings."
+        },
+        {
+          "name": "Zoom",
+          "value": "2x, at 4K; not in SuperNight, Slow Motion or Timelapse",
+          "check": false
+        },
+        {
+          "name": "Pre-Rec",
+          "value": "On, 30 s to 1 min, camera left near a trail or feeder",
+          "check": false
+        }
+      ],
+      "why": "The lens covers about 155 degrees, so an animal 10 m away is tiny. 2x zoom helps a little. Use your mirrorless camera for the animal and this one for the scene: the boat, the walk, the people watching. Or leave it on a mount close to where an animal will come, with Pre-Rec, and start it from the phone or a remote.",
+      "watchFor": [
+        "Subject Tracking does not follow animals",
+        "Common failure: an animal you can barely find in the clip. Spot it when you have to point at the screen. Film the setting instead, or get the camera close",
+        "Practise: leave the camera on a small tripod by a bird bath for 20 minutes and see what you get"
+      ],
+      "slot": "",
+      "learnRules": [
+        "composition.tinySubject",
+        "features.digitalZoom"
+      ],
+      "sources": [
+        "s3",
+        "s4",
+        "s5",
+        "s18"
+      ]
+    },
+    {
+      "id": "night-stills",
+      "title": "Night photos on a tripod",
+      "genre": "lowLight",
+      "summary": "Still photos of city lights, a campfire or a twilight view, with the camera on a small tripod.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Photo, single shot, with a 2 s countdown",
+          "check": false
+        },
+        {
+          "name": "Resolution and frame rate",
+          "value": "About 38 MP, JPEG + RAW",
+          "check": false
+        },
+        {
+          "name": "Shutter",
+          "value": "Manual in PRO, 1 to 8 s as a start; up to 30 s",
+          "check": true,
+          "checkNote": "DJI documents manual shutter and ISO through PRO with Exposure set to M, and photo shutter up to 30 s. Check the PRO menu in Photo mode."
+        },
+        {
+          "name": "ISO",
+          "value": "100 to 400 in PRO",
+          "check": false
+        },
+        {
+          "name": "Aperture",
+          "value": "Starburst f/4.0 for city lights, or Auto",
+          "menu": "Image and audio parameters → Variable Aperture",
+          "check": true,
+          "checkNote": "DJI does not list which aperture modes Photo mode offers. Check Variable Aperture in Photo mode."
+        },
+        {
+          "name": "Stabilisation",
+          "value": "Not used; tripod",
+          "check": false
+        },
+        {
+          "name": "Field of view",
+          "value": "Wide",
+          "check": false
+        },
+        {
+          "name": "Colour",
+          "value": "Normal",
+          "check": false
+        },
+        {
+          "name": "White balance",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "Exposure comp",
+          "value": "Judge on the screen",
+          "check": false
+        },
+        {
+          "name": "Audio",
+          "value": "Not used",
+          "check": false
+        },
+        {
+          "name": "Countdown",
+          "value": "2 or 3 s, so pressing the button does not shake the shot",
+          "check": false
+        }
+      ],
+      "why": "Photo mode allows exposures up to 30 s, so on a tripod you can keep ISO low and noise down. The countdown keeps your press out of the picture. Starburst f/4.0 makes stars of street lights. The shutter values are a starting point; check the screen and adjust.",
+      "watchFor": [
+        "A small sensor still shows noise in deep shadow",
+        "Common failure: blurred lights from a moving camera. Spot it as doubled or smeared points. Use the countdown and a firm stand",
+        "Common failure: blown street lights. Spot it as big white blobs. Shorten the shutter",
+        "Practise: shoot the same street scene at 2, 4 and 8 s and compare"
+      ],
+      "slot": "",
+      "learnRules": [
+        "exposure.highISOJPEG"
+      ],
+      "sources": [
+        "s3",
+        "s4",
+        "s34",
+        "s17"
+      ]
+    },
+    {
+      "id": "voices-wind",
+      "title": "Voices, wind and wireless mics",
+      "genre": "video",
+      "summary": "Talking on a windy hill, on a boat or at the beach, and getting clear voices.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Video",
+          "check": false
+        },
+        {
+          "name": "Resolution and frame rate",
+          "value": "4K 16:9, 30 fps",
+          "check": false
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "ISO",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "Aperture",
+          "value": "Auto, f/2.0 to f/4.0",
+          "menu": "Image and audio parameters → Variable Aperture",
+          "check": false
+        },
+        {
+          "name": "Stabilisation",
+          "value": "RockSteady",
+          "check": false
+        },
+        {
+          "name": "Field of view",
+          "value": "Standard (Dewarp) for a face, Wide for a group",
+          "check": false
+        },
+        {
+          "name": "Colour",
+          "value": "Normal",
+          "check": false
+        },
+        {
+          "name": "White balance",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "Exposure comp",
+          "value": "-0.3 EV",
+          "check": false
+        },
+        {
+          "name": "Audio",
+          "value": "DJI Mic 2, Mic 3 or Mic Mini linked directly; Built-in Mic Audio Backup on",
+          "check": false
+        },
+        {
+          "name": "Wireless Microphone",
+          "value": "Linked, up to two transmitters",
+          "menu": "Control Center → Settings → Wireless Microphone",
+          "check": false
+        },
+        {
+          "name": "Built-in Mic Audio Backup",
+          "value": "On, as an extra track or a separate file",
+          "menu": "Control Center → Settings → Built-in Mic Audio Backup",
+          "check": false
+        },
+        {
+          "name": "Wind noise reduction",
+          "value": "On for the camera mics",
+          "check": true,
+          "checkNote": "DJI's manual does not list this setting. One creator shows Wind Reduction set to Standard in the audio settings."
+        }
+      ],
+      "why": "A mic near the mouth beats any camera mic, and the camera takes two DJI transmitters without a receiver. The backup track saves the clip if a transmitter drops out. The first DJI Mic does not link directly. Wired mics need DJI's 3.5 mm audio adapter.",
+      "watchFor": [
+        "Common failure: roaring wind. Spot it as low rumbles that drown words. Turn your back to the wind and use a furry windshield on the mic",
+        "Common failure: a dropout when the speaker turns away. Spot it as clicks or silence. Keep the backup track on",
+        "Practise: record ten seconds facing into the wind and ten with your back to it, and listen with earphones"
+      ],
+      "slot": "",
+      "learnRules": [],
+      "sources": [
+        "s1",
+        "s4",
+        "s5",
+        "s34",
+        "s35",
+        "s8"
+      ]
+    },
+    {
+      "id": "long-takes-heat",
+      "title": "Long recordings and heat",
+      "genre": "video",
+      "summary": "Filming for many minutes at a time: a whole boat ride, a concert, a drive or a sunny beach.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Video",
+          "check": false
+        },
+        {
+          "name": "Resolution and frame rate",
+          "value": "4K 16:9 at 30 fps, or 2.7K or 1080p for very long takes",
+          "check": false
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "ISO",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "Aperture",
+          "value": "Auto, f/2.0 to f/4.0",
+          "menu": "Image and audio parameters → Variable Aperture",
+          "check": false
+        },
+        {
+          "name": "Stabilisation",
+          "value": "RockSteady",
+          "check": false
+        },
+        {
+          "name": "Field of view",
+          "value": "Wide",
+          "check": false
+        },
+        {
+          "name": "Colour",
+          "value": "Normal",
+          "check": false
+        },
+        {
+          "name": "White balance",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "Exposure comp",
+          "value": "-0.3 EV",
+          "check": false
+        },
+        {
+          "name": "Audio",
+          "value": "Built-in mics",
+          "check": false
+        },
+        {
+          "name": "Quality Priority",
+          "value": "Off for long takes",
+          "check": false
+        },
+        {
+          "name": "Bitrate",
+          "value": "Standard rather than High",
+          "check": true,
+          "checkNote": "Two creators set Bitrate to High in Settings. DJI does not document the options."
+        },
+        {
+          "name": "Screen Off When Recording",
+          "value": "On",
+          "check": true,
+          "checkNote": "One creator names it Screen Off When Recording. DJI does not document it; check Settings."
+        }
+      ],
+      "why": "DJI says the camera warms up most at 4K 120 fps, in 2.7K 60 fps Subject Tracking and in SuperNight. High bitrate and Quality Priority add heat too. DJI also says long sessions and handheld use make it warm. Shade helps.",
+      "watchFor": [
+        "Keep the battery in when you run from a power bank; DJI does not recommend running without it",
+        "Common failure: the camera stops itself when hot. Spot it as a clip shorter than you expected. Shade the camera and lower the frame rate",
+        "Practise: leave it recording in shade at your usual setting and note how long it runs"
+      ],
+      "slot": "",
+      "learnRules": [],
+      "sources": [
+        "s4",
+        "s10",
+        "s9"
+      ]
+    },
+    {
+      "id": "cold-snow",
+      "title": "Cold, snow and ice",
+      "genre": "travel",
+      "summary": "Winter walks, ski days and snow play.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Video",
+          "check": false
+        },
+        {
+          "name": "Resolution and frame rate",
+          "value": "4K 16:9, 30 fps",
+          "check": false
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "ISO",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "Aperture",
+          "value": "Auto, f/2.0 to f/4.0",
+          "menu": "Image and audio parameters → Variable Aperture",
+          "check": false
+        },
+        {
+          "name": "Stabilisation",
+          "value": "RockSteady",
+          "check": false
+        },
+        {
+          "name": "Field of view",
+          "value": "Wide",
+          "check": false
+        },
+        {
+          "name": "Colour",
+          "value": "Normal",
+          "check": false
+        },
+        {
+          "name": "White balance",
+          "value": "Auto, or about 5000 K so snow stays white",
+          "check": false
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0 EV; +0.3 EV if snow looks grey",
+          "check": false
+        },
+        {
+          "name": "Audio",
+          "value": "Built-in mics, wind noise reduction on",
+          "check": true,
+          "checkNote": "DJI's manual does not list this setting. One creator shows Wind Reduction set to Standard in the audio settings."
+        },
+        {
+          "name": "Spare battery",
+          "value": "Warm in an inside pocket",
+          "check": false
+        }
+      ],
+      "why": "The camera works down to -20 °C, where DJI quotes about 167 minutes in its own test. Charging stops below 5 °C, so charge indoors. DroneXL suggests a fixed white balance of about 5000 to 5100 K for snow.",
+      "watchFor": [
+        "Common failure: the battery drops fast. Spot it as the level falling quicker than in summer. Swap to a warm spare",
+        "Common failure: grey snow. Spot it as dull, muddy white. Add +0.3 EV",
+        "Practise: film snow at Auto and at 5000 K and compare the colour"
+      ],
+      "slot": "",
+      "learnRules": [],
+      "sources": [
+        "s3",
+        "s4",
+        "s10"
+      ]
+    },
+    {
+      "id": "log-or-normal",
+      "title": "D-Log M or Normal colour",
+      "genre": "video",
+      "summary": "Deciding when the flat profile is worth the editing time.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Video",
+          "check": false
+        },
+        {
+          "name": "Resolution and frame rate",
+          "value": "4K 16:9 at 30 or 60 fps",
+          "check": false
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "ISO",
+          "value": "Auto",
+          "check": false
+        },
+        {
+          "name": "Aperture",
+          "value": "Auto, f/2.0 to f/4.0",
+          "menu": "Image and audio parameters → Variable Aperture",
+          "check": false
+        },
+        {
+          "name": "Stabilisation",
+          "value": "RockSteady",
+          "check": false
+        },
+        {
+          "name": "Field of view",
+          "value": "Wide",
+          "check": false
+        },
+        {
+          "name": "Colour",
+          "value": "D-Log M when you will grade; Normal otherwise",
+          "check": false
+        },
+        {
+          "name": "White balance",
+          "value": "Fixed, about 5600 K in daylight",
+          "check": false
+        },
+        {
+          "name": "Exposure comp",
+          "value": "-0.3 EV",
+          "check": false
+        },
+        {
+          "name": "Audio",
+          "value": "Built-in mics",
+          "check": false
+        },
+        {
+          "name": "Film Tone",
+          "value": "Not available with D-Log M",
+          "check": false
+        }
+      ],
+      "why": "D-Log M records flat 10-bit colour that keeps more highlight and shadow detail, but every clip needs grading. DJI publishes a conversion LUT, and Mimo has Color Recovery. It is worth it for high-contrast scenes such as sun on water or forest shade. For family clips you will share the same day, Normal or a Film Tone is quicker.",
+      "watchFor": [
+        "Quality Priority and Film Tone grey out with D-Log M",
+        "In 8K, D-Log M is limited to ISO 6400",
+        "Common failure: grey, washed-out clips shared as they are. Spot it as no contrast at all. Apply the LUT before sharing",
+        "Practise: film one sunny scene in both and grade the D-Log M clip; decide if the difference matters to you"
+      ],
+      "slot": "",
+      "learnRules": [],
+      "sources": [
+        "s1",
+        "s3",
+        "s9",
+        "s19",
+        "s35",
+        "s10"
       ]
     }
   ],
@@ -2461,7 +3933,7 @@
           "Create a new custom mode or overwrite an existing one, and pick a scene name",
           "Recall it from the mode list or the Quick Switch button"
         ],
-        "limits": "Five slots are reported but DJI does not state the count. Setups stay on that camera only.",
+        "limits": "Five slots are reported but DJI does not state the count; this guide calls them Custom 1 to Custom 5. Setups stay on that camera only.",
         "sources": [
           "s1",
           "s9",
@@ -2556,8 +4028,10 @@
         "Batteries charged indoors, spare in the case",
         "microSD card inserted and space checked",
         "Firmware up to date in DJI Mimo",
-        "Custom modes C1 to C5 set and checked",
-        "DJI Mic charged and paired if used"
+        "Custom modes set and checked",
+        "DJI Mic charged and paired if used",
+        "Card is U3, A2, V30, 64 GB to 1 TB",
+        "Spare batteries charged; warm pocket for them in the cold"
       ]
     },
     {
@@ -2572,6 +4046,16 @@
       ]
     },
     {
+      "title": "Before a mount or a drive",
+      "items": [
+        "Locking screws tight on the quick-release mount",
+        "Adhesive base fitted at least 30 minutes ago",
+        "Safety leash on anything over water",
+        "Horizon mode on, in 16:9 at 60 fps or less",
+        "Loop Recording on for long drives"
+      ]
+    },
+    {
       "title": "After water",
       "items": [
         "Rinse in fresh water with the doors closed",
@@ -2583,10 +4067,36 @@
     {
       "title": "End of the day",
       "items": [
-        "Copy footage by USB or Mimo; a card reader misses internal storage",
+        "Copy footage by USB or Mimo; a card reader misses internal storage; copy separate audio files too",
         "Charge with a 30 W PD charger",
         "Clear space on the card or internal storage",
         "Store spare batteries at 40 to 65% if unused for 10 days"
+      ]
+    },
+    {
+      "title": "Features you may not be using",
+      "items": [
+        "Pre-Rec on the Quick Switch button",
+        "Loop Recording for drives",
+        "Starburst for city lights",
+        "Long photo exposures up to 30 s",
+        "Timelapse stills for interval photos",
+        "Super slow motion from playback",
+        "Depth or altitude dashboards in Mimo",
+        "Built-in mic backup track",
+        "Orientation Lock for walks",
+        "Timecode for two cameras"
+      ]
+    },
+    {
+      "title": "If something goes wrong",
+      "items": [
+        "Horizon mode greyed out: switch to 16:9, 60 fps or less",
+        "Film Tone greyed out: Normal colour, 16:9, up to 4K 60",
+        "Shutter dead after a dive: use Quick Switch, restore on the surface",
+        "Clips missing on the computer: connect by USB, not a card reader",
+        "Battery will not charge: warm it to 5 °C or more",
+        "Mimo will not connect: Reset Connection in Settings"
       ]
     }
   ]
