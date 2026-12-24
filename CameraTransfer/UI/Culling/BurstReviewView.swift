@@ -76,6 +76,8 @@ struct BurstReviewView: View {
     @State private var memoryGeneration = 0
     /// Long edge in pixels of the burst's full images, so a preview keeps the same zoom and position.
     @State private var fullLongEdge: CGFloat?
+    /// "All bursts reviewed" over the review: Next on the last burst found nowhere to go (CullBurstsEndView).
+    @State private var allReviewed = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -289,6 +291,7 @@ struct BurstReviewView: View {
             model.rememberOpenFrame(id)
         }
         .cullWorkspace()
+        .cullBurstsEnd(model: model, isPresented: $allReviewed)
     }
 
     /// The bar's title is short (HIG): the time of the burst. What kind of group it is and how many
@@ -1583,6 +1586,7 @@ struct BurstReviewView: View {
         if let next = model.nextBurstNeedingReview(after: burstID) ?? model.adjacentBurst(to: burstID, offset: 1) {
             model.selectedBurstID = next
         }
+        allReviewed = CullBurstsEnd.shows(nextBurst: model.nextBurstNeedingReview(after: burstID) ?? model.adjacentBurst(to: burstID, offset: 1))
     }
 
     // MARK: Loading
