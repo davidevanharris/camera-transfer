@@ -1,5 +1,13 @@
 import Foundation
 
+extension CullKeepBestRule {
+    /// Keep Best `count` for this burst. Never for a focus stack or an exposure bracket: both are handled
+    /// as a set (`burst.stack`) with their own keep choice, not ranked as a burst.
+    static func isOffered(count: Int, burst: CullBurstState) -> Bool {
+        isOffered(count: count, frameCount: burst.count, isStack: burst.stack != nil)
+    }
+}
+
 /// "Keep Best 1" / "Keep Best 2" (see `CullBulkDecisions.keepBest`). One undoable change, like the other
 /// bulk actions; ranking and analysis are not touched.
 extension CullSessionModel {
@@ -7,7 +15,7 @@ extension CullSessionModel {
     /// ranked from an older analysis (as Accept Suggestions). The only burst of its species is never
     /// rejected whole (`RareSighting.guarded`).
     func keepBestChanges(_ burst: CullBurstState, count: Int) -> [CullContentID: CullDecision] {
-        guard burst.isReady, CullKeepBestRule.isOffered(count: count, frameCount: burst.count, isStack: burst.stack != nil),
+        guard burst.isReady, CullKeepBestRule.isOffered(count: count, burst: burst),
               staleFrames.isEmpty || !burst.frameIDs.contains(where: staleFrames.contains) else { return [:] }
         let ranked = CullBulkDecisions.rankOrder(frameIDs: burst.frameIDs, picks: burst.picks,
                                                  scores: burst.ranks.mapValues(\.score),

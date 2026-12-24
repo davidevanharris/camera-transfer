@@ -679,21 +679,41 @@ final class InteractionTests: XCTestCase {
 
     private func runG2(_ tick: Tick) {
         launchCullReview(tick)
-        let accept = app.buttons["Accept suggestions for this burst"].firstMatch
-        appears(accept, timeout: 20, "Accept suggestions for this burst")
+        // Accept Suggestions lives in the burst options menu (Keep Best 1 / 2 are under the photo). The menu item
+        // reads "Accept: Keep 3, Reject 9" once the burst is analysed ("Analyzing…" before), so it is found by
+        // its title; the VoiceOver label is matched too in case the system uses it for menu items.
+        let menu = app.buttons["Burst and view options"].firstMatch
+        let accept = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Accept")).firstMatch
+        var ready = false
         // Does the analysis move at all? One line per 5 s with the progress words on screen.
-        for round in 1...4 {
+        for round in 1...8 {
+            tap(menu, "the burst options menu")
+            _ = accept.waitForExistence(timeout: 3)
+            ready = accept.exists && accept.isEnabled
             let words = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "left of", "Analyz")).firstMatch
-            print("PROGRESS|cull-review|round \(round)|\(words.exists ? words.label : "(no progress text)")|accept enabled: \(accept.exists && accept.isEnabled)")
-            if accept.exists && accept.isEnabled { break }
+            print("PROGRESS|cull-review|round \(round)|\(words.exists ? words.label : "(no progress text)")|accept enabled: \(ready)")
+            if ready { break }
+            dismissPopup { !accept.exists }
             let pause = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in false }, object: nil)
             _ = XCTWaiter().wait(for: [pause], timeout: 5)
         }
-        waitUntil(timeout: 20, "Accept suggestions is enabled (analysis finished and suggestions to accept)") { accept.exists && accept.isEnabled }
+        XCTAssertTrue(ready, "Accept Suggestions is enabled in the burst options menu (analysis finished and suggestions to accept)")
+        guard ready else { return }
         let start = Date()
-        tap(accept, atCenter: true, "Accept suggestions for this burst")
+        tap(accept, atCenter: true, "Accept Suggestions in the burst options menu")
         waitUntil(timeout: 5, "the burst is decided within 5 s of tapping Accept (an Undo turns on)") { self.enabledUndo() != nil }
         print("INTERACTION|\(device)|accept-suggestions answered in \(String(format: "%.1f", Date().timeIntervalSince(start))) s")
+    }
+
+    /// Keep Best 1 sits under the photo in Burst Review: once the burst is analysed it decides the whole burst
+    /// in one tap, and Undo takes it back.
+    func testG3_CullReview_KeepBestOneDecidesTheBurst() {
+        launchCullReview(.hz(4))
+        let keepBest = app.buttons["cull.keepBest1"].firstMatch
+        appears(keepBest, timeout: 20, "Keep Best 1 under the photo")
+        waitUntil(timeout: 40, "Keep Best 1 is enabled (the burst is analysed)") { keepBest.exists && keepBest.isEnabled }
+        tap(keepBest, atCenter: true, "Keep Best 1")
+        waitUntil(timeout: 5, "the burst is decided within 5 s of tapping Keep Best 1 (an Undo turns on)") { self.enabledUndo() != nil }
     }
 
     // MARK: H. Activity pill

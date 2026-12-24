@@ -53,8 +53,8 @@ extension CullBulkDecisions {
 /// When the Keep Best buttons show, and their words.
 enum CullKeepBestRule {
     /// Keep Best `count` is offered for a burst of more than `count` frames (Keep Best 2 is hidden for a
-    /// burst of 2, where it would set nothing aside). Focus stacks keep their own Stack choices and Accept
-    /// Suggestions, as today: no Keep Best there.
+    /// burst of 2, where it would set nothing aside). Focus stacks and exposure brackets (both carried as
+    /// `CullBurstState.stack`) keep their own Stack choices and Accept Suggestions, as today: no Keep Best there.
     static func isOffered(count: Int, frameCount: Int, isStack: Bool) -> Bool {
         count > 0 && !isStack && frameCount > count
     }

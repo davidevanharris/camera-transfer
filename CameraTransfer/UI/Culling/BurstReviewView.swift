@@ -172,7 +172,6 @@ struct BurstReviewView: View {
                                         .transition(.opacity)
                                 }
                             }
-                            // VIEWER OVERLAY SLOT: an overlay layered on the big photo goes here (.overlay { ... }).
                         if let stack = burst.stack {
                             stackBar(burst: burst, stack: stack)
                         }
@@ -194,15 +193,12 @@ struct BurstReviewView: View {
                                 .padding(.horizontal, Spacing.l)
                                 .padding(.bottom, Spacing.xs)
                         }
+                        TakeOffBannerSlot(model: model, frameIDs: burst.frameIDs,
+                                          onGoTo: { current = $0 }, onUndoMessage: { showToast($0) })
+                        BurstHeadStrip(model: model, burst: burst, current: current, refresh: images.count) { id in current = id }
                         filmstrip(burst: burst, thumbSize: CGFloat(CullFilmstripRule.thumbSize(width: Double(geometry.size.width),
                                                                                               height: Double(geometry.size.height))),
                                   width: geometry.size.width)
-                        // BURST EXTRAS SLOT: a horizontal strip between the photo and the decision bar goes here.
-                        TakeOffBannerSlot(model: model, frameIDs: burst.frameIDs,
-                                          onGoTo: { current = $0 }, onUndoMessage: { showToast($0) })
-                        if burst.count > 1 {
-                            BurstHeadStrip(model: model, burst: burst, current: current, refresh: previewsReady) { id in current = id }
-                        }
                         decisionBar(burst: burst, width: geometry.size.width)
                     }
                     .onAppear {
