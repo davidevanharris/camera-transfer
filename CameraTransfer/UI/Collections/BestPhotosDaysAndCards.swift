@@ -75,7 +75,7 @@ struct BestPhotosDaysAndCardsView: View {
                             runner.model.close()
                             started = false
                         } label: {
-                            Label(BestPhotosDaysAndCardsWording.anotherCard, systemImage: "sdcard")
+                            Label(BestPhotosDaysAndCardsWording.chooseAnother, systemImage: "chevron.backward")
                         }
                     }
                 }
@@ -94,11 +94,29 @@ private struct BestPhotosDaysAndCardsSetup: View {
     @State private var level = CullPhotosAccess.level
     @State private var openDay: BestDayKey?
     @State private var confirmForget = false
+    @State private var sessions: [CullPhotosLibrary.ImportSession] = []
+    @State private var importIndex = 0
 
     var body: some View {
         Form {
             if level.canRead || runner.isSample {
                 BestDaysListSection(runner: runner, onOpen: { openDay = $0 }, onForget: { confirmForget = true })
+                Section {
+                    BestOfDayImportPicker(sessions: sessions, index: $importIndex)
+                    Button {
+                        guard let scope = BestOfDayImportChoice.scope(sessions, index: importIndex) else { return }
+                        runner.model.start(photos: scope)
+                        onStart()
+                    } label: {
+                        Label(BestPhotosDaysAndCardsWording.findInImport, systemImage: "sparkles")
+                            .frame(minHeight: HitTarget.minimum)
+                    }
+                    .disabled(sessions.isEmpty || runner.isActive)
+                } header: {
+                    Text(BestPhotosDaysAndCardsWording.importSectionTitle)
+                } footer: {
+                    if runner.isActive { Text(BestDaysWording.busyFooter) }
+                }
             } else {
                 Section {
                     Text(BestPhotosDaysAndCardsWording.noAccess).font(.footnote).foregroundStyle(.secondary)
@@ -131,7 +149,10 @@ private struct BestPhotosDaysAndCardsSetup: View {
                 onStart()
             }
         }
-        .onAppear { level = CullPhotosAccess.level }
+        .onAppear {
+            level = CullPhotosAccess.level
+            sessions = CullPhotosLibrary.appImportSessions()
+        }
         .task { await runner.load() }
         .navigationDestination(item: $openDay) { day in
             BestDayDestination(runner: runner, day: day)
