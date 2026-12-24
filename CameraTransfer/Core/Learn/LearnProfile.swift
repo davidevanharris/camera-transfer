@@ -614,3 +614,156 @@ enum LearnTimeline {
         return total
     }
 }
+
+// MARK: - Skill levels (from the quiz)
+
+/// How well you know one skill: a level on a 0 to 4 scale (about the question difficulty you get right
+/// half the time), and how many answers it rests on.
+struct LearnSkillLevel: Codable, Equatable, Sendable {
+    static let maxRating = 4.0
+
+    var rating: Double
+    var answered = 0
+    var correct = 0
+
+    /// 0 with no answers, rising towards 1 as answers add up (0.5 at four answers).
+    var confidence: Double { Double(answered) / Double(answered + 4) }
+
+    /// Enough answers to word advice by it.
+    var isMeasured: Bool { answered >= 2 }
+
+    var band: LearnSkillBand {
+        if rating < 1.4 { return .basic }
+        if rating < 2.3 { return .intermediate }
+        return .advanced
+    }
+}
+
+enum LearnSkillBand: String, Codable, Sendable {
+    case basic, intermediate, advanced
+}
+
+/// One question's history, for spaced repetition.
+struct LearnQuestionRecord: Codable, Equatable, Sendable {
+    var asked = 0
+    var correct = 0
+    var lastAsked: Date
+    var lastCorrect: Bool
+    /// Review step after a miss: 0 just missed, 1 and 2 right once and twice since.
+    var box = 0
+    /// When a missed question comes back (nil once it has been right enough times).
+    var due: Date?
+}
+
+/// Per-skill levels and the question history. Kept inside the "About You" answers (same file, same store).
+struct LearnSkillProfile: Codable, Equatable, Sendable {
+    static let currentVersion = 1
+    /// Days before a missed question comes back, by review step; right at the last step, it is retired.
+    static let reviewDays: [Double] = [2, 5, 12]
+
+    var version = LearnSkillProfile.currentVersion
+    /// The starting level of every skill not yet answered (from the stated experience).
+    var prior = 1.5
+    var skills: [String: LearnSkillLevel] = [:]
+    var history: [String: LearnQuestionRecord] = [:]
+    /// Questions asked in this round of the bank (cleared when the round is over).
+    var seen: Set<String> = []
+    var rounds = 0
+    /// Days a practice was finished ("2026-12-24").
+    var practiceDays: [String] = []
+
+    func level(_ skill: LearnQuizSkill) -> LearnSkillLevel {
+        skills[skill.rawValue] ?? LearnSkillLevel(rating: prior)
+    }
+
+    /// Measured skills, weakest first.
+    var weakest: [LearnQuizSkill] {
+        LearnQuizSkill.allCases.filter { level($0).isMeasured }
+            .sorted { (level($0).rating, $0.rawValue) < (level($1).rating, $1.rawValue) }
+    }
+
+    static func prior(for level: LearnLevel?) -> Double {
+        switch level {
+        case .new: return 0.8
+        case .improving: return 1.4
+        case .confident: return 2.0
+        case .advanced: return 2.6
+        case nil: return 1.5
+        }
+    }
+
+    mutating func setPrior(from level: LearnLevel?) {
+        let value = Self.prior(for: level)
+        // Skills not yet answered move with the stated level; answered ones keep what the answers say.
+        for (key, skill) in skills where skill.answered == 0 { skills[key]?.rating = value }
+        prior = value
+    }
+
+    func isDue(_ id: String, at date: Date) -> Bool {
+        guard let due = history[id]?.due else { return false }
+        return due <= date
+    }
+
+    /// Counts an answer: moves the skill's level (an Elo-style step that shrinks as answers add up) and
+    /// schedules a missed question to come back.
+    mutating func record(_ question: LearnBankQuestion, correct: Bool, at date: Date) {
+        var level = self.level(question.skill)
+        let expected = 1 / (1 + exp(-(level.rating - Double(question.difficulty)) * 1.5))
+        let step = max(0.2, 0.9 / (1 + Double(level.answered) * 0.25))
+        level.rating = min(LearnSkillLevel.maxRating, max(0, level.rating + step * ((correct ? 1 : 0) - expected)))
+        level.answered += 1
+        if correct { level.correct += 1 }
+        skills[question.skill.rawValue] = level
+
+        var record = history[question.id] ?? LearnQuestionRecord(lastAsked: date, lastCorrect: correct)
+        let wasInReview = record.due != nil
+        record.asked += 1
+        if correct { record.correct += 1 }
+        record.lastAsked = date
+        record.lastCorrect = correct
+        if !correct {
+            record.box = 0
+            record.due = date.addingTimeInterval(Self.reviewDays[0] * 86_400)
+        } else if wasInReview {
+            record.box += 1
+            record.due = record.box < Self.reviewDays.count
+                ? date.addingTimeInterval(Self.reviewDays[record.box] * 86_400) : nil
+        }
+        history[question.id] = record
+        seen.insert(question.id)
+    }
+
+    /// After a practice: starts a new round of the bank once every question you may be asked was seen.
+    mutating func finishPractice(eligible: Set<String>, at date: Date) {
+        if !eligible.isEmpty, eligible.isSubset(of: seen) {
+            seen = []
+            rounds += 1
+        }
+        let day = Self.dayKey(date)
+        if practiceDays.last != day { practiceDays.append(day) }
+        if practiceDays.count > 400 { practiceDays.removeFirst(practiceDays.count - 400) }
+    }
+
+    func practised(on date: Date) -> Bool { practiceDays.last == Self.dayKey(date) }
+
+    /// Your own calendar day ("2026-12-24").
+    static func dayKey(_ date: Date, calendar: Calendar = .current) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
+    /// From answers saved before skill levels existed: the stated experience as the starting level, and the
+    /// old knowledge checks (their ids are in the bank) counted as answers on the day the quiz was done, so
+    /// a missed one comes back in practice.
+    static func migrated(from answers: LearnAnswers, bank: LearnQuizBank = .shared) -> LearnSkillProfile {
+        var profile = LearnSkillProfile()
+        profile.prior = prior(for: answers.statedLevel)
+        guard answers.hasAnswers else { return profile }
+        let date = answers.completed ?? Date(timeIntervalSince1970: 0)
+        for id in answers.values.keys.sorted() {
+            guard let question = bank.question(id), let chosen = answers.first(id) else { continue }
+            profile.record(question, correct: question.isCorrect(chosen), at: date)
+        }
+        return profile
+    }
+}
