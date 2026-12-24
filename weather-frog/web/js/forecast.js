@@ -3,11 +3,20 @@ import { S, currentPlace } from "./state.js";
 import { $, esc, num, deg, fmtHour, fmtTime, fmtDay, fmtDate, localDay, localHour, U, precipText, snowText, compassWord, pressureText, visText, toF, midSentence } from "./util.js";
 import { dayPlan, todayNumber, restCell, RESTING_WORDS } from "./animals.js";
 import { setScene } from "./scene.js";
+import { slideHour, drawDaySlider } from "./slide-through-day.js";   // the sun on an arc above the scene
+import { pretendOver } from "./pretend-weather.js";
 import { condKind, condTitle, condIcon, moodFor, MOOD_COLORS, upcoming, nowOf, todayIndex, verdict, rainSentence, vsYesterday, aqiCategory, pollenLevel, uvWord, moonPhase, moonName, moonLit, lightTimes, spanText, hasSunTimes, KID_ALERT_LINE } from "./brain.js";
 import { act, allActs, plan, rating, winText, outfit, bringLater, scores, windows } from "./planner.js";
 import { markMet } from "./animalcard.js";
+import { renderWhy } from "./why.js";
+import { renderReadIt } from "./read-it-to-me.js";   // the speaker button by the one-sentence forecast
+import { renderDayLength } from "./day-length.js";
+import { renderUsual, hideUsual } from "./today-vs-usual.js";   // today's high beside the usual for this week
 import { renderMeet } from "./learn.js";
+import { renderHomeWeather } from "./animal-home-weather.js";
 import { CARD_KEYS } from "./state.js";
+import { windNote, dressWindTile, CAMS_CREDIT } from "./wind-you-can-see.js";   // what the wind looks like outside
+import { glossTitle, glossIn, wordsTile } from "./glossary.js";   // tap-a-word glossary: dotted words on the tiles
 
 let mood = "sunny";
 let stripHours = [];
@@ -98,6 +107,8 @@ export function startParticles() { if (!raf) raf = requestAnimationFrame(drawPar
 
 // ---------------- The header and scene for "now" or a previewed hour ----------------
 export function renderScene(w) {
+  renderHomeWeather(w); // the line under "Meet today's animals": the weather near the animals' home right now
+  renderReadIt(w); // "Read it to me": there when there is a forecast and a voice (js/read-it-to-me.js)
   const place = currentPlace();
   const name = place ? place.name + (w && w.source === "sample" && !S.demo ? " (sample)" : "") : "Weather Frog";
   $("placeName").textContent = name;
@@ -107,7 +118,9 @@ export function renderScene(w) {
   $("dots").innerHTML = showNav ? S.places.map((_, i) => `<i class="${i === S.sel ? "on" : ""}"></i>`).join("") : "";
   const hdr = $("hdr");
   hdr.classList.toggle("skeleton", !w && !!place);
+  drawDaySlider(w, (x) => { renderScene(x); renderWear(x); });   // slide through the day: where the sun is, and how it asks for another hour
   if (!w) {
+    pretendOver(null); // no forecast on screen: nothing to pretend over
     renderSky("sunny");
     renderAnimals(new Date(), "sunny");
     $("temp").innerHTML = "&nbsp;"; $("meta").innerHTML = "&nbsp;";
@@ -115,13 +128,14 @@ export function renderScene(w) {
     $("temp").hidden = !place; $("meta").hidden = !place;
     if (!place) { const sun = $("skyObjects").querySelector(".sun"); if (sun) sun.remove(); } // keeps the sun from sitting behind the text
     $("verdict").textContent = place ? "Loading forecast…" : "See the weather where you are";
+    renderWhy(null);
     $("hdrSummary").textContent = place ? `${place.name}: loading forecast` : "Weather Frog";
     $("preview").hidden = true; $("alerts").innerHTML = "";
     startParticles();
     return;
   }
   $("temp").hidden = false; $("meta").hidden = false;
-  const h = S.preview != null ? stripHours[S.preview] : null;
+  const slid = slideHour(w), h = slid || (S.preview != null ? stripHours[S.preview] : null);   // an hour held on the day slider comes first
   const now = nowOf(w), ti = todayIndex(w, now), today = w.daily[ti] || {};
   let m, date;
   // The animals belong to the day; a previewed hour only changes the weather and the light.
@@ -129,8 +143,10 @@ export function renderScene(w) {
   if (h) m = moodFor(h, w.units);
   else m = S.demo ? S.demoMood : moodFor(w.current, w.units);
   const lit = h ? h.isDay : S.demo ? m !== "clearNight" : w.current.isDay;
+  // Pretend Weather changes only the picture: its mood and its light. Every number below stays real.
+  const pw = pretendOver(m, lit); m = pw.mood;
   renderSky(m);
-  renderAnimals(date, m, m === "clearNight" || lit === false);
+  renderAnimals(date, m, m === "clearNight" || pw.lit === false);
   const src = h || w.current, cond = condTitle(src.code, src.isDay), pname = currentPlace().name;
   $("temp").textContent = deg(src.temp);
   $("verdict").textContent = verdict(w, now);
@@ -138,7 +154,7 @@ export function renderScene(w) {
     const pop = num(h.pop) || 0, when = `${fmtDay(h.time, w.offset, now, true)} ${fmtHour(h.time, w.offset)}`;
     $("meta").textContent = `${cond} · Feels like ${deg(h.feels)}${pop >= 10 ? ` · Chance of rain ${pop}%` : ""}`;
     $("previewText").textContent = `Showing ${when}`;
-    $("preview").hidden = false;
+    $("preview").hidden = !!slid;   // the day slider has its own label and goes back to now by itself
     $("hdrSummary").textContent = `${pname}, ${when}: ${deg(h.temp).replace("°", " degrees")}, ${cond}.`;
   } else {
     $("meta").textContent = `${cond} · High ${deg(today.hi)} · Low ${deg(today.lo)} · Feels like ${deg(w.current.feels)}`;
@@ -146,6 +162,7 @@ export function renderScene(w) {
     $("hdrSummary").textContent = `${pname}: ${deg(w.current.temp).replace("°", " degrees")}, ${cond}. High ${deg(today.hi)}, low ${deg(today.lo)}. Feels like ${deg(w.current.feels)}.`;
   }
   renderAlerts(w, now);
+  renderWhy(w, now); // the "Why?" button beside the verdict (js/why.js)
   startParticles();
 }
 
@@ -163,6 +180,7 @@ export function renderBody(w) {
   const now = nowOf(w), off = w.offset;
   const vy = vsYesterday(w, now);
   $("compareLine").hidden = !vy; $("compareLine").textContent = vy || "";
+  renderUsual(w, now);
   renderFavs(w, now);
   renderNext2(w);
   applyOrder();
@@ -171,14 +189,15 @@ export function renderBody(w) {
   renderSnow(w, now);
   renderDays(w, now);
   renderUV(w, now);
+  renderDayLength(w, now);
   renderTiles(w, now);
   const us = w.place.cc === "US" || (w.alerts && w.alerts.length);
   $("credit").innerHTML = w.source === "sample" ? "Sample data, not a real forecast." :
-    `Updated ${esc(fmtTime(w.fetchedAt, off))}. Data: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0), <a href="https://www.weather.gov/" target="_blank" rel="noopener">US National Weather Service</a>, <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>.${us ? "" : " Official warnings are only for places in the United States."}`;
+    `Updated ${esc(fmtTime(w.fetchedAt, off))}. Data: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0), <a href="https://www.weather.gov/" target="_blank" rel="noopener">US National Weather Service</a>, <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>. ${CAMS_CREDIT}${us ? "" : " Official warnings are only for places in the United States."}`;
 }
 
 export function renderSkeleton() {
-  $("favs").innerHTML = ""; $("snowCard").hidden = true; $("next2Card").hidden = false; $("compareLine").hidden = true;
+  $("favs").innerHTML = ""; $("snowCard").hidden = true; $("next2Card").hidden = false; $("compareLine").hidden = true; hideUsual();
   $("wearCard").hidden = true; // the last place's clothes must not sit under the new place's name
   $("next2").innerHTML = '<div class="skel" style="height:60px;margin:0"></div>';
   $("strip").innerHTML = '<div class="skel" style="height:150px;margin:0"></div>';
@@ -186,6 +205,7 @@ export function renderSkeleton() {
   $("moreDays").hidden = true;
   $("uv").innerHTML = '<div class="skel" style="height:70px;margin:0"></div>';
   $("tiles").innerHTML = ""; $("credit").textContent = "";
+  $("dayLengthCard").hidden = true; // the last place's daylight must not sit under the new place's name
 }
 
 function renderFavs(w, now) {
@@ -247,7 +267,7 @@ export const sceneMood = () => mood;
 export function renderWear(w) {
   const card = $("wearCard");
   if (!w) { card.hidden = true; return; }
-  const now = nowOf(w), prev = S.preview != null ? stripHours[S.preview] : null;
+  const now = nowOf(w), prev = slideHour(w) || (S.preview != null ? stripHours[S.preview] : null);
   const h = prev || upcoming(w, 1, now)[0];
   if (!h) { card.hidden = true; return; }
   card.hidden = false;
@@ -270,7 +290,7 @@ export function renderWear(w) {
 
 // ---------------- Card order (Settings > Forecast order) ----------------
 export const CARD_NAMES = { animals: "Meet today's animals", favs: "Your activities", wear: "What to wear", next2: "Next 2 hours", hourly: "Hourly", days: "14 days", details: "Details" };
-const CARD_ELS = { animals: ["meetCard"], favs: ["favs"], wear: ["wearCard"], next2: ["next2Card"], hourly: ["hourlyCard"], days: ["snowCard", "daysCard"], details: ["uvCard", "tiles"] };
+const CARD_ELS = { animals: ["meetCard"], favs: ["favs"], wear: ["wearCard"], next2: ["next2Card"], hourly: ["hourlyCard"], days: ["snowCard", "daysCard"], details: ["uvCard", "dayLengthCard", "tiles"] };
 export function applyOrder() {
   const body = $("forecastBody"), end = $("credit");
   for (const k of S.order) if (CARD_KEYS.includes(k)) for (const id of CARD_ELS[k]) { const el = $(id); if (el) body.insertBefore(el, end); }
@@ -343,8 +363,7 @@ function renderTiles(w, now) {
   const a = w.air;
   if (a && num(a.aqi) != null) tiles.push(["Air quality", `${Math.round(a.aqi)}`, `${aqiCategory(a.aqi)}. How clean the air is (US AQI).`]);
   else tiles.push(["Air quality", "–", w.errors.air ? "Couldn't load air quality." : "Not available here."]);
-  const gust = num(c.gusts) != null ? `Gusts ${Math.round(c.gusts)} ${u.wind}.` : "";
-  tiles.push(["Wind", num(c.wind) == null ? "–" : `${Math.round(c.wind)} ${u.wind}`, `${num(c.windDir) != null ? `From the ${compassWord(c.windDir)}. ` : ""}${gust}`]);
+  tiles.push(["Wind", num(c.wind) == null ? "–" : `${Math.round(c.wind)} ${u.wind}`, windNote(c.wind, c.windDir, c.gusts, w.units)]);
   const dewF = num(hourNow.dew) == null ? null : toF(hourNow.dew, w.units);
   tiles.push(["Humidity", num(c.humidity) == null ? "–" : Math.round(c.humidity) + "%", dewF == null ? "" : `The air feels ${dewF >= 65 ? "sticky" : dewF >= 50 ? "comfortable" : "dry"}. Dew point ${deg(hourNow.dew)}.`]);
   // Sunrise or sunset, whichever is next. Near the poles, on a day the sun does not rise or does not set, none of
@@ -376,7 +395,9 @@ function renderTiles(w, now) {
     tiles.push(["Pollen", pollenLevel(worst[1]), parts.map((p) => `${p[0]} ${pollenLevel(p[1]).toLowerCase()}`).join(", "), true]);
   } else tiles.push(["Pollen", "–", w.errors.air ? "Couldn't load pollen." : "Pollen forecasts cover Europe only."]);
   tiles.push(["Pressure", pressureText(c.pressure, w.units), "How hard the air is pressing down."]);
-  $("tiles").innerHTML = tiles.map((t) => `<section class="tile"><h2>${esc(t[0])}</h2><b${t[3] ? ' class="word"' : ""}>${esc(t[1])}</b>${t[2] ? `<small>${esc(t[2])}</small>` : ""}</section>`).join("");
+  // Tile titles that are glossary words (and "Dew point" in the humidity note) are buttons with a dotted underline (glossary.js).
+  $("tiles").innerHTML = tiles.map((t) => `<section class="tile"><h2>${glossTitle(t[0])}</h2><b${t[3] ? ' class="word"' : ""}>${esc(t[1])}</b>${t[2] ? `<small>${glossIn(t[2], "Dew point", "dew")}</small>` : ""}</section>`).join("") + wordsTile();
+  dressWindTile($("tiles"));
 }
 
 // Cloud cover in words for the hour that contains `ms` (null when the feed has no cloud cover).

@@ -1,4 +1,4 @@
-"""Animal movement: each animal moves in its own way for the weather, slowly by default, with a speed slider."""
+"""Animal movement: each animal moves in its own way for the weather, slowly by default, with a Still / Gentle / Lively picker."""
 import json
 from harness import test, Session
 from test_app import SCENE_CANVAS, SCENE_NOW
@@ -60,23 +60,22 @@ def motion_in_the_scene(browser, base):
         assert max(xs) - min(xs) > 0.01 and len(states) >= 2, (k, min(xs), max(xs), states)
     assert [x["animals"][0]["x"] for x in tr] != [x["animals"][1]["x"] for x in tr], "no two animals move alike"
     p.evaluate("window.__wfClock.auto = true")
-    # Slider: default is the gentle speed; it can be changed by keyboard, is remembered, and is off while the scene is kept still.
+    # Movement picker (Still, Gentle, Lively): Gentle is the default; a choice can be made by keyboard and is remembered.
     p.click("#t-places"); p.click("#openSettings")
-    p.wait_for_selector("#speed", state="visible")
-    assert p.input_value("#speed") == "1" and p.inner_text("#speedName") == "Gentle (the usual speed)"
-    box = p.locator("#speed").bounding_box()
+    p.wait_for_selector("#movement", state="visible")
+    assert p.is_checked("#moveGentle") and not p.is_checked("#calm") and not p.is_checked("#moveLively")
+    box = p.locator("#movement label.row").nth(2).bounding_box()
     assert box["height"] >= 44, box
-    p.focus("#speed"); p.keyboard.press("End")
-    assert p.input_value("#speed") == "3" and p.inner_text("#speedName") == "Fast"
-    assert p.get_attribute("#speed", "aria-valuetext") == "Fast"
-    assert p.evaluate("JSON.parse(localStorage.getItem('wf-speed'))") == 3
-    # At Fast the scene clock runs about three times as fast.
+    p.focus("#moveGentle"); p.keyboard.press("ArrowDown")
+    assert p.is_checked("#moveLively")
+    assert p.evaluate("JSON.parse(localStorage.getItem('wf-speed'))") == 2
+    # At Lively the scene clock runs about twice as fast.
     p.click("#settingsBack"); p.click("#t-forecast")
     a = p.evaluate(SCENE_NOW); p.wait_for_timeout(700); b = p.evaluate(SCENE_NOW)
-    assert (b["t"] - a["t"]) / 0.7 > 1.8 * rate1, (rate1, (b["t"] - a["t"]) / 0.7)
+    assert (b["t"] - a["t"]) / 0.7 > 1.4 * rate1, (rate1, (b["t"] - a["t"]) / 0.7)
     p.click("#t-places"); p.click("#openSettings")
     p.check("#calm")
-    assert p.is_disabled("#speed")
+    assert not p.is_checked("#moveLively")
     p.click("#settingsBack"); p.click("#t-forecast")
     p.wait_for_timeout(200)
     a, c = p.evaluate(SCENE_NOW), p.evaluate(SCENE_CANVAS)

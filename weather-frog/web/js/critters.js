@@ -7,6 +7,11 @@
 // Eating and each animal's special behaviour use the illustrated pose from its drawing sheet (cells 3 and 4).
 // The engine has no timers of its own: call step(seconds) and draw(ctx). Same seed + same steps = same result.
 
+import { seekUpdate, seekDraw } from "./hideseek.js";   // hide and seek: animals duck out of sight at a secret spot until it is tapped
+import { planParty, stepParty, partyBeat } from "./four-spot-celebration.js";   // all four secret spots found: everyone jumps in turn
+import { thunderTick, thunderCalm, startled } from "./thunder-flinch.js";   // storms: one soft brightening, and everyone ducks, then peeks
+import { keepHat, fetchStep, hatsStep, hatStays, hatAlpha } from "./fetch-the-hat.js";   // a knocked-off hat stays on the ground until its animal walks over and puts it back on
+import { groundTick, drawPuddles, drawCaps } from "./puddles-snow-caps.js";   // rain puddles on the ground, snow caps on resting heads
 export const STEP = 1 / 60;
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1354,7 +1359,7 @@ class Character {
     if (!this.accessoryOn) return;
     this.accessoryOn = false;
     const a = this.accessoryPoint();
-    this.world.props.push({ kind: ACCESSORY[this.restCell], x: a.x, y: a.y, vx: -this.facing * this.size * 0.75 + this.wind * this.size, vy: -this.size * 0.9, rot: 0, vr: (this.rand() - 0.5) * 4, s: this.size * 0.34, t: 0, ground: this.world.ground(this.d) });
+    this.world.props.push(keepHat(this, { kind: ACCESSORY[this.restCell], x: a.x, y: a.y, vx: -this.facing * this.size * 0.75 + this.wind * this.size, vy: -this.size * 0.9, rot: 0, vr: (this.rand() - 0.5) * 4, s: this.size * 0.34, t: 0, ground: this.world.ground(this.d) }));
   }
   // The drawer of this animal's 3D model, when the model is what is drawn just now; otherwise null.
   get solid() { const s = this.world.solid; return s && this.life && this.poseMix < 0.02 && s.ready(this) ? s : null; }
@@ -1533,7 +1538,7 @@ class Character {
       if (beat([0.9])) { if (jumps) this.jump(0.85); else this.nod = -0.6; this.squash.v = 4; w.burst(this, "petal", 12); }
     } else if (k.kind === "twirl") {      // spin right round, twice, with a shower of stars
       if (beat([0.05, 0.5, 0.95, 1.4])) { if (this.rig.plan === "snake") this.ripple = 1.5; else this.face(-this.facing); if (k.beat % 2 === 0) w.burst(this, "star", 7); }
-    }
+    } else if (k.kind === "party") partyBeat(this, beat, jumps);   // all four spots found (four-spot-celebration.js)
     if (k.t > 2.2) { this.trick = null; this.duck = 0; }
   }
   // Ask to face the other way. A snake folds its body round instead, so it flips at once.
@@ -1543,6 +1548,7 @@ class Character {
   update(dt) {
     const w = this.world, fx = WEATHER[w.mood] || {};
     this.t += dt; this.stateT += dt;
+    seekUpdate(this, dt);   // hide and seek (hideseek.js)
     this.think(dt);
     this.steer(dt);
     if (this.trick) { if (this.plan) { this.trick = null; this.duck = 0; } else this.runTrick(dt); }
@@ -1555,7 +1561,8 @@ class Character {
     // Accessories go on after a quiet moment and stay on while the animal walks, eats or naps; a tap or a jump
     // shakes one off, and it comes back at the next rest.
     this.restT = resting ? this.restT + dt : 0;
-    if (resting && this.restT > 1.2 && this.restCell && !this.accessoryOn && !this.hung) this.accessoryOn = true;
+    const hatDown = fetchStep(this, resting);   // its hat lies on the ground: it walks over for that one (fetch-the-hat.js)
+    if (resting && this.restT > 1.2 && this.restCell && !this.accessoryOn && !this.hung && !hatDown) this.accessoryOn = true;
     if (this.accessoryOn && (this.hung || (this.airborne && this.rig.plan === "bat"))) this.dropAccessory(); // bats fly and hang bare-headed
     this.asleep = approach(this.asleep, this.state === "sleep" ? 1 : 0, 3, dt);
     this.poseMix = approach(this.poseMix, this.pose ? 1 : 0, 9, dt);
@@ -1742,6 +1749,7 @@ export class World {
   // Everyone goes to a place, then does something there. Used by the hidden spots and by taps on the ground.
   sendAll(x, then, instant, trick = null) {
     this.poi = { x, t: this.time };
+    trick = planParty(this, instant, trick);   // a party is run by the world, so the animals take turns
     for (const c of this.chars) {
       const tx = clamp(x, c.low, c.high) + c.spacing * c.slot;
       if (instant) {
@@ -1757,7 +1765,22 @@ export class World {
       }
     }
   }
-  poke(id) { const c = this.chars.find((k) => k.id === id); if (c) { c.poke(); this.poi = { x: c.x, t: this.time }; } }
+  // Copycat wave: a tapped animal jumps, and the friends in its group jump after it one by one, nearest first, 0.3 s
+  // apart (the same slot delay sendAll uses). A sleeping friend is left asleep. wave false (reduced motion) taps only the one.
+  wave = [];
+  poke(id, wave = true) {
+    const c = this.chars.find((k) => k.id === id); if (!c) return;
+    c.poke(); this.poi = { x: c.x, t: this.time };
+    const lead = c.leader || c, near = (k) => Math.abs(k.slot - c.slot);
+    this.wave = this.wave.filter((w) => (w.c.leader || w.c) !== lead);   // a new tap starts that group's wave again
+    if (!wave) return;
+    const friends = this.chars.filter((k) => k !== c && (k.leader || k) === lead && k.state !== "sleep" && !k.hidden && k.hideAt == null).sort((a, b) => near(a) - near(b) || a.slot - b.slot);
+    friends.forEach((k, i) => this.wave.push({ c: k, t: 0.3 * (i + 1), from: c.id }));
+  }
+  copycats(dt) {
+    for (const w of this.wave) { w.t -= dt; if (w.t <= 1e-6 && this.chars.includes(w.c) && w.c.state !== "sleep" && !w.c.hidden && w.c.hideAt == null) w.c.poke(); }   // a friend that is asleep or hiding (hide and seek) is left alone
+    this.wave = this.wave.filter((w) => w.t > 1e-6);
+  }
   // What an animal is looking at: a fresh tap, or the nearest animal that is on the move.
   interest(me) {
     if (this.poi && this.time - this.poi.t < 2.5) return this.poi.x;
@@ -1778,7 +1801,7 @@ export class World {
   splash(c) { const b = c.box(); for (let i = 0; i < 8; i++) this.drops.push({ x: c.x + (this.rand() - 0.5) * c.size * 0.5, y: b.top + c.size * 0.3, vx: (this.rand() - 0.5) * c.size * 3, vy: -this.rand() * c.size * 2.2, t: 0 }); }
   // Puts every animal straight into its finished pose without letting time pass. Needed when a scene first
   // appears and whenever the scene is kept still: with no time passing, nothing would ease into place.
-  settle() { SNAP = true; try { for (const c of this.chars) c.update(0); } finally { SNAP = false; } }
+  settle() { thunderCalm(this); SNAP = true; try { for (const c of this.chars) c.update(0); } finally { SNAP = false; } }
   step(seconds) {
     this.acc += seconds; let n = 0;
     while (this.acc >= STEP - 1e-9 && n < 600) { this.acc -= STEP; this.tick(STEP); n++; }
@@ -1786,9 +1809,13 @@ export class World {
   }
   tick(dt) {
     this.time += dt;
+    thunderTick(this, dt, (WEATHER[this.mood] || {}).jumpy);
+    if (this.wave.length) this.copycats(dt);
     for (const c of this.chars) c.update(dt);
+    groundTick(this, dt);   // puddle splashes and snow caps (puddles-snow-caps.js)
+    if (this.party) stepParty(this, dt);
     for (const p of this.props) { p.t += dt; p.vy += 900 * (p.s / 40) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; if (p.y > p.ground - p.s * 0.2) { p.y = p.ground - p.s * 0.2; p.vy *= -0.35; p.vx *= 0.6; p.vr *= 0.5; } }
-    this.props = this.props.filter((p) => p.t < 1.6);
+    hatsStep(this, dt); this.props = this.props.filter(hatStays);   // a hat waits on the ground for its animal; any other prop fades in 1.6 s
     for (const d of this.drops) {
       const b = BITS[d.kind];
       d.t += dt; d.vy += (b ? b.g * d.s : 1400) * dt; d.x += (d.vx + (b && b.sway ? Math.sin(d.t * 7 + d.ph) * b.sway * d.s : 0)) * dt; d.y += d.vy * dt;
@@ -1799,9 +1826,11 @@ export class World {
   draw(ctx) {
     // A hat that has landed lies behind the animals; one still in the air flies in front.
     const lying = (p) => p.t > 0.45;
-    for (const p of this.props) if (lying(p)) drawProp(ctx, p.kind, p.x, p.y, p.rot, p.s, clamp(1.6 - p.t, 0, 1));
-    for (const c of [...this.chars].sort((a, b) => a.d + (a.dz || 0) * 0.01 - b.d - (b.dz || 0) * 0.01)) c.draw(ctx);
-    for (const p of this.props) if (!lying(p)) drawProp(ctx, p.kind, p.x, p.y, p.rot, p.s, clamp(1.6 - p.t, 0, 1));
+    drawPuddles(ctx, this);   // faint rain puddles, under everything else (puddles-snow-caps.js)
+    for (const p of this.props) if (lying(p)) drawProp(ctx, p.kind, p.x, p.y, p.rot, p.s, hatAlpha(p));
+    for (const c of [...this.chars].sort((a, b) => a.d + (a.dz || 0) * 0.01 - b.d - (b.dz || 0) * 0.01)) seekDraw(ctx, c);   /* an animal playing hide and seek fades away as it ducks down */
+    drawCaps(ctx, this);      // snow caps on resting heads (puddles-snow-caps.js)
+    for (const p of this.props) if (!lying(p)) drawProp(ctx, p.kind, p.x, p.y, p.rot, p.s, hatAlpha(p));
     if (this.drops.length) {
       ctx.save();
       for (const d of this.drops) {
@@ -1821,7 +1850,7 @@ export class World {
   // What the page needs to place buttons and name tags, and what tests read.
   info() {
     return this.chars.map((c) => { const b = c.box(); return { id: c.id, x: c.x, top: b.top, bottom: b.bottom, size: c.size, d: c.d, state: c.plan && c.plan.started ? "move" : c.state, facing: c.facing, y: c.y,
-      airborne: c.airborne, vx: c.vx, rig: c.rig.plan, accessory: c.accessoryOn, leader: c.leader ? c.leader.id : null, asleep: c.asleep, roost: c.roost ? c.roost.x : null, gear: c.body.gear != null ? c.body.gear : null, trick: c.trick ? c.trick.kind : null }; });
+      airborne: c.airborne, vx: c.vx, rig: c.rig.plan, accessory: c.accessoryOn, fetch: c.fetch || null, fetched: c.fetched || 0, leader: c.leader ? c.leader.id : null, asleep: c.asleep, roost: c.roost ? c.roost.x : null, gear: c.body.gear != null ? c.body.gear : null, trick: c.trick ? c.trick.kind : null, hidden: !!c.hidden, hiding: c.hideAt == null ? null : c.hideAt, /* doing: what a caption may name; never for one whole photograph, which cannot show it */ doing: c.photo || c.hidden || c.trick || c.airborne || c.hatDip || (c.plan && c.plan.started) ? null : c.state === "eat" || c.state === "special" || c.state === "sleep" ? c.state : null, cap: c.cap || 0, puddles: (this.puddles || []).length,startled: startled(c),copy: (this.wave.find((w) => w.c === c) || { t: null }).t }; });
   }
 }
 export function whenPicturesChange(fn) { onPicture = fn; }

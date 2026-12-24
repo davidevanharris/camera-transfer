@@ -3,6 +3,9 @@
   "id": "choco",
   "title": "Cloud forest, Ecuador",
   "place": "Chocó-Andean cloud forest of northwestern Ecuador",
+  "lat": 0.2,
+  "lon": -78.9,
+  "near": "in Ecuador",
   "spots": [
    {
     "name": "a mossy tree covered in bromeliads",
@@ -33,6 +36,9 @@
   "id": "escudo",
   "title": "Mangrove island, Panama",
   "place": "red mangrove forest on a small Caribbean island of Panama",
+  "lat": 9.1,
+  "lon": -81.6,
+  "near": "on an island in Panama",
   "spots": [
    {
     "name": "a red mangrove tree standing on arching roots",
@@ -60,6 +66,9 @@
   "id": "atlantic",
   "title": "Atlantic Forest, Brazil",
   "place": "Atlantic Forest of Brazil",
+  "lat": -19.9,
+  "lon": -40.6,
+  "near": "in Brazil",
   "spots": [
    {
     "name": "a tall cecropia tree with big hand-shaped leaves",
@@ -88,6 +97,9 @@
   "id": "eucalypt",
   "title": "Gum tree forest, Australia",
   "place": "eucalypt forest of eastern Australia",
+  "lat": -31.4,
+  "lon": 152.9,
+  "near": "in eastern Australia",
   "spots": [
    {
     "name": "a tall flowering eucalyptus (gum) tree",
@@ -119,6 +131,9 @@
   "id": "sichuan",
   "title": "Bamboo mountains, Sichuan, China",
   "place": "mountain bamboo forest of Sichuan, China",
+  "lat": 31.0,
+  "lon": 103.2,
+  "near": "in Sichuan, China",
   "spots": [
    {
     "name": "a dense bamboo grove",
@@ -147,6 +162,9 @@
   "id": "qinling",
   "title": "Qinling Mountains, China",
   "place": "bamboo forest of the Qinling Mountains, China",
+  "lat": 33.6,
+  "lon": 107.8,
+  "near": "in the Qinling Mountains",
   "spots": [
    {
     "name": "a bamboo thicket",
@@ -174,6 +192,9 @@
   "id": "himalaya",
   "title": "Himalayan forest",
   "place": "eastern Himalayan mountain forest",
+  "lat": 27.1,
+  "lon": 88.1,
+  "near": "in the Himalaya",
   "spots": [
    {
     "name": "an old mossy tree with a hollow",
@@ -201,6 +222,9 @@
   "id": "patagonia",
   "title": "Patagonian steppe, Argentina",
   "place": "Patagonian steppe of Argentina",
+  "lat": -42.5,
+  "lon": -64.0,
+  "near": "in Patagonia",
   "spots": [
    {
     "name": "a thorny bush",
@@ -228,6 +252,9 @@
   "id": "moleques",
   "title": "Moleques do Sul island, Brazil",
   "place": "a small grassy island off southern Brazil",
+  "lat": -27.8,
+  "lon": -48.4,
+  "near": "on an island in Brazil",
   "spots": [
    {
     "name": "a rounded granite boulder",
@@ -255,6 +282,9 @@
   "id": "caribbean",
   "title": "Rainforest foothills, Costa Rica and Panama",
   "place": "Caribbean rainforest foothills of Costa Rica and Panama",
+  "lat": 10.4,
+  "lon": -84.0,
+  "near": "in Costa Rica",
   "spots": [
    {
     "name": "a heliconia plant with huge leaves",
@@ -283,6 +313,9 @@
   "id": "thai",
   "title": "Tropical forest, Thailand",
   "place": "tropical forest of Thailand",
+  "lat": 14.4,
+  "lon": 101.4,
+  "near": "in Thailand",
   "spots": [
    {
     "name": "a bamboo thicket",
@@ -311,6 +344,9 @@
   "id": "wettropics",
   "title": "Wet Tropics rainforest, Australia",
   "place": "Wet Tropics rainforest of far north Queensland, Australia",
+  "lat": -16.2,
+  "lon": 145.4,
+  "near": "in north Queensland, Australia",
   "spots": [
    {
     "name": "a big rainforest fig tree",
@@ -338,6 +374,9 @@
   "id": "antigua",
   "title": "Rocky islets, Antigua",
   "place": "a tiny rocky islet off Antigua in the Caribbean",
+  "lat": 17.1,
+  "lon": -61.7,
+  "near": "on an islet near Antigua",
   "spots": [
    {
     "name": "a sea-grape shrub with round leaves",
@@ -365,6 +404,9 @@
   "id": "roundisland",
   "title": "Round Island, Mauritius",
   "place": "Round Island, Mauritius",
+  "lat": -19.9,
+  "lon": 57.8,
+  "near": "on Round Island",
   "spots": [
    {
     "name": "a fan-leaved palm",
@@ -392,6 +434,9 @@
   "id": "sfpeninsula",
   "title": "Coastal ponds, San Francisco Peninsula",
   "place": "coastal ponds and marshes of the San Francisco Peninsula",
+  "lat": 37.3,
+  "lon": -122.4,
+  "near": "in California",
   "spots": [
    {
     "name": "tall cattail reeds",
@@ -419,6 +464,9 @@
   "id": "panama",
   "title": "Cloud forest stream, Panama",
   "place": "mountain stream in the cloud forest of central Panama",
+  "lat": 8.6,
+  "lon": -80.1,
+  "near": "in Panama",
   "spots": [
    {
     "name": "a mossy tree",
@@ -447,6 +495,9 @@
   "id": "costarica",
   "title": "Mountain valley, Costa Rica",
   "place": "a mountain valley with coffee farms in central Costa Rica",
+  "lat": 10.0,
+  "lon": -84.1,
+  "near": "in Costa Rica",
   "spots": [
    {
     "name": "coffee bushes with red berries",
@@ -474,6 +525,9 @@
   "id": "golfodulce",
   "title": "Golfo Dulce rainforest, Costa Rica",
   "place": "Pacific rainforest of Golfo Dulce, southern Costa Rica",
+  "lat": 8.7,
+  "lon": -83.2,
+  "near": "in southern Costa Rica",
   "spots": [
    {
     "name": "a tree with buttress roots",
@@ -501,6 +555,9 @@
   "id": "palmyra",
   "title": "Palmyra Atoll, Pacific Ocean",
   "place": "tropical forest on Palmyra Atoll in the Pacific, where sihek were set free in 2024",
+  "lat": 5.9,
+  "lon": -162.1,
+  "near": "on Palmyra Atoll",
   "spots": [
    {
     "name": "coconut palms",
@@ -528,6 +585,9 @@
   "id": "hawaii",
   "title": "ʻŌhiʻa and koa forest, Hawaiʻi",
   "place": "ʻōhiʻa and koa forest of Hawaiʻi, where ʻalalā once lived",
+  "lat": 19.6,
+  "lon": -155.2,
+  "near": "in Hawaiʻi",
   "spots": [
    {
     "name": "an ʻōhiʻa tree with red pom-pom flowers",

@@ -10,11 +10,11 @@ enum ForecastCards {
     static func title(_ id: String) -> String {
         switch id {
         case "animals": return "Meet today's animals"
-        case "activities": return "Next good times"
+        case "activities": return "Your activities"
         case "wear": return "What to wear"
         case "rain": return "Next 2 hours"
         case "hourly": return "Hourly"
-        case "daily": return "14-day forecast"
+        case "daily": return "14 days"
         default: return "Details"
         }
     }
@@ -42,6 +42,8 @@ final class AppModel {
     var errorMessage: String?
     /// True while the app is still waiting for the device's location on a first run with no saved place.
     var isFindingPlace = false
+    /// The first-launch welcome has been seen (see FirstLaunch). Saved, so it shows once.
+    var welcomed = false
     var units: Units = .imperial
     /// Activities pinned to the forecast screen.
     var favoriteActivities: [String] = ["walk", "run", "bike"]
@@ -51,6 +53,8 @@ final class AppModel {
     var customActivities: [CustomActivity] = []
     /// Animals that have turned up so far.
     var seenAnimals: Set<String> = []
+    /// Secret spots found so far, by landscape id, for the Animal album's map (see AnimalAlbum).
+    var albumSpots: [String: [Int]] = [:]
     /// Stops the scene's movement (moving animals, falling rain).
     var calmScene = false
     /// How fast the animals move: 1 is the gentle default, 0.25 very slow, 3 lively.
@@ -59,6 +63,8 @@ final class AppModel {
     var artStyle = "storybook"
     /// A notification each morning with the day's forecast for the first place in the list.
     var morningBriefing = false
+    /// Look Outside diary: what the child saw out of the window on each of the last seven days, by day ("2026-12-16").
+    var diary: [String: DiaryEntry] = [:]
 
     private let defaults: UserDefaults
 
@@ -69,6 +75,7 @@ final class AppModel {
             places = saved
         }
         selectedID = defaults.string(forKey: "selectedID") ?? places.first?.id
+        if FirstLaunch.welcomed(saved: defaults.bool(forKey: FirstLaunch.welcomedKey), hasPlaces: !places.isEmpty) { setWelcomed() }
         if let saved = defaults.stringArray(forKey: "favoriteActivities") {
             favoriteActivities = saved
         }
@@ -80,6 +87,7 @@ final class AppModel {
             customActivities = saved
         }
         seenAnimals = Set(defaults.stringArray(forKey: "seenAnimals") ?? [])
+        albumSpots = AnimalAlbum.load(from: defaults)
         calmScene = defaults.bool(forKey: "calmScene")
         artStyle = defaults.string(forKey: "artStyle") ?? "storybook"
         // "nature" was an earlier style; anyone who had picked it now gets the lifelike pictures.
@@ -88,6 +96,7 @@ final class AppModel {
             animationSpeed = min(max(defaults.double(forKey: "animationSpeed"), 0.25), 3)
         }
         morningBriefing = defaults.bool(forKey: "morningBriefing")
+        diary = LookOutsideDiary.load(from: defaults)
         if let raw = defaults.string(forKey: "units"), let saved = Units(rawValue: raw) {
             units = saved
         } else {
@@ -253,6 +262,13 @@ final class AppModel {
         defaults.set(newValue, forKey: "artStyle")
     }
 
+    /// The welcome has been seen, or a place has been chosen: from now on, the plain "No place yet".
+    func setWelcomed() {
+        guard !welcomed else { return }
+        welcomed = true
+        defaults.set(true, forKey: FirstLaunch.welcomedKey)
+    }
+
     func setCalmScene(_ newValue: Bool) {
         calmScene = newValue
         defaults.set(newValue, forKey: "calmScene")
@@ -271,11 +287,31 @@ final class AppModel {
         }
     }
 
+    /// Look Outside diary: keeps today's picture next to what the forecast for the place on screen says right now.
+    func recordLookOutside(_ saw: SkyPicture, now: Date = Date()) {
+        diary = LookOutsideDiary.recording(saw, in: diary, forecast: LookOutsideDiary.forecastSaid(selectedWeather, units: units), now: now)
+        LookOutsideDiary.save(diary, to: defaults)
+    }
+
+    /// Settings: a grown-up empties the diary.
+    func clearDiary() {
+        diary = [:]
+        LookOutsideDiary.save(diary, to: defaults)
+    }
+
     func markSeen(_ animals: [Animal]) {
         let new = Set(animals.map(\.id)).subtracting(seenAnimals)
         guard !new.isEmpty else { return }
         seenAnimals.formUnion(new)
         defaults.set(Array(seenAnimals).sorted(), forKey: "seenAnimals")
+    }
+
+    /// Keeps the secret spots found in a landscape for the Animal album. Spots are only ever added.
+    func noteSpots(_ found: Set<Int>, landscape: String) {
+        let next = AnimalAlbum.adding(Array(found), landscape: landscape, to: albumSpots)
+        guard next != albumSpots else { return }
+        albumSpots = next
+        AnimalAlbum.save(next, to: defaults)
     }
 
     // MARK: Loading
@@ -346,5 +382,6 @@ final class AppModel {
             defaults.set(data, forKey: "places")
         }
         defaults.set(selectedID, forKey: "selectedID")
+        if !places.isEmpty { setWelcomed() }
     }
 }

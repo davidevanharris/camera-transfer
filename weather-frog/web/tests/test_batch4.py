@@ -971,6 +971,10 @@ def secret_spots_put_on_a_show(browser, base):
         spots = next(l for l in LANDS if l["id"] == land)["spots"]
         for n in range(4):
             want = expected_trick(spots[n]["name"])
+            if n == 3:   # the fourth spot found today is a party first (test_idea_four_spot_celebration); go away and come back for its own show
+                for m in (3, 0):
+                    p.evaluate(f"import('./js/scene.js').then(m => m.sendTo({m}))")
+                    p.evaluate(TRACE, [900, 0.05])
             p.evaluate(f"import('./js/scene.js').then(m => m.sendTo({n}))")
             tr = p.evaluate(TRACE, [700, 0.05])   # slow climbers (koalas, sloths) need time to get there
             tricks = {a["trick"] for x in tr for a in x["animals"] if a["trick"]}

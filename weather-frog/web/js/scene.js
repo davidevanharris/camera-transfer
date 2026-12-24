@@ -13,6 +13,13 @@ import { PHOTOS } from "./data/photos.js";
 import { PHOTO_RIGS } from "./data/photorigs.js";
 import { restCell, cellPos, ACCESSORY, RESTING_WORDS, landImage, todayNumber } from "./animals.js";
 import { esc, store } from "./util.js";
+import { doingCaption, doingTagHtml, noteDoing } from "./doing-captions.js";
+import { wireFollow, followInfo } from "./follow-finger.js";
+import { groundInfo } from "./puddles-snow-caps.js";   // rain puddles and snow caps: what tests read
+import { isLastSpot, celebrationTrick, celebrationLine } from "./four-spot-celebration.js";
+import { seekTap, seekVeil, seekState, seekEnd } from "./hideseek.js";   // hide and seek, once all four spots are found
+import { noteSpot } from "./album.js";   // the album keeps every secret spot found, across days
+import { thunderShow, thunderInfo } from "./thunder-flinch.js";
 
 // What the animals do when they reach each hidden spot (index 0 to 3). At night the last one is a nap.
 export const SPOT_ACTIONS = ["special", "eat", "hop", "rest"];
@@ -86,6 +93,9 @@ export function makeMembers(list, landId) {
 
 export function advance(dt) { if (sc && dt > 0) { sc.t += dt; sc.world.step(dt); } }
 
+// Follow my finger: a sideways drag along the ground and the animals trail after it (follow-finger.js). Not a secret spot.
+wireFollow({ now: () => sc, still: () => still(), redraw: () => draw(true), say: (text) => toast(text) });
+
 // ---------------- Hidden spots ----------------
 const SPOT_KEY = "wf-spots";
 function loadFound(key) { const v = store.get(SPOT_KEY, null); return new Set(v && v.key === key && Array.isArray(v.found) ? v.found.filter((n) => n >= 0 && n < 4) : []); }
@@ -95,6 +105,9 @@ export function sendTo(n, clientX) {
   if (!sc || !sc.land.spots[n]) return;
   const spot = sc.land.spots[n], firstTime = !sc.found.has(n);
   if (firstTime) { sc.found.add(n); store.set(SPOT_KEY, { key: sc.key, found: [...sc.found] }); sparkle(n); }
+  noteSpot(sc.land.id, n);   // album.js: kept on this device for the secret spot map (it writes only when the spot is new)
+  // Hide and seek (hideseek.js): one more tap on the spot the animals are at starts it; taps then look for them.
+  if (seekTap(sc, n, firstTime, still() || gentle(), (line) => { toast(line); renderSpotsLine(null, line); draw(true); })) return;
   // Every group goes to the spot (each leader keeps its group inside the scene); followers trail and stop to its right.
   // With the scene still, they are simply there at once and the spot still counts.
   const then = n === 3 && sc.mood === "clearNight" ? "sleep" : SPOT_ACTIONS[n];
@@ -102,13 +115,14 @@ export function sendTo(n, clientX) {
   const box = clientX != null && sc.canvas ? sc.canvas.getBoundingClientRect() : null;
   const px = box ? clamp(clientX - box.left, 0, sc.layout.W) : spot.x * sc.layout.W;
   sc.cmd.x = px / sc.layout.W;
-  const quiet = still() || gentle(), trick = quiet ? null : spotTrick(spot.name);
+  const quiet = still() || gentle(), all = isLastSpot(firstTime, sc.found), trick = celebrationTrick(all, quiet, then, quiet ? null : spotTrick(spot.name));   // the fourth spot found today: a party
   sc.world.sendAll(px, gentle() && then === "hop" ? "rest" : then, still(), trick);   // gentle: they walk over and do not jump
   if (still()) sc.world.settle();
   // The words always say what really happens: a show, a nap, or (when the scene is still or gentle) just where they went.
   const line = then === "sleep" ? "Shh. The animals settle down for a nap." : trick ? TRICK_LINES[trick] : `The animals are by ${String(spot.name).replace(/^(a|an) /i, "the ")}.`;
-  toast(line);
-  renderSpotsLine(firstTime ? spot.name : null, line);
+  const said = celebrationLine(all, trick, line);
+  toast(said);
+  renderSpotsLine(firstTime ? spot.name : null, said);
   draw(true);
 }
 // A short caption over the picture that says what the spot does. Screen readers get it from the live line instead.
@@ -183,6 +197,8 @@ export function setScene(args) {
   sc.args = args; sc.mood = mood; sc.night = !!isNight;
   sc.layout = layoutFor(W, H, wide, { fromTop, bottomPad });
   sc.world.setMood(mood);
+  sc.world.hush = () => still() || gentle();   // thunder: no brightening and no ducking then, only words
+  sc.world.quiet = gentle();   // reduced motion: puddles do not splash and a snow cap melts instead of flying off
   sc.world.setCast(sc.members, { W: sc.layout.W, ground: groundAt, sizeOf, roost: roostNow() });
   if (fresh || still()) sc.world.settle();
   build();
@@ -231,11 +247,11 @@ function build() {
   // At night the animals dim a little with the landscape, so they do not look pasted on.
   applyArtStyle(S.art, { night: sc.night });
   document.getElementById("tags").innerHTML = sc.members.map((a) =>
-    `<div class="tag" data-card="${a.id}"><b>${esc(shortName(a.s.common))}</b><i>${esc(a.s.latin)}</i></div>`).join("");
+    `<div class="tag" data-card="${a.id}"><b>${esc(shortName(a.s.common))}</b><i>${esc(a.s.latin)}</i>${doingTagHtml()}</div>`).join("");
   sc.els = sc.members.map((a) => {
     const el = document.querySelector(`#animals .critter[data-id="${a.id}"]`);
     // A touch makes the animal jump and look; the click that follows opens its card.
-    el.addEventListener("pointerdown", () => { if (!still()) sc.world.poke(a.id); });
+    el.addEventListener("pointerdown", () => { if (!still()) sc.world.poke(a.id, !gentle()); });   // gentle: only the tapped one reacts, no wave
     return { el, tag: document.querySelector(`#tags .tag[data-card="${a.id}"]`), last: {} };
   });
   const narrow = L.W < 300;
@@ -247,12 +263,14 @@ function build() {
 // Draws the animals and moves each animal's button to where it is now.
 export function draw(force) {
   if (!sc || !sc.layout || !sc.els.length || !sc.canvas) return;
+  if (still() || gentle()) seekEnd(sc.world);   // hide and seek: with the scene kept still nobody stays out of sight
   const L = sc.layout, ctx = sc.canvas.getContext("2d"), info = sc.world.info();
   ctx.setTransform(sc.dpr, 0, 0, sc.dpr, 0, 0);
   ctx.clearRect(0, 0, L.W, L.H);
   if (sc.mood === "foggy") ctx.globalAlpha = 0.86;
   sc.world.draw(ctx);
   ctx.globalAlpha = 1;
+  sc.glow = thunderShow(ctx, sc, L, still() || gentle(), toast);   // a storm's one soft brightening, over the whole picture
   let moved = force;
   info.forEach((f, i) => {
     const e = sc.els[i]; if (!e || !e.el.isConnected) return;
@@ -260,6 +278,9 @@ export function draw(force) {
     const box = `${left.toFixed(0)}|${top.toFixed(0)}|${w.toFixed(0)}|${h.toFixed(0)}`;
     if (e.last.box !== box) { e.el.style.cssText = `left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;z-index:${2 + Math.round(f.d * 2)}`; e.last.box = box; moved = true; }
     if (e.last.state !== f.state) { e.el.dataset.state = f.state; e.last.state = f.state; }
+    if (e.last.hid !== f.hidden) { seekVeil(e.el, e.tag, f.hidden); e.last.hid = f.hidden; }   // out of sight in hide and seek: no button, no name tag
+    // "What is it doing?": a short line on the name tag when it starts to eat, sleep or do its special move.
+    if (e.last.doing !== f.doing) { e.last.doing = f.doing; if (noteDoing(sc, i, f.doing, shortName(sc.members[i].s.common))) moved = true; }
   });
   sc.info = info;
   if (moved && sc.tagSizes) placeTags();
@@ -356,10 +377,11 @@ window.__wfClock = {
 };
 // Test hook: what each animal is doing now (x is 0 to 1 across the scene; lift is height above the ground in body sizes).
 window.__wfScene = () => sc && {
-  key: sc.key, set: sc.set, photos: sc.world.chars.filter((c) => c.photo || c.life).map((c) => c.id), puppets: sc.world.chars.filter((c) => c.life).map((c) => c.id), solid: sc.world.chars.filter((c) => c.solidDrawn).map((c) => c.id), land: sc.land.id, mood: sc.mood, t: sc.t, found: [...sc.found].sort(), cmd: sc.cmd, props: sc.world.props.length, bits: sc.world.drops.map((d) => d.kind || "drop"),
+  key: sc.key, set: sc.set, photos: sc.world.chars.filter((c) => c.photo || c.life).map((c) => c.id), puppets: sc.world.chars.filter((c) => c.life).map((c) => c.id), solid: sc.world.chars.filter((c) => c.solidDrawn).map((c) => c.id), land: sc.land.id, mood: sc.mood, t: sc.t, found: [...sc.found].sort(), cmd: sc.cmd, seek: seekState(sc.world), follow: followInfo(), props: sc.world.props.length, thunder: { ...thunderInfo(sc.world), drawn: sc.glow || 0 },party: !!sc.world.party, bits: sc.world.drops.map((d) => d.kind || "drop"),
+  ground: groundInfo(sc.world),   // { puddles, drawn, places, splashes, caps, capsThrown, snowBits }
   animals: sc.world.info().map((f, i) => { const m = sc.members[i];
     return { id: m.id, kind: m.kind, move: m.move, leader: f.leader, index: m.index, size: f.size, W: sc.layout.W, home: m.home, low: m.low, high: m.high, spacing: m.spacing,
-      state: f.state, x: f.x / sc.layout.W, d: m.d, lift: f.y / f.size, airborne: f.airborne, facing: f.facing, rig: f.rig, accessory: f.accessory, gear: f.gear, trick: f.trick, asleep: f.asleep, roost: f.roost == null ? null : f.roost / sc.layout.W, top: f.top, bottom: f.bottom, vx: f.vx / f.size }; }),
+      state: f.state, x: f.x / sc.layout.W, d: m.d, lift: f.y / f.size, airborne: f.airborne, facing: f.facing, rig: f.rig, accessory: f.accessory, fetch: f.fetch, fetched: f.fetched,gear: f.gear, trick: f.trick, hidden: f.hidden, hiding: f.hiding, doing: f.doing, caption: doingCaption(m.id, f.doing), startled: f.startled,copy: f.copy, asleep: f.asleep, roost: f.roost == null ? null : f.roost / sc.layout.W, top: f.top, bottom: f.bottom, vx: f.vx / f.size }; }),
 };
 export const sceneNow = () => sc;
 export { todayNumber };

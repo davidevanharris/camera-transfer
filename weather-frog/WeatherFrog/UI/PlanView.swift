@@ -55,7 +55,7 @@ struct PlanView: View {
                         link(row, weather: weather)
                     }
                 } header: {
-                    Text("Good today and tomorrow in \(place.name)")
+                    Text("Good times in \(place.name)")
                 } footer: {
                     Text("Next 2 days, best first.")
                 }
@@ -68,7 +68,7 @@ struct PlanView: View {
                 }
             }
             if !poor.isEmpty {
-                Section("Not good in the next 2 days") {
+                Section("Not the weather for") {
                     ForEach(poor) { row in
                         link(row, weather: weather)
                     }
@@ -247,7 +247,7 @@ struct ActivityDetailView: View {
                 } header: {
                     Text("What to wear and bring")
                 } footer: {
-                    Text("For \(Fmt.weekday(hour.time, in: weather.timeZone, midSentence: true)) at \(Fmt.hour(hour.time, in: weather.timeZone)): \(hour.condition.title.lowercased()), feels like \(Fmt.temp(hour.feelsLike)). General suggestions from the forecast. \(ActivityPlanner.caveat(for: activity) ?? "")")
+                    Text("For \(Fmt.weekday(hour.time, in: weather.timeZone, midSentence: true)) at \(Fmt.hour(hour.time, in: weather.timeZone)): \(hour.condition.title.lowercased()), feels like \(Fmt.temp(hour.feelsLike)). These are ideas from the forecast.\(ActivityPlanner.caveat(for: activity).map { " " + $0 } ?? "")")
                 }
             }
         }
@@ -363,7 +363,7 @@ struct FavoritesCard: View {
         let favorites = model.allActivities.filter { model.isFavorite($0) }
         if !favorites.isEmpty {
             Button(action: openPlan) {
-                Card(title: "Next good times", symbol: "figure.hiking") {
+                Card(title: "Your activities", symbol: "figure.hiking") {
                     VStack(spacing: 10) {
                         ForEach(favorites) { activity in
                             let scores = Array(ActivityPlanner.scores(activity, weather: weather, units: model.units).prefix(24))

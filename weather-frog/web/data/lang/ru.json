@@ -1,0 +1,1150 @@
+{
+ "version": 1,
+ "language": {
+  "code": "ru",
+  "en": "Russian",
+  "own": "Русский",
+  "dir": "ltr",
+  "voices": [
+   "ru-RU",
+   "ru"
+  ]
+ },
+ "about": "Language Animals content, Russian. 't' is the text in Russian (Cyrillic; single words and names carry a combining acute accent U+0301 on the stressed vowel, ё is always stressed, full sentences are unmarked), 'tr' a simple romanised spelling, 'en' the English, 'say' a stress guide for a grown-up (capitals on the stressed syllable). Icons and ids are the same in every language file. Russian has no articles. All nouns are stored in the nominative and actions in the he/she/it form, and every phrase pattern uses its inserted words in exactly those forms. Phrase placeholders: {animal}, {clothes}, {action}, {word}.",
+ "animals": {
+  "glass-manduriacu": {
+   "t": "стекля́нная лягу́шка Мандуриа́ку",
+   "tr": "steklyannaya lyagushka Manduriaku",
+   "en": "the Manduriacu glass frog",
+   "kind": "лягушка",
+   "say": "stek-LYAN-na-ya lya-GUSH-ka man-du-ri-A-ku"
+  },
+  "glass-balionotus": {
+   "t": "стекля́нная лягу́шка Ми́ндо",
+   "tr": "steklyannaya lyagushka Mindo",
+   "en": "the Mindo glass frog",
+   "kind": "лягушка",
+   "say": "stek-LYAN-na-ya lya-GUSH-ka MIN-do"
+  },
+  "glass-nouns": {
+   "t": "стекля́нная лягу́шка Но́унс",
+   "tr": "steklyannaya lyagushka Nouns",
+   "en": "the Nouns' glass frog",
+   "kind": "лягушка",
+   "say": "stek-LYAN-na-ya lya-GUSH-ka NO-uns"
+  },
+  "glass-mashpi": {
+   "t": "стекля́нная лягу́шка Ма́шпи",
+   "tr": "steklyannaya lyagushka Mashpi",
+   "en": "the Mashpi glass frog",
+   "kind": "лягушка",
+   "say": "stek-LYAN-na-ya lya-GUSH-ka MASH-pi"
+  },
+  "sloth-pygmy": {
+   "t": "ка́рликовый лени́вец",
+   "tr": "karlikovy lenivets",
+   "en": "the pygmy sloth",
+   "kind": "ленивец",
+   "say": "KAR-li-ko-vy le-NI-vets"
+  },
+  "sloth-maned": {
+   "t": "се́верный оше́йниковый лени́вец",
+   "tr": "severny osheynikovy lenivets",
+   "en": "the northern maned sloth",
+   "kind": "ленивец",
+   "say": "SE-ver-ny o-SHEY-ni-ko-vy le-NI-vets"
+  },
+  "sloth-southern-maned": {
+   "t": "ю́жный оше́йниковый лени́вец",
+   "tr": "yuzhny osheynikovy lenivets",
+   "en": "the southern maned sloth",
+   "kind": "ленивец",
+   "say": "YUZH-ny o-SHEY-ni-ko-vy le-NI-vets"
+  },
+  "koala-nsw": {
+   "t": "коа́ла из Но́вого Ю́жного Уэ́льса",
+   "tr": "koala iz Novogo Yuzhnogo Uelsa",
+   "en": "the New South Wales koala",
+   "kind": "коала",
+   "say": "ko-A-la iz NO-vo-go YUZH-no-go u-EL-sa"
+  },
+  "koala-qld": {
+   "t": "коа́ла из Кви́нсленда",
+   "tr": "koala iz Kvinslenda",
+   "en": "the Queensland koala",
+   "kind": "коала",
+   "say": "ko-A-la iz KVIN-slen-da"
+  },
+  "koala-vic": {
+   "t": "коа́ла из Викто́рии",
+   "tr": "koala iz Viktorii",
+   "en": "the Victorian koala",
+   "kind": "коала",
+   "say": "ko-A-la iz vik-TO-ri-i"
+  },
+  "koala-joey": {
+   "t": "ма́ма-коа́ла с малышо́м",
+   "tr": "mama-koala s malyshom",
+   "en": "the koala mother with her joey",
+   "kind": "коала",
+   "say": "MA-ma-ko-A-la s ma-ly-SHOM"
+  },
+  "panda-giant": {
+   "t": "больша́я па́нда",
+   "tr": "bolshaya panda",
+   "en": "the giant panda",
+   "kind": "панда",
+   "say": "bol-SHA-ya PAN-da"
+  },
+  "panda-qinling": {
+   "t": "циньли́нская па́нда",
+   "tr": "tsinlinskaya panda",
+   "en": "the Qinling panda",
+   "kind": "панда",
+   "say": "tsin-LIN-ska-ya PAN-da"
+  },
+  "panda-red": {
+   "t": "гимала́йская кра́сная па́нда",
+   "tr": "gimalayskaya krasnaya panda",
+   "en": "the Himalayan red panda",
+   "kind": "панда",
+   "say": "gi-ma-LAY-ska-ya KRAS-na-ya PAN-da"
+  },
+  "panda-chinese-red": {
+   "t": "кита́йская кра́сная па́нда",
+   "tr": "kitayskaya krasnaya panda",
+   "en": "the Chinese red panda",
+   "kind": "панда",
+   "say": "ki-TAY-ska-ya KRAS-na-ya PAN-da"
+  },
+  "capy-mara": {
+   "t": "патаго́нская ма́ра",
+   "tr": "patagonskaya mara",
+   "en": "the Patagonian mara",
+   "kind": "мара",
+   "say": "pa-ta-GON-ska-ya MA-ra"
+  },
+  "capy-guineapig": {
+   "t": "морска́я сви́нка Са́нта-Катари́ны",
+   "tr": "morskaya svinka Santa-Katariny",
+   "en": "Santa Catarina's guinea pig",
+   "kind": "морская свинка",
+   "say": "mor-SKA-ya SVIN-ka SAN-ta-ka-ta-RI-ny"
+  },
+  "bat-white": {
+   "t": "бе́лый листоно́с",
+   "tr": "bely listonos",
+   "en": "the Honduran white bat",
+   "kind": "летучая мышь",
+   "say": "BE-ly lis-to-NOS"
+  },
+  "bat-flyingfox": {
+   "t": "сероголо́вая лету́чая лиси́ца",
+   "tr": "serogolovaya letuchaya lisitsa",
+   "en": "the grey-headed flying fox",
+   "kind": "летучая лисица",
+   "say": "se-ro-go-LO-va-ya le-TU-cha-ya li-SI-tsa"
+  },
+  "bat-painted": {
+   "t": "расписна́я лету́чая мышь",
+   "tr": "raspisnaya letuchaya mysh",
+   "en": "the painted bat",
+   "kind": "летучая мышь",
+   "say": "ras-pis-NA-ya le-TU-cha-ya MYSH"
+  },
+  "bat-spectacled": {
+   "t": "очко́вая лету́чая лиси́ца",
+   "tr": "ochkovaya letuchaya lisitsa",
+   "en": "the spectacled flying fox",
+   "kind": "летучая лисица",
+   "say": "och-KO-va-ya le-TU-cha-ya li-SI-tsa"
+  },
+  "snake-kingcobra": {
+   "t": "короле́вская ко́бра",
+   "tr": "korolevskaya kobra",
+   "en": "the king cobra",
+   "kind": "кобра",
+   "say": "ko-ro-LEV-ska-ya KOB-ra"
+  },
+  "snake-racer": {
+   "t": "антигуа́нский по́лоз",
+   "tr": "antiguanskiy poloz",
+   "en": "the Antiguan racer snake",
+   "kind": "полоз",
+   "say": "an-ti-gu-AN-skiy PO-loz"
+  },
+  "snake-roundisland": {
+   "t": "уда́в с о́строва Ра́унд",
+   "tr": "udav s ostrova Raund",
+   "en": "the Round Island boa",
+   "kind": "удав",
+   "say": "u-DAV s OS-tro-va RA-und"
+  },
+  "snake-sfgarter": {
+   "t": "сан-франци́сская подвя́зочная змея́",
+   "tr": "san-frantsisskaya podvyazochnaya zmeya",
+   "en": "the San Francisco garter snake",
+   "kind": "змея",
+   "say": "san-fran-TSIS-ska-ya pod-VYA-zoch-na-ya zme-YA"
+  },
+  "golden": {
+   "t": "пана́мская золота́я лягу́шка",
+   "tr": "panamskaya zolotaya lyagushka",
+   "en": "the Panamanian golden frog",
+   "kind": "лягушка",
+   "say": "pa-NAM-ska-ya zo-lo-TA-ya lya-GUSH-ka"
+  },
+  "harlequin": {
+   "t": "пёстрая лягу́шка-арлеки́н",
+   "tr": "pyostraya lyagushka-arlekin",
+   "en": "the variable harlequin frog",
+   "kind": "лягушка",
+   "say": "PYOS-tra-ya lya-GUSH-ka-ar-le-KIN"
+  },
+  "lemurleaf": {
+   "t": "лему́ровая ква́кша",
+   "tr": "lemurovaya kvaksha",
+   "en": "the lemur leaf frog",
+   "kind": "квакша",
+   "say": "le-MU-ro-va-ya KVAK-sha"
+  },
+  "bluesided": {
+   "t": "синебо́кая ква́кша",
+   "tr": "sinebokaya kvaksha",
+   "en": "the blue-sided leaf frog",
+   "kind": "квакша",
+   "say": "si-ne-BO-ka-ya KVAK-sha"
+  },
+  "golfodulcean": {
+   "t": "полоса́тый листола́з",
+   "tr": "polosaty listolaz",
+   "en": "the Golfo Dulce poison frog",
+   "kind": "лягушка",
+   "say": "po-lo-SA-ty lis-to-LAZ"
+  },
+  "sihek": {
+   "t": "гуа́мский зиморо́док",
+   "tr": "guamskiy zimorodok",
+   "en": "the Guam kingfisher",
+   "kind": "зимородок",
+   "say": "gu-AM-skiy zi-mo-RO-dok"
+  },
+  "alala": {
+   "t": "гава́йский во́рон",
+   "tr": "gavayskiy voron",
+   "en": "the Hawaiian crow",
+   "kind": "ворон",
+   "say": "ga-VAY-skiy VO-ron"
+  }
+ },
+ "groups": [
+  {
+   "id": "weather",
+   "en": "Weather",
+   "t": "Пого́да",
+   "tr": "Pogoda",
+   "say": "po-GO-da"
+  },
+  {
+   "id": "clothes",
+   "en": "Clothes",
+   "t": "Оде́жда",
+   "tr": "Odezhda",
+   "say": "o-DEZH-da"
+  },
+  {
+   "id": "actions",
+   "en": "Actions",
+   "t": "Де́йствия",
+   "tr": "Deystviya",
+   "say": "DEY-stvi-ya"
+  },
+  {
+   "id": "colours",
+   "en": "Colours",
+   "t": "Цвета́",
+   "tr": "Tsveta",
+   "say": "tsve-TA"
+  },
+  {
+   "id": "numbers",
+   "en": "Numbers",
+   "t": "Чи́сла",
+   "tr": "Chisla",
+   "say": "CHIS-la"
+  },
+  {
+   "id": "body",
+   "en": "Body",
+   "t": "Те́ло",
+   "tr": "Telo",
+   "say": "TE-lo"
+  },
+  {
+   "id": "nature",
+   "en": "Nature",
+   "t": "Приро́да",
+   "tr": "Priroda",
+   "say": "pri-RO-da"
+  },
+  {
+   "id": "hello",
+   "en": "Hello",
+   "t": "Приве́тствия",
+   "tr": "Privetstviya",
+   "say": "pri-VET-stvi-ya"
+  }
+ ],
+ "words": [
+  {
+   "id": "sun",
+   "group": "weather",
+   "t": "со́лнце",
+   "tr": "solntse",
+   "en": "the sun",
+   "say": "SON-tse",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "moon",
+   "group": "weather",
+   "t": "луна́",
+   "tr": "luna",
+   "en": "the moon",
+   "say": "lu-NA",
+   "icon": "wx:moon"
+  },
+  {
+   "id": "star",
+   "group": "weather",
+   "t": "звезда́",
+   "tr": "zvezda",
+   "en": "the star",
+   "say": "zvez-DA",
+   "icon": "wx:star"
+  },
+  {
+   "id": "cloud",
+   "group": "weather",
+   "t": "о́блако",
+   "tr": "oblako",
+   "en": "the cloud",
+   "say": "OB-la-ko",
+   "icon": "wx:cloud"
+  },
+  {
+   "id": "rain",
+   "group": "weather",
+   "t": "дождь",
+   "tr": "dozhd",
+   "en": "the rain",
+   "say": "DOZHD",
+   "icon": "wx:rain"
+  },
+  {
+   "id": "snow",
+   "group": "weather",
+   "t": "снег",
+   "tr": "sneg",
+   "en": "the snow",
+   "say": "SNEG",
+   "icon": "wx:snow"
+  },
+  {
+   "id": "wind",
+   "group": "weather",
+   "t": "ве́тер",
+   "tr": "veter",
+   "en": "the wind",
+   "say": "VE-ter",
+   "icon": "wx:wind"
+  },
+  {
+   "id": "storm",
+   "group": "weather",
+   "t": "гроза́",
+   "tr": "groza",
+   "en": "the storm",
+   "say": "gro-ZA",
+   "icon": "wx:storm"
+  },
+  {
+   "id": "fog",
+   "group": "weather",
+   "t": "тума́н",
+   "tr": "tuman",
+   "en": "the fog",
+   "say": "tu-MAN",
+   "icon": "wx:fog"
+  },
+  {
+   "id": "rainbow",
+   "group": "weather",
+   "t": "ра́дуга",
+   "tr": "raduga",
+   "en": "the rainbow",
+   "say": "RA-du-ga",
+   "icon": "wx:rainbow"
+  },
+  {
+   "id": "heat",
+   "group": "weather",
+   "t": "жара́",
+   "tr": "zhara",
+   "en": "the heat",
+   "say": "zha-RA",
+   "icon": "wx:hot"
+  },
+  {
+   "id": "coldness",
+   "group": "weather",
+   "t": "хо́лод",
+   "tr": "kholod",
+   "en": "the cold",
+   "say": "KHO-lod",
+   "icon": "wx:cold"
+  },
+  {
+   "id": "sunhat",
+   "group": "clothes",
+   "t": "шля́па",
+   "tr": "shlyapa",
+   "en": "a sun hat",
+   "say": "SHLYA-pa",
+   "icon": "animal:golden:6"
+  },
+  {
+   "id": "leafumbrella",
+   "group": "clothes",
+   "t": "зо́нтик из листа́",
+   "tr": "zontik iz lista",
+   "en": "a leaf umbrella",
+   "say": "ZON-tik iz lis-TA",
+   "icon": "animal:glass-manduriacu:7"
+  },
+  {
+   "id": "scarf",
+   "group": "clothes",
+   "t": "шарф",
+   "tr": "sharf",
+   "en": "a scarf",
+   "say": "SHARF",
+   "icon": "animal:panda-red:8"
+  },
+  {
+   "id": "winterhat",
+   "group": "clothes",
+   "t": "ша́пка",
+   "tr": "shapka",
+   "en": "a woolly hat",
+   "say": "SHAP-ka",
+   "icon": "animal:panda-giant:8"
+  },
+  {
+   "id": "nightcap",
+   "group": "clothes",
+   "t": "ночно́й колпа́к",
+   "tr": "nochnoy kolpak",
+   "en": "a nightcap",
+   "say": "noch-NOY kol-PAK",
+   "icon": "animal:koala-nsw:9"
+  },
+  {
+   "id": "coat",
+   "group": "clothes",
+   "t": "пальто́",
+   "tr": "palto",
+   "en": "a coat",
+   "say": "pal-TO",
+   "icon": null
+  },
+  {
+   "id": "raincoat",
+   "group": "clothes",
+   "t": "дождеви́к",
+   "tr": "dozhdevik",
+   "en": "a raincoat",
+   "say": "dozh-de-VIK",
+   "icon": null
+  },
+  {
+   "id": "boots",
+   "group": "clothes",
+   "t": "сапоги́",
+   "tr": "sapogi",
+   "en": "boots",
+   "say": "sa-po-GI",
+   "icon": null
+  },
+  {
+   "id": "gloves",
+   "group": "clothes",
+   "t": "перча́тки",
+   "tr": "perchatki",
+   "en": "gloves",
+   "say": "per-CHAT-ki",
+   "icon": null
+  },
+  {
+   "id": "shoes",
+   "group": "clothes",
+   "t": "боти́нки",
+   "tr": "botinki",
+   "en": "shoes",
+   "say": "bo-TIN-ki",
+   "icon": null
+  },
+  {
+   "id": "walks",
+   "group": "actions",
+   "t": "хо́дит",
+   "tr": "khodit",
+   "en": "walks",
+   "say": "KHO-dit",
+   "icon": "animal:panda-giant:1"
+  },
+  {
+   "id": "hops",
+   "group": "actions",
+   "t": "пры́гает",
+   "tr": "prygayet",
+   "en": "hops",
+   "say": "PRY-ga-yet",
+   "icon": "animal:glass-manduriacu:1"
+  },
+  {
+   "id": "eats",
+   "group": "actions",
+   "t": "ест",
+   "tr": "yest",
+   "en": "eats",
+   "say": "YEST",
+   "icon": "animal:panda-giant:3"
+  },
+  {
+   "id": "sleeps",
+   "group": "actions",
+   "t": "спит",
+   "tr": "spit",
+   "en": "sleeps",
+   "say": "SPIT",
+   "icon": "animal:koala-nsw:5"
+  },
+  {
+   "id": "flies",
+   "group": "actions",
+   "t": "лета́ет",
+   "tr": "letayet",
+   "en": "flies",
+   "say": "le-TA-yet",
+   "icon": "animal:alala:1"
+  },
+  {
+   "id": "hangs",
+   "group": "actions",
+   "t": "виси́т",
+   "tr": "visit",
+   "en": "hangs",
+   "say": "vi-SIT",
+   "icon": "animal:bat-flyingfox:4"
+  },
+  {
+   "id": "swims",
+   "group": "actions",
+   "t": "пла́вает",
+   "tr": "plavayet",
+   "en": "swims",
+   "say": "PLA-va-yet",
+   "icon": "animal:sloth-pygmy:4"
+  },
+  {
+   "id": "climbs",
+   "group": "actions",
+   "t": "ла́зает",
+   "tr": "lazayet",
+   "en": "climbs",
+   "say": "LA-za-yet",
+   "icon": "animal:koala-qld:1"
+  },
+  {
+   "id": "runs",
+   "group": "actions",
+   "t": "бе́гает",
+   "tr": "begayet",
+   "en": "runs",
+   "say": "BE-ga-yet",
+   "icon": "animal:capy-mara:1"
+  },
+  {
+   "id": "slithers",
+   "group": "actions",
+   "t": "по́лзает",
+   "tr": "polzayet",
+   "en": "slithers",
+   "say": "POL-za-yet",
+   "icon": "animal:snake-racer:1"
+  },
+  {
+   "id": "red",
+   "group": "colours",
+   "t": "кра́сный",
+   "tr": "krasny",
+   "en": "red",
+   "say": "KRAS-ny",
+   "icon": "swatch:#d93a3a"
+  },
+  {
+   "id": "blue",
+   "group": "colours",
+   "t": "си́ний",
+   "tr": "siniy",
+   "en": "blue",
+   "say": "SI-niy",
+   "icon": "swatch:#2f6fdb"
+  },
+  {
+   "id": "green",
+   "group": "colours",
+   "t": "зелёный",
+   "tr": "zelyony",
+   "en": "green",
+   "say": "ze-LYO-ny",
+   "icon": "swatch:#2e9e4f"
+  },
+  {
+   "id": "yellow",
+   "group": "colours",
+   "t": "жёлтый",
+   "tr": "zhyolty",
+   "en": "yellow",
+   "say": "ZHYOL-ty",
+   "icon": "swatch:#f2cf2e"
+  },
+  {
+   "id": "orange",
+   "group": "colours",
+   "t": "ора́нжевый",
+   "tr": "oranzhevy",
+   "en": "orange",
+   "say": "o-RAN-zhe-vy",
+   "icon": "swatch:#f08a24"
+  },
+  {
+   "id": "pink",
+   "group": "colours",
+   "t": "ро́зовый",
+   "tr": "rozovy",
+   "en": "pink",
+   "say": "RO-zo-vy",
+   "icon": "swatch:#f48fb1"
+  },
+  {
+   "id": "purple",
+   "group": "colours",
+   "t": "фиоле́товый",
+   "tr": "fioletovy",
+   "en": "purple",
+   "say": "fi-o-LE-to-vy",
+   "icon": "swatch:#8e44ad"
+  },
+  {
+   "id": "brown",
+   "group": "colours",
+   "t": "кори́чневый",
+   "tr": "korichnevy",
+   "en": "brown",
+   "say": "ko-RICH-ne-vy",
+   "icon": "swatch:#7a4a2b"
+  },
+  {
+   "id": "black",
+   "group": "colours",
+   "t": "чёрный",
+   "tr": "chyorny",
+   "en": "black",
+   "say": "CHYOR-ny",
+   "icon": "swatch:#1b1b1b"
+  },
+  {
+   "id": "white",
+   "group": "colours",
+   "t": "бе́лый",
+   "tr": "bely",
+   "en": "white",
+   "say": "BE-ly",
+   "icon": "swatch:#ffffff"
+  },
+  {
+   "id": "grey",
+   "group": "colours",
+   "t": "се́рый",
+   "tr": "sery",
+   "en": "grey",
+   "say": "SE-ry",
+   "icon": "swatch:#8d8d93"
+  },
+  {
+   "id": "gold",
+   "group": "colours",
+   "t": "золото́й",
+   "tr": "zolotoy",
+   "en": "golden",
+   "say": "zo-lo-TOY",
+   "icon": "swatch:#d4a017"
+  },
+  {
+   "id": "one",
+   "group": "numbers",
+   "t": "оди́н",
+   "tr": "odin",
+   "en": "one",
+   "say": "o-DIN",
+   "icon": "dots:1"
+  },
+  {
+   "id": "two",
+   "group": "numbers",
+   "t": "два",
+   "tr": "dva",
+   "en": "two",
+   "say": "DVA",
+   "icon": "dots:2"
+  },
+  {
+   "id": "three",
+   "group": "numbers",
+   "t": "три",
+   "tr": "tri",
+   "en": "three",
+   "say": "TRI",
+   "icon": "dots:3"
+  },
+  {
+   "id": "four",
+   "group": "numbers",
+   "t": "четы́ре",
+   "tr": "chetyre",
+   "en": "four",
+   "say": "che-TY-re",
+   "icon": "dots:4"
+  },
+  {
+   "id": "five",
+   "group": "numbers",
+   "t": "пять",
+   "tr": "pyat",
+   "en": "five",
+   "say": "PYAT",
+   "icon": "dots:5"
+  },
+  {
+   "id": "six",
+   "group": "numbers",
+   "t": "шесть",
+   "tr": "shest",
+   "en": "six",
+   "say": "SHEST",
+   "icon": "dots:6"
+  },
+  {
+   "id": "seven",
+   "group": "numbers",
+   "t": "семь",
+   "tr": "sem",
+   "en": "seven",
+   "say": "SEM",
+   "icon": "dots:7"
+  },
+  {
+   "id": "eight",
+   "group": "numbers",
+   "t": "во́семь",
+   "tr": "vosem",
+   "en": "eight",
+   "say": "VO-sem",
+   "icon": "dots:8"
+  },
+  {
+   "id": "nine",
+   "group": "numbers",
+   "t": "де́вять",
+   "tr": "devyat",
+   "en": "nine",
+   "say": "DE-vyat",
+   "icon": "dots:9"
+  },
+  {
+   "id": "ten",
+   "group": "numbers",
+   "t": "де́сять",
+   "tr": "desyat",
+   "en": "ten",
+   "say": "DE-syat",
+   "icon": "dots:10"
+  },
+  {
+   "id": "head",
+   "group": "body",
+   "t": "голова́",
+   "tr": "golova",
+   "en": "the head",
+   "say": "go-lo-VA",
+   "icon": "animal:panda-giant"
+  },
+  {
+   "id": "eyes",
+   "group": "body",
+   "t": "глаза́",
+   "tr": "glaza",
+   "en": "the eyes",
+   "say": "gla-ZA",
+   "icon": "animal:lemurleaf"
+  },
+  {
+   "id": "ears",
+   "group": "body",
+   "t": "у́ши",
+   "tr": "ushi",
+   "en": "the ears",
+   "say": "U-shi",
+   "icon": "animal:koala-vic"
+  },
+  {
+   "id": "nose",
+   "group": "body",
+   "t": "нос",
+   "tr": "nos",
+   "en": "the nose",
+   "say": "NOS",
+   "icon": "animal:koala-nsw"
+  },
+  {
+   "id": "mouth",
+   "group": "body",
+   "t": "рот",
+   "tr": "rot",
+   "en": "the mouth",
+   "say": "ROT",
+   "icon": "animal:golden"
+  },
+  {
+   "id": "legs",
+   "group": "body",
+   "t": "ла́пы",
+   "tr": "lapy",
+   "en": "the legs",
+   "say": "LA-py",
+   "icon": "animal:capy-mara"
+  },
+  {
+   "id": "tail",
+   "group": "body",
+   "t": "хвост",
+   "tr": "khvost",
+   "en": "the tail",
+   "say": "KHVOST",
+   "icon": "animal:panda-red"
+  },
+  {
+   "id": "wings",
+   "group": "body",
+   "t": "кры́лья",
+   "tr": "krylya",
+   "en": "the wings",
+   "say": "KRYL-ya",
+   "icon": "animal:bat-flyingfox:1"
+  },
+  {
+   "id": "beak",
+   "group": "body",
+   "t": "клюв",
+   "tr": "klyuv",
+   "en": "the beak",
+   "say": "KLYUV",
+   "icon": "animal:sihek"
+  },
+  {
+   "id": "fur",
+   "group": "body",
+   "t": "шерсть",
+   "tr": "sherst",
+   "en": "the fur",
+   "say": "SHERST",
+   "icon": "animal:panda-chinese-red"
+  },
+  {
+   "id": "tree",
+   "group": "nature",
+   "t": "де́рево",
+   "tr": "derevo",
+   "en": "the tree",
+   "say": "DE-re-vo",
+   "icon": "land:eucalypt"
+  },
+  {
+   "id": "leaf",
+   "group": "nature",
+   "t": "лист",
+   "tr": "list",
+   "en": "the leaf",
+   "say": "LIST",
+   "icon": null
+  },
+  {
+   "id": "flower",
+   "group": "nature",
+   "t": "цвето́к",
+   "tr": "tsvetok",
+   "en": "the flower",
+   "say": "tsve-TOK",
+   "icon": null
+  },
+  {
+   "id": "forest",
+   "group": "nature",
+   "t": "лес",
+   "tr": "les",
+   "en": "the forest",
+   "say": "LES",
+   "icon": "land:choco"
+  },
+  {
+   "id": "mountain",
+   "group": "nature",
+   "t": "гора́",
+   "tr": "gora",
+   "en": "the mountain",
+   "say": "go-RA",
+   "icon": "land:qinling"
+  },
+  {
+   "id": "river",
+   "group": "nature",
+   "t": "река́",
+   "tr": "reka",
+   "en": "the river",
+   "say": "re-KA",
+   "icon": "land:panama"
+  },
+  {
+   "id": "sea",
+   "group": "nature",
+   "t": "мо́ре",
+   "tr": "more",
+   "en": "the sea",
+   "say": "MO-re",
+   "icon": "land:palmyra"
+  },
+  {
+   "id": "island",
+   "group": "nature",
+   "t": "о́стров",
+   "tr": "ostrov",
+   "en": "the island",
+   "say": "OS-trov",
+   "icon": "land:escudo"
+  },
+  {
+   "id": "rock",
+   "group": "nature",
+   "t": "ка́мень",
+   "tr": "kamen",
+   "en": "the rock",
+   "say": "KA-men",
+   "icon": "land:antigua"
+  },
+  {
+   "id": "sky",
+   "group": "nature",
+   "t": "не́бо",
+   "tr": "nebo",
+   "en": "the sky",
+   "say": "NE-bo",
+   "icon": null
+  },
+  {
+   "id": "hi",
+   "group": "hello",
+   "t": "приве́т",
+   "tr": "privet",
+   "en": "hello",
+   "say": "pri-VET",
+   "icon": null
+  },
+  {
+   "id": "bye",
+   "group": "hello",
+   "t": "до свида́ния",
+   "tr": "do svidaniya",
+   "en": "goodbye",
+   "say": "do svi-DA-ni-ya",
+   "icon": null
+  },
+  {
+   "id": "please",
+   "group": "hello",
+   "t": "пожа́луйста",
+   "tr": "pozhaluysta",
+   "en": "please",
+   "say": "po-ZHA-lu-sta",
+   "icon": null
+  },
+  {
+   "id": "thanks",
+   "group": "hello",
+   "t": "спаси́бо",
+   "tr": "spasibo",
+   "en": "thank you",
+   "say": "spa-SI-bo",
+   "icon": null
+  },
+  {
+   "id": "welcome",
+   "group": "hello",
+   "t": "не́ за что",
+   "tr": "ne za chto",
+   "en": "you're welcome",
+   "say": "NE za shto",
+   "icon": null
+  },
+  {
+   "id": "yes",
+   "group": "hello",
+   "t": "да",
+   "tr": "da",
+   "en": "yes",
+   "say": "DA",
+   "icon": null
+  },
+  {
+   "id": "no",
+   "group": "hello",
+   "t": "нет",
+   "tr": "net",
+   "en": "no",
+   "say": "NET",
+   "icon": null
+  },
+  {
+   "id": "goodmorning",
+   "group": "hello",
+   "t": "до́брое у́тро",
+   "tr": "dobroye utro",
+   "en": "good morning",
+   "say": "DOB-ro-ye UT-ro",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "goodnight",
+   "group": "hello",
+   "t": "споко́йной но́чи",
+   "tr": "spokoynoy nochi",
+   "en": "good night",
+   "say": "spo-KOY-noy NO-chi",
+   "icon": "wx:moon"
+  },
+  {
+   "id": "seeyou",
+   "group": "hello",
+   "t": "до встре́чи",
+   "tr": "do vstrechi",
+   "en": "see you later",
+   "say": "do VSTRE-chi",
+   "icon": null
+  }
+ ],
+ "moods": {
+  "sunny": {
+   "t": "Солнечно.",
+   "tr": "Solnechno.",
+   "en": "It is sunny.",
+   "say": "SOL-nech-no"
+  },
+  "clearNight": {
+   "t": "Ясная ночь.",
+   "tr": "Yasnaya noch.",
+   "en": "The night is clear.",
+   "say": "YAS-na-ya NOCH"
+  },
+  "cloudy": {
+   "t": "Облачно.",
+   "tr": "Oblachno.",
+   "en": "It is cloudy.",
+   "say": "OB-lach-no"
+  },
+  "foggy": {
+   "t": "Туман.",
+   "tr": "Tuman.",
+   "en": "It is foggy.",
+   "say": "tu-MAN"
+  },
+  "rainy": {
+   "t": "Идёт дождь.",
+   "tr": "Idyot dozhd.",
+   "en": "It is raining.",
+   "say": "i-DYOT DOZHD"
+  },
+  "stormy": {
+   "t": "Гроза.",
+   "tr": "Groza.",
+   "en": "There is a storm.",
+   "say": "gro-ZA"
+  },
+  "snowy": {
+   "t": "Идёт снег.",
+   "tr": "Idyot sneg.",
+   "en": "It is snowing.",
+   "say": "i-DYOT SNEG"
+  },
+  "windy": {
+   "t": "Ветрено.",
+   "tr": "Vetreno.",
+   "en": "It is windy.",
+   "say": "VET-re-no"
+  },
+  "hot": {
+   "t": "Жарко.",
+   "tr": "Zharko.",
+   "en": "It is hot.",
+   "say": "ZHAR-ko"
+  },
+  "cold": {
+   "t": "Холодно.",
+   "tr": "Kholodno.",
+   "en": "It is cold.",
+   "say": "KHO-lod-no"
+  }
+ },
+ "phrases": [
+  {
+   "id": "wears",
+   "t": "{animal} одевается: вот {clothes}.",
+   "tr": "{animal} odevayetsya: vot {clothes}.",
+   "en": "{animal} is wearing {clothes}."
+  },
+  {
+   "id": "does",
+   "t": "{animal} {action}.",
+   "tr": "{animal} {action}.",
+   "en": "{animal} {action}."
+  },
+  {
+   "id": "here",
+   "t": "{animal} здесь.",
+   "tr": "{animal} zdes.",
+   "en": "{animal} is here."
+  },
+  {
+   "id": "almost",
+   "t": "Почти! Это {word}.",
+   "tr": "Pochti! Eto {word}.",
+   "en": "Almost! It is {word}."
+  },
+  {
+   "id": "yes",
+   "t": "Молодец!",
+   "tr": "Molodets!",
+   "en": "Well done!"
+  }
+ ]
+}

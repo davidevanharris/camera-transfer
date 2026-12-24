@@ -44,6 +44,8 @@
     units: store.get("wf-units", null) || guessUnits(),
     favs: store.get("wf-favs", []),
     calm: store.get("wf-calm", false) === true,
+    speaking: store.get("wf-speaking", false) === true,
+    // Language Animals: a grown-up has turned on speaking practice (the microphone). Off until then.
     art: store.get("wf-art", "storybook"),
     // the scene's art style (see artstyles.js)
     speed: store.get("wf-speed", 1),
@@ -2678,6 +2680,9 @@
       "id": "choco",
       "title": "Cloud forest, Ecuador",
       "place": "Choc\xF3-Andean cloud forest of northwestern Ecuador",
+      "lat": 0.2,
+      "lon": -78.9,
+      "near": "in Ecuador",
       "spots": [
         {
           "name": "a mossy tree covered in bromeliads",
@@ -2708,6 +2713,9 @@
       "id": "escudo",
       "title": "Mangrove island, Panama",
       "place": "red mangrove forest on a small Caribbean island of Panama",
+      "lat": 9.1,
+      "lon": -81.6,
+      "near": "on an island in Panama",
       "spots": [
         {
           "name": "a red mangrove tree standing on arching roots",
@@ -2735,6 +2743,9 @@
       "id": "atlantic",
       "title": "Atlantic Forest, Brazil",
       "place": "Atlantic Forest of Brazil",
+      "lat": -19.9,
+      "lon": -40.6,
+      "near": "in Brazil",
       "spots": [
         {
           "name": "a tall cecropia tree with big hand-shaped leaves",
@@ -2763,6 +2774,9 @@
       "id": "eucalypt",
       "title": "Gum tree forest, Australia",
       "place": "eucalypt forest of eastern Australia",
+      "lat": -31.4,
+      "lon": 152.9,
+      "near": "in eastern Australia",
       "spots": [
         {
           "name": "a tall flowering eucalyptus (gum) tree",
@@ -2794,6 +2808,9 @@
       "id": "sichuan",
       "title": "Bamboo mountains, Sichuan, China",
       "place": "mountain bamboo forest of Sichuan, China",
+      "lat": 31,
+      "lon": 103.2,
+      "near": "in Sichuan, China",
       "spots": [
         {
           "name": "a dense bamboo grove",
@@ -2822,6 +2839,9 @@
       "id": "qinling",
       "title": "Qinling Mountains, China",
       "place": "bamboo forest of the Qinling Mountains, China",
+      "lat": 33.6,
+      "lon": 107.8,
+      "near": "in the Qinling Mountains",
       "spots": [
         {
           "name": "a bamboo thicket",
@@ -2849,6 +2869,9 @@
       "id": "himalaya",
       "title": "Himalayan forest",
       "place": "eastern Himalayan mountain forest",
+      "lat": 27.1,
+      "lon": 88.1,
+      "near": "in the Himalaya",
       "spots": [
         {
           "name": "an old mossy tree with a hollow",
@@ -2876,6 +2899,9 @@
       "id": "patagonia",
       "title": "Patagonian steppe, Argentina",
       "place": "Patagonian steppe of Argentina",
+      "lat": -42.5,
+      "lon": -64,
+      "near": "in Patagonia",
       "spots": [
         {
           "name": "a thorny bush",
@@ -2903,6 +2929,9 @@
       "id": "moleques",
       "title": "Moleques do Sul island, Brazil",
       "place": "a small grassy island off southern Brazil",
+      "lat": -27.8,
+      "lon": -48.4,
+      "near": "on an island in Brazil",
       "spots": [
         {
           "name": "a rounded granite boulder",
@@ -2930,6 +2959,9 @@
       "id": "caribbean",
       "title": "Rainforest foothills, Costa Rica and Panama",
       "place": "Caribbean rainforest foothills of Costa Rica and Panama",
+      "lat": 10.4,
+      "lon": -84,
+      "near": "in Costa Rica",
       "spots": [
         {
           "name": "a heliconia plant with huge leaves",
@@ -2958,6 +2990,9 @@
       "id": "thai",
       "title": "Tropical forest, Thailand",
       "place": "tropical forest of Thailand",
+      "lat": 14.4,
+      "lon": 101.4,
+      "near": "in Thailand",
       "spots": [
         {
           "name": "a bamboo thicket",
@@ -2986,6 +3021,9 @@
       "id": "wettropics",
       "title": "Wet Tropics rainforest, Australia",
       "place": "Wet Tropics rainforest of far north Queensland, Australia",
+      "lat": -16.2,
+      "lon": 145.4,
+      "near": "in north Queensland, Australia",
       "spots": [
         {
           "name": "a big rainforest fig tree",
@@ -3013,6 +3051,9 @@
       "id": "antigua",
       "title": "Rocky islets, Antigua",
       "place": "a tiny rocky islet off Antigua in the Caribbean",
+      "lat": 17.1,
+      "lon": -61.7,
+      "near": "on an islet near Antigua",
       "spots": [
         {
           "name": "a sea-grape shrub with round leaves",
@@ -3040,6 +3081,9 @@
       "id": "roundisland",
       "title": "Round Island, Mauritius",
       "place": "Round Island, Mauritius",
+      "lat": -19.9,
+      "lon": 57.8,
+      "near": "on Round Island",
       "spots": [
         {
           "name": "a fan-leaved palm",
@@ -3067,6 +3111,9 @@
       "id": "sfpeninsula",
       "title": "Coastal ponds, San Francisco Peninsula",
       "place": "coastal ponds and marshes of the San Francisco Peninsula",
+      "lat": 37.3,
+      "lon": -122.4,
+      "near": "in California",
       "spots": [
         {
           "name": "tall cattail reeds",
@@ -3094,6 +3141,9 @@
       "id": "panama",
       "title": "Cloud forest stream, Panama",
       "place": "mountain stream in the cloud forest of central Panama",
+      "lat": 8.6,
+      "lon": -80.1,
+      "near": "in Panama",
       "spots": [
         {
           "name": "a mossy tree",
@@ -3122,6 +3172,9 @@
       "id": "costarica",
       "title": "Mountain valley, Costa Rica",
       "place": "a mountain valley with coffee farms in central Costa Rica",
+      "lat": 10,
+      "lon": -84.1,
+      "near": "in Costa Rica",
       "spots": [
         {
           "name": "coffee bushes with red berries",
@@ -3149,6 +3202,9 @@
       "id": "golfodulce",
       "title": "Golfo Dulce rainforest, Costa Rica",
       "place": "Pacific rainforest of Golfo Dulce, southern Costa Rica",
+      "lat": 8.7,
+      "lon": -83.2,
+      "near": "in southern Costa Rica",
       "spots": [
         {
           "name": "a tree with buttress roots",
@@ -3176,6 +3232,9 @@
       "id": "palmyra",
       "title": "Palmyra Atoll, Pacific Ocean",
       "place": "tropical forest on Palmyra Atoll in the Pacific, where sihek were set free in 2024",
+      "lat": 5.9,
+      "lon": -162.1,
+      "near": "on Palmyra Atoll",
       "spots": [
         {
           "name": "coconut palms",
@@ -3203,6 +3262,9 @@
       "id": "hawaii",
       "title": "\u02BB\u014Chi\u02BBa and koa forest, Hawai\u02BBi",
       "place": "\u02BB\u014Dhi\u02BBa and koa forest of Hawai\u02BBi, where \u02BBalal\u0101 once lived",
+      "lat": 19.6,
+      "lon": -155.2,
+      "near": "in Hawai\u02BBi",
       "spots": [
         {
           "name": "an \u02BB\u014Dhi\u02BBa tree with red pom-pom flowers",
@@ -3388,21 +3450,21 @@ ${[0, 1, 2].map((i) => `
   var boilAt = 0;
   var boilN = 0;
   function applyArtStyle(id, { night = false } = {}) {
-    const st = artStyle(id), land = document.getElementById("land"), pic = document.getElementById("landPic"), canvas = document.getElementById("critterCanvas");
-    if (!land) return st;
-    if (st.id !== "storybook" && !document.getElementById("wfArtDefs")) document.body.insertAdjacentHTML("beforeend", SVG);
-    land.dataset.art = st.id;
-    if (pic) pic.style.filter = [st.pic, night ? "brightness(.62) saturate(.8) hue-rotate(-8deg)" : ""].filter(Boolean).join(" ");
-    if (canvas) canvas.style.filter = [typeof st.canvas === "function" ? st.canvas(boilN % 3) : st.canvas, night ? "brightness(.82) saturate(.9)" : ""].filter(Boolean).join(" ");
+    const st2 = artStyle(id), land = document.getElementById("land"), pic = document.getElementById("landPic"), canvas = document.getElementById("critterCanvas");
+    if (!land) return st2;
+    if (st2.id !== "storybook" && !document.getElementById("wfArtDefs")) document.body.insertAdjacentHTML("beforeend", SVG);
+    land.dataset.art = st2.id;
+    if (pic) pic.style.filter = [st2.pic, night ? "brightness(.62) saturate(.8) hue-rotate(-8deg)" : ""].filter(Boolean).join(" ");
+    if (canvas) canvas.style.filter = [typeof st2.canvas === "function" ? st2.canvas(boilN % 3) : st2.canvas, night ? "brightness(.82) saturate(.9)" : ""].filter(Boolean).join(" ");
     let sheet = document.getElementById("wfPaper");
-    if (!sheet && st.paper) {
+    if (!sheet && st2.paper) {
       sheet = document.createElement("div");
       sheet.id = "wfPaper";
       sheet.setAttribute("aria-hidden", "true");
       land.appendChild(sheet);
     }
     if (sheet) {
-      sheet.style.cssText = `position:absolute;left:0;width:100%;top:${pic ? pic.style.top || "0px" : "0px"};height:${pic ? pic.style.height || "100%" : "100%"};pointer-events:none;z-index:6;background:${GRAIN};mix-blend-mode:multiply;opacity:${night ? st.paper * 0.45 : st.paper};display:${st.paper ? "block" : "none"}`;
+      sheet.style.cssText = `position:absolute;left:0;width:100%;top:${pic ? pic.style.top || "0px" : "0px"};height:${pic ? pic.style.height || "100%" : "100%"};pointer-events:none;z-index:6;background:${GRAIN};mix-blend-mode:multiply;opacity:${night ? st2.paper * 0.45 : st2.paper};display:${st2.paper ? "block" : "none"}`;
       const src = pic && pic.getAttribute("src");
       if (src) {
         const m = `url("${src}")`;
@@ -3412,26 +3474,634 @@ ${[0, 1, 2].map((i) => `
         sheet.style.maskSize = "100% 100%";
       }
     }
-    return st;
+    return st2;
   }
   function boilArtStyle(id, night) {
-    const st = artStyle(id);
-    if (!st.boil || typeof st.canvas !== "function") return;
-    if (++boilAt < (st.boilEvery || 1)) return;
+    const st2 = artStyle(id);
+    if (!st2.boil || typeof st2.canvas !== "function") return;
+    if (++boilAt < (st2.boilEvery || 1)) return;
     boilAt = 0;
-    boilN = (boilN + 1) % st.boil;
+    boilN = (boilN + 1) % st2.boil;
     const canvas = document.getElementById("critterCanvas");
-    if (canvas) canvas.style.filter = [st.canvas(boilN), night ? "brightness(.82) saturate(.9)" : ""].filter(Boolean).join(" ");
+    if (canvas) canvas.style.filter = [st2.canvas(boilN), night ? "brightness(.82) saturate(.9)" : ""].filter(Boolean).join(" ");
+  }
+
+  // js/hideseek.js
+  var SEEK_LINES = {
+    start: "Hide and seek! The animals run and hide. Tap the secret spots to find them.",
+    found: "Peekaboo! Here they are. Someone is still hiding.",
+    all: "Peekaboo! You found everyone. Tap this spot again to play once more.",
+    empty: "Nobody is hiding here. Try another spot."
+  };
+  var SEEK_MAX = 45;
+  var DOWN = 0.45;
+  var UP = 0.15;
+  var POP_AT = 0.72;
+  var clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  var plays = (c) => !c.roost;
+  function seekStart(world, spots2, avoid = -1) {
+    const where = {};
+    for (const lead of world.chars) {
+      if (lead.leader) continue;
+      const group = world.chars.filter((c) => (c === lead || c.leader === lead) && plays(c));
+      if (!group.length) continue;
+      let inside = spots2.map((x, n2) => n2).filter((n2) => spots2[n2] >= lead.low && spots2[n2] <= lead.high);
+      if (!inside.length) {
+        let best = 0;
+        spots2.forEach((x, n2) => {
+          if (Math.abs(clamp(x, lead.low, lead.high) - x) < Math.abs(clamp(spots2[best], lead.low, lead.high) - spots2[best])) best = n2;
+        });
+        inside = [best];
+      }
+      const other = inside.filter((n2) => n2 !== avoid), from = other.length ? other : inside;
+      const n = from[Math.min(from.length - 1, Math.floor(world.rand() * from.length))];
+      const last3 = Math.max(...group.map((c) => c.slot)), right = clamp(spots2[n], lead.low, lead.high) > lead.x;
+      for (const c of group) {
+        const order = right ? last3 - c.slot : c.slot;
+        if (c.state === "sleep") c.setState("rest");
+        c.pose = null;
+        c.hideAt = n;
+        c.hideT = 0;
+        c.seekPop = 0;
+        c.gone = c.gone || 0;
+        c.goTo(clamp(spots2[n], c.low, c.high) + c.spacing * c.slot, "rest", order ? 0.3 * order + c.rand() * 0.25 : c.rand() * 0.15);
+        if (c.plan) c.plan.seek = true;
+        where[c.id] = n;
+      }
+    }
+    return where;
+  }
+  function seekFind(world, n) {
+    let got = 0;
+    for (const c of world.chars) {
+      if (c.hideAt !== n) continue;
+      c.hideAt = null;
+      got++;
+      if (c.plan && c.plan.seek) c.plan.trick = "peek";
+      else c.seekPop = 0.02 + 0.15 * (c.slot || 0);
+    }
+    return got;
+  }
+  function seekState(world) {
+    const hiding = {};
+    let left = 0;
+    for (const c of world.chars) if (c.hideAt != null) {
+      hiding[c.id] = c.hideAt;
+      left++;
+    }
+    return left ? { hiding, left } : null;
+  }
+  function seekEnd(world) {
+    for (const c of world.chars) if (c.hideAt != null || c.gone || c.seekPop) {
+      c.hideAt = null;
+      c.gone = 0;
+      c.seekPop = 0;
+      c.hidden = false;
+      c.hideT = 0;
+      if (!c.trick) c.duck = 0;
+    }
+  }
+  function seekUpdate(c, dt) {
+    if (c.hideAt == null && !c.gone && !(c.seekPop > 0)) return;
+    if (c.hideAt != null) {
+      if (c.plan && !c.plan.seek) c.hideAt = null;
+      else if (!c.plan && !c.airborne) {
+        if (!c.gone && dt > 0) c.world.burst(c, "leaf", 4);
+        c.gone = Math.min(1, c.gone + dt / DOWN);
+        c.duck = Math.min(1, c.gone * 1.6);
+        c.wait = Math.max(c.wait || 0, 1);
+        if (c.shakeT < 0) c.shakeT = 0;
+        c.restT = 0;
+        if (c.cap && c.gone > 0.5) c.cap = 0;
+        c.hideT = (c.hideT || 0) + dt;
+        if (c.hideT > SEEK_MAX) {
+          const n = c.hideAt, lead = c.leader || c;
+          for (const k of c.world.chars) if ((k.leader || k) === lead && k.hideAt === n && !k.plan) {
+            k.hideAt = null;
+            k.seekPop = 0.02 + 0.15 * (k.slot || 0);
+          }
+        }
+      } else if (c.plan && c.gone) {
+        c.gone = Math.max(0, c.gone - dt / UP);
+        if (!c.trick) c.duck = c.gone;
+      }
+    }
+    if (c.hideAt == null) {
+      if (c.seekPop > 0) {
+        c.seekPop -= dt;
+        if (c.seekPop > 0) {
+          c.wait = Math.max(c.wait || 0, 1);
+          c.hidden = c.gone > 0.97;
+          return;
+        }
+        c.seekPop = 0;
+        if (!c.plan && c.state !== "sleep") {
+          c.startTrick("peek");
+          c.trick.t = POP_AT;
+          c.duck = 1;
+          c.wait = Math.max(c.wait || 0, 2.5);
+        }
+      }
+      c.gone = Math.max(0, c.gone - dt / UP);
+      if (!c.trick) c.duck = c.gone;
+      if (!c.gone) c.hideT = 0;
+    }
+    c.hidden = c.gone > 0.97;
+  }
+  function seekDraw(ctx, c) {
+    const g = c.gone || 0;
+    if (g <= 0) {
+      c.draw(ctx);
+      return;
+    }
+    if (g > 0.97) return;
+    ctx.save();
+    ctx.globalAlpha *= clamp((1 - g) / 0.6, 0, 1);
+    c.draw(ctx);
+    ctx.restore();
+  }
+  function seekTap(sc2, n, firstTime, quiet, say) {
+    const w = sc2.world, on = seekState(w);
+    if (quiet) {
+      if (on || w.chars.some((c) => c.gone)) seekEnd(w);
+      return false;
+    }
+    if (on) {
+      const got = seekFind(w, n), left = seekState(w);
+      if (got && !left) sc2.cmd = { spot: n, x: sc2.land.spots[n].x, at: sc2.t, instant: false, seek: "found" };
+      say(!got ? SEEK_LINES.empty : left ? SEEK_LINES.found : SEEK_LINES.all);
+      return true;
+    }
+    if (firstTime || sc2.found.size !== 4 || !sc2.cmd || sc2.cmd.spot !== n || w.party || n === 3 && sc2.mood === "clearNight") return false;
+    const W = sc2.layout.W, where = seekStart(w, sc2.land.spots.map((s) => s.x * W), n);
+    if (!Object.keys(where).length) return false;
+    sc2.cmd = { spot: n, x: sc2.cmd.x, at: sc2.t, instant: false, seek: "start" };
+    say(SEEK_LINES.start);
+    return true;
+  }
+  function seekVeil(el, tag, hidden) {
+    if (typeof document !== "undefined" && !document.getElementById("seekVeil")) {
+      const st2 = document.createElement("style");
+      st2.id = "seekVeil";
+      st2.textContent = "[data-hid]{visibility:hidden!important}";
+      document.head.appendChild(st2);
+    }
+    for (const e of [el, tag]) if (e) {
+      if (hidden) e.dataset.hid = "1";
+      else delete e.dataset.hid;
+    }
+  }
+
+  // js/four-spot-celebration.js
+  var PARTY = "party";
+  var ALL_FOUND_LINE = "You found all four secret spots!";
+  var PARTY_LINE = `${ALL_FOUND_LINE} The animals jump for joy.`;
+  var PARTY_GAP = 0.6;
+  var PARTY_BEATS = [0.05, 0.8];
+  var PARTY_WAIT = 40;
+  var isLastSpot = (firstTime, found) => !!firstTime && found.size === 4;
+  function celebrationTrick(all, quiet, then, trick) {
+    return all && !quiet && then !== "sleep" ? PARTY : trick;
+  }
+  function celebrationLine(all, trick, line) {
+    return !all ? line : trick === PARTY ? PARTY_LINE : `${ALL_FOUND_LINE} ${line}`;
+  }
+  function planParty(world, instant, trick) {
+    world.party = trick === PARTY && !instant ? { t: 0, i: 0, go: false, here: /* @__PURE__ */ new Set() } : null;
+    return trick === PARTY ? null : trick;
+  }
+  function stepParty(world, dt) {
+    const p = world.party;
+    if (!p) return;
+    p.t += dt;
+    if (!p.go) {
+      for (const c of world.chars) if (!c.plan || p.here.has(c)) {
+        p.here.add(c);
+        c.wait = Math.max(c.wait || 0, 1.5);
+      }
+      if (p.here.size < world.chars.length && p.t < PARTY_WAIT) return;
+      p.go = true;
+      p.t = 0;
+      for (const c of world.chars) c.wait = Math.max(c.wait || 0, world.chars.length * PARTY_GAP + 3);
+    }
+    while (p.i < world.chars.length && p.t >= p.i * PARTY_GAP) {
+      const c = world.chars[p.i++];
+      if (c.state === "sleep") continue;
+      c.plan = null;
+      c.wait = Math.max(c.wait || 0, 3);
+      c.startTrick(PARTY);
+    }
+    if (p.i >= world.chars.length) world.party = null;
+  }
+  function partyBeat(c, beat, jumps) {
+    if (!beat(PARTY_BEATS)) return;
+    c.squash.v = 4;
+    if (jumps) c.jump(0.8);
+    else c.nod = -0.6;
+    c.world.burst(c, "star", 7);
+    c.world.burst(c, "petal", 7);
+  }
+
+  // js/thunder-flinch.js
+  var GAP = 8;
+  var SPREAD = 7;
+  var FIRST = [3, 6];
+  var RISE = 0.35;
+  var FALL = 1.15;
+  var GLOW_PEAK = 0.16;
+  var DOWN2 = 0.55;
+  var FLINCH = 1.7;
+  var WORDS = "Rumble! The animals duck, then peek back up.";
+  var QUIET_WORDS = "Rumble! The animals hear the thunder.";
+  function rng2(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = a + 1831565813 >>> 0;
+      let t = Math.imul(a ^ a >>> 15, a | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  var ease = (x) => x * x * (3 - 2 * x);
+  var clamp01 = (x) => Math.max(0, Math.min(1, x));
+  function glowAt(age) {
+    if (!(age >= 0) || age >= RISE + FALL) return 0;
+    return age < RISE ? ease(age / RISE) : 1 - ease((age - RISE) / FALL);
+  }
+  function state(world) {
+    if (!world.thunder) world.thunder = { rand: rng2(((world.seed | 0) ^ 2135587861) >>> 0), next: null, last: null, at: null, count: 0, quiet: 0, on: false };
+    return world.thunder;
+  }
+  function clear(world) {
+    for (const c of world.chars) if (c.startle) {
+      c.startle = null;
+      if (!c.trick) c.duck = 0;
+    }
+  }
+  function thunderTick(world, dt, jumpy) {
+    const th = state(world), hush = !!(world.hush && world.hush());
+    if (!jumpy) {
+      if (th.on) {
+        th.on = false;
+        th.next = null;
+        th.last = null;
+        clear(world);
+      }
+      return;
+    }
+    if (!th.on) {
+      th.on = true;
+      th.next = world.time + FIRST[0] + th.rand() * (FIRST[1] - FIRST[0]);
+      if (th.at != null) th.next = Math.max(th.next, th.at + GAP + 1);
+    }
+    if (hush) {
+      if (th.last != null) th.last = null;
+      clear(world);
+    }
+    if (world.time >= th.next) {
+      th.next = world.time + GAP + 1 + th.rand() * SPREAD;
+      th.count++;
+      th.at = world.time;
+      if (hush) th.quiet++;
+      else {
+        th.last = world.time;
+        for (const c of world.chars) {
+          const wait = 0.06 + th.rand() * 0.3;
+          if (!c.airborne && !c.trick) c.startle = { t: -wait, up: false, bare: !!c.hung };
+        }
+      }
+    }
+    if (hush) return;
+    for (const c of world.chars) {
+      const s = c.startle;
+      if (!s) continue;
+      if (c.trick || c.airborne) {
+        c.startle = null;
+        continue;
+      }
+      s.t += dt;
+      if (s.t < 0) continue;
+      const deep = c.state === "sleep" ? 0.25 : 0.6, down = s.t < DOWN2;
+      if (!s.bare) c.duck = (c.duck || 0) + ((down ? deep : 0) - (c.duck || 0)) * (1 - Math.exp(-(down ? 14 : 7) * dt));
+      if (!down && !s.up) {
+        s.up = true;
+        if (s.bare) c.squash.v += 1.4;
+        else if (c.state !== "sleep") {
+          c.squash.v += 2.2;
+          c.nod = -0.35;
+        }
+      }
+      if (s.t >= FLINCH) {
+        c.startle = null;
+        if (!s.bare) c.duck = 0;
+      }
+    }
+  }
+  function thunderCalm(world) {
+    if (world.thunder) world.thunder.last = null;
+    clear(world);
+  }
+  var startled = (c) => !!(c.startle && c.startle.t >= 0);
+  function thunderInfo(world) {
+    const th = world.thunder;
+    if (!th) return { on: false, count: 0, quiet: 0, glow: 0, last: null, next: null, gap: GAP };
+    return { on: th.on, count: th.count, quiet: th.quiet, glow: th.last == null ? 0 : glowAt(world.time - th.last), last: th.last, next: th.next, gap: GAP };
+  }
+  function thunderShow(ctx, sc2, L, hush, say) {
+    const world = sc2.world, th = world.thunder;
+    if (!th) return 0;
+    if (th.count > 0 && sc2.thunderSaid !== sc2.key && !(sc2.cmd && sc2.t - sc2.cmd.at < 3.5)) {
+      sc2.thunderSaid = sc2.key;
+      if (say) say(th.quiet ? QUIET_WORDS : WORDS);
+    }
+    const g = hush ? 0 : thunderInfo(world).glow;
+    if (g <= 1e-3) return 0;
+    const grad = ctx.createLinearGradient(0, 0, 0, L.H), a = GLOW_PEAK * clamp01(g);
+    grad.addColorStop(0, `rgba(255,253,240,${a.toFixed(4)})`);
+    grad.addColorStop(0.55, `rgba(255,253,240,${(a * 0.6).toFixed(4)})`);
+    grad.addColorStop(1, `rgba(255,253,240,${(a * 0.25).toFixed(4)})`);
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, L.W, L.H);
+    ctx.restore();
+    return a;
+  }
+
+  // js/fetch-the-hat.js
+  var FETCH = {
+    landed: 1,
+    // seconds after the fall before anyone goes for the hat (it has stopped bouncing)
+    wait: 0.4,
+    // seconds of rest before the animal sets off
+    reach: 0.45,
+    // body sizes: nearer than this, the animal does not walk, it only turns and dips
+    stand: 0.3,
+    // body sizes: how far short of the hat it stops, so the hat is under its head
+    dip: 0.45,
+    // seconds into the dip when the hat goes back on
+    hold: 0.9,
+    // seconds the dip lasts
+    giveUp: 30,
+    // seconds a hat may lie before it fades as it used to
+    fade: 1.6
+    // a prop that nobody holds is gone after this long (the engine's old rule)
+  };
+  var canFetch = (ch) => !ch.flyer && !ch.hung && ch.shape !== "snake";
+  function keepHat(ch, prop) {
+    if (prop && canFetch(ch)) {
+      prop.owner = ch;
+      prop.held = true;
+      prop.W = ch.world.W;
+    }
+    return prop;
+  }
+  function hatOf(ch) {
+    for (const p of ch.world.props) if (p.held && p.owner === ch) return p;
+    return null;
+  }
+  var letGo = (p) => {
+    p.held = false;
+    p.owner = null;
+    p.t = Math.min(p.t, FETCH.fade - 1);
+  };
+  function fetchStep(ch, resting) {
+    if (ch.hatDip && ch.state !== "eat") ch.hatDip = false;
+    const hat = hatOf(ch);
+    if (!hat) {
+      ch.fetch = null;
+      return false;
+    }
+    const size = ch.size, dist = hat.x - ch.x, dir = Math.sign(dist) || ch.facing;
+    if (ch.fetch === "dip") {
+      if (ch.state !== "eat" || ch.plan) {
+        ch.fetch = null;
+        return true;
+      }
+      if (ch.stateT >= FETCH.dip && !ch.airborne) {
+        ch.accessoryOn = true;
+        ch.fetch = null;
+        ch.fetched = (ch.fetched || 0) + 1;
+        ch.world.props = ch.world.props.filter((p) => p !== hat);
+        return false;
+      }
+      return true;
+    }
+    if (ch.fetch === "walk") {
+      if (ch.plan && ch.plan.fetch) return true;
+      if (ch.plan || !resting || Math.abs(dist) > size * FETCH.reach * 1.5) {
+        ch.fetch = null;
+        return true;
+      }
+      startDip(ch, dist, dir);
+      return true;
+    }
+    if (!resting || ch.restT < FETCH.wait || hat.t < FETCH.landed) return true;
+    if (Math.abs(dist) <= size * FETCH.reach) {
+      startDip(ch, dist, dir);
+      return true;
+    }
+    ch.plan = { x: hat.x - dir * size * FETCH.stand, then: "rest", delay: 0, started: false, trick: null, fetch: true };
+    ch.pose = null;
+    ch.fetch = "walk";
+    return true;
+  }
+  function startDip(ch, dist, dir) {
+    if (Math.abs(dist) > ch.size * 0.08) ch.face(dir);
+    ch.setState("eat");
+    ch.stateT = 0;
+    ch.hold = FETCH.hold;
+    ch.pose = null;
+    ch.nod = 0.6;
+    ch.fetch = "dip";
+    ch.hatDip = true;
+  }
+  function hatsStep(world, dt) {
+    for (const p of world.props) {
+      if (!p.held) continue;
+      const o = p.owner;
+      if (!o || o.world !== world || !world.chars.includes(o) || o.accessoryOn || !o.restCell || p.t > FETCH.giveUp) {
+        letGo(p);
+        continue;
+      }
+      if (p.t > FETCH.landed) {
+        if (world.W && p.W && p.W !== world.W) {
+          p.x *= world.W / p.W;
+          p.W = world.W;
+          if (o.size) p.s = o.size * 0.34;
+        }
+        if (typeof world.ground === "function" && o.d != null) p.ground = world.ground(o.d);
+        if (world.W) p.x = Math.max(p.s, Math.min(world.W - p.s, p.x));
+        p.vx = 0;
+        p.vy = 0;
+        p.vr = 0;
+        p.y = p.ground - p.s * 0.2;
+        p.rot *= Math.exp(-4 * dt);
+      }
+    }
+  }
+  var hatStays = (p) => p.held || p.t < FETCH.fade;
+  var hatAlpha = (p) => p.held ? 1 : Math.max(0, Math.min(1, FETCH.fade - p.t));
+
+  // js/puddles-snow-caps.js
+  var TAU = Math.PI * 2;
+  var clamp2 = (v, a, b) => Math.max(a, Math.min(b, v));
+  var WET = { rainy: 1, stormy: 1 };
+  var CAP_SECONDS = 8;
+  var CAP_SHOWS = 0.08;
+  var PUDDLE_HALF = 0.3;
+  var BIT_LIFE = 0.8;
+  var quietNow = (world) => !!world.quiet || !!(world.hush && world.hush());
+  var hops = (c) => !c.flyer && c.shape !== "snake";
+  function layPuddles(world) {
+    const wet = !!WET[world.mood], key = wet ? world.chars.map((c) => c.id).join() : "";
+    if (world.puddleKey === key && world.puddles) return world.puddles;
+    world.puddleKey = key;
+    world.puddles = [];
+    if (!wet || !world.chars.length) return world.puddles;
+    const walkers = world.chars.filter(hops), owners = walkers.length ? walkers : world.chars;
+    const n = 3 + Math.floor(world.rand() * 2);
+    for (let i = 0; i < n; i++) {
+      const c = owners[Math.floor(world.rand() * owners.length) % owners.length];
+      world.puddles.push({ id: c.id, f: 0.08 + world.rand() * 0.84, k: 0.8 + world.rand() * 0.5 });
+    }
+    return world.puddles;
+  }
+  function puddlePlace(world, p) {
+    const c = world.chars.find((k) => k.id === p.id);
+    if (!c) return null;
+    const lo = Math.min(c.low, c.high), hi = Math.max(c.low, c.high);
+    return { x: lo + (hi - lo) * p.f, y: world.ground(c.d), rx: c.size * PUDDLE_HALF * p.k, ry: c.size * 0.036 * p.k, size: c.size };
+  }
+  function inPuddle(place, x, gy, size) {
+    return !!place && Math.abs(x - place.x) <= place.rx && Math.abs(gy - place.y) <= size * 0.15;
+  }
+  function groundTick(world, dt) {
+    const puddles = layPuddles(world), snowing = world.mood === "snowy", quiet = quietNow(world);
+    if (!world.snowBits) world.snowBits = [];
+    for (const c of world.chars) {
+      const air = !!c.airborne, was = !!c.psAir;
+      c.psAir = air;
+      if (was && !air && hops(c) && !quiet && !c.hidden && puddles.length) {
+        const gy = world.ground(c.d);
+        if (puddles.some((p) => inPuddle(puddlePlace(world, p), c.x, gy, c.size))) {
+          world.burst(c, "water", 8);
+          world.puddleSplashes = (world.puddleSplashes || 0) + 1;
+        }
+      }
+      let cap = c.cap || 0;
+      const resting = (c.state === "rest" || c.state === "sleep") && !air && !c.hung && !(c.plan && c.plan.started) && Math.abs(c.vx) < c.pace * 0.06;
+      if (!snowing || c.hung) cap = Math.max(0, cap - dt / 1.5);
+      else if (air) {
+        if (cap >= CAP_SHOWS && !quiet) {
+          throwCap(world, c, cap);
+          cap = 0;
+        } else cap = Math.max(0, cap - dt / 0.6);
+      } else if (resting) cap = Math.min(1, cap + dt / CAP_SECONDS);
+      c.cap = cap;
+    }
+    for (const b of world.snowBits) {
+      b.t += dt;
+      b.vy += b.g * dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+    }
+    if (world.snowBits.length) world.snowBits = world.snowBits.filter((b) => b.t < BIT_LIFE);
+  }
+  function throwCap(world, c, cap) {
+    const a = c.accessoryPoint(), s = c.size, n = 4 + Math.round(cap * 3);
+    if (a.none || c.hidden) return;
+    for (let i = 0; i < n; i++) {
+      const r = world.rand(), r2 = world.rand();
+      world.snowBits.push({ x: a.x + (r - 0.5) * s * 0.14, y: a.y - capLift(c), vx: (r - 0.5) * s * 1.6 - c.facing * s * 0.3, vy: -(0.5 + r2 * 0.9) * s, g: s * 5, r: s * (0.018 + 0.02 * r2) * (0.6 + 0.4 * cap), t: 0 });
+    }
+    world.capsThrown = (world.capsThrown || 0) + 1;
+  }
+  var capLift = (c) => c.accessoryOn ? c.size * 0.34 * (22 / 40) : 0;
+  function drawPuddles(ctx, world) {
+    const puddles = layPuddles(world);
+    if (!puddles.length || world.photos) return;
+    ctx.save();
+    for (const p of puddles) {
+      const q = puddlePlace(world, p);
+      if (!q) continue;
+      const y = q.y + q.size * 0.012;
+      ctx.globalAlpha = 0.26;
+      ctx.fillStyle = "#bfe0f2";
+      ctx.beginPath();
+      ctx.ellipse(q.x, y, q.rx, q.ry, 0, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = 0.3;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.ellipse(q.x - q.rx * 0.2, y - q.ry * 0.3, q.rx * 0.45, q.ry * 0.28, 0, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  function drawCaps(ctx, world) {
+    for (const c of world.chars) {
+      const cap = c.cap || 0;
+      const gone = c.gone || 0;
+      if (cap < CAP_SHOWS || c.hung || gone > 0.97) continue;
+      const a = c.accessoryPoint();
+      if (a.none) continue;
+      const s = c.size, w = s * (0.07 + 0.07 * cap), h = s * (0.02 + 0.055 * cap);
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      ctx.rotate(a.rot || 0);
+      ctx.translate(0, -capLift(c) + s * 0.012);
+      ctx.globalAlpha *= clamp2((cap - CAP_SHOWS) / 0.1 + 0.35, 0, 1) * clamp2((1 - gone) / 0.6, 0, 1);
+      ctx.beginPath();
+      ctx.moveTo(-w, 0);
+      ctx.bezierCurveTo(-w, -h * 1.25, w, -h * 1.25, w, 0);
+      ctx.bezierCurveTo(w * 0.5, h * 0.3, -w * 0.5, h * 0.3, -w, 0);
+      ctx.closePath();
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.globalAlpha *= 0.4;
+      ctx.lineWidth = Math.max(0.6, s * 6e-3);
+      ctx.strokeStyle = "#b9cbe0";
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (world.snowBits && world.snowBits.length) {
+      ctx.save();
+      ctx.fillStyle = "#ffffff";
+      for (const b of world.snowBits) {
+        ctx.globalAlpha = clamp2((BIT_LIFE - b.t) / (BIT_LIFE * 0.5), 0, 1);
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, TAU);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+  function groundInfo(world) {
+    const puddles = layPuddles(world);
+    return {
+      puddles: puddles.length,
+      drawn: puddles.length > 0 && !world.photos,
+      quiet: quietNow(world),
+      places: puddles.map((p) => {
+        const q = puddlePlace(world, p);
+        return q ? { id: p.id, x: q.x / (world.W || 1), half: q.rx / (world.W || 1) } : null;
+      }),
+      splashes: world.puddleSplashes || 0,
+      capsThrown: world.capsThrown || 0,
+      snowBits: world.snowBits ? world.snowBits.length : 0,
+      caps: world.chars.map((c) => c.cap || 0)
+    };
   }
 
   // js/critters.js
   var STEP = 1 / 60;
-  var TAU = Math.PI * 2;
+  var TAU2 = Math.PI * 2;
   var RAD = Math.PI / 180;
-  var clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  var clamp3 = (v, a, b) => Math.max(a, Math.min(b, v));
   var lerp = (a, b, t) => a + (b - a) * t;
   var smooth = (t) => {
-    t = clamp(t, 0, 1);
+    t = clamp3(t, 0, 1);
     return t * t * (3 - 2 * t);
   };
   var SNAP = false;
@@ -3537,7 +4207,7 @@ ${[0, 1, 2].map((i) => `
       }
       if (T < 1e-3) return;
       const at = (s) => {
-        let d = clamp(s, 0, 1) * T;
+        let d = clamp3(s, 0, 1) * T;
         for (let i = 0; i < seg.length; i++) {
           if (d <= seg[i] || i === seg.length - 1) {
             const u = seg[i] ? Math.min(1, d / seg[i]) : 0;
@@ -3809,7 +4479,7 @@ ${[0, 1, 2].map((i) => `
         footTop = y;
         break;
       }
-      ankY = Math.round(clamp(footTop - colW * 0.04, h * 0.66, h * 0.93));
+      ankY = Math.round(clamp3(footTop - colW * 0.04, h * 0.66, h * 0.93));
       ax = lo[ankY] + Math.min(wid(ankY), colW * 1.15) / 2;
       for (let y = footTop; y < h; y++) if (hi[y] - ax > toe || y === footTop) toe = hi[y] - ax;
       const len = ankY - hipY, yH = Math.round(hipY);
@@ -3817,7 +4487,7 @@ ${[0, 1, 2].map((i) => `
       if (wid(yH) > colW * 1.3) {
         let y = Math.round(hipY + len * 0.3);
         while (y < ankY && wid(y) > colW * 1.3) y++;
-        kneeY = clamp(y, hipY + len * 0.42, hipY + len * 0.6);
+        kneeY = clamp3(y, hipY + len * 0.42, hipY + len * 0.6);
       }
       kneeY = Math.round(kneeY);
       kx = lo[kneeY] + Math.min(wid(kneeY), colW * 1.3) / 2;
@@ -3867,7 +4537,7 @@ ${[0, 1, 2].map((i) => `
     ctx.rotate(rot);
     if (sc2 !== 1) ctx.scale(sc2, sc2);
     ctx.beginPath();
-    ctx.arc(0, 0, rad, 0, TAU);
+    ctx.arc(0, 0, rad, 0, TAU2);
     ctx.clip();
     ctx.drawImage(img, r[0] + x0, r[1] + y0, x1 - x0, y1 - y0, x0 - cx, y0 - cy, x1 - x0, y1 - y0);
     ctx.restore();
@@ -3939,11 +4609,11 @@ ${[0, 1, 2].map((i) => `
     }
     update(dt) {
       const ch = this.ch, K = this.K, k = ch.k, L = this.L, lie = ch.asleep, feet = this.feet;
-      const ground = !ch.airborne, vabs = Math.abs(ch.vx), moving = ground && vabs > ch.pace * 0.05, sp = clamp(vabs / (ch.pace + 1e-6), 0, 1);
+      const ground = !ch.airborne, vabs = Math.abs(ch.vx), moving = ground && vabs > ch.pace * 0.05, sp = clamp3(vabs / (ch.pace + 1e-6), 0, 1);
       const F2 = K.fast, T = K.stot, lps = vabs / (k * L + 1e-6), quick = !!F2 && moving && lps > F2.from;
       this.fast = approach(this.fast, quick ? 1 : 0, 5, dt);
       this.stot = approach(this.stot, T && quick && Math.sin(ch.t * 0.9 + ch.seedPhase) > 0.5 ? 1 : 0, 5, dt);
-      const g = this.fast, st = this.stot;
+      const g = this.fast, st2 = this.stot;
       let duty = K.duty, S2 = K.stride, lift = K.lift, air = 0;
       if (g > 1e-3) {
         duty = lerp(duty, F2.duty, g);
@@ -3951,11 +4621,11 @@ ${[0, 1, 2].map((i) => `
         lift = lerp(lift, F2.lift, g);
         air = F2.air * g;
       }
-      if (st > 1e-3) {
-        duty = lerp(duty, T.duty, st);
-        S2 = lerp(S2, T.stride, st);
-        lift = lerp(lift, T.lift, st);
-        air = lerp(air, T.air, st);
+      if (st2 > 1e-3) {
+        duty = lerp(duty, T.duty, st2);
+        S2 = lerp(S2, T.stride, st2);
+        lift = lerp(lift, T.lift, st2);
+        air = lerp(air, T.air, st2);
       }
       S2 *= L * (0.62 + 0.38 * sp);
       lift *= L;
@@ -3985,7 +4655,7 @@ ${[0, 1, 2].map((i) => `
         const ft = feet[i];
         let o = this.off[i];
         if (g > 1e-3) o = lerp(o, F2.off[i], g);
-        if (st > 1e-3) o = lerp(o, T.off[i], st);
+        if (st2 > 1e-3) o = lerp(o, T.off[i], st2);
         const p = quadFrac(this.ph + o), home = this.rest[i];
         if (!ground) {
           ft.x = ch.x + ch.facing * home * k;
@@ -4046,7 +4716,7 @@ ${[0, 1, 2].map((i) => `
             n++;
           }
         }
-        return n ? h / n : this.H + air * L * Math.sin(Math.PI * clamp((feet[a].u + feet[b].u) / 2, 0, 1));
+        return n ? h / n : this.H + air * L * Math.sin(Math.PI * clamp3((feet[a].u + feet[b].u) / 2, 0, 1));
       };
       const still2 = moving ? 0 : 1, sit = smooth(Math.min(1, ch.sit * 2)) * still2, eating = ch.state === "eat" && still2 && ground;
       this.up = approach(this.up, eating && K.up && !lie ? 1 : 0, 4, dt);
@@ -4055,7 +4725,7 @@ ${[0, 1, 2].map((i) => `
       const up = this.up, low = Math.max(sit, up), seat = this.seat, napUp = K.sleepUp || 0;
       let hb = ground ? hipH(2, 3) : this.H, hf = ground ? hipH(0, 1) : this.H;
       if (g > 1e-3) {
-        const mid = (hb + hf) / 2, d = clamp(hf - hb, -this.span * 0.3, this.span * 0.3);
+        const mid = (hb + hf) / 2, d = clamp3(hf - hb, -this.span * 0.3, this.span * 0.3);
         hb = mid - d / 2;
         hf = mid + d / 2;
       }
@@ -4067,20 +4737,20 @@ ${[0, 1, 2].map((i) => `
       hf = lerp(hf, seat + this.span * Math.sin(napUp), lie);
       this.hb = approach(this.hb, hb, K.ease, dt);
       this.hf = approach(this.hf, hf, K.ease, dt);
-      this.surge = approach(this.surge, moving && K.surge ? Math.sin(this.ph * TAU * 2 + 1.2) * K.surge * L : 0, 8, dt);
+      this.surge = approach(this.surge, moving && K.surge ? Math.sin(this.ph * TAU2 * 2 + 1.2) * K.surge * L : 0, 8, dt);
       const chew = up * (0.22 + 0.05 * Math.sin(ch.t * 13) + 0.2 * Math.max(0, Math.sin(ch.t * 1.7 + ch.seedPhase)));
       const sniffing = (ch.sniff > 0 ? (0.55 + 0.12 * Math.sin(ch.t * 16)) * (1 - up) : 0) + this.graze * this.grazeRot;
-      const stride = moving ? Math.sin((this.ph - K.lag) * TAU * 2 + 0.5) * K.nod * (1 - g) + K.headLow * sp + air * 0.5 * Math.sin(this.ph * TAU + 1) : 0;
+      const stride = moving ? Math.sin((this.ph - K.lag) * TAU2 * 2 + 0.5) * K.nod * (1 - g) + K.headLow * sp + air * 0.5 * Math.sin(this.ph * TAU2 + 1) : 0;
       spring(this.head, stride + ch.look * 0.3 + lie * (0.42 + napUp * 0.6) + ch.nod + sniffing + chew + Math.sin(ch.t * 0.8 + ch.seedPhase) * 0.05, 90, 12, dt);
       this.wag = Math.max(0, this.wag - dt);
-      spring(this.tail, 0.12 - 0.3 * sp + (moving ? Math.sin(this.ph * TAU + 0.8) * 0.09 : 0) + ch.wind * 0.3 + (this.wag > 0 ? Math.sin(ch.t * 14) * 0.4 : Math.sin(ch.t * 1.3 + ch.seedPhase) * 0.07) - lie * 0.3 + up * 0.5, 60, 9, dt);
+      spring(this.tail, 0.12 - 0.3 * sp + (moving ? Math.sin(this.ph * TAU2 + 0.8) * 0.09 : 0) + ch.wind * 0.3 + (this.wag > 0 ? Math.sin(ch.t * 14) * 0.4 : Math.sin(ch.t * 1.3 + ch.seedPhase) * 0.07) - lie * 0.3 + up * 0.5, 60, 9, dt);
       this.ta[0] = this.tail.x - (K.droop || 0.5);
       for (let i = 1; i < this.ta.length; i++) this.ta[i] = approach(this.ta[i], this.ta[i - 1] + 0.14, 13 - i * 2, dt);
       this.top = (this.hb + this.hf) / 2 + this.bh * 0.62 + this.P.head[3] * 0.5 * (1 - lie * 0.6) + up * this.span * 0.25;
     }
     frame() {
       const breathe = 1 + Math.sin(this.ch.t * this.ch.breathRate + this.ch.seedPhase) * 0.032 * (1 + this.ch.pant);
-      const rot = -Math.asin(clamp((this.hf - this.hb) / this.span, -0.92, 0.92));
+      const rot = -Math.asin(clamp3((this.hf - this.hb) / this.span, -0.92, 0.92));
       return { rot, cx: -(this.span / 2) * (1 - Math.cos(rot)) + this.surge, cy: -((this.hb + this.hf) / 2 + this.bh * this.K.hip) - this.bob, breathe };
     }
     at(f, lx, ly) {
@@ -4177,7 +4847,7 @@ ${[0, 1, 2].map((i) => `
       if (!held) this.leg(ctx, f, hp, 0);
       if (food && this.graze > 0.02) {
         ctx.save();
-        ctx.globalAlpha *= clamp(this.graze * 1.5, 0, 1);
+        ctx.globalAlpha *= clamp3(this.graze * 1.5, 0, 1);
         this.put(ctx, "extra", hp.x + (Math.cos(hp.rot) * 0.6 + Math.sin(hp.rot) * 0.1) * P.head[2], 0, 0, P.extra[2] / 2, P.extra[3], 0.6, 0.6);
         ctx.restore();
       }
@@ -4186,7 +4856,7 @@ ${[0, 1, 2].map((i) => `
         if (food) {
           const p = this.paw(hp, 0);
           ctx.save();
-          ctx.globalAlpha *= clamp(up * 2 - 1, 0, 1);
+          ctx.globalAlpha *= clamp3(up * 2 - 1, 0, 1);
           this.put(ctx, "extra", p.x, p.y, hp.rot - 0.55, P.extra[2] * 0.5, P.extra[3] * 0.72, 0.62, 0.62);
           ctx.restore();
         }
@@ -4261,20 +4931,20 @@ ${[0, 1, 2].map((i) => `
     // Walking: each hand and foot stays where it was put while the body travels over it, then lifts and swings
     // forward when its turn in the cycle comes. Standing still, a limb left out of place steps back under the body.
     gait(dt, moving) {
-      const ch = this.ch, st = this.st, k = ch.k, S2 = st.stride * this.bw * k, dir = Math.sign(ch.vx) || ch.facing;
+      const ch = this.ch, st2 = this.st, k = ch.k, S2 = st2.stride * this.bw * k, dir = Math.sign(ch.vx) || ch.facing;
       const d = moving ? Math.abs(ch.vx) * dt / S2 : 0, ph0 = this.ph;
       this.ph += d;
       let busy = 0;
       for (let i = 0; i < 4; i++) if (this.ft[i].u < 1) busy++;
       for (let i = 0; i < 4; i++) {
-        const o = this.ft[i], home = ch.x + ch.facing * this.rest[i] * k, high = i < 2 ? st.hand * this.la : this.lt * 0.3;
+        const o = this.ft[i], home = ch.x + ch.facing * this.rest[i] * k, high = i < 2 ? st2.hand * this.la : this.lt * 0.3;
         if (o.u < 1) {
-          o.u = Math.min(1, o.u + Math.max(o.walk ? d / (1 - st.duty) : 0, dt / (o.walk && moving ? 2 : 0.24)));
-          o.x = lerp(o.from, home + (moving ? dir * S2 * st.duty * 0.5 : 0), smooth(o.u));
+          o.u = Math.min(1, o.u + Math.max(o.walk ? d / (1 - st2.duty) : 0, dt / (o.walk && moving ? 2 : 0.24)));
+          o.x = lerp(o.from, home + (moving ? dir * S2 * st2.duty * 0.5 : 0), smooth(o.u));
           o.lift = o.u >= 1 ? 0 : Math.sin(Math.PI * o.u) * high * (o.walk ? 1 : 0.5);
         } else {
           const behind = (home - o.x) * dir;
-          if (moving && (Math.floor(this.ph - st.off[i]) > Math.floor(ph0 - st.off[i]) || behind > S2 * (st.duty * 0.5 + 0.14))) {
+          if (moving && (Math.floor(this.ph - st2.off[i]) > Math.floor(ph0 - st2.off[i]) || behind > S2 * (st2.duty * 0.5 + 0.14))) {
             o.from = o.x;
             o.u = 0;
             o.walk = true;
@@ -4288,7 +4958,7 @@ ${[0, 1, 2].map((i) => `
       }
     }
     update(dt) {
-      const ch = this.ch, st = this.st, k = ch.k, air = ch.airborne, L = this.reachL, la = this.la, bw = this.bw, bh = this.bh, gy = ch.y / k;
+      const ch = this.ch, st2 = this.st, k = ch.k, air = ch.airborne, L = this.reachL, la = this.la, bw = this.bw, bh = this.bh, gy = ch.y / k;
       if (!this.ft || SNAP || ch.facing !== this.faced) {
         this.plant();
         this.faced = ch.facing;
@@ -4296,7 +4966,7 @@ ${[0, 1, 2].map((i) => `
       if (air && !this.wasAir) {
         this.airT = 0;
         this.legs[0].held = this.legs[1].held = true;
-        this.power = clamp(Math.hypot(ch.vx, ch.vy) / (ch.size * 2.6), 0.25, 1);
+        this.power = clamp3(Math.hypot(ch.vx, ch.vy) / (ch.size * 2.6), 0.25, 1);
       }
       if (!air && this.wasAir) {
         this.plant();
@@ -4323,19 +4993,19 @@ ${[0, 1, 2].map((i) => `
       if (eating && ch.nod > 0.4 && this.nod0 <= 0.4) this.swallow = 0.62;
       this.nod0 = ch.nod;
       this.swallow = Math.max(0, this.swallow - dt);
-      const gulpDip = this.swallow > 0 && this.swallow < 0.3 ? Math.sin(Math.PI * this.swallow / 0.3) : 0, lunge = eating ? clamp(ch.nod * 1.6, 0, 1) : 0;
-      const squash = Math.sin(Math.PI * Math.min(1, this.land * 1.2)), beat = Math.sin(this.ph * TAU * 2);
-      const ground = this.sitH * (1 - 0.3 * ch.crouch - 0.36 * ch.asleep - 0.4 * squash) + w * this.lt * (st.rise + 0.05 * beat);
+      const gulpDip = this.swallow > 0 && this.swallow < 0.3 ? Math.sin(Math.PI * this.swallow / 0.3) : 0, lunge = eating ? clamp3(ch.nod * 1.6, 0, 1) : 0;
+      const squash = Math.sin(Math.PI * Math.min(1, this.land * 1.2)), beat = Math.sin(this.ph * TAU2 * 2);
+      const ground = this.sitH * (1 - 0.3 * ch.crouch - 0.36 * ch.asleep - 0.4 * squash) + w * this.lt * (st2.rise + 0.05 * beat);
       this.hip = approach(this.hip, air ? L * 0.5 : lerp(ground, L * 0.62, push), air ? 7 : push > 0 ? 40 : this.land > 0 ? 13 : 16, dt);
-      this.fwd = approach(this.fwd, air ? 0 : push * L * 0.75 + lunge * bw * 0.2 + w * st.sway * bw * 0.035 * Math.sin(this.ph * TAU * 2 + 1), air ? 5 : push > 0 ? 40 : 18, dt);
+      this.fwd = approach(this.fwd, air ? 0 : push * L * 0.75 + lunge * bw * 0.2 + w * st2.sway * bw * 0.035 * Math.sin(this.ph * TAU2 * 2 + 1), air ? 5 : push > 0 ? 40 : 18, dt);
       let pitch = this.sit + ch.asleep * 0.22 + gulpDip * 0.07;
-      if (air) pitch = this.sit + clamp(-Math.atan2(ch.vy, Math.abs(ch.vx) + ch.size * 0.5) * 0.62 + 0.14, -0.24, 0.42);
+      if (air) pitch = this.sit + clamp3(-Math.atan2(ch.vy, Math.abs(ch.vx) + ch.size * 0.5) * 0.62 + 0.14, -0.24, 0.42);
       else if (push > 0) pitch = this.sit - 0.16 * push;
-      else pitch += w * (clamp(Math.asin(clamp((this.hip + bh * 0.08 - la * 0.84) / (bw * 0.5), -0.2, 0.6)), 0, 0.34) + 0.025 * Math.sin(this.ph * TAU * 2 + 2.2)) - 0.1 * ch.crouch + lunge * 0.1;
+      else pitch += w * (clamp3(Math.asin(clamp3((this.hip + bh * 0.08 - la * 0.84) / (bw * 0.5), -0.2, 0.6)), 0, 0.34) + 0.025 * Math.sin(this.ph * TAU2 * 2 + 2.2)) - 0.1 * ch.crouch + lunge * 0.1;
       spring(this.pitch, pitch + ch.nod * 0.5, 120, 14, dt);
       this.top = this.hip + bh;
       const f = this.frame();
-      const th = clamp(Math.atan2(ch.vy, Math.abs(ch.vx) + ch.size * 0.4), lerp(0.85, -0.45, clamp(Math.abs(ch.vx) / (ch.size * 1.5), 0, 1)), 1.15), ext = L * lerp(0.6, 0.985, this.power);
+      const th = clamp3(Math.atan2(ch.vy, Math.abs(ch.vx) + ch.size * 0.4), lerp(0.85, -0.45, clamp3(Math.abs(ch.vx) / (ch.size * 1.5), 0, 1)), 1.15), ext = L * lerp(0.6, 0.985, this.power);
       const fold = air ? smooth((fp - 0.5) / 0.5) * 0.8 : 1, R = L * 0.975, toeR = this.lf * 0.9;
       for (let j = 0; j < 2; j++) {
         const lg = this.legs[j], o = this.ft[2 + j], hp = this.at(f, -bw * 0.3, bh * 0.3);
@@ -4344,7 +5014,7 @@ ${[0, 1, 2].map((i) => `
           hp.y -= bh * 0.03;
         }
         let ax = (o.x - ch.x) * ch.facing / k, ay = gy - this.footH * 0.3 - o.lift, rot = o.u < 1 ? Math.asin(Math.min(1, o.lift / (this.lf * 0.9))) * (1 - 1.5 * smooth((o.u - 0.25) / 0.6)) : 0, flip = 1, over = false;
-        if (j === 1 && ch.stretch > 0 && !air && !(st.wave && special)) {
+        if (j === 1 && ch.stretch > 0 && !air && !(st2.wave && special)) {
           const a = Math.sin(Math.PI * Math.min(1, ch.stretch / 0.9));
           ax -= L * 0.8 * a;
           ay -= this.footH * 0.35 * a;
@@ -4353,7 +5023,7 @@ ${[0, 1, 2].map((i) => `
         if (flip === 1 && Math.hypot(ax - hp.x, ay - hp.y) > R) {
           const tx = ax + toeR, D = Math.hypot(hp.x - tx, hp.y - ay), c = (D * D + toeR * toeR - R * R) / (2 * D * toeR);
           if (c >= 1) over = true;
-          const b = Math.acos(clamp(c, -1, 1)), to = Math.atan2(hp.y - ay, hp.x - tx), a1 = to - b;
+          const b = Math.acos(clamp3(c, -1, 1)), to = Math.atan2(hp.y - ay, hp.x - tx), a1 = to - b;
           ax = tx + Math.cos(a1) * toeR;
           ay = ay + Math.sin(a1) * toeR;
           rot = a1 + Math.PI;
@@ -4377,14 +5047,14 @@ ${[0, 1, 2].map((i) => `
           rot = lerp(rot, lg.fa, lg.fly);
         }
         if (rot > 0 && rot < Math.PI) {
-          const lim = Math.asin(clamp((gy - ay) / (this.lf * 1.08), 0, 1));
+          const lim = Math.asin(clamp3((gy - ay) / (this.lf * 1.08), 0, 1));
           rot = rot < Math.PI / 2 ? Math.min(rot, lim) : Math.max(rot, Math.PI - lim);
         }
         const kn = reach(hp.x, hp.y, ax, ay, this.lt, this.ls, -1);
         let kx = kn.jx, ky = kn.jy;
         const g = (1 - lg.fly) * (1 - push) * (1 - smooth((Math.hypot(kn.ex - hp.x, kn.ey - hp.y) / L - 0.72) / 0.2));
         if (g > 2e-3) {
-          const drop = (gy - hp.y) * (0.12 + 0.22 * w), s = clamp((hp.x + bw * 0.12 - kn.ex) / (bw * 0.6), 0, 1), run = Math.sqrt(Math.max(0, this.lt * this.lt * 0.85 - drop * drop));
+          const drop = (gy - hp.y) * (0.12 + 0.22 * w), s = clamp3((hp.x + bw * 0.12 - kn.ex) / (bw * 0.6), 0, 1), run = Math.sqrt(Math.max(0, this.lt * this.lt * 0.85 - drop * drop));
           kx = lerp(kx, hp.x + lerp(1, -0.3, s) * run, g);
           ky = lerp(ky, hp.y + drop, g);
         }
@@ -4397,7 +5067,7 @@ ${[0, 1, 2].map((i) => `
         lg.rot = rot;
         lg.flip = flip;
       }
-      const waving = st.wave && (ch.reachT > 0 && !eating || special && ch.stateT > 0.25 && ch.stateT < 2.3);
+      const waving = st2.wave && (ch.reachT > 0 && !eating || special && ch.stateT > 0.25 && ch.stateT < 2.3);
       this.waveA = approach(this.waveA, waving ? 1 : 0, waving ? 9 : 7, dt);
       const reachQ = smooth((fp - 0.3) / 0.4), lifted = air || push > 0.3;
       for (let j = 0; j < 2; j++) {
@@ -4485,7 +5155,7 @@ ${[0, 1, 2].map((i) => `
       this.drawArm(ctx, 1, "Far");
       const flank = 1 + Math.sin(ch.t * (ch.asleep > 0.5 ? 1.6 : 3.1) + ch.seedPhase) * 0.014 * (air ? 0 : 1);
       const deep = Math.min(1, ch.gulp) + (this.swallow > 0 && this.swallow < 0.3 ? 1 : 0);
-      const throat = air ? 0 : (0.5 + 0.5 * Math.sin(ch.t * TAU * this.st.pump * (deep > 0 ? 0.6 : 1) + ch.seedPhase)) * (0.1 + 0.16 * Math.min(1, deep)) * (1 - 0.7 * ch.asleep);
+      const throat = air ? 0 : (0.5 + 0.5 * Math.sin(ch.t * TAU2 * this.st.pump * (deep > 0 ? 0.6 : 1) + ch.seedPhase)) * (0.1 + 0.16 * Math.min(1, deep)) * (1 - 0.7 * ch.asleep);
       ctx.save();
       ctx.translate(f.cx, f.cy);
       ctx.rotate(f.rot);
@@ -4533,7 +5203,7 @@ ${[0, 1, 2].map((i) => `
       this.bh = P.body[3];
       this.ws = P.wing[3];
       this.wingScale = ch.rig.wingScale || Math.min(ch.rig.plan === "bat" ? 1.4 : 0.98, 1.25 * this.bw / this.ws);
-      this.flap = ch.rand() * TAU;
+      this.flap = ch.rand() * TAU2;
       this.open = 0;
       this.pitch = { x: 0, v: 0 };
       this.tail = { x: 0, v: 0 };
@@ -4590,9 +5260,9 @@ ${[0, 1, 2].map((i) => `
     ground(dt) {
       const ch = this.ch, k = ch.k, feet = this.feet, H = this.hipH, sp = Math.abs(ch.vx) / k, moving = Math.abs(ch.vx) > ch.pace * 0.06, dir = (Math.sign(ch.vx) || ch.facing) * ch.facing;
       if (SNAP || Math.abs(this.rel(0)) > H * 3 || Math.abs(this.rel(1)) > H * 3) this.plantFeet();
-      const hops = this.K.gait === "hop" || sp > H * 2.1;
-      const S2 = H * (hops ? 1.25 : 0.68);
-      const T = hops ? 0.24 : clamp(0.7 * S2 / (sp + 1e-6), 0.13, 0.3);
+      const hops2 = this.K.gait === "hop" || sp > H * 2.1;
+      const S2 = H * (hops2 ? 1.25 : 0.68);
+      const T = hops2 ? 0.24 : clamp3(0.7 * S2 / (sp + 1e-6), 0.13, 0.3);
       let swinging = false;
       for (const ft of feet) if (ft.u < 1) {
         ft.u = Math.min(1, ft.u + dt / ft.T);
@@ -4618,7 +5288,7 @@ ${[0, 1, 2].map((i) => `
         ft.h = h;
       };
       if (!swinging) {
-        if (hops) {
+        if (hops2) {
           const r0 = this.rel(0) - feet[0].rest;
           if (moving && r0 * dir < -S2 * 0.22 || !moving && this.still > 0.2 && Math.abs(r0) > S2 * 0.12) {
             for (const ft of feet) go(ft, ft.rest + (moving ? dir * S2 * 0.3 : 0), T, H * 0.22);
@@ -4640,14 +5310,14 @@ ${[0, 1, 2].map((i) => `
         }
       }
       let rise = 0, thrust = -1;
-      if (!hops) {
+      if (!hops2) {
         for (const ft of feet) if (ft.u < 1) {
           rise += ft.lift / (ft.h + 1e-6);
           thrust = ft.u < 0.4 ? lerp(-1, 1, smooth(ft.u / 0.4)) : lerp(1, -1, (ft.u - 0.4) / 0.6);
         }
       }
-      spring(this.bobS, moving || swinging ? rise * H * 0.05 - (hops && !this.hopping && moving ? clamp(-(this.rel(0) - feet[0].rest) * dir / (S2 * 0.22), 0, 1) * H * 0.1 : 0) : 0, 300, 26, dt);
-      spring(this.lurch, moving && !hops ? thrust : 0, 220, 22, dt);
+      spring(this.bobS, moving || swinging ? rise * H * 0.05 - (hops2 && !this.hopping && moving ? clamp3(-(this.rel(0) - feet[0].rest) * dir / (S2 * 0.22), 0, 1) * H * 0.1 : 0) : 0, 300, 26, dt);
+      spring(this.lurch, moving && !hops2 ? thrust : 0, 220, 22, dt);
     }
     update(dt) {
       const ch = this.ch, K = this.K, flying = ch.airborne, bat = this.bat, k = ch.k;
@@ -4665,15 +5335,15 @@ ${[0, 1, 2].map((i) => `
       this.airT = flying ? this.airT + dt : 0;
       const stretchOpen = ch.wingStretch > 0 ? (bat ? 0.28 : 0.85) * Math.sin(Math.PI * Math.min(1, ch.wingStretch / 0.9)) : 0;
       this.open = approach(this.open, flying ? 1 : stretchOpen, flying ? 14 : 9, dt);
-      const effort = flying ? clamp(0.55 + ch.vy / (ch.pace * 0.8) + Math.abs(ch.ax) * 0.4, 0.25, 1.3) : 0;
+      const effort = flying ? clamp3(0.55 + ch.vy / (ch.pace * 0.8) + Math.abs(ch.ax) * 0.4, 0.25, 1.3) : 0;
       this.effort = approach(this.effort || 0, effort, 6, dt);
-      this.flap += dt * TAU * K.hz * (0.45 + 0.55 * this.effort) * ch.tempo;
-      const u = this.flap / TAU - Math.floor(this.flap / TAU);
+      this.flap += dt * TAU2 * K.hz * (0.45 + 0.55 * this.effort) * ch.tempo;
+      const u = this.flap / TAU2 - Math.floor(this.flap / TAU2);
       const down = !flying || ch.landing;
       this.gear = approach(this.gear, down ? 1 : 0, down ? 12 : 5, dt);
       this.reach = approach(this.reach, flying && down ? 1 : 0, 10, dt);
       let pitch = 0;
-      if (flying) pitch = clamp(-ch.vy / (Math.abs(ch.vx) + ch.pace * 0.6), -0.6, 0.6) * 0.6 - K.rock * Math.cos(TAU * (u - K.D * 0.5)) - (bat ? 0.1 : 0.4 * this.reach);
+      if (flying) pitch = clamp3(-ch.vy / (Math.abs(ch.vx) + ch.pace * 0.6), -0.6, 0.6) * 0.6 - K.rock * Math.cos(TAU2 * (u - K.D * 0.5)) - (bat ? 0.1 : 0.4 * this.reach);
       if (bat) {
         this.hangS = flying ? Math.min(this.hangS, 1 - smooth((this.airT - 0.07) / 0.4)) : approach(this.hangS, 1, 8, dt);
         this.hang = this.hangS;
@@ -4697,7 +5367,7 @@ ${[0, 1, 2].map((i) => `
       let peck = ch.peck > 0 ? Math.abs(Math.sin(ch.peck * 7)) : 0;
       if (ch.state === "eat" && ch.peck > 0) {
         const c = ch.stateT % 1.7 / 1.7;
-        peck = c < 0.6 ? Math.pow(Math.abs(Math.sin(c / 0.6 * TAU)), 0.7) : 0;
+        peck = c < 0.6 ? Math.pow(Math.abs(Math.sin(c / 0.6 * TAU2)), 0.7) : 0;
       }
       let whack = 0;
       if (K.gait === "hop") {
@@ -4707,11 +5377,11 @@ ${[0, 1, 2].map((i) => `
       }
       this.whack = approach(this.whack || 0, flying ? 0 : whack, 30, dt);
       this.peckAmt = approach(this.peckAmt, flying ? 0 : peck, 26, dt);
-      const bc = (ch.t * 0.37 + ch.seedPhase) % 1, dip = K.gait === "hop" && !flying && !moving && ch.asleep < 0.3 && bc < 0.16 ? Math.sin(Math.PI * bc / 0.16) * Math.abs(Math.sin(TAU * bc / 0.08)) : 0;
+      const bc = (ch.t * 0.37 + ch.seedPhase) % 1, dip = K.gait === "hop" && !flying && !moving && ch.asleep < 0.3 && bc < 0.16 ? Math.sin(Math.PI * bc / 0.16) * Math.abs(Math.sin(TAU2 * bc / 0.08)) : 0;
       spring(this.sink, 0, 160, 15, dt);
       const upright = (K.perch || 0) * (flying || moving ? 0 : 1) * (1 - this.peckAmt) * (1 - 0.5 * ch.asleep);
       spring(this.pitch, pitch + ch.nod * 0.4 + this.peckAmt * 1.15 + upright + (flying ? 0 : ch.look * 0.12 + this.lurch.x * 0.045 - dip * 0.16 + (this.hopping ? 0.12 * Math.cos(Math.PI * this.feet[0].u) : 0)), flying ? 70 : 110, flying ? 11 : 14, dt);
-      spring(this.tail, flying ? -this.pitch.x * 0.5 - 0.22 * Math.cos(TAU * (u - K.D * 0.6)) * (0.5 + 0.5 * this.effort) - 0.5 * this.reach : Math.sin(ch.t * 2.1 + ch.seedPhase) * 0.06 + ch.wind * 0.2 + dip * 0.5 + this.peckAmt * 0.25 - this.lurch.x * 0.05 - upright * 0.6, 60, 9, dt);
+      spring(this.tail, flying ? -this.pitch.x * 0.5 - 0.22 * Math.cos(TAU2 * (u - K.D * 0.6)) * (0.5 + 0.5 * this.effort) - 0.5 * this.reach : Math.sin(ch.t * 2.1 + ch.seedPhase) * 0.06 + ch.wind * 0.2 + dip * 0.5 + this.peckAmt * 0.25 - this.lurch.x * 0.05 - upright * 0.6, 60, 9, dt);
       spring(this.sway, ch.wind * 0.22 + Math.sin(ch.t * 1.1 + ch.seedPhase) * 0.04, 22, 2.2, dt);
       this.alt = approach(this.alt, ch.y, 9, dt);
       this.lagY = (ch.y - this.alt) / k + (flying && this.push > 0 && this.airT < 0.2 ? this.hipH * 0.3 * Math.sin(Math.PI * this.airT / 0.2) : 0);
@@ -4720,15 +5390,15 @@ ${[0, 1, 2].map((i) => `
         if (this.push >= 1 && (Math.hypot(hx, hy) > (this.boneA + this.boneB) * 0.97 || this.airT > 0.3)) this.push = 0.99;
         if (this.push < 1) this.push = Math.max(0, this.push - dt * 7);
       } else if (!flying) this.push = 0;
-      const Hh = this.hipH * (0.93 - 0.42 * ch.asleep - 0.42 * this.peckAmt - 0.2 * dip - clamp(this.sink.x, -0.1, 0.4)) + this.bobS.x;
+      const Hh = this.hipH * (0.93 - 0.42 * ch.asleep - 0.42 * this.peckAmt - 0.2 * dip - clamp3(this.sink.x, -0.1, 0.4)) + this.bobS.x;
       this.hip = approach(this.hip, flying ? this.legL * this.gear + this.bh * 0.2 : Hh, 30, dt);
       this.stand = this.hip - this.bh * 0.2;
       this.top = this.stand + this.bh + this.hopY;
     }
     // Where the middle of the body picture is, and how it is turned, for this moment.
     frame() {
-      const f = this.f, ch = this.ch, K = this.K, u = this.flap / TAU - Math.floor(this.flap / TAU);
-      const beat = ch.airborne ? -Math.cos(TAU * (u - K.D - 0.1)) * this.bh * K.bob * Math.min(1, this.airT * 4) : 0;
+      const f = this.f, ch = this.ch, K = this.K, u = this.flap / TAU2 - Math.floor(this.flap / TAU2);
+      const beat = ch.airborne ? -Math.cos(TAU2 * (u - K.D - 0.1)) * this.bh * K.bob * Math.min(1, this.airT * 4) : 0;
       if (this.bat) {
         const hang = this.hang, twigY = -ch.hangHeight / ch.k, fl = K.flutter && ch.airborne ? 1 - hang : 0;
         f.rot = lerp(this.pitch.x, Math.PI / 2 + this.sway.x - ch.nod * 0.5 * hang, smooth(hang));
@@ -4770,20 +5440,20 @@ ${[0, 1, 2].map((i) => `
     // A wing in flight: an extended, forward-reaching downstroke; an upstroke with the wrist folded and the wing
     // drawn in; the outer wing always a moment behind the inner.
     wing(ctx, far) {
-      const K = this.K, ch = this.ch, o = this.open, u = this.flap / TAU + (far ? 0.035 : 0);
+      const K = this.K, ch = this.ch, o = this.open, u = this.flap / TAU2 + (far ? 0.035 : 0);
       const s1 = flyerStroke(u, K.D, this.s1), s2 = flyerStroke(u - K.lag, K.D, this.s2), amp = (0.72 + 0.34 * this.effort) * (0.35 + 0.65 * o), flare = 0.3 * this.reach;
       const th1 = (s1.e > 0 ? K.up : K.dn) * s1.e * amp + flare, th2 = (s2.e > 0 ? K.up : K.dn) * s2.e * amp * 1.15 + flare;
       const a1 = lerp(0.15, -K.fwd, (1 - s1.e) / 2) + 0.35 * this.reach, a2 = lerp(0.25, -K.fwd * 1.15, (1 - s2.e) / 2) + K.fold * s2.fold * 0.9 + 0.35 * this.reach;
-      this.wingAt(ctx, far, th1, th2, a1, a2, (1 - 0.3 * K.fold * s1.fold) * (0.4 + 0.6 * o), (1 - 0.5 * K.fold * s2.fold) * (0.4 + 0.6 * o), 1 - 0.3 * K.fold * s2.fold, clamp(o * 3 - 0.6, 0, 1));
+      this.wingAt(ctx, far, th1, th2, a1, a2, (1 - 0.3 * K.fold * s1.fold) * (0.4 + 0.6 * o), (1 - 0.5 * K.fold * s2.fold) * (0.4 + 0.6 * o), 1 - 0.3 * K.fold * s2.fold, clamp3(o * 3 - 0.6, 0, 1));
     }
     draw(ctx) {
       const P = this.P, ch = this.ch, o = this.open, bat = this.bat, f = this.frame(), K = this.K;
       if (bat) {
         const twigY = -ch.hangHeight / ch.k, hang = this.hang, air2 = ch.airborne;
-        const st = ch.wingStretch > 0 && !air2 ? Math.sin(Math.PI * Math.min(1, ch.wingStretch / 0.9)) : 0, fan = this.fan * (1 - ch.asleep);
+        const st2 = ch.wingStretch > 0 && !air2 ? Math.sin(Math.PI * Math.min(1, ch.wingStretch / 0.9)) : 0, fan = this.fan * (1 - ch.asleep);
         if (hang > 0.02 && P.extra && !ch.roost) {
           ctx.save();
-          ctx.globalAlpha *= clamp(hang * 1.5, 0, 1);
+          ctx.globalAlpha *= clamp3(hang * 1.5, 0, 1);
           this.part(ctx, "extra", -(-P.extra[2] / 2), -(twigY - P.extra[3] * 0.5));
           ctx.restore();
         }
@@ -4811,19 +5481,19 @@ ${[0, 1, 2].map((i) => `
           ctx.restore();
         }
         if (hang > 0.4 && P.wingFold) {
-          const wrap3 = 0.9 + 0.08 * ch.asleep + 0.05 * ch.shiver - 0.12 * Math.max(st, fan);
+          const wrap3 = 0.9 + 0.08 * ch.asleep + 0.05 * ch.shiver - 0.12 * Math.max(st2, fan);
           ctx.save();
           ctx.translate(-this.bw * 0.4, this.bh * 0.06);
           ctx.rotate(-Math.PI / 2 - 0.05);
           ctx.scale(wrap3 * Math.min(1, this.bh * 0.8 / P.wingFold[2]), this.bw * 0.72 / P.wingFold[3]);
-          this.part(ctx, "wingFold", P.wingFold[2] / 2, P.wingFold[3] * 0.04, clamp((hang - 0.4) * 2.5, 0, 1));
+          this.part(ctx, "wingFold", P.wingFold[2] / 2, P.wingFold[3] * 0.04, clamp3((hang - 0.4) * 2.5, 0, 1));
           ctx.restore();
         }
-        if (!flying && (st > 0.02 || fan > 0.02)) {
-          const a = Math.max(st, fan), beat = fan > st ? Math.sin(ch.t * 13 + ch.seedPhase) : 0;
+        if (!flying && (st2 > 0.02 || fan > 0.02)) {
+          const a = Math.max(st2, fan), beat = fan > st2 ? Math.sin(ch.t * 13 + ch.seedPhase) : 0;
           ctx.save();
           ctx.translate(this.bw * 0.08, -this.bh * 0.12);
-          this.wingAt(ctx, false, 0.75 + 0.3 * beat * fan, 0.9 + 0.45 * beat * fan + 0.2 * st, -0.9 + 0.5 * st, -0.5 + 0.9 * st + 0.3 * beat * fan, 0.5 + 0.4 * a, 0.3 + 0.6 * a, 0.85, Math.min(1, a * 4));
+          this.wingAt(ctx, false, 0.75 + 0.3 * beat * fan, 0.9 + 0.45 * beat * fan + 0.2 * st2, -0.9 + 0.5 * st2, -0.5 + 0.9 * st2 + 0.3 * beat * fan, 0.5 + 0.4 * a, 0.3 + 0.6 * a, 0.85, Math.min(1, a * 4));
           ctx.restore();
         }
         ctx.restore();
@@ -4847,7 +5517,7 @@ ${[0, 1, 2].map((i) => `
           fx = this.rel(i);
           fy = -this.feet[i].lift;
         }
-        const kn = reach(hx, hy, fx, fy, this.boneA, this.boneB, 1), skip = clamp((L - P.leg[3]) / this.boneA, 0, 0.9);
+        const kn = reach(hx, hy, fx, fy, this.boneA, this.boneB, 1), skip = clamp3((L - P.leg[3]) / this.boneA, 0, 0.9);
         this.bent(ctx, i && P.legFar ? "legFar" : "leg", [[lerp(hx, kn.jx, skip), lerp(hy, kn.jy, skip)], [kn.jx, kn.jy], [kn.ex, kn.ey]], { px: 0.5, far: i === 1 && !P.legFar });
       };
       if (P.leg) {
@@ -4881,7 +5551,7 @@ ${[0, 1, 2].map((i) => `
         ctx.translate(this.bw * 0.05, -this.bh * 0.08);
         ctx.rotate(K.gait === "walk" ? 0.7 : 0.4);
         ctx.scale(0.8, 0.8);
-        this.part(ctx, "wingFold", P.wingFold[2] * 0.78, P.wingFold[3] * 0.1, clamp(1 - o * 2.5, 0, 1));
+        this.part(ctx, "wingFold", P.wingFold[2] * 0.78, P.wingFold[3] * 0.1, clamp3(1 - o * 2.5, 0, 1));
         ctx.restore();
       }
       ctx.restore();
@@ -4926,7 +5596,7 @@ ${[0, 1, 2].map((i) => `
       this.arcZ = 0;
       this.over = 0;
       this.gone = 0;
-      this.phase = ch.rand() * TAU;
+      this.phase = ch.rand() * TAU2;
       this.A = this.K.amp * th * 0.8;
       this.lane = 0;
       this.turnS = ch.rand() < 0.5 ? 1 : -1;
@@ -4983,7 +5653,7 @@ ${[0, 1, 2].map((i) => `
       this.ti = -1;
       let s = 0, pu = 0, pz = 0;
       for (let j = N; j >= 0; j--) {
-        const u = U - dir * j * ds, z = this.A * Math.sin(this.phase - j * ds * TAU / lam);
+        const u = U - dir * j * ds, z = this.A * Math.sin(this.phase - j * ds * TAU2 / lam);
         if (j < N) s += Math.hypot(u - pu, z - pz);
         pu = u;
         pz = z;
@@ -5009,7 +5679,7 @@ ${[0, 1, 2].map((i) => `
       }
       let bulge = 0;
       if (this.arc < Math.PI) {
-        this.arc = SNAP ? Math.PI : Math.min(Math.PI, this.arc + dt * Math.PI / clamp(2.4 * R * ch.k / (ch.pace + 1e-6), 0.45, 1.2));
+        this.arc = SNAP ? Math.PI : Math.min(Math.PI, this.arc + dt * Math.PI / clamp3(2.4 * R * ch.k / (ch.pace + 1e-6), 0.45, 1.2));
         this.lane = this.arcZ + this.turnS * R * (1 - Math.cos(this.arc));
         bulge = -this.dir * R * Math.sin(this.arc);
       }
@@ -5018,7 +5688,7 @@ ${[0, 1, 2].map((i) => `
       if (moved > 1e-7) {
         const e = 1 - Math.exp(-moved / (th * 1.5));
         this.A += (K.amp * th * lerp(K.slow, 1, smooth(this.spd / 0.7)) - this.A) * e;
-        this.phase += moved * TAU / (K.lam * th);
+        this.phase += moved * TAU2 / (K.lam * th);
         if (this.arc >= Math.PI) this.lane *= Math.exp(-moved / (this.len * 4));
         this.gone += moved;
       }
@@ -5044,15 +5714,15 @@ ${[0, 1, 2].map((i) => `
       this.li = li;
       this.age = age;
       const up = (li + 1) % C, top = age === 0, us = top ? this.sH : ts[up], uu = top ? this.hu : this.tu[up], uz = top ? this.hz : this.tz[up], uc = top ? this.hc : this.tc[up];
-      const ls = ts[li], w = us > ls ? clamp((s - ls) / (us - ls), 0, 1) : 1, c = lerp(this.tc[li], uc, w);
+      const ls = ts[li], w = us > ls ? clamp3((s - ls) / (us - ls), 0, 1) : 1, c = lerp(this.tc[li], uc, w);
       const env = (0.22 + 0.78 * smooth(d / (th * 3.6))) * (1 + 0.3 * d / this.len);
       p.x = lerp(this.tu[li], uu, w);
-      p.z = c + (lerp(this.tz[li], uz, w) - c) * env + this.rip * th * 0.45 * Math.sin(d * TAU / (this.K.lam * th) - this.ch.t * 5) * smooth(d / (th * 2.5));
+      p.z = c + (lerp(this.tz[li], uz, w) - c) * env + this.rip * th * 0.45 * Math.sin(d * TAU2 / (this.K.lam * th) - this.ch.t * 5) * smooth(d / (th * 2.5));
       p.h = 0;
     }
     update(dt) {
       const ch = this.ch, th = this.th, K = this.K, n = this.n, seg = this.seg, pts = this.pts;
-      const sp = this.spd = clamp(Math.abs(ch.vx) / (ch.pace + 1e-6), 0, 1);
+      const sp = this.spd = clamp3(Math.abs(ch.vx) / (ch.pace + 1e-6), 0, 1);
       this.follow(dt);
       const resting = ch.state === "rest" && !ch.plan && sp < 0.05, awake = ch.asleep < 0.1;
       if (resting && this.still === 0) this.lazy = ch.rand() < 0.45;
@@ -5085,7 +5755,7 @@ ${[0, 1, 2].map((i) => `
         this.flick = 0.58 + Math.floor(ch.rand() * 3) * 0.3;
         this.tWait = K.tongue * (0.5 + ch.rand());
       }
-      this.rip = approach(this.rip, clamp(ch.ripple, 0, 1), 5, dt);
+      this.rip = approach(this.rip, clamp3(ch.ripple, 0, 1), 5, dt);
       this.sway = approach(this.sway, ch.look * 0.8 + this.peri * Math.sin(ch.t * 1.6 + ch.seedPhase) * 0.9 + (ch.state === "special" ? Math.sin(ch.stateT * 3) * 0.8 : 0), 5, dt);
       const sH = this.sH = this.ts[this.ti] + Math.hypot(this.hu - this.tu[this.ti], this.hz - this.tz[this.ti]);
       this.li = this.ti;
@@ -5099,7 +5769,7 @@ ${[0, 1, 2].map((i) => `
           this.at(s - step, d, p);
           const got = Math.hypot(p.x - q.x, p.z - q.z);
           if (got < seg * 0.05 || Math.abs(got - seg) < seg * 0.01) break;
-          step *= clamp(seg / got, 0.5, 2);
+          step *= clamp3(seg / got, 0.5, 2);
         }
         gain = step / seg;
         s -= step;
@@ -5111,8 +5781,8 @@ ${[0, 1, 2].map((i) => `
           const dx = pts[i].x - pts[i + 1].x, dz = pts[i].z - pts[i + 1].z;
           let a = Math.atan2(dz, dx);
           if (i > 0) {
-            while (a - hd[i - 1] > Math.PI) a -= TAU;
-            while (a - hd[i - 1] < -Math.PI) a += TAU;
+            while (a - hd[i - 1] > Math.PI) a -= TAU2;
+            while (a - hd[i - 1] < -Math.PI) a += TAU2;
           }
           hd[i] = a;
           cl[i] = Math.hypot(dx, dz);
@@ -5126,22 +5796,22 @@ ${[0, 1, 2].map((i) => `
         }
         for (let i = 0; i <= n; i++) pts[i].h = cm * th * 1.05 * smooth(1 - i / (n * 0.7));
       }
-      const L = this.lift.x, Lc = clamp(L, 0, 1), Dl = th * (this.hood ? 2.2 + 1.8 * Lc : 2 + 2.1 * Lc);
-      const top = this.hood ? lerp(1.5, 0.95, ch.asleep) - 0.2 * sp + 0.1 * this.sway * Lc : clamp(1.4 * L, -0.25, 1.3);
+      const L = this.lift.x, Lc = clamp3(L, 0, 1), Dl = th * (this.hood ? 2.2 + 1.8 * Lc : 2 + 2.1 * Lc);
+      const top = this.hood ? lerp(1.5, 0.95, ch.asleep) - 0.2 * sp + 0.1 * this.sway * Lc : clamp3(1.4 * L, -0.25, 1.3);
       const ib = Math.min(n - 1, Math.ceil(Dl / seg));
       this.hface = approach(this.hface, (pts[0].x - pts[2].x) * ch.facing < 0 ? -1 : 1, 14, dt);
       let aimTo = Math.atan2(pts[0].z - pts[1].z, pts[0].x - pts[1].x);
       if (this.aim === void 0 || SNAP) this.aim = aimTo;
-      while (aimTo - this.aim > Math.PI) aimTo -= TAU;
-      while (aimTo - this.aim < -Math.PI) aimTo += TAU;
+      while (aimTo - this.aim > Math.PI) aimTo -= TAU2;
+      while (aimTo - this.aim < -Math.PI) aimTo += TAU2;
       this.aim = approach(this.aim, aimTo, 8, dt);
-      const stiff = this.hood ? 1 : clamp(Lc * 2.5, 0, 1);
+      const stiff = this.hood ? 1 : clamp3(Lc * 2.5, 0, 1);
       let ox = pts[ib].x, oz = pts[ib].z, oh = pts[ib].h, bx = ox, bz = oz, bh = oh;
       for (let i = ib - 1; i >= 0; i--) {
-        const p = pts[i], u = clamp(1 - i * seg / Dl, 0, 1);
+        const p = pts[i], u = clamp3(1 - i * seg / Dl, 0, 1);
         let lie = Math.atan2(p.z - oz, p.x - ox);
-        while (lie - this.aim > Math.PI) lie -= TAU;
-        while (lie - this.aim < -Math.PI) lie += TAU;
+        while (lie - this.aim > Math.PI) lie -= TAU2;
+        while (lie - this.aim < -Math.PI) lie += TAU2;
         const way = lerp(lie, this.aim, smooth(u * 1.6) * stiff), pit = this.hood ? top * smooth(u * 1.2) : top * (0.92 * Math.sin(Math.PI * u) + 0.2 * u), c = Math.cos(pit) * seg;
         bh += seg * Math.sin(pit) + (p.h - oh);
         bx += Math.cos(way) * c;
@@ -5215,7 +5885,7 @@ ${[0, 1, 2].map((i) => `
         this.part(ctx, name, px, py);
         return;
       }
-      const r = this.P[name], img = this.ch.partsPic.img, wave = Math.sin(this.flick % 0.3 / 0.3 * TAU * 2) * 0.5;
+      const r = this.P[name], img = this.ch.partsPic.img, wave = Math.sin(this.flick % 0.3 / 0.3 * TAU2 * 2) * 0.5;
       ctx.drawImage(img, r[0], r[1], root.x, r[3], -px, -py, root.x, r[3]);
       ctx.save();
       ctx.translate(root.x - px, root.y - py);
@@ -5241,7 +5911,7 @@ ${[0, 1, 2].map((i) => `
       const cf = this.cf;
       for (let i = 0; i < n; i++) {
         const dx = pts[i].x - pts[i + 1].x, dz = pts[i].z - pts[i + 1].z;
-        cf[i] = clamp((0.25 - dx / (Math.hypot(dx, dz) || 1)) / 0.5, 0, 1);
+        cf[i] = clamp3((0.25 - dx / (Math.hypot(dx, dz) || 1)) / 0.5, 0, 1);
       }
       cf[n] = cf[n - 1];
       ctx.save();
@@ -5288,7 +5958,7 @@ ${[0, 1, 2].map((i) => `
       }
       const total = L[m] || 1, tail = P.tailTip, tailFrom = tail ? total * 0.74 : total;
       const kTex = strip[3] / th, sw = strip[2], room = Math.max(4, sw - 14), wTail = th * (1 - 0.42 * 0.74 * 0.74);
-      const breath = Math.sin(ch.t * ch.breathRate + ch.seedPhase) * 0.035, creep = clamp(this.spd * 8, 0, 1) * (1 - smooth(this.spd / 0.6)) * this.K.rect * 0.05, cw = th * 2.4;
+      const breath = Math.sin(ch.t * ch.breathRate + ch.seedPhase) * 0.035, creep = clamp3(this.spd * 8, 0, 1) * (1 - smooth(this.spd / 0.6)) * this.K.rect * 0.05, cw = th * 2.4;
       for (let o = 0; o < m; o++) {
         const j = ord[o], ax = qx[j + 1], ay = qy[j + 1], d = L[j + 1] - L[j];
         if (d < 1e-3) continue;
@@ -5302,7 +5972,7 @@ ${[0, 1, 2].map((i) => `
           sHt = tail[3];
           w = wTail;
         } else {
-          w = th * (1 - 0.42 * t * t) * (1 + breath * Math.sin(Math.PI * clamp(t * 2.2, 0, 1)) + creep * Math.sin((mid - this.gone) * TAU / cw));
+          w = th * (1 - 0.42 * t * t) * (1 + breath * Math.sin(Math.PI * clamp3(t * 2.2, 0, 1)) + creep * Math.sin((mid - this.gone) * TAU2 / cw));
           sWid = Math.min(12, Math.max(1, d * kTex));
           sHt = strip[3];
           sy = strip[1];
@@ -5313,8 +5983,8 @@ ${[0, 1, 2].map((i) => `
         if (j < m - 1) {
           const was = ang[j + 1];
           let da = a - was;
-          while (da > Math.PI) da -= TAU;
-          while (da < -Math.PI) da += TAU;
+          while (da > Math.PI) da -= TAU2;
+          while (da < -Math.PI) da += TAU2;
           const steps = Math.min(40, Math.floor(Math.abs(da) / 0.06));
           const fw = Math.min(sWid, 1.5), fsx = mir ? sx + sWid - fw : sx;
           for (let k = 1; k <= steps; k++) {
@@ -5359,9 +6029,9 @@ ${[0, 1, 2].map((i) => `
       }
       const sg = this.hface < 0 ? -1 : 1, wide = Math.max(0.3, Math.abs(this.hface)), hdp = P[name], nk = this.neckOf(name), hs = strip[3] / (nk[1] - nk[0] + 1), neckY = (nk[0] + nk[1]) / 2, px = strip[3] * 0.3;
       let tilt = sg < 0 ? ha - Math.PI : ha;
-      while (tilt > Math.PI) tilt -= TAU;
-      while (tilt < -Math.PI) tilt += TAU;
-      tilt = clamp(tilt, -0.9, 0.9);
+      while (tilt > Math.PI) tilt -= TAU2;
+      while (tilt < -Math.PI) tilt += TAU2;
+      tilt = clamp3(tilt, -0.9, 0.9);
       const lx = (hdp[2] * 0.62 - px) * hs * sg * wide, ly = -neckY * hs, c = Math.cos(tilt), sn = Math.sin(tilt);
       this.hat = { x: hx + c * lx - sn * ly, y: hy + sn * lx + c * ly, rot: tilt * sg };
       ctx.save();
@@ -5390,15 +6060,15 @@ ${[0, 1, 2].map((i) => `
       const ch = this.ch, moving = Math.abs(ch.vx) > 2 || ch.airborne;
       const cell = ch.asleep > 0.5 ? 5 : moving ? Math.floor(this.step) % 2 ? 2 : 1 : ch.accessoryOn ? ch.restCell : 0;
       if (ch.photo) {
-        const snake = ch.shape === "snake", a = ch.asleep, ground = !ch.airborne, sp = clamp(Math.abs(ch.vx) / (ch.pace * 0.5 + 1e-6), 0, 1);
+        const snake = ch.shape === "snake", a = ch.asleep, ground = !ch.airborne, sp = clamp3(Math.abs(ch.vx) / (ch.pace * 0.5 + 1e-6), 0, 1);
         ctx.save();
         if (ch.hover) ctx.translate(0, Math.sin(ch.t * 2.4 + ch.seedPhase) * 5);
         else if (ground && !snake) ctx.translate(0, -Math.abs(Math.sin(this.step * Math.PI)) * 5 * sp);
         let rot = ch.nod * 0.14;
         if (ground && !snake) rot += (Math.sin(this.step * Math.PI) * 0.03 + 0.03) * sp;
-        if (ch.airborne && !ch.flyer) rot += clamp(-ch.vy / (ch.g * 0.35 + 1e-6), -1, 1) * 0.14;
+        if (ch.airborne && !ch.flyer) rot += clamp3(-ch.vy / (ch.g * 0.35 + 1e-6), -1, 1) * 0.14;
         ctx.rotate(rot);
-        const breathe = Math.sin(ch.t * ch.breathRate + ch.seedPhase) * 0.012, slither = snake ? Math.sin(this.step * TAU) * 0.03 * sp : 0, flap = ch.hover ? Math.sin(ch.t * 11) * 0.035 : 0;
+        const breathe = Math.sin(ch.t * ch.breathRate + ch.seedPhase) * 0.012, slither = snake ? Math.sin(this.step * TAU2) * 0.03 * sp : 0, flap = ch.hover ? Math.sin(ch.t * 11) * 0.035 : 0;
         ctx.scale((1 + 0.03 * a) * (1 + slither), (1 - 0.06 * a) * (1 + breathe + flap));
         ch.drawCell(ctx, 0, 1);
         ctx.restore();
@@ -5425,7 +6095,7 @@ ${[0, 1, 2].map((i) => `
         spacing: spec.spacing || 0
       });
       this.rand = makeRng(fnv(spec.id) ^ Math.imul(world.seed + 1, 2654435761));
-      this.seedPhase = this.rand() * TAU;
+      this.seedPhase = this.rand() * TAU2;
       const life = world.lifeRigs && world.lifeRigs[spec.id] || null;
       this.life = !!life;
       this.photo = !life && !!(world.photos && world.photos.has(spec.id));
@@ -5520,7 +6190,7 @@ ${[0, 1, 2].map((i) => `
     goTo(x, then, delay = 0, trick = null) {
       if (!this.flyer && !this.roost) this.dzTo = Math.sin(x * 0.37 + this.seedPhase * 7);
       const off = this.spacing * this.slot;
-      this.plan = { x: clamp(x, this.low + off, this.high + off), then: then || "rest", delay, started: false, trick };
+      this.plan = { x: clamp3(x, this.low + off, this.high + off), then: then || "rest", delay, started: false, trick };
       this.pose = null;
     }
     think(dt) {
@@ -5607,7 +6277,7 @@ ${[0, 1, 2].map((i) => `
       if (!this.accessoryOn) return;
       this.accessoryOn = false;
       const a = this.accessoryPoint();
-      this.world.props.push({ kind: ACCESSORY[this.restCell], x: a.x, y: a.y, vx: -this.facing * this.size * 0.75 + this.wind * this.size, vy: -this.size * 0.9, rot: 0, vr: (this.rand() - 0.5) * 4, s: this.size * 0.34, t: 0, ground: this.world.ground(this.d) });
+      this.world.props.push(keepHat(this, { kind: ACCESSORY[this.restCell], x: a.x, y: a.y, vx: -this.facing * this.size * 0.75 + this.wind * this.size, vy: -this.size * 0.9, rot: 0, vr: (this.rand() - 0.5) * 4, s: this.size * 0.34, t: 0, ground: this.world.ground(this.d) }));
     }
     // The drawer of this animal's 3D model, when the model is what is drawn just now; otherwise null.
     get solid() {
@@ -5778,7 +6448,7 @@ ${[0, 1, 2].map((i) => `
         }
       }
       const foot = !!p && this.rig.plan === "bird" && (p.foot != null ? p.foot : p.foot = !this.airborne && !this.hung && Math.abs(p.x - this.x) < this.size * (this.id === "sihek" ? 0.45 : 0.8));
-      if (foot) want = clamp(want, -this.size * 0.48, this.size * 0.48);
+      if (foot) want = clamp3(want, -this.size * 0.48, this.size * 0.48);
       if (this.flyer && !foot) this.fly(dt, p, want, arrived);
       else if (this.rig.plan === "frog" && this.move === "hop" || this.rig.plan === "sprite" && this.move === "hop") this.hopAlong(dt, p, arrived);
       else {
@@ -5794,7 +6464,7 @@ ${[0, 1, 2].map((i) => `
         if (this.y <= 0 && this.vy < 0) {
           this.y = 0;
           this.airborne = false;
-          this.squash.v -= clamp(-this.vy / this.g, 0, 1) * 9;
+          this.squash.v -= clamp3(-this.vy / this.g, 0, 1) * 9;
           this.vy = 0;
           if (this.hopping) {
             this.vx = 0;
@@ -5803,7 +6473,7 @@ ${[0, 1, 2].map((i) => `
           }
         }
       }
-      this.x = clamp(this.x, 0, this.world.W);
+      this.x = clamp3(this.x, 0, this.world.W);
     }
     hopAlong(dt, p, arrived) {
       if (this.airborne) {
@@ -5847,9 +6517,9 @@ ${[0, 1, 2].map((i) => `
           this.vy = this.hung ? -this.size * 0.6 : this.hover ? this.size * 0.4 : this.size * 1.6;
           this.trip = Math.max(Math.abs(p.x - this.x), 1);
         }
-        const dist = Math.abs(p.x - this.x), near = clamp(dist / (this.size * 1.4), 0, 1);
+        const dist = Math.abs(p.x - this.x), near = clamp3(dist / (this.size * 1.4), 0, 1);
         this.landing = !this.hung && dist < this.size * 1.1 && dist < this.trip * 0.6;
-        const done = 1 - clamp(dist / this.trip, 0, 1);
+        const done = 1 - clamp3(dist / this.trip, 0, 1);
         const targetY = this.hung ? perchY + this.size * (this.roost ? 0.7 : -0.28) * Math.sin(Math.PI * done) : lerp(perchY, cruise, smooth(near * 1.3));
         const before = this.vx;
         this.vx = approach(this.vx, want, 3.2, dt);
@@ -5933,7 +6603,7 @@ ${[0, 1, 2].map((i) => `
           else this.face(-this.facing);
           if (k.beat % 2 === 0) w.burst(this, "star", 7);
         }
-      }
+      } else if (k.kind === "party") partyBeat(this, beat, jumps);
       if (k.t > 2.2) {
         this.trick = null;
         this.duck = 0;
@@ -5965,6 +6635,7 @@ ${[0, 1, 2].map((i) => `
       const w = this.world, fx = WEATHER[w.mood] || {};
       this.t += dt;
       this.stateT += dt;
+      seekUpdate(this, dt);
       this.think(dt);
       this.steer(dt);
       if (this.trick) {
@@ -5980,13 +6651,14 @@ ${[0, 1, 2].map((i) => `
       for (const key of ["sniff", "sit", "scratch", "gulp", "stretch", "reachT", "peck", "wingStretch", "ripple", "lookHold"]) this[key] = resting || acting ? Math.max(0, this[key] - dt) : 0;
       if (this.lookHold <= 0) this.lookBias = 0;
       this.restT = resting ? this.restT + dt : 0;
-      if (resting && this.restT > 1.2 && this.restCell && !this.accessoryOn && !this.hung) this.accessoryOn = true;
+      const hatDown = fetchStep(this, resting);
+      if (resting && this.restT > 1.2 && this.restCell && !this.accessoryOn && !this.hung && !hatDown) this.accessoryOn = true;
       if (this.accessoryOn && (this.hung || this.airborne && this.rig.plan === "bat")) this.dropAccessory();
       this.asleep = approach(this.asleep, this.state === "sleep" ? 1 : 0, 3, dt);
       this.poseMix = approach(this.poseMix, this.pose ? 1 : 0, 9, dt);
       if (this.pose) this.lastPose = this.pose;
       spring(this.squash, 1, 160, 13, dt);
-      this.squash.x = clamp(this.squash.x, 0.7, 1.3);
+      this.squash.x = clamp3(this.squash.x, 0.7, 1.3);
       if (Math.abs(this.vx) > this.pace * 0.06 && !this.airborne) this.dz = approach(this.dz || 0, this.dzTo || 0, 1.1, dt);
       if (this.flipTo && this.flipTo !== this.facing) {
         this.turn = approach(this.turn, 0, 16, dt);
@@ -6013,7 +6685,7 @@ ${[0, 1, 2].map((i) => `
       this.body.blink -= dt;
       if (this.body.blink < -2.2 - this.rand() * 3.5) this.body.blink = 0.13;
       const target = w.interest(this);
-      this.look = approach(this.look, target == null ? this.lookBias * 0.9 : clamp((target - this.x) * this.facing / (this.size * 2), -1, 1) * -0.6, 4, dt);
+      this.look = approach(this.look, target == null ? this.lookBias * 0.9 : clamp3((target - this.x) * this.facing / (this.size * 2), -1, 1) * -0.6, 4, dt);
       if (resting && target != null && Math.sign(target - this.x) !== this.facing && Math.abs(target - this.x) > this.size * 0.6 && this.restT > 0.8) {
         this.face(-this.facing);
       }
@@ -6067,13 +6739,13 @@ ${[0, 1, 2].map((i) => `
       const yaw = 1 - (this.photo ? 0.05 : 0.12) * Math.min(1, Math.abs(this.look) / 0.6);
       const lean = this.wind * 0.07 + (this.shakeT > 0 ? Math.sin(this.t * 55) * 0.09 * this.shakeT : 0);
       const jitter = this.shiver ? Math.sin(this.t * 70) * this.size * 6e-3 : 0;
-      const air = clamp(Math.abs(this.y) / (this.size * 1.2), 0, 1);
+      const air = clamp3(Math.abs(this.y) / (this.size * 1.2), 0, 1);
       const rx = this.photo && this.sheet.ok ? this.photoBox().w / 256 * this.size * 0.42 : this.size * (this.rig.plan === "snake" ? 0.5 : 0.32);
       ctx.save();
       ctx.globalAlpha *= (this.rig.plan === "snake" ? 0 : this.photo ? 0.28 : 0.2) * (1 - 0.6 * air);
       ctx.fillStyle = "#000";
       ctx.beginPath();
-      ctx.ellipse(this.x, gy + this.size * 0.01, rx * (1 - 0.4 * air), this.size * 0.045 * (1 - 0.4 * air), 0, 0, TAU);
+      ctx.ellipse(this.x, gy + this.size * 0.01, rx * (1 - 0.4 * air), this.size * 0.045 * (1 - 0.4 * air), 0, 0, TAU2);
       ctx.fill();
       ctx.restore();
       const solid = this.solid;
@@ -6150,7 +6822,7 @@ ${[0, 1, 2].map((i) => `
       ctx.globalAlpha *= a;
       ctx.fillStyle = "#fff";
       ctx.beginPath();
-      ctx.ellipse(cx, cy, rx, ry, -0.4, 0, TAU);
+      ctx.ellipse(cx, cy, rx, ry, -0.4, 0, TAU2);
       ctx.fill();
       ctx.restore();
     };
@@ -6164,8 +6836,8 @@ ${[0, 1, 2].map((i) => `
       ctx.restore();
     };
     if (kind === "hat") {
-      paint("#f6dc9a", "#d9a94e", () => ctx.ellipse(0, 0, 20, 5.2, 0, 0, TAU), [-20, -5, 20, 6]);
-      shade(() => ctx.ellipse(0, 0.6, 11.5, 3, 0, 0, TAU));
+      paint("#f6dc9a", "#d9a94e", () => ctx.ellipse(0, 0, 20, 5.2, 0, 0, TAU2), [-20, -5, 20, 6]);
+      shade(() => ctx.ellipse(0, 0.6, 11.5, 3, 0, 0, TAU2));
       paint("#f8e3ad", "#dcae58", () => {
         ctx.moveTo(-10.5, 0);
         ctx.bezierCurveTo(-10.5, -9, -8, -15.5, 0, -15.5);
@@ -6212,7 +6884,7 @@ ${[0, 1, 2].map((i) => `
         ctx.closePath();
       });
       paint("#fff8ee", "#e9d8c4", () => ctx.roundRect(-13, -4, 26, 6.4, 3.2), [-13, -4, 13, 3]);
-      paint("#fffaf2", "#e6d5c0", () => ctx.arc(0, -19, 4.4, 0, TAU), [-4, -23, 4, -15]);
+      paint("#fffaf2", "#e6d5c0", () => ctx.arc(0, -19, 4.4, 0, TAU2), [-4, -23, 4, -15]);
       shine(-4.5, -11.5, 3, 1.7, 0.3);
     } else if (kind === "nightcap") {
       paint("#a9b4ee", "#6f7bcf", () => {
@@ -6221,7 +6893,7 @@ ${[0, 1, 2].map((i) => `
         ctx.bezierCurveTo(8, -11, 10.5, -6, 11.5, -1);
         ctx.closePath();
       });
-      paint("#fffaf2", "#e3d6ec", () => ctx.arc(15.5, -14, 3.9, 0, TAU), [12, -18, 19, -10]);
+      paint("#fffaf2", "#e3d6ec", () => ctx.arc(15.5, -14, 3.9, 0, TAU2), [12, -18, 19, -10]);
       paint("#fff8ee", "#e4d9ea", () => ctx.roundRect(-13, -4, 26, 6.4, 3.2), [-13, -4, 13, 3]);
       shine(-4, -11, 3, 1.6, 0.3);
     }
@@ -6268,7 +6940,7 @@ ${[0, 1, 2].map((i) => `
           high: m.high * W,
           slot: m.index,
           spacing: m.spacing * W,
-          x: home ? home.x : clamp((m.home + m.spacing * m.index) * W, 0, W),
+          x: home ? home.x : clamp3((m.home + m.spacing * m.index) * W, 0, W),
           facing: m.index % 2 ? -1 : 1,
           roost: home
         };
@@ -6312,8 +6984,9 @@ ${[0, 1, 2].map((i) => `
     // Everyone goes to a place, then does something there. Used by the hidden spots and by taps on the ground.
     sendAll(x, then, instant, trick = null) {
       this.poi = { x, t: this.time };
+      trick = planParty(this, instant, trick);
       for (const c of this.chars) {
-        const tx = clamp(x, c.low, c.high) + c.spacing * c.slot;
+        const tx = clamp3(x, c.low, c.high) + c.spacing * c.slot;
         if (instant) {
           if (c.roost) {
             c.plan = null;
@@ -6327,17 +7000,31 @@ ${[0, 1, 2].map((i) => `
           if (c.state === "sleep") c.setState("rest");
           c.pose = null;
           const lead = c.leader || c, last3 = this.chars.reduce((n, k) => k === lead || k.leader === lead ? Math.max(n, k.slot) : n, 0);
-          const right = clamp(x, lead.low, lead.high) > lead.x, order = right ? last3 - c.slot : c.slot;
+          const right = clamp3(x, lead.low, lead.high) > lead.x, order = right ? last3 - c.slot : c.slot;
           c.goTo(tx, then, order ? 0.3 * order + c.rand() * 0.25 : c.rand() * 0.15, trick);
         }
       }
     }
-    poke(id) {
+    // Copycat wave: a tapped animal jumps, and the friends in its group jump after it one by one, nearest first, 0.3 s
+    // apart (the same slot delay sendAll uses). A sleeping friend is left asleep. wave false (reduced motion) taps only the one.
+    wave = [];
+    poke(id, wave = true) {
       const c = this.chars.find((k) => k.id === id);
-      if (c) {
-        c.poke();
-        this.poi = { x: c.x, t: this.time };
+      if (!c) return;
+      c.poke();
+      this.poi = { x: c.x, t: this.time };
+      const lead = c.leader || c, near = (k) => Math.abs(k.slot - c.slot);
+      this.wave = this.wave.filter((w) => (w.c.leader || w.c) !== lead);
+      if (!wave) return;
+      const friends = this.chars.filter((k) => k !== c && (k.leader || k) === lead && k.state !== "sleep" && !k.hidden && k.hideAt == null).sort((a, b) => near(a) - near(b) || a.slot - b.slot);
+      friends.forEach((k, i) => this.wave.push({ c: k, t: 0.3 * (i + 1), from: c.id }));
+    }
+    copycats(dt) {
+      for (const w of this.wave) {
+        w.t -= dt;
+        if (w.t <= 1e-6 && this.chars.includes(w.c) && w.c.state !== "sleep" && !w.c.hidden && w.c.hideAt == null) w.c.poke();
       }
+      this.wave = this.wave.filter((w) => w.t > 1e-6);
     }
     // What an animal is looking at: a fresh tap, or the nearest animal that is on the move.
     interest(me) {
@@ -6362,7 +7049,7 @@ ${[0, 1, 2].map((i) => `
           s,
           t: 0,
           ph: r * 9,
-          rot: r2 * TAU,
+          rot: r2 * TAU2,
           vr: (r3 - 0.5) * (kind === "water" ? 0 : 7),
           col: b.cols[i % b.cols.length],
           x: c.x + (r - 0.5) * s * (fromAbove ? 1.3 : 0.6),
@@ -6379,6 +7066,7 @@ ${[0, 1, 2].map((i) => `
     // Puts every animal straight into its finished pose without letting time pass. Needed when a scene first
     // appears and whenever the scene is kept still: with no time passing, nothing would ease into place.
     settle() {
+      thunderCalm(this);
       SNAP = true;
       try {
         for (const c of this.chars) c.update(0);
@@ -6398,7 +7086,11 @@ ${[0, 1, 2].map((i) => `
     }
     tick(dt) {
       this.time += dt;
+      thunderTick(this, dt, (WEATHER[this.mood] || {}).jumpy);
+      if (this.wave.length) this.copycats(dt);
       for (const c of this.chars) c.update(dt);
+      groundTick(this, dt);
+      if (this.party) stepParty(this, dt);
       for (const p of this.props) {
         p.t += dt;
         p.vy += 900 * (p.s / 40) * dt;
@@ -6412,7 +7104,8 @@ ${[0, 1, 2].map((i) => `
           p.vr *= 0.5;
         }
       }
-      this.props = this.props.filter((p) => p.t < 1.6);
+      hatsStep(this, dt);
+      this.props = this.props.filter(hatStays);
       for (const d of this.drops) {
         const b = BITS[d.kind];
         d.t += dt;
@@ -6431,9 +7124,11 @@ ${[0, 1, 2].map((i) => `
     }
     draw(ctx) {
       const lying = (p) => p.t > 0.45;
-      for (const p of this.props) if (lying(p)) drawProp(ctx, p.kind, p.x, p.y, p.rot, p.s, clamp(1.6 - p.t, 0, 1));
-      for (const c of [...this.chars].sort((a, b) => a.d + (a.dz || 0) * 0.01 - b.d - (b.dz || 0) * 0.01)) c.draw(ctx);
-      for (const p of this.props) if (!lying(p)) drawProp(ctx, p.kind, p.x, p.y, p.rot, p.s, clamp(1.6 - p.t, 0, 1));
+      drawPuddles(ctx, this);
+      for (const p of this.props) if (lying(p)) drawProp(ctx, p.kind, p.x, p.y, p.rot, p.s, hatAlpha(p));
+      for (const c of [...this.chars].sort((a, b) => a.d + (a.dz || 0) * 0.01 - b.d - (b.dz || 0) * 0.01)) seekDraw(ctx, c);
+      drawCaps(ctx, this);
+      for (const p of this.props) if (!lying(p)) drawProp(ctx, p.kind, p.x, p.y, p.rot, p.s, hatAlpha(p));
       if (this.drops.length) {
         ctx.save();
         for (const d of this.drops) {
@@ -6442,22 +7137,22 @@ ${[0, 1, 2].map((i) => `
             ctx.fillStyle = "#cfe9ff";
             ctx.globalAlpha = 1 - d.t / 0.6;
             ctx.beginPath();
-            ctx.arc(d.x, d.y, 2, 0, TAU);
+            ctx.arc(d.x, d.y, 2, 0, TAU2);
             ctx.fill();
             continue;
           }
           ctx.save();
-          ctx.globalAlpha = clamp((b.life - d.t) / (b.life * 0.4), 0, 1);
+          ctx.globalAlpha = clamp3((b.life - d.t) / (b.life * 0.4), 0, 1);
           ctx.translate(d.x, d.y);
           ctx.rotate(d.rot);
           ctx.scale(d.s, d.s);
           ctx.fillStyle = d.col;
           ctx.beginPath();
-          if (d.kind === "water") ctx.arc(0, 0, 0.035, 0, TAU);
-          else if (d.kind === "leaf") ctx.ellipse(0, 0, 0.075, 0.032, 0, 0, TAU);
-          else if (d.kind === "petal") ctx.ellipse(0, 0, 0.045, 0.028, 0, 0, TAU);
+          if (d.kind === "water") ctx.arc(0, 0, 0.035, 0, TAU2);
+          else if (d.kind === "leaf") ctx.ellipse(0, 0, 0.075, 0.032, 0, 0, TAU2);
+          else if (d.kind === "petal") ctx.ellipse(0, 0, 0.045, 0.028, 0, 0, TAU2);
           else for (let i = 0; i < 8; i++) {
-            const r = i % 2 ? 0.022 : 0.06, a = i / 8 * TAU;
+            const r = i % 2 ? 0.022 : 0.06, a = i / 8 * TAU2;
             ctx[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r);
           }
           ctx.fill();
@@ -6484,11 +7179,21 @@ ${[0, 1, 2].map((i) => `
           vx: c.vx,
           rig: c.rig.plan,
           accessory: c.accessoryOn,
+          fetch: c.fetch || null,
+          fetched: c.fetched || 0,
           leader: c.leader ? c.leader.id : null,
           asleep: c.asleep,
           roost: c.roost ? c.roost.x : null,
           gear: c.body.gear != null ? c.body.gear : null,
-          trick: c.trick ? c.trick.kind : null
+          trick: c.trick ? c.trick.kind : null,
+          hidden: !!c.hidden,
+          hiding: c.hideAt == null ? null : c.hideAt,
+          /* doing: what a caption may name; never for one whole photograph, which cannot show it */
+          doing: c.photo || c.hidden || c.trick || c.airborne || c.hatDip || c.plan && c.plan.started ? null : c.state === "eat" || c.state === "special" || c.state === "sleep" ? c.state : null,
+          cap: c.cap || 0,
+          puddles: (this.puddles || []).length,
+          startled: startled(c),
+          copy: (this.wave.find((w) => w.c === c) || { t: null }).t
         };
       });
     }
@@ -6498,18 +7203,18 @@ ${[0, 1, 2].map((i) => `
   }
 
   // js/mesh3d.js
-  var TAU2 = Math.PI * 2;
+  var TAU3 = Math.PI * 2;
   var DEG = Math.PI / 180;
-  var clamp2 = (v, a, b) => Math.max(a, Math.min(b, v));
+  var clamp4 = (v, a, b) => Math.max(a, Math.min(b, v));
   var lerp2 = (a, b, t) => a + (b - a) * t;
   var smooth2 = (t) => {
-    t = clamp2(t, 0, 1);
+    t = clamp4(t, 0, 1);
     return t * t * (3 - 2 * t);
   };
   var frac = (v) => v - Math.floor(v);
   var wrap = (a) => {
-    a = (a + Math.PI) % TAU2;
-    if (a < 0) a += TAU2;
+    a = (a + Math.PI) % TAU3;
+    if (a < 0) a += TAU3;
     return a - Math.PI;
   };
   function keyed(keys, u) {
@@ -7095,10 +7800,10 @@ void main() {
   }
   function quadWalkPose(model, time, speed, opts = {}) {
     const info = gaitInfo(model, opts.gait), K = info.gait, rig = rigOf(model), L = info.legLength;
-    const sp = clamp2(speed / info.naturalSpeed, 0, 1);
+    const sp = clamp4(speed / info.naturalSpeed, 0, 1);
     const S2 = K.stride * L * (0.62 + 0.38 * sp);
     const ph = frac(opts.phase != null ? opts.phase : speed > 0 ? time * speed / S2 : 0);
-    const go = smooth2(clamp2(speed / (0.3 * info.naturalSpeed), 0, 1));
+    const go = smooth2(clamp4(speed / (0.3 * info.naturalSpeed), 0, 1));
     const half = S2 * K.duty * 0.5;
     const feet = rig.legs.map((leg, i) => {
       const p = frac(ph + K.off[i]), H = standHeight(rig, K, leg.front), reach2 = leg.front ? rig.reachFront : rig.reachHind;
@@ -7127,11 +7832,11 @@ void main() {
     const pose = restPose(model);
     pose[rig.pelvis].t = [0, dH, 0];
     pose[rig.pelvis].q = quatZ(pitch);
-    const swing = Math.sin(ph * TAU2) * K.sway * go;
-    const down = (Math.sin((ph - K.lag) * TAU2 * 2 + 0.5) * K.nod + K.headLow) * go;
+    const swing = Math.sin(ph * TAU3) * K.sway * go;
+    const down = (Math.sin((ph - K.lag) * TAU3 * 2 + 0.5) * K.nod + K.headLow) * go;
     pose[rig.spine].q = quatY(swing * 0.3);
-    pose[rig.neck].q = quatMul(quatY(Math.sin(ph * TAU2 + 0.6) * K.sway * go), quatZ(-down * 0.6));
-    pose[rig.head].q = quatMul(quatY(Math.sin(ph * TAU2 + 1.2) * K.sway * 0.5 * go), quatZ(-down * 0.4));
+    pose[rig.neck].q = quatMul(quatY(Math.sin(ph * TAU3 + 0.6) * K.sway * go), quatZ(-down * 0.6));
+    pose[rig.head].q = quatMul(quatY(Math.sin(ph * TAU3 + 1.2) * K.sway * 0.5 * go), quatZ(-down * 0.4));
     const mats = boneMatrices(model, pose);
     rig.legs.forEach((leg, i) => {
       const ft = feet[i], inv = m4rigidInverse(mats, leg.parent * 16);
@@ -7152,7 +7857,7 @@ void main() {
       }
       const a1 = leg.a1, a2 = leg.a2;
       let d = Math.hypot(ex, ey) || 1e-6;
-      const far = (a1 + a2) * 0.999, near = Math.max(Math.abs(a1 - a2) * 1.001 + 1e-6, (K.minReach || 0) * leg.reach0), len = clamp2(d, Math.min(near, far), far);
+      const far = (a1 + a2) * 0.999, near = Math.max(Math.abs(a1 - a2) * 1.001 + 1e-6, (K.minReach || 0) * leg.reach0), len = clamp4(d, Math.min(near, far), far);
       ex *= len / d;
       ey *= len / d;
       d = len;
@@ -7209,7 +7914,7 @@ void main() {
   }
   function frogHopPose(model, time, opts = {}) {
     const F2 = FROG, rig = frogRig(model), u = frac(opts.phase != null ? opts.phase : time / F2.period);
-    const R = rig.restPitch, up = clamp2(F2.chestUp - R, 0, 25 * DEG);
+    const R = rig.restPitch, up = clamp4(F2.chestUp - R, 0, 25 * DEG);
     const mid = (F2.takeOff + F2.landing) / 2;
     const stretch = keyed([[F2.pushStart, 0], [F2.takeOff, 1], [F2.landing - 0.06, 1], [F2.landing, 0.75], [F2.landing + 0.05, 0], [1, 0]], u);
     const arms = keyed([[F2.pushStart, 0], [F2.takeOff, -1], [mid - 0.02, -0.6], [F2.landing - 0.03, 1], [F2.landing + 0.02, 0.3], [F2.settled, 0], [1, 0]], u);
@@ -7234,7 +7939,7 @@ void main() {
       const [thigh, shin, foot] = leg.chain;
       const lb = F2.legBack, back = unit([lb[0] * cr - lb[1] * sr, lb[0] * sr + lb[1] * cr, lb[2] * leg.s]);
       let hip = quatFromTo(thigh.dir, back);
-      const angle = 2 * Math.acos(clamp2(hip[3], -1, 1));
+      const angle = 2 * Math.acos(clamp4(hip[3], -1, 1));
       if (angle > F2.hipTurn) hip = quatSlerp(none, hip, F2.hipTurn / angle);
       pose[thigh.i].q = quatSlerp(none, hip, amount);
       pose[shin.i].q = quatSlerp(none, quatFromTo(shin.dir, thigh.dir), amount);
@@ -7273,11 +7978,11 @@ void main() {
   function batFlapPose(model, time, opts = {}) {
     const K = BAT, rig = batRig(model), u = frac(opts.phase != null ? opts.phase : time / K.period);
     const pose = restPose(model);
-    const flap = -K.amp * Math.cos(TAU2 * u) + K.bias;
-    const sweep = K.sweep * (1 - Math.cos(TAU2 * u)) / 2;
+    const flap = -K.amp * Math.cos(TAU3 * u) + K.bias;
+    const sweep = K.sweep * (1 - Math.cos(TAU3 * u)) / 2;
     const fold = u > 0.5 ? Math.sin(Math.PI * (u - 0.5) / 0.5) : 0;
-    pose[rig.body].q = quatZ(K.pitch + K.rock * Math.sin(TAU2 * u + 0.8));
-    pose[rig.body].t = [0, -K.bob * Math.cos(TAU2 * (u - 0.05)), 0];
+    pose[rig.body].q = quatZ(K.pitch + K.rock * Math.sin(TAU3 * u + 0.8));
+    pose[rig.body].t = [0, -K.bob * Math.cos(TAU3 * (u - 0.05)), 0];
     batWings(pose, rig, flap, sweep, fold);
     for (const leg of rig.legs) pose[leg].q = quatZ(-K.pitch * 0.5);
     return pose;
@@ -7312,17 +8017,17 @@ void main() {
   };
 
   // js/scene3d.js
-  var TAU3 = Math.PI * 2;
-  var clamp3 = (v, a, b) => Math.max(a, Math.min(b, v));
+  var TAU4 = Math.PI * 2;
+  var clamp5 = (v, a, b) => Math.max(a, Math.min(b, v));
   var lerp3 = (a, b, t) => a + (b - a) * t;
   var smooth3 = (t) => {
-    t = clamp3(t, 0, 1);
+    t = clamp5(t, 0, 1);
     return t * t * (3 - 2 * t);
   };
   var frac2 = (v) => v - Math.floor(v);
   var wrap2 = (a) => {
-    a = (a + Math.PI) % TAU3;
-    if (a < 0) a += TAU3;
+    a = (a + Math.PI) % TAU4;
+    if (a < 0) a += TAU4;
     return a - Math.PI;
   };
   var num = (v, otherwise) => typeof v === "number" && isFinite(v) ? v : otherwise;
@@ -7331,43 +8036,43 @@ void main() {
   var FOLD = 0.34;
   function engineState(ch, unit2) {
     const b = ch.body || {}, vabs = Math.abs(num(ch.vx, 0));
-    const st = {
+    const st2 = {
       side: ch.facing === -1 ? -1 : 1,
       // which way it faces: 1 right, -1 left
       speed: vabs / Math.max(1e-6, unit2),
       // body lengths a second
-      go: clamp3(vabs / (num(ch.pace, 1) * 0.3 + 1e-6), 0, 1),
+      go: clamp5(vabs / (num(ch.pace, 1) * 0.3 + 1e-6), 0, 1),
       // 0 standing .. 1 properly on the move
       phase: num(b.ph, 0),
       // the engine's own step cycle (four legs)
       hind: 1,
       front: 1,
       pitch: 0,
-      up: clamp3(num(b.up, 0), 0, 1),
+      up: clamp5(num(b.up, 0), 0, 1),
       // how high each end is carried (1 = standing), body tilt, sitting up to eat
       head: num(ch.nod, 0),
       look: num(ch.look, 0),
       // head lowered (radians) and looking round
-      launch: clamp3(num(ch.launch, 0), 0, 1),
+      launch: clamp5(num(ch.launch, 0), 0, 1),
       pause: Math.max(0, num(ch.hopPause, 0)),
       // a frog's hop: pushing off, and just landed
       air: ch.airborne ? 1 : 0,
       rise: num(ch.vy, 0) / (num(ch.g, 1) * 0.22 + 1e-6),
       // off the ground; going up (+) or coming down (-)
-      flap: typeof b.flap === "number" ? frac2(b.flap / TAU3) : 0,
-      hang: clamp3(num(b.hang, 0), 0, 1)
+      flap: typeof b.flap === "number" ? frac2(b.flap / TAU4) : 0,
+      hang: clamp5(num(b.hang, 0), 0, 1)
       // a bat's wing beat, and hanging at its roost
     };
     if (b.H > 0 && b.span > 0 && typeof b.hb === "number" && typeof b.hf === "number") {
-      st.hind = b.hb / b.H;
-      st.front = b.hf / b.H;
-      st.pitch = Math.asin(clamp3((b.hf - b.hb) / b.span, -0.92, 0.92));
-      st.head = lerp3(num(b.head && b.head.x, 0), num(ch.nod, 0), st.go);
+      st2.hind = b.hb / b.H;
+      st2.front = b.hf / b.H;
+      st2.pitch = Math.asin(clamp5((b.hf - b.hb) / b.span, -0.92, 0.92));
+      st2.head = lerp3(num(b.head && b.head.x, 0), num(ch.nod, 0), st2.go);
     }
-    return st;
+    return st2;
   }
   function yawOf(ch, plan) {
-    const t = clamp3((num(ch.turn, 1) - 0.16) / 0.84, 0, 1), a = lerp3(Math.PI / 2, QUARTER, t), right = ch.facing !== -1;
+    const t = clamp5((num(ch.turn, 1) - 0.16) / 0.84, 0, 1), a = lerp3(Math.PI / 2, QUARTER, t), right = ch.facing !== -1;
     let yaw = right ? a : Math.PI - a;
     if (plan === "bat") {
       const hang = smooth3(num(ch.body && ch.body.hang, 0)) * (ch.airborne ? 0 : 1);
@@ -7394,7 +8099,7 @@ void main() {
       for (const l of rig.legs) if (l.front === front && !stub(l)) r = Math.min(r, Math.max(0, l.drop + pel.t[1] - nearOf(l)));
       return isFinite(r) ? r : 0;
     };
-    const roomFront = room(true), most = (s) => Math.asin(clamp3(s / span, -0.9, 0.9));
+    const roomFront = room(true), most = (s) => Math.asin(clamp5(s / span, -0.9, 0.9));
     const solve = (sink2, tilt2) => {
       const pose2 = base.map((p) => ({ q: p.q.slice(), t: p.t.slice() })), P = stand + tilt2;
       pose2[rig.pelvis].t = [pel.t[0], pel.t[1] - sink2, pel.t[2]];
@@ -7418,7 +8123,7 @@ void main() {
         }
         const a1 = leg.a1, a2 = leg.a2;
         let d = Math.hypot(ex, ey) || 1e-6;
-        const far = (a1 + a2) * 0.999, near = nearOf(leg), len = clamp3(d, Math.min(near, far), far);
+        const far = (a1 + a2) * 0.999, near = nearOf(leg), len = clamp5(d, Math.min(near, far), far);
         ex *= len / d;
         ey *= len / d;
         d = len;
@@ -7432,16 +8137,16 @@ void main() {
       }
       return pose2;
     };
-    let sink = clamp3(lower, 0, room(false));
-    const least = Math.asin(clamp3((sink - roomFront) / span, -0.9, 0.9));
-    let tilt = lerp3(clamp3(pitch, least, Math.max(least, most(sink))), Math.max(pitch, least), clamp3(up, 0, 1));
+    let sink = clamp5(lower, 0, room(false));
+    const least = Math.asin(clamp5((sink - roomFront) / span, -0.9, 0.9));
+    let tilt = lerp3(clamp5(pitch, least, Math.max(least, most(sink))), Math.max(pitch, least), clamp5(up, 0, 1));
     let pose = solve(sink, tilt);
     const GROUND = -0.03, pivot = model.bones[rig.pelvis].head[0], free = up > 1e-3;
     if (rig.legs.some((l) => l.front && stub(l))) {
       for (let n = 0; n < 5; n++) {
         const low = posedBounds(model, pose).low, lever = low[0] - pivot;
         if (!(low[1] < GROUND) || lever < 0.35 * span || !free && tilt > most(sink) - 1e-4) break;
-        tilt = Math.min(free ? Infinity : most(sink), tilt + Math.asin(clamp3((GROUND - low[1] + 2e-3) / lever, 0, 0.9)));
+        tilt = Math.min(free ? Infinity : most(sink), tilt + Math.asin(clamp5((GROUND - low[1] + 2e-3) / lever, 0, 0.9)));
         pose = solve(sink, tilt);
       }
     }
@@ -7450,31 +8155,31 @@ void main() {
     pose.pitch = tilt;
     return pose;
   }
-  function solidPose(model, st) {
+  function solidPose(model, st2) {
     const plan = model.meta.plan;
     if (plan === "frog") {
       const F2 = FROG;
-      const phase = st.air ? lerp3(F2.takeOff, F2.landing, clamp3(0.5 - 0.5 * num(st.rise, 0), 0, 1)) : st.launch > 0 ? lerp3(F2.pushStart, F2.takeOff, st.launch) : st.pause > 0 ? lerp3(F2.settled, F2.landing, clamp3(st.pause / 0.5, 0, 1)) : 0.7;
+      const phase = st2.air ? lerp3(F2.takeOff, F2.landing, clamp5(0.5 - 0.5 * num(st2.rise, 0), 0, 1)) : st2.launch > 0 ? lerp3(F2.pushStart, F2.takeOff, st2.launch) : st2.pause > 0 ? lerp3(F2.settled, F2.landing, clamp5(st2.pause / 0.5, 0, 1)) : 0.7;
       const pose2 = frogHopPose(model, 0, { phase }), root = pose2[rootOf(model)];
       root.t = [root.t[0], Math.min(0, root.t[1]), root.t[2]];
       return pose2;
     }
     if (plan === "bat") {
-      const fly = batFlapPose(model, 0, { phase: num(st.flap, 0) }), hang = st.air ? 0 : smooth3(num(st.hang, 0));
+      const fly = batFlapPose(model, 0, { phase: num(st2.flap, 0) }), hang = st2.air ? 0 : smooth3(num(st2.hang, 0));
       return hang > 1e-3 ? mixPose(fly, batHangPose(model), hang) : fly;
     }
-    let pose = quadWalkPose(model, 0, num(st.speed, 0), { phase: num(st.phase, 0) });
-    const rig = model.rig, go = clamp3(num(st.go, 0), 0, 1);
-    const low = Math.max(1 - num(st.hind, 1), 1 - num(st.front, 1), num(st.up, 0)), w = smooth3((low - 0.03) / 0.1) * (1 - go);
+    let pose = quadWalkPose(model, 0, num(st2.speed, 0), { phase: num(st2.phase, 0) });
+    const rig = model.rig, go = clamp5(num(st2.go, 0), 0, 1);
+    const low = Math.max(1 - num(st2.hind, 1), 1 - num(st2.front, 1), num(st2.up, 0)), w = smooth3((low - 0.03) / 0.1) * (1 - go);
     let tilt = 0;
     if (w > 1e-3 && rig && rig.legs) {
       const hip = rig.legs.reduce((s, l) => s + (l.front ? 0 : l.drop / 2), 0);
-      const down = crouchPose(model, (1 - num(st.hind, 1)) * hip, num(st.pitch, 0), num(st.up, 0));
+      const down = crouchPose(model, (1 - num(st2.hind, 1)) * hip, num(st2.pitch, 0), num(st2.up, 0));
       tilt = down.pitch * w;
       pose = mixPose(pose, down, w);
     }
     if (rig && rig.neck != null && rig.head != null) {
-      const down = clamp3(num(st.head, 0), -0.7, 1.2) + 0.7 * tilt, turn = clamp3(Math.abs(num(st.look, 0)), 0, 1) * 0.6 * (st.side === -1 ? -1 : 1);
+      const down = clamp5(num(st2.head, 0), -0.7, 1.2) + 0.7 * tilt, turn = clamp5(Math.abs(num(st2.look, 0)), 0, 1) * 0.6 * (st2.side === -1 ? -1 : 1);
       for (const [i, share] of [[rig.neck, 0.45], [rig.head, 0.55]]) pose[i].q = quatMul(quatMul(quatY(-turn * share), quatZ(-down * share)), pose[i].q);
     }
     return pose;
@@ -7771,6 +8476,240 @@ void main() {
   // js/data/photorigs.js
   var PHOTO_RIGS = { "alala": { "parts": { "body": [296, 302, 280, 206], "bodyShut": [0, 514, 283, 206], "leg": [0, 302, 146, 210], "legFar": [148, 302, 146, 210], "tail": [285, 514, 218, 158], "wing": [182, 0, 210, 299], "wingFar": [394, 0, 210, 299], "wingFold": [0, 0, 180, 300] }, "plan": "bird" }, "bat-flyingfox": { "parts": { "body": [0, 302, 253, 196], "bodyShut": [255, 302, 257, 195], "extra": [0, 500, 266, 139], "leg": [268, 500, 57, 126], "wing": [154, 0, 194, 218], "wingFar": [350, 0, 194, 218], "wingFold": [0, 0, 152, 300] }, "plan": "bat" }, "bat-painted": { "parts": { "body": [0, 302, 251, 223], "bodyShut": [253, 302, 249, 223], "extra": [0, 527, 237, 137], "leg": [504, 302, 83, 142], "wing": [0, 0, 213, 300], "wingFar": [215, 0, 213, 300], "wingFold": [430, 0, 102, 260] }, "plan": "bat" }, "bat-spectacled": { "parts": { "body": [280, 302, 277, 219], "bodyShut": [0, 302, 278, 220], "extra": [0, 524, 204, 125], "leg": [559, 302, 86, 127], "wing": [131, 0, 237, 257], "wingFar": [370, 0, 237, 257], "wingFold": [0, 0, 129, 300] }, "plan": "bat" }, "bat-white": { "parts": { "body": [0, 302, 267, 227], "bodyShut": [269, 302, 267, 227], "extra": [0, 531, 296, 160], "leg": [298, 531, 100, 127], "wing": [134, 0, 237, 249], "wingFar": [373, 0, 237, 249], "wingFold": [0, 0, 132, 300] }, "plan": "bat" }, "bluesided": { "parts": { "arm": [0, 0, 150, 255], "armFar": [152, 0, 150, 255], "body": [304, 0, 300, 235], "bodyShut": [234, 257, 297, 232], "foot": [0, 494, 264, 166], "footFar": [266, 494, 264, 166], "shin": [533, 257, 78, 226], "shinFar": [613, 257, 78, 226], "thigh": [0, 257, 115, 235], "thighFar": [117, 257, 115, 235] }, "plan": "frog" }, "capy-guineapig": { "parts": { "back": [302, 216, 142, 208], "backFar": [446, 216, 142, 208], "body": [0, 216, 300, 210], "extra": [236, 428, 137, 146], "front": [0, 428, 116, 193], "frontFar": [118, 428, 116, 193], "head": [0, 0, 229, 214], "headShut": [231, 0, 231, 214] }, "plan": "quad" }, "capy-mara": { "parts": { "back": [0, 0, 130, 251], "backFar": [132, 0, 130, 251], "body": [215, 253, 300, 181], "extra": [517, 253, 124, 80], "front": [264, 0, 90, 249], "frontFar": [356, 0, 90, 249], "head": [448, 0, 213, 236], "headShut": [0, 253, 213, 236] }, "plan": "quad" }, "glass-balionotus": { "parts": { "arm": [0, 0, 106, 251], "armFar": [108, 0, 106, 251], "body": [216, 0, 300, 244], "bodyShut": [0, 253, 300, 243], "foot": [81, 498, 284, 147], "footFar": [367, 498, 284, 147], "shin": [570, 253, 79, 191], "shinFar": [0, 498, 79, 191], "thigh": [302, 253, 132, 206], "thighFar": [436, 253, 132, 206] }, "plan": "frog" }, "glass-manduriacu": { "parts": { "arm": [0, 275, 128, 261], "armFar": [130, 275, 128, 261], "body": [0, 0, 299, 273], "bodyShut": [301, 0, 300, 273], "foot": [80, 538, 234, 130], "footFar": [316, 538, 234, 130], "shin": [548, 275, 78, 227], "shinFar": [0, 538, 78, 227], "thigh": [260, 275, 142, 243], "thighFar": [404, 275, 142, 243] }, "plan": "frog" }, "glass-mashpi": { "parts": { "arm": [0, 269, 103, 262], "armFar": [105, 269, 103, 262], "body": [0, 0, 295, 267], "bodyShut": [297, 0, 300, 266], "foot": [0, 533, 270, 145], "footFar": [272, 533, 270, 145], "shin": [470, 269, 71, 209], "shinFar": [543, 269, 71, 209], "thigh": [210, 269, 128, 222], "thighFar": [340, 269, 128, 222] }, "plan": "frog" }, "glass-nouns": { "parts": { "arm": [0, 251, 114, 241], "armFar": [116, 251, 114, 241], "body": [0, 0, 300, 249], "bodyShut": [302, 0, 299, 247], "foot": [0, 494, 259, 133], "footFar": [261, 494, 259, 133], "shin": [504, 251, 80, 198], "shinFar": [586, 251, 80, 198], "thigh": [232, 251, 134, 230], "thighFar": [368, 251, 134, 230] }, "plan": "frog" }, "golden": { "parts": { "arm": [0, 0, 104, 286], "armFar": [106, 0, 104, 286], "body": [0, 288, 300, 236], "bodyShut": [302, 288, 298, 236], "foot": [82, 526, 271, 148], "footFar": [355, 526, 271, 148], "shin": [602, 288, 80, 231], "shinFar": [0, 526, 80, 231], "thigh": [212, 0, 139, 244], "thighFar": [353, 0, 139, 244] }, "plan": "frog" }, "golfodulcean": { "parts": { "arm": [0, 0, 100, 251], "armFar": [102, 0, 100, 251], "body": [0, 253, 299, 197], "bodyShut": [301, 253, 300, 197], "foot": [0, 452, 249, 121], "footFar": [251, 452, 249, 121], "shin": [460, 0, 81, 211], "shinFar": [543, 0, 81, 211], "thigh": [204, 0, 126, 230], "thighFar": [332, 0, 126, 230] }, "plan": "frog" }, "harlequin": { "parts": { "arm": [0, 0, 124, 299], "armFar": [126, 0, 124, 299], "body": [252, 0, 300, 288], "bodyShut": [0, 301, 299, 285], "foot": [85, 588, 271, 173], "footFar": [358, 588, 271, 173], "shin": [607, 301, 83, 243], "shinFar": [0, 588, 83, 243], "thigh": [301, 301, 151, 265], "thighFar": [454, 301, 151, 265] }, "plan": "frog" }, "koala-joey": { "parts": { "back": [274, 0, 182, 286], "backFar": [458, 0, 182, 286], "body": [0, 0, 272, 286], "extra": [302, 561, 175, 167], "front": [0, 288, 128, 271], "frontFar": [130, 288, 128, 271], "head": [260, 288, 299, 247], "headShut": [0, 561, 300, 245] }, "plan": "quad", "style": "joey" }, "koala-nsw": { "parts": { "back": [0, 0, 153, 241], "backFar": [155, 0, 153, 241], "body": [0, 469, 263, 176], "extra": [265, 469, 165, 141], "front": [310, 0, 135, 236], "frontFar": [447, 0, 135, 236], "head": [0, 243, 300, 224], "headShut": [302, 243, 299, 223] }, "plan": "quad" }, "koala-qld": { "parts": { "back": [0, 0, 186, 284], "backFar": [188, 0, 186, 284], "body": [0, 530, 291, 203], "extra": [293, 530, 227, 188], "front": [376, 0, 135, 268], "frontFar": [513, 0, 135, 268], "head": [0, 286, 299, 242], "headShut": [301, 286, 300, 241] }, "plan": "quad" }, "koala-vic": { "parts": { "back": [0, 0, 201, 295], "backFar": [203, 0, 201, 295], "body": [299, 576, 284, 195], "extra": [0, 809, 175, 186], "front": [406, 0, 151, 277], "frontFar": [0, 297, 151, 277], "head": [153, 297, 300, 232], "headShut": [0, 576, 297, 231] }, "plan": "quad" }, "lemurleaf": { "parts": { "arm": [0, 0, 102, 254], "armFar": [104, 0, 102, 254], "body": [0, 256, 288, 194], "bodyShut": [290, 256, 288, 194], "foot": [0, 452, 300, 161], "footFar": [302, 452, 300, 161], "shin": [309, 0, 50, 229], "shinFar": [462, 0, 50, 229], "thigh": [208, 0, 99, 229], "thighFar": [361, 0, 99, 229] }, "plan": "frog" }, "panda-chinese-red": { "parts": { "back": [475, 0, 162, 221], "backFar": [0, 227, 162, 221], "body": [0, 450, 300, 179], "extra": [302, 450, 280, 172], "front": [164, 227, 139, 207], "frontFar": [305, 227, 139, 207], "head": [0, 0, 233, 225], "headShut": [235, 0, 238, 223] }, "plan": "quad", "tail": true }, "panda-giant": { "parts": { "back": [0, 0, 229, 274], "backFar": [231, 0, 229, 274], "body": [169, 535, 300, 229], "extra": [462, 0, 172, 268], "front": [510, 276, 167, 253], "frontFar": [0, 535, 167, 253], "head": [0, 276, 253, 257], "headShut": [255, 276, 253, 256] }, "plan": "quad" }, "panda-qinling": { "parts": { "back": [263, 531, 171, 242], "backFar": [436, 531, 171, 242], "body": [350, 0, 300, 260], "extra": [0, 279, 178, 250], "front": [0, 0, 173, 277], "frontFar": [175, 0, 173, 277], "head": [180, 279, 260, 244], "headShut": [0, 531, 261, 244] }, "plan": "quad" }, "panda-red": { "parts": { "back": [0, 0, 149, 233], "backFar": [151, 0, 149, 233], "body": [0, 440, 297, 195], "extra": [299, 440, 300, 174], "front": [302, 0, 125, 229], "frontFar": [429, 0, 125, 229], "head": [0, 235, 232, 203], "headShut": [234, 235, 229, 203] }, "plan": "quad", "tail": true }, "sihek": { "parts": { "body": [0, 302, 280, 227], "bodyShut": [282, 302, 281, 227], "leg": [565, 302, 110, 128], "legFar": [0, 531, 110, 128], "tail": [112, 531, 214, 102], "wing": [0, 0, 218, 300], "wingFar": [220, 0, 218, 300], "wingFold": [440, 0, 174, 275] }, "plan": "bird" }, "sloth-maned": { "parts": { "back": [292, 0, 144, 254], "backFar": [438, 0, 144, 254], "body": [0, 532, 300, 230], "extra": [302, 532, 154, 175], "front": [0, 0, 144, 292], "frontFar": [146, 0, 144, 292], "head": [0, 294, 256, 236], "headShut": [258, 294, 257, 234] }, "plan": "quad", "style": "sloth" }, "sloth-pygmy": { "parts": { "back": [252, 0, 147, 237], "backFar": [401, 0, 147, 237], "body": [0, 292, 300, 203], "extra": [222, 497, 168, 177], "front": [0, 0, 124, 290], "frontFar": [126, 0, 124, 290], "head": [302, 292, 221, 192], "headShut": [0, 497, 220, 191] }, "plan": "quad", "style": "sloth" }, "sloth-southern-maned": { "parts": { "back": [256, 0, 145, 226], "backFar": [403, 0, 145, 226], "body": [0, 502, 300, 219], "extra": [302, 502, 152, 153], "front": [0, 0, 126, 277], "frontFar": [128, 0, 126, 277], "head": [0, 279, 234, 221], "headShut": [236, 279, 234, 221] }, "plan": "quad", "style": "sloth" }, "snake-kingcobra": { "parts": { "extra": [0, 232, 232, 88], "head": [197, 0, 165, 229], "headShut": [364, 0, 165, 229], "headTongue": [0, 0, 195, 230], "strip": [0, 322, 300, 55], "tailTip": [234, 232, 252, 57] }, "plan": "snake" }, "snake-racer": { "parts": { "extra": [0, 119, 279, 90], "head": [0, 0, 212, 117], "headShut": [214, 0, 210, 117], "headTongue": [426, 0, 247, 117], "strip": [281, 119, 300, 49], "tailTip": [0, 211, 262, 49] }, "plan": "snake" }, "snake-roundisland": { "parts": { "extra": [0, 106, 268, 92], "head": [0, 0, 217, 104], "headShut": [219, 0, 217, 104], "headTongue": [438, 0, 244, 104], "strip": [270, 106, 300, 55], "tailTip": [0, 200, 259, 52] }, "plan": "snake" }, "snake-sfgarter": { "parts": { "extra": [264, 126, 282, 100], "head": [0, 0, 263, 124], "headShut": [0, 126, 262, 122], "headTongue": [265, 0, 295, 124], "strip": [0, 250, 300, 78], "tailTip": [302, 250, 285, 78] }, "plan": "snake" } };
 
+  // js/data/doing.js
+  var DOING = {
+    "glass-manduriacu": { eat: "snapping up a tiny insect", special: "puffing its throat to call", sleep: "sleeping, tucked down flat" },
+    "glass-balionotus": { eat: "catching a tiny bug to eat", special: "calling with a puffed-up throat", sleep: "fast asleep, eyes shut" },
+    "glass-nouns": { eat: "gulping down a little insect", special: "puffing its throat, stretching a leg", sleep: "having a nap, tucked in tight" },
+    "glass-mashpi": { eat: "snapping up a small bug", special: "calling, then stretching a leg", sleep: "sleeping, flat and still" },
+    "sloth-pygmy": { eat: "chewing leaves, very slowly", special: "sitting up for a slow look around", sleep: "curled up for a long nap" },
+    "sloth-maned": { eat: "munching young leaves, slowly", special: "having a slow look around", sleep: "sleeping, curled up small" },
+    "sloth-southern-maned": { eat: "chewing soft forest leaves", special: "sitting up and looking about", sleep: "fast asleep, curled up" },
+    "koala-nsw": { eat: "munching eucalyptus leaves", special: "sitting up to look around", sleep: "having a long, sleepy nap" },
+    "koala-qld": { eat: "chewing eucalyptus leaves", special: "sitting and looking about", sleep: "fast asleep. Koalas nap a lot" },
+    "koala-vic": { eat: "eating eucalyptus leaves", special: "sitting up for a good look", sleep: "snoozing the day away" },
+    "koala-joey": { eat: "munching leaves with her joey", special: "looking around with her joey", sleep: "napping, her joey close by" },
+    "panda-giant": { eat: "sitting up to munch bamboo", special: "sitting and looking all around", sleep: "snoozing after all that bamboo" },
+    "panda-qinling": { eat: "holding bamboo and munching", special: "sitting up to look about", sleep: "having a big, sleepy nap" },
+    "panda-red": { eat: "nibbling bamboo leaves", special: "sitting up, tail swishing", sleep: "curled up, fast asleep" },
+    "panda-chinese-red": { eat: "munching bamboo leaves", special: "swishing its long, stripy tail", sleep: "sleeping, curled up snug" },
+    "capy-mara": { eat: "nibbling the grass", special: "sitting up to keep watch", sleep: "resting with its legs tucked in" },
+    "capy-guineapig": { eat: "nibbling a blade of grass", special: "sitting up to sniff the air", sleep: "having a quiet rest" },
+    "bat-white": { eat: "nibbling a small fig", special: "stretching out its wings", sleep: "asleep, wrapped in its wings" },
+    "bat-flyingfox": { eat: "licking sweet nectar from flowers", special: "stretching its big wings wide", sleep: "asleep upside down, wings folded" },
+    "bat-painted": { eat: "munching a tiny moth", special: "opening its orange and black wings", sleep: "asleep, hanging by its feet" },
+    "bat-spectacled": { eat: "eating a rainforest fruit", special: "stretching and swaying", sleep: "asleep, hanging upside down" },
+    "snake-kingcobra": { eat: "tasting the air with its tongue", special: "rising up tall and swaying", sleep: "asleep in a neat coil" },
+    "snake-racer": { eat: "flicking its tongue to smell", special: "lifting its head for a look", sleep: "coiled up, fast asleep" },
+    "snake-roundisland": { eat: "smelling the air with its tongue", special: "reaching up and swaying gently", sleep: "sleeping in a tidy coil" },
+    "snake-sfgarter": { eat: "tasting the air, tongue flicking", special: "lifting its head up high", sleep: "curled in a coil, asleep" },
+    "golden": { eat: "catching a tiny insect", special: "waving a foot to signal to frogs", sleep: "sleeping, tucked down low" },
+    "harlequin": { eat: "snapping up a little bug", special: "puffing its throat and stretching", sleep: "fast asleep, tucked in" },
+    "lemurleaf": { eat: "catching an insect, slow and sure", special: "stretching a long, thin leg", sleep: "asleep, legs pulled in tight" },
+    "bluesided": { eat: "gulping down a tiny insect", special: "stretching, then a little hop", sleep: "sleeping, blue sides tucked away" },
+    "golfodulcean": { eat: "snapping up tiny insects", special: "calling with a puffed-up throat", sleep: "having a nap, eyes shut" },
+    "sihek": { eat: "tapping its catch on the perch", special: "stretching its wings, bobbing its head", sleep: "asleep, feathers fluffed up" },
+    "alala": { eat: "pecking up small berries", special: "stretching its wings, flicking its tail", sleep: "asleep, all fluffed up" }
+  };
+
+  // js/doing-captions.js
+  var DOING_STATES = ["eat", "special", "sleep"];
+  var DOING_GAP = 6;
+  var DOING_AFTER_SPOT = 4;
+  function doingCaption(id, state2) {
+    const d = state2 && DOING[id];
+    return d && DOING_STATES.includes(state2) && d[state2] || "";
+  }
+  function doingLine(name, caption) {
+    if (!caption) return "";
+    return `${name}: ${caption}${/[.!?]$/.test(caption) ? "" : "."}`;
+  }
+  var LINE_STYLE = "display:none;font-style:normal;font-size:.625rem;font-weight:500;max-width:9.5rem;margin:1px auto 0;white-space:normal";
+  var doingTagHtml = () => `<em class="doing" style="${LINE_STYLE}"></em>`;
+  function liveLine() {
+    let el = document.getElementById("doingLive");
+    if (el) return el;
+    const by = document.getElementById("spotsLive");
+    if (!by || !by.parentNode) return null;
+    el = document.createElement("p");
+    el.id = "doingLive";
+    el.className = by.className;
+    el.setAttribute("aria-live", "polite");
+    el.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap";
+    by.parentNode.insertBefore(el, by.nextSibling);
+    return el;
+  }
+  function noteDoing(sc2, i, state2, name) {
+    const e = sc2.els[i], m = sc2.members[i];
+    if (!e || !m) return false;
+    const text = doingCaption(m.id, state2);
+    const line = e.tag && e.tag.querySelector(".doing");
+    let changed = false;
+    if (line && line.textContent !== text) {
+      line.textContent = text;
+      line.style.display = text ? "block" : "none";
+      changed = true;
+      if (sc2.tagSizes && sc2.tagSizes[i]) sc2.tagSizes[i] = [e.tag.offsetWidth, e.tag.offsetHeight];
+    }
+    const said = sc2.doingSaid || (sc2.doingSaid = {});
+    if (said[m.id] !== (state2 || null)) {
+      said[m.id] = state2 || null;
+      const t = sc2.t || 0, quietSpot = sc2.cmd && t - sc2.cmd.at < DOING_AFTER_SPOT, tooSoon = sc2.doingSaidAt != null && t - sc2.doingSaidAt < DOING_GAP && t >= sc2.doingSaidAt;
+      if (text && m.index === 0 && !quietSpot && !tooSoon) {
+        const live = liveLine();
+        if (live) {
+          live.textContent = doingLine(name || m.s.common, text);
+          sc2.doingSaidAt = t;
+          sc2.doingSaidFor = m.id;
+        }
+      } else if (!text && sc2.doingSaidFor === m.id) {
+        const live = liveLine();
+        if (live) live.textContent = "";
+        sc2.doingSaidFor = null;
+      }
+    }
+    return changed;
+  }
+
+  // js/follow-finger.js
+  var clamp6 = (v, a, b) => Math.max(a, Math.min(b, v));
+  var FOLLOW_LINE = "The animals are following you.";
+  var FOLLOW_START = 16;
+  var FOLLOW_GIVE_UP = 10;
+  var st = { active: false, x: null, sends: 0, drags: 0 };
+  var followInfo = () => ({ ...st });
+  function dragKind(dx, dy) {
+    const ax = Math.abs(dx), ay = Math.abs(dy);
+    if (ay > FOLLOW_GIVE_UP && ay >= ax) return "scroll";
+    if (ax >= FOLLOW_START && ax > ay * 2) return "follow";
+    return "wait";
+  }
+  function paradeTo(world, x) {
+    world.poi = { x, t: world.time };
+    const order = [...world.chars].sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x) || a.slot - b.slot);
+    order.forEach((c, rank) => {
+      const off = c.spacing * c.slot, tx = clamp6(x, c.low, c.high) + off, p = c.plan;
+      if (p && p.follow) {
+        p.x = tx;
+        if (p.started) {
+          p.back = false;
+          p.foot = null;
+          p.side = 0;
+        }
+      } else {
+        if (c.state === "sleep") c.setState("rest");
+        c.pose = null;
+        c.goTo(tx, "rest", Math.min(0.9, 0.16 * rank));
+        c.plan.follow = true;
+      }
+      if (c.flyer && c.airborne) c.trip = Math.max(c.trip || 1, Math.abs(tx - c.x));
+    });
+  }
+  function wireFollow({ now, still: still2, redraw, say }) {
+    if (typeof window === "undefined" || typeof document === "undefined") return;
+    let drag = null, swallow = false, swallowTimer = 0;
+    const layer = document.getElementById("spots");
+    if (layer) layer.style.touchAction = "pan-y";
+    const send = (clientX) => {
+      const sc2 = now();
+      if (!sc2 || !sc2.canvas || !sc2.layout || still2()) return;
+      const box = sc2.canvas.getBoundingClientRect(), px = clamp6(clientX - box.left, 0, sc2.layout.W);
+      paradeTo(sc2.world, px);
+      st.x = px / sc2.layout.W;
+      st.sends++;
+      drag.sentX = clientX;
+      redraw();
+    };
+    const end = () => {
+      drag = null;
+      st.active = false;
+    };
+    document.addEventListener("pointerdown", (e) => {
+      const t = e.target;
+      if (!e.isPrimary || e.pointerType === "mouse" && e.button !== 0 || !(t && t.closest && t.closest("#spots .spot"))) {
+        end();
+        return;
+      }
+      drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, sentX: e.clientX };
+      st.active = false;
+    }, true);
+    window.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.on) {
+        if (still2() || !now()) {
+          end();
+          return;
+        }
+        const kind = dragKind(e.clientX - drag.x0, e.clientY - drag.y0);
+        if (kind === "scroll") {
+          end();
+          return;
+        }
+        if (kind !== "follow") return;
+        drag.on = true;
+        st.active = true;
+        st.drags++;
+        say(FOLLOW_LINE);
+        send(e.clientX);
+        return;
+      }
+      if (still2()) {
+        end();
+        return;
+      }
+      const sc2 = now(), stepPx = Math.max(10, (sc2 && sc2.layout && sc2.layout.W || 400) * 0.03);
+      if (Math.abs(e.clientX - drag.sentX) >= stepPx) send(e.clientX);
+    }, true);
+    window.addEventListener("pointerup", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const was = drag.on;
+      if (was) {
+        if (!still2() && e.clientX !== drag.sentX) send(e.clientX);
+        e.stopPropagation();
+        swallow = true;
+        clearTimeout(swallowTimer);
+        swallowTimer = setTimeout(() => {
+          swallow = false;
+        }, 350);
+      }
+      end();
+    }, true);
+    window.addEventListener("pointercancel", (e) => {
+      if (drag && e.pointerId === drag.id) end();
+    }, true);
+    window.addEventListener("click", (e) => {
+      if (!swallow) return;
+      swallow = false;
+      clearTimeout(swallowTimer);
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }, true);
+  }
+
+  // js/album.js
+  var ALBUM_KEY = "wf-album";
+  function cleanSpots(saved) {
+    const src = saved && typeof saved === "object" && saved.spots && typeof saved.spots === "object" ? saved.spots : {}, out = {};
+    for (const l of LANDSCAPES) {
+      const a = Array.isArray(src[l.id]) ? [...new Set(src[l.id].filter((n) => Number.isInteger(n) && n >= 0 && n < 4))].sort() : [];
+      if (a.length) out[l.id] = a;
+    }
+    return out;
+  }
+  var spots = null;
+  function albumSpots() {
+    if (!spots) spots = cleanSpots(store.get(ALBUM_KEY, null));
+    return spots;
+  }
+  function noteSpot(landId, n) {
+    if (S.demo || S.embedded || !LANDSCAPES.some((l) => l.id === landId) || !(Number.isInteger(n) && n >= 0 && n < 4)) return false;
+    const all = albumSpots(), had = all[landId] || [];
+    if (had.includes(n)) return false;
+    all[landId] = [...had, n].sort();
+    store.set(ALBUM_KEY, { spots: all });
+    return true;
+  }
+
   // js/scene.js
   var SPOT_ACTIONS = ["special", "eat", "hop", "rest"];
   function spotTrick(name) {
@@ -7789,7 +8728,7 @@ void main() {
   var reduced = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var still = () => S.calm || S.speed <= 0;
   var gentle = () => reduced();
-  var clamp4 = (v, a, b) => Math.max(a, Math.min(b, v));
+  var clamp7 = (v, a, b) => Math.max(a, Math.min(b, v));
   var SPRITES = typeof window !== "undefined" && window.WF_SPRITES != null ? window.WF_SPRITES : "sprites/";
   var sc = null;
   var badLands = /* @__PURE__ */ new Set();
@@ -7820,7 +8759,7 @@ void main() {
         }
         low = Math.max(low, a + share * 0.5);
         high = Math.min(high, b - share * 0.5 - span);
-        if (high < low) low = high = clamp4((low + high) / 2, m, Math.max(m, 1 - m - span));
+        if (high < low) low = high = clamp7((low + high) / 2, m, Math.max(m, 1 - m - span));
         home = (low + high) / 2;
       }
       const leader = group[0];
@@ -7843,6 +8782,7 @@ void main() {
     });
     return out;
   }
+  wireFollow({ now: () => sc, still: () => still(), redraw: () => draw(true), say: (text) => toast(text) });
   var SPOT_KEY = "wf-spots";
   function loadFound(key) {
     const v = store.get(SPOT_KEY, null);
@@ -7856,17 +8796,24 @@ void main() {
       store.set(SPOT_KEY, { key: sc.key, found: [...sc.found] });
       sparkle(n);
     }
+    noteSpot(sc.land.id, n);
+    if (seekTap(sc, n, firstTime, still() || gentle(), (line2) => {
+      toast(line2);
+      renderSpotsLine(null, line2);
+      draw(true);
+    })) return;
     const then = n === 3 && sc.mood === "clearNight" ? "sleep" : SPOT_ACTIONS[n];
     sc.cmd = { spot: n, x: spot.x, at: sc.t, instant: still() };
     const box = clientX != null && sc.canvas ? sc.canvas.getBoundingClientRect() : null;
-    const px = box ? clamp4(clientX - box.left, 0, sc.layout.W) : spot.x * sc.layout.W;
+    const px = box ? clamp7(clientX - box.left, 0, sc.layout.W) : spot.x * sc.layout.W;
     sc.cmd.x = px / sc.layout.W;
-    const quiet = still() || gentle(), trick = quiet ? null : spotTrick(spot.name);
+    const quiet = still() || gentle(), all = isLastSpot(firstTime, sc.found), trick = celebrationTrick(all, quiet, then, quiet ? null : spotTrick(spot.name));
     sc.world.sendAll(px, gentle() && then === "hop" ? "rest" : then, still(), trick);
     if (still()) sc.world.settle();
     const line = then === "sleep" ? "Shh. The animals settle down for a nap." : trick ? TRICK_LINES[trick] : `The animals are by ${String(spot.name).replace(/^(a|an) /i, "the ")}.`;
-    toast(line);
-    renderSpotsLine(firstTime ? spot.name : null, line);
+    const said = celebrationLine(all, trick, line);
+    toast(said);
+    renderSpotsLine(firstTime ? spot.name : null, said);
     draw(true);
   }
   function toast(text) {
@@ -7928,7 +8875,7 @@ void main() {
   }
   var TAG_ROOM = 54;
   function layoutFor(W, H, wide, { fromTop = false, bottomPad = null } = {}) {
-    const scale = clamp4(W / 430, 0.68, 1.5), picH = W / 1.5, picTop = fromTop ? 0 : H - picH;
+    const scale = clamp7(W / 430, 0.68, 1.5), picH = W / 1.5, picTop = fromTop ? 0 : H - picH;
     const floor = H - (bottomPad != null ? bottomPad : wide ? 6 : 30);
     const yFar = picTop + picH * 0.74;
     const yNear = Math.max(yFar + 30, Math.min(picTop + picH * 0.9, floor - TAG_ROOM));
@@ -7970,6 +8917,8 @@ void main() {
     sc.night = !!isNight;
     sc.layout = layoutFor(W, H, wide, { fromTop, bottomPad });
     sc.world.setMood(mood);
+    sc.world.hush = () => still() || gentle();
+    sc.world.quiet = gentle();
     sc.world.setCast(sc.members, { W: sc.layout.W, ground: groundAt, sizeOf, roost: roostNow() });
     if (fresh || still()) sc.world.settle();
     build();
@@ -8017,7 +8966,7 @@ void main() {
     document.getElementById("landTitle").textContent = `Today's animals come from ${land.title}`;
     const top = L.picTop + L.picH * 0.3, bottom = Math.min(L.H - (L.wide ? 0 : 24), L.picTop + L.picH);
     document.getElementById("spots").innerHTML = land.spots.map((s, n) => {
-      const w = L.W / 4, left = clamp4(s.x * L.W - w / 2, 0, L.W - w);
+      const w = L.W / 4, left = clamp7(s.x * L.W - w / 2, 0, L.W - w);
       return `<button type="button" class="spot" data-spot="${n}" style="left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;width:${w.toFixed(1)}px;height:${Math.max(44, bottom - top).toFixed(1)}px"><span class="spotname">${esc(spotLabel(s.name))}</span></button>`;
     }).join("");
     const words = RESTING_WORDS[restCell(sc.mood)];
@@ -8029,11 +8978,11 @@ void main() {
     sc.canvas = document.getElementById("critterCanvas");
     sc.dpr = dpr;
     applyArtStyle(S.art, { night: sc.night });
-    document.getElementById("tags").innerHTML = sc.members.map((a) => `<div class="tag" data-card="${a.id}"><b>${esc(shortName(a.s.common))}</b><i>${esc(a.s.latin)}</i></div>`).join("");
+    document.getElementById("tags").innerHTML = sc.members.map((a) => `<div class="tag" data-card="${a.id}"><b>${esc(shortName(a.s.common))}</b><i>${esc(a.s.latin)}</i>${doingTagHtml()}</div>`).join("");
     sc.els = sc.members.map((a) => {
       const el = document.querySelector(`#animals .critter[data-id="${a.id}"]`);
       el.addEventListener("pointerdown", () => {
-        if (!still()) sc.world.poke(a.id);
+        if (!still()) sc.world.poke(a.id, !gentle());
       });
       return { el, tag: document.querySelector(`#tags .tag[data-card="${a.id}"]`), last: {} };
     });
@@ -8044,12 +8993,14 @@ void main() {
   }
   function draw(force) {
     if (!sc || !sc.layout || !sc.els.length || !sc.canvas) return;
+    if (still() || gentle()) seekEnd(sc.world);
     const L = sc.layout, ctx = sc.canvas.getContext("2d"), info = sc.world.info();
     ctx.setTransform(sc.dpr, 0, 0, sc.dpr, 0, 0);
     ctx.clearRect(0, 0, L.W, L.H);
     if (sc.mood === "foggy") ctx.globalAlpha = 0.86;
     sc.world.draw(ctx);
     ctx.globalAlpha = 1;
+    sc.glow = thunderShow(ctx, sc, L, still() || gentle(), toast);
     let moved = force;
     info.forEach((f, i) => {
       const e = sc.els[i];
@@ -8064,6 +9015,14 @@ void main() {
       if (e.last.state !== f.state) {
         e.el.dataset.state = f.state;
         e.last.state = f.state;
+      }
+      if (e.last.hid !== f.hidden) {
+        seekVeil(e.el, e.tag, f.hidden);
+        e.last.hid = f.hidden;
+      }
+      if (e.last.doing !== f.doing) {
+        e.last.doing = f.doing;
+        if (noteDoing(sc, i, f.doing, shortName(sc.members[i].s.common))) moved = true;
       }
     });
     sc.info = info;
@@ -8120,9 +9079,9 @@ void main() {
       }
       g.e.cand = pick;
       Object.assign(g, best);
-      const st = g.e.tag.style, l = g.left.toFixed(1) + "px", tp = g.top.toFixed(1) + "px";
-      if (st.left !== l) st.left = l;
-      if (st.top !== tp) st.top = tp;
+      const st2 = g.e.tag.style, l = g.left.toFixed(1) + "px", tp = g.top.toFixed(1) + "px";
+      if (st2.left !== l) st2.left = l;
+      if (st2.top !== tp) st2.top = tp;
       placed.push(g);
     }
   }
@@ -8193,8 +9152,14 @@ void main() {
     t: sc.t,
     found: [...sc.found].sort(),
     cmd: sc.cmd,
+    seek: seekState(sc.world),
+    follow: followInfo(),
     props: sc.world.props.length,
+    thunder: { ...thunderInfo(sc.world), drawn: sc.glow || 0 },
+    party: !!sc.world.party,
     bits: sc.world.drops.map((d) => d.kind || "drop"),
+    ground: groundInfo(sc.world),
+    // { puddles, drawn, places, splashes, caps, capsThrown, snowBits }
     animals: sc.world.info().map((f, i) => {
       const m = sc.members[i];
       return {
@@ -8217,8 +9182,16 @@ void main() {
         facing: f.facing,
         rig: f.rig,
         accessory: f.accessory,
+        fetch: f.fetch,
+        fetched: f.fetched,
         gear: f.gear,
         trick: f.trick,
+        hidden: f.hidden,
+        hiding: f.hiding,
+        doing: f.doing,
+        caption: doingCaption(m.id, f.doing),
+        startled: f.startled,
+        copy: f.copy,
         asleep: f.asleep,
         roost: f.roost == null ? null : f.roost / sc.layout.W,
         top: f.top,

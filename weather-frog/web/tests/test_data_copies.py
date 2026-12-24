@@ -30,6 +30,64 @@ def data_copies_landscapes_identical(browser=None, base=None):
     _check_identical("landscapes.json")
 
 
+# Language Animals: web/data/lang/<code>.json is copied to WeatherFrog/Animals/lang-<code>.json (a flat name in the app folder).
+LANG_CODES = ["es", "pt", "fr", "it", "ru", "he", "bzj"]
+
+
+def _check_lang_identical(code):
+    web, app = ROOT / "data" / "lang" / f"{code}.json", APP_DATA / f"lang-{code}.json"
+    assert web.exists(), f"language file missing: web/data/lang/{code}.json"
+    assert app.exists(), f"language file missing: WeatherFrog/Animals/lang-{code}.json (copy web/data/lang/{code}.json there)"
+    a, b = web.read_bytes(), app.read_bytes()
+    if a != b:
+        at = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+        raise AssertionError(f"lang {code}: web/data/lang/{code}.json and WeatherFrog/Animals/lang-{code}.json differ (first difference at "
+                             f"byte {at}; sizes {len(a)} and {len(b)}). Copy the web file over the app file.")
+
+
+@test
+def data_copies_language_files_identical(browser=None, base=None):
+    """All seven languages and the index: every one is reported, not just the first that is missing or different."""
+    problems = []
+    for code in ["index"] + LANG_CODES:
+        try:
+            _check_lang_identical(code)
+        except AssertionError as e:
+            problems.append(str(e))
+    listed = json.loads((ROOT / "data" / "lang" / "index.json").read_text(encoding="utf-8"))["languages"] if (ROOT / "data" / "lang" / "index.json").exists() else None
+    if listed is not None and listed != LANG_CODES:
+        problems.append(f"web/data/lang/index.json lists {listed}, expected {LANG_CODES}")
+    assert not problems, "Language Animals data copies:\n  " + "\n  ".join(problems)
+
+
+@test
+def data_copies_language_plus_files_identical(browser=None, base=None):
+    """Language Animals "plus": web/data/lang/<code>.plus.json is copied to WeatherFrog/Animals/lang-<code>-plus.json.
+    A language may have no plus file yet (then neither copy exists); one copy without the other, two copies that
+    differ, a file that is not JSON or a file for another language are all reported."""
+    problems = []
+    for code in LANG_CODES:
+        web, app = ROOT / "data" / "lang" / f"{code}.plus.json", APP_DATA / f"lang-{code}-plus.json"
+        if not web.exists() and not app.exists():
+            continue
+        if not web.exists() or not app.exists():
+            missing, have = (f"web/data/lang/{code}.plus.json", app.name) if not web.exists() else (f"WeatherFrog/Animals/lang-{code}-plus.json", web.name)
+            problems.append(f"lang {code}: {missing} is missing but {have} exists. Copy one over the other.")
+            continue
+        a, b = web.read_bytes(), app.read_bytes()
+        if a != b:
+            at = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+            problems.append(f"lang {code}: web/data/lang/{code}.plus.json and WeatherFrog/Animals/lang-{code}-plus.json differ (first difference "
+                            f"at byte {at}; sizes {len(a)} and {len(b)}). Copy the web file over the app file.")
+        try:
+            doc = json.loads(a.decode("utf-8"))
+            if not isinstance(doc, dict) or doc.get("code") != code:
+                problems.append(f'lang {code}: web/data/lang/{code}.plus.json must be an object with "code": "{code}"')
+        except ValueError as e:
+            problems.append(f"lang {code}: web/data/lang/{code}.plus.json is not valid JSON ({e})")
+    assert not problems, "Language Animals plus data copies:\n  " + "\n  ".join(problems)
+
+
 def _photo_lists(text, where):
     """The two lists of the Lifelike art set ("animals" and "lands") as written in `text`."""
     out = {}
@@ -66,4 +124,6 @@ if __name__ == "__main__":
     data_copies_animals_identical()
     data_copies_landscapes_identical()
     data_copies_bundle_matches_web_engine()
+    data_copies_language_files_identical()
+    data_copies_language_plus_files_identical()
     print("Both JSON copies are identical, and the app's scene bundle matches the web engine.")

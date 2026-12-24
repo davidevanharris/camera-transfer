@@ -107,6 +107,33 @@ enum WeatherService {
                           ragweedPollen: current.ragweed_pollen)
     }
 
+    /// The weather right now at one far-away point, as Open-Meteo sends it: "Weather near the animals' home"
+    /// (AnimalHomeWeather.swift). Optional, so it gets the short wait.
+    static func currentData(latitude: Double, longitude: Double, units: Units) async throws -> Data {
+        try await getData("https://api.open-meteo.com/v1/forecast", [
+            "latitude": String(format: "%.1f", latitude),
+            "longitude": String(format: "%.1f", longitude),
+            "current": "temperature_2m,weather_code,is_day,precipitation",
+            "timezone": "auto",
+            "temperature_unit": units.temperatureParam,
+            "precipitation_unit": units.precipParam,
+        ], timeout: optionalTimeout)
+    }
+
+    /// Past weather for one place, as Open-Meteo sends it: each day's high and low between two dates ("2025-12-08"),
+    /// always in °C. For "today versus the usual" (TodayVsUsual.swift). Optional, so it gets the short wait.
+    static func pastDaily(latitude: Double, longitude: Double, start: String, end: String) async throws -> Data {
+        try await getData("https://archive-api.open-meteo.com/v1/archive", [
+            "latitude": String(format: "%.2f", latitude),
+            "longitude": String(format: "%.2f", longitude),
+            "start_date": start,
+            "end_date": end,
+            "daily": "temperature_2m_max,temperature_2m_min",
+            "timezone": "auto",
+            "temperature_unit": "celsius",
+        ], timeout: optionalTimeout)
+    }
+
     /// One value per point for a map layer (temperature, wind speed or US air quality), in the order the points were given.
     static func field(_ layer: MapLayer, points: [(latitude: Double, longitude: Double)], units: Units) async throws -> [Double?] {
         guard !points.isEmpty, layer != .rain else { return [] }

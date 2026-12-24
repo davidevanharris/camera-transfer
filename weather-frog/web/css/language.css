@@ -1,0 +1,99 @@
+/* Language Animals (js/language.js). Uses the app's own colours (see :root in app.css). Every button is at least
+   56px tall, the grids fall to two columns at 320px, and nothing here moves unless the device allows motion. */
+
+/* The way in, on Forecast (inside the dark sheet). */
+.la-open{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;margin:0 0 12px;padding:10px 16px;border-radius:22px;text-align:left;
+  background:color-mix(in srgb,var(--card) 94%,transparent);color:#fff}
+.la-open-pic{flex:none;font-size:1.75rem;line-height:1}
+.la-open-text{flex:1;min-width:0}
+.la-open b{display:block;font:700 1.0625rem/1.25 var(--round)}
+.la-open small{display:block;font-size:.8125rem;color:var(--secondary);line-height:1.3}
+
+#laClearWords{align-self:flex-start;margin-top:8px;background:transparent;color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+#laClearNote:empty{display:none}
+
+#laRoot{padding:0 16px 8px;color:var(--plain-ink)}
+#laRoot ul{list-style:none;margin:0;padding:0}
+#laRoot h2{font:700 1.125rem/1.3 var(--round);margin:0 0 10px}
+.la-note{color:var(--muted);font-size:.9375rem;margin:0 0 10px}
+.la-t{unicode-bidi:isolate}
+
+/* Language chooser and the four parts */
+.la-langs{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:4px 0 12px}
+.la-lang{min-height:60px;padding:6px 10px;border-radius:16px;background:var(--group);border:2px solid var(--rule);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.la-own{font:700 1.0625rem/1.2 var(--round)}
+.la-langen{font-size:.8125rem;color:var(--muted)}
+.la-lang[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.la-lang[aria-pressed=true] .la-langen{color:inherit}
+.la-views{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 14px}
+.la-view{min-height:56px;padding:4px 6px;border-radius:14px;background:var(--group);border:1px solid var(--rule);font-weight:600;font-size:.9375rem;line-height:1.2}
+.la-view[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+@media (max-width:400px){.la-views{grid-template-columns:repeat(2,1fr)}}
+
+.la-box{background:var(--group);border-radius:18px;padding:16px;margin:0 0 12px}
+.la-h{margin:4px 2px 10px}
+.la-hen{font-weight:400;color:var(--muted);font-size:.9375rem}
+
+/* Words and sentences */
+.la-big{display:block;font:700 1.75rem/1.2 var(--round)}
+.la-mid{display:block;font:700 1.1875rem/1.3 var(--round);margin:0}
+.la-word{display:block;font:700 1.125rem/1.25 var(--round);overflow-wrap:anywhere}
+.la-en,.la-enword{display:block}
+.la-en{color:var(--muted);font-size:.9375rem;margin:2px 0 0}
+.la-tr{display:block;font-style:italic;font-size:.9375rem}
+.la-sayguide{display:block;font-size:.8125rem;color:var(--muted);letter-spacing:.01em}
+.la-line{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.la-sentence{flex:1 1 140px;min-width:0;margin:0;overflow-wrap:anywhere}
+@media (max-width:400px){.la-big{font-size:1.5rem}}
+.la-speak{flex:none;width:56px;height:56px;border-radius:28px;background:var(--accent);color:var(--accent-ink);display:inline-flex;align-items:center;justify-content:center}
+.la-speak[hidden]{display:none}
+.la-speak svg{width:28px;height:28px}
+
+/* Pictures */
+.la-pic{flex:none;display:inline-flex;align-items:center;justify-content:center;width:72px;height:72px;border-radius:16px;background-color:color-mix(in srgb,var(--accent) 12%,var(--group));overflow:hidden}
+.la-sprite{background-repeat:no-repeat;background-size:500% 200%}
+.la-sprite.big{width:96px;height:96px}
+.la-land{background-size:cover;background-position:center}
+.la-wx{font-size:2.5rem;line-height:1}
+.la-swatch{border:2px solid var(--rule)}
+.la-letter{color:#fff;font:700 2.25rem/1 var(--round)}
+.la-dots{flex-wrap:wrap;gap:4px;padding:8px;align-content:center}
+.la-dots i{width:9px;height:9px;border-radius:50%;background:var(--accent)}
+
+/* Today */
+.la-animal{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--rule)}
+.la-animal:first-child{border-top:0;padding-top:0}
+.la-abody{flex:1;min-width:0}
+#laRoot .la-aname{font:700 1.25rem/1.25 var(--round);margin:0}
+.la-aen{margin:4px 0 6px;font-size:.9375rem}
+.la-aen i{color:var(--muted)}
+.la-arow{margin:0 0 8px}
+.la-says{background:color-mix(in srgb,var(--accent) 9%,var(--group));border-radius:14px;padding:10px 12px}
+@media (max-width:360px){.la-animal{flex-direction:column}}
+
+/* Grids: groups, word cards, choices, My words */
+.la-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.la-group,.la-flip,.la-choice{width:100%;min-height:150px;padding:12px 8px;border-radius:18px;background:var(--group);border:2px solid var(--rule);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+.la-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px}
+.la-flip{flex:1}
+.la-flip[data-la-side=en]{background:color-mix(in srgb,var(--accent) 12%,var(--group));border-color:var(--accent)}
+.la-face{display:block;min-height:4.2em}
+.la-side{display:block;margin-top:4px;font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.la-backgroups{color:var(--accent);font-weight:600;min-height:48px;padding:0 8px;font-size:1.0625rem}
+.la-mineitem{background:var(--group);border-radius:16px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+
+/* Match it */
+.la-prompt{margin:0 0 14px}
+.la-choices{grid-template-columns:repeat(3,1fr)}
+@media (max-width:400px){.la-choices{grid-template-columns:1fr}.la-choice{flex-direction:row;justify-content:flex-start;min-height:88px;padding:8px 12px;gap:14px;text-align:left}}
+.la-choice .la-enword{font:600 1.0625rem/1.25 var(--round)}
+.la-choice.is-right{border-color:var(--great);border-width:4px;background:color-mix(in srgb,var(--great) 12%,var(--group))}
+.la-choice.is-right::after{content:"✓";font-weight:700;color:var(--great);font-size:1.25rem}
+.la-choice.is-other,.la-choice.is-picked{opacity:.6}
+.la-feedback{margin:14px 0 10px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--accent) 10%,var(--group))}
+.la-feedback p{margin:0}
+.la-next{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border-radius:16px;background:var(--accent);color:var(--accent-ink);font:700 1.0625rem/1 var(--round)}
+
+@media (prefers-reduced-motion:no-preference){
+  html:not(.calm) .la-flip,html:not(.calm) .la-choice,html:not(.calm) .la-group{transition:background-color .2s,border-color .2s}
+}

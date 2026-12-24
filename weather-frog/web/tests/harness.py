@@ -97,6 +97,12 @@ class Api:
                 return route.fulfill(status=500, body="{\"error\":true}", headers={"Access-Control-Allow-Origin": "*"})
             body = grid_response(host, q)
             return route.fulfill(status=200, body=json.dumps(body), headers={"Content-Type": "application/json", "Access-Control-Allow-Origin": "*"})
+        import usual_fixture  # past weather for "today versus the usual" (fail flags: usual, usual-one, usual-gaps)
+        if usual_fixture.is_usual_request(host):
+            return usual_fixture.answer(self, route, q)
+        import home_fixture  # the small "weather near the animals' home" request (fail flags: home, home-empty)
+        if home_fixture.is_home_request(host, q):
+            return home_fixture.answer(self, route, q)
         if host == "api.open-meteo.com":
             if failing("forecast"):
                 return route.abort("internetdisconnected") if "all" in self.fail else route.fulfill(status=500, body="{\"error\":true}", headers={"Access-Control-Allow-Origin": "*"})

@@ -319,27 +319,19 @@ struct LandscapeView: View {
     var body: some View {
         VStack(spacing: 6) {
             if let landscape = landscape {
-                // A small caption that belongs to the picture: it must never read as the place of the forecast above.
-                Label("Today's animals come from \(landscape.title)", systemImage: "pawprint.fill")
-                    .font(.caption.weight(.medium))
+                // One small caption that belongs to the picture: it must never read as the place of the forecast
+                // above, so it is not a header and there is only one pill.
+                Text(AnimalHomeWording.sceneCaption(title: landscape.title, found: found.count, spots: landscape.spots.count))
+                    .font(.caption2.weight(.medium))
                     .foregroundStyle(.white.opacity(0.92))
-                    .multilineTextAlignment(.leading)
+                    .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
-                    // A rounded rectangle, not a capsule: the title can wrap, and a capsule pinches wrapped lines.
+                    // A rounded rectangle, not a capsule: the caption can wrap, and a capsule pinches wrapped lines.
                     .background(Color.black.opacity(0.26), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .padding(.horizontal, 12)
-                    .accessibilityAddTraits(.isHeader)
-                if !landscape.spots.isEmpty {
-                    Text("Secret spots found: \(found.count) of \(landscape.spots.count)")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(.white.opacity(0.92))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 3)
-                        .background(Color.black.opacity(0.26), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                }
+                    .accessibilityLabel(AnimalHomeWording.sceneCaptionSpoken(title: landscape.title, found: found.count, spots: landscape.spots.count))
             }
             VStack(spacing: 0) {
                 Color.clear.aspectRatio(1.5, contentMode: .fit)
@@ -358,6 +350,10 @@ struct LandscapeView: View {
             found = []
             command = nil
             sparkleSpot = nil
+        }
+        // The Animal album keeps every secret spot found, across days (AnimalAlbum).
+        .onChange(of: found) {
+            if let id = landscape?.id, !found.isEmpty { model.noteSpots(found, landscape: id) }
         }
     }
 
@@ -690,11 +686,15 @@ struct MeetAnimalsCard: View {
     var landscape: Landscape?
     var animals: [Animal]
     var onLearnMore: (Animal) -> Void
+    /// The forecast on screen and its units: with them the card adds the weather near the animals' home.
+    var here: Weather? = nil
+    var units: Units = .imperial
 
     var body: some View {
         Card(title: "Meet today's animals", symbol: "pawprint.fill") {
             if let landscape = landscape, !landscape.place.isEmpty {
-                Label(landscape.place.prefix(1).uppercased() + landscape.place.dropFirst(), systemImage: "mappin.and.ellipse")
+                // A plain sentence, no map pin: the pin belongs to the weather place (the Places tab).
+                Text(AnimalHomeWording.homeSentence(place: landscape.place))
                     .font(.subheadline)
                     .opacity(0.85)
                     .fixedSize(horizontal: false, vertical: true)
@@ -738,6 +738,10 @@ struct MeetAnimalsCard: View {
                     Divider().overlay(Color.white.opacity(0.2))
                 }
             }
+            if let here, !animals.isEmpty {   // the weather near the animals' home right now (AnimalHomeWeatherLine.swift)
+                AnimalHomeWeatherLine(landscape: landscape, animals: animals, here: here, units: units)
+            }
+            AlbumButton()   // opens the Animal album (AlbumView.swift)
         }
     }
 }
@@ -760,6 +764,9 @@ struct LearnMoreView: View {
                         Text(animal.latin).font(.title3).italic().foregroundStyle(.secondary)
                     }
                     .accessibilityElement(children: .combine)
+
+                    // "Read it to me": the common name and the home sentence, aloud. The Latin name stays on the screen.
+                    ReadItButton(id: "animal-\(animal.id)", parts: { Briefing.spokenAnimal(common: animal.common, homeSentence: animal.homeSentence) })
 
                     VStack(alignment: .leading, spacing: 8) {
                         StatusBadge(animal: animal)

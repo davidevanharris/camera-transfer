@@ -7,7 +7,7 @@ import SwiftUI
 /// decides how long the app stays in front after the wrist goes down).
 ///
 /// It shows the time (updated each minute), the day, today's temperature and weather, a sky that matches the
-/// weather and the time of day, and today's animal. When the screen dims (always on) the sky goes dark, the
+/// weather and the time of day, and one of today's animals (a different one each hour). When the screen dims (always on) the sky goes dark, the
 /// numbers get lighter, and everything holds still.
 struct FrogFacePage: View {
     @Environment(WatchModel.self) private var model
@@ -65,7 +65,11 @@ private struct FaceLayout: View {
 
                 Spacer(minLength: 4)
 
-                if showAnimal, let animal = model.todayAnimals(at: date).first {
+                // A different one of today's animals each hour (the Now page lists them all).
+                let cast = model.todayAnimals(at: date)
+                // While there is no place, the longer "choose a place" words need the animal's room.
+                let roomForAnimal = showAnimal && !(model.weather == nil && model.placeState == .none)
+                if roomForAnimal, let animal = DailyScene.animal(forHour: DailyScene.hourOfDay(for: date), from: cast) {
                     NavigationLink(value: animal.id) {
                         VStack(spacing: 2) {
                             LivingAnimal(id: animal.id, size: min(width * 0.44, geo.size.height * 0.28),
@@ -86,7 +90,7 @@ private struct FaceLayout: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Today's animal: \(animal.shortCommon), \(animal.latin)")
+                    .accessibilityLabel("\(cast.count == 1 ? "Today's animal" : "One of today's animals"): \(animal.shortCommon), \(animal.latin)")
                     .accessibilityHint("Shows how this animal is doing")
                     .accessibilityAddTraits(.isButton)
                 }
@@ -135,7 +139,7 @@ private struct FaceWeatherLine: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(label(weather))
         } else {
-            Text(model.placeState == .none ? "Open Weather Frog on your iPhone to choose a place."
+            Text(model.placeState == .none ? WatchPages.noPlaceMessage
                  : (model.errorMessage != nil && !model.isLoading ? "No weather yet. Swipe up to try again."
                     : (model.placeState == .looking ? "Finding your place…" : "Getting the weather…")))
                 .font(.caption2)

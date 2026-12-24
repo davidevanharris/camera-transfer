@@ -74,6 +74,23 @@ main{flex:1;outline:none;display:flex;flex-direction:column}
 .preview{margin-top:8px;font-size:.9375rem;font-weight:600;display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}
 .preview[hidden]{display:none}
 .chip-dark{background:rgba(0,0,0,.4);border-radius:999px;padding:0 16px;min-height:44px;font-weight:600}
+/* "Why?" beside the verdict: a small pill inside a full-size touch target, and the answer under it. */
+.whybtn{display:inline-flex;align-items:center;justify-content:center;min-width:64px;min-height:44px;margin:0 0 -6px;padding:0 8px;color:#fff;font-weight:600;font-size:.9375rem}
+.whybtn span{padding:4px 14px;border-radius:999px;background:rgba(8,20,36,.5);border:1px solid rgba(255,255,255,.55)}
+.whybtn[aria-expanded="true"] span{background:rgba(255,255,255,.92);color:#12263a}
+.whytext{margin:6px auto 2px;padding:10px 14px;max-width:36ch;border-radius:14px;background:rgba(8,20,36,.66);color:#fff;font-size:1rem;line-height:1.4;text-align:left}
+.whybtn[hidden],.whytext[hidden]{display:none}
+/* "Read it to me": the speaker button by the verdict, and on Learn more. A small pill inside a full-size touch target. Nothing moves. */
+.readbtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 -6px;padding:0 8px;color:#fff;font-weight:600;font-size:.9375rem}
+.readbtn>span{display:inline-flex;align-items:center;gap:6px;padding:4px 14px;border-radius:999px;background:rgba(8,20,36,.5);border:1px solid rgba(255,255,255,.55)}
+.readbtn[data-speaking="true"]>span{background:rgba(255,255,255,.92);color:#12263a}
+.readbtn .readicon{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.readbtn .readicon .fill{fill:currentColor}
+.readbtn[hidden]{display:none}
+.readrow{margin:0 0 6px;text-align:center}
+.readbtn.plainread{margin:0;color:inherit}
+.readbtn.plainread>span{background:var(--plain-bg);border-color:currentColor}
+.readbtn.plainread[data-speaking="true"]>span{background:#12263a;color:#fff}
 .hdr.skeleton .temp,.hdr.skeleton .verdict,.hdr.skeleton .meta{color:transparent;text-shadow:none}
 .hdr.skeleton .temp,.hdr.skeleton .verdict{position:relative}
 .hdr.skeleton .temp::before,.hdr.skeleton .verdict::before{content:"";position:absolute;left:50%;transform:translateX(-50%);border-radius:10px;background:rgba(255,255,255,.3);animation:shimmer 1.2s ease-in-out infinite alternate}
@@ -85,6 +102,20 @@ main{flex:1;outline:none;display:flex;flex-direction:column}
 .alertcard small{display:block;font-weight:400;margin-top:2px}
 
 .land{position:relative;height:400px;margin-top:8px}
+/* Slide through the day (slide-through-day.js): a sun or moon on an arc, between the header and the landscape. */
+.dayslide{position:relative;z-index:7;height:64px;margin:4px 16px 0;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:pointer}
+.dayslide[hidden]{display:none}
+.dayarc{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.dayarc path{fill:none;stroke:rgba(255,255,255,.7);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:1 7}
+.dayarc circle{fill:#fff;opacity:0}
+.dayslide.away .dayarc circle{opacity:.9}
+.daythumb{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;border-radius:50%;background:transparent;cursor:grab;touch-action:pan-y;transition:left .05s linear,top .05s linear}
+.daythumb:focus-visible{outline:3px solid #fff;outline-offset:-2px}
+.dayface{display:block;width:30px;height:30px;margin:7px;border-radius:50%;background:#ffd84a;border:2px solid rgba(255,255,255,.95);box-shadow:0 0 14px rgba(255,214,80,.85),0 1px 3px rgba(0,0,0,.35);pointer-events:none}
+.dayslide.night .dayface{background:transparent;border-color:transparent;box-shadow:inset -9px 3px 0 0 #faf5d6}
+.daylabel{position:absolute;left:50%;bottom:0;transform:translateX(-50%);margin:0;padding:1px 10px;border-radius:999px;background:rgba(8,20,36,.5);color:#fff;font-weight:600;font-size:.8125rem;line-height:1.3;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.daythumb{transition:none}}
+@media (min-width:900px){#tab-forecast .scene .dayslide{margin-top:auto}#tab-forecast .scene .dayslide:not([hidden]) + .land{margin-top:8px}}
 .hills{position:absolute;inset:0;width:100%;height:100%;z-index:0}
 #skyObjects{position:absolute;left:0;right:0;top:-34px;height:90px;pointer-events:none;z-index:0}
 .sun{position:absolute;right:8%;top:-4px;width:56px;height:56px;border-radius:50%;background:#ffd84a;box-shadow:0 0 50px rgba(255,214,80,.75)}
@@ -436,6 +467,11 @@ table.rn .muted{color:var(--muted)}
 .mq{margin:8px 0 4px;font-size:1rem;line-height:1.45}
 .msrc{margin:0 0 8px;font-size:.875rem;color:var(--secondary)}
 .msrc a,.meet a{color:#fff}
+/* Weather near the animals' home right now (js/animal-home-weather.js) */
+.homewx{margin:12px 0 0;padding-top:12px;border-top:1px solid rgba(255,255,255,.18);font-size:1rem;line-height:1.45;overflow-wrap:anywhere}
+.homewx[hidden]{display:none}
+.homewx .homesrc{display:block;margin-top:4px;font-size:.875rem;color:var(--secondary)}
+@media (prefers-contrast:more){.homewx .homesrc{color:#fff}}
 .mcheck{margin:4px 0 8px;font-size:1rem}
 .learnbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;background:#fff;color:#0f3d35;font-weight:700}
 .status{display:inline-flex;align-items:center;gap:6px;padding:4px 12px 4px 10px;border-radius:999px;font-size:.875rem;font-weight:700;color:#fff;border:1.5px solid rgba(255,255,255,.85);margin:0 6px 4px 0;line-height:1.3}
@@ -482,6 +518,11 @@ dialog.learnsheet .sheethead h2{font-size:1.375rem}
 .alertcard .kidline{display:block;font-weight:500;font-size:.9375rem;margin-bottom:4px}
 .kidalert{background:var(--plain-bg);border-radius:12px;padding:10px 12px;font-weight:600}
 .card .uvhelp{margin:-6px 0 10px}
+.daylen{margin:0 0 12px;font-size:1.0625rem;line-height:1.4}
+.daybar{position:relative;height:18px;border-radius:9px;background:#1B2250;overflow:hidden;border:1px solid rgba(255,255,255,.35)}
+.daybar span{position:absolute;top:0;bottom:0;background:#FFD45A;border-radius:9px}
+.dayends{display:flex;justify-content:space-between;gap:8px;font-size:.875rem;color:var(--secondary);margin-top:6px}
+#dayLengthCard[hidden]{display:none}
 .mname,.mq{overflow-wrap:anywhere}
 @container (max-width:280px){.meetrow{flex-direction:column;align-items:stretch;gap:6px}.status{flex-wrap:wrap}.mthumb{width:56px;height:56px}.learnbtn{padding:0 14px}}
 @media (min-width:900px){
@@ -514,3 +555,56 @@ dialog.gate::backdrop{background:rgba(0,0,0,.55)}
 
 .mkid{font-weight:600;margin:.35rem 0 .2rem}
 #artStyle{min-height:44px;font:inherit;padding:0 .5rem;border-radius:10px}
+
+/* Pretend Weather (js/pretend-weather.js): the button and picture buttons at the top of the sheet, the banner in the header */
+.pretend{margin:0 auto 10px;text-align:center;max-width:520px}
+.pretend[hidden],.pretendpanel[hidden],.pretendbar[hidden]{display:none}
+.pretendbtn{min-height:44px;padding:0 20px;border-radius:999px;background:rgba(0,0,0,.28);color:#fff;font-weight:600;box-shadow:inset 0 0 0 2px rgba(255,255,255,.75)}
+.pretendbtn[aria-expanded=true]{background:#fff;color:#0f3d35}
+.pretendpanel{margin-top:10px;padding:14px;border-radius:22px;background:color-mix(in srgb,var(--card) 94%,transparent)}
+.pretendhelp{margin:0 0 10px;font-size:.9375rem}
+.pretendpics{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.pretendpic{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:76px;padding:6px 2px;border-radius:16px;background:rgba(0,0,0,.28);color:#fff;font-weight:600;font-size:.875rem}
+.pretendpic .pic{font-size:2rem;line-height:1.1}
+.pretendtime{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.pretendtime button{flex:1 1 0;max-width:170px;min-height:44px;border-radius:999px;background:rgba(0,0,0,.28);color:#fff;font-weight:600}
+.pretendpic[aria-pressed=true],.pretendtime button[aria-pressed=true]{background:#fff;color:#0f3d35}
+.pretendbar{margin-top:8px;font-size:.9375rem;font-weight:600;display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}
+.pretendbar span{padding:3px 12px;border-radius:14px;background:rgba(8,20,36,.6)}
+.scene.pretendnight .sky{background:rgba(8,12,40,.55)}
+@media (max-width:360px){.pretendpics{grid-template-columns:repeat(3,1fr)}}
+@media (prefers-contrast:more){.pretendpanel{background:var(--card)}.pretendpic,.pretendtime button,.pretendbtn{background:rgba(0,0,0,.55)}.pretendbar span{background:rgba(0,0,0,.8)}}
+
+/* Look Outside diary (js/diary.js) */
+.diaryq{margin:0 0 12px;font-size:1.0625rem;font-weight:600}
+.diarybtns{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.diarybtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:76px;padding:6px 2px;border-radius:16px;background:rgba(255,255,255,.14);color:#fff;font-size:.8125rem;font-weight:600;box-shadow:inset 0 0 0 2px transparent}
+.diarybtn .dbig{font-size:2rem;line-height:1.1}
+.diarybtn[aria-pressed=true]{background:#fff;color:#0f3d35;box-shadow:inset 0 0 0 3px #9be8c9}
+.diarymsg{margin:12px 0 0;font-size:1rem}
+.diarystrip{width:100%;margin-top:12px;border-collapse:collapse;table-layout:fixed;text-align:center;font-size:.8125rem}
+.diarystrip caption{text-align:left;font-weight:600;color:var(--secondary);padding-bottom:6px}
+.diarystrip thead td,.diarystrip th[scope=row]{width:24%;text-align:left}
+.diarystrip th{font-weight:600;color:var(--secondary);padding:4px 0}
+.diarystrip th.today{color:#fff}
+.diarystrip td{padding:4px 0;border-top:1px solid rgba(255,255,255,.18)}
+.diarystrip .dpic{font-size:1.25rem}
+.diaryask{display:flex;gap:10px;flex-wrap:wrap}
+#diarySettings .btn[disabled]{opacity:.45}
+#diarySettings .btn.alt{background:transparent;color:var(--plain-ink);box-shadow:inset 0 0 0 2px #767680}
+@container (max-width:300px){.diarybtns{grid-template-columns:repeat(3,1fr)}}
+/* ---------- Tap-a-word glossary (js/glossary.js) ---------- */
+/* A word with a dotted underline is a button that opens its meaning. It keeps the colour of the words around it and
+   never looks like a link (links in this app have a solid underline and go outside behind the grown-up check). */
+.gloss{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;margin:-12px 0;padding:0 2px;font:inherit;color:inherit;text-align:inherit;border-radius:6px;cursor:help;
+  text-decoration:underline dotted;text-decoration-thickness:2px;text-underline-offset:5px;text-decoration-color:currentColor}
+.glosswords .glosslist{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:0 14px}
+.glosswords .glosslist li{margin:0}
+.glosswords .gloss{margin:0;font:600 1.0625rem/1.2 var(--round)}
+.glossbody .glossmean{font-size:1.125rem;line-height:1.5}
+.glossex,.glossnote{padding:10px 14px;border-radius:14px;background:var(--plain-bg)}
+#sheetBody .glossex{margin:0;font-size:1.0625rem;line-height:1.45}
+.glossnote{margin:6px 0 10px;border-left:4px dotted currentColor}
+#sheetBody .glossnote p{margin:0 0 6px}
+#sheetBody .glossnote .glossex{padding:0;background:none}
+#sheetBody .glossnote p:last-child{margin-bottom:0}

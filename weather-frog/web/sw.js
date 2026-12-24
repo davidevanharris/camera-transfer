@@ -5,8 +5,8 @@ const VERSION = "wf-web-14";
 // Bump ART if a picture is ever replaced under the same file name: drawings are answered cache first, so it would otherwise never refresh.
 const ART = "wf-art-1";
 const SHELL = ["./", "index.html", "css/app.css", "js/app.js", "js/state.js", "js/util.js", "js/animals.js", "js/brain.js", "js/data.js",
-  "js/forecast.js", "js/animalcard.js", "js/motion.js", "js/plan.js", "js/planner.js", "js/radar.js", "js/radarfield.js", "js/conservation.js", "js/learn.js",
-  "js/scene.js", "js/artstyles.js", "js/critters.js", "js/scene3d.js", "js/mesh3d.js", "js/data/models3d.js", "js/data/rigs.js", "js/data/photos.js", "js/data/photorigs.js", "js/gate.js", "js/data/animals.js", "js/data/landscapes.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
+  "js/forecast.js", "js/animalcard.js", "js/album.js","js/motion.js", "js/movement-choice.js", "js/plan.js", "js/planner.js", "js/radar.js", "js/radarfield.js", "js/conservation.js", "js/learn.js", "js/animal-home-weather.js","js/language.js", "css/language.css", "css/langplus.css", "js/langplus/store.js", "js/langplus/pick.js", "js/langplus/context.js", "js/langplus/runner.js", "js/langplus/registry.js",
+  "js/scene.js", "js/doing-captions.js", "js/data/doing.js","js/follow-finger.js", "js/slide-through-day.js","js/four-spot-celebration.js", "js/thunder-flinch.js", "js/artstyles.js", "js/critters.js", "js/fetch-the-hat.js", "js/day-length.js", "js/today-vs-usual.js","js/auto-retry.js","js/puddles-snow-caps.js", "js/scene3d.js", "js/mesh3d.js", "js/data/models3d.js", "js/data/rigs.js", "js/data/photos.js", "js/data/photorigs.js", "js/gate.js", "js/speak.js", "js/pronounce.js", "css/speak.css", "js/glossary.js","js/why.js", "js/read-it-to-me.js", "js/diary.js", "js/pretend-weather.js", "js/wind-you-can-see.js", "js/data/animals.js", "js/data/landscapes.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 const LEAFLET = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/";
 
 self.addEventListener("install", (e) => {

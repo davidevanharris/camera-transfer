@@ -73,3 +73,55 @@ extension Animal {
         return result.isEmpty ? common : result
     }
 }
+
+// MARK: - Watch tidy-up (pure helpers, unit-tested in IdeaWatchTidyUpTests.swift)
+
+extension DailyScene {
+    /// One of today's animals for an hour of the day, so the Frog face shows a different one each hour.
+    /// They take turns in order: with three animals, hour 0 is the first, hour 1 the second, hour 2 the third,
+    /// hour 3 the first again. With one animal it is always that one; with none there is nothing to show.
+    static func animal(forHour hour: Int, from animals: [Animal]) -> Animal? {
+        guard !animals.isEmpty else { return nil }
+        return animals[positiveModulo(hour, animals.count)]
+    }
+
+    /// The hour of the day (0 to 23) on the clock the wearer sees.
+    static func hourOfDay(for date: Date, calendar: Calendar = .current) -> Int {
+        calendar.component(.hour, from: date)
+    }
+}
+
+extension Animal {
+    /// The sentence on the watch's animal card: the short one in a young reader's words when there is one,
+    /// otherwise our full home sentence. Empty when the animal has neither.
+    var watchCardSentence: String {
+        let kid = kidSentence.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !kid.isEmpty { return kid }
+        return homeSentence.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+/// The watch's crown pages and the words that do not depend on the weather.
+enum WatchPages {
+    /// Face, Now, What to wear, Next hours.
+    static let count = 4
+
+    /// A page number that is always one of the pages (used by the debug `-startPage` launch argument).
+    static func clamped(_ page: Int) -> Int {
+        min(max(page, 0), count - 1)
+    }
+
+    /// Shown when neither the iPhone nor the watch's own location has given a place.
+    static let noPlaceMessage = "Open Weather Frog on your iPhone to choose a place. This watch can also use its own location, if a grown-up allows it."
+
+    /// Where the place and the units come from (under the Next hours list).
+    static func unitsNote(fromPhone: Bool) -> String {
+        fromPhone ? "Place and units come from Weather Frog on your iPhone."
+                  : "Units follow this watch's region. Open Weather Frog on your iPhone to share its place and units."
+    }
+
+    /// The heading over the animals on the Now page.
+    static func animalsHeading(count: Int) -> String {
+        count == 1 ? "Today's animal" : "Today's animals"
+    }
+}

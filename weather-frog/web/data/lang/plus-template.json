@@ -1,0 +1,56 @@
+{
+  "_about": [
+    "English skeleton for the Language Animals 'plus' file. Copy it to web/data/lang/<code>.plus.json and to WeatherFrog/Animals/lang-<code>-plus.json (the two copies must be byte-identical), then fill in every \"t\" (the words in the language), \"say\" (a sound guide a grown-up can read aloud) and, for Russian and Hebrew, add \"tr\" (romanised spelling) beside each \"t\".",
+    "Do not change any id, \"en\", \"word\" or the {word} and {name} markers. Set \"code\" to the language code. Delete this \"_about\" list in your copy.",
+    "Every field is optional: leave a whole section out and the feature that needs it simply does less. A line that links to a word (\"word\", \"words\") may only use word ids that exist in <code>.json, written as \"w:<id>\".",
+    "\"sounds\" is different in every language: replace the example with 6 to 10 entries (ids are short lower-case names you choose, unique in the file). For Belize Kriol write the spelling-to-sound rules a grown-up needs.",
+    "\"noAction\": animal ids whose 'does' sentence would be wrong with the action forms in <code>.json (for example gender agreement). Empty if none.",
+    "\"stories\" may stay empty. Shape of one story: { \"id\": \"rainyday\", \"title\": { \"t\": \"\", \"en\": \"\" }, \"pages\": [ { \"t\": \"\", \"en\": \"\", \"say\": \"\", \"picture\": \"animal:golden:6\", \"words\": [\"w:rain\"] } ] }"
+  ],
+  "version": 1,
+  "code": "xx",
+  "praise": [
+    { "t": "", "en": "Great!", "say": "" },
+    { "t": "", "en": "Well done!", "say": "" },
+    { "t": "", "en": "You listened carefully!", "say": "" },
+    { "t": "", "en": "Good try!", "say": "" }
+  ],
+  "prompts": {
+    "listen": { "t": "", "en": "Listen.", "say": "" },
+    "yourTurn": { "t": "", "en": "Your turn!", "say": "" },
+    "again": { "t": "", "en": "Again.", "say": "" },
+    "slowly": { "t": "", "en": "Slowly.", "say": "" },
+    "whatIsIt": { "t": "", "en": "What is it?", "say": "" },
+    "whereIs": { "t": "", "en": "Where is {word}?" },
+    "isIt": { "t": "", "en": "Is it {word}?" },
+    "yes": { "t": "", "en": "Yes.", "say": "" },
+    "no": { "t": "", "en": "No.", "say": "" },
+    "and": { "t": "", "en": "and", "say": "" },
+    "today": { "t": "", "en": "today", "say": "" },
+    "howAreYou": { "t": "", "en": "How are you?", "say": "" },
+    "imFine": { "t": "", "en": "I'm fine, thank you.", "say": "" },
+    "whatsYourName": { "t": "", "en": "What is your name?", "say": "" },
+    "myNameIs": { "t": "", "en": "My name is {name}." }
+  },
+  "commands": [
+    { "id": "jump", "t": "", "en": "Jump!", "say": "", "word": "w:hops" },
+    { "id": "walk", "t": "", "en": "Walk!", "say": "", "word": "w:walks" },
+    { "id": "sleep", "t": "", "en": "Sleep!", "say": "", "word": "w:sleeps" },
+    { "id": "wave", "t": "", "en": "Wave!", "say": "", "word": null },
+    { "id": "clap", "t": "", "en": "Clap your hands!", "say": "", "word": null },
+    { "id": "touchHead", "t": "", "en": "Touch your head!", "say": "", "word": "w:head" },
+    { "id": "touchNose", "t": "", "en": "Touch your nose!", "say": "", "word": "w:nose" },
+    { "id": "spin", "t": "", "en": "Spin around!", "say": "", "word": null }
+  ],
+  "sounds": [
+    { "id": "example", "letters": "", "like": "ny in canyon", "words": ["w:sun"] }
+  ],
+  "chant": [
+    { "t": "", "en": "One, two, three, jump again!", "say": "" },
+    { "t": "", "en": "Four, five, six, the frog hops.", "say": "" },
+    { "t": "", "en": "Seven, eight, nine, the sun is here.", "say": "" },
+    { "t": "", "en": "Ten! Goodbye, see you soon!", "say": "" }
+  ],
+  "noAction": [],
+  "stories": []
+}
