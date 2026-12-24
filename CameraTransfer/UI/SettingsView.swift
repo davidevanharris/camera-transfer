@@ -145,6 +145,8 @@ struct SettingsView: View {
             }
         }
 
+        // Hidden while the app is dark only (Instrument look); the stored choice is kept.
+        if InstrumentTheme.offersAppearanceChoice {
         Section {
             if typeSize.isAccessibilitySize {
                 Picker("Appearance", selection: $appearance) {
@@ -164,10 +166,11 @@ struct SettingsView: View {
         } footer: {
             Text(SettingsCatalog.explanation(SettingsCatalog.appearance))
         }
+        }
 
         Section {
             NavigationLink(value: SettingsRoute.importDefaults) {
-                SettingsLabel(title: "Import Defaults", symbol: "square.and.arrow.down", tint: .blue)
+                SettingsLabel(title: "Import Defaults", symbol: "square.and.arrow.down", tint: .dsAccent)
             }
             NavigationLink(value: SettingsRoute.autoTransfer) {
                 LabeledContent {
@@ -250,6 +253,7 @@ struct SettingsView: View {
     @ViewBuilder
     private var searchResults: some View {
         let results = SettingsCatalog.search(query)
+            .filter { InstrumentTheme.offersAppearanceChoice || $0.id != SettingsCatalog.appearance }
         if results.isEmpty {
             Section {
                 Text("No settings match \u{201C}\(query)\u{201D}").foregroundStyle(.secondary)

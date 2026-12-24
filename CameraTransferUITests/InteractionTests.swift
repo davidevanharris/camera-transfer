@@ -814,7 +814,8 @@ final class InteractionTests: XCTestCase {
 
     // MARK: J. Settings
 
-    func testJ1_Settings_AppearanceKeepsItsValue() {
+    func testJ1_Settings_AppearanceKeepsItsValue() throws {
+        throw XCTSkip("The app is dark only (Instrument look): Settings no longer shows the Appearance control.")
         launch("settings", tick: .off)
         let control = app.segmentedControls.firstMatch
         appears(control, timeout: 30, "the Appearance control on the first Settings page")
