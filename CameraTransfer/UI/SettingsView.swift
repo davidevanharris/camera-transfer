@@ -200,6 +200,8 @@ struct SettingsView: View {
             Text(SettingsEntry.Group.importAndCull.rawValue)
         }
 
+        CreatorCreditSettingsSection()
+
         Section {
             NavigationLink(value: SettingsRoute.supportedCameras) {
                 LabeledContent {

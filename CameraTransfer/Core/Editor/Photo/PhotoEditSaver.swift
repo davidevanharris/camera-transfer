@@ -129,7 +129,7 @@ enum PhotoEditSaver {
         guard let image = renderFull(document, original: original, options: renderOptions, cutout: cutout) else { throw PhotoEditSaveError.renderFailed }
         let folder = try PhotoEditExporter.temporaryFolder()
         let url = folder.appendingPathComponent(PhotoEditExporter.fileName(original: original.name, format: export.format))
-        try PhotoEditExporter.write(image, originalProperties: original.properties, to: url, options: export)
+        try PhotoEditExporter.write(image, originalProperties: original.properties, to: url, options: export, credit: .current)
         return url
     }
 
