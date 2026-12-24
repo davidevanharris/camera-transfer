@@ -13,7 +13,7 @@ extension CullSessionModel {
                 scores: burst.ranks.mapValues(\.score),
                 bestID: burst.picks.first,
                 // Frames shown with an older analysis are not final yet (as for Accept Suggestions).
-                isReady: burst.isReady && !burst.frameIDs.contains(where: staleFrames.contains),
+                isReady: burst.isReady && !burst.frameIDs.contains { staleFrames.contains($0) },
                 needsReview: needsReview(burst),
                 isStack: burst.stack != nil,
                 isLoneSpecies: loneSpeciesBursts.contains(burst.id))
@@ -21,17 +21,25 @@ extension CullSessionModel {
         return CullKeepOnePerBurst.plan(inputs, decisions: decisions, favorites: favorites)
     }
 
-    /// Applies the plan as one undoable step, offers Undo, and shows what is left to review.
-    func applyKeepOnePerBurst(_ plan: CullKeepOnePerBurst.Plan) {
-        guard !plan.isEmpty else { return }
-        setDecisions(plan.changes)
-        appendLog("Kept the best 1 in \(plan.burstCount) bursts (\(plan.keepCount) kept, \(plan.rejectCount) rejected)")
-        postUndo(CullKeepOnePerBurstWording.undoTitle(plan))
+    /// Applies the plan as one undoable step, offers Undo, and shows what is left to review. Frames decided since
+    /// the plan was made (or hearted) are left as they are. Returns whether anything changed.
+    @discardableResult
+    func applyKeepOnePerBurst(_ plan: CullKeepOnePerBurst.Plan, center: UndoCenter = .shared) -> Bool {
+        let changes = plan.changes.filter { decision($0.key) == .undecided && !(favorites.contains($0.key) && $0.value == .reject) }
+        guard !changes.isEmpty else { return false }
+        let top = history.topID
+        // One `setDecisions` call: one history entry, so one Undo puts back every burst at once.
+        setDecisions(changes)
+        guard history.topID != top else { return false }
+        let kept = changes.values.filter { $0 == .keep }.count
+        appendLog("Kept the best 1 in \(plan.burstCount) bursts (\(kept) kept, \(changes.count - kept) rejected)")
+        postUndo(CullKeepOnePerBurstWording.undoTitle(plan), center: center)
         // The list then shows what is left: the bursts that still need review, when there are any.
         if visibleBursts.contains(where: { needsReview($0) }) {
             filter = .needsReview
             wildlifeNarrow = nil
         }
+        return true
     }
 }
 
