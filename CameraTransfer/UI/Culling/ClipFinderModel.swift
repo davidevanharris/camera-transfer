@@ -64,13 +64,29 @@ final class ClipFinderModel {
 
     // MARK: Analysis
 
-    /// Uses the cached analysis, or measures the video in the background.
-    func start() {
-        guard task == nil, analysis == nil else { return }
-        if let cached = cache.analysis(forKey: video.cacheKey) {
-            apply(cached)
-            return
+    /// Uses the cached analysis, or measures the video in the background. The cached file is read off the main
+    /// thread (a read waits for a save of the cache in progress). Returns the task that reads it (tests).
+    @discardableResult
+    func start() -> Task<Void, Never>? {
+        guard task == nil, analysis == nil else { return nil }
+        let cache = self.cache
+        let key = video.cacheKey
+        let opening = Task { [weak self] in
+            let cached = await Task.detached(priority: .userInitiated) { cache.analysis(forKey: key) }.value
+            guard let self else { return }
+            self.task = nil
+            if let cached {
+                self.apply(cached)
+            } else if !Task.isCancelled {
+                self.measure()
+            }
         }
+        task = opening
+        return opening
+    }
+
+    /// Measures the video in the background (no cached analysis).
+    private func measure() {
         phase = .analysing(fraction: 0, step: "Opening the video")
         KeepAwake.begin(.clipFinder)
         let video = self.video
@@ -101,7 +117,8 @@ final class ClipFinderModel {
             ActivityCenter.shared.end(.videoAnalysis, instance: video.cacheKey)
             switch outcome {
             case .success(let analysis):
-                cache.store(analysis, forKey: video.cacheKey)
+                let key = video.cacheKey
+                Task.detached(priority: .utility) { cache.store(analysis, forKey: key) }  // a file write, off the main thread
                 self.apply(analysis)
             case .failure(let error):
                 if error is CancellationError || Task.isCancelled {

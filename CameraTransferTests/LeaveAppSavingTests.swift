@@ -47,6 +47,34 @@ final class LeaveAppSavingTests: XCTestCase {
         end()  // a second end (iOS's expiry racing the write) does nothing
     }
 
+    /// iOS's expiry handler ends the task before it returns (else iOS ends the app); the write finishing
+    /// afterwards, on the write queue, ends nothing a second time. And the other order.
+    @MainActor
+    func testTheBackgroundTaskIsEndedExactlyOnceWhicheverComesFirst() {
+        let ended = Probe()
+        let expiryFirst = CullDecisionStore.KeepAliveTask(endTask: { ended.add("\($0.rawValue)") })
+        expiryFirst.start(UIBackgroundTaskIdentifier(rawValue: 7))
+        expiryFirst.end()  // the expiry handler, on the main thread
+        XCTAssertEqual(ended.all, ["7"], "ended before the expiry handler returns")
+        let writeDone = expectation(description: "write queue")
+        DispatchQueue.global().async {
+            expiryFirst.end()  // the write finishing later
+            writeDone.fulfill()
+        }
+        wait(for: [writeDone], timeout: 30)
+
+        let writeFirst = CullDecisionStore.KeepAliveTask(endTask: { ended.add("\($0.rawValue)") })
+        writeFirst.start(UIBackgroundTaskIdentifier(rawValue: 8))
+        let ending = expectation(description: "ended from the write queue")
+        DispatchQueue.global().async {
+            writeFirst.end()
+            DispatchQueue.main.async { ending.fulfill() }  // after the hop to the main queue it made
+        }
+        wait(for: [ending], timeout: 30)
+        writeFirst.end()  // a late expiry
+        XCTAssertEqual(ended.all, ["7", "8"])
+    }
+
     // MARK: Finding 7
 
     @MainActor
