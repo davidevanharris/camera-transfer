@@ -188,6 +188,28 @@ final class CreatorCreditCopiesTests: XCTestCase {
         XCTAssertFalse(hasLocation(url))
     }
 
+    /// ImageIO crashed (EXC_BAD_ACCESS) on some HEIC share copies that both left out GPS and merged in the
+    /// credit in one lossless copy. The copy is now two steps; many copies in a row all read back right.
+    func testManyHEICShareCopiesWithoutLocationAllReadBack() throws {
+        guard canWriteHEIC else { throw XCTSkip("HEIC encoding is not available here") }
+        let data = try syntheticImage(type: .heic)
+        for index in 0..<25 {
+            let url = directory.appendingPathComponent("copy-\(index).heic")
+            XCTAssertEqual(CreatorCreditWriter.writeShareCopy(data, to: url, keepLocation: false, credit: sample), true)
+            XCTAssertEqual(readBack(url, kCGImagePropertyTIFFDictionary, kCGImagePropertyTIFFCopyright), "\u{00A9} 2026 Sample Photographer")
+            XCTAssertFalse(hasLocation(url), "copy \(index)")
+        }
+    }
+
+    func testHEICShareCopyKeepingLocationReadsBackCreditAndLocation() throws {
+        guard canWriteHEIC else { throw XCTSkip("HEIC encoding is not available here") }
+        let data = try syntheticImage(type: .heic)
+        let url = directory.appendingPathComponent("kept.heic")
+        XCTAssertEqual(CreatorCreditWriter.writeShareCopy(data, to: url, keepLocation: true, credit: sample), true)
+        XCTAssertEqual(readBack(url, kCGImagePropertyTIFFDictionary, kCGImagePropertyTIFFArtist), "Sample Photographer")
+        XCTAssertTrue(hasLocation(url))
+    }
+
     func testWatermarkedHEICShareCopyReadsBackCredit() throws {
         guard canWriteHEIC else { throw XCTSkip("HEIC encoding is not available here") }
         let data = try syntheticImage(type: .heic)

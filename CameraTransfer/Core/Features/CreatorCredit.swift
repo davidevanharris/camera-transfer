@@ -1,4 +1,5 @@
 import Foundation
+import UniformTypeIdentifiers
 import ImageIO
 import CoreGraphics
 import CoreText
@@ -394,10 +395,14 @@ enum CreatorCreditWriter {
         if credit.watermarkText != nil, count == 1, let written = writeWatermarked(source, type: type, to: url, keepLocation: keepLocation, credit: credit) {
             return written
         }
-        guard let destination = CGImageDestinationCreateWithURL(url as CFURL, type, count, nil) else { return nil }
-        var error: Unmanaged<CFError>?
-        let options = CreatorCreditMetadata.copyOptions(credit: credit, keepLocation: keepLocation)
-        if CGImageDestinationCopyImageSource(destination, source, options as CFDictionary, &error) { return true }
+        if losslessMetadataTypes.contains(type as String) {
+            if let destination = CGImageDestinationCreateWithURL(url as CFURL, type, count, nil) {
+                let options = CreatorCreditMetadata.copyOptions(credit: credit, keepLocation: keepLocation)
+                if CGImageDestinationCopyImageSource(destination, source, options as CFDictionary, nil) { return true }
+            }
+        } else if let written = writeReencoded(source, type: type, count: count, to: url, keepLocation: keepLocation, credit: credit) {
+            return written
+        }
         // Fallback: re-add each image with cleaned properties and the credit.
         guard let fallback = CGImageDestinationCreateWithURL(url as CFURL, type, count, nil) else { return nil }
         for index in 0..<count {
@@ -406,6 +411,33 @@ enum CreatorCreditWriter {
             CGImageDestinationAddImageFromSource(fallback, source, index, CreatorCreditMetadata.merged(into: properties, credit: credit) as CFDictionary)
         }
         return CGImageDestinationFinalize(fallback)
+    }
+
+    /// Formats whose metadata ImageIO rewrites without touching the pixels (`CGImageDestinationCopyImageSource`).
+    /// Not HEIC: merging the credit into a HEIC that way crashed inside ImageIO (EXC_BAD_ACCESS, now and then,
+    /// with or without leaving out GPS, seen in the iOS 27 Simulator), so HEIC and other formats are encoded
+    /// again from their pixels with the cleaned properties, the path the photo editor's exports use.
+    static let losslessMetadataTypes: Set<String> = [UTType.jpeg.identifier, UTType.png.identifier, UTType.tiff.identifier]
+
+    /// Every image of `source` decoded and encoded again as `type`, with its own properties, location left
+    /// out unless kept, and the credit. Nil when it cannot be done here (the file is then removed).
+    private static func writeReencoded(_ source: CGImageSource, type: CFString, count: Int, to url: URL, keepLocation: Bool,
+                                       credit: CreatorCredit) -> Bool? {
+        guard let destination = CGImageDestinationCreateWithURL(url as CFURL, type, count, nil) else { return nil }
+        for index in 0..<count {
+            guard let image = CGImageSourceCreateImageAtIndex(source, index, nil) else {
+                try? FileManager.default.removeItem(at: url)
+                return nil
+            }
+            var properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [String: Any] ?? [:]
+            if !keepLocation { properties = ShareCopies.withoutLocation(properties) }
+            properties = CreatorCreditMetadata.merged(into: properties, credit: credit)
+            properties[kCGImageDestinationLossyCompressionQuality as String] = 0.92
+            CGImageDestinationAddImage(destination, image, properties as CFDictionary)
+        }
+        if CGImageDestinationFinalize(destination) { return true }
+        try? FileManager.default.removeItem(at: url)
+        return nil
     }
 
     /// Re-encodes a single image upright with the watermark drawn. Nil when it cannot be done here.
