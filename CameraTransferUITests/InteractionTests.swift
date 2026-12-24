@@ -822,8 +822,8 @@ final class InteractionTests: XCTestCase {
             tap(control.buttons[title], "\(title) in Appearance")
             waitUntil("\(title) is selected") { control.buttons[title].isSelected }
             // Leave the page and come back.
-            tap(app.buttons["Cull Options"].firstMatch, "Cull Options")
-            appears(app.navigationBars["Cull Options"], timeout: 8, "the Cull Options page")
+            tap(app.buttons["Cull Settings"].firstMatch, "Cull Settings")
+            appears(app.navigationBars["Cull Settings"], timeout: 8, "the Cull Settings page")
             tap(app.navigationBars.buttons["Settings"].firstMatch, "the back button")
             appears(app.segmentedControls.firstMatch, timeout: 8, "the first Settings page again")
             waitUntil("\(title) is still selected after leaving and coming back") {
@@ -835,9 +835,9 @@ final class InteractionTests: XCTestCase {
     func testJ2_Settings_CullOptionToggleKeepsItsValue() {
         launch("settings-culling", tick: .off)
         let toggle = app.switches.firstMatch
-        appears(toggle, timeout: 30, "the first switch on Cull Options")
+        appears(toggle, timeout: 30, "the first switch on Cull Settings")
         let before = valueText(of: toggle)
-        XCTAssertTrue(toggle.isEnabled, "the first Cull Options switch is enabled")
+        XCTAssertTrue(toggle.isEnabled, "the first Cull Settings switch is enabled")
         // A SwiftUI Toggle: first tap the switch element, then (if nothing changed) its trailing edge, where the control is.
         toggle.tap()
         let flipped = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in self.valueText(of: toggle) != before }, object: nil)
@@ -848,7 +848,7 @@ final class InteractionTests: XCTestCase {
         waitUntil("the switch changes (\"\(before)\" -> \"\(valueText(of: toggle))\")") { self.valueText(of: toggle) != before }
         let changed = valueText(of: toggle)
         tap(app.navigationBars.buttons.firstMatch, "the back button")
-        tap(app.buttons["Cull Options"].firstMatch, "Cull Options again")
+        tap(app.buttons["Cull Settings"].firstMatch, "Cull Settings again")
         let again = app.switches.firstMatch
         appears(again, timeout: 8, "the switch after coming back")
         XCTAssertEqual(valueText(of: again), changed, "the switch kept its value after leaving and coming back")

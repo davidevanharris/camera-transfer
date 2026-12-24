@@ -7,7 +7,7 @@ import Foundation
 enum DiagnosticsSetting {
     static let key = "showDiagnostics"
     static let title = "Show Troubleshooting Tools"
-    static let footer = "Adds tools for checking how the app judges photos: score numbers in a photo's Details, test screens in Cull Options, a responsiveness line and experimental features. Logs are always in Logs and Troubleshooting."
+    static let footer = "Adds tools for checking how the app judges photos: score numbers in a photo's Details, test screens in Cull Settings, a responsiveness line and experimental features. Logs are always in Logs and Troubleshooting."
 
     static func isOn(_ defaults: UserDefaults = .standard) -> Bool {
         defaults.bool(forKey: key)

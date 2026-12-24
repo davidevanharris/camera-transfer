@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Strictness, keepers per burst and burst-gap sensitivity. Changing them re-ranks and regroups from the
 /// cached analysis; no file is read again.
-/// The one Cull settings page: Cull's "Cull Options…" sheet (with a session) and Settings › Cull Settings
+/// The one Cull settings page: Cull's "Cull Settings…" sheet (with a session) and Settings › Cull Settings
 /// (no session) both show it. Tuning first, then iCloud, ratings, the cache and overnight analysis.
 struct CullTuningView: View {
     /// The open session to re-rank when tuning changes; nil from Settings (the next session reads the settings).
@@ -221,16 +221,16 @@ struct CullTuningView: View {
                     if presentation == .sheet { CloseButton { dismiss() } }
                 }
             }
-            .onChange(of: strictness) { _, _ in model.applyTuning() }
-            .onChange(of: keepers) { _, _ in model.applyTuning() }
-            .onChange(of: gapSensitivity) { _, _ in model.applyTuning() }
-            .onChange(of: noSubjectPenalty) { _, _ in model.applyTuning() }
-            .onChange(of: showSingles) { _, _ in model.applyTuning() }
-            .onChange(of: stackOption) { _, _ in model.applyTuning() }
-            .onChange(of: similarWindow) { _, _ in model.applyTuning() }
-            .onChange(of: wingBlurIntentional) { _, _ in model.applyTuning() }
-            .onChange(of: strictSharpness) { _, _ in model.applyTuning() }
-            .onChange(of: similarThreshold) { _, _ in model.applyTuning() }
+            .onChange(of: strictness) { _, _ in CullTuningChange.apply(to: model) }
+            .onChange(of: keepers) { _, _ in CullTuningChange.apply(to: model) }
+            .onChange(of: gapSensitivity) { _, _ in CullTuningChange.apply(to: model) }
+            .onChange(of: noSubjectPenalty) { _, _ in CullTuningChange.apply(to: model) }
+            .onChange(of: showSingles) { _, _ in CullTuningChange.apply(to: model) }
+            .onChange(of: stackOption) { _, _ in CullTuningChange.apply(to: model) }
+            .onChange(of: similarWindow) { _, _ in CullTuningChange.apply(to: model) }
+            .onChange(of: wingBlurIntentional) { _, _ in CullTuningChange.apply(to: model) }
+            .onChange(of: strictSharpness) { _, _ in CullTuningChange.apply(to: model) }
+            .onChange(of: similarThreshold) { _, _ in CullTuningChange.apply(to: model) }
         }
     }
 

@@ -1712,7 +1712,7 @@ final class CullSessionModel {
         let defaults = UserDefaults.standard
         guard !defaults.bool(forKey: TasteLearner.noticeKey) else { return }
         defaults.set(true, forKey: TasteLearner.noticeKey)
-        message = "Your choices are now remembered on this device (numbers only) to learn your taste. Cull Options > Your Taste shows what was learned and can reset it."
+        message = "Your choices are now remembered on this device (numbers only) to learn your taste. Cull Settings › Your taste shows what was learned and can reset it."
     }
 
     func subjectKindOverride(_ burst: CullBurstState) -> SubjectKind? {
