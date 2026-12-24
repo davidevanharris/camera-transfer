@@ -39,7 +39,8 @@ enum BestPhotosRouting {
     static func entry(for action: ShellQuickAction) -> BestPhotosEntry? {
         switch action {
         case .bestOfToday: return .bestOfToday
-        case .importCard, .cullLatest, .history, .continueReviewing: return nil
+        // Not exhaustive on purpose: a new quick action is not a Best Photos entry unless added here.
+        default: return nil
         }
     }
 
@@ -58,5 +59,8 @@ enum BestPhotosDaysAndCardsWording {
     static let cardSectionTitle = "Card or Folder"
     static let chooseCard = "Choose a Card or Folder\u{2026}"
     static let oneDay = "Only one day"
+    static let anotherCard = "Another Card"
+    static let noAccess = "The days ranked overnight need access to Photos. A card or folder works without it."
+    static let rowHint = "Opens the days ranked overnight, or a card or folder."
     static let cardFooter = "The day is the camera clock's day. Photos you mark as Favorite become Favorites when you import them to Photos, and get 5 stars in XMP sidecars."
 }

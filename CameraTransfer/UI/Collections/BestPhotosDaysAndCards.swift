@@ -23,6 +23,17 @@ struct BestPhotosDaysAndCardsRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityHint(BestPhotosDaysAndCardsWording.rowHint)
+        }
+    }
+}
+
+extension View {
+    /// Presents Ranked Days and Cards from this view, which must be the screen's root and not a row (a cover
+    /// attached to a row goes away when the list rebuilds it).
+    func bestPhotosDaysAndCardsCover(isPresented: Binding<Bool>) -> some View {
+        fullScreenCover(isPresented: isPresented) {
+            BestPhotosDaysAndCardsView(onClose: { isPresented.wrappedValue = false })
         }
     }
 }
@@ -58,6 +69,16 @@ struct BestPhotosDaysAndCardsView: View {
                         onClose()
                     }
                 }
+                if started {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            runner.model.close()
+                            started = false
+                        } label: {
+                            Label(BestPhotosDaysAndCardsWording.anotherCard, systemImage: "sdcard")
+                        }
+                    }
+                }
             }
         }
     }
@@ -78,6 +99,10 @@ private struct BestPhotosDaysAndCardsSetup: View {
         Form {
             if level.canRead || runner.isSample {
                 BestDaysListSection(runner: runner, onOpen: { openDay = $0 }, onForget: { confirmForget = true })
+            } else {
+                Section {
+                    Text(BestPhotosDaysAndCardsWording.noAccess).font(.footnote).foregroundStyle(.secondary)
+                }
             }
             Section {
                 Toggle(BestPhotosDaysAndCardsWording.oneDay, isOn: $cardOneDay)

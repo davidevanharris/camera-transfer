@@ -119,8 +119,8 @@ struct CullRootView: View {
     }
 
     /// Home Screen quick actions and App Shortcuts (shell): "Cull Latest" continues the open source at the
-    /// next burst that needs review, or reopens the last card or folder; "Best of Today" opens Best of
-    /// the Day.
+    /// next burst that needs review, or reopens the last card or folder; "Best of Today" opens Best Photos
+    /// on today.
     private func perform(_ action: ShellQuickAction?) {
         guard let action, let app else { return }
         app.pendingCullAction = nil
@@ -209,6 +209,8 @@ struct CullSourceChooserView: View {
     @State private var collections: CollectionsDestination?
     @State private var storyEntry: StoryEntryDestination?
     @State private var cullImportFolder: URL?
+    /// Ranked Days and Cards (BestPhotosDaysAndCards.swift): the overnight days in two taps from Cull.
+    @State private var showDaysAndCards = false
     /// Continue Reviewing: unfinished culls (CullContinueReviewing.swift).
     private let continueList = CullContinueList.shared
     @Environment(\.openURL) private var openURL
@@ -234,6 +236,7 @@ struct CullSourceChooserView: View {
                 burstSources
             case .best:
                 CollectionsEntrySection(destination: $collections)
+                BestPhotosDaysAndCardsRow { showDaysAndCards = true }
                 StoryEditEntrySection(destination: $storyEntry)
             }
             if let message = model.message {
@@ -299,6 +302,7 @@ struct CullSourceChooserView: View {
         // Collections and Story Edit open from the list's root, not from their rows: the page picker above
         // swaps those rows out, and a cover attached to a row goes with it.
         .collectionsCovers($collections)
+        .bestPhotosDaysAndCardsCover(isPresented: $showDaysAndCards)
         .storyCovers($storyEntry)
         .onAppear {
             rememberedFolder = CullFolderBookmark.resolve()
