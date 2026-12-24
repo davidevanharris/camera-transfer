@@ -38,12 +38,13 @@ extension CullFinishApplyRecord.AlbumChange: Codable {
 }
 
 extension CullFinishApplyRecord.MarkChange: Codable {
-    private enum CodingKeys: String, CodingKey { case asset, turnedOnFavorite, previousStars, newStars }
+    private enum CodingKeys: String, CodingKey { case asset, turnedOnFavorite, previousStars, newStars, heartedInApp }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         asset = try c.decode(String.self, forKey: .asset)
         turnedOnFavorite = (try? c.decodeIfPresent(Bool.self, forKey: .turnedOnFavorite)) ?? false
+        heartedInApp = try? c.decodeIfPresent(Bool.self, forKey: .heartedInApp)
         let previous = try? c.decodeIfPresent(Int.self, forKey: .previousStars)
         let new = try? c.decodeIfPresent(Int.self, forKey: .newStars)
         // A rating is only put back when both are there and make sense (0...5).
@@ -62,6 +63,7 @@ extension CullFinishApplyRecord.MarkChange: Codable {
         try c.encode(turnedOnFavorite, forKey: .turnedOnFavorite)
         try c.encodeIfPresent(previousStars, forKey: .previousStars)
         try c.encodeIfPresent(newStars, forKey: .newStars)
+        try c.encodeIfPresent(heartedInApp, forKey: .heartedInApp)
     }
 }
 

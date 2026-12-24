@@ -29,6 +29,10 @@ struct CullFinishApplyRecord: Equatable, Sendable {
         /// The rating before Apply and the rating Apply set; nil when the rating was left alone.
         var previousStars: Int?
         var newStars: Int?
+        /// The shot had a heart in the app when Apply ran (its Favorite always stays on). Kept in the record
+        /// because after the app is reopened every Favorite in Photos reads as a heart, including the ones
+        /// Apply itself turned on. Nil in records saved before this was kept.
+        var heartedInApp: Bool? = nil
     }
 
     /// How long Undo is offered after Apply.
@@ -140,7 +144,7 @@ struct CullFinishUndoPlan: Equatable, Sendable {
         for mark in record.marks {
             guard let state = current[mark.asset] else { continue }
             if mark.turnedOnFavorite && state.favorite {
-                if keepFavorites.contains(mark.asset) {
+                if mark.heartedInApp == true || keepFavorites.contains(mark.asset) {
                     plan.favoritesKept += 1
                 } else if favoritesSeen.insert(mark.asset).inserted {
                     plan.favoritesOff.append(mark.asset)
@@ -151,6 +155,18 @@ struct CullFinishUndoPlan: Equatable, Sendable {
             }
         }
         return plan.isEmpty ? nil : plan
+    }
+
+    /// The hearts Undo should treat as the owner's own (`make`'s `keepFavorites`). `hearts`: assets with a
+    /// heart now; `heartsLoadedAt`: when the hearts were read from Photos; `heartedSinceLoad`: assets given a
+    /// heart in the app since then. Hearts read from Photos after Apply include every Favorite Apply turned
+    /// on (after the app is reopened), so only the hearts given since count, with the ones the record kept
+    /// (`MarkChange.heartedInApp`). A record saved before that was kept still uses every heart.
+    static func heartsToKeep(record: CullFinishApplyRecord, hearts: Set<String>, heartsLoadedAt: Date?,
+                             heartedSinceLoad: Set<String>) -> Set<String> {
+        let recordKnowsHearts = record.marks.allSatisfy { $0.heartedInApp != nil }
+        guard recordKnowsHearts, let loaded = heartsLoadedAt, loaded > record.appliedAt else { return hearts }
+        return heartedSinceLoad.intersection(hearts)
     }
 
     /// The assets whose state the plan needs (for one Photos fetch).

@@ -179,6 +179,11 @@ final class CullSessionModel {
     private(set) var favorites: Set<CullContentID> = []
     /// Photos sources: hearts Photos refused to write; "Apply" writes them (`true` = make Favorite).
     private(set) var pendingFavorites: [CullContentID: Bool] = [:]
+    /// When the hearts were last read for the source (Undo of Finish: hearts read after an Apply include
+    /// the Favorites it turned on).
+    @ObservationIgnored private(set) var favoritesLoadedAt: Date?
+    /// Shots given a heart in the app since the hearts were read.
+    @ObservationIgnored private(set) var heartedSinceLoad: Set<CullContentID> = []
 
     // Options for other modes built on a session ("Best of the day").
     /// Show and analyse single photos whatever the Tuning switch says.
@@ -808,6 +813,8 @@ final class CullSessionModel {
         finishedFrames = []
         favorites = []
         pendingFavorites = [:]
+        favoritesLoadedAt = nil
+        heartedSinceLoad = []
         selectedBurstID = nil
         history.clear()
         withdrawPostedUndoIfGone()
@@ -1277,6 +1284,7 @@ final class CullSessionModel {
         guard !values.isEmpty else { return }
         for (id, value) in values {
             if value { favorites.insert(id) } else { favorites.remove(id) }
+            if value { heartedSinceLoad.insert(id) } else { heartedSinceLoad.remove(id) }
         }
         guard sourceKind == .photos else {
             for (id, value) in values {
@@ -1354,6 +1362,10 @@ final class CullSessionModel {
 
     /// Reads hearts for a newly loaded source.
     private func loadFavorites(_ loaded: [CullItem], kind: CullSourceKind) async {
+        defer {
+            favoritesLoadedAt = Date()
+            heartedSinceLoad = []
+        }
         if kind == .photos {
             let library = await Task.detached(priority: .userInitiated) {
                 CullPhotosUserState.favorites(of: loaded)

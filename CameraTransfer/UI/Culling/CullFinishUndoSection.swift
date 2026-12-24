@@ -61,16 +61,20 @@ struct CullFinishUndoSection: View {
         }
     }
 
-    /// Assets of shots with a heart in the app: the owner's Favorites, never turned off by Undo.
-    private var heartedAssets: Set<String> {
-        Set(model.items.filter { model.isFavorite($0.id) }.flatMap(\.allAssetIdentifiers))
+    /// Assets of shots with a heart in the app: the owner's Favorites, never turned off by Undo. Hearts read
+    /// from Photos after the Apply (after a relaunch) only count when given since (`heartsToKeep`).
+    private func heartedAssets(for record: CullFinishApplyRecord) -> Set<String> {
+        let hearts = Set(model.items.filter { model.isFavorite($0.id) }.flatMap(\.allAssetIdentifiers))
+        let since = Set(model.items.filter { model.heartedSinceLoad.contains($0.id) }.flatMap(\.allAssetIdentifiers))
+        return CullFinishUndoPlan.heartsToKeep(record: record, hearts: hearts, heartsLoadedAt: model.favoritesLoadedAt,
+                                               heartedSinceLoad: since)
     }
 
     private func undo(_ record: CullFinishApplyRecord) {
         guard !undoing else { return }
         undoing = true
         let key = sessionKey
-        let keep = heartedAssets
+        let keep = heartedAssets(for: record)
         Task { @MainActor in
             defer { undoing = false }
             guard let result = await CullFinishUndoRunner.undo(record, keepFavorites: keep) else {

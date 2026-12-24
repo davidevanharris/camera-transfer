@@ -656,6 +656,8 @@ struct CullActionsView: View {
         defer { CullFinishUndoStore.shared.add(record, for: model.filterSourceKey) }
         let keeperIDs = keepers.flatMap(\.allAssetIdentifiers)
         let rejectIDs = rejects.flatMap(\.allAssetIdentifiers)
+        // Shots with a heart before Apply: Undo always leaves their Favorite on, also after a relaunch.
+        let hearted = Set(model.items.filter { model.isFavorite($0.id) }.flatMap(\.allAssetIdentifiers))
         if albumReadiness == .ready {
             do {
                 if let change = try await CullFinishApplyRecorder.addToAlbum(titled: CullPhotosLibrary.rejectsAlbumTitle, identifiers: rejectIDs) { record.albums.append(change) }
@@ -672,7 +674,11 @@ struct CullActionsView: View {
         if ratePicks {
             do {
                 let result = try await CullFinishApplyRecorder.applyMarks(model.photoMarks())
-                record.marks = result.changes
+                record.marks = result.changes.map { change in
+                    var change = change
+                    change.heartedInApp = hearted.contains(change.asset)
+                    return change
+                }
                 done.append("\(result.rated) rated, \(result.favorited) marked Favorite")
                 if !CullPhotosActions.ratingsAvailable { done.append("star ratings need iOS 27") }
             } catch {
