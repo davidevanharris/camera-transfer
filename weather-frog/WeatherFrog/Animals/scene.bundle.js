@@ -7303,6 +7303,8 @@ void main() {
       pose[leg.lower].q = quatZ(wrap2(turn2 - turn1));
       pose[leg.foot].q = quatZ(wrap2(footTurn - turn2));
     }
+    const lowest = posedBounds(model, pose).min[1];
+    if (lowest < -0.03) pel.t = [pel.t[0], pel.t[1] - lowest - 0.03, pel.t[2]];
     pose.pitch = tilt;
     return pose;
   }
@@ -7334,6 +7336,26 @@ void main() {
       for (const [i, share] of [[rig.neck, 0.45], [rig.head, 0.55]]) pose[i].q = quatMul(quatMul(quatY(-turn * share), quatZ(-down * share)), pose[i].q);
     }
     return pose;
+  }
+  function posedBounds(model, pose) {
+    const m = boneMatrices(model, pose), P = model.positions, J = model.joints, W = model.weights, n = P.length / 3;
+    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < n; i++) {
+      const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], out = [0, 0, 0];
+      for (let k = 0; k < 4; k++) {
+        const w = W[i * 4 + k] / 255;
+        if (!w) continue;
+        const o = J[i * 4 + k] * 16;
+        out[0] += w * (m[o] * x + m[o + 4] * y + m[o + 8] * z + m[o + 12]);
+        out[1] += w * (m[o + 1] * x + m[o + 5] * y + m[o + 9] * z + m[o + 13]);
+        out[2] += w * (m[o + 2] * x + m[o + 6] * y + m[o + 10] * z + m[o + 14]);
+      }
+      for (let a = 0; a < 3; a++) {
+        if (out[a] < min[a]) min[a] = out[a];
+        if (out[a] > max[a]) max[a] = out[a];
+      }
+    }
+    return { min, max };
   }
   function measure(model) {
     const B = model.bones, plan = model.meta.plan, P = model.positions, n = P.length / 3;

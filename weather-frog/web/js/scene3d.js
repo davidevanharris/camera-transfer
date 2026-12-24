@@ -119,6 +119,9 @@ function crouchPose(model, lower, pitch, up) {
     pose[leg.lower].q = quatZ(wrap(turn2 - turn1));
     pose[leg.foot].q = quatZ(wrap(footTurn - turn2));
   }
+  // A tipped body can push a round rump or belly through the ground (a koala sitting back): rest it on the ground.
+  const lowest = posedBounds(model, pose).min[1];
+  if (lowest < -0.03) pel.t = [pel.t[0], pel.t[1] - lowest - 0.03, pel.t[2]];
   pose.pitch = tilt;
   return pose;
 }
