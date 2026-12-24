@@ -54,7 +54,9 @@ enum ExposureBracketGrouper {
         guard timed.count >= minFrames else { return [] }
         var byKey: [String: ExposureBracketFrame] = [:]
         for frame in timed where byKey[frame.id.rawValue] == nil { byKey[frame.id.rawValue] = frame }
-        let bracketFrames = byKey.values.compactMap(bracketFrame)
+        // Sets the camera recorded (OM focus bracketing) win over guessed brackets (`OMCameraStack`).
+        let bracketFrames = OMCameraStack.marking(byKey.values.compactMap(bracketFrame),
+                                                  records: byKey.compactMapValues { $0.shot?.omCapture })
         var options = BracketDetectionOptions()
         options.maxGap = maxGap
         options.minExposureFrames = minFrames
@@ -216,15 +218,15 @@ enum CaptureGroupWording {
         return set.isExposureBracket ? "Exposure bracket" : "Focus stack"
     }
 
-    /// "Focus stack · 15 frames", "Exposure bracket · 5 frames".
+    /// "Exposure bracket · 5 frames"; a focus stack says how it was found ("…, from the camera").
     static func groupLabel(_ set: FocusStackSet) -> String {
-        "\(set.isExposureBracket ? "Exposure bracket" : "Focus stack") · \(set.count) frames"
+        set.isExposureBracket ? "Exposure bracket · \(set.count) frames" : set.groupLabel
     }
 
     /// The burst list row: "Exposure bracket · 5", "Looks like a focus stack · 6".
     static func listLabel(_ set: FocusStackSet) -> String {
         if set.isExposureBracket { return "Exposure bracket · \(set.count)" }
-        return set.evidence == .heuristic ? "Looks like a focus stack · \(set.count)" : "Focus stack · \(set.count)"
+        return set.listLabel
     }
 
     /// The bar over a set: "Exposure bracket (5 frames, 1 EV steps)", "Looks like a focus stack (6 frames)".
@@ -233,7 +235,11 @@ enum CaptureGroupWording {
             if let step = set.evStep { return "Exposure bracket (\(set.count) frames, \(ev(step)) steps)" }
             return "Exposure bracket (\(set.count) frames)"
         }
-        return set.evidence == .heuristic ? "Looks like a focus stack (\(set.count) frames)" : "Focus stack (\(set.count) frames)"
+        switch set.evidence {
+        case .camera: return "Focus stack (\(set.count) frames, from the camera)"
+        case .heuristic: return "Looks like a focus stack (\(set.count) frames)"
+        case .metadata, .manual: return "Focus stack (\(set.count) frames)"
+        }
     }
 
     /// The explanation for a frame of an exposure bracket; nil for a focus stack (its own wording applies).

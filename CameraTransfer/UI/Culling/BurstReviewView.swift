@@ -177,6 +177,15 @@ struct BurstReviewView: View {
                             stackBar(burst: burst, stack: stack)
                         }
                         inspectorBar(burst: burst, wide: wide)
+                        // What the camera recorded for this group (OM High Res, Live ND, focus stacking).
+                        if let line = model.item(burst.bestID)?.shot?.omCapture?.line {
+                            Text(line)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, Spacing.l)
+                                .padding(.bottom, Spacing.xs)
+                        }
                         if let notice = model.reviewNotice {
                             Text(notice)
                                 .font(.footnote)

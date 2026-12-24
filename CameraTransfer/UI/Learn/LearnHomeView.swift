@@ -168,6 +168,7 @@ struct LearnHomeView: View {
             if model.hasPhotos {
                 LearnFocusCard(model: model)
                 LearnPracticeCard(model: model)
+                TomorrowSettingsSlot(source: .saved, surface: .dsSurface, openSetup: { guideRoute = $0 })
                 nextSection
                 improvedSection
                 moreTipsRow

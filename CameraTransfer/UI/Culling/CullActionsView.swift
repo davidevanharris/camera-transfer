@@ -165,6 +165,8 @@ struct CullActionsView: View {
                                     // Learn's recap of this outing, when it has read enough of these photos (else nothing).
                                     LearnOutingRecapSlot(captureDates: model.scopedItems.compactMap(\.captureDate),
                                                          spacingAbove: Spacing.l) { showLearn = true }
+                                    // Settings to try next time, from this outing's misses (else nothing).
+                                    TomorrowSettingsSlot(source: .session(model), spacingAbove: Spacing.l)
                                 }
                             }
                         }
