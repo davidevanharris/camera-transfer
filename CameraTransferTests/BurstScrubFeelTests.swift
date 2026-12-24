@@ -111,4 +111,47 @@ final class BurstScrubFeelTests: XCTestCase {
         XCTAssertTrue(marks.isMark(CullContentID(rawValue: "b")))
         XCTAssertFalse(marks.isMark(CullContentID(rawValue: "a")))
     }
+    func testOneFrameBurstAndEdgesOfTheBurst() {
+        XCTAssertEqual(bump(from: nil, to: 0, count: 1, marks: [0]), .firm(ring: 0))
+        XCTAssertEqual(bump(from: 1, to: 0, count: 10, marks: [0]), .firm(ring: 0), "first frame")
+        XCTAssertEqual(bump(from: 8, to: 9, count: 10, marks: [9]), .firm(ring: 9), "last frame")
+        XCTAssertEqual(bump(from: 7, to: 9, count: 10, marks: [8]), .firm(ring: 8))
+    }
+
+    func testEveryFrameKeptStillBumpsNoFasterThanTheLimit() {
+        // A burst where every frame was kept, scrubbed frame by frame 0.06 s apart: a firm bump every third
+        // change (0, 0.18, 0.36 s …), ticks between, never a buzz.
+        var lastFirm: Double?
+        var firm = 0
+        for to in 1..<20 {
+            let now = Double(to - 1) * 0.06
+            let result = BurstScrubFeel.bump(from: to - 1, to: to, count: 20,
+                                             secondsSinceLastFirm: lastFirm.map { now - $0 }, isMark: { _ in true })
+            if result.isFirm {
+                firm += 1
+                lastFirm = now
+            }
+        }
+        XCTAssertEqual(firm, 7)
+    }
+
+    @MainActor
+    func testRingShowsTheFrameAndClears() {
+        let ring = BurstScrubRing()
+        XCTAssertNil(ring.id)
+        ring.show(CullContentID(rawValue: "a"))
+        XCTAssertEqual(ring.id, CullContentID(rawValue: "a"))
+        ring.show(CullContentID(rawValue: "b"))
+        XCTAssertEqual(ring.id, CullContentID(rawValue: "b"), "a newer bump moves the ring")
+        ring.clear()
+        XCTAssertNil(ring.id)
+    }
+
+    @MainActor
+    func testRingClearsItselfShortlyAfter() async throws {
+        let ring = BurstScrubRing()
+        ring.show(CullContentID(rawValue: "a"))
+        try await Task.sleep(nanoseconds: UInt64((BurstScrubRing.seconds + 0.5) * 1_000_000_000))
+        XCTAssertNil(ring.id)
+    }
 }

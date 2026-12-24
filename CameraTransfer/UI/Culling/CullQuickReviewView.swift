@@ -308,7 +308,8 @@ struct CullQuickReviewView: View {
                           onScrollSelect: { id in
                               guard id != shownID else { return }
                               current = id
-                              scrubber.ticked()
+                              scrubber.ticked(at: frames.firstIndex(of: id) ?? 0, frames: frames,
+                                              marks: BurstScrubMarks(model: model, burst: burst))
                           },
                           onScrollingChanged: { scrubber.stripScrolling($0) },
                           accessibilityLabel: "Frames",
@@ -334,6 +335,7 @@ struct CullQuickReviewView: View {
                 .overlay(Rectangle().strokeBorder(CullStyle.color(decision), lineWidth: 2))
                 .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
                 .opacity(decision == .reject ? 0.5 : 1)
+                .burstScrubRing(scrubber.ring, id: id, cornerRadius: 3)
                 .onTapGesture { current = id }
                 .cullQuickLook(model: model, id: id) {
                     CullFavoriteMenuButton(model: model, id: id)
