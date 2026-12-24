@@ -552,6 +552,7 @@ struct CullBurstListView: View {
     @State private var confirmReviewAll = false
     @State private var showFilterChoices = false
     @State private var clipBurst: GroupCompositeTarget?
+    @State private var keepOnePlan: CullKeepOnePerBurst.Plan?
     /// Files waiting in the card's set-aside folder (Finish can move them back).
     @State private var setAsideCount = 0
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -690,6 +691,7 @@ struct CullBurstListView: View {
                         Label("One-Handed Review", systemImage: "hand.point.up.left")
                     }
                     .disabled(model.visibleBursts.isEmpty)
+                    CullKeepOnePerBurstButton(model: model, plan: $keepOnePlan)
                     if model.isRunning || model.pausedByYou {
                         Button(role: .destructive) {
                             presentAfterMenu { confirmStopAnalysis = true }
@@ -720,6 +722,7 @@ struct CullBurstListView: View {
             BottomActionBar { actionPair }
                 .environment(\.colorScheme, .dark)
         }
+        .cullKeepOnePerBurstConfirmation(model: model, plan: $keepOnePlan)
         .sheet(isPresented: $showWeeklyPicks) {
             CullWeeklyPicksView(model: model)
         }
