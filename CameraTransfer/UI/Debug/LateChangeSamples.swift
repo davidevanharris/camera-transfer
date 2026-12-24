@@ -21,6 +21,8 @@ enum LateChangeSamples {
             app.importRoute = nil
         case .cullCheckingSaved, .cullAnalyzingLeft, .cullFailuresRetry:
             prepareCull(app, screen: screen)
+        case .cullOverflowCheck, .cullOverflowRotated:
+            prepareOverflowCheck(app, rotate: screen == .cullOverflowRotated)
         default:
             break
         }
@@ -188,6 +190,56 @@ enum LateChangeSamples {
                     session.showSampleProgress(analysing: false, failed: 12)
                 }
             }
+        }
+    }
+
+    /// The burst list with everything that makes it wide at once: the analysis running with saved results
+    /// (Pause beside three lines), bursts reviewed earlier (status line and Review Again), and four cameras
+    /// with long made-up-for-the-sample names and four-digit counts.
+    private static func prepareOverflowCheck(_ app: AppModel, rotate: Bool) {
+        app.selectedTab = .cull
+        guard let folder = try? SampleData.writeSampleBursts(name: "OVERFLOW_CARD", firstNumber: 9000) else { return }
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        let directory = caches.appendingPathComponent("SampleCullRecord-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let store = CullDecisionStore(directory: directory, reviewHistory: ReviewHistoryStore(directory: directory))
+        let session = CullSessionModel(decisionStore: store)
+        session.skipCameraChooser = true
+        app.sampleCullSession = session
+        Task { @MainActor in
+            // Earlier decisions on the first two bursts, so they are listed as reviewed earlier.
+            let lister = FileCullSource(folder: folder)
+            let shots = ((try? await lister.loadItems { _ in }) ?? []).sorted { ($0.captureDate ?? .distantPast) < ($1.captureDate ?? .distantPast) }
+            lister.close()
+            for (index, shot) in shots.prefix(10).enumerated() {
+                store.set(index == 0 || index == 7 ? .keep : .reject, for: shot.memberIDs)
+            }
+            session.start(FileCullSource(folder: folder))
+            for _ in 0..<160 {
+                if !session.bursts.isEmpty { break }
+                try? await Task.sleep(nanoseconds: 250_000_000)
+            }
+            session.cancelAnalysis()
+            let cameras = [CullCameraCount(name: "Sample Mirrorless Mark III", count: 1304),
+                           CullCameraCount(name: "Sample Telephoto Bridge Z", count: 412),
+                           CullCameraCount(name: "Sample Phone Pro Max", count: 236),
+                           CullCameraCount(name: "Sample Compact X100", count: 48)]
+            for _ in 0..<2 {
+                try? await Task.sleep(nanoseconds: 800_000_000)
+                session.showSampleProgress(analysing: true, done: 1922, total: 2000, saved: 1833, cameras: cameras)
+            }
+            guard rotate else { return }
+            turn(to: .landscapeRight)
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            turn(to: .portrait)
+        }
+    }
+
+    /// Asks the app's window scene to turn (screenshot mode only).
+    private static func turn(to orientations: UIInterfaceOrientationMask) {
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: orientations)) { _ in }
+            scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
         }
     }
 }

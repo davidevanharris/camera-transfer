@@ -1899,8 +1899,9 @@ extension CullSessionModel {
     /// Screenshot mode only (sample data): the burst list header in a given state of the analysis, without
     /// analysing anything.
     func showSampleProgress(analysing: Bool, checkingSaved: Bool = false, done: Int = 0, total: Int = 0,
-                            saved: Int = 0, failed: Int = 0) {
+                            saved: Int = 0, failed: Int = 0, cameras: [CullCameraCount] = []) {
         guard SampleMode.isActive else { return }
+        if !cameras.isEmpty { cameraCounts = cameras }
         phase = analysing ? .analysing : .finished
         message = nil
         checkingSavedAnalysis = checkingSaved

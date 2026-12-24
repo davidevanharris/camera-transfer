@@ -189,6 +189,12 @@ enum SampleScreen: String, CaseIterable {
     case cullCheckingSaved = "cull-checking-saved"
     case cullAnalyzingLeft = "cull-analyzing-left"
     case cullFailuresRetry = "cull-failures-retry"
+    /// The Cull burst list at its widest content: analysis running with saved results, bursts reviewed
+    /// earlier, four cameras with long names and four-digit counts (a check that nothing runs off the screen).
+    case cullOverflowCheck = "cull-overflow-check"
+    /// The same, turned to landscape and back to portrait a few seconds after it opens (the bar was once held
+    /// at its landscape width afterwards, the list cut off on both sides).
+    case cullOverflowRotated = "cull-overflow-rotated"
     /// The Wildlife Log while reading photos, and with no photos in the dates.
     case wildlifeReading = "wildlife-reading"
     case wildlifeNone = "wildlife-none"
@@ -485,7 +491,8 @@ enum SampleData {
              .importRejectedEarlier, .importStartRejected, .cullReviewedEarlier:
             PolishSamples.prepare(app, screen: screen)
         case .importInProgressAway, .importInProgressAwayEnd, .importRecentNeedsYou, .importReportWhatHappened,
-             .cullCheckingSaved, .cullAnalyzingLeft, .cullFailuresRetry:
+             .cullCheckingSaved, .cullAnalyzingLeft, .cullFailuresRetry, .cullOverflowCheck,
+             .cullOverflowRotated:
             LateChangeSamples.prepare(app, screen: screen)
         case .cullSpeciesGroups, .cullSpeciesChooser:
             SpeciesOrderSamples.prepare(app, screen: screen)
