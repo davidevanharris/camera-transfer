@@ -184,6 +184,39 @@ final class TomorrowSettingsSetupTests: XCTestCase {
         XCTAssertNil(TomorrowSettings.setup(for: .motionBlur, subject: .bird, in: TomorrowFixture.t2))
     }
 
+    func testBlurredAnimalsAndCutOffUseASetupWhoseSettingsAnswerTheFault() throws {
+        let wild = TomorrowFixture.situation("wild", "Active animals", genre: "wildlife", slot: "", rules: [],
+                                             settings: [("Shutter", "1/250 s; 1/1000 s when they move"), ("AF target", "9-target group")])
+        let kids = TomorrowFixture.situation("kids", "Kids", genre: "kids", slot: "", rules: [],
+                                             settings: [("Shutter", "1/1000 s"), ("Focus area", "Tracking: Wide")])
+        let street = TomorrowFixture.situation("street", "Street", genre: "street", slot: "", rules: [],
+                                               settings: [("Shutter", "1/2000 s"), ("AF target", "All")])
+        let guide = try CameraGuideLibrary.decode(Data(TomorrowFixture.guideJSON(
+            id: "t3", shortName: "T-3", model: "T-3", situations: [wild, kids, street].joined(separator: ",")).utf8))
+        XCTAssertEqual(TomorrowSettings.setup(for: .motionBlur, subject: .animal, in: guide)?.id, "wild")
+        XCTAssertEqual(TomorrowSettings.setup(for: .cutOff, subject: .animal, in: guide)?.id, "wild")
+        XCTAssertEqual(TomorrowSettings.setup(for: .cutOff, subject: .person, in: guide)?.id, "kids")
+        // Never a setup for another kind of shooting, and never for a subject the card cannot place.
+        XCTAssertNil(TomorrowSettings.setup(for: .cutOff, subject: .bird, in: guide))
+        XCTAssertNil(TomorrowSettings.setup(for: .motionBlur, subject: .other, in: guide))
+        XCTAssertNil(TomorrowSettings.setup(for: .missedFocus, subject: .animal, in: guide))
+    }
+
+    func testSlowShutterOrNarrowAreaDoesNotAnswer() throws {
+        let slow = TomorrowFixture.situation("slow", "Still animals", genre: "wildlife", slot: "", rules: [],
+                                             settings: [("Shutter", "1/500 s"), ("AF target", "Small target on the eye")])
+        let guide = try CameraGuideLibrary.decode(Data(TomorrowFixture.guideJSON(
+            id: "t4", shortName: "T-4", model: "T-4", situations: slow).utf8))
+        XCTAssertNil(TomorrowSettings.setup(for: .motionBlur, subject: .animal, in: guide))
+        XCTAssertNil(TomorrowSettings.setup(for: .cutOff, subject: .animal, in: guide))
+    }
+
+    func testFastestDenominator() {
+        XCTAssertEqual(TomorrowSettings.fastestDenominator("1/250 s; 1/1000 s when they move"), 1000)
+        XCTAssertEqual(TomorrowSettings.fastestDenominator("ISO AUTO Min. SS 1/500 s"), 500)
+        XCTAssertNil(TomorrowSettings.fastestDenominator("Auto"))
+    }
+
     func testKeySettingsFollowTheFaultAndAreShortened() throws {
         let situation = try XCTUnwrap(t1.situation("birds-in-flight"))
         let settings = TomorrowSettings.keySettings(situation, fault: .motionBlur)
@@ -231,22 +264,22 @@ final class TomorrowSettingsSetupTests: XCTestCase {
         let library = try bundledLibrary()
         typealias Row = (camera: String, fault: TomorrowSettings.Fault, subject: TomorrowSettings.Subject, setup: String?)
         let table: [Row] = [
-            ("om-3", .motionBlur, .bird, "birds-in-flight"), ("om-3", .motionBlur, .animal, nil),
+            ("om-3", .motionBlur, .bird, "birds-in-flight"), ("om-3", .motionBlur, .animal, "mammals"),
             ("om-3", .motionBlur, .person, "kids-in-motion"), ("om-3", .motionBlur, .other, nil),
             ("om-3", .missedFocus, .bird, "perched-small-birds"), ("om-3", .missedFocus, .animal, "mammals"),
             ("om-3", .missedFocus, .person, "kids-in-motion"), ("om-3", .missedFocus, .other, "street"),
             ("om-3", .clippedHighlights, .bird, "herons-waders"), ("om-3", .clippedHighlights, .animal, nil),
             ("om-3", .clippedHighlights, .person, nil), ("om-3", .clippedHighlights, .other, nil),
-            ("om-3", .cutOff, .bird, nil), ("om-3", .cutOff, .animal, nil), ("om-3", .cutOff, .person, nil),
+            ("om-3", .cutOff, .bird, "birds-in-flight"), ("om-3", .cutOff, .animal, nil), ("om-3", .cutOff, .person, "kids-in-motion"),
             ("om-3", .eyesClosed, .person, "family-portraits"),
 
-            ("om-5", .motionBlur, .bird, "birds-in-flight"), ("om-5", .motionBlur, .animal, nil),
+            ("om-5", .motionBlur, .bird, "birds-in-flight"), ("om-5", .motionBlur, .animal, "mammals"),
             ("om-5", .motionBlur, .person, "kids-in-motion"), ("om-5", .motionBlur, .other, "travel-walkaround"),
             ("om-5", .missedFocus, .bird, "perched-birds-foliage"), ("om-5", .missedFocus, .animal, nil),
             ("om-5", .missedFocus, .person, "kids-in-motion"), ("om-5", .missedFocus, .other, nil),
             ("om-5", .clippedHighlights, .bird, "herons-waders"), ("om-5", .clippedHighlights, .animal, nil),
             ("om-5", .clippedHighlights, .person, nil), ("om-5", .clippedHighlights, .other, nil),
-            ("om-5", .cutOff, .bird, nil), ("om-5", .cutOff, .animal, nil), ("om-5", .cutOff, .person, nil),
+            ("om-5", .cutOff, .bird, "birds-in-flight"), ("om-5", .cutOff, .animal, "mammals"), ("om-5", .cutOff, .person, "kids-in-motion"),
             ("om-5", .eyesClosed, .person, "family-portraits"),
 
             ("gr-iv", .motionBlur, .bird, nil), ("gr-iv", .motionBlur, .animal, nil),
@@ -273,7 +306,7 @@ final class TomorrowSettingsSetupTests: XCTestCase {
             ("a7cr", .missedFocus, .person, "kids-in-motion"), ("a7cr", .missedFocus, .other, "street"),
             ("a7cr", .clippedHighlights, .bird, "herons-waders"), ("a7cr", .clippedHighlights, .animal, nil),
             ("a7cr", .clippedHighlights, .person, nil), ("a7cr", .clippedHighlights, .other, nil),
-            ("a7cr", .cutOff, .bird, nil), ("a7cr", .cutOff, .animal, nil), ("a7cr", .cutOff, .person, nil),
+            ("a7cr", .cutOff, .bird, "birds-in-flight"), ("a7cr", .cutOff, .animal, nil), ("a7cr", .cutOff, .person, "kids-in-motion"),
             ("a7cr", .eyesClosed, .person, "family-portraits"),
         ]
         var covered = Set<String>()
@@ -287,8 +320,14 @@ final class TomorrowSettingsSetupTests: XCTestCase {
             // The setup really is in the guide, linked to one of the fault's rules, for that kind of shooting.
             let wanted = TomorrowSettings.rules(for: row.fault, subject: row.subject)
             XCTAssertNotNil(guide.situation(setup.id), label)
-            XCTAssertFalse(Set(setup.learnRules).isDisjoint(with: wanted.rules), label)
-            if !wanted.genres.isEmpty { XCTAssertTrue(wanted.genres.contains(setup.genre), label) }
+            // Linked to one of the fault's rules, or (blurred animals, a subject cut off) its own settings
+            // answer the fault; always for the subject's kind of shooting.
+            let linked = !Set(setup.learnRules).isDisjoint(with: wanted.rules)
+            let answers = TomorrowSettings.hasSettingsFallback(row.fault, subject: row.subject)
+                && TomorrowSettings.settingsAnswer(row.fault, in: setup)
+            XCTAssertTrue(linked || answers, label)
+            XCTAssertFalse(wanted.genres.isEmpty, label)
+            XCTAssertTrue(wanted.genres.contains(setup.genre), label)
             XCTAssertFalse(TomorrowSettings.keySettings(setup, fault: row.fault).isEmpty, label)
         }
         // Every camera, fault and subject the card can name is in the table.

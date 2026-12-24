@@ -316,7 +316,13 @@ enum TomorrowSettings {
             case .other: genres = [.landscape, .travel, .street, .architecture, .general]
             }
             return (["exposure.clippedNoComp", "exposure.clippedDespiteComp", "exposure.patternClipped"], genres)
-        case (.cutOff, _):
+        case (.cutOff, .bird):
+            return (["composition.cutOff"], [.birds])
+        case (.cutOff, .animal):
+            return (["composition.cutOff"], [.wildlife])
+        case (.cutOff, .person):
+            return (["composition.cutOff"], people)
+        case (.cutOff, .other):
             return (["composition.cutOff"], [])
         case (.eyesClosed, _):
             return (["people.blinks"], [.portrait, .family, .kids])
@@ -336,7 +342,57 @@ enum TomorrowSettings {
                 if let match = candidates.first(where: { $0.genre == genre }) { return match }
             }
         }
+        // No setup is linked to the fault's rules (a guide links each rule to one setup only): a setup for the
+        // same kind of shooting whose own settings answer the fault, in genre order.
+        guard hasSettingsFallback(fault, subject: subject) else { return nil }
+        for genre in wanted.genres {
+            if let match = guide.situations.first(where: { $0.genre == genre && settingsAnswer(fault, in: $0) }) { return match }
+        }
         return nil
+    }
+
+    /// Faults and subjects that may use a setup whose settings answer the fault (`settingsAnswer`) when no
+    /// setup is linked to the fault's rules: blurred animals and a subject cut off. Never without a genre for
+    /// the subject, so the setup still matches both the fault and the subject.
+    static func hasSettingsFallback(_ fault: Fault, subject: Subject) -> Bool {
+        switch (fault, subject) {
+        case (.motionBlur, .animal): return true
+        case (.cutOff, .bird), (.cutOff, .animal), (.cutOff, .person): return true
+        default: return false
+        }
+    }
+
+    /// Words in a focus area setting that mean a wide area, so a moving subject can be framed loosely.
+    private static let wideAreaWords: Set<String> = ["all", "large", "wide", "zone", "group"]
+
+    /// Whether a setup's own settings answer a fault: for blur, a shutter speed of 1/1000 s or faster; for a
+    /// subject cut off, a wide focus area ("All", "Large", "Wide", "Zone", a target group).
+    static func settingsAnswer(_ fault: Fault, in situation: CameraGuideSituation) -> Bool {
+        func values(_ names: Set<String>) -> [String] {
+            situation.settings.filter { names.contains($0.name.lowercased()) }.map(\.value)
+        }
+        switch fault {
+        case .motionBlur:
+            return values(["shutter"]).contains { fastestDenominator($0).map { $0 >= 1000 } ?? false }
+        case .cutOff:
+            return values(["focus area", "af target"]).contains { value in
+                let words = value.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init)
+                return !wideAreaWords.isDisjoint(with: words)
+            }
+        case .missedFocus, .clippedHighlights, .eyesClosed:
+            return false
+        }
+    }
+
+    /// The largest denominator of a "1/1000 s" speed in a setting value, nil when it names none.
+    static func fastestDenominator(_ value: String) -> Int? {
+        var best: Int?
+        let parts = value.components(separatedBy: "1/")
+        for part in parts.dropFirst() {
+            let digits = part.prefix(while: \.isNumber)
+            if let number = Int(digits), number > 0 { best = max(best ?? 0, number) }
+        }
+        return best
     }
 
     /// Setting names worth showing for a fault, in order (the card shows the first three a setup has).
