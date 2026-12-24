@@ -7,6 +7,13 @@ import CoreImage
 /// Analyses one decoded working image. Injected so tests can use fakes.
 protocol FrameAnalyzing: Sendable {
     func analyze(_ image: CullLoadedImage, config: CullConfig) throws -> FrameAnalysis
+    /// Gets ready before the first frame of a run (`CullPipeline` calls it once per run, off the main
+    /// thread). Blocking; nothing by default.
+    func warmUp()
+}
+
+extension FrameAnalyzing {
+    func warmUp() {}
 }
 
 /// The real analyser: Vision for subject, faces, aesthetics and feature print; `FocusMeasure` for focus.
@@ -15,6 +22,12 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
     var detectFaces = true
     /// Run the bundled learned models (see PhotoAssessors.swift).
     var runModels = true
+
+    /// Loads the learned models once before the first frame (their first prediction is slow; once per launch).
+    func warmUp() {
+        guard runModels else { return }
+        AssessmentModels.shared.warmUp()
+    }
 
     func analyze(_ loaded: CullLoadedImage, config: CullConfig) throws -> FrameAnalysis {
         try autoreleasepool {
