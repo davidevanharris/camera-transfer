@@ -407,7 +407,7 @@ enum ShareCopies {
     static func exportVideo(_ asset: AVAsset, to url: URL, keepLocation: Bool) async -> Bool {
         guard let session = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetPassthrough) else { return false }
         if !keepLocation { session.metadataItemFilter = AVMetadataItemFilter.forSharing() }
-        if let credited = await CreatorCreditWriter.videoMetadata(for: asset, credit: .current) { session.metadata = credited }
+        if let credited = await CreatorCreditWriter.videoMetadata(for: asset, keepLocation: keepLocation, credit: .current) { session.metadata = credited }
         session.shouldOptimizeForNetworkUse = true
         do {
             if #available(iOS 18.0, *) {
