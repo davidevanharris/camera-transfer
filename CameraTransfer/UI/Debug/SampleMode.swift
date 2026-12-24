@@ -123,6 +123,9 @@ enum SampleScreen: String, CaseIterable {
     case librarySubjects = "library-subjects"
     /// Favorites Not in an Album on a synthetic library (no Photos access needed).
     case libraryFavoritesAlbum = "library-favorites-album"
+    /// Fix Times and Add Locations on a synthetic trip (UI/Travel/TravelTimesSamples.swift).
+    case travelTimes = "travel-times"
+    case travelTimesPreview = "travel-times-preview"
     // App shell extras (UI/Shell/ShellSamples.swift).
     case welcome2 = "welcome-2"
     case welcome3 = "welcome-3"
@@ -450,7 +453,7 @@ enum SampleData {
         case .bestPhotos, .printPicks, .wildlifeLog, .shareFlow, .shareReview, .captionDrafts,
              .storyHome, .storyIntro, .storyTranscribing, .storyEditor, .storyRefine, .storyVersions, .storySave, .storySearch:
             app.selectedTab = .cull
-        case .libraryTools, .librarySimilar, .libraryCheck, .librarySubjects, .libraryFavoritesAlbum:
+        case .libraryTools, .librarySimilar, .libraryCheck, .librarySubjects, .libraryFavoritesAlbum, .travelTimes, .travelTimesPreview:
             app.selectedTab = .onDevice
         case .settingsPhotoSafety, .settingsPhotosAccess, .settingsRawPairing, .settingsCulling, .settingsSony,
              .settingsDownloadHistory, .settingsFirmware, .settingsCameras, .settingsAdvanced, .settingsOffline,
@@ -841,6 +844,8 @@ struct SampleScreenHost: View {
             StorySamples.view(screen)
         case .libraryTools, .librarySimilar, .libraryCheck, .librarySubjects, .libraryFavoritesAlbum:
             LibraryToolsSamples.view(screen)
+        case .travelTimes, .travelTimesPreview:
+            TravelTimesSamples.view(preview: screen == .travelTimesPreview)
         case .welcome2, .welcome3, .activityList, .historyDetail:
             ShellSamples.view(screen, app: app)
         case .historyEntryChanges, .historyUnreadableNote:

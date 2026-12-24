@@ -775,6 +775,8 @@ final class ImportRecentAssets {
 
 enum ImportNextStep: String, Hashable {
     case backUpOriginals, checkBeforeFormatting, matchLocations, adjustCaptureTime
+    /// Fix Times and Add Locations from iPhone photos (first once a camera clock is confirmed).
+    case fixTravelTimes
     /// From the outing recap on the done card (never one of the listed steps).
     case openLearn
 
@@ -785,6 +787,7 @@ enum ImportNextStep: String, Hashable {
         case .checkBeforeFormatting: return "Check Before Formatting"
         case .matchLocations: return "Match Locations"
         case .adjustCaptureTime: return "Adjust Capture Time"
+        case .fixTravelTimes: return TravelWording.title
         }
     }
 
@@ -794,14 +797,16 @@ enum ImportNextStep: String, Hashable {
         case .checkBeforeFormatting: return "Checks which files on the card were imported"
         case .matchLocations: return "From photos taken with this \(DeviceWords.word) at about the same time"
         case .adjustCaptureTime: return "Shift the capture time saved in Photos"
+        case .fixTravelTimes: return "Local time and approximate places from \(DeviceWords.word) photos"
         case .openLearn: return nil
         }
     }
 
     /// The steps that apply: Back Up Originals needs the card opened through Files; Match Locations
     /// and Adjust Capture Time need the photos' identifiers in Photos (Full library access).
-    static func steps(cardIsFolder: Bool, canEditPhotos: Bool = false) -> [ImportNextStep] {
+    static func steps(cardIsFolder: Bool, canEditPhotos: Bool = false, travelStep: Bool = false) -> [ImportNextStep] {
         var steps: [ImportNextStep] = cardIsFolder ? [.backUpOriginals, .checkBeforeFormatting] : [.checkBeforeFormatting]
+        if canEditPhotos && travelStep { steps.insert(.fixTravelTimes, at: 0) }
         if canEditPhotos { steps += [.matchLocations, .adjustCaptureTime] }
         return steps
     }

@@ -210,6 +210,9 @@ struct SettingsView: View {
                     SettingsLabel(title: "Cameras", symbol: "camera", tint: .gray)
                 }
             }
+            NavigationLink { CameraClocksPage() } label: {
+                SettingsLabel(title: "Camera Clocks", symbol: "clock.badge.checkmark", tint: .teal)
+            }
             // Learn is a tab: this row closes Settings and switches to it.
             Button { app.openLearnTab() } label: {
                 SettingsLabel(title: "Learn", symbol: "graduationcap", tint: .green)

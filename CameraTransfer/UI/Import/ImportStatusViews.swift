@@ -482,7 +482,8 @@ struct ImportStateBody: View {
                     .padding(.horizontal, Spacing.screen + Spacing.xs)
                 ImportList {
                     ForEach(Array(ImportNextStep.steps(cardIsFolder: model.currentSource is FolderImportSource,
-                                                        canEditPhotos: PhotoAccess.hasFullLibrary() && !model.importedAssetIDs.isEmpty).enumerated()),
+                                                        canEditPhotos: PhotoAccess.hasFullLibrary() && !model.importedAssetIDs.isEmpty,
+                                                        travelStep: TravelSettings.autoStepOn()).enumerated()),
                             id: \.element) { index, step in
                         if index > 0 { Divider().padding(.leading, Spacing.screen) }
                         Button {
