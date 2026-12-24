@@ -308,7 +308,6 @@ final class CullImageStore {
     let peaking = NSCache<NSString, UIImage>()
     let reduced = NSCache<NSString, UIImage>()
     let scrub = NSCache<NSString, UIImage>()
-    private var memoryWarning: NSObjectProtocol?
 
     private init() {
         thumbnails.countLimit = 800
@@ -323,12 +322,14 @@ final class CullImageStore {
         scrub.totalCostLimit = CullImageCost.scrubLimit
         peaking.countLimit = 6
         peaking.totalCostLimit = CullImageCost.peakingLimit
-        // iOS asks for memory back: drop the big images and half the thumbnails. A view keeps the image it is
-        // showing, and anything else loads again when it is needed.
-        memoryWarning = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification,
-                                                               object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.releaseForMemoryWarning() }
-        }
+        // iOS asks for memory back, or the app goes to the background (with no Cull session open as well):
+        // every image goes. A view keeps the image it is showing, and anything else loads again when needed.
+        let registry = ImageCacheRegistry.shared
+        registry.register(thumbnails, name: "Cull thumbnails")
+        registry.register(large, name: "Cull full-size images")
+        registry.register(peaking, name: "Cull focus peaking")
+        registry.register(reduced, name: "Cull neighbour copies")
+        registry.register(scrub, name: "Cull scrub previews")
     }
 
     func releaseForMemoryWarning() {

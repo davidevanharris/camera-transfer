@@ -103,6 +103,10 @@ final class BestOfDayModel {
         // Also bounded by memory (cost = bytes), so a big screen never keeps hundreds of large images alive.
         feedImages.totalCostLimit = 96 * 1_048_576
         gridImages.totalCostLimit = 80 * 1_048_576
+        // Emptied when iOS asks for memory and when the app goes to the background (the shared runner keeps
+        // this model for the life of the app).
+        ImageCacheRegistry.shared.register(feedImages, name: "Best Photos feed")
+        ImageCacheRegistry.shared.register(gridImages, name: "Best Photos grid")
     }
 
     // MARK: Lists

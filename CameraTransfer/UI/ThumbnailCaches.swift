@@ -21,12 +21,72 @@ enum ThumbnailCacheLimits {
         return pixels.isFinite ? max(0, Int(pixels) * 4) : 0
     }
 
-    /// Empties `cache` on every memory warning for as long as the cache lives.
-    static func clearOnMemoryWarning<Key: AnyObject, Value: AnyObject>(_ cache: NSCache<Key, Value>) {
-        NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification,
-                                               object: nil, queue: nil) { [weak cache] _ in
-            cache?.removeAllObjects()
+    /// Empties `cache` on every memory warning and whenever the app goes to the background, for as long as
+    /// the cache lives (`ImageCacheRegistry`).
+    static func clearOnMemoryWarning<Key: AnyObject, Value: AnyObject>(_ cache: NSCache<Key, Value>, name: String = "thumbnails") {
+        ImageCacheRegistry.shared.register(cache, name: name)
+    }
+}
+
+/// Every in-memory image cache of the app, so all of them are bounded in bytes and all of them let go of
+/// their images when iOS asks for memory and when the app goes to the background.
+///
+/// iOS ends an app that uses too much memory without a crash report, and an app in the background is allowed
+/// far less than one on screen: images kept for a screen nobody is looking at made the app a first choice to
+/// end after leaving it. A view keeps the image it shows (its own reference); anything else loads again when
+/// it is needed.
+final class ImageCacheRegistry: @unchecked Sendable {
+    static let shared = ImageCacheRegistry()
+
+    struct Entry {
+        let name: String
+        let costLimit: () -> Int?
+        let removeAll: () -> Void
+    }
+
+    private let lock = NSLock()
+    private var entries: [(id: ObjectIdentifier, entry: Entry, isAlive: () -> Bool)] = []
+    private var observers: [NSObjectProtocol] = []
+
+    init(center: NotificationCenter = .default) {
+        for name in [UIApplication.didReceiveMemoryWarningNotification, UIApplication.didEnterBackgroundNotification] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: nil) { [weak self] _ in
+                self?.releaseAll()
+            })
         }
+    }
+
+    deinit {
+        for observer in observers { NotificationCenter.default.removeObserver(observer) }
+    }
+
+    /// Registers `cache` (held weakly). A cache with no byte limit is refused in debug builds: a count of
+    /// large images has no bound in memory.
+    func register<Key: AnyObject, Value: AnyObject>(_ cache: NSCache<Key, Value>, name: String) {
+        assert(cache.totalCostLimit > 0, "\(name): an image cache needs a limit in bytes")
+        let entry = Entry(name: name,
+                          costLimit: { [weak cache] in cache.map(\.totalCostLimit) },
+                          removeAll: { [weak cache] in cache?.removeAllObjects() })
+        lock.lock()
+        entries.removeAll { !$0.isAlive() || $0.id == ObjectIdentifier(cache) }
+        entries.append((ObjectIdentifier(cache), entry, { [weak cache] in cache != nil }))
+        lock.unlock()
+    }
+
+    /// The caches alive now, with their byte limits (tests, diagnostics).
+    var registered: [(name: String, costLimit: Int)] {
+        lock.lock()
+        defer { lock.unlock() }
+        return entries.compactMap { item in item.entry.costLimit().map { (item.entry.name, $0) } }
+    }
+
+    /// Memory warning or background: every registered cache is emptied.
+    func releaseAll() {
+        lock.lock()
+        entries.removeAll { !$0.isAlive() }
+        let current = entries.map(\.entry)
+        lock.unlock()
+        for entry in current { entry.removeAll() }
     }
 }
 
