@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "id": "landscape-focus-tripod-filters",
+  "title": "Landscapes: focus distance, tripod or handheld, filters and bracketing",
+  "promise": "Get landscapes sharp from front to back, and know when to bother with a tripod.",
+  "skill": "focus",
+  "level": "confident",
+  "minutes": 3,
+  "order": 190,
+  "subjects": [
+    "landscape",
+    "travel"
+  ],
+  "rules": [
+    "focus.diffraction",
+    "features.neverBracketed",
+    "features.ndFilter"
+  ],
+  "drills": [],
+  "checks": [],
+  "related": [
+    "long-exposure-water",
+    "histogram-highlights",
+    "night-sky-basics"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "A landscape that is sharp from the nearest rock to the far hills needs the right focus distance, not just a small aperture.",
+        "The hyperfocal distance is the focus distance that makes everything from half that distance to infinity acceptably sharp."
+      ],
+      "diagram": "hyperfocal"
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "Focusing on the horizon wastes the near half of the depth of field. Focusing too close softens the mountains.",
+        "Stopping down to f/22 to be safe softens everything through diffraction."
+      ],
+      "points": [
+        "Full frame, 24 mm at f/8: hyperfocal about 2.4 m, sharp from about 1.2 m to infinity.",
+        "Micro Four Thirds, 12 mm at f/8: hyperfocal about 1.2 m, sharp from 0.6 m.",
+        "These figures are for a normal print size. For big prints or 100 % viewing, focus a little further than the hyperfocal distance, or stack two frames: one near, one far."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Aperture: f/8 to f/11 on full frame, f/5.6 to f/8 on Micro Four Thirds. Smaller only if you truly need it.",
+        "Focus about a third of the way into the scene if there is no near foreground. With a strong foreground, focus on it at about the hyperfocal distance and check the far edge.",
+        "Magnify the view and check both the nearest important thing and the horizon.",
+        "If you cannot get both, take two or three frames at different focus distances and stack them.",
+        "Handheld is fine in good light: modern stabilisation lets you shoot wide angles at 1/15 s or slower. Use a tripod for long exposures, stacks, panoramas and low light.",
+        "A polarising filter darkens blue sky and removes glare from water and leaves. Turn it while looking; it works best at 90° to the sun. Do not use it on very wide lenses with sky: it darkens the sky unevenly.",
+        "When the sky is far brighter than the land, bracket: three or five frames, 1 or 2 EV apart, and merge later."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "Foreground soft, mountains sharp",
+          "cause": "Focused on infinity",
+          "fix": "Focus nearer, at about the hyperfocal distance"
+        },
+        {
+          "see": "Everything slightly soft",
+          "cause": "f/22 diffraction, or a tripod on soft ground in wind",
+          "fix": "f/8 to f/11; weigh the tripod down"
+        },
+        {
+          "see": "A dark band across a blue sky",
+          "cause": "Polariser on a wide lens",
+          "fix": "Turn it less, or remove it"
+        },
+        {
+          "see": "White sky, dark land",
+          "cause": "The scene has more range than one frame",
+          "fix": "Bracket and merge, or a graduated filter"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "Find a scene with something about 1 m from the lens and something far away."
+      ],
+      "steps": [
+        "Shoot three frames: focused on infinity, focused on the near object, and focused at the hyperfocal distance for your lens at f/8.",
+        "Compare the near object and the horizon at 100 %."
+      ],
+      "pass": "Pass: you can find the hyperfocal focus without a calculator next time (count the distance roughly, check by magnifying), and the frame is sharp at both ends."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Try a vertical panorama for tall scenes, with near flowers at the bottom.",
+        "Try a handheld focus bracket: a near frame and a far frame, merged."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Hyperfocal distance (H = f² ÷ (N × c) + f)",
+      "by": "Standard optics, as used in photography textbooks",
+      "note": "c = 0.03 mm full frame, 0.015 mm Micro Four Thirds"
+    },
+    {
+      "title": "Polarising filters",
+      "by": "Filter makers' guides"
+    },
+    {
+      "title": "Worked examples in this lesson",
+      "by": "Calculated for this app",
+      "note": "Figures computed from the standard optics formulas; rounded."
+    }
+  ]
+}

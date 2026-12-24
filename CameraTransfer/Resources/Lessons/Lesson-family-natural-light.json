@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "id": "family-natural-light",
+  "title": "Family and children in natural light",
+  "promise": "Photograph the people you love in light that flatters them, without a flash in their faces.",
+  "skill": "light",
+  "level": "improving",
+  "minutes": 3,
+  "order": 250,
+  "subjects": [
+    "family"
+  ],
+  "rules": [
+    "light.directFlashPeople",
+    "light.midday",
+    "motion.peopleIndoor",
+    "people.blinks"
+  ],
+  "drills": [
+    "short-bursts"
+  ],
+  "checks": [],
+  "related": [
+    "light-direction",
+    "eye-level-perspective",
+    "street-candid"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "Most good family photos use soft light from one side: a window, open shade, an overcast sky. You do not need any gear to find it, only the habit of looking."
+      ]
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "Direct flash flattens faces and makes red eyes and harsh shadows. Midday sun makes people squint.",
+        "Soft side light shows the shape of faces and puts a catchlight in the eyes."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Indoors: put the person near a window, facing slightly toward it. Turn off the room lights if they make a colour mix.",
+        "Outdoors in sun: move into open shade (under a tree, beside a building) where the person faces the bright open sky.",
+        "Backlight at golden hour: sun behind the child's hair, add exposure, shoot from low so the background is dark.",
+        "Shutter 1/250 s for people sitting, 1/500 s or more for children running. Let Auto ISO follow.",
+        "Use face or eye detection with continuous autofocus. Focus on the nearest eye.",
+        "Short bursts of 3 to 5 frames: one usually has open eyes and the best expression.",
+        "Kneel to children's height, and photograph what they are doing rather than asking for a smile."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "Squinting eyes and dark shadows under brows",
+          "cause": "High sun in the face",
+          "fix": "Open shade, or turn them away from the sun"
+        },
+        {
+          "see": "Orange faces indoors",
+          "cause": "Room lamps mixed with daylight",
+          "fix": "Turn the lamps off or set white balance for them"
+        },
+        {
+          "see": "Blurred hands and faces indoors",
+          "cause": "Slow shutter in dim light",
+          "fix": "1/250 s or faster; raise ISO"
+        },
+        {
+          "see": "Eyes closed in the best group shot",
+          "cause": "A single frame",
+          "fix": "Short bursts; count to three and shoot on the breath"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "At home, on a day with daylight coming through a window."
+      ],
+      "steps": [
+        "Photograph one family member in three places: facing the window, side-on to it, and with their back to it.",
+        "Then try the same outdoors in open shade."
+      ],
+      "pass": "Pass: you can find side light in any room or garden within one minute, and your favourite frame has a catchlight in the eyes."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Use a white sheet or card as a reflector to fill shadows.",
+        "Photograph a whole ordinary day of family life as a story set."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Portrait lighting with window light and open shade",
+      "by": "Portrait photography teaching references"
+    }
+  ]
+}

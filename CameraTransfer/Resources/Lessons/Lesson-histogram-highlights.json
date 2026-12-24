@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "id": "histogram-highlights",
+  "title": "Using the histogram and highlight warnings",
+  "promise": "Read two small graphs in one second and know whether the exposure is right.",
+  "skill": "exposure",
+  "level": "improving",
+  "minutes": 3,
+  "order": 70,
+  "subjects": [],
+  "rules": [
+    "exposure.clippedNoComp",
+    "exposure.clippedDespiteComp",
+    "exposure.patternClipped",
+    "features.neverBracketed"
+  ],
+  "drills": [
+    "protect-highlights"
+  ],
+  "checks": [],
+  "related": [
+    "white-and-dark-birds",
+    "landscape-focus-tripod-filters"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "The histogram counts how many pixels sit at each brightness, from black on the left to white on the right. There is no ideal shape. What matters is the two ends: a tall spike pressed against an end means detail lost there."
+      ],
+      "diagram": "histogram-shapes"
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "The screen on the back of the camera lies outdoors: in bright sun everything looks dark, in a dim forest everything looks bright. The histogram does not change with the screen brightness."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Turn on the live histogram in the viewfinder, and the highlight warning in playback.",
+        "Look at the right end first. If it touches the edge and the warning blinks on the subject, reduce exposure.",
+        "Look at the left end next. A spike there is fine in a silhouette or a night sky, not in the shadow side of an animal.",
+        "In RAW, a little more exposure, just short of clipping the subject, gives cleaner shadows. This is called exposing to the right. Do not push it so far that you lose the highlights you care about.",
+        "Remember that the histogram and warning come from the JPEG preview. RAW usually holds a little more highlight detail. Test how much with your own camera before relying on it.",
+        "Where the scene has more range than the sensor (sun in the frame, a dark forest with a bright gap), bracket: three frames at −2, 0 and +2 EV, for merging later."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "A tall spike at the right edge, warning blinking on the subject",
+          "cause": "Clipped highlights",
+          "fix": "Reduce exposure until the warning leaves the subject"
+        },
+        {
+          "see": "Most of the graph crowded to the left, noisy shadows when lifted",
+          "cause": "Underexposed",
+          "fix": "Add exposure; the right side has room"
+        },
+        {
+          "see": "Both ends spiking",
+          "cause": "The scene has more range than the sensor",
+          "fix": "Choose what matters, use fill light, or bracket"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "On your next outing, shoot five different scenes: bright sky, deep shade, a white subject, a dark subject, and a backlit one."
+      ],
+      "steps": [
+        "For each, look at the histogram before you shoot and decide whether to add or reduce exposure.",
+        "Afterwards, compare your choice with the RAW file in your editor."
+      ],
+      "pass": "Pass: in at least four of five scenes, you were right about which way to change the exposure before you shot."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Set a picture style with low contrast so the preview histogram is closer to what the RAW holds.",
+        "Use the per-channel (RGB) histogram on bright red or yellow flowers and birds: one colour can clip while the overall graph looks fine."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Histogram and highlight warning displays",
+      "by": "Camera makers' manuals"
+    },
+    {
+      "title": "Understanding histograms and exposing to the right",
+      "by": "Photography teaching references (Cambridge in Colour and others)"
+    }
+  ]
+}

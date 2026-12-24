@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "id": "street-candid",
+  "title": "Street and candid with a fixed wide lens",
+  "promise": "Be ready before the moment happens, with focus already set.",
+  "skill": "composition",
+  "level": "confident",
+  "minutes": 3,
+  "order": 260,
+  "subjects": [
+    "street",
+    "travel",
+    "family"
+  ],
+  "rules": [
+    "focus.snapFocus",
+    "composition.oneFocalRange"
+  ],
+  "drills": [],
+  "checks": [],
+  "related": [
+    "story-set",
+    "family-natural-light",
+    "landscape-focus-tripod-filters"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "With a small wide camera you can work close and fast. Set focus to a fixed distance in advance (zone focusing), so you never wait for autofocus."
+      ]
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "Candid moments last a fraction of a second. Autofocus that hunts, or a camera raised slowly to the eye, misses them.",
+        "A 28 mm equivalent lens pulls you into the scene: the photo feels like being there."
+      ],
+      "points": [
+        "APS-C, 18.3 mm (28 mm equivalent) at f/8: hyperfocal about 2.1 m. Focus at 2.5 m and everything from about 1.1 m to infinity is acceptably sharp.",
+        "Focus at 2 m instead: about 1 m to 38 m. Fine for people at arm's length to across the street."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Set manual focus or a snap focus distance: 2 to 2.5 m for people near you.",
+        "Aperture f/8, shutter 1/250 s or faster for walking people, Auto ISO.",
+        "Shoot at the eye or from the chest with the screen. Know where the frame edges are without looking.",
+        "Find the stage first: good light, an interesting background, then wait for the actor to walk in.",
+        "Be open, not sneaky. Smile, nod, show the photo if asked, and delete it if someone objects.",
+        "Know the local law and customs. Photographing people in public is legal in many places but not everywhere, and children, religious sites and police may be off limits."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "The person is soft, the background sharp",
+          "cause": "Focus distance set too far",
+          "fix": "Shorter snap distance for close subjects"
+        },
+        {
+          "see": "Tilted, accidental-looking frames",
+          "cause": "Shooting from the hip without practice",
+          "fix": "Keep the camera level; practise at home"
+        },
+        {
+          "see": "Nothing happens in the photo",
+          "cause": "Shot too early or without a stage",
+          "fix": "Wait for a gesture, a step, a glance"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "Choose one street corner or market with good light."
+      ],
+      "steps": [
+        "Stay 30 minutes. Pre-focus at 2.5 m, f/8, and shoot only people who pass through one spot you chose.",
+        "Do not chase anyone."
+      ],
+      "pass": "Pass: three frames where the person is sharp and the moment is clear, all from the same spot."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Try layers: something near, a person in the middle, a background that adds meaning.",
+        "Shoot the same corner at a different time of day and compare the light."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Snap focus and zone focusing",
+      "by": "Ricoh GR manuals"
+    },
+    {
+      "title": "Hyperfocal distance",
+      "by": "Standard optics",
+      "note": "c = 0.02 mm for APS-C"
+    },
+    {
+      "title": "Worked examples in this lesson",
+      "by": "Calculated for this app",
+      "note": "Figures computed from the standard optics formulas; rounded."
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "id": "fieldcraft-getting-close",
+  "title": "Getting close: fieldcraft and patience",
+  "promise": "Get closer to animals by letting them come to you, without stressing them.",
+  "skill": "composition",
+  "level": "confident",
+  "minutes": 3,
+  "order": 100,
+  "subjects": [
+    "wildlife"
+  ],
+  "rules": [
+    "composition.tinySubject",
+    "composition.tinyAtLongFocal",
+    "features.digitalZoom"
+  ],
+  "drills": [
+    "fill-frame"
+  ],
+  "checks": [],
+  "related": [
+    "wildlife-ethics",
+    "eye-level-perspective",
+    "composition-wildlife"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "A longer lens is the expensive way to get closer. Fieldcraft is the cheap one: understanding where an animal will be, and being there first, quiet and still."
+      ]
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "A subject that fills more of the frame shows feathers, eyes and behaviour, needs less cropping and gives cleaner backgrounds.",
+        "An animal that is relaxed behaves naturally. One that has noticed you only watches you, and that shows in the photo."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Learn the routine: where the animal feeds, drinks, perches and roosts, and at what time. Visit once without the camera.",
+        "Arrive before it does and settle. Animals accept a still shape far more readily than a moving one.",
+        "Approach slowly, low and indirectly: a zigzag, not a straight line. Stop when it looks up and wait until it goes back to feeding.",
+        "Use cover: a car (often the best hide there is), a portable hide, a tree trunk behind you to break your outline.",
+        "Wear quiet, muted clothes. No bright colours or noisy fabrics. Silence the camera if it has an electronic shutter.",
+        "Keep the sun and wind in mind: the wind carries your scent to mammals, and the sun decides your light.",
+        "Give it time. An hour in one good place beats five minutes in twelve."
+      ]
+    },
+    {
+      "kind": "note",
+      "heading": "Signs you are too close",
+      "points": [
+        "The animal stops feeding and stares at you.",
+        "Alarm calls, tail flicking, head bobbing, or wings lifting ready to fly.",
+        "It moves away, even slowly. That is already a cost to it.",
+        "Back off at the first sign. You will get better photos of an animal that stays."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "The animal is a small spot in a big frame",
+          "cause": "Too far, and cropping too hard",
+          "fix": "Fieldcraft first: closer, lower, longer wait"
+        },
+        {
+          "see": "Every photo shows the animal looking at you, alert",
+          "cause": "It has noticed you",
+          "fix": "Further away, cover, more time"
+        },
+        {
+          "see": "Photos of the back of an animal walking off",
+          "cause": "Approach too fast or too direct",
+          "fix": "Slow zigzag; wait for it to come to you"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "Choose one spot with regular visitors: a feeder, a drinking pool, a heron's fishing place."
+      ],
+      "steps": [
+        "Arrive 20 minutes before your usual time and sit still for one full hour in one place.",
+        "Do not move toward the animals. Let them come to you."
+      ],
+      "pass": "Pass: at least one animal comes close enough that it fills a third of the frame, and it is behaving naturally, not watching you."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Try a car as a hide on quiet roads near wetlands: many birds ignore cars.",
+        "Learn the alarm calls of common birds near you: they tell you when a predator, or you, has been noticed."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Guide to Ethical Bird Photography",
+      "by": "National Audubon Society",
+      "note": "Signs of disturbance and keeping distance"
+    },
+    {
+      "title": "Principles of Ethical Field Practices",
+      "by": "North American Nature Photography Association (NANPA)"
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "id": "story-set",
+  "title": "Telling a story with a set of pictures",
+  "promise": "Come home with eight photos that tell what happened, not fifty that show the same thing.",
+  "skill": "composition",
+  "level": "advanced",
+  "minutes": 3,
+  "order": 160,
+  "subjects": [
+    "wildlife",
+    "travel",
+    "family"
+  ],
+  "rules": [
+    "composition.oneFocalRange"
+  ],
+  "drills": [],
+  "checks": [],
+  "related": [
+    "composition-wildlife",
+    "culling-ruthlessly",
+    "travel-light-kit"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "A story set is a short sequence of different kinds of pictures that together say more than any one of them. Magazines build stories this way: a scene-setter, people or animals in action, details and an ending."
+      ],
+      "diagram": "story-set"
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "The best single photo of a trip rarely explains the trip. A set lets the viewer feel where you were and what it was like.",
+        "Thinking in sets also makes you a better shooter on the day: you look for pictures you would otherwise walk past."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Before you start, decide the story in one sentence: \"Morning at the heron colony\", \"Our day at the market\".",
+        "Get the opening: a wide picture that shows the place.",
+        "Get the middle: medium shots of the main subject doing something.",
+        "Get the details: hands, feathers, a footprint, food, a sign.",
+        "Get the people or the animal close: one strong portrait.",
+        "Get the ending: leaving, sunset, a closing door, the animal walking away.",
+        "Change your focal length on purpose between each kind of picture.",
+        "At home, choose 6 to 10 photos. Each must add something the others do not."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "Every photo looks the same",
+          "cause": "One focal length and one distance all day",
+          "fix": "Mix wide, medium and close"
+        },
+        {
+          "see": "A set no one else understands",
+          "cause": "No opening picture",
+          "fix": "Always shoot the place first"
+        },
+        {
+          "see": "Twenty photos of the best moment",
+          "cause": "No editing",
+          "fix": "Keep only the strongest one of each moment"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "On your next outing, shoot to a list: one wide, three medium, three details, one portrait, one ending."
+      ],
+      "steps": [
+        "At home, build a set of eight from them and show it to someone without explaining it."
+      ],
+      "pass": "Pass: they can tell you what happened without you saying anything."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Make a small printed book or a single page layout from one trip.",
+        "Try a story of one animal through a day, or through a season at one place."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Picture stories and photo essays",
+      "by": "Photojournalism teaching references"
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "id": "composition-wildlife",
+  "title": "Composition for wildlife",
+  "promise": "Give animals space to move into, and photograph what they do, not only what they look like.",
+  "skill": "composition",
+  "level": "confident",
+  "minutes": 3,
+  "order": 150,
+  "subjects": [
+    "wildlife"
+  ],
+  "rules": [
+    "composition.cutOff",
+    "composition.tinySubject",
+    "composition.subjectSizeGood",
+    "composition.oneFocalRange"
+  ],
+  "drills": [
+    "fill-frame"
+  ],
+  "checks": [],
+  "related": [
+    "story-set",
+    "backgrounds-position",
+    "eye-level-perspective"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "A frame has a direction. Leave space in front of an animal, the way it looks or moves, and the photo feels calm. Crowd it against that edge and the photo feels tense, which is sometimes what you want, but rarely by accident."
+      ],
+      "diagram": "rule-of-space"
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "Sharp portraits of a bird on a stick are everywhere. Photos people remember show something happening: a heron swallowing a fish, two birds squabbling, a parent feeding young, an otter in its world."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Place the eye on or near a third line, with more space in front of the animal than behind it.",
+        "For moving animals, leave room ahead in the direction of travel.",
+        "Do not cut at joints: crop between them (mid-thigh, mid-tail), or include the whole animal with a little air around it.",
+        "Keep the horizon level, and keep it off the animal's neck.",
+        "Wait for behaviour. Stay with an animal after the portrait: it will feed, preen, stretch, call or interact.",
+        "Change focal length. One tight portrait, then one wide frame that shows where the animal lives.",
+        "Look for a head turn toward the light: a catchlight in the eye brings a face alive."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "The bird looks out of the frame, its beak nearly touching the edge",
+          "cause": "No space in front",
+          "fix": "Reframe or crop to give room ahead"
+        },
+        {
+          "see": "Feet or tail cut off",
+          "cause": "Framed too tight, or cropped at a joint",
+          "fix": "Zoom out slightly; crop later between joints"
+        },
+        {
+          "see": "Fifty sharp frames of the same pose",
+          "cause": "Portraits only",
+          "fix": "Wait for behaviour; change focal length"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "Choose one animal and stay with it for 20 minutes."
+      ],
+      "steps": [
+        "Take a portrait first. Then shoot only when it does something: feeds, preens, calls, flies or meets another.",
+        "Before every press, check that there is space in front of it."
+      ],
+      "pass": "Pass: at least three different behaviours captured, each with room in front of the animal."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "Try putting the animal small in a big landscape on purpose: an animal-in-its-habitat photo.",
+        "Try a centred, symmetrical composition for head-on animals and reflections."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Composition in nature photography",
+      "by": "Nature photography teaching guides (NANPA and others)"
+    }
+  ]
+}

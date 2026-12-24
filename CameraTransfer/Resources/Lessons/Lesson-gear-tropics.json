@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "id": "gear-tropics",
+  "title": "Rain, humidity and salt: looking after gear in the tropics",
+  "promise": "Keep cameras and lenses working through rain, sea spray and steamy mornings.",
+  "skill": "features",
+  "level": "improving",
+  "minutes": 3,
+  "order": 230,
+  "subjects": [
+    "travel",
+    "wildlife"
+  ],
+  "rules": [],
+  "drills": [],
+  "checks": [],
+  "related": [
+    "travel-light-kit",
+    "forest-low-light"
+  ],
+  "sections": [
+    {
+      "kind": "idea",
+      "heading": "The idea",
+      "text": [
+        "Three things harm cameras in the tropics: condensation when cold gear meets warm wet air, long-term damp that lets fungus grow in lenses, and salt that corrodes metal and sticks to glass."
+      ]
+    },
+    {
+      "kind": "why",
+      "heading": "Why it matters",
+      "text": [
+        "A fogged lens costs you the first half hour of the morning, which is often the best light.",
+        "Fungus and corrosion are slow and permanent: you find them months later."
+      ]
+    },
+    {
+      "kind": "how",
+      "heading": "How to do it",
+      "steps": [
+        "Leaving an air-conditioned room: put the camera in a sealed bag before you go out, and let it warm up inside the bag for 30 to 60 minutes. The fog forms on the bag, not the lens.",
+        "Or keep the camera bag out of the air conditioning overnight, on a balcony or in the bathroom with the fan off, so the gear is already at outdoor temperature.",
+        "Carry silica gel packs in the bag and dry them out (a warm oven or a sunny window) every few days.",
+        "Do not keep gear sealed in a damp bag for days. Let it dry in moving air or in an air-conditioned room each night.",
+        "In rain: a rain cover or a shower cap over the camera and a lens hood to keep drops off the front. Weather sealing helps but is not waterproofing.",
+        "After sea spray: wipe the body with a cloth dampened in fresh water, then dry. Clean the front element with a blower first, then a lens cloth, never a dry rub on salt.",
+        "Change lenses and cards out of the wind and spray, with the camera facing down."
+      ]
+    },
+    {
+      "kind": "wrong",
+      "heading": "When it goes wrong",
+      "signs": [
+        {
+          "see": "A milky haze over the whole frame early in the day",
+          "cause": "Condensation on the lens or inside the viewfinder",
+          "fix": "Wait in the bag; next time warm it up before going out"
+        },
+        {
+          "see": "Soft spots or streaks in the same place on every frame",
+          "cause": "Spray or salt on the front element",
+          "fix": "Blow, then clean with a lens cloth"
+        },
+        {
+          "see": "Spidery threads seen when looking through the lens at a light",
+          "cause": "Fungus",
+          "fix": "Professional cleaning; store dry in future"
+        }
+      ]
+    },
+    {
+      "kind": "drill",
+      "heading": "Field drill",
+      "text": [
+        "The evening before your next humid or coastal outing."
+      ],
+      "steps": [
+        "Pack a sealed bag, two silica gel packs, a rain cover and a fresh-water cloth.",
+        "In the morning, warm the camera in its bag before you need it."
+      ],
+      "pass": "Pass: your first frame of the morning is clear, with no fog and no waiting."
+    },
+    {
+      "kind": "further",
+      "heading": "Go further",
+      "points": [
+        "For long trips, a small dry cabinet or a sealed box with fresh silica gel at your base.",
+        "Check the camera guide for your model for its weather sealing and temperature range."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Operating temperature, humidity and care",
+      "by": "Camera makers' manuals (care and storage sections)"
+    },
+    {
+      "title": "Condensation and dew point",
+      "by": "Standard physics"
+    }
+  ]
+}
