@@ -10030,7 +10030,7 @@ void main() {
   });
   whenModelsChange(() => draw(true));
   function placeTags() {
-    const L = sc.layout, floor = L.floor, ceil = 2;
+    const L = sc.layout, floor = L.floor, ceil = 2 + (sc.args.topPad || 0);
     const items = (sc.info || sc.world.info()).map((f, i) => {
       const base = groundAt(f.d);
       return {
@@ -10296,7 +10296,7 @@ void main() {
   function show() {
     if (!last2) return;
     const { landscape, animals } = dayPlan(last2.day);
-    setScene({ day: last2.day, land: landscape, list: animals, mood: last2.mood, night: !!last2.night, W: window.innerWidth, H: window.innerHeight, wide: true, fromTop: !last2.stage, bottomPad: last2.bottomPad, tagsAbove: !last2.stage });
+    setScene({ day: last2.day, land: landscape, list: animals, mood: last2.mood, night: !!last2.night, W: window.innerWidth, H: window.innerHeight, wide: true, fromTop: !last2.stage, bottomPad: last2.bottomPad, topPad: last2.topPad, tagsAbove: !last2.stage });
   }
   window.WFScene = {
     set(o) {
@@ -10307,7 +10307,7 @@ void main() {
       S.sounds = o.sounds !== false;
       if (!S.sounds) voiceStop();
       S.art = typeof o.style === "string" ? o.style : "storybook";
-      last2 = { day: o.day, mood: o.mood || "sunny", night: o.night, bottomPad: typeof o.bottomPad === "number" ? o.bottomPad : 28, stage: !!o.stage };
+      last2 = { day: o.day, mood: o.mood || "sunny", night: o.night, bottomPad: typeof o.bottomPad === "number" ? o.bottomPad : 28, stage: !!o.stage, topPad: typeof o.topPad === "number" && o.topPad > 0 ? o.topPad : 0 };
       if (last2.stage) stageSetup();
       show();
       startScene();

@@ -452,7 +452,7 @@
     "single",
     "for",
     "cause",
-    "Nevertheless",
+    "Nevertheless,",
     "the",
     "a",
     "evidence"
@@ -470,7 +470,7 @@
      1
     ]
    ],
-   "en": "Nevertheless the evidence for a single cause remains weak.",
+   "en": "Nevertheless, the evidence for a single cause remains weak.",
    "g": "g6.argument"
   }
  ],
@@ -2432,7 +2432,7 @@
       },
       {
        "a": "verdict",
-       "en": "a final judgement"
+       "en": "a final judgment"
       },
       {
        "a": "in print",
@@ -4792,7 +4792,7 @@
      "body": [
       "Few words in biology are used as often, or defined as variously, as 'species'. The definition taught most widely is the biological species concept, set out by Ernst Mayr in 1942: a species is a group of natural populations that actually or potentially interbreed and that are reproductively isolated from other such groups.",
       "The concept is clear but has well-known limits. It cannot be applied to organisms that reproduce without mating, nor to fossils, whose ability to interbreed cannot be tested. It is also hard to apply to populations that never meet, because nobody can observe whether they would interbreed if they did. For these reasons, biologists also use other concepts, such as the phylogenetic species concept, which defines a species by its shared descent, and morphological definitions based on form.",
-      "In practice, many new species are recognized by combining several lines of evidence. The Mashpi glass frog, Hyalinobatrachium mashpi, from the cloud forests of north-western Ecuador, is an example. For years it was mistaken for the reticulated glass frog, Hyalinobatrachium valerioi, which it closely resembles. Its call and its DNA showed that it was distinct, and it was formally described in 2022.",
+      "In practice, many new species are recognized by combining several lines of evidence. The Mashpi glass frog, Hyalinobatrachium mashpi, from the cloud forests of northwestern Ecuador, is an example. For years it was mistaken for the reticulated glass frog, Hyalinobatrachium valerioi, which it closely resembles. Its call and its DNA showed that it was distinct, and it was formally described in 2022.",
       "Species that look alike but are genetically distinct are known as cryptic species. Their discovery matters for conservation as well as for taxonomy, since a 'widespread' species may turn out to consist of several species, each with a small range and a higher risk of extinction."
      ],
      "gloss": [
@@ -5069,7 +5069,7 @@
       "t": "Calls and genes separate two glass frog populations in the Chocó"
      },
      "body": [
-      "Glass frogs of the genus Hyalinobatrachium are hard to tell apart by appearance, and several species have been described only after their calls or genes were studied. Two populations of glass frogs on either side of a mountain ridge in north-western Ecuador have been treated as a single species.",
+      "Glass frogs of the genus Hyalinobatrachium are hard to tell apart by appearance, and several species have been described only after their calls or genes were studied. Two populations of glass frogs on either side of a mountain ridge in northwestern Ecuador have been treated as a single species.",
       "This study examines whether the two populations differ enough in call structure and DNA to be classified as separate species. Calls of 38 males were recorded at night along streams on both sides of the ridge, and tissue samples from 24 frogs were collected for genetic analysis.",
       "Calls from the eastern population had a higher dominant frequency and shorter notes than those from the western population, with no overlap between the two groups. The genetic distance between populations was larger than that between several recognized species of the genus.",
       "These results suggest that the two populations represent distinct lineages, and possibly distinct species. A formal description, however, would require a comparison of museum specimens and a larger sample from the area between the two sites."
@@ -5822,8 +5822,8 @@
       4
      ],
      "why": {
-      "en": "One divides something 'into' parts, and a class cannot contain itself.",
-      "t": "One divides something 'into' parts, and a class cannot contain itself."
+      "en": "One divides something 'into' parts, not 'in' them.",
+      "t": "One divides something 'into' parts, not 'in' them."
      },
      "g": "g6.definitions"
     },
@@ -6205,7 +6205,7 @@
      "forms": {
       "family": "space, spatial, replicate, replication",
       "syll": "spa·tial rep·li·ca·tion",
-      "tricky": "'spatial' is spelled with t (British also 'spacial', now rare)."
+      "tricky": "'spatial' is spelled with t; 'spacial' is a rare variant."
      },
      "say": "SPA-tial rep-li-CA-tion"
     },
@@ -6530,7 +6530,7 @@
      "forms": {
       "pl": "recorders",
       "family": "record, recorder, recording",
-      "syll": "re·cor·der",
+      "syll": "re·cord·er",
       "tricky": "The verb is re-CORD; the noun is REC-ord."
      },
      "say": "re-COR-der"
@@ -10151,7 +10151,7 @@
      "pos": "term",
      "theme": "climate-science",
      "forms": {
-      "syll": "el neen·yo",
+      "syll": "El Ni·ño",
       "tricky": "Keep the tilde in ñ. Capital E and N."
      },
      "say": "el NEEN-yo"
@@ -10163,7 +10163,7 @@
      "pos": "term",
      "theme": "climate-science",
      "forms": {
-      "syll": "la neen·ya",
+      "syll": "La Ni·ña",
       "tricky": "Keep the tilde in ñ."
      },
      "say": "la NEEN-ya"
@@ -11257,7 +11257,8 @@
      "id": "l6u04-d35",
      "t": "31 hot days were recorded in 2019 to 2020.",
      "accept": [
-      "In 2019 to 2020, 31 hot days were recorded."
+      "In 2019 to 2020, 31 hot days were recorded.",
+      "Thirty-one hot days were recorded in 2019 to 2020."
      ],
      "where": [
       0,
@@ -11539,8 +11540,8 @@
        "ru": "приводить к + dative, обусловлен + instrumental, вследствие + genitive, быть связанным с + instrumental.",
        "he": "גורם ל־, נובע מ־, מוביל ל־, בעקבות, קשור ל־."
       },
-      "en": "English verbs of cause by direction: from cause to effect, 'cause', 'lead to', 'result in', 'give rise to', 'bring about', 'drive'; from effect to cause, 'result from', 'arise from', 'stem from', 'be caused by', 'be attributed to', 'be due to'. Prepositions are fixed: result in (an effect), result from (a cause), attribute A to B, associated with, linked to or with, correlated with. Verbs of link only: 'be associated with', 'be linked to', 'correlate with', 'coincide with', 'co-occur with'. 'Due to' is safest after a form of 'be' ('the decline was due to disease'); in front of a clause, careful writers often prefer 'because of' or 'owing to'. Word-building: cause, causal, causation, causality ('causal' is not 'casual'); attribute (verb, at-TRIB-ute), attribution; correlate, correlation; affect (verb), effect (noun).",
-      "t": "English verbs of cause by direction: from cause to effect, 'cause', 'lead to', 'result in', 'give rise to', 'bring about', 'drive'; from effect to cause, 'result from', 'arise from', 'stem from', 'be caused by', 'be attributed to', 'be due to'. Prepositions are fixed: result in (an effect), result from (a cause), attribute A to B, associated with, linked to or with, correlated with. Verbs of link only: 'be associated with', 'be linked to', 'correlate with', 'coincide with', 'co-occur with'. 'Due to' is safest after a form of 'be' ('the decline was due to disease'); in front of a clause, careful writers often prefer 'because of' or 'owing to'. Word-building: cause, causal, causation, causality ('causal' is not 'casual'); attribute (verb, at-TRIB-ute), attribution; correlate, correlation; affect (verb), effect (noun)."
+      "en": "English verbs of cause by direction: from cause to effect, 'cause', 'lead to', 'result in', 'give rise to', 'bring about', 'drive'; from effect to cause, 'result from', 'arise from', 'stem from', 'be caused by', 'be attributed to', 'be due to'. Prepositions are fixed: result in (an effect), result from (a cause), attribute A to B, associated with, linked to or with, correlated with. Verbs of link only: 'be associated with', 'be linked to', 'correlate with', 'coincide with', 'co-occur with'. 'Due to' is safest after a form of 'be' ('the decline was due to disease'); after other verbs or at the start of a sentence ('Due to disease, the frogs declined'), careful writers often prefer 'because of' or 'owing to'. Word-building: cause, causal, causation, causality ('causal' is not 'casual'); attribute (verb, at-TRIB-ute), attribution; correlate, correlation; affect (verb), effect (noun).",
+      "t": "English verbs of cause by direction: from cause to effect, 'cause', 'lead to', 'result in', 'give rise to', 'bring about', 'drive'; from effect to cause, 'result from', 'arise from', 'stem from', 'be caused by', 'be attributed to', 'be due to'. Prepositions are fixed: result in (an effect), result from (a cause), attribute A to B, associated with, linked to or with, correlated with. Verbs of link only: 'be associated with', 'be linked to', 'correlate with', 'coincide with', 'co-occur with'. 'Due to' is safest after a form of 'be' ('the decline was due to disease'); after other verbs or at the start of a sentence ('Due to disease, the frogs declined'), careful writers often prefer 'because of' or 'owing to'. Word-building: cause, causal, causation, causality ('causal' is not 'casual'); attribute (verb, at-TRIB-ute), attribution; correlate, correlation; affect (verb), effect (noun)."
      },
      "table": {
       "caption": {
@@ -13770,7 +13771,8 @@
      },
      "accept": [
       "It is very likely that the warming continues.",
-      "The warming will very likely continue."
+      "The warming will very likely continue.",
+      "It is very likely that the warming will continue."
      ],
      "near": [],
      "g": "g6.hedging"
@@ -14340,8 +14342,8 @@
       "t": "Reporting what other people found"
      },
      "explain": {
-      "en": "When you report someone else's work you choose a reporting verb, and the verb tells the reader what you think of the claim. Neutral verbs pass it on without judgement: 'state', 'report', 'note', 'describe', 'find'. Some verbs show that the author made a case that others may not accept: 'argue', 'claim', 'contend', 'maintain', 'propose'. Others accept the claim as true: 'show', 'demonstrate', 'establish', 'confirm'. Using 'show' commits you to the claim; using 'claim' may suggest doubt. Other patterns: 'According to X, ...' (neutral, and you are not responsible for the claim); 'X found that ...'; 'As X points out, ...' (you agree). Tense: the present for what a source says or for current views ('Rutz and colleagues show that ...'), the past for what a particular study did or found ('they recorded ...'), and the present perfect for a body of work up to now ('several studies have found ...'). In your own words means changing structure and vocabulary, not only swapping a few words; keep technical terms, and always name the source. A paraphrase that follows the original sentence by sentence is still too close.",
-      "t": "When you report someone else's work you choose a reporting verb, and the verb tells the reader what you think of the claim. Neutral verbs pass it on without judgement: 'state', 'report', 'note', 'describe', 'find'. Some verbs show that the author made a case that others may not accept: 'argue', 'claim', 'contend', 'maintain', 'propose'. Others accept the claim as true: 'show', 'demonstrate', 'establish', 'confirm'. Using 'show' commits you to the claim; using 'claim' may suggest doubt. Other patterns: 'According to X, ...' (neutral, and you are not responsible for the claim); 'X found that ...'; 'As X points out, ...' (you agree). Tense: the present for what a source says or for current views ('Rutz and colleagues show that ...'), the past for what a particular study did or found ('they recorded ...'), and the present perfect for a body of work up to now ('several studies have found ...'). In your own words means changing structure and vocabulary, not only swapping a few words; keep technical terms, and always name the source. A paraphrase that follows the original sentence by sentence is still too close."
+      "en": "When you report someone else's work you choose a reporting verb, and the verb tells the reader what you think of the claim. Neutral verbs pass it on without judgment: 'state', 'report', 'note', 'describe', 'find'. Some verbs show that the author made a case that others may not accept: 'argue', 'claim', 'contend', 'maintain', 'propose'. Others accept the claim as true: 'show', 'demonstrate', 'establish', 'confirm'. Using 'show' commits you to the claim; using 'claim' may suggest doubt. Other patterns: 'According to X, ...' (neutral, and you are not responsible for the claim); 'X found that ...'; 'As X points out, ...' (you agree). Tense: the present for what a source says or for current views ('Rutz and colleagues show that ...'), the past for what a particular study did or found ('they recorded ...'), and the present perfect for a body of work up to now ('several studies have found ...'). In your own words means changing structure and vocabulary, not only swapping a few words; keep technical terms, and always name the source. A paraphrase that follows the original sentence by sentence is still too close.",
+      "t": "When you report someone else's work you choose a reporting verb, and the verb tells the reader what you think of the claim. Neutral verbs pass it on without judgment: 'state', 'report', 'note', 'describe', 'find'. Some verbs show that the author made a case that others may not accept: 'argue', 'claim', 'contend', 'maintain', 'propose'. Others accept the claim as true: 'show', 'demonstrate', 'establish', 'confirm'. Using 'show' commits you to the claim; using 'claim' may suggest doubt. Other patterns: 'According to X, ...' (neutral, and you are not responsible for the claim); 'X found that ...'; 'As X points out, ...' (you agree). Tense: the present for what a source says or for current views ('Rutz and colleagues show that ...'), the past for what a particular study did or found ('they recorded ...'), and the present perfect for a body of work up to now ('several studies have found ...'). In your own words means changing structure and vocabulary, not only swapping a few words; keep technical terms, and always name the source. A paraphrase that follows the original sentence by sentence is still too close."
      },
      "langNote": {
       "hint": {
@@ -16765,8 +16767,8 @@
       "According to the report, most birds were killed by hawks."
      ],
      "where": [
-      9,
-      9
+      10,
+      12
      ],
      "why": {
       "en": "'According to' already names the source; do not repeat it.",
@@ -17798,7 +17800,7 @@
      "theme": "governance",
      "forms": {
       "pl": "policies",
-      "family": "policy, policies, police",
+      "family": "policy, policies, policymaker",
       "syll": "pol·i·cy"
      },
      "say": "POL-i-cy"
@@ -18438,7 +18440,7 @@
      "theme": "discourse-stance",
      "forms": {
       "family": "albeit",
-      "syll": "all·be·it",
+      "syll": "al·be·it",
       "tricky": "One word: all + be + it."
      },
      "say": "all-BE-it"
@@ -18717,7 +18719,7 @@
      },
      "body": [
       "The giant panda is the most famous symbol of conservation, and it has done much good. This essay contends, nevertheless, that conservation planning should start from landscapes, not from single species, and that the panda's success shows why.",
-      "A plan built around one species measures success by that species. Yet the forests of the mountains of south-west China hold many animals and plants whose needs differ from the panda's: species of high meadows, of rivers, or of forest at lower elevations where pandas are rare. As ecologists have long asked, whether managing one species at a time can protect the rest is a question to be tested, not assumed.",
+      "A plan built around one species measures success by that species. Yet the forests of the mountains of southwest China hold many animals and plants whose needs differ from the panda's: species of high meadows, of rivers, or of forest at lower elevations where pandas are rare. As ecologists have long asked, whether managing one species at a time can protect the rest is a question to be tested, not assumed.",
       "Landscape planning also addresses the panda's own main problem better. The fourth national survey reported that the wild population is divided into 33 separate groups, many of them small. What these groups need is not more attention to pandas as such but connections between forests, which serve many species at once.",
       "Granted, the panda brings funds that a landscape cannot attract on its own, and China's Giant Panda National Park, established in 2021, carries the animal's name. Even so, the name is a means, not an end. The park is a landscape-scale unit, and its value will be judged by whether the whole forest, and not only one animal, recovers.",
       "The two positions therefore differ less in what they protect than in what they count. Were success measured only in pandas, the rest of the forest could decline unnoticed. It follows that planners should keep the flagship but count the landscape."
@@ -18831,7 +18833,7 @@
       "t": "Pandas, bamboo and the need to move"
      },
      "body": [
-      "Giant pandas, Ailuropoda melanoleuca, live in cool, misty mountain forests in south-west China, most of them in Sichuan, and they eat almost nothing but bamboo. That diet shapes their conservation.",
+      "Giant pandas, Ailuropoda melanoleuca, live in cool, misty mountain forests in southwest China, most of them in Sichuan, and they eat almost nothing but bamboo. That diet shapes their conservation.",
       "Many bamboo species flower at long intervals, often decades apart, and then die over large areas at the same time. A panda that cannot reach another patch of bamboo when this happens may starve. Pandas therefore need either large forests containing several species of bamboo, or connections that allow them to move between forests.",
       "Those connections have been broken in many places by farming, roads and other land uses. The fourth national survey, whose results were published in 2015, counted 1,864 wild pandas but reported that they were divided into 33 groups, several with fewer than ten animals. Small, isolated groups are vulnerable to chance events and to the loss of genetic diversity.",
       "Climate adds a further concern. Because pandas depend on a narrow range of foods and habitats, conservation organizations describe them as less able than many animals to adapt to a changing climate, and some studies project that bamboo habitat may shift upwards or shrink. Such projections depend on models and remain uncertain.",
@@ -18871,7 +18873,7 @@
       },
       {
        "a": "Sichuan",
-       "en": "a province of south-west China",
+       "en": "a province of southwest China",
        "name": true
       }
      ],
@@ -19596,8 +19598,8 @@
       2
      ],
      "why": {
-      "en": "'However' between two full sentences needs a semicolon or full stop before it and a comma after it.",
-      "t": "'However' between two full sentences needs a semicolon or full stop before it and a comma after it."
+      "en": "'However' between two full sentences needs a semicolon or a period (full stop) before it and a comma after it.",
+      "t": "'However' between two full sentences needs a semicolon or a period (full stop) before it and a comma after it."
      },
      "g": "g6.argument"
     },
@@ -19766,8 +19768,8 @@
       ]
      },
      "model": {
-      "t": "Conservation money is scarce, and every program must decide where it goes. This essay argues that funds should go mainly to whole habitats, but that famous species are the best way to raise them.\n\nThe first reason is that habitats protect more. A forest reserve in the mountains of south-west China shelters the giant panda, but also birds, amphibians and plants whose needs differ from the panda's. A plan measured only in pandas could succeed while those species declined. Whereas a breeding center helps one species, a protected and connected forest helps hundreds.\n\nThe second reason is that the problems of a famous species are often habitat problems. The fourth national survey counted 1,864 wild pandas but found them divided into 33 groups, several with fewer than ten animals. What those groups need is forest that links them, not more attention to pandas as such. Corridors serve the panda and its neighbors at once.\n\nA third reason concerns the future. Because pandas depend on bamboo, and bamboo habitat may shift as the climate changes, the panda's own survival is likely to depend on forests outside today's reserves. Protecting and connecting those forests is a habitat measure; it cannot be achieved by spending more on pandas alone.\n\nThe strongest objection is that habitats do not raise money; pandas do. Visitors, donors and governments respond to an animal with a face, not to a map. Had the panda not become a symbol, many of the reserves where it lives might never have been created. This objection is correct about how funds are raised, and any serious plan must accept it.\n\nEven so, it concerns how money is raised, not how it is spent. Not only can a famous species raise funds, but it can also direct attention to the land it needs. China's Giant Panda National Park, created in 2021, carries the animal's name but covers a whole mountain landscape. The flagship opens the purse; the habitat should receive what is in it.\n\nIt follows that the question sets up a false choice. Conservation should use single species to win support, and spend that support on habitats. The test of success should therefore be the state of the whole forest, measured in many species, and not the number of one famous animal alone.",
-      "en": "Conservation money is scarce, and every program must decide where it goes. This essay argues that funds should go mainly to whole habitats, but that famous species are the best way to raise them.\n\nThe first reason is that habitats protect more. A forest reserve in the mountains of south-west China shelters the giant panda, but also birds, amphibians and plants whose needs differ from the panda's. A plan measured only in pandas could succeed while those species declined. Whereas a breeding center helps one species, a protected and connected forest helps hundreds.\n\nThe second reason is that the problems of a famous species are often habitat problems. The fourth national survey counted 1,864 wild pandas but found them divided into 33 groups, several with fewer than ten animals. What those groups need is forest that links them, not more attention to pandas as such. Corridors serve the panda and its neighbors at once.\n\nA third reason concerns the future. Because pandas depend on bamboo, and bamboo habitat may shift as the climate changes, the panda's own survival is likely to depend on forests outside today's reserves. Protecting and connecting those forests is a habitat measure; it cannot be achieved by spending more on pandas alone.\n\nThe strongest objection is that habitats do not raise money; pandas do. Visitors, donors and governments respond to an animal with a face, not to a map. Had the panda not become a symbol, many of the reserves where it lives might never have been created. This objection is correct about how funds are raised, and any serious plan must accept it.\n\nEven so, it concerns how money is raised, not how it is spent. Not only can a famous species raise funds, but it can also direct attention to the land it needs. China's Giant Panda National Park, created in 2021, carries the animal's name but covers a whole mountain landscape. The flagship opens the purse; the habitat should receive what is in it.\n\nIt follows that the question sets up a false choice. Conservation should use single species to win support, and spend that support on habitats. The test of success should therefore be the state of the whole forest, measured in many species, and not the number of one famous animal alone.",
+      "t": "Conservation money is scarce, and every program must decide where it goes. This essay argues that funds should go mainly to whole habitats, but that famous species are the best way to raise them.\n\nThe first reason is that habitats protect more. A forest reserve in the mountains of southwest China shelters the giant panda, but also birds, amphibians and plants whose needs differ from the panda's. A plan measured only in pandas could succeed while those species declined. Whereas a breeding center helps one species, a protected and connected forest helps hundreds.\n\nThe second reason is that the problems of a famous species are often habitat problems. The fourth national survey counted 1,864 wild pandas but found them divided into 33 groups, several with fewer than ten animals. What those groups need is forest that links them, not more attention to pandas as such. Corridors serve the panda and its neighbors at once.\n\nA third reason concerns the future. Because pandas depend on bamboo, and bamboo habitat may shift as the climate changes, the panda's own survival is likely to depend on forests outside today's reserves. Protecting and connecting those forests is a habitat measure; it cannot be achieved by spending more on pandas alone.\n\nThe strongest objection is that habitats do not raise money; pandas do. Visitors, donors and governments respond to an animal with a face, not to a map. Had the panda not become a symbol, many of the reserves where it lives might never have been created. This objection is correct about how funds are raised, and any serious plan must accept it.\n\nEven so, it concerns how money is raised, not how it is spent. Not only can a famous species raise funds, but it can also direct attention to the land it needs. China's Giant Panda National Park, created in 2021, carries the animal's name but covers a whole mountain landscape. The flagship opens the purse; the habitat should receive what is in it.\n\nIt follows that the question sets up a false choice. Conservation should use single species to win support, and spend that support on habitats. The test of success should therefore be the state of the whole forest, measured in many species, and not the number of one famous animal alone.",
+      "en": "Conservation money is scarce, and every program must decide where it goes. This essay argues that funds should go mainly to whole habitats, but that famous species are the best way to raise them.\n\nThe first reason is that habitats protect more. A forest reserve in the mountains of southwest China shelters the giant panda, but also birds, amphibians and plants whose needs differ from the panda's. A plan measured only in pandas could succeed while those species declined. Whereas a breeding center helps one species, a protected and connected forest helps hundreds.\n\nThe second reason is that the problems of a famous species are often habitat problems. The fourth national survey counted 1,864 wild pandas but found them divided into 33 groups, several with fewer than ten animals. What those groups need is forest that links them, not more attention to pandas as such. Corridors serve the panda and its neighbors at once.\n\nA third reason concerns the future. Because pandas depend on bamboo, and bamboo habitat may shift as the climate changes, the panda's own survival is likely to depend on forests outside today's reserves. Protecting and connecting those forests is a habitat measure; it cannot be achieved by spending more on pandas alone.\n\nThe strongest objection is that habitats do not raise money; pandas do. Visitors, donors and governments respond to an animal with a face, not to a map. Had the panda not become a symbol, many of the reserves where it lives might never have been created. This objection is correct about how funds are raised, and any serious plan must accept it.\n\nEven so, it concerns how money is raised, not how it is spent. Not only can a famous species raise funds, but it can also direct attention to the land it needs. China's Giant Panda National Park, created in 2021, carries the animal's name but covers a whole mountain landscape. The flagship opens the purse; the habitat should receive what is in it.\n\nIt follows that the question sets up a false choice. Conservation should use single species to win support, and spend that support on habitats. The test of success should therefore be the state of the whole forest, measured in many species, and not the number of one famous animal alone.",
       "wordsEn": 382
      }
     },
@@ -19911,7 +19913,7 @@
        {
         "h": "sea-level rise risk assessment",
         "cells": [
-         "an assessment of the risk that the sea level will rise"
+         "an assessment of the risks that a rising sea level brings"
         ]
        }
       ]
@@ -21290,7 +21292,7 @@
      "forms": {
       "family": "transfer, transferable, transferability",
       "syll": "trans·fer·a·ble",
-      "tricky": "One r in American 'transferable'."
+      "tricky": "One r: transferable ('transferrable' is a rare variant)."
      },
      "say": "trans-FER-a-ble"
     },
@@ -21536,7 +21538,7 @@
       },
       {
        "a": "permanence",
-       "en": "lasting for ever"
+       "en": "lasting forever"
       },
       {
        "a": "recurring",
@@ -21637,7 +21639,7 @@
      "body": [
       "Policy writing has a reputation for being hard to read, and the reputation is partly deserved. Consider a sentence of a kind that is common in such writing: 'Eradication outcome assessment has tended to focus on target species rather than ecosystem response.' Every word is accurate, yet a reader must do a good deal of work to find out what it means.",
       "The difficulty lies in the first three words, a stack of nouns in which each describes the next. The head of the phrase is 'assessment'. What is assessed? Outcomes. The outcomes of what? Eradications. Unpacked, the subject means 'the way people judge whether an eradication worked'. The whole sentence then becomes: 'When people judge whether an eradication worked, they have usually checked whether the target animals are gone, not how the rest of the ecosystem responded.'",
-      "The plain version is longer, but it is also more honest about who is doing what. It shows that someone makes a judgement, and that the judgement has been narrow. That is the point the original was making, but the noun stack hid it.",
+      "The plain version is longer, but it is also more honest about who is doing what. It shows that someone makes a judgment, and that the judgment has been narrow. That is the point the original was making, but the noun stack hid it.",
       "This is not an argument against noun phrases. Once a concept has been explained, a compact name for it saves space, and specialists read such names quickly. On Round Island, for example, 'herbivore removal' is a fair label for what happened in 1979 and 1986, when the goats and rabbits were taken off the island. The problem arises when a stack is used for an idea the reader has not yet met. The rule of thumb is simple: introduce with verbs, then refer back with nouns."
      ],
      "gloss": [
@@ -22063,13 +22065,13 @@
     {
      "type": "transform",
      "id": "l6u08-d20",
-     "prompt": "Control needs money for ever. Eradication can be permanent.",
+     "prompt": "Control needs money forever. Eradication can be permanent.",
      "instruction": {
       "en": "Join them with 'whereas', and use 'the former' or 'the latter' if it helps.",
       "t": "Join them with 'whereas', and use 'the former' or 'the latter' if it helps."
      },
      "accept": [
-      "Control needs money for ever, whereas eradication can be permanent."
+      "Control needs money forever, whereas eradication can be permanent."
      ],
      "near": [],
      "g": "g6.cohesion"
@@ -22153,7 +22155,7 @@
       "t": "Say it in plain everyday words."
      },
      "accept": [
-      "Keeping new pests out must go on for ever."
+      "Keeping new pests out must go on forever."
      ],
      "near": [],
      "g": "g6.nominal.dense"
@@ -22321,8 +22323,8 @@
       "The vegetation recovered and the boas increased. This recovery allowed tourism to grow."
      ],
      "where": [
-      8,
-      8
+      7,
+      7
      ],
      "why": {
       "en": "'This' alone is unclear after two ideas; add a summary noun.",
@@ -24176,7 +24178,7 @@
      "theme": "academic-general",
      "forms": {
       "family": "sihek",
-      "syll": "see·hek",
+      "syll": "si·hek",
       "tricky": "The Chamorro name of the Guam kingfisher; lower case in running text."
      },
      "say": "SEE-hek"
@@ -24359,7 +24361,7 @@
       "Readers of academic prose are quick to notice small errors and slow to forgive them. A text that writes 'the snake effected the birds' or 'less species' may still be understood, but it signals carelessness, and a reader who has found one careless detail begins to wonder about the data.",
       "Some of these errors change meaning, not just appearance. 'The release affected the birds' says that it changed them; 'the release effected a change' says that it brought a change about. 'Most native birds disappeared' is true of Guam; 'all native birds disappeared' is not, and the difference matters to anyone planning a recovery. 'The study implies' and 'we infer' describe different people doing different things.",
       "Vocabulary lists can help. A widely used list of general academic vocabulary, published in 2000, gathered 570 word families that appear across many academic subjects, from 'analyze' to 'vary'. Knowing such words is not enough, however; one must also know their usual partners. A survey is 'carried out', not 'made'; a conclusion is 'drawn', not 'taken'.",
-      "Conventions of form deserve the same care. A scientific name gives the genus with a capital letter and the species without one, and the two together identify a single species unambiguously. Spelling should keep to one standard; this app uses American spelling, so a text should not move between 'behavior' and behaviour.",
+      "Conventions of form deserve the same care. A scientific name gives the genus with a capital letter and the species without one, and the two together identify a single species unambiguously. Spelling should keep to one standard; this app uses American spelling, so a text should not move between 'behavior' and 'behaviour'.",
       "None of this replaces clear thinking. But careful details let readers trust the writer enough to follow the argument, and an argument that is not followed persuades no one."
      ],
      "gloss": [
@@ -24548,7 +24550,7 @@
      "body": [
       "The table shows how often American and British spellings of four word pairs occur in a sample of 120 abstracts on island conservation. Only abstracts that contain at least one form of a word are counted for that word, so the totals differ between rows.",
       "American forms are slightly more common than British forms for all four pairs. For 'behavior', for example, 46 abstracts use only the American form and 38 only the British form.",
-      "The most useful figures, however, are in the last column. Between one and nine abstracts per word mix the two forms, and 'program' and programme are mixed most often, in nine abstracts. Some of these cases may be deliberate, since programme is sometimes kept in the official name of a British project; others are probably oversights.",
+      "The most useful figures, however, are in the last column. Between one and nine abstracts per word mix the two forms, and 'program' and 'programme' are mixed most often, in nine abstracts. Some of these cases may be deliberate, since 'programme' is sometimes kept in the official name of a British project; others are probably oversights.",
       "Because the data are invented for practice, they show nothing about real journals. They do show how a commentary should handle such a table: describe the general pattern first, then the figures that answer the question asked, and note the possible explanations without choosing between them."
      ],
      "gloss": [
@@ -27912,8 +27914,8 @@
       7
      ],
      "why": {
-      "en": "Two full sentences need a semicolon or a full stop between them, not a comma.",
-      "t": "Two full sentences need a semicolon or a full stop between them, not a comma."
+      "en": "Two full sentences need a semicolon or a period (full stop) between them, not a comma.",
+      "t": "Two full sentences need a semicolon or a period (full stop) between them, not a comma."
      },
      "g": "g6.conventions"
     },

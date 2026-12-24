@@ -31,7 +31,7 @@ let last = null;
 function show() {
   if (!last) return;
   const { landscape, animals } = dayPlan(last.day);
-  setScene({ day: last.day, land: landscape, list: animals, mood: last.mood, night: !!last.night, W: window.innerWidth, H: window.innerHeight, wide: true, fromTop: !last.stage, bottomPad: last.bottomPad, tagsAbove: !last.stage });   // a quiz strip (stage) shows the ground: the picture sits on the bottom
+  setScene({ day: last.day, land: landscape, list: animals, mood: last.mood, night: !!last.night, W: window.innerWidth, H: window.innerHeight, wide: true, fromTop: !last.stage, bottomPad: last.bottomPad, topPad: last.topPad, tagsAbove: !last.stage });   // a quiz strip (stage) shows the ground: the picture sits on the bottom
 }
 window.WFScene = {
   set(o) {
@@ -40,7 +40,7 @@ window.WFScene = {
     S.sounds = o.sounds !== false;   // the app's "Animal sounds" switch; on unless the app says off
     if (!S.sounds) voiceStop();      // switched off in the middle of a call: quiet at once
     S.art = typeof o.style === "string" ? o.style : "storybook";
-    last = { day: o.day, mood: o.mood || "sunny", night: o.night, bottomPad: typeof o.bottomPad === "number" ? o.bottomPad : 28, stage: !!o.stage };
+    last = { day: o.day, mood: o.mood || "sunny", night: o.night, bottomPad: typeof o.bottomPad === "number" ? o.bottomPad : 28, stage: !!o.stage, topPad: typeof o.topPad === "number" && o.topPad > 0 ? o.topPad : 0 };
     if (last.stage) stageSetup();   // the short strip above a language quiz: no secret spots (stage-page.js)
     show(); startScene();
     const pic = document.getElementById("landPic"), told = () => post({ type: "shown" });

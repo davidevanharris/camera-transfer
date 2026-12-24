@@ -15,8 +15,9 @@ enum SceneScript {
 
     /// `window.WFScene.set({...})` with every value checked, so the result is always valid JavaScript.
     /// `sounds` is the "Animal sounds" switch: the page is told only when it is off, so the usual call reads as before.
-    static func call(day: Int, mood: String, night: Bool, speed: Double, calm: Bool, style: String = ArtStyle.storybook.rawValue, sounds: Bool = true) -> String {
-        let soundsText = sounds ? "" : ",\"sounds\":false"
+    static func call(day: Int, mood: String, night: Bool, speed: Double, calm: Bool, style: String = ArtStyle.storybook.rawValue, sounds: Bool = true, topPad: Double = 0) -> String {
+        // `topPad`: how much of the top of the page is behind the caption above it; name tags stay below that.
+        let soundsText = (sounds ? "" : ",\"sounds\":false") + (topPad.isFinite && topPad >= 1 ? ",\"topPad\":\(Int(min(topPad, 400).rounded()))" : "")
         let safeSpeed: Double = speed.isFinite ? min(max(speed, 0.25), 3) : 1
         let speedText = String(format: "%.3f", safeSpeed)
         let nightText = night ? "true" : "false"

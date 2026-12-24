@@ -310,7 +310,7 @@ whenModelsChange(() => draw(true));
 // Name tags follow their animals and stay inside the scene and apart. Nearest animals are placed first; each tag
 // tries under its animal, above its head, then beside it, and takes the spot with the least overlap.
 function placeTags() {
-  const L = sc.layout, floor = L.floor, ceil = 2;
+  const L = sc.layout, floor = L.floor, ceil = 2 + (sc.args.topPad || 0);   // in the app the top of the page lies behind the caption: tags stay under it
   const items = (sc.info || sc.world.info()).map((f, i) => {
     const base = groundAt(f.d);
     return { e: sc.els[i], x: f.x, hung: f.roost != null && !f.airborne, top: base + 4, head: Math.min(f.top, base - f.size * 0.6), w: sc.tagSizes[i][0], h: sc.tagSizes[i][1],
