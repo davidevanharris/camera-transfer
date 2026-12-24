@@ -66,6 +66,15 @@ final class OMCameraStackTests: XCTestCase {
         XCTAssertEqual(OMCameraStack.runs(ae), [])
     }
 
+    func testTwoStackedPicturesInARowJoinOnlyTheirOwnSets() {
+        typealias Item = (id: String, record: OMCaptureRecord?)
+        let items: [Item] = [("a1", source(1)), ("a2", source(2)), ("ra", stacked(2)), ("rb", stacked(2)),
+                             ("b1", source(1)), ("b2", source(2))]
+        XCTAssertEqual(OMCameraStack.runs(items), [OMCameraStack.Run(sources: ["a1", "a2"], result: "ra"),
+                                                   OMCameraStack.Run(sources: ["b1", "b2"], result: "rb")])
+        XCTAssertEqual(OMCameraStack.runs([Item]()), [])
+    }
+
     // MARK: Focus stack detection
 
     func testRecordedSetIsAFocusStackFromTheCamera() throws {

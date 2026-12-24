@@ -115,10 +115,14 @@ enum OMCaptureRecordReader {
         static let stackedImage: UInt16 = 0x0804
     }
 
-    /// No OM SYSTEM / Olympus body records more than about 20 MP in one exposure; their High Res Shot files are
-    /// 25 MP and up. Files of this many pixels or more from these makes are taken to be High Res Shots when no tag
-    /// says so (the 25 MP High Res size is below it and is not recognised by size).
-    static let highResPixels = 30_000_000
+    /// The largest picture an OM SYSTEM / Olympus body records in one exposure: 5184 × 3888 (20 MP, OM-1, OM-3,
+    /// OM-5 and the 20 MP Olympus bodies; every other aspect ratio is a crop of it). Their High Res Shot sizes, from
+    /// the makers' specifications (OM-3, OM-5): tripod 10368 × 7776, 8160 × 6120, 5760 × 4320; handheld 8160 × 6120,
+    /// 5760 × 4320. Even the smallest one, in any aspect ratio (3:2, 16:9, 1:1, portrait), has a side the 20 MP
+    /// rectangle cannot hold, so "does not fit in 5184 × 3888, either way round" finds every one of them and no
+    /// single exposure. A pixel count cannot do that (a 16:9 25 MP High Res picture is under 19 MP).
+    static let singleShotLongSide = 5184
+    static let singleShotShortSide = 3888
 
     static func read(url: URL) -> OMCaptureRecord? {
         guard let source = CameraSubjectFileBytes(url: url) else { return nil }
@@ -155,8 +159,7 @@ enum OMCaptureRecordReader {
 
     static func sizeSuggestsHighRes(make: String?, width: Int?, height: Int?) -> Bool {
         guard isOMMake(make), let width, let height, width > 0, height > 0 else { return false }
-        let (pixels, overflow) = width.multipliedReportingOverflow(by: height)
-        return !overflow && pixels >= highResPixels
+        return max(width, height) > singleShotLongSide || min(width, height) > singleShotShortSide
     }
 
     /// The record to keep for a file: what the tags say, plus the size fallback when no tag says High Res.

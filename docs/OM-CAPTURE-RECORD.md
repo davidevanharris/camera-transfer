@@ -21,9 +21,12 @@ or count. The reader is strict about types (DriveMode must be SHORT, StackedImag
   picture. The set is a focus stack "from the camera": labelled "Focus stack · 15 frames, from the camera", never
   ranked as a burst, the stacked picture first.
 - High Res Shot, Live ND / GND, Live Composite and Live Time files get one line ("Live ND8 (3 EV), from the camera").
-- Fallback: an OM SYSTEM / Olympus file of 30 MP or more with no such tag is "Looks like a High Res Shot (its size)".
-  Their sensors record about 20 MP in one exposure; the 25 MP High Res size is below the threshold and is not
-  recognised by size.
+- Fallback: an OM SYSTEM / Olympus file with no such tag that does not fit in 5184 × 3888 (either way round) is
+  "Looks like a High Res Shot (its size)". 5184 × 3888 is the largest single exposure of these bodies (other aspect
+  ratios are crops of it). High Res Shot sizes from the makers' OM-3 and OM-5 specifications: tripod JPEG
+  10368 × 7776, 8160 × 6120 or 5760 × 4320 (RAW 10368 × 7776); handheld JPEG 8160 × 6120 or 5760 × 4320
+  (RAW 8160 × 6120). Every one of them, in every aspect ratio, has a side longer than the 20 MP rectangle allows,
+  so the 25 MP size is recognised too, and a 16:9 or 1:1 High Res picture as well.
 
 ## Not known
 
