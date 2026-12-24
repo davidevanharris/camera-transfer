@@ -131,6 +131,7 @@ enum CullExplainer {
         case .metadata: set = "a focus stack of \(stack.count) frames (focus distance steps in the metadata)"
         case .heuristic: set = "what looks like a focus stack of \(stack.count) frames"
         case .manual: set = "a focus stack of \(stack.count) frames (marked by you)"
+        case .camera: set = "a focus stack of \(stack.count) frames (recorded by the camera)"
         }
         let first: String
         if stack.isResult {

@@ -34,6 +34,8 @@ enum FocusStackEvidence: String, Codable, Sendable {
     case heuristic
     /// The user chose "Treat as focus stack".
     case manual
+    /// The camera recorded the set (OM SYSTEM / Olympus focus bracketing and stacking, `OMCameraStack`).
+    case camera
 }
 
 /// A detected focus-stack set within a burst.
@@ -78,6 +80,7 @@ enum FocusStackDetector {
     /// Detects a focus stack among `frames` (one burst, any order). Nil when it does not look like one.
     static func detect(_ frames: [FocusStackFrame]) -> FocusStackSet? {
         let ordered = sorted(frames)
+        if let recorded = OMCameraStack.focusStack(ordered) { return recorded }
         guard ordered.count >= 3 else { return nil }
         let (result, certain) = stackedResult(ordered)
         let sources = ordered.filter { $0.id != result }
@@ -114,6 +117,7 @@ enum FocusStackDetector {
     /// it is clearly the most evenly sharp frame of the set (probable). Nil otherwise.
     static func stackedResult(_ ordered: [FocusStackFrame]) -> (CullContentID?, Bool) {
         guard let last = ordered.last, ordered.count >= 3 else { return (nil, false) }
+        if let marked = OMCameraStack.markedResult(ordered) { return (marked, true) }
         let others = ordered.dropLast()
         if let size = pixelSize(last), others.allSatisfy({ pixelSize($0) != nil }) {
             let cropped = others.allSatisfy { other in
