@@ -21,6 +21,7 @@ struct TomorrowSettingsSlot: View {
     var openSetup: ((CameraGuideRoute) -> Void)?
 
     @State private var finding: TomorrowSettings.Finding?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var presented: PresentedRoute?
 
     var body: some View {
@@ -29,7 +30,7 @@ struct TomorrowSettingsSlot: View {
                 let card = TomorrowSettings.card(finding)
                 let content = TomorrowSettingsCard(card: card, open: open) {
                     TomorrowSettingsStore().hide(signature: card.signature)
-                    withAnimation { self.finding = nil }
+                    withAnimation(reduceMotion ? nil : .default) { self.finding = nil }
                 }
                 Group {
                     if let surface {

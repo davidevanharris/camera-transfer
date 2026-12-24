@@ -200,7 +200,7 @@ enum TomorrowSettings {
                        day: day(of: group, calendar: calendar, thresholds: thresholds),
                        count: top.count, total: top.total, subject: top.subject, fault: top.fault,
                        slowShutter: top.fault == .motionBlur ? slowShutter(faulted.compactMap(\.exposureTime), thresholds: thresholds) : nil,
-                       cameraLabel: cameras.count > 1 ? (guide?.shortName ?? top.camera) : nil,
+                       cameraLabel: cameras.count > 1 ? (guide?.shortName ?? (top.camera == unknownCamera ? nil : top.camera)) : nil,
                        guideID: setup == nil ? nil : guide?.id, situationID: setup?.id, madeAt: now)
     }
 
@@ -249,11 +249,14 @@ enum TomorrowSettings {
 
     // MARK: Cameras, guides and setups
 
+    /// The group key for frames without a camera name (never shown).
+    static let unknownCamera = "camera"
+
     /// Groups frames by guide (so "OM-3" and "OM DIGITAL SOLUTIONS OM-3" are one camera), else by name.
     static func cameraKey(_ name: String?, library: CameraGuideLibrary) -> String {
         if let match = Self.guide(forCameraName: name, library: library) { return match.id }
         let trimmed = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "camera" : trimmed
+        return trimmed.isEmpty ? unknownCamera : trimmed
     }
 
     /// The guide for a camera name as the cull shows it: the EXIF model ("OM-3"), with the brand in front
@@ -272,46 +275,66 @@ enum TomorrowSettings {
         return nil
     }
 
-    /// Learn rule ids that answer a fault, best first, and the genres a setup should preferably be for.
+    /// Closed eyes are only named for people, and a cut-off subject only when there is a subject.
+    static func canName(_ fault: Fault, subject: Subject) -> Bool {
+        switch fault {
+        case .eyesClosed: return subject == .person
+        case .cutOff: return subject != .other
+        case .motionBlur, .missedFocus, .clippedHighlights: return true
+        }
+    }
+
+    /// Learn rule ids that answer a fault, best first, and the genres a setup must be for, preferred first.
+    /// A setup for another kind of shooting is never offered ("Mammals" for a bird, "Herons and waders" for a
+    /// person, a deliberate long exposure for blur): the card then names no setup.
     static func rules(for fault: Fault, subject: Subject) -> (rules: [String], genres: [Genre]) {
+        let people: [Genre] = [.kids, .family, .portrait, .sports]
+        let scenes: [Genre] = [.travel, .street, .landscape, .lowLight, .architecture, .general]
         switch (fault, subject) {
         case (.motionBlur, .bird):
             return (["motion.animalShutter", "motion.longLensSlow", "motion.overall"], [.birds])
         case (.motionBlur, .animal):
-            return (["motion.longLensSlow", "motion.animalShutter", "motion.overall"], [.wildlife, .birds])
+            return (["motion.longLensSlow", "motion.animalShutter", "motion.overall"], [.wildlife])
         case (.motionBlur, .person):
-            return (["motion.fastStillSoft", "motion.peopleIndoor", "motion.handheld"], [.kids, .family, .portrait])
+            return (["motion.fastStillSoft", "motion.peopleIndoor", "motion.handheld"], people)
         case (.motionBlur, .other):
-            return (["motion.handheld", "motion.overall"], [.travel])
+            return (["motion.handheld", "motion.overall"], scenes)
         case (.missedFocus, .bird):
-            return (["focus.smallSubjects", "focus.subjectDetection", "focus.missedOverall"], [.birds, .wildlife])
+            return (["focus.smallSubjects", "focus.subjectDetection", "focus.missedOverall"], [.birds])
         case (.missedFocus, .animal):
-            return (["focus.subjectDetection", "focus.smallSubjects", "focus.missedOverall"], [.wildlife, .birds])
+            return (["focus.subjectDetection", "focus.smallSubjects", "focus.missedOverall"], [.wildlife])
         case (.missedFocus, .person):
             return (["focus.subjectDetection", "motion.fastStillSoft"], [.portrait, .kids, .family])
         case (.missedFocus, .other):
-            return (["focus.missedOverall", "focus.snapFocus"], [])
+            return (["focus.missedOverall", "focus.snapFocus"], scenes)
         case (.clippedHighlights, _):
-            let genres: [Genre] = subject == .bird ? [.birds] : subject == .other ? [.landscape, .travel] : []
+            let genres: [Genre]
+            switch subject {
+            case .bird: genres = [.birds]
+            case .animal: genres = [.wildlife]
+            case .person: genres = [.portrait, .family, .kids, .travel]
+            case .other: genres = [.landscape, .travel, .street, .architecture, .general]
+            }
             return (["exposure.clippedNoComp", "exposure.clippedDespiteComp", "exposure.patternClipped"], genres)
         case (.cutOff, _):
             return (["composition.cutOff"], [])
         case (.eyesClosed, _):
-            return (["people.blinks"], [.portrait, .family])
+            return (["people.blinks"], [.portrait, .family, .kids])
         }
     }
 
-    /// The one setup in `guide` for a fault: the first rule any setup lists, preferring the subject's genres.
-    /// nil when no setup lists any of the rules (no guess).
+    /// The one setup in `guide` for a fault: the first rule a setup of a fitting genre lists, in genre order
+    /// (any genre when none is named). nil when no such setup exists (no guess).
     static func setup(for fault: Fault, subject: Subject, in guide: CameraGuide) -> CameraGuideSituation? {
+        guard canName(fault, subject: subject) else { return nil }
         let wanted = rules(for: fault, subject: subject)
         for rule in wanted.rules {
             let candidates = guide.situations.filter { $0.learnRules.contains(rule) }
             guard !candidates.isEmpty else { continue }
+            if wanted.genres.isEmpty { return candidates[0] }
             for genre in wanted.genres {
                 if let match = candidates.first(where: { $0.genre == genre }) { return match }
             }
-            return candidates[0]
         }
         return nil
     }
@@ -327,12 +350,17 @@ enum TomorrowSettings {
         }
     }
 
+    private static let detectionNames: Set<String> = ["subject detection", "subject recognition"]
+
     /// Up to three settings of a setup for a fault, values shortened for the card.
     static func keySettings(_ situation: CameraGuideSituation, fault: Fault, limit: Int = 3) -> [CameraGuideSetting] {
         var picked: [CameraGuideSetting] = []
         for name in settingNames(for: fault) where picked.count < limit {
             guard let setting = situation.settings.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else { continue }
-            picked.append(CameraGuideSetting(name: setting.name, value: shortValue(setting.value)))
+            let value = shortValue(setting.value)
+            // A detection setting that is off (a camera without that detection) is not a thing to try.
+            if detectionNames.contains(setting.name.lowercased()), value.lowercased().contains("off") { continue }
+            picked.append(CameraGuideSetting(name: setting.name, value: value))
         }
         return picked
     }
@@ -435,7 +463,7 @@ extension TomorrowSettings {
         let title = when == .today ? Wording.tomorrowTitle : Wording.nextTimeTitle
         guard finding.outcome == .fault, let fault = finding.fault else {
             return Card(title: title,
-                        headline: "Nothing stood out \(when.trailing). Movement blur, missed focus and clipped highlights each stayed rare across your \(LearnText.count(finding.total)) frames.",
+                        headline: "Nothing stood out \(when.trailing). No one fault was common enough in your \(LearnText.count(finding.total)) frames to suggest a change.",
                         suggestion: nil, settings: [], slotNote: nil, guideID: nil, situationID: nil,
                         signature: finding.signature)
         }
@@ -466,11 +494,11 @@ extension TomorrowSettings {
     /// The subject of a frame: your "Treat as" choice or the burst's kind first, then the frame's own kind, then
     /// the noun the ranking used.
     static func subject(burstKind: SubjectKindEvidence?, frameKind: SubjectKindEvidence?, why: CullWhy?) -> Subject {
-        if let evidence = burstKind ?? frameKind {
+        // An unsure burst kind does not hide what the frame's own analysis found.
+        if let evidence = [burstKind, frameKind].compactMap({ $0 }).first(where: { $0.kind != .unknown }) {
             switch evidence.kind {
             case .animal: return evidence.noun == "bird" ? .bird : .animal
             case .person: return .person
-            case .unknown: break
             default: return .other
             }
         }
@@ -493,8 +521,8 @@ extension TomorrowSettings {
         }
         if why.focusMissed || why.penalties.contains(.backgroundSharper) { faults.insert(.missedFocus) }
         if why.penalties.contains(.clippedHighlights) || why.penalties.contains(.skyClipped) { faults.insert(.clippedHighlights) }
-        if why.penalties.contains(.cutOff), subject != .other { faults.insert(.cutOff) }
-        if why.penalties.contains(.eyeClosed), subject == .person { faults.insert(.eyesClosed) }
+        if why.penalties.contains(.cutOff), canName(.cutOff, subject: subject) { faults.insert(.cutOff) }
+        if why.penalties.contains(.eyeClosed), canName(.eyesClosed, subject: subject) { faults.insert(.eyesClosed) }
         return faults
     }
 
