@@ -81,16 +81,28 @@ final class CullBurstsEndTests: XCTestCase {
     // MARK: Closing
 
     func testAnUndoClosesTheScreen() {
-        XCTAssertTrue(CullBurstsEnd.closesOnHistoryChange(baseline: 7, now: 6, sheetOpen: false))
-        XCTAssertTrue(CullBurstsEnd.closesOnHistoryChange(baseline: 1, now: nil, sheetOpen: false))
+        XCTAssertTrue(CullBurstsEnd.closesOnHistoryChange(from: 7, to: 6, sheetOpen: false))
+        XCTAssertTrue(CullBurstsEnd.closesOnHistoryChange(from: 1, to: nil, sheetOpen: false))
+    }
+
+    func testTheMarkThatOpenedItOrARedoKeepsItOpen() {
+        // The last mark is recorded in the same moment the screen opens: a newer change must not close it.
+        XCTAssertFalse(CullBurstsEnd.closesOnHistoryChange(from: 7, to: 8, sheetOpen: false))
+        XCTAssertFalse(CullBurstsEnd.closesOnHistoryChange(from: nil, to: 1, sheetOpen: false))
     }
 
     func testNoChangeKeepsItOpen() {
-        XCTAssertFalse(CullBurstsEnd.closesOnHistoryChange(baseline: 7, now: 7, sheetOpen: false))
-        XCTAssertFalse(CullBurstsEnd.closesOnHistoryChange(baseline: nil, now: nil, sheetOpen: false))
+        XCTAssertFalse(CullBurstsEnd.closesOnHistoryChange(from: 7, to: 7, sheetOpen: false))
+        XCTAssertFalse(CullBurstsEnd.closesOnHistoryChange(from: nil, to: nil, sheetOpen: false))
     }
 
     func testChangesInASheetOverTheScreenKeepItOpen() {
-        XCTAssertFalse(CullBurstsEnd.closesOnHistoryChange(baseline: 7, now: 8, sheetOpen: true))
+        // Finish clears the history while its sheet is open.
+        XCTAssertFalse(CullBurstsEnd.closesOnHistoryChange(from: 7, to: nil, sheetOpen: true))
+        XCTAssertFalse(CullBurstsEnd.closesOnHistoryChange(from: 7, to: 6, sheetOpen: true))
+    }
+
+    func testFinishHintFollowsItsState() {
+        XCTAssertEqual(CullFinishWording.accessibilityHint(.disabled), "Not available yet. Mark photos Keep or Reject first.")
     }
 }

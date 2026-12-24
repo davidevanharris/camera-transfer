@@ -1562,10 +1562,11 @@ struct BurstReviewView: View {
     private func goToNextBurst() {
         swipeRequest = nil
         model.finishBurstIfStarted(burstID)
-        if let next = model.nextBurstNeedingReview(after: burstID) ?? model.adjacentBurst(to: burstID, offset: 1) {
+        let nextBurst = model.nextBurstNeedingReview(after: burstID) ?? model.adjacentBurst(to: burstID, offset: 1)
+        if let next = nextBurst {
             model.selectedBurstID = next
         }
-        allReviewed = CullBurstsEnd.shows(nextBurst: model.nextBurstNeedingReview(after: burstID) ?? model.adjacentBurst(to: burstID, offset: 1))
+        allReviewed = CullBurstsEnd.shows(nextBurst: nextBurst)
     }
 
     // MARK: Loading
