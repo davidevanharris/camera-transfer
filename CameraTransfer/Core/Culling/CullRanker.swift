@@ -207,7 +207,9 @@ enum CullRanker {
         let kindFacts = kindMeasures(analysed, kind: burstKind, missed: missed, config: config.kinds)
         let modelTieBreaks = modelTieBreak(analysed, kind: kind)
         let maxSharpness = rankSharpness.values.max() ?? 0
-        let bestHead = analysed.compactMap { $0.1.regions?.head }.max()
+        // Heads that are not in the same place in every frame are not compared (see `CullBlurJudge.headsAgree`).
+        let bestHead = CullBlurJudge.headsAgree(analysed.map { $0.1 }, config: config.blur)
+            ? analysed.compactMap { $0.1.regions?.head }.max() : nil
         let maxArea = analysed.map { $0.1.subjectArea }.max() ?? 0
         let medianAnisotropy = BurstGrouper.median(analysed.map { $0.1.motionAnisotropy }) ?? 0
         let hasAesthetics = analysed.allSatisfy { $0.1.aesthetics != nil }
@@ -373,7 +375,7 @@ enum CullRanker {
         }
 
         // One moment, one or two keepers: frames that look like a better keeper are not all suggested.
-        let capped = capSameShotKeeps(byScore.map { entry in
+        var capped = capSameShotKeeps(byScore.map { entry in
             SameShotFrame(id: entry.id, featurePrint: entry.analysis.featurePrint, sharpness: entry.sharpness,
                           eye: entry.eye, people: people[entry.id]?.bonus ?? 0)
         }, suggestions: suggestions, protected: intentionalBlur, config: config)
@@ -382,6 +384,27 @@ enum CullRanker {
             duplicateOf[id] = anchor
         }
         picks.removeAll { capped[$0.id] != nil }
+
+        // Softness is only claimed past the measure's own noise, and a frame clearly sharper on the subject
+        // than the pick is never set aside (see `softnessCheck`).
+        let checked = softnessCheck(scored.map { entry in
+            SoftnessFrame(id: entry.id, sharpness: entry.sharpness, subjectSharpness: entry.analysis.subjectSharpness,
+                          hasSubject: entry.analysis.subjectMethod != .centre, featurePrint: entry.analysis.featurePrint,
+                          usable: entry.unusable == nil && !missed.contains(entry.id) && entry.eye != .closed,
+                          flaws: entry.penalties)
+        }, pick: picks.first?.id, suggestions: suggestions, config: config)
+        for (id, change) in checked {
+            switch change {
+            case .keep:
+                suggestions[id] = .keep
+                duplicateOf[id] = nil
+                capped[id] = nil
+            case .similar(let pick):
+                suggestions[id] = .nearDuplicate
+                duplicateOf[id] = pick
+                capped[id] = pick
+            }
+        }
 
         let bestPickSharpness = picks.first?.sharpness
         for entry in scored {
@@ -408,7 +431,10 @@ enum CullRanker {
             }
             why.sameShot = capped[entry.id] != nil
             why.people = people[entry.id]?.why
-            why.blur = entry.blur.kind == .none ? nil : entry.blur
+            // "Head soft" only on a frame set aside for softness: a pick, a keeper or a frame that looks like the
+            // pick is not called soft in any words.
+            let softFlag = suggestion == .soft || suggestion == .unusable
+            why.blur = entry.blur.kind == .none || (entry.blur.kind == .headSoft && !softFlag) ? nil : entry.blur
             why.kind = kindFacts[entry.id]?.why ?? burstKind.map { CullKindWhy(kind: $0.kind, noun: $0.noun, source: $0.source) }
             why.focusMissed = missed.contains(entry.id)
             why.allMissedFocus = allMissed && entry.id == leastSoftMissed
@@ -430,6 +456,63 @@ enum CullRanker {
             result = TasteRanking.apply(result, features: features, sharpness: rankSharpness, kind: kind, model: model).ranks
         }
         return result
+    }
+
+    // MARK: Softness past the noise
+
+    /// What the softness check needs to know about a frame.
+    struct SoftnessFrame {
+        let id: CullContentID
+        /// The sharpness the burst is ranked by (head region or whole subject).
+        let sharpness: Double
+        /// The whole subject's own pixels (comparable across frames whatever the ranking used).
+        let subjectSharpness: Double
+        let hasSubject: Bool
+        let featurePrint: Data?
+        /// Not unusable, focus not missed, eye not closed.
+        let usable: Bool
+        let flaws: [CullPenalty]
+    }
+
+    enum SoftnessChange: Equatable {
+        /// Kept: clearly sharper on the subject than the pick.
+        case keep
+        /// Set aside as looking like the pick, without any claim of softness.
+        case similar(CullContentID)
+    }
+
+    /// Penalties that are a real reason to set a frame aside, whatever its sharpness.
+    static let decisiveFlaws: Set<CullPenalty> = [.eyeClosed, .motionBlur, .noSubject, .focusShifted]
+
+    /// Two rules on top of the score. (1) A frame clearly sharper on the subject than the pick
+    /// (`clearlySharper` × its whole-subject sharpness) is never set aside: the head region can mislead, the
+    /// subject's own pixels are the check. (2) A frame suggested as soft only for sharpness that is still at
+    /// least `softMinRelative` of the pick is within what the measure varies between equally good frames of a
+    /// burst (16 frames a photographer kept all of spread from 73% to 100%): it is set aside as looking like
+    /// the pick when it does (feature-print distance at most `sameShotDistance`), else kept. Returns the
+    /// changed frames.
+    static func softnessCheck(_ frames: [SoftnessFrame], pick: CullContentID?, suggestions: [CullContentID: CullSuggestion],
+                              config: CullConfig) -> [CullContentID: SoftnessChange] {
+        guard let pick, let best = frames.first(where: { $0.id == pick }), best.sharpness > 0 else { return [:] }
+        var changes: [CullContentID: SoftnessChange] = [:]
+        for frame in frames where frame.id != pick && frame.usable {
+            guard let suggestion = suggestions[frame.id], suggestion == .soft || suggestion == .nearDuplicate else { continue }
+            if frame.hasSubject, best.hasSubject, best.subjectSharpness > 0,
+               frame.subjectSharpness >= config.clearlySharper * best.subjectSharpness {
+                changes[frame.id] = .keep
+                continue
+            }
+            guard suggestion == .soft, frame.sharpness >= config.softMinRelative * best.sharpness,
+                  decisiveFlaws.isDisjoint(with: frame.flaws) else { continue }
+            let alike: Bool
+            if let a = frame.featurePrint, let b = best.featurePrint, let d = FeaturePrintMath.distance(a, b) {
+                alike = d <= config.sameShotDistance
+            } else {
+                alike = true  // a burst without feature prints: one moment
+            }
+            changes[frame.id] = alike ? .similar(pick) : .keep
+        }
+        return changes
     }
 
     // MARK: One moment, one or two keepers

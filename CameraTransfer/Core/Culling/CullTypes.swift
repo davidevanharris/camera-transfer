@@ -276,12 +276,14 @@ struct FrameAnalysis: Codable, Hashable, Sendable {
     /// background regions (deliberate blur); 4: subject kind, sharpest-area regions, scene measures and
     /// learned assessment scores; 5: the subject is a classified creature region when there is one (a small
     /// bird in front of sharp roots), and `subjectFocus` (subject vs the sharpest area elsewhere); 6: a subject
-    /// with too little structure to judge (smooth white feathers, smooth skin) gets no focus verdict.
+    /// with too little structure to judge (smooth white feathers, smooth skin) gets no focus verdict; 7: the
+    /// subject and its head are measured on the subject's own pixels (a foreground outline when one matches a
+    /// box-shaped subject, a few pixels in from the edge), never on the background inside the box.
     ///
     /// Changing this number makes `CullAnalysisCache` drop every saved result, so every card and every Photos
     /// scope is analysed again from nothing. Bump it only when the measures really changed, and say so in
     /// What's New. A test pins the value (`CullKeepAnalysisTests.testAnalysisVersionIsPinned`).
-    static let currentVersion = 6
+    static let currentVersion = 7
 
     var version: Int = FrameAnalysis.currentVersion
     var subjectBox: NormRect = .centre

@@ -42,6 +42,11 @@ struct CullConfig: Codable, Equatable, Sendable {
     var mediumBurstMax: Int = 20
     /// A second or third pick must still score within this of the best, or it is not suggested.
     var pickMaxDrop: Double = 0.5
+    /// A frame is called soft only below this share of the pick's sharpness; above it, it is within what the
+    /// measure varies between equally good frames, and is set aside as looking like the pick instead.
+    var softMinRelative: Double = 0.7
+    /// A frame this much sharper on the subject (its own pixels) than the pick is never set aside.
+    var clearlySharper: Double = 1.15
     /// Feature-print distance below which a keep candidate is a near-duplicate of a better pick.
     var nearDuplicateDistance: Double = 0.08
     /// Keepers suggested per look within a burst: frames within `sameShotDistance` of a better keeper

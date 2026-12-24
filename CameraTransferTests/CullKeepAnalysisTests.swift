@@ -100,7 +100,7 @@ final class CullKeepAnalysisTests: XCTestCase {
     func testAnalysisVersionsArePinned() {
         // Bumping either number drops every saved result (see the comment on `FrameAnalysis.currentVersion`).
         // Change these on purpose, together with What's New, never as a side effect.
-        XCTAssertEqual(FrameAnalysis.currentVersion, 6)
+        XCTAssertEqual(FrameAnalysis.currentVersion, 7)
         XCTAssertEqual(CullCaptureMetadata.currentVersion, 3)
     }
 

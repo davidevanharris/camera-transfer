@@ -241,6 +241,39 @@ enum FocusMeasure {
         return LumaImage(width: w, height: h, pixels: out)
     }
 
+    /// Pixels of the subject far enough in from its outline to be measured: each weight becomes the smallest
+    /// within `radius` pixels (a square minimum filter, done per axis). The outline itself mixes in the
+    /// background, so a sharp background next to a soft subject would read as subject detail.
+    static func eroded(_ weights: [Float], width: Int, height: Int, radius: Int) -> [Float] {
+        guard radius > 0, width > 0, height > 0, weights.count == width * height else { return weights }
+        var rows = weights
+        for y in 0..<height {
+            let row = y * width
+            for x in 0..<width {
+                var low = weights[row + x]
+                for dx in max(0, x - radius)...min(width - 1, x + radius) where weights[row + dx] < low { low = weights[row + dx] }
+                rows[row + x] = low
+            }
+        }
+        var out = rows
+        for y in 0..<height {
+            for x in 0..<width {
+                var low = rows[y * width + x]
+                for dy in max(0, y - radius)...min(height - 1, y + radius) where rows[dy * width + x] < low { low = rows[dy * width + x] }
+                out[y * width + x] = low
+            }
+        }
+        return out
+    }
+
+    /// `eroded`, unless that leaves less than `minShare` of the weight (a thin or tiny subject): then the
+    /// weights as they are.
+    static func inner(_ weights: [Float], width: Int, height: Int, radius: Int, minShare: Float = 0.25) -> [Float] {
+        let inside = eroded(weights, width: width, height: height, radius: radius)
+        let before = weights.reduce(0, +)
+        return before > 0 && inside.reduce(0, +) >= minShare * before ? inside : weights
+    }
+
     static func downsampleWeights(_ weights: [Float], width: Int, height: Int) -> [Float] {
         downsample2(LumaImage(width: width, height: height, pixels: weights)).pixels
     }
