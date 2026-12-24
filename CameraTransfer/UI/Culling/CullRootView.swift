@@ -548,6 +548,7 @@ struct CullBurstListView: View {
     @State private var confirmClose = false
     @State private var quickReview = false
     @State private var showWeeklyPicks = false
+    @State private var showKeepExactly = false
     @State private var confirmStopAnalysis = false
     @State private var confirmReviewAll = false
     @State private var showFilterChoices = false
@@ -698,6 +699,12 @@ struct CullBurstListView: View {
                         }
                     }
                     Button {
+                        presentAfterMenu { showKeepExactly = true }
+                    } label: {
+                        Label(CullKeepExactlyWording.menuTitle, systemImage: "number.circle")
+                    }
+                    .disabled(model.visibleBursts.isEmpty)
+                    Button {
                         presentAfterMenu { showWeeklyPicks = true }
                     } label: {
                         Label("Family Picks\u{2026}", systemImage: "person.2")
@@ -722,6 +729,9 @@ struct CullBurstListView: View {
         }
         .sheet(isPresented: $showWeeklyPicks) {
             CullWeeklyPicksView(model: model)
+        }
+        .sheet(isPresented: $showKeepExactly) {
+            CullKeepExactlyView(model: model)
         }
         .sheet(item: $clipBurst) { target in
             BurstVideoSheet(model: model, burstID: target.id)
