@@ -300,16 +300,20 @@ enum TripWording {
         return parts.joined(separator: " \u{00B7} ")
     }
 
-    /// "Sat 12 Dec" (with the year when it is not `currentYear`).
+    /// "Sat 12 Dec" (with the year when it is not `currentYear`): day before month, as trip names are.
     static func dayTitle(_ key: BestDayKey, currentYear: Int, locale: Locale = .current) -> String {
+        let calendar = TripAlbumNaming.calendar
+        let date = TripCalendar.date(key)
+        let parts = calendar.dateComponents([.year, .month, .day, .weekday], from: date)
+        let months = TripAlbumNaming.monthSymbols(for: locale)
         let formatter = DateFormatter()
         formatter.locale = locale
-        formatter.calendar = TripAlbumNaming.calendar
-        formatter.timeZone = TripAlbumNaming.calendar.timeZone
-        let date = TripCalendar.date(key)
-        let template = TripAlbumNaming.year(of: date) == currentYear ? "EEEdMMM" : "EEEdMMMyyyy"
-        formatter.setLocalizedDateFormatFromTemplate(template)
-        return formatter.string(from: date)
+        let weekdays = formatter.shortStandaloneWeekdaySymbols ?? []
+        let weekday = weekdays.count == 7 ? weekdays[((parts.weekday ?? 1) - 1) % 7] : ""
+        let month = months[min(max(parts.month ?? 1, 1), months.count) - 1]
+        var text = "\(parts.day ?? 1) \(month)"
+        if parts.year != currentYear { text += " \(parts.year ?? 0)" }
+        return weekday.isEmpty ? text : weekday + " " + text
     }
 
     /// Spoken for a day row: "Saturday 12 December: Imported 212, 14 bursts to review".
