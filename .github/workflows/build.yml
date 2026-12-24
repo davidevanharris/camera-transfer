@@ -1,6 +1,11 @@
 name: Build and test
 on:
   push:
+    # A push that changes only the Weather Frog app cannot change this app, so it does not start this
+    # 25-minute run. Those runs were filling the queue for the Mac runners.
+    paths-ignore:
+      - 'weather-frog/**'
+      - '.github/workflows/weather-frog*'
   workflow_dispatch:
 jobs:
   build:
