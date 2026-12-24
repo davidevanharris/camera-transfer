@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "code": "vi",
+  "praise": [
+    { "t": "Tuyệt vời!", "en": "Great!", "say": "twyet ver-ee" },
+    { "t": "Giỏi lắm!", "en": "Well done!", "say": "zoy lam" },
+    { "t": "Lắng nghe giỏi lắm!", "en": "You listened carefully!", "say": "lang ngeh zoy lam" },
+    { "t": "Cố gắng tốt lắm!", "en": "Good try!", "say": "koh gang toht lam" }
+  ],
+  "prompts": {
+    "listen": { "t": "Lắng nghe nhé.", "en": "Listen.", "say": "lang ngeh nyeh" },
+    "yourTurn": { "t": "Đến lượt rồi đấy!", "en": "Your turn!", "say": "dayn lur-ut zoy day" },
+    "again": { "t": "Lần nữa nhé.", "en": "Again.", "say": "lun nur-uh nyeh" },
+    "slowly": { "t": "Chậm thôi nhé.", "en": "Slowly.", "say": "chum toy nyeh" },
+    "whatIsIt": { "t": "Đây là gì?", "en": "What is it?", "say": "day lah zee" },
+    "whereIs": { "t": "Đâu là {word}?", "en": "Where is {word}?" },
+    "isIt": { "t": "Có phải {word} không?", "en": "Is it {word}?" },
+    "yes": { "t": "Đúng rồi.", "en": "Yes.", "say": "doong zoy" },
+    "no": { "t": "Không phải.", "en": "No.", "say": "khohng figh" },
+    "and": { "t": "và", "en": "and", "say": "vah" },
+    "today": { "t": "hôm nay", "en": "today", "say": "hohm nigh" },
+    "howAreYou": { "t": "Bạn có khỏe không?", "en": "How are you?", "say": "ban kaw khweh khohng" },
+    "imFine": { "t": "Mình khỏe, cảm ơn bạn.", "en": "I'm fine, thank you.", "say": "meeng khweh, kahm ern ban" },
+    "whatsYourName": { "t": "Bạn tên là gì?", "en": "What is your name?", "say": "ban ten lah zee" },
+    "myNameIs": { "t": "Mình tên là {name}.", "en": "My name is {name}." }
+  },
+  "commands": [
+    { "id": "jump", "t": "Nhảy lên!", "en": "Jump!", "say": "nyigh layn", "word": "w:hops" },
+    { "id": "walk", "t": "Đi bộ nào!", "en": "Walk!", "say": "dee boh now", "word": "w:walks" },
+    { "id": "sleep", "t": "Đi ngủ thôi!", "en": "Sleep!", "say": "dee ngoo toy", "word": "w:sleeps" },
+    { "id": "wave", "t": "Vẫy tay nào!", "en": "Wave!", "say": "vay tigh now", "word": null },
+    { "id": "clap", "t": "Vỗ tay nào!", "en": "Clap your hands!", "say": "voh tigh now", "word": null },
+    { "id": "touchHead", "t": "Sờ lên đầu!", "en": "Touch your head!", "say": "ser layn doh", "word": "w:head" },
+    { "id": "touchNose", "t": "Sờ vào mũi!", "en": "Touch your nose!", "say": "ser vow moo-ee", "word": "w:nose" },
+    { "id": "spin", "t": "Xoay một vòng!", "en": "Spin around!", "say": "swigh moht vawng", "word": null }
+  ],
+  "sounds": [
+    { "id": "tones", "letters": "a à á ả ã ạ", "like": "six tones: the mark above or below a vowel tells you how the voice moves (no mark = level, ` = low and falling, ´ = rising, a little hook (ả) = dipping, ~ = rising with a catch, a dot below = low and short). A different mark makes a different word, so always say the mark", "words": ["w:two", "w:pink", "w:purple", "w:red", "w:nose", "w:mouth"] },
+    { "id": "dd", "letters": "đ", "like": "d in dog: the letter with a line through it", "words": ["w:cloud", "w:red", "w:black", "w:head", "w:tail", "w:rock"] },
+    { "id": "d", "letters": "d, gi, r", "like": "z in zoo: in Hà Nội speech plain d, gi and r all make this sound", "words": ["w:river", "w:blue", "w:wind", "w:shoes", "w:forest"] },
+    { "id": "x", "letters": "x", "like": "s in sun, never ks", "words": ["w:hi", "w:grey", "w:green", "w:blue"] },
+    { "id": "tr", "letters": "ch, tr", "like": "ch in chin: in Hà Nội speech ch and tr sound the same", "words": ["w:sun", "w:moon", "w:white", "w:nine", "w:legs", "w:runs"] },
+    { "id": "nh", "letters": "nh", "like": "ny in canyon at the start of a word; at the end, after a, it sounds like ing and the a sounds like the ai in rain (xanh = saing)", "words": ["w:hops", "w:blue", "w:wings", "w:coldness"] },
+    { "id": "ng", "letters": "ng, ngh", "like": "ng in sing, but it can also start a word: hum the ng, then open into the vowel", "words": ["w:sleeps", "w:star", "w:mountain", "w:goodnight", "w:hangs"] },
+    { "id": "kh", "letters": "kh", "like": "the throaty ch in Scottish loch, a soft scrape at the back of the mouth", "words": ["w:no", "w:scarf", "w:coat", "w:forest"] },
+    { "id": "o", "letters": "o, ô", "like": "o is aw as in saw; ô (with a little hat) is oh as in go", "words": ["w:red", "w:beak", "w:river", "w:four", "w:leafumbrella", "w:star"] },
+    { "id": "er", "letters": "ơ, ư", "like": "ơ is er as in her with no r; ư is like oo in moon said with a smile, lips spread and not rounded", "words": ["w:thanks", "w:swims", "w:rain", "w:ten", "w:fog"] }
+  ],
+  "chant": [
+    { "t": "Một, hai, ba, nhảy thêm lần nữa!", "en": "One, two, three, jump again!", "say": "moht, high, bah, nyigh taym lun nur-uh" },
+    { "t": "Bốn, năm, sáu, con ếch nhảy cao.", "en": "Four, five, six, the frog hops.", "say": "bohn, nam, sow, kawn ayk nyigh kow" },
+    { "t": "Bảy, tám, chín, mặt trời đây rồi.", "en": "Seven, eight, nine, the sun is here.", "say": "bigh, tahm, cheen, mat cher-ee day zoy" },
+    { "t": "Mười! Tạm biệt, hẹn gặp lại nhé!", "en": "Ten! Goodbye, see you soon!", "say": "mur-uh-ee! tahm byet, hen gap ligh nyeh" }
+  ],
+  "noAction": [],
+  "stories": [
+    {
+      "id": "rainyday",
+      "title": { "t": "Một ngày mưa", "en": "A rainy day", "say": "moht ngigh mur-uh" },
+      "pages": [
+        { "t": "Xin chào! Con ếch đây rồi.", "en": "Hello! The frog is here.", "say": "seen chow! kawn ayk day zoy", "picture": "animal:glass-manduriacu", "words": ["w:hi"] },
+        { "t": "Trời mưa rồi.", "en": "It is raining.", "say": "cher-ee mur-uh zoy", "picture": "wx:rain", "words": ["w:rain"] },
+        { "t": "Con ếch có một chiếc ô lá.", "en": "The frog has a leaf umbrella.", "say": "kawn ayk kaw moht chyek oh lah", "picture": "animal:glass-manduriacu:7", "words": ["w:leafumbrella"] },
+        { "t": "Con ếch nhảy. Một, hai, ba!", "en": "The frog hops. One, two, three!", "say": "kawn ayk nyigh. moht, high, bah", "picture": "animal:glass-manduriacu:1", "words": ["w:hops", "w:one", "w:two", "w:three"] },
+        { "t": "Mặt trời đây rồi! Có cả cầu vồng nữa!", "en": "Here is the sun! And the rainbow!", "say": "mat cher-ee day zoy! kaw kah koh vohng nur-uh", "picture": "wx:rainbow", "words": ["w:sun", "w:rainbow"] },
+        { "t": "Tạm biệt bạn ếch! Hẹn gặp lại nhé!", "en": "Goodbye, frog! See you later!", "say": "tahm byet ban ayk! hen gap ligh nyeh", "picture": "animal:glass-manduriacu", "words": ["w:bye", "w:seeyou"] }
+      ]
+    }
+  ]
+}

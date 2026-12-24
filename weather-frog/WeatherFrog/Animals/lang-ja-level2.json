@@ -1,0 +1,6800 @@
+{
+ "version": 1,
+ "level": 2,
+ "code": "ja",
+ "reviewed": false,
+ "about": "Language Animals level 2, Japanese. Same conventions as ja.json (read its 'about'): standard Tokyo Japanese as a parent speaks it to a 5-10 year old; 't' in kana only (hiragana, katakana for loanwords and animal names, no kanji), words never split by spaces and a space after each phrase chunk (wakachigaki); 'tr' modified Hepburn romaji with macrons, particles as separate words, sentences capitalised; 'say' a beat guide (one hyphen-separated piece per mora, っ written as the consonant alone, long vowels written twice, pitch not marked). Japanese has no articles, gender, plural, case or verb agreement, so there is no 'f', no 'obj' and no 'g' anywhere: every word drops into every pattern as stored ('obj' slots use 't'). FORMS: nouns are bare (no 'the', no 'my': family words are what a child calls them, ママ, パパ, おにいちゃん); verbs and the play and caring actions are the plain dictionary form in both 't' and 'inf' (the patterns add ことが できるよ, のが すきだよ, いっしょに ...？); feelings and sizes are full predicates ending in a verb or an i-adjective, so 'よ' follows directly; the 'it is ...' weather words are whole clauses (はれて いる, かぜが つよい). The where-chunks ('loc', also in moreForms) and the 'to' chunks are written WITHOUT their final particle (おがわの そば, こうえん), because Japanese chooses the particle by the verb: the patterns add に (lives, is at, let's go) or で (does something at). The 'when' chunks are complete time adverbs (よる, あさ, はるに). The cards 'safe', 'clean', 'quiet' and 'needs' are the bare words (あんぜん, きれい, しずか, ひつよう); no pattern uses them. GAPS AND CHOICES: Japanese has no word for a brother or sister without saying older or younger, so 'my brother' / 'my sister' are おにいちゃん / おねえちゃん (big brother / big sister), what a small child most often says; 'the mother' / 'the father' (animal family) are おかあさん / おとうさん, so 'my mum' / 'my dad' are ママ / パパ to keep the cards apart; 'I' is わたし (boys also say ぼく). Words that share a sound: あし is both 'legs' (level 1) and 'feet', はね both 'wings' (level 1) and 'feathers', した both 'under' and 'tongue', and 'with' (と いっしょに) is close to 'together' (いっしょに): each pair carries 'avoid' so they are never rival answers. 'leaves' (food) is きの は (tree leaves) to keep it apart from level 1 はっぱ (the leaf). 'moth' is ガ, written in katakana as in children's picture encyclopedias so it is not read as the particle が. Counting: the bare counting numbers are used wherever a number fills a slot; written pages that count animals use the counter ひき (さんびき) and other things つ (ふたつ). Chants are new Japanese chants with an honest English 'gloss' on every line. Not yet checked by a native speaker.",
+ "notes": [
+  "WHAT THIS IS. The English master for level 2 of Language Animals. Copy it to web/data/lang/<code>.level2.json, set \"code\", and fill in every empty \"t\" (the words in your language) and \"say\" (a sound guide a grown-up can read aloud, capitals on the stressed syllable, same style as <code>.json). Russian and Hebrew also add \"tr\" (romanised spelling) beside every \"t\". Do not change any id, \"en\", \"icon\", \"picture\", \"group\", \"words\", slot name or {placeholder}. Level 1 (<code>.json, 84 words) stays as it is; ids here never repeat a level 1 id, and ids in \"words\" lists may point to either level.",
+  "WRITE FOR A CHILD OF 5 TO 10. Use the everyday word a parent would say, not the dictionary's first choice (es 'mamá' not 'madre' for 'my mum'; fr 'maman'). Keep to one regional standard per file, the same one as the level 1 file (es: Latin American; pt: Brazilian; fr: France; bzj: the Belize Kriol Project spelling).",
+  "FORMS. Every word has one main form, \"t\", chosen so it drops straight into the phrases. Each group's \"form\" line says which. In short: nouns carry 'the' (my-family words carry 'my'; food is written as it follows 'eats'); verbs are in the he/she/it form; weather entries are whole 'it is ...' clauses; feelings, sizes and the caring adjectives are predicates that already hold their own 'is' (so Spanish can use ser, estar or tener word by word).",
+  "EXTRA FORMS THAT ARE ALREADY IN THE FILE. Some words carry a second chunk with its own English: \"loc\" (where: 'in the rainforest'), \"to\" (where to: 'to the park'), \"inf\" (dictionary form of a verb: 'play'), \"me\" (a feeling said about yourself: 'I am happy'), \"when\" (time adverb: 'at night'). Fill in \"t\" and \"say\" (and \"tr\") inside each. Write the whole chunk, preposition and case included, lower-case, no full stop. \"moreForms\" asks for the same kind of chunk for some level 1 words (dictionary forms of the ten actions, where-chunks of nine nature words).",
+  "EXTRA FORMS YOU ADD ONLY IF YOUR LANGUAGE NEEDS THEM. (1) \"f\": the feminine form, an object { \"t\", \"say\", \"tr\" } beside \"t\", on any word, chunk or phrase whose wording changes when the animal (or the speaker) is feminine: feelings, sizes, caring adjectives, colours (put colour feminines in \"moreForms\" under the colour's id), and in Hebrew also verbs and whole phrases ('גר' / 'גרה'). (2) \"obj\": the object form, same shape, where a noun changes after 'I see', 'I love', 'I wear', 'We protect' (Russian accusative: 'луну', 'мою маму'). (3) In \"animalForms\", for each of the 32 animals: \"g\" = 'm' or 'f' (the grammatical gender of the name used in <code>.json; Russian may also use 'n'), and \"obj\" only where the name changes as an object. Spanish, Portuguese, French and Italian need \"g\" and \"f\"; Russian needs \"g\", \"f\" and \"obj\"; Hebrew needs \"g\" and \"f\"; Belize Kriol needs none of these, so leave them out.",
+  "PHRASES. \"slots\" says which words may fill each {placeholder} and in which form; a slot takes only those allowed words that actually have that form (a group named in a slot can also hold words without it, and those are left out). \"trap\" names the grammar problem that phrase could hit and how the stored forms avoid it: read it before translating. If a phrase still cannot be made to work with every allowed word, list the word ids that break it in an added \"not\": [ids] on the phrase rather than bending the sentence. \"fill\" tells the app how the phrase may be used: 'any' (any allowed word), 'live' (from today's real weather or date), 'facts' (only pairs listed in \"facts\", so the app never says something untrue about an animal), 'authored' (only in the written stories and conversations).",
+  "NO NATURAL EQUIVALENT. If a word, chunk, phrase or line has no natural equivalent in your language, do not force it and do not borrow the English: add \"skip\": true to that entry (or to that one chunk) and leave \"t\" empty. The app leaves skipped items out, and leaves out any unit line, story page or phrase filling that needs them. Likely cases: spring, autumn and winter in Belize Kriol; 'gum leaves' or 'leaf tent' where only a long description exists; a feeling that Russian can only say with a dative. A short, natural paraphrase is better than a skip when a child would understand it.",
+  "STORIES AND CONVERSATIONS. Each story uses only the words and phrases of its own unit and earlier units, so a child can read it after finishing the unit. Translate each page as a whole natural sentence, but keep to the same words (the ids in \"words\") and do not add vocabulary. Animal names are the ones in <code>.json. The facts are taken from the app's animal records: do not add colours, foods, places or habits that the English does not state. In \"conversation\", {name} is the child's own name.",
+  "CHANTS. These are call-and-response chants: a grown-up or the app says the 'call' lines, the child answers with the 'response' lines. Do NOT translate them literally. Write a natural four-line chant in your language with rhythm and, if you can, rhyme, on the same theme and using as many of the listed \"words\" as fit. Put the true meaning of what you wrote in an added \"gloss\" (English) on each line so the app can show it.",
+  "ICONS. Same codes as level 1: 'animal:<id>' or 'animal:<id>:<cell 0-9>' (cells: 0 resting, 1 and 2 moving, 3 eating, 4 its special behaviour, 5 asleep, 6 sun hat, 7 leaf umbrella, 8 scarf and woolly hat, 9 nightcap), 'land:<landscape id>', 'wx:<symbol>', 'swatch:<#rrggbb>', 'dots:<1-10>', or null for a letter tile. Icons are not unique: several words share a picture (three weather words use the storm symbol), so a matching game must not offer two words with the same icon as rival answers. Days, months, numbers above ten, family members without an animal picture and the little words are letter tiles.",
+  "UNITS. Twelve units in teaching order. \"words\" is the core list a child must learn (level 1 and level 2 ids mixed); \"more\" is optional extra vocabulary on the same theme; \"phrases\" lists the two or three phrases the unit introduces and may name a level 1 phrase id ('wears'); the level 1 phrases 'does' and 'here' are taken as known throughout. \"animal\" is the unit's guide and \"habitat\" its landscape.",
+  "CHECK BEFORE YOU HAND IT BACK. The file must be valid JSON; every \"t\" is filled or its entry says \"skip\": true; no id, icon or English text has changed; every {placeholder} in a phrase's \"en\" appears once in its \"t\" (and \"f\")."
+ ],
+ "groups": [
+  {
+   "id": "sky",
+   "en": "Sky and weather",
+   "t": "そらと おてんき",
+   "tr": "sora to otenki",
+   "say": "so-ra-to o-te-n-ki",
+   "form": "Nouns carry 'the'. The 'it is ...' entries are whole lower-case clauses, written the way the language really says that weather (es 'hace sol', 'está nublado', 'llueve'; fr 'il fait chaud', 'il pleut'; ru 'солнечно'; he 'שמשי'). They follow 'Today' and 'When' in the phrases, so do not force one verb on all of them."
+  },
+  {
+   "id": "time",
+   "en": "Seasons and time of day",
+   "t": "きせつと じかん",
+   "tr": "kisetsu to jikan",
+   "say": "ki-se-tsu-to ji-ka-n",
+   "form": "'t' is the noun as it follows 'I love' (with its article where the language wants one). 'when' is the adverb chunk: 'in spring', 'at night', 'in the morning' (ru 'весной', 'ночью', 'утром'; es 'en primavera', 'de noche', 'por la mañana'). Belize has a rainy season and a dry season: skip spring, autumn and winter there if they are not natural."
+  },
+  {
+   "id": "calendar",
+   "en": "Days and months",
+   "t": "カレンダー",
+   "tr": "karendā",
+   "say": "ka-re-n-da-a",
+   "form": "The bare name as it follows 'Today is' (no article, nominative). Keep the language's own capital-letter habit (es, fr, it, pt, ru write them small)."
+  },
+  {
+   "id": "feelings",
+   "en": "Feelings",
+   "t": "きもち",
+   "tr": "kimochi",
+   "say": "ki-mo-chi",
+   "form": "'t' is the predicate that follows an animal: 'is happy' (es 'está feliz', 'tiene hambre'; fr 'est content', 'a faim'; ru 'рад', 'хочет есть'; he 'שמח', 'רעב'). 'me' is the same feeling said about yourself: 'I am happy' (es 'estoy feliz', 'tengo sed'; ru 'мне холодно'), lower-case, no full stop. Where the form changes with gender, 't' is masculine and you add 'f' (see notes)."
+  },
+  {
+   "id": "family",
+   "en": "Family",
+   "t": "かぞく",
+   "tr": "kazoku",
+   "say": "ka-zo-ku",
+   "form": "My-family words carry 'my' (es 'mi mamá', fr 'ma maman', ru 'моя мама', he 'אמא שלי', it 'mia mamma') so the possessive never has to agree inside a phrase. Animal-family words carry 'the'."
+  },
+  {
+   "id": "food",
+   "en": "Food the animals eat",
+   "t": "どうぶつの たべもの",
+   "tr": "dōbutsu no tabemono",
+   "say": "do-o-bu-tsu-no ta-be-mo-no",
+   "form": "Written exactly as it follows 'eats': en 'bamboo', 'a fig' (es 'bambú', 'un higo'; fr 'du bambou', 'une figue'; ru accusative 'бамбук', 'траву'). 'drinks' is a verb in the he/she/it form."
+  },
+  {
+   "id": "homes",
+   "en": "Homes and habitats",
+   "t": "どうぶつの すみか",
+   "tr": "dōbutsu no sumika",
+   "say": "do-o-bu-tsu-no su-mi-ka",
+   "form": "'t' is the noun with 'the'. 'loc' is the whole where-chunk with its preposition and case: 'in the rainforest', 'on the branch', 'by the stream' (ru 'в тропическом лесу'; pt 'na floresta'; he 'ביער הגשם')."
+  },
+  {
+   "id": "kinds",
+   "en": "Animal kinds and babies",
+   "t": "どうぶつの なかまと あかちゃん",
+   "tr": "dōbutsu no nakama to akachan",
+   "say": "do-o-bu-tsu-no na-ka-ma-to a-ka-cha-n",
+   "form": "Nouns with 'the', singular (except 'the eggs')."
+  },
+  {
+   "id": "body2",
+   "en": "More body parts",
+   "t": "もっと からだ",
+   "tr": "motto karada",
+   "say": "mo-t-to ka-ra-da",
+   "form": "Nouns with 'the', same style as the level 1 body words (plural where English is plural)."
+  },
+  {
+   "id": "sizes",
+   "en": "Sizes and opposites",
+   "t": "おおきさと はんたいの ことば",
+   "tr": "ōkisa to hantai no kotoba",
+   "say": "o-o-ki-sa-to ha-n-ta-i-no ko-to-ba",
+   "form": "'t' is the predicate that follows an animal: 'is big', 'is wet' (es chooses ser or estar per word: 'es grande', 'está mojado'; ru and he have no 'is': 'большой', 'גדול'). Masculine in 't', feminine in 'f' where it differs."
+  },
+  {
+   "id": "places",
+   "en": "Places to go",
+   "t": "おでかけする ところ",
+   "tr": "odekake suru tokoro",
+   "say": "o-de-ka-ke-su-ru to-ko-ro",
+   "form": "'t' is the noun with 'the'. 'to' is the whole chunk that follows 'Let's go': 'to the park' (es 'al parque', fr 'au parc', ru 'в парк', he 'לפארק')."
+  },
+  {
+   "id": "play",
+   "en": "Things to do outside",
+   "t": "そとで あそぼう",
+   "tr": "soto de asobō",
+   "say": "so-to-de a-so-bo-o",
+   "form": "'t' is the he/she/it form, like the level 1 actions ('plays'). 'inf' is the dictionary form that follows 'I can', 'I like to', 'Let's' ('play': es 'jugar', ru 'играть', he 'לשחק', bzj 'play')."
+  },
+  {
+   "id": "bignumbers",
+   "en": "Numbers 11 to 20 and tens",
+   "t": "おおきな かず",
+   "tr": "ōkina kazu",
+   "say": "o-o-ki-na ka-zu",
+   "form": "Counting form, as said when counting aloud."
+  },
+  {
+   "id": "little",
+   "en": "Question words and little words",
+   "t": "しつもんの ことばと ちいさな ことば",
+   "tr": "shitsumon no kotoba to chiisana kotoba",
+   "say": "shi-tsu-mo-n-no ko-to-ba-to chi-i-sa-na ko-to-ba",
+   "form": "Card words only: they are never dropped into a phrase slot, so write the plain dictionary form."
+  },
+  {
+   "id": "caring",
+   "en": "Caring for nature",
+   "t": "しぜんを たいせつに",
+   "tr": "shizen o taisetsu ni",
+   "say": "shi-ze-n-o ta-i-se-tsu-ni",
+   "form": "Verbs: 't' he/she/it form, 'inf' dictionary form. 'is safe', 'is clean', 'is rare', 'is quiet' are predicates like the sizes. Nouns carry 'the'."
+  }
+ ],
+ "words": [
+  {
+   "id": "thunder",
+   "group": "sky",
+   "en": "the thunder",
+   "t": "かみなり",
+   "tr": "kaminari",
+   "say": "ka-mi-na-ri",
+   "icon": "wx:storm"
+  },
+  {
+   "id": "lightning",
+   "group": "sky",
+   "en": "the lightning",
+   "t": "いなずま",
+   "tr": "inazuma",
+   "say": "i-na-zu-ma",
+   "icon": "wx:storm"
+  },
+  {
+   "id": "drizzle",
+   "group": "sky",
+   "en": "the drizzle",
+   "t": "こさめ",
+   "tr": "kosame",
+   "say": "ko-sa-me",
+   "icon": "wx:rain"
+  },
+  {
+   "id": "snowflake",
+   "group": "sky",
+   "en": "the snowflake",
+   "t": "ゆきの けっしょう",
+   "tr": "yuki no kesshō",
+   "say": "yu-ki-no ke-s-sho-o",
+   "icon": "wx:cold"
+  },
+  {
+   "id": "ice",
+   "group": "sky",
+   "en": "the ice",
+   "t": "こおり",
+   "tr": "kōri",
+   "say": "ko-o-ri",
+   "icon": "wx:cold"
+  },
+  {
+   "id": "puddle",
+   "group": "sky",
+   "en": "the puddle",
+   "t": "みずたまり",
+   "tr": "mizutamari",
+   "say": "mi-zu-ta-ma-ri",
+   "icon": null
+  },
+  {
+   "id": "thermometer",
+   "group": "sky",
+   "en": "the thermometer",
+   "t": "おんどけい",
+   "tr": "ondokei",
+   "say": "o-n-do-ke-i",
+   "icon": "wx:hot"
+  },
+  {
+   "id": "shade",
+   "group": "sky",
+   "en": "the shade",
+   "t": "ひかげ",
+   "tr": "hikage",
+   "say": "hi-ka-ge",
+   "icon": "animal:bat-white:5"
+  },
+  {
+   "id": "air",
+   "group": "sky",
+   "en": "the air",
+   "t": "くうき",
+   "tr": "kūki",
+   "say": "ku-u-ki",
+   "icon": "wx:wind"
+  },
+  {
+   "id": "weather",
+   "group": "sky",
+   "en": "the weather",
+   "t": "おてんき",
+   "tr": "otenki",
+   "say": "o-te-n-ki",
+   "icon": "wx:cloud"
+  },
+  {
+   "id": "issunny",
+   "group": "sky",
+   "en": "it is sunny",
+   "t": "はれて いる",
+   "tr": "harete iru",
+   "say": "ha-re-te i-ru",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "iscloudy",
+   "group": "sky",
+   "en": "it is cloudy",
+   "t": "くもって いる",
+   "tr": "kumotte iru",
+   "say": "ku-mo-t-te i-ru",
+   "icon": "wx:cloud"
+  },
+  {
+   "id": "israining",
+   "group": "sky",
+   "en": "it is raining",
+   "t": "あめが ふって いる",
+   "tr": "ame ga futte iru",
+   "say": "a-me-ga fu-t-te i-ru",
+   "icon": "wx:rain"
+  },
+  {
+   "id": "issnowing",
+   "group": "sky",
+   "en": "it is snowing",
+   "t": "ゆきが ふって いる",
+   "tr": "yuki ga futte iru",
+   "say": "yu-ki-ga fu-t-te i-ru",
+   "icon": "wx:snow"
+  },
+  {
+   "id": "iswindy",
+   "group": "sky",
+   "en": "it is windy",
+   "t": "かぜが つよい",
+   "tr": "kaze ga tsuyoi",
+   "say": "ka-ze-ga tsu-yo-i",
+   "icon": "wx:wind"
+  },
+  {
+   "id": "isfoggy",
+   "group": "sky",
+   "en": "it is foggy",
+   "t": "きりが でて いる",
+   "tr": "kiri ga dete iru",
+   "say": "ki-ri-ga de-te i-ru",
+   "icon": "wx:fog"
+  },
+  {
+   "id": "isstormy",
+   "group": "sky",
+   "en": "there is a storm",
+   "t": "あらしが きて いる",
+   "tr": "arashi ga kite iru",
+   "say": "a-ra-shi-ga ki-te i-ru",
+   "icon": "wx:storm"
+  },
+  {
+   "id": "ishot",
+   "group": "sky",
+   "en": "it is hot",
+   "t": "あつい",
+   "tr": "atsui",
+   "say": "a-tsu-i",
+   "icon": "wx:hot"
+  },
+  {
+   "id": "iscold",
+   "group": "sky",
+   "en": "it is cold",
+   "t": "さむい",
+   "tr": "samui",
+   "say": "sa-mu-i",
+   "icon": "wx:cold"
+  },
+  {
+   "id": "iswarm",
+   "group": "sky",
+   "en": "it is warm",
+   "t": "あたたかい",
+   "tr": "atatakai",
+   "say": "a-ta-ta-ka-i",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "iscool",
+   "group": "sky",
+   "en": "it is cool",
+   "t": "すずしい",
+   "tr": "suzushii",
+   "say": "su-zu-shi-i",
+   "icon": "wx:cloud"
+  },
+  {
+   "id": "spring",
+   "group": "time",
+   "en": "spring",
+   "t": "はる",
+   "tr": "haru",
+   "say": "ha-ru",
+   "icon": "land:himalaya",
+   "when": {
+    "en": "in spring",
+    "t": "はるに",
+    "tr": "haru ni",
+    "say": "ha-ru-ni"
+   }
+  },
+  {
+   "id": "summer",
+   "group": "time",
+   "en": "summer",
+   "t": "なつ",
+   "tr": "natsu",
+   "say": "na-tsu",
+   "icon": "wx:sun",
+   "when": {
+    "en": "in summer",
+    "t": "なつに",
+    "tr": "natsu ni",
+    "say": "na-tsu-ni"
+   }
+  },
+  {
+   "id": "autumn",
+   "group": "time",
+   "en": "autumn",
+   "t": "あき",
+   "tr": "aki",
+   "say": "a-ki",
+   "icon": "land:qinling",
+   "when": {
+    "en": "in autumn",
+    "t": "あきに",
+    "tr": "aki ni",
+    "say": "a-ki-ni"
+   }
+  },
+  {
+   "id": "winter",
+   "group": "time",
+   "en": "winter",
+   "t": "ふゆ",
+   "tr": "fuyu",
+   "say": "fu-yu",
+   "icon": "wx:snow",
+   "when": {
+    "en": "in winter",
+    "t": "ふゆに",
+    "tr": "fuyu ni",
+    "say": "fu-yu-ni"
+   }
+  },
+  {
+   "id": "rainyseason",
+   "group": "time",
+   "en": "the rainy season",
+   "t": "あめの きせつ",
+   "tr": "ame no kisetsu",
+   "say": "a-me-no ki-se-tsu",
+   "icon": "wx:rain",
+   "when": {
+    "en": "in the rainy season",
+    "t": "あめの きせつに",
+    "tr": "ame no kisetsu ni",
+    "say": "a-me-no ki-se-tsu-ni"
+   }
+  },
+  {
+   "id": "dryseason",
+   "group": "time",
+   "en": "the dry season",
+   "t": "あめが ふらない きせつ",
+   "tr": "ame ga furanai kisetsu",
+   "say": "a-me-ga fu-ra-na-i ki-se-tsu",
+   "icon": "wx:hot",
+   "when": {
+    "en": "in the dry season",
+    "t": "あめが ふらない きせつに",
+    "tr": "ame ga furanai kisetsu ni",
+    "say": "a-me-ga fu-ra-na-i ki-se-tsu-ni"
+   }
+  },
+  {
+   "id": "day",
+   "group": "time",
+   "en": "the day",
+   "t": "ひる",
+   "tr": "hiru",
+   "say": "hi-ru",
+   "icon": "wx:sun",
+   "when": {
+    "en": "in the day",
+    "t": "ひるま",
+    "tr": "hiruma",
+    "say": "hi-ru-ma"
+   }
+  },
+  {
+   "id": "night",
+   "group": "time",
+   "en": "the night",
+   "t": "よる",
+   "tr": "yoru",
+   "say": "yo-ru",
+   "icon": "wx:moon",
+   "when": {
+    "en": "at night",
+    "t": "よる",
+    "tr": "yoru",
+    "say": "yo-ru"
+   }
+  },
+  {
+   "id": "morning",
+   "group": "time",
+   "en": "the morning",
+   "t": "あさ",
+   "tr": "asa",
+   "say": "a-sa",
+   "icon": "wx:sun",
+   "when": {
+    "en": "in the morning",
+    "t": "あさ",
+    "tr": "asa",
+    "say": "a-sa"
+   }
+  },
+  {
+   "id": "afternoon",
+   "group": "time",
+   "en": "the afternoon",
+   "t": "ごご",
+   "tr": "gogo",
+   "say": "go-go",
+   "icon": null,
+   "when": {
+    "en": "in the afternoon",
+    "t": "ごご",
+    "tr": "gogo",
+    "say": "go-go"
+   }
+  },
+  {
+   "id": "evening",
+   "group": "time",
+   "en": "the evening",
+   "t": "ゆうがた",
+   "tr": "yūgata",
+   "say": "yu-u-ga-ta",
+   "icon": "wx:star",
+   "when": {
+    "en": "in the evening",
+    "t": "ゆうがた",
+    "tr": "yūgata",
+    "say": "yu-u-ga-ta"
+   }
+  },
+  {
+   "id": "sunrise",
+   "group": "time",
+   "en": "the sunrise",
+   "t": "ひので",
+   "tr": "hinode",
+   "say": "hi-no-de",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "sunset",
+   "group": "time",
+   "en": "the sunset",
+   "t": "ゆうひ",
+   "tr": "yūhi",
+   "say": "yu-u-hi",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "today",
+   "group": "time",
+   "en": "today",
+   "t": "きょう",
+   "tr": "kyō",
+   "say": "kyo-o",
+   "icon": null
+  },
+  {
+   "id": "tomorrow",
+   "group": "time",
+   "en": "tomorrow",
+   "t": "あした",
+   "tr": "ashita",
+   "say": "a-shi-ta",
+   "icon": null
+  },
+  {
+   "id": "yesterday",
+   "group": "time",
+   "en": "yesterday",
+   "t": "きのう",
+   "tr": "kinō",
+   "say": "ki-no-o",
+   "icon": null
+  },
+  {
+   "id": "now",
+   "group": "time",
+   "en": "now",
+   "t": "いま",
+   "tr": "ima",
+   "say": "i-ma",
+   "icon": null
+  },
+  {
+   "id": "monday",
+   "group": "calendar",
+   "en": "Monday",
+   "t": "げつようび",
+   "tr": "getsuyōbi",
+   "say": "ge-tsu-yo-o-bi",
+   "icon": null
+  },
+  {
+   "id": "tuesday",
+   "group": "calendar",
+   "en": "Tuesday",
+   "t": "かようび",
+   "tr": "kayōbi",
+   "say": "ka-yo-o-bi",
+   "icon": null
+  },
+  {
+   "id": "wednesday",
+   "group": "calendar",
+   "en": "Wednesday",
+   "t": "すいようび",
+   "tr": "suiyōbi",
+   "say": "su-i-yo-o-bi",
+   "icon": null
+  },
+  {
+   "id": "thursday",
+   "group": "calendar",
+   "en": "Thursday",
+   "t": "もくようび",
+   "tr": "mokuyōbi",
+   "say": "mo-ku-yo-o-bi",
+   "icon": null
+  },
+  {
+   "id": "friday",
+   "group": "calendar",
+   "en": "Friday",
+   "t": "きんようび",
+   "tr": "kin'yōbi",
+   "say": "ki-n-yo-o-bi",
+   "icon": null
+  },
+  {
+   "id": "saturday",
+   "group": "calendar",
+   "en": "Saturday",
+   "t": "どようび",
+   "tr": "doyōbi",
+   "say": "do-yo-o-bi",
+   "icon": null
+  },
+  {
+   "id": "sunday",
+   "group": "calendar",
+   "en": "Sunday",
+   "t": "にちようび",
+   "tr": "nichiyōbi",
+   "say": "ni-chi-yo-o-bi",
+   "icon": null
+  },
+  {
+   "id": "january",
+   "group": "calendar",
+   "en": "January",
+   "t": "いちがつ",
+   "tr": "ichigatsu",
+   "say": "i-chi-ga-tsu",
+   "icon": null
+  },
+  {
+   "id": "february",
+   "group": "calendar",
+   "en": "February",
+   "t": "にがつ",
+   "tr": "nigatsu",
+   "say": "ni-ga-tsu",
+   "icon": null
+  },
+  {
+   "id": "march",
+   "group": "calendar",
+   "en": "March",
+   "t": "さんがつ",
+   "tr": "sangatsu",
+   "say": "sa-n-ga-tsu",
+   "icon": null
+  },
+  {
+   "id": "april",
+   "group": "calendar",
+   "en": "April",
+   "t": "しがつ",
+   "tr": "shigatsu",
+   "say": "shi-ga-tsu",
+   "icon": null
+  },
+  {
+   "id": "may",
+   "group": "calendar",
+   "en": "May",
+   "t": "ごがつ",
+   "tr": "gogatsu",
+   "say": "go-ga-tsu",
+   "icon": null
+  },
+  {
+   "id": "june",
+   "group": "calendar",
+   "en": "June",
+   "t": "ろくがつ",
+   "tr": "rokugatsu",
+   "say": "ro-ku-ga-tsu",
+   "icon": null
+  },
+  {
+   "id": "july",
+   "group": "calendar",
+   "en": "July",
+   "t": "しちがつ",
+   "tr": "shichigatsu",
+   "say": "shi-chi-ga-tsu",
+   "icon": null
+  },
+  {
+   "id": "august",
+   "group": "calendar",
+   "en": "August",
+   "t": "はちがつ",
+   "tr": "hachigatsu",
+   "say": "ha-chi-ga-tsu",
+   "icon": null
+  },
+  {
+   "id": "september",
+   "group": "calendar",
+   "en": "September",
+   "t": "くがつ",
+   "tr": "kugatsu",
+   "say": "ku-ga-tsu",
+   "icon": null
+  },
+  {
+   "id": "october",
+   "group": "calendar",
+   "en": "October",
+   "t": "じゅうがつ",
+   "tr": "jūgatsu",
+   "say": "ju-u-ga-tsu",
+   "icon": null
+  },
+  {
+   "id": "november",
+   "group": "calendar",
+   "en": "November",
+   "t": "じゅういちがつ",
+   "tr": "jūichigatsu",
+   "say": "ju-u-i-chi-ga-tsu",
+   "icon": null
+  },
+  {
+   "id": "december",
+   "group": "calendar",
+   "en": "December",
+   "t": "じゅうにがつ",
+   "tr": "jūnigatsu",
+   "say": "ju-u-ni-ga-tsu",
+   "icon": null
+  },
+  {
+   "id": "happy",
+   "group": "feelings",
+   "en": "is happy",
+   "t": "うれしい",
+   "tr": "ureshii",
+   "say": "u-re-shi-i",
+   "icon": "animal:panda-giant:4",
+   "me": {
+    "en": "I am happy",
+    "t": "うれしい",
+    "tr": "ureshii",
+    "say": "u-re-shi-i"
+   }
+  },
+  {
+   "id": "sad",
+   "group": "feelings",
+   "en": "is sad",
+   "t": "かなしい",
+   "tr": "kanashii",
+   "say": "ka-na-shi-i",
+   "icon": null,
+   "me": {
+    "en": "I am sad",
+    "t": "かなしい",
+    "tr": "kanashii",
+    "say": "ka-na-shi-i"
+   }
+  },
+  {
+   "id": "sleepy",
+   "group": "feelings",
+   "en": "is sleepy",
+   "t": "ねむい",
+   "tr": "nemui",
+   "say": "ne-mu-i",
+   "icon": "animal:koala-vic:5",
+   "me": {
+    "en": "I am sleepy",
+    "t": "ねむい",
+    "tr": "nemui",
+    "say": "ne-mu-i"
+   }
+  },
+  {
+   "id": "hungry",
+   "group": "feelings",
+   "en": "is hungry",
+   "t": "おなかが すいて いる",
+   "tr": "onaka ga suite iru",
+   "say": "o-na-ka-ga su-i-te i-ru",
+   "icon": "animal:capy-guineapig:3",
+   "me": {
+    "en": "I am hungry",
+    "t": "おなかが すいた",
+    "tr": "onaka ga suita",
+    "say": "o-na-ka-ga su-i-ta"
+   }
+  },
+  {
+   "id": "thirsty",
+   "group": "feelings",
+   "en": "is thirsty",
+   "t": "のどが かわいて いる",
+   "tr": "nodo ga kawaite iru",
+   "say": "no-do-ga ka-wa-i-te i-ru",
+   "icon": null,
+   "me": {
+    "en": "I am thirsty",
+    "t": "のどが かわいた",
+    "tr": "nodo ga kawaita",
+    "say": "no-do-ga ka-wa-i-ta"
+   }
+  },
+  {
+   "id": "feelhot",
+   "group": "feelings",
+   "en": "is hot",
+   "t": "あつがって いる",
+   "tr": "atsugatte iru",
+   "say": "a-tsu-ga-t-te i-ru",
+   "icon": "animal:bat-flyingfox:4",
+   "me": {
+    "en": "I am hot",
+    "t": "あつい",
+    "tr": "atsui",
+    "say": "a-tsu-i"
+   }
+  },
+  {
+   "id": "feelcold",
+   "group": "feelings",
+   "en": "is cold",
+   "t": "さむがって いる",
+   "tr": "samugatte iru",
+   "say": "sa-mu-ga-t-te i-ru",
+   "icon": "animal:panda-red:8",
+   "me": {
+    "en": "I am cold",
+    "t": "さむい",
+    "tr": "samui",
+    "say": "sa-mu-i"
+   }
+  },
+  {
+   "id": "calm",
+   "group": "feelings",
+   "en": "is calm",
+   "t": "おちついて いる",
+   "tr": "ochitsuite iru",
+   "say": "o-chi-tsu-i-te i-ru",
+   "icon": "animal:snake-kingcobra:4",
+   "me": {
+    "en": "I am calm",
+    "t": "おちついて いる",
+    "tr": "ochitsuite iru",
+    "say": "o-chi-tsu-i-te i-ru"
+   }
+  },
+  {
+   "id": "shy",
+   "group": "feelings",
+   "en": "is shy",
+   "t": "はずかしがって いる",
+   "tr": "hazukashigatte iru",
+   "say": "ha-zu-ka-shi-ga-t-te i-ru",
+   "icon": "animal:snake-kingcobra:0",
+   "me": {
+    "en": "I am shy",
+    "t": "はずかしい",
+    "tr": "hazukashii",
+    "say": "ha-zu-ka-shi-i"
+   }
+  },
+  {
+   "id": "playful",
+   "group": "feelings",
+   "en": "is playful",
+   "t": "はしゃいで いる",
+   "tr": "hashaide iru",
+   "say": "ha-sha-i-de i-ru",
+   "icon": "animal:panda-qinling:4",
+   "me": {
+    "en": "I am playful",
+    "t": "あそびたい きぶん",
+    "tr": "asobitai kibun",
+    "say": "a-so-bi-ta-i ki-bu-n"
+   }
+  },
+  {
+   "id": "curious",
+   "group": "feelings",
+   "en": "is curious",
+   "t": "なんでも しりたがる",
+   "tr": "nandemo shiritagaru",
+   "say": "na-n-de-mo shi-ri-ta-ga-ru",
+   "icon": "animal:capy-guineapig:4",
+   "me": {
+    "en": "I am curious",
+    "t": "なんでも しりたい",
+    "tr": "nandemo shiritai",
+    "say": "na-n-de-mo shi-ri-ta-i"
+   }
+  },
+  {
+   "id": "friendly",
+   "group": "feelings",
+   "en": "is friendly",
+   "t": "ひとなつっこい",
+   "tr": "hitonatsukkoi",
+   "say": "hi-to-na-tsu-k-ko-i",
+   "icon": "animal:snake-sfgarter:0",
+   "me": {
+    "en": "I am friendly",
+    "t": "だれとでも なかよく できる",
+    "tr": "dare to demo nakayoku dekiru",
+    "say": "da-re-to-de-mo na-ka-yo-ku de-ki-ru"
+   }
+  },
+  {
+   "id": "well",
+   "group": "feelings",
+   "en": "is well",
+   "t": "げんきに して いる",
+   "tr": "genki ni shite iru",
+   "say": "ge-n-ki-ni shi-te i-ru",
+   "icon": null,
+   "me": {
+    "en": "I am fine",
+    "t": "げんき",
+    "tr": "genki",
+    "say": "ge-n-ki"
+   }
+  },
+  {
+   "id": "mum",
+   "group": "family",
+   "en": "my mum",
+   "t": "ママ",
+   "tr": "mama",
+   "say": "ma-ma",
+   "icon": "animal:koala-joey:3"
+  },
+  {
+   "id": "dad",
+   "group": "family",
+   "en": "my dad",
+   "t": "パパ",
+   "tr": "papa",
+   "say": "pa-pa",
+   "icon": "animal:glass-nouns:4"
+  },
+  {
+   "id": "brother",
+   "group": "family",
+   "en": "my brother",
+   "t": "おにいちゃん",
+   "tr": "oniichan",
+   "say": "o-ni-i-cha-n",
+   "icon": null
+  },
+  {
+   "id": "sister",
+   "group": "family",
+   "en": "my sister",
+   "t": "おねえちゃん",
+   "tr": "onēchan",
+   "say": "o-ne-e-cha-n",
+   "icon": null
+  },
+  {
+   "id": "grandma",
+   "group": "family",
+   "en": "my grandma",
+   "t": "おばあちゃん",
+   "tr": "obāchan",
+   "say": "o-ba-a-cha-n",
+   "icon": null
+  },
+  {
+   "id": "grandpa",
+   "group": "family",
+   "en": "my grandpa",
+   "t": "おじいちゃん",
+   "tr": "ojiichan",
+   "say": "o-ji-i-cha-n",
+   "icon": null
+  },
+  {
+   "id": "family",
+   "group": "family",
+   "en": "my family",
+   "t": "かぞく",
+   "tr": "kazoku",
+   "say": "ka-zo-ku",
+   "icon": "animal:bat-white:4"
+  },
+  {
+   "id": "friend",
+   "group": "family",
+   "en": "my friend",
+   "t": "ともだち",
+   "tr": "tomodachi",
+   "say": "to-mo-da-chi",
+   "icon": "animal:capy-mara:4"
+  },
+  {
+   "id": "baby",
+   "group": "family",
+   "en": "the baby",
+   "t": "あかちゃん",
+   "tr": "akachan",
+   "say": "a-ka-cha-n",
+   "icon": "animal:koala-joey:2"
+  },
+  {
+   "id": "mother",
+   "group": "family",
+   "en": "the mother",
+   "t": "おかあさん",
+   "tr": "okāsan",
+   "say": "o-ka-a-sa-n",
+   "icon": "animal:koala-joey:0"
+  },
+  {
+   "id": "father",
+   "group": "family",
+   "en": "the father",
+   "t": "おとうさん",
+   "tr": "otōsan",
+   "say": "o-to-o-sa-n",
+   "icon": "animal:glass-mashpi:4"
+  },
+  {
+   "id": "together",
+   "group": "family",
+   "en": "together",
+   "t": "いっしょに",
+   "tr": "issho ni",
+   "say": "i-s-sho-ni",
+   "icon": "animal:koala-joey:5"
+  },
+  {
+   "id": "bamboo",
+   "group": "food",
+   "en": "bamboo",
+   "t": "たけ",
+   "tr": "take",
+   "say": "ta-ke",
+   "icon": "animal:panda-giant:3"
+  },
+  {
+   "id": "leaves",
+   "group": "food",
+   "en": "leaves",
+   "t": "きの は",
+   "tr": "ki no ha",
+   "say": "ki-no ha",
+   "icon": "animal:sloth-maned:3"
+  },
+  {
+   "id": "gumleaves",
+   "group": "food",
+   "en": "gum leaves",
+   "t": "ユーカリの は",
+   "tr": "yūkari no ha",
+   "say": "yu-u-ka-ri-no ha",
+   "icon": "animal:koala-qld:3"
+  },
+  {
+   "id": "fruit",
+   "group": "food",
+   "en": "fruit",
+   "t": "くだもの",
+   "tr": "kudamono",
+   "say": "ku-da-mo-no",
+   "icon": "animal:bat-spectacled:3"
+  },
+  {
+   "id": "fig",
+   "group": "food",
+   "en": "a fig",
+   "t": "いちじく",
+   "tr": "ichijiku",
+   "say": "i-chi-ji-ku",
+   "icon": "animal:bat-white:3"
+  },
+  {
+   "id": "berries",
+   "group": "food",
+   "en": "berries",
+   "t": "きの み",
+   "tr": "ki no mi",
+   "say": "ki-no mi",
+   "icon": "animal:alala:3"
+  },
+  {
+   "id": "nectar",
+   "group": "food",
+   "en": "nectar",
+   "t": "はなの みつ",
+   "tr": "hana no mitsu",
+   "say": "ha-na-no mi-tsu",
+   "icon": "animal:bat-flyingfox:3"
+  },
+  {
+   "id": "insect",
+   "group": "food",
+   "en": "an insect",
+   "t": "むし",
+   "tr": "mushi",
+   "say": "mu-shi",
+   "icon": "animal:glass-manduriacu:3"
+  },
+  {
+   "id": "moth",
+   "group": "food",
+   "en": "a moth",
+   "t": "ガ",
+   "tr": "ga",
+   "say": "ga",
+   "icon": "animal:bat-painted:3"
+  },
+  {
+   "id": "grass",
+   "group": "food",
+   "en": "grass",
+   "t": "くさ",
+   "tr": "kusa",
+   "say": "ku-sa",
+   "icon": "animal:capy-mara:3"
+  },
+  {
+   "id": "water",
+   "group": "food",
+   "en": "water",
+   "t": "みず",
+   "tr": "mizu",
+   "say": "mi-zu",
+   "icon": "animal:snake-sfgarter:4"
+  },
+  {
+   "id": "food",
+   "group": "food",
+   "en": "food",
+   "t": "たべもの",
+   "tr": "tabemono",
+   "say": "ta-be-mo-no",
+   "icon": "animal:panda-qinling:3"
+  },
+  {
+   "id": "drinks",
+   "group": "food",
+   "en": "drinks",
+   "t": "のむ",
+   "tr": "nomu",
+   "say": "no-mu",
+   "icon": null,
+   "inf": {
+    "en": "drink",
+    "t": "のむ",
+    "tr": "nomu",
+    "say": "no-mu"
+   }
+  },
+  {
+   "id": "rainforest",
+   "group": "homes",
+   "en": "the rainforest",
+   "t": "ジャングル",
+   "tr": "janguru",
+   "say": "ja-n-gu-ru",
+   "icon": "land:wettropics",
+   "loc": {
+    "en": "in the rainforest",
+    "t": "ジャングル",
+    "tr": "janguru",
+    "say": "ja-n-gu-ru"
+   }
+  },
+  {
+   "id": "bambooforest",
+   "group": "homes",
+   "en": "the bamboo forest",
+   "t": "たけの もり",
+   "tr": "take no mori",
+   "say": "ta-ke-no mo-ri",
+   "icon": "land:sichuan",
+   "loc": {
+    "en": "in the bamboo forest",
+    "t": "たけの もり",
+    "tr": "take no mori",
+    "say": "ta-ke-no mo-ri"
+   }
+  },
+  {
+   "id": "cloudforest",
+   "group": "homes",
+   "en": "the cloud forest",
+   "t": "くもの もり",
+   "tr": "kumo no mori",
+   "say": "ku-mo-no mo-ri",
+   "icon": "land:choco",
+   "loc": {
+    "en": "in the cloud forest",
+    "t": "くもの もり",
+    "tr": "kumo no mori",
+    "say": "ku-mo-no mo-ri"
+   }
+  },
+  {
+   "id": "mountainforest",
+   "group": "homes",
+   "en": "the mountain forest",
+   "t": "やまの もり",
+   "tr": "yama no mori",
+   "say": "ya-ma-no mo-ri",
+   "icon": "land:himalaya",
+   "loc": {
+    "en": "in the mountain forest",
+    "t": "やまの もり",
+    "tr": "yama no mori",
+    "say": "ya-ma-no mo-ri"
+   }
+  },
+  {
+   "id": "gumtree",
+   "group": "homes",
+   "en": "the gum tree",
+   "t": "ユーカリの き",
+   "tr": "yūkari no ki",
+   "say": "yu-u-ka-ri-no ki",
+   "icon": "land:eucalypt",
+   "loc": {
+    "en": "in the gum tree",
+    "t": "ユーカリの き",
+    "tr": "yūkari no ki",
+    "say": "yu-u-ka-ri-no ki"
+   }
+  },
+  {
+   "id": "mangrove",
+   "group": "homes",
+   "en": "the mangroves",
+   "t": "マングローブ",
+   "tr": "mangurōbu",
+   "say": "ma-n-gu-ro-o-bu",
+   "icon": "land:escudo",
+   "loc": {
+    "en": "in the mangroves",
+    "t": "マングローブ",
+    "tr": "mangurōbu",
+    "say": "ma-n-gu-ro-o-bu"
+   }
+  },
+  {
+   "id": "grassland",
+   "group": "homes",
+   "en": "the grassland",
+   "t": "そうげん",
+   "tr": "sōgen",
+   "say": "so-o-ge-n",
+   "icon": "land:patagonia",
+   "loc": {
+    "en": "on the grassland",
+    "t": "そうげん",
+    "tr": "sōgen",
+    "say": "so-o-ge-n"
+   }
+  },
+  {
+   "id": "valley",
+   "group": "homes",
+   "en": "the valley",
+   "t": "たに",
+   "tr": "tani",
+   "say": "ta-ni",
+   "icon": "land:costarica",
+   "loc": {
+    "en": "in the valley",
+    "t": "たに",
+    "tr": "tani",
+    "say": "ta-ni"
+   }
+  },
+  {
+   "id": "pond",
+   "group": "homes",
+   "en": "the pond",
+   "t": "いけ",
+   "tr": "ike",
+   "say": "i-ke",
+   "icon": "land:sfpeninsula",
+   "loc": {
+    "en": "in the pond",
+    "t": "いけ",
+    "tr": "ike",
+    "say": "i-ke"
+   }
+  },
+  {
+   "id": "stream",
+   "group": "homes",
+   "en": "the stream",
+   "t": "おがわ",
+   "tr": "ogawa",
+   "say": "o-ga-wa",
+   "icon": "land:golfodulce",
+   "loc": {
+    "en": "by the stream",
+    "t": "おがわの そば",
+    "tr": "ogawa no soba",
+    "say": "o-ga-wa-no so-ba"
+   }
+  },
+  {
+   "id": "waterfall",
+   "group": "homes",
+   "en": "the waterfall",
+   "t": "たき",
+   "tr": "taki",
+   "say": "ta-ki",
+   "icon": "animal:glass-balionotus:4",
+   "loc": {
+    "en": "by the waterfall",
+    "t": "たきの そば",
+    "tr": "taki no soba",
+    "say": "ta-ki-no so-ba"
+   }
+  },
+  {
+   "id": "palmtree",
+   "group": "homes",
+   "en": "the palm tree",
+   "t": "ヤシの き",
+   "tr": "yashi no ki",
+   "say": "ya-shi-no ki",
+   "icon": "animal:snake-roundisland:4",
+   "loc": {
+    "en": "in the palm tree",
+    "t": "ヤシの き",
+    "tr": "yashi no ki",
+    "say": "ya-shi-no ki"
+   }
+  },
+  {
+   "id": "branch",
+   "group": "homes",
+   "en": "the branch",
+   "t": "えだ",
+   "tr": "eda",
+   "say": "e-da",
+   "icon": "animal:panda-red:0",
+   "loc": {
+    "en": "on the branch",
+    "t": "えだ",
+    "tr": "eda",
+    "say": "e-da"
+   }
+  },
+  {
+   "id": "ground",
+   "group": "homes",
+   "en": "the ground",
+   "t": "じめん",
+   "tr": "jimen",
+   "say": "ji-me-n",
+   "icon": "animal:koala-nsw:4",
+   "loc": {
+    "en": "on the ground",
+    "t": "じめん",
+    "tr": "jimen",
+    "say": "ji-me-n"
+   }
+  },
+  {
+   "id": "nest",
+   "group": "homes",
+   "en": "the nest",
+   "t": "とりの す",
+   "tr": "tori no su",
+   "say": "to-ri-no su",
+   "icon": "animal:sihek:4",
+   "loc": {
+    "en": "in the nest",
+    "t": "すの なか",
+    "tr": "su no naka",
+    "say": "su-no na-ka"
+   }
+  },
+  {
+   "id": "leaftent",
+   "group": "homes",
+   "en": "the leaf tent",
+   "t": "はっぱの テント",
+   "tr": "happa no tento",
+   "say": "ha-p-pa-no te-n-to",
+   "icon": "animal:bat-white:0",
+   "loc": {
+    "en": "under the leaf tent",
+    "t": "はっぱの テントの した",
+    "tr": "happa no tento no shita",
+    "say": "ha-p-pa-no te-n-to-no shi-ta"
+   }
+  },
+  {
+   "id": "animal",
+   "group": "kinds",
+   "en": "the animal",
+   "t": "どうぶつ",
+   "tr": "dōbutsu",
+   "say": "do-o-bu-tsu",
+   "icon": "animal:koala-vic:4"
+  },
+  {
+   "id": "frog",
+   "group": "kinds",
+   "en": "the frog",
+   "t": "カエル",
+   "tr": "kaeru",
+   "say": "ka-e-ru",
+   "icon": "animal:harlequin"
+  },
+  {
+   "id": "sloth",
+   "group": "kinds",
+   "en": "the sloth",
+   "t": "ナマケモノ",
+   "tr": "namakemono",
+   "say": "na-ma-ke-mo-no",
+   "icon": "animal:sloth-southern-maned"
+  },
+  {
+   "id": "koala",
+   "group": "kinds",
+   "en": "the koala",
+   "t": "コアラ",
+   "tr": "koara",
+   "say": "ko-a-ra",
+   "icon": "animal:koala-qld"
+  },
+  {
+   "id": "panda",
+   "group": "kinds",
+   "en": "the panda",
+   "t": "パンダ",
+   "tr": "panda",
+   "say": "pa-n-da",
+   "icon": "animal:panda-qinling"
+  },
+  {
+   "id": "redpanda",
+   "group": "kinds",
+   "en": "the red panda",
+   "t": "レッサーパンダ",
+   "tr": "ressā panda",
+   "say": "re-s-sa-a-pa-n-da",
+   "icon": "animal:panda-chinese-red"
+  },
+  {
+   "id": "bat",
+   "group": "kinds",
+   "en": "the bat",
+   "t": "コウモリ",
+   "tr": "kōmori",
+   "say": "ko-o-mo-ri",
+   "icon": "animal:bat-painted"
+  },
+  {
+   "id": "flyingfox",
+   "group": "kinds",
+   "en": "the flying fox",
+   "t": "オオコウモリ",
+   "tr": "ō kōmori",
+   "say": "o-o-ko-o-mo-ri",
+   "icon": "animal:bat-spectacled"
+  },
+  {
+   "id": "snake",
+   "group": "kinds",
+   "en": "the snake",
+   "t": "ヘビ",
+   "tr": "hebi",
+   "say": "he-bi",
+   "icon": "animal:snake-sfgarter"
+  },
+  {
+   "id": "bird",
+   "group": "kinds",
+   "en": "the bird",
+   "t": "とり",
+   "tr": "tori",
+   "say": "to-ri",
+   "icon": "animal:alala"
+  },
+  {
+   "id": "crow",
+   "group": "kinds",
+   "en": "the crow",
+   "t": "カラス",
+   "tr": "karasu",
+   "say": "ka-ra-su",
+   "icon": "animal:alala:4"
+  },
+  {
+   "id": "kingfisher",
+   "group": "kinds",
+   "en": "the kingfisher",
+   "t": "カワセミ",
+   "tr": "kawasemi",
+   "say": "ka-wa-se-mi",
+   "icon": "animal:sihek"
+  },
+  {
+   "id": "mara",
+   "group": "kinds",
+   "en": "the mara",
+   "t": "マーラ",
+   "tr": "māra",
+   "say": "ma-a-ra",
+   "icon": "animal:capy-mara"
+  },
+  {
+   "id": "guineapig",
+   "group": "kinds",
+   "en": "the guinea pig",
+   "t": "モルモット",
+   "tr": "morumotto",
+   "say": "mo-ru-mo-t-to",
+   "icon": "animal:capy-guineapig"
+  },
+  {
+   "id": "joey",
+   "group": "kinds",
+   "en": "the joey",
+   "t": "コアラの あかちゃん",
+   "tr": "koara no akachan",
+   "say": "ko-a-ra-no a-ka-cha-n",
+   "icon": "animal:koala-joey:1"
+  },
+  {
+   "id": "tadpole",
+   "group": "kinds",
+   "en": "the tadpole",
+   "t": "おたまじゃくし",
+   "tr": "otamajakushi",
+   "say": "o-ta-ma-ja-ku-shi",
+   "icon": "animal:golfodulcean:4"
+  },
+  {
+   "id": "eggs",
+   "group": "kinds",
+   "en": "the eggs",
+   "t": "たまご",
+   "tr": "tamago",
+   "say": "ta-ma-go",
+   "icon": "animal:lemurleaf:4"
+  },
+  {
+   "id": "body",
+   "group": "body2",
+   "en": "the body",
+   "t": "からだ",
+   "tr": "karada",
+   "say": "ka-ra-da",
+   "icon": "animal:panda-qinling:0"
+  },
+  {
+   "id": "face",
+   "group": "body2",
+   "en": "the face",
+   "t": "かお",
+   "tr": "kao",
+   "say": "ka-o",
+   "icon": "animal:sloth-pygmy:0"
+  },
+  {
+   "id": "paws",
+   "group": "body2",
+   "en": "the paws",
+   "t": "まえあし",
+   "tr": "maeashi",
+   "say": "ma-e-a-shi",
+   "icon": "animal:panda-chinese-red:3"
+  },
+  {
+   "id": "hands",
+   "group": "body2",
+   "en": "the hands",
+   "t": "て",
+   "tr": "te",
+   "say": "te",
+   "icon": "animal:lemurleaf:1"
+  },
+  {
+   "id": "feet",
+   "group": "body2",
+   "en": "the feet",
+   "t": "あし",
+   "tr": "ashi",
+   "say": "a-shi",
+   "icon": "animal:golden:4",
+   "avoid": [
+    "legs"
+   ]
+  },
+  {
+   "id": "arms",
+   "group": "body2",
+   "en": "the arms",
+   "t": "うで",
+   "tr": "ude",
+   "say": "u-de",
+   "icon": "animal:sloth-maned:1"
+  },
+  {
+   "id": "back",
+   "group": "body2",
+   "en": "the back",
+   "t": "せなか",
+   "tr": "senaka",
+   "say": "se-na-ka",
+   "icon": "animal:koala-joey:4"
+  },
+  {
+   "id": "tummy",
+   "group": "body2",
+   "en": "the tummy",
+   "t": "おなか",
+   "tr": "onaka",
+   "say": "o-na-ka",
+   "icon": "animal:panda-giant:5"
+  },
+  {
+   "id": "tongue",
+   "group": "body2",
+   "en": "the tongue",
+   "t": "した",
+   "tr": "shita",
+   "say": "shi-ta",
+   "icon": "animal:snake-racer:3"
+  },
+  {
+   "id": "skin",
+   "group": "body2",
+   "en": "the skin",
+   "t": "ひふ",
+   "tr": "hifu",
+   "say": "hi-fu",
+   "icon": "animal:glass-nouns:0"
+  },
+  {
+   "id": "feathers",
+   "group": "body2",
+   "en": "the feathers",
+   "t": "はね",
+   "tr": "hane",
+   "say": "ha-ne",
+   "icon": "animal:alala:5",
+   "avoid": [
+    "wings"
+   ]
+  },
+  {
+   "id": "claws",
+   "group": "body2",
+   "en": "the claws",
+   "t": "つめ",
+   "tr": "tsume",
+   "say": "tsu-me",
+   "icon": "animal:sloth-southern-maned:0"
+  },
+  {
+   "id": "scales",
+   "group": "body2",
+   "en": "the scales",
+   "t": "うろこ",
+   "tr": "uroko",
+   "say": "u-ro-ko",
+   "icon": "animal:snake-roundisland:0"
+  },
+  {
+   "id": "big",
+   "group": "sizes",
+   "en": "is big",
+   "t": "おおきい",
+   "tr": "ōkii",
+   "say": "o-o-ki-i",
+   "icon": "animal:bat-spectacled:1"
+  },
+  {
+   "id": "small",
+   "group": "sizes",
+   "en": "is small",
+   "t": "ちいさい",
+   "tr": "chiisai",
+   "say": "chi-i-sa-i",
+   "icon": "animal:glass-balionotus:0"
+  },
+  {
+   "id": "tiny",
+   "group": "sizes",
+   "en": "is tiny",
+   "t": "ちっちゃい",
+   "tr": "chitchai",
+   "say": "chi-t-cha-i",
+   "icon": "animal:golfodulcean:0"
+  },
+  {
+   "id": "long",
+   "group": "sizes",
+   "en": "is long",
+   "t": "ながい",
+   "tr": "nagai",
+   "say": "na-ga-i",
+   "icon": "animal:snake-kingcobra:1"
+  },
+  {
+   "id": "tall",
+   "group": "sizes",
+   "en": "is tall",
+   "t": "せが たかい",
+   "tr": "se ga takai",
+   "say": "se-ga ta-ka-i",
+   "icon": "land:eucalypt"
+  },
+  {
+   "id": "fast",
+   "group": "sizes",
+   "en": "is fast",
+   "t": "はやい",
+   "tr": "hayai",
+   "say": "ha-ya-i",
+   "icon": "animal:capy-mara:1"
+  },
+  {
+   "id": "slow",
+   "group": "sizes",
+   "en": "is slow",
+   "t": "ゆっくり うごく",
+   "tr": "yukkuri ugoku",
+   "say": "yu-k-ku-ri u-go-ku",
+   "icon": "animal:sloth-pygmy:1"
+  },
+  {
+   "id": "wet",
+   "group": "sizes",
+   "en": "is wet",
+   "t": "ぬれて いる",
+   "tr": "nurete iru",
+   "say": "nu-re-te i-ru",
+   "icon": "animal:harlequin:4"
+  },
+  {
+   "id": "dry",
+   "group": "sizes",
+   "en": "is dry",
+   "t": "かわいて いる",
+   "tr": "kawaite iru",
+   "say": "ka-wa-i-te i-ru",
+   "icon": "land:patagonia"
+  },
+  {
+   "id": "fluffy",
+   "group": "sizes",
+   "en": "is fluffy",
+   "t": "ふわふわ して いる",
+   "tr": "fuwafuwa shite iru",
+   "say": "fu-wa-fu-wa shi-te i-ru",
+   "icon": "animal:bat-white:1"
+  },
+  {
+   "id": "pretty",
+   "group": "sizes",
+   "en": "is pretty",
+   "t": "かわいい",
+   "tr": "kawaii",
+   "say": "ka-wa-i-i",
+   "icon": "animal:bat-painted:4"
+  },
+  {
+   "id": "clever",
+   "group": "sizes",
+   "en": "is clever",
+   "t": "かしこい",
+   "tr": "kashikoi",
+   "say": "ka-shi-ko-i",
+   "icon": "animal:alala:4"
+  },
+  {
+   "id": "gentle",
+   "group": "sizes",
+   "en": "is gentle",
+   "t": "おとなしい",
+   "tr": "otonashii",
+   "say": "o-to-na-shi-i",
+   "icon": "animal:snake-racer:0"
+  },
+  {
+   "id": "seethrough",
+   "group": "sizes",
+   "en": "is see-through",
+   "t": "すきとおって いる",
+   "tr": "sukitōtte iru",
+   "say": "su-ki-to-o-t-te i-ru",
+   "icon": "animal:glass-mashpi:0"
+  },
+  {
+   "id": "awake",
+   "group": "sizes",
+   "en": "is awake",
+   "t": "おきて いる",
+   "tr": "okite iru",
+   "say": "o-ki-te i-ru",
+   "icon": "animal:lemurleaf:0"
+  },
+  {
+   "id": "asleep",
+   "group": "sizes",
+   "en": "is asleep",
+   "t": "ねむって いる",
+   "tr": "nemutte iru",
+   "say": "ne-mu-t-te i-ru",
+   "icon": "animal:lemurleaf:5"
+  },
+  {
+   "id": "park",
+   "group": "places",
+   "en": "the park",
+   "t": "こうえん",
+   "tr": "kōen",
+   "say": "ko-o-e-n",
+   "icon": null,
+   "to": {
+    "en": "to the park",
+    "t": "こうえん",
+    "tr": "kōen",
+    "say": "ko-o-e-n"
+   }
+  },
+  {
+   "id": "playground",
+   "group": "places",
+   "en": "the playground",
+   "t": "あそびば",
+   "tr": "asobiba",
+   "say": "a-so-bi-ba",
+   "icon": null,
+   "to": {
+    "en": "to the playground",
+    "t": "あそびば",
+    "tr": "asobiba",
+    "say": "a-so-bi-ba"
+   }
+  },
+  {
+   "id": "beach",
+   "group": "places",
+   "en": "the beach",
+   "t": "すなはま",
+   "tr": "sunahama",
+   "say": "su-na-ha-ma",
+   "icon": "land:antigua",
+   "to": {
+    "en": "to the beach",
+    "t": "すなはま",
+    "tr": "sunahama",
+    "say": "su-na-ha-ma"
+   }
+  },
+  {
+   "id": "school",
+   "group": "places",
+   "en": "the school",
+   "t": "がっこう",
+   "tr": "gakkō",
+   "say": "ga-k-ko-o",
+   "icon": null,
+   "to": {
+    "en": "to school",
+    "t": "がっこう",
+    "tr": "gakkō",
+    "say": "ga-k-ko-o"
+   }
+  },
+  {
+   "id": "house",
+   "group": "places",
+   "en": "the house",
+   "t": "いえ",
+   "tr": "ie",
+   "say": "i-e",
+   "icon": null,
+   "to": {
+    "en": "home",
+    "t": "おうち",
+    "tr": "ouchi",
+    "say": "o-u-chi"
+   }
+  },
+  {
+   "id": "garden",
+   "group": "places",
+   "en": "the garden",
+   "t": "にわ",
+   "tr": "niwa",
+   "say": "ni-wa",
+   "icon": null,
+   "to": {
+    "en": "to the garden",
+    "t": "にわ",
+    "tr": "niwa",
+    "say": "ni-wa"
+   }
+  },
+  {
+   "id": "zoo",
+   "group": "places",
+   "en": "the zoo",
+   "t": "どうぶつえん",
+   "tr": "dōbutsuen",
+   "say": "do-o-bu-tsu-e-n",
+   "icon": null,
+   "to": {
+    "en": "to the zoo",
+    "t": "どうぶつえん",
+    "tr": "dōbutsuen",
+    "say": "do-o-bu-tsu-e-n"
+   }
+  },
+  {
+   "id": "farm",
+   "group": "places",
+   "en": "the farm",
+   "t": "ぼくじょう",
+   "tr": "bokujō",
+   "say": "bo-ku-jo-o",
+   "icon": "land:costarica",
+   "to": {
+    "en": "to the farm",
+    "t": "ぼくじょう",
+    "tr": "bokujō",
+    "say": "bo-ku-jo-o"
+   }
+  },
+  {
+   "id": "city",
+   "group": "places",
+   "en": "the city",
+   "t": "まち",
+   "tr": "machi",
+   "say": "ma-chi",
+   "icon": null,
+   "to": {
+    "en": "to the city",
+    "t": "まち",
+    "tr": "machi",
+    "say": "ma-chi"
+   }
+  },
+  {
+   "id": "outside",
+   "group": "places",
+   "en": "outside",
+   "t": "そと",
+   "tr": "soto",
+   "say": "so-to",
+   "icon": null,
+   "to": {
+    "en": "outside",
+    "t": "そと",
+    "tr": "soto",
+    "say": "so-to"
+   }
+  },
+  {
+   "id": "plays",
+   "group": "play",
+   "en": "plays",
+   "t": "あそぶ",
+   "tr": "asobu",
+   "say": "a-so-bu",
+   "icon": "animal:panda-giant:4",
+   "inf": {
+    "en": "play",
+    "t": "あそぶ",
+    "tr": "asobu",
+    "say": "a-so-bu"
+   }
+  },
+  {
+   "id": "hideandseek",
+   "group": "play",
+   "en": "plays hide and seek",
+   "t": "かくれんぼを する",
+   "tr": "kakurenbo o suru",
+   "say": "ka-ku-re-n-bo-o su-ru",
+   "icon": "animal:capy-guineapig:5",
+   "inf": {
+    "en": "play hide and seek",
+    "t": "かくれんぼを する",
+    "tr": "kakurenbo o suru",
+    "say": "ka-ku-re-n-bo-o su-ru"
+   }
+  },
+  {
+   "id": "playsball",
+   "group": "play",
+   "en": "plays ball",
+   "t": "ボールあそびを する",
+   "tr": "bōru asobi o suru",
+   "say": "bo-o-ru-a-so-bi-o su-ru",
+   "icon": null,
+   "inf": {
+    "en": "play ball",
+    "t": "ボールあそびを する",
+    "tr": "bōru asobi o suru",
+    "say": "bo-o-ru-a-so-bi-o su-ru"
+   }
+  },
+  {
+   "id": "jumppuddles",
+   "group": "play",
+   "en": "jumps in puddles",
+   "t": "みずたまりで ぴちゃぴちゃ あそぶ",
+   "tr": "mizutamari de pichapicha asobu",
+   "say": "mi-zu-ta-ma-ri-de pi-cha-pi-cha a-so-bu",
+   "icon": "wx:rain",
+   "inf": {
+    "en": "jump in puddles",
+    "t": "みずたまりで ぴちゃぴちゃ あそぶ",
+    "tr": "mizutamari de pichapicha asobu",
+    "say": "mi-zu-ta-ma-ri-de pi-cha-pi-cha a-so-bu"
+   }
+  },
+  {
+   "id": "ridesbike",
+   "group": "play",
+   "en": "rides a bike",
+   "t": "じてんしゃに のる",
+   "tr": "jitensha ni noru",
+   "say": "ji-te-n-sha-ni no-ru",
+   "icon": null,
+   "inf": {
+    "en": "ride a bike",
+    "t": "じてんしゃに のる",
+    "tr": "jitensha ni noru",
+    "say": "ji-te-n-sha-ni no-ru"
+   }
+  },
+  {
+   "id": "flieskite",
+   "group": "play",
+   "en": "flies a kite",
+   "t": "たこを あげる",
+   "tr": "tako o ageru",
+   "say": "ta-ko-o a-ge-ru",
+   "icon": "wx:wind",
+   "inf": {
+    "en": "fly a kite",
+    "t": "たこを あげる",
+    "tr": "tako o ageru",
+    "say": "ta-ko-o a-ge-ru"
+   }
+  },
+  {
+   "id": "snowman",
+   "group": "play",
+   "en": "builds a snowman",
+   "t": "ゆきだるまを つくる",
+   "tr": "yukidaruma o tsukuru",
+   "say": "yu-ki-da-ru-ma-o tsu-ku-ru",
+   "icon": "wx:snow",
+   "inf": {
+    "en": "build a snowman",
+    "t": "ゆきだるまを つくる",
+    "tr": "yukidaruma o tsukuru",
+    "say": "yu-ki-da-ru-ma-o tsu-ku-ru"
+   }
+  },
+  {
+   "id": "picnic",
+   "group": "play",
+   "en": "has a picnic",
+   "t": "ピクニックを する",
+   "tr": "pikunikku o suru",
+   "say": "pi-ku-ni-k-ku-o su-ru",
+   "icon": null,
+   "inf": {
+    "en": "have a picnic",
+    "t": "ピクニックを する",
+    "tr": "pikunikku o suru",
+    "say": "pi-ku-ni-k-ku-o su-ru"
+   }
+  },
+  {
+   "id": "stargazes",
+   "group": "play",
+   "en": "looks at the stars",
+   "t": "ほしを みる",
+   "tr": "hoshi o miru",
+   "say": "ho-shi-o mi-ru",
+   "icon": "wx:star",
+   "inf": {
+    "en": "look at the stars",
+    "t": "ほしを みる",
+    "tr": "hoshi o miru",
+    "say": "ho-shi-o mi-ru"
+   }
+  },
+  {
+   "id": "birdwatch",
+   "group": "play",
+   "en": "watches the birds",
+   "t": "とりを みる",
+   "tr": "tori o miru",
+   "say": "to-ri-o mi-ru",
+   "icon": "animal:sihek:0",
+   "inf": {
+    "en": "watch the birds",
+    "t": "とりを みる",
+    "tr": "tori o miru",
+    "say": "to-ri-o mi-ru"
+   }
+  },
+  {
+   "id": "sunscreen",
+   "group": "play",
+   "en": "puts on sunscreen",
+   "t": "ひやけどめを ぬる",
+   "tr": "hiyakedome o nuru",
+   "say": "hi-ya-ke-do-me-o nu-ru",
+   "icon": "wx:sun",
+   "inf": {
+    "en": "put on sunscreen",
+    "t": "ひやけどめを ぬる",
+    "tr": "hiyakedome o nuru",
+    "say": "hi-ya-ke-do-me-o nu-ru"
+   }
+  },
+  {
+   "id": "restsshade",
+   "group": "play",
+   "en": "rests in the shade",
+   "t": "ひかげで やすむ",
+   "tr": "hikage de yasumu",
+   "say": "hi-ka-ge-de ya-su-mu",
+   "icon": "animal:bat-white:0",
+   "inf": {
+    "en": "rest in the shade",
+    "t": "ひかげで やすむ",
+    "tr": "hikage de yasumu",
+    "say": "hi-ka-ge-de ya-su-mu"
+   }
+  },
+  {
+   "id": "sunbathes",
+   "group": "play",
+   "en": "rests in the sun",
+   "t": "ひなたぼっこを する",
+   "tr": "hinatabokko o suru",
+   "say": "hi-na-ta-bo-k-ko-o su-ru",
+   "icon": "animal:snake-sfgarter:3",
+   "inf": {
+    "en": "rest in the sun",
+    "t": "ひなたぼっこを する",
+    "tr": "hinatabokko o suru",
+    "say": "hi-na-ta-bo-k-ko-o su-ru"
+   }
+  },
+  {
+   "id": "sings",
+   "group": "play",
+   "en": "sings",
+   "t": "うたう",
+   "tr": "utau",
+   "say": "u-ta-u",
+   "icon": "animal:glass-manduriacu:4",
+   "inf": {
+    "en": "sing",
+    "t": "うたう",
+    "tr": "utau",
+    "say": "u-ta-u"
+   }
+  },
+  {
+   "id": "waves",
+   "group": "play",
+   "en": "waves",
+   "t": "てを ふる",
+   "tr": "te o furu",
+   "say": "te-o fu-ru",
+   "icon": "animal:golden:4",
+   "inf": {
+    "en": "wave",
+    "t": "てを ふる",
+    "tr": "te o furu",
+    "say": "te-o fu-ru"
+   }
+  },
+  {
+   "id": "rolls",
+   "group": "play",
+   "en": "rolls",
+   "t": "ころがる",
+   "tr": "korogaru",
+   "say": "ko-ro-ga-ru",
+   "icon": "animal:panda-qinling:4",
+   "inf": {
+    "en": "roll",
+    "t": "ころがる",
+    "tr": "korogaru",
+    "say": "ko-ro-ga-ru"
+   }
+  },
+  {
+   "id": "digs",
+   "group": "play",
+   "en": "digs",
+   "t": "あなを ほる",
+   "tr": "ana o horu",
+   "say": "a-na-o ho-ru",
+   "icon": "animal:sihek:4",
+   "inf": {
+    "en": "dig",
+    "t": "あなを ほる",
+    "tr": "ana o horu",
+    "say": "a-na-o ho-ru"
+   }
+  },
+  {
+   "id": "hides",
+   "group": "play",
+   "en": "hides",
+   "t": "かくれる",
+   "tr": "kakureru",
+   "say": "ka-ku-re-ru",
+   "icon": "animal:snake-racer:4",
+   "inf": {
+    "en": "hide",
+    "t": "かくれる",
+    "tr": "kakureru",
+    "say": "ka-ku-re-ru"
+   }
+  },
+  {
+   "id": "hugs",
+   "group": "play",
+   "en": "hugs",
+   "t": "ぎゅっと する",
+   "tr": "gyutto suru",
+   "say": "gyu-t-to su-ru",
+   "icon": "animal:koala-nsw:5",
+   "inf": {
+    "en": "hug",
+    "t": "ぎゅっと する",
+    "tr": "gyutto suru",
+    "say": "gyu-t-to su-ru"
+   }
+  },
+  {
+   "id": "listens",
+   "group": "play",
+   "en": "listens",
+   "t": "みみを すます",
+   "tr": "mimi o sumasu",
+   "say": "mi-mi-o su-ma-su",
+   "icon": "animal:koala-vic:0",
+   "inf": {
+    "en": "listen",
+    "t": "みみを すます",
+    "tr": "mimi o sumasu",
+    "say": "mi-mi-o su-ma-su"
+   }
+  },
+  {
+   "id": "zero",
+   "group": "bignumbers",
+   "en": "zero",
+   "t": "ゼロ",
+   "tr": "zero",
+   "say": "ze-ro",
+   "icon": null
+  },
+  {
+   "id": "eleven",
+   "group": "bignumbers",
+   "en": "eleven",
+   "t": "じゅういち",
+   "tr": "jūichi",
+   "say": "ju-u-i-chi",
+   "icon": null
+  },
+  {
+   "id": "twelve",
+   "group": "bignumbers",
+   "en": "twelve",
+   "t": "じゅうに",
+   "tr": "jūni",
+   "say": "ju-u-ni",
+   "icon": null
+  },
+  {
+   "id": "thirteen",
+   "group": "bignumbers",
+   "en": "thirteen",
+   "t": "じゅうさん",
+   "tr": "jūsan",
+   "say": "ju-u-sa-n",
+   "icon": null
+  },
+  {
+   "id": "fourteen",
+   "group": "bignumbers",
+   "en": "fourteen",
+   "t": "じゅうよん",
+   "tr": "jūyon",
+   "say": "ju-u-yo-n",
+   "icon": null
+  },
+  {
+   "id": "fifteen",
+   "group": "bignumbers",
+   "en": "fifteen",
+   "t": "じゅうご",
+   "tr": "jūgo",
+   "say": "ju-u-go",
+   "icon": null
+  },
+  {
+   "id": "sixteen",
+   "group": "bignumbers",
+   "en": "sixteen",
+   "t": "じゅうろく",
+   "tr": "jūroku",
+   "say": "ju-u-ro-ku",
+   "icon": null
+  },
+  {
+   "id": "seventeen",
+   "group": "bignumbers",
+   "en": "seventeen",
+   "t": "じゅうなな",
+   "tr": "jūnana",
+   "say": "ju-u-na-na",
+   "icon": null
+  },
+  {
+   "id": "eighteen",
+   "group": "bignumbers",
+   "en": "eighteen",
+   "t": "じゅうはち",
+   "tr": "jūhachi",
+   "say": "ju-u-ha-chi",
+   "icon": null
+  },
+  {
+   "id": "nineteen",
+   "group": "bignumbers",
+   "en": "nineteen",
+   "t": "じゅうきゅう",
+   "tr": "jūkyū",
+   "say": "ju-u-kyu-u",
+   "icon": null
+  },
+  {
+   "id": "twenty",
+   "group": "bignumbers",
+   "en": "twenty",
+   "t": "にじゅう",
+   "tr": "nijū",
+   "say": "ni-ju-u",
+   "icon": null
+  },
+  {
+   "id": "thirty",
+   "group": "bignumbers",
+   "en": "thirty",
+   "t": "さんじゅう",
+   "tr": "sanjū",
+   "say": "sa-n-ju-u",
+   "icon": null
+  },
+  {
+   "id": "forty",
+   "group": "bignumbers",
+   "en": "forty",
+   "t": "よんじゅう",
+   "tr": "yonjū",
+   "say": "yo-n-ju-u",
+   "icon": null
+  },
+  {
+   "id": "fifty",
+   "group": "bignumbers",
+   "en": "fifty",
+   "t": "ごじゅう",
+   "tr": "gojū",
+   "say": "go-ju-u",
+   "icon": null
+  },
+  {
+   "id": "sixty",
+   "group": "bignumbers",
+   "en": "sixty",
+   "t": "ろくじゅう",
+   "tr": "rokujū",
+   "say": "ro-ku-ju-u",
+   "icon": null
+  },
+  {
+   "id": "seventy",
+   "group": "bignumbers",
+   "en": "seventy",
+   "t": "ななじゅう",
+   "tr": "nanajū",
+   "say": "na-na-ju-u",
+   "icon": null
+  },
+  {
+   "id": "eighty",
+   "group": "bignumbers",
+   "en": "eighty",
+   "t": "はちじゅう",
+   "tr": "hachijū",
+   "say": "ha-chi-ju-u",
+   "icon": null
+  },
+  {
+   "id": "ninety",
+   "group": "bignumbers",
+   "en": "ninety",
+   "t": "きゅうじゅう",
+   "tr": "kyūjū",
+   "say": "kyu-u-ju-u",
+   "icon": null
+  },
+  {
+   "id": "hundred",
+   "group": "bignumbers",
+   "en": "one hundred",
+   "t": "ひゃく",
+   "tr": "hyaku",
+   "say": "hya-ku",
+   "icon": null
+  },
+  {
+   "id": "who",
+   "group": "little",
+   "en": "who?",
+   "t": "だれ？",
+   "tr": "dare?",
+   "say": "da-re?",
+   "icon": null
+  },
+  {
+   "id": "what",
+   "group": "little",
+   "en": "what?",
+   "t": "なに？",
+   "tr": "nani?",
+   "say": "na-ni?",
+   "icon": null
+  },
+  {
+   "id": "where",
+   "group": "little",
+   "en": "where?",
+   "t": "どこ？",
+   "tr": "doko?",
+   "say": "do-ko?",
+   "icon": null
+  },
+  {
+   "id": "when",
+   "group": "little",
+   "en": "when?",
+   "t": "いつ？",
+   "tr": "itsu?",
+   "say": "i-tsu?",
+   "icon": null
+  },
+  {
+   "id": "howmany",
+   "group": "little",
+   "en": "how many?",
+   "t": "いくつ？",
+   "tr": "ikutsu?",
+   "say": "i-ku-tsu?",
+   "icon": null
+  },
+  {
+   "id": "and",
+   "group": "little",
+   "en": "and",
+   "t": "と",
+   "tr": "to",
+   "say": "to",
+   "icon": null
+  },
+  {
+   "id": "with",
+   "group": "little",
+   "en": "with",
+   "t": "と いっしょに",
+   "tr": "to issho ni",
+   "say": "to i-s-sho-ni",
+   "icon": "animal:koala-joey:0",
+   "avoid": [
+    "together"
+   ]
+  },
+  {
+   "id": "in",
+   "group": "little",
+   "en": "in",
+   "t": "なか",
+   "tr": "naka",
+   "say": "na-ka",
+   "icon": "animal:bat-painted:0"
+  },
+  {
+   "id": "on",
+   "group": "little",
+   "en": "on",
+   "t": "うえ",
+   "tr": "ue",
+   "say": "u-e",
+   "icon": "animal:golden:0"
+  },
+  {
+   "id": "under",
+   "group": "little",
+   "en": "under",
+   "t": "した",
+   "tr": "shita",
+   "say": "shi-ta",
+   "icon": "animal:bat-white:5",
+   "avoid": [
+    "tongue"
+   ]
+  },
+  {
+   "id": "up",
+   "group": "little",
+   "en": "up",
+   "t": "うえへ",
+   "tr": "ue e",
+   "say": "u-e-e",
+   "icon": "animal:koala-qld:1"
+  },
+  {
+   "id": "down",
+   "group": "little",
+   "en": "down",
+   "t": "したへ",
+   "tr": "shita e",
+   "say": "shi-ta-e",
+   "icon": "animal:panda-red:4"
+  },
+  {
+   "id": "upsidedown",
+   "group": "little",
+   "en": "upside down",
+   "t": "さかさま",
+   "tr": "sakasama",
+   "say": "sa-ka-sa-ma",
+   "icon": "animal:bat-spectacled:0"
+  },
+  {
+   "id": "here",
+   "group": "little",
+   "en": "here",
+   "t": "ここ",
+   "tr": "koko",
+   "say": "ko-ko",
+   "icon": null
+  },
+  {
+   "id": "there",
+   "group": "little",
+   "en": "there",
+   "t": "あそこ",
+   "tr": "asoko",
+   "say": "a-so-ko",
+   "icon": null
+  },
+  {
+   "id": "very",
+   "group": "little",
+   "en": "very",
+   "t": "とても",
+   "tr": "totemo",
+   "say": "to-te-mo",
+   "icon": null
+  },
+  {
+   "id": "alot",
+   "group": "little",
+   "en": "a lot",
+   "t": "たくさん",
+   "tr": "takusan",
+   "say": "ta-ku-sa-n",
+   "icon": "animal:bat-white:4"
+  },
+  {
+   "id": "alittle",
+   "group": "little",
+   "en": "a little",
+   "t": "すこし",
+   "tr": "sukoshi",
+   "say": "su-ko-shi",
+   "icon": null
+  },
+  {
+   "id": "i",
+   "group": "little",
+   "en": "I",
+   "t": "わたし",
+   "tr": "watashi",
+   "say": "wa-ta-shi",
+   "icon": null
+  },
+  {
+   "id": "you",
+   "group": "little",
+   "en": "you",
+   "t": "あなた",
+   "tr": "anata",
+   "say": "a-na-ta",
+   "icon": null
+  },
+  {
+   "id": "too",
+   "group": "little",
+   "en": "too",
+   "t": "も",
+   "tr": "mo",
+   "say": "mo",
+   "icon": null
+  },
+  {
+   "id": "look",
+   "group": "little",
+   "en": "look!",
+   "t": "みて！",
+   "tr": "mite!",
+   "say": "mi-te!",
+   "icon": "animal:lemurleaf:0"
+  },
+  {
+   "id": "protects",
+   "group": "caring",
+   "en": "protects",
+   "t": "まもる",
+   "tr": "mamoru",
+   "say": "ma-mo-ru",
+   "icon": "animal:glass-mashpi:4",
+   "inf": {
+    "en": "protect",
+    "t": "まもる",
+    "tr": "mamoru",
+    "say": "ma-mo-ru"
+   }
+  },
+  {
+   "id": "plantsatree",
+   "group": "caring",
+   "en": "plants a tree",
+   "t": "きを うえる",
+   "tr": "ki o ueru",
+   "say": "ki-o u-e-ru",
+   "icon": "land:atlantic",
+   "inf": {
+    "en": "plant a tree",
+    "t": "きを うえる",
+    "tr": "ki o ueru",
+    "say": "ki-o u-e-ru"
+   }
+  },
+  {
+   "id": "cleans",
+   "group": "caring",
+   "en": "cleans up",
+   "t": "きれいに する",
+   "tr": "kirei ni suru",
+   "say": "ki-re-i-ni su-ru",
+   "icon": null,
+   "inf": {
+    "en": "clean up",
+    "t": "きれいに する",
+    "tr": "kirei ni suru",
+    "say": "ki-re-i-ni su-ru"
+   }
+  },
+  {
+   "id": "helps",
+   "group": "caring",
+   "en": "helps",
+   "t": "てつだう",
+   "tr": "tetsudau",
+   "say": "te-tsu-da-u",
+   "icon": "animal:golfodulcean:4",
+   "inf": {
+    "en": "help",
+    "t": "てつだう",
+    "tr": "tetsudau",
+    "say": "te-tsu-da-u"
+   }
+  },
+  {
+   "id": "grows",
+   "group": "caring",
+   "en": "grows",
+   "t": "そだつ",
+   "tr": "sodatsu",
+   "say": "so-da-tsu",
+   "icon": null,
+   "inf": {
+    "en": "grow",
+    "t": "そだつ",
+    "tr": "sodatsu",
+    "say": "so-da-tsu"
+   }
+  },
+  {
+   "id": "needs",
+   "group": "caring",
+   "en": "needs",
+   "t": "ひつよう",
+   "tr": "hitsuyō",
+   "say": "hi-tsu-yo-o",
+   "icon": null
+  },
+  {
+   "id": "safe",
+   "group": "caring",
+   "en": "is safe",
+   "t": "あんぜん",
+   "tr": "anzen",
+   "say": "a-n-ze-n",
+   "icon": "animal:bat-white:4"
+  },
+  {
+   "id": "clean",
+   "group": "caring",
+   "en": "is clean",
+   "t": "きれい",
+   "tr": "kirei",
+   "say": "ki-re-i",
+   "icon": "land:sfpeninsula"
+  },
+  {
+   "id": "rare",
+   "group": "caring",
+   "en": "is rare",
+   "t": "めずらしい",
+   "tr": "mezurashii",
+   "say": "me-zu-ra-shi-i",
+   "icon": "animal:capy-guineapig:0"
+  },
+  {
+   "id": "quiet",
+   "group": "caring",
+   "en": "is quiet",
+   "t": "しずか",
+   "tr": "shizuka",
+   "say": "shi-zu-ka",
+   "icon": "animal:sihek:5"
+  },
+  {
+   "id": "home",
+   "group": "caring",
+   "en": "the home",
+   "t": "すみか",
+   "tr": "sumika",
+   "say": "su-mi-ka",
+   "icon": "animal:capy-guineapig:5",
+   "loc": {
+    "en": "at home",
+    "t": "すみか",
+    "tr": "sumika",
+    "say": "su-mi-ka"
+   }
+  },
+  {
+   "id": "nature",
+   "group": "caring",
+   "en": "nature",
+   "t": "しぜん",
+   "tr": "shizen",
+   "say": "shi-ze-n",
+   "icon": "land:caribbean"
+  },
+  {
+   "id": "earth",
+   "group": "caring",
+   "en": "the Earth",
+   "t": "ちきゅう",
+   "tr": "chikyū",
+   "say": "chi-kyu-u",
+   "icon": null
+  },
+  {
+   "id": "reserve",
+   "group": "caring",
+   "en": "the nature reserve",
+   "t": "しぜんほごく",
+   "tr": "shizen hogoku",
+   "say": "shi-ze-n-ho-go-ku",
+   "icon": "land:choco",
+   "loc": {
+    "en": "in the nature reserve",
+    "t": "しぜんほごく",
+    "tr": "shizen hogoku",
+    "say": "shi-ze-n-ho-go-ku"
+   }
+  },
+  {
+   "id": "people",
+   "group": "caring",
+   "en": "people",
+   "t": "ひと",
+   "tr": "hito",
+   "say": "hi-to",
+   "icon": null
+  },
+  {
+   "id": "rubbish",
+   "group": "caring",
+   "en": "the rubbish",
+   "t": "ごみ",
+   "tr": "gomi",
+   "say": "go-mi",
+   "icon": null
+  },
+  {
+   "id": "seed",
+   "group": "caring",
+   "en": "the seed",
+   "t": "たね",
+   "tr": "tane",
+   "say": "ta-ne",
+   "icon": null
+  }
+ ],
+ "moreForms": {
+  "walks": {
+   "inf": {
+    "en": "walk",
+    "t": "あるく",
+    "tr": "aruku",
+    "say": "a-ru-ku"
+   }
+  },
+  "hops": {
+   "inf": {
+    "en": "hop",
+    "t": "はねる",
+    "tr": "haneru",
+    "say": "ha-ne-ru"
+   }
+  },
+  "eats": {
+   "inf": {
+    "en": "eat",
+    "t": "たべる",
+    "tr": "taberu",
+    "say": "ta-be-ru"
+   }
+  },
+  "sleeps": {
+   "inf": {
+    "en": "sleep",
+    "t": "ねむる",
+    "tr": "nemuru",
+    "say": "ne-mu-ru"
+   }
+  },
+  "flies": {
+   "inf": {
+    "en": "fly",
+    "t": "とぶ",
+    "tr": "tobu",
+    "say": "to-bu"
+   }
+  },
+  "hangs": {
+   "inf": {
+    "en": "hang",
+    "t": "ぶらさがる",
+    "tr": "burasagaru",
+    "say": "bu-ra-sa-ga-ru"
+   }
+  },
+  "swims": {
+   "inf": {
+    "en": "swim",
+    "t": "およぐ",
+    "tr": "oyogu",
+    "say": "o-yo-gu"
+   }
+  },
+  "climbs": {
+   "inf": {
+    "en": "climb",
+    "t": "のぼる",
+    "tr": "noboru",
+    "say": "no-bo-ru"
+   }
+  },
+  "runs": {
+   "inf": {
+    "en": "run",
+    "t": "はしる",
+    "tr": "hashiru",
+    "say": "ha-shi-ru"
+   }
+  },
+  "slithers": {
+   "inf": {
+    "en": "slither",
+    "t": "にょろにょろ すすむ",
+    "tr": "nyoronyoro susumu",
+    "say": "nyo-ro-nyo-ro su-su-mu"
+   }
+  },
+  "tree": {
+   "loc": {
+    "en": "in the tree",
+    "t": "き",
+    "tr": "ki",
+    "say": "ki"
+   }
+  },
+  "leaf": {
+   "loc": {
+    "en": "on the leaf",
+    "t": "はっぱ",
+    "tr": "happa",
+    "say": "ha-p-pa"
+   }
+  },
+  "forest": {
+   "loc": {
+    "en": "in the forest",
+    "t": "もり",
+    "tr": "mori",
+    "say": "mo-ri"
+   }
+  },
+  "mountain": {
+   "loc": {
+    "en": "in the mountains",
+    "t": "やま",
+    "tr": "yama",
+    "say": "ya-ma"
+   }
+  },
+  "river": {
+   "loc": {
+    "en": "by the river",
+    "t": "かわの そば",
+    "tr": "kawa no soba",
+    "say": "ka-wa-no so-ba"
+   }
+  },
+  "sea": {
+   "loc": {
+    "en": "in the sea",
+    "t": "うみ",
+    "tr": "umi",
+    "say": "u-mi"
+   }
+  },
+  "island": {
+   "loc": {
+    "en": "on the island",
+    "t": "しま",
+    "tr": "shima",
+    "say": "shi-ma"
+   }
+  },
+  "rock": {
+   "loc": {
+    "en": "on the rock",
+    "t": "いわ",
+    "tr": "iwa",
+    "say": "i-wa"
+   }
+  },
+  "sky": {
+   "loc": {
+    "en": "in the sky",
+    "t": "そら",
+    "tr": "sora",
+    "say": "so-ra"
+   }
+  }
+ },
+ "animalForms": {
+  "glass-manduriacu": {
+   "en": "the Manduriacu glass frog"
+  },
+  "glass-balionotus": {
+   "en": "the Mindo glass frog"
+  },
+  "glass-nouns": {
+   "en": "the Nouns' glass frog"
+  },
+  "glass-mashpi": {
+   "en": "the Mashpi glass frog"
+  },
+  "sloth-pygmy": {
+   "en": "the pygmy sloth"
+  },
+  "sloth-maned": {
+   "en": "the northern maned sloth"
+  },
+  "sloth-southern-maned": {
+   "en": "the southern maned sloth"
+  },
+  "koala-nsw": {
+   "en": "the New South Wales koala"
+  },
+  "koala-qld": {
+   "en": "the Queensland koala"
+  },
+  "koala-vic": {
+   "en": "the Victorian koala"
+  },
+  "koala-joey": {
+   "en": "the koala mother with her joey"
+  },
+  "panda-giant": {
+   "en": "the giant panda"
+  },
+  "panda-qinling": {
+   "en": "the Qinling panda"
+  },
+  "panda-red": {
+   "en": "the Himalayan red panda"
+  },
+  "panda-chinese-red": {
+   "en": "the Chinese red panda"
+  },
+  "capy-mara": {
+   "en": "the Patagonian mara"
+  },
+  "capy-guineapig": {
+   "en": "Santa Catarina's guinea pig"
+  },
+  "bat-white": {
+   "en": "the Honduran white bat"
+  },
+  "bat-flyingfox": {
+   "en": "the grey-headed flying fox"
+  },
+  "bat-painted": {
+   "en": "the painted bat"
+  },
+  "bat-spectacled": {
+   "en": "the spectacled flying fox"
+  },
+  "snake-kingcobra": {
+   "en": "the king cobra"
+  },
+  "snake-racer": {
+   "en": "the Antiguan racer snake"
+  },
+  "snake-roundisland": {
+   "en": "the Round Island boa"
+  },
+  "snake-sfgarter": {
+   "en": "the San Francisco garter snake"
+  },
+  "golden": {
+   "en": "the Panamanian golden frog"
+  },
+  "harlequin": {
+   "en": "the variable harlequin frog"
+  },
+  "lemurleaf": {
+   "en": "the lemur leaf frog"
+  },
+  "bluesided": {
+   "en": "the blue-sided leaf frog"
+  },
+  "golfodulcean": {
+   "en": "the Golfo Dulce poison frog"
+  },
+  "sihek": {
+   "en": "the Guam kingfisher"
+  },
+  "alala": {
+   "en": "the Hawaiian crow"
+  }
+ },
+ "phrases": [
+  {
+   "id": "whois",
+   "en": "Who is it? {animal}.",
+   "t": "だれかな？ {animal}だよ。",
+   "tr": "Dare kana? {animal} da yo.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "None: the name stands alone in its card form.",
+   "note": "ja: 'だれかな？' (who could it be?) is how a parent asks a child; the answer is the name + 'だよ'."
+  },
+  {
+   "id": "isee",
+   "en": "I see {animal}.",
+   "t": "{animal}が みえるよ。",
+   "tr": "{animal} ga mieru yo.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "Object case. ru: animate accusative, so use animalForms.obj ('лягушку', 'ленивца'). he: bake 'את' into the pattern (names are definite). es: write it without the personal 'a' ('Veo la rana'), which is correct for wild animals and avoids a + el = al. pt: 'Vejo {animal}'.",
+   "note": "ja: '... が みえるよ' (... can be seen / I can see ...) is the natural way to say 'I see'; Japanese drops 'I' and names never change, so no 'obj' form exists anywhere in this file."
+  },
+  {
+   "id": "and",
+   "en": "{animal} and {animal2}.",
+   "t": "{animal}と {animal2}。",
+   "tr": "{animal} to {animal2}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "animal2": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "he: the 'ו' joins the next word with no space ('{animal} ו{animal2}'). it: use 'e' (names begin with an article, so no 'ed'). es: names begin with el/la, so always 'y'."
+  },
+  {
+   "id": "whatis",
+   "en": "What is it? {thing}.",
+   "t": "これは なに？ {thing}だよ。",
+   "tr": "Kore wa nani? {thing} da yo.",
+   "slots": {
+    "thing": {
+     "groups": [
+      "weather",
+      "nature",
+      "body",
+      "sky",
+      "homes",
+      "kinds",
+      "body2",
+      "places"
+     ],
+     "form": "t",
+     "only": "nouns"
+    }
+   },
+   "fill": "any",
+   "trap": "The answer is the bare card (noun with 'the'), so no indefinite article and no agreement. Do not use the 'it is ...' clause words here."
+  },
+  {
+   "id": "iseething",
+   "en": "I see {thing}.",
+   "t": "{thing}が みえるよ。",
+   "tr": "{thing} ga mieru yo.",
+   "slots": {
+    "thing": {
+     "groups": [
+      "weather",
+      "nature",
+      "sky",
+      "homes",
+      "kinds"
+     ],
+     "form": "obj",
+     "only": "nouns"
+    }
+   },
+   "fill": "any",
+   "trap": "Object case. ru: accusative in 'obj' where it differs ('луну', 'радугу', 'звезду'). he: 'את' in the pattern. Others: the card form works."
+  },
+  {
+   "id": "todayweather",
+   "en": "Today {weather}.",
+   "t": "きょうは {weather}よ。",
+   "tr": "Kyō wa {weather} yo.",
+   "slots": {
+    "weather": {
+     "ids": [
+      "issunny",
+      "iscloudy",
+      "israining",
+      "issnowing",
+      "iswindy",
+      "isfoggy",
+      "isstormy",
+      "ishot",
+      "iscold",
+      "iswarm",
+      "iscool"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "live",
+   "trap": "The slot is a whole clause, so each language keeps its own verb (es 'Hoy hace sol' / 'Hoy está nublado'; fr 'Aujourd'hui il pleut'; ru 'Сегодня солнечно'; he 'היום שמשי'). Just put the word for 'today' in front."
+  },
+  {
+   "id": "iwear",
+   "en": "I am wearing {clothes}.",
+   "t": "きょうは {clothes}だよ。",
+   "tr": "Kyō wa {clothes} da yo.",
+   "slots": {
+    "clothes": {
+     "groups": [
+      "clothes"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "Clothes already carry 'a / some'. ru: either 'На мне {clothes}' (nominative, nothing to change) or 'Я ношу {clothes}' with 'obj' for 'шапку', 'куртку'. he: the verb agrees with the speaker, so give 't' ('אני לובש') and 'f' ('אני לובשת').",
+   "note": "ja: there is no single verb for 'wear' (かぶる / きる / はく / まく / はめる / さす depend on the item, see ja.json 'about'), so the pattern is 'きょうは ... だよ' ('today it's my coat'), the everyday way a child says what they have on. It also works for the leaf umbrella, so nothing is listed in 'not'."
+  },
+  {
+   "id": "whenwear",
+   "en": "When {weather}, I wear {clothes}.",
+   "t": "{weather} ときは、{clothes}が いいね。",
+   "tr": "{weather} toki wa, {clothes} ga ii ne.",
+   "slots": {
+    "weather": {
+     "ids": [
+      "ishot",
+      "iscold",
+      "israining",
+      "issnowing",
+      "iswindy",
+      "issunny"
+     ],
+     "form": "t"
+    },
+    "clothes": {
+     "groups": [
+      "clothes"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "Clause plus clause. he: 'כש' joins the clause with no space, speaker gender as in 'iwear'. es: indicative ('Cuando hace frío, llevo ...'). The app should pair sensible items (cold with scarf, coat, gloves, woolly hat, boots; rain with raincoat, boots, leaf umbrella; sun and heat with sun hat).",
+   "note": "ja: 'when ..., a ... is good' ('... ときは、... が いいね'): again no wear-verb, so it is right for every clothes word."
+  },
+  {
+   "id": "whatcolour",
+   "en": "What colour is it? {colour}.",
+   "t": "なにいろ？ {colour}だよ。",
+   "tr": "Naniiro? {colour} da yo.",
+   "slots": {
+    "colour": {
+     "groups": [
+      "colours"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "The answer is the bare colour name (masculine citation form), so no agreement."
+  },
+  {
+   "id": "howmany",
+   "en": "How many? {number}.",
+   "t": "いくつ？ {number}！",
+   "tr": "Ikutsu? {number}!",
+   "slots": {
+    "number": {
+     "groups": [
+      "numbers",
+      "bignumbers"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "Never put a noun after the number (ru and he change the noun, es/fr/it/pt change 'how many' by gender). The picture shows what is being counted.",
+   "note": "ja: the bare counting number, as said when counting aloud; no counter is used because the picture may show anything. Written pages that count animals use ひき (さんびき) and things つ (ふたつ)."
+  },
+  {
+   "id": "iscolour",
+   "en": "{animal} is {colour}.",
+   "t": "{animal}は {colour}だよ。",
+   "tr": "{animal} wa {colour} da yo.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "colour": {
+     "groups": [
+      "colours"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "facts",
+   "trap": "Colour agrees with the animal's noun: use the colour's 'f' when animalForms.g is 'f' (es 'La rana es amarilla'; ru 'жёлтая'; he 'צהובה'; fr 'est blanche'). es: 'es', not 'está'. Only fill from facts.colours."
+  },
+  {
+   "id": "lookbody",
+   "en": "Look! {body}.",
+   "t": "みて！ {body}だよ。",
+   "tr": "Mite! {body} da yo.",
+   "slots": {
+    "body": {
+     "groups": [
+      "body",
+      "body2"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "Use a pointing word, not the verb 'to be', so singular and plural both work: fr 'Regarde ! {body}.' or 'Voici {body}', it 'Ecco {body}', ru 'Смотри! {body}.' or 'Вот {body}', he 'הנה {body}', es '¡Mira! {body}.', pt 'Olha! {body}.', bzj 'Luk! {body}.'"
+  },
+  {
+   "id": "ican",
+   "en": "I can {activity}.",
+   "t": "{activity} ことが できるよ。",
+   "tr": "{activity} koto ga dekiru yo.",
+   "slots": {
+    "activity": {
+     "groups": [
+      "actions",
+      "play",
+      "caring"
+     ],
+     "form": "inf"
+    }
+   },
+   "fill": "any",
+   "trap": "Takes the dictionary form ('inf'). he: 'אני יכול' / 'אני יכולה' in 't' / 'f'. ru: 'Я умею {inf}'. bzj: 'Ah kyan {verb}'.",
+   "not": [
+    "grows"
+   ],
+   "note": "ja: dictionary form + 'ことが できるよ'. 'grow' (of a plant) makes no sense with 'I can', so it is in 'not'."
+  },
+  {
+   "id": "lets",
+   "en": "Let's {activity}!",
+   "t": "いっしょに {activity}？",
+   "tr": "Issho ni {activity}?",
+   "slots": {
+    "activity": {
+     "groups": [
+      "actions",
+      "play",
+      "caring"
+     ],
+     "form": "inf"
+    }
+   },
+   "fill": "any",
+   "trap": "Build it so it takes the dictionary form: es '¡Vamos a {inf}!', pt 'Vamos {inf}!', fr 'On va {inf} !', it 'Andiamo a {inf}!', ru 'Давай {inf}!', he 'בואו {inf}!' (the infinitive already begins with ל), bzj 'Mek wi {verb}!'. Do not use a we-form of each verb.",
+   "not": [
+    "grows"
+   ],
+   "note": "ja: 'いっしょに ...？' ('shall we ... together?') takes the dictionary form and is how Japanese children invite each other; the true 'let's' form (あそぼう) changes every verb differently, so it is used only in the written stories. 'grow' is in 'not'."
+  },
+  {
+   "id": "animalcan",
+   "en": "{animal} can {activity}.",
+   "t": "{animal}は {activity} ことが できるよ。",
+   "tr": "{animal} wa {activity} koto ga dekiru yo.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "activity": {
+     "groups": [
+      "actions",
+      "play"
+     ],
+     "form": "inf"
+    }
+   },
+   "fill": "facts",
+   "trap": "Dictionary form after 'can'. he: 'יכול' / 'יכולה' by the animal's gender ('t' / 'f' of the pattern). ru: 'умеет' for all. Only fill from facts.does."
+  },
+  {
+   "id": "isquality",
+   "en": "{animal} {quality}.",
+   "t": "{animal}は {quality}よ。",
+   "tr": "{animal} wa {quality} yo.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "quality": {
+     "groups": [
+      "sizes"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "facts",
+   "trap": "The quality already holds its own 'is' (es ser or estar chosen per word). Use the quality's 'f' when animalForms.g is 'f'. Only fill from facts.is."
+  },
+  {
+   "id": "livesin",
+   "en": "{animal} lives {home}.",
+   "t": "{animal}は {home}に すんで いるよ。",
+   "tr": "{animal} wa {home} ni sunde iru yo.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "home": {
+     "groups": [
+      "homes",
+      "nature",
+      "caring"
+     ],
+     "form": "loc"
+    }
+   },
+   "fill": "facts",
+   "trap": "The home comes as a finished where-chunk ('loc'), so no preposition, contraction or case inside the pattern. he: 'גר' / 'גרה' in 't' / 'f'. Only fill from facts.home.",
+   "note": "ja: the 'loc' chunks are written WITHOUT their particle; this pattern adds 'に' ('... に すんで いるよ')."
+  },
+  {
+   "id": "whereis",
+   "en": "Where is {animal}?",
+   "t": "{animal}は どこ？",
+   "tr": "{animal} wa doko?",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "None in es, pt, it, fr, bzj. ru and he have no 'is': 'Где {animal}?', 'איפה {animal}?'."
+  },
+  {
+   "id": "isat",
+   "en": "{animal} is {home}.",
+   "t": "{animal}は {home}に いるよ。",
+   "tr": "{animal} wa {home} ni iru yo.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "home": {
+     "groups": [
+      "homes",
+      "nature",
+      "caring"
+     ],
+     "form": "loc"
+    }
+   },
+   "fill": "facts",
+   "trap": "es and pt: 'está'. ru and he: no verb at all ('{animal} на дереве'). Only fill from facts.home.",
+   "note": "ja: the 'loc' chunk + 'に いるよ'."
+  },
+  {
+   "id": "eatsfood",
+   "en": "{animal} eats {food}.",
+   "t": "{animal}は {food}を たべるよ。",
+   "tr": "{animal} wa {food} o taberu yo.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "food": {
+     "groups": [
+      "food"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "facts",
+   "trap": "Food is stored as it follows 'eats' (fr partitive 'du bambou', ru accusative), so nothing changes here. he: 'אוכל' / 'אוכלת' in 't' / 'f'. Only fill from facts.eats."
+  },
+  {
+   "id": "drinks",
+   "en": "{animal} drinks {food}.",
+   "t": "{animal}は {food}を のむよ。",
+   "tr": "{animal} wa {food} o nomu yo.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "food": {
+     "ids": [
+      "nectar",
+      "water"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "facts",
+   "trap": "Same as 'eatsfood'. he: 'שותה' is the same for both genders. Only fill from facts.drinks."
+  },
+  {
+   "id": "doesat",
+   "en": "{animal} {action} {home}.",
+   "t": "{animal}は {home}で {action}よ。",
+   "tr": "{animal} wa {home} de {action} yo.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "action": {
+     "groups": [
+      "actions",
+      "play"
+     ],
+     "form": "t"
+    },
+    "home": {
+     "groups": [
+      "homes",
+      "nature",
+      "caring"
+     ],
+     "form": "loc"
+    }
+   },
+   "fill": "facts",
+   "trap": "he/she/it verb plus where-chunk. he: the verb's 'f' for feminine animals. Check plus-file 'noAction' as for the level 1 'does' phrase. Only pair a verb and a home that are both in facts for that animal.",
+   "not": [
+    "climbs",
+    "flies",
+    "walks",
+    "slithers",
+    "hides"
+   ],
+   "note": "ja: the 'loc' chunk + 'で' + the action. 'で' marks where an activity happens, which is wrong for verbs that take the place itself as their goal or path (きに のぼる 'climb a tree', えだを あるく, そらを とぶ, いわに かくれる, いわの うえを にょろにょろ すすむ), so climbs, flies, walks, slithers and hides are in 'not'."
+  },
+  {
+   "id": "feels",
+   "en": "{animal} {feeling}.",
+   "t": "{animal}は {feeling}よ。",
+   "tr": "{animal} wa {feeling} yo.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "feeling": {
+     "groups": [
+      "feelings"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "authored",
+   "trap": "The feeling holds its own verb (es 'está feliz' but 'tiene hambre'). Feminine form by animalForms.g. ru: choose predicates with a nominative subject ('мёрзнет' for 'is cold'); if only a dative construction is natural ('лягушке жарко'), mark that word's 't' form \"skip\": true. Use only in authored lines: the app must not claim to know how an animal feels.",
+   "note": "ja: each feeling is a full predicate ending in a verb or an i-adjective, so 'よ' follows directly."
+  },
+  {
+   "id": "ifeel",
+   "en": "Today {feeling}.",
+   "t": "きょうは {feeling}！",
+   "tr": "Kyō wa {feeling}!",
+   "slots": {
+    "feeling": {
+     "groups": [
+      "feelings"
+     ],
+     "form": "me"
+    }
+   },
+   "fill": "any",
+   "trap": "The slot is the whole first-person clause ('me'), so es can say 'Hoy estoy feliz' and 'Hoy tengo sed', ru 'Сегодня мне холодно'. Speaker gender: masculine in 'me.t', feminine in 'me.f'; the app shows both or lets the child choose.",
+   "note": "ja: the 'me' chunk is the feeling said about yourself (おなかが すいた, げんき); the same for boys and girls."
+  },
+  {
+   "id": "iliketo",
+   "en": "I like to {activity}.",
+   "t": "{activity}のが すきだよ。",
+   "tr": "{activity} no ga suki da yo.",
+   "slots": {
+    "activity": {
+     "groups": [
+      "actions",
+      "play",
+      "caring"
+     ],
+     "form": "inf"
+    }
+   },
+   "fill": "any",
+   "trap": "Only ever with a verb in the dictionary form, never a noun (es 'Me gusta {inf}' stays singular; with nouns it would need gusta / gustan). pt: 'Eu gosto de {inf}'. he: 'אוהב' / 'אוהבת' in 't' / 'f'.",
+   "not": [
+    "grows"
+   ],
+   "note": "ja: dictionary form + 'のが すきだよ'. 'grow' is in 'not'."
+  },
+  {
+   "id": "lovefamily",
+   "en": "I love {family}.",
+   "t": "{family}が だいすき！",
+   "tr": "{family} ga daisuki!",
+   "slots": {
+    "family": {
+     "ids": [
+      "mum",
+      "dad",
+      "brother",
+      "sister",
+      "grandma",
+      "grandpa",
+      "family",
+      "friend"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "The possessive is inside the word. es: personal 'a' goes in the pattern ('Quiero a {family}'). ru: accusative in 'obj' ('мою маму'). it: 'Voglio bene a {family}' fails for 'la mia famiglia'; use 'Adoro {family}'. he: 'אוהב' / 'אוהבת את {family}'."
+  },
+  {
+   "id": "withme",
+   "en": "{family} is with me.",
+   "t": "{family}と いっしょだよ。",
+   "tr": "{family} to issho da yo.",
+   "slots": {
+    "family": {
+     "ids": [
+      "mum",
+      "dad",
+      "brother",
+      "sister",
+      "grandma",
+      "grandpa",
+      "family",
+      "friend"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "All slot words are singular, so the verb never changes. ru and he: no verb ('{family} со мной', '{family} איתי'). 'my friend' needs 'f' for a girl friend.",
+   "note": "ja: '... と いっしょだよ' ('I am together with ...')."
+  },
+  {
+   "id": "letsgo",
+   "en": "Let's go {place}!",
+   "t": "{place}に いこう！",
+   "tr": "{place} ni ikō!",
+   "slots": {
+    "place": {
+     "groups": [
+      "places"
+     ],
+     "form": "to"
+    }
+   },
+   "fill": "any",
+   "trap": "The place comes as a finished 'to' chunk (es 'al parque', fr 'au parc', pt 'ao parque', it 'al parco', ru 'в парк' accusative, he 'לפארק'), so no contraction in the pattern.",
+   "note": "ja: the 'to' chunks are written without their particle; this pattern adds 'に いこう！'."
+  },
+  {
+   "id": "todayis",
+   "en": "Today is {day}.",
+   "t": "きょうは {day}だよ。",
+   "tr": "Kyō wa {day} da yo.",
+   "slots": {
+    "day": {
+     "ids": [
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "friday",
+      "saturday",
+      "sunday"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "live",
+   "trap": "Bare nominative day name. ru: no verb ('Сегодня понедельник'). he: 'היום יום שני'. fr: 'Aujourd'hui, c'est lundi'."
+  },
+  {
+   "id": "loveseason",
+   "en": "I love {season}.",
+   "t": "{season}が だいすき！",
+   "tr": "{season} ga daisuki!",
+   "slots": {
+    "season": {
+     "ids": [
+      "spring",
+      "summer",
+      "autumn",
+      "winter",
+      "rainyseason",
+      "dryseason"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "Seasons are all singular. es: 'Me encanta {season}' is safe here. pt: avoid 'gosto de' (de + a/o contracts); use 'Adoro {season}'. ru: accusative in 'obj' ('весну', 'зиму'). he: speaker gender in 't' / 'f'."
+  },
+  {
+   "id": "doeswhen",
+   "en": "{animal} {action} {when}.",
+   "t": "{animal}は {when} {action}よ。",
+   "tr": "{animal} wa {when} {action} yo.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "action": {
+     "groups": [
+      "actions",
+      "play"
+     ],
+     "form": "t"
+    },
+    "when": {
+     "ids": [
+      "day",
+      "night",
+      "morning",
+      "evening"
+     ],
+     "form": "when"
+    }
+   },
+   "fill": "authored",
+   "trap": "The time is a finished adverb chunk and goes last, so it never needs a capital letter. Only in authored lines: the animal records say when only for the lemur leaf frog and the grey-headed flying fox."
+  },
+  {
+   "id": "needshome",
+   "en": "{animal} needs a safe home.",
+   "t": "{animal}には あんぜんな すみかが ひつようだよ。",
+   "tr": "{animal} ni wa anzen na sumika ga hitsuyō da yo.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "'a safe home' is fixed text, so its adjective agrees once and for all. he: 'צריך' / 'צריכה' in 't' / 'f'. True of every animal in the app.",
+   "note": "ja: '... には あんぜん|な すみかが ひつようだよ' (... needs a safe place to live)."
+  },
+  {
+   "id": "weprotect",
+   "en": "We protect {nature}.",
+   "t": "みんなで {nature}を まもるよ。",
+   "tr": "Minna de {nature} o mamoru yo.",
+   "slots": {
+    "nature": {
+     "ids": [
+      "forest",
+      "river",
+      "sea",
+      "tree",
+      "mountain",
+      "island",
+      "rainforest",
+      "bambooforest",
+      "cloudforest",
+      "mangrove",
+      "pond",
+      "nature",
+      "earth"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "'We' covers boys and girls in es, pt, it, fr, ru; he uses the masculine plural 'שומרים על'. pt: use 'protegemos', not 'cuidamos de' (contraction). ru: accusative in 'obj' ('реку', 'природу').",
+   "note": "ja: 'みんなで ... を まもるよ' (we all protect ...), the same for boys and girls."
+  },
+  {
+   "id": "favourite",
+   "en": "My favourite animal is {animal}.",
+   "t": "いちばん すきな どうぶつは {animal}だよ。",
+   "tr": "Ichiban suki na dōbutsu wa {animal} da yo.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "'favourite' agrees with the word 'animal', which never changes, so the pattern is fixed (es 'Mi animal favorito es {animal}'; ru 'Моё любимое животное — {animal}'; he 'החיה האהובה עליי היא {animal}')."
+  }
+ ],
+ "facts": {
+  "glass-manduriacu": {
+   "home": [
+    "cloudforest",
+    "stream",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats",
+    "sings"
+   ],
+   "is": [
+    "tiny",
+    "seethrough"
+   ],
+   "colours": []
+  },
+  "glass-balionotus": {
+   "home": [
+    "cloudforest",
+    "stream",
+    "leaf",
+    "waterfall"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "small"
+   ],
+   "colours": []
+  },
+  "glass-nouns": {
+   "home": [
+    "cloudforest",
+    "stream",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "seethrough"
+   ],
+   "colours": [
+    "green",
+    "yellow"
+   ]
+  },
+  "glass-mashpi": {
+   "home": [
+    "cloudforest",
+    "stream",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "tiny",
+    "seethrough"
+   ],
+   "colours": []
+  },
+  "sloth-pygmy": {
+   "home": [
+    "island",
+    "mangrove",
+    "tree"
+   ],
+   "eats": [
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "hangs",
+    "swims",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "slow",
+    "small"
+   ],
+   "colours": []
+  },
+  "sloth-maned": {
+   "home": [
+    "forest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "hangs",
+    "swims",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "slow"
+   ],
+   "colours": []
+  },
+  "sloth-southern-maned": {
+   "home": [
+    "forest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "hangs",
+    "swims",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "slow"
+   ],
+   "colours": []
+  },
+  "koala-nsw": {
+   "home": [
+    "gumtree",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "gumleaves",
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "koala-qld": {
+   "home": [
+    "gumtree",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "gumleaves",
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "koala-vic": {
+   "home": [
+    "gumtree",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "gumleaves",
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "koala-joey": {
+   "home": [
+    "gumtree",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "gumleaves",
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "panda-giant": {
+   "home": [
+    "bambooforest",
+    "mountain"
+   ],
+   "eats": [
+    "bamboo"
+   ],
+   "does": [
+    "walks",
+    "rolls",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": [
+    "black",
+    "white"
+   ]
+  },
+  "panda-qinling": {
+   "home": [
+    "bambooforest",
+    "mountain"
+   ],
+   "eats": [
+    "bamboo"
+   ],
+   "does": [
+    "walks",
+    "rolls",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "panda-red": {
+   "home": [
+    "mountainforest",
+    "mountain",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "bamboo"
+   ],
+   "does": [
+    "walks",
+    "climbs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "panda-chinese-red": {
+   "home": [
+    "mountainforest",
+    "mountain",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "bamboo"
+   ],
+   "does": [
+    "walks",
+    "climbs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "capy-mara": {
+   "home": [
+    "grassland"
+   ],
+   "eats": [
+    "grass"
+   ],
+   "does": [
+    "runs",
+    "eats"
+   ],
+   "is": [
+    "big"
+   ],
+   "colours": []
+  },
+  "capy-guineapig": {
+   "home": [
+    "island"
+   ],
+   "eats": [
+    "grass"
+   ],
+   "does": [
+    "runs",
+    "eats"
+   ],
+   "is": [
+    "rare"
+   ],
+   "colours": []
+  },
+  "bat-white": {
+   "home": [
+    "rainforest",
+    "leaftent"
+   ],
+   "eats": [
+    "fig"
+   ],
+   "does": [
+    "flies",
+    "hangs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "tiny",
+    "fluffy"
+   ],
+   "colours": [
+    "white"
+   ]
+  },
+  "bat-flyingfox": {
+   "home": [
+    "forest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "fruit"
+   ],
+   "does": [
+    "flies",
+    "hangs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "big"
+   ],
+   "colours": [],
+   "drinks": [
+    "nectar"
+   ]
+  },
+  "bat-painted": {
+   "home": [
+    "forest"
+   ],
+   "eats": [
+    "moth"
+   ],
+   "does": [
+    "flies",
+    "hangs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "tiny",
+    "pretty"
+   ],
+   "colours": [
+    "orange",
+    "black"
+   ]
+  },
+  "bat-spectacled": {
+   "home": [
+    "rainforest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "fruit"
+   ],
+   "does": [
+    "flies",
+    "hangs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "big"
+   ],
+   "colours": []
+  },
+  "snake-kingcobra": {
+   "home": [
+    "forest"
+   ],
+   "eats": [],
+   "does": [
+    "slithers",
+    "sleeps"
+   ],
+   "is": [
+    "long"
+   ],
+   "colours": []
+  },
+  "snake-racer": {
+   "home": [
+    "island",
+    "rock"
+   ],
+   "eats": [],
+   "does": [
+    "slithers",
+    "sleeps",
+    "hides"
+   ],
+   "is": [
+    "gentle"
+   ],
+   "colours": []
+  },
+  "snake-roundisland": {
+   "home": [
+    "island",
+    "rock",
+    "palmtree"
+   ],
+   "eats": [],
+   "does": [
+    "slithers",
+    "sleeps",
+    "climbs"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "snake-sfgarter": {
+   "home": [
+    "pond",
+    "rock"
+   ],
+   "eats": [],
+   "does": [
+    "slithers",
+    "sleeps",
+    "swims"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "golden": {
+   "home": [
+    "stream",
+    "rock",
+    "cloudforest"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "walks",
+    "waves",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "small"
+   ],
+   "colours": [
+    "yellow"
+   ]
+  },
+  "harlequin": {
+   "home": [
+    "stream",
+    "rock"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "small",
+    "slow"
+   ],
+   "colours": []
+  },
+  "lemurleaf": {
+   "home": [
+    "rainforest",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "small"
+   ],
+   "colours": []
+  },
+  "bluesided": {
+   "home": [
+    "river",
+    "leaf",
+    "valley"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "golfodulcean": {
+   "home": [
+    "rainforest",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "tiny"
+   ],
+   "colours": [
+    "black"
+   ]
+  },
+  "sihek": {
+   "home": [
+    "island",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "flies",
+    "digs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "alala": {
+   "home": [
+    "forest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "berries"
+   ],
+   "does": [
+    "flies",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "clever"
+   ],
+   "colours": []
+  }
+ },
+ "units": [
+  {
+   "id": "u01-hello",
+   "title": {
+    "en": "Hello",
+    "t": "こんにちは",
+    "tr": "Konnichiwa",
+    "say": "ko-n-ni-chi-wa"
+   },
+   "animal": "golden",
+   "habitat": "panama",
+   "words": [
+    "hi",
+    "bye",
+    "please",
+    "thanks",
+    "welcome",
+    "yes",
+    "no",
+    "goodmorning",
+    "goodnight",
+    "seeyou",
+    "i",
+    "you",
+    "who",
+    "what",
+    "look",
+    "here",
+    "friend",
+    "and"
+   ],
+   "phrases": [
+    "whois",
+    "isee",
+    "and"
+   ],
+   "more": [
+    "there",
+    "too",
+    "well"
+   ]
+  },
+  {
+   "id": "u02-sky",
+   "title": {
+    "en": "Sky and weather",
+    "t": "そらと おてんき",
+    "tr": "Sora to otenki",
+    "say": "so-ra-to o-te-n-ki"
+   },
+   "animal": "glass-manduriacu",
+   "habitat": "choco",
+   "words": [
+    "sun",
+    "moon",
+    "star",
+    "cloud",
+    "rain",
+    "snow",
+    "wind",
+    "storm",
+    "fog",
+    "rainbow",
+    "sky",
+    "weather",
+    "today",
+    "issunny",
+    "iscloudy",
+    "israining",
+    "iswindy",
+    "isfoggy",
+    "isstormy",
+    "thunder"
+   ],
+   "phrases": [
+    "todayweather",
+    "iseething",
+    "whatis"
+   ],
+   "more": [
+    "lightning",
+    "drizzle",
+    "air",
+    "sunrise",
+    "sunset"
+   ]
+  },
+  {
+   "id": "u03-wear",
+   "title": {
+    "en": "What I wear",
+    "t": "なにを きる？",
+    "tr": "Nani o kiru?",
+    "say": "na-ni-o ki-ru?"
+   },
+   "animal": "panda-red",
+   "habitat": "himalaya",
+   "words": [
+    "sunhat",
+    "leafumbrella",
+    "scarf",
+    "winterhat",
+    "nightcap",
+    "coat",
+    "raincoat",
+    "boots",
+    "gloves",
+    "shoes",
+    "heat",
+    "coldness",
+    "ishot",
+    "iscold",
+    "issnowing",
+    "iswarm",
+    "wet",
+    "dry",
+    "puddle",
+    "shade"
+   ],
+   "phrases": [
+    "wears",
+    "iwear",
+    "whenwear"
+   ],
+   "more": [
+    "iscool",
+    "snowflake",
+    "ice",
+    "thermometer",
+    "jumppuddles",
+    "snowman",
+    "flieskite",
+    "sunscreen",
+    "restsshade"
+   ]
+  },
+  {
+   "id": "u04-colours",
+   "title": {
+    "en": "Colours and numbers",
+    "t": "いろと かず",
+    "tr": "Iro to kazu",
+    "say": "i-ro-to ka-zu"
+   },
+   "animal": "bluesided",
+   "habitat": "costarica",
+   "words": [
+    "red",
+    "blue",
+    "green",
+    "yellow",
+    "orange",
+    "pink",
+    "purple",
+    "brown",
+    "black",
+    "white",
+    "grey",
+    "gold",
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "howmany"
+   ],
+   "phrases": [
+    "whatcolour",
+    "howmany",
+    "iscolour"
+   ],
+   "more": [
+    "zero",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+    "twenty",
+    "thirty",
+    "forty",
+    "fifty",
+    "sixty",
+    "seventy",
+    "eighty",
+    "ninety",
+    "hundred"
+   ]
+  },
+  {
+   "id": "u05-move",
+   "title": {
+    "en": "Animals move",
+    "t": "どうぶつの うごき",
+    "tr": "Dōbutsu no ugoki",
+    "say": "do-o-bu-tsu-no u-go-ki"
+   },
+   "animal": "capy-mara",
+   "habitat": "patagonia",
+   "words": [
+    "walks",
+    "hops",
+    "eats",
+    "sleeps",
+    "flies",
+    "hangs",
+    "swims",
+    "climbs",
+    "runs",
+    "slithers",
+    "slow",
+    "up",
+    "down",
+    "upsidedown",
+    "rolls",
+    "waves",
+    "digs",
+    "hides",
+    "animal",
+    "frog"
+   ],
+   "phrases": [
+    "animalcan",
+    "isquality",
+    "ican"
+   ],
+   "more": [
+    "fast",
+    "big",
+    "small",
+    "tiny",
+    "long",
+    "tall",
+    "seethrough",
+    "sings",
+    "hugs",
+    "listens",
+    "sunbathes",
+    "sloth",
+    "koala",
+    "panda",
+    "redpanda",
+    "bat",
+    "flyingfox",
+    "snake",
+    "bird",
+    "crow",
+    "kingfisher",
+    "mara",
+    "guineapig"
+   ]
+  },
+  {
+   "id": "u06-body",
+   "title": {
+    "en": "My body",
+    "t": "わたしの からだ",
+    "tr": "Watashi no karada",
+    "say": "wa-ta-shi-no ka-ra-da"
+   },
+   "animal": "sihek",
+   "habitat": "palmyra",
+   "words": [
+    "head",
+    "eyes",
+    "ears",
+    "nose",
+    "mouth",
+    "legs",
+    "tail",
+    "wings",
+    "beak",
+    "fur",
+    "paws",
+    "hands",
+    "feet",
+    "tongue",
+    "tummy",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten"
+   ],
+   "phrases": [
+    "lookbody",
+    "lets"
+   ],
+   "more": [
+    "body",
+    "face",
+    "arms",
+    "back",
+    "skin",
+    "feathers",
+    "claws",
+    "scales"
+   ]
+  },
+  {
+   "id": "u07-homes",
+   "title": {
+    "en": "Animal homes",
+    "t": "どうぶつの すみか",
+    "tr": "Dōbutsu no sumika",
+    "say": "do-o-bu-tsu-no su-mi-ka"
+   },
+   "animal": "sloth-pygmy",
+   "habitat": "escudo",
+   "words": [
+    "tree",
+    "leaf",
+    "forest",
+    "mountain",
+    "river",
+    "sea",
+    "island",
+    "rock",
+    "rainforest",
+    "bambooforest",
+    "cloudforest",
+    "gumtree",
+    "mangrove",
+    "grassland",
+    "pond",
+    "stream",
+    "nest",
+    "leaftent",
+    "branch",
+    "where"
+   ],
+   "phrases": [
+    "livesin",
+    "whereis",
+    "isat"
+   ],
+   "more": [
+    "mountainforest",
+    "valley",
+    "waterfall",
+    "palmtree",
+    "ground",
+    "in",
+    "on",
+    "under"
+   ]
+  },
+  {
+   "id": "u08-food",
+   "title": {
+    "en": "Food",
+    "t": "たべもの",
+    "tr": "Tabemono",
+    "say": "ta-be-mo-no"
+   },
+   "animal": "panda-giant",
+   "habitat": "sichuan",
+   "words": [
+    "bamboo",
+    "leaves",
+    "gumleaves",
+    "fruit",
+    "fig",
+    "berries",
+    "nectar",
+    "insect",
+    "moth",
+    "grass",
+    "water",
+    "food",
+    "drinks",
+    "flower",
+    "alot",
+    "alittle"
+   ],
+   "phrases": [
+    "eatsfood",
+    "drinks",
+    "doesat"
+   ],
+   "more": []
+  },
+  {
+   "id": "u09-feelings",
+   "title": {
+    "en": "Feelings",
+    "t": "きもち",
+    "tr": "Kimochi",
+    "say": "ki-mo-chi"
+   },
+   "animal": "panda-qinling",
+   "habitat": "qinling",
+   "words": [
+    "happy",
+    "sad",
+    "sleepy",
+    "hungry",
+    "thirsty",
+    "feelhot",
+    "feelcold",
+    "calm",
+    "shy",
+    "playful",
+    "curious",
+    "friendly",
+    "awake",
+    "asleep",
+    "very",
+    "clever",
+    "gentle",
+    "pretty",
+    "fluffy"
+   ],
+   "phrases": [
+    "feels",
+    "ifeel",
+    "iliketo"
+   ],
+   "more": []
+  },
+  {
+   "id": "u10-family",
+   "title": {
+    "en": "Family and play",
+    "t": "かぞくと あそび",
+    "tr": "Kazoku to asobi",
+    "say": "ka-zo-ku-to a-so-bi"
+   },
+   "animal": "koala-joey",
+   "habitat": "eucalypt",
+   "words": [
+    "mum",
+    "dad",
+    "brother",
+    "sister",
+    "grandma",
+    "grandpa",
+    "family",
+    "baby",
+    "mother",
+    "father",
+    "together",
+    "joey",
+    "tadpole",
+    "plays",
+    "hideandseek",
+    "playsball",
+    "picnic",
+    "park",
+    "playground",
+    "house"
+   ],
+   "phrases": [
+    "lovefamily",
+    "withme",
+    "letsgo"
+   ],
+   "more": [
+    "eggs",
+    "with",
+    "beach",
+    "school",
+    "garden",
+    "zoo",
+    "farm",
+    "city",
+    "outside",
+    "ridesbike",
+    "stargazes",
+    "birdwatch"
+   ]
+  },
+  {
+   "id": "u11-time",
+   "title": {
+    "en": "Seasons and days",
+    "t": "きせつと ようび",
+    "tr": "Kisetsu to yōbi",
+    "say": "ki-se-tsu-to yo-o-bi"
+   },
+   "animal": "lemurleaf",
+   "habitat": "caribbean",
+   "words": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter",
+    "rainyseason",
+    "dryseason",
+    "day",
+    "night",
+    "morning",
+    "evening",
+    "tomorrow",
+    "now",
+    "when",
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday"
+   ],
+   "phrases": [
+    "todayis",
+    "doeswhen",
+    "loveseason"
+   ],
+   "more": [
+    "yesterday",
+    "afternoon",
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december"
+   ]
+  },
+  {
+   "id": "u12-caring",
+   "title": {
+    "en": "Caring for nature",
+    "t": "しぜんを まもろう",
+    "tr": "Shizen o mamorō",
+    "say": "shi-ze-n-o ma-mo-ro-o"
+   },
+   "animal": "alala",
+   "habitat": "hawaii",
+   "words": [
+    "protects",
+    "plantsatree",
+    "cleans",
+    "helps",
+    "grows",
+    "needs",
+    "safe",
+    "clean",
+    "rare",
+    "quiet",
+    "home",
+    "nature",
+    "earth",
+    "reserve",
+    "people",
+    "rubbish",
+    "seed"
+   ],
+   "phrases": [
+    "needshome",
+    "weprotect",
+    "favourite"
+   ],
+   "more": []
+  }
+ ],
+ "stories": [
+  {
+   "id": "s01-hello",
+   "unit": "u01-hello",
+   "title": {
+    "en": "Hello, golden frog!",
+    "t": "こんにちは、キンガエル！",
+    "tr": "Konnichiwa, kin gaeru!",
+    "say": "ko-n-ni-chi-wa, ki-n-ga-e-ru!"
+   },
+   "pages": [
+    {
+     "en": "Good morning! Who is it?",
+     "t": "おはよう！ だれかな？",
+     "tr": "Ohayō! Dare kana?",
+     "say": "o-ha-yo-o! da-re-ka-na?",
+     "picture": "wx:sun",
+     "words": [
+      "goodmorning",
+      "who"
+     ]
+    },
+    {
+     "en": "Look! The Panamanian golden frog.",
+     "t": "みて！ パナマキンガエルだよ。",
+     "tr": "Mite! Panama kin gaeru da yo.",
+     "say": "mi-te! pa-na-ma ki-n ga-e-ru-da-yo.",
+     "picture": "animal:golden",
+     "words": [
+      "look"
+     ]
+    },
+    {
+     "en": "Hello! I see the Panamanian golden frog.",
+     "t": "こんにちは！ パナマキンガエルが みえるよ。",
+     "tr": "Konnichiwa! Panama kin gaeru ga mieru yo.",
+     "say": "ko-n-ni-chi-wa! pa-na-ma ki-n ga-e-ru-ga mi-e-ru-yo.",
+     "picture": "animal:golden:4",
+     "words": [
+      "hi",
+      "i"
+     ]
+    },
+    {
+     "en": "The variable harlequin frog is here.",
+     "t": "ハーレクインガエルは ここに いるよ。",
+     "tr": "Hārekuin gaeru wa koko ni iru yo.",
+     "say": "ha-a-re-ku-i-n ga-e-ru-wa ko-ko-ni i-ru-yo.",
+     "picture": "animal:harlequin",
+     "words": [
+      "here"
+     ]
+    },
+    {
+     "en": "The Panamanian golden frog and the variable harlequin frog.",
+     "t": "パナマキンガエルと ハーレクインガエル。",
+     "tr": "Panama kin gaeru to hārekuin gaeru.",
+     "say": "pa-na-ma ki-n ga-e-ru-to ha-a-re-ku-i-n ga-e-ru.",
+     "picture": "land:panama",
+     "words": [
+      "and"
+     ]
+    },
+    {
+     "en": "Thank you! Goodbye! See you later!",
+     "t": "ありがとう！ さようなら！ またね！",
+     "tr": "Arigatō! Sayōnara! Mata ne!",
+     "say": "a-ri-ga-to-o! sa-yo-o-na-ra! ma-ta-ne!",
+     "picture": "animal:golden:4",
+     "words": [
+      "thanks",
+      "bye",
+      "seeyou"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s02-sky",
+   "unit": "u02-sky",
+   "title": {
+    "en": "Rain in the cloud forest",
+    "t": "くもの もりに あめが ふる",
+    "tr": "Kumo no mori ni ame ga furu",
+    "say": "ku-mo-no mo-ri-ni a-me-ga fu-ru"
+   },
+   "pages": [
+    {
+     "en": "Good morning! Today it is cloudy.",
+     "t": "おはよう！ きょうは くもって いるよ。",
+     "tr": "Ohayō! Kyō wa kumotte iru yo.",
+     "say": "o-ha-yo-o! kyo-o-wa ku-mo-t-te i-ru-yo.",
+     "picture": "wx:cloud",
+     "words": [
+      "goodmorning",
+      "today",
+      "iscloudy"
+     ]
+    },
+    {
+     "en": "I see the cloud. I see the fog.",
+     "t": "くもが みえるよ。 きりが みえるよ。",
+     "tr": "Kumo ga mieru yo. Kiri ga mieru yo.",
+     "say": "ku-mo-ga mi-e-ru-yo. ki-ri-ga mi-e-ru-yo.",
+     "picture": "land:choco",
+     "words": [
+      "cloud",
+      "fog"
+     ]
+    },
+    {
+     "en": "Look! Today it is raining.",
+     "t": "みて！ きょうは あめが ふって いるよ。",
+     "tr": "Mite! Kyō wa ame ga futte iru yo.",
+     "say": "mi-te! kyo-o-wa a-me-ga fu-t-te i-ru-yo.",
+     "picture": "animal:glass-manduriacu:7",
+     "words": [
+      "look",
+      "today",
+      "israining"
+     ]
+    },
+    {
+     "en": "The Manduriacu glass frog is here.",
+     "t": "マンドゥリアクの グラスフロッグは ここに いるよ。",
+     "tr": "Manduriaku no gurasu furoggu wa koko ni iru yo.",
+     "say": "ma-n-du-ri-a-ku-no gu-ra-su fu-ro-g-gu-wa ko-ko-ni i-ru-yo.",
+     "picture": "animal:glass-manduriacu",
+     "words": [
+      "here"
+     ]
+    },
+    {
+     "en": "I see the sun and the rain.",
+     "t": "たいようと あめが みえるよ。",
+     "tr": "Taiyō to ame ga mieru yo.",
+     "say": "ta-i-yo-o-to a-me-ga mi-e-ru-yo.",
+     "picture": "wx:sun",
+     "words": [
+      "sun",
+      "and",
+      "rain"
+     ]
+    },
+    {
+     "en": "Look! I see the rainbow.",
+     "t": "みて！ にじが みえるよ。",
+     "tr": "Mite! Niji ga mieru yo.",
+     "say": "mi-te! ni-ji-ga mi-e-ru-yo.",
+     "picture": "wx:rainbow",
+     "words": [
+      "look",
+      "rainbow"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s03-wear",
+   "unit": "u03-wear",
+   "title": {
+    "en": "A cold day",
+    "t": "さむい ひ",
+    "tr": "Samui hi",
+    "say": "sa-mu-i hi"
+   },
+   "pages": [
+    {
+     "en": "Today it is cold.",
+     "t": "きょうは さむいよ。",
+     "tr": "Kyō wa samui yo.",
+     "say": "kyo-o-wa sa-mu-i-yo.",
+     "picture": "wx:cold",
+     "words": [
+      "today",
+      "iscold"
+     ]
+    },
+    {
+     "en": "Today it is snowing. I see the snow.",
+     "t": "きょうは ゆきが ふって いるよ。 ゆきが みえるよ。",
+     "tr": "Kyō wa yuki ga futte iru yo. Yuki ga mieru yo.",
+     "say": "kyo-o-wa yu-ki-ga fu-t-te i-ru-yo. yu-ki-ga mi-e-ru-yo.",
+     "picture": "wx:snow",
+     "words": [
+      "today",
+      "issnowing",
+      "snow"
+     ]
+    },
+    {
+     "en": "The Himalayan red panda is wearing a scarf.",
+     "t": "ネパールレッサーパンダは マフラーを まいて いるよ。",
+     "tr": "Nepāru ressā panda wa mafurā o maite iru yo.",
+     "say": "ne-pa-a-ru re-s-sa-a pa-n-da-wa ma-fu-ra-a-o ma-i-te i-ru-yo.",
+     "picture": "animal:panda-red:8",
+     "words": [
+      "scarf"
+     ]
+    },
+    {
+     "en": "I am wearing a coat, a woolly hat and gloves.",
+     "t": "コートを きて、ニットぼうを かぶって、てぶくろも はめて いるよ。",
+     "tr": "Kōto o kite, nitto bō o kabutte, tebukuro mo hamete iru yo.",
+     "say": "ko-o-to-o ki-te, ni-t-to-bo-o-o ka-bu-t-te, te-bu-ku-ro-mo ha-me-te i-ru-yo.",
+     "picture": "animal:panda-giant:8",
+     "words": [
+      "coat",
+      "winterhat",
+      "gloves",
+      "and"
+     ]
+    },
+    {
+     "en": "When it is cold, I wear boots.",
+     "t": "さむい ときは、ながぐつを はくよ。",
+     "tr": "Samui toki wa, nagagutsu o haku yo.",
+     "say": "sa-mu-i to-ki-wa, na-ga-gu-tsu-o ha-ku-yo.",
+     "picture": "animal:panda-chinese-red:8",
+     "words": [
+      "iscold",
+      "boots"
+     ]
+    },
+    {
+     "en": "Good night! The Himalayan red panda is wearing a nightcap.",
+     "t": "おやすみ！ ネパールレッサーパンダは ナイトキャップを かぶって いるよ。",
+     "tr": "Oyasumi! Nepāru ressā panda wa naito kyappu o kabutte iru yo.",
+     "say": "o-ya-su-mi! ne-pa-a-ru re-s-sa-a pa-n-da-wa na-i-to-kya-p-pu-o ka-bu-t-te i-ru-yo.",
+     "picture": "animal:panda-red:9",
+     "words": [
+      "goodnight",
+      "nightcap"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s04-colours",
+   "unit": "u04-colours",
+   "title": {
+    "en": "What colour is it?",
+    "t": "なにいろかな？",
+    "tr": "Naniiro kana?",
+    "say": "na-ni-i-ro-ka-na?"
+   },
+   "pages": [
+    {
+     "en": "Hello! I see the blue-sided leaf frog.",
+     "t": "こんにちは！ わきばらが あおい アマガエルが みえるよ。",
+     "tr": "Konnichiwa! Wakibara ga aoi amagaeru ga mieru yo.",
+     "say": "ko-n-ni-chi-wa! wa-ki-ba-ra-ga a-o-i a-ma-ga-e-ru-ga mi-e-ru-yo.",
+     "picture": "animal:bluesided",
+     "words": [
+      "hi"
+     ]
+    },
+    {
+     "en": "What colour is it? Blue and orange.",
+     "t": "なにいろかな？ あおと オレンジだよ。",
+     "tr": "Naniiro kana? Ao to orenji da yo.",
+     "say": "na-ni-i-ro-ka-na? a-o-to o-re-n-ji-da-yo.",
+     "picture": "animal:bluesided:1",
+     "words": [
+      "blue",
+      "orange",
+      "and"
+     ]
+    },
+    {
+     "en": "The Panamanian golden frog is yellow.",
+     "t": "パナマキンガエルは きいろだよ。",
+     "tr": "Panama kin gaeru wa kiiro da yo.",
+     "say": "pa-na-ma ki-n ga-e-ru-wa ki-i-ro-da-yo.",
+     "picture": "animal:golden",
+     "words": [
+      "yellow"
+     ]
+    },
+    {
+     "en": "The giant panda is black and white.",
+     "t": "ジャイアントパンダは しろと くろだよ。",
+     "tr": "Jaianto panda wa shiro to kuro da yo.",
+     "say": "ja-i-a-n-to pa-n-da-wa shi-ro-to ku-ro-da-yo.",
+     "picture": "animal:panda-giant",
+     "words": [
+      "black",
+      "white",
+      "and"
+     ]
+    },
+    {
+     "en": "I see the Honduran white bat. How many? Three.",
+     "t": "シロヘラコウモリが みえるよ。 なんびきかな？ さんびき！",
+     "tr": "Shiro hera kōmori ga mieru yo. Nanbiki kana? Sanbiki!",
+     "say": "shi-ro he-ra ko-o-mo-ri-ga mi-e-ru-yo. na-n-bi-ki-ka-na? sa-n-bi-ki!",
+     "picture": "animal:bat-white:4",
+     "words": [
+      "howmany",
+      "three"
+     ]
+    },
+    {
+     "en": "One, two, three, four, five! Well done!",
+     "t": "いち、に、さん、よん、ご！ よく できたね！",
+     "tr": "Ichi, ni, san, yon, go! Yoku dekita ne!",
+     "say": "i-chi, ni, sa-n, yo-n, go! yo-ku de-ki-ta-ne!",
+     "picture": "dots:5",
+     "words": [
+      "one",
+      "two",
+      "three",
+      "four",
+      "five"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s05-move",
+   "unit": "u05-move",
+   "title": {
+    "en": "Run, climb, roll",
+    "t": "はしって、のぼって、ころがって",
+    "tr": "Hashitte, nobotte, korogatte",
+    "say": "ha-shi-t-te, no-bo-t-te, ko-ro-ga-t-te"
+   },
+   "pages": [
+    {
+     "en": "The Patagonian mara runs.",
+     "t": "パタゴニアマーラは はしるよ。",
+     "tr": "Patagonia māra wa hashiru yo.",
+     "say": "pa-ta-go-ni-a ma-a-ra-wa ha-shi-ru-yo.",
+     "picture": "animal:capy-mara:1",
+     "words": [
+      "runs"
+     ]
+    },
+    {
+     "en": "The pygmy sloth climbs. The pygmy sloth is slow.",
+     "t": "ピグミーミユビナマケモノは のぼるよ。 ピグミーミユビナマケモノは ゆっくり うごくよ。",
+     "tr": "Pigumī miyubi namakemono wa noboru yo. Pigumī miyubi namakemono wa yukkuri ugoku yo.",
+     "say": "pi-gu-mi-i mi-yu-bi na-ma-ke-mo-no-wa no-bo-ru-yo. pi-gu-mi-i mi-yu-bi na-ma-ke-mo-no-wa yu-k-ku-ri u-go-ku-yo.",
+     "picture": "animal:sloth-pygmy:1",
+     "words": [
+      "climbs",
+      "slow"
+     ]
+    },
+    {
+     "en": "The pygmy sloth can swim.",
+     "t": "ピグミーミユビナマケモノは およげるよ。",
+     "tr": "Pigumī miyubi namakemono wa oyogeru yo.",
+     "say": "pi-gu-mi-i mi-yu-bi na-ma-ke-mo-no-wa o-yo-ge-ru-yo.",
+     "picture": "animal:sloth-pygmy:4",
+     "words": [
+      "swims"
+     ]
+    },
+    {
+     "en": "The grey-headed flying fox hangs upside down.",
+     "t": "ハイガシラオオコウモリは さかさまに ぶらさがるよ。",
+     "tr": "Hai gashira ō kōmori wa sakasama ni burasagaru yo.",
+     "say": "ha-i ga-shi-ra o-o ko-o-mo-ri-wa sa-ka-sa-ma-ni bu-ra-sa-ga-ru-yo.",
+     "picture": "animal:bat-flyingfox",
+     "words": [
+      "hangs",
+      "upsidedown"
+     ]
+    },
+    {
+     "en": "The giant panda rolls. The Panamanian golden frog waves.",
+     "t": "ジャイアントパンダは ころがるよ。 パナマキンガエルは てを ふるよ。",
+     "tr": "Jaianto panda wa korogaru yo. Panama kin gaeru wa te o furu yo.",
+     "say": "ja-i-a-n-to pa-n-da-wa ko-ro-ga-ru-yo. pa-na-ma ki-n ga-e-ru-wa te-o fu-ru-yo.",
+     "picture": "animal:panda-giant:4",
+     "words": [
+      "rolls",
+      "waves"
+     ]
+    },
+    {
+     "en": "I can run. I can hop. I can climb up and down!",
+     "t": "はしれるよ。 はねられるよ。 うえに のぼったり、したに おりたり できるよ！",
+     "tr": "Hashireru yo. Hanerareru yo. Ue ni nobottari, shita ni oritari dekiru yo!",
+     "say": "ha-shi-re-ru-yo. ha-ne-ra-re-ru-yo. u-e-ni no-bo-t-ta-ri, shi-ta-ni o-ri-ta-ri de-ki-ru-yo!",
+     "picture": "animal:koala-qld:1",
+     "words": [
+      "runs",
+      "hops",
+      "climbs",
+      "up",
+      "down",
+      "and"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s06-body",
+   "unit": "u06-body",
+   "title": {
+    "en": "Look at me!",
+    "t": "わたしを みて！",
+    "tr": "Watashi o mite!",
+    "say": "wa-ta-shi-o mi-te!"
+   },
+   "pages": [
+    {
+     "en": "Hello! The Guam kingfisher is here.",
+     "t": "こんにちは！ グアムカワセミは ここに いるよ。",
+     "tr": "Konnichiwa! Guamu kawasemi wa koko ni iru yo.",
+     "say": "ko-n-ni-chi-wa! gu-a-mu ka-wa-se-mi-wa ko-ko-ni i-ru-yo.",
+     "picture": "animal:sihek",
+     "words": [
+      "hi",
+      "here"
+     ]
+    },
+    {
+     "en": "Look! The beak.",
+     "t": "みて！ くちばしだよ。",
+     "tr": "Mite! Kuchibashi da yo.",
+     "say": "mi-te! ku-chi-ba-shi-da-yo.",
+     "picture": "animal:sihek:3",
+     "words": [
+      "look",
+      "beak"
+     ]
+    },
+    {
+     "en": "Look! The wings. How many? Two.",
+     "t": "みて！ はねだよ。 いくつかな？ ふたつ！",
+     "tr": "Mite! Hane da yo. Ikutsu kana? Futatsu!",
+     "say": "mi-te! ha-ne-da-yo. i-ku-tsu-ka-na? fu-ta-tsu!",
+     "picture": "animal:sihek:1",
+     "words": [
+      "look",
+      "wings",
+      "howmany",
+      "two"
+     ]
+    },
+    {
+     "en": "I see the Himalayan red panda. Look! The tail.",
+     "t": "ネパールレッサーパンダが みえるよ。 みて！ しっぽだよ。",
+     "tr": "Nepāru ressā panda ga mieru yo. Mite! Shippo da yo.",
+     "say": "ne-pa-a-ru re-s-sa-a pa-n-da-ga mi-e-ru-yo. mi-te! shi-p-po-da-yo.",
+     "picture": "animal:panda-red",
+     "words": [
+      "look",
+      "tail"
+     ]
+    },
+    {
+     "en": "I see the giant panda. Look! The paws and the tummy.",
+     "t": "ジャイアントパンダが みえるよ。 みて！ まえあしと おなかだよ。",
+     "tr": "Jaianto panda ga mieru yo. Mite! Maeashi to onaka da yo.",
+     "say": "ja-i-a-n-to pa-n-da-ga mi-e-ru-yo. mi-te! ma-e-a-shi-to o-na-ka-da-yo.",
+     "picture": "animal:panda-giant:5",
+     "words": [
+      "look",
+      "paws",
+      "tummy",
+      "and"
+     ]
+    },
+    {
+     "en": "Look! The legs. I can hop. Let's hop!",
+     "t": "みて！ あしだよ。 はねられるよ。 いっしょに はねよう！",
+     "tr": "Mite! Ashi da yo. Hanerareru yo. Issho ni haneyō!",
+     "say": "mi-te! a-shi-da-yo. ha-ne-ra-re-ru-yo. i-s-sho-ni ha-ne-yo-o!",
+     "picture": "animal:golfodulcean:1",
+     "words": [
+      "look",
+      "legs",
+      "hops"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s07-homes",
+   "unit": "u07-homes",
+   "title": {
+    "en": "Where is the sloth?",
+    "t": "ナマケモノは どこ？",
+    "tr": "Namakemono wa doko?",
+    "say": "na-ma-ke-mo-no-wa do-ko?"
+   },
+   "pages": [
+    {
+     "en": "Where is the pygmy sloth? The pygmy sloth lives on the island.",
+     "t": "ピグミーミユビナマケモノは どこ？ ピグミーミユビナマケモノは しまに すんで いるよ。",
+     "tr": "Pigumī miyubi namakemono wa doko? Pigumī miyubi namakemono wa shima ni sunde iru yo.",
+     "say": "pi-gu-mi-i mi-yu-bi na-ma-ke-mo-no-wa do-ko? pi-gu-mi-i mi-yu-bi na-ma-ke-mo-no-wa shi-ma-ni su-n-de i-ru-yo.",
+     "picture": "land:escudo",
+     "words": [
+      "where",
+      "island"
+     ]
+    },
+    {
+     "en": "The pygmy sloth is in the mangroves.",
+     "t": "ピグミーミユビナマケモノは マングローブに いるよ。",
+     "tr": "Pigumī miyubi namakemono wa mangurōbu ni iru yo.",
+     "say": "pi-gu-mi-i mi-yu-bi na-ma-ke-mo-no-wa ma-n-gu-ro-o-bu-ni i-ru-yo.",
+     "picture": "animal:sloth-pygmy:3",
+     "words": [
+      "mangrove"
+     ]
+    },
+    {
+     "en": "Where is the New South Wales koala? The New South Wales koala is in the gum tree.",
+     "t": "ニューサウスウェールズの コアラは どこ？ ニューサウスウェールズの コアラは ユーカリの きに いるよ。",
+     "tr": "Nyū sausu wēruzu no koara wa doko? Nyū sausu wēruzu no koara wa yūkari no ki ni iru yo.",
+     "say": "nyu-u sa-u-su we-e-ru-zu-no ko-a-ra-wa do-ko? nyu-u sa-u-su we-e-ru-zu-no ko-a-ra-wa yu-u-ka-ri-no ki-ni i-ru-yo.",
+     "picture": "animal:koala-nsw",
+     "words": [
+      "where",
+      "gumtree"
+     ]
+    },
+    {
+     "en": "The giant panda lives in the bamboo forest.",
+     "t": "ジャイアントパンダは たけの もりに すんで いるよ。",
+     "tr": "Jaianto panda wa take no mori ni sunde iru yo.",
+     "say": "ja-i-a-n-to pa-n-da-wa ta-ke-no mo-ri-ni su-n-de i-ru-yo.",
+     "picture": "land:sichuan",
+     "words": [
+      "bambooforest"
+     ]
+    },
+    {
+     "en": "Where is the Honduran white bat? The Honduran white bat is under the leaf tent.",
+     "t": "シロヘラコウモリは どこ？ シロヘラコウモリは はっぱの テントの したに いるよ。",
+     "tr": "Shiro hera kōmori wa doko? Shiro hera kōmori wa happa no tento no shita ni iru yo.",
+     "say": "shi-ro he-ra ko-o-mo-ri-wa do-ko? shi-ro he-ra ko-o-mo-ri-wa ha-p-pa-no te-n-to-no shi-ta-ni i-ru-yo.",
+     "picture": "animal:bat-white",
+     "words": [
+      "where",
+      "leaftent"
+     ]
+    },
+    {
+     "en": "The Panamanian golden frog is on the rock by the stream.",
+     "t": "パナマキンガエルは おがわの そばの いわの うえに いるよ。",
+     "tr": "Panama kin gaeru wa ogawa no soba no iwa no ue ni iru yo.",
+     "say": "pa-na-ma ki-n ga-e-ru-wa o-ga-wa-no so-ba-no i-wa-no u-e-ni i-ru-yo.",
+     "picture": "animal:golden",
+     "words": [
+      "rock",
+      "stream"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s08-food",
+   "unit": "u08-food",
+   "title": {
+    "en": "Time to eat",
+    "t": "ごはんの じかん",
+    "tr": "Gohan no jikan",
+    "say": "go-ha-n-no ji-ka-n"
+   },
+   "pages": [
+    {
+     "en": "Good morning! The giant panda eats in the bamboo forest.",
+     "t": "おはよう！ ジャイアントパンダは たけの もりで ごはんを たべるよ。",
+     "tr": "Ohayō! Jaianto panda wa take no mori de gohan o taberu yo.",
+     "say": "o-ha-yo-o! ja-i-a-n-to pa-n-da-wa ta-ke-no mo-ri-de go-ha-n-o ta-be-ru-yo.",
+     "picture": "land:sichuan",
+     "words": [
+      "goodmorning",
+      "eats",
+      "bambooforest"
+     ]
+    },
+    {
+     "en": "The giant panda eats bamboo.",
+     "t": "ジャイアントパンダは たけを たべるよ。",
+     "tr": "Jaianto panda wa take o taberu yo.",
+     "say": "ja-i-a-n-to pa-n-da-wa ta-ke-o ta-be-ru-yo.",
+     "picture": "animal:panda-giant:3",
+     "words": [
+      "eats",
+      "bamboo"
+     ]
+    },
+    {
+     "en": "The Queensland koala eats gum leaves.",
+     "t": "クイーンズランドの コアラは ユーカリの はを たべるよ。",
+     "tr": "Kuīnzurando no koara wa yūkari no ha o taberu yo.",
+     "say": "ku-i-i-n-zu-ra-n-do-no ko-a-ra-wa yu-u-ka-ri-no ha-o ta-be-ru-yo.",
+     "picture": "animal:koala-qld:3",
+     "words": [
+      "eats",
+      "gumleaves"
+     ]
+    },
+    {
+     "en": "The Honduran white bat eats a fig.",
+     "t": "シロヘラコウモリは いちじくを たべるよ。",
+     "tr": "Shiro hera kōmori wa ichijiku o taberu yo.",
+     "say": "shi-ro he-ra ko-o-mo-ri-wa i-chi-ji-ku-o ta-be-ru-yo.",
+     "picture": "animal:bat-white:3",
+     "words": [
+      "eats",
+      "fig"
+     ]
+    },
+    {
+     "en": "The Mashpi glass frog eats an insect.",
+     "t": "マシュピの グラスフロッグは むしを たべるよ。",
+     "tr": "Mashupi no gurasu furoggu wa mushi o taberu yo.",
+     "say": "ma-shu-pi-no gu-ra-su fu-ro-g-gu-wa mu-shi-o ta-be-ru-yo.",
+     "picture": "animal:glass-mashpi:3",
+     "words": [
+      "eats",
+      "insect"
+     ]
+    },
+    {
+     "en": "The grey-headed flying fox drinks nectar.",
+     "t": "ハイガシラオオコウモリは はなの みつを のむよ。",
+     "tr": "Hai gashira ō kōmori wa hana no mitsu o nomu yo.",
+     "say": "ha-i ga-shi-ra o-o ko-o-mo-ri-wa ha-na-no mi-tsu-o no-mu-yo.",
+     "picture": "animal:bat-flyingfox:3",
+     "words": [
+      "drinks",
+      "nectar"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s09-feelings",
+   "unit": "u09-feelings",
+   "title": {
+    "en": "How are you today?",
+    "t": "きょうは どんな きもち？",
+    "tr": "Kyō wa donna kimochi?",
+    "say": "kyo-o-wa do-n-na ki-mo-chi?"
+   },
+   "pages": [
+    {
+     "en": "The Qinling panda is playful. The Qinling panda rolls.",
+     "t": "しんれいの ジャイアントパンダは はしゃいで いるよ。 しんれいの ジャイアントパンダは ころがるよ。",
+     "tr": "Shinrei no jaianto panda wa hashaide iru yo. Shinrei no jaianto panda wa korogaru yo.",
+     "say": "shi-n-re-i-no ja-i-a-n-to pa-n-da-wa ha-sha-i-de i-ru-yo. shi-n-re-i-no ja-i-a-n-to pa-n-da-wa ko-ro-ga-ru-yo.",
+     "picture": "animal:panda-qinling:4",
+     "words": [
+      "playful",
+      "rolls"
+     ]
+    },
+    {
+     "en": "The king cobra is shy. The king cobra is calm.",
+     "t": "キングコブラは はずかしがりやだよ。 キングコブラは おちついて いるよ。",
+     "tr": "Kingu kobura wa hazukashigariya da yo. Kingu kobura wa ochitsuite iru yo.",
+     "say": "ki-n-gu ko-bu-ra-wa ha-zu-ka-shi-ga-ri-ya-da-yo. ki-n-gu ko-bu-ra-wa o-chi-tsu-i-te i-ru-yo.",
+     "picture": "animal:snake-kingcobra:4",
+     "words": [
+      "shy",
+      "calm"
+     ]
+    },
+    {
+     "en": "The Hawaiian crow is clever.",
+     "t": "ハワイガラスは かしこいよ。",
+     "tr": "Hawai garasu wa kashikoi yo.",
+     "say": "ha-wa-i ga-ra-su-wa ka-shi-ko-i-yo.",
+     "picture": "animal:alala:4",
+     "words": [
+      "clever"
+     ]
+    },
+    {
+     "en": "The grey-headed flying fox is hot.",
+     "t": "ハイガシラオオコウモリは あつがって いるよ。",
+     "tr": "Hai gashira ō kōmori wa atsugatte iru yo.",
+     "say": "ha-i ga-shi-ra o-o ko-o-mo-ri-wa a-tsu-ga-t-te i-ru-yo.",
+     "picture": "animal:bat-flyingfox:4",
+     "words": [
+      "feelhot"
+     ]
+    },
+    {
+     "en": "The Victorian koala is asleep.",
+     "t": "ビクトリアの コアラは ねむって いるよ。",
+     "tr": "Bikutoria no koara wa nemutte iru yo.",
+     "say": "bi-ku-to-ri-a-no ko-a-ra-wa ne-mu-t-te i-ru-yo.",
+     "picture": "animal:koala-vic:5",
+     "words": [
+      "asleep"
+     ]
+    },
+    {
+     "en": "Today I am happy. I like to run!",
+     "t": "きょうは うれしいな。 はしるのが すき！",
+     "tr": "Kyō wa ureshii na. Hashiru no ga suki!",
+     "say": "kyo-o-wa u-re-shi-i-na. ha-shi-ru-no-ga su-ki!",
+     "picture": "animal:capy-mara:1",
+     "words": [
+      "today",
+      "happy",
+      "runs"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s10-family",
+   "unit": "u10-family",
+   "title": {
+    "en": "The koala family",
+    "t": "コアラの かぞく",
+    "tr": "Koara no kazoku",
+    "say": "ko-a-ra-no ka-zo-ku"
+   },
+   "pages": [
+    {
+     "en": "The koala mother with her joey is here.",
+     "t": "あかちゃんを おんぶした おかあさんコアラは ここに いるよ。",
+     "tr": "Akachan o onbu shita okāsan koara wa koko ni iru yo.",
+     "say": "a-ka-cha-n-o o-n-bu-shi-ta o-ka-a-sa-n ko-a-ra-wa ko-ko-ni i-ru-yo.",
+     "picture": "animal:koala-joey",
+     "words": [
+      "mother",
+      "joey",
+      "here"
+     ]
+    },
+    {
+     "en": "The koala mother with her joey climbs.",
+     "t": "あかちゃんを おんぶした おかあさんコアラは きに のぼるよ。",
+     "tr": "Akachan o onbu shita okāsan koara wa ki ni noboru yo.",
+     "say": "a-ka-cha-n-o o-n-bu-shi-ta o-ka-a-sa-n ko-a-ra-wa ki-ni no-bo-ru-yo.",
+     "picture": "animal:koala-joey:1",
+     "words": [
+      "mother",
+      "joey",
+      "climbs"
+     ]
+    },
+    {
+     "en": "The koala mother with her joey sleeps in the gum tree.",
+     "t": "あかちゃんを おんぶした おかあさんコアラは ユーカリの きで ねむるよ。",
+     "tr": "Akachan o onbu shita okāsan koara wa yūkari no ki de nemuru yo.",
+     "say": "a-ka-cha-n-o o-n-bu-shi-ta o-ka-a-sa-n ko-a-ra-wa yu-u-ka-ri-no ki-de ne-mu-ru-yo.",
+     "picture": "animal:koala-joey:5",
+     "words": [
+      "mother",
+      "joey",
+      "sleeps",
+      "gumtree"
+     ]
+    },
+    {
+     "en": "Look! The father. Look! The tadpole.",
+     "t": "みて！ おとうさんだよ。 みて！ おたまじゃくしだよ。",
+     "tr": "Mite! Otōsan da yo. Mite! Otamajakushi da yo.",
+     "say": "mi-te! o-to-o-sa-n-da-yo. mi-te! o-ta-ma-ja-ku-shi-da-yo.",
+     "picture": "animal:golfodulcean:4",
+     "words": [
+      "look",
+      "father",
+      "tadpole"
+     ]
+    },
+    {
+     "en": "I love my mum. I love my dad. My family is with me.",
+     "t": "ママが だいすき。 パパが だいすき。 かぞくと いっしょだよ。",
+     "tr": "Mama ga daisuki. Papa ga daisuki. Kazoku to issho da yo.",
+     "say": "ma-ma-ga da-i-su-ki. pa-pa-ga da-i-su-ki. ka-zo-ku-to i-s-sho-da-yo.",
+     "picture": "animal:bat-white:4",
+     "words": [
+      "mum",
+      "dad",
+      "family"
+     ]
+    },
+    {
+     "en": "Let's play! Let's go to the park!",
+     "t": "あそぼう！ こうえんに いこう！",
+     "tr": "Asobō! Kōen ni ikō!",
+     "say": "a-so-bo-o! ko-o-e-n-ni i-ko-o!",
+     "picture": "animal:panda-giant:4",
+     "words": [
+      "plays",
+      "park"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s11-time",
+   "unit": "u11-time",
+   "title": {
+    "en": "Day and night",
+    "t": "ひると よる",
+    "tr": "Hiru to yoru",
+    "say": "hi-ru-to yo-ru"
+   },
+   "pages": [
+    {
+     "en": "Today is Monday. Good morning!",
+     "t": "きょうは げつようびだよ。 おはよう！",
+     "tr": "Kyō wa getsuyōbi da yo. Ohayō!",
+     "say": "kyo-o-wa ge-tsu-yo-o-bi-da-yo. o-ha-yo-o!",
+     "picture": "wx:sun",
+     "words": [
+      "today",
+      "monday",
+      "goodmorning"
+     ]
+    },
+    {
+     "en": "The lemur leaf frog is green in the day.",
+     "t": "シロメアマガエルは ひるまは みどりだよ。",
+     "tr": "Shirome amagaeru wa hiruma wa midori da yo.",
+     "say": "shi-ro-me a-ma-ga-e-ru-wa hi-ru-ma-wa mi-do-ri-da-yo.",
+     "picture": "animal:lemurleaf",
+     "words": [
+      "green",
+      "day"
+     ]
+    },
+    {
+     "en": "Now it is night. I see the moon.",
+     "t": "いまは よるだよ。 つきが みえるよ。",
+     "tr": "Ima wa yoru da yo. Tsuki ga mieru yo.",
+     "say": "i-ma-wa yo-ru-da-yo. tsu-ki-ga mi-e-ru-yo.",
+     "picture": "wx:moon",
+     "words": [
+      "now",
+      "night",
+      "moon"
+     ]
+    },
+    {
+     "en": "The lemur leaf frog is brown at night.",
+     "t": "シロメアマガエルは よるは ちゃいろだよ。",
+     "tr": "Shirome amagaeru wa yoru wa chairo da yo.",
+     "say": "shi-ro-me a-ma-ga-e-ru-wa yo-ru-wa cha-i-ro-da-yo.",
+     "picture": "animal:lemurleaf:1",
+     "words": [
+      "brown",
+      "night"
+     ]
+    },
+    {
+     "en": "The lemur leaf frog eats an insect at night.",
+     "t": "シロメアマガエルは よる、むしを たべるよ。",
+     "tr": "Shirome amagaeru wa yoru, mushi o taberu yo.",
+     "say": "shi-ro-me a-ma-ga-e-ru-wa yo-ru, mu-shi-o ta-be-ru-yo.",
+     "picture": "animal:lemurleaf:3",
+     "words": [
+      "eats",
+      "insect",
+      "night"
+     ]
+    },
+    {
+     "en": "The grey-headed flying fox drinks nectar at night. Good night!",
+     "t": "ハイガシラオオコウモリは よる、はなの みつを のむよ。 おやすみ！",
+     "tr": "Hai gashira ō kōmori wa yoru, hana no mitsu o nomu yo. Oyasumi!",
+     "say": "ha-i ga-shi-ra o-o ko-o-mo-ri-wa yo-ru, ha-na-no mi-tsu-o no-mu-yo. o-ya-su-mi!",
+     "picture": "animal:bat-flyingfox:3",
+     "words": [
+      "drinks",
+      "nectar",
+      "night",
+      "goodnight"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s12-caring",
+   "unit": "u12-caring",
+   "title": {
+    "en": "A safe home",
+    "t": "あんぜんな すみか",
+    "tr": "Anzen na sumika",
+    "say": "a-n-ze-n-na su-mi-ka"
+   },
+   "pages": [
+    {
+     "en": "Hello! The Hawaiian crow is here. The Hawaiian crow is clever.",
+     "t": "こんにちは！ ハワイガラスは ここに いるよ。 ハワイガラスは かしこいよ。",
+     "tr": "Konnichiwa! Hawai garasu wa koko ni iru yo. Hawai garasu wa kashikoi yo.",
+     "say": "ko-n-ni-chi-wa! ha-wa-i ga-ra-su-wa ko-ko-ni i-ru-yo. ha-wa-i ga-ra-su-wa ka-shi-ko-i-yo.",
+     "picture": "animal:alala:4",
+     "words": [
+      "hi",
+      "here",
+      "clever"
+     ]
+    },
+    {
+     "en": "The Hawaiian crow needs a safe home.",
+     "t": "ハワイガラスには あんぜんな すみかが ひつようだよ。",
+     "tr": "Hawai garasu ni wa anzen na sumika ga hitsuyō da yo.",
+     "say": "ha-wa-i ga-ra-su-ni-wa a-n-ze-n-na su-mi-ka-ga hi-tsu-yo-o-da-yo.",
+     "picture": "land:hawaii",
+     "words": [
+      "needs",
+      "safe",
+      "home"
+     ]
+    },
+    {
+     "en": "Santa Catarina's guinea pig is rare. Santa Catarina's guinea pig lives on the island.",
+     "t": "サンタカタリナの テンジクネズミは めずらしいよ。 サンタカタリナの テンジクネズミは しまに すんで いるよ。",
+     "tr": "Santa katarina no tenjiku nezumi wa mezurashii yo. Santa katarina no tenjiku nezumi wa shima ni sunde iru yo.",
+     "say": "sa-n-ta ka-ta-ri-na-no te-n-ji-ku ne-zu-mi-wa me-zu-ra-shi-i-yo. sa-n-ta ka-ta-ri-na-no te-n-ji-ku ne-zu-mi-wa shi-ma-ni su-n-de i-ru-yo.",
+     "picture": "animal:capy-guineapig",
+     "words": [
+      "rare",
+      "island"
+     ]
+    },
+    {
+     "en": "Let's plant a tree! We protect the forest.",
+     "t": "きを うえよう！ みんなで もりを まもるよ。",
+     "tr": "Ki o ueyō! Minna de mori o mamoru yo.",
+     "say": "ki-o u-e-yo-o! mi-n-na-de mo-ri-o ma-mo-ru-yo.",
+     "picture": "land:atlantic",
+     "words": [
+      "plantsatree",
+      "protects",
+      "forest"
+     ]
+    },
+    {
+     "en": "The San Francisco garter snake swims in the pond. The pond is clean.",
+     "t": "サンフランシスコガーターヘビは いけで およぐよ。 いけは きれいだよ。",
+     "tr": "Sanfuranshisuko gātā hebi wa ike de oyogu yo. Ike wa kirei da yo.",
+     "say": "sa-n-fu-ra-n-shi-su-ko ga-a-ta-a he-bi-wa i-ke-de o-yo-gu-yo. i-ke-wa ki-re-i-da-yo.",
+     "picture": "animal:snake-sfgarter:4",
+     "words": [
+      "swims",
+      "pond",
+      "clean"
+     ]
+    },
+    {
+     "en": "My favourite animal is the Hawaiian crow. Thank you! Goodbye!",
+     "t": "いちばん すきな どうぶつは ハワイガラスだよ。 ありがとう！ さようなら！",
+     "tr": "Ichiban suki na dōbutsu wa hawai garasu da yo. Arigatō! Sayōnara!",
+     "say": "i-chi-ba-n su-ki-na do-o-bu-tsu-wa ha-wa-i ga-ra-su-da-yo. a-ri-ga-to-o! sa-yo-o-na-ra!",
+     "picture": "animal:alala",
+     "words": [
+      "thanks",
+      "bye"
+     ]
+    }
+   ]
+  }
+ ],
+ "chants": [
+  {
+   "id": "c1-hello",
+   "unit": "u01-hello",
+   "title": {
+    "en": "Hello chant",
+    "t": "こんにちはの うた",
+    "tr": "Konnichiwa no uta",
+    "say": "ko-n-ni-chi-wa-no u-ta"
+   },
+   "words": [
+    "hi",
+    "who",
+    "you",
+    "yes",
+    "no",
+    "thanks",
+    "friend"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Hello, hello! Who are you?",
+     "t": "こんにちは、こんにちは！ きみは だれ？",
+     "tr": "Konnichiwa, konnichiwa! Kimi wa dare?",
+     "say": "ko-n-ni-chi-wa, ko-n-ni-chi-wa! ki-mi-wa da-re?",
+     "gloss": "Hello, hello! Who are you?"
+    },
+    {
+     "who": "response",
+     "en": "I am a frog! And how are you?",
+     "t": "ぼくは カエル！ よろしくね！",
+     "tr": "Boku wa kaeru! Yoroshiku ne!",
+     "say": "bo-ku-wa ka-e-ru! yo-ro-shi-ku-ne!",
+     "gloss": "I am a frog! Nice to meet you!"
+    },
+    {
+     "who": "call",
+     "en": "Yes, yes, yes! No, no, no!",
+     "t": "はい、はい、はい！ いいえ、いいえ、いいえ！",
+     "tr": "Hai, hai, hai! Iie, iie, iie!",
+     "say": "ha-i, ha-i, ha-i! i-i-e, i-i-e, i-i-e!",
+     "gloss": "Yes, yes, yes! No, no, no!"
+    },
+    {
+     "who": "response",
+     "en": "Thank you, friend! It is time to go!",
+     "t": "ありがとう、ともだち！ またね、またね！",
+     "tr": "Arigatō, tomodachi! Mata ne, mata ne!",
+     "say": "a-ri-ga-to-o, to-mo-da-chi! ma-ta-ne, ma-ta-ne!",
+     "gloss": "Thank you, friend! See you, see you!"
+    }
+   ]
+  },
+  {
+   "id": "c2-weather",
+   "unit": "u02-sky",
+   "title": {
+    "en": "Weather chant",
+    "t": "おてんきの うた",
+    "tr": "Otenki no uta",
+    "say": "o-te-n-ki-no u-ta"
+   },
+   "words": [
+    "weather",
+    "sun",
+    "cloud",
+    "rain",
+    "snow",
+    "look"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "What is the weather? What is the weather?",
+     "t": "おてんき、おてんき、どんな おてんき？",
+     "tr": "Otenki, otenki, donna otenki?",
+     "say": "o-te-n-ki, o-te-n-ki, do-n-na o-te-n-ki?",
+     "gloss": "Weather, weather, what is the weather like?"
+    },
+    {
+     "who": "response",
+     "en": "Sun and cloud are here together!",
+     "t": "たいようも くもも みんな げんき！",
+     "tr": "Taiyō mo kumo mo minna genki!",
+     "say": "ta-i-yo-o-mo ku-mo-mo mi-n-na ge-n-ki!",
+     "gloss": "The sun and the clouds are all lively!"
+    },
+    {
+     "who": "call",
+     "en": "Is it rain or is it snow?",
+     "t": "あめかな？ ゆきかな？ どっちかな？",
+     "tr": "Ame kana? Yuki kana? Dotchi kana?",
+     "say": "a-me-ka-na? yu-ki-ka-na? do-t-chi-ka-na?",
+     "gloss": "Is it rain? Is it snow? Which one?"
+    },
+    {
+     "who": "response",
+     "en": "Look outside and then we know!",
+     "t": "そとを みて みよう、わかるかな！",
+     "tr": "Soto o mite miyō, wakaru kana!",
+     "say": "so-to-o mi-te mi-yo-o, wa-ka-ru-ka-na!",
+     "gloss": "Let's look outside, can we tell?"
+    }
+   ]
+  },
+  {
+   "id": "c3-wear",
+   "unit": "u03-wear",
+   "title": {
+    "en": "What shall I wear?",
+    "t": "なにを きる？",
+    "tr": "Nani o kiru?",
+    "say": "na-ni-o ki-ru?"
+   },
+   "words": [
+    "iscold",
+    "scarf",
+    "winterhat",
+    "boots",
+    "ishot",
+    "sunhat",
+    "shade"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Cold, cold, cold! What do we wear?",
+     "t": "さむい、さむい、どう しよう？",
+     "tr": "Samui, samui, dō shiyō?",
+     "say": "sa-mu-i, sa-mu-i, do-o shi-yo-o?",
+     "gloss": "Cold, cold, what shall we do?"
+    },
+    {
+     "who": "response",
+     "en": "A scarf, a hat, and boots, a pair!",
+     "t": "マフラー まいて、ニットぼう！",
+     "tr": "Mafurā maite, nitto bō!",
+     "say": "ma-fu-ra-a ma-i-te, ni-t-to-bo-o!",
+     "gloss": "Wrap on a scarf, and a woolly hat!"
+    },
+    {
+     "who": "call",
+     "en": "Hot, hot, hot! What do we need?",
+     "t": "あつい、あつい、どう しよう？",
+     "tr": "Atsui, atsui, dō shiyō?",
+     "say": "a-tsu-i, a-tsu-i, do-o shi-yo-o?",
+     "gloss": "Hot, hot, what shall we do?"
+    },
+    {
+     "who": "response",
+     "en": "A sun hat on, and shade, indeed!",
+     "t": "ぼうしを かぶって ひかげに いこう！",
+     "tr": "Bōshi o kabutte hikage ni ikō!",
+     "say": "bo-o-shi-o ka-bu-t-te hi-ka-ge-ni i-ko-o!",
+     "gloss": "Put on a sun hat and let's go into the shade!"
+    }
+   ]
+  },
+  {
+   "id": "c4-count",
+   "unit": "u06-body",
+   "title": {
+    "en": "Counting frogs",
+    "t": "カエルを かぞえよう",
+    "tr": "Kaeru o kazoeyō",
+    "say": "ka-e-ru-o ka-zo-e-yo-o"
+   },
+   "words": [
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "hops",
+    "frog"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "One, two, three, four, five!",
+     "t": "いち、に、さん、し、ご！",
+     "tr": "Ichi, ni, san, shi, go!",
+     "say": "i-chi, ni, sa-n, shi, go!",
+     "gloss": "One, two, three, four, five!"
+    },
+    {
+     "who": "response",
+     "en": "See the little frogs arrive!",
+     "t": "ちいさな カエルが ぴょん ぴょん ぴょん！",
+     "tr": "Chiisana kaeru ga pyon pyon pyon!",
+     "say": "chi-i-sa-na ka-e-ru-ga pyo-n pyo-n pyo-n!",
+     "gloss": "Little frogs go hop, hop, hop!"
+    },
+    {
+     "who": "call",
+     "en": "Six, seven, eight, nine, ten!",
+     "t": "ろく、しち、はち、く、じゅう！",
+     "tr": "Roku, shichi, hachi, ku, jū!",
+     "say": "ro-ku, shi-chi, ha-chi, ku, ju-u!",
+     "gloss": "Six, seven, eight, nine, ten!"
+    },
+    {
+     "who": "response",
+     "en": "Hop, hop, hop, and count again!",
+     "t": "もう いっかい かぞえて ぴょん ぴょん ぴょん！",
+     "tr": "Mō ikkai kazoete pyon pyon pyon!",
+     "say": "mo-o i-k-ka-i ka-zo-e-te pyo-n pyo-n pyo-n!",
+     "gloss": "Count once more, hop, hop, hop!"
+    }
+   ]
+  },
+  {
+   "id": "c5-move",
+   "unit": "u05-move",
+   "title": {
+    "en": "Who can climb?",
+    "t": "のぼれるのは だれ？",
+    "tr": "Noboreru no wa dare?",
+    "say": "no-bo-re-ru-no-wa da-re?"
+   },
+   "words": [
+    "who",
+    "climbs",
+    "flies",
+    "sky",
+    "up"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Who can climb? Who can climb?",
+     "t": "のぼれるのは だれ？ のぼれるのは だれ？",
+     "tr": "Noboreru no wa dare? Noboreru no wa dare?",
+     "say": "no-bo-re-ru-no-wa da-re? no-bo-re-ru-no-wa da-re?",
+     "gloss": "Who can climb? Who can climb?"
+    },
+    {
+     "who": "response",
+     "en": "The sloth can climb. It takes its time!",
+     "t": "ナマケモノ！ ゆっくり、ゆっくり のぼるよ！",
+     "tr": "Namakemono! Yukkuri, yukkuri noboru yo!",
+     "say": "na-ma-ke-mo-no! yu-k-ku-ri, yu-k-ku-ri no-bo-ru-yo!",
+     "gloss": "The sloth! It climbs slowly, slowly!"
+    },
+    {
+     "who": "call",
+     "en": "Who can fly, up in the sky?",
+     "t": "そらを とべるのは だれ？",
+     "tr": "Sora o toberu no wa dare?",
+     "say": "so-ra-o to-be-ru-no-wa da-re?",
+     "gloss": "Who can fly in the sky?"
+    },
+    {
+     "who": "response",
+     "en": "The bat can fly, way up high!",
+     "t": "コウモリ！ たかく、たかく とぶよ！",
+     "tr": "Kōmori! Takaku, takaku tobu yo!",
+     "say": "ko-o-mo-ri! ta-ka-ku, ta-ka-ku to-bu-yo!",
+     "gloss": "The bat! It flies high, high up!"
+    }
+   ]
+  },
+  {
+   "id": "c6-home",
+   "unit": "u08-food",
+   "title": {
+    "en": "Koala, koala",
+    "t": "コアラ、コアラ",
+    "tr": "Koara, koara",
+    "say": "ko-a-ra, ko-a-ra"
+   },
+   "words": [
+    "where",
+    "sleeps",
+    "gumtree",
+    "what",
+    "eats",
+    "bamboo"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Koala, koala, where do you sleep?",
+     "t": "コアラ、コアラ、どこで ねるの？",
+     "tr": "Koara, koara, doko de neru no?",
+     "say": "ko-a-ra, ko-a-ra, do-ko-de ne-ru-no?",
+     "gloss": "Koala, koala, where do you sleep?"
+    },
+    {
+     "who": "response",
+     "en": "In the gum tree, fast asleep!",
+     "t": "ユーカリの きで すやすや、すやすや！",
+     "tr": "Yūkari no ki de suyasuya, suyasuya!",
+     "say": "yu-u-ka-ri-no ki-de su-ya-su-ya, su-ya-su-ya!",
+     "gloss": "In the gum tree, sound asleep, sound asleep!"
+    },
+    {
+     "who": "call",
+     "en": "Panda, panda, what do you chew?",
+     "t": "パンダ、パンダ、なにを たべるの？",
+     "tr": "Panda, panda, nani o taberu no?",
+     "say": "pa-n-da, pa-n-da, na-ni-o ta-be-ru-no?",
+     "gloss": "Panda, panda, what do you eat?"
+    },
+    {
+     "who": "response",
+     "en": "Bamboo, bamboo, yum, bamboo!",
+     "t": "たけだよ、たけ！ もぐもぐ、もぐもぐ！",
+     "tr": "Take da yo, take! Mogumogu, mogumogu!",
+     "say": "ta-ke-da-yo, ta-ke! mo-gu-mo-gu, mo-gu-mo-gu!",
+     "gloss": "Bamboo, bamboo! Munch, munch, munch, munch!"
+    }
+   ]
+  },
+  {
+   "id": "c7-days",
+   "unit": "u11-time",
+   "title": {
+    "en": "Days of the week",
+    "t": "ようびの うた",
+    "tr": "Yōbi no uta",
+    "say": "yo-o-bi-no u-ta"
+   },
+   "words": [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+    "plays",
+    "hi",
+    "day"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Monday, Tuesday, Wednesday, too!",
+     "t": "げつようび、かようび、すいようび！",
+     "tr": "Getsuyōbi, kayōbi, suiyōbi!",
+     "say": "ge-tsu-yo-o-bi, ka-yo-o-bi, su-i-yo-o-bi!",
+     "gloss": "Monday, Tuesday, Wednesday!"
+    },
+    {
+     "who": "response",
+     "en": "Thursday, Friday, what shall we do?",
+     "t": "もくようび、きんようび、なにを しよう？",
+     "tr": "Mokuyōbi, kin'yōbi, nani o shiyō?",
+     "say": "mo-ku-yo-o-bi, ki-n-yo-o-bi, na-ni-o shi-yo-o?",
+     "gloss": "Thursday, Friday, what shall we do?"
+    },
+    {
+     "who": "call",
+     "en": "Saturday, Sunday, let's go and play!",
+     "t": "どようび、にちようび、そとで あそぼう！",
+     "tr": "Doyōbi, nichiyōbi, soto de asobō!",
+     "say": "do-yo-o-bi, ni-chi-yo-o-bi, so-to-de a-so-bo-o!",
+     "gloss": "Saturday, Sunday, let's play outside!"
+    },
+    {
+     "who": "response",
+     "en": "Hello, hello, to every day!",
+     "t": "どの ひも こんにちは、いい ひに しよう！",
+     "tr": "Dono hi mo konnichiwa, ii hi ni shiyō!",
+     "say": "do-no hi-mo ko-n-ni-chi-wa, i-i hi-ni shi-yo-o!",
+     "gloss": "Hello to every day, let's make it a good day!"
+    }
+   ]
+  },
+  {
+   "id": "c8-caring",
+   "unit": "u12-caring",
+   "title": {
+    "en": "A safe green home",
+    "t": "みどりの おうち",
+    "tr": "Midori no ouchi",
+    "say": "mi-do-ri-no o-u-chi"
+   },
+   "words": [
+    "tree",
+    "safe",
+    "green",
+    "home",
+    "river",
+    "plantsatree",
+    "seed",
+    "needs"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "A tree for you, a tree for me!",
+     "t": "きみに きを いっぽん、ぼくにも いっぽん！",
+     "tr": "Kimi ni ki o ippon, boku ni mo ippon!",
+     "say": "ki-mi-ni ki-o i-p-po-n, bo-ku-ni-mo i-p-po-n!",
+     "gloss": "A tree for you, and one for me too!"
+    },
+    {
+     "who": "response",
+     "en": "A safe green home for all we see!",
+     "t": "みどりの すみかで みんな あんしん！",
+     "tr": "Midori no sumika de minna anshin!",
+     "say": "mi-do-ri-no su-mi-ka-de mi-n-na a-n-shi-n!",
+     "gloss": "In a green home everyone feels safe!"
+    },
+    {
+     "who": "call",
+     "en": "Clean the river, plant a seed!",
+     "t": "かわを きれいに、たねを まこう！",
+     "tr": "Kawa o kirei ni, tane o makō!",
+     "say": "ka-wa-o ki-re-i-ni, ta-ne-o ma-ko-o!",
+     "gloss": "Let's make the river clean and sow a seed!"
+    },
+    {
+     "who": "response",
+     "en": "A safe home is what we need!",
+     "t": "あんぜんな すみかを みんなで つくろう！",
+     "tr": "Anzen na sumika o minna de tsukurō!",
+     "say": "a-n-ze-n-na su-mi-ka-o mi-n-na-de tsu-ku-ro-o!",
+     "gloss": "Let's all make a safe home together!"
+    }
+   ]
+  }
+ ],
+ "conversation": [
+  {
+   "id": "q01",
+   "unit": "u01-hello",
+   "picture": "animal:golden:4",
+   "words": [
+    "hi",
+    "thanks"
+   ],
+   "q": {
+    "en": "Hello! How are you?",
+    "t": "こんにちは！ げんき？",
+    "tr": "Konnichiwa! Genki?",
+    "say": "ko-n-ni-chi-wa! ge-n-ki?"
+   },
+   "a": {
+    "en": "I am fine, thank you.",
+    "t": "はい、げんきだよ。 ありがとう。",
+    "tr": "Hai, genki da yo. Arigatō.",
+    "say": "ha-i, ge-n-ki-da-yo. a-ri-ga-to-o."
+   }
+  },
+  {
+   "id": "q02",
+   "unit": "u01-hello",
+   "picture": null,
+   "words": [
+    "what"
+   ],
+   "q": {
+    "en": "What is your name?",
+    "t": "おなまえは？",
+    "tr": "Onamae wa?",
+    "say": "o-na-ma-e-wa?"
+   },
+   "a": {
+    "en": "My name is {name}.",
+    "t": "{name}です。",
+    "tr": "{name} desu.",
+    "say": "{name}-de-su."
+   }
+  },
+  {
+   "id": "q03",
+   "unit": "u01-hello",
+   "picture": "animal:panda-giant",
+   "words": [
+    "who"
+   ],
+   "q": {
+    "en": "Who is it?",
+    "t": "だれかな？",
+    "tr": "Dare kana?",
+    "say": "da-re-ka-na?"
+   },
+   "a": {
+    "en": "The giant panda.",
+    "t": "ジャイアントパンダだよ。",
+    "tr": "Jaianto panda da yo.",
+    "say": "ja-i-a-n-to pa-n-da-da-yo."
+   }
+  },
+  {
+   "id": "q04",
+   "unit": "u02-sky",
+   "picture": "wx:sun",
+   "words": [
+    "weather",
+    "today",
+    "issunny"
+   ],
+   "q": {
+    "en": "What is the weather today?",
+    "t": "きょうの おてんきは？",
+    "tr": "Kyō no otenki wa?",
+    "say": "kyo-o-no o-te-n-ki-wa?"
+   },
+   "a": {
+    "en": "Today it is sunny.",
+    "t": "きょうは はれて いるよ。",
+    "tr": "Kyō wa harete iru yo.",
+    "say": "kyo-o-wa ha-re-te i-ru-yo."
+   }
+  },
+  {
+   "id": "q05",
+   "unit": "u02-sky",
+   "picture": "wx:wind",
+   "words": [
+    "israining",
+    "no",
+    "iswindy"
+   ],
+   "q": {
+    "en": "Is it raining?",
+    "t": "あめが ふって いる？",
+    "tr": "Ame ga futte iru?",
+    "say": "a-me-ga fu-t-te i-ru?"
+   },
+   "a": {
+    "en": "No. It is windy.",
+    "t": "いいえ。 かぜが つよいよ。",
+    "tr": "Iie. Kaze ga tsuyoi yo.",
+    "say": "i-i-e. ka-ze-ga tsu-yo-i-yo."
+   }
+  },
+  {
+   "id": "q06",
+   "unit": "u03-wear",
+   "picture": "animal:panda-red:8",
+   "words": [
+    "coat",
+    "boots",
+    "and"
+   ],
+   "q": {
+    "en": "What are you wearing?",
+    "t": "なにを きて いるの？",
+    "tr": "Nani o kite iru no?",
+    "say": "na-ni-o ki-te i-ru-no?"
+   },
+   "a": {
+    "en": "I am wearing a coat and boots.",
+    "t": "コートを きて、ながぐつを はいて いるよ。",
+    "tr": "Kōto o kite, nagagutsu o haite iru yo.",
+    "say": "ko-o-to-o ki-te, na-ga-gu-tsu-o ha-i-te i-ru-yo."
+   }
+  },
+  {
+   "id": "q07",
+   "unit": "u04-colours",
+   "picture": "swatch:#2f6fdb",
+   "words": [
+    "sky",
+    "blue"
+   ],
+   "q": {
+    "en": "What colour is the sky?",
+    "t": "そらは なにいろ？",
+    "tr": "Sora wa naniiro?",
+    "say": "so-ra-wa na-ni-i-ro?"
+   },
+   "a": {
+    "en": "Blue.",
+    "t": "あおだよ。",
+    "tr": "Ao da yo.",
+    "say": "a-o-da-yo."
+   }
+  },
+  {
+   "id": "q08",
+   "unit": "u06-body",
+   "picture": "animal:lemurleaf",
+   "words": [
+    "howmany",
+    "eyes",
+    "two"
+   ],
+   "q": {
+    "en": "How many eyes?",
+    "t": "めは いくつ？",
+    "tr": "Me wa ikutsu?",
+    "say": "me-wa i-ku-tsu?"
+   },
+   "a": {
+    "en": "Two.",
+    "t": "ふたつ！",
+    "tr": "Futatsu!",
+    "say": "fu-ta-tsu!"
+   }
+  },
+  {
+   "id": "q09",
+   "unit": "u06-body",
+   "picture": "animal:koala-nsw",
+   "words": [
+    "nose",
+    "yes"
+   ],
+   "q": {
+    "en": "Is it the nose?",
+    "t": "これは はなかな？",
+    "tr": "Kore wa hana kana?",
+    "say": "ko-re-wa ha-na-ka-na?"
+   },
+   "a": {
+    "en": "Yes! The nose.",
+    "t": "はい！ はなだよ。",
+    "tr": "Hai! Hana da yo.",
+    "say": "ha-i! ha-na-da-yo."
+   }
+  },
+  {
+   "id": "q10",
+   "unit": "u05-move",
+   "picture": "animal:glass-manduriacu:1",
+   "words": [
+    "hops",
+    "yes"
+   ],
+   "q": {
+    "en": "Can you hop?",
+    "t": "はねられる？",
+    "tr": "Hanerareru?",
+    "say": "ha-ne-ra-re-ru?"
+   },
+   "a": {
+    "en": "Yes, I can hop.",
+    "t": "はい、はねられるよ。",
+    "tr": "Hai, hanerareru yo.",
+    "say": "ha-i, ha-ne-ra-re-ru-yo."
+   }
+  },
+  {
+   "id": "q11",
+   "unit": "u05-move",
+   "picture": "animal:sloth-pygmy:1",
+   "words": [
+    "flies",
+    "no",
+    "climbs"
+   ],
+   "q": {
+    "en": "Can the pygmy sloth fly?",
+    "t": "ピグミーミユビナマケモノは とべる？",
+    "tr": "Pigumī miyubi namakemono wa toberu?",
+    "say": "pi-gu-mi-i mi-yu-bi na-ma-ke-mo-no-wa to-be-ru?"
+   },
+   "a": {
+    "en": "No. The pygmy sloth climbs.",
+    "t": "いいえ。 ピグミーミユビナマケモノは きに のぼるよ。",
+    "tr": "Iie. Pigumī miyubi namakemono wa ki ni noboru yo.",
+    "say": "i-i-e. pi-gu-mi-i mi-yu-bi na-ma-ke-mo-no-wa ki-ni no-bo-ru-yo."
+   }
+  },
+  {
+   "id": "q12",
+   "unit": "u07-homes",
+   "picture": "land:eucalypt",
+   "words": [
+    "where",
+    "gumtree"
+   ],
+   "q": {
+    "en": "Where does the Queensland koala live?",
+    "t": "クイーンズランドの コアラは どこに すんで いるの？",
+    "tr": "Kuīnzurando no koara wa doko ni sunde iru no?",
+    "say": "ku-i-i-n-zu-ra-n-do-no ko-a-ra-wa do-ko-ni su-n-de i-ru-no?"
+   },
+   "a": {
+    "en": "In the gum tree.",
+    "t": "ユーカリの きだよ。",
+    "tr": "Yūkari no ki da yo.",
+    "say": "yu-u-ka-ri-no ki-da-yo."
+   }
+  },
+  {
+   "id": "q13",
+   "unit": "u07-homes",
+   "picture": "animal:glass-nouns",
+   "words": [
+    "where",
+    "frog",
+    "leaf"
+   ],
+   "q": {
+    "en": "Where is the frog?",
+    "t": "カエルは どこ？",
+    "tr": "Kaeru wa doko?",
+    "say": "ka-e-ru-wa do-ko?"
+   },
+   "a": {
+    "en": "On the leaf.",
+    "t": "はっぱの うえだよ。",
+    "tr": "Happa no ue da yo.",
+    "say": "ha-p-pa-no u-e-da-yo."
+   }
+  },
+  {
+   "id": "q14",
+   "unit": "u08-food",
+   "picture": "animal:panda-giant:3",
+   "words": [
+    "what",
+    "eats",
+    "bamboo"
+   ],
+   "q": {
+    "en": "What does the giant panda eat?",
+    "t": "ジャイアントパンダは なにを たべるの？",
+    "tr": "Jaianto panda wa nani o taberu no?",
+    "say": "ja-i-a-n-to pa-n-da-wa na-ni-o ta-be-ru-no?"
+   },
+   "a": {
+    "en": "Bamboo.",
+    "t": "たけだよ。",
+    "tr": "Take da yo.",
+    "say": "ta-ke-da-yo."
+   }
+  },
+  {
+   "id": "q15",
+   "unit": "u09-feelings",
+   "picture": "animal:capy-guineapig:3",
+   "words": [
+    "hungry",
+    "yes"
+   ],
+   "q": {
+    "en": "Are you hungry?",
+    "t": "おなか、すいた？",
+    "tr": "Onaka, suita?",
+    "say": "o-na-ka, su-i-ta?"
+   },
+   "a": {
+    "en": "Yes, I am hungry.",
+    "t": "はい、おなかが すいたよ。",
+    "tr": "Hai, onaka ga suita yo.",
+    "say": "ha-i, o-na-ka-ga su-i-ta-yo."
+   }
+  },
+  {
+   "id": "q16",
+   "unit": "u09-feelings",
+   "picture": "animal:panda-giant:4",
+   "words": [
+    "today",
+    "happy"
+   ],
+   "q": {
+    "en": "How are you today?",
+    "t": "きょうは どんな きもち？",
+    "tr": "Kyō wa donna kimochi?",
+    "say": "kyo-o-wa do-n-na ki-mo-chi?"
+   },
+   "a": {
+    "en": "Today I am happy.",
+    "t": "きょうは うれしいな。",
+    "tr": "Kyō wa ureshii na.",
+    "say": "kyo-o-wa u-re-shi-i-na."
+   }
+  },
+  {
+   "id": "q17",
+   "unit": "u10-family",
+   "picture": "animal:koala-joey:3",
+   "words": [
+    "who",
+    "mum"
+   ],
+   "q": {
+    "en": "Who is with you?",
+    "t": "だれと いっしょ？",
+    "tr": "Dare to issho?",
+    "say": "da-re-to i-s-sho?"
+   },
+   "a": {
+    "en": "My mum is with me.",
+    "t": "ママと いっしょだよ。",
+    "tr": "Mama to issho da yo.",
+    "say": "ma-ma-to i-s-sho-da-yo."
+   }
+  },
+  {
+   "id": "q18",
+   "unit": "u10-family",
+   "picture": null,
+   "words": [
+    "what",
+    "playsball"
+   ],
+   "q": {
+    "en": "What do you like to do?",
+    "t": "なにを するのが すき？",
+    "tr": "Nani o suru no ga suki?",
+    "say": "na-ni-o su-ru-no-ga su-ki?"
+   },
+   "a": {
+    "en": "I like to play ball.",
+    "t": "ボールあそびを するのが すきだよ。",
+    "tr": "Bōru asobi o suru no ga suki da yo.",
+    "say": "bo-o-ru-a-so-bi-o su-ru-no-ga su-ki-da-yo."
+   }
+  },
+  {
+   "id": "q19",
+   "unit": "u11-time",
+   "picture": null,
+   "words": [
+    "what",
+    "day",
+    "today",
+    "friday"
+   ],
+   "q": {
+    "en": "What day is it today?",
+    "t": "きょうは なんようび？",
+    "tr": "Kyō wa nan'yōbi?",
+    "say": "kyo-o-wa na-n-yo-o-bi?"
+   },
+   "a": {
+    "en": "Today is Friday.",
+    "t": "きょうは きんようびだよ。",
+    "tr": "Kyō wa kin'yōbi da yo.",
+    "say": "kyo-o-wa ki-n-yo-o-bi-da-yo."
+   }
+  },
+  {
+   "id": "q20",
+   "unit": "u12-caring",
+   "picture": "animal:capy-guineapig:5",
+   "words": [
+    "what",
+    "animal",
+    "needs",
+    "safe",
+    "home"
+   ],
+   "q": {
+    "en": "What do the animals need?",
+    "t": "どうぶつには なにが ひつよう？",
+    "tr": "Dōbutsu ni wa nani ga hitsuyō?",
+    "say": "do-o-bu-tsu-ni-wa na-ni-ga hi-tsu-yo-o?"
+   },
+   "a": {
+    "en": "A safe home.",
+    "t": "あんぜんな すみかだよ。",
+    "tr": "Anzen na sumika da yo.",
+    "say": "a-n-ze-n-na su-mi-ka-da-yo."
+   }
+  }
+ ]
+}

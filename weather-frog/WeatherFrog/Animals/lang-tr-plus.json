@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "code": "tr",
+  "praise": [
+    { "t": "Harika!", "en": "Great!", "say": "HA-ri-ka" },
+    { "t": "Aferin!", "en": "Well done!", "say": "A-fe-rin" },
+    { "t": "Çok güzel dinledin!", "en": "You listened carefully!", "say": "ÇOK gü-ZEL din-le-DİN" },
+    { "t": "Güzel denedin!", "en": "Good try!", "say": "gü-ZEL de-ne-DİN" }
+  ],
+  "prompts": {
+    "listen": { "t": "Dinle.", "en": "Listen.", "say": "DİN-le" },
+    "yourTurn": { "t": "Sıra sende!", "en": "Your turn!", "say": "sı-RA SEN-de" },
+    "again": { "t": "Bir daha.", "en": "Again.", "say": "bir DA-ha" },
+    "slowly": { "t": "Yavaşça.", "en": "Slowly.", "say": "ya-VAŞ-ça" },
+    "whatIsIt": { "t": "Bu ne?", "en": "What is it?", "say": "bu NE" },
+    "whereIs": { "t": "{word} nerede?", "en": "Where is {word}?" },
+    "isIt": { "t": "Bu {word} olabilir mi?", "en": "Is it {word}?" },
+    "yes": { "t": "Evet.", "en": "Yes.", "say": "E-vet" },
+    "no": { "t": "Hayır.", "en": "No.", "say": "HA-yır" },
+    "and": { "t": "ve", "en": "and", "say": "VE" },
+    "today": { "t": "bugün", "en": "today", "say": "BU-gün" },
+    "howAreYou": { "t": "Nasılsın?", "en": "How are you?", "say": "NA-sıl-sın" },
+    "imFine": { "t": "İyiyim, teşekkür ederim.", "en": "I'm fine, thank you.", "say": "i-Yİ-yim, te-şek-KÜR e-de-rim" },
+    "whatsYourName": { "t": "Senin adın ne?", "en": "What is your name?", "say": "SE-nin a-DIN NE" },
+    "myNameIs": { "t": "Benim adım {name}.", "en": "My name is {name}." }
+  },
+  "commands": [
+    { "id": "jump", "t": "Zıpla!", "en": "Jump!", "say": "ZIP-la", "word": "w:hops" },
+    { "id": "walk", "t": "Yürü!", "en": "Walk!", "say": "YÜ-rü", "word": "w:walks" },
+    { "id": "sleep", "t": "Uyu!", "en": "Sleep!", "say": "U-yu", "word": "w:sleeps" },
+    { "id": "wave", "t": "El salla!", "en": "Wave!", "say": "EL sal-la", "word": null },
+    { "id": "clap", "t": "Alkış yap!", "en": "Clap your hands!", "say": "al-KIŞ yap", "word": null },
+    { "id": "touchHead", "t": "Kafana dokun!", "en": "Touch your head!", "say": "ka-fa-NA do-KUN", "word": "w:head" },
+    { "id": "touchNose", "t": "Burnuna dokun!", "en": "Touch your nose!", "say": "bur-nu-NA do-KUN", "word": "w:nose" },
+    { "id": "spin", "t": "Kendi etrafında dön!", "en": "Spin around!", "say": "ken-Dİ et-ra-fın-DA DÖN", "word": null }
+  ],
+  "sounds": [
+    { "id": "dotlessi", "letters": "ı", "like": "the a in about: an i with no dot is a short, soft uh sound, said with relaxed lips", "words": ["w:star", "w:red", "w:yellow", "w:six", "w:no"] },
+    { "id": "dottedi", "letters": "i, İ", "like": "ee in see; its capital keeps the dot (İ), and a capital I without a dot belongs to ı", "words": ["w:two", "w:fog", "w:seven", "w:grey"] },
+    { "id": "ce", "letters": "c", "like": "j in jam: c never sounds like k or s", "words": ["w:heat", "w:welcome", "w:goodnight"] },
+    { "id": "che", "letters": "ç", "like": "ch in chair", "words": ["w:flower", "w:boots", "w:three", "w:tree"] },
+    { "id": "she", "letters": "ş", "like": "sh in ship", "words": ["w:sun", "w:five", "w:thanks", "w:leafumbrella"] },
+    { "id": "oe", "letters": "ö", "like": "say e as in bed with rounded lips, like ö in German or the u in fur said with round lips", "words": ["w:four", "w:eyes", "w:sky", "w:seeyou"] },
+    { "id": "ue", "letters": "ü", "like": "say ee with lips rounded as for oo, like ü in German or u in French tu", "words": ["w:three", "w:sun", "w:swims", "w:walks"] },
+    { "id": "softg", "letters": "ğ", "like": "no sound of its own: it makes the vowel before it a little longer, like a tiny pause that glides on", "words": ["w:rain", "w:mountain", "w:tree", "w:coldness", "w:mouth"] },
+    { "id": "er", "letters": "r", "like": "a quick tap of the tongue; at the end of a word it is soft and breathy, almost a whisper", "words": ["w:red", "w:river", "w:snow", "w:storm"] },
+    { "id": "hat", "letters": "â", "like": "a long, soft a: the little hat only makes the a longer", "words": ["w:wind"] }
+  ],
+  "chant": [
+    { "t": "Bir, iki, üç, yine zıpla!", "en": "One, two, three, jump again!", "say": "BİR, i-Kİ, ÜÇ, Yİ-ne ZIP-la" },
+    { "t": "Dört, beş, altı, kurbağa zıplıyor.", "en": "Four, five, six, the frog hops.", "say": "DÖRT, BEŞ, al-TI, kur-ba-ĞA zıp-LI-yor" },
+    { "t": "Yedi, sekiz, dokuz, işte güneş!", "en": "Seven, eight, nine, the sun is here.", "say": "ye-Dİ, se-KİZ, do-KUZ, İŞ-te gü-NEŞ" },
+    { "t": "On! Hoşça kal, görüşürüz!", "en": "Ten! Goodbye, see you soon!", "say": "ON! HOŞ-ça kal, gö-rü-şü-RÜZ" }
+  ],
+  "noAction": [],
+  "stories": [
+    {
+      "id": "rainyday",
+      "title": { "t": "Yağmurlu bir gün", "en": "A rainy day" },
+      "pages": [
+        { "t": "Merhaba! Kurbağa burada.", "en": "Hello! The frog is here.", "say": "MER-ha-ba! kur-ba-ĞA BU-ra-da", "picture": "animal:glass-manduriacu", "words": ["w:hi"] },
+        { "t": "Yağmur yağıyor.", "en": "It is raining.", "say": "yağ-MUR ya-ĞI-yor", "picture": "wx:rain", "words": ["w:rain"] },
+        { "t": "Kurbağanın yaprak şemsiyesi var.", "en": "The frog has a leaf umbrella.", "say": "kur-ba-ğa-NIN yap-RAK şem-si-ye-Sİ VAR", "picture": "animal:glass-manduriacu:7", "words": ["w:leafumbrella"] },
+        { "t": "Kurbağa zıplıyor. Bir, iki, üç!", "en": "The frog hops. One, two, three!", "say": "kur-ba-ĞA zıp-LI-yor. BİR, i-Kİ, ÜÇ", "picture": "animal:glass-manduriacu:1", "words": ["w:hops", "w:one", "w:two", "w:three"] },
+        { "t": "İşte güneş! Gökkuşağı da çıktı!", "en": "Here is the sun! And the rainbow came out!", "say": "İŞ-te gü-NEŞ! GÖK-ku-şa-ğı da çık-TI", "picture": "wx:rainbow", "words": ["w:sun", "w:rainbow"] },
+        { "t": "Hoşça kal, kurbağa! Görüşürüz!", "en": "Goodbye, frog! See you later!", "say": "HOŞ-ça kal, kur-ba-ĞA! gö-rü-şü-RÜZ", "picture": "animal:glass-manduriacu", "words": ["w:bye", "w:seeyou"] }
+      ]
+    }
+  ]
+}

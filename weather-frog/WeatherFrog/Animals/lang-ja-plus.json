@@ -1,0 +1,406 @@
+{
+  "version": 1,
+  "code": "ja",
+  "reviewed": false,
+  "praise": [
+    {
+      "t": "すごいね！",
+      "tr": "Sugoi ne!",
+      "en": "Great!",
+      "say": "su-go-i-ne"
+    },
+    {
+      "t": "よく できたね！",
+      "tr": "Yoku dekita ne!",
+      "en": "Well done!",
+      "say": "yo-ku de-ki-ta-ne"
+    },
+    {
+      "t": "よく きけたね！",
+      "tr": "Yoku kiketa ne!",
+      "en": "You listened carefully!",
+      "say": "yo-ku ki-ke-ta-ne"
+    },
+    {
+      "t": "がんばったね！",
+      "tr": "Ganbatta ne!",
+      "en": "Good try!",
+      "say": "ga-n-ba-t-ta-ne"
+    }
+  ],
+  "prompts": {
+    "listen": {
+      "t": "きいてね。",
+      "tr": "Kiite ne.",
+      "en": "Listen.",
+      "say": "ki-i-te-ne"
+    },
+    "yourTurn": {
+      "t": "きみの ばんだよ！",
+      "tr": "Kimi no ban da yo!",
+      "en": "Your turn!",
+      "say": "ki-mi-no ba-n-da-yo"
+    },
+    "again": {
+      "t": "もう いっかい。",
+      "tr": "Mō ikkai.",
+      "en": "Again.",
+      "say": "mo-o i-k-ka-i"
+    },
+    "slowly": {
+      "t": "ゆっくり。",
+      "tr": "Yukkuri.",
+      "en": "Slowly.",
+      "say": "yu-k-ku-ri"
+    },
+    "whatIsIt": {
+      "t": "これ なあに？",
+      "tr": "Kore nāni?",
+      "en": "What is it?",
+      "say": "ko-re na-a-ni"
+    },
+    "whereIs": {
+      "t": "「{word}」は どれかな？",
+      "tr": "\"{word}\" wa dore ka na?",
+      "en": "Where is {word}?"
+    },
+    "isIt": {
+      "t": "これは 「{word}」かな？",
+      "tr": "Kore wa \"{word}\" ka na?",
+      "en": "Is it {word}?"
+    },
+    "yes": {
+      "t": "うん。",
+      "tr": "Un.",
+      "en": "Yes.",
+      "say": "u-n"
+    },
+    "no": {
+      "t": "ちがうよ。",
+      "tr": "Chigau yo.",
+      "en": "No.",
+      "say": "chi-ga-u-yo"
+    },
+    "and": {
+      "t": "と",
+      "tr": "to",
+      "en": "and",
+      "say": "to"
+    },
+    "today": {
+      "t": "きょう",
+      "tr": "kyō",
+      "en": "today",
+      "say": "kyo-o"
+    },
+    "howAreYou": {
+      "t": "げんき？",
+      "tr": "Genki?",
+      "en": "How are you?",
+      "say": "ge-n-ki"
+    },
+    "imFine": {
+      "t": "げんきだよ、ありがとう。",
+      "tr": "Genki da yo, arigatō.",
+      "en": "I'm fine, thank you.",
+      "say": "ge-n-ki-da-yo, a-ri-ga-to-o"
+    },
+    "whatsYourName": {
+      "t": "おなまえは？",
+      "tr": "Onamae wa?",
+      "en": "What is your name?",
+      "say": "o-na-ma-e-wa"
+    },
+    "myNameIs": {
+      "t": "{name}だよ。",
+      "tr": "{name} da yo.",
+      "en": "My name is {name}."
+    }
+  },
+  "commands": [
+    {
+      "id": "jump",
+      "t": "ぴょんと はねて！",
+      "tr": "Pyon to hanete!",
+      "en": "Jump!",
+      "say": "pyo-n-to ha-ne-te",
+      "word": "w:hops"
+    },
+    {
+      "id": "walk",
+      "t": "あるいて！",
+      "tr": "Aruite!",
+      "en": "Walk!",
+      "say": "a-ru-i-te",
+      "word": "w:walks"
+    },
+    {
+      "id": "sleep",
+      "t": "ねむる まねを して！",
+      "tr": "Nemuru mane o shite!",
+      "en": "Sleep!",
+      "say": "ne-mu-ru ma-ne-o shi-te",
+      "word": "w:sleeps"
+    },
+    {
+      "id": "wave",
+      "t": "てを ふって！",
+      "tr": "Te o futte!",
+      "en": "Wave!",
+      "say": "te-o fu-t-te",
+      "word": null
+    },
+    {
+      "id": "clap",
+      "t": "てを たたいて！",
+      "tr": "Te o tataite!",
+      "en": "Clap your hands!",
+      "say": "te-o ta-ta-i-te",
+      "word": null
+    },
+    {
+      "id": "touchHead",
+      "t": "あたまを さわって！",
+      "tr": "Atama o sawatte!",
+      "en": "Touch your head!",
+      "say": "a-ta-ma-o sa-wa-t-te",
+      "word": "w:head"
+    },
+    {
+      "id": "touchNose",
+      "t": "はなを さわって！",
+      "tr": "Hana o sawatte!",
+      "en": "Touch your nose!",
+      "say": "ha-na-o sa-wa-t-te",
+      "word": "w:nose"
+    },
+    {
+      "id": "spin",
+      "t": "くるっと まわって！",
+      "tr": "Kurutto mawatte!",
+      "en": "Spin around!",
+      "say": "ku-ru-t-to ma-wa-t-te",
+      "word": null
+    }
+  ],
+  "sounds": [
+    {
+      "id": "vowels",
+      "letters": "あ い う え お (a i u e o)",
+      "like": "ah, ee, oo, eh, oh: short and clear, always the same sound. Every kana is one even beat",
+      "words": [
+        "w:head",
+        "w:rock",
+        "w:sea",
+        "w:no",
+        "w:goodmorning"
+      ]
+    },
+    {
+      "id": "n",
+      "letters": "ん (n)",
+      "like": "an n said on its own; it takes a whole beat by itself, so さん is two beats: sa-n",
+      "words": [
+        "w:three",
+        "w:hi",
+        "w:orange",
+        "w:sun"
+      ]
+    },
+    {
+      "id": "tenten",
+      "letters": "゛ (two little dots: が ざ だ ば)",
+      "like": "the dots make the sound buzz: k becomes g, s becomes z, t becomes d, h becomes b (か ka, が ga)",
+      "words": [
+        "w:wind",
+        "w:five",
+        "w:rainbow",
+        "w:gloves",
+        "w:flies"
+      ]
+    },
+    {
+      "id": "maru",
+      "letters": "゜ (a little circle: ぱ ぴ ぷ ぺ ぽ)",
+      "like": "the circle turns h into p (は ha, ぱ pa)",
+      "words": [
+        "w:leaf",
+        "w:tail",
+        "w:pink"
+      ]
+    },
+    {
+      "id": "smalltsu",
+      "letters": "っ ッ (small tsu)",
+      "like": "a tiny stop, like the gap in 'bookcase': hold the next sound for one silent beat (はっぱ is ha-p-pa)",
+      "words": [
+        "w:leaf",
+        "w:tail",
+        "w:winterhat",
+        "w:nightcap"
+      ]
+    },
+    {
+      "id": "smallya",
+      "letters": "ゃ ゅ ょ (small ya yu yo)",
+      "like": "a small ya, yu or yo melts into the kana before it to make one beat: き + ゅ = kyu, ち + ゃ = cha",
+      "words": [
+        "w:nine",
+        "w:ten",
+        "w:brown",
+        "w:slithers"
+      ]
+    },
+    {
+      "id": "long",
+      "letters": "おう, いい, ー",
+      "like": "a long vowel: hold it for two beats. In hiragana an extra vowel is written (おう is a long o); in katakana a line ー is used",
+      "words": [
+        "w:sun",
+        "w:thanks",
+        "w:sunhat",
+        "w:coat",
+        "w:scarf",
+        "w:grey"
+      ]
+    },
+    {
+      "id": "r",
+      "letters": "ら り る れ ろ (r)",
+      "like": "a quick, light tap of the tongue, between r, l and d, as in 'butter' said fast in American English",
+      "words": [
+        "w:sky",
+        "w:white",
+        "w:purple",
+        "w:walks",
+        "w:legs"
+      ]
+    },
+    {
+      "id": "tsu",
+      "letters": "つ (tsu)",
+      "like": "ts in cats, then a short u",
+      "words": [
+        "w:moon",
+        "w:shoes",
+        "w:boots"
+      ]
+    },
+    {
+      "id": "katakana",
+      "letters": "カタカナ (katakana)",
+      "like": "not a sound but a second set of letters with straighter lines; it writes words that came from other languages, like コート (coat) and ピンク (pink)",
+      "words": [
+        "w:coat",
+        "w:orange",
+        "w:pink",
+        "w:scarf",
+        "w:raincoat"
+      ]
+    }
+  ],
+  "chant": [
+    {
+      "t": "いち、に、さん、もう いっかい ジャンプ！",
+      "tr": "Ichi, ni, san, mō ikkai janpu!",
+      "en": "One, two, three, jump again!",
+      "say": "i-chi, ni, sa-n, mo-o i-k-ka-i ja-n-pu"
+    },
+    {
+      "t": "よん、ご、ろく、カエルが ぴょん。",
+      "tr": "Yon, go, roku, kaeru ga pyon.",
+      "en": "Four, five, six, the frog hops.",
+      "say": "yo-n, go, ro-ku, ka-e-ru-ga pyo-n"
+    },
+    {
+      "t": "なな、はち、きゅう、おひさまが でたよ。",
+      "tr": "Nana, hachi, kyū, ohisama ga deta yo.",
+      "en": "Seven, eight, nine, the sun is here.",
+      "say": "na-na, ha-chi, kyu-u, o-hi-sa-ma-ga de-ta-yo"
+    },
+    {
+      "t": "じゅう！ バイバイ、またね！",
+      "tr": "Jū! Baibai, mata ne!",
+      "en": "Ten! Goodbye, see you soon!",
+      "say": "ju-u! ba-i-ba-i, ma-ta-ne"
+    }
+  ],
+  "noAction": [],
+  "stories": [
+    {
+      "id": "rainyday",
+      "title": {
+        "t": "あめの ひ",
+        "tr": "Ame no hi",
+        "en": "A rainy day"
+      },
+      "pages": [
+        {
+          "t": "こんにちは！ カエルさんだよ。",
+          "tr": "Konnichiwa! Kaeru-san da yo.",
+          "en": "Hello! The frog is here.",
+          "say": "ko-n-ni-chi-wa! ka-e-ru-sa-n-da-yo",
+          "picture": "animal:glass-manduriacu",
+          "words": [
+            "w:hi"
+          ]
+        },
+        {
+          "t": "あめが ふって きたよ。",
+          "tr": "Ame ga futte kita yo.",
+          "en": "It is raining.",
+          "say": "a-me-ga fu-t-te ki-ta-yo",
+          "picture": "wx:rain",
+          "words": [
+            "w:rain"
+          ]
+        },
+        {
+          "t": "カエルさんは はっぱの かさを もって いるよ。",
+          "tr": "Kaeru-san wa happa no kasa o motte iru yo.",
+          "en": "The frog has a leaf umbrella.",
+          "say": "ka-e-ru-sa-n-wa ha-p-pa-no ka-sa-o mo-t-te i-ru-yo",
+          "picture": "animal:glass-manduriacu:7",
+          "words": [
+            "w:leafumbrella"
+          ]
+        },
+        {
+          "t": "カエルさんは ぴょんぴょん はねるよ。 いち、に、さん！",
+          "tr": "Kaeru-san wa pyonpyon haneru yo. Ichi, ni, san!",
+          "en": "The frog hops. One, two, three!",
+          "say": "ka-e-ru-sa-n-wa pyo-n-pyo-n ha-ne-ru-yo. i-chi, ni, sa-n",
+          "picture": "animal:glass-manduriacu:1",
+          "words": [
+            "w:hops",
+            "w:one",
+            "w:two",
+            "w:three"
+          ]
+        },
+        {
+          "t": "あっ、たいようが でた！ にじも でたよ！",
+          "tr": "A, taiyō ga deta! Niji mo deta yo!",
+          "en": "Here is the sun! And the rainbow!",
+          "say": "a-t, ta-i-yo-o-ga de-ta! ni-ji-mo de-ta-yo",
+          "picture": "wx:rainbow",
+          "words": [
+            "w:sun",
+            "w:rainbow"
+          ]
+        },
+        {
+          "t": "さようなら、カエルさん！ またね！",
+          "tr": "Sayōnara, kaeru-san! Mata ne!",
+          "en": "Goodbye, frog! See you later!",
+          "say": "sa-yo-o-na-ra, ka-e-ru-sa-n! ma-ta-ne",
+          "picture": "animal:glass-manduriacu",
+          "words": [
+            "w:bye",
+            "w:seeyou"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6737 @@
+{
+ "version": 1,
+ "level": 2,
+ "code": "tr",
+ "reviewed": false,
+ "notes": [
+  "WHAT THIS IS. The English master for level 2 of Language Animals. Copy it to web/data/lang/<code>.level2.json, set \"code\", and fill in every empty \"t\" (the words in your language) and \"say\" (a sound guide a grown-up can read aloud, capitals on the stressed syllable, same style as <code>.json). Russian and Hebrew also add \"tr\" (romanised spelling) beside every \"t\". Do not change any id, \"en\", \"icon\", \"picture\", \"group\", \"words\", slot name or {placeholder}. Level 1 (<code>.json, 84 words) stays as it is; ids here never repeat a level 1 id, and ids in \"words\" lists may point to either level.",
+  "WRITE FOR A CHILD OF 5 TO 10. Use the everyday word a parent would say, not the dictionary's first choice (es 'mamá' not 'madre' for 'my mum'; fr 'maman'). Keep to one regional standard per file, the same one as the level 1 file (es: Latin American; pt: Brazilian; fr: France; bzj: the Belize Kriol Project spelling).",
+  "FORMS. Every word has one main form, \"t\", chosen so it drops straight into the phrases. Each group's \"form\" line says which. In short: nouns carry 'the' (my-family words carry 'my'; food is written as it follows 'eats'); verbs are in the he/she/it form; weather entries are whole 'it is ...' clauses; feelings, sizes and the caring adjectives are predicates that already hold their own 'is' (so Spanish can use ser, estar or tener word by word).",
+  "EXTRA FORMS THAT ARE ALREADY IN THE FILE. Some words carry a second chunk with its own English: \"loc\" (where: 'in the rainforest'), \"to\" (where to: 'to the park'), \"inf\" (dictionary form of a verb: 'play'), \"me\" (a feeling said about yourself: 'I am happy'), \"when\" (time adverb: 'at night'). Fill in \"t\" and \"say\" (and \"tr\") inside each. Write the whole chunk, preposition and case included, lower-case, no full stop. \"moreForms\" asks for the same kind of chunk for some level 1 words (dictionary forms of the ten actions, where-chunks of nine nature words).",
+  "EXTRA FORMS YOU ADD ONLY IF YOUR LANGUAGE NEEDS THEM. (1) \"f\": the feminine form, an object { \"t\", \"say\", \"tr\" } beside \"t\", on any word, chunk or phrase whose wording changes when the animal (or the speaker) is feminine: feelings, sizes, caring adjectives, colours (put colour feminines in \"moreForms\" under the colour's id), and in Hebrew also verbs and whole phrases ('גר' / 'גרה'). (2) \"obj\": the object form, same shape, where a noun changes after 'I see', 'I love', 'I wear', 'We protect' (Russian accusative: 'луну', 'мою маму'). (3) In \"animalForms\", for each of the 32 animals: \"g\" = 'm' or 'f' (the grammatical gender of the name used in <code>.json; Russian may also use 'n'), and \"obj\" only where the name changes as an object. Spanish, Portuguese, French and Italian need \"g\" and \"f\"; Russian needs \"g\", \"f\" and \"obj\"; Hebrew needs \"g\" and \"f\"; Belize Kriol needs none of these, so leave them out.",
+  "PHRASES. \"slots\" says which words may fill each {placeholder} and in which form; a slot takes only those allowed words that actually have that form (a group named in a slot can also hold words without it, and those are left out). \"trap\" names the grammar problem that phrase could hit and how the stored forms avoid it: read it before translating. If a phrase still cannot be made to work with every allowed word, list the word ids that break it in an added \"not\": [ids] on the phrase rather than bending the sentence. \"fill\" tells the app how the phrase may be used: 'any' (any allowed word), 'live' (from today's real weather or date), 'facts' (only pairs listed in \"facts\", so the app never says something untrue about an animal), 'authored' (only in the written stories and conversations).",
+  "NO NATURAL EQUIVALENT. If a word, chunk, phrase or line has no natural equivalent in your language, do not force it and do not borrow the English: add \"skip\": true to that entry (or to that one chunk) and leave \"t\" empty. The app leaves skipped items out, and leaves out any unit line, story page or phrase filling that needs them. Likely cases: spring, autumn and winter in Belize Kriol; 'gum leaves' or 'leaf tent' where only a long description exists; a feeling that Russian can only say with a dative. A short, natural paraphrase is better than a skip when a child would understand it.",
+  "STORIES AND CONVERSATIONS. Each story uses only the words and phrases of its own unit and earlier units, so a child can read it after finishing the unit. Translate each page as a whole natural sentence, but keep to the same words (the ids in \"words\") and do not add vocabulary. Animal names are the ones in <code>.json. The facts are taken from the app's animal records: do not add colours, foods, places or habits that the English does not state. In \"conversation\", {name} is the child's own name.",
+  "CHANTS. These are call-and-response chants: a grown-up or the app says the 'call' lines, the child answers with the 'response' lines. Do NOT translate them literally. Write a natural four-line chant in your language with rhythm and, if you can, rhyme, on the same theme and using as many of the listed \"words\" as fit. Put the true meaning of what you wrote in an added \"gloss\" (English) on each line so the app can show it.",
+  "ICONS. Same codes as level 1: 'animal:<id>' or 'animal:<id>:<cell 0-9>' (cells: 0 resting, 1 and 2 moving, 3 eating, 4 its special behaviour, 5 asleep, 6 sun hat, 7 leaf umbrella, 8 scarf and woolly hat, 9 nightcap), 'land:<landscape id>', 'wx:<symbol>', 'swatch:<#rrggbb>', 'dots:<1-10>', or null for a letter tile. Icons are not unique: several words share a picture (three weather words use the storm symbol), so a matching game must not offer two words with the same icon as rival answers. Days, months, numbers above ten, family members without an animal picture and the little words are letter tiles.",
+  "UNITS. Twelve units in teaching order. \"words\" is the core list a child must learn (level 1 and level 2 ids mixed); \"more\" is optional extra vocabulary on the same theme; \"phrases\" lists the two or three phrases the unit introduces and may name a level 1 phrase id ('wears'); the level 1 phrases 'does' and 'here' are taken as known throughout. \"animal\" is the unit's guide and \"habitat\" its landscape.",
+  "CHECK BEFORE YOU HAND IT BACK. The file must be valid JSON; every \"t\" is filled or its entry says \"skip\": true; no id, icon or English text has changed; every {placeholder} in a phrase's \"en\" appears once in its \"t\" (and \"f\")."
+ ],
+ "groups": [
+  {
+   "id": "sky",
+   "en": "Sky and weather",
+   "t": "Gökyüzü ve hava",
+   "say": "GÖK-yü-zü ve ha-VA",
+   "form": "Nouns carry 'the'. The 'it is ...' entries are whole lower-case clauses, written the way the language really says that weather (es 'hace sol', 'está nublado', 'llueve'; fr 'il fait chaud', 'il pleut'; ru 'солнечно'; he 'שמשי'). They follow 'Today' and 'When' in the phrases, so do not force one verb on all of them."
+  },
+  {
+   "id": "time",
+   "en": "Seasons and time of day",
+   "t": "Mevsimler ve zaman",
+   "say": "mev-sim-LER ve za-MAN",
+   "form": "'t' is the noun as it follows 'I love' (with its article where the language wants one). 'when' is the adverb chunk: 'in spring', 'at night', 'in the morning' (ru 'весной', 'ночью', 'утром'; es 'en primavera', 'de noche', 'por la mañana'). Belize has a rainy season and a dry season: skip spring, autumn and winter there if they are not natural."
+  },
+  {
+   "id": "calendar",
+   "en": "Days and months",
+   "t": "Günler ve aylar",
+   "say": "gün-LER ve ay-LAR",
+   "form": "The bare name as it follows 'Today is' (no article, nominative). Keep the language's own capital-letter habit (es, fr, it, pt, ru write them small)."
+  },
+  {
+   "id": "feelings",
+   "en": "Feelings",
+   "t": "Duygular",
+   "say": "duy-gu-LAR",
+   "form": "'t' is the predicate that follows an animal: 'is happy' (es 'está feliz', 'tiene hambre'; fr 'est content', 'a faim'; ru 'рад', 'хочет есть'; he 'שמח', 'רעב'). 'me' is the same feeling said about yourself: 'I am happy' (es 'estoy feliz', 'tengo sed'; ru 'мне холодно'), lower-case, no full stop. Where the form changes with gender, 't' is masculine and you add 'f' (see notes)."
+  },
+  {
+   "id": "family",
+   "en": "Family",
+   "t": "Aile",
+   "say": "a-i-LE",
+   "form": "My-family words carry 'my' (es 'mi mamá', fr 'ma maman', ru 'моя мама', he 'אמא שלי', it 'mia mamma') so the possessive never has to agree inside a phrase. Animal-family words carry 'the'."
+  },
+  {
+   "id": "food",
+   "en": "Food the animals eat",
+   "t": "Hayvanların yiyecekleri",
+   "say": "hay-van-la-RIN yi-ye-cek-le-Rİ",
+   "form": "Written exactly as it follows 'eats': en 'bamboo', 'a fig' (es 'bambú', 'un higo'; fr 'du bambou', 'une figue'; ru accusative 'бамбук', 'траву'). 'drinks' is a verb in the he/she/it form."
+  },
+  {
+   "id": "homes",
+   "en": "Homes and habitats",
+   "t": "Yuvalar ve yaşam alanları",
+   "say": "yu-va-LAR ve ya-ŞAM a-lan-la-RI",
+   "form": "'t' is the noun with 'the'. 'loc' is the whole where-chunk with its preposition and case: 'in the rainforest', 'on the branch', 'by the stream' (ru 'в тропическом лесу'; pt 'na floresta'; he 'ביער הגשם')."
+  },
+  {
+   "id": "kinds",
+   "en": "Animal kinds and babies",
+   "t": "Hayvan türleri ve yavrular",
+   "say": "hay-VAN tür-le-Rİ ve yav-ru-LAR",
+   "form": "Nouns with 'the', singular (except 'the eggs')."
+  },
+  {
+   "id": "body2",
+   "en": "More body parts",
+   "t": "Vücudun başka bölümleri",
+   "say": "vü-cu-DUN baş-KA bö-lüm-le-Rİ",
+   "form": "Nouns with 'the', same style as the level 1 body words (plural where English is plural)."
+  },
+  {
+   "id": "sizes",
+   "en": "Sizes and opposites",
+   "t": "Boylar ve zıtlar",
+   "say": "boy-LAR ve zıt-LAR",
+   "form": "'t' is the predicate that follows an animal: 'is big', 'is wet' (es chooses ser or estar per word: 'es grande', 'está mojado'; ru and he have no 'is': 'большой', 'גדול'). Masculine in 't', feminine in 'f' where it differs."
+  },
+  {
+   "id": "places",
+   "en": "Places to go",
+   "t": "Gidilecek yerler",
+   "say": "gi-di-le-CEK yer-LER",
+   "form": "'t' is the noun with 'the'. 'to' is the whole chunk that follows 'Let's go': 'to the park' (es 'al parque', fr 'au parc', ru 'в парк', he 'לפארק')."
+  },
+  {
+   "id": "play",
+   "en": "Things to do outside",
+   "t": "Oyunlar",
+   "say": "o-yun-LAR",
+   "form": "'t' is the he/she/it form, like the level 1 actions ('plays'). 'inf' is the dictionary form that follows 'I can', 'I like to', 'Let's' ('play': es 'jugar', ru 'играть', he 'לשחק', bzj 'play')."
+  },
+  {
+   "id": "bignumbers",
+   "en": "Numbers 11 to 20 and tens",
+   "t": "Büyük sayılar",
+   "say": "bü-YÜK sa-yı-LAR",
+   "form": "Counting form, as said when counting aloud."
+  },
+  {
+   "id": "little",
+   "en": "Question words and little words",
+   "t": "Küçük kelimeler",
+   "say": "kü-ÇÜK ke-li-me-LER",
+   "form": "Card words only: they are never dropped into a phrase slot, so write the plain dictionary form."
+  },
+  {
+   "id": "caring",
+   "en": "Caring for nature",
+   "t": "Doğayı korumak",
+   "say": "do-ğa-YI ko-ru-MAK",
+   "form": "Verbs: 't' he/she/it form, 'inf' dictionary form. 'is safe', 'is clean', 'is rare', 'is quiet' are predicates like the sizes. Nouns carry 'the'."
+  }
+ ],
+ "words": [
+  {
+   "id": "thunder",
+   "group": "sky",
+   "en": "the thunder",
+   "t": "gök gürültüsü",
+   "say": "GÖK gü-rül-tü-sü",
+   "icon": "wx:storm"
+  },
+  {
+   "id": "lightning",
+   "group": "sky",
+   "en": "the lightning",
+   "t": "şimşek",
+   "say": "şim-ŞEK",
+   "icon": "wx:storm",
+   "obj": {
+    "t": "şimşeği",
+    "say": "şim-şe-Ğİ"
+   }
+  },
+  {
+   "id": "drizzle",
+   "group": "sky",
+   "en": "the drizzle",
+   "t": "çisenti",
+   "say": "çi-sen-Tİ",
+   "icon": "wx:rain",
+   "obj": {
+    "t": "çisentiyi",
+    "say": "çi-sen-ti-Yİ"
+   }
+  },
+  {
+   "id": "snowflake",
+   "group": "sky",
+   "en": "the snowflake",
+   "t": "kar tanesi",
+   "say": "KAR ta-ne-si",
+   "icon": "wx:cold",
+   "obj": {
+    "t": "kar tanesini",
+    "say": "KAR ta-ne-si-ni"
+   }
+  },
+  {
+   "id": "ice",
+   "group": "sky",
+   "en": "the ice",
+   "t": "buz",
+   "say": "BUZ",
+   "icon": "wx:cold",
+   "obj": {
+    "t": "buzu",
+    "say": "bu-ZU"
+   }
+  },
+  {
+   "id": "puddle",
+   "group": "sky",
+   "en": "the puddle",
+   "t": "su birikintisi",
+   "say": "SU bi-ri-kin-ti-si",
+   "icon": null,
+   "obj": {
+    "t": "su birikintisini",
+    "say": "SU bi-ri-kin-ti-si-ni"
+   }
+  },
+  {
+   "id": "thermometer",
+   "group": "sky",
+   "en": "the thermometer",
+   "t": "termometre",
+   "say": "ter-mo-MET-re",
+   "icon": "wx:hot",
+   "obj": {
+    "t": "termometreyi",
+    "say": "ter-mo-MET-re-yi"
+   }
+  },
+  {
+   "id": "shade",
+   "group": "sky",
+   "en": "the shade",
+   "t": "gölge",
+   "say": "göl-GE",
+   "icon": "animal:bat-white:5",
+   "obj": {
+    "t": "gölgeyi",
+    "say": "göl-ge-Yİ"
+   }
+  },
+  {
+   "id": "air",
+   "group": "sky",
+   "en": "the air",
+   "t": "hava",
+   "say": "ha-VA",
+   "icon": "wx:wind"
+  },
+  {
+   "id": "weather",
+   "group": "sky",
+   "en": "the weather",
+   "t": "hava durumu",
+   "say": "ha-VA du-ru-mu",
+   "icon": "wx:cloud"
+  },
+  {
+   "id": "issunny",
+   "group": "sky",
+   "en": "it is sunny",
+   "t": "hava güneşli",
+   "say": "ha-VA gü-neş-Lİ",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "iscloudy",
+   "group": "sky",
+   "en": "it is cloudy",
+   "t": "hava bulutlu",
+   "say": "ha-VA bu-lut-LU",
+   "icon": "wx:cloud"
+  },
+  {
+   "id": "israining",
+   "group": "sky",
+   "en": "it is raining",
+   "t": "yağmur yağıyor",
+   "say": "yağ-MUR ya-ĞI-yor",
+   "icon": "wx:rain"
+  },
+  {
+   "id": "issnowing",
+   "group": "sky",
+   "en": "it is snowing",
+   "t": "kar yağıyor",
+   "say": "KAR ya-ĞI-yor",
+   "icon": "wx:snow"
+  },
+  {
+   "id": "iswindy",
+   "group": "sky",
+   "en": "it is windy",
+   "t": "rüzgâr esiyor",
+   "say": "rüz-GÂR e-Sİ-yor",
+   "icon": "wx:wind"
+  },
+  {
+   "id": "isfoggy",
+   "group": "sky",
+   "en": "it is foggy",
+   "t": "hava sisli",
+   "say": "ha-VA sis-Lİ",
+   "icon": "wx:fog"
+  },
+  {
+   "id": "isstormy",
+   "group": "sky",
+   "en": "there is a storm",
+   "t": "fırtına var",
+   "say": "fır-tı-NA VAR",
+   "icon": "wx:storm"
+  },
+  {
+   "id": "ishot",
+   "group": "sky",
+   "en": "it is hot",
+   "t": "hava sıcak",
+   "say": "ha-VA sı-CAK",
+   "icon": "wx:hot"
+  },
+  {
+   "id": "iscold",
+   "group": "sky",
+   "en": "it is cold",
+   "t": "hava soğuk",
+   "say": "ha-VA so-ĞUK",
+   "icon": "wx:cold"
+  },
+  {
+   "id": "iswarm",
+   "group": "sky",
+   "en": "it is warm",
+   "t": "hava ılık",
+   "say": "ha-VA ı-LIK",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "iscool",
+   "group": "sky",
+   "en": "it is cool",
+   "t": "hava serin",
+   "say": "ha-VA se-RİN",
+   "icon": "wx:cloud"
+  },
+  {
+   "id": "spring",
+   "group": "time",
+   "en": "spring",
+   "t": "ilkbahar",
+   "say": "ilk-ba-HAR",
+   "icon": "land:himalaya",
+   "when": {
+    "en": "in spring",
+    "t": "ilkbaharda",
+    "say": "ilk-ba-har-DA"
+   },
+   "obj": {
+    "t": "ilkbaharı",
+    "say": "ilk-ba-ha-RI"
+   }
+  },
+  {
+   "id": "summer",
+   "group": "time",
+   "en": "summer",
+   "t": "yaz",
+   "say": "YAZ",
+   "icon": "wx:sun",
+   "when": {
+    "en": "in summer",
+    "t": "yazın",
+    "say": "ya-ZIN"
+   },
+   "obj": {
+    "t": "yazı",
+    "say": "ya-ZI"
+   }
+  },
+  {
+   "id": "autumn",
+   "group": "time",
+   "en": "autumn",
+   "t": "sonbahar",
+   "say": "son-ba-HAR",
+   "icon": "land:qinling",
+   "when": {
+    "en": "in autumn",
+    "t": "sonbaharda",
+    "say": "son-ba-har-DA"
+   },
+   "obj": {
+    "t": "sonbaharı",
+    "say": "son-ba-ha-RI"
+   }
+  },
+  {
+   "id": "winter",
+   "group": "time",
+   "en": "winter",
+   "t": "kış",
+   "say": "KIŞ",
+   "icon": "wx:snow",
+   "when": {
+    "en": "in winter",
+    "t": "kışın",
+    "say": "kı-ŞIN"
+   },
+   "obj": {
+    "t": "kışı",
+    "say": "kı-ŞI"
+   }
+  },
+  {
+   "id": "rainyseason",
+   "group": "time",
+   "en": "the rainy season",
+   "t": "yağmur mevsimi",
+   "say": "yağ-MUR mev-si-mi",
+   "icon": "wx:rain",
+   "when": {
+    "en": "in the rainy season",
+    "t": "yağmur mevsiminde",
+    "say": "yağ-MUR mev-si-min-de"
+   },
+   "obj": {
+    "t": "yağmur mevsimini",
+    "say": "yağ-MUR mev-si-mi-ni"
+   }
+  },
+  {
+   "id": "dryseason",
+   "group": "time",
+   "en": "the dry season",
+   "t": "kurak mevsim",
+   "say": "ku-RAK mev-SİM",
+   "icon": "wx:hot",
+   "when": {
+    "en": "in the dry season",
+    "t": "kurak mevsimde",
+    "say": "ku-RAK mev-sim-DE"
+   },
+   "obj": {
+    "t": "kurak mevsimi",
+    "say": "ku-RAK mev-si-mi"
+   }
+  },
+  {
+   "id": "day",
+   "group": "time",
+   "en": "the day",
+   "t": "gündüz",
+   "say": "gün-DÜZ",
+   "icon": "wx:sun",
+   "when": {
+    "en": "in the day",
+    "t": "gündüzleri",
+    "say": "gün-düz-le-Rİ"
+   }
+  },
+  {
+   "id": "night",
+   "group": "time",
+   "en": "the night",
+   "t": "gece",
+   "say": "ge-CE",
+   "icon": "wx:moon",
+   "when": {
+    "en": "at night",
+    "t": "geceleri",
+    "say": "ge-ce-le-Rİ"
+   }
+  },
+  {
+   "id": "morning",
+   "group": "time",
+   "en": "the morning",
+   "t": "sabah",
+   "say": "sa-BAH",
+   "icon": "wx:sun",
+   "when": {
+    "en": "in the morning",
+    "t": "sabahları",
+    "say": "sa-bah-la-RI"
+   }
+  },
+  {
+   "id": "afternoon",
+   "group": "time",
+   "en": "the afternoon",
+   "t": "öğleden sonra",
+   "say": "öğ-le-DEN SON-ra",
+   "icon": null,
+   "when": {
+    "en": "in the afternoon",
+    "t": "öğleden sonraları",
+    "say": "öğ-le-DEN son-ra-la-RI"
+   }
+  },
+  {
+   "id": "evening",
+   "group": "time",
+   "en": "the evening",
+   "t": "akşam",
+   "say": "ak-ŞAM",
+   "icon": "wx:star",
+   "when": {
+    "en": "in the evening",
+    "t": "akşamları",
+    "say": "ak-şam-la-RI"
+   }
+  },
+  {
+   "id": "sunrise",
+   "group": "time",
+   "en": "the sunrise",
+   "t": "gün doğumu",
+   "say": "GÜN do-ğu-mu",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "sunset",
+   "group": "time",
+   "en": "the sunset",
+   "t": "gün batımı",
+   "say": "GÜN ba-tı-mı",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "today",
+   "group": "time",
+   "en": "today",
+   "t": "bugün",
+   "say": "BU-gün",
+   "icon": null
+  },
+  {
+   "id": "tomorrow",
+   "group": "time",
+   "en": "tomorrow",
+   "t": "yarın",
+   "say": "YA-rın",
+   "icon": null
+  },
+  {
+   "id": "yesterday",
+   "group": "time",
+   "en": "yesterday",
+   "t": "dün",
+   "say": "DÜN",
+   "icon": null
+  },
+  {
+   "id": "now",
+   "group": "time",
+   "en": "now",
+   "t": "şimdi",
+   "say": "ŞİM-di",
+   "icon": null
+  },
+  {
+   "id": "monday",
+   "group": "calendar",
+   "en": "Monday",
+   "t": "pazartesi",
+   "say": "pa-ZAR-te-si",
+   "icon": null
+  },
+  {
+   "id": "tuesday",
+   "group": "calendar",
+   "en": "Tuesday",
+   "t": "salı",
+   "say": "SA-lı",
+   "icon": null
+  },
+  {
+   "id": "wednesday",
+   "group": "calendar",
+   "en": "Wednesday",
+   "t": "çarşamba",
+   "say": "çar-ŞAM-ba",
+   "icon": null
+  },
+  {
+   "id": "thursday",
+   "group": "calendar",
+   "en": "Thursday",
+   "t": "perşembe",
+   "say": "per-ŞEM-be",
+   "icon": null
+  },
+  {
+   "id": "friday",
+   "group": "calendar",
+   "en": "Friday",
+   "t": "cuma",
+   "say": "CU-ma",
+   "icon": null
+  },
+  {
+   "id": "saturday",
+   "group": "calendar",
+   "en": "Saturday",
+   "t": "cumartesi",
+   "say": "cu-MAR-te-si",
+   "icon": null
+  },
+  {
+   "id": "sunday",
+   "group": "calendar",
+   "en": "Sunday",
+   "t": "pazar",
+   "say": "PA-zar",
+   "icon": null
+  },
+  {
+   "id": "january",
+   "group": "calendar",
+   "en": "January",
+   "t": "ocak",
+   "say": "o-CAK",
+   "icon": null
+  },
+  {
+   "id": "february",
+   "group": "calendar",
+   "en": "February",
+   "t": "şubat",
+   "say": "şu-BAT",
+   "icon": null
+  },
+  {
+   "id": "march",
+   "group": "calendar",
+   "en": "March",
+   "t": "mart",
+   "say": "MART",
+   "icon": null
+  },
+  {
+   "id": "april",
+   "group": "calendar",
+   "en": "April",
+   "t": "nisan",
+   "say": "ni-SAN",
+   "icon": null
+  },
+  {
+   "id": "may",
+   "group": "calendar",
+   "en": "May",
+   "t": "mayıs",
+   "say": "MA-yıs",
+   "icon": null
+  },
+  {
+   "id": "june",
+   "group": "calendar",
+   "en": "June",
+   "t": "haziran",
+   "say": "ha-zi-RAN",
+   "icon": null
+  },
+  {
+   "id": "july",
+   "group": "calendar",
+   "en": "July",
+   "t": "temmuz",
+   "say": "tem-MUZ",
+   "icon": null
+  },
+  {
+   "id": "august",
+   "group": "calendar",
+   "en": "August",
+   "t": "ağustos",
+   "say": "A-ğus-tos",
+   "icon": null
+  },
+  {
+   "id": "september",
+   "group": "calendar",
+   "en": "September",
+   "t": "eylül",
+   "say": "ey-LÜL",
+   "icon": null
+  },
+  {
+   "id": "october",
+   "group": "calendar",
+   "en": "October",
+   "t": "ekim",
+   "say": "e-KİM",
+   "icon": null
+  },
+  {
+   "id": "november",
+   "group": "calendar",
+   "en": "November",
+   "t": "kasım",
+   "say": "ka-SIM",
+   "icon": null
+  },
+  {
+   "id": "december",
+   "group": "calendar",
+   "en": "December",
+   "t": "aralık",
+   "say": "a-ra-LIK",
+   "icon": null
+  },
+  {
+   "id": "happy",
+   "group": "feelings",
+   "en": "is happy",
+   "t": "mutlu",
+   "say": "mut-LU",
+   "icon": "animal:panda-giant:4",
+   "me": {
+    "en": "I am happy",
+    "t": "mutluyum",
+    "say": "mut-LU-yum"
+   }
+  },
+  {
+   "id": "sad",
+   "group": "feelings",
+   "en": "is sad",
+   "t": "üzgün",
+   "say": "üz-GÜN",
+   "icon": null,
+   "me": {
+    "en": "I am sad",
+    "t": "üzgünüm",
+    "say": "üz-GÜ-nüm"
+   }
+  },
+  {
+   "id": "sleepy",
+   "group": "feelings",
+   "en": "is sleepy",
+   "t": "uykulu",
+   "say": "uy-ku-LU",
+   "icon": "animal:koala-vic:5",
+   "me": {
+    "en": "I am sleepy",
+    "t": "uykuluyum",
+    "say": "uy-ku-LU-yum"
+   }
+  },
+  {
+   "id": "hungry",
+   "group": "feelings",
+   "en": "is hungry",
+   "t": "aç",
+   "say": "AÇ",
+   "icon": "animal:capy-guineapig:3",
+   "me": {
+    "en": "I am hungry",
+    "t": "açım",
+    "say": "A-çım"
+   }
+  },
+  {
+   "id": "thirsty",
+   "group": "feelings",
+   "en": "is thirsty",
+   "t": "susamış",
+   "say": "su-sa-MIŞ",
+   "icon": null,
+   "me": {
+    "en": "I am thirsty",
+    "t": "susadım",
+    "say": "su-sa-DIM"
+   }
+  },
+  {
+   "id": "feelhot",
+   "group": "feelings",
+   "en": "is hot",
+   "t": "sıcaklamış",
+   "say": "sı-cak-la-MIŞ",
+   "icon": "animal:bat-flyingfox:4",
+   "me": {
+    "en": "I am hot",
+    "t": "sıcakladım",
+    "say": "sı-cak-la-DIM"
+   }
+  },
+  {
+   "id": "feelcold",
+   "group": "feelings",
+   "en": "is cold",
+   "t": "üşüyor",
+   "say": "ü-ŞÜ-yor",
+   "icon": "animal:panda-red:8",
+   "me": {
+    "en": "I am cold",
+    "t": "üşüyorum",
+    "say": "ü-ŞÜ-yo-rum"
+   }
+  },
+  {
+   "id": "calm",
+   "group": "feelings",
+   "en": "is calm",
+   "t": "sakin",
+   "say": "sa-KİN",
+   "icon": "animal:snake-kingcobra:4",
+   "me": {
+    "en": "I am calm",
+    "t": "sakinim",
+    "say": "sa-Kİ-nim"
+   }
+  },
+  {
+   "id": "shy",
+   "group": "feelings",
+   "en": "is shy",
+   "t": "utangaç",
+   "say": "u-tan-GAÇ",
+   "icon": "animal:snake-kingcobra:0",
+   "me": {
+    "en": "I am shy",
+    "t": "utangacım",
+    "say": "u-tan-GA-cım"
+   }
+  },
+  {
+   "id": "playful",
+   "group": "feelings",
+   "en": "is playful",
+   "t": "oyunbaz",
+   "say": "o-yun-BAZ",
+   "icon": "animal:panda-qinling:4",
+   "me": {
+    "en": "I am playful",
+    "t": "oyun havasındayım",
+    "say": "o-YUN ha-va-sın-DA-yım"
+   }
+  },
+  {
+   "id": "curious",
+   "group": "feelings",
+   "en": "is curious",
+   "t": "meraklı",
+   "say": "me-rak-LI",
+   "icon": "animal:capy-guineapig:4",
+   "me": {
+    "en": "I am curious",
+    "t": "meraklıyım",
+    "say": "me-rak-LI-yım"
+   }
+  },
+  {
+   "id": "friendly",
+   "group": "feelings",
+   "en": "is friendly",
+   "t": "cana yakın",
+   "say": "ca-NA ya-KIN",
+   "icon": "animal:snake-sfgarter:0",
+   "me": {
+    "en": "I am friendly",
+    "t": "cana yakınım",
+    "say": "ca-NA ya-KI-nım"
+   }
+  },
+  {
+   "id": "well",
+   "group": "feelings",
+   "en": "is well",
+   "t": "iyi",
+   "say": "i-Yİ",
+   "icon": null,
+   "me": {
+    "en": "I am fine",
+    "t": "iyiyim",
+    "say": "i-Yİ-yim"
+   }
+  },
+  {
+   "id": "mum",
+   "group": "family",
+   "en": "my mum",
+   "t": "annem",
+   "say": "an-NEM",
+   "icon": "animal:koala-joey:3",
+   "obj": {
+    "t": "annemi",
+    "say": "an-ne-Mİ"
+   }
+  },
+  {
+   "id": "dad",
+   "group": "family",
+   "en": "my dad",
+   "t": "babam",
+   "say": "ba-BAM",
+   "icon": "animal:glass-nouns:4",
+   "obj": {
+    "t": "babamı",
+    "say": "ba-ba-MI"
+   }
+  },
+  {
+   "id": "brother",
+   "group": "family",
+   "en": "my brother",
+   "t": "erkek kardeşim",
+   "say": "er-KEK kar-de-ŞİM",
+   "icon": null,
+   "obj": {
+    "t": "erkek kardeşimi",
+    "say": "er-KEK kar-de-şi-Mİ"
+   }
+  },
+  {
+   "id": "sister",
+   "group": "family",
+   "en": "my sister",
+   "t": "kız kardeşim",
+   "say": "KIZ kar-de-ŞİM",
+   "icon": null,
+   "obj": {
+    "t": "kız kardeşimi",
+    "say": "KIZ kar-de-şi-Mİ"
+   }
+  },
+  {
+   "id": "grandma",
+   "group": "family",
+   "en": "my grandma",
+   "t": "ninem",
+   "say": "ni-NEM",
+   "icon": null,
+   "obj": {
+    "t": "ninemi",
+    "say": "ni-ne-Mİ"
+   }
+  },
+  {
+   "id": "grandpa",
+   "group": "family",
+   "en": "my grandpa",
+   "t": "dedem",
+   "say": "de-DEM",
+   "icon": null,
+   "obj": {
+    "t": "dedemi",
+    "say": "de-de-Mİ"
+   }
+  },
+  {
+   "id": "family",
+   "group": "family",
+   "en": "my family",
+   "t": "ailem",
+   "say": "a-i-LEM",
+   "icon": "animal:bat-white:4",
+   "obj": {
+    "t": "ailemi",
+    "say": "a-i-le-Mİ"
+   }
+  },
+  {
+   "id": "friend",
+   "group": "family",
+   "en": "my friend",
+   "t": "arkadaşım",
+   "say": "ar-ka-da-ŞIM",
+   "icon": "animal:capy-mara:4",
+   "obj": {
+    "t": "arkadaşımı",
+    "say": "ar-ka-da-şı-MI"
+   }
+  },
+  {
+   "id": "baby",
+   "group": "family",
+   "en": "the baby",
+   "t": "bebek",
+   "say": "be-BEK",
+   "icon": "animal:koala-joey:2"
+  },
+  {
+   "id": "mother",
+   "group": "family",
+   "en": "the mother",
+   "t": "anne",
+   "say": "an-NE",
+   "icon": "animal:koala-joey:0"
+  },
+  {
+   "id": "father",
+   "group": "family",
+   "en": "the father",
+   "t": "baba",
+   "say": "ba-BA",
+   "icon": "animal:glass-mashpi:4"
+  },
+  {
+   "id": "together",
+   "group": "family",
+   "en": "together",
+   "t": "birlikte",
+   "say": "bir-LİK-te",
+   "icon": "animal:koala-joey:5"
+  },
+  {
+   "id": "bamboo",
+   "group": "food",
+   "en": "bamboo",
+   "t": "bambu",
+   "say": "BAM-bu",
+   "icon": "animal:panda-giant:3"
+  },
+  {
+   "id": "leaves",
+   "group": "food",
+   "en": "leaves",
+   "t": "yaprak",
+   "say": "yap-RAK",
+   "icon": "animal:sloth-maned:3"
+  },
+  {
+   "id": "gumleaves",
+   "group": "food",
+   "en": "gum leaves",
+   "t": "okaliptüs yaprağı",
+   "say": "o-ka-LİP-tüs yap-ra-ğı",
+   "icon": "animal:koala-qld:3"
+  },
+  {
+   "id": "fruit",
+   "group": "food",
+   "en": "fruit",
+   "t": "meyve",
+   "say": "mey-VE",
+   "icon": "animal:bat-spectacled:3"
+  },
+  {
+   "id": "fig",
+   "group": "food",
+   "en": "a fig",
+   "t": "incir",
+   "say": "in-CİR",
+   "icon": "animal:bat-white:3"
+  },
+  {
+   "id": "berries",
+   "group": "food",
+   "en": "berries",
+   "t": "yaban meyvesi",
+   "say": "ya-BAN mey-ve-si",
+   "icon": "animal:alala:3"
+  },
+  {
+   "id": "nectar",
+   "group": "food",
+   "en": "nectar",
+   "t": "çiçek özü",
+   "say": "çi-ÇEK ö-zü",
+   "icon": "animal:bat-flyingfox:3"
+  },
+  {
+   "id": "insect",
+   "group": "food",
+   "en": "an insect",
+   "t": "böcek",
+   "say": "bö-CEK",
+   "icon": "animal:glass-manduriacu:3"
+  },
+  {
+   "id": "moth",
+   "group": "food",
+   "en": "a moth",
+   "t": "gece kelebeği",
+   "say": "ge-CE ke-le-be-ği",
+   "icon": "animal:bat-painted:3"
+  },
+  {
+   "id": "grass",
+   "group": "food",
+   "en": "grass",
+   "t": "ot",
+   "say": "OT",
+   "icon": "animal:capy-mara:3"
+  },
+  {
+   "id": "water",
+   "group": "food",
+   "en": "water",
+   "t": "su",
+   "say": "SU",
+   "icon": "animal:snake-sfgarter:4"
+  },
+  {
+   "id": "food",
+   "group": "food",
+   "en": "food",
+   "t": "yiyecek",
+   "say": "yi-ye-CEK",
+   "icon": "animal:panda-qinling:3"
+  },
+  {
+   "id": "drinks",
+   "group": "food",
+   "en": "drinks",
+   "t": "içiyor",
+   "say": "i-Çİ-yor",
+   "icon": null,
+   "inf": {
+    "en": "drink",
+    "t": "içmek",
+    "say": "iç-MEK"
+   }
+  },
+  {
+   "id": "rainforest",
+   "group": "homes",
+   "en": "the rainforest",
+   "t": "yağmur ormanı",
+   "say": "yağ-MUR or-ma-nı",
+   "icon": "land:wettropics",
+   "loc": {
+    "en": "in the rainforest",
+    "t": "yağmur ormanında",
+    "say": "yağ-MUR or-ma-nın-da"
+   },
+   "obj": {
+    "t": "yağmur ormanını",
+    "say": "yağ-MUR or-ma-nı-nı"
+   }
+  },
+  {
+   "id": "bambooforest",
+   "group": "homes",
+   "en": "the bamboo forest",
+   "t": "bambu ormanı",
+   "say": "BAM-bu or-ma-nı",
+   "icon": "land:sichuan",
+   "loc": {
+    "en": "in the bamboo forest",
+    "t": "bambu ormanında",
+    "say": "BAM-bu or-ma-nın-da"
+   },
+   "obj": {
+    "t": "bambu ormanını",
+    "say": "BAM-bu or-ma-nı-nı"
+   }
+  },
+  {
+   "id": "cloudforest",
+   "group": "homes",
+   "en": "the cloud forest",
+   "t": "bulut ormanı",
+   "say": "bu-LUT or-ma-nı",
+   "icon": "land:choco",
+   "loc": {
+    "en": "in the cloud forest",
+    "t": "bulut ormanında",
+    "say": "bu-LUT or-ma-nın-da"
+   },
+   "obj": {
+    "t": "bulut ormanını",
+    "say": "bu-LUT or-ma-nı-nı"
+   }
+  },
+  {
+   "id": "mountainforest",
+   "group": "homes",
+   "en": "the mountain forest",
+   "t": "dağ ormanı",
+   "say": "DAĞ or-ma-nı",
+   "icon": "land:himalaya",
+   "loc": {
+    "en": "in the mountain forest",
+    "t": "dağ ormanında",
+    "say": "DAĞ or-ma-nın-da"
+   },
+   "obj": {
+    "t": "dağ ormanını",
+    "say": "DAĞ or-ma-nı-nı"
+   }
+  },
+  {
+   "id": "gumtree",
+   "group": "homes",
+   "en": "the gum tree",
+   "t": "okaliptüs ağacı",
+   "say": "o-ka-LİP-tüs a-ğa-cı",
+   "icon": "land:eucalypt",
+   "loc": {
+    "en": "in the gum tree",
+    "t": "okaliptüs ağacında",
+    "say": "o-ka-LİP-tüs a-ğa-cın-da"
+   },
+   "obj": {
+    "t": "okaliptüs ağacını",
+    "say": "o-ka-LİP-tüs a-ğa-cı-nı"
+   }
+  },
+  {
+   "id": "mangrove",
+   "group": "homes",
+   "en": "the mangroves",
+   "t": "mangrov ormanı",
+   "say": "MAN-grov or-ma-nı",
+   "icon": "land:escudo",
+   "loc": {
+    "en": "in the mangroves",
+    "t": "mangrov ormanında",
+    "say": "MAN-grov or-ma-nın-da"
+   },
+   "obj": {
+    "t": "mangrov ormanını",
+    "say": "MAN-grov or-ma-nı-nı"
+   }
+  },
+  {
+   "id": "grassland",
+   "group": "homes",
+   "en": "the grassland",
+   "t": "bozkır",
+   "say": "boz-KIR",
+   "icon": "land:patagonia",
+   "loc": {
+    "en": "on the grassland",
+    "t": "bozkırda",
+    "say": "boz-kır-DA"
+   },
+   "obj": {
+    "t": "bozkırı",
+    "say": "boz-kı-RI"
+   }
+  },
+  {
+   "id": "valley",
+   "group": "homes",
+   "en": "the valley",
+   "t": "vadi",
+   "say": "va-Dİ",
+   "icon": "land:costarica",
+   "loc": {
+    "en": "in the valley",
+    "t": "vadide",
+    "say": "va-di-DE"
+   },
+   "obj": {
+    "t": "vadiyi",
+    "say": "va-di-Yİ"
+   }
+  },
+  {
+   "id": "pond",
+   "group": "homes",
+   "en": "the pond",
+   "t": "gölet",
+   "say": "gö-LET",
+   "icon": "land:sfpeninsula",
+   "loc": {
+    "en": "in the pond",
+    "t": "gölette",
+    "say": "gö-let-TE"
+   },
+   "obj": {
+    "t": "göleti",
+    "say": "gö-le-Tİ"
+   }
+  },
+  {
+   "id": "stream",
+   "group": "homes",
+   "en": "the stream",
+   "t": "dere",
+   "say": "de-RE",
+   "icon": "land:golfodulce",
+   "loc": {
+    "en": "by the stream",
+    "t": "dere kenarında",
+    "say": "de-RE ke-na-rın-da"
+   },
+   "obj": {
+    "t": "dereyi",
+    "say": "de-re-Yİ"
+   }
+  },
+  {
+   "id": "waterfall",
+   "group": "homes",
+   "en": "the waterfall",
+   "t": "şelale",
+   "say": "şe-la-LE",
+   "icon": "animal:glass-balionotus:4",
+   "loc": {
+    "en": "by the waterfall",
+    "t": "şelalenin yanında",
+    "say": "şe-la-le-NİN ya-nın-da"
+   },
+   "obj": {
+    "t": "şelaleyi",
+    "say": "şe-la-le-Yİ"
+   }
+  },
+  {
+   "id": "palmtree",
+   "group": "homes",
+   "en": "the palm tree",
+   "t": "palmiye",
+   "say": "pal-mi-YE",
+   "icon": "animal:snake-roundisland:4",
+   "loc": {
+    "en": "in the palm tree",
+    "t": "palmiyede",
+    "say": "pal-mi-ye-DE"
+   },
+   "obj": {
+    "t": "palmiyeyi",
+    "say": "pal-mi-ye-Yİ"
+   }
+  },
+  {
+   "id": "branch",
+   "group": "homes",
+   "en": "the branch",
+   "t": "dal",
+   "say": "DAL",
+   "icon": "animal:panda-red:0",
+   "loc": {
+    "en": "on the branch",
+    "t": "dalda",
+    "say": "dal-DA"
+   },
+   "obj": {
+    "t": "dalı",
+    "say": "da-LI"
+   }
+  },
+  {
+   "id": "ground",
+   "group": "homes",
+   "en": "the ground",
+   "t": "yer",
+   "say": "YER",
+   "icon": "animal:koala-nsw:4",
+   "loc": {
+    "en": "on the ground",
+    "t": "yerde",
+    "say": "yer-DE"
+   }
+  },
+  {
+   "id": "nest",
+   "group": "homes",
+   "en": "the nest",
+   "t": "kuş yuvası",
+   "say": "KUŞ yu-va-sı",
+   "icon": "animal:sihek:4",
+   "loc": {
+    "en": "in the nest",
+    "t": "kuş yuvasında",
+    "say": "KUŞ yu-va-sın-da"
+   },
+   "obj": {
+    "t": "kuş yuvasını",
+    "say": "KUŞ yu-va-sı-nı"
+   }
+  },
+  {
+   "id": "leaftent",
+   "group": "homes",
+   "en": "the leaf tent",
+   "t": "yaprak çadır",
+   "say": "yap-RAK ça-DIR",
+   "icon": "animal:bat-white:0",
+   "loc": {
+    "en": "under the leaf tent",
+    "t": "yaprak çadırın altında",
+    "say": "yap-RAK ça-dı-rın al-tın-DA"
+   },
+   "obj": {
+    "t": "yaprak çadırı",
+    "say": "yap-RAK ça-dı-RI"
+   }
+  },
+  {
+   "id": "animal",
+   "group": "kinds",
+   "en": "the animal",
+   "t": "hayvan",
+   "say": "hay-VAN",
+   "icon": "animal:koala-vic:4",
+   "obj": {
+    "t": "hayvanı",
+    "say": "hay-va-NI"
+   }
+  },
+  {
+   "id": "frog",
+   "group": "kinds",
+   "en": "the frog",
+   "t": "kurbağa",
+   "say": "kur-ba-ĞA",
+   "icon": "animal:harlequin",
+   "obj": {
+    "t": "kurbağayı",
+    "say": "kur-ba-ğa-YI"
+   }
+  },
+  {
+   "id": "sloth",
+   "group": "kinds",
+   "en": "the sloth",
+   "t": "tembel hayvan",
+   "say": "tem-BEL hay-VAN",
+   "icon": "animal:sloth-southern-maned",
+   "obj": {
+    "t": "tembel hayvanı",
+    "say": "tem-BEL hay-va-NI"
+   }
+  },
+  {
+   "id": "koala",
+   "group": "kinds",
+   "en": "the koala",
+   "t": "koala",
+   "say": "ko-A-la",
+   "icon": "animal:koala-qld",
+   "obj": {
+    "t": "koalayı",
+    "say": "ko-a-la-YI"
+   }
+  },
+  {
+   "id": "panda",
+   "group": "kinds",
+   "en": "the panda",
+   "t": "panda",
+   "say": "PAN-da",
+   "icon": "animal:panda-qinling",
+   "obj": {
+    "t": "pandayı",
+    "say": "pan-da-YI"
+   }
+  },
+  {
+   "id": "redpanda",
+   "group": "kinds",
+   "en": "the red panda",
+   "t": "kızıl panda",
+   "say": "kı-ZIL PAN-da",
+   "icon": "animal:panda-chinese-red",
+   "obj": {
+    "t": "kızıl pandayı",
+    "say": "kı-ZIL pan-da-YI"
+   }
+  },
+  {
+   "id": "bat",
+   "group": "kinds",
+   "en": "the bat",
+   "t": "yarasa",
+   "say": "ya-ra-SA",
+   "icon": "animal:bat-painted",
+   "obj": {
+    "t": "yarasayı",
+    "say": "ya-ra-sa-YI"
+   }
+  },
+  {
+   "id": "flyingfox",
+   "group": "kinds",
+   "en": "the flying fox",
+   "t": "uçan tilki",
+   "say": "u-ÇAN til-Kİ",
+   "icon": "animal:bat-spectacled",
+   "obj": {
+    "t": "uçan tilkiyi",
+    "say": "u-ÇAN til-ki-Yİ"
+   }
+  },
+  {
+   "id": "snake",
+   "group": "kinds",
+   "en": "the snake",
+   "t": "yılan",
+   "say": "yı-LAN",
+   "icon": "animal:snake-sfgarter",
+   "obj": {
+    "t": "yılanı",
+    "say": "yı-la-NI"
+   }
+  },
+  {
+   "id": "bird",
+   "group": "kinds",
+   "en": "the bird",
+   "t": "kuş",
+   "say": "KUŞ",
+   "icon": "animal:alala",
+   "obj": {
+    "t": "kuşu",
+    "say": "ku-ŞU"
+   }
+  },
+  {
+   "id": "crow",
+   "group": "kinds",
+   "en": "the crow",
+   "t": "karga",
+   "say": "kar-GA",
+   "icon": "animal:alala:4",
+   "obj": {
+    "t": "kargayı",
+    "say": "kar-ga-YI"
+   }
+  },
+  {
+   "id": "kingfisher",
+   "group": "kinds",
+   "en": "the kingfisher",
+   "t": "yalıçapkını",
+   "say": "ya-LI-çap-kı-nı",
+   "icon": "animal:sihek",
+   "obj": {
+    "t": "yalıçapkınını",
+    "say": "ya-LI-çap-kı-nı-nı"
+   }
+  },
+  {
+   "id": "mara",
+   "group": "kinds",
+   "en": "the mara",
+   "t": "mara",
+   "say": "MA-ra",
+   "icon": "animal:capy-mara",
+   "obj": {
+    "t": "marayı",
+    "say": "ma-ra-YI"
+   }
+  },
+  {
+   "id": "guineapig",
+   "group": "kinds",
+   "en": "the guinea pig",
+   "t": "kobay",
+   "say": "ko-BAY",
+   "icon": "animal:capy-guineapig",
+   "obj": {
+    "t": "kobayı",
+    "say": "ko-ba-YI"
+   }
+  },
+  {
+   "id": "joey",
+   "group": "kinds",
+   "en": "the joey",
+   "t": "koala yavrusu",
+   "say": "ko-A-la yav-ru-su",
+   "icon": "animal:koala-joey:1",
+   "obj": {
+    "t": "koala yavrusunu",
+    "say": "ko-A-la yav-ru-su-nu"
+   }
+  },
+  {
+   "id": "tadpole",
+   "group": "kinds",
+   "en": "the tadpole",
+   "t": "iribaş",
+   "say": "i-ri-BAŞ",
+   "icon": "animal:golfodulcean:4",
+   "obj": {
+    "t": "iribaşı",
+    "say": "i-ri-ba-ŞI"
+   }
+  },
+  {
+   "id": "eggs",
+   "group": "kinds",
+   "en": "the eggs",
+   "t": "yumurtalar",
+   "say": "yu-mur-ta-LAR",
+   "icon": "animal:lemurleaf:4",
+   "obj": {
+    "t": "yumurtaları",
+    "say": "yu-mur-ta-la-RI"
+   }
+  },
+  {
+   "id": "body",
+   "group": "body2",
+   "en": "the body",
+   "t": "vücut",
+   "say": "vü-CUT",
+   "icon": "animal:panda-qinling:0"
+  },
+  {
+   "id": "face",
+   "group": "body2",
+   "en": "the face",
+   "t": "yüz",
+   "say": "YÜZ",
+   "icon": "animal:sloth-pygmy:0"
+  },
+  {
+   "id": "paws",
+   "group": "body2",
+   "en": "the paws",
+   "t": "patiler",
+   "say": "pa-ti-LER",
+   "icon": "animal:panda-chinese-red:3"
+  },
+  {
+   "id": "hands",
+   "group": "body2",
+   "en": "the hands",
+   "t": "eller",
+   "say": "el-LER",
+   "icon": "animal:lemurleaf:1"
+  },
+  {
+   "id": "feet",
+   "group": "body2",
+   "en": "the feet",
+   "t": "ayaklar",
+   "say": "a-yak-LAR",
+   "icon": "animal:golden:4"
+  },
+  {
+   "id": "arms",
+   "group": "body2",
+   "en": "the arms",
+   "t": "kollar",
+   "say": "kol-LAR",
+   "icon": "animal:sloth-maned:1"
+  },
+  {
+   "id": "back",
+   "group": "body2",
+   "en": "the back",
+   "t": "sırt",
+   "say": "SIRT",
+   "icon": "animal:koala-joey:4"
+  },
+  {
+   "id": "tummy",
+   "group": "body2",
+   "en": "the tummy",
+   "t": "karın",
+   "say": "ka-RIN",
+   "icon": "animal:panda-giant:5"
+  },
+  {
+   "id": "tongue",
+   "group": "body2",
+   "en": "the tongue",
+   "t": "dil",
+   "say": "DİL",
+   "icon": "animal:snake-racer:3"
+  },
+  {
+   "id": "skin",
+   "group": "body2",
+   "en": "the skin",
+   "t": "deri",
+   "say": "de-Rİ",
+   "icon": "animal:glass-nouns:0"
+  },
+  {
+   "id": "feathers",
+   "group": "body2",
+   "en": "the feathers",
+   "t": "kuş tüyleri",
+   "say": "KUŞ tüy-le-ri",
+   "icon": "animal:alala:5"
+  },
+  {
+   "id": "claws",
+   "group": "body2",
+   "en": "the claws",
+   "t": "pençeler",
+   "say": "pen-çe-LER",
+   "icon": "animal:sloth-southern-maned:0"
+  },
+  {
+   "id": "scales",
+   "group": "body2",
+   "en": "the scales",
+   "t": "pullar",
+   "say": "pul-LAR",
+   "icon": "animal:snake-roundisland:0"
+  },
+  {
+   "id": "big",
+   "group": "sizes",
+   "en": "is big",
+   "t": "büyük",
+   "say": "bü-YÜK",
+   "icon": "animal:bat-spectacled:1"
+  },
+  {
+   "id": "small",
+   "group": "sizes",
+   "en": "is small",
+   "t": "küçük",
+   "say": "kü-ÇÜK",
+   "icon": "animal:glass-balionotus:0"
+  },
+  {
+   "id": "tiny",
+   "group": "sizes",
+   "en": "is tiny",
+   "t": "minicik",
+   "say": "mi-ni-CİK",
+   "icon": "animal:golfodulcean:0"
+  },
+  {
+   "id": "long",
+   "group": "sizes",
+   "en": "is long",
+   "t": "uzun",
+   "say": "u-ZUN",
+   "icon": "animal:snake-kingcobra:1"
+  },
+  {
+   "id": "tall",
+   "group": "sizes",
+   "en": "is tall",
+   "t": "uzun boylu",
+   "say": "u-ZUN boy-LU",
+   "icon": "land:eucalypt"
+  },
+  {
+   "id": "fast",
+   "group": "sizes",
+   "en": "is fast",
+   "t": "hızlı",
+   "say": "hız-LI",
+   "icon": "animal:capy-mara:1"
+  },
+  {
+   "id": "slow",
+   "group": "sizes",
+   "en": "is slow",
+   "t": "yavaş",
+   "say": "ya-VAŞ",
+   "icon": "animal:sloth-pygmy:1"
+  },
+  {
+   "id": "wet",
+   "group": "sizes",
+   "en": "is wet",
+   "t": "ıslak",
+   "say": "ıs-LAK",
+   "icon": "animal:harlequin:4"
+  },
+  {
+   "id": "dry",
+   "group": "sizes",
+   "en": "is dry",
+   "t": "kuru",
+   "say": "ku-RU",
+   "icon": "land:patagonia"
+  },
+  {
+   "id": "fluffy",
+   "group": "sizes",
+   "en": "is fluffy",
+   "t": "pofuduk",
+   "say": "po-fu-DUK",
+   "icon": "animal:bat-white:1"
+  },
+  {
+   "id": "pretty",
+   "group": "sizes",
+   "en": "is pretty",
+   "t": "güzel",
+   "say": "gü-ZEL",
+   "icon": "animal:bat-painted:4"
+  },
+  {
+   "id": "clever",
+   "group": "sizes",
+   "en": "is clever",
+   "t": "akıllı",
+   "say": "a-kıl-LI",
+   "icon": "animal:alala:4"
+  },
+  {
+   "id": "gentle",
+   "group": "sizes",
+   "en": "is gentle",
+   "t": "uysal",
+   "say": "uy-SAL",
+   "icon": "animal:snake-racer:0"
+  },
+  {
+   "id": "seethrough",
+   "group": "sizes",
+   "en": "is see-through",
+   "t": "şeffaf",
+   "say": "şef-FAF",
+   "icon": "animal:glass-mashpi:0"
+  },
+  {
+   "id": "awake",
+   "group": "sizes",
+   "en": "is awake",
+   "t": "uyanık",
+   "say": "u-ya-NIK",
+   "icon": "animal:lemurleaf:0"
+  },
+  {
+   "id": "asleep",
+   "group": "sizes",
+   "en": "is asleep",
+   "t": "uykuda",
+   "say": "uy-ku-DA",
+   "icon": "animal:lemurleaf:5"
+  },
+  {
+   "id": "park",
+   "group": "places",
+   "en": "the park",
+   "t": "park",
+   "say": "PARK",
+   "icon": null,
+   "to": {
+    "en": "to the park",
+    "t": "parka",
+    "say": "par-KA"
+   }
+  },
+  {
+   "id": "playground",
+   "group": "places",
+   "en": "the playground",
+   "t": "oyun parkı",
+   "say": "o-YUN par-kı",
+   "icon": null,
+   "to": {
+    "en": "to the playground",
+    "t": "oyun parkına",
+    "say": "o-YUN par-kı-na"
+   }
+  },
+  {
+   "id": "beach",
+   "group": "places",
+   "en": "the beach",
+   "t": "plaj",
+   "say": "PLAJ",
+   "icon": "land:antigua",
+   "to": {
+    "en": "to the beach",
+    "t": "plaja",
+    "say": "pla-JA"
+   }
+  },
+  {
+   "id": "school",
+   "group": "places",
+   "en": "the school",
+   "t": "okul",
+   "say": "o-KUL",
+   "icon": null,
+   "to": {
+    "en": "to school",
+    "t": "okula",
+    "say": "o-ku-LA"
+   }
+  },
+  {
+   "id": "house",
+   "group": "places",
+   "en": "the house",
+   "t": "ev",
+   "say": "EV",
+   "icon": null,
+   "to": {
+    "en": "home",
+    "t": "eve",
+    "say": "e-VE"
+   }
+  },
+  {
+   "id": "garden",
+   "group": "places",
+   "en": "the garden",
+   "t": "bahçe",
+   "say": "bah-ÇE",
+   "icon": null,
+   "to": {
+    "en": "to the garden",
+    "t": "bahçeye",
+    "say": "bah-çe-YE"
+   }
+  },
+  {
+   "id": "zoo",
+   "group": "places",
+   "en": "the zoo",
+   "t": "hayvanat bahçesi",
+   "say": "hay-va-NAT bah-çe-si",
+   "icon": null,
+   "to": {
+    "en": "to the zoo",
+    "t": "hayvanat bahçesine",
+    "say": "hay-va-NAT bah-çe-si-ne"
+   }
+  },
+  {
+   "id": "farm",
+   "group": "places",
+   "en": "the farm",
+   "t": "çiftlik",
+   "say": "çift-LİK",
+   "icon": "land:costarica",
+   "to": {
+    "en": "to the farm",
+    "t": "çiftliğe",
+    "say": "çift-li-ĞE"
+   }
+  },
+  {
+   "id": "city",
+   "group": "places",
+   "en": "the city",
+   "t": "şehir",
+   "say": "şe-HİR",
+   "icon": null,
+   "to": {
+    "en": "to the city",
+    "t": "şehre",
+    "say": "şeh-RE"
+   }
+  },
+  {
+   "id": "outside",
+   "group": "places",
+   "en": "outside",
+   "t": "dışarısı",
+   "say": "DI-şa-rı-sı",
+   "icon": null,
+   "to": {
+    "en": "outside",
+    "t": "dışarı",
+    "say": "DI-şa-rı"
+   }
+  },
+  {
+   "id": "plays",
+   "group": "play",
+   "en": "plays",
+   "t": "oynuyor",
+   "say": "oy-NU-yor",
+   "icon": "animal:panda-giant:4",
+   "inf": {
+    "en": "play",
+    "t": "oynamak",
+    "say": "oy-na-MAK"
+   }
+  },
+  {
+   "id": "hideandseek",
+   "group": "play",
+   "en": "plays hide and seek",
+   "t": "saklambaç oynuyor",
+   "say": "sak-lam-BAÇ oy-NU-yor",
+   "icon": "animal:capy-guineapig:5",
+   "inf": {
+    "en": "play hide and seek",
+    "t": "saklambaç oynamak",
+    "say": "sak-lam-BAÇ oy-na-MAK"
+   }
+  },
+  {
+   "id": "playsball",
+   "group": "play",
+   "en": "plays ball",
+   "t": "top oynuyor",
+   "say": "TOP oy-NU-yor",
+   "icon": null,
+   "inf": {
+    "en": "play ball",
+    "t": "top oynamak",
+    "say": "TOP oy-na-MAK"
+   }
+  },
+  {
+   "id": "jumppuddles",
+   "group": "play",
+   "en": "jumps in puddles",
+   "t": "su birikintilerine atlıyor",
+   "say": "SU bi-ri-kin-ti-le-ri-NE at-LI-yor",
+   "icon": "wx:rain",
+   "inf": {
+    "en": "jump in puddles",
+    "t": "su birikintilerine atlamak",
+    "say": "SU bi-ri-kin-ti-le-ri-NE at-la-MAK"
+   }
+  },
+  {
+   "id": "ridesbike",
+   "group": "play",
+   "en": "rides a bike",
+   "t": "bisiklete biniyor",
+   "say": "bi-sik-le-TE bi-Nİ-yor",
+   "icon": null,
+   "inf": {
+    "en": "ride a bike",
+    "t": "bisiklete binmek",
+    "say": "bi-sik-le-TE bin-MEK"
+   }
+  },
+  {
+   "id": "flieskite",
+   "group": "play",
+   "en": "flies a kite",
+   "t": "uçurtma uçuruyor",
+   "say": "u-çurt-MA u-çu-RU-yor",
+   "icon": "wx:wind",
+   "inf": {
+    "en": "fly a kite",
+    "t": "uçurtma uçurmak",
+    "say": "u-çurt-MA u-çur-MAK"
+   }
+  },
+  {
+   "id": "snowman",
+   "group": "play",
+   "en": "builds a snowman",
+   "t": "kardan adam yapıyor",
+   "say": "kar-DAN a-DAM ya-PI-yor",
+   "icon": "wx:snow",
+   "inf": {
+    "en": "build a snowman",
+    "t": "kardan adam yapmak",
+    "say": "kar-DAN a-DAM yap-MAK"
+   }
+  },
+  {
+   "id": "picnic",
+   "group": "play",
+   "en": "has a picnic",
+   "t": "piknik yapıyor",
+   "say": "pik-NİK ya-PI-yor",
+   "icon": null,
+   "inf": {
+    "en": "have a picnic",
+    "t": "piknik yapmak",
+    "say": "pik-NİK yap-MAK"
+   }
+  },
+  {
+   "id": "stargazes",
+   "group": "play",
+   "en": "looks at the stars",
+   "t": "yıldızlara bakıyor",
+   "say": "yıl-dız-la-RA ba-KI-yor",
+   "icon": "wx:star",
+   "inf": {
+    "en": "look at the stars",
+    "t": "yıldızlara bakmak",
+    "say": "yıl-dız-la-RA bak-MAK"
+   }
+  },
+  {
+   "id": "birdwatch",
+   "group": "play",
+   "en": "watches the birds",
+   "t": "kuşları izliyor",
+   "say": "kuş-la-RI iz-Lİ-yor",
+   "icon": "animal:sihek:0",
+   "inf": {
+    "en": "watch the birds",
+    "t": "kuşları izlemek",
+    "say": "kuş-la-RI iz-le-MEK"
+   }
+  },
+  {
+   "id": "sunscreen",
+   "group": "play",
+   "en": "puts on sunscreen",
+   "t": "güneş kremi sürüyor",
+   "say": "gü-NEŞ kre-mi sü-RÜ-yor",
+   "icon": "wx:sun",
+   "inf": {
+    "en": "put on sunscreen",
+    "t": "güneş kremi sürmek",
+    "say": "gü-NEŞ kre-mi sür-MEK"
+   }
+  },
+  {
+   "id": "restsshade",
+   "group": "play",
+   "en": "rests in the shade",
+   "t": "gölgede dinleniyor",
+   "say": "göl-ge-DE din-le-Nİ-yor",
+   "icon": "animal:bat-white:0",
+   "inf": {
+    "en": "rest in the shade",
+    "t": "gölgede dinlenmek",
+    "say": "göl-ge-DE din-len-MEK"
+   }
+  },
+  {
+   "id": "sunbathes",
+   "group": "play",
+   "en": "rests in the sun",
+   "t": "güneşleniyor",
+   "say": "gü-neş-le-Nİ-yor",
+   "icon": "animal:snake-sfgarter:3",
+   "inf": {
+    "en": "rest in the sun",
+    "t": "güneşlenmek",
+    "say": "gü-neş-len-MEK"
+   }
+  },
+  {
+   "id": "sings",
+   "group": "play",
+   "en": "sings",
+   "t": "şarkı söylüyor",
+   "say": "şar-KI söy-LÜ-yor",
+   "icon": "animal:glass-manduriacu:4",
+   "inf": {
+    "en": "sing",
+    "t": "şarkı söylemek",
+    "say": "şar-KI söy-le-MEK"
+   }
+  },
+  {
+   "id": "waves",
+   "group": "play",
+   "en": "waves",
+   "t": "el sallıyor",
+   "say": "EL sal-LI-yor",
+   "icon": "animal:golden:4",
+   "inf": {
+    "en": "wave",
+    "t": "el sallamak",
+    "say": "EL sal-la-MAK"
+   }
+  },
+  {
+   "id": "rolls",
+   "group": "play",
+   "en": "rolls",
+   "t": "yuvarlanıyor",
+   "say": "yu-var-la-NI-yor",
+   "icon": "animal:panda-qinling:4",
+   "inf": {
+    "en": "roll",
+    "t": "yuvarlanmak",
+    "say": "yu-var-lan-MAK"
+   }
+  },
+  {
+   "id": "digs",
+   "group": "play",
+   "en": "digs",
+   "t": "kazıyor",
+   "say": "ka-ZI-yor",
+   "icon": "animal:sihek:4",
+   "inf": {
+    "en": "dig",
+    "t": "kazmak",
+    "say": "kaz-MAK"
+   }
+  },
+  {
+   "id": "hides",
+   "group": "play",
+   "en": "hides",
+   "t": "saklanıyor",
+   "say": "sak-la-NI-yor",
+   "icon": "animal:snake-racer:4",
+   "inf": {
+    "en": "hide",
+    "t": "saklanmak",
+    "say": "sak-lan-MAK"
+   }
+  },
+  {
+   "id": "hugs",
+   "group": "play",
+   "en": "hugs",
+   "t": "sarılıyor",
+   "say": "sa-rı-LI-yor",
+   "icon": "animal:koala-nsw:5",
+   "inf": {
+    "en": "hug",
+    "t": "sarılmak",
+    "say": "sa-rıl-MAK"
+   }
+  },
+  {
+   "id": "listens",
+   "group": "play",
+   "en": "listens",
+   "t": "dinliyor",
+   "say": "din-Lİ-yor",
+   "icon": "animal:koala-vic:0",
+   "inf": {
+    "en": "listen",
+    "t": "dinlemek",
+    "say": "din-le-MEK"
+   }
+  },
+  {
+   "id": "zero",
+   "group": "bignumbers",
+   "en": "zero",
+   "t": "sıfır",
+   "say": "sı-FIR",
+   "icon": null
+  },
+  {
+   "id": "eleven",
+   "group": "bignumbers",
+   "en": "eleven",
+   "t": "on bir",
+   "say": "on BİR",
+   "icon": null
+  },
+  {
+   "id": "twelve",
+   "group": "bignumbers",
+   "en": "twelve",
+   "t": "on iki",
+   "say": "on i-Kİ",
+   "icon": null
+  },
+  {
+   "id": "thirteen",
+   "group": "bignumbers",
+   "en": "thirteen",
+   "t": "on üç",
+   "say": "on ÜÇ",
+   "icon": null
+  },
+  {
+   "id": "fourteen",
+   "group": "bignumbers",
+   "en": "fourteen",
+   "t": "on dört",
+   "say": "on DÖRT",
+   "icon": null
+  },
+  {
+   "id": "fifteen",
+   "group": "bignumbers",
+   "en": "fifteen",
+   "t": "on beş",
+   "say": "on BEŞ",
+   "icon": null
+  },
+  {
+   "id": "sixteen",
+   "group": "bignumbers",
+   "en": "sixteen",
+   "t": "on altı",
+   "say": "on al-TI",
+   "icon": null
+  },
+  {
+   "id": "seventeen",
+   "group": "bignumbers",
+   "en": "seventeen",
+   "t": "on yedi",
+   "say": "on ye-Dİ",
+   "icon": null
+  },
+  {
+   "id": "eighteen",
+   "group": "bignumbers",
+   "en": "eighteen",
+   "t": "on sekiz",
+   "say": "on se-KİZ",
+   "icon": null
+  },
+  {
+   "id": "nineteen",
+   "group": "bignumbers",
+   "en": "nineteen",
+   "t": "on dokuz",
+   "say": "on do-KUZ",
+   "icon": null
+  },
+  {
+   "id": "twenty",
+   "group": "bignumbers",
+   "en": "twenty",
+   "t": "yirmi",
+   "say": "yir-Mİ",
+   "icon": null
+  },
+  {
+   "id": "thirty",
+   "group": "bignumbers",
+   "en": "thirty",
+   "t": "otuz",
+   "say": "o-TUZ",
+   "icon": null
+  },
+  {
+   "id": "forty",
+   "group": "bignumbers",
+   "en": "forty",
+   "t": "kırk",
+   "say": "KIRK",
+   "icon": null
+  },
+  {
+   "id": "fifty",
+   "group": "bignumbers",
+   "en": "fifty",
+   "t": "elli",
+   "say": "el-Lİ",
+   "icon": null
+  },
+  {
+   "id": "sixty",
+   "group": "bignumbers",
+   "en": "sixty",
+   "t": "altmış",
+   "say": "alt-MIŞ",
+   "icon": null
+  },
+  {
+   "id": "seventy",
+   "group": "bignumbers",
+   "en": "seventy",
+   "t": "yetmiş",
+   "say": "yet-MİŞ",
+   "icon": null
+  },
+  {
+   "id": "eighty",
+   "group": "bignumbers",
+   "en": "eighty",
+   "t": "seksen",
+   "say": "sek-SEN",
+   "icon": null
+  },
+  {
+   "id": "ninety",
+   "group": "bignumbers",
+   "en": "ninety",
+   "t": "doksan",
+   "say": "dok-SAN",
+   "icon": null
+  },
+  {
+   "id": "hundred",
+   "group": "bignumbers",
+   "en": "one hundred",
+   "t": "yüz",
+   "say": "YÜZ",
+   "icon": null
+  },
+  {
+   "id": "who",
+   "group": "little",
+   "en": "who?",
+   "t": "kim?",
+   "say": "KİM?",
+   "icon": null
+  },
+  {
+   "id": "what",
+   "group": "little",
+   "en": "what?",
+   "t": "ne?",
+   "say": "NE?",
+   "icon": null
+  },
+  {
+   "id": "where",
+   "group": "little",
+   "en": "where?",
+   "t": "nerede?",
+   "say": "NE-re-de?",
+   "icon": null
+  },
+  {
+   "id": "when",
+   "group": "little",
+   "en": "when?",
+   "t": "ne zaman?",
+   "say": "NE za-man?",
+   "icon": null
+  },
+  {
+   "id": "howmany",
+   "group": "little",
+   "en": "how many?",
+   "t": "kaç tane?",
+   "say": "KAÇ ta-ne?",
+   "icon": null
+  },
+  {
+   "id": "and",
+   "group": "little",
+   "en": "and",
+   "t": "ve",
+   "say": "VE",
+   "icon": null
+  },
+  {
+   "id": "with",
+   "group": "little",
+   "en": "with",
+   "t": "ile",
+   "say": "i-LE",
+   "icon": "animal:koala-joey:0"
+  },
+  {
+   "id": "in",
+   "group": "little",
+   "en": "in",
+   "t": "içinde",
+   "say": "i-çin-DE",
+   "icon": "animal:bat-painted:0"
+  },
+  {
+   "id": "on",
+   "group": "little",
+   "en": "on",
+   "t": "üstünde",
+   "say": "üs-tün-DE",
+   "icon": "animal:golden:0"
+  },
+  {
+   "id": "under",
+   "group": "little",
+   "en": "under",
+   "t": "altında",
+   "say": "al-tın-DA",
+   "icon": "animal:bat-white:5"
+  },
+  {
+   "id": "up",
+   "group": "little",
+   "en": "up",
+   "t": "yukarı",
+   "say": "YU-ka-rı",
+   "icon": "animal:koala-qld:1"
+  },
+  {
+   "id": "down",
+   "group": "little",
+   "en": "down",
+   "t": "aşağı",
+   "say": "A-şa-ğı",
+   "icon": "animal:panda-red:4"
+  },
+  {
+   "id": "upsidedown",
+   "group": "little",
+   "en": "upside down",
+   "t": "baş aşağı",
+   "say": "BAŞ A-şa-ğı",
+   "icon": "animal:bat-spectacled:0"
+  },
+  {
+   "id": "here",
+   "group": "little",
+   "en": "here",
+   "t": "burada",
+   "say": "BU-ra-da",
+   "icon": null
+  },
+  {
+   "id": "there",
+   "group": "little",
+   "en": "there",
+   "t": "orada",
+   "say": "O-ra-da",
+   "icon": null
+  },
+  {
+   "id": "very",
+   "group": "little",
+   "en": "very",
+   "t": "çok",
+   "say": "ÇOK",
+   "icon": null
+  },
+  {
+   "id": "alot",
+   "group": "little",
+   "en": "a lot",
+   "t": "bir sürü",
+   "say": "BİR sü-rü",
+   "icon": "animal:bat-white:4"
+  },
+  {
+   "id": "alittle",
+   "group": "little",
+   "en": "a little",
+   "t": "biraz",
+   "say": "bi-RAZ",
+   "icon": null
+  },
+  {
+   "id": "i",
+   "group": "little",
+   "en": "I",
+   "t": "ben",
+   "say": "BEN",
+   "icon": null
+  },
+  {
+   "id": "you",
+   "group": "little",
+   "en": "you",
+   "t": "sen",
+   "say": "SEN",
+   "icon": null
+  },
+  {
+   "id": "too",
+   "group": "little",
+   "en": "too",
+   "t": "de",
+   "say": "DE",
+   "icon": null
+  },
+  {
+   "id": "look",
+   "group": "little",
+   "en": "look!",
+   "t": "bak!",
+   "say": "BAK!",
+   "icon": "animal:lemurleaf:0"
+  },
+  {
+   "id": "protects",
+   "group": "caring",
+   "en": "protects",
+   "t": "koruyor",
+   "say": "ko-RU-yor",
+   "icon": "animal:glass-mashpi:4",
+   "inf": {
+    "en": "protect",
+    "t": "korumak",
+    "say": "ko-ru-MAK"
+   }
+  },
+  {
+   "id": "plantsatree",
+   "group": "caring",
+   "en": "plants a tree",
+   "t": "ağaç dikiyor",
+   "say": "a-ĞAÇ di-Kİ-yor",
+   "icon": "land:atlantic",
+   "inf": {
+    "en": "plant a tree",
+    "t": "ağaç dikmek",
+    "say": "a-ĞAÇ dik-MEK"
+   }
+  },
+  {
+   "id": "cleans",
+   "group": "caring",
+   "en": "cleans up",
+   "t": "temizliyor",
+   "say": "te-miz-Lİ-yor",
+   "icon": null,
+   "inf": {
+    "en": "clean up",
+    "t": "temizlemek",
+    "say": "te-miz-le-MEK"
+   }
+  },
+  {
+   "id": "helps",
+   "group": "caring",
+   "en": "helps",
+   "t": "yardım ediyor",
+   "say": "yar-DIM e-Dİ-yor",
+   "icon": "animal:golfodulcean:4",
+   "inf": {
+    "en": "help",
+    "t": "yardım etmek",
+    "say": "yar-DIM et-MEK"
+   }
+  },
+  {
+   "id": "grows",
+   "group": "caring",
+   "en": "grows",
+   "t": "büyüyor",
+   "say": "bü-YÜ-yor",
+   "icon": null,
+   "inf": {
+    "en": "grow",
+    "t": "büyümek",
+    "say": "bü-yü-MEK"
+   }
+  },
+  {
+   "id": "needs",
+   "group": "caring",
+   "en": "needs",
+   "t": "ihtiyaç duyuyor",
+   "say": "ih-ti-YAÇ du-YU-yor",
+   "icon": null
+  },
+  {
+   "id": "safe",
+   "group": "caring",
+   "en": "is safe",
+   "t": "güvende",
+   "say": "gü-ven-DE",
+   "icon": "animal:bat-white:4"
+  },
+  {
+   "id": "clean",
+   "group": "caring",
+   "en": "is clean",
+   "t": "temiz",
+   "say": "te-MİZ",
+   "icon": "land:sfpeninsula"
+  },
+  {
+   "id": "rare",
+   "group": "caring",
+   "en": "is rare",
+   "t": "nadir",
+   "say": "na-DİR",
+   "icon": "animal:capy-guineapig:0"
+  },
+  {
+   "id": "quiet",
+   "group": "caring",
+   "en": "is quiet",
+   "t": "sessiz",
+   "say": "ses-SİZ",
+   "icon": "animal:sihek:5"
+  },
+  {
+   "id": "home",
+   "group": "caring",
+   "en": "the home",
+   "t": "yuva",
+   "say": "yu-VA",
+   "icon": "animal:capy-guineapig:5",
+   "loc": {
+    "en": "at home",
+    "t": "yuvada",
+    "say": "yu-va-DA"
+   }
+  },
+  {
+   "id": "nature",
+   "group": "caring",
+   "en": "nature",
+   "t": "doğa",
+   "say": "do-ĞA",
+   "icon": "land:caribbean",
+   "obj": {
+    "t": "doğayı",
+    "say": "do-ğa-YI"
+   }
+  },
+  {
+   "id": "earth",
+   "group": "caring",
+   "en": "the Earth",
+   "t": "Dünya",
+   "say": "DÜN-ya",
+   "icon": null,
+   "obj": {
+    "t": "Dünya'yı",
+    "say": "DÜN-ya-yı"
+   }
+  },
+  {
+   "id": "reserve",
+   "group": "caring",
+   "en": "the nature reserve",
+   "t": "doğa koruma alanı",
+   "say": "do-ĞA ko-ru-MA a-la-nı",
+   "icon": "land:choco",
+   "loc": {
+    "en": "in the nature reserve",
+    "t": "doğa koruma alanında",
+    "say": "do-ĞA ko-ru-MA a-la-nın-da"
+   }
+  },
+  {
+   "id": "people",
+   "group": "caring",
+   "en": "people",
+   "t": "insanlar",
+   "say": "in-san-LAR",
+   "icon": null
+  },
+  {
+   "id": "rubbish",
+   "group": "caring",
+   "en": "the rubbish",
+   "t": "çöp",
+   "say": "ÇÖP",
+   "icon": null
+  },
+  {
+   "id": "seed",
+   "group": "caring",
+   "en": "the seed",
+   "t": "tohum",
+   "say": "to-HUM",
+   "icon": null
+  }
+ ],
+ "moreForms": {
+  "walks": {
+   "inf": {
+    "en": "walk",
+    "t": "yürümek",
+    "say": "yü-rü-MEK"
+   }
+  },
+  "hops": {
+   "inf": {
+    "en": "hop",
+    "t": "zıplamak",
+    "say": "zıp-la-MAK"
+   }
+  },
+  "eats": {
+   "inf": {
+    "en": "eat",
+    "t": "yemek yemek",
+    "say": "ye-MEK ye-MEK"
+   }
+  },
+  "sleeps": {
+   "inf": {
+    "en": "sleep",
+    "t": "uyumak",
+    "say": "u-yu-MAK"
+   }
+  },
+  "flies": {
+   "inf": {
+    "en": "fly",
+    "t": "uçmak",
+    "say": "uç-MAK"
+   }
+  },
+  "hangs": {
+   "inf": {
+    "en": "hang",
+    "t": "asılı durmak",
+    "say": "a-sı-LI dur-MAK"
+   }
+  },
+  "swims": {
+   "inf": {
+    "en": "swim",
+    "t": "yüzmek",
+    "say": "yüz-MEK"
+   }
+  },
+  "climbs": {
+   "inf": {
+    "en": "climb",
+    "t": "tırmanmak",
+    "say": "tır-man-MAK"
+   }
+  },
+  "runs": {
+   "inf": {
+    "en": "run",
+    "t": "koşmak",
+    "say": "koş-MAK"
+   }
+  },
+  "slithers": {
+   "inf": {
+    "en": "slither",
+    "t": "sürünmek",
+    "say": "sü-rün-MEK"
+   }
+  },
+  "tree": {
+   "loc": {
+    "en": "in the tree",
+    "t": "ağaçta",
+    "say": "a-ğaç-TA"
+   },
+   "obj": {
+    "t": "ağacı",
+    "say": "a-ğa-cı"
+   }
+  },
+  "leaf": {
+   "loc": {
+    "en": "on the leaf",
+    "t": "yaprakta",
+    "say": "yap-rak-TA"
+   },
+   "obj": {
+    "t": "yaprağı",
+    "say": "yap-ra-ğı"
+   }
+  },
+  "forest": {
+   "loc": {
+    "en": "in the forest",
+    "t": "ormanda",
+    "say": "or-man-DA"
+   },
+   "obj": {
+    "t": "ormanı",
+    "say": "or-ma-nı"
+   }
+  },
+  "mountain": {
+   "loc": {
+    "en": "in the mountains",
+    "t": "dağlarda",
+    "say": "dağ-lar-DA"
+   },
+   "obj": {
+    "t": "dağı",
+    "say": "da-ĞI"
+   }
+  },
+  "river": {
+   "loc": {
+    "en": "by the river",
+    "t": "nehir kenarında",
+    "say": "ne-HİR ke-na-rın-da"
+   },
+   "obj": {
+    "t": "nehri",
+    "say": "neh-Rİ"
+   }
+  },
+  "sea": {
+   "loc": {
+    "en": "in the sea",
+    "t": "denizde",
+    "say": "de-niz-DE"
+   },
+   "obj": {
+    "t": "denizi",
+    "say": "de-ni-Zİ"
+   }
+  },
+  "island": {
+   "loc": {
+    "en": "on the island",
+    "t": "adada",
+    "say": "a-da-DA"
+   },
+   "obj": {
+    "t": "adayı",
+    "say": "a-da-YI"
+   }
+  },
+  "rock": {
+   "loc": {
+    "en": "on the rock",
+    "t": "kayanın üstünde",
+    "say": "ka-ya-NIN üs-tün-DE"
+   },
+   "obj": {
+    "t": "kayayı",
+    "say": "ka-ya-YI"
+   }
+  },
+  "sky": {
+   "loc": {
+    "en": "in the sky",
+    "t": "gökyüzünde",
+    "say": "GÖK-yü-zün-de"
+   },
+   "obj": {
+    "t": "gökyüzünü",
+    "say": "GÖK-yü-zü-nü"
+   }
+  },
+  "flower": {
+   "obj": {
+    "t": "çiçeği",
+    "say": "çi-çe-Ğİ"
+   }
+  },
+  "sun": {
+   "obj": {
+    "t": "güneşi",
+    "say": "gü-ne-Şİ"
+   }
+  },
+  "moon": {
+   "obj": {
+    "t": "ayı",
+    "say": "a-YI"
+   }
+  },
+  "star": {
+   "obj": {
+    "t": "yıldızı",
+    "say": "yıl-dı-ZI"
+   }
+  },
+  "cloud": {
+   "obj": {
+    "t": "bulutu",
+    "say": "bu-lu-TU"
+   }
+  },
+  "rain": {
+   "obj": {
+    "t": "yağmuru",
+    "say": "yağ-mu-RU"
+   }
+  },
+  "snow": {
+   "obj": {
+    "t": "karı",
+    "say": "ka-RI"
+   }
+  },
+  "storm": {
+   "obj": {
+    "t": "fırtınayı",
+    "say": "fır-tı-na-YI"
+   }
+  },
+  "fog": {
+   "obj": {
+    "t": "sisi",
+    "say": "si-Sİ"
+   }
+  },
+  "rainbow": {
+   "obj": {
+    "t": "gökkuşağını",
+    "say": "GÖK-ku-şa-ğı-nı"
+   }
+  },
+  "sunhat": {
+   "obj": {
+    "t": "güneş şapkası",
+    "say": "gü-NEŞ şap-ka-sı"
+   }
+  },
+  "winterhat": {
+   "obj": {
+    "t": "bere",
+    "say": "be-RE"
+   }
+  },
+  "nightcap": {
+   "obj": {
+    "t": "uyku şapkası",
+    "say": "uy-KU şap-ka-sı"
+   }
+  },
+  "coat": {
+   "obj": {
+    "t": "mont",
+    "say": "MONT"
+   }
+  },
+  "raincoat": {
+   "obj": {
+    "t": "yağmurluk",
+    "say": "yağ-mur-LUK"
+   }
+  },
+  "boots": {
+   "obj": {
+    "t": "çizme",
+    "say": "çiz-ME"
+   }
+  },
+  "gloves": {
+   "obj": {
+    "t": "eldiven",
+    "say": "el-di-VEN"
+   }
+  },
+  "shoes": {
+   "obj": {
+    "t": "ayakkabı",
+    "say": "a-yak-ka-BI"
+   }
+  }
+ },
+ "animalForms": {
+  "glass-manduriacu": {
+   "en": "the Manduriacu glass frog",
+   "obj": {
+    "t": "Manduriacu cam kurbağasını",
+    "say": "man-du-ri-A-ku CAM kur-ba-ğa-sı-nı"
+   }
+  },
+  "glass-balionotus": {
+   "en": "the Mindo glass frog",
+   "obj": {
+    "t": "Mindo cam kurbağasını",
+    "say": "MİN-do CAM kur-ba-ğa-sı-nı"
+   }
+  },
+  "glass-nouns": {
+   "en": "the Nouns' glass frog",
+   "obj": {
+    "t": "Nouns cam kurbağasını",
+    "say": "NA-uns CAM kur-ba-ğa-sı-nı"
+   }
+  },
+  "glass-mashpi": {
+   "en": "the Mashpi glass frog",
+   "obj": {
+    "t": "Mashpi cam kurbağasını",
+    "say": "MAŞ-pi CAM kur-ba-ğa-sı-nı"
+   }
+  },
+  "sloth-pygmy": {
+   "en": "the pygmy sloth",
+   "obj": {
+    "t": "cüce tembel hayvanı",
+    "say": "cü-CE tem-BEL hay-va-NI"
+   }
+  },
+  "sloth-maned": {
+   "en": "the northern maned sloth",
+   "obj": {
+    "t": "kuzey yeleli tembel hayvanını",
+    "say": "ku-ZEY ye-le-Lİ tem-BEL hay-va-nı-nı"
+   }
+  },
+  "sloth-southern-maned": {
+   "en": "the southern maned sloth",
+   "obj": {
+    "t": "güney yeleli tembel hayvanını",
+    "say": "gü-NEY ye-le-Lİ tem-BEL hay-va-nı-nı"
+   }
+  },
+  "koala-nsw": {
+   "en": "the New South Wales koala",
+   "obj": {
+    "t": "Yeni Güney Galler koalasını",
+    "say": "ye-Nİ gü-NEY gal-LER ko-A-la-sı-nı"
+   }
+  },
+  "koala-qld": {
+   "en": "the Queensland koala",
+   "obj": {
+    "t": "Queensland koalasını",
+    "say": "KU-ins-lınd ko-A-la-sı-nı"
+   }
+  },
+  "koala-vic": {
+   "en": "the Victorian koala",
+   "obj": {
+    "t": "Victoria koalasını",
+    "say": "vik-TOR-ya ko-A-la-sı-nı"
+   }
+  },
+  "koala-joey": {
+   "en": "the koala mother with her joey",
+   "obj": {
+    "t": "yavrusuyla anne koalayı",
+    "say": "yav-ru-SUY-la an-NE ko-a-la-YI"
+   }
+  },
+  "panda-giant": {
+   "en": "the giant panda",
+   "obj": {
+    "t": "dev pandayı",
+    "say": "DEV pan-da-YI"
+   }
+  },
+  "panda-qinling": {
+   "en": "the Qinling panda",
+   "obj": {
+    "t": "Qinling pandasını",
+    "say": "çin-LİNG PAN-da-sı-nı"
+   }
+  },
+  "panda-red": {
+   "en": "the Himalayan red panda",
+   "obj": {
+    "t": "Himalaya kızıl pandasını",
+    "say": "hi-ma-LA-ya kı-ZIL PAN-da-sı-nı"
+   }
+  },
+  "panda-chinese-red": {
+   "en": "the Chinese red panda",
+   "obj": {
+    "t": "Çin kızıl pandasını",
+    "say": "ÇİN kı-ZIL PAN-da-sı-nı"
+   }
+  },
+  "capy-mara": {
+   "en": "the Patagonian mara",
+   "obj": {
+    "t": "Patagonya marasını",
+    "say": "pa-ta-GON-ya MA-ra-sı-nı"
+   }
+  },
+  "capy-guineapig": {
+   "en": "Santa Catarina's guinea pig",
+   "obj": {
+    "t": "Santa Catarina kobayını",
+    "say": "san-TA ka-ta-Rİ-na ko-BA-yı-nı"
+   }
+  },
+  "bat-white": {
+   "en": "the Honduran white bat",
+   "obj": {
+    "t": "Honduras beyaz yarasasını",
+    "say": "hon-DU-ras be-YAZ ya-ra-sa-sı-nı"
+   }
+  },
+  "bat-flyingfox": {
+   "en": "the grey-headed flying fox",
+   "obj": {
+    "t": "gri başlı uçan tilkiyi",
+    "say": "GRİ baş-LI u-ÇAN til-ki-Yİ"
+   }
+  },
+  "bat-painted": {
+   "en": "the painted bat",
+   "obj": {
+    "t": "boyalı yarasayı",
+    "say": "bo-ya-LI ya-ra-sa-YI"
+   }
+  },
+  "bat-spectacled": {
+   "en": "the spectacled flying fox",
+   "obj": {
+    "t": "gözlüklü uçan tilkiyi",
+    "say": "göz-lük-LÜ u-ÇAN til-ki-Yİ"
+   }
+  },
+  "snake-kingcobra": {
+   "en": "the king cobra",
+   "obj": {
+    "t": "kral kobrayı",
+    "say": "KRAL KOB-ra-yı"
+   }
+  },
+  "snake-racer": {
+   "en": "the Antiguan racer snake",
+   "obj": {
+    "t": "Antigua koşucu yılanını",
+    "say": "an-Tİ-gu-a ko-şu-CU yı-la-nı-nı"
+   }
+  },
+  "snake-roundisland": {
+   "en": "the Round Island boa",
+   "obj": {
+    "t": "Round Adası boasını",
+    "say": "RA-und A-da-sı BO-a-sı-nı"
+   }
+  },
+  "snake-sfgarter": {
+   "en": "the San Francisco garter snake",
+   "obj": {
+    "t": "San Francisco jartiyer yılanını",
+    "say": "san fran-SİS-ko jar-ti-YER yı-la-nı-nı"
+   }
+  },
+  "golden": {
+   "en": "the Panamanian golden frog",
+   "obj": {
+    "t": "Panama altın kurbağasını",
+    "say": "PA-na-ma al-TIN kur-ba-ğa-sı-nı"
+   }
+  },
+  "harlequin": {
+   "en": "the variable harlequin frog",
+   "obj": {
+    "t": "alacalı harlekin kurbağasını",
+    "say": "a-la-ca-LI har-le-KİN kur-ba-ğa-sı-nı"
+   }
+  },
+  "lemurleaf": {
+   "en": "the lemur leaf frog",
+   "obj": {
+    "t": "lemur yaprak kurbağasını",
+    "say": "le-MUR yap-RAK kur-ba-ğa-sı-nı"
+   }
+  },
+  "bluesided": {
+   "en": "the blue-sided leaf frog",
+   "obj": {
+    "t": "mavi böğürlü yaprak kurbağasını",
+    "say": "ma-Vİ bö-ğür-LÜ yap-RAK kur-ba-ğa-sı-nı"
+   }
+  },
+  "golfodulcean": {
+   "en": "the Golfo Dulce poison frog",
+   "obj": {
+    "t": "Golfo Dulce zehirli kurbağasını",
+    "say": "GOL-fo DUL-se ze-hir-Lİ kur-ba-ğa-sı-nı"
+   }
+  },
+  "sihek": {
+   "en": "the Guam kingfisher",
+   "obj": {
+    "t": "Guam yalıçapkınını",
+    "say": "gu-AM ya-LI-çap-kı-nı-nı"
+   }
+  },
+  "alala": {
+   "en": "the Hawaiian crow",
+   "obj": {
+    "t": "Hawaii kargasını",
+    "say": "ha-VA-i KAR-ga-sı-nı"
+   }
+  }
+ },
+ "phrases": [
+  {
+   "id": "whois",
+   "en": "Who is it? {animal}.",
+   "t": "Bu kim? Bu {animal}.",
+   "say": "BU KİM? BU {animal}",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "None: the name stands alone in its card form."
+  },
+  {
+   "id": "isee",
+   "en": "I see {animal}.",
+   "t": "{animal} görüyorum.",
+   "say": "{animal} gö-RÜ-yo-rum",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "Object case. ru: animate accusative, so use animalForms.obj ('лягушку', 'ленивца'). he: bake 'את' into the pattern (names are definite). es: write it without the personal 'a' ('Veo la rana'), which is correct for wild animals and avoids a + el = al. pt: 'Vejo {animal}'."
+  },
+  {
+   "id": "and",
+   "en": "{animal} and {animal2}.",
+   "t": "{animal} ve {animal2}.",
+   "say": "{animal} ve {animal2}",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "animal2": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "he: the 'ו' joins the next word with no space ('{animal} ו{animal2}'). it: use 'e' (names begin with an article, so no 'ed'). es: names begin with el/la, so always 'y'."
+  },
+  {
+   "id": "whatis",
+   "en": "What is it? {thing}.",
+   "t": "Bu ne? Bu {thing}.",
+   "say": "BU NE? BU {thing}",
+   "slots": {
+    "thing": {
+     "groups": [
+      "weather",
+      "nature",
+      "body",
+      "sky",
+      "homes",
+      "kinds",
+      "body2",
+      "places"
+     ],
+     "form": "t",
+     "only": "nouns"
+    }
+   },
+   "fill": "any",
+   "trap": "The answer is the bare card (noun with 'the'), so no indefinite article and no agreement. Do not use the 'it is ...' clause words here."
+  },
+  {
+   "id": "iseething",
+   "en": "I see {thing}.",
+   "t": "{thing} görüyorum.",
+   "say": "{thing} gö-RÜ-yo-rum",
+   "slots": {
+    "thing": {
+     "groups": [
+      "weather",
+      "nature",
+      "sky",
+      "homes",
+      "kinds"
+     ],
+     "form": "obj",
+     "only": "nouns"
+    }
+   },
+   "fill": "any",
+   "trap": "Object case. ru: accusative in 'obj' where it differs ('луну', 'радугу', 'звезду'). he: 'את' in the pattern. Others: the card form works.",
+   "not": [
+    "heat",
+    "coldness",
+    "wind",
+    "air",
+    "thunder",
+    "weather"
+   ]
+  },
+  {
+   "id": "todayweather",
+   "en": "Today {weather}.",
+   "t": "Bugün {weather}.",
+   "say": "BU-gün {weather}",
+   "slots": {
+    "weather": {
+     "ids": [
+      "issunny",
+      "iscloudy",
+      "israining",
+      "issnowing",
+      "iswindy",
+      "isfoggy",
+      "isstormy",
+      "ishot",
+      "iscold",
+      "iswarm",
+      "iscool"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "live",
+   "trap": "The slot is a whole clause, so each language keeps its own verb (es 'Hoy hace sol' / 'Hoy está nublado'; fr 'Aujourd'hui il pleut'; ru 'Сегодня солнечно'; he 'היום שמשי'). Just put the word for 'today' in front."
+  },
+  {
+   "id": "iwear",
+   "en": "I am wearing {clothes}.",
+   "t": "{clothes} giyiyorum.",
+   "say": "{clothes} gi-Yİ-yo-rum",
+   "slots": {
+    "clothes": {
+     "groups": [
+      "clothes"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "Clothes already carry 'a / some'. ru: either 'На мне {clothes}' (nominative, nothing to change) or 'Я ношу {clothes}' with 'obj' for 'шапку', 'куртку'. he: the verb agrees with the speaker, so give 't' ('אני לובש') and 'f' ('אני לובשת').",
+   "not": [
+    "scarf",
+    "leafumbrella"
+   ]
+  },
+  {
+   "id": "whenwear",
+   "en": "When {weather}, I wear {clothes}.",
+   "t": "{weather}, o yüzden {clothes} giyiyorum.",
+   "say": "{weather}, O yüz-den {clothes} gi-Yİ-yo-rum",
+   "slots": {
+    "weather": {
+     "ids": [
+      "ishot",
+      "iscold",
+      "israining",
+      "issnowing",
+      "iswindy",
+      "issunny"
+     ],
+     "form": "t"
+    },
+    "clothes": {
+     "groups": [
+      "clothes"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "Clause plus clause. he: 'כש' joins the clause with no space, speaker gender as in 'iwear'. es: indicative ('Cuando hace frío, llevo ...'). The app should pair sensible items (cold with scarf, coat, gloves, woolly hat, boots; rain with raincoat, boots, leaf umbrella; sun and heat with sun hat).",
+   "not": [
+    "scarf",
+    "leafumbrella"
+   ]
+  },
+  {
+   "id": "whatcolour",
+   "en": "What colour is it? {colour}.",
+   "t": "Bu ne renk? Bu {colour}.",
+   "say": "BU NE RENK? BU {colour}",
+   "slots": {
+    "colour": {
+     "groups": [
+      "colours"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "The answer is the bare colour name (masculine citation form), so no agreement."
+  },
+  {
+   "id": "howmany",
+   "en": "How many? {number}.",
+   "t": "Kaç tane? Tam {number} tane!",
+   "say": "KAÇ ta-ne? TAM {number} ta-NE!",
+   "slots": {
+    "number": {
+     "groups": [
+      "numbers",
+      "bignumbers"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "Never put a noun after the number (ru and he change the noun, es/fr/it/pt change 'how many' by gender). The picture shows what is being counted."
+  },
+  {
+   "id": "iscolour",
+   "en": "{animal} is {colour}.",
+   "t": "{animal} {colour}.",
+   "say": "{animal} {colour}",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "colour": {
+     "groups": [
+      "colours"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "facts",
+   "trap": "Colour agrees with the animal's noun: use the colour's 'f' when animalForms.g is 'f' (es 'La rana es amarilla'; ru 'жёлтая'; he 'צהובה'; fr 'est blanche'). es: 'es', not 'está'. Only fill from facts.colours."
+  },
+  {
+   "id": "lookbody",
+   "en": "Look! {body}.",
+   "t": "Bak! İşte {body}.",
+   "say": "BAK! İŞ-te {body}",
+   "slots": {
+    "body": {
+     "groups": [
+      "body",
+      "body2"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "Use a pointing word, not the verb 'to be', so singular and plural both work: fr 'Regarde ! {body}.' or 'Voici {body}', it 'Ecco {body}', ru 'Смотри! {body}.' or 'Вот {body}', he 'הנה {body}', es '¡Mira! {body}.', pt 'Olha! {body}.', bzj 'Luk! {body}.'"
+  },
+  {
+   "id": "ican",
+   "en": "I can {activity}.",
+   "t": "{activity} benim için kolay.",
+   "say": "{activity} be-NİM i-ÇİN ko-LAY",
+   "slots": {
+    "activity": {
+     "groups": [
+      "actions",
+      "play",
+      "caring"
+     ],
+     "form": "inf"
+    }
+   },
+   "fill": "any",
+   "trap": "Takes the dictionary form ('inf'). he: 'אני יכול' / 'אני יכולה' in 't' / 'f'. ru: 'Я умею {inf}'. bzj: 'Ah kyan {verb}'.",
+   "not": [
+    "grows",
+    "protects"
+   ]
+  },
+  {
+   "id": "lets",
+   "en": "Let's {activity}!",
+   "t": "Hadi, {activity} ister misin?",
+   "say": "HA-di, {activity} is-TER mi-sin?",
+   "slots": {
+    "activity": {
+     "groups": [
+      "actions",
+      "play",
+      "caring"
+     ],
+     "form": "inf"
+    }
+   },
+   "fill": "any",
+   "trap": "Build it so it takes the dictionary form: es '¡Vamos a {inf}!', pt 'Vamos {inf}!', fr 'On va {inf} !', it 'Andiamo a {inf}!', ru 'Давай {inf}!', he 'בואו {inf}!' (the infinitive already begins with ל), bzj 'Mek wi {verb}!'. Do not use a we-form of each verb."
+  },
+  {
+   "id": "animalcan",
+   "en": "{animal} can {activity}.",
+   "t": "{animal} şunu yapabilir: {activity}.",
+   "say": "{animal} ŞU-nu ya-pa-bi-LİR: {activity}",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "activity": {
+     "groups": [
+      "actions",
+      "play"
+     ],
+     "form": "inf"
+    }
+   },
+   "fill": "facts",
+   "trap": "Dictionary form after 'can'. he: 'יכול' / 'יכולה' by the animal's gender ('t' / 'f' of the pattern). ru: 'умеет' for all. Only fill from facts.does."
+  },
+  {
+   "id": "isquality",
+   "en": "{animal} {quality}.",
+   "t": "{animal} {quality}.",
+   "say": "{animal} {quality}",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "quality": {
+     "groups": [
+      "sizes"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "facts",
+   "trap": "The quality already holds its own 'is' (es ser or estar chosen per word). Use the quality's 'f' when animalForms.g is 'f'. Only fill from facts.is."
+  },
+  {
+   "id": "livesin",
+   "en": "{animal} lives {home}.",
+   "t": "{animal} {home} yaşıyor.",
+   "say": "{animal} {home} ya-ŞI-yor",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "home": {
+     "groups": [
+      "homes",
+      "nature",
+      "caring"
+     ],
+     "form": "loc"
+    }
+   },
+   "fill": "facts",
+   "trap": "The home comes as a finished where-chunk ('loc'), so no preposition, contraction or case inside the pattern. he: 'גר' / 'גרה' in 't' / 'f'. Only fill from facts.home."
+  },
+  {
+   "id": "whereis",
+   "en": "Where is {animal}?",
+   "t": "{animal} nerede?",
+   "say": "{animal} NE-re-de?",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "None in es, pt, it, fr, bzj. ru and he have no 'is': 'Где {animal}?', 'איפה {animal}?'."
+  },
+  {
+   "id": "isat",
+   "en": "{animal} is {home}.",
+   "t": "{animal} {home}.",
+   "say": "{animal} {home}",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "home": {
+     "groups": [
+      "homes",
+      "nature",
+      "caring"
+     ],
+     "form": "loc"
+    }
+   },
+   "fill": "facts",
+   "trap": "es and pt: 'está'. ru and he: no verb at all ('{animal} на дереве'). Only fill from facts.home."
+  },
+  {
+   "id": "eatsfood",
+   "en": "{animal} eats {food}.",
+   "t": "{animal} {food} yiyor.",
+   "say": "{animal} {food} Yİ-yor",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "food": {
+     "groups": [
+      "food"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "facts",
+   "trap": "Food is stored as it follows 'eats' (fr partitive 'du bambou', ru accusative), so nothing changes here. he: 'אוכל' / 'אוכלת' in 't' / 'f'. Only fill from facts.eats."
+  },
+  {
+   "id": "drinks",
+   "en": "{animal} drinks {food}.",
+   "t": "{animal} {food} içiyor.",
+   "say": "{animal} {food} i-Çİ-yor",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "food": {
+     "ids": [
+      "nectar",
+      "water"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "facts",
+   "trap": "Same as 'eatsfood'. he: 'שותה' is the same for both genders. Only fill from facts.drinks."
+  },
+  {
+   "id": "doesat",
+   "en": "{animal} {action} {home}.",
+   "t": "{animal} {home} {action}.",
+   "say": "{animal} {home} {action}",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "action": {
+     "groups": [
+      "actions",
+      "play"
+     ],
+     "form": "t"
+    },
+    "home": {
+     "groups": [
+      "homes",
+      "nature",
+      "caring"
+     ],
+     "form": "loc"
+    }
+   },
+   "fill": "facts",
+   "trap": "he/she/it verb plus where-chunk. he: the verb's 'f' for feminine animals. Check plus-file 'noAction' as for the level 1 'does' phrase. Only pair a verb and a home that are both in facts for that animal."
+  },
+  {
+   "id": "feels",
+   "en": "{animal} {feeling}.",
+   "t": "{animal} {feeling}.",
+   "say": "{animal} {feeling}",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "feeling": {
+     "groups": [
+      "feelings"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "authored",
+   "trap": "The feeling holds its own verb (es 'está feliz' but 'tiene hambre'). Feminine form by animalForms.g. ru: choose predicates with a nominative subject ('мёрзнет' for 'is cold'); if only a dative construction is natural ('лягушке жарко'), mark that word's 't' form \"skip\": true. Use only in authored lines: the app must not claim to know how an animal feels."
+  },
+  {
+   "id": "ifeel",
+   "en": "Today {feeling}.",
+   "t": "Bugün {feeling}.",
+   "say": "BU-gün {feeling}",
+   "slots": {
+    "feeling": {
+     "groups": [
+      "feelings"
+     ],
+     "form": "me"
+    }
+   },
+   "fill": "any",
+   "trap": "The slot is the whole first-person clause ('me'), so es can say 'Hoy estoy feliz' and 'Hoy tengo sed', ru 'Сегодня мне холодно'. Speaker gender: masculine in 'me.t', feminine in 'me.f'; the app shows both or lets the child choose."
+  },
+  {
+   "id": "iliketo",
+   "en": "I like to {activity}.",
+   "t": "{activity} çok hoşuma gidiyor.",
+   "say": "{activity} ÇOK ho-şu-MA gi-Dİ-yor",
+   "slots": {
+    "activity": {
+     "groups": [
+      "actions",
+      "play",
+      "caring"
+     ],
+     "form": "inf"
+    }
+   },
+   "fill": "any",
+   "trap": "Only ever with a verb in the dictionary form, never a noun (es 'Me gusta {inf}' stays singular; with nouns it would need gusta / gustan). pt: 'Eu gosto de {inf}'. he: 'אוהב' / 'אוהבת' in 't' / 'f'.",
+   "not": [
+    "grows",
+    "protects"
+   ]
+  },
+  {
+   "id": "lovefamily",
+   "en": "I love {family}.",
+   "t": "{family} çok seviyorum.",
+   "say": "{family} ÇOK se-Vİ-yo-rum",
+   "slots": {
+    "family": {
+     "ids": [
+      "mum",
+      "dad",
+      "brother",
+      "sister",
+      "grandma",
+      "grandpa",
+      "family",
+      "friend"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "The possessive is inside the word. es: personal 'a' goes in the pattern ('Quiero a {family}'). ru: accusative in 'obj' ('мою маму'). it: 'Voglio bene a {family}' fails for 'la mia famiglia'; use 'Adoro {family}'. he: 'אוהב' / 'אוהבת את {family}'."
+  },
+  {
+   "id": "withme",
+   "en": "{family} is with me.",
+   "t": "{family} benimle.",
+   "say": "{family} be-NİM-le",
+   "slots": {
+    "family": {
+     "ids": [
+      "mum",
+      "dad",
+      "brother",
+      "sister",
+      "grandma",
+      "grandpa",
+      "family",
+      "friend"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "All slot words are singular, so the verb never changes. ru and he: no verb ('{family} со мной', '{family} איתי'). 'my friend' needs 'f' for a girl friend."
+  },
+  {
+   "id": "letsgo",
+   "en": "Let's go {place}!",
+   "t": "Hadi {place} gidelim!",
+   "say": "HA-di {place} gi-DE-lim!",
+   "slots": {
+    "place": {
+     "groups": [
+      "places"
+     ],
+     "form": "to"
+    }
+   },
+   "fill": "any",
+   "trap": "The place comes as a finished 'to' chunk (es 'al parque', fr 'au parc', pt 'ao parque', it 'al parco', ru 'в парк' accusative, he 'לפארק'), so no contraction in the pattern."
+  },
+  {
+   "id": "todayis",
+   "en": "Today is {day}.",
+   "t": "Bugün {day}.",
+   "say": "BU-gün {day}",
+   "slots": {
+    "day": {
+     "ids": [
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "friday",
+      "saturday",
+      "sunday"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "live",
+   "trap": "Bare nominative day name. ru: no verb ('Сегодня понедельник'). he: 'היום יום שני'. fr: 'Aujourd'hui, c'est lundi'."
+  },
+  {
+   "id": "loveseason",
+   "en": "I love {season}.",
+   "t": "{season} çok seviyorum.",
+   "say": "{season} ÇOK se-Vİ-yo-rum",
+   "slots": {
+    "season": {
+     "ids": [
+      "spring",
+      "summer",
+      "autumn",
+      "winter",
+      "rainyseason",
+      "dryseason"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "Seasons are all singular. es: 'Me encanta {season}' is safe here. pt: avoid 'gosto de' (de + a/o contracts); use 'Adoro {season}'. ru: accusative in 'obj' ('весну', 'зиму'). he: speaker gender in 't' / 'f'."
+  },
+  {
+   "id": "doeswhen",
+   "en": "{animal} {action} {when}.",
+   "t": "{animal} {when} {action}.",
+   "say": "{animal} {when} {action}",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "action": {
+     "groups": [
+      "actions",
+      "play"
+     ],
+     "form": "t"
+    },
+    "when": {
+     "ids": [
+      "day",
+      "night",
+      "morning",
+      "evening"
+     ],
+     "form": "when"
+    }
+   },
+   "fill": "authored",
+   "trap": "The time is a finished adverb chunk and goes last, so it never needs a capital letter. Only in authored lines: the animal records say when only for the lemur leaf frog and the grey-headed flying fox."
+  },
+  {
+   "id": "needshome",
+   "en": "{animal} needs a safe home.",
+   "t": "{animal} güvenli bir yuvaya ihtiyaç duyar.",
+   "say": "{animal} gü-ven-Lİ bir yu-va-YA ih-ti-YAÇ du-YAR",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "'a safe home' is fixed text, so its adjective agrees once and for all. he: 'צריך' / 'צריכה' in 't' / 'f'. True of every animal in the app."
+  },
+  {
+   "id": "weprotect",
+   "en": "We protect {nature}.",
+   "t": "Biz {nature} koruyoruz.",
+   "say": "BİZ {nature} ko-RU-yo-ruz",
+   "slots": {
+    "nature": {
+     "ids": [
+      "forest",
+      "river",
+      "sea",
+      "tree",
+      "mountain",
+      "island",
+      "rainforest",
+      "bambooforest",
+      "cloudforest",
+      "mangrove",
+      "pond",
+      "nature",
+      "earth"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "'We' covers boys and girls in es, pt, it, fr, ru; he uses the masculine plural 'שומרים על'. pt: use 'protegemos', not 'cuidamos de' (contraction). ru: accusative in 'obj' ('реку', 'природу')."
+  },
+  {
+   "id": "favourite",
+   "en": "My favourite animal is {animal}.",
+   "t": "En sevdiğim hayvan {animal}.",
+   "say": "EN sev-Dİ-ğim hay-VAN {animal}",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "'favourite' agrees with the word 'animal', which never changes, so the pattern is fixed (es 'Mi animal favorito es {animal}'; ru 'Моё любимое животное — {animal}'; he 'החיה האהובה עליי היא {animal}')."
+  }
+ ],
+ "facts": {
+  "glass-manduriacu": {
+   "home": [
+    "cloudforest",
+    "stream",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats",
+    "sings"
+   ],
+   "is": [
+    "tiny",
+    "seethrough"
+   ],
+   "colours": []
+  },
+  "glass-balionotus": {
+   "home": [
+    "cloudforest",
+    "stream",
+    "leaf",
+    "waterfall"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "small"
+   ],
+   "colours": []
+  },
+  "glass-nouns": {
+   "home": [
+    "cloudforest",
+    "stream",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "seethrough"
+   ],
+   "colours": [
+    "green",
+    "yellow"
+   ]
+  },
+  "glass-mashpi": {
+   "home": [
+    "cloudforest",
+    "stream",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "tiny",
+    "seethrough"
+   ],
+   "colours": []
+  },
+  "sloth-pygmy": {
+   "home": [
+    "island",
+    "mangrove",
+    "tree"
+   ],
+   "eats": [
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "hangs",
+    "swims",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "slow",
+    "small"
+   ],
+   "colours": []
+  },
+  "sloth-maned": {
+   "home": [
+    "forest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "hangs",
+    "swims",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "slow"
+   ],
+   "colours": []
+  },
+  "sloth-southern-maned": {
+   "home": [
+    "forest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "hangs",
+    "swims",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "slow"
+   ],
+   "colours": []
+  },
+  "koala-nsw": {
+   "home": [
+    "gumtree",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "gumleaves",
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "koala-qld": {
+   "home": [
+    "gumtree",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "gumleaves",
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "koala-vic": {
+   "home": [
+    "gumtree",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "gumleaves",
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "koala-joey": {
+   "home": [
+    "gumtree",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "gumleaves",
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "panda-giant": {
+   "home": [
+    "bambooforest",
+    "mountain"
+   ],
+   "eats": [
+    "bamboo"
+   ],
+   "does": [
+    "walks",
+    "rolls",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": [
+    "black",
+    "white"
+   ]
+  },
+  "panda-qinling": {
+   "home": [
+    "bambooforest",
+    "mountain"
+   ],
+   "eats": [
+    "bamboo"
+   ],
+   "does": [
+    "walks",
+    "rolls",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "panda-red": {
+   "home": [
+    "mountainforest",
+    "mountain",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "bamboo"
+   ],
+   "does": [
+    "walks",
+    "climbs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "panda-chinese-red": {
+   "home": [
+    "mountainforest",
+    "mountain",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "bamboo"
+   ],
+   "does": [
+    "walks",
+    "climbs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "capy-mara": {
+   "home": [
+    "grassland"
+   ],
+   "eats": [
+    "grass"
+   ],
+   "does": [
+    "runs",
+    "eats"
+   ],
+   "is": [
+    "big"
+   ],
+   "colours": []
+  },
+  "capy-guineapig": {
+   "home": [
+    "island"
+   ],
+   "eats": [
+    "grass"
+   ],
+   "does": [
+    "runs",
+    "eats"
+   ],
+   "is": [
+    "rare"
+   ],
+   "colours": []
+  },
+  "bat-white": {
+   "home": [
+    "rainforest",
+    "leaftent"
+   ],
+   "eats": [
+    "fig"
+   ],
+   "does": [
+    "flies",
+    "hangs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "tiny",
+    "fluffy"
+   ],
+   "colours": [
+    "white"
+   ]
+  },
+  "bat-flyingfox": {
+   "home": [
+    "forest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "fruit"
+   ],
+   "does": [
+    "flies",
+    "hangs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "big"
+   ],
+   "colours": [],
+   "drinks": [
+    "nectar"
+   ]
+  },
+  "bat-painted": {
+   "home": [
+    "forest"
+   ],
+   "eats": [
+    "moth"
+   ],
+   "does": [
+    "flies",
+    "hangs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "tiny",
+    "pretty"
+   ],
+   "colours": [
+    "orange",
+    "black"
+   ]
+  },
+  "bat-spectacled": {
+   "home": [
+    "rainforest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "fruit"
+   ],
+   "does": [
+    "flies",
+    "hangs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "big"
+   ],
+   "colours": []
+  },
+  "snake-kingcobra": {
+   "home": [
+    "forest"
+   ],
+   "eats": [],
+   "does": [
+    "slithers",
+    "sleeps"
+   ],
+   "is": [
+    "long"
+   ],
+   "colours": []
+  },
+  "snake-racer": {
+   "home": [
+    "island",
+    "rock"
+   ],
+   "eats": [],
+   "does": [
+    "slithers",
+    "sleeps",
+    "hides"
+   ],
+   "is": [
+    "gentle"
+   ],
+   "colours": []
+  },
+  "snake-roundisland": {
+   "home": [
+    "island",
+    "rock",
+    "palmtree"
+   ],
+   "eats": [],
+   "does": [
+    "slithers",
+    "sleeps",
+    "climbs"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "snake-sfgarter": {
+   "home": [
+    "pond",
+    "rock"
+   ],
+   "eats": [],
+   "does": [
+    "slithers",
+    "sleeps",
+    "swims"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "golden": {
+   "home": [
+    "stream",
+    "rock",
+    "cloudforest"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "walks",
+    "waves",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "small"
+   ],
+   "colours": [
+    "yellow"
+   ]
+  },
+  "harlequin": {
+   "home": [
+    "stream",
+    "rock"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "small",
+    "slow"
+   ],
+   "colours": []
+  },
+  "lemurleaf": {
+   "home": [
+    "rainforest",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "small"
+   ],
+   "colours": []
+  },
+  "bluesided": {
+   "home": [
+    "river",
+    "leaf",
+    "valley"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "golfodulcean": {
+   "home": [
+    "rainforest",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "tiny"
+   ],
+   "colours": [
+    "black"
+   ]
+  },
+  "sihek": {
+   "home": [
+    "island",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "flies",
+    "digs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "alala": {
+   "home": [
+    "forest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "berries"
+   ],
+   "does": [
+    "flies",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "clever"
+   ],
+   "colours": []
+  }
+ },
+ "units": [
+  {
+   "id": "u01-hello",
+   "title": {
+    "en": "Hello",
+    "t": "Merhaba",
+    "say": "MER-ha-ba"
+   },
+   "animal": "golden",
+   "habitat": "panama",
+   "words": [
+    "hi",
+    "bye",
+    "please",
+    "thanks",
+    "welcome",
+    "yes",
+    "no",
+    "goodmorning",
+    "goodnight",
+    "seeyou",
+    "i",
+    "you",
+    "who",
+    "what",
+    "look",
+    "here",
+    "friend",
+    "and"
+   ],
+   "phrases": [
+    "whois",
+    "isee",
+    "and"
+   ],
+   "more": [
+    "there",
+    "too",
+    "well"
+   ]
+  },
+  {
+   "id": "u02-sky",
+   "title": {
+    "en": "Sky and weather",
+    "t": "Gökyüzü ve hava",
+    "say": "GÖK-yü-zü ve ha-VA"
+   },
+   "animal": "glass-manduriacu",
+   "habitat": "choco",
+   "words": [
+    "sun",
+    "moon",
+    "star",
+    "cloud",
+    "rain",
+    "snow",
+    "wind",
+    "storm",
+    "fog",
+    "rainbow",
+    "sky",
+    "weather",
+    "today",
+    "issunny",
+    "iscloudy",
+    "israining",
+    "iswindy",
+    "isfoggy",
+    "isstormy",
+    "thunder"
+   ],
+   "phrases": [
+    "todayweather",
+    "iseething",
+    "whatis"
+   ],
+   "more": [
+    "lightning",
+    "drizzle",
+    "air",
+    "sunrise",
+    "sunset"
+   ]
+  },
+  {
+   "id": "u03-wear",
+   "title": {
+    "en": "What I wear",
+    "t": "Ne giyiyorum?",
+    "say": "NE gi-Yİ-yo-rum?"
+   },
+   "animal": "panda-red",
+   "habitat": "himalaya",
+   "words": [
+    "sunhat",
+    "leafumbrella",
+    "scarf",
+    "winterhat",
+    "nightcap",
+    "coat",
+    "raincoat",
+    "boots",
+    "gloves",
+    "shoes",
+    "heat",
+    "coldness",
+    "ishot",
+    "iscold",
+    "issnowing",
+    "iswarm",
+    "wet",
+    "dry",
+    "puddle",
+    "shade"
+   ],
+   "phrases": [
+    "wears",
+    "iwear",
+    "whenwear"
+   ],
+   "more": [
+    "iscool",
+    "snowflake",
+    "ice",
+    "thermometer",
+    "jumppuddles",
+    "snowman",
+    "flieskite",
+    "sunscreen",
+    "restsshade"
+   ]
+  },
+  {
+   "id": "u04-colours",
+   "title": {
+    "en": "Colours and numbers",
+    "t": "Renkler ve sayılar",
+    "say": "renk-LER ve sa-yı-LAR"
+   },
+   "animal": "bluesided",
+   "habitat": "costarica",
+   "words": [
+    "red",
+    "blue",
+    "green",
+    "yellow",
+    "orange",
+    "pink",
+    "purple",
+    "brown",
+    "black",
+    "white",
+    "grey",
+    "gold",
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "howmany"
+   ],
+   "phrases": [
+    "whatcolour",
+    "howmany",
+    "iscolour"
+   ],
+   "more": [
+    "zero",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+    "twenty",
+    "thirty",
+    "forty",
+    "fifty",
+    "sixty",
+    "seventy",
+    "eighty",
+    "ninety",
+    "hundred"
+   ]
+  },
+  {
+   "id": "u05-move",
+   "title": {
+    "en": "Animals move",
+    "t": "Hayvanlar hareket ediyor",
+    "say": "hay-van-LAR ha-re-KET e-Dİ-yor"
+   },
+   "animal": "capy-mara",
+   "habitat": "patagonia",
+   "words": [
+    "walks",
+    "hops",
+    "eats",
+    "sleeps",
+    "flies",
+    "hangs",
+    "swims",
+    "climbs",
+    "runs",
+    "slithers",
+    "slow",
+    "up",
+    "down",
+    "upsidedown",
+    "rolls",
+    "waves",
+    "digs",
+    "hides",
+    "animal",
+    "frog"
+   ],
+   "phrases": [
+    "animalcan",
+    "isquality",
+    "ican"
+   ],
+   "more": [
+    "fast",
+    "big",
+    "small",
+    "tiny",
+    "long",
+    "tall",
+    "seethrough",
+    "sings",
+    "hugs",
+    "listens",
+    "sunbathes",
+    "sloth",
+    "koala",
+    "panda",
+    "redpanda",
+    "bat",
+    "flyingfox",
+    "snake",
+    "bird",
+    "crow",
+    "kingfisher",
+    "mara",
+    "guineapig"
+   ]
+  },
+  {
+   "id": "u06-body",
+   "title": {
+    "en": "My body",
+    "t": "Vücudum",
+    "say": "vü-cu-DUM"
+   },
+   "animal": "sihek",
+   "habitat": "palmyra",
+   "words": [
+    "head",
+    "eyes",
+    "ears",
+    "nose",
+    "mouth",
+    "legs",
+    "tail",
+    "wings",
+    "beak",
+    "fur",
+    "paws",
+    "hands",
+    "feet",
+    "tongue",
+    "tummy",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten"
+   ],
+   "phrases": [
+    "lookbody",
+    "lets"
+   ],
+   "more": [
+    "body",
+    "face",
+    "arms",
+    "back",
+    "skin",
+    "feathers",
+    "claws",
+    "scales"
+   ]
+  },
+  {
+   "id": "u07-homes",
+   "title": {
+    "en": "Animal homes",
+    "t": "Hayvan yuvaları",
+    "say": "hay-VAN yu-va-la-RI"
+   },
+   "animal": "sloth-pygmy",
+   "habitat": "escudo",
+   "words": [
+    "tree",
+    "leaf",
+    "forest",
+    "mountain",
+    "river",
+    "sea",
+    "island",
+    "rock",
+    "rainforest",
+    "bambooforest",
+    "cloudforest",
+    "gumtree",
+    "mangrove",
+    "grassland",
+    "pond",
+    "stream",
+    "nest",
+    "leaftent",
+    "branch",
+    "where"
+   ],
+   "phrases": [
+    "livesin",
+    "whereis",
+    "isat"
+   ],
+   "more": [
+    "mountainforest",
+    "valley",
+    "waterfall",
+    "palmtree",
+    "ground",
+    "in",
+    "on",
+    "under"
+   ]
+  },
+  {
+   "id": "u08-food",
+   "title": {
+    "en": "Food",
+    "t": "Yiyecekler",
+    "say": "yi-ye-cek-LER"
+   },
+   "animal": "panda-giant",
+   "habitat": "sichuan",
+   "words": [
+    "bamboo",
+    "leaves",
+    "gumleaves",
+    "fruit",
+    "fig",
+    "berries",
+    "nectar",
+    "insect",
+    "moth",
+    "grass",
+    "water",
+    "food",
+    "drinks",
+    "flower",
+    "alot",
+    "alittle"
+   ],
+   "phrases": [
+    "eatsfood",
+    "drinks",
+    "doesat"
+   ],
+   "more": []
+  },
+  {
+   "id": "u09-feelings",
+   "title": {
+    "en": "Feelings",
+    "t": "Duygular",
+    "say": "duy-gu-LAR"
+   },
+   "animal": "panda-qinling",
+   "habitat": "qinling",
+   "words": [
+    "happy",
+    "sad",
+    "sleepy",
+    "hungry",
+    "thirsty",
+    "feelhot",
+    "feelcold",
+    "calm",
+    "shy",
+    "playful",
+    "curious",
+    "friendly",
+    "awake",
+    "asleep",
+    "very",
+    "clever",
+    "gentle",
+    "pretty",
+    "fluffy"
+   ],
+   "phrases": [
+    "feels",
+    "ifeel",
+    "iliketo"
+   ],
+   "more": []
+  },
+  {
+   "id": "u10-family",
+   "title": {
+    "en": "Family and play",
+    "t": "Aile ve oyun",
+    "say": "a-i-LE ve o-YUN"
+   },
+   "animal": "koala-joey",
+   "habitat": "eucalypt",
+   "words": [
+    "mum",
+    "dad",
+    "brother",
+    "sister",
+    "grandma",
+    "grandpa",
+    "family",
+    "baby",
+    "mother",
+    "father",
+    "together",
+    "joey",
+    "tadpole",
+    "plays",
+    "hideandseek",
+    "playsball",
+    "picnic",
+    "park",
+    "playground",
+    "house"
+   ],
+   "phrases": [
+    "lovefamily",
+    "withme",
+    "letsgo"
+   ],
+   "more": [
+    "eggs",
+    "with",
+    "beach",
+    "school",
+    "garden",
+    "zoo",
+    "farm",
+    "city",
+    "outside",
+    "ridesbike",
+    "stargazes",
+    "birdwatch"
+   ]
+  },
+  {
+   "id": "u11-time",
+   "title": {
+    "en": "Seasons and days",
+    "t": "Mevsimler ve günler",
+    "say": "mev-sim-LER ve gün-LER"
+   },
+   "animal": "lemurleaf",
+   "habitat": "caribbean",
+   "words": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter",
+    "rainyseason",
+    "dryseason",
+    "day",
+    "night",
+    "morning",
+    "evening",
+    "tomorrow",
+    "now",
+    "when",
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday"
+   ],
+   "phrases": [
+    "todayis",
+    "doeswhen",
+    "loveseason"
+   ],
+   "more": [
+    "yesterday",
+    "afternoon",
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december"
+   ]
+  },
+  {
+   "id": "u12-caring",
+   "title": {
+    "en": "Caring for nature",
+    "t": "Doğayı koruyalım",
+    "say": "do-ğa-YI ko-ru-YA-lım"
+   },
+   "animal": "alala",
+   "habitat": "hawaii",
+   "words": [
+    "protects",
+    "plantsatree",
+    "cleans",
+    "helps",
+    "grows",
+    "needs",
+    "safe",
+    "clean",
+    "rare",
+    "quiet",
+    "home",
+    "nature",
+    "earth",
+    "reserve",
+    "people",
+    "rubbish",
+    "seed"
+   ],
+   "phrases": [
+    "needshome",
+    "weprotect",
+    "favourite"
+   ],
+   "more": []
+  }
+ ],
+ "stories": [
+  {
+   "id": "s01-hello",
+   "unit": "u01-hello",
+   "title": {
+    "en": "Hello, golden frog!",
+    "t": "Merhaba, altın kurbağa!",
+    "say": "MER-ha-ba, al-TIN kur-ba-ĞA!"
+   },
+   "pages": [
+    {
+     "en": "Good morning! Who is it?",
+     "t": "Günaydın! Bu kim?",
+     "say": "gü-nay-DIN! BU KİM?",
+     "picture": "wx:sun",
+     "words": [
+      "goodmorning",
+      "who"
+     ]
+    },
+    {
+     "en": "Look! The Panamanian golden frog.",
+     "t": "Bak! Panama altın kurbağası.",
+     "say": "BAK! PA-na-ma al-TIN kur-ba-ğa-sı",
+     "picture": "animal:golden",
+     "words": [
+      "look"
+     ]
+    },
+    {
+     "en": "Hello! I see the Panamanian golden frog.",
+     "t": "Merhaba! Ben Panama altın kurbağasını görüyorum.",
+     "say": "MER-ha-ba! BEN PA-na-ma al-TIN kur-ba-ğa-sı-nı gö-RÜ-yo-rum",
+     "picture": "animal:golden:4",
+     "words": [
+      "hi",
+      "i"
+     ]
+    },
+    {
+     "en": "The variable harlequin frog is here.",
+     "t": "Alacalı harlekin kurbağası burada.",
+     "say": "a-la-ca-LI har-le-KİN kur-ba-ğa-sı BU-ra-da",
+     "picture": "animal:harlequin",
+     "words": [
+      "here"
+     ]
+    },
+    {
+     "en": "The Panamanian golden frog and the variable harlequin frog.",
+     "t": "Panama altın kurbağası ve alacalı harlekin kurbağası.",
+     "say": "PA-na-ma al-TIN kur-ba-ğa-sı ve a-la-ca-LI har-le-KİN kur-ba-ğa-sı",
+     "picture": "land:panama",
+     "words": [
+      "and"
+     ]
+    },
+    {
+     "en": "Thank you! Goodbye! See you later!",
+     "t": "Teşekkür ederim! Hoşça kal! Görüşürüz!",
+     "say": "te-şek-KÜR e-de-rim! HOŞ-ça kal! gö-rü-şü-RÜZ!",
+     "picture": "animal:golden:4",
+     "words": [
+      "thanks",
+      "bye",
+      "seeyou"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s02-sky",
+   "unit": "u02-sky",
+   "title": {
+    "en": "Rain in the cloud forest",
+    "t": "Bulut ormanında yağmur",
+    "say": "bu-LUT or-ma-nın-da yağ-MUR"
+   },
+   "pages": [
+    {
+     "en": "Good morning! Today it is cloudy.",
+     "t": "Günaydın! Bugün hava bulutlu.",
+     "say": "gü-nay-DIN! BU-gün ha-VA bu-lut-LU",
+     "picture": "wx:cloud",
+     "words": [
+      "goodmorning",
+      "today",
+      "iscloudy"
+     ]
+    },
+    {
+     "en": "I see the cloud. I see the fog.",
+     "t": "Bulutu görüyorum. Sisi görüyorum.",
+     "say": "bu-lu-TU gö-RÜ-yo-rum. si-Sİ gö-RÜ-yo-rum",
+     "picture": "land:choco",
+     "words": [
+      "cloud",
+      "fog"
+     ]
+    },
+    {
+     "en": "Look! Today it is raining.",
+     "t": "Bak! Bugün yağmur yağıyor.",
+     "say": "BAK! BU-gün yağ-MUR ya-ĞI-yor",
+     "picture": "animal:glass-manduriacu:7",
+     "words": [
+      "look",
+      "today",
+      "israining"
+     ]
+    },
+    {
+     "en": "The Manduriacu glass frog is here.",
+     "t": "Manduriacu cam kurbağası burada.",
+     "say": "man-du-ri-A-ku CAM kur-ba-ğa-sı BU-ra-da",
+     "picture": "animal:glass-manduriacu",
+     "words": [
+      "here"
+     ]
+    },
+    {
+     "en": "I see the sun and the rain.",
+     "t": "Güneşi ve yağmuru görüyorum.",
+     "say": "gü-ne-Şİ ve yağ-mu-RU gö-RÜ-yo-rum",
+     "picture": "wx:sun",
+     "words": [
+      "sun",
+      "and",
+      "rain"
+     ]
+    },
+    {
+     "en": "Look! I see the rainbow.",
+     "t": "Bak! Gökkuşağını görüyorum.",
+     "say": "BAK! GÖK-ku-şa-ğı-nı gö-RÜ-yo-rum",
+     "picture": "wx:rainbow",
+     "words": [
+      "look",
+      "rainbow"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s03-wear",
+   "unit": "u03-wear",
+   "title": {
+    "en": "A cold day",
+    "t": "Soğuk bir gün",
+    "say": "so-ĞUK bir GÜN"
+   },
+   "pages": [
+    {
+     "en": "Today it is cold.",
+     "t": "Bugün hava soğuk.",
+     "say": "BU-gün ha-VA so-ĞUK",
+     "picture": "wx:cold",
+     "words": [
+      "today",
+      "iscold"
+     ]
+    },
+    {
+     "en": "Today it is snowing. I see the snow.",
+     "t": "Bugün kar yağıyor. Karı görüyorum.",
+     "say": "BU-gün KAR ya-ĞI-yor. ka-RI gö-RÜ-yo-rum",
+     "picture": "wx:snow",
+     "words": [
+      "today",
+      "issnowing",
+      "snow"
+     ]
+    },
+    {
+     "en": "The Himalayan red panda is wearing a scarf.",
+     "t": "Himalaya kızıl pandası atkı takmış.",
+     "say": "hi-ma-LA-ya kı-ZIL PAN-da-sı at-KI tak-MIŞ",
+     "picture": "animal:panda-red:8",
+     "words": [
+      "scarf"
+     ]
+    },
+    {
+     "en": "I am wearing a coat, a woolly hat and gloves.",
+     "t": "Mont, bere ve eldiven giyiyorum.",
+     "say": "MONT, be-RE ve el-di-VEN gi-Yİ-yo-rum",
+     "picture": "animal:panda-giant:8",
+     "words": [
+      "coat",
+      "winterhat",
+      "gloves",
+      "and"
+     ]
+    },
+    {
+     "en": "When it is cold, I wear boots.",
+     "t": "Hava soğuk olunca çizme giyerim.",
+     "say": "ha-VA so-ĞUK o-LUN-ca çiz-ME gi-YE-rim",
+     "picture": "animal:panda-chinese-red:8",
+     "words": [
+      "iscold",
+      "boots"
+     ]
+    },
+    {
+     "en": "Good night! The Himalayan red panda is wearing a nightcap.",
+     "t": "İyi geceler! Himalaya kızıl pandası uyku şapkası takmış.",
+     "say": "i-Yİ ge-ce-LER! hi-ma-LA-ya kı-ZIL PAN-da-sı uy-KU şap-ka-sı tak-MIŞ",
+     "picture": "animal:panda-red:9",
+     "words": [
+      "goodnight",
+      "nightcap"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s04-colours",
+   "unit": "u04-colours",
+   "title": {
+    "en": "What colour is it?",
+    "t": "Bu ne renk?",
+    "say": "BU NE RENK?"
+   },
+   "pages": [
+    {
+     "en": "Hello! I see the blue-sided leaf frog.",
+     "t": "Merhaba! Mavi böğürlü yaprak kurbağasını görüyorum.",
+     "say": "MER-ha-ba! ma-Vİ bö-ğür-LÜ yap-RAK kur-ba-ğa-sı-nı gö-RÜ-yo-rum",
+     "picture": "animal:bluesided",
+     "words": [
+      "hi"
+     ]
+    },
+    {
+     "en": "What colour is it? Blue and orange.",
+     "t": "Bu ne renk? Mavi ve turuncu.",
+     "say": "BU NE RENK? ma-Vİ ve tu-run-CU",
+     "picture": "animal:bluesided:1",
+     "words": [
+      "blue",
+      "orange",
+      "and"
+     ]
+    },
+    {
+     "en": "The Panamanian golden frog is yellow.",
+     "t": "Panama altın kurbağası sarı.",
+     "say": "PA-na-ma al-TIN kur-ba-ğa-sı sa-RI",
+     "picture": "animal:golden",
+     "words": [
+      "yellow"
+     ]
+    },
+    {
+     "en": "The giant panda is black and white.",
+     "t": "Dev panda siyah ve beyaz.",
+     "say": "DEV PAN-da si-YAH ve be-YAZ",
+     "picture": "animal:panda-giant",
+     "words": [
+      "black",
+      "white",
+      "and"
+     ]
+    },
+    {
+     "en": "I see the Honduran white bat. How many? Three.",
+     "t": "Honduras beyaz yarasasını görüyorum. Kaç tane? Üç.",
+     "say": "hon-DU-ras be-YAZ ya-ra-sa-sı-nı gö-RÜ-yo-rum. KAÇ ta-ne? ÜÇ",
+     "picture": "animal:bat-white:4",
+     "words": [
+      "howmany",
+      "three"
+     ]
+    },
+    {
+     "en": "One, two, three, four, five! Well done!",
+     "t": "Bir, iki, üç, dört, beş! Aferin!",
+     "say": "BİR, i-Kİ, ÜÇ, DÖRT, BEŞ! A-fe-rin!",
+     "picture": "dots:5",
+     "words": [
+      "one",
+      "two",
+      "three",
+      "four",
+      "five"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s05-move",
+   "unit": "u05-move",
+   "title": {
+    "en": "Run, climb, roll",
+    "t": "Koş, tırman, yuvarlan",
+    "say": "KOŞ, tır-MAN, yu-var-LAN"
+   },
+   "pages": [
+    {
+     "en": "The Patagonian mara runs.",
+     "t": "Patagonya marası koşuyor.",
+     "say": "pa-ta-GON-ya MA-ra-sı ko-ŞU-yor",
+     "picture": "animal:capy-mara:1",
+     "words": [
+      "runs"
+     ]
+    },
+    {
+     "en": "The pygmy sloth climbs. The pygmy sloth is slow.",
+     "t": "Cüce tembel hayvan tırmanıyor. Cüce tembel hayvan yavaş.",
+     "say": "cü-CE tem-BEL hay-VAN tır-ma-NI-yor. cü-CE tem-BEL hay-VAN ya-VAŞ",
+     "picture": "animal:sloth-pygmy:1",
+     "words": [
+      "climbs",
+      "slow"
+     ]
+    },
+    {
+     "en": "The pygmy sloth can swim.",
+     "t": "Cüce tembel hayvan yüzebilir.",
+     "say": "cü-CE tem-BEL hay-VAN yü-ze-bi-LİR",
+     "picture": "animal:sloth-pygmy:4",
+     "words": [
+      "swims"
+     ]
+    },
+    {
+     "en": "The grey-headed flying fox hangs upside down.",
+     "t": "Gri başlı uçan tilki baş aşağı asılı duruyor.",
+     "say": "GRİ baş-LI u-ÇAN til-Kİ BAŞ A-şa-ğı a-sı-LI du-RU-yor",
+     "picture": "animal:bat-flyingfox",
+     "words": [
+      "hangs",
+      "upsidedown"
+     ]
+    },
+    {
+     "en": "The giant panda rolls. The Panamanian golden frog waves.",
+     "t": "Dev panda yuvarlanıyor. Panama altın kurbağası el sallıyor.",
+     "say": "DEV PAN-da yu-var-la-NI-yor. PA-na-ma al-TIN kur-ba-ğa-sı EL sal-LI-yor",
+     "picture": "animal:panda-giant:4",
+     "words": [
+      "rolls",
+      "waves"
+     ]
+    },
+    {
+     "en": "I can run. I can hop. I can climb up and down!",
+     "t": "Ben koşabilirim. Zıplayabilirim. Yukarı ve aşağı tırmanabilirim!",
+     "say": "BEN ko-şa-bi-Lİ-rim. zıp-la-ya-bi-Lİ-rim. YU-ka-rı ve A-şa-ğı tır-ma-na-bi-Lİ-rim!",
+     "picture": "animal:koala-qld:1",
+     "words": [
+      "runs",
+      "hops",
+      "climbs",
+      "up",
+      "down",
+      "and"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s06-body",
+   "unit": "u06-body",
+   "title": {
+    "en": "Look at me!",
+    "t": "Bana bak!",
+    "say": "ba-NA BAK!"
+   },
+   "pages": [
+    {
+     "en": "Hello! The Guam kingfisher is here.",
+     "t": "Merhaba! Guam yalıçapkını burada.",
+     "say": "MER-ha-ba! gu-AM ya-LI-çap-kı-nı BU-ra-da",
+     "picture": "animal:sihek",
+     "words": [
+      "hi",
+      "here"
+     ]
+    },
+    {
+     "en": "Look! The beak.",
+     "t": "Bak! İşte gaga.",
+     "say": "BAK! İŞ-te ga-GA",
+     "picture": "animal:sihek:3",
+     "words": [
+      "look",
+      "beak"
+     ]
+    },
+    {
+     "en": "Look! The wings. How many? Two.",
+     "t": "Bak! İşte kanatlar. Kaç tane? İki.",
+     "say": "BAK! İŞ-te ka-nat-LAR. KAÇ ta-ne? i-Kİ",
+     "picture": "animal:sihek:1",
+     "words": [
+      "look",
+      "wings",
+      "howmany",
+      "two"
+     ]
+    },
+    {
+     "en": "I see the Himalayan red panda. Look! The tail.",
+     "t": "Himalaya kızıl pandasını görüyorum. Bak! İşte kuyruk.",
+     "say": "hi-ma-LA-ya kı-ZIL PAN-da-sı-nı gö-RÜ-yo-rum. BAK! İŞ-te kuy-RUK",
+     "picture": "animal:panda-red",
+     "words": [
+      "look",
+      "tail"
+     ]
+    },
+    {
+     "en": "I see the giant panda. Look! The paws and the tummy.",
+     "t": "Dev pandayı görüyorum. Bak! İşte patiler ve karın.",
+     "say": "DEV pan-da-YI gö-RÜ-yo-rum. BAK! İŞ-te pa-ti-LER ve ka-RIN",
+     "picture": "animal:panda-giant:5",
+     "words": [
+      "look",
+      "paws",
+      "tummy",
+      "and"
+     ]
+    },
+    {
+     "en": "Look! The legs. I can hop. Let's hop!",
+     "t": "Bak! İşte bacaklar. Zıplayabilirim. Hadi zıplayalım!",
+     "say": "BAK! İŞ-te ba-cak-LAR. zıp-la-ya-bi-Lİ-rim. HA-di zıp-la-YA-lım!",
+     "picture": "animal:golfodulcean:1",
+     "words": [
+      "look",
+      "legs",
+      "hops"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s07-homes",
+   "unit": "u07-homes",
+   "title": {
+    "en": "Where is the sloth?",
+    "t": "Tembel hayvan nerede?",
+    "say": "tem-BEL hay-VAN NE-re-de?"
+   },
+   "pages": [
+    {
+     "en": "Where is the pygmy sloth? The pygmy sloth lives on the island.",
+     "t": "Cüce tembel hayvan nerede? Cüce tembel hayvan adada yaşıyor.",
+     "say": "cü-CE tem-BEL hay-VAN NE-re-de? cü-CE tem-BEL hay-VAN a-da-DA ya-ŞI-yor",
+     "picture": "land:escudo",
+     "words": [
+      "where",
+      "island"
+     ]
+    },
+    {
+     "en": "The pygmy sloth is in the mangroves.",
+     "t": "Cüce tembel hayvan mangrov ormanında.",
+     "say": "cü-CE tem-BEL hay-VAN MAN-grov or-ma-nın-da",
+     "picture": "animal:sloth-pygmy:3",
+     "words": [
+      "mangrove"
+     ]
+    },
+    {
+     "en": "Where is the New South Wales koala? The New South Wales koala is in the gum tree.",
+     "t": "Yeni Güney Galler koalası nerede? Yeni Güney Galler koalası okaliptüs ağacında.",
+     "say": "ye-Nİ gü-NEY gal-LER ko-A-la-sı NE-re-de? ye-Nİ gü-NEY gal-LER ko-A-la-sı o-ka-LİP-tüs a-ğa-cın-da",
+     "picture": "animal:koala-nsw",
+     "words": [
+      "where",
+      "gumtree"
+     ]
+    },
+    {
+     "en": "The giant panda lives in the bamboo forest.",
+     "t": "Dev panda bambu ormanında yaşıyor.",
+     "say": "DEV PAN-da BAM-bu or-ma-nın-da ya-ŞI-yor",
+     "picture": "land:sichuan",
+     "words": [
+      "bambooforest"
+     ]
+    },
+    {
+     "en": "Where is the Honduran white bat? The Honduran white bat is under the leaf tent.",
+     "t": "Honduras beyaz yarasası nerede? Honduras beyaz yarasası yaprak çadırın altında.",
+     "say": "hon-DU-ras be-YAZ ya-ra-sa-sı NE-re-de? hon-DU-ras be-YAZ ya-ra-sa-sı yap-RAK ça-dı-rın al-tın-DA",
+     "picture": "animal:bat-white",
+     "words": [
+      "where",
+      "leaftent"
+     ]
+    },
+    {
+     "en": "The Panamanian golden frog is on the rock by the stream.",
+     "t": "Panama altın kurbağası dere kenarında, kayanın üstünde.",
+     "say": "PA-na-ma al-TIN kur-ba-ğa-sı de-RE ke-na-rın-da, ka-ya-NIN üs-tün-DE",
+     "picture": "animal:golden",
+     "words": [
+      "rock",
+      "stream"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s08-food",
+   "unit": "u08-food",
+   "title": {
+    "en": "Time to eat",
+    "t": "Yemek zamanı",
+    "say": "ye-MEK za-ma-NI"
+   },
+   "pages": [
+    {
+     "en": "Good morning! The giant panda eats in the bamboo forest.",
+     "t": "Günaydın! Dev panda bambu ormanında yemek yiyor.",
+     "say": "gü-nay-DIN! DEV PAN-da BAM-bu or-ma-nın-da ye-MEK Yİ-yor",
+     "picture": "land:sichuan",
+     "words": [
+      "goodmorning",
+      "eats",
+      "bambooforest"
+     ]
+    },
+    {
+     "en": "The giant panda eats bamboo.",
+     "t": "Dev panda bambu yiyor.",
+     "say": "DEV PAN-da BAM-bu Yİ-yor",
+     "picture": "animal:panda-giant:3",
+     "words": [
+      "eats",
+      "bamboo"
+     ]
+    },
+    {
+     "en": "The Queensland koala eats gum leaves.",
+     "t": "Queensland koalası okaliptüs yaprağı yiyor.",
+     "say": "KU-ins-lınd ko-A-la-sı o-ka-LİP-tüs yap-ra-ğı Yİ-yor",
+     "picture": "animal:koala-qld:3",
+     "words": [
+      "eats",
+      "gumleaves"
+     ]
+    },
+    {
+     "en": "The Honduran white bat eats a fig.",
+     "t": "Honduras beyaz yarasası incir yiyor.",
+     "say": "hon-DU-ras be-YAZ ya-ra-sa-sı in-CİR Yİ-yor",
+     "picture": "animal:bat-white:3",
+     "words": [
+      "eats",
+      "fig"
+     ]
+    },
+    {
+     "en": "The Mashpi glass frog eats an insect.",
+     "t": "Mashpi cam kurbağası böcek yiyor.",
+     "say": "MAŞ-pi CAM kur-ba-ğa-sı bö-CEK Yİ-yor",
+     "picture": "animal:glass-mashpi:3",
+     "words": [
+      "eats",
+      "insect"
+     ]
+    },
+    {
+     "en": "The grey-headed flying fox drinks nectar.",
+     "t": "Gri başlı uçan tilki çiçek özü içiyor.",
+     "say": "GRİ baş-LI u-ÇAN til-Kİ çi-ÇEK ö-zü i-Çİ-yor",
+     "picture": "animal:bat-flyingfox:3",
+     "words": [
+      "drinks",
+      "nectar"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s09-feelings",
+   "unit": "u09-feelings",
+   "title": {
+    "en": "How are you today?",
+    "t": "Bugün nasılsın?",
+    "say": "BU-gün NA-sıl-sın?"
+   },
+   "pages": [
+    {
+     "en": "The Qinling panda is playful. The Qinling panda rolls.",
+     "t": "Qinling pandası oyunbaz. Qinling pandası yuvarlanıyor.",
+     "say": "çin-LİNG PAN-da-sı o-yun-BAZ. çin-LİNG PAN-da-sı yu-var-la-NI-yor",
+     "picture": "animal:panda-qinling:4",
+     "words": [
+      "playful",
+      "rolls"
+     ]
+    },
+    {
+     "en": "The king cobra is shy. The king cobra is calm.",
+     "t": "Kral kobra utangaç. Kral kobra sakin.",
+     "say": "KRAL KOB-ra u-tan-GAÇ. KRAL KOB-ra sa-KİN",
+     "picture": "animal:snake-kingcobra:4",
+     "words": [
+      "shy",
+      "calm"
+     ]
+    },
+    {
+     "en": "The Hawaiian crow is clever.",
+     "t": "Hawaii kargası akıllı.",
+     "say": "ha-VA-i KAR-ga-sı a-kıl-LI",
+     "picture": "animal:alala:4",
+     "words": [
+      "clever"
+     ]
+    },
+    {
+     "en": "The grey-headed flying fox is hot.",
+     "t": "Gri başlı uçan tilki sıcaklamış.",
+     "say": "GRİ baş-LI u-ÇAN til-Kİ sı-cak-la-MIŞ",
+     "picture": "animal:bat-flyingfox:4",
+     "words": [
+      "feelhot"
+     ]
+    },
+    {
+     "en": "The Victorian koala is asleep.",
+     "t": "Victoria koalası uykuda.",
+     "say": "vik-TOR-ya ko-A-la-sı uy-ku-DA",
+     "picture": "animal:koala-vic:5",
+     "words": [
+      "asleep"
+     ]
+    },
+    {
+     "en": "Today I am happy. I like to run!",
+     "t": "Bugün mutluyum. Koşmak çok hoşuma gidiyor!",
+     "say": "BU-gün mut-LU-yum. koş-MAK ÇOK ho-şu-MA gi-Dİ-yor!",
+     "picture": "animal:capy-mara:1",
+     "words": [
+      "today",
+      "happy",
+      "runs"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s10-family",
+   "unit": "u10-family",
+   "title": {
+    "en": "The koala family",
+    "t": "Koala ailesi",
+    "say": "ko-A-la a-i-le-Sİ"
+   },
+   "pages": [
+    {
+     "en": "The koala mother with her joey is here.",
+     "t": "Yavrusuyla anne koala burada.",
+     "say": "yav-ru-SUY-la an-NE ko-A-la BU-ra-da",
+     "picture": "animal:koala-joey",
+     "words": [
+      "mother",
+      "joey",
+      "here"
+     ]
+    },
+    {
+     "en": "The koala mother with her joey climbs.",
+     "t": "Yavrusuyla anne koala tırmanıyor.",
+     "say": "yav-ru-SUY-la an-NE ko-A-la tır-ma-NI-yor",
+     "picture": "animal:koala-joey:1",
+     "words": [
+      "mother",
+      "joey",
+      "climbs"
+     ]
+    },
+    {
+     "en": "The koala mother with her joey sleeps in the gum tree.",
+     "t": "Yavrusuyla anne koala okaliptüs ağacında uyuyor.",
+     "say": "yav-ru-SUY-la an-NE ko-A-la o-ka-LİP-tüs a-ğa-cın-da u-YU-yor",
+     "picture": "animal:koala-joey:5",
+     "words": [
+      "mother",
+      "joey",
+      "sleeps",
+      "gumtree"
+     ]
+    },
+    {
+     "en": "Look! The father. Look! The tadpole.",
+     "t": "Bak! İşte baba. Bak! İşte iribaş.",
+     "say": "BAK! İŞ-te ba-BA. BAK! İŞ-te i-ri-BAŞ",
+     "picture": "animal:golfodulcean:4",
+     "words": [
+      "look",
+      "father",
+      "tadpole"
+     ]
+    },
+    {
+     "en": "I love my mum. I love my dad. My family is with me.",
+     "t": "Annemi çok seviyorum. Babamı çok seviyorum. Ailem benimle.",
+     "say": "an-ne-Mİ ÇOK se-Vİ-yo-rum. ba-ba-MI ÇOK se-Vİ-yo-rum. a-i-LEM be-NİM-le",
+     "picture": "animal:bat-white:4",
+     "words": [
+      "mum",
+      "dad",
+      "family"
+     ]
+    },
+    {
+     "en": "Let's play! Let's go to the park!",
+     "t": "Hadi oynayalım! Hadi parka gidelim!",
+     "say": "HA-di oy-na-YA-lım! HA-di par-KA gi-DE-lim!",
+     "picture": "animal:panda-giant:4",
+     "words": [
+      "plays",
+      "park"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s11-time",
+   "unit": "u11-time",
+   "title": {
+    "en": "Day and night",
+    "t": "Gece ve gündüz",
+    "say": "ge-CE ve gün-DÜZ"
+   },
+   "pages": [
+    {
+     "en": "Today is Monday. Good morning!",
+     "t": "Bugün pazartesi. Günaydın!",
+     "say": "BU-gün pa-ZAR-te-si. gü-nay-DIN!",
+     "picture": "wx:sun",
+     "words": [
+      "today",
+      "monday",
+      "goodmorning"
+     ]
+    },
+    {
+     "en": "The lemur leaf frog is green in the day.",
+     "t": "Lemur yaprak kurbağası gündüzleri yeşil.",
+     "say": "le-MUR yap-RAK kur-ba-ğa-sı gün-düz-le-Rİ ye-ŞİL",
+     "picture": "animal:lemurleaf",
+     "words": [
+      "green",
+      "day"
+     ]
+    },
+    {
+     "en": "Now it is night. I see the moon.",
+     "t": "Şimdi gece. Ayı görüyorum.",
+     "say": "ŞİM-di ge-CE. a-YI gö-RÜ-yo-rum",
+     "picture": "wx:moon",
+     "words": [
+      "now",
+      "night",
+      "moon"
+     ]
+    },
+    {
+     "en": "The lemur leaf frog is brown at night.",
+     "t": "Lemur yaprak kurbağası geceleri kahverengi.",
+     "say": "le-MUR yap-RAK kur-ba-ğa-sı ge-ce-le-Rİ kah-VE-ren-gi",
+     "picture": "animal:lemurleaf:1",
+     "words": [
+      "brown",
+      "night"
+     ]
+    },
+    {
+     "en": "The lemur leaf frog eats an insect at night.",
+     "t": "Lemur yaprak kurbağası geceleri böcek yiyor.",
+     "say": "le-MUR yap-RAK kur-ba-ğa-sı ge-ce-le-Rİ bö-CEK Yİ-yor",
+     "picture": "animal:lemurleaf:3",
+     "words": [
+      "eats",
+      "insect",
+      "night"
+     ]
+    },
+    {
+     "en": "The grey-headed flying fox drinks nectar at night. Good night!",
+     "t": "Gri başlı uçan tilki geceleri çiçek özü içiyor. İyi geceler!",
+     "say": "GRİ baş-LI u-ÇAN til-Kİ ge-ce-le-Rİ çi-ÇEK ö-zü i-Çİ-yor. i-Yİ ge-ce-LER!",
+     "picture": "animal:bat-flyingfox:3",
+     "words": [
+      "drinks",
+      "nectar",
+      "night",
+      "goodnight"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s12-caring",
+   "unit": "u12-caring",
+   "title": {
+    "en": "A safe home",
+    "t": "Güvenli bir yuva",
+    "say": "gü-ven-Lİ bir yu-VA"
+   },
+   "pages": [
+    {
+     "en": "Hello! The Hawaiian crow is here. The Hawaiian crow is clever.",
+     "t": "Merhaba! Hawaii kargası burada. Hawaii kargası akıllı.",
+     "say": "MER-ha-ba! ha-VA-i KAR-ga-sı BU-ra-da. ha-VA-i KAR-ga-sı a-kıl-LI",
+     "picture": "animal:alala:4",
+     "words": [
+      "hi",
+      "here",
+      "clever"
+     ]
+    },
+    {
+     "en": "The Hawaiian crow needs a safe home.",
+     "t": "Hawaii kargası güvenli bir yuvaya ihtiyaç duyar.",
+     "say": "ha-VA-i KAR-ga-sı gü-ven-Lİ bir yu-va-YA ih-ti-YAÇ du-YAR",
+     "picture": "land:hawaii",
+     "words": [
+      "needs",
+      "safe",
+      "home"
+     ]
+    },
+    {
+     "en": "Santa Catarina's guinea pig is rare. Santa Catarina's guinea pig lives on the island.",
+     "t": "Santa Catarina kobayı nadir. Santa Catarina kobayı adada yaşıyor.",
+     "say": "san-TA ka-ta-Rİ-na ko-BA-yı na-DİR. san-TA ka-ta-Rİ-na ko-BA-yı a-da-DA ya-ŞI-yor",
+     "picture": "animal:capy-guineapig",
+     "words": [
+      "rare",
+      "island"
+     ]
+    },
+    {
+     "en": "Let's plant a tree! We protect the forest.",
+     "t": "Hadi ağaç dikelim! Biz ormanı koruyoruz.",
+     "say": "HA-di a-ĞAÇ di-KE-lim! BİZ or-ma-nı ko-RU-yo-ruz",
+     "picture": "land:atlantic",
+     "words": [
+      "plantsatree",
+      "protects",
+      "forest"
+     ]
+    },
+    {
+     "en": "The San Francisco garter snake swims in the pond. The pond is clean.",
+     "t": "San Francisco jartiyer yılanı gölette yüzüyor. Gölet temiz.",
+     "say": "san fran-SİS-ko jar-ti-YER yı-la-nı gö-let-TE yü-ZÜ-yor. gö-LET te-MİZ",
+     "picture": "animal:snake-sfgarter:4",
+     "words": [
+      "swims",
+      "pond",
+      "clean"
+     ]
+    },
+    {
+     "en": "My favourite animal is the Hawaiian crow. Thank you! Goodbye!",
+     "t": "En sevdiğim hayvan Hawaii kargası. Teşekkür ederim! Hoşça kal!",
+     "say": "EN sev-Dİ-ğim hay-VAN ha-VA-i KAR-ga-sı. te-şek-KÜR e-de-rim! HOŞ-ça kal!",
+     "picture": "animal:alala",
+     "words": [
+      "thanks",
+      "bye"
+     ]
+    }
+   ]
+  }
+ ],
+ "chants": [
+  {
+   "id": "c1-hello",
+   "unit": "u01-hello",
+   "title": {
+    "en": "Hello chant",
+    "t": "Merhaba tekerlemesi",
+    "say": "MER-ha-ba te-ker-le-me-si"
+   },
+   "words": [
+    "hi",
+    "who",
+    "you",
+    "yes",
+    "no",
+    "thanks",
+    "friend"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Hello, hello! Who are you?",
+     "t": "Merhaba, merhaba! Kimsin sen?",
+     "say": "MER-ha-ba, MER-ha-ba! KİM-sin SEN?",
+     "gloss": "Hello, hello! Who are you?"
+    },
+    {
+     "who": "response",
+     "en": "I am a frog! And how are you?",
+     "t": "Kurbağayım ben, geldim dereden!",
+     "say": "kur-ba-ĞA-yım BEN, gel-DİM de-re-DEN!",
+     "gloss": "I am a frog, I came from the stream!"
+    },
+    {
+     "who": "call",
+     "en": "Yes, yes, yes! No, no, no!",
+     "t": "Evet mi, hayır mı? Söyle bakalım!",
+     "say": "E-vet mi, HA-yır mı? SÖY-le ba-KA-lım!",
+     "gloss": "Yes or no? Go on, tell me!"
+    },
+    {
+     "who": "response",
+     "en": "Thank you, friend! It is time to go!",
+     "t": "Teşekkürler, arkadaşım! Hadi kalkalım!",
+     "say": "te-şek-kür-LER, ar-ka-da-ŞIM! HA-di kal-KA-lım!",
+     "gloss": "Thank you, my friend! Come on, let's get going!"
+    }
+   ]
+  },
+  {
+   "id": "c2-weather",
+   "unit": "u02-sky",
+   "title": {
+    "en": "Weather chant",
+    "t": "Hava tekerlemesi",
+    "say": "ha-VA te-ker-le-me-si"
+   },
+   "words": [
+    "weather",
+    "sun",
+    "cloud",
+    "rain",
+    "snow",
+    "look"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "What is the weather? What is the weather?",
+     "t": "Hava nasıl, söyle bana!",
+     "say": "ha-VA NA-sıl, SÖY-le ba-NA!",
+     "gloss": "What is the weather like? Tell me!"
+    },
+    {
+     "who": "response",
+     "en": "Sun and cloud are here together!",
+     "t": "Güneş, bulut bir arada!",
+     "say": "gü-NEŞ, bu-LUT bir a-ra-DA!",
+     "gloss": "Sun and cloud, together!"
+    },
+    {
+     "who": "call",
+     "en": "Is it rain or is it snow?",
+     "t": "Yağmur mu var, kar mı var?",
+     "say": "yağ-MUR mu VAR, KAR mı VAR?",
+     "gloss": "Is there rain, or is there snow?"
+    },
+    {
+     "who": "response",
+     "en": "Look outside and then we know!",
+     "t": "Bak dışarı, herkes anlar!",
+     "say": "BAK DI-şa-rı, HER-kes an-LAR!",
+     "gloss": "Look outside, and everyone can tell!"
+    }
+   ]
+  },
+  {
+   "id": "c3-wear",
+   "unit": "u03-wear",
+   "title": {
+    "en": "What shall I wear?",
+    "t": "Ne giyelim?",
+    "say": "NE gi-YE-lim?"
+   },
+   "words": [
+    "iscold",
+    "scarf",
+    "winterhat",
+    "boots",
+    "ishot",
+    "sunhat",
+    "shade"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Cold, cold, cold! What do we wear?",
+     "t": "Soğuk, soğuk, soğuk! Ne giyelim?",
+     "say": "so-ĞUK, so-ĞUK, so-ĞUK! NE gi-YE-lim?",
+     "gloss": "Cold, cold, cold! What shall we wear?"
+    },
+    {
+     "who": "response",
+     "en": "A scarf, a hat, and boots, a pair!",
+     "t": "Atkı, bere, çizmeyle gidelim!",
+     "say": "at-KI, be-RE, çiz-MEY-le gi-DE-lim!",
+     "gloss": "Let's go in a scarf, a woolly hat and boots!"
+    },
+    {
+     "who": "call",
+     "en": "Hot, hot, hot! What do we need?",
+     "t": "Sıcak, sıcak, sıcak! Şimdi ne yapalım?",
+     "say": "sı-CAK, sı-CAK, sı-CAK! ŞİM-di NE ya-PA-lım?",
+     "gloss": "Hot, hot, hot! What shall we do now?"
+    },
+    {
+     "who": "response",
+     "en": "A sun hat on, and shade, indeed!",
+     "t": "Güneş şapkası takıp gölgeye kaçalım!",
+     "say": "gü-NEŞ şap-ka-sı ta-KIP göl-ge-YE ka-ÇA-lım!",
+     "gloss": "Let's put on a sun hat and dash into the shade!"
+    }
+   ]
+  },
+  {
+   "id": "c4-count",
+   "unit": "u06-body",
+   "title": {
+    "en": "Counting frogs",
+    "t": "Kurbağaları sayalım",
+    "say": "kur-ba-ğa-la-RI sa-YA-lım"
+   },
+   "words": [
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "hops",
+    "frog"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "One, two, three, four, five!",
+     "t": "Bir, iki, üç, dört, beş!",
+     "say": "BİR, i-Kİ, ÜÇ, DÖRT, BEŞ!",
+     "gloss": "One, two, three, four, five!"
+    },
+    {
+     "who": "response",
+     "en": "See the little frogs arrive!",
+     "t": "Kurbağalar geliyor peş peşe!",
+     "say": "kur-ba-ğa-LAR ge-Lİ-yor PEŞ pe-ŞE!",
+     "gloss": "The frogs are coming one after another!"
+    },
+    {
+     "who": "call",
+     "en": "Six, seven, eight, nine, ten!",
+     "t": "Altı, yedi, sekiz, dokuz, on!",
+     "say": "al-TI, ye-Dİ, se-KİZ, do-KUZ, ON!",
+     "gloss": "Six, seven, eight, nine, ten!"
+    },
+    {
+     "who": "response",
+     "en": "Hop, hop, hop, and count again!",
+     "t": "Zıp, zıp, zıp! Baştan say, yine on!",
+     "say": "ZIP, ZIP, ZIP! baş-TAN SAY, Yİ-ne ON!",
+     "gloss": "Hop, hop, hop! Count from the start, ten again!"
+    }
+   ]
+  },
+  {
+   "id": "c5-move",
+   "unit": "u05-move",
+   "title": {
+    "en": "Who can climb?",
+    "t": "Kim tırmanır?",
+    "say": "KİM tır-ma-NIR?"
+   },
+   "words": [
+    "who",
+    "climbs",
+    "flies",
+    "sky",
+    "up"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Who can climb? Who can climb?",
+     "t": "Kim tırmanır? Kim tırmanır?",
+     "say": "KİM tır-ma-NIR? KİM tır-ma-NIR?",
+     "gloss": "Who climbs? Who climbs?"
+    },
+    {
+     "who": "response",
+     "en": "The sloth can climb. It takes its time!",
+     "t": "Tembel hayvan yavaş yavaş ağaca varır!",
+     "say": "tem-BEL hay-VAN ya-VAŞ ya-VAŞ a-ğa-CA va-RIR!",
+     "gloss": "The sloth, slowly, slowly, gets up the tree!"
+    },
+    {
+     "who": "call",
+     "en": "Who can fly, up in the sky?",
+     "t": "Kim uçar gökyüzünde, yukarıda?",
+     "say": "KİM u-ÇAR GÖK-yü-zün-de, YU-ka-rı-da?",
+     "gloss": "Who flies in the sky, up high?"
+    },
+    {
+     "who": "response",
+     "en": "The bat can fly, way up high!",
+     "t": "Yarasa uçar, ta yukarıda!",
+     "say": "ya-ra-SA u-ÇAR, TA YU-ka-rı-da!",
+     "gloss": "The bat flies, way up high!"
+    }
+   ]
+  },
+  {
+   "id": "c6-home",
+   "unit": "u08-food",
+   "title": {
+    "en": "Koala, koala",
+    "t": "Koala, koala",
+    "say": "ko-A-la, ko-A-la"
+   },
+   "words": [
+    "where",
+    "sleeps",
+    "gumtree",
+    "what",
+    "eats",
+    "bamboo"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Koala, koala, where do you sleep?",
+     "t": "Koala, koala, nerede uyursun, söyle?",
+     "say": "ko-A-la, ko-A-la, NE-re-de u-YUR-sun, SÖY-le?",
+     "gloss": "Koala, koala, where do you sleep? Tell me!"
+    },
+    {
+     "who": "response",
+     "en": "In the gum tree, fast asleep!",
+     "t": "Okaliptüs ağacında, mışıl mışıl, böyle!",
+     "say": "o-ka-LİP-tüs a-ğa-cın-da, mı-ŞIL mı-ŞIL, BÖY-le!",
+     "gloss": "In the gum tree, sound asleep, like this!"
+    },
+    {
+     "who": "call",
+     "en": "Panda, panda, what do you chew?",
+     "t": "Panda, panda, ne yiyorsun, ne?",
+     "say": "PAN-da, PAN-da, NE Yİ-yor-sun, NE?",
+     "gloss": "Panda, panda, what are you eating, what?"
+    },
+    {
+     "who": "response",
+     "en": "Bamboo, bamboo, yum, bamboo!",
+     "t": "Bambu, bambu, ham ham, bambu yine!",
+     "say": "BAM-bu, BAM-bu, HAM HAM, BAM-bu Yİ-ne!",
+     "gloss": "Bamboo, bamboo, yum yum, bamboo again!"
+    }
+   ]
+  },
+  {
+   "id": "c7-days",
+   "unit": "u11-time",
+   "title": {
+    "en": "Days of the week",
+    "t": "Haftanın günleri",
+    "say": "haf-ta-NIN gün-le-Rİ"
+   },
+   "words": [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+    "plays",
+    "hi",
+    "day"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Monday, Tuesday, Wednesday, too!",
+     "t": "Pazartesi, salı, çarşamba, haydi!",
+     "say": "pa-ZAR-te-si, SA-lı, çar-ŞAM-ba, HAY-di!",
+     "gloss": "Monday, Tuesday, Wednesday, come on!"
+    },
+    {
+     "who": "response",
+     "en": "Thursday, Friday, what shall we do?",
+     "t": "Perşembe, cuma, ne yapsak şimdi?",
+     "say": "per-ŞEM-be, CU-ma, NE YAP-sak ŞİM-di?",
+     "gloss": "Thursday, Friday, what shall we do now?"
+    },
+    {
+     "who": "call",
+     "en": "Saturday, Sunday, let's go and play!",
+     "t": "Cumartesi, pazar, hadi oynayalım!",
+     "say": "cu-MAR-te-si, PA-zar, HA-di oy-na-YA-lım!",
+     "gloss": "Saturday, Sunday, let's play!"
+    },
+    {
+     "who": "response",
+     "en": "Hello, hello, to every day!",
+     "t": "Her güne merhaba deyip coşalım!",
+     "say": "HER gü-NE MER-ha-ba de-YİP co-ŞA-lım!",
+     "gloss": "Let's say hello to every day and cheer!"
+    }
+   ]
+  },
+  {
+   "id": "c8-caring",
+   "unit": "u12-caring",
+   "title": {
+    "en": "A safe green home",
+    "t": "Güvenli yeşil yuva",
+    "say": "gü-ven-Lİ ye-ŞİL yu-VA"
+   },
+   "words": [
+    "tree",
+    "safe",
+    "green",
+    "home",
+    "river",
+    "plantsatree",
+    "seed",
+    "needs"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "A tree for you, a tree for me!",
+     "t": "Bir ağaç sana, bir ağaç bana!",
+     "say": "bir a-ĞAÇ sa-NA, bir a-ĞAÇ ba-NA!",
+     "gloss": "A tree for you, a tree for me!"
+    },
+    {
+     "who": "response",
+     "en": "A safe green home for all we see!",
+     "t": "Güvenli yeşil yuva bütün canlılara!",
+     "say": "gü-ven-Lİ ye-ŞİL yu-VA bü-TÜN can-lı-la-RA!",
+     "gloss": "A safe green home for every living thing!"
+    },
+    {
+     "who": "call",
+     "en": "Clean the river, plant a seed!",
+     "t": "Nehri temizleyelim, tohum dikelim!",
+     "say": "neh-Rİ te-miz-le-YE-lim, to-HUM di-KE-lim!",
+     "gloss": "Let's clean the river, let's plant a seed!"
+    },
+    {
+     "who": "response",
+     "en": "A safe home is what we need!",
+     "t": "Güvenli yuva gerek, bunu bilelim!",
+     "say": "gü-ven-Lİ yu-VA ge-REK, BU-nu bi-LE-lim!",
+     "gloss": "A safe home is needed, let's remember that!"
+    }
+   ]
+  }
+ ],
+ "conversation": [
+  {
+   "id": "q01",
+   "unit": "u01-hello",
+   "picture": "animal:golden:4",
+   "words": [
+    "hi",
+    "thanks"
+   ],
+   "q": {
+    "en": "Hello! How are you?",
+    "t": "Merhaba! Nasılsın?",
+    "say": "MER-ha-ba! NA-sıl-sın?"
+   },
+   "a": {
+    "en": "I am fine, thank you.",
+    "t": "İyiyim, teşekkür ederim.",
+    "say": "i-Yİ-yim, te-şek-KÜR e-de-rim"
+   }
+  },
+  {
+   "id": "q02",
+   "unit": "u01-hello",
+   "picture": null,
+   "words": [
+    "what"
+   ],
+   "q": {
+    "en": "What is your name?",
+    "t": "Adın ne?",
+    "say": "a-DIN NE?"
+   },
+   "a": {
+    "en": "My name is {name}.",
+    "t": "Adım {name}.",
+    "say": "a-DIM {name}"
+   }
+  },
+  {
+   "id": "q03",
+   "unit": "u01-hello",
+   "picture": "animal:panda-giant",
+   "words": [
+    "who"
+   ],
+   "q": {
+    "en": "Who is it?",
+    "t": "Bu kim?",
+    "say": "BU KİM?"
+   },
+   "a": {
+    "en": "The giant panda.",
+    "t": "Dev panda.",
+    "say": "DEV PAN-da"
+   }
+  },
+  {
+   "id": "q04",
+   "unit": "u02-sky",
+   "picture": "wx:sun",
+   "words": [
+    "weather",
+    "today",
+    "issunny"
+   ],
+   "q": {
+    "en": "What is the weather today?",
+    "t": "Bugün hava nasıl?",
+    "say": "BU-gün ha-VA NA-sıl?"
+   },
+   "a": {
+    "en": "Today it is sunny.",
+    "t": "Bugün hava güneşli.",
+    "say": "BU-gün ha-VA gü-neş-Lİ"
+   }
+  },
+  {
+   "id": "q05",
+   "unit": "u02-sky",
+   "picture": "wx:wind",
+   "words": [
+    "israining",
+    "no",
+    "iswindy"
+   ],
+   "q": {
+    "en": "Is it raining?",
+    "t": "Yağmur yağıyor mu?",
+    "say": "yağ-MUR ya-ĞI-yor mu?"
+   },
+   "a": {
+    "en": "No. It is windy.",
+    "t": "Hayır. Rüzgâr esiyor.",
+    "say": "HA-yır. rüz-GÂR e-Sİ-yor"
+   }
+  },
+  {
+   "id": "q06",
+   "unit": "u03-wear",
+   "picture": "animal:panda-red:8",
+   "words": [
+    "coat",
+    "boots",
+    "and"
+   ],
+   "q": {
+    "en": "What are you wearing?",
+    "t": "Ne giyiyorsun?",
+    "say": "NE gi-Yİ-yor-sun?"
+   },
+   "a": {
+    "en": "I am wearing a coat and boots.",
+    "t": "Mont ve çizme giyiyorum.",
+    "say": "MONT ve çiz-ME gi-Yİ-yo-rum"
+   }
+  },
+  {
+   "id": "q07",
+   "unit": "u04-colours",
+   "picture": "swatch:#2f6fdb",
+   "words": [
+    "sky",
+    "blue"
+   ],
+   "q": {
+    "en": "What colour is the sky?",
+    "t": "Gökyüzü ne renk?",
+    "say": "GÖK-yü-zü NE RENK?"
+   },
+   "a": {
+    "en": "Blue.",
+    "t": "Mavi.",
+    "say": "ma-Vİ"
+   }
+  },
+  {
+   "id": "q08",
+   "unit": "u06-body",
+   "picture": "animal:lemurleaf",
+   "words": [
+    "howmany",
+    "eyes",
+    "two"
+   ],
+   "q": {
+    "en": "How many eyes?",
+    "t": "Kaç tane gözü var?",
+    "say": "KAÇ ta-ne gö-ZÜ VAR?"
+   },
+   "a": {
+    "en": "Two.",
+    "t": "İki.",
+    "say": "i-Kİ"
+   }
+  },
+  {
+   "id": "q09",
+   "unit": "u06-body",
+   "picture": "animal:koala-nsw",
+   "words": [
+    "nose",
+    "yes"
+   ],
+   "q": {
+    "en": "Is it the nose?",
+    "t": "Bu burun mu?",
+    "say": "BU bu-RUN mu?"
+   },
+   "a": {
+    "en": "Yes! The nose.",
+    "t": "Evet! Burun.",
+    "say": "E-vet! bu-RUN"
+   }
+  },
+  {
+   "id": "q10",
+   "unit": "u05-move",
+   "picture": "animal:glass-manduriacu:1",
+   "words": [
+    "hops",
+    "yes"
+   ],
+   "q": {
+    "en": "Can you hop?",
+    "t": "Zıplayabilir misin?",
+    "say": "zıp-la-ya-bi-LİR mi-sin?"
+   },
+   "a": {
+    "en": "Yes, I can hop.",
+    "t": "Evet, zıplayabilirim.",
+    "say": "E-vet, zıp-la-ya-bi-Lİ-rim"
+   }
+  },
+  {
+   "id": "q11",
+   "unit": "u05-move",
+   "picture": "animal:sloth-pygmy:1",
+   "words": [
+    "flies",
+    "no",
+    "climbs"
+   ],
+   "q": {
+    "en": "Can the pygmy sloth fly?",
+    "t": "Cüce tembel hayvan uçabilir mi?",
+    "say": "cü-CE tem-BEL hay-VAN u-ça-bi-LİR mi?"
+   },
+   "a": {
+    "en": "No. The pygmy sloth climbs.",
+    "t": "Hayır. Cüce tembel hayvan tırmanır.",
+    "say": "HA-yır. cü-CE tem-BEL hay-VAN tır-ma-NIR"
+   }
+  },
+  {
+   "id": "q12",
+   "unit": "u07-homes",
+   "picture": "land:eucalypt",
+   "words": [
+    "where",
+    "gumtree"
+   ],
+   "q": {
+    "en": "Where does the Queensland koala live?",
+    "t": "Queensland koalası nerede yaşıyor?",
+    "say": "KU-ins-lınd ko-A-la-sı NE-re-de ya-ŞI-yor?"
+   },
+   "a": {
+    "en": "In the gum tree.",
+    "t": "Okaliptüs ağacında.",
+    "say": "o-ka-LİP-tüs a-ğa-cın-da"
+   }
+  },
+  {
+   "id": "q13",
+   "unit": "u07-homes",
+   "picture": "animal:glass-nouns",
+   "words": [
+    "where",
+    "frog",
+    "leaf"
+   ],
+   "q": {
+    "en": "Where is the frog?",
+    "t": "Kurbağa nerede?",
+    "say": "kur-ba-ĞA NE-re-de?"
+   },
+   "a": {
+    "en": "On the leaf.",
+    "t": "Yaprakta.",
+    "say": "yap-rak-TA"
+   }
+  },
+  {
+   "id": "q14",
+   "unit": "u08-food",
+   "picture": "animal:panda-giant:3",
+   "words": [
+    "what",
+    "eats",
+    "bamboo"
+   ],
+   "q": {
+    "en": "What does the giant panda eat?",
+    "t": "Dev panda ne yiyor?",
+    "say": "DEV PAN-da NE Yİ-yor?"
+   },
+   "a": {
+    "en": "Bamboo.",
+    "t": "Bambu.",
+    "say": "BAM-bu"
+   }
+  },
+  {
+   "id": "q15",
+   "unit": "u09-feelings",
+   "picture": "animal:capy-guineapig:3",
+   "words": [
+    "hungry",
+    "yes"
+   ],
+   "q": {
+    "en": "Are you hungry?",
+    "t": "Aç mısın?",
+    "say": "AÇ mı-sın?"
+   },
+   "a": {
+    "en": "Yes, I am hungry.",
+    "t": "Evet, açım.",
+    "say": "E-vet, A-çım"
+   }
+  },
+  {
+   "id": "q16",
+   "unit": "u09-feelings",
+   "picture": "animal:panda-giant:4",
+   "words": [
+    "today",
+    "happy"
+   ],
+   "q": {
+    "en": "How are you today?",
+    "t": "Bugün nasılsın?",
+    "say": "BU-gün NA-sıl-sın?"
+   },
+   "a": {
+    "en": "Today I am happy.",
+    "t": "Bugün mutluyum.",
+    "say": "BU-gün mut-LU-yum"
+   }
+  },
+  {
+   "id": "q17",
+   "unit": "u10-family",
+   "picture": "animal:koala-joey:3",
+   "words": [
+    "who",
+    "mum"
+   ],
+   "q": {
+    "en": "Who is with you?",
+    "t": "Seninle kim var?",
+    "say": "se-NİN-le KİM VAR?"
+   },
+   "a": {
+    "en": "My mum is with me.",
+    "t": "Annem benimle.",
+    "say": "an-NEM be-NİM-le"
+   }
+  },
+  {
+   "id": "q18",
+   "unit": "u10-family",
+   "picture": null,
+   "words": [
+    "what",
+    "playsball"
+   ],
+   "q": {
+    "en": "What do you like to do?",
+    "t": "Ne yapmak hoşuna gidiyor?",
+    "say": "NE yap-MAK ho-şu-NA gi-Dİ-yor?"
+   },
+   "a": {
+    "en": "I like to play ball.",
+    "t": "Top oynamak çok hoşuma gidiyor.",
+    "say": "TOP oy-na-MAK ÇOK ho-şu-MA gi-Dİ-yor"
+   }
+  },
+  {
+   "id": "q19",
+   "unit": "u11-time",
+   "picture": null,
+   "words": [
+    "what",
+    "day",
+    "today",
+    "friday"
+   ],
+   "q": {
+    "en": "What day is it today?",
+    "t": "Bugün günlerden ne?",
+    "say": "BU-gün gün-ler-DEN NE?"
+   },
+   "a": {
+    "en": "Today is Friday.",
+    "t": "Bugün cuma.",
+    "say": "BU-gün CU-ma"
+   }
+  },
+  {
+   "id": "q20",
+   "unit": "u12-caring",
+   "picture": "animal:capy-guineapig:5",
+   "words": [
+    "what",
+    "animal",
+    "needs",
+    "safe",
+    "home"
+   ],
+   "q": {
+    "en": "What do the animals need?",
+    "t": "Hayvanların neye ihtiyacı var?",
+    "say": "hay-van-la-RIN ne-YE ih-ti-ya-CI VAR?"
+   },
+   "a": {
+    "en": "A safe home.",
+    "t": "Güvenli bir yuvaya.",
+    "say": "gü-ven-Lİ bir yu-va-YA"
+   }
+  }
+ ]
+}

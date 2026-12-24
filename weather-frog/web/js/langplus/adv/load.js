@@ -21,7 +21,7 @@ async function getJSON(url) {
 export function _forget() { fwP = null; idxP = null; levelP.clear(); basicsP.clear(); }
 
 export function loadIndex() {
-  if (!idxP) idxP = getJSON(INDEX_URL).then((i) => (i && typeof i === "object" ? i : {})).catch(() => ({}));
+  if (!idxP) idxP = getJSON("data/lang/index.json").then((i) => (i && typeof i === "object" ? i : {})).catch(() => ({}));
   return idxP;
 }
 /** levelsListed(code) -> the level numbers (3 and up) that index.json says exist for this language. */
@@ -32,7 +32,7 @@ export async function levelsListed(code) {
 }
 /** loadFramework() -> the framework, or null. Asked once. */
 export function loadFramework() {
-  if (!fwP) fwP = getJSON(FRAMEWORK_URL).then((f) => (f && f.version === 1 && Array.isArray(f.levels) ? f : null)).catch(() => null);
+  if (!fwP) fwP = getJSON("data/lang/advanced-framework.json").then((f) => (f && f.version === 1 && Array.isArray(f.levels) ? f : null)).catch(() => null);
   return fwP;
 }
 /** loadLevel(code, n) -> the checked level document, or null ("This level is not ready yet"). */

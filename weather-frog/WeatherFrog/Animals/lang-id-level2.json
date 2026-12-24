@@ -2801,7 +2801,11 @@
    "trap": "Object case. ru: accusative in 'obj' where it differs ('луну', 'радугу', 'звезду'). he: 'את' in the pattern. Others: the card form works.",
    "not": [
     "air",
-    "weather"
+    "weather",
+    "thunder",
+    "wind",
+    "heat",
+    "coldness"
    ]
   },
   {
@@ -2954,7 +2958,8 @@
    "trap": "Takes the dictionary form ('inf'). he: 'אני יכול' / 'אני יכולה' in 't' / 'f'. ru: 'Я умею {inf}'. bzj: 'Ah kyan {verb}'.",
    "not": [
     "slithers",
-    "grows"
+    "grows",
+    "protects"
    ]
   },
   {
@@ -2975,7 +2980,8 @@
    "trap": "Build it so it takes the dictionary form: es '¡Vamos a {inf}!', pt 'Vamos {inf}!', fr 'On va {inf} !', it 'Andiamo a {inf}!', ru 'Давай {inf}!', he 'בואו {inf}!' (the infinitive already begins with ל), bzj 'Mek wi {verb}!'. Do not use a we-form of each verb.",
    "not": [
     "slithers",
-    "grows"
+    "grows",
+    "protects"
    ]
   },
   {
@@ -3191,7 +3197,8 @@
    "trap": "Only ever with a verb in the dictionary form, never a noun (es 'Me gusta {inf}' stays singular; with nouns it would need gusta / gustan). pt: 'Eu gosto de {inf}'. he: 'אוהב' / 'אוהבת' in 't' / 'f'.",
    "not": [
     "slithers",
-    "grows"
+    "grows",
+    "protects"
    ]
   },
   {
@@ -5464,9 +5471,9 @@
     {
      "who": "response",
      "en": "Thank you, friend! It is time to go!",
-     "t": "Terima kasih, teman! Ayo kita beranjak!",
-     "say": "te-RI-ma KA-sih, te-MAN. A-yo KI-ta be-RAN-jak",
-     "gloss": "Thank you, friend! Let us be on our way!"
+     "t": "Terima kasih, teman! Ayo kita bergerak!",
+     "say": "te-RI-ma KA-sih, te-MAN. A-yo KI-ta ber-ge-RAK",
+     "gloss": "Thank you, friend! Let's get moving!"
     }
    ]
   },

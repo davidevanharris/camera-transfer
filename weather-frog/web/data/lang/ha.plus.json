@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "code": "ha",
+  "praise": [
+    {"t": "Madalla!", "en": "Great!", "say": "ma-DAL-la", "sure": true},
+    {"t": "Yauwa! Da kyau!", "en": "Well done!", "say": "YAU-wa! da KYAU", "sure": true},
+    {"t": "Ka saurara sosai!", "en": "You listened carefully!", "say": "ka SAU-ra-ra SO-sai", "tf": "Kin saurara sosai!", "sayf": "kin SAU-ra-ra SO-sai", "sure": false},
+    {"t": "Ka yi ƙoƙari!", "en": "Good try!", "say": "ka yi K'OO-k'a-ri", "tf": "Kin yi ƙoƙari!", "sayf": "kin yi K'OO-k'a-ri", "sure": true}
+  ],
+  "prompts": {
+    "listen": {"t": "Saurara.", "en": "Listen.", "say": "SAU-ra-ra", "sure": true},
+    "yourTurn": {"t": "Yanzu kai ne!", "en": "Your turn!", "say": "YAN-zu KAI ne", "tf": "Yanzu ke ce!", "sayf": "YAN-zu KEE che", "sure": false},
+    "again": {"t": "Ƙara sau ɗaya.", "en": "Again.", "say": "K'A-ra SAU D'AA-ya", "sure": false},
+    "slowly": {"t": "A hankali.", "en": "Slowly.", "say": "a HAN-ka-li", "sure": true},
+    "whatIsIt": {"t": "Mene ne wannan?", "en": "What is it?", "say": "MEE-ne ne WAN-nan", "sure": true},
+    "whereIs": {"t": "Ina {word}?", "en": "Where is {word}?", "sure": true},
+    "isIt": {"t": "{word}? I ko a'a?", "en": "Is it {word}?", "sure": false},
+    "yes": {"t": "I.", "en": "Yes.", "say": "EE (a long ee)", "sure": true},
+    "no": {"t": "A'a.", "en": "No.", "say": "A-a (a little catch in the middle)", "sure": true},
+    "and": {"t": "da", "en": "and", "say": "da", "sure": true},
+    "today": {"t": "yau", "en": "today", "say": "YAU (rhymes with 'cow')", "sure": true},
+    "howAreYou": {"t": "Yaya kake?", "en": "How are you?", "say": "YAA-ya ka-KEE", "tf": "Yaya kike?", "sayf": "YAA-ya ki-KEE", "sure": true},
+    "imFine": {"t": "Lafiya lau, na gode.", "en": "I'm fine, thank you.", "say": "LA-fi-ya LAU, naa GOO-de", "sure": true},
+    "whatsYourName": {"t": "Yaya sunanka?", "en": "What is your name?", "say": "YAA-ya su-NAN-ka", "tf": "Yaya sunanki?", "sayf": "YAA-ya su-NAN-ki", "sure": true},
+    "myNameIs": {"t": "Sunana {name}.", "en": "My name is {name}.", "sure": true}
+  },
+  "commands": [
+    {"id": "jump", "t": "Yi tsalle!", "en": "Jump!", "say": "yi TS'AL-le", "sure": true, "word": "w:hops"},
+    {"id": "walk", "t": "Yi tafiya!", "en": "Walk!", "say": "yi TAA-fi-ya", "sure": true, "word": "w:walks"},
+    {"id": "sleep", "t": "Yi barci!", "en": "Sleep!", "say": "yi BAR-chi", "sure": true, "word": "w:sleeps"},
+    {"id": "wave", "t": "Kaɗa hannu!", "en": "Wave!", "say": "KA-d'a HAN-nu", "sure": false, "word": null},
+    {"id": "clap", "t": "Yi tafi!", "en": "Clap your hands!", "say": "yi TA-fi", "sure": true, "word": null},
+    {"id": "touchHead", "t": "Taɓa kanka!", "en": "Touch your head!", "say": "TA-b'a KAN-ka", "tf": "Taɓa kanki!", "sayf": "TA-b'a KAN-ki", "sure": true, "word": "w:head"},
+    {"id": "touchNose", "t": "Taɓa hancinka!", "en": "Touch your nose!", "say": "TA-b'a han-CHIN-ka", "tf": "Taɓa hancinki!", "sayf": "TA-b'a han-CHIN-ki", "sure": true, "word": "w:nose"},
+    {"id": "spin", "t": "Juya!", "en": "Spin around!", "say": "JU-ya", "sure": false, "word": null}
+  ],
+  "sounds": [
+    {"id": "vowels", "letters": "a e i o u", "like": "ah, eh, ee, oh, oo: each vowel always keeps its own clear sound. Some are held long and some short, but the spelling does not show which: listen to the word", "words": ["w:sea", "w:moon", "w:river", "w:island"]},
+    {"id": "d-hook", "letters": "ɗ", "like": "a d said with a little pop, the throat pulling in as the tongue lets go. It is a different letter from d: hadari is 'storm' but haɗari is 'danger'", "words": ["w:one", "w:four", "w:blue"]},
+    {"id": "k-hook", "letters": "ƙ", "like": "a k with a hard pop from the throat and no puff of air. It is a different letter from k: baki is 'mouth' but baƙi is 'black'", "words": ["w:legs", "w:black", "w:snow", "w:brown"]},
+    {"id": "b-hook", "letters": "ɓ", "like": "a soft b said while pulling the breath in a little, a small pop, as in taɓa 'touch' (Touch your head!)", "words": []},
+    {"id": "ts", "letters": "ts", "like": "a tight, popped s, as if t and s were spat out together with no breath: not the ts in cats", "words": ["w:tail", "w:mountain", "w:island"]},
+    {"id": "c", "letters": "c", "like": "always ch as in church: never k or s", "words": ["w:nose", "w:sleeps", "w:eats"]},
+    {"id": "glottal", "letters": "'", "like": "a little catch in the throat, like the break in the middle of uh-oh", "words": ["w:no"]},
+    {"id": "r", "letters": "r", "like": "a quick tap of the tongue, like the tt in American butter; rr is rolled", "words": ["w:nine", "w:white", "w:star"]},
+    {"id": "ai-au", "letters": "ai au", "like": "ai as in eye; au as ow in cow", "words": ["w:head", "w:seven", "w:mountain", "w:star"]},
+    {"id": "double", "letters": "nn ll", "like": "a doubled letter is held a moment longer, like the n-n in pen-knife", "words": ["w:hi", "w:ears", "w:please"]}
+  ],
+  "chant": [
+    {"t": "Ɗaya, biyu, uku, sake yin tsalle!", "en": "One, two, three, jump again!", "say": "D'AA-ya, bi-YUU, U-ku, SAA-ke yin TS'AL-le", "sure": false},
+    {"t": "Huɗu, biyar, shida, kwaɗo yana tsalle.", "en": "Four, five, six, the frog hops.", "say": "HU-d'u, bi-YAR, SHI-da, KWAA-d'o ya-NAA TS'AL-le", "sure": true},
+    {"t": "Bakwai, takwas, tara, ga rana nan.", "en": "Seven, eight, nine, the sun is here.", "say": "BAK-wai, TAK-was, TA-ra, GAA RAA-na NAN", "sure": true},
+    {"t": "Goma! Sai wani lokaci, sai an jima!", "en": "Ten! Goodbye, see you soon!", "say": "GOO-ma! SAI WA-ni LOO-ka-chi, SAI an JI-ma", "sure": false}
+  ],
+  "noAction": [],
+  "stories": [
+    {
+      "id": "rainyday",
+      "title": {"t": "Ruwan sama ya zo", "en": "The rain comes", "say": "RUU-wan SA-ma ya ZOO", "sure": true},
+      "pages": [
+        {"t": "Kwaɗo yana sanye da malafa. Rana ta fito.", "en": "The frog is wearing a sun hat. The sun is out.", "say": "KWAA-d'o ya-NAA SAN-ye da ma-LAA-fa. RAA-na ta FI-to", "picture": "animal:golden:6", "words": ["w:sunhat", "w:sun"], "sure": true},
+        {"t": "Duba! Gajimare yana zuwa.", "en": "Look! A cloud is coming.", "say": "DU-ba! ga-ji-MAA-re ya-NAA ZUU-wa", "picture": "wx:cloud", "words": ["w:cloud"], "sure": true},
+        {"t": "Ana ruwan sama! Kwaɗo yana riƙe da laimar ganye.", "en": "It is raining! The frog is holding a leaf umbrella.", "say": "A-na RUU-wan SA-ma! KWAA-d'o ya-NAA RI-k'e da LAI-mar GAN-ye", "picture": "animal:glass-manduriacu:7", "words": ["w:rain", "w:leafumbrella"], "sure": false},
+        {"t": "Yanzu rana ta dawo. Duba, bakan gizo!", "en": "Now the sun is back. Look, the rainbow!", "say": "YAN-zu RAA-na ta DAA-wo. DU-ba, BAA-kan GII-zo", "picture": "wx:rainbow", "words": ["w:sun", "w:rainbow"], "sure": true}
+      ]
+    },
+    {
+      "id": "goodnight",
+      "title": {"t": "Sai da safe, koala", "en": "Good night, koala", "say": "SAI da SAA-fe, ko-AA-la", "sure": false},
+      "pages": [
+        {"t": "Wata ya fito. Dare ya yi.", "en": "The moon is out. Night has come.", "say": "WA-ta ya FI-to. DAA-re ya YI", "picture": "wx:moon", "words": ["w:moon"], "sure": true},
+        {"t": "Duba taurari a sama! Ɗaya, biyu, uku.", "en": "Look at the stars in the sky! One, two, three.", "say": "DU-ba tau-RAA-ri a SA-ma! D'AA-ya, bi-YUU, U-ku", "picture": "wx:star", "words": ["w:star", "w:sky", "w:one", "w:two", "w:three"], "sure": true},
+        {"t": "Koala tana sanye da hular barci.", "en": "The koala is wearing a nightcap.", "say": "ko-AA-la ta-NAA SAN-ye da HUU-lar BAR-chi", "picture": "animal:koala-nsw:9", "words": ["w:nightcap"], "sure": false},
+        {"t": "Koala tana barci a bishiya. Sai da safe!", "en": "The koala is sleeping in the tree. Good night!", "say": "ko-AA-la ta-NAA BAR-chi a bi-SHI-ya. SAI da SAA-fe", "picture": "animal:koala-nsw:5", "words": ["w:sleeps", "w:tree", "w:goodnight"], "sure": false}
+      ]
+    }
+  ]
+}

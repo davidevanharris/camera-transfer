@@ -1357,8 +1357,10 @@ struct GeoAdvMeasureTool: View {
                     if band >= 6 {
                         let flat = GeoAdvMath.projectedAreaKm2(points, country.map.projection)
                         let diff = sphere > 0 ? (flat - sphere) / sphere * 100 : 0
-                        Text("Area measured on this flat map: " + GeoAdvFormat.area(flat, units)
-                             + " (" + (diff >= 0 ? "+" : "") + GeoAdvFormat.number(diff, digits: 1) + "%)")
+                        let sign: String = diff >= 0 ? "+" : ""
+                        let flatText: String = GeoAdvFormat.area(flat, units)
+                        let diffText: String = GeoAdvFormat.number(diff, digits: 1)
+                        Text("Area measured on this flat map: \(flatText) (\(sign)\(diffText)%)")
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     scaleLine

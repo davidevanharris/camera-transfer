@@ -43,7 +43,7 @@
     { "id": "oe", "letters": "ö", "like": "say e as in bed with rounded lips, like ö in German or the u in fur said with round lips", "words": ["w:four", "w:eyes", "w:sky", "w:seeyou"] },
     { "id": "ue", "letters": "ü", "like": "say ee with lips rounded as for oo, like ü in German or u in French tu", "words": ["w:three", "w:sun", "w:swims", "w:walks"] },
     { "id": "softg", "letters": "ğ", "like": "no sound of its own: it makes the vowel before it a little longer, like a tiny pause that glides on", "words": ["w:rain", "w:mountain", "w:tree", "w:coldness", "w:mouth"] },
-    { "id": "er", "letters": "r", "like": "a quick tap of the tongue; at the end of a word it is soft and breathy, almost a whisper", "words": ["w:red", "w:river", "w:snow", "w:yes"] },
+    { "id": "er", "letters": "r", "like": "a quick tap of the tongue; at the end of a word it is soft and breathy, almost a whisper", "words": ["w:red", "w:river", "w:snow", "w:storm"] },
     { "id": "hat", "letters": "â", "like": "a long, soft a: the little hat only makes the a longer", "words": ["w:wind"] }
   ],
   "chant": [

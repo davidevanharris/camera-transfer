@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "code": "te",
+  "praise": [
+    { "t": "చాలా బాగుంది!", "tr": "Chaalaa baagundi!", "en": "Great!", "say": "CHAA-laa BAA-gun-di" },
+    { "t": "బాగా చేశావు!", "tr": "Baagaa cheshaavu!", "en": "Well done!", "say": "BAA-gaa CHE-shaa-vu" },
+    { "t": "బాగా విన్నావు!", "tr": "Baagaa vinnaavu!", "en": "You listened carefully!", "say": "BAA-gaa VIN-naa-vu" },
+    { "t": "మంచి ప్రయత్నం!", "tr": "Manchi prayatnam!", "en": "Good try!", "say": "MAN-chi PRA-yat-nam" }
+  ],
+  "prompts": {
+    "listen": { "t": "విను.", "tr": "Vinu.", "en": "Listen.", "say": "VI-nu" },
+    "yourTurn": { "t": "ఇప్పుడు నీ వంతు!", "tr": "Ippudu nee vantu!", "en": "Your turn!", "say": "IP-pu-du NEE VAN-tu" },
+    "again": { "t": "ఇంకోసారి.", "tr": "Inkosaari.", "en": "Again.", "say": "IN-ko-saa-ri" },
+    "slowly": { "t": "నెమ్మదిగా.", "tr": "Nemmadigaa.", "en": "Slowly.", "say": "NEM-ma-di-gaa" },
+    "whatIsIt": { "t": "ఇది ఏమిటి?", "tr": "Idi emiti?", "en": "What is it?", "say": "I-di E-mi-ti" },
+    "whereIs": { "t": "{word} ఎక్కడ? చూపించు!", "tr": "{word} ekkada? Choopinchu!", "en": "Where is {word}?" },
+    "isIt": { "t": "ఇది {word} అవునా?", "tr": "Idi {word} avunaa?", "en": "Is it {word}?" },
+    "yes": { "t": "అవును.", "tr": "Avunu.", "en": "Yes.", "say": "A-vu-nu" },
+    "no": { "t": "కాదు.", "tr": "Kaadu.", "en": "No.", "say": "KAA-du" },
+    "and": { "t": "మరియు", "tr": "mariyu", "en": "and", "say": "MA-ri-yu" },
+    "today": { "t": "ఈ రోజు", "tr": "ee roju", "en": "today", "say": "EE RO-ju" },
+    "howAreYou": { "t": "ఎలా ఉన్నావు?", "tr": "Elaa unnaavu?", "en": "How are you?", "say": "E-laa UN-naa-vu" },
+    "imFine": { "t": "నేను బాగున్నాను, ధన్యవాదాలు.", "tr": "Nenu baagunnaanu, dhanyavaadaalu.", "en": "I'm fine, thank you.", "say": "NE-nu BAA-gun-naa-nu, DHAN-ya-vaa-daa-lu" },
+    "whatsYourName": { "t": "నీ పేరు ఏమిటి?", "tr": "Nee peru emiti?", "en": "What is your name?", "say": "NEE PE-ru E-mi-ti" },
+    "myNameIs": { "t": "నా పేరు {name}.", "tr": "Naa peru {name}.", "en": "My name is {name}." }
+  },
+  "commands": [
+    { "id": "jump", "t": "గెంతు!", "tr": "Gentu!", "en": "Jump!", "say": "GEN-tu", "word": "w:hops" },
+    { "id": "walk", "t": "నడు!", "tr": "Nadu!", "en": "Walk!", "say": "NA-du", "word": "w:walks" },
+    { "id": "sleep", "t": "నిద్రపో!", "tr": "Nidrapo!", "en": "Sleep!", "say": "NID-ra-po", "word": "w:sleeps" },
+    { "id": "wave", "t": "చెయ్యి ఊపు!", "tr": "Cheyyi oopu!", "en": "Wave!", "say": "CHEY-yi OO-pu", "word": null },
+    { "id": "clap", "t": "చప్పట్లు కొట్టు!", "tr": "Chappatlu kottu!", "en": "Clap your hands!", "say": "CHAP-pat-lu KOT-tu", "word": null },
+    { "id": "touchHead", "t": "నీ తల ముట్టుకో!", "tr": "Nee tala muttuko!", "en": "Touch your head!", "say": "NEE TA-la MUT-tu-ko", "word": "w:head" },
+    { "id": "touchNose", "t": "నీ ముక్కు ముట్టుకో!", "tr": "Nee mukku muttuko!", "en": "Touch your nose!", "say": "NEE MUK-ku MUT-tu-ko", "word": "w:nose" },
+    { "id": "spin", "t": "గిరగిరా తిరుగు!", "tr": "Giragiraa tirugu!", "en": "Spin around!", "say": "GI-ra-gi-raa TI-ru-gu", "word": null }
+  ],
+  "sounds": [
+    { "id": "inherent", "letters": "క త ల న", "like": "every consonant letter already says a after it, a short a as in about: క is ka, త is ta. A vowel mark added to the letter changes that a", "words": ["w:head", "w:river", "w:rain"] },
+    { "id": "aa", "letters": "ా", "like": "a long aa as in father: the tick on the right of the letter turns ka (క) into kaa (కా)", "words": ["w:rain", "w:wind", "w:moon"] },
+    { "id": "iee", "letters": "ి ీ", "like": "i as in sit (a small curl on top), and the same curl with a tail (ీ) for a long ee as in see", "words": ["w:wind", "w:blue", "w:island"] },
+    { "id": "uoo", "letters": "ు ూ", "like": "u as in put (one hook on the right), and two hooks (ూ) for a long oo as in moon. Many Telugu words end in u", "words": ["w:three", "w:sun", "w:snow"] },
+    { "id": "eo", "letters": "ె ే ొ ో", "like": "e as in bed and o as in hot, short or long: a little hook on top for e, a hook and a tail on the right for o", "words": ["w:heat", "w:mountain", "w:tail", "w:ears"] },
+    { "id": "anusvara", "letters": "ం", "like": "a small circle after a letter: an m or n sound, like the n in tent; at the end of a word it is m", "words": ["w:blue", "w:snow", "w:sea", "w:mountain"] },
+    { "id": "doubled", "letters": "క్క ట్ట ప్ప వ్వ", "like": "a doubled letter: the second one is written small underneath, and the sound is held a little longer, like the k k in bookcase", "words": ["w:nose", "w:tree", "w:flower"] },
+    { "id": "retroflex", "letters": "ట డ ణ ళ", "like": "t, d, n and l said with the tip of the tongue curled back to the roof of the mouth. త ద న ల are the same sounds with the tongue touching the top teeth", "words": ["w:tree", "w:mountain", "w:eyes", "w:legs"] },
+    { "id": "breathy", "letters": "ఖ ఘ ధ భ", "like": "k, g, d and b with a puff of breath after them (written kh, gh, dh, bh): never the th in English 'the'", "words": ["w:cloud", "w:thanks", "w:brown", "w:goodmorning"] },
+    { "id": "sh", "letters": "శ ష", "like": "sh as in ship; the two letters sound almost the same", "words": ["w:sky", "w:goodmorning", "w:beak"] }
+  ],
+  "chant": [
+    { "t": "ఒకటి, రెండు, మూడు, మళ్లీ గెంతు!", "tr": "Okati, rendu, moodu, mallee gentu!", "en": "One, two, three, jump again!", "say": "O-ka-ti, REN-du, MOO-du, MAL-lee GEN-tu" },
+    { "t": "నాలుగు, ఐదు, ఆరు, కప్ప గెంతుతోంది.", "tr": "Naalugu, aidu, aaru, kappa gentutondi.", "en": "Four, five, six, the frog hops.", "say": "NAA-lu-gu, AI-du, AA-ru, KAP-pa GEN-tu-ton-di" },
+    { "t": "ఏడు, ఎనిమిది, తొమ్మిది, సూర్యుడు వచ్చాడు.", "tr": "Edu, enimidi, tommidi, sooryudu vachchaadu.", "en": "Seven, eight, nine, the sun is here.", "say": "E-du, E-ni-mi-di, TOM-mi-di, SOOR-yu-du VACH-chaa-du" },
+    { "t": "పది! వెళ్లొస్తాను, మళ్లీ కలుద్దాం!", "tr": "Padi! Vellostaanu, mallee kaluddaam!", "en": "Ten! Goodbye, see you soon!", "say": "PA-di! VEL-los-taa-nu, MAL-lee KA-lud-daam" }
+  ],
+  "noAction": [],
+  "stories": [
+    {
+      "id": "rainyday",
+      "title": { "t": "వాన రోజు", "tr": "Vaana roju", "en": "A rainy day", "say": "VAA-na RO-ju" },
+      "pages": [
+        { "t": "నమస్కారం! ఇదిగో కప్ప.", "tr": "Namaskaaram! Idigo kappa.", "en": "Hello! Here is the frog.", "say": "NA-mas-kaa-ram! I-di-go KAP-pa", "picture": "animal:glass-manduriacu", "words": ["w:hi"] },
+        { "t": "వాన పడుతోంది.", "tr": "Vaana padutondi.", "en": "It is raining.", "say": "VAA-na PA-du-ton-di", "picture": "wx:rain", "words": ["w:rain"] },
+        { "t": "కప్ప ఆకు గొడుగు పట్టుకుంది.", "tr": "Kappa aaku godugu pattukundi.", "en": "The frog is holding a leaf umbrella.", "say": "KAP-pa AA-ku GO-du-gu PAT-tu-kun-di", "picture": "animal:glass-manduriacu:7", "words": ["w:leafumbrella"] },
+        { "t": "కప్ప గెంతుతోంది. ఒకటి, రెండు, మూడు!", "tr": "Kappa gentutondi. Okati, rendu, moodu!", "en": "The frog hops. One, two, three!", "say": "KAP-pa GEN-tu-ton-di. O-ka-ti, REN-du, MOO-du", "picture": "animal:glass-manduriacu:1", "words": ["w:hops", "w:one", "w:two", "w:three"] },
+        { "t": "అదిగో సూర్యుడు! ఇంద్రధనుస్సు కూడా!", "tr": "Adigo sooryudu! Indradhanussu koodaa!", "en": "There is the sun! And the rainbow too!", "say": "A-di-go SOOR-yu-du! IND-ra-dha-nus-su KOO-daa", "picture": "wx:rainbow", "words": ["w:sun", "w:rainbow"] },
+        { "t": "కప్ప అంటోంది: వెళ్లొస్తాను! మళ్లీ కలుద్దాం!", "tr": "Kappa antondi: Vellostaanu! Mallee kaluddaam!", "en": "The frog says: Goodbye! See you again!", "say": "KAP-pa AN-ton-di: VEL-los-taa-nu! MAL-lee KA-lud-daam", "picture": "animal:glass-manduriacu", "words": ["w:bye", "w:seeyou"] }
+      ]
+    }
+  ]
+}

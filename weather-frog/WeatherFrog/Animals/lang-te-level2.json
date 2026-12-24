@@ -1,0 +1,6859 @@
+{
+ "version": 1,
+ "level": 2,
+ "code": "te",
+ "reviewed": false,
+ "about": "Language Animals level 2, Telugu. Same conventions as te.json: 't' is everyday spoken-standard Telugu in Telugu script, sentences end with a full stop; 'tr' is the same simple romanised spelling for children (long vowels aa, ee, oo; short and long e / o both e / o; doubled consonants written double; h after a consonant is the breathy sound; the anusvara is m before p / b and at the end of a word, n elsewhere; retroflex and dental sounds are not told apart); 'say' cuts that spelling into syllables with capitals on the first syllable of each word. NOT yet checked by a native speaker. Telugu has no articles, so every noun is bare. No 'f', 'obj' or 'g' anywhere: every animal takes the same third-person non-masculine verb ending, the child's own sentences do not change for a girl or a boy, and no pattern puts a case ending on a placeholder (names ending in -ం or -డు would change before one). So animalForms carries only the English. FORMS. Verbs ('t') are the present continuous like the level 1 actions (ఆడుకుంటోంది 'is playing'); 'inf' is the verbal noun in -డం / -టం (ఆడుకోవడం 'playing'), which is what Telugu puts before వచ్చు (knows how to), ఇష్టం (likes) and మొదలుపెడదాం (let's start). Feelings and sizes are whole predicates that hold their own verb (సంతోషంగా ఉంది, పెద్దది, నిద్రలో ఉంది); 'me' chunks are whole first-person clauses, some with నాకు (నాకు ఆకలిగా ఉంది 'I am hungry'). 'loc' and 'to' carry the postposition or case ending (వెదురు అడవిలో, కొమ్మ మీద, వాగు దగ్గర, పార్కుకి, ఇంటికి). Family words carry మా 'our', the normal Telugu way to say 'my mum, my dad'; 'my friend' is నా నేస్తం, a word that fits a boy or a girl. 'brother' and 'sister' are the older brother and sister (అన్నయ్య, అక్క), and 'grandma' is the father's mother (నానమ్మ): Telugu has no single word for these. PATTERNS built to avoid a case ending on {animal}: 'isee' and 'iseething' are 'to me, X is visible' (నాకు ... కనిపిస్తోంది), so the thing seen stays nominative; 'animalcan' and 'needshome' name the animal first and go on with the pronoun ('{animal}, దానికి ... వచ్చు / కావాలి' = 'X, it knows how to ... / it needs ...'); 'lovefamily' and 'loveseason' use 'నాకు X అంటే చాలా ఇష్టం' (I like X very much), where X stays nominative; 'iscolour' is a question and answer ('{animal} ఏ రంగు? {colour}.' = 'What colour is X? Y.'), because Telugu would otherwise need -లో after the colour; 'withme' has no verb, because Telugu verbs would change between mum, dad and the family; 'iwear' and 'whenwear' avoid a 'wear' verb, because Telugu uses a different one for a hat, a coat, a scarf and an umbrella ('I am ready! Look, my ...!'; 'It is cold, so I need ...'); 'weprotect' is 'Our X, we protect it ourselves'; 'lets' is 'Come, let's start ...-ing!'. 'and' uses మరియు, the school-book 'and'. 'iseething' leaves out the eggs (plural, the verb would change) and things one cannot see (air, weather, heat, cold, wind, thunder). Known look-alikes a matching game must not offer as rival answers are listed in 'avoid': గాలి is both the wind (level 1) and the air; పాదాలు (feet) is inside మెత్తటి పాదాలు (paws); చేతులు (hands) is inside పొడవాటి చేతులు (arms); పిల్ల (young one) is in the baby, the joey and the tadpole.",
+ "notes": [
+  "WHAT THIS IS. The English master for level 2 of Language Animals. Copy it to web/data/lang/<code>.level2.json, set \"code\", and fill in every empty \"t\" (the words in your language) and \"say\" (a sound guide a grown-up can read aloud, capitals on the stressed syllable, same style as <code>.json). Russian and Hebrew also add \"tr\" (romanised spelling) beside every \"t\". Do not change any id, \"en\", \"icon\", \"picture\", \"group\", \"words\", slot name or {placeholder}. Level 1 (<code>.json, 84 words) stays as it is; ids here never repeat a level 1 id, and ids in \"words\" lists may point to either level.",
+  "WRITE FOR A CHILD OF 5 TO 10. Use the everyday word a parent would say, not the dictionary's first choice (es 'mamá' not 'madre' for 'my mum'; fr 'maman'). Keep to one regional standard per file, the same one as the level 1 file (es: Latin American; pt: Brazilian; fr: France; bzj: the Belize Kriol Project spelling).",
+  "FORMS. Every word has one main form, \"t\", chosen so it drops straight into the phrases. Each group's \"form\" line says which. In short: nouns carry 'the' (my-family words carry 'my'; food is written as it follows 'eats'); verbs are in the he/she/it form; weather entries are whole 'it is ...' clauses; feelings, sizes and the caring adjectives are predicates that already hold their own 'is' (so Spanish can use ser, estar or tener word by word).",
+  "EXTRA FORMS THAT ARE ALREADY IN THE FILE. Some words carry a second chunk with its own English: \"loc\" (where: 'in the rainforest'), \"to\" (where to: 'to the park'), \"inf\" (dictionary form of a verb: 'play'), \"me\" (a feeling said about yourself: 'I am happy'), \"when\" (time adverb: 'at night'). Fill in \"t\" and \"say\" (and \"tr\") inside each. Write the whole chunk, preposition and case included, lower-case, no full stop. \"moreForms\" asks for the same kind of chunk for some level 1 words (dictionary forms of the ten actions, where-chunks of nine nature words).",
+  "EXTRA FORMS YOU ADD ONLY IF YOUR LANGUAGE NEEDS THEM. (1) \"f\": the feminine form, an object { \"t\", \"say\", \"tr\" } beside \"t\", on any word, chunk or phrase whose wording changes when the animal (or the speaker) is feminine: feelings, sizes, caring adjectives, colours (put colour feminines in \"moreForms\" under the colour's id), and in Hebrew also verbs and whole phrases ('גר' / 'גרה'). (2) \"obj\": the object form, same shape, where a noun changes after 'I see', 'I love', 'I wear', 'We protect' (Russian accusative: 'луну', 'мою маму'). (3) In \"animalForms\", for each of the 32 animals: \"g\" = 'm' or 'f' (the grammatical gender of the name used in <code>.json; Russian may also use 'n'), and \"obj\" only where the name changes as an object. Spanish, Portuguese, French and Italian need \"g\" and \"f\"; Russian needs \"g\", \"f\" and \"obj\"; Hebrew needs \"g\" and \"f\"; Belize Kriol needs none of these, so leave them out.",
+  "PHRASES. \"slots\" says which words may fill each {placeholder} and in which form; a slot takes only those allowed words that actually have that form (a group named in a slot can also hold words without it, and those are left out). \"trap\" names the grammar problem that phrase could hit and how the stored forms avoid it: read it before translating. If a phrase still cannot be made to work with every allowed word, list the word ids that break it in an added \"not\": [ids] on the phrase rather than bending the sentence. \"fill\" tells the app how the phrase may be used: 'any' (any allowed word), 'live' (from today's real weather or date), 'facts' (only pairs listed in \"facts\", so the app never says something untrue about an animal), 'authored' (only in the written stories and conversations).",
+  "NO NATURAL EQUIVALENT. If a word, chunk, phrase or line has no natural equivalent in your language, do not force it and do not borrow the English: add \"skip\": true to that entry (or to that one chunk) and leave \"t\" empty. The app leaves skipped items out, and leaves out any unit line, story page or phrase filling that needs them. Likely cases: spring, autumn and winter in Belize Kriol; 'gum leaves' or 'leaf tent' where only a long description exists; a feeling that Russian can only say with a dative. A short, natural paraphrase is better than a skip when a child would understand it.",
+  "STORIES AND CONVERSATIONS. Each story uses only the words and phrases of its own unit and earlier units, so a child can read it after finishing the unit. Translate each page as a whole natural sentence, but keep to the same words (the ids in \"words\") and do not add vocabulary. Animal names are the ones in <code>.json. The facts are taken from the app's animal records: do not add colours, foods, places or habits that the English does not state. In \"conversation\", {name} is the child's own name.",
+  "CHANTS. These are call-and-response chants: a grown-up or the app says the 'call' lines, the child answers with the 'response' lines. Do NOT translate them literally. Write a natural four-line chant in your language with rhythm and, if you can, rhyme, on the same theme and using as many of the listed \"words\" as fit. Put the true meaning of what you wrote in an added \"gloss\" (English) on each line so the app can show it.",
+  "ICONS. Same codes as level 1: 'animal:<id>' or 'animal:<id>:<cell 0-9>' (cells: 0 resting, 1 and 2 moving, 3 eating, 4 its special behaviour, 5 asleep, 6 sun hat, 7 leaf umbrella, 8 scarf and woolly hat, 9 nightcap), 'land:<landscape id>', 'wx:<symbol>', 'swatch:<#rrggbb>', 'dots:<1-10>', or null for a letter tile. Icons are not unique: several words share a picture (three weather words use the storm symbol), so a matching game must not offer two words with the same icon as rival answers. Days, months, numbers above ten, family members without an animal picture and the little words are letter tiles.",
+  "UNITS. Twelve units in teaching order. \"words\" is the core list a child must learn (level 1 and level 2 ids mixed); \"more\" is optional extra vocabulary on the same theme; \"phrases\" lists the two or three phrases the unit introduces and may name a level 1 phrase id ('wears'); the level 1 phrases 'does' and 'here' are taken as known throughout. \"animal\" is the unit's guide and \"habitat\" its landscape.",
+  "CHECK BEFORE YOU HAND IT BACK. The file must be valid JSON; every \"t\" is filled or its entry says \"skip\": true; no id, icon or English text has changed; every {placeholder} in a phrase's \"en\" appears once in its \"t\" (and \"f\")."
+ ],
+ "groups": [
+  {
+   "id": "sky",
+   "en": "Sky and weather",
+   "t": "ఆకాశం, వాతావరణం",
+   "tr": "aakaasham, vaataavaranam",
+   "say": "AA-kaa-sham VAA-taa-va-ra-nam",
+   "form": "Nouns carry 'the'. The 'it is ...' entries are whole lower-case clauses, written the way the language really says that weather (es 'hace sol', 'está nublado', 'llueve'; fr 'il fait chaud', 'il pleut'; ru 'солнечно'; he 'שמשי'). They follow 'Today' and 'When' in the phrases, so do not force one verb on all of them."
+  },
+  {
+   "id": "time",
+   "en": "Seasons and time of day",
+   "t": "కాలాలు, సమయం",
+   "tr": "kaalaalu, samayam",
+   "say": "KAA-laa-lu SA-ma-yam",
+   "form": "'t' is the noun as it follows 'I love' (with its article where the language wants one). 'when' is the adverb chunk: 'in spring', 'at night', 'in the morning' (ru 'весной', 'ночью', 'утром'; es 'en primavera', 'de noche', 'por la mañana'). Belize has a rainy season and a dry season: skip spring, autumn and winter there if they are not natural."
+  },
+  {
+   "id": "calendar",
+   "en": "Days and months",
+   "t": "రోజులు, నెలలు",
+   "tr": "rojulu, nelalu",
+   "say": "RO-ju-lu NE-la-lu",
+   "form": "The bare name as it follows 'Today is' (no article, nominative). Keep the language's own capital-letter habit (es, fr, it, pt, ru write them small)."
+  },
+  {
+   "id": "feelings",
+   "en": "Feelings",
+   "t": "భావాలు",
+   "tr": "bhaavaalu",
+   "say": "BHAA-vaa-lu",
+   "form": "'t' is the predicate that follows an animal: 'is happy' (es 'está feliz', 'tiene hambre'; fr 'est content', 'a faim'; ru 'рад', 'хочет есть'; he 'שמח', 'רעב'). 'me' is the same feeling said about yourself: 'I am happy' (es 'estoy feliz', 'tengo sed'; ru 'мне холодно'), lower-case, no full stop. Where the form changes with gender, 't' is masculine and you add 'f' (see notes)."
+  },
+  {
+   "id": "family",
+   "en": "Family",
+   "t": "కుటుంబం",
+   "tr": "kutumbam",
+   "say": "KU-tum-bam",
+   "form": "My-family words carry 'my' (es 'mi mamá', fr 'ma maman', ru 'моя мама', he 'אמא שלי', it 'mia mamma') so the possessive never has to agree inside a phrase. Animal-family words carry 'the'."
+  },
+  {
+   "id": "food",
+   "en": "Food the animals eat",
+   "t": "జంతువుల ఆహారం",
+   "tr": "jantuvula aahaaram",
+   "say": "JAN-tu-vu-la AA-haa-ram",
+   "form": "Written exactly as it follows 'eats': en 'bamboo', 'a fig' (es 'bambú', 'un higo'; fr 'du bambou', 'une figue'; ru accusative 'бамбук', 'траву'). 'drinks' is a verb in the he/she/it form."
+  },
+  {
+   "id": "homes",
+   "en": "Homes and habitats",
+   "t": "ఇళ్లు, నివాసాలు",
+   "tr": "illu, nivaasaalu",
+   "say": "IL-lu NI-vaa-saa-lu",
+   "form": "'t' is the noun with 'the'. 'loc' is the whole where-chunk with its preposition and case: 'in the rainforest', 'on the branch', 'by the stream' (ru 'в тропическом лесу'; pt 'na floresta'; he 'ביער הגשם')."
+  },
+  {
+   "id": "kinds",
+   "en": "Animal kinds and babies",
+   "t": "జంతువులు, పిల్లలు",
+   "tr": "jantuvulu, pillalu",
+   "say": "JAN-tu-vu-lu PIL-la-lu",
+   "form": "Nouns with 'the', singular (except 'the eggs')."
+  },
+  {
+   "id": "body2",
+   "en": "More body parts",
+   "t": "మరిన్ని శరీర భాగాలు",
+   "tr": "marinni shareera bhaagaalu",
+   "say": "MA-rin-ni SHA-ree-ra BHAA-gaa-lu",
+   "form": "Nouns with 'the', same style as the level 1 body words (plural where English is plural)."
+  },
+  {
+   "id": "sizes",
+   "en": "Sizes and opposites",
+   "t": "పరిమాణాలు, వ్యతిరేక పదాలు",
+   "tr": "parimaanaalu, vyatireka padaalu",
+   "say": "PA-ri-maa-naa-lu VYA-ti-re-ka PA-daa-lu",
+   "form": "'t' is the predicate that follows an animal: 'is big', 'is wet' (es chooses ser or estar per word: 'es grande', 'está mojado'; ru and he have no 'is': 'большой', 'גדול'). Masculine in 't', feminine in 'f' where it differs."
+  },
+  {
+   "id": "places",
+   "en": "Places to go",
+   "t": "వెళ్లే చోట్లు",
+   "tr": "velle chotlu",
+   "say": "VEL-le CHOT-lu",
+   "form": "'t' is the noun with 'the'. 'to' is the whole chunk that follows 'Let's go': 'to the park' (es 'al parque', fr 'au parc', ru 'в парк', he 'לפארק')."
+  },
+  {
+   "id": "play",
+   "en": "Things to do outside",
+   "t": "బయట ఆటలు",
+   "tr": "bayata aatalu",
+   "say": "BA-ya-ta AA-ta-lu",
+   "form": "'t' is the he/she/it form, like the level 1 actions ('plays'). 'inf' is the dictionary form that follows 'I can', 'I like to', 'Let's' ('play': es 'jugar', ru 'играть', he 'לשחק', bzj 'play')."
+  },
+  {
+   "id": "bignumbers",
+   "en": "Numbers 11 to 20 and tens",
+   "t": "పదకొండు నుంచి ఇరవై, పదులు",
+   "tr": "padakondu nunchi iravai, padulu",
+   "say": "PA-da-kon-du NUN-chi I-ra-vai PA-du-lu",
+   "form": "Counting form, as said when counting aloud."
+  },
+  {
+   "id": "little",
+   "en": "Question words and little words",
+   "t": "ప్రశ్నలు, చిన్న పదాలు",
+   "tr": "prashnalu, chinna padaalu",
+   "say": "PRASH-na-lu CHIN-na PA-daa-lu",
+   "form": "Card words only: they are never dropped into a phrase slot, so write the plain dictionary form."
+  },
+  {
+   "id": "caring",
+   "en": "Caring for nature",
+   "t": "ప్రకృతిని కాపాడటం",
+   "tr": "prakrutini kaapaadatam",
+   "say": "PRA-kru-ti-ni KAA-paa-da-tam",
+   "form": "Verbs: 't' he/she/it form, 'inf' dictionary form. 'is safe', 'is clean', 'is rare', 'is quiet' are predicates like the sizes. Nouns carry 'the'."
+  }
+ ],
+ "words": [
+  {
+   "id": "thunder",
+   "group": "sky",
+   "en": "the thunder",
+   "t": "ఉరుము",
+   "tr": "urumu",
+   "say": "U-ru-mu",
+   "icon": "wx:storm"
+  },
+  {
+   "id": "lightning",
+   "group": "sky",
+   "en": "the lightning",
+   "t": "మెరుపు",
+   "tr": "merupu",
+   "say": "ME-ru-pu",
+   "icon": "wx:storm"
+  },
+  {
+   "id": "drizzle",
+   "group": "sky",
+   "en": "the drizzle",
+   "t": "చిరుజల్లు",
+   "tr": "chirujallu",
+   "say": "CHI-ru-jal-lu",
+   "icon": "wx:rain"
+  },
+  {
+   "id": "snowflake",
+   "group": "sky",
+   "en": "the snowflake",
+   "t": "మంచు రేకు",
+   "tr": "manchu reku",
+   "say": "MAN-chu RE-ku",
+   "icon": "wx:cold",
+   "avoid": [
+    "snow"
+   ]
+  },
+  {
+   "id": "ice",
+   "group": "sky",
+   "en": "the ice",
+   "t": "మంచుగడ్డ",
+   "tr": "manchugadda",
+   "say": "MAN-chu-gad-da",
+   "icon": "wx:cold",
+   "avoid": [
+    "snow"
+   ]
+  },
+  {
+   "id": "puddle",
+   "group": "sky",
+   "en": "the puddle",
+   "t": "నీటి గుంట",
+   "tr": "neeti gunta",
+   "say": "NEE-ti GUN-ta",
+   "icon": null
+  },
+  {
+   "id": "thermometer",
+   "group": "sky",
+   "en": "the thermometer",
+   "t": "థర్మామీటర్",
+   "tr": "tharmaameetar",
+   "say": "THAR-maa-mee-tar",
+   "icon": "wx:hot"
+  },
+  {
+   "id": "shade",
+   "group": "sky",
+   "en": "the shade",
+   "t": "నీడ",
+   "tr": "needa",
+   "say": "NEE-da",
+   "icon": "animal:bat-white:5"
+  },
+  {
+   "id": "air",
+   "group": "sky",
+   "en": "the air",
+   "t": "గాలి",
+   "tr": "gaali",
+   "say": "GAA-li",
+   "icon": "wx:wind",
+   "avoid": [
+    "wind"
+   ]
+  },
+  {
+   "id": "weather",
+   "group": "sky",
+   "en": "the weather",
+   "t": "వాతావరణం",
+   "tr": "vaataavaranam",
+   "say": "VAA-taa-va-ra-nam",
+   "icon": "wx:cloud"
+  },
+  {
+   "id": "issunny",
+   "group": "sky",
+   "en": "it is sunny",
+   "t": "ఎండ కాస్తోంది",
+   "tr": "enda kaastondi",
+   "say": "EN-da KAAS-ton-di",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "iscloudy",
+   "group": "sky",
+   "en": "it is cloudy",
+   "t": "మబ్బుగా ఉంది",
+   "tr": "mabbugaa undi",
+   "say": "MAB-bu-gaa UN-di",
+   "icon": "wx:cloud"
+  },
+  {
+   "id": "israining",
+   "group": "sky",
+   "en": "it is raining",
+   "t": "వాన పడుతోంది",
+   "tr": "vaana padutondi",
+   "say": "VAA-na PA-du-ton-di",
+   "icon": "wx:rain"
+  },
+  {
+   "id": "issnowing",
+   "group": "sky",
+   "en": "it is snowing",
+   "t": "మంచు కురుస్తోంది",
+   "tr": "manchu kurustondi",
+   "say": "MAN-chu KU-rus-ton-di",
+   "icon": "wx:snow"
+  },
+  {
+   "id": "iswindy",
+   "group": "sky",
+   "en": "it is windy",
+   "t": "గాలి వీస్తోంది",
+   "tr": "gaali veestondi",
+   "say": "GAA-li VEES-ton-di",
+   "icon": "wx:wind"
+  },
+  {
+   "id": "isfoggy",
+   "group": "sky",
+   "en": "it is foggy",
+   "t": "పొగమంచు కమ్ముకుంది",
+   "tr": "pogamanchu kammukundi",
+   "say": "PO-ga-man-chu KAM-mu-kun-di",
+   "icon": "wx:fog"
+  },
+  {
+   "id": "isstormy",
+   "group": "sky",
+   "en": "there is a storm",
+   "t": "గాలివాన కురుస్తోంది",
+   "tr": "gaalivaana kurustondi",
+   "say": "GAA-li-vaa-na KU-rus-ton-di",
+   "icon": "wx:storm"
+  },
+  {
+   "id": "ishot",
+   "group": "sky",
+   "en": "it is hot",
+   "t": "వేడిగా ఉంది",
+   "tr": "vedigaa undi",
+   "say": "VE-di-gaa UN-di",
+   "icon": "wx:hot",
+   "avoid": [
+    "feelhot"
+   ]
+  },
+  {
+   "id": "iscold",
+   "group": "sky",
+   "en": "it is cold",
+   "t": "చలిగా ఉంది",
+   "tr": "chaligaa undi",
+   "say": "CHA-li-gaa UN-di",
+   "icon": "wx:cold",
+   "avoid": [
+    "feelcold"
+   ]
+  },
+  {
+   "id": "iswarm",
+   "group": "sky",
+   "en": "it is warm",
+   "t": "వెచ్చగా ఉంది",
+   "tr": "vechchagaa undi",
+   "say": "VECH-cha-gaa UN-di",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "iscool",
+   "group": "sky",
+   "en": "it is cool",
+   "t": "చల్లగా ఉంది",
+   "tr": "challagaa undi",
+   "say": "CHAL-la-gaa UN-di",
+   "icon": "wx:cloud"
+  },
+  {
+   "id": "spring",
+   "group": "time",
+   "en": "spring",
+   "t": "వసంత కాలం",
+   "tr": "vasanta kaalam",
+   "say": "VA-san-ta KAA-lam",
+   "icon": "land:himalaya",
+   "when": {
+    "en": "in spring",
+    "t": "వసంత కాలంలో",
+    "tr": "vasanta kaalanlo",
+    "say": "VA-san-ta KAA-lan-lo"
+   }
+  },
+  {
+   "id": "summer",
+   "group": "time",
+   "en": "summer",
+   "t": "ఎండాకాలం",
+   "tr": "endaakaalam",
+   "say": "EN-daa-kaa-lam",
+   "icon": "wx:sun",
+   "when": {
+    "en": "in summer",
+    "t": "ఎండాకాలంలో",
+    "tr": "endaakaalanlo",
+    "say": "EN-daa-kaa-lan-lo"
+   }
+  },
+  {
+   "id": "autumn",
+   "group": "time",
+   "en": "autumn",
+   "t": "ఆకురాలే కాలం",
+   "tr": "aakuraale kaalam",
+   "say": "AA-ku-raa-le KAA-lam",
+   "icon": "land:qinling",
+   "when": {
+    "en": "in autumn",
+    "t": "ఆకురాలే కాలంలో",
+    "tr": "aakuraale kaalanlo",
+    "say": "AA-ku-raa-le KAA-lan-lo"
+   }
+  },
+  {
+   "id": "winter",
+   "group": "time",
+   "en": "winter",
+   "t": "చలికాలం",
+   "tr": "chalikaalam",
+   "say": "CHA-li-kaa-lam",
+   "icon": "wx:snow",
+   "when": {
+    "en": "in winter",
+    "t": "చలికాలంలో",
+    "tr": "chalikaalanlo",
+    "say": "CHA-li-kaa-lan-lo"
+   }
+  },
+  {
+   "id": "rainyseason",
+   "group": "time",
+   "en": "the rainy season",
+   "t": "వానాకాలం",
+   "tr": "vaanaakaalam",
+   "say": "VAA-naa-kaa-lam",
+   "icon": "wx:rain",
+   "when": {
+    "en": "in the rainy season",
+    "t": "వానాకాలంలో",
+    "tr": "vaanaakaalanlo",
+    "say": "VAA-naa-kaa-lan-lo"
+   }
+  },
+  {
+   "id": "dryseason",
+   "group": "time",
+   "en": "the dry season",
+   "t": "వానలు లేని కాలం",
+   "tr": "vaanalu leni kaalam",
+   "say": "VAA-na-lu LE-ni KAA-lam",
+   "icon": "wx:hot",
+   "when": {
+    "en": "in the dry season",
+    "t": "వానలు లేని కాలంలో",
+    "tr": "vaanalu leni kaalanlo",
+    "say": "VAA-na-lu LE-ni KAA-lan-lo"
+   }
+  },
+  {
+   "id": "day",
+   "group": "time",
+   "en": "the day",
+   "t": "పగలు",
+   "tr": "pagalu",
+   "say": "PA-ga-lu",
+   "icon": "wx:sun",
+   "when": {
+    "en": "in the day",
+    "t": "పగటిపూట",
+    "tr": "pagatipoota",
+    "say": "PA-ga-ti-poo-ta"
+   }
+  },
+  {
+   "id": "night",
+   "group": "time",
+   "en": "the night",
+   "t": "రాత్రి",
+   "tr": "raatri",
+   "say": "RAAT-ri",
+   "icon": "wx:moon",
+   "when": {
+    "en": "at night",
+    "t": "రాత్రిపూట",
+    "tr": "raatripoota",
+    "say": "RAAT-ri-poo-ta"
+   }
+  },
+  {
+   "id": "morning",
+   "group": "time",
+   "en": "the morning",
+   "t": "ఉదయం",
+   "tr": "udayam",
+   "say": "U-da-yam",
+   "icon": "wx:sun",
+   "when": {
+    "en": "in the morning",
+    "t": "ఉదయం పూట",
+    "tr": "udayam poota",
+    "say": "U-da-yam POO-ta"
+   }
+  },
+  {
+   "id": "afternoon",
+   "group": "time",
+   "en": "the afternoon",
+   "t": "మధ్యాహ్నం",
+   "tr": "madhyaahnam",
+   "say": "MADH-yaah-nam",
+   "icon": null,
+   "when": {
+    "en": "in the afternoon",
+    "t": "మధ్యాహ్నం పూట",
+    "tr": "madhyaahnam poota",
+    "say": "MADH-yaah-nam POO-ta"
+   }
+  },
+  {
+   "id": "evening",
+   "group": "time",
+   "en": "the evening",
+   "t": "సాయంత్రం",
+   "tr": "saayantram",
+   "say": "SAA-yant-ram",
+   "icon": "wx:star",
+   "when": {
+    "en": "in the evening",
+    "t": "సాయంత్రం పూట",
+    "tr": "saayantram poota",
+    "say": "SAA-yant-ram POO-ta"
+   }
+  },
+  {
+   "id": "sunrise",
+   "group": "time",
+   "en": "the sunrise",
+   "t": "సూర్యోదయం",
+   "tr": "sooryodayam",
+   "say": "SOOR-yo-da-yam",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "sunset",
+   "group": "time",
+   "en": "the sunset",
+   "t": "సూర్యాస్తమయం",
+   "tr": "sooryaastamayam",
+   "say": "SOOR-yaas-ta-ma-yam",
+   "icon": "wx:sun"
+  },
+  {
+   "id": "today",
+   "group": "time",
+   "en": "today",
+   "t": "ఈ రోజు",
+   "tr": "ee roju",
+   "say": "EE RO-ju",
+   "icon": null
+  },
+  {
+   "id": "tomorrow",
+   "group": "time",
+   "en": "tomorrow",
+   "t": "రేపు",
+   "tr": "repu",
+   "say": "RE-pu",
+   "icon": null
+  },
+  {
+   "id": "yesterday",
+   "group": "time",
+   "en": "yesterday",
+   "t": "నిన్న",
+   "tr": "ninna",
+   "say": "NIN-na",
+   "icon": null
+  },
+  {
+   "id": "now",
+   "group": "time",
+   "en": "now",
+   "t": "ఇప్పుడు",
+   "tr": "ippudu",
+   "say": "IP-pu-du",
+   "icon": null
+  },
+  {
+   "id": "monday",
+   "group": "calendar",
+   "en": "Monday",
+   "t": "సోమవారం",
+   "tr": "somavaaram",
+   "say": "SO-ma-vaa-ram",
+   "icon": null
+  },
+  {
+   "id": "tuesday",
+   "group": "calendar",
+   "en": "Tuesday",
+   "t": "మంగళవారం",
+   "tr": "mangalavaaram",
+   "say": "MAN-ga-la-vaa-ram",
+   "icon": null
+  },
+  {
+   "id": "wednesday",
+   "group": "calendar",
+   "en": "Wednesday",
+   "t": "బుధవారం",
+   "tr": "budhavaaram",
+   "say": "BU-dha-vaa-ram",
+   "icon": null
+  },
+  {
+   "id": "thursday",
+   "group": "calendar",
+   "en": "Thursday",
+   "t": "గురువారం",
+   "tr": "guruvaaram",
+   "say": "GU-ru-vaa-ram",
+   "icon": null
+  },
+  {
+   "id": "friday",
+   "group": "calendar",
+   "en": "Friday",
+   "t": "శుక్రవారం",
+   "tr": "shukravaaram",
+   "say": "SHUK-ra-vaa-ram",
+   "icon": null
+  },
+  {
+   "id": "saturday",
+   "group": "calendar",
+   "en": "Saturday",
+   "t": "శనివారం",
+   "tr": "shanivaaram",
+   "say": "SHA-ni-vaa-ram",
+   "icon": null
+  },
+  {
+   "id": "sunday",
+   "group": "calendar",
+   "en": "Sunday",
+   "t": "ఆదివారం",
+   "tr": "aadivaaram",
+   "say": "AA-di-vaa-ram",
+   "icon": null
+  },
+  {
+   "id": "january",
+   "group": "calendar",
+   "en": "January",
+   "t": "జనవరి",
+   "tr": "janavari",
+   "say": "JA-na-va-ri",
+   "icon": null
+  },
+  {
+   "id": "february",
+   "group": "calendar",
+   "en": "February",
+   "t": "ఫిబ్రవరి",
+   "tr": "fibravari",
+   "say": "FIB-ra-va-ri",
+   "icon": null
+  },
+  {
+   "id": "march",
+   "group": "calendar",
+   "en": "March",
+   "t": "మార్చి",
+   "tr": "maarchi",
+   "say": "MAAR-chi",
+   "icon": null
+  },
+  {
+   "id": "april",
+   "group": "calendar",
+   "en": "April",
+   "t": "ఏప్రిల్",
+   "tr": "epril",
+   "say": "EP-ril",
+   "icon": null
+  },
+  {
+   "id": "may",
+   "group": "calendar",
+   "en": "May",
+   "t": "మే",
+   "tr": "me",
+   "say": "ME",
+   "icon": null
+  },
+  {
+   "id": "june",
+   "group": "calendar",
+   "en": "June",
+   "t": "జూన్",
+   "tr": "joon",
+   "say": "JOON",
+   "icon": null
+  },
+  {
+   "id": "july",
+   "group": "calendar",
+   "en": "July",
+   "t": "జూలై",
+   "tr": "joolai",
+   "say": "JOO-lai",
+   "icon": null
+  },
+  {
+   "id": "august",
+   "group": "calendar",
+   "en": "August",
+   "t": "ఆగస్టు",
+   "tr": "aagastu",
+   "say": "AA-gas-tu",
+   "icon": null
+  },
+  {
+   "id": "september",
+   "group": "calendar",
+   "en": "September",
+   "t": "సెప్టెంబరు",
+   "tr": "septembaru",
+   "say": "SEP-tem-ba-ru",
+   "icon": null
+  },
+  {
+   "id": "october",
+   "group": "calendar",
+   "en": "October",
+   "t": "అక్టోబరు",
+   "tr": "aktobaru",
+   "say": "AK-to-ba-ru",
+   "icon": null
+  },
+  {
+   "id": "november",
+   "group": "calendar",
+   "en": "November",
+   "t": "నవంబరు",
+   "tr": "navambaru",
+   "say": "NA-vam-ba-ru",
+   "icon": null
+  },
+  {
+   "id": "december",
+   "group": "calendar",
+   "en": "December",
+   "t": "డిసెంబరు",
+   "tr": "disembaru",
+   "say": "DI-sem-ba-ru",
+   "icon": null
+  },
+  {
+   "id": "happy",
+   "group": "feelings",
+   "en": "is happy",
+   "t": "సంతోషంగా ఉంది",
+   "tr": "santoshangaa undi",
+   "say": "SAN-to-shan-gaa UN-di",
+   "icon": "animal:panda-giant:4",
+   "me": {
+    "en": "I am happy",
+    "t": "నేను సంతోషంగా ఉన్నాను",
+    "tr": "nenu santoshangaa unnaanu",
+    "say": "NE-nu SAN-to-shan-gaa UN-naa-nu"
+   }
+  },
+  {
+   "id": "sad",
+   "group": "feelings",
+   "en": "is sad",
+   "t": "దిగులుగా ఉంది",
+   "tr": "digulugaa undi",
+   "say": "DI-gu-lu-gaa UN-di",
+   "icon": null,
+   "me": {
+    "en": "I am sad",
+    "t": "నేను దిగులుగా ఉన్నాను",
+    "tr": "nenu digulugaa unnaanu",
+    "say": "NE-nu DI-gu-lu-gaa UN-naa-nu"
+   }
+  },
+  {
+   "id": "sleepy",
+   "group": "feelings",
+   "en": "is sleepy",
+   "t": "నిద్ర మత్తులో ఉంది",
+   "tr": "nidra mattulo undi",
+   "say": "NID-ra MAT-tu-lo UN-di",
+   "icon": "animal:koala-vic:5",
+   "me": {
+    "en": "I am sleepy",
+    "t": "నాకు నిద్ర వస్తోంది",
+    "tr": "naaku nidra vastondi",
+    "say": "NAA-ku NID-ra VAS-ton-di"
+   }
+  },
+  {
+   "id": "hungry",
+   "group": "feelings",
+   "en": "is hungry",
+   "t": "ఆకలితో ఉంది",
+   "tr": "aakalito undi",
+   "say": "AA-ka-li-to UN-di",
+   "icon": "animal:capy-guineapig:3",
+   "me": {
+    "en": "I am hungry",
+    "t": "నాకు ఆకలిగా ఉంది",
+    "tr": "naaku aakaligaa undi",
+    "say": "NAA-ku AA-ka-li-gaa UN-di"
+   }
+  },
+  {
+   "id": "thirsty",
+   "group": "feelings",
+   "en": "is thirsty",
+   "t": "దాహంతో ఉంది",
+   "tr": "daahanto undi",
+   "say": "DAA-han-to UN-di",
+   "icon": null,
+   "me": {
+    "en": "I am thirsty",
+    "t": "నాకు దాహంగా ఉంది",
+    "tr": "naaku daahangaa undi",
+    "say": "NAA-ku DAA-han-gaa UN-di"
+   }
+  },
+  {
+   "id": "feelhot",
+   "group": "feelings",
+   "en": "is hot",
+   "t": "వేడితో ఇబ్బంది పడుతోంది",
+   "tr": "vedito ibbandi padutondi",
+   "say": "VE-di-to IB-ban-di PA-du-ton-di",
+   "icon": "animal:bat-flyingfox:4",
+   "me": {
+    "en": "I am hot",
+    "t": "నాకు వేడిగా ఉంది",
+    "tr": "naaku vedigaa undi",
+    "say": "NAA-ku VE-di-gaa UN-di"
+   },
+   "avoid": [
+    "ishot"
+   ]
+  },
+  {
+   "id": "feelcold",
+   "group": "feelings",
+   "en": "is cold",
+   "t": "చలితో వణుకుతోంది",
+   "tr": "chalito vanukutondi",
+   "say": "CHA-li-to VA-nu-ku-ton-di",
+   "icon": "animal:panda-red:8",
+   "me": {
+    "en": "I am cold",
+    "t": "నాకు చలిగా ఉంది",
+    "tr": "naaku chaligaa undi",
+    "say": "NAA-ku CHA-li-gaa UN-di"
+   },
+   "avoid": [
+    "iscold"
+   ]
+  },
+  {
+   "id": "calm",
+   "group": "feelings",
+   "en": "is calm",
+   "t": "ప్రశాంతంగా ఉంది",
+   "tr": "prashaantangaa undi",
+   "say": "PRA-shaan-tan-gaa UN-di",
+   "icon": "animal:snake-kingcobra:4",
+   "me": {
+    "en": "I am calm",
+    "t": "నేను ప్రశాంతంగా ఉన్నాను",
+    "tr": "nenu prashaantangaa unnaanu",
+    "say": "NE-nu PRA-shaan-tan-gaa UN-naa-nu"
+   }
+  },
+  {
+   "id": "shy",
+   "group": "feelings",
+   "en": "is shy",
+   "t": "సిగ్గుపడుతోంది",
+   "tr": "siggupadutondi",
+   "say": "SIG-gu-pa-du-ton-di",
+   "icon": "animal:snake-kingcobra:0",
+   "me": {
+    "en": "I am shy",
+    "t": "నాకు సిగ్గుగా ఉంది",
+    "tr": "naaku siggugaa undi",
+    "say": "NAA-ku SIG-gu-gaa UN-di"
+   }
+  },
+  {
+   "id": "playful",
+   "group": "feelings",
+   "en": "is playful",
+   "t": "ఆడుకోవాలని ఉత్సాహంగా ఉంది",
+   "tr": "aadukovaalani utsaahangaa undi",
+   "say": "AA-du-ko-vaa-la-ni UT-saa-han-gaa UN-di",
+   "icon": "animal:panda-qinling:4",
+   "me": {
+    "en": "I am playful",
+    "t": "నాకు ఆడుకోవాలని ఉంది",
+    "tr": "naaku aadukovaalani undi",
+    "say": "NAA-ku AA-du-ko-vaa-la-ni UN-di"
+   }
+  },
+  {
+   "id": "curious",
+   "group": "feelings",
+   "en": "is curious",
+   "t": "కుతూహలంగా చూస్తోంది",
+   "tr": "kutoohalangaa choostondi",
+   "say": "KU-too-ha-lan-gaa CHOOS-ton-di",
+   "icon": "animal:capy-guineapig:4",
+   "me": {
+    "en": "I am curious",
+    "t": "నాకు తెలుసుకోవాలని ఉంది",
+    "tr": "naaku telusukovaalani undi",
+    "say": "NAA-ku TE-lu-su-ko-vaa-la-ni UN-di"
+   }
+  },
+  {
+   "id": "friendly",
+   "group": "feelings",
+   "en": "is friendly",
+   "t": "స్నేహంగా ఉంది",
+   "tr": "snehangaa undi",
+   "say": "SNE-han-gaa UN-di",
+   "icon": "animal:snake-sfgarter:0",
+   "me": {
+    "en": "I am friendly",
+    "t": "నేను స్నేహంగా ఉంటాను",
+    "tr": "nenu snehangaa untaanu",
+    "say": "NE-nu SNE-han-gaa UN-taa-nu"
+   }
+  },
+  {
+   "id": "well",
+   "group": "feelings",
+   "en": "is well",
+   "t": "బాగుంది",
+   "tr": "baagundi",
+   "say": "BAA-gun-di",
+   "icon": null,
+   "me": {
+    "en": "I am fine",
+    "t": "నేను బాగున్నాను",
+    "tr": "nenu baagunnaanu",
+    "say": "NE-nu BAA-gun-naa-nu"
+   }
+  },
+  {
+   "id": "mum",
+   "group": "family",
+   "en": "my mum",
+   "t": "మా అమ్మ",
+   "tr": "maa amma",
+   "say": "MAA AM-ma",
+   "icon": "animal:koala-joey:3"
+  },
+  {
+   "id": "dad",
+   "group": "family",
+   "en": "my dad",
+   "t": "మా నాన్న",
+   "tr": "maa naanna",
+   "say": "MAA NAAN-na",
+   "icon": "animal:glass-nouns:4"
+  },
+  {
+   "id": "brother",
+   "group": "family",
+   "en": "my brother",
+   "t": "మా అన్నయ్య",
+   "tr": "maa annayya",
+   "say": "MAA AN-nay-ya",
+   "icon": null
+  },
+  {
+   "id": "sister",
+   "group": "family",
+   "en": "my sister",
+   "t": "మా అక్క",
+   "tr": "maa akka",
+   "say": "MAA AK-ka",
+   "icon": null
+  },
+  {
+   "id": "grandma",
+   "group": "family",
+   "en": "my grandma",
+   "t": "మా నానమ్మ",
+   "tr": "maa naanamma",
+   "say": "MAA NAA-nam-ma",
+   "icon": null
+  },
+  {
+   "id": "grandpa",
+   "group": "family",
+   "en": "my grandpa",
+   "t": "మా తాతయ్య",
+   "tr": "maa taatayya",
+   "say": "MAA TAA-tay-ya",
+   "icon": null
+  },
+  {
+   "id": "family",
+   "group": "family",
+   "en": "my family",
+   "t": "మా కుటుంబం",
+   "tr": "maa kutumbam",
+   "say": "MAA KU-tum-bam",
+   "icon": "animal:bat-white:4"
+  },
+  {
+   "id": "friend",
+   "group": "family",
+   "en": "my friend",
+   "t": "నా నేస్తం",
+   "tr": "naa nestam",
+   "say": "NAA NES-tam",
+   "icon": "animal:capy-mara:4"
+  },
+  {
+   "id": "baby",
+   "group": "family",
+   "en": "the baby",
+   "t": "బుజ్జి పిల్ల",
+   "tr": "bujji pilla",
+   "say": "BUJ-ji PIL-la",
+   "icon": "animal:koala-joey:2",
+   "avoid": [
+    "joey",
+    "tadpole"
+   ]
+  },
+  {
+   "id": "mother",
+   "group": "family",
+   "en": "the mother",
+   "t": "తల్లి",
+   "tr": "talli",
+   "say": "TAL-li",
+   "icon": "animal:koala-joey:0"
+  },
+  {
+   "id": "father",
+   "group": "family",
+   "en": "the father",
+   "t": "తండ్రి",
+   "tr": "tandri",
+   "say": "TAND-ri",
+   "icon": "animal:glass-mashpi:4"
+  },
+  {
+   "id": "together",
+   "group": "family",
+   "en": "together",
+   "t": "కలిసి",
+   "tr": "kalisi",
+   "say": "KA-li-si",
+   "icon": "animal:koala-joey:5"
+  },
+  {
+   "id": "bamboo",
+   "group": "food",
+   "en": "bamboo",
+   "t": "వెదురు",
+   "tr": "veduru",
+   "say": "VE-du-ru",
+   "icon": "animal:panda-giant:3"
+  },
+  {
+   "id": "leaves",
+   "group": "food",
+   "en": "leaves",
+   "t": "ఆకులు",
+   "tr": "aakulu",
+   "say": "AA-ku-lu",
+   "icon": "animal:sloth-maned:3",
+   "avoid": [
+    "gumleaves",
+    "leaf"
+   ]
+  },
+  {
+   "id": "gumleaves",
+   "group": "food",
+   "en": "gum leaves",
+   "t": "నీలగిరి ఆకులు",
+   "tr": "neelagiri aakulu",
+   "say": "NEE-la-gi-ri AA-ku-lu",
+   "icon": "animal:koala-qld:3",
+   "avoid": [
+    "leaves",
+    "gumtree"
+   ]
+  },
+  {
+   "id": "fruit",
+   "group": "food",
+   "en": "fruit",
+   "t": "పండ్లు",
+   "tr": "pandlu",
+   "say": "PAND-lu",
+   "icon": "animal:bat-spectacled:3",
+   "avoid": [
+    "fig"
+   ]
+  },
+  {
+   "id": "fig",
+   "group": "food",
+   "en": "a fig",
+   "t": "అంజీర పండు",
+   "tr": "anjeera pandu",
+   "say": "AN-jee-ra PAN-du",
+   "icon": "animal:bat-white:3",
+   "avoid": [
+    "fruit"
+   ]
+  },
+  {
+   "id": "berries",
+   "group": "food",
+   "en": "berries",
+   "t": "బెర్రీలు",
+   "tr": "berreelu",
+   "say": "BER-ree-lu",
+   "icon": "animal:alala:3"
+  },
+  {
+   "id": "nectar",
+   "group": "food",
+   "en": "nectar",
+   "t": "మకరందం",
+   "tr": "makarandam",
+   "say": "MA-ka-ran-dam",
+   "icon": "animal:bat-flyingfox:3"
+  },
+  {
+   "id": "insect",
+   "group": "food",
+   "en": "an insect",
+   "t": "పురుగు",
+   "tr": "purugu",
+   "say": "PU-ru-gu",
+   "icon": "animal:glass-manduriacu:3"
+  },
+  {
+   "id": "moth",
+   "group": "food",
+   "en": "a moth",
+   "t": "చిమ్మట",
+   "tr": "chimmata",
+   "say": "CHIM-ma-ta",
+   "icon": "animal:bat-painted:3"
+  },
+  {
+   "id": "grass",
+   "group": "food",
+   "en": "grass",
+   "t": "గడ్డి",
+   "tr": "gaddi",
+   "say": "GAD-di",
+   "icon": "animal:capy-mara:3"
+  },
+  {
+   "id": "water",
+   "group": "food",
+   "en": "water",
+   "t": "నీళ్లు",
+   "tr": "neellu",
+   "say": "NEEL-lu",
+   "icon": "animal:snake-sfgarter:4"
+  },
+  {
+   "id": "food",
+   "group": "food",
+   "en": "food",
+   "t": "ఆహారం",
+   "tr": "aahaaram",
+   "say": "AA-haa-ram",
+   "icon": "animal:panda-qinling:3"
+  },
+  {
+   "id": "drinks",
+   "group": "food",
+   "en": "drinks",
+   "t": "తాగుతోంది",
+   "tr": "taagutondi",
+   "say": "TAA-gu-ton-di",
+   "icon": null,
+   "inf": {
+    "en": "drink",
+    "t": "తాగడం",
+    "tr": "taagadam",
+    "say": "TAA-ga-dam"
+   }
+  },
+  {
+   "id": "rainforest",
+   "group": "homes",
+   "en": "the rainforest",
+   "t": "వర్షారణ్యం",
+   "tr": "varshaaranyam",
+   "say": "VAR-shaa-ran-yam",
+   "icon": "land:wettropics",
+   "loc": {
+    "en": "in the rainforest",
+    "t": "వర్షారణ్యంలో",
+    "tr": "varshaaranyanlo",
+    "say": "VAR-shaa-ran-yan-lo"
+   }
+  },
+  {
+   "id": "bambooforest",
+   "group": "homes",
+   "en": "the bamboo forest",
+   "t": "వెదురు అడవి",
+   "tr": "veduru adavi",
+   "say": "VE-du-ru A-da-vi",
+   "icon": "land:sichuan",
+   "loc": {
+    "en": "in the bamboo forest",
+    "t": "వెదురు అడవిలో",
+    "tr": "veduru adavilo",
+    "say": "VE-du-ru A-da-vi-lo"
+   }
+  },
+  {
+   "id": "cloudforest",
+   "group": "homes",
+   "en": "the cloud forest",
+   "t": "మబ్బుల అడవి",
+   "tr": "mabbula adavi",
+   "say": "MAB-bu-la A-da-vi",
+   "icon": "land:choco",
+   "loc": {
+    "en": "in the cloud forest",
+    "t": "మబ్బుల అడవిలో",
+    "tr": "mabbula adavilo",
+    "say": "MAB-bu-la A-da-vi-lo"
+   }
+  },
+  {
+   "id": "mountainforest",
+   "group": "homes",
+   "en": "the mountain forest",
+   "t": "కొండ అడవి",
+   "tr": "konda adavi",
+   "say": "KON-da A-da-vi",
+   "icon": "land:himalaya",
+   "loc": {
+    "en": "in the mountain forest",
+    "t": "కొండ అడవిలో",
+    "tr": "konda adavilo",
+    "say": "KON-da A-da-vi-lo"
+   }
+  },
+  {
+   "id": "gumtree",
+   "group": "homes",
+   "en": "the gum tree",
+   "t": "నీలగిరి చెట్టు",
+   "tr": "neelagiri chettu",
+   "say": "NEE-la-gi-ri CHET-tu",
+   "icon": "land:eucalypt",
+   "loc": {
+    "en": "in the gum tree",
+    "t": "నీలగిరి చెట్టు మీద",
+    "tr": "neelagiri chettu meeda",
+    "say": "NEE-la-gi-ri CHET-tu MEE-da"
+   },
+   "avoid": [
+    "gumleaves"
+   ]
+  },
+  {
+   "id": "mangrove",
+   "group": "homes",
+   "en": "the mangroves",
+   "t": "మడ అడవి",
+   "tr": "mada adavi",
+   "say": "MA-da A-da-vi",
+   "icon": "land:escudo",
+   "loc": {
+    "en": "in the mangroves",
+    "t": "మడ అడవిలో",
+    "tr": "mada adavilo",
+    "say": "MA-da A-da-vi-lo"
+   }
+  },
+  {
+   "id": "grassland",
+   "group": "homes",
+   "en": "the grassland",
+   "t": "పచ్చిక మైదానం",
+   "tr": "pachchika maidaanam",
+   "say": "PACH-chi-ka MAI-daa-nam",
+   "icon": "land:patagonia",
+   "loc": {
+    "en": "on the grassland",
+    "t": "పచ్చిక మైదానంలో",
+    "tr": "pachchika maidaananlo",
+    "say": "PACH-chi-ka MAI-daa-nan-lo"
+   }
+  },
+  {
+   "id": "valley",
+   "group": "homes",
+   "en": "the valley",
+   "t": "లోయ",
+   "tr": "loya",
+   "say": "LO-ya",
+   "icon": "land:costarica",
+   "loc": {
+    "en": "in the valley",
+    "t": "లోయలో",
+    "tr": "loyalo",
+    "say": "LO-ya-lo"
+   }
+  },
+  {
+   "id": "pond",
+   "group": "homes",
+   "en": "the pond",
+   "t": "చెరువు",
+   "tr": "cheruvu",
+   "say": "CHE-ru-vu",
+   "icon": "land:sfpeninsula",
+   "loc": {
+    "en": "in the pond",
+    "t": "చెరువులో",
+    "tr": "cheruvulo",
+    "say": "CHE-ru-vu-lo"
+   }
+  },
+  {
+   "id": "stream",
+   "group": "homes",
+   "en": "the stream",
+   "t": "వాగు",
+   "tr": "vaagu",
+   "say": "VAA-gu",
+   "icon": "land:golfodulce",
+   "loc": {
+    "en": "by the stream",
+    "t": "వాగు దగ్గర",
+    "tr": "vaagu daggara",
+    "say": "VAA-gu DAG-ga-ra"
+   }
+  },
+  {
+   "id": "waterfall",
+   "group": "homes",
+   "en": "the waterfall",
+   "t": "జలపాతం",
+   "tr": "jalapaatam",
+   "say": "JA-la-paa-tam",
+   "icon": "animal:glass-balionotus:4",
+   "loc": {
+    "en": "by the waterfall",
+    "t": "జలపాతం దగ్గర",
+    "tr": "jalapaatam daggara",
+    "say": "JA-la-paa-tam DAG-ga-ra"
+   }
+  },
+  {
+   "id": "palmtree",
+   "group": "homes",
+   "en": "the palm tree",
+   "t": "తాటి చెట్టు",
+   "tr": "taati chettu",
+   "say": "TAA-ti CHET-tu",
+   "icon": "animal:snake-roundisland:4",
+   "loc": {
+    "en": "in the palm tree",
+    "t": "తాటి చెట్టు మీద",
+    "tr": "taati chettu meeda",
+    "say": "TAA-ti CHET-tu MEE-da"
+   }
+  },
+  {
+   "id": "branch",
+   "group": "homes",
+   "en": "the branch",
+   "t": "కొమ్మ",
+   "tr": "komma",
+   "say": "KOM-ma",
+   "icon": "animal:panda-red:0",
+   "loc": {
+    "en": "on the branch",
+    "t": "కొమ్మ మీద",
+    "tr": "komma meeda",
+    "say": "KOM-ma MEE-da"
+   }
+  },
+  {
+   "id": "ground",
+   "group": "homes",
+   "en": "the ground",
+   "t": "నేల",
+   "tr": "nela",
+   "say": "NE-la",
+   "icon": "animal:koala-nsw:4",
+   "loc": {
+    "en": "on the ground",
+    "t": "నేల మీద",
+    "tr": "nela meeda",
+    "say": "NE-la MEE-da"
+   }
+  },
+  {
+   "id": "nest",
+   "group": "homes",
+   "en": "the nest",
+   "t": "గూడు",
+   "tr": "goodu",
+   "say": "GOO-du",
+   "icon": "animal:sihek:4",
+   "loc": {
+    "en": "in the nest",
+    "t": "గూటిలో",
+    "tr": "gootilo",
+    "say": "GOO-ti-lo"
+   }
+  },
+  {
+   "id": "leaftent",
+   "group": "homes",
+   "en": "the leaf tent",
+   "t": "ఆకు గుడారం",
+   "tr": "aaku gudaaram",
+   "say": "AA-ku GU-daa-ram",
+   "icon": "animal:bat-white:0",
+   "loc": {
+    "en": "under the leaf tent",
+    "t": "ఆకు గుడారం కింద",
+    "tr": "aaku gudaaram kinda",
+    "say": "AA-ku GU-daa-ram KIN-da"
+   }
+  },
+  {
+   "id": "animal",
+   "group": "kinds",
+   "en": "the animal",
+   "t": "జంతువు",
+   "tr": "jantuvu",
+   "say": "JAN-tu-vu",
+   "icon": "animal:koala-vic:4"
+  },
+  {
+   "id": "frog",
+   "group": "kinds",
+   "en": "the frog",
+   "t": "కప్ప",
+   "tr": "kappa",
+   "say": "KAP-pa",
+   "icon": "animal:harlequin",
+   "avoid": [
+    "tadpole"
+   ]
+  },
+  {
+   "id": "sloth",
+   "group": "kinds",
+   "en": "the sloth",
+   "t": "స్లాత్",
+   "tr": "slaat",
+   "say": "SLAAT",
+   "icon": "animal:sloth-southern-maned"
+  },
+  {
+   "id": "koala",
+   "group": "kinds",
+   "en": "the koala",
+   "t": "కోవాలా",
+   "tr": "kovaalaa",
+   "say": "KO-vaa-laa",
+   "icon": "animal:koala-qld",
+   "avoid": [
+    "joey"
+   ]
+  },
+  {
+   "id": "panda",
+   "group": "kinds",
+   "en": "the panda",
+   "t": "పాండా",
+   "tr": "paandaa",
+   "say": "PAAN-daa",
+   "icon": "animal:panda-qinling",
+   "avoid": [
+    "redpanda"
+   ]
+  },
+  {
+   "id": "redpanda",
+   "group": "kinds",
+   "en": "the red panda",
+   "t": "ఎర్ర పాండా",
+   "tr": "erra paandaa",
+   "say": "ER-ra PAAN-daa",
+   "icon": "animal:panda-chinese-red",
+   "avoid": [
+    "panda"
+   ]
+  },
+  {
+   "id": "bat",
+   "group": "kinds",
+   "en": "the bat",
+   "t": "గబ్బిలం",
+   "tr": "gabbilam",
+   "say": "GAB-bi-lam",
+   "icon": "animal:bat-painted",
+   "avoid": [
+    "flyingfox"
+   ]
+  },
+  {
+   "id": "flyingfox",
+   "group": "kinds",
+   "en": "the flying fox",
+   "t": "పండ్ల గబ్బిలం",
+   "tr": "pandla gabbilam",
+   "say": "PAND-la GAB-bi-lam",
+   "icon": "animal:bat-spectacled",
+   "avoid": [
+    "bat"
+   ]
+  },
+  {
+   "id": "snake",
+   "group": "kinds",
+   "en": "the snake",
+   "t": "పాము",
+   "tr": "paamu",
+   "say": "PAA-mu",
+   "icon": "animal:snake-sfgarter"
+  },
+  {
+   "id": "bird",
+   "group": "kinds",
+   "en": "the bird",
+   "t": "పక్షి",
+   "tr": "pakshi",
+   "say": "PAK-shi",
+   "icon": "animal:alala"
+  },
+  {
+   "id": "crow",
+   "group": "kinds",
+   "en": "the crow",
+   "t": "కాకి",
+   "tr": "kaaki",
+   "say": "KAA-ki",
+   "icon": "animal:alala:4"
+  },
+  {
+   "id": "kingfisher",
+   "group": "kinds",
+   "en": "the kingfisher",
+   "t": "లకుముకి పిట్ట",
+   "tr": "lakumuki pitta",
+   "say": "LA-ku-mu-ki PIT-ta",
+   "icon": "animal:sihek"
+  },
+  {
+   "id": "mara",
+   "group": "kinds",
+   "en": "the mara",
+   "t": "మారా",
+   "tr": "maaraa",
+   "say": "MAA-raa",
+   "icon": "animal:capy-mara"
+  },
+  {
+   "id": "guineapig",
+   "group": "kinds",
+   "en": "the guinea pig",
+   "t": "గినియా పంది",
+   "tr": "giniyaa pandi",
+   "say": "GI-ni-yaa PAN-di",
+   "icon": "animal:capy-guineapig"
+  },
+  {
+   "id": "joey",
+   "group": "kinds",
+   "en": "the joey",
+   "t": "కోవాలా పిల్ల",
+   "tr": "kovaalaa pilla",
+   "say": "KO-vaa-laa PIL-la",
+   "icon": "animal:koala-joey:1",
+   "avoid": [
+    "baby",
+    "koala"
+   ]
+  },
+  {
+   "id": "tadpole",
+   "group": "kinds",
+   "en": "the tadpole",
+   "t": "కప్ప పిల్ల",
+   "tr": "kappa pilla",
+   "say": "KAP-pa PIL-la",
+   "icon": "animal:golfodulcean:4",
+   "avoid": [
+    "baby",
+    "frog"
+   ]
+  },
+  {
+   "id": "eggs",
+   "group": "kinds",
+   "en": "the eggs",
+   "t": "గుడ్లు",
+   "tr": "gudlu",
+   "say": "GUD-lu",
+   "icon": "animal:lemurleaf:4"
+  },
+  {
+   "id": "body",
+   "group": "body2",
+   "en": "the body",
+   "t": "శరీరం",
+   "tr": "shareeram",
+   "say": "SHA-ree-ram",
+   "icon": "animal:panda-qinling:0"
+  },
+  {
+   "id": "face",
+   "group": "body2",
+   "en": "the face",
+   "t": "ముఖం",
+   "tr": "mukham",
+   "say": "MU-kham",
+   "icon": "animal:sloth-pygmy:0"
+  },
+  {
+   "id": "paws",
+   "group": "body2",
+   "en": "the paws",
+   "t": "మెత్తటి పాదాలు",
+   "tr": "mettati paadaalu",
+   "say": "MET-ta-ti PAA-daa-lu",
+   "icon": "animal:panda-chinese-red:3",
+   "avoid": [
+    "feet"
+   ]
+  },
+  {
+   "id": "hands",
+   "group": "body2",
+   "en": "the hands",
+   "t": "చేతులు",
+   "tr": "chetulu",
+   "say": "CHE-tu-lu",
+   "icon": "animal:lemurleaf:1",
+   "avoid": [
+    "arms"
+   ]
+  },
+  {
+   "id": "feet",
+   "group": "body2",
+   "en": "the feet",
+   "t": "పాదాలు",
+   "tr": "paadaalu",
+   "say": "PAA-daa-lu",
+   "icon": "animal:golden:4",
+   "avoid": [
+    "paws"
+   ]
+  },
+  {
+   "id": "arms",
+   "group": "body2",
+   "en": "the arms",
+   "t": "పొడవాటి చేతులు",
+   "tr": "podavaati chetulu",
+   "say": "PO-da-vaa-ti CHE-tu-lu",
+   "icon": "animal:sloth-maned:1",
+   "avoid": [
+    "hands"
+   ]
+  },
+  {
+   "id": "back",
+   "group": "body2",
+   "en": "the back",
+   "t": "వీపు",
+   "tr": "veepu",
+   "say": "VEE-pu",
+   "icon": "animal:koala-joey:4"
+  },
+  {
+   "id": "tummy",
+   "group": "body2",
+   "en": "the tummy",
+   "t": "పొట్ట",
+   "tr": "potta",
+   "say": "POT-ta",
+   "icon": "animal:panda-giant:5"
+  },
+  {
+   "id": "tongue",
+   "group": "body2",
+   "en": "the tongue",
+   "t": "నాలుక",
+   "tr": "naaluka",
+   "say": "NAA-lu-ka",
+   "icon": "animal:snake-racer:3"
+  },
+  {
+   "id": "skin",
+   "group": "body2",
+   "en": "the skin",
+   "t": "చర్మం",
+   "tr": "charmam",
+   "say": "CHAR-mam",
+   "icon": "animal:glass-nouns:0"
+  },
+  {
+   "id": "feathers",
+   "group": "body2",
+   "en": "the feathers",
+   "t": "ఈకలు",
+   "tr": "eekalu",
+   "say": "EE-ka-lu",
+   "icon": "animal:alala:5"
+  },
+  {
+   "id": "claws",
+   "group": "body2",
+   "en": "the claws",
+   "t": "గోళ్లు",
+   "tr": "gollu",
+   "say": "GOL-lu",
+   "icon": "animal:sloth-southern-maned:0"
+  },
+  {
+   "id": "scales",
+   "group": "body2",
+   "en": "the scales",
+   "t": "పొలుసులు",
+   "tr": "polusulu",
+   "say": "PO-lu-su-lu",
+   "icon": "animal:snake-roundisland:0"
+  },
+  {
+   "id": "big",
+   "group": "sizes",
+   "en": "is big",
+   "t": "పెద్దది",
+   "tr": "peddadi",
+   "say": "PED-da-di",
+   "icon": "animal:bat-spectacled:1"
+  },
+  {
+   "id": "small",
+   "group": "sizes",
+   "en": "is small",
+   "t": "చిన్నది",
+   "tr": "chinnadi",
+   "say": "CHIN-na-di",
+   "icon": "animal:glass-balionotus:0"
+  },
+  {
+   "id": "tiny",
+   "group": "sizes",
+   "en": "is tiny",
+   "t": "బుల్లిది",
+   "tr": "bullidi",
+   "say": "BUL-li-di",
+   "icon": "animal:golfodulcean:0"
+  },
+  {
+   "id": "long",
+   "group": "sizes",
+   "en": "is long",
+   "t": "పొడవుగా ఉంది",
+   "tr": "podavugaa undi",
+   "say": "PO-da-vu-gaa UN-di",
+   "icon": "animal:snake-kingcobra:1"
+  },
+  {
+   "id": "tall",
+   "group": "sizes",
+   "en": "is tall",
+   "t": "ఎత్తుగా ఉంది",
+   "tr": "ettugaa undi",
+   "say": "ET-tu-gaa UN-di",
+   "icon": "land:eucalypt"
+  },
+  {
+   "id": "fast",
+   "group": "sizes",
+   "en": "is fast",
+   "t": "వేగంగా కదులుతుంది",
+   "tr": "vegangaa kadulutundi",
+   "say": "VE-gan-gaa KA-du-lu-tun-di",
+   "icon": "animal:capy-mara:1"
+  },
+  {
+   "id": "slow",
+   "group": "sizes",
+   "en": "is slow",
+   "t": "నెమ్మదిగా కదులుతుంది",
+   "tr": "nemmadigaa kadulutundi",
+   "say": "NEM-ma-di-gaa KA-du-lu-tun-di",
+   "icon": "animal:sloth-pygmy:1"
+  },
+  {
+   "id": "wet",
+   "group": "sizes",
+   "en": "is wet",
+   "t": "తడిగా ఉంది",
+   "tr": "tadigaa undi",
+   "say": "TA-di-gaa UN-di",
+   "icon": "animal:harlequin:4"
+  },
+  {
+   "id": "dry",
+   "group": "sizes",
+   "en": "is dry",
+   "t": "పొడిగా ఉంది",
+   "tr": "podigaa undi",
+   "say": "PO-di-gaa UN-di",
+   "icon": "land:patagonia"
+  },
+  {
+   "id": "fluffy",
+   "group": "sizes",
+   "en": "is fluffy",
+   "t": "మెత్తని బొచ్చుతో ఉంది",
+   "tr": "mettani bochchuto undi",
+   "say": "MET-ta-ni BOCH-chu-to UN-di",
+   "icon": "animal:bat-white:1"
+  },
+  {
+   "id": "pretty",
+   "group": "sizes",
+   "en": "is pretty",
+   "t": "అందంగా ఉంది",
+   "tr": "andangaa undi",
+   "say": "AN-dan-gaa UN-di",
+   "icon": "animal:bat-painted:4"
+  },
+  {
+   "id": "clever",
+   "group": "sizes",
+   "en": "is clever",
+   "t": "తెలివైనది",
+   "tr": "telivainadi",
+   "say": "TE-li-vai-na-di",
+   "icon": "animal:alala:4"
+  },
+  {
+   "id": "gentle",
+   "group": "sizes",
+   "en": "is gentle",
+   "t": "సాధువైనది",
+   "tr": "saadhuvainadi",
+   "say": "SAA-dhu-vai-na-di",
+   "icon": "animal:snake-racer:0"
+  },
+  {
+   "id": "seethrough",
+   "group": "sizes",
+   "en": "is see-through",
+   "t": "పారదర్శకంగా ఉంది",
+   "tr": "paaradarshakangaa undi",
+   "say": "PAA-ra-dar-sha-kan-gaa UN-di",
+   "icon": "animal:glass-mashpi:0"
+  },
+  {
+   "id": "awake",
+   "group": "sizes",
+   "en": "is awake",
+   "t": "మెలకువగా ఉంది",
+   "tr": "melakuvagaa undi",
+   "say": "ME-la-ku-va-gaa UN-di",
+   "icon": "animal:lemurleaf:0"
+  },
+  {
+   "id": "asleep",
+   "group": "sizes",
+   "en": "is asleep",
+   "t": "నిద్రలో ఉంది",
+   "tr": "nidralo undi",
+   "say": "NID-ra-lo UN-di",
+   "icon": "animal:lemurleaf:5"
+  },
+  {
+   "id": "park",
+   "group": "places",
+   "en": "the park",
+   "t": "పార్కు",
+   "tr": "paarku",
+   "say": "PAAR-ku",
+   "icon": null,
+   "to": {
+    "en": "to the park",
+    "t": "పార్కుకి",
+    "tr": "paarkuki",
+    "say": "PAAR-ku-ki"
+   }
+  },
+  {
+   "id": "playground",
+   "group": "places",
+   "en": "the playground",
+   "t": "ఆట స్థలం",
+   "tr": "aata sthalam",
+   "say": "AA-ta STHA-lam",
+   "icon": null,
+   "to": {
+    "en": "to the playground",
+    "t": "ఆట స్థలానికి",
+    "tr": "aata sthalaaniki",
+    "say": "AA-ta STHA-laa-ni-ki"
+   }
+  },
+  {
+   "id": "beach",
+   "group": "places",
+   "en": "the beach",
+   "t": "సముద్రపు ఒడ్డు",
+   "tr": "samudrapu oddu",
+   "say": "SA-mud-ra-pu OD-du",
+   "icon": "land:antigua",
+   "to": {
+    "en": "to the beach",
+    "t": "సముద్రపు ఒడ్డుకి",
+    "tr": "samudrapu odduki",
+    "say": "SA-mud-ra-pu OD-du-ki"
+   }
+  },
+  {
+   "id": "school",
+   "group": "places",
+   "en": "the school",
+   "t": "బడి",
+   "tr": "badi",
+   "say": "BA-di",
+   "icon": null,
+   "to": {
+    "en": "to school",
+    "t": "బడికి",
+    "tr": "badiki",
+    "say": "BA-di-ki"
+   }
+  },
+  {
+   "id": "house",
+   "group": "places",
+   "en": "the house",
+   "t": "ఇల్లు",
+   "tr": "illu",
+   "say": "IL-lu",
+   "icon": null,
+   "to": {
+    "en": "home",
+    "t": "ఇంటికి",
+    "tr": "intiki",
+    "say": "IN-ti-ki"
+   }
+  },
+  {
+   "id": "garden",
+   "group": "places",
+   "en": "the garden",
+   "t": "తోట",
+   "tr": "tota",
+   "say": "TO-ta",
+   "icon": null,
+   "to": {
+    "en": "to the garden",
+    "t": "తోటకి",
+    "tr": "totaki",
+    "say": "TO-ta-ki"
+   }
+  },
+  {
+   "id": "zoo",
+   "group": "places",
+   "en": "the zoo",
+   "t": "జూ",
+   "tr": "joo",
+   "say": "JOO",
+   "icon": null,
+   "to": {
+    "en": "to the zoo",
+    "t": "జూకి",
+    "tr": "jooki",
+    "say": "JOO-ki"
+   }
+  },
+  {
+   "id": "farm",
+   "group": "places",
+   "en": "the farm",
+   "t": "పొలం",
+   "tr": "polam",
+   "say": "PO-lam",
+   "icon": "land:costarica",
+   "to": {
+    "en": "to the farm",
+    "t": "పొలానికి",
+    "tr": "polaaniki",
+    "say": "PO-laa-ni-ki"
+   }
+  },
+  {
+   "id": "city",
+   "group": "places",
+   "en": "the city",
+   "t": "నగరం",
+   "tr": "nagaram",
+   "say": "NA-ga-ram",
+   "icon": null,
+   "to": {
+    "en": "to the city",
+    "t": "నగరానికి",
+    "tr": "nagaraaniki",
+    "say": "NA-ga-raa-ni-ki"
+   }
+  },
+  {
+   "id": "outside",
+   "group": "places",
+   "en": "outside",
+   "t": "బయట",
+   "tr": "bayata",
+   "say": "BA-ya-ta",
+   "icon": null,
+   "to": {
+    "en": "outside",
+    "t": "బయటికి",
+    "tr": "bayatiki",
+    "say": "BA-ya-ti-ki"
+   }
+  },
+  {
+   "id": "plays",
+   "group": "play",
+   "en": "plays",
+   "t": "ఆడుకుంటోంది",
+   "tr": "aadukuntondi",
+   "say": "AA-du-kun-ton-di",
+   "icon": "animal:panda-giant:4",
+   "inf": {
+    "en": "play",
+    "t": "ఆడుకోవడం",
+    "tr": "aadukovadam",
+    "say": "AA-du-ko-va-dam"
+   }
+  },
+  {
+   "id": "hideandseek",
+   "group": "play",
+   "en": "plays hide and seek",
+   "t": "దాగుడుమూతలు ఆడుతోంది",
+   "tr": "daagudumootalu aadutondi",
+   "say": "DAA-gu-du-moo-ta-lu AA-du-ton-di",
+   "icon": "animal:capy-guineapig:5",
+   "inf": {
+    "en": "play hide and seek",
+    "t": "దాగుడుమూతలు ఆడటం",
+    "tr": "daagudumootalu aadatam",
+    "say": "DAA-gu-du-moo-ta-lu AA-da-tam"
+   }
+  },
+  {
+   "id": "playsball",
+   "group": "play",
+   "en": "plays ball",
+   "t": "బంతితో ఆడుతోంది",
+   "tr": "bantito aadutondi",
+   "say": "BAN-ti-to AA-du-ton-di",
+   "icon": null,
+   "inf": {
+    "en": "play ball",
+    "t": "బంతితో ఆడటం",
+    "tr": "bantito aadatam",
+    "say": "BAN-ti-to AA-da-tam"
+   }
+  },
+  {
+   "id": "jumppuddles",
+   "group": "play",
+   "en": "jumps in puddles",
+   "t": "నీటి గుంటల్లో దూకుతోంది",
+   "tr": "neeti guntallo dookutondi",
+   "say": "NEE-ti GUN-tal-lo DOO-ku-ton-di",
+   "icon": "wx:rain",
+   "inf": {
+    "en": "jump in puddles",
+    "t": "నీటి గుంటల్లో దూకడం",
+    "tr": "neeti guntallo dookadam",
+    "say": "NEE-ti GUN-tal-lo DOO-ka-dam"
+   }
+  },
+  {
+   "id": "ridesbike",
+   "group": "play",
+   "en": "rides a bike",
+   "t": "సైకిల్ తొక్కుతోంది",
+   "tr": "saikil tokkutondi",
+   "say": "SAI-kil TOK-ku-ton-di",
+   "icon": null,
+   "inf": {
+    "en": "ride a bike",
+    "t": "సైకిల్ తొక్కడం",
+    "tr": "saikil tokkadam",
+    "say": "SAI-kil TOK-ka-dam"
+   }
+  },
+  {
+   "id": "flieskite",
+   "group": "play",
+   "en": "flies a kite",
+   "t": "గాలిపటం ఎగరేస్తోంది",
+   "tr": "gaalipatam egarestondi",
+   "say": "GAA-li-pa-tam E-ga-res-ton-di",
+   "icon": "wx:wind",
+   "inf": {
+    "en": "fly a kite",
+    "t": "గాలిపటం ఎగరేయడం",
+    "tr": "gaalipatam egareyadam",
+    "say": "GAA-li-pa-tam E-ga-re-ya-dam"
+   }
+  },
+  {
+   "id": "snowman",
+   "group": "play",
+   "en": "builds a snowman",
+   "t": "మంచు బొమ్మ చేస్తోంది",
+   "tr": "manchu bomma chestondi",
+   "say": "MAN-chu BOM-ma CHES-ton-di",
+   "icon": "wx:snow",
+   "inf": {
+    "en": "build a snowman",
+    "t": "మంచు బొమ్మ చేయడం",
+    "tr": "manchu bomma cheyadam",
+    "say": "MAN-chu BOM-ma CHE-ya-dam"
+   }
+  },
+  {
+   "id": "picnic",
+   "group": "play",
+   "en": "has a picnic",
+   "t": "పిక్నిక్ చేసుకుంటోంది",
+   "tr": "piknik chesukuntondi",
+   "say": "PIK-nik CHE-su-kun-ton-di",
+   "icon": null,
+   "inf": {
+    "en": "have a picnic",
+    "t": "పిక్నిక్ చేసుకోవడం",
+    "tr": "piknik chesukovadam",
+    "say": "PIK-nik CHE-su-ko-va-dam"
+   }
+  },
+  {
+   "id": "stargazes",
+   "group": "play",
+   "en": "looks at the stars",
+   "t": "నక్షత్రాలు చూస్తోంది",
+   "tr": "nakshatraalu choostondi",
+   "say": "NAK-shat-raa-lu CHOOS-ton-di",
+   "icon": "wx:star",
+   "inf": {
+    "en": "look at the stars",
+    "t": "నక్షత్రాలు చూడటం",
+    "tr": "nakshatraalu choodatam",
+    "say": "NAK-shat-raa-lu CHOO-da-tam"
+   }
+  },
+  {
+   "id": "birdwatch",
+   "group": "play",
+   "en": "watches the birds",
+   "t": "పక్షులను గమనిస్తోంది",
+   "tr": "pakshulanu gamanistondi",
+   "say": "PAK-shu-la-nu GA-ma-nis-ton-di",
+   "icon": "animal:sihek:0",
+   "inf": {
+    "en": "watch the birds",
+    "t": "పక్షులను గమనించడం",
+    "tr": "pakshulanu gamaninchadam",
+    "say": "PAK-shu-la-nu GA-ma-nin-cha-dam"
+   }
+  },
+  {
+   "id": "sunscreen",
+   "group": "play",
+   "en": "puts on sunscreen",
+   "t": "సన్‌స్క్రీన్ రాసుకుంటోంది",
+   "tr": "sanskreen raasukuntondi",
+   "say": "SANSK-reen RAA-su-kun-ton-di",
+   "icon": "wx:sun",
+   "inf": {
+    "en": "put on sunscreen",
+    "t": "సన్‌స్క్రీన్ రాసుకోవడం",
+    "tr": "sanskreen raasukovadam",
+    "say": "SANSK-reen RAA-su-ko-va-dam"
+   }
+  },
+  {
+   "id": "restsshade",
+   "group": "play",
+   "en": "rests in the shade",
+   "t": "నీడలో సేదతీరుతోంది",
+   "tr": "needalo sedateerutondi",
+   "say": "NEE-da-lo SE-da-tee-ru-ton-di",
+   "icon": "animal:bat-white:0",
+   "inf": {
+    "en": "rest in the shade",
+    "t": "నీడలో సేదతీరడం",
+    "tr": "needalo sedateeradam",
+    "say": "NEE-da-lo SE-da-tee-ra-dam"
+   }
+  },
+  {
+   "id": "sunbathes",
+   "group": "play",
+   "en": "rests in the sun",
+   "t": "ఎండలో సేదతీరుతోంది",
+   "tr": "endalo sedateerutondi",
+   "say": "EN-da-lo SE-da-tee-ru-ton-di",
+   "icon": "animal:snake-sfgarter:3",
+   "inf": {
+    "en": "rest in the sun",
+    "t": "ఎండలో సేదతీరడం",
+    "tr": "endalo sedateeradam",
+    "say": "EN-da-lo SE-da-tee-ra-dam"
+   }
+  },
+  {
+   "id": "sings",
+   "group": "play",
+   "en": "sings",
+   "t": "పాడుతోంది",
+   "tr": "paadutondi",
+   "say": "PAA-du-ton-di",
+   "icon": "animal:glass-manduriacu:4",
+   "inf": {
+    "en": "sing",
+    "t": "పాడటం",
+    "tr": "paadatam",
+    "say": "PAA-da-tam"
+   }
+  },
+  {
+   "id": "waves",
+   "group": "play",
+   "en": "waves",
+   "t": "చేయి ఊపుతోంది",
+   "tr": "cheyi ooputondi",
+   "say": "CHE-yi OO-pu-ton-di",
+   "icon": "animal:golden:4",
+   "inf": {
+    "en": "wave",
+    "t": "చేయి ఊపడం",
+    "tr": "cheyi oopadam",
+    "say": "CHE-yi OO-pa-dam"
+   }
+  },
+  {
+   "id": "rolls",
+   "group": "play",
+   "en": "rolls",
+   "t": "దొర్లుతోంది",
+   "tr": "dorlutondi",
+   "say": "DOR-lu-ton-di",
+   "icon": "animal:panda-qinling:4",
+   "inf": {
+    "en": "roll",
+    "t": "దొర్లడం",
+    "tr": "dorladam",
+    "say": "DOR-la-dam"
+   }
+  },
+  {
+   "id": "digs",
+   "group": "play",
+   "en": "digs",
+   "t": "తవ్వుతోంది",
+   "tr": "tavvutondi",
+   "say": "TAV-vu-ton-di",
+   "icon": "animal:sihek:4",
+   "inf": {
+    "en": "dig",
+    "t": "తవ్వడం",
+    "tr": "tavvadam",
+    "say": "TAV-va-dam"
+   }
+  },
+  {
+   "id": "hides",
+   "group": "play",
+   "en": "hides",
+   "t": "దాక్కుంటోంది",
+   "tr": "daakkuntondi",
+   "say": "DAAK-kun-ton-di",
+   "icon": "animal:snake-racer:4",
+   "inf": {
+    "en": "hide",
+    "t": "దాక్కోవడం",
+    "tr": "daakkovadam",
+    "say": "DAAK-ko-va-dam"
+   }
+  },
+  {
+   "id": "hugs",
+   "group": "play",
+   "en": "hugs",
+   "t": "హత్తుకుంటోంది",
+   "tr": "hattukuntondi",
+   "say": "HAT-tu-kun-ton-di",
+   "icon": "animal:koala-nsw:5",
+   "inf": {
+    "en": "hug",
+    "t": "హత్తుకోవడం",
+    "tr": "hattukovadam",
+    "say": "HAT-tu-ko-va-dam"
+   }
+  },
+  {
+   "id": "listens",
+   "group": "play",
+   "en": "listens",
+   "t": "వింటోంది",
+   "tr": "vintondi",
+   "say": "VIN-ton-di",
+   "icon": "animal:koala-vic:0",
+   "inf": {
+    "en": "listen",
+    "t": "వినడం",
+    "tr": "vinadam",
+    "say": "VI-na-dam"
+   }
+  },
+  {
+   "id": "zero",
+   "group": "bignumbers",
+   "en": "zero",
+   "t": "సున్నా",
+   "tr": "sunnaa",
+   "say": "SUN-naa",
+   "icon": null
+  },
+  {
+   "id": "eleven",
+   "group": "bignumbers",
+   "en": "eleven",
+   "t": "పదకొండు",
+   "tr": "padakondu",
+   "say": "PA-da-kon-du",
+   "icon": null
+  },
+  {
+   "id": "twelve",
+   "group": "bignumbers",
+   "en": "twelve",
+   "t": "పన్నెండు",
+   "tr": "pannendu",
+   "say": "PAN-nen-du",
+   "icon": null
+  },
+  {
+   "id": "thirteen",
+   "group": "bignumbers",
+   "en": "thirteen",
+   "t": "పదమూడు",
+   "tr": "padamoodu",
+   "say": "PA-da-moo-du",
+   "icon": null
+  },
+  {
+   "id": "fourteen",
+   "group": "bignumbers",
+   "en": "fourteen",
+   "t": "పద్నాలుగు",
+   "tr": "padnaalugu",
+   "say": "PAD-naa-lu-gu",
+   "icon": null
+  },
+  {
+   "id": "fifteen",
+   "group": "bignumbers",
+   "en": "fifteen",
+   "t": "పదిహేను",
+   "tr": "padihenu",
+   "say": "PA-di-he-nu",
+   "icon": null
+  },
+  {
+   "id": "sixteen",
+   "group": "bignumbers",
+   "en": "sixteen",
+   "t": "పదహారు",
+   "tr": "padahaaru",
+   "say": "PA-da-haa-ru",
+   "icon": null
+  },
+  {
+   "id": "seventeen",
+   "group": "bignumbers",
+   "en": "seventeen",
+   "t": "పదిహేడు",
+   "tr": "padihedu",
+   "say": "PA-di-he-du",
+   "icon": null
+  },
+  {
+   "id": "eighteen",
+   "group": "bignumbers",
+   "en": "eighteen",
+   "t": "పద్దెనిమిది",
+   "tr": "paddenimidi",
+   "say": "PAD-de-ni-mi-di",
+   "icon": null
+  },
+  {
+   "id": "nineteen",
+   "group": "bignumbers",
+   "en": "nineteen",
+   "t": "పందొమ్మిది",
+   "tr": "pandommidi",
+   "say": "PAN-dom-mi-di",
+   "icon": null
+  },
+  {
+   "id": "twenty",
+   "group": "bignumbers",
+   "en": "twenty",
+   "t": "ఇరవై",
+   "tr": "iravai",
+   "say": "I-ra-vai",
+   "icon": null
+  },
+  {
+   "id": "thirty",
+   "group": "bignumbers",
+   "en": "thirty",
+   "t": "ముప్పై",
+   "tr": "muppai",
+   "say": "MUP-pai",
+   "icon": null
+  },
+  {
+   "id": "forty",
+   "group": "bignumbers",
+   "en": "forty",
+   "t": "నలభై",
+   "tr": "nalabhai",
+   "say": "NA-la-bhai",
+   "icon": null
+  },
+  {
+   "id": "fifty",
+   "group": "bignumbers",
+   "en": "fifty",
+   "t": "యాభై",
+   "tr": "yaabhai",
+   "say": "YAA-bhai",
+   "icon": null
+  },
+  {
+   "id": "sixty",
+   "group": "bignumbers",
+   "en": "sixty",
+   "t": "అరవై",
+   "tr": "aravai",
+   "say": "A-ra-vai",
+   "icon": null
+  },
+  {
+   "id": "seventy",
+   "group": "bignumbers",
+   "en": "seventy",
+   "t": "డెబ్బై",
+   "tr": "debbai",
+   "say": "DEB-bai",
+   "icon": null
+  },
+  {
+   "id": "eighty",
+   "group": "bignumbers",
+   "en": "eighty",
+   "t": "ఎనభై",
+   "tr": "enabhai",
+   "say": "E-na-bhai",
+   "icon": null
+  },
+  {
+   "id": "ninety",
+   "group": "bignumbers",
+   "en": "ninety",
+   "t": "తొంభై",
+   "tr": "tombhai",
+   "say": "TOM-bhai",
+   "icon": null
+  },
+  {
+   "id": "hundred",
+   "group": "bignumbers",
+   "en": "one hundred",
+   "t": "వంద",
+   "tr": "vanda",
+   "say": "VAN-da",
+   "icon": null
+  },
+  {
+   "id": "who",
+   "group": "little",
+   "en": "who?",
+   "t": "ఎవరు?",
+   "tr": "evaru?",
+   "say": "E-va-ru",
+   "icon": null
+  },
+  {
+   "id": "what",
+   "group": "little",
+   "en": "what?",
+   "t": "ఏమిటి?",
+   "tr": "emiti?",
+   "say": "E-mi-ti",
+   "icon": null
+  },
+  {
+   "id": "where",
+   "group": "little",
+   "en": "where?",
+   "t": "ఎక్కడ?",
+   "tr": "ekkada?",
+   "say": "EK-ka-da",
+   "icon": null
+  },
+  {
+   "id": "when",
+   "group": "little",
+   "en": "when?",
+   "t": "ఎప్పుడు?",
+   "tr": "eppudu?",
+   "say": "EP-pu-du",
+   "icon": null
+  },
+  {
+   "id": "howmany",
+   "group": "little",
+   "en": "how many?",
+   "t": "ఎన్ని?",
+   "tr": "enni?",
+   "say": "EN-ni",
+   "icon": null
+  },
+  {
+   "id": "and",
+   "group": "little",
+   "en": "and",
+   "t": "మరియు",
+   "tr": "mariyu",
+   "say": "MA-ri-yu",
+   "icon": null
+  },
+  {
+   "id": "with",
+   "group": "little",
+   "en": "with",
+   "t": "తో",
+   "tr": "to",
+   "say": "TO",
+   "icon": "animal:koala-joey:0"
+  },
+  {
+   "id": "in",
+   "group": "little",
+   "en": "in",
+   "t": "లో",
+   "tr": "lo",
+   "say": "LO",
+   "icon": "animal:bat-painted:0"
+  },
+  {
+   "id": "on",
+   "group": "little",
+   "en": "on",
+   "t": "మీద",
+   "tr": "meeda",
+   "say": "MEE-da",
+   "icon": "animal:golden:0"
+  },
+  {
+   "id": "under",
+   "group": "little",
+   "en": "under",
+   "t": "కింద",
+   "tr": "kinda",
+   "say": "KIN-da",
+   "icon": "animal:bat-white:5"
+  },
+  {
+   "id": "up",
+   "group": "little",
+   "en": "up",
+   "t": "పైకి",
+   "tr": "paiki",
+   "say": "PAI-ki",
+   "icon": "animal:koala-qld:1"
+  },
+  {
+   "id": "down",
+   "group": "little",
+   "en": "down",
+   "t": "కిందికి",
+   "tr": "kindiki",
+   "say": "KIN-di-ki",
+   "icon": "animal:panda-red:4"
+  },
+  {
+   "id": "upsidedown",
+   "group": "little",
+   "en": "upside down",
+   "t": "తలకిందులుగా",
+   "tr": "talakindulugaa",
+   "say": "TA-la-kin-du-lu-gaa",
+   "icon": "animal:bat-spectacled:0"
+  },
+  {
+   "id": "here",
+   "group": "little",
+   "en": "here",
+   "t": "ఇక్కడ",
+   "tr": "ikkada",
+   "say": "IK-ka-da",
+   "icon": null
+  },
+  {
+   "id": "there",
+   "group": "little",
+   "en": "there",
+   "t": "అక్కడ",
+   "tr": "akkada",
+   "say": "AK-ka-da",
+   "icon": null
+  },
+  {
+   "id": "very",
+   "group": "little",
+   "en": "very",
+   "t": "చాలా",
+   "tr": "chaalaa",
+   "say": "CHAA-laa",
+   "icon": null,
+   "avoid": [
+    "alot"
+   ]
+  },
+  {
+   "id": "alot",
+   "group": "little",
+   "en": "a lot",
+   "t": "బోలెడు",
+   "tr": "boledu",
+   "say": "BO-le-du",
+   "icon": "animal:bat-white:4",
+   "avoid": [
+    "very"
+   ]
+  },
+  {
+   "id": "alittle",
+   "group": "little",
+   "en": "a little",
+   "t": "కొంచెం",
+   "tr": "konchem",
+   "say": "KON-chem",
+   "icon": null
+  },
+  {
+   "id": "i",
+   "group": "little",
+   "en": "I",
+   "t": "నేను",
+   "tr": "nenu",
+   "say": "NE-nu",
+   "icon": null
+  },
+  {
+   "id": "you",
+   "group": "little",
+   "en": "you",
+   "t": "నువ్వు",
+   "tr": "nuvvu",
+   "say": "NUV-vu",
+   "icon": null
+  },
+  {
+   "id": "too",
+   "group": "little",
+   "en": "too",
+   "t": "కూడా",
+   "tr": "koodaa",
+   "say": "KOO-daa",
+   "icon": null
+  },
+  {
+   "id": "look",
+   "group": "little",
+   "en": "look!",
+   "t": "చూడు!",
+   "tr": "choodu!",
+   "say": "CHOO-du",
+   "icon": "animal:lemurleaf:0"
+  },
+  {
+   "id": "protects",
+   "group": "caring",
+   "en": "protects",
+   "t": "కాపాడుతోంది",
+   "tr": "kaapaadutondi",
+   "say": "KAA-paa-du-ton-di",
+   "icon": "animal:glass-mashpi:4",
+   "inf": {
+    "en": "protect",
+    "t": "కాపాడటం",
+    "tr": "kaapaadatam",
+    "say": "KAA-paa-da-tam"
+   }
+  },
+  {
+   "id": "plantsatree",
+   "group": "caring",
+   "en": "plants a tree",
+   "t": "మొక్క నాటుతోంది",
+   "tr": "mokka naatutondi",
+   "say": "MOK-ka NAA-tu-ton-di",
+   "icon": "land:atlantic",
+   "inf": {
+    "en": "plant a tree",
+    "t": "మొక్క నాటడం",
+    "tr": "mokka naatadam",
+    "say": "MOK-ka NAA-ta-dam"
+   }
+  },
+  {
+   "id": "cleans",
+   "group": "caring",
+   "en": "cleans up",
+   "t": "శుభ్రం చేస్తోంది",
+   "tr": "shubhram chestondi",
+   "say": "SHUBH-ram CHES-ton-di",
+   "icon": null,
+   "inf": {
+    "en": "clean up",
+    "t": "శుభ్రం చేయడం",
+    "tr": "shubhram cheyadam",
+    "say": "SHUBH-ram CHE-ya-dam"
+   }
+  },
+  {
+   "id": "helps",
+   "group": "caring",
+   "en": "helps",
+   "t": "సాయం చేస్తోంది",
+   "tr": "saayam chestondi",
+   "say": "SAA-yam CHES-ton-di",
+   "icon": "animal:golfodulcean:4",
+   "inf": {
+    "en": "help",
+    "t": "సాయం చేయడం",
+    "tr": "saayam cheyadam",
+    "say": "SAA-yam CHE-ya-dam"
+   }
+  },
+  {
+   "id": "grows",
+   "group": "caring",
+   "en": "grows",
+   "t": "పెరుగుతోంది",
+   "tr": "perugutondi",
+   "say": "PE-ru-gu-ton-di",
+   "icon": null,
+   "inf": {
+    "en": "grow",
+    "t": "పెరగడం",
+    "tr": "peragadam",
+    "say": "PE-ra-ga-dam"
+   }
+  },
+  {
+   "id": "needs",
+   "group": "caring",
+   "en": "needs",
+   "t": "కావాలి",
+   "tr": "kaavaali",
+   "say": "KAA-vaa-li",
+   "icon": null
+  },
+  {
+   "id": "safe",
+   "group": "caring",
+   "en": "is safe",
+   "t": "సురక్షితంగా ఉంది",
+   "tr": "surakshitangaa undi",
+   "say": "SU-rak-shi-tan-gaa UN-di",
+   "icon": "animal:bat-white:4"
+  },
+  {
+   "id": "clean",
+   "group": "caring",
+   "en": "is clean",
+   "t": "శుభ్రంగా ఉంది",
+   "tr": "shubhrangaa undi",
+   "say": "SHUBH-ran-gaa UN-di",
+   "icon": "land:sfpeninsula"
+  },
+  {
+   "id": "rare",
+   "group": "caring",
+   "en": "is rare",
+   "t": "అరుదైనది",
+   "tr": "arudainadi",
+   "say": "A-ru-dai-na-di",
+   "icon": "animal:capy-guineapig:0"
+  },
+  {
+   "id": "quiet",
+   "group": "caring",
+   "en": "is quiet",
+   "t": "నిశ్శబ్దంగా ఉంది",
+   "tr": "nishshabdangaa undi",
+   "say": "NISH-shab-dan-gaa UN-di",
+   "icon": "animal:sihek:5"
+  },
+  {
+   "id": "home",
+   "group": "caring",
+   "en": "the home",
+   "t": "నివాసం",
+   "tr": "nivaasam",
+   "say": "NI-vaa-sam",
+   "icon": "animal:capy-guineapig:5",
+   "loc": {
+    "en": "at home",
+    "t": "ఇంట్లో",
+    "tr": "intlo",
+    "say": "INT-lo"
+   }
+  },
+  {
+   "id": "nature",
+   "group": "caring",
+   "en": "nature",
+   "t": "ప్రకృతి",
+   "tr": "prakruti",
+   "say": "PRA-kru-ti",
+   "icon": "land:caribbean"
+  },
+  {
+   "id": "earth",
+   "group": "caring",
+   "en": "the Earth",
+   "t": "భూమి",
+   "tr": "bhoomi",
+   "say": "BHOO-mi",
+   "icon": null
+  },
+  {
+   "id": "reserve",
+   "group": "caring",
+   "en": "the nature reserve",
+   "t": "అభయారణ్యం",
+   "tr": "abhayaaranyam",
+   "say": "A-bha-yaa-ran-yam",
+   "icon": "land:choco",
+   "loc": {
+    "en": "in the nature reserve",
+    "t": "అభయారణ్యంలో",
+    "tr": "abhayaaranyanlo",
+    "say": "A-bha-yaa-ran-yan-lo"
+   }
+  },
+  {
+   "id": "people",
+   "group": "caring",
+   "en": "people",
+   "t": "మనుషులు",
+   "tr": "manushulu",
+   "say": "MA-nu-shu-lu",
+   "icon": null
+  },
+  {
+   "id": "rubbish",
+   "group": "caring",
+   "en": "the rubbish",
+   "t": "చెత్త",
+   "tr": "chetta",
+   "say": "CHET-ta",
+   "icon": null
+  },
+  {
+   "id": "seed",
+   "group": "caring",
+   "en": "the seed",
+   "t": "విత్తనం",
+   "tr": "vittanam",
+   "say": "VIT-ta-nam",
+   "icon": null
+  }
+ ],
+ "moreForms": {
+  "walks": {
+   "inf": {
+    "en": "walk",
+    "t": "నడవడం",
+    "tr": "nadavadam",
+    "say": "NA-da-va-dam"
+   }
+  },
+  "hops": {
+   "inf": {
+    "en": "hop",
+    "t": "గెంతడం",
+    "tr": "gentadam",
+    "say": "GEN-ta-dam"
+   }
+  },
+  "eats": {
+   "inf": {
+    "en": "eat",
+    "t": "తినడం",
+    "tr": "tinadam",
+    "say": "TI-na-dam"
+   }
+  },
+  "sleeps": {
+   "inf": {
+    "en": "sleep",
+    "t": "నిద్రపోవడం",
+    "tr": "nidrapovadam",
+    "say": "NID-ra-po-va-dam"
+   }
+  },
+  "flies": {
+   "inf": {
+    "en": "fly",
+    "t": "ఎగరడం",
+    "tr": "egaradam",
+    "say": "E-ga-ra-dam"
+   }
+  },
+  "hangs": {
+   "inf": {
+    "en": "hang",
+    "t": "వేలాడటం",
+    "tr": "velaadatam",
+    "say": "VE-laa-da-tam"
+   }
+  },
+  "swims": {
+   "inf": {
+    "en": "swim",
+    "t": "ఈదడం",
+    "tr": "eedadam",
+    "say": "EE-da-dam"
+   }
+  },
+  "climbs": {
+   "inf": {
+    "en": "climb",
+    "t": "ఎక్కడం",
+    "tr": "ekkadam",
+    "say": "EK-ka-dam"
+   }
+  },
+  "runs": {
+   "inf": {
+    "en": "run",
+    "t": "పరిగెత్తడం",
+    "tr": "parigettadam",
+    "say": "PA-ri-get-ta-dam"
+   }
+  },
+  "slithers": {
+   "inf": {
+    "en": "slither",
+    "t": "పాకడం",
+    "tr": "paakadam",
+    "say": "PAA-ka-dam"
+   }
+  },
+  "tree": {
+   "loc": {
+    "en": "in the tree",
+    "t": "చెట్టు మీద",
+    "tr": "chettu meeda",
+    "say": "CHET-tu MEE-da"
+   }
+  },
+  "leaf": {
+   "loc": {
+    "en": "on the leaf",
+    "t": "ఆకు మీద",
+    "tr": "aaku meeda",
+    "say": "AA-ku MEE-da"
+   }
+  },
+  "forest": {
+   "loc": {
+    "en": "in the forest",
+    "t": "అడవిలో",
+    "tr": "adavilo",
+    "say": "A-da-vi-lo"
+   }
+  },
+  "mountain": {
+   "loc": {
+    "en": "in the mountains",
+    "t": "కొండల్లో",
+    "tr": "kondallo",
+    "say": "KON-dal-lo"
+   }
+  },
+  "river": {
+   "loc": {
+    "en": "by the river",
+    "t": "నది దగ్గర",
+    "tr": "nadi daggara",
+    "say": "NA-di DAG-ga-ra"
+   }
+  },
+  "sea": {
+   "loc": {
+    "en": "in the sea",
+    "t": "సముద్రంలో",
+    "tr": "samudranlo",
+    "say": "SA-mud-ran-lo"
+   }
+  },
+  "island": {
+   "loc": {
+    "en": "on the island",
+    "t": "దీవిలో",
+    "tr": "deevilo",
+    "say": "DEE-vi-lo"
+   }
+  },
+  "rock": {
+   "loc": {
+    "en": "on the rock",
+    "t": "రాయి మీద",
+    "tr": "raayi meeda",
+    "say": "RAA-yi MEE-da"
+   }
+  },
+  "sky": {
+   "loc": {
+    "en": "in the sky",
+    "t": "ఆకాశంలో",
+    "tr": "aakaashanlo",
+    "say": "AA-kaa-shan-lo"
+   }
+  }
+ },
+ "animalForms": {
+  "glass-manduriacu": {
+   "en": "the Manduriacu glass frog"
+  },
+  "glass-balionotus": {
+   "en": "the Mindo glass frog"
+  },
+  "glass-nouns": {
+   "en": "the Nouns' glass frog"
+  },
+  "glass-mashpi": {
+   "en": "the Mashpi glass frog"
+  },
+  "sloth-pygmy": {
+   "en": "the pygmy sloth"
+  },
+  "sloth-maned": {
+   "en": "the northern maned sloth"
+  },
+  "sloth-southern-maned": {
+   "en": "the southern maned sloth"
+  },
+  "koala-nsw": {
+   "en": "the New South Wales koala"
+  },
+  "koala-qld": {
+   "en": "the Queensland koala"
+  },
+  "koala-vic": {
+   "en": "the Victorian koala"
+  },
+  "koala-joey": {
+   "en": "the koala mother with her joey"
+  },
+  "panda-giant": {
+   "en": "the giant panda"
+  },
+  "panda-qinling": {
+   "en": "the Qinling panda"
+  },
+  "panda-red": {
+   "en": "the Himalayan red panda"
+  },
+  "panda-chinese-red": {
+   "en": "the Chinese red panda"
+  },
+  "capy-mara": {
+   "en": "the Patagonian mara"
+  },
+  "capy-guineapig": {
+   "en": "Santa Catarina's guinea pig"
+  },
+  "bat-white": {
+   "en": "the Honduran white bat"
+  },
+  "bat-flyingfox": {
+   "en": "the grey-headed flying fox"
+  },
+  "bat-painted": {
+   "en": "the painted bat"
+  },
+  "bat-spectacled": {
+   "en": "the spectacled flying fox"
+  },
+  "snake-kingcobra": {
+   "en": "the king cobra"
+  },
+  "snake-racer": {
+   "en": "the Antiguan racer snake"
+  },
+  "snake-roundisland": {
+   "en": "the Round Island boa"
+  },
+  "snake-sfgarter": {
+   "en": "the San Francisco garter snake"
+  },
+  "golden": {
+   "en": "the Panamanian golden frog"
+  },
+  "harlequin": {
+   "en": "the variable harlequin frog"
+  },
+  "lemurleaf": {
+   "en": "the lemur leaf frog"
+  },
+  "bluesided": {
+   "en": "the blue-sided leaf frog"
+  },
+  "golfodulcean": {
+   "en": "the Golfo Dulce poison frog"
+  },
+  "sihek": {
+   "en": "the Guam kingfisher"
+  },
+  "alala": {
+   "en": "the Hawaiian crow"
+  }
+ },
+ "phrases": [
+  {
+   "id": "whois",
+   "en": "Who is it? {animal}.",
+   "t": "ఇది ఎవరు? {animal}.",
+   "tr": "Idi evaru? {animal}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "None: the name stands alone in its card form."
+  },
+  {
+   "id": "isee",
+   "en": "I see {animal}.",
+   "t": "నాకు {animal} కనిపిస్తోంది.",
+   "tr": "Naaku {animal} kanipistondi.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "Object case. ru: animate accusative, so use animalForms.obj ('лягушку', 'ленивца'). he: bake 'את' into the pattern (names are definite). es: write it without the personal 'a' ('Veo la rana'), which is correct for wild animals and avoids a + el = al. pt: 'Vejo {animal}'."
+  },
+  {
+   "id": "and",
+   "en": "{animal} and {animal2}.",
+   "t": "{animal} మరియు {animal2}.",
+   "tr": "{animal} mariyu {animal2}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "animal2": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "he: the 'ו' joins the next word with no space ('{animal} ו{animal2}'). it: use 'e' (names begin with an article, so no 'ed'). es: names begin with el/la, so always 'y'."
+  },
+  {
+   "id": "whatis",
+   "en": "What is it? {thing}.",
+   "t": "ఇది ఏమిటి? {thing}.",
+   "tr": "Idi emiti? {thing}.",
+   "slots": {
+    "thing": {
+     "groups": [
+      "weather",
+      "nature",
+      "body",
+      "sky",
+      "homes",
+      "kinds",
+      "body2",
+      "places"
+     ],
+     "form": "t",
+     "only": "nouns"
+    }
+   },
+   "fill": "any",
+   "trap": "The answer is the bare card (noun with 'the'), so no indefinite article and no agreement. Do not use the 'it is ...' clause words here."
+  },
+  {
+   "id": "iseething",
+   "en": "I see {thing}.",
+   "t": "నాకు {thing} కనిపిస్తోంది.",
+   "tr": "Naaku {thing} kanipistondi.",
+   "slots": {
+    "thing": {
+     "groups": [
+      "weather",
+      "nature",
+      "sky",
+      "homes",
+      "kinds"
+     ],
+     "form": "obj",
+     "only": "nouns"
+    }
+   },
+   "fill": "any",
+   "trap": "Object case. ru: accusative in 'obj' where it differs ('луну', 'радугу', 'звезду'). he: 'את' in the pattern. Others: the card form works.",
+   "not": [
+    "eggs",
+    "air",
+    "weather",
+    "heat",
+    "coldness",
+    "wind",
+    "thunder"
+   ]
+  },
+  {
+   "id": "todayweather",
+   "en": "Today {weather}.",
+   "t": "ఈ రోజు {weather}.",
+   "tr": "Ee roju {weather}.",
+   "slots": {
+    "weather": {
+     "ids": [
+      "issunny",
+      "iscloudy",
+      "israining",
+      "issnowing",
+      "iswindy",
+      "isfoggy",
+      "isstormy",
+      "ishot",
+      "iscold",
+      "iswarm",
+      "iscool"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "live",
+   "trap": "The slot is a whole clause, so each language keeps its own verb (es 'Hoy hace sol' / 'Hoy está nublado'; fr 'Aujourd'hui il pleut'; ru 'Сегодня солнечно'; he 'היום שמשי'). Just put the word for 'today' in front."
+  },
+  {
+   "id": "iwear",
+   "en": "I am wearing {clothes}.",
+   "t": "నేను తయారయ్యాను! చూడు, నా {clothes}!",
+   "tr": "Nenu tayaarayyaanu! Choodu, naa {clothes}!",
+   "slots": {
+    "clothes": {
+     "groups": [
+      "clothes"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "Clothes already carry 'a / some'. ru: either 'На мне {clothes}' (nominative, nothing to change) or 'Я ношу {clothes}' with 'obj' for 'шапку', 'куртку'. he: the verb agrees with the speaker, so give 't' ('אני לובש') and 'f' ('אני לובשת')."
+  },
+  {
+   "id": "whenwear",
+   "en": "When {weather}, I wear {clothes}.",
+   "t": "{weather}, అందుకే నాకు {clothes} కావాలి.",
+   "tr": "{weather}, anduke naaku {clothes} kaavaali.",
+   "slots": {
+    "weather": {
+     "ids": [
+      "ishot",
+      "iscold",
+      "israining",
+      "issnowing",
+      "iswindy",
+      "issunny"
+     ],
+     "form": "t"
+    },
+    "clothes": {
+     "groups": [
+      "clothes"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "Clause plus clause. he: 'כש' joins the clause with no space, speaker gender as in 'iwear'. es: indicative ('Cuando hace frío, llevo ...'). The app should pair sensible items (cold with scarf, coat, gloves, woolly hat, boots; rain with raincoat, boots, leaf umbrella; sun and heat with sun hat)."
+  },
+  {
+   "id": "whatcolour",
+   "en": "What colour is it? {colour}.",
+   "t": "ఇది ఏ రంగు? {colour}.",
+   "tr": "Idi e rangu? {colour}.",
+   "slots": {
+    "colour": {
+     "groups": [
+      "colours"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "The answer is the bare colour name (masculine citation form), so no agreement."
+  },
+  {
+   "id": "howmany",
+   "en": "How many? {number}.",
+   "t": "ఎన్ని? {number}.",
+   "tr": "Enni? {number}.",
+   "slots": {
+    "number": {
+     "groups": [
+      "numbers",
+      "bignumbers"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "Never put a noun after the number (ru and he change the noun, es/fr/it/pt change 'how many' by gender). The picture shows what is being counted."
+  },
+  {
+   "id": "iscolour",
+   "en": "{animal} is {colour}.",
+   "t": "{animal} ఏ రంగు? {colour}.",
+   "tr": "{animal} e rangu? {colour}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "colour": {
+     "groups": [
+      "colours"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "facts",
+   "trap": "Colour agrees with the animal's noun: use the colour's 'f' when animalForms.g is 'f' (es 'La rana es amarilla'; ru 'жёлтая'; he 'צהובה'; fr 'est blanche'). es: 'es', not 'está'. Only fill from facts.colours."
+  },
+  {
+   "id": "lookbody",
+   "en": "Look! {body}.",
+   "t": "చూడు! {body}.",
+   "tr": "Choodu! {body}.",
+   "slots": {
+    "body": {
+     "groups": [
+      "body",
+      "body2"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "Use a pointing word, not the verb 'to be', so singular and plural both work: fr 'Regarde ! {body}.' or 'Voici {body}', it 'Ecco {body}', ru 'Смотри! {body}.' or 'Вот {body}', he 'הנה {body}', es '¡Mira! {body}.', pt 'Olha! {body}.', bzj 'Luk! {body}.'"
+  },
+  {
+   "id": "ican",
+   "en": "I can {activity}.",
+   "t": "నాకు {activity} వచ్చు.",
+   "tr": "Naaku {activity} vachchu.",
+   "slots": {
+    "activity": {
+     "groups": [
+      "actions",
+      "play",
+      "caring"
+     ],
+     "form": "inf"
+    }
+   },
+   "fill": "any",
+   "trap": "Takes the dictionary form ('inf'). he: 'אני יכול' / 'אני יכולה' in 't' / 'f'. ru: 'Я умею {inf}'. bzj: 'Ah kyan {verb}'.",
+   "not": [
+    "grows"
+   ]
+  },
+  {
+   "id": "lets",
+   "en": "Let's {activity}!",
+   "t": "రా, {activity} మొదలుపెడదాం!",
+   "tr": "Raa, {activity} modalupedadaam!",
+   "slots": {
+    "activity": {
+     "groups": [
+      "actions",
+      "play",
+      "caring"
+     ],
+     "form": "inf"
+    }
+   },
+   "fill": "any",
+   "trap": "Build it so it takes the dictionary form: es '¡Vamos a {inf}!', pt 'Vamos {inf}!', fr 'On va {inf} !', it 'Andiamo a {inf}!', ru 'Давай {inf}!', he 'בואו {inf}!' (the infinitive already begins with ל), bzj 'Mek wi {verb}!'. Do not use a we-form of each verb.",
+   "not": [
+    "grows"
+   ]
+  },
+  {
+   "id": "animalcan",
+   "en": "{animal} can {activity}.",
+   "t": "{animal}, దానికి {activity} వచ్చు.",
+   "tr": "{animal}, daaniki {activity} vachchu.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "activity": {
+     "groups": [
+      "actions",
+      "play"
+     ],
+     "form": "inf"
+    }
+   },
+   "fill": "facts",
+   "trap": "Dictionary form after 'can'. he: 'יכול' / 'יכולה' by the animal's gender ('t' / 'f' of the pattern). ru: 'умеет' for all. Only fill from facts.does."
+  },
+  {
+   "id": "isquality",
+   "en": "{animal} {quality}.",
+   "t": "{animal} {quality}.",
+   "tr": "{animal} {quality}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "quality": {
+     "groups": [
+      "sizes"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "facts",
+   "trap": "The quality already holds its own 'is' (es ser or estar chosen per word). Use the quality's 'f' when animalForms.g is 'f'. Only fill from facts.is."
+  },
+  {
+   "id": "livesin",
+   "en": "{animal} lives {home}.",
+   "t": "{animal} {home} ఉంటుంది.",
+   "tr": "{animal} {home} untundi.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "home": {
+     "groups": [
+      "homes",
+      "nature",
+      "caring"
+     ],
+     "form": "loc"
+    }
+   },
+   "fill": "facts",
+   "trap": "The home comes as a finished where-chunk ('loc'), so no preposition, contraction or case inside the pattern. he: 'גר' / 'גרה' in 't' / 'f'. Only fill from facts.home."
+  },
+  {
+   "id": "whereis",
+   "en": "Where is {animal}?",
+   "t": "{animal} ఎక్కడ ఉంది?",
+   "tr": "{animal} ekkada undi?",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "None in es, pt, it, fr, bzj. ru and he have no 'is': 'Где {animal}?', 'איפה {animal}?'."
+  },
+  {
+   "id": "isat",
+   "en": "{animal} is {home}.",
+   "t": "{animal} {home} ఉంది.",
+   "tr": "{animal} {home} undi.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "home": {
+     "groups": [
+      "homes",
+      "nature",
+      "caring"
+     ],
+     "form": "loc"
+    }
+   },
+   "fill": "facts",
+   "trap": "es and pt: 'está'. ru and he: no verb at all ('{animal} на дереве'). Only fill from facts.home."
+  },
+  {
+   "id": "eatsfood",
+   "en": "{animal} eats {food}.",
+   "t": "{animal} {food} తింటుంది.",
+   "tr": "{animal} {food} tintundi.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "food": {
+     "groups": [
+      "food"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "facts",
+   "trap": "Food is stored as it follows 'eats' (fr partitive 'du bambou', ru accusative), so nothing changes here. he: 'אוכל' / 'אוכלת' in 't' / 'f'. Only fill from facts.eats."
+  },
+  {
+   "id": "drinks",
+   "en": "{animal} drinks {food}.",
+   "t": "{animal} {food} తాగుతుంది.",
+   "tr": "{animal} {food} taagutundi.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "food": {
+     "ids": [
+      "nectar",
+      "water"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "facts",
+   "trap": "Same as 'eatsfood'. he: 'שותה' is the same for both genders. Only fill from facts.drinks."
+  },
+  {
+   "id": "doesat",
+   "en": "{animal} {action} {home}.",
+   "t": "{animal} {home} {action}.",
+   "tr": "{animal} {home} {action}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "action": {
+     "groups": [
+      "actions",
+      "play"
+     ],
+     "form": "t"
+    },
+    "home": {
+     "groups": [
+      "homes",
+      "nature",
+      "caring"
+     ],
+     "form": "loc"
+    }
+   },
+   "fill": "facts",
+   "trap": "he/she/it verb plus where-chunk. he: the verb's 'f' for feminine animals. Check plus-file 'noAction' as for the level 1 'does' phrase. Only pair a verb and a home that are both in facts for that animal."
+  },
+  {
+   "id": "feels",
+   "en": "{animal} {feeling}.",
+   "t": "{animal} {feeling}.",
+   "tr": "{animal} {feeling}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "feeling": {
+     "groups": [
+      "feelings"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "authored",
+   "trap": "The feeling holds its own verb (es 'está feliz' but 'tiene hambre'). Feminine form by animalForms.g. ru: choose predicates with a nominative subject ('мёрзнет' for 'is cold'); if only a dative construction is natural ('лягушке жарко'), mark that word's 't' form \"skip\": true. Use only in authored lines: the app must not claim to know how an animal feels."
+  },
+  {
+   "id": "ifeel",
+   "en": "Today {feeling}.",
+   "t": "ఈ రోజు {feeling}.",
+   "tr": "Ee roju {feeling}.",
+   "slots": {
+    "feeling": {
+     "groups": [
+      "feelings"
+     ],
+     "form": "me"
+    }
+   },
+   "fill": "any",
+   "trap": "The slot is the whole first-person clause ('me'), so es can say 'Hoy estoy feliz' and 'Hoy tengo sed', ru 'Сегодня мне холодно'. Speaker gender: masculine in 'me.t', feminine in 'me.f'; the app shows both or lets the child choose."
+  },
+  {
+   "id": "iliketo",
+   "en": "I like to {activity}.",
+   "t": "నాకు {activity} ఇష్టం.",
+   "tr": "Naaku {activity} ishtam.",
+   "slots": {
+    "activity": {
+     "groups": [
+      "actions",
+      "play",
+      "caring"
+     ],
+     "form": "inf"
+    }
+   },
+   "fill": "any",
+   "trap": "Only ever with a verb in the dictionary form, never a noun (es 'Me gusta {inf}' stays singular; with nouns it would need gusta / gustan). pt: 'Eu gosto de {inf}'. he: 'אוהב' / 'אוהבת' in 't' / 'f'.",
+   "not": [
+    "grows"
+   ]
+  },
+  {
+   "id": "lovefamily",
+   "en": "I love {family}.",
+   "t": "నాకు {family} అంటే చాలా ఇష్టం.",
+   "tr": "Naaku {family} ante chaalaa ishtam.",
+   "slots": {
+    "family": {
+     "ids": [
+      "mum",
+      "dad",
+      "brother",
+      "sister",
+      "grandma",
+      "grandpa",
+      "family",
+      "friend"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "The possessive is inside the word. es: personal 'a' goes in the pattern ('Quiero a {family}'). ru: accusative in 'obj' ('мою маму'). it: 'Voglio bene a {family}' fails for 'la mia famiglia'; use 'Adoro {family}'. he: 'אוהב' / 'אוהבת את {family}'."
+  },
+  {
+   "id": "withme",
+   "en": "{family} is with me.",
+   "t": "{family} నాతోనే!",
+   "tr": "{family} naatone!",
+   "slots": {
+    "family": {
+     "ids": [
+      "mum",
+      "dad",
+      "brother",
+      "sister",
+      "grandma",
+      "grandpa",
+      "family",
+      "friend"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "All slot words are singular, so the verb never changes. ru and he: no verb ('{family} со мной', '{family} איתי'). 'my friend' needs 'f' for a girl friend."
+  },
+  {
+   "id": "letsgo",
+   "en": "Let's go {place}!",
+   "t": "పద, {place} వెళ్దాం!",
+   "tr": "Pada, {place} veldaam!",
+   "slots": {
+    "place": {
+     "groups": [
+      "places"
+     ],
+     "form": "to"
+    }
+   },
+   "fill": "any",
+   "trap": "The place comes as a finished 'to' chunk (es 'al parque', fr 'au parc', pt 'ao parque', it 'al parco', ru 'в парк' accusative, he 'לפארק'), so no contraction in the pattern."
+  },
+  {
+   "id": "todayis",
+   "en": "Today is {day}.",
+   "t": "ఈ రోజు {day}.",
+   "tr": "Ee roju {day}.",
+   "slots": {
+    "day": {
+     "ids": [
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "friday",
+      "saturday",
+      "sunday"
+     ],
+     "form": "t"
+    }
+   },
+   "fill": "live",
+   "trap": "Bare nominative day name. ru: no verb ('Сегодня понедельник'). he: 'היום יום שני'. fr: 'Aujourd'hui, c'est lundi'."
+  },
+  {
+   "id": "loveseason",
+   "en": "I love {season}.",
+   "t": "నాకు {season} అంటే చాలా ఇష్టం.",
+   "tr": "Naaku {season} ante chaalaa ishtam.",
+   "slots": {
+    "season": {
+     "ids": [
+      "spring",
+      "summer",
+      "autumn",
+      "winter",
+      "rainyseason",
+      "dryseason"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "Seasons are all singular. es: 'Me encanta {season}' is safe here. pt: avoid 'gosto de' (de + a/o contracts); use 'Adoro {season}'. ru: accusative in 'obj' ('весну', 'зиму'). he: speaker gender in 't' / 'f'."
+  },
+  {
+   "id": "doeswhen",
+   "en": "{animal} {action} {when}.",
+   "t": "{animal} {when} {action}.",
+   "tr": "{animal} {when} {action}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    },
+    "action": {
+     "groups": [
+      "actions",
+      "play"
+     ],
+     "form": "t"
+    },
+    "when": {
+     "ids": [
+      "day",
+      "night",
+      "morning",
+      "evening"
+     ],
+     "form": "when"
+    }
+   },
+   "fill": "authored",
+   "trap": "The time is a finished adverb chunk and goes last, so it never needs a capital letter. Only in authored lines: the animal records say when only for the lemur leaf frog and the grey-headed flying fox."
+  },
+  {
+   "id": "needshome",
+   "en": "{animal} needs a safe home.",
+   "t": "{animal}, దానికి సురక్షితమైన ఇల్లు కావాలి.",
+   "tr": "{animal}, daaniki surakshitamaina illu kaavaali.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "'a safe home' is fixed text, so its adjective agrees once and for all. he: 'צריך' / 'צריכה' in 't' / 'f'. True of every animal in the app."
+  },
+  {
+   "id": "weprotect",
+   "en": "We protect {nature}.",
+   "t": "మన {nature}, మనమే కాపాడుకుంటాం.",
+   "tr": "Mana {nature}, maname kaapaadukuntaam.",
+   "slots": {
+    "nature": {
+     "ids": [
+      "forest",
+      "river",
+      "sea",
+      "tree",
+      "mountain",
+      "island",
+      "rainforest",
+      "bambooforest",
+      "cloudforest",
+      "mangrove",
+      "pond",
+      "nature",
+      "earth"
+     ],
+     "form": "obj"
+    }
+   },
+   "fill": "any",
+   "trap": "'We' covers boys and girls in es, pt, it, fr, ru; he uses the masculine plural 'שומרים על'. pt: use 'protegemos', not 'cuidamos de' (contraction). ru: accusative in 'obj' ('реку', 'природу')."
+  },
+  {
+   "id": "favourite",
+   "en": "My favourite animal is {animal}.",
+   "t": "నాకు బాగా ఇష్టమైన జంతువు {animal}.",
+   "tr": "Naaku baagaa ishtamaina jantuvu {animal}.",
+   "slots": {
+    "animal": {
+     "from": "animals",
+     "form": "t"
+    }
+   },
+   "fill": "any",
+   "trap": "'favourite' agrees with the word 'animal', which never changes, so the pattern is fixed (es 'Mi animal favorito es {animal}'; ru 'Моё любимое животное — {animal}'; he 'החיה האהובה עליי היא {animal}')."
+  }
+ ],
+ "facts": {
+  "glass-manduriacu": {
+   "home": [
+    "cloudforest",
+    "stream",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats",
+    "sings"
+   ],
+   "is": [
+    "tiny",
+    "seethrough"
+   ],
+   "colours": []
+  },
+  "glass-balionotus": {
+   "home": [
+    "cloudforest",
+    "stream",
+    "leaf",
+    "waterfall"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "small"
+   ],
+   "colours": []
+  },
+  "glass-nouns": {
+   "home": [
+    "cloudforest",
+    "stream",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "seethrough"
+   ],
+   "colours": [
+    "green",
+    "yellow"
+   ]
+  },
+  "glass-mashpi": {
+   "home": [
+    "cloudforest",
+    "stream",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "tiny",
+    "seethrough"
+   ],
+   "colours": []
+  },
+  "sloth-pygmy": {
+   "home": [
+    "island",
+    "mangrove",
+    "tree"
+   ],
+   "eats": [
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "hangs",
+    "swims",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "slow",
+    "small"
+   ],
+   "colours": []
+  },
+  "sloth-maned": {
+   "home": [
+    "forest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "hangs",
+    "swims",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "slow"
+   ],
+   "colours": []
+  },
+  "sloth-southern-maned": {
+   "home": [
+    "forest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "hangs",
+    "swims",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "slow"
+   ],
+   "colours": []
+  },
+  "koala-nsw": {
+   "home": [
+    "gumtree",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "gumleaves",
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "koala-qld": {
+   "home": [
+    "gumtree",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "gumleaves",
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "koala-vic": {
+   "home": [
+    "gumtree",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "gumleaves",
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "koala-joey": {
+   "home": [
+    "gumtree",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "gumleaves",
+    "leaves"
+   ],
+   "does": [
+    "climbs",
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "panda-giant": {
+   "home": [
+    "bambooforest",
+    "mountain"
+   ],
+   "eats": [
+    "bamboo"
+   ],
+   "does": [
+    "walks",
+    "rolls",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": [
+    "black",
+    "white"
+   ]
+  },
+  "panda-qinling": {
+   "home": [
+    "bambooforest",
+    "mountain"
+   ],
+   "eats": [
+    "bamboo"
+   ],
+   "does": [
+    "walks",
+    "rolls",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "panda-red": {
+   "home": [
+    "mountainforest",
+    "mountain",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "bamboo"
+   ],
+   "does": [
+    "walks",
+    "climbs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "panda-chinese-red": {
+   "home": [
+    "mountainforest",
+    "mountain",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "bamboo"
+   ],
+   "does": [
+    "walks",
+    "climbs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "capy-mara": {
+   "home": [
+    "grassland"
+   ],
+   "eats": [
+    "grass"
+   ],
+   "does": [
+    "runs",
+    "eats"
+   ],
+   "is": [
+    "big"
+   ],
+   "colours": []
+  },
+  "capy-guineapig": {
+   "home": [
+    "island"
+   ],
+   "eats": [
+    "grass"
+   ],
+   "does": [
+    "runs",
+    "eats"
+   ],
+   "is": [
+    "rare"
+   ],
+   "colours": []
+  },
+  "bat-white": {
+   "home": [
+    "rainforest",
+    "leaftent"
+   ],
+   "eats": [
+    "fig"
+   ],
+   "does": [
+    "flies",
+    "hangs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "tiny",
+    "fluffy"
+   ],
+   "colours": [
+    "white"
+   ]
+  },
+  "bat-flyingfox": {
+   "home": [
+    "forest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "fruit"
+   ],
+   "does": [
+    "flies",
+    "hangs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "big"
+   ],
+   "colours": [],
+   "drinks": [
+    "nectar"
+   ]
+  },
+  "bat-painted": {
+   "home": [
+    "forest"
+   ],
+   "eats": [
+    "moth"
+   ],
+   "does": [
+    "flies",
+    "hangs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "tiny",
+    "pretty"
+   ],
+   "colours": [
+    "orange",
+    "black"
+   ]
+  },
+  "bat-spectacled": {
+   "home": [
+    "rainforest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "fruit"
+   ],
+   "does": [
+    "flies",
+    "hangs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "big"
+   ],
+   "colours": []
+  },
+  "snake-kingcobra": {
+   "home": [
+    "forest"
+   ],
+   "eats": [],
+   "does": [
+    "slithers",
+    "sleeps"
+   ],
+   "is": [
+    "long"
+   ],
+   "colours": []
+  },
+  "snake-racer": {
+   "home": [
+    "island",
+    "rock"
+   ],
+   "eats": [],
+   "does": [
+    "slithers",
+    "sleeps",
+    "hides"
+   ],
+   "is": [
+    "gentle"
+   ],
+   "colours": []
+  },
+  "snake-roundisland": {
+   "home": [
+    "island",
+    "rock",
+    "palmtree"
+   ],
+   "eats": [],
+   "does": [
+    "slithers",
+    "sleeps",
+    "climbs"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "snake-sfgarter": {
+   "home": [
+    "pond",
+    "rock"
+   ],
+   "eats": [],
+   "does": [
+    "slithers",
+    "sleeps",
+    "swims"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "golden": {
+   "home": [
+    "stream",
+    "rock",
+    "cloudforest"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "walks",
+    "waves",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "small"
+   ],
+   "colours": [
+    "yellow"
+   ]
+  },
+  "harlequin": {
+   "home": [
+    "stream",
+    "rock"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "small",
+    "slow"
+   ],
+   "colours": []
+  },
+  "lemurleaf": {
+   "home": [
+    "rainforest",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "small"
+   ],
+   "colours": []
+  },
+  "bluesided": {
+   "home": [
+    "river",
+    "leaf",
+    "valley"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "walks",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "golfodulcean": {
+   "home": [
+    "rainforest",
+    "leaf"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "hops",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "tiny"
+   ],
+   "colours": [
+    "black"
+   ]
+  },
+  "sihek": {
+   "home": [
+    "island",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "insect"
+   ],
+   "does": [
+    "flies",
+    "digs",
+    "sleeps",
+    "eats"
+   ],
+   "is": [],
+   "colours": []
+  },
+  "alala": {
+   "home": [
+    "forest",
+    "tree",
+    "branch"
+   ],
+   "eats": [
+    "berries"
+   ],
+   "does": [
+    "flies",
+    "sleeps",
+    "eats"
+   ],
+   "is": [
+    "clever"
+   ],
+   "colours": []
+  }
+ },
+ "units": [
+  {
+   "id": "u01-hello",
+   "title": {
+    "en": "Hello",
+    "t": "నమస్కారం",
+    "tr": "namaskaaram",
+    "say": "NA-mas-kaa-ram"
+   },
+   "animal": "golden",
+   "habitat": "panama",
+   "words": [
+    "hi",
+    "bye",
+    "please",
+    "thanks",
+    "welcome",
+    "yes",
+    "no",
+    "goodmorning",
+    "goodnight",
+    "seeyou",
+    "i",
+    "you",
+    "who",
+    "what",
+    "look",
+    "here",
+    "friend",
+    "and"
+   ],
+   "phrases": [
+    "whois",
+    "isee",
+    "and"
+   ],
+   "more": [
+    "there",
+    "too",
+    "well"
+   ]
+  },
+  {
+   "id": "u02-sky",
+   "title": {
+    "en": "Sky and weather",
+    "t": "ఆకాశం, వాతావరణం",
+    "tr": "aakaasham, vaataavaranam",
+    "say": "AA-kaa-sham VAA-taa-va-ra-nam"
+   },
+   "animal": "glass-manduriacu",
+   "habitat": "choco",
+   "words": [
+    "sun",
+    "moon",
+    "star",
+    "cloud",
+    "rain",
+    "snow",
+    "wind",
+    "storm",
+    "fog",
+    "rainbow",
+    "sky",
+    "weather",
+    "today",
+    "issunny",
+    "iscloudy",
+    "israining",
+    "iswindy",
+    "isfoggy",
+    "isstormy",
+    "thunder"
+   ],
+   "phrases": [
+    "todayweather",
+    "iseething",
+    "whatis"
+   ],
+   "more": [
+    "lightning",
+    "drizzle",
+    "air",
+    "sunrise",
+    "sunset"
+   ]
+  },
+  {
+   "id": "u03-wear",
+   "title": {
+    "en": "What I wear",
+    "t": "నేను ఏం వేసుకుంటాను",
+    "tr": "nenu em vesukuntaanu",
+    "say": "NE-nu EM VE-su-kun-taa-nu"
+   },
+   "animal": "panda-red",
+   "habitat": "himalaya",
+   "words": [
+    "sunhat",
+    "leafumbrella",
+    "scarf",
+    "winterhat",
+    "nightcap",
+    "coat",
+    "raincoat",
+    "boots",
+    "gloves",
+    "shoes",
+    "heat",
+    "coldness",
+    "ishot",
+    "iscold",
+    "issnowing",
+    "iswarm",
+    "wet",
+    "dry",
+    "puddle",
+    "shade"
+   ],
+   "phrases": [
+    "wears",
+    "iwear",
+    "whenwear"
+   ],
+   "more": [
+    "iscool",
+    "snowflake",
+    "ice",
+    "thermometer",
+    "jumppuddles",
+    "snowman",
+    "flieskite",
+    "sunscreen",
+    "restsshade"
+   ]
+  },
+  {
+   "id": "u04-colours",
+   "title": {
+    "en": "Colours and numbers",
+    "t": "రంగులు, అంకెలు",
+    "tr": "rangulu, ankelu",
+    "say": "RAN-gu-lu AN-ke-lu"
+   },
+   "animal": "bluesided",
+   "habitat": "costarica",
+   "words": [
+    "red",
+    "blue",
+    "green",
+    "yellow",
+    "orange",
+    "pink",
+    "purple",
+    "brown",
+    "black",
+    "white",
+    "grey",
+    "gold",
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "howmany"
+   ],
+   "phrases": [
+    "whatcolour",
+    "howmany",
+    "iscolour"
+   ],
+   "more": [
+    "zero",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+    "twenty",
+    "thirty",
+    "forty",
+    "fifty",
+    "sixty",
+    "seventy",
+    "eighty",
+    "ninety",
+    "hundred"
+   ]
+  },
+  {
+   "id": "u05-move",
+   "title": {
+    "en": "Animals move",
+    "t": "జంతువులు కదులుతాయి",
+    "tr": "jantuvulu kadulutaayi",
+    "say": "JAN-tu-vu-lu KA-du-lu-taa-yi"
+   },
+   "animal": "capy-mara",
+   "habitat": "patagonia",
+   "words": [
+    "walks",
+    "hops",
+    "eats",
+    "sleeps",
+    "flies",
+    "hangs",
+    "swims",
+    "climbs",
+    "runs",
+    "slithers",
+    "slow",
+    "up",
+    "down",
+    "upsidedown",
+    "rolls",
+    "waves",
+    "digs",
+    "hides",
+    "animal",
+    "frog"
+   ],
+   "phrases": [
+    "animalcan",
+    "isquality",
+    "ican"
+   ],
+   "more": [
+    "fast",
+    "big",
+    "small",
+    "tiny",
+    "long",
+    "tall",
+    "seethrough",
+    "sings",
+    "hugs",
+    "listens",
+    "sunbathes",
+    "sloth",
+    "koala",
+    "panda",
+    "redpanda",
+    "bat",
+    "flyingfox",
+    "snake",
+    "bird",
+    "crow",
+    "kingfisher",
+    "mara",
+    "guineapig"
+   ]
+  },
+  {
+   "id": "u06-body",
+   "title": {
+    "en": "My body",
+    "t": "నా శరీరం",
+    "tr": "naa shareeram",
+    "say": "NAA SHA-ree-ram"
+   },
+   "animal": "sihek",
+   "habitat": "palmyra",
+   "words": [
+    "head",
+    "eyes",
+    "ears",
+    "nose",
+    "mouth",
+    "legs",
+    "tail",
+    "wings",
+    "beak",
+    "fur",
+    "paws",
+    "hands",
+    "feet",
+    "tongue",
+    "tummy",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten"
+   ],
+   "phrases": [
+    "lookbody",
+    "lets"
+   ],
+   "more": [
+    "body",
+    "face",
+    "arms",
+    "back",
+    "skin",
+    "feathers",
+    "claws",
+    "scales"
+   ]
+  },
+  {
+   "id": "u07-homes",
+   "title": {
+    "en": "Animal homes",
+    "t": "జంతువుల ఇళ్లు",
+    "tr": "jantuvula illu",
+    "say": "JAN-tu-vu-la IL-lu"
+   },
+   "animal": "sloth-pygmy",
+   "habitat": "escudo",
+   "words": [
+    "tree",
+    "leaf",
+    "forest",
+    "mountain",
+    "river",
+    "sea",
+    "island",
+    "rock",
+    "rainforest",
+    "bambooforest",
+    "cloudforest",
+    "gumtree",
+    "mangrove",
+    "grassland",
+    "pond",
+    "stream",
+    "nest",
+    "leaftent",
+    "branch",
+    "where"
+   ],
+   "phrases": [
+    "livesin",
+    "whereis",
+    "isat"
+   ],
+   "more": [
+    "mountainforest",
+    "valley",
+    "waterfall",
+    "palmtree",
+    "ground",
+    "in",
+    "on",
+    "under"
+   ]
+  },
+  {
+   "id": "u08-food",
+   "title": {
+    "en": "Food",
+    "t": "ఆహారం",
+    "tr": "aahaaram",
+    "say": "AA-haa-ram"
+   },
+   "animal": "panda-giant",
+   "habitat": "sichuan",
+   "words": [
+    "bamboo",
+    "leaves",
+    "gumleaves",
+    "fruit",
+    "fig",
+    "berries",
+    "nectar",
+    "insect",
+    "moth",
+    "grass",
+    "water",
+    "food",
+    "drinks",
+    "flower",
+    "alot",
+    "alittle"
+   ],
+   "phrases": [
+    "eatsfood",
+    "drinks",
+    "doesat"
+   ],
+   "more": []
+  },
+  {
+   "id": "u09-feelings",
+   "title": {
+    "en": "Feelings",
+    "t": "భావాలు",
+    "tr": "bhaavaalu",
+    "say": "BHAA-vaa-lu"
+   },
+   "animal": "panda-qinling",
+   "habitat": "qinling",
+   "words": [
+    "happy",
+    "sad",
+    "sleepy",
+    "hungry",
+    "thirsty",
+    "feelhot",
+    "feelcold",
+    "calm",
+    "shy",
+    "playful",
+    "curious",
+    "friendly",
+    "awake",
+    "asleep",
+    "very",
+    "clever",
+    "gentle",
+    "pretty",
+    "fluffy"
+   ],
+   "phrases": [
+    "feels",
+    "ifeel",
+    "iliketo"
+   ],
+   "more": []
+  },
+  {
+   "id": "u10-family",
+   "title": {
+    "en": "Family and play",
+    "t": "కుటుంబం, ఆటలు",
+    "tr": "kutumbam, aatalu",
+    "say": "KU-tum-bam AA-ta-lu"
+   },
+   "animal": "koala-joey",
+   "habitat": "eucalypt",
+   "words": [
+    "mum",
+    "dad",
+    "brother",
+    "sister",
+    "grandma",
+    "grandpa",
+    "family",
+    "baby",
+    "mother",
+    "father",
+    "together",
+    "joey",
+    "tadpole",
+    "plays",
+    "hideandseek",
+    "playsball",
+    "picnic",
+    "park",
+    "playground",
+    "house"
+   ],
+   "phrases": [
+    "lovefamily",
+    "withme",
+    "letsgo"
+   ],
+   "more": [
+    "eggs",
+    "with",
+    "beach",
+    "school",
+    "garden",
+    "zoo",
+    "farm",
+    "city",
+    "outside",
+    "ridesbike",
+    "stargazes",
+    "birdwatch"
+   ]
+  },
+  {
+   "id": "u11-time",
+   "title": {
+    "en": "Seasons and days",
+    "t": "కాలాలు, రోజులు",
+    "tr": "kaalaalu, rojulu",
+    "say": "KAA-laa-lu RO-ju-lu"
+   },
+   "animal": "lemurleaf",
+   "habitat": "caribbean",
+   "words": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter",
+    "rainyseason",
+    "dryseason",
+    "day",
+    "night",
+    "morning",
+    "evening",
+    "tomorrow",
+    "now",
+    "when",
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday"
+   ],
+   "phrases": [
+    "todayis",
+    "doeswhen",
+    "loveseason"
+   ],
+   "more": [
+    "yesterday",
+    "afternoon",
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december"
+   ]
+  },
+  {
+   "id": "u12-caring",
+   "title": {
+    "en": "Caring for nature",
+    "t": "ప్రకృతిని కాపాడుదాం",
+    "tr": "prakrutini kaapaadudaam",
+    "say": "PRA-kru-ti-ni KAA-paa-du-daam"
+   },
+   "animal": "alala",
+   "habitat": "hawaii",
+   "words": [
+    "protects",
+    "plantsatree",
+    "cleans",
+    "helps",
+    "grows",
+    "needs",
+    "safe",
+    "clean",
+    "rare",
+    "quiet",
+    "home",
+    "nature",
+    "earth",
+    "reserve",
+    "people",
+    "rubbish",
+    "seed"
+   ],
+   "phrases": [
+    "needshome",
+    "weprotect",
+    "favourite"
+   ],
+   "more": []
+  }
+ ],
+ "stories": [
+  {
+   "id": "s01-hello",
+   "unit": "u01-hello",
+   "title": {
+    "en": "Hello, golden frog!",
+    "t": "నమస్కారం, బంగారు కప్పా!",
+    "tr": "Namaskaaram, bangaaru kappaa!",
+    "say": "NA-mas-kaa-ram BAN-gaa-ru KAP-paa"
+   },
+   "pages": [
+    {
+     "en": "Good morning! Who is it?",
+     "t": "శుభోదయం! ఇది ఎవరు?",
+     "tr": "Shubhodayam! Idi evaru?",
+     "say": "SHU-bho-da-yam. I-di E-va-ru",
+     "picture": "wx:sun",
+     "words": [
+      "goodmorning",
+      "who"
+     ]
+    },
+    {
+     "en": "Look! The Panamanian golden frog.",
+     "t": "చూడు! పనామా బంగారు కప్ప.",
+     "tr": "Choodu! Panaamaa bangaaru kappa.",
+     "say": "CHOO-du. PA-naa-maa BAN-gaa-ru KAP-pa",
+     "picture": "animal:golden",
+     "words": [
+      "look"
+     ]
+    },
+    {
+     "en": "Hello! I see the Panamanian golden frog.",
+     "t": "నమస్కారం! నాకు పనామా బంగారు కప్ప కనిపిస్తోంది.",
+     "tr": "Namaskaaram! Naaku panaamaa bangaaru kappa kanipistondi.",
+     "say": "NA-mas-kaa-ram. NAA-ku PA-naa-maa BAN-gaa-ru KAP-pa KA-ni-pis-ton-di",
+     "picture": "animal:golden:4",
+     "words": [
+      "hi",
+      "i"
+     ]
+    },
+    {
+     "en": "The variable harlequin frog is here.",
+     "t": "హార్లెక్విన్ కప్ప ఇక్కడ ఉంది.",
+     "tr": "Haarlekvin kappa ikkada undi.",
+     "say": "HAAR-lek-vin KAP-pa IK-ka-da UN-di",
+     "picture": "animal:harlequin",
+     "words": [
+      "here"
+     ]
+    },
+    {
+     "en": "The Panamanian golden frog and the variable harlequin frog.",
+     "t": "పనామా బంగారు కప్ప మరియు హార్లెక్విన్ కప్ప.",
+     "tr": "Panaamaa bangaaru kappa mariyu haarlekvin kappa.",
+     "say": "PA-naa-maa BAN-gaa-ru KAP-pa MA-ri-yu HAAR-lek-vin KAP-pa",
+     "picture": "land:panama",
+     "words": [
+      "and"
+     ]
+    },
+    {
+     "en": "Thank you! Goodbye! See you later!",
+     "t": "ధన్యవాదాలు! వెళ్లొస్తాను! మళ్లీ కలుద్దాం!",
+     "tr": "Dhanyavaadaalu! Vellostaanu! Mallee kaluddaam!",
+     "say": "DHAN-ya-vaa-daa-lu. VEL-los-taa-nu. MAL-lee KA-lud-daam",
+     "picture": "animal:golden:4",
+     "words": [
+      "thanks",
+      "bye",
+      "seeyou"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s02-sky",
+   "unit": "u02-sky",
+   "title": {
+    "en": "Rain in the cloud forest",
+    "t": "మబ్బుల అడవిలో వాన",
+    "tr": "Mabbula adavilo vaana",
+    "say": "MAB-bu-la A-da-vi-lo VAA-na"
+   },
+   "pages": [
+    {
+     "en": "Good morning! Today it is cloudy.",
+     "t": "శుభోదయం! ఈ రోజు మబ్బుగా ఉంది.",
+     "tr": "Shubhodayam! Ee roju mabbugaa undi.",
+     "say": "SHU-bho-da-yam. EE RO-ju MAB-bu-gaa UN-di",
+     "picture": "wx:cloud",
+     "words": [
+      "goodmorning",
+      "today",
+      "iscloudy"
+     ]
+    },
+    {
+     "en": "I see the cloud. I see the fog.",
+     "t": "నాకు మేఘం కనిపిస్తోంది. నాకు పొగమంచు కనిపిస్తోంది.",
+     "tr": "Naaku megham kanipistondi. Naaku pogamanchu kanipistondi.",
+     "say": "NAA-ku ME-gham KA-ni-pis-ton-di. NAA-ku PO-ga-man-chu KA-ni-pis-ton-di",
+     "picture": "land:choco",
+     "words": [
+      "cloud",
+      "fog"
+     ]
+    },
+    {
+     "en": "Look! Today it is raining.",
+     "t": "చూడు! ఈ రోజు వాన పడుతోంది.",
+     "tr": "Choodu! Ee roju vaana padutondi.",
+     "say": "CHOO-du. EE RO-ju VAA-na PA-du-ton-di",
+     "picture": "animal:glass-manduriacu:7",
+     "words": [
+      "look",
+      "today",
+      "israining"
+     ]
+    },
+    {
+     "en": "The Manduriacu glass frog is here.",
+     "t": "మండూరియాకు గాజు కప్ప ఇక్కడ ఉంది.",
+     "tr": "Mandooriyaaku gaaju kappa ikkada undi.",
+     "say": "MAN-doo-ri-yaa-ku GAA-ju KAP-pa IK-ka-da UN-di",
+     "picture": "animal:glass-manduriacu",
+     "words": [
+      "here"
+     ]
+    },
+    {
+     "en": "I see the sun and the rain.",
+     "t": "నాకు సూర్యుడు మరియు వాన కనిపిస్తున్నాయి.",
+     "tr": "Naaku sooryudu mariyu vaana kanipistunnaayi.",
+     "say": "NAA-ku SOOR-yu-du MA-ri-yu VAA-na KA-ni-pis-tun-naa-yi",
+     "picture": "wx:sun",
+     "words": [
+      "sun",
+      "and",
+      "rain"
+     ]
+    },
+    {
+     "en": "Look! I see the rainbow.",
+     "t": "చూడు! నాకు ఇంద్రధనుస్సు కనిపిస్తోంది.",
+     "tr": "Choodu! Naaku indradhanussu kanipistondi.",
+     "say": "CHOO-du. NAA-ku IND-ra-dha-nus-su KA-ni-pis-ton-di",
+     "picture": "wx:rainbow",
+     "words": [
+      "look",
+      "rainbow"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s03-wear",
+   "unit": "u03-wear",
+   "title": {
+    "en": "A cold day",
+    "t": "చలి రోజు",
+    "tr": "Chali roju",
+    "say": "CHA-li RO-ju"
+   },
+   "pages": [
+    {
+     "en": "Today it is cold.",
+     "t": "ఈ రోజు చలిగా ఉంది.",
+     "tr": "Ee roju chaligaa undi.",
+     "say": "EE RO-ju CHA-li-gaa UN-di",
+     "picture": "wx:cold",
+     "words": [
+      "today",
+      "iscold"
+     ]
+    },
+    {
+     "en": "Today it is snowing. I see the snow.",
+     "t": "ఈ రోజు మంచు కురుస్తోంది. నాకు మంచు కనిపిస్తోంది.",
+     "tr": "Ee roju manchu kurustondi. Naaku manchu kanipistondi.",
+     "say": "EE RO-ju MAN-chu KU-rus-ton-di. NAA-ku MAN-chu KA-ni-pis-ton-di",
+     "picture": "wx:snow",
+     "words": [
+      "today",
+      "issnowing",
+      "snow"
+     ]
+    },
+    {
+     "en": "The Himalayan red panda is wearing a scarf.",
+     "t": "హిమాలయ ఎర్ర పాండా మఫ్లర్ చుట్టుకుంది.",
+     "tr": "Himaalaya erra paandaa maflar chuttukundi.",
+     "say": "HI-maa-la-ya ER-ra PAAN-daa MAF-lar CHUT-tu-kun-di",
+     "picture": "animal:panda-red:8",
+     "words": [
+      "scarf"
+     ]
+    },
+    {
+     "en": "I am wearing a coat, a woolly hat and gloves.",
+     "t": "నేను కోటు, ఉన్ని టోపీ మరియు చేతి తొడుగులు వేసుకున్నాను.",
+     "tr": "Nenu kotu, unni topee mariyu cheti todugulu vesukunnaanu.",
+     "say": "NE-nu KO-tu UN-ni TO-pee MA-ri-yu CHE-ti TO-du-gu-lu VE-su-kun-naa-nu",
+     "picture": "animal:panda-giant:8",
+     "words": [
+      "coat",
+      "winterhat",
+      "gloves",
+      "and"
+     ]
+    },
+    {
+     "en": "When it is cold, I wear boots.",
+     "t": "చలిగా ఉన్నప్పుడు నేను పొడవాటి బూట్లు వేసుకుంటాను.",
+     "tr": "Chaligaa unnappudu nenu podavaati bootlu vesukuntaanu.",
+     "say": "CHA-li-gaa UN-nap-pu-du NE-nu PO-da-vaa-ti BOOT-lu VE-su-kun-taa-nu",
+     "picture": "animal:panda-chinese-red:8",
+     "words": [
+      "iscold",
+      "boots"
+     ]
+    },
+    {
+     "en": "Good night! The Himalayan red panda is wearing a nightcap.",
+     "t": "శుభరాత్రి! హిమాలయ ఎర్ర పాండా నిద్ర టోపీ పెట్టుకుంది.",
+     "tr": "Shubharaatri! Himaalaya erra paandaa nidra topee pettukundi.",
+     "say": "SHU-bha-raat-ri. HI-maa-la-ya ER-ra PAAN-daa NID-ra TO-pee PET-tu-kun-di",
+     "picture": "animal:panda-red:9",
+     "words": [
+      "goodnight",
+      "nightcap"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s04-colours",
+   "unit": "u04-colours",
+   "title": {
+    "en": "What colour is it?",
+    "t": "ఇది ఏ రంగు?",
+    "tr": "Idi e rangu?",
+    "say": "I-di E RAN-gu"
+   },
+   "pages": [
+    {
+     "en": "Hello! I see the blue-sided leaf frog.",
+     "t": "నమస్కారం! నాకు నీలి పక్కల ఆకు కప్ప కనిపిస్తోంది.",
+     "tr": "Namaskaaram! Naaku neeli pakkala aaku kappa kanipistondi.",
+     "say": "NA-mas-kaa-ram. NAA-ku NEE-li PAK-ka-la AA-ku KAP-pa KA-ni-pis-ton-di",
+     "picture": "animal:bluesided",
+     "words": [
+      "hi"
+     ]
+    },
+    {
+     "en": "What colour is it? Blue and orange.",
+     "t": "ఇది ఏ రంగు? నీలం మరియు నారింజ రంగు.",
+     "tr": "Idi e rangu? Neelam mariyu naarinja rangu.",
+     "say": "I-di E RAN-gu. NEE-lam MA-ri-yu NAA-rin-ja RAN-gu",
+     "picture": "animal:bluesided:1",
+     "words": [
+      "blue",
+      "orange",
+      "and"
+     ]
+    },
+    {
+     "en": "The Panamanian golden frog is yellow.",
+     "t": "పనామా బంగారు కప్ప పసుపు రంగులో ఉంది.",
+     "tr": "Panaamaa bangaaru kappa pasupu rangulo undi.",
+     "say": "PA-naa-maa BAN-gaa-ru KAP-pa PA-su-pu RAN-gu-lo UN-di",
+     "picture": "animal:golden",
+     "words": [
+      "yellow"
+     ]
+    },
+    {
+     "en": "The giant panda is black and white.",
+     "t": "పెద్ద పాండా నలుపు మరియు తెలుపు రంగులో ఉంది.",
+     "tr": "Pedda paandaa nalupu mariyu telupu rangulo undi.",
+     "say": "PED-da PAAN-daa NA-lu-pu MA-ri-yu TE-lu-pu RAN-gu-lo UN-di",
+     "picture": "animal:panda-giant",
+     "words": [
+      "black",
+      "white",
+      "and"
+     ]
+    },
+    {
+     "en": "I see the Honduran white bat. How many? Three.",
+     "t": "నాకు హోండురాస్ తెల్ల గబ్బిలం కనిపిస్తోంది. ఎన్ని? మూడు.",
+     "tr": "Naaku honduraas tella gabbilam kanipistondi. Enni? Moodu.",
+     "say": "NAA-ku HON-du-raas TEL-la GAB-bi-lam KA-ni-pis-ton-di. EN-ni. MOO-du",
+     "picture": "animal:bat-white:4",
+     "words": [
+      "howmany",
+      "three"
+     ]
+    },
+    {
+     "en": "One, two, three, four, five! Well done!",
+     "t": "ఒకటి, రెండు, మూడు, నాలుగు, ఐదు! శభాష్!",
+     "tr": "Okati, rendu, moodu, naalugu, aidu! Shabhaash!",
+     "say": "O-ka-ti REN-du MOO-du NAA-lu-gu AI-du. SHA-bhaash",
+     "picture": "dots:5",
+     "words": [
+      "one",
+      "two",
+      "three",
+      "four",
+      "five"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s05-move",
+   "unit": "u05-move",
+   "title": {
+    "en": "Run, climb, roll",
+    "t": "పరిగెత్తు, ఎక్కు, దొర్లు!",
+    "tr": "Parigettu, ekku, dorlu!",
+    "say": "PA-ri-get-tu EK-ku DOR-lu"
+   },
+   "pages": [
+    {
+     "en": "The Patagonian mara runs.",
+     "t": "పటగోనియా మారా పరిగెడుతోంది.",
+     "tr": "Patagoniyaa maaraa parigedutondi.",
+     "say": "PA-ta-go-ni-yaa MAA-raa PA-ri-ge-du-ton-di",
+     "picture": "animal:capy-mara:1",
+     "words": [
+      "runs"
+     ]
+    },
+    {
+     "en": "The pygmy sloth climbs. The pygmy sloth is slow.",
+     "t": "మరుగుజ్జు స్లాత్ ఎక్కుతోంది. మరుగుజ్జు స్లాత్ నెమ్మదిగా కదులుతుంది.",
+     "tr": "Marugujju slaat ekkutondi. Marugujju slaat nemmadigaa kadulutundi.",
+     "say": "MA-ru-guj-ju SLAAT EK-ku-ton-di. MA-ru-guj-ju SLAAT NEM-ma-di-gaa KA-du-lu-tun-di",
+     "picture": "animal:sloth-pygmy:1",
+     "words": [
+      "climbs",
+      "slow"
+     ]
+    },
+    {
+     "en": "The pygmy sloth can swim.",
+     "t": "మరుగుజ్జు స్లాత్‌కి ఈదడం వచ్చు.",
+     "tr": "Marugujju slaatki eedadam vachchu.",
+     "say": "MA-ru-guj-ju SLAAT-ki EE-da-dam VACH-chu",
+     "picture": "animal:sloth-pygmy:4",
+     "words": [
+      "swims"
+     ]
+    },
+    {
+     "en": "The grey-headed flying fox hangs upside down.",
+     "t": "బూడిదరంగు తల పండ్ల గబ్బిలం తలకిందులుగా వేలాడుతోంది.",
+     "tr": "Boodidarangu tala pandla gabbilam talakindulugaa velaadutondi.",
+     "say": "BOO-di-da-ran-gu TA-la PAND-la GAB-bi-lam TA-la-kin-du-lu-gaa VE-laa-du-ton-di",
+     "picture": "animal:bat-flyingfox",
+     "words": [
+      "hangs",
+      "upsidedown"
+     ]
+    },
+    {
+     "en": "The giant panda rolls. The Panamanian golden frog waves.",
+     "t": "పెద్ద పాండా దొర్లుతోంది. పనామా బంగారు కప్ప చేయి ఊపుతోంది.",
+     "tr": "Pedda paandaa dorlutondi. Panaamaa bangaaru kappa cheyi ooputondi.",
+     "say": "PED-da PAAN-daa DOR-lu-ton-di. PA-naa-maa BAN-gaa-ru KAP-pa CHE-yi OO-pu-ton-di",
+     "picture": "animal:panda-giant:4",
+     "words": [
+      "rolls",
+      "waves"
+     ]
+    },
+    {
+     "en": "I can run. I can hop. I can climb up and down!",
+     "t": "నాకు పరిగెత్తడం వచ్చు. నాకు గెంతడం వచ్చు. నాకు పైకీ కిందికీ ఎక్కడం వచ్చు!",
+     "tr": "Naaku parigettadam vachchu. Naaku gentadam vachchu. Naaku paikee kindikee ekkadam vachchu!",
+     "say": "NAA-ku PA-ri-get-ta-dam VACH-chu. NAA-ku GEN-ta-dam VACH-chu. NAA-ku PAI-kee KIN-di-kee EK-ka-dam VACH-chu",
+     "picture": "animal:koala-qld:1",
+     "words": [
+      "runs",
+      "hops",
+      "climbs",
+      "up",
+      "down",
+      "and"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s06-body",
+   "unit": "u06-body",
+   "title": {
+    "en": "Look at me!",
+    "t": "నన్ను చూడు!",
+    "tr": "Nannu choodu!",
+    "say": "NAN-nu CHOO-du"
+   },
+   "pages": [
+    {
+     "en": "Hello! The Guam kingfisher is here.",
+     "t": "నమస్కారం! గువామ్ లకుముకి పిట్ట ఇక్కడ ఉంది.",
+     "tr": "Namaskaaram! Guvaam lakumuki pitta ikkada undi.",
+     "say": "NA-mas-kaa-ram. GU-vaam LA-ku-mu-ki PIT-ta IK-ka-da UN-di",
+     "picture": "animal:sihek",
+     "words": [
+      "hi",
+      "here"
+     ]
+    },
+    {
+     "en": "Look! The beak.",
+     "t": "చూడు! పక్షి ముక్కు.",
+     "tr": "Choodu! Pakshi mukku.",
+     "say": "CHOO-du. PAK-shi MUK-ku",
+     "picture": "animal:sihek:3",
+     "words": [
+      "look",
+      "beak"
+     ]
+    },
+    {
+     "en": "Look! The wings. How many? Two.",
+     "t": "చూడు! రెక్కలు. ఎన్ని? రెండు.",
+     "tr": "Choodu! Rekkalu. Enni? Rendu.",
+     "say": "CHOO-du. REK-ka-lu. EN-ni. REN-du",
+     "picture": "animal:sihek:1",
+     "words": [
+      "look",
+      "wings",
+      "howmany",
+      "two"
+     ]
+    },
+    {
+     "en": "I see the Himalayan red panda. Look! The tail.",
+     "t": "నాకు హిమాలయ ఎర్ర పాండా కనిపిస్తోంది. చూడు! తోక.",
+     "tr": "Naaku himaalaya erra paandaa kanipistondi. Choodu! Toka.",
+     "say": "NAA-ku HI-maa-la-ya ER-ra PAAN-daa KA-ni-pis-ton-di. CHOO-du. TO-ka",
+     "picture": "animal:panda-red",
+     "words": [
+      "look",
+      "tail"
+     ]
+    },
+    {
+     "en": "I see the giant panda. Look! The paws and the tummy.",
+     "t": "నాకు పెద్ద పాండా కనిపిస్తోంది. చూడు! మెత్తటి పాదాలు మరియు పొట్ట.",
+     "tr": "Naaku pedda paandaa kanipistondi. Choodu! Mettati paadaalu mariyu potta.",
+     "say": "NAA-ku PED-da PAAN-daa KA-ni-pis-ton-di. CHOO-du. MET-ta-ti PAA-daa-lu MA-ri-yu POT-ta",
+     "picture": "animal:panda-giant:5",
+     "words": [
+      "look",
+      "paws",
+      "tummy",
+      "and"
+     ]
+    },
+    {
+     "en": "Look! The legs. I can hop. Let's hop!",
+     "t": "చూడు! కాళ్లు. నాకు గెంతడం వచ్చు. రా, గెంతుదాం!",
+     "tr": "Choodu! Kaallu. Naaku gentadam vachchu. Raa, gentudaam!",
+     "say": "CHOO-du. KAAL-lu. NAA-ku GEN-ta-dam VACH-chu. RAA GEN-tu-daam",
+     "picture": "animal:golfodulcean:1",
+     "words": [
+      "look",
+      "legs",
+      "hops"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s07-homes",
+   "unit": "u07-homes",
+   "title": {
+    "en": "Where is the sloth?",
+    "t": "స్లాత్ ఎక్కడ ఉంది?",
+    "tr": "Slaat ekkada undi?",
+    "say": "SLAAT EK-ka-da UN-di"
+   },
+   "pages": [
+    {
+     "en": "Where is the pygmy sloth? The pygmy sloth lives on the island.",
+     "t": "మరుగుజ్జు స్లాత్ ఎక్కడ ఉంది? మరుగుజ్జు స్లాత్ దీవిలో ఉంటుంది.",
+     "tr": "Marugujju slaat ekkada undi? Marugujju slaat deevilo untundi.",
+     "say": "MA-ru-guj-ju SLAAT EK-ka-da UN-di. MA-ru-guj-ju SLAAT DEE-vi-lo UN-tun-di",
+     "picture": "land:escudo",
+     "words": [
+      "where",
+      "island"
+     ]
+    },
+    {
+     "en": "The pygmy sloth is in the mangroves.",
+     "t": "మరుగుజ్జు స్లాత్ మడ అడవిలో ఉంది.",
+     "tr": "Marugujju slaat mada adavilo undi.",
+     "say": "MA-ru-guj-ju SLAAT MA-da A-da-vi-lo UN-di",
+     "picture": "animal:sloth-pygmy:3",
+     "words": [
+      "mangrove"
+     ]
+    },
+    {
+     "en": "Where is the New South Wales koala? The New South Wales koala is in the gum tree.",
+     "t": "న్యూ సౌత్ వేల్స్ కోవాలా ఎక్కడ ఉంది? న్యూ సౌత్ వేల్స్ కోవాలా నీలగిరి చెట్టు మీద ఉంది.",
+     "tr": "Nyoo saut vels kovaalaa ekkada undi? Nyoo saut vels kovaalaa neelagiri chettu meeda undi.",
+     "say": "NYOO SAUT VELS KO-vaa-laa EK-ka-da UN-di. NYOO SAUT VELS KO-vaa-laa NEE-la-gi-ri CHET-tu MEE-da UN-di",
+     "picture": "animal:koala-nsw",
+     "words": [
+      "where",
+      "gumtree"
+     ]
+    },
+    {
+     "en": "The giant panda lives in the bamboo forest.",
+     "t": "పెద్ద పాండా వెదురు అడవిలో ఉంటుంది.",
+     "tr": "Pedda paandaa veduru adavilo untundi.",
+     "say": "PED-da PAAN-daa VE-du-ru A-da-vi-lo UN-tun-di",
+     "picture": "land:sichuan",
+     "words": [
+      "bambooforest"
+     ]
+    },
+    {
+     "en": "Where is the Honduran white bat? The Honduran white bat is under the leaf tent.",
+     "t": "హోండురాస్ తెల్ల గబ్బిలం ఎక్కడ ఉంది? హోండురాస్ తెల్ల గబ్బిలం ఆకు గుడారం కింద ఉంది.",
+     "tr": "Honduraas tella gabbilam ekkada undi? Honduraas tella gabbilam aaku gudaaram kinda undi.",
+     "say": "HON-du-raas TEL-la GAB-bi-lam EK-ka-da UN-di. HON-du-raas TEL-la GAB-bi-lam AA-ku GU-daa-ram KIN-da UN-di",
+     "picture": "animal:bat-white",
+     "words": [
+      "where",
+      "leaftent"
+     ]
+    },
+    {
+     "en": "The Panamanian golden frog is on the rock by the stream.",
+     "t": "పనామా బంగారు కప్ప వాగు దగ్గర రాయి మీద ఉంది.",
+     "tr": "Panaamaa bangaaru kappa vaagu daggara raayi meeda undi.",
+     "say": "PA-naa-maa BAN-gaa-ru KAP-pa VAA-gu DAG-ga-ra RAA-yi MEE-da UN-di",
+     "picture": "animal:golden",
+     "words": [
+      "rock",
+      "stream"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s08-food",
+   "unit": "u08-food",
+   "title": {
+    "en": "Time to eat",
+    "t": "తినే సమయం",
+    "tr": "Tine samayam",
+    "say": "TI-ne SA-ma-yam"
+   },
+   "pages": [
+    {
+     "en": "Good morning! The giant panda eats in the bamboo forest.",
+     "t": "శుభోదయం! పెద్ద పాండా వెదురు అడవిలో తింటోంది.",
+     "tr": "Shubhodayam! Pedda paandaa veduru adavilo tintondi.",
+     "say": "SHU-bho-da-yam. PED-da PAAN-daa VE-du-ru A-da-vi-lo TIN-ton-di",
+     "picture": "land:sichuan",
+     "words": [
+      "goodmorning",
+      "eats",
+      "bambooforest"
+     ]
+    },
+    {
+     "en": "The giant panda eats bamboo.",
+     "t": "పెద్ద పాండా వెదురు తింటుంది.",
+     "tr": "Pedda paandaa veduru tintundi.",
+     "say": "PED-da PAAN-daa VE-du-ru TIN-tun-di",
+     "picture": "animal:panda-giant:3",
+     "words": [
+      "eats",
+      "bamboo"
+     ]
+    },
+    {
+     "en": "The Queensland koala eats gum leaves.",
+     "t": "క్వీన్స్‌లాండ్ కోవాలా నీలగిరి ఆకులు తింటుంది.",
+     "tr": "Kveenslaand kovaalaa neelagiri aakulu tintundi.",
+     "say": "KVEENS-laand KO-vaa-laa NEE-la-gi-ri AA-ku-lu TIN-tun-di",
+     "picture": "animal:koala-qld:3",
+     "words": [
+      "eats",
+      "gumleaves"
+     ]
+    },
+    {
+     "en": "The Honduran white bat eats a fig.",
+     "t": "హోండురాస్ తెల్ల గబ్బిలం అంజీర పండు తింటుంది.",
+     "tr": "Honduraas tella gabbilam anjeera pandu tintundi.",
+     "say": "HON-du-raas TEL-la GAB-bi-lam AN-jee-ra PAN-du TIN-tun-di",
+     "picture": "animal:bat-white:3",
+     "words": [
+      "eats",
+      "fig"
+     ]
+    },
+    {
+     "en": "The Mashpi glass frog eats an insect.",
+     "t": "మాష్‌పి గాజు కప్ప పురుగు తింటుంది.",
+     "tr": "Maashpi gaaju kappa purugu tintundi.",
+     "say": "MAASH-pi GAA-ju KAP-pa PU-ru-gu TIN-tun-di",
+     "picture": "animal:glass-mashpi:3",
+     "words": [
+      "eats",
+      "insect"
+     ]
+    },
+    {
+     "en": "The grey-headed flying fox drinks nectar.",
+     "t": "బూడిదరంగు తల పండ్ల గబ్బిలం మకరందం తాగుతుంది.",
+     "tr": "Boodidarangu tala pandla gabbilam makarandam taagutundi.",
+     "say": "BOO-di-da-ran-gu TA-la PAND-la GAB-bi-lam MA-ka-ran-dam TAA-gu-tun-di",
+     "picture": "animal:bat-flyingfox:3",
+     "words": [
+      "drinks",
+      "nectar"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s09-feelings",
+   "unit": "u09-feelings",
+   "title": {
+    "en": "How are you today?",
+    "t": "ఈ రోజు ఎలా ఉన్నావు?",
+    "tr": "Ee roju elaa unnaavu?",
+    "say": "EE RO-ju E-laa UN-naa-vu"
+   },
+   "pages": [
+    {
+     "en": "The Qinling panda is playful. The Qinling panda rolls.",
+     "t": "చిన్‌లింగ్ పాండా ఆడుకోవాలని ఉత్సాహంగా ఉంది. చిన్‌లింగ్ పాండా దొర్లుతోంది.",
+     "tr": "Chinling paandaa aadukovaalani utsaahangaa undi. Chinling paandaa dorlutondi.",
+     "say": "CHIN-ling PAAN-daa AA-du-ko-vaa-la-ni UT-saa-han-gaa UN-di. CHIN-ling PAAN-daa DOR-lu-ton-di",
+     "picture": "animal:panda-qinling:4",
+     "words": [
+      "playful",
+      "rolls"
+     ]
+    },
+    {
+     "en": "The king cobra is shy. The king cobra is calm.",
+     "t": "రాచనాగు సిగ్గుపడుతోంది. రాచనాగు ప్రశాంతంగా ఉంది.",
+     "tr": "Raachanaagu siggupadutondi. Raachanaagu prashaantangaa undi.",
+     "say": "RAA-cha-naa-gu SIG-gu-pa-du-ton-di. RAA-cha-naa-gu PRA-shaan-tan-gaa UN-di",
+     "picture": "animal:snake-kingcobra:4",
+     "words": [
+      "shy",
+      "calm"
+     ]
+    },
+    {
+     "en": "The Hawaiian crow is clever.",
+     "t": "హవాయి కాకి తెలివైనది.",
+     "tr": "Havaayi kaaki telivainadi.",
+     "say": "HA-vaa-yi KAA-ki TE-li-vai-na-di",
+     "picture": "animal:alala:4",
+     "words": [
+      "clever"
+     ]
+    },
+    {
+     "en": "The grey-headed flying fox is hot.",
+     "t": "బూడిదరంగు తల పండ్ల గబ్బిలం వేడితో ఇబ్బంది పడుతోంది.",
+     "tr": "Boodidarangu tala pandla gabbilam vedito ibbandi padutondi.",
+     "say": "BOO-di-da-ran-gu TA-la PAND-la GAB-bi-lam VE-di-to IB-ban-di PA-du-ton-di",
+     "picture": "animal:bat-flyingfox:4",
+     "words": [
+      "feelhot"
+     ]
+    },
+    {
+     "en": "The Victorian koala is asleep.",
+     "t": "విక్టోరియా కోవాలా నిద్రలో ఉంది.",
+     "tr": "Viktoriyaa kovaalaa nidralo undi.",
+     "say": "VIK-to-ri-yaa KO-vaa-laa NID-ra-lo UN-di",
+     "picture": "animal:koala-vic:5",
+     "words": [
+      "asleep"
+     ]
+    },
+    {
+     "en": "Today I am happy. I like to run!",
+     "t": "ఈ రోజు నేను సంతోషంగా ఉన్నాను. నాకు పరిగెత్తడం ఇష్టం!",
+     "tr": "Ee roju nenu santoshangaa unnaanu. Naaku parigettadam ishtam!",
+     "say": "EE RO-ju NE-nu SAN-to-shan-gaa UN-naa-nu. NAA-ku PA-ri-get-ta-dam ISH-tam",
+     "picture": "animal:capy-mara:1",
+     "words": [
+      "today",
+      "happy",
+      "runs"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s10-family",
+   "unit": "u10-family",
+   "title": {
+    "en": "The koala family",
+    "t": "కోవాలా కుటుంబం",
+    "tr": "Kovaalaa kutumbam",
+    "say": "KO-vaa-laa KU-tum-bam"
+   },
+   "pages": [
+    {
+     "en": "The koala mother with her joey is here.",
+     "t": "పిల్లతో ఉన్న తల్లి కోవాలా ఇక్కడ ఉంది.",
+     "tr": "Pillato unna talli kovaalaa ikkada undi.",
+     "say": "PIL-la-to UN-na TAL-li KO-vaa-laa IK-ka-da UN-di",
+     "picture": "animal:koala-joey",
+     "words": [
+      "mother",
+      "joey",
+      "here"
+     ]
+    },
+    {
+     "en": "The koala mother with her joey climbs.",
+     "t": "పిల్లతో ఉన్న తల్లి కోవాలా ఎక్కుతోంది.",
+     "tr": "Pillato unna talli kovaalaa ekkutondi.",
+     "say": "PIL-la-to UN-na TAL-li KO-vaa-laa EK-ku-ton-di",
+     "picture": "animal:koala-joey:1",
+     "words": [
+      "mother",
+      "joey",
+      "climbs"
+     ]
+    },
+    {
+     "en": "The koala mother with her joey sleeps in the gum tree.",
+     "t": "పిల్లతో ఉన్న తల్లి కోవాలా నీలగిరి చెట్టు మీద నిద్రపోతోంది.",
+     "tr": "Pillato unna talli kovaalaa neelagiri chettu meeda nidrapotondi.",
+     "say": "PIL-la-to UN-na TAL-li KO-vaa-laa NEE-la-gi-ri CHET-tu MEE-da NID-ra-po-ton-di",
+     "picture": "animal:koala-joey:5",
+     "words": [
+      "mother",
+      "joey",
+      "sleeps",
+      "gumtree"
+     ]
+    },
+    {
+     "en": "Look! The father. Look! The tadpole.",
+     "t": "చూడు! తండ్రి. చూడు! కప్ప పిల్ల.",
+     "tr": "Choodu! Tandri. Choodu! Kappa pilla.",
+     "say": "CHOO-du. TAND-ri. CHOO-du. KAP-pa PIL-la",
+     "picture": "animal:golfodulcean:4",
+     "words": [
+      "look",
+      "father",
+      "tadpole"
+     ]
+    },
+    {
+     "en": "I love my mum. I love my dad. My family is with me.",
+     "t": "నాకు మా అమ్మ అంటే చాలా ఇష్టం. నాకు మా నాన్న అంటే చాలా ఇష్టం. మా కుటుంబం నాతోనే ఉంది.",
+     "tr": "Naaku maa amma ante chaalaa ishtam. Naaku maa naanna ante chaalaa ishtam. Maa kutumbam naatone undi.",
+     "say": "NAA-ku MAA AM-ma AN-te CHAA-laa ISH-tam. NAA-ku MAA NAAN-na AN-te CHAA-laa ISH-tam. MAA KU-tum-bam NAA-to-ne UN-di",
+     "picture": "animal:bat-white:4",
+     "words": [
+      "mum",
+      "dad",
+      "family"
+     ]
+    },
+    {
+     "en": "Let's play! Let's go to the park!",
+     "t": "రా, ఆడుకుందాం! పద, పార్కుకి వెళ్దాం!",
+     "tr": "Raa, aadukundaam! Pada, paarkuki veldaam!",
+     "say": "RAA AA-du-kun-daam. PA-da PAAR-ku-ki VEL-daam",
+     "picture": "animal:panda-giant:4",
+     "words": [
+      "plays",
+      "park"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s11-time",
+   "unit": "u11-time",
+   "title": {
+    "en": "Day and night",
+    "t": "పగలు, రాత్రి",
+    "tr": "Pagalu, raatri",
+    "say": "PA-ga-lu RAAT-ri"
+   },
+   "pages": [
+    {
+     "en": "Today is Monday. Good morning!",
+     "t": "ఈ రోజు సోమవారం. శుభోదయం!",
+     "tr": "Ee roju somavaaram. Shubhodayam!",
+     "say": "EE RO-ju SO-ma-vaa-ram. SHU-bho-da-yam",
+     "picture": "wx:sun",
+     "words": [
+      "today",
+      "monday",
+      "goodmorning"
+     ]
+    },
+    {
+     "en": "The lemur leaf frog is green in the day.",
+     "t": "లెమూర్ ఆకు కప్ప పగటిపూట ఆకుపచ్చగా ఉంటుంది.",
+     "tr": "Lemoor aaku kappa pagatipoota aakupachchagaa untundi.",
+     "say": "LE-moor AA-ku KAP-pa PA-ga-ti-poo-ta AA-ku-pach-cha-gaa UN-tun-di",
+     "picture": "animal:lemurleaf",
+     "words": [
+      "green",
+      "day"
+     ]
+    },
+    {
+     "en": "Now it is night. I see the moon.",
+     "t": "ఇప్పుడు రాత్రి అయింది. నాకు చందమామ కనిపిస్తోంది.",
+     "tr": "Ippudu raatri ayindi. Naaku chandamaama kanipistondi.",
+     "say": "IP-pu-du RAAT-ri A-yin-di. NAA-ku CHAN-da-maa-ma KA-ni-pis-ton-di",
+     "picture": "wx:moon",
+     "words": [
+      "now",
+      "night",
+      "moon"
+     ]
+    },
+    {
+     "en": "The lemur leaf frog is brown at night.",
+     "t": "లెమూర్ ఆకు కప్ప రాత్రిపూట గోధుమ రంగులో ఉంటుంది.",
+     "tr": "Lemoor aaku kappa raatripoota godhuma rangulo untundi.",
+     "say": "LE-moor AA-ku KAP-pa RAAT-ri-poo-ta GO-dhu-ma RAN-gu-lo UN-tun-di",
+     "picture": "animal:lemurleaf:1",
+     "words": [
+      "brown",
+      "night"
+     ]
+    },
+    {
+     "en": "The lemur leaf frog eats an insect at night.",
+     "t": "లెమూర్ ఆకు కప్ప రాత్రిపూట పురుగు తింటుంది.",
+     "tr": "Lemoor aaku kappa raatripoota purugu tintundi.",
+     "say": "LE-moor AA-ku KAP-pa RAAT-ri-poo-ta PU-ru-gu TIN-tun-di",
+     "picture": "animal:lemurleaf:3",
+     "words": [
+      "eats",
+      "insect",
+      "night"
+     ]
+    },
+    {
+     "en": "The grey-headed flying fox drinks nectar at night. Good night!",
+     "t": "బూడిదరంగు తల పండ్ల గబ్బిలం రాత్రిపూట మకరందం తాగుతుంది. శుభరాత్రి!",
+     "tr": "Boodidarangu tala pandla gabbilam raatripoota makarandam taagutundi. Shubharaatri!",
+     "say": "BOO-di-da-ran-gu TA-la PAND-la GAB-bi-lam RAAT-ri-poo-ta MA-ka-ran-dam TAA-gu-tun-di. SHU-bha-raat-ri",
+     "picture": "animal:bat-flyingfox:3",
+     "words": [
+      "drinks",
+      "nectar",
+      "night",
+      "goodnight"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s12-caring",
+   "unit": "u12-caring",
+   "title": {
+    "en": "A safe home",
+    "t": "సురక్షితమైన ఇల్లు",
+    "tr": "Surakshitamaina illu",
+    "say": "SU-rak-shi-ta-mai-na IL-lu"
+   },
+   "pages": [
+    {
+     "en": "Hello! The Hawaiian crow is here. The Hawaiian crow is clever.",
+     "t": "నమస్కారం! హవాయి కాకి ఇక్కడ ఉంది. హవాయి కాకి తెలివైనది.",
+     "tr": "Namaskaaram! Havaayi kaaki ikkada undi. Havaayi kaaki telivainadi.",
+     "say": "NA-mas-kaa-ram. HA-vaa-yi KAA-ki IK-ka-da UN-di. HA-vaa-yi KAA-ki TE-li-vai-na-di",
+     "picture": "animal:alala:4",
+     "words": [
+      "hi",
+      "here",
+      "clever"
+     ]
+    },
+    {
+     "en": "The Hawaiian crow needs a safe home.",
+     "t": "హవాయి కాకికి సురక్షితమైన ఇల్లు కావాలి.",
+     "tr": "Havaayi kaakiki surakshitamaina illu kaavaali.",
+     "say": "HA-vaa-yi KAA-ki-ki SU-rak-shi-ta-mai-na IL-lu KAA-vaa-li",
+     "picture": "land:hawaii",
+     "words": [
+      "needs",
+      "safe",
+      "home"
+     ]
+    },
+    {
+     "en": "Santa Catarina's guinea pig is rare. Santa Catarina's guinea pig lives on the island.",
+     "t": "శాంటా కటరీనా గినియా పంది అరుదైనది. శాంటా కటరీనా గినియా పంది దీవిలో ఉంటుంది.",
+     "tr": "Shaantaa katareenaa giniyaa pandi arudainadi. Shaantaa katareenaa giniyaa pandi deevilo untundi.",
+     "say": "SHAAN-taa KA-ta-ree-naa GI-ni-yaa PAN-di A-ru-dai-na-di. SHAAN-taa KA-ta-ree-naa GI-ni-yaa PAN-di DEE-vi-lo UN-tun-di",
+     "picture": "animal:capy-guineapig",
+     "words": [
+      "rare",
+      "island"
+     ]
+    },
+    {
+     "en": "Let's plant a tree! We protect the forest.",
+     "t": "రా, ఒక మొక్క నాటుదాం! మనం అడవిని కాపాడతాం.",
+     "tr": "Raa, oka mokka naatudaam! Manam adavini kaapaadataam.",
+     "say": "RAA O-ka MOK-ka NAA-tu-daam. MA-nam A-da-vi-ni KAA-paa-da-taam",
+     "picture": "land:atlantic",
+     "words": [
+      "plantsatree",
+      "protects",
+      "forest"
+     ]
+    },
+    {
+     "en": "The San Francisco garter snake swims in the pond. The pond is clean.",
+     "t": "శాన్ ఫ్రాన్సిస్కో గార్టర్ పాము చెరువులో ఈదుతోంది. చెరువు శుభ్రంగా ఉంది.",
+     "tr": "Shaan fraansisko gaartar paamu cheruvulo eedutondi. Cheruvu shubhrangaa undi.",
+     "say": "SHAAN FRAAN-sis-ko GAAR-tar PAA-mu CHE-ru-vu-lo EE-du-ton-di. CHE-ru-vu SHUBH-ran-gaa UN-di",
+     "picture": "animal:snake-sfgarter:4",
+     "words": [
+      "swims",
+      "pond",
+      "clean"
+     ]
+    },
+    {
+     "en": "My favourite animal is the Hawaiian crow. Thank you! Goodbye!",
+     "t": "నాకు బాగా ఇష్టమైన జంతువు హవాయి కాకి. ధన్యవాదాలు! వెళ్లొస్తాను!",
+     "tr": "Naaku baagaa ishtamaina jantuvu havaayi kaaki. Dhanyavaadaalu! Vellostaanu!",
+     "say": "NAA-ku BAA-gaa ISH-ta-mai-na JAN-tu-vu HA-vaa-yi KAA-ki. DHAN-ya-vaa-daa-lu. VEL-los-taa-nu",
+     "picture": "animal:alala",
+     "words": [
+      "thanks",
+      "bye"
+     ]
+    }
+   ]
+  }
+ ],
+ "chants": [
+  {
+   "id": "c1-hello",
+   "unit": "u01-hello",
+   "title": {
+    "en": "Hello chant",
+    "t": "నమస్కారం పాట",
+    "tr": "Namaskaaram paata",
+    "say": "NA-mas-kaa-ram PAA-ta"
+   },
+   "words": [
+    "hi",
+    "who",
+    "you",
+    "yes",
+    "no",
+    "thanks",
+    "friend"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Hello, hello! Who are you?",
+     "t": "నమస్కారం నేస్తం, ఎవరు నువ్వు?",
+     "tr": "Namaskaaram nestam, evaru nuvvu?",
+     "say": "NA-mas-kaa-ram NES-tam E-va-ru NUV-vu",
+     "gloss": "Hello, friend, who are you?"
+    },
+    {
+     "who": "response",
+     "en": "I am a frog! And how are you?",
+     "t": "కప్పను నేను, చూడు నా నవ్వు!",
+     "tr": "Kappanu nenu, choodu naa navvu!",
+     "say": "KAP-pa-nu NE-nu CHOO-du NAA NAV-vu",
+     "gloss": "I am a frog, look at my smile!"
+    },
+    {
+     "who": "call",
+     "en": "Yes, yes, yes! No, no, no!",
+     "t": "అవును, అవును, అవును! కాదు, కాదు, కాదు!",
+     "tr": "Avunu, avunu, avunu! Kaadu, kaadu, kaadu!",
+     "say": "A-vu-nu A-vu-nu A-vu-nu. KAA-du KAA-du KAA-du",
+     "gloss": "Yes, yes, yes! No, no, no!"
+    },
+    {
+     "who": "response",
+     "en": "Thank you, friend! It is time to go!",
+     "t": "ధన్యవాదాలు నేస్తం! వెళ్లే సమయం చూడు!",
+     "tr": "Dhanyavaadaalu nestam! Velle samayam choodu!",
+     "say": "DHAN-ya-vaa-daa-lu NES-tam. VEL-le SA-ma-yam CHOO-du",
+     "gloss": "Thank you, friend! Look, it is time to go!"
+    }
+   ]
+  },
+  {
+   "id": "c2-weather",
+   "unit": "u02-sky",
+   "title": {
+    "en": "Weather chant",
+    "t": "వాతావరణం పాట",
+    "tr": "Vaataavaranam paata",
+    "say": "VAA-taa-va-ra-nam PAA-ta"
+   },
+   "words": [
+    "weather",
+    "sun",
+    "cloud",
+    "rain",
+    "snow",
+    "look"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "What is the weather? What is the weather?",
+     "t": "వాతావరణం ఎలా ఉంది? ఎలా ఉంది?",
+     "tr": "Vaataavaranam elaa undi? Elaa undi?",
+     "say": "VAA-taa-va-ra-nam E-laa UN-di. E-laa UN-di",
+     "gloss": "How is the weather? How is it?"
+    },
+    {
+     "who": "response",
+     "en": "Sun and cloud are here together!",
+     "t": "ఎండ మెరిసింది, మేఘం కమ్మింది!",
+     "tr": "Enda merisindi, megham kammindi!",
+     "say": "EN-da ME-ri-sin-di ME-gham KAM-min-di",
+     "gloss": "The sunshine sparkled, a cloud has covered the sky!"
+    },
+    {
+     "who": "call",
+     "en": "Is it rain or is it snow?",
+     "t": "వానా? మంచా? ఏది వస్తుంది?",
+     "tr": "Vaanaa? Manchaa? Edi vastundi?",
+     "say": "VAA-naa. MAN-chaa. E-di VAS-tun-di",
+     "gloss": "Rain? Snow? Which one will come?"
+    },
+    {
+     "who": "response",
+     "en": "Look outside and then we know!",
+     "t": "బయటికి చూడు, తెలిసిపోతుంది!",
+     "tr": "Bayatiki choodu, telisipotundi!",
+     "say": "BA-ya-ti-ki CHOO-du TE-li-si-po-tun-di",
+     "gloss": "Look outside and you will find out!"
+    }
+   ]
+  },
+  {
+   "id": "c3-wear",
+   "unit": "u03-wear",
+   "title": {
+    "en": "What shall I wear?",
+    "t": "ఏం వేసుకుందాం?",
+    "tr": "Em vesukundaam?",
+    "say": "EM VE-su-kun-daam"
+   },
+   "words": [
+    "iscold",
+    "scarf",
+    "winterhat",
+    "boots",
+    "ishot",
+    "sunhat",
+    "shade"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Cold, cold, cold! What do we wear?",
+     "t": "చలి, చలి, చలి! ఏం వేసుకుందాం?",
+     "tr": "Chali, chali, chali! Em vesukundaam?",
+     "say": "CHA-li CHA-li CHA-li. EM VE-su-kun-daam",
+     "gloss": "Cold, cold, cold! What shall we put on?"
+    },
+    {
+     "who": "response",
+     "en": "A scarf, a hat, and boots, a pair!",
+     "t": "మఫ్లర్, ఉన్ని టోపీ, బూట్లు వేసుకుందాం!",
+     "tr": "Maflar, unni topee, bootlu vesukundaam!",
+     "say": "MAF-lar UN-ni TO-pee BOOT-lu VE-su-kun-daam",
+     "gloss": "Let us put on a scarf, a woolly hat and boots!"
+    },
+    {
+     "who": "call",
+     "en": "Hot, hot, hot! What do we need?",
+     "t": "వేడి, వేడి, వేడి! ఏం కావాలి మనకు?",
+     "tr": "Vedi, vedi, vedi! Em kaavaali manaku?",
+     "say": "VE-di VE-di VE-di. EM KAA-vaa-li MA-na-ku",
+     "gloss": "Hot, hot, hot! What do we need?"
+    },
+    {
+     "who": "response",
+     "en": "A sun hat on, and shade, indeed!",
+     "t": "ఎండ టోపీ, చల్లని నీడ మనకు!",
+     "tr": "Enda topee, challani needa manaku!",
+     "say": "EN-da TO-pee CHAL-la-ni NEE-da MA-na-ku",
+     "gloss": "A sun hat and cool shade for us!"
+    }
+   ]
+  },
+  {
+   "id": "c4-count",
+   "unit": "u06-body",
+   "title": {
+    "en": "Counting frogs",
+    "t": "కప్పల లెక్క",
+    "tr": "Kappala lekka",
+    "say": "KAP-pa-la LEK-ka"
+   },
+   "words": [
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "hops",
+    "frog"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "One, two, three, four, five!",
+     "t": "ఒకటి, రెండు, మూడు, నాలుగు, ఐదు!",
+     "tr": "Okati, rendu, moodu, naalugu, aidu!",
+     "say": "O-ka-ti REN-du MOO-du NAA-lu-gu AI-du",
+     "gloss": "One, two, three, four, five!"
+    },
+    {
+     "who": "response",
+     "en": "See the little frogs arrive!",
+     "t": "కప్పలు వచ్చాయి, చూడు, చూడు!",
+     "tr": "Kappalu vachchaayi, choodu, choodu!",
+     "say": "KAP-pa-lu VACH-chaa-yi CHOO-du CHOO-du",
+     "gloss": "The frogs have come, look, look!"
+    },
+    {
+     "who": "call",
+     "en": "Six, seven, eight, nine, ten!",
+     "t": "ఆరు, ఏడు, ఎనిమిది, తొమ్మిది, పది!",
+     "tr": "Aaru, edu, enimidi, tommidi, padi!",
+     "say": "AA-ru E-du E-ni-mi-di TOM-mi-di PA-di",
+     "gloss": "Six, seven, eight, nine, ten!"
+    },
+    {
+     "who": "response",
+     "en": "Hop, hop, hop, and count again!",
+     "t": "గెంతు, గెంతు, గెంతు! మళ్లీ లెక్కపెడదాం, పద!",
+     "tr": "Gentu, gentu, gentu! Mallee lekkapedadaam, pada!",
+     "say": "GEN-tu GEN-tu GEN-tu. MAL-lee LEK-ka-pe-da-daam PA-da",
+     "gloss": "Hop, hop, hop! Come on, let us count again!"
+    }
+   ]
+  },
+  {
+   "id": "c5-move",
+   "unit": "u05-move",
+   "title": {
+    "en": "Who can climb?",
+    "t": "ఎవరు ఎక్కుతారు?",
+    "tr": "Evaru ekkutaaru?",
+    "say": "E-va-ru EK-ku-taa-ru"
+   },
+   "words": [
+    "who",
+    "climbs",
+    "flies",
+    "sky",
+    "up"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Who can climb? Who can climb?",
+     "t": "ఎవరు ఎక్కుతారు? ఎవరు ఎక్కుతారు?",
+     "tr": "Evaru ekkutaaru? Evaru ekkutaaru?",
+     "say": "E-va-ru EK-ku-taa-ru. E-va-ru EK-ku-taa-ru",
+     "gloss": "Who climbs? Who climbs?"
+    },
+    {
+     "who": "response",
+     "en": "The sloth can climb. It takes its time!",
+     "t": "స్లాత్ ఎక్కుతుంది, మెల్లమెల్లగా ఎక్కుతుంది!",
+     "tr": "Slaat ekkutundi, mellamellagaa ekkutundi!",
+     "say": "SLAAT EK-ku-tun-di MEL-la-mel-la-gaa EK-ku-tun-di",
+     "gloss": "The sloth climbs, it climbs slowly, slowly!"
+    },
+    {
+     "who": "call",
+     "en": "Who can fly, up in the sky?",
+     "t": "ఆకాశంలో పైకి ఎవరు ఎగురుతారు?",
+     "tr": "Aakaashanlo paiki evaru egurutaaru?",
+     "say": "AA-kaa-shan-lo PAI-ki E-va-ru E-gu-ru-taa-ru",
+     "gloss": "Who flies up in the sky?"
+    },
+    {
+     "who": "response",
+     "en": "The bat can fly, way up high!",
+     "t": "గబ్బిలం ఎగురుతుంది, పైపైకి ఎగురుతుంది!",
+     "tr": "Gabbilam egurutundi, paipaiki egurutundi!",
+     "say": "GAB-bi-lam E-gu-ru-tun-di PAI-pai-ki E-gu-ru-tun-di",
+     "gloss": "The bat flies, it flies higher and higher!"
+    }
+   ]
+  },
+  {
+   "id": "c6-home",
+   "unit": "u08-food",
+   "title": {
+    "en": "Koala, koala",
+    "t": "కోవాలా, కోవాలా",
+    "tr": "Kovaalaa, kovaalaa",
+    "say": "KO-vaa-laa KO-vaa-laa"
+   },
+   "words": [
+    "where",
+    "sleeps",
+    "gumtree",
+    "what",
+    "eats",
+    "bamboo"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Koala, koala, where do you sleep?",
+     "t": "కోవాలా, కోవాలా, ఎక్కడ నిద్రపోతావు?",
+     "tr": "Kovaalaa, kovaalaa, ekkada nidrapotaavu?",
+     "say": "KO-vaa-laa KO-vaa-laa EK-ka-da NID-ra-po-taa-vu",
+     "gloss": "Koala, koala, where do you sleep?"
+    },
+    {
+     "who": "response",
+     "en": "In the gum tree, fast asleep!",
+     "t": "నీలగిరి చెట్టు మీద హాయిగా నిద్రపోతాను!",
+     "tr": "Neelagiri chettu meeda haayigaa nidrapotaanu!",
+     "say": "NEE-la-gi-ri CHET-tu MEE-da HAA-yi-gaa NID-ra-po-taa-nu",
+     "gloss": "I sleep cosily up in the gum tree!"
+    },
+    {
+     "who": "call",
+     "en": "Panda, panda, what do you chew?",
+     "t": "పాండా, పాండా, ఏం తింటావు?",
+     "tr": "Paandaa, paandaa, em tintaavu?",
+     "say": "PAAN-daa PAAN-daa EM TIN-taa-vu",
+     "gloss": "Panda, panda, what do you eat?"
+    },
+    {
+     "who": "response",
+     "en": "Bamboo, bamboo, yum, bamboo!",
+     "t": "వెదురు, వెదురు, కమ్మని వెదురు తింటాను!",
+     "tr": "Veduru, veduru, kammani veduru tintaanu!",
+     "say": "VE-du-ru VE-du-ru KAM-ma-ni VE-du-ru TIN-taa-nu",
+     "gloss": "Bamboo, bamboo, I eat tasty bamboo!"
+    }
+   ]
+  },
+  {
+   "id": "c7-days",
+   "unit": "u11-time",
+   "title": {
+    "en": "Days of the week",
+    "t": "వారం రోజులు",
+    "tr": "Vaaram rojulu",
+    "say": "VAA-ram RO-ju-lu"
+   },
+   "words": [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+    "plays",
+    "hi",
+    "day"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "Monday, Tuesday, Wednesday, too!",
+     "t": "సోమవారం, మంగళవారం, బుధవారం కూడా!",
+     "tr": "Somavaaram, mangalavaaram, budhavaaram koodaa!",
+     "say": "SO-ma-vaa-ram MAN-ga-la-vaa-ram BU-dha-vaa-ram KOO-daa",
+     "gloss": "Monday, Tuesday, Wednesday too!"
+    },
+    {
+     "who": "response",
+     "en": "Thursday, Friday, what shall we do?",
+     "t": "గురువారం, శుక్రవారం, ఆటలు సరదా సరదా!",
+     "tr": "Guruvaaram, shukravaaram, aatalu saradaa saradaa!",
+     "say": "GU-ru-vaa-ram SHUK-ra-vaa-ram AA-ta-lu SA-ra-daa SA-ra-daa",
+     "gloss": "Thursday, Friday, games are so much fun!"
+    },
+    {
+     "who": "call",
+     "en": "Saturday, Sunday, let's go and play!",
+     "t": "శనివారం, ఆదివారం, పద ఆడుకుందాం!",
+     "tr": "Shanivaaram, aadivaaram, pada aadukundaam!",
+     "say": "SHA-ni-vaa-ram AA-di-vaa-ram PA-da AA-du-kun-daam",
+     "gloss": "Saturday, Sunday, come on, let us play!"
+    },
+    {
+     "who": "response",
+     "en": "Hello, hello, to every day!",
+     "t": "ప్రతి రోజుకీ నమస్కారం చెబుదాం!",
+     "tr": "Prati rojukee namaskaaram chebudaam!",
+     "say": "PRA-ti RO-ju-kee NA-mas-kaa-ram CHE-bu-daam",
+     "gloss": "Let us say hello to every day!"
+    }
+   ]
+  },
+  {
+   "id": "c8-caring",
+   "unit": "u12-caring",
+   "title": {
+    "en": "A safe green home",
+    "t": "సురక్షితమైన పచ్చని ఇల్లు",
+    "tr": "Surakshitamaina pachchani illu",
+    "say": "SU-rak-shi-ta-mai-na PACH-cha-ni IL-lu"
+   },
+   "words": [
+    "tree",
+    "safe",
+    "green",
+    "home",
+    "river",
+    "plantsatree",
+    "seed",
+    "needs"
+   ],
+   "lines": [
+    {
+     "who": "call",
+     "en": "A tree for you, a tree for me!",
+     "t": "నీకో చెట్టు, నాకో చెట్టు!",
+     "tr": "Neeko chettu, naako chettu!",
+     "say": "NEE-ko CHET-tu NAA-ko CHET-tu",
+     "gloss": "A tree for you, a tree for me!"
+    },
+    {
+     "who": "response",
+     "en": "A safe green home for all we see!",
+     "t": "భద్రమైన పచ్చని ఇల్లు కట్టు!",
+     "tr": "Bhadramaina pachchani illu kattu!",
+     "say": "BHAD-ra-mai-na PACH-cha-ni IL-lu KAT-tu",
+     "gloss": "Build a safe green home!"
+    },
+    {
+     "who": "call",
+     "en": "Clean the river, plant a seed!",
+     "t": "నది శుభ్రం చేద్దాం, విత్తనం నాటుదాం!",
+     "tr": "Nadi shubhram cheddaam, vittanam naatudaam!",
+     "say": "NA-di SHUBH-ram CHED-daam VIT-ta-nam NAA-tu-daam",
+     "gloss": "Let us clean the river, let us plant a seed!"
+    },
+    {
+     "who": "response",
+     "en": "A safe home is what we need!",
+     "t": "సురక్షితమైన ఇల్లు మనకు కావాలి, కలిసి కాపాడదాం!",
+     "tr": "Surakshitamaina illu manaku kaavaali, kalisi kaapaadadaam!",
+     "say": "SU-rak-shi-ta-mai-na IL-lu MA-na-ku KAA-vaa-li KA-li-si KAA-paa-da-daam",
+     "gloss": "We need a safe home; let us protect it together!"
+    }
+   ]
+  }
+ ],
+ "conversation": [
+  {
+   "id": "q01",
+   "unit": "u01-hello",
+   "picture": "animal:golden:4",
+   "words": [
+    "hi",
+    "thanks"
+   ],
+   "q": {
+    "en": "Hello! How are you?",
+    "t": "నమస్కారం! ఎలా ఉన్నావు?",
+    "tr": "Namaskaaram! Elaa unnaavu?",
+    "say": "NA-mas-kaa-ram. E-laa UN-naa-vu"
+   },
+   "a": {
+    "en": "I am fine, thank you.",
+    "t": "నేను బాగున్నాను, ధన్యవాదాలు.",
+    "tr": "Nenu baagunnaanu, dhanyavaadaalu.",
+    "say": "NE-nu BAA-gun-naa-nu DHAN-ya-vaa-daa-lu"
+   }
+  },
+  {
+   "id": "q02",
+   "unit": "u01-hello",
+   "picture": null,
+   "words": [
+    "what"
+   ],
+   "q": {
+    "en": "What is your name?",
+    "t": "నీ పేరు ఏమిటి?",
+    "tr": "Nee peru emiti?",
+    "say": "NEE PE-ru E-mi-ti"
+   },
+   "a": {
+    "en": "My name is {name}.",
+    "t": "నా పేరు {name}.",
+    "tr": "Naa peru {name}.",
+    "say": "NAA PE-ru {name}"
+   }
+  },
+  {
+   "id": "q03",
+   "unit": "u01-hello",
+   "picture": "animal:panda-giant",
+   "words": [
+    "who"
+   ],
+   "q": {
+    "en": "Who is it?",
+    "t": "ఇది ఎవరు?",
+    "tr": "Idi evaru?",
+    "say": "I-di E-va-ru"
+   },
+   "a": {
+    "en": "The giant panda.",
+    "t": "పెద్ద పాండా.",
+    "tr": "Pedda paandaa.",
+    "say": "PED-da PAAN-daa"
+   }
+  },
+  {
+   "id": "q04",
+   "unit": "u02-sky",
+   "picture": "wx:sun",
+   "words": [
+    "weather",
+    "today",
+    "issunny"
+   ],
+   "q": {
+    "en": "What is the weather today?",
+    "t": "ఈ రోజు వాతావరణం ఎలా ఉంది?",
+    "tr": "Ee roju vaataavaranam elaa undi?",
+    "say": "EE RO-ju VAA-taa-va-ra-nam E-laa UN-di"
+   },
+   "a": {
+    "en": "Today it is sunny.",
+    "t": "ఈ రోజు ఎండ కాస్తోంది.",
+    "tr": "Ee roju enda kaastondi.",
+    "say": "EE RO-ju EN-da KAAS-ton-di"
+   }
+  },
+  {
+   "id": "q05",
+   "unit": "u02-sky",
+   "picture": "wx:wind",
+   "words": [
+    "israining",
+    "no",
+    "iswindy"
+   ],
+   "q": {
+    "en": "Is it raining?",
+    "t": "వాన పడుతోందా?",
+    "tr": "Vaana padutondaa?",
+    "say": "VAA-na PA-du-ton-daa"
+   },
+   "a": {
+    "en": "No. It is windy.",
+    "t": "లేదు. గాలి వీస్తోంది.",
+    "tr": "Ledu. Gaali veestondi.",
+    "say": "LE-du. GAA-li VEES-ton-di"
+   }
+  },
+  {
+   "id": "q06",
+   "unit": "u03-wear",
+   "picture": "animal:panda-red:8",
+   "words": [
+    "coat",
+    "boots",
+    "and"
+   ],
+   "q": {
+    "en": "What are you wearing?",
+    "t": "నువ్వు ఏం వేసుకున్నావు?",
+    "tr": "Nuvvu em vesukunnaavu?",
+    "say": "NUV-vu EM VE-su-kun-naa-vu"
+   },
+   "a": {
+    "en": "I am wearing a coat and boots.",
+    "t": "నేను కోటు మరియు పొడవాటి బూట్లు వేసుకున్నాను.",
+    "tr": "Nenu kotu mariyu podavaati bootlu vesukunnaanu.",
+    "say": "NE-nu KO-tu MA-ri-yu PO-da-vaa-ti BOOT-lu VE-su-kun-naa-nu"
+   }
+  },
+  {
+   "id": "q07",
+   "unit": "u04-colours",
+   "picture": "swatch:#2f6fdb",
+   "words": [
+    "sky",
+    "blue"
+   ],
+   "q": {
+    "en": "What colour is the sky?",
+    "t": "ఆకాశం ఏ రంగు?",
+    "tr": "Aakaasham e rangu?",
+    "say": "AA-kaa-sham E RAN-gu"
+   },
+   "a": {
+    "en": "Blue.",
+    "t": "నీలం.",
+    "tr": "Neelam.",
+    "say": "NEE-lam"
+   }
+  },
+  {
+   "id": "q08",
+   "unit": "u06-body",
+   "picture": "animal:lemurleaf",
+   "words": [
+    "howmany",
+    "eyes",
+    "two"
+   ],
+   "q": {
+    "en": "How many eyes?",
+    "t": "ఎన్ని కళ్లు?",
+    "tr": "Enni kallu?",
+    "say": "EN-ni KAL-lu"
+   },
+   "a": {
+    "en": "Two.",
+    "t": "రెండు.",
+    "tr": "Rendu.",
+    "say": "REN-du"
+   }
+  },
+  {
+   "id": "q09",
+   "unit": "u06-body",
+   "picture": "animal:koala-nsw",
+   "words": [
+    "nose",
+    "yes"
+   ],
+   "q": {
+    "en": "Is it the nose?",
+    "t": "ఇది ముక్కా?",
+    "tr": "Idi mukkaa?",
+    "say": "I-di MUK-kaa"
+   },
+   "a": {
+    "en": "Yes! The nose.",
+    "t": "అవును! ముక్కు.",
+    "tr": "Avunu! Mukku.",
+    "say": "A-vu-nu. MUK-ku"
+   }
+  },
+  {
+   "id": "q10",
+   "unit": "u05-move",
+   "picture": "animal:glass-manduriacu:1",
+   "words": [
+    "hops",
+    "yes"
+   ],
+   "q": {
+    "en": "Can you hop?",
+    "t": "నీకు గెంతడం వచ్చా?",
+    "tr": "Neeku gentadam vachchaa?",
+    "say": "NEE-ku GEN-ta-dam VACH-chaa"
+   },
+   "a": {
+    "en": "Yes, I can hop.",
+    "t": "అవును, నాకు గెంతడం వచ్చు.",
+    "tr": "Avunu, naaku gentadam vachchu.",
+    "say": "A-vu-nu NAA-ku GEN-ta-dam VACH-chu"
+   }
+  },
+  {
+   "id": "q11",
+   "unit": "u05-move",
+   "picture": "animal:sloth-pygmy:1",
+   "words": [
+    "flies",
+    "no",
+    "climbs"
+   ],
+   "q": {
+    "en": "Can the pygmy sloth fly?",
+    "t": "మరుగుజ్జు స్లాత్ ఎగరగలదా?",
+    "tr": "Marugujju slaat egaragaladaa?",
+    "say": "MA-ru-guj-ju SLAAT E-ga-ra-ga-la-daa"
+   },
+   "a": {
+    "en": "No. The pygmy sloth climbs.",
+    "t": "లేదు. మరుగుజ్జు స్లాత్ ఎక్కుతుంది.",
+    "tr": "Ledu. Marugujju slaat ekkutundi.",
+    "say": "LE-du. MA-ru-guj-ju SLAAT EK-ku-tun-di"
+   }
+  },
+  {
+   "id": "q12",
+   "unit": "u07-homes",
+   "picture": "land:eucalypt",
+   "words": [
+    "where",
+    "gumtree"
+   ],
+   "q": {
+    "en": "Where does the Queensland koala live?",
+    "t": "క్వీన్స్‌లాండ్ కోవాలా ఎక్కడ ఉంటుంది?",
+    "tr": "Kveenslaand kovaalaa ekkada untundi?",
+    "say": "KVEENS-laand KO-vaa-laa EK-ka-da UN-tun-di"
+   },
+   "a": {
+    "en": "In the gum tree.",
+    "t": "నీలగిరి చెట్టు మీద.",
+    "tr": "Neelagiri chettu meeda.",
+    "say": "NEE-la-gi-ri CHET-tu MEE-da"
+   }
+  },
+  {
+   "id": "q13",
+   "unit": "u07-homes",
+   "picture": "animal:glass-nouns",
+   "words": [
+    "where",
+    "frog",
+    "leaf"
+   ],
+   "q": {
+    "en": "Where is the frog?",
+    "t": "కప్ప ఎక్కడ ఉంది?",
+    "tr": "Kappa ekkada undi?",
+    "say": "KAP-pa EK-ka-da UN-di"
+   },
+   "a": {
+    "en": "On the leaf.",
+    "t": "ఆకు మీద.",
+    "tr": "Aaku meeda.",
+    "say": "AA-ku MEE-da"
+   }
+  },
+  {
+   "id": "q14",
+   "unit": "u08-food",
+   "picture": "animal:panda-giant:3",
+   "words": [
+    "what",
+    "eats",
+    "bamboo"
+   ],
+   "q": {
+    "en": "What does the giant panda eat?",
+    "t": "పెద్ద పాండా ఏం తింటుంది?",
+    "tr": "Pedda paandaa em tintundi?",
+    "say": "PED-da PAAN-daa EM TIN-tun-di"
+   },
+   "a": {
+    "en": "Bamboo.",
+    "t": "వెదురు.",
+    "tr": "Veduru.",
+    "say": "VE-du-ru"
+   }
+  },
+  {
+   "id": "q15",
+   "unit": "u09-feelings",
+   "picture": "animal:capy-guineapig:3",
+   "words": [
+    "hungry",
+    "yes"
+   ],
+   "q": {
+    "en": "Are you hungry?",
+    "t": "నీకు ఆకలిగా ఉందా?",
+    "tr": "Neeku aakaligaa undaa?",
+    "say": "NEE-ku AA-ka-li-gaa UN-daa"
+   },
+   "a": {
+    "en": "Yes, I am hungry.",
+    "t": "అవును, నాకు ఆకలిగా ఉంది.",
+    "tr": "Avunu, naaku aakaligaa undi.",
+    "say": "A-vu-nu NAA-ku AA-ka-li-gaa UN-di"
+   }
+  },
+  {
+   "id": "q16",
+   "unit": "u09-feelings",
+   "picture": "animal:panda-giant:4",
+   "words": [
+    "today",
+    "happy"
+   ],
+   "q": {
+    "en": "How are you today?",
+    "t": "ఈ రోజు ఎలా ఉన్నావు?",
+    "tr": "Ee roju elaa unnaavu?",
+    "say": "EE RO-ju E-laa UN-naa-vu"
+   },
+   "a": {
+    "en": "Today I am happy.",
+    "t": "ఈ రోజు నేను సంతోషంగా ఉన్నాను.",
+    "tr": "Ee roju nenu santoshangaa unnaanu.",
+    "say": "EE RO-ju NE-nu SAN-to-shan-gaa UN-naa-nu"
+   }
+  },
+  {
+   "id": "q17",
+   "unit": "u10-family",
+   "picture": "animal:koala-joey:3",
+   "words": [
+    "who",
+    "mum"
+   ],
+   "q": {
+    "en": "Who is with you?",
+    "t": "నీతో ఎవరు ఉన్నారు?",
+    "tr": "Neeto evaru unnaaru?",
+    "say": "NEE-to E-va-ru UN-naa-ru"
+   },
+   "a": {
+    "en": "My mum is with me.",
+    "t": "మా అమ్మ నాతో ఉంది.",
+    "tr": "Maa amma naato undi.",
+    "say": "MAA AM-ma NAA-to UN-di"
+   }
+  },
+  {
+   "id": "q18",
+   "unit": "u10-family",
+   "picture": null,
+   "words": [
+    "what",
+    "playsball"
+   ],
+   "q": {
+    "en": "What do you like to do?",
+    "t": "నీకు ఏం చేయడం ఇష్టం?",
+    "tr": "Neeku em cheyadam ishtam?",
+    "say": "NEE-ku EM CHE-ya-dam ISH-tam"
+   },
+   "a": {
+    "en": "I like to play ball.",
+    "t": "నాకు బంతితో ఆడటం ఇష్టం.",
+    "tr": "Naaku bantito aadatam ishtam.",
+    "say": "NAA-ku BAN-ti-to AA-da-tam ISH-tam"
+   }
+  },
+  {
+   "id": "q19",
+   "unit": "u11-time",
+   "picture": null,
+   "words": [
+    "what",
+    "day",
+    "today",
+    "friday"
+   ],
+   "q": {
+    "en": "What day is it today?",
+    "t": "ఈ రోజు ఏ వారం?",
+    "tr": "Ee roju e vaaram?",
+    "say": "EE RO-ju E VAA-ram"
+   },
+   "a": {
+    "en": "Today is Friday.",
+    "t": "ఈ రోజు శుక్రవారం.",
+    "tr": "Ee roju shukravaaram.",
+    "say": "EE RO-ju SHUK-ra-vaa-ram"
+   }
+  },
+  {
+   "id": "q20",
+   "unit": "u12-caring",
+   "picture": "animal:capy-guineapig:5",
+   "words": [
+    "what",
+    "animal",
+    "needs",
+    "safe",
+    "home"
+   ],
+   "q": {
+    "en": "What do the animals need?",
+    "t": "జంతువులకు ఏం కావాలి?",
+    "tr": "Jantuvulaku em kaavaali?",
+    "say": "JAN-tu-vu-la-ku EM KAA-vaa-li"
+   },
+   "a": {
+    "en": "A safe home.",
+    "t": "సురక్షితమైన ఇల్లు.",
+    "tr": "Surakshitamaina illu.",
+    "say": "SU-rak-shi-ta-mai-na IL-lu"
+   }
+  }
+ ]
+}
