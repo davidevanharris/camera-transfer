@@ -8,7 +8,7 @@
     "RICOH GR IV",
     "GR IV"
   ],
-  "updated": "2026-12-22",
+  "updated": "2026-12-24",
   "firmware": "Written for firmware 1.21. Firmware 1.11 added the electronic shutter and 1.20 added AF Point memory, Restore User Mode Settings and Connection While Power Off.",
   "intro": "The GR IV is a pocket camera with an APS-C sensor and a fixed 28 mm equivalent f/2.8 lens. It is quick to start, quiet, and built around snap focus for candid shooting. This guide covers setup, settings for common situations, Image Control looks and how to save and load setups.",
   "variants": [
@@ -18,7 +18,7 @@
     },
     {
       "name": "GR IV Monochrome",
-      "note": "A mono-only model with its own Image Control set. The colour looks here don't apply."
+      "note": "A mono-only model with its own Image Control set and no built-in ND filter. The colour looks and ND advice here don't apply."
     },
     {
       "name": "GR IVx",
@@ -133,7 +133,8 @@
       "site": "DPReview",
       "kind": "review",
       "date": "2025",
-      "url": "https://www.dpreview.com/reviews/3765496897"
+      "url": "https://www.dpreview.com/reviews/3765496897",
+      "detail": "Autofocus, snap mode, burst rate, battery and lens sections"
     },
     {
       "id": "s11",
@@ -170,7 +171,8 @@
       "author": "Olivier Duong",
       "site": "Street Photography Course",
       "kind": "article",
-      "url": "https://streetphotographycourse.com/ricoh-gr-recipes/"
+      "url": "https://streetphotographycourse.com/ricoh-gr-recipes/",
+      "detail": "Four GR IV recipes by Ritchie Roesch; page updated September 2026"
     },
     {
       "id": "s15",
@@ -533,6 +535,36 @@
       "kind": "videoTitleOnly",
       "date": "2026",
       "url": "https://www.youtube.com/watch?v=fllhl8Tl6JI"
+    },
+    {
+      "id": "s41",
+      "title": "GR WORLD frequently asked questions",
+      "author": "Ricoh Imaging",
+      "site": "Ricoh Imaging",
+      "kind": "makerDoc",
+      "date": "2026",
+      "detail": "Pairing, Wi-Fi, background transfer and frequency band answers; OS list as tested January 2026",
+      "url": "https://www.ricoh-imaging.co.jp/english/support/qa/gr-world/"
+    },
+    {
+      "id": "s42",
+      "title": "GR WORLD connection guide for the GR IV",
+      "author": "Ricoh Imaging",
+      "site": "Ricoh Imaging",
+      "kind": "makerDoc",
+      "date": "2026",
+      "detail": "First connection, reconnecting and Reconfigure connection steps",
+      "url": "https://www.ricoh-imaging.co.jp/english/products/app/gr-world/connect.html"
+    },
+    {
+      "id": "s43",
+      "title": "GR WORLD app listing",
+      "author": "Ricoh Imaging",
+      "site": "App Store",
+      "kind": "makerDoc",
+      "date": "2026-12-24",
+      "detail": "Read on 2026-12-24: version 2.0.0, listed as Only for iPhone",
+      "url": "https://apps.apple.com/us/app/-/id6743932022"
     }
   ],
   "quickStart": [
@@ -613,8 +645,8 @@
       "title": "Build your looks in Custom 1 to 3",
       "detail": "Pick a base Image Control, press Fn to adjust it, and save it to a Custom slot. GR WORLD can also write a saved look into Custom 1, 2 or 3.",
       "menu": "MENU → A5 Image Process Settings → Image Control → Custom 1–3 → Fn",
-      "check": false,
-      "checkNote": "",
+      "check": true,
+      "checkNote": "The manual says three Custom looks can be registered but does not describe the steps. Owners select a Custom slot and press Fn to pick its base and values; confirm on the camera.",
       "sources": [
         "s1",
         "s9"
@@ -623,7 +655,7 @@
     {
       "id": "qs-drc-nd",
       "title": "Set D-Range Correction and the ND filter",
-      "detail": "Highlight Correction Auto and Shadow Correction Low or Auto suit most scenes. ND Filter Auto lets you keep wide apertures in bright light.",
+      "detail": "Highlight Correction Auto and Shadow Correction Low or Auto suit most scenes. Highlight Correction only works from ISO 200 up. ND Filter Auto lets you keep wide apertures in bright light.",
       "menu": "MENU → A5 Image Process Settings → D-Range Correction; MENU → A2 Exposure Setting → ND Filter",
       "check": false,
       "checkNote": "",
@@ -704,8 +736,8 @@
         "street",
         "general"
       ],
-      "check": false,
-      "checkNote": "",
+      "check": true,
+      "checkNote": "The manual lists Set MF and Set Snap for the Fn button but does not say where Set MF leaves focus. Try it before relying on it.",
       "sources": [
         "s1",
         "s12",
@@ -716,18 +748,18 @@
     {
       "id": "tip-sn-mode",
       "title": "Use Sn mode for zone focusing",
-      "detail": "In Sn mode the front dial sets snap distance and the rear dial sets depth of field in three levels; level 3 is the deepest. The camera picks aperture, shutter and ISO, so set a minimum shutter speed for motion.",
+      "detail": "In Sn mode the front dial sets the snap distance and the rear dial sets depth of field in three levels. The camera picks aperture, shutter and ISO. DPReview found the Auto ISO minimum shutter speed helps keep motion sharp in Sn.",
       "topic": "focus",
       "genres": [
         "street"
       ],
-      "check": false,
-      "checkNote": "",
+      "check": true,
+      "checkNote": "The manual says there are three depth of field levels but not which is deepest or which apertures they use. Watch the aperture shown on screen as you turn the rear dial.",
       "sources": [
         "s1",
         "s3",
-        "s17",
-        "s10"
+        "s10",
+        "s17"
       ],
       "menu": "Mode dial → Sn; MENU → A2 Exposure Setting → ISO Setting → Minimum Shutter Speed"
     },
@@ -957,24 +989,25 @@
     {
       "id": "tip-electronic-shutter",
       "title": "Use the electronic shutter for f/2.8 in sun",
-      "detail": "Firmware 1.11 added an electronic shutter up to 1/16000 s. The leaf shutter tops out at 1/2500 s at f/2.8. Fast subjects may skew with the electronic shutter.",
+      "detail": "Firmware 1.11 added an electronic shutter up to 1/16000 s. With it on, the camera still uses the leaf shutter up to its limit and switches to electronic only above it: from 1/3200 s at f/2.8 to f/4, from 1/4000 s at f/4.5 to f/5, and from 1/5000 s at f/5.6 and smaller. Fast subjects may lean or bend with the electronic shutter.",
       "topic": "exposure",
       "genres": [
         "travel",
         "portrait"
       ],
       "check": true,
-      "checkNote": "Menu location taken from Ricoh's firmware page; the manual edition used predates the feature.",
+      "checkNote": "Ricoh's firmware page puts Electronic Shutter in the Shooting Settings menu (A3 in the manual's menu list); the manual edition used predates the feature.",
       "sources": [
         "s5",
-        "s6"
+        "s6",
+        "s2"
       ],
       "menu": "MENU → A3 Shooting Settings → Electronic Shutter"
     },
     {
       "id": "tip-image-control-fn",
       "title": "Adjust any Image Control with Fn",
-      "detail": "Highlight a preset and press Fn to change its parameters. Values from -4 to +4 are reported by owners. Ricoh lists the parameters but not their ranges.",
+      "detail": "Highlight a preset and press Fn to change its parameters. Which parameters appear depends on the preset. Ricoh lists the parameters but not their ranges; published GR IV recipes use values up to +4 and -4.",
       "topic": "image",
       "genres": [
         "general"
@@ -984,6 +1017,7 @@
       "sources": [
         "s1",
         "s2",
+        "s14",
         "s22",
         "s32"
       ],
@@ -999,7 +1033,7 @@
         "street"
       ],
       "check": true,
-      "checkNote": "Owners report Size Small/Medium/Large and three intensity levels; confirm on the camera.",
+      "checkNote": "Ricoh does not list the grain options. Published GR IV recipes give grain as size and intensity numbers (for example 2 and 2); check the choices on the camera.",
       "sources": [
         "s4",
         "s26",
@@ -1245,7 +1279,7 @@
     {
       "id": "tip-battery",
       "title": "Carry a spare DB-120",
-      "detail": "The DB-120 is rated at about 250 shots. It is bigger than the GR III battery, but long days and heat still drain it. USB-C charging stops if you switch the camera on.",
+      "detail": "The DB-120 is rated at about 250 shots, and DPReview got about that in real use. GR III batteries (DB-110) do not fit. USB-C charging stops if you switch the camera on.",
       "topic": "battery",
       "genres": [
         "travel"
@@ -1278,7 +1312,7 @@
     {
       "id": "tip-date-folders",
       "title": "Use date folders",
-      "detail": "Set Folder Name to Date so each day gets its own folder.",
+      "detail": "Set Folder Name to Date so folder names carry the shooting month and day. It makes days easy to find when you copy files off.",
       "topic": "storage",
       "genres": [
         "travel"
@@ -1292,8 +1326,8 @@
     },
     {
       "id": "tip-auto-transfer",
-      "title": "Send small copies to your phone automatically",
-      "detail": "Turn on Auto Image Transfer with Auto Resize to send XS copies to GR WORLD as you shoot.",
+      "title": "Mark every new shot for your phone",
+      "detail": "Auto Image Transfer marks each new shot for transfer. GR WORLD fetches the marked shots the next time you open it and import. Turn on Auto Resize to send small XS copies.",
       "topic": "transfer",
       "genres": [
         "travel",
@@ -1303,7 +1337,8 @@
       "checkNote": "",
       "sources": [
         "s1",
-        "s8"
+        "s8",
+        "s41"
       ],
       "menu": "MENU → E6 Wireless Connection → Smartphone Link"
     },
@@ -1370,6 +1405,651 @@
         "s33",
         "s24"
       ]
+    },
+    {
+      "id": "tip-dof-numbers",
+      "title": "Know your snap zones by heart",
+      "detail": "This lens is 18.3 mm on an APS-C sensor, so depth of field is deep. Three to remember: 2.5 m at f/8 is sharp from about 1.2 m to infinity; 2 m at f/5.6 from about 1.2 to 5.4 m; 1.5 m at f/8 from about 0.9 to 4.6 m. At f/2.8 zones shrink to about a metre either side, so use AF.",
+      "menu": "MENU → A1 Focus Settings → Snap Focus Distance",
+      "topic": "focus",
+      "genres": [
+        "street",
+        "travel",
+        "family"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s2",
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-crop-dof",
+      "title": "Crop shortens the sharp zone",
+      "detail": "Crop doesn't change the lens, but the picture is enlarged more, so less looks sharp. At 2.5 m and f/8 the zone is about 1.2 m to infinity at 28 mm, 1.3 to 25 m at 35 mm crop, and 1.5 to 6.8 m at 50 mm crop. Stop down or set a longer snap distance when you crop.",
+      "menu": "MENU → A4 Image Capture Settings → Crop",
+      "topic": "focus",
+      "genres": [
+        "street",
+        "portrait"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "id": "tip-hyperfocal",
+      "title": "Use 3.5 m at f/5.6 for open scenes",
+      "detail": "The hyperfocal distance at f/5.6 is about 3.2 m, so a 3.5 m snap distance gives sharp results from about 1.7 m to infinity while keeping a faster shutter than f/8. Good for markets, squares and travel scenes.",
+      "menu": "MENU → A1 Focus Settings → Snap Focus Distance",
+      "topic": "focus",
+      "genres": [
+        "street",
+        "travel"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "id": "tip-preview",
+      "title": "Check depth of field with Preview",
+      "detail": "Set the held Movie button to Preview. Holding it stops the lens down to your aperture so you can see what is sharp. You can't shoot during Preview, and it doesn't work in movie mode.",
+      "menu": "MENU → D2 Customize Controls → Fn Button Setting → Hold Movie Button → Preview",
+      "topic": "focus",
+      "genres": [
+        "landscape",
+        "macro"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s7"
+      ]
+    },
+    {
+      "id": "tip-focus-limiter",
+      "title": "Stop AF jumping to the background",
+      "detail": "Focus Limiter Near Side or Far Side keeps autofocus in one range, so it locks faster. It is off in Sn mode, macro, MF, Snap and infinity, and during a full-press snap.",
+      "menu": "MENU → A1 Focus Settings → Focus Limiter",
+      "topic": "focus",
+      "genres": [
+        "street",
+        "kids"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s3"
+      ]
+    },
+    {
+      "id": "tip-link-ae-af",
+      "title": "Meter where you focus",
+      "detail": "Turn on Link AE and AF Point. Exposure then follows the AF point with Spot metering and Select, Pinpoint or Continuous AF, or with Multi-segment and Select, Pinpoint, Tracking or Continuous AF. Good for backlit faces.",
+      "menu": "MENU → A2 Exposure Setting → Link AE and AF Point",
+      "topic": "exposure",
+      "genres": [
+        "portrait",
+        "family"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-nd-auto",
+      "title": "How ND Auto decides",
+      "detail": "ND Auto decides at each half-press; the ND icon shows when it is in use. Auto is not available in M with a fixed ISO or in movie mode, where you choose On or Off. The filter cuts two stops.",
+      "menu": "MENU → A2 Exposure Setting → ND Filter",
+      "topic": "exposure",
+      "genres": [
+        "travel",
+        "longExposure"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s2",
+        "s7"
+      ]
+    },
+    {
+      "id": "tip-highlight-alert",
+      "title": "Turn on Highlight Alert",
+      "detail": "Highlight Alert blinks areas that will blow out in red, live on the screen. Turn it on in Shooting Info. Display and pull exposure compensation down until the blinking stops on the parts you care about.",
+      "menu": "MENU → D3 Display Customization → Shooting Info. Display → Highlight Alert",
+      "topic": "exposure",
+      "genres": [
+        "travel",
+        "landscape"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-night-handheld",
+      "title": "Handhold at night with a steady routine",
+      "detail": "Shake Reduction is rated at 6 stops. For still scenes try 1/8 to 1/15 s at f/2.8: brace your elbows, breathe out, press gently and take two or three frames, then keep the sharpest. For people keep 1/60 s or faster, because SR can't freeze movement.",
+      "menu": "MENU → A6 Shooting Assist → Shake Reduction",
+      "topic": "stabilisation",
+      "genres": [
+        "lowLight",
+        "travel"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s7",
+        "s10"
+      ]
+    },
+    {
+      "id": "tip-horizon",
+      "title": "Let the camera level small tilts",
+      "detail": "Horizon Correction straightens the picture using the level sensor: up to 1 degree with SR on, 1.5 degrees with SR off.",
+      "menu": "MENU → A6 Shooting Assist → Horizon Correction",
+      "topic": "stabilisation",
+      "genres": [
+        "travel",
+        "landscape"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-macro-mag",
+      "title": "Macro is closer than it looks",
+      "detail": "Macro mode reaches about 0.35x on its own and about 0.48x with the GW-4 and GA-3 fitted. In macro mode Snap and infinity act as Select AF, and Full Press Snap is off.",
+      "menu": "Up (macro) button",
+      "topic": "focus",
+      "genres": [
+        "macro",
+        "food"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s4",
+        "s7"
+      ]
+    },
+    {
+      "id": "tip-pocket-carry",
+      "title": "Pocket carry without dust",
+      "detail": "The camera isn't sealed and the lens moves in and out, which can draw lint inside. Carry it in a clean pocket or a soft case, never loose with keys or sand. Blow dust off the lens with a blower, then wipe with a soft dry cloth. Many owners keep a dedicated case for this reason.",
+      "menu": "None",
+      "topic": "technique",
+      "genres": [
+        "travel",
+        "street"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s11",
+        "s24"
+      ]
+    },
+    {
+      "id": "tip-battery-practice",
+      "title": "Battery habits that help",
+      "detail": "Cold shortens battery life, so keep the spare in an inside pocket. Charge between 10 and 40 °C; about 2 hours by USB cable. Remove the battery if you won't use the camera for a month, and top it up now and then in storage.",
+      "menu": "None",
+      "topic": "battery",
+      "genres": [
+        "travel"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s7"
+      ]
+    },
+    {
+      "id": "tip-sleep-button",
+      "title": "Save battery between shots",
+      "detail": "Assign Enable Sleep Mode to a button to blank the screen at once, or shorten Sleep Mode. Auto Power Off defaults to 1 minute.",
+      "menu": "MENU → E7 Power Supply Settings → Sleep Mode",
+      "topic": "battery",
+      "genres": [
+        "street",
+        "travel"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-user-plan",
+      "title": "Four setups worth saving",
+      "detail": "U1: Street zone (Sn or Av f/8, Snap 2.5 m, min 1/250 s). U2: Family day (Av f/4, Auto-area AF with Face/Eye, min 1/250 s, Full Press Snap 1.5 m). U3: Night walk (Av f/2.8, Select AF, min 1/60 s, ISO up to 12800). Box 1: Travel bright (Av f/5.6, ISO floor 200, Highlight-weighted). Each is a full setup in this guide.",
+      "menu": "MENU → D1 User Mode → Assign User Mode Dial / Save User Mode Box",
+      "topic": "handling",
+      "genres": [
+        "street",
+        "family",
+        "travel",
+        "lowLight"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s5"
+      ]
+    },
+    {
+      "id": "tip-restore-user",
+      "title": "Choose how U modes behave at power-off",
+      "detail": "From firmware 1.20, Restore User Mode Settings sets whether a U mode goes back to its saved setup when you switch off, or keeps what you changed. Pick Restore so a forgotten change never sticks.",
+      "menu": "MENU → D1 User Mode → Restore User Mode Settings",
+      "topic": "handling",
+      "genres": [
+        "general"
+      ],
+      "check": true,
+      "checkNote": "Menu location from Ricoh's firmware page; the manual edition used predates it.",
+      "sources": [
+        "s5",
+        "s6"
+      ]
+    },
+    {
+      "id": "tip-wifi-how",
+      "title": "How phone transfer works",
+      "detail": "GR WORLD pairs with the camera over Bluetooth. When you import, the app asks the camera to turn on Wi-Fi, which takes about 10 seconds; photos move over Wi-Fi. Pairing is done in the app, not by joining a network by hand.",
+      "menu": "MENU → E6 Wireless Connection → Wireless Communication",
+      "topic": "transfer",
+      "genres": [
+        "travel",
+        "family"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s7",
+        "s42"
+      ]
+    },
+    {
+      "id": "tip-wifi-pair",
+      "title": "Pair a phone, step by step",
+      "detail": "In GR WORLD tap Register new camera, pick GR IV, then This is the first time. On the camera set Action Mode On, then Pairing, Execute Pairing. Tap Search for cameras, pick the camera's name, check both six-digit codes match, allow pairing on the phone, press OK on the camera.",
+      "menu": "MENU → E6 Wireless Connection → Wireless Communication → Pairing → Execute Pairing",
+      "topic": "transfer",
+      "genres": [
+        "travel"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s42"
+      ]
+    },
+    {
+      "id": "tip-wifi-ipad",
+      "title": "An iPad is not a listed device",
+      "detail": "Ricoh lists GR WORLD for iPhone and Android. On the App Store it is marked Only for iPhone, and Ricoh's support pages say nothing about iPads. That is a likely reason an iPad fails where an iPhone works. Things to try: find it under iPhone apps in the iPad's App Store, and pair the iPad as its own device.",
+      "menu": "None",
+      "topic": "transfer",
+      "genres": [
+        "travel"
+      ],
+      "check": true,
+      "checkNote": "Ricoh documents no iPad support. Running GR WORLD on an iPad is untested here; the suggestions are things to try, not maker steps.",
+      "sources": [
+        "s43",
+        "s41",
+        "s1"
+      ]
+    },
+    {
+      "id": "tip-wifi-ios-prompts",
+      "title": "Say yes to the iPhone prompts",
+      "detail": "When iOS asks to join the camera's Wi-Fi, tap Connect. When it asks for local network access, tap Allow. Keep Bluetooth on and Location set to While Using the App for GR WORLD. If it still fails, check Local Network is on in GR WORLD's settings and restart the phone.",
+      "menu": "None",
+      "topic": "transfer",
+      "genres": [
+        "travel"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s41",
+        "s42"
+      ]
+    },
+    {
+      "id": "tip-wifi-keep-open",
+      "title": "Keep GR WORLD open while it copies",
+      "detail": "On iPhone, Wi-Fi drops about a minute after GR WORLD goes to the background or the phone sleeps, and the transfer stops. Keep the app on screen until it finishes. Unfinished files are not sent; select them again.",
+      "menu": "None",
+      "topic": "transfer",
+      "genres": [
+        "travel",
+        "family"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s41"
+      ]
+    },
+    {
+      "id": "tip-wifi-band",
+      "title": "Switch the Wi-Fi band",
+      "detail": "The GR IV can use 2.4 GHz or 5 GHz; you change it in GR WORLD (Communication Bandwidth). 5 GHz is faster but shorter range; 2.4 GHz reaches further but is slower and busier. Some countries restrict 5 GHz, especially outdoors. If one band fails, try the other.",
+      "menu": "None",
+      "topic": "transfer",
+      "genres": [
+        "travel"
+      ],
+      "check": true,
+      "checkNote": "Ricoh names the setting but not where it sits in the app; look in the camera's settings in GR WORLD.",
+      "sources": [
+        "s1",
+        "s2",
+        "s41"
+      ]
+    },
+    {
+      "id": "tip-wifi-camera-checks",
+      "title": "Camera checks when Wi-Fi won't start",
+      "detail": "Wi-Fi won't turn on in movie mode, with a USB cable connected, with Wireless Communication off or with Airplane Mode on. From firmware 1.04 wireless also turns off when the battery runs flat. Switch to still or playback mode and check the E6 menu.",
+      "menu": "MENU → E6 Wireless Connection",
+      "topic": "transfer",
+      "genres": [
+        "travel"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s6",
+        "s41"
+      ]
+    },
+    {
+      "id": "tip-wifi-reconnect",
+      "title": "Reset a broken pairing",
+      "detail": "If a camera that used to connect won't, use Reconfigure connection in GR WORLD's camera settings. Remove the phone from the camera's Paired Devices list (press Fn there), remove the camera from the phone's Bluetooth list, then pair again. The camera keeps up to six phones.",
+      "menu": "MENU → E6 Wireless Connection → Wireless Communication → Pairing → Paired Devices",
+      "topic": "transfer",
+      "genres": [
+        "travel"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s41",
+        "s42"
+      ]
+    },
+    {
+      "id": "tip-wifi-one-device",
+      "title": "One phone at a time",
+      "detail": "GR WORLD connects to one camera at a time. Things to try if a second device won't connect: close GR WORLD on the first phone or turn its Bluetooth off, so it can't hold the camera. Also turn off VPN, ad-blocking and security apps for a moment.",
+      "menu": "None",
+      "topic": "transfer",
+      "genres": [
+        "travel"
+      ],
+      "check": true,
+      "checkNote": "Ricoh documents one camera per app and the VPN and security-app advice; that a nearby paired phone blocks a second device is a thing to try, not a maker statement.",
+      "sources": [
+        "s41"
+      ]
+    },
+    {
+      "id": "tip-wifi-requirements",
+      "title": "Check the app and phone versions",
+      "detail": "Ricoh tested GR WORLD on iOS 16 to 18 and 26, and Android 13 to 16 (January 2026). Keep the app and camera firmware current; GR WORLD 1.3.1 improved connection stability and 1.4.1 fixed an import problem.",
+      "menu": "None",
+      "topic": "transfer",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s41",
+        "s43",
+        "s6"
+      ]
+    },
+    {
+      "id": "fix-snap-soft",
+      "title": "Problem: snap shots are soft",
+      "detail": "Likely cause: the subject was outside the sharp zone, or the aperture was wide. Fix: use f/5.6 to f/8, match the snap distance to where people are (see the snap zone table), and remember crop shortens the zone.",
+      "menu": "None",
+      "topic": "focus",
+      "genres": [
+        "street"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "id": "fix-everything-blurred",
+      "title": "Problem: distant things are all blurred",
+      "detail": "Likely cause: macro mode is still on; it only focuses 6 to 15 cm away. Fix: press Up to leave macro, and check the macro icon is gone.",
+      "menu": "None",
+      "topic": "focus",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-full-press-ignored",
+      "title": "Problem: a full press still autofocuses",
+      "detail": "Likely cause: Full Press Snap doesn't work in Sn mode, movie, macro, MF, Snap or infinity, or with the self-timer. Fix: use an AF mode in P, Av, Tv or M with Full Press Snap on.",
+      "menu": "None",
+      "topic": "focus",
+      "genres": [
+        "street"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-high-iso-sun",
+      "title": "Problem: high ISO in bright sun",
+      "detail": "Likely cause: the ND filter is set to On. Fix: set ND to Auto or Off and check the ND icon.",
+      "menu": "None",
+      "topic": "exposure",
+      "genres": [
+        "travel"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s28"
+      ]
+    },
+    {
+      "id": "fix-highlights-blown",
+      "title": "Problem: skies blow out even with Highlight Correction",
+      "detail": "Likely cause: ISO is below 200, where Highlight Correction doesn't work. Fix: set the ISO Auto lower limit to 200, or use Highlight-weighted metering and minus exposure compensation.",
+      "menu": "None",
+      "topic": "exposure",
+      "genres": [
+        "travel",
+        "landscape"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-selftimer-blur",
+      "title": "Problem: self-timer shots blurred handheld",
+      "detail": "Likely cause: the self-timer turns Shake Reduction off. Fix: set Auto SR Off to Disable Auto SR Off.",
+      "menu": "None",
+      "topic": "stabilisation",
+      "genres": [
+        "family"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-camera-full",
+      "title": "Problem: the camera stopped saving",
+      "detail": "Likely cause: the chosen memory is full; the camera never switches to the other one. Fix: hold the Movie button (its default hold action) to switch memory, or copy and delete files.",
+      "menu": "None",
+      "topic": "storage",
+      "genres": [
+        "travel"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-battery-dead",
+      "title": "Problem: the battery is flat after a day off",
+      "detail": "Likely cause: wireless was left on and the camera listened for GR WORLD while off. Fix: set Connection While Power Off to Off (firmware 1.20), or turn on Airplane Mode.",
+      "menu": "None",
+      "topic": "battery",
+      "genres": [
+        "travel"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s5",
+        "s7"
+      ]
+    },
+    {
+      "id": "fix-slow-shots",
+      "title": "Problem: a pause after every shot",
+      "detail": "Likely cause: Clarity is not 0, noise reduction is high, or Slow Shutter Speed NR is running after a long exposure. Fix: set Clarity 0 for bursts and lower noise reduction.",
+      "menu": "None",
+      "topic": "image",
+      "genres": [
+        "street",
+        "kids"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s22",
+        "s32"
+      ]
+    },
+    {
+      "id": "fix-camera-hot",
+      "title": "Problem: the camera switches itself off",
+      "detail": "Likely cause: it got too hot, or Auto Power Off (1 minute by default) kicked in. Fix: let it cool off before switching on, keep it out of sun, or lengthen Auto Power Off.",
+      "menu": "None",
+      "topic": "technique",
+      "genres": [
+        "travel",
+        "video"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s7"
+      ]
+    },
+    {
+      "id": "fix-spots",
+      "title": "Problem: dark spots in the sky",
+      "detail": "Likely cause: dust on the sensor. Fix: run Dust Removal, and turn on its start-up and shut-down actions. Bright or dark single pixels need Pixel Mapping (about 30 seconds; use a full battery).",
+      "menu": "MENU → E9 Sensor Maintenance",
+      "topic": "technique",
+      "genres": [
+        "landscape",
+        "travel"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-raw-plain",
+      "title": "Problem: RAW files don't show my look",
+      "detail": "Likely cause: Image Control and Shadow Correction go into the JPEG only. Fix: shoot RAW+JPEG, or apply a look later with RAW Development.",
+      "menu": "None",
+      "topic": "image",
+      "genres": [
+        "general"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1"
+      ]
+    },
+    {
+      "id": "fix-clock-reset",
+      "title": "Problem: the date reset",
+      "detail": "Likely cause: the battery was out for about two days or more. Fix: set the date in E10, or pair GR WORLD to sync the clock.",
+      "menu": "None",
+      "topic": "handling",
+      "genres": [
+        "travel"
+      ],
+      "check": false,
+      "checkNote": "",
+      "sources": [
+        "s1",
+        "s7"
+      ]
     }
   ],
   "situations": [
@@ -1395,9 +2075,9 @@
         },
         {
           "name": "Aperture",
-          "value": "Sn depth of field level 3, or f/8 in Av",
-          "check": false,
-          "checkNote": "",
+          "value": "The deepest of Sn's three depth of field levels, or f/8 in Av",
+          "check": true,
+          "checkNote": "The manual does not say which level is deepest; watch the aperture on screen.",
           "menu": "Rear dial in Sn"
         },
         {
@@ -1474,7 +2154,7 @@
           "checkNote": ""
         }
       ],
-      "why": "At f/8 and 2 m, everything from about 1 m to far away is acceptably sharp, so the shot fires the moment you press. Sn mode handles exposure; Av gives you aperture control. A minimum shutter speed of 1/250 s stops walking people.",
+      "why": "At f/8 with the snap distance at 2 m, everything from about 1.05 m to about 20 m is acceptably sharp, so the shot fires the moment you press. Set 2.5 m at f/8 and the zone runs from about 1.2 m to infinity. Sn mode handles exposure; Av gives you aperture control. A minimum shutter speed of 1/250 s stops walking people.",
       "watchFor": [
         "Sn has no direct shutter control: set the minimum shutter speed",
         "At f/2.8 snap misses unless the distance is right; use AF at night",
@@ -1499,7 +2179,7 @@
       "id": "snap-zones",
       "title": "Snap focus zones by distance",
       "genre": "street",
-      "summary": "Pick a snap distance and aperture from the sharp range you need.",
+      "summary": "Pick a snap distance and aperture from the sharp range you need. Ranges are computed for this lens and sensor.",
       "settings": [
         {
           "name": "Mode",
@@ -1583,63 +2263,55 @@
         },
         {
           "name": "1 m at f/5.6",
-          "value": "Sharp from about 0.75 to 1.5 m",
-          "check": false,
-          "checkNote": ""
+          "value": "Sharp from about 0.76 to 1.45 m"
         },
         {
           "name": "1 m at f/8",
-          "value": "Sharp from about 0.7 to 1.9 m",
-          "check": false,
-          "checkNote": ""
+          "value": "Sharp from about 0.7 to 1.8 m"
         },
         {
           "name": "1.5 m at f/5.6",
-          "value": "Sharp from about 1.0 to 3.0 m",
-          "check": false,
-          "checkNote": ""
+          "value": "Sharp from about 1.0 to 2.8 m"
         },
         {
           "name": "1.5 m at f/8",
-          "value": "Sharp from about 0.9 to 5 m",
-          "check": false,
-          "checkNote": ""
+          "value": "Sharp from about 0.9 to 4.6 m"
+        },
+        {
+          "name": "2 m at f/2.8",
+          "value": "Sharp from about 1.5 to 2.9 m"
         },
         {
           "name": "2 m at f/5.6",
-          "value": "Sharp from about 1.2 to 5.9 m",
-          "check": false,
-          "checkNote": ""
+          "value": "Sharp from about 1.2 to 5.4 m"
         },
         {
           "name": "2 m at f/8",
-          "value": "Sharp from about 1.0 m to far away",
-          "check": false,
-          "checkNote": ""
+          "value": "Sharp from about 1.05 to 20 m"
+        },
+        {
+          "name": "2.5 m at f/2.8",
+          "value": "Sharp from about 1.8 to 4.1 m"
         },
         {
           "name": "2.5 m at f/5.6",
-          "value": "Sharp from about 1.4 to 15 m",
-          "check": false,
-          "checkNote": ""
+          "value": "Sharp from about 1.4 to 12 m"
         },
         {
           "name": "2.5 m at f/8",
-          "value": "Sharp from about 1.1 m to infinity",
-          "check": false,
-          "checkNote": ""
+          "value": "Sharp from about 1.2 m to infinity"
         },
         {
           "name": "3.5 m at f/5.6",
-          "value": "Sharp from about 1.6 m to infinity",
-          "check": false,
-          "checkNote": ""
+          "value": "Sharp from about 1.7 m to infinity"
+        },
+        {
+          "name": "5 m at f/2.8",
+          "value": "Sharp from about 2.8 to 24 m"
         },
         {
           "name": "5 m at f/4",
-          "value": "Sharp from about 2.3 m to infinity",
-          "check": false,
-          "checkNote": ""
+          "value": "Sharp from about 2.35 m to infinity"
         },
         {
           "name": "0.3 m",
@@ -1654,10 +2326,11 @@
           "checkNote": ""
         }
       ],
-      "why": "The ranges are a starting point computed for the 18.3 mm lens with a standard APS-C sharpness margin. For critical sharpness the zones are narrower: at 2 m and f/8, about 1.2 to 7 m.",
+      "why": "Computed for the 18.3 mm lens and the 23.3 x 15.5 mm sensor with the usual sharpness margin for this sensor size (0.019 mm blur circle, the APS-C equal of the 0.03 mm full-frame standard). For big prints or close checking on a screen the zones are shorter: at 2 m and f/8 about 1.3 to 4.9 m (0.0125 mm margin). Hyperfocal distance (focus there and everything from half that distance to infinity is sharp): about 6.3 m at f/2.8, 3.2 m at f/5.6, 2.2 m at f/8.",
       "watchFor": [
-        "Ranges are computed, not measured",
-        "Smaller apertures than f/11 soften detail from diffraction",
+        "Ranges are computed, not measured; distances count from the sensor",
+        "Crop to 35 or 50 mm and the zones get shorter, because the picture is enlarged more",
+        "Apertures smaller than f/11 soften detail from diffraction",
         "U1 is shared with Street, zone focus."
       ],
       "slot": "U1",
@@ -1865,9 +2538,9 @@
           "checkNote": ""
         }
       ],
-      "why": "Continuous AF and tracking are weak, so pre-focus with snap and let a fast shutter freeze motion. At 2 m and f/5.6 the sharp zone runs from about 1.2 to 6 m. These values are a starting point.",
+      "why": "Continuous AF and tracking are weak, so pre-focus with snap and let a fast shutter freeze motion. At 2 m and f/5.6 the sharp zone runs from about 1.2 to 5.4 m; at 1.5 m it runs from about 1.0 to 2.8 m. These values are a starting point.",
       "watchFor": [
-        "The burst rate is modest",
+        "The burst rate is about 4 frames per second (DPReview)",
         "Clarity above 0 slows the camera between shots",
         "You can save this to a User Mode Box instead of U2."
       ],
@@ -2019,9 +2692,10 @@
         },
         {
           "name": "ISO",
-          "value": "AUTO, 100 to 6400",
+          "value": "AUTO, lower limit 200 so Highlight Correction works, upper limit 6400",
           "check": false,
-          "checkNote": ""
+          "checkNote": "",
+          "menu": "MENU → A2 Exposure Setting → ISO Setting"
         },
         {
           "name": "Focus",
@@ -2658,12 +3332,13 @@
       "why": "A 28 mm lens tilted upward makes walls lean in. Keep the camera level with the tilt indicator and step back instead of tilting. Crop for details; the RAW keeps the wide frame.",
       "watchFor": [
         "Wide-angle edges stretch shapes",
-        "The optional GW-4 converter gives a 21 mm view"
+        "The optional GW-4 converter gives a 21 mm view and needs the GA-3 adapter"
       ],
       "slot": "",
       "sources": [
         "s1",
-        "s4"
+        "s4",
+        "s7"
       ]
     },
     {
@@ -2790,7 +3465,7 @@
         },
         {
           "name": "Shutter",
-          "value": "11–18 s for points; BT (bulb timer) or Interval Composite for trails",
+          "value": "11 to 18 s for round stars; BT (bulb timer, 10 s to 20 min) or Interval Composite for trails",
           "check": false,
           "checkNote": ""
         },
@@ -2872,8 +3547,8 @@
       ],
       "why": "The 500 rule gives about 18 s at 28 mm equivalent; a stricter rule for this sensor gives about 11–12 s for round stars. These are starting points. Interval Composite merges frames so only bright trails remain.",
       "watchFor": [
-        "Interval Composite fixes exposure, focus and white balance at the first frame",
-        "Noise reduction doubles the wait after each long frame",
+        "Interval Composite fixes exposure, focus and white balance at the first frame, and turns off Slow Shutter Speed NR and Shake Reduction",
+        "Slow Shutter Speed NR adds a processing wait after each long frame; the status lamp blinks meanwhile",
         "U3 is shared with Low light; you can save one of them to a User Mode Box instead."
       ],
       "slot": "U3",
@@ -3072,9 +3747,9 @@
         },
         {
           "name": "Electronic Shutter",
-          "value": "Off for moving subjects (it can skew them)",
+          "value": "Off for fast subjects. When on, it only takes over above 1/2500 s at f/2.8 (1/4000 s at f/5.6), and it can skew motion",
           "check": true,
-          "checkNote": "Menu from Ricoh's firmware 1.11 page.",
+          "checkNote": "Switch-over speeds from Ricoh's firmware notes; menu letter from the manual's Shooting Settings menu.",
           "menu": "MENU → A3 Shooting Settings → Electronic Shutter"
         },
         {
@@ -3086,7 +3761,7 @@
       ],
       "why": "Tracking and continuous AF are not reliable here, so pre-focus and let depth of field cover the error. The leaf shutter reaches 1/4000 s from f/5.6, enough for most action.",
       "watchFor": [
-        "The burst rate is modest",
+        "The burst rate is about 4 frames per second (DPReview)",
         "Electronic shutter skews fast subjects"
       ],
       "slot": "",
@@ -3204,6 +3879,477 @@
       "learnRules": [
         "features.noVideo"
       ]
+    },
+    {
+      "id": "family-day",
+      "title": "Family day out",
+      "genre": "family",
+      "summary": "Kids and family outdoors: parks, beaches, walks. One setup for both posed and candid.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Av f/4",
+          "menu": "Mode dial"
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto; Minimum Shutter Speed 1/250 s",
+          "menu": "MENU → A2 Exposure Setting → ISO Setting"
+        },
+        {
+          "name": "Aperture",
+          "value": "f/4 (f/5.6 for groups)"
+        },
+        {
+          "name": "ISO",
+          "value": "AUTO, upper limit 6400"
+        },
+        {
+          "name": "Focus",
+          "value": "Auto-area AF with Face/Eye Detection On; Full Press Snap On at 1.5 m",
+          "menu": "MENU → A1 Focus Settings"
+        },
+        {
+          "name": "Drive",
+          "value": "Single Frame Shooting"
+        },
+        {
+          "name": "Shake reduction",
+          "value": "On"
+        },
+        {
+          "name": "Metering",
+          "value": "Multi-segment (follows faces)"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0 to +0.3 EV"
+        },
+        {
+          "name": "ND filter",
+          "value": "Auto"
+        },
+        {
+          "name": "File format",
+          "value": "RAW+JPEG"
+        },
+        {
+          "name": "Image control",
+          "value": "Everyday colour or Soft print look"
+        },
+        {
+          "name": "Buttons",
+          "value": "Touch AF: AF Point+Focus+Shoot",
+          "menu": "MENU → D2 Customize Controls → Touch AF"
+        }
+      ],
+      "why": "Half-press for faces when you have a moment; jab the shutter for a fast moment at 1.5 m, sharp from about 1.1 to 2.3 m at f/4 (0.019 mm margin); use f/5.6 for more room. 1/250 s stops most running. f/4 gives a little background softness at close range.",
+      "watchFor": [
+        "Face detection misses side-on faces and sunglasses",
+        "At 28 mm get close: about 1 to 2 m for one child",
+        "Bright sand and snow fool metering; add +0.3 to +0.7 EV"
+      ],
+      "slot": "U2",
+      "sources": [
+        "s1",
+        "s10",
+        "s2"
+      ]
+    },
+    {
+      "id": "night-walk",
+      "title": "Night walk, handheld",
+      "genre": "lowLight",
+      "summary": "Evening streets, markets and lit buildings without a tripod.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Av f/2.8",
+          "menu": "Mode dial"
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto; Minimum Shutter Speed 1/60 s",
+          "menu": "MENU → A2 Exposure Setting → ISO Setting"
+        },
+        {
+          "name": "Aperture",
+          "value": "f/2.8"
+        },
+        {
+          "name": "ISO",
+          "value": "AUTO, upper limit 12800"
+        },
+        {
+          "name": "Focus",
+          "value": "Select AF, single point; Full Press Snap 2.5 m for quick shots",
+          "menu": "MENU → A1 Focus Settings"
+        },
+        {
+          "name": "Drive",
+          "value": "Single Frame Shooting"
+        },
+        {
+          "name": "Shake reduction",
+          "value": "On"
+        },
+        {
+          "name": "Metering",
+          "value": "Highlight-weighted to keep lights"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0 to +0.3 EV with Highlight-weighted"
+        },
+        {
+          "name": "ND filter",
+          "value": "Off"
+        },
+        {
+          "name": "File format",
+          "value": "RAW+JPEG"
+        },
+        {
+          "name": "Image control",
+          "value": "Pushed B&W, Teal evening or Standard"
+        },
+        {
+          "name": "High-ISO Noise Reduction",
+          "value": "Low if you edit RAW; Auto for JPEG",
+          "menu": "MENU → A5 Image Process Settings → Noise Reduction"
+        },
+        {
+          "name": "Buttons",
+          "value": "Fn: AE Lock with Keep AE Lock On"
+        }
+      ],
+      "why": "f/2.8 and stabilisation keep ISO down. 1/60 s keeps walkers mostly sharp; drop it to 1/15 s for still scenes. A full-press snap at 2.5 m and f/2.8 is sharp only from about 1.8 to 4.1 m, so half-press to focus when you can.",
+      "watchFor": [
+        "AF hunts on dark, low-contrast subjects; aim at an edge or a light",
+        "AF assist light is visible; turn it off to stay discreet",
+        "Highlight-weighted metering can leave faces dark; lock exposure on them"
+      ],
+      "slot": "U3",
+      "sources": [
+        "s1",
+        "s10",
+        "s7"
+      ]
+    },
+    {
+      "id": "hip-shot",
+      "title": "Shooting from the hip",
+      "genre": "street",
+      "summary": "Discreet candid frames with the camera at chest or waist height.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Av f/8",
+          "menu": "Mode dial"
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto; Minimum Shutter Speed 1/250 s"
+        },
+        {
+          "name": "Aperture",
+          "value": "f/8"
+        },
+        {
+          "name": "ISO",
+          "value": "AUTO, upper limit 12800"
+        },
+        {
+          "name": "Focus",
+          "value": "Snap 2 m",
+          "menu": "MENU → A1 Focus Settings → Focus"
+        },
+        {
+          "name": "Drive",
+          "value": "Single Frame Shooting"
+        },
+        {
+          "name": "Shake reduction",
+          "value": "On"
+        },
+        {
+          "name": "Metering",
+          "value": "Multi-segment"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0 EV"
+        },
+        {
+          "name": "ND filter",
+          "value": "Auto"
+        },
+        {
+          "name": "File format",
+          "value": "RAW+JPEG"
+        },
+        {
+          "name": "Image control",
+          "value": "Any"
+        },
+        {
+          "name": "Shooting Info. Display",
+          "value": "Display Off in the DISP cycle",
+          "menu": "MENU → D3 Display Customization → Shooting Info. Display"
+        },
+        {
+          "name": "Buttons",
+          "value": "Touch AF: Full Press Snap",
+          "menu": "MENU → D2 Customize Controls → Touch AF"
+        }
+      ],
+      "why": "With Snap at 2 m and f/8 everything from about 1.05 to 20 m is sharp, so you only need to point roughly. Tilt slightly up from waist height. A dark screen and no sounds keep it quiet.",
+      "watchFor": [
+        "Frames will be crooked; Horizon Correction fixes up to 1 degree",
+        "Be fair to people: shoot openly where you can"
+      ],
+      "slot": "",
+      "sources": [
+        "s1",
+        "s2",
+        "s27"
+      ]
+    },
+    {
+      "id": "street-50-crop",
+      "title": "Street at 50 mm crop",
+      "genre": "street",
+      "summary": "Tighter street frames and details without walking up close.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Av f/8",
+          "menu": "Mode dial"
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto; Minimum Shutter Speed 1/250 s"
+        },
+        {
+          "name": "Aperture",
+          "value": "f/8"
+        },
+        {
+          "name": "ISO",
+          "value": "AUTO, upper limit 12800"
+        },
+        {
+          "name": "Focus",
+          "value": "Snap 3.5 m, or Select AF",
+          "menu": "MENU → A1 Focus Settings → Focus"
+        },
+        {
+          "name": "Drive",
+          "value": "Single Frame Shooting"
+        },
+        {
+          "name": "Shake reduction",
+          "value": "On"
+        },
+        {
+          "name": "Metering",
+          "value": "Multi-segment"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0 EV"
+        },
+        {
+          "name": "ND filter",
+          "value": "Auto"
+        },
+        {
+          "name": "File format",
+          "value": "RAW+JPEG (RAW keeps the full 28 mm frame)"
+        },
+        {
+          "name": "Image control",
+          "value": "Any"
+        },
+        {
+          "name": "Crop",
+          "value": "50mm",
+          "menu": "MENU → A4 Image Capture Settings → Crop"
+        },
+        {
+          "name": "Buttons",
+          "value": "ISO button: Crop"
+        }
+      ],
+      "why": "At 50 mm crop the sharp zone is shorter because the picture is enlarged more. Snap 3.5 m at f/8 covers about 1.9 to 30 m; 2.5 m at f/8 only about 1.5 to 6.8 m. The JPEG drops to S size (8 MP).",
+      "watchFor": [
+        "JPEG size drops to S at 50 mm",
+        "Zones are shorter than the table for 28 mm"
+      ],
+      "slot": "",
+      "sources": [
+        "s1",
+        "s2",
+        "s4"
+      ]
+    },
+    {
+      "id": "museum-quiet",
+      "title": "Museums and quiet interiors",
+      "genre": "travel",
+      "summary": "Galleries, churches and places where flash and noise aren't welcome.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Av f/2.8–4",
+          "menu": "Mode dial"
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto; Minimum Shutter Speed 1/30 s"
+        },
+        {
+          "name": "Aperture",
+          "value": "f/2.8–4"
+        },
+        {
+          "name": "ISO",
+          "value": "AUTO, upper limit 12800"
+        },
+        {
+          "name": "Focus",
+          "value": "Select AF",
+          "menu": "MENU → A1 Focus Settings → Focus"
+        },
+        {
+          "name": "Drive",
+          "value": "Single Frame Shooting"
+        },
+        {
+          "name": "Shake reduction",
+          "value": "On"
+        },
+        {
+          "name": "Metering",
+          "value": "Multi-segment"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "-0.3 EV to keep windows"
+        },
+        {
+          "name": "ND filter",
+          "value": "Off"
+        },
+        {
+          "name": "File format",
+          "value": "RAW+JPEG"
+        },
+        {
+          "name": "Image control",
+          "value": "Standard"
+        },
+        {
+          "name": "White balance",
+          "value": "Auto WB (White Pri.) under warm lamps"
+        },
+        {
+          "name": "Sound and lamps",
+          "value": "Volume 0, AF Assist Light Off",
+          "menu": "MENU → E5 Sound Effects Setting → Volume; MENU → A1 Focus Settings → AF Assist Light"
+        },
+        {
+          "name": "Buttons",
+          "value": "Any"
+        }
+      ],
+      "why": "With no flash and a still subject, stabilisation lets you go to 1/30 s or slower. Turning off the beep and the AF assist light keeps the camera unnoticed.",
+      "watchFor": [
+        "Check the venue's rules on photography",
+        "Grid Guide and Electronic Level help keep verticals straight"
+      ],
+      "slot": "",
+      "sources": [
+        "s1",
+        "s7"
+      ]
+    },
+    {
+      "id": "backlit-people",
+      "title": "People against the light",
+      "genre": "portrait",
+      "summary": "Faces in front of bright sky, windows or the sun.",
+      "settings": [
+        {
+          "name": "Mode",
+          "value": "Av f/2.8–4",
+          "menu": "Mode dial"
+        },
+        {
+          "name": "Shutter",
+          "value": "Auto; Minimum Shutter Speed 1/125 s"
+        },
+        {
+          "name": "Aperture",
+          "value": "f/2.8–4"
+        },
+        {
+          "name": "ISO",
+          "value": "AUTO, lower limit 200, upper limit 6400"
+        },
+        {
+          "name": "Focus",
+          "value": "Select AF or Pinpoint AF; Face/Eye Detection On",
+          "menu": "MENU → A1 Focus Settings → Focus"
+        },
+        {
+          "name": "Drive",
+          "value": "Single Frame Shooting"
+        },
+        {
+          "name": "Shake reduction",
+          "value": "On"
+        },
+        {
+          "name": "Metering",
+          "value": "Spot with Link AE and AF Point On",
+          "menu": "MENU → A2 Exposure Setting → Link AE and AF Point"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "0 to +0.7 EV"
+        },
+        {
+          "name": "ND filter",
+          "value": "Auto"
+        },
+        {
+          "name": "File format",
+          "value": "RAW+JPEG"
+        },
+        {
+          "name": "Image control",
+          "value": "Standard or Soft print"
+        },
+        {
+          "name": "D-Range Correction",
+          "value": "Highlight Correction Auto, Shadow Correction Medium",
+          "menu": "MENU → A5 Image Process Settings → D-Range Correction"
+        },
+        {
+          "name": "Buttons",
+          "value": "Fn: AE Lock"
+        }
+      ],
+      "why": "Spot metering linked to the AF point exposes for the face, not the sky. ISO 200 or more lets Highlight Correction hold the sky.",
+      "watchFor": [
+        "Shadow Correction High adds noise",
+        "Flare from the sun at the edge of frame; shade the lens with your hand"
+      ],
+      "slot": "",
+      "sources": [
+        "s1"
+      ]
     }
   ],
   "looks": [
@@ -3313,7 +4459,7 @@
         },
         {
           "name": "Grain Effect",
-          "value": "On, size Small, intensity 1"
+          "value": "On, size 1, intensity 1"
         },
         {
           "name": "White balance (set separately)",
@@ -3322,7 +4468,7 @@
       ],
       "slot": "Custom 2",
       "check": true,
-      "checkNote": "Ricoh lists these parameters but not their ranges; owners report -4 to +4. Check each value on the camera. Grain size and intensity names are reported by owners; check them.",
+      "checkNote": "Ricoh lists these parameters but not their ranges; owners report -4 to +4. Check each value on the camera. Grain is given as size and intensity numbers, as published GR IV recipes write it; check the choices on the camera.",
       "sources": [
         "s1",
         "s4",
@@ -3379,7 +4525,7 @@
         },
         {
           "name": "Grain Effect",
-          "value": "On, size Medium, intensity 2"
+          "value": "On, size 2, intensity 2"
         },
         {
           "name": "White balance (set separately)",
@@ -3388,7 +4534,7 @@
       ],
       "slot": "Custom 3",
       "check": true,
-      "checkNote": "Ricoh lists these parameters but not their ranges; owners report -4 to +4. Check each value on the camera. Grain size and intensity names are reported by owners; check them. The Cinema colour-cast item (owners call it toning, steps 1–3) may be labelled Color Tone; check it.",
+      "checkNote": "Ricoh lists these parameters but not their ranges; owners report -4 to +4. Check each value on the camera. Grain is given as size and intensity numbers, as published GR IV recipes write it; check the choices on the camera. The Cinema colour-cast item (owners call it toning, steps 1–3) may be labelled Color Tone; check it.",
       "sources": [
         "s4",
         "s22",
@@ -3545,12 +4691,12 @@
         },
         {
           "name": "Grain Effect",
-          "value": "On, size Medium, intensity 2"
+          "value": "On, size 2, intensity 2"
         }
       ],
       "slot": "Custom 2 (alternative) or a User Mode Box",
       "check": true,
-      "checkNote": "Ricoh lists these parameters but not their ranges; owners report -4 to +4. Check each value on the camera. Grain size and intensity names are reported by owners; check them. Which parameters Hi-Contrast B&W offers is not documented.",
+      "checkNote": "Ricoh lists these parameters but not their ranges; owners report -4 to +4. Check each value on the camera. Grain is given as size and intensity numbers, as published GR IV recipes write it; check the choices on the camera. Which parameters Hi-Contrast B&W offers is not documented.",
       "sources": [
         "s1",
         "s4",
@@ -3594,12 +4740,12 @@
         },
         {
           "name": "Grain Effect",
-          "value": "On, size Small, intensity 1"
+          "value": "On, size 1, intensity 1"
         }
       ],
       "slot": "A User Mode Box",
       "check": true,
-      "checkNote": "Ricoh lists these parameters but not their ranges; owners report -4 to +4. Check each value on the camera. Grain size and intensity names are reported by owners; check them.",
+      "checkNote": "Ricoh lists these parameters but not their ranges; owners report -4 to +4. Check each value on the camera. Grain is given as size and intensity numbers, as published GR IV recipes write it; check the choices on the camera.",
       "sources": [
         "s1",
         "s14",
@@ -3653,6 +4799,134 @@
         "s1",
         "s22",
         "s30"
+      ]
+    },
+    {
+      "id": "look-travelog",
+      "name": "Travelog (Ritchie Roesch)",
+      "base": "Positive Film",
+      "description": "A published GR IV recipe. Strong, sunny colour with bright mid-tones and softened highlights; skies go deep and skin stays warm. Good for travel days in good light.",
+      "parameters": [
+        {
+          "name": "Saturation",
+          "value": "+4"
+        },
+        {
+          "name": "Hue",
+          "value": "-1"
+        },
+        {
+          "name": "High/Low Key Adjustment",
+          "value": "+3"
+        },
+        {
+          "name": "Contrast",
+          "value": "0"
+        },
+        {
+          "name": "Contrast (Highlight)",
+          "value": "-3"
+        },
+        {
+          "name": "Contrast (Shadow)",
+          "value": "+1"
+        },
+        {
+          "name": "Sharpness",
+          "value": "-1"
+        },
+        {
+          "name": "Shading",
+          "value": "0"
+        },
+        {
+          "name": "Clarity",
+          "value": "-2"
+        },
+        {
+          "name": "Grain Effect",
+          "value": "On, size 2, intensity 2"
+        },
+        {
+          "name": "D-Range Correction (set separately)",
+          "value": "Highlight Correction On, Shadow Correction Medium"
+        },
+        {
+          "name": "White balance (set separately)",
+          "value": "Cloudy, shift G8 B9"
+        },
+        {
+          "name": "Exposure comp",
+          "value": "-0.3 to +0.3 EV"
+        }
+      ],
+      "slot": "A User Mode Box",
+      "check": true,
+      "checkNote": "Values as published by Ritchie Roesch on the Street Photography Course page. Note Clarity -2 adds a pause after each shot. Check the white balance shift axes on your camera.",
+      "sources": [
+        "s14"
+      ]
+    },
+    {
+      "id": "look-pushed-bw",
+      "name": "Pushed B&W (Ritchie Roesch)",
+      "base": "Hi-Contrast B&W",
+      "description": "A published GR IV recipe. Gritty, pushed-film black and white with lifted shadows and heavy grain; tones are less harsh than the plain preset. Good for night streets and rough light.",
+      "parameters": [
+        {
+          "name": "High/Low Key Adjustment",
+          "value": "0"
+        },
+        {
+          "name": "Contrast",
+          "value": "-2"
+        },
+        {
+          "name": "Contrast (Highlight)",
+          "value": "-2"
+        },
+        {
+          "name": "Contrast (Shadow)",
+          "value": "+2"
+        },
+        {
+          "name": "Sharpness",
+          "value": "+1"
+        },
+        {
+          "name": "Toning",
+          "value": "Off"
+        },
+        {
+          "name": "Filter Effect",
+          "value": "2"
+        },
+        {
+          "name": "Shading",
+          "value": "0"
+        },
+        {
+          "name": "Clarity",
+          "value": "+1"
+        },
+        {
+          "name": "Grain Effect",
+          "value": "On, size 2, intensity 3"
+        },
+        {
+          "name": "D-Range Correction (set separately)",
+          "value": "Highlight Correction On, Shadow Correction Medium"
+        },
+        {
+          "name": "White balance (set separately)",
+          "value": "Cloudy, shift G14 B5"
+        }
+      ],
+      "slot": "A User Mode Box",
+      "check": true,
+      "checkNote": "Values as published by Ritchie Roesch on the Street Photography Course page. Clarity +1 adds a pause after each shot. Filter Effect is listed as a number in the recipe; check what it is called on your camera.",
+      "sources": [
+        "s14"
       ]
     }
   ],
@@ -3708,7 +4982,7 @@
           "Open the saved Image Control in My Gallery and tap Set to connected camera",
           "Choose Custom 1, Custom 2 or Custom 3"
         ],
-        "limits": "Writes Image Control only, not white balance or other settings. The look must come from a GR IV photo, GR Gallery or a shared link. GR III models are not supported.",
+        "limits": "Writes into Custom 1, 2 or 3 only. Ricoh does not say whether white balance or D-Range settings travel with it, so set those yourself. Looks saved from GR Gallery can't be renamed. GR III models are not supported.",
         "sources": [
           "s9",
           "s8"
@@ -3724,10 +4998,11 @@
           "Open a saved Image Control in My Gallery and share it as a link or two-dimensional code",
           "The recipient adds it to their My Gallery and writes it to the camera"
         ],
-        "limits": "GR IV series only. The link format is not documented, so other apps can't create these links.",
+        "limits": "GR IV series only, and needs a RICOH GR ID (added in GR WORLD 2.0.0). The link format is not documented, so other apps can't create these links.",
         "sources": [
           "s8",
-          "s9"
+          "s9",
+          "s43"
         ]
       },
       {
@@ -3806,6 +5081,39 @@
         "Charge the battery outside the camera if possible",
         "Let the camera cool and dry before bagging it",
         "Run Dust Removal if you see spots"
+      ]
+    },
+    {
+      "title": "Features you may not be using",
+      "items": [
+        "Touch AF set to Full Press Snap: tap the screen to shoot at the snap distance (D2)",
+        "Link AE and AF Point: metering follows the AF point (A2)",
+        "Focus Limiter: keeps AF in the near or far range (A1)",
+        "Preview on the held Movie button: see depth of field (D2)",
+        "Highlight Alert on the live view: blinking shows blown areas (D3)",
+        "Horizon Correction: levels small tilts (A6)",
+        "One Push AE in M Mode: one press sets exposure in M (D2)",
+        "Program Line DOF Priority (Deep): P prefers about f/8 (A2)",
+        "RAW Development by folder or shooting date (C3)",
+        "Interval Composite for star and light trails (Drive)",
+        "Multi-exposure with Bright mode (Drive)",
+        "CTE white balance for strong sunset colour (WB)",
+        "Enable Sleep Mode on a button to blank the screen (D2)",
+        "Restore User Mode Settings so U modes reset at power-off (D1, firmware 1.20)",
+        "Copyright Information embedded in every file (E1)"
+      ]
+    },
+    {
+      "title": "Phone or tablet won't connect",
+      "items": [
+        "Use an iPhone or Android phone: GR WORLD is listed Only for iPhone on the App Store",
+        "Camera in still or playback mode, no USB cable, Airplane Mode off (E6)",
+        "Wireless Communication Action Mode On (E6)",
+        "On the phone: Bluetooth on, Location While Using, Local Network allowed for GR WORLD",
+        "Tap Connect when iOS asks to join the camera's network",
+        "Keep GR WORLD open until the transfer ends",
+        "Try the other Wi-Fi band (Communication Bandwidth in GR WORLD)",
+        "Still failing: Reconfigure connection, remove the pairing on both sides, pair again"
       ]
     }
   ]
