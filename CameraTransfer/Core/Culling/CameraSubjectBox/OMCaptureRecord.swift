@@ -174,7 +174,9 @@ enum OMCaptureRecordReader {
     static func attach(to metadata: inout CullCaptureMetadata, url: URL) {
         guard metadata.shot != nil, isOMMake(metadata.cameraMake) else { return }
         let tags = CameraSubjectBoxProvider.extensions.contains(url.pathExtension.lowercased()) ? read(url: url) : nil
-        metadata.shot?.omCapture = record(read: tags, make: metadata.cameraMake,
-                                          width: metadata.shot?.pixelWidth, height: metadata.shot?.pixelHeight)
+        let width = metadata.shot?.pixelWidth
+        let height = metadata.shot?.pixelHeight
+        let found = record(read: tags, make: metadata.cameraMake, width: width, height: height)
+        metadata.shot?.omCapture = found
     }
 }
