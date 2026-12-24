@@ -314,8 +314,15 @@ enum LearnQuizSkill: String, CaseIterable, Codable, Sendable, Identifiable {
             return .depthOfField
         case "focus.snapFocus":
             return .autofocus
-        case "features.proCapture", "features.noBursts", "motion.fastWorks", "motion.fastStillSoft":
+        case "features.proCapture", "features.noBursts", "motion.fastWorks", "motion.fastStillSoft",
+             "features.proCaptureKeepers", "features.proCaptureWorks", "features.singleShotAnimals":
             return .birdsInFlight
+        case "features.focusStackMacro", "features.macroDiffraction":
+            return .macro
+        case "features.highResLandscapes", "features.pixelShiftLandscapes", "features.liveNDInsteadOfStoppingDown":
+            return .landscape
+        case "features.osmoLowLight":
+            return .lowLight
         case "features.electronicShutter":
             return .shutter
         case "features.rawPlusJPEG", "features.noRAW", "features.longBurstsLowKeep", "features.noVideo":
