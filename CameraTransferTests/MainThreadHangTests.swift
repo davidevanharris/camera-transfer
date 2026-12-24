@@ -56,6 +56,128 @@ final class MainThreadHangTests: XCTestCase {
         XCTAssertEqual(line, "test load")
     }
 
+    // MARK: Finding 2: analysis cache file decode
+
+    private func writeLargeAnalysisFile(in folder: URL, lines: Int) throws {
+        var analysis = FrameAnalysis()
+        analysis.subjectSharpness = 0.5
+        let json = String(decoding: try CullAnalysisCache.makeEncoder().encode(analysis), as: UTF8.self)
+        var text = ""
+        text.reserveCapacity(lines * (json.count + 20))
+        for index in 0..<lines { text += "{\"k\":\"key\(index)\",\"a\":\(json)}\n" }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: folder.appendingPathComponent("analysis.jsonl"))
+    }
+
+    @MainActor
+    func testFlushStoreAndForgetDoNotWaitForAWholeFileRead() async throws {
+        let folder = CullTestSupport.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try writeLargeAnalysisFile(in: folder, lines: 5_000)
+        let gate = Gate()
+        let cache = CullAnalysisCache(directory: folder, beforeDecode: { gate.wait() })
+        // A pipeline run reading the whole file back on a pool thread (held at the decode).
+        let reading = Task.detached { cache.count }
+        XCTAssertTrue(gate.waitUntilEntered(), "the read started")
+        gate.openLater()
+        var fresh = FrameAnalysis()
+        fresh.subjectSharpness = 0.9
+        let seconds = timed {
+            cache.flush()                          // leaving the app, Control Center
+            cache.store(fresh, forKey: "key7")     // species write-back
+            cache.storeFailure("unreadable", forKey: "new-failure")
+            cache.forgetFailures(forKeys: ["new-failure"])
+            cache.flush()
+        }
+        gate.open()
+        let count = await reading.value
+        XCTAssertLessThan(seconds, 0.2, "the main thread waited \(seconds) s for the file read")
+        // Changes made during the read are not lost and win over the file.
+        XCTAssertEqual(count, 5_000)
+        XCTAssertEqual(cache.analysis(forKey: "key7")?.subjectSharpness, 0.9)
+        XCTAssertEqual(cache.analysis(forKey: "key8")?.subjectSharpness, 0.5)
+        XCTAssertTrue(cache.failures(forKeys: ["new-failure"]).isEmpty)
+        cache.flush()
+        XCTAssertEqual(CullAnalysisCache(directory: folder).analysis(forKey: "key7")?.subjectSharpness, 0.9)
+    }
+
+    func testChangesWhileReleasedAreKeptAndReadBack() throws {
+        let folder = CullTestSupport.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try writeLargeAnalysisFile(in: folder, lines: 50)
+        let cache = CullAnalysisCache(directory: folder)
+        XCTAssertEqual(cache.count, 50)
+        cache.storeFailure("bad", forKey: "f")
+        cache.releaseMemory()
+        XCTAssertFalse(cache.isLoaded)
+        var fresh = FrameAnalysis()
+        fresh.subjectSharpness = 0.1
+        cache.store(fresh, forKey: "key3")
+        cache.store(fresh, forKey: "brand-new")
+        var older = FrameAnalysis()
+        older.version = FrameAnalysis.currentVersion - 1
+        cache.store(older, forKey: "key4")        // an earlier result never replaces a current one
+        cache.storeFailure("bad", forKey: "g")
+        cache.forgetFailures(forKeys: ["f"])
+        XCTAssertFalse(cache.isLoaded, "a change does not read the file")
+        XCTAssertEqual(cache.count, 51)
+        XCTAssertEqual(cache.analysis(forKey: "key3")?.subjectSharpness, 0.1)
+        XCTAssertEqual(cache.analysis(forKey: "key4")?.subjectSharpness, 0.5)
+        XCTAssertTrue(cache.staleAnalyses(forKeys: ["key4"]).isEmpty)
+        XCTAssertEqual(cache.failures(forKeys: ["f", "g"]), ["g": "bad"])
+    }
+
+    /// A file that ends in a torn line, and a result stored before anything was read: the new line is not
+    /// glued to the torn one.
+    func testAStoreBeforeTheFirstReadStartsANewLineAfterATornOne() throws {
+        let folder = CullTestSupport.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try writeLargeAnalysisFile(in: folder, lines: 3)
+        let handle = try FileHandle(forWritingTo: folder.appendingPathComponent("analysis.jsonl"))
+        _ = try handle.seekToEnd()
+        try handle.write(contentsOf: Data("{\"k\":\"torn\",\"a\":{\"vers".utf8))
+        try handle.close()
+        let cache = CullAnalysisCache(directory: folder)
+        var fresh = FrameAnalysis()
+        fresh.subjectSharpness = 0.3
+        cache.store(fresh, forKey: "after-torn")
+        cache.flush()
+        let reopened = CullAnalysisCache(directory: folder)
+        XCTAssertEqual(reopened.analysis(forKey: "after-torn")?.subjectSharpness, 0.3)
+        XCTAssertEqual(reopened.count, 4)
+    }
+
+    /// Lines written while a compaction runs end up in the compacted file.
+    func testCompactionKeepsLinesWrittenWhileItRuns() throws {
+        let folder = CullTestSupport.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var analysis = FrameAnalysis()
+        analysis.subjectSharpness = 0.5
+        let json = String(decoding: try CullAnalysisCache.makeEncoder().encode(analysis), as: UTF8.self)
+        var text = ""
+        for index in 0..<3_000 { text += "{\"k\":\"k\(index % 10)\",\"a\":\(json)}\n" }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: folder.appendingPathComponent("analysis.jsonl"))
+        let cache = CullAnalysisCache(directory: folder)
+        let writer = DispatchQueue(label: "writer")
+        let done = DispatchSemaphore(value: 0)
+        writer.async {
+            for index in 0..<200 {
+                var fresh = FrameAnalysis()
+                fresh.subjectSharpness = Double(index)
+                cache.store(fresh, forKey: "w\(index)")
+                cache.flush()
+            }
+            done.signal()
+        }
+        XCTAssertEqual(cache.analysis(forKey: "k3")?.subjectSharpness, 0.5)  // reads and compacts
+        done.wait()
+        cache.flush()
+        let reopened = CullAnalysisCache(directory: folder)
+        XCTAssertEqual(reopened.count, 210)
+        XCTAssertEqual(reopened.analysis(forKey: "w199")?.subjectSharpness, 199)
+    }
+
 }
 
 private extension DispatchSemaphore {
