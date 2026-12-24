@@ -18,7 +18,7 @@
 // name turn the animal gives its own name as the pattern, and the microphone is not used for that turn at all.
 // Without the plus file the chat is only hello and goodbye, and "What is it?" becomes a picture and a wait.
 import { h } from "./runner.js";
-import { distractors, fill } from "./pick.js";
+import { distractors, fill, almostLine, isNaming } from "./pick.js";
 
 export const GAP_MS = 4000;
 export const FEEDBACK = { 3: "The animal understood you!", 1: "I heard you!", 0: "" };
@@ -87,7 +87,7 @@ const levelOf = (ctx, key) => { try { return ctx.store.level(ctx.code, key); } c
  * there are not enough, words the child has met at least once fill the places. A word never met is not asked.
  */
 export function whatKeys(ctx, n = 2, now) {
-  const pool = ctx.keys("w").concat(ctx.keys("a")).filter((k) => { const it = ctx.get(k); return !!it && !!it.t && !!it.icon && it.group !== "hello"; });
+  const pool = ctx.keys("w").concat(ctx.keys("a")).filter((k) => { const it = ctx.get(k); return !!it && !!it.t && !!it.icon && it.group !== "hello" && isNaming(ctx, k); });
   const boxes = new Map(pool.map((k) => [k, boxOf(ctx, k)]));
   const known = pool.filter((k) => boxes.get(k) >= 2);
   let ready = [];
@@ -373,7 +373,7 @@ export function runChat(el, ctx, script, { onAgain } = {}) {
         setTimeout(() => b.classList.add("lp-faded"), 500);
         const right = buttons.get(turn.right);
         if (right) { right.classList.add("lp-glow"); focusOn(right); }
-        const almost = turn.speakKey ? fill(ctx, "almost", { word: turn.speakKey }) : null;
+        const almost = turn.speakKey ? almostLine(ctx, turn.speakKey) : null; // never "It is hello."
         says.textContent = "";
         says.appendChild(almost && almost.t ? ctx.text(almost.t, "lp-mid") : ctx.text(rightLine.t, "lp-mid"));
         sayIt(rightLine.t);

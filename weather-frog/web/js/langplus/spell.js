@@ -411,6 +411,7 @@ export function spellRound(ctx, key, opts = {}) {
       }
       function tap(tileId) {
         if (gone || m.done) return;
+        const hadFocus = root.contains(document.activeElement); // the tray is drawn again below, which drops the focus
         const tile = m.tiles.find((t) => t.id === tileId);
         const r = m.tap(tileId);
         if (r.ignored || !tile) return;
@@ -420,7 +421,7 @@ export function spellRound(ctx, key, opts = {}) {
           if (r.done) return finish();
           status.textContent = "";
           const first = open()[0];
-          if (first && root.contains(document.activeElement)) { try { first.focus(); } catch (e) { /* ignore */ } }
+          if (first && hadFocus) { try { first.focus(); } catch (e) { /* ignore */ } }
           return;
         }
         letterSound(ctx, tile.t);

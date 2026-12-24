@@ -93,8 +93,8 @@ final class LangLevelTests: XCTestCase {
     """
 
     /// No voice for the language, as on a device without one (and always for Belize Kriol).
-    private func context() throws -> LangPlusContext {
-        let pack = try XCTUnwrap(LanguagePack.decode(Data(language.utf8)))
+    private func context(_ json: String? = nil) throws -> LangPlusContext {
+        let pack = try XCTUnwrap(LanguagePack.decode(Data((json ?? language).utf8)))
         let ctx = LangPlusContext(pack: pack, plus: nil, loadsPlus: false, store: store,
                                   weather: LangWeatherNow(mood: "sunny", isDay: true, tempC: 20), animalsToday: ["golden"],
                                   animalOrder: ["golden", "panda-red", "koala-nsw"], voiceLookup: { _ in nil })
@@ -536,6 +536,20 @@ final class LangLevelTests: XCTestCase {
         let reading = try XCTUnwrap(sampler.next(tier: 2, n: 1))
         XCTAssertEqual(reading.kind, .read)
         XCTAssertEqual(reading.word, reading.key)
+    }
+
+    func testWordsThatMustNotStandTogetherAreNeverChoicesTogether() throws {
+        // "avoid" (Spanish "nada" and "de nada"): the same rule as the web app.
+        let json = language.replacingOccurrences(of: "\"en\": \"red\",", with: "\"en\": \"red\", \"avoid\": [\"c2\"],")
+        XCTAssertNotEqual(json, language)
+        for seed in UInt64(1)...40 {
+            let sampler = LangCheckSampler(try context(json), said: .someWords, seed: seed)
+            for n in 0..<8 {
+                guard let round = sampler.next(tier: 2, n: n) else { break }
+                let ids = Set(round.choices.map { $0.id })
+                XCTAssertFalse(ids.contains("w:c1") && ids.contains("w:c2"), "seed \(seed) round \(n)")
+            }
+        }
     }
 
     func testSentencesForTheHarderRounds() throws {

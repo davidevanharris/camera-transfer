@@ -162,10 +162,14 @@ export function setMic(ctx, on) {
     return want;
   }).catch(() => want);
 }
-/** Lets the "Do you know some words already?" question be asked again for this language. Nothing learnt is lost. */
+/**
+ * Lets the "Do you know some words already?" game (Quick peek, placement.js) be played again for this language.
+ * placed[code] = false is placement.js's "a grown-up asked for it again": its tile comes back, also where the device
+ * has no voice for the language. Nothing learnt is lost.
+ */
 export function forgetPlacement(ctx) {
   const placed = { ...(isObj(settingsOf(ctx).placed) ? settingsOf(ctx).placed : {}) };
-  delete placed[ctx.code];
+  placed[ctx.code] = false;
   ctx.store.setSetting("placed", placed);
 }
 
@@ -377,11 +381,9 @@ function mount(el, ctx) {
 
     box.appendChild(h("h4", { text: "Start again" }));
     box.appendChild(h("button", { type: "button", class: "lpg-btn", id: "lpgPeekAgain", onclick: () => {
-      try { forgetPlacement(ctx); } catch (e) { /* the question is simply not asked again */ }
-      leave();
-      import("./level.js").then((m) => { if (m && typeof m.openLevelCard === "function") m.openLevelCard(code); }).catch(() => {});
-    } }, "Ask “Do you know some words already?” again"));
-    box.appendChild(h("p", { class: "lpg-small", text: "Nothing your child has learnt is lost. Words they already know skip ahead." }));
+      try { forgetPlacement(ctx); live.textContent = "Quick peek is back on the Language Animals screen."; } catch (e) { /* the question is simply not asked again */ }
+    } }, "Play Quick peek again (“Do you know some words already?”)"));
+    box.appendChild(h("p", { class: "lpg-small", text: "Its tile comes back on the Language Animals screen. Nothing your child has learnt is lost. Words they already know skip ahead." }));
 
     // Reset: two questions, the second one naming the language.
     const zone = h("div", { id: "lpgResetZone" });

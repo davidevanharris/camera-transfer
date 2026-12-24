@@ -256,6 +256,13 @@ export function mountChant(el, ctx, { beatMs = BEAT_MS } = {}) {
     seen.add(it.key);
     try { ctx.store.record(ctx.code, it.key, { result: "seen" }); } catch (e) { /* saving must not stop the chant */ }
   }
+  // Never hand a word to another language's voice: with no voice for this language nothing is said at all.
+  function speak(x) {
+    let voice = false;
+    try { voice = ctx.hasVoice === true; } catch (e) { voice = false; }
+    if (!voice) return Promise.resolve(false);
+    try { return Promise.resolve(ctx.say(x)).catch(() => false); } catch (e) { return Promise.resolve(false); }
+  }
   function stopPass() {
     turn++;
     beat.stop();
@@ -332,7 +339,7 @@ export function mountChant(el, ctx, { beatMs = BEAT_MS } = {}) {
       }
       note(it);
       let spoke = false;
-      try { spoke = (await ctx.say(it.key || it.t)) !== false; } catch (e) { spoke = false; }
+      try { spoke = (await speak(it.key || it.t)) !== false; } catch (e) { spoke = false; }
       if (!alive()) return;
       await beat.wait(spoke ? 1 : QUIET_BEATS); // on to the next beat; longer when nothing could be said
       if (!alive()) return;
@@ -346,7 +353,7 @@ export function mountChant(el, ctx, { beatMs = BEAT_MS } = {}) {
     else {
       const list = ctx.plus && Array.isArray(ctx.plus.praise) ? ctx.plus.praise.filter((p) => p && typeof p.t === "string" && p.t.trim()) : [];
       const p = list.length ? list[Math.floor(ctx.rand() * list.length) % list.length] : null;
-      if (p) { view.status.textContent = ""; view.status.append(ctx.text(p.t, "lp-mid"), " " + AFTER[pass]); ctx.say(p.t); }
+      if (p) { view.status.textContent = ""; view.status.append(ctx.text(p.t, "lp-mid"), " " + AFTER[pass]); speak(p.t); }
       try { view.passBtns.listen.focus(); } catch (e) { /* ignore */ }
     }
   }
@@ -369,7 +376,7 @@ export function mountChant(el, ctx, { beatMs = BEAT_MS } = {}) {
     const list = h("ol", { class: "chant-items", dir: ctx.dir, "aria-label": c.title });
     tiles = c.items.map((it, i) => {
       const b = h("button", { type: "button", class: "chant-item is-wait" + (it.key ? "" : " chant-linetile"), "data-chant-item": i, "data-chant-key": it.key || null, lang: ctx.code,
-        onclick: () => { if (view && view.box.getAttribute("data-chant-state") === "playing") return; showNow(i, false); note(it); ctx.say(it.key || it.t); } });
+        onclick: () => { if (view && view.box.getAttribute("data-chant-state") === "playing") return; showNow(i, false); note(it); speak(it.key || it.t); } });
       if (it.key) { b.appendChild(ctx.picture(it.key, 48)); b.setAttribute("aria-label", it.t); } else b.appendChild(ctx.text(it.t));
       list.appendChild(h("li", null, b));
       return b;

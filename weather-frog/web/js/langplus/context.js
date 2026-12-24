@@ -246,7 +246,9 @@ export function makeContext({ code, content, plus = null, store = progress, weat
           const it = isKey(keyOrText) ? get(keyOrText) : null;
           rhythm = SPK.compare(SPK.expected(textOf(keyOrText), code, it ? { tr: it.tr || "", say: it.say || "" } : undefined), a);
         } catch (e) { /* the rhythm picture is an extra */ }
-        return { mode: "compare", stars: spoke ? 1 : 0, heard: "", rhythm };
+        // This try's recording as a take a game may keep in memory and play later (Weather Reporter's broadcast); release() lets it go.
+        const own = { rec, play() { return own.rec ? SPK.playBack(own.rec) : Promise.resolve(false); }, release() { own.rec = null; } };
+        return { mode: "compare", stars: spoke ? 1 : 0, heard: "", rhythm, take: own };
       } catch (e) {
         return { mode: "off", stars: 0, heard: "", error: (e && e.code) || "unavailable" };
       }

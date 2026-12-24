@@ -482,7 +482,7 @@ final class LangCheckSampler {
         guard let target = ctx.get(key), count > 0 else { return [] }
         let candidates = pool.filter { $0 != key }.compactMap { ctx.get($0) }.filter { entry in
             !entry.t.isEmpty && !LangCheckSampler.same(entry.t, target.t) && !LangCheckSampler.same(entry.en, target.en)
-                && (!icons || entry.hasPicture)
+                && (!icons || entry.hasPicture) && !clash(entry.key, key)
         }
         let inGroup = shuffled(candidates.filter { $0.group == target.group })
         let outGroup = shuffled(candidates.filter { $0.group != target.group })
@@ -491,13 +491,21 @@ final class LangCheckSampler {
         var pictures = Set<String>([target.icon])
         for entry in near ? inGroup + outGroup : outGroup + inGroup {
             let text = entry.t.trimmingCharacters(in: .whitespaces).lowercased()
-            if texts.contains(text) || (icons && pictures.contains(entry.icon)) { continue }
+            if texts.contains(text) || (icons && pictures.contains(entry.icon)) || result.contains(where: { clash($0, entry.key) }) { continue }
             texts.insert(text)
             pictures.insert(entry.icon)
             result.append(entry.key)
             if result.count >= count { break }
         }
         return result
+    }
+
+    /// True when either word lists the other in "avoid" (Spanish "nada" and "de nada"), as on the web.
+    private func clash(_ a: String, _ b: String) -> Bool {
+        guard a.hasPrefix("w:"), b.hasPrefix("w:"),
+              let x = ctx.content.word(id: LangPlusContext.itemID(of: a)),
+              let y = ctx.content.word(id: LangPlusContext.itemID(of: b)) else { return false }
+        return LanguageWord.clash(x, y)
     }
 
     private func pictureChoices(_ keys: [String]) -> [LangCheckChoice] {
@@ -1445,14 +1453,10 @@ struct LangLevelGate<Content: View>: View {
         store.setLearnerLevel(level, for: pack.code, said: level, raise: false)
         changing = false
         result = nil
-        let pack = self.pack
-        let store = self.store
-        let calm = reduceMotion
-        Task { @MainActor in
-            let animals = DailyScene.animals(day: DailyScene.dayNumber(for: Date())).map { $0.id }
-            context = LangPlusContext.make(pack: pack, store: store, animalsToday: animals, reduceMotion: calm)
-            checking = level
-        }
+        // Made here and now (not in a later task) so the words never flash up between the card and the game.
+        let animals = DailyScene.animals(day: DailyScene.dayNumber(for: Date())).map { $0.id }
+        context = LangPlusContext.make(pack: pack, store: store, animalsToday: animals, reduceMotion: reduceMotion)
+        checking = level
     }
 
     private func finish(_ said: LangLevel, _ answers: [LangCheckAnswer]?) {

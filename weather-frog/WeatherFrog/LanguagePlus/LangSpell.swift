@@ -699,6 +699,9 @@ struct LangSpellRoundView: View {
             wobbling = tile.id
             withAnimation(.easeInOut(duration: 0.35)) { wobbles += 1 }
         }
+        // Said politely to VoiceOver, as the web version does: a nudge, never a mark.
+        UIAccessibility.post(notification: .announcement,
+                             argument: outcome.pulse != nil ? "Look for the letter that is glowing." : "Try another letter.")
         if let right = outcome.pulse {
             pulsing = right
             if !ctx.reduceMotion {

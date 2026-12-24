@@ -20,6 +20,7 @@ import { glossClick } from "./glossary.js";
 import { learnSheet, wirePhotos } from "./learn.js";
 import { initRadar, showRadar, stopRadar, radarUnitsChanged, radarStillChanged } from "./radar.js";
 import { initLanguage, showLanguage } from "./language.js";
+import { initGeo, showGeo, geoBackTarget, geoBack } from "./geo/hub.js";   // Geography Animals (docs/geography-animals-spec.md)
 import "./voice-ui.js";   // Settings: the "Animal sounds" switch and the recording credits (draws itself)
 
 const announcer = document.createElement("div");
@@ -146,10 +147,10 @@ function selectPlace(i) {
 
 // ---------------- Tabs ----------------
 const TABS = ["forecast", "plan", "radar", "places"];
-const SCREENS = TABS.concat("settings", "language", "album"); // Language Animals is a screen opened from Forecast, not a tab
+const SCREENS = TABS.concat("settings", "language", "album", "geo"); // Language Animals is a screen opened from Forecast, not a tab
 function showTab(name, focusTab) {
   S.tab = name;
-  const tabName = name === "settings" ? "places" : name === "language" || name === "album" ? "forecast" : name;
+  const tabName = name === "settings" ? "places" : name === "language" || name === "album" || name === "geo" ? "forecast" : name;
   document.body.classList.toggle("on-forecast", name === "forecast");
   document.body.classList.toggle("on-plain", name !== "forecast");
   document.querySelectorAll('[role="tab"]').forEach((b) => {
@@ -163,6 +164,7 @@ function showTab(name, focusTab) {
   if (name === "settings") renderSettings();
   if (name === "album") renderAlbum();
   if (name === "language") showLanguage();
+  if (name === "geo") showGeo();
   if (name === "places") { renderPlaces(); loadOthers(); }
   window.scrollTo(0, 0);
 }
@@ -427,6 +429,8 @@ function wire() {
     if (t.id === "settingsBack") { showTab("places"); $("openSettings").focus(); return; }
     if (t.id === "openLanguage") { showTab("language"); $("h-language").focus(); return; }
     if (t.id === "languageBack") { showTab("forecast"); $("openLanguage").focus(); return; }
+    if (t.id === "openGeo") { showTab("geo"); $("h-geo").focus(); return; }
+    if (t.id === "geoBack") { if (geoBackTarget()) geoBack(); else { showTab("forecast"); $("openGeo").focus(); } return; }
     if (t.id === "moreDays") { toggleDays(); renderBody(currentWeather()); $("moreDays").focus(); return; }
     if (t.id === "showAllActs") { toggleShowAll(); renderPlan(currentWeather()); $("showAllActs").focus(); return; }
     if (d.mood) { S.demoMood = d.mood; refresh(); return; }
@@ -466,6 +470,7 @@ function wire() {
     if (e.key === "Escape" && S.tab === "plan" && detailId() && !document.querySelector("dialog[open]")) { e.preventDefault(); $("planBack").click(); }
     if (e.key === "Escape" && S.tab === "settings" && !document.querySelector("dialog[open]")) { e.preventDefault(); $("settingsBack").click(); }
     if (e.key === "Escape" && S.tab === "language" && !document.querySelector("dialog[open]")) { e.preventDefault(); $("languageBack").click(); }
+    if (e.key === "Escape" && S.tab === "geo" && !document.querySelector("dialog[open]")) { e.preventDefault(); $("geoBack").click(); }
   });
   $("unitList").addEventListener("change", (e) => { if (e.target.name === "units") { S.units = e.target.value; persist(); S.weather.clear(); refresh(); radarUnitsChanged(); announce(e.target.value === "metric" ? "Using °C, km/h and mm." : "Using °F, mph and inches."); } });
   $("sheet").addEventListener("click", (e) => { if (e.target === $("sheet")) $("sheet").close(); });
@@ -541,6 +546,7 @@ startScene();
 initGate();
 initDiary();
 initLanguage();
+initGeo();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }

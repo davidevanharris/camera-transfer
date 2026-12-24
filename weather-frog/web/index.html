@@ -12,6 +12,10 @@
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/language.css">
 <link rel="stylesheet" href="css/langplus.css">
+<link rel="stylesheet" href="css/geo.css">
+<link rel="stylesheet" href="css/geo-map.css">
+<link rel="stylesheet" href="css/geo-country.css">
+<link rel="stylesheet" href="css/geo-play.css">
 <link rel="stylesheet" href="css/stage.css">
 <script type="module" src="js/langplus/registry.js"></script>
 <script type="module" src="js/langplus/level.js"></script>
@@ -75,6 +79,7 @@
       <div id="status" role="status" aria-live="polite"></div>
       <div id="welcome" hidden></div>
       <button type="button" class="la-open" id="openLanguage"><span class="la-open-pic" aria-hidden="true">🗣️</span><span class="la-open-text"><b>Language Animals</b><small>Learn words in other languages with today's animals</small></span><span aria-hidden="true">›</span></button>
+      <button type="button" class="la-open geo-open" id="openGeo"><span class="la-open-pic" aria-hidden="true">🌍</span><span class="la-open-text"><b>Geography Animals</b><small>Explore the world, one country at a time</small></span><span aria-hidden="true">›</span></button>
       <div id="forecastBody">
         <section class="card meet" id="meetCard" aria-labelledby="h-meet"><h2 id="h-meet">Meet today's animals</h2><ul class="meetlist" id="meetList"></ul></section>
         <section class="card diary" id="diaryCard" aria-labelledby="h-diary"><h2 id="h-diary">Look Outside diary</h2><p class="diaryq" id="diaryQ">Look out of the window. What do you see?</p><div class="diarybtns" id="diaryBtns" role="group" aria-labelledby="diaryQ"></div><p class="diarymsg" id="diaryMsg" role="status" aria-live="polite" hidden></p><div id="diaryStrip"></div><p class="foot">Tap a picture once a day. Your diary stays on this device.</p></section>
@@ -148,6 +153,13 @@
     <p class="groupfoot">Words in other languages, with today's animals. Nothing here is timed, and there are no wrong answers.</p>
     <div id="laRoot" data-ready="0"></div>
     <div id="laPlusRoot"></div><!-- Language Animals "plus" games (js/langplus/registry.js draws the tiles here) -->
+  </section>
+
+  <!-- Geography Animals (js/geo/hub.js, css/geo*.css, data/geo/*.json): opened from Forecast; everything inside #geoRoot is drawn by the script -->
+  <section class="screen plain" id="tab-geo" role="region" aria-labelledby="h-geo" hidden>
+    <button type="button" class="back" id="geoBack">‹ Forecast</button>
+    <h1 class="title" id="h-geo" tabindex="-1">Geography Animals</h1>
+    <div id="geoRoot" data-ready="0"></div>
   </section>
 
   <section class="screen plain" id="tab-settings" role="region" aria-labelledby="h-settings" hidden>
@@ -235,6 +247,7 @@
       <li>The last forecast for each place, and a copy of the app's own files and drawings, so the app still opens without the internet.</li>
       <li>The animals and secret spots your child has found, and the Look Outside diary.</li>
       <li>In Language Animals: the chosen language, the words your child has met, and how their practice is going.</li>
+      <li>In Geography Animals: the age or grade chosen, and the stamps collected.</li>
     </ul>
     <p>The app sets no cookies. A grown-up can clear My words and the diary in Settings. Clearing this site's data in the browser removes everything.</p>
     <h3>What the app asks the internet for</h3>

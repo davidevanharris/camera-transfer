@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "code": "he",
+  "praise": [
+    { "t": "מְצֻיָּן!", "tr": "Metsuyan!", "en": "Great!", "say": "me-tsu-YAN" },
+    { "t": "כָּל הַכָּבוֹד!", "tr": "Kol ha-kavod!", "en": "Well done!", "say": "KOL ha-ka-VOD" },
+    { "t": "הִקְשַׁבְתָּ יָפֶה!", "tr": "Hikshavta yafe!", "en": "You listened carefully!", "say": "hik-SHAV-ta ya-FE", "tf": "הִקְשַׁבְתְּ יָפֶה!", "trf": "Hikshavt yafe!", "sayf": "hik-SHAVT ya-FE" },
+    { "t": "נִסָּיוֹן יָפֶה!", "tr": "Nisayon yafe!", "en": "Good try!", "say": "ni-sa-YON ya-FE" }
+  ],
+  "prompts": {
+    "listen": { "t": "הַקְשֵׁב.", "tr": "Hakshev.", "en": "Listen.", "say": "hak-SHEV", "tf": "הַקְשִׁיבִי.", "trf": "Hakshivi.", "sayf": "hak-SHI-vi" },
+    "yourTurn": { "t": "הַתּוֹר שֶׁלְּךָ!", "tr": "Ha-tor shelkha!", "en": "Your turn!", "say": "ha-TOR shel-KHA", "tf": "הַתּוֹר שֶׁלָּךְ!", "trf": "Ha-tor shelakh!", "sayf": "ha-TOR she-LAKH" },
+    "again": { "t": "עוֹד פַּעַם.", "tr": "Od paam.", "en": "Again.", "say": "OD PA-am" },
+    "slowly": { "t": "לְאַט.", "tr": "Leat.", "en": "Slowly.", "say": "le-AT" },
+    "whatIsIt": { "t": "מָה זֶה?", "tr": "Ma ze?", "en": "What is it?", "say": "MA ZE" },
+    "whereIs": { "t": "אֵיפֹה {word}?", "tr": "Eifo {word}?", "en": "Where is {word}?" },
+    "isIt": { "t": "זֶה {word}?", "tr": "Ze {word}?", "en": "Is it {word}?" },
+    "yes": { "t": "כֵּן.", "tr": "Ken.", "en": "Yes.", "say": "KEN" },
+    "no": { "t": "לֹא.", "tr": "Lo.", "en": "No.", "say": "LO" },
+    "and": { "t": "וְ", "tr": "ve-", "en": "and", "say": "ve" },
+    "today": { "t": "הַיּוֹם", "tr": "ha-yom", "en": "today", "say": "ha-YOM" },
+    "howAreYou": { "t": "מָה נִשְׁמָע?", "tr": "Ma nishma?", "en": "How are you?", "say": "MA nish-MA" },
+    "imFine": { "t": "הַכֹּל טוֹב, תּוֹדָה.", "tr": "Ha-kol tov, toda.", "en": "I'm fine, thank you.", "say": "ha-KOL TOV, to-DA" },
+    "whatsYourName": { "t": "אֵיךְ קוֹרְאִים לְךָ?", "tr": "Eikh korim lekha?", "en": "What is your name?", "say": "EIKH kor-IM le-KHA", "tf": "אֵיךְ קוֹרְאִים לָךְ?", "trf": "Eikh korim lakh?", "sayf": "EIKH kor-IM LAKH" },
+    "myNameIs": { "t": "קוֹרְאִים לִי {name}.", "tr": "Korim li {name}.", "en": "My name is {name}." }
+  },
+  "commands": [
+    { "id": "jump", "t": "קְפֹץ!", "tr": "Kfots!", "en": "Jump!", "say": "KFOTS", "tf": "קִפְצִי!", "trf": "Kiftsi!", "sayf": "kif-TSI", "word": "w:hops" },
+    { "id": "walk", "t": "לֵךְ!", "tr": "Lekh!", "en": "Walk!", "say": "LEKH", "tf": "לְכִי!", "trf": "Lekhi!", "sayf": "le-KHI", "word": "w:walks" },
+    { "id": "sleep", "t": "לֵךְ לִישֹׁן!", "tr": "Lekh lishon!", "en": "Sleep!", "say": "LEKH li-SHON", "tf": "לְכִי לִישֹׁן!", "trf": "Lekhi lishon!", "sayf": "le-KHI li-SHON", "word": "w:sleeps" },
+    { "id": "wave", "t": "נוֹפֵף בַּיָּד!", "tr": "Nofef ba-yad!", "en": "Wave!", "say": "no-FEF ba-YAD", "tf": "נוֹפְפִי בַּיָּד!", "trf": "Nofefi ba-yad!", "sayf": "no-fe-FI ba-YAD", "word": null },
+    { "id": "clap", "t": "עֲשֵׂה כַּפַּיִם!", "tr": "Ase kapayim!", "en": "Clap your hands!", "say": "a-SE ka-PA-yim", "tf": "עֲשִׂי כַּפַּיִם!", "trf": "Asi kapayim!", "sayf": "a-SI ka-PA-yim", "word": null },
+    { "id": "touchHead", "t": "גַּע בָּרֹאשׁ!", "tr": "Ga ba-rosh!", "en": "Touch your head!", "say": "GA ba-ROSH", "tf": "גְּעִי בָּרֹאשׁ!", "trf": "Gei ba-rosh!", "sayf": "ge-EE ba-ROSH", "word": "w:head" },
+    { "id": "touchNose", "t": "גַּע בָּאַף!", "tr": "Ga ba-af!", "en": "Touch your nose!", "say": "GA ba-AF", "tf": "גְּעִי בָּאַף!", "trf": "Gei ba-af!", "sayf": "ge-EE ba-AF", "word": "w:nose" },
+    { "id": "spin", "t": "הִסְתּוֹבֵב!", "tr": "Histovev!", "en": "Spin around!", "say": "his-to-VEV", "tf": "הִסְתּוֹבְבִי!", "trf": "Histovevi!", "sayf": "his-to-ve-VEE", "word": null }
+  ],
+  "sounds": [
+    { "id": "khet", "letters": "ח", "like": "ch in Scottish loch: a scratchy h from the back of the throat (written kh)", "words": ["w:five", "w:wind", "w:brown"] },
+    { "id": "khaf", "letters": "כ ך", "like": "the same scratchy kh as ח; with a dot inside (כּ) it is k as in kite. At the end of a word it is written ך", "words": ["w:eats", "w:walks"] },
+    { "id": "resh", "letters": "ר", "like": "an r made at the back of the throat, a soft gargle, like the French r", "words": ["w:head", "w:runs", "w:mountain"] },
+    { "id": "tsadi", "letters": "צ ץ", "like": "ts in cats: one letter, one quick sound (written ts). At the end of a word it is written ץ", "words": ["w:yellow", "w:scarf", "w:runs"] },
+    { "id": "shinsin", "letters": "שׁ שׂ", "like": "one letter, two sounds: with the dot on the right (שׁ) it is sh as in ship; with the dot on the left (שׂ) it is s as in sun", "words": ["w:sun", "w:swims", "w:ten"] },
+    { "id": "vet", "letters": "ב", "like": "v as in van; with a dot inside (בּ) it is b as in bee", "words": ["w:white", "w:star", "w:tail"] },
+    { "id": "fe", "letters": "פ ף", "like": "f as in fish; with a dot inside (פּ) it is p as in pen. At the end of a word it is written ף", "words": ["w:hops", "w:wings", "w:gloves"] },
+    { "id": "silent", "letters": "א ע", "like": "no sound of their own: these two letters just carry the vowel, the little marks around them", "words": ["w:eats", "w:cloud", "w:ears"] },
+    { "id": "vav", "letters": "וּ וֹ", "like": "the letter ו: with a dot in its middle (וּ) it is oo as in moon; with a dot on top (וֹ) it is o as in more; with no dot it is v", "words": ["w:brown", "w:hi", "w:eats"] },
+    { "id": "finals", "letters": "ם ן ץ ף ך", "like": "end letters: five letters change shape at the end of a word, but they keep the same sound", "words": ["w:sky", "w:white", "w:scarf"] }
+  ],
+  "chant": [
+    { "t": "אַחַת, שְׁתַּיִם, שָׁלוֹשׁ, קוֹפְצִים שׁוּב!", "tr": "Akhat, shtayim, shalosh, koftsim shuv!", "en": "One, two, three, jump again!", "say": "a-KHAT, SHTA-yim, sha-LOSH, kof-TSIM SHUV" },
+    { "t": "אַרְבַּע, חָמֵשׁ, שֵׁשׁ, הַצְּפַרְדֵּעַ קוֹפֶצֶת.", "tr": "Arba, khamesh, shesh, ha-tsfardea kofetset.", "en": "Four, five, six, the frog hops.", "say": "ar-BA, kha-MESH, SHESH, ha-tsfar-DE-a ko-FE-tset" },
+    { "t": "שֶׁבַע, שְׁמוֹנֶה, תֵּשַׁע, הַשֶּׁמֶשׁ כָּאן.", "tr": "Sheva, shmone, tesha, ha-shemesh kan.", "en": "Seven, eight, nine, the sun is here.", "say": "SHE-va, shmo-NE, TE-sha, ha-SHE-mesh KAN" },
+    { "t": "עֶשֶׂר! לְהִתְרָאוֹת, נִתְרָאֶה בְּקָרוֹב!", "tr": "Eser! Lehitraot, nitrae bekarov!", "en": "Ten! Goodbye, see you soon!", "say": "E-ser! le-hit-ra-OT, nit-ra-E be-ka-ROV" }
+  ],
+  "noAction": [],
+  "stories": [
+    {
+      "id": "rainyday",
+      "title": { "t": "יוֹם גָּשׁוּם", "tr": "Yom gashum", "en": "A rainy day" },
+      "pages": [
+        { "t": "שָׁלוֹם! הַצְּפַרְדֵּעַ כָּאן.", "tr": "Shalom! Ha-tsfardea kan.", "en": "Hello! The frog is here.", "say": "sha-LOM! ha-tsfar-DE-a KAN", "picture": "animal:glass-manduriacu", "words": ["w:hi"] },
+        { "t": "יוֹרֵד גֶּשֶׁם.", "tr": "Yored geshem.", "en": "It is raining.", "say": "yo-RED GE-shem", "picture": "wx:rain", "words": ["w:rain"] },
+        { "t": "לַצְּפַרְדֵּעַ יֵשׁ מִטְרִיַּת עָלֶה.", "tr": "La-tsfardea yesh mitriyat ale.", "en": "The frog has a leaf umbrella.", "say": "la-tsfar-DE-a YESH mit-ri-YAT a-LE", "picture": "animal:glass-manduriacu:7", "words": ["w:leafumbrella"] },
+        { "t": "הַצְּפַרְדֵּעַ קוֹפֶצֶת. אַחַת, שְׁתַּיִם, שָׁלוֹשׁ!", "tr": "Ha-tsfardea kofetset. Akhat, shtayim, shalosh!", "en": "The frog hops. One, two, three!", "say": "ha-tsfar-DE-a ko-FE-tset. a-KHAT, SHTA-yim, sha-LOSH", "picture": "animal:glass-manduriacu:1", "words": ["w:hops", "w:one", "w:two", "w:three"] },
+        { "t": "הִנֵּה הַשֶּׁמֶשׁ! וְהַקֶּשֶׁת!", "tr": "Hine ha-shemesh! Ve-ha-keshet!", "en": "Here is the sun! And the rainbow!", "say": "hi-NE ha-SHE-mesh! ve-ha-KE-shet", "picture": "wx:rainbow", "words": ["w:sun", "w:rainbow"] },
+        { "t": "לְהִתְרָאוֹת, צְפַרְדֵּעַ! נִתְרָאֶה אַחַר כָּךְ!", "tr": "Lehitraot, tsfardea! Nitrae akhar kakh!", "en": "Goodbye, frog! See you later!", "say": "le-hit-ra-OT, tsfar-DE-a! nit-ra-E a-KHAR KAKH", "picture": "animal:glass-manduriacu", "words": ["w:bye", "w:seeyou"] }
+      ]
+    }
+  ]
+}

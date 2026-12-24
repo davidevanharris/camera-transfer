@@ -1,0 +1,781 @@
+{
+ "_doc": [
+  "Shape of web/data/geo/countries/<iso2>.advanced.json (app copy WeatherFrog/Animals/geo-<iso2>-advanced.json) AND a small, true starter for Panama.",
+  "While countries/pa.advanced.json does not exist, loaders use this file for Panama (docs/geography-advanced-spec.md section 4).",
+  "Bands: b5 secondary (about 14-18), b6 undergraduate, b7 graduate. Text objects are {b5,b6,b7}; b5 required; a missing band uses the nearest lower band.",
+  "Keys starting with _ are notes for people. Every item carries src (source and year). Points are [lon, lat]. refs name authors and years only: never quote.",
+  "Figures marked check:true are from memory and must be confirmed before release. null figures mean 'not filled yet' and the tools say so."
+ ],
+ "format": 1,
+ "template": true,
+ "iso2": "pa",
+ "name": "Panama",
+ "year": 2026,
+ "src": "See src on each item. Written 2026-12 from memory of the named sources; see check.",
+ "check": [
+  "tools.waterBudget.defaults: basinKm2, basinRainMm and lakeKm2 need confirming against Panama Canal Authority (ACP) published figures",
+  "tools.climateCompare.stations: monthly values not filled; use IMHPA / ETESA hydrometeorology normals",
+  "tools.choropleth.datasets pop2023 and area: per-province values not filled; use INEC 2023 census tables",
+  "economy.mining: Cobre Panama status changes often; re-check before release",
+  "envhistory.darien-migration: crossing figures change yearly; re-check",
+  "refs: author-year pairs written from memory; confirm each title and year",
+  "curriculum alignment in docs/geography-advanced-spec.md 1.2 written from memory of the published guides"
+ ],
+ "sections": {
+  "tectonics": {
+   "title": "Tectonics and landforms",
+   "items": [
+    {
+     "id": "plates",
+     "text": {
+      "b5": "Panama sits where several tectonic plates meet: the Caribbean plate to the north, the Cocos and Nazca plates under the Pacific, and the South American plate to the east. The isthmus itself rides on a small block of crust between them.",
+      "b6": "The isthmus is usually described as the Panama microplate (or Panama block), bounded by the North Panama Deformed Belt on the Caribbean side, the Panama Fracture Zone (a transform boundary between the Cocos and Nazca plates) to the south-west, and a zone of collision with South America in the Darién. Its curved shape reflects that collision.",
+      "b7": "Models differ on how rigid the Panama block is and how its motion is partitioned between the northern deformed belt and the Darién collision. GPS velocity studies and seismicity are the main evidence; work on the Darién side is limited by access."
+     },
+     "src": "Encyclopaedia Britannica, Isthmus of Panama (2024); Coates and Obando (1996)",
+     "refs": [
+      {
+       "who": "Coates and Obando",
+       "year": 1996,
+       "what": "geologic evolution of the Central American isthmus (book chapter)"
+      }
+     ]
+    },
+    {
+     "id": "closure",
+     "text": {
+      "b5": "The land bridge between North and South America formed over millions of years as volcanic islands grew and the sea floor rose. Most scientists put the final closing of the seaway at about 3 million years ago, but some argue for a much earlier date.",
+      "b6": "Two readings of the evidence compete. One places final closure of the Central American Seaway near 2.8 million years ago, from marine fossils, sediment cores and changes in ocean chemistry on both sides. The other argues the seaway was already narrow or closed in the middle Miocene, about 13 to 15 million years ago, from zircons of Panamanian origin found in Colombian river deposits.",
+      "b7": "The disagreement is partly about what 'closure' means: a dry corridor for land animals, the end of deep-water exchange, or the end of all surface exchange can have different dates. Compare Montes and colleagues (2015) with O'Dea and colleagues (2016), and the biological dating in Bacon and colleagues (2015). The question is open."
+     },
+     "src": "Montes et al. (2015); O'Dea et al. (2016); Bacon et al. (2015)",
+     "disputed": true,
+     "refs": [
+      {
+       "who": "Montes et al.",
+       "year": 2015,
+       "what": "Middle Miocene closure of the Central American Seaway (Science)"
+      },
+      {
+       "who": "O'Dea et al.",
+       "year": 2016,
+       "what": "Formation of the Isthmus of Panama (Science Advances)"
+      },
+      {
+       "who": "Bacon et al.",
+       "year": 2015,
+       "what": "biological evidence for early migration across the isthmus (PNAS)"
+      }
+     ]
+    },
+    {
+     "id": "baru",
+     "text": {
+      "b5": "Volcán Barú in Chiriquí, at 3,475 m, is the highest point in Panama and an active volcano, though it has not erupted in recorded history.",
+      "b6": "Barú is a stratovolcano of the western volcanic arc. Its last eruption is dated to roughly 500 years ago from deposits; it is monitored because the town of Boquete and the farms on its flanks lie in its hazard zone.",
+      "b7": "Hazard assessment at Barú rests on deposit mapping and dating rather than historical records, which leaves wide error bars on recurrence intervals; this is typical of quiet arc volcanoes."
+     },
+     "src": "Smithsonian Global Volcanism Program, Baru (2024); Encyclopaedia Britannica (2024)",
+     "check": true
+    }
+   ]
+  },
+  "climate": {
+   "title": "Climate and water",
+   "items": [
+    {
+     "id": "itcz",
+     "text": {
+      "b5": "Panama has a wet season from about May to December and a dry season from about January to April. The change follows the movement of the Intertropical Convergence Zone, a belt of rising air and rain that shifts north and south with the sun.",
+      "b6": "In the dry season strong north-east trade winds cross the isthmus; the Caribbean slope stays wetter than the Pacific slope because the air rises over the mountains there first. A short drier spell inside the wet season (often called the veranillo) is common on the Pacific side.",
+      "b7": "Interannual variability is dominated by ENSO: El Niño years tend to bring drier conditions to the canal watershed, as in 1997-98 and 2023-24. How climate change will shift the ITCZ and dry-season length over the isthmus is uncertain; model ensembles disagree on sign as well as size for parts of Central America."
+     },
+     "src": "Encyclopaedia Britannica, Panama: climate (2024); Panama Canal Authority (2024)"
+    },
+    {
+     "id": "canal-water",
+     "text": {
+      "b5": "The canal runs on fresh water. Every ship that passes through the locks lets millions of litres of water from Gatun Lake flow out to the sea, and the same lakes give drinking water to more than half of Panama's people.",
+      "b6": "A transit of the older Panamax locks releases about 50 million US gallons (about 190,000 cubic metres) of lake water. The Neopanamax locks opened in 2016 have water-saving basins that re-use about 60 percent of the water of each lock filling. In the 2023-24 drought the canal authority cut the number of daily transits, at the lowest to about 22 a day.",
+      "b7": "The canal is a hydro-social system: shipping, drinking water, hydropower and forest policy compete for one rain-fed store. Proposals for new reservoirs (notably on the Río Indio) raise questions of displacement and who bears the costs of keeping global trade moving; see Carse (2014) on the watershed as infrastructure."
+     },
+     "src": "Panama Canal Authority (ACP) (2024); Carse (2014)",
+     "refs": [
+      {
+       "who": "Carse",
+       "year": 2014,
+       "what": "Beyond the Big Ditch: politics, ecology and infrastructure at the Panama Canal (MIT Press)"
+      }
+     ]
+    }
+   ]
+  },
+  "biogeo": {
+   "title": "Life and conservation science",
+   "items": [
+    {
+     "id": "gabi",
+     "text": {
+      "b5": "When the land bridge formed, animals walked both ways between the continents. Armadillos and opossums went north; cats, deer and camels' relatives went south. This is the Great American Biotic Interchange.",
+      "b6": "The interchange was asymmetric in its long-term results: North American mammal families diversified strongly in South America, while fewer South American groups spread far north. Explanations offered include differences in source-area size, climate filters and the timing of savanna corridors.",
+      "b7": "Marshall (1988) and Woodburne (2010) frame the classic mammal record; molecular dating suggests some groups crossed well before the final closure, which feeds back into the closure debate. Whether the asymmetry reflects competition, ecology or sampling remains argued."
+     },
+     "src": "Marshall (1988); Woodburne (2010)",
+     "refs": [
+      {
+       "who": "Marshall",
+       "year": 1988,
+       "what": "land mammals and the Great American Interchange (American Scientist)"
+      },
+      {
+       "who": "Woodburne",
+       "year": 2010,
+       "what": "the Great American Biotic Interchange: dispersals, tectonics, climate (Journal of Mammalian Evolution)"
+      }
+     ]
+    },
+    {
+     "id": "bci",
+     "text": {
+      "b5": "Barro Colorado Island in Gatun Lake was cut off when the lake filled. It has been a research station for about a century and is one of the most studied tropical forests on Earth.",
+      "b6": "A 50-hectare plot on the island, where every tree above 1 cm in stem diameter is mapped and re-measured about every five years since the early 1980s, is the model for a global network of forest plots run with the Smithsonian Tropical Research Institute.",
+      "b7": "The plot underpins debates on why tropical forests hold so many tree species, including Hubbell's neutral theory (2001) and its critics, and on how forests respond to drought (the 1982-83 El Niño)."
+     },
+     "src": "Smithsonian Tropical Research Institute (2024); Condit (1998); Hubbell (2001)",
+     "refs": [
+      {
+       "who": "Condit",
+       "year": 1998,
+       "what": "Tropical Forest Census Plots (Springer)"
+      },
+      {
+       "who": "Hubbell",
+       "year": 2001,
+       "what": "The Unified Neutral Theory of Biodiversity and Biogeography (Princeton)"
+      },
+      {
+       "who": "Leigh",
+       "year": 1999,
+       "what": "Tropical Forest Ecology: A View from Barro Colorado Island (Oxford)"
+      }
+     ]
+    }
+   ]
+  },
+  "population": {
+   "title": "People, settlement and cities",
+   "items": [
+    {
+     "id": "urban",
+     "text": {
+      "b5": "The 2023 census counted about 4.06 million people. Most live near the canal, in and around Panama City, which grew west across the canal into the province of Panamá Oeste, created in 2014.",
+      "b6": "Population density is about 54 people per km2 nationally, but very uneven: the canal corridor is dense while Darién and the comarcas are thinly settled. A metropolitan area that spans the canal raises problems of bridges, commuting and water supply.",
+      "b7": "Studies of Panama City use it as a case of transit-economy urbanism: land formerly in the US-run Canal Zone was handed over from 1979 to 1999 and redeveloped, shaping who lives where. Census boundary changes (a new province in 2014, a new comarca in 2020) complicate time series."
+     },
+     "src": "INEC Panama, 2023 census; Ley 119 de 2013 (Panamá Oeste)",
+     "check": true
+    }
+   ]
+  },
+  "economy": {
+   "title": "Economy, trade and political economy",
+   "items": [
+    {
+     "id": "transit",
+     "text": {
+      "b5": "Panama's economy is built mostly on services: the canal, ports, banking, shipping registration and the Colón Free Zone. Panama has used the US dollar alongside its own balboa since 1904.",
+      "b6": "Panama has one of the largest open ship registries in the world: many ships owned elsewhere fly its flag. Canal fees go to the state. Dollarisation removes exchange-rate risk but leaves no independent monetary policy.",
+      "b7": "Geographers describe Panama as a transit or 'hub' economy whose location has been sold as a resource since the 19th-century railway. Debates concern how canal revenue is shared, the inequality between the canal corridor and the rest, and the place of open registries in global regulation."
+     },
+     "src": "Encyclopaedia Britannica, Panama: economy (2024); Panama Canal Authority (2024)"
+    },
+    {
+     "id": "mining",
+     "text": {
+      "b5": "In 2023 large protests took place over a contract for a big copper mine, Cobre Panamá. The Supreme Court declared the contract unconstitutional and the mine stopped operating.",
+      "b6": "The mine had become a large share of exports. The dispute joined environmental concerns (forest, water, the Mesoamerican corridor) to questions about sovereignty and how the contract was approved.",
+      "b7": "The case is used in work on resource nationalism and extractivist protest in Latin America. What happens to the site is being decided now and this text may be out of date."
+     },
+     "src": "Supreme Court of Panama ruling (November 2023), as reported by Reuters (2023)",
+     "check": true
+    }
+   ]
+  },
+  "political": {
+   "title": "Borders, sovereignty and Indigenous territories",
+   "items": [
+    {
+     "id": "comarcas",
+     "text": {
+      "b5": "Panama is divided into ten provinces and several comarcas. A comarca is a territory where an Indigenous people govern many of their own affairs. Guna Yala, Emberá-Wounaan and Ngäbe-Buglé have the rank of provinces.",
+      "b6": "Comarcas were created by laws at different dates: Guna Yala's status goes back to 1938 and a 1953 law; Emberá-Wounaan in 1983; Ngäbe-Buglé in 1997; Madungandí in 1996 and Wargandí in 2000 (smaller units); Naso Tjër Di in 2020. Each has its own traditional authorities (congresses) alongside the state.",
+      "b7": "Comarcas are a case for studying legal pluralism and territorial autonomy. Herlihy (2003) describes participatory mapping in Darién; counter-mapping debates (Peluso 1995) ask whether mapping secures land or makes it easier to govern from outside. Several peoples still seek recognition of collective lands outside comarcas."
+     },
+     "src": "Encyclopaedia Britannica (2024); Ley 188 de 2020 (Naso Tjër Di); Herlihy (2003)",
+     "refs": [
+      {
+       "who": "Herlihy",
+       "year": 2003,
+       "what": "participatory research mapping of Indigenous lands in Darién (Human Organization)"
+      },
+      {
+       "who": "Peluso",
+       "year": 1995,
+       "what": "counter-mapping forest territories (Antipode)"
+      },
+      {
+       "who": "Howe",
+       "year": 1998,
+       "what": "A People Who Would Not Kneel: Panama, the United States and the San Blas Kuna"
+      }
+     ],
+     "check": true
+    },
+    {
+     "id": "canalzone",
+     "text": {
+      "b5": "From 1903 to 1979 the United States ran a strip of land along the canal, the Canal Zone. Under the 1977 Torrijos-Carter Treaties, the canal passed to Panama at the end of 1999.",
+      "b6": "The Zone was a territory inside another country, with its own laws, schools and segregated pay system. Protests over flying the Panamanian flag there in January 1964 left many dead and are remembered as Martyrs' Day.",
+      "b7": "The Zone is studied as an enclave and a colonial space. Historians such as Greene (2009) and Lasso (2019) have shifted attention from engineers to workers and to the towns and people displaced to make way for the canal."
+     },
+     "src": "Encyclopaedia Britannica (2024); Greene (2009); Lasso (2019)",
+     "refs": [
+      {
+       "who": "Greene",
+       "year": 2009,
+       "what": "The Canal Builders (Penguin)"
+      },
+      {
+       "who": "Lasso",
+       "year": 2019,
+       "what": "Erased: The Untold Story of the Panama Canal (Harvard)"
+      }
+     ]
+    }
+   ]
+  },
+  "envhistory": {
+   "title": "Environmental history and how it has been written",
+   "items": [
+    {
+     "id": "disease",
+     "text": {
+      "b5": "The French attempt to dig a canal (1881-1889) failed, partly because of yellow fever and malaria. The United States canal (1904-1914) was helped by mosquito control campaigns.",
+      "b6": "The US sanitation campaign led by William Gorgas drained and oiled breeding sites and screened buildings after the mosquito transmission of yellow fever was shown in Cuba. The canal opened on 15 August 1914.",
+      "b7": "Older histories (McCullough 1977) told this as a triumph of engineering and medicine. Sutter (2007) argues that insects and landscapes were agents too, and that sanitation was also a tool of control over workers and space; this reframing is a good example of historiography changing the story."
+     },
+     "src": "Encyclopaedia Britannica, Panama Canal (2024); McCullough (1977); Sutter (2007)",
+     "refs": [
+      {
+       "who": "McCullough",
+       "year": 1977,
+       "what": "The Path Between the Seas"
+      },
+      {
+       "who": "Sutter",
+       "year": 2007,
+       "what": "Nature's agents or agents of empire? (Isis)"
+      }
+     ]
+    },
+    {
+     "id": "darien-migration",
+     "text": {
+      "b5": "The Darién Gap, a roadless forest on the border with Colombia, was crossed on foot by very large numbers of migrants heading north in 2021-2023, more than half a million in 2023. Crossings fell sharply in 2024 and 2025.",
+      "b6": "The Darién is the one gap in the Pan-American Highway. Migrant flows there reflect conditions far away (Venezuela, Haiti, Ecuador and beyond) and policy changes in the United States and Panama.",
+      "b7": "Migration through the Darién is a case for border studies on how dangerous terrain is used as part of border control, and on the effects on Emberá, Wounaan and Guna communities along the route. Figures come from Panama's migration service and change quickly."
+     },
+     "src": "Servicio Nacional de Migración de Panamá (2024); UNHCR (2024)",
+     "check": true
+    }
+   ]
+  },
+  "methods": {
+   "title": "Methods: maps, images and data",
+   "items": [
+    {
+     "id": "projection",
+     "text": {
+      "b5": "Every flat map changes shape, area, distance or direction somewhere. The country maps in this app use a simple projection scaled for Panama's latitude, so distortion is small here. Distances in the app are always worked out on the globe, not measured on the flat map.",
+      "b6": "The app's projection is an equirectangular (plate carrée) projection with the x axis scaled by cos(8.4°). It is true to scale along 8.4° N; at Panama's northern edge (9.7° N) east-west distances are stretched by about 0.4 percent. Try the measuring tool to compare.",
+      "b7": "For analysis, choose an equal-area projection for densities and an appropriate UTM zone (17N or 18N for Panama) for local distances. Snyder (1987) is the standard reference on formulas; Monmonier (1991) on how projection and classification choices mislead."
+     },
+     "src": "Snyder (1987); Monmonier (1991)",
+     "refs": [
+      {
+       "who": "Snyder",
+       "year": 1987,
+       "what": "Map Projections: A Working Manual (USGS Professional Paper 1395)"
+      },
+      {
+       "who": "Monmonier",
+       "year": 1991,
+       "what": "How to Lie with Maps"
+      }
+     ]
+    },
+    {
+     "id": "remote-sensing",
+     "text": {
+      "b5": "Satellites let us see forests, cities and floods from space. In Panama clouds often hide the ground, so scientists also use radar, which sees through cloud.",
+      "b6": "Optical sensors (Landsat, Sentinel-2) are limited by persistent cloud in the humid tropics; synthetic-aperture radar (Sentinel-1) works day and night through cloud. Forest-loss maps such as Hansen and colleagues (2013) combine thousands of Landsat scenes.",
+      "b7": "Validation of tree-cover products against field plots matters: plantations, secondary regrowth and smallholder mosaics are often misclassified. Discuss the difference between tree cover and forest as a land-use category."
+     },
+     "src": "Hansen et al. (2013)",
+     "refs": [
+      {
+       "who": "Hansen et al.",
+       "year": 2013,
+       "what": "high-resolution global maps of 21st-century forest cover change (Science)"
+      }
+     ]
+    },
+    {
+     "id": "data",
+     "text": {
+      "b5": "Good geography names its data. Panama's census comes from INEC, its weather records from the national hydrometeorology service, and canal water levels from the Panama Canal Authority.",
+      "b6": "When combining data, check the year, the boundaries used (provinces changed in 2014 and 2020) and the units. A choropleth should map rates or densities, not raw totals, for areas of different sizes.",
+      "b7": "The modifiable areal unit problem (Openshaw 1984) warns that patterns can change with the units chosen. Tobler's (1970) 'first law' about near things being more related underlies spatial autocorrelation tests; ask when it fails."
+     },
+     "src": "Openshaw (1984); Tobler (1970)",
+     "refs": [
+      {
+       "who": "Openshaw",
+       "year": 1984,
+       "what": "The Modifiable Areal Unit Problem (CATMOG 38)"
+      },
+      {
+       "who": "Tobler",
+       "year": 1970,
+       "what": "a computer movie simulating urban growth in the Detroit region (Economic Geography)"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "glossary": [
+  {
+   "id": "isthmus",
+   "term": "isthmus",
+   "text": {
+    "b5": "A narrow strip of land joining two larger land areas, with sea on both sides.",
+    "b6": "As b5; Panama's isthmus is about 50 km wide at its narrowest.",
+    "b7": "As b6."
+   },
+   "src": "Encyclopaedia Britannica (2024)",
+   "check": true
+  },
+  {
+   "id": "microplate",
+   "term": "microplate",
+   "text": {
+    "b5": "A small piece of the Earth's crust that moves somewhat separately from the big plates around it.",
+    "b6": "A crustal block bounded by plate-boundary zones whose motion is distinct from the major plates; rigidity is a model assumption.",
+    "b7": "As b6."
+   },
+   "src": "Encyclopaedia Britannica (2024)"
+  },
+  {
+   "id": "itcz",
+   "term": "Intertropical Convergence Zone (ITCZ)",
+   "text": {
+    "b5": "A belt near the Equator where winds meet, air rises and much rain falls.",
+    "b6": "The zone of low-level convergence of the trade winds; its seasonal migration controls wet and dry seasons in the tropics.",
+    "b7": "As b6."
+   },
+   "src": "Encyclopaedia Britannica (2024)"
+  },
+  {
+   "id": "comarca",
+   "term": "comarca",
+   "text": {
+    "b5": "In Panama, a territory where an Indigenous people govern many of their own affairs.",
+    "b6": "A legally created Indigenous territory with its own traditional authorities; some have provincial rank.",
+    "b7": "As b6."
+   },
+   "src": "Encyclopaedia Britannica (2024)"
+  },
+  {
+   "id": "choropleth",
+   "term": "choropleth map",
+   "text": {
+    "b5": "A map where areas are shaded by a number, such as people per km2.",
+    "b6": "A thematic map shading enumeration units by a rate or ratio; class breaks change the picture.",
+    "b7": "As b6."
+   },
+   "src": "Monmonier (1991)"
+  },
+  {
+   "id": "seasonality",
+   "term": "seasonality index",
+   "text": {
+    "b5": "A number that says how unevenly rain falls through the year.",
+    "b6": "Walsh and Lawler's index: the sum of each month's departure from the monthly mean, divided by annual rainfall. 0 means even; higher means more seasonal.",
+    "b7": "As b6."
+   },
+   "src": "Walsh and Lawler (1981)",
+   "refs": [
+    {
+     "who": "Walsh and Lawler",
+     "year": 1981,
+     "what": "rainfall seasonality: description, spatial patterns and change (Weather)"
+    }
+   ]
+  }
+ ],
+ "open": [
+  {
+   "id": "q-closure",
+   "text": {
+    "b5": "When exactly did the isthmus close?",
+    "b6": "Which kinds of evidence date which kinds of closure, and can they be reconciled?",
+    "b7": "How should the Miocene zircon evidence and the Pliocene marine evidence be weighed, and what new cores or sites would settle it?"
+   },
+   "src": "Montes et al. (2015); O'Dea et al. (2016)"
+  },
+  {
+   "id": "q-sponge",
+   "text": {
+    "b5": "Do forests keep rivers flowing in the dry season?",
+    "b6": "Does reforesting the canal watershed raise dry-season flow, or do trees use more water than they save?",
+    "b7": "Under what soils and forest ages does the 'sponge effect' hold? Compare Bruijnzeel (2004) with field results from central Panama (Ogden et al. 2013)."
+   },
+   "src": "Bruijnzeel (2004); Ogden et al. (2013)",
+   "refs": [
+    {
+     "who": "Bruijnzeel",
+     "year": 2004,
+     "what": "hydrological functions of tropical forests (Agriculture, Ecosystems and Environment)"
+    },
+    {
+     "who": "Ogden et al.",
+     "year": 2013,
+     "what": "land cover and dry-season runoff in central Panama (Water Resources Research)"
+    }
+   ],
+   "check": true
+  },
+  {
+   "id": "q-canal-future",
+   "text": {
+    "b5": "Will there be enough water for the canal in the future?",
+    "b6": "How will drier El Niño years and growing city demand be balanced?",
+    "b7": "Who decides on new reservoirs, and how are displacement, Indigenous and campesino rights, and global shipping interests weighed?"
+   },
+   "src": "Panama Canal Authority (2024); Carse (2014)"
+  }
+ ],
+ "seminar": [
+  {
+   "id": "s1",
+   "text": {
+    "b5": "Is Panama's location its greatest resource? Give two reasons for and one against.",
+    "b6": "Discuss whether 'transit economy' is a helpful category, using canal, registry and free zone as evidence.",
+    "b7": "Critique the idea of location as a resource: who produces it, who captures its value, and what is erased (Lasso 2019; Carse 2014)?"
+   },
+   "src": "Lasso (2019); Carse (2014)"
+  },
+  {
+   "id": "s2",
+   "text": {
+    "b5": "Should the comarcas be shown on a map the same way as provinces? Why or why not?",
+    "b6": "How does mapping Indigenous territory change power over it?",
+    "b7": "Evaluate counter-mapping as strategy, with the Darién case (Herlihy 2003) and Peluso (1995)."
+   },
+   "src": "Herlihy (2003); Peluso (1995)"
+  }
+ ],
+ "problems": [
+  {
+   "id": "p-density",
+   "q": {
+    "b5": "Panama's 2023 census counted 4,064,780 people; its area is about 75,417 km2. What is the population density?",
+    "b6": "Compute the density and explain why it hides variation between provinces.",
+    "b7": "Compute the density, then discuss which areal units and denominator (land area or total area) you would use, and why."
+   },
+   "steps": [
+    {
+     "b5": "Density = people / area.",
+     "b6": "Density = 4,064,780 / 75,417.",
+     "b7": "As b6; note that sources give the area as 74,177 to 75,517 km2."
+    }
+   ],
+   "answer": {
+    "b5": "About 54 people per km2.",
+    "b6": "About 53.9 per km2; dense in the canal corridor, sparse in Darién.",
+    "b7": "53.9 per km2 with this area; between about 53.8 and 54.8 across the published areas."
+   },
+   "src": "INEC Panama 2023 census; UN Demographic Yearbook (2022)"
+  },
+  {
+   "id": "p-distance",
+   "q": {
+    "b5": "How far is it from Colón to Panama City in a straight line? Use the measuring tool.",
+    "b6": "Compute the great-circle distance and initial bearing from Colón (9.36 N, 79.90 W) to Panama City (8.98 N, 79.52 W).",
+    "b7": "As b6, then compare with the canal's length of about 80 km and explain the difference."
+   },
+   "steps": [
+    {
+     "b5": "Tap Colón, then Panama City.",
+     "b6": "Use the haversine formula with R = 6371 km.",
+     "b7": "As b6."
+    }
+   ],
+   "answer": {
+    "b5": "About 59 km, to the south-east.",
+    "b6": "About 59 km on a bearing of about 135 degrees (south-east).",
+    "b7": "About 59 km; the canal follows valleys and the lake, so its route is longer than the straight line."
+   },
+   "src": "Coordinates from this file's base country file (map.places); canal length: Panama Canal Authority (2024)",
+   "uses": [
+    "places:colon-city",
+    "places:panama-city"
+   ]
+  },
+  {
+   "id": "p-lake",
+   "q": {
+    "b5": "One Panamax transit uses about 190,000 m3 of water. If 36 ships passed in a day and no rain fell, how much water is that?",
+    "b6": "If Gatun Lake covers about 430 km2, how far would its level fall in one day from 36 Panamax transits, with no inflow?",
+    "b7": "As b6, then for 22 transits, and discuss what the simple model leaves out."
+   },
+   "steps": [
+    {
+     "b5": "190,000 x 36.",
+     "b6": "Volume = 190,000 x 36 = 6.84 million m3. Fall = volume / area = 6.84e6 / 4.3e8 m.",
+     "b7": "As b6; repeat with 22."
+    }
+   ],
+   "answer": {
+    "b5": "About 6.8 million m3 in a day.",
+    "b6": "About 1.6 cm a day.",
+    "b7": "About 1.6 cm (36 transits) and 1.0 cm (22 transits); the model leaves out rain, river inflow, evaporation, drinking water draw, the water-saving basins and the upstream Alhajuela reservoir."
+   },
+   "src": "Panama Canal Authority (2024); Encyclopaedia Britannica, Gatun Lake (2024)",
+   "check": true,
+   "uses": [
+    "tools.waterBudget"
+   ]
+  },
+  {
+   "id": "p-season",
+   "q": {
+    "b5": "Using the climate graph, which month is wettest in Panama City and which is driest?",
+    "b6": "Compute Walsh and Lawler's seasonality index from the monthly figures and classify the regime.",
+    "b7": "As b6; then discuss how sensitive the index is to the station and the period of record."
+   },
+   "steps": [
+    {
+     "b5": "Find the tallest and shortest bars.",
+     "b6": "SI = (1/R) x sum over months of |rain - R/12|.",
+     "b7": "As b6."
+    }
+   ],
+   "answer": {
+    "b5": "With the app's figures: October wettest, February driest.",
+    "b6": "With the app's (unchecked) figures R = 1,910 mm and SI is about 0.60, at the boundary between 'rather seasonal' and 'seasonal'.",
+    "b7": "As b6; a regime on a class boundary shows why indices should not be read as categories without uncertainty."
+   },
+   "src": "Base country file parts.climate.months (check: true); Walsh and Lawler (1981)",
+   "check": true,
+   "uses": [
+    "parts.climate.months"
+   ]
+  }
+ ],
+ "tools": {
+  "layers": {
+   "_": "Which base map layers each band starts with; the learner can switch any.",
+   "b5": [
+    "regions",
+    "places",
+    "lines",
+    "areas",
+    "grid"
+   ],
+   "b6": [
+    "regions",
+    "places",
+    "lines",
+    "areas",
+    "grid",
+    "habitats"
+   ],
+   "b7": [
+    "regions",
+    "places",
+    "lines",
+    "areas",
+    "grid",
+    "habitats",
+    "seas",
+    "neighbours"
+   ]
+  },
+  "measure": {
+   "units": "auto",
+   "_": "Distance and area measuring use advmath.js on the sphere; nothing country-specific needed."
+  },
+  "climateCompare": {
+   "stations": [
+    {
+     "id": "panama-city",
+     "name": "Panama City",
+     "from": "base",
+     "src": "base country file parts.climate.months"
+    },
+    {
+     "id": "colon",
+     "name": "Colón",
+     "lat": 9.36,
+     "lon": -79.9,
+     "tempC": null,
+     "rainMm": null,
+     "src": "to be filled from IMHPA / ETESA normals",
+     "check": true
+    },
+    {
+     "id": "david",
+     "name": "David",
+     "lat": 8.43,
+     "lon": -82.43,
+     "tempC": null,
+     "rainMm": null,
+     "src": "to be filled from IMHPA / ETESA normals",
+     "check": true
+    }
+   ]
+  },
+  "choropleth": {
+   "datasets": [
+    {
+     "id": "kind",
+     "title": "Province or comarca",
+     "kind": "category",
+     "from": "map.regions.kind",
+     "src": "base country file"
+    },
+    {
+     "id": "pop2023",
+     "title": "People, 2023 census",
+     "kind": "count",
+     "unit": "people",
+     "values": {},
+     "src": "INEC Panama 2023 census (to be filled)",
+     "check": true
+    },
+    {
+     "id": "density2023",
+     "title": "People per km2, 2023",
+     "kind": "rate",
+     "unit": "per km2",
+     "derive": [
+      "pop2023",
+      "area"
+     ],
+     "values": {},
+     "src": "derived"
+    },
+    {
+     "id": "area",
+     "title": "Area",
+     "kind": "count",
+     "unit": "km2",
+     "values": {},
+     "src": "INEC Panama (to be filled)",
+     "check": true
+    }
+   ]
+  },
+  "waterBudget": {
+   "title": "Canal water budget (a teaching model)",
+   "_": "Every default is labelled: fact (with src) or assumption (the learner's to change). The tool says it is a simplified model.",
+   "defaults": {
+    "basinKm2": {
+     "v": 3300,
+     "min": 1000,
+     "max": 6000,
+     "is": "fact",
+     "src": "Panama Canal Authority (2024); sources give about 3,300 to 3,400 km2 for the hydrological basin",
+     "check": true
+    },
+    "basinRainMm": {
+     "v": 2500,
+     "min": 1000,
+     "max": 4000,
+     "is": "fact",
+     "src": "Panama Canal Authority (2024), basin average; varies by year",
+     "check": true
+    },
+    "runoffFrac": {
+     "v": 0.5,
+     "min": 0.1,
+     "max": 0.9,
+     "is": "assumption",
+     "src": "teaching assumption, not a measured value"
+    },
+    "evapMm": {
+     "v": 1200,
+     "min": 0,
+     "max": 2000,
+     "is": "assumption",
+     "src": "teaching assumption for open-water evaporation",
+     "check": true
+    },
+    "lakeKm2": {
+     "v": 430,
+     "min": 300,
+     "max": 500,
+     "is": "fact",
+     "src": "Encyclopaedia Britannica, Gatun Lake (2024)",
+     "check": true
+    },
+    "transitsPerDay": {
+     "v": 36,
+     "min": 0,
+     "max": 50,
+     "is": "assumption",
+     "src": "typical before 2023; cut to about 22 in early 2024 (Panama Canal Authority 2024)"
+    },
+    "neoShare": {
+     "v": 0.25,
+     "min": 0,
+     "max": 1,
+     "is": "assumption",
+     "src": "share of transits using the Neopanamax locks; teaching assumption"
+    },
+    "m3PerPanamax": {
+     "v": 190000,
+     "min": 100000,
+     "max": 250000,
+     "is": "fact",
+     "src": "Panama Canal Authority (2024): about 50 million US gallons per transit"
+    },
+    "neoSaving": {
+     "v": 0.6,
+     "min": 0,
+     "max": 0.9,
+     "is": "fact",
+     "src": "Panama Canal Authority (2016): water-saving basins re-use about 60 percent"
+    },
+    "neoVolumeRatio": {
+     "v": 1.0,
+     "min": 0.5,
+     "max": 2,
+     "is": "assumption",
+     "src": "Neopanamax lock volume relative to Panamax before saving; teaching assumption",
+     "check": true
+    },
+    "townM3PerDay": {
+     "v": 1000000,
+     "min": 0,
+     "max": 3000000,
+     "is": "assumption",
+     "src": "drinking-water draw; teaching assumption (the lakes supply more than half of Panama's people, Panama Canal Authority 2024)",
+     "check": true
+    }
+   }
+  }
+ }
+}

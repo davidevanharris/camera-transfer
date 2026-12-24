@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "code": "it",
+  "praise": [
+    { "t": "Fantastico!", "en": "Great!", "say": "fan-TAS-ti-co" },
+    { "t": "Ben fatto!", "en": "Well done!", "say": "ben FAT-to" },
+    { "t": "Hai ascoltato bene!", "en": "You listened carefully!", "say": "AI a-scol-TA-to BE-ne" },
+    { "t": "Bel tentativo!", "en": "Good try!", "say": "bel ten-ta-TI-vo" }
+  ],
+  "prompts": {
+    "listen": { "t": "Ascolta.", "en": "Listen.", "say": "a-SCOL-ta" },
+    "yourTurn": { "t": "Tocca a te!", "en": "Your turn!", "say": "TOC-ca a TE" },
+    "again": { "t": "Ancora.", "en": "Again.", "say": "an-CO-ra" },
+    "slowly": { "t": "Piano piano.", "en": "Slowly.", "say": "PIA-no PIA-no" },
+    "whatIsIt": { "t": "Che cos'è?", "en": "What is it?", "say": "ke co-ZE" },
+    "whereIs": { "t": "Riesci a trovare {word}?", "en": "Where is {word}?" },
+    "isIt": { "t": "La risposta è {word}?", "en": "Is it {word}?" },
+    "yes": { "t": "Sì.", "en": "Yes.", "say": "SI" },
+    "no": { "t": "No.", "en": "No.", "say": "NO" },
+    "and": { "t": "e", "en": "and", "say": "E" },
+    "today": { "t": "oggi", "en": "today", "say": "OJ-ji" },
+    "howAreYou": { "t": "Come stai?", "en": "How are you?", "say": "CO-me STAI" },
+    "imFine": { "t": "Sto bene, grazie.", "en": "I'm fine, thank you.", "say": "STO BE-ne, GRA-tsie" },
+    "whatsYourName": { "t": "Come ti chiami?", "en": "What is your name?", "say": "CO-me ti KIA-mi" },
+    "myNameIs": { "t": "Mi chiamo {name}.", "en": "My name is {name}." }
+  },
+  "commands": [
+    { "id": "jump", "t": "Salta!", "en": "Jump!", "say": "SAL-ta", "word": "w:hops" },
+    { "id": "walk", "t": "Cammina!", "en": "Walk!", "say": "cam-MI-na", "word": "w:walks" },
+    { "id": "sleep", "t": "Dormi!", "en": "Sleep!", "say": "DOR-mi", "word": "w:sleeps" },
+    { "id": "wave", "t": "Saluta con la mano!", "en": "Wave!", "say": "sa-LU-ta con la MA-no", "word": null },
+    { "id": "clap", "t": "Batti le mani!", "en": "Clap your hands!", "say": "BAT-ti le MA-ni", "word": null },
+    { "id": "touchHead", "t": "Toccati la testa!", "en": "Touch your head!", "say": "TOC-ca-ti la TES-ta", "word": "w:head" },
+    { "id": "touchNose", "t": "Toccati il naso!", "en": "Touch your nose!", "say": "TOC-ca-ti il NA-zo", "word": "w:nose" },
+    { "id": "spin", "t": "Fai una giravolta!", "en": "Spin around!", "say": "FAI U-na ji-ra-VOL-ta", "word": null }
+  ],
+  "sounds": [
+    { "id": "vowels", "letters": "a e i o u", "like": "ah, eh, ee, oh, oo: each vowel is short and clear, and every vowel is said, even at the end of a word", "words": ["w:moon", "w:green", "w:island", "w:one", "w:two"] },
+    { "id": "ci", "letters": "ce, ci", "like": "ch in cheese: c before e or i is soft (in cia, cio, ciu the i is not said, it only makes the c soft)", "words": ["w:sky", "w:ten", "w:five", "w:orange", "w:hi", "w:rock"] },
+    { "id": "ch", "letters": "ch", "like": "k in kite: the h keeps the c hard before e or i (gh does the same for g)", "words": ["w:eyes", "w:ears"] },
+    { "id": "gi", "letters": "ge, gi", "like": "j in jam: g before e or i is soft (in gia, gio, giu the i is not said)", "words": ["w:yellow", "w:grey", "w:rain", "w:eats", "w:goodmorning"] },
+    { "id": "gli", "letters": "gli", "like": "lli in million, said as one soft sound", "words": ["w:leaf", "w:boots", "w:eyes", "w:leafumbrella"] },
+    { "id": "gn", "letters": "gn", "like": "ny in canyon", "words": ["w:mountain"] },
+    { "id": "sc", "letters": "sce, sci", "like": "sh in shoe: sc before e or i (in scia, scio, sciu the i is not said)", "words": ["w:scarf", "w:slithers"] },
+    { "id": "z", "letters": "z", "like": "ts in cats (in some words more like ds in beds)", "words": ["w:thanks", "w:legs"] },
+    { "id": "double", "letters": "tt, ll, ss, cc", "like": "a double letter is held a little longer, as in the middle of 'big cat': otto is not oto", "words": ["w:eight", "w:seven", "w:star", "w:coat", "w:red", "w:mouth"] },
+    { "id": "r", "letters": "r", "like": "a quick tap of the tongue behind the top teeth, rolled when it is double (rr)", "words": ["w:red", "w:flower", "w:sea", "w:brown", "w:runs", "w:rainbow"] }
+  ],
+  "chant": [
+    { "t": "Uno, due, tre, salta ancora!", "en": "One, two, three, jump again!", "say": "U-no, DU-e, TRE, SAL-ta an-CO-ra" },
+    { "t": "Quattro, cinque, sei, la rana salta.", "en": "Four, five, six, the frog hops.", "say": "KUAT-tro, CHIN-kue, SEI, la RA-na SAL-ta" },
+    { "t": "Sette, otto, nove, il sole è qui.", "en": "Seven, eight, nine, the sun is here.", "say": "SET-te, OT-to, NO-ve, il SO-le E KUI" },
+    { "t": "Dieci! Ciao, a presto!", "en": "Ten! Goodbye, see you soon!", "say": "DIE-chi! CHA-o, a PRES-to" }
+  ],
+  "noAction": [],
+  "stories": [
+    {
+      "id": "rainyday",
+      "title": { "t": "Una giornata di pioggia", "en": "A rainy day" },
+      "pages": [
+        { "t": "Ciao! La rana è qui.", "en": "Hello! The frog is here.", "say": "CHA-o! la RA-na E KUI", "picture": "animal:glass-manduriacu", "words": ["w:hi"] },
+        { "t": "Piove.", "en": "It is raining.", "say": "PIO-ve", "picture": "wx:rain", "words": [] },
+        { "t": "La rana porta un ombrello di foglia.", "en": "The frog is wearing a leaf umbrella.", "say": "la RA-na POR-ta un om-BREL-lo di FOL-lya", "picture": "animal:glass-manduriacu:7", "words": ["w:leafumbrella"] },
+        { "t": "La rana salta. Uno, due, tre!", "en": "The frog hops. One, two, three!", "say": "la RA-na SAL-ta. U-no, DU-e, TRE", "picture": "animal:glass-manduriacu:1", "words": ["w:hops", "w:one", "w:two", "w:three"] },
+        { "t": "C'è il sole! E l'arcobaleno!", "en": "The sun is here! And the rainbow!", "say": "CHE il SO-le! e lar-co-ba-LE-no", "picture": "wx:rainbow", "words": ["w:sun", "w:rainbow"] },
+        { "t": "Arrivederci, rana! A dopo!", "en": "Goodbye, frog! See you later!", "say": "ar-ri-ve-DER-chi, RA-na! a DO-po", "picture": "animal:glass-manduriacu", "words": ["w:bye", "w:seeyou"] }
+      ]
+    }
+  ]
+}

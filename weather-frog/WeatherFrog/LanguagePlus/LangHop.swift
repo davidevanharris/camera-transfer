@@ -105,10 +105,15 @@ enum LangHop {
     }
 
     static func session(_ ctx: LangPlusContext) -> Session {
-        let keys = LangPicker.pickSession(ctx, pool: pool(ctx), size: size, maxNew: maxNew)
+        // The child's level (LangLevel.swift) may lower the new words in one sitting, as on the web.
+        let allowedNew = min(maxNew, LangLevelRules.maxNew(ctx.store, ctx.code))
+        let keys = LangPicker.pickSession(ctx, pool: pool(ctx), size: size, maxNew: allowedNew)
         let newKeys = keys.filter { ctx.store.item(ctx.code, $0).b == 0 }
         let ready = Set(ctx.store.due(ctx.code, keys: keys))
-        let dueKeys = keys.filter { ready.contains($0) }
+        // A word moved up today counts as due again at once (box 2 waits 0 days) but cannot grow again until
+        // tomorrow, so it is not "ready": with only such words and no new ones the hop is extra practice.
+        let today = ctx.store.today
+        let dueKeys = keys.filter { ready.contains($0) && ctx.store.item(ctx.code, $0).up != today }
         let mode: Mode
         if keys.isEmpty {
             mode = .empty

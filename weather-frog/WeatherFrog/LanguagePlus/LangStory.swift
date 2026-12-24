@@ -165,8 +165,22 @@ enum LangStory {
 
     // MARK: Pages
 
+    /// With no voice of the language a grown-up reads the page: the sound guides of its words in reading
+    /// order ("la RA-na · som-BRE-ro"). Empty when none of its words has one.
+    static func guide(_ ctx: LangPlusContext, _ lines: [LangStoryLine]) -> String {
+        var out: [String] = []
+        for line in lines {
+            for token in line.tokens {
+                guard let key = token.key, let entry = ctx.get(key) else { continue }
+                let say = entry.say.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !say.isEmpty && out.last != say { out.append(say) }
+            }
+        }
+        return out.joined(separator: " · ")
+    }
+
     static func makePage(id: String, lines: [LangStoryLine?], picture: String, words: [String] = [],
-                         say: String = "", show: [String] = []) -> LangStoryPage? {
+                         say: String = "", show: [String] = [], ctx: LangPlusContext? = nil) -> LangStoryPage? {
         let good = lines.compactMap { $0 }.filter { !$0.tokens.isEmpty }
         guard !good.isEmpty else { return nil }
         var keys: [String] = []
@@ -183,7 +197,7 @@ enum LangStory {
             t: good.map { closed($0.tokens.map { $0.t }.joined(separator: " ")) }.joined(separator: " "),
             en: good.map { closed($0.en) }.filter { !$0.isEmpty }.joined(separator: " "),
             tr: hasLatin ? good.map { closed($0.tr) }.joined(separator: " ") : "",
-            say: say,
+            say: say.isEmpty ? (ctx.map { guide($0, good) } ?? "") : say,
             words: unique(keys + words),
             show: unique(show)
         )
@@ -309,7 +323,7 @@ enum LangStory {
         var pages: [LangStoryPage] = []
         let helloLine = hello.flatMap { wordLine(ctx, $0) }
         if let page = makePage(id: "here", lines: [helloLine, patternLine(ctx, "here", slots: ["animal": whoKey])],
-                               picture: "animal:\(who):0", words: [whoKey], show: showIfNew(hello)) {
+                               picture: "animal:\(who):0", words: [whoKey], show: showIfNew(hello), ctx: ctx) {
             pages.append(page)
         }
 
@@ -323,7 +337,7 @@ enum LangStory {
 
         if let clothes = clothes, let line = patternLine(ctx, "wears", slots: ["animal": whoKey, "clothes": clothes]) {
             let cell = clothesCell(LangPlusContext.itemID(of: clothes))
-            if let page = makePage(id: "wears", lines: [line], picture: "animal:\(who):\(cell)", show: showIfNew(clothes)) {
+            if let page = makePage(id: "wears", lines: [line], picture: "animal:\(who):\(cell)", show: showIfNew(clothes), ctx: ctx) {
                 pages.append(page)
             }
         }
@@ -340,7 +354,7 @@ enum LangStory {
                 forms[action] = changed
             }
             if let line = patternLine(ctx, "does", slots: ["animal": whoKey, "action": action], forms: forms),
-               let page = makePage(id: "does", lines: [line], picture: "animal:\(who):1", show: showIfNew(action)) {
+               let page = makePage(id: "does", lines: [line], picture: "animal:\(who):1", show: showIfNew(action), ctx: ctx) {
                 pages.append(page)
             }
         }
@@ -353,14 +367,14 @@ enum LangStory {
                 let extraLine = extra.flatMap { wordLine(ctx, $0) }
                 if let page = makePage(id: "friend", lines: [line, extraLine],
                                        picture: "animal:\(LangPlusContext.itemID(of: friend)):0",
-                                       show: extra.map { [$0] } ?? []) {
+                                       show: extra.map { [$0] } ?? [], ctx: ctx) {
                     pages.append(page)
                 }
             }
         }
 
         if let bye = bye, let page = makePage(id: "bye", lines: [wordLine(ctx, bye)],
-                                              picture: "animal:\(who):\(night ? 5 : 0)", show: showIfNew(bye)) {
+                                              picture: "animal:\(who):\(night ? 5 : 0)", show: showIfNew(bye), ctx: ctx) {
             pages.append(page)
         }
 
@@ -447,7 +461,7 @@ enum LangStory {
                 let newOnes = keys.filter { !linked.loose.contains($0) && ctx.store.item(ctx.code, $0).b < 1 }
                 let line = LangStoryLine(tokens: linked.tokens, en: page.en, tr: page.tr)
                 if let made = makePage(id: "p\(index + 1)", lines: [line], picture: page.picture, words: keys,
-                                       say: page.say, show: linked.loose + newOnes) {
+                                       say: page.say, show: linked.loose + newOnes, ctx: ctx) {
                     pages.append(made)
                 }
             }

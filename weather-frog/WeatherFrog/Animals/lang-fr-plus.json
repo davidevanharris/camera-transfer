@@ -13,8 +13,8 @@
     "again": { "t": "Encore une fois.", "en": "Again.", "say": "ahn-KOR ewn FWA" },
     "slowly": { "t": "Lentement.", "en": "Slowly.", "say": "lahnt-MAHN" },
     "whatIsIt": { "t": "Qu'est-ce que c'est ?", "en": "What is it?", "say": "kess kuh SAY" },
-    "whereIs": { "t": "Peux-tu trouver {word} ?", "en": "Where is {word}?" },
-    "isIt": { "t": "C'est {word} ?", "en": "Is it {word}?" },
+    "whereIs": { "t": "Montre-moi : {word} !", "en": "Where is {word}?" },
+    "isIt": { "t": "La réponse, c'est {word} ?", "en": "Is it {word}?" },
     "yes": { "t": "Oui.", "en": "Yes.", "say": "WEE" },
     "no": { "t": "Non.", "en": "No.", "say": "NOHN" },
     "and": { "t": "et", "en": "and", "say": "AY" },
@@ -44,14 +44,27 @@
     { "id": "ch", "letters": "ch", "like": "sh in shoe", "words": ["w:heat", "w:mouth", "w:walks", "w:scarf", "w:sunhat"] },
     { "id": "j", "letters": "j", "like": "s in treasure, written 'zh' in the sound guides (g before e makes the same sound, as in rouge)", "words": ["w:yellow", "w:goodmorning"] },
     { "id": "r", "letters": "r", "like": "a soft, gentle gargle at the back of the throat, not an English r", "words": ["w:red", "w:pink", "w:river", "w:rock", "w:thanks"] },
-    { "id": "silent", "letters": "t", "like": "often silent at the end of a word: a last t, s, d or x is usually not said (but it is said in sept, huit, six and dix)", "words": ["w:green", "w:sleeps", "w:runs", "w:wind", "w:hi", "w:purple"] }
+    { "id": "silent", "letters": "t s d x", "like": "often silent at the end of a word: a last t, s, d or x is usually not said (but it is said in sept, huit, six and dix)", "words": ["w:green", "w:sleeps", "w:runs", "w:wind", "w:hi", "w:purple"] }
   ],
   "chant": [
     { "t": "Un, deux, trois, saute encore une fois !", "en": "One, two, three, jump again!", "say": "UHN, DUH, TRWA, SOHT ahn-KOR ewn FWA" },
     { "t": "Quatre, cinq, six, la grenouille saute.", "en": "Four, five, six, the frog hops.", "say": "KA-truh, SANK, SEESS, la gruh-NOOY SOHT" },
-    { "t": "Sept, huit, neuf, le soleil est ici.", "en": "Seven, eight, nine, the sun is here.", "say": "SET, WEET, NUHF, luh so-LAY ay tee-SEE" },
+    { "t": "Sept, huit, neuf, le soleil est là.", "en": "Seven, eight, nine, the sun is here.", "say": "SET, WEET, NUHF, luh so-LAY ay LA" },
     { "t": "Dix ! Au revoir, à bientôt !", "en": "Ten! Goodbye, see you soon!", "say": "DEESS! oh ruh-VWAR, ah byan-TOH" }
   ],
   "noAction": [],
-  "stories": []
+  "stories": [
+    {
+      "id": "rainyday",
+      "title": { "t": "Un jour de pluie", "en": "A rainy day", "say": "uhn ZHOOR duh PLWEE" },
+      "pages": [
+        { "t": "Salut ! La grenouille est là.", "en": "Hello! The frog is here.", "say": "sa-LEW! la gruh-NOOY ay LA", "picture": "animal:glass-manduriacu", "words": ["w:hi"] },
+        { "t": "Il pleut.", "en": "It is raining.", "say": "eel PLUH", "picture": "wx:rain", "words": ["w:rain"] },
+        { "t": "La grenouille porte un parapluie en feuille.", "en": "The frog is wearing a leaf umbrella.", "say": "la gruh-NOOY PORT uhn pa-ra-PLWEE ahn FUH-yuh", "picture": "animal:glass-manduriacu:7", "words": ["w:leafumbrella"] },
+        { "t": "La grenouille saute. Un, deux, trois !", "en": "The frog hops. One, two, three!", "say": "la gruh-NOOY SOHT. UHN, DUH, TRWA", "picture": "animal:glass-manduriacu:1", "words": ["w:hops", "w:one", "w:two", "w:three"] },
+        { "t": "Voici le soleil ! Et l'arc-en-ciel !", "en": "Here is the sun! And the rainbow!", "say": "vwa-SEE luh so-LAY! ay lar-kahn-SYEL", "picture": "wx:rainbow", "words": ["w:sun", "w:rainbow"] },
+        { "t": "Au revoir, petite grenouille ! À plus tard !", "en": "Goodbye, little frog! See you later!", "say": "oh ruh-VWAR, puh-TEET gruh-NOOY! ah plew TAR", "picture": "animal:glass-manduriacu", "words": ["w:bye", "w:seeyou"] }
+      ]
+    }
+  ]
 }

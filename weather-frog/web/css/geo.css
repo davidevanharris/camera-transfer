@@ -1,0 +1,98 @@
+/* Geography Animals: the hub and shared pieces (js/geo/hub.js, js/geo/ui.js). Prefix .geo-. Uses the app's own
+   colours (see :root in app.css), so light and dark both work. Every button is at least 44px; nothing here moves. */
+
+/* The way in, on Forecast: the same look as the Language Animals button (.la-open in language.css). */
+.geo-open .la-open-pic{font-size:1.75rem}
+
+#geoRoot{padding:0 16px 24px;color:var(--plain-ink)}
+#geoRoot ul{list-style:none;margin:0;padding:0}
+.geo-screen{display:flex;flex-direction:column;gap:12px}
+.geo-title{font:700 1.375rem/1.25 var(--round);margin:4px 0 0}
+.geo-title:focus{outline:none}
+.geo-title:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:6px}
+.geo-sub{font:700 1.0625rem/1.3 var(--round);margin:12px 0 0}
+.geo-note{color:var(--muted);font-size:.9375rem;line-height:1.4;margin:0}
+.geo-count{font:600 1rem/1.3 var(--round);margin:0}
+.geo-local{font-weight:500;color:var(--muted)}
+.geo-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+.geo-card{background:var(--group);border-radius:16px;padding:14px 16px;box-shadow:0 1px 0 var(--rule)}
+.geo-card[hidden]{display:none}
+
+/* Buttons */
+.geo-btn,.geo-bigbtn,.geo-row-btn,.geo-age-btn,.geo-chip,.geo-read,.geo-start-tile,.geo-country-tile,.geo-animal{
+  min-height:44px;min-width:44px;border:0;border-radius:14px;font:inherit;color:inherit;cursor:pointer}
+.geo-btn{padding:8px 16px;background:var(--accent);color:var(--accent-ink);font-weight:600}
+.geo-btn.geo-small{background:transparent;color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.geo-btn[disabled]{opacity:.45;cursor:default}
+.geo-btn-big{min-height:56px;font-size:1.0625rem}
+.geo-bigbtn,.geo-row-btn,.geo-start-tile,.geo-country-tile{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 14px;background:var(--group);box-shadow:0 1px 0 var(--rule)}
+.geo-bigbtn{min-height:56px}
+.geo-bigbtn b,.geo-start-tile b,.geo-country-tile b{font:700 1.0625rem/1.25 var(--round)}
+.geo-bigbtn small,.geo-row-btn small,.geo-start-tile small,.geo-country-tile small{display:block;color:var(--muted);font-size:.8125rem;line-height:1.3}
+.geo-bigbtn > b{flex:1}
+.geo-bigbtn > b + small{flex:none}
+.geo-row-btn > span:first-child,.geo-start-tile > span:nth-child(2),.geo-country-tile > span:nth-child(2){flex:1;min-width:0}
+.geo-chev{flex:none;color:var(--muted);font-size:1.25rem}
+.geo-list{display:flex;flex-direction:column;gap:8px}
+.geo-start-tile{background:var(--accent);color:var(--accent-ink);min-height:64px}
+.geo-start-tile small{color:inherit;opacity:.85}
+.geo-start-tile .geo-chev{color:inherit}
+.geo-flag{flex:none;border-radius:4px;box-shadow:0 0 0 1px var(--rule)}
+.geo-dot{flex:none;display:inline-block;width:28px;height:28px;border-radius:50%;box-shadow:0 0 0 2px var(--rule)}
+
+/* The age card */
+.geo-agecard{display:flex;flex-direction:column;gap:14px}
+.geo-age-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.geo-age-or{font:700 1.0625rem/1.3 var(--round);margin:0 0 8px}
+.geo-age-col:first-child{padding-top:calc(1.0625rem * 1.3 + 8px)}
+.geo-age-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px}
+.geo-age-btn{min-height:56px;background:var(--plain-bg);font:700 1.25rem/1 var(--round);box-shadow:inset 0 0 0 2px var(--rule)}
+.geo-age-btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);box-shadow:inset 0 0 0 3px var(--plain-ink)}
+.geo-age-older{width:100%}
+@media (max-width:520px){.geo-age-cols{grid-template-columns:1fr}.geo-age-col:first-child{padding-top:0}}
+
+/* Fact cards */
+.geo-fact{display:flex;gap:12px;align-items:flex-start;background:var(--group);border-radius:14px;padding:12px 14px}
+.geo-fact-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.geo-fact-text{margin:0;line-height:1.45}
+.geo-facts{margin:0;display:grid;gap:6px}
+.geo-fact-row{display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:8px}
+.geo-fact-row dt{font-weight:600}
+.geo-fact-row dd{margin:0}
+.geo-fact-note{display:block;color:var(--muted);font-size:.875rem;margin-top:2px}
+.geo-entry{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.geo-entry-name{font:700 1.0625rem/1.3 var(--round);margin:0}
+.geo-entry-note{margin:0;line-height:1.4}
+
+/* Pictures */
+.geo-pic{display:inline-block;flex:none;vertical-align:middle}
+.geo-sprite{background-repeat:no-repeat}
+.geo-land{object-fit:cover;border-radius:10px}
+.geo-emoji{display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.geo-animal{display:inline-flex;flex-direction:column;align-items:center;gap:4px;padding:8px;background:var(--group);box-shadow:0 1px 0 var(--rule)}
+.geo-animal-name{font-size:.875rem;font-weight:600}
+
+/* Read aloud and chips */
+.geo-read{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;background:transparent;color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent);font-weight:600;font-size:.9375rem}
+.geo-read[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.geo-chips{display:flex;flex-wrap:wrap;gap:8px}
+.geo-chip{padding:6px 14px;background:var(--group);box-shadow:inset 0 0 0 2px var(--rule)}
+.geo-chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);box-shadow:inset 0 0 0 2px var(--plain-ink)}
+
+/* Stamps */
+.geo-stampline{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:var(--group);border-radius:16px;padding:12px 14px;box-shadow:inset 0 0 0 2px var(--accent)}
+.geo-stampline p{margin:0;flex:1;min-width:10em;font:700 1.0625rem/1.3 var(--round)}
+.geo-stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.geo-stamp{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.geo-stamp p{margin:0}
+.geo-stamp small{display:block;color:var(--muted)}
+.geo-stamp-fallback{position:relative;width:120px;height:120px;color:var(--accent)}
+.geo-stamp-svg text{fill:currentColor;font-family:var(--round);font-weight:700}
+.geo-stamp-pic{position:absolute;left:50%;top:50%;transform:translate(-50%,-55%)}
+.geo-done{display:flex;flex-direction:column;gap:10px;align-items:flex-start;background:var(--group);border-radius:16px;padding:14px 16px}
+.geo-done p{margin:0;font:700 1.0625rem/1.3 var(--round)}
+.geo-grownups{margin-top:16px;padding-top:12px;border-top:1px solid var(--rule);display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.geo-src{font-size:.8125rem}
+.geo-mapbox:empty{display:none}
+.geo-end{height:1px}

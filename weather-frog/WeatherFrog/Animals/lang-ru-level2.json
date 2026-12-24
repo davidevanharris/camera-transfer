@@ -1314,9 +1314,9 @@
    "id": "insect",
    "group": "food",
    "en": "an insect",
-   "t": "насеко́мое",
-   "tr": "nasekomoye",
-   "say": "na-se-KO-mo-ye",
+   "t": "насеко́мых",
+   "tr": "nasekomykh",
+   "say": "na-se-KO-mykh",
    "icon": "animal:glass-manduriacu:3"
   },
   {
@@ -3819,7 +3819,7 @@
   },
   "koala-nsw": {
    "en": "the New South Wales koala",
-   "g": "m",
+   "g": "f",
    "obj": {
     "t": "коа́лу из Но́вого Ю́жного Уэ́льса",
     "tr": "koalu iz Novogo Yuzhnogo Uelsa",
@@ -3828,7 +3828,7 @@
   },
   "koala-qld": {
    "en": "the Queensland koala",
-   "g": "m",
+   "g": "f",
    "obj": {
     "t": "коа́лу из Кви́нсленда",
     "tr": "koalu iz Kvinslenda",
@@ -3837,7 +3837,7 @@
   },
   "koala-vic": {
    "en": "the Victorian koala",
-   "g": "m",
+   "g": "f",
    "obj": {
     "t": "коа́лу из Викто́рии",
     "tr": "koalu iz Viktorii",
@@ -4296,6 +4296,7 @@
     }
    },
    "fill": "any",
+   "not": ["grows"],
    "trap": "Takes the dictionary form ('inf'). he: 'אני יכול' / 'אני יכולה' in 't' / 'f'. ru: 'Я умею {inf}'. bzj: 'Ah kyan {verb}'."
   },
   {
@@ -4537,6 +4538,7 @@
     }
    },
    "fill": "any",
+   "not": ["grows"],
    "trap": "Only ever with a verb in the dictionary form, never a noun (es 'Me gusta {inf}' stays singular; with nouns it would need gusta / gustan). pt: 'Eu gosto de {inf}'. he: 'אוהב' / 'אוהבת' in 't' / 'f'."
   },
   {
@@ -6523,9 +6525,9 @@
     },
     {
      "en": "The Mashpi glass frog eats an insect.",
-     "t": "Стеклянная лягушка Машпи ест насекомое.",
-     "tr": "Steklyannaya lyagushka Mashpi yest nasekomoye.",
-     "say": "stek-LYAN-na-ya lya-GUSH-ka MASH-pi YEST na-se-KO-mo-ye",
+     "t": "Стеклянная лягушка Машпи ест насекомых.",
+     "tr": "Steklyannaya lyagushka Mashpi yest nasekomykh.",
+     "say": "stek-LYAN-na-ya lya-GUSH-ka MASH-pi YEST na-se-KO-mykh",
      "picture": "animal:glass-mashpi:3",
      "words": [
       "eats",
@@ -6768,9 +6770,9 @@
     },
     {
      "en": "The lemur leaf frog eats an insect at night.",
-     "t": "Лемуровая квакша ест насекомое ночью.",
-     "tr": "Lemurovaya kvaksha yest nasekomoye nochyu.",
-     "say": "le-MU-ro-va-ya KVAK-sha YEST na-se-KO-mo-ye NOCH-yu",
+     "t": "Лемуровая квакша ночью ест насекомых.",
+     "tr": "Lemurovaya kvaksha nochyu yest nasekomykh.",
+     "say": "le-MU-ro-va-ya KVAK-sha NOCH-yu YEST na-se-KO-mykh",
      "picture": "animal:lemurleaf:3",
      "words": [
       "eats",
@@ -7042,7 +7044,7 @@
     "en": "Counting frogs",
     "t": "Считаем лягушек",
     "tr": "Schitayem lyagushek",
-    "say": "schi-TA-yem lya-GU-shek"
+    "say": "shchi-TA-yem lya-GU-shek"
    },
    "words": [
     "one",

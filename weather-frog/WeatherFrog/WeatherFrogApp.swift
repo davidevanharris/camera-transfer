@@ -24,9 +24,9 @@ struct WeatherFrogApp: App {
                 PlacesView(onSelect: { tab = 0 })
                     .tabItem { Label("Places", systemImage: "mappin.and.ellipse") }
                     .tag(3)
-                // Language Animals: the short name keeps five tabs readable on an iPhone.
-                LanguageAnimalsView()
-                    .tabItem { Label("Languages", systemImage: "character.bubble.fill") }
+                // Learn: Language Animals and Geography Animals (Geography/LearnView.swift); a short name for five tabs.
+                LearnView()
+                    .tabItem { Label("Learn", systemImage: "graduationcap.fill") }
                     .tag(4)
             }
             .environment(model)

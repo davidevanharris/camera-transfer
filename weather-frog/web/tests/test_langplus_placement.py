@@ -242,7 +242,8 @@ def langplus_placement_never_lowers_a_box(browser, base):
     assert r["again"] == [], r["again"]
     assert r["kept"] == [4, False, 4, 123], r["kept"]
     assert r["seven"] == [7, False, [], [], [2, 2, 0, 0, 0, 2]], f"under 8 right no group is placed: {r['seven']}"
-    assert r["byGroup"] == [["g1", "g2", "g3"], 5, [2, 2, 0, 0]], r["byGroup"]
+    # g1, g2 and g3 each had both asked words right: their other words (g1w3, g1w4, g2w3, g2w4, g3w1, g3w4) move up.
+    assert r["byGroup"] == [["g1", "g2", "g3"], 6, [2, 2, 0, 0]], r["byGroup"]
     assert r["half"] == ["g2"], r["half"]
 
 

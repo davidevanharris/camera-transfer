@@ -186,7 +186,8 @@ export function extraTiles(ctx, sc, target, n) {
   const pool = sc.phrase === "does" ? ctx.keys("w", ACTIONS_GROUP) : ctx.keys("w", CLOTHES_GROUP);
   const animal = ctx.get(sc.animal);
   const taken = new Set(target.map((x) => plainText(x.t)));
-  const own = target.filter((x) => x.key === sc.word), split = own.length > 1 || (own.length === 1 && !own[0].whole);
+  // A "here" sentence has no clothes or action gap (sc.word is null): never match the pattern's own words (key null).
+  const own = sc.word ? target.filter((x) => x.key === sc.word) : [], split = own.length > 1 || (own.length === 1 && !own[0].whole);
   const tail = own.length ? tailOf(own[own.length - 1].t) : "";
   const out = [];
   for (const k of shuffled(pool.filter((x) => x !== sc.word), ctx.rand)) {

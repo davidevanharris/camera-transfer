@@ -32,6 +32,7 @@ enum PrivacyPage {
                 "The last forecast for each place, so the app still opens without the internet.",
                 "The animals and secret spots your child has found, and the Look Outside diary.",
                 "In Language Animals: the chosen language, the words your child has met, and how their practice is going.",
+                "In Geography Animals: the age or grade chosen, the parts explored, and the stamps collected.",
              ],
              closing: [
                 "A grown-up can clear the language words and the diary in Settings. Deleting the app removes everything.",

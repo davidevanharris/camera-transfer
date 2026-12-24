@@ -165,7 +165,8 @@ enum LangChat {
         guard count > 0 else { return [] }
         let pool = (ctx.keys("w") + ctx.keys("a")).filter { key in
             guard let entry = ctx.get(key) else { return false }
-            return !entry.t.isEmpty && entry.hasPicture && entry.group != "hello"
+            // Only names of things: "What is it?" and "Is it walks?" read badly with an action or a greeting.
+            return !entry.t.isEmpty && entry.hasPicture && entry.group != "hello" && LangPicker.isNaming(ctx, key)
         }
         var boxes: [String: Int] = [:]
         for key in pool { boxes[key] = ctx.store.item(ctx.code, key).b }

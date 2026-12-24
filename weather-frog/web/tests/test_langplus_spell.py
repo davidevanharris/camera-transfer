@@ -113,7 +113,7 @@ def langplus_spell_rounds_grow_with_the_box(browser, base):
       out.gapChoices = mm.slots.map((part, n) => mm.tiles.filter((t) => t.slot === n && t.plain === mm.parts[part].plain).length);
       out.gapDistinct = mm.slots.map((_, n) => new Set(mm.tiles.filter((t) => t.slot === n).map((t) => t.plain)).size);
       return out;""")
-    assert r["w:rainbow"]["mode"] == "copy" and r["w:rainbow"]["shows"] is True and r["w:rainbow"]["slots"] == r["w:rainbow"]["tiles"] == 9, r["w:rainbow"]
+    assert r["w:rainbow"]["mode"] == "copy" and r["w:rainbow"]["shows"] is True and r["w:rainbow"]["slots"] == r["w:rainbow"]["tiles"] == 8, r["w:rainbow"]   # "el arcoíris": the article is given, í is one letter
     assert r["w:sun"] == {"mode": "copy", "slots": 3, "tiles": 3, "perSlot": None, "lower": True, "shows": True}, r["w:sun"]
     assert r["w:moon"]["mode"] == "missing" and r["w:moon"]["perSlot"] == [3], r["w:moon"]            # box 2: one gap
     assert r["w:star"]["mode"] == "missing" and r["w:star"]["perSlot"] == [3, 3], r["w:star"]          # box 3: two gaps

@@ -74,9 +74,21 @@ function makePage(id, lines, picture, more = {}) {
     t: good.map((l) => closed(l.tokens.map((t) => t.t).join(" "))).join(" "),
     en: good.map((l) => (l.en ? closed(l.en) : "")).filter(Boolean).join(" "),
     tr: good.every((l) => l.tr) ? good.map((l) => closed(l.tr)).join(" ") : "",
-    say: more.say || "",
+    say: more.say || guideOf(more.ctx, good),
     words, show: uniq(more.show || []),
   };
+}
+// With no voice of the language a grown-up reads the page: the sound guides of the page's words, in reading order
+// ("la RA-na · som-BRE-ro"). Empty when none of its words has one.
+function guideOf(ctx, lines) {
+  if (!ctx || typeof ctx.get !== "function") return "";
+  const out = [];
+  for (const l of lines) for (const tok of l.tokens) {
+    if (!tok.key) continue;
+    const it = ctx.get(tok.key), say = it && typeof it.say === "string" ? it.say.trim() : "";
+    if (say && out[out.length - 1] !== say) out.push(say);
+  }
+  return out.join(" · ");
 }
 // One word card on a line of its own ("Hola").
 function wordLine(ctx, key) {
@@ -157,7 +169,7 @@ export function buildStory(ctx, opts = {}) {
   const pages = [];
   const add = (p) => { if (p) pages.push(p); };
   const here = patternLine(ctx, "here", { animal: whoKey });
-  add(makePage("here", [hello ? wordLine(ctx, hello) : null, here], `animal:${who}:0`, { show: showIf(hello), words: [whoKey] }));
+  add(makePage("here", [hello ? wordLine(ctx, hello) : null, here], `animal:${who}:0`, { ctx, show: showIf(hello), words: [whoKey] }));
 
   const moodItem = ctx.get("m:" + mood);
   if (moodItem && moodItem.t) {
@@ -167,21 +179,21 @@ export function buildStory(ctx, opts = {}) {
   if (clothes) {
     const cell = CLOTHES_CELL[clothes.slice(2)] || 0;
     const line = patternLine(ctx, "wears", { animal: whoKey, clothes });
-    if (line) add(makePage("wears", [line], `animal:${who}:${cell}`, { show: showIf(clothes) }));
+    if (line) add(makePage("wears", [line], `animal:${who}:${cell}`, { ctx, show: showIf(clothes) }));
   }
   if (action) {
     // Beside a feminine animal an action word takes its feminine form, in the languages that have one (Hebrew).
     const w = ctx.get(action);
     const form = whoItem.g === "f" && w.tf ? { ...w, t: w.tf, tr: w.trf || w.tr, say: w.sayf || w.say } : w;
     const line = patternLine(ctx, "does", { animal: whoKey, action: form });
-    if (line) add(makePage("does", [line], `animal:${who}:1`, { show: showIf(action) }));
+    if (line) add(makePage("does", [line], `animal:${who}:1`, { ctx, show: showIf(action) }));
   }
   if (others.length) {
     const best = Math.min(...others.map(rank)), friend = others.find((k) => rank(k) === best);
     const line = patternLine(ctx, "here", { animal: friend });
-    if (line) add(makePage("friend", [line, extra ? wordLine(ctx, extra) : null], `animal:${friend.slice(2)}:0`, { show: extra ? [extra] : [] }));
+    if (line) add(makePage("friend", [line, extra ? wordLine(ctx, extra) : null], `animal:${friend.slice(2)}:0`, { ctx, show: extra ? [extra] : [] }));
   }
-  if (bye) add(makePage("bye", [wordLine(ctx, bye)], `animal:${who}:${night ? 5 : 0}`, { show: showIf(bye) }));
+  if (bye) add(makePage("bye", [wordLine(ctx, bye)], `animal:${who}:${night ? 5 : 0}`, { ctx, show: showIf(bye) }));
 
   if (pages.length < MIN_PAGES) return null;
   const todayLine = ctx.plus && ctx.plus.prompts && ctx.plus.prompts.today;
@@ -244,7 +256,7 @@ export function authoredStories(ctx) {
       const { tokens, loose } = linkTokens(ctx, p.t.trim(), keys);
       const isNew = (k) => { try { return !(ctx.store.item(ctx.code, k).b >= 1); } catch (e) { return true; } };
       const page = makePage("p" + (i + 1), [{ tokens, en: typeof p.en === "string" ? p.en : "", tr: typeof p.tr === "string" ? p.tr : "" }], p.picture || null,
-        { words: keys, say: typeof p.say === "string" ? p.say : "", show: loose.concat(keys.filter((k) => !loose.includes(k) && isNew(k))) });
+        { ctx, words: keys, say: typeof p.say === "string" ? p.say : "", show: loose.concat(keys.filter((k) => !loose.includes(k) && isNew(k))) });
       if (page) pages.push(page);
     }
     if (!pages.length) continue;

@@ -364,7 +364,7 @@ struct LangSayItRoundView: View {
         case .listen:
             ctx.say(key, slow: false)
         case .shadow:
-            if let lead = ctx.plus?.prompt("slowly") {
+            if let lead = ctx.plus?.prompt("slowly"), !lead.t.isEmpty {
                 ctx.say(lead.t, slow: false) {
                     // Only if the child is still on this step.
                     if model.index == index && !model.finished { ctx.say(key, slow: true) }
@@ -535,7 +535,7 @@ struct LangSayItRoundView: View {
     /// A short line in the language from the plus file ("Your turn!"), when the language has one.
     @ViewBuilder
     private func cue(_ name: String) -> some View {
-        if let line = ctx.plus?.prompt(name) {
+        if let line = ctx.plus?.prompt(name), !line.t.isEmpty {
             LanguageTargetText(text: line.t, pack: ctx.content, font: .headline, centered: true)
         }
     }

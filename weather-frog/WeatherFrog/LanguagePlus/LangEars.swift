@@ -143,9 +143,21 @@ enum LangEars {
     /// Hear the word and choose between two that sound alike: pictures up to box 3, written words from
     /// box 4. Nil when the device has no voice for the language or there is nothing else to offer.
     static func whichRound(_ ctx: LangPlusContext, _ key: String) -> LangChoiceRound? {
-        guard ctx.hasVoice, ctx.get(key) != nil else { return nil }
+        guard ctx.hasVoice, let entry = ctx.get(key) else { return nil }
         let box = ctx.store.item(ctx.code, key).b
-        return LangRounds.choice(ctx, key, prompt: .hear, answers: box >= 4 ? .text : .picture, mode: .sound, choices: 2)
+        guard let kinds = LangRounds.shape(prompt: .hear, answers: box >= 4 ? .text : .picture, hasVoice: true,
+                                           hasPicture: entry.hasPicture) else { return nil }
+        // The nearest word that does NOT sound just the same: LangPicker's "sound" list can start with a word
+        // that differs only by an accent (papá / papa), and two choices that sound alike to the ear would both
+        // be right in a listening game.
+        let near = LangPicker.distractors(ctx, key, n: 8, mode: .sound, requirePicture: kinds.answers == .picture)
+            .first { other in
+                guard let o = ctx.get(other) else { return false }
+                return LangPicker.soundDistance(entry.t, o.t, languageCode: ctx.code) > 0
+            }
+        guard let other = near else { return nil }
+        return LangChoiceRound(key: key, skill: kinds.answers == .text ? .r : .l, prompt: kinds.prompt,
+                               answers: kinds.answers, options: [key, other].shuffled())
     }
 
     static func whichRounds<G: RandomNumberGenerator>(_ ctx: LangPlusContext, pairs: [LangEarsPair], using generator: inout G) -> [LangChoiceRound] {

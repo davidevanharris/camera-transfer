@@ -55,7 +55,10 @@ export function hopSession(ctx, { now } = {}) {
   const newKeys = keys.filter((k) => ctx.store.item(ctx.code, k).b === 0);
   let ready = [];
   try { ready = ctx.store.due(ctx.code, keys, { now }); } catch (e) { ready = []; }
-  const dueKeys = keys.filter((k) => ready.includes(k));
+  // A word moved up today counts as due again at once (box 2 waits 0 days) but cannot grow again until tomorrow,
+  // so it is not "ready": with only such words and no new ones the hop is extra practice, not review.
+  let today = null; try { today = typeof ctx.store.dayKey === "function" ? ctx.store.dayKey(now) : null; } catch (e) { today = null; }
+  const dueKeys = keys.filter((k) => ready.includes(k) && (!today || ctx.store.item(ctx.code, k).up !== today));
   const mode = !keys.length ? "empty" : newKeys.length ? "learn" : dueKeys.length ? "review" : "extra";
   return { keys, newKeys, dueKeys, mode };
 }

@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "code": "ru",
+  "praise": [
+    { "t": "Отлично!", "tr": "Otlichno!", "en": "Great!", "say": "ot-LICH-no" },
+    { "t": "Молодец!", "tr": "Molodets!", "en": "Well done!", "say": "mo-lo-DETS" },
+    { "t": "Ты так хорошо слушаешь!", "tr": "Ty tak khorosho slushayesh!", "en": "You listened carefully!", "say": "TY TAK kho-ro-SHO SLU-sha-yesh" },
+    { "t": "Хорошая попытка!", "tr": "Khoroshaya popytka!", "en": "Good try!", "say": "kho-RO-sha-ya po-PYT-ka" }
+  ],
+  "prompts": {
+    "listen": { "t": "Слушай.", "tr": "Slushay.", "en": "Listen.", "say": "SLU-shay" },
+    "yourTurn": { "t": "Теперь ты!", "tr": "Teper ty!", "en": "Your turn!", "say": "te-PER TY" },
+    "again": { "t": "Ещё раз.", "tr": "Yeshchyo raz.", "en": "Again.", "say": "ye-SHCHO RAS" },
+    "slowly": { "t": "Медленно.", "tr": "Medlenno.", "en": "Slowly.", "say": "MED-len-no" },
+    "whatIsIt": { "t": "Что это?", "tr": "Chto eto?", "en": "What is it?", "say": "SHTO E-to" },
+    "whereIs": { "t": "Где {word}?", "tr": "Gde {word}?", "en": "Where is {word}?" },
+    "isIt": { "t": "Это {word}?", "tr": "Eto {word}?", "en": "Is it {word}?" },
+    "yes": { "t": "Да.", "tr": "Da.", "en": "Yes.", "say": "DA" },
+    "no": { "t": "Нет.", "tr": "Net.", "en": "No.", "say": "NYET" },
+    "and": { "t": "и", "tr": "i", "en": "and", "say": "EE" },
+    "today": { "t": "сего́дня", "tr": "segodnya", "en": "today", "say": "se-VOD-nya" },
+    "howAreYou": { "t": "Как дела?", "tr": "Kak dela?", "en": "How are you?", "say": "KAK de-LA" },
+    "imFine": { "t": "Хорошо, спасибо.", "tr": "Khorosho, spasibo.", "en": "I'm fine, thank you.", "say": "kho-ro-SHO, spa-SI-bo" },
+    "whatsYourName": { "t": "Как тебя зовут?", "tr": "Kak tebya zovut?", "en": "What is your name?", "say": "KAK te-BYA zo-VUT" },
+    "myNameIs": { "t": "Меня зовут {name}.", "tr": "Menya zovut {name}.", "en": "My name is {name}." }
+  },
+  "commands": [
+    { "id": "jump", "t": "Прыгай!", "tr": "Prygay!", "en": "Jump!", "say": "PRY-gay", "word": "w:hops" },
+    { "id": "walk", "t": "Шагай!", "tr": "Shagay!", "en": "Walk!", "say": "sha-GAY", "word": "w:walks" },
+    { "id": "sleep", "t": "Спи!", "tr": "Spi!", "en": "Sleep!", "say": "SPEE", "word": "w:sleeps" },
+    { "id": "wave", "t": "Помаши рукой!", "tr": "Pomashi rukoy!", "en": "Wave!", "say": "po-ma-SHI ru-KOY", "word": null },
+    { "id": "clap", "t": "Похлопай в ладоши!", "tr": "Pokhlopay v ladoshi!", "en": "Clap your hands!", "say": "po-KHLO-pay v la-DO-shi", "word": null },
+    { "id": "touchHead", "t": "Потрогай голову!", "tr": "Potrogay golovu!", "en": "Touch your head!", "say": "po-TRO-gay GO-lo-vu", "word": "w:head" },
+    { "id": "touchNose", "t": "Потрогай нос!", "tr": "Potrogay nos!", "en": "Touch your nose!", "say": "po-TRO-gay NOS", "word": "w:nose" },
+    { "id": "spin", "t": "Покружись!", "tr": "Pokruzhis!", "en": "Spin around!", "say": "po-kru-ZHIS", "word": null }
+  ],
+  "sounds": [
+    { "id": "yery", "letters": "ы", "like": "a deep ee: say ee with the tongue pulled back, a little like i in will (written y in the romanised spelling)", "words": ["w:hops", "w:wings", "w:red"] },
+    { "id": "yo", "letters": "ё", "like": "yo in yoghurt: ё is always the strong part of the word", "words": ["w:green", "w:yellow", "w:black"] },
+    { "id": "zhe", "letters": "ж", "like": "s in treasure (written zh)", "words": ["w:heat", "w:yellow", "w:orange"] },
+    { "id": "kha", "letters": "х", "like": "ch in Scottish loch: a breathy, scratchy h (written kh)", "words": ["w:tail", "w:walks", "w:coldness"] },
+    { "id": "tse", "letters": "ц", "like": "ts in cats: one letter, one quick sound", "words": ["w:flower", "w:sun"] },
+    { "id": "che", "letters": "ч", "like": "ch in chair", "words": ["w:four", "w:black", "w:gloves"] },
+    { "id": "er", "letters": "р", "like": "a rolled r: the tip of the tongue taps quickly, like a purring cat", "words": ["w:rainbow", "w:mouth", "w:river", "w:three"] },
+    { "id": "ikratkoye", "letters": "й", "like": "y in boy: a short y that rides on the vowel before it", "words": ["w:blue", "w:gold", "w:please"] },
+    { "id": "softsign", "letters": "ь", "like": "no sound of its own: it makes the letter before it soft, as if a tiny y is hiding there", "words": ["w:five", "w:six", "w:seven", "w:rain"] },
+    { "id": "akanye", "letters": "о", "like": "o in the strong part of the word is o as in more; anywhere else it sounds more like a in about", "words": ["w:head", "w:mountain", "w:cloud"] }
+  ],
+  "chant": [
+    { "t": "Один, два, три — прыгай снова!", "tr": "Odin, dva, tri — prygay snova!", "en": "One, two, three, jump again!", "say": "o-DIN, DVA, TREE — PRY-gay SNO-va" },
+    { "t": "Четыре, пять, шесть — лягушка прыгает.", "tr": "Chetyre, pyat, shest — lyagushka prygayet.", "en": "Four, five, six, the frog hops.", "say": "che-TY-re, PYAT, SHEST — lya-GUSH-ka PRY-ga-yet" },
+    { "t": "Семь, восемь, девять — вот и солнце!", "tr": "Sem, vosem, devyat — vot i solntse!", "en": "Seven, eight, nine, the sun is here.", "say": "SYEM, VO-sem, DE-vyat — VOT i SON-tse" },
+    { "t": "Десять! Пока, до встречи!", "tr": "Desyat! Poka, do vstrechi!", "en": "Ten! Goodbye, see you soon!", "say": "DE-syat! po-KA, do VSTRE-chi" }
+  ],
+  "noAction": [],
+  "stories": [
+    {
+      "id": "rainyday",
+      "title": { "t": "Дождли́вый день", "tr": "Dozhdlivy den", "en": "A rainy day" },
+      "pages": [
+        { "t": "Привет! Лягушка здесь.", "tr": "Privet! Lyagushka zdes.", "en": "Hello! The frog is here.", "say": "pri-VYET! lya-GUSH-ka ZDES", "picture": "animal:glass-manduriacu", "words": ["w:hi"] },
+        { "t": "Идёт дождь.", "tr": "Idyot dozhd.", "en": "It is raining.", "say": "i-DYOT DOSHT", "picture": "wx:rain", "words": ["w:rain"] },
+        { "t": "У лягушки зонтик из листа.", "tr": "U lyagushki zontik iz lista.", "en": "The frog has a leaf umbrella.", "say": "u lya-GUSH-ki ZON-tik iz lis-TA", "picture": "animal:glass-manduriacu:7", "words": ["w:leafumbrella"] },
+        { "t": "Лягушка прыгает. Один, два, три!", "tr": "Lyagushka prygayet. Odin, dva, tri!", "en": "The frog hops. One, two, three!", "say": "lya-GUSH-ka PRY-ga-yet. o-DIN, DVA, TREE", "picture": "animal:glass-manduriacu:1", "words": ["w:hops", "w:one", "w:two", "w:three"] },
+        { "t": "Вот солнце! И радуга!", "tr": "Vot solntse! I raduga!", "en": "Here is the sun! And the rainbow!", "say": "VOT SON-tse! i RA-du-ga", "picture": "wx:rainbow", "words": ["w:sun", "w:rainbow"] },
+        { "t": "До свидания, лягушка! До встречи!", "tr": "Do svidaniya, lyagushka! Do vstrechi!", "en": "Goodbye, frog! See you later!", "say": "do svi-DA-ni-ya, lya-GUSH-ka! do VSTRE-chi", "picture": "animal:glass-manduriacu", "words": ["w:bye", "w:seeyou"] }
+      ]
+    }
+  ]
+}

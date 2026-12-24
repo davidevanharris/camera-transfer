@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "code": "bzj",
+  "praise": [
+    {"t": "Nais!", "en": "Great!", "say": "NICE", "sure": true},
+    {"t": "Yu du gud!", "en": "Well done!", "say": "yoo doo GUD", "sure": true},
+    {"t": "Yu lisn gud!", "en": "You listened carefully!", "say": "yoo LIS-n GUD", "sure": false},
+    {"t": "Gud chrai!", "en": "Good try!", "say": "gud CHRY", "sure": false}
+  ],
+  "prompts": {
+    "listen": {"t": "Lisn.", "en": "Listen.", "say": "LIS-n", "sure": true},
+    "yourTurn": {"t": "Now yu!", "en": "Your turn!", "say": "NOW yoo (NOW rhymes with 'cow')", "sure": false},
+    "again": {"t": "Wan moa taim.", "en": "Again.", "say": "wahn MOH TIME", "sure": true},
+    "slowly": {"t": "Sloa-sloa.", "en": "Slowly.", "say": "SLOH-sloh", "sure": false},
+    "whatIsIt": {"t": "Wat dat?", "en": "What is it?", "say": "waht DAHT", "sure": false},
+    "whereIs": {"t": "Yu kyan fain {word}?", "en": "Where is {word}?", "sure": false},
+    "isIt": {"t": "Da {word}?", "en": "Is it {word}?", "sure": false},
+    "yes": {"t": "Yes.", "en": "Yes.", "say": "YES", "sure": true},
+    "no": {"t": "No.", "en": "No.", "say": "NOH", "sure": true},
+    "and": {"t": "ahn", "en": "and", "say": "ah(n)", "sure": true},
+    "today": {"t": "tideh", "en": "today", "say": "tee-DEH", "sure": true},
+    "howAreYou": {"t": "How yu di du?", "en": "How are you?", "say": "HOW yoo dee DOO (HOW rhymes with 'cow')", "sure": false},
+    "imFine": {"t": "Ah gud, tenk yu.", "en": "I'm fine, thank you.", "say": "ah GUD, TENK yoo", "sure": true},
+    "whatsYourName": {"t": "Weh yu naym?", "en": "What is your name?", "say": "weh yoo NAYM", "sure": false},
+    "myNameIs": {"t": "Mi naym {name}.", "en": "My name is {name}.", "sure": true}
+  },
+  "commands": [
+    {"id": "jump", "t": "Jomp!", "en": "Jump!", "say": "JOMP", "sure": true, "word": "w:hops"},
+    {"id": "walk", "t": "Waak!", "en": "Walk!", "say": "WAHK", "sure": true, "word": "w:walks"},
+    {"id": "sleep", "t": "Go sleep!", "en": "Sleep!", "say": "goh SLEEP", "sure": true, "word": "w:sleeps"},
+    {"id": "wave", "t": "Wayv yu han!", "en": "Wave!", "say": "WAYV yoo HAHN", "sure": false, "word": null},
+    {"id": "clap", "t": "Klap yu han!", "en": "Clap your hands!", "say": "KLAHP yoo HAHN", "sure": true, "word": null},
+    {"id": "touchHead", "t": "Tech yu hed!", "en": "Touch your head!", "say": "TECH yoo HED", "sure": false, "word": "w:head"},
+    {"id": "touchNose", "t": "Tech yu noaz!", "en": "Touch your nose!", "say": "TECH yoo NOHZ", "sure": false, "word": "w:nose"},
+    {"id": "spin", "t": "Spin roun!", "en": "Spin around!", "say": "SPIN ROWN (ROWN rhymes with 'down')", "sure": false, "word": null}
+  ],
+  "sounds": [
+    {"id": "aa", "letters": "aa", "like": "ah as in father, held long. One a on its own (blak, hat) is the same sound, only short: never the a in cat", "words": ["w:walks", "w:star", "w:storm", "w:purple", "w:black"]},
+    {"id": "ay", "letters": "ay", "like": "ay as in day", "words": ["w:rain", "w:tail", "w:eight", "w:raincoat"]},
+    {"id": "ai", "letters": "ai", "like": "eye, as in my and sky: not the ai in rain", "words": ["w:sky", "w:flies", "w:nine", "w:five", "w:island", "w:white"]},
+    {"id": "oa", "letters": "oa", "like": "oh as in boat", "words": ["w:snow", "w:coat", "w:nose", "w:four", "w:gold"]},
+    {"id": "o", "letters": "o", "like": "u as in sun and cup: son sounds like sun, ron like run", "words": ["w:sun", "w:runs", "w:hops"]},
+    {"id": "ee", "letters": "ee", "like": "ee as in see", "words": ["w:sea", "w:green", "w:leaf", "w:sleeps"]},
+    {"id": "oo", "letters": "oo", "like": "oo as in moon", "words": ["w:moon", "w:blue", "w:two", "w:shoes"]},
+    {"id": "ow", "letters": "ow", "like": "ow as in cow: never the ow in snow", "words": ["w:cloud", "w:mouth", "w:flower"]},
+    {"id": "chr", "letters": "chr", "like": "chr as in church plus r: Kriol says chree where English says three and tree", "words": ["w:three", "w:tree"]},
+    {"id": "ehn", "letters": "ehn", "like": "eh as in bed, said through the nose; the n is hardly heard. dehn after a word means more than one", "words": ["w:eyes", "w:legs", "w:wings"]}
+  ],
+  "chant": [
+    {"t": "Wan, too, chree, jomp agen!", "en": "One, two, three, jump again!", "say": "WAHN, TOO, CHREE, JOMP a-GEN", "sure": false},
+    {"t": "Foa, faiv, siks, di spring chikin di jomp.", "en": "Four, five, six, the frog hops.", "say": "FOH, FIVE, SIKS, dee spring CHIK-in dee JOMP", "sure": true},
+    {"t": "Sebm, ayt, nain, di son deh ya.", "en": "Seven, eight, nine, the sun is here.", "say": "SEB-m, AYT, NINE, dee SON deh YAH", "sure": true},
+    {"t": "Ten! Gudbai, si yu soon!", "en": "Ten! Goodbye, see you soon!", "say": "TEN! gud-BYE, see yoo SOON", "sure": true}
+  ],
+  "noAction": [],
+  "stories": [
+    {
+      "id": "rainyday",
+      "title": {"t": "Di rayn kom", "en": "The rain comes", "say": "dee RAYN KOM", "sure": false},
+      "pages": [
+        {"t": "Di spring chikin di wayr wahn hat. Di son deh ya.", "en": "The frog is wearing a hat. The sun is here.", "say": "dee spring CHIK-in dee WAIR wah(n) HAHT. dee SON deh YAH", "picture": "animal:golden:6", "words": ["w:sunhat", "w:sun"], "sure": true},
+        {"t": "Luk! Di klowd kom.", "en": "Look! The cloud comes.", "say": "LUK! dee KLOWD KOM", "picture": "wx:cloud", "words": ["w:cloud"], "sure": false},
+        {"t": "Ih di rayn! Di spring chikin di wayr wahn leef ombrela.", "en": "It is raining! The frog is wearing a leaf umbrella.", "say": "ee dee RAYN! dee spring CHIK-in dee WAIR wah(n) LEEF om-BREL-a", "picture": "animal:glass-manduriacu:7", "words": ["w:rain", "w:leafumbrella"], "sure": false},
+        {"t": "Now di son kom bak. Luk, di raynboa!", "en": "Now the sun comes back. Look, the rainbow!", "say": "NOW dee SON kom BAHK. LUK, dee RAYN-boh", "picture": "wx:rainbow", "words": ["w:sun", "w:rainbow"], "sure": false}
+      ]
+    }
+  ]
+}

@@ -44,18 +44,22 @@ enum LangPlusRegistry {
         var features: [LangFeature] = []
         // FEATURES-GO-HERE
         features.append(LangBuild.feature)
+        features.append(LangChant.feature)
         features.append(LangChat.feature)
         features.append(LangEars.feature)
         features.append(LangFrogSays.feature)
         features.append(LangGap.feature)
         features.append(LangGarden.feature)
+        features.append(LangGrownUp.feature)
         features.append(LangHop.feature)
         features.append(LangListenTap.feature)
+        features.append(LangPlacement.feature)
         features.append(LangReporter.feature)
         features.append(LangSayIt.feature)
         features.append(LangSounds.feature)
         features.append(LangSpell.feature)
         features.append(LangStory.feature)
+        features.append(LangUnits.feature)
         features.sort { $0.order < $1.order }
         return features
     }
@@ -247,7 +251,8 @@ struct LangPlusHubHost: View {
             guard !LangPlusRegistry.all.isEmpty else { return }
             context?.close()
             let animals = DailyScene.animals(day: DailyScene.dayNumber(for: Date())).map { $0.id }
-            context = LangPlusContext.make(pack: pack, weather: now, animalsToday: animals, reduceMotion: reduceMotion)
+            // Level 2 word cards join level 1 when the language has them (LangLevel2.swift); otherwise level 1 alone.
+            context = LangPlusContext.make(pack: LangLevel2.merged(pack), weather: now, animalsToday: animals, reduceMotion: reduceMotion)
         }
         .onChange(of: now) { _, newValue in
             context?.weather = newValue

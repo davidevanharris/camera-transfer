@@ -241,6 +241,5 @@ def langplus_ears_needs_a_voice(browser, base):
     assert r["back"] == [["menu", "8", None], "same"], f"closing a sitting goes back to the two games: {r['back']}"
     assert r["which"] == [["rounds", "8", "which"], 6, 2, "hear"], r["which"]
     assert r["after"] == [0, True], f"looking without answering saves nothing: {r['after']}"
-"""Not covered here: the tile on the real Language Animals screen. js/langplus/registry.js lists the game files it
-asks for (FEATURE_FILES), and "ears" has to be added to that list (and to the SHELL list in sw.js) by whoever
-owns those shared files; until then the hub does not load this game."""
+# "ears" is listed in js/langplus/registry.js FEATURE_FILES and in the SHELL list of sw.js (checked by
+# test_langplus_store.py and the offline-list tests); the tile on the real hub is not driven here.

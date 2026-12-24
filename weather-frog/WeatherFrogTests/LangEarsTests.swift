@@ -291,6 +291,10 @@ final class LangEarsTests: XCTestCase {
         XCTAssertEqual(reader.skill, .r)
         XCTAssertEqual(reader.options.count, 2)
         XCTAssertNil(LangEars.whichRound(ctx, "w:nothing"))
+        // "papá" and "papa" sound just the same: they are never the two choices of one listening round.
+        let papa = try XCTUnwrap(LangEars.whichRound(ctx, "w:papa1"))
+        XCTAssertFalse(papa.options.contains("w:papa2"), "\(papa.options)")
+        XCTAssertEqual(papa.options.count, 2)
 
         var generator = LangRandom(seed: 5)
         let rounds = LangEars.whichRounds(ctx, pairs: LangEars.pairs(ctx), using: &generator)

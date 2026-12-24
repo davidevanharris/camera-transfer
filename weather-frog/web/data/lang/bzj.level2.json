@@ -3,7 +3,7 @@
  "level": 2,
  "code": "bzj",
  "reviewed": false,
- "about": "Language Animals level 2 for Belize Kriol (Bileez Kriol, bzj), in the Belize Kriol Project / National Kriol Council spelling of the Kriol-Inglish Dikshineri, same conventions as bzj.json. NOT yet checked by a Kriol speaker. 'sure' is true only where the wording is attested or follows directly from attested forms; false marks constructed wording. Kriol has no gender or case, so there are no 'f', 'obj' or 'g' forms. Describing words stand without 'is' ('Di sloth sloa'); 'deh' is the 'is' of place; 'di' before a verb means 'is doing'; verbs never change, so 'inf' equals 't'. 'Ah' (I) keeps its capital like English 'I'. Spring, autumn and winter are skipped (Belize has a rainy and a dry season). Known overlaps a matching game must not offer as rival answers: 'di fut dehn' is both the legs (level 1) and the feet; 'jrink' and the verb chunks equal their 'inf'; 'bat' means a moth while 'ratbat' is a bat; 'weh' is 'what' and 'wehpaat' is 'where'; 'lee bit' (tiny) and 'wahn lee bit' (a little). Forest words are built on level 1 'bush' (forest). Names with no Kriol form (sloth, koala, panda, mara, guinea pig) stay in English spelling as in level 1.",
+ "about": "Language Animals level 2 for Belize Kriol (Bileez Kriol, bzj), in the Belize Kriol Project / National Kriol Council spelling of the Kriol-Inglish Dikshineri, same conventions as bzj.json. NOT yet checked by a Kriol speaker. 'sure' is true only where the wording is attested or follows directly from attested forms; false marks constructed wording. Kriol has no gender or case, so there are no 'f', 'obj' or 'g' forms. Describing words stand without 'is' ('Di sloth sloa'); 'deh' is the 'is' of place; 'di' before a verb means 'is doing' or, for a habit, 'does' (a bare action verb would sound like the past); verbs never change, so 'inf' equals 't'. 'Ah' (I) keeps its capital like English 'I'. Spring, autumn and winter are skipped (Belize has a rainy and a dry season). Known overlaps a matching game must not offer as rival answers: 'di fut dehn' is both the legs (level 1) and the feet; 'jrink' and the verb chunks equal their 'inf'; 'bat' means a moth while 'ratbat' is a bat; 'weh' is 'what' and 'wehpaat' is 'where'; 'lee bit' (tiny) and 'wahn lee bit' (a little). Forest words are built on level 1 'bush' (forest). Names with no Kriol form (sloth, koala, panda, mara, guinea pig) stay in English spelling as in level 1.",
  "notes": [
   "WHAT THIS IS. The English master for level 2 of Language Animals. Copy it to web/data/lang/<code>.level2.json, set \"code\", and fill in every empty \"t\" (the words in your language) and \"say\" (a sound guide a grown-up can read aloud, capitals on the stressed syllable, same style as <code>.json). Russian and Hebrew also add \"tr\" (romanised spelling) beside every \"t\". Do not change any id, \"en\", \"icon\", \"picture\", \"group\", \"words\", slot name or {placeholder}. Level 1 (<code>.json, 84 words) stays as it is; ids here never repeat a level 1 id, and ids in \"words\" lists may point to either level.",
   "WRITE FOR A CHILD OF 5 TO 10. Use the everyday word a parent would say, not the dictionary's first choice (es 'mamá' not 'madre' for 'my mum'; fr 'maman'). Keep to one regional standard per file, the same one as the level 1 file (es: Latin American; pt: Brazilian; fr: France; bzj: the Belize Kriol Project spelling).",
@@ -2282,7 +2282,7 @@
    "group": "bignumbers",
    "en": "thirteen",
    "t": "tertin",
-   "say": "tur-TEEN",
+   "say": "TUR-tin",
    "icon": null,
    "sure": true
   },
@@ -2291,7 +2291,7 @@
    "group": "bignumbers",
    "en": "fourteen",
    "t": "foatin",
-   "say": "foh-TEEN",
+   "say": "FOH-tin",
    "icon": null,
    "sure": true
   },
@@ -2300,7 +2300,7 @@
    "group": "bignumbers",
    "en": "fifteen",
    "t": "fiftin",
-   "say": "fif-TEEN",
+   "say": "FIF-tin",
    "icon": null,
    "sure": true
   },
@@ -2309,7 +2309,7 @@
    "group": "bignumbers",
    "en": "sixteen",
    "t": "sikstin",
-   "say": "siks-TEEN",
+   "say": "SIKS-tin",
    "icon": null,
    "sure": true
   },
@@ -2318,7 +2318,7 @@
    "group": "bignumbers",
    "en": "seventeen",
    "t": "sebmtin",
-   "say": "seb-m-TEEN",
+   "say": "SEB-m-tin",
    "icon": null,
    "sure": true
   },
@@ -2327,7 +2327,7 @@
    "group": "bignumbers",
    "en": "eighteen",
    "t": "aytin",
-   "say": "ay-TEEN",
+   "say": "AY-tin",
    "icon": null,
    "sure": true
   },
@@ -2336,7 +2336,7 @@
    "group": "bignumbers",
    "en": "nineteen",
    "t": "naintin",
-   "say": "nine-TEEN",
+   "say": "NINE-tin",
    "icon": null,
    "sure": true
   },
@@ -3436,7 +3436,7 @@
   {
    "id": "eatsfood",
    "en": "{animal} eats {food}.",
-   "t": "{animal} eet {food}.",
+   "t": "{animal} di eet {food}.",
    "slots": {
     "animal": {
      "from": "animals",
@@ -3456,7 +3456,7 @@
   {
    "id": "drinks",
    "en": "{animal} drinks {food}.",
-   "t": "{animal} jrink {food}.",
+   "t": "{animal} di jrink {food}.",
    "slots": {
     "animal": {
      "from": "animals",
@@ -3665,7 +3665,7 @@
   {
    "id": "doeswhen",
    "en": "{animal} {action} {when}.",
-   "t": "{animal} {action} {when}.",
+   "t": "{animal} di {action} {when}.",
    "slots": {
     "animal": {
      "from": "animals",
@@ -5508,8 +5508,8 @@
     },
     {
      "en": "The giant panda eats bamboo.",
-     "t": "Di jaiyant panda eet bambu.",
-     "say": "dee JYE-ant PAN-da EET bam-BOO.",
+     "t": "Di jaiyant panda di eet bambu.",
+     "say": "dee JYE-ant PAN-da dee EET bam-BOO.",
      "picture": "animal:panda-giant:3",
      "words": [
       "eats",
@@ -5519,8 +5519,8 @@
     },
     {
      "en": "The Queensland koala eats gum leaves.",
-     "t": "Di koala fahn Queensland eet gom chree leef.",
-     "say": "dee ko-AH-la fah(n) KWEENZ-land EET GUM CHREE LEEF.",
+     "t": "Di koala fahn Queensland di eet gom chree leef.",
+     "say": "dee ko-AH-la fah(n) KWEENZ-land dee EET GUM CHREE LEEF.",
      "picture": "animal:koala-qld:3",
      "words": [
       "eats",
@@ -5530,8 +5530,8 @@
     },
     {
      "en": "The Honduran white bat eats a fig.",
-     "t": "Di wait ratbat fahn Honduras eet wahn fig.",
-     "say": "dee WHITE RAHT-baht fah(n) hon-DOO-ras EET wah(n) FIG.",
+     "t": "Di wait ratbat fahn Honduras di eet wahn fig.",
+     "say": "dee WHITE RAHT-baht fah(n) hon-DOO-ras dee EET wah(n) FIG.",
      "picture": "animal:bat-white:3",
      "words": [
       "eats",
@@ -5541,8 +5541,8 @@
     },
     {
      "en": "The Mashpi glass frog eats an insect.",
-     "t": "Di glaas spring chikin fahn Mashpi eet wahn insek.",
-     "say": "dee GLAHS spring CHIK-in fah(n) MAHSH-pee EET wah(n) IN-sek.",
+     "t": "Di glaas spring chikin fahn Mashpi di eet wahn insek.",
+     "say": "dee GLAHS spring CHIK-in fah(n) MAHSH-pee dee EET wah(n) IN-sek.",
      "picture": "animal:glass-mashpi:3",
      "words": [
       "eats",
@@ -5552,8 +5552,8 @@
     },
     {
      "en": "The grey-headed flying fox drinks nectar.",
-     "t": "Di big ratbat wid gray hed jrink nekta.",
-     "say": "dee BIG RAHT-baht wid GRAY HED JRINK NEK-ta.",
+     "t": "Di big ratbat wid gray hed di jrink nekta.",
+     "say": "dee BIG RAHT-baht wid GRAY HED dee JRINK NEK-ta.",
      "picture": "animal:bat-flyingfox:3",
      "words": [
       "drinks",
@@ -5781,8 +5781,8 @@
     },
     {
      "en": "The lemur leaf frog eats an insect at night.",
-     "t": "Di lemur leef spring chikin eet wahn insek da nait.",
-     "say": "dee LEE-mur LEEF spring CHIK-in EET wah(n) IN-sek dah NITE.",
+     "t": "Di lemur leef spring chikin di eet wahn insek da nait.",
+     "say": "dee LEE-mur LEEF spring CHIK-in dee EET wah(n) IN-sek dah NITE.",
      "picture": "animal:lemurleaf:3",
      "words": [
       "eats",
@@ -5793,8 +5793,8 @@
     },
     {
      "en": "The grey-headed flying fox drinks nectar at night. Good night!",
-     "t": "Di big ratbat wid gray hed jrink nekta da nait. Gud nait!",
-     "say": "dee BIG RAHT-baht wid GRAY HED JRINK NEK-ta dah NITE. gud NITE!",
+     "t": "Di big ratbat wid gray hed di jrink nekta da nait. Gud nait!",
+     "say": "dee BIG RAHT-baht wid GRAY HED dee JRINK NEK-ta dah NITE. gud NITE!",
      "picture": "animal:bat-flyingfox:3",
      "words": [
       "drinks",
@@ -6202,10 +6202,10 @@
     {
      "who": "response",
      "en": "Bamboo, bamboo, yum, bamboo!",
-     "t": "Bambu, bambu! Ih soh sweet!",
-     "say": "bam-BOO, bam-BOO! ee soh SWEET!",
+     "t": "Bambu, bambu! Ih nais fi eet!",
+     "say": "bam-BOO, bam-BOO! ee NICE fi EET!",
      "sure": false,
-     "gloss": "Bamboo, bamboo! It is so sweet!"
+     "gloss": "Bamboo, bamboo! It is nice to eat!"
     }
    ]
   },
@@ -6609,8 +6609,8 @@
    ],
    "q": {
     "en": "What does the giant panda eat?",
-    "t": "Weh di jaiyant panda eet?",
-    "say": "weh dee JYE-ant PAN-da EET?",
+    "t": "Weh di jaiyant panda di eet?",
+    "say": "weh dee JYE-ant PAN-da dee EET?",
     "sure": false
    },
    "a": {

@@ -53,6 +53,16 @@ for _path in sorted(Path(__file__).parent.glob("test_langplus_*.py")):
         _broken.__name__ = f"{_path.stem}_imports"
         harness.TESTS.append(_broken)
 
+# Geography Animals: every tests/test_geo_*.py, picked up the same way (docs/geography-animals-spec.md 5.3).
+for _path in sorted(Path(__file__).parent.glob("test_geo_*.py")):
+    try:
+        importlib.import_module(_path.stem)
+    except Exception as _e:  # noqa
+        def _broken(browser=None, base=None, _name=_path.name, _why=f"{type(_e).__name__}: {_e}"):
+            raise AssertionError(f"{_name} could not be imported: {_why}")
+        _broken.__name__ = f"{_path.stem}_imports"
+        harness.TESTS.append(_broken)
+
 args = sys.argv[1:]
 note = ""
 if "--note" in args:

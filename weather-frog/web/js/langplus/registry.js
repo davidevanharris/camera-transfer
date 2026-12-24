@@ -13,7 +13,7 @@ import { buildContext } from "./context.js";
 // tests/test_langplus_store.py (langplus_lists_name_only_files_on_disk) compares this list with the folder.
 // Still to come, in the order of the work orders: ears, reporter, chat, sounds, chant, placement, grownup.
 // The tiles are sorted by each game's own `order`, so the order of this list does not matter.
-export const FEATURE_FILES = ["hop", "listentap", "garden", "sayit", "build", "story", "frogsays", "gap", "ears", "reporter", "chat", "sounds", "chant", "placement", "grownup", "spell"];
+export const FEATURE_FILES = ["hop", "listentap", "garden", "sayit", "build", "story", "frogsays", "gap", "ears", "reporter", "chat", "sounds", "chant", "placement", "grownup", "spell", "units"];
 
 const loaded = []; // { file, feature }
 let loading = null;
@@ -101,7 +101,8 @@ export async function mountPlusHub(host, code, { hide = [] } = {}) {
     host.removeAttribute("data-lp-open");
     if (was && !gone) { draw(); const b = wrap.querySelector(`[data-lp-feature="${was}"]`); if (b) b.focus(); }
   };
-  const [ctx] = await Promise.all([buildContext(code, { close: closeGame }), loadFeatures()]);
+  // Level 2 (level2.js) is merged in when the language has it; if that file cannot load, level 1 alone is used.
+  const [ctx] = await Promise.all([import("./level2.js").then((m) => m.buildLevel2Context(code, { close: closeGame })).catch(() => buildContext(code, { close: closeGame })), loadFeatures()]);
   if (gone || !ctx) return () => { gone = true; };
 
   function open(f) {

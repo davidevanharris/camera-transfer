@@ -387,7 +387,8 @@ def offline_uses_cache_with_age(browser, base):
 def service_worker_offline_reload(browser, base):
     s = Session(browser, base, places=["pdx"], sw=True)
     p = s.open()
-    p.evaluate("navigator.serviceWorker.ready.then(() => true)")
+    # A worker that cannot install never becomes ready: fail in seconds, do not wait for ever.
+    assert p.evaluate("Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise((r) => setTimeout(() => r(false), 20000))])"), "the service worker did not install (a file in SHELL missing or unreadable?)"
     p.reload()
     p.wait_for_function("!!navigator.serviceWorker.controller", timeout=10000)
     p.wait_for_selector("#verdict")
