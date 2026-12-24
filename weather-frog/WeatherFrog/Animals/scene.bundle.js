@@ -4946,6 +4946,7 @@ ${[0, 1, 2].map((i) => `
       this.spd = 0;
       this.hd = new Float32Array(n);
       this.cl = new Float32Array(n);
+      this.cf = new Float32Array(n + 1);
       this.cx = new Float32Array(n + 1);
       this.cy = new Float32Array(n + 1);
       this.ck = new Float32Array(n + 1);
@@ -4995,7 +4996,7 @@ ${[0, 1, 2].map((i) => `
     // Records where the head goes. Its side-to-side weave depends only on the ground it has covered, so a snake
     // that stops keeps its bends, and one that turns round leads a U-turn into the next lane for the body to follow.
     follow(dt) {
-      const ch = this.ch, th = this.th, K = this.K, X = ch.x / ch.k, R = th * 1.1;
+      const ch = this.ch, th = this.th, K = this.K, X = ch.x / ch.k, R = th * 1.5;
       if (this.tk !== ch.k || Math.abs(X - this.bu) > this.len * 0.6) this.seed();
       const dX = X - this.bu;
       this.bu = X;
@@ -5008,7 +5009,7 @@ ${[0, 1, 2].map((i) => `
       }
       let bulge = 0;
       if (this.arc < Math.PI) {
-        this.arc = SNAP ? Math.PI : Math.min(Math.PI, this.arc + dt * Math.PI / 0.8);
+        this.arc = SNAP ? Math.PI : Math.min(Math.PI, this.arc + dt * Math.PI / clamp(2.4 * R * ch.k / (ch.pace + 1e-6), 0.45, 1.2));
         this.lane = this.arcZ + this.turnS * R * (1 - Math.cos(this.arc));
         bulge = -this.dir * R * Math.sin(this.arc);
       }
@@ -5067,8 +5068,8 @@ ${[0, 1, 2].map((i) => `
         if (this.perT < 0.9) this.perT = 0.9;
       }
       this.peri = approach(this.peri, this.periOn, 3, dt);
-      const coilTo = ch.state === "sleep" ? 1 : resting && this.lazy && this.still > 2.4 ? 0.8 : 0;
-      this.coil = approach(this.coil, coilTo, coilTo > this.coil ? 1.4 : 3.2, dt);
+      const coilTo = ch.state === "sleep" ? 1 : resting && this.lazy && !this.hood && this.still > 2.4 ? 0.8 : 0;
+      this.coil = approach(this.coil, coilTo, coilTo > this.coil ? 2 : 3.2, dt);
       let want = (sp > 0.08 ? K.go : K.rest) + this.peri * K.peri;
       if (!this.hood) want = lerp(want, Math.min(want, 0.2 + 0.12 * this.peri), this.coil);
       if (ch.state === "eat") want += 0.4;
@@ -5118,7 +5119,7 @@ ${[0, 1, 2].map((i) => `
         }
         let coiled = hd[0];
         for (let i = 0; i < n; i++) {
-          if (i > 0) coiled -= sense * seg / (th * (0.8 + 1.15 * i / n));
+          if (i > 0) coiled -= sense * seg / (th * ((this.hood ? 1.25 : 0.85) + 1.15 * i / n));
           const a = lerp(hd[i], coiled, cm), l = lerp(cl[i], seg, cm);
           pts[i + 1].x = pts[i].x - Math.cos(a) * l;
           pts[i + 1].z = pts[i].z - Math.sin(a) * l;
@@ -5179,6 +5180,34 @@ ${[0, 1, 2].map((i) => `
       }
       return this.troot;
     }
+    // Where the neck is cut off in a head picture (found once per picture, by looking at it): for a side-view head
+    // the top and bottom of the neck at the picture's left edge; for the upright hood the left and right of the neck
+    // at its foot. The head is then scaled and placed so that neck is exactly as thick as the body it sits on.
+    neckOf(name) {
+      const got = this.necks || (this.necks = {});
+      if (got[name]) return got[name];
+      const r = this.P[name], up = this.hood;
+      let a = up ? r[2] * 0.13 : r[3] - 1 - this.P.strip[3] * 1.09, b = up ? r[2] * 0.55 : r[3] - 1;
+      try {
+        const w = up ? r[2] : 1, h = up ? 1 : r[3], c = document.createElement("canvas");
+        c.width = w;
+        c.height = h;
+        const g = c.getContext("2d");
+        g.drawImage(this.ch.partsPic.img, r[0] + (up ? 0 : 3), r[1] + (up ? r[3] - 5 : 0), w, h, 0, 0, w, h);
+        const d = g.getImageData(0, 0, w, h).data;
+        let lo = -1, hi = -1;
+        for (let i = 0; i < w * h; i++) if (d[i * 4 + 3] > 128) {
+          if (lo < 0) lo = i;
+          hi = i;
+        }
+        if (hi > lo + 4) {
+          a = lo;
+          b = hi;
+        }
+      } catch (e) {
+      }
+      return got[name] = [a, b];
+    }
     // Draws the head picture with its pivot at the origin. With the tongue out, its tip waves up and down.
     face(ctx, name, px, py) {
       const root = name === "headTongue" ? this.tongueRoot() : null;
@@ -5209,6 +5238,12 @@ ${[0, 1, 2].map((i) => `
         cy[i] = ground - p.z * f - p.h;
         ck[i] = p.h - 0.6 * p.z;
       }
+      const cf = this.cf;
+      for (let i = 0; i < n; i++) {
+        const dx = pts[i].x - pts[i + 1].x, dz = pts[i].z - pts[i + 1].z;
+        cf[i] = clamp((0.25 - dx / (Math.hypot(dx, dz) || 1)) / 0.5, 0, 1);
+      }
+      cf[n] = cf[n - 1];
       ctx.save();
       ctx.globalAlpha *= 0.16;
       ctx.strokeStyle = "#000";
@@ -5257,8 +5292,8 @@ ${[0, 1, 2].map((i) => `
       for (let o = 0; o < m; o++) {
         const j = ord[o], ax = qx[j + 1], ay = qy[j + 1], d = L[j + 1] - L[j];
         if (d < 1e-3) continue;
-        const a = ang[j], mid = (L[j] + L[j + 1]) * 0.5, t = mid / total;
-        let sx, sy, sWid, sHt, w;
+        const a = ang[j], mid = (L[j] + L[j + 1]) * 0.5, t = mid / total, ci = j / SUB | 0, over = lerp(cf[ci], cf[ci + 1], j / SUB - ci);
+        let sx, sy, sWid, sHt, w, mir = false;
         if (tail && mid > tailFrom) {
           const span = total - tailFrom, tw = tail[2] - 4, u0 = Math.max(0, (L[j] - tailFrom) / span), u1 = Math.min(1, (L[j + 1] - tailFrom) / span);
           sx = tail[0] + 1 + (1 - u1) * tw;
@@ -5271,7 +5306,9 @@ ${[0, 1, 2].map((i) => `
           sWid = Math.min(12, Math.max(1, d * kTex));
           sHt = strip[3];
           sy = strip[1];
-          sx = strip[0] + 1 + room - L[j + 1] * kTex % room;
+          const at = L[j + 1] * kTex % (2 * room);
+          mir = at >= room;
+          sx = strip[0] + 1 + (mir ? Math.max(0, at - room - sWid) : room - at);
         }
         if (j < m - 1) {
           const was = ang[j + 1];
@@ -5279,29 +5316,38 @@ ${[0, 1, 2].map((i) => `
           while (da > Math.PI) da -= TAU;
           while (da < -Math.PI) da += TAU;
           const steps = Math.min(40, Math.floor(Math.abs(da) / 0.06));
+          const fw = Math.min(sWid, 1.5), fsx = mir ? sx + sWid - fw : sx;
           for (let k = 1; k <= steps; k++) {
-            const r = was + da * k / (steps + 1);
             ctx.save();
             ctx.translate(ax, ay);
-            ctx.rotate(r);
-            if (Math.cos(r) < -0.02) ctx.scale(1, -1);
-            ctx.drawImage(pic.img, sx, sy, Math.min(sWid, 1.5), sHt, -1.25, -w / 2, 2.5, w);
+            ctx.rotate(was + da * k / (steps + 1));
+            if (over > 0.5) ctx.scale(1, -1);
+            ctx.drawImage(pic.img, fsx, sy, fw, sHt, -1.25, -w / 2, 2.5, w);
             ctx.restore();
           }
         }
         ctx.save();
         ctx.translate(ax, ay);
         ctx.rotate(a);
-        if (Math.cos(a) < -0.02) ctx.scale(1, -1);
-        ctx.drawImage(pic.img, sx, sy, sWid, sHt, -0.75, -w / 2, d + 1.5, w);
+        if (over < 1) {
+          ctx.save();
+          if (mir) ctx.scale(-1, 1);
+          ctx.drawImage(pic.img, sx, sy, sWid, sHt, mir ? -d - 0.75 : -0.75, -w / 2, d + 1.5, w);
+          ctx.restore();
+        }
+        if (over > 0) {
+          ctx.scale(mir ? -1 : 1, -1);
+          if (over < 1) ctx.globalAlpha *= over;
+          ctx.drawImage(pic.img, sx, sy, sWid, sHt, mir ? -d - 0.75 : -0.75, -w / 2, d + 1.5, w);
+        }
         ctx.restore();
       }
       const hx = qx[0], hy = qy[0], ha = Math.atan2(hy - cy[1], hx - cx[1]);
       const name = this.eyesShut() && P.headShut ? "headShut" : this.flick > 0 && this.flick % 0.3 > 0.07 && P.headTongue ? "headTongue" : "head";
       if (this.hood) {
-        const s = th * 3.25 / P.head[3];
-        const fx = (Math.abs(this.hface) < 0.2 ? this.hface < 0 ? -0.2 : 0.2 : this.hface) * lerp(0.86, 1.05, smooth(this.lift.x)), rot = ha + Math.PI / 2;
-        const px2 = P.head[2] * 0.34, py = P[name][3] * 0.985, tx = P.head[2] * 0.2 * s * fx, ty = -P.head[3] * 0.93 * s, c2 = Math.cos(rot), sn2 = Math.sin(rot);
+        const nk2 = this.neckOf(name), s = th / (nk2[1] - nk2[0] + 1);
+        const fx = (Math.abs(this.hface) < 0.3 ? this.hface < 0 ? -0.3 : 0.3 : this.hface) * lerp(0.95, 1.06, smooth(this.lift.x)), rot = ha + Math.PI / 2;
+        const px2 = (nk2[0] + nk2[1]) / 2, py = P[name][3] * 0.985, tx = P.head[2] * 0.2 * s * fx, ty = -P.head[3] * 0.93 * s, c2 = Math.cos(rot), sn2 = Math.sin(rot);
         this.hat = { x: hx + c2 * tx - sn2 * ty, y: hy + sn2 * tx + c2 * ty, rot: rot * 0.5 };
         ctx.save();
         ctx.translate(hx, hy);
@@ -5311,7 +5357,7 @@ ${[0, 1, 2].map((i) => `
         ctx.restore();
         return;
       }
-      const sg = this.hface < 0 ? -1 : 1, wide = Math.max(0.3, Math.abs(this.hface)), hdp = P[name], neckH = strip[3] * 1.09, hs = strip[3] / neckH, neckY = hdp[3] - 1 - neckH / 2, px = strip[3] * 0.3;
+      const sg = this.hface < 0 ? -1 : 1, wide = Math.max(0.3, Math.abs(this.hface)), hdp = P[name], nk = this.neckOf(name), hs = strip[3] / (nk[1] - nk[0] + 1), neckY = (nk[0] + nk[1]) / 2, px = strip[3] * 0.3;
       let tilt = sg < 0 ? ha - Math.PI : ha;
       while (tilt > Math.PI) tilt -= TAU;
       while (tilt < -Math.PI) tilt += TAU;

@@ -2,17 +2,18 @@
 <body style="margin:0;background:#7fa98a">
 <canvas id="c"></canvas>
 <script type="module">
-// Film strips of snakes. ?ids=a,b&act=go|turn|stop|rest|sleep|wake|eat|special|ripple&n=8&cols=4&dt=0.12&cw=460&ch=200&size=150&pre=1.2&cam=follow|fixed&joints=1
+// Film strips of snakes. ?ids=a,b&act=go|turn|stop|rest|sleep|wake|eat|special|ripple&n=8&cols=4&dt=0.12&cw=460&ch=200&size=150&pre=1.2&cam=follow|fixed&joints=1&set=drawn|life
 import { World } from "../js/critters.js";
 import { RIGS } from "../js/data/rigs.js";
+import { PHOTO_RIGS } from "../js/data/photorigs.js";
 const q = new URLSearchParams(location.search), all = Object.keys(RIGS).filter((id) => RIGS[id].plan === "snake");
 const ids = (q.get("ids") || all.join(",")).split(",").filter(Boolean), acts = (q.get("act") || "go").split(",");
 const n = +(q.get("n") || 8), cols = +(q.get("cols") || 4), dtQ = +(q.get("dt") || 0), CW = +(q.get("cw") || 460), CH = +(q.get("ch") || 200), size = +(q.get("size") || 150), preQ = q.get("pre");
 const DT = { go: 0.25, back: 0.25, turn: 0.22, stop: 0.3, rest: 0.8, sleep: 0.7, wake: 0.3, eat: 0.1, special: 0.4, ripple: 0.2 }, PRE = { sleep: 0, rest: 0, eat: 1.05, special: 0.3 };
 const fixed = q.get("cam") === "fixed", joints = q.get("joints") === "1", per = Math.ceil(n / cols), c = document.getElementById("c");
-const rows = [];
+const rows = [], life = q.get("set") === "life";
 ids.forEach((id) => acts.forEach((act) => {
-  const w = new World({ seed: +(q.get("seed") || 7), base: "../sprites/", rigs: RIGS, photos: null, lifeRigs: null });
+  const w = new World({ seed: +(q.get("seed") || 7), base: "../sprites/", rigs: RIGS, photos: life ? new Set([id]) : null, lifeRigs: life ? PHOTO_RIGS : null });
   w.setCast([{ id, kind: "Snake", move: "slither", d: 1, home: 0.45, low: 0.05, high: 0.95, index: 0, spacing: 0, leaderId: id }], { W: 1400, ground: () => 0, sizeOf: () => size });
   rows.push({ w, act, id });
 }));
@@ -27,11 +28,11 @@ async function run() {
     else if (act === "back") { ch.goTo(50, "rest"); w.step(pre); }
     else if (act === "turn") { ch.goTo(1300, "rest"); w.step(pre + 1.5); ch.goTo(50, "rest"); }
     else if (act === "stop") { ch.goTo(ch.x + size * 1.2, "rest"); w.step(pre); }
-    else if (act === "rest") { ch.goTo(ch.x + size * 1.5, "rest"); w.step(4); quiet(); w.step(pre); }
-    else if (act === "sleep") { ch.goTo(ch.x + size * 1.5, "rest"); w.step(4); quiet(); ch.act("sleep"); w.step(pre); }
-    else if (act === "wake") { ch.goTo(ch.x + size * 1.5, "rest"); w.step(4); quiet(); ch.act("sleep"); w.step(5); ch.goTo(1300, "rest"); }
-    else if (act === "eat" || act === "special") { ch.goTo(ch.x + size * 1.5, "rest"); w.step(4); quiet(); ch.act(act); w.step(pre); }
-    else if (act === "ripple") { ch.goTo(ch.x + size * 1.5, "rest"); w.step(4); quiet(); ch.ripple = 1.5; }
+    else if (act === "rest") { ch.goTo(ch.x + size * 1.5, "rest"); for (let i = 0; i < 40 && ch.plan; i++) w.step(0.5); w.step(1); quiet(); w.step(pre); }
+    else if (act === "sleep") { ch.goTo(ch.x + size * 1.5, "rest"); for (let i = 0; i < 40 && ch.plan; i++) w.step(0.5); w.step(1); quiet(); ch.act("sleep"); w.step(pre); }
+    else if (act === "wake") { ch.goTo(ch.x + size * 1.5, "rest"); for (let i = 0; i < 40 && ch.plan; i++) w.step(0.5); w.step(1); quiet(); ch.act("sleep"); w.step(5); ch.goTo(1300, "rest"); }
+    else if (act === "eat" || act === "special") { ch.goTo(ch.x + size * 1.5, "rest"); for (let i = 0; i < 40 && ch.plan; i++) w.step(0.5); w.step(1); quiet(); ch.act(act); w.step(pre); }
+    else if (act === "ripple") { ch.goTo(ch.x + size * 1.5, "rest"); for (let i = 0; i < 40 && ch.plan; i++) w.step(0.5); w.step(1); quiet(); ch.ripple = 1.5; }
     const cam0 = ch.x;
     for (let i = 0; i < n; i++) {
       w.step(dt); if (act !== "go" && act !== "turn" && act !== "back" && act !== "stop" && act !== "wake") quiet();

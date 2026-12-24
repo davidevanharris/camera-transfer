@@ -944,7 +944,7 @@ class SnakeBody extends Body {
     this.lift = { x: 0, v: 0 }; this.coil = 0; this.still = 0; this.lazy = false; this.peri = 0; this.periOn = 0; this.perT = 1.5 + ch.rand() * 3;
     this.tongue = 0; this.flick = 0; this.tWait = 0.6 + ch.rand() * 2; this.rip = 0; this.sway = 0; this.hface = 1; this.spd = 0;
     this.hd = new Float32Array(n); this.cl = new Float32Array(n);
-    this.cx = new Float32Array(n + 1); this.cy = new Float32Array(n + 1); this.ck = new Float32Array(n + 1);
+    this.cf = new Float32Array(n + 1); this.cx = new Float32Array(n + 1); this.cy = new Float32Array(n + 1); this.ck = new Float32Array(n + 1);
     this.qx = new Float32Array(m + 1); this.qy = new Float32Array(m + 1); this.qk = new Float32Array(m + 1); this.ql = new Float32Array(m + 1);
     this.ang = new Float32Array(m); this.key = new Float32Array(m); this.ord = new Int16Array(m); for (let j = 0; j < m; j++) this.ord[j] = m - 1 - j;
   }
@@ -965,7 +965,7 @@ class SnakeBody extends Body {
   // Records where the head goes. Its side-to-side weave depends only on the ground it has covered, so a snake
   // that stops keeps its bends, and one that turns round leads a U-turn into the next lane for the body to follow.
   follow(dt) {
-    const ch = this.ch, th = this.th, K = this.K, X = ch.x / ch.k, R = th * 1.1;
+    const ch = this.ch, th = this.th, K = this.K, X = ch.x / ch.k, R = th * 1.5;
     if (this.tk !== ch.k || Math.abs(X - this.bu) > this.len * 0.6) this.seed();
     const dX = X - this.bu; this.bu = X;
     if (Math.abs(dX) > 1e-7 && (dX > 0 ? 1 : -1) !== this.dir) {
@@ -975,7 +975,7 @@ class SnakeBody extends Body {
     }
     let bulge = 0;
     if (this.arc < Math.PI) {
-      this.arc = SNAP ? Math.PI : Math.min(Math.PI, this.arc + (dt * Math.PI) / 0.8);
+      this.arc = SNAP ? Math.PI : Math.min(Math.PI, this.arc + (dt * Math.PI) / clamp((2.4 * R * ch.k) / (ch.pace + 1e-6), 0.45, 1.2));   // a quick snake whips round, a slow one takes its time
       this.lane = this.arcZ + this.turnS * R * (1 - Math.cos(this.arc)); bulge = -this.dir * R * Math.sin(this.arc);
     }
     this.over = approach(this.over, 0, 6, dt);
@@ -1018,8 +1018,8 @@ class SnakeBody extends Body {
     else { this.periOn = 0; if (this.perT < 0.9) this.perT = 0.9; }
     this.peri = approach(this.peri, this.periOn, 3, dt);
     // Coiling: asleep it lies in a coil with its head on top; left alone for a while it may draw itself into a loose one.
-    const coilTo = ch.state === "sleep" ? 1 : resting && this.lazy && this.still > 2.4 ? 0.8 : 0;
-    this.coil = approach(this.coil, coilTo, coilTo > this.coil ? 1.4 : 3.2, dt);
+    const coilTo = ch.state === "sleep" ? 1 : resting && this.lazy && !this.hood && this.still > 2.4 ? 0.8 : 0;   // (a cobra keeps its hood up over a coil only to doze)
+    this.coil = approach(this.coil, coilTo, coilTo > this.coil ? 2 : 3.2, dt);
     // The head: carried low and level on the move, a little higher when stopped; a nod up rears it, a nod down strikes.
     let want = (sp > 0.08 ? K.go : K.rest) + this.peri * K.peri;
     if (!this.hood) want = lerp(want, Math.min(want, 0.2 + 0.12 * this.peri), this.coil);   // from a coil it only lifts its head a little
@@ -1061,7 +1061,7 @@ class SnakeBody extends Body {
       }
       let coiled = hd[0];
       for (let i = 0; i < n; i++) {
-        if (i > 0) coiled -= (sense * seg) / (th * (0.8 + (1.15 * i) / n));
+        if (i > 0) coiled -= (sense * seg) / (th * ((this.hood ? 1.25 : 0.85) + (1.15 * i) / n));
         const a = lerp(hd[i], coiled, cm), l = lerp(cl[i], seg, cm);
         pts[i + 1].x = pts[i].x - Math.cos(a) * l; pts[i + 1].z = pts[i].z - Math.sin(a) * l;
       }
@@ -1108,6 +1108,21 @@ class SnakeBody extends Body {
     }
     return this.troot;
   }
+  // Where the neck is cut off in a head picture (found once per picture, by looking at it): for a side-view head
+  // the top and bottom of the neck at the picture's left edge; for the upright hood the left and right of the neck
+  // at its foot. The head is then scaled and placed so that neck is exactly as thick as the body it sits on.
+  neckOf(name) {
+    const got = this.necks || (this.necks = {}); if (got[name]) return got[name];
+    const r = this.P[name], up = this.hood; let a = up ? r[2] * 0.13 : r[3] - 1 - this.P.strip[3] * 1.09, b = up ? r[2] * 0.55 : r[3] - 1;
+    try {
+      const w = up ? r[2] : 1, h = up ? 1 : r[3], c = document.createElement("canvas"); c.width = w; c.height = h;
+      const g = c.getContext("2d"); g.drawImage(this.ch.partsPic.img, r[0] + (up ? 0 : 3), r[1] + (up ? r[3] - 5 : 0), w, h, 0, 0, w, h);
+      const d = g.getImageData(0, 0, w, h).data; let lo = -1, hi = -1;
+      for (let i = 0; i < w * h; i++) if (d[i * 4 + 3] > 128) { if (lo < 0) lo = i; hi = i; }
+      if (hi > lo + 4) { a = lo; b = hi; }
+    } catch (e) { /* no canvas to look with: the usual proportions */ }
+    return (got[name] = [a, b]);
+  }
   // Draws the head picture with its pivot at the origin. With the tongue out, its tip waves up and down.
   face(ctx, name, px, py) {
     const root = name === "headTongue" ? this.tongueRoot() : null;
@@ -1124,6 +1139,12 @@ class SnakeBody extends Body {
     const f = this.depth, ground = -th * 0.5, SUB = 5, m = n * SUB;
     const cx = this.cx, cy = this.cy, ck = this.ck, qx = this.qx, qy = this.qy, qk = this.qk, L = this.ql, ang = this.ang, key = this.key, ord = this.ord;
     for (let i = 0; i <= n; i++) { const p = pts[i]; cx[i] = p.x; cy[i] = ground - p.z * f - p.h; ck[i] = p.h - 0.6 * p.z; }
+    // The skin picture is a side view with the belly along its lower edge. A stretch that runs back the other way
+    // is turned over so the belly stays underneath; where the body points toward or away from us the two views
+    // are blended, so the belly edge does not jump from one side to the other at the turn of a loop.
+    const cf = this.cf;
+    for (let i = 0; i < n; i++) { const dx = pts[i].x - pts[i + 1].x, dz = pts[i].z - pts[i + 1].z; cf[i] = clamp((0.25 - dx / (Math.hypot(dx, dz) || 1)) / 0.5, 0, 1); }
+    cf[n] = cf[n - 1];
     // Its shadow lies on the ground under it, also under a raised neck.
     ctx.save(); ctx.globalAlpha *= 0.16; ctx.strokeStyle = "#000"; ctx.lineWidth = th * 0.8; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath();
     for (let i = 0; i <= n; i += 2) { const p = pts[i], y = ground - p.z * f + th * 0.42 - Math.min(p.h, th) * 0.25; if (i) ctx.lineTo(p.x, y); else ctx.moveTo(p.x, y); }
@@ -1150,8 +1171,8 @@ class SnakeBody extends Body {
     const breath = Math.sin(ch.t * ch.breathRate + ch.seedPhase) * 0.035, creep = clamp(this.spd * 8, 0, 1) * (1 - smooth(this.spd / 0.6)) * this.K.rect * 0.05, cw = th * 2.4;
     for (let o = 0; o < m; o++) {
       const j = ord[o], ax = qx[j + 1], ay = qy[j + 1], d = L[j + 1] - L[j]; if (d < 1e-3) continue;
-      const a = ang[j], mid = (L[j] + L[j + 1]) * 0.5, t = mid / total;
-      let sx, sy, sWid, sHt, w;
+      const a = ang[j], mid = (L[j] + L[j + 1]) * 0.5, t = mid / total, ci = (j / SUB) | 0, over = lerp(cf[ci], cf[ci + 1], j / SUB - ci);
+      let sx, sy, sWid, sHt, w, mir = false;
       if (tail && mid > tailFrom) {
         // The tail picture already narrows to a point: it is laid along the last stretch of the curve.
         const span = total - tailFrom, tw = tail[2] - 4, u0 = Math.max(0, (L[j] - tailFrom) / span), u1 = Math.min(1, (L[j + 1] - tailFrom) / span);
@@ -1160,33 +1181,38 @@ class SnakeBody extends Body {
         // The sides swell and sink with each breath, and a slow creep shows as ripples passing down the belly.
         w = th * (1 - 0.42 * t * t) * (1 + breath * Math.sin(Math.PI * clamp(t * 2.2, 0, 1)) + creep * Math.sin(((mid - this.gone) * TAU) / cw));
         sWid = Math.min(12, Math.max(1, d * kTex)); sHt = strip[3]; sy = strip[1];
-        sx = strip[0] + 1 + room - ((L[j + 1] * kTex) % room);
+        // The skin repeats along the body, each repeat the mirror image of the last, so no seam shows where one
+        // ends and the next begins (a photographed pattern never matches its own other end).
+        const at = (L[j + 1] * kTex) % (2 * room); mir = at >= room;
+        sx = strip[0] + 1 + (mir ? Math.max(0, at - room - sWid) : room - at);
       }
       // A tight bend is filled with a fan of thin slices, so its outside is a round elbow and not a row of corners.
       if (j < m - 1) {
         const was = ang[j + 1]; let da = a - was; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
         const steps = Math.min(40, Math.floor(Math.abs(da) / 0.06));
-        for (let k = 1; k <= steps; k++) { const r = was + (da * k) / (steps + 1); ctx.save(); ctx.translate(ax, ay); ctx.rotate(r); if (Math.cos(r) < -0.02) ctx.scale(1, -1); ctx.drawImage(pic.img, sx, sy, Math.min(sWid, 1.5), sHt, -1.25, -w / 2, 2.5, w); ctx.restore(); }
+        const fw = Math.min(sWid, 1.5), fsx = mir ? sx + sWid - fw : sx;
+        for (let k = 1; k <= steps; k++) { ctx.save(); ctx.translate(ax, ay); ctx.rotate(was + (da * k) / (steps + 1)); if (over > 0.5) ctx.scale(1, -1); ctx.drawImage(pic.img, fsx, sy, fw, sHt, -1.25, -w / 2, 2.5, w); ctx.restore(); }
       }
-      // (The skin picture has the belly along its lower edge: a stretch that runs back toward the tail end of the
-      // screen is turned over, so the belly stays underneath.)
-      ctx.save(); ctx.translate(ax, ay); ctx.rotate(a); if (Math.cos(a) < -0.02) ctx.scale(1, -1); ctx.drawImage(pic.img, sx, sy, sWid, sHt, -0.75, -w / 2, d + 1.5, w); ctx.restore();
+      ctx.save(); ctx.translate(ax, ay); ctx.rotate(a);
+      if (over < 1) { ctx.save(); if (mir) ctx.scale(-1, 1); ctx.drawImage(pic.img, sx, sy, sWid, sHt, mir ? -d - 0.75 : -0.75, -w / 2, d + 1.5, w); ctx.restore(); }
+      if (over > 0) { ctx.scale(mir ? -1 : 1, -1); if (over < 1) ctx.globalAlpha *= over; ctx.drawImage(pic.img, sx, sy, sWid, sHt, mir ? -d - 0.75 : -0.75, -w / 2, d + 1.5, w); }
+      ctx.restore();
     }
     const hx = qx[0], hy = qy[0], ha = Math.atan2(hy - cy[1], hx - cx[1]);
     const name = this.eyesShut() && P.headShut ? "headShut" : this.flick > 0 && this.flick % 0.3 > 0.07 && P.headTongue ? "headTongue" : "head";
     if (this.hood) {
       // The hood picture stands on its own neck (low on its left): that neck carries on from the top of the raised
       // body. The hood spreads when the cobra rears, and turns to face the way the body is heading.
-      const s = (th * 3.25) / P.head[3];
-      const fx = (Math.abs(this.hface) < 0.2 ? (this.hface < 0 ? -0.2 : 0.2) : this.hface) * lerp(0.86, 1.05, smooth(this.lift.x)), rot = ha + Math.PI / 2;
-      const px = P.head[2] * 0.34, py = P[name][3] * 0.985, tx = P.head[2] * 0.2 * s * fx, ty = -P.head[3] * 0.93 * s, c = Math.cos(rot), sn = Math.sin(rot);
+      const nk = this.neckOf(name), s = th / (nk[1] - nk[0] + 1);
+      const fx = (Math.abs(this.hface) < 0.3 ? (this.hface < 0 ? -0.3 : 0.3) : this.hface) * lerp(0.95, 1.06, smooth(this.lift.x)), rot = ha + Math.PI / 2;
+      const px = (nk[0] + nk[1]) / 2, py = P[name][3] * 0.985, tx = P.head[2] * 0.2 * s * fx, ty = -P.head[3] * 0.93 * s, c = Math.cos(rot), sn = Math.sin(rot);
       this.hat = { x: hx + c * tx - sn * ty, y: hy + sn * tx + c * ty, rot: rot * 0.5 };
       ctx.save(); ctx.translate(hx, hy); ctx.rotate(rot); ctx.scale(s * fx, s); this.face(ctx, name, px, py); ctx.restore(); return;
     }
     // The head picture ends in a neck as thick as the body, low on its left edge: that neck sits over the end of the body.
     // (The neck is drawn a little thicker than the skin strip, so the head is scaled to make the two the same.)
     // The head stays nearly level (it never points at the sky when the body under it runs away from us).
-    const sg = this.hface < 0 ? -1 : 1, wide = Math.max(0.3, Math.abs(this.hface)), hdp = P[name], neckH = strip[3] * 1.09, hs = strip[3] / neckH, neckY = hdp[3] - 1 - neckH / 2, px = strip[3] * 0.3;
+    const sg = this.hface < 0 ? -1 : 1, wide = Math.max(0.3, Math.abs(this.hface)), hdp = P[name], nk = this.neckOf(name), hs = strip[3] / (nk[1] - nk[0] + 1), neckY = (nk[0] + nk[1]) / 2, px = strip[3] * 0.3;
     let tilt = sg < 0 ? ha - Math.PI : ha; while (tilt > Math.PI) tilt -= TAU; while (tilt < -Math.PI) tilt += TAU; tilt = clamp(tilt, -0.9, 0.9);
     const lx = (hdp[2] * 0.62 - px) * hs * sg * wide, ly = -neckY * hs, c = Math.cos(tilt), sn = Math.sin(tilt);
     this.hat = { x: hx + c * lx - sn * ly, y: hy + sn * lx + c * ly, rot: tilt * sg };
