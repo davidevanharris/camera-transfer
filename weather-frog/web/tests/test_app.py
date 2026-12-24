@@ -538,7 +538,7 @@ def accessibility_names_and_targets(browser, base):
     assert p.locator("[role=tablist] [role=tab]").count() == 4
     assert p.locator("#status[aria-live=polite]").count() == 1
     assert p.locator("#announce[aria-live=polite]").count() == 1
-    assert re.match(r"^Today's animals live here: .+\. (One animal is here|[23] animals are here): .+\. There are 4 secret spots to find in the picture\.$", p.locator("#sceneSummary").text_content()), p.locator("#sceneSummary").text_content()
+    assert re.match(r"^Today's animals come from .+\. (One animal is here|[23] animals are here): .+\. There are 4 secret spots to find in the picture\.$", p.locator("#sceneSummary").text_content()), p.locator("#sceneSummary").text_content()
     # Name tags are hidden from screen readers (the animal buttons carry the names); the header summary is a heading.
     assert p.get_attribute("#tags", "aria-hidden") == "true"
     assert p.locator("h1#hdrSummary").text_content().startswith("Denver: ")

@@ -301,7 +301,7 @@ struct LandscapeView: View {
 
     /// One sentence describing the whole scene, for VoiceOver.
     static func summary(landscape: Landscape?, animals: [Animal]) -> String {
-        var text = landscape.map { "Today's animals live here: \($0.title). " } ?? ""
+        var text = landscape.map { "Today's animals come from \($0.title). " } ?? ""
         guard !animals.isEmpty else { return text + "No animals right now." }
         let count = animals.count == 1 ? "One animal" : "\(animals.count) animals"
         text += "\(count): " + animals.map(\.common).joined(separator: ", ") + "."
@@ -319,25 +319,26 @@ struct LandscapeView: View {
     var body: some View {
         VStack(spacing: 6) {
             if let landscape = landscape {
-                Text("Today's animals live here: \(landscape.title)")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
+                // A small caption that belongs to the picture: it must never read as the place of the forecast above.
+                Label("Today's animals come from \(landscape.title)", systemImage: "pawprint.fill")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.white.opacity(0.92))
+                    .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 5)
-                    // A rounded rectangle, not a capsule: the title often wraps, and a capsule pinches wrapped lines.
-                    .background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    // A rounded rectangle, not a capsule: the title can wrap, and a capsule pinches wrapped lines.
+                    .background(Color.black.opacity(0.26), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .padding(.horizontal, 12)
                     .accessibilityAddTraits(.isHeader)
                 if !landscape.spots.isEmpty {
                     Text("Secret spots found: \(found.count) of \(landscape.spots.count)")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.white)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.white.opacity(0.92))
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 3)
-                        .background(Color.black.opacity(0.3), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(Color.black.opacity(0.26), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
             }
             VStack(spacing: 0) {

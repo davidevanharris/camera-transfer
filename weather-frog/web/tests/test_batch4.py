@@ -156,7 +156,7 @@ def who_appears_rule(browser, base):
     p = s.open()
     assert p.evaluate("(async () => (await import('./js/animals.js')).todayNumber())()") == 20802
     assert p.evaluate(SNAP)["land"] == "roundisland"
-    assert p.inner_text("#landTitle") == "Today's animals live here: Round Island, Mauritius"
+    assert p.inner_text("#landTitle") == "Today's animals come from Round Island, Mauritius"
     # The old hourly roster, kinds rotation and guest are gone from the code.
     code = "".join((ROOT / "js" / f).read_text() for f in ("animals.js", "animalcard.js", "forecast.js", "app.js", "learn.js", "scene.js"))
     for gone in ("roster(", "rosterAt", "KINDS", "todaysGuest", "isFlipped", "Daily guests", "Today's guest"):
@@ -277,7 +277,7 @@ def scene_landscape_picture(browser, base):
         assert r["src"] == "sprites/land-eucalypt.webp" and r["nw"] == 1200
         assert abs(r["pw"] - r["lw"]) < 1 and abs(r["ph"] - r["lw"] / 1.5) < 1 and abs(r["pb"] - r["lb"]) < 1, r
         assert not r["night"], "Portland is in daylight in the fixture"
-        assert p.inner_text("#landTitle") == "Today's animals live here: Gum tree forest, Australia"
+        assert p.inner_text("#landTitle") == "Today's animals come from Gum tree forest, Australia"
         # Animals stand on the ground of the picture (its lower part), not in the sky.
         for f in r["feet"]:
             assert r["pt"] + r["ph"] * 0.45 <= f <= r["lb"], (f, r)

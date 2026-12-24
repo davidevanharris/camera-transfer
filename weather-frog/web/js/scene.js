@@ -210,7 +210,7 @@ function build() {
     applyArtStyle(S.art, { night: sc.night }); // after the picture is placed: the paper lies exactly over it
     pic.classList.toggle("night", sc.night);
   }
-  document.getElementById("landTitle").textContent = `Today's animals live here: ${land.title}`;
+  document.getElementById("landTitle").textContent = `Today's animals come from ${land.title}`;
   // Hidden spots: real buttons a quarter of the scene wide, from the top of the plants to the ground.
   const top = L.picTop + L.picH * 0.3, bottom = Math.min(L.H - (L.wide ? 0 : 24), L.picTop + L.picH);
   document.getElementById("spots").innerHTML = land.spots.map((s, n) => {
@@ -299,7 +299,7 @@ function placeTags() {
     const cands = [[g.x - g.w / 2, under], [g.x - g.w * 0.95, under], [g.x - g.w * 0.05, under], [g.x - g.w * 1.3, under], [g.x + g.w * 0.3, under], [g.x - g.w / 2, g.head - g.h - 4], [g.x - g.w / 2, g.head - g.h * 2 - 8], [g.x + size / 2 + 4, mid], [g.x - size / 2 - 4 - g.w, mid]]
       .map(([l, t]) => ({ left: clampX(l, g.w), top: Math.max(ceil, Math.min(floor - g.h, t)) }));
     let best = null, bestScore = Infinity, pick = 0;
-    for (const [k, c] of cands.entries()) { const s = overlap({ ...g, ...c, self: g }) + (k > 4 ? g.w * g.h * 0.15 : 0) - (k === g.e.cand ? g.w * g.h * 0.2 : 0); /* under the feet is where a tag belongs */ if (s < bestScore) { best = c; bestScore = s; pick = k; } }
+    for (const [k, c] of cands.entries()) { const s = overlap({ ...g, ...c, self: g }) + (sc.args.tagsAbove ? (k <= 4 ? g.w * g.h * 0.6 : k > 6 ? g.w * g.h * 0.15 : 0) : k > 4 ? g.w * g.h * 0.15 : 0) - (k === g.e.cand ? g.w * g.h * 0.2 : 0); /* under the feet is where a tag belongs; in the app the tab bar floats over the feet, so there it goes above the head */ if (s < bestScore) { best = c; bestScore = s; pick = k; } }
     g.e.cand = pick;   // a tag stays where it was unless somewhere else is clearly better, so it does not jump about
     Object.assign(g, best);
     const st = g.e.tag.style, l = g.left.toFixed(1) + "px", tp = g.top.toFixed(1) + "px";

@@ -5554,7 +5554,7 @@ ${[0, 1, 2].map((i) => `
       applyArtStyle(S.art, { night: sc.night });
       pic.classList.toggle("night", sc.night);
     }
-    document.getElementById("landTitle").textContent = `Today's animals live here: ${land.title}`;
+    document.getElementById("landTitle").textContent = `Today's animals come from ${land.title}`;
     const top = L.picTop + L.picH * 0.3, bottom = Math.min(L.H - (L.wide ? 0 : 24), L.picTop + L.picH);
     document.getElementById("spots").innerHTML = land.spots.map((s, n) => {
       const w = L.W / 4, left = clamp2(s.x * L.W - w / 2, 0, L.W - w);
@@ -5647,7 +5647,7 @@ ${[0, 1, 2].map((i) => `
       const cands = [[g.x - g.w / 2, under], [g.x - g.w * 0.95, under], [g.x - g.w * 0.05, under], [g.x - g.w * 1.3, under], [g.x + g.w * 0.3, under], [g.x - g.w / 2, g.head - g.h - 4], [g.x - g.w / 2, g.head - g.h * 2 - 8], [g.x + size / 2 + 4, mid], [g.x - size / 2 - 4 - g.w, mid]].map(([l2, t]) => ({ left: clampX(l2, g.w), top: Math.max(ceil, Math.min(floor - g.h, t)) }));
       let best = null, bestScore = Infinity, pick = 0;
       for (const [k, c] of cands.entries()) {
-        const s = overlap({ ...g, ...c, self: g }) + (k > 4 ? g.w * g.h * 0.15 : 0) - (k === g.e.cand ? g.w * g.h * 0.2 : 0);
+        const s = overlap({ ...g, ...c, self: g }) + (sc.args.tagsAbove ? k <= 4 ? g.w * g.h * 0.6 : k > 6 ? g.w * g.h * 0.15 : 0 : k > 4 ? g.w * g.h * 0.15 : 0) - (k === g.e.cand ? g.w * g.h * 0.2 : 0);
         if (s < bestScore) {
           best = c;
           bestScore = s;
@@ -5775,7 +5775,7 @@ ${[0, 1, 2].map((i) => `
   function show() {
     if (!last2) return;
     const { landscape, animals } = dayPlan(last2.day);
-    setScene({ day: last2.day, land: landscape, list: animals, mood: last2.mood, night: !!last2.night, W: window.innerWidth, H: window.innerHeight, wide: true, fromTop: true, bottomPad: last2.bottomPad });
+    setScene({ day: last2.day, land: landscape, list: animals, mood: last2.mood, night: !!last2.night, W: window.innerWidth, H: window.innerHeight, wide: true, fromTop: true, bottomPad: last2.bottomPad, tagsAbove: true });
   }
   window.WFScene = {
     set(o) {

@@ -107,7 +107,7 @@ main{flex:1;outline:none;display:flex;flex-direction:column}
 .landpic{position:absolute;left:0;width:100%;z-index:0;pointer-events:none;user-select:none;transition:filter .6s}
 .landpic.night{filter:brightness(.62) saturate(.8) hue-rotate(-8deg)}
 .land.haspic .hills{visibility:hidden}
-.landtitle{position:absolute;z-index:6;left:10px;top:4px;margin:0;max-width:calc(100% - 20px);padding:4px 12px;border-radius:999px;background:rgba(8,20,36,.62);color:#fff;font-weight:700;font-size:.875rem;line-height:1.3;pointer-events:none}
+.landtitle{position:absolute;z-index:6;left:10px;top:4px;margin:0;max-width:calc(100% - 20px);padding:4px 12px;border-radius:999px;background:rgba(8,20,36,.5);color:#fff;font-weight:600;font-size:.75rem;line-height:1.3;pointer-events:none}
 /* Hidden spots: invisible tap areas. For keyboard users the name shows when focused. */
 #spots{position:absolute;inset:0;z-index:1;pointer-events:none}
 .spot{position:absolute;pointer-events:auto;background:transparent;border-radius:16px;-webkit-tap-highlight-color:transparent}

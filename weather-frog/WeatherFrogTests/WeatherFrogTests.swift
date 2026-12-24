@@ -207,7 +207,7 @@ final class WeatherFrogTests: XCTestCase {
         let koala = Animal(id: "b", kind: "Koala", common: "Koala", latin: "Phascolarctos cinereus")
         let land = Landscape(id: "l", title: "Gum tree forest, Australia")
         XCTAssertEqual(LandscapeView.summary(landscape: land, animals: [frog, koala]),
-                       "Today's animals live here: Gum tree forest, Australia. 2 animals: Emerald glass frog, Koala.")
+                       "Today's animals come from Gum tree forest, Australia. 2 animals: Emerald glass frog, Koala.")
         XCTAssertEqual(LandscapeView.summary(landscape: nil, animals: []), "No animals right now.")
         XCTAssertEqual(Fmt.compassWord(45), "northeast")
         XCTAssertEqual(Fmt.compassWord(350), "north")

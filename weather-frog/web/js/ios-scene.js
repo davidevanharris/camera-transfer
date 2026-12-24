@@ -17,7 +17,7 @@ let last = null;
 function show() {
   if (!last) return;
   const { landscape, animals } = dayPlan(last.day);
-  setScene({ day: last.day, land: landscape, list: animals, mood: last.mood, night: !!last.night, W: window.innerWidth, H: window.innerHeight, wide: true, fromTop: true, bottomPad: last.bottomPad });
+  setScene({ day: last.day, land: landscape, list: animals, mood: last.mood, night: !!last.night, W: window.innerWidth, H: window.innerHeight, wide: true, fromTop: true, bottomPad: last.bottomPad, tagsAbove: true });
 }
 window.WFScene = {
   set(o) {
