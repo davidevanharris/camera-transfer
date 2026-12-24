@@ -224,7 +224,7 @@ enum LearnScanner {
             var partial = builder.finish()
             LearnHabitCounter.merge(habits.finish(), into: &partial)
             sharpSpeeds.merge(into: &partial)
-            store.update { $0.photos.merge(partial) }
+            store.update { $0.photos.merge(partial); LearnSharpSpeedCounter.bound(&$0.photos) }
             store.markRead(identifiers)
             store.markCountedShots(countedShots)
             done += identifiers.count
