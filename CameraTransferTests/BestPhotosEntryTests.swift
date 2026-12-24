@@ -48,15 +48,37 @@ final class BestPhotosEntryTests: XCTestCase {
     }
 
     func testEveryPresetOpensOnARangeThatIsNotEmpty() {
-        // Includes a moment just after midnight and one just before, where a day boundary could slip.
-        let midday = Date(timeIntervalSince1970: 1_765_543_200)
-        let startOfDay = calendar.startOfDay(for: midday)
-        for now in [midday, startOfDay.addingTimeInterval(1), startOfDay.addingTimeInterval(86_399)] {
-            for preset in BestPhotosRange.Preset.allCases {
-                let range = BestPhotosRouting.openingRange(preset, now: now, calendar: calendar)
-                XCTAssertLessThan(range.start, range.end, preset.rawValue)
-                XCTAssertLessThanOrEqual(range.start, now, preset.rawValue)
-                XCTAssertGreaterThan(range.end, now, preset.rawValue)
+        // Every time of day (just after midnight, midday, just before midnight) in zones far east and west of
+        // UTC, a half-hour zone, and zones whose clocks change (on a day whose midnight may not exist). Today,
+        // This Week and Last Trip (falling back to today) contain now; Yesterday is the whole day before today,
+        // so it ends where today starts, never after now.
+        let zones = ["UTC", "Pacific/Kiritimati", "Pacific/Pago_Pago", "Asia/Kolkata", "America/Santiago",
+                     "America/Havana", "Europe/London", "Australia/Lord_Howe"]
+        let instants = [1_765_543_200.0, 1_741_489_200, 1_743_296_400, 1_757_224_800]
+        for zone in zones {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(identifier: zone)!
+            calendar.locale = Locale(identifier: "en_US_POSIX")
+            for instant in instants {
+                let reference = Date(timeIntervalSince1970: instant)
+                let startOfDay = calendar.startOfDay(for: reference)
+                let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay)!
+                for now in [startOfDay.addingTimeInterval(1), reference, endOfDay.addingTimeInterval(-1)] {
+                    let today = calendar.startOfDay(for: now)
+                    for preset in BestPhotosRange.Preset.allCases {
+                        let label = "\(preset.rawValue) in \(zone) at \(now)"
+                        let range = BestPhotosRouting.openingRange(preset, now: now, calendar: calendar)
+                        XCTAssertLessThan(range.start, range.end, label)
+                        if preset == .yesterday {
+                            XCTAssertEqual(range.end, today, label)
+                            XCTAssertLessThanOrEqual(range.end, now, label)
+                            XCTAssertEqual(calendar.dateComponents([.day], from: range.start, to: range.end).day, 1, label)
+                        } else {
+                            XCTAssertLessThanOrEqual(range.start, now, label)
+                            XCTAssertGreaterThan(range.end, now, label)
+                        }
+                    }
+                }
             }
         }
     }

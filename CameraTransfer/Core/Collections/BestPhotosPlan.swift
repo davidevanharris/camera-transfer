@@ -44,9 +44,9 @@ struct BestPhotosRange: Hashable, Sendable {
     }
 
     /// "Dec 5 – 13" or "Sat, Dec 12"
-    func label(_ calendar: Calendar = .current) -> String {
+    func label(_ calendar: Calendar = .current, now: Date = Date()) -> String {
         let last = end.addingTimeInterval(-1)
-        if calendar.isDate(start, inSameDayAs: last) { return StorySuggester.dayName(start, now: Date(), calendar: calendar) }
+        if calendar.isDate(start, inSameDayAs: last) { return StorySuggester.dayName(start, now: now, calendar: calendar) }
         return StorySuggester.dayRange(start, last, calendar: calendar)
     }
 }
