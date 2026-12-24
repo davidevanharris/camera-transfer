@@ -7,7 +7,20 @@ struct WhatsNewEntry: Codable, Equatable, Identifiable, Sendable {
     var title: String
     var changes: [String]
     var unverified: [String]
+    /// Every change of this version, grouped ("Culling", "Import", ...). `changes` stays the short list
+    /// the card shows first; older files without groups decode with nil.
+    var sections: [WhatsNewSection]? = nil
     var id: String { version }
+
+    /// How many lines the grouped list has.
+    var sectionLineCount: Int { (sections ?? []).reduce(0) { $0 + $1.changes.count } }
+}
+
+/// One group of changes in a version ("Culling"), shown under All Changes.
+struct WhatsNewSection: Codable, Equatable, Identifiable, Sendable {
+    var title: String
+    var changes: [String]
+    var id: String { title }
 }
 
 enum WhatsNew {

@@ -88,6 +88,7 @@ struct WelcomeView: View {
                  rows: [
                     ("square.and.arrow.down", "Import", "From a card, a cable or your camera's Wi-Fi."),
                     ("rectangle.stack.badge.minus", "Cull", "See each burst together. You decide what to keep."),
+                    ("graduationcap", "Learn", "Lessons, and tips from your own photos and camera manuals."),
                     ("iphone", "On this device", "Analysis happens on this \(AppIdentity.deviceWord). This app does not upload your library.")
                  ])
     }

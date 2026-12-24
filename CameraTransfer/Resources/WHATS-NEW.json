@@ -4,20 +4,90 @@
       "version": "1.0",
       "title": "A calmer app shell",
       "changes": [
-        "Wildlife Log names the species: birds, mammals, reptiles, amphibians, butterflies and dragonflies, on this device with the open BioCLIP 2 model. When it is unsure it names the genus or family instead. Pick or type the right name in an entry, and the log lists the species you saw. It is on for devices with 8 GB of memory or more; on others, tap Identify Species.",
-        "Cull finds a small bird or animal as the subject, even in front of a sharp background, and is less likely to pick a photo where the focus missed it.",
-        "Cull judges sharpness on the bird or animal itself, not on sharp sticks or leaves behind it, so a frame where the subject moved is no longer picked over a sharp one. Frames about as sharp as the pick are no longer called soft; they are set aside as looking like the pick.",
-        "Because focus checking improved, your photos are analyzed again once after this update. Your Keep and Reject marks and your unfinished culls stay, and the earlier results are shown until the new ones are ready. This now happens overnight while the device charges, or while you use Cull.",
-        "Cull lists the culls you have not finished under Continue Reviewing. Tap one to carry on with its saved analysis and marks; only photos added since are analyzed.",
-        "Analyze new photos overnight: while your iPhone or iPad is charging and not in use, the app analyzes new photos so Cull and Best Photos are ready in the morning. iOS picks the time, and it never uses the network. It is on; turn it off in Settings > Cull Settings.",
-        "Learn, in In This App: tips from the settings of your own photos and what Cull found in them, and the PDF manuals of your cameras that you add from Files, with search and bookmarks. It works offline and stores only totals.",
-        "Finish in Cull says what it will do and shows only the steps that apply. It stays greyed out until there is something to finish.",
-        "Library Tools: Favorites Not in an Album shows the favorites that are not yet in an album you pick.",
-        "One activity pill at the bottom of the screen shows what is running on other tabs. Tap it to go there.",
-        "Undo after deleting items stored in this app and after changing a setting.",
-        "History by day, with search by date, camera or album, and Settings with a search field."
+        "Learn has its own tab: short lessons with field drills, tips from your own photos, and your camera manuals.",
+        "Keep Best 1 and Keep Best 2 under the photo in Burst Review keep the top frames and set the rest aside in one tap.",
+        "Undo Apply in Photos on the Finish sheet takes back what Apply changed, for 10 minutes afterwards."
       ],
-      "unverified": []
+      "unverified": [],
+      "sections": [
+        {
+          "title": "Culling",
+          "changes": [
+            "Keep Best 1 and Keep Best 2 under the photo in Burst Review and One-Handed Review keep the top frames and set the rest aside. On an iPad keyboard, press 1 or 2. Accept Suggestions is now in the Burst menu.",
+            "Keep Best 1 per Burst… in the burst list's More menu keeps the top frame of every burst that still needs review and rejects the rest, in one step you can undo. Favorites stay.",
+            "Keep Exactly… in the same menu keeps the number of photos you type across the whole trip, best of each species first, and shows a preview before anything changes.",
+            "Tap Next on the last burst to see how many bursts you reviewed, kept and set aside, with Finish… and Look at Set-Aside Photos. Undo brings the last burst back.",
+            "Close-ups in Burst Review shows each frame's eye or head side by side, with how sharp it is next to the sharpest. Tap one to see that frame.",
+            "Clipping Warning, next to Focus Peaking in Burst Review, marks clipped highlights in red and blocked shadows in blue.",
+            "While you scrub through a burst, the suggested pick and the frames you kept give a firmer tap and a brief ring.",
+            "In a long, fast burst, Burst Review can point to the frame where the subject takes off. Go There shows it, and one tap keeps the frames around it. It is a guess: nothing changes until you choose.",
+            "Exposure brackets are a group of their own, and every frame is kept unless you choose otherwise.",
+            "Focus stacks made by an OM System camera are one group, with the stacked photo first. High Res Shot, Live ND and Live Composite photos are named as such.",
+            "Cull Options has one Motion blur choice: Forgive wings & panning, or Count all blur.",
+            "Settings › Cull Settings and Cull Options… in Cull open the same page, with the tuning first.",
+            "The Cull screen is shorter: a card you started culling is under Continue Reviewing, and one Cull Before Importing… row is named for the card.",
+            "Best of Today, from the Home Screen or Shortcuts, opens Best Photos on today. Days ranked overnight and photos still on a card or folder are under Ranked Days and Cards.",
+            "Cull finds a small bird or animal as the subject, even in front of a sharp background, and is less likely to pick a photo where the focus missed it.",
+            "Cull judges sharpness on the bird or animal itself, not on sharp sticks or leaves behind it, so a frame where the subject moved is no longer picked over a sharp one. Frames about as sharp as the pick are no longer called soft; they are set aside as looking like the pick.",
+            "Because focus checking improved, your photos are analyzed again once after this update. Your Keep and Reject marks and your unfinished culls stay, and the earlier results are shown until the new ones are ready. This now happens overnight while the device charges, or while you use Cull.",
+            "Cull lists the culls you have not finished under Continue Reviewing. Tap one to carry on with its saved analysis and marks; only photos added since are analyzed.",
+            "Analyze new photos overnight: while your iPhone or iPad is charging and not in use, the app analyzes new photos so Cull and Best Photos are ready in the morning. iOS picks the time, and it never uses the network. It is on; turn it off in Settings > Cull Settings."
+          ]
+        },
+        {
+          "title": "Sharing and Finish",
+          "changes": [
+            "Share Kept… on the Finish sheet, next to Share Favorites…, opens Review Before Sharing: where to send, whether to remove location, the album and a caption.",
+            "Undo Apply in Photos, on the Finish sheet for 10 minutes, takes the photos back out of the Cull albums and turns off only the Favorites and ratings Apply set. Apply no longer asks first, because it deletes nothing.",
+            "Settings › Sharing › Name on Shared Copies adds your name and copyright to every copy you share, export or save as a new photo, with an optional small watermark. Your originals are not changed.",
+            "Finish in Cull says what it will do and shows only the steps that apply. It stays greyed out until there is something to finish.",
+            "Library Tools: Favorites Not in an Album shows the favorites that are not yet in an album you pick."
+          ]
+        },
+        {
+          "title": "Import",
+          "changes": [
+            "A Today card on the Import tab says what came in today and what is left to review. Continue takes you to the next step.",
+            "Make Album on an import's done card puts the photos in one album for the trip, or one per day. Undo takes out exactly what was added.",
+            "Import new photos as soon as this card connects, in a card's import options, starts the import with that card's saved options. It never deletes from the card and waits for you when space is short.",
+            "An import's Done notification has a Review Bursts button that opens the new bursts in Cull.",
+            "The Import Log and the Cull Log are in Settings › Advanced › Logs and Troubleshooting, no longer in the Import and Cull menus.",
+            "History by day, with search by date, camera or album, and Settings with a search field.",
+            "One activity pill at the bottom of the screen shows what is running on other tabs. Tap it to go there."
+          ]
+        },
+        {
+          "title": "Wildlife",
+          "changes": [
+            "Wildlife Log names the species: birds, mammals, reptiles, amphibians, butterflies and dragonflies, on this device with the open BioCLIP 2 model. When it is unsure it names the genus or family instead. Pick or type the right name in an entry, and the log lists the species you saw. It is on for devices with 8 GB of memory or more; on others, tap Identify Species.",
+            "The Wildlife Log has a Life List: each species you named, when you first saw it and on how many outings. Entries with a species new to you get a First sighting badge.",
+            "In the Wildlife Log, Export Sightings… saves the species you named as an eBird Record Format or iNaturalist CSV file. Location is left out unless you turn on Include photo location. Nothing is uploaded."
+          ]
+        },
+        {
+          "title": "Learn",
+          "changes": [
+            "Learn has its own tab: tips from your own photos and what Cull found in them, and your camera manuals with search and bookmarks. It works offline and stores only totals.",
+            "Lessons, under Practice: short lessons with field drills.",
+            "About You asks how you like to shoot. Daily Practice is five quick questions a day, picked for the skills you most need.",
+            "How to Make This Better, in Full Screen and the Best Photos viewer, gives advice for one photo from its settings and Cull's checks. Your Photography, in Learn, looks at all your photos. Both are written on this device.",
+            "Tips you have got better at are listed under Improved. Look it up in the manual opens your camera manual at the page for that setting.",
+            "Open a camera manual PDF from Safari or Files and it is added to Camera Manuals.",
+            "After you finish a cull, Tomorrow's Settings names the day's most common problem, such as movement blur, with counts. Open Setup shows a matching setup from your camera's guide.",
+            "Sharp Shutter Speeds shows how often your photos came out sharp at each shutter speed, by focal length or lens, and your own safe handheld speed."
+          ]
+        },
+        {
+          "title": "Stability",
+          "changes": [
+            "Fewer crashes when analyzing very large photos or a large Photos library, or when memory is short.",
+            "The app frees memory when you leave it, and Cull no longer waits forever for a photo Photos does not send.",
+            "Your Keep and Reject marks are saved safely when you leave the app, without a pause.",
+            "Damaged videos and odd values no longer stop the app.",
+            "Undo after deleting items stored in this app and after changing a setting."
+          ]
+        }
+      ]
     }
   ]
 }

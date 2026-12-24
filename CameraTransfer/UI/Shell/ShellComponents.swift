@@ -129,6 +129,7 @@ struct WhatsNewSheet: View {
                         Image(systemName: StatusKind.done.symbol).foregroundStyle(StatusStyle.color(.done))
                     }
                 }
+                WhatsNewAllChanges(entry: entry)
                 if let openCameras {
                     Text("Camera Compatibility").font(.headline).padding(.top, Spacing.s).accessibilityAddTraits(.isHeader)
                     Button(action: openCameras) {
