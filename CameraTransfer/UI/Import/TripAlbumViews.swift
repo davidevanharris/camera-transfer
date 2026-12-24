@@ -52,6 +52,8 @@ final class TripAlbumSheetModel {
     var errorText: String?
     @ObservationIgnored private var known: [TripAlbumRecord] = []
     @ObservationIgnored private let stopFlag = ImportCancelFlag()
+    /// Bumped by every replan, so a slower look-up for the other mode never overwrites the current one.
+    @ObservationIgnored private var lookUpGeneration = 0
 
     init(candidates: [AlbumCandidate]) {
         self.candidates = candidates
@@ -61,15 +63,19 @@ final class TripAlbumSheetModel {
 
     private func replan() {
         plan = TripAlbumPlanner.plan(candidates, mode: mode, known: known)
-        Task { await lookUpExisting() }
+        lookUpGeneration += 1
+        let generation = lookUpGeneration
+        let proposals = plan.proposals
+        Task { await lookUpExisting(proposals, generation: generation) }
     }
 
-    private func lookUpExisting() async {
+    private func lookUpExisting(_ proposals: [TripAlbumProposal], generation: Int) async {
         let writer = LTLiveAlbumWriter()
         var found: Set<String> = []
-        for proposal in plan.proposals {
+        for proposal in proposals {
             if await writer.findAlbum(title: proposal.title, inFolder: nil) != nil { found.insert(proposal.id) }
         }
+        guard generation == lookUpGeneration else { return }
         existing = found
     }
 
