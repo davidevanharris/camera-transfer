@@ -1,4 +1,5 @@
 import XCTest
+import UserNotifications
 @testable import CameraTransfer
 
 /// "Review Bursts" on the import's Done notification: identifiers, when the button is offered, and the
@@ -8,14 +9,16 @@ final class ImportReviewNotificationTests: XCTestCase {
     private let base = Date(timeIntervalSince1970: 1_700_000_000)
 
     /// One unit per file name, each with a capture time `seconds` after `base`; done units get an asset.
-    private func session(_ names: [String], seconds: [Double?], done: Set<Int>? = nil, id: String = "s1") -> ImportSessionState {
-        let units = names.map { [$0] }
+    private func session(_ names: [String], seconds: [Double?], done: Set<Int>? = nil, id: String = "s1",
+                         fileIDs: [String]? = nil) -> ImportSessionState {
+        let ids = fileIDs ?? names
+        let units = ids.map { [$0] }
         let header = ImportSessionState.Header(sessionID: id, sourceID: "card", sourceName: "CARD_A", options: ImportOptions(),
                                                units: units, unitNames: names, startedAt: base,
                                                unitCaptureDates: seconds.map { $0.map { base.addingTimeInterval($0) } })
         var state = ImportSessionState(header: header)
-        for (index, name) in names.enumerated() where done?.contains(index) ?? true {
-            state.apply(.init(unitID: name, status: .done(assetIdentifier: "asset-\(index)")))
+        for (index, unitID) in ids.enumerated() where done?.contains(index) ?? true {
+            state.apply(.init(unitID: unitID, status: .done(assetIdentifier: "asset-\(index)")))
         }
         return state
     }
@@ -114,5 +117,158 @@ final class ImportReviewNotificationTests: XCTestCase {
         let offer = ImportReviewNotification.Offer(sessionID: "s1", assetIDs: ["a"], burstCount: 3)
         let decoded = try JSONDecoder().decode(ImportReviewNotification.Offer.self, from: JSONEncoder().encode(offer))
         XCTAssertEqual(decoded, offer)
+    }
+    // MARK: Offer: more cases
+
+    func testDeviceFileIDsUseTheUnitNamesForKindAndCounter() throws {
+        // A camera connected by cable lists files by its own numeric ids, not by file name.
+        let state = session(["P1010001.JPG + P1010001.ORF", "P1010002.JPG + P1010002.ORF"], seconds: [0, 0.5],
+                            fileIDs: ["1001", "1002"])
+        let offer = try XCTUnwrap(ImportReviewNotification.offer(state: state, isDone: true))
+        XCTAssertEqual(offer.burstCount, 1)
+        XCTAssertEqual(offer.assetIDs, ["asset-0", "asset-1"])
+    }
+
+    func testDeviceVideosByNameNeverMakeABurst() {
+        let state = session(["C0001.MP4", "C0002.MP4"], seconds: [0, 0], fileIDs: ["7", "8"])
+        XCTAssertNil(ImportReviewNotification.offer(state: state, isDone: true))
+    }
+
+    func testEmptyImportHasNoButton() {
+        XCTAssertNil(ImportReviewNotification.offer(state: session([], seconds: []), isDone: true))
+    }
+
+    func testRecordWithoutCaptureDatesHasNoButton() {
+        let header = ImportSessionState.Header(sessionID: "s1", sourceID: "card", sourceName: "CARD_A", options: ImportOptions(),
+                                               units: [["P1010001.JPG"], ["P1010002.JPG"]],
+                                               unitNames: ["P1010001.JPG", "P1010002.JPG"], startedAt: base)
+        var state = ImportSessionState(header: header)
+        state.apply(.init(unitID: "P1010001.JPG", status: .done(assetIdentifier: "a")))
+        state.apply(.init(unitID: "P1010002.JPG", status: .done(assetIdentifier: "b")))
+        XCTAssertNil(ImportReviewNotification.offer(state: state, isDone: true))
+    }
+
+    func testDoneWithoutAnAssetIdentifierIsNotOffered() throws {
+        // Saved to Files (no Photos asset): never part of the review.
+        let header = ImportSessionState.Header(sessionID: "s1", sourceID: "card", sourceName: "CARD_A", options: ImportOptions(),
+                                               units: [["A1.JPG"], ["A2.JPG"], ["A3.JPG"]], unitNames: ["A1.JPG", "A2.JPG", "A3.JPG"],
+                                               startedAt: base, unitCaptureDates: [base, base, base])
+        var state = ImportSessionState(header: header)
+        state.apply(.init(unitID: "A1.JPG", status: .done(assetIdentifier: nil)))
+        state.apply(.init(unitID: "A2.JPG", status: .done(assetIdentifier: "b")))
+        state.apply(.init(unitID: "A3.JPG", status: .done(assetIdentifier: "c")))
+        let offer = try XCTUnwrap(ImportReviewNotification.offer(state: state, isDone: true))
+        XCTAssertEqual(offer.assetIDs, ["b", "c"])
+    }
+
+    // MARK: Delegate and categories at launch (fake notification center)
+
+    private final class FakeCenter: NotificationCenterPort {
+        var delegate: (any UNUserNotificationCenterDelegate)?
+        var categories: Set<UNNotificationCategory> = []
+        var mergeCalls = 0
+        func mergeCategory(_ category: UNNotificationCategory) {
+            mergeCalls += 1
+            categories = ImportReviewNotificationCenter.merged(categories, with: category)
+        }
+    }
+
+    private final class OtherDelegate: NSObject, UNUserNotificationCenterDelegate {}
+
+    private var responder: ImportNotificationResponder { ImportNotificationResponder.shared }
+
+    override func tearDown() {
+        // The responder is shared: put back the fallback the app uses.
+        responder.fallback = NightReminderTapHandler.shared
+        super.tearDown()
+    }
+
+    /// The app's order: `NightAnalysis.registerAtLaunch()` (App init) sets the overnight handler, then the
+    /// app delegate's launch installs the responder, which hands everything else to that handler.
+    func testLaunchOrderLeavesTheResponderWithTheOvernightHandlerBehindIt() {
+        let center = FakeCenter()
+        center.delegate = NightReminderTapHandler.shared
+        ImportReviewNotificationCenter.install(on: center)
+        XCTAssertTrue(center.delegate === responder)
+        XCTAssertTrue(responder.fallback === NightReminderTapHandler.shared)
+    }
+
+    /// Reversed order: the overnight handler is set after the install. The root view's check puts the
+    /// responder back, still forwarding to the overnight handler.
+    func testReversedOrderIsRepairedWhenTheRootAppears() {
+        let center = FakeCenter()
+        ImportReviewNotificationCenter.install(on: center)
+        center.delegate = NightReminderTapHandler.shared
+        ImportReviewNotificationCenter.ensureDelegate(on: center)
+        XCTAssertTrue(center.delegate === responder)
+        XCTAssertTrue(responder.fallback === NightReminderTapHandler.shared)
+    }
+
+    func testInstallWithNoDelegateStillForwardsToTheOvernightHandler() {
+        let center = FakeCenter()
+        ImportReviewNotificationCenter.install(on: center)
+        XCTAssertTrue(center.delegate === responder)
+        XCTAssertTrue(responder.fallback === NightReminderTapHandler.shared)
+    }
+
+    func testInstallingTwiceNeverForwardsToItself() {
+        let center = FakeCenter()
+        center.delegate = NightReminderTapHandler.shared
+        ImportReviewNotificationCenter.install(on: center)
+        ImportReviewNotificationCenter.install(on: center)
+        ImportReviewNotificationCenter.ensureDelegate(on: center)
+        XCTAssertTrue(center.delegate === responder)
+        XCTAssertFalse(responder.fallback === responder, "forwarding to itself would loop")
+        XCTAssertTrue(responder.fallback === NightReminderTapHandler.shared)
+        responder.fallback = responder
+        XCTAssertTrue(responder.fallback === NightReminderTapHandler.shared, "the responder refuses itself as fallback")
+    }
+
+    func testAnotherDelegateSetLaterKeepsGettingItsNotifications() {
+        let center = FakeCenter()
+        ImportReviewNotificationCenter.install(on: center)
+        let other = OtherDelegate()
+        center.delegate = other
+        ImportReviewNotificationCenter.ensureDelegate(on: center)
+        XCTAssertTrue(center.delegate === responder)
+        XCTAssertTrue(responder.fallback === other)
+    }
+
+    func testCategoriesKeepOthersAndHoldOneCopyOfOurs() {
+        let center = FakeCenter()
+        let other = UNNotificationCategory(identifier: "other.category", actions: [], intentIdentifiers: [], options: [])
+        let stale = UNNotificationCategory(identifier: ImportReviewNotification.categoryID, actions: [], intentIdentifiers: [], options: [])
+        center.categories = [other, stale]
+        ImportReviewNotificationCenter.install(on: center)
+        ImportReviewNotificationCenter.install(on: center)
+        XCTAssertEqual(center.categories.count, 2)
+        XCTAssertTrue(center.categories.contains { $0.identifier == "other.category" })
+        let ours = center.categories.filter { $0.identifier == ImportReviewNotification.categoryID }
+        XCTAssertEqual(ours.count, 1)
+        XCTAssertEqual(ours.first?.actions.map(\.identifier), [ImportReviewNotification.reviewActionID])
+        XCTAssertEqual(ours.first?.actions.first?.title, "Review Bursts")
+        XCTAssertTrue(ours.first?.actions.first?.options.contains(.foreground) ?? false)
+    }
+
+    /// The overnight reminder has no category and its own identifier: its tap (and every plain tap) goes
+    /// on to the overnight handler, which opens Continue Reviewing as before.
+    func testOvernightReminderTapIsForwarded() {
+        let plainTap = "com.apple.UNNotificationDefaultActionIdentifier"
+        XCTAssertEqual(ImportNotificationResponder.decision(actionIdentifier: plainTap, categoryIdentifier: "", userInfo: [:]), .forward)
+        XCTAssertEqual(ImportNotificationResponder.decision(actionIdentifier: plainTap, categoryIdentifier: ImportReviewNotification.categoryID,
+                                                            userInfo: [ImportReviewNotification.sessionKey: "s1"]), .forward)
+        XCTAssertEqual(ImportNotificationResponder.decision(actionIdentifier: ImportReviewNotification.reviewActionID,
+                                                            categoryIdentifier: ImportReviewNotification.categoryID,
+                                                            userInfo: [ImportReviewNotification.sessionKey: "s1"]),
+                       .review(.reviewBursts(sessionID: "s1")))
+    }
+
+    // MARK: Root routing
+
+    func testImportScreenAlreadyReviewingGetsNoSecondCover() {
+        XCTAssertEqual(ImportReviewRouting.step(alreadyReviewing: false, somethingPresented: true, canOpenSession: true), .leaveAsIs)
+        XCTAssertEqual(ImportReviewRouting.step(alreadyReviewing: true, somethingPresented: false, canOpenSession: true), .leaveAsIs)
+        XCTAssertEqual(ImportReviewRouting.step(alreadyReviewing: false, somethingPresented: false, canOpenSession: true), .present)
+        XCTAssertEqual(ImportReviewRouting.step(alreadyReviewing: false, somethingPresented: false, canOpenSession: false), .openCullTab)
     }
 }

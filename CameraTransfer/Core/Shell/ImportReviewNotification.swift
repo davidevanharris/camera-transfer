@@ -14,8 +14,8 @@ enum ImportReviewNotification {
     /// userInfo key: the import session the notification is about.
     static let sessionKey = "importSessionID"
 
-    /// What a Done notification can offer: the photos the import added to Photos, kept until the button
-    /// is tapped (or the next import replaces it). Never shown on the Lock Screen.
+    /// What a Done notification can offer: the photos the import added to Photos, kept until the next
+    /// import's notification replaces it. Only identifiers; nothing is shown on the Lock Screen.
     struct Offer: Codable, Equatable, Sendable {
         var sessionID: String
         /// Photos identifiers of what the import added, in import order.
@@ -35,8 +35,10 @@ enum ImportReviewNotification {
         for (index, unitID) in units.enumerated() {
             guard case .done(let asset?) = state.status(of: unitID) else { continue }
             assetIDs.append(asset)
+            // File ids can be a device's own ids, so the file name comes from the unit's name ("A.JPG + A.ORF",
+            // primary first); an older record without names falls back to the id.
             let name = index < state.header.unitNames.count ? state.header.unitNames[index] : unitID
-            let primary = state.header.units[index].first ?? unitID
+            let primary = name.components(separatedBy: " + ").first ?? name
             // Videos are never part of a burst.
             guard CardFileKind.classify(primary) != .video else { continue }
             let date = dates.flatMap { index < $0.count ? $0[index] : nil }
