@@ -37,6 +37,7 @@ struct ImportStartSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.m) {
                     header
+                    ImportAutoImportHeldNote(model: model, sourceID: sourceID)
                     if typeSize >= .accessibility3 {
                         // From AX3 the button comes directly under the header (spec 2.18).
                         slot
@@ -262,6 +263,7 @@ struct ImportStartSheet: View {
             set: { model.options.destination = $0; model.optionsTouched = true }),
                         values: [(.photos, "Photos"), (.appFolder, "This App\u{2019}s Folder"), (.share, "Share Sheet")])
             .equatable()
+        ImportAutoImportToggle(model: model, sourceID: sourceID)
     }
 
     private var figures: some View {
