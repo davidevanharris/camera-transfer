@@ -25,6 +25,13 @@ button{font:inherit;border:0;background:none;padding:0;margin:0;-webkit-tap-high
 .tag{position:absolute;text-align:center;background:rgba(10,20,14,.66);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:9px;padding:4px 8px;color:#fff;line-height:1.2;width:max-content;max-width:62vw;pointer-events:auto}
 .tag b{display:block;font-size:.75rem;font-weight:600}
 .tag i{display:block;font-size:.625rem;font-style:italic;opacity:.95}
+/* The key: tags that stay put, each with a tiny picture of its animal. */
+#tags.key .tag{display:flex;align-items:center;gap:6px;text-align:left;padding:3px 8px 3px 4px;box-sizing:border-box}
+#tags.key .tagpic{flex:none;width:26px;height:26px;background-repeat:no-repeat;background-size:500% 200%}
+#tags.key .tagwords{min-width:0}
+#tags.key .tag b{font-size:.6875rem;line-height:1.15}
+#tags.key .tag i{font-size:.5625rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tags.key .doing{display:none !important}
 </style>
 </head>
 <body>

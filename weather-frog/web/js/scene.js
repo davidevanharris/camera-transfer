@@ -249,8 +249,13 @@ function build() {
   sc.canvas = document.getElementById("critterCanvas"); sc.dpr = dpr;
   // At night the animals dim a little with the landscape, so they do not look pasted on.
   applyArtStyle(S.art, { night: sc.night });
+  // In the app the name tags are a key that stays put under the caption: a tiny picture of each animal beside its
+  // names, in the order the animals stand at the start. Tags that follow the animals about were too restless there.
+  const legend = !!args.tagsAbove, n = sc.members.length || 1, base = typeof window !== "undefined" && window.WF_SPRITES != null ? window.WF_SPRITES : "sprites/";
+  const keyW = legend ? Math.floor((L.W - 12 - 6 * (n - 1)) / n) : 0;
+  document.getElementById("tags").classList.toggle("key", legend);
   document.getElementById("tags").innerHTML = sc.members.map((a) =>
-    `<div class="tag" data-card="${a.id}"><b>${esc(shortName(a.s.common))}</b><i>${esc(a.s.latin)}</i>${doingTagHtml()}</div>`).join("");
+    `<div class="tag" data-card="${a.id}"${legend ? ` style="max-width:${keyW}px"` : ""}>${legend ? `<span class="tagpic" style="background-image:url(${base}${a.id}.webp);background-position:${cellPos(restCell(sc.mood))}"></span><span class="tagwords">` : ""}<b>${esc(shortName(a.s.common))}</b><i>${esc(a.s.latin)}</i>${doingTagHtml()}${legend ? "</span>" : ""}</div>`).join("");
   sc.els = sc.members.map((a) => {
     const el = document.querySelector(`#animals .critter[data-id="${a.id}"]`);
     // A touch makes the animal jump and look; the click that follows opens its card.
@@ -307,9 +312,24 @@ whenPicturesChange(() => {
 // also when the scene is kept still and no other picture would be drawn.
 whenModelsChange(() => draw(true));
 
+// The app's key: the tags stand still in one row under the caption, centred, left to right as the animals first stand.
+function placeKey() {
+  const L = sc.layout, top = 4 + (sc.args.topPad || 0), gap = 6;
+  const order = sc.keyOrder || (sc.keyOrder = (sc.info || sc.world.info()).map((f, i) => [f.x, i]).sort((p, q) => p[0] - q[0]).map((p) => p[1]));
+  const total = order.reduce((sum, i) => sum + sc.tagSizes[i][0], 0) + gap * (order.length - 1);
+  let x = Math.max(6, (L.W - total) / 2);
+  for (const i of order) {
+    const st = sc.els[i].tag.style, l = x.toFixed(1) + "px", tp = top.toFixed(1) + "px";
+    if (st.left !== l) st.left = l;
+    if (st.top !== tp) st.top = tp;
+    x += sc.tagSizes[i][0] + gap;
+  }
+}
+
 // Name tags follow their animals and stay inside the scene and apart. Nearest animals are placed first; each tag
 // tries under its animal, above its head, then beside it, and takes the spot with the least overlap.
 function placeTags() {
+  if (sc.args.tagsAbove) { placeKey(); return; }
   const L = sc.layout, floor = L.floor, ceil = 2 + (sc.args.topPad || 0);   // in the app the top of the page lies behind the caption: tags stay under it
   const items = (sc.info || sc.world.info()).map((f, i) => {
     const base = groundAt(f.d);

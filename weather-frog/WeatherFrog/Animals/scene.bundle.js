@@ -3329,6 +3329,7 @@
     return 0;
   }
   var RESTING_WORDS = { 0: "resting", 6: "resting in a tiny sun hat", 7: "resting under a leaf umbrella", 8: "resting in a small scarf and bobble hat", 9: "resting in a nightcap" };
+  var cellPos = (cell) => `${cell % 5 * 25}% ${cell < 5 ? 0 : 100}%`;
   var landImage = (land) => `${typeof window !== "undefined" && window.WF_SPRITES != null ? window.WF_SPRITES : "sprites/"}land-${land.id}.webp`;
 
   // js/artstyles.js
@@ -9865,8 +9866,8 @@ void main() {
     const yNear = Math.max(yFar + 30, Math.min(picTop + picH * 0.9, floor - TAG_ROOM));
     return { W, H, scale, picH, picTop, yFar, yNear, wide, floor };
   }
-  function setScene(args) {
-    const { day, land, list, mood, night: isNight, W, H, wide, fromTop, bottomPad } = args;
+  function setScene(args2) {
+    const { day, land, list, mood, night: isNight, W, H, wide, fromTop, bottomPad } = args2;
     if (!(W > 0) || !(H > 0)) return sc;
     const key = `${day}:${land.id}`, set = artStyle(S.art).set || "";
     let fresh = false;
@@ -9896,7 +9897,7 @@ void main() {
       };
       fresh = true;
     }
-    sc.args = args;
+    sc.args = args2;
     sc.mood = mood;
     sc.night = !!isNight;
     sc.layout = layoutFor(W, H, wide, { fromTop, bottomPad });
@@ -9950,9 +9951,9 @@ void main() {
     }
     document.getElementById("landTitle").textContent = `Today's animals come from ${land.title}`;
     const top = L.picTop + L.picH * 0.3, bottom = Math.min(L.H - (L.wide ? 0 : 24), L.picTop + L.picH);
-    document.getElementById("spots").innerHTML = land.spots.map((s, n) => {
+    document.getElementById("spots").innerHTML = land.spots.map((s, n2) => {
       const w = L.W / 4, left = clamp9(s.x * L.W - w / 2, 0, L.W - w);
-      return `<button type="button" class="spot" data-spot="${n}" style="left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;width:${w.toFixed(1)}px;height:${Math.max(44, bottom - top).toFixed(1)}px"><span class="spotname">${esc(spotLabel(s.name))}</span></button>`;
+      return `<button type="button" class="spot" data-spot="${n2}" style="left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;width:${w.toFixed(1)}px;height:${Math.max(44, bottom - top).toFixed(1)}px"><span class="spotname">${esc(spotLabel(s.name))}</span></button>`;
     }).join("");
     const words = RESTING_WORDS[restCell(sc.mood)];
     const dpr = Math.min(3, window.devicePixelRatio || 1);
@@ -9963,7 +9964,10 @@ void main() {
     sc.canvas = document.getElementById("critterCanvas");
     sc.dpr = dpr;
     applyArtStyle(S.art, { night: sc.night });
-    document.getElementById("tags").innerHTML = sc.members.map((a) => `<div class="tag" data-card="${a.id}"><b>${esc(shortName(a.s.common))}</b><i>${esc(a.s.latin)}</i>${doingTagHtml()}</div>`).join("");
+    const legend = !!args.tagsAbove, n = sc.members.length || 1, base = typeof window !== "undefined" && window.WF_SPRITES != null ? window.WF_SPRITES : "sprites/";
+    const keyW = legend ? Math.floor((L.W - 12 - 6 * (n - 1)) / n) : 0;
+    document.getElementById("tags").classList.toggle("key", legend);
+    document.getElementById("tags").innerHTML = sc.members.map((a) => `<div class="tag" data-card="${a.id}"${legend ? ` style="max-width:${keyW}px"` : ""}>${legend ? `<span class="tagpic" style="background-image:url(${base}${a.id}.webp);background-position:${cellPos(restCell(sc.mood))}"></span><span class="tagwords">` : ""}<b>${esc(shortName(a.s.common))}</b><i>${esc(a.s.latin)}</i>${doingTagHtml()}${legend ? "</span>" : ""}</div>`).join("");
     sc.els = sc.members.map((a) => {
       const el = document.querySelector(`#animals .critter[data-id="${a.id}"]`);
       el.addEventListener("pointerdown", () => {
@@ -10029,7 +10033,23 @@ void main() {
     draw(true);
   });
   whenModelsChange(() => draw(true));
+  function placeKey() {
+    const L = sc.layout, top = 4 + (sc.args.topPad || 0), gap = 6;
+    const order = sc.keyOrder || (sc.keyOrder = (sc.info || sc.world.info()).map((f, i) => [f.x, i]).sort((p, q) => p[0] - q[0]).map((p) => p[1]));
+    const total = order.reduce((sum, i) => sum + sc.tagSizes[i][0], 0) + gap * (order.length - 1);
+    let x = Math.max(6, (L.W - total) / 2);
+    for (const i of order) {
+      const st2 = sc.els[i].tag.style, l = x.toFixed(1) + "px", tp = top.toFixed(1) + "px";
+      if (st2.left !== l) st2.left = l;
+      if (st2.top !== tp) st2.top = tp;
+      x += sc.tagSizes[i][0] + gap;
+    }
+  }
   function placeTags() {
+    if (sc.args.tagsAbove) {
+      placeKey();
+      return;
+    }
     const L = sc.layout, floor = L.floor, ceil = 2 + (sc.args.topPad || 0);
     const items = (sc.info || sc.world.info()).map((f, i) => {
       const base = groundAt(f.d);
