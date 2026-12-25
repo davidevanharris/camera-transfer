@@ -326,12 +326,12 @@ struct LandscapeView: View {
                 Text(AnimalHomeWording.sceneCaption(title: landscape.title, found: found.count, spots: landscape.spots.count))
                     .font(.caption2.weight(.medium))
                     .foregroundStyle(.white.opacity(0.92))
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                    // One line, shrunk a little on a narrow phone: a second line made the top of the picture busy.
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
-                    // A rounded rectangle, not a capsule: the caption can wrap, and a capsule pinches wrapped lines.
-                    .background(Color.black.opacity(0.26), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(Color.black.opacity(0.26), in: Capsule())
                     .padding(.horizontal, 12)
                     .accessibilityLabel(AnimalHomeWording.sceneCaptionSpoken(title: landscape.title, found: found.count, spots: landscape.spots.count))
                     .zIndex(1)   // stays in front when the picture slides up behind it

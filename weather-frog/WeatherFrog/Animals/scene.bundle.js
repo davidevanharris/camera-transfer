@@ -9812,11 +9812,19 @@ void main() {
       el.style.cssText = "position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:92%;padding:6px 12px;border-radius:999px;background:rgba(10,20,14,.7);color:#fff;font:600 .8125rem/1.25 system-ui,sans-serif;text-align:center;pointer-events:none;z-index:9;transition:opacity .35s;opacity:0";
       land.appendChild(el);
     }
+    const key = sc && sc.args.tagsAbove ? document.getElementById("tags") : null;
+    if (key) {
+      el.style.top = 4 + (sc.args.topPad || 0) + "px";
+      key.style.transition = "opacity .35s";
+      key.style.opacity = "0";
+    }
     el.textContent = text;
     el.style.opacity = "1";
     clearTimeout(toast.timer);
     toast.timer = setTimeout(() => {
       el.style.opacity = "0";
+      const k = document.getElementById("tags");
+      if (k) k.style.opacity = "";
     }, 3e3);
   }
   function renderSpotsLine(found, show2) {
@@ -9968,7 +9976,7 @@ void main() {
     const keyW = legend ? Math.floor((L.W - 12 - 6 * (n - 1)) / n) : 0;
     document.getElementById("tags").classList.toggle("key", legend);
     sc.keyOrder = null;
-    document.getElementById("tags").innerHTML = sc.members.map((a) => `<div class="tag" data-card="${a.id}"${legend ? ` style="max-width:${keyW}px"` : ""}>${legend ? `<span class="tagpic" style="background-image:url(${base}${a.id}.webp);background-position:${cellPos(restCell(sc.mood))}"></span><span class="tagwords">` : ""}<b>${esc(shortName(a.s.common))}</b><i>${esc(a.s.latin)}</i>${doingTagHtml()}${legend ? "</span>" : ""}</div>`).join("");
+    document.getElementById("tags").innerHTML = sc.members.map((a) => `<div class="tag" data-card="${a.id}"${legend ? ` style="max-width:${keyW}px"` : ""}>${legend && n > 1 ? `<span class="tagpic" style="background-image:url(${base}${a.id}.webp);background-position:${cellPos(restCell(sc.mood))}"></span><span class="tagwords">` : ""}<b>${esc(shortName(a.s.common))}</b><i>${esc(a.s.latin)}</i>${doingTagHtml()}${legend && n > 1 ? "</span>" : ""}</div>`).join("");
     sc.els = sc.members.map((a) => {
       const el = document.querySelector(`#animals .critter[data-id="${a.id}"]`);
       el.addEventListener("pointerdown", () => {
