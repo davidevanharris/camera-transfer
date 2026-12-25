@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Cull Options › Subject detector: Built-in, In-house or Pretrained start, one row each. A choice whose model is not
+/// Cull Options › Subject detector: Animal model or Built-in, one row each. A choice whose model is not
 /// in this build is shown dimmed with the reason and cannot be picked. Rows rather than a Picker, so a single choice
 /// can be disabled with its reason readable at every text size.
 struct SubjectDetectorSection: View {
@@ -12,13 +12,16 @@ struct SubjectDetectorSection: View {
     /// Section header (the sample screen labels its three states).
     var header: String = SubjectDetectorSetting.title
 
+    /// The default first.
+    static let order: [SubjectDetectorChoice] = [.animalModel, .builtIn]
+
     private var selected: SubjectDetectorChoice {
-        SubjectDetectorChoice(rawValue: selection) ?? .builtIn
+        SubjectDetectorChoice(rawValue: selection) ?? SubjectDetectorSetting.defaultChoice
     }
 
     var body: some View {
         Section {
-            ForEach(SubjectDetectorChoice.allCases) { choice in
+            ForEach(SubjectDetectorSection.order) { choice in
                 row(choice)
             }
         } header: {
@@ -67,7 +70,7 @@ struct SubjectDetectorSection: View {
 
 /// The same choice with its own storage, for Settings › Cull Settings (outside a Cull session).
 struct SubjectDetectorSettingsSection: View {
-    @AppStorage(SubjectDetectorSetting.key) private var selection = SubjectDetectorChoice.builtIn.rawValue
+    @AppStorage(SubjectDetectorSetting.key) private var selection = SubjectDetectorSetting.defaultChoice.rawValue
 
     var body: some View {
         SubjectDetectorSection(selection: $selection,

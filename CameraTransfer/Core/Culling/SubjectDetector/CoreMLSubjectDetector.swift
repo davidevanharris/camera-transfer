@@ -3,13 +3,13 @@ import CoreML
 import CoreGraphics
 import CoreVideo
 
-// A detector model in one of two slots ("In-house", "Pretrained start"). Neither model file is in the repo; a slot
-// whose file is absent is simply unavailable and the app behaves as before. Nothing is downloaded, ever: the files
-// are looked up in the app bundle at run time, as the species model is (docs/DETECTOR-SWITCH.md).
+// A detector model in a slot (today one: "Animal model", AnimalDetectorRFDETR.mlpackage, bundled). A slot whose file
+// is absent is simply unavailable and Built-in is used. Nothing is downloaded, ever: the file is looked up in the
+// app bundle at run time (docs/DETECTOR-SWITCH.md).
 //
 // A slot's model is found in this order:
-// 1. `<compiledResource>.mlmodelc` in the bundle (Xcode compiles a `<compiledResource>.mlpackage` dropped into
-//    CameraTransfer/Resources/Models/Detector/ to this);
+// 1. `<compiledResource>.mlmodelc` in the bundle (Xcode compiles `<compiledResource>.mlpackage` in
+//    CameraTransfer/Resources/Models/ to this);
 // 2. `<packResource>.pack` in the bundle (the species model's "CTPACK01" container, tools/species-id/pack.py,
 //    holding the .mlpackage contents): unpacked and compiled once on the device and kept in Application
 //    Support/SubjectDetector/<slot>/<pack id>-<OS version>/ (excluded from backup), as the species model is.
@@ -26,10 +26,8 @@ struct SubjectDetectorSlot: Equatable, Sendable {
     /// Bundle name of a packed model (".pack").
     var packResource: String
 
-    static let inHouse = SubjectDetectorSlot(choice: .inHouse, compiledResource: "SubjectDetectorInHouse",
-                                             packResource: "subject_detector_inhouse")
-    static let pretrainedStart = SubjectDetectorSlot(choice: .pretrainedStart, compiledResource: "SubjectDetectorPretrainedStart",
-                                                     packResource: "subject_detector_pretrained_start")
+    static let animalModel = SubjectDetectorSlot(choice: .animalModel, compiledResource: "AnimalDetectorRFDETR",
+                                                 packResource: "subject_detector_animal")
 
     /// Where the model file is, if this build has one (a file lookup only: cheap, safe on any thread).
     enum Location: Equatable, Sendable {
@@ -104,10 +102,10 @@ enum SubjectDetectorError: Error, Equatable {
     case predictionFailed
 }
 
-/// Runs one prediction: input image name and pixel buffer in, named outputs out. Injected so tests can run the
-/// detector's letterbox, tiling and decoding without a model.
+/// Runs one prediction: input name and value (an image or a float tensor) in, named outputs out. Injected so tests
+/// can run the detector's resize, tensor encoding, tiling and decoding without a model.
 protocol DetectorModelRunning: AnyObject, Sendable {
-    func predict(input: String, pixels: CVPixelBuffer) throws -> [String: DetectorTensor]
+    func predict(input: String, value: MLFeatureValue) throws -> [String: DetectorTensor]
 }
 
 /// A Core ML model as a `DetectorModelRunning`.
@@ -118,8 +116,8 @@ final class CoreMLDetectorRunner: DetectorModelRunning, @unchecked Sendable {
         self.model = model
     }
 
-    func predict(input: String, pixels: CVPixelBuffer) throws -> [String: DetectorTensor] {
-        let provider = try MLDictionaryFeatureProvider(dictionary: [input: MLFeatureValue(pixelBuffer: pixels)])
+    func predict(input: String, value: MLFeatureValue) throws -> [String: DetectorTensor] {
+        let provider = try MLDictionaryFeatureProvider(dictionary: [input: value])
         let output = try model.prediction(from: provider)
         var result: [String: DetectorTensor] = [:]
         for name in output.featureNames {
@@ -225,6 +223,12 @@ final class CoreMLSubjectDetector: SubjectDetecting, @unchecked Sendable {
         lock.withLock { runner = nil }
     }
 
+    /// Loads the model before a run's first frame (`VisionFrameAnalyzer.warmUp`). Blocking; never on the main thread.
+    func prepare() throws {
+        dispatchPrecondition(condition: .notOnQueue(.main))
+        try load()
+    }
+
     private func loadedLocked() throws -> DetectorModelRunning {
         if let runner { return runner }
         guard adapter.isFinished else { throw SubjectDetectorError.adapterNotFinished }
@@ -263,10 +267,16 @@ final class CoreMLSubjectDetector: SubjectDetecting, @unchecked Sendable {
                 let geometry = adapter.resize == .letterboxTopLeft
                     ? DetectorGeometry.letterbox(side: adapter.inputSide, imageWidth: crop.width, imageHeight: crop.height)
                     : DetectorGeometry.stretch(side: adapter.inputSide, imageWidth: crop.width, imageHeight: crop.height)
-                guard let pixels = DetectorInputRenderer.render(crop, geometry: geometry, padGrey: adapter.padGrey) else {
+                guard let pixels = DetectorInputRenderer.render(crop, geometry: geometry, padGrey: adapter.padGrey),
+                      let value = DetectorInputRenderer.featureValue(pixels, encoding: adapter.inputEncoding) else {
                     throw SubjectDetectorError.predictionFailed
                 }
-                let outputs = try runner.predict(input: adapter.imageInput, pixels: pixels)
+                let outputs: [String: DetectorTensor]
+                do {
+                    outputs = try runner.predict(input: adapter.imageInput, value: value)
+                } catch {
+                    throw SubjectDetectorError.predictionFailed
+                }
                 guard adapter.requiredOutputs.allSatisfy({ outputs[$0] != nil }) else { throw SubjectDetectorError.wrongShape }
                 return adapter.decode(outputs, geometry: geometry, source: slot.choice)
                     .map { var copy = $0; copy.box = DetectorTiles.toImage($0.box, tile: region); return copy }
@@ -286,8 +296,50 @@ final class CoreMLSubjectDetector: SubjectDetecting, @unchecked Sendable {
     }
 }
 
-/// Draws an image into the model's square input (BGRA, 8 bits per channel).
+/// Draws an image into the model's square input (BGRA, 8 bits per channel), and turns that into the model's input.
 enum DetectorInputRenderer {
+    /// The model input for a rendered square: the buffer itself, or a normalised float tensor 1 × 3 × side × side.
+    static func featureValue(_ pixels: CVPixelBuffer, encoding: DetectorInputEncoding) -> MLFeatureValue? {
+        switch encoding {
+        case .image:
+            return MLFeatureValue(pixelBuffer: pixels)
+        case .normalisedTensor(let mean, let std):
+            return normalisedTensor(pixels, mean: mean, std: std).map { MLFeatureValue(multiArray: $0) }
+        }
+    }
+
+    /// RGB planes of a BGRA buffer as float32 `(value / 255 - mean) / std` per channel, shape 1 × 3 × height × width.
+    static func normalisedTensor(_ pixels: CVPixelBuffer, mean: [Float], std: [Float]) -> MLMultiArray? {
+        guard mean.count == 3, std.count == 3, std.allSatisfy({ $0 > 0 }),
+              CVPixelBufferGetPixelFormatType(pixels) == kCVPixelFormatType_32BGRA else { return nil }
+        let width = CVPixelBufferGetWidth(pixels), height = CVPixelBufferGetHeight(pixels)
+        guard width > 0, height > 0,
+              let array = try? MLMultiArray(shape: [1, 3, NSNumber(value: height), NSNumber(value: width)], dataType: .float32)
+        else { return nil }
+        CVPixelBufferLockBaseAddress(pixels, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(pixels, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddress(pixels) else { return nil }
+        let bytesPerRow = CVPixelBufferGetBytesPerRow(pixels)
+        let plane = width * height
+        // Per channel: value × scale + offset, with scale = 1 / (255 × std) and offset = -mean / std.
+        let scale = (0..<3).map { 1 / (255 * std[$0]) }
+        let offset = (0..<3).map { -mean[$0] / std[$0] }
+        array.withUnsafeMutableBufferPointer(ofType: Float.self) { output, _ in
+            guard output.count >= 3 * plane else { return }
+            for y in 0..<height {
+                let row = base.advanced(by: y * bytesPerRow).assumingMemoryBound(to: UInt8.self)
+                for x in 0..<width {
+                    let pixel = row + x * 4  // B, G, R, A (premultiplied; the image is opaque)
+                    let index = y * width + x
+                    output[index] = Float(pixel[2]) * scale[0] + offset[0]
+                    output[plane + index] = Float(pixel[1]) * scale[1] + offset[1]
+                    output[2 * plane + index] = Float(pixel[0]) * scale[2] + offset[2]
+                }
+            }
+        }
+        return array
+    }
+
     /// Letterbox (top left, `padGrey` elsewhere) or stretch, per `geometry`.
     static func render(_ image: CGImage, geometry: DetectorGeometry, padGrey: UInt8) -> CVPixelBuffer? {
         let side = geometry.side

@@ -28,7 +28,7 @@ struct CullTuningView: View {
     @AppStorage(SubjectQualitySetting.key) private var subjectQualityModel = false
     /// Whether a subject quality model is in this build (the switch is hidden without one).
     private let subjectQualityModelBundled = SubjectQualitySetting.isShown()
-    @AppStorage(SubjectDetectorSetting.key) private var subjectDetector = SubjectDetectorChoice.builtIn.rawValue
+    @AppStorage(SubjectDetectorSetting.key) private var subjectDetector = SubjectDetectorSetting.defaultChoice.rawValue
 
     var body: some View {
         CullSettingsNavigation(presentation: presentation) {
@@ -211,7 +211,7 @@ struct CullTuningView: View {
                         similarThreshold = 0.3
                         wingBlurIntentional = true
                         strictSharpness = false
-                        subjectDetector = SubjectDetectorChoice.builtIn.rawValue
+                        subjectDetector = SubjectDetectorSetting.defaultChoice.rawValue
                     }
                 }
                 CullSettingsSection()

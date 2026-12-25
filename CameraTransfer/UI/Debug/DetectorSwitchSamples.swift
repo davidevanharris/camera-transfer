@@ -1,27 +1,24 @@
 import SwiftUI
 
 // Screenshot mode only (inert unless the app is launched with `-SampleScreen detector-switch`): Cull Options ›
-// Subject detector in its three states, with Pretrained start shown as not in this build. Nothing is stored: each
-// state has its own constant selection.
+// Subject detector with the animal model chosen, Built-in chosen, a run that fell back, and a build without the
+// model. Nothing is stored: each state has its own constant selection.
 
 @MainActor
 enum DetectorSwitchSamples {
-    /// In the sample, In-house is "bundled" and Pretrained start is not.
-    static func isAvailable(_ choice: SubjectDetectorChoice) -> Bool {
-        choice != .pretrainedStart
-    }
-
     static func view() -> some View {
         NavigationStack {
             Form {
+                SubjectDetectorSection(selection: .constant(SubjectDetectorChoice.animalModel.rawValue),
+                                       isAvailable: { _ in true }, header: "Animal model chosen (the default)")
                 SubjectDetectorSection(selection: .constant(SubjectDetectorChoice.builtIn.rawValue),
-                                       isAvailable: isAvailable, header: "Built-in chosen")
-                SubjectDetectorSection(selection: .constant(SubjectDetectorChoice.inHouse.rawValue),
-                                       isAvailable: isAvailable, header: "In-house chosen")
-                SubjectDetectorSection(selection: .constant(SubjectDetectorChoice.inHouse.rawValue),
-                                       isAvailable: isAvailable,
-                                       note: SubjectDetectorCenter.Fallback.couldNotLoad.line(for: .inHouse),
-                                       header: "In-house chosen, last run fell back")
+                                       isAvailable: { _ in true }, header: "Built-in chosen")
+                SubjectDetectorSection(selection: .constant(SubjectDetectorChoice.animalModel.rawValue),
+                                       isAvailable: { _ in true },
+                                       note: SubjectDetectorCenter.Fallback.couldNotLoad.line(for: .animalModel),
+                                       header: "Animal model chosen, last run fell back")
+                SubjectDetectorSection(selection: .constant(SubjectDetectorChoice.builtIn.rawValue),
+                                       isAvailable: { $0 == .builtIn }, header: "A build without the model")
             }
             .navigationTitle("Subject Detector")
             .navigationBarTitleDisplayMode(.inline)

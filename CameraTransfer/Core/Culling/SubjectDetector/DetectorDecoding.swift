@@ -1,10 +1,9 @@
 import Foundation
 
 // Turning a detector model's output tensors into `SubjectDetection`s. Pure and unit-tested with synthetic
-// tensors (SubjectDetectorDecodingTests). One adapter per output format:
-// - `InHouseDetectorAdapter`: the in-house export (ml/animal-model/scripts/export_coreml.py, `detector`).
-// - `PretrainedStartAdapter`: the pretrained-start model; its decoding is filled in when its export is known.
-// Both can use `BoxesScoresDecoder`, the generic "boxes tensor + scores tensor, then NMS" decoder.
+// tensors (SubjectDetectorDecodingTests). One adapter per output format; today one: `AnimalModelAdapter`, the
+// fine-tuned RF-DETR Nano (AnimalDetectorRFDETR.mlpackage). It uses `BoxesScoresDecoder`, the generic
+// "boxes tensor + scores tensor, then (optionally) NMS" decoder.
 
 /// One output tensor as plain floats, row-major, with its shape (leading 1s allowed: [1, N, 4] or [N, 4]).
 struct DetectorTensor: Equatable, Sendable {
@@ -68,6 +67,17 @@ struct DetectorGeometry: Equatable, Sendable {
     }
 }
 
+/// How the model's input is fed.
+enum DetectorInputEncoding: Equatable, Sendable {
+    /// An image (`CVPixelBuffer`, BGRA, 0...255); the model scales it itself.
+    case image
+    /// A float tensor 1 × 3 × side × side (RGB planes), each channel `(value / 255 - mean) / std`.
+    case normalisedTensor(mean: [Float], std: [Float])
+
+    /// ImageNet's mean and standard deviation (RF-DETR's preprocessing).
+    static let imageNet = DetectorInputEncoding.normalisedTensor(mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225])
+}
+
 /// How the image is fitted into the model's square input.
 enum DetectorResize: String, Sendable {
     /// Scaled to fit, placed at the top left, the rest filled with `padGrey`.
@@ -81,6 +91,8 @@ protocol DetectorOutputAdapter: Sendable {
     var isFinished: Bool { get }
     /// Name of the model's image input.
     var imageInput: String { get }
+    /// Whether the input is an image or a normalised float tensor.
+    var inputEncoding: DetectorInputEncoding { get }
     /// Side of the model's square input, in pixels.
     var inputSide: Int { get }
     var resize: DetectorResize { get }
@@ -194,62 +206,42 @@ enum NonMaxSuppression {
     }
 }
 
-// MARK: - In-house
+// MARK: - Animal model (fine-tuned RF-DETR Nano)
 
-/// The in-house detector's export contract (ml/animal-model: scripts/export_coreml.py `detector`,
-/// animalmodel/detector.py `DetectorExport`, MODEL_CARD.md):
-/// - input `image`: 640 × 640 RGB image, 0...255 (the model divides by 255 itself), letterboxed at the top
-///   left with grey 114 padding (det_data.py `letterbox`);
-/// - output `boxes`: N × 4, x0 y0 x1 y1 in input pixels, one row per grid cell (strides 8, 16, 32: N = 8400
-///   at 640);
-/// - output `scores`: N × 6, objectness × class probability (already 0...1), classes in this order:
-///   bird, mammal, reptile_amphibian, fish, insect_arachnid, person;
-/// - no NMS inside the model: it is done here (IoU 0.6, as the evaluation script), keeping scores of at least
-///   0.25 (its default `--conf`); small subjects: the full frame plus four overlapping 60 % tiles, merged.
-struct InHouseDetectorAdapter: DetectorOutputAdapter {
+/// The bundled animal model (AnimalDetectorRFDETR.mlpackage; ml/animal-model, run det_ft_v1, exported with rfdetr's
+/// Core ML exporter, weights quantised to 8 bits, features renamed):
+/// - input `image`: float 1 × 3 × 512 × 512, RGB, the photo stretched to 512 × 512 (bilinear, aspect ratio not
+///   kept, as rfdetr's own predictor does), each channel `(value / 255 - mean) / std` with ImageNet's mean and std;
+/// - output `boxes`: 300 × 4 (a leading 1), centre x, centre y, width, height, 0...1 of the input;
+/// - output `logits`: 300 × 7, one logit per class, a sigmoid each: bird, mammal, reptile_amphibian, fish,
+///   insect_arachnid, person, and an unused "no object" column (ignored);
+/// - DETR-style: each object is answered once, so there is no NMS.
+///
+/// Operating point (measured on 1,000 held-out Open Images photos, 1,180 animal boxes; docs/DETECTOR-SWITCH.md):
+/// full frame only, score at least 0.25. Tiles were measured too and left off: always-on tiles cut boxes into
+/// pieces (3.6 false detections a photo) and tiles only when the full frame finds nothing found no extra animal.
+struct AnimalModelAdapter: DetectorOutputAdapter {
     static let classNames = ["bird", "mammal", "reptile_amphibian", "fish", "insect_arachnid", "person"]
+    /// The lowest score kept (the chosen operating point).
+    static let minimumScore = 0.25
 
     var isFinished: Bool { true }
     var imageInput: String { "image" }
-    var inputSide: Int { 640 }
-    var resize: DetectorResize { .letterboxTopLeft }
-    var padGrey: UInt8 { 114 }
-    var usesTiles: Bool { true }
-    var requiredOutputs: [String] { ["boxes", "scores"] }
-
-    var decoder = BoxesScoresDecoder(boxFormat: .corners, units: .inputPixels, activation: .none,
-                                     classKinds: [.animal, .animal, .animal, .animal, .animal, .person],
-                                     classNames: InHouseDetectorAdapter.classNames,
-                                     minimumScore: 0.25, nmsIoU: 0.6, maxDetections: 100)
-
-    func decode(_ outputs: [String: DetectorTensor], geometry: DetectorGeometry, source: SubjectDetectorChoice) -> [SubjectDetection] {
-        guard let boxes = outputs["boxes"], let scores = outputs["scores"] else { return [] }
-        return decoder.decode(boxes: boxes, scores: scores, geometry: geometry, source: source)
-    }
-}
-
-// MARK: - Pretrained start
-
-/// The pretrained-start detector's output format: NOT KNOWN YET (another helper is preparing the model).
-/// Until `isFinished` is true the slot stays unavailable even when a model file is bundled, so an unknown
-/// format is never guessed at.
-///
-/// To finish it when the export is known: set the input side and resize, list the outputs, and decode. For a
-/// DETR-style model (one answer per query, no NMS) that is usually `BoxesScoresDecoder(boxFormat: .centreSize,
-/// units: .normalisedInput, activation: .sigmoid, classKinds: <its class list mapped to .animal / .person / nil>,
-/// minimumScore: <from its evaluation>, nmsIoU: nil, maxDetections: 100)` on its box and logit outputs. Add a
-/// test with a synthetic tensor in that layout (see SubjectDetectorDecodingTests) before setting `isFinished`.
-struct PretrainedStartAdapter: DetectorOutputAdapter {
-    var isFinished: Bool { false }
-    var imageInput: String { "image" }
-    var inputSide: Int { 640 }
+    var inputEncoding: DetectorInputEncoding { .imageNet }
+    var inputSide: Int { 512 }
     var resize: DetectorResize { .stretch }
-    var padGrey: UInt8 { 114 }
+    var padGrey: UInt8 { 0 }
     var usesTiles: Bool { false }
-    var requiredOutputs: [String] { [] }
+    var requiredOutputs: [String] { ["boxes", "logits"] }
+
+    var decoder = BoxesScoresDecoder(boxFormat: .centreSize, units: .normalisedInput, activation: .sigmoid,
+                                     classKinds: [.animal, .animal, .animal, .animal, .animal, .person, nil],
+                                     classNames: AnimalModelAdapter.classNames,
+                                     minimumScore: AnimalModelAdapter.minimumScore, nmsIoU: nil, maxDetections: 100)
 
     func decode(_ outputs: [String: DetectorTensor], geometry: DetectorGeometry, source: SubjectDetectorChoice) -> [SubjectDetection] {
-        []
+        guard let boxes = outputs["boxes"], let logits = outputs["logits"] else { return [] }
+        return decoder.decode(boxes: boxes, scores: logits, geometry: geometry, source: source)
     }
 }
 
@@ -257,7 +249,7 @@ struct PretrainedStartAdapter: DetectorOutputAdapter {
 
 enum DetectorTiles {
     /// The full frame plus four overlapping tiles of 60 % of each side at the corners (normalised regions), as
-    /// the in-house evaluation (`detect_tiled` in eval_detector.py).
+    /// the evaluation's tiled pass (`tiled` in bench_detectors.py). Used by an adapter with `usesTiles`.
     static let regions: [NormRect] = {
         let s = 0.6
         return [NormRect(x: 0, y: 0, width: 1, height: 1)]

@@ -22,11 +22,13 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
     var detectFaces = true
     /// Run the bundled learned models (see PhotoAssessors.swift).
     var runModels = true
-    /// Cull Options › Subject detector (nil or Built-in: the subject is found as before).
+    /// Cull Options › Subject detector (nil or Built-in: the subject is found as before). Tests pass nil or a stub.
     var subjectDetection: (any SubjectDetectionProviding)? = SubjectDetectorCenter.shared
 
-    /// Loads the learned models once before the first frame (their first prediction is slow; once per launch).
+    /// Loads the learned models once before the first frame (their first prediction is slow; once per launch), and
+    /// the chosen subject detector model (Cull Options › Subject detector; nothing for Built-in or a test's stub).
     func warmUp() {
+        subjectDetection?.warmUp()
         guard runModels else { return }
         AssessmentModels.shared.warmUp()
     }

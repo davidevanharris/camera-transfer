@@ -2,7 +2,7 @@ import Foundation
 import CoreGraphics
 import UIKit
 
-/// The "Subject detector" setting (Cull Options): Built-in unless the person chose a model.
+/// The "Subject detector" setting (Cull Options): the animal model unless the person chose Built-in.
 enum SubjectDetectorSetting {
     static let key = "cullSubjectDetector"
     static let title = "Subject detector"
@@ -10,8 +10,16 @@ enum SubjectDetectorSetting {
     /// Shown under a choice whose model file is not in the app.
     static let notInBuild = "Not in this build"
 
-    static func stored(_ defaults: UserDefaults = .standard) -> SubjectDetectorChoice {
-        defaults.string(forKey: key).flatMap(SubjectDetectorChoice.init(rawValue:)) ?? .builtIn
+    /// The choice before the person picks one: the animal model. Unit tests run with Built-in unless a test stores
+    /// or injects a choice, so the suite never loads the real model (and its results stay as they were).
+    static var defaultChoice: SubjectDetectorChoice { defaultChoice(runningUnitTests: ImportLiveActivity.isRunningUnitTests) }
+
+    static func defaultChoice(runningUnitTests: Bool) -> SubjectDetectorChoice {
+        runningUnitTests ? .builtIn : .animalModel
+    }
+
+    static func stored(_ defaults: UserDefaults = .standard, default fallback: SubjectDetectorChoice = defaultChoice) -> SubjectDetectorChoice {
+        defaults.string(forKey: key).flatMap(SubjectDetectorChoice.init(rawValue:)) ?? fallback
     }
 
     static func store(_ choice: SubjectDetectorChoice, _ defaults: UserDefaults = .standard) {
@@ -50,6 +58,13 @@ struct ModelDetections: Equatable, Sendable {
 /// Model detections for the analyser, or nil to use the Built-in path. Injected so tests can use fakes.
 protocol SubjectDetectionProviding: Sendable {
     func modelDetections(in image: CGImage) -> ModelDetections?
+    /// Loads the chosen model before a run's first frame (`VisionFrameAnalyzer.warmUp`). Blocking, off the main
+    /// thread; nothing by default.
+    func warmUp()
+}
+
+extension SubjectDetectionProviding {
+    func warmUp() {}
 }
 
 /// Picks the detector the setting asks for, falls back to Built-in for the rest of a run when the model cannot be
@@ -71,10 +86,10 @@ final class SubjectDetectorCenter: SubjectDetectionProviding, @unchecked Sendabl
 
         func line(for choice: SubjectDetectorChoice) -> String {
             switch self {
-            case .notInBuild: return "The \(choice.title) detector is not in this build, so Built-in was used."
-            case .couldNotLoad: return "The \(choice.title) detector couldn't be loaded, so Built-in was used for this run."
-            case .shortOfMemory: return "Not enough free memory for the \(choice.title) detector, so Built-in was used for this run."
-            case .keptFailing: return "The \(choice.title) detector stopped working, so Built-in was used for the rest of this run."
+            case .notInBuild: return "The \(choice.name) is not in this build, so Built-in was used."
+            case .couldNotLoad: return "The \(choice.name) couldn't be loaded, so Built-in was used for this run."
+            case .shortOfMemory: return "Not enough free memory for the \(choice.name), so Built-in was used for this run."
+            case .keptFailing: return "The \(choice.name) stopped working, so Built-in was used for the rest of this run."
             }
         }
     }
@@ -98,11 +113,10 @@ final class SubjectDetectorCenter: SubjectDetectionProviding, @unchecked Sendabl
     private var observers: [NSObjectProtocol] = []
     private var pressureSource: DispatchSourceMemoryPressure?
 
-    /// The app's detectors: the two Core ML slots with their adapters.
+    /// The app's detectors: the bundled animal model with its adapter (loaded on first use, never at launch).
     convenience init() {
-        let inHouse = CoreMLSubjectDetector(slot: .inHouse, adapter: InHouseDetectorAdapter())
-        let pretrained = CoreMLSubjectDetector(slot: .pretrainedStart, adapter: PretrainedStartAdapter())
-        let models: [SubjectDetectorChoice: CoreMLSubjectDetector] = [.inHouse: inHouse, .pretrainedStart: pretrained]
+        let animal = CoreMLSubjectDetector(slot: .animalModel, adapter: AnimalModelAdapter())
+        let models: [SubjectDetectorChoice: CoreMLSubjectDetector] = [.animalModel: animal]
         // Unloading waits for a prediction in progress (the detector's lock), so it never runs on the caller's
         // thread (a memory warning arrives on the main thread).
         self.init(detectors: models,
@@ -161,6 +175,27 @@ final class SubjectDetectorCenter: SubjectDetectionProviding, @unchecked Sendabl
     }
 
     // MARK: Detection
+
+    /// Loads the chosen model now (before a run's first frame), so the first photo does not wait for it. Does what
+    /// `modelDetections` would do on a failure: falls back to Built-in for the run. Blocking; off the main thread.
+    func warmUp() {
+        let stored = SubjectDetectorSetting.stored(defaults)
+        guard stored != .builtIn else { return }
+        guard isAvailable(stored), let detector = detectors[stored] else {
+            fallBack(stored, .notInBuild)
+            return
+        }
+        if lock.withLock({ fallback?.choice == stored }) || isLoaded(stored) { return }
+        if Self.shouldHoldLoad(availableMB: availableMemoryMB(), speciesLoaded: speciesLoaded()) {
+            fallBack(stored, .shortOfMemory)
+            return
+        }
+        do {
+            try detector.prepare()
+        } catch {
+            fallBack(stored, .couldNotLoad)
+        }
+    }
 
     func modelDetections(in image: CGImage) -> ModelDetections? {
         let stored = SubjectDetectorSetting.stored(defaults)

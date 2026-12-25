@@ -2,24 +2,30 @@ import Foundation
 import CoreGraphics
 import Vision
 
-// Subject detector switch (docs/DETECTOR-SWITCH.md). Cull and Best Photos find the subject with Apple Vision
-// ("Built-in"). Two on-device detectors are being trained, "In-house" (trained from scratch) and "Pretrained
-// start" (an openly licensed detector fine-tuned on the same data); neither model file is in the repo. This file
-// holds the common shape of a detector's answer and the choice the person makes in Cull Options.
+// Subject detector switch (docs/DETECTOR-SWITCH.md). Cull and Best Photos find animals and people with the bundled
+// "Animal model" (RF-DETR Nano, Apache-2.0, fine-tuned on Open Images boxes; AnimalDetectorRFDETR.mlpackage) unless the
+// person picks "Built-in" (Apple Vision, as before) in Cull Options. When the model cannot be used, Built-in is used.
+// This file holds the common shape of a detector's answer and the choice the person makes.
 
 /// Which detector finds animals and people.
 enum SubjectDetectorChoice: String, CaseIterable, Codable, Hashable, Sendable, Identifiable {
     case builtIn
-    case inHouse
-    case pretrainedStart
+    case animalModel
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .builtIn: return "Built-in"
-        case .inHouse: return "In-house"
-        case .pretrainedStart: return "Pretrained start"
+        case .animalModel: return "Animal model"
+        }
+    }
+
+    /// The detector in a sentence ("The animal model couldn't be loaded").
+    var name: String {
+        switch self {
+        case .builtIn: return "built-in detector"
+        case .animalModel: return "animal model"
         }
     }
 
@@ -27,8 +33,7 @@ enum SubjectDetectorChoice: String, CaseIterable, Codable, Hashable, Sendable, I
     var summary: String {
         switch self {
         case .builtIn: return "Apple's on-device subject finding."
-        case .inHouse: return "Our own animal and person detector."
-        case .pretrainedStart: return "An open detector retrained on the same photos."
+        case .animalModel: return "Finds birds, mammals, reptiles, fish, insects and people, even small in the frame. On this device only."
         }
     }
 }
@@ -50,6 +55,13 @@ struct SubjectDetection: Hashable, Sendable {
 protocol SubjectDetecting: Sendable {
     var choice: SubjectDetectorChoice { get }
     func detect(_ image: CGImage) throws -> [SubjectDetection]
+    /// Gets ready before the first frame of a run (loads a model). Blocking, never on the main thread; nothing by
+    /// default. Throws when the detector cannot be used.
+    func prepare() throws
+}
+
+extension SubjectDetecting {
+    func prepare() throws {}
 }
 
 /// Apple Vision's animal recogniser (cats and dogs) and human rectangles, as `SubjectDetection`s. The analyser's
