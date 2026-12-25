@@ -13,7 +13,7 @@
         {
           "title": "Culling",
           "changes": [
-            "Cull finds birds and other animals with a new on-device animal model, even when they are small in the frame. Built-in, the old way, is still in Cull Options › Subject detector.",
+            "Cull finds birds and other animals with a new on-device animal model, even when they are small in the frame. Built-in, the old way, is still in Cull Settings › Subject detector.",
             "Keep Best 1 and Keep Best 2 under the photo in Burst Review and One-Handed Review keep the top frames and set the rest aside. On an iPad keyboard, press 1 or 2. Accept Suggestions is now in the Burst menu.",
             "Keep Best 1 per Burst… in the burst list's More menu keeps the top frame of every burst that still needs review and rejects the rest, in one step you can undo. Favorites stay.",
             "Keep Exactly… in the same menu keeps the number of photos you type across the whole trip, best of each species first, and shows a preview before anything changes.",

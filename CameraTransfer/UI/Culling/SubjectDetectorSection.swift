@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Cull Options › Subject detector: Animal model or Built-in, one row each. A choice whose model is not
+/// Cull Settings › Subject detector: Animal model or Built-in, one row each. A choice whose model is not
 /// in this build is shown dimmed with the reason and cannot be picked. Rows rather than a Picker, so a single choice
 /// can be disabled with its reason readable at every text size.
 struct SubjectDetectorSection: View {

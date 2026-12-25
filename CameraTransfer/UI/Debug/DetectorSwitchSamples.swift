@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Screenshot mode only (inert unless the app is launched with `-SampleScreen detector-switch`): Cull Options ›
+// Screenshot mode only (inert unless the app is launched with `-SampleScreen detector-switch`): Cull Settings ›
 // Subject detector with the animal model chosen, Built-in chosen, a run that fell back, and a build without the
 // model. Nothing is stored: each state has its own constant selection.
 

@@ -312,7 +312,7 @@ struct CullSettingsSection: View {
     }
 }
 
-/// The line under Cull Options › Subject detector when the stored choice cannot be used in this build. Pure.
+/// The line under Cull Settings › Subject detector when the stored choice cannot be used in this build. Pure.
 enum SubjectDetectorTuning {
     static func note(stored: String, isAvailable: (SubjectDetectorChoice) -> Bool) -> String? {
         guard let choice = SubjectDetectorChoice(rawValue: stored), choice != .builtIn, !isAvailable(choice) else { return nil }

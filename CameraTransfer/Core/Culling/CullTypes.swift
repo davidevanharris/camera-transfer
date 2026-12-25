@@ -132,7 +132,7 @@ struct CullItem: Identifiable, Hashable, Sendable {
          legacyAnalysisKeys: [String] = [],
          detectorForCacheKey: SubjectDetectorChoice? = nil) {
         self.id = id
-        // Cull Options › Subject detector: results of a model detector are kept under their own key (Built-in keeps
+        // Cull Settings › Subject detector: results of a model detector are kept under their own key (Built-in keeps
         // the key as it was, and the older key formats are only looked up for Built-in).
         let detector = detectorForCacheKey ?? SubjectDetectorCenter.shared.effectiveChoice
         self.legacyAnalysisKeys = detector == .builtIn ? legacyAnalysisKeys : []
@@ -261,7 +261,7 @@ enum SubjectMethod: String, Codable, Sendable {
     case animalPose
     /// Vision objectness saliency rectangle.
     case saliency
-    /// The chosen model detector's box (Cull Options › Subject detector).
+    /// The chosen model detector's box (Cull Settings › Subject detector).
     case detector
     /// Nothing found: centre-weighted region.
     case centre
@@ -361,7 +361,7 @@ struct FrameAnalysis: Codable, Hashable, Sendable {
     /// Hand and body poses of animal-looking frames (see `PersonGuard`). Optional like `species`: nil in results saved
     /// before it existed, which stay valid; `HumanRefresh` fills it in.
     var human: HumanEvidence?
-    /// The model detector whose detections chose the subject (Cull Options › Subject detector); nil for Built-in.
+    /// The model detector whose detections chose the subject (Cull Settings › Subject detector); nil for Built-in.
     /// Optional like `species`: results saved without it stay valid.
     var subjectDetector: SubjectDetectorChoice?
 

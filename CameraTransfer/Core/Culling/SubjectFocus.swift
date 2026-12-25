@@ -64,7 +64,7 @@ enum SubjectCandidateSource: String, Codable, Hashable, Sendable {
     case foregroundInstance
     case animalPose
     case saliency
-    /// A model detector's box (Cull Options › Subject detector).
+    /// A model detector's box (Cull Settings › Subject detector).
     case detector
 }
 

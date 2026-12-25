@@ -246,7 +246,7 @@ enum SampleScreen: String, CaseIterable {
     /// Trips, and one day of a trip.
     case trips
     case tripDay = "trip-day"
-    /// Cull Options › Subject detector in its three states, one choice not in the build (UI/Debug/DetectorSwitchSamples.swift).
+    /// Cull Settings › Subject detector in its three states, one choice not in the build (UI/Debug/DetectorSwitchSamples.swift).
     case detectorSwitch = "detector-switch"
 }
 

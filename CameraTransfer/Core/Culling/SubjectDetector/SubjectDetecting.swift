@@ -4,7 +4,7 @@ import Vision
 
 // Subject detector switch (docs/DETECTOR-SWITCH.md). Cull and Best Photos find animals and people with the bundled
 // "Animal model" (RF-DETR Nano, Apache-2.0, fine-tuned on Open Images boxes; AnimalDetectorRFDETR.mlpackage) unless the
-// person picks "Built-in" (Apple Vision, as before) in Cull Options. When the model cannot be used, Built-in is used.
+// person picks "Built-in" (Apple Vision, as before) in Cull Settings. When the model cannot be used, Built-in is used.
 // This file holds the common shape of a detector's answer and the choice the person makes.
 
 /// Which detector finds animals and people.
@@ -29,7 +29,7 @@ enum SubjectDetectorChoice: String, CaseIterable, Codable, Hashable, Sendable, I
         }
     }
 
-    /// One line under the choice in Cull Options.
+    /// One line under the choice in Cull Settings.
     var summary: String {
         switch self {
         case .builtIn: return "Apple's on-device subject finding."

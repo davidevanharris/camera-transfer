@@ -2,7 +2,7 @@ import Foundation
 import CoreGraphics
 import UIKit
 
-/// The "Subject detector" setting (Cull Options): the animal model unless the person chose Built-in.
+/// The "Subject detector" setting (Cull Settings): the animal model unless the person chose Built-in.
 enum SubjectDetectorSetting {
     static let key = "cullSubjectDetector"
     static let title = "Subject detector"

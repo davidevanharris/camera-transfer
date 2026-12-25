@@ -3,7 +3,7 @@
 Status: the model is bundled and is the default. App side unit-tested with synthetic tensors, synthetic images and fake models; one test loads the bundled model to check its input and outputs. **Not yet tried on a phone**: speed, memory and heat on a device are unmeasured (the Mac numbers below are from an M4).
 
 ## What it is
-Settings › Cull Settings and Cull Options (in Cull) have a "Subject detector" choice: **Animal model** (the default) and **Built-in** (Apple Vision, as before). The choice applies the next time a card, folder or Photos is opened (Cull and Best Photos).
+Cull Settings (opened from Settings or from Cull) has a "Subject detector" choice: **Animal model** (the default) and **Built-in** (Apple Vision, as before). The choice applies the next time a card, folder or Photos is opened (Cull and Best Photos).
 
 With the animal model, the analyser asks it for animals and people; its surest detection (score, then size; at least `SubjectFocusConfig.minCandidateArea` of the frame) becomes the subject (`SubjectMethod.detector`), with its kind passed on as the subject's creature ("bird" for birds, "animal" for other animals, "person"). If the model finds nothing, the subject is chosen exactly as Built-in does. With Built-in chosen no model is touched.
 
