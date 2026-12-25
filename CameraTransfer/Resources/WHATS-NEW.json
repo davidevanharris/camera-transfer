@@ -41,7 +41,8 @@
             "Undo Apply in Photos, on the Finish sheet for 10 minutes, takes the photos back out of the Cull albums and turns off only the Favorites and ratings Apply set. Apply no longer asks first, because it deletes nothing.",
             "Settings › Sharing › Name on Shared Copies adds your name and copyright to every copy you share, export or save as a new photo, with an optional small watermark. Your originals are not changed.",
             "Finish in Cull says what it will do and shows only the steps that apply. It stays greyed out until there is something to finish.",
-            "Library Tools: Favorites Not in an Album shows the favorites that are not yet in an album you pick."
+            "Library Tools: Favorites Not in an Album shows the favorites that are not yet in an album you pick.",
+            "Library Tools: Library Analysis reads your whole library on this device, a little at a time and in the background, and shows your most used focal lengths, cameras and lenses, suggested favorites and photos that make good slide backgrounds."
           ]
         },
         {
