@@ -112,14 +112,28 @@ final class SpeechCoach: NSObject, ObservableObject {
 
     // MARK: Availability
 
-    /// The first installed voice that fits one of the codes, best first ("es-MX", then "es-US", then any "es").
+    private nonisolated static let voiceLock = NSLock()
+    private nonisolated(unsafe) static var voiceChoices: [String: AVSpeechSynthesisVoice] = [:]
+
+    /// The one voice for a language, the same on every screen: the first code that has a voice ("es-MX", then
+    /// "es-US", then any "es"), and for that code the best quality, then the device's own usual voice for it,
+    /// then the first by name. The choice is kept, so a language never changes voice while the app is open.
     nonisolated static func voice(for languageVoices: [String]) -> AVSpeechSynthesisVoice? {
+        let key = languageVoices.joined(separator: ",")
+        voiceLock.lock()
+        if let kept = voiceChoices[key] { voiceLock.unlock(); return kept }
+        voiceLock.unlock()
+        // A language with no voice is looked up again next time, in case one has been added in Settings.
+        guard let found = findVoice(for: languageVoices) else { return nil }
+        voiceLock.lock()
+        voiceChoices[key] = found
+        voiceLock.unlock()
+        return found
+    }
+
+    private nonisolated static func findVoice(for languageVoices: [String]) -> AVSpeechSynthesisVoice? {
         let voices = AVSpeechSynthesisVoice.speechVoices().filter {
             !$0.voiceTraits.contains(.isNoveltyVoice) && !$0.voiceTraits.contains(.isPersonalVoice)
-        }
-        func rank(_ voice: AVSpeechSynthesisVoice) -> Int {
-            // Better quality first; the robotic Eloquence voices last.
-            voice.quality.rawValue * 10 - (voice.identifier.contains("eloquence") ? 100 : 0)
         }
         for code in languageVoices {
             let wanted = code.replacingOccurrences(of: "_", with: "-").lowercased()
@@ -127,9 +141,25 @@ final class SpeechCoach: NSObject, ObservableObject {
                 let language = $0.language.lowercased()
                 return wanted.contains("-") ? language == wanted : (language == wanted || language.hasPrefix(wanted + "-"))
             }
-            if let best = matches.max(by: { rank($0) < rank($1) }) { return best }
+            guard !matches.isEmpty else { continue }
+            let usual = AVSpeechSynthesisVoice(language: code)?.identifier
+            return pickVoice(matches.map { ($0.identifier, $0.quality.rawValue) }, usual: usual)
+                .flatMap { id in matches.first { $0.identifier == id } }
         }
         return nil
+    }
+
+    /// Which of the voices that fit (identifier, quality) is used. Always the same answer for the same list,
+    /// in any order: better quality first with the robotic Eloquence voices last, then the usual voice, then by name.
+    nonisolated static func pickVoice(_ voices: [(id: String, quality: Int)], usual: String?) -> String? {
+        func rank(_ voice: (id: String, quality: Int)) -> Int {
+            voice.quality * 10 - (voice.id.contains("eloquence") ? 100 : 0)
+        }
+        return voices.sorted { a, b in
+            if rank(a) != rank(b) { return rank(a) > rank(b) }
+            if (a.id == usual) != (b.id == usual) { return a.id == usual }
+            return a.id < b.id
+        }.first?.id
     }
 
     /// False for Belize Kriol and for any language whose voice is not on this device.

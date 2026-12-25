@@ -12,6 +12,54 @@ enum GeoRoute: Hashable {
     case passport
 }
 
+/// A big button that opens a Geography screen. It carries the screen itself, as the Language Animals links do:
+/// links that only carry a value did nothing on a phone, because this view is itself opened by a screen link.
+struct GeoLink<Label: View>: View {
+    let route: GeoRoute
+    let label: Label
+    @EnvironmentObject private var store: GeoStore
+    @Environment(\.palette) private var palette
+
+    init(_ route: GeoRoute, @ViewBuilder label: () -> Label) {
+        self.route = route
+        self.label = label()
+    }
+
+    var body: some View {
+        NavigationLink {
+            GeoDestination(route: route)
+                .environmentObject(store)
+                .environment(\.palette, palette)
+                .background(palette.sheet.ignoresSafeArea())
+                .toolbarColorScheme(.dark, for: .navigationBar)
+        } label: {
+            label
+        }
+    }
+}
+
+/// The screen a Geography route opens.
+struct GeoDestination: View {
+    let route: GeoRoute
+
+    var body: some View {
+        switch route {
+        case .continent(let id):
+            GeoContinentScreen(continent: id)
+        case .country(let iso2):
+            if let country = GeoLibrary.country(iso2) {
+                GeoCountryView(country: country)
+                    .navigationTitle(country.name)
+                    .navigationBarTitleDisplayMode(.inline)
+            } else {
+                GeoMissingView()
+            }
+        case .passport:
+            GeoPassportView()
+        }
+    }
+}
+
 struct GeographyAnimalsView: View {
     @StateObject private var store = GeoStore()
     @Environment(AppModel.self) private var model
@@ -34,32 +82,8 @@ struct GeographyAnimalsView: View {
         .navigationTitle("Geography Animals")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarColorScheme(.dark, for: .navigationBar)
-        .navigationDestination(for: GeoRoute.self) { route in
-            destination(route)
-                .environmentObject(store)
-                .environment(\.palette, palette)
-                .background(palette.sheet.ignoresSafeArea())
-                .toolbarColorScheme(.dark, for: .navigationBar)
-        }
     }
 
-    @ViewBuilder
-    private func destination(_ route: GeoRoute) -> some View {
-        switch route {
-        case .continent(let id):
-            GeoContinentScreen(continent: id)
-        case .country(let iso2):
-            if let country = GeoLibrary.country(iso2) {
-                GeoCountryView(country: country)
-                    .navigationTitle(country.name)
-                    .navigationBarTitleDisplayMode(.inline)
-            } else {
-                GeoMissingView()
-            }
-        case .passport:
-            GeoPassportView()
-        }
-    }
 }
 
 // MARK: - The age card (1.1)
@@ -235,7 +259,7 @@ struct GeoWorldScreen: View {
     @ViewBuilder
     private func startHere(_ world: GeoWorld) -> some View {
         if world.ready.count == 1, let code = world.ready.first, let country = GeoLibrary.country(code) {
-            NavigationLink(value: GeoRoute.country(code)) {
+            GeoLink(.country(code)) {
                 HStack(spacing: 14) {
                     if let flag = country.parts.flag, !flag.shapes.isEmpty {
                         GeoFlagView(flag: flag)
@@ -292,7 +316,7 @@ struct GeoWorldScreen: View {
                 .accessibilityAddTraits(.isHeader)
             ForEach(world.continents.sorted { $0.area > $1.area }, id: \.id) { continent in
                 let count = GeoLibrary.countryCount(continent.id, in: world)
-                NavigationLink(value: GeoRoute.continent(continent.id)) {
+                GeoLink(.continent(continent.id)) {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(continent.name).font(.title3.bold())
@@ -368,7 +392,7 @@ struct GeoWorldScreen: View {
     }
 
     private var passportButton: some View {
-        NavigationLink(value: GeoRoute.passport) {
+        GeoLink(.passport) {
             Label("My passport", systemImage: "book.closed.fill")
                 .font(.title3.bold())
                 .padding(.horizontal, 16)
@@ -509,7 +533,7 @@ struct GeoContinentScreen: View {
     private func row(_ entry: GeoWorldEntry, world: GeoWorld) -> some View {
         if GeoLibrary.isReady(entry.a2, in: world), let country = GeoLibrary.country(entry.a2) {
             // A ready country: a big tile with its flag drawn in code.
-            NavigationLink(value: GeoRoute.country(country.iso2)) {
+            GeoLink(.country(country.iso2)) {
                 HStack(spacing: 14) {
                     if let flag = country.parts.flag, !flag.shapes.isEmpty {
                         GeoFlagView(flag: flag)

@@ -643,8 +643,8 @@ final class GeoPartSpeaker: ObservableObject {
 
     static func voice(_ code: String) -> AVSpeechSynthesisVoice? {
         guard !code.isEmpty else { return nil }
-        return AVSpeechSynthesisVoice(language: code)
-            ?? AVSpeechSynthesisVoice.speechVoices().first { $0.language.hasPrefix(code + "-") || $0.language == code }
+        // The same voice Language Animals uses for this language.
+        return SpeechCoach.voice(for: [code])
     }
 
     static func canSpeak(_ code: String) -> Bool { voice(code) != nil }

@@ -143,6 +143,16 @@ final class LanguageAnimalsTests: XCTestCase {
         XCTAssertFalse(LanguagePack(language: LanguageInfo(code: "ru")).isRightToLeft)
     }
 
+    /// One language, one voice: the choice does not depend on the order the device lists its voices in.
+    func testTheSameVoiceIsPickedWhateverTheOrder() {
+        let voices: [(id: String, quality: Int)] = [("voice.b", 1), ("voice.a", 1), ("voice.usual", 1), ("voice.eloquence.x", 2)]
+        XCTAssertEqual(SpeechCoach.pickVoice(voices, usual: "voice.usual"), "voice.usual")
+        XCTAssertEqual(SpeechCoach.pickVoice(voices.reversed(), usual: "voice.usual"), "voice.usual")
+        XCTAssertEqual(SpeechCoach.pickVoice(voices, usual: nil), "voice.a")
+        XCTAssertEqual(SpeechCoach.pickVoice(voices + [("voice.better", 2)], usual: "voice.usual"), "voice.better")
+        XCTAssertNil(SpeechCoach.pickVoice([], usual: nil))
+    }
+
     func testVoiceChoiceFollowsTheFilesOrder() {
         let spanish = ["es-MX", "es-US", "es"]
         XCTAssertEqual(LanguagePack.voiceCode(preferred: spanish, languageCode: "es", available: ["en-US", "es-ES", "es-US", "es-MX"]), "es-MX")

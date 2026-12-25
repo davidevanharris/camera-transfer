@@ -5,21 +5,18 @@ import UIKit
 /// Says a word out loud, slowly, with a voice of the language being learned. Nothing leaves the device.
 final class LanguageSpeaker {
     private let synthesizer = AVSpeechSynthesizer()
-    /// The voice languages on this device, read once: asking the system each time is slow.
-    private static let availableCodes: [String] = AVSpeechSynthesisVoice.speechVoices().map { $0.language }
-
     /// The voice for a language, or nil when the device has none (the speaker buttons are then hidden).
+    /// It is the same voice the lessons, stories and speaking practice use.
     static func voice(for pack: LanguagePack) -> AVSpeechSynthesisVoice? {
-        guard let code = pack.voiceCode(available: availableCodes) else { return nil }
-        return AVSpeechSynthesisVoice(language: code)
+        LangPlusContext.systemVoice(pack)
     }
 
     func say(_ text: String, voice: AVSpeechSynthesisVoice) {
         synthesizer.stopSpeaking(at: .immediate)
         let utterance = AVSpeechUtterance(string: LanguagePack.speakable(text))
         utterance.voice = voice
-        // Slower than the usual speed, so a child can hear each sound.
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.8
+        // The same unhurried speed as the lessons.
+        utterance.rate = LangVoice.normalRate
         synthesizer.speak(utterance)
     }
 
@@ -155,7 +152,7 @@ struct LanguageAnimalsView: View {
                         VStack(spacing: 8) {
                             ForEach(column) { pack in
                                 languageButton(pack, selected: selected, palette: palette)
-                                    .id(pack.code)
+                                    .id("lang-" + pack.code)
                             }
                         }
                         .fixedSize(horizontal: true, vertical: false)
@@ -163,9 +160,15 @@ struct LanguageAnimalsView: View {
                 }
                 .padding(.vertical, 2)
             }
-            .onAppear { proxy.scrollTo(selected.code, anchor: .center) }
+            // The list opens at its start. Only a language that is further along is brought into view, and only
+            // once the row has been laid out: scrolling before that left the list at its far end.
+            .task {
+                guard let index = packs.firstIndex(where: { $0.code == selected.code }), index >= perColumn * 2 else { return }
+                try? await Task.sleep(nanoseconds: 150_000_000)
+                proxy.scrollTo("lang-" + selected.code, anchor: .center)
+            }
             .onChange(of: selected.code) { _, code in
-                withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(code, anchor: .center) }
+                withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo("lang-" + code, anchor: .center) }
             }
         }
         .accessibilityElement(children: .contain)
