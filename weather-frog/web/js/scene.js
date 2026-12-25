@@ -251,9 +251,10 @@ function build() {
   applyArtStyle(S.art, { night: sc.night });
   // In the app the name tags are a key that stays put under the caption: a tiny picture of each animal beside its
   // names, in the order the animals stand at the start. Tags that follow the animals about were too restless there.
-  const legend = !!args.tagsAbove, n = sc.members.length || 1, base = typeof window !== "undefined" && window.WF_SPRITES != null ? window.WF_SPRITES : "sprites/";
+  const legend = !!sc.args.tagsAbove, n = sc.members.length || 1, base = typeof window !== "undefined" && window.WF_SPRITES != null ? window.WF_SPRITES : "sprites/";
   const keyW = legend ? Math.floor((L.W - 12 - 6 * (n - 1)) / n) : 0;
   document.getElementById("tags").classList.toggle("key", legend);
+  sc.keyOrder = null;
   document.getElementById("tags").innerHTML = sc.members.map((a) =>
     `<div class="tag" data-card="${a.id}"${legend ? ` style="max-width:${keyW}px"` : ""}>${legend ? `<span class="tagpic" style="background-image:url(${base}${a.id}.webp);background-position:${cellPos(restCell(sc.mood))}"></span><span class="tagwords">` : ""}<b>${esc(shortName(a.s.common))}</b><i>${esc(a.s.latin)}</i>${doingTagHtml()}${legend ? "</span>" : ""}</div>`).join("");
   sc.els = sc.members.map((a) => {

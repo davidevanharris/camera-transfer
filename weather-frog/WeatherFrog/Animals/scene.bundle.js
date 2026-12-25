@@ -9866,8 +9866,8 @@ void main() {
     const yNear = Math.max(yFar + 30, Math.min(picTop + picH * 0.9, floor - TAG_ROOM));
     return { W, H, scale, picH, picTop, yFar, yNear, wide, floor };
   }
-  function setScene(args2) {
-    const { day, land, list, mood, night: isNight, W, H, wide, fromTop, bottomPad } = args2;
+  function setScene(args) {
+    const { day, land, list, mood, night: isNight, W, H, wide, fromTop, bottomPad } = args;
     if (!(W > 0) || !(H > 0)) return sc;
     const key = `${day}:${land.id}`, set = artStyle(S.art).set || "";
     let fresh = false;
@@ -9897,7 +9897,7 @@ void main() {
       };
       fresh = true;
     }
-    sc.args = args2;
+    sc.args = args;
     sc.mood = mood;
     sc.night = !!isNight;
     sc.layout = layoutFor(W, H, wide, { fromTop, bottomPad });
@@ -9964,9 +9964,10 @@ void main() {
     sc.canvas = document.getElementById("critterCanvas");
     sc.dpr = dpr;
     applyArtStyle(S.art, { night: sc.night });
-    const legend = !!args.tagsAbove, n = sc.members.length || 1, base = typeof window !== "undefined" && window.WF_SPRITES != null ? window.WF_SPRITES : "sprites/";
+    const legend = !!sc.args.tagsAbove, n = sc.members.length || 1, base = typeof window !== "undefined" && window.WF_SPRITES != null ? window.WF_SPRITES : "sprites/";
     const keyW = legend ? Math.floor((L.W - 12 - 6 * (n - 1)) / n) : 0;
     document.getElementById("tags").classList.toggle("key", legend);
+    sc.keyOrder = null;
     document.getElementById("tags").innerHTML = sc.members.map((a) => `<div class="tag" data-card="${a.id}"${legend ? ` style="max-width:${keyW}px"` : ""}>${legend ? `<span class="tagpic" style="background-image:url(${base}${a.id}.webp);background-position:${cellPos(restCell(sc.mood))}"></span><span class="tagwords">` : ""}<b>${esc(shortName(a.s.common))}</b><i>${esc(a.s.latin)}</i>${doingTagHtml()}${legend ? "</span>" : ""}</div>`).join("");
     sc.els = sc.members.map((a) => {
       const el = document.querySelector(`#animals .critter[data-id="${a.id}"]`);

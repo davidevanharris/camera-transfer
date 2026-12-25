@@ -206,6 +206,14 @@ function plainGroups(word) {
   // Turkish has no vowel pairs: every vowel is a beat.
   return { count: groups.length, stress: groups.length === 1 ? 1 : null, sure: groups.length === 1 };
 }
+// German: vowels side by side are one beat only when they are a real pair (ei, ai, au, eu, äu, ie, or a doubled
+// vowel); otherwise each is its own beat (Ko-a-la, Vic-to-ri-a).
+function german(word) {
+  const w = word.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  let count = 0;
+  for (const g of w.match(/[aeiouy]+/gu) || []) count += (g.match(/ei|ai|au|eu|ie|aa|ee|oo|[aeiouy]/g) || []).length;
+  return { count, stress: count === 1 ? 1 : null, sure: count === 1 };
+}
 function turkish(word) {
   const n = (word.normalize("NFC").match(/[aeıioöuü]/gu) || []).length;
   return { count: n, stress: n === 1 ? 1 : null, sure: n === 1 };
@@ -229,7 +237,7 @@ function cjk(word, language) {
 const unknown = () => ({ count: null, stress: null, sure: false });
 
 const RULES = { es: spanish, pt: portuguese, fr: french, it: italian, ru: russian, en: english,
-  de: plainGroups, id: plainGroups, ha: plainGroups, pcm: plainGroups, tr: turkish, vi: vietnamese,
+  de: german, id: plainGroups, ha: plainGroups, pcm: plainGroups, tr: turkish, vi: vietnamese,
   zh: (w) => cjk(w, "zh"), ja: (w) => cjk(w, "ja"),
   ar: unknown, arz: unknown, ur: unknown, hi: unknown, mr: unknown, bn: unknown, te: unknown };
 
