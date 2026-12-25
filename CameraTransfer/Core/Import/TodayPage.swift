@@ -39,6 +39,40 @@ struct TodayNumbers: Equatable, Sendable {
     var isEmpty: Bool { imported <= 0 && kept <= 0 && rejected <= 0 && (favorites ?? 0) <= 0 }
 }
 
+/// Library Analysis on the Today page: while a run is in progress, and once when new results are ready.
+struct TodayLibraryAnalysis: Equatable, Sendable {
+    var analysed: Int
+    var total: Int
+    var running: Bool
+    var newResults: Bool
+
+    /// The card to show, or nil: only for a run in progress, or a finished one whose results were not seen.
+    static func card(state: LARunState, analysed: Int) -> TodayLibraryAnalysis? {
+        switch state.phase {
+        case .idle:
+            return nil
+        case .running, .paused:
+            if state.pauseReason == .user && !state.hasUnseenResults { return nil }
+            return TodayLibraryAnalysis(analysed: analysed, total: max(state.total, analysed), running: true,
+                                        newResults: state.hasUnseenResults)
+        case .finished:
+            guard state.hasUnseenResults else { return nil }
+            return TodayLibraryAnalysis(analysed: analysed, total: max(state.total, analysed), running: false, newResults: true)
+        }
+    }
+
+    var title: String { running ? "Library Analysis" : "Library Analysis is ready" }
+
+    var detail: String {
+        if running {
+            return LAProgress(analysed: analysed, total: total).total > 0
+                ? "\(LAStatsWording.grouped(min(analysed, total))) of \(LAStatsWording.grouped(total)) photos analyzed"
+                : "Starting"
+        }
+        return "See your focal lengths, cameras, lenses and suggestions"
+    }
+}
+
 /// A Learn tip to show (headline and finding only).
 struct TodayTip: Equatable, Sendable {
     var title: String
@@ -147,6 +181,8 @@ struct TodayPageData: Equatable, Sendable {
     var tip: TodayTip?
     /// The app has records Trips can show (imports, culls, Best Photos days) or can read Photos.
     var hasTrips = false
+    /// Library Analysis in progress or with new results.
+    var libraryAnalysis: TodayLibraryAnalysis?
 
     static let empty = TodayPageData()
 }
@@ -172,6 +208,11 @@ enum TodayPageLoader {
                 data.tip = TodayTip(title: tip.title, finding: tip.finding)
             }
             data.hasTrips = !history.isEmpty || !culls.isEmpty || PhotoAccess.hasFullLibrary()
+            // Library Analysis: its run file only (the store is opened only when a run exists).
+            let run = LibraryAnalysisRunStore.shared.load()
+            if run.phase != .idle {
+                data.libraryAnalysis = TodayLibraryAnalysis.card(state: run, analysed: LibraryAnalysisStore.shared.counts().analysed)
+            }
             return data
         }.value
     }

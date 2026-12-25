@@ -62,6 +62,11 @@ struct ImportHomeView: View {
                 }
                 connectedSection(running: live)
                 numbersSection(page.numbers)
+                if let analysis = page.libraryAnalysis {
+                    Section {
+                        NavigationLink(value: ImportRoute.libraryAnalysis) { TodayLibraryAnalysisRow(card: analysis) }
+                    }
+                }
                 if let tip = page.tip {
                     Section {
                         TodayTipRow(tip: tip) { app.selectedTab = .learn }
@@ -517,7 +522,7 @@ struct ImportHomeView: View {
 
     private func isAvailable(_ route: ImportRoute) -> Bool {
         switch route {
-        case .camera, .trips: return true
+        case .camera, .trips, .libraryAnalysis: return true
         case .source(let id): return importer.sources.contains { $0.id == id }
         }
     }
@@ -546,6 +551,10 @@ struct ImportHomeView: View {
         case .trips?:
             NavigationStack {
                 TripsView(app: app)
+            }
+        case .libraryAnalysis?:
+            NavigationStack {
+                LibraryAnalysisView()
             }
         case nil:
             EmptyStateView(symbol: "square.and.arrow.down",
