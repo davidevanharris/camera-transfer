@@ -47,6 +47,15 @@ extension CullAnalysisKey {
         guard let range = key.range(of: detectorMarker) else { return true }
         return analysis.subjectDetector?.rawValue == String(key[range.upperBound...])
     }
+
+    /// Where `analysis` is saved when asked to save it under `key`: `key` itself, unless that is a model detector's
+    /// key and the analysis was not made by that model (a Built-in result reused or made after a fallback, then
+    /// given faces, people or species): then under the key of the detector that made it, so the work is kept with
+    /// the right detector and the model's key stays empty until the model analyses the photo. Pure.
+    static func storageKey(for analysis: FrameAnalysis, requested key: String) -> String {
+        guard !keeps(analysis, forKey: key), let range = key.range(of: detectorMarker) else { return key }
+        return scoped(String(key[..<range.lowerBound]), detector: analysis.subjectDetector ?? .builtIn)
+    }
 }
 
 /// What a model detector found in one frame (possibly nothing).
@@ -157,6 +166,11 @@ final class SubjectDetectorCenter: SubjectDetectionProviding, @unchecked Sendabl
     /// tried again for them next time.
     var effectiveChoice: SubjectDetectorChoice {
         SubjectDetectorSetting.effective(stored: SubjectDetectorSetting.stored(defaults), available: availableModels)
+    }
+
+    /// Whether the person never chose a detector (the default is in use). Cheap; safe on any thread.
+    var choiceIsTheDefault: Bool {
+        defaults.string(forKey: SubjectDetectorSetting.key).flatMap(SubjectDetectorChoice.init(rawValue:)) == nil
     }
 
     /// The cache key for an analysis made now (see `CullAnalysisKey.scoped`).

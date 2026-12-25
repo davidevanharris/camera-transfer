@@ -38,8 +38,14 @@ Core ML (8-bit package, through the same decoding on the same 1,000 photos, Neur
 - Falls back to Built-in for the rest of the run when the model is not in the build, will not load, memory is short, or 3 predictions fail; Cull says so once in its status line ("The animal model couldn't be loaded, so Built-in was used for this run.") and the setting shows the last run's line. The next run tries the model again.
 - Tests: `SubjectDetectorSetting.defaultChoice` is Built-in while unit tests run, so the suite never loads the model by itself; tests inject fake detectors, runners or `SubjectDetectionProviding` stubs (`VisionFrameAnalyzer.subjectDetection`).
 
-## Cache
-Built-in keeps the analysis cache key as it was. The model adds `|D=animalModel` to the key (`CullAnalysisKey.scoped`, applied in `CullItem.init`), so switching analyses again once and switching back reuses the earlier results. Because the model is the default, the first Cull run after this update analyses again. A frame analysed after a fallback is shown but not saved under the model's key (`CullAnalysisKey.keeps`). Learn's scanner still reads Built-in results only. Best Photos' saved day picks are not re-run by the switch.
+## Cache, saved culls and overnight results
+Built-in keeps the analysis cache key as it was. The model adds `|D=animalModel` to the key (`CullAnalysisKey.scoped`, applied in `CullItem.init`). Nothing saved is deleted when the detector changes: Built-in results stay under their own keys, and decisions (keep, reject, favourites) are saved by photo, not by analysis key.
+
+- **Default changed, person never chose (`CullItem.reusesBuiltInResults`):** opening a saved cull uses each photo's saved Built-in result as it is when the model has none (`CullPipeline.partitionAll`), so the cull opens as it was and nothing is analysed again on open. Photos with no saved result at all are analysed with the model. The next overnight run gives the saved photos the model's result (`NightAnalysisWorker` partitions with `reuseBuiltIn: false`, showing the Built-in result meanwhile); after that the model's result is used.
+- **The person chose the model in Cull Settings:** saved photos are analysed again on open, with the Built-in result shown meanwhile (as an older-version result is). Switching back to Built-in reuses the Built-in results at once.
+- **Where results go (`CullAnalysisKey.storageKey`, applied in `CullAnalysisCache.store`):** a result is saved under the key of the detector that made it. A Built-in result reused for the model, or made after a fallback, keeps its later additions (faces, people, species) under Built-in's key, and the model's key stays empty until the model analyses the photo.
+
+Learn's scanner still reads Built-in results only. Best Photos' saved day picks are not re-run by the switch.
 
 ## Not proven
 Speed, memory and heat on a phone; whether the stretch (rather than letterbox) costs anything on very wide panoramas; whether the model's boxes improve Cull's picks overall.

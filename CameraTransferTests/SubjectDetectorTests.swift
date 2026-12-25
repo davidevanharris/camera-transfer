@@ -731,6 +731,82 @@ final class SubjectDetectorSelectionTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
+    // MARK: Saved results when the default changed
+
+    private func modelItem(_ name: String, reuses: Bool) -> CullItem {
+        CullItem(id: CullContentID(rawValue: "card/\(name).JPG"), name: name, captureDate: nil,
+                 detectorForCacheKey: .animalModel, reusesBuiltInResults: reuses)
+    }
+
+    func testItemKnowsWhereItsBuiltInResultIs() {
+        let id = CullContentID.photosAsset("asset-1")
+        let model = CullItem(id: id, analysisKey: "P2|asset-1", name: "a", captureDate: nil, legacyAnalysisKeys: ["P|asset-1|-"],
+                             detectorForCacheKey: .animalModel, reusesBuiltInResults: true)
+        XCTAssertEqual(model.builtInAnalysisKeys, ["P2|asset-1", "P|asset-1|-"])
+        XCTAssertTrue(model.reusesBuiltInResults)
+        let builtIn = CullItem(id: id, analysisKey: "P2|asset-1", name: "a", captureDate: nil, detectorForCacheKey: .builtIn,
+                               reusesBuiltInResults: true)
+        XCTAssertEqual(builtIn.builtInAnalysisKeys, [])
+        XCTAssertFalse(builtIn.reusesBuiltInResults)
+    }
+
+    func testDefaultModelReusesSavedBuiltInResults() {
+        // A cull analysed with Built-in, opened after the default became the model: shown as it was, not analysed again.
+        let directory = CullTestSupport.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let cache = CullAnalysisCache(directory: directory)
+        var builtIn = FrameAnalysis()
+        builtIn.subjectMethod = .saliency
+        cache.store(builtIn, forKey: "card/A.JPG")
+        let item = modelItem("A", reuses: true)
+        XCTAssertEqual(item.analysisKey, "card/A.JPG|D=animalModel")
+        let opened = CullPipeline.partitionAll([item], cache: cache)
+        XCTAssertEqual(opened.cached.first?.1.subjectMethod, .saliency, "the saved cull stays usable")
+        XCTAssertTrue(opened.remaining.isEmpty, "nothing analysed again on open")
+        // The overnight run does not reuse it: it gives the photo the model's result, Built-in shown meanwhile.
+        let night = CullPipeline.partitionAll([item], cache: cache, reuseBuiltIn: false)
+        XCTAssertEqual(night.remaining.map(\.id), [item.id])
+        XCTAssertEqual(night.stale.first?.1.subjectMethod, .saliency)
+        // Once the model has analysed it, its result is used.
+        var model = FrameAnalysis()
+        model.subjectMethod = .detector
+        model.subjectDetector = .animalModel
+        cache.store(model, forKey: item.analysisKey)
+        XCTAssertEqual(CullPipeline.partitionAll([item], cache: cache).cached.first?.1.subjectMethod, .detector)
+        XCTAssertEqual(cache.analysis(forKey: "card/A.JPG")?.subjectMethod, .saliency, "the Built-in result is kept for switching back")
+    }
+
+    func testChosenModelAnalysesAgainShowingBuiltInMeanwhile() {
+        let directory = CullTestSupport.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let cache = CullAnalysisCache(directory: directory)
+        var builtIn = FrameAnalysis()
+        builtIn.subjectMethod = .saliency
+        cache.store(builtIn, forKey: "card/B.JPG")
+        let partition = CullPipeline.partitionAll([modelItem("B", reuses: false)], cache: cache)
+        XCTAssertTrue(partition.cached.isEmpty)
+        XCTAssertEqual(partition.remaining.count, 1, "the person chose the model: analysed again")
+        XCTAssertEqual(partition.stale.first?.1.subjectMethod, .saliency, "the Built-in result is shown meanwhile")
+    }
+
+    func testResultsAreSavedUnderTheDetectorThatMadeThem() {
+        XCTAssertEqual(CullAnalysisKey.storageKey(for: FrameAnalysis(), requested: "k|D=animalModel"), "k",
+                       "a Built-in result (reused, or after a fallback) goes to Built-in's key")
+        var model = FrameAnalysis()
+        model.subjectDetector = .animalModel
+        XCTAssertEqual(CullAnalysisKey.storageKey(for: model, requested: "k|D=animalModel"), "k|D=animalModel")
+        XCTAssertEqual(CullAnalysisKey.storageKey(for: model, requested: "k"), "k", "Built-in keys are never redirected")
+        // Through the cache: species added to a reused Built-in result stay with Built-in; the model's key stays empty.
+        let directory = CullTestSupport.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let cache = CullAnalysisCache(directory: directory)
+        var reused = FrameAnalysis()
+        reused.subjectMethod = .saliency
+        cache.store(reused, forKey: "card/C.JPG|D=animalModel")
+        XCTAssertNil(cache.analysis(forKey: "card/C.JPG|D=animalModel"))
+        XCTAssertEqual(cache.analysis(forKey: "card/C.JPG")?.subjectMethod, .saliency)
+    }
+
     func testOldSavedResultsStillDecode() throws {
         // A result saved before `subjectDetector` existed reads back with it nil (Built-in).
         var analysis = FrameAnalysis()

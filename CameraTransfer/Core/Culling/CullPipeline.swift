@@ -29,6 +29,9 @@ struct CullPipeline: Sendable {
     var batchSize: Int = 24
     /// Analyse in the order given (most useful first) instead of capture order.
     var keepOrder = false
+    /// Use a saved Built-in result for a photo the default model has not analysed (`CullItem.reusesBuiltInResults`).
+    /// The overnight run turns it off: it is the run that gives those photos the model's result.
+    var reusesBuiltInResults = true
 
     static var defaultConcurrency: Int {
         AnalysisLoad.currentConcurrency()
@@ -58,10 +61,16 @@ struct CullPipeline: Sendable {
 
     /// Saved results (also under an older key format, which is then saved under the current key), frames
     /// that failed before, and the rest.
-    static func partitionAll(_ items: [CullItem], cache: CullAnalysisCache, keepOrder: Bool = false) -> Partition {
-        let found = cache.analyses(forKeys: items.flatMap { [$0.analysisKey] + $0.legacyAnalysisKeys })
+    ///
+    /// Subject detector: a photo with no result under the model's key but a saved Built-in result counts as
+    /// cached when `reuseBuiltIn` and the item allows it (the model is only the default), else it is analysed
+    /// again with the Built-in result shown meanwhile (as an older-version result is).
+    static func partitionAll(_ items: [CullItem], cache: CullAnalysisCache, keepOrder: Bool = false,
+                             reuseBuiltIn: Bool = true) -> Partition {
+        let found = cache.analyses(forKeys: items.flatMap { [$0.analysisKey] + $0.legacyAnalysisKeys + $0.builtInAnalysisKeys })
         var result = Partition()
         var undecided: [CullItem] = []
+        var builtInMeanwhile: [CullContentID: FrameAnalysis] = [:]
         for item in items {
             if let analysis = found[item.analysisKey] {
                 result.cached.append((item.id, analysis))
@@ -69,6 +78,13 @@ struct CullPipeline: Sendable {
                 // Found under the older key format: keep it under the key that survives a Favorite or a rating.
                 cache.store(analysis, forKey: item.analysisKey)
                 result.cached.append((item.id, analysis))
+            } else if let builtIn = item.builtInAnalysisKeys.lazy.compactMap({ found[$0] }).first {
+                if reuseBuiltIn && item.reusesBuiltInResults {
+                    result.cached.append((item.id, builtIn))
+                } else {
+                    undecided.append(item)
+                    builtInMeanwhile[item.id] = builtIn
+                }
             } else {
                 undecided.append(item)
             }
@@ -80,7 +96,8 @@ struct CullPipeline: Sendable {
                 result.failed.append((item.id, reason))
             } else {
                 result.remaining.append(item)
-                if let analysis = older[item.analysisKey] ?? item.legacyAnalysisKeys.lazy.compactMap({ older[$0] }).first {
+                if let analysis = older[item.analysisKey] ?? item.legacyAnalysisKeys.lazy.compactMap({ older[$0] }).first
+                    ?? builtInMeanwhile[item.id] {
                     result.stale.append((item.id, analysis))
                 }
             }
@@ -120,7 +137,7 @@ struct CullPipeline: Sendable {
 
     func run(items: [CullItem], deliver: @escaping @Sendable (CullAnalysisBatch) async -> Void) async {
         let total = items.count
-        let partition = CullPipeline.partitionAll(items, cache: cache, keepOrder: keepOrder)
+        let partition = CullPipeline.partitionAll(items, cache: cache, keepOrder: keepOrder, reuseBuiltIn: reusesBuiltInResults)
         let remaining = partition.remaining
         var done = partition.cached.count + partition.failed.count
         // Always delivered first, even when nothing is saved, so the screen can stop saying
@@ -151,7 +168,8 @@ struct CullPipeline: Sendable {
                     // the photos on screen.
                     return try await CullBlockingWork.run(.analysis) { try analyzer.analyze(image, config: config) }
                 }
-                if CullAnalysisKey.keeps(analysis, forKey: item.analysisKey) { cache.store(analysis, forKey: item.analysisKey) }
+                // Saved under the key of the detector that made it (a fallback result under Built-in's key).
+                cache.store(analysis, forKey: item.analysisKey)
                 return (item.id, .success(analysis))
             } catch {
                 if CullPipeline.isPermanentFailure(error) {
