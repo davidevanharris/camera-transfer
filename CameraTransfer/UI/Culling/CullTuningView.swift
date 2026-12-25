@@ -28,6 +28,7 @@ struct CullTuningView: View {
     @AppStorage(SubjectQualitySetting.key) private var subjectQualityModel = false
     /// Whether a subject quality model is in this build (the switch is hidden without one).
     private let subjectQualityModelBundled = SubjectQualitySetting.isShown()
+    @AppStorage(SubjectDetectorSetting.key) private var subjectDetector = SubjectDetectorSetting.defaultChoice.rawValue
 
     var body: some View {
         CullSettingsNavigation(presentation: presentation) {
@@ -96,6 +97,7 @@ struct CullTuningView: View {
                 } footer: {
                     Text("Sharpness is measured on the subject (Vision's subject mask, a cat or dog pose, or the salient region) and normalised for how much texture it has, so sky or water around the subject does not count. When nothing is found, the centre of the frame is measured instead; with this on, such frames lose points if other frames of the burst show a subject.")
                 }
+                SubjectDetectorSettingsSection()
                 Section {
                     Toggle("Lock zoom on the eye / head", isOn: $headLock)
                 } header: {
@@ -209,6 +211,7 @@ struct CullTuningView: View {
                         similarThreshold = 0.3
                         wingBlurIntentional = true
                         strictSharpness = false
+                        subjectDetector = SubjectDetectorSetting.defaultChoice.rawValue
                     }
                 }
                 CullSettingsSection()
@@ -306,5 +309,13 @@ struct CullSettingsSection: View {
         } message: {
             Text("Every Keep and Reject mark you made, on every card and in Photos, is cleared. No photo or file is changed or deleted. You can undo this until you leave this page.")
         }
+    }
+}
+
+/// The line under Cull Settings › Subject detector when the stored choice cannot be used in this build. Pure.
+enum SubjectDetectorTuning {
+    static func note(stored: String, isAvailable: (SubjectDetectorChoice) -> Bool) -> String? {
+        guard let choice = SubjectDetectorChoice(rawValue: stored), choice != .builtIn, !isAvailable(choice) else { return nil }
+        return "\(choice.title) is not in this build, so Built-in is used."
     }
 }

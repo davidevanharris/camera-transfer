@@ -1,6 +1,6 @@
 # Third-party notices
 
-Camera Transfer is licensed under the GPL-3.0 (see `LICENSE`). It contains no third-party code libraries; it bundles two third-party machine-learning models (NIMA, Apache-2.0, see the last section).
+Camera Transfer is licensed under the GPL-3.0 (see `LICENSE`). It contains no third-party code libraries; it bundles third-party machine-learning models: NIMA (Apache-2.0) and an RF-DETR Nano detector fine-tuned on Open Images boxes (Apache-2.0 weights, CC BY 4.0 annotations); see their sections.
 The DJI Osmo Action 6 support (`CameraTransfer/Core/DJI/`) is the app's own Swift code, written
 from the protocol descriptions below. Where logic or data was taken from an MIT-licensed project it
 is listed here, and that project's licence is reproduced in full. The MIT License is compatible with
@@ -157,3 +157,26 @@ is in `CameraTransfer/Resources/Models/LICENSE-BioCLIP2-MIT.txt` and is shown in
 - Training data (stated honestly): BioCLIP 2 was trained on TreeOfLife-200M images, many under CC licences with
   restrictions on the images; whether that affects the weights is not settled law. No training image is in this repository or
   the app.
+
+## RF-DETR Nano animal detector (roboflow/rf-detr), fine-tuned
+
+<https://github.com/roboflow/rf-detr>, rfdetr 1.14.0, Apache License 2.0. Copyright 2025 Roboflow, Inc.
+
+- Bundled: `CameraTransfer/Resources/Models/AnimalDetectorRFDETR.mlpackage` (weights file SHA-256
+  `d7427466b26f48ba84d09efd8b72f636875741fa32d2f6e760f4ed177cfec43b`).
+- Start weights: the published RF-DETR Nano COCO checkpoint (released by Roboflow under Apache-2.0; its
+  README licence table lists "RF-DETR Nano, Small, Medium and Large detection" as Apache 2.0).
+- Modifications: the class head was replaced with six groups (bird, mammal, reptile/amphibian, fish,
+  insect/arachnid, person) and the model fine-tuned on Open Images V7 boxes (below); exported with
+  rfdetr's Core ML exporter (float16), weights quantised to 8 bits with coremltools, and the input and
+  outputs renamed. Scripts: the `ml/animal-model` branch. How the app reads it: `docs/DETECTOR-SWITCH.md`.
+- Licence text: `CameraTransfer/Resources/Models/LICENSE-RF-DETR-Apache-2.0.txt` (copied unchanged from
+  the rfdetr 1.14.0 package; the project has no NOTICE file). The Apache License 2.0 is compatible with
+  the GPL-3.0.
+- Training data, stated honestly: the fine-tuning used Open Images V7 bounding boxes, **annotations
+  licensed by Google LLC under CC BY 4.0**, on images whose Open Images licence field is CC BY 2.0
+  (per-image authors and titles are kept with the training data, outside this repository). The COCO
+  checkpoint Roboflow started from was trained on COCO (annotations CC BY 4.0, images under their own
+  Flickr licences) with a detection head pre-trained on Objects365; whether training on such data
+  affects the use of the resulting weights is not settled law. No training image is in this repository
+  or the app.

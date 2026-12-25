@@ -22,9 +22,13 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
     var detectFaces = true
     /// Run the bundled learned models (see PhotoAssessors.swift).
     var runModels = true
+    /// Cull Settings › Subject detector (nil or Built-in: the subject is found as before). Tests pass nil or a stub.
+    var subjectDetection: (any SubjectDetectionProviding)? = SubjectDetectorCenter.shared
 
-    /// Loads the learned models once before the first frame (their first prediction is slow; once per launch).
+    /// Loads the learned models once before the first frame (their first prediction is slow; once per launch), and
+    /// the chosen subject detector model (Cull Settings › Subject detector; nothing for Built-in or a test's stub).
     func warmUp() {
+        subjectDetection?.warmUp()
         guard runModels else { return }
         AssessmentModels.shared.warmUp()
     }
@@ -91,9 +95,14 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
                 }
             }
         }
+        // Cull Settings › Subject detector: a model's surest animal or person is the subject. nil (Built-in, or the
+        // model could not be used for this frame) leaves the choice below exactly as it was.
+        let model = subjectDetection?.modelDetections(in: image)
+        let modelSubject = model.flatMap { DetectorSubject.choose($0.detections) }
+        analysis.subjectDetector = model?.choice
         // Classify candidate regions (at most a few, on the already decoded image: nothing is decoded again)
         // when there is a choice to make; a creature region is the subject however small it is.
-        if frameLabels != nil, SubjectChooser.worthClassifying(candidates, frameCreature: frameCreature) {
+        if modelSubject == nil, frameLabels != nil, SubjectChooser.worthClassifying(candidates, frameCreature: frameCreature) {
             let classified = SubjectChooser.classificationOrder(candidates).map { candidate -> SubjectCandidate in
                 var copy = candidate
                 copy.creature = VisionFrameAnalyzer.classify(handler, region: candidate.box).flatMap(SubjectCreature.from)
@@ -101,10 +110,10 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
             }
             candidates = classified + candidates.filter { candidate in !classified.contains { $0.box == candidate.box && $0.source == candidate.source } }
         }
-        let chosen = SubjectChooser.choose(candidates, frameCreature: frameCreature)
+        let chosen = modelSubject ?? SubjectChooser.choose(candidates, frameCreature: frameCreature)
         let threshold = frameCreature >= SubjectFocusConfig.standard.frameCreatureEvidence
             ? SubjectFocusConfig.standard.regionCreatureMinWithFrameEvidence : SubjectFocusConfig.standard.regionCreatureMinConfidence
-        let chosenCreature = chosen?.creature.flatMap { $0.confidence >= threshold ? $0 : nil }
+        let chosenCreature = modelSubject?.creature ?? chosen?.creature.flatMap { $0.confidence >= threshold ? $0 : nil }
         var mask: SubjectMask?
         if let chosen {
             switch chosen.source {
@@ -117,6 +126,8 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
                 analysis.subjectMethod = .animalPose
             case .saliency:
                 analysis.subjectMethod = .saliency
+            case .detector:
+                analysis.subjectMethod = .detector
             }
             analysis.subjectBox = chosen.box
             analysis.subjectArea = chosen.area

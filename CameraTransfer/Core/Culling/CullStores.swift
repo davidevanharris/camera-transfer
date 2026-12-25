@@ -170,7 +170,9 @@ final class CullAnalysisCache: @unchecked Sendable {
     /// Changes never read the file: when the analyses are not in memory (after `releaseMemory`, or before the first
     /// read) the change is kept and applied when they are read back, so a caller on the main thread never waits
     /// for a whole-file decode.
-    func store(_ analysis: FrameAnalysis, forKey key: String) {
+    func store(_ analysis: FrameAnalysis, forKey requested: String) {
+        // A result goes under the key of the detector that made it (Cull Settings › Subject detector).
+        let key = CullAnalysisKey.storageKey(for: analysis, requested: requested)
         lock.lock()
         defer { lock.unlock() }
         guard analysis.version == FrameAnalysis.currentVersion else {

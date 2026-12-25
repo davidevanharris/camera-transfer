@@ -66,6 +66,14 @@ struct CullItem: Identifiable, Hashable, Sendable {
     let analysisKey: String
     /// Older formats of the key, looked up when `analysisKey` finds nothing (a hit is stored under `analysisKey`).
     let legacyAnalysisKeys: [String]
+    /// With a model detector: where this photo's Built-in result is saved (the key without "|D=…" and the older
+    /// formats). Empty for Built-in. See `CullPipeline.partitionAll`.
+    let builtInAnalysisKeys: [String]
+    /// With a model detector that is only the default (the person never chose it): a saved Built-in result is used
+    /// as it is when the model has none, so saved culls stay usable after the default changed; the model's result
+    /// comes from the next overnight run (which does not reuse) or a fresh photo. False when the person chose
+    /// the model: then the photo is analysed again on open, the Built-in result shown meanwhile.
+    let reusesBuiltInResults: Bool
     /// Display name ("P1010001" for a RAW+JPEG pair).
     let name: String
     /// Files, primary (analysed and shown) first. Empty for Photos assets.
@@ -129,10 +137,18 @@ struct CullItem: Identifiable, Hashable, Sendable {
          shot: CullShotInfo? = nil,
          cameraName: String? = nil,
          photosExtensions: [String] = [],
-         legacyAnalysisKeys: [String] = []) {
+         legacyAnalysisKeys: [String] = [],
+         detectorForCacheKey: SubjectDetectorChoice? = nil,
+         reusesBuiltInResults: Bool? = nil) {
         self.id = id
-        self.legacyAnalysisKeys = legacyAnalysisKeys
-        self.analysisKey = analysisKey ?? id.rawValue
+        // Cull Settings › Subject detector: results of a model detector are kept under their own key (Built-in keeps
+        // the key as it was, and the older key formats are only looked up for Built-in).
+        let detector = detectorForCacheKey ?? SubjectDetectorCenter.shared.effectiveChoice
+        self.legacyAnalysisKeys = detector == .builtIn ? legacyAnalysisKeys : []
+        self.analysisKey = CullAnalysisKey.scoped(analysisKey ?? id.rawValue, detector: detector)
+        self.builtInAnalysisKeys = detector == .builtIn ? [] : [analysisKey ?? id.rawValue] + legacyAnalysisKeys
+        self.reusesBuiltInResults = detector != .builtIn
+            && (reusesBuiltInResults ?? SubjectDetectorCenter.shared.choiceIsTheDefault)
         self.name = name
         self.files = files
         self.assetIdentifier = assetIdentifier
@@ -257,6 +273,8 @@ enum SubjectMethod: String, Codable, Sendable {
     case animalPose
     /// Vision objectness saliency rectangle.
     case saliency
+    /// The chosen model detector's box (Cull Settings › Subject detector).
+    case detector
     /// Nothing found: centre-weighted region.
     case centre
 
@@ -265,6 +283,7 @@ enum SubjectMethod: String, Codable, Sendable {
         case .foregroundMask: return "subject mask"
         case .animalPose: return "animal pose (cat/dog)"
         case .saliency: return "salient region"
+        case .detector: return "subject detector"
         case .centre: return "centre (no subject found)"
         }
     }
@@ -354,6 +373,9 @@ struct FrameAnalysis: Codable, Hashable, Sendable {
     /// Hand and body poses of animal-looking frames (see `PersonGuard`). Optional like `species`: nil in results saved
     /// before it existed, which stay valid; `HumanRefresh` fills it in.
     var human: HumanEvidence?
+    /// The model detector whose detections chose the subject (Cull Settings › Subject detector); nil for Built-in.
+    /// Optional like `species`: results saved without it stay valid.
+    var subjectDetector: SubjectDetectorChoice?
 
     /// Subject sharpness divided by background sharpness at the same scale (low = background in focus, subject soft).
     var subjectToBackground: Double? {
