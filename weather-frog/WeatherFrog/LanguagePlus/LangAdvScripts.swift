@@ -179,7 +179,8 @@ extension LangAdvanced {
             if chars[i].isLetter || chars[i].isNumber {
                 var n = min(8, chars.count - i)
                 while n >= 2 {
-                    if known(String(chars[i..<(i + n)])) { length = n; break }
+                    // A word never takes in punctuation (the lookup ignores marks, so "森林。" would pass as "森林").
+                    if chars[i..<(i + n)].allSatisfy({ $0.isLetter || $0.isNumber }), known(String(chars[i..<(i + n)])) { length = n; break }
                     n -= 1
                 }
             }
@@ -268,7 +269,8 @@ extension LangAdvanced {
 
     /// What a bank key types: the key, or only its mark when it starts with ◌.
     static func bankInsert(_ key: String) -> String {
-        key.hasPrefix("\u{25CC}") ? String(String.UnicodeScalarView(key.unicodeScalars.dropFirst())) : key
+        key.unicodeScalars.first == "\u{25CC}" ?   // not hasPrefix: the circle and its mark are one character to Swift
+             String(String.UnicodeScalarView(key.unicodeScalars.dropFirst())) : key
     }
 
     /// The line under the track for the languages that stop at level 4 (Kriol keeps its own line).
