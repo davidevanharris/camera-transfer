@@ -1,0 +1,423 @@
+import SwiftUI
+import Photos
+import UIKit
+
+// The Library Analysis screen's state: the run (through LibraryAnalysisRunner, shared with the background
+// task), the numbers and suggestions read from the store off the main thread, and the two things that write
+// to Photos, each only on the person's tap: Favorite, and Add to "Slide Backgrounds".
+
+/// Small images for the grids (Photos in the app, generated pictures in sample mode).
+protocol LAImageSource: Sendable {
+    @MainActor func image(_ id: String, side: CGFloat) async -> UIImage?
+}
+
+struct LAPhotosImageSource: LAImageSource {
+    @MainActor func image(_ id: String, side: CGFloat) async -> UIImage? {
+        await LTThumbnailLoader.shared.image(for: id, side: side)
+    }
+}
+
+/// The two writes, on the person's tap only.
+protocol LALibraryWriting: Sendable {
+    /// Marks photos as favorites in Photos. Returns how many were changed.
+    func favorite(_ ids: [String]) async throws -> Int
+    /// Adds photos to the album with `title`, making it the first time. Returns how many were added.
+    func add(_ ids: [String], toAlbum title: String) async throws -> Int
+}
+
+struct LAPhotosWriter: LALibraryWriting {
+    func favorite(_ ids: [String]) async throws -> Int {
+        guard !ids.isEmpty else { return 0 }
+        let assets = PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil)
+        guard assets.count > 0 else { return 0 }
+        try await PHPhotoLibrary.shared().performChanges {
+            assets.enumerateObjects { asset, _, _ in
+                guard asset.canPerform(.properties) else { return }
+                PHAssetChangeRequest(for: asset).isFavorite = true
+            }
+        }
+        return assets.count
+    }
+
+    func add(_ ids: [String], toAlbum title: String) async throws -> Int {
+        guard !ids.isEmpty else { return 0 }
+        let album = try await Self.album(titled: title)
+        let assets = PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil)
+        guard let album, assets.count > 0 else { return 0 }
+        try await PHPhotoLibrary.shared().performChanges {
+            PHAssetCollectionChangeRequest(for: album)?.addAssets(assets)
+        }
+        return assets.count
+    }
+
+    /// The user's own album with this title, made on first use.
+    static func album(titled title: String) async throws -> PHAssetCollection? {
+        let albums = PHAssetCollection.fetchAssetCollections(with: .album, subtype: .albumRegular, options: nil)
+        var found: PHAssetCollection?
+        albums.enumerateObjects { album, _, stop in
+            if album.localizedTitle == title, album.canPerform(.addContent) {
+                found = album
+                stop.pointee = true
+            }
+        }
+        if let found { return found }
+        let box = CreatedAssetBox()
+        try await PHPhotoLibrary.shared().performChanges {
+            box.localIdentifier = PHAssetCollectionChangeRequest.creationRequestForAssetCollection(withTitle: title)
+                .placeholderForCreatedAssetCollection.localIdentifier
+        }
+        guard let id = box.localIdentifier else { return nil }
+        return PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [id], options: nil).firstObject
+    }
+}
+
+/// Everything the screen shows, read from the store at once.
+struct LAResults: Equatable, Sendable {
+    var stats = LAStats()
+    var favorites: [LASuggestion] = []
+    var slides: [LASuggestion] = []
+
+    /// Reads the store (two passes for the numbers, two short queries for the grids). Off the main thread.
+    static func load(store: LibraryAnalysisStore, calendar: Calendar = .current) -> LAResults {
+        var results = LAResults()
+        results.stats = LAStatsBuilder.build(calendar: calendar) { body in store.enumerateDone(body) }
+        results.favorites = LASuggestions.favorites(store.favoriteCandidates(limit: 3000), calendar: calendar)
+        results.slides = LASuggestions.slides(store.slideCandidates(limit: 1000), calendar: calendar)
+        return results
+    }
+}
+
+@MainActor
+@Observable
+final class LibraryAnalysisModel {
+    static let shared = LibraryAnalysisModel()
+
+    private(set) var state = LARunState()
+    private(set) var progress = LAProgress()
+    private(set) var results = LAResults()
+    private(set) var access: LAAccess = .full
+    private(set) var isRunning = false
+    private(set) var isLoadingResults = false
+    var mode: LAStatsMode = .all
+    var message: String?
+    /// Photos favorited or added from this screen in this session (shown with a check).
+    private(set) var favorited: Set<String> = []
+    private(set) var addedToAlbum: Set<String> = []
+    private(set) var hidden: Set<String> = []
+    private(set) var working: String?
+
+    @ObservationIgnored let runner: LibraryAnalysisRunner?
+    @ObservationIgnored let images: LAImageSource
+    @ObservationIgnored let writer: LALibraryWriting
+    @ObservationIgnored private var observer: UUID?
+    @ObservationIgnored private var lastResultsLoad: Date?
+    @ObservationIgnored private var background: BackgroundWork?
+    @ObservationIgnored private var activeWatcher: Task<Void, Never>?
+    @ObservationIgnored private var retryTask: Task<Void, Never>?
+    @ObservationIgnored private var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
+    @ObservationIgnored let isSample: Bool
+
+    /// Seconds between two reloads of the numbers while a run goes on.
+    static let resultsInterval: TimeInterval = 20
+
+    init(runner: LibraryAnalysisRunner? = .shared, images: LAImageSource = LAPhotosImageSource(),
+         writer: LALibraryWriting = LAPhotosWriter(), sample: LibraryAnalysisSample? = nil) {
+        self.runner = runner
+        self.images = images
+        self.writer = writer
+        self.isSample = sample != nil
+        if let sample {
+            state = sample.state
+            progress = sample.progress
+            results = sample.results
+            access = sample.access
+            isRunning = sample.state.phase == .running
+            mode = sample.mode
+        }
+    }
+
+    // MARK: Lifecycle
+
+    func appeared() {
+        guard !isSample, let runner else { return }
+        access = LAPhotoAccess.current()
+        if observer == nil {
+            observer = runner.observeProgress { [weak self] progress in
+                Task { @MainActor in self?.received(progress) }
+            }
+            runner.observeFinish { [weak self] outcome in
+                Task { @MainActor in self?.ended(outcome) }
+            }
+        }
+        isRunning = runner.isRunning
+        state = runner.runStore.update { $0.hasUnseenResults = false }
+        let counts = runner.store.counts()
+        progress = LAProgress(analysed: counts.analysed, total: max(state.total, counts.analysed),
+                              notOnDevice: counts.notOnDevice, failed: counts.failed, lastUpdate: state.lastUpdate)
+        reloadResults()
+    }
+
+    func sceneChanged(_ phase: ScenePhase) {
+        guard !isSample, let runner else { return }
+        switch phase {
+        case .active:
+            access = LAPhotoAccess.current()
+            endBackgroundTime()
+            resumeIfPausedByIOS()
+        case .background:
+            LibraryAnalysisBackground.scheduleNext()
+            // Before iOS 26 (no continued task): keep going for the time iOS gives, then pause cleanly.
+            if runner.isRunning, background?.surface != .system {
+                beginBackgroundTime()
+            }
+        default:
+            break
+        }
+    }
+
+    // MARK: Controls
+
+    var canStart: Bool { access != .none && !isRunning }
+
+    func start() {
+        guard !isSample, let runner, access != .none else { return }
+        message = nil
+        retryTask?.cancel()
+        isRunning = true
+        state.phase = .running
+        state.pauseReason = nil
+        startSurfaces()
+        runner.start()
+        watchForReturn()
+    }
+
+    func pause() {
+        guard !isSample, let runner else { return }
+        runner.pauseByUser()
+        state.phase = .paused
+        state.pauseReason = .user
+    }
+
+    func startOver() {
+        guard !isSample, let runner, !runner.isRunning else { return }
+        runner.startOver()
+        state = runner.runStore.load()
+        progress = LAProgress()
+        results = LAResults()
+        favorited = []
+        addedToAlbum = []
+    }
+
+    func setRunsInBackground(_ value: Bool) {
+        UserDefaults.standard.set(value, forKey: LibraryAnalysisSettings.backgroundKey)
+        LibraryAnalysisBackground.scheduleNext()
+    }
+
+    func setOnlyWhenCharging(_ value: Bool) {
+        UserDefaults.standard.set(value, forKey: LibraryAnalysisSettings.chargingKey)
+        LibraryAnalysisBackground.scheduleNext()
+    }
+
+    // MARK: Writes (on the person's tap only)
+
+    func favorite(_ ids: [String]) async {
+        let todo = ids.filter { !favorited.contains($0) }
+        guard !todo.isEmpty else { return }
+        working = todo.count == 1 ? "Adding to Favorites" : "Adding \(todo.count) to Favorites"
+        defer { working = nil }
+        if isSample {
+            favorited.formUnion(todo)
+            message = LibraryAnalysisWording.favorited(todo.count)
+            return
+        }
+        do {
+            let changed = try await writer.favorite(todo)
+            favorited.formUnion(todo)
+            for id in todo { runner?.store.updateFavorite(id, favorite: true) }
+            message = LibraryAnalysisWording.favorited(changed)
+        } catch {
+            message = "Photos did not mark them as favorites: \(error.localizedDescription)"
+        }
+    }
+
+    func addToSlideAlbum(_ ids: [String]) async {
+        let todo = ids.filter { !addedToAlbum.contains($0) }
+        guard !todo.isEmpty else { return }
+        working = "Adding to \u{201C}\(LASuggestionWording.albumTitle)\u{201D}"
+        defer { working = nil }
+        if isSample {
+            addedToAlbum.formUnion(todo)
+            message = LibraryAnalysisWording.addedToAlbum(todo.count)
+            return
+        }
+        do {
+            let added = try await writer.add(todo, toAlbum: LASuggestionWording.albumTitle)
+            addedToAlbum.formUnion(todo)
+            message = LibraryAnalysisWording.addedToAlbum(added)
+        } catch {
+            message = "Photos did not add them to the album: \(error.localizedDescription)"
+        }
+    }
+
+    /// "Not this one": hidden from the list for good.
+    func dismiss(_ id: String, kind: LASuggestionKind) {
+        hidden.insert(id)
+        if !isSample { runner?.store.dismiss(id, kind: kind) }
+    }
+
+    func visibleFavorites(year: Int?) -> [LASuggestion] {
+        results.favorites.filter { !hidden.contains($0.id) && (year == nil || $0.year == year) }
+    }
+
+    func visibleSlides(year: Int?) -> [LASuggestion] {
+        results.slides.filter { !hidden.contains($0.id) && (year == nil || $0.year == year) }
+    }
+
+    // MARK: Internals
+
+    private func received(_ progress: LAProgress) {
+        self.progress = progress
+        if let runner { isRunning = runner.isRunning }
+        background?.report(done: progress.analysed, of: progress.total, verb: "Analyzed",
+                           subtitle: LibraryAnalysisWording.progressLine(progress))
+        if let last = lastResultsLoad, Date().timeIntervalSince(last) < Self.resultsInterval { return }
+        reloadResults()
+    }
+
+    private func ended(_ outcome: LARunOutcome) {
+        isRunning = false
+        if let runner { state = runner.runStore.load() }
+        switch outcome {
+        case .finished:
+            background?.finish(.success)
+        case .paused(let reason):
+            background?.finish(reason == .user ? .cancelled : .paused)
+            if reason == .hot || reason == .lowPower { scheduleRetry() }
+        }
+        background = nil
+        endBackgroundTime()
+        reloadResults()
+        LibraryAnalysisBackground.scheduleNext()
+    }
+
+    func reloadResults() {
+        guard !isSample, let runner else { return }
+        lastResultsLoad = Date()
+        isLoadingResults = true
+        let store = runner.store
+        Task {
+            let loaded = await Task.detached(priority: .utility) { LAResults.load(store: store) }.value
+            self.results = loaded
+            self.isLoadingResults = false
+        }
+    }
+
+    /// The Live Activity (one of its own kind, through LiveActivityHub) and, on iOS 26 and later, the
+    /// continued processing task that keeps the run going after the app leaves the screen.
+    private func startSurfaces() {
+        let work = BackgroundWork(kind: .libraryAnalysis)
+        work.onPause = { [weak self] in self?.runner?.stopForBackground() }
+        work.begin(title: "Analyzing your library", subtitle: LibraryAnalysisWording.progressLine(progress))
+        if progress.total > 0 {
+            work.report(done: progress.analysed, of: progress.total, verb: "Analyzed")
+        }
+        background = work
+    }
+
+    private func watchForReturn() {
+        guard activeWatcher == nil else { return }
+        activeWatcher = BackgroundWork.whenAppBecomesActive { [weak self] in
+            guard let self else { return false }
+            self.resumeIfPausedByIOS()
+            return true
+        }
+    }
+
+    /// Back in front after iOS paused the run: it goes on by itself (the person's Pause is kept).
+    private func resumeIfPausedByIOS() {
+        guard let runner, !runner.isRunning else { return }
+        let saved = runner.runStore.load()
+        state = saved
+        guard saved.phase == .paused, let reason = saved.pauseReason,
+              reason == .background || reason == .expired else { return }
+        start()
+    }
+
+    /// Heat or Low Power Mode: try again in a few minutes while the app is open.
+    private func scheduleRetry() {
+        retryTask?.cancel()
+        retryTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 180 * 1_000_000_000)
+            guard let self, !Task.isCancelled, UIApplication.shared.applicationState == .active else { return }
+            let saved = self.runner?.runStore.load()
+            if saved?.phase == .paused, saved?.pauseReason == .hot || saved?.pauseReason == .lowPower { self.start() }
+        }
+    }
+
+    private func beginBackgroundTime() {
+        guard backgroundTaskID == .invalid else { return }
+        backgroundTaskID = UIApplication.shared.beginBackgroundTask(withName: "Library Analysis") { [weak self] in
+            // Out of time: stop and save at once (a background processing task carries on later).
+            self?.runner?.stopForBackground()
+            self?.endBackgroundTime()
+        }
+    }
+
+    private func endBackgroundTime() {
+        guard backgroundTaskID != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(backgroundTaskID)
+        backgroundTaskID = .invalid
+    }
+}
+
+// MARK: - Words
+
+enum LibraryAnalysisWording {
+    static let title = "Library Analysis"
+    static let toolSubtitle = "Your focal lengths, cameras and lenses, suggested favorites and slide backgrounds."
+
+    /// "4,212 of 11,070 photos analyzed".
+    static func progressLine(_ progress: LAProgress) -> String {
+        guard progress.total > 0 else { return progress.analysed > 0 ? "\(grouped(progress.analysed)) photos analyzed" : "Not started" }
+        return "\(grouped(min(progress.analysed, progress.total))) of \(grouped(progress.total)) photos analyzed"
+    }
+
+    static func grouped(_ value: Int) -> String { LAStatsWording.grouped(value) }
+
+    static func status(state: LARunState, progress: LAProgress, isRunning: Bool, access: LAAccess) -> String {
+        if access == .none { return "This app cannot see your photos." }
+        if isRunning { return "Analyzing. The numbers below update as it goes." }
+        switch state.phase {
+        case .idle: return "Not started. It reads your photos on this device, newest year first."
+        case .running: return "Paused. It goes on when the app is open again."
+        case .finished: return "Up to date."
+        case .paused:
+            switch state.pauseReason {
+            case .user?: return "Paused."
+            case .hot?: return "Paused while the device cools down."
+            case .lowPower?: return "Paused for Low Power Mode."
+            case .noAccess?: return "Paused: this app cannot see your photos."
+            case .expired?, .background?, nil: return "Paused. It goes on when the app is open, or in the background."
+            }
+        }
+    }
+
+    static let limitedAccess = "With limited access, only the photos you picked are analyzed."
+    static let noAccess = "Library Analysis needs to read your photos. Allow access to all photos in iOS Settings. Everything stays on this device."
+
+    static func favorited(_ count: Int) -> String {
+        count == 1 ? "Added 1 photo to Favorites." : "Added \(count) photos to Favorites."
+    }
+
+    static func addedToAlbum(_ count: Int) -> String {
+        "Added \(count == 1 ? "1 photo" : "\(count) photos") to \u{201C}\(LASuggestionWording.albumTitle)\u{201D}."
+    }
+
+    static func notOnDevice(_ count: Int) -> String {
+        "\(grouped(count)) only in iCloud"
+    }
+
+    static func failed(_ count: Int) -> String {
+        "\(grouped(count)) could not be read"
+    }
+}

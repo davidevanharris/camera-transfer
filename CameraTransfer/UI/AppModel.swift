@@ -48,6 +48,8 @@ enum ImportRoute: Hashable {
     case camera(CameraModel)
     /// Trips (from the Today page).
     case trips
+    /// Library Analysis (from the Today page).
+    case libraryAnalysis
 
     /// For scene storage: "source:<id>", "camera:<raw value>" or "trips".
     var stored: String {
@@ -55,12 +57,15 @@ enum ImportRoute: Hashable {
         case .source(let id): return "source:" + id
         case .camera(let camera): return "camera:" + camera.rawValue
         case .trips: return "trips"
+        case .libraryAnalysis: return "library-analysis"
         }
     }
 
     init?(stored: String) {
         if stored == "trips" {
             self = .trips
+        } else if stored == "library-analysis" {
+            self = .libraryAnalysis
         } else if stored.hasPrefix("source:") {
             self = .source(String(stored.dropFirst("source:".count)))
         } else if stored.hasPrefix("camera:"), let camera = CameraModel(rawValue: String(stored.dropFirst("camera:".count))) {

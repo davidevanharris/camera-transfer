@@ -34,6 +34,7 @@ enum WatchSnapshotBuilder {
         .videoAnalysis: .analysis,
         .rawPairing: .pairing,
         .backup: .backup,
+        .libraryAnalysis: .analysis,
     ]
 
     static let states: [StatusKind: WatchRunState] = [

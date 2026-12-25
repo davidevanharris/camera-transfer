@@ -34,7 +34,8 @@ enum TripsSamples {
         numbers: TodayNumbers(imported: 255, kept: 86, rejected: 41, favorites: 9),
         tip: TodayTip(title: "Faster shutter speeds for birds in flight",
                       finding: "31 of 120 flight photos were soft at 1/500 s or slower. Most sharp ones were 1/2000 s or faster."),
-        hasTrips: true)
+        hasTrips: true,
+        libraryAnalysis: TodayLibraryAnalysis(analysed: 4212, total: 11070, running: true, newResults: false))
 
     @ViewBuilder
     static func view(_ screen: SampleScreen, app: AppModel) -> some View {

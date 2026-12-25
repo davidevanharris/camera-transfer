@@ -24,6 +24,8 @@ struct CameraTransferApp: App {
         AppDefaults.registerAndPrepare()
         // Overnight analysis (Cull and Best Photos): iOS requires the task to be registered before launch ends.
         NightAnalysis.registerAtLaunch()
+        // Library Analysis continues in the background (Library Tools): registered before launch ends too.
+        LibraryAnalysisBackground.registerAtLaunch()
         AutoTransferSettings.register()
         _ = PhoneBatteryMonitor.shared
         // Recreate the Bluetooth central at launch only if a Ricoh was paired before, so that

@@ -22,6 +22,16 @@ struct LibraryToolsView: View {
             LTProgressSection(model: model, jobs: [.index])
             LTMessageSection(model: model)
 
+            // Works with limited access too (on the photos picked), so it is not disabled with the others.
+            Section {
+                NavigationLink {
+                    LibraryAnalysisView()
+                } label: {
+                    LTToolRow(title: LibraryAnalysisWording.title, subtitle: LibraryAnalysisWording.toolSubtitle,
+                              symbol: "chart.bar.xaxis")
+                }
+            }
+
             Section {
                 NavigationLink {
                     SimilarPhotosView()

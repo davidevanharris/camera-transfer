@@ -123,6 +123,13 @@ enum SampleScreen: String, CaseIterable {
     case librarySubjects = "library-subjects"
     /// Favorites Not in an Album on a synthetic library (no Photos access needed).
     case libraryFavoritesAlbum = "library-favorites-album"
+    /// Library Analysis on a synthetic library (UI/LibraryAnalysis/LibraryAnalysisSamples.swift).
+    case libraryAnalysis = "library-analysis"
+    case libraryAnalysisRunning = "library-analysis-running"
+    case libraryAnalysisEmpty = "library-analysis-empty"
+    case libraryAnalysisCameras = "library-analysis-cameras"
+    case libraryAnalysisFavorites = "library-analysis-favorites"
+    case libraryAnalysisSlides = "library-analysis-slides"
     /// Fix Times and Add Locations on a synthetic trip (UI/Travel/TravelTimesSamples.swift).
     case travelTimes = "travel-times"
     case travelTimesPreview = "travel-times-preview"
@@ -474,7 +481,8 @@ enum SampleData {
              .storyHome, .storyIntro, .storyTranscribing, .storyEditor, .storyRefine, .storyVersions, .storySave, .storySearch:
             app.selectedTab = .cull
         case .libraryTools, .librarySimilar, .libraryCheck, .librarySubjects, .libraryFavoritesAlbum, .travelTimes, .travelTimesPreview,
-             .travelTimesExamples, .cameraClock:
+             .travelTimesExamples, .cameraClock, .libraryAnalysis, .libraryAnalysisRunning, .libraryAnalysisEmpty,
+             .libraryAnalysisCameras, .libraryAnalysisFavorites, .libraryAnalysisSlides:
             app.selectedTab = .onDevice
         case .settingsPhotoSafety, .settingsPhotosAccess, .settingsRawPairing, .settingsCulling, .settingsSony,
              .settingsDownloadHistory, .settingsFirmware, .settingsCameras, .settingsAdvanced, .settingsOffline,
@@ -872,6 +880,9 @@ struct SampleScreenHost: View {
             StorySamples.view(screen)
         case .libraryTools, .librarySimilar, .libraryCheck, .librarySubjects, .libraryFavoritesAlbum:
             LibraryToolsSamples.view(screen)
+        case .libraryAnalysis, .libraryAnalysisRunning, .libraryAnalysisEmpty, .libraryAnalysisCameras, .libraryAnalysisFavorites,
+             .libraryAnalysisSlides:
+            LibraryAnalysisSamples.view(screen)
         case .travelTimes, .travelTimesPreview, .travelTimesExamples:
             TravelTimesSamples.view(preview: screen == .travelTimesPreview, scrolled: screen == .travelTimesExamples)
         case .cameraClock:

@@ -21,6 +21,7 @@ enum ActivityKind: String, CaseIterable, Sendable {
     case videoAnalysis
     case rawPairing
     case backup
+    case libraryAnalysis
 
     var symbol: String {
         switch self {
@@ -33,6 +34,7 @@ enum ActivityKind: String, CaseIterable, Sendable {
         case .videoAnalysis: return "film"
         case .rawPairing: return "camera.aperture"
         case .backup: return "externaldrive"
+        case .libraryAnalysis: return "chart.bar.xaxis"
         }
     }
 
@@ -48,6 +50,7 @@ enum ActivityKind: String, CaseIterable, Sendable {
         case .videoAnalysis: return "Video"
         case .rawPairing: return "RAW"
         case .backup: return "Backup"
+        case .libraryAnalysis: return "Library"
         }
     }
 
@@ -63,6 +66,7 @@ enum ActivityKind: String, CaseIterable, Sendable {
         case .videoAnalysis: return "Analyzing videos"
         case .rawPairing: return "Pairing RAW files"
         case .backup: return "Backing up"
+        case .libraryAnalysis: return "Analyzing your library"
         }
     }
 
@@ -73,7 +77,7 @@ enum ActivityKind: String, CaseIterable, Sendable {
         case .wifiDownload: return .importList
         case .sonyReceiver: return .camera(.sony)
         case .cullImport, .cullAnalysis, .videoAnalysis: return .cull
-        case .rawPairing: return .onDevice
+        case .rawPairing, .libraryAnalysis: return .onDevice
         }
     }
 }
@@ -318,6 +322,7 @@ extension ActivityKind {
         case .verifiedBackup: return .backup
         case .videoExport: return .videoAnalysis
         case .storyEdit: return .videoAnalysis
+        case .libraryAnalysis: return .libraryAnalysis
         }
     }
 }

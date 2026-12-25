@@ -214,3 +214,31 @@ struct TodayTripsRowLabel: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+/// Library Analysis while it runs, or once with new results: opens the results screen.
+struct TodayLibraryAnalysisRow: View {
+    let card: TodayLibraryAnalysis
+
+    var body: some View {
+        HStack(spacing: Spacing.m) {
+            Image(systemName: "chart.bar.xaxis")
+                .font(.title3)
+                .foregroundStyle(.tint)
+                .frame(width: 28)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(card.title).font(.body.weight(.semibold))
+                Text(card.detail).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                if card.running, card.total > 0 {
+                    ProgressView(value: min(1, Double(card.analysed) / Double(max(1, card.total))))
+                        .tint(.accentColor)
+                        .accessibilityHidden(true)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(minHeight: HitTarget.minimum)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Opens Library Analysis")
+    }
+}

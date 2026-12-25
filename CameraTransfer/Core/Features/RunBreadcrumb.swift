@@ -47,6 +47,7 @@ struct RunBreadcrumb: Codable, Equatable, Sendable {
         case "verifiedBackup": return "the backup"
         case "storyEdit": return "the story edit"
         case "videoExport": return "the video export"
+        case "libraryAnalysis": return "Library Analysis"
         default: return "a long job"
         }
     }
