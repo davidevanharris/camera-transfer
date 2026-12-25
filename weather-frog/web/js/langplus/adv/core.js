@@ -154,7 +154,14 @@ function variants(list) {
 // "right", "helped" (accents only) or null, for one typed text against accepted texts.
 function matchOne(given, accepted, code) {
   const g = loose(given, code);
-  if (!g) return null;
+  if (!g) {
+    // A gap whose answer is only a punctuation mark (level 6 writing conventions: ; ¿ 《 ,): compare the marks themselves.
+    const mark = (s) => str(s).normalize("NFKC").replace(/\s+/g, "");
+    const gm = mark(given);
+    if (!gm) return null;
+    for (const a of accepted) if (!loose(a, code) && mark(a) === gm) return { result: "right", hit: a };
+    return null;
+  }
   for (const a of accepted) if (loose(a, code) === g) return { result: "right", hit: a };
   const ga = stripAccents(g, code);
   for (const a of accepted) if (stripAccents(loose(a, code), code) === ga) return { result: "helped", hit: a };

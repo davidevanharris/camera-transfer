@@ -1358,7 +1358,14 @@ enum LangAdvanced {
 
     private static func compare(_ given: String, _ accepted: [String], code: String) -> Match {
         let g = normalise(given, code: code)
-        guard !g.isEmpty else { return .none }
+        guard !g.isEmpty else {
+            // A gap whose answer is only a punctuation mark that normalising drops (Spanish ¿, final 。 or ؟):
+            // compare the marks themselves.
+            let mark: (String) -> String = { $0.precomposedStringWithCompatibilityMapping.filter { !$0.isWhitespace } }
+            let gm = mark(given)
+            guard !gm.isEmpty else { return .none }
+            return accepted.contains(where: { normalise($0, code: code).isEmpty && mark($0) == gm }) ? .exact : .none
+        }
         let wanted = accepted.map { normalise($0, code: code) }
         if wanted.contains(g) { return .exact }
         if code == "vi", wanted.contains(where: { viTones($0) == viTones(g) }) { return .exact }

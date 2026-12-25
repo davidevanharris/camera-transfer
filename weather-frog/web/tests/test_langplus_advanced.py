@@ -181,7 +181,16 @@ def langplus_advanced_data_lists(browser=None, base=None):
         code, n = f.name.split(".level")
         on_disk.setdefault(code, []).append(int(n[0]))
     assert {k: sorted(v) for k, v in levels.items()} == {k: sorted(v) for k, v in on_disk.items()}, (levels, on_disk)
-    assert all(max(v) <= 4 for k, v in levels.items() if k == "bzj")
+    assert all(max(v) <= 4 for k, v in levels.items() if k in ("bzj", "pcm", "arz"))
+    assert set(levels) <= set(idx.get("languages", [])), "a language with study levels is missing from index.json languages"
+    # Every level file has a byte-identical app copy (the iPhone app reads WeatherFrog/Animals/lang-<code>-level<N>.json).
+    differ = []
+    for code, ns in levels.items():
+        for n in ns:
+            web, app_copy = lang / f"{code}.level{n}.json", ROOT.parent / "WeatherFrog" / "Animals" / f"lang-{code}-level{n}.json"
+            if not app_copy.exists() or app_copy.read_bytes() != web.read_bytes():
+                differ.append(f"copy web/data/lang/{web.name} to WeatherFrog/Animals/{app_copy.name}")
+    assert not differ, differ
     app = ROOT.parent / "WeatherFrog" / "Animals" / "lang-index.json"
     if app.exists():
         assert json.loads(app.read_text(encoding="utf-8")) == idx, "copy web/data/lang/index.json to WeatherFrog/Animals/lang-index.json"

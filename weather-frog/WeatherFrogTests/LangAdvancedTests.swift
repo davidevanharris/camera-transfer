@@ -389,12 +389,13 @@ final class LangAdvancedTests: XCTestCase {
                 XCTFail("\(name) is refused by the loader")
                 continue
             }
-            if code == "bzj" { XCTAssertLessThanOrEqual(level, 4) }
+            if LangAdvanced.stopAtFour.contains(code) { XCTAssertLessThanOrEqual(level, 4, name) }
             var rng = LangAdvRNG(seed: UInt64(level))
             let unit = file.units[0]
-            let set = LangAdvanced.buildSet(unit, size: 10, hasVoice: code != "bzj", code: code, framework: framework, rng: &rng)
+            let voiceless = LangScript.isVoiceless(code)
+            let set = LangAdvanced.buildSet(unit, size: 10, hasVoice: !voiceless, code: code, framework: framework, rng: &rng)
             XCTAssertFalse(set.isEmpty, "\(name): no practice set")
-            if code == "bzj" { XCTAssertFalse(set.contains { $0.needsVoice }, name) }
+            if voiceless { XCTAssertFalse(set.contains { $0.needsVoice }, name) }
             if let text = unit.texts.first, let para = text.body.first {
                 let index = LangAdvanced.wordIndex([file])
                 _ = LangAdvanced.glossAt(text, paragraph: 0, offset: max(0, para.count / 2), index: index, code: code)
