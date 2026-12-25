@@ -202,7 +202,8 @@ const english = (word) => vowelGroups(word, true);
 // (German "Katze" and Indonesian "sore" have two beats). Tone and accent marks are ignored for counting.
 function plainGroups(word) {
   const w = word.normalize("NFD").replace(/\p{M}/gu, "");
-  const groups = w.match(/[aeiouyäöüıə]+/gu) || [];
+  // A y beside a vowel is a consonant (Hausa "wuya", Indonesian "saya"); alone between consonants it is a vowel.
+  const groups = w.toLowerCase().replace(/y(?=[aeiouəı])|(?<=[aeiouəı])y/gu, "j").match(/[aeiouyäöüıə]+/gu) || [];
   // Turkish has no vowel pairs: every vowel is a beat.
   return { count: groups.length, stress: groups.length === 1 ? 1 : null, sure: groups.length === 1 };
 }
@@ -272,7 +273,8 @@ export function expected(text, languageCode, tr) {
   const language = primary(languageCode);
   const roman = typeof tr === "string" ? tr : (tr && typeof tr.tr === "string" ? tr.tr : "");
   const guide = tr && typeof tr === "object" && typeof tr.say === "string" ? fromGuide(tr.say) : null;
-  if (guide) {
+  // Vietnamese writes one beat per word, so its spelling is exact; an English-style guide ("cher-ee") would overcount.
+  if (guide && language !== "vi") {
     const n = guide.count, stress = guide.stresses.length ? guide.stresses[guide.stresses.length - 1] : null;
     return { language, text: String(text == null ? "" : text), syllables: n, perWord: [n], stress, stresses: guide.stresses, stressSure: stress != null,
       source: "guide", minSeconds: Math.max(0.15, 0.1 * n), maxSeconds: Math.min(8, 0.9 * n + 0.8) };
