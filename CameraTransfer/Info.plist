@@ -16,6 +16,7 @@
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER).import.*</string>
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER).work.*</string>
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER).nightly-analysis</string>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER).library-analysis</string>
 	</array>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>This app adds transferred and imported photos and videos to your library when you ask it to, or automatically in an auto-transfer mode. With add-only access it cannot see your existing photos.</string>

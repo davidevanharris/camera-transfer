@@ -213,6 +213,7 @@ final class ImportLiveActivity {
         case .pairing: return .pairing
         case .backup: return .backup
         case .video: return .export
+        case .library: return .libraryAnalysis
         case .editing, .other: return .generic(running: current?.title ?? "")
         }
     }
@@ -316,6 +317,7 @@ extension ImportActivityAttributes.Kind {
         .verifiedBackup: .backup,
         .storyEdit: .editing,
         .videoExport: .video,
+        .libraryAnalysis: .library,
     ]
 
     init(_ kind: BackgroundWorkKind) {

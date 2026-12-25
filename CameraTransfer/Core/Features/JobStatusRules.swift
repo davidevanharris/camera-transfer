@@ -58,6 +58,9 @@ struct JobWords: Equatable, Sendable {
                                    finished: "Download finished", failed: "Download needs you", doneVerb: "downloaded")
     static let pairing = JobWords(running: "Pairing RAW files", paused: "Pairing paused", stopped: "Pairing stopped",
                                   finished: "Pairing finished", failed: "Pairing needs you", doneVerb: "paired")
+    static let libraryAnalysis = JobWords(running: "Analyzing your library", paused: "Library analysis paused",
+                                          stopped: "Library analysis stopped", finished: "Library analysis finished",
+                                          failed: "Library analysis needs you", doneVerb: "analyzed")
     static let backup = JobWords(running: "Backing up", paused: "Backup paused", stopped: "Backup stopped",
                                  finished: "Backup finished", failed: "Backup needs you", doneVerb: "backed up")
     static let export = JobWords(running: "Exporting video", paused: "Export paused", stopped: "Export stopped",
@@ -78,6 +81,7 @@ struct JobWords: Equatable, Sendable {
         case .verifiedBackup: return .backup
         case .videoExport: return .export
         case .storyEdit: return nil
+        case .libraryAnalysis: return .libraryAnalysis
         }
     }
 }

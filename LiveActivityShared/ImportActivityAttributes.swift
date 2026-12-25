@@ -18,6 +18,7 @@ struct ImportActivityAttributes: ActivityAttributes {
         case backup
         case editing
         case video
+        case library
         case other
 
         var symbolName: String {
@@ -29,6 +30,7 @@ struct ImportActivityAttributes: ActivityAttributes {
             case .backup: return "externaldrive"
             case .editing: return "wand.and.stars"
             case .video: return "film"
+            case .library: return "chart.bar.xaxis"
             case .other: return "photo.on.rectangle"
             }
         }
