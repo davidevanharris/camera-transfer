@@ -42,6 +42,7 @@
             "Burst Review gives the photo most of the screen, with the frames before and after beside it. Tap a neighbour to move to it. Close-ups always opens, and says so when no subject was found.",
             "On iPad, scrubbing through a burst makes a quiet click for each frame, in place of the tick an iPhone gives. It follows the volume and is silent when the iPad is muted.",
             "Keep Best and Accept say when a frame you kept yourself stays kept (\"Keep Best 1 + your 1\"), so their numbers add up to the burst.",
+            "Leaving the app or locking the phone during an import from a camera no longer ends it with \"photos not found\": reading waits and carries on when you come back, and Try Again continues with what is left. The screen only says you can leave the app when that is true.",
             "A new Home tab: a dashboard of what is running and waiting, a row for every other screen with an info button that says what you can do there, and the version and build number at the bottom. The app opens on Home.",
             "The time left during an import is steadier: the card and Photos are timed apart, so it no longer shows thousands of hours while the card is read.",
             "Cull says Reject everywhere; the words \"set aside\" are gone, because they meant the same thing."
