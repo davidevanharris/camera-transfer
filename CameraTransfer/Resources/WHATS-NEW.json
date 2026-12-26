@@ -37,7 +37,8 @@
             "The photo editor has small i buttons that explain 10-bit, formats, colour space and each tool. Save as New Photo can mark the copy as a Favorite, after cropping in Cull or Best Photos too.",
             "Photos Near This One works like the library in Photos: hearts mark Favorites, a tap opens the photo full screen to swipe through, zoom, Favorite, Edit or Crop, and a long press offers Favorite and Edit.",
             "After you drag the crop frame, the photo zooms in a moment later so the crop fills the screen, as in Photos. With Reduce Motion it jumps instead of moving.",
-            "The editor says whether it is editing the RAW or the JPEG. For a RAW+JPEG pair with no edit in Photos, Edit RAW Instead or Edit JPEG Instead switches, and is remembered."
+            "The editor says whether it is editing the RAW or the JPEG. For a RAW+JPEG pair with no edit in Photos, Edit RAW Instead or Edit JPEG Instead switches, and is remembered.",
+            "Burst Review gives the photo most of the screen, with the frames before and after beside it. Tap a neighbour to move to it. Close-ups always opens, and says so when no subject was found."
           ]
         },
         {
