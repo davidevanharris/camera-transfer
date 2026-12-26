@@ -45,6 +45,10 @@ struct BurstReviewView: View {
     @AppStorage(SettingsKey.cullShowPeaking) private var showPeaking = false
     @AppStorage(SettingsKey.cullShowWhy) private var showWhy = true
     @AppStorage(SettingsKey.cullShowClipping) private var showClipping = false
+    /// The Close-ups row is open (the strip's own setting): the text block's cap grows by the strip.
+    @AppStorage(BurstHeadStrip.expandedKey) private var closeUpsExpanded = false
+    /// Natural height of the text block under the photo (measured), shown up to `CullReviewLayout`'s cap.
+    @State private var detailsHeight: CGFloat = 160
     /// The clipping warning for the photo on screen (`CullClippingWarningModel`), while it is on.
     @State private var clipping = CullClippingWarningModel()
     @AppStorage(SettingsKey.cullExperimentalComposite) private var experimentalCompositeSwitch = false
@@ -148,12 +152,22 @@ struct BurstReviewView: View {
             if let burst {
                 GeometryReader { geometry in
                     let wide = geometry.size.width >= 700
+                    // The photo first (CullReviewLayout): it takes every point the controls leave; the text block is
+                    // capped and scrolls past the cap; the filmstrip and decisions keep their own height at the bottom.
+                    let detailsCap = CGFloat(CullReviewLayout.detailsMaxHeight(columnHeight: Double(geometry.size.height),
+                                                                              sizeIndex: typeSize.layoutIndex,
+                                                                              closeUpsExpanded: closeUpsExpanded,
+                                                                              columnWidth: Double(geometry.size.width)))
+                    let compactBottom = CullReviewLayout.compactBottom(columnWidth: Double(geometry.size.width),
+                                                                       columnHeight: Double(geometry.size.height),
+                                                                       sizeIndex: typeSize.layoutIndex)
                     VStack(spacing: 0) {
                         imageArea(burst: burst, wide: wide)
                             // A new photo view for each burst: nothing the previous burst's photo showed or
                             // was animating (a swipe's incoming frame, its zoom) carries over to the next.
                             .id(burst.id)
-                            .frame(minHeight: geometry.size.height * ControlLayout.minimumImageShare(sizeIndex: typeSize.layoutIndex))
+                            .frame(minHeight: geometry.size.height * ControlLayout.minimumImageShare(sizeIndex: typeSize.layoutIndex),
+                                   maxHeight: .infinity)
                             // Cull is immersive (the shell's slot steps aside): the Undo message shows here.
                             .overlay(alignment: .bottom) {
                                 UndoBanner(center: UndoCenter.shared, commandZ: false)
@@ -172,34 +186,17 @@ struct BurstReviewView: View {
                                         .transition(.opacity)
                                 }
                             }
-                        if let stack = burst.stack {
-                            stackBar(burst: burst, stack: stack)
+                        ScrollView(.vertical) {
+                            details(burst: burst, wide: wide)
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { detailsHeight = $0 }
                         }
-                        inspectorBar(burst: burst, wide: wide)
-                        // What the camera recorded for this group (OM High Res, Live ND, focus stacking).
-                        if let line = model.item(burst.bestID)?.shot?.omCapture?.line {
-                            Text(line)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, Spacing.l)
-                                .padding(.bottom, Spacing.xs)
-                        }
-                        if let notice = model.reviewNotice {
-                            Text(notice)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, Spacing.l)
-                                .padding(.bottom, Spacing.xs)
-                        }
-                        TakeOffBannerSlot(model: model, frameIDs: burst.frameIDs,
-                                          onGoTo: { current = $0 }, onUndoMessage: { showToast($0) })
-                        BurstHeadStrip(model: model, burst: burst, current: current, refresh: images.count) { id in current = id }
-                        filmstrip(burst: burst, thumbSize: CGFloat(CullFilmstripRule.thumbSize(width: Double(geometry.size.width),
-                                                                                              height: Double(geometry.size.height))),
+                        .scrollBounceBehavior(.basedOnSize)
+                        .frame(height: min(detailsHeight, detailsCap))
+                        filmstrip(burst: burst, thumbSize: CGFloat(CullReviewLayout.filmstripThumb(columnWidth: Double(geometry.size.width),
+                                                                                                  columnHeight: Double(geometry.size.height),
+                                                                                                  sizeIndex: typeSize.layoutIndex)),
                                   width: geometry.size.width)
-                        decisionBar(burst: burst, width: geometry.size.width)
+                        decisionBar(burst: burst, width: geometry.size.width, compact: compactBottom)
                     }
                     .onAppear {
                         viewportLongEdgePixels = Int(max(geometry.size.width, geometry.size.height) * displayScale)
@@ -625,11 +622,43 @@ struct BurstReviewView: View {
     /// Under the photo: what the current frame is and why it is ranked that way, with the view tools
     /// (100%, Compare, Peaking, Details) as one group of icons beside it. On a narrow screen the tools
     /// sit on their own line.
+    /// Everything between the photo and the filmstrip: the stack bar, name, facts and reason with the view tools,
+    /// notes, and the Close-ups row. Scrolls when it is taller than its share of the column.
+    @ViewBuilder
+    private func details(burst: CullBurstState, wide: Bool) -> some View {
+        VStack(spacing: 0) {
+            if let stack = burst.stack {
+                stackBar(burst: burst, stack: stack)
+            }
+            inspectorBar(burst: burst, wide: wide)
+            // What the camera recorded for this group (OM High Res, Live ND, focus stacking).
+            if let line = model.item(burst.bestID)?.shot?.omCapture?.line {
+                Text(line)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Spacing.l)
+                    .padding(.bottom, Spacing.xs)
+            }
+            if let notice = model.reviewNotice {
+                Text(notice)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Spacing.l)
+                    .padding(.bottom, Spacing.xs)
+            }
+            TakeOffBannerSlot(model: model, frameIDs: burst.frameIDs,
+                              onGoTo: { current = $0 }, onUndoMessage: { showToast($0) })
+            BurstHeadStrip(model: model, burst: burst, current: current, refresh: images.count) { id in current = id }
+        }
+    }
+
     private func inspectorBar(burst: CullBurstState, wide: Bool) -> some View {
         let layout = wide ? AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.m))
                           : AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
         return layout {
-            frameSummary(burst: burst)
+            frameSummary(burst: burst, wide: wide)
                 .frame(maxWidth: .infinity, alignment: .leading)
             viewTools(burst: burst)
                 .frame(maxWidth: wide ? nil : .infinity, alignment: .trailing)
@@ -642,7 +671,7 @@ struct BurstReviewView: View {
     /// a small preview), and the reason. Capped in size so the photo keeps its share of the screen; the
     /// full text is in Details and in VoiceOver.
     @ViewBuilder
-    private func frameSummary(burst: CullBurstState) -> some View {
+    private func frameSummary(burst: CullBurstState, wide: Bool) -> some View {
         if let id = current {
             let rank = burst.ranks[id]
             let mark = model.mark(id)
@@ -666,7 +695,8 @@ struct BurstReviewView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .monospaced()
-                    .lineLimit(2)
+                    // One line on a wide column (the full facts are in Details and VoiceOver).
+                    .lineLimit(wide ? 1 : 2)
                 frameFlags(id: id, burst: burst, rank: rank, image: image)
                 if showWhy, let caption = model.caption(for: id) {
                     Text(caption)
@@ -930,26 +960,22 @@ struct BurstReviewView: View {
 
     /// Primary decisions stay large in the thumb zone at every size; the secondary burst actions adapt
     /// (labelled, icons only, or one "Burst Actions" menu).
-    private func decisionBar(burst: CullBurstState, width: CGFloat) -> some View {
+    private func decisionBar(burst: CullBurstState, width: CGFloat, compact: Bool = false) -> some View {
         VStack(spacing: Spacing.xs) {
-            DecisionRow(width: width - 32 - 12,
-                        canUndo: model.canUndo,
-                        isFavorite: current.map { model.isFavorite($0) } == true,
-                        onUndo: { model.undo(); CullHaptics.undo() },
-                        onReject: { requestDecision(.reject, burst: burst) },
-                        onKeep: { requestDecision(.keep, burst: burst) },
-                        onFavorite: {
-                            if let current {
-                                let on = !model.isFavorite(current)
-                                model.toggleFavorite(current)
-                                CullHeartFeedback.tapped(on: on)
-                                if on && paneIDs.count == 1 { swipeRequest = CullSwipeRequest(kind: .favorite) }
-                            }
-                        })
-                // One floating group for the four decisions (glass on iOS 26 and later).
-                .padding(6)
-                .dsFloatingBar(cornerRadius: 40)
-            KeepBestButtons(model: model, burst: burst, showsKeyHints: showsKeyHints) { keepBestDone($0) }
+            if compact {
+                // Wide and short (an iPad in landscape): one row under the filmstrip, so the photo keeps the height.
+                HStack(alignment: .center, spacing: Spacing.m) {
+                    decisionRow(burst: burst, width: width * 0.48)
+                        .frame(width: width * 0.48 - Spacing.l)
+                    KeepBestButtons(model: model, burst: burst, showsKeyHints: showsKeyHints) { keepBestDone($0) }
+                        .frame(maxWidth: .infinity)
+                    burstActions(burst: burst, width: 150)
+                        .fixedSize()
+                }
+            } else {
+                decisionRow(burst: burst, width: width)
+                KeepBestButtons(model: model, burst: burst, showsKeyHints: showsKeyHints) { keepBestDone($0) }
+            }
             KeepOnlyKeptButton(counts: model.keepOnlyKeptCounts(burst)) {
                 let counts = model.keepOnlyKeptCounts(burst)
                 model.keepOnlyKept(burst)
@@ -957,37 +983,64 @@ struct BurstReviewView: View {
                 showToast(CullBulkWording.keepOnlyDone(kept: counts.kept, rest: counts.rest))
                 goToNextBurst()
             }
-            AdaptiveActionRow(actions: [
-                // "Clear" in the row (it sits beside the photo's mark and keeps the row in words at xLarge); the
-                // menus and VoiceOver say "Clear Mark" / "Clear the mark on this photo".
-                RowAction(id: "unmark", title: HardwareKeyboard.title("Clear", shortcut: "U", keyboard: showsKeyHints),
-                          symbol: "circle.dashed", isDisabled: current.map { model.decision($0) == .undecided } ?? true,
-                          accessibilityLabel: "Clear the mark on this photo") {
-                    if let current { decide(.undecided, id: current, burst: burst, advance: false) }
-                },
-                RowAction(id: "rejectBurst", title: "Reject Burst", symbol: "xmark.square", isDestructive: true,
-                          isDisabled: burst.count < 2 || model.isFullyRejected(burst),
-                          accessibilityLabel: "Reject the whole burst") {
-                    bulk("Rejected this burst", burst: burst) { model.rejectWholeBurst(burst) }
-                    CullHaptics.decided(.reject)
-                    goToNextBurst()
-                },
-                RowAction(id: "next", title: "Next Burst", symbol: "forward.end") { goToNextBurst() }
-            ], width: min(width - 32, 760), menuTitle: "Burst Actions", menuSymbol: "rectangle.stack", allowsIconsOnly: false,
-               style: .quiet)
-            .font(.subheadline)
-            .frame(maxWidth: 760)
+            if !compact { burstActions(burst: burst, width: width - 32) }
             if !burst.isReady {
                 Text("Still analyzing this burst. Suggestions may change.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                    .lineLimit(compact ? 1 : 2)
             }
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, Spacing.l)
         .padding(.top, Spacing.xs)
         .padding(.bottom, Spacing.s)
+    }
+
+
+    /// Undo, Reject, Keep and Favorite in one floating group (glass on iOS 26 and later).
+    private func decisionRow(burst: CullBurstState, width: CGFloat) -> some View {
+        DecisionRow(width: width - 32 - 12,
+                    canUndo: model.canUndo,
+                    isFavorite: current.map { model.isFavorite($0) } == true,
+                    onUndo: { model.undo(); CullHaptics.undo() },
+                    onReject: { requestDecision(.reject, burst: burst) },
+                    onKeep: { requestDecision(.keep, burst: burst) },
+                    onFavorite: {
+                        if let current {
+                            let on = !model.isFavorite(current)
+                            model.toggleFavorite(current)
+                            CullHeartFeedback.tapped(on: on)
+                            if on && paneIDs.count == 1 { swipeRequest = CullSwipeRequest(kind: .favorite) }
+                        }
+                    })
+            // One floating group for the four decisions (glass on iOS 26 and later).
+            .padding(6)
+            .dsFloatingBar(cornerRadius: 40)
+    }
+
+    /// Clear, Reject Burst and Next Burst, in words when they fit.
+    private func burstActions(burst: CullBurstState, width: CGFloat) -> some View {
+        AdaptiveActionRow(actions: [
+            // "Clear" in the row (it sits beside the photo's mark and keeps the row in words at xLarge); the
+            // menus and VoiceOver say "Clear Mark" / "Clear the mark on this photo".
+            RowAction(id: "unmark", title: HardwareKeyboard.title("Clear", shortcut: "U", keyboard: showsKeyHints),
+                      symbol: "circle.dashed", isDisabled: current.map { model.decision($0) == .undecided } ?? true,
+                      accessibilityLabel: "Clear the mark on this photo") {
+                if let current { decide(.undecided, id: current, burst: burst, advance: false) }
+            },
+            RowAction(id: "rejectBurst", title: "Reject Burst", symbol: "xmark.square", isDestructive: true,
+                      isDisabled: burst.count < 2 || model.isFullyRejected(burst),
+                      accessibilityLabel: "Reject the whole burst") {
+                bulk("Rejected this burst", burst: burst) { model.rejectWholeBurst(burst) }
+                CullHaptics.decided(.reject)
+                goToNextBurst()
+            },
+            RowAction(id: "next", title: "Next Burst", symbol: "forward.end") { goToNextBurst() }
+        ], width: min(width, 760), menuTitle: "Burst Actions", menuSymbol: "rectangle.stack", allowsIconsOnly: false,
+           style: .quiet)
+        .font(.subheadline)
+        .frame(maxWidth: 760)
     }
 
     @ToolbarContentBuilder
