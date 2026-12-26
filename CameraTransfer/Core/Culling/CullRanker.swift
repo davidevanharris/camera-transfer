@@ -84,6 +84,11 @@ struct CullWhy: Hashable, Sendable {
     var unlearnedPick: CullContentID?
     /// The score before your taste was applied (nil when it was not applied).
     var unlearnedScore: Double?
+    /// How this frame's subject was found on the burst's second look (a small moving subject; nil: not by it).
+    var secondLook: SecondLook.Source?
+    /// The burst was searched for a small moving subject and none was found: frames were compared across the
+    /// whole frame, and the top frame is not presented as a confident best pick.
+    var noSubjectSearched = false
 
     /// Words for the subject of this burst ("the flower", "across the frame").
     var words: SubjectWords { SubjectWords(kind: kind?.kind, noun: kind?.noun) }
@@ -177,10 +182,17 @@ enum CullRanker {
         let raw = frameIDs.compactMap { id in analyses[id].map { (id, $0) } }
         // What the burst shows, decided before any head / eye logic; head / eye evidence the kind does not
         // support is removed from the analyses (a dark berry is never an eye).
-        let burstKind = effectiveKind(raw.map { $0.1 }, override: kindOverride, species: species)
+        var burstKind = effectiveKind(raw.map { $0.1 }, override: kindOverride, species: species)
+        // A small subject found moving across the burst (SmallSubjectSearch.swift): the burst is not judged as a
+        // scene any more, even when the frames read as a building or a landscape around it.
+        let tracked = raw.contains { $0.1.subjectMethod == .burstTrack }
+        if tracked, let found = burstKind, found.kind.isScene, found.source != .you {
+            burstKind = SubjectKindEvidence(kind: .unknown, confidence: 0, source: .none, labels: found.labels)
+        }
         let analysed = raw.map { ($0.0, $0.1.gated(for: burstKind, config: config.kinds)) }
         let kind = burstKind?.kind
         let isScene = kind?.isScene ?? false
+        let noSubjectSearched = honestFallback(raw.map { $0.1 }, kind: burstKind)
         for id in frameIDs where analyses[id] == nil {
             result[id] = FrameRank(score: -10, relativeSharpness: 0, sharpnessRank: frameIDs.count,
                                    suggestion: failed.contains(id) ? .failed : .pending,
@@ -191,7 +203,13 @@ enum CullRanker {
         // Ranked on the head / eye region when one was measured (the whole subject in strict mode).
         var rankSharpness = CullBlurJudge.rankingSharpness(Dictionary(analysed, uniquingKeysWith: { first, _ in first }),
                                                            config: config.blur)
-        if isScene, let kind {
+        if noSubjectSearched {
+            // Searched and nothing found: compared across the whole frame, plainly (see `honestFallback`).
+            let whole = analysed.map { ($0.0, sceneSharpness($0.1, kind: .architecture, config: config.kinds)) }
+            if whole.allSatisfy({ $0.1 != nil }) {
+                for (id, value) in whole { rankSharpness[id] = value }
+            }
+        } else if isScene, let kind {
             // Scenes are judged across the whole frame (landscapes: corners count too).
             let scene = analysed.map { ($0.0, sceneSharpness($0.1, kind: kind, config: config.kinds)) }
             if scene.allSatisfy({ $0.1 != nil }) {
@@ -203,7 +221,8 @@ enum CullRanker {
         let missed = Set(analysed.filter { MissedFocus.isMissed($0.1, kind: kind, config: focusConfig) }.map { $0.0 })
         let subjectNoun = MissedFocus.noun(kind: kind, noun: burstKind?.noun)
         let subjectConfident = namesSubject(burstKind, analyses: analysed.map { $0.1 }, config: focusConfig)
-        let movingSubject = CullBlurJudge.movingSubject(burstKind, config: config.kinds)
+        // A subject followed across the burst by its movement moves, whatever its kind reads as.
+        let movingSubject = tracked || CullBlurJudge.movingSubject(burstKind, config: config.kinds)
         let kindFacts = kindMeasures(analysed, kind: burstKind, missed: missed, config: config.kinds)
         let modelTieBreaks = modelTieBreak(analysed, kind: kind)
         let maxSharpness = rankSharpness.values.max() ?? 0
@@ -234,7 +253,9 @@ enum CullRanker {
                                                              focalLength: shots[id]?.focalLength,
                                                              burstBestHead: bestHead,
                                                              markedIntentional: intentionalBlur.contains(id),
-                                                             movingSubject: movingSubject),
+                                                             movingSubject: movingSubject,
+                                                             subjectFound: analysis.subjectMethod != .centre,
+                                                             subjectAnisotropy: analysis.motionAnisotropy),
                                               config: config.blur)
                 .with(kind: kind)
             // Halving the sharpness costs 0.5.
@@ -408,7 +429,9 @@ enum CullRanker {
 
         let bestPickSharpness = picks.first?.sharpness
         for entry in scored {
-            let suggestion = suggestions[entry.id] ?? .soft
+            var suggestion = suggestions[entry.id] ?? .soft
+            // Nothing found to judge: the top frame is a candidate, not a confident best pick.
+            if noSubjectSearched, suggestion == .best { suggestion = .keep }
             let rankNumber = sharpnessRank[entry.id] ?? frameIDs.count
             var why = CullWhy(burstSize: frameIDs.count,
                               sharpnessRank: rankNumber,
@@ -440,6 +463,8 @@ enum CullRanker {
             why.allMissedFocus = allMissed && entry.id == leastSoftMissed
             why.subjectNoun = subjectNoun
             why.subjectConfident = subjectConfident
+            why.noSubjectSearched = noSubjectSearched
+            if entry.analysis.subjectMethod == .burstTrack { why.secondLook = entry.analysis.secondLook?.source ?? .motion }
             result[entry.id] = FrameRank(score: entry.score,
                                          relativeSharpness: entry.relative,
                                          sharpnessRank: rankNumber,
@@ -570,6 +595,20 @@ enum CullRanker {
         if frame.eye == .open && anchor.eye != .open { return true }
         if frame.people > anchor.people + 1e-9 { return true }
         return false
+    }
+
+    // MARK: Second look
+
+    /// Whether a burst falls back honestly: it was searched for a small moving subject (every frame carries the
+    /// second look's mark) and nothing was found, it is not a person or animal burst, and either no frame has any
+    /// subject (measured on the centre stand-in) or it reads as a scene in which something compact moved (a subject
+    /// was there but could not be followed). A still landscape keeps its scene judgement. Pure.
+    static func honestFallback(_ analyses: [FrameAnalysis], kind: SubjectKindEvidence?) -> Bool {
+        guard analyses.count > 1, analyses.allSatisfy({ $0.secondLook != nil }),
+              analyses.allSatisfy({ $0.secondLook?.burstFound == false }) else { return false }
+        if let kind, kind.kind == .person || kind.kind == .animal { return false }
+        if analyses.allSatisfy({ $0.subjectMethod == .centre }) { return true }
+        return (kind?.kind.isScene ?? false) && kind?.source != .you && analyses.contains { $0.secondLook?.movement == true }
     }
 
     // MARK: Subject kinds

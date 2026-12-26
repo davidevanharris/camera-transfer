@@ -28,6 +28,7 @@ enum CullExplainer {
         if let stack = why.stack { return stackExplanation(stack) }
         // Every frame missed focus on the subject: say so instead of praising the least soft one.
         if why.allMissedFocus { return MissedFocus.allMissedSentence(noun: why.subjectNoun, burstSize: why.burstSize) }
+        if why.noSubjectSearched { return noSubjectSearchedExplanation(why) }
         let words = why.words
         let place: String
         if why.noSubject {
@@ -73,6 +74,8 @@ enum CullExplainer {
         var second: String?
         if let taste = why.taste, suggestion == .best {
             second = TasteText.reason(taste)
+        } else if let found = why.secondLook {
+            second = secondLookSentence(found, noun: why.subjectNoun)
         } else if let blur = why.blur, blur.kind != .headSoft, let sentence = blur.sentence {
             second = sentence
         } else if let people = why.people, let sentence = CullPeopleScoring.sentence(people) {
@@ -92,6 +95,31 @@ enum CullExplainer {
             second = "Judged from a small preview, so check it at 100%."
         }
         return [first, second].compactMap { $0 }.joined(separator: " ")
+    }
+
+    /// A burst searched for a small moving subject with nothing found: says so, and that the frames were compared
+    /// across the whole frame, without praising the frame as a best pick.
+    static func noSubjectSearchedExplanation(_ why: CullWhy) -> String {
+        let lead = "No subject was found in this burst, so the frames were compared across the whole frame"
+        let first: String
+        if why.burstSize <= 1 || why.sharpnessRank == 1 {
+            first = lead + ": this is the sharpest of the \(why.burstSize)."
+        } else {
+            first = lead + ": this one is \(CullPercent.of(why.relativeSharpness, rounding: .down))% as sharp as the sharpest of the \(why.burstSize)."
+        }
+        return first + " Check it yourself before keeping it."
+    }
+
+    /// How a small subject was found on the burst's second look (lower confidence than the frame's own detection).
+    static func secondLookSentence(_ source: SecondLook.Source, noun: String) -> String {
+        switch source {
+        case .tiles:
+            return "The \(noun) is small in the frame and was found on a closer look."
+        case .motion:
+            return "The subject was found by its movement across the burst, so this pick is less certain."
+        case .carried:
+            return "The subject was not found in this frame itself; its place was taken from the frames around it, so this pick is less certain."
+        }
     }
 
     /// Landscape and architecture: "Level horizon and no clipped sky; the others tilt slightly." Only from

@@ -62,6 +62,16 @@ protocol SubjectDetecting: Sendable {
 
 extension SubjectDetecting {
     func prepare() throws {}
+
+    /// Detections inside each of `regions` (normalised crops of `image`), in whole-image coordinates, one list per
+    /// region. The second look for small subjects uses it (SmallSubjectSearch.swift). By default each crop is
+    /// detected on its own.
+    func detect(_ image: CGImage, regions: [NormRect]) throws -> [[SubjectDetection]] {
+        try regions.map { region in
+            guard let crop = CoreMLSubjectDetector.crop(image, to: region) else { return [] }
+            return try detect(crop).map { var copy = $0; copy.box = DetectorTiles.toImage($0.box, tile: region); return copy }
+        }
+    }
 }
 
 /// Apple Vision's animal recogniser (cats and dogs) and human rectangles, as `SubjectDetection`s. The analyser's

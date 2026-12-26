@@ -66,6 +66,8 @@ enum SubjectCandidateSource: String, Codable, Hashable, Sendable {
     case saliency
     /// A model detector's box (Cull Settings › Subject detector).
     case detector
+    /// The burst's second look (a small moving subject; SmallSubjectSearch.swift).
+    case burstTrack
 }
 
 /// One candidate region and, when it was classified, what Vision's classifier said about it.
@@ -128,7 +130,7 @@ enum SubjectChooser {
             case .animalPose: return 0
             case .saliency: return 1
             case .foregroundInstance: return 2
-            case .detector: return 3
+            case .detector, .burstTrack: return 3
             }
         }
         let ordered = usable.sorted { lhs, rhs in

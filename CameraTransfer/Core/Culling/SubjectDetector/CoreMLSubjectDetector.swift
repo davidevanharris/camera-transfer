@@ -258,8 +258,22 @@ final class CoreMLSubjectDetector: SubjectDetecting, @unchecked Sendable {
         dispatchPrecondition(condition: .notOnQueue(.main))
         lock.lock()
         defer { lock.unlock() }
-        let runner = try loadedLocked()
         let regions = adapter.usesTiles ? DetectorTiles.regions : [NormRect(x: 0, y: 0, width: 1, height: 1)]
+        let perTile = try detectLocked(image, regions: regions)
+        return regions.count == 1 ? perTile[0] : DetectorTiles.merge(perTile)
+    }
+
+    /// Detections inside each region (normalised crops), in whole-image coordinates, one list per region (the second
+    /// look for small subjects). Blocking; loads the model on first use.
+    func detect(_ image: CGImage, regions: [NormRect]) throws -> [[SubjectDetection]] {
+        dispatchPrecondition(condition: .notOnQueue(.main))
+        lock.lock()
+        defer { lock.unlock() }
+        return try detectLocked(image, regions: regions)
+    }
+
+    private func detectLocked(_ image: CGImage, regions: [NormRect]) throws -> [[SubjectDetection]] {
+        let runner = try loadedLocked()
         var perTile: [[SubjectDetection]] = []
         for region in regions {
             let found = try autoreleasepool { () throws -> [SubjectDetection] in
@@ -283,7 +297,7 @@ final class CoreMLSubjectDetector: SubjectDetecting, @unchecked Sendable {
             }
             perTile.append(found)
         }
-        return regions.count == 1 ? perTile[0] : DetectorTiles.merge(perTile)
+        return perTile
     }
 
     /// `image` cut to a normalised region (the whole image is returned as it is).

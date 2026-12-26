@@ -275,6 +275,9 @@ enum SubjectMethod: String, Codable, Sendable {
     case saliency
     /// The chosen model detector's box (Cull Settings › Subject detector).
     case detector
+    /// Found on a second look across the burst (a small moving subject: motion, a closer look, or carried over
+    /// from neighbouring frames; see SmallSubjectSearch.swift).
+    case burstTrack
     /// Nothing found: centre-weighted region.
     case centre
 
@@ -284,6 +287,7 @@ enum SubjectMethod: String, Codable, Sendable {
         case .animalPose: return "animal pose (cat/dog)"
         case .saliency: return "salient region"
         case .detector: return "subject detector"
+        case .burstTrack: return "second look across the burst"
         case .centre: return "centre (no subject found)"
         }
     }
@@ -376,6 +380,9 @@ struct FrameAnalysis: Codable, Hashable, Sendable {
     /// The model detector whose detections chose the subject (Cull Settings › Subject detector); nil for Built-in.
     /// Optional like `species`: results saved without it stay valid.
     var subjectDetector: SubjectDetectorChoice?
+    /// The burst's second look for a small moving subject (SmallSubjectSearch.swift); nil: not searched. Optional
+    /// like `species`: results saved without it stay valid.
+    var secondLook: SecondLook?
 
     /// Subject sharpness divided by background sharpness at the same scale (low = background in focus, subject soft).
     var subjectToBackground: Double? {
