@@ -26,9 +26,14 @@ extension CullSessionModel {
     }
 
     /// How many frames Keep Best `count` keeps and sets aside.
-    func keepBestCounts(_ burst: CullBurstState, count: Int) -> (keep: Int, setAside: Int) {
+    /// `yours`: frames you kept yourself that are not among the best `count`, and stay kept.
+    func keepBestCounts(_ burst: CullBurstState, count: Int) -> (keep: Int, setAside: Int, yours: Int) {
         let changes = keepBestChanges(burst, count: count)
-        return (changes.values.filter { $0 == .keep }.count, changes.values.filter { $0 == .reject }.count)
+        let ranked = CullBulkDecisions.rankOrder(frameIDs: burst.frameIDs, picks: burst.picks,
+                                                 scores: burst.ranks.mapValues(\.score),
+                                                 suggestions: burst.ranks.mapValues(\.suggestion))
+        let yours = changes.isEmpty ? 0 : CullKeepBestRule.yours(count: count, ranked: ranked, frameIDs: burst.frameIDs, decisions: decisions)
+        return (changes.values.filter { $0 == .keep }.count, changes.values.filter { $0 == .reject }.count, yours)
     }
 
     /// Applies Keep Best `count` (one undoable step) and returns the Undo message, nil when it changed nothing.

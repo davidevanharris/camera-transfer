@@ -40,7 +40,8 @@
             "After you drag the crop frame, the photo zooms in a moment later so the crop fills the screen, as in Photos. With Reduce Motion it jumps instead of moving.",
             "The editor says whether it is editing the RAW or the JPEG. For a RAW+JPEG pair with no edit in Photos, Edit RAW Instead or Edit JPEG Instead switches, and is remembered.",
             "Burst Review gives the photo most of the screen, with the frames before and after beside it. Tap a neighbour to move to it. Close-ups always opens, and says so when no subject was found.",
-            "On iPad, scrubbing through a burst makes a quiet click for each frame, in place of the tick an iPhone gives. It follows the volume and is silent when the iPad is muted."
+            "On iPad, scrubbing through a burst makes a quiet click for each frame, in place of the tick an iPhone gives. It follows the volume and is silent when the iPad is muted.",
+            "Keep Best and Accept say when a frame you kept yourself stays kept (\"Keep Best 1 + your 1\"), so their numbers add up to the burst."
           ]
         },
         {

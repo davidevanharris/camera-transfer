@@ -59,18 +59,29 @@ enum CullKeepBestRule {
         count > 0 && !isStack && frameCount > count
     }
 
+    /// How many frames you kept yourself that are not among the `count` best: Keep Best leaves them kept,
+    /// so the button says so and its numbers add up to the burst.
+    static func yours(count: Int, ranked: [CullContentID], frameIDs: [CullContentID],
+                      decisions: [CullContentID: CullDecision]) -> Int {
+        let chosen = Set(ranked.filter { (decisions[$0] ?? .undecided) != .reject }.prefix(max(count, 0)))
+        return frameIDs.filter { decisions[$0] == .keep && !chosen.contains($0) }.count
+    }
+
     /// "Keep Best 1 · sets 23 aside"; "Keep Best 1" when it sets nothing aside (only analysed frames are
-    /// counted, so the number is never more than it does).
-    static func title(count: Int, setsAside: Int, isReady: Bool) -> String {
-        let base = "Keep Best \(count)"
+    /// counted, so the number is never more than it does). "Keep Best 1 + your 1 · sets 9 aside" when you
+    /// kept a frame yourself that is not the best: it stays kept as well.
+    static func title(count: Int, setsAside: Int, isReady: Bool, yours: Int = 0) -> String {
+        var base = "Keep Best \(count)"
         guard isReady else { return base }
+        if yours > 0 { base += " + your \(yours)" }
         guard setsAside > 0 else { return base }
         return base + " \u{00B7} sets \(setsAside) aside"
     }
 
     /// Read aloud: "Keep the best photo and set the other 23 aside".
-    static func accessibilityLabel(count: Int, setsAside: Int) -> String {
-        let keep = count == 1 ? "Keep the best photo" : "Keep the best \(count) photos"
+    static func accessibilityLabel(count: Int, setsAside: Int, yours: Int = 0) -> String {
+        var keep = count == 1 ? "Keep the best photo" : "Keep the best \(count) photos"
+        if yours > 0 { keep += yours == 1 ? " and the 1 you kept" : " and the \(yours) you kept" }
         guard setsAside > 0 else { return keep }
         return keep + " and set the other \(setsAside == 1 ? "photo" : "\(setsAside)") aside"
     }

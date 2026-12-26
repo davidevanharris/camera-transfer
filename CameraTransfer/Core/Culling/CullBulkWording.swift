@@ -3,18 +3,21 @@ import Foundation
 /// Words for the per-burst bulk action, with its numbers, so it never reads as "everything".
 enum CullBulkWording {
     /// "Accept: Keep 3, Reject 9"; "Suggestions Accepted" when there is nothing left to change.
-    static func acceptTitle(_ counts: (keep: Int, reject: Int)) -> String {
+    /// "Accept: Keep 2 + your 1, Reject 8" when you already kept a frame yourself: it stays kept, and
+    /// the numbers add up to the burst.
+    static func acceptTitle(_ counts: (keep: Int, reject: Int), yours: Int = 0) -> String {
         if counts.keep == 0 && counts.reject == 0 { return "Suggestions Accepted" }
         var parts: [String] = []
-        if counts.keep > 0 { parts.append("Keep \(counts.keep)") }
+        if counts.keep > 0 { parts.append("Keep \(counts.keep)" + (yours > 0 ? " + your \(yours)" : "")) }
+        else if yours > 0 { parts.append("Keep your \(yours)") }
         if counts.reject > 0 { parts.append("Reject \(counts.reject)") }
         return "Accept: " + parts.joined(separator: ", ")
     }
 
     /// The Accept button's title: no counts until every frame of the burst is analysed, because the
     /// suggestions are not final yet.
-    static func acceptButtonTitle(_ counts: (keep: Int, reject: Int), isReady: Bool) -> String {
-        isReady ? acceptTitle(counts) : "Analyzing\u{2026}"
+    static func acceptButtonTitle(_ counts: (keep: Int, reject: Int), isReady: Bool, yours: Int = 0) -> String {
+        isReady ? acceptTitle(counts, yours: yours) : "Analyzing\u{2026}"
     }
 
     /// The button shown once you kept a frame of a burst yourself: "Reject the Other 9".

@@ -53,7 +53,7 @@ struct KeepBestButtons: View {
 
     private func button(_ count: Int, inRow: Bool) -> some View {
         let numbers = model.keepBestCounts(burst, count: count)
-        let title = CullKeepBestRule.title(count: count, setsAside: numbers.setAside, isReady: burst.isReady)
+        let title = CullKeepBestRule.title(count: count, setsAside: numbers.setAside, isReady: burst.isReady, yours: numbers.yours)
         return Button {
             perform(count)
         } label: {
@@ -68,7 +68,7 @@ struct KeepBestButtons: View {
         .buttonStyle(DSButtonStyle(kind: .tinted, fullWidth: true, compact: true, labelPadding: inRow ? Spacing.m : nil))
         .frame(maxHeight: inRow ? .infinity : nil)
         .disabled(numbers.keep + numbers.setAside == 0)
-        .accessibilityLabel(CullKeepBestRule.accessibilityLabel(count: count, setsAside: numbers.setAside))
+        .accessibilityLabel(CullKeepBestRule.accessibilityLabel(count: count, setsAside: numbers.setAside, yours: numbers.yours))
         .accessibilityHint(burst.isReady ? "Then shows the next burst." : "Available once this burst is analyzed.")
         .accessibilityIdentifier("cull.keepBest\(count)")
     }
