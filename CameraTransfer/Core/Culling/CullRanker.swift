@@ -600,15 +600,18 @@ enum CullRanker {
     // MARK: Second look
 
     /// Whether a burst falls back honestly: it was searched for a small moving subject (every frame carries the
-    /// second look's mark) and nothing was found, it is not a person or animal burst, and either no frame has any
-    /// subject (measured on the centre stand-in) or it reads as a scene in which something compact moved (a subject
-    /// was there but could not be followed). A still landscape keeps its scene judgement. Pure.
+    /// second look's mark) and nothing was found, it is not a person or animal burst, and either it is not a scene and
+    /// no frame has any subject (measured on the centre stand-in), or it reads as a scene in which something compact
+    /// moved (a subject was there but could not be followed). A still landscape keeps its scene judgement. Pure.
     static func honestFallback(_ analyses: [FrameAnalysis], kind: SubjectKindEvidence?) -> Bool {
         guard analyses.count > 1, analyses.allSatisfy({ $0.secondLook != nil }),
               analyses.allSatisfy({ $0.secondLook?.burstFound == false }) else { return false }
         if let kind, kind.kind == .person || kind.kind == .animal { return false }
-        if analyses.allSatisfy({ $0.subjectMethod == .centre }) { return true }
-        return (kind?.kind.isScene ?? false) && kind?.source != .you && analyses.contains { $0.secondLook?.movement == true }
+        let scene = kind?.kind.isScene ?? false
+        // A still landscape or building judged across the frame is what it should be; a scene only falls back when
+        // something compact moved in it that could not be followed.
+        if scene { return kind?.source != .you && analyses.contains { $0.secondLook?.movement == true } }
+        return analyses.allSatisfy { $0.subjectMethod == .centre }
     }
 
     // MARK: Subject kinds

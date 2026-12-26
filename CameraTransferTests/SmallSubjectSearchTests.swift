@@ -324,6 +324,24 @@ final class SmallSubjectSearchTests: XCTestCase {
         XCTAssertFalse(ranks[id(0)]!.why.noSubjectSearched)
     }
 
+    func testStillSceneWithNoSubjectAnywhereKeepsItsBestPick() {
+        let searched = SecondLook(source: nil, burstFound: false, movement: false)
+        let frames = [1.0, 0.8, 0.7].map { sceneFrame($0, method: .centre, searched: searched) }
+        XCTAssertEqual(rank(frames)[id(0)]?.suggestion, .best, "a flat landscape with no subject is still a landscape")
+    }
+
+    func testNoSubjectAnywhereInANonSceneBurstFallsBack() {
+        let searched = SecondLook(source: nil, burstFound: false, movement: false)
+        let frames: [FrameAnalysis] = [1.0, 0.8, 0.7].map {
+            var a = sceneFrame($0, method: .centre, searched: searched)
+            a.kind = SubjectKindEvidence(kind: .unknown, confidence: 0, source: .none)
+            return a
+        }
+        let ranks = rank(frames)
+        XCTAssertEqual(ranks[id(0)]?.suggestion, .keep)
+        XCTAssertTrue(ranks[id(0)]!.why.noSubjectSearched)
+    }
+
     func testNotSearchedYetIsUnchanged() {
         let ranks = rank([sceneFrame(1.0), sceneFrame(0.8), sceneFrame(0.7)])
         XCTAssertEqual(ranks[id(0)]?.suggestion, .best)
