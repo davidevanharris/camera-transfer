@@ -18,10 +18,15 @@ enum KeepAwake {
     /// Reports each reason to the activity pill (`ActivityCenter`).
     static var reportsActivity = true
 
+    /// Screens that keep the screen on for themselves (Cull's analysis, the format check) without an
+    /// activity of their own. They go through here so that one of them ending never lets the screen
+    /// lock while an import still runs (they used to set the idle timer directly).
+    private(set) static var holders: Set<String> = []
+
     static func begin(_ reason: Reason) {
-        let wasEmpty = active.isEmpty
+        let wasOn = isKeepingAwake
         active.insert(reason)
-        if wasEmpty { apply(true) }
+        if !wasOn { apply(true) }
         // The activity pill: "something of this kind is running" (richer reports replace it).
         if reportsActivity { ActivityCenter.shared.update(ActivityKind.from(reason), source: .keepAwake) }
         LiveActivityKeepAwake.began(reason)
@@ -29,10 +34,22 @@ enum KeepAwake {
 
     static func end(_ reason: Reason) {
         guard active.remove(reason) != nil else { return }
-        if active.isEmpty { apply(false) }
+        if !isKeepingAwake { apply(false) }
         if reportsActivity { ActivityCenter.shared.end(ActivityKind.from(reason), source: .keepAwake) }
         LiveActivityKeepAwake.ended(reason)
     }
 
-    static var isKeepingAwake: Bool { !active.isEmpty }
+    /// Keeps the screen on for `owner` (no activity pill).
+    static func hold(_ owner: String) {
+        let wasOn = isKeepingAwake
+        holders.insert(owner)
+        if !wasOn { apply(true) }
+    }
+
+    static func release(_ owner: String) {
+        guard holders.remove(owner) != nil else { return }
+        if !isKeepingAwake { apply(false) }
+    }
+
+    static var isKeepingAwake: Bool { !active.isEmpty || !holders.isEmpty }
 }

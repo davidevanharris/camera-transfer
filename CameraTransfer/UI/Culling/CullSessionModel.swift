@@ -1835,15 +1835,17 @@ final class CullSessionModel {
     }
 
     @ObservationIgnored private var holdsIdleTimer = false
+    @ObservationIgnored private let idleTimerOwner = "cull-analysis-" + UUID().uuidString
 
     /// Keeps the screen on while analysing (only undoes what it did itself).
     private func keepAwake(_ on: Bool) {
         if on && !holdsIdleTimer {
             holdsIdleTimer = true
-            UIApplication.shared.isIdleTimerDisabled = true
+            KeepAwake.hold(idleTimerOwner)
         } else if !on && holdsIdleTimer {
             holdsIdleTimer = false
-            UIApplication.shared.isIdleTimerDisabled = false
+            // Never lets the screen lock while an import still keeps it on.
+            KeepAwake.release(idleTimerOwner)
         }
     }
 

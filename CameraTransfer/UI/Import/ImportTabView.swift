@@ -273,7 +273,7 @@ struct ImportTabView: View {
             leave?()
         case .resumeOther(_, let sessionID): model.resumeOther(sessionID: sessionID)
         case .openThisCard: model.openThisCard()
-        case .readAgain: model.relist()
+        case .readAgain: model.readAgainAndContinue()
         case .tryAgain: model.retryFailed()
         case .done: model.done()
         case .openSettings:

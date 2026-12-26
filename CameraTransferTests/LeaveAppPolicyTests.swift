@@ -25,7 +25,7 @@ final class LeaveAppPolicyTests: XCTestCase {
 
     func testWordingPerPathAndMode() {
         XCTAssertEqual(LeaveAppPolicy.line(.cardImport, mode: .keepsGoing), "You can leave the app. The import keeps going.")
-        XCTAssertEqual(LeaveAppPolicy.line(.cardImport, mode: .pausesSoon), "If you leave the app, the import pauses soon. Come back to continue.")
+        XCTAssertEqual(LeaveAppPolicy.line(.cardImport, mode: .pausesSoon), "If you leave the app, the import pauses. It continues when you come back.")
         XCTAssertEqual(LeaveAppPolicy.line(.wirelessDownload, mode: .mayPause), "If you leave the app, the download may pause. Come back to continue.")
         XCTAssertEqual(LeaveAppPolicy.line(.wirelessDownload, mode: .pausesSoon), "If you leave the app, the download pauses soon. Come back to continue.")
         for path in [LeaveAppPolicy.Path.cardImport, .wirelessDownload] {

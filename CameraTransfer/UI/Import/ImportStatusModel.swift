@@ -228,6 +228,8 @@ struct ImportStatusInput: Equatable {
     /// The import was ended with End Import… (not resumed by itself).
     var ended = false
     var pauseCause: PauseCause?
+    /// iOS paused the run while the phone was locked (from the run's own facts).
+    var pausedWhileLocked = false
     /// The result of the last run (when stage is .ended).
     var newlyAdded = 0
     var alreadyInPhotos = 0
@@ -456,7 +458,7 @@ enum ImportStatusWording {
                 switch input.pauseCause ?? .appClosed {
                 case .you: first = "You paused this import."
                 // iOS ends an app's background time for many reasons (locking is only one): say what is known.
-                case .iOS: first = ImportPauseWording.background
+                case .iOS: first = input.pausedWhileLocked ? ImportPauseWording.locked : ImportPauseWording.background
                 case .waiting: first = "Some photos are copied to this \(DeviceWords.word) and still to be added to Photos."
                 default: first = "The app was closed during this import."
                 }
@@ -605,6 +607,8 @@ enum ImportStatusWording {
 enum ImportPauseWording {
     /// iOS ended the app's background time. Never "when the iPhone locked": that is not known.
     static let background = "The import paused while the app was in the background."
+    /// The run's own facts say the phone was locked when iOS paused it.
+    static let locked = "The import paused while the phone was locked. It continues when you come back to the app."
 }
 
 // MARK: - End Import confirmation (spec 1.5)

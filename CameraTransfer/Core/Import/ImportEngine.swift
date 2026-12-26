@@ -688,6 +688,13 @@ private final class ImportRunBox: @unchecked Sendable {
     var doneThisRun = LedgerProvider(identities: [])
     /// The destination answered the first look for those assets (it can read them).
     var inFlightReadable = false
+    /// The unit whose read just failed because the source was out of reach while the app was away
+    /// (`ImportAwayPolicy`): it is tried again once the app is in front, not failed.
+    var heldUnit: String?
+    /// Photos changes refused while the phone was locked: still staged and to do, added again after unlock.
+    var heldDeliveries: [StagedImportUnit] = []
+    /// Said once per wait in the log.
+    var awayLogged = false
 
     init(state: ImportSessionState) {
         self.state = state
@@ -945,17 +952,19 @@ final class ImportEngine {
         case .oneAtATime:
             for (index, unit) in todo.enumerated() {
                 if shouldStopCard(context) { break }
-                guard let staged = await stage(unit, index: index, context: context, stagedOnly: stagedOnly) else { continue }
+                guard let staged = await stageHolding(unit, index: index, context: context, stagedOnly: stagedOnly) else { continue }
                 await deliver([staged], context: context)
+                await redeliverHeld(context)
                 afterUnit(unit)
                 if box.sync({ $0.stopAll }) { break }
             }
             if !shouldStopCard(context) {
                 for (index, unit) in await settleInFlight(context) {
                     if shouldStopCard(context) { break }
-                    guard let staged = await stage(unit, index: index, context: context, stagedOnly: stagedOnly,
+                    guard let staged = await stageHolding(unit, index: index, context: context, stagedOnly: stagedOnly,
                                                    inFlightSettled: true) else { continue }
                     await deliver([staged], context: context)
+                    await redeliverHeld(context)
                     afterUnit(unit)
                     if box.sync({ $0.stopAll }) { break }
                 }
@@ -984,7 +993,7 @@ final class ImportEngine {
                             box.sync { $0.summary.timings.cardWaitingSeconds += Date().timeIntervalSince(waitStart) }
                         }
                         if self.shouldStopCard(context) { break }
-                        if let staged = await self.stage(unit, index: index, context: context, stagedOnly: stagedOnly) {
+                        if let staged = await self.stageHolding(unit, index: index, context: context, stagedOnly: stagedOnly) {
                             queue.push(staged)
                         }
                     }
@@ -993,7 +1002,7 @@ final class ImportEngine {
                     if !self.shouldStopCard(context) {
                         for (index, unit) in await self.settleInFlight(context) {
                             if self.shouldStopCard(context) { break }
-                            if let staged = await self.stage(unit, index: index, context: context, stagedOnly: stagedOnly,
+                            if let staged = await self.stageHolding(unit, index: index, context: context, stagedOnly: stagedOnly,
                                                              inFlightSettled: true) {
                                 queue.push(staged)
                             }
@@ -1031,6 +1040,7 @@ final class ImportEngine {
                             break
                         }
                         await self.deliver(batch, context: context)
+                        await self.redeliverHeld(context)
                         for staged in batch { afterUnit(staged.unit) }
                     }
                     // Wake the card stage if it waits for space.
@@ -1052,6 +1062,15 @@ final class ImportEngine {
         let leftStaged = box.sync { !$0.state.stagedRecords.isEmpty }
         if !leftStaged { try? FileManager.default.removeItem(at: staging) }
 
+        // Only the copies already here were added: what is still on the card waits for the card. That
+        // is "the card is not here", never "not found on the card" (the card was not read at all), and
+        // the import continues by itself when the card is back.
+        if stagedOnly, box.sync({ $0.summary.leftOnCard > 0 || !unlisted.isEmpty }) {
+            box.sync { box in
+                if box.summary.stopCause == nil { box.summary.stopCause = .sourceDisconnected }
+            }
+            log.append("Added the copies already here; the rest waits for \(source.displayName)")
+        }
         if !unlisted.isEmpty {
             log.append("\(unlisted.count) items of this import were not in the card's listing; they stay to do")
             // With the card: the card did not provide them, so the run did not finish.
@@ -1439,6 +1458,22 @@ final class ImportEngine {
         } catch {
             // Only the new copy goes; a complete copy from an earlier run stays with its record.
             try? fileManager.removeItem(at: newDirectory)
+            if !context.isCancelled(), holdsForAway(error, phase: phase, file: currentFile) {
+                // The card went out of reach while the app was away (or just after it came back): the
+                // photo stays to do and is read again once the app is in front. Card reading does not end.
+                let first = box.sync { box -> Bool in
+                    box.heldUnit = unit.id
+                    box.snapshot.cardBytesDone = bytesBefore
+                    defer { box.awayLogged = true }
+                    return !box.awayLogged
+                }
+                if first {
+                    log.append("Card reading waits: \(source.displayName) did not answer while the app was not in front "
+                               + "(\(ImportErrorDetail(error).line)); \(unit.name) is read again when the app is back")
+                }
+                context.afterUnit(unit)
+                return nil
+            }
             handleStageFailure(unit, error: error, phase: phase, file: currentFile, bytesBefore: bytesBefore, context: context)
             return nil
         }
@@ -1632,6 +1667,86 @@ final class ImportEngine {
             return true
         }
         if first { log.append(facts.line) }
+    }
+
+    /// Whether a failed read is the source being out of reach while the app is away (`ImportAwayPolicy`).
+    private func holdsForAway(_ error: Error, phase: ImportPhase, file: String) -> Bool {
+        guard !(source is StagedOnlyImportSource) else { return false }
+        var underlying = error
+        if let wrapped = error as? ImportReadFailure { underlying = wrapped.underlying }
+        if underlying is ImportVerificationError { return false }
+        let cause: ImportFailureCause = underlying is CancellationError
+            ? .sourceDisconnected
+            : ImportFailureClassifier.classify(underlying, phase: phase, file: file)
+        var unknownItem = false
+        if let sourceError = underlying as? ImportSourceError, case .unknownItem = sourceError { unknownItem = true }
+        return ImportAwayPolicy.holdsCardRead(cause, unknownItem: unknownItem, facts: appFacts(), now: Date())
+    }
+
+    /// `stage`, and while the source is out of reach because the app is away: wait for the app to be
+    /// in front and read the same unit again. Stopping (you, or iOS ending background time) leaves it
+    /// to do.
+    private func stageHolding(_ unit: ImportUnit, index: Int, context: RunContext, stagedOnly: Bool,
+                              inFlightSettled: Bool = false) async -> StagedImportUnit? {
+        while true {
+            let staged = await stage(unit, index: index, context: context, stagedOnly: stagedOnly, inFlightSettled: inFlightSettled)
+            let held = context.box.sync { box -> Bool in
+                guard box.heldUnit == unit.id else { return false }
+                box.heldUnit = nil
+                return true
+            }
+            guard held else {
+                if staged != nil { context.box.sync { $0.awayLogged = false } }
+                return staged
+            }
+            await waitUntilInFront(context)
+            if shouldStopCard(context) {
+                log.append("Stopped while card reading waited for the app; \(unit.name) stays to do")
+                return nil
+            }
+        }
+    }
+
+    /// Waits while the app is away, then the short pause the source needs to come back.
+    private func waitUntilInFront(_ context: RunContext) async {
+        while !shouldStopCard(context) && !Task.isCancelled {
+            switch ImportAwayPolicy.waitDecision(appFacts()) {
+            case .keepWaiting:
+                await readSleep(ImportAwayPolicy.pollInterval)
+            case .tryAgain(let pause):
+                await readSleep(pause)
+                return
+            }
+        }
+    }
+
+    /// Adds again the Photos changes refused while the phone was locked, once it is unlocked. A stop
+    /// leaves them staged and to do.
+    private func redeliverHeld(_ context: RunContext) async {
+        let box = context.box
+        var rounds = 0
+        while rounds < 50 {
+            let held = box.sync { box -> [StagedImportUnit] in
+                let held = box.heldDeliveries
+                box.heldDeliveries = []
+                return held
+            }
+            guard !held.isEmpty else { return }
+            rounds += 1
+            while !ImportAwayPolicy.deliveryMayTryAgain(appFacts()) {
+                if context.isCancelled() || Task.isCancelled || box.sync({ $0.stopAll }) {
+                    box.sync { $0.heldDeliveries.append(contentsOf: held) }
+                    return
+                }
+                await readSleep(ImportAwayPolicy.pollInterval)
+            }
+            if context.isCancelled() || box.sync({ $0.stopAll }) {
+                box.sync { $0.heldDeliveries.append(contentsOf: held) }
+                return
+            }
+            log.append("The phone is unlocked: adding \(held.count) waiting \(held.count == 1 ? "item" : "items") to Photos again")
+            await deliver(held, context: context)
+        }
     }
 
     private func handleStageFailure(_ unit: ImportUnit, error: Error, phase: ImportPhase, file: String,
@@ -2090,6 +2205,15 @@ final class ImportEngine {
                                                      needed: unit.totalSize, free: free)
         if cause == .cancelled || cause == .sourceDisconnected { cause = .photosBusy }
         let detail = ImportErrorDetail(error)
+        if phase == .delivering, !progressCounted, !(error is ImportDeliveryError),
+           ImportAwayPolicy.holdsDelivery(cause, facts: appFacts()) {
+            // Photos refused the change while the phone was locked: not a failed photo. Its copy stays
+            // here and to do, and it is added again once the phone is unlocked (`redeliverHeld`).
+            record(unit.id, .staged(staged.record), context: context)
+            box.sync { $0.heldDeliveries.append(staged) }
+            log.append("\(unit.name): Photos did not take it while the phone was locked (\(detail.line)); it is added again after unlock")
+            return
+        }
         let reason = detail.description
         log.append("Failed \(unit.name) while \(phase.rawValue): \(cause.title); \(detail.line); the copied file is kept")
         if cause.stopsImport {

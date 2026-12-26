@@ -135,9 +135,12 @@ struct SafeToFormatView: View {
         }
     }
 
+    /// Through `KeepAwake`, so an import that ends meanwhile never lets the screen lock during the check.
+    static let keepAwakeOwner = "format-check"
+
     /// The screen may sleep again, unless an import or download still keeps it awake.
     private func allowSleep() {
-        if !KeepAwake.isKeepingAwake { UIApplication.shared.isIdleTimerDisabled = false }
+        KeepAwake.release(Self.keepAwakeOwner)
     }
 
     private func start() {
@@ -147,7 +150,7 @@ struct SafeToFormatView: View {
         report = nil
         progressText = "Listing files\u{2026}"
         // A long check (Compare File Contents) must not stop because the screen locked.
-        UIApplication.shared.isIdleTimerDisabled = true
+        KeepAwake.hold(Self.keepAwakeOwner)
         let root = folderRoot
         let listed = items
         // A camera's listing cut short: the check never calls the card safe (audit finding 8).

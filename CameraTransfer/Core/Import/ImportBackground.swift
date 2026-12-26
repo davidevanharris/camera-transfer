@@ -29,9 +29,10 @@ final class ImportBackgroundActivity {
         didSet { work.onPause = onExpire }
     }
 
-    /// A continued task was submitted and the system has not refused or ended it: the import keeps
-    /// going when the person leaves the app.
-    var keepsRunningInBackground: Bool { work.isActive }
+    /// The system launched the continued task for this run and has not ended it: only then does the
+    /// import keep going when the person leaves the app. A request that is only submitted (or that the
+    /// system refused) does not count: the screen must not promise it.
+    var keepsRunningInBackground: Bool { work.holdsContinuedTask }
 
     nonisolated static let taskPrefix = (Bundle.main.bundleIdentifier ?? "app") + ".import."
 

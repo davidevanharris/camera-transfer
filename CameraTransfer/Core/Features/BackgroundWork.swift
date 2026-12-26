@@ -123,6 +123,9 @@ struct BackgroundWorkMachine: Equatable, Sendable {
         }
     }
 
+    /// The system launched the task and it has not ended: the app keeps running in the background.
+    var holdsTask: Bool { phase == .running }
+
     /// Fraction 0...1 to units, clamped (NaN counts as 0).
     static func units(forFraction fraction: Double) -> Int64 {
         guard fraction.isFinite, fraction > 0 else { return 0 }
@@ -474,6 +477,9 @@ final class BackgroundWork {
     }
 
     var isActive: Bool { machine.isActive }
+
+    /// A continued task is held right now (launched by the system, not ended).
+    var holdsContinuedTask: Bool { scheduler != nil && machine.holdsTask }
 
     /// Where the job shows outside the app: the system's indicator while a continued task holds it,
     /// otherwise the Live Activity.
