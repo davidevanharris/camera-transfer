@@ -63,6 +63,8 @@ struct PhotoEditSaveSheet: View {
     @State private var sizeChoice = 0
     @State private var removeBackground = false
     @State private var confirmReplaceOtherEdit = false
+    /// Remembered between saves; only used for Save as New Photo.
+    @AppStorage(PhotoEditFavoriteOnSave.key) private var favoriteNewPhoto = false
 
     var body: some View {
         Form {
@@ -74,7 +76,20 @@ struct PhotoEditSaveSheet: View {
                                symbol: "photo.on.rectangle", enabled: model.canSaveToOriginal)
                 destinationRow(.files, title: PhotoEditSaveWording.fileTitle, detail: PhotoEditSaveWording.fileDetail, symbol: "folder", enabled: true)
             } header: {
-                Text("Where").sectionLabel()
+                HStack {
+                    Text("Where").sectionLabel()
+                    Spacer()
+                    InfoButton(topic: .saveDestination)
+                }
+            }
+            if PhotoEditFavoriteOnSave.offered(savingNewPhoto: destination == .newPhoto) {
+                Section {
+                    HStack(spacing: Spacing.xs) {
+                        Toggle(PhotoEditFavoriteOnSave.toggleTitle, isOn: $favoriteNewPhoto)
+                        InfoButton(topic: .favoriteNewPhoto)
+                    }
+                    .accessibilityIdentifier("editSave.favorite")
+                }
             }
             if destination != .original {
                 PhotoEditExportFormatSection(options: $options, sizeChoice: $sizeChoice)
@@ -185,7 +200,8 @@ struct PhotoEditSaveSheet: View {
     private func run() async {
         switch destination {
         case .newPhoto:
-            await model.saveAsNewPhoto(export: options, removeBackground: removeBackground && options.format.keepsTransparency)
+            await model.saveAsNewPhoto(export: options, removeBackground: removeBackground && options.format.keepsTransparency,
+                                       favorite: PhotoEditFavoriteOnSave.marksFavorite(savingNewPhoto: true, isOn: favoriteNewPhoto))
             close()
         case .original:
             if await model.saveToOriginal() {
@@ -211,29 +227,49 @@ struct PhotoEditExportFormatSection: View {
 
     var body: some View {
         Section(header: Text("Format").sectionLabel()) {
-            Picker("Format", selection: $options.format) {
-                ForEach(PhotoEditExportOptions.Format.allCases) { f in Text(f.title).tag(f) }
-            }
-            if options.format.hasQuality {
-                VStack(alignment: .leading) {
-                    Text("Quality \(Int((options.quality * 100).rounded()))")
-                    Slider(value: $options.quality, in: 0.5...1, step: 0.01)
-                        .accessibilityLabel("Quality")
-                        .accessibilityValue("\(Int((options.quality * 100).rounded()))")
+            row(.format) {
+                Picker("Format", selection: $options.format) {
+                    ForEach(PhotoEditExportOptions.Format.allCases) { f in Text(f.title).tag(f) }
                 }
             }
-            if let deep = options.format.deepColorTitle {
-                Toggle(deep, isOn: $options.deepColor)
+            if options.format.hasQuality {
+                row(.quality) {
+                    VStack(alignment: .leading) {
+                        Text("Quality \(Int((options.quality * 100).rounded()))")
+                        Slider(value: $options.quality, in: 0.5...1, step: 0.01)
+                            .accessibilityLabel("Quality")
+                            .accessibilityValue("\(Int((options.quality * 100).rounded()))")
+                    }
+                }
             }
-            Picker("Color Space", selection: $options.colorSpace) {
-                ForEach(PhotoEditExportOptions.ColorSpaceChoice.allCases) { c in Text(c.title).tag(c) }
+            if let deep = options.format.deepColorTitle, let topic = EditHelpTopic.deepColor(options.format) {
+                row(topic) {
+                    Toggle(deep, isOn: $options.deepColor)
+                }
             }
-            Picker("Size", selection: $sizeChoice) {
-                ForEach(Array(Self.sizes.enumerated()), id: \.offset) { index, size in Text(size.0).tag(index) }
+            row(.colorSpace) {
+                Picker("Color Space", selection: $options.colorSpace) {
+                    ForEach(PhotoEditExportOptions.ColorSpaceChoice.allCases) { c in Text(c.title).tag(c) }
+                }
             }
-            Picker("Metadata", selection: $options.metadata) {
-                ForEach(PhotoEditExportOptions.Metadata.allCases) { m in Text(m.title).tag(m) }
+            row(.size) {
+                Picker("Size", selection: $sizeChoice) {
+                    ForEach(Array(Self.sizes.enumerated()), id: \.offset) { index, size in Text(size.0).tag(index) }
+                }
             }
+            row(.metadata) {
+                Picker("Metadata", selection: $options.metadata) {
+                    ForEach(PhotoEditExportOptions.Metadata.allCases) { m in Text(m.title).tag(m) }
+                }
+            }
+        }
+    }
+
+    /// A control with its "i" button at the trailing edge.
+    private func row<Content: View>(_ topic: EditHelpTopic, @ViewBuilder content: () -> Content) -> some View {
+        HStack(spacing: Spacing.xs) {
+            content()
+            InfoButton(topic: topic)
         }
     }
 }

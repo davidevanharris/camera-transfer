@@ -12,6 +12,8 @@ enum PhotoEditSourceID: Codable, Hashable, Sendable {
     case file(path: String)
     /// A Photos item.
     case photos(localIdentifier: String)
+    /// The other file of a Photos item's RAW+JPEG pair (its edit is kept apart from the main file's).
+    case photosAlternate(localIdentifier: String)
 
     /// The file key for `url` (relative to Documents when it is inside).
     static func forFile(_ url: URL, documents: URL = LibraryStore.shared.documentsURL) -> PhotoEditSourceID {
@@ -27,6 +29,7 @@ enum PhotoEditSourceID: Codable, Hashable, Sendable {
         switch self {
         case .file(let path): return "file:" + path
         case .photos(let id): return "photos:" + id
+        case .photosAlternate(let id): return "photos-alternate:" + id
         }
     }
 

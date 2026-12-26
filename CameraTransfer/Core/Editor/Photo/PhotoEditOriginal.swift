@@ -110,13 +110,22 @@ final class PhotoEditOriginal: @unchecked Sendable {
     let otherAppEdit: Bool
     /// The edit stored in Photos' adjustment data by this app.
     let recipeFromPhotos: PhotoEditDocument?
+    /// For a Photos item that is a RAW+JPEG pair: the pair (nil otherwise).
+    let pair: PhotoEditPair?
+    /// The editor may switch to the pair's other file (no edit is saved in Photos).
+    let pairChoiceOffered: Bool
+    /// The pair's alternate file is open (read into a temporary file), not the main one.
+    let openedAlternate: Bool
+    /// Said once when the editor opens (the chosen file could not be opened, so the main one was).
+    let openNote: String?
 
     private let lock = NSLock()
     private let rawFilter: CIRAWFilter?
 
     private init(source: PhotoEditSource, sourceID: PhotoEditSourceID, name: String, url: URL, rawFilter: CIRAWFilter?,
                  fullSize: CGSize, rawInfo: PhotoEditRAWInfo?, fileSize: Int64?, linkedAsset: String?,
-                 linkProblem: PhotoEditLinkCheck.Problem?, otherAppEdit: Bool, recipeFromPhotos: PhotoEditDocument?) {
+                 linkProblem: PhotoEditLinkCheck.Problem?, otherAppEdit: Bool, recipeFromPhotos: PhotoEditDocument?,
+                 pair: PhotoEditPair?, pairChoiceOffered: Bool, openedAlternate: Bool, openNote: String?) {
         self.source = source
         self.sourceID = sourceID
         self.name = name
@@ -130,6 +139,19 @@ final class PhotoEditOriginal: @unchecked Sendable {
         self.linkProblem = linkProblem
         self.otherAppEdit = otherAppEdit
         self.recipeFromPhotos = recipeFromPhotos
+        self.pair = pair
+        self.pairChoiceOffered = pairChoiceOffered
+        self.openedAlternate = openedAlternate
+        self.openNote = openNote
+    }
+
+    /// "Editing the RAW", for the line above the photo.
+    var openedFileLine: String { PhotoEditOpenedFile.line(fileName: name, otherAppEdit: otherAppEdit) }
+
+    /// The file of the pair that is open.
+    var openedPairFile: PhotoEditPairFile? {
+        guard let pair else { return nil }
+        return openedAlternate ? (pair.mainIsRAW ? .processed : .raw) : pair.mainFile
     }
 
     // MARK: Opening
@@ -168,7 +190,9 @@ final class PhotoEditOriginal: @unchecked Sendable {
     /// Opens a file. Synchronous; call off the main actor.
     static func openFile(_ url: URL, source: PhotoEditSource, sourceID: PhotoEditSourceID, linkedAsset: String? = nil,
                          linkProblem: PhotoEditLinkCheck.Problem? = nil,
-                         otherAppEdit: Bool = false, recipeFromPhotos: PhotoEditDocument? = nil) throws -> PhotoEditOriginal {
+                         otherAppEdit: Bool = false, recipeFromPhotos: PhotoEditDocument? = nil,
+                         pair: PhotoEditPair? = nil, pairChoiceOffered: Bool = false, openedAlternate: Bool = false,
+                         openNote: String? = nil) throws -> PhotoEditOriginal {
         let name = url.lastPathComponent
         let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value
         if FileKind.classify(filename: name) == .video { throw PhotoEditOpenError.notAPhoto }
@@ -187,14 +211,16 @@ final class PhotoEditOriginal: @unchecked Sendable {
                                         defaultLocalToneMap: Double(filter.localToneMapAmount))
             return PhotoEditOriginal(source: source, sourceID: sourceID, name: name, url: url, rawFilter: filter,
                                      fullSize: output.extent.size, rawInfo: info, fileSize: size, linkedAsset: linkedAsset,
-                                     linkProblem: linkProblem, otherAppEdit: otherAppEdit, recipeFromPhotos: recipeFromPhotos)
+                                     linkProblem: linkProblem, otherAppEdit: otherAppEdit, recipeFromPhotos: recipeFromPhotos,
+                                     pair: pair, pairChoiceOffered: pairChoiceOffered, openedAlternate: openedAlternate, openNote: openNote)
         }
         guard let image = CIImage(contentsOf: url, options: [.applyOrientationProperty: true]), image.extent.width > 0 else {
             throw PhotoEditOpenError.unreadable(name)
         }
         return PhotoEditOriginal(source: source, sourceID: sourceID, name: name, url: url, rawFilter: nil,
                                  fullSize: image.extent.size, rawInfo: nil, fileSize: size, linkedAsset: linkedAsset,
-                                 linkProblem: linkProblem, otherAppEdit: otherAppEdit, recipeFromPhotos: recipeFromPhotos)
+                                 linkProblem: linkProblem, otherAppEdit: otherAppEdit, recipeFromPhotos: recipeFromPhotos,
+                                 pair: pair, pairChoiceOffered: pairChoiceOffered, openedAlternate: openedAlternate, openNote: openNote)
     }
 
     static func contentEditingInput(for asset: PHAsset) async throws -> PHContentEditingInput {
@@ -228,6 +254,29 @@ final class PhotoEditOriginal: @unchecked Sendable {
 
     private static func openAsset(_ id: String) async throws -> PhotoEditOriginal {
         let asset = try fetchAsset(id)
+        let source = PhotoEditSource.photosAsset(localIdentifier: id)
+        let resources = PHAssetResource.assetResources(for: asset)
+        let pair = PhotoEditPairChoice.pair(resources.map { (role: PhotoEditResourceRole($0.type), name: $0.originalFilename) })
+        let offered = PhotoEditPairChoice.choiceOffered(pair: pair, hasAdjustments: asset.hasAdjustments)
+        var note: String?
+        if PhotoEditPairChoice.opensAlternate(pair: pair, preference: PhotoEditPairChoice.load(), hasAdjustments: asset.hasAdjustments),
+           let alternate = resources.first(where: { $0.type == .alternatePhoto }) {
+            // The pair's other file: read into a temporary file. Its edits are kept apart from the main
+            // file's, and Save to Original is not offered (Photos keeps edits on the main file only).
+            do {
+                let url = try await PhotoEditOriginal.writePairFile(alternate)
+                return try await Task.detached(priority: .userInitiated) {
+                    try PhotoEditOriginal.openFile(url, source: source, sourceID: .photosAlternate(localIdentifier: id),
+                                                   linkedAsset: nil, linkProblem: .pairAlternateFile,
+                                                   pair: pair, pairChoiceOffered: offered, openedAlternate: true)
+                }.value
+            } catch {
+                PhotoEditPairFiles.removeAll()
+                let which = pair?.mainIsRAW == true ? (pair?.processedKind ?? "JPEG") : "RAW"
+                let reason = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                note = "The \(which) could not be opened, so the main file is open instead. \(reason)"
+            }
+        }
         let input = try await contentEditingInput(for: asset)
         guard let url = input.fullSizeImageURL else { throw PhotoEditOpenError.inICloudOnly }
         var recipe: PhotoEditDocument?
@@ -235,10 +284,11 @@ final class PhotoEditOriginal: @unchecked Sendable {
             recipe = try? PhotoEditPhotosFormat.decode(data.data)
         }
         let otherApp = asset.hasAdjustments && recipe == nil
-        let source = PhotoEditSource.photosAsset(localIdentifier: id)
+        let openNote = note
         return try await Task.detached(priority: .userInitiated) {
             try PhotoEditOriginal.openFile(url, source: source, sourceID: .photos(localIdentifier: id), linkedAsset: id,
-                         otherAppEdit: otherApp, recipeFromPhotos: recipe)
+                         otherAppEdit: otherApp, recipeFromPhotos: recipe,
+                         pair: pair, pairChoiceOffered: offered, openedAlternate: false, openNote: openNote)
         }.value
     }
 
@@ -310,5 +360,24 @@ final class PhotoEditOriginal: @unchecked Sendable {
         guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
               let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [String: Any] else { return [:] }
         return props
+    }
+}
+
+extension PhotoEditOriginal {
+    /// The other file of a RAW+JPEG pair, read into `PhotoEditPairFiles.folder`; offline unless
+    /// iCloud originals are allowed.
+    static func writePairFile(_ resource: PHAssetResource) async throws -> URL {
+        PhotoEditPairFiles.removeAll()
+        let dir = PhotoEditPairFiles.folder.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent(PhotoEditPairFiles.fileName(resource.originalFilename))
+        let options = PHAssetResourceRequestOptions()
+        options.isNetworkAccessAllowed = PhotoAccess.allowsICloudDownloads()
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            PHAssetResourceManager.default().writeData(for: resource, toFile: url, options: options) { error in
+                if let error { continuation.resume(throwing: error) } else { continuation.resume() }
+            }
+        }
+        return url
     }
 }

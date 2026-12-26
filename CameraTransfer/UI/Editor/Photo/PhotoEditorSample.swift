@@ -32,7 +32,13 @@ struct PhotoEditorSampleHost: View {
 
     /// `-SampleEditorAction close|save` (screenshot mode only): asks to close, or opens the save sheet.
     static var action: String? {
-        SampleMode.isActive ? UserDefaults.standard.string(forKey: "SampleEditorAction") : nil
+        if SampleMode.screen == .photoEditorSaveInfo { return "save" }
+        return SampleMode.isActive ? UserDefaults.standard.string(forKey: "SampleEditorAction") : nil
+    }
+
+    /// The "i" topic shown open in screenshot mode (the 10-bit one on the Save-sheet sample).
+    static var openInfoTopic: EditHelpTopic? {
+        SampleMode.screen == .photoEditorSaveInfo ? .tenBit : nil
     }
 
     private func setUp(_ model: PhotoEditorModel) {
