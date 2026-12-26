@@ -241,8 +241,8 @@ struct SettingsView: View {
                 SettingsLabel(title: "Show the Welcome Again", symbol: "hand.wave", tint: .accentColor)
             }
             .foregroundStyle(.primary)
-            // iPad only, as in the More menu (an iPhone has no keyboard shortcuts to show).
-            if UIDevice.current.userInterfaceIdiom == .pad {
+            // iPad, or any device with a hardware keyboard attached.
+            if UIDevice.current.userInterfaceIdiom == .pad || HardwareKeyboard.shared.isConnected {
                 Button { showShortcuts = true } label: {
                     SettingsLabel(title: "Keyboard Shortcuts", symbol: "keyboard", tint: .gray)
                 }

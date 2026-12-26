@@ -146,6 +146,8 @@ enum SampleScreen: String, CaseIterable {
     case welcome2 = "welcome-2"
     case welcome3 = "welcome-3"
     case shortcuts
+    /// Keyboard Shortcuts with the photo editor in front (its keys first).
+    case shortcutsEditor = "shortcuts-editor"
     case activityList = "activity-list"
     case historyDetail = "history-detail"
     // Settings pages.
@@ -501,7 +503,7 @@ enum SampleData {
              .settingsAutoTransfer:
             app.showSettings = true
             app.settingsPath = [SampleData.settingsRoute(for: screen)]
-        case .welcome2, .welcome3, .shortcuts, .activityList, .historyDetail:
+        case .welcome2, .welcome3, .shortcuts, .shortcutsEditor, .activityList, .historyDetail:
             ShellSamples.prepare(app, screen: screen)
         case .videoEditor:
             break
@@ -902,7 +904,7 @@ struct SampleScreenHost: View {
             TravelTimesSamples.view(preview: screen == .travelTimesPreview, scrolled: screen == .travelTimesExamples)
         case .cameraClock:
             TravelTimesSamples.clockEditor()
-        case .welcome2, .welcome3, .activityList, .historyDetail:
+        case .welcome2, .welcome3, .activityList, .historyDetail, .shortcutsEditor:
             ShellSamples.view(screen, app: app)
         case .historyEntryChanges, .historyUnreadableNote:
             PolishSamples.view(screen, app: app)

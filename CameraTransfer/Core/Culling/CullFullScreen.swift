@@ -213,15 +213,37 @@ enum CullFullScreenCommand: Equatable, Sendable {
         case .left: return modifiers.contains(.command) ? nil : .step(-1)
         case .right: return modifiers.contains(.command) ? nil : .step(1)
         case .up, .down, .returnKey: return nil
-        case .space, .character: break
+        case .space, .character, .delete: break
         }
         guard let action = CullKeyMap.action(for: key, modifiers: modifiers) else { return nil }
         switch action {
         case .keep, .reject, .clear, .favorite, .undo, .redo, .toggleZoom: return .action(action)
         case .compare: return .toggleCompare
         case .previousFrame, .nextFrame, .previousBurst, .nextBurst, .nextUndecidedBurst,
-             .peaking, .headLock, .rejectBurst, .keepBest1, .keepBest2:
+             .peaking, .headLock, .rejectBurst, .keepBest1, .keepBest2,
+             .singlePhoto, .edit, .crop, .nearby, .details, .clipping, .fullScreen, .addToAlbum,
+             .acceptSuggestions, .rejectRest, .mergePrevious, .mergeNext, .split:
             return nil
+        }
+    }
+
+    /// The command's action name in the shortcut catalogue (`KeyShortcuts.fullScreen`), for the tests that
+    /// keep the Keyboard Shortcuts sheet and the keys in step.
+    var shortcutAction: String {
+        switch self {
+        case .close: return "close"
+        case .step(let offset): return "step\(offset)"
+        case .switchPane: return "switchPane"
+        case .toggleCompare: return "toggleCompare"
+        case .action(let action): return action.rawValue
+        case .compare(let choice):
+            switch choice {
+            case .keepAOnly: return "keepAOnly"
+            case .keepBOnly: return "keepBOnly"
+            case .keepBoth: return "keepBoth"
+            }
+        case .focusCheck: return "focusCheck"
+        case .linkedZoom: return "linkedZoom"
         }
     }
 }

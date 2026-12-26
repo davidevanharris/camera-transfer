@@ -16,6 +16,10 @@ struct ShellRootModifier: ViewModifier {
             .preferredColorScheme(InstrumentTheme.colorScheme)
             .importReviewRoute(app: app)
             .sheet(isPresented: $app.showShortcuts) { KeyboardShortcutsSheet() }
+            // The tab in front, for the "?" sheet (screens over it say which they are themselves).
+            .onChange(of: app.selectedTab, initial: true) { _, tab in
+                ShortcutCenter.shared.base = ShortcutTabs.contexts(for: tab)
+            }
             .sheet(isPresented: $app.showHistory) {
                 NavigationStack {
                     HistoryTimelineView(openImport: {
@@ -219,5 +223,17 @@ extension View {
     /// the screen declares itself immersive (`shellImmersive()`) or `immersive` is set by the tab itself.
     func shellAccessory(app: AppModel, tab: AppTab, immersive: Bool = false) -> some View {
         modifier(ShellAccessoryModifier(app: app, tab: tab, forcedImmersive: immersive))
+    }
+}
+
+/// The shortcut screens of each tab, for the "?" sheet.
+enum ShortcutTabs {
+    static func contexts(for tab: AppTab) -> [ShortcutContext] {
+        switch tab {
+        case .importer: return [.importer]
+        case .cull: return []
+        case .onDevice: return [.library]
+        case .learn: return [.learn]
+        }
     }
 }

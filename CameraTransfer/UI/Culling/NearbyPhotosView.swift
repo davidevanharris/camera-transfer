@@ -57,9 +57,10 @@ struct NearbyPhotosView: View {
             .navigationTitle("Photos Near This One")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.appShortcut(KeyShortcuts.nearbyDone) }
             }
             .cullWorkspace()
+            .shortcutScreen([.nearby])
         }
         .task {
             await model.load()

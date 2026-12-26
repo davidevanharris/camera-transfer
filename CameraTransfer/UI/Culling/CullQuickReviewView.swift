@@ -80,6 +80,7 @@ struct CullQuickReviewView: View {
         .focusEffectDisabled()
         .focused($keyFocus)
         .onKeyPress(phases: .down) { press in handleKey(press) }
+        .shortcutScreen([.quickReview])
         .navigationTitle(burst.map(title) ?? "Review")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
@@ -511,6 +512,7 @@ struct CullQuickReviewView: View {
         case .downArrow: key = .down
         case .space: key = .space
         case .return: key = .returnKey
+        case .delete, .deleteForward: key = .delete
         default:
             guard let character = press.characters.first else { return .ignored }
             key = .character(character)
@@ -546,7 +548,10 @@ struct CullQuickReviewView: View {
             }
         case .keepBest1, .keepBest2:
             if let message = model.keepBest(burst, count: action == .keepBest1 ? 1 : 2) { keepBestDone(message) }
-        case .compare, .peaking, .headLock: return .ignored
+        case .compare, .peaking, .headLock, .singlePhoto, .edit, .crop, .nearby, .details, .clipping, .fullScreen,
+             .addToAlbum, .acceptSuggestions, .rejectRest, .mergePrevious, .mergeNext, .split:
+            // Burst Review's own tools (Quick Review has none of them).
+            return .ignored
         }
         return .handled
     }
