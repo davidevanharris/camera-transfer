@@ -332,6 +332,38 @@ struct ImportETAEstimator: Equatable, Sendable {
     }
 }
 
+/// The one time-left line of a running import. Reading the card and adding to Photos are timed
+/// apart, and the longer of the two is shown: the import cannot end before both do. While the card
+/// is read, Photos counts only while it is taking photos: its speed says nothing when it stands
+/// still, and timing it alone made the figure run to thousands of hours.
+struct ImportStageTimeLeft: Sendable {
+    private(set) var card = TimeEstimate()
+    private(set) var photos = TimeEstimate()
+    private(set) var cardFinished = false
+
+    init() {}
+
+    mutating func add(cardBytesDone: Int64, photosBytesDone: Int64, bytesTotal: Int64, cardFinished: Bool, at now: Date) {
+        let total = Double(max(bytesTotal, 1))
+        card.add(done: Double(cardBytesDone), total: total, at: now)
+        photos.add(done: Double(photosBytesDone), total: total, at: now)
+        self.cardFinished = cardFinished
+    }
+
+    /// Seconds left, once at least one of the two has a figure.
+    var seconds: TimeInterval? {
+        if cardFinished { return photos.shownSeconds }
+        let photosNow = photos.isMoving(within: 15) ? photos.shownSeconds : nil
+        return [card.shownSeconds, photosNow].compactMap { $0 }.max() ?? photos.shownSeconds
+    }
+
+    /// "Estimating…" or "About 12 min left".
+    var text: String {
+        guard let seconds else { return "Estimating\u{2026}" }
+        return TimeEstimate.text(seconds: seconds)
+    }
+}
+
 // MARK: - Why an import stopped
 
 /// Who asked an import to stop.

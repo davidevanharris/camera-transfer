@@ -184,7 +184,7 @@ final class ImporterModel {
     private(set) var photosIsSlow = false
     var runStartedAt: Date?
     /// Time left of the running import (`TimeEstimate`).
-    @ObservationIgnored private var timeEstimate = TimeEstimate()
+    @ObservationIgnored private var timeEstimate = ImportStageTimeLeft()
     var timeLeftText = "Estimating\u{2026}"
     /// The last run's duration (for "Took 11 min").
     var lastRunSeconds: Double?
@@ -1336,7 +1336,7 @@ final class ImporterModel {
         report = nil
         eta = nil
         estimator.reset()
-        timeEstimate = TimeEstimate()
+        timeEstimate = ImportStageTimeLeft()
         timeLeftText = timeEstimate.text
         lastAnnouncement = nil
         cardFinished = stagedOnly || (state.remainingNeedingCardIDs.isEmpty && !state.stagedAwaitingIDs.isEmpty)
@@ -1580,8 +1580,9 @@ final class ImporterModel {
         }
         refreshPhotosSlow()
         progress = snapshot
-        // The shell's time estimate (by size, over both steps): "Estimating…", then one steady figure.
-        timeEstimate.add(done: Double(snapshot.bytesDone), total: Double(max(snapshot.bytesTotal, 1)), at: Date())
+        // Time left by size, the card and Photos timed apart: "Estimating…", then one steady figure.
+        timeEstimate.add(cardBytesDone: snapshot.cardBytesDone, photosBytesDone: snapshot.bytesDone,
+                         bytesTotal: snapshot.bytesTotal, cardFinished: snapshot.cardFinished || cardFinished, at: now)
         if timeEstimate.text != timeLeftText { timeLeftText = timeEstimate.text }
         if snapshot.cardStageEnded && snapshot.cardNotCopied > 0 && !addingStagedOnly {
             cardKeepWarning = ImportCardStage.message(notCopied: snapshot.cardNotCopied, keepForDelete: false)

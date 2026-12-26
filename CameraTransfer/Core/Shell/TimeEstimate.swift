@@ -18,6 +18,10 @@ struct TimeEstimate: Equatable, Sendable {
     /// After this much time a figure is shown even if the rate has not settled (bursty progress, such
     /// as Photos taking items in batches, may never hold still enough): never "Estimating…" for ever.
     var maximumEstimating: TimeInterval = 30
+    /// The rate is the progress over this many recent seconds, not between two reports: work that
+    /// arrives in bursts (Photos taking a block every few seconds) otherwise reads as almost no
+    /// speed between the bursts, and the figure runs to thousands of hours.
+    var rateWindow: TimeInterval = 30
 
     private(set) var startedAt: Date?
     private(set) var lastSample: (date: Date, done: Double)?
@@ -25,6 +29,15 @@ struct TimeEstimate: Equatable, Sendable {
     private(set) var samples = 0
     private(set) var remaining: Double = 0
     private var recentFinishes: [Date] = []
+    private var window: [(date: Date, done: Double)] = []
+    /// When the work last moved forward.
+    private(set) var lastProgressAt: Date?
+
+    /// The work moved forward within `seconds` of the latest report (false: it has stood still).
+    func isMoving(within seconds: TimeInterval) -> Bool {
+        guard let lastProgressAt, let lastSample else { return false }
+        return lastSample.date.timeIntervalSince(lastProgressAt) <= seconds
+    }
     /// The figure last shown, in seconds (kept while new figures round to the same text).
     private(set) var shownSeconds: TimeInterval?
 
@@ -46,9 +59,22 @@ struct TimeEstimate: Equatable, Sendable {
         // Reports closer together than this are folded into the next one (their progress counts
         // then; dropping it made bursts of finished items look like no progress).
         guard dt > 0.05 else { return }
+        if done < last.done { window = [] }
+        if done > last.done { lastProgressAt = now }
+        if window.isEmpty { window = [last] }
         lastSample = (now, done)
-        let instant = max(0, done - last.done) / dt
-        rate = rate.map { $0 + smoothing * (instant - $0) } ?? instant
+        window.append((now, done))
+        // One report older than the window is kept, so the span covers the whole window.
+        while window.count > 2, now.timeIntervalSince(window[1].date) > rateWindow { window.removeFirst() }
+        let span = now.timeIntervalSince(window[0].date)
+        let recent = span > 0 ? max(0, done - window[0].done) / span : 0
+        // Nothing arrived over the whole window: the figure stays as it is (no false countdown, and
+        // no figure made from a speed of almost nothing).
+        guard recent > 0 else {
+            samples += 1
+            return
+        }
+        rate = rate.map { $0 + smoothing * (recent - $0) } ?? recent
         samples += 1
         if let rate, rate > 0 {
             recentFinishes.append(now.addingTimeInterval(remaining / rate))
@@ -92,6 +118,8 @@ struct TimeEstimate: Equatable, Sendable {
     static func text(seconds: TimeInterval) -> String {
         guard seconds.isFinite else { return "Estimating\u{2026}" }
         if seconds < 60 { return "Less than a minute left" }
+        // Past a day there is no honest figure to give.
+        if seconds >= 86_400 { return "More than a day left" }
         return "About \(duration(seconds: seconds)) left"
     }
 
