@@ -1,5 +1,18 @@
 import SwiftUI
 import UIKit
+import AudioToolbox
+
+/// iPads have no haptic motor, so the scrub tick is a quiet click there instead.
+enum BurstScrubClick {
+    /// The shortest gap between two clicks, so a fast scrub is a soft patter and not a buzz.
+    static let minimumGap: TimeInterval = 0.045
+
+    static func shouldPlay(isPad: Bool, secondsSinceLastClick: TimeInterval?) -> Bool {
+        guard isPad else { return false }
+        guard let gap = secondsSinceLastClick else { return true }
+        return gap >= minimumGap
+    }
+}
 
 /// Moving through a burst like a Live Photo, for Burst Review and the full-screen viewer: the drag on the
 /// photo, the filmstrip moving under a finger, press-and-hold playback and the selection tick.
@@ -13,6 +26,7 @@ final class BurstScrubber {
     /// The frame the last scrub tick of this gesture landed on (nil: none yet in this gesture).
     private var lastTicked: CullContentID?
     private var lastFirm: Date?
+    private var lastClick: Date?
     /// A finger is on the photo or on the filmstrip, moving through frames.
     private(set) var fingerDown = false
     /// The finger is moving the filmstrip.
@@ -34,6 +48,16 @@ final class BurstScrubber {
         selection.selectionChanged()
         selection.prepare()
         lastStep = Date()
+        click()
+    }
+
+    /// The quiet click that stands in for the tick on iPad. The system's soft key sound: it follows the
+    /// device volume and stays silent when the iPad is muted.
+    private func click() {
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        guard BurstScrubClick.shouldPlay(isPad: isPad, secondsSinceLastClick: lastClick.map { Date().timeIntervalSince($0) }) else { return }
+        lastClick = Date()
+        AudioServicesPlaySystemSound(1104)
     }
 
     /// The frame changed by scrubbing to frame `index` of `frames`: the light tick, or a firmer bump and a
@@ -55,6 +79,7 @@ final class BurstScrubber {
         selection.prepare()
         lastStep = Date()
         lastFirm = Date()
+        click()
         ring.show(frames[ringIndex])
     }
 
