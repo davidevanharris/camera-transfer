@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Four tabs: Import (cards, cables and cameras in one list), Cull, In This App (what is kept in this app
+/// Five tabs: Home (a dashboard of what is going on, and the way to every other place), Import (cards,
+/// cables and cameras in one list), Cull, In This App (what is kept in this app
 /// but not in Photos, import history, RAW catch-up) and Learn (tips from your photos, camera guides,
 /// manuals). Settings opens as a sheet from each tab root's More menu. On iPad the tabs stay in the tab
 /// bar at the top: no tab sidebar, so the only sidebar button on screen is the Import or Cull list's own
@@ -10,7 +11,7 @@ struct RootView: View {
     @State private var app: AppModel
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(AutoTransferSettings.modeKey) private var autoMode: AutoTransferMode = .manual
-    @SceneStorage("selectedTab") private var storedTab = AppTab.importer.rawValue
+    @SceneStorage("selectedTab") private var storedTab = AppTab.home.rawValue
     @State private var restoredTab = false
 
     init(app: AppModel? = nil) {
@@ -87,6 +88,9 @@ struct RootView: View {
     private var tabs: some View {
         if #available(iOS 18.0, *) {
             TabView(selection: $app.selectedTab) {
+                Tab(AppTab.home.title, systemImage: AppTab.home.symbol, value: AppTab.home) {
+                    homeTab
+                }
                 Tab(AppTab.importer.title, systemImage: AppTab.importer.symbol, value: AppTab.importer) {
                     importTab
                 }
@@ -101,10 +105,13 @@ struct RootView: View {
                 }
             }
             // Not .sidebarAdaptable: its sidebar button sat beside the list's own, two look-alike buttons
-            // with different effects. Four tabs fit the tab bar; the list's button is the one that matters.
+            // with different effects. Five tabs fit the tab bar; the list's button is the one that matters.
             .tabViewStyle(.tabBarOnly)
         } else {
             TabView(selection: $app.selectedTab) {
+                homeTab
+                    .tabItem { Label(AppTab.home.title, systemImage: AppTab.home.symbol) }
+                    .tag(AppTab.home)
                 importTab
                     .tabItem { Label(AppTab.importer.title, systemImage: AppTab.importer.symbol) }
                     .tag(AppTab.importer)
@@ -119,6 +126,11 @@ struct RootView: View {
                     .tag(AppTab.learn)
             }
         }
+    }
+
+    private var homeTab: some View {
+        HomeView(app: app)
+            .shellAccessory(app: app, tab: .home)
     }
 
     private var importTab: some View {

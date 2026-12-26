@@ -4,10 +4,11 @@ import SwiftUI
 /// commands, so they work on every screen and in every sheet, and holding ⌘ lists them (the shortcut
 /// overlay, or the menu bar on iPadOS 26 and later).
 enum ShellShortcut: CaseIterable {
-    case importTab, cullTab, onDeviceTab, learnTab, settings, history, shortcuts, undo
+    case homeTab, importTab, cullTab, onDeviceTab, learnTab, settings, history, shortcuts, undo
 
     var shortcut: KeyShortcut {
         switch self {
+        case .homeTab: return KeyShortcuts.tabHome
         case .importTab: return KeyShortcuts.tabImport
         case .cullTab: return KeyShortcuts.tabCull
         case .onDeviceTab: return KeyShortcuts.tabOnDevice
@@ -41,6 +42,8 @@ struct ShellCommands: Commands {
 
     var body: some Commands {
         CommandMenu("Go") {
+            Button(AppTab.home.title) { app?.selectedTab = .home }
+                .appShortcut(KeyShortcuts.tabHome)
             Button("Import") { app?.selectedTab = .importer }
                 .appShortcut(KeyShortcuts.tabImport)
             Button("Cull") { app?.selectedTab = .cull }

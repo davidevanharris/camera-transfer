@@ -21,15 +21,92 @@ struct InfoButton: View {
         .buttonStyle(.borderless)
         .accessibilityLabel("About \(topic.title)")
         .accessibilityIdentifier("editInfo.\(topic.rawValue)")
-        .popover(isPresented: $showing) {
+        .infoPopover(isPresented: $showing) {
             InfoTopicView(topic: topic)
+        }
+        .onAppear { if startsOpen || PhotoEditorSampleHost.openInfoTopic == topic { showing = true } }
+    }
+}
+
+extension View {
+    /// How every "i" opens its explanation: a popover on iPad, a half-height sheet on iPhone.
+    func infoPopover<Content: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Content) -> some View {
+        popover(isPresented: isPresented) {
+            content()
                 .presentationCompactAdaptation(.sheet)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
                 .presentationBackground(Color.dsSurface)
                 .preferredColorScheme(InstrumentTheme.colorScheme)
         }
-        .onAppear { if startsOpen || PhotoEditorSampleHost.openInfoTopic == topic { showing = true } }
+    }
+}
+
+/// The same "i" for a place in the app (Home's Go To rows): its name and a few plain points of what you can
+/// do there.
+struct InfoPointsButton: View {
+    let title: String
+    let points: [String]
+    let accessibilityLabel: String
+    var accessibilityID: String
+    /// Opens with the explanation showing (sample screens).
+    var startsOpen = false
+    @State private var showing = false
+
+    var body: some View {
+        Button {
+            showing = true
+        } label: {
+            Image(systemName: "info.circle")
+                .font(.body)
+                .foregroundStyle(Color.accentColor)
+                .frame(width: HitTarget.minimum, height: HitTarget.minimum)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityIdentifier(accessibilityID)
+        .infoPopover(isPresented: $showing) {
+            InfoPointsView(title: title, points: points)
+        }
+        .onAppear { if startsOpen { showing = true } }
+    }
+}
+
+/// A title and a short list of points; scrolls at the largest text sizes.
+struct InfoPointsView: View {
+    let title: String
+    let points: [String]
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+        .frame(idealWidth: 360, maxWidth: 420)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(Color.primary)
+                .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                ForEach(points, id: \.self) { point in
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                        Text("\u{2022}").accessibilityHidden(true)
+                        Text(point).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(Color.dsSecondaryLabel)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+        .padding(Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

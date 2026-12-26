@@ -1,10 +1,12 @@
 import SwiftUI
 import Observation
 
-/// Four tabs, named for what people do there: Import (every way photos come in), Cull, the place for
-/// what is kept in this app but not in Photos ("In This App"), and Learn (tips from your own photos,
-/// camera guides and your manuals). The order of `allCases` is the order in the tab bar.
+/// Five tabs, named for what people do there: Home (what is going on now, and the way to every other
+/// place), Import (every way photos come in), Cull, the place for what is kept in this app but not in
+/// Photos ("In This App"), and Learn (tips from your own photos, camera guides and your manuals). The order
+/// of `allCases` is the order in the tab bar.
 enum AppTab: String, Hashable, CaseIterable {
+    case home
     case importer
     case cull
     /// Raw value kept from the old Library tab so a stored selection carries over.
@@ -13,6 +15,7 @@ enum AppTab: String, Hashable, CaseIterable {
 
     var title: String {
         switch self {
+        case .home: return HomeWording.title
         case .importer: return ShellOptions.importTabTitle
         case .cull: return ShellOptions.cullTabTitle
         case .onDevice: return AppTab.onDeviceTitle(device: AppIdentity.deviceWord)
@@ -27,6 +30,7 @@ enum AppTab: String, Hashable, CaseIterable {
 
     var symbol: String {
         switch self {
+        case .home: return "house"
         case .importer: return "square.and.arrow.down"
         case .cull: return "rectangle.stack.badge.minus"
         case .onDevice: return AppIdentity.deviceWord == "iPad" ? "ipad" : "iphone"
@@ -35,10 +39,10 @@ enum AppTab: String, Hashable, CaseIterable {
     }
 
     /// The tab to show for a stored value (from scene storage). The retired Cameras tab is now part of
-    /// Import; unknown values (such as the old Settings tab) fall back to Import.
+    /// Import; no value (first launch) and unknown values (such as the old Settings tab) open Home.
     static func restored(from stored: String?) -> AppTab {
         if stored == "cameras" { return .importer }
-        return stored.flatMap(AppTab.init(rawValue:)) ?? .importer
+        return stored.flatMap(AppTab.init(rawValue:)) ?? .home
     }
 }
 
@@ -86,7 +90,7 @@ final class AppModel {
     let libraryModel: LibraryViewModel
     let rawPairingModel: RawPairingViewModel
     let importer: ImporterModel
-    var selectedTab: AppTab = .importer
+    var selectedTab: AppTab = .home
     /// A PDF manual the app was just asked to open (from Safari or Files), being added: the Learn tab shows
     /// it on the Camera Manuals screen, then clears this.
     var openedManuals: LearnManualsModel?

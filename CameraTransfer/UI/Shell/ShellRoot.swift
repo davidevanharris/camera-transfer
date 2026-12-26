@@ -230,6 +230,7 @@ extension View {
 enum ShortcutTabs {
     static func contexts(for tab: AppTab) -> [ShortcutContext] {
         switch tab {
+        case .home: return []
         case .importer: return [.importer]
         case .cull: return []
         case .onDevice: return [.library]
