@@ -80,6 +80,9 @@ struct ImportReadRetryPolicy: Equatable, Sendable {
 struct ImportAppFacts: Equatable, Sendable {
     var inForeground: Bool?
     var screenLocked: Bool?
+    /// When the app last came back to the front after being left, or the phone was unlocked (nil: not
+    /// since the app started). Card reading gives a source that iOS dropped a moment to come back.
+    var returnedAt: Date?
 }
 
 /// Keeps `ImportAppFacts` up to date from the system's notifications, readable from any thread.
@@ -117,7 +120,8 @@ final class ImportAppStateMonitor: @unchecked Sendable {
             (UIApplication.willResignActiveNotification, { $0.inForeground = false }),
             (UIApplication.didEnterBackgroundNotification, { $0.inForeground = false }),
             (UIApplication.protectedDataWillBecomeUnavailableNotification, { $0.screenLocked = true }),
-            (UIApplication.protectedDataDidBecomeAvailableNotification, { $0.screenLocked = false }),
+            (UIApplication.protectedDataDidBecomeAvailableNotification, { $0.screenLocked = false; $0.returnedAt = Date() }),
+            (UIApplication.willEnterForegroundNotification, { $0.returnedAt = Date() }),
         ]
         for (name, change) in pairs {
             observers.append(center.addObserver(forName: name, object: nil, queue: nil) { [weak self] _ in

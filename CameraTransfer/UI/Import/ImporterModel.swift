@@ -269,6 +269,13 @@ final class ImporterModel {
     @ObservationIgnored private var autoResumeCounts: [String: Int] = [:]
     @ObservationIgnored private var lastAutoResume: [String: Date] = [:]
     @ObservationIgnored private var reconnectWatcher: Task<Void, Never>?
+    /// Waits a moment, after the app is back, for a camera or card that iOS dropped while the app was
+    /// away (`ImportReturnPlan.waitForSource`).
+    @ObservationIgnored private var sourceReturnWait: Task<Void, Never>?
+    /// The running import reads a source whose session iOS may close while the app is away.
+    @ObservationIgnored private var runSourceMayPause = false
+    /// Sessions whose last run iOS paused while the phone was locked (this launch).
+    @ObservationIgnored private var pausedLocked: Set<String> = []
     /// The current card's identity, read once its listing ended (for offering delete-from-card).
     @ObservationIgnored private var currentVolumeSnapshot: String?
     /// Files on each card no import took, as last counted while that card was open and read.
@@ -505,9 +512,38 @@ final class ImporterModel {
     }
 
     /// Carries on with `state` after iOS paused it in the background (the app is in front again).
-    func continueAfterBackgroundPause(_ state: ImportSessionState) {
+    /// `waited`: seconds already spent waiting for its camera or card to be listed again.
+    func continueAfterBackgroundPause(_ state: ImportSessionState, waited: TimeInterval = 0) {
         // Said once the run is going again (the run clears older messages as it starts).
         announceBackgroundContinue = state.header.sessionID
+        let present = sources.contains { $0.id == state.header.sourceID }
+        // A camera or card read through ImageCaptureCore can be missing from the device list for a
+        // moment after the app is back. Adding only the copies now would end the import with the rest
+        // "only on the card": wait for it first.
+        let plan = ImportReturnPlan.decide(sourcePresent: present,
+                                           sourceComesBack: state.header.sourceID.hasPrefix("device:") && !state.remainingNeedingCardIDs.isEmpty,
+                                           waited: waited, hasCopiedToAdd: !state.stagedAwaitingIDs.isEmpty)
+        if plan == .waitForSource {
+            pendingResume = state
+            if waited == 0 { ImportLog.shared.append("Auto-resume: the app is back; waiting for \(state.header.sourceName) to be listed again") }
+            sourceReturnWait?.cancel()
+            sourceReturnWait = Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                guard let self, !Task.isCancelled, !self.isImporting, self.resumeAfterListing == nil else { return }
+                guard UIApplication.shared.applicationState == .active else { return }
+                self.continueAfterBackgroundPause(state, waited: waited + 1)
+            }
+            return
+        }
+        if state.header.sourceID != currentSourceID, sources.contains(where: { $0.id == state.header.sourceID }),
+           canOpenAnotherSource {
+            // Listed again as a new entry (iOS handed the camera back as a new object): open it; the
+            // import continues once it is read.
+            ImportLog.shared.append("Auto-resume: \(state.header.sourceName) is listed again; reading it, then continuing")
+            announceBackgroundContinue = nil
+            select(state.header.sourceID)
+            return
+        }
         if state.header.sourceID == currentSourceID, let source = currentSource {
             ImportLog.shared.append("Auto-resume: the app is back and the card is connected")
             if source.needsListingAfterSuspension, marks.mark(for: state.header.sessionID) == nil {
@@ -680,10 +716,13 @@ final class ImporterModel {
             // that was connected opens, so its unfinished import can be resumed.
             select(first.id)
         } else if let previous, isImporting, !entries.contains(where: { $0.id == previous }) {
-            message = cardFinished
+            // While the app is away iOS can drop a camera from the list and give it back when the app is
+            // in front: card reading waits for it (`ImportAwayPolicy`), so nothing is said then.
+            let away = UIApplication.shared.applicationState != .active
+            message = cardFinished || away
                 ? nil
                 : "The card or camera was disconnected. Files already copied still go to Photos; connect it again and tap Resume for the rest."
-            ImportLog.shared.append("The source of the running import disappeared from the device list")
+            ImportLog.shared.append("The source of the running import disappeared from the device list" + (away ? " while the app was away" : ""))
         }
     }
     #endif
@@ -796,6 +835,20 @@ final class ImporterModel {
 
     func relist() {
         if let source = currentSource { list(source) }
+    }
+
+    /// Try Again on "N photos not found": read the card again and, when it shows them now, continue
+    /// the unfinished import with only what is left (the journal and the ledger keep what is already
+    /// in Photos from being added twice).
+    func readAgainAndContinue() {
+        guard let source = currentSource else { return }
+        if !isImporting, resumeAfterListing == nil, let pending = pendingResume, pending.header.sourceID == source.id,
+           marks.mark(for: pending.header.sessionID) == nil, !isDifferentCard(pending, source) {
+            // Never for an import you paused or ended, and never for another card.
+            resumeAfterListing = pending.header.sessionID
+            ImportLog.shared.append("Try Again: reading \(source.displayName) again, then continuing the unfinished import")
+        }
+        list(source)
     }
 
     private func list(_ source: ImportSource) {
@@ -1356,6 +1409,7 @@ final class ImporterModel {
         cardKeepWarning = nil
         lastRunSessionID = state.header.sessionID
         addingStagedOnly = stagedOnly
+        runSourceMayPause = engine.source.needsListingAfterSuspension
         currentUnits = units
         cancelFlag.set(false)
         interruptedByBackground = false
@@ -1426,6 +1480,11 @@ final class ImporterModel {
             self.lastRunSeconds = self.runStartedAt.map { Date().timeIntervalSince($0) }
             ImportRecentAssets.shared.record(finalState)
             self.recordOutcome(state: finalState, summary: summary)
+            if summary.stopReason == .systemPaused, summary.stopDiagnostics?.screenLocked == true {
+                self.pausedLocked.insert(finalState.header.sessionID)
+            } else {
+                self.pausedLocked.remove(finalState.header.sessionID)
+            }
             background.finish(outcome: ImportBackgroundActivity.outcome(summary: summary, state: finalState))
             self.liveCounts = nil
             self.photosIsSlow = false
@@ -2357,6 +2416,7 @@ final class ImporterModel {
                 let reason = history.first { $0.id == pending.header.sessionID }?.stopReason
                 input.pauseCause = ImportStatusWording.pauseCause(reason)
                     ?? (counts.needCard == 0 && counts.stagedToAdd > 0 ? .waiting : .appClosed)
+                input.pausedWhileLocked = reason == .systemPaused && pausedLocked.contains(pending.header.sessionID)
             }
             // The card is read and shows none of what is left: say so (Resume would add nothing).
             if !input.ended, cardShowsNoneOf(pending) {
@@ -2454,6 +2514,7 @@ final class ImporterModel {
             } else {
                 input.pauseCause = ImportStatusWording.pauseCause(summary.stopReason, free: ImportSpace.availableBytes())
             }
+            input.pausedWhileLocked = summary.stopReason == .systemPaused && summary.stopDiagnostics?.screenLocked == true
             if input.pauseCause == nil, input.failed == 0, input.added < input.total {
                 // "Not found on the card" only for photos that really need it, with their true count;
                 // photos already copied here just wait for Photos.
@@ -2497,7 +2558,12 @@ final class ImporterModel {
             input.copied = counts.copied
         }
         input.rawCheckPending = progress.rawChecksWaiting
-        input.leaveAppLine = LeaveAppPolicy.line(.cardImport, mode: LeaveAppPolicy.mode(.cardImport, continuedTask: background.keepsRunningInBackground))
+        // "Keeps going" only while a continued task is really held, and not for a camera or card read
+        // through ImageCaptureCore (iOS may close its session while the app is away).
+        let readsCard = !addingStagedOnly && !cardFinished
+        input.leaveAppLine = LeaveAppPolicy.line(.cardImport, mode: LeaveAppPolicy.mode(
+            .cardImport, continuedTask: background.keepsRunningInBackground,
+            sourceMayPause: readsCard && runSourceMayPause))
         input.cardFinished = cardFinished
         input.stagedOnly = addingStagedOnly
         input.cardNeeded = cardRemovalVerdict(forSource: state.header.sourceID).count

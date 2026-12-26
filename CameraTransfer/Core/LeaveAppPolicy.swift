@@ -40,10 +40,14 @@ enum LeaveAppPolicy {
         return false
     }
 
-    static func mode(_ path: Path, continuedTask: Bool) -> Mode {
+    /// `continuedTask`: a continued processing task is held for this run right now (launched by the
+    /// system, not only asked for). `sourceMayPause`: the source is read through ImageCaptureCore (a
+    /// camera or card on a cable), whose session iOS may close while the app is away; card reading then
+    /// waits for the app (`ImportAwayPolicy`), so "keeps going" would not be true.
+    static func mode(_ path: Path, continuedTask: Bool, sourceMayPause: Bool = false) -> Mode {
         guard continuedTask else { return .pausesSoon }
         switch path {
-        case .cardImport: return .keepsGoing
+        case .cardImport: return sourceMayPause ? .mayPause : .keepsGoing
         case .wirelessDownload: return .mayPause
         }
     }
@@ -51,10 +55,12 @@ enum LeaveAppPolicy {
     /// The one line a running import or download shows about leaving the app.
     static func line(_ path: Path, mode: Mode) -> String {
         switch (path, mode) {
-        case (.cardImport, .keepsGoing), (.cardImport, .mayPause):
+        case (.cardImport, .keepsGoing):
             return "You can leave the app. The import keeps going."
+        case (.cardImport, .mayPause):
+            return "If you leave the app, the import may pause. It continues when you come back."
         case (.cardImport, .pausesSoon):
-            return "If you leave the app, the import pauses soon. Come back to continue."
+            return "If you leave the app, the import pauses. It continues when you come back."
         case (.wirelessDownload, .keepsGoing), (.wirelessDownload, .mayPause):
             return "If you leave the app, the download may pause. Come back to continue."
         case (.wirelessDownload, .pausesSoon):
