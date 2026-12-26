@@ -108,6 +108,14 @@ struct NearbyPhotoViewer: View {
                 default: break
                 }
             }
+            // The zoom view fits the photo when SwiftUI updates it; a size change that comes later (the zoom
+            // transition growing the viewer from its grid cell, a rotation) would leave the old fit, so the
+            // fit is asked for again whenever the size settles.
+            .background {
+                GeometryReader { geometry in
+                    Color.clear.onChange(of: geometry.size) { refit() }
+                }
+            }
             .overlay {
                 if full?.image == nil, thumb == nil, full?.note == nil {
                     ProgressView().tint(.white)
@@ -304,6 +312,12 @@ struct NearbyPhotoViewer: View {
         CullHaptics.play(.detent)
     }
 
+    /// Shows the photo at Fit again (after a size change), unless the user has zoomed in.
+    private func refit() {
+        guard !zoom.isZoomed else { return }
+        zoom = CullZoomState(revision: zoom.revision + 1)
+    }
+
     private func toggleBars() {
         if reduceMotion {
             barsHidden.toggle()
@@ -333,6 +347,13 @@ struct NearbyPhotoViewer: View {
             let result = await model.library.fullImage(neighbour, maxPixelSize: 3000)
             if Task.isCancelled { return }
             if result.image != nil || result.note != nil { images[k] = result }
+            if neighbour == id, result.image != nil {
+                // The zoom view fits a new photo only if it already has its size; a photo that arrives before
+                // the viewer's first layout would stay at 1:1, so Fit is asked for again once laid out.
+                try? await Task.sleep(nanoseconds: 50_000_000)
+                if Task.isCancelled { return }
+                refit()
+            }
         }
     }
 }
