@@ -962,6 +962,11 @@ final class CullSessionModel {
         await pipeline.run(items: list) { [weak self] batch in
             await self?.receive(batch, from: source, generation: generation)
         }
+        // A second look for small moving subjects in bursts where nothing living was found, while the detector is
+        // still in use for this run (SmallSubjectSearch.swift).
+        if !Task.isCancelled, self.source === source, generation == runGeneration {
+            await searchSmallSubjects(source: source, generation: generation)
+        }
         if let fallback = SubjectDetectorCenter.shared.endPass() {
             appendLog(fallback)
             if self.source === source { message = fallback }
@@ -989,6 +994,42 @@ final class CullSessionModel {
             showSinglesIfNoBursts()
             if !ensureAnalysed(continuing: true) { finishBackgroundWork(.success) }
         }
+    }
+
+    // MARK: Second look for small subjects
+
+    /// Bursts of this session that qualify for the second look (every frame analysed with a current result).
+    func smallSubjectWork() -> [[SmallSubjectRefresher.Entry]] {
+        bursts.compactMap { burst -> [SmallSubjectRefresher.Entry]? in
+            guard burst.burst.kind == .burst, burst.stack == nil, burst.count >= 3 else { return nil }
+            let entries = burst.frameIDs.compactMap { id -> SmallSubjectRefresher.Entry? in
+                guard let item = item(id), let analysis = analyses[id], !staleFrames.contains(id) else { return nil }
+                return (item: item, analysis: analysis)
+            }
+            guard entries.count == burst.count, SmallSubjectSearch.qualifies(entries.map(\.analysis)) else { return nil }
+            return entries
+        }
+    }
+
+    private func searchSmallSubjects(source: CullSource, generation: Int) async {
+        regroup()
+        let work = smallSubjectWork()
+        guard !work.isEmpty else { return }
+        appendLog("Looking for small moving subjects in \(work.count) burst\(work.count == 1 ? "" : "s")")
+        let refresher = SmallSubjectRefresher(source: source, cache: cache, analyzer: analyzer, config: config)
+        await refresher.run(work) { [weak self] updates, outcome in
+            await self?.applySmallSubjects(updates, outcome: outcome, source: source, generation: generation)
+        }
+    }
+
+    private func applySmallSubjects(_ updates: [(CullContentID, FrameAnalysis)], outcome: SmallSubjectRefresher.Outcome,
+                                    source: CullSource, generation: Int) {
+        guard self.source === source, generation == runGeneration else { return }
+        for (id, analysis) in updates where analyses[id] != nil { analyses[id] = analysis }
+        appendLog(String(format: "Second look, %d frames: %@, %d with a closer look, %d analyzed again, %.0f ms a frame",
+                         outcome.frames, outcome.found ? "subject found" : (outcome.movement ? "movement, no subject" : "nothing"),
+                         outcome.detectorFrames, outcome.reanalysed, outcome.seconds * 1000 / Double(max(1, outcome.frames))))
+        scheduleRegroup()
     }
 
     // MARK: Background progress

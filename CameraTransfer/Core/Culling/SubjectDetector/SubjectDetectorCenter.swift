@@ -74,6 +74,10 @@ protocol SubjectDetectionProviding: Sendable {
 
 extension SubjectDetectionProviding {
     func warmUp() {}
+
+    /// The chosen model's detections inside `regions` (the second look for small subjects), one list per region; nil
+    /// when the model is not in use. Nothing by default.
+    func modelDetections(in image: CGImage, regions: [NormRect]) -> [[SubjectDetection]]? { nil }
 }
 
 /// Picks the detector the setting asks for, falls back to Built-in for the rest of a run when the model cannot be
@@ -238,6 +242,16 @@ final class SubjectDetectorCenter: SubjectDetectionProviding, @unchecked Sendabl
             fallBack(stored, .couldNotLoad)
             return nil
         }
+    }
+
+    /// The second look's crops: only when the chosen model is in use (no fallback this run) and memory allows, as
+    /// for a frame (`shouldHoldLoad`); a failure only skips the closer look (it does not count towards a fallback).
+    func modelDetections(in image: CGImage, regions: [NormRect]) -> [[SubjectDetection]]? {
+        let stored = SubjectDetectorSetting.stored(defaults)
+        guard stored != .builtIn, !regions.isEmpty, isAvailable(stored), let detector = detectors[stored] else { return nil }
+        if lock.withLock({ fallback?.choice == stored }) { return nil }
+        if Self.shouldHoldLoad(availableMB: availableMemoryMB(), speciesLoaded: speciesLoaded()) { return nil }
+        return try? detector.detect(image, regions: regions)
     }
 
     private func fallBack(_ choice: SubjectDetectorChoice, _ why: Fallback) {

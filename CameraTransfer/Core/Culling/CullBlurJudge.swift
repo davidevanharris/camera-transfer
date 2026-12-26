@@ -133,6 +133,10 @@ struct CullBlurConfig: Codable, Equatable, Sendable {
     var panStreakCertain = 0.5
     /// Subject at least this much sharper than the background for panning (certain from 2).
     var panSubjectRatio = 1.3
+    /// Panning: the background at least this much more streaked (anisotropy) than the subject. Straight lines of a
+    /// sharp building or tree trunks are directional too; a streaked background around a subject that is just as
+    /// directional (itself blurred) is not a pan.
+    var panExtraStreak = 0.1
     /// Exposure times from this are long whatever the lens (certain); shorter ones count as long when
     /// longer than `reciprocalFactor` / focal length (uncertain: the focal length is not 35 mm equivalent).
     var longExposure = 0.25
@@ -153,6 +157,11 @@ struct CullBlurInputs: Sendable {
     /// The subject is something that moves on its own: a person, an animal or a vehicle, classified with
     /// adequate confidence (see `CullBlurJudge.movingSubject`). True for hand-made inputs without a kind.
     var movingSubject = true
+    /// A subject was found (not the centre stand-in). Panning needs one: with no subject there is nothing that
+    /// could be "sharper than the background".
+    var subjectFound = true
+    /// Gradient anisotropy in the subject (`FrameAnalysis.motionAnisotropy`); nil: unknown.
+    var subjectAnisotropy: Double? = nil
 }
 
 enum CullBlurJudge {
@@ -213,7 +222,11 @@ enum CullBlurJudge {
             return r.head / best
         }
         let headSharp = headRelative.map { $0 >= config.headSharpRelative } ?? true
-        if let streak = regions?.backgroundAnisotropy, streak >= config.panStreak,
+        // Panning: a subject that moves (person, animal, vehicle) found in the frame, sharper than a background
+        // that is streaked in one direction, and clearly more streaked than the subject itself.
+        if input.subjectFound, input.movingSubject,
+           let streak = regions?.backgroundAnisotropy, streak >= config.panStreak,
+           input.subjectAnisotropy.map({ streak >= $0 + config.panExtraStreak }) ?? true,
            let subject = input.subjectAtFrameScale, let background = input.backgroundSharpness, background > 0,
            subject / background >= config.panSubjectRatio, headSharp {
             let certain = streak >= config.panStreakCertain && subject / background >= 2

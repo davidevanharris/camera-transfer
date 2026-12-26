@@ -22,11 +22,13 @@ struct BurstHeadStrip: View {
     @Environment(\.displayScale) private var displayScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .caption) private var cellSize: CGFloat = 88
+    /// The sharpness caption under each crop, its spacing and the strip's padding.
+    @ScaledMetric(relativeTo: .caption2) private var stripCaptionHeight: CGFloat = 26
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             Button {
-                expanded.toggle()
+                if reduceMotion { expanded.toggle() } else { withAnimation(.easeInOut(duration: 0.2)) { expanded.toggle() } }
             } label: {
                 HStack(spacing: Spacing.xs) {
                     Image(systemName: "chevron.right")
@@ -44,7 +46,24 @@ struct BurstHeadStrip: View {
             .accessibilityLabel("Close-ups")
             .accessibilityValue(expanded ? "Shown" : "Hidden")
             .accessibilityHint("Shows a close-up of each frame to compare sharpness")
-            if expanded { strip }
+            if expanded {
+                // Always something to see: the crops, or a plain line saying why there are none. The strip has its
+                // own height, so a crowded column cannot squeeze it to nothing (a tap on the row then showed nothing).
+                let content = CloseUpsContent.decide(subjects: burst.frameIDs.map { id in
+                    model.analyses[id].map { $0.subjectMethod != .centre }
+                })
+                if let line = content.line {
+                    Text(line)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.bottom, Spacing.xs)
+                } else {
+                    strip
+                        .frame(height: cellSize + stripCaptionHeight)
+                }
+            }
         }
         .padding(.horizontal, Spacing.screen)
     }

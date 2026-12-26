@@ -7,6 +7,9 @@ import CoreImage
 /// Analyses one decoded working image. Injected so tests can use fakes.
 protocol FrameAnalyzing: Sendable {
     func analyze(_ image: CullLoadedImage, config: CullConfig) throws -> FrameAnalysis
+    /// The same with the subject given by the burst's second look (SmallSubjectSearch.swift). A subject the
+    /// frame's own detector finds still wins. By default the hint is ignored.
+    func analyze(_ image: CullLoadedImage, config: CullConfig, hint: SmallSubjectSearch.Hint?) throws -> FrameAnalysis
     /// Gets ready before the first frame of a run (`CullPipeline` calls it once per run, off the main
     /// thread). Blocking; nothing by default.
     func warmUp()
@@ -14,6 +17,10 @@ protocol FrameAnalyzing: Sendable {
 
 extension FrameAnalyzing {
     func warmUp() {}
+
+    func analyze(_ image: CullLoadedImage, config: CullConfig, hint: SmallSubjectSearch.Hint?) throws -> FrameAnalysis {
+        try analyze(image, config: config)
+    }
 }
 
 /// The real analyser: Vision for subject, faces, aesthetics and feature print; `FocusMeasure` for focus.
@@ -35,11 +42,17 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
 
     func analyze(_ loaded: CullLoadedImage, config: CullConfig) throws -> FrameAnalysis {
         try autoreleasepool {
-            try analyzeImage(loaded, config: config)
+            try analyzeImage(loaded, config: config, hint: nil)
         }
     }
 
-    private func analyzeImage(_ loaded: CullLoadedImage, config: CullConfig) throws -> FrameAnalysis {
+    func analyze(_ loaded: CullLoadedImage, config: CullConfig, hint: SmallSubjectSearch.Hint?) throws -> FrameAnalysis {
+        try autoreleasepool {
+            try analyzeImage(loaded, config: config, hint: hint)
+        }
+    }
+
+    private func analyzeImage(_ loaded: CullLoadedImage, config: CullConfig, hint: SmallSubjectSearch.Hint?) throws -> FrameAnalysis {
         guard loaded.image.width >= 16, loaded.image.height >= 16,
               let image = VisionFrameAnalyzer.workingImage(loaded.image, workingSize: config.workingSize) else {
             throw CullImageError.unreadable("image")
@@ -98,7 +111,24 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
         // Cull Settings › Subject detector: a model's surest animal or person is the subject. nil (Built-in, or the
         // model could not be used for this frame) leaves the choice below exactly as it was.
         let model = subjectDetection?.modelDetections(in: image)
-        let modelSubject = model.flatMap { DetectorSubject.choose($0.detections) }
+        // The burst's second look (a small moving subject the frame alone did not show) stands in for the model's
+        // subject when the model found none in this frame.
+        var hinted = hint.map { SubjectCandidate(box: $0.box.clamped(), area: $0.box.clamped().area, source: .burstTrack, creature: $0.creature) }
+        if var candidate = hinted, candidate.creature == nil {
+            // Found by motion only: what the classifier says about that region (a creature is then named).
+            candidate.creature = VisionFrameAnalyzer.classify(handler, region: candidate.box).flatMap(SubjectCreature.from)
+                .flatMap { $0.confidence >= SubjectFocusConfig.standard.regionCreatureMinConfidence ? $0 : nil }
+            hinted = candidate
+        }
+        let modelSubject: SubjectCandidate?
+        if let hint, hint.replacesDetector {
+            // The frame's own surest box was elsewhere than the subject moving across the burst: only detections on
+            // that subject count.
+            let near = hint.box.padded(by: 1.0)
+            modelSubject = model.flatMap { DetectorSubject.choose($0.detections.filter { near.intersects($0.box) }) } ?? hinted
+        } else {
+            modelSubject = model.flatMap { DetectorSubject.choose($0.detections) } ?? hinted
+        }
         analysis.subjectDetector = model?.choice
         // Classify candidate regions (at most a few, on the already decoded image: nothing is decoded again)
         // when there is a choice to make; a creature region is the subject however small it is.
@@ -128,6 +158,8 @@ struct VisionFrameAnalyzer: FrameAnalyzing {
                 analysis.subjectMethod = .saliency
             case .detector:
                 analysis.subjectMethod = .detector
+            case .burstTrack:
+                analysis.subjectMethod = .burstTrack
             }
             analysis.subjectBox = chosen.box
             analysis.subjectArea = chosen.area
