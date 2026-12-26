@@ -327,6 +327,7 @@ struct BurstReviewView: View {
             model.rememberOpenFrame(id)
         }
         .cullWorkspace()
+        .shortcutScreen([.burstReview])
         .cullBurstsEnd(model: model, isPresented: $allReviewed)
     }
 
@@ -1425,32 +1426,34 @@ struct BurstReviewView: View {
                        canAccept: burst.isReady && model.hasSuggestionsToAccept(burst))
     }
 
-    /// Hardware keyboard (iPad), mapped by `CullKeyMap`. Letter keys, Space, Return and ⌘ combinations
-    /// are titled keyboard shortcuts (listed when ⌘ is held); the plain arrow keys go through the focused
-    /// review (`onKeyPress`) so the burst list or the tab bar never sees them: ← / → stay inside the burst.
+    /// Hardware keyboard (iPad), from the catalogue (`KeyShortcuts.burstReview`). Letter keys, Space,
+    /// Return, Delete and ⌘ combinations are titled keyboard shortcuts (listed when ⌘ is held); the arrow
+    /// keys without ⌘ go through the focused review (`onKeyPress`) so the burst list or the tab bar never
+    /// sees them: ← / → stay inside the burst.
     private func shortcuts(burst: CullBurstState) -> some View {
-        let bindings: [(KeyEquivalent, EventModifiers, CullKey, CullKeyModifiers)] = [
-            ("k", [], .character("k"), []), ("p", [], .character("p"), []),
-            ("x", [], .character("x"), []), ("x", .shift, .character("x"), .shift),
-            ("u", [], .character("u"), []),
-            (.space, [], .space, []), (.return, [], .returnKey, []),
-            ("c", [], .character("c"), []), ("f", [], .character("f"), []), ("h", [], .character("h"), []),
-            (".", [], .character("."), []),
-            ("1", [], .character("1"), []), ("2", [], .character("2"), []),
-            ("z", .command, .character("z"), .command), ("z", [.command, .shift], .character("z"), [.command, .shift]),
-            (.leftArrow, .command, .left, .command), (.rightArrow, .command, .right, .command)
-        ]
-        return ZStack {
-            ForEach(Array(bindings.enumerated()), id: \.offset) { _, binding in
-                if let action = CullKeyMap.action(for: binding.2, modifiers: binding.3) {
-                    Button(action.title) { perform(action, burst: burst) }
-                        .keyboardShortcut(binding.0, modifiers: binding.1)
-                }
-            }
+        let entries = KeyShortcuts.entries(in: .burstReview).filter { !$0.key.isArrow || $0.modifiers.contains(.command) }
+        return ShortcutKeyButtons(entries, isEnabled: { entry in
+            CullKeyAction(rawValue: entry.action).map { canPerform($0, burst: burst) } ?? false
+        }, perform: { entry in
+            if let action = CullKeyAction(rawValue: entry.action) { perform(action, burst: burst) }
+        })
+    }
+
+    /// Whether a key's action applies now (as the button or menu item for it is enabled).
+    private func canPerform(_ action: CullKeyAction, burst: CullBurstState) -> Bool {
+        switch action {
+        case .singlePhoto: return compareMode
+        case .edit, .crop: return current.flatMap { model.editSource(for: $0) } != nil
+        case .nearby: return current.flatMap { model.item($0)?.assetIdentifier } != nil
+        case .details, .fullScreen: return current != nil
+        case .addToAlbum: return current != nil && model.sourceKind == .photos && CullPhotosAccess.canUseAlbums
+        case .acceptSuggestions: return burst.isReady && model.hasSuggestionsToAccept(burst)
+        case .rejectRest: return burst.isReady && burst.count >= 2
+        case .mergePrevious: return model.canMergeWithPrevious(burst)
+        case .mergeNext: return model.canMergeWithNext(burst)
+        case .split: return current != nil && current != burst.frameIDs.first
+        default: return true
         }
-        .frame(width: 0, height: 0)
-        .opacity(0)
-        .accessibilityHidden(true)
     }
 
     /// Plain arrow keys (focus-based, so they are consumed here and never move the list selection).
@@ -1466,6 +1469,7 @@ struct BurstReviewView: View {
         var modifiers: CullKeyModifiers = []
         if press.modifiers.contains(.command) { modifiers.insert(.command) }
         if press.modifiers.contains(.shift) { modifiers.insert(.shift) }
+        if press.modifiers.contains(.option) { modifiers.insert(.option) }
         guard let action = CullKeyMap.action(for: key, modifiers: modifiers) else { return .ignored }
         if press.phase == .repeat {
             // A held key repeats frame steps only (never a burst change), quietly at the first / last frame.
@@ -1511,6 +1515,42 @@ struct BurstReviewView: View {
             }
         case .keepBest1, .keepBest2:
             if let message = model.keepBest(self.burst ?? burst, count: action == .keepBest1 ? 1 : 2) { keepBestDone(message) }
+        // The same code as the view tools, the photo's Crop / Edit / Nearby buttons and the ··· menu items.
+        case .singlePhoto:
+            if compareMode { toggleCompare(burst: burst) }
+        case .edit, .crop:
+            if let current, let source = model.editSource(for: current) {
+                editing = action == .crop ? CullEditRequest(source: source, section: .geometry) : CullEditRequest(source: source)
+            }
+        case .nearby:
+            if let asset = current.flatMap({ model.item($0)?.assetIdentifier }) { nearby = NearbyPhotosTarget(assetIdentifier: asset) }
+        case .details:
+            if current != nil { showDetails = true }
+        case .clipping:
+            showClipping.toggle()
+        case .fullScreen:
+            if current != nil { openFullScreen(burst: burst) }
+        case .addToAlbum:
+            if let current, model.sourceKind == .photos, CullPhotosAccess.canUseAlbums {
+                Task { model.reviewNotice = await model.putInLookAlbum(current) }
+            }
+        case .acceptSuggestions:
+            let burst = self.burst ?? burst
+            guard burst.isReady, model.hasSuggestionsToAccept(burst) else { break }
+            bulk("Suggestions accepted for this burst", burst: burst) { model.acceptSuggestions(burst) }
+            CullHaptics.burstDone()
+            goToNextBurst()
+        case .rejectRest:
+            let burst = self.burst ?? burst
+            guard burst.isReady, burst.count >= 2 else { break }
+            bulk("Rejected the rest of this burst", burst: burst) { model.rejectAllButPicks(burst) }
+            goToNextBurst()
+        case .mergePrevious:
+            if model.canMergeWithPrevious(burst) { model.mergeWithPrevious(burst) }
+        case .mergeNext:
+            if model.canMergeWithNext(burst) { model.mergeWithNext(burst) }
+        case .split:
+            if let current, current != burst.frameIDs.first { model.split(burst, before: current) }
         }
         keyFocus = true
     }

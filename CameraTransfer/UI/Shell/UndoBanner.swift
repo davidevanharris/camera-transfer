@@ -84,7 +84,7 @@ struct UndoBanner: View {
             .lineLimit(1)
             .fixedSize()
             .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
-            .keyboardShortcut(commandZ ? KeyboardShortcut("z", modifiers: .command) : nil)
+            .keyboardShortcut(commandZ ? KeyShortcuts.undoMessage.keyboardShortcut : nil)
             .accessibilityLabel("Undo \(action.title)")
             .accessibilityFocused($focused)
     }

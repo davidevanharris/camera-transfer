@@ -51,6 +51,11 @@ struct NearbyPhotoViewer: View {
             }
         }
         .environment(\.colorScheme, .dark)
+        // Photos' keys (`KeyShortcuts.nearby`): the same code as the buttons and gestures here.
+        .background {
+            ShortcutKeyButtons(KeyShortcuts.entries(in: .nearbyViewer), isEnabled: canPerform, perform: { perform($0.action) })
+        }
+        .shortcutScreen([.nearbyViewer])
         .statusBarHidden(barsHidden)
         .persistentSystemOverlays(barsHidden ? .hidden : .automatic)
         .task(id: currentID.map(key)) { await load() }
@@ -278,6 +283,36 @@ struct NearbyPhotoViewer: View {
         .accessibilityLabel(label)
         .accessibilityHint(hint)
         .help(label)
+    }
+
+    // MARK: Keyboard
+
+    private func canEdit(_ id: String) -> Bool {
+        model.library.opensEditor && (model.info[id]?.canEdit ?? false)
+    }
+
+    private func canPerform(_ entry: KeyShortcut) -> Bool {
+        guard let id = currentID else { return entry.action == "close" }
+        switch entry.action {
+        case "edit", "crop": return canEdit(id)
+        default: return true
+        }
+    }
+
+    private func perform(_ action: String) {
+        if action == "close" { onClose(); return }
+        guard let id = currentID else { return }
+        switch action {
+        case "previous": step(next: false)
+        case "next": step(next: true)
+        // As the heart button: greyed out without access, a press says why instead of failing silently.
+        case "favorite": Task { await model.toggleFavorite(id) }
+        case "toggleZoom": toggleZoom(at: CGPoint(x: 0.5, y: 0.5))
+        case "edit": if canEdit(id) { editRequest = CullEditRequest(source: .photosAsset(localIdentifier: id)) }
+        case "crop": if canEdit(id) { editRequest = CullEditRequest(source: .photosAsset(localIdentifier: id), section: .geometry) }
+        case "bars": toggleBars()
+        default: break
+        }
     }
 
     // MARK: Behaviour

@@ -60,7 +60,7 @@ struct ImportStatusBlockView: View {
                         .foregroundStyle(Color.accentColor)
                         .accessibilityValue(details.wrappedValue ? "Expanded" : "Collapsed")
                         .accessibilityIdentifier("import.details")
-                        .keyboardShortcut(.space, modifiers: [])
+                        .appShortcut(KeyShortcuts.importDetails)
                     }
                 }
                 .padding(.top, Spacing.xxs)
@@ -198,7 +198,7 @@ struct ImportSlotButton: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier("import.slotButton")
         // iPad keyboard (spec 2.17): Return is the button, Command-Period is Pause.
-        .keyboardShortcut(action == .pause ? KeyboardShortcut(".", modifiers: .command) : .defaultAction)
+        .keyboardShortcut(action == .pause ? KeyShortcuts.importPause.keyboardShortcut : KeyShortcuts.importMain.keyboardShortcut)
     }
 }
 

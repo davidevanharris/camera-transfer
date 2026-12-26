@@ -188,7 +188,7 @@ struct LTUndoBanner: View {
                 Button("Undo", action: undo)
                     .font(.body.weight(.semibold))
                     .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
-                    .keyboardShortcut("z", modifiers: .command)
+                    .appShortcut(KeyShortcuts.undoMessage)
             }
         }
         .padding(.horizontal, Spacing.l)

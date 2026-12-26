@@ -143,6 +143,7 @@ struct VideoEditorWorkspace: View {
         .focusEffectDisabled()
         .focused($keyFocus)
         .onKeyPress(phases: .down) { press in handleKey(press) }
+        .shortcutScreen([.videoEditor])
         .onAppear { keyFocus = true }
         .task {
             // Screenshot mode only: open an inspector page or Export (`-SampleScreen video-editor-…`).
@@ -632,17 +633,9 @@ struct VideoEditorWorkspace: View {
     }
 }
 
+/// The video editor's shortcuts: the app's sheet with the video editor first (`KeyShortcuts.videoEditor`).
 struct EditorShortcutsView: View {
-    @Environment(\.dismiss) private var dismiss
-
     var body: some View {
-        NavigationStack {
-            List(EditorKeyAction.allCases, id: \.self) { action in
-                LabeledContent(action.title, value: action.keys)
-            }
-            .navigationTitle("Keyboard Shortcuts")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton { dismiss() } } }
-        }
+        KeyboardShortcutsSheet(current: [.videoEditor])
     }
 }

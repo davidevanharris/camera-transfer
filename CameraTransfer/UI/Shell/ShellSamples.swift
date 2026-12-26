@@ -28,6 +28,8 @@ enum ShellSamples {
         case .shortcuts:
             app.selectedTab = .importer
             app.showShortcuts = true
+        case .shortcutsEditor:
+            app.selectedTab = .cull
         case .whatsNew:
             app.selectedTab = .importer
             app.whatsNew = WhatsNew.bundled().first
@@ -48,6 +50,10 @@ enum ShellSamples {
             SampleSheetHost(base: RootView(app: app)) {
                 ActivityList(items: ActivityCenter.shared.activities, open: { _ in })
                     .presentationDetents([.medium, .large])
+            }
+        case .shortcutsEditor:
+            SampleSheetHost(base: RootView(app: app)) {
+                KeyboardShortcutsSheet(current: [.photoEditor])
             }
         case .historyDetail:
             NavigationStack {

@@ -98,6 +98,7 @@ struct StoryEditorWorkspace: View {
                 }
             }
             .padding(.bottom, Spacing.s)
+            .shortcutScreen([.storyEditor])
             .toolbar { toolbar }
             .navigationBarTitleDisplayMode(.inline)
             .cullWorkspace()
@@ -124,7 +125,7 @@ struct StoryEditorWorkspace: View {
                 Image(systemName: "arrow.uturn.backward").frame(width: HitTarget.minimum, height: HitTarget.minimum)
             }
             .disabled(!model.canUndo)
-            .keyboardShortcut("z", modifiers: .command)
+            .appShortcut(KeyShortcuts.storyUndo)
             .accessibilityLabel("Undo")
             Menu {
                 Button {
@@ -229,7 +230,7 @@ struct StoryEditorWorkspace: View {
                 .frame(width: HitTarget.minimum, height: HitTarget.minimum)
                 .background(StoryStyle.raised, in: Circle())
         }
-        .keyboardShortcut(.space, modifiers: [])
+        .appShortcut(KeyShortcuts.storyPlay)
         .accessibilityLabel(model.isPlaying ? "Pause" : "Play")
         Text("\(StoryText.clock(model.currentTime)) / \(StoryText.clock(model.composition?.duration ?? 0))")
             .font(.headline.monospaced())
@@ -261,11 +262,11 @@ struct StoryEditorWorkspace: View {
             tool("Trim", "scissors", selected: true) { }
                 .accessibilityHint("Drag the yellow handles on the selected moment, or use As List for exact steps")
             tool("Earlier", "chevron.backward") { if let id = model.selectedID { model.edit(.move(id: id, by: -1)) } }
-                .keyboardShortcut(.leftArrow, modifiers: .option)
+                .appShortcut(KeyShortcuts.storyEarlier)
             tool("Later", "chevron.forward") { if let id = model.selectedID { model.edit(.move(id: id, by: 1)) } }
-                .keyboardShortcut(.rightArrow, modifiers: .option)
+                .appShortcut(KeyShortcuts.storyLater)
             tool("Remove", "xmark") { if let id = model.selectedID { model.edit(.remove(id: id)) } }
-                .keyboardShortcut(.delete, modifiers: [])
+                .appShortcut(KeyShortcuts.storyRemove)
             tool("As List", "list.bullet") { model.listMode = true }
         }
         .disabled(model.makingVersion != nil)
@@ -308,7 +309,7 @@ struct StoryEditorWorkspace: View {
             } primary: {
                 Button("Save Video\u{2026}") { showSave = true }
                     .buttonStyle(StoryButtonStyle(primary: true))
-                    .keyboardShortcut("s", modifiers: .command)
+                    .appShortcut(KeyShortcuts.storySave)
                     .disabled(model.makingVersion != nil)
             }
         }

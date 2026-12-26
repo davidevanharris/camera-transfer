@@ -4,7 +4,7 @@ import Foundation
 /// Left / right only move between frames of the current burst (and stop at the ends); moving between
 /// bursts is a separate key (up / down, or ⌘← / ⌘→).
 enum CullKey: Hashable, Sendable {
-    case left, right, up, down, space, returnKey, tab, escape
+    case left, right, up, down, space, returnKey, tab, escape, delete
     case character(Character)
 }
 
@@ -25,6 +25,10 @@ enum CullKeyAction: String, CaseIterable, Sendable {
     case rejectBurst
     case favorite
     case keepBest1, keepBest2
+    // Added with the app-wide shortcut catalogue (`KeyShortcuts.burstReview`): the same code paths as
+    // the buttons and menu items of Burst Review.
+    case singlePhoto, edit, crop, nearby, details, clipping, fullScreen, addToAlbum
+    case acceptSuggestions, rejectRest, mergePrevious, mergeNext, split
 
     var title: String {
         switch self {
@@ -46,6 +50,19 @@ enum CullKeyAction: String, CaseIterable, Sendable {
         case .favorite: return "Favorite (heart; also keeps)"
         case .keepBest1: return "Keep Best 1, set the rest aside"
         case .keepBest2: return "Keep Best 2, set the rest aside"
+        case .singlePhoto: return "Single Photo (leave Compare)"
+        case .edit: return "Edit the photo"
+        case .crop: return "Crop the photo"
+        case .nearby: return "Photos Near This One"
+        case .details: return "Details"
+        case .clipping: return "Clipping Warning"
+        case .fullScreen: return "Full Screen"
+        case .addToAlbum: return "Put in the \"Look at This\" album"
+        case .acceptSuggestions: return "Accept Suggestions"
+        case .rejectRest: return "Reject the Others"
+        case .mergePrevious: return "Merge with previous burst"
+        case .mergeNext: return "Merge with next burst"
+        case .split: return "Start a new burst at this frame"
         }
     }
 }
@@ -54,52 +71,58 @@ enum CullKeyMap {
     static func action(for key: CullKey, modifiers: CullKeyModifiers = []) -> CullKeyAction? {
         let command = modifiers.contains(.command)
         let shift = modifiers.contains(.shift)
+        let option = modifiers.contains(.option)
         switch key {
         case .left: return command ? .previousBurst : .previousFrame
         case .right: return command ? .nextBurst : .nextFrame
-        case .up: return .previousBurst
-        case .down: return .nextBurst
+        case .up: return option && !command ? .mergePrevious : .previousBurst
+        case .down: return option && !command ? .mergeNext : .nextBurst
         case .space: return command ? nil : .toggleZoom
         case .returnKey, .tab: return command ? nil : .nextUndecidedBurst
         case .escape: return nil
+        // Delete marks the photo rejected, as Delete does in Photos; nothing is deleted here (only Finish deletes).
+        case .delete: return command ? nil : .reject
         case .character(let character):
             switch String(character).lowercased() {
             case "z" where command: return shift ? .redo : .undo
+            case "i" where command: return shift ? nil : .details
             case _ where command: return nil
             case "k", "p": return .keep
+            case "x" where option: return .rejectRest
             case "x": return shift ? .rejectBurst : .reject
             case "u": return .clear
             case "c": return .compare
-            case "f": return .peaking
+            // F stays Focus Peaking; Shift-F is Full Screen (Lightroom's screen-mode key).
+            case "f": return shift ? .fullScreen : .peaking
             case "h": return .headLock
             // "." as in Apple Photos (F is focus peaking here).
             case ".": return .favorite
             // Plain 1 and 2 (⌘1 / ⌘2 are the shell's tabs).
             case "1": return .keepBest1
             case "2": return .keepBest2
+            // Lightroom Classic: Z zoom, E loupe, D develop, R crop, I info, J clipping, B quick collection.
+            case "z": return .toggleZoom
+            case "e": return .singlePhoto
+            case "d": return .edit
+            case "r": return .crop
+            case "i": return .details
+            case "j": return .clipping
+            case "b": return .addToAlbum
+            case "n": return .nearby
+            case "a": return .acceptSuggestions
+            case "s": return .split
             default: return nil
             }
         }
     }
 
-    /// The list shown in the shortcuts sheet and in the ⌘ overlay.
-    static let help: [(keys: String, action: CullKeyAction)] = [
-        ("K or P", .keep),
-        (".", .favorite),
-        ("1", .keepBest1),
-        ("2", .keepBest2),
-        ("X", .reject),
-        ("U", .clear),
-        ("Shift-X", .rejectBurst),
-        ("← / →", .previousFrame),
-        ("↑ / ↓ or ⌘← / ⌘→", .nextBurst),
-        ("Return", .nextUndecidedBurst),
-        ("Space", .toggleZoom),
-        ("C", .compare),
-        ("F", .peaking),
-        ("H", .headLock),
-        ("⌘Z / ⇧⌘Z", .undo)
-    ]
+    /// The list shown in the shortcuts sheet, from the app's catalogue (`KeyShortcuts.burstReview`).
+    static var help: [(keys: String, action: CullKeyAction)] {
+        ShortcutHelp.rows(for: .burstReview).compactMap { row in
+            guard let action = CullKeyAction(rawValue: row.action) else { return nil }
+            return (row.keys.map { $0.joined() }.joined(separator: " or "), action)
+        }
+    }
 
     /// Steps within a burst and stops at the ends (nil = stay).
     static func step(from index: Int, by offset: Int, count: Int) -> Int? {

@@ -114,6 +114,7 @@ struct PhotoEditorView: View {
             }
         }
         .background(shortcuts)
+        .shortcutScreen(model.section == .geometry ? [.crop, .photoEditor] : [.photoEditor])
         .onDisappear {
             // A pair's other file was read into a temporary folder for this editor.
             if model.original?.openedAlternate == true { PhotoEditPairFiles.removeAll() }
@@ -438,28 +439,71 @@ struct PhotoEditorView: View {
 
     // MARK: Keyboard (iPad and hardware keyboards)
 
+    /// The editor's keys, from the catalogue (`KeyShortcuts.photoEditor`; the crop tool's own keys while
+    /// Crop is open): the same code as the editor's buttons and menu items.
     private var shortcuts: some View {
-        ZStack {
-            Button("Undo") { model.undo() }.keyboardShortcut("z", modifiers: .command)
-            Button("Redo") { model.redo() }.keyboardShortcut("z", modifiers: [.command, .shift])
-            Button("Save") { sheet = .save }.keyboardShortcut("s", modifiers: .command)
-            Button("Copy Edits") { sheet = .copy }.keyboardShortcut("c", modifiers: [.command, .shift])
-            Button("Paste Edits") { model.pasteEdits() }.keyboardShortcut("v", modifiers: [.command, .shift])
-            Group {
-                Button("Show Original") { model.showingOriginal.toggle() }.keyboardShortcut("\\", modifiers: [])
-                Button("Before and After") { model.splitCompare.toggle() }.keyboardShortcut("y", modifiers: [])
-                Button("Clipping") { model.setShowClipping(!model.showClipping) }.keyboardShortcut("j", modifiers: [])
-            }
-            .disabled(singleKeysOff)
-            Button("Close") { close() }.keyboardShortcut(.escape, modifiers: [])
-            ForEach(Array(model.toolSections.prefix(9).enumerated()), id: \.offset) { index, section in
-                Button(section.title) { model.select(section) }
-                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
-            }
+        let crop = model.section == .geometry
+        let entries = KeyShortcuts.entries(in: .photoEditor) + (crop ? KeyShortcuts.entries(in: .crop) : [])
+        return ShortcutKeyButtons(entries, isEnabled: canPerform, title: { entry in
+            sectionIndex(entry.action).flatMap { index in model.toolSections.indices.contains(index) ? model.toolSections[index].title : nil }
+                ?? entry.title
+        }, perform: { perform($0.action) })
+    }
+
+    /// "section3" → 2 (⌘1…⌘9 in the order of the tool strip).
+    private func sectionIndex(_ action: String) -> Int? {
+        guard action.hasPrefix("section"), let n = Int(action.dropFirst("section".count)) else { return nil }
+        return n - 1
+    }
+
+    private func canPerform(_ entry: KeyShortcut) -> Bool {
+        // Keys that type a letter are off while a sheet, a dialog or text editing has the keyboard.
+        if entry.isBareKey && entry.action != "close" && singleKeysOff { return false }
+        if let index = sectionIndex(entry.action) { return model.toolSections.indices.contains(index) }
+        switch entry.action {
+        case "resetAll": return model.hasChanges
+        case "sectionLight": return model.toolSections.contains(.light)
+        case "sectionCrop": return model.toolSections.contains(.geometry)
+        case "sectionMasks": return model.toolSections.contains(.local)
+        case "sectionRetouch": return model.toolSections.contains(.retouch)
+        case "presets", "versions", "historySheet": return sheet == nil
+        case "cropStraighten": return !model.isAnalysing
+        case "cropReset": return !(model.document.geometry.isIdentity && model.document.geometry.aspect == .free)
+        default: return true
         }
-        .opacity(0)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+    }
+
+    private func perform(_ action: String) {
+        if let index = sectionIndex(action) {
+            if model.toolSections.indices.contains(index) { model.select(model.toolSections[index]) }
+            return
+        }
+        switch action {
+        case "close": close()
+        case "undo": model.undo()
+        case "redo": model.redo()
+        case "save": sheet = .save
+        case "copyEdits": sheet = .copy
+        case "pasteEdits": model.pasteEdits()
+        case "showOriginal": model.showingOriginal.toggle()
+        case "beforeAfter": model.splitCompare.toggle()
+        case "clipping": model.setShowClipping(!model.showClipping)
+        case "resetAll": if model.hasChanges { model.resetAll() }
+        case "rotateLeft": model.rotate(clockwise: false)
+        case "rotateRight": model.rotate(clockwise: true)
+        case "sectionLight": model.select(.light)
+        case "sectionCrop": model.select(.geometry)
+        case "sectionMasks": model.select(.local)
+        case "sectionRetouch": model.select(.retouch)
+        case "presets": sheet = .presets
+        case "versions": sheet = .versions
+        case "historySheet": sheet = .history
+        case "cropFlipH": model.flip(horizontal: true)
+        case "cropFlipV": model.flip(horizontal: false)
+        case "cropStraighten": Task { await model.autoStraighten() }
+        case "cropReset": model.resetGeometry()
+        default: break
+        }
     }
 }
 

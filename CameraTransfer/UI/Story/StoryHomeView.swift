@@ -61,12 +61,13 @@ struct StoryHomeView: View {
                 chooseSection
             }
             .navigationTitle("Story Edit")
+            .shortcutScreen([.storyHome])
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
                         Button { presentAfterMenu { showSearch = true } } label: { Label("Search Videos", systemImage: "magnifyingglass") }
-                            .keyboardShortcut("f", modifiers: .command)
+                            .appShortcut(KeyShortcuts.storySearch)
                         Button { presentAfterMenu { showTranscripts = true } } label: { Label("Transcripts\u{2026}", systemImage: "text.quote") }
                         Button { presentAfterMenu { showLanguage = true } } label: { Label("Speech Languages\u{2026}", systemImage: "globe") }
                     } label: {

@@ -221,41 +221,18 @@ struct CullMarkLegend: View {
     }
 }
 
-/// The review's keyboard shortcuts (iPad with a hardware keyboard), from `CullKeyMap`.
+/// The review's keyboard shortcuts (iPad with a hardware keyboard): the app's sheet with Burst Review
+/// first, and the legend of the frame marks.
 struct CullShortcutsSheet: View {
-    @Environment(\.dismiss) private var dismiss
-
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    ForEach(CullKeyMap.help, id: \.keys) { entry in
-                        HStack {
-                            Text(entry.keys).font(.body.monospaced()).frame(minWidth: 120, alignment: .leading)
-                            Text(label(entry))
-                        }
-                    }
-                } footer: {
-                    Text("← and → stay inside the current burst and stop at its first and last frame. Hold ⌘ to see the shortcuts iPadOS lists.")
-                }
-                Section(header: Text("Marks").sectionLabel()) {
-                    CullMarkLegend()
-                }
+        KeyboardShortcutsSheet(current: [.burstReview]) {
+            Section {
+                CullMarkLegend()
+            } header: {
+                Text("Marks").sectionLabel()
+            } footer: {
+                Text("← and → stay inside the current burst and stop at its first and last frame.")
             }
-            .navigationTitle("Keyboard Shortcuts")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { CloseButton { dismiss() } }
-            }
-        }
-    }
-
-    private func label(_ entry: (keys: String, action: CullKeyAction)) -> String {
-        switch entry.action {
-        case .previousFrame: return "Previous / next frame in this burst"
-        case .nextBurst: return "Previous / next burst"
-        case .undo: return "Undo / redo"
-        default: return entry.action.title
         }
     }
 }

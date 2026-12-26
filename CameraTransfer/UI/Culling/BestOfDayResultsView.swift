@@ -51,6 +51,19 @@ struct BestOfDayResultsView: View {
         // The same dark photo workspace as the burst review, so moving between them keeps one look.
         .cullWorkspace()
         .toolbar { toolbar }
+        // G and ⌘Z: the toolbar's grid and Undo buttons (`KeyShortcuts.bestPhotos`).
+        .background {
+            ShortcutKeyButtons(KeyShortcuts.entries(in: .bestPhotos), isEnabled: { entry in
+                entry.action != "undo" || session.canUndo
+            }, perform: { entry in
+                switch entry.action {
+                case "grid": toggleGrid()
+                case "undo": session.undo()
+                default: break
+                }
+            })
+        }
+        .shortcutScreen([.bestPhotos])
         .confirmationDialog("Favorite the Top Suggestions?", isPresented: $confirmTop, titleVisibility: .visible) {
             ForEach(model.favoriteTopChoices, id: \.self) { count in
                 Button(count == model.notYetFavorite.count && count > 5 ? "Favorite All \(count)" : "Favorite the Top \(count)") {
@@ -138,6 +151,12 @@ struct BestOfDayResultsView: View {
         }
     }
 
+    private func toggleGrid() {
+        var settings = model.settings
+        settings.gridLayout.toggle()
+        model.updateSettings(settings)
+    }
+
     private func open(_ suggestion: BestSuggestion) {
         if suggestion.kind == .video {
             videoTarget = suggestion.id
@@ -159,9 +178,7 @@ struct BestOfDayResultsView: View {
             .disabled(!session.canUndo)
             .accessibilityLabel("Undo")
             Button {
-                var settings = model.settings
-                settings.gridLayout.toggle()
-                model.updateSettings(settings)
+                toggleGrid()
             } label: {
                 Image(systemName: model.settings.gridLayout ? "rectangle.grid.1x2" : "square.grid.3x3")
             }
@@ -979,11 +996,7 @@ struct BestOfDayViewer: View {
                             .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
                         Spacer()
                         Button {
-                            let index = list.firstIndex { $0.id == id }
-                            model.dismiss(id)
-                            let rest = list
-                            if rest.isEmpty { onClose(); return }
-                            current = rest[min(index ?? 0, rest.count - 1)].id
+                            notThisOne(id)
                         } label: { Label("Not This One", systemImage: "hand.thumbsdown") }
                             .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
                         Spacer()
@@ -998,6 +1011,14 @@ struct BestOfDayViewer: View {
                 .background(.black.opacity(0.5))
             }
         }
+        .background {
+            ShortcutKeyButtons(KeyShortcuts.entries(in: .bestViewer), isEnabled: { entry in
+                canPerform(entry.action, id: id)
+            }, perform: { entry in
+                perform(entry.action, id: id)
+            })
+        }
+        .shortcutScreen([.bestViewer])
         .cullPhotoEditor($editing)
         .cullNearbyPhotos($nearby)
         .task(id: id) {
@@ -1043,6 +1064,53 @@ struct BestOfDayViewer: View {
                     .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
             }
             .buttonStyle(.plain)
+        }
+    }
+
+    private func notThisOne(_ id: CullContentID) {
+        let index = list.firstIndex { $0.id == id }
+        model.dismiss(id)
+        let rest = list
+        if rest.isEmpty { onClose(); return }
+        current = rest[min(index ?? 0, rest.count - 1)].id
+    }
+
+    // MARK: Keyboard (`KeyShortcuts.bestPhotos`): the same code as the buttons on screen.
+
+    private func canPerform(_ action: String, id: CullContentID) -> Bool {
+        switch action {
+        case "favorite": return model.canFavorite(id)
+        case "toggleZoom": return image != nil
+        case "edit", "crop": return session.editSource(for: id) != nil
+        case "nearby": return session.item(id)?.assetIdentifier != nil
+        default: return true
+        }
+    }
+
+    private func perform(_ action: String, id: CullContentID) {
+        switch action {
+        case "close": onClose()
+        case "previous": step(-1, from: id)
+        case "next": step(1, from: id)
+        case "favorite":
+            guard model.canFavorite(id) else { return }
+            let on = model.isFavorite(id)
+            model.toggleFavorite(id)
+            CullHeartFeedback.tapped(on: !on)
+        case "toggleZoom":
+            guard image != nil else { return }
+            var zoom = session.zoom
+            zoom.revision += 1
+            if zoom.isZoomed { zoom.scale = nil } else { zoom.scale = 1; zoom.centre = CGPoint(x: 0.5, y: 0.5) }
+            session.zoom = zoom
+        case "notThisOne": notThisOne(id)
+        case "edit":
+            if let source = session.editSource(for: id) { editing = CullEditRequest(source: source) }
+        case "crop":
+            if let source = session.editSource(for: id) { editing = CullEditRequest(source: source, section: .geometry) }
+        case "nearby":
+            if let asset = session.item(id)?.assetIdentifier { nearby = NearbyPhotosTarget(assetIdentifier: asset) }
+        default: break
         }
     }
 

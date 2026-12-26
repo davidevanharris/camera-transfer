@@ -89,6 +89,7 @@ struct CullFullScreenViewer: View {
         .focused($keyFocus)
         // Repeats too: a held left / right arrow runs through the frames (only frame steps repeat).
         .onKeyPress(phases: [.down, .repeat]) { press in handleKey(press) }
+        .shortcutScreen([.fullScreen])
         .task(id: BurstScrubPreload.key(model: model, burst: burstID, frames: frames, current: panes.activeID,
                                         viewportPixels: previewPixels, generation: memoryGeneration)) {
             await BurstScrubPreload.run(model: model, frames: frames, current: panes.activeID, viewportPixels: previewPixels) { id in
@@ -1573,6 +1574,7 @@ struct CullFullScreenViewer: View {
         case .return: key = .returnKey
         case .escape: key = .escape
         case .tab: key = .tab
+        case .delete, .deleteForward: key = .delete
         default:
             guard let character = press.characters.first else { return .ignored }
             key = .character(character)
