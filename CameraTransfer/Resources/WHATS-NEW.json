@@ -32,7 +32,8 @@
             "Cull judges sharpness on the bird or animal itself, not on sharp sticks or leaves behind it, so a frame where the subject moved is no longer picked over a sharp one. Frames about as sharp as the pick are no longer called soft; they are set aside as looking like the pick.",
             "Because focus checking improved, your photos are analyzed again once after this update. Your Keep and Reject marks and your unfinished culls stay, and the earlier results are shown until the new ones are ready. This now happens overnight while the device charges, or while you use Cull.",
             "Cull lists the culls you have not finished under Continue Reviewing. Tap one to carry on with its saved analysis and marks; only photos added since are analyzed.",
-            "Analyze new photos overnight: while your iPhone or iPad is charging and not in use, the app analyzes new photos so Cull and Best Photos are ready in the morning. iOS picks the time, and it never uses the network. It is on; turn it off in Settings > Cull Settings."
+            "Analyze new photos overnight: while your iPhone or iPad is charging and not in use, the app analyzes new photos so Cull and Best Photos are ready in the morning. iOS picks the time, and it never uses the network. It is on; turn it off in Settings > Cull Settings.",
+            "The photo editor has small i buttons that explain 10-bit, formats, colour space and each tool. Save as New Photo can mark the copy as a Favorite, after cropping in Cull or Best Photos too."
           ]
         },
         {

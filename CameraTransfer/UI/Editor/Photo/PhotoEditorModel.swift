@@ -626,7 +626,7 @@ final class PhotoEditorModel {
         return .some(mask)
     }
 
-    func saveAsNewPhoto(export: PhotoEditExportOptions, removeBackground: Bool = false) async {
+    func saveAsNewPhoto(export: PhotoEditExportOptions, removeBackground: Bool = false, favorite: Bool = false) async {
         guard let original else { return }
         isSaving = true
         defer { isSaving = false }
@@ -637,9 +637,10 @@ final class PhotoEditorModel {
         guard let cutout = await cutoutForSave(removeBackground,
                                                refusal: "Vision found no subject to keep, so nothing was saved. Save without removing the background, or try another photo.") else { return }
         do {
-            let result = try await PhotoEditSaver.saveAsNewPhoto(document, original: original, renderOptions: renderOptions(quality: .final), export: export, cutout: cutout)
+            let result = try await PhotoEditSaver.saveAsNewPhoto(document, original: original, renderOptions: renderOptions(quality: .final), export: export, cutout: cutout,
+                                                                 favorite: favorite)
             let failed = !result.failures.isEmpty || result.added == 0
-            showSaveResult(failed ? result.line + " " + result.failures.joined(separator: "; ") : "Saved as a new photo in Photos. " + result.line + " The original is unchanged.", failed: failed)
+            showSaveResult(failed ? result.line + " " + result.failures.joined(separator: "; ") : (favorite ? "Saved as a new Favorite in Photos. " : "Saved as a new photo in Photos. ") + result.line + " The original is unchanged.", failed: failed)
             if !failed {
                 savedReference = document
                 saves.append(PhotoEditSaveEvent(kind: .newPhoto, date: Date(), asset: result.assets.values.first, detail: export.summary))

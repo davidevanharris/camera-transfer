@@ -68,6 +68,22 @@ enum PhotoEditSaveWording {
     }
 }
 
+/// "Favorite the new photo" on the Save sheet: offered only for Save as New Photo (Save to Original
+/// changes the existing item, Export to Files makes no Photos item). When on, the new item is created
+/// as a Favorite in the same Photos change that adds it. Remembered between saves; off at first.
+enum PhotoEditFavoriteOnSave {
+    static let key = "photoEditFavoriteNewPhoto"
+    static let toggleTitle = "Favorite the New Photo"
+
+    static func offered(savingNewPhoto: Bool) -> Bool { savingNewPhoto }
+
+    /// Whether the new item is created as a Favorite.
+    static func marksFavorite(savingNewPhoto: Bool, isOn: Bool) -> Bool { savingNewPhoto && isOn }
+
+    static func load(_ defaults: UserDefaults = .standard) -> Bool { defaults.bool(forKey: key) }
+    static func save(_ isOn: Bool, _ defaults: UserDefaults = .standard) { defaults.set(isOn, forKey: key) }
+}
+
 /// The question when the editor is closed with changes not saved to Photos or Files.
 enum PhotoEditCloseWording {
     static let title = "Save This Edit?"
@@ -135,12 +151,13 @@ enum PhotoEditSaver {
 
     /// Save as New Photo: through the app's checked Photos path. The temporary file is removed after.
     static func saveAsNewPhoto(_ document: PhotoEditDocument, original: PhotoEditOriginal, renderOptions: PhotoEditRenderOptions,
-                               export: PhotoEditExportOptions, cutout: CIImage? = nil) async throws -> PhotoExportResult {
+                               export: PhotoEditExportOptions, cutout: CIImage? = nil,
+                               favorite: Bool = false) async throws -> PhotoExportResult {
         let url = try await Task.detached(priority: .userInitiated) {
             try PhotoEditSaver.writeFile(document, original: original, renderOptions: renderOptions, export: export, cutout: cutout)
         }.value
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
-        return try await PhotoExporter.export([url], camera: nil)
+        return try await PhotoExporter.export([url], camera: nil, favorite: favorite)
     }
 
     /// Save to Original in Photos.

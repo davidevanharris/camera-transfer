@@ -158,9 +158,10 @@ enum PhotoExporter {
 
     /// Adds `urls` to Photos (JPEG+RAW of the same name as one item) and reads every new item back.
     /// `camera` is recorded with each photo (inferred from the file's folder if nil).
+    /// `favorite`: each new item is created as a Favorite (in the same change that adds it).
     static func export(_ urls: [URL], camera: CameraModel? = nil, linkStore: PhotoLinkStore = .shared,
-                       records: AppFileDeliveries = .shared) async throws -> PhotoExportResult {
-        try await export(items: makeItems(from: urls), camera: camera, linkStore: linkStore, records: records)
+                       records: AppFileDeliveries = .shared, favorite: Bool = false) async throws -> PhotoExportResult {
+        try await export(items: makeItems(from: urls), camera: camera, linkStore: linkStore, records: records, favorite: favorite)
     }
 
     /// Adds prepared items (the wireless path pairs JPEG and RAW itself) in blocks of up to 20 per
@@ -171,7 +172,8 @@ enum PhotoExporter {
                        records: AppFileDeliveries = .shared,
                        reader: PhotosAssetReading = LivePhotosReader(),
                        willCommit: @escaping ([String: String]) -> Void = { _ in },
-                       deferResourceCheck: Bool = false) async throws -> PhotoExportResult {
+                       deferResourceCheck: Bool = false,
+                       favorite: Bool = false) async throws -> PhotoExportResult {
         if !PhotoAccess.canReadOwnAssets {
             guard await requestAddOnlyAccess() else {
                 throw PhotoExportError.accessDenied
@@ -185,7 +187,7 @@ enum PhotoExporter {
             let chunk = Array(items[start..<min(start + 20, items.count)])
             start += 20
             do {
-                let outcome = try await addBatch(chunk.map { entry(for: $0, camera: camera) }, album: target,
+                let outcome = try await addBatch(chunk.map { entry(for: $0, camera: camera, favorite: favorite) }, album: target,
                                                  willCommit: willCommit, linkStore: linkStore, reader: reader,
                                                  deferResourceCheck: deferResourceCheck)
                 merge(outcome, items: chunk, into: &result, records: records)
@@ -197,7 +199,7 @@ enum PhotoExporter {
                 }
                 for item in chunk {
                     do {
-                        let outcome = try await addBatch([entry(for: item, camera: camera)], album: target,
+                        let outcome = try await addBatch([entry(for: item, camera: camera, favorite: favorite)], album: target,
                                                          willCommit: willCommit, linkStore: linkStore, reader: reader,
                                                          deferResourceCheck: deferResourceCheck)
                         merge(outcome, items: [item], into: &result, records: records)
@@ -214,10 +216,12 @@ enum PhotoExporter {
         return result
     }
 
-    static func entry(for item: ExportItem, camera: CameraModel?) -> BatchEntry {
-        BatchEntry(id: item.primary.path, primary: item.primary, alternateRAW: item.alternateRAW,
-                   isVideo: item.kind == .video,
-                   camera: camera ?? CameraModel.inferred(from: item.primary), captureDate: nil)
+    static func entry(for item: ExportItem, camera: CameraModel?, favorite: Bool = false) -> BatchEntry {
+        var entry = BatchEntry(id: item.primary.path, primary: item.primary, alternateRAW: item.alternateRAW,
+                               isVideo: item.kind == .video,
+                               camera: camera ?? CameraModel.inferred(from: item.primary), captureDate: nil)
+        entry.favorite = favorite
+        return entry
     }
 
     private static func merge(_ outcome: PhotosBatchOutcome, items: [ExportItem], into result: inout PhotoExportResult,
@@ -268,6 +272,8 @@ enum PhotoExporter {
         /// Set on the new asset (clips made from a video keep the original's date and place).
         var creationDate: Date? = nil
         var place: PhotosPlace? = nil
+        /// Created as a Favorite (Save as New Photo with "Favorite the New Photo" on).
+        var favorite = false
     }
 
     /// A place for a new asset (plain numbers, so entries stay Sendable).
@@ -336,6 +342,7 @@ enum PhotoExporter {
                 }
                 if let date = entry.creationDate { request.creationDate = date }
                 if let place = entry.place { request.location = place.location }
+                if entry.favorite { request.isFavorite = true }
                 if let placeholder = request.placeholderForCreatedAsset {
                     placeholders.append(placeholder)
                     identifiers[entry.id] = placeholder.localIdentifier

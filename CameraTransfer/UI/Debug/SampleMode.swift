@@ -59,6 +59,8 @@ enum SampleScreen: String, CaseIterable {
     case photoEditor = "photo-editor"
     case photoEditorMasks = "photo-editor-masks"
     case photoEditorCrop = "photo-editor-crop"
+    /// The editor's Save sheet with the 10-bit explanation open.
+    case photoEditorSaveInfo = "photo-editor-save-info"
     // App shell (UI/Shell/ShellSamples.swift).
     case welcome
     case activityPill = "activity-pill"
@@ -501,7 +503,7 @@ enum SampleData {
         case .diagnostics:
             app.showSettings = true
             app.settingsPath = [.diagnostics]
-        case .photoEditor, .photoEditorMasks, .photoEditorCrop:
+        case .photoEditor, .photoEditorMasks, .photoEditorCrop, .photoEditorSaveInfo:
             break
         case .welcome, .activityPill, .historyTimeline, .settingsSearch, .whatsNew, .undoBanner:
             ShellSamples.prepare(app, screen: screen)
@@ -858,7 +860,7 @@ struct SampleScreenHost: View {
             NavigationStack {
                 RawPairingView(model: app.rawPairingModel, cameras: app.orderedBrowsers)
             }
-        case .photoEditor, .photoEditorMasks, .photoEditorCrop:
+        case .photoEditor, .photoEditorMasks, .photoEditorCrop, .photoEditorSaveInfo:
             PhotoEditorSampleHost(scene: screen.rawValue)
         case .historyTimeline:
             NavigationStack {

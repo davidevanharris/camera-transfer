@@ -342,6 +342,8 @@ struct PhotoEditorView: View {
             Text(model.section.longTitle)
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.secondary)
+            InfoButton(topic: .section(model.section))
+                .padding(.vertical, -Spacing.s)
             Spacer()
             if model.isEdited(model.section) && model.section != .geometry {
                 Button("Reset") { model.resetSection(model.section) }
@@ -484,7 +486,10 @@ struct PhotoEditorInspector: View {
                 // The long titles ("Masks and Local Adjustments") get the whole width at the largest sizes.
                 let header = rows ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs)) : AnyLayout(HStackLayout())
                 header {
-                    Text(model.section.longTitle).font(.headline)
+                    HStack(spacing: 0) {
+                        Text(model.section.longTitle).font(.headline)
+                        InfoButton(topic: .section(model.section))
+                    }
                     if !rows { Spacer() }
                     Button("Reset") { model.resetSection(model.section) }
                         .font(.footnote)
