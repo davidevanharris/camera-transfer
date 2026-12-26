@@ -3,14 +3,14 @@ import Foundation
 /// "All bursts reviewed": what Burst Review shows when Next on the last burst finds no burst to go to.
 /// When it shows, its counts and its words, as pure functions so they are tested without a screen.
 enum CullBurstsEnd {
-    /// The counts the screen shows. Kept and set aside count every photo of the chosen cameras (as Finish does).
+    /// The counts the screen shows. Kept and rejected count every photo of the chosen cameras (as Finish does).
     struct Summary: Equatable {
         /// Bursts in the review.
         var bursts: Int
         /// Bursts that still need review (skipped with Next without a decision).
         var notReviewed: Int
         var kept: Int
-        /// Photos marked Reject: Finish sets them aside (or deletes them, after a Last Look).
+        /// Photos marked Reject: Finish moves them to a folder or deletes them (after a Last Look).
         var setAside: Int
     }
 
@@ -28,12 +28,12 @@ enum CullBurstsEnd {
         return "All \(summary.bursts.formatted()) bursts reviewed"
     }
 
-    /// "31 kept · 290 set aside".
+    /// "31 kept · 290 rejected".
     static func countsLine(_ summary: Summary) -> String {
-        "\(summary.kept.formatted()) kept \u{00B7} \(summary.setAside.formatted()) set aside"
+        "\(summary.kept.formatted()) kept \u{00B7} \(summary.setAside.formatted()) rejected"
     }
 
-    /// The headline and the counts on one line: "All 23 bursts reviewed · 31 kept · 290 set aside".
+    /// The headline and the counts on one line: "All 23 bursts reviewed · 31 kept · 290 rejected".
     static func summaryLine(_ summary: Summary) -> String {
         headline(summary) + " \u{00B7} " + countsLine(summary)
     }
@@ -57,7 +57,7 @@ enum CullBurstsEnd {
     // MARK: Buttons
 
     static let finishTitle = CullFinishWording.buttonTitle
-    static let setAsideTitle = "Look at Set-Aside Photos"
+    static let setAsideTitle = "Look at Rejected Photos"
     static let undoTitle = "Undo"
     static let backTitle = "Back to Last Burst"
 
@@ -70,7 +70,7 @@ enum CullBurstsEnd {
         }
     }
 
-    /// "Look at Set-Aside Photos" only when there are some.
+    /// "Look at Rejected Photos" only when there are some.
     static func showsSetAside(_ summary: Summary) -> Bool {
         summary.setAside > 0
     }

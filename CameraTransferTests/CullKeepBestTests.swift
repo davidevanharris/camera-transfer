@@ -102,14 +102,14 @@ final class CullKeepBestTests: XCTestCase {
     }
 
     func testWording() {
-        XCTAssertEqual(CullKeepBestRule.title(count: 1, setsAside: 23, isReady: true), "Keep Best 1 \u{00B7} sets 23 aside")
-        XCTAssertEqual(CullKeepBestRule.title(count: 2, setsAside: 22, isReady: true), "Keep Best 2 \u{00B7} sets 22 aside")
+        XCTAssertEqual(CullKeepBestRule.title(count: 1, setsAside: 23, isReady: true), "Keep Best 1 \u{00B7} rejects 23")
+        XCTAssertEqual(CullKeepBestRule.title(count: 2, setsAside: 22, isReady: true), "Keep Best 2 \u{00B7} rejects 22")
         XCTAssertEqual(CullKeepBestRule.title(count: 1, setsAside: 0, isReady: true), "Keep Best 1")
         XCTAssertEqual(CullKeepBestRule.title(count: 1, setsAside: 5, isReady: false), "Keep Best 1")
-        XCTAssertEqual(CullKeepBestRule.accessibilityLabel(count: 1, setsAside: 23), "Keep the best photo and set the other 23 aside")
-        XCTAssertEqual(CullKeepBestRule.accessibilityLabel(count: 2, setsAside: 1), "Keep the best 2 photos and set the other photo aside")
-        XCTAssertEqual(CullKeepBestRule.doneMessage(count: 1, kept: 1, setAside: 23), "Kept the best photo, set 23 aside")
-        XCTAssertEqual(CullKeepBestRule.doneMessage(count: 2, kept: 2, setAside: 4), "Kept the best 2, set 4 aside")
+        XCTAssertEqual(CullKeepBestRule.accessibilityLabel(count: 1, setsAside: 23), "Keep the best photo and reject the other 23")
+        XCTAssertEqual(CullKeepBestRule.accessibilityLabel(count: 2, setsAside: 1), "Keep the best 2 photos and reject the other photo")
+        XCTAssertEqual(CullKeepBestRule.doneMessage(count: 1, kept: 1, setAside: 23), "Kept the best photo, rejected 23")
+        XCTAssertEqual(CullKeepBestRule.doneMessage(count: 2, kept: 2, setAside: 4), "Kept the best 2, rejected 4")
     }
 
     func testRankOrderTiesKeepTheBurstOrderAndUnscoredFramesGoLast() {

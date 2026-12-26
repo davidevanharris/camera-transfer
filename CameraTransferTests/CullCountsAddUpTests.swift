@@ -5,13 +5,13 @@ import XCTest
 final class CullCountsAddUpTests: XCTestCase {
     func testKeepBestSaysWhenYourOwnKeepStays() {
         XCTAssertEqual(CullKeepBestRule.title(count: 1, setsAside: 9, isReady: true, yours: 1),
-                       "Keep Best 1 + your 1 \u{00B7} sets 9 aside")
+                       "Keep Best 1 + your 1 \u{00B7} rejects 9")
         XCTAssertEqual(CullKeepBestRule.title(count: 2, setsAside: 8, isReady: true, yours: 1),
-                       "Keep Best 2 + your 1 \u{00B7} sets 8 aside")
-        XCTAssertEqual(CullKeepBestRule.title(count: 1, setsAside: 10, isReady: true), "Keep Best 1 \u{00B7} sets 10 aside")
+                       "Keep Best 2 + your 1 \u{00B7} rejects 8")
+        XCTAssertEqual(CullKeepBestRule.title(count: 1, setsAside: 10, isReady: true), "Keep Best 1 \u{00B7} rejects 10")
         XCTAssertEqual(CullKeepBestRule.title(count: 1, setsAside: 9, isReady: false, yours: 1), "Keep Best 1")
         XCTAssertEqual(CullKeepBestRule.accessibilityLabel(count: 1, setsAside: 9, yours: 1),
-                       "Keep the best photo and the 1 you kept and set the other 9 aside")
+                       "Keep the best photo and the 1 you kept and reject the other 9")
     }
 
     func testAcceptSaysWhenYourOwnKeepStays() {

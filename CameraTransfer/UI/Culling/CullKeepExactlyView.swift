@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// "Keep Exactly…" from the burst list's More menu: type a number and the app keeps that many photos across every
-/// burst, spread over species and days, and sets the rest aside. Shows what it will do before it does it, and does
-/// exactly that; one step the shell's Undo takes back. Never sets aside a photo you kept or favorited.
+/// burst, spread over species and days, and rejects the rest. Shows what it will do before it does it, and does
+/// exactly that; one step the shell's Undo takes back. Never rejects a photo you kept or favorited.
 struct CullKeepExactlyView: View {
     let model: CullSessionModel
 
@@ -38,7 +38,7 @@ struct CullKeepExactlyView: View {
                         .accessibilityLabel("Photos to keep")
                         .accessibilityValue("\(count)")
                 } footer: {
-                    Text("Keeps the best photo of each species first, then each species on other days, then one from each burst, then the next best. A focus stack counts as one photo and is kept or set aside whole. Photos you kept or favorited stay kept and count toward the number.")
+                    Text("Keeps the best photo of each species first, then each species on other days, then one from each burst, then the next best. A focus stack counts as one photo and is kept or rejected whole. Photos you kept or favorited stay kept and count toward the number.")
                 }
                 Section {
                     Text(CullKeepExactlyWording.preview(plan))
@@ -60,7 +60,7 @@ struct CullKeepExactlyView: View {
                 } header: {
                     Text("Preview").sectionLabel()
                 } footer: {
-                    Text("Set-aside photos are marked Reject; Finish decides what happens to them. Undo takes it all back.")
+                    Text("Finish decides what happens to rejected photos. Undo takes it all back.")
                 }
             }
             .navigationTitle(CullKeepExactlyWording.title)

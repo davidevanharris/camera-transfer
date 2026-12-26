@@ -5,7 +5,7 @@
       "title": "A calmer app shell",
       "changes": [
         "A new look: black screens, graphite cards, amber buttons and figures in a monospaced type, like an instrument panel.",
-        "Keep Best 1 and Keep Best 2 under the photo in Burst Review keep the top frames and set the rest aside in one tap.",
+        "Keep Best 1 and Keep Best 2 under the photo in Burst Review keep the top frames and reject the rest in one tap.",
         "Undo Apply in Photos on the Finish sheet takes back what Apply changed, for 10 minutes afterwards."
       ],
       "unverified": [],
@@ -15,11 +15,11 @@
           "changes": [
             "Cull finds birds and other animals with a new on-device animal model, even when they are small in the frame. Built-in, the old way, is still in Cull Settings › Subject detector.",
             "A small bird flying across a sharp background is now found by its movement and a closer look, instead of the sharpest background winning. When no subject is found, Cull says so and does not call a frame the best pick.",
-            "Keep Best 1 and Keep Best 2 under the photo in Burst Review and One-Handed Review keep the top frames and set the rest aside. On an iPad keyboard, press 1 or 2. Accept Suggestions is now in the Burst menu.",
+            "Keep Best 1 and Keep Best 2 under the photo in Burst Review and One-Handed Review keep the top frames and reject the rest. On an iPad keyboard, press 1 or 2. Accept Suggestions is now in the Burst menu.",
             "Keyboard shortcuts for almost everything, as in Photos and Lightroom: on an iPad keyboard, press ? on any screen to see them all.",
             "Keep Best 1 per Burst… in the burst list's More menu keeps the top frame of every burst that still needs review and rejects the rest, in one step you can undo. Favorites stay.",
             "Keep Exactly… in the same menu keeps the number of photos you type across the whole trip, best of each species first, and shows a preview before anything changes.",
-            "Tap Next on the last burst to see how many bursts you reviewed, kept and set aside, with Finish… and Look at Set-Aside Photos. Undo brings the last burst back.",
+            "Tap Next on the last burst to see how many bursts you reviewed, kept and rejected, with Finish… and Look at Rejected Photos. Undo brings the last burst back.",
             "Close-ups in Burst Review shows each frame's eye or head side by side, with how sharp it is next to the sharpest. Tap one to see that frame.",
             "Clipping Warning, next to Focus Peaking in Burst Review, marks clipped highlights in red and blocked shadows in blue.",
             "While you scrub through a burst, the suggested pick and the frames you kept give a firmer tap and a brief ring.",
@@ -31,7 +31,7 @@
             "The Cull screen is shorter: a card you started culling is under Continue Reviewing, and one Cull Before Importing… row is named for the card.",
             "Best of Today, from the Home Screen or Shortcuts, opens Best Photos on today. Days ranked overnight and photos still on a card or folder are under Ranked Days and Cards.",
             "Cull finds a small bird or animal as the subject, even in front of a sharp background, and is less likely to pick a photo where the focus missed it.",
-            "Cull judges sharpness on the bird or animal itself, not on sharp sticks or leaves behind it, so a frame where the subject moved is no longer picked over a sharp one. Frames about as sharp as the pick are no longer called soft; they are set aside as looking like the pick.",
+            "Cull judges sharpness on the bird or animal itself, not on sharp sticks or leaves behind it, so a frame where the subject moved is no longer picked over a sharp one. Frames about as sharp as the pick are no longer called soft; they are suggested as rejects because they look like the pick.",
             "Because focus checking improved, your photos are analyzed again once after this update. Your Keep and Reject marks and your unfinished culls stay, and the earlier results are shown until the new ones are ready. This now happens overnight while the device charges, or while you use Cull.",
             "Cull lists the culls you have not finished under Continue Reviewing. Tap one to carry on with its saved analysis and marks; only photos added since are analyzed.",
             "Analyze new photos overnight: while your iPhone or iPad is charging and not in use, the app analyzes new photos so Cull and Best Photos are ready in the morning. iOS picks the time, and it never uses the network. It is on; turn it off in Settings > Cull Settings.",
@@ -41,7 +41,8 @@
             "The editor says whether it is editing the RAW or the JPEG. For a RAW+JPEG pair with no edit in Photos, Edit RAW Instead or Edit JPEG Instead switches, and is remembered.",
             "Burst Review gives the photo most of the screen, with the frames before and after beside it. Tap a neighbour to move to it. Close-ups always opens, and says so when no subject was found.",
             "On iPad, scrubbing through a burst makes a quiet click for each frame, in place of the tick an iPhone gives. It follows the volume and is silent when the iPad is muted.",
-            "Keep Best and Accept say when a frame you kept yourself stays kept (\"Keep Best 1 + your 1\"), so their numbers add up to the burst."
+            "Keep Best and Accept say when a frame you kept yourself stays kept (\"Keep Best 1 + your 1\"), so their numbers add up to the burst.",
+            "Cull says Reject everywhere; the words \"set aside\" are gone, because they meant the same thing."
           ]
         },
         {

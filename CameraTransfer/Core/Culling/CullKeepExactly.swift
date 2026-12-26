@@ -101,7 +101,7 @@ enum CullKeepExactly {
 
         /// Fewer could be kept than asked (not enough usable photos).
         var isShort: Bool { keepCount < target }
-        /// The owner already kept more than asked; nothing they kept is set aside.
+        /// The owner already kept more than asked; nothing they kept is rejected.
         var protectedExceedsTarget: Bool { protectedCount > target }
     }
 
@@ -303,10 +303,10 @@ enum CullKeepExactlyWording {
         value.formatted(.number.locale(locale))
     }
 
-    /// "Keeps 40 of 1,212 · sets 1,172 aside · 6 species".
+    /// "Keeps 40 of 1,212 · rejects 1,172 · 6 species".
     static func preview(_ plan: CullKeepExactly.Plan, locale: Locale = .current) -> String {
         var parts = ["Keeps \(number(plan.keepCount, locale: locale)) of \(number(plan.total, locale: locale))",
-                     "sets \(number(plan.setAsideCount, locale: locale)) aside"]
+                     "rejects \(number(plan.setAsideCount, locale: locale))"]
         if plan.speciesCount > 0 {
             parts.append(plan.speciesCount == 1 ? "1 species" : "\(number(plan.speciesCount, locale: locale)) species")
         }
@@ -317,7 +317,7 @@ enum CullKeepExactlyWording {
     static func notes(_ plan: CullKeepExactly.Plan, locale: Locale = .current) -> [String] {
         var notes: [String] = []
         if plan.protectedExceedsTarget {
-            notes.append("You already kept \(number(plan.protectedCount, locale: locale)), more than \(number(plan.target, locale: locale)). Nothing you kept is set aside.")
+            notes.append("You already kept \(number(plan.protectedCount, locale: locale)), more than \(number(plan.target, locale: locale)). Nothing you kept is rejected.")
         } else if plan.isShort {
             notes.append("Only \(number(plan.keepCount, locale: locale)) can be kept: the rest are unusable, rejected or not analyzed yet.")
         }
@@ -353,8 +353,8 @@ enum CullKeepExactlyWording {
         "Keep \(number(plan.keepCount, locale: locale))"
     }
 
-    /// The Undo message: "Kept 40, set 1,172 aside".
+    /// The Undo message: "Kept 40, rejected 1,172".
     static func done(_ plan: CullKeepExactly.Plan, locale: Locale = .current) -> String {
-        "Kept \(number(plan.keepCount, locale: locale)), set \(number(plan.setAsideCount, locale: locale)) aside"
+        "Kept \(number(plan.keepCount, locale: locale)), rejected \(number(plan.setAsideCount, locale: locale))"
     }
 }

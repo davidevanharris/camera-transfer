@@ -1,7 +1,7 @@
 import Foundation
 
-/// "Keep Best 1" / "Keep Best 2": one tap keeps the top frames of a burst by the existing rank and sets
-/// every other undecided frame aside. Unlike Accept Suggestions it does not also keep frames scored close
+/// "Keep Best 1" / "Keep Best 2": one tap keeps the top frames of a burst by the existing rank and rejects
+/// every other undecided frame. Unlike Accept Suggestions it does not also keep frames scored close
 /// to the best (`CullConfig.keepMargin`), so a burst ends with exactly the keepers asked for (plus any you
 /// kept or favorited yourself). Pure, so it can be tested with synthetic ids.
 extension CullBulkDecisions {
@@ -53,7 +53,7 @@ extension CullBulkDecisions {
 /// When the Keep Best buttons show, and their words.
 enum CullKeepBestRule {
     /// Keep Best `count` is offered for a burst of more than `count` frames (Keep Best 2 is hidden for a
-    /// burst of 2, where it would set nothing aside). Focus stacks and exposure brackets (both carried as
+    /// burst of 2, where it would reject nothing). Focus stacks and exposure brackets (both carried as
     /// `CullBurstState.stack`) keep their own Stack choices and Accept Suggestions, as today: no Keep Best there.
     static func isOffered(count: Int, frameCount: Int, isStack: Bool) -> Bool {
         count > 0 && !isStack && frameCount > count
@@ -67,29 +67,29 @@ enum CullKeepBestRule {
         return frameIDs.filter { decisions[$0] == .keep && !chosen.contains($0) }.count
     }
 
-    /// "Keep Best 1 · sets 23 aside"; "Keep Best 1" when it sets nothing aside (only analysed frames are
-    /// counted, so the number is never more than it does). "Keep Best 1 + your 1 · sets 9 aside" when you
+    /// "Keep Best 1 · rejects 23"; "Keep Best 1" when it rejects nothing (only analysed frames are
+    /// counted, so the number is never more than it does). "Keep Best 1 + your 1 · rejects 9" when you
     /// kept a frame yourself that is not the best: it stays kept as well.
     static func title(count: Int, setsAside: Int, isReady: Bool, yours: Int = 0) -> String {
         var base = "Keep Best \(count)"
         guard isReady else { return base }
         if yours > 0 { base += " + your \(yours)" }
         guard setsAside > 0 else { return base }
-        return base + " \u{00B7} sets \(setsAside) aside"
+        return base + " \u{00B7} rejects \(setsAside)"
     }
 
-    /// Read aloud: "Keep the best photo and set the other 23 aside".
+    /// Read aloud: "Keep the best photo and reject the other 23".
     static func accessibilityLabel(count: Int, setsAside: Int, yours: Int = 0) -> String {
         var keep = count == 1 ? "Keep the best photo" : "Keep the best \(count) photos"
         if yours > 0 { keep += yours == 1 ? " and the 1 you kept" : " and the \(yours) you kept" }
         guard setsAside > 0 else { return keep }
-        return keep + " and set the other \(setsAside == 1 ? "photo" : "\(setsAside)") aside"
+        return keep + " and reject the other \(setsAside == 1 ? "photo" : "\(setsAside)")"
     }
 
-    /// The Undo message: "Kept the best photo, set 23 aside".
+    /// The Undo message: "Kept the best photo, rejected 23".
     static func doneMessage(count: Int, kept: Int, setAside: Int) -> String {
         let keep = count == 1 ? "Kept the best photo" : "Kept the best \(count)"
         guard setAside > 0 else { return kept > 0 ? keep : "Nothing changed" }
-        return keep + ", set \(setAside) aside"
+        return keep + ", rejected \(setAside)"
     }
 }

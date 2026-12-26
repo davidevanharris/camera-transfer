@@ -25,7 +25,7 @@ extension CullSessionModel {
         return RareSighting.guarded(changes, frameIDs: burst.frameIDs, decisions: decisions, best: burst.bestID)
     }
 
-    /// How many frames Keep Best `count` keeps and sets aside.
+    /// How many frames Keep Best `count` keeps and rejects.
     /// `yours`: frames you kept yourself that are not among the best `count`, and stay kept.
     func keepBestCounts(_ burst: CullBurstState, count: Int) -> (keep: Int, setAside: Int, yours: Int) {
         let changes = keepBestChanges(burst, count: count)

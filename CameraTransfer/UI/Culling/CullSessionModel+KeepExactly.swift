@@ -13,7 +13,7 @@ extension CullSessionModel {
                 ? BestSpeciesVariety.key(guardedSpeciesEvidence(for: burst)).map { "\($0.rank.rawValue)|\($0.name)" }
                 : nil
             let rare = loneSpeciesBursts.contains(burst.id)
-            // A focus stack is one photo: its frames are kept or set aside together.
+            // A focus stack is one photo: its frames are kept or rejected together.
             let stackFrames = Set(burst.stack?.frameIDs ?? [])
             // The burst's own order: its suggested picks first, then the rest by their in-burst score.
             let picks = burst.picks
@@ -69,7 +69,7 @@ extension CullSessionModel {
         setDecisions(plan.changes)
         // setDecisions records nothing when every change was already in place.
         guard history.topID != topBefore else { return false }
-        appendLog("Keep exactly \(plan.target): kept \(plan.keepCount), set \(plan.setAsideCount) aside")
+        appendLog("Keep exactly \(plan.target): kept \(plan.keepCount), rejected \(plan.setAsideCount)")
         postUndo(CullKeepExactlyWording.done(plan), center: center)
         return true
     }

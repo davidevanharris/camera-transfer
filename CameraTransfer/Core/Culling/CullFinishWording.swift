@@ -40,7 +40,7 @@ enum CullFinishWording {
     static func lead(_ kind: CullSourceKind?) -> String {
         switch kind {
         case .photos?, nil: return "Apply your choices to Photos."
-        case .folder?: return "Import your keepers and set the rejects aside."
+        case .folder?: return "Import your keepers and move the rejects to a folder."
         case .library?: return "Import your keepers and delete the rejects."
         }
     }
@@ -60,7 +60,7 @@ enum CullFinishWording {
     }
 
     static let emptyTitle = "Nothing to finish yet"
-    static let emptyMessage = "Mark photos Keep or Reject first. Then come back here to favorite your keepers and to set aside or delete the rejects."
+    static let emptyMessage = "Mark photos Keep or Reject first. Then come back here to favorite your keepers and to move or delete the rejects."
 
     // MARK: Photos rows
 
