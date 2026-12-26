@@ -502,10 +502,12 @@ final class PhotoEditorFixesTests: XCTestCase {
 
     func testSingleKeyShortcutsAreOffWhileTyping() throws {
         let root = try appSource("UI/Editor/Photo/PhotoEditorView.swift")
-        let keys = try XCTUnwrap(root.range(of: "keyboardShortcut(\"y\", modifiers: [])"))
-        let off = try XCTUnwrap(root.range(of: ".disabled(singleKeysOff)"))
-        XCTAssertLessThan(keys.lowerBound, off.lowerBound)
+        // The editor's keys come from the shortcut catalogue; every key without a modifier (except the
+        // one that closes the editor) is refused while typing.
+        XCTAssertTrue(root.contains("if entry.isBareKey && entry.action != \"close\" && singleKeysOff { return false }"))
         XCTAssertTrue(root.contains("model.isTypingText"))
+        let bare = KeyShortcuts.entries(in: .photoEditor).filter(\.isBareKey)
+        XCTAssertFalse(bare.isEmpty)
         XCTAssertTrue(try appSource("UI/Editor/Photo/PhotoEditorLayerViews.swift").contains("model.isTypingText = on"))
     }
 
