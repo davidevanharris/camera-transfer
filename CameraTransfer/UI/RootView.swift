@@ -32,7 +32,9 @@ struct RootView: View {
                 guard !restoredTab else { return }
                 restoredTab = true
                 if !SampleMode.isActive, !ShellRouter.shared.routedThisRun {
-                    app.selectedTab = AppTab.restored(from: storedTab)
+                    // Every launch opens Home, the dashboard (stored too, so becoming active keeps it).
+                    storedTab = AppTab.home.rawValue
+                    app.selectedTab = .home
                 } else if LearnTabRoot.sampleVariant != nil {
                     // Screenshot mode with `-SampleLearnTab full|empty`: the Learn tab on sample data.
                     app.selectedTab = .learn
