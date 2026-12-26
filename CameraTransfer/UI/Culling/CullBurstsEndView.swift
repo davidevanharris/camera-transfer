@@ -22,7 +22,7 @@ extension View {
     }
 }
 
-/// Shows the end screen over the review, with its Finish and set-aside sheets, and closes it when the last
+/// Shows the end screen over the review, with its Finish and Rejected Photos sheets, and closes it when the last
 /// burst comes back (an undo, or another burst picked in the list).
 private struct CullBurstsEndModifier: ViewModifier {
     let model: CullSessionModel
@@ -89,7 +89,7 @@ private struct CullBurstsEndModifier: ViewModifier {
     }
 }
 
-/// "All 23 bursts reviewed · 31 kept · 290 set aside", with Finish… as the main action.
+/// "All 23 bursts reviewed · 31 kept · 290 rejected", with Finish… as the main action.
 struct CullBurstsEndView: View {
     let model: CullSessionModel
     var setAsideOnCard = 0
@@ -177,7 +177,7 @@ struct CullBurstsEndView: View {
     }
 }
 
-/// "Look at Set-Aside Photos": every photo marked Reject, the ones most likely rejected by mistake first.
+/// "Look at Rejected Photos": every photo marked Reject, the ones most likely rejected by mistake first.
 /// Tapping one opens its burst in the review. Nothing is moved or deleted here.
 struct CullSetAsidePhotosView: View {
     let model: CullSessionModel
@@ -191,7 +191,7 @@ struct CullSetAsidePhotosView: View {
         NavigationStack {
             Group {
                 if entries.isEmpty {
-                    ContentUnavailableView("No Set-Aside Photos", systemImage: "checkmark.circle",
+                    ContentUnavailableView("No Rejected Photos", systemImage: "checkmark.circle",
                                            description: Text("You haven't rejected any photos."))
                 } else {
                     ScrollView {
@@ -208,7 +208,7 @@ struct CullSetAsidePhotosView: View {
                     }
                 }
             }
-            .navigationTitle("Set-Aside Photos")
+            .navigationTitle("Rejected Photos")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -232,7 +232,7 @@ struct CullSetAsidePhotosView: View {
         }
         .buttonStyle(.plain)
         .cullQuickLook(model: model, id: entry.id)
-        .accessibilityLabel("\(name), set aside")
+        .accessibilityLabel("\(name), rejected")
         .accessibilityHint("Opens its burst.")
     }
 }

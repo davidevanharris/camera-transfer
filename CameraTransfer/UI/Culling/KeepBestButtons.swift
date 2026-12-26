@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// "Keep Best 1 · sets 23 aside" and "Keep Best 2 · sets 22 aside" under the photo, in Burst Review and
-/// One-Handed Review: one tap keeps the top frames by the existing rank, sets the rest aside, and moves
+/// "Keep Best 1 · rejects 23" and "Keep Best 2 · rejects 22" under the photo, in Burst Review and
+/// One-Handed Review: one tap keeps the top frames by the existing rank, rejects the rest, and moves
 /// on (the review's `onDone`). Side by side in one row of equal widths (a label may shrink a little or wrap
 /// to two lines), stacked at accessibility text sizes. Hidden for a single photo and a focus stack; Keep
 /// Best 2 is hidden for a burst of 2 (`CullKeepBestRule.isOffered`).

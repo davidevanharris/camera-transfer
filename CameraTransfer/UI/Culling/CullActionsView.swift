@@ -270,7 +270,7 @@ struct CullActionsView: View {
 
     @ViewBuilder
     private var cardOutputs: some View {
-        // No row for a zero count: shown when there are rejects to set aside or files to move back.
+        // No row for a zero count: shown when there are rejects to move or files to move back.
         if !rejects.isEmpty || rejectedOnCard > 0 {
             Section {
                 if !rejects.isEmpty {
@@ -290,7 +290,7 @@ struct CullActionsView: View {
                     .disabled(actionsDisabled)
                 }
             } header: {
-                Text("Set rejects aside").sectionLabel()
+                Text("Move rejects to a folder").sectionLabel()
             } footer: {
                 Text("Moves every file of each shot you marked reject into a \(CullRejectMover.folderName) folder on the card, keeping its folder path. Nothing is deleted; culling and the importer skip that folder, and you can move everything back.")
             }

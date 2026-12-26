@@ -208,7 +208,7 @@ enum SafeToFormatWording {
                 let whereText = places.isEmpty ? "" : " Copies were found in " + places.joined(separator: ", ") + "."
                 return "Every file on the card, including files from earlier imports, was compared with a copy it has.\(whereText) This app never formats your card."
             }
-            return "All \(report.totalFiles) photos and videos listed have a verified copy. Not checked: shots culling set aside in the _Rejected folder, and other files on the card (settings, sidecar files). This is not a verdict on the whole card: to check every file, open the card with Browse Files."
+            return "All \(report.totalFiles) photos and videos listed have a verified copy. Not checked: shots culling moved to the _Rejected folder, and other files on the card (settings, sidecar files). This is not a verdict on the whole card: to check every file, open the card with Browse Files."
         }
     }
 

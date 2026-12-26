@@ -19,8 +19,8 @@ final class CullBurstsEndTests: XCTestCase {
 
     func testTheSummaryLine() {
         XCTAssertEqual(CullBurstsEnd.headline(summary()), "All 23 bursts reviewed")
-        XCTAssertEqual(CullBurstsEnd.countsLine(summary()), "31 kept \u{00B7} 290 set aside")
-        XCTAssertEqual(CullBurstsEnd.summaryLine(summary()), "All 23 bursts reviewed \u{00B7} 31 kept \u{00B7} 290 set aside")
+        XCTAssertEqual(CullBurstsEnd.countsLine(summary()), "31 kept \u{00B7} 290 rejected")
+        XCTAssertEqual(CullBurstsEnd.summaryLine(summary()), "All 23 bursts reviewed \u{00B7} 31 kept \u{00B7} 290 rejected")
     }
 
     func testOneBurst() {
@@ -29,7 +29,7 @@ final class CullBurstsEndTests: XCTestCase {
 
     func testLargeCountsAreGrouped() {
         let line = CullBurstsEnd.countsLine(summary(kept: 1_200, setAside: 0))
-        XCTAssertEqual(line, "\(1_200.formatted()) kept \u{00B7} 0 set aside")
+        XCTAssertEqual(line, "\(1_200.formatted()) kept \u{00B7} 0 rejected")
     }
 
     func testSkippedBurstsAreNotCalledReviewed() {
@@ -61,7 +61,7 @@ final class CullBurstsEndTests: XCTestCase {
 
     func testButtonTitles() {
         XCTAssertEqual(CullBurstsEnd.finishTitle, CullFinishWording.buttonTitle)
-        XCTAssertEqual(CullBurstsEnd.setAsideTitle, "Look at Set-Aside Photos")
+        XCTAssertEqual(CullBurstsEnd.setAsideTitle, "Look at Rejected Photos")
     }
 
     func testSetAsideButtonOnlyWithSetAsidePhotos() {

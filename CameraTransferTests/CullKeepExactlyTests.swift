@@ -128,7 +128,7 @@ final class CullKeepExactlyTests: XCTestCase {
         XCTAssertEqual(plan.changes[id("other")], .reject)
         XCTAssertEqual(plan.changes[id("f1")], .keep)
         XCTAssertNil(plan.changes[id("k1")])
-        XCTAssertTrue(CullKeepExactlyWording.notes(plan).first?.contains("Nothing you kept is set aside") ?? false)
+        XCTAssertTrue(CullKeepExactlyWording.notes(plan).first?.contains("Nothing you kept is rejected") ?? false)
     }
 
     func testOwnersKeepsCoverTheirSpecies() {
@@ -161,8 +161,8 @@ final class CullKeepExactlyTests: XCTestCase {
                                         setAside: Set((0..<1172).map { id("s\($0)") }), keepCount: 40,
                                         setAsideCount: 1172, untouched: 0,
                                         protectedCount: 0, speciesCount: 6, changes: [:])
-        XCTAssertEqual(CullKeepExactlyWording.preview(plan, locale: en), "Keeps 40 of 1,212 \u{00B7} sets 1,172 aside \u{00B7} 6 species")
-        XCTAssertEqual(CullKeepExactlyWording.done(plan, locale: en), "Kept 40, set 1,172 aside")
+        XCTAssertEqual(CullKeepExactlyWording.preview(plan, locale: en), "Keeps 40 of 1,212 \u{00B7} rejects 1,172 \u{00B7} 6 species")
+        XCTAssertEqual(CullKeepExactlyWording.done(plan, locale: en), "Kept 40, rejected 1,172")
         XCTAssertEqual(CullKeepExactlyWording.applyTitle(plan, locale: en), "Keep 40")
     }
 
@@ -362,7 +362,7 @@ final class CullKeepExactlySessionTests: XCTestCase {
         XCTAssertEqual(model.decision(id("a2")), .reject)
         XCTAssertEqual(model.decision(id("a3")), .reject)
         XCTAssertEqual(model.decision(id("b1")), .reject)
-        XCTAssertEqual(center.current?.title, "Kept 2, set 3 aside")
+        XCTAssertEqual(center.current?.title, "Kept 2, rejected 3")
 
         XCTAssertFalse(model.applyKeepExactly(2, center: center), "applying again changes nothing")
 
