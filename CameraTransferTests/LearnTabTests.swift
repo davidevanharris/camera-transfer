@@ -6,8 +6,8 @@ import UIKit
 /// Learn home screen starts work by itself.
 @MainActor
 final class LearnTabTests: XCTestCase {
-    func testLearnIsTheFourthTab() {
-        XCTAssertEqual(AppTab.allCases, [.importer, .cull, .onDevice, .learn])
+    func testLearnIsTheLastTab() {
+        XCTAssertEqual(AppTab.allCases, [.home, .importer, .cull, .onDevice, .learn])
     }
 
     func testTitleAndSymbol() {
@@ -26,7 +26,7 @@ final class LearnTabTests: XCTestCase {
         // The values stored before the Learn tab existed still mean what they meant.
         XCTAssertEqual(AppTab.restored(from: "library"), .onDevice)
         XCTAssertEqual(AppTab.restored(from: "cameras"), .importer)
-        XCTAssertEqual(AppTab.restored(from: "Learn"), .importer, "stored values are exact")
+        XCTAssertEqual(AppTab.restored(from: "Learn"), .home, "stored values are exact")
     }
 
     func testKeyboardShortcut() {

@@ -190,6 +190,8 @@ enum KeyShortcuts {
     // Keys used directly on real buttons (so the button's own disabled state applies).
     static let help = s("help", "Keyboard Shortcuts", .character("/"), .shift, [.global], .app)
     static let helpCommand = s("help", "Keyboard Shortcuts", .character("/"), .command, [.global], .photos)
+    /// ⌘0: Home is the first tab, but ⌘1…⌘4 stay where they were before it was added.
+    static let tabHome = s("tabHome", "Go to Home", .character("0"), .command, [.global], .photos)
     static let tabImport = s("tabImport", "Go to Import", .character("1"), .command, [.global], .photos)
     static let tabCull = s("tabCull", "Go to Cull", .character("2"), .command, [.global], .photos)
     static let tabOnDevice = s("tabOnDevice", "Go to In This App", .character("3"), .command, [.global], .photos)
@@ -219,7 +221,7 @@ enum KeyShortcuts {
 
     /// Global: the Go menu and the help sheet.
     static let globalShortcuts: [KeyShortcut] = [
-        help, helpCommand, tabImport, tabCull, tabOnDevice, tabLearn, settings, history,
+        help, helpCommand, tabHome, tabImport, tabCull, tabOnDevice, tabLearn, settings, history,
         importCard, cullLatest, bestOfToday
     ]
 

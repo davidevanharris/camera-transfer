@@ -267,6 +267,12 @@ enum SampleScreen: String, CaseIterable {
     /// open full screen (UI/Culling/NearbyPhotosSamples.swift).
     case nearbyPhotos = "nearby-photos"
     case nearbyViewer = "nearby-viewer"
+    /// Home (UI/Shell/HomeSamples.swift): the dashboard with an import, analysis and culls waiting, with
+    /// nothing going on, and with Cull's "i" open.
+    case home
+    case homeEmpty = "home-empty"
+    case homeInfo = "home-info"
+    case homeScrolled = "home-scrolled"
 }
 
 enum SampleMode {
@@ -374,7 +380,7 @@ enum SampleData {
         let app = AppModel()
         seedBatteries()
         // import-empty is the true first run: no camera connected, no receiver, nothing imported.
-        let firstRun = screen == .importEmpty || screen == .todayEmpty
+        let firstRun = screen == .importEmpty || screen == .todayEmpty || screen == .homeEmpty
         if !firstRun, let ricoh = app.browsers[.ricoh] {
             ricoh.connection = .connected("GR IV")
             let photos = samplePhotos(count: 30)
@@ -405,6 +411,8 @@ enum SampleData {
             }
             ftp.log = entries
         }
+        // Every screen below opened on Import before Home was added; Home's own screens choose Home.
+        app.selectedTab = .importer
         switch screen {
         case .cameras:
             app.selectedTab = .importer
@@ -550,6 +558,8 @@ enum SampleData {
             TripsSamples.prepareToday(app, empty: screen == .todayEmpty)
         case .trips, .tripDay:
             app.selectedTab = .importer
+        case .home, .homeEmpty, .homeInfo, .homeScrolled:
+            HomeSamples.prepare(app, screen: screen)
         }
         return app
     }
