@@ -26,6 +26,7 @@ struct InfoButton: View {
                 .presentationCompactAdaptation(.sheet)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
+                .presentationBackground(Color.dsSurface)
                 .preferredColorScheme(InstrumentTheme.colorScheme)
         }
         .onAppear { if startsOpen || PhotoEditorSampleHost.openInfoTopic == topic { showing = true } }
@@ -43,7 +44,8 @@ struct InfoTopicView: View {
             ScrollView { content }
         }
         .frame(idealWidth: 360, maxWidth: 420)
-        .background(Color.dsSurface)
+        // Top-aligned on the whole sheet (iPhone); the popover keeps its natural size.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var content: some View {
