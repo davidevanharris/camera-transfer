@@ -256,6 +256,7 @@ final class PhotoEditorModel {
             saves = opening.saves
             storedEditIsForAnotherFile = opening.storedEditIsForAnotherFile
             savedReference = initial
+            if let note = original.openNote { show(note, error: true) }
             if let note = opening.note, message == nil { show(note, error: false) }
             document = initial
             presets = store.allPresets()
@@ -275,6 +276,16 @@ final class PhotoEditorModel {
         } catch {
             loadState = .failed((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
         }
+    }
+
+    /// Opens the other file of a RAW+JPEG pair and remembers the choice for the next photo.
+    /// Only without unsaved changes (the open edit belongs to the file it was made on).
+    func switchPairFile(to file: PhotoEditPairFile) async {
+        guard !hasUnsavedChanges, original?.pairChoiceOffered == true else { return }
+        persistNow()
+        PhotoEditPairChoice.save(file)
+        message = nil
+        await open()
     }
 
     // MARK: Editing

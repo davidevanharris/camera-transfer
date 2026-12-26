@@ -15,6 +15,7 @@ enum EditHelpTopic: String, CaseIterable, Identifiable, Sendable {
     case size
     case metadata
     case favoriteNewPhoto
+    case editedFile
     // Editor tool sections
     case rawDevelop
     case light
@@ -75,6 +76,7 @@ enum EditHelpTopic: String, CaseIterable, Identifiable, Sendable {
         case .size: return "Size"
         case .metadata: return "Metadata"
         case .favoriteNewPhoto: return "Favorite the New Photo"
+        case .editedFile: return "RAW or JPEG"
         case .rawDevelop: return "RAW Develop"
         case .light: return "Light"
         case .color: return "Color"
@@ -135,6 +137,11 @@ enum EditHelpTopic: String, CaseIterable, Identifiable, Sendable {
         case .favoriteNewPhoto:
             return "Marks the copy as a Favorite as it is added to Photos, so it shows in Favorites. "
                 + "The original's Favorite mark is not changed. The app remembers this choice for the next save."
+        case .editedFile:
+            return "A camera's RAW+JPEG pair is one item in Photos with two files. "
+                + "The RAW holds more highlight, shadow and colour detail, so it has the most room to edit; the JPEG is the camera's finished look. "
+                + "When an item has both, you can switch, and your choice is used for the next photos too. "
+                + "Save to Original works only on the main file (usually the JPEG); from the RAW, save a new photo."
         case .rawDevelop:
             return "Settings of the RAW decoder, applied as the RAW file is turned into a picture. "
                 + "Temperature and Tint set the white balance; RAW Exposure and the recovery slider use the extra highlight and shadow detail the RAW holds. "

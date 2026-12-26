@@ -114,6 +114,10 @@ struct PhotoEditorView: View {
             }
         }
         .background(shortcuts)
+        .onDisappear {
+            // A pair's other file was read into a temporary folder for this editor.
+            if model.original?.openedAlternate == true { PhotoEditPairFiles.removeAll() }
+        }
     }
 
     /// Single keys (no modifier) would fire while typing in a text field, an alert or a sheet.
@@ -147,6 +151,7 @@ struct PhotoEditorView: View {
         if isWide {
             VStack(spacing: 0) {
                 topBar
+                fileBar
                 HStack(spacing: 0) {
                     VStack(spacing: 0) {
                         PhotoEditorCanvas(model: model, compareHeld: compareHeld)
@@ -161,6 +166,7 @@ struct PhotoEditorView: View {
         } else {
             VStack(spacing: 0) {
                 topBar
+                fileBar
                 ZStack(alignment: .topLeading) {
                     PhotoEditorCanvas(model: model, compareHeld: compareHeld)
                     if model.showHistogram && !typeSize.isAccessibilitySize {
@@ -220,6 +226,43 @@ struct PhotoEditorView: View {
         // A fixed bar: its words stop growing at the largest standard size so they never wrap
         // into the photo; the tool controls below keep scaling.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    /// Which file is open ("Editing the RAW"), with the switch to the other file of a RAW+JPEG pair.
+    @ViewBuilder
+    private var fileBar: some View {
+        if let original = model.original {
+            HStack(spacing: Spacing.s) {
+                Text(original.openedFileLine)
+                    .font(.footnote)
+                    .foregroundStyle(Color.dsSecondaryLabel)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("editor.openedFile")
+                if original.pairChoiceOffered, let pair = original.pair, let open = original.openedPairFile {
+                    let other: PhotoEditPairFile = open == .raw ? .processed : .raw
+                    Button(PhotoEditOpenedFile.switchTitle(to: other, pair: pair)) {
+                        Task { await model.switchPairFile(to: other) }
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .disabled(model.hasUnsavedChanges || model.isSaving)
+                    .accessibilityHint(model.hasUnsavedChanges
+                                       ? "Save or keep your changes first; the edit belongs to the file it was made on."
+                                       : "Opens the other file of this pair and uses it for the next photos too.")
+                    .accessibilityIdentifier("editor.switchPairFile")
+                } else if original.pair != nil, !original.pairChoiceOffered {
+                    Text(PhotoEditOpenedFile.noChoiceWithPhotosEdit)
+                        .font(.caption)
+                        .foregroundStyle(Color.dsSecondaryLabel)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                InfoButton(topic: .editedFile)
+                    .padding(.vertical, -Spacing.s)
+            }
+            .padding(.horizontal, Spacing.l)
+            .background(CullWorkspace.surface)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        }
     }
 
     /// Press and hold shows the original; VoiceOver users get a toggle.

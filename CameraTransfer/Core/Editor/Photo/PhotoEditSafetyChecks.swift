@@ -19,6 +19,8 @@ enum PhotoEditLinkCheck {
         case notInPhotos
         /// Changing a Photos item needs Limited or Full Access (the app may only add).
         case needsReadAccess
+        /// The other file of a RAW+JPEG pair is open; Photos keeps edits on the main file only.
+        case pairAlternateFile
 
         /// The line under the disabled "Save to Original in Photos" choice.
         var explanation: String {
@@ -28,6 +30,7 @@ enum PhotoEditLinkCheck {
             case .otherPhoto: return "Not available: in Photos this file is not the item\u{2019}s main photo (for a RAW+JPEG pair, the JPEG is). Use Save as New Photo."
             case .notInPhotos: return "Not available: the Photos item made from this file is no longer in Photos."
             case .needsReadAccess: return "Not available: changing a Photos item needs Limited or Full Access to Photos."
+            case .pairAlternateFile: return "Not available: you opened the second file of this RAW+JPEG pair, and Photos keeps edits only on its main file. Use Save as New Photo."
             }
         }
     }
