@@ -33,7 +33,8 @@
             "Because focus checking improved, your photos are analyzed again once after this update. Your Keep and Reject marks and your unfinished culls stay, and the earlier results are shown until the new ones are ready. This now happens overnight while the device charges, or while you use Cull.",
             "Cull lists the culls you have not finished under Continue Reviewing. Tap one to carry on with its saved analysis and marks; only photos added since are analyzed.",
             "Analyze new photos overnight: while your iPhone or iPad is charging and not in use, the app analyzes new photos so Cull and Best Photos are ready in the morning. iOS picks the time, and it never uses the network. It is on; turn it off in Settings > Cull Settings.",
-            "The photo editor has small i buttons that explain 10-bit, formats, colour space and each tool. Save as New Photo can mark the copy as a Favorite, after cropping in Cull or Best Photos too."
+            "The photo editor has small i buttons that explain 10-bit, formats, colour space and each tool. Save as New Photo can mark the copy as a Favorite, after cropping in Cull or Best Photos too.",
+            "After you drag the crop frame, the photo zooms in a moment later so the crop fills the screen, as in Photos. With Reduce Motion it jumps instead of moving."
           ]
         },
         {

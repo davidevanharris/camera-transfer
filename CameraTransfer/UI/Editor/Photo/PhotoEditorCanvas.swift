@@ -14,6 +14,10 @@ struct PhotoEditorCanvas: View {
     @GestureState private var pan: CGSize = .zero
     @GestureState private var holding = false
     @State private var bounds: CGSize = .zero
+    /// While cropping: the photo frame held during a crop drag and the pause after it (nil: zoomed
+    /// to the current crop, `PhotoEditCropZoom`).
+    @State private var cropHold: CGRect?
+    @State private var pendingCropZoom: Task<Void, Never>?
     @Environment(\.displayScale) private var displayScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -29,7 +33,9 @@ struct PhotoEditorCanvas: View {
         GeometryReader { geo in
             let size = geo.size
             let fit = fitRect(content: model.previewSize, in: size)
-            let frame = displayedFrame(fit: fit, bounds: size)
+            let frame = model.isCropping
+                ? (cropHold ?? PhotoEditCropZoom.frame(photo: model.previewSize, crop: model.document.geometry.crop, canvas: size))
+                : displayedFrame(fit: fit, bounds: size)
             ZStack {
                 CullWorkspace.surface
                 if let image = showsOriginal ? (model.originalPreview ?? model.preview) : model.preview {
@@ -101,7 +107,8 @@ struct PhotoEditorCanvas: View {
             }
             .overlay {
                 if model.isCropping && !showsOriginal {
-                    PhotoEditorCropOverlay(model: model, frame: frame)
+                    PhotoEditorCropOverlay(model: model, frame: frame, onDrag: { active in cropDrag(active, current: frame) })
+                        .clipped()
                 } else if model.section == .local && model.groupIndex > 0 && !showsOriginal {
                     PhotoEditorMaskOverlay(model: model, frame: frame)
                 } else if model.section == .retouch && !showsOriginal {
@@ -132,6 +139,8 @@ struct PhotoEditorCanvas: View {
                 }
             }
             .onChange(of: model.isCropping) { _, cropping in
+                pendingCropZoom?.cancel()
+                cropHold = nil
                 if cropping {
                     zoom = 1
                     offset = .zero
@@ -143,6 +152,27 @@ struct PhotoEditorCanvas: View {
             .onChange(of: model.renderGeneration) { _, _ in requestDetailIfNeeded(fit: fit, bounds: size) }
             .onChange(of: zoom) { _, _ in requestDetailIfNeeded(fit: fit, bounds: size) }
             .onChange(of: offset) { _, _ in requestDetailIfNeeded(fit: fit, bounds: size) }
+        }
+    }
+
+    // MARK: Crop zoom
+
+    /// A crop drag holds the current view; a moment after it ends the photo zooms so the new crop
+    /// fills the canvas (a jump with Reduce Motion).
+    private func cropDrag(_ active: Bool, current: CGRect) {
+        pendingCropZoom?.cancel()
+        if active {
+            if cropHold == nil { cropHold = current }
+            return
+        }
+        pendingCropZoom = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(PhotoEditCropZoom.delay * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            if reduceMotion {
+                cropHold = nil
+            } else {
+                withAnimation(.easeInOut(duration: 0.35)) { cropHold = nil }
+            }
         }
     }
 

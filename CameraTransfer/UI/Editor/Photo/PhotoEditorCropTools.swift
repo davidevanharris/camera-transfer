@@ -169,6 +169,9 @@ struct PhotoEditorCropOverlay: View {
     @Bindable var model: PhotoEditorModel
     /// The displayed photo in the canvas's coordinates.
     let frame: CGRect
+    /// True while a handle or the frame is dragged, false when the drag ends (the canvas holds its
+    /// zoom during a drag and zooms to the new crop a moment after).
+    var onDrag: (Bool) -> Void = { _ in }
 
     @State private var start: PhotoEditRect?
     @State private var dragging = false
@@ -183,12 +186,14 @@ struct PhotoEditorCropOverlay: View {
     var body: some View {
         let rect = viewRect(crop)
         ZStack {
-            Path { p in
-                p.addRect(frame)
-                p.addRect(rect)
+            // The dimmed outside as four bands (they move smoothly when the canvas zooms).
+            ForEach(Array(dimBands(rect).enumerated()), id: \.offset) { _, band in
+                Rectangle()
+                    .fill(Color.black.opacity(0.55))
+                    .frame(width: band.width, height: band.height)
+                    .position(x: band.midX, y: band.midY)
+                    .allowsHitTesting(false)
             }
-            .fill(Color.black.opacity(0.55), style: FillStyle(eoFill: true))
-            .allowsHitTesting(false)
             if dragging {
                 Path { p in
                     for i in 1..<3 {
@@ -221,6 +226,15 @@ struct PhotoEditorCropOverlay: View {
         .accessibilityLabel("Crop frame")
         .accessibilityValue("\(Int((crop.width * 100).rounded())) percent wide, \(Int((crop.height * 100).rounded())) percent high")
         .accessibilityHint("To change it, use the Crop Left, Right, Top and Bottom sliders in the crop tool (under Edges on iPhone).")
+    }
+
+    private func dimBands(_ r: CGRect) -> [CGRect] {
+        let f = frame
+        func band(_ x0: CGFloat, _ y0: CGFloat, _ x1: CGFloat, _ y1: CGFloat) -> CGRect {
+            CGRect(x: x0, y: y0, width: max(x1 - x0, 0), height: max(y1 - y0, 0))
+        }
+        return [band(f.minX, f.minY, f.maxX, r.minY), band(f.minX, r.maxY, f.maxX, f.maxY),
+                band(f.minX, r.minY, r.minX, r.maxY), band(r.maxX, r.minY, f.maxX, r.maxY)]
     }
 
     private func point(for handle: PhotoEditCropHandle, in r: CGRect) -> CGPoint {
@@ -260,6 +274,7 @@ struct PhotoEditorCropOverlay: View {
                 let from = start ?? crop
                 if start == nil { start = from }
                 dragging = true
+                onDrag(true)
                 let ratio = model.document.geometry.aspect.ratio(frame: model.frameSize)
                 let next = PhotoEditCropMath.drag(from, handle: handle,
                                                   dx: Double(value.translation.width / max(frame.width, 1)),
@@ -271,6 +286,7 @@ struct PhotoEditorCropOverlay: View {
                 start = nil
                 dragging = false
                 model.commit("Crop")
+                onDrag(false)
             }
     }
 }

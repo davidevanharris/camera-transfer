@@ -118,3 +118,42 @@ enum PhotoEditCropMath {
         return out
     }
 }
+
+/// Crop zoom (as in Photos): after a crop drag ends, the photo is scaled and moved so the crop frame
+/// is shown as large as fits the canvas, with a margin of dimmed photo around it. Pure, for tests.
+/// The crop is normalised to the displayed photo (already turned and flipped), as the crop overlay
+/// draws it, so quarter turns and flips need no extra handling here.
+enum PhotoEditCropZoom {
+    /// Space kept around the zoomed crop frame, so its handles and some of the dimmed outside show.
+    static let margin: CGFloat = 28
+    /// Never enlarge the photo more than this over the fitted view (a 5% crop would otherwise be 20x).
+    static let maximumScale: CGFloat = 8
+
+    /// The photo's displayed frame that shows `crop` centred and as large as fits `canvas` less
+    /// `margin` on each side. `photo`: the photo's size in any unit (only the aspect ratio counts).
+    static func frame(photo: CGSize, crop: PhotoEditRect, canvas: CGSize, margin: CGFloat = margin) -> CGRect {
+        guard photo.width > 0, photo.height > 0, canvas.width > 0, canvas.height > 0 else {
+            return CGRect(origin: .zero, size: canvas)
+        }
+        // The photo fitted to the whole canvas (scale 1 of the zoom).
+        let fitScale = min(canvas.width / photo.width, canvas.height / photo.height)
+        let fitted = CGSize(width: photo.width * fitScale, height: photo.height * fitScale)
+        let cw = max(CGFloat(crop.width), 1e-3) * fitted.width
+        let ch = max(CGFloat(crop.height), 1e-3) * fitted.height
+        let available = CGSize(width: max(canvas.width - 2 * margin, 1), height: max(canvas.height - 2 * margin, 1))
+        let scale = min(min(available.width / cw, available.height / ch), maximumScale)
+        let size = CGSize(width: fitted.width * scale, height: fitted.height * scale)
+        let midX = (CGFloat(crop.x) + CGFloat(crop.width) / 2) * size.width
+        let midY = (CGFloat(crop.y) + CGFloat(crop.height) / 2) * size.height
+        return CGRect(x: canvas.width / 2 - midX, y: canvas.height / 2 - midY, width: size.width, height: size.height)
+    }
+
+    /// Where `crop` appears in the canvas for a displayed photo `frame`.
+    static func cropRect(_ crop: PhotoEditRect, in frame: CGRect) -> CGRect {
+        CGRect(x: frame.minX + CGFloat(crop.x) * frame.width, y: frame.minY + CGFloat(crop.y) * frame.height,
+               width: CGFloat(crop.width) * frame.width, height: CGFloat(crop.height) * frame.height)
+    }
+
+    /// Seconds after a drag ends before the zoom (Photos waits a moment too).
+    static let delay: Double = 0.5
+}
