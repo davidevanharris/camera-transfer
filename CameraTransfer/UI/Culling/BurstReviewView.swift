@@ -49,6 +49,11 @@ struct BurstReviewView: View {
     @AppStorage(BurstHeadStrip.expandedKey) private var closeUpsExpanded = false
     /// Natural height of the text block under the photo (measured), shown up to `CullReviewLayout`'s cap.
     @State private var detailsHeight: CGFloat = 160
+    /// Measured height of the filmstrip and the decisions, so the text block never pushes the photo under its
+    /// minimum share.
+    @State private var bottomHeight: CGFloat = 180
+    /// The band's one-line reason, opened to its full text by a tap.
+    @State private var reasonExpanded = false
     /// The clipping warning for the photo on screen (`CullClippingWarningModel`), while it is on.
     @State private var clipping = CullClippingWarningModel()
     @AppStorage(SettingsKey.cullExperimentalComposite) private var experimentalCompositeSwitch = false
@@ -158,20 +163,31 @@ struct BurstReviewView: View {
                                                                               sizeIndex: typeSize.layoutIndex,
                                                                               closeUpsExpanded: closeUpsExpanded,
                                                                               columnWidth: Double(geometry.size.width)))
-                    let compactBottom = CullReviewLayout.compactBottom(columnWidth: Double(geometry.size.width),
-                                                                       columnHeight: Double(geometry.size.height),
-                                                                       sizeIndex: typeSize.layoutIndex)
+                    let band = CullReviewLayout.arrangement(columnWidth: Double(geometry.size.width),
+                                                            columnHeight: Double(geometry.size.height),
+                                                            sizeIndex: typeSize.layoutIndex) == .band
+                    let minimumPhoto = geometry.size.height * CGFloat(CullReviewLayout.minimumPhotoShare)
+                    // The text block gives way first: never so tall that the photo drops under its minimum share.
+                    let detailsRoom = max(0, geometry.size.height - minimumPhoto - bottomHeight)
                     VStack(spacing: 0) {
                         imageArea(burst: burst, wide: wide)
                             // A new photo view for each burst: nothing the previous burst's photo showed or
                             // was animating (a swipe's incoming frame, its zoom) carries over to the next.
                             .id(burst.id)
-                            .frame(minHeight: geometry.size.height * ControlLayout.minimumImageShare(sizeIndex: typeSize.layoutIndex),
-                                   maxHeight: .infinity)
-                            // Cull is immersive (the shell's slot steps aside): the Undo message shows here.
+                            .frame(minHeight: minimumPhoto, maxHeight: .infinity)
+                            // Cull is immersive (the shell's slot steps aside): the Undo message shows here. In the
+                            // band the open Close-ups strip lies over the bottom of the photo instead of shrinking it.
                             .overlay(alignment: .bottom) {
-                                UndoBanner(center: UndoCenter.shared, commandZ: false)
-                                    .padding(.bottom, 8)
+                                VStack(spacing: Spacing.s) {
+                                    UndoBanner(center: UndoCenter.shared, commandZ: false)
+                                    if band && closeUpsExpanded {
+                                        BurstHeadStrip(model: model, burst: burst, current: current, refresh: images.count,
+                                                       part: .content) { id in current = id }
+                                            .padding(.vertical, Spacing.s)
+                                            .background(.black.opacity(0.72))
+                                    }
+                                }
+                                .padding(.bottom, band && closeUpsExpanded ? 0 : 8)
                             }
                             .overlay(alignment: .top) {
                                 if let focusNote {
@@ -187,16 +203,22 @@ struct BurstReviewView: View {
                                 }
                             }
                         ScrollView(.vertical) {
-                            details(burst: burst, wide: wide)
-                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { detailsHeight = $0 }
+                            Group {
+                                if band { bandDetails(burst: burst) } else { details(burst: burst, wide: wide) }
+                            }
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { detailsHeight = $0 }
                         }
                         .scrollBounceBehavior(.basedOnSize)
-                        .frame(height: min(detailsHeight, detailsCap))
-                        filmstrip(burst: burst, thumbSize: CGFloat(CullReviewLayout.filmstripThumb(columnWidth: Double(geometry.size.width),
-                                                                                                  columnHeight: Double(geometry.size.height),
-                                                                                                  sizeIndex: typeSize.layoutIndex)),
-                                  width: geometry.size.width)
-                        decisionBar(burst: burst, width: geometry.size.width, compact: compactBottom)
+                        .frame(height: min(detailsHeight, band ? detailsHeight : detailsCap, detailsRoom))
+                        VStack(spacing: 0) {
+                            filmstrip(burst: burst, thumbSize: CGFloat(CullReviewLayout.filmstripThumb(columnWidth: Double(geometry.size.width),
+                                                                                                      columnHeight: Double(geometry.size.height),
+                                                                                                      sizeIndex: typeSize.layoutIndex)),
+                                      width: geometry.size.width, compact: band)
+                            decisionBar(burst: burst, width: geometry.size.width, compact: band)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bottomHeight = $0 }
                     }
                     .onAppear {
                         viewportLongEdgePixels = Int(max(geometry.size.width, geometry.size.height) * displayScale)
@@ -334,7 +356,7 @@ struct BurstReviewView: View {
         case 0:
             Color.black
         case 1:
-            pane(id: ids[0], burst: burst, label: nil)
+            carousel(id: ids[0], burst: burst)
         case 2:
             let layout = wide ? AnyLayout(HStackLayout(spacing: 2)) : AnyLayout(VStackLayout(spacing: 2))
             layout {
@@ -357,6 +379,82 @@ struct BurstReviewView: View {
                 }
             }
         }
+    }
+
+    /// One photo, as in Photos: the current frame aspect-fit in the middle, and in the spare width beside it the
+    /// frames before and after, dimmed and cut at the edges (`CullReviewLayout.carousel`). Tapping one moves to it
+    /// (the same step as the arrow keys, so the filmstrip, the haptic and the scrub tick follow). Zoomed in, the
+    /// photo has the whole width and nothing peeks.
+    private func carousel(id: CullContentID, burst: CullBurstState) -> some View {
+        let index = burst.frameIDs.firstIndex(of: id)
+        let previousID = index.flatMap { $0 > 0 ? burst.frameIDs[$0 - 1] : nil }
+        let nextID = index.flatMap { $0 + 1 < burst.frameIDs.count ? burst.frameIDs[$0 + 1] : nil }
+        let currentImage = neighboursReady >= 0 && previewsReady >= 0
+            ? (displayImage(id) ?? BurstHeadStrip.bestImage(id, in: model.images)) : nil
+        return GeometryReader { box in
+            let plan = CullReviewLayout.carousel(boxWidth: Double(box.size.width), boxHeight: Double(box.size.height),
+                                                 aspect: currentImage.flatMap(Self.aspect),
+                                                 hasPrevious: previousID != nil, hasNext: nextID != nil,
+                                                 zoomed: model.zoom.isZoomed)
+            let paneWidth = CGFloat(plan.paneWidth)
+            let paneMinX = (box.size.width - paneWidth) / 2
+            let gap = CGFloat(CullReviewLayout.neighbourGap)
+            ZStack(alignment: .topLeading) {
+                Color.black
+                if plan.previousVisible > 0, let previousID {
+                    neighbourPeek(previousID, burst: burst, offset: -1, height: CGFloat(plan.photoHeight),
+                                  visible: CGFloat(plan.previousVisible), x: 0, boxHeight: box.size.height)
+                }
+                if plan.nextVisible > 0, let nextID {
+                    neighbourPeek(nextID, burst: burst, offset: 1, height: CGFloat(plan.photoHeight),
+                                  visible: CGFloat(plan.nextVisible), x: paneMinX + paneWidth + gap, boxHeight: box.size.height)
+                }
+                pane(id: id, burst: burst, label: nil)
+                    .frame(width: paneWidth, height: box.size.height)
+                    .frame(width: box.size.width, height: box.size.height)
+            }
+            .frame(width: box.size.width, height: box.size.height)
+            .clipped()
+        }
+    }
+
+    /// A frame beside the current one: at the photo's height, dimmed, cut at the box's edge; a tap moves to it.
+    /// Only the visible part is a view (and a tap target), so nothing reaches past the photo's box.
+    private func neighbourPeek(_ id: CullContentID, burst: CullBurstState, offset: Int, height: CGFloat,
+                               visible: CGFloat, x: CGFloat, boxHeight: CGFloat) -> some View {
+        let image = neighboursReady >= 0 && previewsReady >= 0 ? model.images.slideImage(id) : nil
+        let aspect = image.flatMap(Self.aspect) ?? 1.5
+        let width = height * CGFloat(aspect)
+        return Button {
+            step(offset, burst: burst)
+        } label: {
+            Group {
+                if let image {
+                    Image(uiImage: image).resizable().scaledToFill()
+                } else {
+                    Color.white.opacity(0.08)
+                }
+            }
+            .frame(width: width, height: height)
+            .clipped()
+            .overlay(CullDecisionBorder(decision: model.decision(id)))
+            .opacity(CullReviewLayout.neighbourOpacity)
+            // The previous frame shows its trailing side, the next its leading side, as when sliding.
+            .frame(width: min(visible, width), height: height, alignment: offset < 0 ? .trailing : .leading)
+            .clipped()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        // The previous frame's part ends at the gap before the photo.
+        .offset(x: offset < 0 ? x + visible - min(visible, width) : x, y: (boxHeight - height) / 2)
+        .accessibilityLabel(offset < 0 ? "Previous frame" : "Next frame")
+        .accessibilityValue(model.item(id)?.name ?? "")
+        .help(offset < 0 ? "Previous frame" : "Next frame")
+    }
+
+    private static func aspect(_ image: UIImage) -> Double? {
+        let size = pixelSize(image)
+        return size.width > 0 && size.height > 0 ? Double(size.width / size.height) : nil
     }
 
     private func pane(id: CullContentID, burst: CullBurstState, label: String?) -> some View {
@@ -654,6 +752,94 @@ struct BurstReviewView: View {
         }
     }
 
+    /// The band (`CullReviewLayout.Arrangement.band`): one compact line of name, mark and facts, the reason on one
+    /// line (a tap opens it in full), with the Close-ups switch and the view tools beside them. Rare notes (stack bar,
+    /// camera capture line, notices, take-off banner) keep their rows above and below.
+    @ViewBuilder
+    private func bandDetails(burst: CullBurstState) -> some View {
+        VStack(spacing: 0) {
+            if let stack = burst.stack {
+                stackBar(burst: burst, stack: stack)
+            }
+            HStack(alignment: .center, spacing: Spacing.m) {
+                bandSummary(burst: burst)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                BurstHeadStrip(model: model, burst: burst, current: current, refresh: images.count, part: .toggle) { id in current = id }
+                    .fixedSize()
+                viewTools(burst: burst)
+            }
+            .padding(.horizontal, Spacing.l)
+            .padding(.vertical, Spacing.xxs)
+            if let line = model.item(burst.bestID)?.shot?.omCapture?.line {
+                Text(line)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Spacing.l)
+                    .padding(.bottom, Spacing.xs)
+            }
+            if let notice = model.reviewNotice {
+                Text(notice)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Spacing.l)
+                    .padding(.bottom, Spacing.xs)
+            }
+            TakeOffBannerSlot(model: model, frameIDs: burst.frameIDs,
+                              onGoTo: { current = $0 }, onUndoMessage: { showToast($0) })
+        }
+    }
+
+    /// The band's text: "IMG_4002 ★ Best pick · Frame 2 of 5 · Sharpness #1 (100%) · …" on one line, then the flags
+    /// and the reason on one line. The full facts are in Details and VoiceOver.
+    @ViewBuilder
+    private func bandSummary(burst: CullBurstState) -> some View {
+        if let id = current {
+            let rank = burst.ranks[id]
+            let mark = model.mark(id)
+            let image = images[id] ?? model.images.cachedDisplay(id)
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                HStack(spacing: 6) {
+                    Text(model.item(id)?.name ?? "Photo")
+                        .font(.subheadline.weight(.semibold))
+                        .layoutPriority(2)
+                    if let symbol = mark.symbol {
+                        Image(systemName: symbol)
+                            .font(.subheadline)
+                            .foregroundStyle(CullStyle.tint(mark))
+                            .accessibilityHidden(true)
+                    }
+                    Text(markText(mark: mark, rank: rank))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .layoutPriority(1)
+                    Text(factsLine(id: id, burst: burst, rank: rank))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .monospaced()
+                }
+                .lineLimit(1)
+                HStack(spacing: Spacing.m) {
+                    frameFlags(id: id, burst: burst, rank: rank, image: image)
+                        .fixedSize()
+                    if showWhy, let caption = model.caption(for: id) {
+                        Text(caption)
+                            .font(.footnote)
+                            .lineLimit(reasonExpanded ? nil : 1)
+                            .multilineTextAlignment(.leading)
+                            .contentShape(Rectangle())
+                            .onTapGesture { reasonExpanded.toggle() }
+                            .accessibilityLabel("Why: \(caption)")
+                    }
+                }
+            }
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
     private func inspectorBar(burst: CullBurstState, wide: Bool) -> some View {
         let layout = wide ? AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.m))
                           : AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
@@ -843,7 +1029,7 @@ struct BurstReviewView: View {
 
     /// The burst's frames in a strip that works like the scrubber in Photos (`PhotoStrip`): drag it and the
     /// frame under the centre shows at once; it comes to rest with a frame centred.
-    private func filmstrip(burst: CullBurstState, thumbSize: CGFloat, width: CGFloat) -> some View {
+    private func filmstrip(burst: CullBurstState, thumbSize: CGFloat, width: CGFloat, compact: Bool = false) -> some View {
         let frames = burst.frameIDs
         return PhotoStrip(ids: frames, current: current, metrics: PhotoStripMetrics(height: thumbSize),
                           animated: !(reduceMotion || scrubber.fingerDown || playing),
@@ -862,7 +1048,8 @@ struct BurstReviewView: View {
                           onSelect: { id in current = id }) { id, cell in
             stripCell(id: id, burst: burst, size: thumbSize, cell: cell)
         }
-        .padding(.vertical, Spacing.xs)
+        // Tighter in the band (an iPad in landscape), where every point under the photo shows.
+        .padding(.vertical, compact ? Spacing.xxs : Spacing.xs)
     }
 
     /// VoiceOver's value for the strip: "Frame 3 of 12", then what the frame's own label says.
@@ -965,11 +1152,15 @@ struct BurstReviewView: View {
             if compact {
                 // Wide and short (an iPad in landscape): one row under the filmstrip, so the photo keeps the height.
                 HStack(alignment: .center, spacing: Spacing.m) {
-                    decisionRow(burst: burst, width: width * 0.48)
-                        .frame(width: width * 0.48 - Spacing.l)
+                    // Narrower (the burst list open): the Burst Actions menu shows only its symbol, so Keep Best
+                    // keeps room for its words.
+                    let narrow = width < 900
+                    let share: CGFloat = narrow ? 0.44 : 0.48
+                    decisionRow(burst: burst, width: width * share, height: CGFloat(CullReviewLayout.bandButtonHeight))
+                        .frame(width: width * share - Spacing.l)
                     KeepBestButtons(model: model, burst: burst, showsKeyHints: showsKeyHints) { keepBestDone($0) }
                         .frame(maxWidth: .infinity)
-                    burstActions(burst: burst, width: 150)
+                    burstActions(burst: burst, width: 150, menuIconOnly: narrow)
                         .fixedSize()
                 }
             } else {
@@ -984,7 +1175,8 @@ struct BurstReviewView: View {
                 goToNextBurst()
             }
             if !compact { burstActions(burst: burst, width: width - 32) }
-            if !burst.isReady {
+            // The band's line already says "Analyzing" beside the photo's name: no extra row taken from the photo.
+            if !burst.isReady && !compact {
                 Text("Still analyzing this burst. Suggestions may change.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -993,16 +1185,17 @@ struct BurstReviewView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, Spacing.l)
-        .padding(.top, Spacing.xs)
-        .padding(.bottom, Spacing.s)
+        .padding(.top, compact ? Spacing.xxs : Spacing.xs)
+        .padding(.bottom, compact ? Spacing.xs : Spacing.s)
     }
 
 
     /// Undo, Reject, Keep and Favorite in one floating group (glass on iOS 26 and later).
-    private func decisionRow(burst: CullBurstState, width: CGFloat) -> some View {
+    private func decisionRow(burst: CullBurstState, width: CGFloat, height: CGFloat = 54) -> some View {
         DecisionRow(width: width - 32 - 12,
                     canUndo: model.canUndo,
                     isFavorite: current.map { model.isFavorite($0) } == true,
+                    height: height,
                     onUndo: { model.undo(); CullHaptics.undo() },
                     onReject: { requestDecision(.reject, burst: burst) },
                     onKeep: { requestDecision(.keep, burst: burst) },
@@ -1020,7 +1213,7 @@ struct BurstReviewView: View {
     }
 
     /// Clear, Reject Burst and Next Burst, in words when they fit.
-    private func burstActions(burst: CullBurstState, width: CGFloat) -> some View {
+    private func burstActions(burst: CullBurstState, width: CGFloat, menuIconOnly: Bool = false) -> some View {
         AdaptiveActionRow(actions: [
             // "Clear" in the row (it sits beside the photo's mark and keeps the row in words at xLarge); the
             // menus and VoiceOver say "Clear Mark" / "Clear the mark on this photo".
@@ -1038,7 +1231,7 @@ struct BurstReviewView: View {
             },
             RowAction(id: "next", title: "Next Burst", symbol: "forward.end") { goToNextBurst() }
         ], width: min(width, 760), menuTitle: "Burst Actions", menuSymbol: "rectangle.stack", allowsIconsOnly: false,
-           style: .quiet)
+           style: .quiet, menuIconOnly: menuIconOnly)
         .font(.subheadline)
         .frame(maxWidth: 760)
     }

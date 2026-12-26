@@ -16,7 +16,12 @@ struct BurstHeadStrip: View {
     /// Bumped by the review when previews are decoded (the image cache is not observable), so sharper crops
     /// replace soft ones.
     var refresh: Int = 0
+    /// What to show: the row with its strip under it, or (Burst Review's band on a wide iPad) only the switch,
+    /// or only the open strip, which the band lays over the bottom of the photo.
+    var part: Part = .all
     let onSelect: (CullContentID) -> Void
+
+    enum Part { case all, toggle, content }
 
     @AppStorage(BurstHeadStrip.expandedKey) private var expanded = false
     @Environment(\.displayScale) private var displayScale
@@ -27,45 +32,52 @@ struct BurstHeadStrip: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Button {
-                if reduceMotion { expanded.toggle() } else { withAnimation(.easeInOut(duration: 0.2)) { expanded.toggle() } }
-            } label: {
-                HStack(spacing: Spacing.xs) {
-                    Image(systemName: "chevron.right")
-                        .rotationEffect(.degrees(expanded ? 90 : 0))
-                        .font(.footnote.weight(.semibold))
-                    Text("Close-ups")
-                        .font(.dsFootnote.weight(.semibold))
-                    Spacer(minLength: 0)
-                }
-                .frame(minHeight: HitTarget.minimum)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
-            .accessibilityLabel("Close-ups")
-            .accessibilityValue(expanded ? "Shown" : "Hidden")
-            .accessibilityHint("Shows a close-up of each frame to compare sharpness")
-            if expanded {
-                // Always something to see: the crops, or a plain line saying why there are none. The strip has its
-                // own height, so a crowded column cannot squeeze it to nothing (a tap on the row then showed nothing).
-                let content = CloseUpsContent.decide(subjects: burst.frameIDs.map { id in
-                    model.analyses[id].map { $0.subjectMethod != .centre }
-                })
-                if let line = content.line {
-                    Text(line)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.bottom, Spacing.xs)
-                } else {
-                    strip
-                        .frame(height: cellSize + stripCaptionHeight)
-                }
-            }
+            if part != .content { toggle }
+            if expanded && part != .toggle { content }
         }
-        .padding(.horizontal, Spacing.screen)
+        .padding(.horizontal, part == .toggle ? 0 : Spacing.screen)
+    }
+
+    private var toggle: some View {
+        Button {
+            if reduceMotion { expanded.toggle() } else { withAnimation(.easeInOut(duration: 0.2)) { expanded.toggle() } }
+        } label: {
+            HStack(spacing: Spacing.xs) {
+                Image(systemName: "chevron.right")
+                    .rotationEffect(.degrees(expanded ? 90 : 0))
+                    .font(.footnote.weight(.semibold))
+                Text("Close-ups")
+                    .font(.dsFootnote.weight(.semibold))
+                if part != .toggle { Spacer(minLength: 0) }
+            }
+            .frame(minHeight: HitTarget.minimum)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.secondary)
+        .accessibilityLabel("Close-ups")
+        .accessibilityValue(expanded ? "Shown" : "Hidden")
+        .accessibilityHint("Shows a close-up of each frame to compare sharpness")
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        // Always something to see: the crops, or a plain line saying why there are none. The strip has its
+        // own height, so a crowded column cannot squeeze it to nothing (a tap on the row then showed nothing).
+        let decided = CloseUpsContent.decide(subjects: burst.frameIDs.map { id in
+            model.analyses[id].map { $0.subjectMethod != .centre }
+        })
+        if let line = decided.line {
+            Text(line)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, Spacing.xs)
+        } else {
+            strip
+                .frame(height: cellSize + stripCaptionHeight)
+        }
     }
 
     private var strip: some View {

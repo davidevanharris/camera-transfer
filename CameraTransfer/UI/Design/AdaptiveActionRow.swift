@@ -46,6 +46,9 @@ struct AdaptiveActionRow: View {
     /// Icons alone only where every symbol is standard (zoom, compare, info); otherwise a menu.
     var allowsIconsOnly = true
     var style: Style = .bordered
+    /// The menu (when the actions do not fit) shows only its symbol; its title stays its spoken label. For a narrow
+    /// band beside other buttons (Burst Review on an iPad in landscape with the burst list open).
+    var menuIconOnly = false
 
     enum Style {
         /// Every action in a grey capsule (one-handed review, where each is a thumb target).
@@ -90,8 +93,12 @@ struct AdaptiveActionRow: View {
                 }
             } label: {
                 Label(menuTitle, systemImage: menuSymbol)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .labelStyle(AdaptiveLabelStyle(iconOnly: menuIconOnly))
+                    .frame(maxWidth: menuIconOnly ? nil : .infinity, minHeight: 44)
+                    .frame(minWidth: menuIconOnly ? 44 : nil)
             }
+            .accessibilityLabel(menuTitle)
+            .help(menuTitle)
             .buttonStyle(.bordered)
             .buttonBorderShape(.roundedRectangle(radius: Radius.button))
         }

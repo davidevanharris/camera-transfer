@@ -49,6 +49,10 @@ enum SampleScreen: String, CaseIterable {
     /// The Cull full-screen viewer: one photo, and Compare 2 zoomed in (linked zoom).
     case cullFull = "cull-full"
     case cullFullCompare = "cull-full-compare"
+    /// Burst Review inside a fixed-size box (`-SampleBoxSize 1000x690`, default 1000 x 690; `-SampleBoxAspect 4x3`
+    /// for 4:3 photos, else 3:2), scaled down to fit the screen: what a landscape iPad column shows, on a portrait
+    /// simulator (UI/Debug/SampleReviewBox.swift).
+    case cullReviewBox = "cull-review-box"
     /// Debug: the camera's own subject and eye boxes read from a synthetic OM SYSTEM file and drawn on a generated
     /// picture, in two orientations (UI/Debug/CameraSubjectBoxSamples.swift).
     case cameraSubjectBox = "camera-subject-box"
@@ -454,9 +458,11 @@ enum SampleData {
             writeSampleLibrary()
         case .cull, .cullBest, .cullBestDays, .cameraSubjectBox:
             app.selectedTab = .cull
-        case .cullBursts, .cullReview, .cullInspect, .cullFull, .cullFullCompare:
+        case .cullBursts, .cullReview, .cullInspect, .cullFull, .cullFullCompare, .cullReviewBox:
             app.selectedTab = .cull
-            if let folder = try? writeSampleBursts() {
+            let box = screen == .cullReviewBox ? SampleReviewBox.photoSize : nil
+            if let folder = try? (box == nil ? writeSampleBursts()
+                                  : writeSampleBursts(name: SampleReviewBox.cardName, photoSize: box ?? .zero)) {
                 let session = CullSessionModel()
                 session.skipCameraChooser = true
                 session.start(FileCullSource(folder: folder))
@@ -681,7 +687,8 @@ enum SampleData {
     /// on a long burst.
     static var longBurst: Int { max(0, min(400, UserDefaults.standard.integer(forKey: "SampleLongBurst"))) }
 
-    static func writeSampleBursts(name: String = "BURST_CARD", firstNumber: Int = 4000) throws -> URL {
+    static func writeSampleBursts(name: String = "BURST_CARD", firstNumber: Int = 4000,
+                                  photoSize: CGSize = CGSize(width: 1200, height: 800)) throws -> URL {
         let long = longBurst
         let name = long > 0 && name == "BURST_CARD" ? "BURST_CARD_LONG\(long)" : name
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
@@ -699,7 +706,7 @@ enum SampleData {
                 // Same scene within a burst (index by burst), slightly different frames.
                 // A long burst shoots at 10 frames a second, each frame numbered.
                 let shot = burst == 0 && long > 0 ? base.addingTimeInterval(Double(frame) * 0.1) : date
-                try SampleImages.jpegData(index: burst * 7, size: CGSize(width: 1200, height: 800), date: shot,
+                try SampleImages.jpegData(index: burst * 7 + (photoSize.width == 1200 && photoSize.height == 800 ? 0 : frame), size: photoSize, date: shot,
                                           label: burst == 0 && long > 0 ? "\(frame + 1)" : nil).write(to: url)
             }
         }
@@ -708,7 +715,7 @@ enum SampleData {
             number += 1
             if FileManager.default.fileExists(atPath: url.path) { continue }
             let date = base.addingTimeInterval(TimeInterval(2400 + single * 600))
-            try SampleImages.jpegData(index: 50 + single, size: CGSize(width: 1200, height: 800), date: date).write(to: url)
+            try SampleImages.jpegData(index: 50 + single, size: photoSize, date: date).write(to: url)
         }
         return card
     }
@@ -858,6 +865,8 @@ struct SampleScreenHost: View {
                 }
         case .cullFull, .cullFullCompare:
             SampleFullScreenHost(app: app, compare: screen == .cullFullCompare)
+        case .cullReviewBox:
+            SampleReviewBox(app: app)
         case .cameraSubjectBox:
             CameraSubjectBoxSamples.view()
         case .rawPairing:
