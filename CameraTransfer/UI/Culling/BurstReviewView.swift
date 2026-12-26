@@ -1108,6 +1108,9 @@ struct BurstReviewView: View {
                             Text("#\(rank.sharpnessRank)")
                                 .font(.caption2.monospaced().bold())
                                 .foregroundStyle(.white)
+                                // A two-digit rank stays on one line instead of wrapping inside the badge.
+                                .lineLimit(1)
+                                .fixedSize()
                         }
                         if let symbol = mark.symbol {
                             Image(systemName: symbol)
@@ -1119,6 +1122,7 @@ struct BurstReviewView: View {
                                 .foregroundStyle(.gray)
                         }
                     }
+                    .fixedSize()
                     .padding(.horizontal, 3)
                     .padding(.vertical, 2)
                     .background(.black.opacity(0.6), in: Capsule())
