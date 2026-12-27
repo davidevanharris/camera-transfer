@@ -22,6 +22,10 @@ struct TimeEstimate: Equatable, Sendable {
     /// arrives in bursts (Photos taking a block every few seconds) otherwise reads as almost no
     /// speed between the bursts, and the figure runs to thousands of hours.
     var rateWindow: TimeInterval = 30
+    /// No report at all for this long means the work was paused (the app was away, the phone locked,
+    /// iOS suspended it), not slow: the estimate starts again from the next report. Counting the pause
+    /// as slow work made the figure jump to many hours right after the app was opened again.
+    var pauseGap: TimeInterval = 60
 
     private(set) var startedAt: Date?
     private(set) var lastSample: (date: Date, done: Double)?
@@ -56,6 +60,17 @@ struct TimeEstimate: Equatable, Sendable {
             return
         }
         let dt = now.timeIntervalSince(last.date)
+        if dt > pauseGap {
+            startedAt = now
+            lastSample = (now, done)
+            rate = nil
+            samples = 0
+            recentFinishes = []
+            window = []
+            lastProgressAt = nil
+            shownSeconds = nil
+            return
+        }
         // Reports closer together than this are folded into the next one (their progress counts
         // then; dropping it made bursts of finished items look like no progress).
         guard dt > 0.05 else { return }
