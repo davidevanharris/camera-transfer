@@ -1913,7 +1913,42 @@ final class ImportEngine {
 
     /// Stage B: adds staged units to the destination, several per change block when it can, falling
     /// back to one at a time when a block fails so each failure is attributed to its own item.
+    ///
+    /// The same file listed twice (a camera that writes every photo to both card slots) is added once:
+    /// the card stage can copy both before Photos has the first, so a unit whose files this run already
+    /// put in the destination is recorded as already imported here, and a second copy in the same block
+    /// waits for the block before it (it is added only if the first did not go in).
     private func deliver(_ batch: [StagedImportUnit], context: RunContext) async {
+        var pending = batch
+        while !pending.isEmpty {
+            var now: [StagedImportUnit] = []
+            var later: [StagedImportUnit] = []
+            if context.options.destination == .share {
+                now = pending
+            } else {
+                let doneThisRun = context.box.sync { $0.doneThisRun }
+                var inBlock = LedgerProvider(identities: [])
+                for staged in pending {
+                    if staged.unit.items.allSatisfy({ doneThisRun.importedReason(for: $0) != nil }) {
+                        record(staged.unit.id, .alreadyImported, context: context)
+                        context.box.sync { $0.summary.skippedAlreadyImported += 1 }
+                        try? FileManager.default.removeItem(at: staged.directory)
+                        log.append("\(staged.unit.name) is the same file as one this import just added; not adding it again")
+                        finishProgress(staged.unit, delivered: false, context: context)
+                    } else if staged.unit.items.allSatisfy({ inBlock.importedReason(for: $0) != nil }) {
+                        later.append(staged)
+                    } else {
+                        inBlock.add(staged.unit.items.map(\.identity))
+                        now.append(staged)
+                    }
+                }
+            }
+            await deliverBlock(now, context: context)
+            pending = later
+        }
+    }
+
+    private func deliverBlock(_ batch: [StagedImportUnit], context: RunContext) async {
         guard !batch.isEmpty else { return }
         let box = context.box
         box.sync { box in
@@ -1981,7 +2016,10 @@ final class ImportEngine {
             }
         }
         for staged in ready {
-            if box.sync({ $0.stopAll }) { break }
+            // Stopped (by you, or iOS ending background time, which can also be why a block just failed):
+            // what is left stays copied and to do. A Photos change started now could be cut off by the
+            // suspension and leave an item whose fate is unknown.
+            if box.sync({ $0.stopAll }) || context.isCancelled() { break }
             let start = Date()
             let handed = HandedIdentifiers()
             do {
