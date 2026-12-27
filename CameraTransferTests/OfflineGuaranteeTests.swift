@@ -143,10 +143,16 @@ final class OfflineSourceScanTests: XCTestCase {
             "import Firebase", "Crashlytics", "import Sentry", "import Amplitude", "import Mixpanel", "import AppCenter",
             "import MetricKit", "ASWebAuthenticationSession", "openURL(URL(string: \"http"
         ]
+        // Owner-approved exception (2026-12-26): the optional results sync keeps its own small documents in
+        // the owner's iCloud container. Only this one file may use these two calls; nothing else may.
+        let approved: [String: Set<String>] = [
+            "ubiquityIdentityToken": ["ResultsSyncICloudTransport.swift"],
+            "forUbiquityContainerIdentifier": ["ResultsSyncICloudTransport.swift"]
+        ]
         var problems: [String] = []
         for (name, lines) in try sources() {
             for (index, line) in lines.enumerated() {
-                for token in forbidden where line.contains(token) {
+                for token in forbidden where line.contains(token) && !(approved[token]?.contains(name) ?? false) {
                     problems.append("\(name):\(index + 1): \(token)")
                 }
             }

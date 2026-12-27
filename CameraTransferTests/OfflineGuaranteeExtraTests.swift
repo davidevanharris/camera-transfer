@@ -91,7 +91,8 @@ final class OfflineGuaranteeExtraTests: XCTestCase {
          #"\b(?:Data|String|NSData|NSString|NSDictionary|NSArray)\s*\(\s*contentsOf\s*:\s*URL\s*\(\s*string"#, [], ""),
         ("Online maps and geocoding", #"\b(?:CLGeocoder|MKMapSnapshotter|MKLocalSearch|MKDirections|MKMapView|import\s+MapKit)\b"#, [], ""),
         ("Push", #"\bregisterForRemoteNotifications\b|\bpushType\s*:\s*+(?!nil\b)"#, [], ""),
-        ("Cloud and analytics", #"\b(?:CKContainer|NSUbiquitous\w*|ubiquityIdentityToken|import\s+(?:CloudKit|Firebase\w*|Sentry|MetricKit))\b"#, [], "")
+        ("Cloud and analytics", #"\b(?:CKContainer|NSUbiquitous\w*|ubiquityIdentityToken|import\s+(?:CloudKit|Firebase\w*|Sentry|MetricKit))\b"#,
+         ["ResultsSyncICloudTransport.swift"], "owner-approved 2026-12-26: the optional results sync's documents in the owner's iCloud container")
     ]
 
     /// Creating a URLSession (any spelling) is allowed only in LocalSession's factory.
