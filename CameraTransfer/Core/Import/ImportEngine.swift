@@ -2009,11 +2009,13 @@ final class ImportEngine {
                     }, context: context)
                     ready.removeAll { landed[$0.unit.id] != nil }
                 }
-                if context.isCancelled(), let handedIDs = handed.value, !handedIDs.isEmpty {
-                    // The app was being stopped or suspended inside the change: Photos may still commit
-                    // it (or did, and could not be asked). The units stay "inside a Photos change" so the
-                    // next run looks for them first (bounded re-checks, then name and time; with add-only
-                    // access they are reported as maybe in Photos), never added a second time blindly.
+                if context.isCancelled(), let handedIDs = handed.value, !handedIDs.isEmpty,
+                   destination.existingAssets(Array(Set(handedIDs.values)).sorted()) == nil {
+                    // The app was being stopped or suspended inside the change and cannot look into Photos
+                    // (add-only access): Photos may have committed it all the same. The units stay "inside a
+                    // Photos change", so the next run reports them as maybe in Photos instead of adding a
+                    // second copy. (With full access the next run looks for their journaled assets when it
+                    // starts, so putting them back to "to do" is safe there and costs no waiting.)
                     let uncertain = ready.filter { handedIDs[$0.unit.id] != nil }
                     ready.removeAll { handedIDs[$0.unit.id] != nil }
                     box.sync { $0.summary.cancelled = true }
@@ -2242,9 +2244,10 @@ final class ImportEngine {
         if context.isCancelled(), !(error is ImportDeliveryError) {
             // Stopped (by you, or by iOS when the app was suspended) while Photos was adding it: the
             // copy stays to do, so Resume adds it; it is not reported as failed (it was, and then Resume
-            // skipped it). When the change had reached Photos (identifier journaled), Photos may still
-            // commit it: it stays "inside a Photos change", and the next run checks before adding it.
-            if case .delivering? = box.sync({ $0.state.statuses[unit.id] }) {
+            // skipped it). When the change had reached Photos (identifier journaled) and this app cannot
+            // look into Photos, Photos may have committed it all the same: it stays "inside a Photos
+            // change", and the next run reports it as maybe in Photos rather than adding it again.
+            if case .delivering(let asset?)? = box.sync({ $0.state.statuses[unit.id] }), destination.assetExists(asset) == nil {
                 box.sync { $0.summary.cancelled = true }
                 log.append("Stopped inside the Photos change of \(unit.name) (\(ImportErrorDetail(error).line)); the next run checks whether Photos has it before adding it")
                 return

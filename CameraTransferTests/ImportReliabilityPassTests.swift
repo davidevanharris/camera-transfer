@@ -267,12 +267,13 @@ final class ImportReliabilityPassTests: XCTestCase {
     // MARK: Committed, yet reported as failed, while the app was being suspended
 
     func testABlockCommittedAsTheAppWasSuspendedIsNeverAddedTwiceWithAddOnlyAccess() async throws {
-        for mode in [ImportPipelineMode.oneAtATime, .pipelined] {
+        for (mode, canRead) in [(ImportPipelineMode.oneAtATime, false), (.pipelined, false), (.oneAtATime, true), (.pipelined, true)] {
             try? FileManager.default.removeItem(at: directory)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let source = makeSource(4)
             let destination = ScriptedDestination()
-            destination.canRead = false
+            destination.canRead = canRead
+            let started = Date()
             let flag = ImportCancelFlag()
             destination.beforeBlock = { _, index in
                 if index == 1 {
@@ -294,6 +295,7 @@ final class ImportReliabilityPassTests: XCTestCase {
             let second = makeEngine(source, destination)
             let (_, after) = await second.run(state: reloaded, units: units, mode: mode, isCancelled: { false }, onProgress: { _, _ in })
             XCTAssertTrue(destination.adds.values.allSatisfy { $0 == 1 }, "\(mode): never a second copy in Photos: \(destination.adds)")
+            XCTAssertLessThan(Date().timeIntervalSince(started), 5, "\(mode), can read \(canRead): no waiting on the clock after the interruption")
             // What the app cannot check is said to be maybe in Photos, never added again on its own.
             for id in units.map(\.id) where destination.adds[id] == 1 {
                 switch after.status(of: id) {
