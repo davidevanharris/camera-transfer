@@ -8,7 +8,7 @@ import UIKit
 enum ResultsSyncFeature {
     /// The switch in Settings is shown only when this is true: it needs the iCloud transport and a build
     /// signed with the iCloud capability. False: Settings offers only "Send results" and "Open results".
-    static let transportReady = false
+    static let transportReady = true
 
     static let enabledKey = "resultsSync.enabled"
 
