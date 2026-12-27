@@ -35,6 +35,25 @@ final class ImportCancelFlag: @unchecked Sendable {
     }
 }
 
+/// Import tapped while the card is still being checked against Photos starts when the check ends, and
+/// only for what it was tapped for. Pure.
+enum ImportDeferredStart: Equatable {
+    case start
+    /// Another card was opened during the wait: Import was not tapped for it.
+    case otherCardOpened
+    /// The photos you picked turned out to be in Photos already (the check hid them). An empty
+    /// selection means "everything shown", which nobody asked for.
+    case pickedAlreadyInPhotos
+
+    static let pickedAlreadyInPhotosMessage = "The photos you picked are already in Photos. Nothing was imported."
+
+    static func decide(tappedSourceID: String, currentSourceID: String?, pickedSome: Bool, selectionNowEmpty: Bool) -> ImportDeferredStart {
+        guard currentSourceID == tappedSourceID else { return .otherCardOpened }
+        if pickedSome && selectionNowEmpty { return .pickedAlreadyInPhotos }
+        return .start
+    }
+}
+
 struct ImportSourceEntry: Identifiable {
     let id: String
     let name: String
@@ -257,6 +276,8 @@ final class ImporterModel {
     /// The system's background time for a running import (replaceable in tests).
     @ObservationIgnored var background = ImportBackgroundActivity()
     @ObservationIgnored private var interruptedByBackground = false
+    /// The queue was not started because iOS paused the running import (started when the app is back).
+    @ObservationIgnored private var queueHeldForBackgroundPause = false
     /// The session iOS paused in the background that goes on by itself: its next run says so.
     @ObservationIgnored private var announceBackgroundContinue: String?
     @ObservationIgnored private var started = false
@@ -405,6 +426,10 @@ final class ImporterModel {
         }
         #endif
         autoResumeIfNeeded()
+        if queueHeldForBackgroundPause, !isImporting {
+            queueHeldForBackgroundPause = false
+            startNextQueued()
+        }
         checkPendingRAWs(trigger: "the app came to the front")
     }
 
@@ -503,7 +528,9 @@ final class ImporterModel {
 
     private func resumeAfterBackgroundPause() {
         guard interruptedByBackground, !isImporting, UIApplication.shared.applicationState == .active else { return }
-        guard let id = lastRunSessionID, let state = ImportJournal.shared.load(sessionID: id), !state.isComplete else {
+        // Paused or ended by the person (also after iOS paused it): never continued by itself.
+        guard let id = lastRunSessionID, marks.mark(for: id) == nil,
+              let state = ImportJournal.shared.load(sessionID: id), !state.isComplete else {
             interruptedByBackground = false
             return
         }
@@ -514,6 +541,11 @@ final class ImporterModel {
     /// Carries on with `state` after iOS paused it in the background (the app is in front again).
     /// `waited`: seconds already spent waiting for its camera or card to be listed again.
     func continueAfterBackgroundPause(_ state: ImportSessionState, waited: TimeInterval = 0) {
+        // Paused or ended by the person while it waited (for the camera to be listed again): stays so.
+        guard marks.mark(for: state.header.sessionID) == nil else {
+            announceBackgroundContinue = nil
+            return
+        }
         // Said once the run is going again (the run clears older messages as it starts).
         announceBackgroundContinue = state.header.sessionID
         let present = sources.contains { $0.id == state.header.sourceID }
@@ -1179,6 +1211,9 @@ final class ImporterModel {
             let waiting = "Checking this card against your Photos library first\u{2026}"
             message = waiting
             let limit = cardCheckWaitLimit
+            // What Import was tapped for: this card, and these photos when some were picked.
+            let tappedSourceID = source.id
+            let pickedSome = !selection.isEmpty
             Task { [weak self] in
                 let deadline = Date().addingTimeInterval(limit)
                 while let self, self.cardLibraryCheckPending, Date() < deadline {
@@ -1187,6 +1222,16 @@ final class ImporterModel {
                 guard let self, self.startAfterCardCheck else { return }
                 self.startAfterCardCheck = false
                 if self.message == waiting { self.message = nil }
+                switch ImportDeferredStart.decide(tappedSourceID: tappedSourceID, currentSourceID: self.currentSourceID,
+                                                  pickedSome: pickedSome, selectionNowEmpty: self.selection.isEmpty) {
+                case .start: break
+                case .otherCardOpened:
+                    ImportLog.shared.append("Import tapped for one card did not start: another card was opened during the Photos check")
+                    return
+                case .pickedAlreadyInPhotos:
+                    self.message = ImportDeferredStart.pickedAlreadyInPhotosMessage
+                    return
+                }
                 if self.cardLibraryCheckPending {
                     // Never wait without end: go on, and say which items were not checked.
                     let unchecked = self.chosenItems.filter { self.importedReasons[$0.id] == nil }.count
@@ -1322,19 +1367,45 @@ final class ImporterModel {
     /// would add nothing: the screen offers Read Again instead).
     func cardShowsNoneOf(_ state: ImportSessionState) -> Bool {
         guard currentSource != nil, state.header.sourceID == currentSourceID, !isScanning else { return false }
+        // A list cut short (a camera that came back slowly after the app was away) says nothing about
+        // what is missing: never "not found", never "the card may have been formatted".
+        guard cardListingIncomplete(forSource: state.header.sourceID) == nil else { return false }
         let plan = resumePlan(for: state)
         return plan.runnable == 0 && plan.missing > 0
     }
 
     func retryFailed(addUncertain: Bool = false) {
-        guard !isImporting, let state = session ?? pendingResume ?? unfinishedSessions.first else { return }
+        guard !isImporting, let state = retryTarget else { return }
         if let source = currentSource, state.header.sourceID == source.id {
+            // Another card under the same id (a reused reader or folder): never read as this import's
+            // files, as Resume already refuses (audit finding 3).
+            if isDifferentCard(state, source) {
+                pendingResume = state
+                resumeNote = ImportResumeUnits.differentCardNote(state.header.sourceName)
+                ImportLog.shared.append("Try Again refused: the connected card is not the one \(state.header.sourceName)'s import came from")
+                return
+            }
             let engine = makeEngine(source: source, options: state.header.options)
             run(engine: engine, state: state, units: units(for: state), includeFailed: true, retryUncertain: addUncertain)
         } else if !state.stagedRecords.isEmpty {
             // Failed items whose copies are still here can be retried without the card.
             continueStaged(state, includeFailed: true, retryUncertain: addUncertain)
+        } else {
+            message = "Connect \(state.header.sourceName), then tap Try Again."
         }
+    }
+
+    /// The import Try Again is shown for: the same choice the status block makes (the finished run of
+    /// the open card, else the open card's unfinished import), never an older run of another card.
+    var retryTarget: ImportSessionState? {
+        if summary != nil, let state = session, currentSource == nil || state.header.sourceID == currentSourceID {
+            return state
+        }
+        if let pending = pendingResume, currentSourceID == nil || pending.header.sourceID == currentSourceID {
+            return pending
+        }
+        if currentSource != nil { return nil }
+        return session ?? pendingResume ?? unfinishedSessions.first
     }
 
     /// Failed items that may already be in Photos (Try Again leaves them alone; finding 12).
@@ -1529,9 +1600,15 @@ final class ImporterModel {
             }
             // Paused by iOS while the app was briefly away and it is back already: carry on now.
             self.autoResumeIfNeeded()
-            // The next queued import starts by itself, unless you stopped this one.
+            // The next queued import starts by itself, unless you stopped this one, or iOS paused it: the
+            // app then has no background time left, and the paused import goes on first when the app
+            // is back (`appBecameActive` starts the queue after it).
+            self.queueHeldForBackgroundPause = false
             if summary.stopReason == .userStopped, !self.queuedImports.isEmpty {
                 self.message = "You stopped the import. \(self.queuedImports.count == 1 ? "1 import is" : "\(self.queuedImports.count) imports are") still waiting: start or remove them below."
+            } else if summary.stopReason == .systemPaused, !self.queuedImports.isEmpty, !self.isImporting {
+                self.queueHeldForBackgroundPause = true
+                ImportLog.shared.append("Queued imports wait: iOS paused the running one; it goes on first when the app is back")
             } else {
                 self.startNextQueued()
             }
@@ -1641,14 +1718,16 @@ final class ImporterModel {
         progress = snapshot
         // Time left by size, the card and Photos timed apart: "Estimating…", then one steady figure.
         timeEstimate.add(cardBytesDone: snapshot.cardBytesDone, photosBytesDone: snapshot.bytesDone,
-                         bytesTotal: snapshot.bytesTotal, cardFinished: snapshot.cardFinished || cardFinished, at: now)
+                         bytesTotal: snapshot.bytesTotal,
+                         // Card reading ended (also when the card was pulled): only Photos is left to time.
+                         cardFinished: snapshot.cardFinished || snapshot.cardStageEnded || cardFinished, at: now)
         if timeEstimate.text != timeLeftText { timeLeftText = timeEstimate.text }
         if snapshot.cardStageEnded && snapshot.cardNotCopied > 0 && !addingStagedOnly {
             cardKeepWarning = ImportCardStage.message(notCopied: snapshot.cardNotCopied, keepForDelete: false)
         }
         let input = ImportETAEstimator.Input(cardBytesDone: snapshot.cardBytesDone,
                                              cardBytesTotal: snapshot.bytesTotal,
-                                             cardFinished: snapshot.cardFinished || cardFinished,
+                                             cardFinished: snapshot.cardFinished || snapshot.cardStageEnded || cardFinished,
                                              photosItemsDone: snapshot.unitsDone,
                                              photosItemsTotal: snapshot.unitsTotal,
                                              photosBytesDone: snapshot.bytesDone,
@@ -1940,6 +2019,7 @@ final class ImporterModel {
     }
 
     private func discardUnfinishedNow(_ state: ImportSessionState) {
+        stopAutomaticContinuation()
         // Photos that exist only on the card: their list is saved in Files first, so the record of what
         // is missing survives removing this import from the list. If it cannot be saved, nothing is
         // discarded.
@@ -2319,7 +2399,18 @@ final class ImporterModel {
             setMark(.paused, for: id)
         }
         resumeAfterListing = nil
+        stopAutomaticContinuation()
         if isImporting { cancel() }
+    }
+
+    /// Pause, End Import and Discard are the person's choice: nothing set up to carry the import on
+    /// by itself after iOS paused it (the continuation when the run winds down, the wait for the
+    /// camera to be listed again) may undo it.
+    private func stopAutomaticContinuation() {
+        interruptedByBackground = false
+        sourceReturnWait?.cancel()
+        sourceReturnWait = nil
+        announceBackgroundContinue = nil
     }
 
     /// End Import… (after the confirmation): stops now and keeps everything; shown as Stopped.
@@ -2329,6 +2420,7 @@ final class ImporterModel {
         guard let id else { return }
         setMark(.ended, for: id)
         resumeAfterListing = nil
+        stopAutomaticContinuation()
         ImportLog.shared.append("End Import tapped")
         if isImporting { cancel() }
     }
