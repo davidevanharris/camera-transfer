@@ -72,6 +72,16 @@ final class GroupPeopleTests: XCTestCase {
         XCTAssertNil(facts.eyesOpen)
         XCTAssertNil(facts.looking)
         XCTAssertFalse(facts.allGood)
+
+        // Head pose and pupils never measured (an older analysis): judged on smiling and eyes only...
+        var old = person(0.1)
+        old.yaw = nil
+        old.pitch = nil
+        XCTAssertTrue(GroupPeople.facts(old, config: config).allGood)
+        // ...but measured and in between the limits: not counted as good.
+        var between = person(0.1)
+        between.yaw = 25 * Double.pi / 180
+        XCTAssertFalse(GroupPeople.facts(between, config: config).allGood)
     }
 
     func testSmallCutOffAndBystanderFacesAreNotCounted() {
@@ -360,7 +370,7 @@ final class GroupPeopleTests: XCTestCase {
         XCTAssertNil(faces[0].smiling)
         let result = try XCTUnwrap(GroupPeople.score(faces, config: config))
         XCTAssertEqual(result.reference, 2)
-        XCTAssertEqual(result.allGood, 0, "unknown facts never count as yes")
+        XCTAssertEqual(result.allGood, 0, "an unknown smile never counts as yes")
         XCTAssertEqual(result.eyesOpen, 1)
         XCTAssertEqual(result.lookingMeasured, 0)
         XCTAssertEqual(GroupPeopleText.sentence(result), "1 of 2 with eyes open.")
@@ -383,5 +393,10 @@ final class GroupPeopleTests: XCTestCase {
         XCTAssertEqual(s([person(0.1, smile: false, looking: false), person(0.4, smile: false)]),
                        "Everyone's eyes open; 1 looking away.")
         XCTAssertNil(s([person(0.1, eyes: false), person(0.4, eyes: false)]))
+        // Looking not measured (older analysis): the words do not claim it.
+        var a = person(0.1), b = person(0.4)
+        a.yaw = nil
+        b.yaw = nil
+        XCTAssertEqual(s([a, b]), "Both smiling with eyes open.")
     }
 }

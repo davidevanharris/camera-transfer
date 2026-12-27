@@ -119,7 +119,8 @@ enum CullPeopleScoring {
         let bestCount = scores.values.map(\.smilingEyesOpen).max() ?? 0
         let bestFlattering = scores.values.map(\.flattering).max() ?? 0
         // Two or more people (GroupPeople.swift): the group term is the share of people smiling, with eyes
-        // open and looking at the camera, out of the burst's stable people count. Otherwise as before.
+        // open and looking at the camera, out of the burst's stable people count, relative to the burst's
+        // best frame. Otherwise as before.
         let groups = allowGroup ? GroupPeople.burst(withFaces, config: config) : nil
         let bestGroup = groups?.values.max { $1.isBetter(than: $0) }
         var result: [CullContentID: (bonus: Double, why: CullPeopleWhy)] = [:]
@@ -128,7 +129,10 @@ enum CullPeopleScoring {
             let group: Double
             var flattering = score.flattering
             if groups != nil {
-                group = groupScore?.value ?? 0
+                // Relative to the best frame of the burst, like the term it replaces (monotone, so the order of
+                // `GroupPeopleScore.isBetter` holds).
+                let bestValue = bestGroup?.value ?? 0
+                group = bestValue > 0 ? (groupScore?.value ?? 0) / bestValue : 0
                 // Someone missing from this frame counts as not flattered: the mean is over the people the
                 // burst shows, so a frame does not gain by losing a person.
                 if let groupScore, groupScore.reference > 0 {

@@ -22,7 +22,10 @@ import Foundation
 // The group score of a frame (`GroupPeopleScore`), compared in this order: everyone fully good beats any
 // partial share; then the share of people with all three facts yes; then how many have all three; then
 // how many have their eyes open, then looking, then smiling (a blink is worse than a missing smile).
-// An unknown fact never counts as yes. Within a burst the share is out of the burst's stable people count
+// An unknown fact never counts as yes, with one exception: when neither head pose nor pupils were measured
+// at all for a face (an analysis saved before they were recorded and not yet refreshed by `GazeRefresh`),
+// that face is judged on smiling and eyes only, and the words then do not claim "looking at the camera".
+// Within a burst the share is out of the burst's stable people count
 // (`stableCount`), so a frame where someone turned away or left does not win on 100% of fewer people.
 //
 // Detection only: faces are counted and compared by position and measurements; nobody is recognised,
@@ -58,9 +61,12 @@ struct GroupFaceFacts: Hashable, Sendable {
     var smiling: Bool?
     var eyesOpen: Bool?
     var looking: Bool?
+    /// Head pose or pupils were measured (false: an older analysis without them).
+    var lookingMeasured = true
 
-    /// Smiling, eyes open and looking at the camera, all measured as yes.
-    var allGood: Bool { smiling == true && eyesOpen == true && looking == true }
+    /// Smiling, eyes open and looking at the camera, all measured as yes (looking is left out only when it
+    /// was not measured at all).
+    var allGood: Bool { smiling == true && eyesOpen == true && (looking == true || (looking == nil && !lookingMeasured)) }
 }
 
 /// How a frame with two or more counted people does.
@@ -79,7 +85,7 @@ struct GroupPeopleScore: Hashable, Sendable {
     /// Measured "no" facts.
     var blinking: Int
     var lookingAway: Int
-    /// Faces whose looking fact was measured either way.
+    /// Faces whose head pose or pupils were measured.
     var lookingMeasured: Int
 
     /// People seen in the other frames of the burst but not counted in this one.
@@ -87,6 +93,8 @@ struct GroupPeopleScore: Hashable, Sendable {
     /// Share of the reference people with all three facts yes.
     var share: Double { reference > 0 ? Double(allGood) / Double(reference) : 0 }
     var everyone: Bool { reference >= GroupPeopleConfig.standard.minPeople && allGood >= reference }
+    /// Looking at the camera was measured for every counted face, so the words may speak of it.
+    var lookingKnown: Bool { counted > 0 && lookingMeasured >= counted }
 
     /// Strict order: everyone, share, count fully good, eyes open, looking, smiling.
     func isBetter(than other: GroupPeopleScore) -> Bool {
@@ -161,7 +169,7 @@ enum GroupPeople {
 
     static func facts(_ face: CullFace, config: CullConfig, group: GroupPeopleConfig = .standard) -> GroupFaceFacts {
         GroupFaceFacts(smiling: face.smiling, eyesOpen: BestPeopleQuality.eyesOpen(face, config: config),
-                       looking: looking(face, group: group))
+                       looking: looking(face, group: group), lookingMeasured: face.yaw != nil || face.pupilOffset != nil)
     }
 
     /// The group score of one frame, judged against `reference` people (at least its own count). nil
@@ -181,7 +189,7 @@ enum GroupPeople {
                                 smilingEyesOpen: all.filter { $0.smiling == true && $0.eyesOpen == true }.count,
                                 blinking: all.filter { $0.eyesOpen == false }.count,
                                 lookingAway: all.filter { $0.looking == false }.count,
-                                lookingMeasured: all.filter { $0.looking != nil }.count)
+                                lookingMeasured: all.filter(\.lookingMeasured).count)
     }
 
     /// The burst's stable people count: the largest count reached by at least `max(2, 20%)` of the frames
@@ -225,8 +233,10 @@ enum GroupPeopleText {
     static func lead(_ score: GroupPeopleScore) -> String? {
         let r = score.reference
         let all = r == 2 ? "Both" : "All \(r)"
-        if score.everyone { return "\(all) smiling, eyes open and looking at the camera" }
-        if score.allGood > 0 { return "\(score.allGood) of \(r) smiling, eyes open and looking at the camera" }
+        if score.lookingKnown {
+            if score.everyone { return "\(all) smiling, eyes open and looking at the camera" }
+            if score.allGood > 0 { return "\(score.allGood) of \(r) smiling, eyes open and looking at the camera" }
+        }
         if score.smilingEyesOpen > 0 {
             return score.smilingEyesOpen == r ? "\(all) smiling with eyes open" : "\(score.smilingEyesOpen) of \(r) smiling with eyes open"
         }
@@ -247,7 +257,7 @@ enum GroupPeopleText {
     /// group. nil when it does not.
     static func rejectReason(_ score: GroupPeopleScore, best: GroupPeopleScore) -> String? {
         guard best.isBetter(than: score) else { return nil }
-        if best.allGood > score.allGood {
+        if best.allGood > score.allGood, best.lookingKnown, score.lookingKnown {
             return "Another frame has more people smiling, eyes open and looking at the camera (\(best.allGood) of \(best.reference); this one \(score.allGood) of \(score.reference))."
         }
         if score.missing > 0 {

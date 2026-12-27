@@ -50,9 +50,11 @@ final class CullPeopleTests: XCTestCase {
         XCTAssertEqual(people?.smilingEyesOpen, 4)
         XCTAssertEqual(people?.bestInBurst, 4)
         // Five people: judged as a group (GroupPeople.swift). Head pose was not measured on these synthetic
-        // faces, so nobody counts as looking at the camera and the words say only what was measured.
+        // faces (like an older analysis), so they are judged on smiles and eyes and the words do not claim
+        // looking at the camera.
         XCTAssertEqual(people?.group?.reference, 5)
-        XCTAssertEqual(people?.group?.allGood, 0)
+        XCTAssertEqual(people?.group?.allGood, 4)
+        XCTAssertEqual(people?.group?.lookingKnown, false)
         let caption = CullExplainer.caption(why: ranks[id(1)]!.why, suggestion: .best, decision: .undecided) ?? ""
         XCTAssertTrue(caption.hasSuffix("4 of 5 smiling with eyes open."), caption)
         XCTAssertTrue((1...2).contains(CullExplainer.sentenceCount(caption)), caption)
