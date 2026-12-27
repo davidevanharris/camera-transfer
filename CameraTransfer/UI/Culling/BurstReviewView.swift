@@ -93,6 +93,7 @@ struct BurstReviewView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.isCompactHeight) private var compactHeight
 
     /// Key letters on buttons only on a wide layout with a hardware keyboard (iPad), never on a phone.
     private var showsKeyHints: Bool { HardwareKeyboard.shared.isConnected && sizeClass == .regular }
@@ -169,6 +170,42 @@ struct BurstReviewView: View {
                     let minimumPhoto = geometry.size.height * CGFloat(CullReviewLayout.minimumPhotoShare)
                     // The text block gives way first: never so tall that the photo drops under its minimum share.
                     let detailsRoom = max(0, geometry.size.height - minimumPhoto - bottomHeight)
+                    let sideRail = CompactHeightLayout.usesSideRail(compactHeight: compactHeight, width: geometry.size.width,
+                                                                    height: geometry.size.height)
+                    Group {
+                    if sideRail {
+                        // Phone landscape: the photo keeps the full height; the words, view tools, frames and
+                        // decisions are in the rail beside it (it scrolls when they are taller than the screen).
+                        let railWidth = CGFloat(CompactHeightLayout.railWidth(containerWidth: Double(geometry.size.width),
+                                                                              sizeIndex: typeSize.layoutIndex))
+                        SideRailLayout(width: geometry.size.width) {
+                            imageArea(burst: burst, wide: false)
+                                .id(burst.id)
+                                .overlay(alignment: .bottom) {
+                                    UndoBanner(center: UndoCenter.shared, commandZ: false)
+                                        .padding(.bottom, 8)
+                                }
+                                .overlay(alignment: .top) {
+                                    if let focusNote {
+                                        Text(focusNote)
+                                            .font(.subheadline.weight(.semibold))
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 6)
+                                            .overPhotoBackground(Capsule())
+                                            .foregroundStyle(.white)
+                                            .padding(.top, 8)
+                                            .allowsHitTesting(false)
+                                            .transition(.opacity)
+                                    }
+                                }
+                        } rail: {
+                            VStack(spacing: 0) {
+                                details(burst: burst, wide: false)
+                                filmstrip(burst: burst, thumbSize: 44, width: railWidth, compact: true)
+                                decisionBar(burst: burst, width: railWidth)
+                            }
+                        }
+                    } else {
                     VStack(spacing: 0) {
                         imageArea(burst: burst, wide: wide)
                             // A new photo view for each burst: nothing the previous burst's photo showed or
@@ -219,6 +256,8 @@ struct BurstReviewView: View {
                         }
                         .fixedSize(horizontal: false, vertical: true)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bottomHeight = $0 }
+                    }
+                    }
                     }
                     .onAppear {
                         viewportLongEdgePixels = Int(max(geometry.size.width, geometry.size.height) * displayScale)

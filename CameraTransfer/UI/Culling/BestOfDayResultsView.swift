@@ -88,6 +88,13 @@ struct BestOfDayResultsView: View {
         .fullScreenCover(item: Binding(get: { viewerStart.map(BestViewerTarget.init) }, set: { viewerStart = $0?.id })) { target in
             BestOfDayViewer(model: model, start: target.id) { viewerStart = nil }
         }
+        // Screenshot mode only (`-SampleOpenViewer YES`): opens the first photo once the list has one.
+        .task(id: model.visible.first { $0.kind == .photo }?.id) {
+            guard SampleMode.isActive, UserDefaults.standard.bool(forKey: "SampleOpenViewer"), viewerStart == nil,
+                  let first = model.visible.first(where: { $0.kind == .photo }) else { return }
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            if viewerStart == nil { viewerStart = first.id }
+        }
         .sheet(item: Binding(get: { videoTarget.map(BestViewerTarget.init) }, set: { videoTarget = $0?.id })) { target in
             BestOfDayVideoDetail(model: model, id: target.id)
         }
@@ -809,6 +816,8 @@ struct BestOfDayViewer: View {
     /// The thumbnail strip moving under a finger: its tick, and the full photo waits until it slows.
     @State private var scrubber = BurstScrubber()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isCompactHeight) private var compactHeight
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var list: [BestSuggestion] { model.visible.filter { $0.kind == .photo } }
 
@@ -913,6 +922,12 @@ struct BestOfDayViewer: View {
         let nextID = index.flatMap { $0 + 1 < list.count ? list[$0 + 1].id : nil }
         // While the strip scrubs past photos whose list copy is not decoded, their thumbnail stands in.
         let preview = model.cachedImage(id) ?? session.images.cachedThumbnail(id)
+        GeometryReader { outer in
+        let sideRail = CompactHeightLayout.usesSideRail(compactHeight: compactHeight, width: outer.size.width,
+                                                        height: outer.size.height)
+        // Phone landscape: the reason, the strip and Previous / Not This One / Next in a rail beside the photo
+        // instead of over its bottom half.
+        HStack(spacing: 0) {
         ZStack(alignment: .top) {
             Color.black.ignoresSafeArea()
             // The 1000 px list copy is only a stand-in (shown at Fit): the shared zoom is applied to, and
@@ -980,36 +995,28 @@ struct BestOfDayViewer: View {
             }
             .padding(.horizontal, 12)
             .padding(.top, 4)
-            VStack {
-                Spacer()
-                VStack(alignment: .leading, spacing: Spacing.s) {
-                    if let suggestion {
-                        Text(suggestion.reason).font(.footnote).foregroundStyle(.white)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    PhotoCoachCullButton(session: session, id: id)   // Learn: Photo Coach
-                    if list.count > 1 {
-                        strip(shown: id)
-                    }
-                    HStack {
-                        Button { step(-1, from: id) } label: { Label("Previous", systemImage: "chevron.left") }
-                            .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
-                        Spacer()
-                        Button {
-                            notThisOne(id)
-                        } label: { Label("Not This One", systemImage: "hand.thumbsdown") }
-                            .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
-                        Spacer()
-                        Button { step(1, from: id) } label: { Label("Next", systemImage: "chevron.right") }
-                            .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
-                    }
-                    .labelStyle(.iconOnly)
-                    .font(.title3)
-                    .foregroundStyle(.white)
+            if !sideRail {
+                VStack {
+                    Spacer()
+                    bottomControls(id: id, suggestion: suggestion)
+                        .padding()
+                        .background(.black.opacity(0.5))
                 }
-                .padding()
-                .background(.black.opacity(0.5))
             }
+        }
+        if sideRail {
+            CullWorkspace.hairline.frame(width: 0.5).ignoresSafeArea(edges: .vertical)
+            ScrollView(.vertical) {
+                bottomControls(id: id, suggestion: suggestion)
+                    .padding()
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .defaultScrollAnchor(.bottom)
+            .frame(width: CGFloat(CompactHeightLayout.railWidth(containerWidth: Double(outer.size.width),
+                                                                sizeIndex: typeSize.layoutIndex)))
+            .background(CullWorkspace.panel.ignoresSafeArea(edges: [.vertical, .trailing]))
+        }
+        }
         }
         .background {
             ShortcutKeyButtons(KeyShortcuts.entries(in: .bestViewer), isEnabled: { entry in
@@ -1037,6 +1044,36 @@ struct BestOfDayViewer: View {
             guard !Task.isCancelled else { return }
             image = loaded
             if loaded == nil { failure = session.images.failure(id) ?? "\(item.name) could not be loaded." }
+        }
+    }
+
+    /// The reason, Photo Coach, the strip, and Previous / Not This One / Next: over the bottom of the photo, or in the
+    /// rail beside it in phone landscape.
+    private func bottomControls(id: CullContentID, suggestion: BestSuggestion?) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s) {
+            if let suggestion {
+                Text(suggestion.reason).font(.footnote).foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            PhotoCoachCullButton(session: session, id: id)   // Learn: Photo Coach
+            if list.count > 1 {
+                strip(shown: id)
+            }
+            HStack {
+                Button { step(-1, from: id) } label: { Label("Previous", systemImage: "chevron.left") }
+                    .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
+                Spacer()
+                Button {
+                    notThisOne(id)
+                } label: { Label("Not This One", systemImage: "hand.thumbsdown") }
+                    .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
+                Spacer()
+                Button { step(1, from: id) } label: { Label("Next", systemImage: "chevron.right") }
+                    .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
+            }
+            .labelStyle(.iconOnly)
+            .font(.title3)
+            .foregroundStyle(.white)
         }
     }
 
