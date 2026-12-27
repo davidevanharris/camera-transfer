@@ -86,9 +86,36 @@ struct JobWords: Equatable, Sendable {
     }
 }
 
+/// Why a job paused, when the app knows. The Lock Screen says it before what to do about it.
+enum JobPauseCause: Equatable, Sendable {
+    /// The app left the screen (another app, the Home Screen or a locked device) and the job runs only in the open app.
+    case appNotOnScreen
+    /// iOS ended the job's background time.
+    case systemEnded
+    /// The person paused it.
+    case you
+    /// The device is too warm.
+    case hot
+    /// Low Power Mode is on.
+    case lowPower
+
+    /// A few words that fit beside "Open to continue" on one Lock Screen line.
+    var words: String {
+        switch self {
+        case .appNotOnScreen: return "App not on screen"
+        case .systemEnded: return "iOS stopped it"
+        case .you: return "You paused it"
+        case .hot: return "Device too warm"
+        case .lowPower: return "Low Power Mode is on"
+        }
+    }
+}
+
 /// What a job has done, from the one source both surfaces read.
 struct JobSnapshot: Equatable, Sendable {
     var state: JobState = .running
+    /// Why it paused (paused jobs only); nil when the app does not know.
+    var pauseCause: JobPauseCause?
     /// Items done and in total (nil: the job does not count items).
     var done: Int?
     var total: Int?
@@ -100,6 +127,8 @@ struct JobSnapshot: Equatable, Sendable {
 
 enum JobStatusRules {
     static let openToContinue = "Open the app to continue"
+    /// The instruction after a cause, short enough for both to share a line.
+    static let openToContinueShort = "Open to continue"
     static let openForDetails = "Open the app to see what went wrong"
     static let continuesInApp = "Continues while the app is open"
     static let separator = " \u{00B7} "
@@ -158,7 +187,7 @@ enum JobStatusRules {
             return count ?? nonEmpty(job.detail) ?? percent(job.fraction) ?? ""
         case .paused:
             // What to do first: a long count may be cut off at the end, the instruction never.
-            return [openToContinue, count].compactMap { $0 }.joined(separator: separator)
+            return [pausedLine(job.pauseCause), count].compactMap { $0 }.joined(separator: separator)
         case .stopped:
             return count.map { "\($0) done" } ?? "What was done is kept"
         case .finished:
@@ -172,9 +201,15 @@ enum JobStatusRules {
     static func liveActivityDetail(_ words: JobWords, _ job: JobSnapshot) -> String {
         switch job.state {
         case .running: return job.detail
-        case .paused: return openToContinue
+        case .paused: return pausedLine(job.pauseCause)
         case .stopped, .finished, .failed: return systemSubtitle(words, job)
         }
+    }
+
+    /// "App not on screen · Open to continue": the cause, then what to do. Without a known cause, the instruction alone.
+    static func pausedLine(_ cause: JobPauseCause?) -> String {
+        guard let cause else { return openToContinue }
+        return cause.words + separator + openToContinueShort
     }
 
     /// The Live Activity shows its own count beside the detail line only while the job runs or is paused.

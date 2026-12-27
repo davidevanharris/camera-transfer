@@ -229,7 +229,7 @@ final class ImportLiveActivity {
     }
 
     /// Ends with the outcome of a job, in the same words as the system's indicator.
-    func finish(_ outcome: BackgroundWorkOutcome) {
+    func finish(_ outcome: BackgroundWorkOutcome, pauseCause: JobPauseCause? = nil) {
         guard var progress = current else { return }
         let state = JobStatusRules.state(for: outcome)
         progress.secondsRemaining = nil
@@ -248,7 +248,7 @@ final class ImportLiveActivity {
         case .paused, .running: progress.state = .paused
         }
         if state == .paused {
-            progress.phase = JobStatusRules.openToContinue
+            progress.phase = JobStatusRules.pausedLine(pauseCause)
             update(progress)
         } else {
             end(progress)

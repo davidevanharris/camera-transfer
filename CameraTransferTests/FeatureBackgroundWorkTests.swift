@@ -197,7 +197,7 @@ final class FeatureBackgroundWorkTests: XCTestCase {
         active = false
         submission.expired(handle)
         XCTAssertEqual(handle.titles.last?.0, "Backup paused")
-        XCTAssertEqual(handle.titles.last?.1, "Open the app to continue \u{00B7} 3 of 10")
+        XCTAssertEqual(handle.titles.last?.1, "iOS stopped it \u{00B7} Open to continue \u{00B7} 3 of 10")
         XCTAssertEqual(handle.completions, [true, true], "machine completion plus the safety call; the real handle ignores the second")
         XCTAssertEqual(paused, 1)
         work.finish(.cancelled)

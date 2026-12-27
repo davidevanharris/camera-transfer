@@ -291,7 +291,15 @@ final class LibraryAnalysisModel {
         case .finished:
             background?.finish(.success)
         case .paused(let reason):
-            background?.finish(reason == .user ? .cancelled : .paused)
+            let cause: JobPauseCause?
+            switch reason {
+            case .expired: cause = .systemEnded
+            case .hot: cause = .hot
+            case .lowPower: cause = .lowPower
+            case .background: cause = .appNotOnScreen
+            case .user, .noAccess: cause = nil
+            }
+            background?.finish(reason == .user ? .cancelled : .paused, pauseCause: cause)
             if reason == .hot || reason == .lowPower { scheduleRetry() }
         }
         background = nil

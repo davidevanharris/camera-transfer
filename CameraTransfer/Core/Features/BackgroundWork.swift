@@ -550,7 +550,13 @@ final class BackgroundWork {
         reportToSurfaces()
     }
 
-    func finish(_ outcome: BackgroundWorkOutcome) {
+    /// `pauseCause`: why it paused, for the Lock Screen; nil keeps a cause already known (iOS ended the task).
+    func finish(_ outcome: BackgroundWorkOutcome, pauseCause: JobPauseCause? = nil) {
+        if outcome == .paused {
+            if let pauseCause { job.pauseCause = pauseCause }
+        } else {
+            job.pauseCause = nil
+        }
         switch outcome {
         case .success: crumb(.finished, detail: "", force: true)
         case .cancelled: crumb(.stoppedByUser, detail: "", force: true)
@@ -686,6 +692,7 @@ final class BackgroundWork {
             case .pauseWork:
                 crumb(.pausedByIOS, detail: lastDetail, force: true)
                 job.state = .paused
+                job.pauseCause = .systemEnded
                 secondsRemaining = nil
                 onPause?()
             case .log(let text):
@@ -712,6 +719,7 @@ final class BackgroundWork {
                                  let active = self.isAppActive()
                                  var paused = self.job
                                  paused.state = .paused
+                                 paused.pauseCause = .systemEnded
                                  let commands = self.machine.expired(
                                      attempt: attempt, appIsActive: active,
                                      paused: (JobStatusRules.title(self.words, .paused), JobStatusRules.systemSubtitle(self.words, paused)),

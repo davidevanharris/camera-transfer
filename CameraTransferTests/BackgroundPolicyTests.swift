@@ -63,7 +63,7 @@ final class BackgroundPolicyTests: XCTestCase {
         work.report(done: 4212, of: 11070, verb: "Analyzed")
         submission.expired(handle)
         XCTAssertEqual(handle.titles.last?.0, "Analysis paused")
-        XCTAssertEqual(handle.titles.last?.1, "Open the app to continue \u{00B7} 4,212 of 11,070")
+        XCTAssertEqual(handle.titles.last?.1, "iOS stopped it \u{00B7} Open to continue \u{00B7} 4,212 of 11,070")
         XCTAssertEqual(handle.completions.first, true)
         XCTAssertTrue(presenter.requests.isEmpty, "no second indicator")
         work.finish(.paused)

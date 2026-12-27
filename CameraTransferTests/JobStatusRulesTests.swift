@@ -104,7 +104,29 @@ final class JobStatusRulesTests: XCTestCase {
                 XCTAssertTrue(subtitle.count <= 40 || subtitle.hasPrefix(JobStatusRules.openToContinue), subtitle)
                 XCTAssertLessThanOrEqual(JobStatusRules.liveActivityDetail(words, job).count, 40)
             }
+            for cause in allCauses {
+                let job = JobSnapshot(state: .paused, pauseCause: cause, done: big - 1, total: big)
+                let detail = JobStatusRules.liveActivityDetail(words, job)
+                XCTAssertLessThanOrEqual(detail.count, 40, detail)
+                XCTAssertTrue(JobStatusRules.systemSubtitle(words, job).hasPrefix(detail), "the cause and the instruction come before the count")
+            }
         }
+    }
+
+    // MARK: The owner's lock screen: "Analysis paused / Open the app to continue" did not say why
+
+    private let allCauses: [JobPauseCause] = [.appNotOnScreen, .systemEnded, .you, .hot, .lowPower]
+
+    func testAPausedJobSaysWhyThenWhatToDo() {
+        let job = JobSnapshot(state: .paused, pauseCause: .appNotOnScreen, done: 1159, total: 1903)
+        XCTAssertEqual(JobStatusRules.liveActivityDetail(.analysis, job), "App not on screen \u{00B7} Open to continue")
+        XCTAssertEqual(JobStatusRules.systemSubtitle(.analysis, job), "App not on screen \u{00B7} Open to continue \u{00B7} 1,159 of 1,903")
+        XCTAssertEqual(JobStatusRules.pausedLine(.systemEnded), "iOS stopped it \u{00B7} Open to continue")
+        XCTAssertEqual(JobStatusRules.pausedLine(.you), "You paused it \u{00B7} Open to continue")
+        XCTAssertEqual(JobStatusRules.pausedLine(.hot), "Device too warm \u{00B7} Open to continue")
+        XCTAssertEqual(JobStatusRules.pausedLine(.lowPower), "Low Power Mode is on \u{00B7} Open to continue")
+        XCTAssertEqual(JobStatusRules.pausedLine(nil), JobStatusRules.openToContinue, "no known cause: the instruction alone")
+        XCTAssertEqual(Set(allCauses.map(\.words)).count, allCauses.count, "every cause reads differently")
     }
 
     func testCountsAreGroupedTheSameEverywhere() {
@@ -145,7 +167,7 @@ final class JobStatusRulesTests: XCTestCase {
         XCTAssertEqual(work.liveActivityProgress.contentState(now: Date()).countLine, "557 of 1,939")
         // ...and still goes out with the pause: the system's last words carry the same count.
         scheduler.submissions[0].expired(handle)
-        XCTAssertEqual(handle.titles.last?.1, "Open the app to continue \u{00B7} 557 of 1,939")
+        XCTAssertEqual(handle.titles.last?.1, "iOS stopped it \u{00B7} Open to continue \u{00B7} 557 of 1,939")
         XCTAssertEqual(handle.completions.first, true)
     }
 

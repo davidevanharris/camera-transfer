@@ -676,7 +676,7 @@ final class CullSessionModel {
             cache.flush()
             return
         }
-        pauseForBackground()
+        pauseForBackground(cause: .appNotOnScreen)
         let cache = self.cache
         windDown.start(waitingFor: running) {
             // Results of the frames that were in flight are written now, then the analyses in memory go (they
@@ -688,7 +688,7 @@ final class CullSessionModel {
 
     /// Stop cleanly (every result is cached) and continue when the app is in front again: the app left the
     /// screen, or a continued task's background time ended.
-    private func pauseForBackground() {
+    private func pauseForBackground(cause: JobPauseCause? = nil) {
         guard phase == .analysing else { return }
         task?.cancel()
         task = nil
@@ -697,7 +697,7 @@ final class CullSessionModel {
         pausedInBackground = true
         stoppedEarly = true
         endSpeciesProgress()
-        backgroundWork?.finish(.paused)
+        backgroundWork?.finish(.paused, pauseCause: cause)
         pausedWork = backgroundWork
         backgroundWork = nil
         appendLog("Analysis paused in the background (\(progressDone) of \(progressTotal) done)")
@@ -718,7 +718,7 @@ final class CullSessionModel {
         phase = .finished
         pausedByYou = true
         endSpeciesProgress()
-        finishBackgroundWork(.paused)
+        finishBackgroundWork(.paused, pauseCause: .you)
         keepAwake(false)
         appendLog("Analysis paused (\(progressDone) of \(progressTotal) done)")
         let left = max(0, progressTotal - progressDone)
@@ -945,7 +945,7 @@ final class CullSessionModel {
         // Never started while the app is not on screen (a source that finished reading after the person left):
         // it waits, paused, for the app to be in front again.
         if appInBackground() {
-            pauseForBackground()
+            pauseForBackground(cause: .appNotOnScreen)
             return
         }
         // Until the saved results are matched nothing is "left": the screen says so (and the activity
@@ -1045,10 +1045,10 @@ final class CullSessionModel {
         }
     }
 
-    private func finishBackgroundWork(_ outcome: BackgroundWorkOutcome) {
-        backgroundWork?.finish(outcome)
+    private func finishBackgroundWork(_ outcome: BackgroundWorkOutcome, pauseCause: JobPauseCause? = nil) {
+        backgroundWork?.finish(outcome, pauseCause: pauseCause)
         backgroundWork = nil
-        pausedWork?.finish(outcome == .success ? .cancelled : outcome)
+        pausedWork?.finish(outcome == .success ? .cancelled : outcome, pauseCause: pauseCause)
         pausedWork = nil
     }
 

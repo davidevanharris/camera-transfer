@@ -115,7 +115,7 @@ final class LeaveAppPolicyTests: XCTestCase {
         XCTAssertEqual(paused, 1)
         XCTAssertFalse(helper.continuedTaskActive)
         XCTAssertEqual(handle.titles.last?.0, "Download paused")
-        XCTAssertEqual(handle.titles.last?.1, "Open the app to continue \u{00B7} 2 of 4")
+        XCTAssertEqual(handle.titles.last?.1, "iOS stopped it \u{00B7} Open to continue \u{00B7} 2 of 4")
         XCTAssertEqual(handle.completions.first, true)
         XCTAssertFalse(handle.progress.contains { $0.0 >= BackgroundWorkMachine.totalUnits })
         helper.graceEnded()
