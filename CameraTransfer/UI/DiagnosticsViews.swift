@@ -304,6 +304,11 @@ struct DiagnosticsScreen: View {
     var body: some View {
         List {
             Section {
+                DiagnosticsReportLink()
+            } footer: {
+                Text("How the app ended each time, the recent log, and one file to share.")
+            }
+            Section {
                 ForEach(app.orderedBrowsers, id: \.camera) { model in
                     NavigationLink {
                         CameraDiagnosticsView(model: model)
