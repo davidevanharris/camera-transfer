@@ -94,12 +94,18 @@ enum ShellAccessoryPolicy {
     /// Priority (STATUS-LANGUAGE "Bottom stack"): the Undo message, then the screen's own main button,
     /// then the activity pill. When the screen has a main button (`shellHasMainButton()`), the pill
     /// never takes a full row there: activity shrinks to a ring.
-    static func mode(immersive: Bool, hasUndo: Bool, hasActivity: Bool, screenHasMainButton: Bool = false) -> ShellAccessoryMode {
+    /// Phone landscape (`compactHeight`): the pill would be a second floating bar over the tab bar on a 400-point
+    /// screen, so activity is the ring, floating at the bottom corner instead of taking a row.
+    static func mode(immersive: Bool, hasUndo: Bool, hasActivity: Bool, screenHasMainButton: Bool = false,
+                     compactHeight: Bool = false) -> ShellAccessoryMode {
         if immersive { return .hidden }
         if hasUndo { return hasActivity ? .undoWithRing : .undo }
         guard hasActivity else { return .hidden }
-        return screenHasMainButton ? .ring : .pill
+        return screenHasMainButton || compactHeight ? .ring : .pill
     }
+
+    /// In phone landscape the slot floats over the content's bottom corner instead of insetting it by a row.
+    static func floats(compactHeight: Bool) -> Bool { compactHeight }
 
     /// The slot never repeats work that the tab on show already shows itself (Cull's own "159 of 1,940
     /// analyzed" line): such work leaves the slot on its own tab.
@@ -126,6 +132,8 @@ struct ShellBottomAccessory: View {
     var immersive = false
     /// The screen on show has its own main button at the bottom (`shellHasMainButton()`).
     var screenHasMainButton = false
+    /// Phone landscape: the ring instead of the pill (`ShellAccessoryPolicy`).
+    var compactHeight = false
     var center: ActivityCenter = .shared
     var undo: UndoCenter = .shared
     @State private var showActivity = false
@@ -141,7 +149,7 @@ struct ShellBottomAccessory: View {
     var body: some View {
         let items = center.activities.filter { ShellAccessoryPolicy.showsInSlot($0.place, onTab: tab) }
         let mode = ShellAccessoryPolicy.mode(immersive: immersive, hasUndo: undo.current != nil, hasActivity: !items.isEmpty,
-                                             screenHasMainButton: screenHasMainButton)
+                                             screenHasMainButton: screenHasMainButton, compactHeight: compactHeight)
         Group {
             switch mode {
             case .undo, .undoWithRing:

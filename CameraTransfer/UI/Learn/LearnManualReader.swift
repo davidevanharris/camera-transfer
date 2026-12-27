@@ -29,6 +29,7 @@ struct LearnManualReader: View {
     @State private var scrubbing: Double?
     @AppStorage("learn.manual.darkPages") private var darkPages = false
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isCompactHeight) private var compactHeight
     private let center = LearnManualIndexCenter.shared
 
     enum Sheet: String, Identifiable {
@@ -152,11 +153,13 @@ struct LearnManualReader: View {
     private func scrubber(_ document: PDFDocument) -> some View {
         let count = document.pageCount
         let shown = scrubbing.map { Int($0.rounded()) } ?? page
-        return VStack(spacing: Spacing.xxs) {
+        // Phone landscape: the page line and the slider share one row, so the page keeps the height.
+        let layout = compactHeight ? AnyLayout(HStackLayout(spacing: Spacing.m)) : AnyLayout(VStackLayout(spacing: Spacing.xxs))
+        return layout {
             HStack {
                 Text(pageText(shown, document: document))
                     .font(.footnote.monospaced().weight(.medium))
-                Spacer()
+                if !compactHeight { Spacer() }
                 if let bookmark = live.bookmarkTitle(shown) ?? (bookmarks.contains(shown) ? "Bookmarked" : nil) {
                     Label(bookmark, systemImage: "bookmark.fill")
                         .font(.footnote)
@@ -164,6 +167,7 @@ struct LearnManualReader: View {
                         .lineLimit(1)
                 }
             }
+            .fixedSize(horizontal: compactHeight, vertical: false)
             if count > 1 {
                 Slider(value: Binding(get: { scrubbing ?? Double(page) }, set: { scrubbing = $0 }),
                        in: 0...Double(count - 1), step: 1, onEditingChanged: { editing in

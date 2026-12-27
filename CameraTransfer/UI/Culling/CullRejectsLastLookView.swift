@@ -28,6 +28,7 @@ struct CullRejectsLastLookView: View {
     @State private var pendingView: GroupCompositeTarget?
     @State private var looking: CullLookTarget?
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.isCompactHeight) private var compactHeight
 
     private var rescued: Int { entries.filter { model.decision($0.id) != .reject }.count }
     private var stillRejected: Int { entries.filter { model.decision($0.id) == .reject }.count }
@@ -194,13 +195,17 @@ struct CullRejectsLastLookView: View {
         }
     }
 
+    /// Phone landscape: the note, the move button and Keep Them for Now on one row, so the photos keep the screen.
     private var footer: some View {
-        VStack(spacing: 8) {
+        let oneRow = CompactHeightLayout.bottomActionsInOneRow(compactHeight: compactHeight)
+        let layout = oneRow ? AnyLayout(HStackLayout(spacing: Spacing.m)) : AnyLayout(VStackLayout(spacing: 8))
+        return layout {
             Text((rescued > 0 ? "\(rescued) rescued. " : "") + action.consequence)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+                .multilineTextAlignment(oneRow ? .leading : .center)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: oneRow ? .infinity : nil, alignment: .leading)
             Button {
                 onContinue()
             } label: {
@@ -209,14 +214,15 @@ struct CullRejectsLastLookView: View {
             }
             // The app's standard 50 pt capsule (a system bordered button around a 50 pt label was about 64 pt).
             .buttonStyle(DSButtonStyle(kind: action.deletes ? .destructive : .secondary))
-            .frame(maxWidth: CGFloat(BottomActionPairLayout.maxWidth))
+            .frame(maxWidth: CGFloat(oneRow ? 300 : BottomActionPairLayout.maxWidth))
             .disabled(stillRejected == 0)
             Button("Keep Them for Now") { onCancel() }
                 .font(.body)
                 .frame(minHeight: 44)
+                .fixedSize()
         }
         .padding(.horizontal)
-        .padding(.vertical, 10)
+        .padding(.vertical, oneRow ? 6 : 10)
         .background(.bar)
     }
 }

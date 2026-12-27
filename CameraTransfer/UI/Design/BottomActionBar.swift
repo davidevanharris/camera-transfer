@@ -14,17 +14,25 @@ enum BottomActionLayout {
 
 /// The backing of a bottom-pinned action region: full width, bar material (opaque with Reduce
 /// Transparency), a hairline on top, buttons in a readable column.
+/// Phone landscape: the buttons side by side in one slimmer row, so the bar takes one row from the short screen
+/// instead of two or three (`CompactHeightLayout.bottomActionsInOneRow`).
 struct BottomActionBar<Content: View>: View {
     @ViewBuilder let content: () -> Content
+    @Environment(\.isCompactHeight) private var compactHeight
 
     var body: some View {
-        VStack(spacing: Spacing.s) {
-            content()
+        let oneRow = CompactHeightLayout.bottomActionsInOneRow(compactHeight: compactHeight)
+        Group {
+            if oneRow {
+                HStack(spacing: Spacing.m) { content() }
+            } else {
+                VStack(spacing: Spacing.s) { content() }
+            }
         }
         .frame(maxWidth: Spacing.readableWidth)
         .padding(.horizontal, Spacing.l)
-        .padding(.top, Spacing.m)
-        .padding(.bottom, Spacing.s)
+        .padding(.top, oneRow ? Spacing.s : Spacing.m)
+        .padding(.bottom, oneRow ? Spacing.xs : Spacing.s)
         .frame(maxWidth: .infinity)
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
