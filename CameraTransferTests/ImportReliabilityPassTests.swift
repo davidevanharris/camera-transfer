@@ -19,6 +19,10 @@ private final class ScriptedDestination: ImportDestination, @unchecked Sendable 
     var failEverything = false
 
     var assets: Set<String> = []
+    /// Add-only access: the app cannot ask whether an item exists.
+    var canRead = true
+    /// Blocks are committed and then reported as failed (the app suspended inside the change) while set.
+    var commitThenFail = false
 
     func deliver(_ unit: ImportUnit, stagedFiles: [URL], camera: CameraModel?) async throws -> ImportReceipt {
         let receipts = try await deliverBatch([ImportDeliveryRequest(unit: unit, stagedFiles: stagedFiles, camera: camera)],
@@ -46,10 +50,13 @@ private final class ScriptedDestination: ImportDestination, @unchecked Sendable 
             for id in ids { adds[id, default: 0] += 1 }
             assets.formUnion(identifiers.values)
         }
+        if commitThenFail {
+            throw NSError(domain: "PHPhotosErrorDomain", code: -1, userInfo: [NSLocalizedDescriptionKey: "The operation couldn't be completed"])
+        }
         return identifiers.mapValues { ImportReceipt(assetIdentifier: $0, files: []) }
     }
 
-    func assetExists(_ identifier: String) -> Bool? { lock.withLock { assets.contains(identifier) } }
+    func assetExists(_ identifier: String) -> Bool? { canRead ? lock.withLock { assets.contains(identifier) } : nil }
 }
 
 final class ImportReliabilityPassTests: XCTestCase {
@@ -253,6 +260,47 @@ final class ImportReliabilityPassTests: XCTestCase {
                 XCTAssertTrue(summary2.failed.isEmpty, "\(label): \(summary2.failed)")
                 XCTAssertEqual(Set(destination.adds.keys), Set(units.map(\.id)), label)
                 XCTAssertTrue(destination.adds.values.allSatisfy { $0 == 1 }, "\(label): \(destination.adds)")
+            }
+        }
+    }
+
+    // MARK: Committed, yet reported as failed, while the app was being suspended
+
+    func testABlockCommittedAsTheAppWasSuspendedIsNeverAddedTwiceWithAddOnlyAccess() async throws {
+        for mode in [ImportPipelineMode.oneAtATime, .pipelined] {
+            try? FileManager.default.removeItem(at: directory)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let source = makeSource(4)
+            let destination = ScriptedDestination()
+            destination.canRead = false
+            let flag = ImportCancelFlag()
+            destination.beforeBlock = { _, index in
+                if index == 1 {
+                    flag.stop(.system)
+                    destination.commitThenFail = true
+                }
+            }
+            let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+            let first = makeEngine(source, destination)
+            first.batchUnits = 2
+            let begun = try first.begin(units: units, options: ImportOptions())
+            let (summary1, _) = await first.run(state: begun, units: units, mode: mode, isCancelled: { flag.isSet },
+                                                stopRequest: { flag.stopRequest }, onProgress: { _, _ in })
+            XCTAssertEqual(summary1.stopReason, .systemPaused, "\(mode)")
+            destination.commitThenFail = false
+            destination.beforeBlock = nil
+            let reloaded = try XCTUnwrap(ImportJournal(directory: directory.appendingPathComponent("journal"))
+                .load(sessionID: begun.header.sessionID))
+            let second = makeEngine(source, destination)
+            let (_, after) = await second.run(state: reloaded, units: units, mode: mode, isCancelled: { false }, onProgress: { _, _ in })
+            XCTAssertTrue(destination.adds.values.allSatisfy { $0 == 1 }, "\(mode): never a second copy in Photos: \(destination.adds)")
+            // What the app cannot check is said to be maybe in Photos, never added again on its own.
+            for id in units.map(\.id) where destination.adds[id] == 1 {
+                switch after.status(of: id) {
+                case .done: break
+                case .failed: XCTAssertTrue(after.mayAlreadyBeInDestination.contains(id), "\(mode) \(id)")
+                default: XCTFail("\(mode) \(id): \(after.status(of: id))")
+                }
             }
         }
     }

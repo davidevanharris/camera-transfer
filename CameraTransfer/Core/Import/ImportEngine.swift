@@ -2009,6 +2009,16 @@ final class ImportEngine {
                     }, context: context)
                     ready.removeAll { landed[$0.unit.id] != nil }
                 }
+                if context.isCancelled(), let handedIDs = handed.value, !handedIDs.isEmpty {
+                    // The app was being stopped or suspended inside the change: Photos may still commit
+                    // it (or did, and could not be asked). The units stay "inside a Photos change" so the
+                    // next run looks for them first (bounded re-checks, then name and time; with add-only
+                    // access they are reported as maybe in Photos), never added a second time blindly.
+                    let uncertain = ready.filter { handedIDs[$0.unit.id] != nil }
+                    ready.removeAll { handedIDs[$0.unit.id] != nil }
+                    box.sync { $0.summary.cancelled = true }
+                    log.append("Stopped inside a Photos change: \(uncertain.count) items may still be added by Photos; the next run checks before adding them")
+                }
                 for staged in ready { record(staged.unit.id, .staged(staged.record), context: context) }
                 log.append("A Photos block of \(ready.count + landed.count) items failed (\(ImportErrorDetail(error).line))"
                            + (landed.isEmpty ? "" : "; \(landed.count) of them are in Photos all the same")
@@ -2231,8 +2241,14 @@ final class ImportEngine {
         let unit = staged.unit
         if context.isCancelled(), !(error is ImportDeliveryError) {
             // Stopped (by you, or by iOS when the app was suspended) while Photos was adding it: the
-            // change threw, so nothing of it was committed. The copy stays staged and to do, so Resume
-            // adds it; it is not reported as failed (it was, and then Resume skipped it).
+            // copy stays to do, so Resume adds it; it is not reported as failed (it was, and then Resume
+            // skipped it). When the change had reached Photos (identifier journaled), Photos may still
+            // commit it: it stays "inside a Photos change", and the next run checks before adding it.
+            if case .delivering? = box.sync({ $0.state.statuses[unit.id] }) {
+                box.sync { $0.summary.cancelled = true }
+                log.append("Stopped inside the Photos change of \(unit.name) (\(ImportErrorDetail(error).line)); the next run checks whether Photos has it before adding it")
+                return
+            }
             record(unit.id, .staged(staged.record), context: context)
             box.sync { $0.summary.cancelled = true }
             log.append("Stopped while adding \(unit.name) to Photos (\(ImportErrorDetail(error).line)); its copy is kept and it stays to do")
