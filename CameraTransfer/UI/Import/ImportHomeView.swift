@@ -21,6 +21,8 @@ struct ImportHomeView: View {
     @AppStorage(AutoTransferSettings.modeKey) private var autoMode: AutoTransferMode = .manual
     @AppStorage(ImporterModel.deviceBrowsingKey) private var browsingDevices = false
     @Environment(\.horizontalSizeClass) private var sizeClass
+    /// Compact on iPhone in landscape: the root button is lower, so the list keeps the short screen.
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var importer: ImporterModel { app.importer }
@@ -95,10 +97,10 @@ struct ImportHomeView: View {
                         Text(action.label).font(.headline)
                     }
                     // The app's primary button (dark label on amber, the instrument's rounded rectangle).
-                    .buttonStyle(DSButtonStyle(kind: .primary, minHeight: 54))
+                    .buttonStyle(DSButtonStyle(kind: .primary, minHeight: verticalSizeClass == .compact ? HitTarget.minimum : 54))
                     .padding(.horizontal, Spacing.screen)
-                    .padding(.top, 6)
-                    .padding(.bottom, Spacing.s)
+                    .padding(.top, verticalSizeClass == .compact ? Spacing.xxs : 6)
+                    .padding(.bottom, verticalSizeClass == .compact ? Spacing.xs : Spacing.s)
                     .background(Color.dsBackground)
                 }
             }

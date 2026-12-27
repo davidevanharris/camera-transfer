@@ -87,10 +87,13 @@ struct CameraStatusHeader: View {
     }
 
     private struct HeaderStrip: ViewModifier {
+        /// Compact on iPhone in landscape: a thinner strip, so the photos keep the short screen.
+        @Environment(\.verticalSizeClass) private var verticalSizeClass
+
         func body(content: Content) -> some View {
             content
                 .padding(.horizontal, Spacing.screen)
-                .padding(.vertical, Spacing.s)
+                .padding(.vertical, verticalSizeClass == .compact ? 0 : Spacing.s)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(.bar)
         }
