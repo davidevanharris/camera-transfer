@@ -5,7 +5,8 @@ import Foundation
 // features (hasSmile, leftEyeClosed / rightEyeClosed). "Most flattering" has no API: it is defined here as
 // a weighted mix of face capture quality, eyes open, smile and face sharpness, and called exactly that.
 // These factors only apply when faces are found (Vision's face detector finds human faces), so they never
-// affect wildlife bursts.
+// affect wildlife bursts. Bursts of two or more people use the group score (GroupPeople.swift) for the
+// group term: the share of people smiling, with eyes open and looking at the camera.
 
 /// One face in a frame.
 struct CullFace: Codable, Hashable, Sendable {
@@ -41,6 +42,10 @@ struct CullPeopleWhy: Hashable, Sendable {
     var bestInBurst: Int
     /// This frame has the highest "most flattering" score in the burst (one-person bursts).
     var mostFlattering: Bool
+    /// Group bursts (two or more counted people, GroupPeople.swift): this frame's group score and the best
+    /// one in the burst. nil otherwise.
+    var group: GroupPeopleScore? = nil
+    var bestGroup: GroupPeopleScore? = nil
 }
 
 enum CullPeopleScoring {
@@ -100,7 +105,10 @@ enum CullPeopleScoring {
     /// Score bonus and facts per frame of a burst. Only when at least half of the analysed frames have
     /// faces; frames without faces get no bonus. The group term (people smiling with eyes open, relative
     /// to the best frame) and the "most flattering" term share `peopleWeight`.
-    static func bonuses(_ faces: [CullContentID: [CullFace]], frameCount: Int, config: CullConfig) -> [CullContentID: (bonus: Double, why: CullPeopleWhy)] {
+    /// `allowGroup`: false for animal bursts (Vision's face detector sometimes answers on pets), which keep the
+    /// rules from before group scoring.
+    static func bonuses(_ faces: [CullContentID: [CullFace]], frameCount: Int, config: CullConfig,
+                        allowGroup: Bool = true) -> [CullContentID: (bonus: Double, why: CullPeopleWhy)] {
         let withFaces = faces.filter { !$0.value.isEmpty }
         guard frameCount > 0, Double(withFaces.count) >= Double(frameCount) / 2 else { return [:] }
         let maxSharpness = withFaces.values.flatMap { $0 }.compactMap(\.sharpness).max() ?? 0
@@ -110,22 +118,40 @@ enum CullPeopleScoring {
         }
         let bestCount = scores.values.map(\.smilingEyesOpen).max() ?? 0
         let bestFlattering = scores.values.map(\.flattering).max() ?? 0
+        // Two or more people (GroupPeople.swift): the group term is the share of people smiling, with eyes
+        // open and looking at the camera, out of the burst's stable people count. Otherwise as before.
+        let groups = allowGroup ? GroupPeople.burst(withFaces, config: config) : nil
+        let bestGroup = groups?.values.max { $1.isBetter(than: $0) }
         var result: [CullContentID: (bonus: Double, why: CullPeopleWhy)] = [:]
         for (id, score) in scores {
-            let group = bestCount > 0 ? Double(score.smilingEyesOpen) / Double(bestCount) : 0
+            let groupScore = groups?[id]
+            let group: Double
+            var flattering = score.flattering
+            if groups != nil {
+                group = groupScore?.value ?? 0
+                // Someone missing from this frame counts as not flattered: the mean is over the people the
+                // burst shows, so a frame does not gain by losing a person.
+                if let groupScore, groupScore.reference > 0 {
+                    flattering *= Double(groupScore.counted) / Double(groupScore.reference)
+                }
+            } else {
+                group = bestCount > 0 ? Double(score.smilingEyesOpen) / Double(bestCount) : 0
+            }
             // Then mean face quality as a small tie-break.
-            let bonus = config.peopleWeight * (config.peopleGroupShare * group + (1 - config.peopleGroupShare) * score.flattering)
+            let bonus = config.peopleWeight * (config.peopleGroupShare * group + (1 - config.peopleGroupShare) * flattering)
                 + 0.01 * score.meanQuality
             result[id] = (bonus, CullPeopleWhy(faces: score.faces,
                                                smilingEyesOpen: score.smilingEyesOpen,
                                                bestInBurst: bestCount,
-                                               mostFlattering: score.flattering >= bestFlattering - 1e-9 && scores.count > 1))
+                                               mostFlattering: score.flattering >= bestFlattering - 1e-9 && scores.count > 1,
+                                               group: groupScore, bestGroup: groupScore == nil ? nil : bestGroup))
         }
         return result
     }
 
     /// One sentence about the people in a kept frame, nil when there is nothing measured to say.
     static func sentence(_ why: CullPeopleWhy) -> String? {
+        if let group = why.group { return GroupPeopleText.sentence(group) }
         if why.faces >= 2 {
             guard why.smilingEyesOpen > 0 else { return nil }
             let most = why.smilingEyesOpen == why.bestInBurst ? ", the most in this burst" : ""

@@ -204,7 +204,9 @@ enum CullExplainer {
         if why.penalties.contains(.eyeClosed), why.words.allowsAnatomy {
             return "Eye closed."
         }
-        if let people = why.people, people.faces >= 2, people.smilingEyesOpen < people.bestInBurst {
+        if let people = why.people, let group = people.group, let best = people.bestGroup {
+            if let reason = GroupPeopleText.rejectReason(group, best: best) { return reason }
+        } else if let people = why.people, people.faces >= 2, people.smilingEyesOpen < people.bestInBurst {
             return "Fewer people smiling with eyes open (\(people.smilingEyesOpen) of \(people.faces); another frame has \(people.bestInBurst))."
         }
         if suggestion == .nearDuplicate {

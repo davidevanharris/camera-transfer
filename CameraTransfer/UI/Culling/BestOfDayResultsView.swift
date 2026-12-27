@@ -1159,6 +1159,7 @@ struct BestOfDaySettingsForm: View {
                 weight("People: smiles and face quality", \.peopleWeight)
                 weight("People: everyone whole in the frame", \.framingWeight)
                 weight("People: faces toward the camera", \.facingWeight)
+                weight("Groups: everyone smiling, eyes open, looking", \.groupWeight)
                 weight("Subject whole in the frame", \.subjectWeight)
                 weight("Exposure (little clipping)", \.exposureWeight)
                 weight("Videos: steadiness", \.steadinessWeight)

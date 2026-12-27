@@ -55,9 +55,12 @@ struct BestSignal: RawRepresentable, Hashable, Sendable, Comparable {
     static let learnedTechnical = BestSignal(rawValue: "learnedTechnical")
     /// People: how much the important faces face the camera (Vision head pose and pupils; `LookingAtCamera`).
     static let facing = BestSignal(rawValue: "facing")
+    /// Two or more people: everyone (or the largest share) smiling, eyes open and looking at the camera
+    /// (GroupPeople.swift). Only photos with at least two counted people have it.
+    static let group = BestSignal(rawValue: "group")
 
     static let builtIn: [BestSignal] = [.aesthetics, .sharpness, .eyesOpen, .smiles, .faceQuality, .subject, .exposure,
-                                        .framing, .steadiness, .liveliness, .level, .learnedAesthetic, .learnedTechnical, .facing]
+                                        .framing, .steadiness, .liveliness, .level, .learnedAesthetic, .learnedTechnical, .facing, .group]
 
     var title: String {
         switch self {
@@ -75,6 +78,7 @@ struct BestSignal: RawRepresentable, Hashable, Sendable, Comparable {
         case .learnedAesthetic: return "Overall appeal (on-device aesthetic model)"
         case .learnedTechnical: return "Image quality (on-device quality model)"
         case .facing: return "Faces toward the camera"
+        case .group: return "Everyone smiling, eyes open, looking"
         default: return rawValue
         }
     }
@@ -114,6 +118,10 @@ struct BestFacts: Hashable, Sendable {
     var blink = false
     /// People: sharpness was measured on a detected face.
     var sharpnessOnFace = false
+    /// Two or more counted people: the group score (GroupPeople.swift); nil otherwise.
+    var group: GroupPeopleScore?
+    /// Focus missed the subject (the background is the sharp part).
+    var focusMissed = false
 }
 
 /// What an assessor knows about one candidate. The built-in assessor works from the cached analysis.
@@ -221,6 +229,11 @@ struct OnDeviceSignalsAssessor: PhotoAssessor {
                 result.facts.facesCutOff = cut
                 result.signals[.framing] = Double(clear.count - cut) / Double(clear.count)
             }
+            // Two or more counted people (not an animal photo): the group score, never for a frame whose focus missed.
+            if kind != .animal, BestPeople.isPeople(raw), let group = GroupPeople.score(faces, config: config) {
+                result.facts.group = group
+                if protected || !MissedFocus.isMissed(analysis, kind: kind) { result.signals[.group] = group.rankKey }
+            }
             if let quality = BestPeopleQuality.faceQuality(faces) {
                 result.signals[.faceQuality] = quality
             } else if let quality = analysis.faceQuality {
@@ -247,6 +260,7 @@ struct OnDeviceSignalsAssessor: PhotoAssessor {
         }
         // Focus missed the subject (the background is the sharp part): never favoured for its sharpness.
         if !protected, MissedFocus.isMissed(analysis, kind: kind) {
+            result.facts.focusMissed = true
             result.signals[.sharpness] = 0
             result.signals[.subject] = 0
         }
@@ -352,6 +366,8 @@ struct BestOfDaySettings: Codable, Equatable, Sendable {
     var framingWeight = 0.3
     /// People: faces toward the camera.
     var facingWeight = 0.3
+    /// Two or more people: everyone smiling, eyes open and looking at the camera (GroupPeople.swift).
+    var groupWeight = 0.6
     /// Videos: steadiness and lively sound.
     var steadinessWeight = 0.6
     var livelinessWeight = 0.3
@@ -405,6 +421,7 @@ struct BestOfDaySettings: Codable, Equatable, Sendable {
         case .exposure: return exposureWeight
         case .framing: return framingWeight
         case .facing: return facingWeight
+        case .group: return groupWeight
         case .steadiness: return steadinessWeight
         case .liveliness: return livelinessWeight
         case .level: return levelWeight
@@ -566,6 +583,7 @@ extension BestOfDaySettings {
         exposureWeight = try c.decodeIfPresent(Double.self, forKey: .exposureWeight) ?? exposureWeight
         framingWeight = try c.decodeIfPresent(Double.self, forKey: .framingWeight) ?? framingWeight
         facingWeight = try c.decodeIfPresent(Double.self, forKey: .facingWeight) ?? facingWeight
+        groupWeight = try c.decodeIfPresent(Double.self, forKey: .groupWeight) ?? groupWeight
         steadinessWeight = try c.decodeIfPresent(Double.self, forKey: .steadinessWeight) ?? steadinessWeight
         livelinessWeight = try c.decodeIfPresent(Double.self, forKey: .livelinessWeight) ?? livelinessWeight
         otherWeight = try c.decodeIfPresent(Double.self, forKey: .otherWeight) ?? otherWeight
@@ -793,7 +811,11 @@ enum BestOfDay {
             }
         }
         return candidates.map { candidate in
-            let values = normalised[candidate.id] ?? [:]
+            var values = normalised[candidate.id] ?? [:]
+            // The group score never lifts a soft photo (BestPeopleBoost.minSharpness) or one whose focus missed.
+            if values[.group] != nil, (values[.sharpness].map { $0 < BestPeopleBoost.minSharpness } ?? false) || candidate.assessment.facts.focusMissed {
+                values[.group] = nil
+            }
             var value = score(values, user: candidate.user, settings: settings,
                               kind: candidate.assessment.facts.kind, isPeople: candidate.isPeople)
             if let video = candidate.assessment.facts.video { value -= video.penalty }
@@ -905,6 +927,8 @@ enum BestOfDayExplainer {
             return facts.clearFaces > 1 ? "Everyone is whole in the frame." : "The face is not cut off by the frame."
         case .steadiness, .liveliness:
             return nil
+        case .group:
+            return facts.group.flatMap(GroupPeopleText.sentence)
         case .facing:
             guard let looking = facts.lookingAtCamera, looking >= 0.8 else { return nil }
             return facts.faces > 1 ? "Faces toward the camera." : "Facing the camera."
@@ -923,6 +947,7 @@ enum BestOfDayExplainer {
     /// People in a photo, from the eye and smile measures: "Everyone's eyes are open and 3 of 4 are smiling."
     /// `sharpFace`: one person whose face was measured sharp ("Sharp face, smiling with eyes open.").
     static func peopleSentence(_ facts: BestFacts, sharpFace: Bool = false) -> String? {
+        if let group = facts.group { return GroupPeopleText.sentence(group) }
         let faces = facts.faces
         guard faces > 0 else { return nil }
         let smiling = facts.smilingEyesOpen
@@ -970,6 +995,7 @@ enum BestOfDayExplainer {
         let strong = entry.normalised
             .filter { $0.value >= 0.6 && settings.weight($0.key, kind: kind, isPeople: isPeople) > 0 }
             .filter { people == nil || ($0.key != .eyesOpen && $0.key != .smiles) }
+            .filter { facts.group == nil || people == nil || ($0.key != .group && $0.key != .facing) }
             .filter { !sharpFace || $0.key != .sharpness }
             .sorted { lhs, rhs in
                 let l = lhs.value * settings.weight(lhs.key, kind: kind, isPeople: isPeople)

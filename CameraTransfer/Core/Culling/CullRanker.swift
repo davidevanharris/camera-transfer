@@ -235,7 +235,7 @@ enum CullRanker {
         let burstHasSubject = analysed.contains { $0.1.subjectMethod != .centre }
         var faces: [CullContentID: [CullFace]] = [:]
         for (id, analysis) in analysed { faces[id] = analysis.faces ?? [] }
-        let people = CullPeopleScoring.bonuses(faces, frameCount: analysed.count, config: config)
+        let people = CullPeopleScoring.bonuses(faces, frameCount: analysed.count, config: config, allowGroup: kind != .animal)
         let eyeStates = EyeClassifier.burstStates(analysed.map { id, analysis in
             EyeFrame(id: id, eye: analysis.eye, featurePrint: analysis.featurePrint, sharpness: analysis.subjectSharpness)
         }, config: config)
