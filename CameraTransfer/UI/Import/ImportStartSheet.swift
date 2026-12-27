@@ -13,6 +13,8 @@ struct ImportStartSheet: View {
     var onStarted: () -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// Compact on iPhone in landscape: the sheet is short, so its buttons share one row.
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var optionsOpen = false
     @State private var showAlbum = false
     // Read so the album row follows album and access changes.
@@ -104,8 +106,10 @@ struct ImportStartSheet: View {
             .accessibilityLabel("Close")
         }
         .padding(.horizontal, Spacing.screen)
-        .padding(.top, Spacing.l)
+        .padding(.top, isShort ? Spacing.s : Spacing.l)
     }
+
+    private var isShort: Bool { verticalSizeClass == .compact }
 
     private var subtitle: String {
         let camera = model.currentSourceID == sourceID ? model.currentCameraModel : nil
@@ -283,15 +287,53 @@ struct ImportStartSheet: View {
         }
     }
 
+    @ViewBuilder
     private var slot: some View {
+        if isShort && typeSize < .accessibility3 {
+            // Landscape: Select Photos… beside the Import button, one low row; stacked when it does not fit.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.m) {
+                    selectPhotosButton.fixedSize()
+                    importButton(height: HitTarget.minimum)
+                }
+                stackedSlot
+            }
+            .padding(.horizontal, Spacing.screen)
+            .padding(.bottom, Spacing.xs)
+        } else {
+            stackedSlot
+                .padding(.horizontal, Spacing.screen)
+                .padding(.bottom, Spacing.xs)
+        }
+    }
+
+    private var stackedSlot: some View {
+        VStack(spacing: Spacing.xs) {
+            importButton(height: isShort ? HitTarget.minimum : 54)
+            selectPhotosButton
+        }
+    }
+
+    private var selectPhotosButton: some View {
+        Button("Select Photos\u{2026}") {
+            dismiss()
+            onSelectPhotos()
+        }
+        .font(.body)
+        .frame(minHeight: HitTarget.minimum)
+        .disabled(isChecking)
+    }
+
+    @ViewBuilder
+    private func importButton(height: CGFloat) -> some View {
         let facts = self.facts
-        return VStack(spacing: Spacing.xs) {
+        Group {
             if isChecking {
                 // Dimmed until the card is checked; the line above says it is being checked.
                 Text("Import")
                     .font(.headline)
                     .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .frame(maxWidth: .infinity, minHeight: height)
                     .background(Color.dsFill, in: Capsule())
                     .accessibilityAddTraits(.isButton)
                     .accessibilityHint("Import is possible once the card has been checked.")
@@ -304,7 +346,7 @@ struct ImportStartSheet: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(Color.dsOnAccent)
-                        .frame(maxWidth: .infinity, minHeight: 54)
+                        .frame(maxWidth: .infinity, minHeight: height)
                         .padding(.horizontal, 20)
                         .background(Color.accentColor, in: Capsule())
                         .contentShape(Capsule())
@@ -312,16 +354,7 @@ struct ImportStartSheet: View {
                 .buttonStyle(.plain)
                 .accessibilityHint("Imports the new photos with the options shown.")
             }
-            Button("Select Photos\u{2026}") {
-                dismiss()
-                onSelectPhotos()
-            }
-            .font(.body)
-            .frame(minHeight: HitTarget.minimum)
-            .disabled(isChecking)
         }
-        .padding(.horizontal, Spacing.screen)
-        .padding(.bottom, Spacing.xs)
     }
 
     // MARK: Values

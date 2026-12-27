@@ -172,6 +172,8 @@ enum ImportStatusDetails {
 struct ImportSlotButton: View {
     let action: ImportSlotAction
     let perform: (ImportSlotAction) -> Void
+    /// Short screens (iPhone in landscape): a lower button, so the content keeps the height.
+    var compact = false
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
@@ -187,7 +189,7 @@ struct ImportSlotButton: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .font(.headline)
-            .frame(maxWidth: .infinity, minHeight: 54)
+            .frame(maxWidth: .infinity, minHeight: compact ? HitTarget.minimum : 54)
             .padding(.horizontal, 20)
             .foregroundStyle(action.isSecondary ? Color.primary : Color.dsOnAccent)
             .background(action.isSecondary ? Color.dsFill : Color.accentColor, in: Capsule())
@@ -208,12 +210,14 @@ struct ImportSlotBar: View {
     let action: ImportSlotAction
     var secondary: ImportSlotAction? = nil
     let perform: (ImportSlotAction) -> Void
+    /// Short screens: the lower button with its second choice beside it.
+    var compact = false
 
     var body: some View {
-        ImportSlotStack(action: action, secondary: secondary, perform: perform)
+        ImportSlotStack(action: action, secondary: secondary, perform: perform, compact: compact)
             .padding(.horizontal, Spacing.screen)
-            .padding(.top, 6)
-            .padding(.bottom, Spacing.s)
+            .padding(.top, compact ? Spacing.xxs : 6)
+            .padding(.bottom, compact ? Spacing.xs : Spacing.s)
             .dsReadableWidth()
             .background(alignment: .top) {
                 LinearGradient(colors: [Color(uiColor: .systemBackground).opacity(0), Color(uiColor: .systemBackground)],
@@ -226,21 +230,47 @@ struct ImportSlotBar: View {
     }
 }
 
-/// The button, and an optional text button under it.
+/// The button, and an optional text button under it (beside it on short screens, when both fit).
 struct ImportSlotStack: View {
     let action: ImportSlotAction
     var secondary: ImportSlotAction?
     let perform: (ImportSlotAction) -> Void
+    var compact = false
 
     var body: some View {
-        VStack(spacing: Spacing.xs) {
-            ImportSlotButton(action: action, perform: perform)
+        if compact, let secondary {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.m) {
+                    secondaryButton(secondary).fixedSize()
+                    ImportSlotButton(action: action, perform: perform, compact: true)
+                }
+                stacked
+            }
+        } else {
+            stacked
+        }
+    }
+
+    private var stacked: some View {
+        VStack(spacing: compact ? Spacing.xxs : Spacing.xs) {
+            ImportSlotButton(action: action, perform: perform, compact: compact)
             if let secondary {
-                Button(secondary.label) { perform(secondary) }
-                    .font(.body)
-                    .frame(minHeight: HitTarget.minimum)
+                secondaryButton(secondary)
             }
         }
+    }
+
+    private func secondaryButton(_ secondary: ImportSlotAction) -> some View {
+        Button {
+            perform(secondary)
+        } label: {
+            // In a narrow column (landscape) a long label wraps instead of being cut off.
+            Text(secondary.label)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: compact)
+        }
+        .font(.body)
+        .frame(minHeight: HitTarget.minimum)
     }
 }
 
@@ -258,6 +288,9 @@ struct ImportScrollHeader: View {
     var onNextStep: (ImportNextStep) -> Void = { _ in }
     /// False when an iPad inspector shows the status beside the grid.
     var showsState = true
+    /// The status block scrolls here instead of being pinned (iPhone landscape with no photos to show).
+    /// The accessibility sizes always put it here.
+    var showsBlock = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -265,7 +298,7 @@ struct ImportScrollHeader: View {
             if !showsState {
                 EmptyView()
             } else if let block = model.statusBlock {
-                if typeSize.isAccessibilitySize {
+                if typeSize.isAccessibilitySize || showsBlock {
                     ImportStatusBlockView(block: block, details: ImportStatusDetails.binding(for: block, model: model))
                 }
                 ImportStateBody(model: model, block: block, openCull: openCull, onNextStep: onNextStep)
@@ -863,6 +896,13 @@ struct ImportStatusInspector: View {
     var openCull: (() -> Void)?
     let onSlot: (ImportSlotAction) -> Void
     var onNextStep: (ImportNextStep) -> Void = { _ in }
+    /// iPhone in landscape: a lower button with its second choice beside it, and less padding.
+    var compact = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Landscape at accessibility sizes: the status block alone fills the short column, so the button
+    /// scrolls with it (right under the block) instead of being pinned over it.
+    private var buttonScrolls: Bool { compact && typeSize.isAccessibilitySize }
 
     var body: some View {
         GeometryReader { geometry in
@@ -875,14 +915,19 @@ struct ImportStatusInspector: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.m) {
                     ImportStatusBlockView(block: block, details: nil)
+                    if buttonScrolls, let action = block.button {
+                        ImportSlotStack(action: action, secondary: block.secondaryButton, perform: onSlot, compact: true)
+                            .padding(.horizontal, Spacing.screen)
+                    }
                     ImportStateBody(model: model, block: block, openCull: openCull, onNextStep: onNextStep,
                                     alwaysShowsDetails: true)
                 }
-                .padding(.top, Spacing.m)
+                .padding(.top, compact ? Spacing.xs : Spacing.m)
             }
-            if let action = block.button {
-                ImportSlotStack(action: action, secondary: block.secondaryButton, perform: onSlot)
-                    .padding(Spacing.screen)
+            if !buttonScrolls, let action = block.button {
+                ImportSlotStack(action: action, secondary: block.secondaryButton, perform: onSlot, compact: compact)
+                    .padding(.horizontal, Spacing.screen)
+                    .padding(.vertical, compact ? Spacing.s : Spacing.screen)
             }
         }
         .background(Color(uiColor: .systemGroupedBackground))

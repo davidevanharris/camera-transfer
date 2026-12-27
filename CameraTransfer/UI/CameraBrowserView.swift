@@ -9,6 +9,8 @@ struct CameraBrowserView: View {
     /// Firmware, in this page's More menu (set by the camera page's host).
     @Environment(\.openCameraFirmware) private var openFirmware
     @Environment(\.openURL) private var openURL
+    /// Compact on iPhone in landscape: the download bar becomes one row so the photos keep the height.
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     /// Secondary action: "Import from a card or USB" opens the Import tab (nil hides it).
     var openImporter: (() -> Void)? = nil
     /// DJI only: the Bluetooth remote (R SDK) shown as the "Remote control" card.
@@ -666,9 +668,12 @@ struct CameraBrowserView: View {
             .background(Color.dsBackground.ignoresSafeArea(edges: .bottom))
         } else if model.isConnected && !model.photos.isEmpty {
             let plan = model.importPlan(for: model.filesToImport)
+            let short = verticalSizeClass == .compact
             VStack(alignment: .leading, spacing: 0) {
-                destinationMenu
+                if !short { destinationMenu }
                 HStack(spacing: Spacing.m) {
+                    // Landscape: where they go leads the one row.
+                    if short { destinationMenu }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(model.isSelecting ? "\(model.selectedPhotoCount) selected" : "\(model.importCandidateCount) new")
                             .font(.subheadline.weight(.semibold))
@@ -679,7 +684,7 @@ struct CameraBrowserView: View {
                             Text(line)
                                 .font(.caption.monospaced())
                                 .foregroundStyle(.secondary)
-                                .lineLimit(2)
+                                .lineLimit(short ? 1 : 2)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -710,7 +715,7 @@ struct CameraBrowserView: View {
             }
             .padding(.leading, Spacing.l)
             .padding(.trailing, Spacing.s)
-            .padding(.vertical, Spacing.s)
+            .padding(.vertical, short ? Spacing.xs : Spacing.s)
             .dsFloatingBar()
             .padding(.horizontal, Spacing.m)
             .padding(.bottom, Spacing.s)

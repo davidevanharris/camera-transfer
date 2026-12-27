@@ -9,6 +9,8 @@ struct ImportTabView: View {
     /// Opens the Cull tab (culling works while an import runs).
     var openCull: (() -> Void)? = nil
     @Environment(\.horizontalSizeClass) private var sizeClass
+    /// Compact on iPhone in landscape: the screen is short, so it uses its width (ImportScreenLayout).
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.openURL) private var openURL
@@ -42,7 +44,13 @@ struct ImportTabView: View {
     /// the bar, so the bar then carries a short generic title and the name shows once.
     private var barTitle: String {
         guard let name = model.displayName(for: model.currentSourceID) else { return "Import" }
-        return dynamicTypeSize.isAccessibilitySize ? "Card" : name
+        return showsNameHeading ? "Card" : name
+    }
+
+    /// At accessibility sizes the card's whole name wraps in a heading under the bar. Not in landscape:
+    /// there a pinned heading would take a third of the short screen, so the bar carries the name.
+    private var showsNameHeading: Bool {
+        dynamicTypeSize.isAccessibilitySize && verticalSizeClass != .compact
     }
 
     var body: some View {
@@ -56,7 +64,7 @@ struct ImportTabView: View {
                 .safeAreaInset(edge: .top, spacing: 0) {
                     VStack(spacing: 0) {
                         // The bar's title is cut at large text: the card's whole name wraps here instead.
-                        if dynamicTypeSize.isAccessibilitySize, let name = model.displayName(for: model.currentSourceID) {
+                        if showsNameHeading, let name = model.displayName(for: model.currentSourceID) {
                             Text(name)
                                 .font(.headline)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -65,14 +73,15 @@ struct ImportTabView: View {
                                 .padding(.vertical, Spacing.s)
                                 .background(Color(uiColor: .systemBackground))
                         }
-                        if let block = model.statusBlock, !dynamicTypeSize.isAccessibilitySize, !usesInspector {
+                        if let block = model.statusBlock, screenLayout().status == .pinnedTop {
                             ImportPinnedStatus(model: model, block: block)
                         }
                     }
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if let action = model.statusBlock?.button, !dynamicTypeSize.isAccessibilitySize, !usesInspector {
-                        ImportSlotBar(action: action, secondary: model.statusBlock?.secondaryButton, perform: perform)
+                    if let action = model.statusBlock?.button, screenLayout().buttonInBottomSlot {
+                        ImportSlotBar(action: action, secondary: model.statusBlock?.secondaryButton, perform: perform,
+                                      compact: screenLayout().compactBars)
                     }
                 }
                 .background(Color(uiColor: .systemBackground))
@@ -240,7 +249,8 @@ struct ImportTabView: View {
     /// The status and the counts, at the top of the one scrolling area.
     private func scrollHeader(showsCounts: Bool, showsState: Bool = true) -> some View {
         ImportScrollHeader(model: model, showsCounts: showsCounts, openCull: openCull, showFilter: { showFilter = true },
-                           onSlot: perform, onNextStep: nextStep, showsState: showsState)
+                           onSlot: perform, onNextStep: nextStep, showsState: showsState,
+                           showsBlock: screenLayout().status == .scrolls)
             // The Import screen is on the plain background: its cards are grey, as in Settings.
             .environment(\.importCardSurface, Color(uiColor: .secondarySystemBackground))
     }
@@ -257,10 +267,15 @@ struct ImportTabView: View {
         }
     }
 
-    /// Regular width with a status and a photo grid: the status lives in a trailing inspector.
-    private var usesInspector: Bool {
-        sizeClass == .regular && model.statusBlock != nil && !model.visible.isEmpty
+    /// Where the status, its button and the preview go for this screen's size (ImportScreenLayout): on
+    /// iPad and in iPhone landscape a status beside the photos lives in a trailing column.
+    private func screenLayout(width: CGFloat = 0) -> ImportScreenLayout {
+        ImportScreenLayout.make(width: width, regularWidth: sizeClass == .regular, short: verticalSizeClass == .compact,
+                                accessibilityText: dynamicTypeSize.isAccessibilitySize,
+                                hasStatus: model.statusBlock != nil, hasPhotos: !model.visible.isEmpty)
     }
+
+    private var usesInspector: Bool { screenLayout().status == .sideColumn }
 
     /// The one button's action (spec 1.5).
     private func perform(_ action: ImportSlotAction) {
@@ -430,11 +445,13 @@ struct ImportTabView: View {
                 // One grid instance in both layouts, so its scroll position, selection and zoom
                 // survive a change of width (rotation, multitasking, a foldable opening).
                 GeometryReader { geometry in
-                    let wide = geometry.size.width >= 700
-                    // iPad (spec 2.17): with a status, a trailing inspector holds it (Details open, the
-                    // button at its bottom edge) instead of the photo preview.
-                    let inspector = usesInspector
-                    let inspectorWidth = min(460, max(320, geometry.size.width * 0.45))
+                    let layout = screenLayout(width: geometry.size.width)
+                    let wide = layout.showsPreviewPane
+                    // iPad (spec 2.17) and iPhone landscape: with a status, a trailing inspector holds it
+                    // (Details open, the button at its bottom edge) instead of the photo preview.
+                    let inspector = layout.status == .sideColumn
+                    let inspectorWidth = ImportScreenLayout.sideColumnWidth(screenWidth: geometry.size.width,
+                                                                            short: layout.compactBars)
                     HStack(spacing: 0) {
                         ImportGridView(model: model,
                                        header: AnyView(scrollHeader(showsCounts: true, showsState: !inspector)
@@ -447,7 +464,7 @@ struct ImportTabView: View {
                         if inspector, let block = model.statusBlock {
                             Rectangle().fill(Color.dsSeparator).frame(width: 1)
                             ImportStatusInspector(model: model, block: block, openCull: openCull, onSlot: perform,
-                                                  onNextStep: nextStep)
+                                                  onNextStep: nextStep, compact: layout.compactBars)
                                 .frame(width: inspectorWidth)
                         } else if wide {
                             Rectangle()
@@ -551,39 +568,61 @@ struct ImportTabView: View {
                     barPrimary(fixed: false, shrinks: true)
                     barMoreButton
                 }
-            } else {
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    // While an import runs its destination is in Details: the bar stays small.
-                    if !model.isImporting { destinationButton }
-                    // One row when it fits; the count above the buttons when the text is large; the
-                    // buttons stack, full width, and their words wrap (never cut off at the edges).
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: Spacing.m) {
-                            barCount
-                            Spacer(minLength: Spacing.s)
-                            barButtons(fixed: true)
-                        }
-                        VStack(alignment: .leading, spacing: Spacing.s) {
-                            barCount
-                            HStack(spacing: Spacing.s) {
-                                barButtons(fixed: true)
-                            }
-                        }
-                        VStack(alignment: .leading, spacing: Spacing.s) {
-                            barCount
-                            barButtons(fixed: false)
-                        }
+            } else if screenLayout().compactBars {
+                // Landscape iPhone: one row (where they go, the count, Cull and Import), so the photos keep
+                // the short screen; the stacked forms only when one row does not fit.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Spacing.m) {
+                        if !model.isImporting { destinationButton(lines: 1) }
+                        barCount.fixedSize()
+                        if model.isImporting { Spacer(minLength: Spacing.s) }
+                        barButtons(fixed: true)
                     }
+                    HStack(spacing: Spacing.m) {
+                        if model.isImporting { barCount } else { destinationButton(lines: 1) }
+                        Spacer(minLength: 0)
+                        barButtons(fixed: true)
+                    }
+                    stackedBar
                 }
+            } else {
+                stackedBar
             }
         }
         .padding(.leading, Spacing.l)
         .padding(.trailing, Spacing.s)
-        .padding(.vertical, Spacing.s)
+        .padding(.vertical, screenLayout().compactBars ? Spacing.xs : Spacing.s)
         .dsFloatingBar()
         .padding(.horizontal, Spacing.m)
         .padding(.bottom, Spacing.s)
         .dsReadableWidth()
+    }
+
+    /// The bar's portrait form: where they go above, the count and the buttons below.
+    private var stackedBar: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            // While an import runs its destination is in Details: the bar stays small.
+            if !model.isImporting { destinationButton }
+            // One row when it fits; the count above the buttons when the text is large; the
+            // buttons stack, full width, and their words wrap (never cut off at the edges).
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.m) {
+                    barCount
+                    Spacer(minLength: Spacing.s)
+                    barButtons(fixed: true)
+                }
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    barCount
+                    HStack(spacing: Spacing.s) {
+                        barButtons(fixed: true)
+                    }
+                }
+                VStack(alignment: .leading, spacing: Spacing.s) {
+                    barCount
+                    barButtons(fixed: false)
+                }
+            }
+        }
     }
 
     private var barMoreButton: some View {
@@ -648,14 +687,16 @@ struct ImportTabView: View {
         .presentationDetents([.medium, .large])
     }
 
-    private var destinationButton: some View {
+    private var destinationButton: some View { destinationButton(lines: 2) }
+
+    private func destinationButton(lines: Int) -> some View {
         Button {
             showStartSheet()
         } label: {
             HStack(spacing: Spacing.xs) {
                 Image(systemName: "arrow.down.to.line.compact").accessibilityHidden(true)
                 Text(ImportDestinationSummary.current(model.options))
-                    .lineLimit(2)
+                    .lineLimit(lines)
                     .multilineTextAlignment(.leading)
                 Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.semibold)).accessibilityHidden(true)
             }
