@@ -45,6 +45,7 @@ struct CullQuickReviewView: View {
     @State private var editing: CullEditRequest?
     @State private var nearby: NearbyPhotosTarget?
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.isCompactHeight) private var compactHeight
 
     private var burstID: CullContentID? { model.selectedBurstID }
     private var burst: CullBurstState? { burstID.flatMap { model.burst($0) } }
@@ -56,6 +57,28 @@ struct CullQuickReviewView: View {
     var body: some View {
         GeometryReader { geometry in
             let compact = geometry.size.width < 400
+            if let burst, CompactHeightLayout.usesSideRail(compactHeight: compactHeight, width: geometry.size.width,
+                                                           height: geometry.size.height) {
+                // Phone landscape: the photo takes the full height; the status, reason, frames and decisions
+                // sit in the rail beside it.
+                let railWidth = CGFloat(CompactHeightLayout.railWidth(containerWidth: Double(geometry.size.width),
+                                                                      sizeIndex: typeSize.layoutIndex))
+                SideRailLayout(width: geometry.size.width) {
+                    imageArea(burst: burst)
+                        .id(burst.id)
+                        .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
+                                                                          removal: .move(edge: .leading).combined(with: .opacity)))
+                        .clipped()
+                        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.35, bounce: 0.1), value: burst.id)
+                } rail: {
+                    VStack(spacing: 0) {
+                        statusLine(compact: true)
+                        whyCaption
+                        filmstrip(burst: burst, size: 44)
+                        controls(burst: burst, width: railWidth)
+                    }
+                }
+            } else {
             VStack(spacing: 0) {
                 statusLine(compact: compact)
                 if let burst {
@@ -73,6 +96,7 @@ struct CullQuickReviewView: View {
                 } else {
                     finishedView
                 }
+            }
             }
         }
         .cullWorkspace()

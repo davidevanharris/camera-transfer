@@ -157,6 +157,7 @@ struct ZoomableImageView: UIViewRepresentable {
         context.coordinator.overlayView = overlayView
         context.coordinator.scrollView = scrollView
         context.coordinator.container = container
+        container.onResize = { [weak coordinator = context.coordinator] in coordinator?.refit() }
 
         let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.panned(_:)))
         pan.delegate = context.coordinator
@@ -261,6 +262,8 @@ struct ZoomableImageView: UIViewRepresentable {
         let nextView = UIImageView()
         let badge = UIImageView()
         static let gap: CGFloat = 16
+        /// The view changed size (the phone turned, a rail opened beside it): the photo is fitted again.
+        var onResize: (() -> Void)?
 
         override init(frame: CGRect) {
             super.init(frame: frame)
@@ -285,7 +288,8 @@ struct ZoomableImageView: UIViewRepresentable {
             super.layoutSubviews()
             // Frames are set only when the size changes; drags move the views with transforms.
             let size = bounds.size
-            if scrollView.bounds.size != size || scrollView.center != CGPoint(x: size.width / 2, y: size.height / 2) {
+            let resized = scrollView.bounds.size != size
+            if resized || scrollView.center != CGPoint(x: size.width / 2, y: size.height / 2) {
                 scrollView.bounds = CGRect(origin: scrollView.bounds.origin, size: size)
                 scrollView.center = CGPoint(x: size.width / 2, y: size.height / 2)
             }
@@ -296,6 +300,9 @@ struct ZoomableImageView: UIViewRepresentable {
             let side = min(96, min(size.width, size.height) * 0.3)
             badge.bounds = CGRect(x: 0, y: 0, width: side, height: side)
             badge.center = CGPoint(x: size.width / 2, y: size.height / 2)
+            // SwiftUI may have updated the view before this layout gave it its new size: without this the photo
+            // kept the zoom worked out for the old size (zoomed in after turning the phone to landscape).
+            if resized, size.width > 0, size.height > 0 { onResize?() }
         }
 
         func setOffset(_ offset: CGPoint) {
@@ -397,6 +404,18 @@ struct ZoomableImageView: UIViewRepresentable {
             ZoomableImageView.updateInsets(scrollView)
             scrollView.contentOffset = ZoomMath.contentOffset(centre: scale == nil ? CGPoint(x: 0.5, y: 0.5) : centre,
                                                               scale: scrollView.zoomScale, image: image, viewport: bounds)
+        }
+
+        /// After a size change the zoom is worked out again for the new size: fitted when the photo was fitted,
+        /// else the same scale around the same point.
+        func refit() {
+            guard let scrollView, scrollView.bounds.size != lastBounds, let image = imageSize else { return }
+            let old = lastBounds
+            let zoomed = old.width > 0 && scrollView.zoomScale > scrollView.minimumZoomScale * 1.02
+            let centre = zoomed ? ZoomMath.centre(offset: scrollView.contentOffset, scale: scrollView.zoomScale,
+                                                  image: image, viewport: old)
+                                : CGPoint(x: 0.5, y: 0.5)
+            apply(scale: zoomed ? scrollView.zoomScale : nil, centre: centre, revision: appliedRevision ?? 0)
         }
 
         /// Tells the review where the user left the zoom.

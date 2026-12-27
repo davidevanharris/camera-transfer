@@ -77,14 +77,22 @@ struct ShellAccessoryModifier: ViewModifier {
     var forcedImmersive = false
     @State private var immersive = false
     @State private var mainButtons = ShellMainButtonScreens()
+    @Environment(\.isCompactHeight) private var compactHeight
 
     func body(content: Content) -> some View {
+        let floats = ShellAccessoryPolicy.floats(compactHeight: compactHeight)
         content
             .environment(\.shellMainButtonScreens, mainButtons)
             .onPreferenceChange(ShellImmersiveKey.self) { immersive = $0 }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if !(immersive || forcedImmersive) {
+                if !(immersive || forcedImmersive) && !floats {
                     ShellBottomAccessory(app: app, tab: tab, screenHasMainButton: mainButtons.any)
+                }
+            }
+            // Phone landscape: over the bottom corner, so the short screen keeps the row for the content.
+            .overlay(alignment: .bottom) {
+                if !(immersive || forcedImmersive) && floats {
+                    ShellBottomAccessory(app: app, tab: tab, screenHasMainButton: mainButtons.any, compactHeight: true)
                 }
             }
     }

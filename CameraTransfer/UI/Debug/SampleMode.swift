@@ -852,10 +852,14 @@ struct SampleScreenHost: View {
             .onAppear { SampleHeartbeat.startIfRequested() }
             .task {
                 guard SampleMode.landscape || SampleMode.portrait else { return }
-                try? await Task.sleep(nanoseconds: 500_000_000)
                 let mask: UIInterfaceOrientationMask = SampleMode.landscape ? .landscapeRight : .portrait
-                for scene in UIApplication.shared.connectedScenes {
-                    (scene as? UIWindowScene)?.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { _ in }
+                // Asked again a moment later: a sheet still presenting (Settings) can turn the first request down.
+                for delay in [500_000_000, 2_000_000_000] as [UInt64] {
+                    try? await Task.sleep(nanoseconds: delay)
+                    for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+                        scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { _ in }
+                        scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+                    }
                 }
             }
     }

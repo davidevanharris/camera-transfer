@@ -74,7 +74,7 @@ struct CullFullScreenViewer: View {
 
     var body: some View {
         GeometryReader { outer in
-            content(insets: outer.safeAreaInsets)
+            content(insets: outer.safeAreaInsets, size: outer.size)
                 .onAppear { previewPixels = Int(min(outer.size.width, outer.size.height) * displayScale) }
                 .onChange(of: outer.size) { _, size in previewPixels = Int(min(size.width, size.height) * displayScale) }
         }
@@ -149,7 +149,7 @@ struct CullFullScreenViewer: View {
         panes.isComparing && (typeSize >= .accessibility3 || (typeSize >= .xLarge && (sizeClass == .compact || verticalSizeClass == .compact)))
     }
 
-    private func content(insets: EdgeInsets) -> some View {
+    private func content(insets: EdgeInsets, size: CGSize) -> some View {
         ZStack {
             Color.black.ignoresSafeArea()
             if frames.isEmpty {
@@ -168,6 +168,39 @@ struct CullFullScreenViewer: View {
                 // Linked Zoom, Undo and the frame menus in More.
                 GeometryReader { geometry in
                     axCompareLayout(size: geometry.size)
+                }
+                toastView
+            } else if CompactHeightLayout.usesSideRail(compactHeight: verticalSizeClass == .compact, width: size.width,
+                                                       height: size.height) {
+                // Phone landscape: the controls in a rail beside the photo, so they cover none of it. Hiding the
+                // controls (a tap) gives the photo the whole width again.
+                HStack(spacing: 0) {
+                    GeometryReader { geometry in
+                        imageArea(size: geometry.size, insets: insets)
+                    }
+                    .ignoresSafeArea(edges: showsOverlay ? [.vertical, .leading] : .all)
+                    if showsOverlay {
+                        CullWorkspace.hairline.frame(width: 0.5).ignoresSafeArea(edges: .vertical)
+                        let railWidth = CGFloat(CompactHeightLayout.railWidth(containerWidth: Double(size.width),
+                                                                              sizeIndex: typeSize.layoutIndex))
+                        chrome
+                            .frame(width: railWidth)
+                            .background(CullWorkspace.panel.ignoresSafeArea(edges: [.vertical, .trailing]))
+                            .transition(.move(edge: .trailing).combined(with: .opacity))
+                    }
+                }
+                if let focusNote {
+                    Text(focusNote)
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .overPhotoBackground(Capsule())
+                        .foregroundStyle(.white)
+                        .padding(.top, 12)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                        .allowsHitTesting(false)
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                        .transition(.opacity)
                 }
                 toastView
             } else {
@@ -451,6 +484,9 @@ struct CullFullScreenViewer: View {
         }
         .font(.caption.weight(.semibold))
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        // One line: a half-width pane (Compare 2 in phone landscape) never stacks "Re- / ject / ed".
+        .lineLimit(1)
+        .fixedSize()
         .padding(.horizontal, 8)
         .frame(minHeight: 32)
         .overPhotoBackground(Capsule())
@@ -985,7 +1021,9 @@ struct CullFullScreenViewer: View {
                 CullFormatBadge(format: format)
             }
             Spacer(minLength: 0)
+            // Never broken over lines ("Re- / jected") in the narrower landscape rail: the name gives way.
             CullDecisionTag(decision: model.decision(id))
+                .fixedSize()
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 12)
