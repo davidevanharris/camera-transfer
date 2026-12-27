@@ -9,6 +9,9 @@ struct CameraTransferApp: App {
         InstrumentTheme.applyUIKitAppearance()
         // Lock Screen activities no live work drives are removed now and each time the app returns.
         LiveActivityHub.reconcileAtLaunchAndForeground()
+        // How the previous run ended (crash, freeze, closed by iOS), then this run's marker (Core/Diagnostics).
+        // Before the breadcrumb report: it reads the previous run's open jobs.
+        AppDiagnostics.launch()
         // What happened to the last long job, in the import log (ended by iOS, crashed, or fine).
         RunBreadcrumbStore.shared.reportPreviousRun { ImportLog.shared.append($0) }
         // Screenshot mode only (launch argument -SampleScreen): sample settings before anything reads them.

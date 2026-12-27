@@ -273,6 +273,8 @@ enum SampleScreen: String, CaseIterable {
     case homeEmpty = "home-empty"
     case homeInfo = "home-info"
     case homeScrolled = "home-scrolled"
+    /// Settings › Logs and Troubleshooting › Crashes and App Endings with made-up endings (UI/DiagnosticsReportView.swift).
+    case diagnosticsReport = "diagnostics-report"
 }
 
 enum SampleMode {
@@ -560,6 +562,8 @@ enum SampleData {
             app.selectedTab = .importer
         case .home, .homeEmpty, .homeInfo, .homeScrolled:
             HomeSamples.prepare(app, screen: screen)
+        case .diagnosticsReport:
+            break
         }
         return app
     }
@@ -941,6 +945,8 @@ struct SampleScreenHost: View {
             DetectorSwitchSamples.view()
         case .nearbyPhotos, .nearbyViewer:
             NearbyPhotosSamples.view(screen)
+        case .diagnosticsReport:
+            DiagnosticsReportSamples.view()
         default:
             RootView(app: app)
         }
