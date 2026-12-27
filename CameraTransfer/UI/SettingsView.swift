@@ -199,6 +199,9 @@ struct SettingsView: View {
             NavigationLink { LibraryToolsView() } label: {
                 SettingsLabel(title: "Library Tools", symbol: "wrench.and.screwdriver", tint: .purple)
             }
+            NavigationLink { ResultsSyncPage() } label: {
+                SettingsLabel(title: ResultsSyncWording.settingsRow, symbol: "arrow.triangle.2.circlepath", tint: .blue)
+            }
         } header: {
             Text(SettingsEntry.Group.importAndCull.rawValue).sectionLabel()
         }

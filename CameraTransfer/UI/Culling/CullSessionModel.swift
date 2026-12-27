@@ -851,6 +851,12 @@ final class CullSessionModel {
         if let itemFilter { loaded = loaded.filter(itemFilter) }
         await loadFavorites(loaded, kind: source.kind)
         guard self.source === source, !Task.isCancelled else { return }
+        // Results from another device waiting for these photos (marks, analyses) are added first.
+        if decisionStore === CullDecisionStore.shared, !SampleMode.isActive {
+            let waiting = loaded
+            await Task.detached(priority: .userInitiated) { ResultsLocalEngine.shared.applyPending(to: waiting) }.value
+            guard self.source === source, !Task.isCancelled else { return }
+        }
         items = loaded
         itemIndex = Dictionary(loaded.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
         decisions = decisionStore.decisions(for: loaded.map(\.id))

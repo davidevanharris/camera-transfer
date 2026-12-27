@@ -27,6 +27,12 @@ struct CameraTransferApp: App {
         // Library Analysis continues in the background (Library Tools): registered before launch ends too.
         LibraryAnalysisBackground.registerAtLaunch()
         AutoTransferSettings.register()
+        // Results sync: every Keep / Reject mark gets its time (for merging with another device), and the
+        // optional sync starts when it is on (off by default). Not in screenshot mode.
+        if !SampleMode.isActive {
+            ResultsDecisionLedger.shared.observe(.shared)
+            ResultsSyncCoordinator.shared.start()
+        }
         _ = PhoneBatteryMonitor.shared
         // Recreate the Bluetooth central at launch only if a Ricoh was paired before, so that
         // CoreBluetooth state restoration works and new users are not asked for Bluetooth up front.

@@ -162,6 +162,11 @@ final class CullAnalysisCache: @unchecked Sendable {
         withLoaded { entries?.count ?? 0 }
     }
 
+    /// Every current result by key (results sync builds this device's document from it). Off the main thread.
+    func currentEntries() -> [String: FrameAnalysis] {
+        withLoaded { entries ?? [:] }
+    }
+
     /// Number of failure marks for this app version.
     var failureCount: Int {
         withLoaded { failureMarks.values.filter { $0.app == appVersion }.count }
@@ -561,6 +566,9 @@ final class CullDecisionStore: @unchecked Sendable {
     let reviewHistory: ReviewHistoryStore?
 
     static let shared = CullDecisionStore(reviewHistory: .shared)
+    /// Posted after `set` (on the thread that made the change); `changesKey` holds `[CullContentID: CullDecision]`.
+    static let didChange = Notification.Name("CullDecisionStore.didChange")
+    static let changesKey = "changes"
 
     /// Writes the encoded file (tests pass their own to hold or watch a write).
     private let writer: @Sendable (Data, URL) throws -> Void
@@ -636,6 +644,9 @@ final class CullDecisionStore: @unchecked Sendable {
         let current = generation
         let url = fileURL
         lock.unlock()
+        // Results sync stamps the time of each mark (ResultsDecisionLedger). Outside the lock.
+        NotificationCenter.default.post(name: CullDecisionStore.didChange, object: self,
+                                        userInfo: [CullDecisionStore.changesKey: changes])
         writeQueue.async { [weak self] in
             // Skip superseded snapshots.
             guard let self else { return }

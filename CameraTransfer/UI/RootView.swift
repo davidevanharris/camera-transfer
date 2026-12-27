@@ -46,6 +46,14 @@ struct RootView: View {
             // A PDF opened in this app from Safari or Files: a camera manual for Learn. The tab is stored
             // at once, so becoming active right after does not move back to the tab shown before.
             .onOpenURL { url in
+                // A results file from another device (AirDrop, Files): merged, then said in words.
+                if !SampleMode.isActive, ResultsManualShare.isResultsFile(url) {
+                    Task { @MainActor in
+                        let outcome = await ResultsManualShare.open(url, engine: ResultsLocalEngine.shared)
+                        app.notice = AppModel.Notice(title: ResultsSyncWording.importTitle, message: outcome.message)
+                    }
+                    return
+                }
                 guard !SampleMode.isActive, app.openManualPDF(url) else { return }
                 storedTab = AppTab.learn.rawValue
             }
