@@ -731,7 +731,7 @@ final class CullSessionModel {
         pausedByYou = false
         message = nil
         releaseFailedSpecies()
-        ensureAnalysed()
+        if !ensureAnalysed(continuing: false) { endPausedJob() }
     }
 
     /// Back in the foreground after a pause: continue the analysis.
@@ -741,7 +741,15 @@ final class CullSessionModel {
         pausedInBackground = false
         message = nil
         releaseFailedSpecies()
-        ensureAnalysed()
+        if !ensureAnalysed(continuing: false) { endPausedJob() }
+    }
+
+    /// Resume found nothing left to start (every frame measured; the species pass off or held): the paused job
+    /// ends, so Home and the Lock Screen no longer say "Analysis paused" for work that will not go on by itself.
+    private func endPausedJob() {
+        finishBackgroundWork(.success)
+        ActivityCenter.shared.end(.cullAnalysis)
+        appendLog("Nothing left to analyze after the pause")
     }
 
     /// The person pressed Close: ends the session and the next launch starts on the list of sources.
@@ -1035,7 +1043,9 @@ final class CullSessionModel {
     // MARK: Background progress
 
     private func beginBackgroundWork(total: Int) {
-        if backgroundWork?.isActive != true {
+        // `isActive` is about a continued task; an in-app job never has one, so a job still running (not finished
+        // or paused, which set it to nil) is reported on rather than replaced and left on the pill.
+        if backgroundWork == nil || (backgroundWork?.isActive != true && backgroundWork?.isInAppJobRunning != true) {
             backgroundWork = pausedWork ?? makeBackgroundWork()
             pausedWork = nil
             backgroundWork?.onPause = { [weak self] in self?.pauseForBackground() }
@@ -1060,7 +1070,8 @@ final class CullSessionModel {
     /// Starts analysis of frames in scope not analysed yet; false when there are none.
     @discardableResult
     private func ensureAnalysed(continuing: Bool) -> Bool {
-        guard let source, !isRunning, phase != .choosingCameras else { return false }
+        // Paused by you: a settings change, a camera choice or Try Again waits for Resume.
+        guard let source, !isRunning, phase != .choosingCameras, !pausedByYou else { return false }
         let order = analysisOrder(for: scopedItems)
         let missing = order.filter { (analyses[$0.id] == nil || staleFrames.contains($0.id)) && failures[$0.id] == nil }
         guard !missing.isEmpty else {
@@ -2071,7 +2082,9 @@ extension CullSessionModel {
         // Whatever happens here (a failure, a slow first start of the model, a stop) only the species lines are
         // affected: the bursts were grouped before this started and are grouped again when it ends.
         defer {
-            if generation == runGeneration, self.source === source { flush() }
+            // Results already identified are kept also when the run was paused or stopped meanwhile (the
+            // generation changed): they belong to this source, and their bursts are marked as tried.
+            if self.source === source { flush() }
             if generation == runGeneration { endSpeciesProgress() }
         }
         var done = 0

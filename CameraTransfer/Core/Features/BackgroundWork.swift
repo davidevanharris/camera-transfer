@@ -478,6 +478,9 @@ final class BackgroundWork {
 
     var isActive: Bool { machine.isActive }
 
+    /// Begun and not finished yet (whether or not a continued task holds it).
+    private(set) var isInAppJobRunning = false
+
     /// A continued task is held right now (launched by the system, not ended).
     var holdsContinuedTask: Bool { scheduler != nil && machine.holdsTask }
 
@@ -490,6 +493,7 @@ final class BackgroundWork {
     /// Starts a job: "Importing from OM-3", "800 items" (the pill's words; see `words` for the Lock Screen).
     func begin(title: String, subtitle: String) {
         BackgroundCompute.start()
+        isInAppJobRunning = true
         crumb(.started, detail: subtitle, force: true)
         if let activityCenter {
             let activity = ActivityKind.from(kind, awake: KeepAwake.active)
@@ -552,6 +556,7 @@ final class BackgroundWork {
 
     /// `pauseCause`: why it paused, for the Lock Screen; nil keeps a cause already known (iOS ended the task).
     func finish(_ outcome: BackgroundWorkOutcome, pauseCause: JobPauseCause? = nil) {
+        isInAppJobRunning = false
         if outcome == .paused {
             if let pauseCause { job.pauseCause = pauseCause }
         } else {
@@ -560,7 +565,7 @@ final class BackgroundWork {
         switch outcome {
         case .success: crumb(.finished, detail: "", force: true)
         case .cancelled: crumb(.stoppedByUser, detail: "", force: true)
-        case .paused: crumb(.pausedByIOS, detail: lastDetail, force: true)
+        case .paused: crumb(job.pauseCause == .you ? .pausedByYou : .pausedByIOS, detail: lastDetail, force: true)
         case .failure: crumb(.failed, detail: "", force: true)
         }
         if let activityKind {

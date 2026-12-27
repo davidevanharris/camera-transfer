@@ -623,3 +623,42 @@ private final class Hang: @unchecked Sendable {
         pending?.resume()
     }
 }
+
+// MARK: Pause is the person's (reliability pass)
+
+extension CullScreenHonestyTests {
+    func testASettingsChangeNeverRestartsAnAnalysisYouPaused() async throws {
+        let rig = makeRig()
+        let model = rig.model
+        let items = shots(camera: "OM-3", prefix: "A", bursts: 40, frames: 6, singles: 0, from: base)
+        model.start(FakeCullSource(items: items))
+        await CullTestWaiting.until(model) { !model.analyses.isEmpty }
+        model.pauseAnalysis()
+        try XCTSkipUnless(model.pausedByYou, "the analysis ended before Pause on this run")
+        model.applyTuning()
+        model.showSinglesForThisSource()
+        XCTAssertFalse(model.isRunning, "a settings change waits for Resume")
+        XCTAssertTrue(model.pausedByYou, "still paused by you")
+        model.close()
+    }
+
+    func testResumeWithNothingLeftDoesNotLeaveAnalysisPausedOnHome() async throws {
+        let items = shots(camera: "OM-3", prefix: "A", bursts: 6, frames: 6, singles: 0, from: base)
+        let rig = makeRig(species: FakeSpecies(mode: .hangs))
+        markAllAnimals(rig, items: items, frames: 6)
+        let model = rig.model
+        model.start(FakeCullSource(items: items))
+        // Every frame measured; the species pass is under way.
+        await CullTestWaiting.until(model) { model.speciesTotal > 0 }
+        model.pauseAnalysis()
+        try XCTSkipUnless(model.pausedByYou, "the analysis ended before Pause on this run")
+        XCTAssertTrue(ActivityCenter.shared.reports.values.contains { $0.kind == .cullAnalysis && $0.status == .paused })
+        // The species pass is turned off meanwhile: Resume has nothing to start.
+        model.speciesEnabled = { false }
+        model.resumeAnalysis()
+        XCTAssertFalse(model.isRunning)
+        XCTAssertFalse(ActivityCenter.shared.reports.values.contains { $0.kind == .cullAnalysis && $0.status == .paused },
+                       "no \"Analysis paused\" left for work that will not go on")
+        model.close()
+    }
+}

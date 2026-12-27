@@ -6,7 +6,7 @@ import Foundation
 
 struct RunBreadcrumb: Codable, Equatable, Sendable {
     enum Phase: String, Codable, Sendable {
-        case started, running, pausedByIOS, finished, stoppedByUser, failed
+        case started, running, pausedByIOS, pausedByYou, finished, stoppedByUser, failed
         var isOpen: Bool { self == .started || self == .running }
     }
     enum Scene: String, Codable, Sendable { case foreground, background }
@@ -33,7 +33,7 @@ struct RunBreadcrumb: Codable, Equatable, Sendable {
             }
         case .pausedByIOS:
             return "Last run: \(what) was paused by iOS in the background \(ago)\(tail); it continues when the app is open."
-        case .finished, .stoppedByUser, .failed:
+        case .finished, .stoppedByUser, .pausedByYou, .failed:
             return nil
         }
     }

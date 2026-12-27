@@ -129,6 +129,8 @@ enum JobStatusRules {
     static let openToContinue = "Open the app to continue"
     /// The instruction after a cause, short enough for both to share a line.
     static let openToContinueShort = "Open to continue"
+    /// After "You paused it": a pause the person chose goes on only with Resume.
+    static let resumeInApp = "Resume in the app"
     static let openForDetails = "Open the app to see what went wrong"
     static let continuesInApp = "Continues while the app is open"
     static let separator = " \u{00B7} "
@@ -209,6 +211,8 @@ enum JobStatusRules {
     /// "App not on screen · Open to continue": the cause, then what to do. Without a known cause, the instruction alone.
     static func pausedLine(_ cause: JobPauseCause?) -> String {
         guard let cause else { return openToContinue }
+        // Opening the app does not continue a pause you chose: Resume does.
+        if cause == .you { return cause.words + separator + resumeInApp }
         return cause.words + separator + openToContinueShort
     }
 
