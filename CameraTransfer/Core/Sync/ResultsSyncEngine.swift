@@ -1,0 +1,505 @@
+import Foundation
+
+// Results sync: this device's side. Builds this device's document from the stores Cull and Best Photos
+// already keep, and applies documents from other devices to them. Applying only ever adds: marks (by the
+// merge rules), saved analyses for photos that have none, finished Best Photos days and rows in Continue
+// Reviewing. It never deletes a photo, a file or a result, and never starts anything: a Reject that arrives
+// is a mark until the person finishes a cull on this device.
+//
+// Results for photos this device does not have (yet) wait in the inbox (Application Support/ResultsSync/
+// inbox.photoresults) and are applied when the photos appear: when a cull opens (`applyPending(to:)`), or at
+// the next import or sync.
+
+/// What an import did, for the words after it.
+struct ResultsImportSummary: Equatable, Sendable {
+    /// Marks that were new or newer than this device's.
+    var decisions = 0
+    /// Analyzed photos this device had no result for.
+    var analyses = 0
+    var bestDays = 0
+    var sessions = 0
+    /// Of the above, results kept for photos that are not on this device.
+    var waitingForPhotos = 0
+    /// Some of the marks were Rejects.
+    var includesRejects = false
+    /// Documents ignored because a newer version of the app wrote them.
+    var newerIgnored = 0
+    var unreadable = 0
+
+    var addedNothing: Bool { decisions + analyses + bestDays + sessions == 0 }
+}
+
+protocol ResultsSyncEngine: AnyObject, Sendable {
+    /// This device's results (and the ones waiting for photos, so they travel on), as one document.
+    func exportDocument(includeAnalyses: Bool) async -> ResultsDocument
+    /// Merges documents from other devices into this device.
+    func importDocuments(_ documents: [ResultsDocument]) async -> ResultsImportSummary
+}
+
+/// Where a key of this device leads in a results document.
+enum ResultsLocalKeys {
+    /// A cache key ("F|…", "P2|<id>", either with "|D=<detector>") split into its base and detector ("" for
+    /// Built-in). Nil for keys that are not shared: an edited Photos asset ("P2|<id>|<stamp>") and the
+    /// older formats.
+    static func analysisBase(_ key: String) -> (base: String, detector: String)? {
+        var base = key
+        var detector = ""
+        if let range = key.range(of: CullAnalysisKey.detectorMarker) {
+            base = String(key[..<range.lowerBound])
+            detector = String(key[range.upperBound...])
+        }
+        if base.hasPrefix("F|") { return (base, detector) }
+        if base.hasPrefix("P2|"), base.split(separator: "|", omittingEmptySubsequences: false).count == 2 { return (base, detector) }
+        return nil
+    }
+
+    /// The Photos local identifier of a decision id "P|<id>" or a cache base "P2|<id>".
+    static func photosIdentifier(_ raw: String) -> String? {
+        if raw.hasPrefix("P2|") { return String(raw.dropFirst(3)) }
+        if raw.hasPrefix("P|") { return String(raw.dropFirst(2)) }
+        return nil
+    }
+
+    /// The cache base for a decision id (a file's id is its own base; "P|<id>" -> "P2|<id>").
+    static func analysisBase(forDecision id: CullContentID) -> String? {
+        if id.rawValue.hasPrefix("F|") { return id.rawValue }
+        if let asset = photosIdentifier(id.rawValue), id.rawValue.hasPrefix("P|") { return "P2|" + asset }
+        return nil
+    }
+
+    /// Photo keys for local raw keys (decision ids or cache bases). Photos assets need their shared
+    /// identifier, looked up in one go.
+    static func photoKeys(for raws: [String], photos: ResultsLocalPhotos) -> [String: String] {
+        var result: [String: String] = [:]
+        var assets: [String: [String]] = [:]
+        for raw in raws {
+            if raw.hasPrefix("F|") {
+                result[raw] = ResultsPhotoKey.file(CullContentID(rawValue: raw))
+            } else if let asset = photosIdentifier(raw), !asset.isEmpty {
+                assets[asset, default: []].append(raw)
+            }
+        }
+        if !assets.isEmpty {
+            let shared = photos.sharedIdentifiers(forLocal: Array(assets.keys))
+            for (asset, raws) in assets {
+                guard let id = shared[asset], let key = ResultsPhotoKey.photos(sharedIdentifier: id) else { continue }
+                for raw in raws { result[raw] = key }
+            }
+        }
+        return result
+    }
+}
+
+/// Results waiting for photos this device does not have, and who made the Best Photos days taken from
+/// another device. One small file; safe from any thread.
+final class ResultsInboxStore: @unchecked Sendable {
+    struct Contents: Codable, Equatable {
+        var document = ResultsDocument(device: "")
+        /// Day -> install ID of the device whose run this device took.
+        var bestDayOrigins: [String: String] = [:]
+    }
+
+    let fileURL: URL
+    private let lock = NSLock()
+    private var cached: Contents?
+
+    init(directory: URL? = nil) {
+        fileURL = (directory ?? ResultsDecisionLedger.directory).appendingPathComponent("inbox.json")
+    }
+
+    func load() -> Contents {
+        lock.lock()
+        defer { lock.unlock() }
+        if let cached { return cached }
+        var loaded = Contents()
+        if let data = try? Data(contentsOf: fileURL) {
+            let inflated = (try? (data as NSData).decompressed(using: .lzfse) as Data) ?? data
+            if let decoded = try? JSONDecoder().decode(Contents.self, from: inflated) { loaded = decoded }
+        }
+        cached = loaded
+        return loaded
+    }
+
+    func save(_ contents: Contents) {
+        lock.lock()
+        defer { lock.unlock() }
+        cached = contents
+        guard let json = try? JSONEncoder().encode(contents),
+              let data = try? (json as NSData).compressed(using: .lzfse) as Data else { return }
+        try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: fileURL, options: .atomic)
+    }
+
+    var isEmpty: Bool {
+        let document = load().document
+        return document.isEmpty
+    }
+
+    func clear() {
+        lock.lock()
+        defer { lock.unlock() }
+        cached = Contents()
+        try? FileManager.default.removeItem(at: fileURL)
+    }
+}
+
+/// The real engine over this device's stores.
+final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
+    static let shared = ResultsLocalEngine()
+
+    let device: String
+    private let decisions: CullDecisionStore
+    private let cache: CullAnalysisCache
+    private let bestDays: BestDayStore
+    private let sessions: CullSessionIndexStore
+    private let ledger: ResultsDecisionLedger
+    private let inbox: ResultsInboxStore
+    private let photos: ResultsLocalPhotos
+    private let history: ReviewHistoryStore?
+    private let calendar: Calendar
+    /// One export or import at a time.
+    private let operation = NSLock()
+
+    init(device: String = ResultsInstallID.current(),
+         decisions: CullDecisionStore = .shared,
+         cache: CullAnalysisCache = .shared,
+         bestDays: BestDayStore = .shared,
+         sessions: CullSessionIndexStore = .shared,
+         ledger: ResultsDecisionLedger = .shared,
+         inbox: ResultsInboxStore = ResultsInboxStore(),
+         photos: ResultsLocalPhotos = PhotoKitResultsPhotos(),
+         history: ReviewHistoryStore? = .shared,
+         calendar: Calendar = .current) {
+        self.device = device
+        self.decisions = decisions
+        self.cache = cache
+        self.bestDays = bestDays
+        self.sessions = sessions
+        self.ledger = ledger
+        self.inbox = inbox
+        self.photos = photos
+        self.history = history
+        self.calendar = calendar
+    }
+
+    func exportDocument(includeAnalyses: Bool) async -> ResultsDocument {
+        await Task.detached(priority: .utility) { [self] in exportNow(includeAnalyses: includeAnalyses) }.value
+    }
+
+    func importDocuments(_ documents: [ResultsDocument]) async -> ResultsImportSummary {
+        await Task.detached(priority: .userInitiated) { [self] in importNow(documents) }.value
+    }
+
+    /// Synchronous export (call off the main thread).
+    func exportNow(includeAnalyses: Bool) -> ResultsDocument {
+        operation.lock()
+        defer { operation.unlock() }
+        let local = localDocument(includeAnalyses: includeAnalyses)
+        var waiting = inbox.load().document
+        if !includeAnalyses { waiting.analyses = [:] }
+        return ResultsMerge.merge(local, waiting, device: device)
+    }
+
+    /// Synchronous import (call off the main thread).
+    func importNow(_ documents: [ResultsDocument]) -> ResultsImportSummary {
+        operation.lock()
+        defer { operation.unlock() }
+        let incoming = ResultsMerge.merge(documents, device: device)
+        var contents = inbox.load()
+        let light = localDocument(includeAnalyses: false)
+        let base = ResultsMerge.merge(light, contents.document, device: device)
+        let changes = ResultsMerge.changes(from: base, to: ResultsMerge.merge(base, incoming, device: device))
+        let slotsBefore = Set(contents.document.analyses.keys)
+        ledger.witness(incoming.decisions.values.map(\.at))
+        // Only what changed goes to the inbox: an entry this device already has (or beats) is not kept.
+        var arrived = incoming
+        arrived.decisions = arrived.decisions.filter { changes.decisions.contains($0.key) }
+        arrived.bestDays = arrived.bestDays.filter { changes.bestDays.contains($0.key) }
+        arrived.sessions = arrived.sessions.filter { changes.sessions.contains($0.key) }
+        contents.document = ResultsMerge.merge(contents.document, arrived, device: "")
+        let index = fullIndex()
+        let applied = apply(&contents, index: index, sessionsAndDays: true)
+        inbox.save(contents)
+
+        var summary = ResultsImportSummary()
+        summary.decisions = changes.decisions.count
+        summary.bestDays = changes.bestDays.count
+        summary.sessions = changes.sessions.count
+        let newWaitingSlots = Set(contents.document.analyses.keys).subtracting(slotsBefore)
+        summary.analyses = applied.analysesStored + newWaitingSlots.count
+        let waitingDecisions = changes.decisions.filter { contents.document.decisions[$0] != nil }.count
+        summary.waitingForPhotos = waitingDecisions + newWaitingSlots.count
+            + changes.bestDays.filter { contents.document.bestDays[$0] != nil }.count
+        summary.includesRejects = changes.decisions.contains { incoming.decisions[$0]?.known == .reject }
+        return summary
+    }
+
+    /// Applies what waits in the inbox to these items (a cull opening). Quick when nothing waits.
+    func applyPending(to items: [CullItem]) {
+        guard !inbox.isEmpty, !items.isEmpty else { return }
+        // Never waits behind an export or import: what is not applied now is applied next time.
+        guard operation.try() else { return }
+        defer { operation.unlock() }
+        var contents = inbox.load()
+        guard !contents.document.decisions.isEmpty || !contents.document.analyses.isEmpty else { return }
+        var ids = items.flatMap(\.memberIDs)
+        var keys = items.flatMap { [$0.analysisKey] + $0.builtInAnalysisKeys }
+        // Photos assets need a lookup in Photos: only when something waits for a Photos asset.
+        let waitsForPhotos = contents.document.decisions.keys.contains { $0.hasPrefix("C") }
+            || contents.document.analyses.keys.contains { $0.hasPrefix("C") }
+        if !waitsForPhotos {
+            ids = ids.filter { $0.rawValue.hasPrefix("F|") }
+            keys = keys.filter { $0.hasPrefix("F|") }
+        }
+        let index = makeIndex(decisionIDs: ids, analysisKeys: keys)
+        let before = contents
+        _ = apply(&contents, index: index, sessionsAndDays: false)
+        if contents != before { inbox.save(contents) }
+    }
+
+    // MARK: Building this device's document
+
+    func localDocument(includeAnalyses: Bool) -> ResultsDocument {
+        var document = ResultsDocument(device: device)
+        let all = decisions.snapshot()
+        if let history { ledger.seedIfNeeded(from: history, decisions: all) }
+        let explicit = all.filter { $0.value != .undecided }
+        let stamps = ledger.stamps(for: Array(explicit.keys))
+        let keys = ResultsLocalKeys.photoKeys(for: Array(explicit.keys), photos: photos)
+        for (raw, decision) in explicit {
+            guard let key = keys[raw] else { continue }
+            let stamp = stamps[raw]
+            let entry = ResultsDecisionEntry(decision, at: stamp?.at ?? 0, by: stamp?.by ?? device)
+            document.decisions[key] = ResultsMerge.winner(document.decisions[key] ?? entry, entry, wins: ResultsMerge.decisionWins)
+        }
+
+        if includeAnalyses {
+            let entries = cache.currentEntries()
+            var parsed: [(key: String, base: String, detector: String)] = []
+            for key in entries.keys {
+                if let split = ResultsLocalKeys.analysisBase(key) { parsed.append((key, split.base, split.detector)) }
+            }
+            let photoKeys = ResultsLocalKeys.photoKeys(for: Array(Set(parsed.map(\.base))), photos: photos)
+            for item in parsed {
+                guard let photo = photoKeys[item.base], let analysis = entries[item.key],
+                      let entry = ResultsAnalysisCodec.entry(analysis, by: device) else { continue }
+                let slot = ResultsAnalysisEntry.slot(photo: photo, detector: item.detector)
+                document.analyses[slot] = ResultsMerge.winner(document.analyses[slot] ?? entry, entry, wins: ResultsMerge.analysisWins)
+            }
+        }
+
+        let contents = bestDays.load()
+        let origins = inbox.load().bestDayOrigins
+        let assetIDs = contents.records.flatMap { $0.assets.map(\.identifier) }
+        let shared = assetIDs.isEmpty ? [:] : photos.sharedIdentifiers(forLocal: assetIDs)
+        for record in contents.records {
+            let picks: [String] = record.assets.compactMap { asset in
+                guard let id = shared[asset.identifier], let key = ResultsPhotoKey.photos(sharedIdentifier: id) else { return nil }
+                return (asset.isVideo ? "V:" : "P:") + key
+            }
+            document.bestDays[record.day.text] = ResultsBestDayEntry(
+                ranAt: ResultsTime.millis(record.ranAt), analysisVersion: record.analysisVersion,
+                photoCount: record.photoCount, picks: picks, by: origins[record.day.text] ?? device)
+        }
+
+        for record in sessions.records() {
+            guard let entry = sessionEntry(record) else { continue }
+            document.sessions[ResultsPhotoKey.session(record.id)] = entry
+        }
+        return document
+    }
+
+    /// A past cull of a Photos day or date range; nil for everything else (cards, albums, picked photos,
+    /// this app's Library: their names and identities stay on this device).
+    func sessionEntry(_ record: CullSessionRecord) -> ResultsSessionEntry? {
+        guard record.kind == .photos, let scope = record.photosScope else { return nil }
+        let kind: String
+        let first: BestDayKey
+        let last: BestDayKey
+        switch scope {
+        case .day(let date):
+            kind = "day"
+            first = BestDayKey(date, calendar: calendar)
+            last = first
+        case .dateRange(let start, let end):
+            kind = "range"
+            first = BestDayKey(start, calendar: calendar)
+            last = BestDayKey(end.addingTimeInterval(-1), calendar: calendar)
+        default:
+            return nil
+        }
+        return ResultsSessionEntry(kind: kind, firstDay: first.text, lastDay: last.text, excludeFavorites: record.excludeFavorites,
+                                   photoCount: record.photoCount, burstsToReview: record.burstsToReview,
+                                   analysisComplete: record.analysisComplete, analysisVersion: record.analysisVersion,
+                                   lastOpened: ResultsTime.millis(record.lastOpened), by: device)
+    }
+
+    // MARK: Applying
+
+    /// Which of this device's keys each photo key leads to.
+    struct LocalIndex {
+        var decisionIDs: [String: [CullContentID]] = [:]
+        var analysisBases: [String: Set<String>] = [:]
+    }
+
+    private func fullIndex() -> LocalIndex {
+        let ids = decisions.snapshot().keys.map(CullContentID.init(rawValue:))
+        return makeIndex(decisionIDs: Array(ids), analysisKeys: Array(cache.currentEntries().keys))
+    }
+
+    func makeIndex(decisionIDs: [CullContentID], analysisKeys: [String]) -> LocalIndex {
+        var bases = Set(analysisKeys.compactMap { ResultsLocalKeys.analysisBase($0)?.base })
+        bases.formUnion(decisionIDs.compactMap(ResultsLocalKeys.analysisBase(forDecision:)))
+        // A photo this device analysed but did not decide can take a mark too (a file's base is its id;
+        // "P2|<id>" is the asset "P|<id>").
+        var ids = Set(decisionIDs)
+        for base in bases {
+            if base.hasPrefix("F|") {
+                ids.insert(CullContentID(rawValue: base))
+            } else if let asset = ResultsLocalKeys.photosIdentifier(base) {
+                ids.insert(.photosAsset(asset))
+            }
+        }
+        let raws = Array(Set(ids.map(\.rawValue)).union(bases))
+        let keys = ResultsLocalKeys.photoKeys(for: raws, photos: photos)
+        var index = LocalIndex()
+        for id in ids {
+            if let key = keys[id.rawValue] { index.decisionIDs[key, default: []].append(id) }
+        }
+        for base in bases {
+            if let key = keys[base] { index.analysisBases[key, default: []].insert(base) }
+        }
+        return index
+    }
+
+    struct Applied {
+        var decisionsSet = 0
+        var analysesStored = 0
+    }
+
+    /// Applies the inbox to the photos in `index`, removing what was applied (or what this device already
+    /// beats). What is left waits for its photos.
+    private func apply(_ contents: inout ResultsInboxStore.Contents, index: LocalIndex, sessionsAndDays: Bool) -> Applied {
+        var applied = Applied()
+        var document = contents.document
+
+        // Marks.
+        var changes: [CullContentID: CullDecision] = [:]
+        var stamps: [CullContentID: ResultsDecisionLedger.Stamp] = [:]
+        let localIDs = document.decisions.keys.flatMap { index.decisionIDs[$0] ?? [] }
+        let current = decisions.decisions(for: localIDs)
+        let localStamps = ledger.stamps(for: localIDs.map(\.rawValue))
+        for (key, remote) in document.decisions {
+            guard let ids = index.decisionIDs[key] else { continue }
+            guard let mark = remote.known else { continue }  // a later version's mark: kept, not applied
+            for id in ids {
+                let value = current[id] ?? .undecided
+                let stamp = localStamps[id.rawValue]
+                let local = ResultsDecisionEntry(value, at: stamp?.at ?? 0, by: stamp?.by ?? device)
+                let winner = ResultsMerge.winner(local, remote, wins: ResultsMerge.decisionWins)
+                if winner == remote, winner != local, mark != .undecided {
+                    changes[id] = mark
+                    stamps[id] = .init(at: remote.at, by: remote.by)
+                }
+            }
+            document.decisions[key] = nil
+        }
+        if !changes.isEmpty {
+            decisions.set(changes)
+            ledger.setExact(stamps)
+            applied.decisionsSet = changes.count
+        }
+
+        // Analyses: stored only where this device has no current result (it never replaces one).
+        for (slot, remote) in document.analyses {
+            let photo = ResultsAnalysisEntry.photo(ofSlot: slot)
+            guard let bases = index.analysisBases[photo] else { continue }
+            let detector: SubjectDetectorChoice
+            if remote.detector.isEmpty {
+                detector = .builtIn
+            } else if let known = SubjectDetectorChoice(rawValue: remote.detector) {
+                detector = known
+            } else {
+                continue  // a detector this version does not have: kept
+            }
+            guard remote.version <= FrameAnalysis.currentVersion, let analysis = ResultsAnalysisCodec.decode(remote.json) else { continue }
+            for base in bases {
+                let key = CullAnalysisKey.scoped(base, detector: detector)
+                if cache.analysis(forKey: key) == nil {
+                    cache.store(analysis, forKey: key)
+                    applied.analysesStored += 1
+                }
+            }
+            document.analyses[slot] = nil
+        }
+
+        if sessionsAndDays {
+            applyBestDays(&document, origins: &contents.bestDayOrigins)
+            applySessions(&document)
+        }
+        contents.document = document
+        return applied
+    }
+
+    private func applyBestDays(_ document: inout ResultsDocument, origins: inout [String: String]) {
+        guard !document.bestDays.isEmpty else { return }
+        var saved = bestDays.load()
+        var changed = false
+        for (dayText, remote) in document.bestDays {
+            guard let day = BestDayKey(text: dayText) else { document.bestDays[dayText] = nil; continue }
+            if let local = saved.records.first(where: { $0.day == day }) {
+                let localEntry = ResultsBestDayEntry(ranAt: ResultsTime.millis(local.ranAt), analysisVersion: local.analysisVersion,
+                                                     photoCount: local.photoCount, picks: remote.picks, by: origins[dayText] ?? device)
+                if !ResultsMerge.bestDayWins(remote, over: localEntry) {
+                    document.bestDays[dayText] = nil
+                    continue
+                }
+            }
+            let assets = photos.assets(on: day)
+            let shared = photos.sharedIdentifiers(forLocal: assets.map(\.identifier))
+            var byKey: [String: (identifier: String, isVideo: Bool)] = [:]
+            for asset in assets {
+                if let id = shared[asset.identifier], let key = ResultsPhotoKey.photos(sharedIdentifier: id) { byKey[key] = asset }
+            }
+            let picks: [CullContentID] = remote.picks.compactMap { pick in
+                guard let asset = byKey[String(pick.dropFirst(2))] else { return nil }
+                return CullContentID(rawValue: (asset.isVideo ? "V|" : "P|") + asset.identifier)
+            }
+            guard !picks.isEmpty else { continue }  // the photos are not here yet: waits
+            let record = BestDayRecord(day: day, ranAt: ResultsTime.date(remote.ranAt), analysisVersion: remote.analysisVersion,
+                                       photoCount: remote.photoCount, picks: BestDayRecord.photosPicks(picks))
+            saved.records = BestDayStore.merged(saved.records, adding: record)
+            origins[dayText] = remote.by
+            document.bestDays[dayText] = nil
+            changed = true
+        }
+        if changed { bestDays.save(saved) }
+    }
+
+    private func applySessions(_ document: inout ResultsDocument) {
+        for (key, remote) in document.sessions {
+            guard let first = BestDayKey(text: remote.firstDay), let last = BestDayKey(text: remote.lastDay), first <= last else {
+                document.sessions[key] = nil
+                continue
+            }
+            let start = first.date(calendar: calendar)
+            guard let end = calendar.date(byAdding: .day, value: 1, to: last.date(calendar: calendar)) else { continue }
+            let scope: CullPhotosScope = remote.kind == "day" ? .day(start) : .dateRange(start, end)
+            let id = CullSessionIdentity.photos(scope, excludeFavorites: remote.excludeFavorites, calendar: calendar)
+            if sessions.record(id: id) != nil || sessions.removedCount(id: id) != nil {
+                document.sessions[key] = nil
+                continue
+            }
+            let count = photos.photoCount(from: start, to: end, excludeFavorites: remote.excludeFavorites)
+            guard count > 0 else { continue }  // the photos are not here (yet): waits
+            let record = CullSessionRecord(id: id, kind: .photos, photosScope: scope, excludeFavorites: remote.excludeFavorites,
+                                           folderBookmark: nil, title: scope.title, firstDate: start,
+                                           lastDate: end.addingTimeInterval(-1), photoCount: count, burstsToReview: nil,
+                                           analysisComplete: false, analysisVersion: remote.analysisVersion,
+                                           lastOpened: ResultsTime.date(remote.lastOpened), thumbnailAssetID: nil,
+                                           analysedOvernight: 0, addedOvernight: false)
+            sessions.upsert(record)
+            document.sessions[key] = nil
+        }
+    }
+}

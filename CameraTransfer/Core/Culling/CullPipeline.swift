@@ -67,6 +67,8 @@ struct CullPipeline: Sendable {
     /// again with the Built-in result shown meanwhile (as an older-version result is).
     static func partitionAll(_ items: [CullItem], cache: CullAnalysisCache, keepOrder: Bool = false,
                              reuseBuiltIn: Bool = true) -> Partition {
+        // Results sync: analyses from another device waiting for these photos are saved first (quick when none).
+        if cache === CullAnalysisCache.shared { ResultsLocalEngine.shared.applyPending(to: items) }
         let found = cache.analyses(forKeys: items.flatMap { [$0.analysisKey] + $0.legacyAnalysisKeys + $0.builtInAnalysisKeys })
         var result = Partition()
         var undecided: [CullItem] = []

@@ -44,6 +44,38 @@
 				<string>com.adobe.pdf</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Photo results</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.davidharris.CameraTransfer.results</string>
+			</array>
+		</dict>
+	</array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.davidharris.CameraTransfer.results</string>
+			<key>UTTypeDescription</key>
+			<string>Photo results</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>photoresults</string>
+				</array>
+			</dict>
+		</dict>
 	</array>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Story Edit and video captions turn what is said in your videos into text. Recognition happens on this device only; audio is never sent anywhere, and the text stays in this app.</string>

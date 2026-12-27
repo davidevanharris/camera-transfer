@@ -129,6 +129,10 @@ enum SampleScreen: String, CaseIterable {
     case librarySubjects = "library-subjects"
     /// Favorites Not in an Album on a synthetic library (no Photos access needed).
     case libraryFavoritesAlbum = "library-favorites-album"
+    /// Settings › Share Results Between Devices with the sync switch shown (UI/Sync/ResultsSyncSamples.swift).
+    case resultsSync = "results-sync"
+    /// The same page after a results file from another device was opened.
+    case resultsSyncImported = "results-sync-imported"
     /// Library Analysis on a synthetic library (UI/LibraryAnalysis/LibraryAnalysisSamples.swift).
     case libraryAnalysis = "library-analysis"
     case libraryAnalysisRunning = "library-analysis-running"
@@ -550,6 +554,8 @@ enum SampleData {
             app.selectedTab = .cull
         case .detectorSwitch, .nearbyPhotos, .nearbyViewer:
             break
+        case .resultsSync, .resultsSyncImported:
+            break
         case .learn, .learnTip, .learnSkills, .learnProfile, .learnSharpSpeeds, .learnReader, .learnEmpty, .learnQuiz, .learnFocus, .learnProgress, .learnRecap:
             app.selectedTab = .onDevice
         case .guides, .guide, .guideSetup, .guideFlow, .guideSearch, .guideSources:
@@ -915,6 +921,8 @@ struct SampleScreenHost: View {
             StorySamples.view(screen)
         case .libraryTools, .librarySimilar, .libraryCheck, .librarySubjects, .libraryFavoritesAlbum:
             LibraryToolsSamples.view(screen)
+        case .resultsSync, .resultsSyncImported:
+            ResultsSyncSamples.view(screen)
         case .libraryAnalysis, .libraryAnalysisRunning, .libraryAnalysisEmpty, .libraryAnalysisCameras, .libraryAnalysisFavorites,
              .libraryAnalysisSlides:
             LibraryAnalysisSamples.view(screen)

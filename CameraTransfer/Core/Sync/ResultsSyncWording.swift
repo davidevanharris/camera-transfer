@@ -1,0 +1,77 @@
+import Foundation
+
+/// Every word results sharing and sync show. Pure; unit-tested.
+enum ResultsSyncWording {
+    static let pageTitle = "Share Results Between Devices"
+    static let settingsRow = "Share Results Between Devices"
+    static let sendButton = "Send Results to Another Device"
+    static let openButton = "Open Results From Another Device"
+    static let switchTitle = "Sync results between my devices"
+    static let whatIsShared = "Only your Keep and Reject marks, analysis scores and dates are shared. Never photos, and never file names."
+    static let sendFooter = "Makes a small file you can AirDrop to your iPhone or iPad. Open it there in this app to add these results."
+    static let switchFooter = "Uses your iCloud account to keep marks, scores and Best Photos days the same on your iPhone and iPad. Only marks, scores and dates are shared, never photos or file names. Turning it off keeps every result on this device."
+    static let nothingDeleted = "Nothing is deleted. Rejected photos stay marked until you finish a cull on this device."
+    static let preparing = "Preparing results\u{2026}"
+    static let reading = "Adding results\u{2026}"
+    static let couldNotPrepare = "Couldn't prepare the results file. Nothing was changed."
+    static let unreadable = "This file isn't a results file, or it's damaged. Nothing was changed."
+    static let newer = "This file is from a newer version of the app. Update the app on this device, then open it again. Nothing was changed."
+    static let nothingNew = "Nothing new. This device already has these results."
+    static let notAvailable = "iCloud is off for this app or you're signed out. Turn on iCloud Drive in the Settings app to sync."
+    static let couldNotRead = "Couldn't read results from iCloud. It tries again when you come back to the app."
+    static let couldNotWrite = "Couldn't save results to iCloud. It tries again after your next change."
+    static let importTitle = "Results added"
+    static let syncOff = "Off. Results stay on this device."
+    static let working = "Syncing\u{2026}"
+
+    /// "412 decisions, 1,208 analyzed photos and 3 Best Photos days added from your other device."
+    static func added(_ summary: ResultsImportSummary, locale: Locale = .current) -> String {
+        if summary.addedNothing { return nothingNew }
+        var parts: [String] = []
+        if summary.decisions > 0 { parts.append(count(summary.decisions, "decision", locale)) }
+        if summary.analyses > 0 { parts.append(count(summary.analyses, "analyzed photo", locale)) }
+        if summary.bestDays > 0 { parts.append(count(summary.bestDays, "Best Photos day", locale)) }
+        if summary.sessions > 0 { parts.append(count(summary.sessions, "past cull", locale)) }
+        return list(parts) + " added from your other device."
+    }
+
+    /// The whole message after opening a results file.
+    static func importMessage(_ summary: ResultsImportSummary, locale: Locale = .current) -> String {
+        var lines = [added(summary, locale: locale)]
+        if summary.waitingForPhotos > 0 {
+            lines.append("Results for " + count(summary.waitingForPhotos, "photo", locale)
+                         + " not on this device are kept until those photos arrive.")
+        }
+        if summary.includesRejects { lines.append(nothingDeleted) }
+        return lines.joined(separator: " ")
+    }
+
+    /// "Up to date, 2:14 PM".
+    static func status(_ status: ResultsSyncCoordinator.Status, locale: Locale = .current) -> String {
+        switch status {
+        case .off: return syncOff
+        case .working: return working
+        case .upToDate(let date):
+            return "Up to date, " + date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale))
+        case .unavailable(let why), .failed(let why): return why
+        }
+    }
+
+    /// The shared file's name: "Photo results Dec 26, 2026.photoresults" (no device name in it).
+    static func fileName(_ date: Date, locale: Locale = .current) -> String {
+        let day = date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale))
+            .replacingOccurrences(of: "/", with: "-")
+        return "Photo results \(day).\(ResultsFileCodec.fileExtension)"
+    }
+
+    static func count(_ value: Int, _ noun: String, _ locale: Locale) -> String {
+        let number = value.formatted(.number.locale(locale))
+        return value == 1 ? "\(number) \(noun)" : "\(number) \(noun)s"
+    }
+
+    /// "a", "a and b", "a, b and c".
+    static func list(_ parts: [String]) -> String {
+        guard parts.count > 1 else { return parts.first ?? "" }
+        return parts.dropLast().joined(separator: ", ") + " and " + (parts.last ?? "")
+    }
+}

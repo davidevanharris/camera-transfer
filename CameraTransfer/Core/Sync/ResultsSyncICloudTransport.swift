@@ -1,0 +1,181 @@
+import Foundation
+
+/// Results sync through iCloud documents: the only file in the app that talks to iCloud. Each device keeps
+/// its own documents ("<install id>-marks.photoresults", "<install id>-analysis.photoresults") in the app's
+/// iCloud container's Documents folder; iCloud Drive copies them to the person's other devices. Only these
+/// small results documents go there: never a photo, never a file name (see ResultsDocument.swift).
+///
+/// - The container is looked up off the main thread; no container (iCloud off for the app, or signed out)
+///   is reported as unavailable in words, never an error that stops the app.
+/// - Reads and writes are coordinated (NSFileCoordinator), so iCloud never sees half a file.
+/// - A metadata query notices other devices' documents and asks iCloud to download ones not here yet.
+/// - Conflict versions of a document are read and handed on with the rest (the caller merges them, and the
+///   merge is commutative, so nothing is lost), then cleared.
+///
+/// Untested without two signed devices: the unit tests use InMemoryResultsTransport.
+final class ResultsSyncICloudTransport: ResultsSyncTransport, @unchecked Sendable {
+    static let containerIdentifier = "iCloud.com.davidharris.CameraTransfer"
+
+    enum TransportError: Error {
+        case unavailable
+    }
+
+    private let lock = NSLock()
+    private var cachedFolder: URL?
+    private var query: NSMetadataQuery?
+    private var queryObservers: [NSObjectProtocol] = []
+    private var onChange: (@Sendable () -> Void)?
+
+    func availability() async -> ResultsSyncAvailability {
+        await documentsFolder() == nil ? .unavailable(ResultsSyncWording.notAvailable) : .available
+    }
+
+    func readAll() async throws -> ResultsSyncReadResult {
+        guard let folder = await documentsFolder() else { throw TransportError.unavailable }
+        return await Task.detached(priority: .utility) { Self.readFolder(folder) }.value
+    }
+
+    func write(_ document: ResultsDocument, part: ResultsSyncPart) async throws {
+        guard let folder = await documentsFolder() else { throw TransportError.unavailable }
+        let data = try ResultsFileCodec.encode(document)
+        let url = folder.appendingPathComponent(part.fileName(device: document.device))
+        try await Task.detached(priority: .utility) {
+            var coordinationError: NSError?
+            var writeError: Error?
+            NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: url, options: .forReplacing, error: &coordinationError) { target in
+                do { try data.write(to: target, options: .atomic) } catch { writeError = error }
+            }
+            if let error = writeError ?? coordinationError { throw error }
+        }.value
+    }
+
+    func startObserving(_ onChange: @escaping @Sendable () -> Void) {
+        lock.lock()
+        self.onChange = onChange
+        lock.unlock()
+        // A metadata query runs on a thread with a run loop: the main thread.
+        DispatchQueue.main.async { [weak self] in self?.startQuery() }
+    }
+
+    func stopObserving() {
+        lock.lock()
+        onChange = nil
+        lock.unlock()
+        DispatchQueue.main.async { [weak self] in self?.stopQuery() }
+    }
+
+    // MARK: Container
+
+    /// The container's Documents folder, or nil when iCloud is not available for the app. Looked up off the
+    /// main thread (the first lookup can take a while); a found folder is remembered.
+    private func documentsFolder() async -> URL? {
+        lock.lock()
+        let cached = cachedFolder
+        lock.unlock()
+        if let cached { return cached }
+        let found: URL? = await Task.detached(priority: .utility) {
+            let fileManager = FileManager.default
+            guard fileManager.ubiquityIdentityToken != nil,
+                  let container = fileManager.url(forUbiquityContainerIdentifier: ResultsSyncICloudTransport.containerIdentifier) else {
+                return nil
+            }
+            let documents = container.appendingPathComponent("Documents", isDirectory: true)
+            do {
+                try fileManager.createDirectory(at: documents, withIntermediateDirectories: true)
+            } catch {
+                return nil
+            }
+            return documents
+        }.value
+        lock.lock()
+        if let found { cachedFolder = found }
+        lock.unlock()
+        return found
+    }
+
+    // MARK: Reading
+
+    private static func readFolder(_ folder: URL) -> ResultsSyncReadResult {
+        let fileManager = FileManager.default
+        let keys: [URLResourceKey] = [.ubiquitousItemDownloadingStatusKey, .isUbiquitousItemKey]
+        let entries = (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys, options: [])) ?? []
+        var blobs: [Data] = []
+        for url in entries {
+            let name = url.lastPathComponent
+            // An item not downloaded yet can show as ".<name>.icloud": ask for it; it is read next time.
+            if name.hasPrefix("."), name.hasSuffix(".icloud") {
+                let real = folder.appendingPathComponent(String(name.dropFirst().dropLast(".icloud".count)))
+                try? fileManager.startDownloadingUbiquitousItem(at: real)
+                continue
+            }
+            guard url.pathExtension == ResultsFileCodec.fileExtension else { continue }
+            let values = try? url.resourceValues(forKeys: Set(keys))
+            if values?.isUbiquitousItem == true, let status = values?.ubiquitousItemDownloadingStatus, status != .current {
+                try? fileManager.startDownloadingUbiquitousItem(at: url)
+                if status == .notDownloaded { continue }
+            }
+            if let data = coordinatedRead(url) { blobs.append(data) }
+            // Conflict versions: their results are merged with the rest (nothing is lost), then cleared.
+            if let conflicts = NSFileVersion.unresolvedConflictVersionsOfItem(at: url), !conflicts.isEmpty {
+                for version in conflicts {
+                    if let data = coordinatedRead(version.url) { blobs.append(data) }
+                }
+                for version in conflicts { version.isResolved = true }
+                try? NSFileVersion.removeOtherVersionsOfItem(at: url)
+            }
+        }
+        return ResultsFolderTransport.decodeAll(blobs)
+    }
+
+    private static func coordinatedRead(_ url: URL) -> Data? {
+        var result: Data?
+        var coordinationError: NSError?
+        NSFileCoordinator(filePresenter: nil).coordinate(readingItemAt: url, options: [], error: &coordinationError) { target in
+            result = try? Data(contentsOf: target)
+        }
+        return coordinationError == nil ? result : nil
+    }
+
+    // MARK: Noticing other devices' documents
+
+    private func startQuery() {
+        guard query == nil else { return }
+        let query = NSMetadataQuery()
+        query.searchScopes = [NSMetadataQueryUbiquitousDocumentsScope]
+        query.predicate = NSPredicate(format: "%K LIKE %@", NSMetadataItemFSNameKey, "*.\(ResultsFileCodec.fileExtension)")
+        let center = NotificationCenter.default
+        let handler: (Notification) -> Void = { [weak self] _ in self?.queryChanged() }
+        queryObservers = [
+            center.addObserver(forName: .NSMetadataQueryDidFinishGathering, object: query, queue: .main, using: handler),
+            center.addObserver(forName: .NSMetadataQueryDidUpdate, object: query, queue: .main, using: handler)
+        ]
+        self.query = query
+        query.start()
+    }
+
+    private func stopQuery() {
+        query?.stop()
+        query = nil
+        for observer in queryObservers { NotificationCenter.default.removeObserver(observer) }
+        queryObservers = []
+    }
+
+    /// Asks for documents not downloaded yet, then tells the coordinator to merge.
+    private func queryChanged() {
+        guard let query else { return }
+        query.disableUpdates()
+        for index in 0..<query.resultCount {
+            guard let item = query.result(at: index) as? NSMetadataItem,
+                  let url = item.value(forAttribute: NSMetadataItemURLKey) as? URL else { continue }
+            let status = item.value(forAttribute: NSMetadataUbiquitousItemDownloadingStatusKey) as? String
+            if status != NSMetadataUbiquitousItemDownloadingStatusCurrent {
+                try? FileManager.default.startDownloadingUbiquitousItem(at: url)
+            }
+        }
+        query.enableUpdates()
+        lock.lock()
+        let onChange = self.onChange
+        lock.unlock()
+        onChange?()
+    }
+}
