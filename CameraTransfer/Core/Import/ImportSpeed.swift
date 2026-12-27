@@ -206,16 +206,25 @@ struct ImportRateMeter: Equatable, Sendable {
             samples = []
             smoothed = nil
         }
+        // No report for more than a minute: the work was paused (the app away), not slow. Measure again from here.
+        if let last = samples.last, time.timeIntervalSince(last.time) > 60 {
+            samples = []
+        }
         samples.append(Sample(time: time, value: value))
         // Keep one sample older than the window so the span covers the whole window.
         while samples.count > 2, time.timeIntervalSince(samples[1].time) > window {
             samples.removeFirst()
         }
         guard let first = samples.first, let last = samples.last else { return }
-        let span = last.time.timeIntervalSince(first.time)
+        // Measured up to when the total last moved: while nothing moves (Photos busy with a block, a short
+        // stall) the speed is unknown for now, not almost zero. Measured up to the latest report, the stall
+        // pulled the smoothed speed down on every report until the time left read hours. Once the total
+        // moves again, the stall is inside the span and counts as it should.
+        let moved = samples.first { $0.value == last.value } ?? last
+        let span = moved.time.timeIntervalSince(first.time)
         guard span > 0.5 else { return }
         let rate = (last.value - first.value) / span
-        guard rate.isFinite, rate >= 0 else { return }
+        guard rate.isFinite, rate > 0 else { return }
         smoothed = smoothed.map { $0 + smoothing * (rate - $0) } ?? rate
     }
 

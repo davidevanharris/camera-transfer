@@ -1913,7 +1913,42 @@ final class ImportEngine {
 
     /// Stage B: adds staged units to the destination, several per change block when it can, falling
     /// back to one at a time when a block fails so each failure is attributed to its own item.
+    ///
+    /// The same file listed twice (a camera that writes every photo to both card slots) is added once:
+    /// the card stage can copy both before Photos has the first, so a unit whose files this run already
+    /// put in the destination is recorded as already imported here, and a second copy in the same block
+    /// waits for the block before it (it is added only if the first did not go in).
     private func deliver(_ batch: [StagedImportUnit], context: RunContext) async {
+        var pending = batch
+        while !pending.isEmpty {
+            var now: [StagedImportUnit] = []
+            var later: [StagedImportUnit] = []
+            if context.options.destination == .share {
+                now = pending
+            } else {
+                let doneThisRun = context.box.sync { $0.doneThisRun }
+                var inBlock = LedgerProvider(identities: [])
+                for staged in pending {
+                    if staged.unit.items.allSatisfy({ doneThisRun.importedReason(for: $0) != nil }) {
+                        record(staged.unit.id, .alreadyImported, context: context)
+                        context.box.sync { $0.summary.skippedAlreadyImported += 1 }
+                        try? FileManager.default.removeItem(at: staged.directory)
+                        log.append("\(staged.unit.name) is the same file as one this import just added; not adding it again")
+                        finishProgress(staged.unit, delivered: false, context: context)
+                    } else if staged.unit.items.allSatisfy({ inBlock.importedReason(for: $0) != nil }) {
+                        later.append(staged)
+                    } else {
+                        inBlock.add(staged.unit.items.map(\.identity))
+                        now.append(staged)
+                    }
+                }
+            }
+            await deliverBlock(now, context: context)
+            pending = later
+        }
+    }
+
+    private func deliverBlock(_ batch: [StagedImportUnit], context: RunContext) async {
         guard !batch.isEmpty else { return }
         let box = context.box
         box.sync { box in
@@ -1974,6 +2009,16 @@ final class ImportEngine {
                     }, context: context)
                     ready.removeAll { landed[$0.unit.id] != nil }
                 }
+                if context.isCancelled(), let handedIDs = handed.value, !handedIDs.isEmpty {
+                    // The app was being stopped or suspended inside the change: Photos may still commit
+                    // it (or did, and could not be asked). The units stay "inside a Photos change" so the
+                    // next run looks for them first (bounded re-checks, then name and time; with add-only
+                    // access they are reported as maybe in Photos), never added a second time blindly.
+                    let uncertain = ready.filter { handedIDs[$0.unit.id] != nil }
+                    ready.removeAll { handedIDs[$0.unit.id] != nil }
+                    box.sync { $0.summary.cancelled = true }
+                    log.append("Stopped inside a Photos change: \(uncertain.count) items may still be added by Photos; the next run checks before adding them")
+                }
                 for staged in ready { record(staged.unit.id, .staged(staged.record), context: context) }
                 log.append("A Photos block of \(ready.count + landed.count) items failed (\(ImportErrorDetail(error).line))"
                            + (landed.isEmpty ? "" : "; \(landed.count) of them are in Photos all the same")
@@ -1981,7 +2026,10 @@ final class ImportEngine {
             }
         }
         for staged in ready {
-            if box.sync({ $0.stopAll }) { break }
+            // Stopped (by you, or iOS ending background time, which can also be why a block just failed):
+            // what is left stays copied and to do. A Photos change started now could be cut off by the
+            // suspension and leave an item whose fate is unknown.
+            if box.sync({ $0.stopAll }) || context.isCancelled() { break }
             let start = Date()
             let handed = HandedIdentifiers()
             do {
@@ -2193,8 +2241,14 @@ final class ImportEngine {
         let unit = staged.unit
         if context.isCancelled(), !(error is ImportDeliveryError) {
             // Stopped (by you, or by iOS when the app was suspended) while Photos was adding it: the
-            // change threw, so nothing of it was committed. The copy stays staged and to do, so Resume
-            // adds it; it is not reported as failed (it was, and then Resume skipped it).
+            // copy stays to do, so Resume adds it; it is not reported as failed (it was, and then Resume
+            // skipped it). When the change had reached Photos (identifier journaled), Photos may still
+            // commit it: it stays "inside a Photos change", and the next run checks before adding it.
+            if case .delivering? = box.sync({ $0.state.statuses[unit.id] }) {
+                box.sync { $0.summary.cancelled = true }
+                log.append("Stopped inside the Photos change of \(unit.name) (\(ImportErrorDetail(error).line)); the next run checks whether Photos has it before adding it")
+                return
+            }
             record(unit.id, .staged(staged.record), context: context)
             box.sync { $0.summary.cancelled = true }
             log.append("Stopped while adding \(unit.name) to Photos (\(ImportErrorDetail(error).line)); its copy is kept and it stays to do")
