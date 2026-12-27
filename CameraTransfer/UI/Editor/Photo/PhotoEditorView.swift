@@ -25,6 +25,8 @@ struct PhotoEditorView: View {
     @State private var liveAssetID: String?
     @State private var changingKeyPhoto = false
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.isCompactHeight) private var compactHeight
+    @State private var workspaceWidth: CGFloat = 874
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -145,7 +147,17 @@ struct PhotoEditorView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var isWide: Bool { sizeClass == .regular }
+    /// iPad, and a phone on its side: the photo with the tools in a column beside it. In phone landscape the tools
+    /// under the photo would leave it a strip about a third of the screen high.
+    private var isWide: Bool { sizeClass == .regular || compactHeight }
+
+    /// The tool column: as on iPad, and in phone landscape the shared rail width (`CompactHeightLayout`).
+    private var inspectorWidth: CGFloat {
+        if compactHeight && sizeClass != .regular {
+            return CGFloat(CompactHeightLayout.railWidth(containerWidth: Double(workspaceWidth), sizeIndex: typeSize.layoutIndex))
+        }
+        return typeSize.isAccessibilitySize ? 420 : 340
+    }
 
     @ViewBuilder
     private var workspace: some View {
@@ -160,10 +172,11 @@ struct PhotoEditorView: View {
                     }
                     Rectangle().fill(CullWorkspace.hairline).frame(width: 1)
                     PhotoEditorInspector(model: model, openSheet: { sheet = $0 })
-                        .frame(width: typeSize.isAccessibilitySize ? 420 : 340)
+                        .frame(width: inspectorWidth)
                         .background(CullWorkspace.panel)
                 }
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { workspaceWidth = $0 }
         } else {
             VStack(spacing: 0) {
                 topBar
