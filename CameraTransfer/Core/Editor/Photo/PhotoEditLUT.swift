@@ -59,6 +59,8 @@ enum PhotoEditLUT {
         cache.countLimit = 24
         // A 64-point table is 4 MB: at most about 32 MB of tables are kept.
         cache.totalCostLimit = cacheCostLimit
+        // Made again from the look when next needed.
+        ImageCacheRegistry.shared.register(cache, name: "Editor colour tables")
         return cache
     }()
 
