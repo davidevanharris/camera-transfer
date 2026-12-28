@@ -83,7 +83,7 @@ struct CreatorCreditPage: View {
                 Text(watermarkFooter)
             }
         }
-        .navigationTitle("Name on Shared Copies")
+        .dsInlineTitle("Name on Shared Copies")
         .navigationBarTitleDisplayMode(.inline)
     }
 

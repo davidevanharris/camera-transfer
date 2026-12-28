@@ -385,7 +385,7 @@ struct RawPairingView: View {
                 Section(header: Text("Scanning \(model.sourceName ?? "")").sectionLabel()) {
                     HStack {
                         ProgressView()
-                        Text(model.scannedCount > 0 ? "\(model.scannedCount) files checked\u{2026}" : "Looking for RAW files\u{2026}")
+                        Text(model.scannedCount > 0 ? "\(CountText.of(model.scannedCount, "file")) checked\u{2026}" : "Looking for RAW files\u{2026}")
                             .foregroundStyle(.secondary)
                     }
                     Button("Cancel", role: .cancel) { model.cancel() }

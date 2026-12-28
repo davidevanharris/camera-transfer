@@ -629,7 +629,7 @@ struct NoCardSourceSheet: View {
             // Both ways forward stay in view at every text size (also AX3 on a small iPhone): the text
             // scrolls, the two buttons stay pinned in the shared bar.
             .bottomActionBar(scrollsAtLargeText: false) { actions }
-            .navigationTitle("Import from Card or USB")
+            .dsInlineTitle("Import from Card or USB")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // Two bottom controls: a trailing Close instead of Cancel (status language).

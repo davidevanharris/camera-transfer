@@ -39,7 +39,7 @@ enum HistoryTimeline {
     /// One VoiceOver sentence: "Done. Imported 124. 14:32, from GR IV. Went to Photos."
     static func spokenSummary(_ entry: ImportHistoryEntry, status: String) -> String {
         let time = entry.endedAt.formatted(date: .omitted, time: .shortened)
-        var parts = [status, entry.headline, "\(time), from \(entry.sourceName)", countsLine(entry), "Went to \(wentTo(entry))"]
+        var parts = [status, entry.headlineUnderStatus, "\(time), from \(entry.sourceName)", countsLine(entry), "Went to \(wentTo(entry))"]
         if let detail = StatusWording.detail(for: entry) { parts.insert(detail, at: 2) }
         return parts.joined(separator: ". ")
     }

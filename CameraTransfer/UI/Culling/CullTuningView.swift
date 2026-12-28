@@ -299,11 +299,11 @@ struct CullSettingsSection: View {
         } footer: {
             Text("Culling runs on this device. With iCloud originals on, Photos (not this app) may download an original; with it off, such photos are judged from a smaller copy.")
         }
-        .alert("Forget \(decisionCount) decisions?", isPresented: $confirmForget) {
-            Button("Forget \(decisionCount) Decisions", role: .destructive) {
+        .alert("Forget \(CountText.of(decisionCount, "decision"))?", isPresented: $confirmForget) {
+            Button("Forget \(CountText.of(decisionCount, "Decision"))", role: .destructive) {
                 forgotten = CullDecisionStore.shared.snapshot()
                 CullDecisionStore.shared.clearAll()
-                message = "Forgot \(decisionCount) decisions. Photos and files are not changed."
+                message = "Forgot \(CountText.of(decisionCount, "decision")). Photos and files are not changed."
             }
             Button("Cancel", role: .cancel) {}
         } message: {

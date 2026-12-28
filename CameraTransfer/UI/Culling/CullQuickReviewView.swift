@@ -105,7 +105,7 @@ struct CullQuickReviewView: View {
         .focused($keyFocus)
         .onKeyPress(phases: .down) { press in handleKey(press) }
         .shortcutScreen([.quickReview])
-        .navigationTitle(burst.map(title) ?? "Review")
+        .dsInlineTitle(burst.map(title) ?? "Review")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
         .onAppear {
@@ -415,6 +415,7 @@ struct CullQuickReviewView: View {
             DecisionRow(width: width - 24,
                         canUndo: model.canUndo,
                         isFavorite: shownID.map { model.isFavorite($0) } ?? false,
+                        decision: shownID.map { model.decision($0) } ?? .undecided,
                         onUndo: { undo() },
                         onReject: { requestDecision(.reject, burst: burst) },
                         onKeep: { requestDecision(.keep, burst: burst) },

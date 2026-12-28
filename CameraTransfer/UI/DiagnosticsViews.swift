@@ -173,7 +173,7 @@ struct CameraQRScannerSheet: View {
                     .ignoresSafeArea()
                 }
             }
-            .navigationTitle("Scan the Camera's Code")
+            .dsInlineTitle("Scan the Camera's Code")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -368,18 +368,8 @@ struct DiagnosticsScreen: View {
                     .font(.caption.monospaced()).textSelection(.enabled)
             }
         }
-        .navigationTitle("Logs and Troubleshooting")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            // The same name as the Settings row, shrunk to fit beside Back and Close (it was cut off as "Troubleshooti…").
-            ToolbarItem(placement: .principal) {
-                Text("Logs and Troubleshooting")
-                    .font(.headline.monospaced())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .accessibilityAddTraits(.isHeader)
-            }
-        }
+        // The same name as the Settings row, shrunk to fit beside Back and Close (it was cut off as "Troubleshooti…").
+        .dsInlineTitle("Logs and Troubleshooting")
         .onAppear { refused = NetworkPolicyLog.shared.lines }
     }
 }

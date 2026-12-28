@@ -265,7 +265,7 @@ struct ReviewBeforeSharingView: View {
             }
             BottomActionInlineSection { shareButton }
         }
-        .navigationTitle("Review Before Sharing")
+        .dsInlineTitle("Review Before Sharing")
         .navigationBarTitleDisplayMode(.inline)
         .bottomActionBar { shareButton }
         // On the list itself, not on a row of the optional caption section.

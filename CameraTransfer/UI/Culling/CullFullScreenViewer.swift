@@ -936,6 +936,7 @@ struct CullFullScreenViewer: View {
                 DecisionRow(width: panelWidth - 24,
                             canUndo: model.canUndo,
                             isFavorite: model.isFavorite(id),
+                            decision: model.decision(id),
                             height: 48,
                             onUndo: { undo() },
                             onReject: { requestDecision(.reject) },
@@ -1757,7 +1758,7 @@ struct CullSharpnessList: View {
                     Text("Estimated from the photos as decoded. The order compares these \(frames.count) frames with each other only.")
                 }
             }
-            .navigationTitle("Frames by Sharpness")
+            .dsInlineTitle("Frames by Sharpness")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

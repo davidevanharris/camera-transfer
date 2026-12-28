@@ -76,7 +76,7 @@ struct BestOfDayResultsView: View {
                  : "Photos become Favorites when imported to Photos.")
         }
         .confirmationDialog(trimAllTitle, isPresented: $confirmTrimAll, titleVisibility: .visible) {
-            Button("Save \(trimCopyCount) \(trimCopyCount == 1 ? "Copy" : "Copies")") {
+            Button("Save \(CountText.of(trimCopyCount, "Copy", "Copies"))") {
                 let plans = trimPlans
                 let favorite = trimAllFavorite
                 Task { await model.trimAll(plans, favorite: favorite) }

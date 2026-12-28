@@ -58,12 +58,12 @@ struct CullRootView: View {
             if model.hasSession, let id = model.selectedBurstID {
                 review(id)
             } else if model.hasSession {
-                ContentUnavailableView("Pick a burst", systemImage: "photo.stack",
+                ContentUnavailableView("Pick a Burst", systemImage: "photo.stack",
                                        description: Text("Bursts appear in the list as soon as they are analyzed."))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .cullWorkspace()
             } else {
-                ContentUnavailableView("Cull bursts", systemImage: "rectangle.stack.badge.minus",
+                ContentUnavailableView("Cull Bursts", systemImage: "rectangle.stack.badge.minus",
                                        description: Text("Choose a card, a folder, photos in Photos or the photos kept in this app."))
             }
         }
@@ -737,7 +737,7 @@ struct CullBurstListView: View {
             }
             Button("Cancel", role: .cancel) {}
         }
-        .confirmationDialog("Review \(model.reviewedEarlierBursts.count) \(model.reviewedEarlierBursts.count == 1 ? "burst" : "bursts") again?",
+        .confirmationDialog("Review \(CountText.of(model.reviewedEarlierBursts.count, "burst")) again?",
                             isPresented: $confirmReviewAll, titleVisibility: .visible) {
             Button("Review All Again") { model.reopenAllReviewedEarlier() }
             Button("Cancel", role: .cancel) {}
@@ -915,6 +915,10 @@ struct CullProgressHeader: View {
                             if !model.checkingSavedAnalysis,
                                let saved = CullProgressWording.savedLine(saved: model.savedAnalysedCount, total: model.progressTotal) {
                                 Text(saved).monospaced()
+                            }
+                            if !model.checkingSavedAnalysis,
+                               let singles = CullProgressWording.singlesLine(analyzed: model.progressTotal, allPhotos: model.scopedItems.count) {
+                                Text(singles).font(.footnote)
                             }
                             if !model.checkingSavedAnalysis { TimeEstimateText(estimate: model.analysisEstimate, emphasized: true) }
                         }

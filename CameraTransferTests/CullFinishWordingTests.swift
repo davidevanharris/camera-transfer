@@ -36,8 +36,8 @@ final class CullFinishWordingTests: XCTestCase {
 
     func testTheLeadSaysWhatTheSheetIsFor() {
         XCTAssertEqual(CullFinishWording.lead(.photos), "Apply your choices to Photos.")
-        XCTAssertEqual(CullFinishWording.lead(.folder), "Import your keepers and move the rejects to a folder.")
-        XCTAssertEqual(CullFinishWording.lead(.library), "Import your keepers and delete the rejects.")
+        XCTAssertEqual(CullFinishWording.lead(.folder), "Import your kept photos and move the rejected ones to a folder.")
+        XCTAssertEqual(CullFinishWording.lead(.library), "Import your kept photos and delete the rejected ones.")
     }
 
     func testTheCountsLineFormatsThousands() {
@@ -54,7 +54,7 @@ final class CullFinishWordingTests: XCTestCase {
     func testTheEmptyState() {
         XCTAssertEqual(CullFinishWording.emptyTitle, "Nothing to finish yet")
         XCTAssertEqual(CullFinishWording.emptyMessage,
-                       "Mark photos Keep or Reject first. Then come back here to favorite your keepers and to move or delete the rejects.")
+                       "Mark photos Keep or Reject first. Then come back here to favorite your kept photos and to move or delete the rejected ones.")
         XCTAssertEqual(CullFinishWording.untouched, "Photos you didn't mark are never touched.")
     }
 

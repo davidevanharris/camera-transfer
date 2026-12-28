@@ -331,7 +331,7 @@ struct CullActionsView: View {
 
     private var deleteFilesTitle: String {
         let size = ByteCountFormatter.string(fromByteCount: CullActionPlanner.totalSize(rejects), countStyle: .file)
-        let place = model.sourceKind == .folder ? "from the card" : "from the Library"
+        let place = model.sourceKind == .folder ? "from the card" : "from this app"
         return "Delete \(CountText.of(rejects.count, "Reject")) \(place) (\(CountText.of(CullActionPlanner.fileCount(rejects), "file")), \(size))"
     }
 
@@ -515,12 +515,12 @@ struct CullActionsView: View {
                          secondaryButton: .cancel())
         case .deleteFiles:
             return Alert(title: Text(deleteFilesTitle + "?"),
-                         message: Text("\(CountText.of(rejects.count, "photo").capitalizedFirst). This cannot be undone. Only files of shots marked reject are deleted." + rawNote(rejects) + provenanceSuffix),
+                         message: Text("This cannot be undone. Only the files of shots you marked Reject are deleted." + rawNote(rejects) + provenanceSuffix),
                          primaryButton: .destructive(Text("Delete")) { run(kind) },
                          secondaryButton: .cancel())
         case .deletePhotos:
             return Alert(title: Text("Delete \(CountText.of(rejects.count, "rejected photo")) from Photos?"),
-                         message: Text("\(CountText.of(rejects.count, "photo").capitalizedFirst). iOS will ask you to confirm once more. They go to Recently Deleted." + rawNote(rejects) + provenanceSuffix),
+                         message: Text("iOS asks you to confirm once more. Deleted photos stay in Recently Deleted for about 30 days." + rawNote(rejects) + provenanceSuffix),
                          primaryButton: .destructive(Text("Continue")) { run(kind) },
                          secondaryButton: .cancel())
         case .moveRejects:
@@ -531,7 +531,7 @@ struct CullActionsView: View {
         case .restoreRejects:
             return Alert(title: Text("Move \(CountText.of(rejectedOnCard, "file")) back?"),
                          message: Text("Everything in \(CullRejectMover.folderName) goes back to where it was. Open the card again afterwards to see those shots."),
-                         primaryButton: .default(Text("Move back")) { run(kind) },
+                         primaryButton: .default(Text("Move Back")) { run(kind) },
                          secondaryButton: .cancel())
         case .applyPhotos:
             return Alert(title: Text("Apply decisions in Photos?"),
@@ -542,7 +542,7 @@ struct CullActionsView: View {
             let planned = CullSidecarPlanner.plan(sidecarRecords)
             let count = planned.count
             let existing = (model.source as? FileCullSource).map { CullSidecarPlanner.existingCount(planned, root: $0.root) } ?? 0
-            return Alert(title: Text("Write \(count) XMP sidecars?"),
+            return Alert(title: Text("Write \(CountText.of(count, "XMP Sidecar"))?"),
                          message: Text(CullSidecarPlanner.confirmationMessage(overwrite: overwriteSidecars, existing: existing)),
                          primaryButton: overwriteSidecars && existing > 0
                             ? .destructive(Text("Write and Replace \(existing)")) { run(kind) }
@@ -551,7 +551,7 @@ struct CullActionsView: View {
         case .fullLibraryMode:
             return Alert(title: Text("Turn On Full Access to Photos?"),
                          message: Text("The app's Photos mode becomes \"Full access to Photos\" for the whole app: culling albums, import albums and \"already in Photos\" detection. Nothing is uploaded. You can switch back in Settings › Photos Access & Saving."),
-                         primaryButton: .default(Text("Turn on")) {
+                         primaryButton: .default(Text("Turn On")) {
                              PhotoAccess.setMode(.fullLibrary)
                              albumReadiness = .current
                          },

@@ -22,7 +22,7 @@ struct EditorClipListView: View {
                     model.moveClip(model.project.clips[from].id, to: destination)
                 }
             } header: {
-                Text("Storyline · \(model.project.clips.count) clips · \(EditorTimeText.duration(model.duration))").sectionLabel()
+                Text("Storyline · \(CountText.of(model.project.clips.count, "clip")) · \(EditorTimeText.duration(model.duration))").sectionLabel()
             }
             if !model.project.connected.isEmpty {
                 Section(header: Text("Above the Storyline").sectionLabel()) {

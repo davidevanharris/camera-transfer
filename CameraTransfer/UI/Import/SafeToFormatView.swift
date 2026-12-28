@@ -62,7 +62,7 @@ struct SafeToFormatView: View {
                 }
             }
         }
-        .navigationTitle("Check Before Formatting")
+        .dsInlineTitle("Check Before Formatting")
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear {
             cancel.stop(.user)

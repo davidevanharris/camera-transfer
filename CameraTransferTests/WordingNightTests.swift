@@ -132,4 +132,50 @@ final class WordingNightTests: XCTestCase {
         let text = ImportSourceError.sizeMismatch(expected: 24_117_248, actual: 1_000).errorDescription ?? ""
         XCTAssertEqual(text, "The copy came out a different size from the original (1,000 bytes, not 24,117,248), so it was not kept. The original was not changed.")
     }
+
+    // MARK: Second pass
+
+    func testCullProgressSaysWhySinglePhotosAreNotCounted() {
+        XCTAssertEqual(CullProgressWording.singlesLine(analyzed: 30, allPhotos: 33, locale: Locale(identifier: "en_US")),
+                       "3 single photos are not in a burst, so they are not analyzed.")
+        XCTAssertEqual(CullProgressWording.singlesLine(analyzed: 30, allPhotos: 31), "1 single photo is not in a burst, so it is not analyzed.")
+        XCTAssertNil(CullProgressWording.singlesLine(analyzed: 30, allPhotos: 30))
+        XCTAssertNil(CullProgressWording.singlesLine(analyzed: 0, allPhotos: 5))
+        XCTAssertEqual(CullProgressWording.singlesLine(analyzed: 10, allPhotos: 1_210, locale: Locale(identifier: "en_US")),
+                       "1,200 single photos are not in a burst, so they are not analyzed.")
+    }
+
+    private func historyEntry(_ outcome: ImportHistoryEntry.Outcome, imported: Int, remaining: Int,
+                              reason: ImportStopReason? = nil) -> ImportHistoryEntry {
+        var entry = ImportHistoryEntry(id: "w", sourceName: "SD_CARD", startedAt: Date(timeIntervalSince1970: 0),
+                                       endedAt: Date(timeIntervalSince1970: 60), outcome: outcome, destination: "Photos library",
+                                       imported: imported, alreadyImported: 0, notImported: 0, remaining: remaining,
+                                       cause: nil, problems: [])
+        entry.stopReason = reason
+        return entry
+    }
+
+    func testHistoryHeadlineDoesNotRepeatTheStatusWord() {
+        let paused = historyEntry(.stopped, imported: 40, remaining: 20, reason: .systemPaused)
+        XCTAssertEqual(StatusWording.kind(for: paused).word, "Paused")
+        XCTAssertEqual(paused.headlineUnderStatus, "Imported 40")
+        XCTAssertEqual(paused.headline, "Paused after 40", "the headline without a status word beside it keeps its own")
+        XCTAssertEqual(historyEntry(.stopped, imported: 1_200, remaining: 5).headlineUnderStatus, "Imported 1,200")
+        XCTAssertEqual(historyEntry(.interrupted, imported: 0, remaining: 9).headlineUnderStatus,
+                       "The app closed before any photo was imported")
+        XCTAssertEqual(historyEntry(.interrupted, imported: 3, remaining: 9).headlineUnderStatus, "Imported 3 before the app closed")
+        for entry in [paused, historyEntry(.interrupted, imported: 3, remaining: 9)] {
+            let word = StatusWording.kind(for: entry).word
+            XCTAssertFalse(entry.headlineUnderStatus.hasPrefix(word), entry.headlineUnderStatus)
+        }
+    }
+
+    func testCardFinishSheetNamesKeptPhotosAsItsButtonsDo() {
+        for kind in [CullSourceKind.folder, .library] {
+            let lead = CullFinishWording.lead(kind)
+            XCTAssertTrue(lead.contains("kept photos"), lead)
+            XCTAssertFalse(lead.lowercased().contains("keepers"), lead)
+        }
+        XCTAssertTrue(CullFinishWording.importTitle(kept: 6).contains("Kept Photos"))
+    }
 }

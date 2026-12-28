@@ -64,7 +64,7 @@ struct CullPhotosBrowserView: View {
         .navigationTitle("Cull Apple Photos")
         .task(id: excludeFavorites) { await loadCounts() }
         .task(id: rangeScope) { await countRange() }
-        .confirmationDialog("Cull \(pendingLarge?.count ?? 0) photos?",
+        .confirmationDialog("Cull \(CountText.of(pendingLarge?.count ?? 0, "photo"))?",
                             isPresented: Binding(get: { pendingLarge != nil }, set: { if !$0 { pendingLarge = nil } }),
                             titleVisibility: .visible) {
             Button("Start") {

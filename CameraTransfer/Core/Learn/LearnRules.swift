@@ -749,7 +749,7 @@ enum LearnRules {
                 let edge = share(p[.edgeTouch], n)
                 guard tiny <= 0.1, edge <= 0.15 else { return nil }
                 return LearnMeasure(sample: n, metric: tiny, strength: 1 - tiny * 5,
-                                    finding: "Only \(LearnText.percent(tiny)) of your subjects are tiny in the frame, and \(LearnText.percent(edge)) touch the edge.",
+                                    finding: "\(LearnText.percent(tiny)) of your subjects are tiny in the frame, and \(LearnText.percent(edge)) touch the edge.",
                                     evidence: [bar("Subject tiny", p[.tiny], n), bar("Subject at the edge", p[.edgeTouch], n)])
             },
             why: { _ in "Getting close enough is half the battle in wildlife photography." },

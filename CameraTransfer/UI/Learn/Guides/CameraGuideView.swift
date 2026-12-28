@@ -121,7 +121,7 @@ struct CameraGuideView: View {
     @ViewBuilder
     private var tipsSection: some View {
         DSSectionHeader(title: CameraGuideWording.tipsHeader,
-                        subtitle: genre.map { "\($0.title) · \(shownTips.count) tips" } ?? "\(guide.tips.count) tips")
+                        subtitle: genre.map { "\($0.title) · \(CountText.of(shownTips.count, "tip"))" } ?? CountText.of(guide.tips.count, "tip"))
         ForEach(CameraGuideItem.Topic.allCases, id: \.self) { topic in
             let items = shownTips.filter { $0.topic == topic }
             if !items.isEmpty {

@@ -137,7 +137,7 @@ struct AdjustCaptureTimeView: View {
                 }
             }
         }
-        .navigationTitle("Adjust Capture Time")
+        .dsInlineTitle("Adjust Capture Time")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) { slot }
         .task { load() }

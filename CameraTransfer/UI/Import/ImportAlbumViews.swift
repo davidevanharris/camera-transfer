@@ -186,7 +186,7 @@ struct AlbumChoiceRows: View {
                 Text(message).font(.footnote).foregroundStyle(.secondary)
             }
         }
-        .alert("Turn on full access to Photos?", isPresented: $showExplanation) {
+        .alert("Turn On Full Access to Photos?", isPresented: $showExplanation) {
             Button("Continue") { Task { await turnOn(openPicker: true) } }
             Button("Cancel", role: .cancel) {}
         } message: {
