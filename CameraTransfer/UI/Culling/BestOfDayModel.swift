@@ -612,8 +612,12 @@ final class BestOfDayModel {
     /// others stop (and start again when their video is opened), so a few long videos opened in turn never
     /// analyse all at once.
     func clipFinder(for video: BestVideoItem) -> ClipFinderModel {
-        for (id, other) in clipFinders where id != video.id { other.stop() }
-        if let existing = clipFinders[video.id] { return existing }
+        for (id, other) in clipFinders where id != video.id { other.stopForOther() }
+        if let existing = clipFinders[video.id] {
+            // Stopped only because another video was opened: it goes on (after this view update).
+            if existing.stoppedForOther { Task { @MainActor in existing.resumeIfStoppedForOther() } }
+            return existing
+        }
         let finder = ClipFinderModel(video: video)
         clipFinders[video.id] = finder
         return finder
