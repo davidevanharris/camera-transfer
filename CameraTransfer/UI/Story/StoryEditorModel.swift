@@ -802,15 +802,30 @@ final class StoryEditorModel {
         return (clips, captions)
     }
 
-    /// Saves the working version as a video editor project; returns its id.
-    func openInVideoEditor() -> UUID? {
+    /// The video editor project made from each version, so opening it again opens that project (with any
+    /// changes made there) instead of making another copy.
+    @ObservationIgnored private var editorProjects: [Int: UUID] = [:]
+
+    /// Saves the working version as a video editor project (once per version); returns its id. Nil, with a
+    /// message, when the project couldn't be saved.
+    func openInVideoEditor(store: EditorProjectStore = .shared) -> UUID? {
         guard let plan else { return nil }
-        let cut = Self.editorCut(plan: plan, videos: storyVideos, words: wordsByVideo)
         player.pause()
-        return try? EditorProjectImport.importAndSave(title: "Story: \(title)", clips: cut.clips,
-                                                      transition: transition == .crossfade ? .crossDissolve : nil,
-                                                      captions: cut.captions, origin: "Story Edit",
-                                                      detail: "Version \(current?.id ?? 1)").id
+        let version = current?.id ?? 1
+        if let existing = editorProjects[version], (try? store.load(existing)) != nil { return existing }
+        let cut = Self.editorCut(plan: plan, videos: storyVideos, words: wordsByVideo)
+        do {
+            let id = try EditorProjectImport.importAndSave(title: "Story: \(title), Version \(version)", clips: cut.clips,
+                                                           transition: transition == .crossfade ? .crossDissolve : nil,
+                                                           captions: cut.captions, origin: "Story Edit",
+                                                           detail: "Version \(version)", store: store).id
+            editorProjects[version] = id
+            return id
+        } catch {
+            showToast(PlainError.line("Couldn\u{2019}t open the story in the video editor. Your story is unchanged.",
+                                      detail: error.localizedDescription))
+            return nil
+        }
     }
 
     /// Facts a caption may be built from (date, time of day, scene words, one heard line).
