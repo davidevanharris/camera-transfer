@@ -120,6 +120,9 @@ final class LibraryIndexStore: @unchecked Sendable {
     let directory: URL
     private let lock = NSLock()
     private var cache: [LibraryAssetRecord]?
+    /// Whether `cache` is what records.json holds (false once a save could not write it, for example on a full
+    /// device): only then may a save write the change token alone.
+    private var cacheIsOnDisk = true
 
     init(directory: URL) {
         self.directory = directory
@@ -136,6 +139,7 @@ final class LibraryIndexStore: @unchecked Sendable {
         // value of every record beside the records.
         let loaded = LibraryIndexFile.read(from: recordsURL) ?? []
         cache = loaded
+        cacheIsOnDisk = true
         return loaded
     }
 
@@ -145,6 +149,7 @@ final class LibraryIndexStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         cache = nil
+        cacheIsOnDisk = true
         try? FileManager.default.removeItem(at: directory)
     }
 
@@ -152,11 +157,13 @@ final class LibraryIndexStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         cache = records
+        cacheIsOnDisk = false
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             // Written a batch at a time (`LibraryIndexFile`), the same bytes as encoding it whole: encoding a
             // library of hundreds of thousands of items at once failed to allocate (crash report, LibraryIndex).
             try LibraryIndexFile.write(records, to: recordsURL)
+            cacheIsOnDisk = true
             if let token,
                let data = try? NSKeyedArchiver.archivedData(withRootObject: token, requiringSecureCoding: true) {
                 try data.write(to: tokenURL, options: .atomic)
@@ -172,7 +179,12 @@ final class LibraryIndexStore: @unchecked Sendable {
     func saveIncremental(existing: [LibraryAssetRecord], deleted: Set<String>, updated: [LibraryAssetRecord],
                          token: PHPersistentChangeToken?) -> [LibraryAssetRecord] {
         let result = LibraryIndexMerge.merge(existing: existing, deleted: deleted, updated: updated)
-        guard result == existing, hasIndex else {
+        lock.lock()
+        // The records of an earlier save that could not be written are not on disk yet: a new token beside the
+        // older file would skip the changes in between for good (photos imported then offered again).
+        let onDisk = cacheIsOnDisk
+        lock.unlock()
+        guard result == existing, hasIndex, onDisk else {
             save(result, token: token)
             return result
         }
