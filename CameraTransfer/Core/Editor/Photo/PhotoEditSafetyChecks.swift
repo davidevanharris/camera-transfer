@@ -72,7 +72,49 @@ struct PhotoEditOpening {
 
     /// `fileSize`: byte size of the original now; `otherAppEdit`: Photos handed over a version
     /// edited elsewhere (already rendered, so an earlier recipe of this app must not be applied again).
-    static func plan(record: PhotoEditRecord?, fileSize: Int64?, otherAppEdit: Bool, recipeFromPhotos: PhotoEditDocument?) -> PhotoEditOpening {
+    static let photosVersionName = "Edit saved in Photos"
+    static let photosNewerNote = "This photo has a newer edit of this app in Photos (saved on another device, or after the edit kept here). It opens with that edit; the edit kept on this iPhone is under Versions."
+    static let localNewerNote = "The edit kept on this iPhone is newer than the edit of this app saved in Photos, so it opens with it. The one in Photos is under Versions."
+    static let unknownOrderNote = "This photo has an edit of this app in Photos that differs from the one kept on this iPhone. It opens with the one kept here; the one in Photos is under Versions."
+
+    /// When the kept edit last changed: its last step or its last save.
+    static func keptDate(_ record: PhotoEditRecord) -> Date? {
+        let dates = (record.history?.entries.map(\.date) ?? []) + record.saves.map(\.date)
+        return dates.max()
+    }
+
+    /// `recipeDate`: when Photos last saved the item's edit (nil when unknown). When this app's edit in Photos
+    /// and the one kept here differ, the newer one opens, the other is kept as a version, and a note says so.
+    static func plan(record: PhotoEditRecord?, fileSize: Int64?, otherAppEdit: Bool, recipeFromPhotos: PhotoEditDocument?,
+                     recipeDate: Date? = nil) -> PhotoEditOpening {
+        let differentFile = record?.sourceSize != nil && fileSize != nil && record?.sourceSize != fileSize
+        if let record, !otherAppEdit, !differentFile, let fromPhotos = recipeFromPhotos, !fromPhotos.sameEdit(as: record.document) {
+            // An earlier step of the kept edit (saved to Photos, then edited further here) is no conflict.
+            let isEarlierStep = record.history?.entries.contains { $0.document.sameEdit(as: fromPhotos) } ?? false
+            if !isEarlierStep {
+                let kept = keptDate(record)
+                let photosNewer: Bool? = {
+                    guard let recipeDate, let kept else { return nil }
+                    return recipeDate > kept.addingTimeInterval(5)
+                }()
+                var versions = record.versions
+                if photosNewer == true {
+                    if !record.document.isIdentity, !versions.contains(where: { $0.document.sameEdit(as: record.document) }) {
+                        versions.append(PhotoEditNamedVersion(name: earlierEditVersionName, document: record.document, created: kept ?? Date()))
+                    }
+                    return PhotoEditOpening(document: fromPhotos,
+                                            history: PhotoEditHistory(initial: fromPhotos, label: "Opened (newer edit in Photos)"),
+                                            versions: versions, saves: record.saves, note: photosNewerNote)
+                }
+                if !versions.contains(where: { $0.document.sameEdit(as: fromPhotos) }) {
+                    versions.append(PhotoEditNamedVersion(name: photosVersionName, document: fromPhotos, created: recipeDate ?? Date()))
+                }
+                var history = record.history ?? PhotoEditHistory(initial: record.document)
+                if !history.current.sameEdit(as: record.document) { history = PhotoEditHistory(initial: record.document) }
+                return PhotoEditOpening(document: record.document, history: history, versions: versions, saves: record.saves,
+                                        note: photosNewer == false ? localNewerNote : unknownOrderNote)
+            }
+        }
         if let record {
             if let stored = record.sourceSize, let now = fileSize, stored != now {
                 return PhotoEditOpening(document: PhotoEditDocument(), history: PhotoEditHistory(initial: PhotoEditDocument()),

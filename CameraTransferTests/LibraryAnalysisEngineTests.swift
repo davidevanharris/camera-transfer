@@ -235,7 +235,7 @@ final class LibraryAnalysisEngineTests: LibraryAnalysisTestCase {
             _ = await task.value
             analyzer.stopHanging()
             XCTAssertEqual(store.key(for: victim)?.status, .pending, "position \(position)")
-            XCTAssertEqual(store.key(for: victim)?.attempts, 1)
+            XCTAssertEqual(store.key(for: victim)?.attempts, 0, "a clean stop is not counted against the photo")
             // Relaunch: the victim is tried once more and everything finishes.
             let retry = LAFakeAnalyzer()
             let second = makeEngine(library, retry, chunk: 4)
@@ -251,17 +251,10 @@ final class LibraryAnalysisEngineTests: LibraryAnalysisTestCase {
     func testAPhotoThatStopsTheAppTwiceIsSkippedForGood() async {
         let library = LAFakeLibrary(laStubs(years: [2025], perYear: 3))
         let victim = "p2025-2" // newest, read first
-        for _ in 0..<2 {
-            let analyzer = LAFakeAnalyzer()
-            analyzer.hanging = [victim]
-            let engine = makeEngine(library, analyzer)
-            engine.assetBudget = 100_000
-            let task = Task { await engine.run(stop: LAStopFlag()) }
-            while analyzer.count(victim) == 0 { try? await Task.sleep(nanoseconds: 1_000_000) }
-            task.cancel()
-            _ = await task.value
-            analyzer.stopHanging()
-        }
+        // The app is killed while the photo is read, twice: only the "started" marks are left.
+        let stub = library.all.first { $0.id == victim }!
+        store.markStarted(stub)
+        store.markStarted(stub)
         XCTAssertEqual(store.key(for: victim)?.attempts, 2)
         let analyzer = LAFakeAnalyzer()
         let outcome = await makeEngine(library, analyzer).run(stop: LAStopFlag())
@@ -270,6 +263,38 @@ final class LibraryAnalysisEngineTests: LibraryAnalysisTestCase {
         XCTAssertEqual(store.key(for: victim)?.status, .failed)
         XCTAssertEqual(store.counts().failed, 1)
         XCTAssertEqual(store.counts().analysed, 3)
+    }
+
+    func testCleanStopsByIOSNeverMakeTheAnalysisGiveUpOnAPhoto() async {
+        let library = LAFakeLibrary(laStubs(years: [2025], perYear: 3))
+        let victim = "p2025-2"
+        for stop in 0..<3 {
+            let analyzer = LAFakeAnalyzer()
+            analyzer.hanging = [victim]
+            let engine = makeEngine(library, analyzer)
+            engine.assetBudget = 100_000
+            let task = Task { await engine.run(stop: LAStopFlag()) }
+            var waited = 0
+            while analyzer.count(victim) == 0 && waited < 3_000 {
+                try? await Task.sleep(nanoseconds: 1_000_000)
+                waited += 1
+            }
+            if analyzer.count(victim) == 0 {
+                XCTFail("given up on the photo after \(stop) clean stops")
+                task.cancel()
+                _ = await task.value
+                return
+            }
+            task.cancel()
+            _ = await task.value
+            analyzer.stopHanging()
+        }
+        XCTAssertEqual(store.key(for: victim)?.attempts, 0)
+        let analyzer = LAFakeAnalyzer()
+        let outcome = await makeEngine(library, analyzer).run(stop: LAStopFlag())
+        XCTAssertEqual(outcome, .finished)
+        XCTAssertEqual(analyzer.count(victim), 1, "read again after three background stops, not given up")
+        XCTAssertEqual(store.key(for: victim)?.status, .done)
     }
 
     func testFailingAndSlowPhotosNeverStallTheRun() async {

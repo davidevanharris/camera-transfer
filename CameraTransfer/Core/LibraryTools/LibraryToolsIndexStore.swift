@@ -96,9 +96,13 @@ final class LTIndexStore: @unchecked Sendable {
     // MARK: Records
 
     func assets(_ month: String) -> [LTAsset] {
+        assets(month, folder: "meta")
+    }
+
+    private func assets(_ month: String, folder: String) -> [LTAsset] {
         lock.lock()
         defer { lock.unlock() }
-        guard let data = try? Data(contentsOf: url("meta", month, "json")) else { return [] }
+        guard let data = try? Data(contentsOf: url(folder, month, "json")) else { return [] }
         return (try? JSONDecoder().decode([LTAsset].self, from: data)) ?? []
     }
 
@@ -240,11 +244,55 @@ final class LTIndexStore: @unchecked Sendable {
         }
     }
 
+    /// Starts the records again from scratch while keeping prints and subject results (hours of work on a
+    /// large library): the old records are set aside, and when the new pass is complete
+    /// `finishRebuild()` keeps the results of every item whose picture is the same. Used when Photos no
+    /// longer accepts the saved change token. Set-aside records of an earlier unfinished rebuild are kept
+    /// (they are what the results were made from).
+    func rebuildKeepingAnalysis() {
+        lock.lock()
+        defer { lock.unlock() }
+        let meta = directory.appendingPathComponent("meta", isDirectory: true)
+        let previous = directory.appendingPathComponent("meta-previous", isDirectory: true)
+        if FileManager.default.fileExists(atPath: previous.path) {
+            try? FileManager.default.removeItem(at: meta)
+        } else {
+            try? FileManager.default.moveItem(at: meta, to: previous)
+        }
+        try? FileManager.default.removeItem(at: manifestURL)
+    }
+
+    /// After a complete pass: results stay only for an item recorded in the same month with the same picture
+    /// as when they were made; the set-aside records are then deleted. Nothing to do after a normal pass.
+    func finishRebuild(months: [String]) {
+        let previousFolder = directory.appendingPathComponent("meta-previous", isDirectory: true)
+        guard FileManager.default.fileExists(atPath: previousFolder.path) else { return }
+        let previousMonths = ((try? FileManager.default.contentsOfDirectory(atPath: previousFolder.path)) ?? [])
+            .filter { $0.hasSuffix(".json") }.map { String($0.dropLast(5)) }
+        for month in Set(months + previousMonths) {
+            let before = Dictionary(assets(month, folder: "meta-previous").map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+            let now = Dictionary(assets(month).map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+            func keep(_ id: String) -> Bool {
+                guard let old = before[id], let new = now[id] else { return false }
+                return old.samePicture(as: new)
+            }
+            let monthPrints = prints(month)
+            let keptPrints = monthPrints.filter { keep($0.key) }
+            if keptPrints.count != monthPrints.count { savePrints(keptPrints, month: month) }
+            let monthSubjects = subjects(month)
+            let keptSubjects = monthSubjects.filter { keep($0.key) }
+            if keptSubjects.count != monthSubjects.count { saveSubjects(keptSubjects, month: month) }
+        }
+        lock.lock()
+        try? FileManager.default.removeItem(at: previousFolder)
+        lock.unlock()
+    }
+
     /// Deletes the whole index (corrections are kept).
     func reset() {
         lock.lock()
         defer { lock.unlock() }
-        for folder in ["meta", "prints", "subjects"] {
+        for folder in ["meta", "meta-previous", "prints", "subjects"] {
             try? FileManager.default.removeItem(at: directory.appendingPathComponent(folder, isDirectory: true))
         }
         try? FileManager.default.removeItem(at: manifestURL)

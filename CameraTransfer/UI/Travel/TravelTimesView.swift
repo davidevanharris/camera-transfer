@@ -187,6 +187,17 @@ struct TravelTimesView: View {
             Text("Preview").sectionLabel()
         }
         .id(Self.previewID)
+        if !plan.changedByHand.isEmpty {
+            Section {
+                StatusLabel(kind: .needsYou, text: TravelWording.changedByHand(plan.changedByHand.count))
+                Toggle("Leave Their Dates as They Are", isOn: $model.leaveHandChangedDates)
+                ForEach(Array(plan.changes.filter { plan.changedByHand.contains($0.id) }.prefix(5))) { change in changeRow(change) }
+            } header: {
+                Text("Date Changed by Hand (\(plan.changedByHand.count.formatted()))").sectionLabel()
+            } footer: {
+                Text(TravelWording.changedByHandFooter)
+            }
+        }
         let samples = Array(plan.changes.prefix(8))
         if !samples.isEmpty {
             Section {
@@ -456,6 +467,11 @@ struct CameraClockRowLabel: View {
 
 enum TravelWording {
     static let title = "Fix Times and Add Locations"
+    static func changedByHand(_ n: Int) -> String {
+        n == 1 ? "1 photo has a date that was changed since import, in Photos or another app. Fix Times would replace it."
+            : "\(n.formatted()) photos have a date that was changed since import, in Photos or another app. Fix Times would replace those dates."
+    }
+    static let changedByHandFooter = "Turn on to keep the dates you set. Their locations are still added. A change by whole hours made before this app ever changed the photo cannot be told from a time zone, so it is not listed."
     static let toolSubtitle = "From iPhone photos: camera times in step, and approximate places. Preview first."
     static let intro = "Your cameras\u{2019} clocks stay on one time zone. Photos taken with this \(DeviceWords.word) show where you were and in which time zone, so camera photos can get the right time and an approximate location."
     static let datesFooter = "Photos taken between these dates."

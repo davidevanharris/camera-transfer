@@ -117,6 +117,8 @@ final class PhotoEditOriginal: @unchecked Sendable {
     let otherAppEdit: Bool
     /// The edit stored in Photos' adjustment data by this app.
     let recipeFromPhotos: PhotoEditDocument?
+    /// When Photos last saved an edit of the item (set once, right after opening; nil when unknown).
+    private(set) var recipeDate: Date?
     /// For a Photos item that is a RAW+JPEG pair: the pair (nil otherwise).
     let pair: PhotoEditPair?
     /// The editor may switch to the pair's other file (no edit is saved in Photos).
@@ -292,11 +294,15 @@ final class PhotoEditOriginal: @unchecked Sendable {
         }
         let otherApp = asset.hasAdjustments && recipe == nil
         let openNote = note
-        return try await Task.detached(priority: .userInitiated) {
+        let editDate: Date?
+        if #available(iOS 18, *) { editDate = asset.adjustmentTimestamp ?? asset.modificationDate } else { editDate = asset.modificationDate }
+        let opened = try await Task.detached(priority: .userInitiated) {
             try PhotoEditOriginal.openFile(url, source: source, sourceID: .photos(localIdentifier: id), linkedAsset: id,
                          otherAppEdit: otherApp, recipeFromPhotos: recipe,
                          pair: pair, pairChoiceOffered: offered, openedAlternate: false, openNote: openNote)
         }.value
+        if recipe != nil { opened.recipeDate = editDate }
+        return opened
     }
 
     /// The current image data of a Photos item (for image layers), offline unless iCloud originals

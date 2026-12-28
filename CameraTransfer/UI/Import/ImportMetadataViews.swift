@@ -20,6 +20,8 @@ enum ImportPhotosMetadata {
 
     /// Photos in Photos taken between `start` and `end` that are not among `excluding` (photos taken
     /// with this iPhone, or added otherwise), oldest first.
+    /// With `needsLocation`, only photos the owner's own iPhone most likely took count (`TravelOwnPhone`):
+    /// a photo received from someone else or from a shared album does not say where the owner was.
     static func otherPhotos(from start: Date, to end: Date, excluding: Set<String>, needsLocation: Bool) -> [PHAsset] {
         let options = PHFetchOptions()
         options.predicate = NSPredicate(format: "mediaType == %d AND creationDate >= %@ AND creationDate <= %@",
@@ -28,7 +30,11 @@ enum ImportPhotosMetadata {
         let result = PHAsset.fetchAssets(with: options)
         var assets: [PHAsset] = []
         result.enumerateObjects { asset, _, _ in
-            guard !excluding.contains(asset.localIdentifier), !needsLocation || asset.location != nil else { return }
+            guard !excluding.contains(asset.localIdentifier) else { return }
+            if needsLocation {
+                guard asset.location != nil, let created = asset.creationDate,
+                      TravelOwnPhone.isOwn(sourceType: asset.sourceType, created: created, added: TravelOwnPhone.addedDate(asset)) else { return }
+            }
             assets.append(asset)
         }
         return assets
@@ -158,7 +164,7 @@ struct AdjustCaptureTimeView: View {
         .dsInlineTitle("Adjust Capture Time")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) { slot }
-        .task { load() }
+        .task { await load() }
     }
 
     @ViewBuilder
@@ -192,7 +198,7 @@ struct AdjustCaptureTimeView: View {
                 _ = await FullLibraryEnabler.enable(importer: model)
                 enabling = false
                 accessVersion += 1
-                load()
+                await load()
             }
         case .openSettings:
             if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
@@ -239,26 +245,15 @@ struct AdjustCaptureTimeView: View {
         date.addingTimeInterval(TimeInterval(hours * 3600 + minutes * 60))
     }
 
-    private func load() {
+    /// Reads Photos off the main thread (thousands of photos and a day either side of them).
+    private func load() async {
         guard PhotoAccess.hasFullLibrary(), !assetIdentifiers.isEmpty else { loaded = true; return }
-        let assets = ImportPhotosMetadata.assets(assetIdentifiers)
-        let dated = assets.filter { $0.creationDate != nil }.sorted { $0.creationDate! < $1.creationDate! }
-        newest = dated.last
-        oldest = dated.first
-        if let first = dated.first?.creationDate, let last = dated.last?.creationDate {
-            let window: TimeInterval = 14 * 3600
-            let others = ImportPhotosMetadata.otherPhotos(from: first.addingTimeInterval(-window), to: last.addingTimeInterval(window),
-                                                          excluding: Set(assetIdentifiers), needsLocation: false)
-            let phone = others.compactMap { $0.creationDate.map { LocationPoint(date: $0, latitude: 0, longitude: 0) } }
-            let sample = stride(from: 0, to: dated.count, by: max(1, dated.count / 200)).map { dated[$0] }
-            let pairs: [(camera: Date, phone: Date)] = sample.compactMap { asset in
-                guard let date = asset.creationDate, let near = LocationMatcher.nearest(to: date, in: phone),
-                      abs(near.date.timeIntervalSince(date)) <= window else { return nil }
-                return (date, near.date)
-            }
-            detected = CaptureTimeShift.detectHours(pairs: pairs)
-            if let detected, hours == 0, minutes == 0 { hours = detected }
-        }
+        let ids = assetIdentifiers
+        let found = await Task.detached(priority: .userInitiated) { ImportPhotosMetadata.captureTimeLoad(ids) }.value
+        newest = found.newest
+        oldest = found.oldest
+        detected = found.detected
+        if let detected, hours == 0, minutes == 0 { hours = detected }
         loaded = true
     }
 
@@ -390,7 +385,7 @@ struct MatchLocationsView: View {
         .navigationTitle("Match Locations")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) { slot }
-        .task { load() }
+        .task { await load() }
     }
 
     private func groupSection(_ group: LocationMatchGroup) -> some View {
@@ -445,7 +440,7 @@ struct MatchLocationsView: View {
                 _ = await FullLibraryEnabler.enable(importer: model)
                 enabling = false
                 accessVersion += 1
-                load()
+                await load()
             }
         case .openSettings:
             if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
@@ -470,42 +465,15 @@ struct MatchLocationsView: View {
         .background(Color(uiColor: .systemGroupedBackground))
     }
 
-    private func load() {
+    /// Reads Photos off the main thread.
+    private func load() async {
         guard PhotoAccess.hasFullLibrary(), !assetIdentifiers.isEmpty else { return }
-        let assets = ImportPhotosMetadata.assets(assetIdentifiers)
-        // Photos that already have a location are never overwritten and not counted.
-        let photos = assets.filter { $0.location == nil && $0.mediaType == .image }
-            .compactMap { asset in asset.creationDate.map { (id: asset.localIdentifier, date: $0) } }
-        withoutLocation = photos.count
-        guard let first = photos.map { $0.date }.min(), let last = photos.map { $0.date }.max() else {
-            result = LocationMatchResult(groups: [], unmatched: 0)
-            return
-        }
-        // Capture time first: a whole-hour offset would put every photo in the wrong place.
-        let wide = ImportPhotosMetadata.otherPhotos(from: first.addingTimeInterval(-14 * 3600), to: last.addingTimeInterval(14 * 3600),
-                                                    excluding: Set(assetIdentifiers), needsLocation: false)
-        let widePoints = wide.compactMap { $0.creationDate.map { LocationPoint(date: $0, latitude: 0, longitude: 0) } }
-        let pairs: [(camera: Date, phone: Date)] = photos.prefix(200).compactMap { photo in
-            guard let near = LocationMatcher.nearest(to: photo.date, in: widePoints),
-                  abs(near.date.timeIntervalSince(photo.date)) <= 14 * 3600 else { return nil }
-            return (photo.date, near.date)
-        }
-        if CaptureTimeShift.detectHours(pairs: pairs) != nil {
-            clockLooksWrong = true
-            return
-        }
-        let phone = ImportPhotosMetadata.otherPhotos(from: first.addingTimeInterval(-LocationMatcher.window),
-                                                     to: last.addingTimeInterval(LocationMatcher.window),
-                                                     // A location another tool only estimated is not passed on.
-                                                     excluding: Set(assetIdentifiers).union(TravelChangeStore.shared.approximateLocationIDs()),
-                                                     needsLocation: true)
-            .compactMap { asset -> LocationPoint? in
-                guard let date = asset.creationDate, let location = asset.location else { return nil }
-                return LocationPoint(date: date, latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
-            }
-        let matched = LocationMatcher.match(photos: photos, phone: phone)
-        result = matched
-        included = Set(matched.groups.filter(\.includedByDefault).map(\.id))
+        let ids = assetIdentifiers
+        let found = await Task.detached(priority: .userInitiated) { ImportPhotosMetadata.locationLoad(ids) }.value
+        withoutLocation = found.withoutLocation
+        clockLooksWrong = found.clockLooksWrong
+        result = found.result
+        if let matched = found.result { included = Set(matched.groups.filter(\.includedByDefault).map(\.id)) }
     }
 
     private func apply() {
@@ -528,6 +496,7 @@ struct MatchLocationsView: View {
             let stored = sessionID != nil && !SampleMode.isActive && !changes.isEmpty
             if stored { MetadataChangeStore.shared.record(record) }
             do {
+                // Only photos with no location now get one (one added elsewhere since is never replaced).
                 let written = try await ImportPhotosMetadata.setLocations(locations)
                 ImportLog.shared.append("Added a location to \(written.count) photos (Photos metadata)")
                 UndoCenter.shared.post(LocationMatcher.undoTitle(photos: written.count)) {
@@ -551,5 +520,81 @@ struct MatchLocationsView: View {
                 errorText = PlainError.line("Photos did not accept the change, so nothing was changed. Try again.", detail: error.localizedDescription)
             }
         }
+    }
+}
+
+extension ImportPhotosMetadata {
+    struct CaptureTimeLoad: @unchecked Sendable {
+        var newest: PHAsset?
+        var oldest: PHAsset?
+        var detected: Int?
+    }
+
+    struct LocationLoad: @unchecked Sendable {
+        var withoutLocation = 0
+        var clockLooksWrong = false
+        var result: LocationMatchResult?
+    }
+
+    /// Adjust Capture Time's preview: the oldest and newest photo, and a whole-hour offset other photos taken
+    /// around them suggest.
+    static func captureTimeLoad(_ assetIdentifiers: [String]) -> CaptureTimeLoad {
+        var load = CaptureTimeLoad()
+        let assets = self.assets(assetIdentifiers)
+        let dated = assets.filter { $0.creationDate != nil }.sorted { $0.creationDate! < $1.creationDate! }
+        load.newest = dated.last
+        load.oldest = dated.first
+        if let first = dated.first?.creationDate, let last = dated.last?.creationDate {
+            let window: TimeInterval = 14 * 3600
+            let others = otherPhotos(from: first.addingTimeInterval(-window), to: last.addingTimeInterval(window),
+                                     excluding: Set(assetIdentifiers), needsLocation: false)
+            let phone = others.compactMap { $0.creationDate.map { LocationPoint(date: $0, latitude: 0, longitude: 0) } }
+            let sample = stride(from: 0, to: dated.count, by: max(1, dated.count / 200)).map { dated[$0] }
+            let pairs: [(camera: Date, phone: Date)] = sample.compactMap { asset in
+                guard let date = asset.creationDate, let near = LocationMatcher.nearest(to: date, in: phone),
+                      abs(near.date.timeIntervalSince(date)) <= window else { return nil }
+                return (date, near.date)
+            }
+            load.detected = CaptureTimeShift.detectHours(pairs: pairs)
+        }
+        return load
+    }
+
+    /// Match Locations' preview.
+    static func locationLoad(_ assetIdentifiers: [String]) -> LocationLoad {
+        var load = LocationLoad()
+        let assets = self.assets(assetIdentifiers)
+        // Photos that already have a location are never overwritten and not counted.
+        let photos = assets.filter { $0.location == nil && $0.mediaType == .image }
+            .compactMap { asset in asset.creationDate.map { (id: asset.localIdentifier, date: $0) } }
+        load.withoutLocation = photos.count
+        guard let first = photos.map({ $0.date }).min(), let last = photos.map({ $0.date }).max() else {
+            load.result = LocationMatchResult(groups: [], unmatched: 0)
+            return load
+        }
+        // Capture time first: a whole-hour offset would put every photo in the wrong place.
+        let wide = otherPhotos(from: first.addingTimeInterval(-14 * 3600), to: last.addingTimeInterval(14 * 3600),
+                                                    excluding: Set(assetIdentifiers), needsLocation: false)
+        let widePoints = wide.compactMap { $0.creationDate.map { LocationPoint(date: $0, latitude: 0, longitude: 0) } }
+        let pairs: [(camera: Date, phone: Date)] = photos.prefix(200).compactMap { photo in
+            guard let near = LocationMatcher.nearest(to: photo.date, in: widePoints),
+                  abs(near.date.timeIntervalSince(photo.date)) <= 14 * 3600 else { return nil }
+            return (photo.date, near.date)
+        }
+        if CaptureTimeShift.detectHours(pairs: pairs) != nil {
+            load.clockLooksWrong = true
+            return load
+        }
+        let phone = otherPhotos(from: first.addingTimeInterval(-LocationMatcher.window),
+                                                     to: last.addingTimeInterval(LocationMatcher.window),
+                                                     // A location another tool only estimated is not passed on.
+                                                     excluding: Set(assetIdentifiers).union(TravelChangeStore.shared.approximateLocationIDs()),
+                                                     needsLocation: true)
+            .compactMap { asset -> LocationPoint? in
+                guard let date = asset.creationDate, let location = asset.location else { return nil }
+                return LocationPoint(date: date, latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
+            }
+        load.result = LocationMatcher.match(photos: photos, phone: phone)
+        return load
     }
 }

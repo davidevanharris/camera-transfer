@@ -121,7 +121,11 @@ struct TimeEstimate: Equatable, Sendable {
     }
 
     private func settledSeconds(now: Date) -> TimeInterval? {
-        guard let startedAt, now.timeIntervalSince(startedAt) >= minimumElapsed, samples >= minimumSamples,
+        guard let startedAt else { return nil }
+        let elapsed = now.timeIntervalSince(startedAt)
+        // Past maximumEstimating two samples are enough: sparse reports (one every 15 s) showed
+        // "Estimating…" for a minute (outside review #29).
+        guard elapsed >= minimumElapsed, samples >= minimumSamples || (elapsed >= maximumEstimating && samples >= 2),
               let rate, rate > 0 else { return nil }
         let left = remaining / rate
         if now.timeIntervalSince(startedAt) >= maximumEstimating { return left }

@@ -1031,7 +1031,9 @@ final class ImporterModel {
                     self.checkCardAgainstLibrary()
                 }
             } catch {
-                guard let self, !(error is CancellationError), self.scanToken == token else { return }
+                // Only a listing cancelled because it was replaced stops quietly; one that throws
+                // CancellationError by itself must not leave the screen "Reading…" (outside review R1 #7).
+                guard let self, !Task.isCancelled, self.scanToken == token else { return }
                 self.readingAgainByItself = false
                 self.flushScanned()
                 self.cardLibraryCheckPending = false
@@ -1794,7 +1796,10 @@ final class ImporterModel {
     func startNextQueued() {
         guard !isImporting, !queuedImports.isEmpty else { return }
         let next = queuedImports.removeFirst()
-        let engine = makeEngine(source: next.source, options: next.options)
+        // The source as listed now: a camera that reconnected while this waited is a new object, and the
+        // one captured when it was queued reads as disconnected (outside review #20).
+        let source = sources.first { $0.id == next.source.id }?.source ?? next.source
+        let engine = makeEngine(source: source, options: next.options)
         do {
             // The session begun when it was queued, as the journal has it now.
             let recorded = next.state.flatMap { engine.journal.load(sessionID: $0.header.sessionID) ?? $0 }
