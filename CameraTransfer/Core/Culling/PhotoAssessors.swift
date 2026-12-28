@@ -91,6 +91,7 @@ final class AssessmentModel: @unchecked Sendable {
             let configuration = MLModelConfiguration()
             configuration.computeUnits = units
             if let loaded = try? MLModel(contentsOf: url, configuration: configuration) {
+                CoreMLLoadCounter.shared.recordLoad(info.resource)
                 model = loaded
                 computeUnits = label
                 return loaded

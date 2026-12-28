@@ -744,6 +744,11 @@ final class CullDecisionStore: @unchecked Sendable {
         set(Dictionary(ids.map { ($0, CullDecision.undecided) }, uniquingKeysWith: { first, _ in first }), forgotten: true)
     }
 
+    /// Waits for the writes already queued (tests).
+    func waitForWrites() {
+        writeQueue.sync {}
+    }
+
     /// Waits for pending writes (tests, app going to the background).
     func flush() {
         writeQueue.sync {}

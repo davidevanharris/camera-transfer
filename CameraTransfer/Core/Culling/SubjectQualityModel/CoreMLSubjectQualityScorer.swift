@@ -51,6 +51,7 @@ final class CoreMLSubjectQualityScorer: SubjectQualityScoring, @unchecked Sendab
         configuration.computeUnits = .all
         guard let model = try? MLModel(contentsOf: url, configuration: configuration),
               matchesContract(model.modelDescription) else { return nil }
+        CoreMLLoadCounter.shared.recordLoad("subjectQuality")
         return CoreMLSubjectQualityScorer(model: model)
     }
 
