@@ -474,11 +474,12 @@ enum ImportVerificationError: LocalizedError {
 
 /// Streaming SHA-256 of a local file.
 enum ImportChecksum {
-    static func sha256(of url: URL, chunkSize: Int = 8 * 1024 * 1024) throws -> String {
+    static func sha256(of url: URL, chunkSize: Int = 8 * 1024 * 1024, isCancelled: () -> Bool = { false }) throws -> String {
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         var hasher = SHA256()
         while true {
+            if isCancelled() { throw CancellationError() }
             let chunk = try autoreleasepool { try handle.read(upToCount: chunkSize) }
             guard let chunk, !chunk.isEmpty else { break }
             hasher.update(data: chunk)
@@ -1577,15 +1578,18 @@ final class ImportEngine {
         }
     }
 
-    /// Reads the card file a second time into a scratch file and compares SHA-256 with the staged copy.
+    /// Reads the card file a second time and compares its SHA-256 with the staged copy's. The second read is
+    /// hashed as it is read, with nothing written, where the source can; otherwise (a camera) it is copied to a
+    /// scratch file that is hashed and removed.
     private func verifyAgainstSecondRead(_ item: ImportItem, staged: URL, context: RunContext) async throws -> String {
         let start = Date()
         let scratch = staged.deletingLastPathComponent().appendingPathComponent(".verify-" + staged.lastPathComponent)
         defer { try? FileManager.default.removeItem(at: scratch) }
-        // The second read of the card is hashed as it is read; the staged copy is read back from
-        // storage and hashed (what will go to Photos must match the card byte for byte).
-        let streamed = try await readingWithRetry(item, context: context) {
-            try await source.copyOriginalHashing(item, to: scratch) { _ in }
+        // The staged copy is read back from storage and hashed (what will go to Photos must match the card byte
+        // for byte).
+        let streamed = try await readingWithRetry(item, context: context) { () async throws -> String? in
+            if let hash = try await source.readOriginalHash(item) { return hash }
+            return try await source.copyOriginalHashing(item, to: scratch) { _ in }
         }
         let stagedHash = try ImportChecksum.sha256(of: staged)
         let secondHash = try streamed ?? ImportChecksum.sha256(of: scratch)
@@ -2594,8 +2598,14 @@ final class ImportEngine {
             if let expected = record.sha256 {
                 let scratch = scratchFolder.appendingPathComponent(LibraryStore.sanitize(item.filename, fallback: "file"))
                 do {
-                    try await source.copyOriginal(item, to: scratch) { _ in }
-                    let actual = try ImportChecksum.sha256(of: scratch)
+                    // Hashed as it is read, nothing written, where the source can; else through a scratch copy.
+                    let actual: String
+                    if let read = try await source.readOriginalHash(item) {
+                        actual = read
+                    } else {
+                        try await source.copyOriginal(item, to: scratch) { _ in }
+                        actual = try ImportChecksum.sha256(of: scratch)
+                    }
                     try? FileManager.default.removeItem(at: scratch)
                     guard actual == expected else {
                         report.failed.append((item.filename, ImportDeleteIdentity.notSameFileReason))

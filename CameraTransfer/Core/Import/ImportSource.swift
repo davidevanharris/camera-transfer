@@ -61,6 +61,10 @@ protocol ImportSource: AnyObject {
     /// the file instead of a copy and a second full read). nil: this source cannot (the engine then
     /// hashes the copy afterwards).
     func copyOriginalHashing(_ item: ImportItem, to destination: URL, progress: @escaping (Int64) -> Void) async throws -> String?
+    /// The SHA-256 (hex) of the file read from the source afresh, with nothing written to storage (the second read
+    /// that checks a copy before the card may be erased). nil: this source cannot read a file without copying it
+    /// (the engine then copies it to a scratch file and hashes that).
+    func readOriginalHash(_ item: ImportItem) async throws -> String?
     func delete(_ items: [ImportItem]) async -> ImportDeleteReport
     /// The identity of the card now connected (volume UUID or a fingerprint), read fresh; nil when
     /// the source cannot tell (cameras over USB). Delete-from-card requires it to match the one
@@ -96,6 +100,8 @@ extension ImportSource {
         try await copyOriginal(item, to: destination, progress: progress)
         return nil
     }
+
+    func readOriginalHash(_ item: ImportItem) async throws -> String? { nil }
 
     /// Default: no streaming; the whole list is handed over once it is complete.
     func listItems(progress: @escaping (Int) -> Void, found: @escaping ([ImportItem]) -> Void) async throws -> [ImportItem] {
@@ -376,6 +382,25 @@ final class FolderImportSource: ImportSource {
         try await copy(item, to: destination, hashing: true, progress: progress)
     }
 
+    /// Reads the card file straight through SHA-256: a second read of the card used to be copied to a scratch file
+    /// first, writing every photo to storage once more (twice more with Delete from Card).
+    func readOriginalHash(_ item: ImportItem) async throws -> String? {
+        let source = try url(for: item)
+        let task = Task.detached(priority: .userInitiated) {
+            try ImportChecksum.sha256(of: source, isCancelled: { Task.isCancelled })
+        }
+        do {
+            return try await withTaskCancellationHandler {
+                try await task.value
+            } onCancel: {
+                task.cancel()
+            }
+        } catch {
+            if !(error is CancellationError), !isReachable { throw ImportSourceError.notAvailable(displayName) }
+            throw error
+        }
+    }
+
     private func copy(_ item: ImportItem, to destination: URL, hashing: Bool, progress: @escaping (Int64) -> Void) async throws -> String? {
         let source = try url(for: item)
         let size = item.size
@@ -492,6 +517,27 @@ final class InMemoryImportSource: ImportSource {
         try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: destination)
         progress(Int64(data.count))
+    }
+
+    /// Tests: whether `readOriginalHash` reads without copying (a camera's source cannot).
+    var readsWithoutCopying = true
+    /// Tests: how many reads were hashed without a copy.
+    private(set) var hashReadCount: [String: Int] = [:]
+
+    func readOriginalHash(_ item: ImportItem) async throws -> String? {
+        guard readsWithoutCopying else { return nil }
+        beforeCopy?(item)
+        try Task.checkCancellation()
+        copyCount[item.id, default: 0] += 1
+        hashReadCount[item.id, default: 0] += 1
+        if failingIDs.contains(item.id) { throw ImportSourceError.notAvailable(displayName) }
+        if let error = errorsByID[item.id] { throw error }
+        if cancelledIDs.contains(item.id) { throw CancellationError() }
+        guard var data = files[item.id] else { throw ImportSourceError.unknownItem(item.filename) }
+        if unstableIDs.contains(item.id), let count = copyCount[item.id], count > 1, !data.isEmpty {
+            data[0] = data[0] &+ UInt8(truncatingIfNeeded: count)
+        }
+        return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
     func delete(_ items: [ImportItem]) async -> ImportDeleteReport {
