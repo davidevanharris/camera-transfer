@@ -69,7 +69,12 @@ final class VideoEditorModel {
     /// One line about background work ("Making a smoother playback copy 1 of 2").
     private(set) var activity: String?
     private(set) var activityProgress: Double?
-    private(set) var exportState: EditorExportState = .idle
+    private(set) var exportState: EditorExportState = .idle {
+        didSet { if case .done(let url, _, _) = exportState { lastExportFile = url } }
+    }
+    /// The file the last finished export left (kept after its sheet closes: it may be the only copy of a
+    /// video Photos refused, or one not yet saved to Files). The next export keeps it.
+    @ObservationIgnored private(set) var lastExportFile: URL?
     /// A frame shown in the viewer while a trim handle is dragged (the composition updates when it ends).
     private(set) var trimPreview: UIImage?
     var copiedAttributes: EditorClip?
@@ -1230,8 +1235,9 @@ final class VideoEditorModel {
         let estimate = exportEstimate(settings).bytes
         let exporter = EditorExporter()
         self.exporter = exporter
-        // The last export's file stays until this one is done (it may be the only copy of a video Photos refused).
-        let previousExport: URL? = if case .done(let url, _, _) = exportState { url } else { nil }
+        // The last export's file stays until this one is done (it may be the only copy of a video Photos refused),
+        // also when its sheet was closed in between.
+        let previousExport = lastExportFile
         exportState = .preparing
         let work = BackgroundWork(kind: .videoExport)
         work.onPause = { exporter.cancel() }
@@ -1272,7 +1278,7 @@ final class VideoEditorModel {
                         guard let kept = Self.stateAfterPhotosRefused(error, url: url) else { throw error }
                         do {
                             work.finish(.failure)
-                            self.exportState = kept
+                            self.exportFinished(kept)
                             EditorHaptics.error()
                         }
                         return
@@ -1282,7 +1288,7 @@ final class VideoEditorModel {
                 }
                 do {
                     work.finish(.success)
-                    self.exportState = .done(url: url, line: line, destination: destination)
+                    self.exportFinished(.done(url: url, line: line, destination: destination))
                     EditorHaptics.success()
                 }
             } catch {
@@ -1303,6 +1309,11 @@ final class VideoEditorModel {
         guard let exportError = error as? EditorExportError, case .photos = exportError else { return nil }
         let reason = exportError.errorDescription ?? "The video was made but not added to Photos."
         return .done(url: url, line: reason + " You can save it to Files or share it.", destination: .files)
+    }
+
+    /// Shows a finished export (its file is then kept until a later export is done).
+    func exportFinished(_ state: EditorExportState) {
+        exportState = state
     }
 
     func cancelExport() {

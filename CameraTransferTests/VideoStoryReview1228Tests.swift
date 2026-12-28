@@ -49,3 +49,20 @@ final class VideoStoryReview1228Tests: XCTestCase {
         first.shutDown()
     }
 }
+
+/// video-story-06: the file an export left is kept after its sheet closes.
+@MainActor
+final class EditorExportKeepsFileTests: XCTestCase {
+    func testClosingTheExportSheetKeepsTheFilePhotosRefusedForTheNextExport() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("export-keep-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let model = VideoEditorModel(project: EditorProject(title: "Keep"), store: EditorProjectStore(root: root))
+        defer { model.close() }
+        let url = root.appendingPathComponent("Exports/A/Keep.mov")
+        let refused = try XCTUnwrap(VideoEditorModel.stateAfterPhotosRefused(EditorExportError.photos("Photos access is off."), url: url))
+        model.exportFinished(refused)
+        model.resetExport()  // Close, or Export Again
+        XCTAssertEqual(model.exportState, .idle)
+        XCTAssertEqual(model.lastExportFile, url, "the next export must not remove the only copy of the video")
+    }
+}
