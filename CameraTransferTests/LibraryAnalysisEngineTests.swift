@@ -152,14 +152,17 @@ class LibraryAnalysisTestCase: XCTestCase {
     }
 
     /// A fresh engine on the test folder (new store objects each time, as after a relaunch).
+    /// `budget`: the per-photo time limit in fake seconds, which the fake clock turns into milliseconds. By default
+    /// out of reach: with 20 (20 ms) a loaded Mac could time out a photo before the fake analysis even started, so
+    /// counts of analyser calls and failed photos came out wrong. Tests of the time limit itself pass a small one.
     func makeEngine(_ library: LALibrary, _ analyzer: LAAnalyzing, conditions: LAConditions = LAFakeConditions(),
-                    chunk: Int = 5) -> LibraryAnalysisEngine {
+                    chunk: Int = 5, budget: TimeInterval = 100_000) -> LibraryAnalysisEngine {
         let engine = LibraryAnalysisEngine(library: library, analyzer: analyzer, store: LibraryAnalysisStore(directory: directory),
                                            runStore: LibraryAnalysisRunStore(directory: directory), conditions: conditions,
                                            clock: LAFakeClock())
         engine.calendar = LATestCalendar.utc
         engine.chunkSize = chunk
-        engine.assetBudget = 20 // 20 ms with the fake clock
+        engine.assetBudget = budget
         return engine
     }
 
@@ -303,7 +306,7 @@ final class LibraryAnalysisEngineTests: LibraryAnalysisTestCase {
         analyzer.failing = ["p2025-1", "p2025-5"]
         analyzer.hanging = ["p2025-3"]
         defer { analyzer.stopHanging() }
-        let engine = makeEngine(library, analyzer)
+        let engine = makeEngine(library, analyzer, budget: 20) // 20 ms with the fake clock: the slow photo times out
         let outcome = await engine.run(stop: LAStopFlag())
         XCTAssertEqual(outcome, .finished)
         XCTAssertEqual(store.counts().failed, 3)
