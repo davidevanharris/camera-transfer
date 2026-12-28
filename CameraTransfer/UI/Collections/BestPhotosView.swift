@@ -262,6 +262,8 @@ final class BestPhotosModel {
     private var autoHandled = Set<CullContentID>()
     private var autoQueue: [String] = []
     private var autoDraining = false
+    /// Raised by `resetFavoriteLog`: a drain of an earlier run stops instead of adding the next run's photos to its album.
+    @ObservationIgnored private var autoGeneration = 0
     /// The album name fixed by the first new favorite of this run (for "a new album for each session").
     private var sessionAlbumName: String?
     private var autoAdded = 0
@@ -286,11 +288,12 @@ final class BestPhotosModel {
         guard !autoDraining, !autoQueue.isEmpty else { return }
         autoDraining = true
         let title = settings.albumTitle(sessionName: sessionAlbumName, now: Date()) ?? NewFavoritesAlbumSettings.defaultName
-        Task { await drainAutoQueue(title: title) }
+        let generation = autoGeneration
+        Task { await drainAutoQueue(title: title, generation: generation) }
     }
 
-    private func drainAutoQueue(title: String) async {
-        while !autoQueue.isEmpty && !autoFailed {
+    private func drainAutoQueue(title: String, generation: Int) async {
+        while !autoQueue.isEmpty && !autoFailed && generation == autoGeneration {
             let batch = autoQueue
             autoQueue = []
             let target = await CollectionAlbums.target(title)
@@ -298,15 +301,18 @@ final class BestPhotosModel {
                 failAuto(NewAlbumName.failureMessage(target.problem))
                 break
             }
+            // The run changed while the album was looked up: this batch belongs to the earlier run, the album too.
+            guard generation == autoGeneration else { break }
             do {
                 let added = try await CollectionAlbums.add(batch, to: album)
+                guard generation == autoGeneration else { break }
                 autoAdded += added.count
                 autoNote = autoAdded > 0 ? NewFavoritesAlbumSettings.addedNote(count: autoAdded, title: title) : nil
             } catch {
                 failAuto(NewAlbumName.failureMessage(error.localizedDescription))
             }
         }
-        autoDraining = false
+        if generation == autoGeneration { autoDraining = false }
     }
 
     /// Stops adding for this run and says so once. The hearts stay; the manual button still works.
@@ -317,6 +323,8 @@ final class BestPhotosModel {
     }
 
     private func resetFavoriteLog() {
+        autoGeneration &+= 1
+        autoDraining = false
         favoriteLog = FavoriteSessionLog()
         baseline.value = FavoriteBaseline()
         autoHandled = []
@@ -633,11 +641,11 @@ struct BestPhotosView: View {
     }
 
     private func setRange(_ range: BestPhotosRange) {
+        // The open run is saved with its own dates first: closing after the change saved the new dates into it.
+        let restart = model.started
+        if restart { model.close() }
         model.range = range
-        if model.started {
-            model.close()
-            model.start()
-        }
+        if restart { model.start() }
     }
 
     /// "Recent Runs": newest first. A finished run opens its picks; an unfinished one continues.
