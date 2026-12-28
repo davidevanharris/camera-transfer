@@ -64,6 +64,20 @@ final class SpeedMainThreadTests: XCTestCase {
         })
     }
 
+    // MARK: Import report
+
+    func testTheImportReportReadsTheLogOffTheMainThread() async {
+        let onMain = Flag()
+        let lines = await ImportReportShare.recentLog(read: {
+            if Thread.isMainThread { onMain.set() }
+            return (0..<400).map { "line \($0)" }
+        })
+        XCTAssertFalse(onMain.value)
+        XCTAssertEqual(lines.count, ImportReportShare.logLines, "the last lines only, as before")
+        XCTAssertEqual(lines.last, "line 399")
+        XCTAssertEqual(lines.first, "line 250")
+    }
+
     // MARK: Import journal ids
 
     func testSessionIDsAreTheSessionsLoadAllReturns() throws {
