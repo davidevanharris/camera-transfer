@@ -308,7 +308,7 @@ enum ImportStatusWording {
     }
 
     private static func unguardedBlock(_ input: ImportStatusInput) -> ImportStatusBlock? {
-        let card = input.cardName
+        let card = NameInText.quoted(input.cardName)
         let left = max(0, input.total - input.added)
         let fraction = input.total > 0 ? Double(input.added) / Double(input.total) : nil
         // Only photos that really need the card are "still on" it: those already copied to this
@@ -332,13 +332,14 @@ enum ImportStatusWording {
             if let other = input.otherCard {
                 return ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil, title: "Different card connected",
                                          count: nil, fraction: nil, line: nil, cardDoneLine: nil,
-                                         sentences: ["This is \(card). The unfinished import is from \(other.name).",
-                                                     "\(ImportCountWording.photos(other.added).capitalizedFirst) from \(other.name) \(other.added == 1 ? "is" : "are") in Photos. Nothing on \(card) was changed.",
-                                                     "Connect \(other.name) to import its remaining \(other.left.formatted()), or tap Open \(card) to start a new import."],
-                                         button: .openThisCard(card), secondaryButton: .resumeLater,
+                                         sentences: ["This is \(card). The unfinished import is from \(NameInText.quoted(other.name)).",
+                                                     "\(ImportCountWording.photos(other.added).capitalizedFirst) from \(NameInText.quoted(other.name)) \(other.added == 1 ? "is" : "are") in Photos. Nothing on \(card) was changed.",
+                                                     "Connect \(NameInText.quoted(other.name)) to import its remaining \(other.left.formatted()), or tap \(ImportSlotAction.openThisCard(input.cardName).label) to start a new import."],
+                                         // A button's label carries the name without quotes.
+                                         button: .openThisCard(input.cardName), secondaryButton: .resumeLater,
                                          lists: [ImportFigureList(title: "Cards", rows: [
                                             .init(label: other.name, value: "\(ImportCountWording.photos(other.left)) left", footnote: "Not connected"),
-                                            .init(label: card, value: "", footnote: "Connected")])])
+                                            .init(label: input.cardName, value: "", footnote: "Connected")])])
             }
             return nil
 
@@ -526,7 +527,7 @@ enum ImportStatusWording {
 
     /// A run that left nothing to do: Done (something added), Partly Done, or Nothing New.
     private static func finished(_ input: ImportStatusInput) -> ImportStatusBlock {
-        let card = input.cardName
+        let card = NameInText.quoted(input.cardName)
         if input.rawUnconfirmed > 0, input.failed == 0 { return rawUnconfirmedBlock(input) }
         if input.failed > 0 {
             return ImportStatusBlock(status: .partlyDone, word: "Partly Done", step: nil,
@@ -671,8 +672,8 @@ enum ImportEndWording {
         }
         switch left {
         case 0: return kept
-        case 1: return kept + (added == 0 ? " The 1 photo left stays" : " The other 1 stays") + " on \(cardName) and is not imported."
-        default: return kept + (added == 0 ? " All \(left.formatted())" : " The other \(left.formatted())") + " stay on \(cardName) and are not imported."
+        case 1: return kept + (added == 0 ? " The 1 photo left stays" : " The other 1 stays") + " on \(NameInText.quoted(cardName)) and is not imported."
+        default: return kept + (added == 0 ? " All \(left.formatted())" : " The other \(left.formatted())") + " stay on \(NameInText.quoted(cardName)) and are not imported."
         }
     }
 }

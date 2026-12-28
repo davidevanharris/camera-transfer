@@ -196,6 +196,9 @@ struct WatchJobPresentation: Equatable, Sendable {
 extension WatchWording {
     /// Words and rules for one job. `age` is the snapshot's age; `phoneInBackground` comes from the snapshot.
     static func present(job: WatchJob, age: TimeInterval, phoneInBackground: Bool, locale: Locale = .current) -> WatchJobPresentation {
+        // A pause after the last item is a finished job: "Paused" over "1,985 of 1,985" was untrue.
+        var job = job
+        if job.state == .paused, job.total > 0, job.done >= job.total { job.state = .finished }
         let freshness = WatchStaleness.freshness(state: job.state, age: age)
         let ring = ringFraction(fraction: job.fraction, done: job.done, total: job.total, state: job.state)
         let percentText = percent(fraction: ring, state: job.state)

@@ -298,7 +298,7 @@ struct ReviewBeforeSharingView: View {
     private var intro: String {
         let things = mediaCount == 1 ? "1 item" : "\(mediaCount) items"
         switch destination {
-        case .sharedAlbum(_, let title): return "\(things) to \(title)."
+        case .sharedAlbum(_, let title): return "\(things) to \(NameInText.quoted(title))."
         case .newSharedAlbum: return "\(things) to a new Shared Album."
         case .otherApps: return "\(things) to an app you choose next."
         case .photosAlbum(_, let title), .newPhotosAlbum(let title): return "\(things) to the album \u{201C}\(title)\u{201D} in Photos."
@@ -370,7 +370,7 @@ struct ReviewBeforeSharingView: View {
             do {
                 let added = try await CollectionAlbums.add(ids, to: album)
                 working = nil
-                let message = "Added \(added.count == 1 ? "1 item" : "\(added.count) items") to \(title)"
+                let message = "Added \(added.count == 1 ? "1 item" : "\(added.count) items") to \(NameInText.quoted(title))"
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
                 UndoCenter.shared.postAlbumAdd(message, added: added, album: album)
                 onFinished(message)

@@ -101,7 +101,12 @@ enum ShellAccessoryPolicy {
         if immersive { return .hidden }
         if hasUndo { return hasActivity ? .undoWithRing : .undo }
         guard hasActivity else { return .hidden }
-        return screenHasMainButton || compactHeight ? .ring : .pill
+        // A screen with its own main button keeps the bottom edge: on the owner's iPhone the slot's row was
+        // drawn over Import's Done button (the screen's own inset did not stack with the slot's). Activity
+        // stays on Home, the Lock Screen and its own screen. In phone landscape only the ring in the side
+        // margin shows (`ShellBottomAccessory`).
+        if screenHasMainButton { return compactHeight ? .ring : .hidden }
+        return compactHeight ? .ring : .pill
     }
 
     /// In phone landscape the slot floats over the content's bottom corner instead of insetting it by a row.
@@ -181,6 +186,9 @@ struct ShellBottomAccessory: View {
                     }
                     .ignoresSafeArea(edges: .trailing)
                     .padding(.bottom, Spacing.l)
+                } else if screenHasMainButton {
+                    // No margin to sit in: nothing is drawn over the screen's button.
+                    EmptyView()
                 } else {
                     // Its own row under the screen's bar, at the end, so it never sits on the screen's button.
                     HStack {

@@ -158,7 +158,8 @@ final class AutoTransferStatusTests: XCTestCase {
     // MARK: Shell: the screen's main button comes before the pill
 
     func testMainButtonShrinksThePillToARing() {
-        XCTAssertEqual(ShellAccessoryPolicy.mode(immersive: false, hasUndo: false, hasActivity: true, screenHasMainButton: true), .ring)
+        XCTAssertEqual(ShellAccessoryPolicy.mode(immersive: false, hasUndo: false, hasActivity: true, screenHasMainButton: true), .hidden,
+                       "nothing is drawn over a screen's main button")
         XCTAssertEqual(ShellAccessoryPolicy.mode(immersive: false, hasUndo: false, hasActivity: true, screenHasMainButton: false), .pill)
         XCTAssertEqual(ShellAccessoryPolicy.mode(immersive: false, hasUndo: false, hasActivity: false, screenHasMainButton: true), .hidden)
         XCTAssertEqual(ShellAccessoryPolicy.mode(immersive: false, hasUndo: true, hasActivity: true, screenHasMainButton: true), .undoWithRing)

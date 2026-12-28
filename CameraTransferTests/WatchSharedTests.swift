@@ -551,4 +551,12 @@ final class WatchSharedTests: XCTestCase {
         XCTAssertTrue(yml.contains("com.davidharris.CameraTransfer.watchkitapp"))
         XCTAssertTrue(yml.contains("- path: WatchShared"))
     }
+
+    func testAPausedJobWithEveryItemDoneReadsFinished() {
+        let us = Locale(identifier: "en_US")
+        for (done, total, expected) in [(1_985, 1_985, "Finished"), (1_984, 1_985, "Paused"), (0, 0, "Paused")] {
+            let job = WatchJob(id: "x", kind: .importing, state: .paused, done: done, total: total)
+            XCTAssertEqual(WatchWording.present(job: job, age: 1, phoneInBackground: false, locale: us).headline, expected, "\(done) of \(total)")
+        }
+    }
 }

@@ -35,10 +35,10 @@ enum CaptureTimeShift {
     }
 
     static func title(card: String, detectedHours: Int?) -> String {
-        guard let hours = detectedHours else { return "Shift the capture time of photos from \(card)" }
+        guard let hours = detectedHours else { return "Shift the capture time of photos from \(NameInText.quoted(card))" }
         let early = hours > 0
         let n = abs(hours)
-        return "Photos from \(card) look \(n == 1 ? "1 hour" : "\(n) hours") \(early ? "early" : "late") compared with photos taken on this \(DeviceWords.word) at about the same time."
+        return "Photos from \(NameInText.quoted(card)) look \(n == 1 ? "1 hour" : "\(n) hours") \(early ? "early" : "late") compared with photos taken on this \(DeviceWords.word) at about the same time."
     }
 
     /// The button: "Shift 732 Photos by +1 Hour"; "Choose a Shift" at 0.
@@ -51,7 +51,7 @@ enum CaptureTimeShift {
     }
 
     static func footer(photos: Int, card: String) -> String {
-        "Changes the capture time saved in Photos (metadata) for the \(ImportCountWording.photos(photos)) imported from \(card). Your original image files are not changed. You can undo this right after with Undo."
+        "Changes the capture time saved in Photos (metadata) for the \(ImportCountWording.photos(photos)) imported from \(NameInText.quoted(card)). Your original image files are not changed. You can undo this right after with Undo."
     }
 
     /// For the Undo banner: "Shifted the capture time of 732 photos by +1 hour."

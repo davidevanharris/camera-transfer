@@ -659,7 +659,7 @@ final class CullSessionModel {
     /// The app-wide activity pill (shell): "Analyzing 120 of 350" while the analysis runs.
     private func reportActivity() {
         guard phase == .analysing else { return }
-        ActivityCenter.shared.update(.cullAnalysis, instance: activityInstance, verb: "Analyzing", done: progressDone, total: progressTotal, detail: sourceTitle)
+        ActivityCenter.shared.update(.cullAnalysis, instance: activityInstance, verb: JobWords.analysis.running, done: progressDone, total: progressTotal, detail: sourceTitle)
     }
 
     func cancelAnalysis() {
@@ -733,9 +733,16 @@ final class CullSessionModel {
         pausedWork = backgroundWork
         backgroundWork = nil
         appendLog("Analysis paused in the background (\(progressDone) of \(progressTotal) done)")
-        message = "Analysis paused while the app was in the background; it continues when you return."
-        ActivityCenter.shared.update(.cullAnalysis, instance: activityInstance, title: JobWords.analysis.paused,
-                                     detail: "Continues when you open the app", status: .paused)
+        if progressTotal > 0 && progressDone >= progressTotal {
+            // Every photo was already analyzed: nothing waits for the app, so the pill says it is finished.
+            ActivityCenter.shared.finish(.cullAnalysis, instance: activityInstance, status: .done,
+                                         title: JobWords.analysis.finished,
+                                         detail: "\(progressTotal.formatted()) \(progressTotal == 1 ? "photo" : "photos") analyzed")
+        } else {
+            message = "Analysis paused while the app was in the background; it continues when you return."
+            ActivityCenter.shared.update(.cullAnalysis, instance: activityInstance, title: JobWords.analysis.paused,
+                                         detail: "Continues when you open the app", status: .paused)
+        }
         keepAwake(false)
         regroup()
     }
@@ -2207,7 +2214,7 @@ extension CullSessionModel {
                 break
             }
             speciesTried.insert(target.burst)
-            ActivityCenter.shared.update(.cullAnalysis, instance: activityInstance, verb: "Identifying", done: done, total: targets.count, detail: sourceTitle)
+            ActivityCenter.shared.update(.cullAnalysis, instance: activityInstance, verb: "Identifying wildlife", done: done, total: targets.count, detail: sourceTitle)
             speciesDone = done
             done += 1
             if done % Self.speciesWriteBatch == 0 { flush() }

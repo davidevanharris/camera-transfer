@@ -22,11 +22,11 @@ final class WordingNightTests: XCTestCase {
 
     func testEndImportMessageIsSingularForOneAndNeverSaysZeroPhotosStay() {
         XCTAssertEqual(ImportEndWording.message(added: 1, left: 1, cardName: "Card A"),
-                       "1 photo stays in Photos. The other 1 stays on Card A and is not imported.")
+                       "1 photo stays in Photos. The other 1 stays on \u{201C}Card A\u{201D} and is not imported.")
         XCTAssertEqual(ImportEndWording.message(added: 0, left: 5, cardName: "Card A"),
-                       "Nothing from this import is in Photos yet. All 5 stay on Card A and are not imported.")
+                       "Nothing from this import is in Photos yet. All 5 stay on \u{201C}Card A\u{201D} and are not imported.")
         XCTAssertEqual(ImportEndWording.message(added: 0, left: 1, cardName: "Card A"),
-                       "Nothing from this import is in Photos yet. The 1 photo left stays on Card A and is not imported.")
+                       "Nothing from this import is in Photos yet. The 1 photo left stays on \u{201C}Card A\u{201D} and is not imported.")
         XCTAssertEqual(ImportEndWording.message(added: 3, left: 0, cardName: "Card A"), "3 photos stay in Photos.")
         for added in counts {
             for left in counts {
@@ -62,7 +62,7 @@ final class WordingNightTests: XCTestCase {
     // MARK: Counts with separators
 
     func testCountsAboveNineHundredNinetyNineHaveSeparators() {
-        XCTAssertEqual(StatusWording.progress(verb: "Importing", done: 1234, total: 5678), "Importing 1,234 of 5,678")
+        XCTAssertEqual(StatusWording.progress(verb: "Importing photos", done: 1234, total: 5678), "Importing photos \u{00B7} 1,234 of 5,678")
         XCTAssertEqual(ActivityControls.pausedTitle(left: 2200), "Paused \u{00B7} 2,200 left to import")
         XCTAssertEqual(PhotosWording.items(1200), "1,200 items")
         XCTAssertEqual(PhotosWording.photos(1), "1 photo")

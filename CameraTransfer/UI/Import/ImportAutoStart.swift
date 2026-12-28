@@ -65,7 +65,7 @@ extension ImporterModel {
             ImportLog.shared.append("Automatic import: starting with the options saved for the card")
             setSelection([])
             // Said first, so anything startImport says (waiting, queued, nothing to import) replaces it.
-            message = "Importing new photos from \(name) automatically. Pause or End Import stops it."
+            message = "Importing new photos from \(NameInText.quoted(name)) automatically. Pause or End Import stops it."
             startImport()
         case .hold(let hold):
             ImportLog.shared.append("Automatic import held: \(hold)")

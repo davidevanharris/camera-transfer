@@ -46,11 +46,15 @@ struct BottomActionBarModifier<Bar: View>: ViewModifier {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     func body(content: Content) -> some View {
+        let pinned = !scrollsAtLargeText || BottomActionLayout.pins(typeSize)
         content.safeAreaInset(edge: .bottom, spacing: 0) {
-            if !scrollsAtLargeText || BottomActionLayout.pins(typeSize) {
+            if pinned {
                 BottomActionBar(content: bar)
             }
         }
+        // Every pinned bottom bar is a main button: the shell's activity pill then shrinks to a ring on its
+        // own row, never drawn over the bar's buttons.
+        .shellHasMainButton(pinned)
     }
 }
 

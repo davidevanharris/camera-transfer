@@ -35,6 +35,9 @@ enum SampleScreen: String, CaseIterable {
     case importPaused = "import-paused"
     case importStopped = "import-stopped"
     case importDone = "import-done"
+    /// Done with a long album name, RAW + JPEG pairs and one video, while wildlife is identified in Cull
+    /// (the activity pill must not cover Done).
+    case importDoneBusy = "import-done-busy"
     case library
     case rawPairing = "raw-pairing"
     case cull
@@ -462,7 +465,7 @@ enum SampleData {
             app.importer.useExtraSource(SampleScanSource(mode: .complete))
             app.importRoute = nil
         case .importRunning, .importNothingAdded, .importUnfinished, .importUnreadable, .importStep2, .importPaused,
-             .importStopped, .importDone, .importNeedsReconnect, .importStorage, .importPhotosAccess, .importPartlyDone,
+             .importStopped, .importDone, .importDoneBusy, .importNeedsReconnect, .importStorage, .importPhotosAccess, .importPartlyDone,
              .importDifferentCard, .importNothingNew:
             app.selectedTab = .importer
             app.importer.extraProviders = [SampleImportedProvider()]
@@ -667,6 +670,17 @@ enum SampleData {
             summary.importedPairs = 96
             summary.albumTitle = "Marsh Birds"
             importer.showSampleResult(session: sampleSession(remaining: 0, done: 732), summary: summary)
+        case .importDoneBusy:
+            var summary = ImportRunSummary()
+            summary.imported = 545
+            summary.importedFiles = 1_089
+            summary.importedPairs = 544
+            summary.importedVideos = 1
+            summary.albumTitle = "2025 Move to Lightroom later if upgrade storage"
+            importer.showSampleResult(session: sampleSession(remaining: 0, done: 545), summary: summary)
+            ActivityCenter.shared.update(.cullAnalysis, instance: "sample",
+                                         title: StatusWording.progress(verb: "Identifying wildlife", done: 105, total: 267),
+                                         detail: "Latest 2,000 photos", progress: 105.0 / 267.0)
         default:
             break
         }

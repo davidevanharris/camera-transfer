@@ -170,7 +170,7 @@ final class CardVerdictAgreementTests: XCTestCase {
         let block = ImportStatusWording.block(input)
         XCTAssertEqual(block?.cardDoneLine, CardRemovalWording.copiedLine)
         let note = CardRemovalWording.doneNotification(added: 3, verdict: .safe)
-        XCTAssertEqual(note, "3 photos added to Photos. All originals are copied. Check the card before you format it.")
+        XCTAssertEqual(note, "3 photos added to Photos. All originals are copied. Before you format the card, run Check Before Formatting.")
         for text in [CardRemovalWording.copiedLine, CardRemovalWording.unplugLine, note] {
             XCTAssertFalse(text.lowercased().contains("remove"), text)
             XCTAssertFalse(text.lowercased().contains("safe to format"), text)

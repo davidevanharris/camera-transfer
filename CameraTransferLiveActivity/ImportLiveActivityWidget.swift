@@ -130,7 +130,7 @@ enum ImportStyle {
         let state = context.state
         // The app stopped updating a running activity (iOS suspended it): the work is paused, not failed.
         if context.isStale && !state.state.isFinal {
-            return "Open the app to continue"
+            return "Open the app to go on"
         }
         if !state.phase.isEmpty { return state.phase }
         if let count = state.countLine { return count }
@@ -207,26 +207,34 @@ struct ImportProgressBar: View {
 
 /// "120 of 800 · About 14 min left" and, when an estimate exists, a countdown.
 ///
-/// The detail and the count share one line when both fit. When they do not ("Open the app to continue"
-/// beside "1,269 of 1,918", or any line at a large text size) the detail gets its own line, up to two,
-/// and the count goes under it, so nothing is cut off.
+/// The detail and the count share one line when both fit. When they do not (a paused job's two lines,
+/// "Paused when you left the app" / "Open the app to go on", or any line at a large text size) the detail
+/// gets its own lines, up to two, and the count goes under them, so nothing is cut off.
 struct ImportDetailLine: View {
     let context: ActivityViewContext<ImportActivityAttributes>
 
     var body: some View {
         let now = Date()
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) {
-                detail.lineLimit(1)
-                Spacer(minLength: 4)
-                trailing(now: now)
+        if ImportStyle.detail(context).contains("\n") {
+            stacked(now: now)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    detail.lineLimit(1)
+                    Spacer(minLength: 4)
+                    trailing(now: now)
+                }
+                stacked(now: now)
             }
-            VStack(alignment: .leading, spacing: 2) {
-                detail
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                trailing(now: now)
-            }
+        }
+    }
+
+    private func stacked(now: Date) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            detail
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+            trailing(now: now)
         }
     }
 

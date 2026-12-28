@@ -88,6 +88,9 @@ struct ImportTabView: View {
                     }
                 }
                 .background(Color(uiColor: .systemBackground))
+                // The screen's own button comes first (pinned, or at the end of the scroll at the largest
+                // sizes): the shell's activity row steps aside instead of being drawn over Done.
+                .shellHasMainButton(model.statusBlock?.button != nil)
                 .modifier(ImportStatusConfirmations(model: model))
                 .onChange(of: model.statusBlock?.status) { _, status in
                     // Haptics: success only for Done, warning for what needs the person; and the
@@ -834,7 +837,9 @@ struct ImportTabView: View {
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
-            if !model.items.isEmpty {
+            // Not on the done screen: selecting is for choosing what to import, and the import just ended
+            // (its own Done button is at the bottom).
+            if !model.items.isEmpty, model.isSelecting || model.statusBlock?.status != .done {
                 Button(model.isSelecting ? "Done" : "Select") {
                     model.isSelecting.toggle()
                     if !model.isSelecting { model.selectNone() }

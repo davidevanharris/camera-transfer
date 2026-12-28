@@ -221,6 +221,11 @@ final class ImportLiveActivity {
     /// The work was paused to resume later (the app is in the background). Never "failed", never "done".
     func pause() {
         guard var progress = current else { return }
+        // Nothing left to do: it is finished, not paused (the last item ended as the app left the screen).
+        if JobStatusRules.outcome(.paused, done: progress.done, total: progress.total) == .success {
+            finish(.success)
+            return
+        }
         progress.title = JobStatusRules.title(resolvedWords, .paused)
         progress.phase = JobStatusRules.openToContinue
         progress.secondsRemaining = nil
@@ -231,7 +236,7 @@ final class ImportLiveActivity {
     /// Ends with the outcome of a job, in the same words as the system's indicator.
     func finish(_ outcome: BackgroundWorkOutcome, pauseCause: JobPauseCause? = nil) {
         guard var progress = current else { return }
-        let state = JobStatusRules.state(for: outcome)
+        let state = JobStatusRules.state(for: JobStatusRules.outcome(outcome, done: progress.done, total: progress.total))
         progress.secondsRemaining = nil
         if state == .finished, progress.total > 0 { progress.done = progress.total }
         let snapshot = JobSnapshot(state: state, done: progress.total > 0 ? progress.done : nil,

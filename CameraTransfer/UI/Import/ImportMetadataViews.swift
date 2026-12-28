@@ -130,7 +130,7 @@ struct AdjustCaptureTimeView: View {
                 .id(accessVersion)
             } else if assetIdentifiers.isEmpty {
                 Section {
-                    Text("Only photos this app imported from \(cardName) can be adjusted, and none are known from this import.")
+                    Text("Only photos this app imported from \(NameInText.quoted(cardName)) can be adjusted, and none are known from this import.")
                         .font(.body)
                 }
             } else {
@@ -342,7 +342,7 @@ struct MatchLocationsView: View {
             } else if clockLooksWrong {
                 Section {
                     StatusLabel(kind: .needsYou, text: "Adjust capture time first", font: .headline)
-                    Text("Photos from \(cardName) look off by whole hours compared with this \(DeviceWords.word), so locations matched by time would be wrong.")
+                    Text("Photos from \(NameInText.quoted(cardName)) look off by whole hours compared with this \(DeviceWords.word), so locations matched by time would be wrong.")
                         .font(.body)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -373,7 +373,7 @@ struct MatchLocationsView: View {
                 }
             } else if assetIdentifiers.isEmpty {
                 Section {
-                    Text("Only photos this app imported from \(cardName) can get a location, and none are known from this import.")
+                    Text("Only photos this app imported from \(NameInText.quoted(cardName)) can get a location, and none are known from this import.")
                         .font(.body)
                 }
             } else {
