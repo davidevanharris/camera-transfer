@@ -566,6 +566,10 @@ final class CullDecisionStore: @unchecked Sendable {
     let logURL: URL
     private let lock = NSLock()
     private var entries: [String: CullDecision]?
+    /// Non-nil while the saved file or its log is there but could not be read (`StoreFileRead.unavailable`): the
+    /// marks made meanwhile, `.undecided` for a mark taken away. Until the files are read again, `entries` holds
+    /// only part of the decisions, so the whole file is not written (it would replace every saved decision).
+    private var marksWhileUnreadable: [String: CullDecision]?
     private let writeQueue = DispatchQueue(label: "CullDecisionStore.write", qos: .utility)
     /// Sizes of the two files, known on the write queue only (nil: not looked at yet).
     private var logBytes: Int?
@@ -682,6 +686,7 @@ final class CullDecisionStore: @unchecked Sendable {
             }
         }
         entries = all
+        noteWhileUnreadableLocked(Dictionary(changes.map { ($0.key.rawValue, $0.value) }, uniquingKeysWith: { _, last in last }))
         lock.unlock()
         // Results sync stamps the time of each mark (ResultsDecisionLedger). Outside the lock.
         postChange(changes, forgotten: forgotten)
@@ -712,6 +717,7 @@ final class CullDecisionStore: @unchecked Sendable {
             return [:]
         }
         entries = all
+        noteWhileUnreadableLocked(Dictionary(applied.map { ($0.key.rawValue, $0.value) }, uniquingKeysWith: { _, last in last }))
         lock.unlock()
         if let reviewHistory {
             var byDecision: [CullDecision: [CullContentID]] = [:]
@@ -768,9 +774,11 @@ final class CullDecisionStore: @unchecked Sendable {
     /// no mark's line is appended between taking the snapshot and removing the log.
     private func writeSnapshotOnQueue() {
         lock.lock()
-        let snapshot = entries
+        // Read again first when the files could not be read before: only a complete set is ever written.
+        let snapshot = entries == nil ? nil : loadLocked()
+        let partial = marksWhileUnreadable != nil
         lock.unlock()
-        guard let snapshot else { return }
+        guard let snapshot, !partial else { return }
         guard let size = write(snapshot, to: fileURL) else { return }
         snapshotBytes = size
         needsSnapshot = false
@@ -891,6 +899,7 @@ final class CullDecisionStore: @unchecked Sendable {
         var changed: [CullContentID: CullDecision] = [:]
         for (key, decision) in snapshot where current[key] != decision { changed[CullContentID(rawValue: key)] = decision }
         entries = all
+        noteWhileUnreadableLocked(Dictionary(changed.map { ($0.key.rawValue, $0.value) }, uniquingKeysWith: { _, last in last }))
         lock.unlock()
         flush()
         // Results sync: the marks put back are new marks (they win over the Forget All clear they undo).
@@ -902,6 +911,8 @@ final class CullDecisionStore: @unchecked Sendable {
         lock.lock()
         let cleared = loadLocked()
         entries = [:]
+        // Both files are removed below: nothing older is left to read back.
+        marksWhileUnreadable = nil
         lock.unlock()
         writeQueue.sync {
             try? FileManager.default.removeItem(at: fileURL)
@@ -936,9 +947,20 @@ final class CullDecisionStore: @unchecked Sendable {
     }
 
     private func loadLocked() -> [String: CullDecision] {
-        if let entries { return entries }
+        if let entries, marksWhileUnreadable == nil { return entries }
         var loaded: [String: CullDecision] = [:]
-        if let data = try? Data(contentsOf: fileURL) {
+        let file = StoreFileRead.read(fileURL)
+        let log = StoreFileRead.read(logURL)
+        if file == .unavailable || log == .unavailable {
+            // There but not readable now (locked device, I/O): what is known so far, never "no decisions". The
+            // marks made meanwhile are kept apart and the files are read again at the next access.
+            if marksWhileUnreadable == nil { marksWhileUnreadable = [:] }
+            if let entries { return entries }
+            if case .data(let lines) = log { Self.replay(lines, into: &loaded) }
+            entries = loaded
+            return loaded
+        }
+        if case .data(let data) = file {
             if let decoded = try? JSONDecoder().decode([String: CullDecision].self, from: data) {
                 loaded = decoded
             } else {
@@ -949,16 +971,31 @@ final class CullDecisionStore: @unchecked Sendable {
             }
         }
         // Then the marks made since the file was written, in order (a torn last line is skipped).
+        if case .data(let lines) = log { Self.replay(lines, into: &loaded) }
+        // Then the marks made while the files could not be read.
+        for (key, decision) in marksWhileUnreadable ?? [:] {
+            if decision == .undecided { loaded.removeValue(forKey: key) } else { loaded[key] = decision }
+        }
+        marksWhileUnreadable = nil
+        entries = loaded
+        return loaded
+    }
+
+    private static func replay(_ log: Data, into loaded: inout [String: CullDecision]) {
         let decoder = JSONDecoder()
-        for line in ChangeLog.read(logURL) {
-            guard let change = try? decoder.decode(LogLine.self, from: line) else { continue }
+        for line in log.split(separator: 0x0A, omittingEmptySubsequences: true) {
+            guard let change = try? decoder.decode(LogLine.self, from: Data(line)) else { continue }
             if change.d == .undecided {
                 loaded.removeValue(forKey: change.k)
             } else {
                 loaded[change.k] = change.d
             }
         }
-        entries = loaded
-        return loaded
+    }
+
+    /// Records changes made while the files could not be read (lock held); nothing when they could.
+    private func noteWhileUnreadableLocked(_ changes: [String: CullDecision]) {
+        guard marksWhileUnreadable != nil else { return }
+        for (key, decision) in changes { marksWhileUnreadable?[key] = decision }
     }
 }
