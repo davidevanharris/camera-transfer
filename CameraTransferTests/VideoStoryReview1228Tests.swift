@@ -66,3 +66,13 @@ final class EditorExportKeepsFileTests: XCTestCase {
         XCTAssertEqual(model.lastExportFile, url, "the next export must not remove the only copy of the video")
     }
 }
+
+/// video-story-03: an export iOS ended is not reported as stopped by the person.
+final class EditorExportStoppedBySystemTests: XCTestCase {
+    func testAnExportIOSEndedSaysSoAndNotThatThePersonStoppedIt() {
+        guard case .failed(let line) = VideoEditorModel.stateAfterStop(bySystem: true) else { return XCTFail("a failed state") }
+        XCTAssertTrue(line.hasPrefix("iOS stopped the export"), line)
+        XCTAssertNotEqual(line, EditorExportError.cancelled.localizedDescription)
+        XCTAssertEqual(VideoEditorModel.stateAfterStop(bySystem: false), .failed("Stopped. Nothing was saved."))
+    }
+}

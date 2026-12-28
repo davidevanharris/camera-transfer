@@ -96,6 +96,8 @@ final class VideoEditorModel {
     @ObservationIgnored private var jobs: [Task<Void, Never>] = []
     @ObservationIgnored private var exporter: EditorExporter?
     @ObservationIgnored private var exportTask: Task<Void, Never>?
+    /// iOS ended the running export's background time (set by its `BackgroundWork`).
+    @ObservationIgnored private var exportPausedBySystem = false
     @ObservationIgnored private var previewTask: Task<Void, Never>?
     @ObservationIgnored private var lastSnap: EditorTime?
     @ObservationIgnored private var endObserver: NSObjectProtocol?
@@ -1240,7 +1242,12 @@ final class VideoEditorModel {
         let previousExport = lastExportFile
         exportState = .preparing
         let work = BackgroundWork(kind: .videoExport)
-        work.onPause = { exporter.cancel() }
+        // iOS ended the background time: the export stops, and says so (not "stopped" as if by the person).
+        exportPausedBySystem = false
+        work.onPause = { [weak self] in
+            self?.exportPausedBySystem = true
+            exporter.cancel()
+        }
         work.begin(title: "Exporting \(snapshot.title)", subtitle: "Preparing")
         KeepAwake.begin(.videoExport)
         let resolver = self.resolver
@@ -1295,12 +1302,24 @@ final class VideoEditorModel {
                 let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
                 let stopped = (error as? EditorExportError) == .cancelled || error is CancellationError
                 do {
-                    work.finish(stopped ? .cancelled : .failure)
-                    self.exportState = stopped ? .failed(EditorExportError.cancelled.localizedDescription) : .failed(message)
-                    if !stopped { EditorHaptics.error() }
+                    if stopped && self.exportPausedBySystem {
+                        work.finish(.paused, pauseCause: .systemEnded)
+                        self.exportState = Self.stateAfterStop(bySystem: true)
+                        EditorHaptics.error()
+                    } else {
+                        work.finish(stopped ? .cancelled : .failure)
+                        self.exportState = stopped ? Self.stateAfterStop(bySystem: false) : .failed(message)
+                        if !stopped { EditorHaptics.error() }
+                    }
                 }
             }
         }
+    }
+
+    /// An export that stopped: by the person, or because iOS ended its time after the app left the screen.
+    nonisolated static func stateAfterStop(bySystem: Bool) -> EditorExportState {
+        bySystem ? .failed("iOS stopped the export after you left the app. Nothing was saved. Tap Export to start again.")
+                 : .failed(EditorExportError.cancelled.localizedDescription)
     }
 
     /// Photos refused a finished export: the file is offered for Files and Share, saying why.
