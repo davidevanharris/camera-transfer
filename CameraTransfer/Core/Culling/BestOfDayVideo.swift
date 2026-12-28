@@ -194,7 +194,7 @@ enum BestVideo {
     /// Resamples values at `times` to one value per second (second i covers [i, i+1)), linearly
     /// interpolated, for a clip of `duration` seconds.
     static func perSecond(times: [Double], values: [Double], duration: Double) -> [Double] {
-        let count = max(1, Int(duration.rounded(.up)))
+        let count = secondCount(duration)
         guard !times.isEmpty, times.count == values.count else { return [Double](repeating: 0, count: count) }
         return (0..<count).map { second in
             let t = Double(second) + 0.5
@@ -209,8 +209,15 @@ enum BestVideo {
     }
 
     /// Per-second averages of windowed values (`window` seconds each).
+    /// Whole seconds of a clip for the per-second curves: at least 1, at most a day. A duration that is not a number,
+    /// or one from a damaged file's header (years), stopped the app converting it, or allocating that many seconds.
+    static func secondCount(_ duration: Double) -> Int {
+        guard duration.isFinite, duration > 0 else { return 1 }
+        return max(1, Int(min(duration, 86_400).rounded(.up)))
+    }
+
     static func perSecond(windows: [Double], window: Double, duration: Double) -> [Double] {
-        let count = max(1, Int(duration.rounded(.up)))
+        let count = secondCount(duration)
         guard !windows.isEmpty, window > 0 else { return [Double](repeating: 0, count: count) }
         return (0..<count).map { second in
             let first = Int((Double(second) / window).rounded(.down))

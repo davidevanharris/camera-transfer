@@ -42,6 +42,13 @@ struct CullBurstState: Identifiable, Hashable {
     /// An empty burst gives the burst's (empty) id rather than stopping the app on `frameIDs[0]`.
     var bestID: CullContentID { picks.first ?? frameIDs.first ?? id }
 
+    /// The row's thumbnails: up to three picks, else the first frame; none for an empty burst (its photos went
+    /// away while the list showed it), where `frameIDs[0]` stopped the app.
+    var thumbnailIDs: [CullContentID] {
+        let picks = picks
+        return picks.isEmpty ? Array(frameIDs.prefix(1)) : Array(picks.prefix(3))
+    }
+
     var isSimilarShots: Bool { burst.kind == .similarShots && count > 1 }
 
     /// "Single", "Burst · 8 frames", "Similar shots · 5".

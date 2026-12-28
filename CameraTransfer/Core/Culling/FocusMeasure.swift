@@ -163,6 +163,8 @@ enum FocusMeasure {
     static func noiseSigma(_ image: LumaImage, weights: [Float]?) -> Double {
         let w = image.width
         let h = image.height
+        // Under 3 × 3 there is no inner pixel (and `1..<(h - 1)` would stop the app).
+        guard w >= 3, h >= 3, image.pixels.count >= w * h, weights.map({ $0.count >= w * h }) ?? true else { return 0 }
         var sum = 0.0
         var total = 0.0
         image.pixels.withUnsafeBufferPointer { p in
