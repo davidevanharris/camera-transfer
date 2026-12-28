@@ -32,7 +32,7 @@ enum OMCameraStack {
         for item in ordered {
             switch item.record?.kind {
             case .focusBracketFrame(let shot)?:
-                if current != nil, !closed, shot == lastShot + 1 {
+                if current != nil, !closed, shot == lastShot &+ 1 {
                     current?.sources.append(item.id)
                 } else {
                     flush()
