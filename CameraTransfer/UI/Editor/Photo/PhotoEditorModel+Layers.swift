@@ -148,10 +148,11 @@ extension PhotoEditorModel {
     func addImageLayer(picked item: PhotosPickerItem) async {
         if let id = item.itemIdentifier, PhotoAccess.canReadOwnAssets {
             // Through PhotoKit, so the app's offline setting for iCloud originals applies.
-            if let picked = await PhotoEditOriginal.imageData(forAsset: id) {
+            switch await PhotoEditOriginal.imageData(forAsset: id) {
+            case .success(let picked):
                 addImageLayer(data: picked.0, fileExtension: picked.1)
-            } else {
-                show("The picked photo is not on this device (only in iCloud), and downloading from iCloud is off in this app's settings.", error: true)
+            case .failure(let reason):
+                show(reason.message, error: true)
             }
         } else if let data = try? await item.loadTransferable(type: Data.self) {
             let ext = item.supportedContentTypes.first?.preferredFilenameExtension ?? "heic"
