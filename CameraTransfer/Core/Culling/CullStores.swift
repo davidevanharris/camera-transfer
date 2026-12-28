@@ -813,19 +813,19 @@ final class CullDecisionStore: @unchecked Sendable {
         }
 
         func end() {
+            // From iOS's expiry handler (main thread) the task must end before the handler returns, or iOS
+            // ends the app: so at once there. From the write queue the identifier is taken only on the main
+            // queue, so an expiry that comes first still finds it and ends it itself.
+            guard Thread.isMainThread else {
+                DispatchQueue.main.async { self.end() }
+                return
+            }
             lock.lock()
             let ending = identifier
             identifier = .invalid
             lock.unlock()
             guard ending != .invalid else { return }
-            // From iOS's expiry handler (main thread) the task must end before the handler returns, or iOS
-            // ends the app: so at once there, and on the main queue from the write queue.
-            if Thread.isMainThread {
-                endTask(ending)
-            } else {
-                let endTask = self.endTask
-                DispatchQueue.main.async { endTask(ending) }
-            }
+            endTask(ending)
         }
     }
     #endif

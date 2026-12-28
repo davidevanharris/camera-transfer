@@ -94,6 +94,9 @@ final class ShellAppDelegate: NSObject, UIApplicationDelegate {
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         // Undo is the banner (and ⌘Z), never a shake.
         application.applicationSupportsShakeToEdit = false
+        // From launch, so every GPU user (Vision, Core Image) knows when the app has left the screen, not
+        // only after some job started watching.
+        BackgroundCompute.start()
         // "Review Bursts" on the import's Done notification (after the overnight reminder's handler is set).
         ImportReviewNotificationCenter.install()
         return true

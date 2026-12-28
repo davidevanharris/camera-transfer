@@ -160,14 +160,14 @@ enum SharePeople {
     /// Face prints of one image (on this device).
     static func prints(_ image: CGImage) -> [[Float]] {
         let faces = VNDetectFaceRectanglesRequest()
-        try? VNImageRequestHandler(cgImage: image, orientation: .up, options: [:]).perform([faces])
+        try? VNImageRequestHandler(cgImage: image, orientation: .up, options: [:]).performBackgroundSafe([faces])
         var result: [[Float]] = []
         for face in (faces.results ?? []).prefix(6) where face.boundingBox.width > 0.04 {
             let box = VNImageRectForNormalizedRect(face.boundingBox, image.width, image.height)
             let crop = CGRect(x: box.minX, y: CGFloat(image.height) - box.maxY, width: box.width, height: box.height).integral
             guard let faceImage = image.cropping(to: crop) else { continue }
             let request = VNGenerateImageFeaturePrintRequest()
-            try? VNImageRequestHandler(cgImage: faceImage, options: [:]).perform([request])
+            try? VNImageRequestHandler(cgImage: faceImage, options: [:]).performBackgroundSafe([request])
             if let print = request.results?.first, let floats = StorySubjectTagger.floats(print) { result.append(floats) }
         }
         return result

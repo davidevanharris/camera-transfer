@@ -115,6 +115,17 @@ final class CullLifecycleRunTests: XCTestCase {
         XCTAssertEqual(rig.analyzer.calls, 0, "nothing analysed after the stop")
     }
 
+    /// Outside review #31/B23: the speed of an earlier run stayed for the next one, so its log (and anything
+    /// reading the speed) named the old run's frames per second.
+    func testASecondRunStartsWithoutTheFirstRunsSpeed() async {
+        let rig = makeRig()
+        rig.model.rate = 42
+        rig.model.start(FakeCullSource(items: bursts(2)))
+        await rig.model.untilWorkEnds()
+        XCTAssertEqual(rig.model.analyses.count, 10)
+        XCTAssertNotEqual(rig.model.rate, 42, "the run measures its own speed, from nothing")
+    }
+
     // MARK: Starting twice, closing before the start
 
     /// Back in front and Continue in the same turn: one run, which Pause and leaving the app can reach.

@@ -38,12 +38,10 @@ final class ImportBackgroundActivity {
 
     /// Starts and ends the per-item background task (UIApplication; tests replace them).
     var beginTask: @MainActor (String, @escaping @MainActor () -> Void) -> UIBackgroundTaskIdentifier = { name, expired in
-        UIApplication.shared.beginBackgroundTask(withName: name) {
-            MainActor.assumeIsolated { expired() }
-        }
+        GraceTime.begin(name, expired: expired)
     }
     var endTask: @MainActor (UIBackgroundTaskIdentifier) -> Void = { identifier in
-        UIApplication.shared.endBackgroundTask(identifier)
+        GraceTime.end(identifier)
     }
 
     init(work: BackgroundWork? = nil) {

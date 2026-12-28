@@ -25,12 +25,8 @@ struct BackgroundGracePeriod {
     var end: (UIBackgroundTaskIdentifier) -> Void
 
     static let system = BackgroundGracePeriod(
-        begin: { name, expired in
-            UIApplication.shared.beginBackgroundTask(withName: name) {
-                MainActor.assumeIsolated { expired() }
-            }
-        },
-        end: { identifier in UIApplication.shared.endBackgroundTask(identifier) })
+        begin: { name, expired in GraceTime.begin(name, expired: expired) },
+        end: { identifier in GraceTime.end(identifier) })
 }
 
 /// Lets a cancelled analysis run end inside a grace period: waits for `work` (the run's task), then runs

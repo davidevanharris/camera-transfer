@@ -993,6 +993,8 @@ final class CullSessionModel {
         analysisEstimate = TimeEstimate()
         runStarted = Date()
         analysedThisRun = 0
+        // This run's speed only: an earlier run's would show in the log of a run that analyses nothing new.
+        rate = nil
         runBaseline = alreadyDone
         progressTotal = list.count + alreadyDone
         progressDone = alreadyDone

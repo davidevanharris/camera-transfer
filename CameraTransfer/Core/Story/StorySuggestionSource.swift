@@ -102,7 +102,7 @@ enum StorySubjectTagger {
             let humans = VNDetectHumanRectanglesRequest()
             let animals = VNRecognizeAnimalsRequest()
             let faces = VNDetectFaceRectanglesRequest()
-            try? handler.perform([humans, animals, faces])
+            try? handler.performBackgroundSafe([humans, animals, faces])
             if !(humans.results ?? []).isEmpty { found.subjects.insert("people") }
             for observation in animals.results ?? [] {
                 found.subjects.insert("animals")
@@ -116,7 +116,7 @@ enum StorySubjectTagger {
                 let crop = CGRect(x: box.minX, y: CGFloat(frame.height) - box.maxY, width: box.width, height: box.height).integral
                 guard let image = frame.cropping(to: crop) else { continue }
                 let request = VNGenerateImageFeaturePrintRequest()
-                try? VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
+                try? VNImageRequestHandler(cgImage: image, options: [:]).performBackgroundSafe([request])
                 if let print = request.results?.first, let floats = floats(print) { found.facePrints.append(floats) }
             }
         }

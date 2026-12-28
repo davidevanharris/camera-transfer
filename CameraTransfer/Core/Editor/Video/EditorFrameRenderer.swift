@@ -12,7 +12,11 @@ import UIKit
 
 final class EditorFrameRenderer: @unchecked Sendable {
     let dynamicRange: EditorDynamicRange
-    let context: CIContext
+    /// GPU in front; the CPU one while the app is in the background (an export goes on there under a
+    /// continued task, and the GPU is not available to this app then).
+    var context: CIContext { BackgroundCompute.cpuOnly ? cpuContext : gpuContext }
+    private let gpuContext: CIContext
+    private let cpuContext: CIContext
     private let lock = NSLock()
     /// Stills given as images (kept for the renderer's life; tests and small images).
     private var stills: [String: CIImage] = [:]
@@ -30,7 +34,9 @@ final class EditorFrameRenderer: @unchecked Sendable {
     init(dynamicRange: EditorDynamicRange = .sdr) {
         self.dynamicRange = dynamicRange
         let working = CGColorSpace(name: CGColorSpace.extendedLinearSRGB) ?? CGColorSpaceCreateDeviceRGB()
-        context = CIContext(options: [.workingColorSpace: working, .workingFormat: NSNumber(value: CIFormat.RGBAh.rawValue), .cacheIntermediates: false])
+        gpuContext = CIContext(options: [.workingColorSpace: working, .workingFormat: NSNumber(value: CIFormat.RGBAh.rawValue), .cacheIntermediates: false])
+        cpuContext = CIContext(options: [.workingColorSpace: working, .workingFormat: NSNumber(value: CIFormat.RGBAh.rawValue), .cacheIntermediates: false,
+                                         .useSoftwareRenderer: true])
     }
 
     var outputColorSpace: CGColorSpace {

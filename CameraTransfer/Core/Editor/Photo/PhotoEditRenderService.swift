@@ -85,19 +85,29 @@ struct PhotoEditBitmap {
 final class PhotoEditRenderService: @unchecked Sendable {
     static let shared = PhotoEditRenderService()
 
-    let context: CIContext
+    /// The preview context; a CPU one while the app is in the background (the GPU is not available
+    /// there, and a render or save still under way when the person leaves goes on).
+    var context: CIContext { BackgroundCompute.cpuOnly && !injected ? cpuContext : gpuContext }
     /// For full-resolution saves: keeps no intermediate images, so a 60 MP render does not hold
-    /// several full-size buffers in the cache shared with the preview.
-    let exportContext: CIContext
+    /// several full-size buffers in the cache shared with the preview. CPU in the background too.
+    var exportContext: CIContext { BackgroundCompute.cpuOnly ? cpuExportContext : gpuExportContext }
+    private let gpuContext: CIContext
+    private let gpuExportContext: CIContext
+    private let injected: Bool
+    private lazy var cpuContext = CIContext(options: [.workingFormat: CIFormat.RGBAh, .useSoftwareRenderer: true,
+                                                      .name: "Photo Editor (background)"])
+    private lazy var cpuExportContext = CIContext(options: [.workingFormat: CIFormat.RGBAh, .cacheIntermediates: false,
+                                                            .useSoftwareRenderer: true, .name: "Photo Editor Export (background)"])
     let displaySpace: CGColorSpace = CGColorSpace(name: CGColorSpace.displayP3) ?? CGColorSpaceCreateDeviceRGB()
     let linearSpace: CGColorSpace = CGColorSpace(name: CGColorSpace.extendedLinearDisplayP3) ?? CGColorSpaceCreateDeviceRGB()
 
     init(context: CIContext? = nil) {
-        self.context = context ?? CIContext(options: [
+        injected = context != nil
+        gpuContext = context ?? CIContext(options: [
             .workingFormat: CIFormat.RGBAh,
             .name: "Photo Editor"
         ])
-        exportContext = CIContext(options: [
+        gpuExportContext = CIContext(options: [
             .workingFormat: CIFormat.RGBAh,
             .cacheIntermediates: false,
             .name: "Photo Editor Export"

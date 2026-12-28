@@ -219,7 +219,7 @@ enum PhotoEditFaces {
     static func pupils(in image: CGImage) -> [(PhotoEditPoint, Double)] {
         let request = VNDetectFaceLandmarksRequest()
         let handler = VNImageRequestHandler(cgImage: image, options: [:])
-        guard (try? handler.perform([request])) != nil, let faces = request.results else { return [] }
+        guard (try? handler.performBackgroundSafe([request])) != nil, let faces = request.results else { return [] }
         let w = Double(image.width), h = Double(image.height)
         let long = max(w, h)
         var found: [(PhotoEditPoint, Double)] = []

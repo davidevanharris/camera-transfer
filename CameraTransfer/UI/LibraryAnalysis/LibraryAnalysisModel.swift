@@ -120,16 +120,26 @@ final class LibraryAnalysisModel {
     @ObservationIgnored private var retryTask: Task<Void, Never>?
     @ObservationIgnored private var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
     @ObservationIgnored let isSample: Bool
+    /// Leaving the app and coming back, watched by the model itself: a run goes on after its screen is
+    /// closed, so the screen cannot be the one that notices.
+    @ObservationIgnored private var lifecycle: NotificationObservers?
 
     /// Seconds between two reloads of the numbers while a run goes on.
     static let resultsInterval: TimeInterval = 20
 
     init(runner: LibraryAnalysisRunner? = .shared, images: LAImageSource = LAPhotosImageSource(),
-         writer: LALibraryWriting = LAPhotosWriter(), sample: LibraryAnalysisSample? = nil) {
+         writer: LALibraryWriting = LAPhotosWriter(), sample: LibraryAnalysisSample? = nil,
+         center: NotificationCenter = .default) {
         self.runner = runner
         self.images = images
         self.writer = writer
         self.isSample = sample != nil
+        if sample == nil, runner != nil {
+            lifecycle = NotificationObservers(center: center, [
+                (UIApplication.didEnterBackgroundNotification, { [weak self] in self?.sceneChanged(.background) }),
+                (UIApplication.didBecomeActiveNotification, { [weak self] in self?.sceneChanged(.active) })
+            ])
+        }
         if let sample {
             state = sample.state
             progress = sample.progress
@@ -373,8 +383,9 @@ final class LibraryAnalysisModel {
 
     private func beginBackgroundTime() {
         guard backgroundTaskID == .invalid else { return }
-        backgroundTaskID = UIApplication.shared.beginBackgroundTask(withName: "Library Analysis") { [weak self] in
-            // Out of time: stop and save at once (a background processing task carries on later).
+        // The time is handed back first (GraceTime), then the run stops and saves (a background
+        // processing task carries on later).
+        backgroundTaskID = GraceTime.begin("Library Analysis") { [weak self] in
             self?.runner?.stopForBackground()
             self?.endBackgroundTime()
         }
@@ -382,7 +393,7 @@ final class LibraryAnalysisModel {
 
     private func endBackgroundTime() {
         guard backgroundTaskID != .invalid else { return }
-        UIApplication.shared.endBackgroundTask(backgroundTaskID)
+        GraceTime.end(backgroundTaskID)
         backgroundTaskID = .invalid
     }
 }

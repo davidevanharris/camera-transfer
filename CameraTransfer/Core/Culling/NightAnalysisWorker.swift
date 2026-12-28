@@ -138,6 +138,8 @@ struct NightAnalysisWorker: NightWorking {
         }
         summary.analysed = tonight.count
         summary.finishedAt = Date()
+        // iOS ended the task while the last step was finishing: the night did not end by itself.
+        if shouldStop() == .expired { summary.stopReason = .expired }
         cache.flush()
         // Every result is on disk: the night's memory goes back.
         cache.releaseMemory()

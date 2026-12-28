@@ -56,10 +56,8 @@ final class BackgroundTaskBox {
 
     func begin(_ name: String) {
         end()
-        identifier = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
-            MainActor.assumeIsolated {
-                self?.expire()
-            }
+        identifier = GraceTime.begin(name) { [weak self] in
+            self?.expire()
         }
     }
 
@@ -71,7 +69,7 @@ final class BackgroundTaskBox {
 
     func end() {
         guard identifier != .invalid else { return }
-        UIApplication.shared.endBackgroundTask(identifier)
+        GraceTime.end(identifier)
         identifier = .invalid
     }
 }

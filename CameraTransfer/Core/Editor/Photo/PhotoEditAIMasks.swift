@@ -31,7 +31,7 @@ enum PhotoEditAIMaskFinder {
         let request = VNGenerateForegroundInstanceMaskRequest()
         let handler = VNImageRequestHandler(cgImage: image, options: [:])
         do {
-            try handler.perform([request])
+            try handler.performBackgroundSafe([request])
             guard let observation = request.results?.first, !observation.allInstances.isEmpty else { return .nothingFound }
             let buffer = try observation.generateScaledMaskForImage(forInstances: observation.allInstances, from: handler)
             return .found(greyMask(buffer))
@@ -47,7 +47,7 @@ enum PhotoEditAIMaskFinder {
         request.outputPixelFormat = kCVPixelFormatType_OneComponent8
         let handler = VNImageRequestHandler(cgImage: image, options: [:])
         do {
-            try handler.perform([request])
+            try handler.performBackgroundSafe([request])
             guard let buffer = request.results?.first?.pixelBuffer else { return .nothingFound }
             let mask = greyMask(buffer)
             return .found(mask)
@@ -61,7 +61,7 @@ enum PhotoEditAIMaskFinder {
         let request = VNClassifyImageRequest()
         let handler = VNImageRequestHandler(cgImage: image, options: [:])
         do {
-            try handler.perform([request])
+            try handler.performBackgroundSafe([request])
         } catch {
             return nil
         }

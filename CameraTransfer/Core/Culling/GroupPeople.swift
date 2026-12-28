@@ -29,6 +29,11 @@ import Foundation
 // (`stableCount`), so a frame where someone turned away or left does not win on 100% of fewer people.
 // People beyond the stable count in a frame (a passer-by crossing a few frames) are left out of that
 // frame's judgement (`withoutExtras`): they neither make the burst a group nor pull a frame down.
+// A passer-by much closer to the camera than the group (`withoutPassersBy`): the people present in most
+// frames of the burst are its subjects, whatever their size. A face seen in only a few frames that is
+// more than 1 / `bystanderShare` times the height of the tallest such subject is left out of its frames,
+// so it never turns the group into bystanders. Used only when the burst is a group without it; one-person
+// and animal bursts are judged as before.
 //
 // Detection only: faces are counted and compared by position and measurements; nobody is recognised,
 // identified or matched across photos. All numbers are first guesses (heuristics), not learned from data.
@@ -215,6 +220,45 @@ enum GroupPeople {
             return n
         }
         return maximum
+    }
+
+    /// A face is present in most frames when, in at least this share of the burst's frames with faces, a face
+    /// of similar size (within `presentSizeRatio`) sits within one face height of it (position only).
+    static let presentShare = 0.5
+    static let presentSizeRatio = 0.6
+
+    /// The faces of a burst without passers-by much closer to the camera than its subjects (see the file
+    /// comment). Unchanged with two frames or fewer, or when no face is present in most frames.
+    static func withoutPassersBy(_ faces: [CullContentID: [CullFace]], group: GroupPeopleConfig = .standard) -> [CullContentID: [CullFace]] {
+        let judged = faces.mapValues { list in
+            list.filter { $0.box.height >= group.minFaceHeight && visibleShare($0.box) >= group.minVisibleShare }
+        }
+        let frames = judged.filter { !$0.value.isEmpty }
+        guard frames.count > 2, group.bystanderShare > 0 else { return faces }
+        func centre(_ face: CullFace) -> (x: Double, y: Double) { (face.box.x + face.box.width / 2, face.box.y + face.box.height / 2) }
+        func near(_ a: CullFace, _ b: CullFace) -> Bool {
+            let small = min(a.box.height, b.box.height), large = max(a.box.height, b.box.height)
+            guard large > 0, small / large >= presentSizeRatio else { return false }
+            let (ca, cb) = (centre(a), centre(b))
+            let dx = ca.x - cb.x, dy = ca.y - cb.y
+            return dx * dx + dy * dy <= large * large
+        }
+        let needed = Int((Double(frames.count) * presentShare).rounded(.up))
+        func present(_ face: CullFace, in id: CullContentID) -> Bool {
+            var seen = 1
+            for (other, list) in frames where other != id && list.contains(where: { near(face, $0) }) { seen += 1 }
+            return seen >= needed
+        }
+        var result = faces
+        for (id, list) in frames {
+            let subjects = list.filter { present($0, in: id) }
+            guard let tallest = subjects.map(\.box.height).max(), tallest > 0 else { continue }
+            let limit = tallest / group.bystanderShare
+            let passersBy = list.filter { $0.box.height > limit && !subjects.contains($0) }
+            guard !passersBy.isEmpty else { continue }
+            result[id] = faces[id]?.filter { !passersBy.contains($0) }
+        }
+        return result
     }
 
     /// The faces of a burst with, in frames that count more people than the burst's stable count, the extra

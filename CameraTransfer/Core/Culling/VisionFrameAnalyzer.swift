@@ -3,6 +3,7 @@ import Vision
 import CoreGraphics
 import CoreVideo
 import CoreImage
+import CoreML
 
 /// Analyses one decoded working image. Injected so tests can use fakes.
 protocol FrameAnalyzing: Sendable {
@@ -881,9 +882,42 @@ extension VNImageRequestHandler {
     /// this app, and a request that wants it would fail instead of running slower.
     @discardableResult
     func performBackgroundSafe(_ requests: [VNRequest]) throws -> Void {
-        if BackgroundCompute.cpuOnly {
-            for request in requests { request.usesCPUOnly = true }
-        }
+        if BackgroundCompute.cpuOnly { VNRequest.useCPUOnly(requests) }
         try perform(requests)
+    }
+}
+
+extension VNSequenceRequestHandler {
+    /// `perform(_:on:)`, CPU-only while the app is in the background (as `performBackgroundSafe` above).
+    func performBackgroundSafe(_ requests: [VNRequest], on buffer: CVPixelBuffer) throws {
+        if BackgroundCompute.cpuOnly { VNRequest.useCPUOnly(requests) }
+        try perform(requests, on: buffer)
+    }
+}
+
+extension VNRequest {
+    /// Puts every stage of each request on the CPU: the compute-device choice newer requests read, and the
+    /// older flag the others read.
+    static func useCPUOnly(_ requests: [VNRequest]) {
+        for request in requests {
+            // The flag first: setting it clears a device chosen before it.
+            request.usesCPUOnly = true
+            if let stages = try? request.supportedComputeStageDevices {
+                for (stage, devices) in stages {
+                    if let cpu = devices.first(where: { if case .cpu = $0 { return true } else { return false } }) {
+                        request.setComputeDevice(cpu, for: stage)
+                    }
+                }
+            }
+        }
+    }
+
+    /// The request runs only on the CPU (every stage that offers a choice is on the CPU).
+    var runsOnCPUOnly: Bool {
+        guard let stages = try? supportedComputeStageDevices else { return usesCPUOnly }
+        for (stage, devices) in stages where devices.contains(where: { if case .cpu = $0 { return true } else { return false } }) {
+            guard let chosen = computeDevice(for: stage), case .cpu = chosen else { return false }
+        }
+        return true
     }
 }
