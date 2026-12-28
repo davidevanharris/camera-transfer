@@ -754,7 +754,7 @@ final class RicohBLE {
         // Each waiter owns its timeout: an earlier caller's timer never fails a later caller.
         let token = poweredOnWaiters.makeToken()
         after(10) { [weak self] in
-            self?.poweredOnWaiters.timeOut(token, with: RicohBLEError.timeout("starting Bluetooth"))
+            _ = self?.poweredOnWaiters.timeOut(token, with: RicohBLEError.timeout("starting Bluetooth"))
         }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             poweredOnWaiters.add(continuation, token: token)

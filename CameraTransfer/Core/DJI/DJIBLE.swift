@@ -426,7 +426,7 @@ final class DJIBLE {
         let token = poweredOnWaiters.makeToken()
         Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 10_000_000_000)
-            self?.poweredOnWaiters.timeOut(token, with: DJIBLEError.timeout("starting Bluetooth"))
+            _ = self?.poweredOnWaiters.timeOut(token, with: DJIBLEError.timeout("starting Bluetooth"))
         }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             poweredOnWaiters.add(continuation, token: token)
