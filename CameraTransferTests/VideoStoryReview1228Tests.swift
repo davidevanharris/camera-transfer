@@ -97,3 +97,25 @@ final class EditorProjectShapeRoundTripTests: XCTestCase {
         XCTAssertEqual(EditorProjectShape.landscape.size(from: settings(CGSize(width: 1080, height: 1920))), CGSize(width: 1920, height: 1080))
     }
 }
+
+/// video-story-07: Command-S says "Saved." only after a save that worked.
+@MainActor
+final class EditorSaveNowTests: XCTestCase {
+    func testSaveSaysSavedOnlyWhenTheSaveWorked() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("save-now-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = EditorProjectStore(root: root)
+        let model = VideoEditorModel(project: EditorProject(title: "Saving"), store: store)
+        defer { model.close() }
+        // Something in the way of the project's folder: the save fails (as on a full disk).
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try Data().write(to: store.folder(model.project.id))
+        model.rename("Changed")
+        model.saveNow()
+        XCTAssertEqual(model.toast?.isError, true, "a failed save is not reported as saved: \(model.toast?.message ?? "")")
+        try FileManager.default.removeItem(at: store.folder(model.project.id))
+        model.saveNow()
+        XCTAssertEqual(model.toast?.isError, false)
+        XCTAssertEqual(try store.load(model.project.id).title, "Changed")
+    }
+}

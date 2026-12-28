@@ -624,7 +624,7 @@ struct VideoEditorWorkspace: View {
         case .zoomIn: model.zoom.zoom(by: 1.5)
         case .zoomOut: model.zoom.zoom(by: 1 / 1.5)
         case .zoomToFit: model.zoomToFit(width: Double(timelineWidth))
-        case .save: model.show("Saved. Every change is saved as you go.")
+        case .save: model.saveNow()
         case .export:
             model.pause()
             showExport = true

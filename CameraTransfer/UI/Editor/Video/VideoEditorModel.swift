@@ -137,6 +137,12 @@ final class VideoEditorModel {
         return false
     }
 
+    /// Save (Command-S): saves now. "Saved." only when it worked; a failed save says why (`onFailed`).
+    func saveNow() {
+        autosaver.schedule(project)
+        if autosaver.flush() { show("Saved. Every change is saved as you go.") }
+    }
+
     func start() {
         rebuild(immediately: true)
         jobs.append(Task { await self.prepareMedia() })
