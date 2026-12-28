@@ -200,7 +200,7 @@ struct ImportSlotButton: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier("import.slotButton")
         // iPad keyboard (spec 2.17): Return is the button, Command-Period is Pause.
-        .keyboardShortcut(action == .pause ? KeyShortcuts.importPause.keyboardShortcut : KeyShortcuts.importMain.keyboardShortcut)
+        .appShortcut(action == .pause ? KeyShortcuts.importPause : KeyShortcuts.importMain)
     }
 }
 

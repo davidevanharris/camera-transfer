@@ -207,13 +207,19 @@ struct LearnManualReader: View {
     private func open() async {
         guard document == nil else { return }
         let url = library.fileURL(of: manual)
-        guard let loaded = PDFDocument(url: url), loaded.pageCount > 0, !loaded.isLocked else {
+        // Read, and web links taken out, off the main thread: a 400-page manual took seconds.
+        let box = await Task.detached(priority: .userInitiated) { () -> LearnPDFBox? in
+            guard let loaded = PDFDocument(url: url), loaded.pageCount > 0, !loaded.isLocked else { return nil }
+            // Web links are taken out of the copy on screen (the file is not changed): nothing in a manual
+            // can open a web page. Links to other pages of the manual stay.
+            LearnPDFLinks.removeWebLinks(from: loaded)
+            return LearnPDFBox(document: loaded)
+        }.value
+        guard document == nil else { return }
+        guard let loaded = box?.document else {
             failed = true
             return
         }
-        // Web links are taken out of the copy on screen (the file is not changed): nothing in a manual
-        // can open a web page. Links to other pages of the manual stay.
-        LearnPDFLinks.removeWebLinks(from: loaded)
         refresh()
         meta = library.indexStore.meta(manual.id)
         center.ensureIndexed([manual], library: library)
@@ -426,6 +432,11 @@ final class LearnOfflinePDFView: PDFView {
             builder.remove(menu: menu)
         }
     }
+}
+
+/// A document read off the main thread and handed over once (nothing else holds it).
+struct LearnPDFBox: @unchecked Sendable {
+    let document: PDFDocument
 }
 
 /// Web links in a manual on screen.

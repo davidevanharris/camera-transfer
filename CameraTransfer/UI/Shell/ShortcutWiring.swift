@@ -36,14 +36,26 @@ extension KeyShortcut {
 }
 
 extension View {
-    /// The catalogue's key on a real button, so its disabled state and code path are the button's own.
-    func appShortcut(_ shortcut: KeyShortcut) -> some View {
-        keyboardShortcut(shortcut.keyboardShortcut)
+    /// The catalogue's key on a real button, so its disabled state and code path are the button's own. A key
+    /// that types a character is off while a text field has the cursor (as on the hidden key buttons), and
+    /// `on: false` turns it off while something the screen presented covers it.
+    func appShortcut(_ shortcut: KeyShortcut, on: Bool = true) -> some View {
+        modifier(AppShortcutModifier(shortcut: shortcut, on: on))
     }
 
     /// Tells the "?" sheet which screen is in front while this view is on screen.
     func shortcutScreen(_ contexts: [ShortcutContext]) -> some View {
         modifier(ShortcutScreenModifier(contexts: contexts))
+    }
+}
+
+private struct AppShortcutModifier: ViewModifier {
+    let shortcut: KeyShortcut
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        let typing = ShortcutCenter.shared.isTyping
+        content.keyboardShortcut(ShortcutHelp.isActive(shortcut, presenterKeysOn: on, whileTyping: typing) ? shortcut.keyboardShortcut : nil)
     }
 }
 

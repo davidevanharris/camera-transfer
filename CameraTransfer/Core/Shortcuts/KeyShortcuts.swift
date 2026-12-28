@@ -516,6 +516,11 @@ enum ShortcutHelp {
         !typing || !shortcut.isBareKey
     }
 
+    /// A key on a real button: off while what the screen presented covers it, and (keys that type) while typing.
+    static func isActive(_ shortcut: KeyShortcut, presenterKeysOn: Bool, whileTyping typing: Bool) -> Bool {
+        presenterKeysOn && isAllowed(shortcut, whileTyping: typing)
+    }
+
     /// Every shortcut as Markdown tables, one per screen, grouped by area.
     static func markdown() -> String {
         var out = "# Keyboard Shortcuts\n\nPress ? (or ⌘/) on any screen to see these in the app. Keys that type a letter are off while you type in a text field.\n"
