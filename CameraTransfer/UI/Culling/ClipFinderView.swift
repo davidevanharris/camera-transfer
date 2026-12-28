@@ -221,8 +221,11 @@ struct ClipFinderPanel: View {
             player?.pause()
             Task { @MainActor in previewing = nil }
         }
-        player.seek(to: CMTime(seconds: range.start, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) { _ in
-            player.play()
+        player.seek(to: CMTime(seconds: range.start, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) { finished in
+            // Stop (or another preview) while the seek was on its way: it doesn't start playing afterwards.
+            Task { @MainActor in
+                if finished && previewing == id { player.play() }
+            }
         }
     }
 
