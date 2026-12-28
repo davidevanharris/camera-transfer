@@ -5083,6 +5083,15 @@ ${[0, 1, 2].map((i) => `
     o.x += o.v * dt;
     return o.x;
   }
+  function spring2(o, target, stiff, damp, dt) {
+    if (SNAP || !Number.isFinite(o.x) || !Number.isFinite(o.v)) {
+      o.x = target;
+      o.v = 0;
+      return target;
+    }
+    return spring(o, target, stiff, damp, dt);
+  }
+  var dampFor = (stiff, ratio) => 2 * Math.sqrt(stiff) * ratio;
   var pictures = /* @__PURE__ */ new Map();
   var onPicture = null;
   function picture(src) {
@@ -5270,6 +5279,7 @@ ${[0, 1, 2].map((i) => `
   };
   var QUAD_KINDS = {
     // Giant pandas: a slow, rolling, flat-footed four-beat walk, head carried low and swinging.
+    //   (headK: how stiff the neck is, so how quickly the head turns; liftF: front feet carried higher than back ones)
     bear: {
       ride: 0.975,
       hip: 0.3,
@@ -5278,7 +5288,8 @@ ${[0, 1, 2].map((i) => `
       stride: 1.3,
       duty: 0.68,
       lag: 0.22,
-      lift: 0.11,
+      lift: 0.14,
+      liftF: 1.15,
       vault: 1,
       heel: 0.4,
       toe: 0.25,
@@ -5289,6 +5300,7 @@ ${[0, 1, 2].map((i) => `
       settle: 0.36,
       up: 1,
       ease: 14,
+      headK: 70,
       fast: { from: 2.3, off: [0.52, 0.66, 0, 0.12], duty: 0.42, stride: 2.4, lift: 0.3, air: 0.1 }
     },
     // Red pandas: lighter and quicker on their feet, nearer a trot, the long tail held out behind.
@@ -5300,7 +5312,8 @@ ${[0, 1, 2].map((i) => `
       stride: 1.35,
       duty: 0.62,
       lag: 0.32,
-      lift: 0.15,
+      lift: 0.16,
+      liftF: 1.1,
       vault: 0.8,
       heel: 0.42,
       toe: 0.3,
@@ -5311,6 +5324,7 @@ ${[0, 1, 2].map((i) => `
       settle: 0.24,
       up: 0.95,
       ease: 18,
+      headK: 110,
       fast: { from: 2.1, off: [0.5, 0.6, 0, 0.08], duty: 0.4, stride: 2.4, lift: 0.32, air: 0.14 }
     },
     // Koalas: an awkward waddling walk on the ground; in a hurry, a bounding gallop with the back feet landing together.
@@ -5321,7 +5335,8 @@ ${[0, 1, 2].map((i) => `
       stride: 1.1,
       duty: 0.66,
       lag: 0.27,
-      lift: 0.15,
+      lift: 0.17,
+      liftF: 1.1,
       vault: 1,
       heel: 0.32,
       toe: 0.3,
@@ -5333,6 +5348,7 @@ ${[0, 1, 2].map((i) => `
       up: 1.05,
       sleepUp: 0.55,
       ease: 14,
+      headK: 55,
       fast: { from: 1.5, off: [0.5, 0.58, 0, 0.06], duty: 0.42, stride: 2, lift: 0.3, air: 0.12 }
     },
     // Sloths on the ground: belly almost dragging, one long hooked arm at a time reaching far ahead, then hauling.
@@ -5343,6 +5359,7 @@ ${[0, 1, 2].map((i) => `
       duty: 0.82,
       lag: 0.25,
       lift: 0.3,
+      liftF: 1.5,
       vault: 0.25,
       heel: 0.3,
       toe: 0.7,
@@ -5353,6 +5370,8 @@ ${[0, 1, 2].map((i) => `
       settle: 1.2,
       up: 0.9,
       ease: 5,
+      headK: 14,
+      turn: 0.4,
       reachF: 0.5,
       reachB: 0.3,
       surge: 0.07
@@ -5377,6 +5396,7 @@ ${[0, 1, 2].map((i) => `
       settle: 0.2,
       up: 0,
       ease: 18,
+      headK: 130,
       fast: { from: 2.2, off: [0.5, 0.6, 0, 0.1], duty: 0.36, stride: 3, lift: 0.34, air: 0.16 },
       stot: { off: [0.03, 0.07, 0, 0.04], duty: 0.34, stride: 2.4, lift: 0.36, air: 0.4 }
     },
@@ -5400,6 +5420,7 @@ ${[0, 1, 2].map((i) => `
       settle: 0.14,
       up: 0,
       ease: 24,
+      headK: 170,
       fast: { from: 2.2, off: [0.5, 0, 0, 0.5], duty: 0.5, stride: 1.9, lift: 0.2, air: 0 }
     }
   };
@@ -5562,6 +5583,13 @@ ${[0, 1, 2].map((i) => `
       this.tail = { x: 0, v: 0 };
       this.wag = 0;
       this.ta = [0, 0, 0, 0, 0];
+      this.tv = [0, 0, 0, 0, 0];
+      this.give = { x: 0, v: 0 };
+      this.fallV = 0;
+      this.fall = 0;
+      this.wasGround = true;
+      this.hk = K.headK || 90;
+      this.hd = dampFor(this.hk, 0.62);
       this.natural = raw * (sloth ? 0.6 : 0.9) + this.bh * 0.62 + P2.head[3] * 0.55;
       this.fit = sloth ? 0.66 : 0.8;
     }
@@ -5637,7 +5665,7 @@ ${[0, 1, 2].map((i) => `
             ft.lift = 0;
           } else {
             ft.x = lerp2(ft.from, to, smooth(ft.u));
-            ft.lift = lift * (moving ? 1 : 0.55) * Math.pow(Math.sin(Math.PI * ft.u), 0.8);
+            ft.lift = lift * (i < 2 ? K.liftF || 1 : 1) * (moving ? 1 : 0.55) * Math.pow(Math.sin(Math.PI * Math.pow(ft.u, 0.8)), 0.8);
           }
           want = lerp2(K.heel, -K.toe, smooth(ft.u * 1.2));
         } else {
@@ -5680,6 +5708,7 @@ ${[0, 1, 2].map((i) => `
       this.up = approach(this.up, eating && K.up && !lie ? 1 : 0, 4, dt);
       this.graze = approach(this.graze, eating && !K.up ? 1 : 0, 4, dt);
       this.air = approach(this.air, ground ? 0 : 1, 14, dt);
+      this.fall = approach(this.fall, ground ? 0 : clamp5(-ch.vy / (ch.g * 0.12 + 1e-6), 0, 1), 10, dt);
       const up = this.up, low = Math.max(sit, up), seat = this.seat, napUp = K.sleepUp || 0;
       let hb = ground ? hipH(2, 3) : this.H, hf = ground ? hipH(0, 1) : this.H;
       if (g > 1e-3) {
@@ -5693,17 +5722,36 @@ ${[0, 1, 2].map((i) => `
       hf = lerp2(hf, seat + this.span * Math.sin(K.up || 0), up);
       hb = lerp2(hb, seat, lie);
       hf = lerp2(hf, seat + this.span * Math.sin(napUp), lie);
-      this.hb = approach(this.hb, hb, K.ease, dt);
-      this.hf = approach(this.hf, hf, K.ease, dt);
-      this.surge = approach(this.surge, moving && K.surge ? Math.sin(this.ph * TAU4 * 2 + 1.2) * K.surge * L : 0, 8, dt);
+      if (!ground) this.fallV = ch.vy;
+      else if (!this.wasGround && !SNAP) this.give.v += clamp5(-this.fallV / (ch.g * 0.3 + 1e-6), 0, 1.4) * 5;
+      this.wasGround = ground;
+      spring2(this.give, 0, 150, dampFor(150, 0.42), dt);
+      const give = clamp5(this.give.x, -0.25, 0.6) * L;
+      const breath = ground ? Math.sin(ch.t * ch.breathRate + ch.seedPhase) * L * 0.012 * (1 + ch.pant) * (1 - g) : 0;
+      this.hb = approach(this.hb, hb - give * 0.8, K.ease, dt);
+      this.hf = approach(this.hf, hf - give + breath, K.ease, dt);
+      const idle = !moving && ground && lie < 0.5 ? smooth(clamp5((this.still - 1) / 2.5, 0, 1)) : 0;
+      this.surge = approach(this.surge, (moving && K.surge ? Math.sin(this.ph * TAU4 * 2 + 1.2) * K.surge * L : 0) + idle * Math.sin(ch.t * 0.42 + ch.seedPhase * 3) * 0.035 * L * (1 - up), 8, dt);
       const chew = up * (0.22 + 0.05 * Math.sin(ch.t * 13) + 0.2 * Math.max(0, Math.sin(ch.t * 1.7 + ch.seedPhase)));
       const sniffing = (ch.sniff > 0 ? (0.55 + 0.12 * Math.sin(ch.t * 16)) * (1 - up) : 0) + this.graze * this.grazeRot;
       const stride = moving ? Math.sin((this.ph - K.lag) * TAU4 * 2 + 0.5) * K.nod * (1 - g) + K.headLow * sp + air * 0.5 * Math.sin(this.ph * TAU4 + 1) : 0;
-      spring(this.head, stride + ch.look * 0.3 + lie * (0.42 + napUp * 0.6) + ch.nod + sniffing + chew + Math.sin(ch.t * 0.8 + ch.seedPhase) * 0.05, 90, 12, dt);
+      if (ch.flick) this.head.v += ch.flick * 2.4 * Math.sqrt(this.hk / 90);
+      spring2(this.head, stride + ch.look * 0.3 + lie * (0.42 + napUp * 0.6) + ch.nod + sniffing + chew + Math.sin(ch.t * 0.8 + ch.seedPhase) * 0.05 + ch.tilt + this.give.x * 0.12, this.hk, this.hd, dt);
       this.wag = Math.max(0, this.wag - dt);
-      spring(this.tail, 0.12 - 0.3 * sp + (moving ? Math.sin(this.ph * TAU4 + 0.8) * 0.09 : 0) + ch.wind * 0.3 + (this.wag > 0 ? Math.sin(ch.t * 14) * 0.4 : Math.sin(ch.t * 1.3 + ch.seedPhase) * 0.07) - lie * 0.3 + up * 0.5, 60, 9, dt);
+      spring(this.tail, 0.12 - 0.3 * sp + (moving ? Math.sin(this.ph * TAU4 + 0.8) * 0.09 : 0) + ch.wind * 0.3 + (this.wag > 0 ? Math.sin(ch.t * 14) * 0.4 * Math.min(1, this.wag * 2.5) : Math.sin(ch.t * 1.3 + ch.seedPhase) * 0.07) - lie * 0.3 + up * 0.5 - this.give.x * 0.4, 60, 9, dt);
       this.ta[0] = this.tail.x - (K.droop || 0.5);
-      for (let i = 1; i < this.ta.length; i++) this.ta[i] = approach(this.ta[i], this.ta[i - 1] + 0.14, 13 - i * 2, dt);
+      const ta = this.ta, tv = this.tv;
+      for (let i = 1; i < ta.length; i++) {
+        const to = ta[i - 1] + 0.14;
+        if (SNAP || !Number.isFinite(ta[i] + tv[i])) {
+          ta[i] = to;
+          tv[i] = 0;
+          continue;
+        }
+        const kk = 170 - i * 28;
+        tv[i] += ((to - ta[i]) * kk - tv[i] * dampFor(kk, 0.5)) * dt;
+        ta[i] = clamp5(ta[i] + tv[i] * dt, to - 1.2, to + 1.2);
+      }
       this.top = (this.hb + this.hf) / 2 + this.bh * 0.62 + this.P.head[3] * 0.5 * (1 - lie * 0.6) + up * this.span * 0.25;
     }
     frame() {
@@ -5762,7 +5810,10 @@ ${[0, 1, 2].map((i) => `
         } else mix(up, hip.x + len * 0.8, depth - a * 0.8, -1.15);
       }
       if (lie > 0.01) mix(lie, hip.x + L * (front ? 0.85 : 0.62), depth - a, 0);
-      if (this.air > 0.01) mix(this.air, hip.x + L * (front ? 0.3 : -0.28), hip.y + len * 0.74, front ? -0.3 : 0.7);
+      if (this.air > 0.01) {
+        const fl = this.fall;
+        mix(this.air, hip.x + L * (front ? lerp2(0.36, 0.3, fl) : lerp2(-0.4, -0.12, fl)), hip.y + len * (front ? lerp2(0.58, 0.95, fl) : lerp2(0.72, 0.95, fl)), front ? lerp2(-0.45, -0.15, fl) : lerp2(0.9, 0.2, fl));
+      }
       if (i === 2 && ch.scratch > 0 && !ch.airborne) {
         const w2 = smooth(Math.min(1, ch.scratch * 3));
         mix(w2, hip.x + L * 0.55, hip.y + L * (0.2 + 0.06 * Math.sin(ch.t * 26)), 0.4);
@@ -5874,6 +5925,7 @@ ${[0, 1, 2].map((i) => `
       this.swallow = 0;
       this.nod0 = 0;
       this.ready = false;
+      this.settle = { x: 0, v: 0 };
       this.natural = this.bh * 0.95 + this.sitH;
       this.fit = 0.66;
     }
@@ -5935,7 +5987,9 @@ ${[0, 1, 2].map((i) => `
         this.plant();
         this.land = 1;
         this.legs[0].held = this.legs[1].held = false;
+        if (!SNAP) this.settle.v += 5 + 4 * this.power;
       }
+      spring2(this.settle, 0, 170, dampFor(170, 0.4), dt);
       this.wasAir = air;
       this.land = Math.max(0, this.land - dt * 3.2);
       if (air) this.airT += dt;
@@ -5958,13 +6012,14 @@ ${[0, 1, 2].map((i) => `
       this.swallow = Math.max(0, this.swallow - dt);
       const gulpDip = this.swallow > 0 && this.swallow < 0.3 ? Math.sin(Math.PI * this.swallow / 0.3) : 0, lunge = eating ? clamp5(ch.nod * 1.6, 0, 1) : 0;
       const squash = Math.sin(Math.PI * Math.min(1, this.land * 1.2)), beat2 = Math.sin(this.ph * TAU4 * 2);
-      const ground = this.sitH * (1 - 0.3 * ch.crouch - 0.36 * ch.asleep - 0.4 * squash) + w * this.lt * (st2.rise + 0.05 * beat2);
+      const ground = this.sitH * (1 - 0.3 * ch.crouch - 0.36 * ch.asleep - 0.4 * squash - 0.3 * clamp5(this.settle.x, -0.4, 0.8)) + w * this.lt * (st2.rise + 0.05 * beat2);
       this.hip = approach(this.hip, air ? L * 0.5 : lerp2(ground, L * 0.62, push), air ? 7 : push > 0 ? 40 : this.land > 0 ? 13 : 16, dt);
       this.fwd = approach(this.fwd, air ? 0 : push * L * 0.75 + lunge * bw * 0.2 + w * st2.sway * bw * 0.035 * Math.sin(this.ph * TAU4 * 2 + 1), air ? 5 : push > 0 ? 40 : 18, dt);
-      let pitch = this.sit + ch.asleep * 0.22 + gulpDip * 0.07;
+      let pitch = this.sit + ch.asleep * 0.22 + gulpDip * 0.07 + ch.tilt * 0.3 + clamp5(this.settle.x, -0.4, 0.8) * 0.08;
       if (air) pitch = this.sit + clamp5(-Math.atan2(ch.vy, Math.abs(ch.vx) + ch.size * 0.5) * 0.62 + 0.14, -0.24, 0.42);
       else if (push > 0) pitch = this.sit - 0.16 * push;
       else pitch += w * (clamp5(Math.asin(clamp5((this.hip + bh * 0.08 - la * 0.84) / (bw * 0.5), -0.2, 0.6)), 0, 0.34) + 0.025 * Math.sin(this.ph * TAU4 * 2 + 2.2)) - 0.1 * ch.crouch + lunge * 0.1;
+      if (ch.flick) this.pitch.v += ch.flick * 0.9;
       spring(this.pitch, pitch + ch.nod * 0.5, 120, 14, dt);
       this.top = this.hip + bh;
       const f = this.frame();
@@ -6136,13 +6191,13 @@ ${[0, 1, 2].map((i) => `
   };
   var CROWN = { sihek: [0.4, 0.07], alala: [0.66, 0.08] };
   var FLYER_KIND = {
-    alala: { hz: 4.6, up: 1.15, dn: 0.85, fwd: 0.7, D: 0.56, fold: 0.6, lag: 0.09, bob: 0.1, rock: 0.07, gait: "walk", perch: 0 },
+    alala: { hz: 4.6, up: 1.15, dn: 0.85, fwd: 0.7, D: 0.44, glide: 1, fold: 0.6, lag: 0.09, bob: 0.1, rock: 0.07, gait: "walk", perch: 0 },
     // a crow: deep, deliberate beats; walks, hops when it hurries
-    sihek: { hz: 9, up: 0.8, dn: 0.55, fwd: 0.8, D: 0.5, fold: 0.45, lag: 0.07, bob: 0.045, rock: 0.03, gait: "hop", perch: -0.2 },
+    sihek: { hz: 9, up: 0.8, dn: 0.55, fwd: 0.8, D: 0.45, fold: 0.45, lag: 0.07, bob: 0.045, rock: 0.03, gait: "hop", perch: -0.2 },
     // a kingfisher: fast shallow beats; sits upright, only hops
-    fox: { hz: 3.6, up: 1, dn: 1.05, fwd: 1.35, D: 0.58, fold: 0.75, lag: 0.11, bob: 0.13, rock: 0.1 },
+    fox: { hz: 3.6, up: 1, dn: 1.05, fwd: 1.35, D: 0.46, fold: 0.75, lag: 0.11, bob: 0.13, rock: 0.1 },
     // a flying fox: slow deep beats that reach far forward
-    tiny: { hz: 11, up: 0.95, dn: 0.9, fwd: 1.2, D: 0.52, fold: 0.6, lag: 0.1, bob: 0.07, rock: 0.06, flutter: 1 }
+    tiny: { hz: 11, up: 0.95, dn: 0.9, fwd: 1.2, D: 0.47, fold: 0.6, lag: 0.1, bob: 0.07, rock: 0.06, flutter: 1 }
     // a tiny bat: a fast flutter, never quite steady
   };
   function flyerStroke(u, D, o) {
@@ -6206,6 +6261,8 @@ ${[0, 1, 2].map((i) => `
       this.s2 = { e: 1, fold: 0 };
       this.f = { x: 0, y: 0, rot: 0 };
       this.stand = this.legL;
+      this.glide = 0;
+      this.puff = { x: 0, v: 0 };
     }
     // Where foot i is, forward of the body, in body units.
     rel(i) {
@@ -6299,11 +6356,14 @@ ${[0, 1, 2].map((i) => `
       this.airT = flying ? this.airT + dt : 0;
       const stretchOpen = ch.wingStretch > 0 ? (bat ? 0.28 : 0.85) * Math.sin(Math.PI * Math.min(1, ch.wingStretch / 0.9)) : 0;
       this.open = approach(this.open, flying ? 1 : stretchOpen, flying ? 14 : 9, dt);
-      const effort = flying ? clamp5(0.55 + ch.vy / (ch.pace * 0.8) + Math.abs(ch.ax) * 0.4, 0.25, 1.3) : 0;
-      this.effort = approach(this.effort || 0, effort, 6, dt);
-      this.flap += dt * TAU4 * K.hz * (0.45 + 0.55 * this.effort) * ch.tempo;
+      const effort = flying ? clamp5(0.55 + ch.vy / (ch.pace * 0.8) + Math.abs(Number.isFinite(ch.ax) ? ch.ax : 0) * 0.4, 0.25, 1.3) : 0;
+      this.effort = approach(Number.isFinite(this.effort) ? this.effort : 0, effort, 6, dt);
+      const gliding = !!K.glide && flying && !ch.landing && this.airT > 0.5 && ch.vy < -ch.pace * 0.15;
+      this.glide = approach(this.glide, gliding ? 1 : 0, gliding ? 2.5 : 6, dt);
+      this.flap += dt * TAU4 * K.hz * (0.45 + 0.55 * this.effort) * (1 - 0.8 * this.glide) * (ch.tempo || 1);
+      if (!Number.isFinite(this.flap)) this.flap = 0;
       const u = this.flap / TAU4 - Math.floor(this.flap / TAU4);
-      const down = !flying || ch.landing;
+      const down = !flying || ch.landing || !bat && ch.vy < 0 && ch.y < ch.size * 0.3;
       this.gear = approach(this.gear, down ? 1 : 0, down ? 12 : 5, dt);
       this.reach = approach(this.reach, flying && down ? 1 : 0, 10, dt);
       let pitch = 0;
@@ -6312,7 +6372,8 @@ ${[0, 1, 2].map((i) => `
         this.hangS = flying ? Math.min(this.hangS, 1 - smooth((this.airT - 0.07) / 0.4)) : approach(this.hangS, 1, 8, dt);
         this.hang = this.hangS;
         this.fan = approach(this.fan, !flying && ch.pant > 0 && K === FLYER_KIND.fox ? 1 : 0, 3, dt);
-        spring(this.pitch, pitch + ch.nod * 0.4, 70, 11, dt);
+        if (ch.flick && !flying) this.sway.v += ch.flick * 0.8;
+        spring(this.pitch, pitch + ch.nod * 0.4 + (flying ? 0 : ch.tilt * 0.5), 70, 11, dt);
         spring(this.tail, 0, 60, 9, dt);
         spring(this.sway, ch.wind * 0.22 + Math.sin(ch.t * 1.1 + ch.seedPhase) * 0.04, 22, 2.2, dt);
         this.stand = this.legL * this.gear * (1 - 0.3 * ch.asleep);
@@ -6343,8 +6404,12 @@ ${[0, 1, 2].map((i) => `
       this.peckAmt = approach(this.peckAmt, flying ? 0 : peck, 26, dt);
       const bc = (ch.t * 0.37 + ch.seedPhase) % 1, dip = K.gait === "hop" && !flying && !moving && ch.asleep < 0.3 && bc < 0.16 ? Math.sin(Math.PI * bc / 0.16) * Math.abs(Math.sin(TAU4 * bc / 0.08)) : 0;
       spring(this.sink, 0, 160, 15, dt);
+      if (ch.flick && !flying) {
+        if (this.tail) this.tail.v += ch.flick * 7;
+      }
+      spring2(this.puff, flying ? -0.3 : 0.6 * (ch.shiver || 0) + (ch.shakeT > 0 ? 1.2 * Math.sin(Math.PI * clamp5(1 - ch.shakeT / 0.7, 0, 1)) : 0) + ch.asleep, 40, dampFor(40, 0.5), dt);
       const upright = (K.perch || 0) * (flying || moving ? 0 : 1) * (1 - this.peckAmt) * (1 - 0.5 * ch.asleep);
-      spring(this.pitch, pitch + ch.nod * 0.4 + this.peckAmt * 1.15 + upright + (flying ? 0 : ch.look * 0.12 + this.lurch.x * 0.045 - dip * 0.16 + (this.hopping ? 0.12 * Math.cos(Math.PI * this.feet[0].u) : 0)), flying ? 70 : 110, flying ? 11 : 14, dt);
+      spring(this.pitch, pitch + ch.nod * 0.4 + this.peckAmt * 1.15 + upright + (flying ? 0 : ch.look * 0.12 + ch.tilt * 0.4 + this.lurch.x * 0.045 - dip * 0.16 + (this.hopping ? 0.12 * Math.cos(Math.PI * this.feet[0].u) : 0)), flying ? 70 : 110, flying ? 11 : 14, dt);
       spring(this.tail, flying ? -this.pitch.x * 0.5 - 0.22 * Math.cos(TAU4 * (u - K.D * 0.6)) * (0.5 + 0.5 * this.effort) - 0.5 * this.reach : Math.sin(ch.t * 2.1 + ch.seedPhase) * 0.06 + ch.wind * 0.2 + dip * 0.5 + this.peckAmt * 0.25 - this.lurch.x * 0.05 - upright * 0.6, 60, 9, dt);
       spring(this.sway, ch.wind * 0.22 + Math.sin(ch.t * 1.1 + ch.seedPhase) * 0.04, 22, 2.2, dt);
       this.alt = approach(this.alt, ch.y, 9, dt);
@@ -6362,7 +6427,7 @@ ${[0, 1, 2].map((i) => `
     // Where the middle of the body picture is, and how it is turned, for this moment.
     frame() {
       const f = this.f, ch = this.ch, K = this.K, u = this.flap / TAU4 - Math.floor(this.flap / TAU4);
-      const beat2 = ch.airborne ? -Math.cos(TAU4 * (u - K.D - 0.1)) * this.bh * K.bob * Math.min(1, this.airT * 4) : 0;
+      const beat2 = ch.airborne ? -Math.cos(TAU4 * (u - K.D - 0.1)) * this.bh * K.bob * Math.min(1, this.airT * 4) * (1 - this.glide) : 0;
       if (this.bat) {
         const hang = this.hang, twigY = -ch.hangHeight / ch.k, fl = K.flutter && ch.airborne ? 1 - hang : 0;
         f.rot = lerp2(this.pitch.x, Math.PI / 2 + this.sway.x - ch.nod * 0.5 * hang, smooth(hang));
@@ -6405,7 +6470,7 @@ ${[0, 1, 2].map((i) => `
     // drawn in; the outer wing always a moment behind the inner.
     wing(ctx, far) {
       const K = this.K, ch = this.ch, o = this.open, u = this.flap / TAU4 + (far ? 0.035 : 0);
-      const s1 = flyerStroke(u, K.D, this.s1), s2 = flyerStroke(u - K.lag, K.D, this.s2), amp = (0.72 + 0.34 * this.effort) * (0.35 + 0.65 * o), flare = 0.3 * this.reach;
+      const s1 = flyerStroke(u, K.D, this.s1), s2 = flyerStroke(u - K.lag, K.D, this.s2), amp = (0.72 + 0.34 * this.effort) * (0.35 + 0.65 * o) * (1 - 0.82 * this.glide), flare = 0.3 * this.reach + 0.2 * this.glide;
       const th1 = (s1.e > 0 ? K.up : K.dn) * s1.e * amp + flare, th2 = (s2.e > 0 ? K.up : K.dn) * s2.e * amp * 1.15 + flare;
       const a1 = lerp2(0.15, -K.fwd, (1 - s1.e) / 2) + 0.35 * this.reach, a2 = lerp2(0.25, -K.fwd * 1.15, (1 - s2.e) / 2) + K.fold * s2.fold * 0.9 + 0.35 * this.reach;
       this.wingAt(ctx, far, th1, th2, a1, a2, (1 - 0.3 * K.fold * s1.fold) * (0.4 + 0.6 * o), (1 - 0.5 * K.fold * s2.fold) * (0.4 + 0.6 * o), 1 - 0.3 * K.fold * s2.fold, clamp5(o * 3 - 0.6, 0, 1));
@@ -6492,7 +6557,7 @@ ${[0, 1, 2].map((i) => `
       ctx.save();
       ctx.translate(f.x, f.y);
       ctx.rotate(f.rot);
-      const fluff = 1 + 0.05 * ch.asleep + Math.sin(ch.t * ch.breathRate + ch.seedPhase) * 0.015;
+      const fluff = 1 + 0.05 * clamp5(this.puff.x, -0.4, 1.5) + Math.sin(ch.t * ch.breathRate + ch.seedPhase) * 0.015 * (1 + ch.pant);
       if (P2.tail) this.put(ctx, "tail", -this.bw * 0.4, this.bh * 0.02, this.tail.x - 0.1, P2.tail[2] * 0.95, P2.tail[3] * 0.5, 1, 1 + 0.3 * this.reach);
       if (o > 0.05 && air) {
         ctx.save();
@@ -6711,6 +6776,7 @@ ${[0, 1, 2].map((i) => `
       if (ch.state === "eat") want += 0.4;
       want = want * (1 - 0.85 * ch.asleep) + ch.nod * (ch.nod < 0 ? 1.4 : this.hood ? 0.6 : 0.8);
       spring(this.lift, want, 40, 9, dt);
+      if (ch.flick && awake) this.tongue = 0.3;
       if (this.tongue > 0) {
         this.flick = Math.max(this.flick, 0.58);
         this.tongue = 0;
@@ -6722,7 +6788,7 @@ ${[0, 1, 2].map((i) => `
         this.tWait = K.tongue * (0.5 + ch.rand());
       }
       this.rip = approach(this.rip, clamp5(ch.ripple, 0, 1), 5, dt);
-      this.sway = approach(this.sway, ch.look * 0.8 + this.peri * Math.sin(ch.t * 1.6 + ch.seedPhase) * 0.9 + (ch.state === "special" ? Math.sin(ch.stateT * 3) * 0.8 : 0), 5, dt);
+      this.sway = approach(this.sway, ch.look * 0.8 + ch.tilt * 1.5 + this.peri * Math.sin(ch.t * 1.6 + ch.seedPhase) * 0.9 + (ch.state === "special" ? Math.sin(ch.stateT * 3) * 0.8 : 0), 5, dt);
       const sH = this.sH = this.ts[this.ti] + Math.hypot(this.hu - this.tu[this.ti], this.hz - this.tz[this.ti]);
       this.li = this.ti;
       this.age = 0;
@@ -7119,6 +7185,18 @@ ${[0, 1, 2].map((i) => `
       this.acc = null;
       this.accessoryOn = false;
       this.restT = 0;
+      this.idle = makeRng(fnv(spec.id + "/idle") ^ Math.imul(world.seed + 7, 2246822519));
+      this.tilt = 0;
+      this.tiltTo = 0;
+      this.flick = 0;
+      this.microT = 1 + this.idle() * 2.5;
+      this.blinkAgain = 0;
+      this.lookWas = 0;
+      this.shiverAmt = 0;
+      this.hunch = 0;
+      this.leanS = { x: 0, v: 0 };
+      this.shakePh = 0;
+      this.err = 0;
       this.body = new (BODIES[this.rig.plan] || SpriteBody)(this);
       this.flyer = this.rig.plan === "bat" || this.rig.plan === "bird" || this.rig.plan === "sprite" && this.move === "fly";
       this.resize(spec.size);
@@ -7263,12 +7341,13 @@ ${[0, 1, 2].map((i) => `
     // same shiver, lean and squash as the flat puppet. The model turns by itself, so there is no mirroring here.
     solidPlace() {
       const dz = this.dz || 0, near = 1 + 0.07 * dz, sq = this.squash.x, gy = this.world.ground(this.d) + dz * this.size * 0.07;
+      const hu = 0.035 * (this.hunch || 0);
       return {
-        x: this.x + (this.shiver ? Math.sin(this.t * 70) * this.size * 6e-3 : 0),
+        x: this.x + (this.shiver ? Math.sin(this.t * 70) * this.size * 6e-3 * this.shiver : 0),
         y: gy - (this.hung ? lerp2(this.y, this.perchY, this.body.hang || 0) : this.y),
-        lean: this.wind * 0.07 + (this.shakeT > 0 ? Math.sin(this.t * 55) * 0.09 * this.shakeT : 0),
-        sx: (2 - sq) * near,
-        sy: sq * near * (1 - 0.55 * (this.duck || 0))
+        lean: this.leanNow(),
+        sx: (2 - sq) * near * (1 + hu * 0.5),
+        sy: sq * near * (1 - 0.55 * (this.duck || 0)) * (1 - hu)
       };
     }
     accessoryPoint() {
@@ -7429,7 +7508,7 @@ ${[0, 1, 2].map((i) => `
       else {
         const before = this.vx;
         this.vx = approach(this.vx, want, this.move === "run" ? 5 : 7, dt);
-        this.ax = (this.vx - before) / (dt * (top + 1e-6));
+        this.ax = dt > 0 ? (this.vx - before) / (dt * (top + 1e-6)) : 0;
         this.x += this.vx * dt;
         if (arrived && Math.abs(this.vx) < top * 0.08) this.arrive();
       }
@@ -7498,7 +7577,7 @@ ${[0, 1, 2].map((i) => `
         const targetY = this.hung ? perchY + this.size * (this.roost ? 0.7 : -0.28) * Math.sin(Math.PI * done2) : lerp2(perchY, cruise, smooth(near * 1.3));
         const before = this.vx;
         this.vx = approach(this.vx, want, 3.2, dt);
-        this.ax = (this.vx - before) / (dt * (this.pace + 1e-6));
+        this.ax = dt > 0 ? (this.vx - before) / (dt * (this.pace + 1e-6)) : 0;
         this.vy = approach(this.vy, (targetY - this.y) * 3.2, 5, dt);
         this.x += this.vx * dt;
         this.y += this.vy * dt;
@@ -7636,36 +7715,92 @@ ${[0, 1, 2].map((i) => `
       spring(this.squash, 1, 160, 13, dt);
       this.squash.x = clamp5(this.squash.x, 0.7, 1.3);
       if (Math.abs(this.vx) > this.pace * 0.06 && !this.airborne) this.dz = approach(this.dz || 0, this.dzTo || 0, 1.1, dt);
+      const tr = this.body.K && this.body.K.turn || 1;
       if (this.flipTo && this.flipTo !== this.facing) {
-        this.turn = approach(this.turn, 0, 16, dt);
+        this.turn = approach(this.turn, 0, 16 * tr, dt);
         if (this.turn < 0.16) {
           this.facing = this.flipTo;
           this.flipTo = 0;
         }
       } else {
         this.flipTo = 0;
-        this.turn = approach(this.turn, 1, 12, dt);
+        this.turn = approach(this.turn, 1, 12 * tr, dt);
       }
       this.nod = approach(this.nod, 0, 4, dt);
       this.wind = (fx.wind || 0) * (0.55 + 0.45 * Math.sin(w.time * 0.9 + this.seedPhase) * Math.sin(w.time * 2.3));
       this.pant = fx.pant || 0;
       this.breathRate = fx.pant ? 5 : this.asleep > 0.5 ? 1.3 : 2.2;
+      const wasShaking = this.shakeT > 0;
       if (fx.shake && resting) {
         this.shakeT -= dt;
         if (this.shakeT < -6 - this.rand() * 5) {
           this.shakeT = 0.7;
           w.splash(this);
+          this.squash.v -= 1.2;
         }
       } else if (this.shakeT > 0) this.shakeT -= dt;
-      this.shiver = fx.shiver && resting && Math.sin(this.t * 0.7 + this.seedPhase) > 0.3 ? 1 : 0;
+      if (this.shakeT > 0) this.shakePh += dt * (62 - 24 * (1 - this.shakeT / 0.7));
+      else if (wasShaking) this.squash.v += 1;
+      const shivering = fx.shiver && resting && Math.sin(this.t * 0.7 + this.seedPhase) > 0.3 ? 1 : 0;
+      this.shiverAmt = approach(this.shiverAmt, shivering, shivering ? 5 : 2.5, dt);
+      this.shiver = this.shiverAmt > 0.02 ? this.shiverAmt : 0;
+      this.hunch = approach(this.hunch, fx.shiver && resting ? 1 : 0, 1.2, dt);
+      spring2(this.leanS, this.wind * 0.07, 30, dampFor(30, 0.45), dt);
+      const open = this.body.blink <= 0;
       this.body.blink -= dt;
       if (this.body.blink < -2.2 - this.rand() * 3.5) this.body.blink = 0.13;
+      if (open && this.body.blink > 0 && this.idle() < 0.22) this.blinkAgain = 0.24;
+      if (this.blinkAgain > 0) {
+        this.blinkAgain -= dt;
+        if (this.blinkAgain <= 0 && this.body.blink <= 0) this.body.blink = 0.1;
+      }
       const target = w.interest(this);
-      this.look = approach(this.look, target == null ? this.lookBias * 0.9 : clamp5((target - this.x) * this.facing / (this.size * 2), -1, 1) * -0.6, 4, dt);
+      const lookTo = target == null ? this.lookBias * 0.9 : clamp5((target - this.x) * this.facing / (this.size * 2), -1, 1) * -0.6;
+      if (Math.abs(lookTo - this.lookWas) > 0.45 && this.body.blink < -0.3 && this.asleep < 0.5) this.body.blink = 0.1;
+      this.lookWas = lookTo;
+      this.look = approach(this.look, lookTo, 4, dt);
+      this.idleLife(dt, resting);
       if (resting && target != null && Math.sign(target - this.x) !== this.facing && Math.abs(target - this.x) > this.size * 0.6 && this.restT > 0.8) {
         this.face(-this.facing);
       }
       this.body.update(dt);
+      this.flick = 0;
+      this.heal();
+    }
+    // Small things a resting animal does without deciding to: a head tilt held for a while, a quick twitch (an ear
+    // flick, a shake at a fly), all on its own random numbers. Reduced motion keeps the tilts, smaller, and no twitches.
+    idleLife(dt, resting) {
+      const quiet = !!this.world.quiet, awake = resting && this.asleep < 0.3 && !this.startle;
+      this.microT -= dt;
+      if (this.microT <= 0) {
+        const r = this.idle();
+        this.microT = 1.4 + this.idle() * 3.4;
+        if (awake) {
+          if (r < 0.42) this.tiltTo = (this.idle() - 0.5) * 0.26;
+          else if (r < 0.62) this.tiltTo = 0;
+          else if (r < 0.82 && !quiet) this.flick = this.idle() < 0.5 ? -1 : 1;
+        }
+      }
+      if (!awake) this.tiltTo = 0;
+      this.tilt = approach(this.tilt, this.tiltTo * (quiet ? 0.5 : 1), 2.6, dt);
+    }
+    // Nothing in an animal's movement may ever become "not a number" and stay that way (it would vanish from the
+    // scene): anything broken goes back to standing quietly on the ground in its own stretch.
+    heal() {
+      if (Number.isFinite(this.x) && Number.isFinite(this.y) && Number.isFinite(this.vx) && Number.isFinite(this.vy) && Number.isFinite(this.squash.x) && Number.isFinite(this.squash.v)) return;
+      this.x = Number.isFinite(this.x) ? this.x : clamp5((this.low + this.high) / 2, 0, this.world.W);
+      this.vx = 0;
+      this.vy = 0;
+      this.ax = 0;
+      this.y = this.hung ? this.perchY || 0 : 0;
+      this.airborne = false;
+      this.squash.x = 1;
+      this.squash.v = 0;
+    }
+    // How far the body leans this moment: into the wind, and to and fro while shaking itself dry.
+    leanNow() {
+      const shake = this.shakeT > 0 ? Math.sin(this.shakePh) * 0.1 * Math.sin(Math.PI * clamp5(1 - this.shakeT / 0.7, 0, 1)) : 0;
+      return (Number.isFinite(this.leanS.x) ? this.leanS.x : this.wind * 0.07) + shake;
     }
     box() {
       const dz = this.dz || 0, gy = this.world.ground(this.d) + dz * this.size * 0.07, h = Math.max(this.size * 0.5, this.body.top * this.k) * (1 + 0.07 * dz);
@@ -7713,8 +7848,9 @@ ${[0, 1, 2].map((i) => `
       const dz = this.dz || 0, near = 1 + 0.07 * dz;
       const w = this.world, gy = w.ground(this.d) + dz * this.size * 0.07, sq = this.squash.x;
       const yaw = 1 - (this.photo ? 0.05 : 0.12) * Math.min(1, Math.abs(this.look) / 0.6);
-      const lean = this.wind * 0.07 + (this.shakeT > 0 ? Math.sin(this.t * 55) * 0.09 * this.shakeT : 0);
-      const jitter = this.shiver ? Math.sin(this.t * 70) * this.size * 6e-3 : 0;
+      const lean = this.leanNow();
+      const jitter = this.shiver ? Math.sin(this.t * 70) * this.size * 6e-3 * this.shiver : 0;
+      const hu = 0.035 * (this.hunch || 0), dip = 1 - 0.05 * (1 - clamp5(this.turn, 0, 1)) * (this.hung ? 0 : 1);
       const air = clamp5(Math.abs(this.y) / (this.size * 1.2), 0, 1);
       const rx = this.photo && this.sheet.ok ? this.photoBox().w / 256 * this.size * 0.42 : this.size * (this.rig.plan === "snake" ? 0.5 : 0.32);
       ctx.save();
@@ -7729,7 +7865,7 @@ ${[0, 1, 2].map((i) => `
       ctx.save();
       ctx.translate(this.x + jitter, gy - (this.hung ? 0 : this.y));
       ctx.rotate(lean);
-      ctx.scale(this.facing * this.turn * yaw * (2 - sq) * near, sq * near * (1 - 0.55 * (this.duck || 0)));
+      ctx.scale(this.facing * this.turn * yaw * (2 - sq) * near * (1 + hu * 0.5), sq * near * (1 - 0.55 * (this.duck || 0)) * (1 - hu) * dip);
       const mix = this.poseMix;
       if (this.solidDrawn) {
       } else if (mix < 0.98 && !(this.body.sprite && mix > 0.5)) {
@@ -7874,6 +8010,13 @@ ${[0, 1, 2].map((i) => `
       shine(-4, -11, 3, 1.6, 0.3);
     }
     ctx.restore();
+  }
+  function oops(c, e) {
+    try {
+      c.heal();
+    } catch (e2) {
+    }
+    if (c.err++ === 0 && typeof console !== "undefined") console.warn("critters: " + c.id + ": " + (e && e.message));
   }
   var World = class {
     // solid: the drawer of true 3D models (scene3d.js), or null. Where it has a finished model of a lifelike animal
@@ -8070,7 +8213,13 @@ ${[0, 1, 2].map((i) => `
       thunderTick(this, dt, (WEATHER[this.mood] || {}).jumpy);
       if (this.wave.length) this.copycats(dt);
       voiceTick(this, dt);
-      for (const c of this.chars) c.update(dt);
+      for (const c of this.chars) {
+        try {
+          c.update(dt);
+        } catch (e) {
+          oops(c, e);
+        }
+      }
       groundTick(this, dt);
       if (this.party) stepParty(this, dt);
       if (this.stage) stageStep(this, dt);
@@ -8109,7 +8258,15 @@ ${[0, 1, 2].map((i) => `
       const lying = (p) => p.t > 0.45;
       drawPuddles(ctx, this);
       for (const p of this.props) if (lying(p)) drawProp(ctx, p.kind, p.x, p.y, p.rot, p.s, hatAlpha(p));
-      for (const c of [...this.chars].sort((a, b) => a.d + (a.dz || 0) * 0.01 - b.d - (b.dz || 0) * 0.01)) seekDraw(ctx, c);
+      for (const c of [...this.chars].sort((a, b) => a.d + (a.dz || 0) * 0.01 - b.d - (b.dz || 0) * 0.01)) {
+        ctx.save();
+        try {
+          seekDraw(ctx, c);
+        } catch (e) {
+          oops(c, e);
+        }
+        ctx.restore();
+      }
       drawCaps(ctx, this);
       for (const p of this.props) if (!lying(p)) drawProp(ctx, p.kind, p.x, p.y, p.rot, p.s, hatAlpha(p));
       if (this.drops.length) {
@@ -8215,6 +8372,7 @@ ${[0, 1, 2].map((i) => `
   var quatX = (a) => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)];
   var quatY = (a) => [0, Math.sin(a / 2), 0, Math.cos(a / 2)];
   var quatZ = (a) => [0, 0, Math.sin(a / 2), Math.cos(a / 2)];
+  var quatConj = (q) => [-q[0], -q[1], -q[2], q[3]];
   function quatMul(a, b) {
     return [
       a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
@@ -8378,18 +8536,27 @@ attribute vec4 aWgt;
 attribute vec2 aUV;
 uniform mat4 uBones[NB];
 uniform mat4 uView;
+#if SWELL
+uniform float uSwell[NB];
+#endif
 varying vec3 vCol;
 varying vec3 vNor;
 varying vec2 vUV;
 varying vec3 vRest;
+varying float vY;
 void main() {
-  mat4 m = aWgt.x * uBones[int(aJnt.x + 0.5)] + aWgt.y * uBones[int(aJnt.y + 0.5)]
-         + aWgt.z * uBones[int(aJnt.z + 0.5)] + aWgt.w * uBones[int(aJnt.w + 0.5)];
+  int j0 = int(aJnt.x + 0.5), j1 = int(aJnt.y + 0.5), j2 = int(aJnt.z + 0.5), j3 = int(aJnt.w + 0.5);
+  mat4 m = aWgt.x * uBones[j0] + aWgt.y * uBones[j1] + aWgt.z * uBones[j2] + aWgt.w * uBones[j3];
   vec4 p = m * vec4(aPos, 1.0);
   vNor = (m * vec4(aNor, 0.0)).xyz;
+#if SWELL
+  float swell = aWgt.x * uSwell[j0] + aWgt.y * uSwell[j1] + aWgt.z * uSwell[j2] + aWgt.w * uSwell[j3];
+  p.xyz += normalize(vNor + vec3(0.0, 0.0001, 0.0)) * swell;
+#endif
   vCol = aCol;
   vUV = aUV;
   vRest = aPos;
+  vY = p.y;
   gl_Position = uView * vec4(p.xyz, 1.0);
 }`;
   var FRAGMENT_SHADER = `
@@ -8402,7 +8569,9 @@ varying vec3 vCol;
 varying vec3 vNor;
 varying vec2 vUV;
 varying vec3 vRest;
+varying float vY;
 uniform sampler2D uTex;
+uniform float uOcc;
 uniform float uUseTex;
 uniform float uGrain;
 uniform float uUnder;
@@ -8429,6 +8598,8 @@ void main() {
   vec3 base = mix(vCol, texture2D(uTex, vUV).rgb, uUseTex);
   vec3 light = mix(uGround, uSky, n.y * 0.5 + 0.5) + uKeyCol * max(dot(n, uKeyDir), 0.0);
   light *= mix(uUnder, 1.0, smoothstep(-0.9, -0.1, n.y));
+  // contact shade: skin close to the ground (paws, a belly lying down) gets a little less of the sky
+  light *= 1.0 - uOcc * (1.0 - smoothstep(0.0, 0.09, vY)) * (1.0 - 0.4 * smoothstep(-0.6, 0.2, n.y));
   float edge = 1.0 - abs(dot(n, uEye));
   float rim = edge * edge * edge * clamp(n.y * 0.5 + 0.6, 0.0, 1.0);
   float grain = 0.0;
@@ -8441,9 +8612,11 @@ void main() {
     key: [0.22, 0.21, 0.18],
     keyFrom: [-0.45, 0.75, 0.6],
     under: 0.9,
-    rim: [0.09, 0.09, 0.1],
-    grain: 0.06
+    rim: [0.11, 0.105, 0.1],
+    grain: 0.06,
+    occlusion: 0.2
   };
+  var BREATH_SHARE = { chest: 1, spine: 0.8, pelvis: 0.3, neck: 0.25, body: 1 };
   var ATTRIBUTES = ["aPos", "aNor", "aCol", "aJnt", "aWgt", "aUV"];
   function boneColour(i) {
     const h = i * 137.508 % 360 / 60, v = i % 2 ? 235 : 170, x = v * (1 - Math.abs(h % 2 - 1)), lo = 40;
@@ -8455,44 +8628,70 @@ void main() {
     constructor(canvas, model) {
       this.canvas = canvas;
       this.model = model;
+      this.disposed = false;
+      this.attribs = [];
+      this.boneColours = null;
+      this.uvBuf = null;
+      this.texture = null;
+      this.indexBuf = null;
+      this.program = null;
+      this.shaders = [];
       const opts = { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, preserveDrawingBuffer: true };
       const gl = this.gl = canvas.getContext("webgl", opts) || canvas.getContext("experimental-webgl", opts);
       if (!gl) throw new Error("mesh3d: this device could not start WebGL");
-      const nb = model.bones.length;
-      if (nb * 4 + 8 > gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS)) throw new Error("mesh3d: too many bones (" + nb + ") for this device");
+      if (gl.isContextLost && gl.isContextLost()) throw new Error("mesh3d: the graphics context is lost just now");
+      try {
+        this.setUp(gl, model);
+      } catch (e) {
+        this.dispose();
+        throw e;
+      }
+    }
+    setUp(gl, model) {
+      const nb = model.bones.length, room = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) || 128;
+      if (nb * 4 + 8 > room) throw new Error("mesh3d: too many bones (" + nb + ") for this device");
+      this.swellOK = nb * 5 + 10 <= room;
       const shader = (type, src) => {
         const s = gl.createShader(type);
+        if (!s) throw new Error("mesh3d: no shader could be made (is the graphics context lost?)");
+        this.shaders.push(s);
         gl.shaderSource(s, src);
         gl.compileShader(s);
         if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error("mesh3d: shader did not compile: " + gl.getShaderInfoLog(s));
         return s;
       };
       const prog = this.program = gl.createProgram();
-      gl.attachShader(prog, shader(gl.VERTEX_SHADER, "#define NB " + nb + "\n" + VERTEX_SHADER));
+      if (!prog) throw new Error("mesh3d: no program could be made (is the graphics context lost?)");
+      gl.attachShader(prog, shader(gl.VERTEX_SHADER, "#define NB " + nb + "\n#define SWELL " + (this.swellOK ? 1 : 0) + "\n" + VERTEX_SHADER));
       gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
       ATTRIBUTES.forEach((name, slot) => gl.bindAttribLocation(prog, slot, name));
       gl.linkProgram(prog);
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("mesh3d: shaders did not link: " + gl.getProgramInfoLog(prog));
       gl.useProgram(prog);
       this.uniform = {};
-      for (const name of ["uBones[0]", "uView", "uKeyDir", "uKeyCol", "uSky", "uGround", "uEye", "uRim", "uTex", "uUseTex", "uGrain", "uUnder"]) {
+      for (const name of ["uBones[0]", "uView", "uKeyDir", "uKeyCol", "uSky", "uGround", "uEye", "uRim", "uTex", "uUseTex", "uGrain", "uUnder", "uOcc"]) {
         this.uniform[name] = gl.getUniformLocation(prog, name);
         if (!this.uniform[name]) throw new Error("mesh3d: shader value " + name + " not found");
       }
-      this.attribs = [
+      this.uSwell = this.swellOK ? gl.getUniformLocation(prog, "uSwell[0]") : null;
+      if (!this.uSwell) this.swellOK = false;
+      this.swell = new Float32Array(nb);
+      this.breathShare = model.bones.map((b) => BREATH_SHARE[b.name] || 0);
+      for (const [name, data, size, type, norm] of [
         ["aPos", model.positions, 3, gl.FLOAT, false],
         ["aNor", model.normals, 3, gl.BYTE, true],
         ["aCol", model.colours, 3, gl.UNSIGNED_BYTE, true],
         ["aJnt", model.joints, 4, gl.UNSIGNED_BYTE, false],
         ["aWgt", model.weights, 4, gl.UNSIGNED_BYTE, true]
-      ].map(([name, data, size, type, norm]) => {
+      ]) {
         const loc = gl.getAttribLocation(prog, name);
         if (loc < 0) throw new Error("mesh3d: shader input " + name + " not found");
         const buf = gl.createBuffer();
+        if (!buf) throw new Error("mesh3d: no buffer could be made (is the graphics context lost?)");
+        this.attribs.push({ name, loc, buf, size, type, norm });
         gl.bindBuffer(gl.ARRAY_BUFFER, buf);
         gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-        return { name, loc, buf, size, type, norm };
-      });
+      }
       this.boneColours = null;
       this.uvLoc = gl.getAttribLocation(prog, "aUV");
       this.uvBuf = null;
@@ -8543,13 +8742,25 @@ void main() {
       this.count = model.indices.length;
       this.mats = new Float32Array(nb * 16);
       this.viewMat = new Float32Array(16);
+      const err = gl.getError();
+      if (err !== gl.NO_ERROR) throw new Error("mesh3d: the model could not be set up (WebGL error " + err + ")");
+    }
+    // Is the graphics context gone (the device took the graphics memory back)? Nothing can be drawn until it returns.
+    lost() {
+      return this.disposed || !this.gl || (this.gl.isContextLost ? this.gl.isContextLost() : false);
     }
     // Draws the animal. pose: see restPose (null = resting shape).
     // view: { yaw, pitch (radians), scale (share of the canvas height that one model unit covers),
     //         center: [x, y, z] (the model point shown at the middle of the canvas),
-    //         bones: true to colour every corner by its strongest bone instead of its own colour (for checking a rig) }.
+    //         bones: true to colour every corner by its strongest bone instead of its own colour (for checking a rig),
+    //         breathe: how far the rib cage is puffed out just now (model units, about 0.005 at most; 0 = resting),
+    //         occlusion: how much skin close to the ground is shaded (default LIGHT.occlusion; 0 when off the ground) }.
     draw(pose, view = {}) {
-      const gl = this.gl, w = this.canvas.width, h = this.canvas.height, u = this.uniform;
+      if (this.disposed) throw new Error("mesh3d: this model was put away");
+      const gl = this.gl, u = this.uniform;
+      if (gl.isContextLost && gl.isContextLost()) throw new Error("mesh3d: the graphics context is lost");
+      const w = gl.drawingBufferWidth || this.canvas.width, h = gl.drawingBufferHeight || this.canvas.height;
+      if (!(w > 0 && h > 0)) throw new Error("mesh3d: the canvas has no size");
       const yaw = view.yaw || 0, pitch = view.pitch || 0, scale = view.scale || 0.8, c = view.center || [0, 0.4, 0];
       const R = m4rigid(quatMul(quatX(pitch), quatY(-yaw)), [0, 0, 0], null);
       const sx = 2 * scale * (h / w), sy = 2 * scale, sz = -0.2, V = this.viewMat;
@@ -8585,6 +8796,13 @@ void main() {
       const plain = !!view.bones || !this.skinned;
       gl.uniform3fv(u.uRim, view.bones ? [0, 0, 0] : LIGHT.rim);
       gl.uniform1f(u.uUnder, LIGHT.under);
+      const occ = typeof view.occlusion === "number" && isFinite(view.occlusion) ? clamp6(view.occlusion, 0, 0.6) : LIGHT.occlusion;
+      gl.uniform1f(u.uOcc, view.bones ? 0 : occ);
+      if (this.swellOK) {
+        const b = typeof view.breathe === "number" && isFinite(view.breathe) && !view.bones ? clamp6(view.breathe, -0.02, 0.02) : 0;
+        for (let i = 0; i < this.swell.length; i++) this.swell[i] = b * this.breathShare[i];
+        gl.uniform1fv(this.uSwell, this.swell);
+      }
       gl.uniform1f(u.uGrain, view.bones || !this.grainOK ? 0 : LIGHT.grain);
       gl.uniform1f(u.uUseTex, plain ? 0 : 1);
       gl.activeTexture(gl.TEXTURE0);
@@ -8628,53 +8846,80 @@ void main() {
       gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
       return this.boneColours;
     }
-    // Share of the canvas the last drawing covers (0 = nothing was drawn). For tests.
-    coverage() {
-      const gl = this.gl, w = this.canvas.width, h = this.canvas.height, px = new Uint8Array(w * h * 4);
+    // Share of the canvas the last drawing covers (0 = nothing was drawn). For tests, and for a one-time check that
+    // a new model really shows (scene3d.js). step > 1 looks at only every step-th row and column (quicker).
+    coverage(step = 1) {
+      const gl = this.gl, w = gl.drawingBufferWidth || this.canvas.width, h = gl.drawingBufferHeight || this.canvas.height;
+      if (!(w > 0 && h > 0)) return 0;
+      const px = new Uint8Array(w * h * 4), s = Math.max(1, Math.floor(step));
       gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      let n = 0;
-      for (let i = 3; i < px.length; i += 4) if (px[i] > 0) n++;
-      return n / (w * h);
+      let n = 0, all = 0;
+      for (let y = 0; y < h; y += s) for (let x = 0; x < w; x += s) {
+        all++;
+        if (px[(y * w + x) * 4 + 3] > 0) n++;
+      }
+      return n / all;
     }
+    // Gives the graphics memory back. Safe to call more than once, and after the context is lost.
     dispose() {
+      if (this.disposed) return;
+      this.disposed = true;
       const gl = this.gl;
-      for (const a of this.attribs) gl.deleteBuffer(a.buf);
-      if (this.boneColours) gl.deleteBuffer(this.boneColours);
-      if (this.uvBuf) gl.deleteBuffer(this.uvBuf);
-      gl.deleteTexture(this.texture);
-      gl.deleteBuffer(this.indexBuf);
-      gl.deleteProgram(this.program);
+      if (!gl) return;
+      try {
+        for (const a of this.attribs) if (a.buf) gl.deleteBuffer(a.buf);
+        if (this.boneColours) gl.deleteBuffer(this.boneColours);
+        if (this.uvBuf) gl.deleteBuffer(this.uvBuf);
+        if (this.texture) gl.deleteTexture(this.texture);
+        if (this.indexBuf) gl.deleteBuffer(this.indexBuf);
+        if (this.program) gl.deleteProgram(this.program);
+        for (const s of this.shaders) gl.deleteShader(s);
+      } catch (e) {
+      }
+      this.attribs = [];
+      this.boneColours = this.uvBuf = this.texture = this.indexBuf = this.program = null;
+      this.shaders = [];
     }
   };
   var walkerLag = 0.22;
+  var lateral = (lag) => [1 - lag, frac(1.5 - lag), 0, 0.5];
+  var WALKER = {
+    stride: 1.3,
+    duty: 0.7,
+    lag: walkerLag,
+    off: lateral(walkerLag),
+    period: 1,
+    lift: 0.13,
+    vault: 1,
+    ride: 0.95,
+    air: 0,
+    heel: 0.4,
+    toe: 0.04,
+    curl: 0.75,
+    curlHind: 0.3,
+    biasFront: -0.22,
+    hockFold: 0,
+    minReach: 0.5,
+    bendFront: -1,
+    bendHind: 1,
+    headLow: 0.22,
+    nod: 0.06,
+    sway: 0.1,
+    roll: 0.035,
+    shift: 0.03,
+    shoulder: 0.05
+  };
+  var kindOf = (base, change) => {
+    const k = Object.assign({}, base, change);
+    if (change.lag != null && !change.off) k.off = lateral(k.lag);
+    return k;
+  };
   var GAITS = {
     // Heavy walker (giant panda), measured from film: one stride about a second, each foot down about 70% of
     // it, feet landing hind, same-side fore, other hind, other fore; legs swinging 25-30 degrees either way,
     // back level, head low and swaying. The front paws do not march: they reach less far, swing through
     // with a bent wrist and are put down flat.
-    walker: {
-      stride: 1.3,
-      duty: 0.7,
-      lag: walkerLag,
-      off: [1 - walkerLag, frac(1.5 - walkerLag), 0, 0.5],
-      period: 1,
-      lift: 0.13,
-      vault: 1,
-      ride: 0.95,
-      air: 0,
-      heel: 0.4,
-      toe: 0.04,
-      curl: 0.75,
-      curlHind: 0.3,
-      biasFront: -0.22,
-      hockFold: 0,
-      minReach: 0.5,
-      bendFront: -1,
-      bendHind: 1,
-      headLow: 0.22,
-      nod: 0.06,
-      sway: 0.1
-    },
+    walker: WALKER,
     // Hopper (mara): the forefeet reach out while the hind feet stay planted, then both hind feet swing
     // through together under the body. The hind leg is a Z: knee forward, hock backward.
     // The hind leg folds only a little as it swings (hockFold, minReach), so each part stays a straight, stiff piece.
@@ -8699,9 +8944,106 @@ void main() {
       bendHind: 1,
       headLow: 0,
       nod: 0.04,
-      sway: 0.02
-    }
+      sway: 0.02,
+      roll: 0.015,
+      shift: 0.015,
+      shoulder: 0.04
+    },
+    // The kinds below are walkers with their own way of moving (the flat puppet's QUAD_KINDS in critters.js, for the
+    // same animals). Their legs are short next to the body, so the steps are long for the leg and the body rides up
+    // and down over them; that is what makes a short-legged walk read at all.
+    // Giant pandas: a slow, rolling, pigeon-toed walk; the big body rolls from side to side over the planted feet.
+    bear: kindOf(WALKER, { stride: 1.5, vault: 0.7, lift: 0.15, roll: 0.07, shift: 0.05, sway: 0.12, headLow: 0.18, nod: 0.07, shoulder: 0.07 }),
+    // Red pandas: lighter and quicker, nearer a trot, the head carried level.
+    red: kindOf(WALKER, {
+      stride: 1.45,
+      duty: 0.62,
+      lag: 0.32,
+      period: 0.7,
+      lift: 0.17,
+      vault: 0.6,
+      heel: 0.42,
+      curl: 0.6,
+      headLow: 0.05,
+      nod: 0.05,
+      sway: 0.06,
+      roll: 0.03,
+      shift: 0.025,
+      shoulder: 0.06
+    }),
+    // Koalas on the ground: an awkward waddle, rolling a lot, the paws lifted high and the head bobbing.
+    koala: kindOf(WALKER, {
+      stride: 1.3,
+      duty: 0.66,
+      lag: 0.27,
+      period: 0.9,
+      lift: 0.18,
+      vault: 0.8,
+      heel: 0.32,
+      curl: 0.85,
+      curlHind: 0.4,
+      headLow: 0.02,
+      nod: 0.08,
+      sway: 0.12,
+      roll: 0.09,
+      shift: 0.06,
+      shoulder: 0.08,
+      biasFront: -0.1
+    }),
+    // Sloths on the ground: the belly almost dragging, one long hooked arm at a time reaching far ahead and high, then
+    // a slow haul; every foot stays down most of the time.
+    sloth: kindOf(WALKER, {
+      stride: 1.5,
+      duty: 0.8,
+      lag: 0.25,
+      period: 2.6,
+      lift: 0.3,
+      vault: 0.6,
+      ride: 0.82,
+      heel: 0.3,
+      toe: 0.2,
+      curl: 1.1,
+      curlHind: 0.5,
+      biasFront: 0.15,
+      minReach: 0.4,
+      headLow: -0.06,
+      nod: 0.03,
+      sway: 0.1,
+      roll: 0.06,
+      shift: 0.05,
+      shoulder: 0.12,
+      surge: 0.07
+    }),
+    // Guinea pigs: tiny legs under a low body, a level-backed scurrying trot (diagonal feet together).
+    cavy: kindOf(WALKER, {
+      stride: 1.6,
+      duty: 0.6,
+      lag: 0.5,
+      period: 0.36,
+      lift: 0.18,
+      vault: 0.3,
+      heel: 0.5,
+      toe: 0.1,
+      curl: 0.4,
+      biasFront: -0.1,
+      headLow: 0.03,
+      nod: 0.02,
+      sway: 0.03,
+      roll: 0.02,
+      shift: 0.02,
+      shoulder: 0.03
+    })
   };
+  function gaitFor(model) {
+    const plan = model && model.meta && model.meta.plan, id = String(model && model.meta && model.meta.id || "");
+    if (plan !== "walker") return GAITS[plan] ? plan : "walker";
+    if (id.startsWith("sloth")) return "sloth";
+    if (id.startsWith("koala")) return "koala";
+    if (id === "capy-guineapig" || id.startsWith("cavy")) return "cavy";
+    if (id.startsWith("panda") && id.includes("red")) return "red";
+    if (id.startsWith("panda")) return "bear";
+    return "walker";
+  }
   function rigOf(model) {
     if (model.rig) return model.rig;
     const B = model.bones;
@@ -8779,9 +9121,41 @@ void main() {
   }
   var standHeight = (rig, K, front) => Math.min(front ? rig.dropFront : rig.dropHind, K.ride * (front ? rig.reachFront : rig.reachHind));
   function gaitInfo(model, gait) {
-    const K = GAITS[gait || model.meta.plan] || GAITS.walker, rig = rigOf(model);
+    const K = GAITS[gait || gaitFor(model)] || GAITS.walker, rig = rigOf(model);
     const leg = (standHeight(rig, K, true) + standHeight(rig, K, false)) / 2, strideLength = K.stride * leg;
     return { gait: K, legLength: leg, strideLength, period: K.period, naturalSpeed: strideLength / K.period };
+  }
+  function strideAt(model, speed, gait) {
+    const info = gaitInfo(model, gait), sp = clamp6((speed > 0 ? speed : 0) / info.naturalSpeed, 0, 1);
+    return info.gait.stride * info.legLength * (0.62 + 0.38 * sp);
+  }
+  function solveLeg(pose, leg, ex, ey, footTurn, K) {
+    const a1 = leg.a1, a2 = leg.a2;
+    let d = Math.hypot(ex, ey) || 1e-6;
+    const far = (a1 + a2) * 0.999, near = Math.max(Math.abs(a1 - a2) * 1.001 + 1e-6, (K.minReach || 0) * leg.reach0), len = clamp6(d, Math.min(near, far), far);
+    ex *= len / d;
+    ey *= len / d;
+    d = len;
+    const along = (a1 * a1 - a2 * a2 + d * d) / (2 * d), off = Math.sqrt(Math.max(0, a1 * a1 - along * along));
+    const ux = ex / d, uy = ey / d, bend = leg.front ? K.bendFront : K.bendHind;
+    const jx = ux * along - uy * off * bend, jy = uy * along + ux * off * bend;
+    const turn1 = wrap(Math.atan2(jy, jx) - leg.rest1), turn2 = wrap(Math.atan2(ey - jy, ex - jx) - leg.rest2);
+    pose[leg.upper].q = quatZ(turn1);
+    pose[leg.lower].q = quatZ(wrap(turn2 - turn1));
+    pose[leg.foot].q = quatZ(wrap(footTurn - turn2));
+    pose[leg.lower].t = leg.grow1 ? [leg.dir1[0] * leg.grow1, leg.dir1[1] * leg.grow1, leg.dir1[2] * leg.grow1] : [0, 0, 0];
+    pose[leg.foot].t = leg.grow2 ? [leg.dir2[0] * leg.grow2, leg.dir2[1] * leg.grow2, leg.dir2[2] * leg.grow2] : [0, 0, 0];
+  }
+  var pitchOf = (mats, i) => Math.atan2(mats[i * 16 + 1], mats[i * 16]);
+  function reachLeg(model, pose, legIndex, target, footAngle, gait) {
+    const rig = rigOf(model), leg = rig.legs[legIndex], K = GAITS[gait || gaitFor(model)] || GAITS.walker;
+    if (!leg || !target) return pose;
+    const mats = boneMatrices(model, pose), inv = m4rigidInverse(mats, leg.parent * 16);
+    const t = m4point(inv, [target[0], target[1], leg.endZ]), body = pitchOf(mats, leg.parent);
+    const ex = t[0] - leg.hip[0], ey = t[1] - leg.hip[1];
+    const foot = typeof footAngle === "number" && isFinite(footAngle) ? footAngle : leg.aim3;
+    solveLeg(pose, leg, ex, ey, foot - leg.rest3 - body, K);
+    return pose;
   }
   function quadWalkPose(model, time, speed, opts = {}) {
     const info = gaitInfo(model, opts.gait), K = info.gait, rig = rigOf(model), L = info.legLength;
@@ -8810,25 +9184,51 @@ void main() {
         want = lerp3(lerp3(K.heel, leg.front ? K.curl : K.curlHind, smooth2(u / 0.3)), -K.toe, smooth2((u - 0.55) / 0.45));
       }
       if (leg.front) dx += K.biasFront * half;
-      return { dx: dx * go, lift: lift * go, want: want * go, arc: arc * go, h: lerp3(H, h, go), w };
+      return { dx: dx * go, lift: lift * go, want: want * go, arc: arc * go, ar: arc, h: lerp3(H, h, go), w };
     });
-    const end = (a, b) => (feet[a].h * feet[a].w + feet[b].h * feet[b].w) / (feet[a].w + feet[b].w);
+    const reachDown = (i) => {
+      const leg = rig.legs[i], r = (leg.a1 + leg.a2) * 0.97, dx = leg.offX + feet[i].dx;
+      return Math.sqrt(Math.max(r * r * 0.3, r * r - dx * dx));
+    };
+    const foldUp = (i) => {
+      const leg = rig.legs[i], near = Math.max(Math.abs(leg.a1 - leg.a2) * 1.001, (K.minReach || 0) * leg.reach0) * 1.03, dx = leg.offX + feet[i].dx;
+      return Math.sqrt(Math.max(0, near * near - dx * dx));
+    };
+    const end = (a2, b) => {
+      const h0 = (feet[a2].h * feet[a2].w + feet[b].h * feet[b].w) / (feet[a2].w + feet[b].w);
+      let h = h0, floor = 0;
+      for (const i of [a2, b]) {
+        if (rig.legs[i].z) continue;
+        const planted = (1 - feet[i].ar) * go;
+        h -= Math.max(0, h - reachDown(i)) * planted;
+        floor = Math.max(floor, foldUp(i) * (1 - feet[i].ar));
+      }
+      return Math.max(h, Math.min(floor, h0), h0 * 0.9);
+    };
     const dF = end(0, 1) - rig.dropFront, dH = end(2, 3) - rig.dropHind, pitch = Math.atan2(dF - dH, rig.span);
+    const fin = (v) => typeof v === "number" && isFinite(v) ? v : 0;
+    const lean = clamp6(fin(opts.lean), -0.35, 0.35), dip = clamp6(fin(opts.dip), -0.1, 0.1), extraRoll = clamp6(fin(opts.roll), -0.2, 0.2);
+    const roll = K.roll || 0, a = feet.map((f) => f.arc);
+    const rollH = roll * (a[3] - a[2]) + extraRoll, rollF = roll * (a[1] - a[0]) + extraRoll * 0.7;
+    const shiftZ = (K.shift || 0) * L * (a[0] + a[2] - (a[1] + a[3])) * 0.5;
+    const twistH = (K.shoulder || 0) * 0.6 * (a[3] - a[2]), twistF = (K.shoulder || 0) * (a[1] - a[0]);
+    const surge = (K.surge || 0) * L * Math.sin(ph * TAU5 * 2 + 1.2) * go;
     const pose = restPose(model);
-    pose[rig.pelvis].t = [0, dH, 0];
-    pose[rig.pelvis].q = quatZ(pitch);
+    pose[rig.pelvis].t = [surge, dH - dip, shiftZ];
+    pose[rig.pelvis].q = quatMul(quatZ(pitch + lean), quatMul(quatY(twistH), quatX(rollH)));
     const swing = Math.sin(ph * TAU5) * K.sway * go;
     const down = (Math.sin((ph - K.lag) * TAU5 * 2 + 0.5) * K.nod + K.headLow) * go;
-    pose[rig.spine].q = quatY(swing * 0.3);
-    pose[rig.neck].q = quatMul(quatY(Math.sin(ph * TAU5 + 0.6) * K.sway * go), quatZ(-down * 0.6));
-    pose[rig.head].q = quatMul(quatY(Math.sin(ph * TAU5 + 1.2) * K.sway * 0.5 * go), quatZ(-down * 0.4));
+    pose[rig.spine].q = quatMul(quatY(swing * 0.3 - twistH * 0.6), quatX(-rollH * 0.5));
+    pose[rig.chest].q = quatMul(quatY(twistF - twistH * 0.4), quatX(rollF - rollH * 0.5));
+    pose[rig.neck].q = quatMul(quatMul(quatY(Math.sin(ph * TAU5 + 0.6) * K.sway * go - twistF * 0.5), quatZ(-down * 0.6 - lean * 0.3)), quatX(-rollF * 0.5));
+    pose[rig.head].q = quatMul(quatMul(quatY(Math.sin(ph * TAU5 + 1.2) * K.sway * 0.5 * go - twistF * 0.3), quatZ(-down * 0.4 - lean * 0.3)), quatX(-rollF * 0.4));
     const mats = boneMatrices(model, pose);
     rig.legs.forEach((leg, i) => {
-      const ft = feet[i], inv = m4rigidInverse(mats, leg.parent * 16);
+      const ft = feet[i], inv = m4rigidInverse(mats, leg.parent * 16), body = pitchOf(mats, leg.parent);
       const homeX = leg.hip[0] + leg.offX + ft.dx;
       let ex, ey, footTurn;
       if (leg.z) {
-        const phi = leg.aim3 - ft.want - K.hockFold * ft.arc - pitch;
+        const phi = leg.aim3 - ft.want - K.hockFold * ft.arc - body;
         const t = m4point(inv, [homeX, leg.endY + ft.lift, leg.endZ]);
         ex = t[0] - leg.footLen * Math.cos(phi) - leg.hip[0];
         ey = t[1] - leg.footLen * Math.sin(phi) - leg.hip[1];
@@ -8838,23 +9238,9 @@ void main() {
         const t = m4point(inv, [homeX, leg.endY + ft.lift + leg.footLen * Math.sin(heel) * 0.9, leg.endZ]);
         ex = t[0] - leg.hip[0];
         ey = t[1] - leg.hip[1];
-        footTurn = leg.aim3 - leg.rest3 - ft.want - pitch;
+        footTurn = leg.aim3 - leg.rest3 - ft.want - body;
       }
-      const a1 = leg.a1, a2 = leg.a2;
-      let d = Math.hypot(ex, ey) || 1e-6;
-      const far = (a1 + a2) * 0.999, near = Math.max(Math.abs(a1 - a2) * 1.001 + 1e-6, (K.minReach || 0) * leg.reach0), len = clamp6(d, Math.min(near, far), far);
-      ex *= len / d;
-      ey *= len / d;
-      d = len;
-      const along = (a1 * a1 - a2 * a2 + d * d) / (2 * d), off = Math.sqrt(Math.max(0, a1 * a1 - along * along));
-      const ux = ex / d, uy = ey / d, bend = leg.front ? K.bendFront : K.bendHind;
-      const jx = ux * along - uy * off * bend, jy = uy * along + ux * off * bend;
-      const turn1 = wrap(Math.atan2(jy, jx) - leg.rest1), turn2 = wrap(Math.atan2(ey - jy, ex - jx) - leg.rest2);
-      pose[leg.upper].q = quatZ(turn1);
-      pose[leg.lower].q = quatZ(wrap(turn2 - turn1));
-      pose[leg.foot].q = quatZ(wrap(footTurn - turn2));
-      if (leg.grow1) pose[leg.lower].t = [leg.dir1[0] * leg.grow1, leg.dir1[1] * leg.grow1, leg.dir1[2] * leg.grow1];
-      if (leg.grow2) pose[leg.foot].t = [leg.dir2[0] * leg.grow2, leg.dir2[1] * leg.grow2, leg.dir2[2] * leg.grow2];
+      solveLeg(pose, leg, ex, ey, footTurn, K);
     });
     return pose;
   }
@@ -9066,16 +9452,33 @@ void main() {
     return yaw;
   }
   var rootOf = (model) => Math.max(0, model.bones.findIndex((b) => b.parent < 0));
+  var clonePose = (pose) => pose.map((p) => ({ q: p.q.slice(), t: p.t.slice() }));
   function mixPose(a, b, w) {
     if (w <= 1e-3) return a;
     if (w >= 0.999) return b;
     return a.map((p, i) => ({ q: quatSlerp(p.q, b[i].q, w), t: [lerp4(p.t[0], b[i].t[0], w), lerp4(p.t[1], b[i].t[1], w), lerp4(p.t[2], b[i].t[2], w)] }));
   }
   function crouchPose(model, lower, pitch, up) {
-    const base = quadWalkPose(model, 0, 0, { phase: 0 }), rig = model.rig;
+    const r4 = (v) => Math.round(v * 1e4) / 1e4;
+    lower = r4(lower);
+    pitch = r4(pitch);
+    up = r4(up);
+    const memo = model.crouchMemo || (model.crouchMemo = /* @__PURE__ */ new Map()), key = lower + "|" + pitch + "|" + up;
+    let pose = memo.get(key);
+    if (!pose) {
+      pose = crouchSolve(model, lower, pitch, up);
+      if (memo.size >= 12) memo.delete(memo.keys().next().value);
+      memo.set(key, pose);
+    }
+    const copy = clonePose(pose);
+    copy.pitch = pose.pitch;
+    return copy;
+  }
+  function crouchSolve(model, lower, pitch, up) {
+    const gait = gaitFor(model), base = quadWalkPose(model, 0, 0, { phase: 0, gait }), rig = model.rig;
     base.pitch = 0;
     if (!rig || !Array.isArray(rig.legs) || rig.legs.length !== 4 || rig.pelvis == null) return base;
-    const K = GAITS[model.meta.plan] || GAITS.walker, pel = base[rig.pelvis], span = rig.span || 0.4;
+    const K = GAITS[gait] || GAITS.walker, pel = base[rig.pelvis], span = rig.span || 0.4;
     const stand = 2 * Math.atan2(pel.q[2], pel.q[3]);
     const nearOf = (l) => Math.max(Math.abs(l.a1 - l.a2) * 1.001 + 1e-6, FOLD * l.reach0);
     const stub = (l) => rig.legs.some((o) => o !== l && o.front === l.front && l.reach0 < 0.5 * o.reach0);
@@ -9129,13 +9532,13 @@ void main() {
     const GROUND = -0.03, pivot = model.bones[rig.pelvis].head[0], free = up > 1e-3;
     if (rig.legs.some((l) => l.front && stub(l))) {
       for (let n = 0; n < 5; n++) {
-        const low = posedBounds(model, pose).low, lever = low[0] - pivot;
+        const low = quickBounds(model, pose).low, lever = low[0] - pivot;
         if (!(low[1] < GROUND) || lever < 0.35 * span || !free && tilt > most(sink) - 1e-4) break;
         tilt = Math.min(free ? Infinity : most(sink), tilt + Math.asin(clamp7((GROUND - low[1] + 2e-3) / lever, 0, 0.9)));
         pose = solve(sink, tilt);
       }
     }
-    const lowest = posedBounds(model, pose).min[1], root = pose[rig.pelvis];
+    const lowest = quickBounds(model, pose).min[1], root = pose[rig.pelvis];
     if (lowest < GROUND) root.t = [root.t[0], root.t[1] - lowest + GROUND, root.t[2]];
     pose.pitch = tilt;
     return pose;
@@ -9153,7 +9556,8 @@ void main() {
       const fly = batFlapPose(model, 0, { phase: num(st2.flap, 0) }), hang = st2.air ? 0 : smooth3(num(st2.hang, 0));
       return hang > 1e-3 ? mixPose(fly, batHangPose(model), hang) : fly;
     }
-    let pose = quadWalkPose(model, 0, num(st2.speed, 0), { phase: num(st2.phase, 0) });
+    const gait = gaitFor(model);
+    let pose = quadWalkPose(model, 0, num(st2.speed, 0), { phase: num(st2.phase, 0), gait, lean: num(st2.lean, 0), dip: num(st2.dip, 0), roll: num(st2.roll, 0) });
     const rig = model.rig, go = clamp7(num(st2.go, 0), 0, 1);
     const low = Math.max(1 - num(st2.hind, 1), 1 - num(st2.front, 1), num(st2.up, 0)), w = smooth3((low - 0.03) / 0.1) * (1 - go);
     let tilt = 0;
@@ -9167,14 +9571,57 @@ void main() {
       const down = clamp7(num(st2.head, 0), -0.7, 1.2) + 0.7 * tilt, turn = clamp7(Math.abs(num(st2.look, 0)), 0, 1) * 0.6 * (st2.side === -1 ? -1 : 1);
       for (const [i, share] of [[rig.neck, 0.45], [rig.head, 0.55]]) pose[i].q = quatMul(quatMul(quatY(-turn * share), quatZ(-down * share)), pose[i].q);
     }
-    return pose;
+    if (!rig || !Array.isArray(rig.legs) || rig.legs.length !== 4) return pose;
+    const air = smooth3(clamp7(num(st2.air, 0), 0, 1));
+    if (air > 1e-3) {
+      const tuck = clonePose(pose), mats = boneMatrices(model, tuck), rise = (clamp7(num(st2.rise, 0), -1, 1) + 1) / 2;
+      const hips = rig.legs.map((leg) => m4point(mats.subarray(leg.parent * 16, leg.parent * 16 + 16), leg.hip));
+      rig.legs.forEach((leg, i) => {
+        const r = leg.a1 + leg.a2, fwd = leg.front ? lerp4(0.2, 0.5, rise) : lerp4(-0.05, -0.5, rise), dn = lerp4(0.92, 0.66, rise);
+        reachLeg(model, tuck, i, [hips[i][0] + fwd * r, hips[i][1] - dn * r], leg.aim3 - (leg.front ? 0.5 : 0.9) * rise, gait);
+      });
+      pose = mixPose(pose, tuck, air);
+    }
+    const paws = smooth3(clamp7(num(st2.up, 0), 0, 1)) * (1 - go) * (1 - air);
+    if (paws > 1e-3 && rig.head != null) {
+      const hold = clonePose(pose), mats = boneMatrices(model, hold), hb = model.bones[rig.head], o = rig.head * 16, m = mats.subarray(o, o + 16);
+      const a = m4point(m, hb.head), b = m4point(m, hb.tail), mouth = [lerp4(a[0], b[0], 0.7), lerp4(a[1], b[1], 0.7) - 0.06];
+      rig.legs.forEach((leg, i) => {
+        if (leg.front) reachLeg(model, hold, i, [mouth[0] - 0.03 * (i % 2), mouth[1] - 0.025 * (i % 2)], leg.aim3 + 1.1, gait);
+      });
+      pose = mixPose(pose, hold, paws);
+    }
+    return air > 0.5 ? pose : clearGround(model, pose, rig);
   }
-  function posedBounds(model, pose) {
-    const m = boneMatrices(model, pose), P2 = model.positions, J = model.joints, W = model.weights, n = P2.length / 3;
+  function quickBounds(model, pose) {
+    let pick = model.boundCorners;
+    if (!pick) {
+      const P3 = model.positions, J2 = model.joints, W2 = model.weights, n = P3.length / 3, nb = model.bones.length, D = 48, dirs = [];
+      for (let k = 0; k < D; k++) {
+        const y = 1 - 2 * (k + 0.5) / D, r = Math.sqrt(1 - y * y), a = k * 2.399963;
+        dirs.push([Math.cos(a) * r, y, Math.sin(a) * r]);
+      }
+      const best = new Float64Array(nb * D).fill(-Infinity), who = new Int32Array(nb * D).fill(-1);
+      for (let i = 0; i < n; i++) {
+        let k = 0;
+        for (let j = 1; j < 4; j++) if (W2[i * 4 + j] > W2[i * 4 + k]) k = j;
+        const b = J2[i * 4 + k], x = P3[i * 3], y = P3[i * 3 + 1], z = P3[i * 3 + 2];
+        if (b >= nb) continue;
+        for (let d = 0; d < D; d++) {
+          const v = dirs[d][0] * x + dirs[d][1] * y + dirs[d][2] * z, s = b * D + d;
+          if (v > best[s]) {
+            best[s] = v;
+            who[s] = i;
+          }
+        }
+      }
+      pick = model.boundCorners = Int32Array.from(new Set(Array.from(who).filter((i) => i >= 0)));
+    }
+    const m = boneMatrices(model, pose), P2 = model.positions, J = model.joints, W = model.weights;
     const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-    let low = [0, Infinity, 0];
-    for (let i = 0; i < n; i++) {
-      const x = P2[i * 3], y = P2[i * 3 + 1], z = P2[i * 3 + 2], out = [0, 0, 0];
+    let low = [0, Infinity, 0], lowIndex = -1;
+    for (let c = 0; c < pick.length; c++) {
+      const i = pick[c], x = P2[i * 3], y = P2[i * 3 + 1], z = P2[i * 3 + 2], out = [0, 0, 0];
       for (let k = 0; k < 4; k++) {
         const w = W[i * 4 + k] / 255;
         if (!w) continue;
@@ -9187,9 +9634,31 @@ void main() {
         if (out[a] < min[a]) min[a] = out[a];
         if (out[a] > max[a]) max[a] = out[a];
       }
-      if (out[1] < low[1]) low = out;
+      if (out[1] < low[1]) {
+        low = out;
+        lowIndex = i;
+      }
     }
-    return { min, max, low };
+    return { min, max, low, lowIndex };
+  }
+  var GROUND_IN = -0.012;
+  function clearGround(model, pose, rig) {
+    for (let n = 0; n < 3; n++) {
+      const b = quickBounds(model, pose);
+      if (!(b.min[1] < GROUND_IN) || b.lowIndex < 0) return pose;
+      const W = model.weights, J = model.joints, i = b.lowIndex;
+      let k = 0;
+      for (let j = 1; j < 4; j++) if (W[i * 4 + j] > W[i * 4 + k]) k = j;
+      const bone = J[i * 4 + k], leg = rig.legs.find((l) => l.foot === bone || l.lower === bone);
+      const turn = leg ? leg.foot : bone === rig.head || bone === rig.neck ? rig.neck : -1;
+      if (turn < 0) return pose;
+      const mats = boneMatrices(model, pose), o = turn * 16, joint = m4point(mats.subarray(o, o + 16), model.bones[turn].head);
+      const lever = b.low[0] - joint[0], depth = GROUND_IN * 0.5 - b.low[1];
+      if (Math.abs(lever) < 0.02) return pose;
+      const a = clamp7(Math.asin(clamp7(depth / Math.abs(lever), 0, 0.9)) * Math.sign(lever), -0.5, 0.5);
+      pose[turn].q = quatMul(quatZ(a), pose[turn].q);
+    }
+    return pose;
   }
   function measure(model) {
     const B = model.bones, plan = model.meta.plan, P2 = model.positions, n = P2.length / 3;
@@ -9288,8 +9757,117 @@ void main() {
       document.head.appendChild(s);
     });
   }
+  function spring3(s, target, omega, zeta, dt) {
+    if (dt > 0) {
+      const n = Math.min(12, Math.ceil(dt * 120)), h = dt / n;
+      for (let i = 0; i < n; i++) {
+        const a = omega * omega * (target - s.x) - 2 * zeta * omega * s.v;
+        s.v += a * h;
+        s.x += s.v * h;
+      }
+    }
+    if (!isFinite(s.x) || !isFinite(s.v)) {
+      s.x = target;
+      s.v = 0;
+    }
+    return s.x;
+  }
+  var quatAngle = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3])));
+  var STILL = [0, 0, 0, 1];
+  var BLEND = 0.14;
+  var Motion = class {
+    constructor(e) {
+      this.e = e;
+      this.t = null;
+      this.epoch = -1;
+      this.reset({});
+    }
+    reset(st2) {
+      this.phase = frac2(num(st2.phase, 0));
+      this.speed = num(st2.speed, 0);
+      this.air = num(st2.air, 0);
+      this.lean = { x: 0, v: 0 };
+      this.dip = { x: 0, v: 0 };
+      this.look = { x: num(st2.look, 0), v: 0 };
+      this.head = { x: num(st2.head, 0), v: 0 };
+      this.body = {};
+      for (const k of ["hind", "front", "pitch", "up"]) this.body[k] = { x: num(st2[k], k === "hind" || k === "front" ? 1 : 0), v: 0 };
+      this.off = null;
+      this.last = null;
+      this.pose = null;
+    }
+    // The pose to show for this engine state, and how far the chest is puffed out by breathing.
+    step(ch, st2, epoch) {
+      const model = this.e.model, plan = model.meta.plan, now = num(ch.t, null);
+      let dt = 0, fresh = this.t == null || now == null || this.epoch !== epoch;
+      if (!fresh) {
+        dt = now - this.t;
+        if (dt < 0 || dt > 0.5) fresh = true;
+      }
+      if (fresh) {
+        dt = 0;
+        this.reset(st2);
+      }
+      this.t = now;
+      this.epoch = epoch;
+      const calm = ch.world && ch.world.quiet ? 0.5 : 1, s = Object.assign({}, st2);
+      if (plan === "walker" || plan === "hopper") {
+        const speed = Math.max(0, num(st2.speed, 0));
+        if (dt > 0) {
+          const S2 = strideAt(model, speed, gaitFor(model));
+          if (S2 > 1e-4) this.phase = frac2(this.phase + speed * dt / S2);
+        }
+        s.phase = this.phase;
+        const acc = dt > 0 ? clamp7((speed - this.speed) / dt, -3, 3) : 0;
+        this.speed = speed;
+        if (dt > 0 && this.air > 0.5 && !(num(st2.air, 0) > 0.5)) this.dip.v += 0.3 * calm;
+        const t = num(ch.t, 0), seed = num(ch.seedPhase, 0), idle = (1 - clamp7(num(st2.go, 0), 0, 1)) * calm;
+        s.roll = idle * 0.03 * Math.sin(t * 0.45 + seed) * Math.sin(t * 0.17 + seed * 2.3);
+        s.lean = spring3(this.lean, clamp7(acc * 0.05, -0.1, 0.1) * calm, 9, 0.4, dt) + idle * 0.012 * Math.sin(t * 0.31 + seed * 1.7);
+        s.dip = spring3(this.dip, clamp7(acc * 4e-3, 0, 0.012) * calm, 12, 0.45, dt);
+        s.look = spring3(this.look, num(st2.look, 0), 9, 0.8, dt);
+        s.head = spring3(this.head, num(st2.head, 0), 13, 0.55, dt);
+        for (const k of ["hind", "front", "pitch", "up"]) s[k] = spring3(this.body[k], num(st2[k], k === "hind" || k === "front" ? 1 : 0), 6, 1, dt);
+      }
+      this.air = num(st2.air, 0);
+      const target = solidPose(model, s);
+      let shown = target;
+      if (plan !== "bat" && this.last && this.pose && this.last.length === target.length) {
+        if (dt > 0) {
+          const turnMax = 0.3 + 8 * dt, moveMax = 0.03 + 0.6 * dt;
+          let jump = false;
+          for (let i = 0; i < target.length && !jump; i++) {
+            const a = this.last[i], b = target[i];
+            jump = quatAngle(a.q, b.q) > turnMax || Math.hypot(a.t[0] - b.t[0], a.t[1] - b.t[1], a.t[2] - b.t[2]) > moveMax;
+          }
+          if (jump) this.off = target.map((p, i) => ({ q: quatMul(this.pose[i].q, quatConj(p.q)), t: [0, 1, 2].map((k) => this.pose[i].t[k] - p.t[k]) }));
+          if (this.off) {
+            const f = Math.exp(-dt / BLEND);
+            let left = 0;
+            for (const o of this.off) {
+              o.q = quatSlerp(STILL, o.q, f);
+              o.t = o.t.map((v) => v * f);
+              left = Math.max(left, quatAngle(o.q, STILL), 10 * Math.hypot(o.t[0], o.t[1], o.t[2]));
+            }
+            if (left < 2e-3) this.off = null;
+          }
+        }
+        if (this.off) shown = target.map((p, i) => ({ q: quatMul(this.off[i].q, p.q), t: [p.t[0] + this.off[i].t[0], p.t[1] + this.off[i].t[1], p.t[2] + this.off[i].t[2]] }));
+      }
+      this.last = target;
+      this.pose = shown;
+      const sleep = clamp7(num(ch.asleep, 0), 0, 1), pant = clamp7(num(ch.pant, 0), 0, 1);
+      const amp = (45e-4 + 2e-3 * sleep + 15e-4 * pant) * (1 - 0.5 * clamp7(num(st2.go, 0), 0, 1)) * (st2.air ? 0.5 : 1);
+      const breathe = amp * (0.5 + 0.5 * Math.sin(num(ch.t, 0) * num(ch.breathRate, 2.2) + num(ch.seedPhase, 0)));
+      return { pose: shown, breathe };
+    }
+  };
   var GL_OPTIONS = { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, preserveDrawingBuffer: true };
   var SIZES = [256, 384, 512, 768, 1024];
+  var LIVE = 6;
+  var IDLE = 1800;
+  var LOST_WAIT = 3e3;
+  var LOAD_WAIT = 45e3;
   var Solid3D = class {
     constructor() {
       this.models = /* @__PURE__ */ new Map();
@@ -9299,38 +9877,93 @@ void main() {
       this.lost = false;
       this.onChange = null;
       this.base = null;
+      this.tick = 0;
+      this.epoch = 0;
+      this.lostTicks = 0;
+      this.restarts = 0;
+      this.top = 0;
+      this.pending = /* @__PURE__ */ new Set();
+      this.motions = /* @__PURE__ */ new WeakMap();
+      if (typeof document !== "undefined" && document.addEventListener) {
+        try {
+          document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) this.epoch++;
+          });
+        } catch (e) {
+        }
+      }
     }
-    // Is there a graphics context to draw models with? Asked once; "no" is final (the scene then stays flat).
+    // Is there a graphics context to draw models with? Asked once; "no" is final (the scene then stays flat). A context
+    // the device took away is waited for; if it never comes back, a fresh canvas is tried (twice at most).
     usable() {
       if (this.dead) return false;
-      if (this.gl) return !this.lost;
+      if (this.gl) {
+        if (!this.lost) return true;
+        if (this.gl.isContextLost && !this.gl.isContextLost()) {
+          this.lost = false;
+          this.forget();
+          this.epoch++;
+          this.resume();
+          return true;
+        }
+        if (++this.lostTicks < LOST_WAIT || this.restarts >= 2) return false;
+        this.restarts++;
+        this.dropCanvas();
+      }
       try {
         if (typeof document === "undefined") throw new Error("no page");
         const c = document.createElement("canvas");
         c.width = c.height = SIZES[0];
         const gl = c.getContext("webgl", GL_OPTIONS) || c.getContext("experimental-webgl", GL_OPTIONS);
-        if (!gl || gl.isContextLost && gl.isContextLost()) throw new Error("no WebGL");
+        if (!gl) throw new Error("no WebGL");
         c.addEventListener("webglcontextlost", (e) => {
           e.preventDefault();
+          if (c !== this.canvas) return;
           this.lost = true;
+          this.lostTicks = 0;
           this.forget();
           this.changed();
         });
         c.addEventListener("webglcontextrestored", () => {
+          if (c !== this.canvas) return;
           this.lost = false;
           this.forget();
+          this.epoch++;
+          this.resume();
           this.changed();
         });
         this.canvas = c;
         this.gl = gl;
+        this.lostTicks = 0;
+        this.top = 0;
+        this.lost = !!(gl.isContextLost && gl.isContextLost());
+        if (this.lost) return false;
       } catch (e) {
-        this.dead = true;
+        if (this.restarts === 0) this.dead = true;
         return false;
       }
+      this.resume();
       return true;
     }
+    // Lets go of the canvas whose context was lost (its graphics memory is already gone).
+    dropCanvas() {
+      this.forget();
+      this.canvas = null;
+      this.gl = null;
+      this.lost = false;
+      this.lostTicks = 0;
+    }
+    // Models asked for while there was no context are fetched now.
+    resume() {
+      const ids = [...this.pending];
+      this.pending.clear();
+      for (const id of ids) this.want(id);
+    }
     forget() {
-      for (const e of this.models.values()) e.mesh = null;
+      for (const e of this.models.values()) {
+        e.mesh = null;
+        e.checked = false;
+      }
     }
     changed() {
       if (this.onChange) {
@@ -9340,31 +9973,71 @@ void main() {
         }
       }
     }
+    // The biggest the shared canvas may be on this device.
+    maxSize() {
+      if (!this.top) {
+        let top = SIZES[SIZES.length - 1];
+        try {
+          const gl = this.gl, dims = gl.getParameter(gl.MAX_VIEWPORT_DIMS), rb = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
+          if (dims && dims[0] > 0) top = Math.min(top, dims[0], dims[1]);
+          if (rb > 0) top = Math.min(top, rb);
+        } catch (e) {
+        }
+        if (typeof navigator !== "undefined" && navigator.deviceMemory > 0 && navigator.deviceMemory <= 2) top = Math.min(top, 768);
+        this.top = SIZES.filter((s) => s <= top).pop() || SIZES[0];
+      }
+      return this.top;
+    }
     // Starts fetching an animal's model in the background, if it has one. Until it is ready the flat puppet is drawn.
+    // A model whose files could not be fetched is tried once more the next time it is asked for (a new day, a new cast).
     want(id) {
       const spec = Object.prototype.hasOwnProperty.call(MODELS3D, id) ? MODELS3D[id] : null;
-      if (!spec || this.models.has(id) || !this.usable()) return;
-      const e = { id, spec, state: "loading", model: null, geo: null, mesh: null };
+      if (!spec) return;
+      const had = this.models.get(id);
+      if (had && !(had.state === "failed" && had.fetchFailed && had.tries < 2)) return;
+      if (!this.usable()) {
+        if (!this.dead) this.pending.add(id);
+        return;
+      }
+      const e = { id, spec, state: "loading", model: null, geo: null, mesh: null, checked: false, errors: 0, lastUse: 0, tries: (had ? had.tries : 0) + 1, fetchFailed: false };
       this.models.set(id, e);
-      const fail = () => {
+      let timer = null;
+      const fail = (fetching) => {
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        if (e.state !== "loading" || this.models.get(id) !== e) return;
         e.state = "failed";
         e.model = null;
         e.mesh = null;
+        e.fetchFailed = !!fetching;
         this.changed();
       };
       try {
         if (this.base == null) this.base = typeof window !== "undefined" && window.WF_SPRITES != null ? window.WF_SPRITES : "models3d/";
         const packed = typeof location !== "undefined" && location.protocol === "file:";
+        if (typeof setTimeout === "function") timer = setTimeout(() => fail(true), LOAD_WAIT);
         (packed ? loadPacked(this.base + id + ".w3d.js", id) : loadW3D(this.base || ".", id)).then((model) => {
-          if (model.meta.plan !== spec.plan) throw new Error("the model's plan is not the listed one");
-          solidPose(model, engineState({}, 1));
-          e.geo = measure(model);
-          e.model = model;
-          e.state = "ready";
+          if (e.state !== "loading" || this.models.get(id) !== e) return;
+          try {
+            if (model.meta.plan !== spec.plan) throw new Error("the model's plan is not the listed one");
+            solidPose(model, engineState({}, 1));
+            e.geo = measure(model);
+            e.model = model;
+            e.state = "ready";
+          } catch (err) {
+            fail(false);
+            return;
+          }
+          if (timer) {
+            clearTimeout(timer);
+            timer = null;
+          }
           this.changed();
-        }).catch(fail);
+        }, () => fail(true));
       } catch (err) {
-        fail();
+        fail(false);
       }
     }
     entry(ch) {
@@ -9375,32 +10048,82 @@ void main() {
     ready(ch) {
       return !!this.entry(ch);
     }
+    // A model that keeps going wrong is drawn flat from now on, and its graphics memory is given back.
+    retire(e) {
+      e.state = "failed";
+      if (e.mesh) e.mesh.dispose();
+      e.mesh = null;
+    }
+    // Gives back the graphics memory of models not drawn for a while (the animals of another day), and of the least
+    // recently drawn ones when too many are kept, so moving from day to day never piles up memory.
+    sweep(keep) {
+      const live = [...this.models.values()].filter((e) => e.mesh && e !== keep);
+      for (const e of live) if (this.tick - e.lastUse > IDLE) {
+        e.mesh.dispose();
+        e.mesh = null;
+      }
+      const still2 = live.filter((e) => e.mesh).sort((a, b) => a.lastUse - b.lastUse);
+      while (still2.length >= LIVE) {
+        const e = still2.shift();
+        e.mesh.dispose();
+        e.mesh = null;
+      }
+    }
+    motionOf(ch, e) {
+      let m = this.motions.get(ch);
+      if (!m || m.e !== e) {
+        m = new Motion(e);
+        this.motions.set(ch, m);
+      }
+      return m;
+    }
     // Draws the animal from its model into the scene. at: { x, y, lean, sx, sy } is the animal's place (the ground
     // point under it, in scene pixels) with the engine's lean and squash. Answers false, having drawn nothing, when
     // the model cannot be drawn: the caller then draws the flat puppet in the same frame.
     draw(ctx, ch, at) {
       const e = this.entry(ch);
       if (!e) return false;
+      if (!ctx || !at || ![at.x, at.y, at.sx, at.sy].every((v) => typeof v === "number" && isFinite(v))) return false;
+      if (ctx.canvas && !(ctx.canvas.width > 0 && ctx.canvas.height > 0)) return false;
       const g = e.geo, unit2 = lengthOf(ch, e.spec);
       let size;
+      this.tick++;
       try {
-        if (!(unit2 > 0) || this.gl.isContextLost()) return false;
-        const mesh = e.mesh || (e.mesh = new Mesh3D(this.canvas, e.model));
+        if (!(unit2 > 0) || !isFinite(unit2) || this.gl.isContextLost()) return false;
+        if (!e.mesh || e.mesh.disposed) {
+          this.sweep(e);
+          e.mesh = new Mesh3D(this.canvas, e.model);
+          e.checked = false;
+        } else if (this.tick % 240 === 0) this.sweep(e);
+        const mesh = e.mesh;
+        e.lastUse = this.tick;
         const yaw = yawOf(ch, e.model.meta.plan), R = turnOf(yaw), mid = (g.up - g.down) / 2;
         const zoom = ctx.getTransform ? Math.abs(ctx.getTransform().a) || 1 : 1;
-        const need = g.span * unit2 * zoom * Math.max(Math.abs(at.sx), Math.abs(at.sy), 1);
-        size = Math.max(this.canvas.width, SIZES.find((s2) => s2 >= need) || SIZES[SIZES.length - 1]);
+        const need = g.span * unit2 * zoom * Math.max(Math.abs(at.sx), Math.abs(at.sy), 1), top = this.maxSize();
+        size = Math.min(top, Math.max(this.canvas.width, SIZES.find((s2) => s2 >= need) || top));
         if (this.canvas.width !== size || this.canvas.height !== size) {
           this.canvas.width = size;
           this.canvas.height = size;
         }
         const center = [g.anchor[0] + R[1] * mid, g.anchor[1] + R[5] * mid, g.anchor[2] + R[9] * mid];
-        mesh.draw(solidPose(e.model, engineState(ch, unit2)), { yaw, pitch: TILT, scale: 1 / g.span, center });
+        const st2 = engineState(ch, unit2), moved = this.motionOf(ch, e).step(ch, st2, this.epoch);
+        mesh.draw(moved.pose, { yaw, pitch: TILT, scale: 1 / g.span, center, breathe: moved.breathe, occlusion: st2.air ? 0 : void 0 });
         if (this.gl.isContextLost()) return false;
+        if (!e.checked) {
+          e.checked = true;
+          if (!(mesh.coverage(4) > 0)) {
+            this.retire(e);
+            return false;
+          }
+        }
+        e.errors = 0;
       } catch (err) {
         if (!(this.gl && this.gl.isContextLost && this.gl.isContextLost())) {
-          e.state = "failed";
-          e.mesh = null;
+          if (++e.errors >= 3) this.retire(e);
+          else if (e.mesh) {
+            e.mesh.dispose();
+            e.mesh = null;
+          }
         }
         return false;
       }
@@ -9412,8 +10135,7 @@ void main() {
         ctx.scale(at.sx, at.sy);
         ctx.drawImage(this.canvas, size / 2 - g.halfW * s, size / 2 - h / 2 * s, 2 * g.halfW * s, h * s, -g.halfW * unit2, -g.up * unit2, 2 * g.halfW * unit2, h * unit2);
       } catch (err) {
-        e.state = "failed";
-        e.mesh = null;
+        this.retire(e);
         ctx.restore();
         return false;
       }
@@ -9424,13 +10146,14 @@ void main() {
     // hat sits, and the top of the animal for name tags, taps and sleepy Zs. Null when the model is not in use.
     crown(ch, at) {
       const e = this.entry(ch);
-      if (!e) return null;
+      if (!e || !at) return null;
       try {
-        const g = e.geo, unit2 = lengthOf(ch, e.spec), pose = solidPose(e.model, engineState(ch, unit2));
+        const g = e.geo, unit2 = lengthOf(ch, e.spec), m = this.motions.get(ch);
+        const pose = m && m.e === e && m.pose ? m.pose : solidPose(e.model, engineState(ch, unit2));
         let p = g.crown;
         if (g.head >= 0) {
-          const m = boneMatrices(e.model, pose);
-          p = m4point(m.subarray(g.head * 16, g.head * 16 + 16), g.crown);
+          const mm = boneMatrices(e.model, pose);
+          p = m4point(mm.subarray(g.head * 16, g.head * 16 + 16), g.crown);
         }
         const v = seen(turnOf(yawOf(ch, e.model.meta.plan)), p, g.anchor);
         const x = at.x + v[0] * unit2 * at.sx, y = at.y - v[1] * unit2 * at.sy;
@@ -9878,46 +10601,69 @@ void main() {
     const { day, land, list, mood, night: isNight, W, H, wide, fromTop, bottomPad } = args;
     if (!(W > 0) || !(H > 0)) return sc;
     const key = `${day}:${land.id}`, set = artStyle(S.art).set || "";
+    const prev = sc;
     let fresh = false;
-    if (!sc || sc.key !== key || sc.set !== set || sc.list.map((x) => x.id).join() !== list.map((x) => x.id).join()) {
-      sc = {
-        key,
-        day,
-        land,
-        list,
-        members: makeMembers(list, land.id),
-        start: clock.t,
-        t: 0,
-        cmd: null,
-        mood,
-        found: loadFound(key),
-        layout: null,
-        els: [],
-        set,
-        world: new World({
-          seed: day,
-          base: SPRITES,
-          rigs: RIGS,
-          photos: set === "photo" ? new Set(PHOTOS.animals) : null,
-          lifeRigs: set === "photo" ? { ...PHOTO_RIGS } : null,
-          solid: set === "photo" ? solid3d : null
-        })
-      };
-      fresh = true;
+    try {
+      if (!sc || sc.key !== key || sc.set !== set || sc.list.map((x) => x.id).join() !== list.map((x) => x.id).join()) {
+        sc = {
+          key,
+          day,
+          land,
+          list,
+          members: makeMembers(list, land.id),
+          start: clock.t,
+          t: 0,
+          cmd: null,
+          mood,
+          found: loadFound(key),
+          layout: null,
+          els: [],
+          set,
+          world: new World({
+            seed: day,
+            base: SPRITES,
+            rigs: RIGS,
+            photos: set === "photo" ? new Set(PHOTOS.animals) : null,
+            lifeRigs: set === "photo" ? { ...PHOTO_RIGS } : null,
+            solid: set === "photo" ? solid3d : null
+          })
+        };
+        fresh = true;
+      }
+      sc.args = args;
+      sc.mood = mood;
+      sc.night = !!isNight;
+      sc.layout = layoutFor(W, H, wide, { fromTop, bottomPad });
+      sc.world.setMood(mood);
+      sc.world.hush = () => still() || gentle();
+      sc.world.quiet = gentle();
+      voiceScene(sc.world, { off: () => S.sounds === false, rate: S.speed });
+      sc.world.setCast(sc.members, { W: sc.layout.W, ground: groundAt, sizeOf, roost: roostNow() });
+      if (fresh || still()) sc.world.settle();
+      build();
+      draw(true);
+      return sc;
+    } catch (err) {
+      if (fresh) {
+        sc = prev;
+        try {
+          if (sc) {
+            build();
+            draw(true);
+          } else clearStage();
+        } catch (again) {
+          sc = null;
+          clearStage();
+        }
+      }
+      throw err;
     }
-    sc.args = args;
-    sc.mood = mood;
-    sc.night = !!isNight;
-    sc.layout = layoutFor(W, H, wide, { fromTop, bottomPad });
-    sc.world.setMood(mood);
-    sc.world.hush = () => still() || gentle();
-    sc.world.quiet = gentle();
-    voiceScene(sc.world, { off: () => S.sounds === false, rate: S.speed });
-    sc.world.setCast(sc.members, { W: sc.layout.W, ground: groundAt, sizeOf, roost: roostNow() });
-    if (fresh || still()) sc.world.settle();
-    build();
-    draw(true);
-    return sc;
+  }
+  function clearStage() {
+    for (const id of ["spots", "animals", "tags"]) {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = "";
+    }
   }
   function build() {
     const L = sc.layout, land = sc.land;
@@ -10104,14 +10850,29 @@ void main() {
       placed.push(g);
     }
   }
-  var hiddenPage = () => document.hidden && !window.WF_OWN_STILLNESS;
+  var hiddenPage = () => document.hidden && !window.WF_OWN_STILLNESS || window.WF_AWAY === true;
   var last = 0;
   var lastDraw = 0;
   var running = false;
   var lastTick = 0;
+  var frameErrors = 0;
   function frame(now, fromTimer) {
     if (!fromTimer) requestAnimationFrame(frame);
     if (!fromTimer) lastTick = now;
+    try {
+      tick(now);
+    } catch (err) {
+      if (++frameErrors <= 3) {
+        const text = "frame: " + (err && err.message ? err.message : String(err));
+        try {
+          if (typeof window.WF_REPORT === "function") window.WF_REPORT(text, false);
+          else console.error(text);
+        } catch (e) {
+        }
+      }
+    }
+  }
+  function tick(now) {
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1e3));
     last = now;
     if (!clock.auto || hiddenPage() || S.tab !== "forecast" || still()) {
@@ -10283,8 +11044,8 @@ void main() {
     if (!sc2 || !sc2.world) return null;
     const w = sc2.world, seq = Number(o && o.seq);
     stageWatch(w);
-    const report = () => ({ ...stageInfo(w), ...page, seq: lastSeq });
-    if (!o || !(seq > lastSeq)) return report();
+    const report2 = () => ({ ...stageInfo(w), ...page, seq: lastSeq });
+    if (!o || !(seq > lastSeq)) return report2();
     lastSeq = seq;
     const motion = still2 || reduced2 || o.motion === "still" ? "still" : o.motion === "gentle" ? "gentle" : "full";
     const land = document.getElementById("land");
@@ -10301,7 +11062,7 @@ void main() {
     } else if (o.act === "reset") {
       page.stars = showStars(land, 0);
     }
-    return report();
+    return report2();
   }
 
   // js/ios-scene.js
@@ -10321,14 +11082,55 @@ void main() {
       (window.__wfPosted = window.__wfPosted || []).push(m);
     }
   };
+  var report = (where, err, fatal) => {
+    const text = where + ": " + (err && err.message ? err.message : String(err));
+    try {
+      if (typeof window.WF_REPORT === "function") window.WF_REPORT(text, !!fatal);
+    } catch (e) {
+    }
+    try {
+      console.error("[scene] " + text);
+    } catch (e) {
+    }
+  };
   var last2 = null;
   function show() {
     if (!last2) return;
     const { landscape, animals } = dayPlan(last2.day);
     setScene({ day: last2.day, land: landscape, list: animals, mood: last2.mood, night: !!last2.night, W: window.innerWidth, H: window.innerHeight, wide: true, fromTop: !last2.stage, bottomPad: last2.bottomPad, topPad: last2.topPad, tagsAbove: !last2.stage });
   }
+  function showSafely(where) {
+    try {
+      show();
+      return true;
+    } catch (err) {
+      report(where, err, !sceneNow());
+      return false;
+    }
+  }
+  var lastKey = null;
+  var waitingShown = false;
+  function tellShown() {
+    const pic = document.getElementById("landPic");
+    if (!pic || pic.complete && (pic.naturalWidth || pic.getAttribute("src"))) {
+      post({ type: "shown" });
+      return;
+    }
+    if (waitingShown) return;
+    waitingShown = true;
+    const done2 = () => {
+      pic.removeEventListener("load", done2);
+      pic.removeEventListener("error", done2);
+      if (!waitingShown) return;
+      waitingShown = false;
+      post({ type: "shown" });
+    };
+    pic.addEventListener("load", done2);
+    pic.addEventListener("error", done2);
+  }
   window.WFScene = {
     set(o) {
+      if (!o || typeof o !== "object") return;
       S.tab = "forecast";
       S.calm = !!o.calm;
       S.speed = typeof o.speed === "number" && o.speed > 0 ? o.speed : 1;
@@ -10337,41 +11139,96 @@ void main() {
       if (!S.sounds) voiceStop();
       S.art = typeof o.style === "string" ? o.style : "storybook";
       last2 = { day: o.day, mood: o.mood || "sunny", night: o.night, bottomPad: typeof o.bottomPad === "number" ? o.bottomPad : 28, stage: !!o.stage, topPad: typeof o.topPad === "number" && o.topPad > 0 ? o.topPad : 0 };
-      if (last2.stage) stageSetup();
-      show();
-      startScene();
-      const pic = document.getElementById("landPic"), told = () => post({ type: "shown" });
-      if (!pic || pic.complete && pic.naturalWidth) told();
-      else {
-        pic.addEventListener("load", told, { once: true });
-        pic.addEventListener("error", told, { once: true });
+      let key = null;
+      try {
+        key = JSON.stringify(o);
+      } catch (e) {
+        key = null;
       }
+      const same = key != null && key === lastKey && !!sceneNow();
+      let ok = true;
+      if (!same) {
+        try {
+          if (last2.stage) stageSetup();
+        } catch (err) {
+          report("stage", err);
+        }
+        ok = showSafely("set");
+        lastKey = ok ? key : null;
+      }
+      try {
+        startScene();
+      } catch (err) {
+        report("start", err);
+      }
+      if (!ok && !sceneNow()) return;
+      tellShown();
       const sc2 = sceneNow();
-      if (sc2) post({ type: "spots", found: [...sc2.found].sort(), name: "" });
+      if (sc2 && !same) post({ type: "spots", found: [...sc2.found].sort(), name: "" });
     },
     // Animal voices (voice.js). The app calls WFScene.sounds(index) once with the contents of sounds-index.json, and
     // WFScene.set({ ..., sounds: false }) when "Animal sounds" is switched off. WFScene.callOut(id or place in the cast)
     // makes one of today's animals call (for the language quizzes); it answers false when that animal cannot just now.
     sounds(index) {
-      setVoiceIndex(index);
+      try {
+        setVoiceIndex(index);
+      } catch (err) {
+        report("sounds", err);
+      }
     },
     callOut(who) {
-      return callOut(who);
+      try {
+        return callOut(who);
+      } catch (err) {
+        report("callOut", err);
+        return false;
+      }
+    },
+    // The app's view has left the screen (or come back). Off screen the scene's clock stops (scene.js), so nothing
+    // is worked out or drawn for nobody, and a call that was going on stops.
+    away(on) {
+      window.WF_AWAY = !!on;
+      if (on) {
+        try {
+          voiceStop();
+        } catch (err) {
+          report("away", err);
+        }
+      }
     }
   };
   var resizeTimer = 0;
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(show, 60);
+    resizeTimer = setTimeout(() => {
+      if (showSafely("resize")) tellShown();
+    }, 60);
   });
   document.addEventListener("click", (e) => {
-    const spot = e.target.closest(".spot"), animal = e.target.closest(".critter, .tag");
+    const target = e.target && e.target.closest ? e.target : null;
+    if (!target) return;
+    const spot = target.closest(".spot"), animal = target.closest(".critter, .tag");
     if (spot) {
-      sendTo(+spot.dataset.spot, e.detail > 0 ? e.clientX : null);
+      const n = +spot.dataset.spot;
+      try {
+        sendTo(n, e.detail > 0 ? e.clientX : null);
+      } catch (err) {
+        report("spot", err);
+      }
       const sc2 = sceneNow();
-      post({ type: "spots", found: [...sc2.found].sort(), name: sc2.land.spots[+spot.dataset.spot].name });
-    } else if (animal && (animal.classList.contains("tag") || S.calm || S.speed <= 0)) post({ type: "animal", id: animal.dataset.id || animal.dataset.card });
+      if (sc2) post({ type: "spots", found: [...sc2.found].sort(), name: sc2.land.spots[n] && sc2.land.spots[n].name || "" });
+    } else if (animal && (animal.classList.contains("tag") || S.calm || S.speed <= 0)) {
+      const id = animal.dataset.id || animal.dataset.card;
+      if (id) post({ type: "animal", id });
+    }
   });
-  window.WFScene.stage = (o) => pageStage(o, sceneNow(), { still: S.calm || S.speed <= 0, reduced: !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) });
+  window.WFScene.stage = (o) => {
+    try {
+      return pageStage(o, sceneNow(), { still: S.calm || S.speed <= 0, reduced: !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) });
+    } catch (err) {
+      report("stage", err);
+      return null;
+    }
+  };
   post({ type: "ready" });
 })();

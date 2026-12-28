@@ -200,6 +200,8 @@ function boneIndex(model, name) {
 const boneDir = (b) => unit([b.tail[0] - b.head[0], b.tail[1] - b.head[1], b.tail[2] - b.head[2]]);
 
 // ---------------------------------------------------------------- drawing
+// SWELL (when the device has room for one more number per bone): every bone can puff its skin out a little along
+// the surface, the breathing of the rib cage and belly. vY: how high the posed point is above the ground (y = 0).
 const VERTEX_SHADER = `
 attribute vec3 aPos;
 attribute vec3 aNor;
@@ -209,18 +211,27 @@ attribute vec4 aWgt;
 attribute vec2 aUV;
 uniform mat4 uBones[NB];
 uniform mat4 uView;
+#if SWELL
+uniform float uSwell[NB];
+#endif
 varying vec3 vCol;
 varying vec3 vNor;
 varying vec2 vUV;
 varying vec3 vRest;
+varying float vY;
 void main() {
-  mat4 m = aWgt.x * uBones[int(aJnt.x + 0.5)] + aWgt.y * uBones[int(aJnt.y + 0.5)]
-         + aWgt.z * uBones[int(aJnt.z + 0.5)] + aWgt.w * uBones[int(aJnt.w + 0.5)];
+  int j0 = int(aJnt.x + 0.5), j1 = int(aJnt.y + 0.5), j2 = int(aJnt.z + 0.5), j3 = int(aJnt.w + 0.5);
+  mat4 m = aWgt.x * uBones[j0] + aWgt.y * uBones[j1] + aWgt.z * uBones[j2] + aWgt.w * uBones[j3];
   vec4 p = m * vec4(aPos, 1.0);
   vNor = (m * vec4(aNor, 0.0)).xyz;
+#if SWELL
+  float swell = aWgt.x * uSwell[j0] + aWgt.y * uSwell[j1] + aWgt.z * uSwell[j2] + aWgt.w * uSwell[j3];
+  p.xyz += normalize(vNor + vec3(0.0, 0.0001, 0.0)) * swell;
+#endif
   vCol = aCol;
   vUV = aUV;
   vRest = aPos;
+  vY = p.y;
   gl_Position = uView * vec4(p.xyz, 1.0);
 }`;
 // The colour of a point: the skin picture (or the plain corner colour), lit softly from the sky and the ground
@@ -237,7 +248,9 @@ varying vec3 vCol;
 varying vec3 vNor;
 varying vec2 vUV;
 varying vec3 vRest;
+varying float vY;
 uniform sampler2D uTex;
+uniform float uOcc;
 uniform float uUseTex;
 uniform float uGrain;
 uniform float uUnder;
@@ -264,6 +277,8 @@ void main() {
   vec3 base = mix(vCol, texture2D(uTex, vUV).rgb, uUseTex);
   vec3 light = mix(uGround, uSky, n.y * 0.5 + 0.5) + uKeyCol * max(dot(n, uKeyDir), 0.0);
   light *= mix(uUnder, 1.0, smoothstep(-0.9, -0.1, n.y));
+  // contact shade: skin close to the ground (paws, a belly lying down) gets a little less of the sky
+  light *= 1.0 - uOcc * (1.0 - smoothstep(0.0, 0.09, vY)) * (1.0 - 0.4 * smoothstep(-0.6, 0.2, n.y));
   float edge = 1.0 - abs(dot(n, uEye));
   float rim = edge * edge * edge * clamp(n.y * 0.5 + 0.6, 0.0, 1.0);
   float grain = 0.0;
@@ -275,8 +290,12 @@ void main() {
 // key light from the upper left in front. The skin picture already carries the photo's own shading, so
 // all of this is kept mild. under: how bright the underside stays (1 = no darkening). rim: the light edge
 // against the background. grain: strength of the fine fur / skin grain (0 = none).
+// occlusion: how much the skin right by the ground is shaded (0 = none).
 export const LIGHT = { sky: [0.98, 0.98, 1.0], ground: [0.7, 0.68, 0.66], key: [0.22, 0.21, 0.18], keyFrom: [-0.45, 0.75, 0.6],
-  under: 0.9, rim: [0.09, 0.09, 0.1], grain: 0.06 };
+  under: 0.9, rim: [0.11, 0.105, 0.1], grain: 0.06, occlusion: 0.2 };
+// How much each bone of the body takes part in a breath (view.breathe in Mesh3D.draw): the rib cage most, the belly
+// and flanks less, the neck a little. Bones not named here do not breathe.
+const BREATH_SHARE = { chest: 1, spine: 0.8, pelvis: 0.3, neck: 0.25, body: 1 };
 const ATTRIBUTES = ["aPos", "aNor", "aCol", "aJnt", "aWgt", "aUV"];   // every model's program uses the same input slots, in this order
 
 // The colour that stands for bone number i in the rig-check drawings: neighbouring numbers get very different
@@ -290,39 +309,57 @@ export function boneColour(i) {
 export class Mesh3D {
   // canvas: the canvas to draw on (it gets its own WebGL context). model: from loadW3D / parseW3D.
   constructor(canvas, model) {
-    this.canvas = canvas; this.model = model;
+    this.canvas = canvas; this.model = model; this.disposed = false;
+    this.attribs = []; this.boneColours = null; this.uvBuf = null; this.texture = null; this.indexBuf = null; this.program = null; this.shaders = [];
     const opts = { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, preserveDrawingBuffer: true };
     const gl = this.gl = canvas.getContext("webgl", opts) || canvas.getContext("experimental-webgl", opts);
     if (!gl) throw new Error("mesh3d: this device could not start WebGL");
-    const nb = model.bones.length;
-    if (nb * 4 + 8 > gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS)) throw new Error("mesh3d: too many bones (" + nb + ") for this device");
+    if (gl.isContextLost && gl.isContextLost()) throw new Error("mesh3d: the graphics context is lost just now");
+    // Anything made before a failure is given back at once, so a model that cannot be set up leaks nothing.
+    try { this.setUp(gl, model); } catch (e) { this.dispose(); throw e; }
+  }
+  setUp(gl, model) {
+    const nb = model.bones.length, room = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) || 128;
+    if (nb * 4 + 8 > room) throw new Error("mesh3d: too many bones (" + nb + ") for this device");
+    // Breathing needs one more number per bone; a device without the room simply draws without it.
+    this.swellOK = nb * 5 + 10 <= room;
     const shader = (type, src) => {
-      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      const s = gl.createShader(type);
+      if (!s) throw new Error("mesh3d: no shader could be made (is the graphics context lost?)");
+      this.shaders.push(s);
+      gl.shaderSource(s, src); gl.compileShader(s);
       if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error("mesh3d: shader did not compile: " + gl.getShaderInfoLog(s));
       return s;
     };
     const prog = this.program = gl.createProgram();
-    gl.attachShader(prog, shader(gl.VERTEX_SHADER, "#define NB " + nb + "\n" + VERTEX_SHADER));
+    if (!prog) throw new Error("mesh3d: no program could be made (is the graphics context lost?)");
+    gl.attachShader(prog, shader(gl.VERTEX_SHADER, "#define NB " + nb + "\n#define SWELL " + (this.swellOK ? 1 : 0) + "\n" + VERTEX_SHADER));
     gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
     ATTRIBUTES.forEach((name, slot) => gl.bindAttribLocation(prog, slot, name));
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("mesh3d: shaders did not link: " + gl.getProgramInfoLog(prog));
     gl.useProgram(prog);
     this.uniform = {};
-    for (const name of ["uBones[0]", "uView", "uKeyDir", "uKeyCol", "uSky", "uGround", "uEye", "uRim", "uTex", "uUseTex", "uGrain", "uUnder"]) {
+    for (const name of ["uBones[0]", "uView", "uKeyDir", "uKeyCol", "uSky", "uGround", "uEye", "uRim", "uTex", "uUseTex", "uGrain", "uUnder", "uOcc"]) {
       this.uniform[name] = gl.getUniformLocation(prog, name);
       if (!this.uniform[name]) throw new Error("mesh3d: shader value " + name + " not found");
     }
+    this.uSwell = this.swellOK ? gl.getUniformLocation(prog, "uSwell[0]") : null;
+    if (!this.uSwell) this.swellOK = false;
+    this.swell = new Float32Array(nb);
+    this.breathShare = model.bones.map((b) => BREATH_SHARE[b.name] || 0);
     // one buffer per kind of corner data: [shader name, data, numbers per corner, number type, scaled to 0..1 / -1..1]
-    this.attribs = [
+    for (const [name, data, size, type, norm] of [
       ["aPos", model.positions, 3, gl.FLOAT, false], ["aNor", model.normals, 3, gl.BYTE, true], ["aCol", model.colours, 3, gl.UNSIGNED_BYTE, true],
       ["aJnt", model.joints, 4, gl.UNSIGNED_BYTE, false], ["aWgt", model.weights, 4, gl.UNSIGNED_BYTE, true],
-    ].map(([name, data, size, type, norm]) => {
+    ]) {
       const loc = gl.getAttribLocation(prog, name);
       if (loc < 0) throw new Error("mesh3d: shader input " + name + " not found");
-      const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-      return { name, loc, buf, size, type, norm };
-    });
+      const buf = gl.createBuffer();
+      if (!buf) throw new Error("mesh3d: no buffer could be made (is the graphics context lost?)");
+      this.attribs.push({ name, loc, buf, size, type, norm });
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    }
     this.boneColours = null;             // made the first time a drawing asks for the "which bone" colours
     // The skin picture, if the model has one and it was loaded; otherwise a single white dot stands in and
     // the plain corner colours are used.
@@ -363,13 +400,24 @@ export class Mesh3D {
     this.count = model.indices.length;
     this.mats = new Float32Array(nb * 16);
     this.viewMat = new Float32Array(16);
+    const err = gl.getError();
+    if (err !== gl.NO_ERROR) throw new Error("mesh3d: the model could not be set up (WebGL error " + err + ")");
   }
+  // Is the graphics context gone (the device took the graphics memory back)? Nothing can be drawn until it returns.
+  lost() { return this.disposed || !this.gl || (this.gl.isContextLost ? this.gl.isContextLost() : false); }
   // Draws the animal. pose: see restPose (null = resting shape).
   // view: { yaw, pitch (radians), scale (share of the canvas height that one model unit covers),
   //         center: [x, y, z] (the model point shown at the middle of the canvas),
-  //         bones: true to colour every corner by its strongest bone instead of its own colour (for checking a rig) }.
+  //         bones: true to colour every corner by its strongest bone instead of its own colour (for checking a rig),
+  //         breathe: how far the rib cage is puffed out just now (model units, about 0.005 at most; 0 = resting),
+  //         occlusion: how much skin close to the ground is shaded (default LIGHT.occlusion; 0 when off the ground) }.
   draw(pose, view = {}) {
-    const gl = this.gl, w = this.canvas.width, h = this.canvas.height, u = this.uniform;
+    if (this.disposed) throw new Error("mesh3d: this model was put away");
+    const gl = this.gl, u = this.uniform;
+    if (gl.isContextLost && gl.isContextLost()) throw new Error("mesh3d: the graphics context is lost");
+    // The drawing buffer can be smaller than the canvas asks for (a device short of memory): draw into all of it.
+    const w = gl.drawingBufferWidth || this.canvas.width, h = gl.drawingBufferHeight || this.canvas.height;
+    if (!(w > 0 && h > 0)) throw new Error("mesh3d: the canvas has no size");
     const yaw = view.yaw || 0, pitch = view.pitch || 0, scale = view.scale || 0.8, c = view.center || [0, 0.4, 0];
     // turn the model (yaw around the upright axis, then pitch to look from above), about `center`
     const R = m4rigid(quatMul(quatX(pitch), quatY(-yaw)), [0, 0, 0], null);
@@ -397,6 +445,13 @@ export class Mesh3D {
     const plain = !!view.bones || !this.skinned;                        // the rig check, or no skin picture: corner colours
     gl.uniform3fv(u.uRim, view.bones ? [0, 0, 0] : LIGHT.rim);
     gl.uniform1f(u.uUnder, LIGHT.under);
+    const occ = typeof view.occlusion === "number" && isFinite(view.occlusion) ? clamp(view.occlusion, 0, 0.6) : LIGHT.occlusion;
+    gl.uniform1f(u.uOcc, view.bones ? 0 : occ);
+    if (this.swellOK) {
+      const b = typeof view.breathe === "number" && isFinite(view.breathe) && !view.bones ? clamp(view.breathe, -0.02, 0.02) : 0;
+      for (let i = 0; i < this.swell.length; i++) this.swell[i] = b * this.breathShare[i];
+      gl.uniform1fv(this.uSwell, this.swell);
+    }
     gl.uniform1f(u.uGrain, view.bones || !this.grainOK ? 0 : LIGHT.grain);
     gl.uniform1f(u.uUseTex, plain ? 0 : 1);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.texture); gl.uniform1i(u.uTex, 0);
@@ -427,20 +482,33 @@ export class Mesh3D {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.boneColours); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
     return this.boneColours;
   }
-  // Share of the canvas the last drawing covers (0 = nothing was drawn). For tests.
-  coverage() {
-    const gl = this.gl, w = this.canvas.width, h = this.canvas.height, px = new Uint8Array(w * h * 4);
+  // Share of the canvas the last drawing covers (0 = nothing was drawn). For tests, and for a one-time check that
+  // a new model really shows (scene3d.js). step > 1 looks at only every step-th row and column (quicker).
+  coverage(step = 1) {
+    const gl = this.gl, w = gl.drawingBufferWidth || this.canvas.width, h = gl.drawingBufferHeight || this.canvas.height;
+    if (!(w > 0 && h > 0)) return 0;
+    const px = new Uint8Array(w * h * 4), s = Math.max(1, Math.floor(step));
     gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
-    let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 0) n++;
-    return n / (w * h);
+    let n = 0, all = 0;
+    for (let y = 0; y < h; y += s) for (let x = 0; x < w; x += s) { all++; if (px[(y * w + x) * 4 + 3] > 0) n++; }
+    return n / all;
   }
+  // Gives the graphics memory back. Safe to call more than once, and after the context is lost.
   dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
     const gl = this.gl;
-    for (const a of this.attribs) gl.deleteBuffer(a.buf);
-    if (this.boneColours) gl.deleteBuffer(this.boneColours);
-    if (this.uvBuf) gl.deleteBuffer(this.uvBuf);
-    gl.deleteTexture(this.texture);
-    gl.deleteBuffer(this.indexBuf); gl.deleteProgram(this.program);
+    if (!gl) return;
+    try {
+      for (const a of this.attribs) if (a.buf) gl.deleteBuffer(a.buf);
+      if (this.boneColours) gl.deleteBuffer(this.boneColours);
+      if (this.uvBuf) gl.deleteBuffer(this.uvBuf);
+      if (this.texture) gl.deleteTexture(this.texture);
+      if (this.indexBuf) gl.deleteBuffer(this.indexBuf);
+      if (this.program) gl.deleteProgram(this.program);
+      for (const s of this.shaders) gl.deleteShader(s);
+    } catch (e) { /* a lost context has already let go of everything */ }
+    this.attribs = []; this.boneColours = this.uvBuf = this.texture = this.indexBuf = this.program = null; this.shaders = [];
   }
 }
 
@@ -458,20 +526,58 @@ export class Mesh3D {
 //   hockFold: how far a hopper's long hind foot folds back while it swings
 //   bendFront / bendHind: which way the middle joint folds (+1 forward, -1 backward)
 //   headLow, nod, sway: the head carried low, nodding with the steps, and swinging from side to side
+//   roll: how far the body rolls toward a swinging leg's side (radians; the hip of the swinging leg drops a little)
+//   shift: how far the body moves sideways over the planted feet (share of the leg)
+//   shoulder: how far the shoulder of a reaching front leg comes forward and the back flexes with it (radians)
+//   surge: how far a hauling animal (a sloth) slides forward over its feet and back again, twice a cycle (share of the leg)
 const walkerLag = 0.22;
+const lateral = (lag) => [1 - lag, frac(1.5 - lag), 0, 0.5];      // feet landing hind, same-side fore, other hind, other fore
+const WALKER = { stride: 1.3, duty: 0.7, lag: walkerLag, off: lateral(walkerLag), period: 1.0, lift: 0.13, vault: 1, ride: 0.95, air: 0,
+  heel: 0.4, toe: 0.04, curl: 0.75, curlHind: 0.3, biasFront: -0.22, hockFold: 0, minReach: 0.5, bendFront: -1, bendHind: 1, headLow: 0.22, nod: 0.06, sway: 0.1,
+  roll: 0.035, shift: 0.03, shoulder: 0.05 };
+const kindOf = (base, change) => { const k = Object.assign({}, base, change); if (change.lag != null && !change.off) k.off = lateral(k.lag); return k; };
 export const GAITS = {
   // Heavy walker (giant panda), measured from film: one stride about a second, each foot down about 70% of
   // it, feet landing hind, same-side fore, other hind, other fore; legs swinging 25-30 degrees either way,
   // back level, head low and swaying. The front paws do not march: they reach less far, swing through
   // with a bent wrist and are put down flat.
-  walker: { stride: 1.3, duty: 0.7, lag: walkerLag, off: [1 - walkerLag, frac(1.5 - walkerLag), 0, 0.5], period: 1.0, lift: 0.13, vault: 1, ride: 0.95, air: 0,
-    heel: 0.4, toe: 0.04, curl: 0.75, curlHind: 0.3, biasFront: -0.22, hockFold: 0, minReach: 0.5, bendFront: -1, bendHind: 1, headLow: 0.22, nod: 0.06, sway: 0.1 },
+  walker: WALKER,
   // Hopper (mara): the forefeet reach out while the hind feet stay planted, then both hind feet swing
   // through together under the body. The hind leg is a Z: knee forward, hock backward.
   // The hind leg folds only a little as it swings (hockFold, minReach), so each part stays a straight, stiff piece.
   hopper: { stride: 1.25, duty: 0.6, lag: 0.5, off: [0.5, 0.56, 0, 0.05], period: 0.7, lift: 0.16, vault: 0.75, ride: 0.96, air: 0.1,
-    heel: 0.35, toe: 0.15, curl: 0.3, curlHind: 0.3, biasFront: 0, hockFold: 0.35, minReach: 0.72, bendFront: 1, bendHind: 1, headLow: 0, nod: 0.04, sway: 0.02 },
+    heel: 0.35, toe: 0.15, curl: 0.3, curlHind: 0.3, biasFront: 0, hockFold: 0.35, minReach: 0.72, bendFront: 1, bendHind: 1, headLow: 0, nod: 0.04, sway: 0.02,
+    roll: 0.015, shift: 0.015, shoulder: 0.04 },
+  // The kinds below are walkers with their own way of moving (the flat puppet's QUAD_KINDS in critters.js, for the
+  // same animals). Their legs are short next to the body, so the steps are long for the leg and the body rides up
+  // and down over them; that is what makes a short-legged walk read at all.
+  // Giant pandas: a slow, rolling, pigeon-toed walk; the big body rolls from side to side over the planted feet.
+  bear: kindOf(WALKER, { stride: 1.5, vault: 0.7, lift: 0.15, roll: 0.07, shift: 0.05, sway: 0.12, headLow: 0.18, nod: 0.07, shoulder: 0.07 }),
+  // Red pandas: lighter and quicker, nearer a trot, the head carried level.
+  red: kindOf(WALKER, { stride: 1.45, duty: 0.62, lag: 0.32, period: 0.7, lift: 0.17, vault: 0.6, heel: 0.42, curl: 0.6, headLow: 0.05, nod: 0.05, sway: 0.06,
+    roll: 0.03, shift: 0.025, shoulder: 0.06 }),
+  // Koalas on the ground: an awkward waddle, rolling a lot, the paws lifted high and the head bobbing.
+  koala: kindOf(WALKER, { stride: 1.3, duty: 0.66, lag: 0.27, period: 0.9, lift: 0.18, vault: 0.8, heel: 0.32, curl: 0.85, curlHind: 0.4, headLow: 0.02, nod: 0.08,
+    sway: 0.12, roll: 0.09, shift: 0.06, shoulder: 0.08, biasFront: -0.1 }),
+  // Sloths on the ground: the belly almost dragging, one long hooked arm at a time reaching far ahead and high, then
+  // a slow haul; every foot stays down most of the time.
+  sloth: kindOf(WALKER, { stride: 1.5, duty: 0.8, lag: 0.25, period: 2.6, lift: 0.3, vault: 0.6, ride: 0.82, heel: 0.3, toe: 0.2, curl: 1.1, curlHind: 0.5,
+    biasFront: 0.15, minReach: 0.4, headLow: -0.06, nod: 0.03, sway: 0.1, roll: 0.06, shift: 0.05, shoulder: 0.12, surge: 0.07 }),
+  // Guinea pigs: tiny legs under a low body, a level-backed scurrying trot (diagonal feet together).
+  cavy: kindOf(WALKER, { stride: 1.6, duty: 0.6, lag: 0.5, period: 0.36, lift: 0.18, vault: 0.3, heel: 0.5, toe: 0.1, curl: 0.4, biasFront: -0.1, headLow: 0.03,
+    nod: 0.02, sway: 0.03, roll: 0.02, shift: 0.02, shoulder: 0.03 }),
 };
+// Which way of walking a model uses: its own kind where it has one (by the model's id), else its plan.
+export function gaitFor(model) {
+  const plan = model && model.meta && model.meta.plan, id = String((model && model.meta && model.meta.id) || "");
+  if (plan !== "walker") return GAITS[plan] ? plan : "walker";
+  if (id.startsWith("sloth")) return "sloth";
+  if (id.startsWith("koala")) return "koala";
+  if (id === "capy-guineapig" || id.startsWith("cavy")) return "cavy";
+  if (id.startsWith("panda") && id.includes("red")) return "red";
+  if (id.startsWith("panda")) return "bear";
+  return "walker";
+}
 
 // Measures the skeleton once: joints, bone lengths and resting angles of every leg.
 function rigOf(model) {
@@ -526,17 +632,65 @@ const standHeight = (rig, K, front) => Math.min(front ? rig.dropFront : rig.drop
 // Leg length, stride length (both in body lengths) and the speed (body lengths a second) at which
 // one full cycle takes the gait's natural time.
 export function gaitInfo(model, gait) {
-  const K = GAITS[gait || model.meta.plan] || GAITS.walker, rig = rigOf(model);
+  const K = GAITS[gait || gaitFor(model)] || GAITS.walker, rig = rigOf(model);
   const leg = (standHeight(rig, K, true) + standHeight(rig, K, false)) / 2, strideLength = K.stride * leg;
   return { gait: K, legLength: leg, strideLength, period: K.period, naturalSpeed: strideLength / K.period };
 }
 
+// Stride (body lengths covered in one full step cycle) of the walk at this speed: slower animals take shorter steps.
+// A caller that runs its own step cycle moves it on by speed / strideAt(...) cycles a second; then every planted foot
+// stays exactly where it was put down while the body passes over it.
+export function strideAt(model, speed, gait) {
+  const info = gaitInfo(model, gait), sp = clamp((speed > 0 ? speed : 0) / info.naturalSpeed, 0, 1);
+  return info.gait.stride * info.legLength * (0.62 + 0.38 * sp);
+}
+
+// Folds one leg so its end (the ankle; a Z leg's hock) is at (ex, ey), measured from the hip in the frame of the
+// leg's parent bone, and turns the foot by footTurn (radians, in that frame, from its resting angle). The two upper
+// bones form a triangle with the line from hip to ankle; the middle joint folds the way the gait says.
+function solveLeg(pose, leg, ex, ey, footTurn, K) {
+  const a1 = leg.a1, a2 = leg.a2;
+  let d = Math.hypot(ex, ey) || 1e-6;
+  const far = (a1 + a2) * 0.999, near = Math.max(Math.abs(a1 - a2) * 1.001 + 1e-6, (K.minReach || 0) * leg.reach0), len = clamp(d, Math.min(near, far), far);
+  ex *= len / d; ey *= len / d; d = len;
+  const along = (a1 * a1 - a2 * a2 + d * d) / (2 * d), off = Math.sqrt(Math.max(0, a1 * a1 - along * along));
+  const ux = ex / d, uy = ey / d, bend = leg.front ? K.bendFront : K.bendHind;   // (-uy, ux) points forward for a leg hanging down
+  const jx = ux * along - uy * off * bend, jy = uy * along + ux * off * bend;    // the middle joint, measured from the hip
+  const turn1 = wrap(Math.atan2(jy, jx) - leg.rest1), turn2 = wrap(Math.atan2(ey - jy, ex - jx) - leg.rest2);
+  pose[leg.upper].q = quatZ(turn1);
+  pose[leg.lower].q = quatZ(wrap(turn2 - turn1));
+  pose[leg.foot].q = quatZ(wrap(footTurn - turn2));
+  pose[leg.lower].t = leg.grow1 ? [leg.dir1[0] * leg.grow1, leg.dir1[1] * leg.grow1, leg.dir1[2] * leg.grow1] : [0, 0, 0];
+  pose[leg.foot].t = leg.grow2 ? [leg.dir2[0] * leg.grow2, leg.dir2[1] * leg.grow2, leg.dir2[2] * leg.grow2] : [0, 0, 0];
+}
+// How far a bone's frame is turned about the side-to-side axis (radians, front up), read from its matrix.
+const pitchOf = (mats, i) => Math.atan2(mats[i * 16 + 1], mats[i * 16]);
+
+// Moves one leg of a pose (in place) so that its paw goes to `target` ([x, y] in the model frame, the place for the
+// ankle: a paw put down, raised to the mouth, tucked up in a jump), with the foot at `footAngle` (radians from level
+// in the model frame; leave out to keep the foot as it stands). The body must already be posed. legIndex: 0..3 as
+// in model.legs. Answers the pose. For the four-legged plans only.
+export function reachLeg(model, pose, legIndex, target, footAngle, gait) {
+  const rig = rigOf(model), leg = rig.legs[legIndex], K = GAITS[gait || gaitFor(model)] || GAITS.walker;
+  if (!leg || !target) return pose;
+  const mats = boneMatrices(model, pose), inv = m4rigidInverse(mats, leg.parent * 16);
+  const t = m4point(inv, [target[0], target[1], leg.endZ]), body = pitchOf(mats, leg.parent);
+  const ex = t[0] - leg.hip[0], ey = t[1] - leg.hip[1];
+  const foot = typeof footAngle === "number" && isFinite(footAngle) ? footAngle : leg.aim3;
+  solveLeg(pose, leg, ex, ey, foot - leg.rest3 - body, K);
+  return pose;
+}
+
 // The pose of a four-legged animal walking (or hopping) on the spot.
 //   time: seconds; speed: body lengths a second (0 = standing still)
-//   opts.gait: "walker" or "hopper" (default: the model's own plan)
+//   opts.gait: a name in GAITS (default: the model's own kind, see gaitFor)
 //   opts.phase: place in the step cycle, 0..1, instead of working it out from time and speed
+//   opts.lean: extra tilt of the body, front up (radians): leaning back into a start, pitching forward on a stop
+//   opts.dip: how far the body is lowered (model units): the squat before a push-off, the give on landing
+//   opts.roll: extra roll of the body toward its right side (radians): a resting animal shifting its weight
 // The same cycle logic as QuadBody in critters.js: every foot has its own place in the cycle, stays on the
-// ground for `duty` of it while the body passes over, then swings forward; the body rides over the planted legs.
+// ground for `duty` of it while the body passes over, then swings forward; the body rides over the planted legs,
+// rolls a little toward the side whose leg is in the air and shifts its weight over the planted ones.
 export function quadWalkPose(model, time, speed, opts = {}) {
   const info = gaitInfo(model, opts.gait), K = info.gait, rig = rigOf(model), L = info.legLength;
   const sp = clamp(speed / info.naturalSpeed, 0, 1);
@@ -564,30 +718,61 @@ export function quadWalkPose(model, time, speed, opts = {}) {
       want = lerp(lerp(K.heel, leg.front ? K.curl : K.curlHind, smooth(u / 0.3)), -K.toe, smooth((u - 0.55) / 0.45));   // the paw hangs bent, then flattens to land
     }
     if (leg.front) dx += K.biasFront * half;
-    return { dx: dx * go, lift: lift * go, want: want * go, arc: arc * go, h: lerp(H, h, go), w };
+    return { dx: dx * go, lift: lift * go, want: want * go, arc: arc * go, ar: arc, h: lerp(H, h, go), w };
   });
-  // ---- the body: each end rides at the height its legs give it (planted legs count most)
-  const end = (a, b) => (feet[a].h * feet[a].w + feet[b].h * feet[b].w) / (feet[a].w + feet[b].w);
+  // ---- the body: each end rides at the height its legs give it (planted legs count most), and never higher than
+  // its planted legs can reach down from: a foot far out in front or behind pulls its end of the body down to it
+  // (so the leg reaches the ground and the foot stays planted, rather than stopping short and sliding)
+  const reachDown = (i) => {                                                     // hip height at which leg i just reaches its foot
+    const leg = rig.legs[i], r = (leg.a1 + leg.a2) * 0.97, dx = leg.offX + feet[i].dx;
+    return Math.sqrt(Math.max(r * r * 0.3, r * r - dx * dx));
+  };
+  const foldUp = (i) => {                                                        // hip height below which leg i cannot fold any further
+    const leg = rig.legs[i], near = Math.max(Math.abs(leg.a1 - leg.a2) * 1.001, (K.minReach || 0) * leg.reach0) * 1.03, dx = leg.offX + feet[i].dx;
+    return Math.sqrt(Math.max(0, near * near - dx * dx));
+  };
+  const end = (a, b) => {
+    const h0 = (feet[a].h * feet[a].w + feet[b].h * feet[b].w) / (feet[a].w + feet[b].w);
+    let h = h0, floor = 0;
+    for (const i of [a, b]) {
+      if (rig.legs[i].z) continue;
+      const planted = (1 - feet[i].ar) * go;                                      // (fading out as the foot lifts)
+      h -= Math.max(0, h - reachDown(i)) * planted;
+      floor = Math.max(floor, foldUp(i) * (1 - feet[i].ar));
+    }
+    return Math.max(h, Math.min(floor, h0), h0 * 0.9);      // ...but not so low that the other leg is folded flat, or the belly drags
+  };
   const dF = end(0, 1) - rig.dropFront, dH = end(2, 3) - rig.dropHind, pitch = Math.atan2(dF - dH, rig.span);
+  const fin = (v) => (typeof v === "number" && isFinite(v) ? v : 0);
+  const lean = clamp(fin(opts.lean), -0.35, 0.35), dip = clamp(fin(opts.dip), -0.1, 0.1), extraRoll = clamp(fin(opts.roll), -0.2, 0.2);
+  // ---- weight shift: legs 0, 1 are the front pair (animal's left, right), 2, 3 the hind pair. The hip of a swinging
+  // leg drops a little, the body slides over the planted feet, and the shoulders and hips swing forward with their leg.
+  const roll = K.roll || 0, a = feet.map((f) => f.arc);
+  const rollH = roll * (a[3] - a[2]) + extraRoll, rollF = roll * (a[1] - a[0]) + extraRoll * 0.7;
+  const shiftZ = (K.shift || 0) * L * ((a[0] + a[2]) - (a[1] + a[3])) * 0.5;
+  const twistH = (K.shoulder || 0) * 0.6 * (a[3] - a[2]), twistF = (K.shoulder || 0) * (a[1] - a[0]);
+  const surge = (K.surge || 0) * L * Math.sin(ph * TAU * 2 + 1.2) * go;         // a hauling animal slides forward in pulses
   const pose = restPose(model);
-  pose[rig.pelvis].t = [0, dH, 0];
-  pose[rig.pelvis].q = quatZ(pitch);
-  // ---- spine, neck and head: a small swing from side to side, the head carried low and nodding with the steps
+  pose[rig.pelvis].t = [surge, dH - dip, shiftZ];
+  pose[rig.pelvis].q = quatMul(quatZ(pitch + lean), quatMul(quatY(twistH), quatX(rollH)));
+  // ---- spine, neck and head: a small swing from side to side, the head carried low and nodding with the steps,
+  // kept nearly level against the roll of the body
   const swing = Math.sin(ph * TAU) * K.sway * go;
   const down = (Math.sin((ph - K.lag) * TAU * 2 + 0.5) * K.nod + K.headLow) * go;
-  pose[rig.spine].q = quatY(swing * 0.3);
-  pose[rig.neck].q = quatMul(quatY(Math.sin(ph * TAU + 0.6) * K.sway * go), quatZ(-down * 0.6));
-  pose[rig.head].q = quatMul(quatY(Math.sin(ph * TAU + 1.2) * K.sway * 0.5 * go), quatZ(-down * 0.4));
+  pose[rig.spine].q = quatMul(quatY(swing * 0.3 - twistH * 0.6), quatX(-rollH * 0.5));
+  pose[rig.chest].q = quatMul(quatY(twistF - twistH * 0.4), quatX(rollF - rollH * 0.5));
+  pose[rig.neck].q = quatMul(quatMul(quatY(Math.sin(ph * TAU + 0.6) * K.sway * go - twistF * 0.5), quatZ(-down * 0.6 - lean * 0.3)), quatX(-rollF * 0.5));
+  pose[rig.head].q = quatMul(quatMul(quatY(Math.sin(ph * TAU + 1.2) * K.sway * 0.5 * go - twistF * 0.3), quatZ(-down * 0.4 - lean * 0.3)), quatX(-rollF * 0.4));
   // ---- the legs: each foot is put where the cycle says, and the two upper leg bones are folded to reach it
   const mats = boneMatrices(model, pose);
   rig.legs.forEach((leg, i) => {
-    const ft = feet[i], inv = m4rigidInverse(mats, leg.parent * 16);             // to see the target as the leg's parent bone sees it
+    const ft = feet[i], inv = m4rigidInverse(mats, leg.parent * 16), body = pitchOf(mats, leg.parent);   // to see the target as the leg's parent bone sees it
     const homeX = leg.hip[0] + leg.offX + ft.dx;
     let ex, ey, footTurn;
     if (leg.z) {
       // a Z leg stands on its toes: the long foot keeps its own angle (rolling and folding with the step),
       // the toes go on the target, and thigh and shin reach the hock
-      const phi = leg.aim3 - ft.want - K.hockFold * ft.arc - pitch;
+      const phi = leg.aim3 - ft.want - K.hockFold * ft.arc - body;
       const t = m4point(inv, [homeX, leg.endY + ft.lift, leg.endZ]);
       ex = t[0] - leg.footLen * Math.cos(phi) - leg.hip[0]; ey = t[1] - leg.footLen * Math.sin(phi) - leg.hip[1];
       footTurn = phi - leg.rest3;
@@ -595,21 +780,9 @@ export function quadWalkPose(model, time, speed, opts = {}) {
       const heel = Math.max(0, ft.want);                                         // a lifting heel raises the ankle
       const t = m4point(inv, [homeX, leg.endY + ft.lift + leg.footLen * Math.sin(heel) * 0.9, leg.endZ]);
       ex = t[0] - leg.hip[0]; ey = t[1] - leg.hip[1];
-      footTurn = leg.aim3 - leg.rest3 - ft.want - pitch;                         // the foot stays flat, plus its roll
+      footTurn = leg.aim3 - leg.rest3 - ft.want - body;                          // the foot stays flat, plus its roll
     }
-    const a1 = leg.a1, a2 = leg.a2;
-    let d = Math.hypot(ex, ey) || 1e-6;
-    const far = (a1 + a2) * 0.999, near = Math.max(Math.abs(a1 - a2) * 1.001 + 1e-6, (K.minReach || 0) * leg.reach0), len = clamp(d, Math.min(near, far), far);
-    ex *= len / d; ey *= len / d; d = len;
-    const along = (a1 * a1 - a2 * a2 + d * d) / (2 * d), off = Math.sqrt(Math.max(0, a1 * a1 - along * along));
-    const ux = ex / d, uy = ey / d, bend = leg.front ? K.bendFront : K.bendHind;   // (-uy, ux) points forward for a leg hanging down
-    const jx = ux * along - uy * off * bend, jy = uy * along + ux * off * bend;    // the middle joint, measured from the hip
-    const turn1 = wrap(Math.atan2(jy, jx) - leg.rest1), turn2 = wrap(Math.atan2(ey - jy, ex - jx) - leg.rest2);
-    pose[leg.upper].q = quatZ(turn1);
-    pose[leg.lower].q = quatZ(wrap(turn2 - turn1));
-    pose[leg.foot].q = quatZ(wrap(footTurn - turn2));
-    if (leg.grow1) pose[leg.lower].t = [leg.dir1[0] * leg.grow1, leg.dir1[1] * leg.grow1, leg.dir1[2] * leg.grow1];
-    if (leg.grow2) pose[leg.foot].t = [leg.dir2[0] * leg.grow2, leg.dir2[1] * leg.grow2, leg.dir2[2] * leg.grow2];
+    solveLeg(pose, leg, ex, ey, footTurn, K);
   });
   return pose;
 }

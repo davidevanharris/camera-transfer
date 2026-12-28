@@ -40,6 +40,16 @@ enum GeoLibrary {
         return found
     }
 
+    /// Reads the world files and every ready country once, so later calls only look them up. Safe from any thread
+    /// (the static files are read once by Swift; the country cache is behind the lock).
+    static func prewarm() {
+        _ = shapes
+        for code in world?.ready ?? [] {
+            _ = country(code)
+            _ = GeoAdvLibrary.country(code)
+        }
+    }
+
     // MARK: Decoding (lenient; see GeoModels.swift)
 
     static func decodeWorld(_ data: Data) -> GeoWorld? {

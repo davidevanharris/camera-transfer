@@ -215,6 +215,100 @@ struct GeoBandButtons: View {
     }
 }
 
+// MARK: - Motion helpers
+
+/// Hands its content a value that SwiftUI animates frame by frame. A Canvas does not animate by itself (it only
+/// redraws with the values it is given), so maps and graphs drawn in a Canvas go through this to move smoothly.
+/// Without an animation in the transaction the value simply jumps, as before.
+struct GeoAnimating<Value: VectorArithmetic, Content: View>: View, Animatable {
+    var animatableData: Value
+    private let content: (Value) -> Content
+
+    init(_ value: Value, @ViewBuilder content: @escaping (Value) -> Content) {
+        animatableData = value
+        self.content = content
+    }
+
+    var body: some View { content(animatableData) }
+}
+
+/// Draws its content in once when it first appears: `progress` runs from 0 to 1 (bars grow, lines draw). With
+/// Reduce Motion the content is drawn whole at once. Nothing repeats and nothing waits for it: taps work throughout.
+struct GeoDrawIn<Content: View>: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var progress: CGFloat = 0
+    private let duration: Double
+    private let content: (CGFloat) -> Content
+
+    init(duration: Double = 0.7, @ViewBuilder content: @escaping (CGFloat) -> Content) {
+        self.duration = duration
+        self.content = content
+    }
+
+    var body: some View {
+        GeoAnimating(reduceMotion ? CGFloat(1) : progress) { value in
+            content(GeoMotion.unit(value))
+        }
+        .onAppear {
+            guard progress < 1 else { return }
+            if reduceMotion {
+                progress = 1
+            } else {
+                withAnimation(.easeOut(duration: duration)) { progress = 1 }
+            }
+        }
+    }
+}
+
+/// Small shared rules for motion in Geography Animals.
+enum GeoMotion {
+    /// A value kept between 0 and 1 (0 for anything that is not a number).
+    static func unit(_ value: CGFloat) -> CGFloat {
+        guard value.isFinite else { return 0 }
+        return min(max(value, 0), 1)
+    }
+
+    /// The animation to use, or nil (an instant change) when the device asks for less motion.
+    static func animation(_ animation: Animation, reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : animation
+    }
+
+    /// A gentle spring for things that pop in (a glow, a stamp, a sparkle).
+    static let pop = Animation.spring(response: 0.42, dampingFraction: 0.62)
+    /// A calm ease for cards and pages that change.
+    static let page = Animation.easeInOut(duration: 0.32)
+}
+
+/// A one-off soft ring that grows and fades (a stamp landing, a right answer). It plays once on appear and never
+/// repeats; with Reduce Motion it is not drawn at all.
+struct GeoBurst: View {
+    let color: Color
+    let lineWidth: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var done = false
+
+    init(color: Color = Color(hex: 0xFFD54A), lineWidth: CGFloat = 4) {
+        self.color = color
+        self.lineWidth = lineWidth
+    }
+
+    var body: some View {
+        Group {
+            if !reduceMotion {
+                Circle()
+                    .stroke(color, lineWidth: lineWidth)
+                    .scaleEffect(done ? 1.45 : 0.6)
+                    .opacity(done ? 0 : 0.9)
+                    .onAppear {
+                        withAnimation(.easeOut(duration: 0.7)) { done = true }
+                    }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// The colours behind Geography Animals: the same weather mood as the rest of the app.
 enum GeoLook {
     @MainActor

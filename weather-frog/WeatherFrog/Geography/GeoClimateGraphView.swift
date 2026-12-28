@@ -271,9 +271,18 @@ struct GeoClimateChart: View {
     var both = false
     var onTap: (Int) -> Void = { _ in }
 
+    /// Exactly twelve finite numbers (missing or broken months read as 0), so no index below can ever fall off the
+    /// end and no axis is worked out from a value that is not a number.
+    static func twelve(_ list: [Double]) -> [Double] {
+        let finite = list.prefix(12).map { $0.isFinite ? $0 : 0 }
+        return finite + Array(repeating: 0, count: 12 - finite.count)
+    }
+
     var body: some View {
-        let rain = months.rainMm.map { GeoClimateMath.rain($0, units: units) }
-        let temps = months.tempC.map { GeoClimateMath.temperature($0, units: units) }
+        let rainMm = Self.twelve(months.rainMm), tempC = Self.twelve(months.tempC)
+        let rain = rainMm.map { max(0, GeoClimateMath.rain($0, units: units)) }
+        let temps = tempC.map { GeoClimateMath.temperature($0, units: units) }
+        let youToday: Double? = self.youToday.flatMap { (value: Double) -> Double? in value.isFinite ? value : nil }
         let rainTop = GeoClimateMath.niceTop(rain.max() ?? 1)
         let all = temps + (youToday.map { [$0] } ?? [])
         let tLow = floor(((all.min() ?? 0) - 3) / 5) * 5
@@ -288,6 +297,9 @@ struct GeoClimateChart: View {
                 Text("Temperature (\(degWord))").font(.caption2.weight(.semibold)).foregroundStyle(.orange)
             }
             .accessibilityHidden(true)
+            // The bars grow and the temperature line draws in once, the first time the graph is shown (at once with
+            // Reduce Motion). The month buttons work from the start.
+            GeoDrawIn(duration: 0.8) { grow in
             GeometryReader { geo in
                 let w = geo.size.width, h = geo.size.height
                 let inset: CGFloat = 30
@@ -302,7 +314,7 @@ struct GeoClimateChart: View {
                         ctx.stroke(axes, with: .color(.secondary), lineWidth: 1)
                         // Rain bars.
                         for i in 0..<12 {
-                            let bh = h * CGFloat(rain[i] / rainTop)
+                            let bh = h * CGFloat(rain[i] / rainTop) * grow
                             let rect = CGRect(x: inset + slot * CGFloat(i) + slot * 0.15, y: h - bh, width: slot * 0.7, height: bh)
                             let lit = picked == i + 1 || glow.contains(i + 1)
                             ctx.fill(Path(roundedRect: rect, cornerRadius: 3), with: .color(.blue.opacity(lit ? 0.95 : 0.55)))
@@ -317,8 +329,8 @@ struct GeoClimateChart: View {
                             let p = CGPoint(x: inset + slot * (CGFloat(i) + 0.5), y: y(temps[i]))
                             if i == 0 { line.move(to: p) } else { line.addLine(to: p) }
                         }
-                        ctx.stroke(line, with: .color(.orange), lineWidth: 2.5)
-                        for i in 0..<12 {
+                        ctx.stroke(grow < 1 ? line.trimmedPath(from: 0, to: grow) : line, with: .color(.orange), lineWidth: 2.5)
+                        for i in 0..<12 where CGFloat(i) / 11 <= grow + 0.001 {
                             let p = CGPoint(x: inset + slot * (CGFloat(i) + 0.5), y: y(temps[i]))
                             ctx.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)), with: .color(.orange))
                         }
@@ -349,13 +361,14 @@ struct GeoClimateChart: View {
                                 Color.clear.frame(width: slot, height: h).contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(GeoClimateMath.spoken(month: m, rainMm: months.rainMm[m - 1], tempC: months.tempC[m - 1],
+                            .accessibilityLabel(GeoClimateMath.spoken(month: m, rainMm: rainMm[m - 1], tempC: tempC[m - 1],
                                                                       units: units, both: both))
                             .accessibilityAddTraits(picked == m ? .isSelected : [])
                         }
                     }
                     .offset(x: inset)
                 }
+            }
             }
             HStack(spacing: 0) {
                 ForEach(0..<12, id: \.self) { i in

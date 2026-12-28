@@ -9,6 +9,8 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
     /// Called when there will be no location: the answer was "no", or every try failed.
     var onGaveUp: (@MainActor () -> Void)?
     private var retries = 0
+    /// Counts location fixes, so only the newest one's place name is used. Touched on the main thread only.
+    private var lookups = 0
 
     /// The name used when the place cannot be named (no internet, or nothing but open country).
     static let fallbackName = "My location"
@@ -48,16 +50,24 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard let location = locations.last else { return }
+        guard let location = locations.last,
+              CLLocationCoordinate2DIsValid(location.coordinate) else { return }
         retries = 0
         let latitude = location.coordinate.latitude
         let longitude = location.coordinate.longitude
+        // The app asks for the location more than once at launch (start, the permission answer, coming to the front),
+        // so fixes can arrive close together. Only the newest one is named and passed on: a geocoder may run one
+        // look-up at a time, and an older answer arriving last would move "my location" back to where it was.
+        lookups += 1
+        let lookup = lookups
+        if geocoder.isGeocoding { geocoder.cancelGeocode() }
         geocoder.reverseGeocodeLocation(location) { [weak self] placemarks, _ in
+            guard let self, self.lookups == lookup else { return }
             let mark = placemarks?.first
             // Never the placemark's own name: for a coordinate that is usually a street address.
             let name = mark?.locality ?? mark?.subAdministrativeArea ?? mark?.administrativeArea ?? LocationManager.fallbackName
             let region = [mark?.administrativeArea, mark?.country].compactMap { $0 }.joined(separator: ", ")
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 self?.onLocation?(latitude, longitude, name, region)
             }
         }

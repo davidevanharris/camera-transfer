@@ -48,6 +48,14 @@ struct LearnView: View {
             .navigationTitle(LearnView.title)
             .toolbar(.hidden, for: .navigationBar)
         }
+        .task {
+            // Read the Geography files once, off the main thread, while the child is on this screen: the first
+            // world map and the first country page (Panama's file is the biggest) then open without a pause.
+            // Nothing is fetched: these are files in the app.
+            await Task.detached(priority: .utility) {
+                GeoLibrary.prewarm()
+            }.value
+        }
     }
 
     private func card(title: String, line: String, symbol: String, palette: MoodPalette) -> some View {

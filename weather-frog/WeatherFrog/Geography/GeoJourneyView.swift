@@ -283,7 +283,7 @@ struct GeoJourneyView: View {
             shipAt = plan.point(0)
             arrive(0, first: true)
         }
-        .onDisappear { mover?.cancel() }
+        .onDisappear { settleAfterLeaving() }
     }
 
     // MARK: Pieces
@@ -497,6 +497,23 @@ struct GeoJourneyView: View {
             }
             lockBusy = false
             if chambersDone >= n { finishIfLast() }
+        }
+    }
+
+    /// The screen went away (another tab, a sheet, the back button) while the ship sailed or a lock filled. The
+    /// task is stopped; without also clearing `moving` and `lockBusy`, "Go" and "Fill" stayed greyed out for good
+    /// when the child came back. The ship goes back to the stop it is at, and a lock shows the chambers done.
+    private func settleAfterLeaving() {
+        mover?.cancel()
+        mover = nil
+        if moving {
+            moving = false
+            shipAt = plan.point(current)
+        }
+        if lockBusy {
+            lockBusy = false
+            let n = currentStop.map(GeoJourneyPlan.chambers) ?? 0
+            lockProgress = n > 0 ? Double(min(chambersDone, n)) / Double(n) : 0
         }
     }
 

@@ -224,8 +224,10 @@ struct GeoWorldScreen: View {
             .frame(maxWidth: 900)
             .frame(maxWidth: .infinity)
         }
+        // A tap on the map opens a continent. This is the one screen here opened from code rather than by a link;
+        // the continent list below opens the same screens with GeoLink, so the map is never the only way in.
         .navigationDestination(item: $openContinent) { id in
-            GeoContinentScreen(continent: id)
+            GeoDestination(route: .continent(id))
                 .environmentObject(store)
                 .environment(\.palette, palette)
                 .background(palette.sheet.ignoresSafeArea())
@@ -293,8 +295,17 @@ struct GeoWorldScreen: View {
     private func map(_ world: GeoWorld) -> some View {
         if let shapes = GeoLibrary.shapes {
             let home = model.selectedPlace.map { GeoLonLat(lon: $0.longitude, lat: $0.latitude) }
-            GeoWorldMapView(world: world, shapes: shapes, band: band, home: home) { id in
-                if world.continents.contains(where: { $0.id == id }) { openContinent = id }
+            GeoWorldMapView(world: world, shapes: shapes, band: band, lit: openContinent, home: home) { id in
+                // Oceans answer taps too; only a continent opens a screen.
+                guard world.continents.contains(where: { $0.id == id }) else { return }
+                if openContinent == id {
+                    // Some iOS 17 versions keep the item after a swipe back. Setting the same value again would
+                    // change nothing (no push), so clear it first and open on the next turn of the run loop.
+                    openContinent = nil
+                    DispatchQueue.main.async { openContinent = id }
+                } else {
+                    openContinent = id
+                }
             }
             .frame(maxWidth: .infinity)
             .aspectRatio(2, contentMode: .fit)

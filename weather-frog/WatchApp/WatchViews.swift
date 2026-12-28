@@ -7,17 +7,20 @@ import UIKit
 struct WatchRootView: View {
     @Environment(WatchModel.self) private var model
     @State private var page = WatchRootView.firstPage
+    /// The animal cards opened on top of the pages. While one is open the pages under it hold still.
+    @State private var path = NavigationPath()
 
     var body: some View {
-        NavigationStack {
+        let onTop = path.isEmpty
+        NavigationStack(path: $path) {
             TabView(selection: $page) {
-                FrogFacePage(isShowing: page == 0)
+                FrogFacePage(isShowing: onTop && page == 0)
                     .tag(0)
-                NowPage(isShowing: page == 1)
+                NowPage(isShowing: onTop && page == 1)
                     .tag(1)
-                WearPage()
+                WearPage(isShowing: onTop && page == 2)
                     .tag(2)
-                HoursPage()
+                HoursPage(isShowing: onTop && page == 3)
                     .tag(3)
             }
             .tabViewStyle(.verticalPage)
@@ -48,7 +51,7 @@ private struct PageSky: ViewModifier {
 
     func body(content: Content) -> some View {
         content.containerBackground(for: .tabView) {
-            SkyBackdrop(sky: WatchSky.sky(for: model.weather), animated: animated, detail: detail)
+            SkyBackdrop(sky: WatchSky.sky(for: model.weather, units: model.units), animated: animated, detail: detail)
         }
     }
 }
@@ -71,6 +74,7 @@ struct NowPage: View {
             VStack(alignment: .leading, spacing: 8) {
                 if let place = model.place, let weather = model.weather {
                     let sky = WatchSky.sky(for: weather)
+                    let reaction = AnimalReaction.from(weather, units: model.units)
                     Text(place.name)
                         .font(.headline)
                         .foregroundStyle(.white)
@@ -82,9 +86,12 @@ struct NowPage: View {
                             .foregroundStyle(.white)
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
+                            .modifier(NumberChange(value: weather.current.temperature))
                         Image(systemName: weather.current.condition.symbol)
                             .symbolRenderingMode(.multicolor)
                             .font(.title2)
+                            .modifier(SymbolChange(symbol: weather.current.condition.symbol))
+                            .modifier(PageArrivalBounce(trigger: isShowing))
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(Fmt.temp(weather.current.temperature)), \(weather.current.condition.title)")
@@ -134,7 +141,8 @@ struct NowPage: View {
                                     .accessibilityAddTraits(.isHeader)
                                 ForEach(animals) { animal in
                                     NavigationLink(value: animal.id) {
-                                        AnimalRow(animal: animal, glow: sky.glow, animated: isShowing, label: nil)
+                                        AnimalRow(animal: animal, glow: sky.glow, animated: isShowing, label: nil,
+                                                  reaction: reaction)
                                             .watchCard()
                                             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                                     }
@@ -190,12 +198,14 @@ struct AnimalRow: View {
     var animated: Bool = true
     /// Small words over the names; nil when a heading above the rows already says it.
     var label: String? = "Today's animal"
+    /// How the picture reacts to the weather (shivers, pants, hops in the rain...).
+    var reaction: AnimalReaction = .calm
     @ScaledMetric(relativeTo: .footnote) private var pictureSize: CGFloat = 54
 
     var body: some View {
         HStack(spacing: 8) {
             // An animal without a watch picture gets the coloured paw placeholder (see AnimalStill).
-            LivingAnimal(id: animal.id, size: pictureSize, animated: animated, glow: glow)
+            LivingAnimal(id: animal.id, size: pictureSize, animated: animated, glow: glow, reaction: reaction)
             VStack(alignment: .leading, spacing: 1) {
                 if let label {
                     Text(label)
@@ -266,8 +276,11 @@ struct WatchStatusView: View {
         VStack(alignment: .leading, spacing: 8) {
             switch model.placeState {
             case .looking:
-                ProgressView()
-                    .tint(.white)
+                HStack(spacing: 8) {
+                    FrogBuddy(size: 28)
+                    ProgressView()
+                        .tint(.white)
+                }
                 Text("Finding your place…")
                     .font(.footnote)
             case .none:
@@ -295,8 +308,11 @@ struct WatchStatusView: View {
                         Task { await model.refresh(force: true) }
                     }
                 } else {
-                    ProgressView()
-                        .tint(.white)
+                    HStack(spacing: 8) {
+                        FrogBuddy(size: 28)
+                        ProgressView()
+                            .tint(.white)
+                    }
                     Text("Getting the weather…")
                         .font(.footnote)
                 }
@@ -322,6 +338,8 @@ struct AttributionText: View {
 
 struct WearPage: View {
     @Environment(WatchModel.self) private var model
+    /// True while this page is the one on screen, so its sky only moves when someone can see it.
+    var isShowing: Bool = true
 
     var body: some View {
         ScrollView {
@@ -332,7 +350,7 @@ struct WearPage: View {
                     VStack(alignment: .leading, spacing: 6) {
                         CardHeading(title: "What to wear now", symbol: "tshirt.fill", tint: sky.accent)
                         ForEach(Array(ActivityPlanner.outfit(for: walk, hour: shown, units: model.units).enumerated()), id: \.offset) { _, item in
-                            AdviceRow(text: item, symbol: "checkmark.circle.fill", tint: Color(hex: 0x7CE3A1))
+                            AdviceRow(text: item, symbol: "checkmark.circle.fill", tint: Color(hex: 0x7CE3A1), trigger: isShowing)
                         }
                     }
                     .watchCard()
@@ -344,10 +362,10 @@ struct WearPage: View {
                                     symbol: later.tonight ? "moon.stars.fill" : "backpack.fill", tint: sky.accent)
                         if bring.isEmpty {
                             AdviceRow(text: later.tonight ? "Nothing extra. The next few hours look much like now." : "Nothing extra. The rest of today looks much like now.",
-                                      symbol: "checkmark.circle.fill", tint: Color(hex: 0x7CE3A1))
+                                      symbol: "checkmark.circle.fill", tint: Color(hex: 0x7CE3A1), trigger: isShowing)
                         } else {
                             ForEach(Array(bring.enumerated()), id: \.offset) { _, item in
-                                AdviceRow(text: item, symbol: "plus.circle.fill", tint: Color(hex: 0xFFC56B))
+                                AdviceRow(text: item, symbol: "plus.circle.fill", tint: Color(hex: 0xFFC56B), trigger: isShowing)
                             }
                         }
                     }
@@ -367,7 +385,7 @@ struct WearPage: View {
             .scenePadding(.horizontal)   // keeps words clear of the screen's curved edges on every watch size
         }
         .navigationTitle("What to wear")
-        .pageSky()
+        .pageSky(animated: isShowing, detail: 0.5)
     }
 }
 
@@ -376,6 +394,8 @@ private struct AdviceRow: View {
     var text: String
     var symbol: String
     var tint: Color
+    /// The mark gives a little bounce each time this changes (the page coming into view).
+    var trigger: Bool = false
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -383,6 +403,7 @@ private struct AdviceRow: View {
                 .symbolRenderingMode(.palette)
                 .foregroundStyle(Color.black.opacity(0.85), tint)   // a dark mark on a bright coloured dot
                 .font(.footnote)
+                .modifier(PageArrivalBounce(trigger: trigger))
                 .accessibilityHidden(true)
             Text(text)
                 .font(.footnote)
@@ -396,6 +417,8 @@ private struct AdviceRow: View {
 
 struct HoursPage: View {
     @Environment(WatchModel.self) private var model
+    /// True while this page is the one on screen, so its sky only moves when someone can see it.
+    var isShowing: Bool = true
     @Environment(\.dynamicTypeSize) private var typeSize
     // Column widths grow with the text size; sized to fit the smallest watch (about 146 points between the margins).
     @ScaledMetric(relativeTo: .footnote) private var timeWidth: CGFloat = 40
@@ -419,7 +442,9 @@ struct HoursPage: View {
                                 HourRow(label: index == 0 ? "Now" : Fmt.hour(hour.time, in: weather.timeZone),
                                         hour: hour, isNow: index == 0, accent: sky.accent,
                                         stacked: typeSize.isAccessibilitySize,
-                                        timeWidth: timeWidth, iconWidth: iconWidth, tempWidth: tempWidth)
+                                        timeWidth: timeWidth, iconWidth: iconWidth, tempWidth: tempWidth,
+                                        trigger: index == 0 && isShowing)
+                                    .modifier(CrownScrollEffect())
                                 if index < hours.count - 1 {
                                     Divider().overlay(Color.white.opacity(0.12))
                                 }
@@ -448,7 +473,7 @@ struct HoursPage: View {
             .scenePadding(.horizontal)   // keeps words clear of the screen's curved edges on every watch size
         }
         .navigationTitle("Next hours")
-        .pageSky()
+        .pageSky(animated: isShowing, detail: 0.5)
     }
 }
 
@@ -461,6 +486,8 @@ private struct HourRow: View {
     var timeWidth: CGFloat
     var iconWidth: CGFloat
     var tempWidth: CGFloat
+    /// The weather mark bounces when this changes (only the "Now" row, as the page comes into view).
+    var trigger: Bool = false
 
     var body: some View {
         let chance = Int(hour.precipProbability.rounded())
@@ -501,6 +528,8 @@ private struct HourRow: View {
     private var icon: some View {
         Image(systemName: hour.condition.symbol)
             .symbolRenderingMode(.multicolor)
+            .modifier(SymbolChange(symbol: hour.condition.symbol))
+            .modifier(PageArrivalBounce(trigger: trigger))
             .accessibilityLabel(hour.condition.title)
     }
 
@@ -510,6 +539,7 @@ private struct HourRow: View {
             .foregroundStyle(.white)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
+            .modifier(NumberChange(value: hour.temperature))
     }
 
     @ViewBuilder
@@ -567,15 +597,25 @@ private struct AboutNotes: View {
 
 struct AnimalCardView: View {
     @Environment(WatchModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var animal: Animal
     @ScaledMetric(relativeTo: .title) private var pictureSize: CGFloat = 96
+    /// False for the first moment on screen, so the picture and cards can arrive.
+    @State var arrived = false
 
     var body: some View {
-        let sky = WatchSky.sky(for: model.weather)
+        let sky = WatchSky.sky(for: model.weather, units: model.units)
+        let reaction = AnimalReaction.from(model.weather, units: model.units)
+        let still = reduceMotion
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                LivingAnimal(id: animal.id, size: min(pictureSize, 130), glow: sky.glow)
+                // Tap the animal: it jumps, with a tap on the wrist.
+                LivingAnimal(id: animal.id, size: min(pictureSize, 130), glow: sky.glow,
+                             reaction: reaction, tappable: true)
                     .frame(maxWidth: .infinity)
+                    .scaleEffect(arrived || still ? 1 : 0.7)
+                    .opacity(arrived ? 1 : 0)
+                    .animation(still ? .easeInOut(duration: 0.3) : .spring(response: 0.5, dampingFraction: 0.65), value: arrived)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(animal.shortCommon)
                         .font(.headline)
@@ -587,10 +627,13 @@ struct AnimalCardView: View {
                         .italic()
                         .foregroundStyle(.softWhite)
                         .fixedSize(horizontal: false, vertical: true)
-                    StatusDots(code: animal.status, text: animal.statusText)
+                    StatusDots(code: animal.status, text: animal.statusText, arrived: arrived)
                         .padding(.top, 2)
                 }
                 .watchCard()
+                .offset(y: arrived || still ? 0 : 14)
+                .opacity(arrived ? 1 : 0)
+                .animation(still ? .easeInOut(duration: 0.3) : .spring(response: 0.5, dampingFraction: 0.8).delay(0.08), value: arrived)
                 // The short sentence in a young reader's words when there is one, otherwise the full one.
                 let sentence = animal.watchCardSentence
                 if !sentence.isEmpty || !animal.quoteSource.isEmpty {
@@ -609,14 +652,18 @@ struct AnimalCardView: View {
                         }
                     }
                     .watchCard()
+                    .offset(y: arrived || still ? 0 : 14)
+                    .opacity(arrived ? 1 : 0)
+                    .animation(still ? .easeInOut(duration: 0.3) : .spring(response: 0.5, dampingFraction: 0.8).delay(0.16), value: arrived)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .scenePadding(.horizontal)   // keeps words clear of the screen's curved edges on every watch size
         }
+        .onAppear { arrived = true }
         .navigationTitle("Animal")
         .containerBackground(for: .navigation) {
-            SkyBackdrop(sky: sky, detail: 0.5)
+            SkyBackdrop(sky: sky, animated: true, detail: 0.5)
         }
     }
 }
@@ -625,6 +672,9 @@ struct AnimalCardView: View {
 struct StatusDots: View {
     var code: String
     var text: String
+    /// When this turns true the coloured dots pop in one by one (they simply fade in under Reduce Motion).
+    var arrived: Bool = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -634,13 +684,30 @@ struct StatusDots: View {
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 3) {
                 ForEach(0..<5, id: \.self) { index in
+                    let filled = index < AnimalStatus.dots(code)
+                    let popped = arrived || !filled
                     Circle()
-                        .fill(index < AnimalStatus.dots(code) ? Color(hex: 0xFFB866) : Color.white.opacity(0.25))
+                        .fill(filled ? Color(hex: 0xFFB866) : Color.white.opacity(0.25))
                         .frame(width: 7, height: 7)
+                        .scaleEffect(popped || reduceMotion ? 1 : 0.2)
+                        .opacity(popped ? 1 : 0.3)
+                        .animation(reduceMotion ? .easeInOut(duration: 0.3)
+                                   : .spring(response: 0.35, dampingFraction: 0.55).delay(0.3 + Double(index) * 0.08),
+                                   value: arrived)
                 }
             }
             .accessibilityHidden(true)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A weather or advice mark gives one small bounce when its page comes into view. Nothing under Reduce Motion.
+struct PageArrivalBounce: ViewModifier {
+    var trigger: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.symbolEffect(.bounce, options: .nonRepeating, value: reduceMotion ? false : trigger)
     }
 }

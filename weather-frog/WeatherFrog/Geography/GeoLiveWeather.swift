@@ -83,6 +83,7 @@ struct GeoLiveWeatherCard: View {
     let country: GeoCountry
     @Environment(AppModel.self) private var model
     @State private var there: GeoLiveWeather.Reading?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(country: GeoCountry) {
         self.country = country
@@ -114,11 +115,17 @@ struct GeoLiveWeatherCard: View {
                 .padding(12)
                 .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .accessibilityElement(children: .combine)
+                .transition(.opacity)
             }
         }
         .task(id: "\(country.iso2)-\(model.units.rawValue)") {
             guard let point else { return }
-            there = await GeoLiveWeather.reading(iso2: country.iso2, point: point, units: model.units)
+            let reading = await GeoLiveWeather.reading(iso2: country.iso2, point: point, units: model.units)
+            // A task stopped part way (the units changed, or the card left the screen) must not write its old or
+            // empty answer over a newer one.
+            guard !Task.isCancelled else { return }
+            // The card fades in when the answer arrives instead of pushing the page down all at once.
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.35)) { there = reading }
         }
     }
 }

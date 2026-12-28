@@ -30,6 +30,14 @@ function makeRng(seed) {
 }
 // A damped spring: o = { x, v }.
 function spring(o, target, stiff, damp, dt) { o.v += ((target - o.x) * stiff - o.v * damp) * dt; o.x += o.v * dt; return o.x; }
+// The same spring, but while a scene is being settled it jumps straight to rest (so nothing is left mid-wobble).
+// A spring that has been knocked into nonsense (not a number) comes back to rest instead of staying broken.
+function spring2(o, target, stiff, damp, dt) {
+  if (SNAP || !Number.isFinite(o.x) || !Number.isFinite(o.v)) { o.x = target; o.v = 0; return target; }
+  return spring(o, target, stiff, damp, dt);
+}
+// Damping for a spring of this stiffness that overshoots a little and settles (ratio 1 would not overshoot at all).
+const dampFor = (stiff, ratio) => 2 * Math.sqrt(stiff) * ratio;
 
 // ---------------------------------------------------------------- pictures
 const pictures = new Map();
@@ -175,23 +183,24 @@ const QUAD_CROWN = {
 //   fast: the gait it changes to above `from` leg lengths a second (off: when each foot lands; air: how high it flies)
 const QUAD_KINDS = {
   // Giant pandas: a slow, rolling, flat-footed four-beat walk, head carried low and swinging.
-  bear: { ride: 0.975, hip: 0.3, leg: 0.95, span: 0.56, stride: 1.3, duty: 0.68, lag: 0.22, lift: 0.11, vault: 1, heel: 0.4, toe: 0.25, elbow: 1, knee: -1, headLow: 0.12, nod: 0.06, settle: 0.36, up: 1.0, ease: 14,
+  //   (headK: how stiff the neck is, so how quickly the head turns; liftF: front feet carried higher than back ones)
+  bear: { ride: 0.975, hip: 0.3, leg: 0.95, span: 0.56, stride: 1.3, duty: 0.68, lag: 0.22, lift: 0.14, liftF: 1.15, vault: 1, heel: 0.4, toe: 0.25, elbow: 1, knee: -1, headLow: 0.12, nod: 0.06, settle: 0.36, up: 1.0, ease: 14, headK: 70,
     fast: { from: 2.3, off: [0.52, 0.66, 0, 0.12], duty: 0.42, stride: 2.4, lift: 0.3, air: 0.1 } },
   // Red pandas: lighter and quicker on their feet, nearer a trot, the long tail held out behind.
-  red: { ride: 0.96, hip: 0.25, leg: 0.92, droop: 0.2, stride: 1.35, duty: 0.62, lag: 0.32, lift: 0.15, vault: 0.8, heel: 0.42, toe: 0.3, elbow: 1, knee: -1, headLow: 0.04, nod: 0.05, settle: 0.24, up: 0.95, ease: 18,
+  red: { ride: 0.96, hip: 0.25, leg: 0.92, droop: 0.2, stride: 1.35, duty: 0.62, lag: 0.32, lift: 0.16, liftF: 1.1, vault: 0.8, heel: 0.42, toe: 0.3, elbow: 1, knee: -1, headLow: 0.04, nod: 0.05, settle: 0.24, up: 0.95, ease: 18, headK: 110,
     fast: { from: 2.1, off: [0.5, 0.6, 0, 0.08], duty: 0.4, stride: 2.4, lift: 0.32, air: 0.14 } },
   // Koalas: an awkward waddling walk on the ground; in a hurry, a bounding gallop with the back feet landing together.
-  koala: { ride: 0.93, hip: 0.22, leg: 0.88, stride: 1.1, duty: 0.66, lag: 0.27, lift: 0.15, vault: 1, heel: 0.32, toe: 0.3, elbow: 1, knee: -1, headLow: 0.02, nod: 0.07, settle: 0.34, up: 1.05, sleepUp: 0.55, ease: 14,
+  koala: { ride: 0.93, hip: 0.22, leg: 0.88, stride: 1.1, duty: 0.66, lag: 0.27, lift: 0.17, liftF: 1.1, vault: 1, heel: 0.32, toe: 0.3, elbow: 1, knee: -1, headLow: 0.02, nod: 0.07, settle: 0.34, up: 1.05, sleepUp: 0.55, ease: 14, headK: 55,
     fast: { from: 1.5, off: [0.5, 0.58, 0, 0.06], duty: 0.42, stride: 2.0, lift: 0.3, air: 0.12 } },
   // Sloths on the ground: belly almost dragging, one long hooked arm at a time reaching far ahead, then hauling.
-  sloth: { ride: 0.48, hip: 0.2, stride: 1.35, duty: 0.82, lag: 0.25, lift: 0.3, vault: 0.25, heel: 0.3, toe: 0.7, elbow: 1, knee: -1, headLow: -0.1, nod: 0.03, settle: 1.2, up: 0.9, ease: 5,
+  sloth: { ride: 0.48, hip: 0.2, stride: 1.35, duty: 0.82, lag: 0.25, lift: 0.3, liftF: 1.5, vault: 0.25, heel: 0.3, toe: 0.7, elbow: 1, knee: -1, headLow: -0.1, nod: 0.03, settle: 1.2, up: 0.9, ease: 5, headK: 14, turn: 0.4,
     reachF: 0.5, reachB: 0.3, surge: 0.07 },
   // Patagonian maras: long straight legs, a neat walk; at speed a bounding gallop, and now and then a stiff-legged stot.
-  mara: { ride: 0.96, hip: 0.14, grazeRot: 0.75, grazeLow: 0.8, stride: 1.25, duty: 0.62, lag: 0.25, lift: 0.22, vault: 0.75, heel: 0.7, toe: 0.2, elbow: -1, knee: 1, headLow: 0, nod: 0.04, settle: 0.2, up: 0, ease: 18,
+  mara: { ride: 0.96, hip: 0.14, grazeRot: 0.75, grazeLow: 0.8, stride: 1.25, duty: 0.62, lag: 0.25, lift: 0.22, vault: 0.75, heel: 0.7, toe: 0.2, elbow: -1, knee: 1, headLow: 0, nod: 0.04, settle: 0.2, up: 0, ease: 18, headK: 130,
     fast: { from: 2.2, off: [0.5, 0.6, 0, 0.1], duty: 0.36, stride: 3.0, lift: 0.34, air: 0.16 },
     stot: { off: [0.03, 0.07, 0, 0.04], duty: 0.34, stride: 2.4, lift: 0.36, air: 0.4 } },
   // Guinea pigs: tiny legs under a low body, a level-backed scurrying trot.
-  cavy: { ride: 0.86, hip: 0.3, legScale: 0.6, grazeRot: 0.2, stride: 1.5, duty: 0.6, lag: 0.5, lift: 0.16, vault: 0.3, heel: 0.5, toe: 0.2, elbow: 1, knee: -1, headLow: 0.03, nod: 0.02, settle: 0.14, up: 0, ease: 24,
+  cavy: { ride: 0.86, hip: 0.3, legScale: 0.6, grazeRot: 0.2, stride: 1.5, duty: 0.6, lag: 0.5, lift: 0.16, vault: 0.3, heel: 0.5, toe: 0.2, elbow: 1, knee: -1, headLow: 0.03, nod: 0.02, settle: 0.14, up: 0, ease: 24, headK: 170,
     fast: { from: 2.2, off: [0.5, 0, 0, 0.5], duty: 0.5, stride: 1.9, lift: 0.2, air: 0 } },
 };
 // Measures a leg picture once (per picture and part): where its column, knee, ankle and toes are, so the leg can be
@@ -281,6 +290,10 @@ class QuadBody extends Body {
     this.ph = ch.rand(); this.fast = 0; this.stot = 0; this.still = 1; this.air = 0; this.up = 0; this.graze = 0; this.surge = 0; this.lastFacing = ch.facing;
     this.hb = this.H; this.hf = this.H; this.bob = 0;
     this.head = { x: 0, v: 0 }; this.tail = { x: 0, v: 0 }; this.wag = 0; this.ta = [0, 0, 0, 0, 0];
+    // Follow-through: each tail joint swings on its own spring, so a swish travels down the tail and overshoots;
+    // the legs give on landing and spring back (give); in the air the legs tuck going up and reach down coming down (fall).
+    this.tv = [0, 0, 0, 0, 0]; this.give = { x: 0, v: 0 }; this.fallV = 0; this.fall = 0; this.wasGround = true;
+    this.hk = K.headK || 90; this.hd = dampFor(this.hk, 0.62);
     this.natural = raw * (sloth ? 0.6 : 0.9) + this.bh * 0.62 + P.head[3] * 0.55; this.fit = sloth ? 0.66 : 0.8;
   }
   update(dt) {
@@ -312,7 +325,8 @@ class QuadBody extends Body {
         if (moving) { const up = p >= duty ? (p - duty) / (1 - duty) : p < duty * 0.5 ? 1 : 0; ft.u += dph / (1 - duty) + Math.max(0, up - ft.u) * Math.min(1, dt * 9); }   // a foot that left late hurries; one that left early does not
         else ft.u += dt / K.settle;
         if (ft.u >= 1) { ft.u = 1; ft.sw = false; ft.x = to; ft.lift = 0; }
-        else { ft.x = lerp(ft.from, to, smooth(ft.u)); ft.lift = lift * (moving ? 1 : 0.55) * Math.pow(Math.sin(Math.PI * ft.u), 0.8); }
+        // (The foot snaps up early in the swing and is set down gently: the highest point comes before half way.)
+        else { ft.x = lerp(ft.from, to, smooth(ft.u)); ft.lift = lift * (i < 2 ? K.liftF || 1 : 1) * (moving ? 1 : 0.55) * Math.pow(Math.sin(Math.PI * Math.pow(ft.u, 0.8)), 0.8); }
         want = lerp(K.heel, -K.toe, smooth(ft.u * 1.2));        // the foot hangs toes down as it leaves, toes up as it reaches
       } else {
         const local = ((ft.x - ch.x) * ch.facing) / k, behind = (home - local) * dl;
@@ -335,24 +349,46 @@ class QuadBody extends Body {
     this.up = approach(this.up, eating && K.up && !lie ? 1 : 0, 4, dt);
     this.graze = approach(this.graze, eating && !K.up ? 1 : 0, 4, dt);
     this.air = approach(this.air, ground ? 0 : 1, 14, dt);
+    this.fall = approach(this.fall, ground ? 0 : clamp(-ch.vy / (ch.g * 0.12 + 1e-6), 0, 1), 10, dt);   // coming down: the legs reach for the ground
     const up = this.up, low = Math.max(sit, up), seat = this.seat, napUp = K.sleepUp || 0;
     let hb = ground ? hipH(2, 3) : this.H, hf = ground ? hipH(0, 1) : this.H;
     if (g > 0.001) { const mid = (hb + hf) / 2, d = clamp(hf - hb, -this.span * 0.3, this.span * 0.3); hb = mid - d / 2; hf = mid + d / 2; }   // a galloper rocks; it does not rear
     hf = lerp(hf, Math.max(seat, hf * (K.grazeLow || 0.9)), this.graze);                                       // a grazer dips its shoulders to the grass
     hb = lerp(hb, seat, low); hf = lerp(hf, hf * 0.88, sit * (1 - up)); hf = lerp(hf, seat + this.span * Math.sin(K.up || 0), up);
     hb = lerp(hb, seat, lie); hf = lerp(hf, seat + this.span * Math.sin(napUp), lie);
-    this.hb = approach(this.hb, hb, K.ease, dt); this.hf = approach(this.hf, hf, K.ease, dt);
+    // Landing: the legs give under the weight and spring back, a little past level, then settle (follow-through).
+    if (!ground) this.fallV = ch.vy;
+    else if (!this.wasGround && !SNAP) this.give.v += clamp(-this.fallV / (ch.g * 0.3 + 1e-6), 0, 1.4) * 5;
+    this.wasGround = ground;
+    spring2(this.give, 0, 150, dampFor(150, 0.42), dt);
+    const give = clamp(this.give.x, -0.25, 0.6) * L;
+    // Breathing lifts the shoulders a little with each breath (deeper when panting), so the chest is seen to move.
+    const breath = ground ? Math.sin(ch.t * ch.breathRate + ch.seedPhase) * L * 0.012 * (1 + ch.pant) * (1 - g) : 0;
+    this.hb = approach(this.hb, hb - give * 0.8, K.ease, dt); this.hf = approach(this.hf, hf - give + breath, K.ease, dt);
     // A hauling animal (the sloth) slides forward in pulses: it hangs back as an arm reaches, then drags up to it.
-    this.surge = approach(this.surge, moving && K.surge ? Math.sin(this.ph * TAU * 2 + 1.2) * K.surge * L : 0, 8, dt);
+    // Standing a while, any animal shifts its weight slowly forward and back over its planted feet.
+    const idle = !moving && ground && lie < 0.5 ? smooth(clamp((this.still - 1) / 2.5, 0, 1)) : 0;
+    this.surge = approach(this.surge, (moving && K.surge ? Math.sin(this.ph * TAU * 2 + 1.2) * K.surge * L : 0) + idle * Math.sin(ch.t * 0.42 + ch.seedPhase * 3) * 0.035 * L * (1 - up), 8, dt);
     // ---- head, tail
     const chew = up * (0.22 + 0.05 * Math.sin(ch.t * 13) + 0.2 * Math.max(0, Math.sin(ch.t * 1.7 + ch.seedPhase)));
     const sniffing = (ch.sniff > 0 ? (0.55 + 0.12 * Math.sin(ch.t * 16)) * (1 - up) : 0) + this.graze * this.grazeRot;
     const stride = moving ? Math.sin((this.ph - K.lag) * TAU * 2 + 0.5) * K.nod * (1 - g) + K.headLow * sp + air * 0.5 * Math.sin(this.ph * TAU + 1) : 0;
-    spring(this.head, stride + ch.look * 0.3 + lie * (0.42 + napUp * 0.6) + ch.nod + sniffing + chew + Math.sin(ch.t * 0.8 + ch.seedPhase) * 0.05, 90, 12, dt);
+    // (Each kind has its own neck: a sloth's head turns slowly and drifts, a guinea pig's darts. A head tilt or a
+    // quick twitch now and then, and the head dips a little as the legs give on landing.)
+    if (ch.flick) this.head.v += ch.flick * 2.4 * Math.sqrt(this.hk / 90);
+    spring2(this.head, stride + ch.look * 0.3 + lie * (0.42 + napUp * 0.6) + ch.nod + sniffing + chew + Math.sin(ch.t * 0.8 + ch.seedPhase) * 0.05 + ch.tilt + this.give.x * 0.12, this.hk, this.hd, dt);
     this.wag = Math.max(0, this.wag - dt);
-    spring(this.tail, 0.12 - 0.3 * sp + (moving ? Math.sin(this.ph * TAU + 0.8) * 0.09 : 0) + ch.wind * 0.3 + (this.wag > 0 ? Math.sin(ch.t * 14) * 0.4 : Math.sin(ch.t * 1.3 + ch.seedPhase) * 0.07) - lie * 0.3 + up * 0.5, 60, 9, dt);
+    // A swish eases out as it ends, rather than stopping dead.
+    spring(this.tail, 0.12 - 0.3 * sp + (moving ? Math.sin(this.ph * TAU + 0.8) * 0.09 : 0) + ch.wind * 0.3 + (this.wag > 0 ? Math.sin(ch.t * 14) * 0.4 * Math.min(1, this.wag * 2.5) : Math.sin(ch.t * 1.3 + ch.seedPhase) * 0.07) - lie * 0.3 + up * 0.5 - this.give.x * 0.4, 60, 9, dt);
     this.ta[0] = this.tail.x - (K.droop || 0.5);
-    for (let i = 1; i < this.ta.length; i++) this.ta[i] = approach(this.ta[i], this.ta[i - 1] + 0.14, 13 - i * 2, dt);   // each part of the tail follows the one before
+    // Each part of the tail follows the one before on a spring of its own, looser toward the tip: a swish rolls
+    // down the tail as a wave and the tip overshoots and swings back (overlapping action).
+    const ta = this.ta, tv = this.tv;
+    for (let i = 1; i < ta.length; i++) {
+      const to = ta[i - 1] + 0.14;
+      if (SNAP || !Number.isFinite(ta[i] + tv[i])) { ta[i] = to; tv[i] = 0; continue; }
+      const kk = 170 - i * 28; tv[i] += ((to - ta[i]) * kk - tv[i] * dampFor(kk, 0.5)) * dt; ta[i] = clamp(ta[i] + tv[i] * dt, to - 1.2, to + 1.2);
+    }
     this.top = (this.hb + this.hf) / 2 + this.bh * 0.62 + this.P.head[3] * 0.5 * (1 - lie * 0.6) + up * this.span * 0.25;
   }
   frame() {
@@ -401,7 +437,9 @@ class QuadBody extends Body {
       else mix(up, hip.x + len * 0.8, depth - a * 0.8, -1.15);                                                      // back legs stuck out in front, soles showing
     }
     if (lie > 0.01) mix(lie, hip.x + L * (front ? 0.85 : 0.62), depth - a, 0);                                       // tucked forward to sleep
-    if (this.air > 0.01) mix(this.air, hip.x + L * (front ? 0.3 : -0.28), hip.y + len * 0.74, front ? -0.3 : 0.7);   // legs reach and trail in the air
+    // In the air: going up, the front legs tuck and the back legs trail from the push; coming down, all four reach
+    // down and forward for the ground, so it lands on straight legs and they give (see update).
+    if (this.air > 0.01) { const fl = this.fall; mix(this.air, hip.x + L * (front ? lerp(0.36, 0.3, fl) : lerp(-0.4, -0.12, fl)), hip.y + len * (front ? lerp(0.58, 0.95, fl) : lerp(0.72, 0.95, fl)), front ? lerp(-0.45, -0.15, fl) : lerp(0.9, 0.2, fl)); }
     if (i === 2 && ch.scratch > 0 && !ch.airborne) { const w = smooth(Math.min(1, ch.scratch * 3)); mix(w, hip.x + L * 0.55, hip.y + L * (0.2 + 0.06 * Math.sin(ch.t * 26)), 0.4); }
     if (i === 0 && ch.armWave && !ch.airborne) { const aw = stageArm(ch); if (aw) mix(aw.w, hip.x + L * aw.x, hip.y - L * aw.y, -0.6); }   // a slow happy wave of the near arm (stage-tricks.js)
     let kn = reach(hip.x, hip.y, ax, ay, g.t * ls, g.s * ls, front ? K.elbow : K.knee);
@@ -475,6 +513,7 @@ class FrogBody extends Body {
     this.legs = [0, 1].map(() => ({ held: false, fly: 0, ox: 0, oy: 0, fa: 0, hx: 0, hy: 0, kx: 0, ky: 0, ax: 0, ay: 0, rot: 0, flip: 1 }));
     this.arms = [0, 1].map(() => ({ off: false, fly: 0, ox: 0, oy: 0, sx: 0, sy: 0, ex: 0, ey: 0, hx: 0, hy: 0 }));
     this.waveA = 0; this.swallow = 0; this.nod0 = 0; this.ready = false;
+    this.settle = { x: 0, v: 0 };   // landing: the body sinks onto its folded legs, rises a little past rest and settles
     this.natural = this.bh * 0.95 + this.sitH; this.fit = 0.66;
   }
   eyesShut() { return super.eyesShut() || (this.swallow > 0 && this.swallow < 0.3); }   // a frog shuts its eyes to swallow: they sink in and push the food down
@@ -505,7 +544,8 @@ class FrogBody extends Body {
     const ch = this.ch, st = this.st, k = ch.k, air = ch.airborne, L = this.reachL, la = this.la, bw = this.bw, bh = this.bh, gy = ch.y / k;
     if (!this.ft || SNAP || ch.facing !== this.faced) { this.plant(); this.faced = ch.facing; }
     if (air && !this.wasAir) { this.airT = 0; this.legs[0].held = this.legs[1].held = true; this.power = clamp(Math.hypot(ch.vx, ch.vy) / (ch.size * 2.6), 0.25, 1); }
-    if (!air && this.wasAir) { this.plant(); this.land = 1; this.legs[0].held = this.legs[1].held = false; }
+    if (!air && this.wasAir) { this.plant(); this.land = 1; this.legs[0].held = this.legs[1].held = false; if (!SNAP) this.settle.v += 5 + 4 * this.power; }
+    spring2(this.settle, 0, 170, dampFor(170, 0.4), dt);
     this.wasAir = air; this.land = Math.max(0, this.land - dt * 3.2);
     if (air) this.airT += dt;
     const moving = !air && Math.abs(ch.vx) > ch.pace * 0.06;
@@ -522,14 +562,16 @@ class FrogBody extends Body {
     const gulpDip = this.swallow > 0 && this.swallow < 0.3 ? Math.sin(Math.PI * this.swallow / 0.3) : 0, lunge = eating ? clamp(ch.nod * 1.6, 0, 1) : 0;
     // Hips: folded low when sitting, carried high to walk, thrown up and forward over the planted feet to leap.
     const squash = Math.sin(Math.PI * Math.min(1, this.land * 1.2)), beat = Math.sin(this.ph * TAU * 2);
-    const ground = this.sitH * (1 - 0.3 * ch.crouch - 0.36 * ch.asleep - 0.4 * squash) + w * this.lt * (st.rise + 0.05 * beat);
+    const ground = this.sitH * (1 - 0.3 * ch.crouch - 0.36 * ch.asleep - 0.4 * squash - 0.3 * clamp(this.settle.x, -0.4, 0.8)) + w * this.lt * (st.rise + 0.05 * beat);
     this.hip = approach(this.hip, air ? L * 0.5 : lerp(ground, L * 0.62, push), air ? 7 : push > 0 ? 40 : this.land > 0 ? 13 : 16, dt);
     this.fwd = approach(this.fwd, air ? 0 : push * L * 0.75 + lunge * bw * 0.2 + w * st.sway * bw * 0.035 * Math.sin(this.ph * TAU * 2 + 1), air ? 5 : push > 0 ? 40 : 18, dt);
     // Pitch: nose up to leap, along the arc in the air, nose down to land on the hands; level when walking so the hands still reach.
-    let pitch = this.sit + ch.asleep * 0.22 + gulpDip * 0.07;
+    // (A frog turns its whole body to look: a slow tilt now and then, and the nose dips as it lands and comes up again.)
+    let pitch = this.sit + ch.asleep * 0.22 + gulpDip * 0.07 + ch.tilt * 0.3 + clamp(this.settle.x, -0.4, 0.8) * 0.08;
     if (air) pitch = this.sit + clamp(-Math.atan2(ch.vy, Math.abs(ch.vx) + ch.size * 0.5) * 0.62 + 0.14, -0.24, 0.42);
     else if (push > 0) pitch = this.sit - 0.16 * push;
     else pitch += w * (clamp(Math.asin(clamp((this.hip + bh * 0.08 - la * 0.84) / (bw * 0.5), -0.2, 0.6)), 0, 0.34) + 0.025 * Math.sin(this.ph * TAU * 2 + 2.2)) - 0.1 * ch.crouch + lunge * 0.1;
+    if (ch.flick) this.pitch.v += ch.flick * 0.9;
     spring(this.pitch, pitch + ch.nod * 0.5, 120, 14, dt);
     this.top = this.hip + bh;
     const f = this.frame();
@@ -653,14 +695,15 @@ const CROWN = { sihek: [0.4, 0.07], alala: [0.66, 0.08] };
 //   hz: wingbeats a second at full effort (cruising is about three quarters of it)
 //   up, dn: how far the wing rises above and falls below level (radians); fwd: how far forward it sweeps at the bottom
 //   (the wing pictures lean back by themselves, so this is more than it looks)
-//   D: share of the beat spent on the downstroke; fold: how far the wrist folds on the upstroke; lag: how far the
+//   D: share of the beat spent on the downstroke (under half: the power stroke is quick, the recovery slower);
+//   glide: holds its wings out and glides on the way down, between bursts of beats; fold: how far the wrist folds on the upstroke; lag: how far the
 //   outer wing trails the inner wing (share of a beat); bob, rock: how much the body lifts and pitches with each beat
 //   gait: how a bird goes on the ground; perch: how upright it sits (radians, nose up is negative)
 const FLYER_KIND = {
-  alala: { hz: 4.6, up: 1.15, dn: 0.85, fwd: 0.7, D: 0.56, fold: 0.6, lag: 0.09, bob: 0.1, rock: 0.07, gait: "walk", perch: 0 },      // a crow: deep, deliberate beats; walks, hops when it hurries
-  sihek: { hz: 9, up: 0.8, dn: 0.55, fwd: 0.8, D: 0.5, fold: 0.45, lag: 0.07, bob: 0.045, rock: 0.03, gait: "hop", perch: -0.2 },     // a kingfisher: fast shallow beats; sits upright, only hops
-  fox: { hz: 3.6, up: 1.0, dn: 1.05, fwd: 1.35, D: 0.58, fold: 0.75, lag: 0.11, bob: 0.13, rock: 0.1 },                               // a flying fox: slow deep beats that reach far forward
-  tiny: { hz: 11, up: 0.95, dn: 0.9, fwd: 1.2, D: 0.52, fold: 0.6, lag: 0.1, bob: 0.07, rock: 0.06, flutter: 1 },                    // a tiny bat: a fast flutter, never quite steady
+  alala: { hz: 4.6, up: 1.15, dn: 0.85, fwd: 0.7, D: 0.44, glide: 1, fold: 0.6, lag: 0.09, bob: 0.1, rock: 0.07, gait: "walk", perch: 0 },      // a crow: deep, deliberate beats; walks, hops when it hurries
+  sihek: { hz: 9, up: 0.8, dn: 0.55, fwd: 0.8, D: 0.45, fold: 0.45, lag: 0.07, bob: 0.045, rock: 0.03, gait: "hop", perch: -0.2 },     // a kingfisher: fast shallow beats; sits upright, only hops
+  fox: { hz: 3.6, up: 1.0, dn: 1.05, fwd: 1.35, D: 0.46, fold: 0.75, lag: 0.11, bob: 0.13, rock: 0.1 },                               // a flying fox: slow deep beats that reach far forward
+  tiny: { hz: 11, up: 0.95, dn: 0.9, fwd: 1.2, D: 0.47, fold: 0.6, lag: 0.1, bob: 0.07, rock: 0.06, flutter: 1 },                    // a tiny bat: a fast flutter, never quite steady
 };
 // Where the wing is in its beat. u: how far through the beat (0 = top, wings up). Fills o.e (1 = fully up, -1 = fully
 // down) and o.fold (0 on the downstroke, rising to 1 in the middle of the upstroke).
@@ -694,6 +737,7 @@ class FlyerBody extends Body {
     this.hip = this.hipH * 0.93; this.sink = { x: 0, v: 0 }; this.lurch = { x: 0, v: 0 }; this.bobS = { x: 0, v: 0 };
     this.wasAir = false; this.airT = 0; this.push = 0; this.plantX = 0; this.alt = 0; this.lagY = 0; this.peckAmt = 0; this.hangS = this.bat ? 1 : 0; this.hang = this.hangS; this.fan = 0; this.effort = 0;
     this.s1 = { e: 1, fold: 0 }; this.s2 = { e: 1, fold: 0 }; this.f = { x: 0, y: 0, rot: 0 }; this.stand = this.legL;
+    this.glide = 0; this.puff = { x: 0, v: 0 };   // gliding; feathers fluffed up (cold, a shake, a ruffle)
   }
   // Where foot i is, forward of the body, in body units.
   rel(i) { return ((this.feet[i].x - this.ch.x) * this.ch.facing) / this.ch.k; }
@@ -747,11 +791,16 @@ class FlyerBody extends Body {
     this.wasAir = flying; this.airT = flying ? this.airT + dt : 0;
     const stretchOpen = ch.wingStretch > 0 ? (bat ? 0.28 : 0.85) * Math.sin(Math.PI * Math.min(1, ch.wingStretch / 0.9)) : 0;
     this.open = approach(this.open, flying ? 1 : stretchOpen, flying ? 14 : 9, dt);
-    const effort = flying ? clamp(0.55 + ch.vy / (ch.pace * 0.8) + Math.abs(ch.ax) * 0.4, 0.25, 1.3) : 0;
-    this.effort = approach(this.effort || 0, effort, 6, dt);
-    this.flap += dt * TAU * K.hz * (0.45 + 0.55 * this.effort) * ch.tempo;
+    const effort = flying ? clamp(0.55 + ch.vy / (ch.pace * 0.8) + Math.abs(Number.isFinite(ch.ax) ? ch.ax : 0) * 0.4, 0.25, 1.3) : 0;
+    this.effort = approach(Number.isFinite(this.effort) ? this.effort : 0, effort, 6, dt);
+    // A big bird coming down glides: the beat slows almost to nothing with the wings held out, then picks up again.
+    const gliding = !!K.glide && flying && !ch.landing && this.airT > 0.5 && ch.vy < -ch.pace * 0.15;
+    this.glide = approach(this.glide, gliding ? 1 : 0, gliding ? 2.5 : 6, dt);
+    this.flap += dt * TAU * K.hz * (0.45 + 0.55 * this.effort) * (1 - 0.8 * this.glide) * (ch.tempo || 1);
+    if (!Number.isFinite(this.flap)) this.flap = 0;
     const u = this.flap / TAU - Math.floor(this.flap / TAU);
-    const down = !flying || ch.landing;
+    // (Legs come down before touching: also on any low descent, not only once the landing is planned.)
+    const down = !flying || ch.landing || (!bat && ch.vy < 0 && ch.y < ch.size * 0.3);
     this.gear = approach(this.gear, down ? 1 : 0, down ? 12 : 5, dt);
     this.reach = approach(this.reach, flying && down ? 1 : 0, 10, dt);     // feet reach forward for the ground
     // In the air the body pitches with the climb, rocks nose-up against each downstroke, and rears back to brake.
@@ -763,7 +812,8 @@ class FlyerBody extends Body {
       this.hangS = flying ? Math.min(this.hangS, 1 - smooth((this.airT - 0.07) / 0.4)) : approach(this.hangS, 1, 8, dt);
       this.hang = this.hangS;
       this.fan = approach(this.fan, !flying && ch.pant > 0 && K === FLYER_KIND.fox ? 1 : 0, 3, dt);   // a flying fox fans itself in the heat
-      spring(this.pitch, pitch + ch.nod * 0.4, 70, 11, dt);
+      if (ch.flick && !flying) this.sway.v += ch.flick * 0.8;   // a hanging bat shifts its grip now and then
+      spring(this.pitch, pitch + ch.nod * 0.4 + (flying ? 0 : ch.tilt * 0.5), 70, 11, dt);
       spring(this.tail, 0, 60, 9, dt);
       spring(this.sway, ch.wind * 0.22 + Math.sin(ch.t * 1.1 + ch.seedPhase) * 0.04, 22, 2.2, dt);
       this.stand = this.legL * this.gear * (1 - 0.3 * ch.asleep);
@@ -790,8 +840,11 @@ class FlyerBody extends Body {
     // A kingfisher on its perch bobs: a quick dip of the whole body with a flick of the tail, every few seconds.
     const bc = (ch.t * 0.37 + ch.seedPhase) % 1, dip = K.gait === "hop" && !flying && !moving && ch.asleep < 0.3 && bc < 0.16 ? Math.sin(Math.PI * bc / 0.16) * Math.abs(Math.sin(TAU * bc / 0.08)) : 0;
     spring(this.sink, 0, 160, 15, dt);
+    // Feathers: fluffed up in the cold, shaken out in the rain (a quick puff, then sleek again), sleeked in flight.
+    if (ch.flick && !flying) { if (this.tail) this.tail.v += ch.flick * 7; }
+    spring2(this.puff, flying ? -0.3 : 0.6 * (ch.shiver || 0) + (ch.shakeT > 0 ? 1.2 * Math.sin(Math.PI * clamp(1 - ch.shakeT / 0.7, 0, 1)) : 0) + ch.asleep, 40, dampFor(40, 0.5), dt);
     const upright = (K.perch || 0) * (flying || moving ? 0 : 1) * (1 - this.peckAmt) * (1 - 0.5 * ch.asleep);
-    spring(this.pitch, pitch + ch.nod * 0.4 + this.peckAmt * 1.15 + upright + (flying ? 0 : ch.look * 0.12 + this.lurch.x * 0.045 - dip * 0.16 + (this.hopping ? 0.12 * Math.cos(Math.PI * this.feet[0].u) : 0)), flying ? 70 : 110, flying ? 11 : 14, dt);
+    spring(this.pitch, pitch + ch.nod * 0.4 + this.peckAmt * 1.15 + upright + (flying ? 0 : ch.look * 0.12 + ch.tilt * 0.4 + this.lurch.x * 0.045 - dip * 0.16 + (this.hopping ? 0.12 * Math.cos(Math.PI * this.feet[0].u) : 0)), flying ? 70 : 110, flying ? 11 : 14, dt);
     spring(this.tail, flying ? -this.pitch.x * 0.5 - 0.22 * Math.cos(TAU * (u - K.D * 0.6)) * (0.5 + 0.5 * this.effort) - 0.5 * this.reach : Math.sin(ch.t * 2.1 + ch.seedPhase) * 0.06 + ch.wind * 0.2 + dip * 0.5 + this.peckAmt * 0.25 - this.lurch.x * 0.05 - upright * 0.6, 60, 9, dt);
     spring(this.sway, ch.wind * 0.22 + Math.sin(ch.t * 1.1 + ch.seedPhase) * 0.04, 22, 2.2, dt);
     // Taking off: the feet stay on the ground while the legs straighten and throw the body up, then they let go and trail.
@@ -813,7 +866,7 @@ class FlyerBody extends Body {
   // Where the middle of the body picture is, and how it is turned, for this moment.
   frame() {
     const f = this.f, ch = this.ch, K = this.K, u = this.flap / TAU - Math.floor(this.flap / TAU);
-    const beat = ch.airborne ? -Math.cos(TAU * (u - K.D - 0.1)) * this.bh * K.bob * Math.min(1, this.airT * 4) : 0;   // lifted by each downstroke, sinking on each upstroke
+    const beat = ch.airborne ? -Math.cos(TAU * (u - K.D - 0.1)) * this.bh * K.bob * Math.min(1, this.airT * 4) * (1 - this.glide) : 0;   // lifted by each downstroke, sinking on each upstroke
     if (this.bat) {
       const hang = this.hang, twigY = -ch.hangHeight / ch.k, fl = K.flutter && ch.airborne ? 1 - hang : 0;
       f.rot = lerp(this.pitch.x, Math.PI / 2 + this.sway.x - ch.nod * 0.5 * hang, smooth(hang));
@@ -856,7 +909,7 @@ class FlyerBody extends Body {
   // drawn in; the outer wing always a moment behind the inner.
   wing(ctx, far) {
     const K = this.K, ch = this.ch, o = this.open, u = this.flap / TAU + (far ? 0.035 : 0);
-    const s1 = flyerStroke(u, K.D, this.s1), s2 = flyerStroke(u - K.lag, K.D, this.s2), amp = (0.72 + 0.34 * this.effort) * (0.35 + 0.65 * o), flare = 0.3 * this.reach;
+    const s1 = flyerStroke(u, K.D, this.s1), s2 = flyerStroke(u - K.lag, K.D, this.s2), amp = (0.72 + 0.34 * this.effort) * (0.35 + 0.65 * o) * (1 - 0.82 * this.glide), flare = 0.3 * this.reach + 0.2 * this.glide;   // gliding: wings held out in a shallow V
     const th1 = (s1.e > 0 ? K.up : K.dn) * s1.e * amp + flare, th2 = (s2.e > 0 ? K.up : K.dn) * s2.e * amp * 1.15 + flare;
     const a1 = lerp(0.15, -K.fwd, (1 - s1.e) / 2) + 0.35 * this.reach, a2 = lerp(0.25, -K.fwd * 1.15, (1 - s2.e) / 2) + K.fold * s2.fold * 0.9 + 0.35 * this.reach;
     this.wingAt(ctx, far, th1, th2, a1, a2, (1 - 0.3 * K.fold * s1.fold) * (0.4 + 0.6 * o), (1 - 0.5 * K.fold * s2.fold) * (0.4 + 0.6 * o), 1 - 0.3 * K.fold * s2.fold, clamp(o * 3 - 0.6, 0, 1));
@@ -911,7 +964,7 @@ class FlyerBody extends Body {
     };
     if (P.leg) { leg(1); leg(0); }
     ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
-    const fluff = 1 + 0.05 * ch.asleep + Math.sin(ch.t * ch.breathRate + ch.seedPhase) * 0.015;
+    const fluff = 1 + 0.05 * clamp(this.puff.x, -0.4, 1.5) + Math.sin(ch.t * ch.breathRate + ch.seedPhase) * 0.015 * (1 + ch.pant);
     if (P.tail) this.put(ctx, "tail", -this.bw * 0.4, this.bh * 0.02, this.tail.x - 0.1, P.tail[2] * 0.95, P.tail[3] * 0.5, 1, 1 + 0.3 * this.reach);   // the tail fans to brake
     if (o > 0.05 && air) { ctx.save(); ctx.translate(this.bw * 0.1, -this.bh * 0.14); this.wing(ctx, true); ctx.restore(); }
     ctx.save(); ctx.scale(fluff, fluff); this.part(ctx, this.eyesShut() && P.bodyShut ? "bodyShut" : "body", this.bw / 2, this.bh / 2); ctx.restore();
@@ -1039,11 +1092,12 @@ class SnakeBody extends Body {
     want = want * (1 - 0.85 * ch.asleep) + ch.nod * (ch.nod < 0 ? 1.4 : this.hood ? 0.6 : 0.8);
     spring(this.lift, want, 40, 9, dt);
     // The tongue flicks in bursts: out and in a few times, then a pause. (Character asks for one by setting `tongue`.)
+    if (ch.flick && awake) this.tongue = 0.3;   // an idle moment: it tastes the air
     if (this.tongue > 0) { this.flick = Math.max(this.flick, 0.58); this.tongue = 0; }
     this.flick = Math.max(0, this.flick - dt); this.tWait -= dt * (sp > 0.08 ? 1.4 : 1);
     if (this.tWait <= 0 && awake) { this.flick = 0.58 + Math.floor(ch.rand() * 3) * 0.3; this.tWait = K.tongue * (0.5 + ch.rand()); }
     this.rip = approach(this.rip, clamp(ch.ripple, 0, 1), 5, dt);
-    this.sway = approach(this.sway, ch.look * 0.8 + this.peri * Math.sin(ch.t * 1.6 + ch.seedPhase) * 0.9 + (ch.state === "special" ? Math.sin(ch.stateT * 3) * 0.8 : 0), 5, dt);
+    this.sway = approach(this.sway, ch.look * 0.8 + ch.tilt * 1.5 + this.peri * Math.sin(ch.t * 1.6 + ch.seedPhase) * 0.9 + (ch.state === "special" ? Math.sin(ch.stateT * 3) * 0.8 : 0), 5, dt);
 
     // ---- 1. on the ground: each point of the body sits where the head was, that far back along its path.
     const sH = this.sH = this.ts[this.ti] + Math.hypot(this.hu - this.tu[this.ti], this.hz - this.tz[this.ti]);
@@ -1297,6 +1351,11 @@ class Character {
     this.squash = { x: 1, v: 0 }; this.turn = 1; this.pose = null; this.poseMix = 0; this.shakeT = 0; this.shiver = 0; this.pant = 0;
     this.fidT = 0.6 + this.rand() * 1.5; this.lookBias = 0; this.lookHold = 0; this.sniff = 0; this.sit = 0; this.scratch = 0; this.gulp = 0; this.stretch = 0; this.reachT = 0; this.peck = 0; this.wingStretch = 0; this.ripple = 0;
     this.wind = 0; this.tempo = 1; this.breathRate = 2.2; this.count = 0; this.hopPause = 0; this.acc = null; this.accessoryOn = false; this.restT = 0;
+    // Idle life (head tilts, twitches, double blinks) draws on a stream of random numbers of its own, so adding it
+    // does not change anything the animal decides to do: the same seed still gives the same walks, meals and naps.
+    this.idle = makeRng(fnv(spec.id + "/idle") ^ Math.imul(world.seed + 7, 2246822519));
+    this.tilt = 0; this.tiltTo = 0; this.flick = 0; this.microT = 1 + this.idle() * 2.5; this.blinkAgain = 0; this.lookWas = 0;
+    this.shiverAmt = 0; this.hunch = 0; this.leanS = { x: 0, v: 0 }; this.shakePh = 0; this.err = 0;
     this.body = new (BODIES[this.rig.plan] || SpriteBody)(this);
     this.flyer = this.rig.plan === "bat" || this.rig.plan === "bird" || (this.rig.plan === "sprite" && this.move === "fly");
     this.resize(spec.size);
@@ -1376,8 +1435,9 @@ class Character {
   // same shiver, lean and squash as the flat puppet. The model turns by itself, so there is no mirroring here.
   solidPlace() {
     const dz = this.dz || 0, near = 1 + 0.07 * dz, sq = this.squash.x, gy = this.world.ground(this.d) + dz * this.size * 0.07;
-    return { x: this.x + (this.shiver ? Math.sin(this.t * 70) * this.size * 0.006 : 0), y: gy - (this.hung ? lerp(this.y, this.perchY, this.body.hang || 0) : this.y),
-      lean: this.wind * 0.07 + (this.shakeT > 0 ? Math.sin(this.t * 55) * 0.09 * this.shakeT : 0), sx: (2 - sq) * near, sy: sq * near * (1 - 0.55 * (this.duck || 0)) };
+    const hu = 0.035 * (this.hunch || 0);
+    return { x: this.x + (this.shiver ? Math.sin(this.t * 70) * this.size * 0.006 * this.shiver : 0), y: gy - (this.hung ? lerp(this.y, this.perchY, this.body.hang || 0) : this.y),
+      lean: this.leanNow(), sx: (2 - sq) * near * (1 + hu * 0.5), sy: sq * near * (1 - 0.55 * (this.duck || 0)) * (1 - hu) };
   }
   accessoryPoint() {
     // On a 3D model the hat sits on the model's own skull, wherever the pose and the turn have put it.
@@ -1480,7 +1540,7 @@ class Character {
     else {
       const before = this.vx;
       this.vx = approach(this.vx, want, this.move === "run" ? 5 : 7, dt);
-      this.ax = (this.vx - before) / (dt * (top + 1e-6));
+      this.ax = dt > 0 ? (this.vx - before) / (dt * (top + 1e-6)) : 0;   // (no time passing, as when the scene is settled: no push)
       this.x += this.vx * dt;
       if (arrived && Math.abs(this.vx) < top * 0.08) this.arrive();
     }
@@ -1510,7 +1570,7 @@ class Character {
       const done = 1 - clamp(dist / this.trip, 0, 1);
       const targetY = this.hung ? perchY + this.size * (this.roost ? 0.7 : -0.28) * Math.sin(Math.PI * done) : lerp(perchY, cruise, smooth(near * 1.3));
       const before = this.vx;
-      this.vx = approach(this.vx, want, 3.2, dt); this.ax = (this.vx - before) / (dt * (this.pace + 1e-6));
+      this.vx = approach(this.vx, want, 3.2, dt); this.ax = dt > 0 ? (this.vx - before) / (dt * (this.pace + 1e-6)) : 0;
       this.vy = approach(this.vy, (targetY - this.y) * 3.2, 5, dt);
       this.x += this.vx * dt; this.y += this.vy * dt;
       if (this.y < this.size * 0.3 && this.hung) this.y = this.size * 0.3;
@@ -1580,20 +1640,69 @@ class Character {
     spring(this.squash, 1, 160, 13, dt); this.squash.x = clamp(this.squash.x, 0.7, 1.3);
     if (Math.abs(this.vx) > this.pace * 0.06 && !this.airborne) this.dz = approach(this.dz || 0, this.dzTo || 0, 1.1, dt);
     // Turning round: the body narrows, flips at its thinnest, and widens again, so it reads as a turn and not a snap.
-    if (this.flipTo && this.flipTo !== this.facing) { this.turn = approach(this.turn, 0, 16, dt); if (this.turn < 0.16) { this.facing = this.flipTo; this.flipTo = 0; } }
-    else { this.flipTo = 0; this.turn = approach(this.turn, 1, 12, dt); }
+    // (A sloth turns round slowly; everyone else briskly.)
+    const tr = (this.body.K && this.body.K.turn) || 1;
+    if (this.flipTo && this.flipTo !== this.facing) { this.turn = approach(this.turn, 0, 16 * tr, dt); if (this.turn < 0.16) { this.facing = this.flipTo; this.flipTo = 0; } }
+    else { this.flipTo = 0; this.turn = approach(this.turn, 1, 12 * tr, dt); }
     this.nod = approach(this.nod, 0, 4, dt);
     // Weather: wind leans and gusts, rain makes them shake dry, cold makes them shiver, heat slows the breath.
     this.wind = (fx.wind || 0) * (0.55 + 0.45 * Math.sin(w.time * 0.9 + this.seedPhase) * Math.sin(w.time * 2.3));
     this.pant = fx.pant || 0; this.breathRate = fx.pant ? 5 : this.asleep > 0.5 ? 1.3 : 2.2;
-    if (fx.shake && resting) { this.shakeT -= dt; if (this.shakeT < -6 - this.rand() * 5) { this.shakeT = 0.7; w.splash(this); } } else if (this.shakeT > 0) this.shakeT -= dt;
-    this.shiver = fx.shiver && resting && Math.sin(this.t * 0.7 + this.seedPhase) > 0.3 ? 1 : 0;
-    // Blinks, and looking at whatever is going on nearby.
+    // (Shaking dry: a little dip first, then the shake builds, slows and dies away, and the body settles with a bounce.)
+    const wasShaking = this.shakeT > 0;
+    if (fx.shake && resting) { this.shakeT -= dt; if (this.shakeT < -6 - this.rand() * 5) { this.shakeT = 0.7; w.splash(this); this.squash.v -= 1.2; } } else if (this.shakeT > 0) this.shakeT -= dt;
+    if (this.shakeT > 0) this.shakePh += dt * (62 - 24 * (1 - this.shakeT / 0.7)); else if (wasShaking) this.squash.v += 1;
+    // Shivering comes and goes in spells, easing in and out; a cold animal also hunches down a little.
+    const shivering = fx.shiver && resting && Math.sin(this.t * 0.7 + this.seedPhase) > 0.3 ? 1 : 0;
+    this.shiverAmt = approach(this.shiverAmt, shivering, shivering ? 5 : 2.5, dt);
+    this.shiver = this.shiverAmt > 0.02 ? this.shiverAmt : 0;
+    this.hunch = approach(this.hunch, fx.shiver && resting ? 1 : 0, 1.2, dt);
+    // Leaning into the wind on a spring: a gust pushes it over a little too far, and it rights itself.
+    spring2(this.leanS, this.wind * 0.07, 30, dampFor(30, 0.45), dt);
+    // Blinks, now and then a double blink, and looking at whatever is going on nearby.
+    const open = this.body.blink <= 0;
     this.body.blink -= dt; if (this.body.blink < -2.2 - this.rand() * 3.5) this.body.blink = 0.13;
+    if (open && this.body.blink > 0 && this.idle() < 0.22) this.blinkAgain = 0.24;
+    if (this.blinkAgain > 0) { this.blinkAgain -= dt; if (this.blinkAgain <= 0 && this.body.blink <= 0) this.body.blink = 0.1; }
     const target = w.interest(this);
-    this.look = approach(this.look, target == null ? this.lookBias * 0.9 : clamp((target - this.x) * this.facing / (this.size * 2), -1, 1) * -0.6, 4, dt);
+    const lookTo = target == null ? this.lookBias * 0.9 : clamp((target - this.x) * this.facing / (this.size * 2), -1, 1) * -0.6;
+    // An animal blinks as it turns its head to something new, as people and animals really do.
+    if (Math.abs(lookTo - this.lookWas) > 0.45 && this.body.blink < -0.3 && this.asleep < 0.5) this.body.blink = 0.1;
+    this.lookWas = lookTo;
+    this.look = approach(this.look, lookTo, 4, dt);
+    this.idleLife(dt, resting);
     if (resting && target != null && Math.sign(target - this.x) !== this.facing && Math.abs(target - this.x) > this.size * 0.6 && this.restT > 0.8) { this.face(-this.facing); }
     this.body.update(dt);
+    this.flick = 0;   // (a twitch is one push: each body has taken it by now)
+    this.heal();
+  }
+  // Small things a resting animal does without deciding to: a head tilt held for a while, a quick twitch (an ear
+  // flick, a shake at a fly), all on its own random numbers. Reduced motion keeps the tilts, smaller, and no twitches.
+  idleLife(dt, resting) {
+    const quiet = !!this.world.quiet, awake = resting && this.asleep < 0.3 && !this.startle;
+    this.microT -= dt;
+    if (this.microT <= 0) {
+      const r = this.idle(); this.microT = 1.4 + this.idle() * 3.4;
+      if (awake) {
+        if (r < 0.42) this.tiltTo = (this.idle() - 0.5) * 0.26;
+        else if (r < 0.62) this.tiltTo = 0;
+        else if (r < 0.82 && !quiet) this.flick = this.idle() < 0.5 ? -1 : 1;
+      }
+    }
+    if (!awake) this.tiltTo = 0;
+    this.tilt = approach(this.tilt, this.tiltTo * (quiet ? 0.5 : 1), 2.6, dt);
+  }
+  // Nothing in an animal's movement may ever become "not a number" and stay that way (it would vanish from the
+  // scene): anything broken goes back to standing quietly on the ground in its own stretch.
+  heal() {
+    if (Number.isFinite(this.x) && Number.isFinite(this.y) && Number.isFinite(this.vx) && Number.isFinite(this.vy) && Number.isFinite(this.squash.x) && Number.isFinite(this.squash.v)) return;
+    this.x = Number.isFinite(this.x) ? this.x : clamp((this.low + this.high) / 2, 0, this.world.W); this.vx = 0; this.vy = 0; this.ax = 0;
+    this.y = this.hung ? this.perchY || 0 : 0; this.airborne = false; this.squash.x = 1; this.squash.v = 0;
+  }
+  // How far the body leans this moment: into the wind, and to and fro while shaking itself dry.
+  leanNow() {
+    const shake = this.shakeT > 0 ? Math.sin(this.shakePh) * 0.1 * Math.sin(Math.PI * clamp(1 - this.shakeT / 0.7, 0, 1)) : 0;
+    return (Number.isFinite(this.leanS.x) ? this.leanS.x : this.wind * 0.07) + shake;
   }
   box() {
     const dz = this.dz || 0, gy = this.world.ground(this.d) + dz * this.size * 0.07, h = Math.max(this.size * 0.5, this.body.top * this.k) * (1 + 0.07 * dz);
@@ -1629,8 +1738,10 @@ class Character {
     // Looking round shows the body a little more from the front: it narrows slightly, like a three-quarter view.
     // (A photograph narrows far less: squeezing it reads as a stretched picture, not a turned head.)
     const yaw = 1 - (this.photo ? 0.05 : 0.12) * Math.min(1, Math.abs(this.look) / 0.6);
-    const lean = this.wind * 0.07 + (this.shakeT > 0 ? Math.sin(this.t * 55) * 0.09 * this.shakeT : 0);
-    const jitter = this.shiver ? Math.sin(this.t * 70) * this.size * 0.006 : 0;
+    const lean = this.leanNow();
+    const jitter = this.shiver ? Math.sin(this.t * 70) * this.size * 0.006 * this.shiver : 0;
+    // Hunched against the cold; and in the middle of turning round the body dips a little, its weight shifting.
+    const hu = 0.035 * (this.hunch || 0), dip = 1 - 0.05 * (1 - clamp(this.turn, 0, 1)) * (this.hung ? 0 : 1);
     // Shadow on the ground: smaller and fainter the higher the animal is.
     const air = clamp(Math.abs(this.y) / (this.size * 1.2), 0, 1);
     // A photograph's shadow is as wide as its picture and a little stronger, so it sits on the ground.
@@ -1644,7 +1755,7 @@ class Character {
     ctx.save();
     ctx.translate(this.x + jitter, gy - (this.hung ? 0 : this.y));
     ctx.rotate(lean);
-    ctx.scale(this.facing * this.turn * yaw * (2 - sq) * near, sq * near * (1 - 0.55 * (this.duck || 0)));
+    ctx.scale(this.facing * this.turn * yaw * (2 - sq) * near * (1 + hu * 0.5), sq * near * (1 - 0.55 * (this.duck || 0)) * (1 - hu) * dip);
     const mix = this.poseMix;
     if (this.solidDrawn) {
       // (A hat on a 3D model is drawn after this, in scene space: the model's head is not in the puppet's space.)
@@ -1712,6 +1823,13 @@ function drawProp(ctx, kind, x, y, rot, s, alpha) {
     shine(-4, -11, 3, 1.6, 0.3);
   }
   ctx.restore();
+}
+
+// An animal whose movement or drawing went wrong: it is said once (for whoever is looking at the console), the
+// animal is put back on its feet, and the scene carries on.
+function oops(c, e) {
+  try { c.heal(); } catch (e2) { /* nothing more to be done */ }
+  if (c.err++ === 0 && typeof console !== "undefined") console.warn("critters: " + c.id + ": " + (e && e.message));
 }
 
 // ---------------------------------------------------------------- the world
@@ -1824,7 +1942,7 @@ export class World {
     thunderTick(this, dt, (WEATHER[this.mood] || {}).jumpy);
     if (this.wave.length) this.copycats(dt);
     voiceTick(this, dt);   // animal voices: who calls, and each mouth following its call (voice.js)
-    for (const c of this.chars) c.update(dt);
+    for (const c of this.chars) { try { c.update(dt); } catch (e) { oops(c, e); } }   // one animal's mistake never stops the others
     groundTick(this, dt);   // puddle splashes and snow caps (puddles-snow-caps.js)
     if (this.party) stepParty(this, dt);
     if (this.stage) stageStep(this, dt);   // quiz rewards: a friend arriving, the conga's turns, the bows (stage-tricks.js)
@@ -1842,7 +1960,7 @@ export class World {
     const lying = (p) => p.t > 0.45;
     drawPuddles(ctx, this);   // faint rain puddles, under everything else (puddles-snow-caps.js)
     for (const p of this.props) if (lying(p)) drawProp(ctx, p.kind, p.x, p.y, p.rot, p.s, hatAlpha(p));
-    for (const c of [...this.chars].sort((a, b) => a.d + (a.dz || 0) * 0.01 - b.d - (b.dz || 0) * 0.01)) seekDraw(ctx, c);   /* an animal playing hide and seek fades away as it ducks down */
+    for (const c of [...this.chars].sort((a, b) => a.d + (a.dz || 0) * 0.01 - b.d - (b.dz || 0) * 0.01)) { ctx.save(); try { seekDraw(ctx, c); } catch (e) { oops(c, e); } ctx.restore(); }   /* an animal playing hide and seek fades away as it ducks down */
     drawCaps(ctx, this);      // snow caps on resting heads (puddles-snow-caps.js)
     for (const p of this.props) if (!lying(p)) drawProp(ctx, p.kind, p.x, p.y, p.rot, p.s, hatAlpha(p));
     if (this.drops.length) {
