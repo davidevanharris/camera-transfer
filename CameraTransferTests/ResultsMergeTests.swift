@@ -84,10 +84,9 @@ final class ResultsMergeTests: XCTestCase {
             XCTAssertEqual(Set(merged.sessions.keys), Set(a.sessions.keys).union(b.sessions.keys), "round \(round)")
             for (key, value) in merged.decisions {
                 XCTAssertTrue(value == a.decisions[key] || value == b.decisions[key], "the result is one side's entry")
-                // An explicit mark on either side means the result is explicit.
-                if a.decisions[key]?.isExplicit == true || b.decisions[key]?.isExplicit == true {
-                    XCTAssertTrue(value.isExplicit, "an explicit mark is never overwritten by undecided (round \(round))")
-                }
+                // The later entry wins, a mark or a clear alike.
+                let latest = [a.decisions[key]?.at, b.decisions[key]?.at].compactMap { $0 }.max()
+                XCTAssertEqual(value.at, latest, "the later mark or clear wins (round \(round))")
             }
             for (slot, value) in merged.analyses {
                 let best = [a.analyses[slot]?.version, b.analyses[slot]?.version].compactMap { $0 }.max()
@@ -119,14 +118,59 @@ final class ResultsMergeTests: XCTestCase {
         XCTAssertEqual(ResultsMerge.merge(newer, older).decisions[photo]?.known, .reject)
     }
 
-    func testUndecidedNeverOverwritesAnExplicitMarkEvenWhenLater() {
+    func testALaterClearBeatsAnOlderMarkAndALaterMarkBeatsAnOlderClear() {
         let photo = Self.photos[1]
         var kept = ResultsDocument(device: "aaaa")
         kept.decisions[photo] = ResultsDecisionEntry(.keep, at: 100, by: "aaaa")
         var cleared = ResultsDocument(device: "bbbb")
         cleared.decisions[photo] = ResultsDecisionEntry(.undecided, at: 9_000, by: "bbbb")
-        XCTAssertEqual(ResultsMerge.merge(kept, cleared).decisions[photo]?.known, .keep)
-        XCTAssertEqual(ResultsMerge.merge(cleared, kept).decisions[photo]?.known, .keep)
+        XCTAssertEqual(ResultsMerge.merge(kept, cleared).decisions[photo]?.known, .undecided)
+        XCTAssertEqual(ResultsMerge.merge(cleared, kept).decisions[photo]?.known, .undecided)
+        var rejectedLater = ResultsDocument(device: "aaaa")
+        rejectedLater.decisions[photo] = ResultsDecisionEntry(.reject, at: 9_001, by: "aaaa")
+        XCTAssertEqual(ResultsMerge.merge(cleared, rejectedLater).decisions[photo]?.known, .reject)
+        XCTAssertEqual(ResultsMerge.merge(rejectedLater, cleared).decisions[photo]?.known, .reject)
+        // Same time: settled the same way on every device (writer, then mark).
+        var clearSameTime = ResultsDocument(device: "cccc")
+        clearSameTime.decisions[photo] = ResultsDecisionEntry(.undecided, at: 9_001, by: "cccc")
+        XCTAssertEqual(ResultsMerge.merge(rejectedLater, clearSameTime).decisions[photo],
+                       ResultsMerge.merge(clearSameTime, rejectedLater).decisions[photo])
+    }
+
+    /// Many devices marking and clearing the same few photos, documents exchanged in random partial
+    /// orders: every device ends with the entry that has the latest time (writer, then mark, on a tie).
+    func testRandomMarksAndClearsConvergeToTheLatestEntry() {
+        var r = Random(state: 20261227)
+        for round in 0..<500 {
+            // Each device's own document: some marks and clears with distinct-ish times.
+            var documents: [ResultsDocument] = Self.devices.map { device in
+                var document = ResultsDocument(device: device)
+                for _ in 0..<r.int(0...6) {
+                    document.decisions[r.pick(Self.photos)] = ResultsDecisionEntry(
+                        decision: r.pick(["keep", "reject", "undecided", "undecided"]), at: Int64(r.int(0...9)), by: device)
+                }
+                return document
+            }
+            var expected: [String: ResultsDecisionEntry] = [:]
+            for document in documents {
+                for (key, entry) in document.decisions {
+                    if let old = expected[key], !ResultsMerge.decisionWins(entry, over: old) { continue }
+                    expected[key] = entry
+                }
+            }
+            // Random pairwise exchanges, then a final round so everyone has seen everyone.
+            for _ in 0..<r.int(0...8) {
+                let from = r.int(0...(documents.count - 1))
+                let to = r.int(0...(documents.count - 1))
+                documents[to] = ResultsMerge.merge(documents[to], documents[from], device: documents[to].device)
+            }
+            for to in documents.indices {
+                for from in documents.indices { documents[to] = ResultsMerge.merge(documents[to], documents[from], device: documents[to].device) }
+            }
+            for document in documents {
+                XCTAssertEqual(document.decisions, expected, "round \(round)")
+            }
+        }
     }
 
     func testEqualTimesAreSettledTheSameWayOnBothDevices() {

@@ -508,6 +508,7 @@ struct CullBurstListView: View {
     @State private var confirmClose = false
     @State private var quickReview = false
     @State private var showWeeklyPicks = false
+    @State private var showShareResults = false
     @State private var showKeepExactly = false
     @State private var confirmStopAnalysis = false
     @State private var confirmReviewAll = false
@@ -672,6 +673,11 @@ struct CullBurstListView: View {
                         Label("Family Picks\u{2026}", systemImage: "person.2")
                     }
                     Button {
+                        presentAfterMenu { showShareResults = true }
+                    } label: {
+                        Label(ResultsSyncWording.menuTitle, systemImage: "arrow.triangle.2.circlepath")
+                    }
+                    Button {
                         presentAfterMenu { showTuning = true }
                     } label: {
                         Label("Cull Settings\u{2026}", systemImage: "slider.horizontal.3")
@@ -692,6 +698,9 @@ struct CullBurstListView: View {
         .cullKeepOnePerBurstConfirmation(model: model, plan: $keepOnePlan)
         .sheet(isPresented: $showWeeklyPicks) {
             CullWeeklyPicksView(model: model)
+        }
+        .sheet(isPresented: $showShareResults) {
+            ResultsSyncSheet { showShareResults = false }
         }
         .sheet(isPresented: $showKeepExactly) {
             CullKeepExactlyView(model: model)

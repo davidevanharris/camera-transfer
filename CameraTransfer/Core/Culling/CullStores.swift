@@ -636,6 +636,12 @@ final class CullDecisionStore: @unchecked Sendable {
     /// review-history record per verdict and one change notification, instead of one of each per frame.
     /// `.undecided` removes a key.
     func set(_ changes: [CullContentID: CullDecision]) {
+        set(changes, forgotten: false)
+    }
+
+    /// `forgotten`: the shots are gone from this device (deleted or moved after Finish), so results sync
+    /// does not tell other devices to clear their marks (`forgottenKey` in the change notification).
+    private func set(_ changes: [CullContentID: CullDecision], forgotten: Bool) {
         guard !changes.isEmpty else { return }
         if let reviewHistory {
             var byDecision: [CullDecision: [CullContentID]] = [:]
@@ -660,8 +666,61 @@ final class CullDecisionStore: @unchecked Sendable {
         let url = fileURL
         lock.unlock()
         // Results sync stamps the time of each mark (ResultsDecisionLedger). Outside the lock.
-        NotificationCenter.default.post(name: CullDecisionStore.didChange, object: self,
-                                        userInfo: [CullDecisionStore.changesKey: changes])
+        postChange(changes, forgotten: forgotten)
+        queueWrite(snapshot, generation: current, to: url)
+    }
+
+    /// Sets each decision only if the shot's decision is still `expected[id]` (missing: undecided), all under
+    /// one lock, and returns what was set. Results sync uses it so a mark that arrives from another device
+    /// never overwrites a mark the person made here a moment earlier.
+    @discardableResult
+    func set(_ changes: [CullContentID: CullDecision], ifStill expected: [CullContentID: CullDecision]) -> [CullContentID: CullDecision] {
+        guard !changes.isEmpty else { return [:] }
+        lock.lock()
+        var all = loadLocked()
+        var applied: [CullContentID: CullDecision] = [:]
+        for (id, decision) in changes {
+            let now = all[id.rawValue] ?? .undecided
+            guard now == (expected[id] ?? .undecided), now != decision else { continue }
+            if decision == .undecided {
+                all.removeValue(forKey: id.rawValue)
+            } else {
+                all[id.rawValue] = decision
+            }
+            applied[id] = decision
+        }
+        guard !applied.isEmpty else {
+            lock.unlock()
+            return [:]
+        }
+        entries = all
+        generation += 1
+        let snapshot = all
+        let current = generation
+        let url = fileURL
+        lock.unlock()
+        if let reviewHistory {
+            var byDecision: [CullDecision: [CullContentID]] = [:]
+            for (id, decision) in applied { byDecision[decision, default: []].append(id) }
+            for decision in [CullDecision.keep, .reject, .undecided] {
+                if let ids = byDecision[decision] { reviewHistory.record(decision, for: ids) }
+            }
+        }
+        postChange(applied, forgotten: false)
+        queueWrite(snapshot, generation: current, to: url)
+        return applied
+    }
+
+    /// Set in the change notification's user info when the shots were forgotten because they are gone.
+    static let forgottenKey = "forgotten"
+
+    private func postChange(_ changes: [CullContentID: CullDecision], forgotten: Bool) {
+        var info: [String: Any] = [CullDecisionStore.changesKey: changes]
+        if forgotten { info[CullDecisionStore.forgottenKey] = true }
+        NotificationCenter.default.post(name: CullDecisionStore.didChange, object: self, userInfo: info)
+    }
+
+    private func queueWrite(_ snapshot: [String: CullDecision], generation current: Int, to url: URL) {
         writeQueue.async { [weak self] in
             // Skip superseded snapshots.
             guard let self else { return }
@@ -675,7 +734,8 @@ final class CullDecisionStore: @unchecked Sendable {
 
     /// Removes decisions (e.g. after the files were deleted).
     func forget(_ ids: [CullContentID]) {
-        set(.undecided, for: ids)
+        guard !ids.isEmpty else { return }
+        set(Dictionary(ids.map { ($0, CullDecision.undecided) }, uniquingKeysWith: { first, _ in first }), forgotten: true)
     }
 
     /// Waits for pending writes (tests, app going to the background).
@@ -787,20 +847,30 @@ final class CullDecisionStore: @unchecked Sendable {
             }
             for (decision, ids) in putBack { reviewHistory.record(decision, for: ids) }
         }
+        var changed: [CullContentID: CullDecision] = [:]
+        for (key, decision) in snapshot where current[key] != decision { changed[CullContentID(rawValue: key)] = decision }
         entries = all
         generation += 1
         lock.unlock()
         flush()
+        // Results sync: the marks put back are new marks (they win over the Forget All clear they undo).
+        if !changed.isEmpty { postChange(changed, forgotten: false) }
     }
 
     func clearAll() {
         reviewHistory?.clearAll()
         lock.lock()
+        let cleared = loadLocked()
         entries = [:]
         generation += 1
         lock.unlock()
         writeQueue.sync {}
         try? FileManager.default.removeItem(at: fileURL)
+        // Results sync: every mark was taken back now (another device clears it too, unless marked later there).
+        if !cleared.isEmpty {
+            postChange(Dictionary(cleared.keys.map { (CullContentID(rawValue: $0), CullDecision.undecided) },
+                                  uniquingKeysWith: { first, _ in first }), forgotten: false)
+        }
     }
 
     var count: Int {
