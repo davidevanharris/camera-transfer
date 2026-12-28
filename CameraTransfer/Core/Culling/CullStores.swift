@@ -453,7 +453,7 @@ final class CullAnalysisCache: @unchecked Sendable {
         }
     }
 
-    private struct Decoded {
+    struct Decoded {
         var entries: [String: FrameAnalysis] = [:]
         var stale: [String: FrameAnalysis] = [:]
         var marks: [String: CullFailureMark] = [:]
@@ -461,36 +461,90 @@ final class CullAnalysisCache: @unchecked Sendable {
         var tornTail = false
     }
 
-    /// Reads the whole file (no lock needed: it only reads the file).
-    private static func decodeFile(_ url: URL) -> Decoded {
+    /// How many parts the file is decoded in at once: one in the background (iOS gives the app far less memory
+    /// there, so nothing changes), otherwise the photo-analysis limit (`AnalysisLoad`, 2 to 4, lower when hot,
+    /// in Low Power Mode or short of memory). Small files are decoded in one part.
+    static func decodeParts(lines: Int) -> Int {
+        guard lines >= 2000, !BackgroundCompute.isBackground else { return 1 }
+        return max(1, min(AnalysisLoad.currentConcurrency(), lines / 1000))
+    }
+
+    /// Reads the whole file (no lock needed: it only reads the file). Decoding the JSON lines is the slow part
+    /// of opening a large library's analyses, so the lines are split into `parts` runs decoded at once, then
+    /// merged in file order: the result is the same as decoding every line in turn (`parts` 1).
+    static func decodeFile(_ url: URL, parts: Int? = nil) -> Decoded {
         var result = Decoded()
         // Mapped: the file's pages are read as needed and do not count as this app's memory.
         if let data = try? Data(contentsOf: url, options: .mappedIfSafe) {
-            let decoder = CullAnalysisCache.makeDecoder()
-            for slice in data.split(separator: 0x0A, omittingEmptySubsequences: true) {
-                result.lines += 1
-                // A torn last line (app killed mid-write) or an older format is skipped.
-                guard let record = try? decoder.decode(Record.self, from: Data(slice)) else { continue }
-                if let analysis = record.a {
-                    // Results of an older analysis version are kept aside: shown until the photo is analysed again,
-                    // never counted as analysed (see `FrameAnalysis.currentVersion`). A newer version (after going
-                    // back to an older build) is ignored.
-                    guard analysis.version == FrameAnalysis.currentVersion else {
-                        if analysis.version < FrameAnalysis.currentVersion, analysis.version >= (result.stale[record.k]?.version ?? 0) {
-                            result.stale[record.k] = analysis
-                        }
-                        continue
-                    }
-                    result.entries[record.k] = analysis
-                    result.marks[record.k] = nil
-                } else if let mark = record.f, result.entries[record.k] == nil {
-                    result.marks[record.k] = mark
+            let slices = data.split(separator: 0x0A, omittingEmptySubsequences: true)
+            let count = max(1, min(parts ?? decodeParts(lines: slices.count), slices.count))
+            if count == 1 {
+                result = decodeLines(slices[...])
+            } else {
+                let size = (slices.count + count - 1) / count
+                let decodedParts = DecodedParts(count: count)
+                DispatchQueue.concurrentPerform(iterations: count) { index in
+                    let lower = min(slices.count, index * size)
+                    let upper = min(slices.count, lower + size)
+                    decodedParts.set(index, decodeLines(slices[lower..<upper]))
                 }
+                for part in decodedParts.take() { merge(part, into: &result) }
             }
             if let last = data.last, last != 0x0A { result.tornTail = true }
         }
         for key in result.entries.keys { result.stale[key] = nil }
         return result
+    }
+
+    private final class DecodedParts: @unchecked Sendable {
+        private let lock = NSLock()
+        private var parts: [Decoded]
+        init(count: Int) { parts = Array(repeating: Decoded(), count: count) }
+        func set(_ index: Int, _ part: Decoded) { lock.lock(); parts[index] = part; lock.unlock() }
+        func take() -> [Decoded] { lock.lock(); defer { lock.unlock() }; let all = parts; parts = []; return all }
+    }
+
+    /// Decodes a run of lines in order, as if from an empty file (older-version results are not yet removed
+    /// for keys with a current result; `decodeFile` does that once at the end).
+    private static func decodeLines(_ slices: ArraySlice<Data>) -> Decoded {
+        var result = Decoded()
+        let decoder = CullAnalysisCache.makeDecoder()
+        for slice in slices {
+            result.lines += 1
+            // A torn last line (app killed mid-write) or an older format is skipped.
+            guard let record = try? decoder.decode(Record.self, from: Data(slice)) else { continue }
+            if let analysis = record.a {
+                // Results of an older analysis version are kept aside: shown until the photo is analysed again,
+                // never counted as analysed (see `FrameAnalysis.currentVersion`). A newer version (after going
+                // back to an older build) is ignored.
+                guard analysis.version == FrameAnalysis.currentVersion else {
+                    if analysis.version < FrameAnalysis.currentVersion, analysis.version >= (result.stale[record.k]?.version ?? 0) {
+                        result.stale[record.k] = analysis
+                    }
+                    continue
+                }
+                result.entries[record.k] = analysis
+                result.marks[record.k] = nil
+            } else if let mark = record.f, result.entries[record.k] == nil {
+                result.marks[record.k] = mark
+            }
+        }
+        return result
+    }
+
+    /// Adds a later run of lines to what the earlier lines gave, exactly as decoding them after it would:
+    /// a later current result wins and clears the mark; a later mark counts only where no current result
+    /// exists yet; of older-version results the highest version wins, the later one on a tie.
+    private static func merge(_ later: Decoded, into result: inout Decoded) {
+        for (key, mark) in later.marks where result.entries[key] == nil { result.marks[key] = mark }
+        for (key, analysis) in later.entries {
+            result.entries[key] = analysis
+            result.marks[key] = nil
+        }
+        for (key, analysis) in later.stale where analysis.version >= (result.stale[key]?.version ?? 0) {
+            result.stale[key] = analysis
+        }
+        result.lines += later.lines
     }
 
     /// Runs `body` with the lock held and the analyses in memory. When they are not, the file is decoded first,
@@ -610,7 +664,19 @@ final class CullDecisionStore: @unchecked Sendable {
     let logURL: URL
     private let lock = NSLock()
     private var entries: [String: CullDecision]?
-    private let writeQueue = DispatchQueue(label: "CullDecisionStore.write", qos: .utility)
+    /// One serial queue per decisions file, shared by every store on it, so a store made after another one queued
+    /// writes to the same file waits for them before it reads (see `init`).
+    private let writeQueue: DispatchQueue
+    private static let queuesLock = NSLock()
+    nonisolated(unsafe) private static var queues: [String: DispatchQueue] = [:]
+    private static func writeQueue(for url: URL) -> DispatchQueue {
+        queuesLock.withLock {
+            if let queue = queues[url.path] { return queue }
+            let queue = DispatchQueue(label: "CullDecisionStore.write", qos: .utility)
+            queues[url.path] = queue
+            return queue
+        }
+    }
     /// Sizes of the two files, known on the write queue only (nil: not looked at yet).
     private var logBytes: Int?
     private var snapshotBytes: Int?
@@ -647,14 +713,24 @@ final class CullDecisionStore: @unchecked Sendable {
 
     init(directory: URL? = nil, reviewHistory: ReviewHistoryStore? = nil,
          writer: (@Sendable (Data, URL) throws -> Void)? = nil,
-         appender: (@Sendable ([Data], URL) throws -> Void)? = nil) {
+         appender: (@Sendable ([Data], URL) throws -> Void)? = nil,
+         betweenReads: (@Sendable () -> Void)? = nil) {
         let base = directory ?? CullStorage.directory
         fileURL = base.appendingPathComponent("decisions.json")
         logURL = base.appendingPathComponent("decisions.changes.jsonl")
         self.reviewHistory = reviewHistory
+        self.betweenReads = betweenReads
+        let queue = Self.writeQueue(for: fileURL)
+        writeQueue = queue
         self.writer = writer ?? { data, url in try data.write(to: url, options: .atomic) }
         self.appender = appender ?? { lines, url in try ChangeLog.append(lines, to: url) }
+        // Readers see the writes queued before them: a cull closed a moment ago (its marks still being appended or
+        // folded on the queue) and opened again reads them all.
+        queue.sync {}
     }
+
+    /// Tests: runs after the log is read and before the whole file is (another writer folds the log meanwhile).
+    private let betweenReads: (@Sendable () -> Void)?
 
     func decision(for id: CullContentID) -> CullDecision {
         lock.lock()
@@ -955,7 +1031,9 @@ final class CullDecisionStore: @unchecked Sendable {
         // Also in the log: when the whole file cannot be written now, the marks put back are not lost with the app.
         if !changed.isEmpty { queueAppend(changed) }
         lock.unlock()
-        flush()
+        // The whole file after the writes already queued, on the write queue: waiting for it here held the main
+        // thread (Undo in Cull Settings) for every queued write and an encode of every decision.
+        writeQueue.async { [weak self] in _ = self?.writeSnapshotOnQueue() }
         // Results sync: the marks put back are new marks (they win over the Forget All clear they undo).
         if !changed.isEmpty { postChange(changed, forgotten: false) }
     }
@@ -970,11 +1048,14 @@ final class CullDecisionStore: @unchecked Sendable {
         removedWhileUnreadable = []
         setAsideThisRun = false
         lock.unlock()
-        writeQueue.sync {
+        // After the writes already queued (a mark made later is queued after this, so it stays), never waited for
+        // on the caller's (main) thread.
+        let fileURL = fileURL, logURL = logURL
+        writeQueue.async { [weak self] in
             try? FileManager.default.removeItem(at: fileURL)
             try? FileManager.default.removeItem(at: logURL)
-            logBytes = 0
-            snapshotBytes = 0
+            self?.logBytes = 0
+            self?.snapshotBytes = 0
         }
         // Results sync: every mark was taken back now (another device clears it too, unless marked later there).
         if !cleared.isEmpty {
@@ -1017,6 +1098,12 @@ final class CullDecisionStore: @unchecked Sendable {
             return retrySnapshotLocked(entries)
         }
         var loaded: [String: CullDecision] = [:]
+        // The log is read before the whole file. A fold writes the file (with every logged mark in it) and only then
+        // removes the log, so whenever that happens between the two reads, the marks are in what was read. Read the
+        // other way round, a fold in between gave the file from before and no log: a Keep made just before a cull was
+        // closed was gone when it was opened again.
+        let logLines = ChangeLog.read(logURL)
+        betweenReads?()
         switch ChangeLog.readSnapshot(fileURL) {
         case .data(let data):
             if let decoded = try? JSONDecoder().decode([String: CullDecision].self, from: data) {
@@ -1036,7 +1123,7 @@ final class CullDecisionStore: @unchecked Sendable {
         }
         // Then the marks made since the file was written, in order (a torn last line is skipped).
         let decoder = JSONDecoder()
-        for line in ChangeLog.read(logURL) {
+        for line in logLines {
             guard let change = try? decoder.decode(LogLine.self, from: line) else { continue }
             applyLocked(change.d, key: change.k, to: &loaded)
         }

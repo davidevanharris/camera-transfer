@@ -153,6 +153,38 @@ final class Review1228FixesTests: XCTestCase {
         }
     }
 
+    // MARK: A mark made just before closing is there when the cull is opened again
+
+    /// The closing store folds its log (writes the whole file, then removes the log) on its write queue while the
+    /// reopening store reads. Read file-then-log, a fold between the two reads lost the mark
+    /// (CullSessionTrackingTests.testAfterAnAnalysisChangeMarksStayAndEarlierResultsAreReplaced in the full suite).
+    func testAReaderNeverLosesAMarkToAFoldBetweenItsReads() {
+        let date = Date(timeIntervalSince1970: 1_765_000_000)
+        let kept = CullContentID.file(filename: "K.JPG", captureDate: date, size: 1)
+        let closing = CullDecisionStore(directory: directory)
+        closing.set(.keep, for: [kept])
+        closing.waitForWrites()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: closing.fileURL.path), "set-up: the mark is only in the log")
+        let reopening = CullDecisionStore(directory: directory, betweenReads: { closing.flush() })
+        XCTAssertEqual(reopening.decision(for: kept), .keep)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: closing.logURL.path), "set-up: the fold ran between the reads")
+    }
+
+    /// The closing store's marks are still being appended on its write queue when the cull is opened again (closing
+    /// no longer waits on the main thread): the store opened next waits for them before it reads.
+    func testAStoreOpenedRightAfterAnotherSeesItsQueuedMarks() {
+        let date = Date(timeIntervalSince1970: 1_765_000_000)
+        let kept = CullContentID.file(filename: "Q.JPG", captureDate: date, size: 1)
+        let closing = CullDecisionStore(directory: directory, appender: { lines, url in
+            Thread.sleep(forTimeInterval: 0.3)  // a slow append, still queued when the next store reads
+            try ChangeLog.append(lines, to: url)
+        })
+        closing.set(.keep, for: [kept])
+        let reopened = CullDecisionStore(directory: directory)
+        XCTAssertEqual(reopened.decision(for: kept), .keep)
+        withExtendedLifetime(closing) {}
+    }
+
     // MARK: cull-stores-05: sessions, favorites and Best Photos days
 
     func testContinueReviewingFromANewerVersionIsNotWrittenOver() throws {

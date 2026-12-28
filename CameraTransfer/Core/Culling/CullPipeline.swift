@@ -139,7 +139,12 @@ struct CullPipeline: Sendable {
 
     func run(items: [CullItem], deliver: @escaping @Sendable (CullAnalysisBatch) async -> Void) async {
         let total = items.count
-        let partition = CullPipeline.partitionAll(items, cache: cache, keepOrder: keepOrder, reuseBuiltIn: reusesBuiltInResults)
+        // On a Dispatch lane: reading the saved analyses can decode the whole file, which would hold one of the
+        // few cooperative-pool threads the photos on screen need.
+        let cache = self.cache, keepOrder = self.keepOrder, reuseBuiltIn = reusesBuiltInResults
+        let partition = await CullBlockingWork.perform(.analysis) {
+            CullPipeline.partitionAll(items, cache: cache, keepOrder: keepOrder, reuseBuiltIn: reuseBuiltIn)
+        }
         let remaining = partition.remaining
         var done = partition.cached.count + partition.failed.count
         // Always delivered first, even when nothing is saved, so the screen can stop saying
@@ -154,7 +159,6 @@ struct CullPipeline: Sendable {
 
         let source = self.source
         let config = self.config
-        let cache = self.cache
         var pending = CullAnalysisBatch(done: done, total: total)
         var lastDelivery = Date()
 

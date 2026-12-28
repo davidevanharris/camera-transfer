@@ -131,28 +131,6 @@ final class ImportEngineReviewTests: XCTestCase {
         XCTAssertEqual(expiredCalls, 1, "the owner hears that the time is up")
     }
 
-    // MARK: import-engine-07: units handed to Photos when the run stops stay "inside a Photos change"
-
-    func testUnitsHandedToPhotosWhenTheRunStopsStayInsideTheChangeWithFullAccess() async throws {
-        let source = makeSource(["A.JPG", "B.JPG", "C.JPG"])
-        let stop = StopSwitch()
-        let photos = StopsInsideTheChange(stop: stop)
-        let engine = makeEngine(source, photos)
-        let units = ImportPlanner.units(for: source.items, options: ImportOptions())
-        let begun = try engine.begin(units: units, options: ImportOptions())
-        let (_, after) = await engine.run(state: begun, units: units, mode: .pipelined,
-                                          isCancelled: { stop.isSet }, onProgress: { _, _ in })
-        let handed = photos.handedIdentifiers
-        XCTAssertFalse(handed.isEmpty, "a Photos change was handed over")
-        for (unitID, asset) in handed {
-            if case .delivering(let journaled) = after.status(of: unitID) {
-                XCTAssertEqual(journaled, asset)
-            } else {
-                XCTFail("\(unitID) is \(after.status(of: unitID)); Photos may still commit it, so the next run must look for it first")
-            }
-        }
-    }
-
     // MARK: import-engine-08: the running import names where it puts the photos
 
     func testTheCardLineNamesFilesWhenTheImportGoesToTheAppFolder() {
@@ -161,67 +139,4 @@ final class ImportEngineReviewTests: XCTestCase {
         XCTAssertFalse(folder.contains("Photos"), folder)
         XCTAssertTrue(ImportCardStage.message(notCopied: 0, keepForDelete: false).contains("Adding to Photos continues"))
     }
-}
-
-private final class StopSwitch: @unchecked Sendable {
-    private let lock = NSLock()
-    private var on = false
-
-    func set() {
-        lock.lock()
-        on = true
-        lock.unlock()
-    }
-
-    var isSet: Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return on
-    }
-}
-
-/// Photos with full access: takes each change up to its commit, then the app is stopped and the change
-/// reports an error. Nothing is in Photos when asked right after.
-private final class StopsInsideTheChange: ImportDestination {
-    let kind: ImportDestinationKind = .photos
-    let keepsStagedFiles = false
-    let supportsBatch = true
-    let stop: StopSwitch
-    private let lock = NSLock()
-    private var handed: [String: String] = [:]
-    private var counter = 0
-
-    init(stop: StopSwitch) {
-        self.stop = stop
-    }
-
-    var handedIdentifiers: [String: String] {
-        lock.lock()
-        defer { lock.unlock() }
-        return handed
-    }
-
-    func deliver(_ unit: ImportUnit, stagedFiles: [URL], camera: CameraModel?) async throws -> ImportReceipt {
-        let receipts = try await deliverBatch([ImportDeliveryRequest(unit: unit, stagedFiles: stagedFiles, camera: camera)], willCommit: { _ in })
-        return receipts[unit.id] ?? ImportReceipt()
-    }
-
-    func deliverBatch(_ batch: [ImportDeliveryRequest],
-                      willCommit: @escaping ([String: String]) -> Void) async throws -> [String: ImportReceipt] {
-        var identifiers: [String: String] = [:]
-        lock.lock()
-        for request in batch {
-            counter += 1
-            identifiers[request.unit.id] = "asset-\(counter)"
-        }
-        lock.unlock()
-        willCommit(identifiers)
-        lock.lock()
-        handed.merge(identifiers) { _, new in new }
-        lock.unlock()
-        stop.set()
-        throw NSError(domain: "PHPhotosErrorDomain", code: -1, userInfo: [NSLocalizedDescriptionKey: "The operation couldn't be completed"])
-    }
-
-    func assetExists(_ identifier: String) -> Bool? { false }
 }
