@@ -13,6 +13,9 @@ enum WeatherService {
     private static let session: URLSession = {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 20
+        // The 20 seconds above start again with every piece that arrives, so a server that trickles could keep a
+        // request open for days (the system's limit is a week). No answer may take longer than this in all.
+        config.timeoutIntervalForResource = 45
         config.httpAdditionalHeaders = ["User-Agent": "WeatherFrog app"]
         return URLSession(configuration: config)
     }()
@@ -24,11 +27,35 @@ enum WeatherService {
         guard let url = components.url else { throw ServiceError.badResponse }
         var request = URLRequest(url: url)
         if let timeout { request.timeoutInterval = timeout }
-        let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw ServiceError.badResponse
+        // One more try after a short pause when the failure is the passing kind (a dropped connection, a busy
+        // server). Never for the optional extras: a second wait there would hold the forecast back.
+        var canRetry = timeout == nil
+        while true {
+            do {
+                let (data, response) = try await session.data(for: request)
+                guard let http = response as? HTTPURLResponse else { throw ServiceError.badResponse }
+                if (200..<300).contains(http.statusCode) { return data }
+                guard canRetry, retryable(status: http.statusCode) else { throw ServiceError.badResponse }
+            } catch let error as URLError where canRetry && retryable(error.code) {
+                // Falls through to the pause and the second try.
+            }
+            canRetry = false
+            try await Task.sleep(nanoseconds: 600_000_000)   // stops here if the request was cancelled meanwhile
         }
-        return data
+    }
+
+    /// Network failures that often pass by themselves. Not "no internet" (a second try fails the same way at once),
+    /// not a timeout (that wait was already long), and never a cancelled request.
+    static func retryable(_ code: URLError.Code) -> Bool {
+        switch code {
+        case .networkConnectionLost, .cannotConnectToHost, .dnsLookupFailed, .secureConnectionFailed: return true
+        default: return false
+        }
+    }
+
+    /// Answers that mean "the server is busy or restarting", worth one more try.
+    static func retryable(status: Int) -> Bool {
+        [500, 502, 503, 504].contains(status)
     }
 
     private static func get<T: Decodable>(_ type: T.Type, _ base: String, _ query: [String: String],
@@ -81,14 +108,21 @@ enum WeatherService {
     /// The last forecast fetched for this place, if one was saved in the past two days.
     static func cachedWeather(for place: Place, units: Units) -> Weather? {
         let url = cacheURL(for: place, units: units)
-        guard let data = try? Data(contentsOf: url),
-              let forecast = try? JSONDecoder().decode(OMForecast.self, from: data),
-              let saved = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate,
-              Date().timeIntervalSince(saved) < 48 * 3600 else { return nil }
+        // The date first: a copy that is too old is not read or decoded at all.
+        guard let saved = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate,
+              Date().timeIntervalSince(saved) < 48 * 3600,
+              let data = try? Data(contentsOf: url),
+              let forecast = try? JSONDecoder().decode(OMForecast.self, from: data) else { return nil }
         var weather = forecast.toWeather(air: nil, alerts: [], now: Date())
         weather.fetchedAt = saved
         weather.isCached = true
         return weather
+    }
+
+    /// The same saved copy, read and decoded off the main thread (this runs on a background thread, like
+    /// `weather(for:units:)`), so the screen never waits for the file.
+    static func savedWeather(for place: Place, units: Units) async -> Weather? {
+        cachedWeather(for: place, units: units)
     }
 
     /// Seconds to wait for alerts or air quality. Both are optional, so they get less time than the forecast.
@@ -101,7 +135,8 @@ enum WeatherService {
             "current": "us_aqi,pm2_5,pm10,ozone,grass_pollen,birch_pollen,ragweed_pollen",
             "timezone": "auto",
         ], timeout: optionalTimeout)
-        guard let current = response?.current, let aqi = current.us_aqi else { return nil }
+        // A number that is not a number, or an absurd one, is no reading at all (and `Int(_:)` of one stops the app).
+        guard let current = response?.current, let aqi = current.us_aqi, aqi.isFinite, abs(aqi) < 100_000 else { return nil }
         return AirQuality(usAQI: aqi, pm25: current.pm2_5, pm10: current.pm10, ozone: current.ozone,
                           grassPollen: current.grass_pollen, birchPollen: current.birch_pollen,
                           ragweedPollen: current.ragweed_pollen)
@@ -182,12 +217,17 @@ enum WeatherService {
                                             timeout: optionalTimeout) else {
             return []
         }
-        let iso = ISO8601DateFormatter()
+        let iso = alertDates
+        var seen = Set<String>()
         let list: [WeatherAlert] = response.features.compactMap { feature in
             let p = feature.properties
             guard let event = p.event else { return nil }
+            // An alert without an id gets the same one at every refresh (a random one made the banner a "new" view
+            // each time), and an id is kept once, because the lists on screen need each id once.
+            let id = p.id ?? "\(event)|\(p.expires ?? "")|\(p.senderName ?? "")"
+            guard seen.insert(id).inserted else { return nil }
             return WeatherAlert(
-                id: p.id ?? UUID().uuidString,
+                id: id,
                 event: event,
                 headline: p.headline ?? event,
                 description: p.description ?? "",
@@ -199,6 +239,9 @@ enum WeatherService {
         }
         return sortedBySeverity(list)
     }
+
+    /// Made once: date formatters are slow to make. Reading a date with it is safe from any thread.
+    private static let alertDates = ISO8601DateFormatter()
 
     /// The most serious alert first, because the headline is about the first one. Alerts of the same
     /// severity keep the order the service gave them.
@@ -305,13 +348,20 @@ struct OMForecast: Decodable {
     let hourly: Hourly
     let daily: Daily
 
+    /// A number from the feed, or nil when it is missing, not a number, or absurdly large. The screens turn these
+    /// into whole numbers, and `Int(_:)` of such a value stops the app.
+    static func sane(_ value: Double?) -> Double? {
+        guard let value, value.isFinite, abs(value) < 1e11 else { return nil }
+        return value
+    }
+
     func toWeather(air: AirQuality?, alerts: [WeatherAlert], now clock: Date? = nil) -> Weather {
         func value(_ array: [Double?], _ index: Int) -> Double {
-            index < array.count ? (array[index] ?? 0) : 0
+            index < array.count ? (Self.sane(array[index]) ?? 0) : 0
         }
         /// A missing weather code reads as cloudy (3), never as clear (0).
         func code(_ array: [Double?], _ index: Int) -> Int {
-            Int((index < array.count ? array[index] : nil) ?? 3)
+            Int(Self.sane(index < array.count ? array[index] : nil) ?? 3)
         }
         func date(_ seconds: Double) -> Date { Date(timeIntervalSince1970: seconds) }
 
@@ -320,16 +370,16 @@ struct OMForecast: Decodable {
 
         var now = CurrentWeather(
             time: date(current.time),
-            temperature: current.temperature_2m ?? 0,
-            feelsLike: current.apparent_temperature ?? current.temperature_2m ?? 0,
-            humidity: current.relative_humidity_2m ?? 0,
-            precipitation: current.precipitation ?? 0,
-            condition: Condition(code: Int(current.weather_code ?? 3), isDay: (current.is_day ?? 1) > 0.5),
-            cloudCover: current.cloud_cover ?? 0,
-            pressureHPa: current.pressure_msl ?? 1013,
-            windSpeed: current.wind_speed_10m ?? 0,
-            windDirection: current.wind_direction_10m ?? 0,
-            windGusts: current.wind_gusts_10m ?? 0
+            temperature: Self.sane(current.temperature_2m) ?? 0,
+            feelsLike: Self.sane(current.apparent_temperature) ?? Self.sane(current.temperature_2m) ?? 0,
+            humidity: Self.sane(current.relative_humidity_2m) ?? 0,
+            precipitation: Self.sane(current.precipitation) ?? 0,
+            condition: Condition(code: Int(Self.sane(current.weather_code) ?? 3), isDay: (current.is_day ?? 1) > 0.5),
+            cloudCover: Self.sane(current.cloud_cover) ?? 0,
+            pressureHPa: Self.sane(current.pressure_msl) ?? 1013,
+            windSpeed: Self.sane(current.wind_speed_10m) ?? 0,
+            windDirection: Self.sane(current.wind_direction_10m) ?? 0,
+            windGusts: Self.sane(current.wind_gusts_10m) ?? 0
         )
 
         var minutes: [MinutePoint] = []
@@ -342,7 +392,7 @@ struct OMForecast: Decodable {
         var hours: [HourPoint] = []
         for (i, t) in hourly.time.enumerated() {
             // A gap in the feed is left out, not shown as a made-up 0°.
-            guard i < hourly.temperature_2m.count, hourly.temperature_2m[i] != nil else { continue }
+            guard i < hourly.temperature_2m.count, Self.sane(hourly.temperature_2m[i]) != nil else { continue }
             hours.append(HourPoint(
                 time: date(t),
                 temperature: value(hourly.temperature_2m, i),
@@ -356,14 +406,14 @@ struct OMForecast: Decodable {
                 visibilityMeters: value(hourly.visibility, i),
                 dewPoint: value(hourly.dew_point_2m, i),
                 snowfall: value(hourly.snowfall ?? [], i),
-                cloudCover: hourly.cloud_cover.flatMap { i < $0.count ? $0[i] : nil }
+                cloudCover: hourly.cloud_cover.flatMap { i < $0.count ? Self.sane($0[i]) : nil }
             ))
         }
 
         var days: [DayPoint] = []
         for (i, t) in daily.time.enumerated() {
-            guard i < daily.temperature_2m_max.count, daily.temperature_2m_max[i] != nil,
-                  i < daily.temperature_2m_min.count, daily.temperature_2m_min[i] != nil else { continue }
+            guard i < daily.temperature_2m_max.count, Self.sane(daily.temperature_2m_max[i]) != nil,
+                  i < daily.temperature_2m_min.count, Self.sane(daily.temperature_2m_min[i]) != nil else { continue }
             days.append(DayPoint(
                 date: date(t),
                 condition: Condition(code: code(daily.weather_code, i), isDay: true),

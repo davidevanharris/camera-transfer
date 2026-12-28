@@ -29,12 +29,29 @@ final class WatchModel {
     private let location = LocationManager()
     private var started = false
     private static let contextKey = "phoneContext"
+    /// The place the watch's own location last gave (name and rounded position), so the saved forecast shows at once.
+    private static let ownPlaceKey = "ownPlace"
+    /// Counts refreshes, so only the newest one ends the "loading" state.
+    private var refreshCount = 0
+    /// The place and units of the refresh that is running, so the same forecast is never fetched twice at once.
+    private var loadingKey: String?
+    /// The longest a refresh may take, so a stalled connection cannot leave the watch "loading" for ever.
+    private static let refreshDeadline: Duration = .seconds(30)
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         units = Locale.current.measurementSystem == .us ? .imperial : .metric
         if let saved = defaults.dictionary(forKey: Self.contextKey), let context = WatchPlaceContext(dictionary: saved) {
             apply(context, save: false)
+        } else if !location.isDenied, let saved = defaults.dictionary(forKey: Self.ownPlaceKey),
+                  let own = WatchPlaceContext(dictionary: saved) {
+            // No place from the phone: start from where the watch's own location last was, with its saved
+            // forecast, while the location is looked up again.
+            let here = Place(id: Place.currentLocationID, name: own.name, region: "",
+                             latitude: own.latitude, longitude: own.longitude, isCurrentLocation: true)
+            place = here
+            placeState = .ready
+            weather = WeatherService.cachedWeather(for: here, units: units)
         }
     }
 
@@ -56,17 +73,29 @@ final class WatchModel {
         }
         link.start()
 
-        if place == nil {
+        if place == nil || place?.isCurrentLocation == true {
             location.onLocation = { [weak self] latitude, longitude, name, _ in
                 guard let self, self.place == nil || self.place?.isCurrentLocation == true else { return }
-                self.place = Place(id: Place.currentLocationID, name: name, region: "",
-                                   latitude: WatchPlaceContext.rounded(latitude),
-                                   longitude: WatchPlaceContext.rounded(longitude), isCurrentLocation: true)
+                let here = Place(id: Place.currentLocationID, name: name, region: "",
+                                 latitude: WatchPlaceContext.rounded(latitude),
+                                 longitude: WatchPlaceContext.rounded(longitude), isCurrentLocation: true)
+                // The same spot again (the location can answer more than once): keep the forecast on screen.
+                let moved = here.latitude != self.place?.latitude || here.longitude != self.place?.longitude
+                self.place = here
                 self.placeState = .ready
-                if let here = self.place { self.weather = WeatherService.cachedWeather(for: here, units: self.units) }
-                Task { await self.refresh(force: true) }
+                if moved || self.weather == nil {
+                    self.weather = WeatherService.cachedWeather(for: here, units: self.units)
+                    self.errorMessage = nil
+                }
+                self.defaults.set(WatchPlaceContext(name: here.name, latitude: here.latitude, longitude: here.longitude,
+                                                    units: self.units).dictionary, forKey: Self.ownPlaceKey)
+                let force = moved || self.weather == nil
+                Task { await self.refresh(force: force) }
             }
             location.start()
+        }
+
+        if place == nil {
             // Give the phone and the location a little while, then say plainly what to do. Keep asking the phone
             // for a minute, so a place chosen there shows up here without the watch app being opened again.
             Task { [weak self] in
@@ -112,13 +141,33 @@ final class WatchModel {
         if weather == nil, let saved = WeatherService.cachedWeather(for: place, units: units) {
             weather = saved
         }
+        // The same forecast is already on its way (a second tap on "Try again", or the phone and the location
+        // answering together): one request is enough.
+        let key = "\(place.id)|\(place.latitude)|\(place.longitude)|\(units.rawValue)"
+        if isLoading, loadingKey == key { return }
+        refreshCount += 1
+        let turn = refreshCount
+        loadingKey = key
         isLoading = true
-        defer { isLoading = false }
+        // Only the newest refresh ends "loading": an older one finishing first must not hide that one is still running.
+        defer {
+            if turn == refreshCount {
+                isLoading = false
+                loadingKey = nil
+            }
+        }
         let requestedPlace = place
         let requestedUnits = units
         do {
-            // The watch shows no air quality, so it does not ask for it.
-            let result = try await WeatherService.weather(for: place, units: requestedUnits, includeAir: false)
+            // The watch shows no air quality, so it does not ask for it. The fetch is stopped after a deadline,
+            // which then counts as a failed try (the saved forecast stays, marked as not updated).
+            let fetch = Task { try await WeatherService.weather(for: requestedPlace, units: requestedUnits, includeAir: false) }
+            let deadline = Task {
+                try? await Task.sleep(for: Self.refreshDeadline)
+                if !Task.isCancelled { fetch.cancel() }
+            }
+            defer { deadline.cancel() }
+            let result = try await fetch.value
             // The place or units changed while this loaded: a newer refresh will follow.
             guard requestedPlace.id == self.place?.id, requestedPlace.latitude == self.place?.latitude,
                   requestedPlace.longitude == self.place?.longitude, requestedUnits == units else { return }

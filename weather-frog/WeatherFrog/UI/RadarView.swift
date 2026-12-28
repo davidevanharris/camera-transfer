@@ -18,6 +18,9 @@ struct RadarView: View {
     @State private var retry = 0
     /// How tall the control panel is, so the map keeps its own labels (and the place) clear of it.
     @State private var panelHeight: CGFloat = 0
+    /// When the radar pictures were last fetched. RainViewer makes a new one every ten minutes, so coming back to
+    /// this tab sooner than that asks for nothing.
+    @State private var framesLoadedAt: Date?
 
     var body: some View {
         NavigationStack {
@@ -63,7 +66,7 @@ struct RadarView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         if layer == .rain {
-                            Task { await load() }
+                            Task { await load(force: true) }
                         } else {
                             retry += 1
                         }
@@ -87,6 +90,8 @@ struct RadarView: View {
                     try? await Task.sleep(nanoseconds: 1_100_000_000)
                 }
                 if Task.isCancelled { break }
+                // The pictures may have been reloaded (or emptied) during the waits above: `% 0` stops the app.
+                guard !frames.isEmpty, layer == .rain else { continue }
                 index = (index + 1) % frames.count
             }
         }
@@ -136,15 +141,23 @@ struct RadarView: View {
         return Fmt.time(frames[index].time, in: model.selectedWeather?.timeZone ?? .current)
     }
 
-    private func load() async {
+    private func load(force: Bool = false) async {
+        // Pictures fetched a few minutes ago are still the newest there are.
+        if !force, !frames.isEmpty, let at = framesLoadedAt, Date().timeIntervalSince(at) < 300 { return }
         // A retry shows "Loading" again, so the reload arrow visibly does something.
         if frames.isEmpty { failed = false }
         do {
             let loaded = try await WeatherService.radarFrames()
-            frames = loaded
-            index = max(loaded.count - 1, 0)
+            if Task.isCancelled { return }   // the tab was left while this was loading
+            // The same pictures again: the map keeps them, and the slider stays where it was put.
+            if loaded != frames || !frames.indices.contains(index) {
+                frames = loaded
+                index = max(loaded.count - 1, 0)
+            }
             failed = loaded.isEmpty
+            framesLoadedAt = loaded.isEmpty ? nil : Date()
         } catch {
+            if Task.isCancelled { return }
             failed = frames.isEmpty
         }
     }
@@ -256,6 +269,44 @@ final class RadarOverlay: MKTileOverlay {
         cache.countLimit = 300
         return cache
     }()
+    /// Closer tiles already cut out of a zoom-7 tile, so panning back does not decode and redraw them again.
+    private static let pieces: NSCache<NSString, NSData> = {
+        let cache = NSCache<NSString, NSData>()
+        cache.countLimit = 400
+        return cache
+    }()
+    /// A tile that does not answer gives up after 15 seconds instead of holding a connection for a minute.
+    private static let session: URLSession = {
+        let configuration = URLSessionConfiguration.default
+        configuration.timeoutIntervalForRequest = 15
+        configuration.timeoutIntervalForResource = 30
+        return URLSession(configuration: configuration)
+    }()
+    /// Tiles being fetched now, and everyone waiting for each. Zoomed in, many map tiles are cut from the same
+    /// zoom-7 tile: it is fetched once, not once per map tile.
+    private final class Pending: @unchecked Sendable {
+        private let lock = NSLock()
+        private var waiting: [String: [(Data?, Error?) -> Void]] = [:]
+
+        /// True when the caller is the first to ask and must start the fetch.
+        func add(_ key: String, _ callback: @escaping (Data?, Error?) -> Void) -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            if waiting[key] != nil {
+                waiting[key]?.append(callback)
+                return false
+            }
+            waiting[key] = [callback]
+            return true
+        }
+
+        func take(_ key: String) -> [(Data?, Error?) -> Void] {
+            lock.lock()
+            defer { lock.unlock() }
+            return waiting.removeValue(forKey: key) ?? []
+        }
+    }
+    private static let pending = Pending()
 
     /// The tile RainViewer really has for a map tile, and how many zoom levels it must be enlarged by.
     static func source(z: Int, x: Int, y: Int) -> (z: Int, x: Int, y: Int, extra: Int) {
@@ -274,27 +325,46 @@ final class RadarOverlay: MKTileOverlay {
             return
         }
         let x = path.x, y = path.y
+        let address = url.absoluteString
+        let pieceKey = "\(address)#\(path.z)/\(x)/\(y)" as NSString
+        if from.extra > 0, let piece = Self.pieces.object(forKey: pieceKey) {
+            result(piece as Data, nil)
+            return
+        }
         func finish(_ data: Data) {
             if from.extra == 0 {
                 result(data, nil)
             } else if let piece = Self.cut(data, x: x, y: y, extra: from.extra) {
+                Self.pieces.setObject(piece as NSData, forKey: pieceKey)
                 result(piece, nil)
             } else {
                 result(nil, URLError(.cannotDecodeContentData))
             }
         }
-        let key = url.absoluteString as NSString
+        let key = address as NSString
         if let cached = Self.cache.object(forKey: key) {
             finish(cached as Data)
             return
         }
-        URLSession.shared.dataTask(with: url) { data, _, error in
-            guard let data else {
-                result(nil, error)
-                return
+        let deliver: (Data?, Error?) -> Void = { data, error in
+            if let data {
+                finish(data)
+            } else {
+                result(nil, error ?? URLError(.badServerResponse))
             }
-            Self.cache.setObject(data as NSData, forKey: key)
-            finish(data)
+        }
+        // Someone is already fetching this tile: wait for theirs.
+        guard Self.pending.add(address, deliver) else { return }
+        Self.session.dataTask(with: url) { data, response, error in
+            // An error page (too many requests, not found) is not a tile: it is neither kept nor drawn.
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 200
+            let tile: Data? = (200..<300).contains(status) ? data : nil
+            if let tile {
+                Self.cache.setObject(tile as NSData, forKey: key)
+            }
+            for callback in Self.pending.take(address) {
+                callback(tile, error)
+            }
         }.resume()
     }
 

@@ -5101,8 +5101,21 @@ ${[0, 1, 2].map((i) => `
       if (typeof Image !== "undefined") {
         const im = new Image();
         im.onload = () => {
-          p.ok = true;
-          if (onPicture) onPicture();
+          let told = false;
+          const done2 = () => {
+            if (told) return;
+            told = true;
+            p.ok = true;
+            if (onPicture) onPicture();
+          };
+          try {
+            if (typeof im.decode === "function" && typeof setTimeout === "function") {
+              im.decode().then(done2, done2);
+              setTimeout(done2, 500);
+            } else done2();
+          } catch (e) {
+            done2();
+          }
         };
         im.onerror = () => {
           p.failed = true;
@@ -7911,6 +7924,28 @@ ${[0, 1, 2].map((i) => `
     petal: { g: 1.4, up: 1.9, spread: 2.2, life: 1.6, sway: 0.6, drag: 1.6, cols: ["#f7a8c0", "#ffd3de", "#f6c15c", "#ffffff"] },
     star: { g: -0.5, up: 1.5, spread: 2, life: 1.3, drag: 2.2, cols: ["#ffe27a", "#fff3b8", "#ffd04d"] }
   };
+  var propBlends = typeof WeakMap === "function" ? /* @__PURE__ */ new WeakMap() : null;
+  function propBlend(ctx, light, deep, box) {
+    let map = propBlends && propBlends.get(ctx);
+    if (propBlends && !map) {
+      map = /* @__PURE__ */ new Map();
+      try {
+        propBlends.set(ctx, map);
+      } catch (e) {
+        map = null;
+      }
+    }
+    const key = map ? light + deep + box[0] + "," + box[1] + "," + box[2] + "," + box[3] : "";
+    let g = map ? map.get(key) : null;
+    if (!g) {
+      g = ctx.createLinearGradient(box[0], box[1], box[2], box[3]);
+      g.addColorStop(0, light);
+      g.addColorStop(1, deep);
+      if (map) map.set(key, g);
+    }
+    return g;
+  }
+  var PROP_BOX = [-20, -22, 20, 6];
   function drawProp(ctx, kind, x, y, rot, s, alpha) {
     ctx.save();
     ctx.translate(x, y);
@@ -7919,10 +7954,8 @@ ${[0, 1, 2].map((i) => `
     ctx.globalAlpha *= alpha;
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
-    const paint = (light, deep, make, box = [-20, -22, 20, 6]) => {
-      const g = ctx.createLinearGradient(box[0], box[1], box[2], box[3]);
-      g.addColorStop(0, light);
-      g.addColorStop(1, deep);
+    const paint = (light, deep, make, box = PROP_BOX) => {
+      const g = propBlend(ctx, light, deep, box);
       ctx.beginPath();
       make();
       ctx.fillStyle = g;
@@ -8417,8 +8450,9 @@ ${[0, 1, 2].map((i) => `
     const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
     return [q[0] / l, q[1] / l, q[2] / l, q[3] / l];
   }
-  function m4rigid(q, pivot, t) {
-    const x = q[0], y = q[1], z = q[2], w = q[3], m = new Float32Array(16);
+  function m4rigid(q, pivot, t, out) {
+    const x = q[0], y = q[1], z = q[2], w = q[3], m = out || new Float32Array(16);
+    m[3] = m[7] = m[11] = 0;
     m[0] = 1 - 2 * (y * y + z * z);
     m[1] = 2 * (x * y + w * z);
     m[2] = 2 * (x * z - w * y);
@@ -8496,7 +8530,27 @@ ${[0, 1, 2].map((i) => `
         return;
       }
       const img = new Image();
-      img.onload = () => resolve(img.width > 0 && img.height > 0 ? img : null);
+      img.onload = () => {
+        if (!(img.width > 0 && img.height > 0)) {
+          resolve(null);
+          return;
+        }
+        let done2 = false;
+        const finish2 = () => {
+          if (!done2) {
+            done2 = true;
+            resolve(img);
+          }
+        };
+        try {
+          if (typeof img.decode === "function" && typeof setTimeout === "function") {
+            img.decode().then(finish2, finish2);
+            setTimeout(finish2, 1500);
+          } else finish2();
+        } catch (e) {
+          finish2();
+        }
+      };
       img.onerror = () => resolve(null);
       img.src = url;
     });
@@ -8508,19 +8562,24 @@ ${[0, 1, 2].map((i) => `
       if (!r.ok) throw new Error("w3d: could not load " + url + " (" + r.status + ")");
       return r;
     };
+    const mesh = get(base + "bin").then((r) => r.arrayBuffer());
+    mesh.catch(() => {
+    });
     const meta = await (await get(base + "json")).json();
-    const buffer = await (await get(base + "bin")).arrayBuffer();
     const file = meta && meta.texture && typeof meta.texture.file === "string" && /^[A-Za-z0-9.-]+$/.test(meta.texture.file) ? meta.texture.file : null;
-    return parseW3D(meta, buffer, file ? await loadPicture(folder + file) : null);
+    const picture2 = file ? loadPicture(folder + file) : null;
+    return parseW3D(meta, await mesh, await picture2);
   }
   function restPose(model) {
     return model.bones.map(() => ({ q: [0, 0, 0, 1], t: [0, 0, 0] }));
   }
+  var LOCAL = new Float32Array(16);
+  var NO_TURN = [0, 0, 0, 1];
   function boneMatrices(model, pose, out) {
     const bones = model.bones, n = bones.length;
     out = out || new Float32Array(n * 16);
     for (let i = 0; i < n; i++) {
-      const b = bones[i], p = pose && pose[i], local = m4rigid(p && p.q ? p.q : [0, 0, 0, 1], b.head, p && p.t);
+      const b = bones[i], p = pose && pose[i], local = m4rigid(p && p.q ? p.q : NO_TURN, b.head, p && p.t, LOCAL);
       if (b.parent >= 0) m4mulInto(out, i * 16, out, b.parent * 16, local, 0);
       else out.set(local, i * 16);
     }
@@ -8628,6 +8687,53 @@ void main() {
     const rgb2 = h < 1 ? [v, x, 0] : h < 2 ? [x, v, 0] : h < 3 ? [0, v, x] : h < 4 ? [0, x, v] : h < 5 ? [x, 0, v] : [v, 0, x];
     return rgb2.map((c) => Math.round(lo + c * (255 - lo) / 255));
   }
+  var PROGRAMS = typeof WeakMap === "function" ? /* @__PURE__ */ new WeakMap() : null;
+  function programFor(gl, nb, swell) {
+    const key = nb + (swell ? "s" : "p"), share = PROGRAMS && typeof gl.isProgram === "function";
+    let kept = share ? PROGRAMS.get(gl) : null;
+    if (share && !kept) PROGRAMS.set(gl, kept = /* @__PURE__ */ new Map());
+    const had = kept && kept.get(key);
+    if (had) {
+      if (gl.isProgram(had.program)) return had;
+      kept.delete(key);
+    }
+    const shaders = [];
+    let prog = null;
+    try {
+      const shader = (type, src) => {
+        const s = gl.createShader(type);
+        if (!s) throw new Error("mesh3d: no shader could be made (is the graphics context lost?)");
+        shaders.push(s);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error("mesh3d: shader did not compile: " + gl.getShaderInfoLog(s));
+        return s;
+      };
+      prog = gl.createProgram();
+      if (!prog) throw new Error("mesh3d: no program could be made (is the graphics context lost?)");
+      gl.attachShader(prog, shader(gl.VERTEX_SHADER, "#define NB " + nb + "\n#define SWELL " + (swell ? 1 : 0) + "\n" + VERTEX_SHADER));
+      gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
+      ATTRIBUTES.forEach((name, slot) => gl.bindAttribLocation(prog, slot, name));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("mesh3d: shaders did not link: " + gl.getProgramInfoLog(prog));
+      const made = { program: prog, shaders, uniform: {}, uSwell: null, locs: {} };
+      for (const name of ["uBones[0]", "uView", "uKeyDir", "uKeyCol", "uSky", "uGround", "uEye", "uRim", "uTex", "uUseTex", "uGrain", "uUnder", "uOcc"]) {
+        made.uniform[name] = gl.getUniformLocation(prog, name);
+        if (!made.uniform[name]) throw new Error("mesh3d: shader value " + name + " not found");
+      }
+      made.uSwell = swell ? gl.getUniformLocation(prog, "uSwell[0]") : null;
+      for (const name of ATTRIBUTES) made.locs[name] = gl.getAttribLocation(prog, name);
+      if (kept) kept.set(key, made);
+      return made;
+    } catch (e) {
+      try {
+        if (prog) gl.deleteProgram(prog);
+        for (const s of shaders) gl.deleteShader(s);
+      } catch (e2) {
+      }
+      throw e;
+    }
+  }
   var Mesh3D = class {
     // canvas: the canvas to draw on (it gets its own WebGL context). model: from loadW3D / parseW3D.
     constructor(canvas, model) {
@@ -8640,7 +8746,6 @@ void main() {
       this.texture = null;
       this.indexBuf = null;
       this.program = null;
-      this.shaders = [];
       const opts = { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, preserveDrawingBuffer: true };
       const gl = this.gl = canvas.getContext("webgl", opts) || canvas.getContext("experimental-webgl", opts);
       if (!gl) throw new Error("mesh3d: this device could not start WebGL");
@@ -8656,29 +8761,10 @@ void main() {
       const nb = model.bones.length, room = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) || 128;
       if (nb * 4 + 8 > room) throw new Error("mesh3d: too many bones (" + nb + ") for this device");
       this.swellOK = nb * 5 + 10 <= room;
-      const shader = (type, src) => {
-        const s = gl.createShader(type);
-        if (!s) throw new Error("mesh3d: no shader could be made (is the graphics context lost?)");
-        this.shaders.push(s);
-        gl.shaderSource(s, src);
-        gl.compileShader(s);
-        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error("mesh3d: shader did not compile: " + gl.getShaderInfoLog(s));
-        return s;
-      };
-      const prog = this.program = gl.createProgram();
-      if (!prog) throw new Error("mesh3d: no program could be made (is the graphics context lost?)");
-      gl.attachShader(prog, shader(gl.VERTEX_SHADER, "#define NB " + nb + "\n#define SWELL " + (this.swellOK ? 1 : 0) + "\n" + VERTEX_SHADER));
-      gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
-      ATTRIBUTES.forEach((name, slot) => gl.bindAttribLocation(prog, slot, name));
-      gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("mesh3d: shaders did not link: " + gl.getProgramInfoLog(prog));
+      const made = programFor(gl, nb, this.swellOK), prog = this.program = made.program;
       gl.useProgram(prog);
-      this.uniform = {};
-      for (const name of ["uBones[0]", "uView", "uKeyDir", "uKeyCol", "uSky", "uGround", "uEye", "uRim", "uTex", "uUseTex", "uGrain", "uUnder", "uOcc"]) {
-        this.uniform[name] = gl.getUniformLocation(prog, name);
-        if (!this.uniform[name]) throw new Error("mesh3d: shader value " + name + " not found");
-      }
-      this.uSwell = this.swellOK ? gl.getUniformLocation(prog, "uSwell[0]") : null;
+      this.uniform = made.uniform;
+      this.uSwell = made.uSwell;
       if (!this.uSwell) this.swellOK = false;
       this.swell = new Float32Array(nb);
       this.breathShare = model.bones.map((b) => BREATH_SHARE[b.name] || 0);
@@ -8689,8 +8775,8 @@ void main() {
         ["aJnt", model.joints, 4, gl.UNSIGNED_BYTE, false],
         ["aWgt", model.weights, 4, gl.UNSIGNED_BYTE, true]
       ]) {
-        const loc = gl.getAttribLocation(prog, name);
-        if (loc < 0) throw new Error("mesh3d: shader input " + name + " not found");
+        const loc = made.locs[name];
+        if (!(loc >= 0)) throw new Error("mesh3d: shader input " + name + " not found");
         const buf = gl.createBuffer();
         if (!buf) throw new Error("mesh3d: no buffer could be made (is the graphics context lost?)");
         this.attribs.push({ name, loc, buf, size, type, norm });
@@ -8698,7 +8784,7 @@ void main() {
         gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
       }
       this.boneColours = null;
-      this.uvLoc = gl.getAttribLocation(prog, "aUV");
+      this.uvLoc = made.locs.aUV;
       this.uvBuf = null;
       this.skinned = false;
       this.texture = gl.createTexture();
@@ -8877,13 +8963,10 @@ void main() {
         if (this.uvBuf) gl.deleteBuffer(this.uvBuf);
         if (this.texture) gl.deleteTexture(this.texture);
         if (this.indexBuf) gl.deleteBuffer(this.indexBuf);
-        if (this.program) gl.deleteProgram(this.program);
-        for (const s of this.shaders) gl.deleteShader(s);
       } catch (e) {
       }
       this.attribs = [];
       this.boneColours = this.uvBuf = this.texture = this.indexBuf = this.program = null;
-      this.shaders = [];
     }
   };
   var walkerLag = 0.22;
@@ -9623,28 +9706,32 @@ void main() {
       pick = model.boundCorners = Int32Array.from(new Set(Array.from(who).filter((i) => i >= 0)));
     }
     const m = boneMatrices(model, pose), P2 = model.positions, J = model.joints, W = model.weights;
-    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-    let low = [0, Infinity, 0], lowIndex = -1;
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity, lx = 0, ly = Infinity, lz = 0, lowIndex = -1;
     for (let c = 0; c < pick.length; c++) {
-      const i = pick[c], x = P2[i * 3], y = P2[i * 3 + 1], z = P2[i * 3 + 2], out = [0, 0, 0];
+      const i = pick[c], x = P2[i * 3], y = P2[i * 3 + 1], z = P2[i * 3 + 2];
+      let ox = 0, oy = 0, oz = 0;
       for (let k = 0; k < 4; k++) {
         const w = W[i * 4 + k] / 255;
         if (!w) continue;
         const o = J[i * 4 + k] * 16;
-        out[0] += w * (m[o] * x + m[o + 4] * y + m[o + 8] * z + m[o + 12]);
-        out[1] += w * (m[o + 1] * x + m[o + 5] * y + m[o + 9] * z + m[o + 13]);
-        out[2] += w * (m[o + 2] * x + m[o + 6] * y + m[o + 10] * z + m[o + 14]);
+        ox += w * (m[o] * x + m[o + 4] * y + m[o + 8] * z + m[o + 12]);
+        oy += w * (m[o + 1] * x + m[o + 5] * y + m[o + 9] * z + m[o + 13]);
+        oz += w * (m[o + 2] * x + m[o + 6] * y + m[o + 10] * z + m[o + 14]);
       }
-      for (let a = 0; a < 3; a++) {
-        if (out[a] < min[a]) min[a] = out[a];
-        if (out[a] > max[a]) max[a] = out[a];
-      }
-      if (out[1] < low[1]) {
-        low = out;
+      if (ox < x0) x0 = ox;
+      if (ox > x1) x1 = ox;
+      if (oy < y0) y0 = oy;
+      if (oy > y1) y1 = oy;
+      if (oz < z0) z0 = oz;
+      if (oz > z1) z1 = oz;
+      if (oy < ly) {
+        lx = ox;
+        ly = oy;
+        lz = oz;
         lowIndex = i;
       }
     }
-    return { min, max, low, lowIndex };
+    return { min: [x0, y0, z0], max: [x1, y1, z1], low: [lx, ly, lz], lowIndex };
   }
   var GROUND_IN = -0.012;
   function clearGround(model, pose, rig) {
@@ -9727,8 +9814,19 @@ void main() {
           if (!w) return;
           waiting.delete(meta.id);
           try {
-            const raw = atob(text), bytes = new Uint8Array(raw.length);
-            for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+            let bytes = null;
+            if (typeof Uint8Array.fromBase64 === "function") {
+              try {
+                bytes = Uint8Array.fromBase64(text);
+              } catch (e) {
+                bytes = null;
+              }
+            }
+            if (!bytes) {
+              const raw = atob(text);
+              bytes = new Uint8Array(raw.length);
+              for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+            }
             const finish2 = (pic) => {
               try {
                 w.resolve(parseW3D(meta, bytes.buffer, pic));
@@ -9871,6 +9969,7 @@ void main() {
   var SIZES = [256, 384, 512, 768, 1024];
   var LIVE = 6;
   var IDLE = 1800;
+  var ON_SHOW = 60;
   var LOST_WAIT = 3e3;
   var LOAD_WAIT = 45e3;
   var Solid3D = class {
@@ -10067,7 +10166,7 @@ void main() {
         e.mesh.dispose();
         e.mesh = null;
       }
-      const still2 = live.filter((e) => e.mesh).sort((a, b) => a.lastUse - b.lastUse);
+      const still2 = live.filter((e) => e.mesh && this.tick - e.lastUse > ON_SHOW).sort((a, b) => a.lastUse - b.lastUse);
       while (still2.length >= LIVE) {
         const e = still2.shift();
         e.mesh.dispose();
@@ -10098,7 +10197,6 @@ void main() {
         if (!e.mesh || e.mesh.disposed) {
           this.sweep(e);
           e.mesh = new Mesh3D(this.canvas, e.model);
-          e.checked = false;
         } else if (this.tick % 240 === 0) this.sweep(e);
         const mesh = e.mesh;
         e.lastUse = this.tick;
@@ -10715,13 +10813,15 @@ void main() {
       return `<button type="button" class="spot" data-spot="${n2}" style="left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;width:${w.toFixed(1)}px;height:${Math.max(44, bottom - top).toFixed(1)}px"><span class="spotname">${esc(spotLabel(s.name))}</span></button>`;
     }).join("");
     const words = RESTING_WORDS[restCell(sc.mood)];
-    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    let dpr = Math.min(3, window.devicePixelRatio || 1);
+    if (dpr > 2 && L.W * L.H * dpr * dpr > 32e5) dpr = Math.max(2, Math.sqrt(32e5 / (L.W * L.H)));
     document.getElementById("animals").innerHTML = `<canvas id="critterCanvas" aria-hidden="true" width="${Math.round(L.W * dpr)}" height="${Math.round(L.H * dpr)}" style="width:${L.W}px;height:${L.H}px"></canvas>` + sc.members.map((a) => {
       const w = sc.set === "photo" && PHOTOS.animals.includes(a.id) ? RESTING_WORDS[0] : words;
       return `<button type="button" class="critter" data-id="${a.id}" data-kind="${esc(a.kind)}" data-wx="${sc.mood}" aria-haspopup="dialog" aria-label="${esc(a.s.common)}, ${esc(w)}. Learn more"></button>`;
     }).join("");
     sc.canvas = document.getElementById("critterCanvas");
     sc.dpr = dpr;
+    sc.ctx = null;
     applyArtStyle(S.art, { night: sc.night });
     const legend = !!sc.args.tagsAbove, n = sc.members.length || 1, base = typeof window !== "undefined" && window.WF_SPRITES != null ? window.WF_SPRITES : "sprites/";
     const keyW = legend ? Math.floor((L.W - 12 - 6 * (n - 1)) / n) : 0;
@@ -10744,13 +10844,15 @@ void main() {
   function draw(force) {
     if (!sc || !sc.layout || !sc.els.length || !sc.canvas) return;
     if (still() || gentle()) seekEnd(sc.world);
-    const L = sc.layout, ctx = sc.canvas.getContext("2d"), info = sc.world.info();
-    ctx.setTransform(sc.dpr, 0, 0, sc.dpr, 0, 0);
-    ctx.clearRect(0, 0, L.W, L.H);
-    if (sc.mood === "foggy") ctx.globalAlpha = 0.86;
-    sc.world.draw(ctx);
-    ctx.globalAlpha = 1;
-    sc.glow = thunderShow(ctx, sc, L, still() || gentle(), toast);
+    const L = sc.layout, ctx = sc.ctx || (sc.ctx = sc.canvas.getContext("2d")), info = sc.world.info();
+    if (ctx) {
+      ctx.setTransform(sc.dpr, 0, 0, sc.dpr, 0, 0);
+      ctx.clearRect(0, 0, L.W, L.H);
+      ctx.globalAlpha = sc.mood === "foggy" ? 0.86 : 1;
+      sc.world.draw(ctx);
+      ctx.globalAlpha = 1;
+      sc.glow = thunderShow(ctx, sc, L, still() || gentle(), toast);
+    }
     let moved = force;
     info.forEach((f, i) => {
       const e = sc.els[i];
@@ -11099,10 +11201,14 @@ void main() {
     }
   };
   var last2 = null;
+  var builtW = 0;
+  var builtH = 0;
   function show() {
     if (!last2) return;
     const { landscape, animals } = dayPlan(last2.day);
     setScene({ day: last2.day, land: landscape, list: animals, mood: last2.mood, night: !!last2.night, W: window.innerWidth, H: window.innerHeight, wide: true, fromTop: !last2.stage, bottomPad: last2.bottomPad, topPad: last2.topPad, tagsAbove: !last2.stage });
+    builtW = window.innerWidth;
+    builtH = window.innerHeight;
   }
   function showSafely(where) {
     try {
@@ -11206,6 +11312,7 @@ void main() {
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
+      if (sceneNow() && window.innerWidth === builtW && window.innerHeight === builtH) return;
       if (showSafely("resize")) tellShown();
     }, 60);
   });

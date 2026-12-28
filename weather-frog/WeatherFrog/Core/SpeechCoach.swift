@@ -121,17 +121,33 @@ final class SpeechCoach: NSObject, ObservableObject {
     /// "es-US", then any "es"), and for that code the best quality, then the device's own usual voice for it,
     /// then the first by name. The choice is kept, so a language never changes voice while the app is open.
     nonisolated static func voice(for languageVoices: [String]) -> AVSpeechSynthesisVoice? {
+        // No codes (Belize Kriol and the other languages that never have a voice): nothing to look for.
+        guard !languageVoices.isEmpty else { return nil }
         let key = languageVoices.joined(separator: ",")
+        let now = Date()
         voiceLock.lock()
         if let kept = voiceChoices[key] { voiceLock.unlock(); return kept }
+        // Asking the system for its voices is slow, and screens ask often. A language found to have no voice
+        // is not looked up again for a few seconds; after that it is, in case one has been added in Settings.
+        if let missed = voiceMisses[key], abs(now.timeIntervalSince(missed)) < voiceMissSeconds {
+            voiceLock.unlock()
+            return nil
+        }
         voiceLock.unlock()
-        // A language with no voice is looked up again next time, in case one has been added in Settings.
-        guard let found = findVoice(for: languageVoices) else { return nil }
+        let found = findVoice(for: languageVoices)
         voiceLock.lock()
-        voiceChoices[key] = found
+        if let found {
+            voiceChoices[key] = found
+            voiceMisses[key] = nil
+        } else {
+            voiceMisses[key] = now
+        }
         voiceLock.unlock()
         return found
     }
+
+    private nonisolated(unsafe) static var voiceMisses: [String: Date] = [:]
+    private nonisolated static let voiceMissSeconds: TimeInterval = 8
 
     private nonisolated static func findVoice(for languageVoices: [String]) -> AVSpeechSynthesisVoice? {
         let voices = AVSpeechSynthesisVoice.speechVoices().filter {

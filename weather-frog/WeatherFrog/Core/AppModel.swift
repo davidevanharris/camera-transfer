@@ -104,6 +104,24 @@ final class AppModel {
         } else {
             units = Locale.current.measurementSystem == .us ? .imperial : .metric
         }
+        // The last saved forecast for the place on screen, asked for before anything else at launch and read off
+        // the main thread, so it is there as the first screen appears and a fresh one then replaces it.
+        if let place = selectedPlace {
+            Task { [weak self] in await self?.showSavedCopy(of: place) }
+        }
+    }
+
+    /// Shows the forecast saved on this device for `place` when it has none yet. The file is read and decoded off
+    /// the main thread. Nothing is shown if the units changed, the place moved or left the list, or a forecast
+    /// arrived while it was being read.
+    private func showSavedCopy(of place: Place) async {
+        guard weather[place.id] == nil else { return }
+        let requested = units
+        guard let saved = await WeatherService.savedWeather(for: place, units: requested),
+              requested == units, weather[place.id] == nil,
+              let still = places.first(where: { $0.id == place.id }),
+              still.latitude == place.latitude, still.longitude == place.longitude else { return }
+        weather[place.id] = saved
     }
 
     var selectedPlace: Place? {
@@ -367,9 +385,7 @@ final class AppModel {
         isLoading = true
         defer { isLoading = false }
         // Show the saved copy straight away while the fresh forecast loads.
-        if weather[place.id] == nil, let saved = WeatherService.cachedWeather(for: place, units: units) {
-            weather[place.id] = saved
-        }
+        await showSavedCopy(of: place)
         // If the units change while this loads, the numbers would be in the old units: drop them.
         let requested = units
         do {
@@ -407,6 +423,10 @@ final class AppModel {
 
     /// Fills in weather for places in the list that have none yet, or whose forecast has gone old.
     func loadMissing() async {
+        // First the copies saved on this device, so the list has its numbers at once (and with no internet).
+        for place in places where weather[place.id] == nil {
+            await showSavedCopy(of: place)
+        }
         // A place whose forecast is already on its way (`refresh`) is not asked for twice.
         for place in places where needsLoading(place) && loads[Self.loadKey(place, units: units)] == nil {
             let requested = units

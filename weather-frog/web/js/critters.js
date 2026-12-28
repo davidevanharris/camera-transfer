@@ -48,7 +48,16 @@ function picture(src) {
     p = { img: null, ok: false, failed: false };
     if (typeof Image !== "undefined") {
       const im = new Image();
-      im.onload = () => { p.ok = true; if (onPicture) onPicture(); };
+      // The picture is unpacked off the main thread before it is first drawn, so the first frame that shows it
+      // does not stall. However the unpacking ends (done, refused, or no answer in half a second) the picture is used.
+      im.onload = () => {
+        let told = false;
+        const done = () => { if (told) return; told = true; p.ok = true; if (onPicture) onPicture(); };
+        try {
+          if (typeof im.decode === "function" && typeof setTimeout === "function") { im.decode().then(done, done); setTimeout(done, 500); }
+          else done();
+        } catch (e) { done(); }
+      };
       im.onerror = () => { p.failed = true; if (onPicture) onPicture(); };
       im.src = src; p.img = im;
     }
@@ -1797,11 +1806,22 @@ const BITS = {
 };
 // The four small accessories, drawn by the engine so they can sit on a moving head and fall off with physics.
 // Painted like the animals: soft shapes, a light side and a shaded side, and no dark outlines.
+// Their colour blends are made once for each canvas and used again (a blend belongs to the canvas that made it).
+const propBlends = typeof WeakMap === "function" ? new WeakMap() : null;
+function propBlend(ctx, light, deep, box) {
+  let map = propBlends && propBlends.get(ctx);
+  if (propBlends && !map) { map = new Map(); try { propBlends.set(ctx, map); } catch (e) { map = null; } }
+  const key = map ? light + deep + box[0] + "," + box[1] + "," + box[2] + "," + box[3] : "";
+  let g = map ? map.get(key) : null;
+  if (!g) { g = ctx.createLinearGradient(box[0], box[1], box[2], box[3]); g.addColorStop(0, light); g.addColorStop(1, deep); if (map) map.set(key, g); }
+  return g;
+}
+const PROP_BOX = [-20, -22, 20, 6];
 function drawProp(ctx, kind, x, y, rot, s, alpha) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s / 40, s / 40); ctx.globalAlpha *= alpha; ctx.lineJoin = "round"; ctx.lineCap = "round";
   // A shape filled from a light colour (top left) to a deeper one (bottom right), with a soft darker edge of its own hue.
-  const paint = (light, deep, make, box = [-20, -22, 20, 6]) => {
-    const g = ctx.createLinearGradient(box[0], box[1], box[2], box[3]); g.addColorStop(0, light); g.addColorStop(1, deep);
+  const paint = (light, deep, make, box = PROP_BOX) => {
+    const g = propBlend(ctx, light, deep, box);
     ctx.beginPath(); make(); ctx.fillStyle = g; ctx.fill();
     ctx.save(); ctx.globalAlpha *= 0.35; ctx.lineWidth = 1; ctx.strokeStyle = deep; ctx.stroke(); ctx.restore();
   };

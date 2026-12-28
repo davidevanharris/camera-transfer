@@ -285,21 +285,24 @@ function quickBounds(model, pose) {
     pick = model.boundCorners = Int32Array.from(new Set(Array.from(who).filter((i) => i >= 0)));
   }
   const m = boneMatrices(model, pose), P = model.positions, J = model.joints, W = model.weights;
-  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-  let low = [0, Infinity, 0], lowIndex = -1;
+  // (plain numbers all the way: this runs for every animal in every frame, so nothing is made per corner)
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity, lx = 0, ly = Infinity, lz = 0, lowIndex = -1;
   for (let c = 0; c < pick.length; c++) {
-    const i = pick[c], x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], out = [0, 0, 0];
+    const i = pick[c], x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+    let ox = 0, oy = 0, oz = 0;
     for (let k = 0; k < 4; k++) {
       const w = W[i * 4 + k] / 255; if (!w) continue;
       const o = J[i * 4 + k] * 16;
-      out[0] += w * (m[o] * x + m[o + 4] * y + m[o + 8] * z + m[o + 12]);
-      out[1] += w * (m[o + 1] * x + m[o + 5] * y + m[o + 9] * z + m[o + 13]);
-      out[2] += w * (m[o + 2] * x + m[o + 6] * y + m[o + 10] * z + m[o + 14]);
+      ox += w * (m[o] * x + m[o + 4] * y + m[o + 8] * z + m[o + 12]);
+      oy += w * (m[o + 1] * x + m[o + 5] * y + m[o + 9] * z + m[o + 13]);
+      oz += w * (m[o + 2] * x + m[o + 6] * y + m[o + 10] * z + m[o + 14]);
     }
-    for (let a = 0; a < 3; a++) { if (out[a] < min[a]) min[a] = out[a]; if (out[a] > max[a]) max[a] = out[a]; }
-    if (out[1] < low[1]) { low = out; lowIndex = i; }
+    if (ox < x0) x0 = ox; if (ox > x1) x1 = ox;
+    if (oy < y0) y0 = oy; if (oy > y1) y1 = oy;
+    if (oz < z0) z0 = oz; if (oz > z1) z1 = oz;
+    if (oy < ly) { lx = ox; ly = oy; lz = oz; lowIndex = i; }
   }
-  return { min, max, low, lowIndex };
+  return { min: [x0, y0, z0], max: [x1, y1, z1], low: [lx, ly, lz], lowIndex };
 }
 // A paw, a claw or a lowered head that the pose has pushed into the ground is turned up out of it, about its own
 // joint (a foot about the ankle, the head about the base of the neck). Feet that stand on the ground stay where they
@@ -382,8 +385,13 @@ function loadPacked(url, id) {
         const w = meta && waiting.get(meta.id); if (!w) return;
         waiting.delete(meta.id);
         try {
-          const raw = atob(text), bytes = new Uint8Array(raw.length);
-          for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+          // (the browser's own reader where it has one: many times quicker than going letter by letter)
+          let bytes = null;
+          if (typeof Uint8Array.fromBase64 === "function") { try { bytes = Uint8Array.fromBase64(text); } catch (e) { bytes = null; } }
+          if (!bytes) {
+            const raw = atob(text); bytes = new Uint8Array(raw.length);
+            for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+          }
           const finish = (pic) => { try { w.resolve(parseW3D(meta, bytes.buffer, pic)); } catch (e) { w.reject(e); } };
           if (meta.texture && typeof picture === "string" && picture.startsWith("data:image/")) loadPicture(picture).then(finish, () => finish(null));
           else finish(null);
@@ -496,6 +504,7 @@ const GL_OPTIONS = { alpha: true, premultipliedAlpha: true, antialias: true, dep
 const SIZES = [256, 384, 512, 768, 1024];   // the shared canvas only ever grows, in these steps (1024 at most: 4 MB of picture)
 const LIVE = 6;                             // at most this many models kept ready on the graphics chip at once
 const IDLE = 1800;                          // a model not drawn for this many drawings gives its graphics memory back
+const ON_SHOW = 60;                         // a model drawn within this many drawings is on screen now, and keeps its graphics memory whatever LIVE says
 const LOST_WAIT = 3000;                     // a lost context not given back after this many tries is replaced by a new one
 const LOAD_WAIT = 45000;                    // milliseconds a model may take to arrive before the puppet is kept for good
 
@@ -598,7 +607,9 @@ class Solid3D {
   sweep(keep) {
     const live = [...this.models.values()].filter((e) => e.mesh && e !== keep);
     for (const e of live) if (this.tick - e.lastUse > IDLE) { e.mesh.dispose(); e.mesh = null; }
-    const still = live.filter((e) => e.mesh).sort((a, b) => a.lastUse - b.lastUse);
+    // (never one that is on screen: with more than LIVE animals in one scene they would otherwise take each other's
+    // memory away and be set up again in every single frame)
+    const still = live.filter((e) => e.mesh && this.tick - e.lastUse > ON_SHOW).sort((a, b) => a.lastUse - b.lastUse);
     while (still.length >= LIVE) { const e = still.shift(); e.mesh.dispose(); e.mesh = null; }
   }
   motionOf(ch, e) {
@@ -618,7 +629,8 @@ class Solid3D {
     this.tick++;
     try {
       if (!(unit > 0) || !isFinite(unit) || this.gl.isContextLost()) return false;
-      if (!e.mesh || e.mesh.disposed) { this.sweep(e); e.mesh = new Mesh3D(this.canvas, e.model); e.checked = false; }
+      // (e.checked is not asked again for a model set up anew: what it found holds for this graphics context; forget() clears it)
+      if (!e.mesh || e.mesh.disposed) { this.sweep(e); e.mesh = new Mesh3D(this.canvas, e.model); }
       else if (this.tick % 240 === 0) this.sweep(e);
       const mesh = e.mesh;
       e.lastUse = this.tick;

@@ -2032,9 +2032,34 @@ enum LangAdvanced {
               let data = try? Data(contentsOf: url),
               let file = decodeLevel(data, code: code, level: level) else { return nil }
         cacheLock.lock()
+        // Each level is about a megabyte of words: only the language in use is kept, so trying one language
+        // after another never fills the memory. (A screen that is open holds its own copy.)
+        let keep = "lang-\(code)-level"
+        for other in Array(cache.keys) where !other.hasPrefix(keep) { cache[other] = nil }
         cache[name] = file
         cacheLock.unlock()
         return file
+    }
+
+    private static var warmingCode = ""
+
+    /// Reads a language's study levels into the cache away from the main thread, so "Study levels" opens at
+    /// once instead of reading several megabytes while the screen waits. Safe to call again and again.
+    static func warmLevels(code: String, levels: [Int]) {
+        guard !code.isEmpty, !levels.isEmpty else { return }
+        cacheLock.lock()
+        warmingCode = code
+        cacheLock.unlock()
+        DispatchQueue.global(qos: .utility).async {
+            for level in levels {
+                // Another language has been chosen since: stop, and leave the cache to that one.
+                LangAdvanced.cacheLock.lock()
+                let current = LangAdvanced.warmingCode
+                LangAdvanced.cacheLock.unlock()
+                guard current == code else { return }
+                _ = LangAdvanced.loadLevel(code: code, level: level)
+            }
+        }
     }
 
     /// The progress key for a word of a study level.

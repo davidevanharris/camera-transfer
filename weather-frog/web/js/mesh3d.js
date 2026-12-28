@@ -82,8 +82,10 @@ export function quatSlerp(a, b, t) {
   return [q[0] / l, q[1] / l, q[2] / l, q[3] / l];
 }
 // A matrix that turns by quaternion q around the point `pivot` and then moves by t.
-export function m4rigid(q, pivot, t) {
-  const x = q[0], y = q[1], z = q[2], w = q[3], m = new Float32Array(16);
+// out (optional): 16 numbers to write the answer into, for a caller that makes many (every slot is written).
+export function m4rigid(q, pivot, t, out) {
+  const x = q[0], y = q[1], z = q[2], w = q[3], m = out || new Float32Array(16);
+  m[3] = m[7] = m[11] = 0;
   m[0] = 1 - 2 * (y * y + z * z); m[1] = 2 * (x * y + w * z); m[2] = 2 * (x * z - w * y);
   m[4] = 2 * (x * y - w * z); m[5] = 1 - 2 * (x * x + z * z); m[6] = 2 * (y * z + w * x);
   m[8] = 2 * (x * z + w * y); m[9] = 2 * (y * z - w * x); m[10] = 1 - 2 * (x * x + y * y);
@@ -161,7 +163,17 @@ export function loadPicture(url) {
   return new Promise((resolve) => {
     if (typeof Image === "undefined") { resolve(null); return; }
     const img = new Image();
-    img.onload = () => resolve(img.width > 0 && img.height > 0 ? img : null);
+    img.onload = () => {
+      if (!(img.width > 0 && img.height > 0)) { resolve(null); return; }
+      // The picture is unpacked now, in the background, so the first drawing of the animal does not have to wait
+      // for it. Whatever comes of that (or if it takes too long) the picture is handed over all the same.
+      let done = false;
+      const finish = () => { if (!done) { done = true; resolve(img); } };
+      try {
+        if (typeof img.decode === "function" && typeof setTimeout === "function") { img.decode().then(finish, finish); setTimeout(finish, 1500); }
+        else finish();
+      } catch (e) { finish(); }
+    };
     img.onerror = () => resolve(null);
     img.src = url;
   });
@@ -170,10 +182,14 @@ export function loadPicture(url) {
 export async function loadW3D(dir, id) {
   const folder = String(dir).replace(/\/?$/, "/"), base = folder + id + ".w3d.";
   const get = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error("w3d: could not load " + url + " (" + r.status + ")"); return r; };
+  // The description and the mesh are asked for together, and the skin picture as soon as the description names it,
+  // so the model arrives in the time of its slowest file and not of all three one after the other.
+  const mesh = get(base + "bin").then((r) => r.arrayBuffer());
+  mesh.catch(() => {});                                   // (if the description fails first, this failure is not left unheard)
   const meta = await (await get(base + "json")).json();
-  const buffer = await (await get(base + "bin")).arrayBuffer();
   const file = meta && meta.texture && typeof meta.texture.file === "string" && /^[A-Za-z0-9.-]+$/.test(meta.texture.file) ? meta.texture.file : null;
-  return parseW3D(meta, buffer, file ? await loadPicture(folder + file) : null);
+  const picture = file ? loadPicture(folder + file) : null;   // (loadPicture never fails: it answers null)
+  return parseW3D(meta, await mesh, await picture);
 }
 
 // ---------------------------------------------------------------- poses
@@ -183,11 +199,12 @@ export function restPose(model) {
   return model.bones.map(() => ({ q: [0, 0, 0, 1], t: [0, 0, 0] }));
 }
 // Works out, for every bone, the matrix that carries a corner from its resting place to its posed place.
+const LOCAL = new Float32Array(16), NO_TURN = [0, 0, 0, 1];      // one bone's own matrix, used again for every bone (nothing is kept in it)
 export function boneMatrices(model, pose, out) {
   const bones = model.bones, n = bones.length;
   out = out || new Float32Array(n * 16);
   for (let i = 0; i < n; i++) {
-    const b = bones[i], p = pose && pose[i], local = m4rigid(p && p.q ? p.q : [0, 0, 0, 1], b.head, p && p.t);
+    const b = bones[i], p = pose && pose[i], local = m4rigid(p && p.q ? p.q : NO_TURN, b.head, p && p.t, LOCAL);
     if (b.parent >= 0) m4mulInto(out, i * 16, out, b.parent * 16, local, 0); else out.set(local, i * 16);
   }
   return out;
@@ -306,11 +323,57 @@ export function boneColour(i) {
   return rgb.map((c) => Math.round(lo + c * (255 - lo) / 255));
 }
 
+// The drawing program (the two shaders, put together) is the same for every model with the same number of bones,
+// so it is made once for each graphics context and shared: only the first animal waits for the shaders to be
+// built, and an animal that comes back after its graphics memory was given back does not wait again. A program
+// costs next to nothing to keep, so it stays for the life of its context; a context that was lost and came back
+// has forgotten it (isProgram says so) and it is made afresh.
+const PROGRAMS = typeof WeakMap === "function" ? new WeakMap() : null;
+function programFor(gl, nb, swell) {
+  const key = nb + (swell ? "s" : "p"), share = PROGRAMS && typeof gl.isProgram === "function";
+  let kept = share ? PROGRAMS.get(gl) : null;
+  if (share && !kept) PROGRAMS.set(gl, kept = new Map());
+  const had = kept && kept.get(key);
+  if (had) { if (gl.isProgram(had.program)) return had; kept.delete(key); }
+  const shaders = [];
+  let prog = null;
+  try {
+    const shader = (type, src) => {
+      const s = gl.createShader(type);
+      if (!s) throw new Error("mesh3d: no shader could be made (is the graphics context lost?)");
+      shaders.push(s);
+      gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error("mesh3d: shader did not compile: " + gl.getShaderInfoLog(s));
+      return s;
+    };
+    prog = gl.createProgram();
+    if (!prog) throw new Error("mesh3d: no program could be made (is the graphics context lost?)");
+    gl.attachShader(prog, shader(gl.VERTEX_SHADER, "#define NB " + nb + "\n#define SWELL " + (swell ? 1 : 0) + "\n" + VERTEX_SHADER));
+    gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
+    ATTRIBUTES.forEach((name, slot) => gl.bindAttribLocation(prog, slot, name));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("mesh3d: shaders did not link: " + gl.getProgramInfoLog(prog));
+    const made = { program: prog, shaders, uniform: {}, uSwell: null, locs: {} };
+    for (const name of ["uBones[0]", "uView", "uKeyDir", "uKeyCol", "uSky", "uGround", "uEye", "uRim", "uTex", "uUseTex", "uGrain", "uUnder", "uOcc"]) {
+      made.uniform[name] = gl.getUniformLocation(prog, name);
+      if (!made.uniform[name]) throw new Error("mesh3d: shader value " + name + " not found");
+    }
+    made.uSwell = swell ? gl.getUniformLocation(prog, "uSwell[0]") : null;
+    for (const name of ATTRIBUTES) made.locs[name] = gl.getAttribLocation(prog, name);
+    if (kept) kept.set(key, made);
+    return made;
+  } catch (e) {
+    // anything made before the failure is given back at once
+    try { if (prog) gl.deleteProgram(prog); for (const s of shaders) gl.deleteShader(s); } catch (e2) { /* a lost context has already let go of everything */ }
+    throw e;
+  }
+}
+
 export class Mesh3D {
   // canvas: the canvas to draw on (it gets its own WebGL context). model: from loadW3D / parseW3D.
   constructor(canvas, model) {
     this.canvas = canvas; this.model = model; this.disposed = false;
-    this.attribs = []; this.boneColours = null; this.uvBuf = null; this.texture = null; this.indexBuf = null; this.program = null; this.shaders = [];
+    this.attribs = []; this.boneColours = null; this.uvBuf = null; this.texture = null; this.indexBuf = null; this.program = null;
     const opts = { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, preserveDrawingBuffer: true };
     const gl = this.gl = canvas.getContext("webgl", opts) || canvas.getContext("experimental-webgl", opts);
     if (!gl) throw new Error("mesh3d: this device could not start WebGL");
@@ -323,28 +386,10 @@ export class Mesh3D {
     if (nb * 4 + 8 > room) throw new Error("mesh3d: too many bones (" + nb + ") for this device");
     // Breathing needs one more number per bone; a device without the room simply draws without it.
     this.swellOK = nb * 5 + 10 <= room;
-    const shader = (type, src) => {
-      const s = gl.createShader(type);
-      if (!s) throw new Error("mesh3d: no shader could be made (is the graphics context lost?)");
-      this.shaders.push(s);
-      gl.shaderSource(s, src); gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error("mesh3d: shader did not compile: " + gl.getShaderInfoLog(s));
-      return s;
-    };
-    const prog = this.program = gl.createProgram();
-    if (!prog) throw new Error("mesh3d: no program could be made (is the graphics context lost?)");
-    gl.attachShader(prog, shader(gl.VERTEX_SHADER, "#define NB " + nb + "\n#define SWELL " + (this.swellOK ? 1 : 0) + "\n" + VERTEX_SHADER));
-    gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
-    ATTRIBUTES.forEach((name, slot) => gl.bindAttribLocation(prog, slot, name));
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("mesh3d: shaders did not link: " + gl.getProgramInfoLog(prog));
+    const made = programFor(gl, nb, this.swellOK), prog = this.program = made.program;      // shared with the other models (see programFor)
     gl.useProgram(prog);
-    this.uniform = {};
-    for (const name of ["uBones[0]", "uView", "uKeyDir", "uKeyCol", "uSky", "uGround", "uEye", "uRim", "uTex", "uUseTex", "uGrain", "uUnder", "uOcc"]) {
-      this.uniform[name] = gl.getUniformLocation(prog, name);
-      if (!this.uniform[name]) throw new Error("mesh3d: shader value " + name + " not found");
-    }
-    this.uSwell = this.swellOK ? gl.getUniformLocation(prog, "uSwell[0]") : null;
+    this.uniform = made.uniform;
+    this.uSwell = made.uSwell;
     if (!this.uSwell) this.swellOK = false;
     this.swell = new Float32Array(nb);
     this.breathShare = model.bones.map((b) => BREATH_SHARE[b.name] || 0);
@@ -353,8 +398,8 @@ export class Mesh3D {
       ["aPos", model.positions, 3, gl.FLOAT, false], ["aNor", model.normals, 3, gl.BYTE, true], ["aCol", model.colours, 3, gl.UNSIGNED_BYTE, true],
       ["aJnt", model.joints, 4, gl.UNSIGNED_BYTE, false], ["aWgt", model.weights, 4, gl.UNSIGNED_BYTE, true],
     ]) {
-      const loc = gl.getAttribLocation(prog, name);
-      if (loc < 0) throw new Error("mesh3d: shader input " + name + " not found");
+      const loc = made.locs[name];
+      if (!(loc >= 0)) throw new Error("mesh3d: shader input " + name + " not found");
       const buf = gl.createBuffer();
       if (!buf) throw new Error("mesh3d: no buffer could be made (is the graphics context lost?)");
       this.attribs.push({ name, loc, buf, size, type, norm });
@@ -363,7 +408,7 @@ export class Mesh3D {
     this.boneColours = null;             // made the first time a drawing asks for the "which bone" colours
     // The skin picture, if the model has one and it was loaded; otherwise a single white dot stands in and
     // the plain corner colours are used.
-    this.uvLoc = gl.getAttribLocation(prog, "aUV");
+    this.uvLoc = made.locs.aUV;
     this.uvBuf = null; this.skinned = false;
     this.texture = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.texture);
@@ -505,10 +550,9 @@ export class Mesh3D {
       if (this.uvBuf) gl.deleteBuffer(this.uvBuf);
       if (this.texture) gl.deleteTexture(this.texture);
       if (this.indexBuf) gl.deleteBuffer(this.indexBuf);
-      if (this.program) gl.deleteProgram(this.program);
-      for (const s of this.shaders) gl.deleteShader(s);
+      // (the drawing program is shared with the other models and stays: see programFor)
     } catch (e) { /* a lost context has already let go of everything */ }
-    this.attribs = []; this.boneColours = this.uvBuf = this.texture = this.indexBuf = this.program = null; this.shaders = [];
+    this.attribs = []; this.boneColours = this.uvBuf = this.texture = this.indexBuf = this.program = null;
   }
 }
 

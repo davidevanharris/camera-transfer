@@ -253,7 +253,15 @@ struct LangPlusHubHost: View {
             context?.close()
             let animals = DailyScene.animals(day: DailyScene.dayNumber(for: Date())).map { $0.id }
             // Level 2 word cards join level 1 when the language has them (LangLevel2.swift); otherwise level 1 alone.
-            context = LangPlusContext.make(pack: LangLevel2.merged(pack), weather: now, animalsToday: animals, reduceMotion: reduceMotion)
+            let made = LangPlusContext.make(pack: LangLevel2.merged(pack), weather: now, animalsToday: animals, reduceMotion: reduceMotion)
+            context = made
+            // An older learner's study levels are big files: read them in the background now, so the
+            // "Study levels" screen does not wait for them when it opens.
+            if made.store.isOlderLearner {
+                LangAdvanced.warmLevels(code: made.code,
+                                        levels: LangAdvanced.studyLevels(band: made.store.learnerBand, code: made.code,
+                                                                         framework: LangAdvanced.bundledFramework))
+            }
         }
         .onChange(of: now) { _, newValue in
             context?.weather = newValue
