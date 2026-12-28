@@ -119,6 +119,8 @@ struct PhotoEditorView: View {
         .background(shortcuts)
         .shortcutScreen(model.section == .geometry ? [.crop, .photoEditor] : [.photoEditor])
         .onDisappear {
+            // Stops renders and decodes still running for this editor, and writes a pending save record.
+            model.close()
             // A pair's other file was read into a temporary folder for this editor.
             if model.original?.openedAlternate == true { PhotoEditPairFiles.removeAll() }
         }
@@ -264,7 +266,7 @@ struct PhotoEditorView: View {
                         Task { await model.switchPairFile(to: other) }
                     }
                     .font(.footnote.weight(.semibold))
-                    .disabled(model.hasUnsavedChanges || model.isSaving)
+                    .disabled(model.hasUnsavedChanges || model.isSaving || model.isDecodingFile)
                     .accessibilityHint(model.hasUnsavedChanges
                                        ? "Save or keep your changes first; the edit belongs to the file it was made on."
                                        : "Opens the other file of this pair and uses it for the next photos too.")
@@ -478,6 +480,7 @@ struct PhotoEditorView: View {
     private func canPerform(_ entry: KeyShortcut) -> Bool {
         // Keys that type a letter are off while a sheet, a dialog or text editing has the keyboard.
         if entry.isBareKey && entry.action != "close" && singleKeysOff { return false }
+        guard model.allowsShortcut(entry.action) else { return false }
         if let index = sectionIndex(entry.action) { return model.toolSections.indices.contains(index) }
         switch entry.action {
         case "resetAll": return model.hasChanges

@@ -183,7 +183,15 @@ struct PhotoEditBatchView: View {
         let chosen = sourceDocument
         let chosenSections = sections
         let exportOptions = options
-        let folder = destination == .none ? nil : try? PhotoEditExporter.temporaryFolder()
+        var folder: URL?
+        if destination != .none {
+            do {
+                folder = try PhotoEditExporter.temporaryFolder()
+            } catch {
+                result = "Nothing was changed or exported: a temporary folder for the new files could not be made. \(error.localizedDescription)"
+                return
+            }
+        }
         var addedToPhotos = 0
         /// Add to Photos: files go to Photos in small groups and are removed after, so the
         /// temporary folder never holds the whole batch.
@@ -194,7 +202,7 @@ struct PhotoEditBatchView: View {
             do {
                 let added = try await PhotoExporter.export(batch, camera: nil)
                 addedToPhotos += added.added
-                problems += added.failures.map { PhotoEditBatchItemResult(name: "", problem: $0) }
+                problems += added.failures.map { PhotoEditBatchItemResult(name: "Photos", problem: $0) }
             } catch {
                 problems.append(PhotoEditBatchItemResult(name: "Photos", problem: error.localizedDescription))
             }
@@ -203,14 +211,19 @@ struct PhotoEditBatchView: View {
         for url in photos {
             if stopRequested { break }
             var document: PhotoEditDocument
-            do {
-                if let chosen {
-                    document = try PhotoEditBatch.apply(chosen.0, sections: chosenSections, sourceIsRAW: chosen.2, to: url,
-                                                        label: "Batch: \(source == .clipboard ? "Paste Edits" : "Preset")")
-                    applied += 1
-                } else {
-                    document = try PhotoEditStore.shared.load(.forFile(url))?.document ?? PhotoEditDocument()
+            let label = "Batch: \(source == .clipboard ? "Paste Edits" : "Preset")"
+            // Reading, merging and writing each stored edit happens off the main thread, so progress and Stop keep working.
+            let stored = await Task.detached(priority: .userInitiated) { () -> Result<PhotoEditDocument, Error> in
+                Result {
+                    if let chosen {
+                        return try PhotoEditBatch.apply(chosen.0, sections: chosenSections, sourceIsRAW: chosen.2, to: url, label: label)
+                    }
+                    return try PhotoEditBatch.storedRecord(for: url)?.document ?? PhotoEditDocument()
                 }
+            }.value
+            do {
+                document = try stored.get()
+                if chosen != nil { applied += 1 }
             } catch {
                 problems.append(PhotoEditBatchItemResult(name: url.lastPathComponent, problem: (error as? LocalizedError)?.errorDescription ?? error.localizedDescription))
                 done += 1

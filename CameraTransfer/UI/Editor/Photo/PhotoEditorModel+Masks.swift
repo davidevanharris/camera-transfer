@@ -162,17 +162,26 @@ extension PhotoEditorModel {
 
     // MARK: Brush
 
-    func beginStroke(atView p: PhotoEditPoint, pressure: Double) {
-        guard let component = selectedComponent, case .brush(var strokes) = component.shape else { return }
+    /// Where a brush touch lands on the original. A touch dragged past a strong perspective's
+    /// horizon maps to a point at or near infinity: such points are dropped, and the rest are kept
+    /// within a photo's width of the edge, so a stored stroke never needs billions of dabs.
+    func brushSourcePoint(fromView p: PhotoEditPoint) -> PhotoEditPoint? {
         let s = sourcePoint(fromView: p)
+        guard s.x.isFinite, s.y.isFinite else { return nil }
+        return PhotoEditPoint(x: min(max(s.x, -1), 2), y: min(max(s.y, -1), 2))
+    }
+
+    func beginStroke(atView p: PhotoEditPoint, pressure: Double) {
+        guard let component = selectedComponent, case .brush(var strokes) = component.shape,
+              let s = brushSourcePoint(fromView: p) else { return }
         strokes.append(PhotoEditBrushStroke(points: [PhotoEditBrushPoint(x: s.x, y: s.y, pressure: pressure)], radius: brush.radius,
                                             feather: brush.feather, flow: brush.flow, erase: brush.erase, pressureSize: brush.pressureSize))
         updateComponent(component.id, live: true) { $0.shape = .brush(strokes: strokes) }
     }
 
     func continueStroke(atView p: PhotoEditPoint, pressure: Double) {
-        guard let component = selectedComponent, case .brush(var strokes) = component.shape, !strokes.isEmpty else { return }
-        let s = sourcePoint(fromView: p)
+        guard let component = selectedComponent, case .brush(var strokes) = component.shape, !strokes.isEmpty,
+              let s = brushSourcePoint(fromView: p) else { return }
         if let last = strokes[strokes.count - 1].points.last,
            PhotoEditPoint(x: last.x, y: last.y).distance(to: s) < brush.radius * 0.1 { return }
         strokes[strokes.count - 1].points.append(PhotoEditBrushPoint(x: s.x, y: s.y, pressure: pressure))
@@ -255,27 +264,32 @@ extension PhotoEditorModel {
         aiStatus[kind] = kind == .sky ? "Estimating the sky\u{2026}" : "Vision is looking for \(kind == .people ? "people" : "a subject")\u{2026}"
         let service = PhotoEditRenderService.shared
         Task { [weak self] in
-            let outcome = await Task.detached(priority: .userInitiated) { () -> PhotoEditAIMaskFinder.Outcome in
-                guard let cg = service.bitmap(source, measure: false)?.image else { return .unavailable("The photo could not be prepared for Vision.") }
+            // Found, rasterised and (for the sky) checked off the main thread; only the results are set on it.
+            let (outcome, seesSky) = await Task.detached(priority: .userInitiated) { () -> (PhotoEditAIMaskFinder.Outcome, Bool?) in
+                guard let cg = service.bitmap(source, measure: false)?.image else { return (.unavailable("The photo could not be prepared for Vision."), nil) }
+                let found: PhotoEditAIMaskFinder.Outcome
                 switch kind {
-                case .subject, .background: return PhotoEditAIMaskFinder.subject(in: cg)
-                case .people: return PhotoEditAIMaskFinder.people(in: cg)
+                case .subject, .background: found = PhotoEditAIMaskFinder.subject(in: cg)
+                case .people: found = PhotoEditAIMaskFinder.people(in: cg)
                 case .sky:
                     // Wait briefly for the subject so the sky estimate can leave it out.
                     let subject: CIImage?
                     if case .found(let s) = PhotoEditAIMaskFinder.subject(in: cg) { subject = s } else { subject = nil }
-                    return .found(PhotoEditAIMaskFinder.sky(in: source, subject: subject))
+                    found = .found(PhotoEditAIMaskFinder.sky(in: source, subject: subject))
                 }
+                guard case .found(let image) = found else { return (found, nil) }
+                let e = image.extent
+                // Kept as rendered pixels so later renders do not run Vision's buffers again.
+                let kept = service.materialize(PhotoEditRenderer.atOrigin(image).cropped(to: CGRect(origin: .zero, size: e.size))) ?? image
+                return (.found(kept), kind == .sky ? PhotoEditAIMaskFinder.classifiesSky(cg) : nil)
             }.value
             guard let self else { return }
             self.aiTasks.remove(kind)
             switch outcome {
             case .found(let image):
-                let e = image.extent
-                // Kept as rendered pixels so later renders do not run Vision's buffers again.
-                self.aiMasks[kind] = PhotoEditRenderService.shared.materialize(PhotoEditRenderer.atOrigin(image).cropped(to: CGRect(origin: .zero, size: e.size))) ?? image
+                self.aiMasks[kind] = image
                 self.aiStatus[kind] = kind == .sky ? "Estimated from brightness, colour and position. Check the edges." : "Found by Vision on this device."
-                if kind == .sky, let cg = service.bitmap(source, measure: false)?.image, PhotoEditAIMaskFinder.classifiesSky(cg) == false {
+                if kind == .sky, seesSky == false {
                     self.aiStatus[kind] = "Vision does not see sky in this photo; the estimate may have picked other bright areas."
                 }
             case .nothingFound:

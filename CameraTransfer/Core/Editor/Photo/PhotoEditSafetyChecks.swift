@@ -188,6 +188,13 @@ enum PhotoEditSaveReadiness {
         case 1: list = missing[0]
         default: list = missing.dropLast().joined(separator: ", ") + " and " + (missing.last ?? "")
         }
-        return "Nothing was saved: \(list) \(missing.count == 1 ? "is" : "are") not ready (or Vision found nothing on this device), so the save would leave \(missing.count == 1 ? "it" : "them") out. Try again in a moment, or remove \(missing.count == 1 ? "it" : "them") from the edit."
+        // Trying again never helps when Vision found no subject in a layer image: name the switch that does.
+        let cutoutHint = missing.contains { $0.hasSuffix("cut-out") } ? " " + cutoutFix : ""
+        return "Nothing was saved: \(list) \(missing.count == 1 ? "is" : "are") not ready (or Vision found nothing on this device), so the save would leave \(missing.count == 1 ? "it" : "them") out. Try again in a moment, or remove \(missing.count == 1 ? "it" : "them") from the edit.\(cutoutHint)"
     }
+
+    /// What to do when a layer image's cut-out cannot be made.
+    static let cutoutFix = "If Vision found no subject in a layer image, turn off Remove Background for that layer."
+    /// Shown when Vision finds no subject in a layer image.
+    static let noCutoutNote = "Vision found no subject in the layer image, so there is no cut-out. Turn off Remove Background for that layer to save the edit."
 }

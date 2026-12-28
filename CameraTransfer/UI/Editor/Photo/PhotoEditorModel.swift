@@ -149,6 +149,8 @@ final class PhotoEditorModel {
     @ObservationIgnored private var renderTask: Task<Void, Never>?
     @ObservationIgnored private var pendingInteractive: Bool?
     @ObservationIgnored private var persistTask: Task<Void, Never>?
+    /// A change waits for `schedulePersist`'s short delay (closing writes it at once).
+    @ObservationIgnored private var persistPending = false
     @ObservationIgnored private var tileTask: Task<Void, Never>?
     /// The full-resolution render of the zoomed tile (cancelled with `tileTask`).
     @ObservationIgnored private var tileRender: Task<CGImage?, Never>?
@@ -159,6 +161,10 @@ final class PhotoEditorModel {
     @ObservationIgnored private var originalLongEdge: CGFloat = 0
     @ObservationIgnored private var baseTask: Task<Void, Never>?
     @ObservationIgnored private var pendingBaseDraft: Bool?
+    /// Increases with every open (and on close): work started for an earlier file is dropped when it ends.
+    @ObservationIgnored private(set) var openGeneration = 0
+    /// The opened file's first decode is still running (the RAW+JPEG switch waits for it).
+    private(set) var isDecodingFile = false
 
     /// Longest side of the preview proxy of the original.
     static let proxyLongEdge: CGFloat = 2560
@@ -237,14 +243,23 @@ final class PhotoEditorModel {
     // MARK: Opening
 
     func open() async {
+        openGeneration += 1
+        let generation = openGeneration
         loadState = .loading
         forgetOpenedFile()
         do {
             let original = try await PhotoEditOriginal.open(source)
+            // A newer open (the RAW+JPEG switch) or closing replaced this one while it read the file.
+            guard generation == openGeneration else { return }
             self.original = original
+            savesOverLivePhoto = original.linkedAsset.map { LivePhotoLibrary.isLivePhoto($0) } ?? false
             var record: PhotoEditRecord?
+            // Off the main thread: it waits for the last write (closing just before) and decodes a long history.
+            let store = self.store, id = original.sourceID
+            let loaded = await Task.detached(priority: .userInitiated) { Result { try store.load(id) } }.value
+            guard generation == openGeneration else { return }
             do {
-                record = try store.load(original.sourceID)
+                record = try loaded.get()
             } catch {
                 canPersist = false
                 show((error as? LocalizedError)?.errorDescription ?? error.localizedDescription, error: true)
@@ -262,12 +277,22 @@ final class PhotoEditorModel {
             document = initial
             presets = store.allPresets()
             loadState = .ready
+            isDecodingFile = true
             await rebuildBase(draft: false)
+            guard generation == openGeneration else { return }
+            isDecodingFile = false
+            guard base != nil else {
+                // Without a decoded photo there is nothing to show or save: say so instead of an endless spinner.
+                loadState = .failed("The photo could not be decoded. Close the editor and try again.")
+                return
+            }
             if original.isRAW && !initial.develop.isDefault {
                 let service = self.service
-                originalBase = await Task.detached(priority: .utility) { () -> CIImage? in
+                let decoded = await Task.detached(priority: .utility) { () -> CIImage? in
                     original.image(develop: PhotoEditRAWDevelop(), maxLongEdge: PhotoEditorModel.proxyLongEdge).flatMap { service.materialize($0) }
                 }.value
+                guard generation == openGeneration else { return }
+                originalBase = decoded
             } else {
                 originalBase = base
             }
@@ -275,8 +300,23 @@ final class PhotoEditorModel {
             requestRender(interactive: false)
             prepareAIMasks()
         } catch {
+            guard generation == openGeneration else { return }
             loadState = .failed((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
         }
+    }
+
+    /// The editor is closing: stops every render and decode still running for it, so a quick
+    /// close and reopen never runs two full-size decodes at once.
+    func close() {
+        // A save just made (Save and close) is recorded only after a short delay: write it now.
+        if persistPending { persistNow() }
+        openGeneration += 1
+        persistTask?.cancel()
+        persistTask = nil
+        renderTask?.cancel()
+        baseTask?.cancel()
+        originalPreviewTask?.cancel()
+        clearDetail()
     }
 
     /// Everything that belonged to the file open before (a RAW+JPEG switch opens the other file in the same
@@ -300,6 +340,7 @@ final class PhotoEditorModel {
         layerImages = [:]
         aiTasksLayer = []
         canPersist = true
+        isDecodingFile = false
     }
 
     /// Opens the other file of a RAW+JPEG pair and remembers the choice for the next photo.
@@ -404,6 +445,12 @@ final class PhotoEditorModel {
     }
 
     // MARK: Closing
+
+    /// Keyboard shortcuts that do something now: only Close while the photo is opening, could not
+    /// be opened, or is being saved (Save there would report a save that never happened).
+    func allowsShortcut(_ action: String) -> Bool {
+        action == "close" || (loadState == .ready && !isSaving)
+    }
 
     /// Closing now would lose changes not yet saved to Photos or Files (nor kept from before).
     var hasUnsavedChanges: Bool { loadState == .ready && original != nil && !document.sameEdit(as: savedReference) }
@@ -526,9 +573,10 @@ final class PhotoEditorModel {
         guard let image = orientedForAnalysis(includePerspective: false) else { return }
         isAnalysing = true
         defer { isAnalysing = false }
-        let context = service.context
+        let service = self.service
         let result = await Task.detached(priority: .userInitiated) { () -> (vertical: PhotoEditAutoGeometry.Result?, horizontal: PhotoEditAutoGeometry.Result?) in
-            guard let grey = PhotoEditAutoGeometry.grey(image, context: context) else { return (nil, nil) }
+            // The context is chosen when the work starts (the CPU one if the app has just left).
+            guard let grey = PhotoEditAutoGeometry.grey(image, context: service.context) else { return (nil, nil) }
             return PhotoEditAutoGeometry.perspective(grey: grey.values, width: grey.width, height: grey.height)
         }.value
         guard result.vertical != nil || result.horizontal != nil else {
@@ -574,14 +622,14 @@ final class PhotoEditorModel {
         let clipboard = PhotoEditClipboard.shared
         guard let copied = clipboard.document else { return }
         let before = document.develop
-        document = PhotoEditSync.apply(copied, to: document, sections: clipboard.sections, bothRAW: clipboard.fromRAW && isRAW)
+        document = PhotoEditSync.apply(copied, to: document, sections: clipboard.sections, bothRAW: clipboard.fromRAW && isRAW, targetIsRAW: isRAW)
         groupIndex = 0
         if document.develop != before { commitDevelop("Paste Edits") } else { commit("Paste Edits") }
     }
 
     func applyPreset(_ preset: PhotoEditPreset) {
         let before = document.develop
-        document = preset.apply(to: document, bothRAW: isRAW)
+        document = preset.apply(to: document, bothRAW: isRAW, targetIsRAW: isRAW)
         groupIndex = 0
         if document.develop != before { commitDevelop("Preset \(preset.name)") } else { commit("Preset \(preset.name)") }
     }
@@ -666,9 +714,15 @@ final class PhotoEditorModel {
     }
 
     func saveAsNewPhoto(export: PhotoEditExportOptions, removeBackground: Bool = false, favorite: Bool = false) async {
-        guard let original else { return }
+        // One save at a time: a second tap or key press before the button greys out adds nothing.
+        guard let original, !isSaving else { return }
         isSaving = true
-        defer { isSaving = false }
+        // Leaving the app during a save: iOS gives it time to finish instead of suspending it half way.
+        let grace = GraceTime.begin(Self.saveGraceName) {}
+        defer {
+            isSaving = false
+            GraceTime.end(grace)
+        }
         if let refusal = await missingSaveParts() {
             show(refusal, error: true)
             return
@@ -692,7 +746,13 @@ final class PhotoEditorModel {
         }
     }
 
+    /// The background time asked for while a save or export runs.
+    static let saveGraceName = "Save edited photo"
+
     var canSaveToOriginal: Bool { saveToOriginalProblem == nil }
+
+    /// The Photos item Save to Original changes is a Live Photo (the save keeps only a still).
+    private(set) var savesOverLivePhoto = false
 
     /// Why Save to Original in Photos is not offered, nil when it is.
     var saveToOriginalProblem: PhotoEditLinkCheck.Problem? {
@@ -706,9 +766,13 @@ final class PhotoEditorModel {
     /// made in Photos or another app: the caller asks the user and calls again with `replacingOtherEdit`.
     @discardableResult
     func saveToOriginal(replacingOtherEdit: Bool = false) async -> Bool {
-        guard let original else { return true }
+        guard let original, !isSaving else { return true }
         isSaving = true
-        defer { isSaving = false }
+        let grace = GraceTime.begin(Self.saveGraceName) {}
+        defer {
+            isSaving = false
+            GraceTime.end(grace)
+        }
         if let refusal = await missingSaveParts() {
             show(refusal, error: true)
             return true
@@ -731,9 +795,13 @@ final class PhotoEditorModel {
 
     /// Writes a new file for the Files app; returns its temporary URL.
     func exportFile(export: PhotoEditExportOptions, removeBackground: Bool = false) async -> URL? {
-        guard let original else { return nil }
+        guard let original, !isSaving else { return nil }
         isSaving = true
-        defer { isSaving = false }
+        let grace = GraceTime.begin(Self.saveGraceName) {}
+        defer {
+            isSaving = false
+            GraceTime.end(grace)
+        }
         if let refusal = await missingSaveParts() {
             show(refusal, error: true)
             return nil
@@ -776,6 +844,7 @@ final class PhotoEditorModel {
 
     func schedulePersist() {
         guard canPersist, original != nil else { return }
+        persistPending = true
         persistTask?.cancel()
         persistTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 400_000_000)
@@ -786,6 +855,7 @@ final class PhotoEditorModel {
 
     /// Writes the recipe, history and versions (also called when the editor closes).
     func persistNow() {
+        persistPending = false
         guard canPersist, let original else { return }
         // A change still being made (text typed but not submitted) is recorded first.
         if !document.sameEdit(as: history.current) {
@@ -813,6 +883,7 @@ final class PhotoEditorModel {
     /// Decodes (or re-develops) the proxy of the original.
     func rebuildBase(draft: Bool) async {
         guard let original else { return }
+        let generation = openGeneration
         let develop = document.develop
         if !draft, baseDevelop == develop, !baseIsDraft, base != nil { return }
         let long = draft ? min(Self.proxyLongEdge, 1280) : Self.proxyLongEdge
@@ -821,6 +892,8 @@ final class PhotoEditorModel {
             guard let image = original.image(develop: develop, maxLongEdge: long, draft: draft) else { return nil }
             return service.materialize(image)
         }.value
+        // Decoded for a file that is no longer open (the RAW+JPEG switch, or closing): never shown.
+        guard generation == openGeneration, self.original === original else { return }
         guard let made else {
             show("The photo could not be decoded.", error: true)
             return
@@ -850,17 +923,20 @@ final class PhotoEditorModel {
         options.includeCrop = !isCropping
         options.includeFinishing = !isCropping
         let overlayGroup = wantsMaskOverlay ? groupIndex : nil
+        let clipping = showClipping
         let service = self.service
         isRendering = true
         renderTask = Task { [weak self] in
-            let (bitmap, overlay) = await Task.detached(priority: .userInitiated) { () -> (PhotoEditBitmap?, CGImage?) in
+            let (bitmap, overlay, clip) = await Task.detached(priority: .userInitiated) { () -> (PhotoEditBitmap?, CGImage?, CGImage?) in
                 let source = PhotoEditRenderService.fit(base, longEdge: target)
                 let image = PhotoEditRenderer.render(document, source: source, options: options)
                 var overlay: CGImage?
                 if let overlayGroup, let mask = PhotoEditRenderer.maskOverlay(document, groupIndex: overlayGroup, source: source, options: options) {
                     overlay = service.bitmap(mask, measure: false)?.image
                 }
-                return (service.bitmap(image), overlay)
+                let bitmap = service.bitmap(image)
+                // The clipping overlay walks every pixel: built here, not on the main thread.
+                return (bitmap, overlay, clipping ? bitmap.flatMap { service.clippingOverlay($0) } : nil)
             }.value
             guard let self else { return }
             self.maskOverlay = overlay
@@ -870,7 +946,7 @@ final class PhotoEditorModel {
                 self.histogram = bitmap.histogram
                 self.lastBitmap = bitmap
                 self.renderGeneration += 1
-                self.updateClippingOverlay()
+                if self.showClipping == clipping { self.clippingOverlay = clip } else { self.updateClippingOverlay() }
                 if !interactive, self.originalGeometry != document.geometry || self.originalLongEdge != target {
                     self.renderOriginalPreview(geometry: document.geometry, target: target)
                 }
