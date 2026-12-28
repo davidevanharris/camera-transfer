@@ -108,6 +108,12 @@ enum LAPlanner {
         return plan
     }
 
+    /// Whether Photos' listing can be trusted to say what is gone: not when it lists under half of the photos
+    /// already saved. Pure.
+    static func listingLooksComplete(total: Int, storedRows: Int) -> Bool {
+        storedRows == 0 || total * 2 >= storedRows
+    }
+
     static func chunks(count: Int, size: Int) -> [Range<Int>] {
         guard count > 0 else { return [] }
         let size = max(1, size)
@@ -309,7 +315,16 @@ final class LibraryAnalysisEngine: @unchecked Sendable {
         let total = years.reduce(0) { $0 + max(0, $1.count) }
         // Only with full access is a photo that is not listed really gone. With "Selected Photos" (or access
         // taken away meanwhile) the rest of the library is just out of sight: its saved results stay.
+        // Photos can answer with nothing, or far too little, for a while (a library being moved after an update, an
+        // early background launch): then nothing saved is removed, and with nothing listed the run waits.
+        let storedRows = store.counts().rows
+        if years.isEmpty && storedRows > 0 {
+            log("Library Analysis: Photos listed no photos; nothing removed, it goes on later")
+            pause(.background)
+            return .paused(.background)
+        }
         let seesWholeLibrary = access == .full && library.access() == .full
+            && LAPlanner.listingLooksComplete(total: total, storedRows: storedRows)
         if seesWholeLibrary { store.removeYears(notIn: Set(years.map(\.year))) }
         let now = clock.now()
         runStore.update { state in

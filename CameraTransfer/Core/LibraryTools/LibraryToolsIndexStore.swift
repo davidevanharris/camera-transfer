@@ -100,10 +100,19 @@ final class LTIndexStore: @unchecked Sendable {
     }
 
     private func assets(_ month: String, folder: String) -> [LTAsset] {
+        readAssets(month, folder: folder) ?? []
+    }
+
+    /// The month's records; nil when its file is there but cannot be read now or decoded (not "none": a write
+    /// based on it would replace the whole month with only the records being added).
+    private func readAssets(_ month: String, folder: String) -> [LTAsset]? {
         lock.lock()
         defer { lock.unlock() }
-        guard let data = try? Data(contentsOf: url(folder, month, "json")) else { return [] }
-        return (try? JSONDecoder().decode([LTAsset].self, from: data)) ?? []
+        switch StoreFileRead.read(url(folder, month, "json")) {
+        case .missing: return []
+        case .unavailable: return nil
+        case .data(let data): return try? JSONDecoder().decode([LTAsset].self, from: data)
+        }
     }
 
     func saveAssets(_ assets: [LTAsset], month: String) {
@@ -237,7 +246,9 @@ final class LTIndexStore: @unchecked Sendable {
         let byMonth = Dictionary(grouping: records, by: { LTShardKey.key(for: $0.created) })
         for (month, list) in byMonth {
             let ids = Set(list.map(\.id))
-            var existing = assets(month).filter { !ids.contains($0.id) }
+            // A month that cannot be read now is left as it is (the next full rebuild adds these records).
+            guard let current = readAssets(month, folder: "meta") else { continue }
+            var existing = current.filter { !ids.contains($0.id) }
             existing.append(contentsOf: list)
             saveAssets(existing, month: month)
             manifest.counts[month] = existing.count

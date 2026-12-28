@@ -154,10 +154,9 @@ final class LibraryAnalysisStore: @unchecked Sendable {
             try? fm.removeItem(at: target)
             if (try? fm.moveItem(at: source, to: target)) != nil {
                 if suffix.isEmpty { setAsideFiles.append(target) }
-            } else {
-                // Cannot rename (should not happen in our own folder): remove so a fresh file can start.
-                try? fm.removeItem(at: source)
             }
+            // Cannot rename: the file stays (no results are deleted); opening fails again and the store gives up
+            // for this run of the app.
         }
         log("Library Analysis: set aside a store that could not be used (\(reason))")
     }
