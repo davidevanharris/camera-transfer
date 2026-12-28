@@ -315,4 +315,21 @@ final class CameraNetworkReviewTests: XCTestCase {
         XCTAssertEqual(line(client), "150 Opening BINARY mode data connection for B.JPG.",
                        "not \u{201C}\(FTPSession.busyReply)\u{201D}")
     }
+
+    // MARK: cameras-network-07: a resend after auto mode removed the confirmed copy is not added again
+
+    func testAResendOfAFilePhotosConfirmedIsRecognisedByNameAndContents() {
+        var record = DeliveredFileRecord()
+        let first = ExportedFileIdentity(size: 1200, modified: Date(timeIntervalSince1970: 1), sha256: "aa")
+        // The resend is a new file on disk: same bytes, a new modification date.
+        let resend = ExportedFileIdentity(size: 1200, modified: Date(timeIntervalSince1970: 99), sha256: "aa")
+        XCTAssertFalse(record.contains(name: "DSC0001.JPG", identity: resend))
+        record.insert(name: "DSC0001.JPG", identity: first)
+        XCTAssertTrue(record.contains(name: "DSC0001.JPG", identity: resend))
+        XCTAssertTrue(record.contains(name: "dsc0001.jpg", identity: resend))
+        // A new photo under a reused name, or other bytes, is a new file.
+        XCTAssertFalse(record.contains(name: "DSC0001.JPG",
+                                       identity: ExportedFileIdentity(size: 1200, modified: Date(), sha256: "bb")))
+        XCTAssertFalse(record.contains(name: "DSC0002.JPG", identity: resend))
+    }
 }
