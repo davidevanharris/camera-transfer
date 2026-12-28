@@ -13,6 +13,8 @@ final class LearnModel {
     private(set) var libraryPhotoCount = 0
     /// Photos items already read (all runs).
     private(set) var photosItemsRead = 0
+    /// Photos items not read yet, as the last read counted them (nil before the first count).
+    private(set) var unreadPhotos: Int?
     var problem: String?
     /// A manual just added, waiting for "Which camera is this for?".
     var pendingManual: LearnPendingManual?
@@ -60,7 +62,7 @@ final class LearnModel {
     var cameras: [LearnCameraProfile] { profile.sortedCameras }
     var skills: [LearnSkill] { LearnTipEngine.skills(tipSet) }
     var photosAllowed: Bool { isSample || PhotoAccess.hasFullLibrary() }
-    var unreadInLibrary: Int { max(0, libraryPhotoCount - photosItemsRead) }
+    var unreadInLibrary: Int { unreadPhotos ?? max(0, libraryPhotoCount - photosItemsRead) }
 
     // MARK: Personal coaching
 
@@ -109,13 +111,38 @@ final class LearnModel {
 
     func load() {
         guard !isSample else { return }
-        answers = answersStore.load()
-        coach = coachStore.load()
-        let state = store.load()
-        profile = state.photos.merged(with: state.files)
-        libraryPhotoCount = state.libraryPhotoCount
-        photosItemsRead = store.readCount
-        manuals = library.manuals()
+        show(Stored(answers: answersStore.load(), coach: coachStore.load(), state: store.load(), readCount: store.readCount,
+                    manuals: library.manuals()))
+    }
+
+    /// `load`, with the files read off the main thread (a read running overnight holds the store while it
+    /// writes, and the first read decodes the whole profile).
+    func loadInBackground() async {
+        guard !isSample else { return }
+        let (answersStore, coachStore, store, library) = (answersStore, coachStore, store, library)
+        let stored = await Task.detached(priority: .userInitiated) {
+            Stored(answers: answersStore.load(), coach: coachStore.load(), state: store.load(), readCount: store.readCount,
+                   manuals: library.manuals())
+        }.value
+        show(stored)
+    }
+
+    private struct Stored: Sendable {
+        var answers: LearnAnswers
+        var coach: LearnCoachStore.State
+        var state: LearnStore.State
+        var readCount: Int
+        var manuals: [LearnManual]
+    }
+
+    private func show(_ stored: Stored) {
+        answers = stored.answers
+        coach = stored.coach
+        profile = stored.state.photos.merged(with: stored.state.files)
+        libraryPhotoCount = stored.state.libraryPhotoCount
+        unreadPhotos = stored.state.unreadPhotos
+        photosItemsRead = stored.readCount
+        manuals = stored.manuals
         refreshTips()
     }
 
