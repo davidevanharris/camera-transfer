@@ -5,7 +5,7 @@ import SQLite3
 /// Store files that are there but cannot be read for a while (the device was not unlocked since it started and iOS
 /// launched the app in the background, too many files open, an I/O error). Simulated with a file the test process
 /// may not read (mode 000). Before, each store took such a file for "empty" and its next write replaced everything
-/// saved: every Keep and Reject, the Continue Reviewing list, the overnight days, the Library Analysis results
+/// saved: the Continue Reviewing list, the overnight days, the Library Analysis results
 /// (set aside as if damaged) and its run state. Synthetic data only.
 final class StoreUnreadableTests: XCTestCase {
     private var directory: URL!
@@ -46,51 +46,7 @@ final class StoreUnreadableTests: XCTestCase {
         XCTAssertEqual(StoreFileRead.read(url), .unavailable)
     }
 
-    // MARK: Keep and Reject
-
-    func testDecisionsAreNotReplacedWhileTheirFileCannotBeRead() {
-        let date = Date(timeIntervalSince1970: 1_765_000_000)
-        let old = (0..<50).map { CullContentID.file(filename: "OLD\($0).JPG", captureDate: date, size: Int64($0)) }
-        let first = CullDecisionStore(directory: directory)
-        first.set(.keep, for: old)
-        first.flush()
-        lock(first.fileURL)
-
-        // A launch while the file cannot be read: a new mark, then the app leaves the screen (whole file written).
-        let second = CullDecisionStore(directory: directory)
-        let new = CullContentID.file(filename: "NEW.JPG", captureDate: date, size: 1)
-        second.set(.reject, for: [new])
-        second.flush()
-        XCTAssertEqual(second.decision(for: new), .reject, "the new mark is kept meanwhile")
-
-        unlock(first.fileURL)
-        XCTAssertEqual(second.decision(for: old[0]), .keep, "read again once readable")
-        XCTAssertEqual(second.decision(for: new), .reject)
-        second.flush()
-
-        let third = CullDecisionStore(directory: directory)
-        XCTAssertEqual(third.count, 51, "every earlier decision and the new one")
-        XCTAssertEqual(third.decision(for: old[49]), .keep)
-        XCTAssertEqual(third.decision(for: new), .reject)
-    }
-
-    func testDecisionTakenAwayWhileUnreadableStaysTakenAway() {
-        let date = Date(timeIntervalSince1970: 1_765_000_000)
-        let a = CullContentID.file(filename: "A.JPG", captureDate: date, size: 1)
-        let b = CullContentID.file(filename: "B.JPG", captureDate: date, size: 2)
-        let first = CullDecisionStore(directory: directory)
-        first.set(.keep, for: [a, b])
-        first.flush()
-        lock(first.fileURL)
-        let second = CullDecisionStore(directory: directory)
-        second.set(.undecided, for: [a])
-        unlock(first.fileURL)
-        XCTAssertEqual(second.decision(for: a), .undecided)
-        XCTAssertEqual(second.decision(for: b), .keep)
-        second.flush()
-        XCTAssertEqual(CullDecisionStore(directory: directory).decision(for: a), .undecided)
-        XCTAssertEqual(CullDecisionStore(directory: directory).decision(for: b), .keep)
-    }
+    // Keep and Reject (CullDecisionStore) are left to the import and stores helper, which guards the same case.
 
     // MARK: Continue Reviewing
 

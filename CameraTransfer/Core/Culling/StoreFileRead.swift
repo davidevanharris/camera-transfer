@@ -4,7 +4,7 @@ import Foundation
 /// read now". The second happens while the device has not been unlocked since it started (iOS can launch the app
 /// in the background then, and every file is locked), with too many files open, or after an I/O error. A store that
 /// took that for "empty" and later wrote its file again replaced everything saved with only what changed since
-/// (every Keep and Reject, the Continue Reviewing list). A store that meets `.unavailable` keeps what it has on disk
+/// (the Continue Reviewing list, the overnight days, the Library Analysis run). A store that meets `.unavailable` keeps what it has on disk
 /// and reads it again later instead.
 enum StoreFileRead: Equatable {
     case missing
