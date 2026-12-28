@@ -54,7 +54,12 @@ final class LibraryToolsModel {
     var message: String? = nil
     private(set) var manifest: LTIndexStore.Manifest
     @ObservationIgnored private var control: LTRunControl? = nil
-    private let background = BackgroundWork(kind: .cullingAnalysis)
+    private let background: BackgroundWork = {
+        let work = BackgroundWork(kind: .cullingAnalysis)
+        // No model report of its own: a Cull analysis report must not hide it (ActivityCenter.merge).
+        work.pillSource = .model
+        return work
+    }()
     private let store: LTIndexStore
 
     // MARK: Similar Photos (F5)
