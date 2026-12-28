@@ -25,6 +25,21 @@ enum ImportDoneWording {
     }
 }
 
+/// What Delete from Card did, as one plain sentence (pure, unit-tested). "Deleted 0 files from the card. 5 could
+/// not be deleted." said nothing happened in a footnote and left "5" without its noun.
+enum DeleteFromCardWording {
+    static func result(deleted: Int, failed: Int) -> String {
+        let files = { (count: Int) in CountText.of(count, "file") }
+        switch (deleted, failed) {
+        case (0, 0): return "Nothing was deleted from the card."
+        case (0, _): return "Nothing was deleted. \(files(failed).capitalizedFirst) \(failed == 1 ? "is" : "are") still on the card."
+        case (_, 0): return "Deleted \(files(deleted)) from the card."
+        default:
+            return "Deleted \(files(deleted)) from the card. \(files(failed).capitalizedFirst) \(failed == 1 ? "is" : "are") still on it."
+        }
+    }
+}
+
 /// Parts joined by " · " on one line when they fit, otherwise one part per line: a line never breaks inside
 /// a part, so no single word ("1 video") is left alone on the next line.
 struct SeparatedLine: View {

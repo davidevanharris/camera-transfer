@@ -113,7 +113,7 @@ struct CullBurstsEndView: View {
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
                     VStack(spacing: Spacing.xs) {
-                        Text(CullBurstsEnd.headline(summary))
+                        Text(headline: CullBurstsEnd.headline(summary))
                             .font(.title2.weight(.semibold))
                             .accessibilityAddTraits(.isHeader)
                         Text(CullBurstsEnd.countsLine(summary))

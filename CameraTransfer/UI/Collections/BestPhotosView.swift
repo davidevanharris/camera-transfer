@@ -433,6 +433,7 @@ struct BestPhotosView: View {
     @State private var model: BestPhotosModel
     /// Ranked Days and Cards (cards and overnight days, which this screen does not read).
     @State private var showDaysAndCards = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Every way in opens here on today's dates (`BestPhotosRouting`).
     init(onClose: @escaping () -> Void, opening preset: BestPhotosRange.Preset = BestPhotosRouting.openingPreset) {
@@ -588,7 +589,14 @@ struct BestPhotosView: View {
     }
 
     /// Side by side when both fit; stacked at large text (a chip's words are never broken).
+    @ViewBuilder
     private var chips: some View {
+        if typeSize.isAccessibilitySize {
+            // Side by side, both chips were cut to their icon and "…" at the largest sizes.
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                chipMenus
+            }
+        } else {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: Spacing.s) {
                 chipMenus
@@ -597,6 +605,7 @@ struct BestPhotosView: View {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 chipMenus
             }
+        }
         }
     }
 
@@ -1007,7 +1016,8 @@ private struct ScrollActivity: ViewModifier {
 
 private extension View {
     func chipStyle() -> some View {
-        lineLimit(1)
+        // Two lines at most: one line cut "About 40 new" to "About 4…" at the largest sizes.
+        lineLimit(2)
             .minimumScaleFactor(0.7)
             .font(.subheadline.weight(.semibold))
             .padding(.horizontal, Spacing.m)

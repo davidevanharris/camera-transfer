@@ -1041,9 +1041,15 @@ struct StorySaveSheet: View {
     private func done(_ info: StoryEditorModel.SavedInfo) -> some View {
         List {
             Section {
+                // What happened (saved, and where), then the file's details in a smaller line: "Done" alone did
+                // not say what was done, and the details ran into the Photos sentence.
                 VStack(alignment: .leading, spacing: Spacing.s) {
-                    Label("Done", systemImage: "checkmark").font(.title3.bold()).foregroundStyle(StoryStyle.done)
-                    Text("Version \(info.version) \u{00B7} \(StoryText.clock(info.duration)) \u{00B7} \(info.resolution) \u{00B7} \(ByteCountFormatter.string(fromByteCount: info.bytes, countStyle: .file)). \(info.line)")
+                    Label("Video Saved", systemImage: "checkmark").font(.title3.bold()).foregroundStyle(StoryStyle.done)
+                    Text(info.line).fixedSize(horizontal: false, vertical: true)
+                    SeparatedLine(parts: StorySavedWording.details(version: info.version, duration: StoryText.clock(info.duration),
+                                                                   resolution: info.resolution, bytes: info.bytes))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
                 .padding(.vertical, Spacing.xs)
             }
@@ -1078,4 +1084,11 @@ struct StorySaveSheet: View {
 /// A saved video editor project to open.
 struct StoryEditorProject: Identifiable {
     let id: UUID
+}
+
+/// The saved video's details under "Video Saved": "Version 2 · 0:27 · 1080p · 14.6 MB".
+enum StorySavedWording {
+    static func details(version: Int, duration: String, resolution: String, bytes: Int64) -> [String] {
+        ["Version \(version)", duration, resolution, ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)]
+    }
 }

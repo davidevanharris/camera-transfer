@@ -13,6 +13,28 @@ final class LibraryToolsModel {
     enum Job: String, Equatable {
         case index, duplicates, health, subjects, album
 
+        /// The Lock Screen's words: each state names the job ("Library checked"), never a bare "Finished",
+        /// and every title fits its line (22 characters).
+        var words: JobWords {
+            switch self {
+            case .index:
+                return JobWords(running: "Reading your library", paused: "Reading paused", stopped: "Reading stopped",
+                                finished: "Library read", failed: "Reading needs you", doneVerb: nil)
+            case .duplicates:
+                return JobWords(running: "Finding similar photos", paused: "Search paused", stopped: "Search stopped",
+                                finished: "Search finished", failed: "Search needs you", doneVerb: nil)
+            case .health:
+                return JobWords(running: "Checking your library", paused: "Check paused", stopped: "Check stopped",
+                                finished: "Library checked", failed: "Check needs you", doneVerb: nil)
+            case .subjects:
+                return JobWords(running: "Looking for subjects", paused: "Search paused", stopped: "Search stopped",
+                                finished: "Search finished", failed: "Search needs you", doneVerb: nil)
+            case .album:
+                return JobWords(running: "Adding to an album", paused: "Adding paused", stopped: "Adding stopped",
+                                finished: "Added to the album", failed: "Adding needs you", doneVerb: nil)
+            }
+        }
+
         var verb: String {
             switch self {
             case .index: return "Reading your library"
@@ -134,7 +156,7 @@ final class LibraryToolsModel {
         self.control = control
         if keepAwake { KeepAwake.begin(.libraryTools) }
         // Its own words on the Lock Screen ("Finding duplicates"), not Cull's ("Analyzing photos").
-        background.customWords = .generic(running: job.verb)
+        background.customWords = job.words
         background.begin(title: job.verb, subtitle: "On this \(DeviceWords.word)")
         Task.detached(priority: .utility) { [self] in
             let outcome: BackgroundWorkOutcome

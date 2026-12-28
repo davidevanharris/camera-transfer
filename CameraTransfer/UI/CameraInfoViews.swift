@@ -120,7 +120,7 @@ struct SupportedCamerasPage: View {
             .navigationTitle("Supported Cameras")
             .navigationBarTitleDisplayMode(.inline)
         } else {
-            EmptyStateView(symbol: "camera", title: "No camera list", message: "The camera list could not be read.")
+            EmptyStateView(symbol: "camera", title: "No Camera List", message: "The camera list could not be read.")
         }
     }
 }

@@ -108,7 +108,8 @@ struct CullActionsView: View {
                     // What the sheet is for, first, in plain words; then the counts.
                     Text(CullFinishWording.lead(model.sourceKind))
                         .font(.headline)
-                    Text(CullFinishWording.countsLine(kept: totals.keep, rejected: totals.reject, notReviewed: totals.undecided))
+                    SeparatedLine(parts: CullFinishWording.countsParts(kept: totals.keep, rejected: totals.reject,
+                                                                       notReviewed: totals.undecided))
                         .monospaced()
                     if let whole = CullWholeBurst.summary(model.fullyRejectedBurstCount) {
                         Text(whole)
@@ -163,7 +164,7 @@ struct CullActionsView: View {
                         if busy {
                             if let progress {
                                 ProgressView(value: Double(progress.0), total: Double(max(1, progress.1)))
-                                Text("\(progress.0) of \(progress.1)").font(.footnote)
+                                Text("\(progress.0.formatted()) of \(progress.1.formatted())").font(.footnote)
                             } else {
                                 ProgressView()
                             }
@@ -171,7 +172,15 @@ struct CullActionsView: View {
                         }
                         if let summary {
                             VStack(alignment: .leading, spacing: 0) {
-                                Text(summary).font(.footnote)
+                                // What happened, in body text; the details (failures) under it, smaller.
+                                let lines = summary.split(separator: "\n", maxSplits: 1).map(String.init)
+                                Text(lines.first ?? summary).font(.body)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                if lines.count > 1 {
+                                    Text(lines[1]).font(.footnote).foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                        .padding(.top, Spacing.xs)
+                                }
                                 if !busy && !undoing {
                                     // Learn's recap of this outing, when it has read enough of these photos (else nothing).
                                     LearnOutingRecapSlot(captureDates: model.scopedItems.compactMap(\.captureDate),

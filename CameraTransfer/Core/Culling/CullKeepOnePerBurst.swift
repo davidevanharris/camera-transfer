@@ -167,6 +167,8 @@ enum CullKeepOnePerBurstWording {
 
     /// The Undo message.
     static func undoTitle(_ plan: CullKeepOnePerBurst.Plan) -> String {
-        "Kept the best 1 in \(bursts(plan.burstCount).lowercased())"
+        // "Kept the best 1 in 14 bursts" read as one photo in all of them.
+        plan.burstCount == 1 ? "Kept the best photo in 1 burst"
+            : "Kept the best photo in each of \(bursts(plan.burstCount).lowercased())"
     }
 }

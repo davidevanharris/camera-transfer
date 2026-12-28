@@ -47,7 +47,7 @@ struct MissingPhotosView: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: Spacing.s) {
-                    Text(MissingPhotosWording.header(count: content.summary.count, cardName: content.cardName))
+                    Text(headline: MissingPhotosWording.header(count: content.summary.count, cardName: content.cardName))
                         .font(.title3.weight(.semibold))
                         .fixedSize(horizontal: false, vertical: true)
                     Text(MissingPhotosWording.explanation())

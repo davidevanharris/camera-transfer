@@ -737,7 +737,11 @@ struct WirelessSession: Sendable {
     var notInAlbumAssets: [String] { results.compactMap(\.notInAlbumAsset) }
 
     /// "18 photos added to Photos (album “X”) · 4 videos kept in this app"
-    var line: String {
+    var line: String { summaryLine(includingStop: true) }
+
+    /// `includingStop` false: without the "paused …" / "stopped …" part, for a screen that says the pause in its
+    /// own sentence (it was said twice); "" when nothing else happened.
+    func summaryLine(includingStop: Bool) -> String {
         var parts: [String] = []
         let album = albumTitle.map { " (album \u{201C}\($0)\u{201D})" } ?? ""
         if photosConfirmed > 0 { parts.append("\(PhotosWording.photos(photosConfirmed)) added to Photos\(album)") }
@@ -757,18 +761,23 @@ struct WirelessSession: Sendable {
             parts.append("\(PhotosWording.items(waiting.count - checkPending)) downloaded but not in Photos yet (kept in this app)")
         }
         if checkPending > 0 {
-            parts.append("\(checkPending == 1 ? "1 pair" : "\(checkPending) pairs") in Photos: RAW check pending")
+            parts.append("\(checkPending == 1 ? "1 pair" : "\(checkPending.formatted()) pairs") in Photos: RAW check pending")
         }
         if !downloadFailures.isEmpty {
             parts.append("\(PhotosWording.items(downloadFailures.count)) not downloaded (still on the camera)")
         }
-        if cancelled || stopped > 0 {
+        if includingStop, cancelled || stopped > 0 {
             parts.append(pausedForBackground
                 ? "paused while the app was in the background: \(PhotosWording.items(stopped)) not done yet"
                 : "stopped: \(PhotosWording.items(stopped)) not done")
         }
-        if parts.isEmpty { return origin == .finishing ? "Nothing was waiting for Photos." : "Nothing was downloaded." }
-        var text = parts.joined(separator: " \u{00B7} ")
+        if parts.isEmpty {
+            if !includingStop { return "" }
+            return origin == .finishing ? "Nothing was waiting for Photos." : "Nothing was downloaded."
+        }
+        // A line that starts with the pause or stop starts with a capital ("Paused while the app was …").
+        let joined = parts.joined(separator: " \u{00B7} ")
+        var text = (joined.first?.uppercased() ?? "") + joined.dropFirst()
         if let problem = albumProblem { text += ". " + problem }
         return text
     }

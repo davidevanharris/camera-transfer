@@ -70,7 +70,7 @@ struct LearnManualReader: View {
                     .ignoresSafeArea(edges: .bottom)
                     .accessibilityLabel("Page \(page + 1) of \(document.pageCount)")
             } else if failed {
-                EmptyStateView(symbol: "exclamationmark.triangle", title: "This manual can't be opened",
+                EmptyStateView(symbol: "exclamationmark.triangle", title: "This Manual Can't Be Opened",
                                message: "The PDF may have been damaged. Remove it and add it again from Files.")
             } else {
                 ProgressView("Opening the manual\u{2026}").frame(maxWidth: .infinity, maxHeight: .infinity)
