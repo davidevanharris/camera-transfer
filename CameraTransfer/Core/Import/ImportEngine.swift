@@ -1948,6 +1948,8 @@ final class ImportEngine {
         if context.options.destination != .share {
             box.sync { box in box.doneThisRun.add(done.flatMap { $0.unit.items.map(\.identity) }) }
         }
+        var importedLines: [String] = []
+        defer { log.append(lines: importedLines) }
         for (unit, receipt, staged) in done {
             box.sync { box in
                 box.summary.imported += 1
@@ -1972,7 +1974,7 @@ final class ImportEngine {
             if !progressCounted { finishProgress(unit, delivered: true, context: context, skipped: receipt.existenceOnly) }
             let camera = ImportEngine.camera(for: unit)
             let how = receipt.check == .unconfirmed ? " (\(PhotosWording.addOnlyNote))" : (receipt.check == .confirmed ? " (read back from Photos)" : "")
-            log.append("Imported \(unit.name)\(camera.map { " (\($0.shortName))" } ?? "")\(how)")
+            importedLines.append("Imported \(unit.name)\(camera.map { " (\($0.shortName))" } ?? "")\(how)")
         }
     }
 
