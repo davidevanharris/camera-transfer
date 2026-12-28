@@ -555,15 +555,23 @@ final class CullAnalysisCache: @unchecked Sendable {
 }
 
 /// The user's keep / reject decisions, per content identity, across launches.
-/// Application Support/Culling/decisions.json. This is the API other features (the importer's
-/// "import keepers only") use to read decisions.
+/// Application Support/Culling/decisions.json, plus the marks made since it was last written in
+/// decisions.changes.jsonl (`ChangeLog`): a mark appends one line instead of rewriting every decision ever made.
+/// The file is written whole again at clean stops (`flush`, leaving the app) and once the log has grown. This is
+/// the API other features (the importer's "import keepers only") use to read decisions.
 final class CullDecisionStore: @unchecked Sendable {
 
     let fileURL: URL
+    /// Marks made since `fileURL` was written, one line each.
+    let logURL: URL
     private let lock = NSLock()
     private var entries: [String: CullDecision]?
     private let writeQueue = DispatchQueue(label: "CullDecisionStore.write", qos: .utility)
-    private var generation = 0
+    /// Sizes of the two files, known on the write queue only (nil: not looked at yet).
+    private var logBytes: Int?
+    private var snapshotBytes: Int?
+    /// A mark could not be appended: the whole file is written with the next write (write queue only).
+    private var needsSnapshot = false
     /// Every change is also written to the per-file record Import and the camera pages read, so a
     /// photo decided on in Cull is never presented as new again.
     let reviewHistory: ReviewHistoryStore?
@@ -575,13 +583,24 @@ final class CullDecisionStore: @unchecked Sendable {
 
     /// Writes the encoded file (tests pass their own to hold or watch a write).
     private let writer: @Sendable (Data, URL) throws -> Void
+    /// Appends marks to the log (tests pass their own to hold or watch a write).
+    private let appender: @Sendable ([Data], URL) throws -> Void
+
+    /// One mark in the log; `.undecided` takes the shot's mark away.
+    private struct LogLine: Codable {
+        var k: String
+        var d: CullDecision
+    }
 
     init(directory: URL? = nil, reviewHistory: ReviewHistoryStore? = nil,
-         writer: (@Sendable (Data, URL) throws -> Void)? = nil) {
+         writer: (@Sendable (Data, URL) throws -> Void)? = nil,
+         appender: (@Sendable ([Data], URL) throws -> Void)? = nil) {
         let base = directory ?? CullStorage.directory
         fileURL = base.appendingPathComponent("decisions.json")
+        logURL = base.appendingPathComponent("decisions.changes.jsonl")
         self.reviewHistory = reviewHistory
         self.writer = writer ?? { data, url in try data.write(to: url, options: .atomic) }
+        self.appender = appender ?? { lines, url in try ChangeLog.append(lines, to: url) }
     }
 
     func decision(for id: CullContentID) -> CullDecision {
@@ -663,14 +682,10 @@ final class CullDecisionStore: @unchecked Sendable {
             }
         }
         entries = all
-        generation += 1
-        let snapshot = all
-        let current = generation
-        let url = fileURL
         lock.unlock()
         // Results sync stamps the time of each mark (ResultsDecisionLedger). Outside the lock.
         postChange(changes, forgotten: forgotten)
-        queueWrite(snapshot, generation: current, to: url)
+        queueAppend(changes)
     }
 
     /// Sets each decision only if the shot's decision is still `expected[id]` (missing: undecided), all under
@@ -697,10 +712,6 @@ final class CullDecisionStore: @unchecked Sendable {
             return [:]
         }
         entries = all
-        generation += 1
-        let snapshot = all
-        let current = generation
-        let url = fileURL
         lock.unlock()
         if let reviewHistory {
             var byDecision: [CullDecision: [CullContentID]] = [:]
@@ -710,7 +721,7 @@ final class CullDecisionStore: @unchecked Sendable {
             }
         }
         postChange(applied, forgotten: false, synced: true)
-        queueWrite(snapshot, generation: current, to: url)
+        queueAppend(applied)
         return applied
     }
 
@@ -726,16 +737,50 @@ final class CullDecisionStore: @unchecked Sendable {
         NotificationCenter.default.post(name: CullDecisionStore.didChange, object: self, userInfo: info)
     }
 
-    private func queueWrite(_ snapshot: [String: CullDecision], generation current: Int, to url: URL) {
+    /// Appends the marks to the log, in order, on the write queue; writes the whole file again once the log has
+    /// grown (`ChangeLog.shouldFold`).
+    private func queueAppend(_ changes: [CullContentID: CullDecision]) {
+        let encoder = JSONEncoder()
+        let lines = changes.compactMap { try? encoder.encode(LogLine(k: $0.key.rawValue, d: $0.value)) }
         writeQueue.async { [weak self] in
-            // Skip superseded snapshots.
             guard let self else { return }
-            self.lock.lock()
-            let latest = self.generation == current
-            self.lock.unlock()
-            guard latest else { return }
-            self.write(snapshot, to: url)
+            if self.needsSnapshot {
+                self.writeSnapshotOnQueue()
+                return
+            }
+            do {
+                try self.appender(lines, self.logURL)
+                self.logBytes = (self.logBytes ?? ChangeLog.size(self.logURL)) + lines.reduce(0) { $0 + $1.count + 1 }
+            } catch {
+                // Kept in memory: the whole file is written instead, with this mark in it (now, or with the next
+                // write when this one cannot be made either).
+                self.needsSnapshot = true
+                self.writeSnapshotOnQueue()
+                return
+            }
+            let snapshot = self.snapshotBytes ?? ChangeLog.size(self.fileURL)
+            self.snapshotBytes = snapshot
+            if ChangeLog.shouldFold(logBytes: self.logBytes ?? 0, snapshotBytes: snapshot) { self.writeSnapshotOnQueue() }
         }
+    }
+
+    /// Writes every decision to the file and, once it is there, starts the log afresh. On the write queue only, so
+    /// no mark's line is appended between taking the snapshot and removing the log.
+    private func writeSnapshotOnQueue() {
+        lock.lock()
+        let snapshot = entries
+        lock.unlock()
+        guard let snapshot else { return }
+        guard let size = write(snapshot, to: fileURL) else { return }
+        snapshotBytes = size
+        needsSnapshot = false
+        try? FileManager.default.removeItem(at: logURL)
+        logBytes = 0
+    }
+
+    /// Waits for the writes already queued (tests).
+    func waitForWrites() {
+        writeQueue.sync {}
     }
 
     /// Removes decisions (e.g. after the files were deleted).
@@ -744,19 +789,10 @@ final class CullDecisionStore: @unchecked Sendable {
         set(Dictionary(ids.map { ($0, CullDecision.undecided) }, uniquingKeysWith: { first, _ in first }), forgotten: true)
     }
 
-    /// Waits for the writes already queued (tests).
-    func waitForWrites() {
-        writeQueue.sync {}
-    }
-
-    /// Waits for pending writes (tests, app going to the background).
+    /// Waits for pending writes, then writes the whole file (closing a cull, tests).
     func flush() {
-        writeQueue.sync {}
+        writeQueue.sync { writeSnapshotOnQueue() }
         reviewHistory?.flush()
-        lock.lock()
-        let snapshot = entries
-        lock.unlock()
-        if let snapshot { write(snapshot, to: fileURL) }
     }
 
     /// Ends a background-task assertion; safe to call from any thread, more than once.
@@ -770,16 +806,10 @@ final class CullDecisionStore: @unchecked Sendable {
     func flushBeforeSuspending(keepAlive: @MainActor () -> KeepAliveEnd = CullDecisionStore.applicationKeepAlive,
                                done: (@Sendable () -> Void)? = nil) {
         let end = keepAlive()
-        let url = fileURL
         let history = reviewHistory
         // After the writes already queued; it writes everything decided up to the moment it runs.
         writeQueue.async { [weak self] in
-            if let self {
-                self.lock.lock()
-                let snapshot = self.entries
-                self.lock.unlock()
-                if let snapshot { self.write(snapshot, to: url) }
-            }
+            self?.writeSnapshotOnQueue()
             history?.flush()
             end()
             done?()
@@ -861,7 +891,6 @@ final class CullDecisionStore: @unchecked Sendable {
         var changed: [CullContentID: CullDecision] = [:]
         for (key, decision) in snapshot where current[key] != decision { changed[CullContentID(rawValue: key)] = decision }
         entries = all
-        generation += 1
         lock.unlock()
         flush()
         // Results sync: the marks put back are new marks (they win over the Forget All clear they undo).
@@ -873,10 +902,13 @@ final class CullDecisionStore: @unchecked Sendable {
         lock.lock()
         let cleared = loadLocked()
         entries = [:]
-        generation += 1
         lock.unlock()
-        writeQueue.sync {}
-        try? FileManager.default.removeItem(at: fileURL)
+        writeQueue.sync {
+            try? FileManager.default.removeItem(at: fileURL)
+            try? FileManager.default.removeItem(at: logURL)
+            logBytes = 0
+            snapshotBytes = 0
+        }
         // Results sync: every mark was taken back now (another device clears it too, unless marked later there).
         if !cleared.isEmpty {
             postChange(Dictionary(cleared.keys.map { (CullContentID(rawValue: $0), CullDecision.undecided) },
@@ -890,12 +922,16 @@ final class CullDecisionStore: @unchecked Sendable {
         return loadLocked().count
     }
 
-    private func write(_ entries: [String: CullDecision], to url: URL) {
+    /// The size written, or nil when it could not be (kept in memory and in the log; written again later).
+    @discardableResult
+    private func write(_ entries: [String: CullDecision], to url: URL) -> Int? {
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try writer(JSONEncoder().encode(entries), url)
+            let data = try JSONEncoder().encode(entries)
+            try writer(data, url)
+            return data.count
         } catch {
-            // Kept in memory; written with the next change.
+            return nil
         }
     }
 
@@ -910,6 +946,16 @@ final class CullDecisionStore: @unchecked Sendable {
                 let aside = fileURL.deletingLastPathComponent()
                     .appendingPathComponent("decisions.unreadable-\(Int(Date().timeIntervalSince1970)).json")
                 try? FileManager.default.moveItem(at: fileURL, to: aside)
+            }
+        }
+        // Then the marks made since the file was written, in order (a torn last line is skipped).
+        let decoder = JSONDecoder()
+        for line in ChangeLog.read(logURL) {
+            guard let change = try? decoder.decode(LogLine.self, from: line) else { continue }
+            if change.d == .undecided {
+                loaded.removeValue(forKey: change.k)
+            } else {
+                loaded[change.k] = change.d
             }
         }
         entries = loaded
