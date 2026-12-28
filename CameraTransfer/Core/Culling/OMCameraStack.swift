@@ -84,6 +84,35 @@ enum OMCameraStack {
         return result
     }
 
+    /// Largest pause (s) between two neighbouring frames of one recorded set. The camera numbers the shots itself,
+    /// so the pause can be long (an interval between shots, long exposures, the stacked picture written after the
+    /// merge) without risk of joining unrelated pictures; this only stops a set from reaching across hours.
+    static let maxRecordedGap = 60.0
+
+    /// The sets the camera recorded among one review's frames, per camera in capture order, as groups to carve out
+    /// of the time-based bursts (`ExposureBracketGrouper.carve`): a recorded stack stays one group even when the
+    /// pauses between its frames, or before its stacked picture, are longer than a burst's.
+    static func groups(_ frames: [ExposureBracketFrame]) -> [ExposureBracketSet] {
+        var result: [ExposureBracketSet] = []
+        let byCamera = Dictionary(grouping: frames.filter { $0.time != nil }, by: \.cameraKey)
+        for key in byCamera.keys.sorted() {
+            let ordered = (byCamera[key] ?? []).sorted { ($0.time ?? 0, $0.id) < ($1.time ?? 0, $1.id) }
+            var chain: [ExposureBracketFrame] = []
+            func flush() {
+                for run in runs(chain.map { (id: $0.id, record: $0.shot?.omCapture) }) {
+                    result.append(ExposureBracketSet(frameIDs: run.frameIDs, evStep: nil))
+                }
+                chain = []
+            }
+            for frame in ordered {
+                if let last = chain.last?.time, let time = frame.time, time - last > maxRecordedGap { flush() }
+                chain.append(frame)
+            }
+            flush()
+        }
+        return result
+    }
+
     /// `frames` with `cameraStackID` set where the camera marked a set (other frames unchanged).
     static func marking(_ frames: [BracketFrame], records: [String: OMCaptureRecord]) -> [BracketFrame] {
         let ids = cameraStackIDs(frames, records: records)

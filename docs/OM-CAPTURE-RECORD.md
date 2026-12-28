@@ -20,6 +20,12 @@ or count. The reader is strict about types (DriveMode must be SHORT, StackedImag
   set; the file with StackedImage '9 n' right after them (or right before, when the clocks tie) is its stacked
   picture. The set is a focus stack "from the camera": labelled "Focus stack · 15 frames, from the camera", never
   ranked as a burst, the stacked picture first.
+- A recorded set is one group in Cull however long the pauses between its frames (an interval between shots, long
+  exposures, the stacked picture written after the merge): it is carved out of the time-based bursts before
+  anything else (`OMCameraStack.groups`, `CullRegrouper`). Per camera only, and a pause of more than a minute
+  ends a set.
+- Without a readable MakerNote, the EXIF SubjectDistance rule labels a set only when the framing and the subject
+  also stay put (a subject coming towards the camera steps the distance in an ordinary burst too).
 - High Res Shot, Live ND / GND, Live Composite and Live Time files get one line ("Live ND8 (3 EV), from the camera").
 - Fallback: an OM SYSTEM / Olympus file with no such tag that does not fit in 5184 × 3888 (either way round) is
   "Looks like a High Res Shot (its size)". 5184 × 3888 is the largest single exposure of these bodies (other aspect
@@ -34,3 +40,5 @@ or count. The reader is strict about types (DriveMode must be SHORT, StackedImag
   bracketing frames (ExifTool documents the bits, not which bodies write them). Without them, the existing focus
   distance and image rules still apply, and the stacked picture is still recognised by its StackedImage value.
 - Photos library items: the MakerNote is not read (same limit as the subject box).
+- When the camera dates the stacked picture (DateTimeOriginal of the first source, of the last, or of the merge)
+  and how long the pauses in a real set are: no real file was checked. The grouping accepts any of these.
