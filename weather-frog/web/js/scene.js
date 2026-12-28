@@ -269,6 +269,7 @@ function build() {
       return `<button type="button" class="critter" data-id="${a.id}" data-kind="${esc(a.kind)}" data-wx="${sc.mood}" aria-haspopup="dialog" aria-label="${esc(a.s.common)}, ${esc(w)}. Learn more"></button>`;
     }).join("");
   sc.canvas = document.getElementById("critterCanvas"); sc.dpr = dpr; sc.ctx = null;
+  if (sc.mood === "foggy") sc.canvas.style.opacity = "0.86";   // in fog the animals are a little faint, as one picture
   // At night the animals dim a little with the landscape, so they do not look pasted on.
   applyArtStyle(S.art, { night: sc.night });
   // In the app the name tags are a key that stays put under the caption: a tiny picture of each animal beside its
@@ -300,7 +301,7 @@ export function draw(force) {
   if (ctx) {
     ctx.setTransform(sc.dpr, 0, 0, sc.dpr, 0, 0);
     ctx.clearRect(0, 0, L.W, L.H);
-    ctx.globalAlpha = sc.mood === "foggy" ? 0.86 : 1;   // set both ways, so a frame that went wrong cannot leave the next one faint
+    ctx.globalAlpha = 1;   // fog thins the whole canvas (its opacity, set in build), never each part: parts drawn faint one by one show darker patches where they overlap at the joints
     sc.world.draw(ctx);
     ctx.globalAlpha = 1;
     sc.glow = thunderShow(ctx, sc, L, still() || gentle(), toast);   // a storm's one soft brightening, over the whole picture

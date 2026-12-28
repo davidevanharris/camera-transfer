@@ -58,7 +58,13 @@ function picture(src) {
           else done();
         } catch (e) { done(); }
       };
-      im.onerror = () => { p.failed = true; if (onPicture) onPicture(); };
+      // A picture that does not arrive is asked for again (after half a second, then 1.5 s, then 4 s) before it is
+      // given up on: one dropped read must not leave an animal missing for the whole day.
+      let tries = 0;
+      im.onerror = () => {
+        if (tries < 3 && typeof setTimeout === "function") { const wait = [500, 1500, 4000][tries++]; setTimeout(() => { try { im.src = src; } catch (e) { p.failed = true; if (onPicture) onPicture(); } }, wait); return; }
+        p.failed = true; if (onPicture) onPicture();
+      };
       im.src = src; p.img = im;
     }
     pictures.set(src, p);
@@ -145,6 +151,10 @@ class Body {
 function reach(ax, ay, bx, by, a, b, side) {
   let dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || 1e-6; const max = (a + b) * 0.998;
   if (d > max) { bx = ax + (dx / d) * max; by = ay + (dy / d) * max; dx = bx - ax; dy = by - ay; d = max; }
+  // Two bones of unequal length cannot fold onto a target nearer than their difference: without this the middle
+  // joint is thrown far away from the limb (a leg flying off the body when a foot passes right by its hip).
+  const min = Math.abs(a - b) * 1.02 + 1e-3;
+  if (d < min) { if (d < 1e-4) { dx = 0; dy = 1; d = 1; } bx = ax + (dx / d) * min; by = ay + (dy / d) * min; dx = bx - ax; dy = by - ay; d = min; }
   const along = (a * a - b * b + d * d) / (2 * d), off = Math.sqrt(Math.max(0, a * a - along * along));
   const px = ax + (dx / d) * along, py = ay + (dy / d) * along, ox = (-dy / d) * off, oy = (dx / d) * off;
   if (!side) side = px + ox - 0.6 * (py + oy) > px - ox - 0.6 * (py - oy) ? 1 : -1;
@@ -297,7 +307,7 @@ class QuadBody extends Body {
     this.off = [1 - K.lag, quadFrac(1.5 - K.lag), 0, 0.5];     // lateral sequence: back foot, then the front foot on that side
     this.feet = [0, 1, 2, 3].map(() => ({ x: 0, from: 0, u: 1, sw: false, lift: 0, pitch: 0, set: false }));
     this.ph = ch.rand(); this.fast = 0; this.stot = 0; this.still = 1; this.air = 0; this.up = 0; this.graze = 0; this.surge = 0; this.lastFacing = ch.facing;
-    this.hb = this.H; this.hf = this.H; this.bob = 0;
+    this.hb = this.H; this.hf = this.H; this.bob = 0; this.lie = ch.asleep;   // lie: how far it is lying down, eased, so a tap that wakes it does not snap the legs and head up in one frame
     this.head = { x: 0, v: 0 }; this.tail = { x: 0, v: 0 }; this.wag = 0; this.ta = [0, 0, 0, 0, 0];
     // Follow-through: each tail joint swings on its own spring, so a swish travels down the tail and overshoots;
     // the legs give on landing and spring back (give); in the air the legs tuck going up and reach down coming down (fall).
@@ -306,7 +316,7 @@ class QuadBody extends Body {
     this.natural = raw * (sloth ? 0.6 : 0.9) + this.bh * 0.62 + P.head[3] * 0.55; this.fit = sloth ? 0.66 : 0.8;
   }
   update(dt) {
-    const ch = this.ch, K = this.K, k = ch.k, L = this.L, lie = ch.asleep, feet = this.feet;
+    const ch = this.ch, K = this.K, k = ch.k, L = this.L, lie = this.lie = approach(this.lie, ch.asleep, 14, dt), feet = this.feet;
     const ground = !ch.airborne, vabs = Math.abs(ch.vx), moving = ground && vabs > ch.pace * 0.05, sp = clamp(vabs / (ch.pace + 1e-6), 0, 1);
     // ---- which gait: a walk, or above a certain speed for its leg length the kind's fast gait (bound, gallop, scurry)
     const F = K.fast, T = K.stot, lps = vabs / (k * L + 1e-6), quick = !!F && moving && lps > F.from;
@@ -409,7 +419,7 @@ class QuadBody extends Body {
   at(f, lx, ly) { const c = Math.cos(f.rot), s = Math.sin(f.rot); return { x: f.cx + lx * c - ly * s, y: f.cy + lx * s + ly * c }; }
   // Where the neck joins the head and how the head is turned: the head stays nearly level as the body pitches.
   headPose(f) {
-    const lie = this.ch.asleep, n = this.at(f, this.bw * this.nx, -this.bh * lerp(this.ny, 0.24, lie));
+    const lie = this.lie, n = this.at(f, this.bw * this.nx, -this.bh * lerp(this.ny, 0.24, lie));
     n.y += lie * this.bh * 0.16 + this.graze * this.grazeDrop * this.bh; n.rot = f.rot * 0.3 + this.head.x; return n;
   }
   // The top of the skull, turned and lowered exactly as the head picture is drawn, so a hat stays on while the
@@ -439,7 +449,7 @@ class QuadBody extends Body {
     const fx = ((ft.x - ch.x) * ch.facing) / ch.k, gy = depth - ft.lift;
     let ax = th > 0 ? fx + tl - tl * c + a * s : fx + a * s, ay = th > 0 ? gy - tl * s - a * c : gy - a * c;
     const mix = (w, x, y, t2) => { ax = lerp(ax, x, w); ay = lerp(ay, y, w); th = lerp(th, t2, w); };
-    const lie = ch.asleep, up = this.up, sit = smooth(Math.min(1, ch.sit * 2)) * (Math.abs(ch.vx) > ch.pace * 0.05 ? 0 : 1);
+    const lie = this.lie, up = this.up, sit = smooth(Math.min(1, ch.sit * 2)) * (Math.abs(ch.vx) > ch.pace * 0.05 ? 0 : 1);
     if (!front && sit > 0.01) mix(sit * (1 - up), hip.x + L * 0.34, depth - a, 0);                                  // sitting on its haunches
     if (up > 0.01) {
       if (front) { const p = this.paw(hp, farS); mix(up, p.x, p.y, 0.9); }                                           // paws up to the mouth
@@ -451,6 +461,9 @@ class QuadBody extends Body {
     if (this.air > 0.01) { const fl = this.fall; mix(this.air, hip.x + L * (front ? lerp(0.36, 0.3, fl) : lerp(-0.4, -0.12, fl)), hip.y + len * (front ? lerp(0.58, 0.95, fl) : lerp(0.72, 0.95, fl)), front ? lerp(-0.45, -0.15, fl) : lerp(0.9, 0.2, fl)); }
     if (i === 2 && ch.scratch > 0 && !ch.airborne) { const w = smooth(Math.min(1, ch.scratch * 3)); mix(w, hip.x + L * 0.55, hip.y + L * (0.2 + 0.06 * Math.sin(ch.t * 26)), 0.4); }
     if (i === 0 && ch.armWave && !ch.airborne) { const aw = stageArm(ch); if (aw) mix(aw.w, hip.x + L * aw.x, hip.y - L * aw.y, -0.6); }   // a slow happy wave of the near arm (stage-tricks.js)
+    // A foot nearer its hip than the two bones can fold (a low-slung sloth's foot passes right by its hip) would
+    // throw the knee far out of the body: the foot is held just far enough away for the leg to fold.
+    { const lo = Math.abs(g.t - g.s) * ls * 1.05 + 1, qx = ax - hip.x, qy = ay - hip.y, qd = Math.hypot(qx, qy); if (qd < lo) { if (qd < 1e-3) ay = hip.y + lo; else { ax = hip.x + (qx / qd) * lo; ay = hip.y + (qy / qd) * lo; } } }
     let kn = reach(hip.x, hip.y, ax, ay, g.t * ls, g.s * ls, front ? K.elbow : K.knee);
     if (kn.jy > depth - g.kr * ls * 0.5) kn = reach(hip.x, hip.y, ax, ay, g.t * ls, g.s * ls, front ? -K.elbow : -K.knee);   // a joint never sinks into the ground: it folds the other way (a mara sitting)
     const img = (farS && (ch.life ? quadFar(ch.partsPic, g.lum > 75) : this.farPicture())) || ch.partsPic.img, w = r[2];
@@ -522,6 +535,7 @@ class FrogBody extends Body {
     this.legs = [0, 1].map(() => ({ held: false, fly: 0, ox: 0, oy: 0, fa: 0, hx: 0, hy: 0, kx: 0, ky: 0, ax: 0, ay: 0, rot: 0, flip: 1 }));
     this.arms = [0, 1].map(() => ({ off: false, fly: 0, ox: 0, oy: 0, sx: 0, sy: 0, ex: 0, ey: 0, hx: 0, hy: 0 }));
     this.waveA = 0; this.swallow = 0; this.nod0 = 0; this.ready = false;
+    this.strA = 0; this.hand = { x: 0, y: 0 };   // eased: a leg stretch or a lifted hand that is cut short (setting off, a new act) is drawn back in, not snapped
     this.settle = { x: 0, v: 0 };   // landing: the body sinks onto its folded legs, rises a little past rest and settles
     this.natural = this.bh * 0.95 + this.sitH; this.fit = 0.66;
   }
@@ -591,8 +605,9 @@ class FrogBody extends Body {
     for (let j = 0; j < 2; j++) {
       const lg = this.legs[j], o = this.ft[2 + j], hp = this.at(f, -bw * 0.3, bh * 0.3); if (j) { hp.x += bw * 0.06; hp.y -= bh * 0.03; }
       let ax = ((o.x - ch.x) * ch.facing) / k, ay = gy - this.footH * 0.3 - o.lift, rot = o.u < 1 ? Math.asin(Math.min(1, o.lift / (this.lf * 0.9))) * (1 - 1.5 * smooth((o.u - 0.25) / 0.6)) : 0, flip = 1, over = false;
-      if (j === 1 && ch.stretch > 0 && !air && !(st.wave && special)) {   // stretching a leg out behind: it slides back and the foot turns over
-        const a = Math.sin(Math.PI * Math.min(1, ch.stretch / 0.9)); ax -= L * 0.8 * a; ay -= this.footH * 0.35 * a; flip = 1 - 2 * smooth(a * 1.4);
+      if (j === 1) this.strA = approach(this.strA, ch.stretch > 0 && !air && !(st.wave && special) ? Math.sin(Math.PI * Math.min(1, ch.stretch / 0.9)) : 0, air ? 60 : 24, dt);
+      if (j === 1 && this.strA > 0.002) {   // stretching a leg out behind: it slides back and the foot turns over
+        const a = this.strA; ax -= L * 0.8 * a; ay -= this.footH * 0.35 * a; flip = 1 - 2 * smooth(a * 1.4);
       }
       // A planted foot whose leg is at full stretch comes up onto its toes: the heel lifts and the foot turns about the toes.
       if (flip === 1 && Math.hypot(ax - hp.x, ay - hp.y) > R) {
@@ -632,7 +647,7 @@ class FrogBody extends Body {
     const reachQ = smooth((fp - 0.3) / 0.4), lifted = air || push > 0.3;
     for (let j = 0; j < 2; j++) {
       const ar = this.arms[j], o = this.ft[j], sh = this.at(f, bw * 0.2, bh * 0.22); if (j) sh.x += bw * 0.07;
-      let hx = ((o.x - ch.x) * ch.facing) / k, hy = gy - la * 0.03 - o.lift;
+      let hx = ((o.x - ch.x) * ch.facing) / k, hy = gy - la * 0.03 - o.lift; const hx0 = hx, hy0 = hy;
       if (j === 0 && !air) {
         if (this.waveA > 0.002) {            // the semaphore: the hand comes up and circles in the air
           const a = ch.t * 8.5; hx = lerp(hx, sh.x + la * (0.62 + 0.2 * Math.cos(a)), this.waveA); hy = lerp(hy, sh.y - la * (0.2 + 0.3 * Math.sin(a)), this.waveA);
@@ -642,6 +657,7 @@ class FrogBody extends Body {
           else { hx += la * 0.5 * a; hy -= la * 0.7 * a; }                                                             // lifting a hand
         }
       }
+      if (j === 0) { const e = this.hand; e.x = approach(e.x, hx - hx0, 30, dt); e.y = approach(e.y, hy - hy0, 30, dt); hx = hx0 + e.x; hy = hy0 + e.y; }
       // Leaping: the hands leave first and tuck back along the chest, then reach forward and down to land on.
       if (lifted && !ar.off) { ar.ox = hx - sh.x; ar.oy = hy - sh.y; }
       ar.off = lifted;
@@ -860,7 +876,8 @@ class FlyerBody extends Body {
     // (The body is drawn a moment behind its true height, and dips first: a crouch, then the leap. Coming down, the
     // same lag lets it settle onto its legs.)
     this.alt = approach(this.alt, ch.y, 9, dt);
-    this.lagY = (ch.y - this.alt) / k + (flying && this.push > 0 && this.airT < 0.2 ? this.hipH * 0.3 * Math.sin(Math.PI * this.airT / 0.2) : 0);
+    // (Coming down, the lag runs out as the ground nears: the bird touches down where it is drawn, not hanging above its feet.)
+    this.lagY = ((ch.y - this.alt) / k) * (ch.y < this.alt ? clamp(ch.y / (ch.size * 0.35), 0, 1) : 1) + (flying && this.push > 0 && this.airT < 0.2 ? this.hipH * 0.3 * Math.sin(Math.PI * this.airT / 0.2) : 0);
     if (flying && this.push > 0) {
       const hx = ((ch.x - this.plantX) * ch.facing) / k, hy = ch.y / k - this.lagY + this.hip;
       if (this.push >= 1 && (Math.hypot(hx, hy) > (this.boneA + this.boneB) * 0.97 || this.airT > 0.3)) this.push = 0.99;
@@ -884,8 +901,8 @@ class FlyerBody extends Body {
       return f;
     }
     const hipY = this.bh * 0.3, rot = this.pitch.x + (this.whack || 0);
-    f.rot = rot; f.x = (ch.airborne ? 0 : this.lurch.x * this.bw * 0.035 + this.peckAmt * this.bw * 0.16) + hipY * Math.sin(rot);
-    f.y = -this.hip - this.hopY - hipY * Math.cos(rot) + beat + this.lagY;
+    f.rot = rot; f.x = this.lurch.x * this.bw * 0.035 + this.peckAmt * this.bw * 0.16 + hipY * Math.sin(rot);   // (both ease to nothing in the air by themselves: taking off in the middle of a peck does not jerk the body back)
+    f.y = -this.hip - this.hopY - hipY * Math.cos(rot) + beat * clamp(ch.y / (ch.size * 0.35), 0, 1) + this.lagY;   // (the bob of the wingbeat dies away near the ground, so it does not stop dead at touchdown)
     return f;
   }
   // The top of the head, turned with the body, so a hat sits on the head and nods with it.
@@ -911,7 +928,7 @@ class FlyerBody extends Body {
     const wx = -Math.sin(a1) * m1 * len * 0.45 * l1, wy = -Math.cos(a1) * m1 * len * 0.45 * l1;
     const tx = wx - Math.sin(a2) * m2 * len * 0.6 * l2, ty = wy - Math.cos(a2) * m2 * len * 0.6 * l2;
     ctx.save(); if (flip < 0) ctx.scale(1, -1);
-    this.bent(ctx, name, [[0, 0], [wx, wy], [tx, ty]], { cap: 0.04, up: true, wide: this.wingScale * (far ? 0.92 : 1) * chord, px: this.ch.life && this.bat ? 0.9 : 0.8, alpha });
+    this.bent(ctx, name, [[0, 0], [wx, wy], [tx, ty]], { cap: 0.04, up: true, wide: this.wingScale * (far ? 0.92 : 1) * chord, px: this.bat ? this.ch.rig.wingRoot || (/painted/.test(this.ch.id) ? 0.5 : this.ch.life ? 0.9 : 0.8) : 0.8, alpha });   // a bat's wing turns about its own root: the painted bat's is a kite, rooted at the middle of its lower edge, not at the corner
     ctx.restore();
   }
   // A wing in flight: an extended, forward-reaching downstroke; an upstroke with the wrist folded and the wing
@@ -940,7 +957,7 @@ class FlyerBody extends Body {
       }
       ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
       const flying = air || hang < 0.9;
-      if (flying && P.leg && hang < 0.5) this.put(ctx, "leg", -this.bw * 0.36, this.bh * 0.12, -Math.PI / 2 + 0.25 + 0.2 * Math.sin(this.flap - 1), P.leg[2] / 2, P.leg[3] * 0.95, K.flutter && !ch.life ? 0.36 : 0.5, K.flutter && !ch.life ? 0.36 : 0.5);   // feet trail behind in flight
+      if (flying && P.leg && hang < 0.5) this.put(ctx, "leg", -this.bw * 0.3, this.bh * 0.16, -Math.PI / 2 + 0.25 + 0.2 * Math.sin(this.flap - 1), P.leg[2] / 2, P.leg[3] * 0.95, K.flutter && !ch.life ? 0.36 : 0.5, K.flutter && !ch.life ? 0.36 : 0.5);   // feet trail behind in flight
       if (flying && o > 0.2) { ctx.save(); ctx.translate(this.bw * 0.07, -this.bh * 0.18); this.wing(ctx, true); ctx.restore(); }
       const breathe = 1 + Math.sin(ch.t * ch.breathRate + ch.seedPhase) * 0.02 * (1 + ch.pant) * hang;
       ctx.save(); ctx.scale(1, breathe); this.part(ctx, this.eyesShut() && P.bodyShut ? "bodyShut" : "body", this.bw / 2, this.bh / 2); ctx.restore();
@@ -970,9 +987,11 @@ class FlyerBody extends Body {
       let fx, fy;
       if (air) {
         const tx = hx + (-0.62 * c - 0.2 * s) * L, ty = hy + (-0.62 * s + 0.2 * c) * L;              // trailing
-        const lx = hx + (0.1 + 0.3 * this.reach) * L, ly = hy + 0.9 * L;                              // let down
+        // let down: reaching forward while there is room, stretching for the ground as it nears and touching it first,
+        // under the hips, so nothing jumps when the bird lands (d: how far the ground is below the hip)
+        const d = ch.y / ch.k - hy, lx = hx + (0.1 + 0.3 * this.reach) * L * clamp((d - 0.93 * L) / (0.4 * L), 0, 1), ly = hy + Math.min(d, (0.9 + 0.09 * clamp(1 - (d - 0.99 * L) / (0.3 * L), 0, 1)) * L);
         fx = lerp(tx, lx, g); fy = lerp(ty, ly, g);
-        if (this.push > 0) { const p = smooth(this.push); fx = lerp(fx, ((this.plantX - ch.x) * ch.facing) / ch.k + dx, p); fy = lerp(fy, ch.y / ch.k, p); }
+        if (this.push > 0) { const p = smooth(this.push); fx = lerp(fx, this.rel(i), p); fy = lerp(fy, ch.y / ch.k - this.feet[i].lift, p); }   // (each foot pushes off from where it was, even one caught in the middle of a step)
       } else { fx = this.rel(i); fy = -this.feet[i].lift; }
       // (The top of the thigh is hidden in the body feathers: the leg picture starts a little way down it.)
       const kn = reach(hx, hy, fx, fy, this.boneA, this.boneB, 1), skip = clamp((L - P.leg[3]) / this.boneA, 0, 0.9);

@@ -686,8 +686,12 @@ export function gaitInfo(model, gait) {
 // stays exactly where it was put down while the body passes over it.
 export function strideAt(model, speed, gait) {
   const info = gaitInfo(model, gait), sp = clamp((speed > 0 ? speed : 0) / info.naturalSpeed, 0, 1);
-  return info.gait.stride * info.legLength * (0.62 + 0.38 * sp);
+  return info.gait.stride * info.legLength * (0.62 + 0.38 * sp) * stepShare(speed, info.naturalSpeed);
 }
+// How much of its full step an animal that is only creeping along takes (0 standing .. 1 from three tenths of its
+// natural speed). The walk (quadWalkPose) moves the feet by this share and strideAt answers the stride with the same
+// share, so a planted foot stays put at any speed; the square root keeps the steps a second falling as it slows.
+const stepShare = (speed, natural) => Math.sqrt(clamp((speed > 0 ? speed : 0) / (0.3 * natural), 0, 1));
 
 // Folds one leg so its end (the ankle; a Z leg's hock) is at (ex, ey), measured from the hip in the frame of the
 // leg's parent bone, and turns the foot by footTurn (radians, in that frame, from its resting angle). The two upper
@@ -741,7 +745,7 @@ export function quadWalkPose(model, time, speed, opts = {}) {
   const S = K.stride * L * (0.62 + 0.38 * sp);                                  // slower animals take shorter steps
   const ph = frac(opts.phase != null ? opts.phase : (speed > 0 ? (time * speed) / S : 0));
   const go = smooth(clamp(speed / (0.3 * info.naturalSpeed), 0, 1));            // 0 standing .. 1 properly walking
-  const half = S * K.duty * 0.5;
+  const half = S * K.duty * 0.5, step = stepShare(speed, info.naturalSpeed);   // (see strideAt: the same share, so planted feet do not slide)
   const feet = rig.legs.map((leg, i) => {
     const p = frac(ph + K.off[i]), H = standHeight(rig, K, leg.front), reach = leg.front ? rig.reachFront : rig.reachHind;
     const low = Math.sqrt(Math.max(H * H * 0.25, H * H - half * half * K.vault));   // hip height with the foot furthest away
@@ -762,7 +766,7 @@ export function quadWalkPose(model, time, speed, opts = {}) {
       want = lerp(lerp(K.heel, leg.front ? K.curl : K.curlHind, smooth(u / 0.3)), -K.toe, smooth((u - 0.55) / 0.45));   // the paw hangs bent, then flattens to land
     }
     if (leg.front) dx += K.biasFront * half;
-    return { dx: dx * go, lift: lift * go, want: want * go, arc: arc * go, ar: arc, h: lerp(H, h, go), w };
+    return { dx: dx * step, lift: lift * go, want: want * go, arc: arc * go, ar: arc, h: lerp(H, h, go), w };
   });
   // ---- the body: each end rides at the height its legs give it (planted legs count most), and never higher than
   // its planted legs can reach down from: a foot far out in front or behind pulls its end of the body down to it

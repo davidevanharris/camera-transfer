@@ -237,7 +237,21 @@ export function solidPose(model, st) {
     rig.legs.forEach((leg, i) => { if (leg.front) reachLeg(model, hold, i, [mouth[0] - 0.03 * (i % 2), mouth[1] - 0.025 * (i % 2)], leg.aim3 + 1.1, gait); });
     pose = mixPose(pose, hold, paws);
   }
-  return air > 0.5 ? pose : clearGround(model, pose, rig);
+  return air > 0.5 ? pose : restOnGround(model, clearGround(model, pose, rig), rig);
+}
+// The last word on the ground: whatever is still below it after everything above (a long claw swinging through, a
+// paw of a folded leg, a lowered head) lifts the whole animal by that much, so nothing is ever drawn through the
+// ground. A rump or belly an animal lies on may sink in a little further (as crouchSolve leaves it). At most 0.08.
+function restOnGround(model, pose, rig) {
+  const b = quickBounds(model, pose);
+  if (!(b.min[1] < GROUND_IN) || b.lowIndex < 0 || rig.pelvis == null) return pose;
+  const W = model.weights, J = model.joints, i = b.lowIndex;
+  let k = 0; for (let j = 1; j < 4; j++) if (W[i * 4 + j] > W[i * 4 + k]) k = j;
+  const bone = J[i * 4 + k], limit = bone === rig.pelvis || bone === rig.spine || bone === rig.chest ? -0.03 : GROUND_IN;
+  if (!(b.min[1] < limit - 0.001)) return pose;
+  const root = pose[rig.pelvis], lift = Math.min(0.08, limit - b.min[1]);
+  root.t = [root.t[0], root.t[1] + lift, root.t[2]];
+  return pose;
 }
 
 // The box that holds every corner of the posed model: { min: [x, y, z], max: [x, y, z], low: the lowest corner }.
@@ -474,7 +488,10 @@ class Motion {
     if (plan !== "bat" && this.last && this.pose && this.last.length === target.length) {   // (a wing beat is far too quick to blend)
       if (dt > 0) {
         // a jump: much more turn (or movement) in one frame than any walk or gesture makes
-        const turnMax = 0.3 + 8 * dt, moveMax = 0.03 + 0.6 * dt;
+        // (a quick walk turns its paws faster the more steps it takes a second: that is no jump, and blending it
+        // would hold the legs back and slide the planted feet)
+        const pace = (plan === "walker" || plan === "hopper") && this.speed > 0 ? this.speed / Math.max(1e-4, strideAt(model, this.speed, gaitFor(model))) : 0;
+        const turnMax = 0.3 + (8 + 10 * Math.min(3, pace)) * dt, moveMax = 0.03 + 0.6 * dt;
         let jump = false;
         for (let i = 0; i < target.length && !jump; i++) {
           const a = this.last[i], b = target[i];
@@ -488,7 +505,11 @@ class Motion {
           if (left < 2e-3) this.off = null;
         }
       }
-      if (this.off) shown = target.map((p, i) => ({ q: quatMul(this.off[i].q, p.q), t: [p.t[0] + this.off[i].t[0], p.t[1] + this.off[i].t[1], p.t[2] + this.off[i].t[2]] }));
+      if (this.off) {
+        shown = target.map((p, i) => ({ q: quatMul(this.off[i].q, p.q), t: [p.t[0] + this.off[i].t[0], p.t[1] + this.off[i].t[1], p.t[2] + this.off[i].t[2]] }));
+        // (a pose half way between two others can dip a paw into the ground: it is lifted clear, like any other)
+        if ((plan === "walker" || plan === "hopper") && model.rig && !(num(st.air, 0) > 0.5)) restOnGround(model, shown, model.rig);
+      }
     }
     this.last = target; this.pose = shown;
     // breathing: about half a percent of a body length at the ribs; slower and deeper asleep, quick when panting
