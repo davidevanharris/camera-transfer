@@ -155,8 +155,9 @@ struct PhotoEditCurveEditor: View {
     }
 
     private func unit(_ location: CGPoint, frame: CGRect) -> PhotoEditCurvePoint {
-        PhotoEditCurvePoint(Double(min(max((location.x - frame.minX) / frame.width, 0), 1)),
-                            Double(min(max((frame.maxY - location.y) / frame.height, 0), 1)))
+        // A view with no size yet gives 0/0 = NaN, which the clamps let through and the curve then keeps.
+        PhotoEditCurvePoint(Double(min(max((location.x - frame.minX) / max(frame.width, 1), 0), 1)),
+                            Double(min(max((frame.maxY - location.y) / max(frame.height, 1), 0), 1)))
     }
 
     private func nearest(_ location: CGPoint, frame: CGRect, in curve: PhotoEditCurve) -> Int? {

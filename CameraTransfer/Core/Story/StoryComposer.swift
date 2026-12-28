@@ -63,8 +63,9 @@ enum StoryTimeline {
         let base = (matching.isEmpty ? sizes : matching).max { $0.width * $0.height < $1.width * $1.height }!
         var long = max(base.width, base.height), short = min(base.width, base.height)
         let scale = min(1, maxLong / long, maxShort / short)
-        long = (long * scale / 2).rounded(.down) * 2
-        short = (short * scale / 2).rounded(.down) * 2
+        // At least 2 x 2: a render size of 0 stops the video composition.
+        long = max(2, (long * scale / 2).rounded(.down) * 2)
+        short = max(2, (short * scale / 2).rounded(.down) * 2)
         return wantPortrait ? CGSize(width: short, height: long) : CGSize(width: long, height: short)
     }
 

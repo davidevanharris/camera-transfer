@@ -172,9 +172,17 @@ enum LivePhotoLibrary {
             let turned = natural.applying(transform)
             videoSize = CGSize(width: abs(turned.width), height: abs(turned.height))
         }
-        let photoTime = try? await stillImageTime(of: movie)
-        return LiveItem(asset: id, videoURL: url, duration: duration, photoTime: photoTime,
+        let times = usableTimes(duration: duration, photoTime: try? await stillImageTime(of: movie))
+        return LiveItem(asset: id, videoURL: url, duration: times.duration, photoTime: times.photoTime,
                         stillSize: CGSize(width: asset.pixelWidth, height: asset.pixelHeight), videoSize: videoSize)
+    }
+
+    /// The movie's length and key-photo time as numbers the sheet can use. A damaged or half-written movie
+    /// can report an indefinite length (NaN) or a key-photo time outside it, and `Int(NaN)` stops the app.
+    static func usableTimes(duration: Double, photoTime: Double?) -> (duration: Double, photoTime: Double?) {
+        let length = duration.isFinite && duration > 0 ? duration : 0
+        let photo = photoTime.flatMap { $0.isFinite ? min(max($0, 0), length) : nil }
+        return (length, photo)
     }
 
     /// The time of the `still-image-time` sample in a Live Photo movie, in seconds.
