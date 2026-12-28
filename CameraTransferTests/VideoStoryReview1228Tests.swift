@@ -209,3 +209,11 @@ final class StorySaveFailedWordingTests: XCTestCase {
                        "Nothing was saved and nothing was changed. Your edit and its version is still here.")
     }
 }
+
+/// video-story-04: the save progress no longer promises editing or leaving, which the sheet does not allow.
+final class StorySavingWordingTests: XCTestCase {
+    func testTheSaveProgressSaysToKeepTheAppOpen() {
+        XCTAssertFalse(StorySaveWording.whileSaving.contains("keep editing"))
+        XCTAssertTrue(StorySaveWording.whileSaving.hasPrefix("Keep the app open until this is done."))
+    }
+}

@@ -1010,7 +1010,7 @@ struct StorySaveSheet: View {
             if let note = model.saveRestartNote {
                 Text(note).font(.footnote)
             }
-            Text("You can keep editing or leave this screen. Cancel discards the unfinished file; your edit and versions stay.")
+            Text(StorySaveWording.whileSaving)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             Spacer()
