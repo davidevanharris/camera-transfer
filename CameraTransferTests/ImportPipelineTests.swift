@@ -445,6 +445,7 @@ final class ImportPipelineTests: XCTestCase {
         XCTAssertEqual(summary.failed.first?.name, "B.JPG", "a file that reads differently is not trusted")
         XCTAssertEqual(final.verifiedFileIDs, ["DCIM/100/A.JPG"])
         XCTAssertGreaterThan(summary.timings.verifyBytes, 0)
+        destination.existsAnswer = true  // still in Photos when deleting from the card
         let report = await engine.deleteVerified(state: final, items: source.items)
         XCTAssertEqual(report.deleted, ["DCIM/100/A.JPG"])
         XCTAssertNotNil(source.files["DCIM/100/B.JPG"])

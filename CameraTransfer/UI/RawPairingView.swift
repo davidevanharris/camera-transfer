@@ -535,8 +535,12 @@ struct RawPairingView: View {
     private func planFooter(_ plan: RawPairingPlan) -> String {
         var parts: [String] = []
         let swaps = plan.count(of: .swap)
+        if plan.options.mode == .pairInPhotos,
+           let note = RawPairingTexts.runNote(swaps: swaps, earlierReplaced: model.pendingDeletionCount,
+                                              earlierRollbacks: model.pendingRollbackCount) {
+            parts.append(note)
+        }
         if swaps > 0 {
-            parts.append("\(swaps) new RAW+JPEG item\(swaps == 1 ? "" : "s") will be created. Then iOS asks you once to delete the \(swaps) field JPEG\(swaps == 1 ? "" : "s") listed under \"To pair in Photos\"\(model.pendingDeletionCount > 0 ? ", plus \(model.pendingDeletionCount) replaced in an earlier run" : ""). Nothing else is deleted, and deleted items stay in Photos' Recently Deleted album for about 30 days.")
             if #available(iOS 27, *) {
                 parts.append(plan.options.requireMetadata
                              ? "Captions, keywords and ratings are carried over. If one can't be, that field JPEG is kept, its RAW goes to RAW Originals, and the new copy is removed in the same iOS confirmation."
@@ -638,6 +642,26 @@ enum RawPairingTexts {
             ? "Favorite, hidden, location, date, caption, keywords and star rating are carried over. Edits, album placement and shared-album state are not."
             : "Only favorite, hidden, location and date are carried over (captions, keywords and ratings need iOS 27). Edits, album placement and shared-album state are not."
         return carried + " Photos in shared albums are not detected, and anything you already shared keeps pointing at the old JPEG. This is experimental: after the first run, check a few of the photos in Photos."
+    }
+
+    /// What Run deletes from Photos (iOS asks once for all of it, also for what is left from an earlier
+    /// run), or nil when it deletes nothing.
+    static func runNote(swaps: Int, earlierReplaced: Int, earlierRollbacks: Int) -> String? {
+        var deletes: [String] = []
+        if swaps > 0 {
+            deletes.append("the \(swaps) field JPEG\(swaps == 1 ? "" : "s") listed under \"To pair in Photos\"")
+        }
+        if earlierReplaced > 0 {
+            deletes.append("\(earlierReplaced) field JPEG\(earlierReplaced == 1 ? "" : "s") replaced in an earlier run")
+        }
+        if earlierRollbacks > 0 {
+            deletes.append("\(earlierRollbacks) RAW+JPEG cop\(earlierRollbacks == 1 ? "y" : "ies") the app made when a field JPEG was kept")
+        }
+        guard !deletes.isEmpty else { return nil }
+        let list = deletes.count == 1 ? deletes[0]
+            : deletes.dropLast().joined(separator: ", ") + " and " + deletes[deletes.count - 1]
+        let created = swaps > 0 ? "\(swaps) new RAW+JPEG item\(swaps == 1 ? "" : "s") will be created. Then iOS" : "iOS"
+        return "\(created) asks you once to delete \(list). Nothing else is deleted, and deleted items stay in Photos' Recently Deleted album for about 30 days."
     }
 
     static func pending(replaced: Int, rollbacks: Int) -> String {

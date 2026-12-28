@@ -2340,6 +2340,24 @@ final class ImportEngine {
         return (state, kept, failures)
     }
 
+    static let goneFromPhotosReason = "Not in Photos any more, so the copy on the card is kept."
+
+    /// Of `candidates`, the files whose item in Photos is gone now (deleted since the import, in Photos
+    /// or by Cull): the card holds the only copy left, so they are never deleted. Empty when the app
+    /// cannot read Photos (add-only access) or the destination is not Photos.
+    static func goneFromPhotos(_ candidates: [ImportItem], state: ImportSessionState,
+                               destination: ImportDestination) -> Set<String> {
+        guard state.header.options.destination == .photos, destination.kind == .photos else { return [] }
+        var assetOf: [String: String] = [:]
+        let wanted = Set(candidates.map(\.id))
+        for unit in state.header.units where unit.contains(where: wanted.contains) {
+            guard case .done(let asset?) = state.status(of: unit.joined(separator: "+")) else { continue }
+            for file in unit { assetOf[file] = asset }
+        }
+        guard !assetOf.isEmpty, let found = destination.existingAssets(Array(Set(assetOf.values)).sorted()) else { return [] }
+        return Set(assetOf.filter { !found.contains($0.value) }.keys)
+    }
+
     /// Deletes verified files from the source. Never touches anything not verified in `state`, and
     /// re-establishes right before deleting that each file is the very one that was imported (finding
     /// 4): the same card (volume identity), the same size and dates as when it was copied, and, when
@@ -2359,12 +2377,17 @@ final class ImportEngine {
             log.append("Delete from card refused: the card is not the one imported from")
             return report
         }
+        let gone = ImportEngine.goneFromPhotos(candidates, state: state, destination: destination)
         var confirmed: [ImportItem] = []
         let scratchFolder = stagingRoot.appendingPathComponent(".delete-check-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: scratchFolder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: scratchFolder) }
         for (index, item) in candidates.enumerated() {
             progress(index, candidates.count)
+            if gone.contains(item.id) {
+                report.failed.append((item.filename, ImportEngine.goneFromPhotosReason))
+                continue
+            }
             guard let record = state.doneFileRecords[item.id],
                   ImportDeleteIdentity.metadataMatches(record: record, current: item) else {
                 report.failed.append((item.filename, ImportDeleteIdentity.notSameFileReason))

@@ -245,11 +245,13 @@ final class ImportSafetyTests: XCTestCase {
     // MARK: Finding 4: delete-from-card re-establishes identity
 
     private func importWithDelete(_ source: InMemoryImportSource) async throws -> (ImportEngine, ImportSessionState) {
-        let engine = makeEngine(source, FakeBatchDestination())
+        let destination = FakeBatchDestination()
+        let engine = makeEngine(source, destination)
         let units = ImportPlanner.units(for: source.items, options: deleteOptions())
         let (summary, final) = await run(engine, try engine.begin(units: units, options: deleteOptions()), units)
         XCTAssertEqual(summary.imported, units.count)
         XCTAssertEqual(final.verifiedFileIDs.count, source.items.count)
+        destination.existsAnswer = true  // still in Photos when deleting from the card
         return (engine, final)
     }
 
