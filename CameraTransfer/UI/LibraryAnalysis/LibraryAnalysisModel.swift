@@ -111,6 +111,7 @@ final class LibraryAnalysisModel {
     @ObservationIgnored let writer: LALibraryWriting
     @ObservationIgnored private var observer: UUID?
     @ObservationIgnored private var lastResultsLoad: Date?
+    @ObservationIgnored private var resultsGeneration = 0
     @ObservationIgnored private var background: BackgroundWork?
     @ObservationIgnored private var activeWatcher: Task<Void, Never>?
     @ObservationIgnored private var retryTask: Task<Void, Never>?
@@ -313,8 +314,12 @@ final class LibraryAnalysisModel {
         lastResultsLoad = Date()
         isLoadingResults = true
         let store = runner.store
+        // Loads can overlap (every 20 s during a run, and at its end): only the newest is shown.
+        resultsGeneration += 1
+        let generation = resultsGeneration
         Task {
             let loaded = await Task.detached(priority: .utility) { LAResults.load(store: store) }.value
+            guard generation == self.resultsGeneration else { return }
             self.results = loaded
             self.isLoadingResults = false
         }
