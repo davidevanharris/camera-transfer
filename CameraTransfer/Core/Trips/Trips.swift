@@ -91,10 +91,21 @@ struct TripEdits: Codable, Equatable, Sendable {
 
     var isEmpty: Bool { names.isEmpty && splitBefore.isEmpty && joinBefore.isEmpty }
 
-    /// Names `trip` (an empty name goes back to the dates).
+    /// Names `trip` (an empty name goes back to the dates). The name is kept under its first day; a name an
+    /// earlier first day left on a later day is moved there.
     mutating func rename(_ trip: Trip, to text: String) {
         let cleaned = TripEdits.clean(text)
+        clearNames(trip)
         names[trip.id] = cleaned.isEmpty ? nil : cleaned
+    }
+
+    /// The trip's name: the one kept on its earliest named day (a day added before the first keeps the name).
+    func name(of days: [TripDayFacts]) -> String? {
+        days.lazy.compactMap { names[$0.day.text] }.first
+    }
+
+    private mutating func clearNames(_ trip: Trip) {
+        for facts in trip.days { names[facts.day.text] = nil }
     }
 
     /// Joins `trip` to the trip before it (`previous`). The earlier trip keeps its name; when it has none,
@@ -105,8 +116,10 @@ struct TripEdits: Codable, Equatable, Sendable {
         if TripCalendar.index(first) - TripCalendar.index(last) > TripGrouping.maxDayStep {
             joinBefore.insert(first.text)
         }
-        if names[previous.id] == nil, let carried = names[trip.id] { names[previous.id] = carried }
-        names[trip.id] = nil
+        let kept = name(of: previous.days) ?? name(of: trip.days)
+        clearNames(previous)
+        clearNames(trip)
+        names[previous.id] = kept
     }
 
     /// Starts a new trip on `day`, which must be a day of `trip` after its first. The earlier part keeps
@@ -118,7 +131,9 @@ struct TripEdits: Codable, Equatable, Sendable {
         if TripCalendar.index(day) - TripCalendar.index(before) <= TripGrouping.maxDayStep {
             splitBefore.insert(day.text)
         }
-        names[day.text] = nil
+        let kept = name(of: trip.days)
+        clearNames(trip)
+        names[trip.id] = kept
     }
 
     static let maxNameLength = 60
@@ -152,7 +167,7 @@ enum TripGrouping {
             groups.append([facts])
         }
         return groups.reversed().map { days in
-            Trip(days: days, name: days.first.flatMap { edits.names[$0.day.text] })
+            Trip(days: days, name: edits.name(of: days))
         }
     }
 
