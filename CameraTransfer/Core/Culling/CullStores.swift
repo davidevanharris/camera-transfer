@@ -691,17 +691,20 @@ final class CullDecisionStore: @unchecked Sendable {
                 if let ids = byDecision[decision] { reviewHistory.record(decision, for: ids) }
             }
         }
-        postChange(applied, forgotten: false)
+        postChange(applied, forgotten: false, synced: true)
         queueWrite(snapshot, generation: current, to: url)
         return applied
     }
 
     /// Set in the change notification's user info when the shots were forgotten because they are gone.
     static let forgottenKey = "forgotten"
+    /// Set when the marks came from another device (`set(_:ifStill:)`): results sync keeps their own times.
+    static let syncedKey = "synced"
 
-    private func postChange(_ changes: [CullContentID: CullDecision], forgotten: Bool) {
+    private func postChange(_ changes: [CullContentID: CullDecision], forgotten: Bool, synced: Bool = false) {
         var info: [String: Any] = [CullDecisionStore.changesKey: changes]
         if forgotten { info[CullDecisionStore.forgottenKey] = true }
+        if synced { info[CullDecisionStore.syncedKey] = true }
         NotificationCenter.default.post(name: CullDecisionStore.didChange, object: self, userInfo: info)
     }
 

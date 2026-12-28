@@ -124,3 +124,25 @@ private extension SimulatedDevice {
         return copy
     }
 }
+
+/// A mark the person makes in the moment between another device's mark being saved here and its time
+/// being recorded keeps its own (later) time, so it is not undone by the next sync.
+final class ResultsLedgerRaceTests: XCTestCase {
+    func testAMarkMadeDuringAnImportKeepsItsOwnTime() {
+        let pad = SimulatedDevice("race-pad")
+        defer { pad.remove() }
+        let shot = ResultsSamples.file(4)
+        // Another device's Keep is saved here: no time of this device's is recorded for it.
+        pad.decisions.set([shot: .keep], ifStill: [:])
+        XCTAssertNil(pad.ledger.stamp(for: shot), "a mark from another device is not stamped as this device's")
+        // The person rejects it right then; the import records the other device's (older) time after.
+        pad.mark(.reject, [shot])
+        let mine = pad.ledger.stamp(for: shot)!
+        pad.ledger.setExact([shot: .init(at: mine.at - 5_000, by: "phone")])
+        XCTAssertEqual(pad.ledger.stamp(for: shot), mine, "the later mark keeps its time")
+        XCTAssertEqual(pad.export().decisions[ResultsPhotoKey.file(shot)!]?.known, .reject)
+        // An exact time that is later or equal is taken as before.
+        pad.ledger.setExact([shot: .init(at: mine.at + 1, by: "phone")])
+        XCTAssertEqual(pad.ledger.stamp(for: shot)?.by, "phone")
+    }
+}
