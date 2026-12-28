@@ -1189,6 +1189,9 @@ struct CullBurstRow: View {
         } else if !burst.isReady {
             // The header above the list says what the analysis is doing; the row only says it is not ready.
             status("Not ready yet", symbol: "hourglass", tint: .secondary)
+        } else if model.couldNotBeAnalyzed(burst) {
+            // Every unmarked frame failed (unreadable files): not reviewed, and nothing to suggest.
+            status("Could not be analyzed \u{00B7} review by eye", symbol: "exclamationmark.triangle", tint: .secondary)
         } else if model.needsReview(burst) {
             status("Needs review" + (counts.kept + counts.rejected > 0 ? " \u{00B7} \(counts.kept) kept \u{00B7} \(counts.rejected) rejected" : ""),
                    symbol: "circle.dashed", tint: .dsWarning)

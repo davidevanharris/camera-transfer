@@ -569,6 +569,11 @@ final class CullSessionModel {
         return burst.frameIDs.contains { decision($0) == .undecided }
     }
 
+    /// Analysed, yet its unmarked frames could not be analysed (the files could not be read): never "Reviewed".
+    func couldNotBeAnalyzed(_ burst: CullBurstState) -> Bool {
+        burst.isReady && isNotReadyForReview(burst)
+    }
+
     func needsReview(_ burst: CullBurstState) -> Bool {
         guard !isReviewedEarlier(burst), !burst.frameIDs.allSatisfy({ finishedFrames.contains($0) }) else { return false }
         return burst.isReady && burst.frameIDs.contains { decision($0) == .undecided && burst.ranks[$0]?.suggestion != .failed }

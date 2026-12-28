@@ -206,4 +206,16 @@ final class CullUIReviewFixTests: XCTestCase {
         model.refreshDecisionsFromStore()                      // the next marks-arrived notification
         XCTAssertEqual(model.decision(items[0].id), .keep, "a refresh must not clear it")
     }
+
+    // MARK: cull-ui-05: a burst whose frames all failed is never "Reviewed"
+
+    func testBurstWhoseFramesAllFailedCouldNotBeAnalyzed() async {
+        let model = makeModel()
+        await start(model, burst("A", frames: 3, minutes: 0) + burst("B", frames: 3, minutes: 10), failing: ["A0", "A1", "A2"])
+        guard let a = burstState(model, containing: "A0"), let b = burstState(model, containing: "B0") else { return XCTFail("no burst") }
+        XCTAssertTrue(a.isReady)
+        XCTAssertFalse(model.needsReview(a))
+        XCTAssertTrue(model.couldNotBeAnalyzed(a), "the row says it could not be analyzed, not Reviewed")
+        XCTAssertFalse(model.couldNotBeAnalyzed(b))
+    }
 }
