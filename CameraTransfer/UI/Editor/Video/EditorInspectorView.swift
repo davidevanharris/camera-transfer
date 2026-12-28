@@ -154,9 +154,10 @@ struct EditorClipInspector: View {
     var body: some View {
         if focus == .all {
             Section {
-                TextField("Name", text: Binding(get: { clip.name.isEmpty ? clip.displayName : clip.name }, set: { name in
-                    model.updateClip(id, name: "Rename Clip", rebuildAfter: false) { $0.name = name }
-                }))
+                EditorNameField(title: "Name", value: clip.name, placeholder: clip.displayName, allowsEmpty: true) { name in
+                    model.updateClip(id, name: "Rename Clip", rebuildAfter: false) { $0.name = name.trimmingCharacters(in: .whitespacesAndNewlines) }
+                }
+                .id(id)
                 LabeledContent("Kind", value: clip.kind.label)
                 LabeledContent("Length", value: EditorTimeText.duration(clip.timelineDuration))
                 if clip.kind == .video {
@@ -882,14 +883,21 @@ struct EditorProjectInspector: View {
 
     private func shows(_ section: EditorInspectorFocus) -> Bool { focus == .all || focus == section || (focus != .captions && focus != .markers && section == .project) }
 
+    /// The version files are read off the main thread.
+    private func loadVersions() async {
+        let store = model.store
+        let id = model.project.id
+        versions = await Task.detached(priority: .userInitiated) { store.versions(of: id) }.value
+    }
+
     var body: some View {
         let settings = model.project.settings
         if shows(.project) {
             Section {
-                TextField("Project Name", text: Binding(get: { model.project.title }, set: { model.rename($0) }))
+                EditorNameField(title: "Project Name", value: model.project.title, placeholder: "Project Name", allowsEmpty: false) { model.rename($0) }
                 Picker("Shape", selection: Binding(get: { EditorProjectShape.from(settings) }, set: { shape in
                     model.edit("Project Shape") { project in
-                        let size = shape.size(longSide: max(project.settings.renderWidth, project.settings.renderHeight))
+                        let size = shape.size(from: project.settings)
                         project.settings.renderWidth = Int(size.width)
                         project.settings.renderHeight = Int(size.height)
                     }
@@ -1002,7 +1010,7 @@ struct EditorProjectInspector: View {
                     Button("Save Version") {
                         model.saveVersion(versionName)
                         versionName = ""
-                        versions = model.store.versions(of: model.project.id)
+                        Task { await loadVersions() }
                     }
                 }
                 ForEach(versions) { version in
@@ -1023,7 +1031,7 @@ struct EditorProjectInspector: View {
             } footer: {
                 Text("Every change is saved as you go. A version is a copy of the whole edit you can go back to.")
             }
-            .task { versions = model.store.versions(of: model.project.id) }
+            .task { await loadVersions() }
         }
     }
 }
@@ -1049,6 +1057,14 @@ enum EditorProjectShape: String, CaseIterable, Identifiable {
         return ratio > 1 ? .landscape : .portrait
     }
 
+    /// The size in this shape made from the project's current size. A square's side is its short side, so
+    /// Square and back gives the size it had (1920×1080 → 1080×1080 → 1920×1080, not 1080×608).
+    func size(from settings: EditorProjectSettings) -> CGSize {
+        let long = max(settings.renderWidth, settings.renderHeight)
+        guard Self.from(settings) == .square else { return size(longSide: long) }
+        return size(longSide: Int((Double(long) * 16 / 9 / 2).rounded()) * 2)
+    }
+
     func size(longSide: Int) -> CGSize {
         let long = Double(longSide)
         func even(_ v: Double) -> Double { (v / 2).rounded() * 2 }
@@ -1058,5 +1074,33 @@ enum EditorProjectShape: String, CaseIterable, Identifiable {
         case .square: return CGSize(width: even(long * 9 / 16), height: even(long * 9 / 16))
         case .fourFive: return CGSize(width: even(long * 0.8), height: long)
         }
+    }
+}
+
+/// A name field that changes the project once, when editing ends (Return, or leaving the field), not on every
+/// keystroke (each one was an undo step and a save). When the name can't be empty, clearing it puts it back.
+struct EditorNameField: View {
+    let title: String
+    let value: String
+    let placeholder: String
+    let allowsEmpty: Bool
+    let commit: (String) -> Void
+    @State private var draft = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField(placeholder, text: $draft)
+            .focused($focused)
+            .accessibilityLabel(title)
+            .onAppear { draft = value }
+            .onSubmit(finish)
+            .onChange(of: focused) { _, isFocused in if !isFocused { finish() } }
+            .onChange(of: value) { _, newValue in if !focused { draft = newValue } }
+            .onDisappear { if draft != value { finish() } }
+    }
+
+    private func finish() {
+        if draft != value { commit(draft) }
+        if !allowsEmpty, draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { draft = value }
     }
 }

@@ -69,7 +69,12 @@ final class VideoEditorModel {
     /// One line about background work ("Making a smoother playback copy 1 of 2").
     private(set) var activity: String?
     private(set) var activityProgress: Double?
-    private(set) var exportState: EditorExportState = .idle
+    private(set) var exportState: EditorExportState = .idle {
+        didSet { if case .done(let url, _, _) = exportState { lastExportFile = url } }
+    }
+    /// The file the last finished export left (kept after its sheet closes: it may be the only copy of a
+    /// video Photos refused, or one not yet saved to Files). The next export keeps it.
+    @ObservationIgnored private(set) var lastExportFile: URL?
     /// A frame shown in the viewer while a trim handle is dragged (the composition updates when it ends).
     private(set) var trimPreview: UIImage?
     var copiedAttributes: EditorClip?
@@ -91,6 +96,8 @@ final class VideoEditorModel {
     @ObservationIgnored private var jobs: [Task<Void, Never>] = []
     @ObservationIgnored private var exporter: EditorExporter?
     @ObservationIgnored private var exportTask: Task<Void, Never>?
+    /// iOS ended the running export's background time (set by its `BackgroundWork`).
+    @ObservationIgnored private var exportPausedBySystem = false
     @ObservationIgnored private var previewTask: Task<Void, Never>?
     @ObservationIgnored private var lastSnap: EditorTime?
     @ObservationIgnored private var endObserver: NSObjectProtocol?
@@ -128,6 +135,12 @@ final class VideoEditorModel {
         show("Couldn't save the latest changes. Free some space and try again. Closing again keeps only the last saved version.",
              error: true)
         return false
+    }
+
+    /// Save (Command-S): saves now. "Saved." only when it worked; a failed save says why (`onFailed`).
+    func saveNow() {
+        autosaver.schedule(project)
+        if autosaver.flush() { show("Saved. Every change is saved as you go.") }
     }
 
     func start() {
@@ -792,6 +805,8 @@ final class VideoEditorModel {
     var voiceOverStart: EditorTime { playhead >= duration - frame ? .zero : playhead }
 
     func startVoiceOver() async {
+        // A second quick tap while the first is starting would record twice and orphan the first file.
+        guard !recorder.isStarting, !recorder.isRecording else { return }
         do {
             pause()
             try await recorder.start(projectID: project.id, at: voiceOverStart, store: store)
@@ -1160,7 +1175,7 @@ final class VideoEditorModel {
         activityProgress = 0
         jobs.append(Task {
             do {
-                let captions = try await EditorCaptioner.captions(for: snapshot, languageIdentifier: language, resolver: resolver) { value in
+                let (captions, failedParts) = try await EditorCaptioner.captions(for: snapshot, languageIdentifier: language, resolver: resolver) { value in
                     Task { @MainActor in self.activityProgress = value }
                 }
                 do {
@@ -1171,7 +1186,7 @@ final class VideoEditorModel {
                         project.captions.localeIdentifier = language
                         project.captions.showInViewer = true
                     }
-                    self.show(captions.isEmpty ? "No speech was recognized." : "Made \(CountText.of(captions.count, "caption")) on this device. Check and edit them in Captions.")
+                    self.show(EditorCaptioner.madeLine(count: captions.count, failedParts: failedParts))
                 }
             } catch {
                 do {
@@ -1230,11 +1245,17 @@ final class VideoEditorModel {
         let estimate = exportEstimate(settings).bytes
         let exporter = EditorExporter()
         self.exporter = exporter
-        // The last export's file stays until this one is done (it may be the only copy of a video Photos refused).
-        let previousExport: URL? = if case .done(let url, _, _) = exportState { url } else { nil }
+        // The last export's file stays until this one is done (it may be the only copy of a video Photos refused),
+        // also when its sheet was closed in between.
+        let previousExport = lastExportFile
         exportState = .preparing
         let work = BackgroundWork(kind: .videoExport)
-        work.onPause = { exporter.cancel() }
+        // iOS ended the background time: the export stops, and says so (not "stopped" as if by the person).
+        exportPausedBySystem = false
+        work.onPause = { [weak self] in
+            self?.exportPausedBySystem = true
+            exporter.cancel()
+        }
         work.begin(title: "Exporting \(snapshot.title)", subtitle: "Preparing")
         KeepAwake.begin(.videoExport)
         let resolver = self.resolver
@@ -1272,7 +1293,7 @@ final class VideoEditorModel {
                         guard let kept = Self.stateAfterPhotosRefused(error, url: url) else { throw error }
                         do {
                             work.finish(.failure)
-                            self.exportState = kept
+                            self.exportFinished(kept)
                             EditorHaptics.error()
                         }
                         return
@@ -1282,19 +1303,33 @@ final class VideoEditorModel {
                 }
                 do {
                     work.finish(.success)
-                    self.exportState = .done(url: url, line: line, destination: destination)
+                    let missing = built.renderer.missingStillCount
+                    let note = missing == 0 ? "" : " \(missing == 1 ? "1 photo" : "\(missing) photos") couldn\u{2019}t be read and \(missing == 1 ? "shows" : "show") as black. Open the project again and export again."
+                    self.exportFinished(.done(url: url, line: line + note, destination: destination))
                     EditorHaptics.success()
                 }
             } catch {
                 let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
                 let stopped = (error as? EditorExportError) == .cancelled || error is CancellationError
                 do {
-                    work.finish(stopped ? .cancelled : .failure)
-                    self.exportState = stopped ? .failed(EditorExportError.cancelled.localizedDescription) : .failed(message)
-                    if !stopped { EditorHaptics.error() }
+                    if stopped && self.exportPausedBySystem {
+                        work.finish(.paused, pauseCause: .systemEnded)
+                        self.exportState = Self.stateAfterStop(bySystem: true)
+                        EditorHaptics.error()
+                    } else {
+                        work.finish(stopped ? .cancelled : .failure)
+                        self.exportState = stopped ? Self.stateAfterStop(bySystem: false) : .failed(message)
+                        if !stopped { EditorHaptics.error() }
+                    }
                 }
             }
         }
+    }
+
+    /// An export that stopped: by the person, or because iOS ended its time after the app left the screen.
+    nonisolated static func stateAfterStop(bySystem: Bool) -> EditorExportState {
+        bySystem ? .failed("iOS stopped the export after you left the app. Nothing was saved. Tap Export to start again.")
+                 : .failed(EditorExportError.cancelled.localizedDescription)
     }
 
     /// Photos refused a finished export: the file is offered for Files and Share, saying why.
@@ -1303,6 +1338,11 @@ final class VideoEditorModel {
         guard let exportError = error as? EditorExportError, case .photos = exportError else { return nil }
         let reason = exportError.errorDescription ?? "The video was made but not added to Photos."
         return .done(url: url, line: reason + " You can save it to Files or share it.", destination: .files)
+    }
+
+    /// Shows a finished export (its file is then kept until a later export is done).
+    func exportFinished(_ state: EditorExportState) {
+        exportState = state
     }
 
     func cancelExport() {

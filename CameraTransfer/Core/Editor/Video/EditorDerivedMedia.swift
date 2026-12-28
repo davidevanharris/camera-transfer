@@ -171,6 +171,8 @@ enum EditorReversed {
                     kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
                 ])
                 output.alwaysCopiesSampleData = true
+                // `add` without this check raises an exception that ends the app.
+                guard reader.canAdd(output) else { throw EditorDerivedError.failed("The video could not be read.") }
                 reader.add(output)
                 reader.timeRange = CMTimeRange(start: CMTime(seconds: chunkStart, preferredTimescale: 600),
                                                end: CMTime(seconds: chunkEnd, preferredTimescale: 600))

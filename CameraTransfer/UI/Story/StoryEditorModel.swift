@@ -230,6 +230,9 @@ final class StoryEditorModel {
 
     var isWorking: Bool { phase == .transcribing || phase == .making || phase == .paused }
 
+    /// Transcription is running now (Search waits for it instead of transcribing at the same time).
+    var isTranscribing: Bool { task != nil && phase == .transcribing }
+
     func stopSaving() {
         if foregroundSave.state == .paused { saveState = .idle }
         foregroundSave.cancel()
@@ -252,12 +255,12 @@ final class StoryEditorModel {
     }
 
     private func run() async {
-        KeepAwake.begin(.storyEdit)
+        KeepAwake.begin(.storyEdit, owner: "story-transcribe")
         work.customWords = .storyTranscribe
         work.begin(title: JobWords.storyTranscribe.running, subtitle: "Transcribing 1 of \(videos.count.formatted())")
         var outcome = BackgroundWorkOutcome.failure
         defer {
-            KeepAwake.end(.storyEdit)
+            KeepAwake.end(.storyEdit, owner: "story-transcribe")
             work.finish(outcome)
         }
         _ = await StorySpeechLanguages.authorize()
@@ -429,11 +432,16 @@ final class StoryEditorModel {
         if modelStatus.isAvailable {
             do {
                 let selection = try await languageModel.select(candidates, settings: settings)
-                let plan = try StoryModelPrompt.plan(from: selection, candidates: candidates, settings: settings)
-                planNote = nil
-                return plan
+                do {
+                    let plan = try StoryModelPrompt.plan(from: selection, candidates: candidates, settings: settings)
+                    planNote = nil
+                    return plan
+                } catch {
+                    planNote = StoryPlanNote.checksFailed
+                }
             } catch {
-                planNote = "Apple Intelligence\u{2019}s choice did not pass the app\u{2019}s checks, so the built-in story rules chose instead."
+                // The model itself had no answer (busy, not ready, too much to read): not a failed check.
+                planNote = StoryPlanNote.modelFailed
             }
         } else if case .unavailable(let reason) = modelStatus, !reason.isEmpty {
             planNote = "\(reason) The built-in story rules chose the moments."
@@ -675,6 +683,7 @@ final class StoryEditorModel {
 
     private func startSave(_ option: StorySaveOption, restarted: Bool) {
         guard let plan, let version = current else { return }
+        savedFile = nil
         saveState = .saving(fraction: 0, label: option.label, started: Date())
         saveRestartNote = restarted ? StorySaveWording.restarted : nil
         player.pause()
@@ -687,10 +696,10 @@ final class StoryEditorModel {
         let sourceNames = self.names()
         let transition = self.transition
         saveTask = Task {
-            KeepAwake.begin(.storyEdit)
+            KeepAwake.begin(.storyEdit, owner: "story-save")
             work.customWords = .storySave
             work.begin(title: JobWords.storySave.running, subtitle: option.label)
-            defer { KeepAwake.end(.storyEdit) }
+            defer { KeepAwake.end(.storyEdit, owner: "story-save") }
             let started = Date()
             var saveFolder: URL?
             do {
@@ -798,15 +807,30 @@ final class StoryEditorModel {
         return (clips, captions)
     }
 
-    /// Saves the working version as a video editor project; returns its id.
-    func openInVideoEditor() -> UUID? {
+    /// The video editor project made from each version, so opening it again opens that project (with any
+    /// changes made there) instead of making another copy.
+    @ObservationIgnored private var editorProjects: [Int: UUID] = [:]
+
+    /// Saves the working version as a video editor project (once per version); returns its id. Nil, with a
+    /// message, when the project couldn't be saved.
+    func openInVideoEditor(store: EditorProjectStore = .shared) -> UUID? {
         guard let plan else { return nil }
-        let cut = Self.editorCut(plan: plan, videos: storyVideos, words: wordsByVideo)
         player.pause()
-        return try? EditorProjectImport.importAndSave(title: "Story: \(title)", clips: cut.clips,
-                                                      transition: transition == .crossfade ? .crossDissolve : nil,
-                                                      captions: cut.captions, origin: "Story Edit",
-                                                      detail: "Version \(current?.id ?? 1)").id
+        let version = current?.id ?? 1
+        if let existing = editorProjects[version], (try? store.load(existing)) != nil { return existing }
+        let cut = Self.editorCut(plan: plan, videos: storyVideos, words: wordsByVideo)
+        do {
+            let id = try EditorProjectImport.importAndSave(title: "Story: \(title), Version \(version)", clips: cut.clips,
+                                                           transition: transition == .crossfade ? .crossDissolve : nil,
+                                                           captions: cut.captions, origin: "Story Edit",
+                                                           detail: "Version \(version)", store: store).id
+            editorProjects[version] = id
+            return id
+        } catch {
+            showToast(PlainError.line("Couldn\u{2019}t open the story in the video editor. Your story is unchanged.",
+                                      detail: error.localizedDescription))
+            return nil
+        }
     }
 
     /// Facts a caption may be built from (date, time of day, scene words, one heard line).
@@ -893,4 +917,12 @@ enum StoryLanguageChoice {
         }
         return result
     }
+}
+
+/// Why the built-in story rules chose instead of Apple Intelligence.
+enum StoryPlanNote {
+    /// Its answer didn't pass the app's checks.
+    static let checksFailed = "Apple Intelligence\u{2019}s choice did not pass the app\u{2019}s checks, so the built-in story rules chose instead."
+    /// It gave no answer this time.
+    static let modelFailed = "Apple Intelligence couldn\u{2019}t make a choice this time, so the built-in story rules chose instead."
 }

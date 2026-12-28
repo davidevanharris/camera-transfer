@@ -84,13 +84,18 @@ final class StorySearchModel {
     /// "Listen to the Other 38": transcribes the videos not listened to yet (like Story Edit's listening).
     func listenToOthers() {
         guard listenTask == nil, !unlistened.isEmpty else { return }
+        // Two transcriptions at once would each run at half speed and compete for the recogniser.
+        if StorySession.shared.model?.isTranscribing == true {
+            listenMessage = "Story Edit is transcribing its videos now. Try again when it\u{2019}s done."
+            return
+        }
         let items = unlistened
         listenDone = 0
         listenTotal = items.count
         listenMessage = nil
         listenTask = Task { [weak self] in
             guard let self else { return }
-            KeepAwake.begin(.storyEdit)
+            KeepAwake.begin(.storyEdit, owner: "story-search")
             self.work.begin(title: "Transcribing videos", subtitle: CountText.of(items.count, "video"))
             var outcome = BackgroundWorkOutcome.success
             _ = await StorySpeechLanguages.authorize()
@@ -121,7 +126,7 @@ final class StorySearchModel {
                     self.work.report(done: self.listenDone, of: items.count, verb: "Transcribing")
                 }
             }
-            KeepAwake.end(.storyEdit)
+            KeepAwake.end(.storyEdit, owner: "story-search")
             self.work.finish(outcome)
             await self.reloadTranscripts()
             self.listenTask = nil

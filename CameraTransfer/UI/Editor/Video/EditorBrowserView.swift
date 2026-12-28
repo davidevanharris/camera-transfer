@@ -401,6 +401,7 @@ struct EditorProjectsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var duplicateFailed = false
     @State private var projects: [EditorProjectSummary] = []
+    @State private var loaded = false
     @State private var pendingDelete: EditorProjectSummary?
     @State private var renaming: EditorProjectSummary?
     @State private var newName = ""
@@ -409,7 +410,7 @@ struct EditorProjectsView: View {
     var body: some View {
         NavigationStack {
             List {
-                if projects.isEmpty {
+                if loaded, projects.isEmpty {
                     Text("No projects yet.").foregroundStyle(.secondary)
                 }
                 ForEach(projects) { project in
@@ -497,7 +498,14 @@ struct EditorProjectsView: View {
         }
     }
 
-    private func reload() { projects = store.list() }
+    /// Reads every project file off the main thread (many large projects made the list stutter).
+    private func reload() {
+        let store = self.store
+        Task {
+            projects = await Task.detached(priority: .userInitiated) { store.list() }.value
+            loaded = true
+        }
+    }
 
     private func duplicate(_ project: EditorProjectSummary) {
         let title = "\(project.title) Copy"
