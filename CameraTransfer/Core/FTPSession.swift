@@ -413,8 +413,9 @@ final class FTPSession {
     }
 
     /// Called when a transfer was aborted (ABOR, timeout, or the control connection closed).
-    func transferAborted() {
-        dataMode = .inactive
+    /// `keepingDataMode`: a new PORT/EPRT dropped a STOR still waiting; the active mode it just set stays.
+    func transferAborted(keepingDataMode: Bool = false) {
+        if !keepingDataMode { dataMode = .inactive }
         transferBusy = false
         if let pending = pendingStore {
             try? fileManager.removeItem(at: pending.part)
