@@ -83,7 +83,11 @@ enum OlympusParser {
         components.hour = hour
         components.minute = minute
         components.second = second
-        return calendar.date(from: components)
+        // A day the month does not have (31 February) is a damaged value, not 3 March.
+        guard let result = calendar.date(from: components),
+              calendar.component(.day, from: result) == day,
+              calendar.component(.month, from: result) == month else { return nil }
+        return result
     }
 
     static func photo(from entry: OlympusListEntry, timeZone: TimeZone = .current) -> RemotePhoto {
