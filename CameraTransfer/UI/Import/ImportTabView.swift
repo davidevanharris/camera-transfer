@@ -520,7 +520,9 @@ struct ImportTabView: View {
         let status = ImportEmptyWording.status(sourceName: name, listFailure: model.listFailure,
                                                found: model.items.count, expectedOnCard: expected,
                                                rejectedEarlier: model.filter.includeRejectedEarlier ? 0 : model.rejectedEarlierIDs.count,
-                                               incompletePercent: model.currentSourceID.flatMap { model.cardListingIncomplete(forSource: $0) },
+                                               incompletePercent: model.currentSource?.incompleteListingPercent
+                                                   ?? (model.readingStoppedSourceID != nil && model.readingStoppedSourceID == model.currentSourceID
+                                                       ? ImportListingPart.unknown : nil),
                                                unreadable: model.currentSource?.unreadableCount ?? 0)
         // When the status block already says it (could not read, Nothing New), no second message.
         if model.statusBlock == nil {

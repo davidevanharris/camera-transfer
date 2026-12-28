@@ -138,12 +138,17 @@ final class ImportRAWTruthTests: XCTestCase {
         let reloaded = try XCTUnwrap(engine.journal.load())
         XCTAssertEqual(ImportJournalCounts(reloaded).failed, 1)
         run.photos.silentFor = []
+        let asked = run.photos.confirmCalls.reduce(0, +)
         let (summary, final) = try await later(run.source, run.photos, run.units, includeFailed: true)
         XCTAssertEqual(run.photos.addCounts[id], 1, "Try Again does not add a second item")
         XCTAssertTrue(summary.failed.isEmpty)
         XCTAssertEqual(ImportJournalCounts(final).failed, 0)
         XCTAssertEqual(ImportJournalCounts(final).added, 3)
-        XCTAssertNotNil(final.stagedRecords[id], "copy kept until confirmed")
+        // Its copy is here, so its RAW is checked now (Photos answers this time): done, and only then
+        // does the copy go. (Before pass 3 it was left "RAW not confirmed" until the next launch.)
+        if case .done = final.status(of: id) {} else { XCTFail("RAW checked and confirmed: \(final.status(of: id))") }
+        XCTAssertNil(final.stagedRecords[id], "copy kept until confirmed, and confirmed now")
+        XCTAssertGreaterThan(run.photos.confirmCalls.reduce(0, +), asked, "the RAW was asked about, not assumed")
     }
 
     func testNoReadAccessKeepsThePairPendingNeverFailed() async throws {

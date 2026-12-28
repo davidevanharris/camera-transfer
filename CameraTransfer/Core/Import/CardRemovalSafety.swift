@@ -148,8 +148,11 @@ enum CardRemovalWording {
     }
 
     /// Instead of "you can remove the card" while the card's listing was cut short.
+    /// `percent`: how much of the card's listing was read, or `ImportListingPart.unknown` (still being
+    /// read, stopped, or folders that could not be read).
     static func incompleteListingLine(_ percent: Int) -> String {
-        "Only \(percent)% of the card could be read. Keep the card and check it before formatting."
+        if percent < 0 { return "Not all of the card has been read. Keep the card and check it before formatting." }
+        return "Only \(percent)% of the card could be read. Keep the card and check it before formatting."
     }
 
     /// The Done notification body. `notImported`: files on the card no import took; `incompleteListing`:
@@ -170,4 +173,12 @@ enum CardRemovalWording {
 
     /// Added to the "not found" screen when the card shows none of the photos that are left.
     static let cardShowsNone = "The card no longer shows these photos. If the card was formatted, stop using it: the photos can often be recovered with a computer until new photos are written over them."
+}
+
+
+/// A card's listing that is not the whole card, for the lines that would otherwise call it removable.
+enum ImportListingPart {
+    /// Partial by an amount not known: the listing is still running, was stopped, or folders could
+    /// not be read. (A cut-short camera catalogue reports its percentage instead.)
+    static let unknown = -1
 }

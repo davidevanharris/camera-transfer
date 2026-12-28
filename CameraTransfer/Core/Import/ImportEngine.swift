@@ -702,6 +702,8 @@ private final class ImportRunBox: @unchecked Sendable {
     var heldUnit: String?
     /// Photos changes refused while the phone was locked: still staged and to do, added again after unlock.
     var heldDeliveries: [StagedImportUnit] = []
+    /// The smallest item still planned in this run (bytes).
+    var smallestUnitSize: Int64 = 0
     /// Of those, the ones Photos refused after the change was handed to it (its asset identifier and the
     /// error): Photos may hold them all the same, so after unlock they are looked for before any new add.
     var heldHanded: [String: (asset: String, error: Error)] = [:]
@@ -921,6 +923,8 @@ final class ImportEngine {
             if case .delivering = initial.status(of: unit.id) { continue }
             if let asset = initial.knownAssets[unit.id] { priorAssets[unit.id] = asset }
         }
+        // The smallest item of this run: when not even it fits, the device is full (`stage`).
+        box.sync { $0.smallestUnitSize = todo.map(\.totalSize).min() ?? 0 }
         let priorFound: Set<String> = priorAssets.isEmpty ? []
             : (destination.existingAssets(Array(Set(priorAssets.values)).sorted()) ?? [])
         let context = RunContext(sessionID: initial.header.sessionID, retryUncertain: retryUncertain, box: box, options: options, staging: staging, gauge: gauge, ledgerIndex: ledgerIndex,
@@ -1295,15 +1299,7 @@ final class ImportEngine {
         // was wrongly counted as a failure): it is never added a second time.
         if let asset = context.priorAssets[unit.id], context.priorFound.contains(asset) {
             log.append("\(unit.name) is already in Photos (the asset the journal knew still exists); not adding it again")
-            if unit.items.count > 1 && !unit.isVideo {
-                recordAll([ImportSessionState.Event(unitID: unit.id, status: .inPhotosRAWUnconfirmed(assetIdentifier: asset))],
-                          fullSync: false, context: context)
-                finishCard(unit, bytesBefore: bytesBefore, context: context, skipped: true)
-                finishProgress(unit, delivered: true, context: context, skipped: true)
-            } else {
-                complete(unit, receipt: ImportReceipt(assetIdentifier: asset, files: [], existenceOnly: true), staged: nil, context: context)
-                finishCard(unit, bytesBefore: bytesBefore, context: context, skipped: true)
-            }
+            completeFoundInPhotos(unit, asset: asset, bytesBefore: bytesBefore, context: context)
             return nil
         }
         // An earlier run could not tell whether this went in (the app ended inside the Photos change,
@@ -1323,8 +1319,7 @@ final class ImportEngine {
             let (found, readable) = box.sync { ($0.inFlightFound.contains(asset), $0.inFlightReadable) }
             if found {
                 log.append("\(unit.name) was already added before the app ended; not adding it again")
-                complete(unit, receipt: ImportReceipt(assetIdentifier: asset, files: [], existenceOnly: true), staged: nil, context: context)
-                finishCard(unit, bytesBefore: bytesBefore, context: context, skipped: true)
+                completeFoundInPhotos(unit, asset: asset, bytesBefore: bytesBefore, context: context)
                 return nil
             }
             if readable {
@@ -1335,8 +1330,7 @@ final class ImportEngine {
             switch destination.assetExists(asset) {
             case true?:
                 log.append("\(unit.name) was already added before the app ended; not adding it again")
-                complete(unit, receipt: ImportReceipt(assetIdentifier: asset, files: [], existenceOnly: true), staged: nil, context: context)
-                finishCard(unit, bytesBefore: bytesBefore, context: context, skipped: true)
+                completeFoundInPhotos(unit, asset: asset, bytesBefore: bytesBefore, context: context)
                 return nil
             case nil:
                 let reason = "It may already be in Photos: the app ended while adding it. Check Photos before trying it again."
@@ -1388,6 +1382,22 @@ final class ImportEngine {
         let decision = ImportSpace.decide(size: unit.totalSize, available: context.gauge.available,
                                           destination: context.options.destination,
                                           keepCopy: context.options.alsoKeepCopy && keepCopyRoot != nil)
+        if case .doesNotFit(let needed, let available) = decision,
+           ImportSpace.isFull(available: available, smallestItem: box.sync { $0.smallestUnitSize },
+                              destination: context.options.destination,
+                              keepCopy: context.options.alsoKeepCopy && keepCopyRoot != nil) {
+            // The device is full: not even the smallest item of the import fits. Every photo would be "skipped"
+            // in turn and the import would end as if it had finished (and Resume would not take the
+            // skipped ones). It stops here instead, with everything left to do, and says so; Resume
+            // carries on once space is free.
+            box.sync { box in
+                if box.summary.stopCause == nil { box.summary.stopCause = .storageFull(needed: needed, free: available) }
+                box.stopAll = true
+                box.stopCard = true
+            }
+            log.append("Stopping before \(unit.name): this device is full (\(ImportFormat.bytes(available)) free, \(ImportFormat.bytes(needed)) needed); what is left stays to do")
+            return nil
+        }
         if case .doesNotFit(let needed, let available) = decision {
             let reason = "needs \(ImportFormat.bytes(needed)) free, \(ImportFormat.bytes(available)) available"
             record(unit.id, .skippedForSpace(reason), context: context)
@@ -1420,6 +1430,8 @@ final class ImportEngine {
                 let target = newDirectory.appendingPathComponent(name)
                 let base = bytesBefore + copiedBefore
                 let readStart = Date()
+                // Pauses between tries and waits for the card's folder are not reading time (summary only).
+                let waited = ReadWaitTime()
                 // A RAW's checksum is computed from the bytes as they are written (no second read of
                 // the copy); sources that cannot do that hash the copy afterwards, as before.
                 let onProgress: (Int64) -> Void = { bytes in
@@ -1428,11 +1440,11 @@ final class ImportEngine {
                 }
                 var streamedHash: String?
                 if item.kind == .raw {
-                    streamedHash = try await readingWithRetry(item, context: context) {
+                    streamedHash = try await readingWithRetry(item, context: context, waited: waited) {
                         try await source.copyOriginalHashing(item, to: target, progress: onProgress)
                     }
                 } else {
-                    try await readingWithRetry(item, context: context) {
+                    try await readingWithRetry(item, context: context, waited: waited) {
                         try await source.copyOriginal(item, to: target, progress: onProgress)
                     }
                 }
@@ -1446,7 +1458,7 @@ final class ImportEngine {
                     guard actual > 0 else { throw ImportSourceError.sizeMismatch(expected: item.size, actual: max(0, actual)) }
                     log.append("\(item.relativePath) was listed with no size; its copy (\(actual) bytes) could not be checked against the card")
                 }
-                box.sync { $0.summary.timings.addCardRead(bytes: max(actual, 0), seconds: Date().timeIntervalSince(readStart)) }
+                box.sync { $0.summary.timings.addCardRead(bytes: max(actual, 0), seconds: max(0, Date().timeIntervalSince(readStart) - waited.seconds)) }
                 context.gauge.used(max(actual, 0))
                 var checksum: String?
                 if context.options.deleteAfterImport && context.options.allowsDelete {
@@ -1518,8 +1530,7 @@ final class ImportEngine {
             let bytesBefore = box.sync { $0.snapshot.cardBytesDone }
             if case .delivering(let asset?) = box.sync({ $0.state.status(of: entry.unit.id) }), found.contains(asset) {
                 log.append("\(entry.unit.name) was already added before the app ended; not adding it again")
-                complete(entry.unit, receipt: ImportReceipt(assetIdentifier: asset, files: [], existenceOnly: true), staged: nil, context: context)
-                finishCard(entry.unit, bytesBefore: bytesBefore, context: context, skipped: true)
+                completeFoundInPhotos(entry.unit, asset: asset, bytesBefore: bytesBefore, context: context)
             } else {
                 unresolved.append(entry)
             }
@@ -1542,8 +1553,7 @@ final class ImportEngine {
             let bytesBefore = box.sync { $0.snapshot.cardBytesDone }
             if let asset = matches[entry.unit.id] {
                 log.append("\(entry.unit.name) was already added before the app ended (matched by name and time); not adding it again")
-                complete(entry.unit, receipt: ImportReceipt(assetIdentifier: asset, files: [], existenceOnly: true), staged: nil, context: context)
-                finishCard(entry.unit, bytesBefore: bytesBefore, context: context, skipped: true)
+                completeFoundInPhotos(entry.unit, asset: asset, bytesBefore: bytesBefore, context: context)
             } else {
                 log.append("\(entry.unit.name) is not in Photos after the app ended inside its change; adding it now")
                 reAdd.append(entry)
@@ -1598,7 +1608,8 @@ final class ImportEngine {
     /// again a few times (short pauses), and a root that is out of reach is waited for; only a root
     /// that stays away for the whole grace period is "disconnected". Nothing is marked or recorded
     /// here: a read that works hands back exactly what the plain read would have.
-    private func readingWithRetry<T>(_ item: ImportItem, context: RunContext, _ read: () async throws -> T) async throws -> T {
+    private func readingWithRetry<T>(_ item: ImportItem, context: RunContext, waited: ReadWaitTime? = nil,
+                                     _ read: () async throws -> T) async throws -> T {
         let box = context.box
         var failures = 0
         var attempts = 0
@@ -1622,7 +1633,10 @@ final class ImportEngine {
                 }
                 log.append("Reading \(item.relativePath) failed (try \(attempts)): \(detail.domain) \(detail.code)")
                 if !source.isReachable {
-                    switch await waitForRoot(context) {
+                    let waitStart = Date()
+                    let rootWait = await waitForRoot(context)
+                    waited?.add(Date().timeIntervalSince(waitStart))
+                    switch rootWait {
                     case .back(let seconds):
                         returns += 1
                         log.append("The card\u{2019}s folder was out of reach for \(Int(seconds)) s and is back")
@@ -1641,13 +1655,23 @@ final class ImportEngine {
                 }
                 switch readRetry.decide(failures: failures) {
                 case .retry(let pause):
+                    let pauseStart = Date()
                     await readSleep(pause)
+                    waited?.add(Date().timeIntervalSince(pauseStart))
                     if context.isCancelled() || Task.isCancelled { throw error }
                 case .giveUp:
                     throw ImportReadFailure(underlying: error, attempts: attempts, rootReachable: true, sustainedLoss: false)
                 }
             }
         }
+    }
+
+    /// Seconds a read spent waiting (retry pauses, the card's folder out of reach), not reading.
+    final class ReadWaitTime: @unchecked Sendable {
+        private let lock = NSLock()
+        private var total: TimeInterval = 0
+        var seconds: TimeInterval { lock.withLock { total } }
+        func add(_ seconds: TimeInterval) { lock.withLock { total += max(0, seconds) } }
     }
 
     private enum RootWait {
@@ -2107,6 +2131,8 @@ final class ImportEngine {
             if box.sync({ $0.stopAll }) || context.isCancelled() { break }
             let start = Date()
             let handed = HandedIdentifiers()
+            // The change's time is counted once: as a block when Photos answered, else in the catch below.
+            var timed = false
             do {
                 let receipts: [String: ImportReceipt]
                 do {
@@ -2125,6 +2151,7 @@ final class ImportEngine {
                     throw error
                 }
                 box.sync { $0.summary.timings.addPhotosBlock(items: 1, seconds: Date().timeIntervalSince(start)) }
+                timed = true
                 recordReadBack(receipts, items: 1, context: context)
                 guard let receipt = receipts[staged.unit.id],
                       !(destination.kind == .photos && receipt.assetIdentifier == nil) else {
@@ -2139,9 +2166,34 @@ final class ImportEngine {
                 }
                 complete(staged.unit, receipt: receipt, staged: staged, context: context)
             } catch {
-                box.sync { $0.summary.timings.photosSeconds += Date().timeIntervalSince(start) }
+                if !timed { box.sync { $0.summary.timings.photosSeconds += Date().timeIntervalSince(start) } }
                 failDelivery(staged, error: error, phase: .delivering, context: context)
             }
+        }
+    }
+
+    /// A unit an earlier run added that Photos holds (found by its asset, or by name and time) and that
+    /// is not added again. Only its existence is known: a RAW+JPEG pair has its RAW checked (with its copy
+    /// here) or is "in Photos, RAW not confirmed" (never done without that check: outside review R1 #4);
+    /// a single file is done.
+    private func completeFoundInPhotos(_ unit: ImportUnit, asset: String, bytesBefore: Int64, context: RunContext) {
+        if unit.items.count > 1 && !unit.isVideo {
+            // Its copy is still here: the RAW is checked now, like any pair's (the RAW-check worker), and
+            // the pair is done only if Photos has it. Without a copy there is nothing to check it against.
+            if let record = context.box.sync({ $0.state.stagedRecords[unit.id] }),
+               let staged = existingStaged(record, unit: unit, staging: context.staging) {
+                finishCard(unit, bytesBefore: bytesBefore, context: context, skipped: true)
+                deferRAWCheck(staged, receipt: ImportReceipt(assetIdentifier: asset, files: [], resourcesPending: true, existenceOnly: true),
+                              context: context)
+                return
+            }
+            recordAll([ImportSessionState.Event(unitID: unit.id, status: .inPhotosRAWUnconfirmed(assetIdentifier: asset))],
+                      fullSync: false, context: context)
+            finishCard(unit, bytesBefore: bytesBefore, context: context, skipped: true)
+            finishProgress(unit, delivered: true, context: context, skipped: true)
+        } else {
+            complete(unit, receipt: ImportReceipt(assetIdentifier: asset, files: [], existenceOnly: true), staged: nil, context: context)
+            finishCard(unit, bytesBefore: bytesBefore, context: context, skipped: true)
         }
     }
 

@@ -279,11 +279,9 @@ final class OutsideReviewClaimsTests: XCTestCase {
 
     // MARK: - Confirmed #21 (round 1 #18): auto-resume approves one session, select() opens another
 
-    // Expected on current code: FAIL (real). resumeReturnedSource decides for session X, then select(sourceID)
-    // picks the first unfinished session of that source (ImporterModel.swift ~824).
+    // Was real; fixed (pass 3): select(_:resuming:) continues the session resumeReturnedSource approved.
     @MainActor
     func testClaim21_theSessionAutoResumeApprovedIsTheOneThatIsResumed() async throws {
-        XCTExpectFailure("Outside review #21 is real: resumeReturnedSource approves one session and select() opens unfinishedSessions.first. Left for the import owner (FINDINGS.md).")
         try XCTSkipUnless(UIApplication.shared.applicationState == .active, "auto-resume runs only with the app in front")
         let source = makeSource(["A.JPG"])
         let units = ImportPlanner.units(for: source.items, options: ImportOptions())
@@ -409,9 +407,7 @@ final class OutsideReviewClaimsTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(summary.timings.photosSeconds, 0.29)
         // Expected failure around the assertion itself: after an await it is recorded on another thread.
         let seconds = summary.timings.photosSeconds
-        XCTExpectFailure("Outside review #32 is real (log only): Photos seconds are added twice when a receipt has no asset. Left for the import owner (FINDINGS.md).") {
-            XCTAssertLessThan(seconds, 0.45, "one 0.3 s change counted once: \(seconds)")
-        }
+        XCTAssertLessThan(seconds, 0.45, "one 0.3 s change counted once: \(seconds)")
     }
 
     // MARK: - Unsure round 1 #4: crash-recovered RAW+JPEG pair completed without a RAW check
@@ -421,7 +417,6 @@ final class OutsideReviewClaimsTests: XCTestCase {
     // 1515-1518, 1539-1542), while the same pair found through knownAssets is recorded .inPhotosRAWUnconfirmed
     // (~1292-1299). The second assertion (never claimed verified) is expected to hold.
     func testClaimR1_04_aRecoveredPairIsRecordedAsRAWUnconfirmedNotDone() async throws {
-        XCTExpectFailure("Outside review R1 #4 is real: a recovered RAW+JPEG pair is completed as done, not RAW-unconfirmed. Left for the import owner (FINDINGS.md).")
         let source = makeSource(["P1.JPG", "P1.ORF"])
         let units = ImportPlanner.units(for: source.items, options: ImportOptions())
         XCTAssertEqual(units.count, 1)
@@ -486,7 +481,6 @@ final class OutsideReviewClaimsTests: XCTestCase {
     // attempts (ImportAutoResumeDecision.maxAutoResumes).
     @MainActor
     func testClaimR1_19_aFlakyCameraIsNotAutoResumedWithoutLimit() async throws {
-        XCTExpectFailure("Outside review R1 #19 is real: select() auto-resumes with no attempt limit. Left for the import owner (FINDINGS.md).")
         let source = makeSource(["A.JPG"])
         source.failingIDs = ["DCIM/100/A.JPG"]  // drops every time it is read
         let units = ImportPlanner.units(for: source.items, options: ImportOptions())
@@ -578,7 +572,6 @@ final class OutsideReviewClaimsTests: XCTestCase {
     // job is still running (BackgroundWork.swift ~517-542); with a Live Activity it would start a new one.
     @MainActor
     func testClaimB14_aLateReportDoesNotReviveAFinishedJob() {
-        XCTExpectFailure("Outside review B14 is real: a late report() sets a finished job back to running. Left for the BackgroundWork owner (FINDINGS.md).")
         let work = BackgroundWork(kind: .cullingAnalysis, scheduler: nil)
         work.activityCenter = nil
         work.begin(title: "Analyzing", subtitle: "10 photos")
@@ -609,7 +602,6 @@ final class OutsideReviewClaimsTests: XCTestCase {
     // ~713-716), whatever the job's outcome was.
     @MainActor
     func testClaimB15b_aLateLaunchAfterTheDriverIsGoneDoesNotReportAFailedJobAsDone() throws {
-        XCTExpectFailure("Outside review B15 (narrow) is real: after the driver is freed, a failed launch completes with success. Left for the BackgroundWork owner (FINDINGS.md).")
         let scheduler = FakeTaskScheduler()
         var work: BackgroundWork? = BackgroundWork(kind: .cullingAnalysis, scheduler: scheduler)
         work?.activityCenter = nil
@@ -675,8 +667,6 @@ final class OutsideReviewClaimsTests: XCTestCase {
         XCTAssertEqual(summary.imported, 1)
         XCTAssertEqual(source.copyCount[id], 2)
         let cardSeconds = summary.timings.cardSeconds
-        XCTExpectFailure("Outside review B24 is real (summary only): retry pauses count as card-reading time. Left for the import owner (FINDINGS.md).") {
-            XCTAssertLessThan(cardSeconds, 0.3, "the 0.4 s pause is not reading: \(cardSeconds)")
-        }
+        XCTAssertLessThan(cardSeconds, 0.3, "the 0.4 s pause is not reading: \(cardSeconds)")
     }
 }

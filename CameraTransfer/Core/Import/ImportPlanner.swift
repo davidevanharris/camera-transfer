@@ -273,6 +273,12 @@ enum ImportSpace {
         return size * multiplier + margin
     }
 
+    /// Not even the smallest item of the import fits: the device is full (stop and say so), as opposed
+    /// to one large video that does not fit while the photos still would (skip it and go on).
+    static func isFull(available: Int64, smallestItem: Int64, destination: ImportDestinationKind, keepCopy: Bool) -> Bool {
+        available < required(size: max(0, smallestItem), destination: destination, keepCopy: keepCopy)
+    }
+
     static func decide(size: Int64, available: Int64?, destination: ImportDestinationKind, keepCopy: Bool) -> FreeSpaceDecision {
         guard let available else { return .unknown }
         let needed = required(size: size, destination: destination, keepCopy: keepCopy)

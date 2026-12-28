@@ -480,6 +480,11 @@ final class BackgroundWork {
 
     /// Begun and not finished yet (whether or not a continued task holds it).
     private(set) var isInAppJobRunning = false
+    /// Finished since the last `begin`: a late report (a progress callback that arrives after the end)
+    /// changes nothing. A report before `begin` still shows, as before.
+    private var endedSinceBegin = false
+    /// The outcome a continued task launched after this driver is gone completes with (outside review B15).
+    private let launchOutcome = LaunchOutcomeBox()
 
     /// A continued task is held right now (launched by the system, not ended).
     var holdsContinuedTask: Bool { scheduler != nil && machine.holdsTask }
@@ -494,6 +499,8 @@ final class BackgroundWork {
     func begin(title: String, subtitle: String) {
         BackgroundCompute.start()
         isInAppJobRunning = true
+        endedSinceBegin = false
+        launchOutcome.success = true
         crumb(.started, detail: subtitle, force: true)
         if let activityCenter {
             let activity = ActivityKind.from(kind, awake: KeepAwake.active)
@@ -515,6 +522,7 @@ final class BackgroundWork {
     /// Progress as a fraction 0...1, with optional new text. `title` goes to the pill only; `done` and
     /// `total` (items) are the count both Lock Screen surfaces show.
     func report(fraction: Double, title: String? = nil, subtitle: String? = nil, done: Int? = nil, total: Int? = nil) {
+        guard !endedSinceBegin else { return }
         crumb(.running, detail: "\(Int((min(1, max(0, fraction.isFinite ? fraction : 0)) * 100).rounded(.down))) %", force: false)
         job.state = .running
         job.fraction = fraction
@@ -530,6 +538,7 @@ final class BackgroundWork {
     /// Progress as a count: "<verb> <done> of <total>" becomes the pill's title; the Lock Screen shows
     /// the job's words and "<done> of <total>".
     func report(done: Int, of total: Int, verb: String, subtitle: String? = nil) {
+        guard !endedSinceBegin else { return }
         let fraction = total > 0 ? Double(done) / Double(total) : 0
         crumb(.running, detail: "\(done) of \(total)", force: false)
         job.state = .running
@@ -557,6 +566,7 @@ final class BackgroundWork {
     /// `pauseCause`: why it paused, for the Lock Screen; nil keeps a cause already known (iOS ended the task).
     func finish(_ outcome: BackgroundWorkOutcome, pauseCause: JobPauseCause? = nil) {
         isInAppJobRunning = false
+        endedSinceBegin = true
         if outcome == .paused {
             if let pauseCause { job.pauseCause = pauseCause }
         } else {
@@ -579,6 +589,7 @@ final class BackgroundWork {
             self.activityKind = nil
         }
         job.state = JobStatusRules.state(for: outcome)
+        launchOutcome.success = JobStatusRules.completesTaskSuccessfully(job.state)
         if job.state == .finished, let total = job.total { job.done = total }
         secondsRemaining = nil
         run(machine.finish(BackgroundWorkMachine.Ending(title: systemTitle, subtitle: systemSubtitle,
@@ -708,9 +719,15 @@ final class BackgroundWork {
 
     private func submit(attempt: Int, title: String, subtitle: String) {
         guard let scheduler else { return }
+        let outcome = launchOutcome
         scheduler.submit(identifier: kind.identifier(bundleID: bundleID), title: title, subtitle: subtitle,
                          launched: { [weak self] launchedHandle in
-                             guard let self, let commands = self.machine.launched(attempt: attempt, now: self.now()) else {
+                             guard let self else {
+                                 // The driver is gone (its job ended): the task ends with the job's outcome.
+                                 launchedHandle.complete(success: outcome.success)
+                                 return
+                             }
+                             guard let commands = self.machine.launched(attempt: attempt, now: self.now()) else {
                                  // Not wanted (stale, or the job already ended): nothing failed.
                                  launchedHandle.complete(success: true)
                                  return
@@ -850,5 +867,16 @@ extension BackgroundWork {
                 if Task.isCancelled || !action() { return }
             }
         }
+    }
+}
+
+
+/// The outcome a late-launched continued task completes with once its driver is gone.
+final class LaunchOutcomeBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = true
+    var success: Bool {
+        get { lock.withLock { value } }
+        set { lock.withLock { value = newValue } }
     }
 }

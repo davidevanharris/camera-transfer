@@ -6,7 +6,7 @@ import UIKit
 /// A Photos-like destination whose change can be committed and still reported as failed, or refused at
 /// commit, with add-only access (the app cannot look into Photos). Counts every real add per unit.
 private final class UncertainPhotos: ImportDestination, @unchecked Sendable {
-    enum Failure { case none, commitThenFail, refuseAtCommit, handedThenRefuse, refuseBeforeHanding, accessDenied }
+    enum Failure { case none, commitThenFail, refuseAtCommit, handedThenRefuse, refuseBeforeHanding, accessDenied, photosFull }
 
     let kind: ImportDestinationKind = .photos
     let keepsStagedFiles = false
@@ -55,6 +55,8 @@ private final class UncertainPhotos: ImportDestination, @unchecked Sendable {
             throw NSError(domain: "PHPhotosErrorDomain", code: -1, userInfo: [NSLocalizedDescriptionKey: "The operation couldn't be completed"])
         case .accessDenied:
             throw NSError(domain: "PHPhotosErrorDomain", code: 3311, userInfo: [NSLocalizedDescriptionKey: "Access denied"])
+        case .photosFull:
+            throw NSError(domain: "PHPhotosErrorDomain", code: 3305, userInfo: [NSLocalizedDescriptionKey: "Not enough space"])
         case .refuseAtCommit:
             throw NSError(domain: "PHPhotosErrorDomain", code: 3302, userInfo: [NSLocalizedDescriptionKey: "Invalid resource"])
         case .commitThenFail, .none:
@@ -1260,4 +1262,169 @@ private final class GatedSourceForStop: ImportSource, @unchecked Sendable {
         throw ImportSourceError.notAvailable(displayName)
     }
     func delete(_ items: [ImportItem]) async -> ImportDeleteReport { ImportDeleteReport() }
+}
+
+
+// MARK: - Pass three: a full iPhone
+
+final class ImportFullDeviceTests: XCTestCase {
+    private var directory: URL!
+
+    override func setUpWithError() throws {
+        directory = FileManager.default.temporaryDirectory.appendingPathComponent("full-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    private func items(_ count: Int, video: Int64? = nil) -> (InMemoryImportSource, [ImportItem]) {
+        var items: [ImportItem] = []
+        var files: [String: Data] = [:]
+        for index in 0..<count {
+            let name = String(format: "F_%04d.JPG", index + 1)
+            let item = ImportItem(id: "DCIM/100/" + name, filename: name, relativePath: "DCIM/100/" + name, kind: .photo,
+                                  size: 100, captureDate: Date(timeIntervalSince1970: 1_700_000_000 + Double(index * 5)))
+            items.append(item)
+            files[item.id] = Data(repeating: UInt8(index + 1), count: 100)
+        }
+        if let video {
+            let item = ImportItem(id: "DCIM/100/F_9999.MOV", filename: "F_9999.MOV", relativePath: "DCIM/100/F_9999.MOV", kind: .video,
+                                  size: video, captureDate: Date(timeIntervalSince1970: 1_700_000_000 + 999))
+            items.append(item)
+            files[item.id] = Data(repeating: 9, count: 10)
+        }
+        return (InMemoryImportSource(items: items, files: files), items)
+    }
+
+    private func engine(_ source: ImportSource, _ destination: ImportDestination, free: @escaping () -> Int64?) -> ImportEngine {
+        let engine = ImportEngine(source: source, destination: destination,
+                                  journal: ImportJournal(directory: directory.appendingPathComponent("journal")),
+                                  ledger: ImportLedger(fileURL: directory.appendingPathComponent("ledger.jsonl")),
+                                  log: ImportLog(fileURL: directory.appendingPathComponent("log.txt")),
+                                  stagingRoot: directory.appendingPathComponent("staging"), freeSpace: free)
+        engine.inFlightRecheckDelays = [0.01]
+        engine.readRetry = .immediate
+        engine.readSleep = { _ in }
+        engine.sleep = { _ in }
+        engine.appFacts = { ImportAppFacts(inForeground: true, screenLocked: false) }
+        return engine
+    }
+
+    func testAFullIPhoneStopsTheImportSaysSoLosesNothingAndResumeCarriesOnOnceThereIsSpace() async throws {
+        for mode in [ImportPipelineMode.oneAtATime, .pipelined] {
+            try? FileManager.default.removeItem(at: directory)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let (source, _) = items(4)
+            let destination = UncertainPhotos()
+            destination.canRead = true
+            let full = engine(source, destination, free: { 50 * 1024 * 1024 })
+            let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+            let (stopped, after) = await full.run(state: try full.begin(units: units, options: ImportOptions()), units: units,
+                                                  mode: mode, isCancelled: { false }, onProgress: { _, _ in })
+            XCTAssertEqual(stopped.stopReason, .storageFull, "\(mode)")
+            XCTAssertEqual(stopped.stopReason?.sentence, "Stopped: this device is out of space.")
+            XCTAssertTrue(stopped.skippedForSpace.isEmpty, "\(mode): not every photo \"skipped\" in turn: \(stopped.skippedForSpace.count)")
+            XCTAssertTrue(stopped.failed.isEmpty, "\(mode)")
+            XCTAssertFalse(stopped.isSuccess)
+            XCTAssertEqual(after.remaining(includingFailed: false).count, 4, "\(mode): everything stays to do")
+            XCTAssertTrue(source.copyCount.isEmpty, "\(mode): nothing was copied onto a full device")
+            // Space is freed: Resume carries on, each photo once.
+            let roomy = engine(source, destination, free: { 20 * 1024 * 1024 * 1024 })
+            let (resumed, final) = await roomy.run(state: after, units: units, mode: mode, isCancelled: { false }, onProgress: { _, _ in })
+            XCTAssertEqual(resumed.imported, 4, "\(mode)")
+            XCTAssertTrue(final.isComplete, "\(mode)")
+            XCTAssertTrue(destination.adds.values.allSatisfy { $0 == 1 } && destination.adds.count == 4, "\(mode): \(destination.adds)")
+        }
+    }
+
+    func testOneLargeVideoThatDoesNotFitIsSkippedWhilePhotosStillGoIn() async throws {
+        let (source, _) = items(2, video: 600 * 1024 * 1024)
+        let destination = UncertainPhotos()
+        let run = engine(source, destination, free: { 1024 * 1024 * 1024 })
+        let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+        let (summary, _) = await run.run(state: try run.begin(units: units, options: ImportOptions()), units: units,
+                                         isCancelled: { false }, onProgress: { _, _ in })
+        XCTAssertNil(summary.stopReason, "a device with room for photos is not full")
+        XCTAssertEqual(summary.imported, 2)
+        XCTAssertEqual(summary.skippedForSpace.count, 1, "the video that does not fit is skipped, and said")
+    }
+
+    func testPhotosRunningOutOfSpaceStopsAndResumeAddsEachPhotoOnce() async throws {
+        for canRead in [false, true] {
+            try? FileManager.default.removeItem(at: directory)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let (source, _) = items(4)
+            let destination = UncertainPhotos()
+            destination.canRead = canRead
+            destination.failure = .photosFull
+            destination.failingFrom = 1
+            let run = engine(source, destination, free: { nil })
+            run.batchUnits = 1
+            let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+            let (stopped, after) = await run.run(state: try run.begin(units: units, options: ImportOptions()), units: units,
+                                                 isCancelled: { false }, onProgress: { _, _ in })
+            XCTAssertEqual(stopped.stopReason, .storageFull, "\(canRead)")
+            XCTAssertTrue(after.mayAlreadyBeInDestination.isEmpty, "Photos refused the change: nothing of it is in Photos")
+            destination.failingFrom = nil
+            destination.failure = .none
+            let (_, final) = await run.run(state: after, units: units, includeFailed: true, isCancelled: { false }, onProgress: { _, _ in })
+            XCTAssertTrue(final.isComplete, "\(canRead)")
+            XCTAssertTrue(destination.adds.values.allSatisfy { $0 == 1 } && destination.adds.count == 4, "\(canRead): \(destination.adds)")
+        }
+    }
+}
+
+// MARK: - Pass three: a listing still running or stopped is partial everywhere
+
+final class ImportPartialListingTests: XCTestCase {
+    private func items(_ count: Int) -> [ImportItem] {
+        (0..<count).map { index in
+            let name = String(format: "Q_%04d.JPG", index + 1)
+            return ImportItem(id: "DCIM/100/" + name, filename: name, relativePath: "DCIM/100/" + name, kind: .photo,
+                              size: 100, captureDate: Date(timeIntervalSince1970: 1_700_000_000 + Double(index)))
+        }
+    }
+
+    @MainActor
+    func testAListingStillRunningOrStoppedIsNeverTakenForTheWholeCard() async throws {
+        let gated = GatedSourceForStop(items: items(3))
+        let model = ImporterModel()
+        model.useExtraSource(gated)
+        for _ in 0..<2_000 where !gated.hasStarted { await Task.yield() }
+        XCTAssertTrue(model.isScanning)
+        // Still being read: partial for every line that would call the card removable.
+        XCTAssertEqual(model.cardListingIncomplete(forSource: gated.id), ImportListingPart.unknown)
+        model.stopReading()
+        XCTAssertEqual(model.cardListingIncomplete(forSource: gated.id), ImportListingPart.unknown, "stopped: partial")
+        // The lines that read it never say "you can remove it".
+        let done = ImportCardStage.message(notCopied: 0, keepForDelete: false, cardNeeded: 0, notImported: 0,
+                                           incompleteListing: ImportListingPart.unknown)
+        XCTAssertFalse(done.contains("you can remove it"), done)
+        XCTAssertTrue(done.contains("Not all of the card has been read"), done)
+        let note = CardRemovalWording.doneNotification(added: 3, verdict: .safe, incompleteListing: ImportListingPart.unknown)
+        XCTAssertFalse(note.contains(CardRemovalWording.copiedLine), note)
+        let empty = ImportEmptyWording.status(sourceName: "CARD_S", listFailure: nil, found: 0, expectedOnCard: 0,
+                                              incompletePercent: ImportListingPart.unknown)
+        let message = empty.message ?? ""
+        XCTAssertTrue(message.contains("Only part of CARD_S was read"), message)
+        XCTAssertFalse(message.contains("0%"), message)
+        // A folder that could not be read keeps its own words on the empty grid (no "0%").
+        let unreadable = ImportEmptyWording.status(sourceName: "CARD_S", listFailure: nil, found: 0, expectedOnCard: 0, unreadable: 2)
+        XCTAssertTrue(unreadable.title.contains("couldn\u{2019}t be read"), unreadable.title)
+        // Delete from Card is never offered from a list still being read.
+        gated.reset()
+        model.relist()
+        XCTAssertTrue(model.isScanning || model.items.count == 3)
+        model.askToDeleteFromCard()
+        XCTAssertFalse(model.asksToDeleteFromCard)
+        await model.untilIdle()
+        XCTAssertNil(model.cardListingIncomplete(forSource: gated.id), "read to the end: complete")
+        model.useExtraSource(nil)
+    }
+
+    func testAFolderFoundNotToBeTheMovedCardIsLookedAtAgainAfterAMinute() {
+        XCTAssertEqual(ImportCardRematch.recheckAfter, 60)
+    }
 }

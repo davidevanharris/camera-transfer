@@ -292,6 +292,9 @@ enum ImportAutoResumeDecision {
 /// volume identity is known and equal AND the files still to do are on it at the same card-relative
 /// paths with the sizes the journal recorded. The volume name alone never counts.
 enum ImportCardRematch {
+    /// Seconds before a folder found not to be a session's moved card is looked at again.
+    static let recheckAfter: TimeInterval = 60
+
     enum Verdict: Equatable {
         /// Proven: carry on with the existing resume path.
         case sameCard

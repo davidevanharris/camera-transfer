@@ -147,7 +147,10 @@ final class ImporterModel {
     /// import never touches them (finding 3).
     var unfinishedSessions: [ImportSessionState] = []
     /// Moved-card checks that did not prove the same card (session id + candidate id), so they are not repeated every few seconds.
-    @ObservationIgnored private var movedCardChecked: Set<String> = []
+    /// When each folder was last found not to be (or not proven to be) a session's moved card. It is
+    /// looked at again after `ImportCardRematch.recheckAfter` (outside review #23: a card checked once
+    /// while still mounting, or before its files were back, was never looked at again in that launch).
+    @ObservationIgnored private var movedCardChecked: [String: Date] = [:]
     /// Card reading ended with items not copied off the card (finding 1): the card must be kept.
     var cardKeepWarning: String?
     /// Delete from card: files checked so far (each is read again before it is deleted).
@@ -311,6 +314,8 @@ final class ImporterModel {
     /// when the last one was made.
     @ObservationIgnored private var autoResumeCounts: [String: Int] = [:]
     @ObservationIgnored private var lastAutoResume: [String: Date] = [:]
+    /// Unfinished imports being discarded: never continued by themselves meanwhile.
+    @ObservationIgnored private var discardingSessionIDs: Set<String> = []
     @ObservationIgnored private var reconnectWatcher: Task<Void, Never>?
     /// Waits a moment, after the app is back, for a camera or card that iOS dropped while the app was
     /// away (`ImportReturnPlan.waitForSource`).
@@ -646,7 +651,7 @@ final class ImporterModel {
     func resumeReturnedSource(trigger: String) {
         guard !SampleMode.isActive, !isImporting, !unfinishedSessions.isEmpty else { return }
         let active = UIApplication.shared.applicationState == .active
-        for state in unfinishedSessions {
+        for state in unfinishedSessions where !discardingSessionIDs.contains(state.header.sessionID) {
             let id = state.header.sessionID
             let sourceID = state.header.sourceID
             guard let stopReason = history.first(where: { $0.id == id })?.stopReason, stopReason.resumesWhenSourceReturns else { continue }
@@ -659,6 +664,15 @@ final class ImporterModel {
             let entry = sources.first { $0.id == sourceID }
             var reachable = entry?.source.isReachable ?? false
             var reopenURL: URL?
+            // After a relaunch the picked folder is not in the list of sources at all until it is opened:
+            // its saved bookmark is tried when it names this import's folder (outside review #22).
+            if entry == nil, sourceID.hasPrefix("folder:"), canOpenAnotherSource, let url = rememberedFolder() {
+                let probe = FolderImportSource(root: url)
+                if probe.id == sourceID, probe.isReachable {
+                    reachable = true
+                    reopenURL = url
+                }
+            }
             // A picked folder whose card was pulled can need its saved bookmark to be opened again.
             if let entry, !reachable, entry.source is FolderImportSource, let url = rememberedFolder() {
                 let probe = FolderImportSource(root: url)
@@ -686,7 +700,7 @@ final class ImporterModel {
                     unfinishedSessions = unfinishedSessions.map { $0.header.sessionID == id ? rebound : $0 }
                     if pendingResume?.header.sessionID == id { pendingResume = rebound }
                     ImportLog.shared.append("Auto-resume: the card is back under another path (\(trigger)); same volume and files, reading it again, then continuing")
-                    useFolder(url)
+                    useFolder(url, resuming: id)
                     return
                 }
             }
@@ -696,7 +710,7 @@ final class ImporterModel {
                 markedByPerson: marks.mark(for: id) != nil,
                 sessionHasWorkLeft: !state.isComplete && !state.remaining(includingFailed: false).isEmpty,
                 stopReason: stopReason,
-                sourceListed: entry != nil,
+                sourceListed: entry != nil || reopenURL != nil,
                 lastListingCutShort: cardListingIncomplete(forSource: sourceID) != nil,
                 readingStoppedByPerson: readingStoppedSourceID == sourceID,
                 sourceReachable: reachable,
@@ -709,9 +723,9 @@ final class ImporterModel {
             lastAutoResume[id] = Date()
             ImportLog.shared.append("Auto-resume: \(state.header.sourceName) is back (\(trigger)); reading it again, then continuing")
             if let reopenURL {
-                useFolder(reopenURL)
+                useFolder(reopenURL, resuming: id)
             } else {
-                select(sourceID, byItself: true)
+                select(sourceID, byItself: true, resuming: id)
             }
             return
         }
@@ -719,12 +733,12 @@ final class ImporterModel {
 
     /// Checks the remembered folder against an unfinished session whose source id (its old path) is gone:
     /// its volume identity and a sample of the files still to do (at most 20 paths, plus a few finished
-    /// ones for their recorded sizes). Each folder is checked once per session while it stays unproven.
+    /// ones for their recorded sizes). A folder that stays unproven is checked again at most once a minute.
     private func movedCardMatch(state: ImportSessionState, url: URL) -> (verdict: ImportCardRematch.Verdict, sourceID: String, name: String)? {
         let probe = FolderImportSource(root: url)
         guard probe.id != state.header.sourceID, probe.isReachable else { return nil }
         let key = state.header.sessionID + "|" + probe.id
-        guard !movedCardChecked.contains(key) else { return nil }
+        if let checked = movedCardChecked[key], Date().timeIntervalSince(checked) < ImportCardRematch.recheckAfter { return nil }
         let samples: [ImportCardRematch.Sample] = ImportCardRematch.samplesToCheck(state).map { entry in
             guard ImportCardRematch.isSafeRelativePath(entry.path) else {
                 return ImportCardRematch.Sample(relativePath: entry.path, recordedSize: entry.recordedSize, foundSize: nil)
@@ -735,7 +749,7 @@ final class ImporterModel {
         let verdict = ImportCardRematch.verdict(recordedVolume: state.header.sourceVolume, candidateVolume: probe.volumeIdentity,
                                                 recordedName: state.header.sourceName, candidateName: probe.displayName,
                                                 samples: samples)
-        if verdict != .sameCard { movedCardChecked.insert(key) }
+        if verdict != .sameCard { movedCardChecked[key] = Date() } else { movedCardChecked[key] = nil }
         return (verdict, probe.id, probe.displayName)
     }
 
@@ -832,7 +846,9 @@ final class ImporterModel {
         #endif
     }
 
-    func select(_ sourceID: String, byItself: Bool = false) {
+    /// `resuming`: the unfinished import an automatic resume already approved (and counted) for this
+    /// card; it is the one continued, never another unfinished import of the same card (outside review #21).
+    func select(_ sourceID: String, byItself: Bool = false, resuming approvedSessionID: String? = nil) {
         guard canOpenAnotherSource, let entry = sources.first(where: { $0.id == sourceID }) else { return }
         if currentSourceID != sourceID {
             options = options.forNewSource()
@@ -844,13 +860,33 @@ final class ImporterModel {
         currentSourceID = sourceID
         // F1: the card of an unfinished import is back. Unless the person paused or ended it, check
         // the card ("Checking Card A…") and then continue by itself.
+        let approved = approvedSessionID.flatMap { id in
+            unfinishedSessions.first { $0.header.sessionID == id && $0.header.sourceID == sourceID }
+        }
         if !isImporting, resumeAfterListing == nil,
-           let state = unfinishedSessions.first(where: { $0.header.sourceID == sourceID }),
+           let state = approved ?? unfinishedSessions.first(where: { $0.header.sourceID == sourceID }),
            marks.mark(for: state.header.sessionID) == nil, !SampleMode.isActive,
+           !discardingSessionIDs.contains(state.header.sessionID),
            !isDifferentCard(state, entry.source) {
+            let id = state.header.sessionID
+            // Opening the card resumes by itself within the same limits as a card that comes back
+            // (outside review R1 #19): a camera that keeps dropping and reappearing is not resumed for
+            // ever. Past the limit the import waits for Resume.
+            let soFar = autoResumeCounts[id, default: 0]
+            let since = lastAutoResume[id].map { Date().timeIntervalSince($0) }
+            let allowed = approved != nil || (soFar < ImportAutoResumeDecision.maxAutoResumes
+                && (since.map { $0 >= ImportAutoResumeDecision.minimumSecondsBetween } ?? true))
             pendingResume = state
-            resumeAfterListing = state.header.sessionID
-            ImportLog.shared.append("Auto-resume: \(entry.name) is connected; checking it before continuing")
+            if allowed {
+                if approved == nil {
+                    autoResumeCounts[id, default: 0] += 1
+                    lastAutoResume[id] = Date()
+                }
+                resumeAfterListing = id
+                ImportLog.shared.append("Auto-resume: \(entry.name) is connected; checking it before continuing")
+            } else {
+                ImportLog.shared.append("Auto-resume: \(entry.name) is connected, but its import was continued by itself \(soFar) times already (or moments ago); Resume continues it")
+            }
         }
         list(entry.source, byItself: byItself)
         // Spec 2.4: the start sheet shows while the card is checked, once per connection, unless
@@ -896,13 +932,13 @@ final class ImporterModel {
         useFolder(url)
     }
 
-    private func useFolder(_ url: URL) {
+    private func useFolder(_ url: URL, resuming approvedSessionID: String? = nil) {
         guard canOpenAnotherSource else { return }
         let source = FolderImportSource(root: url)
         folderSource = source
         rebuildSourceList()
         currentSourceID = nil
-        select(source.id)
+        select(source.id, byItself: approvedSessionID != nil, resuming: approvedSessionID)
     }
 
     func relist() {
@@ -1949,10 +1985,16 @@ final class ImporterModel {
 
     /// The card `sourceID` is connected and its last listing was cut short (audit finding 8): how much
     /// of it was read, in percent; nil when it is complete or the card is not connected.
+    ///
+    /// A listing that is still running, that the person stopped, or that left folders unread is partial in
+    /// the same way (`ImportListingPart.unknown`): only Safe to Format treated a running listing so, and the
+    /// done line, the card-removal line and "not in any import" read the partial list as the whole card.
     func cardListingIncomplete(forSource sourceID: String) -> Int? {
-        guard let source = sources.first(where: { $0.id == sourceID })?.source,
-              let percent = source.incompleteListingPercent else { return nil }
-        return percent
+        guard let source = sources.first(where: { $0.id == sourceID })?.source else { return nil }
+        if let percent = source.incompleteListingPercent { return percent }
+        if sourceID == currentSourceID, isScanning { return ImportListingPart.unknown }
+        if readingStoppedSourceID == sourceID || source.unreadableCount > 0 { return ImportListingPart.unknown }
+        return nil
     }
 
     /// Every session known now, each in its newest copy (journal, resumable, finished, running).
@@ -2143,6 +2185,11 @@ final class ImporterModel {
     /// how many files exist only there (`ImportSessionWording.discardMessage`).
     func discardUnfinished(_ target: ImportSessionState? = nil) {
         guard !isImporting, let state = target ?? pendingResume else { return }
+        // Nothing continues this import by itself while it is being discarded (the RAW copies are saved
+        // to Files first, which takes a while): outside review R1 #24.
+        stopAutomaticContinuation()
+        discardingSessionIDs.insert(state.header.sessionID)
+        if resumeAfterListing == state.header.sessionID { resumeAfterListing = nil }
         // Pairs in Photos whose RAW is not checked yet: their staged copies may hold the only RAW on
         // this device. Saved to Files first (never deleted unchecked), then the rest is discarded.
         if !state.rawHeldIDs.isEmpty {
@@ -2155,6 +2202,7 @@ final class ImporterModel {
                 ImportLog.shared.append("Discarding: saved \(kept) pairs whose RAW check was pending to Files"
                                         + (failures.isEmpty ? "" : "; \(failures.count) could not be saved and stay in the app"))
                 if !failures.isEmpty {
+                    self.discardingSessionIDs.remove(state.header.sessionID)
                     self.message = "\(failures.count == 1 ? "1 pair whose RAW files are" : "\(failures.count.formatted()) pairs whose RAW files are") not checked yet could not be saved to Files; the import is kept so nothing is lost."
                     self.reloadUnfinishedSessions(forgetFinished: false)
                     return
@@ -2169,6 +2217,7 @@ final class ImporterModel {
 
     private func discardUnfinishedNow(_ state: ImportSessionState) {
         stopAutomaticContinuation()
+        defer { discardingSessionIDs.remove(state.header.sessionID) }
         // Photos that exist only on the card: their list is saved in Files first, so the record of what
         // is missing survives removing this import from the list. If it cannot be saved, nothing is
         // discarded.
@@ -2313,7 +2362,8 @@ final class ImporterModel {
     /// Checks that each imported copy is still there (Photos, or this app's folder), then asks to delete
     /// with the count that will really be deleted. When none is left, says why instead of asking.
     func askToDeleteFromCard() {
-        guard let session, !isImporting else { return }
+        // Never from a list still being read: the files it holds could still change ids (outside review).
+        guard let session, !isImporting, !isScanning else { return }
         keptOnCard = [:]
         keptOnCardSessionID = nil
         let candidates = deletableItems
@@ -2348,7 +2398,7 @@ final class ImporterModel {
     }
 
     func deleteFromSource() {
-        guard let session, let source = currentSource, session.header.sourceID == source.id, !isImporting else { return }
+        guard let session, let source = currentSource, session.header.sourceID == source.id, !isImporting, !isScanning else { return }
         let engine = ImportEngine(source: source, destination: makeDestination(for: session.header.options))
         let items = deletableItems
         deleteChecking = (0, items.count)

@@ -162,17 +162,18 @@ final class ImportEngineTests: XCTestCase {
         XCTAssertTrue(final.isComplete)
     }
 
-    func testItemsThatDoNotFitAreSkippedOneByOne() async throws {
+    func testADeviceWithRoomForNoItemStopsInsteadOfSkippingEveryOne() async throws {
         let source = makeSource(["A.JPG", "B.JPG"])
         let destination = FakeDestination()
-        // Room for nothing beyond the margin: every item is skipped with a reason, no blanket error.
+        // Room for nothing beyond the margin: the device is full. Every item used to be "skipped" in turn
+        // (and Resume did not take skipped items); now the import stops, says so, and keeps them to do.
         let engine = makeEngine(source, destination, free: ImportSpace.margin + 150)
         let units = ImportPlanner.units(for: source.items, options: ImportOptions())
         let (summary, final) = await run(engine, try engine.begin(units: units, options: ImportOptions()), units)
         XCTAssertEqual(summary.imported, 0)
-        XCTAssertEqual(summary.skippedForSpace.count, 2)
-        XCTAssertTrue(summary.skippedForSpace[0].reason.contains("free"))
-        XCTAssertEqual(final.remaining(includingFailed: true).count, 2)
+        XCTAssertEqual(summary.stopReason, .storageFull)
+        XCTAssertTrue(summary.skippedForSpace.isEmpty)
+        XCTAssertEqual(final.remaining(includingFailed: false).count, 2, "both stay to do for Resume")
         XCTAssertTrue(source.copyCount.isEmpty)
     }
 
