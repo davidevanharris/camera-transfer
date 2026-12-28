@@ -35,7 +35,7 @@ final class LibraryAnalysisRunner: @unchecked Sendable {
     let runStore: LibraryAnalysisRunStore
     private let makeEngine: (LibraryAnalysisStore, LibraryAnalysisRunStore) -> LibraryAnalysisEngine
     private let lock = NSLock()
-    private var current: (task: Task<LARunOutcome, Never>, stop: LAStopFlag)?
+    private var current: (task: Task<LARunOutcome, Never>, stop: LAStopFlag, heldBySystemTask: Bool)?
     private var observers: [UUID: (LAProgress) -> Void] = [:]
     private var finishedHandlers: [UUID: (LARunOutcome) -> Void] = [:]
     var log: (String) -> Void = { ImportLog.shared.append($0) }
@@ -54,6 +54,14 @@ final class LibraryAnalysisRunner: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return current != nil
+    }
+
+    /// The running run was started by the background processing task, which keeps the app running for it:
+    /// leaving the app must not stop it when the short background time runs out (night-library-07).
+    var isHeldBySystemTask: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return current?.heldBySystemTask ?? false
     }
 
     @discardableResult
@@ -83,7 +91,7 @@ final class LibraryAnalysisRunner: @unchecked Sendable {
 
     /// Starts a run, or returns the one already running.
     @discardableResult
-    func start() -> Task<LARunOutcome, Never> {
+    func start(heldBySystemTask: Bool = false) -> Task<LARunOutcome, Never> {
         lock.lock()
         if let current {
             lock.unlock()
@@ -98,7 +106,7 @@ final class LibraryAnalysisRunner: @unchecked Sendable {
             self?.ended(outcome)
             return outcome
         }
-        current = (task, stop)
+        current = (task, stop, heldBySystemTask)
         lock.unlock()
         return task
     }
@@ -318,7 +326,7 @@ enum LibraryAnalysisBackground {
                                runner: @escaping @Sendable () -> LibraryAnalysisRunner) -> LABackgroundController {
         let controller = LABackgroundController(identifier: identifier, scheduler: scheduler,
                                                 runStore: runStore,
-                                                work: { await runner().start().value },
+                                                work: { await runner().start(heldBySystemTask: true).value },
                                                 expire: { runner().expire() })
         controller.log = { ImportLog.shared.append($0) }
         return controller
