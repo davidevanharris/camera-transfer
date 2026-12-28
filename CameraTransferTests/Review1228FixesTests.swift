@@ -107,6 +107,22 @@ final class Review1228FixesTests: XCTestCase {
         return LTAsset(id: id, kind: .photo, created: created, width: 4000, height: 3000)
     }
 
+    /// night-library-11: the app ended after an update removed the old records and before it saved the new
+    /// token; the replayed update finds no old record. Its prints and subject go too, so an edited photo
+    /// never keeps the old picture's ones.
+    func testATouchedPhotoWithNoOldRecordLosesItsAnalysis() {
+        let kept = asset("KEPT", month: 3)
+        let before = asset("RESIZED", month: 5)
+        let replayed = asset("REPLAYED", month: 7)
+        let old = ["KEPT": kept, "RESIZED": before]
+        let resized = LTAsset(id: "RESIZED", kind: .photo, created: before.created, width: 2000, height: 1500)
+        let (stale, months) = LTIndexer.staleAnalysis(touched: ["KEPT", "RESIZED", "REPLAYED", "GONE"],
+                                                       fresh: [kept, resized, replayed], old: old)
+        XCTAssertEqual(stale, ["RESIZED", "REPLAYED", "GONE"], "the unchanged photo keeps its analysis")
+        XCTAssertTrue(months.contains(LTShardKey.key(for: replayed.created)), "the replayed photo's month is cleaned")
+        XCTAssertTrue(months.contains(LTShardKey.key(for: kept.created)))
+    }
+
     func testLibraryToolsMonthIsNotReplacedWhenItCannotBeRead() throws {
         let store = LTIndexStore(directory: directory)
         let month = LTShardKey.key(for: asset("x", month: 7).created)
