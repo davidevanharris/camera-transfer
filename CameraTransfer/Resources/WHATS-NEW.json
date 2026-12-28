@@ -42,6 +42,8 @@
             "Burst Review gives the photo most of the screen, with the frames before and after beside it. Tap a neighbour to move to it. Close-ups always opens, and says so when no subject was found.",
             "On iPad, scrubbing through a burst makes a quiet click for each frame, in place of the tick an iPhone gives. It follows the volume and is silent when the iPad is muted.",
             "Keep Best and Accept say when a frame you kept yourself stays kept (\"Keep Best 1 + your 1\"), so their numbers add up to the burst.",
+            "A finished job now says it is finished on the Lock Screen, and a paused one says why in plain words. The Import done screen is shorter, names your album clearly and never hides its Done button.",
+            "Imports, Cull and Library Analysis write far less to your device's storage: a mark or a batch of imported photos no longer rewrites whole files.",
             "Overnight analysis works on one photo at a time and pauses when memory runs short, instead of the app crashing while the phone is locked. It continues the next time.",
             "Leaving the app during an import, export or analysis: background time is handed back to iOS at once when it runs out, and editing, Story and video export work switch to the processor only. Overnight analysis reports truthfully when iOS ended it, and Library Analysis pauses properly when you leave from another screen.",
             "Import: a full iPhone now stops the import and says so, and Resume finishes it once there is room. A card that is still being read is never called complete, and Delete from Card waits until reading is done. Group photos ignore a passer-by close to the camera.",
