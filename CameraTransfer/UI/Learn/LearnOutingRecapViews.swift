@@ -66,7 +66,8 @@ struct LearnOutingRecapCard: View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
                 Label {
-                    Text(card.title).font(.subheadline.weight(.semibold))
+                    // Wraps instead of "Your…" at the largest text sizes.
+                    Text(card.title).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                 } icon: {
                     Image(systemName: "graduationcap").foregroundStyle(Color.accentColor)
                 }
@@ -85,7 +86,7 @@ struct LearnOutingRecapCard: View {
                 .padding(.vertical, -Spacing.m)
                 .accessibilityLabel(LearnOutingRecapWording.dismiss)
             }
-            Text(card.fromLine).font(.footnote).foregroundStyle(.secondary)
+            Text(card.fromLine).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             ForEach(card.wentWell, id: \.self) { line in
                 Label {
                     Text(line).font(.subheadline).fixedSize(horizontal: false, vertical: true)

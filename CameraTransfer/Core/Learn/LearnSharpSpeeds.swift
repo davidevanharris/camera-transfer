@@ -433,7 +433,7 @@ enum LearnSharpSpeeds {
     static func speedText(_ seconds: Double) -> String {
         guard seconds.isFinite, seconds > 0 else { return "?" }
         if seconds >= 1 { return String(format: seconds.rounded() == seconds ? "%.0f" : "%.1f", seconds) }
-        return "1/\(Int((1 / seconds).rounded()))"
+        return "1/\(Int(saturating: (1 / seconds).rounded()))"
     }
 
     /// The bar's label: the slow end of the band ("1/250"), or the ends of the range.

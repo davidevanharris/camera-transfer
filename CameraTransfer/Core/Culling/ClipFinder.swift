@@ -191,7 +191,8 @@ struct ClipTimeline: Hashable, Sendable {
     /// Relative loudness at a time, averaged over ±0.1 s (0 when no sound).
     func quietCost(at time: Double) -> Double {
         guard !fineLoudness.isEmpty, fineWindow > 0, time.isFinite else { return 0 }
-        let centre = Int((time / fineWindow).rounded(.down))
+        // A tiny window makes this huge; -2 and count + 1 keep the "outside the clip" answer below.
+        let centre = Int.clamped((time / fineWindow).rounded(.down), to: -2...(fineLoudness.count + 1))
         let lo = max(0, centre - 1)
         let hi = min(fineLoudness.count - 1, centre + 1)
         guard lo <= hi else { return 0 }
@@ -267,8 +268,9 @@ enum ClipScoring {
 
     /// The timeline of an analysis: every signal on a `step` grid, and the combined score.
     static func timeline(_ analysis: ClipAnalysis, weights: ClipWeights = ClipWeights(), step: Double = ClipScoring.step) -> ClipTimeline {
-        let duration = max(0, analysis.duration)
-        let count = max(1, Int((duration / step).rounded(.up)))
+        // A damaged file can report NaN, infinity or an absurd length; no real clip runs longer than a day.
+        let duration = analysis.duration.isFinite ? min(Double(VideoSeconds.maximum), max(0, analysis.duration)) : 0
+        let count = Int.clamped((duration / step).rounded(.up), to: 1...(VideoSeconds.maximum * 4))
         let frames = analysis.frames
         let (frameShake, framePan, measured) = shakeAndPan(frames)
 
@@ -294,8 +296,8 @@ enum ClipScoring {
         if analysis.soundClassified && !analysis.audio.isEmpty {
             for kind in ClipSoundClass.allCases { sounds[kind] = [Double](repeating: 0, count: count) }
             for moment in analysis.audio {
-                let lo = max(0, Int(((moment.time - 0.5) / step).rounded(.down)))
-                let hi = min(count - 1, Int(((moment.time + 0.5) / step).rounded(.down)))
+                let lo = Int.clamped(((moment.time - 0.5) / step).rounded(.down), to: 0...count)
+                let hi = min(count - 1, Int.clamped(((moment.time + 0.5) / step).rounded(.down), to: -1...count))
                 guard lo <= hi else { continue }
                 for index in lo...hi {
                     sounds[.laughter]![index] = max(sounds[.laughter]![index], moment.laughter)
@@ -314,16 +316,16 @@ enum ClipScoring {
         var silent = [Bool](repeating: false, count: count)
         if !fine.isEmpty && analysis.loudnessWindow > 0 {
             loudness = (0..<count).map { index in
-                let lo = Int((Double(index) * step / analysis.loudnessWindow).rounded(.down))
-                let hi = Int((Double(index + 1) * step / analysis.loudnessWindow).rounded(.down))
+                let lo = Int.clamped((Double(index) * step / analysis.loudnessWindow).rounded(.down), to: 0...fine.count)
+                let hi = Int.clamped((Double(index + 1) * step / analysis.loudnessWindow).rounded(.down), to: 0...fine.count)
                 let a = min(lo, fine.count - 1), b = min(max(lo + 1, hi), fine.count)
                 guard a < b else { return 0 }
                 let slice = fine[a..<b]
                 return slice.reduce(0, +) / Double(slice.count)
             }
             for index in 0..<count {
-                let lo = Int((Double(index) * step / analysis.loudnessWindow).rounded(.down))
-                let hi = Int((Double(index + 1) * step / analysis.loudnessWindow).rounded(.down))
+                let lo = Int.clamped((Double(index) * step / analysis.loudnessWindow).rounded(.down), to: 0...analysis.loudness.count)
+                let hi = Int.clamped((Double(index + 1) * step / analysis.loudnessWindow).rounded(.down), to: 0...analysis.loudness.count)
                 let a = min(lo, analysis.loudness.count - 1), b = min(max(lo + 1, hi), analysis.loudness.count)
                 guard a < b else { continue }
                 silent[index] = analysis.loudness[a..<b].allSatisfy { $0 < -55 }
@@ -393,7 +395,7 @@ struct ClipFinderOptions: Equatable, Sendable {
 
     /// 1 clip per started 40 s, at most 8.
     static func defaultCount(duration: Double) -> Int {
-        min(8, max(1, Int((duration / 40).rounded(.down)) + 1))
+        Int.clamped(duration / 40, to: 0...7) + 1
     }
 }
 
@@ -894,7 +896,7 @@ enum ClipScenes {
         guard !pixels.isEmpty, bins > 0 else { return [] }
         var counts = [Double](repeating: 0, count: bins)
         for value in pixels {
-            let index = min(bins - 1, max(0, Int(Double(value) * Double(bins))))
+            let index = Int.clamped(Double(value) * Double(bins), to: 0...(bins - 1))
             counts[index] += 1
         }
         let total = Double(pixels.count)

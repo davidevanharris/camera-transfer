@@ -120,11 +120,11 @@ struct PhotoCoachCullSheet: View {
         var parts: [String] = []
         if shot.camera != LearnCamera.unknown { parts.append(shot.camera.name) }
         if let time = shot.exposureTime, time.isFinite, time > 0 {
-            parts.append(time >= 1 ? String(format: "%.1f s", time) : "1/\(Int((1 / time).rounded())) s")
+            parts.append(time >= 1 ? String(format: "%.1f s", time) : "1/\(Int(saturating: (1 / time).rounded())) s")
         }
         if let f = shot.fNumber, f.isFinite, f > 0 { parts.append(String(format: "f/%.1f", f)) }
         if let iso = shot.iso, iso > 0 { parts.append("ISO \(iso)") }
-        if let focal = shot.focalLength, focal.isFinite, focal > 0 { parts.append("\(Int(focal.rounded())) mm") }
+        if let focal = shot.focalLength, focal.isFinite, focal > 0 { parts.append("\(Int(saturating: focal.rounded())) mm") }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }

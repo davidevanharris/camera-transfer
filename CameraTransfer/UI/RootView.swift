@@ -197,9 +197,11 @@ struct SettingsSheet: View {
                     }
                 }
         }
-        // Undo for settings changes shows inside the sheet, above its content.
+        // Undo for settings changes shows inside the sheet, above its content; the pages in the stack lay
+        // out above it (`ShellStackInset`: the SwiftUI inset alone does not reach them).
         .safeAreaInset(edge: .bottom, spacing: 0) {
             UndoBanner(center: .shared).padding(.bottom, Spacing.s)
+                .background { ShellStackInset(reserves: UndoCenter.shared.current != nil).accessibilityHidden(true) }
         }
     }
 }

@@ -28,7 +28,7 @@ struct LibraryAnalysisView: View {
                 }
                 if model.results.stats.isEmpty {
                     if model.access != .none {
-                        EmptyStateView(symbol: "chart.bar.xaxis", title: "No results yet",
+                        EmptyStateView(symbol: "chart.bar.xaxis", title: "No Results Yet",
                                        message: model.isRunning ? "The first numbers appear after the first photos are analyzed."
                                                                 : "Start the analysis to see your focal lengths, cameras, lenses and more.")
                     }
@@ -74,7 +74,7 @@ struct LibraryAnalysisView: View {
             }
             Text(LibraryAnalysisWording.status(state: model.state, progress: model.progress, isRunning: model.isRunning,
                                                access: model.access))
-                .foregroundStyle(.secondary)
+                // Primary: when paused it carries the one instruction on the screen ("Tap Resume to go on").
                 .fixedSize(horizontal: false, vertical: true)
             details
             switch model.access {
@@ -126,7 +126,7 @@ struct LibraryAnalysisView: View {
         let progress = model.progress
         var lines: [LAFactList.Line] = []
         if progress.notOnDevice > 0 {
-            lines.append(.init(id: "icloud", title: "Not on this device", value: LibraryAnalysisWording.notOnDevice(progress.notOnDevice)))
+            lines.append(.init(id: "icloud", title: "Only in iCloud", value: LibraryAnalysisWording.notOnDevice(progress.notOnDevice)))
         }
         if progress.failed > 0 {
             lines.append(.init(id: "failed", title: "Could not read", value: LibraryAnalysisWording.failed(progress.failed)))

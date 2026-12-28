@@ -963,7 +963,7 @@ final class WirelessLockSurvivalTests: XCTestCase {
         auto.pausedForBackground = true
         let entry = auto.historyEntry()
         XCTAssertEqual(entry.stopReason, .systemPaused)
-        XCTAssertEqual(auto.line, "paused while the app was in the background: 1 item not done yet")
+        XCTAssertEqual(auto.line, "Paused while the app was in the background: 1 item not done yet")
 
         var none = WirelessSession(camera: .olympus, origin: .download)
         none.requested = 3

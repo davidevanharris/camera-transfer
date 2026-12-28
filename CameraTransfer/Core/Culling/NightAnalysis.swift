@@ -134,6 +134,8 @@ enum NightStopReason: String, Codable, Equatable, Sendable {
     case noPhotosAccess
     /// Memory ran short while the app was in the background: paused before it could end the app.
     case lowMemory
+    /// The app ended in the middle of a photo (found at the next launch; `NightRunSummary.note` says where).
+    case endedUnexpectedly
 }
 
 /// Checked between batches. Pure.
@@ -178,6 +180,8 @@ struct NightRunSummary: Codable, Equatable, Sendable {
     /// Photos whose settings Learn read tonight (nil when Learn did not run).
     var learnPhotosRead: Int?
     var stopReason: NightStopReason?
+    /// With `.endedUnexpectedly`: where the analysis was ("ended unexpectedly while measuring sharpness (…)").
+    var note: String?
 
     var hasNewCull: Bool { analysed > 0 && (sessions > 0 || days > 0) }
     var hasSomethingNew: Bool { hasNewCull || bestDays > 0 }
@@ -342,6 +346,7 @@ enum NightAnalysisWording {
         case .budget?: text += " The rest is analyzed on the next nights."
         case .lowMemory?: text += " Paused when memory ran short; it continues next time."
         case .noPhotosAccess?: text = when + ": could not see your photos."
+        case .endedUnexpectedly?: text = when + ": " + (summary.note ?? "ended unexpectedly") + ". It continues next time."
         case .turnedOff?, nil: break
         }
         return text

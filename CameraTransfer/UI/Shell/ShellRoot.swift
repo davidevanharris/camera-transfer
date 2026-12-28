@@ -102,7 +102,8 @@ enum ShellAccessoryPolicy {
         if hasUndo { return hasActivity ? .undoWithRing : .undo }
         guard hasActivity else { return .hidden }
         // A screen with its own main button keeps the bottom edge: on the owner's iPhone the slot's row was
-        // drawn over Import's Done button (the screen's own inset did not stack with the slot's). Activity
+        // drawn over Import's Done button (the screen's own inset did not stack with the slot's; `ShellStackInset`
+        // now makes them stack, and the pill still steps aside so the screen's button stays the one action). Activity
         // stays on Home, the Lock Screen and its own screen. In phone landscape only the ring in the side
         // margin shows (`ShellBottomAccessory`).
         if screenHasMainButton { return compactHeight ? .ring : .hidden }
@@ -203,6 +204,12 @@ struct ShellBottomAccessory: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.trailing } action: { trailingSafeArea = $0 }
+        // What this row draws over the screen, the tab's navigation stacks reserve (`ShellStackInset`): the
+        // SwiftUI inset around the tab does not reach the screens in them, so no screen's button is ever under it.
+        .background {
+            ShellStackInset(reserves: Self.reserves(mode, ringInSideMargin: ringInSideMargin, screenHasMainButton: screenHasMainButton))
+                .accessibilityHidden(true)
+        }
         .animation(.default, value: items.map(\.id))
         .animation(.default, value: immersive)
         .animation(.default, value: screenHasMainButton)
@@ -220,6 +227,19 @@ struct ShellBottomAccessory: View {
         } message: {
             let counts = app.importer.pillEndCounts
             Text(ImportEndWording.message(added: counts.added, left: counts.left, cardName: app.importer.pillEndCardName))
+        }
+    }
+}
+
+extension ShellBottomAccessory {
+    /// Whether the row draws something over the screen's bottom edge: the Undo message, the pill, or the
+    /// ring on its own row. The ring in phone landscape's side margin covers nothing; on a screen with its
+    /// own main button the ring alone is not drawn.
+    static func reserves(_ mode: ShellAccessoryMode, ringInSideMargin: Bool, screenHasMainButton: Bool) -> Bool {
+        switch mode {
+        case .undo, .undoWithRing, .pill: return true
+        case .ring: return !ringInSideMargin && !screenHasMainButton
+        case .hidden: return false
         }
     }
 }

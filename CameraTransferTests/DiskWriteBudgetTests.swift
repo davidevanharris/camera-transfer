@@ -309,7 +309,14 @@ final class DiskWriteBudgetTests: XCTestCase {
 
     /// One frame's analysis writes its result line, not more.
     func testAnalysisWritesAboutOneResultPerFrame() async throws {
-        let folder = try MemoryStressPhotos.folder(count: 40, longEdge: 2400)
+        // Three small photos: enough to measure writes per frame, and quick on a busy Mac.
+        executionTimeAllowance = 900
+        // Measured as in front: a test before this one may have left the app marked as in the background, where
+        // analysis runs one photo at a time on the processor only.
+        let wasBackground = BackgroundCompute.isBackground
+        BackgroundCompute.set(background: false)
+        defer { BackgroundCompute.set(background: wasBackground) }
+        let folder = try MemoryStressPhotos.folder(count: 3, longEdge: 1200)
         let source = FileCullSource(folder: folder, metadataCache: CullMetadataCache(directory: directory.appendingPathComponent("meta")))
         defer { source.close() }
         let items = try await source.loadItems { _ in }

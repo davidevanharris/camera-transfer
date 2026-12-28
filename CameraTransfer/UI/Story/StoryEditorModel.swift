@@ -80,6 +80,11 @@ final class StoryEditorModel {
     var makingVersion: Int?
     var saveState: SaveState = .idle
     var savedFile: URL?
+    /// Shown while saving when the save had to start again: the video cannot be made while the app is in the
+    /// background (it is drawn on the GPU, which iOS does not allow there).
+    var saveRestartNote: String?
+    @ObservationIgnored let foregroundSave = ForegroundOnlyWork()
+    @ObservationIgnored private var lifecycle: NotificationObservers?
     /// The editor is on screen: the edit plays only then (it starts when the editor opens).
     @ObservationIgnored private(set) var editorOnScreen = false
     @ObservationIgnored private var playWhenShown = false
@@ -122,6 +127,10 @@ final class StoryEditorModel {
         includeBRoll = taste.includeBRoll
         modelStatus = languageModel.availability()
         work.onPause = { [weak self] in self?.pause() }
+        lifecycle = NotificationObservers(center: .default, [
+            (UIApplication.didEnterBackgroundNotification, { [weak self] in self?.foregroundSave.appEnteredBackground() }),
+            (UIApplication.didBecomeActiveNotification, { [weak self] in self?.foregroundSave.appBecameActive() }),
+        ])
         listMode = UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
         let interval = CMTime(seconds: 0.2, preferredTimescale: 600)
         timeObserver = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
@@ -222,6 +231,8 @@ final class StoryEditorModel {
     var isWorking: Bool { phase == .transcribing || phase == .making || phase == .paused }
 
     func stopSaving() {
+        if foregroundSave.state == .paused { saveState = .idle }
+        foregroundSave.cancel()
         saveTask?.cancel()
     }
 
@@ -242,7 +253,8 @@ final class StoryEditorModel {
 
     private func run() async {
         KeepAwake.begin(.storyEdit)
-        work.begin(title: "Story Edit", subtitle: "Transcribing 1 of \(videos.count)")
+        work.customWords = .storyTranscribe
+        work.begin(title: JobWords.storyTranscribe.running, subtitle: "Transcribing 1 of \(videos.count.formatted())")
         var outcome = BackgroundWorkOutcome.failure
         defer {
             KeepAwake.end(.storyEdit)
@@ -658,8 +670,13 @@ final class StoryEditorModel {
     }
 
     func save(_ option: StorySaveOption) {
+        startSave(option, restarted: false)
+    }
+
+    private func startSave(_ option: StorySaveOption, restarted: Bool) {
         guard let plan, let version = current else { return }
         saveState = .saving(fraction: 0, label: option.label, started: Date())
+        saveRestartNote = restarted ? StorySaveWording.restarted : nil
         player.pause()
         let lastDate = plan.items.compactMap { item -> Date? in
             guard let video = storyVideos.first(where: { $0.id == item.videoID }), let date = video.date else { return nil }
@@ -671,11 +688,16 @@ final class StoryEditorModel {
         let transition = self.transition
         saveTask = Task {
             KeepAwake.begin(.storyEdit)
-            work.begin(title: "Saving Video", subtitle: option.label)
+            work.customWords = .storySave
+            work.begin(title: JobWords.storySave.running, subtitle: option.label)
             defer { KeepAwake.end(.storyEdit) }
             let started = Date()
             var saveFolder: URL?
             do {
+                // Making the video draws on the GPU: it stops when the app leaves the screen and starts again
+                // when the app is back (`ForegroundOnlyWork`).
+                foregroundSave.begin(stop: { [weak self] in self?.saveTask?.cancel() },
+                                     restart: { [weak self] in self?.startSave(option, restarted: true) })
                 let edit = try await StoryComposer.build(items, assets: assets, names: sourceNames, transition: transition, resolution: option.shortEdge)
                 let folder = try StoryExporter.makeFolder()
                 saveFolder = folder
@@ -688,6 +710,7 @@ final class StoryEditorModel {
                     }
                 }
                 try Task.checkCancellation()
+                foregroundSave.leftGPUPart()
                 work.setPhase("Adding to Photos")
                 let result = try await StoryExporter.addToPhotos(url)
                 savedFile = url
@@ -705,12 +728,24 @@ final class StoryEditorModel {
                 taste.save()
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
                 work.finish(.success)
-            } catch is CancellationError {
-                saveState = .idle
-                StoryExporter.removeFolder(saveFolder)
-                work.finish(.cancelled)
             } catch {
                 StoryExporter.removeFolder(saveFolder)
+                // An export the app's leaving cut short (stopped by `foregroundSave`, or failed because iOS
+                // refused the GPU before the stop) is paused, not failed: no file is kept, and it starts again
+                // from the beginning when the app is back.
+                if !(error is CancellationError), BackgroundCompute.isBackground { foregroundSave.appEnteredBackground() }
+                if foregroundSave.stoppedForBackground {
+                    saveState = .saving(fraction: 0, label: option.label, started: Date())
+                    work.finish(.paused)
+                    foregroundSave.ended()
+                    return
+                }
+                foregroundSave.ended()
+                if error is CancellationError {
+                    saveState = .idle
+                    work.finish(.cancelled)
+                    return
+                }
                 let outOfSpace = StorySaveEstimate.isOutOfSpace(error)
                 let free = StorySaveEstimate.freeSpace().map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "less"
                 saveState = .failed(reason: outOfSpace ? "Not enough space" : "The video was not saved",
@@ -828,6 +863,7 @@ final class StoryEditorModel {
 
     func close() {
         task?.cancel()
+        foregroundSave.cancel()
         saveTask?.cancel()
         tagTask?.cancel()
         player.pause()

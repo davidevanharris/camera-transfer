@@ -668,7 +668,8 @@ struct StoryRefineSheet: View {
                     Text("Or Say What to Change").sectionLabel()
                 } footer: {
                     VStack(alignment: .leading, spacing: Spacing.s) {
-                        ForEach(messages, id: \.self) { message in
+                        // By position: two refused changes can give the same words, and repeated ids confuse the list.
+                        ForEach(Array(messages.enumerated()), id: \.offset) { _, message in
                             Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(StoryStyle.needsYou)
                         }
                         Text("Understood on this device; it may not get everything right. Makes Version \(model.nextVersionNumber). Version \(model.current?.id ?? 1)\((model.current?.handEdits ?? 0) > 0 ? ", with your hand edits," : "") stays in Versions.")
@@ -848,7 +849,7 @@ struct StoryClipsSheet: View {
                     Text("Clips \u{00B7} \(model.storyVideos.count - excluded.count) of \(model.storyVideos.count) used").sectionLabel()
                 } footer: {
                     VStack(alignment: .leading, spacing: Spacing.s) {
-                        ForEach(messages, id: \.self) { Text($0).foregroundStyle(StoryStyle.needsYou) }
+                        ForEach(Array(messages.enumerated()), id: \.offset) { Text($0.element).foregroundStyle(StoryStyle.needsYou) }
                         Text("Leaving a clip out of this story does not change the video file.")
                     }
                 }
@@ -1006,6 +1007,9 @@ struct StorySaveSheet: View {
             }
             .font(.footnote.monospaced())
             .foregroundStyle(.secondary)
+            if let note = model.saveRestartNote {
+                Text(note).font(.footnote)
+            }
             Text("You can keep editing or leave this screen. Cancel discards the unfinished file; your edit and versions stay.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -1041,9 +1045,15 @@ struct StorySaveSheet: View {
     private func done(_ info: StoryEditorModel.SavedInfo) -> some View {
         List {
             Section {
+                // What happened (saved, and where), then the file's details in a smaller line: "Done" alone did
+                // not say what was done, and the details ran into the Photos sentence.
                 VStack(alignment: .leading, spacing: Spacing.s) {
-                    Label("Done", systemImage: "checkmark").font(.title3.bold()).foregroundStyle(StoryStyle.done)
-                    Text("Version \(info.version) \u{00B7} \(StoryText.clock(info.duration)) \u{00B7} \(info.resolution) \u{00B7} \(ByteCountFormatter.string(fromByteCount: info.bytes, countStyle: .file)). \(info.line)")
+                    Label("Video Saved", systemImage: "checkmark").font(.title3.bold()).foregroundStyle(StoryStyle.done)
+                    Text(info.line).fixedSize(horizontal: false, vertical: true)
+                    SeparatedLine(parts: StorySavedWording.details(version: info.version, duration: StoryText.clock(info.duration),
+                                                                   resolution: info.resolution, bytes: info.bytes))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
                 .padding(.vertical, Spacing.xs)
             }
@@ -1078,4 +1088,11 @@ struct StorySaveSheet: View {
 /// A saved video editor project to open.
 struct StoryEditorProject: Identifiable {
     let id: UUID
+}
+
+/// The saved video's details under "Video Saved": "Version 2 · 0:27 · 1080p · 14.6 MB".
+enum StorySavedWording {
+    static func details(version: Int, duration: String, resolution: String, bytes: Int64) -> [String] {
+        ["Version \(version)", duration, resolution, ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)]
+    }
 }

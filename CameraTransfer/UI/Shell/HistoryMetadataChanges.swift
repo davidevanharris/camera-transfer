@@ -18,8 +18,9 @@ struct HistoryMetadataChangesSection: View {
     init(entry: ImportHistoryEntry, store: MetadataChangeStore = .shared) {
         self.entry = entry
         self.store = store
-        // Read at once (not only in .task): a view with nothing to show may never run its task.
-        _records = State(initialValue: store.records(forSession: entry.id))
+        // Read in the task below, off the main thread: this initializer runs on every redraw of the
+        // detail screen, and the file can hold every photo's old and new date for 60 changes.
+        _records = State(initialValue: [])
     }
 
     private struct Asking: Identifiable {
@@ -29,7 +30,9 @@ struct HistoryMetadataChangesSection: View {
     }
 
     var body: some View {
-        Group {
+        VStack(alignment: .leading, spacing: 0) {
+            // Always on screen (an empty section may never run its task), so the read always happens.
+            Color.clear.frame(height: 0)
             if !records.isEmpty {
                 VStack(alignment: .leading, spacing: Spacing.s) {
                     Text("Changes to These Photos")
@@ -49,7 +52,10 @@ struct HistoryMetadataChangesSection: View {
                 .padding(.horizontal, Spacing.screen)
             }
         }
-        .task { records = store.records(forSession: entry.id) }
+        .task {
+            let store = store, id = entry.id
+            records = await Task.detached(priority: .userInitiated) { store.records(forSession: id) }.value
+        }
         .confirmationDialog(asking.map { MetadataUndoPlanner.confirmationTitle(kind: $0.record.kind, count: $0.plan.restoreCount) } ?? "",
                             isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
                             titleVisibility: .visible, presenting: asking) { item in

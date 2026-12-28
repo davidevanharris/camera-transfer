@@ -2,7 +2,8 @@ import Foundation
 
 // Removes what must never leave the device in a shared diagnostics file: photo file names (only the last
 // four characters stay), folder paths, places (coordinates), Wi-Fi names and passwords, card names, album
-// names, people, the device's name, photo identifiers, e-mail addresses and serial numbers. Pure: the
+// names, people, the device's name, photo identifiers, e-mail addresses, serial numbers, IP addresses and
+// host names. Pure: the
 // export passes every line through `redact` with the names known on this device.
 
 struct RedactionContext: Equatable, Sendable {
@@ -75,12 +76,26 @@ enum DiagnosticsRedactor {
 
     private static let extensionsPattern = mediaExtensions.joined(separator: "|")
 
+    /// Last labels of host names: local and private network names, then common public domains (not ones that
+    /// are also file extensions, such as "app" or "mov").
+    static let hostSuffixes = [
+        "local", "lan", "home", "home\\.arpa", "arpa", "internal", "localdomain", "intranet", "corp", "box",
+        "com", "net", "org", "io", "co", "info", "biz", "edu", "gov", "uk", "de", "fr", "nl", "jp", "cn", "au", "ca",
+        "eu", "ch", "tv", "xyz", "cloud", "online", "site"
+    ].joined(separator: "|")
+
     private static let rules: [Rule] = [
         // Camera QR codes and anything carrying a password.
         fixed(#"WIFI:[^\n]*"#, "WIFI:<hidden>"),
         rule(#"\b(password|passphrase|passcode|pwd|psk)\b(\s*[:=]\s*|\s+)("[^"\n]*"|\S+)"#) { match, ns in
             group(match, 1, ns) + ": <hidden>"
         },
+        // Network addresses: IPv6 first (an IPv4-mapped one ends in a dotted address), then IPv4, with a port.
+        fixed(#"(?<![\w:])(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){7}|(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?::(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?(?::(?:\d{1,3}\.){3}\d{1,3})?)(?:%[\w.]+)?(?![\w:])"#,
+              "<IP address>"),
+        fixed(#"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?(?!\w|\.\d)"#, "<IP address>"),
+        // Wi-Fi Direct network names (Sony and others: "DIRECT-xxXX:ILCE-7CM2").
+        fixed(#"\bDIRECT-[\w\-]+(?::[\w\-]+)?"#, "<Wi-Fi>"),
         // Network, card and album labels written as "label: value".
         rule(#"\b(ssid|bssid|network name|wi-fi name|card label|volume name|volume label|album name|album title|person name|device name)\s*[:=]\s*("[^"\n]*"|“[^”\n]*”|[^,;)\n]+)"#) { match, ns in
             group(match, 1, ns) + ": <hidden>"
@@ -112,6 +127,13 @@ enum DiagnosticsRedactor {
             lastFour(ns.substring(with: match.range))
         },
         fixed(#"[\w.+\-]+@[\w\-]+\.[\w.\-]+"#, "<e-mail>"),
+        // Host names: labelled ones, local and private network names, and names under common public domains
+        // (after e-mail addresses, so those go whole).
+        rule(#"\b(host ?name|host|bonjour name|router|gateway)\s*[:=]\s*("[^"\n]*"|[^\s,;)]+)"#) { match, ns in
+            group(match, 1, ns) + ": <host>"
+        },
+        fixed(#"(?<![\w.\-@])(?:[a-z0-9](?:[a-z0-9\-]{0,61}[a-z0-9])?\.)+(?:"# + hostSuffixes + #")(?![\w\-]|\.[a-z0-9])"#,
+              "<host>"),
         fixed(#"\b(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\b"#, "<hardware address>"),
         rule(#"\b(serial(?: number)?|serial no\.?)\s*[:=#]?\s*[A-Za-z0-9\-]+"#) { match, ns in
             group(match, 1, ns) + " <hidden>"

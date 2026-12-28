@@ -40,7 +40,7 @@ final class JobStatusRulesTests: XCTestCase {
         XCTAssertFalse(JobStatusRules.showsFullProgress(.failed))
         XCTAssertEqual(JobStatusRules.title(.importing, .failed), "Import needs you")
         XCTAssertEqual(JobStatusRules.systemSubtitle(.importing, JobSnapshot(state: .failed, done: 5, total: 9)),
-                       "Open the app to see what went wrong")
+                       "Open the app to see what to do")
         XCTAssertEqual(JobStatusRules.liveActivityDetail(.importing, JobSnapshot(state: .failed)), JobStatusRules.openForDetails)
     }
 

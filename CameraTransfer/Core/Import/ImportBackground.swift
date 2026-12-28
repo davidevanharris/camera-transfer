@@ -23,6 +23,12 @@ final class ImportBackgroundActivity {
     /// The run has finished: a late `beginItem` (hopped to the main actor after the run ended) must not
     /// open a background task that nothing ends, and whose expiry would pause an import that is over.
     private var finished = false
+    /// iOS ended the item's background time while the app was away. Until the app is in front again no more
+    /// is asked for: the next item's hop (`afterUnit`) used to begin a fresh grant after the expiry, in the
+    /// same background session, which iOS may end at once or count against the app.
+    private(set) var graceExpired = false
+    /// Whether the app is in front (tests replace it).
+    var isAppActive: @MainActor () -> Bool = { UIApplication.shared.applicationState == .active }
     /// Called when the continued task expired while the app was in the background: stop cleanly so
     /// the import can resume later.
     var onExpire: (() -> Void)? {
@@ -76,13 +82,19 @@ final class ImportBackgroundActivity {
     func beginItem(_ name: String) {
         guard !finished else { return }
         endItem()
+        if graceExpired {
+            guard isAppActive() else { return }
+            graceExpired = false
+        }
         itemTask = beginTask("Import \(name)") { [weak self] in
             guard let self else { return }
             self.endItem()
-            // iOS is about to suspend the app. Unless a continued task keeps it running, pause cleanly
-            // now: the read in progress is cancelled and stays to do (nothing is marked failed), and
-            // the import carries on when the app is back.
-            if !self.work.isActive { self.onExpire?() }
+            self.graceExpired = true
+            // iOS is about to suspend the app. Unless a continued task the system launched keeps it running,
+            // pause cleanly now: the read in progress is cancelled and stays to do (nothing is marked failed),
+            // and the import carries on when the app is back. A task only submitted (not launched yet, or
+            // refused) keeps nothing running, so it does not count.
+            if !self.work.holdsContinuedTask { self.onExpire?() }
         }
     }
 

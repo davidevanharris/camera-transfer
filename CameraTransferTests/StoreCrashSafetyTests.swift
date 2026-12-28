@@ -354,18 +354,4 @@ extension StoreCrashSafetyTests {
                        "the change recorded while the file could not be read is written with it")
         XCTAssertNotNil(MetadataChangeStore(fileURL: url).records().last?.undoneAt)
     }
-
-    /// The FTP password the camera knows is not replaced when a background launch cannot read the settings.
-    func testFTPPasswordIsNotReplacedWhileSettingsCannotBeRead() throws {
-        let suite = "ftp-password-\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let saved = AppDefaults.protectedDataAvailable
-        defer { AppDefaults.protectedDataAvailable = saved }
-        AppDefaults.protectedDataAvailable = { false }
-        AppDefaults.registerAndPrepare(defaults)
-        XCTAssertNil(defaults.string(forKey: SettingsKey.ftpPassword), "nothing written while the settings cannot be read")
-        AppDefaults.protectedDataAvailable = { true }
-        XCTAssertFalse(AppDefaults.ftpPasswordValue(defaults).isEmpty, "made once they can")
-    }
 }

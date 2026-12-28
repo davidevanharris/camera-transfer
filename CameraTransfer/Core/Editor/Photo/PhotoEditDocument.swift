@@ -81,7 +81,9 @@ struct PhotoEditCurve: Codable, Hashable, Sendable {
 
     /// Sorted by x, clamped to 0...1, endpoints present, points closer than 1% merged.
     func normalised() -> PhotoEditCurve {
-        var sorted = points.map { PhotoEditCurvePoint(min(max($0.x, 0), 1), min(max($0.y, 0), 1)) }
+        // NaN passes min and max unchanged: such a point is dropped, never kept or saved.
+        var sorted = points.filter { $0.x.isFinite && $0.y.isFinite }
+            .map { PhotoEditCurvePoint(min(max($0.x, 0), 1), min(max($0.y, 0), 1)) }
             .sorted { $0.x < $1.x }
         var merged: [PhotoEditCurvePoint] = []
         for p in sorted {

@@ -89,15 +89,23 @@ struct CullKeeperImportResult: Equatable, Sendable {
     var failures: [String] = []
     var cancelled = false
 
+    /// "Added 6 photos to Photos. 2 photos were not imported: not enough space." Counts with their nouns,
+    /// one sentence per fact ("Added 6 to Photos; 2 failed; cancelled." left the reader to guess).
     var summary: String {
-        var parts: [String] = []
-        if added > 0 { parts.append("Added \(added) to Photos") }
-        if copied > 0 { parts.append("Copied \(copied) to the app's Library") }
-        if parts.isEmpty { parts.append("Nothing imported") }
-        if !skippedForSpace.isEmpty { parts.append("\(skippedForSpace.count) skipped (not enough space)") }
-        if !failures.isEmpty { parts.append("\(failures.count) failed") }
-        if cancelled { parts.append("cancelled") }
-        return parts.joined(separator: "; ") + "."
+        var sentences: [String] = []
+        if added > 0 { sentences.append("Added \(CountText.of(added, "photo")) to Photos.") }
+        if copied > 0 { sentences.append("Copied \(CountText.of(copied, "photo")) into this app.") }
+        if added == 0 && copied == 0 { sentences.append(cancelled ? "Stopped before anything was imported." : "Nothing was imported.") }
+        if !skippedForSpace.isEmpty {
+            let count = skippedForSpace.count
+            sentences.append("\(CountText.of(count, "photo")) \(count == 1 ? "was" : "were") not imported: not enough space.")
+        }
+        if !failures.isEmpty {
+            let count = failures.count
+            sentences.append("\(CountText.of(count, "photo")) could not be imported.")
+        }
+        if cancelled && (added > 0 || copied > 0) { sentences.append("Stopped before the rest.") }
+        return sentences.joined(separator: " ")
     }
 }
 

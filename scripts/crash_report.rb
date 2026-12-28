@@ -5,6 +5,7 @@ require "json"
 require "net/http"
 require "openssl"
 require "base64"
+require_relative "crash_redact"
 
 def b64(data) = Base64.urlsafe_encode64(data, padding: false)
 
@@ -38,8 +39,10 @@ def print_ips(text)
   exception = body["exception"] || {}
   puts "exception: #{exception['type']} #{exception['signal']} #{exception['subtype']}"
   termination = body["termination"] || {}
-  puts "termination: #{termination['namespace']} #{termination['indicator']} #{(termination['reasons'] || []).join(' | ')}"
-  (body["asi"] || {}).each_value { |lines| Array(lines).each { |line| puts "info: #{line.to_s[0, 400]}" } }
+  reasons = CrashRedact.redact((termination['reasons'] || []).join(' | '))
+  puts "termination: #{termination['namespace']} #{termination['indicator']} #{reasons}"
+  # Free text from the app or the system: may hold paths, file names, addresses or network names.
+  (body["asi"] || {}).each_value { |lines| Array(lines).each { |line| puts "info: #{CrashRedact.redact(line.to_s)[0, 400]}" } }
   images = (body["usedImages"] || []).map { |image| image["name"] }
   threads = body["threads"] || []
   index = body["faultingThread"] || threads.index { |thread| thread["triggered"] } || 0
@@ -59,17 +62,22 @@ end
 
 def print_text(text)
   keep = false
+  redact_kept = false
   text.each_line do |line|
     if line =~ /^(Exception Type|Exception Subtype|Exception Codes|Termination Reason|Triggered by Thread|Application Specific Information)/
-      puts line.rstrip[0, 300]
+      puts CrashRedact.redact(line.rstrip)[0, 300]
       keep = line.start_with?("Application Specific Information")
+      redact_kept = keep
     elsif line =~ /^Thread \d+.*Crashed/ || line.start_with?("Last Exception Backtrace")
       puts line.rstrip
       keep = true
+      redact_kept = false
     elsif line.strip.empty?
       keep = false
     elsif keep
-      puts line.rstrip[0, 300]
+      # Application Specific Information is free text; frames are symbols and offsets.
+      shown = redact_kept ? CrashRedact.redact(line.rstrip) : line.rstrip
+      puts shown[0, 300]
     end
   end
 end

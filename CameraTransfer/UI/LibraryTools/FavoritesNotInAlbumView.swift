@@ -205,7 +205,7 @@ struct FavoritesNotInAlbumView: View {
             EmptyStateView(symbol: "heart", title: FavAlbumWording.noFavoritesTitle, message: FavAlbumWording.noFavoritesMessage)
         } else {
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(model.headline)
+                Text(headline: model.headline)
                     .font(.title3.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 if model.alreadyIn > 0 {

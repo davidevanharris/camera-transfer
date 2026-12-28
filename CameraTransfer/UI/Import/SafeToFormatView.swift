@@ -79,7 +79,7 @@ struct SafeToFormatView: View {
         Section {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Label {
-                    Text(SafeToFormatWording.headline(report, coversWholeCard: coversWholeCard))
+                    Text(headline: SafeToFormatWording.headline(report, coversWholeCard: coversWholeCard))
                         .font(.title3.weight(.semibold))
                         .fixedSize(horizontal: false, vertical: true)
                 } icon: {

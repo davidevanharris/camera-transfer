@@ -87,7 +87,7 @@ struct LivePhotoKeyPhotoSheet: View {
                 }
             }
             .task { await open() }
-            .task(id: Int(seconds * 20)) { await loadPreview() }
+            .task(id: Int(saturating: seconds * 20)) { await loadPreview() }
             .onDisappear {
                 if let url = item?.videoURL { try? FileManager.default.removeItem(at: url) }
             }

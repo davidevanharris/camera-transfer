@@ -53,6 +53,8 @@ final class CullAnalysisCache: @unchecked Sendable {
     /// The file may end in a torn or half-written line: the next write starts a new line.
     private var needsLeadingNewline = false
     private let appender: @Sendable (URL, Data) throws -> Void
+    /// Writes made as the app leaves the screen, in order (`flushBeforeSuspending`).
+    private let suspendQueue = DispatchQueue(label: "CullAnalysisCache.suspend", qos: .userInitiated)
     /// Runs the write-out after a delay (tests pass their own, so they fire it instead of waiting).
     private let timer: @Sendable (TimeInterval, @escaping @Sendable () -> Void) -> Void
     /// Lines buffered before they are appended to the file.
@@ -274,18 +276,50 @@ final class CullAnalysisCache: @unchecked Sendable {
             // Not while photos are analysed: each result would read the whole file back at once.
             if AnalysisGate.shared.active == 0 { self?.releaseMemory() } else { self?.flush() }
         }
-        NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: nil) { [weak self] _ in
-            self?.flush()
-        }
-        // Leaving the screen with no photo being analysed: the analyses in memory (every photo ever analysed, a
-        // few KB each, tens of MB for a large library) go too, so a suspended app is small and less likely to be
-        // ended by iOS. Read back from the file when next needed. A run being wound down releases them itself
-        // when its frames end (AnalysisWindDown).
-        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { [weak self] _ in
-            if AnalysisGate.shared.active == 0 { self?.releaseMemory() } else { self?.flush() }
-        }
+        observeLeavingTheApp(center: .default)
         #endif
     }
+
+    #if canImport(UIKit)
+    /// Resigning active and entering the background write what is buffered (`flushBeforeSuspending`). Leaving the
+    /// screen with no photo being analysed also lets the analyses in memory go (every photo ever analysed, a few
+    /// KB each, tens of MB for a large library), so a suspended app is small and less likely to be ended by iOS;
+    /// read back from the file when next needed. A run being wound down releases them itself when its frames end
+    /// (AnalysisWindDown).
+    func observeLeavingTheApp(center: NotificationCenter) {
+        center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: nil) { [weak self] _ in
+            self?.leavingTheApp(release: false)
+        }
+        center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { [weak self] _ in
+            self?.leavingTheApp(release: AnalysisGate.shared.active == 0)
+        }
+    }
+
+    private func leavingTheApp(release: Bool) {
+        if Thread.isMainThread {
+            MainActor.assumeIsolated { flushBeforeSuspending(release: release) }
+        } else if release {
+            releaseMemory()
+        } else {
+            flush()
+        }
+    }
+
+    /// The app is leaving the screen: what is buffered is written (and with `release`, the analyses in memory let
+    /// go) on `suspendQueue`, never on the main thread, where a slow write of thousands of buffered lines used to
+    /// hold up leaving the app. Background time from iOS (`GraceTime`) is taken before anything is queued and
+    /// handed back once the lines are on disk, so the app is not suspended before they are. `done` (tests) runs
+    /// after the write, before the time is handed back.
+    @MainActor
+    func flushBeforeSuspending(release: Bool, done: (@Sendable () -> Void)? = nil) {
+        let grace = GraceTime.begin("Save photo analysis") {}
+        suspendQueue.async { [weak self] in
+            if release { self?.releaseMemory() } else { self?.flush() }
+            done?()
+            DispatchQueue.main.async { MainActor.assumeIsolated { GraceTime.end(grace) } }
+        }
+    }
+    #endif
 
     static func appendToFile(_ url: URL, _ blob: Data) throws {
         let fileManager = FileManager.default

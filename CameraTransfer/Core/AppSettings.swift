@@ -1,7 +1,4 @@
 import Foundation
-#if canImport(UIKit)
-import UIKit
-#endif
 
 /// UserDefaults keys shared by @AppStorage in views and by non-view code.
 enum SettingsKey {
@@ -37,6 +34,8 @@ enum SettingsKey {
     static let importAlbumTitle = "importAlbumTitle"
     /// Bookmark of the folder last picked as an import source.
     static let importFolderBookmark = "importFolderBookmark"
+    /// The last QR code scanned for a camera (it holds the camera's Wi-Fi password: kept in the Keychain).
+    static func cameraQRPayload(_ camera: CameraModel) -> String { "lastCameraQRPayload.\(camera.rawValue)" }
 }
 
 enum AppDefaults {
@@ -47,20 +46,9 @@ enum AppDefaults {
     static let ftpPort = 2121
     static let ftpUsername = "camera"
 
-    /// Whether the app's stored settings can be read now. Before the phone is first unlocked after it starts (a
-    /// launch in the background), UserDefaults reads come back empty: an FTP password that "is not there" then is
-    /// not missing, and writing a new one would replace the one the camera has.
-    nonisolated(unsafe) static var protectedDataAvailable: () -> Bool = {
-        #if canImport(UIKit)
-        if Thread.isMainThread {
-            return MainActor.assumeIsolated { UIApplication.shared.isProtectedDataAvailable }
-        }
-        #endif
-        return true
-    }
-
-    /// Registers defaults and generates a random FTP password on first run.
-    static func registerAndPrepare(_ defaults: UserDefaults = .standard) {
+    /// Registers defaults, moves secrets from UserDefaults to the Keychain, and generates a random FTP
+    /// password on first run.
+    static func registerAndPrepare(_ defaults: UserDefaults = .standard, store: SecretStore = .shared) {
         defaults.register(defaults: [
             SettingsKey.ricohBaseURL: ricohBaseURL,
             SettingsKey.olympusBaseURL: olympusBaseURL,
@@ -77,15 +65,26 @@ enum AppDefaults {
             SettingsKey.allowICloudOriginals: false,
             SettingsKey.importAlbumEnabled: true
         ])
-        prepareFTPPassword(defaults)
+        // Screenshot mode uses an in-memory store: it must not take the real values out of UserDefaults.
+        if !SampleMode.isActive {
+            for secret in secrets {
+                secret.migrate(defaults: defaults, store: store)
+            }
+        }
+        // A new password only when there is certainly none: a Keychain that cannot be read yet (before the
+        // first unlock) must not lose the camera's saved password.
+        let ftp = MigratingSecret(key: SettingsKey.ftpPassword)
+        let unreadable: Bool
+        if case .failed = store.read(SettingsKey.ftpPassword) { unreadable = true } else { unreadable = false }
+        if (ftp.value(defaults: defaults, store: store) ?? "").isEmpty, !unreadable {
+            ftp.set(randomPassword(), defaults: defaults, store: store)
+        }
     }
 
-    /// A new FTP password only when there is truly none (never while the stored settings cannot be read).
-    static func prepareFTPPassword(_ defaults: UserDefaults = .standard) {
-        let existing = defaults.string(forKey: SettingsKey.ftpPassword) ?? ""
-        if existing.isEmpty, protectedDataAvailable() {
-            defaults.set(randomPassword(), forKey: SettingsKey.ftpPassword)
-        }
+    /// Secrets earlier versions kept in UserDefaults.
+    static var secrets: [MigratingSecret] {
+        [MigratingSecret(key: SettingsKey.ftpPassword)]
+            + CameraModel.allCases.map { MigratingSecret(key: SettingsKey.cameraQRPayload($0)) }
     }
 
     /// Easy-to-type random password (no look-alike characters).
@@ -147,9 +146,11 @@ enum AppDefaults {
         return value.isEmpty ? ftpUsername : value
     }
 
-    static func ftpPasswordValue(_ defaults: UserDefaults = .standard) -> String {
-        // Made now when the launch could not read the settings (see `protectedDataAvailable`).
-        prepareFTPPassword(defaults)
-        return defaults.string(forKey: SettingsKey.ftpPassword) ?? ""
+    static func ftpPasswordValue(_ defaults: UserDefaults = .standard, store: SecretStore = .shared) -> String {
+        MigratingSecret(key: SettingsKey.ftpPassword).value(defaults: defaults, store: store) ?? ""
+    }
+
+    static func setFTPPassword(_ value: String, defaults: UserDefaults = .standard, store: SecretStore = .shared) {
+        MigratingSecret(key: SettingsKey.ftpPassword).set(value, defaults: defaults, store: store)
     }
 }

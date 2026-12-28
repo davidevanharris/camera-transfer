@@ -106,7 +106,7 @@ final class CullKeepOnePerBurstTests: XCTestCase {
     func testWording() {
         let plan = CullKeepOnePerBurst.plan((0..<14).map { burst("B\($0)") }, decisions: [:], favorites: [])
         XCTAssertEqual(CullKeepOnePerBurstWording.actionTitle(plan), "Keep Best 1 in 14 Bursts")
-        XCTAssertEqual(CullKeepOnePerBurstWording.undoTitle(plan), "Kept the best 1 in 14 bursts")
+        XCTAssertEqual(CullKeepOnePerBurstWording.undoTitle(plan), "Kept the best photo in each of 14 bursts")
         XCTAssertTrue(CullKeepOnePerBurstWording.message(plan).hasPrefix("Keeps 14 photos and rejects 42 photos."))
         var skipped = plan
         skipped.skipped = [.analysing: 3, .loneSpecies: 1]

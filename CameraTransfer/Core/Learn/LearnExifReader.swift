@@ -115,7 +115,8 @@ enum LearnExifReader {
     }
 
     private static func integer(_ value: Any?) -> Int? {
-        number(value).flatMap { $0.isFinite ? Int($0) : nil }
+        // Nil for NaN, infinity and values past Int's range (a damaged EXIF field), which `Int(_:)` would trap on.
+        number(value).flatMap { Int(exactly: $0.rounded(.towardZero)) }
     }
 
     private static func positive(_ value: Double?) -> Double? {

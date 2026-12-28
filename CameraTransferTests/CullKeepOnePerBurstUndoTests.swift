@@ -70,7 +70,7 @@ final class CullKeepOnePerBurstUndoTests: XCTestCase {
         let bursts = [burst("A"), burst("B")]
         let plan = CullKeepOnePerBurst.plan(bursts, decisions: [:], favorites: [])
         model.applyKeepOnePerBurst(plan, center: center)
-        XCTAssertEqual(center.current?.title, "Kept the best 1 in 2 bursts")
+        XCTAssertEqual(center.current?.title, "Kept the best photo in each of 2 bursts")
 
         center.undoCurrent()
         XCTAssertTrue(bursts.flatMap(\.frameIDs).allSatisfy { model.decision($0) == .undecided })

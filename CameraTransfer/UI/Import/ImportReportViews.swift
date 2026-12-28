@@ -13,7 +13,7 @@ struct ImportReportView: View {
             Section {
                 VStack(alignment: .leading, spacing: Spacing.m) {
                     Label {
-                        Text(entry.headline).font(.title3.weight(.semibold))
+                        Text(headline: entry.headline).font(.title3.weight(.semibold))
                     } icon: {
                         Image(systemName: symbol).foregroundStyle(tone.color)
                     }
