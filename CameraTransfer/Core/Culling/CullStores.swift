@@ -647,14 +647,19 @@ final class CullDecisionStore: @unchecked Sendable {
 
     init(directory: URL? = nil, reviewHistory: ReviewHistoryStore? = nil,
          writer: (@Sendable (Data, URL) throws -> Void)? = nil,
-         appender: (@Sendable ([Data], URL) throws -> Void)? = nil) {
+         appender: (@Sendable ([Data], URL) throws -> Void)? = nil,
+         betweenReads: (@Sendable () -> Void)? = nil) {
         let base = directory ?? CullStorage.directory
         fileURL = base.appendingPathComponent("decisions.json")
         logURL = base.appendingPathComponent("decisions.changes.jsonl")
         self.reviewHistory = reviewHistory
+        self.betweenReads = betweenReads
         self.writer = writer ?? { data, url in try data.write(to: url, options: .atomic) }
         self.appender = appender ?? { lines, url in try ChangeLog.append(lines, to: url) }
     }
+
+    /// Tests: runs after the log is read and before the whole file is (another writer folds the log meanwhile).
+    private let betweenReads: (@Sendable () -> Void)?
 
     func decision(for id: CullContentID) -> CullDecision {
         lock.lock()
@@ -1017,6 +1022,12 @@ final class CullDecisionStore: @unchecked Sendable {
             return retrySnapshotLocked(entries)
         }
         var loaded: [String: CullDecision] = [:]
+        // The log is read before the whole file. A fold writes the file (with every logged mark in it) and only then
+        // removes the log, so whenever that happens between the two reads, the marks are in what was read. Read the
+        // other way round, a fold in between gave the file from before and no log: a Keep made just before a cull was
+        // closed was gone when it was opened again.
+        let logLines = ChangeLog.read(logURL)
+        betweenReads?()
         switch ChangeLog.readSnapshot(fileURL) {
         case .data(let data):
             if let decoded = try? JSONDecoder().decode([String: CullDecision].self, from: data) {
@@ -1036,7 +1047,7 @@ final class CullDecisionStore: @unchecked Sendable {
         }
         // Then the marks made since the file was written, in order (a torn last line is skipped).
         let decoder = JSONDecoder()
-        for line in ChangeLog.read(logURL) {
+        for line in logLines {
             guard let change = try? decoder.decode(LogLine.self, from: line) else { continue }
             applyLocked(change.d, key: change.k, to: &loaded)
         }
