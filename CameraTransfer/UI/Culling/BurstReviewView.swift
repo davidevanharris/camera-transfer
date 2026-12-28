@@ -1201,11 +1201,12 @@ struct BurstReviewView: View {
                 // instead of scrolling off its top.
                 decisionRow(burst: burst, width: width, height: CGFloat(CullReviewLayout.bandButtonHeight))
                 HStack(spacing: Spacing.s) {
+                    // One line each (the label's own minimum scale gives it room), never "Keep / Best 1".
                     KeepBestButtons(model: model, burst: burst, showsKeyHints: showsKeyHints) { keepBestDone($0) }
+                        .lineLimit(1)
                         .frame(maxWidth: .infinity)
-                    // A 52 point symbol, so both Keep Best buttons keep their words on one line.
-                    burstActions(burst: burst, width: 52, menuIconOnly: true)
-                        .frame(width: 52)
+                    burstActions(burst: burst, width: HitTarget.minimum, menuIconOnly: true)
+                        .frame(width: HitTarget.minimum)
                 }
             } else if compact {
                 // Wide and short (an iPad in landscape): one row under the filmstrip, so the photo keeps the height.
