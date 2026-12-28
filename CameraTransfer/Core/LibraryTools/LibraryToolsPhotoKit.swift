@@ -736,7 +736,7 @@ struct LTLiveAlbumWriter: LTAlbumWriting {
         if let folder {
             guard let list = existingFolder(folder) else { return nil }
             PHCollection.fetchCollections(in: list, options: nil).enumerateObjects { collection, _, stop in
-                if let album = collection as? PHAssetCollection, album.localizedTitle == title {
+                if let album = collection as? PHAssetCollection, album.localizedTitle == title, album.canPerform(.addContent) {
                     found = album.localIdentifier
                     stop.pointee = true
                 }
