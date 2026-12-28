@@ -97,3 +97,14 @@ final class UIFixesLayoutTests: XCTestCase {
         XCTAssertFalse(ImportPinnedWording.bytes(done: 0, total: 0).localizedCaseInsensitiveContains("zero"))
     }
 }
+
+/// The Photos access gate names iOS Settings once, on the line that says where to go.
+final class FullLibraryGateSettingsOnceTests: XCTestCase {
+    func testIOSSettingsIsNamedOnce() {
+        for status in [PHAuthorizationStatus.denied, .restricted, .limited] {
+            let text = FullLibraryGateWording.lines(feature: "Matching locations", mode: .fullLibrary, status: status, appName: "App")
+                .joined(separator: " ")
+            XCTAssertEqual(text.components(separatedBy: "iOS Settings").count - 1, 1, text)
+        }
+    }
+}

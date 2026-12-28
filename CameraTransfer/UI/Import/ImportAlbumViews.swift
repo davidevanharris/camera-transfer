@@ -96,7 +96,8 @@ enum FullLibraryGateWording {
             return ["\(feature) needs full access to Photos. iOS gave \(appName) Limited Access, which shows only the photos you picked.",
                     "Choose Full Access for \(appName) in iOS Settings \u{203A} Privacy & Security \u{203A} Photos, then come back here."]
         default:
-            return ["\(feature) needs full access to Photos. Photos access is off for \(appName) in iOS Settings.",
+            // "iOS Settings" once: the next line names the place.
+            return ["\(feature) needs full access to Photos. Photos access is off for \(appName).",
                     "Choose Full Access in iOS Settings \u{203A} Privacy & Security \u{203A} Photos, then come back here."]
         }
     }
