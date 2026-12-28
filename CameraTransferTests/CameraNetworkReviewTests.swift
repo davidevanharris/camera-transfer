@@ -266,4 +266,53 @@ final class CameraNetworkReviewTests: XCTestCase {
         XCTAssertEqual(line(client), "150 Opening BINARY mode data connection for B.JPG.",
                        "not \u{201C}\(FTPSession.busyReply)\u{201D}")
     }
+
+    /// The same for PORT (active mode): a STOR still waiting for its data connection is dropped, so the next
+    /// STOR is not refused as busy and the stale one never starts on the new connection.
+    func testANewPORTDropsAStoreStillWaitingForItsDataConnection() throws {
+        let port = UInt16.random(in: 52000...58000)
+        let started = expectation(description: "started")
+        let server = FTPServer(port: port, root: root, username: "camera", password: "secret", limits: FTPLimits()) { event in
+            if case .started = event { started.fulfill() }
+        }
+        try server.start()
+        wait(for: [started], timeout: 5)
+        defer { server.stop() }
+        // The camera's side of active mode: a port that accepts the data connection and holds it.
+        let dataListener = try NWListener(using: .tcp, on: .any)
+        final class Held: @unchecked Sendable { var connections: [NWConnection] = [] }
+        let held = Held()
+        let heldQueue = DispatchQueue(label: "CameraNetworkReviewTests.data")
+        let listening = expectation(description: "listening")
+        dataListener.stateUpdateHandler = { if case .ready = $0 { listening.fulfill() } }
+        dataListener.newConnectionHandler = { incoming in
+            held.connections.append(incoming)
+            incoming.start(queue: heldQueue)
+        }
+        dataListener.start(queue: heldQueue)
+        wait(for: [listening], timeout: 5)
+        defer {
+            dataListener.cancel()
+            heldQueue.sync { held.connections.forEach { $0.cancel() } }
+        }
+        let dataPort = try XCTUnwrap(dataListener.port?.rawValue)
+
+        let client = LineClient(port: port)
+        defer { client.connection.cancel() }
+        XCTAssertEqual(line(client)?.prefix(3), "220")
+        client.send("USER camera")
+        XCTAssertEqual(line(client)?.prefix(3), "331")
+        client.send("PASS secret")
+        XCTAssertEqual(line(client)?.prefix(3), "230")
+        client.send("PASV")
+        XCTAssertEqual(line(client)?.prefix(3), "227")
+        client.send("STOR A.JPG")
+        XCTAssertEqual(line(client)?.prefix(3), "150")
+        // The camera never reached that port and switches to active mode.
+        client.send("PORT 127,0,0,1,\(dataPort >> 8),\(dataPort & 0xFF)")
+        XCTAssertEqual(line(client)?.prefix(3), "200")
+        client.send("STOR B.JPG")
+        XCTAssertEqual(line(client), "150 Opening BINARY mode data connection for B.JPG.",
+                       "not \u{201C}\(FTPSession.busyReply)\u{201D}")
+    }
 }

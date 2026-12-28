@@ -478,7 +478,8 @@ final class FTPControlConnection: @unchecked Sendable {
     }
 
     private func connectActive(host: String, port: UInt16) {
-        if transferInProgress {
+        // As for PASV: a STOR still waiting for its data connection must not start on the new one.
+        if transferInProgress || pendingTransfer != nil {
             abortDataTransfer()
         }
         resetDataChannel()
