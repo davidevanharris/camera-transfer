@@ -158,23 +158,38 @@ enum AppDiagnostics {
                                       lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
     }
 
-    /// Names on this device that the shared file must not contain.
-    static func redactionContext() -> RedactionContext {
-        var context = RedactionContext()
+    /// Names on this device that the shared file must not contain. The device's own name and the Wi-Fi
+    /// names are read here; the journals and albums off the main thread.
+    static func redactionContext() async -> RedactionContext {
         let name = UIDevice.current.name
         // Since iOS 16 the name is the generic "iPhone" or "iPad" unless the app has a special entitlement.
-        if name != UIDevice.current.model { context.deviceNames = [name] }
-        context.cardNames = ImportJournal.shared.loadAll().map(\.header.sourceName)
-        context.wifiNames = CameraModel.allCases.compactMap { camera in
+        let deviceNames = name != UIDevice.current.model ? [name] : []
+        let wifiNames = CameraModel.allCases.compactMap { camera in
             UserDefaults.standard.string(forKey: CameraQRScannerSheet.storageKey(camera)).flatMap { CameraQRCode.parse($0)?.ssid }
         }
+        return await Task.detached(priority: .userInitiated) {
+            var context = AppDiagnostics.storedNamesContext()
+            context.deviceNames = deviceNames
+            context.wifiNames = wifiNames
+            return context
+        }.value
+    }
+
+    /// The most album titles read: each is a name to look for in every line.
+    nonisolated static let maxAlbumNames = 500
+
+    /// Card and album names: reads every import journal and the Photos albums, so never on the main
+    /// thread (it froze the App Endings screen for seconds with hundreds of albums).
+    nonisolated static func storedNamesContext() -> RedactionContext {
+        var context = RedactionContext()
+        context.cardNames = ImportJournal.shared.loadAll().map(\.header.sourceName)
         let status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
         if status == .authorized || status == .limited {
             let albums = PHAssetCollection.fetchAssetCollections(with: .album, subtype: .any, options: nil)
             var titles: [String] = []
             albums.enumerateObjects { collection, index, stop in
                 if let title = collection.localizedTitle { titles.append(title) }
-                if index >= 2000 { stop.pointee = true }
+                if index + 1 >= maxAlbumNames { stop.pointee = true }
             }
             context.albumNames = titles
         }
@@ -185,7 +200,7 @@ enum AppDiagnostics {
     /// written). The text is built off the main thread.
     static func makeExportFile() async -> URL? {
         let facts = deviceFacts()
-        let context = redactionContext()
+        let context = await redactionContext()
         let cullLog = CullLogCenter.tabSession?.log ?? []
         let now = Date()
         return await Task.detached(priority: .userInitiated) { () -> URL? in
