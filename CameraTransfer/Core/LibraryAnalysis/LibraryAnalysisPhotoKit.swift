@@ -17,6 +17,13 @@ enum LAPhotoAccess {
         case .notDetermined, .denied, .restricted: return .none
         }
     }
+
+    /// The photos the app can see (with limited access, the ones the person selected). Off the main thread.
+    static func visibleIdentifiers() -> Set<String> {
+        var ids: Set<String> = []
+        PHAsset.fetchAssets(with: .image, options: nil).enumerateObjects { asset, _, _ in ids.insert(asset.localIdentifier) }
+        return ids
+    }
 }
 
 struct LAPhotoLibrary: LALibrary {

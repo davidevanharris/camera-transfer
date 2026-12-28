@@ -81,11 +81,16 @@ struct LAResults: Equatable, Sendable {
     var slides: [LASuggestion] = []
 
     /// Reads the store (two passes for the numbers, two short queries for the grids). Off the main thread.
-    static func load(store: LibraryAnalysisStore, calendar: Calendar = .current) -> LAResults {
+    /// `visible`: with limited access, the photos the app can see; rows kept for the others (on purpose, so
+    /// they are not analysed again) are left out of the numbers and the suggestions.
+    static func load(store: LibraryAnalysisStore, calendar: Calendar = .current, visible: Set<String>? = nil) -> LAResults {
         var results = LAResults()
-        results.stats = LAStatsBuilder.build(calendar: calendar) { body in store.enumerateDone(body) }
-        results.favorites = LASuggestions.favorites(store.favoriteCandidates(limit: 3000), calendar: calendar)
-        results.slides = LASuggestions.slides(store.slideCandidates(limit: 1000), calendar: calendar)
+        let shows: (LARecord) -> Bool = { record in visible?.contains(record.id) ?? true }
+        results.stats = LAStatsBuilder.build(calendar: calendar) { body in
+            store.enumerateDone { record in if shows(record) { body(record) } }
+        }
+        results.favorites = LASuggestions.favorites(store.favoriteCandidates(limit: 3000).filter(shows), calendar: calendar)
+        results.slides = LASuggestions.slides(store.slideCandidates(limit: 1000).filter(shows), calendar: calendar)
         return results
     }
 }
@@ -373,7 +378,10 @@ final class LibraryAnalysisModel {
         resultsGeneration += 1
         let generation = resultsGeneration
         Task {
-            let loaded = await Task.detached(priority: .utility) { LAResults.load(store: store) }.value
+            let limited = access == .limited
+            let loaded = await Task.detached(priority: .utility) {
+                LAResults.load(store: store, visible: limited ? LAPhotoAccess.visibleIdentifiers() : nil)
+            }.value
             guard generation == self.resultsGeneration else { return }
             self.results = loaded
             self.isLoadingResults = false

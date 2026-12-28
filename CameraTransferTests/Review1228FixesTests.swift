@@ -100,6 +100,25 @@ final class Review1228FixesTests: XCTestCase {
         XCTAssertEqual(LibraryAnalysisStore(directory: directory).counts().rows, 12)
     }
 
+    // MARK: night-library-12: with limited access only the photos the app can see are shown
+
+    func testLimitedAccessResultsLeaveOutPhotosTheAppCannotSee() async {
+        let library = LAFakeLibrary(laStubs(years: [2024, 2025], perYear: 4))
+        let store = LibraryAnalysisStore(directory: directory)
+        let engine = LibraryAnalysisEngine(library: library, analyzer: LAFakeAnalyzer(), store: store,
+                                           runStore: LibraryAnalysisRunStore(directory: directory),
+                                           conditions: LAFakeConditions(), clock: LAFakeClock())
+        engine.calendar = LATestCalendar.utc
+        _ = await engine.run(stop: LAStopFlag())
+        let all = LAResults.load(store: store, calendar: LATestCalendar.utc)
+        let visible: Set<String> = ["p2024-0"]
+        let limited = LAResults.load(store: store, calendar: LATestCalendar.utc, visible: visible)
+        XCTAssertGreaterThan(all.stats.photos, limited.stats.photos)
+        XCTAssertLessThanOrEqual(limited.stats.photos, 1)
+        XCTAssertTrue(limited.favorites.allSatisfy { visible.contains($0.id) }, "no grey tiles for hidden photos")
+        XCTAssertTrue(limited.slides.allSatisfy { visible.contains($0.id) })
+    }
+
     // MARK: night-library-10: Library Tools month not replaced after a failed read
 
     private func asset(_ id: String, month: Int) -> LTAsset {
