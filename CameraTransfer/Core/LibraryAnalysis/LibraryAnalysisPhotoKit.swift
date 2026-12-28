@@ -326,4 +326,7 @@ struct LASystemConditions: LAConditions {
     var lowPower: Bool { ProcessInfo.processInfo.isLowPowerModeEnabled }
     var isBackground: Bool { BackgroundCompute.isBackground }
     func secondsSinceMemoryWarning() -> TimeInterval? { AnalysisMemoryPressure.shared.secondsSinceWarning() }
+    var memoryShort: Bool {
+        AnalysisLoad.shouldPause(background: BackgroundCompute.isBackground, availableMB: AnalysisLoad.availableMemoryMB())
+    }
 }

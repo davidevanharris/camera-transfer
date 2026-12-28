@@ -46,6 +46,12 @@ protocol LAConditions: Sendable {
     /// The app is not on screen.
     var isBackground: Bool { get }
     func secondsSinceMemoryWarning() -> TimeInterval?
+    /// In the background with too little memory left for another photo (`AnalysisLoad.shouldPause`).
+    var memoryShort: Bool { get }
+}
+
+extension LAConditions {
+    var memoryShort: Bool { false }
 }
 
 protocol LAClock: Sendable {
@@ -346,6 +352,12 @@ final class LibraryAnalysisEngine: @unchecked Sendable {
                 for stub in chunk {
                     if stop.isUserPaused || stop.isExpired || Task.isCancelled {
                         return pausedOutcome(stop.isUserPaused ? .user : .expired, total: total)
+                    }
+                    // In the background iOS ends an app that runs out of memory (often while the overnight Cull
+                    // analysis runs too): pause with everything saved, it goes on later.
+                    if conditions.memoryShort {
+                        log("Library Analysis: memory is short in the background; paused")
+                        return pausedOutcome(.background, total: total)
                     }
                     await analyse(stub)
                     if analysedCount % 10 == 0 { onProgress(progress(total: total)) }
