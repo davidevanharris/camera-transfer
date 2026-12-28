@@ -24,7 +24,8 @@ enum DownloadValidator {
         if let problem = problem(header: header, size: size, expectedSize: expected.size, filename: expected.filename) {
             return problem
         }
-        if expected.size == nil, let problem = jpegEndProblem(url, size: size, filename: expected.filename) {
+        // A listed size of 0 or less is no size either (nothing was compared above).
+        if (expected.size ?? 0) <= 0, let problem = jpegEndProblem(url, size: size, filename: expected.filename) {
             // No listed size to compare with: a JPEG cut off mid-file still opens in ImageIO (its
             // header is whole), so its end marker is what shows it is complete.
             return problem
