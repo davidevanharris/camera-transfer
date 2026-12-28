@@ -63,6 +63,8 @@ struct PhotoEditSaveSheet: View {
     @State private var sizeChoice = 0
     @State private var removeBackground = false
     @State private var confirmReplaceOtherEdit = false
+    /// Set in the tap itself, so a second tap before the button greys out starts no second save.
+    @State private var running = false
     /// Remembered between saves; only used for Save as New Photo.
     @AppStorage(PhotoEditFavoriteOnSave.key) private var favoriteNewPhoto = false
 
@@ -72,7 +74,7 @@ struct PhotoEditSaveSheet: View {
                 destinationRow(.newPhoto, title: PhotoEditSaveWording.newPhotoTitle,
                                detail: PhotoEditSaveWording.newPhotoDetail(format: options.format.title), symbol: "photo.badge.plus", enabled: true)
                 destinationRow(.original, title: PhotoEditSaveWording.originalTitle,
-                               detail: model.saveToOriginalProblem?.explanation ?? PhotoEditSaveWording.originalDetail,
+                               detail: model.saveToOriginalProblem?.explanation ?? PhotoEditSaveWording.originalDetail(live: model.savesOverLivePhoto),
                                symbol: "photo.on.rectangle", enabled: model.canSaveToOriginal)
                 destinationRow(.files, title: PhotoEditSaveWording.fileTitle, detail: PhotoEditSaveWording.fileDetail, symbol: "folder", enabled: true)
             } header: {
@@ -103,7 +105,12 @@ struct PhotoEditSaveSheet: View {
             }
             Section {
                 Button {
-                    Task { await run() }
+                    guard !running else { return }
+                    running = true
+                    Task {
+                        await run()
+                        running = false
+                    }
                 } label: {
                     HStack {
                         Spacer()
@@ -112,7 +119,7 @@ struct PhotoEditSaveSheet: View {
                         Spacer()
                     }
                 }
-                .disabled(model.isSaving)
+                .disabled(model.isSaving || running)
             } footer: {
                 if destination != .original {
                     Text(options.summary)

@@ -666,9 +666,15 @@ final class PhotoEditorModel {
     }
 
     func saveAsNewPhoto(export: PhotoEditExportOptions, removeBackground: Bool = false, favorite: Bool = false) async {
-        guard let original else { return }
+        // One save at a time: a second tap or key press before the button greys out adds nothing.
+        guard let original, !isSaving else { return }
         isSaving = true
-        defer { isSaving = false }
+        // Leaving the app during a save: iOS gives it time to finish instead of suspending it half way.
+        let grace = GraceTime.begin(Self.saveGraceName) {}
+        defer {
+            isSaving = false
+            GraceTime.end(grace)
+        }
         if let refusal = await missingSaveParts() {
             show(refusal, error: true)
             return
@@ -692,7 +698,13 @@ final class PhotoEditorModel {
         }
     }
 
+    /// The background time asked for while a save or export runs.
+    static let saveGraceName = "Save edited photo"
+
     var canSaveToOriginal: Bool { saveToOriginalProblem == nil }
+
+    /// The Photos item Save to Original changes is a Live Photo (the save keeps only a still).
+    private(set) var savesOverLivePhoto = false
 
     /// Why Save to Original in Photos is not offered, nil when it is.
     var saveToOriginalProblem: PhotoEditLinkCheck.Problem? {
@@ -706,9 +718,13 @@ final class PhotoEditorModel {
     /// made in Photos or another app: the caller asks the user and calls again with `replacingOtherEdit`.
     @discardableResult
     func saveToOriginal(replacingOtherEdit: Bool = false) async -> Bool {
-        guard let original else { return true }
+        guard let original, !isSaving else { return true }
         isSaving = true
-        defer { isSaving = false }
+        let grace = GraceTime.begin(Self.saveGraceName) {}
+        defer {
+            isSaving = false
+            GraceTime.end(grace)
+        }
         if let refusal = await missingSaveParts() {
             show(refusal, error: true)
             return true
@@ -731,9 +747,13 @@ final class PhotoEditorModel {
 
     /// Writes a new file for the Files app; returns its temporary URL.
     func exportFile(export: PhotoEditExportOptions, removeBackground: Bool = false) async -> URL? {
-        guard let original else { return nil }
+        guard let original, !isSaving else { return nil }
         isSaving = true
-        defer { isSaving = false }
+        let grace = GraceTime.begin(Self.saveGraceName) {}
+        defer {
+            isSaving = false
+            GraceTime.end(grace)
+        }
         if let refusal = await missingSaveParts() {
             show(refusal, error: true)
             return nil
