@@ -196,6 +196,10 @@ enum SampleScreen: String, CaseIterable {
     /// The Import grid with its Rejected Earlier section, and the start sheet with Import Rejected Too.
     case importRejectedEarlier = "import-rejected-earlier"
     case importStartRejected = "import-start-rejected"
+    /// The start sheet when not one photo fits on the device (Select Photos… is the main button).
+    case importStartNoRoom = "import-start-no-room"
+    /// The start sheet when only some photos fit.
+    case importStartSomeRoom = "import-start-some-room"
     /// The Cull burst list filtered to Reviewed earlier.
     case cullReviewedEarlier = "cull-reviewed-earlier"
     /// The Cull burst list grouped by species, and the Show chooser with Group by species (UI/Debug/SpeciesOrderSamples.swift).
@@ -448,8 +452,12 @@ enum SampleData {
             app.importer.extraProviders = [SampleImportedProvider()]
             app.importer.useExtraSource(SampleScanSource())
             app.importRoute = app.importer.currentSourceID.map(ImportRoute.source)
-        case .importStart, .importOptions:
+        case .importStart, .importOptions, .importStartNoRoom, .importStartSomeRoom:
             app.selectedTab = .importer
+            // Invented free space, so the sheet does not depend on the Mac's disk: plenty, about a third
+            // of what the sample card needs, or less than the import's working space.
+            ImportSpace.sampleAvailableBytes = screen == .importStartNoRoom ? 2_000_000
+                : (screen == .importStartSomeRoom ? 780_000_000 : 64_000_000_000)
             app.importer.extraProviders = [SampleImportedProvider()]
             app.importer.useExtraSource(SampleScanSource(mode: .complete))
             app.importRoute = nil

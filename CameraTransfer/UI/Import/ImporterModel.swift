@@ -818,7 +818,8 @@ final class ImporterModel {
         if !startSheetShownFor.contains(sourceID), !isImporting, otherCardWaitingIgnoringOpen(sourceID) == nil,
            !unfinishedSessions.contains(where: { $0.header.sourceID == sourceID }),
            !SampleMode.isActive || SampleMode.screen == .importStart || SampleMode.screen == .importOptions
-               || SampleMode.screen == .importStartRejected {
+               || SampleMode.screen == .importStartRejected || SampleMode.screen == .importStartNoRoom
+               || SampleMode.screen == .importStartSomeRoom {
             startSheetShownFor.insert(sourceID)
             if !holdStartSheetForAutoImport(sourceID) { startSheetSourceID = sourceID }
         }

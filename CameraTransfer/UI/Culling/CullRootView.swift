@@ -626,6 +626,10 @@ struct CullBurstListView: View {
             }
         }
         .listStyle(.insetGrouped)
+        // Phone on its side: no bottom bar under the list (Review and Finish are in the top bar), so the last
+        // rows scroll clear of the floating tab bar by themselves, as on the Cull root.
+        .contentMargins(.bottom, CGFloat(CompactHeightLayout.cullListBottomMargin(actionsInTopBar: actionsInTopBar)),
+                        for: .scrollContent)
         // The burst list is part of the dark, neutral Cull workspace, like the review beside it.
         .scrollContentBackground(.hidden)
         .cullWorkspace()

@@ -27,6 +27,7 @@ struct PhotoEditorView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.isCompactHeight) private var compactHeight
     @State private var workspaceWidth: CGFloat = 874
+    @State private var workspaceHeight: CGFloat = 402
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -156,7 +157,9 @@ struct PhotoEditorView: View {
         if compactHeight && sizeClass != .regular {
             return CGFloat(CompactHeightLayout.railWidth(containerWidth: Double(workspaceWidth), sizeIndex: typeSize.layoutIndex))
         }
-        return typeSize.isAccessibilitySize ? 420 : 340
+        return CGFloat(CompactHeightLayout.photoEditorInspectorWidth(workspaceWidth: Double(workspaceWidth),
+                                                                    workspaceHeight: Double(workspaceHeight),
+                                                                    accessibilitySize: typeSize.isAccessibilitySize))
     }
 
     @ViewBuilder
@@ -176,7 +179,10 @@ struct PhotoEditorView: View {
                         .background(CullWorkspace.panel)
                 }
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { workspaceWidth = $0 }
+            .onGeometryChange(for: CGSize.self) { $0.size } action: {
+                workspaceWidth = $0.width
+                workspaceHeight = $0.height
+            }
         } else {
             VStack(spacing: 0) {
                 topBar

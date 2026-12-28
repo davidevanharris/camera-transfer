@@ -178,7 +178,7 @@ struct BurstReviewView: View {
                         // decisions are in the rail beside it (it scrolls when they are taller than the screen).
                         let railWidth = CGFloat(CompactHeightLayout.railWidth(containerWidth: Double(geometry.size.width),
                                                                               sizeIndex: typeSize.layoutIndex))
-                        SideRailLayout(width: geometry.size.width) {
+                        SideRailLayout(width: geometry.size.width, railScrolls: false) {
                             imageArea(burst: burst, wide: false)
                                 .id(burst.id)
                                 .overlay(alignment: .bottom) {
@@ -199,8 +199,16 @@ struct BurstReviewView: View {
                                     }
                                 }
                         } rail: {
+                            // The words, view tools and close-ups scroll from the top (the first line is never
+                            // under the bar); the frames and the decisions stay pinned at the bottom, always
+                            // in reach on the smallest iPhone on its side.
                             VStack(spacing: 0) {
-                                details(burst: burst, wide: false, rail: true)
+                                ScrollView(.vertical) {
+                                    details(burst: burst, wide: false, rail: true)
+                                        .frame(maxWidth: .infinity)
+                                }
+                                .scrollBounceBehavior(.basedOnSize)
+                                .defaultScrollAnchor(.top)
                                 // Burst Actions as a symbol beside the frames: the Keep Best buttons keep the
                                 // row below to themselves and their words to one line.
                                 HStack(spacing: Spacing.xs) {

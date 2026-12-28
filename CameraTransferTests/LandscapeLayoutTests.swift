@@ -91,4 +91,35 @@ final class LandscapeLayoutTests: XCTestCase {
         XCTAssertTrue(CompactHeightLayout.compareChipShowsDecisionWord(paneWidth: 580, hasSteps: true))
         XCTAssertTrue(CompactHeightLayout.compareChipShowsDecisionWord(paneWidth: 386, hasSteps: true))
     }
+
+    // MARK: Second pass
+
+    func testBurstListGetsABottomMarginOnlyWithoutItsBottomBar() {
+        XCTAssertEqual(CompactHeightLayout.cullListBottomMargin(actionsInTopBar: true), 56)
+        XCTAssertEqual(CompactHeightLayout.cullListBottomMargin(actionsInTopBar: false), 0)
+    }
+
+    func testActivityRingMovesIntoTheSideMarginOnlyWhereThereIsOne() {
+        // iPhone 17 Pro on its side: 62 points beside the edge.
+        XCTAssertTrue(CompactHeightLayout.activityRingInSideMargin(compactHeight: true, trailingSafeArea: 62))
+        // iPhone SE on its side: no margin.
+        XCTAssertFalse(CompactHeightLayout.activityRingInSideMargin(compactHeight: true, trailingSafeArea: 0))
+        // Upright: the ring stays where it was.
+        XCTAssertFalse(CompactHeightLayout.activityRingInSideMargin(compactHeight: false, trailingSafeArea: 62))
+    }
+
+    func testStoryPlayerColumnFillsTheHeightButLeavesTheToolsAColumn() {
+        // iPhone 17 Pro on its side: about 842 by 300 under the bar. 16:9 over 248 points is 441 wide.
+        XCTAssertEqual(CompactHeightLayout.storyPlayerColumnWidth(containerWidth: 842, height: 300), 248 * 16 / 9, accuracy: 0.01)
+        // Taller: capped at 58% of the width.
+        XCTAssertEqual(CompactHeightLayout.storyPlayerColumnWidth(containerWidth: 842, height: 600), 842 * 0.58, accuracy: 0.01)
+        XCTAssertEqual(CompactHeightLayout.storyPlayerColumnWidth(containerWidth: 842, height: 20), 0)
+    }
+
+    func testPhotoEditorToolColumnNarrowsOnAnUprightIPad() {
+        XCTAssertEqual(CompactHeightLayout.photoEditorInspectorWidth(workspaceWidth: 820, workspaceHeight: 1100, accessibilitySize: false), 280)
+        XCTAssertEqual(CompactHeightLayout.photoEditorInspectorWidth(workspaceWidth: 1180, workspaceHeight: 760, accessibilitySize: false), 340)
+        XCTAssertEqual(CompactHeightLayout.photoEditorInspectorWidth(workspaceWidth: 820, workspaceHeight: 1100, accessibilitySize: true), 360)
+        XCTAssertEqual(CompactHeightLayout.photoEditorInspectorWidth(workspaceWidth: 1180, workspaceHeight: 760, accessibilitySize: true), 420)
+    }
 }

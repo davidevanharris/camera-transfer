@@ -216,7 +216,35 @@ final class ImportFlowTests: XCTestCase {
         XCTAssertEqual(short.photosThatFit, 1, "working space counted once, then units in order")
         XCTAssertEqual(short.buttonLabel, "Import 1 Photo That Fits")
         let none = ImportStartFacts.make(unitSizes: [(10, false)], needed: 20, available: 5)
-        XCTAssertNil(none.buttonLabel, "no button when nothing fits")
+        XCTAssertNil(none.buttonLabel, "no Import button when nothing fits")
+    }
+
+    /// The bottom bar is never a dead end: when nothing fits, Select Photos… is the main button and
+    /// the bar says what is needed and what is free.
+    func testStartSlotWhenNothingFitsOffersSelectPhotosAndSaysHowMuch() {
+        let bytes: (Int64) -> String = { "\($0) B" }
+        let none = ImportStartFacts.make(unitSizes: [(10, false)], needed: 20, available: 5)
+        let plan = ImportStartSlotPlan.make(none, device: "iPhone", bytes: bytes)
+        XCTAssertEqual(plan?.primary, .selectPhotos)
+        XCTAssertEqual(plan?.primaryTitle, "Select Photos\u{2026}")
+        XCTAssertEqual(plan?.showsSecondarySelect, false, "not offered twice")
+        XCTAssertEqual(plan?.spaceLine, "Not enough space: this import needs 20 B and this iPhone has 5 B free. "
+                       + "Free up space on this iPhone, or select fewer photos.")
+
+        let short = ImportStartFacts.make(unitSizes: [(10, false), (10, false), (10, false)], needed: 40, available: 25)
+        let some = ImportStartSlotPlan.make(short, device: "iPad", bytes: bytes)
+        XCTAssertEqual(some?.primary, .importWhatFits(1))
+        XCTAssertEqual(some?.primaryTitle, "Import 1 Photo That Fits")
+        XCTAssertEqual(some?.showsSecondarySelect, true)
+        XCTAssertEqual(some?.spaceLine, "Not everything fits: this import needs 40 B and this iPad has 25 B free.")
+
+        let all = ImportStartFacts.make(unitSizes: [(10, false)], needed: 20, available: 100)
+        let plain = ImportStartSlotPlan.make(all, device: "iPhone", bytes: bytes)
+        XCTAssertEqual(plain?.primary, .importAll)
+        XCTAssertNil(plain?.spaceLine)
+        XCTAssertEqual(plain?.showsSecondarySelect, true)
+
+        XCTAssertNil(ImportStartSlotPlan.make(ImportStartFacts.make(unitSizes: [], needed: 0, available: 5), device: "iPhone"))
     }
 
     func testOptionsSummaryAndRows() {
