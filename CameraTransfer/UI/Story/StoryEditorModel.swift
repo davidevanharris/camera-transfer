@@ -432,11 +432,16 @@ final class StoryEditorModel {
         if modelStatus.isAvailable {
             do {
                 let selection = try await languageModel.select(candidates, settings: settings)
-                let plan = try StoryModelPrompt.plan(from: selection, candidates: candidates, settings: settings)
-                planNote = nil
-                return plan
+                do {
+                    let plan = try StoryModelPrompt.plan(from: selection, candidates: candidates, settings: settings)
+                    planNote = nil
+                    return plan
+                } catch {
+                    planNote = StoryPlanNote.checksFailed
+                }
             } catch {
-                planNote = "Apple Intelligence\u{2019}s choice did not pass the app\u{2019}s checks, so the built-in story rules chose instead."
+                // The model itself had no answer (busy, not ready, too much to read): not a failed check.
+                planNote = StoryPlanNote.modelFailed
             }
         } else if case .unavailable(let reason) = modelStatus, !reason.isEmpty {
             planNote = "\(reason) The built-in story rules chose the moments."
@@ -912,4 +917,12 @@ enum StoryLanguageChoice {
         }
         return result
     }
+}
+
+/// Why the built-in story rules chose instead of Apple Intelligence.
+enum StoryPlanNote {
+    /// Its answer didn't pass the app's checks.
+    static let checksFailed = "Apple Intelligence\u{2019}s choice did not pass the app\u{2019}s checks, so the built-in story rules chose instead."
+    /// It gave no answer this time.
+    static let modelFailed = "Apple Intelligence couldn\u{2019}t make a choice this time, so the built-in story rules chose instead."
 }

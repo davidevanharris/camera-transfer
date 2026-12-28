@@ -217,3 +217,11 @@ final class StorySavingWordingTests: XCTestCase {
         XCTAssertTrue(StorySaveWording.whileSaving.hasPrefix("Keep the app open until this is done."))
     }
 }
+
+/// video-story-18: a model error is not described as a failed check.
+final class StoryPlanNoteTests: XCTestCase {
+    func testAModelErrorIsNotCalledAFailedCheck() {
+        XCTAssertFalse(StoryPlanNote.modelFailed.contains("checks"))
+        XCTAssertNotEqual(StoryPlanNote.modelFailed, StoryPlanNote.checksFailed)
+    }
+}
