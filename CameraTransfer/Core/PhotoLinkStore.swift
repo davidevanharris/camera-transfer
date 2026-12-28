@@ -157,6 +157,10 @@ final class PhotoLinkStore: @unchecked Sendable {
     private var logID: String?
     private var logBytes = 0
     private var snapshotBytes = 0
+    /// links.json is there but could not be read (`ChangeLog.Snapshot.unreadable`, a phone locked since it
+    /// started): `cache` has only the log's records and those added since, the whole file is never written from it,
+    /// and it is read again on the next look.
+    private var snapshotUnreadable = false
 
     /// One line of the log: its id (first line), a record added, or a record changed.
     private struct LogLine: Codable {
@@ -324,10 +328,15 @@ final class PhotoLinkStore: @unchecked Sendable {
     }
 
     private func loadLocked() -> [PhotoLink] {
-        if let cache { return cache }
+        if let cache {
+            guard snapshotUnreadable else { return cache }
+            return retrySnapshotLocked(cache)
+        }
         var links: [PhotoLink] = []
         var taken: String?
-        if let data = try? Data(contentsOf: fileURL) {
+        let snapshot = ChangeLog.readSnapshot(fileURL)
+        if case .unreadable = snapshot { snapshotUnreadable = true }
+        if case .data(let data) = snapshot {
             if let decoded = PhotoLinkStore.decodeFile(data) {
                 links = decoded.links
                 taken = decoded.log
@@ -348,7 +357,13 @@ final class PhotoLinkStore: @unchecked Sendable {
             for line in lines.dropFirst() {
                 guard let change = try? decoder.decode(LogLine.self, from: line) else { continue }
                 if let added = change.add {
-                    links.append(added)
+                    // A block written again after a write that failed part-way (a full device) is in the log twice:
+                    // the record is kept once.
+                    if let index = links.firstIndex(where: { $0.id == added.id }) {
+                        links[index] = added
+                    } else {
+                        links.append(added)
+                    }
                 } else if let changed = change.put, let index = links.firstIndex(where: { $0.id == changed.id }) {
                     links[index] = changed
                 }
@@ -361,6 +376,38 @@ final class PhotoLinkStore: @unchecked Sendable {
         }
         cache = links
         return links
+    }
+
+    /// The file could not be read before: tries again, and once it can be, puts the records added or changed since
+    /// over its own and writes the whole file at once (the log may be one the file already took in).
+    private func retrySnapshotLocked(_ partial: [PhotoLink]) -> [PhotoLink] {
+        let snapshot = ChangeLog.readSnapshot(fileURL)
+        if case .unreadable = snapshot { return partial }
+        snapshotUnreadable = false
+        guard case .data(let data) = snapshot, let decoded = PhotoLinkStore.decodeFile(data) else {
+            if case .data = snapshot {
+                // Damaged: kept for inspection, as when it is first read.
+                let aside = fileURL.deletingLastPathComponent()
+                    .appendingPathComponent("links.unreadable-\(Int(Date().timeIntervalSince1970)).json")
+                try? FileManager.default.moveItem(at: fileURL, to: aside)
+            }
+            return partial
+        }
+        var merged = decoded.links
+        var index: [String: Int] = [:]
+        for (position, link) in merged.enumerated() { index[link.id] = position }
+        for link in partial {
+            if let position = index[link.id] {
+                merged[position] = link
+            } else {
+                index[link.id] = merged.count
+                merged.append(link)
+            }
+        }
+        cache = merged
+        dirty = true
+        writeWholeLocked()
+        return merged
     }
 
     /// Appends what changed to the log (starting one when there is none); writes the whole file instead when that
@@ -399,7 +446,8 @@ final class PhotoLinkStore: @unchecked Sendable {
 
     /// Writes every record to the file, naming the log it takes in, then removes that log.
     private func writeWholeLocked() {
-        guard let links = cache else { return }
+        // Never from records that lack the file's own (it could not be read): they stay in the log.
+        guard let links = cache, !snapshotUnreadable else { return }
         do {
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             let data = try PhotoLinkStore.encode(links, log: logID)
