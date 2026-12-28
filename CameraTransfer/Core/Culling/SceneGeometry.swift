@@ -72,6 +72,7 @@ enum SceneGeometry {
         var totalLeft = 0.0
         var totalRight = 0.0
         let w = image.width, h = image.height
+        guard w >= 3, h >= 3, image.pixels.count >= w * h else { return (nil, nil, nil) }
         let half = w / 2
         for y in 1..<(h - 1) {
             for x in 1..<(w - 1) {

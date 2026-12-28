@@ -66,7 +66,7 @@ final class GroupCompositeModel {
         state = .working("Aligning \(others.count + 1) frames...")
         let pending = others.compactMap { id in images[id].map { (id, $0) } }
         let aligned = await Task.detached(priority: .userInitiated) { () -> [(CullContentID, Result<GroupCompositeAligner.Alignment, Error>)] in
-            let context = CIContext(options: [.cacheIntermediates: false])
+            let context = GroupCompositeAligner.makeContext()
             return pending.map { id, image in
                 (id, Result { try GroupCompositeAligner.align(base: baseImage, other: image, context: context) })
             }
@@ -97,7 +97,7 @@ final class GroupCompositeModel {
             let offsets = self.offsets
             let preview = await Task.detached(priority: .userInitiated) { () -> CGImage? in
                 try? GroupCompositeRenderer.render(plan: planned, images: frames, offsets: offsets,
-                                                   context: CIContext(options: [.cacheIntermediates: false]))
+                                                   context: GroupCompositeAligner.makeContext())
             }.value
             guard let preview else {
                 state = .failed(GroupCompositeError.renderFailed.localizedDescription)
@@ -130,7 +130,7 @@ final class GroupCompositeModel {
         do {
             let data = try await Task.detached(priority: .userInitiated) { () throws -> Data in
                 let image = try GroupCompositeRenderer.render(plan: plan, images: frameImages, offsets: offsets,
-                                                              context: CIContext(options: [.cacheIntermediates: false]))
+                                                              context: GroupCompositeAligner.makeContext())
                 return try GroupCompositeRenderer.jpeg(image, frames: plan.frameCount, captureDate: date)
             }.value
             let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Composite-\(UUID().uuidString)", isDirectory: true)

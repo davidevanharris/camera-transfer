@@ -222,6 +222,7 @@ private struct PhotoStripScroller<ID: Hashable, Cell: View>: UIViewRepresentable
 
         func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
             programmatic = false
+            (scrollView as? PhotoStripScrollView)?.slidingTo = nil
             if !userScrolling {
                 userScrolling = true
                 parent?.onScrollingChanged(true)
@@ -244,6 +245,7 @@ private struct PhotoStripScroller<ID: Hashable, Cell: View>: UIViewRepresentable
 
         func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
             programmatic = false
+            (scrollView as? PhotoStripScrollView)?.slidingTo = nil
             if userScrolling { finishScrolling(report: true) }
         }
 
@@ -284,6 +286,8 @@ final class PhotoStripScrollView: UIScrollView {
     var state: PhotoStripScrollState?
     /// A frame to centre once the strip has a width.
     private var pendingIndex: Int?
+    /// Where a slide started by `centre` is going, until it ends or a finger takes the strip.
+    var slidingTo: Double?
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -321,8 +325,19 @@ final class PhotoStripScrollView: UIScrollView {
         let size = CGSize(width: CGFloat(state.geometry.maxOffset) + bounds.width, height: bounds.height)
         if contentSize != size { contentSize = size }
         let target = CGPoint(x: CGFloat(state.geometry.offset(for: index)), y: 0)
-        guard abs(target.x - contentOffset.x) > 0.5 else { return false }
-        setContentOffset(target, animated: animated)
-        return animated
+        switch PhotoStripSync.move(target: Double(target.x), offset: Double(contentOffset.x), slidingTo: slidingTo,
+                                   animated: animated) {
+        case .none:
+            return false
+        case .stop:
+            // Setting the offset without animation ends the slide to the other frame.
+            slidingTo = nil
+            setContentOffset(target, animated: false)
+            return false
+        case .go(let animated):
+            slidingTo = animated ? Double(target.x) : nil
+            setContentOffset(target, animated: animated)
+            return animated
+        }
     }
 }

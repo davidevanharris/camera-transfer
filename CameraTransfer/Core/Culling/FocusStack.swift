@@ -148,7 +148,7 @@ enum FocusStackDetector {
     }
 
     static func timesAreClose(_ frames: [FocusStackFrame]) -> Bool {
-        for index in 1..<frames.count {
+        for index in frames.indices.dropFirst() {
             guard let a = frames[index - 1].time, let b = frames[index].time, b - a >= 0, b - a <= maxGap else { return false }
         }
         return true
@@ -170,7 +170,7 @@ enum FocusStackDetector {
     }
 
     static func sameFraming(_ frames: [FocusStackFrame]) -> Bool {
-        for index in 1..<frames.count {
+        for index in frames.indices.dropFirst() {
             guard let a = frames[index - 1].featurePrint, let b = frames[index].featurePrint,
                   let d = FeaturePrintMath.distance(a, b), d <= sameFraming else { return false }
         }

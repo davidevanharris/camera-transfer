@@ -290,7 +290,7 @@ struct LASuggestionPreview: View {
                     ForEach(items) { item in
                         LAThumb(id: item.id, images: images, aspect: 1)
                     }
-                    ForEach(items.count..<4, id: \.self) { _ in Color.clear.aspectRatio(1, contentMode: .fit) }
+                    ForEach(items.count..<max(items.count, 4), id: \.self) { _ in Color.clear.aspectRatio(1, contentMode: .fit) }
                 }
             }
         }

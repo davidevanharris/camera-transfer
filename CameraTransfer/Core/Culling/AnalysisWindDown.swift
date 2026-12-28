@@ -40,7 +40,7 @@ struct BackgroundGracePeriod {
 final class AnalysisWindDown {
     private let grace: BackgroundGracePeriod
     private var identifier: UIBackgroundTaskIdentifier = .invalid
-    private var finish: (@MainActor () -> Void)?
+    private var finish: (@MainActor (_ superseded: Bool) -> Void)?
     private var waiter: Task<Void, Never>?
     /// Increases with each `start`, so a late end of an older wind-down does nothing to a newer one.
     private var generation = 0
@@ -52,8 +52,9 @@ final class AnalysisWindDown {
     /// Whether a grace period is held now.
     var isHolding: Bool { identifier != .invalid }
 
-    /// Starts a wind-down. A wind-down still under way is finished first.
-    func start(waitingFor work: Task<Void, Never>?, finish: @escaping @MainActor () -> Void) {
+    /// Starts a wind-down. A wind-down still under way is finished first. `finish` gets `superseded` true when it
+    /// runs because the app came back (`supersede`): a newer run may be under way, so it must not let memory go.
+    func start(waitingFor work: Task<Void, Never>?, finish: @escaping @MainActor (_ superseded: Bool) -> Void) {
         complete()
         generation += 1
         let current = generation
@@ -69,13 +70,25 @@ final class AnalysisWindDown {
         }
     }
 
+    /// The app is in front again (a newer run may start at once): the wind-down still under way ends now, its
+    /// `finish` told it was superseded, so it cannot let go of memory later under the resumed run. Its generation
+    /// is retired, so a late end of the old work or a late expiry from iOS does nothing.
+    func supersede() {
+        generation += 1
+        complete(superseded: true)
+    }
+
     /// Runs `finish` (once) and hands the time back (once).
     func complete() {
+        complete(superseded: false)
+    }
+
+    private func complete(superseded: Bool) {
         waiter?.cancel()
         waiter = nil
         let pending = finish
         finish = nil
-        pending?()
+        pending?(superseded)
         if identifier != .invalid {
             grace.end(identifier)
             identifier = .invalid

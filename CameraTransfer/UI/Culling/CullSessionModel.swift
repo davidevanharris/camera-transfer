@@ -162,6 +162,10 @@ final class CullSessionModel {
         // Marks from another device held back while that burst was open now show.
         didSet { if hasHeldRemoteMarks, oldValue != selectedBurstID { refreshDecisionsFromStore() } }
     }
+    /// One-Handed Review is open over the list (a full-screen cover). The review in the detail column steps
+    /// aside meanwhile: two reviewers on one session both moved the selection, both saved "the frame on screen"
+    /// (the hidden one could overwrite the other's) and both held full-size photos.
+    var oneHandedCoverOpen = false
     /// Frames per second of the current run (for the log and the progress line).
     var rate: Double?
     /// The review's shared zoom: kept while stepping through the frames of a burst and across compare
@@ -699,16 +703,18 @@ final class CullSessionModel {
         releaseImagesInBackground()
         let running = task
         guard phase == .analysing else {
-            cache.flush()
+            // Nothing being measured: the analyses in memory go too (read back from the file when needed).
+            if AnalysisGate.shared.active == 0 { cache.releaseMemory() } else { cache.flush() }
             return
         }
         pauseForBackground(cause: .appNotOnScreen)
         let cache = self.cache
-        windDown.start(waitingFor: running) {
+        windDown.start(waitingFor: running) { superseded in
             // Results of the frames that were in flight are written now, then the analyses in memory go (they
-            // are read back when the analysis continues).
+            // are read back when the analysis continues). Not when the app came back first: the resumed run
+            // uses them, and letting them go would read the whole file back for its next result.
             cache.flush()
-            if AnalysisGate.shared.active == 0 { cache.releaseMemory() }
+            if !superseded, AnalysisGate.shared.active == 0 { cache.releaseMemory() }
         }
     }
 
@@ -762,6 +768,8 @@ final class CullSessionModel {
 
     /// Back in the foreground after a pause: continue the analysis.
     func resumeIfPaused() {
+        // A wind-down from leaving the screen that has not ended yet ends now, before any new run starts.
+        windDown.supersede()
         guard BackgroundPolicy.shouldResume(pausedInBackground: pausedInBackground, hasSource: source != nil,
                                             isRunning: isRunning, appIsActive: !appInBackground()) else { return }
         pausedInBackground = false
@@ -1294,18 +1302,18 @@ final class CullSessionModel {
     /// "Treat as focus stack" (true), "Treat as normal burst" (false) or automatic (nil). Undoable.
     func setStack(_ value: Bool?, for burst: CullBurstState) {
         var edits = burstEdits
-        edits.setStack(value, for: burst.id)
+        edits.setStack(value, for: burst.frameIDs)
         changeBurstEdits(edits)
     }
 
     func setStackOption(_ option: FocusStackOption, for burst: CullBurstState) {
         var edits = burstEdits
-        edits.stackOptions[burst.id] = option
+        edits.setStackOption(option, for: burst.frameIDs)
         changeBurstEdits(edits)
     }
 
     func stackOption(for burst: CullBurstState) -> FocusStackOption {
-        burstEdits.stackOptions[burst.id] ?? FocusStackOption.automatic(for: burst.stack, preference: CullPreferences.stackOption())
+        burstEdits.stackOption(for: burst.frameIDs) ?? FocusStackOption.automatic(for: burst.stack, preference: CullPreferences.stackOption())
     }
 
     /// Re-reads the tuning settings and re-ranks from the cached analysis.
@@ -1784,7 +1792,7 @@ final class CullSessionModel {
     func setSubjectKind(_ kind: SubjectKind?, for burst: CullBurstState) {
         var edits = burstEdits
         let detected = burst.kind?.source == .you ? nil : burst.kind?.kind
-        edits.subjectKinds[burst.id] = kind
+        edits.setSubjectKind(kind, for: burst.frameIDs)
         changeBurstEdits(edits)
         if let kind, TasteLearner.isEnabled() {
             TasteStore.shared.append(TasteExample(id: UUID().uuidString, date: Date(), kind: kind, decision: .kindCorrected,
@@ -1853,7 +1861,7 @@ final class CullSessionModel {
     }
 
     func subjectKindOverride(_ burst: CullBurstState) -> SubjectKind? {
-        burstEdits.subjectKinds[burst.id]
+        burstEdits.subjectKind(for: burst.frameIDs)
     }
 
     func isBlurIntentional(_ id: CullContentID) -> Bool {

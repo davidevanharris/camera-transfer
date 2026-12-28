@@ -79,6 +79,53 @@ final class MemoryStressTests: XCTestCase {
                      items.count, edge, baseline, peak, Date().timeIntervalSince(started)))
     }
 
+    /// A whole Cull session over the photos (the review's model, as the app runs it), then the app leaves the
+    /// screen: the peak while analysing, and what is still held a moment after leaving (what iOS weighs when it
+    /// picks an app to end). Prints "MEMSTRESS session".
+    @MainActor
+    func testSessionThenLeavingTheScreen() async throws {
+        let folder = try MemoryStressPhotos.folder(count: count, longEdge: edge)
+        let source = FileCullSource(folder: folder, metadataCache: CullMetadataCache(directory: folder.appendingPathComponent(".meta")))
+        let state = CullTestSupport.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: state) }
+        let cache = CullAnalysisCache(directory: state)
+        let defaults = UserDefaults(suiteName: "memstress-\(UUID().uuidString)")!
+        let center = NotificationCenter()
+        let model = CullSessionModel(analyzer: VisionFrameAnalyzer(), cache: cache,
+                                     decisionStore: CullDecisionStore(directory: state),
+                                     burstEditStore: CullBurstEditStore(directory: state),
+                                     cameraFilterStore: CullCameraFilterStore(defaults: defaults),
+                                     favoriteStore: CullFavoriteStore(directory: state),
+                                     lifecycle: center)
+        model.makeBackgroundWork = { nil }
+        model.speciesEnabled = { false }
+        model.skipCameraChooser = true
+        model.windDown = AnalysisWindDown(grace: BackgroundGracePeriod(begin: { _, _ in .invalid }, end: { _ in }))
+        var background = false
+        model.appInBackground = { background }
+        let sampler = FootprintSampler()
+        sampler.start()
+        let baseline = sampler.current
+        let started = Date()
+        model.start(source)
+        await model.untilWorkEnds()
+        let peak = sampler.stop()
+        let afterRun = FootprintSampler.footprintMB()
+        // Leaving: the session's own release, and every registered image cache (as UIKit's notification does).
+        background = true
+        center.post(name: UIApplication.didEnterBackgroundNotification, object: nil)
+        ImageCacheRegistry.shared.releaseAll()
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        let afterLeaving = FootprintSampler.footprintMB()
+        print(String(format: "MEMSTRESS session photos=%d edge=%d analyzed=%d baseline=%.0fMB peak=%.0fMB afterRun=%.0fMB afterLeaving=%.0fMB analysesInMemory=%@ seconds=%.1f",
+                     model.items.count, edge, model.analyses.count, baseline, peak, afterRun, afterLeaving,
+                     cache.isLoaded ? "yes" : "no", Date().timeIntervalSince(started)))
+        XCTAssertEqual(model.analyses.count, model.items.count)
+        XCTAssertFalse(cache.isLoaded, "the analyses in memory go when the app leaves with nothing running")
+        model.close()
+        source.close()
+    }
+
     /// 30 fast swipes in a review: each shows the next photo at full review size and its neighbours reduced,
     /// and the previous loads are cancelled after 80 ms (the photo was swiped past).
     @MainActor

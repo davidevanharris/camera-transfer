@@ -85,7 +85,9 @@ final class AssessmentModel: @unchecked Sendable {
             failure = "not in this build"
             return nil
         }
-        for (units, label) in [(MLComputeUnits.all, "all"), (.cpuOnly, "CPU only")] {
+        // Never the GPU: these run in the overnight and background analysis, and GPU work from an app that is
+        // not on screen ends it at once. The Neural Engine and CPU are allowed in the background.
+        for (units, label) in [(MLComputeUnits.cpuAndNeuralEngine, "CPU and Neural Engine"), (.cpuOnly, "CPU only")] {
             let configuration = MLModelConfiguration()
             configuration.computeUnits = units
             if let loaded = try? MLModel(contentsOf: url, configuration: configuration) {

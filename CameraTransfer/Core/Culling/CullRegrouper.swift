@@ -44,14 +44,15 @@ enum CullRegrouper {
         let intentional = edits.intentionalBlur
         return grouped.map { burst in
             let ready = burst.frameIDs.allSatisfy { analyses[$0] != nil || failed.contains($0) }
-            let override = edits.subjectKinds[burst.id]
+            let override = edits.subjectKind(for: burst.frameIDs)
+            let stackChoice = edits.stackChoice(for: burst.frameIDs)
             let species = input.useSpecies ? SpeciesPass.best(of: burst.frameIDs.map { analyses[$0]?.species }) : nil
             var ranks = CullRanker.rank(frameIDs: burst.frameIDs, analyses: analyses, failed: failed,
                                         shots: shots, intentionalBlur: intentional, kindOverride: override,
                                         species: species, taste: input.taste, config: config)
             let kind = CullRanker.effectiveKind(burst.frameIDs.compactMap { analyses[$0] }, override: override, species: species)
             var stack: FocusStackSet?
-            if burst.count >= 2, !edits.forceNormal.contains(burst.id) {
+            if burst.count >= 2, stackChoice != false {
                 let stackFrames = burst.frameIDs.map { id -> FocusStackFrame in
                     let analysis = analyses[id]
                     return FocusStackFrame(id: id,
@@ -61,7 +62,7 @@ enum CullRegrouper {
                                            subjectCentre: analysis.map { NormPoint(x: $0.subjectBox.midX, y: $0.subjectBox.midY) },
                                            featurePrint: analysis?.featurePrint)
                 }
-                if edits.forceStack.contains(burst.id) {
+                if stackChoice == true {
                     stack = FocusStackDetector.manual(stackFrames)
                 } else if let bracket = carved.bracketIDs[burst.id], bracket.frameIDs == burst.frameIDs {
                     stack = ExposureBracketGrouper.stackSet(bracket)
@@ -70,7 +71,7 @@ enum CullRegrouper {
                 }
             }
             if let stack {
-                let option = edits.stackOptions[burst.id] ?? FocusStackOption.automatic(for: stack, preference: input.defaultStackOption)
+                let option = edits.stackOption(for: burst.frameIDs) ?? FocusStackOption.automatic(for: stack, preference: input.defaultStackOption)
                 ranks = FocusStackRanking.apply(stack, option: option, ranks: ranks, analyses: analyses, failed: failed, config: config)
             }
             return CullBurstState(burst: burst, ranks: ranks, isReady: ready, stack: stack, kind: kind)
