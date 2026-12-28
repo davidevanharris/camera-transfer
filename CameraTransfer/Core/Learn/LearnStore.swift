@@ -136,8 +136,12 @@ final class LearnStore: @unchecked Sendable {
 
     private func loadStateLocked() -> State {
         if let state { return state }
-        var loaded = (try? Data(contentsOf: stateURL)).flatMap { try? JSONDecoder().decode(State.self, from: $0) } ?? State()
-        if loaded.photos.version != LearnProfile.currentVersion {
+        let data = try? Data(contentsOf: stateURL)
+        let decoded = data.flatMap { try? JSONDecoder().decode(State.self, from: $0) }
+        var loaded = decoded ?? State()
+        // A profile that exists but cannot be read is started again too: keeping the "already read" list
+        // with an empty profile would leave the profile empty for good.
+        if loaded.photos.version != LearnProfile.currentVersion || (data != nil && decoded == nil) {
             // A profile of another format: read everything again (fingerprints included).
             loaded = State()
             seen = []

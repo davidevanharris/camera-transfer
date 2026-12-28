@@ -165,9 +165,20 @@ final class LearnModel {
     /// Forgets every photo read (the profile starts over). Manuals and tip choices stay.
     func startOver() {
         guard !isSample else { return }
+        let running = readTask
         stopReading()
         store.reset()
         load()
+        // A read that was running finishes its current batch after the stop: that batch was written on
+        // top of the fresh start, so it is forgotten again once the read has ended.
+        if let running {
+            Task { [weak self] in
+                await running.value
+                guard let self else { return }
+                self.store.reset()
+                self.load()
+            }
+        }
     }
 
     // MARK: Manuals
