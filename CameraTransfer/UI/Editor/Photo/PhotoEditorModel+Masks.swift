@@ -162,17 +162,26 @@ extension PhotoEditorModel {
 
     // MARK: Brush
 
-    func beginStroke(atView p: PhotoEditPoint, pressure: Double) {
-        guard let component = selectedComponent, case .brush(var strokes) = component.shape else { return }
+    /// Where a brush touch lands on the original. A touch dragged past a strong perspective's
+    /// horizon maps to a point at or near infinity: such points are dropped, and the rest are kept
+    /// within a photo's width of the edge, so a stored stroke never needs billions of dabs.
+    func brushSourcePoint(fromView p: PhotoEditPoint) -> PhotoEditPoint? {
         let s = sourcePoint(fromView: p)
+        guard s.x.isFinite, s.y.isFinite else { return nil }
+        return PhotoEditPoint(x: min(max(s.x, -1), 2), y: min(max(s.y, -1), 2))
+    }
+
+    func beginStroke(atView p: PhotoEditPoint, pressure: Double) {
+        guard let component = selectedComponent, case .brush(var strokes) = component.shape,
+              let s = brushSourcePoint(fromView: p) else { return }
         strokes.append(PhotoEditBrushStroke(points: [PhotoEditBrushPoint(x: s.x, y: s.y, pressure: pressure)], radius: brush.radius,
                                             feather: brush.feather, flow: brush.flow, erase: brush.erase, pressureSize: brush.pressureSize))
         updateComponent(component.id, live: true) { $0.shape = .brush(strokes: strokes) }
     }
 
     func continueStroke(atView p: PhotoEditPoint, pressure: Double) {
-        guard let component = selectedComponent, case .brush(var strokes) = component.shape, !strokes.isEmpty else { return }
-        let s = sourcePoint(fromView: p)
+        guard let component = selectedComponent, case .brush(var strokes) = component.shape, !strokes.isEmpty,
+              let s = brushSourcePoint(fromView: p) else { return }
         if let last = strokes[strokes.count - 1].points.last,
            PhotoEditPoint(x: last.x, y: last.y).distance(to: s) < brush.radius * 0.1 { return }
         strokes[strokes.count - 1].points.append(PhotoEditBrushPoint(x: s.x, y: s.y, pressure: pressure))

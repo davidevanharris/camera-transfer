@@ -193,15 +193,21 @@ enum PhotoEditBrushRaster {
     static func interpolated(_ stroke: PhotoEditBrushStroke, longSide: CGFloat, width: CGFloat, height: CGFloat) -> [(CGPoint, CGFloat)] {
         func radius(_ pressure: Double) -> CGFloat {
             let p = stroke.pressureSize ? 0.3 + 0.7 * min(max(pressure, 0), 1) : 1
-            return max(CGFloat(stroke.radius * p) * longSide, 0.5)
+            let r = CGFloat(stroke.radius * p) * longSide
+            return r.isFinite ? max(r, 0.5) : 0.5
         }
+        // A point far off the photo (a stroke dragged past a strong perspective's horizon) is pulled
+        // back to just outside it, so a segment never needs billions of dabs. Off-photo dabs paint nothing.
+        let margin = longSide
         func point(_ b: PhotoEditBrushPoint) -> CGPoint {
-            CGPoint(x: CGFloat(b.x) * width, y: CGFloat(1 - b.y) * height)
+            CGPoint(x: min(max(CGFloat(b.x) * width, -margin), width + margin),
+                    y: min(max(CGFloat(1 - b.y) * height, -margin), height + margin))
         }
-        guard let first = stroke.points.first else { return [] }
+        let usable = stroke.points.filter { $0.x.isFinite && $0.y.isFinite && $0.pressure.isFinite }
+        guard let first = usable.first else { return [] }
         var dabs: [(CGPoint, CGFloat)] = [(point(first), radius(first.pressure))]
-        for i in 1..<max(stroke.points.count, 1) where i < stroke.points.count {
-            let a = stroke.points[i - 1], b = stroke.points[i]
+        for i in 1..<max(usable.count, 1) where i < usable.count {
+            let a = usable[i - 1], b = usable[i]
             let pa = point(a), pb = point(b)
             let ra = radius(a.pressure), rb = radius(b.pressure)
             let distance = hypot(pb.x - pa.x, pb.y - pa.y)
