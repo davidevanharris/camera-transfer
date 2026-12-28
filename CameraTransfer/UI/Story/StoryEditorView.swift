@@ -1026,10 +1026,15 @@ struct StorySaveSheet: View {
             Label("Couldn\u{2019}t Save", systemImage: "xmark").font(.title2.bold()).foregroundStyle(StoryStyle.failure)
             Text(reason).font(.headline)
             Text(detail)
-            Text("Nothing was saved and nothing was changed. Your edit and its \(model.history.versions.count == 1 ? "version is" : "\(model.history.versions.count) versions are") still here.")
+            Text(StorySaveFailedWording.line(fileMade: model.savedFile != nil, versions: model.history.versions.count))
                 .foregroundStyle(.secondary)
             Spacer()
-            if outOfSpace, let smaller {
+            if model.savedFile != nil {
+                // The video was made but Photos didn't keep it: Share (or Save to Files from there) keeps it.
+                shareFileButton
+                Button("Try Again") { model.save(option) }
+                    .buttonStyle(StoryButtonStyle(primary: false))
+            } else if outOfSpace, let smaller {
                 Button("Save at \(smaller.label) (\(StorySaveEstimate.about(smaller.bytes)))") { model.save(smaller) }
                     .buttonStyle(StoryButtonStyle(primary: true))
                 Button("Try Again at \(option.label)") { model.save(option) }
@@ -1088,6 +1093,18 @@ struct StorySaveSheet: View {
 /// A saved video editor project to open.
 struct StoryEditorProject: Identifiable {
     let id: UUID
+}
+
+/// What a failed save says under its reason: nothing saved, or (when Photos didn't keep the finished video)
+/// that the video is still here to share or save to Files until Story Edit closes.
+enum StorySaveFailedWording {
+    static func line(fileMade: Bool, versions: Int) -> String {
+        let kept = "Your edit and its \(versions == 1 ? "version is" : "\(versions) versions are") still here."
+        if fileMade {
+            return "The video was made but isn\u{2019}t in Photos. Share it or save it to Files before you close Story Edit. \(kept)"
+        }
+        return "Nothing was saved and nothing was changed. \(kept)"
+    }
 }
 
 /// The saved video's details under "Video Saved": "Version 2 · 0:27 · 1080p · 14.6 MB".

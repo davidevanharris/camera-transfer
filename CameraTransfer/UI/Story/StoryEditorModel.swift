@@ -678,6 +678,7 @@ final class StoryEditorModel {
 
     private func startSave(_ option: StorySaveOption, restarted: Bool) {
         guard let plan, let version = current else { return }
+        savedFile = nil
         saveState = .saving(fraction: 0, label: option.label, started: Date())
         saveRestartNote = restarted ? StorySaveWording.restarted : nil
         player.pause()

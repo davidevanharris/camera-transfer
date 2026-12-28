@@ -198,3 +198,14 @@ final class EditorMissingStillTests: XCTestCase {
         XCTAssertEqual(left, [second.lastPathComponent], "no temporary file is left: \(left)")
     }
 }
+
+/// video-story-05: when Photos didn't keep the Story video, the sheet does not say nothing was saved.
+final class StorySaveFailedWordingTests: XCTestCase {
+    func testAVideoPhotosDidNotKeepIsOfferedNotCalledUnsaved() {
+        let made = StorySaveFailedWording.line(fileMade: true, versions: 2)
+        XCTAssertFalse(made.contains("Nothing was saved"), made)
+        XCTAssertTrue(made.contains("Share it or save it to Files"), made)
+        XCTAssertEqual(StorySaveFailedWording.line(fileMade: false, versions: 1),
+                       "Nothing was saved and nothing was changed. Your edit and its version is still here.")
+    }
+}
