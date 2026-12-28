@@ -61,6 +61,11 @@ enum ResultsMerge {
     static func decisionWins(_ x: ResultsDecisionEntry, over y: ResultsDecisionEntry) -> Bool {
         if x.at != y.at { return x.at > y.at }
         if x.by != y.by { return x.by > y.by }
+        // The same time from the same device: a mark wins over a clear. A device whose decisions file could not be
+        // read sends its marks' times as clears; by name alone "undecided" sorted last and took the mark back on
+        // every device.
+        let undecided = CullDecision.undecided.rawValue
+        if (x.decision == undecided) != (y.decision == undecided) { return y.decision == undecided }
         return x.decision > y.decision
     }
 

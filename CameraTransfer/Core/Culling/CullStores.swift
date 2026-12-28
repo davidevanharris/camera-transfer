@@ -169,6 +169,15 @@ final class CullAnalysisCache: @unchecked Sendable {
         withLoaded { entries ?? [:] }
     }
 
+    /// Changes whenever an analysis is stored (results sync writes its analyses again only then). Never reads the
+    /// analyses.
+    var revision: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return storedCount
+    }
+    private var storedCount = 0
+
     /// Number of failure marks for this app version.
     var failureCount: Int {
         withLoaded { failureMarks.values.filter { $0.app == appVersion }.count }
@@ -182,6 +191,7 @@ final class CullAnalysisCache: @unchecked Sendable {
         let key = CullAnalysisKey.storageKey(for: analysis, requested: requested)
         lock.lock()
         defer { lock.unlock() }
+        storedCount &+= 1
         guard analysis.version == FrameAnalysis.currentVersion else {
             // An earlier result updated in place (e.g. the faces refresh on a photo not analysed again yet): it
             // stays an earlier result, so the photo is still analysed again.
@@ -613,6 +623,8 @@ final class CullDecisionStore: @unchecked Sendable {
     /// While `snapshotUnreadable`: shots whose mark was taken away (in the log or since), so a mark only the file
     /// holds does not come back when it is read. Under `lock`.
     private var removedWhileUnreadable: Set<String> = []
+    /// decisions.json was damaged and set aside in this run: the marks it held are gone from `entries`. Under `lock`.
+    private var setAsideThisRun = false
     /// Every change is also written to the per-file record Import and the camera pages read, so a
     /// photo decided on in Cull is never presented as new again.
     let reviewHistory: ReviewHistoryStore?
@@ -956,6 +968,7 @@ final class CullDecisionStore: @unchecked Sendable {
         // Both files go: nothing the file held can come back.
         snapshotUnreadable = false
         removedWhileUnreadable = []
+        setAsideThisRun = false
         lock.unlock()
         writeQueue.sync {
             try? FileManager.default.removeItem(at: fileURL)
@@ -968,6 +981,15 @@ final class CullDecisionStore: @unchecked Sendable {
             postChange(Dictionary(cleared.keys.map { (CullContentID(rawValue: $0), CullDecision.undecided) },
                                   uniquingKeysWith: { first, _ in first }), forgotten: false)
         }
+    }
+
+    /// Whether every mark on this device is known: the file was read whole (not set aside as damaged, not waiting
+    /// to be readable). Results sync sends a missing mark as a clear only then.
+    var loadedCleanly: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        _ = loadLocked()
+        return !snapshotUnreadable && !setAsideThisRun
     }
 
     var count: Int {
@@ -1004,6 +1026,7 @@ final class CullDecisionStore: @unchecked Sendable {
                 let aside = fileURL.deletingLastPathComponent()
                     .appendingPathComponent("decisions.unreadable-\(Int(Date().timeIntervalSince1970)).json")
                 try? FileManager.default.moveItem(at: fileURL, to: aside)
+                setAsideThisRun = true
             }
         case .unreadable:
             // The phone is locked since it started (or a read error): the file is left as it is and read later.
@@ -1034,6 +1057,7 @@ final class CullDecisionStore: @unchecked Sendable {
             let aside = fileURL.deletingLastPathComponent()
                 .appendingPathComponent("decisions.unreadable-\(Int(Date().timeIntervalSince1970)).json")
             try? FileManager.default.moveItem(at: fileURL, to: aside)
+            setAsideThisRun = true
         }
         merged.merge(partial) { _, newer in newer }
         for key in removedWhileUnreadable { merged.removeValue(forKey: key) }

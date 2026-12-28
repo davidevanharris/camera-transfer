@@ -177,6 +177,9 @@ final class ImportLedger: @unchecked Sendable {
     /// `saveUnsaved()`. The session journal keeps what is needed to write them after a relaunch
     /// (`restore(from:)`).
     private var unsaved: [Entry] = []
+    /// Entries recorded in this launch while the file could not be read (`loadLocked`), so they still count as
+    /// imported until it can be.
+    private var recordedWhileUnreadable: [Entry] = []
     /// The duplicate-check index, built once and kept up to date on append (building it from the
     /// whole ledger for every engine run was a cost per unit for culling imports).
     private var providerCache: LedgerProvider?
@@ -212,7 +215,8 @@ final class ImportLedger: @unchecked Sendable {
         defer { lock.unlock() }
         if let providerCache { return providerCache }
         let built = LedgerProvider(identities: loadLocked().filter { $0.destination != .share }.map(\.identity))
-        providerCache = built
+        // Kept only once the ledger was read (see `loadLocked`).
+        if cache != nil { providerCache = built }
         return built
     }
 
@@ -224,7 +228,8 @@ final class ImportLedger: @unchecked Sendable {
         defer { lock.unlock() }
         var all = loadLocked()
         all.append(contentsOf: newEntries)
-        cache = all
+        // Not when the file could not be read: the whole ledger is read again next time.
+        if cache != nil { cache = all } else { recordedWhileUnreadable.append(contentsOf: newEntries) }
         providerCache?.add(newEntries.filter { $0.destination != .share }.map(\.identity))
         unsaved.append(contentsOf: newEntries)
         try writeUnsavedLocked()
@@ -317,6 +322,7 @@ final class ImportLedger: @unchecked Sendable {
         cache = []
         unsaved = []
         providerCache = nil
+        recordedWhileUnreadable = []
         try? FileManager.default.removeItem(at: fileURL)
     }
 
@@ -324,8 +330,20 @@ final class ImportLedger: @unchecked Sendable {
         if let cache { return cache }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
-        let result: [Entry] = JSONLines.read(fileURL).compactMap { try? decoder.decode(Entry.self, from: $0) }
+        let data: Data
+        switch ChangeLog.readSnapshot(fileURL) {
+        case .data(let contents): data = contents
+        case .missing: data = Data()
+        case .unreadable:
+            // There but not readable yet (a phone locked since it started): not taken for "nothing imported" for
+            // the rest of the launch; read again next time. What this launch records is kept with it.
+            return recordedWhileUnreadable
+        }
+        let lines = data.split(separator: 0x0A, omittingEmptySubsequences: true)
+        // With what could not be written yet (not in the file).
+        let result: [Entry] = lines.compactMap { try? decoder.decode(Entry.self, from: Data($0)) } + unsaved
         cache = result
+        recordedWhileUnreadable = []
         return result
     }
 }

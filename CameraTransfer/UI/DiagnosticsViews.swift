@@ -321,13 +321,7 @@ struct DiagnosticsScreen: View {
                     SettingsLabel(title: "Sony A7CR receiver activity", symbol: CameraModel.sony.tileSymbol, tint: .gray)
                 }
                 NavigationLink {
-                    ScrollView {
-                        DebugLogView(lines: ImportLog.shared.lines(), title: "Import Log",
-                                     onClear: { ImportLog.shared.clear() }, startsExpanded: true)
-                            .padding()
-                    }
-                    .navigationTitle("Import Log")
-                    .navigationBarTitleDisplayMode(.inline)
+                    ImportLogPage()
                 } label: {
                     SettingsLabel(title: "Import Log", symbol: "square.and.arrow.down", tint: .gray)
                 }
@@ -370,5 +364,28 @@ struct DiagnosticsScreen: View {
         // The same name as the Settings row, shrunk to fit beside Back and Close (it was cut off as "Troubleshooti…").
         .dsInlineTitle("Logs and Troubleshooting")
         .onAppear { refused = NetworkPolicyLog.shared.lines }
+    }
+}
+
+/// The import log, read off the main thread when the page opens (the list that links to it no longer reads up to
+/// 2 MB on the main thread each time it is drawn).
+private struct ImportLogPage: View {
+    @State private var lines: [String]?
+
+    var body: some View {
+        ScrollView {
+            if let lines {
+                DebugLogView(lines: lines, title: "Import Log",
+                             onClear: { ImportLog.shared.clear(); self.lines = [] }, startsExpanded: true)
+                    .padding()
+            } else {
+                ProgressView().padding()
+            }
+        }
+        .navigationTitle("Import Log")
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            lines = await Task.detached(priority: .userInitiated) { ImportLog.shared.lines() }.value
+        }
     }
 }

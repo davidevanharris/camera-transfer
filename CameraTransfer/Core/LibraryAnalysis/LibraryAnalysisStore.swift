@@ -57,37 +57,74 @@ final class LibraryAnalysisStore: @unchecked Sendable {
         let fm = FileManager.default
         try? fm.createDirectory(at: directory, withIntermediateDirectories: true,
                                 attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication])
+        lastOpenAttempt = ProcessInfo.processInfo.systemUptime
         for attempt in 0..<2 {
-            if tryOpenLocked() { return }
-            // Unusable: set it aside and start a fresh file (the second try cannot meet the same file).
-            closeLocked()
-            moveAsideLocked(reason: attempt == 0 ? "unreadable" : "unreadable-again")
+            switch tryOpenLocked() {
+            case .ok:
+                return
+            case .unavailable:
+                // Not readable now (the phone not unlocked since it started, busy, out of memory or space): the
+                // file is left as it is and opened again later. Setting it aside lost every result.
+                closeLocked()
+                log("Library Analysis: its store cannot be opened now; trying again later")
+                return
+            case .damaged:
+                // Damaged or from another version: set it aside and start a fresh file (the second try cannot
+                // meet the same file).
+                closeLocked()
+                moveAsideLocked(reason: attempt == 0 ? "unreadable" : "unreadable-again")
+            }
         }
         log("Library Analysis: could not open its store; results are not saved this time")
     }
 
-    /// True when the file is open, checked and has the current schema.
-    private func tryOpenLocked() -> Bool {
+    private enum OpenResult { case ok, damaged, unavailable }
+
+    /// When the last open was tried (uptime), so a store that could not be opened is tried again now and then.
+    private var lastOpenAttempt: TimeInterval = 0
+
+    /// The store could not be opened before: tries again, at most every few seconds.
+    private func reopenIfNeededLocked() {
+        guard db == nil, ProcessInfo.processInfo.systemUptime - lastOpenAttempt > 5 else { return }
+        openLocked()
+    }
+
+    private static func isDamage(_ code: Int32) -> Bool {
+        let primary = code & 0xFF
+        return primary == SQLITE_CORRUPT || primary == SQLITE_NOTADB
+    }
+
+    /// `.ok` when the file is open, checked and has the current schema; `.damaged` only when SQLite says the file
+    /// itself is bad (or it is another version's); `.unavailable` for anything else.
+    private func tryOpenLocked() -> OpenResult {
         var handle: OpaquePointer?
         let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX
-        guard sqlite3_open_v2(fileURL.path, &handle, flags, nil) == SQLITE_OK, let handle else {
+        let opened = sqlite3_open_v2(fileURL.path, &handle, flags, nil)
+        guard opened == SQLITE_OK, let handle else {
             if let handle { sqlite3_close_v2(handle) }
-            return false
+            return Self.isDamage(opened) ? .damaged : .unavailable
         }
         db = handle
         sqlite3_busy_timeout(handle, 2000)
-        guard let check = queryTextLocked("PRAGMA quick_check"), check == "ok" else { return false }
-        guard let version = queryIntLocked("PRAGMA user_version") else { return false }
+        var statement: OpaquePointer?
+        let prepared = sqlite3_prepare_v2(handle, "PRAGMA quick_check", -1, &statement, nil)
+        guard prepared == SQLITE_OK, let statement else { return Self.isDamage(prepared) ? .damaged : .unavailable }
+        let stepped = sqlite3_step(statement)
+        let check = stepped == SQLITE_ROW ? sqlite3_column_text(statement, 0).map { String(cString: $0) } : nil
+        sqlite3_finalize(statement)
+        guard stepped == SQLITE_ROW else { return Self.isDamage(stepped) ? .damaged : .unavailable }
+        guard check == "ok" else { return .damaged }
+        guard let version = queryIntLocked("PRAGMA user_version") else { return .unavailable }
         if version != 0 && version != Int(Self.schemaVersion) {
             log("Library Analysis: store from another version (\(version)); starting again")
-            return false
+            return .damaged
         }
         _ = execLocked("PRAGMA journal_mode=WAL")
         _ = execLocked("PRAGMA synchronous=NORMAL")
         if version == 0 {
-            guard execLocked(Self.createSQL), execLocked("PRAGMA user_version = \(Self.schemaVersion)") else { return false }
+            guard execLocked(Self.createSQL), execLocked("PRAGMA user_version = \(Self.schemaVersion)") else { return .unavailable }
         }
-        return true
+        return .ok
     }
 
     private func closeLocked() {
@@ -119,7 +156,7 @@ final class LibraryAnalysisStore: @unchecked Sendable {
         guard primary == SQLITE_CORRUPT || primary == SQLITE_NOTADB else { return }
         closeLocked()
         moveAsideLocked(reason: "damaged")
-        _ = tryOpenLocked()
+        if tryOpenLocked() != .ok { closeLocked() }
     }
 
     static let columns = """
@@ -150,6 +187,7 @@ final class LibraryAnalysisStore: @unchecked Sendable {
 
     @discardableResult
     private func execLocked(_ sql: String) -> Bool {
+        reopenIfNeededLocked()
         guard let db else { return false }
         let code = sqlite3_exec(db, sql, nil, nil, nil)
         if code != SQLITE_OK {
@@ -182,6 +220,7 @@ final class LibraryAnalysisStore: @unchecked Sendable {
     @discardableResult
     private func runLocked(_ sql: String, bind: (OpaquePointer) -> Void = { _ in },
                            row: (OpaquePointer) -> Bool = { _ in true }) -> Bool {
+        reopenIfNeededLocked()
         guard let db else { return false }
         var statement: OpaquePointer?
         let prepared = sqlite3_prepare_v2(db, sql, -1, &statement, nil)
