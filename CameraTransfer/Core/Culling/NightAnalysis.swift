@@ -227,8 +227,13 @@ final class NightAnalysisStateStore: @unchecked Sendable {
     func update(_ change: (inout NightAnalysisState) -> Void) {
         lock.lock()
         defer { lock.unlock() }
-        var state = (try? Data(contentsOf: fileURL)).flatMap { try? JSONDecoder().decode(NightAnalysisState.self, from: $0) }
-            ?? NightAnalysisState()
+        let read = StoreFileRead.read(fileURL)
+        // There but not readable now: writing would forget the days already done. Left for a later night.
+        if read == .unavailable { return }
+        var state: NightAnalysisState = {
+            guard case .data(let data) = read else { return NightAnalysisState() }
+            return (try? JSONDecoder().decode(NightAnalysisState.self, from: data)) ?? NightAnalysisState()
+        }()
         state.forgetIfAnalysisChanged()
         change(&state)
         try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)

@@ -36,15 +36,24 @@ final class LibraryAnalysisStore: @unchecked Sendable {
     var fileURL: URL { directory.appendingPathComponent(Self.fileName) }
     private let lock = NSLock()
     private var db: OpaquePointer?
-    /// Files set aside because they could not be used (for the log and tests).
-    private(set) var setAside: [URL] = []
+    private var setAsideFiles: [URL] = []
+    /// Two files in a row were unusable: not tried again in this run of the app.
+    private var gaveUp = false
     var log: (String) -> Void = { _ in }
 
+    /// Files set aside because they could not be used (for the log and tests). Opens the store first.
+    var setAside: [URL] {
+        lock.lock()
+        defer { lock.unlock() }
+        ensureOpenLocked()
+        return setAsideFiles
+    }
+
+    /// Opens nothing: the file is opened (and checked, which reads all of it) at the first use, off the main thread
+    /// where the analysis runs. Opening it here ran that check on the main thread while the app launched, as the
+    /// background task is registered (`LibraryAnalysisBackground.registerAtLaunch`).
     init(directory: URL) {
         self.directory = directory
-        lock.lock()
-        openLocked()
-        lock.unlock()
     }
 
     deinit {
@@ -53,41 +62,81 @@ final class LibraryAnalysisStore: @unchecked Sendable {
 
     // MARK: Opening
 
+    /// Opens the file when it is not open yet. A file that cannot be opened now (the device is locked, I/O) is
+    /// left as it is and opened at a later use; only one that is damaged or of another version is set aside.
+    private func ensureOpenLocked() {
+        guard db == nil, !gaveUp else { return }
+        openLocked()
+    }
+
     private func openLocked() {
         let fm = FileManager.default
         try? fm.createDirectory(at: directory, withIntermediateDirectories: true,
                                 attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication])
         for attempt in 0..<2 {
-            if tryOpenLocked() { return }
-            // Unusable: set it aside and start a fresh file (the second try cannot meet the same file).
-            closeLocked()
-            moveAsideLocked(reason: attempt == 0 ? "unreadable" : "unreadable-again")
+            switch tryOpenLocked() {
+            case .open:
+                return
+            case .notNow:
+                closeLocked()
+                log("Library Analysis: its store cannot be opened now; it is opened again later")
+                return
+            case .unusable:
+                // Damaged or another version: set it aside and start a fresh file (the second try cannot meet the
+                // same file).
+                closeLocked()
+                moveAsideLocked(reason: attempt == 0 ? "unreadable" : "unreadable-again")
+            }
         }
+        gaveUp = true
         log("Library Analysis: could not open its store; results are not saved this time")
     }
 
-    /// True when the file is open, checked and has the current schema.
-    private func tryOpenLocked() -> Bool {
+    enum OpenResult: Equatable {
+        case open
+        /// Damaged, not a database, or written by another schema version: set aside.
+        case unusable
+        /// Not readable now (locked, busy, I/O, no permission): left as it is.
+        case notNow
+    }
+
+    /// Whether an SQLite result code says the file itself is damaged (as opposed to not readable now). Pure.
+    static func isDamage(_ code: Int32) -> Bool {
+        let primary = code & 0xFF
+        return primary == SQLITE_CORRUPT || primary == SQLITE_NOTADB
+    }
+
+    private func tryOpenLocked() -> OpenResult {
         var handle: OpaquePointer?
         let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX
-        guard sqlite3_open_v2(fileURL.path, &handle, flags, nil) == SQLITE_OK, let handle else {
+        let opened = sqlite3_open_v2(fileURL.path, &handle, flags, nil)
+        guard opened == SQLITE_OK, let handle else {
             if let handle { sqlite3_close_v2(handle) }
-            return false
+            return Self.isDamage(opened) ? .unusable : .notNow
         }
         db = handle
         sqlite3_busy_timeout(handle, 2000)
-        guard let check = queryTextLocked("PRAGMA quick_check"), check == "ok" else { return false }
-        guard let version = queryIntLocked("PRAGMA user_version") else { return false }
+        guard let check = queryTextLocked("PRAGMA quick_check") else {
+            return Self.isDamage(sqlite3_extended_errcode(handle)) ? .unusable : .notNow
+        }
+        guard check == "ok" else { return .unusable }
+        guard let version = queryIntLocked("PRAGMA user_version") else {
+            return Self.isDamage(sqlite3_extended_errcode(handle)) ? .unusable : .notNow
+        }
         if version != 0 && version != Int(Self.schemaVersion) {
             log("Library Analysis: store from another version (\(version)); starting again")
-            return false
+            return .unusable
         }
-        _ = execLocked("PRAGMA journal_mode=WAL")
-        _ = execLocked("PRAGMA synchronous=NORMAL")
+        // Straight on the handle: the helpers' damage recovery would close it under this function.
+        _ = sqlite3_exec(handle, "PRAGMA journal_mode=WAL", nil, nil, nil)
+        _ = sqlite3_exec(handle, "PRAGMA synchronous=NORMAL", nil, nil, nil)
         if version == 0 {
-            guard execLocked(Self.createSQL), execLocked("PRAGMA user_version = \(Self.schemaVersion)") else { return false }
+            for sql in [Self.createSQL, "PRAGMA user_version = \(Self.schemaVersion)"] {
+                let code = sqlite3_exec(handle, sql, nil, nil, nil)
+                guard code == SQLITE_OK else { return Self.isDamage(code) ? .unusable : .notNow }
+            }
         }
-        return true
+        return .open
     }
 
     private func closeLocked() {
@@ -104,7 +153,7 @@ final class LibraryAnalysisStore: @unchecked Sendable {
             let target = directory.appendingPathComponent("library-\(reason)-\(stamp).sqlite\(suffix)")
             try? fm.removeItem(at: target)
             if (try? fm.moveItem(at: source, to: target)) != nil {
-                if suffix.isEmpty { setAside.append(target) }
+                if suffix.isEmpty { setAsideFiles.append(target) }
             } else {
                 // Cannot rename (should not happen in our own folder): remove so a fresh file can start.
                 try? fm.removeItem(at: source)
@@ -115,11 +164,10 @@ final class LibraryAnalysisStore: @unchecked Sendable {
 
     /// After an error that says the file is damaged: set it aside and start again.
     private func recoverIfCorruptLocked(_ code: Int32) {
-        let primary = code & 0xFF
-        guard primary == SQLITE_CORRUPT || primary == SQLITE_NOTADB else { return }
+        guard Self.isDamage(code) else { return }
         closeLocked()
         moveAsideLocked(reason: "damaged")
-        _ = tryOpenLocked()
+        if tryOpenLocked() != .open { closeLocked() }
     }
 
     static let columns = """
@@ -150,6 +198,7 @@ final class LibraryAnalysisStore: @unchecked Sendable {
 
     @discardableResult
     private func execLocked(_ sql: String) -> Bool {
+        ensureOpenLocked()
         guard let db else { return false }
         let code = sqlite3_exec(db, sql, nil, nil, nil)
         if code != SQLITE_OK {
@@ -182,6 +231,7 @@ final class LibraryAnalysisStore: @unchecked Sendable {
     @discardableResult
     private func runLocked(_ sql: String, bind: (OpaquePointer) -> Void = { _ in },
                            row: (OpaquePointer) -> Bool = { _ in true }) -> Bool {
+        ensureOpenLocked()
         guard let db else { return false }
         var statement: OpaquePointer?
         let prepared = sqlite3_prepare_v2(db, sql, -1, &statement, nil)
@@ -530,11 +580,17 @@ final class LibraryAnalysisRunStore: @unchecked Sendable {
     func load() -> LARunState {
         lock.lock()
         defer { lock.unlock() }
-        return loadLocked()
+        return loadLocked() ?? LARunState()
     }
 
-    private func loadLocked() -> LARunState {
-        guard let data = try? Data(contentsOf: fileURL) else { return LARunState() }
+    /// Nil when the file is there but cannot be read now (`StoreFileRead.unavailable`): nothing is set aside then.
+    private func loadLocked() -> LARunState? {
+        let data: Data
+        switch StoreFileRead.read(fileURL) {
+        case .missing: return LARunState()
+        case .unavailable: return nil
+        case .data(let read): data = read
+        }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
         if let state = try? decoder.decode(LARunState.self, from: data), state.schema == LARunState.currentSchema {
@@ -571,7 +627,12 @@ final class LibraryAnalysisRunStore: @unchecked Sendable {
     func update(_ change: (inout LARunState) -> Void) -> LARunState {
         lock.lock()
         defer { lock.unlock() }
-        var state = loadLocked()
+        guard var state = loadLocked() else {
+            // Not readable now: writing would replace the saved run with a fresh one. The change is not saved.
+            var fresh = LARunState()
+            change(&fresh)
+            return fresh
+        }
         change(&state)
         saveLocked(state)
         return state

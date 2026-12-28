@@ -287,6 +287,9 @@ final class CullSessionIndexStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         var contents = loadLocked()
+        // The file is there but cannot be read now (locked device, I/O): writing would replace the whole list with
+        // this one change. The change is dropped; the list on disk stays as it is.
+        guard cached != nil else { return }
         let before = contents
         change(&contents)
         guard contents != before else { return }
@@ -306,14 +309,20 @@ final class CullSessionIndexStore: @unchecked Sendable {
         try? FileManager.default.removeItem(at: fileURL)
     }
 
-    /// A missing, unreadable or newer-format file reads as empty, never as an error.
+    /// A missing, damaged or newer-format file reads as empty, never as an error. A file that is there but cannot
+    /// be read now (`StoreFileRead.unavailable`) reads as empty too, but is not remembered: it is read again next time.
     private func loadLocked() -> Contents {
         if let cached { return cached }
         var loaded = Contents()
-        if let data = try? Data(contentsOf: fileURL),
-           let decoded = try? JSONDecoder().decode(Contents.self, from: data),
-           decoded.version <= Contents.currentVersion {
-            loaded = decoded
+        switch StoreFileRead.read(fileURL) {
+        case .unavailable:
+            return loaded
+        case .data(let data):
+            if let decoded = try? JSONDecoder().decode(Contents.self, from: data), decoded.version <= Contents.currentVersion {
+                loaded = decoded
+            }
+        case .missing:
+            break
         }
         cached = loaded
         return loaded
