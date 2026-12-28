@@ -23,7 +23,7 @@ enum PhotoEditBatch {
                        sourceIsRAW: Bool, targetIsRAW: Bool) -> PhotoEditDocument {
         let base = existing ?? PhotoEditDocument()
         guard let source, !sections.isEmpty else { return base }
-        var result = PhotoEditSync.apply(source, to: base, sections: sections, bothRAW: sourceIsRAW && targetIsRAW)
+        var result = PhotoEditSync.apply(source, to: base, sections: sections, bothRAW: sourceIsRAW && targetIsRAW, targetIsRAW: targetIsRAW)
         result.modified = Date()
         return result
     }

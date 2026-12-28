@@ -622,14 +622,14 @@ final class PhotoEditorModel {
         let clipboard = PhotoEditClipboard.shared
         guard let copied = clipboard.document else { return }
         let before = document.develop
-        document = PhotoEditSync.apply(copied, to: document, sections: clipboard.sections, bothRAW: clipboard.fromRAW && isRAW)
+        document = PhotoEditSync.apply(copied, to: document, sections: clipboard.sections, bothRAW: clipboard.fromRAW && isRAW, targetIsRAW: isRAW)
         groupIndex = 0
         if document.develop != before { commitDevelop("Paste Edits") } else { commit("Paste Edits") }
     }
 
     func applyPreset(_ preset: PhotoEditPreset) {
         let before = document.develop
-        document = preset.apply(to: document, bothRAW: isRAW)
+        document = preset.apply(to: document, bothRAW: isRAW, targetIsRAW: isRAW)
         groupIndex = 0
         if document.develop != before { commitDevelop("Preset \(preset.name)") } else { commit("Preset \(preset.name)") }
     }
