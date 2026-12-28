@@ -223,6 +223,24 @@ final class WirelessNightTests: XCTestCase {
         XCTAssertNil(CameraBrowserViewModel.cameraNetworkCheck(CameraHTTP.parseBaseURL("[::1]")))
     }
 
+    // MARK: A full device
+
+    /// URLSession reports a full device as "cannot write to file": the message blamed the Wi-Fi
+    /// ("Move closer to the camera") instead of saying this device is full.
+    func testAFullDeviceIsNamedNotBlamedOnTheWiFi() {
+        let full: [Error] = [URLError(.cannotWriteToFile), URLError(.cannotCreateFile),
+                             NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError),
+                             POSIXError(.ENOSPC),
+                             NSError(domain: NSCocoaErrorDomain, code: 4, userInfo: [NSUnderlyingErrorKey: POSIXError(.ENOSPC)])]
+        for error in full {
+            let message = CameraError.userMessage(for: error, baseURL: nil)
+            XCTAssertTrue(message.contains("is full"), message)
+            XCTAssertFalse(message.contains("closer"), message)
+        }
+        XCTAssertFalse(CameraError.userMessage(for: URLError(.networkConnectionLost), baseURL: nil).contains("is full"))
+        XCTAssertFalse(CameraError.isStorageFull(URLError(.timedOut)))
+    }
+
     // MARK: Camera dates
 
     func testImpossibleFATDatesAreNotShiftedIntoTheNextMonth() {
