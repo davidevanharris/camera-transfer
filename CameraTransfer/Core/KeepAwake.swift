@@ -33,10 +33,26 @@ enum KeepAwake {
     }
 
     static func end(_ reason: Reason) {
+        owners[reason] = nil
         guard active.remove(reason) != nil else { return }
         if !isKeepingAwake { apply(false) }
         if reportsActivity { ActivityCenter.shared.end(ActivityKind.from(reason), source: .keepAwake) }
         LiveActivityKeepAwake.ended(reason)
+    }
+
+    /// Who started each reason through `begin(_:owner:)`.
+    private(set) static var owners: [Reason: Set<String>] = [:]
+
+    /// A reason that several jobs can hold at once (two clip finders, Story's transcription and Search's):
+    /// it ends only when the last of them ends, so one finishing never lets the screen lock while another runs.
+    static func begin(_ reason: Reason, owner: String) {
+        owners[reason, default: []].insert(owner)
+        if !active.contains(reason) { begin(reason) }
+    }
+
+    static func end(_ reason: Reason, owner: String) {
+        guard owners[reason]?.remove(owner) != nil else { return }
+        if owners[reason]?.isEmpty ?? true { end(reason) }
     }
 
     /// Keeps the screen on for `owner` (no activity pill).
