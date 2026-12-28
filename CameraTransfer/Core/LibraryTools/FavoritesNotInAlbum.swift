@@ -312,6 +312,9 @@ enum FavAlbumMatcher {
         // 3. The answers. Anything left with a candidate that is still free is "Probably".
         var doubts: [String: FavAlbumDoubt] = [:]
         for pair in pairs where libraryTaken[pair.library.id] == nil {
+            // Taken a whole number of quarter hours apart is a coincidence for one album item in a few
+            // hundred; with a different file name or shape as well, it is another photo, not a doubt.
+            if pair.evidence.time == .zoneShifted, pair.evidence.nameAgrees == false || !pair.evidence.shapeAgrees { continue }
             if !albumTaken.contains(pair.album.id) {
                 let doubt: FavAlbumDoubt = undecided.contains(pair.library.id) && pair.evidence.isPlain ? .severalAlike : pair.evidence.doubt
                 if doubts[pair.library.id] == nil || doubt == .severalAlike { doubts[pair.library.id] = doubt }
@@ -457,6 +460,25 @@ enum FavAlbumSelection {
     /// album, minus those already handed to the share sheet. "Probably" is never selected by default.
     static func defaults(shown: [FavAlbumItem], outcomes: [String: FavAlbumOutcome], sent: Set<String> = []) -> Set<String> {
         Set(shown.filter { outcomes[$0.id]?.status == .notInAlbum && !sent.contains($0.id) }.map(\.id))
+    }
+
+    /// After checking the same album again (back from Photos, pull to refresh): a photo whose finding did
+    /// not change keeps the choice the person made; a new photo, or one whose finding changed, gets the
+    /// default. Otherwise photos they left out on purpose would be shared after all.
+    static func afterRecheck(previous: Set<String>, previousOutcomes: [String: FavAlbumOutcome], shown: [FavAlbumItem],
+                             outcomes: [String: FavAlbumOutcome], sent: Set<String> = []) -> Set<String> {
+        let fresh = defaults(shown: shown, outcomes: outcomes, sent: sent)
+        var result = Set<String>()
+        for item in shown {
+            let before = previousOutcomes[item.id]?.status
+            let now = outcomes[item.id]?.status
+            if let before, before == now {
+                if previous.contains(item.id) { result.insert(item.id) }
+            } else if fresh.contains(item.id) {
+                result.insert(item.id)
+            }
+        }
+        return result
     }
 }
 

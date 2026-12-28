@@ -333,3 +333,15 @@ struct LTHealthReport: Equatable, Sendable {
     var actionNeeded: Bool { LTHealthCategory.allCases.contains { $0.group == .actionNeeded && count($0) > 0 } }
     var checkedAt: Date?
 }
+
+/// Items marked "not a problem" in one Library Check finding. Kept per finding: the same photo can be in
+/// several (a RAW-only photo from a camera whose clock was reset is in Date Errors and RAW Without JPEG),
+/// and marking it in one must not hide it from the others. Entries saved before this were bare ids, and
+/// only Date Errors could be marked then.
+enum LTHealthDismissals {
+    static func key(_ id: String, _ category: LTHealthCategory) -> String { category.rawValue + "|" + id }
+
+    static func isDismissed(_ id: String, in category: LTHealthCategory, saved: Set<String>) -> Bool {
+        saved.contains(key(id, category)) || (category == .badDates && saved.contains(id))
+    }
+}

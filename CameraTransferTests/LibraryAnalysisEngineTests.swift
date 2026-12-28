@@ -423,6 +423,21 @@ final class LibraryAnalysisEngineTests: LibraryAnalysisTestCase {
         XCTAssertEqual(outcome, .finished)
     }
 
+    func testSelectedPhotosAccessKeepsResultsForTheRestOfTheLibrary() async {
+        let stubs = laStubs(years: [2024, 2025], perYear: 5)
+        let library = LAFakeLibrary(stubs)
+        _ = await makeEngine(library, LAFakeAnalyzer()).run(stop: LAStopFlag())
+        XCTAssertEqual(store.counts().analysed, 10)
+        // Access changed to "Selected Photos" with one photo picked: the other nine are out of sight, not gone.
+        library.set(Array(stubs.prefix(1)))
+        library.accessValue = .limited
+        _ = await makeEngine(library, LAFakeAnalyzer()).run(stop: LAStopFlag())
+        XCTAssertEqual(store.counts().rows, 10)
+        library.set([])
+        _ = await makeEngine(library, LAFakeAnalyzer()).run(stop: LAStopFlag())
+        XCTAssertEqual(store.counts().rows, 10, "no photos picked must not delete every result")
+    }
+
     // MARK: Planner and budget
 
     func testPlannerSortsNewestFirstAndSkipsDone() {

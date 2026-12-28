@@ -180,6 +180,9 @@ final class FavAlbumModel {
     private func finish(_ run: Int, favorites: [FavAlbumItem], outcomes: [String: FavAlbumOutcome], newest: Date?,
                         permissions: (add: Bool, remove: Bool)) {
         guard run == generation else { return }
+        // The same album checked again: the person's choices are kept (see FavAlbumSelection.afterRecheck).
+        let previousOutcomes = self.outcomes
+        let previousSelection = selection
         self.favorites = FavAlbumLayout.newestFirst(favorites)
         items = Dictionary(favorites.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         self.outcomes = outcomes
@@ -192,6 +195,11 @@ final class FavAlbumModel {
         control = nil
         task = nil
         rebuild(resetSelection: true)
+        if !previousOutcomes.isEmpty {
+            let shown = since.filter(self.favorites, now: now(), newestInAlbum: newestInAlbum)
+            selection = FavAlbumSelection.afterRecheck(previous: previousSelection, previousOutcomes: previousOutcomes, shown: shown,
+                                                       outcomes: outcomes, sent: sent)
+        }
     }
 
     private func stopped(_ run: Int, problem: String?) {

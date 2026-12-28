@@ -301,7 +301,10 @@ final class LibraryAnalysisEngine: @unchecked Sendable {
         }
         let years = await library.years()
         let total = years.reduce(0) { $0 + max(0, $1.count) }
-        store.removeYears(notIn: Set(years.map(\.year)))
+        // Only with full access is a photo that is not listed really gone. With "Selected Photos" (or access
+        // taken away meanwhile) the rest of the library is just out of sight: its saved results stay.
+        let seesWholeLibrary = access == .full && library.access() == .full
+        if seesWholeLibrary { store.removeYears(notIn: Set(years.map(\.year))) }
         let now = clock.now()
         runStore.update { state in
             if state.phase != .running && state.phase != .paused {
@@ -324,7 +327,9 @@ final class LibraryAnalysisEngine: @unchecked Sendable {
             runStore.update { $0.currentYear = entry.year }
             let stubs = await library.stubs(year: entry.year)
             if let reason = check(stop) { return pausedOutcome(reason, total: total) }
-            store.removeMissing(year: entry.year, keeping: Set(stubs.map(\.id)))
+            if seesWholeLibrary, library.access() == .full {
+                store.removeMissing(year: entry.year, keeping: Set(stubs.map(\.id)))
+            }
             let plan = LAPlanner.plan(stubs: stubs, stored: store.keys(year: entry.year))
             for stub in plan.favoriteChanges { store.updateFavorite(stub.id, favorite: stub.favorite) }
             for stub in plan.giveUp {
