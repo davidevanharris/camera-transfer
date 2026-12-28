@@ -146,6 +146,26 @@ final class CameraBrowserViewModel: AutoTransferHost {
         if camera == .ricoh {
             listenForRicohPowerOn()
         }
+        listenForBackground()
+    }
+
+    /// The time-left figure pauses only while the app is really in the background, whichever screen is
+    /// shown: it listened only on the download bar (so leaving with another screen in front was never
+    /// seen) and took a pulled-down Control Center (inactive, the download still running) for background.
+    private func listenForBackground() {
+        let center = NotificationCenter.default
+        for (name, active) in [(UIApplication.didEnterBackgroundNotification, false),
+                               (UIApplication.willEnterForegroundNotification, true)] {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.setDownloadInForeground(active) }
+            }
+        }
+    }
+
+    /// Whether time in this app state counts for the download speed: everything but the background
+    /// (inactive is Control Center, a system alert or the app switcher, with the app still on screen).
+    nonisolated static func countsTowardSpeed(_ state: UIApplication.State) -> Bool {
+        state != .background
     }
 
     // MARK: Derived state
@@ -1194,7 +1214,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
         downloadBackground.begin(name: "CameraTransfer.\(camera.rawValue).download",
                                  title: "Downloading from \(camera.shortName)", subtitle: PhotosWording.items(items.count))
         downloadEstimate = WirelessDownloadEstimate(files: items, listed: photos, remembered: speedMemory.sizes(camera))
-        if UIApplication.shared.applicationState != .active { downloadEstimate?.pause(at: Date()) }
+        if !Self.countsTowardSpeed(UIApplication.shared.applicationState) { downloadEstimate?.pause(at: Date()) }
         timeLeftText = downloadEstimate?.text
         // Now and then without progress too, so a stalled camera does not leave a figure counting down.
         estimateTicker = Task { [weak self] in

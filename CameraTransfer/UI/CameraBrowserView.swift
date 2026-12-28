@@ -941,7 +941,6 @@ struct RemoteThumbnailCell: View {
 
 struct DownloadProgressPanel: View {
     let model: CameraBrowserViewModel
-    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
@@ -964,9 +963,7 @@ struct DownloadProgressPanel: View {
             }
             Footnote(WirelessDownloadWording.keepOpen)
         }
-        .onChange(of: scenePhase) { _, phase in
-            model.setDownloadInForeground(phase == .active)
-        }
+        // Background and foreground reach the model itself (CameraBrowserViewModel.listenForBackground).
         .padding(Spacing.l)
         .dsFloatingBar()
         .padding(.horizontal, Spacing.m)
