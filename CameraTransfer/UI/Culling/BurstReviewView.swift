@@ -1911,7 +1911,8 @@ struct BurstReviewView: View {
     private func requestDecision(_ decision: CullDecision, burst: CullBurstState) {
         guard let current else { return }
         if paneIDs.count == 1, displayImage(current) != nil {
-            swipeRequest = CullSwipeRequest(kind: decision == .keep ? .keep : .reject)
+            guard CullViewerRules.acceptsDecisionPress(pending: swipeRequest, shown: current) else { return }
+            swipeRequest = CullSwipeRequest(kind: decision == .keep ? .keep : .reject, frameID: current)
         } else {
             decide(decision, id: current, burst: burst, advance: true)
         }

@@ -71,6 +71,9 @@ struct CullSwipeRequest: Equatable {
     enum Kind: Equatable { case keep, reject, favorite }
     let id = UUID()
     let kind: Kind
+    /// The frame on screen when the button was pressed (Keep and Reject), and when.
+    var frameID: CullContentID? = nil
+    var made = Date()
 }
 
 /// Pinch-zoomable image (UIScrollView) inside a container that also shows the neighbouring frames, so

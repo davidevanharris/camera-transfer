@@ -1,0 +1,82 @@
+import XCTest
+@testable import CameraTransfer
+
+/// Cull screen fixes from the 1228 review (cull-ui-01 to cull-ui-08). All data is synthetic.
+@MainActor
+final class CullUIReviewFixTests: XCTestCase {
+    private var folder: URL!
+    private let base = 1_700_000_000.0
+    private var started: [CullSessionModel] = []
+
+    override func setUp() {
+        super.setUp()
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("cull-ui-fix-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() {
+        for model in started { model.close() }
+        started = []
+        try? FileManager.default.removeItem(at: folder)
+        super.tearDown()
+    }
+
+    // MARK: Helpers
+
+    private func makeModel(decisionStore: CullDecisionStore? = nil, showSingles: Bool = false) -> CullSessionModel {
+        let defaults = UserDefaults(suiteName: "cull-ui-fix-\(UUID().uuidString)")!
+        let model = CullSessionModel(analyzer: FakeAnalyzer(),
+                                     cache: CullAnalysisCache(directory: folder),
+                                     decisionStore: decisionStore ?? CullDecisionStore(directory: folder),
+                                     burstEditStore: CullBurstEditStore(directory: folder),
+                                     cameraFilterStore: CullCameraFilterStore(defaults: defaults),
+                                     favoriteStore: CullFavoriteStore(directory: folder))
+        model.makeBackgroundWork = { nil }
+        model.speciesEnabled = { false }
+        model.forceShowSingles = showSingles
+        started.append(model)
+        return model
+    }
+
+    private func shot(_ name: String, at time: Double, paired: [String] = []) -> CullItem {
+        let date = Date(timeIntervalSince1970: time)
+        return CullItem(id: .file(filename: name + ".JPG", captureDate: date, size: 100), name: name, captureDate: date,
+                        cameraKey: "Cam", pairedAssetIdentifiers: paired, cameraName: "Cam")
+    }
+
+    /// A burst of `frames` frames 0.1 s apart, starting `minutes` after the base time.
+    private func burst(_ prefix: String, frames: Int, minutes: Double) -> [CullItem] {
+        (0..<frames).map { shot("\(prefix)\($0)", at: base + minutes * 60 + Double($0) * 0.1) }
+    }
+
+    private func single(_ name: String, minutes: Double) -> CullItem {
+        shot(name, at: base + minutes * 60)
+    }
+
+    private func start(_ model: CullSessionModel, _ items: [CullItem], failing: Set<String> = []) async {
+        model.start(FakeCullSource(items: items, failing: failing))
+        await model.untilWorkEnds()
+        XCTAssertEqual(model.phase, .finished)
+    }
+
+    private func burstState(_ model: CullSessionModel, containing name: String) -> CullBurstState? {
+        model.bursts.first { burst in burst.frameIDs.contains { model.item($0)?.name == name } }
+    }
+
+    // MARK: cull-ui-01: a second press during the fly-off
+
+    func testSecondDecisionPressOnTheSameFrameDuringItsFlyOffIsIgnored() {
+        let frame = CullContentID(rawValue: "F1")
+        let now = Date()
+        let pending = CullSwipeRequest(kind: .keep, frameID: frame, made: now)
+        XCTAssertFalse(CullViewerRules.acceptsDecisionPress(pending: pending, shown: frame, now: now.addingTimeInterval(0.1)),
+                       "Keep then Reject within the fly-off must not decide the first frame again")
+        XCTAssertTrue(CullViewerRules.acceptsDecisionPress(pending: nil, shown: frame, now: now))
+        XCTAssertTrue(CullViewerRules.acceptsDecisionPress(pending: pending, shown: CullContentID(rawValue: "F2"), now: now),
+                      "another frame on screen: the press is for it")
+        XCTAssertTrue(CullViewerRules.acceptsDecisionPress(pending: pending, shown: frame, now: now.addingTimeInterval(2)),
+                      "a request whose fly-off never played does not block for good")
+        let heart = CullSwipeRequest(kind: .favorite, frameID: frame, made: now)
+        XCTAssertTrue(CullViewerRules.acceptsDecisionPress(pending: heart, shown: frame, now: now))
+    }
+}

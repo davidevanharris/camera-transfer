@@ -655,7 +655,8 @@ struct CullQuickReviewView: View {
             decideCurrent(decision, burst: burst)
             return
         }
-        swipeRequest = CullSwipeRequest(kind: decision == .keep ? .keep : .reject)
+        guard CullViewerRules.acceptsDecisionPress(pending: swipeRequest, shown: shownID) else { return }
+        swipeRequest = CullSwipeRequest(kind: decision == .keep ? .keep : .reject, frameID: shownID)
     }
 
     private func decideCurrent(_ decision: CullDecision, burst: CullBurstState) {

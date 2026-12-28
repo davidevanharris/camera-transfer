@@ -1207,7 +1207,8 @@ struct CullFullScreenViewer: View {
     /// moves on (as in the review). Compare: marks the steered photo and stays.
     private func requestDecision(_ decision: CullDecision) {
         if !panes.isComparing, display(panes.activeID) != nil {
-            swipeRequest = CullSwipeRequest(kind: decision == .keep ? .keep : .reject)
+            guard CullViewerRules.acceptsDecisionPress(pending: swipeRequest, shown: panes.activeID) else { return }
+            swipeRequest = CullSwipeRequest(kind: decision == .keep ? .keep : .reject, frameID: panes.activeID)
         } else {
             decide(decision, pane: panes.active, advance: false)
         }
