@@ -231,9 +231,9 @@ final class NightAnalysisStateStore: @unchecked Sendable {
     func update(_ change: (inout NightAnalysisState) -> Void) {
         lock.lock()
         defer { lock.unlock() }
-        let read = StoreFileRead.read(fileURL)
+        let read = ChangeLog.readSnapshot(fileURL)
         // There but not readable now: writing would forget the days already done. Left for a later night.
-        if read == .unavailable { return }
+        if read == .unreadable { return }
         var state: NightAnalysisState = {
             guard case .data(let data) = read else { return NightAnalysisState() }
             return (try? JSONDecoder().decode(NightAnalysisState.self, from: data)) ?? NightAnalysisState()

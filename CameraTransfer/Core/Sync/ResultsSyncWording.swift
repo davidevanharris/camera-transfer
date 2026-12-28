@@ -9,9 +9,9 @@ enum ResultsSyncWording {
     static let sendButton = "Send Results to Another Device"
     static let openButton = "Open Results From Another Device"
     static let switchTitle = "Sync results between my devices"
-    static let whatIsShared = "Only your Keep and Reject marks, analysis scores and dates are shared. Never photos, and never file names."
+    static let whatIsShared = "Only your Keep and Reject marks, analysis results and dates are shared, including a compact summary of how each photo looks (numbers, not the photo). Never photos, and never file names."
     static let sendFooter = "Makes a small file you can AirDrop to your iPhone or iPad. Open it there in this app to add these results."
-    static let switchFooter = "Uses your iCloud account to keep marks, scores and Best Photos days the same on your iPhone and iPad. Only marks, scores and dates are shared, never photos or file names. Turning it off keeps every result on this device."
+    static let switchFooter = "Uses your iCloud account to keep marks, scores and Best Photos days the same on your iPhone and iPad. Only marks, analysis results and dates are shared, never photos or file names. Turning it off keeps every result on this device."
     /// Added to the Forget All Decisions alert while sync is on.
     static let forgetAllSynced = "Results sync is on, so the marks are cleared on your other devices too."
     static let nothingDeleted = "Nothing is deleted. Rejected photos stay marked until you finish a cull on this device."
@@ -63,13 +63,17 @@ enum ResultsSyncWording {
         return lines.joined(separator: " ")
     }
 
-    /// "Up to date, 2:14 PM".
-    static func status(_ status: ResultsSyncCoordinator.Status, locale: Locale = .current) -> String {
+    /// "Up to date, 2:14 PM" today; "Up to date, Dec 26, 2:14 PM" on another day (a time alone read as today).
+    static func status(_ status: ResultsSyncCoordinator.Status, locale: Locale = .current,
+                       now: Date = Date(), calendar: Calendar = .current) -> String {
         switch status {
         case .off: return syncOff
         case .working: return working
         case .upToDate(let date):
-            return "Up to date, " + date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale))
+            let time = date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale))
+            guard !calendar.isDate(date, inSameDayAs: now) else { return "Up to date, " + time }
+            let day = date.formatted(Date.FormatStyle(locale: locale).month(.abbreviated).day())
+            return "Up to date, " + day + ", " + time
         case .unavailable(let why), .failed(let why): return why
         case .accountChanged: return accountChanged
         }

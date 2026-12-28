@@ -39,6 +39,7 @@ final class LibraryAnalysisStore: @unchecked Sendable {
     private var setAsideFiles: [URL] = []
     /// Two files in a row were unusable: not tried again in this run of the app.
     private var gaveUp = false
+    private var saidNotNow = false
     var log: (String) -> Void = { _ in }
 
     /// Files set aside because they could not be used (for the log and tests). Opens the store first.
@@ -76,10 +77,14 @@ final class LibraryAnalysisStore: @unchecked Sendable {
         for attempt in 0..<2 {
             switch tryOpenLocked() {
             case .open:
+                saidNotNow = false
                 return
             case .notNow:
+                // Not readable now (the phone not unlocked since it started, busy, out of memory or space): the file
+                // is left as it is and opened again at the next use. Said once per stretch, not at every use.
                 closeLocked()
-                log("Library Analysis: its store cannot be opened now; it is opened again later")
+                if !saidNotNow { log("Library Analysis: its store cannot be opened now; it is opened again later") }
+                saidNotNow = true
                 return
             case .unusable:
                 // Damaged or another version: set it aside and start a fresh file (the second try cannot meet the
@@ -582,12 +587,12 @@ final class LibraryAnalysisRunStore: @unchecked Sendable {
         return loadLocked() ?? LARunState()
     }
 
-    /// Nil when the file is there but cannot be read now (`StoreFileRead.unavailable`): nothing is set aside then.
+    /// Nil when the file is there but cannot be read now (`ChangeLog.Snapshot.unreadable`): nothing is set aside then.
     private func loadLocked() -> LARunState? {
         let data: Data
-        switch StoreFileRead.read(fileURL) {
+        switch ChangeLog.readSnapshot(fileURL) {
         case .missing: return LARunState()
-        case .unavailable: return nil
+        case .unreadable: return nil
         case .data(let read): data = read
         }
         let decoder = JSONDecoder()

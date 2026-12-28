@@ -893,7 +893,9 @@ final class CullSessionModel {
         rate = nil
         phase = .idle
         images.removeAll()
-        decisionStore.flush()
+        // On the store's write queue, not here: waiting on the main thread for every queued mark and a write of
+        // the whole decisions file froze the screen as the cull closed.
+        decisionStore.flushBeforeSuspending()
         keepAwake(false)
     }
 

@@ -237,9 +237,6 @@ struct ImportTabView: View {
         .onAppear {
             model.start()
         }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { model.appBecameActive() }
-        }
     }
 
     private struct PreviewTarget: Identifiable {

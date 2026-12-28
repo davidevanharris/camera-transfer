@@ -138,15 +138,15 @@ final class CullFavoriteStore: @unchecked Sendable {
         }
     }
 
-    /// Non-nil while the file is there but could not be read (`StoreFileRead.unavailable`): the changes made meanwhile
+    /// Non-nil while the file is there but could not be read (`ChangeLog.Snapshot.unreadable`): the changes made meanwhile
     /// (nil value: removed). The file is not written until it was read again.
     private var unreadable: [String: Bool?]?
 
     private func loadLocked() -> [String: Bool] {
         if let entries, unreadable == nil { return entries }
         var loaded: [String: Bool] = [:]
-        switch StoreFileRead.read(fileURL) {
-        case .unavailable:
+        switch ChangeLog.readSnapshot(fileURL) {
+        case .unreadable:
             if unreadable == nil { unreadable = [:] }
             if entries == nil { entries = [:] }
             return entries ?? [:]

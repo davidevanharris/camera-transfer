@@ -175,7 +175,8 @@ final class DJIBLE {
     @ObservationIgnored private var frameIndex = 0
     @ObservationIgnored private var servicesLeft = 0
     @ObservationIgnored private var nextToken = 0
-    @ObservationIgnored private var lastWriteAt: Date?
+    /// System uptime of the last write (monotonic: a clock change never stretches the pause).
+    @ObservationIgnored private var lastWriteAt: TimeInterval?
     @ObservationIgnored private var loggedAdvertisements: Set<UUID> = []
     @ObservationIgnored private var pushCounts: [String: Int] = [:]
     @ObservationIgnored private var rawLogged = 0
@@ -322,9 +323,9 @@ final class DJIBLE {
             throw DJIBLEError.notConnected
         }
         if let last = lastWriteAt {
-            let gap = Date().timeIntervalSince(last)
-            if gap < DJIBLE.writeGap {
-                try await Task.sleep(nanoseconds: UInt64((DJIBLE.writeGap - gap) * 1_000_000_000))
+            let wait = DJIBLE.writeWait(gap: ProcessInfo.processInfo.systemUptime - last)
+            if wait > 0 {
+                try await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
             }
         }
         let type: CBCharacteristicWriteType = characteristic.properties.contains(.writeWithoutResponse) ? .withoutResponse : .withResponse
@@ -348,7 +349,13 @@ final class DJIBLE {
             }
             offset = end
         }
-        lastWriteAt = Date()
+        lastWriteAt = ProcessInfo.processInfo.systemUptime
+    }
+
+    /// The pause before the next write, `gap` seconds after the last one: never negative, never
+    /// longer than the write gap itself.
+    static func writeWait(gap: TimeInterval) -> TimeInterval {
+        min(max(0, writeGap - gap), writeGap)
     }
 
     func send(_ frame: DUMLFrame, description: String) async throws {

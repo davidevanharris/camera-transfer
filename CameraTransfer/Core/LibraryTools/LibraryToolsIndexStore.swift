@@ -108,9 +108,9 @@ final class LTIndexStore: @unchecked Sendable {
     private func readAssets(_ month: String, folder: String) -> [LTAsset]? {
         lock.lock()
         defer { lock.unlock() }
-        switch StoreFileRead.read(url(folder, month, "json")) {
+        switch ChangeLog.readSnapshot(url(folder, month, "json")) {
         case .missing: return []
-        case .unavailable: return nil
+        case .unreadable: return nil
         case .data(let data): return try? JSONDecoder().decode([LTAsset].self, from: data)
         }
     }

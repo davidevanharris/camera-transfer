@@ -37,13 +37,13 @@ final class StoreUnreadableTests: XCTestCase {
 
     // MARK: The helper
 
-    func testStoreFileReadTellsMissingFromNotReadableNow() throws {
+    func testSnapshotReadTellsMissingFromNotReadableNow() throws {
         let url = directory.appendingPathComponent("x.json")
-        XCTAssertEqual(StoreFileRead.read(url), .missing)
+        XCTAssertEqual(ChangeLog.readSnapshot(url), .missing)
         try Data("{}".utf8).write(to: url)
-        XCTAssertEqual(StoreFileRead.read(url), .data(Data("{}".utf8)))
+        XCTAssertEqual(ChangeLog.readSnapshot(url), .data(Data("{}".utf8)))
         lock(url)
-        XCTAssertEqual(StoreFileRead.read(url), .unavailable)
+        XCTAssertEqual(ChangeLog.readSnapshot(url), .unreadable)
     }
 
     // Keep and Reject (CullDecisionStore) are left to the import and stores helper, which guards the same case.

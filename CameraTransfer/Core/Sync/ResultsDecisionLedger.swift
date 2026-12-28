@@ -46,6 +46,12 @@ final class ResultsDecisionLedger: @unchecked Sendable {
     private var logBytes: Int?
     private var snapshotBytes: Int?
     private var needsSnapshot = false
+    /// ledger.json is there but could not be read (`ChangeLog.Snapshot.unreadable`, a phone locked since it
+    /// started): `contents` has only the log and what changed since, the whole file is never written from it, and
+    /// it is read again on the next look. Under `lock`.
+    private var snapshotUnreadable = false
+    /// While `snapshotUnreadable`: shots whose time was forgotten, so a time only the file holds does not come back.
+    private var removedWhileUnreadable: Set<String> = []
 
     static var directory: URL {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -157,7 +163,9 @@ final class ResultsDecisionLedger: @unchecked Sendable {
     /// without one keep time 0 (the oldest), so a dated mark from another device wins over them.
     func seedIfNeeded(from history: ReviewHistoryStore, decisions: [String: CullDecision]) {
         lock.lock()
-        guard !loadLocked().seeded else { lock.unlock(); return }
+        // Not while the file cannot be read: the times it holds are better than the record's, and it says whether
+        // this was done already.
+        guard !loadLocked().seeded, !snapshotUnreadable else { lock.unlock(); return }
         lock.unlock()
         // The record keys files by name, size and capture second; Cull keys them to the millisecond.
         func tuple(_ identity: ContentIdentity) -> String {
@@ -196,6 +204,8 @@ final class ResultsDecisionLedger: @unchecked Sendable {
     func clear() {
         lock.lock()
         contents = Contents()
+        snapshotUnreadable = false
+        removedWhileUnreadable = []
         lock.unlock()
         writeQueue.sync {
             try? FileManager.default.removeItem(at: fileURL)
@@ -218,18 +228,29 @@ final class ResultsDecisionLedger: @unchecked Sendable {
         return stamp
     }
 
-    /// Saves and unlocks: `changes` appended to the log, or (nil) the whole file written.
+    /// Saves and unlocks: `changes` appended to the log, or (nil) the whole file written. Queued before unlocking,
+    /// so the log has the changes in the order they were made.
     private func commitLocked(_ loaded: Contents, changes: [LogLine]? = nil) {
         contents = loaded
-        lock.unlock()
+        for change in changes ?? [] {
+            guard let key = change.k else { continue }
+            if change.s == nil {
+                if snapshotUnreadable { removedWhileUnreadable.insert(key) }
+            } else {
+                removedWhileUnreadable.remove(key)
+            }
+        }
         let encoder = JSONEncoder()
         let lines = changes.map { $0.compactMap { try? encoder.encode($0) } }
         writeQueue.async { [weak self] in
             guard let self else { return }
-            guard let lines, !self.needsSnapshot else {
+            guard let lines else {
                 self.writeSnapshotOnQueue()
                 return
             }
+            // The whole file has these changes in it; when it cannot be written (or not yet: it cannot be read),
+            // they go to the log as usual.
+            if self.needsSnapshot, self.writeSnapshotOnQueue() { return }
             do {
                 try ChangeLog.append(lines, to: self.logURL)
                 self.logBytes = (self.logBytes ?? ChangeLog.size(self.logURL)) + lines.reduce(0) { $0 + $1.count + 1 }
@@ -243,37 +264,71 @@ final class ResultsDecisionLedger: @unchecked Sendable {
             self.snapshotBytes = snapshot
             if ChangeLog.shouldFold(logBytes: self.logBytes ?? 0, snapshotBytes: snapshot) { self.writeSnapshotOnQueue() }
         }
+        lock.unlock()
     }
 
     /// Writes the whole ledger and, once it is there, starts the log afresh. On the write queue only, so no line is
     /// appended between taking the snapshot and removing the log.
-    private func writeSnapshotOnQueue() {
+    /// False when nothing was written (a failed write, or a file that could not be read: what is in memory then
+    /// lacks the times only that file holds).
+    @discardableResult
+    private func writeSnapshotOnQueue() -> Bool {
         lock.lock()
         let latest = contents
+        let unreadable = snapshotUnreadable
         lock.unlock()
-        guard let latest, let data = try? JSONEncoder().encode(latest) else { return }
+        guard let latest, !unreadable, let data = try? JSONEncoder().encode(latest) else { return false }
         try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        guard (try? data.write(to: fileURL, options: .atomic)) != nil else { return }
+        guard (try? data.write(to: fileURL, options: .atomic)) != nil else { return false }
         snapshotBytes = data.count
         needsSnapshot = false
         try? FileManager.default.removeItem(at: logURL)
         logBytes = 0
+        return true
     }
 
     private func loadLocked() -> Contents {
-        if let contents { return contents }
+        if let contents {
+            guard snapshotUnreadable else { return contents }
+            return retrySnapshotLocked(contents)
+        }
         var loaded = Contents()
-        if let data = try? Data(contentsOf: fileURL), let decoded = try? JSONDecoder().decode(Contents.self, from: data) {
-            loaded = decoded
+        switch ChangeLog.readSnapshot(fileURL) {
+        case .data(let data):
+            if let decoded = try? JSONDecoder().decode(Contents.self, from: data) { loaded = decoded }
+        case .unreadable:
+            snapshotUnreadable = true
+        case .missing:
+            break
         }
         // Then what changed since, in order (a torn last line is skipped).
         let decoder = JSONDecoder()
         for line in ChangeLog.read(logURL) {
             guard let change = try? decoder.decode(LogLine.self, from: line) else { continue }
-            if let key = change.k { loaded.stamps[key] = change.s }
+            if let key = change.k {
+                loaded.stamps[key] = change.s
+                if change.s == nil, snapshotUnreadable { removedWhileUnreadable.insert(key) } else { removedWhileUnreadable.remove(key) }
+            }
             if let high = change.h { loaded.highWater = max(loaded.highWater, high) }
         }
         contents = loaded
         return loaded
+    }
+
+    /// The file could not be read before: tries again, and once it can be, puts its times under the ones changed
+    /// since (the log's and this run's, which are newer).
+    private func retrySnapshotLocked(_ partial: Contents) -> Contents {
+        let read = ChangeLog.readSnapshot(fileURL)
+        if case .unreadable = read { return partial }
+        var merged = Contents()
+        if case .data(let data) = read, let decoded = try? JSONDecoder().decode(Contents.self, from: data) { merged = decoded }
+        merged.stamps.merge(partial.stamps) { _, newer in newer }
+        for key in removedWhileUnreadable { merged.stamps[key] = nil }
+        merged.highWater = max(merged.highWater, partial.highWater)
+        merged.seeded = merged.seeded || partial.seeded
+        snapshotUnreadable = false
+        removedWhileUnreadable = []
+        contents = merged
+        return merged
     }
 }

@@ -23,6 +23,25 @@ enum ChangeLog {
         JSONLines.read(url)
     }
 
+    /// What a store's whole file holds.
+    enum Snapshot: Equatable {
+        /// There is no file (a new store, or it was removed).
+        case missing
+        case data(Data)
+        /// The file is there but could not be read: the phone has not been unlocked since it started (its data
+        /// protection), or a read error. A store must then never write its whole file from what it has in memory,
+        /// which would lose everything only that file holds; it appends to its log and tries the file again later.
+        case unreadable
+    }
+
+    static func readSnapshot(_ url: URL) -> Snapshot {
+        do {
+            return .data(try Data(contentsOf: url))
+        } catch {
+            return FileManager.default.fileExists(atPath: url.path) ? .unreadable : .missing
+        }
+    }
+
     static func size(_ url: URL) -> Int {
         ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.intValue ?? 0
     }

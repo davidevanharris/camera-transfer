@@ -192,8 +192,11 @@ final class ResultsSyncICloudTransport: ResultsSyncTransport, @unchecked Sendabl
             present.insert(name)
             let values = try? url.resourceValues(forKeys: Set(keys))
             if values?.isUbiquitousItem == true, let status = values?.ubiquitousItemDownloadingStatus, status != .current {
+                // Read only once this device has the newest version: a coordinated read of an older copy can wait for
+                // the download without end, and every later read and write of results sync waits behind it. The
+                // metadata query says when it arrived.
                 try? fileManager.startDownloadingUbiquitousItem(at: url)
-                if status == .notDownloaded { continue }
+                continue
             }
             if let data = coordinatedRead(url) { blobs.append(data) }
             // Conflict versions: their results are merged with the rest (nothing is lost), then cleared.

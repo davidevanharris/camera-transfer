@@ -202,17 +202,30 @@ enum ResultsInstallID {
         lock.lock()
         defer { lock.unlock() }
         if let cached { return cached }
-        let made = current(at: fileURL)
-        cached = made
-        return made
+        let found = lookUp(at: fileURL)
+        // An ID that could not be read is used for now only: the stored one is read again next time.
+        if found.stored { cached = found.id }
+        return found.id
     }
 
     /// The ID stored at `url`, made (and stored, excluded from backups) when there is none.
     static func current(at url: URL) -> String {
-        if let data = try? Data(contentsOf: url),
-           let text = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
+        lookUp(at: url).id
+    }
+
+    /// `stored`: false when the file is there but could not be read (a phone locked since it started): a new ID
+    /// then is for this moment only and is never written over the real one, which would make this device a
+    /// second device to every other one.
+    static func lookUp(at url: URL) -> (id: String, stored: Bool) {
+        let data: Data
+        switch ChangeLog.readSnapshot(url) {
+        case .data(let contents): data = contents
+        case .unreadable: return (UUID().uuidString.lowercased(), false)
+        case .missing: data = Data()
+        }
+        if let text = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
            UUID(uuidString: text) != nil {
-            return text.lowercased()
+            return (text.lowercased(), true)
         }
         let made = UUID().uuidString.lowercased()
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -221,6 +234,6 @@ enum ResultsInstallID {
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? stored.setResourceValues(values)
-        return made
+        return (made, true)
     }
 }
