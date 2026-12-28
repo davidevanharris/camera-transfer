@@ -75,7 +75,11 @@ final class TravelTimesModel {
         case .importSession(let ids, _, _): return .assets(ids)
         case .library:
             if libraryScope == .allPhotos, let selectedYear { return .year(selectedYear) }
-            return .dates(start, end)
+            // Whole days, as the date pickers show them (they keep the time of day they were opened at).
+            let calendar = Calendar.current
+            let from = calendar.startOfDay(for: min(start, end))
+            let to = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: max(start, end))) ?? end
+            return .dates(from, to)
         }
     }
 
@@ -191,6 +195,9 @@ final class TravelTimesModel {
                     UndoCenter.shared.reportUndoOutcome(text)
                 }
             }
+        } catch TravelWriteError.cannotRecordUndo {
+            phase = .preview
+            errorText = TravelWriteError.cannotRecordUndo.errorDescription.map { $0 + "." }
         } catch {
             phase = .preview
             errorText = "Photos did not accept the change: \(error.localizedDescription). What was written so far can be undone below."
@@ -221,7 +228,13 @@ final class TravelTimesModel {
         phase = .idle
     }
 
+    /// The run's state as the store has it after an undo or redo (a part Photos refused keeps it applied).
     private func markRun(_ id: String, _ state: TravelRun.State) {
+        if storesClocks, let stored = TravelChangeStore.shared.runs().first(where: { $0.id == id }),
+           let index = runs.firstIndex(where: { $0.id == id }) {
+            runs[index] = stored
+            return
+        }
         if let index = runs.firstIndex(where: { $0.id == id }) {
             runs[index].state = state
             runs[index].changedAt = Date()
