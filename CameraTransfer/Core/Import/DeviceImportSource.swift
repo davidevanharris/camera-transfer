@@ -353,11 +353,13 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
         return (true, changed)
     }
 
-    /// Lists the card again (once at a time; callers wait for the same listing).
+    /// Lists the card again (once at a time; callers wait for the same listing). Stop, Pause or
+    /// the end of background time cancels the listing too, and a cancelled listing is never shared
+    /// with the next caller (import-engine-02).
     private func relist() async throws {
         lock.lock()
         let task: Task<Void, Error>
-        if let running = relisting {
+        if let running = relisting, !running.isCancelled {
             task = running
         } else {
             task = Task { _ = try await self.listItems(progress: { _ in }) }
@@ -366,10 +368,14 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
         lock.unlock()
         defer {
             lock.lock()
-            relisting = nil
+            if relisting == task { relisting = nil }
             lock.unlock()
         }
-        try await task.value
+        try await withTaskCancellationHandler {
+            try await task.value
+        } onCancel: {
+            task.cancel()
+        }
     }
 
     /// The card's file for an item; when the listing no longer has it (the card came back as a new

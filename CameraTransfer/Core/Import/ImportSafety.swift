@@ -27,25 +27,36 @@ enum ImportCardStage {
     /// is above 0 the run's own "all copied" never says the card can be removed.
     /// `notImported`: files on the card no import took; `incompleteListing`: the card's listing was
     /// cut short (its percentage). Either keeps "you can remove it" away.
+    /// `destination`: where the import puts the photos (named in "Adding to … continues").
     static func message(notCopied: Int, keepForDelete: Bool, cardNeeded: Int = 0, notImported: Int = 0,
-                        incompleteListing: Int? = nil) -> String {
+                        incompleteListing: Int? = nil, destination: ImportDestinationKind = .photos) -> String {
+        let adding = "Adding to \(placeName(destination)) continues\u{2026}"
         if notCopied > 0 {
             let items = notCopied == 1 ? "1 item" : "\(notCopied) items"
             return "\(items) could not be copied off the card. Keep the card and don\u{2019}t format it; the summary lists what is missing."
         }
         if cardNeeded > 0 {
-            return CardRemovalWording.keepLine(cardNeeded) + " Adding to Photos continues\u{2026}"
+            return CardRemovalWording.keepLine(cardNeeded) + " " + adding
         }
         if keepForDelete {
-            return "All files are copied off the card. Adding to Photos continues\u{2026} Keep the card connected to delete the imported files from it afterwards."
+            return "All files are copied off the card. " + adding + " Keep the card connected to delete the imported files from it afterwards."
         }
         if let incompleteListing {
-            return CardRemovalWording.incompleteListingLine(incompleteListing) + " Adding to Photos continues\u{2026}"
+            return CardRemovalWording.incompleteListingLine(incompleteListing) + " " + adding
         }
         if notImported > 0 {
-            return CardRemovalWording.notImportedLine(notImported) + " Adding to Photos continues\u{2026}"
+            return CardRemovalWording.notImportedLine(notImported) + " " + adding
         }
-        return "All files are copied off the card: you can remove it. Adding to Photos continues\u{2026}"
+        return "All files are copied off the card: you can remove it. " + adding
+    }
+
+    /// Where the import puts the photos, inside a sentence: "Adding to Files", "12 of 40 in Files".
+    static func placeName(_ destination: ImportDestinationKind) -> String {
+        switch destination {
+        case .photos: return "Photos"
+        case .appFolder: return "Files"
+        case .share: return "the share list"
+        }
     }
 }
 

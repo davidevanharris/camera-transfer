@@ -17,12 +17,24 @@ enum GraceTime {
     /// `.invalid` when iOS gives no time. `expired` runs on the main actor after the time was handed back.
     static func begin(_ name: String, expired: @escaping @MainActor () -> Void) -> UIBackgroundTaskIdentifier {
         var identifier = UIBackgroundTaskIdentifier.invalid
+        var expiredBeforeBeginReturned = false
         identifier = systemBegin(name) {
             // UIKit calls this on the main thread.
             MainActor.assumeIsolated {
+                // Called before `beginBackgroundTask` returned (no identifier yet): handed back below.
+                guard identifier != .invalid else {
+                    expiredBeforeBeginReturned = true
+                    return
+                }
                 end(identifier)
                 expired()
             }
+        }
+        // The time was already up as it was given (import-engine-05): handed back at once, never kept.
+        if expiredBeforeBeginReturned {
+            if identifier != .invalid { systemEnd(identifier) }
+            expired()
+            return .invalid
         }
         if identifier != .invalid { live.insert(identifier) }
         return identifier
