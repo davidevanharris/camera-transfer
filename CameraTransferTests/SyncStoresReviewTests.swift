@@ -206,3 +206,137 @@ final class SyncStoresReviewTests: XCTestCase {
         XCTAssertGreaterThan(later.count, sameDay.count)
     }
 }
+
+/// Review rv-cullcore and rv-shell: a change log that cannot be read (the phone locked since it started, so it is
+/// as unreadable as the whole file beside it) is never taken for "no changes": it is read again and applied once it
+/// can be, and never removed before its changes are in the file. File mode 000 stands in for the locked phone.
+final class UnreadableChangeLogTests: XCTestCase {
+    private var folder: URL!
+
+    override func setUp() {
+        super.setUp()
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("log-locked-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() {
+        if let names = try? FileManager.default.subpathsOfDirectory(atPath: folder.path) {
+            for name in names { Self.setMode(0o755, folder.appendingPathComponent(name)) }
+        }
+        try? FileManager.default.removeItem(at: folder)
+        super.tearDown()
+    }
+
+    private static func setMode(_ mode: Int, _ urls: URL...) {
+        for url in urls { try? FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: url.path) }
+    }
+
+    private func id(_ name: String) -> CullContentID { CullContentID(rawValue: name) }
+
+    func testDecisionMarksOnlyInALockedLogAreKeptAndNeverSentAsClears() throws {
+        let first = CullDecisionStore(directory: folder)
+        first.set(.keep, for: [id("in-file")])
+        first.flush()
+        first.set(.reject, for: [id("only-in-log")])
+        first.waitForWrites()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: first.logURL.path))
+        Self.setMode(0o000, first.fileURL, first.logURL)
+        let locked = CullDecisionStore(directory: folder)
+        locked.set(.keep, for: [id("made-while-locked")])
+        locked.waitForWrites()
+        XCTAssertFalse(locked.snapshotWithCleanliness().clean, "nothing is sent as a clear while the log cannot be read")
+        locked.flush()
+        Self.setMode(0o644, first.fileURL, first.logURL)
+        XCTAssertEqual(locked.decision(for: id("only-in-log")), .reject, "the log is read again once it can be")
+        XCTAssertEqual(locked.decision(for: id("in-file")), .keep)
+        XCTAssertEqual(locked.decision(for: id("made-while-locked")), .keep)
+        XCTAssertTrue(locked.snapshotWithCleanliness().clean)
+        locked.flush()
+        XCTAssertEqual(CullDecisionStore(directory: folder).snapshot(),
+                       ["in-file": .keep, "only-in-log": .reject, "made-while-locked": .keep])
+    }
+
+    func testLedgerTimesOnlyInALockedLogAreKept() throws {
+        let history = ReviewHistoryStore(directory: folder.appendingPathComponent("history"), legacyDecisionsURL: nil)
+        let ledgerFolder = folder.appendingPathComponent("ledger")
+        let first = ResultsDecisionLedger(directory: ledgerFolder, device: "device-a")
+        first.recordLocal([id("in-file")])
+        first.seedIfNeeded(from: history, decisions: [:])
+        first.recordLocal([id("only-in-log")])
+        first.flush()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: first.logURL.path))
+        Self.setMode(0o000, first.fileURL, first.logURL)
+        let locked = ResultsDecisionLedger(directory: ledgerFolder, device: "device-a")
+        locked.recordLocal([id("made-while-locked")]) // cannot be appended: the whole file is due next
+        locked.flush()
+        Self.setMode(0o644, first.fileURL, first.logURL)
+        XCTAssertNotNil(locked.stamp(for: id("only-in-log")), "the log is read again once it can be")
+        locked.recordLocal([id("after-unlock")]) // writes the whole file and starts the log afresh
+        locked.flush()
+        let reloaded = ResultsDecisionLedger(directory: ledgerFolder, device: "device-a")
+        for name in ["in-file", "only-in-log", "made-while-locked", "after-unlock"] {
+            XCTAssertNotNil(reloaded.stamp(for: id(name)), name)
+        }
+    }
+
+    private func link(_ name: String) -> PhotoLink {
+        PhotoLink(id: "link-\(name)", localIdentifier: "ASSET-\(name)/L0/001", camera: .olympus,
+                  originalFilename: "P\(name).JPG", captureTime: nil,
+                  addedAt: Date(timeIntervalSince1970: 1_700_000_000), state: .jpegOnly, createdWithReadWrite: true)
+    }
+
+    func testLinkChangesOnlyInALockedLogAreAppliedToTheFilesRecords() throws {
+        let fileURL = folder.appendingPathComponent("links.json")
+        try PhotoLinkStore.encode([link("in-file")]).write(to: fileURL)
+        let first = PhotoLinkStore(fileURL: fileURL)
+        first.add(link("only-in-log"))
+        XCTAssertTrue(first.update(id: "link-in-file") { $0.state = .paired }, "a change to a record only the file has")
+        Self.setMode(0o000, fileURL, first.logURL)
+        let locked = PhotoLinkStore(fileURL: fileURL)
+        locked.add(link("made-while-locked"))
+        Self.setMode(0o644, fileURL, first.logURL)
+        let links = locked.allLinks()
+        XCTAssertEqual(Set(links.map(\.id)), ["link-in-file", "link-only-in-log", "link-made-while-locked"])
+        XCTAssertEqual(links.first { $0.id == "link-in-file" }?.state, .paired, "the log's change is replayed onto it")
+        let reloaded = PhotoLinkStore(fileURL: fileURL).allLinks()
+        XCTAssertEqual(Set(reloaded.map(\.id)), ["link-in-file", "link-only-in-log", "link-made-while-locked"])
+        XCTAssertEqual(reloaded.first { $0.id == "link-in-file" }?.state, .paired)
+    }
+
+    func testAnInboxReadWhileLockedIsNotSavedOnceItCanBeRead() throws {
+        let inbox = ResultsInboxStore(directory: folder)
+        var contents = ResultsInboxStore.Contents()
+        contents.knownDevices = ["device-b"]
+        inbox.save(contents)
+        let original = try Data(contentsOf: inbox.fileURL)
+        Self.setMode(0o000, inbox.fileURL)
+        let locked = ResultsInboxStore(directory: folder)
+        var built = locked.load()
+        Self.setMode(0o644, inbox.fileURL)
+        built.knownDevices.insert("device-c")
+        locked.save(built)
+        XCTAssertEqual(try Data(contentsOf: inbox.fileURL), original)
+    }
+
+    func testBestDaysReadWhileLockedAreNotSavedOnceTheyCanBeRead() throws {
+        let store = BestDayStore(directory: folder.appendingPathComponent("best"))
+        XCTAssertTrue(store.saveQueue(BestDayQueue()))
+        let original = try Data(contentsOf: store.fileURL)
+        Self.setMode(0o000, store.fileURL)
+        let built = store.load()
+        Self.setMode(0o644, store.fileURL)
+        XCTAssertTrue(built.fromUnreadableFile)
+        XCTAssertFalse(store.save(built))
+        XCTAssertEqual(try Data(contentsOf: store.fileURL), original)
+    }
+
+    func testForgetAllOfTheReviewRecordStillClearsIt() {
+        let history = ReviewHistoryStore(directory: folder.appendingPathComponent("history"), legacyDecisionsURL: nil)
+        history.record(.keep, for: [ResultsSamples.file(1)])
+        history.clearAll()
+        history.record(.reject, for: [ResultsSamples.file(2)])
+        history.flush()
+        let reopened = ReviewHistoryStore(directory: folder.appendingPathComponent("history"), legacyDecisionsURL: nil)
+        XCTAssertEqual(reopened.records().count, 1, "only the record made after Forget All")
+    }
+}

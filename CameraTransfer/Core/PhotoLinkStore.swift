@@ -348,26 +348,14 @@ final class PhotoLinkStore: @unchecked Sendable {
                 try? FileManager.default.moveItem(at: fileURL, to: aside)
             }
         }
-        // Then the changes since, unless the file already took this log in (the app ended before removing it).
-        let lines = ChangeLog.read(logURL)
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .secondsSince1970
-        let first = lines.first.flatMap { try? decoder.decode(LogLine.self, from: $0) }
-        if let id = first?.log, id != taken {
-            for line in lines.dropFirst() {
-                guard let change = try? decoder.decode(LogLine.self, from: line) else { continue }
-                if let added = change.add {
-                    // A block written again after a write that failed part-way (a full device) is in the log twice:
-                    // the record is kept once.
-                    if let index = links.firstIndex(where: { $0.id == added.id }) {
-                        links[index] = added
-                    } else {
-                        links.append(added)
-                    }
-                } else if let changed = change.put, let index = links.firstIndex(where: { $0.id == changed.id }) {
-                    links[index] = changed
-                }
-            }
+        // Then the changes since, unless the file already took this log in (the app ended before removing it). A
+        // log that cannot be read is waited for like the file: never removed, never taken for "no changes".
+        guard let lines = ChangeLog.read(logURL) else {
+            snapshotUnreadable = true
+            cache = links
+            return links
+        }
+        if let id = PhotoLinkStore.applyLog(lines, takenBy: taken, to: &links) {
             logID = id
             logBytes = ChangeLog.size(logURL)
         } else if !lines.isEmpty {
@@ -378,22 +366,53 @@ final class PhotoLinkStore: @unchecked Sendable {
         return links
     }
 
+    /// Applies a log's records to `links` unless the file that holds `links` already took that log in (`taken`).
+    /// Returns the log's id when it was applied.
+    private static func applyLog(_ lines: [Data], takenBy taken: String?, to links: inout [PhotoLink]) -> String? {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        let first = lines.first.flatMap { try? decoder.decode(LogLine.self, from: $0) }
+        guard let id = first?.log, id != taken else { return nil }
+        for line in lines.dropFirst() {
+            guard let change = try? decoder.decode(LogLine.self, from: line) else { continue }
+            if let added = change.add {
+                // A block written again after a write that failed part-way (a full device) is in the log twice:
+                // the record is kept once.
+                if let index = links.firstIndex(where: { $0.id == added.id }) {
+                    links[index] = added
+                } else {
+                    links.append(added)
+                }
+            } else if let changed = change.put, let index = links.firstIndex(where: { $0.id == changed.id }) {
+                links[index] = changed
+            }
+        }
+        return id
+    }
+
     /// The file could not be read before: tries again, and once it can be, puts the records added or changed since
     /// over its own and writes the whole file at once (the log may be one the file already took in).
     private func retrySnapshotLocked(_ partial: [PhotoLink]) -> [PhotoLink] {
+        guard let lines = ChangeLog.read(logURL) else { return partial }
         let snapshot = ChangeLog.readSnapshot(fileURL)
         if case .unreadable = snapshot { return partial }
         snapshotUnreadable = false
-        guard case .data(let data) = snapshot, let decoded = PhotoLinkStore.decodeFile(data) else {
-            if case .data = snapshot {
+        var merged: [PhotoLink] = []
+        var taken: String?
+        if case .data(let data) = snapshot {
+            if let decoded = PhotoLinkStore.decodeFile(data) {
+                merged = decoded.links
+                taken = decoded.log
+            } else {
                 // Damaged: kept for inspection, as when it is first read.
                 let aside = fileURL.deletingLastPathComponent()
                     .appendingPathComponent("links.unreadable-\(Int(Date().timeIntervalSince1970)).json")
                 try? FileManager.default.moveItem(at: fileURL, to: aside)
             }
-            return partial
         }
-        var merged = decoded.links
+        // The log's records (some only there), then this run's over them; the whole file written below holds them
+        // all before the log is removed.
+        if let id = PhotoLinkStore.applyLog(lines, takenBy: taken, to: &merged), logID == nil { logID = id }
         var index: [String: Int] = [:]
         for (position, link) in merged.enumerated() { index[link.id] = position }
         for link in partial {
@@ -425,6 +444,8 @@ final class PhotoLinkStore: @unchecked Sendable {
             var lines: [Data] = []
             let id = logID ?? UUID().uuidString
             if logID == nil {
+                // Never over a log that could not be read: its records may be only there. Kept in memory until it can.
+                if snapshotUnreadable, FileManager.default.fileExists(atPath: logURL.path) { return }
                 // A new log: nothing may be left of an earlier one.
                 try? FileManager.default.removeItem(at: logURL)
                 logBytes = 0

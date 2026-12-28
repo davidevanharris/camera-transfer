@@ -122,6 +122,11 @@ final class ResultsInboxStore: @unchecked Sendable {
         /// Every other device whose documents results sync has read: a clear is let go only once each of
         /// them has it (see `ResultsLocalEngine.pruneNow`).
         var knownDevices: Set<String> = []
+        /// Not saved: read while the inbox file was there but could not be read, so it holds none of what the file
+        /// does. `save` never writes it over the file, also once the file can be read.
+        var fromUnreadableFile = false
+
+        private enum CodingKeys: String, CodingKey { case document, bestDayOrigins, knownDevices }
 
         init() {}
 
@@ -162,6 +167,7 @@ final class ResultsInboxStore: @unchecked Sendable {
             if let decoded = try? JSONDecoder().decode(Contents.self, from: inflated) { loaded = decoded }
         case .unreadable:
             unreadable = true
+            loaded.fromUnreadableFile = true
             return loaded
         case .missing:
             unreadable = false
@@ -173,6 +179,9 @@ final class ResultsInboxStore: @unchecked Sendable {
     func save(_ contents: Contents) {
         lock.lock()
         defer { lock.unlock() }
+        // Never what was built from a read that could not see the file (it may be readable by now: written, it would
+        // replace what only the file holds; the next merge reads it again).
+        guard !contents.fromUnreadableFile else { return }
         // Never over a file that could not be read: what is written would lack what only it holds.
         if unreadable {
             _ = loadLocked()
@@ -334,6 +343,11 @@ final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
         operation.lock()
         defer { operation.unlock() }
         var contents = inbox.load()
+        // Nothing is let go while the inbox or this device's decisions could not be read whole: a mark missing then
+        // is not a clear, and what the inbox holds is not known.
+        guard !contents.fromUnreadableFile else { return 0 }
+        let read = decisions.snapshotWithCleanliness()
+        guard read.clean else { return 0 }
         let others = documents.filter { $0.device != device && !$0.device.isEmpty }
         let everyDevice = Set(others.map(\.device))
         // A device counts as read only when a document with its marks was (shards hold analyses only).
@@ -347,7 +361,7 @@ final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
         let horizon = ResultsTime.millis(now()) - ResultsClearRetention.millis
 
         // This device's clears: shots with a time but no mark.
-        let marks = decisions.snapshot()
+        let marks = read.decisions
         let oldLocal = ledger.allStamps().filter { marks[$0.key] == nil && $0.value.at < horizon }
         let localKeys = oldLocal.isEmpty ? [:] : ResultsLocalKeys.photoKeys(for: Array(oldLocal.keys), photos: photos)
         let oldInbox = contents.document.decisions.filter { $0.value.isClear && $0.value.at < horizon }
@@ -407,7 +421,8 @@ final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
 
     func localDocument(includeAnalyses: Bool) -> ResultsDocument {
         var document = ResultsDocument(device: device)
-        let all = decisions.snapshot()
+        let read = decisions.snapshotWithCleanliness()
+        let all = read.decisions
         if let history { ledger.seedIfNeeded(from: history, decisions: all) }
         let explicit = all.filter { $0.value != .undecided }
         let stamps = ledger.allStamps()
@@ -415,7 +430,7 @@ final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
         // its older mark instead of sending it back here.
         // Not while the decisions file was not read whole (damaged and set aside, or not readable yet): a missing
         // mark then says nothing about a clear.
-        let cleared = decisions.loadedCleanly ? stamps.filter { all[$0.key] == nil } : [:]
+        let cleared = read.clean ? stamps.filter { all[$0.key] == nil } : [:]
         let keys = ResultsLocalKeys.photoKeys(for: Array(explicit.keys) + Array(cleared.keys), photos: photos)
         for (raw, decision) in explicit {
             guard let key = keys[raw] else { continue }

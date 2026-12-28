@@ -280,6 +280,8 @@ final class ResultsSyncCoordinator {
             status = .unavailable(ResultsSyncWording.notAvailable)
             return nil
         }
+        // This run's install ID is a stand-in (the stored one could not be read yet): nothing is synced under it.
+        guard !ResultsInstallID.isProvisional(engine.deviceID) else { return nil }
         if case .unavailable(let why) = await transport.availability() {
             status = .unavailable(why)
             return nil

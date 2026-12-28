@@ -1047,9 +1047,8 @@ final class CullDecisionStore: @unchecked Sendable {
         snapshotUnreadable = false
         removedWhileUnreadable = []
         setAsideThisRun = false
-        lock.unlock()
-        // After the writes already queued (a mark made later is queued after this, so it stays), never waited for
-        // on the caller's (main) thread.
+        // After the writes already queued, never waited for on the caller's (main) thread. Queued before the lock is
+        // let go: a mark made on another thread right after is then queued after the removal, so its line stays.
         let fileURL = fileURL, logURL = logURL
         writeQueue.async { [weak self] in
             try? FileManager.default.removeItem(at: fileURL)
@@ -1057,6 +1056,7 @@ final class CullDecisionStore: @unchecked Sendable {
             self?.logBytes = 0
             self?.snapshotBytes = 0
         }
+        lock.unlock()
         // Results sync: every mark was taken back now (another device clears it too, unless marked later there).
         if !cleared.isEmpty {
             postChange(Dictionary(cleared.keys.map { (CullContentID(rawValue: $0), CullDecision.undecided) },
@@ -1071,6 +1071,15 @@ final class CullDecisionStore: @unchecked Sendable {
         defer { lock.unlock() }
         _ = loadLocked()
         return !snapshotUnreadable && !setAsideThisRun
+    }
+
+    /// Every decision and `loadedCleanly`, read together under one lock (results sync: read apart, the file could
+    /// become readable in between and marks only it holds would look cleared).
+    func snapshotWithCleanliness() -> (decisions: [String: CullDecision], clean: Bool) {
+        lock.lock()
+        defer { lock.unlock() }
+        let all = loadLocked()
+        return (all, !snapshotUnreadable && !setAsideThisRun)
     }
 
     var count: Int {
@@ -1103,6 +1112,8 @@ final class CullDecisionStore: @unchecked Sendable {
         // other way round, a fold in between gave the file from before and no log: a Keep made just before a cull was
         // closed was gone when it was opened again.
         let logLines = ChangeLog.read(logURL)
+        // A log that cannot be read is not "no marks": the store waits for it like for the file (review rv-cullcore 1).
+        if logLines == nil { snapshotUnreadable = true }
         betweenReads?()
         switch ChangeLog.readSnapshot(fileURL) {
         case .data(let data):
@@ -1123,7 +1134,7 @@ final class CullDecisionStore: @unchecked Sendable {
         }
         // Then the marks made since the file was written, in order (a torn last line is skipped).
         let decoder = JSONDecoder()
-        for line in logLines {
+        for line in logLines ?? [] {
             guard let change = try? decoder.decode(LogLine.self, from: line) else { continue }
             applyLocked(change.d, key: change.k, to: &loaded)
         }
@@ -1134,6 +1145,8 @@ final class CullDecisionStore: @unchecked Sendable {
     /// The file could not be read before: tries again, and once it can be, puts its marks under the ones made
     /// since (the log's and this run's, which are newer).
     private func retrySnapshotLocked(_ partial: [String: CullDecision]) -> [String: CullDecision] {
+        // The log first, as in `loadLocked`; both must be readable.
+        guard let logLines = ChangeLog.read(logURL) else { return partial }
         let read = ChangeLog.readSnapshot(fileURL)
         if case .unreadable = read { return partial }
         var merged: [String: CullDecision] = [:]
@@ -1145,6 +1158,13 @@ final class CullDecisionStore: @unchecked Sendable {
                 .appendingPathComponent("decisions.unreadable-\(Int(Date().timeIntervalSince1970)).json")
             try? FileManager.default.moveItem(at: fileURL, to: aside)
             setAsideThisRun = true
+        }
+        // Then the log's marks in order (some were made before the file could be read and are only there), then this
+        // run's (newer) over them. A log line already in `partial` is put back by it.
+        let decoder = JSONDecoder()
+        for line in logLines {
+            guard let change = try? decoder.decode(LogLine.self, from: line) else { continue }
+            if change.d == .undecided { merged.removeValue(forKey: change.k) } else { merged[change.k] = change.d }
         }
         merged.merge(partial) { _, newer in newer }
         for key in removedWhileUnreadable { merged.removeValue(forKey: key) }

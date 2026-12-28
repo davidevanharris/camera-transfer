@@ -19,8 +19,15 @@ enum ChangeLog {
         try JSONLines.append(blob, to: url, sync: false)
     }
 
-    static func read(_ url: URL) -> [Data] {
-        JSONLines.read(url)
+    /// The log's lines; nil when the log is there but cannot be read (a phone locked since it started). An
+    /// unreadable log is never "no changes": its store then must not write its whole file nor remove the log, and
+    /// reads it again later.
+    static func read(_ url: URL) -> [Data]? {
+        switch readSnapshot(url) {
+        case .missing: return []
+        case .unreadable: return nil
+        case .data(let data): return data.split(separator: 0x0A, omittingEmptySubsequences: true).map { Data($0) }
+        }
     }
 
     /// What a store's whole file holds.

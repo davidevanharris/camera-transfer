@@ -90,9 +90,10 @@ final class ReviewHistoryStore: @unchecked Sendable {
         _ = loadLocked()
         cache?.append(contentsOf: newRecords)
         indexCache = nil
-        lock.unlock()
+        // Queued under the lock, so a Forget All on another thread is queued before or after this write, never between.
         let url = fileURL
         writeQueue.async { ReviewHistoryStore.write(newRecords, to: url) }
+        lock.unlock()
         // Outside the lock: observers read the index at once.
         NotificationCenter.default.post(name: ReviewHistoryStore.didChange, object: self)
     }
@@ -114,14 +115,18 @@ final class ReviewHistoryStore: @unchecked Sendable {
 
     /// "Forget all decisions": every recorded file is new again (kept for an undo by `restore`).
     func clearAll() {
-        writeQueue.sync {}
         lock.lock()
         cache = []
         indexCache = nil
-        try? FileManager.default.removeItem(at: fileURL)
-        // Never copy the old decisions in again.
-        try? FileManager.default.createDirectory(at: migrationMarker.deletingLastPathComponent(), withIntermediateDirectories: true)
-        FileManager.default.createFile(atPath: migrationMarker.path, contents: Data())
+        // On the write queue after the lines already queued (they go with the file), never waited for on the caller's
+        // (main) thread: Forget All after Accept Suggestions on big bursts waited for every queued line.
+        let url = fileURL, marker = migrationMarker
+        writeQueue.async {
+            try? FileManager.default.removeItem(at: url)
+            // Never copy the old decisions in again.
+            try? FileManager.default.createDirectory(at: marker.deletingLastPathComponent(), withIntermediateDirectories: true)
+            FileManager.default.createFile(atPath: marker.path, contents: Data())
+        }
         lock.unlock()
         NotificationCenter.default.post(name: ReviewHistoryStore.didChange, object: self)
     }
