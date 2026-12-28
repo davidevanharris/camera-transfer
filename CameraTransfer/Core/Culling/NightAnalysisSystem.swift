@@ -140,10 +140,20 @@ final class NightReminderTapHandler: NSObject, UNUserNotificationCenterDelegate,
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
-        if response.notification.request.identifier == NightReminder.identifier {
-            Task { @MainActor in ShellRouter.shared.pending = .continueReviewing }
+        if let action = Self.route(forNotification: response.notification.request.identifier) {
+            Task { @MainActor in ShellRouter.shared.request(action) }
         }
         completionHandler()
+    }
+
+    /// Where a tapped notification leads: the overnight reminder to Continue Reviewing, Library Analysis'
+    /// "ready" to its screen (it only opened the app on Home).
+    static func route(forNotification identifier: String) -> ShellQuickAction? {
+        switch identifier {
+        case NightReminder.identifier: return .continueReviewing
+        case LibraryAnalysisReminder.identifier: return .libraryAnalysis
+        default: return nil
+        }
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,

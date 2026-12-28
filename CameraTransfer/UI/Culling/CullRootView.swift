@@ -151,7 +151,7 @@ struct CullRootView: View {
             // The reminder was tapped: the list of culls, unless a cull is open (it is left as it is).
             CullRootView.didAutoOpen = true
             if !model.hasSession { CullContinueList.shared.showRequested = true }
-        case .importCard, .history:
+        case .importCard, .history, .libraryAnalysis:
             break
         }
     }

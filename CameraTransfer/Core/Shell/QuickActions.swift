@@ -11,6 +11,8 @@ enum ShellQuickAction: String, CaseIterable, Identifiable, Sendable {
     case history
     /// Cull's Continue Reviewing list (the overnight analysis' reminder). Not a Home Screen quick action.
     case continueReviewing
+    /// The Library Analysis screen (its "ready" notification). Not a Home Screen quick action.
+    case libraryAnalysis
 
     var id: String { rawValue }
 
@@ -34,6 +36,7 @@ enum ShellQuickAction: String, CaseIterable, Identifiable, Sendable {
         case .bestOfToday: return "Best of Today"
         case .history: return "History"
         case .continueReviewing: return "Continue Reviewing"
+        case .libraryAnalysis: return "Library Analysis"
         }
     }
 
@@ -44,6 +47,7 @@ enum ShellQuickAction: String, CaseIterable, Identifiable, Sendable {
         case .bestOfToday: return "Today's best frames"
         case .history: return "What happened and where it went"
         case .continueReviewing: return "Culls you have not finished"
+        case .libraryAnalysis: return "What your library holds"
         }
     }
 
@@ -54,6 +58,7 @@ enum ShellQuickAction: String, CaseIterable, Identifiable, Sendable {
         case .bestOfToday: return "star"
         case .history: return "clock.arrow.circlepath"
         case .continueReviewing: return "rectangle.stack"
+        case .libraryAnalysis: return "chart.bar.xaxis"
         }
     }
 
@@ -82,9 +87,15 @@ final class ShellRouter {
     @discardableResult
     func handle(_ item: UIApplicationShortcutItem) -> Bool {
         guard let action = ShellQuickAction(type: item.type) else { return false }
+        request(action)
+        return true
+    }
+
+    /// Every way into the app that routes (quick actions, App Shortcuts, notification taps) comes here, so
+    /// the root view never puts Home back over the screen the action opened, whichever runs first.
+    func request(_ action: ShellQuickAction) {
         routedThisRun = true
         pending = action
-        return true
     }
 }
 

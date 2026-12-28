@@ -11,7 +11,7 @@ struct ImportCardIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        ShellRouter.shared.pending = .importCard
+        ShellRouter.shared.request(.importCard)
         return .result()
     }
 }
@@ -23,7 +23,7 @@ struct CullLatestIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        ShellRouter.shared.pending = .cullLatest
+        ShellRouter.shared.request(.cullLatest)
         return .result()
     }
 }
@@ -35,7 +35,7 @@ struct BestOfTodayIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        ShellRouter.shared.pending = .bestOfToday
+        ShellRouter.shared.request(.bestOfToday)
         return .result()
     }
 }
