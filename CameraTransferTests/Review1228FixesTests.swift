@@ -108,13 +108,13 @@ final class Review1228FixesTests: XCTestCase {
     }
 
     func testLibraryToolsMonthIsNotReplacedWhenItCannotBeRead() throws {
-        let store = LibraryToolsIndexStore(directory: directory)
+        let store = LTIndexStore(directory: directory)
         let month = LTShardKey.key(for: asset("x", month: 7).created)
         store.saveAssets((0..<10).map { asset("old\($0)", month: 7) }, month: month)
         let file = directory.appendingPathComponent("meta").appendingPathComponent(month + ".json")
         XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
         lock(file)
-        var manifest = LibraryToolsIndexStore.Manifest()
+        var manifest = LTIndexStore.Manifest()
         manifest.counts[month] = 10
         store.insert([asset("new", month: 7)], manifest: &manifest)
         unlock(file)
