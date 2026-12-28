@@ -1173,7 +1173,7 @@ final class VideoEditorModel {
         activityProgress = 0
         jobs.append(Task {
             do {
-                let captions = try await EditorCaptioner.captions(for: snapshot, languageIdentifier: language, resolver: resolver) { value in
+                let (captions, failedParts) = try await EditorCaptioner.captions(for: snapshot, languageIdentifier: language, resolver: resolver) { value in
                     Task { @MainActor in self.activityProgress = value }
                 }
                 do {
@@ -1184,7 +1184,7 @@ final class VideoEditorModel {
                         project.captions.localeIdentifier = language
                         project.captions.showInViewer = true
                     }
-                    self.show(captions.isEmpty ? "No speech was recognized." : "Made \(CountText.of(captions.count, "caption")) on this device. Check and edit them in Captions.")
+                    self.show(EditorCaptioner.madeLine(count: captions.count, failedParts: failedParts))
                 }
             } catch {
                 do {

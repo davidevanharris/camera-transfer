@@ -119,3 +119,31 @@ final class EditorSaveNowTests: XCTestCase {
         XCTAssertEqual(try store.load(model.project.id).title, "Changed")
     }
 }
+
+/// video-story-11: one part that could not be recognised keeps the other captions; a stop ends the job.
+final class EditorCaptionPartsTests: XCTestCase {
+    func testOnePartsErrorIsNotAStopButACancelIs() async {
+        XCTAssertNoThrow(try EditorCaptioner.rethrowIfStopped(EditorCaptionError.failed("busy")), "the next part is tried")
+        XCTAssertThrowsError(try EditorCaptioner.rethrowIfStopped(CancellationError()))
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            do {
+                try EditorCaptioner.rethrowIfStopped(EditorCaptionError.failed("cancelled by the recogniser"))
+                return false
+            } catch {
+                return error is CancellationError
+            }
+        }
+        let stopped = await task.value
+        XCTAssertTrue(stopped, "the recogniser's own error after Cancel ends the job")
+    }
+
+    func testTheResultSaysHowManyPartsHaveNoCaptions() {
+        XCTAssertEqual(EditorCaptioner.madeLine(count: 0, failedParts: 0), "No speech was recognized.")
+        XCTAssertEqual(EditorCaptioner.madeLine(count: 12, failedParts: 0), "Made 12 captions on this device. Check and edit them in Captions.")
+        XCTAssertEqual(EditorCaptioner.madeLine(count: 12, failedParts: 2),
+                       "Made 12 captions on this device. 2 parts couldn\u{2019}t be recognized and have no captions. Check and edit them in Captions.")
+        XCTAssertEqual(EditorCaptioner.madeLine(count: 1, failedParts: 1),
+                       "Made 1 caption on this device. 1 part couldn\u{2019}t be recognized and has no captions. Check and edit them in Captions.")
+    }
+}
