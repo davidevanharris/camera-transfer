@@ -9,6 +9,8 @@ on:
         default: beta
       runner:
         description: "Runner label: xcode-27 is the shared Mac runner; macos-26 is a GitHub-hosted Mac"
+        type: choice
+        options: [xcode-27, macos-26]
         default: xcode-27
 permissions:
   contents: write
@@ -21,18 +23,19 @@ jobs:
     defaults:
       run:
         working-directory: weather-frog
+    # The signing secrets and the token are given only to the two steps that need them, not to the tool installs.
     env:
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-      MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       FASTLANE_SKIP_UPDATE_CHECK: "1"
       FASTLANE_HIDE_CHANGELOG: "1"
       CI: "true"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Check secrets are present
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
         run: |
           for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 MATCH_PASSWORD; do
             if [ -z "${!v}" ]; then echo "MISSING SECRET: $v"; missing=1; fi
@@ -47,7 +50,14 @@ jobs:
         run: |
           which xcodegen || brew install xcodegen
           xcodegen
+      - name: Install fastlane
+        run: which fastlane || brew install fastlane
       - name: Run fastlane
-        run: |
-          which fastlane || brew install fastlane
-          fastlane ios ${{ inputs.lane }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LANE: ${{ inputs.lane }}
+        run: fastlane ios "$LANE"
