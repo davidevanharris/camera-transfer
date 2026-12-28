@@ -538,3 +538,10 @@ enum ShortcutHelp {
         return out
     }
 }
+
+/// A screen's own keys stay in the window while a sheet or full-screen cover it presented is on top (its
+/// hidden key buttons are still there). They are on only while nothing it presented covers it, so a key
+/// in the photo editor opened from Burst Review never also rejects or keeps photos behind it.
+enum ShortcutCover {
+    static func presenterKeysOn(covers: [Bool]) -> Bool { !covers.contains(true) }
+}

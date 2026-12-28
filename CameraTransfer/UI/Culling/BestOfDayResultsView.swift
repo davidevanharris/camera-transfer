@@ -1020,7 +1020,8 @@ struct BestOfDayViewer: View {
         }
         .background {
             ShortcutKeyButtons(KeyShortcuts.entries(in: .bestViewer), isEnabled: { entry in
-                canPerform(entry.action, id: id)
+                // Off under the photo editor and Photos Near This One opened from here.
+                ShortcutCover.presenterKeysOn(covers: [editing != nil, nearby != nil]) && canPerform(entry.action, id: id)
             }, perform: { entry in
                 perform(entry.action, id: id)
             })
