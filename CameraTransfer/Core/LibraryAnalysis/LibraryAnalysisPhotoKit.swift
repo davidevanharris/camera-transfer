@@ -250,7 +250,14 @@ enum LAExifReader {
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
         let source = CGImageSourceCreateIncremental(options)
         CGImageSourceUpdateData(source, data as CFData, false)
-        guard let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, options) as? [CFString: Any] else { return nil }
+        if let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, options) as? [CFString: Any],
+           properties[kCGImagePropertyExifDictionary] != nil || properties[kCGImagePropertyTIFFDictionary] != nil {
+            return exif(from: properties)
+        }
+        // HEIF answers only when the data is marked complete (as Learn reads it): without this, a phone's HEIF
+        // photo never gave its details, and each one was read again, deeper, for nothing.
+        guard let whole = CGImageSourceCreateWithData(data as CFData, options), CGImageSourceGetCount(whole) > 0,
+              let properties = CGImageSourceCopyPropertiesAtIndex(whole, 0, options) as? [CFString: Any] else { return nil }
         return exif(from: properties)
     }
 
