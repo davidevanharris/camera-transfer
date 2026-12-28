@@ -170,7 +170,7 @@ struct NearbyFavoriteState: Equatable {
 enum NearbyBadgeText {
     /// "0:15", "12:03", "1:02:03" (as on a video in Photos).
     static func duration(_ seconds: TimeInterval) -> String {
-        let total = max(0, Int(seconds.rounded()))
+        let total = max(0, Int(saturating: seconds.rounded()))
         let hours = total / 3600
         let minutes = (total % 3600) / 60
         let secs = total % 60

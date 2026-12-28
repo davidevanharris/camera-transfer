@@ -37,6 +37,51 @@ struct BurstEdits: Codable, Equatable, Sendable {
         subjectKinds = (try? container.decodeIfPresent([CullContentID: SubjectKind].self, forKey: .subjectKinds)) ?? [:]
     }
 
+    // Per-group choices (Treat as, stack or normal, stack option) are stored under the frame that was the
+    // group's first when the choice was made. A regroup can move that frame inside a group: analysis arriving
+    // joins an earlier frame to it, a merge puts it after another group's frames, the frame before it is
+    // deleted. So a group's choice is the one stored under its earliest frame that has one, and setting a
+    // choice clears what any of its frames carried.
+
+    /// The earliest of `frames` that `has` a choice.
+    private static func key(in frames: [CullContentID], where has: (CullContentID) -> Bool) -> CullContentID? {
+        frames.first(where: has)
+    }
+
+    /// "Treat as" for the group made of `frames`.
+    func subjectKind(for frames: [CullContentID]) -> SubjectKind? {
+        Self.key(in: frames) { subjectKinds[$0] != nil }.flatMap { subjectKinds[$0] }
+    }
+
+    /// Focus stack (`true`), normal burst (`false`) or automatic (nil) for the group made of `frames`.
+    func stackChoice(for frames: [CullContentID]) -> Bool? {
+        guard let key = Self.key(in: frames, where: { forceStack.contains($0) || forceNormal.contains($0) }) else { return nil }
+        return forceStack.contains(key)
+    }
+
+    /// The stack option chosen for the group made of `frames`.
+    func stackOption(for frames: [CullContentID]) -> FocusStackOption? {
+        Self.key(in: frames) { stackOptions[$0] != nil }.flatMap { stackOptions[$0] }
+    }
+
+    mutating func setSubjectKind(_ kind: SubjectKind?, for frames: [CullContentID]) {
+        for id in frames { subjectKinds[id] = nil }
+        if let first = frames.first { subjectKinds[first] = kind }
+    }
+
+    mutating func setStack(_ value: Bool?, for frames: [CullContentID]) {
+        for id in frames.dropFirst() {
+            forceStack.remove(id)
+            forceNormal.remove(id)
+        }
+        if let first = frames.first { setStack(value, for: first) }
+    }
+
+    mutating func setStackOption(_ option: FocusStackOption?, for frames: [CullContentID]) {
+        for id in frames { stackOptions[id] = nil }
+        if let first = frames.first { stackOptions[first] = option }
+    }
+
     /// Marks a burst as a focus stack (`true`), a normal burst (`false`) or automatic (nil).
     mutating func setStack(_ value: Bool?, for burst: CullContentID) {
         forceStack.remove(burst)

@@ -202,4 +202,15 @@ final class PhotoStripGeometryTests: XCTestCase {
         XCTAssertEqual(PhotoStripSync.action(framesChanged: false, count: 20, currentIndex: nil, shownIndex: 9,
                                              userScrolling: false, animated: true), .none)
     }
+
+    func testAskingForTheFrameTheStripIsLeavingStopsTheSlideToAnother() {
+        // Tap frame 5 (a slide from 0 to 300 starts), then at once frame 0 again: the offset has not moved yet.
+        XCTAssertEqual(PhotoStripSync.move(target: 0, offset: 0.2, slidingTo: 300, animated: true), .stop,
+                       "the slide to frame 5 must not go on while frame 0 is shown")
+        XCTAssertEqual(PhotoStripSync.move(target: 0, offset: 0.2, slidingTo: nil, animated: true), .none)
+        XCTAssertEqual(PhotoStripSync.move(target: 300, offset: 299.8, slidingTo: 300, animated: true), .none,
+                       "the slide under way already goes there")
+        XCTAssertEqual(PhotoStripSync.move(target: 120, offset: 40, slidingTo: 300, animated: true), .go(animated: true))
+        XCTAssertEqual(PhotoStripSync.move(target: 120, offset: 40, slidingTo: nil, animated: false), .go(animated: false))
+    }
 }

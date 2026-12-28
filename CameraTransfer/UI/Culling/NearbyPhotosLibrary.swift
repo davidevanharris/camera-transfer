@@ -134,6 +134,10 @@ final class NearbyPhotosModel {
     init(library: NearbyPhotosLibrary, target: String) {
         self.library = library
         self.target = target
+        // Was unbounded and never emptied: a long scroll through the day held every thumbnail it showed.
+        thumbnails.countLimit = 400
+        thumbnails.totalCostLimit = ThumbnailCacheLimits.bytes
+        ThumbnailCacheLimits.clearOnMemoryWarning(thumbnails, name: "nearby thumbnails")
     }
 
     var access: NearbyFavoriteAccess { library.favoriteAccess }
@@ -175,7 +179,7 @@ final class NearbyPhotosModel {
         let key = thumbnailKey(id)
         if let cached = thumbnails.object(forKey: key) { return cached }
         guard let image = await library.thumbnail(id, side: Self.thumbnailSide) else { return nil }
-        thumbnails.setObject(image, forKey: key)
+        thumbnails.setObject(image, forKey: key, cost: ThumbnailCacheLimits.cost(image))
         return image
     }
 

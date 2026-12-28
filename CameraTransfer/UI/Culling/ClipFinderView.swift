@@ -329,7 +329,7 @@ struct ClipScoreStrip: View {
         Path { path in
             let count = timeline.score.count
             guard count > 0 else { return }
-            let columns = max(1, min(count, Int(width / 2)))
+            let columns = max(1, min(count, Int(saturating: Double(width / 2))))
             let barWidth = width / CGFloat(columns)
             for column in 0..<columns {
                 let lo = column * count / columns

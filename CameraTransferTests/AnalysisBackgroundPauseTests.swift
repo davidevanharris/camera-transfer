@@ -188,6 +188,31 @@ final class AnalysisBackgroundPauseTests: XCTestCase {
         XCTAssertFalse(rig.model.analysisIsIncomplete)
     }
 
+    func testComingBackBeforeTheFramesInFlightEndEndsTheWindDownAtOnce() async {
+        let analyzer = GateAnalyzer()
+        let rig = makeRig(analyzer: analyzer)
+        let items = bursts(6)
+        let waiting = expectation(description: "a frame is in flight")
+        waiting.assertForOverFulfill = false
+        analyzer.onWaiting = { waiting.fulfill() }
+        analyzer.close()
+        rig.model.start(FakeCullSource(items: items))
+        await fulfillment(of: [waiting], timeout: 10)
+
+        leave(rig)
+        XCTAssertTrue(rig.model.windDown.isHolding)
+        // Back in front before the old frames end: the old wind-down ends now, so it cannot end (and let the
+        // analyses in memory go) later under the resumed run.
+        comeBack(rig)
+        XCTAssertFalse(rig.model.windDown.isHolding)
+        XCTAssertEqual(rig.grace.ended.count, 1)
+        analyzer.open()
+        await rig.model.untilWorkEnds()
+        XCTAssertEqual(rig.grace.ended.count, 1, "never ended twice")
+        XCTAssertTrue(rig.cache.isLoaded, "the analyses the resumed run used are still in memory")
+        XCTAssertEqual(rig.model.analyses.count, items.count)
+    }
+
     func testIOSEndingTheGracePeriodFirstHandsItBackOnceAndTheRunStillGoesOnLater() async {
         let analyzer = GateAnalyzer()
         let rig = makeRig(analyzer: analyzer)
@@ -271,7 +296,7 @@ final class AnalysisBackgroundPauseTests: XCTestCase {
         let ended = expectation(description: "ended")
         grace.onEnd = { ended.fulfill() }
         let work = Task<Void, Never> { await Task.yield() }
-        windDown.start(waitingFor: work) { finished += 1 }
+        windDown.start(waitingFor: work) { _ in finished += 1 }
         XCTAssertTrue(windDown.isHolding)
         await fulfillment(of: [ended], timeout: 5)
         XCTAssertEqual(finished, 1)
@@ -288,9 +313,9 @@ final class AnalysisBackgroundPauseTests: XCTestCase {
         var finished: [String] = []
         let never = Task<Void, Never> { try? await Task.sleep(nanoseconds: 60_000_000_000) }
         defer { never.cancel() }
-        windDown.start(waitingFor: never) { finished.append("first") }
+        windDown.start(waitingFor: never) { _ in finished.append("first") }
         let firstExpiry = grace.expire
-        windDown.start(waitingFor: nil) { finished.append("second") }
+        windDown.start(waitingFor: nil) { _ in finished.append("second") }
         XCTAssertEqual(finished.first, "first", "the earlier one is finished before the next starts")
         XCTAssertEqual(grace.ended.map(\.rawValue).first, 1)
         // The earlier expiry firing late does not end the newer grace period.
@@ -306,10 +331,44 @@ final class AnalysisBackgroundPauseTests: XCTestCase {
             XCTFail("an invalid grace period is never ended")
         }))
         var finished = 0
-        windDown.start(waitingFor: nil) { finished += 1 }
+        windDown.start(waitingFor: nil) { _ in finished += 1 }
         XCTAssertFalse(windDown.isHolding)
         windDown.complete()
         XCTAssertEqual(finished, 1)
+    }
+
+    func testComingBackSupersedesTheWindDownSoALateEndCannotLetMemoryGo() async {
+        let grace = GraceLog()
+        let windDown = AnalysisWindDown(grace: grace.grace)
+        var calls: [Bool] = []
+        let gate = AsyncStream<Void>.makeStream()
+        let work = Task<Void, Never> { for await _ in gate.stream { break } }
+        windDown.start(waitingFor: work) { superseded in calls.append(superseded) }
+        let lateExpiry = grace.expire
+        windDown.supersede()
+        XCTAssertEqual(calls, [true], "ends at once, told that a newer run may be under way")
+        XCTAssertFalse(windDown.isHolding, "the grace period is handed back on return")
+        XCTAssertEqual(grace.ended.count, 1)
+        // The old work ending later, and iOS's expiry arriving late, do nothing more.
+        gate.continuation.yield()
+        gate.continuation.finish()
+        await work.value
+        for _ in 0..<5 { await Task.yield() }
+        lateExpiry?()
+        windDown.complete()
+        XCTAssertEqual(calls, [true])
+        XCTAssertEqual(grace.ended.count, 1)
+    }
+
+    func testSupersedingWithNoWindDownDoesNothing() {
+        let grace = GraceLog()
+        let windDown = AnalysisWindDown(grace: grace.grace)
+        windDown.supersede()
+        XCTAssertTrue(grace.ended.isEmpty)
+        var calls: [Bool] = []
+        windDown.start(waitingFor: nil) { calls.append($0) }
+        windDown.complete()
+        XCTAssertEqual(calls, [false], "a wind-down that ends normally may let memory go")
     }
 
     // MARK: Coming back to the same burst and frame after iOS ended the app

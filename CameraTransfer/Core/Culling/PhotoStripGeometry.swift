@@ -155,4 +155,23 @@ enum PhotoStripSync {
         guard !userScrolling, let currentIndex, currentIndex != shownIndex else { return .none }
         return animated ? .slide(currentIndex) : .jump(currentIndex)
     }
+
+    enum Move: Equatable {
+        /// Already there, nothing sliding elsewhere.
+        case none
+        /// Already there, but a slide to another offset is under way: stop it here.
+        case stop
+        case go(animated: Bool)
+    }
+
+    /// How to bring the strip to `target`. A slide's offset passes through its start: asking for the frame the
+    /// strip is leaving, just after a tap on another, finds it "already there" while the slide goes on to the
+    /// other frame, so the strip would come to rest on a frame that is not the one shown.
+    static func move(target: Double, offset: Double, slidingTo: Double?, animated: Bool) -> Move {
+        if abs(target - offset) <= 0.5 {
+            if let slidingTo, abs(slidingTo - target) > 0.5 { return .stop }
+            return .none
+        }
+        return .go(animated: animated)
+    }
 }

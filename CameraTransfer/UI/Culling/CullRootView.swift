@@ -55,7 +55,10 @@ struct CullRootView: View {
                                             ideal: typeSize.isAccessibilitySize ? 460 : 360,
                                             max: typeSize.isAccessibilitySize ? 560 : 440)
         } detail: {
-            if model.hasSession, let id = model.selectedBurstID {
+            if model.hasSession, model.oneHandedCoverOpen {
+                // One-Handed Review is open over everything: no second reviewer underneath it.
+                Color.clear.cullWorkspace()
+            } else if model.hasSession, let id = model.selectedBurstID {
                 review(id)
             } else if model.hasSession {
                 ContentUnavailableView("Pick a burst", systemImage: "photo.stack",
@@ -767,6 +770,7 @@ struct CullBurstListView: View {
                 CullQuickReviewView(model: model, onClose: { quickReview = false })
             }
         }
+        .onChange(of: quickReview) { _, open in model.oneHandedCoverOpen = open }
     }
 
     /// Review is the bar's one main action (filled, wider); Finish… is the second (tinted, narrower), greyed

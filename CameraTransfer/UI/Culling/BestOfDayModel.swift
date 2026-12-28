@@ -110,6 +110,18 @@ final class BestOfDayModel {
         // this model for the life of the app).
         ImageCacheRegistry.shared.register(feedImages, name: "Best Photos feed")
         ImageCacheRegistry.shared.register(gridImages, name: "Best Photos grid")
+        // The faces pass is screen work: it stops when the app leaves (as the photo analysis does), rather than
+        // decoding photos and running Vision in a suspended-soon app. It looks again next time.
+        backgroundObservers = NotificationObservers(center: .default, [
+            (UIApplication.didEnterBackgroundNotification, { [weak self] in self?.leftTheScreen() }),
+        ])
+    }
+
+    @ObservationIgnored private var backgroundObservers: NotificationObservers?
+
+    func leftTheScreen() {
+        guard !overnight else { return }
+        gazeTask?.cancel()
     }
 
     // MARK: Lists

@@ -304,7 +304,7 @@ enum BestVideo {
                      search: Double = 1.5, minLength: Double = 4) -> VideoTimeRange {
         func value(_ list: [Double], _ t: Double) -> Double {
             guard !list.isEmpty else { return 0 }
-            return list[min(list.count - 1, max(0, Int(t.rounded(.down))))]
+            return list[min(list.count - 1, max(0, Int(saturating: t.rounded(.down))))]
         }
         func cost(_ t: Double, original: Double) -> Double {
             // The second before and after a cut both matter: average them.
@@ -514,7 +514,7 @@ enum BestVideo {
 enum BestVideoText {
     /// "45 s", "1 min 40 s", "2 min".
     static func duration(_ seconds: Double) -> String {
-        let total = max(0, Int(seconds.rounded()))
+        let total = max(0, Int(saturating: seconds.rounded()))
         if total < 60 { return "\(total) s" }
         let minutes = total / 60
         let rest = total % 60
@@ -523,7 +523,7 @@ enum BestVideoText {
 
     /// "9 seconds", "1 second".
     static func seconds(_ seconds: Double) -> String {
-        let total = max(1, Int(seconds.rounded()))
+        let total = max(1, Int(saturating: seconds.rounded()))
         return total == 1 ? "1 second" : "\(total) seconds"
     }
 

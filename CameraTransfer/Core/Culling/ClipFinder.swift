@@ -179,18 +179,18 @@ struct ClipTimeline: Hashable, Sendable {
 
     func index(_ time: Double) -> Int {
         guard count > 0 else { return 0 }
-        return min(count - 1, max(0, Int((time / step).rounded(.down))))
+        return min(count - 1, max(0, Int(saturating: (time / step).rounded(.down))))
     }
 
     /// Speech confidence at a time (0 when not classified).
     func speech(at time: Double) -> Double {
         guard let list = sounds[.speech], !list.isEmpty else { return 0 }
-        return list[min(list.count - 1, max(0, Int((time / step).rounded(.down))))]
+        return list[min(list.count - 1, max(0, Int(saturating: (time / step).rounded(.down))))]
     }
 
     /// Relative loudness at a time, averaged over ±0.1 s (0 when no sound).
     func quietCost(at time: Double) -> Double {
-        guard !fineLoudness.isEmpty, fineWindow > 0 else { return 0 }
+        guard !fineLoudness.isEmpty, fineWindow > 0, time.isFinite else { return 0 }
         let centre = Int((time / fineWindow).rounded(.down))
         let lo = max(0, centre - 1)
         let hi = min(fineLoudness.count - 1, centre + 1)
@@ -1016,7 +1016,7 @@ enum ClipCopyPlan {
 
     /// "1:05" (or "1.05" for file names).
     static func clock(_ seconds: Double, separator: String = ":") -> String {
-        let total = max(0, Int(seconds.rounded()))
+        let total = max(0, Int(saturating: seconds.rounded()))
         return "\(total / 60)\(separator)\(String(format: "%02d", total % 60))"
     }
 

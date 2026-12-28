@@ -1378,7 +1378,7 @@ struct BurstReviewView: View {
                             Label("Treat as normal burst", systemImage: "photo.stack")
                         }
                     }
-                    if model.burstEdits.forceStack.contains(burst.id) || model.burstEdits.forceNormal.contains(burst.id) {
+                    if model.burstEdits.stackChoice(for: burst.frameIDs) != nil {
                         Button {
                             if let burst = self.burst { model.setStack(nil, for: burst) }
                         } label: {
@@ -1452,7 +1452,7 @@ struct BurstReviewView: View {
                        canMergeNext: model.canMergeWithNext(burst),
                        isFullyRejected: model.isFullyRejected(burst),
                        isStack: burst.stack != nil,
-                       stackChosen: model.burstEdits.forceStack.contains(burst.id) || model.burstEdits.forceNormal.contains(burst.id),
+                       stackChosen: model.burstEdits.stackChoice(for: burst.frameIDs) != nil,
                        showsComposite: experimentalComposite && burst.count >= 2 && !(model.analyses[burst.bestID]?.faces ?? []).isEmpty,
                        current: current,
                        blurIntentional: current.map { model.isBlurIntentional($0) } ?? false,

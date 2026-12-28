@@ -274,12 +274,15 @@ final class CullAnalysisCache: @unchecked Sendable {
             // Not while photos are analysed: each result would read the whole file back at once.
             if AnalysisGate.shared.active == 0 { self?.releaseMemory() } else { self?.flush() }
         }
-        let names: [Notification.Name] = [UIApplication.willResignActiveNotification,
-                                          UIApplication.didEnterBackgroundNotification]
-        for name in names {
-            NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { [weak self] _ in
-                self?.flush()
-            }
+        NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: nil) { [weak self] _ in
+            self?.flush()
+        }
+        // Leaving the screen with no photo being analysed: the analyses in memory (every photo ever analysed, a
+        // few KB each, tens of MB for a large library) go too, so a suspended app is small and less likely to be
+        // ended by iOS. Read back from the file when next needed. A run being wound down releases them itself
+        // when its frames end (AnalysisWindDown).
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { [weak self] _ in
+            if AnalysisGate.shared.active == 0 { self?.releaseMemory() } else { self?.flush() }
         }
         #endif
     }

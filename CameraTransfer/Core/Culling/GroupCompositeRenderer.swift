@@ -109,6 +109,13 @@ enum GroupCompositeAligner {
         var identityResidual: Double
     }
 
+    /// A Core Image context that renders on the CPU when the app is not on screen: GPU work from a background
+    /// app ends it at once (a save under way when the person leaves).
+    static func makeContext() -> CIContext {
+        BackgroundCompute.cpuOnly ? CIContext(options: [.cacheIntermediates: false, .useSoftwareRenderer: true])
+                                  : CIContext(options: [.cacheIntermediates: false])
+    }
+
     static func align(base: CGImage, other: CGImage, context: CIContext) throws -> Alignment {
         guard base.width == other.width, base.height == other.height else {
             throw GroupCompositeError.alignmentFailed("the frames have different sizes")
@@ -117,7 +124,7 @@ enum GroupCompositeAligner {
         let translational = VNTranslationalImageRegistrationRequest(targetedCGImage: other, orientation: .up, options: [:])
         let homographic = VNHomographicImageRegistrationRequest(targetedCGImage: other, orientation: .up, options: [:])
         do {
-            try handler.perform([translational, homographic])
+            try handler.performBackgroundSafe([translational, homographic])
         } catch {
             throw GroupCompositeError.alignmentFailed(error.localizedDescription)
         }
