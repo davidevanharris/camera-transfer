@@ -229,6 +229,49 @@ struct ImportStartFacts: Equatable {
     }
 }
 
+// MARK: - The sheet's bottom bar
+
+/// What the start sheet's bottom bar offers. Never empty: when not even one photo fits, Select Photos…
+/// becomes the main button and the bar says how much is needed and how much is free, so the sheet is
+/// never a dead end with no button at all.
+struct ImportStartSlotPlan: Equatable {
+    enum Primary: Equatable {
+        case importAll
+        case importWhatFits(Int)
+        case selectPhotos
+    }
+
+    var primary: Primary
+    var primaryTitle: String
+    /// "Select Photos…" as the second, plain button (false when it is the main one).
+    var showsSecondarySelect: Bool
+    /// Shown in the bar above the buttons when space is short.
+    var spaceLine: String?
+
+    /// Nil only when there is nothing to import.
+    static func make(_ facts: ImportStartFacts, device: String,
+                     bytes: (Int64) -> String = ImportFormat.bytes) -> ImportStartSlotPlan? {
+        guard facts.photos + facts.videos > 0 else { return nil }
+        guard let fit = facts.photosThatFit else {
+            return ImportStartSlotPlan(primary: .importAll,
+                                       primaryTitle: ImportCountWording.importButton(photos: facts.photos, videos: facts.videos),
+                                       showsSecondarySelect: true, spaceLine: nil)
+        }
+        let needs = bytes(facts.bytesNeeded)
+        let free = facts.available.map(bytes) ?? "unknown"
+        if fit > 0 {
+            return ImportStartSlotPlan(primary: .importWhatFits(fit),
+                                       primaryTitle: facts.buttonLabel ?? "Import",
+                                       showsSecondarySelect: true,
+                                       spaceLine: "Not everything fits: this import needs \(needs) and this \(device) has \(free) free.")
+        }
+        return ImportStartSlotPlan(primary: .selectPhotos, primaryTitle: "Select Photos\u{2026}",
+                                   showsSecondarySelect: false,
+                                   spaceLine: "Not enough space: this import needs \(needs) and this \(device) has \(free) free. "
+                                       + "Free up space on this \(device), or select fewer photos.")
+    }
+}
+
 // MARK: - Rejected in Cull earlier
 
 enum ImportRejectedWording {

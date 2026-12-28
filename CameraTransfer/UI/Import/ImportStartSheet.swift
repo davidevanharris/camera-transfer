@@ -59,7 +59,7 @@ struct ImportStartSheet: View {
                 if typeSize < .accessibility3 {
                     slot
                         .padding(.top, 6)
-                        .background(Color.dsBackground)
+                        .background(Color.dsBackground.ignoresSafeArea(edges: .bottom))
                 }
             }
             .navigationDestination(isPresented: $showAlbum) {
@@ -286,7 +286,8 @@ struct ImportStartSheet: View {
             if facts.spaceIsShort {
                 ImportFigureRow(label: "Available Storage",
                                 value: "\(facts.available.map(ImportFormat.bytes) ?? "Unknown") \u{00B7} needs \(ImportFormat.bytes(facts.bytesNeeded))",
-                                footnote: "Not everything fits on this \(DeviceWords.word).")
+                                footnote: facts.photosThatFit == 0 ? "Nothing fits on this \(DeviceWords.word) yet."
+                                    : "Not everything fits on this \(DeviceWords.word).")
             } else {
                 ImportFigureRow(label: "Available Storage", value: facts.available.map(ImportFormat.bytes) ?? "Unknown",
                                 footnote: "This import needs about \(ImportFormat.bytes(facts.bytesNeeded))")
@@ -294,73 +295,89 @@ struct ImportStartSheet: View {
         }
     }
 
+    /// The bottom bar. Never empty and never over the rows: it is full width on the sheet's background,
+    /// and when space is short it says how much is needed and free (`ImportStartSlotPlan`).
     @ViewBuilder
     private var slot: some View {
-        if isShort && typeSize < .accessibility3 {
-            // Landscape: Select Photos… beside the Import button, one low row; stacked when it does not fit.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Spacing.m) {
-                    selectPhotosButton.fixedSize()
-                    importButton(height: HitTarget.minimum)
-                }
-                stackedSlot
+        let plan = isChecking ? nil : ImportStartSlotPlan.make(facts, device: DeviceWords.word)
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            if let line = plan?.spaceLine {
+                Label(line, systemImage: "exclamationmark.triangle.fill")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .symbolRenderingMode(.multicolor)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("import.start.space")
             }
-            .padding(.horizontal, Spacing.screen)
-            .padding(.bottom, Spacing.xs)
-        } else {
-            stackedSlot
-                .padding(.horizontal, Spacing.screen)
-                .padding(.bottom, Spacing.xs)
+            if isShort && typeSize < .accessibility3 {
+                // Landscape: Select Photos… beside the main button, one low row; stacked when it does not fit.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Spacing.m) {
+                        if plan?.showsSecondarySelect ?? true { selectPhotosButton.fixedSize() }
+                        mainButton(plan, height: HitTarget.minimum)
+                    }
+                    stackedButtons(plan)
+                }
+            } else {
+                stackedButtons(plan)
+            }
         }
+        .padding(.horizontal, Spacing.screen)
+        .padding(.bottom, Spacing.xs)
+        .frame(maxWidth: .infinity)
     }
 
-    private var stackedSlot: some View {
+    private func stackedButtons(_ plan: ImportStartSlotPlan?) -> some View {
         VStack(spacing: Spacing.xs) {
-            importButton(height: isShort ? HitTarget.minimum : 54)
-            selectPhotosButton
+            mainButton(plan, height: isShort ? HitTarget.minimum : 54)
+            if plan?.showsSecondarySelect ?? true { selectPhotosButton }
         }
     }
 
     private var selectPhotosButton: some View {
-        Button("Select Photos\u{2026}") {
-            dismiss()
-            onSelectPhotos()
-        }
-        .font(.body)
-        .frame(minHeight: HitTarget.minimum)
-        .disabled(isChecking)
+        Button("Select Photos\u{2026}") { selectPhotos() }
+            .font(.body)
+            .frame(minHeight: HitTarget.minimum)
+            .disabled(isChecking)
+    }
+
+    private func selectPhotos() {
+        dismiss()
+        onSelectPhotos()
     }
 
     @ViewBuilder
-    private func importButton(height: CGFloat) -> some View {
+    private func mainButton(_ plan: ImportStartSlotPlan?, height: CGFloat) -> some View {
         let facts = self.facts
-        Group {
-            if isChecking {
-                // Dimmed until the card is checked; the line above says it is being checked.
-                Text("Import")
+        if isChecking {
+            // Dimmed until the card is checked; the line above says it is being checked.
+            Text("Import")
+                .font(.headline)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, minHeight: height)
+                .background(Color.dsFill, in: Capsule())
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint("Import is possible once the card has been checked.")
+        } else if let plan {
+            Button {
+                if plan.primary == .selectPhotos { selectPhotos() } else { start(facts) }
+            } label: {
+                Text(plan.primaryTitle)
                     .font(.headline)
-                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(Color.dsOnAccent)
                     .frame(maxWidth: .infinity, minHeight: height)
-                    .background(Color.dsFill, in: Capsule())
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityHint("Import is possible once the card has been checked.")
-            } else if let label = facts.buttonLabel {
-                Button {
-                    start(facts)
-                } label: {
-                    Text(label)
-                        .font(.headline)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .foregroundStyle(Color.dsOnAccent)
-                        .frame(maxWidth: .infinity, minHeight: height)
-                        .padding(.horizontal, 20)
-                        .background(Color.accentColor, in: Capsule())
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("Imports the new photos with the options shown.")
+                    .padding(.horizontal, 20)
+                    .background(Color.accentColor, in: Capsule())
+                    .contentShape(Capsule())
             }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("import.start.main")
+            .accessibilityHint(plan.primary == .selectPhotos
+                               ? "Opens the photos so you can choose fewer that fit."
+                               : "Imports the new photos with the options shown.")
         }
     }
 

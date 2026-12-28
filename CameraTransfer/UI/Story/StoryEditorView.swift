@@ -65,6 +65,7 @@ struct StoryEditorWorkspace: View {
     @State private var showClips = false
     @State private var showSave = false
     @State private var editorProject: StoryEditorProject?
+    @State private var editorSize: CGSize = .zero
 
     /// The editor's keys are off under its sheets and the video editor (Space, Delete and ⌘Z there must not
     /// also play, remove a moment or undo in the story behind).
@@ -75,19 +76,28 @@ struct StoryEditorWorkspace: View {
     var body: some View {
         NavigationStack {
             Group {
-                if verticalSize == .compact {
-                    HStack(alignment: .top, spacing: Spacing.l) {
-                        VStack(spacing: Spacing.s) {
-                            player
-                            transport
-                            if !model.listMode { StoryTimelineStrip(model: model); tools }
+                if CompactHeightLayout.storyEditorSideBySide(compactHeight: verticalSize == .compact,
+                                                             width: Double(editorSize.width), height: Double(editorSize.height)) {
+                    // Phone or iPad on its side: the player and its play row alone on the left, as large as the height
+                    // allows; the timeline, its tools and the moments on the right. With the timeline and tools
+                    // under it the player was left about a third of the short screen.
+                    GeometryReader { geometry in
+                        let playerWidth = CGFloat(CompactHeightLayout.storyPlayerColumnWidth(
+                            containerWidth: Double(geometry.size.width), height: Double(geometry.size.height)))
+                        HStack(alignment: .top, spacing: Spacing.l) {
+                            VStack(spacing: Spacing.s) {
+                                player
+                                transport
+                            }
+                            .frame(width: playerWidth)
+                            .frame(maxHeight: .infinity)
+                            VStack(spacing: Spacing.s) {
+                                if !model.listMode { StoryTimelineStrip(model: model); tools }
+                                StoryMomentsList(model: model)
+                                bottom
+                            }
+                            .frame(maxWidth: .infinity)
                         }
-                        .frame(maxWidth: .infinity)
-                        VStack(spacing: Spacing.s) {
-                            StoryMomentsList(model: model)
-                            bottom
-                        }
-                        .frame(maxWidth: .infinity)
                     }
                     .padding(.horizontal, Spacing.l)
                 } else {
@@ -104,6 +114,7 @@ struct StoryEditorWorkspace: View {
                 }
             }
             .padding(.bottom, Spacing.s)
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { editorSize = $0 }
             .shortcutScreen([.storyEditor])
             .toolbar { toolbar }
             .navigationBarTitleDisplayMode(.inline)
@@ -282,7 +293,10 @@ struct StoryEditorWorkspace: View {
         Button(action: action) {
             VStack(spacing: 2) {
                 Image(systemName: symbol).font(.body.weight(.semibold))
+                // One line, never "Re- / move" in the narrower landscape column at large text: the word shrinks.
                 Text(title).font(.caption)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
             }
             .frame(maxWidth: .infinity, minHeight: 52)
             .foregroundStyle(selected ? Color.primary : Color.secondary)

@@ -109,3 +109,50 @@ extension CompactHeightLayout {
     /// that sat on the tab bar, so the list keeps the height.
     static func cullListActionsInTopBar(compactHeight: Bool) -> Bool { compactHeight }
 }
+
+extension CompactHeightLayout {
+    /// The burst list's bottom margin. With Review and Finish in the top bar there is no bar under the list, and
+    /// its last rows sat under the floating tab bar: a margin as on the Cull root (56) lets them scroll clear.
+    /// With the bottom bar the bar itself insets the list.
+    static func cullListBottomMargin(actionsInTopBar: Bool) -> Double { actionsInTopBar ? 56 : 0 }
+
+    /// Phone on its side with work running: the 54 point activity ring sits in the empty margin beside the screen's
+    /// edge (about 62 points on an iPhone with a Dynamic Island) instead of over the end of the list's rows, where
+    /// it covered chevrons and info buttons. Not on a phone without that margin (iPhone SE): there it stays in its
+    /// corner above the content.
+    static func activityRingInSideMargin(compactHeight: Bool, trailingSafeArea: Double) -> Bool {
+        compactHeight && trailingSafeArea >= 54 + activityRingSideMarginPadding
+    }
+
+    /// The ring's distance from the screen's edge when it sits in the side margin.
+    static let activityRingSideMarginPadding: Double = 4
+}
+
+extension CompactHeightLayout {
+    /// Story Edit on a phone on its side: the player column's width. As wide as a 16:9 picture filling the height
+    /// above the play row (52) would be, but never more than 58% of the width, so the timeline, tools and moments
+    /// keep a usable column.
+    static func storyPlayerColumnWidth(containerWidth: Double, height: Double) -> Double {
+        let fillsHeight = max(0, height - 52) * 16 / 9
+        return max(0, min(fillsHeight, containerWidth * 0.58))
+    }
+}
+
+extension CompactHeightLayout {
+    /// The photo editor's tool column on iPad. Upright (taller than wide) a 340 point column left a landscape photo
+    /// about 480 by 320 in an 820 by 1100 area: the column narrows to 280 (360 at accessibility sizes), its tool grid
+    /// and sliders unchanged, and the photo takes the rest. On its side the iPad keeps 340 (420).
+    static func photoEditorInspectorWidth(workspaceWidth: Double, workspaceHeight: Double, accessibilitySize: Bool) -> Double {
+        let upright = workspaceHeight > workspaceWidth
+        if accessibilitySize { return upright ? 360 : 420 }
+        return upright ? 280 : 340
+    }
+}
+
+extension CompactHeightLayout {
+    /// Story Edit side by side (player left, timeline and moments right): a phone on its side, and an iPad on its
+    /// side, where the stacked layout left the player about 180 by 100 points in a 1180 point wide screen.
+    static func storyEditorSideBySide(compactHeight: Bool, width: Double, height: Double) -> Bool {
+        compactHeight || (width > height && width >= 900)
+    }
+}

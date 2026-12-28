@@ -138,6 +138,11 @@ struct ShellBottomAccessory: View {
     var undo: UndoCenter = .shared
     @State private var showActivity = false
     @State private var asksToEndImport = false
+    @State private var trailingSafeArea: CGFloat = 0
+
+    private var ringInSideMargin: Bool {
+        CompactHeightLayout.activityRingInSideMargin(compactHeight: compactHeight, trailingSafeArea: Double(trailingSafeArea))
+    }
 
     /// Pause, Resume and End Import… from the pill: the same actions as on the Import screen.
     private var importActions: ActivityImportActions {
@@ -166,17 +171,30 @@ struct ShellBottomAccessory: View {
                     .padding(.horizontal, Spacing.l)
                     .padding(.bottom, Spacing.s)
             case .ring:
-                // Its own row under the screen's bar, at the end, so it never sits on the screen's button.
-                HStack {
-                    Spacer(minLength: 0)
-                    ActivityRingButton(items: items) { showActivity = true }
+                if ringInSideMargin {
+                    // Phone landscape: in the empty margin beside the screen's edge (the Dynamic Island side's
+                    // safe area), where no row reaches, so it never covers a row's chevron or button.
+                    HStack {
+                        Spacer(minLength: 0)
+                        ActivityRingButton(items: items) { showActivity = true }
+                            .padding(.trailing, CGFloat(CompactHeightLayout.activityRingSideMarginPadding))
+                    }
+                    .ignoresSafeArea(edges: .trailing)
+                    .padding(.bottom, Spacing.l)
+                } else {
+                    // Its own row under the screen's bar, at the end, so it never sits on the screen's button.
+                    HStack {
+                        Spacer(minLength: 0)
+                        ActivityRingButton(items: items) { showActivity = true }
+                    }
+                    .padding(.horizontal, Spacing.l)
+                    .padding(.bottom, Spacing.s)
                 }
-                .padding(.horizontal, Spacing.l)
-                .padding(.bottom, Spacing.s)
             case .hidden:
                 EmptyView()
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.trailing } action: { trailingSafeArea = $0 }
         .animation(.default, value: items.map(\.id))
         .animation(.default, value: immersive)
         .animation(.default, value: screenHasMainButton)
