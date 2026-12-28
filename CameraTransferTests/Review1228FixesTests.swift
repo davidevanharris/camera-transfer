@@ -170,6 +170,21 @@ final class Review1228FixesTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: closing.logURL.path), "set-up: the fold ran between the reads")
     }
 
+    /// The closing store's marks are still being appended on its write queue when the cull is opened again (closing
+    /// no longer waits on the main thread): the store opened next waits for them before it reads.
+    func testAStoreOpenedRightAfterAnotherSeesItsQueuedMarks() {
+        let date = Date(timeIntervalSince1970: 1_765_000_000)
+        let kept = CullContentID.file(filename: "Q.JPG", captureDate: date, size: 1)
+        let closing = CullDecisionStore(directory: directory, appender: { lines, url in
+            Thread.sleep(forTimeInterval: 0.3)  // a slow append, still queued when the next store reads
+            try ChangeLog.append(lines, to: url)
+        })
+        closing.set(.keep, for: [kept])
+        let reopened = CullDecisionStore(directory: directory)
+        XCTAssertEqual(reopened.decision(for: kept), .keep)
+        withExtendedLifetime(closing) {}
+    }
+
     // MARK: cull-stores-05: sessions, favorites and Best Photos days
 
     func testContinueReviewingFromANewerVersionIsNotWrittenOver() throws {
