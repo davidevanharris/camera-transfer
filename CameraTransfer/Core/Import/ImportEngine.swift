@@ -864,7 +864,8 @@ final class ImportEngine {
         // are said to (they were dropped silently: "0 imported." looked like a finished import).
         let changed = unlistedStayOnCard ? wanted.filter { unitByID[$0] == nil && changedOnCard.contains($0) } : []
         let unlisted = unlistedStayOnCard ? wanted.filter { unitByID[$0] == nil && !changedOnCard.contains($0) } : []
-        let cardUnitIDs = todo.map(\.id) + unlisted
+        // Changed files are not copied either: the card stage cannot say it is done (outside review R1 #25).
+        let cardUnitIDs = todo.map(\.id) + unlisted + changed
         box.summary.leftOnCard = unlisted.count
         box.summary.mode = mode
         box.snapshot = ImportProgressSnapshot(unitsDone: 0, unitsTotal: todo.count,
@@ -2255,6 +2256,19 @@ final class ImportEngine {
         staged.map { ImportDeliveryRequest(unit: $0.unit, stagedFiles: $0.files, camera: ImportEngine.camera(for: $0.unit)) }
     }
 
+    /// Whether `file` is already in `folder` as "name-2", "name-3"… (the names `uniqueURL` gives).
+    static func keptUnderAnotherName(_ name: String, file: URL, in folder: URL) -> Bool {
+        let stem = (name as NSString).deletingPathExtension
+        let ext = (name as NSString).pathExtension
+        var counter = 2
+        while true {
+            let candidate = folder.appendingPathComponent(ext.isEmpty ? "\(stem)-\(counter)" : "\(stem)-\(counter).\(ext)")
+            guard FileManager.default.fileExists(atPath: candidate.path) else { return false }
+            if FolderImportDestination.sameContents(candidate, file) { return true }
+            counter += 1
+        }
+    }
+
     private func keepCopy(_ staged: StagedImportUnit, root: URL) throws {
         let fileManager = FileManager.default
         let folder = FolderImportDestination.folder(root: root, camera: ImportEngine.camera(for: staged.unit), date: staged.unit.sortDate)
@@ -2264,6 +2278,9 @@ final class ImportEngine {
             // Already kept (same bytes): nothing to do. A different file of the same name is never
             // taken as the copy; this one is kept under a new name (finding 14).
             if fileManager.fileExists(atPath: target.path) && FolderImportDestination.sameContents(target, file) { continue }
+            // Kept under a new name by an earlier try (a retry after a name clash): not copied again
+            // (outside review #17: every retry added IMG_0001-2, -3…).
+            if Self.keptUnderAnotherName(name, file: file, in: folder) { continue }
             try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
             try fileManager.copyItem(at: file, to: ImportStagingJanitor.uniqueURL(for: name, in: folder))
         }
