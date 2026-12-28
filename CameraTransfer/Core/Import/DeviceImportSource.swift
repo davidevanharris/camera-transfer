@@ -387,6 +387,11 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
     /// resume, instead of failing every file in turn (audit findings 5 and 6).
     private func ensureOpenSession() async throws {
         guard !device.hasOpenSession else { return }
+        // After a wake the camera usually comes back as a new object: adopt it first, so the card is
+        // listed through the object that answers, not the dead one (outside review R1 #22). Gone: paused.
+        let (connected, _) = await adoptReturnedDevice()
+        guard connected else { throw ImportSourceError.notAvailable(displayName) }
+        if device.hasOpenSession { return }
         ImportLog.shared.append("\(displayName): its session was closed; reading the card again")
         do {
             try await relist()

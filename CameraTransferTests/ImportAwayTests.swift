@@ -208,14 +208,22 @@ final class ImportAwayEngineTests: XCTestCase {
             }
         }
         let flag = ImportCancelFlag()
-        // iOS ends the background time while card reading waits: a clean pause.
-        app.onSleep = { count, _ in if count == 3 { flag.stop(.system) } }
+        // iOS ends the background time while card reading waits: a clean pause. It ends once A is in
+        // Photos: the Photos stage runs beside the card stage, and under load it could still be before
+        // A's change when the third wait came (the test then saw 0 imported: a correct pause, too early).
+        let aAdded = LockFlagBox()
+        // (200,000 waits: a safety valve, so the test never spins for ever.)
+        app.onSleep = { count, _ in if count >= 3, aAdded.isSet || count > 200_000 { flag.stop(.system) } }
         let engine = makeEngine(source, FakeDestination(), app: app)
+        engine.readSleep = { _ in
+            app.slept()
+            await Task.yield()  // the waits are instant here: let the Photos stage run meanwhile
+        }
         let units = ImportPlanner.units(for: source.items, options: ImportOptions())
         let state = try engine.begin(units: units, options: ImportOptions())
         let (summary, final) = await engine.run(state: state, units: units, mode: .pipelined,
                                                 isCancelled: { flag.isSet }, stopRequest: { flag.stopRequest },
-                                                onProgress: { _, _ in })
+                                                onProgress: { snapshot, _ in if snapshot.deliveredUnits >= 1 { aAdded.set() } })
         XCTAssertEqual(summary.imported, 1)
         XCTAssertEqual(summary.stopReason, .systemPaused, "paused, and resumed by itself later")
         XCTAssertTrue(summary.failed.isEmpty)

@@ -446,7 +446,7 @@ enum ImportStatusWording {
                     // The card's list was cut short: the photos may be in the part not read. Never "not found".
                     let percent = max(0, min(99, incomplete))
                     return ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil,
-                                             title: "Only \(percent)% of \(card) read", count: nil,
+                                             title: incomplete < 0 ? "Only part of \(card) read" : "Only \(percent)% of \(card) read", count: nil,
                                              fraction: fraction, line: nil, cardDoneLine: nil,
                                              sentences: ["The list of files on \(card) is incomplete: \(ImportCountWording.photos(onCard)) of this import \(onCard == 1 ? "was" : "were") not in the part read.",
                                                          safe,
@@ -572,7 +572,7 @@ enum ImportStatusWording {
             // The card's list was cut short: the part never read may hold new photos. Never "Nothing new".
             let percent = max(0, min(99, incomplete))
             return ImportStatusBlock(status: .needsYou, word: "Needs You", step: nil,
-                                     title: "Only \(percent)% of \(card) read", count: nil,
+                                     title: incomplete < 0 ? "Only part of \(card) read" : "Only \(percent)% of \(card) read", count: nil,
                                      fraction: nil, line: nil, cardDoneLine: nil,
                                      sentences: ["Nothing was added to Photos.",
                                                  "The list of files on \(card) is incomplete, so photos in the part not read were not checked.",

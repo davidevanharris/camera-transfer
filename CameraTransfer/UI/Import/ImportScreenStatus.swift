@@ -218,7 +218,8 @@ enum ImportEmptyWording {
                                      action: .readAgain)
         }
         if let incompletePercent {
-            let read = "Only \(max(0, min(99, incompletePercent)))% of \(sourceName) could be read."
+            let read = incompletePercent < 0 ? "Only part of \(sourceName) was read."
+                : "Only \(max(0, min(99, incompletePercent)))% of \(sourceName) could be read."
             return ImportEmptyStatus(symbol: "exclamationmark.triangle",
                                      title: "The list of files is incomplete",
                                      message: read + (found == 0 ? " No photos were found in that part." : " Nothing new was found in that part.")
