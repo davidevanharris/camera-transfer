@@ -148,6 +148,49 @@ final class CullUIReviewFixTests: XCTestCase {
         XCTAssertFalse(model.needsReview(a), "the keep is still there: the burst stays finished")
     }
 
+    // MARK: cull-ui-06: merges never join only a hidden single photo
+
+    func testMergeWithNextAcrossAHiddenSingleJoinsTheNextShownBurst() async {
+        let model = makeModel()
+        await start(model, burst("A", frames: 3, minutes: 0) + [single("S", minutes: 10)] + burst("B", frames: 3, minutes: 20))
+        model.showSingles = false
+        XCTAssertEqual(model.visibleBursts.count, 2)
+        guard let a = burstState(model, containing: "A0") else { return XCTFail("no burst") }
+        XCTAssertTrue(model.canMergeWithNext(a))
+        XCTAssertFalse(model.canMergeWithPrevious(a), "only a hidden photo (none) before it")
+
+        model.mergeWithNext(a)
+        guard let merged = burstState(model, containing: "A0") else { return XCTFail("no burst") }
+        XCTAssertTrue(merged.frameIDs.contains { model.item($0)?.name == "B0" }, "A joins B, the next burst the list shows")
+        XCTAssertEqual(merged.count, 7)
+        XCTAssertEqual(model.visibleBursts.count, 1)
+    }
+
+    func testMergeWithPreviousAcrossAHiddenSingleJoinsThePreviousShownBurst() async {
+        let model = makeModel()
+        await start(model, burst("A", frames: 3, minutes: 0) + [single("S", minutes: 10)] + burst("B", frames: 3, minutes: 20))
+        model.showSingles = false
+        guard let b = burstState(model, containing: "B0") else { return XCTFail("no burst") }
+        XCTAssertTrue(model.canMergeWithPrevious(b))
+        XCTAssertFalse(model.canMergeWithNext(b))
+        model.mergeWithPrevious(b)
+        guard let merged = burstState(model, containing: "B0") else { return XCTFail("no burst") }
+        XCTAssertTrue(merged.frameIDs.contains { model.item($0)?.name == "A0" }, "B joins A, not the hidden single alone")
+        XCTAssertEqual(model.visibleBursts.count, 1)
+    }
+
+    func testMergeIsOffWhenTheOnlyNeighbourIsAHiddenSingle() async {
+        let model = makeModel()
+        await start(model, burst("A", frames: 3, minutes: 0) + [single("S", minutes: 10)])
+        model.showSingles = false
+        guard let a = burstState(model, containing: "A0") else { return XCTFail("no burst") }
+        XCTAssertFalse(model.canMergeWithNext(a))
+        let before = model.bursts.count
+        model.mergeWithNext(a)
+        XCTAssertEqual(model.bursts.count, before, "nothing joined")
+        XCTAssertFalse(model.canUndo)
+    }
+
     // MARK: cull-ui-07: a sync refresh keeps a mark saved for the other half of a pair
 
     func testRefreshFromStoreKeepsAMarkSavedUnderAPairedFile() async {

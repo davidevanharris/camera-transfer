@@ -1586,13 +1586,31 @@ final class CullSessionModel {
     // MARK: Manual merge / split
 
     func mergeWithPrevious(_ burst: CullBurstState) {
-        guard let index = bursts.firstIndex(where: { $0.id == burst.id }), index > 0 else { return }
-        changeBurstEdits(BurstEditor.mergeWithPrevious(burst.burst, edits: burstEdits))
+        merge(joining(burst, forward: false))
     }
 
     func mergeWithNext(_ burst: CullBurstState) {
-        guard let index = bursts.firstIndex(where: { $0.id == burst.id }), index + 1 < bursts.count else { return }
-        changeBurstEdits(BurstEditor.mergeWithPrevious(bursts[index + 1].burst, edits: burstEdits))
+        merge(joining(burst, forward: true))
+    }
+
+    /// The bursts that join the one before them when `burst` merges with its neighbour in the list (the
+    /// previous or next shown burst): that neighbour or `burst`, and any single photos hidden between them
+    /// ("Show single photos" off), so a merge never joins only a photo the list does not show.
+    /// Empty when the list shows no neighbour on that side.
+    private func joining(_ burst: CullBurstState, forward: Bool) -> [CullBurstState] {
+        guard let index = bursts.firstIndex(where: { $0.id == burst.id }) else { return [] }
+        let shown = Set(visibleBursts.map(\.id))
+        if forward {
+            guard let next = bursts[(index + 1)...].firstIndex(where: { shown.contains($0.id) }) else { return [] }
+            return Array(bursts[(index + 1)...next])
+        }
+        guard let previous = bursts[..<index].lastIndex(where: { shown.contains($0.id) }) else { return [] }
+        return Array(bursts[(previous + 1)...index])
+    }
+
+    private func merge(_ joining: [CullBurstState]) {
+        guard !joining.isEmpty else { return }
+        changeBurstEdits(joining.reduce(burstEdits) { BurstEditor.mergeWithPrevious($1.burst, edits: $0) })
     }
 
     /// Starts a new burst at `frame`.
@@ -1605,12 +1623,11 @@ final class CullSessionModel {
     }
 
     func canMergeWithPrevious(_ burst: CullBurstState) -> Bool {
-        (bursts.firstIndex { $0.id == burst.id } ?? 0) > 0
+        !joining(burst, forward: false).isEmpty
     }
 
     func canMergeWithNext(_ burst: CullBurstState) -> Bool {
-        guard let index = bursts.firstIndex(where: { $0.id == burst.id }) else { return false }
-        return index + 1 < bursts.count
+        !joining(burst, forward: true).isEmpty
     }
 
     private func changeBurstEdits(_ edits: BurstEdits) {
