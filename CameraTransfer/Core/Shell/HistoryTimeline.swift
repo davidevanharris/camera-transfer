@@ -33,13 +33,17 @@ enum HistoryTimeline {
     /// "14:32 · from OM-3 card" or "07:40 · from GR IV over Wi-Fi".
     static func metaLine(_ entry: ImportHistoryEntry) -> String {
         let time = entry.endedAt.formatted(date: .omitted, time: .shortened)
-        return "\(time) \u{00B7} from \(entry.sourceName)\(entry.isWireless ? " over Wi-Fi" : "") \u{00B7} \(countsLine(entry))"
+        let head = "\(time) \u{00B7} from \(entry.sourceName)\(entry.isWireless ? " over Wi-Fi" : "")"
+        guard let extra = extraCounts(entry) else { return head }
+        return "\(head) \u{00B7} \(extra)"
     }
 
     /// One VoiceOver sentence: "Done. Imported 124. 14:32, from GR IV. Went to Photos."
     static func spokenSummary(_ entry: ImportHistoryEntry, status: String) -> String {
         let time = entry.endedAt.formatted(date: .omitted, time: .shortened)
-        var parts = [status, entry.headlineUnderStatus, "\(time), from \(entry.sourceName)", countsLine(entry), "Went to \(wentTo(entry))"]
+        var parts = [status, entry.headlineUnderStatus, "\(time), from \(entry.sourceName)"]
+        if let extra = extraCounts(entry) { parts.append(extra) }
+        parts.append("Went to \(wentTo(entry))")
         if let detail = StatusWording.detail(for: entry) { parts.insert(detail, at: 2) }
         return parts.joined(separator: ". ")
     }
@@ -128,6 +132,27 @@ enum HistoryTimeline {
     }
 
     /// One line of counts: "18 added · 4 already in Photos · 2 didn't import".
+    /// The counts the headline above does not already say, or nil: "Imported 86 items" over "86 items"
+    /// said the number twice. "26 files: 4 RAW+JPEG pairs, 4 videos" from "22 items (26 files: …)";
+    /// "3 already imported" for an entry without a counts line.
+    static func extraCounts(_ entry: ImportHistoryEntry) -> String? {
+        let head = PhotosWording.items(entry.imported)
+        if let counts = entry.countsLine, !counts.isEmpty {
+            if counts == head { return nil }
+            if counts.hasPrefix(head + " ("), counts.hasSuffix(")") {
+                return String(counts.dropFirst(head.count + 2).dropLast())
+            }
+            return counts
+        }
+        var parts: [String] = []
+        if entry.alreadyImported > 0 { parts.append("\(entry.alreadyImported.formatted()) already imported") }
+        // A finished entry with problems says what didn't import in its headline and its detail line.
+        if entry.notImported > 0, entry.outcome != .finishedWithProblems {
+            parts.append("\(entry.notImported.formatted()) didn't import")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " \u{00B7} ")
+    }
+
     static func countsLine(_ entry: ImportHistoryEntry) -> String {
         if let counts = entry.countsLine, !counts.isEmpty { return counts }
         var parts = ["\(entry.imported.formatted()) added"]

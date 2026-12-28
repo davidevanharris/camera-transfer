@@ -158,12 +158,12 @@ final class WordingNightTests: XCTestCase {
     func testHistoryHeadlineDoesNotRepeatTheStatusWord() {
         let paused = historyEntry(.stopped, imported: 40, remaining: 20, reason: .systemPaused)
         XCTAssertEqual(StatusWording.kind(for: paused).word, "Paused")
-        XCTAssertEqual(paused.headlineUnderStatus, "Imported 40")
-        XCTAssertEqual(paused.headline, "Paused after 40", "the headline without a status word beside it keeps its own")
-        XCTAssertEqual(historyEntry(.stopped, imported: 1_200, remaining: 5).headlineUnderStatus, "Imported 1,200")
+        XCTAssertEqual(paused.headlineUnderStatus, "Imported 40 items")
+        XCTAssertEqual(paused.headline, "Paused after 40 items", "the headline without a status word beside it keeps its own")
+        XCTAssertEqual(historyEntry(.stopped, imported: 1_200, remaining: 5).headlineUnderStatus, "Imported 1,200 items")
         XCTAssertEqual(historyEntry(.interrupted, imported: 0, remaining: 9).headlineUnderStatus,
                        "The app closed before any photo was imported")
-        XCTAssertEqual(historyEntry(.interrupted, imported: 3, remaining: 9).headlineUnderStatus, "Imported 3 before the app closed")
+        XCTAssertEqual(historyEntry(.interrupted, imported: 3, remaining: 9).headlineUnderStatus, "Imported 3 items before the app closed")
         for entry in [paused, historyEntry(.interrupted, imported: 3, remaining: 9)] {
             let word = StatusWording.kind(for: entry).word
             XCTAssertFalse(entry.headlineUnderStatus.hasPrefix(word), entry.headlineUnderStatus)

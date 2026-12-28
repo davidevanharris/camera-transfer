@@ -254,8 +254,10 @@ struct HistoryThumbnail: View {
             return SampleImages.image(index: index, size: CGSize(width: side * 2, height: side * 2))
         }
         let status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+        // The asset comes from one batched fetch off the main thread (one per screen of cells, not one per
+        // cell on the main thread).
         guard status == .authorized || status == .limited,
-              let asset = PHAsset.fetchAssets(withLocalIdentifiers: [identifier], options: nil).firstObject else { return nil }
+              let asset = await HistoryPhotoAssets.fetcher.value(for: identifier) else { return nil }
         let options = PHImageRequestOptions()
         options.isNetworkAccessAllowed = false
         options.deliveryMode = .opportunistic
@@ -291,8 +293,10 @@ struct HistoryEntryDetail: View {
                                 text: StatusWording.detail(for: entry).map { "\(StatusWording.kind(for: entry).word) \u{00B7} \($0)" },
                                 font: .headline)
                     Text(entry.headlineUnderStatus).font(.subheadline).fixedSize(horizontal: false, vertical: true)
-                    Text(HistoryTimeline.countsLine(entry)).font(.footnote).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if let extra = HistoryTimeline.extraCounts(entry) {
+                        Text(extra).font(.footnote).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     Label("Went to \(HistoryTimeline.wentTo(entry))", systemImage: "arrow.turn.down.right")
                         .font(.footnote).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
