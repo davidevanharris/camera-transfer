@@ -210,6 +210,11 @@ final class ImporterModel {
     /// Local notifications when an import ends while the app is not in front (F1).
     @ObservationIgnored var notifier: ImportNotifying = ImportNotifier.shared
     var asksToDeleteFromCard = false
+    /// Files left out of "Delete from card" because their imported copy is gone or changed (file id ->
+    /// reason), found right before the confirmation, so its count is what will really be deleted.
+    var keptOnCard: [String: String] = [:]
+    /// The session `keptOnCard` was found for (another session's files are never left out by it).
+    @ObservationIgnored private var keptOnCardSessionID: String?
     /// Resume was tapped while the card was still being read: it starts once it is.
     @ObservationIgnored private var resumeAfterListing: String?
     /// Imports of other cards waiting for the running one (each starts by itself in turn).
@@ -1593,7 +1598,7 @@ final class ImporterModel {
             // "Delete After Verifying…" asks after the import, with the count (never silently).
             if finalState.header.options.deleteAfterImport, finalState.header.options.allowsDelete,
                summary.imported > 0, !self.deletableItems.isEmpty {
-                self.asksToDeleteFromCard = true
+                self.askToDeleteFromCard()
             }
             if finalState.header.options.destination == .share && !summary.sharedFiles.isEmpty {
                 self.shareURLs = summary.sharedFiles
@@ -2132,6 +2137,44 @@ final class ImporterModel {
         guard let session, session.header.sourceID == currentSourceID else { return [] }
         let all = session.header.units.flatMap { $0 }.compactMap { itemByID[$0] }
         return ImportDeleteIdentity.deletable(all, state: session, currentVolume: currentVolumeSnapshot)
+            .filter { keptOnCardSessionID != session.header.sessionID || keptOnCard[$0.id] == nil }
+    }
+
+    /// Checks that each imported copy is still there (Photos, or this app's folder), then asks to delete
+    /// with the count that will really be deleted. When none is left, says why instead of asking.
+    func askToDeleteFromCard() {
+        guard let session, !isImporting else { return }
+        keptOnCard = [:]
+        keptOnCardSessionID = nil
+        let candidates = deletableItems
+        guard !candidates.isEmpty else { return }
+        let options = session.header.options
+        let root = LibraryStore.shared.documentsURL
+        let factory = engineFactory
+        let source = currentSource
+        Task {
+            let missing: [String: String]
+            if let factory, let source {
+                // Tests: the fake destination.
+                missing = ImportEngine.copiesMissing(candidates, state: session, destination: factory(source, options).destination)
+            } else {
+                missing = await Task.detached(priority: .userInitiated) { () -> [String: String] in
+                    let destination: ImportDestination = options.destination == .appFolder
+                        ? FolderImportDestination(kind: .appFolder, root: root) : PhotosImportDestination()
+                    return ImportEngine.copiesMissing(candidates, state: session, destination: destination)
+                }.value
+            }
+            guard self.session?.header.sessionID == session.header.sessionID else { return }
+            self.keptOnCard = missing
+            self.keptOnCardSessionID = session.header.sessionID
+            if self.deletableItems.isEmpty {
+                self.deleteReport = ImportDeleteReport(deleted: [], failed: candidates.compactMap { item in
+                    missing[item.id].map { (item.filename, $0) }
+                })
+            } else {
+                self.asksToDeleteFromCard = true
+            }
+        }
     }
 
     func deleteFromSource() {

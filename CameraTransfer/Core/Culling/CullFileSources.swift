@@ -168,7 +168,7 @@ final class FileCullSource: CullSource, @unchecked Sendable {
         self.metadataCache = metadataCache
     }
 
-    var canDelete: Bool { true }
+    var canDelete: Bool { kind == .library }
 
     func loadItems(progress: @escaping @Sendable (Int) -> Void) async throws -> [CullItem] {
         let root = self.root
@@ -244,8 +244,21 @@ final class FileCullSource: CullSource, @unchecked Sendable {
         }
     }
 
-    /// Deletes every file of the given shots. Only inside the source folder (or Documents for the Library).
+    /// Cull never deletes from a card or folder (design rules §10): only the app's Library. The screen
+    /// offers Delete for the Library alone; this refuses a card too, whoever asks.
     func delete(_ items: [CullItem]) async -> CullDeleteOutcome {
+        await delete(items, allowingCardFiles: false)
+    }
+
+    static let cardDeleteRefused = "Cull does not delete from a card or folder; the files are still there."
+
+    /// Deletes every file of the given shots. Only inside the source folder (or Documents for the Library).
+    /// `allowingCardFiles`: a card or folder source too (only for a caller that has its own confirmation
+    /// naming the card and the count; no screen does today).
+    func delete(_ items: [CullItem], allowingCardFiles: Bool) async -> CullDeleteOutcome {
+        guard kind == .library || allowingCardFiles else {
+            return CullDeleteOutcome(failures: items.isEmpty ? [] : [FileCullSource.cardDeleteRefused])
+        }
         let root = self.root
         let kind = self.kind
         let library = self.library

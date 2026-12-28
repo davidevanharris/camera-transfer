@@ -611,6 +611,21 @@ final class CullDecisionStore: @unchecked Sendable {
         return result
     }
 
+    /// The decision of each shot: under its own id, else under any other file or asset of it (a mark that
+    /// came from another device for one half of a pair only, e.g. where that device had the RAW alone).
+    func decisions(forItems items: [CullItem]) -> [CullContentID: CullDecision] {
+        lock.lock()
+        defer { lock.unlock() }
+        let all = loadLocked()
+        var result: [CullContentID: CullDecision] = [:]
+        for item in items {
+            if let value = all[item.id.rawValue] ?? item.memberIDs.lazy.compactMap({ all[$0.rawValue] }).first {
+                result[item.id] = value
+            }
+        }
+        return result
+    }
+
     /// Sets one decision for all `ids` (e.g. every file of a RAW+JPEG pair). `.undecided` removes them.
     func set(_ decision: CullDecision, for ids: [CullContentID]) {
         guard !ids.isEmpty else { return }

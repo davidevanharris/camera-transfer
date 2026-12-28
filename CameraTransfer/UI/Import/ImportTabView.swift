@@ -183,7 +183,9 @@ struct ImportTabView: View {
             .sheet(isPresented: $showSafeToFormat) {
                 if let source = model.currentSource {
                     NavigationStack {
-                        SafeToFormatView(source: source, items: model.items)
+                        SafeToFormatView(source: source, items: model.items, stillListing: {
+                            if case .listing = model.phase { return true } else { return false }
+                        }())
                             .toolbar {
                                 ToolbarItem(placement: .confirmationAction) { CloseButton { showSafeToFormat = false } }
                             }
@@ -895,7 +897,7 @@ struct ImportTabView: View {
                 }
                 if state.deletableCount > 0 {
                     Section {
-                        Button(role: .destructive) { presentAfterMenu { model.asksToDeleteFromCard = true } } label: {
+                        Button(role: .destructive) { presentAfterMenu { model.askToDeleteFromCard() } } label: {
                             Label("Delete \(ImportCountWording.files(state.deletableCount)) from the Card\u{2026}", systemImage: "trash")
                         }
                     }

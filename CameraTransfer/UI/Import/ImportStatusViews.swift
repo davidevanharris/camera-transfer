@@ -832,7 +832,8 @@ struct ImportStatusConfirmations: ViewModifier {
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text(ImportDeleteWording.message(model.deletableItems, cardName: model.currentSource?.displayName ?? "the card",
-                                                 destination: model.session?.header.options.destination ?? .photos))
+                                                 destination: model.session?.header.options.destination ?? .photos,
+                                                 keptOnCard: model.keptOnCard.count))
             }
     }
 }

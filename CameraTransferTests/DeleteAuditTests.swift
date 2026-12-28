@@ -1,4 +1,5 @@
 import XCTest
+import CoreLocation
 @testable import CameraTransfer
 
 /// The delete and overwrite audit (every path that deletes, replaces or removes a photo or video).
@@ -197,5 +198,159 @@ final class DeleteAuditTests: XCTestCase {
     func testDeviceDeleteWithNoListingAfterAnErrorIsNotCalledDeleted() {
         XCTAssertEqual(DeviceDeleteOutcome.classify(error: true, stillListed: nil), .notConfirmed)
         XCTAssertEqual(DeviceDeleteOutcome.classify(error: false, stillListed: nil), .deleted)
+    }
+
+    // MARK: Second pass › the confirmation's count is what will really be deleted
+
+    func testCopiesMissingIsWhatTheConfirmationLeavesOut() async throws {
+        let source = makeSource(["A.JPG", "B.JPG", "C.JPG"])
+        let final = try await importedWithDelete(source)
+        let kept = try XCTUnwrap(asset(of: "DCIM/100/A.JPG", in: final))
+        let alsoKept = try XCTUnwrap(asset(of: "DCIM/100/C.JPG", in: final))
+        let photos = PhotosImportDestination(reader: FakePhotosReader(assets: [kept: [.photo], alsoKept: [.photo]]))
+        let candidates = ImportDeleteIdentity.deletable(source.items, state: final, currentVolume: nil)
+        let missing = ImportEngine.copiesMissing(candidates, state: final, destination: photos)
+        XCTAssertEqual(Set(missing.keys), ["DCIM/100/B.JPG"])
+        let shown = candidates.filter { missing[$0.id] == nil }
+        let report = await engine(source, photos).deleteVerified(state: final, items: source.items)
+        XCTAssertEqual(shown.count, report.deleted.count, "the count asked about is the count deleted")
+        let text = ImportDeleteWording.message(shown, cardName: "SD card", keptOnCard: missing.count)
+        XCTAssertTrue(text.hasPrefix("2 files"), text)
+        XCTAssertTrue(text.contains("1 other file stays on the card"), text)
+    }
+
+    // MARK: Second pass › app's folder: the copy there is checked before deleting from the card
+
+    private func importedToFolder(_ source: InMemoryImportSource, root: URL) async throws -> (FolderImportDestination, ImportSessionState) {
+        var options = ImportOptions()
+        options.deleteAfterImport = true
+        options.destination = .appFolder
+        let folder = FolderImportDestination(kind: .appFolder, root: root)
+        let importer = engine(source, folder)
+        let units = ImportPlanner.units(for: source.items, options: options)
+        let state = try importer.begin(units: units, options: options)
+        let (summary, final) = await importer.run(state: state, units: units, includeFailed: false, mode: .pipelined,
+                                                  stagedOnly: false, isCancelled: { false },
+                                                  onProgress: { _, _ in }, onCardFinished: {})
+        XCTAssertEqual(summary.imported, units.count)
+        return (folder, final)
+    }
+
+    func testFolderCopyGoneKeepsTheCardFile() async throws {
+        let source = makeSource(["A.JPG", "B.JPG"])
+        let root = directory.appendingPathComponent("Documents", isDirectory: true)
+        let (folder, final) = try await importedToFolder(source, root: root)
+        XCTAssertEqual(final.deliveredFiles.count, 2, "each copy's place is recorded")
+        let reloaded = try XCTUnwrap(ImportJournal(directory: directory.appendingPathComponent("journal")).load(sessionID: final.header.sessionID))
+        XCTAssertEqual(reloaded.deliveredFiles, final.deliveredFiles, "kept through a relaunch")
+        let copyOfB = root.appendingPathComponent(try XCTUnwrap(final.deliveredFiles["DCIM/100/B.JPG"]))
+        try FileManager.default.removeItem(at: copyOfB)
+        let report = await engine(source, folder).deleteVerified(state: final, items: source.items)
+        XCTAssertEqual(report.deleted, ["DCIM/100/A.JPG"])
+        XCTAssertNotNil(source.files["DCIM/100/B.JPG"], "its only copy is on the card")
+        XCTAssertEqual(report.failed.first?.1, ImportEngine.folderCopyMissingReason)
+    }
+
+    func testFolderCopyChangedKeepsTheCardFile() async throws {
+        let source = makeSource(["A.JPG"])
+        let root = directory.appendingPathComponent("Documents", isDirectory: true)
+        let (folder, final) = try await importedToFolder(source, root: root)
+        let copy = root.appendingPathComponent(try XCTUnwrap(final.deliveredFiles["DCIM/100/A.JPG"]))
+        let size = try XCTUnwrap(source.files["DCIM/100/A.JPG"]).count
+        try Data(repeating: 0xEE, count: size).write(to: copy)  // same size, other bytes
+        let report = await engine(source, folder).deleteVerified(state: final, items: source.items)
+        XCTAssertTrue(report.deleted.isEmpty)
+        XCTAssertNotNil(source.files["DCIM/100/A.JPG"])
+    }
+
+    func testFolderRecordWithoutPathsKeepsTheCardFile() async throws {
+        let source = makeSource(["A.JPG"])
+        let root = directory.appendingPathComponent("Documents", isDirectory: true)
+        let (folder, imported) = try await importedToFolder(source, root: root)
+        var final = imported
+        final.deliveredFiles = [:]  // written by an older version
+        let report = await engine(source, folder).deleteVerified(state: final, items: source.items)
+        XCTAssertTrue(report.deleted.isEmpty)
+        XCTAssertNotNil(source.files["DCIM/100/A.JPG"])
+    }
+
+    func testFolderCopyPresentIsDeletedFromTheCard() async throws {
+        let source = makeSource(["A.JPG"])
+        let root = directory.appendingPathComponent("Documents", isDirectory: true)
+        let (folder, final) = try await importedToFolder(source, root: root)
+        let report = await engine(source, folder).deleteVerified(state: final, items: source.items)
+        XCTAssertEqual(report.deleted, ["DCIM/100/A.JPG"])
+    }
+
+    func testAnOlderEventWithoutDeliveredFilesStillReads() throws {
+        let event = ImportSessionState.Event(unitID: "u", status: .done(assetIdentifier: nil))
+        let data = try JSONEncoder().encode(event)
+        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("deliveredFiles"))
+        XCTAssertEqual(try JSONDecoder().decode(ImportSessionState.Event.self, from: data), event)
+    }
+
+    // MARK: Second pass › Cull never deletes from a card unless the caller says so
+
+    func testCullFileDeleteRefusesACardSource() async throws {
+        let card = directory.appendingPathComponent("CARD/DCIM/100", isDirectory: true)
+        try FileManager.default.createDirectory(at: card, withIntermediateDirectories: true)
+        let file = card.appendingPathComponent("P1.JPG")
+        try Data(repeating: 1, count: 10).write(to: file)
+        let modified = try XCTUnwrap(try file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)
+        let ref = CullFileRef(url: file, relativePath: "DCIM/100/P1.JPG", role: .jpeg, size: 10, modified: modified,
+                              id: .file(filename: "P1.JPG", captureDate: nil, size: 10, modified: modified))
+        let item = CullItem(id: ref.id, name: "P1", files: [ref], captureDate: nil)
+        let source = FileCullSource(folder: directory.appendingPathComponent("CARD"),
+                                    metadataCache: CullMetadataCache(directory: directory.appendingPathComponent(".meta")))
+        defer { source.close() }
+        let refused = await source.delete([item])
+        XCTAssertEqual(refused.deletedFiles, 0)
+        XCTAssertEqual(refused.failures, [FileCullSource.cardDeleteRefused])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertFalse(source.canDelete)
+        let allowed = await source.delete([item], allowingCardFiles: true)
+        XCTAssertEqual(allowed.deletedFiles, 1, "the explicit allowance still works")
+    }
+
+    // MARK: Second pass › a mark from another device for one half of a pair counts for the shot
+
+    func testRejectSyncedForTheRAWOnlyCountsForThePair() throws {
+        let store = CullDecisionStore(directory: directory)
+        let date = Date(timeIntervalSince1970: 1_765_000_000)
+        let jpeg = CullFileRef(url: directory.appendingPathComponent("P1.JPG"), relativePath: "P1.JPG", role: .jpeg, size: 1, modified: date,
+                               id: .file(filename: "P1.JPG", captureDate: date, size: 1, modified: date))
+        let raw = CullFileRef(url: directory.appendingPathComponent("P1.ORF"), relativePath: "P1.ORF", role: .raw, size: 2, modified: date,
+                              id: .file(filename: "P1.ORF", captureDate: date, size: 2, modified: date))
+        let pair = CullItem(id: jpeg.id, name: "P1", files: [jpeg, raw], captureDate: date)
+        store.set(.reject, for: [raw.id])  // what arrived from a device that had the RAW alone
+        XCTAssertEqual(store.decisions(forItems: [pair])[pair.id], .reject)
+        XCTAssertEqual(CullActionPlanner.rejects([pair], decisions: store.decisions(forItems: [pair])).count, 1,
+                       "Finish counts it")
+    }
+
+    // MARK: Second pass › Safe to Format never on a listing still running
+
+    func testSafeToFormatTreatsARunningListingAsPartial() {
+        XCTAssertTrue(SafeToFormatListing.isPartial(incompletePercent: nil, stillListing: true))
+        XCTAssertTrue(SafeToFormatListing.isPartial(incompletePercent: 40, stillListing: false))
+        XCTAssertFalse(SafeToFormatListing.isPartial(incompletePercent: nil, stillListing: false))
+    }
+
+    // MARK: Second pass › Burst to Live Photo offers to reject the frames only once it is confirmed
+
+    func testLivePhotoRejectOnlyWhenConfirmedInPhotos() {
+        XCTAssertFalse(LivePhotoPlan.offersReject(frameCount: 5, verified: false))
+        XCTAssertTrue(LivePhotoPlan.offersReject(frameCount: 5, verified: true))
+        XCTAssertFalse(LivePhotoPlan.offersReject(frameCount: 1, verified: true))
+        XCTAssertFalse(LivePhotoPlan.originalsMessage(frameCount: 5, verified: false).contains("Rejecting"))
+    }
+
+    // MARK: Second pass › Match Locations never replaces a location added since
+
+    func testLocationsAreOnlyAddedWhereThereIsNone() {
+        let here = CLLocation(latitude: 1, longitude: 2)
+        let wanted: [String: CLLocation?] = ["a": here, "b": here, "c": CLLocation?.none]
+        let writes = ImportPhotosMetadata.locationsToWrite(wanted, located: ["b", "c"])
+        XCTAssertEqual(Set(writes.keys), ["a", "c"], "b got a location since the match: left alone; removals as asked")
     }
 }

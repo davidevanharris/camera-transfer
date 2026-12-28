@@ -412,6 +412,10 @@ struct ImportSessionState: Codable, Equatable, Sendable {
         /// The unit's staged copy is no longer complete: its record is dropped, so the unit counts as
         /// only on the card (audit finding 4). Older records never carry it.
         var dropsStagedCopy: Bool? = nil
+        /// With `.done` for the app's folder: where each file's copy went (file id -> path below the
+        /// folder's root), so Delete from Card can check the copy is still there. Older records never
+        /// carry it (their files then stay on the card).
+        var deliveredFiles: [String: String]? = nil
     }
 
     var header: Header
@@ -432,6 +436,8 @@ struct ImportSessionState: Codable, Equatable, Sendable {
     var confirmedUnitIDs: Set<String> = []
     /// The newest Photos asset identifier journaled for each unit (never forgotten).
     var knownAssets: [String: String] = [:]
+    /// App's folder: each done file's copy, as a path below the folder's root (`Event.deliveredFiles`).
+    var deliveredFiles: [String: String] = [:]
 
     var unitIDs: [String] { header.units.map { $0.joined(separator: "+") } }
 
@@ -457,6 +463,7 @@ struct ImportSessionState: Codable, Equatable, Sendable {
         case .staged(let record): stagedRecords[event.unitID] = record
         case .done:
             if event.confirmed == true { confirmedUnitIDs.insert(event.unitID) }
+            if let delivered = event.deliveredFiles { deliveredFiles.merge(delivered) { _, new in new } }
             if let staged = stagedRecords[event.unitID] {
                 if staged.isVerified { checksumVerifiedUnitIDs.insert(event.unitID) }
                 for file in staged.files { doneFileRecords[file.id] = file }

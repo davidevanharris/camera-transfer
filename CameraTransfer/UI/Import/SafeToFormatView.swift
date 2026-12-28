@@ -7,6 +7,8 @@ struct SafeToFormatView: View {
     let source: ImportSource
     /// The importer's listing (dates for matching; the only list for cards read directly).
     let items: [ImportItem]
+    /// The importer is still listing the card: `items` is only part of it.
+    var stillListing = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var compareContents = false
@@ -154,7 +156,8 @@ struct SafeToFormatView: View {
         let root = folderRoot
         let listed = items
         // A camera's listing cut short: the check never calls the card safe (audit finding 8).
-        let cutShort = source.incompleteListingPercent != nil
+        // A listing still running is partial in the same way.
+        let cutShort = SafeToFormatListing.isPartial(incompletePercent: source.incompleteListingPercent, stillListing: stillListing)
         let compare = compareContents && root != nil
         task = Task {
             let result = await Task.detached(priority: .userInitiated) { () -> (SafeToFormatReport, Bool) in

@@ -886,7 +886,7 @@ final class CullSessionModel {
         }
         items = loaded
         itemIndex = Dictionary(loaded.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
-        decisions = decisionStore.decisions(for: loaded.map(\.id))
+        decisions = decisionStore.decisions(forItems: loaded)
         reviewedEarlier = CullReviewedEarlier.items(loaded, decisions: decisions, index: decisionStore.reviewHistory?.index())
         reopenedFrames = []
         finishedFrames = []
