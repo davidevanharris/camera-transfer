@@ -12,6 +12,9 @@ enum FTPEvent: Sendable {
     case fileReceived(name: String, size: Int64, url: URL)
     case transferFailed(String)
     case log(String)
+    /// Something was refused or cut off (wrong passwords, a lockout, too many connections, no space, an
+    /// idle connection): always shown in the receiver's log.
+    case notice(String)
 }
 
 enum FTPServerError: LocalizedError {
@@ -32,18 +35,23 @@ final class FTPServer: @unchecked Sendable {
     let root: URL
     let username: String
     let password: String
+    let limits: FTPLimits
+    /// Wrong passwords over all of this server's connections.
+    let loginGuard: FTPLoginGuard
 
     private let queue = DispatchQueue(label: "CameraTransfer.FTPServer")
     private let onEvent: @Sendable (FTPEvent) -> Void
     private var listener: NWListener?
     private var connections: [ObjectIdentifier: FTPControlConnection] = [:]
 
-    init(port: UInt16, root: URL, username: String, password: String,
-         onEvent: @escaping @Sendable (FTPEvent) -> Void) {
+    init(port: UInt16, root: URL, username: String, password: String, limits: FTPLimits = .standard,
+         loginGuard: FTPLoginGuard = FTPLoginGuard(), onEvent: @escaping @Sendable (FTPEvent) -> Void) {
         self.port = port
         self.root = root
         self.username = username
         self.password = password
+        self.limits = limits
+        self.loginGuard = loginGuard
         self.onEvent = onEvent
     }
 
@@ -119,10 +127,48 @@ final class FTPServer: @unchecked Sendable {
             connection.cancel()
             return
         }
-        let session = FTPSession(root: root, username: username, password: password)
-        let control = FTPControlConnection(connection: connection, session: session, queue: queue, server: self)
+        let peer: String
+        if case .hostPort(let host, _) = connection.endpoint {
+            peer = NetworkInterfaces.hostKey(host)
+        } else {
+            peer = "\(connection.endpoint)"
+        }
+        if let refusal = FTPServer.admission(openSessions: connections.count, limits: limits,
+                                             lockout: loginGuard.status(peer: peer, now: Date()), peer: peer) {
+            emit(.notice(refusal.notice))
+            refuse(connection, reply: refusal.reply)
+            return
+        }
+        let session = FTPSession(root: root, username: username, password: password, loginGuard: loginGuard,
+                                 limits: limits, availableBytes: FTPLimits.availableBytes(at:))
+        let control = FTPControlConnection(connection: connection, session: session, queue: queue, server: self,
+                                           limits: limits)
         connections[ObjectIdentifier(control)] = control
         control.start()
+    }
+
+    /// Whether a new control connection may start: nil, or why not.
+    static func admission(openSessions: Int, limits: FTPLimits, lockout: FTPLoginGuard.Status,
+                          peer: String) -> FTPRefusal? {
+        if case .lockedOut(let until) = lockout {
+            let minutes = max(1, Int((until.timeIntervalSinceNow / 60).rounded(.up)))
+            return FTPRefusal(reply: "421 Too many failed logins. Try again later.",
+                              notice: "Refused a connection from \(peer): logins are blocked for about \(minutes) min after too many wrong passwords.")
+        }
+        if openSessions >= limits.maxSessions {
+            return FTPRefusal(reply: "421 Too many connections. Try again later.",
+                              notice: "Refused a connection from \(peer): \(openSessions) connections are already open.")
+        }
+        return nil
+    }
+
+    /// Sends one reply to a connection that is not accepted, then closes it.
+    private func refuse(_ connection: NWConnection, reply: String) {
+        connection.start(queue: queue)
+        connection.send(content: Data((reply + "\r\n").utf8), contentContext: .finalMessage, isComplete: true,
+                        completion: .contentProcessed({ _ in connection.cancel() }))
+        // A peer that never completes the handshake is not waited for.
+        queue.asyncAfter(deadline: .now() + 5) { connection.cancel() }
     }
 
     fileprivate func connectionClosed(_ control: FTPControlConnection) {
@@ -160,15 +206,23 @@ final class FTPControlConnection: @unchecked Sendable {
     private var transferGeneration = 0
     private var fileHandle: FileHandle?
     private var receivedBytes: Int64 = 0
+    /// A delayed reply (after a wrong password) is pending: no further commands are read until it is sent.
+    private var isHolding = false
+    private let limits: FTPLimits
+    private var lastControlActivity = Date()
+    private var lastDataActivity = Date()
+    private var idleTimer: DispatchSourceTimer?
 
     private static let maxLineLength = 8 * 1024
     private static let dataConnectionTimeout: TimeInterval = 30
 
-    init(connection: NWConnection, session: FTPSession, queue: DispatchQueue, server: FTPServer) {
+    init(connection: NWConnection, session: FTPSession, queue: DispatchQueue, server: FTPServer,
+         limits: FTPLimits = .standard) {
         self.connection = connection
         self.session = session
         self.queue = queue
         self.server = server
+        self.limits = limits
         switch connection.endpoint {
         case .hostPort(let host, _):
             self.remoteName = NetworkInterfaces.hostKey(host)
@@ -188,6 +242,7 @@ final class FTPControlConnection: @unchecked Sendable {
                     self.didGreet = true
                     self.server?.emit(.clientConnected(self.remoteName))
                     self.send(FTPSession.greeting)
+                    self.startIdleTimer()
                     self.receiveControl()
                 }
             case .failed, .cancelled:
@@ -202,6 +257,8 @@ final class FTPControlConnection: @unchecked Sendable {
     func close() {
         guard !isClosed else { return }
         isClosed = true
+        idleTimer?.cancel()
+        idleTimer = nil
         abortDataTransfer()
         connection.cancel()
         server?.emit(.clientDisconnected(remoteName))
@@ -220,6 +277,7 @@ final class FTPControlConnection: @unchecked Sendable {
         connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { [weak self] data, _, isComplete, error in
             guard let self, !self.isClosed else { return }
             if let data, !data.isEmpty {
+                self.lastControlActivity = Date()
                 self.lineBuffer.append(data)
                 self.processLines()
             }
@@ -234,7 +292,7 @@ final class FTPControlConnection: @unchecked Sendable {
     }
 
     private func processLines() {
-        while !isClosed, let newline = lineBuffer.firstIndex(of: 0x0A) {
+        while !isClosed, !isHolding, let newline = lineBuffer.firstIndex(of: 0x0A) {
             let lineData = lineBuffer[lineBuffer.startIndex..<newline]
             lineBuffer = Data(lineBuffer[lineBuffer.index(after: newline)...])
             let line = String(decoding: lineData, as: UTF8.self)
@@ -280,11 +338,76 @@ final class FTPControlConnection: @unchecked Sendable {
         case .abortTransfer:
             abortDataTransfer()
         case .close:
-            connection.send(content: nil, contentContext: .finalMessage, isComplete: true,
-                            completion: .contentProcessed({ [weak self] _ in
-                                self?.close()
-                            }))
+            closeAfterReplies()
+        case .delayedReply(let text, let seconds):
+            isHolding = true
+            queue.asyncAfter(deadline: .now() + seconds) { [weak self] in
+                guard let self, !self.isClosed else { return }
+                self.isHolding = false
+                self.send(text)
+                self.lastControlActivity = Date()
+                self.processLines()
+            }
+        case .notice(let text):
+            server?.emit(.notice(text))
         }
+    }
+
+    private func closeAfterReplies() {
+        connection.send(content: nil, contentContext: .finalMessage, isComplete: true,
+                        completion: .contentProcessed({ [weak self] _ in
+                            self?.close()
+                        }))
+    }
+
+    // MARK: Idle connections
+
+    private func startIdleTimer() {
+        let timer = DispatchSource.makeTimerSource(queue: queue)
+        let interval = max(1, min(limits.loginIdleTimeout, limits.dataIdleTimeout) / 4)
+        timer.schedule(deadline: .now() + interval, repeating: interval)
+        timer.setEventHandler { [weak self] in
+            self?.checkIdle()
+        }
+        idleTimer = timer
+        timer.resume()
+    }
+
+    private func checkIdle() {
+        guard !isClosed else { return }
+        switch FTPIdlePolicy.check(now: Date(), lastControl: lastControlActivity, lastData: lastDataActivity,
+                                   transferring: transferInProgress || pendingTransfer != nil || isHolding,
+                                   loggedIn: session.isLoggedIn, limits: limits) {
+        case .none:
+            break
+        case .closeControl:
+            let seconds = Int(session.isLoggedIn ? limits.controlIdleTimeout : limits.loginIdleTimeout)
+            let wait = seconds % 60 == 0 ? "\(seconds / 60) min" : "\(seconds) s"
+            server?.emit(.notice("Closed the connection from \(remoteName): no commands for \(wait)."))
+            send("421 Idle for too long; closing the connection.")
+            idleTimer?.cancel()
+            idleTimer = nil
+            closeAfterReplies()
+        case .abortTransfer:
+            guard transferInProgress else { return }
+            let seconds = Int(limits.dataIdleTimeout)
+            let name = session.pendingUploadName ?? "the transfer"
+            stopTransfer(FTPRefusal(reply: "426 No data for \(seconds) seconds; transfer aborted.",
+                                    notice: "Stopped receiving \(name) from \(remoteName): no data for \(seconds) seconds. The camera can send it again."))
+        }
+    }
+
+    /// Ends the running transfer because of `refusal`: the partial file is removed and the reply sent.
+    private func stopTransfer(_ refusal: FTPRefusal) {
+        transferGeneration += 1
+        transferInProgress = false
+        pendingTransfer = nil
+        closeFileHandle()
+        resetDataChannel()
+        session.transferAborted()
+        lastControlActivity = Date()
+        send(refusal.reply)
+        server?.emit(.notice(refusal.notice))
     }
 
     // MARK: Data channel
@@ -431,6 +554,7 @@ final class FTPControlConnection: @unchecked Sendable {
             }
             fileHandle = handle
             receivedBytes = 0
+            lastDataActivity = Date()
             receiveChunk(on: data, generation: generation)
         }
     }
@@ -439,6 +563,11 @@ final class FTPControlConnection: @unchecked Sendable {
         data.receive(minimumIncompleteLength: 1, maximumLength: 256 * 1024) { [weak self] content, _, isComplete, error in
             guard let self, self.transferGeneration == generation, self.transferInProgress else { return }
             if let content, !content.isEmpty {
+                self.lastDataActivity = Date()
+                if let refusal = self.session.dataReceived(byteCount: content.count) {
+                    self.stopTransfer(refusal)
+                    return
+                }
                 do {
                     try self.fileHandle?.write(contentsOf: content)
                     self.receivedBytes += Int64(content.count)
@@ -462,6 +591,7 @@ final class FTPControlConnection: @unchecked Sendable {
     private func finishReceive(success: Bool) {
         closeFileHandle()
         transferInProgress = false
+        lastControlActivity = Date()
         resetDataChannel()
         let result = session.storeFinished(success: success)
         send(result.reply)
@@ -472,6 +602,7 @@ final class FTPControlConnection: @unchecked Sendable {
 
     private func finishSend(success: Bool) {
         transferInProgress = false
+        lastControlActivity = Date()
         resetDataChannel()
         send(session.sendFinished(success: success))
     }

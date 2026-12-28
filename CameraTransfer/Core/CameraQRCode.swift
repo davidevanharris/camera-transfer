@@ -84,7 +84,21 @@ enum CameraQRCode {
         return nil
     }
 
-    /// "4F 49 53 ..." for the log.
+    /// The log line for a scanned code. The code holds the camera's Wi-Fi password (and for OIS3 a Bluetooth
+    /// passcode), and the log can be copied and shared: only the format, the network name and lengths go in.
+    /// The full code stays in Troubleshooting (Keychain).
+    static func logSummary(_ payload: String) -> String {
+        guard let credentials = parse(payload) else {
+            return "Camera QR code (unrecognised format, \(payload.count) characters): kept in Troubleshooting, not logged."
+        }
+        var hidden = "password hidden (\(credentials.password.count) characters)"
+        if let passcode = credentials.bluetoothPasscode, !passcode.isEmpty {
+            hidden += ", Bluetooth passcode hidden"
+        }
+        return "Camera QR code (\(credentials.format)): Wi-Fi \"\(credentials.ssid)\", \(hidden)."
+    }
+
+    /// "4F 49 53 ..." for Troubleshooting.
     static func hex(_ payload: String) -> String {
         Data(payload.utf8).map { String(format: "%02X", $0) }.joined(separator: " ")
     }
