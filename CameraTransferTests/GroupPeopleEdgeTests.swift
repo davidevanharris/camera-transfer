@@ -93,13 +93,17 @@ final class GroupPeopleEdgeTests: XCTestCase {
         faces[id(9)] = [person(0.3), person(0.6, eyes: false)]
         let bonuses = CullPeopleScoring.bonuses(faces, frameCount: 10, config: config)
         XCTAssertEqual(bonuses.count, 10)
+        let most = config.groupEveryoneWeight + config.groupShareWeight + config.groupSoftWeight + config.peopleWeight + 0.01
         for (_, entry) in bonuses {
             XCTAssertTrue(entry.bonus.isFinite)
             XCTAssertGreaterThanOrEqual(entry.bonus, 0)
-            XCTAssertLessThanOrEqual(entry.bonus, config.peopleWeight + 0.01 + 1e-9)
+            XCTAssertLessThanOrEqual(entry.bonus, most + 1e-9)
+            XCTAssertNil(entry.why.group, "two frames of ten with a second person: not a group")
         }
-        // The frame with both people good is not below the one where the second person blinks.
-        XCTAssertGreaterThan(bonuses[id(8)]!.bonus, bonuses[id(9)]!.bonus)
+        // The second person, seen in two frames of ten, is left out of them: whether they blink changes
+        // nothing, and those frames score like the others.
+        XCTAssertEqual(bonuses[id(8)]!.bonus, bonuses[id(9)]!.bonus, accuracy: 1e-12)
+        XCTAssertEqual(bonuses[id(8)]!.bonus, bonuses[id(0)]!.bonus, accuracy: 1e-12)
     }
 
     // MARK: Nothing known

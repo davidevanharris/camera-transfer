@@ -40,6 +40,7 @@ final class ResultsSyncCoordinatorTests: XCTestCase {
 
     final class FakeEngine: ResultsSyncEngine, @unchecked Sendable {
         var document = ResultsDocument(device: "this-install")
+        var deviceID: String { "this-install" }
         var exports = 0
         var exportsWithAnalyses = 0
         var imported: [[ResultsDocument]] = []
@@ -337,5 +338,160 @@ final class ResultsSyncCoordinatorTests: XCTestCase {
         second.appEnteredBackground()
         await second.untilIdle()
         XCTAssertEqual(transport.writeCount, writes + 1, "only the marks part changed")
+    }
+
+    // MARK: Analysis shards
+
+    private func analyse(_ engine: FakeEngine, _ index: Int) {
+        let photo = ResultsPhotoKey.file(ResultsSamples.file(index))!
+        engine.document.analyses[photo] = ResultsAnalysisCodec.entry(ResultsSamples.analysis(sharpness: Double(index) / 100), by: "this-install")
+    }
+
+    func testANewAnalysisUploadsOnlyItsShard() async throws {
+        let transport = InMemoryResultsTransport()
+        let engine = FakeEngine()
+        for index in 0..<64 { analyse(engine, index) }
+        mark(engine, 1)
+        on = true
+        let coordinator = make(transport: transport, engine: engine, scheduler: FakeScheduler())
+        coordinator.start(observeApp: false)
+        await coordinator.untilIdle()
+        let shardNames = transport.fileNames.filter { $0.contains("-analysis-") }
+        XCTAssertGreaterThan(shardNames.count, 8, "analyses spread over the shards")
+        var total = 0
+        for name in shardNames { total += try ResultsFileCodec.decode(transport.data(named: name)!).analyses.count }
+        XCTAssertEqual(total, 64)
+        let before = Dictionary(uniqueKeysWithValues: transport.fileNames.map { ($0, transport.data(named: $0)!) })
+        let writes = transport.writeCount
+        analyse(engine, 500)
+        coordinator.appEnteredBackground()
+        await coordinator.untilIdle()
+        XCTAssertEqual(transport.writeCount, writes + 1, "one shard uploaded")
+        let shard = ResultsSyncPart.analysis(shard: ResultsSyncPart.shard(ofSlot: ResultsPhotoKey.file(ResultsSamples.file(500))!))
+        let changed = transport.fileNames.filter { before[$0] != transport.data(named: $0) }
+        XCTAssertEqual(changed, [shard.fileName(device: "this-install")])
+    }
+
+    func testTheSingleAnalysisFileOfAnEarlierBuildIsReadAndOnlyThisDevicesIsRemoved() async throws {
+        let transport = InMemoryResultsTransport()
+        let engine = FakeEngine()
+        analyse(engine, 1)
+        // What a build on TestFlight wrote: one analysis document per device.
+        var mine = ResultsDocument(device: "this-install")
+        mine.analyses = engine.document.analyses
+        var theirs = ResultsDocument(device: "other-install")
+        theirs.analyses[ResultsPhotoKey.file(ResultsSamples.file(7))!] = ResultsAnalysisCodec.entry(ResultsSamples.analysis(), by: "other-install")
+        transport.receive(try ResultsFileCodec.encode(mine), named: "this-install-analysis.photoresults", notify: false)
+        transport.receive(try ResultsFileCodec.encode(theirs), named: "other-install-analysis.photoresults", notify: false)
+        on = true
+        let coordinator = make(transport: transport, engine: engine, scheduler: FakeScheduler())
+        coordinator.start(observeApp: false)
+        await coordinator.untilIdle()
+        XCTAssertTrue(engine.imported.first?.contains(theirs) == true, "the earlier format is read and merged")
+        XCTAssertNil(transport.data(named: "this-install-analysis.photoresults"), "this device's own is replaced by its shards")
+        XCTAssertNotNil(transport.data(named: "other-install-analysis.photoresults"), "another device's is never touched")
+        XCTAssertTrue(transport.fileNames.contains { $0.hasPrefix("this-install-analysis-") })
+    }
+
+    func testPartNamesRoundTripAndShardsAreStable() {
+        for part in ResultsSyncPart.allCases { XCTAssertEqual(ResultsSyncPart(rawValue: part.rawValue), part) }
+        XCTAssertNil(ResultsSyncPart(rawValue: "analysis"))
+        XCTAssertNil(ResultsSyncPart(rawValue: "analysis-16"))
+        XCTAssertEqual(ResultsSyncPart.shard(ofSlot: "F0abc"), 0)
+        XCTAssertEqual(ResultsSyncPart.shard(ofSlot: "Cfabc#detector"), 15)
+        XCTAssertEqual(ResultsSyncPart.shard(ofSlot: "Fa1"), ResultsSyncPart.shard(ofSlot: "Fa1#other"), "a photo's results stay together")
+        XCTAssertTrue((0..<16).contains(ResultsSyncPart.shard(ofSlot: "zz")))
+        XCTAssertTrue((0..<16).contains(ResultsSyncPart.shard(ofSlot: "")))
+    }
+
+    // MARK: Files gone from iCloud
+
+    func testThisDevicesFilesRemovedFromICloudAreWrittenAgain() async {
+        let transport = InMemoryResultsTransport()
+        let engine = FakeEngine()
+        mark(engine, 1)
+        analyse(engine, 2)
+        on = true
+        let coordinator = make(transport: transport, engine: engine, scheduler: FakeScheduler())
+        coordinator.start(observeApp: false)
+        await coordinator.untilIdle()
+        let names = transport.fileNames
+        for name in names { transport.delete(named: name) }  // Settings › iCloud › Manage Storage
+        coordinator.appBecameActive()
+        await coordinator.untilIdle()
+        XCTAssertEqual(transport.fileNames, names)
+    }
+
+    // MARK: Another iCloud account
+
+    func testAnotherAccountStopsSyncUntilThePersonChoosesAndKeepingChangesNothing() async {
+        let transport = InMemoryResultsTransport()
+        let engine = FakeEngine()
+        let written = UserDefaults(suiteName: "results-sync-written-\(UUID().uuidString)")!
+        let suite = UserDefaults(suiteName: "results-sync-test-\(UUID().uuidString)")!
+        mark(engine, 1)
+        on = true
+        let coordinator = make(transport: transport, engine: engine, scheduler: FakeScheduler(), written: written)
+        coordinator.start(observeApp: false)
+        await coordinator.untilIdle()
+        let filesOfA = transport.fileNames
+        // Signed into account B (the in-memory transport keeps the files: what B sees is irrelevant here).
+        transport.accountValue = Data("account-b".utf8)
+        for name in filesOfA { transport.delete(named: name) }
+        let imports = engine.imported.count
+        let writes = transport.writeCount
+        mark(engine, 2)
+        coordinator.remoteChanged()
+        coordinator.appBecameActive()
+        coordinator.appEnteredBackground()
+        await coordinator.untilIdle()
+        XCTAssertEqual(coordinator.status, .accountChanged)
+        XCTAssertEqual(ResultsSyncWording.status(.accountChanged), ResultsSyncWording.accountChanged)
+        XCTAssertEqual(engine.imported.count, imports, "nothing read from the other account")
+        XCTAssertEqual(transport.writeCount, writes, "nothing written to it")
+        XCTAssertTrue(transport.fileNames.isEmpty)
+        // Keep on this device: sync turns off; the marks are all still here.
+        on = false
+        coordinator.keepOnThisDevice(defaults: suite)
+        XCTAssertFalse(suite.bool(forKey: ResultsSyncFeature.enabledKey))
+        XCTAssertEqual(coordinator.status, .off)
+        XCTAssertEqual(engine.document.decisions.count, 2)
+        // Turning it on again with B still signed in asks again.
+        on = true
+        coordinator.setEnabled(true, defaults: suite)
+        await coordinator.untilIdle()
+        XCTAssertEqual(coordinator.status, .accountChanged)
+        XCTAssertTrue(transport.fileNames.isEmpty)
+    }
+
+    func testSyncWithTheNewAccountWritesEverythingThere() async {
+        let transport = InMemoryResultsTransport()
+        let engine = FakeEngine()
+        let written = UserDefaults(suiteName: "results-sync-written-\(UUID().uuidString)")!
+        mark(engine, 1)
+        analyse(engine, 2)
+        on = true
+        let coordinator = make(transport: transport, engine: engine, scheduler: FakeScheduler(), written: written)
+        coordinator.start(observeApp: false)
+        await coordinator.untilIdle()
+        let names = transport.fileNames
+        transport.accountValue = Data("account-b".utf8)
+        for name in names { transport.delete(named: name) }
+        coordinator.appBecameActive()
+        await coordinator.untilIdle()
+        XCTAssertEqual(coordinator.status, .accountChanged)
+        coordinator.useNewAccount()
+        await coordinator.untilIdle()
+        XCTAssertEqual(coordinator.status, .upToDate(Date(timeIntervalSince1970: 1_800_000_000)))
+        XCTAssertEqual(transport.fileNames, names, "every part written to the new account")
+        XCTAssertEqual(written.data(forKey: ResultsSyncCoordinator.accountKey), Data("account-b".utf8))
+        // Signed out then back into the same account: nothing to choose.
+        transport.accountValue = nil
+        coordinator.appBecameActive()
+        await coordinator.untilIdle()
+        transport.accountValue = Data("account-b".utf8)
+        coordinator.appBecameActive()
+        await coordinator.untilIdle()
+        XCTAssertNotEqual(coordinator.status, .accountChanged)
     }
 }

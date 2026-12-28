@@ -54,7 +54,8 @@ final class SimulatedDevice {
         let box = ClockBox()
         ledger = ResultsDecisionLedger(directory: folder.appendingPathComponent("sync"), device: device, now: { box.now })
         engine = ResultsLocalEngine(device: device, decisions: decisions, cache: cache, bestDays: bestDays, sessions: sessions,
-                                    ledger: ledger, inbox: inbox, photos: photos, history: nil, calendar: .current)
+                                    ledger: ledger, inbox: inbox, photos: photos, history: nil, calendar: .current,
+                                    now: { box.now })
         clockBox = box
         box.now = clock
         ledger.observe(decisions)

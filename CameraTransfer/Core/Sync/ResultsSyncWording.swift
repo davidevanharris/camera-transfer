@@ -27,6 +27,11 @@ enum ResultsSyncWording {
     static let importTitle = "Results added"
     static let syncOff = "Off. Results stay on this device."
     static let working = "Syncing\u{2026}"
+    /// The iCloud account changed since this device last synced.
+    static let accountChanged = "You're signed in to a different iCloud account than before. Sync is paused, so nothing from this device goes to that account until you choose. Nothing has been deleted."
+    static let keepOnThisDevice = "Keep Results on This Device Only"
+    static let useNewAccount = "Sync With This iCloud Account"
+    static let useNewAccountFooter = "Syncing with this account shares every result on this device with it, including results that came from your devices on the earlier account. Keeping them on this device turns sync off and keeps all of them here."
 
     /// "412 decisions, 1,208 analyzed photos and 3 Best Photos days added from your other device."
     static func added(_ summary: ResultsImportSummary, locale: Locale = .current) -> String {
@@ -66,6 +71,7 @@ enum ResultsSyncWording {
         case .upToDate(let date):
             return "Up to date, " + date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale))
         case .unavailable(let why), .failed(let why): return why
+        case .accountChanged: return accountChanged
         }
     }
 

@@ -32,10 +32,26 @@ struct ResultsImportSummary: Equatable, Sendable {
 }
 
 protocol ResultsSyncEngine: AnyObject, Sendable {
+    /// This device's install ID (the `device` of the documents it writes).
+    var deviceID: String { get }
     /// This device's results (and the ones waiting for photos, so they travel on), as one document.
     func exportDocument(includeAnalyses: Bool) async -> ResultsDocument
     /// Merges documents from other devices into this device.
     func importDocuments(_ documents: [ResultsDocument]) async -> ResultsImportSummary
+    /// Lets go of clears older than a year that every device whose documents were ever seen has seen
+    /// (`documents`: every document read from the transport just now). Returns how many.
+    @discardableResult
+    func pruneOldClears(seen documents: [ResultsDocument]) async -> Int
+}
+
+extension ResultsSyncEngine {
+    @discardableResult
+    func pruneOldClears(seen documents: [ResultsDocument]) async -> Int { 0 }
+}
+
+/// How long a clear is kept at least (see `ResultsLocalEngine.pruneNow`).
+enum ResultsClearRetention {
+    static let millis: Int64 = 365 * 24 * 3600 * 1000
 }
 
 /// Where a key of this device leads in a results document.
@@ -99,6 +115,19 @@ final class ResultsInboxStore: @unchecked Sendable {
         var document = ResultsDocument(device: "")
         /// Day -> install ID of the device whose run this device took.
         var bestDayOrigins: [String: String] = [:]
+        /// Every other device whose documents results sync has read: a clear is let go only once each of
+        /// them has it (see `ResultsLocalEngine.pruneNow`).
+        var knownDevices: Set<String> = []
+
+        init() {}
+
+        /// Inbox files from earlier builds have no `knownDevices`.
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            document = try c.decodeIfPresent(ResultsDocument.self, forKey: .document) ?? ResultsDocument(device: "")
+            bestDayOrigins = try c.decodeIfPresent([String: String].self, forKey: .bestDayOrigins) ?? [:]
+            knownDevices = try c.decodeIfPresent(Set<String>.self, forKey: .knownDevices) ?? []
+        }
     }
 
     let fileURL: URL
@@ -164,6 +193,8 @@ final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
     private let photos: ResultsLocalPhotos
     private let history: ReviewHistoryStore?
     private let calendar: Calendar
+    private let now: @Sendable () -> Date
+    var deviceID: String { device }
     /// One export or import at a time.
     private let operation = NSLock()
 
@@ -176,7 +207,8 @@ final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
          inbox: ResultsInboxStore = ResultsInboxStore(),
          photos: ResultsLocalPhotos = PhotoKitResultsPhotos(),
          history: ReviewHistoryStore? = .shared,
-         calendar: Calendar = .current) {
+         calendar: Calendar = .current,
+         now: @escaping @Sendable () -> Date = { Date() }) {
         self.device = device
         self.decisions = decisions
         self.cache = cache
@@ -187,6 +219,7 @@ final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
         self.photos = photos
         self.history = history
         self.calendar = calendar
+        self.now = now
     }
 
     func exportDocument(includeAnalyses: Bool) async -> ResultsDocument {
@@ -195,6 +228,10 @@ final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
 
     func importDocuments(_ documents: [ResultsDocument]) async -> ResultsImportSummary {
         await Task.detached(priority: .userInitiated) { [self] in importNow(documents) }.value
+    }
+
+    func pruneOldClears(seen documents: [ResultsDocument]) async -> Int {
+        await Task.detached(priority: .utility) { [self] in pruneNow(seen: documents) }.value
     }
 
     /// Synchronous export (call off the main thread).
@@ -212,10 +249,18 @@ final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
         operation.lock()
         defer { operation.unlock() }
         // This device's own documents (read back from iCloud) hold nothing new: skipped, saving a full pass.
-        let incoming = ResultsMerge.merge(documents.filter { $0.device != device }, device: device)
+        var incoming = ResultsMerge.merge(documents.filter { $0.device != device }, device: device)
         var contents = inbox.load()
         let light = localDocument(includeAnalyses: false)
         let base = ResultsMerge.merge(light, contents.document, device: device)
+        // A clear older than the retention may already have been let go here (`pruneNow`): taken in only
+        // where it takes back an older mark this device still has, so it does not come back for ever.
+        let horizon = ResultsTime.millis(now()) - ResultsClearRetention.millis
+        incoming.decisions = incoming.decisions.filter { key, entry in
+            guard entry.isClear, entry.at < horizon else { return true }
+            guard let have = base.decisions[key], have.isExplicit else { return false }
+            return ResultsMerge.decisionWins(entry, over: have)
+        }
         let changes = ResultsMerge.changes(from: base, to: ResultsMerge.merge(base, incoming, device: device))
         let slotsBefore = Set(contents.document.analyses.keys)
         ledger.witness(incoming.decisions.values.map(\.at))
@@ -244,6 +289,63 @@ final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
             + changes.bestDays.filter { contents.document.bestDays[$0] != nil }.count
         summary.includesRejects = changes.decisions.contains { incoming.decisions[$0]?.known == .reject }
         return summary
+    }
+
+    /// Synchronous `pruneOldClears` (call off the main thread). A clear (a mark taken back) is kept so it
+    /// beats the older mark on devices that have not seen it yet. Once it is older than a year and every
+    /// device whose documents were ever read here has it (or a later entry, or nothing at all for that
+    /// photo) in what it wrote, no device holds an older mark for it any more and it is let go: from the
+    /// ledger (this device's photos) and the inbox (photos not here). A device that has not been read this
+    /// time, or whose marks have never been read, keeps every clear. Nothing else changes: no mark is set or
+    /// taken back here.
+    func pruneNow(seen documents: [ResultsDocument]) -> Int {
+        operation.lock()
+        defer { operation.unlock() }
+        var contents = inbox.load()
+        let others = documents.filter { $0.device != device && !$0.device.isEmpty }
+        let everyDevice = Set(others.map(\.device))
+        // A device counts as read only when a document with its marks was (shards hold analyses only).
+        let withMarks = Set(others.filter(\.carriesMarks).map(\.device))
+        let known = contents.knownDevices.union(everyDevice)
+        if known != contents.knownDevices {
+            contents.knownDevices = known
+            inbox.save(contents)
+        }
+        guard known.isSubset(of: withMarks) else { return 0 }
+        let horizon = ResultsTime.millis(now()) - ResultsClearRetention.millis
+
+        // This device's clears: shots with a time but no mark.
+        let marks = decisions.snapshot()
+        let oldLocal = ledger.allStamps().filter { marks[$0.key] == nil && $0.value.at < horizon }
+        let localKeys = oldLocal.isEmpty ? [:] : ResultsLocalKeys.photoKeys(for: Array(oldLocal.keys), photos: photos)
+        let oldInbox = contents.document.decisions.filter { $0.value.isClear && $0.value.at < horizon }
+        guard !oldLocal.isEmpty || !oldInbox.isEmpty else { return 0 }
+
+        // The latest entry each device wrote for these photos.
+        let wanted = Set(localKeys.values).union(oldInbox.keys)
+        var latest: [String: [String: Int64]] = [:]
+        for document in others {
+            for (key, entry) in document.decisions where wanted.contains(key) {
+                latest[document.device, default: [:]][key] = max(latest[document.device]?[key] ?? Int64.min, entry.at)
+            }
+        }
+        func seenEverywhere(_ key: String, _ at: Int64) -> Bool {
+            known.allSatisfy { device in (latest[device]?[key]).map { $0 >= at } ?? true }
+        }
+
+        var dropped: [CullContentID] = []
+        for (raw, stamp) in oldLocal {
+            guard let key = localKeys[raw], seenEverywhere(key, stamp.at) else { continue }
+            dropped.append(CullContentID(rawValue: raw))
+        }
+        ledger.drop(dropped)
+        var pruned = dropped.count
+        for (key, entry) in oldInbox where seenEverywhere(key, entry.at) {
+            contents.document.decisions[key] = nil
+            pruned += 1
+        }
+        if pruned > dropped.count { inbox.save(contents) }
+        return pruned
     }
 
     /// Applies what waits in the inbox to these items (a cull opening). Quick when nothing waits.

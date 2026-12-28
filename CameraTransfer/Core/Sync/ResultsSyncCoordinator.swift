@@ -57,6 +57,9 @@ final class ResultsSyncCoordinator {
         /// iCloud signed out or turned off for the app, in words.
         case unavailable(String)
         case failed(String)
+        /// Signed into a different iCloud account than the one this device's results were synced with:
+        /// nothing is read or written until the person chooses (`useNewAccount`, `keepOnThisDevice`).
+        case accountChanged
     }
 
     static let shared = ResultsSyncCoordinator()
@@ -81,6 +84,13 @@ final class ResultsSyncCoordinator {
     @ObservationIgnored private var lastWritten: [ResultsSyncPart: String] = [:]
     @ObservationIgnored private let writtenDefaults: UserDefaults
     static let writtenKey = "resultsSync.writtenDigests"
+    /// The archived account (see `ResultsSyncTransport.currentAccount`) this device's synced results belong to.
+    static let accountKey = "resultsSync.account"
+    /// Whether this device's own single analysis file from an earlier build may still be there (nil: not
+    /// known yet). Removed once every shard is written.
+    @ObservationIgnored private var legacyOwnPresent: Bool?
+    /// The account found when it changed, until the person chooses.
+    @ObservationIgnored private var changedAccount: Data?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var started = false
 
@@ -180,6 +190,27 @@ final class ResultsSyncCoordinator {
         enqueue { await $0.mergeRemote() }
     }
 
+    /// After an account change: sync with the account signed in now. This device's results (with what came
+    /// from the earlier account's devices) go to the new account; nothing is deleted anywhere.
+    func useNewAccount() {
+        guard let account = changedAccount else { return }
+        writtenDefaults.set(account, forKey: Self.accountKey)
+        changedAccount = nil
+        // The new account has none of this device's files.
+        lastWritten = [:]
+        saveWritten()
+        legacyOwnPresent = nil
+        status = .working
+        if enabled() { turnedOn() }
+    }
+
+    /// After an account change: stop syncing; every result stays on this device. The earlier account stays
+    /// remembered, so turning sync on again asks again while the new account is signed in.
+    func keepOnThisDevice(defaults: UserDefaults = .standard) {
+        changedAccount = nil
+        setEnabled(false, defaults: defaults)
+    }
+
     /// Returns once every queued step has run (tests, Settings).
     func untilIdle() async {
         while let current = chain {
@@ -212,6 +243,7 @@ final class ResultsSyncCoordinator {
         transport = nil
         lastWritten = [:]
         saveWritten()
+        changedAccount = nil
         status = .off
     }
 
@@ -236,6 +268,22 @@ final class ResultsSyncCoordinator {
             status = .unavailable(why)
             return nil
         }
+        // Another account than the one this device's results were synced with: nothing is read from it or
+        // written to it until the person chooses. The first account seen is remembered.
+        if let current = await transport.currentAccount() {
+            if let stored = writtenDefaults.data(forKey: Self.accountKey) {
+                guard transport.isSameAccount(stored, current) else {
+                    changedAccount = current
+                    pendingWrite?.cancel()
+                    pendingWrite = nil
+                    status = .accountChanged
+                    return nil
+                }
+            } else {
+                writtenDefaults.set(current, forKey: Self.accountKey)
+            }
+        }
+        changedAccount = nil
         return transport
     }
 
@@ -248,9 +296,24 @@ final class ResultsSyncCoordinator {
             summary.newerIgnored = read.newer
             summary.unreadable = read.unreadable
             lastSummary = summary
+            // Clears older than a year that every device has seen are let go (see ResultsLocalEngine).
+            await engine.pruneOldClears(seen: read.documents)
             status = .upToDate(now())
+            // This device's files that are gone (iCloud storage cleared, say) are written again.
+            let device = engine.deviceID
+            var missing: [ResultsSyncPart] = []
+            for part in ResultsSyncPart.allCases where lastWritten[part] != nil && !read.present.contains(part.fileName(device: device)) {
+                lastWritten[part] = nil
+                missing.append(part)
+            }
+            if !missing.isEmpty { saveWritten() }
+            legacyOwnPresent = read.present.contains(ResultsSyncPart.legacyAnalysisFileName(device: device))
             // What arrived travels on in this device's own document (another device may be missing it).
-            if !summary.addedNothing { await write(parts: [.marks]) }
+            if !missing.isEmpty {
+                await write(parts: missing.contains(where: \.isAnalysis) ? ResultsSyncPart.allCases : [.marks])
+            } else if !summary.addedNothing {
+                await write(parts: [.marks])
+            }
         } catch {
             status = .failed(ResultsSyncWording.couldNotRead)
         }
@@ -259,9 +322,9 @@ final class ResultsSyncCoordinator {
     private func write(parts: [ResultsSyncPart]) async {
         guard let transport = await checkedTransport() else { return }
         status = .working
-        let document = await engine.exportDocument(includeAnalyses: parts.contains(.analysis))
+        let document = await engine.exportDocument(includeAnalyses: parts.contains(where: \.isAnalysis))
         do {
-            // Encoded and hashed off the main thread (the analysis part can be tens of megabytes).
+            // Encoded and hashed off the main thread (analyses can be tens of megabytes in all).
             let prepared = try await Task.detached(priority: .utility) {
                 try parts.map { part -> (part: ResultsSyncPart, slice: ResultsDocument, digest: String) in
                     let slice = part.slice(of: document)
@@ -271,9 +334,17 @@ final class ResultsSyncCoordinator {
             }.value
             for (part, slice, digest) in prepared {
                 if lastWritten[part] == digest { continue }  // unchanged: not written again
+                // An analysis shard with nothing in it that was never written: no empty file.
+                if part.isAnalysis, slice.analyses.isEmpty, lastWritten[part] == nil { continue }
                 try await transport.write(slice, part: part)
                 lastWritten[part] = digest
                 saveWritten()
+            }
+            // Every shard is written: this device's single analysis file from an earlier build is no longer
+            // needed (its analyses are all in the shards). Only this device's own file, never another's.
+            if ResultsSyncPart.analysisShards.allSatisfy({ parts.contains($0) }), legacyOwnPresent != false {
+                try await transport.removeOwn(named: ResultsSyncPart.legacyAnalysisFileName(device: document.device))
+                legacyOwnPresent = false
             }
             status = .upToDate(now())
         } catch {

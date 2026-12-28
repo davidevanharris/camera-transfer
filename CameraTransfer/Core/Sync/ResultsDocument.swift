@@ -25,12 +25,23 @@ struct ResultsDocument: Codable, Equatable, Sendable {
     var bestDays: [String: ResultsBestDayEntry] = [:]
     /// Past culls of Photos days and date ranges, by a hash of the cull's identity.
     var sessions: [String: ResultsSessionEntry] = [:]
+    /// Which part of a device's results this is when sync wrote it (`ResultsSyncPart.rawValue`: "marks",
+    /// "analysis-07"); nil in a merged document, a shared file and files from earlier builds. Lets a reader
+    /// tell an empty marks document from an analysis shard.
+    var part: String?
 
     init(device: String) {
         self.device = device
     }
 
     var isEmpty: Bool { decisions.isEmpty && analyses.isEmpty && bestDays.isEmpty && sessions.isEmpty }
+
+    /// It carries the device's marks (a marks part, or a whole document from an earlier build or a shared
+    /// file), as opposed to an analysis shard.
+    var carriesMarks: Bool {
+        if let part { return part == ResultsSyncPart.marks.rawValue }
+        return !decisions.isEmpty || !bestDays.isEmpty || !sessions.isEmpty
+    }
 
     /// A missing section reads as empty (a document written by a later version may leave one out).
     init(from decoder: Decoder) throws {
@@ -42,6 +53,7 @@ struct ResultsDocument: Codable, Equatable, Sendable {
         analyses = try c.decodeIfPresent([String: ResultsAnalysisEntry].self, forKey: .analyses) ?? [:]
         bestDays = try c.decodeIfPresent([String: ResultsBestDayEntry].self, forKey: .bestDays) ?? [:]
         sessions = try c.decodeIfPresent([String: ResultsSessionEntry].self, forKey: .sessions) ?? [:]
+        part = try? c.decodeIfPresent(String.self, forKey: .part)
     }
 }
 

@@ -109,8 +109,11 @@ enum CullPeopleScoring {
     /// rules from before group scoring.
     static func bonuses(_ faces: [CullContentID: [CullFace]], frameCount: Int, config: CullConfig,
                         allowGroup: Bool = true) -> [CullContentID: (bonus: Double, why: CullPeopleWhy)] {
-        let withFaces = faces.filter { !$0.value.isEmpty }
-        guard frameCount > 0, Double(withFaces.count) >= Double(frameCount) / 2 else { return [:] }
+        let framesWithFaces = faces.filter { !$0.value.isEmpty }
+        guard frameCount > 0, Double(framesWithFaces.count) >= Double(frameCount) / 2 else { return [:] }
+        // A passer-by crossing a few frames (more people than the burst's stable count) is left out of those
+        // frames: they neither make the burst a group nor change a frame's score. Not for animal bursts.
+        let withFaces = allowGroup ? GroupPeople.withoutExtras(framesWithFaces) : framesWithFaces
         // Two or more people (GroupPeople.swift): the group term is the share of people smiling, with eyes
         // open and looking at the camera, out of the burst's stable people count, relative to the burst's
         // best frame. Otherwise as before.
@@ -133,24 +136,27 @@ enum CullPeopleScoring {
         var result: [CullContentID: (bonus: Double, why: CullPeopleWhy)] = [:]
         for (id, score) in scores {
             let groupScore = groups?[id]
-            let group: Double
             var flattering = score.flattering
+            let bonus: Double
             if groups != nil {
-                // Relative to the best frame of the burst, like the term it replaces (monotone, so the order of
-                // `GroupPeopleScore.isBetter` holds).
-                let bestValue = bestGroup?.value ?? 0
-                group = bestValue > 0 ? (groupScore?.value ?? 0) / bestValue : 0
                 // Someone missing from this frame counts as not flattered: the mean is over the people the
                 // burst shows, so a frame does not gain by losing a person.
                 if let groupScore, groupScore.reference > 0 {
                     flattering *= Double(groupScore.counted) / Double(groupScore.reference)
                 }
+                // Everyone good, then the share of people who are, then eyes / looks / smiles: in the order of
+                // `GroupPeopleScore.isBetter` (the soft part is less than one person of share).
+                let group = groupScore.map { score in
+                    (score.everyone ? config.groupEveryoneWeight : 0) + config.groupShareWeight * score.share
+                        + config.groupSoftWeight * score.softShare
+                } ?? 0
+                bonus = group + config.peopleWeight * (1 - config.peopleGroupShare) * flattering + 0.01 * score.meanQuality
             } else {
-                group = bestCount > 0 ? Double(score.smilingEyesOpen) / Double(bestCount) : 0
+                let group = bestCount > 0 ? Double(score.smilingEyesOpen) / Double(bestCount) : 0
+                // Then mean face quality as a small tie-break.
+                bonus = config.peopleWeight * (config.peopleGroupShare * group + (1 - config.peopleGroupShare) * flattering)
+                    + 0.01 * score.meanQuality
             }
-            // Then mean face quality as a small tie-break.
-            let bonus = config.peopleWeight * (config.peopleGroupShare * group + (1 - config.peopleGroupShare) * flattering)
-                + 0.01 * score.meanQuality
             result[id] = (bonus, CullPeopleWhy(faces: score.faces,
                                                smilingEyesOpen: score.smilingEyesOpen,
                                                bestInBurst: bestCount,

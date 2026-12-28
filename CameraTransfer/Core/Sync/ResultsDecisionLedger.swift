@@ -51,6 +51,8 @@ final class ResultsDecisionLedger: @unchecked Sendable {
         guard observer == nil else { return }
         observer = NotificationCenter.default.addObserver(forName: CullDecisionStore.didChange, object: store, queue: nil) { [weak self] note in
             guard let changes = note.userInfo?[CullDecisionStore.changesKey] as? [CullContentID: CullDecision] else { return }
+            // Marks from another device keep that device's time (`setExact`), never a new one from here.
+            if note.userInfo?[CullDecisionStore.syncedKey] as? Bool == true { return }
             if note.userInfo?[CullDecisionStore.forgottenKey] as? Bool == true {
                 // The shots are gone from this device: no clear is sent to other devices, whose marks stay.
                 self?.drop(Array(changes.keys))
@@ -94,12 +96,14 @@ final class ResultsDecisionLedger: @unchecked Sendable {
     }
 
     /// A mark taken from another device: its own time and writer are kept, so this device's document says
-    /// exactly what the other device's says.
+    /// exactly what the other device's says. Never over a later time: a mark the person made here in the
+    /// moment since (stamped after everything this device has seen) keeps its own.
     func setExact(_ stamps: [CullContentID: Stamp]) {
         guard !stamps.isEmpty else { return }
         lock.lock()
         var loaded = loadLocked()
         for (id, stamp) in stamps {
+            if let existing = loaded.stamps[id.rawValue], existing.at > stamp.at { continue }
             loaded.stamps[id.rawValue] = stamp
             loaded.highWater = max(loaded.highWater, stamp.at)
         }
