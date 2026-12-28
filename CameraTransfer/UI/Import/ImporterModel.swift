@@ -408,6 +408,9 @@ final class ImporterModel {
             }
         }
         startWatchingForReturnedSources()
+        // The old card import's records, read once per run and off the main thread (the "already imported" check
+        // uses them).
+        Task.detached(priority: .utility) { _ = LegacyCardImportProvider.loadAll() }
         history = ImportHistoryStore.shared.entries()
         reloadUnfinishedSessions(forgetFinished: true)
         for pending in unfinishedSessions where !history.contains(where: { $0.id == pending.header.sessionID }) {

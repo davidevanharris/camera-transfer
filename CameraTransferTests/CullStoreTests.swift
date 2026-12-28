@@ -55,6 +55,7 @@ final class CullStoreTests: XCTestCase {
         XCTAssertEqual(CullDecisionStore(directory: directory).decisions(for: [jpeg, other]), [jpeg: .keep])
 
         reopened.clearAll()
+        reopened.waitForWrites()
         XCTAssertEqual(CullDecisionStore(directory: directory).count, 0)
     }
 
