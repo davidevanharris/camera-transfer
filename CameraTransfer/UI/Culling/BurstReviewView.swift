@@ -268,9 +268,12 @@ struct BurstReviewView: View {
                         previewPixels = Int(min(size.width, size.height) * displayScale)
                     }
                 }
-                // The review's own key shortcuts are off while the full-screen viewer has the keyboard.
+                // The review's own key shortcuts are off while anything it presented has the keyboard: the
+                // full-screen viewer, the photo editor, Photos Near This One.
                 .background {
-                    if !showFullScreen { shortcuts(burst: burst) }
+                    if ShortcutCover.presenterKeysOn(covers: [showFullScreen, editing != nil, nearby != nil]) {
+                        shortcuts(burst: burst)
+                    }
                 }
                 .focusable()
                 .focusEffectDisabled()

@@ -291,7 +291,7 @@ final class LibraryToolsModel {
 
     /// A finding's items, without the ones you marked as not a problem.
     func checkItems(_ category: LTHealthCategory) -> [LTHealthItem] {
-        (health?.items(category) ?? []).filter { !dismissedChecks.contains($0.id) }
+        (health?.items(category) ?? []).filter { !LTHealthDismissals.isDismissed($0.id, in: category, saved: dismissedChecks) }
     }
 
     func addCheckListToAlbum(_ category: LTHealthCategory) {
@@ -301,7 +301,7 @@ final class LibraryToolsModel {
 
     /// "Not a Date Error": these items are no longer listed (nothing in Photos is touched).
     func dismissChecks(_ category: LTHealthCategory) {
-        dismissedChecks.formUnion(checkItems(category).map(\.id))
+        dismissedChecks.formUnion(checkItems(category).map { LTHealthDismissals.key($0.id, category) })
         store.saveDismissedChecks(dismissedChecks)
     }
 

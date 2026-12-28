@@ -425,14 +425,32 @@ final class LibraryAnalysisStore: @unchecked Sendable {
         return found
     }
 
-    /// Every finished row, one at a time (nothing is collected), ordered by camera and time so bursts come
-    /// together.
-    func enumerateDone(_ body: (LARecord) -> Void) {
-        lock.lock()
-        defer { lock.unlock() }
-        runLocked("SELECT \(Self.columns) FROM photos WHERE status = 1 ORDER BY make, model, created", bind: { _ in }) { s in
-            body(Self.readRecord(s))
-            return true
+    /// Every finished row, ordered by camera and time so bursts come together. Read a page at a time with
+    /// the store free in between, and `body` runs outside the lock: the statistics take seconds on a large
+    /// library, and a heart tap or "Not This One" on the main thread waited for all of it.
+    func enumerateDone(pageSize: Int = 2_000, _ body: (LARecord) -> Void) {
+        let order = "COALESCE(make, ''), COALESCE(model, ''), COALESCE(created, -1e300), id"
+        var after: (make: String, model: String, created: Double, id: String)?
+        while true {
+            var page: [LARecord] = []
+            let cursor = after
+            let condition = cursor == nil ? "" : " AND (\(order)) > (?, ?, ?, ?)"
+            lock.lock()
+            runLocked("SELECT \(Self.columns) FROM photos WHERE status = 1\(condition) ORDER BY \(order) LIMIT \(max(1, pageSize))",
+                      bind: { s in
+                          guard let cursor else { return }
+                          Self.bindText(s, 1, cursor.make)
+                          Self.bindText(s, 2, cursor.model)
+                          sqlite3_bind_double(s, 3, cursor.created)
+                          Self.bindText(s, 4, cursor.id)
+                      }) { s in
+                page.append(Self.readRecord(s))
+                return true
+            }
+            lock.unlock()
+            page.forEach(body)
+            guard page.count >= max(1, pageSize), let last = page.last else { return }
+            after = (last.exif.make ?? "", last.exif.model ?? "", last.stub.created ?? -1e300, last.stub.id)
         }
     }
 

@@ -63,6 +63,18 @@ final class FavAlbumMatcherTests: XCTestCase {
         XCTAssertEqual(result["a"]?.doubt, .timeShifted)
     }
 
+    func testAQuarterHourCoincidenceWithAnotherNameOrShapeIsNotADoubt() {
+        // Names are reliable here (g's copy keeps its name); x is someone else's photo two hours later.
+        let library = [photo("f", base, name: "IMG_0001.HEIC"), photo("g", base + 100, name: "IMG_0002.HEIC")]
+        let album = [photo("c2", base + 100, 2048, 1536, name: "IMG_0002.JPG"), photo("x", base + 7200, 2048, 1536, name: "IMG_0500.JPG")]
+        let result = FavAlbumMatcher.match(library: library, album: album)
+        XCTAssertEqual(status(result, "g"), .inAlbum)
+        XCTAssertEqual(status(result, "f"), .notInAlbum, "a missing favorite would be hidden under Probably and never added")
+        // No names, but a square item two hours later is not this 4:3 photo either.
+        let square = FavAlbumMatcher.match(library: [photo("a", base)], album: [photo("sq", base + 7200, 2048, 2048)])
+        XCTAssertEqual(status(square, "a"), .notInAlbum)
+    }
+
     func testHalfHourZonesCountButOddOffsetsDoNot() {
         XCTAssertEqual(FavAlbumMatcher.timeRelation(base, base + 5.5 * 3600), .zoneShifted)
         XCTAssertNil(FavAlbumMatcher.timeRelation(base, base + 3601))
@@ -522,6 +534,17 @@ final class FavAlbumModelTests: XCTestCase {
         await model.applyHelper(plan)
         XCTAssertEqual(Set(fake.memberLists["T|To Add to Trip"] ?? []), ["out", "maybe1"])
         XCTAssertEqual(model.undo?.message, FavAlbumWording.helperDone(count: 2, album: "Trip"))
+    }
+
+    func testCheckingTheSameAlbumAgainKeepsThePersonsChoices() async {
+        let model = await checked(library(), album: shared)
+        model.toggle("out")       // left out on purpose
+        model.toggle("maybe1")    // a "Probably" they want shared
+        XCTAssertEqual(model.selection, ["maybe1"])
+        // Back from Photos: the album is checked again and nothing about these photos changed.
+        await model.refresh()
+        XCTAssertFalse(model.isSelected("out"), "a favorite they left out must not be shared after all")
+        XCTAssertTrue(model.isSelected("maybe1"))
     }
 
     func testSentItemsAreNotSelectedAgainAfterACheck() async {

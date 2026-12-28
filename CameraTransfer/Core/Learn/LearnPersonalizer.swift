@@ -63,7 +63,7 @@ enum LearnPersonalizer {
         let level = answers.hasAnswers ? result.level : .improving
         var explainers: [String: String] = [:]
         for id in result.missedChecks {
-            guard let question = LearnQuiz.question(id), let text = question.explanation else { continue }
+            guard let question = LearnQuiz.check(id), let text = question.explanation else { continue }
             for rule in question.relatedRules where explainers[rule] == nil { explainers[rule] = text }
         }
         var personal: [LearnPersonalTip] = []

@@ -517,7 +517,10 @@ enum TravelWording {
         if run.locationCount > 0 {
             switch run.accuracyKept {
             case true?: text += " \u{00B7} Photos keeps the approximate radius"
-            case false?: text += " \u{00B7} Photos did not keep the radius; the album and this list mark them"
+            case false?:
+                let inAlbum = run.items.contains(where: \.addedToAlbum)
+                text += inAlbum ? " \u{00B7} Photos did not keep the radius; the album and this list mark them"
+                    : " \u{00B7} Photos did not keep the radius; only this list marks them"
             case nil: break
             }
         }

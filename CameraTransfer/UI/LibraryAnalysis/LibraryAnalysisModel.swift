@@ -29,14 +29,17 @@ struct LAPhotosWriter: LALibraryWriting {
     func favorite(_ ids: [String]) async throws -> Int {
         guard !ids.isEmpty else { return 0 }
         let assets = PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil)
-        guard assets.count > 0 else { return 0 }
-        try await PHPhotoLibrary.shared().performChanges {
-            assets.enumerateObjects { asset, _, _ in
-                guard asset.canPerform(.properties) else { return }
-                PHAssetChangeRequest(for: asset).isFavorite = true
-            }
+        // The count said is the photos this changes: not ones Photos does not let it change, nor ones
+        // already favorites.
+        var changing: [PHAsset] = []
+        assets.enumerateObjects { asset, _, _ in
+            if asset.canPerform(.properties), !asset.isFavorite { changing.append(asset) }
         }
-        return assets.count
+        guard !changing.isEmpty else { return 0 }
+        try await PHPhotoLibrary.shared().performChanges {
+            for asset in changing { PHAssetChangeRequest(for: asset).isFavorite = true }
+        }
+        return changing.count
     }
 
     func add(_ ids: [String], toAlbum title: String) async throws -> Int {
@@ -111,6 +114,7 @@ final class LibraryAnalysisModel {
     @ObservationIgnored let writer: LALibraryWriting
     @ObservationIgnored private var observer: UUID?
     @ObservationIgnored private var lastResultsLoad: Date?
+    @ObservationIgnored private var resultsGeneration = 0
     @ObservationIgnored private var background: BackgroundWork?
     @ObservationIgnored private var activeWatcher: Task<Void, Never>?
     @ObservationIgnored private var retryTask: Task<Void, Never>?
@@ -313,8 +317,12 @@ final class LibraryAnalysisModel {
         lastResultsLoad = Date()
         isLoadingResults = true
         let store = runner.store
+        // Loads can overlap (every 20 s during a run, and at its end): only the newest is shown.
+        resultsGeneration += 1
+        let generation = resultsGeneration
         Task {
             let loaded = await Task.detached(priority: .utility) { LAResults.load(store: store) }.value
+            guard generation == self.resultsGeneration else { return }
             self.results = loaded
             self.isLoadingResults = false
         }

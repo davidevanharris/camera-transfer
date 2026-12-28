@@ -307,6 +307,8 @@ final class LearnManualLibrary: @unchecked Sendable {
         let id = UUID()
         let fileName = "\(id.uuidString).pdf"
         let destination = directory.appendingPathComponent(fileName)
+        Self.setBeingAdded(fileName, true)
+        defer { Self.setBeingAdded(fileName, false) }
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try FileManager.default.copyItem(at: source, to: destination)
@@ -324,6 +326,22 @@ final class LearnManualLibrary: @unchecked Sendable {
         change { $0.append(manual) }
         Self.removeIfHandedOver(source)
         return (manual, suggestion)
+    }
+
+    /// PDFs being copied in by `add` now (tidying runs on another task and must leave them alone).
+    private static let addingLock = NSLock()
+    nonisolated(unsafe) private static var adding: Set<String> = []
+
+    static func isBeingAdded(_ fileName: String) -> Bool {
+        addingLock.lock()
+        defer { addingLock.unlock() }
+        return adding.contains(fileName)
+    }
+
+    private static func setBeingAdded(_ fileName: String, _ on: Bool) {
+        addingLock.lock()
+        defer { addingLock.unlock() }
+        if on { adding.insert(fileName) } else { adding.remove(fileName) }
     }
 
     /// Opens a PDF to add, or says why it can't be added.
@@ -437,6 +455,8 @@ final class LearnManualLibrary: @unchecked Sendable {
         let names = Set(all.map(\.fileName))
         if let files = try? FileManager.default.contentsOfDirectory(atPath: directory.path) {
             for file in files where file.hasSuffix(".pdf") && !names.contains(file) {
+                // An add still copying its PDF (it is named in the list only once copied) is not a leftover.
+                guard !Self.isBeingAdded(file) else { continue }
                 if UUID(uuidString: String(file.dropLast(4))) != nil {
                     try? FileManager.default.removeItem(at: directory.appendingPathComponent(file))
                 }

@@ -149,6 +149,17 @@ enum PhotoEditSaver {
         return url
     }
 
+    /// What the new photo takes from the item in Photos, as far as the export's metadata choice allows: its
+    /// date and place there (a date corrected in Photos or a place added there is not in the file).
+    static func carried(date: Date?, place: PhotoExporter.PhotosPlace?,
+                        metadata: PhotoEditExportOptions.Metadata) -> (date: Date?, place: PhotoExporter.PhotosPlace?) {
+        switch metadata {
+        case .all: return (date, place)
+        case .withoutLocation: return (date, nil)
+        case .none: return (nil, nil)
+        }
+    }
+
     /// Save as New Photo: through the app's checked Photos path. The temporary file is removed after.
     static func saveAsNewPhoto(_ document: PhotoEditDocument, original: PhotoEditOriginal, renderOptions: PhotoEditRenderOptions,
                                export: PhotoEditExportOptions, cutout: CIImage? = nil,
@@ -157,7 +168,12 @@ enum PhotoEditSaver {
             try PhotoEditSaver.writeFile(document, original: original, renderOptions: renderOptions, export: export, cutout: cutout)
         }.value
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
-        return try await PhotoExporter.export([url], camera: nil, favorite: favorite)
+        var item: PHAsset?
+        if let id = original.linkedAsset, PhotoAccess.canReadOwnAssets {
+            item = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject
+        }
+        let kept = carried(date: item?.creationDate, place: item?.location.map { PhotoExporter.PhotosPlace($0) }, metadata: export.metadata)
+        return try await PhotoExporter.export([url], camera: nil, favorite: favorite, creationDate: kept.date, place: kept.place)
     }
 
     /// Save to Original in Photos.
@@ -180,7 +196,7 @@ enum PhotoEditSaver {
         let adjustment = try PhotoEditPhotosFormat.encode(document)
         let input = try await PhotoEditOriginal.contentEditingInput(for: asset)
         let existing = PhotoEditExistingEdit.classify(hasAdjustments: asset.hasAdjustments,
-                                                      ownAdjustmentData: input.adjustmentData.map { PhotoEditPhotosFormat.canHandle($0) } ?? false)
+                                                      ownAdjustmentData: input.adjustmentData.map { PhotoEditPhotosFormat.canOpen($0) } ?? false)
         if existing == .otherApp && !replacingOtherEdit {
             throw PhotoEditSaveError.otherEditWouldBeReplaced
         }
