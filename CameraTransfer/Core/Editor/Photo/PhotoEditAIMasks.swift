@@ -26,6 +26,24 @@ enum PhotoEditAIMaskFinder {
         ])
     }
 
+    /// Every instance of Vision's instance map (0 = background, 1...n = an instance, one byte each) as one grey
+    /// mask (white where any instance is), stretched to `size`. No GPU work: only Core Image steps that are
+    /// drawn later by whichever context renders the mask.
+    static func instancesMask(_ labels: CVPixelBuffer, size: CGSize) -> CIImage {
+        let map = CIImage(cvPixelBuffer: labels)
+        let extent = map.extent
+        // Any label above 0 (at least 1/255) becomes 1: x255 then clamped.
+        let mask = map.applyingFilter("CIColorMatrix", parameters: [
+            "inputRVector": CIVector(x: 255, y: 0, z: 0, w: 0),
+            "inputGVector": CIVector(x: 255, y: 0, z: 0, w: 0),
+            "inputBVector": CIVector(x: 255, y: 0, z: 0, w: 0),
+            "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 0),
+            "inputBiasVector": CIVector(x: 0, y: 0, z: 0, w: 1)
+        ]).applyingFilter("CIColorClamp").cropped(to: extent)
+        guard extent.width > 0, extent.height > 0 else { return mask }
+        return mask.transformed(by: CGAffineTransform(scaleX: size.width / extent.width, y: size.height / extent.height))
+    }
+
     /// Everything Vision finds in front: people, animals, objects (all instances together).
     static func subject(in image: CGImage) -> Outcome {
         let request = VNGenerateForegroundInstanceMaskRequest()
@@ -33,6 +51,12 @@ enum PhotoEditAIMaskFinder {
         do {
             try handler.performBackgroundSafe([request])
             guard let observation = request.results?.first, !observation.allInstances.isEmpty else { return .nothingFound }
+            // Vision scales the mask up with the GPU, which iOS refuses to an app that is not on screen (a mask
+            // asked for just before leaving): there the low-resolution instance map is stretched here instead,
+            // drawn later by the CPU context the editor uses in the background.
+            if BackgroundCompute.cpuOnly {
+                return .found(instancesMask(observation.instanceMask, size: CGSize(width: image.width, height: image.height)))
+            }
             let buffer = try observation.generateScaledMaskForImage(forInstances: observation.allInstances, from: handler)
             return .found(greyMask(buffer))
         } catch {

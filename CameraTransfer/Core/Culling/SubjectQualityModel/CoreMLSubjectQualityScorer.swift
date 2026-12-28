@@ -36,7 +36,7 @@ final class CoreMLSubjectQualityScorer: SubjectQualityScoring, @unchecked Sendab
         compiledURL(resource: resource, bundle: bundle) != nil
     }
 
-    /// Loads the model off the main thread with all compute units. Nil when absent, unloadable, or when its
+    /// Loads the model off the main thread on the CPU and Neural Engine. Nil when absent, unloadable, or when its
     /// inputs and outputs do not match the contract.
     static func load(resource: String = bundledResourceName, bundle: Bundle = .main) async -> CoreMLSubjectQualityScorer? {
         guard let url = compiledURL(resource: resource, bundle: bundle) else { return nil }
@@ -47,11 +47,18 @@ final class CoreMLSubjectQualityScorer: SubjectQualityScoring, @unchecked Sendab
 
     /// Synchronous load for callers already on a background queue (the analysis queue).
     static func loadNow(url: URL) -> CoreMLSubjectQualityScorer? {
-        let configuration = MLModelConfiguration()
-        configuration.computeUnits = .all
-        guard let model = try? MLModel(contentsOf: url, configuration: configuration),
+        guard let model = try? MLModel(contentsOf: url, configuration: configuration()),
               matchesContract(model.modelDescription) else { return nil }
         return CoreMLSubjectQualityScorer(model: model)
+    }
+
+    /// Never the GPU: the scorer runs in the analysis, which goes on in the background (overnight, continued
+    /// tasks), and GPU work from an app that is not on screen ends it. The Neural Engine and CPU are allowed
+    /// there (as `AssessmentModel`).
+    static func configuration() -> MLModelConfiguration {
+        let configuration = MLModelConfiguration()
+        configuration.computeUnits = .cpuAndNeuralEngine
+        return configuration
     }
 
     /// Whether a model's description has the expected inputs and output.
