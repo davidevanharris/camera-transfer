@@ -528,9 +528,9 @@ struct MatchLocationsView: View {
             let stored = sessionID != nil && !SampleMode.isActive && !changes.isEmpty
             if stored { MetadataChangeStore.shared.record(record) }
             do {
-                _ = try await ImportPhotosMetadata.setLocations(locations)
-                ImportLog.shared.append("Added a location to \(count) photos (Photos metadata)")
-                UndoCenter.shared.post(LocationMatcher.undoTitle(photos: count)) {
+                let written = try await ImportPhotosMetadata.setLocations(locations)
+                ImportLog.shared.append("Added a location to \(written.count) photos (Photos metadata)")
+                UndoCenter.shared.post(LocationMatcher.undoTitle(photos: written.count)) {
                     Task {
                         // Clears only a location this change added and that is still there.
                         let plan = MetadataUndoPlanner.plan(for: record, current: ImportPhotosMetadata.states(record.locationChanges.map(\.assetID)))
