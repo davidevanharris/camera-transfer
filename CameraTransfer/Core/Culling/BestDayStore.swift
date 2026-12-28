@@ -36,7 +36,7 @@ final class BestDayStore: @unchecked Sendable {
     func load() -> Contents {
         lock.lock()
         defer { lock.unlock() }
-        return loadLocked()
+        return loadLocked() ?? Contents()
     }
 
     /// Replaces what is saved. False when it could not be written.
@@ -52,7 +52,8 @@ final class BestDayStore: @unchecked Sendable {
     func saveRecord(_ record: BestDayRecord, queue: BestDayQueue) -> Bool {
         lock.lock()
         defer { lock.unlock() }
-        var contents = loadLocked()
+        // Not readable now, or from a newer version: writing would replace every saved day.
+        guard var contents = loadLocked() else { return false }
         contents.records = BestDayStore.merged(contents.records, adding: record)
         contents.queue = queue
         return saveLocked(contents)
@@ -62,7 +63,7 @@ final class BestDayStore: @unchecked Sendable {
     func saveQueue(_ queue: BestDayQueue) -> Bool {
         lock.lock()
         defer { lock.unlock() }
-        var contents = loadLocked()
+        guard var contents = loadLocked() else { return false }
         contents.queue = queue
         return saveLocked(contents)
     }
@@ -71,7 +72,7 @@ final class BestDayStore: @unchecked Sendable {
     func forgetRecords() {
         lock.lock()
         defer { lock.unlock() }
-        var contents = loadLocked()
+        guard var contents = loadLocked() else { return }
         contents.records = []
         saveLocked(contents)
     }
@@ -94,11 +95,16 @@ final class BestDayStore: @unchecked Sendable {
         return list.sorted { $0.day > $1.day }
     }
 
-    private func loadLocked() -> Contents {
-        guard let data = try? Data(contentsOf: fileURL),
-              let contents = try? JSONDecoder().decode(Contents.self, from: data),
-              contents.version <= Contents.currentVersion else { return Contents() }
-        return contents
+    /// Nil when the file is there but cannot be read now, or was written by a newer version: then nothing is
+    /// written over it. A damaged file reads as empty.
+    private func loadLocked() -> Contents? {
+        switch StoreFileRead.read(fileURL) {
+        case .missing: return Contents()
+        case .unavailable: return nil
+        case .data(let data):
+            guard let contents = try? JSONDecoder().decode(Contents.self, from: data) else { return Contents() }
+            return contents.version <= Contents.currentVersion ? contents : nil
+        }
     }
 
     @discardableResult

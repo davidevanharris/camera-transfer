@@ -103,14 +103,16 @@ final class CullFavoriteStore: @unchecked Sendable {
     func set(_ value: Bool?, for ids: [CullContentID]) {
         guard !ids.isEmpty else { return }
         lock.lock()
+        defer { lock.unlock() }
         var all = loadLocked()
         for id in ids {
             if let value { all[id.rawValue] = value } else { all.removeValue(forKey: id.rawValue) }
+            if unreadable != nil { unreadable?[id.rawValue] = .some(value) }
         }
         entries = all
-        let snapshot = all
-        lock.unlock()
-        CullFavoriteStore.write(snapshot, to: fileURL)
+        // Only a complete set is written, and inside the lock so two changes are written in the order made.
+        guard unreadable == nil else { return }
+        CullFavoriteStore.write(all, to: fileURL)
     }
 
     var count: Int {
@@ -122,6 +124,7 @@ final class CullFavoriteStore: @unchecked Sendable {
     func clearAll() {
         lock.lock()
         entries = [:]
+        unreadable = nil
         lock.unlock()
         try? FileManager.default.removeItem(at: fileURL)
     }
@@ -135,14 +138,37 @@ final class CullFavoriteStore: @unchecked Sendable {
         }
     }
 
+    /// Non-nil while the file is there but could not be read (`StoreFileRead.unavailable`): the changes made meanwhile
+    /// (nil value: removed). The file is not written until it was read again.
+    private var unreadable: [String: Bool?]?
+
     private func loadLocked() -> [String: Bool] {
-        if let entries { return entries }
+        if let entries, unreadable == nil { return entries }
         var loaded: [String: Bool] = [:]
-        if let data = try? Data(contentsOf: fileURL),
-           let decoded = try? JSONDecoder().decode([String: Bool].self, from: data) {
-            loaded = decoded
+        switch StoreFileRead.read(fileURL) {
+        case .unavailable:
+            if unreadable == nil { unreadable = [:] }
+            if entries == nil { entries = [:] }
+            return entries ?? [:]
+        case .data(let data):
+            if let decoded = try? JSONDecoder().decode([String: Bool].self, from: data) {
+                loaded = decoded
+            } else {
+                // Damaged: kept beside it, never silently replaced.
+                let aside = fileURL.deletingLastPathComponent()
+                    .appendingPathComponent("favorites.unreadable-\(Int(Date().timeIntervalSince1970)).json")
+                try? FileManager.default.moveItem(at: fileURL, to: aside)
+            }
+        case .missing:
+            break
         }
+        for (key, value) in unreadable ?? [:] {
+            if let value { loaded[key] = value } else { loaded.removeValue(forKey: key) }
+        }
+        let hadChanges = !(unreadable ?? [:]).isEmpty
+        unreadable = nil
         entries = loaded
+        if hadChanges { CullFavoriteStore.write(loaded, to: fileURL) }
         return loaded
     }
 }

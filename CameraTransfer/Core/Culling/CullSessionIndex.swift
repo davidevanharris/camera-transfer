@@ -259,8 +259,11 @@ final class CullSessionIndexStore: @unchecked Sendable {
         mutate { contents in
             if let record = contents.records.first(where: { $0.id == id }) {
                 contents.removed[id] = record.photoCount
-                if contents.removed.count > CullSessionIndexStore.removedCap {
-                    contents.removed.remove(at: contents.removed.startIndex)
+                // Over the cap another id goes, never the one just removed (the hash order could pick it, and the
+                // overnight run then listed the day again).
+                if contents.removed.count > CullSessionIndexStore.removedCap,
+                   let other = contents.removed.keys.sorted().first(where: { $0 != id }) {
+                    contents.removed[other] = nil
                 }
             }
             contents.records = CullSessionIndex.remove(contents.records, id: id)
@@ -318,8 +321,15 @@ final class CullSessionIndexStore: @unchecked Sendable {
         case .unavailable:
             return loaded
         case .data(let data):
-            if let decoded = try? JSONDecoder().decode(Contents.self, from: data), decoded.version <= Contents.currentVersion {
+            if let decoded = try? JSONDecoder().decode(Contents.self, from: data) {
+                // Written by a newer version of the app: read as empty and never written over (not cached).
+                guard decoded.version <= Contents.currentVersion else { return loaded }
                 loaded = decoded
+            } else {
+                // Damaged: kept beside it for inspection, never silently replaced.
+                let aside = fileURL.deletingLastPathComponent()
+                    .appendingPathComponent("sessions.unreadable-\(Int(Date().timeIntervalSince1970)).json")
+                try? FileManager.default.moveItem(at: fileURL, to: aside)
             }
         case .missing:
             break
