@@ -230,6 +230,9 @@ final class StoryEditorModel {
 
     var isWorking: Bool { phase == .transcribing || phase == .making || phase == .paused }
 
+    /// Transcription is running now (Search waits for it instead of transcribing at the same time).
+    var isTranscribing: Bool { task != nil && phase == .transcribing }
+
     func stopSaving() {
         if foregroundSave.state == .paused { saveState = .idle }
         foregroundSave.cancel()
@@ -252,12 +255,12 @@ final class StoryEditorModel {
     }
 
     private func run() async {
-        KeepAwake.begin(.storyEdit)
+        KeepAwake.begin(.storyEdit, owner: "story-transcribe")
         work.customWords = .storyTranscribe
         work.begin(title: JobWords.storyTranscribe.running, subtitle: "Transcribing 1 of \(videos.count.formatted())")
         var outcome = BackgroundWorkOutcome.failure
         defer {
-            KeepAwake.end(.storyEdit)
+            KeepAwake.end(.storyEdit, owner: "story-transcribe")
             work.finish(outcome)
         }
         _ = await StorySpeechLanguages.authorize()
@@ -687,10 +690,10 @@ final class StoryEditorModel {
         let sourceNames = self.names()
         let transition = self.transition
         saveTask = Task {
-            KeepAwake.begin(.storyEdit)
+            KeepAwake.begin(.storyEdit, owner: "story-save")
             work.customWords = .storySave
             work.begin(title: JobWords.storySave.running, subtitle: option.label)
-            defer { KeepAwake.end(.storyEdit) }
+            defer { KeepAwake.end(.storyEdit, owner: "story-save") }
             let started = Date()
             var saveFolder: URL?
             do {

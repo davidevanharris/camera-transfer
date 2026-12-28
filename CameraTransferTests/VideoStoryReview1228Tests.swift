@@ -147,3 +147,26 @@ final class EditorCaptionPartsTests: XCTestCase {
                        "Made 1 caption on this device. 1 part couldn\u{2019}t be recognized and has no captions. Check and edit them in Captions.")
     }
 }
+
+/// video-story-08: Search's transcription ending never lets the screen lock while Story's still runs.
+@MainActor
+final class StoryKeepAwakeOwnersTests: XCTestCase {
+    func testClosingSearchKeepsTheScreenOnWhileStoryTranscribes() {
+        let original = KeepAwake.apply
+        let reports = KeepAwake.reportsActivity
+        KeepAwake.apply = { _ in }
+        KeepAwake.reportsActivity = false
+        defer {
+            for reason in KeepAwake.Reason.allCases { KeepAwake.end(reason) }
+            KeepAwake.apply = original
+            KeepAwake.reportsActivity = reports
+        }
+        for reason in KeepAwake.Reason.allCases { KeepAwake.end(reason) }
+        KeepAwake.begin(.storyEdit, owner: "story-transcribe")
+        KeepAwake.begin(.storyEdit, owner: "story-search")
+        KeepAwake.end(.storyEdit, owner: "story-search")
+        XCTAssertTrue(KeepAwake.active.contains(.storyEdit), "Story's transcription still holds the screen on")
+        KeepAwake.end(.storyEdit, owner: "story-transcribe")
+        XCTAssertFalse(KeepAwake.isKeepingAwake)
+    }
+}
