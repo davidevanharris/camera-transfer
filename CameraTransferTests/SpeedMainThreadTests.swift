@@ -78,6 +78,20 @@ final class SpeedMainThreadTests: XCTestCase {
         XCTAssertEqual(lines.first, "line 250")
     }
 
+    // MARK: Fix Times as a destination
+
+    func testFixTimesIsNotMadeWhenItsLinkIsDrawn() {
+        var made = 0
+        // What Library Tools and the Import tab build in their bodies, at every redraw.
+        for _ in 0..<5 {
+            _ = TravelTimesHost(makeModel: {
+                made += 1
+                return TravelTimesModel(library: TravelSampleLibrary(), mode: .library, clocks: [:])
+            })
+        }
+        XCTAssertEqual(made, 0, "the model (which reads the stored runs) is made only when the screen shows")
+    }
+
     // MARK: Import journal ids
 
     func testSessionIDsAreTheSessionsLoadAllReturns() throws {
