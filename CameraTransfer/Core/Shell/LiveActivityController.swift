@@ -110,7 +110,7 @@ final class ImportLiveActivity {
         }
         let at = now()
         do {
-            try presenter.request(kind: kind, content: progress.contentState(now: at), staleDate: staleDate(for: progress, at: at))
+            try presenter.request(kind: kind, content: content(progress, at: at), staleDate: staleDate(for: progress, at: at))
         } catch {
             log("not started: \(error.localizedDescription)")
             return
@@ -139,7 +139,7 @@ final class ImportLiveActivity {
         let at = now()
         let delay = dismissAfter ?? LiveActivityPlanner.dismissDelay(for: final.state, linger: self.dismissAfter)
         if presenter.isAlive {
-            presenter.end(content: final.contentState(now: at), dismissAt: at.addingTimeInterval(max(0, delay)))
+            presenter.end(content: content(final, at: at), dismissAt: at.addingTimeInterval(max(0, delay)))
         }
         throttle.didSend(final, at: at)
         stopShowing()
@@ -272,8 +272,16 @@ final class ImportLiveActivity {
 
     private func send(_ progress: LiveActivityProgress) {
         let at = now()
-        presenter.update(content: progress.contentState(now: at), staleDate: staleDate(for: progress, at: at))
+        presenter.update(content: content(progress, at: at), staleDate: staleDate(for: progress, at: at))
         throttle.didSend(progress, at: at)
+    }
+
+    /// What goes to the system, with the title the widget shows once the activity turns stale (this job's
+    /// paused title, from the same words as the app's job table).
+    private func content(_ progress: LiveActivityProgress, at date: Date) -> ImportActivityAttributes.ContentState {
+        var content = progress.contentState(now: date)
+        content.staleTitle = JobStatusRules.title(resolvedWords, .paused)
+        return content
     }
 
     private func staleDate(for progress: LiveActivityProgress, at date: Date) -> Date? {

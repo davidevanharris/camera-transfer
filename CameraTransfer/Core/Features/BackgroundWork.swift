@@ -516,6 +516,8 @@ final class BackgroundWork {
             activityCenter.update(activity, source: .backgroundWork, instance: instance, title: title, detail: subtitle, progress: nil)
         }
         words = customWords ?? JobWords.forKind(kind) ?? .generic(running: title)
+        // The Live Activity's own words (its stale title, a pause it reports itself) are the job's.
+        liveActivity?.words = words
         job = JobSnapshot(state: .running, detail: subtitle)
         secondsRemaining = nil
         lastSurface = nil

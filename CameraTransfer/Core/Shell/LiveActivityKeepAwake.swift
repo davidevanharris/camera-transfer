@@ -28,7 +28,7 @@ enum LiveActivityKeepAwake {
     /// `BackgroundWork` jobs have their own; the Sony receiver waits rather than progresses; clip finding
     /// is short. A table, so a reason added elsewhere never breaks this file (it simply gets none).
     static let titles: [KeepAwake.Reason: String] = [
-        .wirelessDownload: "Downloading from camera",
+        .wirelessDownload: JobWords.download.running,
     ]
 
     static func title(for reason: KeepAwake.Reason) -> String? { titles[reason] }

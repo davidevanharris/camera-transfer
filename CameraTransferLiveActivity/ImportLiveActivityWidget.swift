@@ -16,7 +16,7 @@ func importDynamicIsland(_ context: ActivityViewContext<ImportActivityAttributes
                 .padding(.trailing, 4)
         }
         DynamicIslandExpandedRegion(.center) {
-            Text(context.state.title)
+            Text(context.state.shownTitle(isStale: context.isStale))
                 .font(.headline)
                 .lineLimit(1)
         }
@@ -110,7 +110,7 @@ enum ImportStyle {
     static let paused = Color(red: 0xA8 / 255, green: 0xAB / 255, blue: 0xB2 / 255)
 
     static func tint(_ context: ActivityViewContext<ImportActivityAttributes>) -> Color {
-        if context.isStale && !context.state.state.isFinal { return paused }
+        if context.state.looksPaused(isStale: context.isStale) { return paused }
         switch context.state.state {
         case .running: return accent
         case .paused: return paused
@@ -121,20 +121,14 @@ enum ImportStyle {
     }
 
     static func symbol(_ context: ActivityViewContext<ImportActivityAttributes>) -> String {
-        if context.isStale && !context.state.state.isFinal { return "pause.circle.fill" }
+        if context.state.looksPaused(isStale: context.isStale) { return "pause.circle.fill" }
         return context.state.state.symbolName ?? context.attributes.kind.symbolName
     }
 
     /// What the line under the bar says.
+    /// The app stopped updating a running activity (iOS suspended it): the work is paused, not failed.
     static func detail(_ context: ActivityViewContext<ImportActivityAttributes>) -> String {
-        let state = context.state
-        // The app stopped updating a running activity (iOS suspended it): the work is paused, not failed.
-        if context.isStale && !state.state.isFinal {
-            return "Open the app to go on"
-        }
-        if !state.phase.isEmpty { return state.phase }
-        if let count = state.countLine { return count }
-        return state.state.label
+        context.state.shownDetail(isStale: context.isStale)
     }
 }
 
@@ -147,17 +141,14 @@ struct ImportSymbol: View {
     }
 }
 
-/// Percent while running; "Paused" when the app stopped updating a running activity. Otherwise nothing:
-/// the title already says the state ("Analysis paused", "Import finished"), and the line must not crowd it.
+/// Percent while running. Otherwise nothing: the title already says the state ("Analysis paused",
+/// "Import finished", and once stale the paused title), and a second "Paused" beside it would repeat it.
 struct ImportTrailingText: View {
     let context: ActivityViewContext<ImportActivityAttributes>
 
     var body: some View {
-        let state = context.state
-        if state.state == .running && !context.isStale, let percent = state.percentText {
+        if let percent = context.state.shownPercent(isStale: context.isStale) {
             Text(percent).fontDesign(.monospaced).monospacedDigit()
-        } else if context.isStale && !state.state.isFinal {
-            Text(ImportActivityAttributes.RunState.paused.label)
         }
     }
 }
@@ -183,7 +174,7 @@ struct ImportMinimal: View {
     let context: ActivityViewContext<ImportActivityAttributes>
 
     var body: some View {
-        if let progress = context.state.progress, context.state.state == .running {
+        if context.state.showsProgressRing(isStale: context.isStale), let progress = context.state.progress {
             ProgressView(value: progress)
                 .progressViewStyle(.circular)
                 .tint(ImportStyle.tint(context))
@@ -273,7 +264,7 @@ struct ImportLockScreenView: View {
                 .frame(width: 30)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(context.state.title)
+                    Text(context.state.shownTitle(isStale: context.isStale))
                         .font(.headline)
                         .lineLimit(1)
                     Spacer(minLength: 8)
