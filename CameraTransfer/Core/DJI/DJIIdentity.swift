@@ -80,5 +80,7 @@ enum DJIIdentityStore {
 
     static func setMediaPaired(_ paired: Bool, _ defaults: UserDefaults = .standard) {
         defaults.set(paired, forKey: mediaPairedKey)
+        // Paired (again): an earlier failed join no longer holds Auto-Transfer back.
+        if paired { CameraWiFiJoinFailures.set(.djiAction6, failed: false, defaults) }
     }
 }

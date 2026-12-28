@@ -138,6 +138,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
         self.downloadedIndex = AutoTransferKeys.DownloadedIndex(self.downloadedIDs)
         self.pendingKeys = deliveries.pendingKeys(camera: camera)
         self.pendingCount = deliveries.pending(camera: camera).count
+        self.joinFailedUntilAsked = CameraWiFiJoinCoordinator.shared.isFailedUntilAsked(camera)
         self.autoTransfer.host = self
         self.downloadBackground.onPause = { [weak self] in
             self?.pauseForBackground()
@@ -379,11 +380,13 @@ final class CameraBrowserViewModel: AutoTransferHost {
                     await opened.finishSession()
                 }
             } catch RicohConnectError.manualJoinRequired(let ssid, let passphrase, let reason) {
+                self.joinPermit = nil
                 if Task.isCancelled { return }
                 self.setStage(nil)
                 self.connection = .needsManualJoin(ssid: ssid, passphrase: passphrase, reason: reason)
             } catch {
                 await openedDatalink?.finishSession()
+                self.joinPermit = nil
                 if Task.isCancelled { return }
                 let message = CameraError.userMessage(for: error, baseURL: baseURL)
                 self.appendLog("Failed: \(message)")
@@ -401,10 +404,37 @@ final class CameraBrowserViewModel: AutoTransferHost {
 
     /// Joins the camera's Wi-Fi through CameraNetworkKeeper: an old configuration for the name is
     /// dropped first, a joined network is remembered (to forget it later), a failed one forgotten.
-    private func joinCameraWiFi(ssid: String, passphrase: String?, isOnNetwork: (@MainActor () -> Bool)? = nil) async -> HotspotJoinResult {
-        networkKeeper.prepareJoin(ssid: ssid)
-        let result = await HotspotJoiner.join(ssid: ssid, passphrase: passphrase, isOnNetwork: isOnNetwork)
+    /// Only with a permit (the person's tap or answer, or "Ask" off) and while no other camera joins:
+    /// otherwise iOS is not asked at all. A failure is kept (no automatic try until the person taps);
+    /// only iOS's silent `pending` refusal keeps the permit for the one allowed second request.
+    func joinCameraWiFi(ssid: String, passphrase: String?, isOnNetwork: (@MainActor () -> Bool)? = nil) async -> HotspotJoinResult {
+        guard joinPermit != nil else {
+            appendLog("Not joining \"\(ssid)\": nobody asked.")
+            return .failed(CameraWiFiJoinCoordinator.noPermitReason)
+        }
+        guard joinCoordinator.begin(camera, permit: joinPermit) else {
+            appendLog("Not joining \"\(ssid)\": another camera is joining its Wi-Fi.")
+            joinPermit = nil
+            requestsUnderPermit = 0
+            return .failed(CameraWiFiJoinCoordinator.busyReason)
+        }
+        networkKeeper.prepareJoin(ssid: ssid, camera: camera)
+        requestsUnderPermit += 1
+        let result = await hotspotJoin(ssid, passphrase, isOnNetwork)
         networkKeeper.joinFinished(ssid: ssid, camera: camera, result: result, transferRunning: isDownloading)
+        switch result {
+        case .joined:
+            joinCoordinator.finish(camera, joined: true)
+            joinFailedUntilAsked = false
+            joinPermit = nil
+        case .failed(let reason) where HotspotJoiner.isSilentFailure(reason) && requestsUnderPermit < 2:
+            joinCoordinator.cancel(camera)
+        case .failed:
+            joinCoordinator.finish(camera, joined: false)
+            joinFailedUntilAsked = true
+            joinPermit = nil
+        }
+        if joinPermit == nil { requestsUnderPermit = 0 }
         return result
     }
 
@@ -665,12 +695,22 @@ final class CameraBrowserViewModel: AutoTransferHost {
     }
 
     /// Called when the app becomes active or the auto mode changes.
-    func appBecameActive() {
+    /// `otherCameraReady`: another camera could also join by itself now (AppModel): ask, never race.
+    func appBecameActive(otherCameraReady: Bool = false) {
         if pausedForBackground {
             if !isDownloading { resumeAfterBackground() }
             return
         }
-        startAutoTransferByItself(.appOpened)
+        startAutoTransferByItself(.appOpened, otherCameraReady: otherCameraReady)
+    }
+
+    /// Whether Auto-Transfer would try this camera's Wi-Fi by itself on opening the app (AppModel
+    /// counts these to ask which camera instead of joining two at once).
+    var wouldJoinByItself: Bool {
+        autoTransferJoinsWiFi && !pausedForBackground
+            && AutoTransferStartRule.mayStartByItself(mode: AutoTransferSettings.mode(), cameraReady: cameraReadyForAutoTransfer,
+                                                      userHasCamera: userHasCamera)
+            && !autoTransfer.isRunning && !joinFailedUntilAsked && !connectionFailed && !declinedAutomaticJoin
     }
 
     func startAutoTransfer() {
@@ -699,8 +739,28 @@ final class CameraBrowserViewModel: AutoTransferHost {
     /// or the camera is next switched on.
     @ObservationIgnored private(set) var declinedAutomaticJoin = false
     /// A join (automatic or the person's) failed since the person last asked: nothing is tried again
-    /// by itself (`CameraWiFiJoinGate.mayTryByItself`).
+    /// by itself (`CameraWiFiJoinGate.mayTryByItself`). Kept across launches by the coordinator; this
+    /// copy is what the screen observes.
     private(set) var joinFailedUntilAsked = false
+    /// One join at a time across cameras, and the failure kept across launches.
+    @ObservationIgnored var joinCoordinator: CameraWiFiJoinCoordinator = .shared {
+        didSet { joinFailedUntilAsked = joinCoordinator.isFailedUntilAsked(camera) }
+    }
+    /// Why the next join may happen (the person's tap or answer, or "Ask" off); nil: no join.
+    @ObservationIgnored private(set) var joinPermit: CameraWiFiJoinPermit?
+    /// Requests sent to iOS under the current permit (a second only after a silent `pending`).
+    @ObservationIgnored private var requestsUnderPermit = 0
+    /// Asks iOS to join (replaced in tests; the only caller of `HotspotJoiner.join`).
+    @ObservationIgnored var hotspotJoin: (String, String?, (@MainActor () -> Bool)?) async -> HotspotJoinResult = { ssid, passphrase, check in
+        await HotspotJoiner.join(ssid: ssid, passphrase: passphrase, isOnNetwork: check)
+    }
+
+    /// Kept across launches only for cameras this app joins itself (Ricoh, DJI); the others' Wi-Fi is
+    /// joined by the person in Settings, so their state stays with this run.
+    private func setJoinFailed(_ failed: Bool) {
+        if autoTransferJoinsWiFi || !failed { joinCoordinator.setFailedUntilAsked(camera, failed) }
+        joinFailedUntilAsked = failed
+    }
     /// Whether the Import tab (camera pages, Import home) is on show; set by `AppModel`.
     @ObservationIgnored var isOnScreen: () -> Bool = { true }
 
@@ -713,23 +773,41 @@ final class CameraBrowserViewModel: AutoTransferHost {
     /// Runs `action` (which joins the camera's Wi-Fi) now if the gate allows; otherwise asks first and
     /// runs it only on "Join and Copy" / "Join Anyway".
     func askToJoinCameraWiFi(_ requester: CameraWiFiJoinRequester, _ action: @escaping () -> Void) {
+        askToJoinCameraWiFi(requester, usage: CameraWiFiUsageProbe.current(),
+                            askBeforeJoining: CameraWiFiJoinGate.askBeforeJoining(), action)
+    }
+
+    /// `askToJoinCameraWiFi` with the device's signals given (tested). `otherCameraReady`: another
+    /// camera could join by itself too, so the person is asked which one (never a race).
+    func askToJoinCameraWiFi(_ requester: CameraWiFiJoinRequester, usage: CameraWiFiUsage, askBeforeJoining: Bool,
+                             otherCameraReady: Bool = false, _ action: @escaping () -> Void) {
         if requester == .person {
             declinedAutomaticJoin = false
-            joinFailedUntilAsked = false
+            setJoinFailed(false)
         }
-        let usage = CameraWiFiUsageProbe.current()
-        let decision = CameraWiFiJoinGate.decide(requester: requester, usage: usage,
-                                                 askBeforeJoining: CameraWiFiJoinGate.askBeforeJoining())
+        let decision = CameraWiFiJoinGate.decide(requester: requester, usage: usage, askBeforeJoining: askBeforeJoining,
+                                                 otherCameraReady: otherCameraReady)
         guard let prompt = CameraWiFiJoinGate.prompt(decision: decision, camera: camera.displayName,
                                                      device: DeviceWords.word, usage: usage) else {
             joinPrompt = nil
             joinAction = nil
+            joinCoordinator.questionClosed(camera)
+            joinPermit = requester == .person ? .personTapped : .askTurnedOff
+            requestsUnderPermit = 0
             return action()
         }
         appendLog("Asking before joining the camera's Wi-Fi (\(requester == .person ? "asked" : "automatic"), call \(usage.callActive), other sound \(usage.otherAudio)).")
         joinRequester = requester
         joinAction = action
         joinPrompt = prompt
+        if requester == .automatic {
+            // Another camera's join starting takes this question back.
+            joinCoordinator.questionOpened(camera) { [weak self] in
+                guard let self, self.joinRequester == .automatic, self.joinPrompt != nil else { return }
+                self.joinPrompt = nil
+                self.joinAction = nil
+            }
+        }
     }
 
     /// The answer to `joinPrompt`: join (Join and Copy, Join Anyway) or not (Not Now, Wait).
@@ -737,7 +815,10 @@ final class CameraBrowserViewModel: AutoTransferHost {
         let action = joinAction
         joinPrompt = nil
         joinAction = nil
+        joinCoordinator.questionClosed(camera)
         if join {
+            joinPermit = .promptAnswered
+            requestsUnderPermit = 0
             action?()
         } else if joinRequester == .automatic {
             declinedAutomaticJoin = true
@@ -759,7 +840,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
         return true
     }
 
-    private func startAutoTransferByItself(_ trigger: CameraWiFiAutoTrigger) {
+    private func startAutoTransferByItself(_ trigger: CameraWiFiAutoTrigger, otherCameraReady: Bool = false) {
         guard AutoTransferStartRule.mayStartByItself(mode: AutoTransferSettings.mode(),
                                                      cameraReady: cameraReadyForAutoTransfer,
                                                      userHasCamera: userHasCamera) else { return }
@@ -778,12 +859,17 @@ final class CameraBrowserViewModel: AutoTransferHost {
         // and after "Not Now" waits for the person or the camera's next switch-on.
         // After a failed join: not again until the person taps (each failure shows an iOS alert, and that
         // alert's own inactive → active used to start the next try). Never from another tab or screen.
+        // The kept failure may have been cleared meanwhile (pairing again).
+        joinFailedUntilAsked = joinCoordinator.isFailedUntilAsked(camera)
+        // One join at a time across cameras, and no automatic try while any camera's failure waits.
         guard CameraWiFiJoinGate.mayTryByItself(trigger: trigger, declined: declinedAutomaticJoin,
-                                                failedUntilAsked: joinFailedUntilAsked || connectionFailed,
+                                                failedUntilAsked: joinFailedUntilAsked || connectionFailed
+                                                    || !joinCoordinator.mayTryByItself(camera),
                                                 onScreen: isOnScreen()) else { return }
         if trigger == .cameraWoke { declinedAutomaticJoin = false }
         if joinPrompt != nil { return }
-        askToJoinCameraWiFi(.automatic, start)
+        askToJoinCameraWiFi(.automatic, usage: CameraWiFiUsageProbe.current(), askBeforeJoining: CameraWiFiJoinGate.askBeforeJoining(),
+                            otherCameraReady: otherCameraReady, start)
     }
 
     /// An old "Couldn't connect" of the person's own attempt is not shown under a running Auto-Transfer.
@@ -824,6 +910,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
                 client = try await prepareDirect(baseURL: baseURL)
             }
         } catch {
+            joinPermit = nil
             // Auto-Transfer could not use the camera: leave its network unless the page is connected.
             networkKeeper.release(camera: camera, event: .sessionEnded, transferRunning: isDownloading, stillConnected: isConnected)
             throw error
@@ -864,7 +951,7 @@ final class CameraBrowserViewModel: AutoTransferHost {
     }
 
     func autoTransferCouldNotReachCamera() {
-        joinFailedUntilAsked = true
+        setJoinFailed(true)
         // Joined but the camera never answered (a failed join was forgotten already): leave its network
         // now, unless the person's own connection is using it.
         if !isConnected {

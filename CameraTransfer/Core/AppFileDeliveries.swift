@@ -66,10 +66,22 @@ final class AppFileDeliveries: @unchecked Sendable {
     let documentsURL: URL
     private let lock = NSLock()
     private var cache: Contents?
+    /// Writes the file (replaced in tests by one that fails, as on a full device).
+    private let writer: (Data, URL) throws -> Void
+    private var failedWrites = 0
 
-    init(fileURL: URL, documentsURL: URL) {
+    /// How many writes of this record failed so far in this run (compare before and after a step).
+    var writeFailures: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return failedWrites
+    }
+
+    init(fileURL: URL, documentsURL: URL,
+         writer: @escaping (Data, URL) throws -> Void = { data, url in try data.write(to: url, options: .atomic) }) {
         self.fileURL = fileURL
         self.documentsURL = documentsURL
+        self.writer = writer
     }
 
     // MARK: Paths
@@ -143,8 +155,11 @@ final class AppFileDeliveries: @unchecked Sendable {
         Set(pending(camera: camera).flatMap(\.remoteKeys))
     }
 
-    /// Records a download waiting for Photos (its files stop being partial in the same write).
-    func addPending(_ item: Pending) {
+    /// Records a download waiting for Photos (its files stop being partial in the same write). Returns
+    /// the error when the record could not be written (a full device): the caller must not send the
+    /// item to Photos then, or a later launch would not know it is there and add it a second time.
+    @discardableResult
+    func addPending(_ item: Pending) -> Error? {
         mutate { contents in
             contents.pending.removeAll { $0.id == item.id }
             contents.pending.append(item)
@@ -201,13 +216,17 @@ final class AppFileDeliveries: @unchecked Sendable {
         return body(loadLocked())
     }
 
-    private func mutate(_ body: (inout Contents) -> Void) {
+    /// Changes the contents (at once for this run) and writes them; returns the write's error.
+    @discardableResult
+    private func mutate(_ body: (inout Contents) -> Void) -> Error? {
         lock.lock()
         defer { lock.unlock() }
         var contents = loadLocked()
         body(&contents)
         cache = contents
-        saveLocked(contents)
+        let error = saveLocked(contents)
+        if error != nil { failedWrites += 1 }
+        return error
     }
 
     private func loadLocked() -> Contents {
@@ -228,12 +247,17 @@ final class AppFileDeliveries: @unchecked Sendable {
         return loaded
     }
 
-    private func saveLocked(_ contents: Contents) {
+    private func saveLocked(_ contents: Contents) -> Error? {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        guard let data = try? encoder.encode(contents) else { return }
-        try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: fileURL, options: .atomic)
+        do {
+            let data = try encoder.encode(contents)
+            try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try writer(data, fileURL)
+            return nil
+        } catch {
+            return error
+        }
     }
 }
 
