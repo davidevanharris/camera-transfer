@@ -46,6 +46,7 @@ enum NightAnalysis {
                                             work: NightAnalysisWorker(),
                                             finished: { summary in NightReminderPoster.post(for: summary) })
         controller.log = { ImportLog.shared.append("Overnight analysis: " + $0) }
+        controller.beforeCompletingOnExpiry = { CullAnalysisCache.shared.flush() }
         return controller
     }()
 

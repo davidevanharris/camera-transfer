@@ -714,6 +714,12 @@ final class CullSessionModel {
             if AnalysisGate.shared.active == 0 { cache.releaseMemory() } else { cache.flush() }
             return
         }
+        // The overnight task runs this session while the app is not on screen: leaving the app again (opened during
+        // the night, then closed) must not pause it, or the night waits for nothing until iOS ends the task.
+        guard !mayAnalyseInBackground else {
+            cache.flush()
+            return
+        }
         pauseForBackground(cause: .appNotOnScreen)
         let cache = self.cache
         windDown.start(waitingFor: running) { superseded in
