@@ -121,6 +121,33 @@ final class CullUIReviewFixTests: XCTestCase {
         XCTAssertEqual(ids[0..<3].map { model.decision($0) }, [.undecided, .undecided, .undecided], "one undo step")
     }
 
+    // MARK: cull-ui-04: Undo reverses "burst finished"
+
+    func testUndoingTheOnlyDecisionOfAFinishedBurstOffersItForReviewAgain() async {
+        let model = makeModel()
+        await start(model, burst("A", frames: 4, minutes: 0) + burst("B", frames: 4, minutes: 10))
+        guard let a = burstState(model, containing: "A0") else { return XCTFail("no burst") }
+        model.setDecision(.keep, for: a.frameIDs[0])
+        model.finishBurstIfStarted(a.id)                        // Next Burst
+        XCTAssertFalse(model.needsReview(a))
+
+        model.undo()
+        XCTAssertEqual(model.decision(a.frameIDs[0]), .undecided)
+        XCTAssertTrue(model.needsReview(a), "after undo the burst has no decision: it needs review again")
+        XCTAssertEqual(model.nextBurstNeedingReview(after: nil), a.id)
+    }
+
+    func testUndoKeepsABurstFinishedWhileItStillHasADecision() async {
+        let model = makeModel()
+        await start(model, burst("A", frames: 4, minutes: 0))
+        guard let a = burstState(model, containing: "A0") else { return XCTFail("no burst") }
+        model.setDecision(.keep, for: a.frameIDs[0])
+        model.setDecision(.reject, for: a.frameIDs[1])
+        model.finishBurstIfStarted(a.id)
+        model.undo()
+        XCTAssertFalse(model.needsReview(a), "the keep is still there: the burst stays finished")
+    }
+
     // MARK: cull-ui-07: a sync refresh keeps a mark saved for the other half of a pair
 
     func testRefreshFromStoreKeepsAMarkSavedUnderAPairedFile() async {

@@ -1567,6 +1567,7 @@ final class CullSessionModel {
             applyDecisions(change.decisionsBefore)
             applyFavorites(change.favoritesBefore)
         }
+        unfinishBurstsNoLongerStarted()
         appendLog("Undo: \(edit.label)")
     }
 
@@ -2066,6 +2067,16 @@ extension CullSessionModel {
         finishedFrames.formUnion(burst.frameIDs)
         guard !undecided.isEmpty, let history = decisionStore.reviewHistory else { return }
         history.recordReviewed(undecided.flatMap { item($0)?.memberIDs ?? [$0] })
+    }
+
+    /// After an undo: a burst finished by leaving it once decided is new again when the undo left it with no
+    /// decision (Keep one frame, Next Burst, Undo: the burst needs review again, as before the keep).
+    func unfinishBurstsNoLongerStarted() {
+        guard !finishedFrames.isEmpty else { return }
+        for burst in bursts where burst.frameIDs.contains(where: { finishedFrames.contains($0) })
+            && !CullReviewedEarlier.wasStarted(decisions: burst.frameIDs.map { decision($0) }) {
+            finishedFrames.subtract(burst.frameIDs)
+        }
     }
 
     /// Leaving a burst for the next one: it counts as finished only if at least one of its frames
