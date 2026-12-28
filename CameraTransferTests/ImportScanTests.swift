@@ -51,6 +51,8 @@ final class ImportScanTests: XCTestCase {
         let model = ImporterModel()
         model.addScanned([item("B.JPG"), item("A.JPG")])
         model.addScanned([item("A.JPG"), item("C.JPG")])
+        // Found files are applied in spaced passes (at most every half second); the last pass ends it.
+        model.flushScanned()
         XCTAssertEqual(Set(model.items.map(\.filename)), ["A.JPG", "B.JPG", "C.JPG"])
         XCTAssertEqual(model.items.count, 3)
         XCTAssertEqual(model.scanCounts.found, 3)

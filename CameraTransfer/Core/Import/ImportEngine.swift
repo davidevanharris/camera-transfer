@@ -702,6 +702,9 @@ private final class ImportRunBox: @unchecked Sendable {
     var heldUnit: String?
     /// Photos changes refused while the phone was locked: still staged and to do, added again after unlock.
     var heldDeliveries: [StagedImportUnit] = []
+    /// Of those, the ones Photos refused after the change was handed to it (its asset identifier and the
+    /// error): Photos may hold them all the same, so after unlock they are looked for before any new add.
+    var heldHanded: [String: (asset: String, error: Error)] = [:]
     /// Said once per wait in the log.
     var awayLogged = false
 
@@ -1760,8 +1763,30 @@ final class ImportEngine {
                 box.sync { $0.heldDeliveries.append(contentsOf: held) }
                 return
             }
-            log.append("The phone is unlocked: adding \(held.count) waiting \(held.count == 1 ? "item" : "items") to Photos again")
-            await deliver(held, context: context)
+            // What Photos refused after the change was handed to it may be there all the same: the same
+            // rule as an error after handing over in front (`failDelivery`). Found: added. Not there: added
+            // again. Cannot look (add-only access): "may already be in Photos", never a blind second add.
+            var again: [StagedImportUnit] = []
+            for staged in held {
+                guard let handed = box.sync({ $0.heldHanded.removeValue(forKey: staged.unit.id) }) else {
+                    again.append(staged)
+                    continue
+                }
+                switch destination.assetExists(handed.asset) {
+                case true?:
+                    log.append("\(staged.unit.name): Photos has it after all (refused while locked); not added again")
+                    completeAll([(unit: staged.unit, receipt: ImportReceipt(assetIdentifier: handed.asset, files: [], existenceOnly: true),
+                                  staged: Optional(staged))], context: context)
+                case false?:
+                    record(staged.unit.id, .staged(staged.record), context: context)
+                    again.append(staged)
+                case nil:
+                    markMaybeInPhotos(staged, error: handed.error, phase: .delivering, progressCounted: false, context: context)
+                }
+            }
+            guard !again.isEmpty else { continue }
+            log.append("The phone is unlocked: adding \(again.count) waiting \(again.count == 1 ? "item" : "items") to Photos again")
+            await deliver(again, context: context)
         }
     }
 
@@ -1867,6 +1892,10 @@ final class ImportEngine {
         let box = context.box
         let now = Date()
         defer { box.sync { $0.summary.timings.addRecording(seconds: Date().timeIntervalSince(now)) } }
+        // Units whose files the journal does not describe (found in Photos by their asset alone, with no
+        // copy here): when their record cannot be written, the journal is given their file details in
+        // the same write as "done", so the record can be rebuilt from it after a relaunch.
+        var describe: [ImportSessionState.Event] = []
         // Share is not an import: nothing is recorded, so those items are never hidden later.
         if context.options.destination != .share {
             var entries: [ImportLedger.Entry] = []
@@ -1894,10 +1923,19 @@ final class ImportEngine {
                     for (unit, _, _) in done {
                         log.append("Imported \(unit.name) but could not record it as imported yet: \(detail.line)")
                     }
+                    describe = box.sync { box in
+                        done.compactMap { entry -> ImportSessionState.Event? in
+                            let unit = entry.unit
+                            guard box.state.stagedRecords[unit.id] == nil,
+                                  !unit.items.allSatisfy({ box.state.doneFileRecords[$0.id] != nil }) else { return nil }
+                            let files = unit.items.map { StagedFileRecord(item: $0, stagedPath: "", sha256: nil) }
+                            return ImportSessionState.Event(unitID: unit.id, status: .staged(StagedUnitRecord(files: files)))
+                        }
+                    }
                 }
             }
         }
-        recordAll(done.map {
+        recordAll(describe + done.map {
             ImportSessionState.Event(unitID: $0.unit.id, status: .done(assetIdentifier: $0.receipt.assetIdentifier),
                                      confirmed: $0.receipt.isConfirmed(for: destination.kind),
                                      deliveredFiles: ImportEngine.deliveredFiles($0.unit, $0.receipt, destination: destination))
@@ -2300,7 +2338,14 @@ final class ImportEngine {
            ImportAwayPolicy.holdsDelivery(cause, facts: appFacts()) {
             // Photos refused the change while the phone was locked: not a failed photo. Its copy stays
             // here and to do, and it is added again once the phone is unlocked (`redeliverHeld`).
-            record(unit.id, .staged(staged.record), context: context)
+            if case .delivering(let asset?)? = box.sync({ $0.state.statuses[unit.id] }),
+               !ImportEngine.photosRefusedBeforeCommit(error) {
+                // Handed to Photos before it refused: it stays "inside a Photos change" (so a kill while
+                // held never adds it blind), and after unlock it is looked for before it is added again.
+                box.sync { $0.heldHanded[unit.id] = (asset, error) }
+            } else {
+                record(unit.id, .staged(staged.record), context: context)
+            }
             box.sync { $0.heldDeliveries.append(staged) }
             log.append("\(unit.name): Photos did not take it while the phone was locked (\(detail.line)); it is added again after unlock")
             return
@@ -2308,24 +2353,40 @@ final class ImportEngine {
         if phase == .delivering, !(error is ImportDeliveryError), !ImportEngine.photosRefusedBeforeCommit(error),
            case .delivering(let asset?)? = box.sync({ $0.state.statuses[unit.id] }), destination.assetExists(asset) == nil {
             // Photos reported an error after the change was handed to it, and this app cannot look into
-            // Photos (add-only access): it may have committed the item all the same. It stays "may already
-            // be in Photos", so Try Again never adds a second copy on its own (Add Anyway can).
-            let reason = ImportDuplicateGuard.notRetriedReason
-            record(unit.id, .failed(reason), context: context)
-            box.sync { $0.summary.failed.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason,
-                                                              cause: .photosBusy, detail: detail, phase: phase)) }
-            log.append("\(unit.name): Photos reported an error (\(detail.line)) after the change was handed to it; it may be in Photos, so it is not added again on its own")
-            if progressCounted {
-                box.sync { box in
-                    box.snapshot.deliveredUnits = max(0, box.snapshot.deliveredUnits - 1)
-                    box.snapshot.deliveredBytes = max(0, box.snapshot.deliveredBytes - unit.totalSize)
-                }
-                emitProgress(context, force: true)
-            } else {
-                finishProgress(unit, delivered: false, context: context)
-            }
+            // Photos (add-only access): it may have committed the item all the same.
+            markMaybeInPhotos(staged, error: error, phase: phase, progressCounted: progressCounted, context: context)
             return
         }
+        failDeliveryPlainly(staged, error: error, phase: phase, cause: cause, detail: detail,
+                            progressCounted: progressCounted, context: context)
+    }
+
+    /// It stays "may already be in Photos", so Try Again never adds a second copy on its own (Add Anyway can).
+    private func markMaybeInPhotos(_ staged: StagedImportUnit, error: Error, phase: ImportPhase, progressCounted: Bool,
+                                   context: RunContext) {
+        let box = context.box
+        let unit = staged.unit
+        let detail = ImportErrorDetail(error)
+        let reason = ImportDuplicateGuard.notRetriedReason
+        record(unit.id, .failed(reason), context: context)
+        box.sync { $0.summary.failed.append(ImportFailure(unitID: unit.id, name: unit.name, reason: reason,
+                                                          cause: .photosBusy, detail: detail, phase: phase)) }
+        log.append("\(unit.name): Photos reported an error (\(detail.line)) after the change was handed to it; it may be in Photos, so it is not added again on its own")
+        if progressCounted {
+            box.sync { box in
+                box.snapshot.deliveredUnits = max(0, box.snapshot.deliveredUnits - 1)
+                box.snapshot.deliveredBytes = max(0, box.snapshot.deliveredBytes - unit.totalSize)
+            }
+            emitProgress(context, force: true)
+        } else {
+            finishProgress(unit, delivered: false, context: context)
+        }
+    }
+
+    private func failDeliveryPlainly(_ staged: StagedImportUnit, error: Error, phase: ImportPhase, cause: ImportFailureCause,
+                                     detail: ImportErrorDetail, progressCounted: Bool, context: RunContext) {
+        let box = context.box
+        let unit = staged.unit
         let reason = detail.description
         log.append("Failed \(unit.name) while \(phase.rawValue): \(cause.title); \(detail.line); the copied file is kept")
         if cause.stopsImport {

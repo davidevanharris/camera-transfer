@@ -339,6 +339,13 @@ struct ImportScrollHeader: View {
             .frame(minHeight: HitTarget.minimum)
             .accessibilityElement(children: .combine)
             Spacer(minLength: Spacing.s)
+            if model.isScanning {
+                // A slow camera can take minutes to list: the person can stop reading and use what is found.
+                Button("Stop", action: model.stopReading)
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: HitTarget.minimum)
+                    .accessibilityHint("Stops reading the card. The photos found so far stay.")
+            }
             Button(action: showFilter) {
                 Label("Filter", systemImage: model.filter == ImportFilter() ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
                     .labelStyle(.iconOnly)
@@ -357,7 +364,8 @@ struct ImportScrollHeader: View {
         var parts: [String] = []
         if case .listing(let text) = model.phase { parts.append(text) }
         if !model.isScanning, let source = model.currentSource,
-           let note = ImportListingWording.incompleteNote(percent: source.incompleteListingPercent, unreadable: source.unreadableCount) {
+           let note = ImportListingWording.incompleteNote(percent: source.incompleteListingPercent, unreadable: source.unreadableCount,
+                                                          stopped: model.readingStoppedSourceID == source.id) {
             parts.append(note)
         }
         if let progress = model.enrichProgress {

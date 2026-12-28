@@ -6,7 +6,7 @@ import UIKit
 /// A Photos-like destination whose change can be committed and still reported as failed, or refused at
 /// commit, with add-only access (the app cannot look into Photos). Counts every real add per unit.
 private final class UncertainPhotos: ImportDestination, @unchecked Sendable {
-    enum Failure { case none, commitThenFail, refuseAtCommit }
+    enum Failure { case none, commitThenFail, refuseAtCommit, handedThenRefuse, refuseBeforeHanding, accessDenied }
 
     let kind: ImportDestinationKind = .photos
     let keepsStagedFiles = false
@@ -17,9 +17,13 @@ private final class UncertainPhotos: ImportDestination, @unchecked Sendable {
     var failure: Failure = .none
     /// Only this change (0 = the first) fails as `failure` says; nil: every change does.
     var failingCall: Int?
+    /// Every change from this one on fails as `failure` says (access turned off and left off).
+    var failingFrom: Int?
     var canRead = false
     private var assets: Set<String> = []
     private var calls = 0
+    /// Called when a change fails (before it throws): a test locks the phone here.
+    var onFail: (() -> Void)?
 
     func deliver(_ unit: ImportUnit, stagedFiles: [URL], camera: CameraModel?) async throws -> ImportReceipt {
         let receipts = try await deliverBatch([ImportDeliveryRequest(unit: unit, stagedFiles: stagedFiles, camera: camera)],
@@ -39,9 +43,18 @@ private final class UncertainPhotos: ImportDestination, @unchecked Sendable {
             calls += 1
             return calls - 1
         }
+        let failure = failingFrom.map { call >= $0 ? self.failure : .none }
+            ?? failingCall.map { $0 == call ? self.failure : .none } ?? self.failure
+        if failure != .none { onFail?() }
+        if failure == .refuseBeforeHanding {
+            throw NSError(domain: "PHPhotosErrorDomain", code: -1, userInfo: [NSLocalizedDescriptionKey: "The operation couldn't be completed"])
+        }
         willCommit(identifiers)
-        let failure = failingCall.map { $0 == call ? self.failure : .none } ?? self.failure
         switch failure {
+        case .handedThenRefuse, .refuseBeforeHanding:
+            throw NSError(domain: "PHPhotosErrorDomain", code: -1, userInfo: [NSLocalizedDescriptionKey: "The operation couldn't be completed"])
+        case .accessDenied:
+            throw NSError(domain: "PHPhotosErrorDomain", code: 3311, userInfo: [NSLocalizedDescriptionKey: "Access denied"])
         case .refuseAtCommit:
             throw NSError(domain: "PHPhotosErrorDomain", code: 3302, userInfo: [NSLocalizedDescriptionKey: "Invalid resource"])
         case .commitThenFail, .none:
@@ -57,6 +70,9 @@ private final class UncertainPhotos: ImportDestination, @unchecked Sendable {
     }
 
     func assetExists(_ identifier: String) -> Bool? { canRead ? lock.withLock { assets.contains(identifier) } : nil }
+
+    /// An asset Photos already holds (added earlier, outside this test's adds).
+    func seed(_ identifier: String) { lock.withLock { _ = assets.insert(identifier) } }
 }
 
 /// A card whose listing waits until the test lets it finish.
@@ -748,4 +764,500 @@ final class ImportHangAndRecordTests: XCTestCase {
 
 private extension String {
     var lastPathComponentForTest: String { (self as NSString).lastPathComponent }
+}
+
+
+/// The phone locks inside any one Photos change, with add-only or full access, and Photos fails it in every
+/// way it can: committed and then an error, handed over and refused, refused before it was handed over.
+final class ImportLockedPhotosSweepTests: XCTestCase {
+    private var directory: URL!
+
+    override func setUpWithError() throws {
+        directory = FileManager.default.temporaryDirectory.appendingPathComponent("lockswp-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    func testALockInsideAnyPhotosChangeNeverMakesASecondCopyAndStillAddsWhatPhotosRefused() async throws {
+        let count = 4
+        let failures: [UncertainPhotos.Failure] = [.commitThenFail, .handedThenRefuse, .refuseBeforeHanding]
+        for canRead in [false, true] {
+            for failure in failures {
+                for mode in [ImportPipelineMode.oneAtATime, .pipelined] {
+                    for batch in [1, 2] {
+                        for failing in 0..<count {
+                            try? FileManager.default.removeItem(at: directory)
+                            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                            let context = "\(canRead ? "full" : "add-only") access, \(failure), \(mode), blocks of \(batch), change \(failing)"
+                            var items: [ImportItem] = []
+                            var files: [String: Data] = [:]
+                            for index in 0..<count {
+                                let name = String(format: "L_%04d.JPG", index + 1)
+                                let item = ImportItem(id: "DCIM/100/" + name, filename: name, relativePath: "DCIM/100/" + name, kind: .photo,
+                                                      size: 100, captureDate: Date(timeIntervalSince1970: 1_700_000_000 + Double(index * 5)))
+                                items.append(item)
+                                files[item.id] = Data(repeating: UInt8(index + 1), count: 100)
+                            }
+                            let source = InMemoryImportSource(items: items, files: files)
+                            let destination = UncertainPhotos()
+                            destination.canRead = canRead
+                            destination.failure = failure
+                            destination.failingCall = failing
+                            let locked = LockedFlag()
+                            destination.onFail = { locked.set(true) }
+                            let engine = ImportEngine(source: source, destination: destination,
+                                                      journal: ImportJournal(directory: directory.appendingPathComponent("journal")),
+                                                      ledger: ImportLedger(fileURL: directory.appendingPathComponent("ledger.jsonl")),
+                                                      log: ImportLog(fileURL: directory.appendingPathComponent("log.txt")),
+                                                      stagingRoot: directory.appendingPathComponent("staging"), freeSpace: { nil })
+                            engine.inFlightRecheckDelays = [0.01]
+                            engine.readRetry = .immediate
+                            engine.sleep = { _ in }
+                            engine.batchUnits = batch
+                            // The phone is unlocked a moment after the change failed.
+                            engine.readSleep = { _ in locked.set(false) }
+                            engine.appFacts = { ImportAppFacts(inForeground: !locked.value, screenLocked: locked.value) }
+                            let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+                            let begun = try engine.begin(units: units, options: ImportOptions())
+                            let (first, after) = await engine.run(state: begun, units: units, mode: mode,
+                                                                  isCancelled: { false }, onProgress: { _, _ in })
+                            for unit in units {
+                                let adds = destination.adds[unit.id] ?? 0
+                                XCTAssertLessThanOrEqual(adds, 1, "\(context): \(unit.name) added twice")
+                                switch after.status(of: unit.id) {
+                                case .done: XCTAssertEqual(adds, 1, "\(context): \(unit.name) done without being in Photos")
+                                case .failed:
+                                    XCTAssertTrue(after.mayAlreadyBeInDestination.contains(unit.id), "\(context): \(unit.name)")
+                                    XCTAssertFalse(canRead, "\(context): with full access the app looks instead of guessing")
+                                default: XCTFail("\(context): \(unit.name) is \(after.status(of: unit.id))")
+                                }
+                            }
+                            if canRead || failure == .refuseBeforeHanding {
+                                // Photos can be asked, or the change never reached it: everything ends in Photos once.
+                                XCTAssertEqual(first.imported, count, context)
+                                XCTAssertTrue(first.failed.isEmpty, "\(context): \(first.failed)")
+                            }
+                            // Try Again never adds a second copy on its own.
+                            destination.failingCall = nil
+                            destination.failure = .none
+                            let (_, retried) = await engine.run(state: after, units: units, includeFailed: true, mode: mode,
+                                                                 isCancelled: { false }, onProgress: { _, _ in })
+                            XCTAssertTrue(destination.adds.values.allSatisfy { $0 == 1 }, "\(context): \(destination.adds)")
+                            _ = retried
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    func testPhotosAccessTurnedOffInsideAnyChangeStopsCleanlyAndResumeAddsTheRestOnce() async throws {
+        let count = 4
+        for canRead in [false, true] {
+            for mode in [ImportPipelineMode.oneAtATime, .pipelined] {
+                for batch in [1, 2] {
+                    for failing in 0..<(count / batch) {
+                        try? FileManager.default.removeItem(at: directory)
+                        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                        let context = "\(canRead ? "full" : "add-only"), \(mode), blocks of \(batch), access off from change \(failing)"
+                        var items: [ImportItem] = []
+                        var files: [String: Data] = [:]
+                        for index in 0..<count {
+                            let name = String(format: "R_%04d.JPG", index + 1)
+                            let item = ImportItem(id: "DCIM/100/" + name, filename: name, relativePath: "DCIM/100/" + name, kind: .photo,
+                                                  size: 100, captureDate: Date(timeIntervalSince1970: 1_700_000_000 + Double(index * 5)))
+                            items.append(item)
+                            files[item.id] = Data(repeating: UInt8(index + 1), count: 100)
+                        }
+                        let source = InMemoryImportSource(items: items, files: files)
+                        let destination = UncertainPhotos()
+                        destination.canRead = canRead
+                        destination.failure = .accessDenied
+                        destination.failingFrom = failing
+                        let engine = ImportEngine(source: source, destination: destination,
+                                                  journal: ImportJournal(directory: directory.appendingPathComponent("journal")),
+                                                  ledger: ImportLedger(fileURL: directory.appendingPathComponent("ledger.jsonl")),
+                                                  log: ImportLog(fileURL: directory.appendingPathComponent("log.txt")),
+                                                  stagingRoot: directory.appendingPathComponent("staging"), freeSpace: { nil })
+                        engine.inFlightRecheckDelays = [0.01]
+                        engine.readRetry = .immediate
+                        engine.sleep = { _ in }
+                        engine.readSleep = { _ in }
+                        engine.batchUnits = batch
+                        engine.appFacts = { ImportAppFacts(inForeground: true, screenLocked: false) }
+                        let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+                        let (first, after) = await engine.run(state: try engine.begin(units: units, options: ImportOptions()), units: units,
+                                                              mode: mode, isCancelled: { false }, onProgress: { _, _ in })
+                        XCTAssertEqual(first.stopReason, .photosAccess, context)
+                        XCTAssertTrue(after.mayAlreadyBeInDestination.isEmpty, "\(context): Photos refused the change itself")
+                        // Access is given back; Resume adds what is left, each photo once in all.
+                        destination.failingFrom = nil
+                        destination.failure = .none
+                        let (_, final) = await engine.run(state: after, units: units, includeFailed: true, mode: mode,
+                                                          isCancelled: { false }, onProgress: { _, _ in })
+                        XCTAssertTrue(final.isComplete, context)
+                        XCTAssertEqual(destination.adds.count, count, "\(context): \(destination.adds)")
+                        XCTAssertTrue(destination.adds.values.allSatisfy { $0 == 1 }, "\(context): \(destination.adds)")
+                    }
+                }
+            }
+        }
+    }
+
+    func testAKillWhileAHandedChangeIsHeldNeverAddsItBlindOnTheNextRun() async throws {
+        var items: [ImportItem] = []
+        var files: [String: Data] = [:]
+        for index in 0..<2 {
+            let name = String(format: "K_%04d.JPG", index + 1)
+            let item = ImportItem(id: "DCIM/100/" + name, filename: name, relativePath: "DCIM/100/" + name, kind: .photo,
+                                  size: 100, captureDate: Date(timeIntervalSince1970: 1_700_000_000 + Double(index * 5)))
+            items.append(item)
+            files[item.id] = Data(repeating: UInt8(index + 1), count: 100)
+        }
+        let source = InMemoryImportSource(items: items, files: files)
+        let destination = UncertainPhotos()
+        destination.failure = .commitThenFail
+        destination.failingCall = 0
+        let locked = LockedFlag()
+        destination.onFail = { locked.set(true) }
+        let stopped = LockedFlag()
+        func engine() -> ImportEngine {
+            let engine = ImportEngine(source: source, destination: destination,
+                                      journal: ImportJournal(directory: directory.appendingPathComponent("journal")),
+                                      ledger: ImportLedger(fileURL: directory.appendingPathComponent("ledger.jsonl")),
+                                      log: ImportLog(fileURL: directory.appendingPathComponent("log.txt")),
+                                      stagingRoot: directory.appendingPathComponent("staging"), freeSpace: { nil })
+            engine.inFlightRecheckDelays = [0.01]
+            engine.readRetry = .immediate
+            engine.sleep = { _ in }
+            engine.batchUnits = 1
+            // Still locked when iOS ends the app's time: the held change is never tried again in this run.
+            engine.readSleep = { _ in stopped.set(true) }
+            engine.appFacts = { ImportAppFacts(inForeground: !locked.value, screenLocked: locked.value) }
+            return engine
+        }
+        let first = engine()
+        let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+        let begun = try first.begin(units: units, options: ImportOptions())
+        let (_, after) = await first.run(state: begun, units: units, mode: .oneAtATime,
+                                         isCancelled: { stopped.value }, onProgress: { _, _ in })
+        XCTAssertEqual(destination.adds[units[0].id], 1)
+        // Next launch, phone unlocked, Photos working, add-only access.
+        locked.set(false)
+        destination.failingCall = nil
+        destination.failure = .none
+        let second = engine()
+        let (_, final) = await second.run(state: after, units: units, includeFailed: true, mode: .oneAtATime,
+                                          isCancelled: { false }, onProgress: { _, _ in })
+        XCTAssertEqual(destination.adds[units[0].id], 1, "never added blind after the kill: \(final.status(of: units[0].id))")
+        XCTAssertEqual(destination.adds[units[1].id], 1)
+    }
+}
+
+private final class LockedFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var flag = false
+    var value: Bool { lock.withLock { flag } }
+    func set(_ value: Bool) { lock.withLock { flag = value } }
+}
+
+
+// MARK: - Pass two
+
+final class ImportPassTwoTests: XCTestCase {
+    private var directory: URL!
+
+    override func setUpWithError() throws {
+        directory = FileManager.default.temporaryDirectory.appendingPathComponent("pass2-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    private func makeSource(_ count: Int, prefix: String = "IMG") -> InMemoryImportSource {
+        var items: [ImportItem] = []
+        var files: [String: Data] = [:]
+        for index in 0..<count {
+            let name = String(format: "\(prefix)_%04d.JPG", index + 1)
+            let data = Data(repeating: UInt8(index % 250 + 1), count: 200 + index % 50)
+            let item = ImportItem(id: "DCIM/100/" + name, filename: name, relativePath: "DCIM/100/" + name, kind: .photo,
+                                  size: Int64(data.count), captureDate: Date(timeIntervalSince1970: 1_700_000_000 + Double(index * 5)))
+            items.append(item)
+            files[item.id] = data
+        }
+        return InMemoryImportSource(items: items, files: files)
+    }
+
+    private func makeEngine(_ source: ImportSource, _ destination: ImportDestination, ledger: ImportLedger? = nil) -> ImportEngine {
+        let engine = ImportEngine(source: source, destination: destination,
+                                  journal: ImportJournal(directory: directory.appendingPathComponent("journal")),
+                                  ledger: ledger ?? ImportLedger(fileURL: directory.appendingPathComponent("ledger.jsonl")),
+                                  log: ImportLog(fileURL: directory.appendingPathComponent("log.txt")),
+                                  stagingRoot: directory.appendingPathComponent("staging"), freeSpace: { nil })
+        engine.inFlightRecheckDelays = [0.01]
+        engine.readRetry = .immediate
+        engine.readSleep = { _ in }
+        engine.sleep = { _ in }
+        engine.appFacts = { ImportAppFacts(inForeground: true, screenLocked: false) }
+        return engine
+    }
+
+    // MARK: 2. A clock change never cuts a download short or stretches a stall wait
+
+    func testTheStallGuardUsesAMonotonicClock() {
+        let uptime = ProcessInfo.processInfo.systemUptime
+        XCTAssertEqual(StallGuard.monotonic(), uptime, accuracy: 1)
+        XCTAssertGreaterThan(abs(StallGuard.monotonic() - Date().timeIntervalSince1970), 1_000_000, "not the wall clock")
+    }
+
+    func testAClockJumpingForwardNeverCutsARequestShort() async throws {
+        let offset = OffsetClock()
+        let started = Date()
+        let value: Int = try await StallGuard.run(limit: 0.5, poll: 0.02, clock: offset.read, onStall: {}) { _, finish in
+            offset.jump(by: 3_600)  // the phone's clock is set an hour forward just after the request starts
+            DispatchQueue.global().asyncAfter(deadline: .now() + 0.3) {
+                offset.jump(by: 86_400)
+                DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) { finish(.success(7)) }
+            }
+        }
+        XCTAssertEqual(value, 7, "answered in 0.35 s with a 0.5 s limit: not a stall")
+        XCTAssertLessThan(Date().timeIntervalSince(started), 3)
+    }
+
+    func testAClockJumpingBackNeverStretchesAStallWait() async {
+        let offset = OffsetClock()
+        let started = Date()
+        do {
+            let _: Int = try await StallGuard.run(limit: 0.3, poll: 0.02, clock: offset.read, onStall: {}) { _, _ in
+                offset.jump(by: -3_600)  // set an hour back: a wall-clock guard would wait an hour more
+            }
+            XCTFail("a request that never answers is a stall")
+        } catch {
+            XCTAssertTrue(error is DeviceDownloadStall)
+        }
+        XCTAssertLessThan(Date().timeIntervalSince(started), 3, "the wait is the limit, not the hour the clock went back")
+    }
+
+    // MARK: 5. A slow camera that is working is not given up on
+
+    func testOpeningASlowCameraThatShowsSignsOfLifeIsWaitedFor() async throws {
+        let signs = SignCounter()
+        let started = Date()
+        // No answer for 0.8 s with a 0.2 s limit, but the catalogue keeps filling in.
+        try await DeviceRequestTimeout.openSession(name: "CAMERA", limit: 0.2, signsOfLife: { signs.next() }) { answer in
+            DispatchQueue.global().asyncAfter(deadline: .now() + 0.8) { answer(nil) }
+        }
+        XCTAssertGreaterThan(Date().timeIntervalSince(started), 0.7)
+        // The same camera with no sign of life is given up on after the limit.
+        do {
+            try await DeviceRequestTimeout.openSession(name: "CAMERA", limit: 0.2, signsOfLife: { 5 }) { answer in
+                DispatchQueue.global().asyncAfter(deadline: .now() + 2) { answer(nil) }
+            }
+            XCTFail("no sign of life: given up on")
+        } catch {
+            XCTAssertEqual((error as? DeviceRequestTimeout)?.request, .openSession)
+        }
+        // A camera that keeps showing life but never answers still ends, at the total.
+        let begun = Date()
+        do {
+            try await DeviceRequestTimeout.openSession(name: "CAMERA", limit: 0.2, total: 0.6, signsOfLife: { signs.next() }) { _ in }
+            XCTFail("never answers: ends at the total")
+        } catch {
+            XCTAssertTrue(error is DeviceRequestTimeout)
+        }
+        XCTAssertLessThan(Date().timeIntervalSince(begun), 3)
+    }
+
+    // MARK: 3. A listing cut short: bounded, said, and stoppable
+
+    func testTheCatalogueIsWaitedForWhileItGrowsAndCutShortWhenItStops() {
+        var wait = DeviceListingWait(now: 0)
+        var sign: Int64 = 0
+        // A slow, working camera: progress every 30 s for 12 minutes is never cut short.
+        for t in stride(from: 0.0, through: 720, by: 30) {
+            sign += 1
+            XCTAssertFalse(wait.shouldStop(now: t, signOfLife: sign), "\(t)")
+        }
+        // Then nothing for a minute: cut short.
+        XCTAssertFalse(wait.shouldStop(now: 750, signOfLife: sign))
+        XCTAssertTrue(wait.shouldStop(now: 781, signOfLife: sign))
+        XCTAssertTrue(wait.reason.contains("no progress"), wait.reason)
+        // Growing for ever still ends at the total.
+        var endless = DeviceListingWait(now: 0)
+        var stopped: TimeInterval?
+        for t in stride(from: 0.0, through: 2_000, by: 10) where stopped == nil {
+            if endless.shouldStop(now: t, signOfLife: Int64(t)) { stopped = t }
+        }
+        XCTAssertEqual(stopped, DeviceListingWait.total)
+        // A clock that goes back restarts the quiet time; it never waits longer than the quiet limit after it.
+        var back = DeviceListingWait(now: 1_000)
+        XCTAssertFalse(back.shouldStop(now: 1_000, signOfLife: 1))
+        XCTAssertFalse(back.shouldStop(now: 10, signOfLife: 1))
+        XCTAssertTrue(back.shouldStop(now: 71, signOfLife: 1))
+    }
+
+    func testACardWhoseListWasCutShortIsReadAgainByItselfOnceAtMost() {
+        func input(_ soFar: Int, cutShort: Bool, stopped: Bool = false) -> ImportAutoResumeDecision.Input {
+            ImportAutoResumeDecision.Input(appActive: true, isImporting: false, isScanning: false, resumeAlreadyWaiting: false,
+                                           markedByPerson: false, sessionHasWorkLeft: true, stopReason: .sourceDisconnected,
+                                           sourceListed: true, lastListingCutShort: cutShort, readingStoppedByPerson: stopped,
+                                           sourceReachable: true, sameVolume: true, autoResumesSoFar: soFar,
+                                           secondsSinceLastAutoResume: nil)
+        }
+        XCTAssertEqual(ImportAutoResumeDecision.decide(input(0, cutShort: true)), .reopenAndResume)
+        XCTAssertEqual(ImportAutoResumeDecision.decide(input(1, cutShort: true)), .none, "once at most")
+        XCTAssertEqual(ImportAutoResumeDecision.decide(input(1, cutShort: false)), .reopenAndResume, "a card that came back is still followed")
+        XCTAssertEqual(ImportAutoResumeDecision.decide(input(0, cutShort: false, stopped: true)), .none, "stopped by the person")
+        // In all: one automatic read after a cut-short list, each at most the total wait.
+        XCTAssertLessThanOrEqual(Double(ImportAutoResumeDecision.maxAutoReadsAfterCutShort + 1) * DeviceListingWait.total, 30 * 60)
+    }
+
+    func testTheReadingLineSaysWhenTheAppReadsTheCardAgainByItself() {
+        XCTAssertEqual(ImportListingWording.line(sourceName: "X-T5", count: -40, again: true), "Reading X-T5 again\u{2026} 40%")
+        XCTAssertEqual(ImportListingWording.line(sourceName: "X-T5", count: 0), "Reading X-T5\u{2026}")
+        XCTAssertEqual(ImportListingWording.incompleteNote(percent: nil, unreadable: 0, stopped: true),
+                       "reading was stopped, so this is only part of the card")
+    }
+
+    @MainActor
+    func testStopEndsAReadingThatTakesTooLongAndTheListSaysItIsIncomplete() async throws {
+        let source = makeSource(3)
+        let gated = GatedSourceForStop(items: source.items)
+        let model = ImporterModel()
+        model.useExtraSource(gated)
+        for _ in 0..<2_000 where !gated.hasStarted { await Task.yield() }
+        XCTAssertTrue(model.isScanning)
+        model.stopReading()
+        XCTAssertFalse(model.isScanning)
+        XCTAssertTrue(model.currentListIncomplete, "the list is only part of the card")
+        XCTAssertEqual(model.readingStoppedSourceID, gated.id)
+        gated.release()  // a late end of the listing changes nothing
+        await model.untilIdle()
+        for _ in 0..<200 { await Task.yield() }
+        XCTAssertFalse(model.isScanning)
+        XCTAssertTrue(model.items.isEmpty, "the stopped listing's late result is not taken")
+        // Read Again reads it again, and the list is no longer called incomplete for that reason.
+        gated.reset()
+        model.relist()
+        XCTAssertNil(model.readingStoppedSourceID)
+    }
+
+    // MARK: 4. Items found in Photos by their asset alone can be recorded again after a relaunch
+
+    func testAnItemFoundInPhotosByItsAssetWhoseRecordFailedIsRecordedAfterARelaunch() async throws {
+        let source = makeSource(2)
+        let destination = UncertainPhotos()
+        destination.canRead = true
+        destination.seed("seeded-1")
+        let url = directory.appendingPathComponent("ledger.jsonl")
+        let engine = makeEngine(source, destination)
+        let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+        var state = try engine.begin(units: units, options: ImportOptions())
+        // An earlier run handed the first photo to Photos, and the app ended (its copy is gone).
+        let event = ImportSessionState.Event(unitID: units[0].id, status: .delivering(assetIdentifier: "seeded-1"))
+        state.apply(event)
+        try ImportJournal(directory: directory.appendingPathComponent("journal")).record(event, sessionID: state.header.sessionID)
+        // The record cannot be written in this run.
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        let broken = makeEngine(source, destination, ledger: ImportLedger(fileURL: url))
+        let (summary, after) = await broken.run(state: state, units: units, isCancelled: { false }, onProgress: { _, _ in })
+        XCTAssertEqual(summary.imported, 2)
+        XCTAssertEqual(destination.adds[units[0].id], nil, "found in Photos, not added")
+        // Relaunch: the record can be written again, and is rebuilt from the journal.
+        try FileManager.default.removeItem(at: url)
+        let reloaded = try XCTUnwrap(ImportJournal(directory: directory.appendingPathComponent("journal")).loadAll()
+            .first { $0.header.sessionID == after.header.sessionID })
+        let relaunched = ImportLedger(fileURL: url)
+        XCTAssertTrue(relaunched.unrecordableUnitNames(for: reloaded).isEmpty, "every item's details are in the journal")
+        XCTAssertTrue(ImporterModel.ledgerRestored(from: reloaded, ledger: relaunched))
+        // The card again: nothing is added a second time.
+        let next = makeEngine(source, destination, ledger: relaunched)
+        let (again, _) = await next.run(state: try next.begin(units: units, options: ImportOptions()), units: units,
+                                        isCancelled: { false }, onProgress: { _, _ in })
+        XCTAssertEqual(again.imported, 0)
+        XCTAssertNil(destination.adds[units[0].id], "never a second copy of the photo Photos already had")
+        XCTAssertEqual(destination.adds[units[1].id], 1)
+    }
+
+    func testARecordThatCannotBeRebuiltIsSaidNotHidden() throws {
+        let units = ImportPlanner.units(for: makeSource(1).items, options: ImportOptions())
+        var state = ImportSessionState(header: .init(sessionID: "s", sourceID: "c", sourceName: "CARD_A", options: ImportOptions(),
+                                                     units: units.map { $0.items.map(\.id) }, unitNames: units.map(\.name),
+                                                     startedAt: Date()))
+        state.apply(.init(unitID: units[0].id, status: .done(assetIdentifier: "a-1")))
+        let ledger = ImportLedger(fileURL: directory.appendingPathComponent("ledger.jsonl"))
+        XCTAssertEqual(ledger.unrecordableUnitNames(for: state), [units[0].name])
+        let text = ImportNotRecordedWording.afterRelaunch(count: 1, card: "CARD_A")
+        XCTAssertTrue(text.contains("1 item imported earlier from CARD_A"), text)
+        XCTAssertTrue(text.contains("They are in Photos"), text)
+    }
+}
+
+private final class OffsetClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var offset: TimeInterval = 0
+    func jump(by seconds: TimeInterval) { lock.withLock { offset += seconds } }
+    var read: @Sendable () -> TimeInterval {
+        { [self] in ProcessInfo.processInfo.systemUptime + lock.withLock { offset } }
+    }
+}
+
+private final class SignCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: Int64 = 0
+    func next() -> Int64? { lock.withLock { value += 1; return value } }
+}
+
+/// A card whose listing waits until the test lets it finish (and can be read again after).
+private final class GatedSourceForStop: ImportSource, @unchecked Sendable {
+    let id = "gated-stop"
+    let displayName = "CARD_S"
+    let kindLabel = "Test source"
+    let supportsDelete = false
+    let items: [ImportItem]
+    private let lock = NSLock()
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+    private var released = false
+    private var started = false
+
+    init(items: [ImportItem]) { self.items = items }
+
+    var hasStarted: Bool { lock.withLock { started } }
+
+    func release() {
+        let all: [CheckedContinuation<Void, Never>] = lock.withLock {
+            released = true
+            defer { waiting = [] }
+            return waiting
+        }
+        all.forEach { $0.resume() }
+    }
+
+    func reset() { lock.withLock { released = true } }
+
+    func listItems(progress: @escaping (Int) -> Void) async throws -> [ImportItem] {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let now: Bool = lock.withLock {
+                started = true
+                if released { return true }
+                waiting.append(continuation)
+                return false
+            }
+            if now { continuation.resume() }
+        }
+        return items
+    }
+
+    func enrich(_ items: [ImportItem], update: @escaping ([ImportItem]) -> Void) async {}
+    func thumbnail(for item: ImportItem, maxPixelSize: Int) async -> CGImage? { nil }
+    func metadata(for item: ImportItem) async -> ImportMetadata? { nil }
+    func copyOriginal(_ item: ImportItem, to destination: URL, progress: @escaping (Int64) -> Void) async throws {
+        throw ImportSourceError.notAvailable(displayName)
+    }
+    func delete(_ items: [ImportItem]) async -> ImportDeleteReport { ImportDeleteReport() }
 }

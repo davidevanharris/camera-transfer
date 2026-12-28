@@ -437,7 +437,11 @@ struct ImportTabView: View {
                         } else if model.isScanning {
                             VStack(spacing: Spacing.m) {
                                 ProgressView()
-                                Text("Finding photos\u{2026}").font(.subheadline).foregroundStyle(.secondary)
+                                Text(model.scanningLine ?? "Finding photos\u{2026}").font(.subheadline).foregroundStyle(.secondary)
+                                    .multilineTextAlignment(.center)
+                                Button("Stop Reading", action: model.stopReading)
+                                    .buttonStyle(.bordered)
+                                    .accessibilityHint("Stops reading the card. The photos found so far stay.")
                             }
                             .padding(.top, Spacing.xxl)
                         } else {

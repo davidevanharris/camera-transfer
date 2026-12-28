@@ -278,15 +278,18 @@ enum ImportPinnedWording {
 enum ImportListingWording {
     /// What the reading line says. The source reports files found (>= 0) or, while the camera
     /// builds its catalogue, a percentage as a negative number; 0 is "just started", not "0 files".
-    static func line(sourceName: String, count: Int) -> String {
-        if count < 0 { return "Reading \(sourceName)\u{2026} \(-count)%" }
-        if count == 0 { return "Reading \(sourceName)\u{2026}" }
-        return "Reading \(sourceName)\u{2026} \(count.formatted()) files"
+    /// `again`: the app is reading the card again by itself (to continue an unfinished import).
+    static func line(sourceName: String, count: Int, again: Bool = false) -> String {
+        let reading = again ? "Reading \(sourceName) again" : "Reading \(sourceName)"
+        if count < 0 { return "\(reading)\u{2026} \(-count)%" }
+        if count == 0 { return "\(reading)\u{2026}" }
+        return "\(reading)\u{2026} \(count.formatted()) files"
     }
 
     /// Under the counts once the card is read: why the list may not be the whole card (nil: it is).
     /// Said before anything is imported, not only on the Done screen.
-    static func incompleteNote(percent: Int?, unreadable: Int) -> String? {
+    static func incompleteNote(percent: Int?, unreadable: Int, stopped: Bool = false) -> String? {
+        if stopped { return "reading was stopped, so this is only part of the card" }
         if let percent { return "only \(max(0, min(99, percent)))% of the card could be read" }
         if unreadable > 0 {
             return (unreadable == 1 ? "1 folder or file" : "\(unreadable.formatted()) folders or files") + " couldn\u{2019}t be read"
@@ -326,5 +329,14 @@ enum ImportButtonWording {
             return Blocked(label: "Nothing to Import", hint: "No photos are shown with the current filter.")
         }
         return nil
+    }
+}
+
+
+/// Said once after a relaunch when an earlier import's record could not be rebuilt for some items.
+enum ImportNotRecordedWording {
+    static func afterRelaunch(count: Int, card: String) -> String {
+        let items = count == 1 ? "1 item" : "\(count.formatted()) items"
+        return "\(items) imported earlier from \(card) could not be marked as imported. They are in Photos; if the card shows them as new, there is no need to import them again."
     }
 }
