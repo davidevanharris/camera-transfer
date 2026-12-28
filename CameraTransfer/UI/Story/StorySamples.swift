@@ -49,6 +49,15 @@ enum StorySamples {
     static let transcribing = makeModel(phase: .transcribing)
     static let editing = makeModel(phase: .ready)
 
+    /// The Save sheet after a save (invented figures).
+    static func savedModel() -> StoryEditorModel {
+        let model = makeModel(phase: .ready)
+        model.saveState = .done(.init(version: 2, duration: 27, resolution: "1080p", bytes: 14_600_000,
+                                      line: PhotosWording.result(confirmed: 1, unconfirmed: 0, failed: 0, album: StoryAlbum.title,
+                                                                 noun: PhotosWording.videos)))
+        return model
+    }
+
     @ViewBuilder
     static func view(_ screen: SampleScreen) -> some View {
         switch screen {
@@ -73,6 +82,10 @@ enum StorySamples {
         case .storySave:
             SampleSheetHost(base: StoryEditorWorkspace(model: editing, onClose: {})) {
                 StorySaveSheet(model: editing).systemAppearanceSheet()
+            }
+        case .storySaved:
+            SampleSheetHost(base: StoryEditorWorkspace(model: editing, onClose: {})) {
+                StorySaveSheet(model: savedModel()).systemAppearanceSheet()
             }
         case .storySearch:
             StorySearchView(onClose: {})
