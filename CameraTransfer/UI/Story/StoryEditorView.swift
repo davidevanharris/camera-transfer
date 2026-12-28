@@ -668,7 +668,8 @@ struct StoryRefineSheet: View {
                     Text("Or Say What to Change").sectionLabel()
                 } footer: {
                     VStack(alignment: .leading, spacing: Spacing.s) {
-                        ForEach(messages, id: \.self) { message in
+                        // By position: two refused changes can give the same words, and repeated ids confuse the list.
+                        ForEach(Array(messages.enumerated()), id: \.offset) { _, message in
                             Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(StoryStyle.needsYou)
                         }
                         Text("Understood on this device; it may not get everything right. Makes Version \(model.nextVersionNumber). Version \(model.current?.id ?? 1)\((model.current?.handEdits ?? 0) > 0 ? ", with your hand edits," : "") stays in Versions.")
@@ -848,7 +849,7 @@ struct StoryClipsSheet: View {
                     Text("Clips \u{00B7} \(model.storyVideos.count - excluded.count) of \(model.storyVideos.count) used").sectionLabel()
                 } footer: {
                     VStack(alignment: .leading, spacing: Spacing.s) {
-                        ForEach(messages, id: \.self) { Text($0).foregroundStyle(StoryStyle.needsYou) }
+                        ForEach(Array(messages.enumerated()), id: \.offset) { Text($0.element).foregroundStyle(StoryStyle.needsYou) }
                         Text("Leaving a clip out of this story does not change the video file.")
                     }
                 }
