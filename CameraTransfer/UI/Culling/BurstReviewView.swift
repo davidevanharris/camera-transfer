@@ -200,7 +200,7 @@ struct BurstReviewView: View {
                                 }
                         } rail: {
                             VStack(spacing: 0) {
-                                details(burst: burst, wide: false)
+                                details(burst: burst, wide: false, rail: true)
                                 filmstrip(burst: burst, thumbSize: 44, width: railWidth, compact: true)
                                 decisionBar(burst: burst, width: railWidth, rail: true)
                             }
@@ -763,12 +763,12 @@ struct BurstReviewView: View {
     /// Everything between the photo and the filmstrip: the stack bar, name, facts and reason with the view tools,
     /// notes, and the Close-ups row. Scrolls when it is taller than its share of the column.
     @ViewBuilder
-    private func details(burst: CullBurstState, wide: Bool) -> some View {
+    private func details(burst: CullBurstState, wide: Bool, rail: Bool = false) -> some View {
         VStack(spacing: 0) {
             if let stack = burst.stack {
                 stackBar(burst: burst, stack: stack)
             }
-            inspectorBar(burst: burst, wide: wide)
+            inspectorBar(burst: burst, wide: wide, rail: rail)
             // What the camera recorded for this group (OM High Res, Live ND, focus stacking).
             if let line = model.item(burst.bestID)?.shot?.omCapture?.line {
                 Text(line)
@@ -880,24 +880,26 @@ struct BurstReviewView: View {
         }
     }
 
-    private func inspectorBar(burst: CullBurstState, wide: Bool) -> some View {
+    /// `rail`: the phone-landscape rail, where the facts and the reason keep to one line each and the padding is
+    /// tighter, so the rail's top is not scrolled off the short screen.
+    private func inspectorBar(burst: CullBurstState, wide: Bool, rail: Bool = false) -> some View {
         let layout = wide ? AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.m))
                           : AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
         return layout {
-            frameSummary(burst: burst, wide: wide)
+            frameSummary(burst: burst, wide: wide, oneLine: rail)
                 .frame(maxWidth: .infinity, alignment: .leading)
             viewTools(burst: burst)
                 .frame(maxWidth: wide ? nil : .infinity, alignment: .trailing)
         }
         .padding(.horizontal, Spacing.l)
-        .padding(.vertical, Spacing.s)
+        .padding(.vertical, rail ? Spacing.xs : Spacing.s)
     }
 
     /// The current frame in words: name and mark, position and sharpness, anything notable (blur, eyes,
     /// a small preview), and the reason. Capped in size so the photo keeps its share of the screen; the
     /// full text is in Details and in VoiceOver.
     @ViewBuilder
-    private func frameSummary(burst: CullBurstState, wide: Bool) -> some View {
+    private func frameSummary(burst: CullBurstState, wide: Bool, oneLine: Bool = false) -> some View {
         if let id = current {
             let rank = burst.ranks[id]
             let mark = model.mark(id)
@@ -922,12 +924,12 @@ struct BurstReviewView: View {
                     .foregroundStyle(.secondary)
                     .monospaced()
                     // One line on a wide column (the full facts are in Details and VoiceOver).
-                    .lineLimit(wide ? 1 : 2)
+                    .lineLimit(wide || oneLine ? 1 : 2)
                 frameFlags(id: id, burst: burst, rank: rank, image: image)
                 if showWhy, let caption = model.caption(for: id) {
                     Text(caption)
                         .font(.footnote)
-                        .lineLimit(2)
+                        .lineLimit(oneLine ? 1 : 2)
                         .multilineTextAlignment(.leading)
                         .padding(.top, Spacing.xxs)
                         .accessibilityLabel("Why: \(caption)")
