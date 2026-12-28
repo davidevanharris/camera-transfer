@@ -33,9 +33,25 @@ struct UndoBanner: View {
                 .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 .id(action.id)
                 .accessibilityElement(children: .contain)
+            } else if let note = center.outcomeNote {
+                // What the undo really did (it was announced to VoiceOver only).
+                Text(note)
+                    .font(.subheadline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Spacing.l)
+                    .padding(.vertical, Spacing.s)
+                    .frame(minHeight: 44)
+                    .frame(maxWidth: 520)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.card - 4, style: .continuous))
+                    .padding(.horizontal, horizontalPadding)
+                    .onTapGesture { center.clearOutcomeNote() }
+                    .transition(.opacity)
+                    .accessibilityHidden(true)
             }
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.3), value: center.current?.id)
+        .animation(.easeInOut(duration: 0.2), value: center.outcomeNote)
     }
 
     /// One row; at accessibility sizes the message gets the full width and the buttons go below it

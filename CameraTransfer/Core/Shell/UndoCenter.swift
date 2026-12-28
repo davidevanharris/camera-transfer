@@ -38,6 +38,13 @@ final class UndoCenter {
     private(set) var current: UndoAction?
     /// The last outcome, for the banner's short confirmation ("Undone").
     private(set) var lastUndoneTitle: String?
+    /// An undo's reported outcome the banner shows for a few seconds when no offer is on screen
+    /// ("Photos did not take them out of the album…"): it was only announced to VoiceOver, so a refusal
+    /// by Photos showed nothing at all.
+    private(set) var outcomeNote: String?
+    /// How long the outcome stays (tests use 0 and call `clearOutcomeNote`).
+    @ObservationIgnored var outcomeNoteDuration: TimeInterval = 4
+    @ObservationIgnored private var noteTimer: Task<Void, Never>?
 
     @ObservationIgnored var duration: () -> TimeInterval = {
         UIAccessibility.isVoiceOverRunning ? UndoCenter.voiceOverDuration : UndoCenter.standardDuration
@@ -62,6 +69,7 @@ final class UndoCenter {
     func post(_ title: String, commit: (@MainActor () -> Void)? = nil, undo: @escaping @MainActor () -> Void) {
         commitCurrent()
         lastUndoneTitle = nil
+        clearOutcomeNote()
         current = UndoAction(title: title, undo: undo, commit: commit)
         announce("\(title). Undo available.")
         restartTimer()
@@ -99,9 +107,27 @@ final class UndoCenter {
 
     /// The outcome of an undo posted with `postReportingOutcome`, in words that are true
     /// ("Undone. All 3 items are back." only when they are).
-    func reportUndoOutcome(_ text: String) {
+    /// `shows` false: the screen says it itself (no second copy in the banner).
+    func reportUndoOutcome(_ text: String, shows: Bool = true) {
         lastUndoneTitle = text
         announce(text)
+        guard shows, current == nil else { return }
+        outcomeNote = text
+        noteTimer?.cancel()
+        let seconds = outcomeNoteDuration
+        guard seconds > 0 else { return }
+        let wait = self.wait
+        noteTimer = Task { @MainActor [weak self] in
+            await wait(seconds)
+            guard !Task.isCancelled, let self, self.outcomeNote == text else { return }
+            self.outcomeNote = nil
+        }
+    }
+
+    func clearOutcomeNote() {
+        noteTimer?.cancel()
+        noteTimer = nil
+        outcomeNote = nil
     }
 
     /// Hides the banner and keeps the change.
