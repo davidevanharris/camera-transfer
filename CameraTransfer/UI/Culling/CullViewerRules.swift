@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 
 /// Small rules the cull viewers share (Burst Review, Quick Review, Full Screen, the Best Photos viewer and
 /// Similar Photos review), kept free of SwiftUI so they are tested on their own.
@@ -24,6 +25,16 @@ enum CullViewerRules {
     /// second action (another burst, another frame) is never undone or skipped by the late callback.
     static func movesOn(after decided: CullContentID, current: CullContentID?) -> Bool {
         decided == current
+    }
+
+    /// A Keep or Reject press while the fly-off of an earlier press on the same frame is still playing is
+    /// ignored: the photo still shows that frame, so the press would decide it again, over the first press
+    /// (Keep then Reject left the frame Rejected and the next one undecided). A request older than
+    /// `staleAfter` seconds no longer blocks (its fly-off could not play).
+    static func acceptsDecisionPress(pending: CullSwipeRequest?, shown: CullContentID?, now: Date = Date(),
+                                     staleAfter: TimeInterval = 1) -> Bool {
+        guard let pending, pending.kind != .favorite, let frame = pending.frameID else { return true }
+        return frame != shown || now.timeIntervalSince(pending.made) > staleAfter
     }
 
     /// Quick Review, when the bursts change (analysis regroups them): choose a burst again only when the

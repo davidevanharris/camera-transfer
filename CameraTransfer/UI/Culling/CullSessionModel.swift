@@ -576,6 +576,11 @@ final class CullSessionModel {
         return burst.frameIDs.contains { decision($0) == .undecided }
     }
 
+    /// Analysed, yet its unmarked frames could not be analysed (the files could not be read): never "Reviewed".
+    func couldNotBeAnalyzed(_ burst: CullBurstState) -> Bool {
+        burst.isReady && isNotReadyForReview(burst)
+    }
+
     func needsReview(_ burst: CullBurstState) -> Bool {
         guard !isReviewedEarlier(burst), !burst.frameIDs.allSatisfy({ finishedFrames.contains($0) }) else { return false }
         return burst.isReady && burst.frameIDs.contains { decision($0) == .undecided && burst.ranks[$0]?.suggestion != .failed }
@@ -1360,7 +1365,8 @@ final class CullSessionModel {
     /// The selection, the list order and the undo history are not touched.
     func refreshDecisionsFromStore() {
         guard !items.isEmpty, phase != .loading else { return }
-        let stored = decisionStore.decisions(for: items.map(\.id))
+        // By shot, as on load: a mark another device saved for one file of a pair only is found too.
+        let stored = decisionStore.decisions(forItems: items)
         let open = Set(selectedBurstID.flatMap { burst($0)?.frameIDs } ?? [])
         var held = false
         var changed = false
@@ -1378,20 +1384,25 @@ final class CullSessionModel {
         if changed { noteSessionProgress() }
     }
 
-    func setDecision(_ decision: CullDecision, for id: CullContentID) {
+    @discardableResult
+    func setDecision(_ decision: CullDecision, for id: CullContentID) -> Bool {
         setDecisions([id: decision])
     }
 
     /// Records decisions (undoable).
-    func setDecisions(_ changes: [CullContentID: CullDecision]) {
-        guard !changes.isEmpty else { return }
+    /// - Returns: false when nothing changed (no undo step was recorded, so no Undo message may be posted:
+    ///   it would undo an earlier change under this one's name).
+    @discardableResult
+    func setDecisions(_ changes: [CullContentID: CullDecision]) -> Bool {
+        guard !changes.isEmpty else { return false }
         var before: [CullContentID: CullDecision] = [:]
         for id in changes.keys { before[id] = decision(id) }
-        guard before != changes else { return }
+        guard before != changes else { return false }
         history.record(.decisions(before: before, after: changes))
         applyDecisions(changes)
         // Single choices teach your taste; bulk actions ("Reject the rest") do not.
         if changes.count == 1, let change = changes.first { recordTaste(decision: change.value, for: change.key) }
+        return true
     }
 
     private func applyDecisions(_ changes: [CullContentID: CullDecision]) {
@@ -1576,6 +1587,7 @@ final class CullSessionModel {
             applyDecisions(change.decisionsBefore)
             applyFavorites(change.favoritesBefore)
         }
+        unfinishBurstsNoLongerStarted()
         appendLog("Undo: \(edit.label)")
     }
 
@@ -1594,13 +1606,31 @@ final class CullSessionModel {
     // MARK: Manual merge / split
 
     func mergeWithPrevious(_ burst: CullBurstState) {
-        guard let index = bursts.firstIndex(where: { $0.id == burst.id }), index > 0 else { return }
-        changeBurstEdits(BurstEditor.mergeWithPrevious(burst.burst, edits: burstEdits))
+        merge(joining(burst, forward: false))
     }
 
     func mergeWithNext(_ burst: CullBurstState) {
-        guard let index = bursts.firstIndex(where: { $0.id == burst.id }), index + 1 < bursts.count else { return }
-        changeBurstEdits(BurstEditor.mergeWithPrevious(bursts[index + 1].burst, edits: burstEdits))
+        merge(joining(burst, forward: true))
+    }
+
+    /// The bursts that join the one before them when `burst` merges with its neighbour in the list (the
+    /// previous or next shown burst): that neighbour or `burst`, and any single photos hidden between them
+    /// ("Show single photos" off), so a merge never joins only a photo the list does not show.
+    /// Empty when the list shows no neighbour on that side.
+    private func joining(_ burst: CullBurstState, forward: Bool) -> [CullBurstState] {
+        guard let index = bursts.firstIndex(where: { $0.id == burst.id }) else { return [] }
+        let shown = Set(visibleBursts.map(\.id))
+        if forward {
+            guard let next = bursts[(index + 1)...].firstIndex(where: { shown.contains($0.id) }) else { return [] }
+            return Array(bursts[(index + 1)...next])
+        }
+        guard let previous = bursts[..<index].lastIndex(where: { shown.contains($0.id) }) else { return [] }
+        return Array(bursts[(previous + 1)...index])
+    }
+
+    private func merge(_ joining: [CullBurstState]) {
+        guard !joining.isEmpty else { return }
+        changeBurstEdits(joining.reduce(burstEdits) { BurstEditor.mergeWithPrevious($1.burst, edits: $0) })
     }
 
     /// Starts a new burst at `frame`.
@@ -1613,12 +1643,11 @@ final class CullSessionModel {
     }
 
     func canMergeWithPrevious(_ burst: CullBurstState) -> Bool {
-        (bursts.firstIndex { $0.id == burst.id } ?? 0) > 0
+        !joining(burst, forward: false).isEmpty
     }
 
     func canMergeWithNext(_ burst: CullBurstState) -> Bool {
-        guard let index = bursts.firstIndex(where: { $0.id == burst.id }) else { return false }
-        return index + 1 < bursts.count
+        !joining(burst, forward: true).isEmpty
     }
 
     private func changeBurstEdits(_ edits: BurstEdits) {
@@ -1719,9 +1748,23 @@ final class CullSessionModel {
     }
 
     /// "Reject whole burst": every frame rejected in one undoable step. Non-destructive like any reject.
+    /// Frames you kept and favorites are spared (as Keep Best and Keep 1 per Burst spare them): one tap
+    /// never sends a photo you chose to Finish › Delete.
     func rejectWholeBurst(_ burst: CullBurstState) {
-        setDecisions(CullWholeBurst.rejectAll(burst.frameIDs))
-        appendLog("Rejected the whole burst (\(burst.count) frames)")
+        let spared = Set(burst.frameIDs.filter { decision($0) == .keep || isFavorite($0) })
+        let changes = CullWholeBurst.rejectAll(burst.frameIDs.filter { !spared.contains($0) })
+        guard setDecisions(changes) else { return }
+        appendLog("Rejected the whole burst (\(changes.count) of \(burst.count) frames)")
+    }
+
+    /// Reject Burst has something to do: a frame of a burst (two or more) that is neither rejected, kept nor a favorite.
+    func canRejectWholeBurst(_ burst: CullBurstState) -> Bool {
+        burst.count > 1 && burst.frameIDs.contains { decision($0) == .undecided && !isFavorite($0) }
+    }
+
+    /// The frames Reject Burst would mark rejected (all but those you kept and favorites).
+    func wholeBurstRejectCount(_ burst: CullBurstState) -> Int {
+        burst.frameIDs.filter { decision($0) != .keep && !isFavorite($0) }.count
     }
 
     /// Whether the explicit Delete path exists for this source (Photos, the app's Library, or a card
@@ -1905,10 +1948,22 @@ final class CullSessionModel {
     }
 
     /// The next burst (after `current`, in list order) that still needs review; nil when none.
+    /// The list as shown first (its filter and species order), so Next goes where the list and the chevrons
+    /// (`adjacentBurst`) go; the other bursts only when the filter has none left to review.
     func nextBurstNeedingReview(after current: CullContentID?) -> CullContentID? {
-        let list = visibleBursts
-        let start = current.flatMap { id in list.firstIndex { $0.id == id } }.map { $0 + 1 } ?? 0
-        let ordered = Array(list[min(start, list.count)...]) + Array(list[..<min(start, list.count)])
+        nextBurstNeedingReview(in: filteredBursts, after: current) ?? nextBurstNeedingReview(in: visibleBursts, after: current)
+    }
+
+    private func nextBurstNeedingReview(in list: [CullBurstState], after current: CullContentID?) -> CullContentID? {
+        var start = current.flatMap { id in list.firstIndex { $0.id == id } }.map { $0 + 1 }
+        if start == nil, let current, let position = bursts.firstIndex(where: { $0.id == current }) {
+            // The burst on screen is not in this list (it left Needs Review once decided): start after it in
+            // the session's order, not at the top.
+            let later = Set(bursts[(position + 1)...].map(\.id))
+            start = list.firstIndex { later.contains($0.id) } ?? list.count
+        }
+        let from = min(start ?? 0, list.count)
+        let ordered = Array(list[from...]) + Array(list[..<from])
         return ordered.first { needsReview($0) && $0.id != current }?.id
     }
 
@@ -2061,6 +2116,16 @@ extension CullSessionModel {
         finishedFrames.formUnion(burst.frameIDs)
         guard !undecided.isEmpty, let history = decisionStore.reviewHistory else { return }
         history.recordReviewed(undecided.flatMap { item($0)?.memberIDs ?? [$0] })
+    }
+
+    /// After an undo: a burst finished by leaving it once decided is new again when the undo left it with no
+    /// decision (Keep one frame, Next Burst, Undo: the burst needs review again, as before the keep).
+    func unfinishBurstsNoLongerStarted() {
+        guard !finishedFrames.isEmpty else { return }
+        for burst in bursts where burst.frameIDs.contains(where: { finishedFrames.contains($0) })
+            && !CullReviewedEarlier.wasStarted(decisions: burst.frameIDs.map { decision($0) }) {
+            finishedFrames.subtract(burst.frameIDs)
+        }
     }
 
     /// Leaving a burst for the next one: it counts as finished only if at least one of its frames

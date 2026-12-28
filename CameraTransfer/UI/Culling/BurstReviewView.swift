@@ -1296,7 +1296,7 @@ struct BurstReviewView: View {
                 if let current { decide(.undecided, id: current, burst: burst, advance: false) }
             },
             RowAction(id: "rejectBurst", title: "Reject Burst", symbol: "xmark.square", isDestructive: true,
-                      isDisabled: burst.count < 2 || model.isFullyRejected(burst),
+                      isDisabled: !model.canRejectWholeBurst(burst),
                       accessibilityLabel: "Reject the whole burst") {
                 bulk("Rejected this burst", burst: burst) { model.rejectWholeBurst(burst) }
                 CullHaptics.decided(.reject)
@@ -1570,8 +1570,8 @@ struct BurstReviewView: View {
             if model.canUndo { model.undo(); CullHaptics.undo() }
         case .redo: model.redo()
         case .rejectBurst:
-            // As the Reject Burst button (and Quick Review's key): reject every frame, then the next burst.
-            guard burst.count > 1, !model.isFullyRejected(burst) else { break }
+            // As the Reject Burst button (and Quick Review's key): reject every frame you did not keep, then the next burst.
+            guard model.canRejectWholeBurst(burst) else { break }
             bulk("Rejected this burst", burst: burst) { model.rejectWholeBurst(burst) }
             CullHaptics.decided(.reject)
             goToNextBurst()
@@ -1911,7 +1911,8 @@ struct BurstReviewView: View {
     private func requestDecision(_ decision: CullDecision, burst: CullBurstState) {
         guard let current else { return }
         if paneIDs.count == 1, displayImage(current) != nil {
-            swipeRequest = CullSwipeRequest(kind: decision == .keep ? .keep : .reject)
+            guard CullViewerRules.acceptsDecisionPress(pending: swipeRequest, shown: current) else { return }
+            swipeRequest = CullSwipeRequest(kind: decision == .keep ? .keep : .reject, frameID: current)
         } else {
             decide(decision, id: current, burst: burst, advance: true)
         }
@@ -1953,8 +1954,8 @@ struct BurstReviewView: View {
     /// needs review once this burst is fully decided.
     private func decide(_ decision: CullDecision, id: CullContentID, burst: CullBurstState, advance: Bool) {
         let hadUndecided = burst.frameIDs.contains { model.decision($0) == .undecided }
-        model.setDecision(decision, for: id)
-        if decision != .undecided {
+        let changed = model.setDecision(decision, for: id)
+        if changed && decision != .undecided {
             showToast("\(decision == .keep ? "Kept" : "Rejected") \(model.item(id)?.name ?? "")")
         }
         let undecided = burst.frameIDs.filter { model.decision($0) == .undecided }
