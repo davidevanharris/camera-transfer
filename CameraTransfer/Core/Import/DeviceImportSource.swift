@@ -547,10 +547,11 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
         report.failed.append(contentsOf: state.failures)
         // After an error the camera's own list says what is really gone (finding 19): files that are
         // no longer listed were deleted; the others are reported as not confirmed.
-        let remaining = Set((device.mediaFiles ?? []).map { ObjectIdentifier($0) })
+        // No list at all (the camera went away) proves nothing.
+        let remaining = device.mediaFiles.map { Set($0.map { ObjectIdentifier($0) }) }
         for file in files {
             guard let item = itemByFile[ObjectIdentifier(file)], !failedIDs.contains(item.id) else { continue }
-            switch DeviceDeleteOutcome.classify(error: failure != nil, stillListed: remaining.contains(ObjectIdentifier(file))) {
+            switch DeviceDeleteOutcome.classify(error: failure != nil, stillListed: remaining?.contains(ObjectIdentifier(file))) {
             case .deleted:
                 report.deleted.append(item.id)
             case .notConfirmed:

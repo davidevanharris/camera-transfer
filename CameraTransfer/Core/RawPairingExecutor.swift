@@ -544,19 +544,12 @@ final class RawPairingExecutor {
         let oldIDs = Array(owner.keys)
         let oldAssets = await RawPairingExecutor.offMain { RawPairingExecutor.assetFlags(oldIDs) }
         let favoriteReplacements = Set(replacements.filter { $0.value.isFavorite }.keys)
-        var present: Set<String> = []
-        var changedSince: Set<String> = []
-        for (identifier, flags) in oldAssets {
-            // Re-checked now, also for JPEGs replaced in an earlier run (finding 15): one edited or
-            // favourited since is never deleted; it stays beside its RAW+JPEG item.
-            if let replacement = replacementFor[identifier],
-               !RawReplacedCheck.mayDelete(edited: flags.hasAdjustments, favorite: flags.isFavorite,
-                                           replacementFavorite: favoriteReplacements.contains(replacement)) {
-                changedSince.insert(identifier)
-                continue
-            }
-            present.insert(identifier)
-        }
+        // Re-checked now, also for JPEGs replaced in an earlier run (finding 15): one edited or
+        // favourited since is never deleted; it stays beside its RAW+JPEG item.
+        let split = RawReplacedCheck.split(found: oldAssets, replacementFor: replacementFor,
+                                           favoriteReplacements: favoriteReplacements)
+        let present = split.delete
+        let changedSince = split.keep
         for old in changedSince {
             if let linkID = owner[old] { forget(old, in: linkID) }
         }
@@ -756,5 +749,30 @@ enum RawReplacedCheck {
         if edited { return false }
         if favorite && !replacementFavorite { return false }
         return true
+    }
+
+    /// Of the old items found in Photos now (`found`), the ones that may go and the ones kept for good.
+    /// `replacementFor`: replaced field JPEG -> its RAW+JPEG item; any other id is a RAW+JPEG copy made
+    /// when the field JPEG was kept (a rollback copy).
+    static func split(found: [String: RawPairingExecutor.AssetFlags], replacementFor: [String: String],
+                      favoriteReplacements: Set<String>) -> (delete: Set<String>, keep: Set<String>) {
+        var delete: Set<String> = []
+        var keep: Set<String> = []
+        for (identifier, flags) in found {
+            if let replacement = replacementFor[identifier] {
+                if !mayDelete(edited: flags.hasAdjustments, favorite: flags.isFavorite,
+                              replacementFavorite: favoriteReplacements.contains(replacement)) {
+                    keep.insert(identifier)
+                    continue
+                }
+            } else if flags.hasAdjustments {
+                // A copy the app made, edited since by the person: their edit is never deleted. (Its
+                // favourite flag was carried over from the field JPEG, so that alone says nothing.)
+                keep.insert(identifier)
+                continue
+            }
+            delete.insert(identifier)
+        }
+        return (delete, keep)
     }
 }

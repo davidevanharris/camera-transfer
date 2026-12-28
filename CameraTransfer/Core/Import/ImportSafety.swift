@@ -371,9 +371,11 @@ enum DeviceDeleteOutcome: Equatable {
     case deleted
     case notConfirmed
 
-    static func classify(error: Bool, stillListed: Bool) -> DeviceDeleteOutcome {
+    /// `stillListed`: nil when the camera's list could not be read after the request (not proof of
+    /// anything, so an error then is not called deleted).
+    static func classify(error: Bool, stillListed: Bool?) -> DeviceDeleteOutcome {
         if !error { return .deleted }
-        return stillListed ? .notConfirmed : .deleted
+        return stillListed ?? true ? .notConfirmed : .deleted
     }
 }
 

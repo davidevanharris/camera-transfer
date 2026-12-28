@@ -831,7 +831,8 @@ struct ImportStatusConfirmations: ViewModifier {
                 Button("Delete \(model.deletableItems.count) Files", role: .destructive) { model.deleteFromSource() }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text(ImportDeleteWording.message(model.deletableItems, cardName: model.currentSource?.displayName ?? "the card"))
+                Text(ImportDeleteWording.message(model.deletableItems, cardName: model.currentSource?.displayName ?? "the card",
+                                                 destination: model.session?.header.options.destination ?? .photos))
             }
     }
 }
