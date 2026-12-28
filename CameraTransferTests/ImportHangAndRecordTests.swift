@@ -241,10 +241,11 @@ final class ImportHangAndRecordTests: XCTestCase {
         // A card that dropped while Control Center was open gets the same moment to come back.
         XCTAssertTrue(ImportAwayPolicy.holdsCardRead(.sourceDisconnected, unknownItem: false, facts: facts,
                                                      now: t0.addingTimeInterval(10)))
-        // Becoming active while already active (launch) is not a return.
-        var launched = ImportAppFacts(inForeground: nil, screenLocked: false, returnedAt: nil)
+        // Launching is not a return: the app is read as not in front while it launches, then becomes active.
+        var launched = ImportAppFacts(inForeground: false, screenLocked: false, returnedAt: nil)
         launched.apply(.becameActive, at: t0)
-        XCTAssertNil(launched.returnedAt)
+        XCTAssertNil(launched.returnedAt, "a launch would hold every card failure for 45 s")
+        XCTAssertFalse(ImportAwayPolicy.holdsCardRead(.sourceDisconnected, unknownItem: false, facts: launched, now: t0.addingTimeInterval(1)))
         // An old return is not refreshed by being active again without leaving.
         facts.apply(.becameActive, at: t0.addingTimeInterval(100))
         XCTAssertEqual(facts.returnedAt, t0.addingTimeInterval(4))
@@ -686,6 +687,62 @@ final class ImportHangAndRecordTests: XCTestCase {
         XCTAssertEqual(counts.headline(isScanning: false), "Nothing new")
         XCTAssertNotEqual(counts.headline(isScanning: false, listIncomplete: true), "Nothing new")
         XCTAssertNotEqual(ImportScanCounts().headline(isScanning: false, listIncomplete: true), "No photos or videos")
+    }
+
+    func testTheGridSaysTheListIsIncompleteBeforeAnythingIsImported() {
+        XCTAssertNil(ImportListingWording.incompleteNote(percent: nil, unreadable: 0))
+        XCTAssertEqual(ImportListingWording.incompleteNote(percent: 40, unreadable: 0), "only 40% of the card could be read")
+        XCTAssertEqual(ImportListingWording.incompleteNote(percent: nil, unreadable: 2), "2 folders or files couldn\u{2019}t be read")
+    }
+
+    // MARK: Sweep: the record of imports stops being writable after each photo in turn
+
+    func testTheRecordBreakingAfterAnyPhotoNeverLeadsToASecondCopyNowOrAfterARelaunch() async throws {
+        let count = 5
+        for mode in [ImportPipelineMode.oneAtATime, .pipelined] {
+            for breakAfter in 0...count {
+                try? FileManager.default.removeItem(at: directory)
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                let context = "\(mode), record breaks after \(breakAfter)"
+                let url = directory.appendingPathComponent("ledger.jsonl")
+                let ledger = ImportLedger(fileURL: url)
+                let source = makeSource(count)
+                let destination = UncertainPhotos()
+                destination.canRead = true
+                var copies = 0
+                source.beforeCopy = { _ in
+                    copies += 1
+                    if copies == breakAfter + 1 {
+                        // The record can no longer be written from here on (a folder stands where it goes).
+                        try? FileManager.default.removeItem(at: url)
+                        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+                    }
+                }
+                let engine = makeEngine(source, destination, ledger: ledger)
+                let units = ImportPlanner.units(for: source.items, options: ImportOptions())
+                let (first, after) = await engine.run(state: try engine.begin(units: units, options: ImportOptions()), units: units,
+                                                      mode: mode, isCancelled: { false }, onProgress: { _, _ in })
+                XCTAssertEqual(first.imported, count, context)
+                XCTAssertTrue(first.failed.isEmpty, context)
+                XCTAssertEqual(first.isSuccess, first.notRecorded == 0, context)
+                // Imported again in this launch: nothing twice.
+                source.beforeCopy = nil
+                let again = makeEngine(source, destination, ledger: ledger)
+                let (second, _) = await again.run(state: try again.begin(units: units, options: ImportOptions()), units: units,
+                                                  mode: mode, isCancelled: { false }, onProgress: { _, _ in })
+                XCTAssertEqual(second.imported, 0, context)
+                // Relaunch with the record writable again: the journal restores what is missing first.
+                try? FileManager.default.removeItem(at: url)
+                let relaunched = ImportLedger(fileURL: url)
+                XCTAssertTrue(ImporterModel.ledgerRestored(from: after, ledger: relaunched), context)
+                let third = makeEngine(source, destination, ledger: relaunched)
+                let (thirdSummary, _) = await third.run(state: try third.begin(units: units, options: ImportOptions()), units: units,
+                                                        mode: mode, isCancelled: { false }, onProgress: { _, _ in })
+                XCTAssertEqual(thirdSummary.imported, 0, context)
+                XCTAssertTrue(destination.adds.values.allSatisfy { $0 == 1 }, "\(context): \(destination.adds)")
+                XCTAssertEqual(destination.adds.count, count, context)
+            }
+        }
     }
 }
 

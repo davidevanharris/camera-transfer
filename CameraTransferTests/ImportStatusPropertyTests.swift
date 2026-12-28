@@ -92,6 +92,9 @@ final class ImportStatusPropertyTests: XCTestCase {
                 let text = note.title + " | " + note.body
                 XCTAssertNil(text.range(of: "-[0-9]", options: .regularExpression), "notification: \(text)")
                 for (a, b) in ofPairs(text) { XCTAssertLessThanOrEqual(a, b, "notification \"\(a) of \(b)\": \(text) / \(context)") }
+                if block.status == .needsYou, input.pauseCause == nil {
+                    XCTAssertFalse(note.body.contains("stopped"), "nothing stopped this run: \(text) / \(context)")
+                }
             }
         }
     }

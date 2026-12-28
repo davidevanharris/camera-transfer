@@ -42,6 +42,11 @@ enum ImportNotificationWording {
             // Everything went in; only the record that keeps them from being imported twice is not saved yet.
             return ImportNotificationContent(title: "\(card): \(block.word)",
                                              body: "\(ImportCountWording.photos(input.newlyAdded).capitalizedFirst) added to Photos. The app could not save its record of them yet. Open the app.")
+        case .needsYou where input.pauseCause == nil:
+            // The run went to the end (nothing stopped it): the card's list was incomplete, or something
+            // could not be checked. Never "stopped".
+            return ImportNotificationContent(title: "\(card): \(block.word)",
+                                             body: "\(safe) Open the app to see what it needs.")
         case .needsYou:
             switch input.pauseCause {
             case .disconnected?:

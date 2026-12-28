@@ -1067,6 +1067,11 @@ final class ImportEngine {
             box.summary.rawUnconfirmed = box.state.rawUnconfirmedIDs.count
             box.snapshot.rawChecksWaiting = box.summary.rawCheckPending
         }
+        // A record that could not be written earlier in the run and was written with a later one is not
+        // "not recorded" any more.
+        if box.sync({ $0.summary.notRecorded > 0 }), !ledger.hasUnsaved {
+            box.sync { $0.summary.notRecorded = 0 }
+        }
         // Clean up: the session's staging folder goes once nothing staged is left in it.
         let leftStaged = box.sync { !$0.state.stagedRecords.isEmpty }
         if !leftStaged { try? FileManager.default.removeItem(at: staging) }

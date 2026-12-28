@@ -83,6 +83,9 @@ struct ImportAppFacts: Equatable, Sendable {
     /// When the app last came back to the front after being left, or the phone was unlocked (nil: not
     /// since the app started). Card reading gives a source that iOS dropped a moment to come back.
     var returnedAt: Date?
+    /// The app resigned active since it last became active (seen as an event, not read at start): only
+    /// then is becoming active a return. Launching is not a return.
+    var resigned = false
 
     /// What the system told the app.
     enum Event: Equatable, Sendable {
@@ -95,10 +98,12 @@ struct ImportAppFacts: Equatable, Sendable {
     mutating func apply(_ event: Event, at now: Date) {
         switch event {
         case .becameActive:
-            if inForeground == false { returnedAt = now }
+            if resigned { returnedAt = now }
+            resigned = false
             inForeground = true
         case .willResignActive, .enteredBackground:
             inForeground = false
+            resigned = true
         case .willEnterForeground:
             returnedAt = now
         case .locked:

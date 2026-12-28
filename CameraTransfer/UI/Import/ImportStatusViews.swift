@@ -356,6 +356,10 @@ struct ImportScrollHeader: View {
     private var scanDetail: String? {
         var parts: [String] = []
         if case .listing(let text) = model.phase { parts.append(text) }
+        if !model.isScanning, let source = model.currentSource,
+           let note = ImportListingWording.incompleteNote(percent: source.incompleteListingPercent, unreadable: source.unreadableCount) {
+            parts.append(note)
+        }
         if let progress = model.enrichProgress {
             parts.append("reading dates \(progress.done) of \(progress.total)")
         }

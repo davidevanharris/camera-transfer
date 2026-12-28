@@ -283,6 +283,16 @@ enum ImportListingWording {
         if count == 0 { return "Reading \(sourceName)\u{2026}" }
         return "Reading \(sourceName)\u{2026} \(count.formatted()) files"
     }
+
+    /// Under the counts once the card is read: why the list may not be the whole card (nil: it is).
+    /// Said before anything is imported, not only on the Done screen.
+    static func incompleteNote(percent: Int?, unreadable: Int) -> String? {
+        if let percent { return "only \(max(0, min(99, percent)))% of the card could be read" }
+        if unreadable > 0 {
+            return (unreadable == 1 ? "1 folder or file" : "\(unreadable.formatted()) folders or files") + " couldn\u{2019}t be read"
+        }
+        return nil
+    }
 }
 
 // MARK: - The Import button
