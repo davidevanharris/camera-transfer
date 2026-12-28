@@ -110,6 +110,11 @@ enum TravelFixPlanner {
                     plan.undecided.append(TravelUndecided(id: item.id, reason: .cameraNotConfirmed, stillChanged: false))
                     continue
                 }
+                if let reading = item.cameraClock, clock.isAmbiguous(reading) {
+                    // Never a guessed hour: left as it is, and listed.
+                    plan.undecided.append(TravelUndecided(id: item.id, reason: .clockHourRepeatedOrSkipped, stillChanged: false))
+                    continue
+                }
                 if let reading = item.cameraClock {
                     let trueInstant = clock.instant(fromCameraClock: reading)
                     instant = trueInstant

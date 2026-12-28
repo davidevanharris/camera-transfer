@@ -123,7 +123,8 @@ enum LocationMatcher {
     /// Each camera photo (without a location) gets the location of the iPhone photo nearest in
     /// time, within 30 min. Photos close in time form a group with one confidence.
     static func match(photos: [(id: String, date: Date)], phone: [LocationPoint]) -> LocationMatchResult {
-        let sortedPhone = phone.sorted { $0.date < $1.date }
+        // A broken fix (0,0, out of range) is never passed on to a camera photo.
+        let sortedPhone = phone.filter(isUsable).sorted { $0.date < $1.date }
         var matched: [(id: String, date: Date, point: LocationPoint, diff: TimeInterval)] = []
         var unmatched = 0
         for photo in photos.sorted(by: { $0.date < $1.date }) {
@@ -161,6 +162,24 @@ enum LocationMatcher {
         }
         close()
         return LocationMatchResult(groups: groups, unmatched: unmatched)
+    }
+
+    /// Finite, in range, and not the 0,0 a broken GPS fix sometimes leaves.
+    static func isUsable(_ point: LocationPoint) -> Bool {
+        guard point.latitude.isFinite, point.longitude.isFinite,
+              (-90...90).contains(point.latitude), (-180...180).contains(point.longitude) else { return false }
+        return !(abs(point.latitude) < 0.0001 && abs(point.longitude) < 0.0001)
+    }
+
+    /// Smallest radius written with a matched location: it is borrowed from another photo, never exact.
+    static let minimumRadiusMetres: Double = 100
+
+    /// The location written to Photos: marked approximate by its radius (the group's spread, at least
+    /// 100 m), never as an exact fix.
+    static func clLocation(for point: LocationPoint, in group: LocationMatchGroup) -> CLLocation {
+        let radius = max(minimumRadiusMetres, group.spreadMetres.isFinite ? group.spreadMetres : 0)
+        return CLLocation(coordinate: CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude), altitude: 0,
+                          horizontalAccuracy: radius, verticalAccuracy: -1, timestamp: point.date)
     }
 
     static func nearest(to date: Date, in sorted: [LocationPoint]) -> LocationPoint? {

@@ -24,8 +24,12 @@ final class CameraNetworkKeeperTests: XCTestCase {
         super.tearDown()
     }
 
-    func testJoinIsPersistentSoDownloadsCanGoOnInTheBackground() {
-        XCTAssertTrue(HotspotJoiner.keepsNetworkInBackground)
+    /// Kept joined only where a continued task can go on downloading in the background; otherwise
+    /// join-once (iOS removes it when the app ends, so it never rejoins the camera by itself).
+    func testJoinIsPersistentOnlyWhereDownloadsCanGoOnInTheBackground() {
+        XCTAssertTrue(HotspotJoiner.joinsToLast(continuedTaskAvailable: true))
+        XCTAssertFalse(HotspotJoiner.joinsToLast(continuedTaskAvailable: false))
+        XCTAssertEqual(HotspotJoiner.keepsNetworkInBackground, BackgroundWork.defaultScheduler() != nil)
     }
 
     func testPolicy() {

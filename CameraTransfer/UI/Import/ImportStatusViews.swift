@@ -324,7 +324,7 @@ struct ImportScrollHeader: View {
                 ProgressView().controlSize(.small)
             }
             VStack(alignment: .leading, spacing: 1) {
-                Text(model.scanCounts.headline(isScanning: model.isScanning))
+                Text(model.scanCounts.headline(isScanning: model.isScanning, listIncomplete: model.currentListIncomplete))
                     .font(.headline.monospaced())
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.numericText())
@@ -356,6 +356,10 @@ struct ImportScrollHeader: View {
     private var scanDetail: String? {
         var parts: [String] = []
         if case .listing(let text) = model.phase { parts.append(text) }
+        if !model.isScanning, let source = model.currentSource,
+           let note = ImportListingWording.incompleteNote(percent: source.incompleteListingPercent, unreadable: source.unreadableCount) {
+            parts.append(note)
+        }
         if let progress = model.enrichProgress {
             parts.append("reading dates \(progress.done) of \(progress.total)")
         }
@@ -671,11 +675,18 @@ struct ImportStateBody: View {
             .background(cardSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .padding(.horizontal, Spacing.screen)
             if model.uncertainFailedCount > 0 {
-                Text("\(model.uncertainFailedCount) may already be in Photos (the app ended while adding them). Try Again leaves them alone; check Photos first.")
+                Text("\(ImportCountWording.photos(model.uncertainFailedCount).capitalizedFirst) may already be in Photos (the import stopped or Photos reported an error while adding them). Try Again leaves them alone; check Photos first.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, Spacing.screen + Spacing.xs)
+                if !model.isImporting {
+                    // The reason on each of them names this button: it must exist (asked first, with the count).
+                    Button("\(ImportDuplicateGuard.addAnywayTitle)\u{2026}") { model.asksToAddUncertain = true }
+                        .font(.body)
+                        .frame(minHeight: HitTarget.minimum)
+                        .padding(.horizontal, Spacing.screen + Spacing.xs)
+                }
             }
         }
     }
@@ -832,11 +843,19 @@ struct ImportStatusConfirmations: ViewModifier {
             } message: {
                 Text(ImportEndWording.message(added: counts.added, left: counts.left, cardName: cardName))
             }
+            .alert(ImportDuplicateGuard.addAnywayQuestion(model.uncertainFailedCount), isPresented: $model.asksToAddUncertain) {
+                Button("\(ImportDuplicateGuard.addAnywayTitle)") { model.retryFailed(addUncertain: true) }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(ImportDuplicateGuard.addAnywayMessage)
+            }
             .alert("Delete \(ImportCountWording.files(model.deletableItems.count)) from the card?", isPresented: $model.asksToDeleteFromCard) {
                 Button(model.deletableItems.count == 1 ? "Delete 1 File" : "Delete \(model.deletableItems.count.formatted()) Files", role: .destructive) { model.deleteFromSource() }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text(ImportDeleteWording.message(model.deletableItems, cardName: model.currentSource?.displayName ?? "the card"))
+                Text(ImportDeleteWording.message(model.deletableItems, cardName: model.currentSource?.displayName ?? "the card",
+                                                 destination: model.session?.header.options.destination ?? .photos,
+                                                 keptOnCard: model.keptOnCard.count))
             }
     }
 }

@@ -187,6 +187,7 @@ struct EditorExportDocument: FileDocument {
 struct EditorExportView: View {
     @Bindable var model: VideoEditorModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isCompactHeight) private var compactHeight
     @State private var settings = EditorExportSettings()
     @State private var onlyRange = false
     @State private var fileToSave: URL?
@@ -273,7 +274,11 @@ struct EditorExportView: View {
     }
 
     private var exportButtons: some View {
-        VStack(spacing: Spacing.s) {
+        // Phone landscape: side by side, so the two buttons take one row of the short screen
+        // (`CompactHeightLayout.bottomActionsInOneRow`).
+        let layout = CompactHeightLayout.bottomActionsInOneRow(compactHeight: compactHeight)
+            ? AnyLayout(HStackLayout(spacing: Spacing.m)) : AnyLayout(VStackLayout(spacing: Spacing.s))
+        return layout {
             Button {
                 model.startExport(effectiveSettings, destination: .photos)
             } label: {
@@ -289,7 +294,7 @@ struct EditorExportView: View {
             .buttonStyle(.bordered)
         }
         .padding(.horizontal, Spacing.l)
-        .padding(.vertical, Spacing.m)
+        .padding(.vertical, compactHeight ? Spacing.s : Spacing.m)
         .background(.bar)
     }
 

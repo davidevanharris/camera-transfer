@@ -106,6 +106,10 @@ enum CameraError: LocalizedError, Equatable {
 
     /// Turns any error into a sentence suitable for showing in the UI.
     static func userMessage(for error: Error, baseURL: URL?) -> String {
+        // This device is full: not the camera's fault (it used to say "Move closer to the camera").
+        if isStorageFull(error) {
+            return "This \(DeviceWords.word) is full, so the file could not be saved. It is still on the camera. Free up space in Settings \u{203A} General \u{203A} \(DeviceWords.word) Storage, then try again."
+        }
         if let urlError = error as? URLError {
             let host = baseURL?.host ?? "the camera"
             switch urlError.code {
@@ -124,6 +128,17 @@ enum CameraError: LocalizedError, Equatable {
             return description
         }
         return error.localizedDescription
+    }
+
+    /// The download could not be written because this device has no free space (URLSession's write
+    /// failures, the file system's "out of space", or either one underneath another error).
+    static func isStorageFull(_ error: Error) -> Bool {
+        if let urlError = error as? URLError, [.cannotWriteToFile, .cannotCreateFile].contains(urlError.code) { return true }
+        let nsError = error as NSError
+        if nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileWriteOutOfSpaceError { return true }
+        if nsError.domain == NSPOSIXErrorDomain && nsError.code == Int(ENOSPC) { return true }
+        if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? Error { return isStorageFull(underlying) }
+        return false
     }
 }
 
@@ -265,8 +280,10 @@ final class CameraHTTP: @unchecked Sendable {
 
         // rename(2) atomically replaces any existing file at the destination.
         if rename(partURL.path, destination.path) != 0 {
-            let message = String(cString: strerror(errno))
+            let code = errno
+            let message = String(cString: strerror(code))
             try? fileManager.removeItem(at: partURL)
+            if code == ENOSPC { throw POSIXError(.ENOSPC) }
             throw CameraError.badResponse("could not save file (\(message))")
         }
         progress(1.0)

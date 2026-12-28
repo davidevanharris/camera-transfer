@@ -337,7 +337,7 @@ struct CullFullScreenViewer: View {
                 focusBox(size: size, pixels: pixels, id: id)
             }
             if comparing && showsOverlay {
-                paneChip(id, index: index, isActive: isActive)
+                paneChip(id, index: index, isActive: isActive, paneWidth: size.width - chipInset.leading - chipInset.trailing)
                     .padding(chipInset)
             }
         }
@@ -381,11 +381,14 @@ struct CullFullScreenViewer: View {
 
     /// "A Frame 4 ⌄" over each compare photo: a menu of the burst's frames, so either pane can be
     /// replaced; B also has Previous and Next (design spec v2, screen 17).
-    private func paneChip(_ id: CullContentID, index: Int, isActive: Bool) -> some View {
+    private func paneChip(_ id: CullContentID, index: Int, isActive: Bool, paneWidth: CGFloat) -> some View {
         let letter = index == 0 ? "A" : "B"
+        let showsWord = CompactHeightLayout.compareChipShowsDecisionWord(paneWidth: Double(paneWidth),
+                                                                         hasSteps: index == 1 && !usesStackedCompare)
         // Rebuilt only when what the chip and its menu show changes, not on every analysis update.
         let key = ChipMenuKey(frames: frames, id: id, letter: letter, isActive: isActive, decision: model.decision(id),
-                              favorite: model.isFavorite(id), suggested: isSuggested(id), stacked: usesStackedCompare)
+                              favorite: model.isFavorite(id), suggested: isSuggested(id), stacked: usesStackedCompare,
+                              showsWord: showsWord)
         return HStack(spacing: 4) {
             StableMenu(key: key) {
                 ForEach(frames, id: \.self) { frame in
@@ -401,7 +404,7 @@ struct CullFullScreenViewer: View {
                     }
                 }
             } label: {
-                chipLabel(id, letter: letter, isActive: isActive)
+                chipLabel(id, letter: letter, isActive: isActive, showsWord: showsWord)
             }
             .equatable()
             .accessibilityLabel(chipAccessibilityLabel(id, letter: letter))
@@ -422,6 +425,7 @@ struct CullFullScreenViewer: View {
         let favorite: Bool
         let suggested: Bool
         let stacked: Bool
+        let showsWord: Bool
     }
 
     private struct MoreMenuKey: Equatable {
@@ -453,7 +457,7 @@ struct CullFullScreenViewer: View {
         .accessibilityLabel(label)
     }
 
-    private func chipLabel(_ id: CullContentID, letter: String, isActive: Bool) -> some View {
+    private func chipLabel(_ id: CullContentID, letter: String, isActive: Bool, showsWord: Bool = true) -> some View {
         HStack(spacing: 6) {
             Text(letter)
                 .font(.caption.weight(.heavy))
@@ -466,11 +470,13 @@ struct CullFullScreenViewer: View {
                 .fixedSize()
             // The photo's border shows its decision; the half-width chips of the stacked layout keep to
             // the letter and the frame so the words never break.
-            switch usesStackedCompare ? CullDecision.undecided : model.decision(id) {
+            // A narrow side-by-side pane (phone landscape) keeps to them as well (`compareChipShowsDecisionWord`).
+            let words = showsWord && !usesStackedCompare
+            switch words ? model.decision(id) : CullDecision.undecided {
             case .keep: Label("Kept", systemImage: "checkmark").labelStyle(.titleAndIcon)
             case .reject: Label("Rejected", systemImage: "xmark").labelStyle(.titleAndIcon)
             case .undecided:
-                if !usesStackedCompare, let suggestion = model.burst(id)?.ranks[id]?.suggestion, suggestion == .best || suggestion == .keep {
+                if words, let suggestion = model.burst(id)?.ranks[id]?.suggestion, suggestion == .best || suggestion == .keep {
                     Label("Suggested", systemImage: "sparkles").labelStyle(.titleAndIcon)
                 }
             }
@@ -1286,6 +1292,8 @@ struct CullFullScreenViewer: View {
     /// Double-tap: zoomed in -> fit; at fit -> 100% on the tapped point of that photo. In Focus Check the
     /// box moves to the tapped point instead.
     private func doubleTap(at point: CGPoint, pane index: Int) {
+        // A double-tap on a pane that went (compare ended in the same moment) is ignored, as Keep and Reject are.
+        guard panes.ids.indices.contains(index) else { return }
         panes.activate(index)
         let id = panes.ids[index]
         if focusCheckOn && !panes.isComparing {

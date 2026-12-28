@@ -177,6 +177,13 @@ final class TravelPhoneCache: @unchecked Sendable {
 
 // MARK: - The library
 
+enum TravelWriteError: LocalizedError {
+    case cannotRecordUndo
+    var errorDescription: String? {
+        "This app could not save what it would change, so it could not be undone. Nothing was changed"
+    }
+}
+
 struct TravelPhotoLibrary: TravelLibraryProviding {
     static let batchSize = 100
 
@@ -237,9 +244,15 @@ struct TravelPhotoLibrary: TravelLibraryProviding {
         }.value
     }
 
+    /// Photos that never stand for where the iPhone was: ones this app imported (linked) and ones whose
+    /// location an earlier run only estimated (else each run would stretch estimates from estimates).
+    static func notTimelineSamples(linked: Set<String>, store: TravelChangeStore) -> Set<String> {
+        linked.union(store.approximateLocationIDs())
+    }
+
     private static func buildTimeline(from start: Date, to end: Date, progress: (String) -> Void) -> TravelTimeline {
         let cache = TravelPhoneCache.shared
-        let linked = Set(linksByAsset().keys)
+        let linked = notTimelineSamples(linked: Set(linksByAsset().keys), store: TravelChangeStore.shared)
         var samples: [PhoneSample] = []
         var toConfirm: [(PHAsset, PhoneSample)] = []
         var seen = 0
@@ -438,8 +451,8 @@ struct TravelPhotoLibrary: TravelLibraryProviding {
                              addedToAlbum: album != nil && change.location != nil && !already.contains(change.id))
         }
         var run = TravelRun(scopeTitle: scopeTitle, sessionID: sessionID, items: records)
-        // Recorded first: if the app stops mid-way, what was written can still be undone.
-        TravelChangeStore.shared.save(run)
+        // Recorded first: if the app stops mid-way, what was written can still be undone. No record, no change.
+        guard TravelChangeStore.shared.save(run) else { throw TravelWriteError.cannotRecordUndo }
         let byID = Dictionary(plan.changes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let albumIDs = Set(records.filter(\.addedToAlbum).map(\.assetID))
         var done = 0
@@ -510,6 +523,7 @@ struct TravelPhotoLibrary: TravelLibraryProviding {
         let albumSet = Set(plan.albumAssets)
         let touched = Array(Set(plan.setDates.keys).union(plan.setLocations.keys).union(albumSet))
         var restored = 0
+        var failed = 0
         for start in stride(from: 0, to: touched.count, by: batchSize) {
             let assets = ImportPhotosMetadata.assets(Array(touched[start..<min(touched.count, start + batchSize)]))
             let albumAssets = assets.filter { albumSet.contains($0.localIdentifier) }
@@ -530,11 +544,13 @@ struct TravelPhotoLibrary: TravelLibraryProviding {
                 }
                 restored += assets.filter { plan.setDates[$0.localIdentifier] != nil || plan.setLocations[$0.localIdentifier] != nil }.count
             } catch {
+                failed += assets.filter { plan.setDates[$0.localIdentifier] != nil || plan.setLocations[$0.localIdentifier] != nil }.count
                 ImportLog.shared.append("Photos did not accept part of the \(undo ? "undo" : "redo"): \(error.localizedDescription)")
             }
         }
-        TravelChangeStore.shared.setState(run.id, undo ? .undone : .applied)
-        ImportLog.shared.append("\(undo ? "Undid" : "Redid") a time and location change on \(restored) photos")
-        return TravelUndoPlanner.outcome(undo: undo, restored: restored, plan: plan)
+        let state = TravelUndoPlanner.finalState(undo: undo, failed: failed, previous: run.state)
+        if state != run.state { TravelChangeStore.shared.setState(run.id, state) }
+        ImportLog.shared.append("\(undo ? "Undid" : "Redid") a time and location change on \(restored) photos (\(failed) not accepted)")
+        return TravelUndoPlanner.outcome(undo: undo, restored: restored, failed: failed, plan: plan)
     }
 }

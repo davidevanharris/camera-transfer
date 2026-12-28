@@ -423,6 +423,21 @@ final class LibraryAnalysisEngineTests: LibraryAnalysisTestCase {
         XCTAssertEqual(outcome, .finished)
     }
 
+    func testSelectedPhotosAccessKeepsResultsForTheRestOfTheLibrary() async {
+        let stubs = laStubs(years: [2024, 2025], perYear: 5)
+        let library = LAFakeLibrary(stubs)
+        _ = await makeEngine(library, LAFakeAnalyzer()).run(stop: LAStopFlag())
+        XCTAssertEqual(store.counts().analysed, 10)
+        // Access changed to "Selected Photos" with one photo picked: the other nine are out of sight, not gone.
+        library.set(Array(stubs.prefix(1)))
+        library.accessValue = .limited
+        _ = await makeEngine(library, LAFakeAnalyzer()).run(stop: LAStopFlag())
+        XCTAssertEqual(store.counts().rows, 10)
+        library.set([])
+        _ = await makeEngine(library, LAFakeAnalyzer()).run(stop: LAStopFlag())
+        XCTAssertEqual(store.counts().rows, 10, "no photos picked must not delete every result")
+    }
+
     // MARK: Planner and budget
 
     func testPlannerSortsNewestFirstAndSkipsDone() {
@@ -529,3 +544,40 @@ final class LibraryAnalysisEngineTests: LibraryAnalysisTestCase {
     }
 }
 
+
+/// The statistics read the store a page at a time and leave it free while they work (a heart tap on the
+/// main thread waited for the whole read on a large library).
+final class LibraryAnalysisStorePagingTests: LibraryAnalysisTestCase {
+    private func done(_ id: String, make: String?, created: Double?) -> LARecord {
+        var record = LARecord(stub: LAAssetStub(id: id, modified: 1, created: created), status: .done)
+        record.exif.make = make
+        return record
+    }
+
+    func testEveryFinishedRowComesOnceInCameraOrderAcrossPages() {
+        let store = self.store
+        let records = [done("e", make: "Zed", created: 5), done("a", make: nil, created: nil), done("c", make: "Acme", created: 2),
+                       done("b", make: "Acme", created: 1), done("d", make: "Acme", created: 2)]
+        for record in records { store.save(record, calendar: LATestCalendar.utc) }
+        var seen: [String] = []
+        store.enumerateDone(pageSize: 2) { seen.append($0.stub.id) }
+        XCTAssertEqual(seen, ["a", "b", "c", "d", "e"])
+    }
+
+    func testTheStoreIsFreeWhileTheStatisticsWork() {
+        let store = self.store
+        for index in 0..<3 { store.save(done("p\(index)", make: "Acme", created: Double(index)), calendar: LATestCalendar.utc) }
+        var waited = false
+        store.enumerateDone { _ in
+            guard !waited else { return }
+            waited = true
+            let answered = DispatchSemaphore(value: 0)
+            DispatchQueue.global().async {
+                _ = store.counts()
+                answered.signal()
+            }
+            XCTAssertEqual(answered.wait(timeout: .now() + 2), .success, "another caller waited for the whole read")
+        }
+        XCTAssertTrue(waited)
+    }
+}

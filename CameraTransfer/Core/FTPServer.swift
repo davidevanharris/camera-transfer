@@ -91,9 +91,11 @@ final class FTPServer: @unchecked Sendable {
     }
 
     func stop() {
-        queue.async { [weak self] in
-            self?.stopOnQueue()
-            self?.emit(.stopped)
+        // Strong on purpose: the caller usually drops its reference right after stop(), and a weak
+        // capture would then leave the listener and every connection running with nobody to stop them.
+        queue.async {
+            self.stopOnQueue()
+            self.emit(.stopped)
         }
     }
 
@@ -173,6 +175,8 @@ final class FTPControlConnection: @unchecked Sendable {
         default:
             self.remoteName = "\(connection.endpoint)"
         }
+        // Active-mode data connections go back only to this peer (no bounce to another host).
+        session.peerAddress = remoteName
     }
 
     func start() {

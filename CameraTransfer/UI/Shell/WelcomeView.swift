@@ -11,6 +11,7 @@ struct WelcomeView: View {
     @State private var photosStatus = PHPhotoLibrary.authorizationStatus(for: .addOnly)
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isCompactHeight) private var compactHeight
 
     static let pageCount = 3
 
@@ -39,8 +40,33 @@ struct WelcomeView: View {
     }
 
     private var bottomBar: some View {
-        VStack(spacing: Spacing.s) {
-            pageDots
+        // Phone landscape: the dots and the buttons in one row, so the bar takes one row of the short screen
+        // instead of three (`CompactHeightLayout.bottomActionsInOneRow`).
+        let oneRow = CompactHeightLayout.bottomActionsInOneRow(compactHeight: compactHeight)
+        return Group {
+            if oneRow {
+                HStack(spacing: Spacing.m) {
+                    pageDots
+                    buttons
+                }
+            } else {
+                VStack(spacing: Spacing.s) {
+                    pageDots
+                    buttons
+                }
+            }
+        }
+        .padding(.horizontal, Spacing.xl)
+        .padding(.top, Spacing.s)
+        .padding(.bottom, oneRow ? Spacing.xs : Spacing.l)
+        .frame(maxWidth: Spacing.readableWidth)
+        // The bar spans the screen; only its buttons keep the readable width (iPad).
+        .frame(maxWidth: .infinity)
+        .background(.bar)
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
             if page < Self.pageCount - 1 {
                 Button("Continue") { withAnimation(reduceMotion ? nil : .default) { page += 1 } }
                     .buttonStyle(.ds(.primary))
@@ -58,14 +84,6 @@ struct WelcomeView: View {
                     .buttonStyle(.ds(.secondary))
                     .accessibilityHint("Closes the welcome without asking. iOS asks at the first import.")
             }
-        }
-        .padding(.horizontal, Spacing.xl)
-        .padding(.top, Spacing.s)
-        .padding(.bottom, Spacing.l)
-        .frame(maxWidth: Spacing.readableWidth)
-        // The bar spans the screen; only its buttons keep the readable width (iPad).
-        .frame(maxWidth: .infinity)
-        .background(.bar)
     }
 
     private var pageDots: some View {

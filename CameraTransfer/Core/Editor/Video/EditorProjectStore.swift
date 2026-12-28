@@ -241,6 +241,8 @@ final class EditorAutosaver {
     private var task: Task<Void, Never>?
     private(set) var lastError: String?
     var onSaved: (() -> Void)?
+    /// Called on the main actor when a save fails (the editor shows it).
+    var onFailed: ((String) -> Void)?
 
     init(store: EditorProjectStore = .shared, delay: Duration = .seconds(1)) {
         self.store = store
@@ -259,17 +261,27 @@ final class EditorAutosaver {
         }
     }
 
-    func flush() {
+    /// Saves what is pending now. False when the save failed: the project stays pending (a later flush
+    /// or edit tries again), and `onFailed` says so.
+    @discardableResult
+    func flush() -> Bool {
         task?.cancel()
         task = nil
-        guard let project = pending else { return }
-        pending = nil
+        guard let project = pending else { return true }
         do {
             try store.save(project)
+            if pending == project { pending = nil }
             lastError = nil
             onSaved?()
+            return true
         } catch {
-            lastError = PlainError.line("Couldn't save the project. The last saved version is kept. Free some space and try again.", detail: error.localizedDescription)
+            let text = PlainError.line("Couldn't save the project. The last saved version is kept. Free some space and try again.", detail: error.localizedDescription)
+            lastError = text
+            onFailed?(text)
+            return false
         }
     }
+
+    /// Something is not saved yet (an edit waiting for the delay, or a save that failed).
+    var hasUnsaved: Bool { pending != nil }
 }

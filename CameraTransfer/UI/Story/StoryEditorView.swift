@@ -698,7 +698,7 @@ struct StoryRefineSheet: View {
             draft.toggle(chip.change)
             messages = []
         } label: {
-            Label(chip.title, systemImage: on ? "checkmark" : "plus")
+            ChipLabel(title: chip.title, symbol: on ? "checkmark" : "plus")
                 .font(.subheadline.weight(.semibold))
                 .padding(.horizontal, Spacing.m)
                 .frame(minHeight: HitTarget.minimum)
@@ -741,6 +741,23 @@ struct StoryChipFlow: Layout {
     private static func size(of view: LayoutSubview, width: CGFloat) -> CGSize {
         let size = view.sizeThatFits(.unspecified)
         return size.width > width ? view.sizeThatFits(ProposedViewSize(width: width, height: nil)) : size
+    }
+}
+
+/// A chip's symbol and words for `StoryChipFlow`. Not a `Label`: in a Form row a Label takes the list's style,
+/// which measured the words at no width when the flow asked for the chip's natural size, leaving tall pills
+/// with only the symbol (Refine Edit, the video editor's Picture panel).
+struct ChipLabel: View {
+    let title: String
+    let symbol: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: symbol)
+                .accessibilityHidden(true)
+            Text(title)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

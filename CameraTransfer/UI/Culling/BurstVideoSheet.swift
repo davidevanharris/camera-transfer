@@ -31,10 +31,16 @@ struct BurstVideoSheet: View {
 
     var body: some View {
         NavigationStack {
+            // Phone landscape: the preview beside the settings at the full height (`LandscapePreviewSplit`).
+            LandscapePreviewSplit {
+                preview(height: nil)
+            } content: { showsPreview in
             Form {
-                Section {
-                    preview
-                        .listRowInsets(EdgeInsets())
+                if showsPreview {
+                    Section {
+                        preview(height: 220)
+                            .listRowInsets(EdgeInsets())
+                    }
                 }
                 Section {
                     Stepper("Starts at Frame \(start + 1)", value: $start, in: 0...max(0, frames.count - 1))
@@ -98,6 +104,7 @@ struct BurstVideoSheet: View {
                          : "Saved to Photos as a new video. The \(frames.count) photos are not changed.")
                 }
             }
+            }
             .navigationTitle("Burst to Video")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -122,7 +129,7 @@ struct BurstVideoSheet: View {
     // MARK: Preview
 
     /// Plays the chosen photos at the chosen speed (from the small previews; paused with Reduce Motion).
-    private var preview: some View {
+    private func preview(height: CGFloat?) -> some View {
         let sequence = BurstVideoPlan.sequence(photos, options: options)
         let fps = Double(options.speed.fps)
         return TimelineView(.periodic(from: .now, by: 1 / fps)) { context in
@@ -159,7 +166,8 @@ struct BurstVideoSheet: View {
                 }
             }
         }
-        .frame(height: 220)
+        .frame(height: height)
+        .frame(maxHeight: height == nil ? .infinity : nil)
     }
 
     private func loadPreviews() async {

@@ -122,7 +122,19 @@ enum TravelUndoPlanner {
         return abs(a - lat) <= MetadataUndoPlanner.coordinateTolerance && abs(b - lon) <= MetadataUndoPlanner.coordinateTolerance
     }
 
-    static func outcome(undo: Bool, restored: Int, plan: Plan) -> String {
+    /// The run's state after an undo or redo: it only changes when Photos took every part, so a run that
+    /// is still partly applied keeps offering Undo.
+    static func finalState(undo: Bool, failed: Int, previous: TravelRun.State) -> TravelRun.State {
+        guard failed == 0 else { return previous }
+        return undo ? .undone : .applied
+    }
+
+    static func outcome(undo: Bool, restored: Int, failed: Int = 0, plan: Plan) -> String {
+        if failed > 0 {
+            let done = undo ? "Undid the change on \(TravelFixPlanner.photos(restored))" : "Applied the change again to \(TravelFixPlanner.photos(restored))"
+            let left = undo ? "they still have the change" : "they still don't have it"
+            return "\(done). Photos did not accept it for \(TravelFixPlanner.photos(failed)): \(left). Try again."
+        }
         var text = undo ? (restored == 0 ? "Nothing needed undoing." : "Undid the change on \(TravelFixPlanner.photos(restored)).")
             : (restored == 0 ? "Nothing needed redoing." : "Applied the change again to \(TravelFixPlanner.photos(restored)).")
         var reasons: [String] = []
@@ -169,16 +181,18 @@ final class TravelChangeStore: @unchecked Sendable {
     }
 
     /// Adds or replaces a run (written before Photos is changed, then updated, so an interrupted run can
-    /// still be undone).
-    func save(_ run: TravelRun) {
+    /// still be undone). False when the record could not be kept (an unreadable file, a full disk):
+    /// nothing may then be written to Photos, because it could not be undone.
+    @discardableResult
+    func save(_ run: TravelRun) -> Bool {
         lock.lock()
         defer { lock.unlock() }
-        guard let loaded = loadRunsForWriting() else { return }
+        guard let loaded = loadRunsForWriting() else { return false }
         var all = loaded.filter { $0.id != run.id }
         all.append(run)
         all.sort { $0.appliedAt > $1.appliedAt }
-        write(all, to: runsURL)
         cachedApproximate = nil
+        return write(all, to: runsURL)
     }
 
     func setState(_ id: String, _ state: TravelRun.State, at date: Date = Date()) {
@@ -226,9 +240,11 @@ final class TravelChangeStore: @unchecked Sendable {
         return try? JSONDecoder().decode([TravelRun].self, from: data)
     }
 
-    private func write<T: Encodable>(_ value: T, to url: URL) {
-        guard let data = try? JSONEncoder().encode(value) else { return }
+    @discardableResult
+    private func write<T: Encodable>(_ value: T, to url: URL) -> Bool {
+        guard let data = try? JSONEncoder().encode(value) else { return false }
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        try? data.write(to: url, options: .atomic)
+        do { try data.write(to: url, options: .atomic) } catch { return false }
+        return true
     }
 }

@@ -111,17 +111,24 @@ enum CullPeopleScoring {
                         allowGroup: Bool = true) -> [CullContentID: (bonus: Double, why: CullPeopleWhy)] {
         let withFaces = faces.filter { !$0.value.isEmpty }
         guard frameCount > 0, Double(withFaces.count) >= Double(frameCount) / 2 else { return [:] }
-        let maxSharpness = withFaces.values.flatMap { $0 }.compactMap(\.sharpness).max() ?? 0
-        var scores: [CullContentID: FrameScore] = [:]
-        for (id, list) in withFaces {
-            if let score = frameScore(list, maxFaceSharpness: maxSharpness, config: config) { scores[id] = score }
-        }
-        let bestCount = scores.values.map(\.smilingEyesOpen).max() ?? 0
-        let bestFlattering = scores.values.map(\.flattering).max() ?? 0
         // Two or more people (GroupPeople.swift): the group term is the share of people smiling, with eyes
         // open and looking at the camera, out of the burst's stable people count, relative to the burst's
         // best frame. Otherwise as before.
         let groups = allowGroup ? GroupPeople.burst(withFaces, config: config) : nil
+        // In a group, "most flattering" is over the people the group score counts: a small face far behind
+        // the group (a bystander) or one mostly cut off by the edge does not pull a frame down. Otherwise
+        // (and when no face of a frame counts) every face, as before.
+        let flatteringFaces: [CullContentID: [CullFace]] = groups == nil ? withFaces : withFaces.mapValues { list in
+            let counted = GroupPeople.counted(list)
+            return counted.isEmpty ? list : counted
+        }
+        let maxSharpness = flatteringFaces.values.flatMap { $0 }.compactMap(\.sharpness).max() ?? 0
+        var scores: [CullContentID: FrameScore] = [:]
+        for (id, list) in flatteringFaces {
+            if let score = frameScore(list, maxFaceSharpness: maxSharpness, config: config) { scores[id] = score }
+        }
+        let bestCount = scores.values.map(\.smilingEyesOpen).max() ?? 0
+        let bestFlattering = scores.values.map(\.flattering).max() ?? 0
         let bestGroup = groups?.values.max { $1.isBetter(than: $0) }
         var result: [CullContentID: (bonus: Double, why: CullPeopleWhy)] = [:]
         for (id, score) in scores {

@@ -83,6 +83,11 @@ enum PhotoEditBatch {
             var renderOptions = PhotoEditRenderOptions(quality: .final, fullSize: original.fullSize)
             renderOptions.aiMasks = aiMasks(for: document, original: original)
             renderOptions.layerImages = layerImages(for: document, store: store)
+            // As the editor's own saves: a mask Vision did not find, or a missing layer picture, is never
+            // left out silently (the file would lack part of the edit).
+            let missing = PhotoEditSaveReadiness.missing(document, aiMasks: Set(renderOptions.aiMasks.keys),
+                                                         layerImages: Set(renderOptions.layerImages.keys))
+            guard missing.isEmpty else { return PhotoEditBatchItemResult(name: name, problem: PhotoEditSaveReadiness.refusal(missing)) }
             guard let image = PhotoEditSaver.renderFull(document, original: original, options: renderOptions) else {
                 return PhotoEditBatchItemResult(name: name, problem: PhotoEditSaveError.renderFailed.localizedDescription)
             }

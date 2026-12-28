@@ -45,6 +45,7 @@ enum EditorEditError: LocalizedError, Equatable {
     case notVideo
     case noMediaLeft
     case outsideClip
+    case nearTransition
 
     var errorDescription: String? {
         switch self {
@@ -53,6 +54,7 @@ enum EditorEditError: LocalizedError, Equatable {
         case .notVideo: return "Only video clips can do that."
         case .noMediaLeft: return "There is no more video in the original to show."
         case .outsideClip: return "The playhead is not inside a clip."
+        case .nearTransition: return "That is too close to a transition: cutting there would shorten it and move everything after it. Move the playhead further from the transition."
         }
     }
 }
@@ -420,6 +422,7 @@ extension EditorProject {
     /// Blade: splits the storyline clip under `time`. Returns the new (second) clip's id.
     @discardableResult
     mutating func split(at time: EditorTime) throws -> UUID {
+        let unsplit = self
         let current = layout
         guard let index = current.index(at: time) else { throw EditorEditError.outsideClip }
         let local = time - current.starts[index]
@@ -440,6 +443,12 @@ extension EditorProject {
         }
         for i in captions.segments.indices where captions.segments[i].anchor.clipID == clip.id && captions.segments[i].anchor.offset >= local {
             captions.segments[i].anchor = EditorAnchor(clipID: second.id, offset: captions.segments[i].anchor.offset - local)
+        }
+        // A transition is at most half as long as either clip it joins: a piece cut too short beside one
+        // would shorten the transition and move everything after the cut. Such a cut is refused.
+        if layout.duration != current.duration {
+            self = unsplit
+            throw EditorEditError.nearTransition
         }
         touch()
         return second.id

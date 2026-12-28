@@ -441,8 +441,18 @@ enum EditorExportFiles {
         return folder.appendingPathComponent(name + "." + fileExtension)
     }
 
-    static func clear() {
-        try? FileManager.default.removeItem(at: folder)
+    /// Removes earlier exports before a new one, except `keeping` (the file the last export left for the
+    /// person to save or share, for example one Photos refused: it may be the only copy).
+    static func clear(keeping: URL? = nil, in root: URL? = nil) {
+        let base = root ?? folder
+        guard let kept = keeping?.deletingLastPathComponent().standardizedFileURL else {
+            try? FileManager.default.removeItem(at: base)
+            return
+        }
+        let entries = (try? FileManager.default.contentsOfDirectory(at: base, includingPropertiesForKeys: nil)) ?? []
+        for entry in entries where entry.standardizedFileURL != kept {
+            try? FileManager.default.removeItem(at: entry)
+        }
     }
 
     /// The temporary name an export is written under until it is complete ("Name.mov.partial").

@@ -736,7 +736,7 @@ struct LTLiveAlbumWriter: LTAlbumWriting {
         if let folder {
             guard let list = existingFolder(folder) else { return nil }
             PHCollection.fetchCollections(in: list, options: nil).enumerateObjects { collection, _, stop in
-                if let album = collection as? PHAssetCollection, album.localizedTitle == title {
+                if let album = collection as? PHAssetCollection, album.localizedTitle == title, album.canPerform(.addContent) {
                     found = album.localIdentifier
                     stop.pointee = true
                 }
@@ -820,7 +820,11 @@ struct LTLiveAlbumWriter: LTAlbumWriting {
             throw LTError.albumUnavailable
         }
         // Only the user's own items can go into an album (not items of shared albums).
-        let assets = LTPhotoKit.assets(identifiers).filter { $0.sourceType.contains(.typeUserLibrary) }
+        let mine = LTPhotoKit.assets(identifiers).filter { $0.sourceType.contains(.typeUserLibrary) }
+        // Returned for Undo: only what this add put in. A photo already in the album (put there by the
+        // person in Photos meanwhile) is not, so Undo never takes it out.
+        let already = await members(ofAlbum: albumID, among: mine.map(\.localIdentifier))
+        let assets = mine.filter { !already.contains($0.localIdentifier) }
         guard !assets.isEmpty else { return [] }
         try await PHPhotoLibrary.shared().performChanges {
             PHAssetCollectionChangeRequest(for: album)?.addAssets(assets as NSArray)

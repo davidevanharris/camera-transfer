@@ -197,8 +197,12 @@ enum LearnScanner {
             let shots = await readShots(chunk.map { PhotosAssetBox(pending[$0.primary]) })
             for (unit, outcome) in zip(chunk, shots) {
                 let asset = pending[unit.primary]
+                // Stopped before it was read: not marked read, so the next read takes it.
+                if case .notRead = outcome { continue }
                 identifiers += unit.members.map { pending[$0].localIdentifier }
                 switch outcome {
+                case .notRead:
+                    continue
                 case .shot(var shot):
                     if unit.members.count > 1 { shot.format = .rawPlusJPEG }
                     let key = CullAnalysisKey.photos(identifier: asset.localIdentifier, modified: asset.modificationDate,
@@ -274,25 +278,39 @@ enum LearnScanner {
         case shot(LearnShot)
         case inCloud
         case noDetails
+        /// Not read: the read was stopped first. Never counted, never marked read.
+        case notRead
+
+        var isShot: Bool { if case .shot = self { return true } else { return false } }
     }
 
     /// Four at a time, in the order given.
     private static func readShots(_ assets: [PhotosAssetBox]) async -> [Outcome] {
+        await readAll(assets) { await readShot($0.asset) }
+    }
+
+    /// Reads `items` four at a time, in the order given. Once the task is stopped nothing new starts, and
+    /// whatever was not read, or was cut off by the stop, is `.notRead`. Pure apart from `read`.
+    static func readAll<Item: Sendable>(_ items: [Item], read: @escaping @Sendable (Item) async -> Outcome) async -> [Outcome] {
         await withTaskGroup(of: (Int, Outcome).self) { group in
-            var results = Array(repeating: Outcome.noDetails, count: assets.count)
+            var results = Array(repeating: Outcome.notRead, count: items.count)
             var next = 0
-            while next < min(4, assets.count) {
+            while next < min(4, items.count) {
                 let index = next
-                let box = assets[index]
-                group.addTask { (index, await readShot(box.asset)) }
+                let item = items[index]
+                group.addTask {
+                    if Task.isCancelled { return (index, .notRead) }
+                    return (index, await read(item))
+                }
                 next += 1
             }
             while let (index, outcome) = await group.next() {
-                results[index] = outcome
-                if next < assets.count, !Task.isCancelled {
+                // A read that failed because it was stopped did not find "no details".
+                results[index] = Task.isCancelled && !outcome.isShot ? .notRead : outcome
+                if next < items.count, !Task.isCancelled {
                     let nextIndex = next
-                    let box = assets[nextIndex]
-                    group.addTask { (nextIndex, await readShot(box.asset)) }
+                    let item = items[nextIndex]
+                    group.addTask { (nextIndex, await read(item)) }
                     next += 1
                 }
             }

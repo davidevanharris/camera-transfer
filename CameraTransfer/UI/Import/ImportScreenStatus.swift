@@ -207,12 +207,29 @@ enum ImportEmptyWording {
     ///   - found: files found on the card.
     ///   - expectedOnCard: items of an unfinished import of this card that need the card.
     ///   - rejectedEarlier: files left out because they were rejected in Cull earlier.
+    ///   - incompletePercent: the listing was cut short (a slow camera): how much of the card was read.
+    ///     Nothing is "nothing new" or "no photos" then: the rest of the card was never seen.
     static func status(sourceName: String, listFailure: String?, found: Int, expectedOnCard: Int,
-                       rejectedEarlier: Int = 0) -> ImportEmptyStatus {
+                       rejectedEarlier: Int = 0, incompletePercent: Int? = nil, unreadable: Int = 0) -> ImportEmptyStatus {
         if let listFailure {
             return ImportEmptyStatus(symbol: "exclamationmark.triangle",
                                      title: "Couldn\u{2019}t read \(sourceName)",
                                      message: listFailure + " Check that the card is connected, then try again.",
+                                     action: .readAgain)
+        }
+        if let incompletePercent {
+            let read = "Only \(max(0, min(99, incompletePercent)))% of \(sourceName) could be read."
+            return ImportEmptyStatus(symbol: "exclamationmark.triangle",
+                                     title: "The list of files is incomplete",
+                                     message: read + (found == 0 ? " No photos were found in that part." : " Nothing new was found in that part.")
+                                        + " Read the card again to see the rest.",
+                                     action: .readAgain)
+        }
+        if unreadable > 0 {
+            let what = unreadable == 1 ? "1 folder or file" : "\(unreadable.formatted()) folders or files"
+            return ImportEmptyStatus(symbol: "exclamationmark.triangle",
+                                     title: "Part of \(sourceName) couldn\u{2019}t be read",
+                                     message: "\(what) on it could not be read, so the list may be incomplete. Disconnect the reader, connect it again, then read the card again.",
                                      action: .readAgain)
         }
         if found == 0 && expectedOnCard > 0 {
@@ -265,6 +282,16 @@ enum ImportListingWording {
         if count < 0 { return "Reading \(sourceName)\u{2026} \(-count)%" }
         if count == 0 { return "Reading \(sourceName)\u{2026}" }
         return "Reading \(sourceName)\u{2026} \(count.formatted()) files"
+    }
+
+    /// Under the counts once the card is read: why the list may not be the whole card (nil: it is).
+    /// Said before anything is imported, not only on the Done screen.
+    static func incompleteNote(percent: Int?, unreadable: Int) -> String? {
+        if let percent { return "only \(max(0, min(99, percent)))% of the card could be read" }
+        if unreadable > 0 {
+            return (unreadable == 1 ? "1 folder or file" : "\(unreadable.formatted()) folders or files") + " couldn\u{2019}t be read"
+        }
+        return nil
     }
 }
 

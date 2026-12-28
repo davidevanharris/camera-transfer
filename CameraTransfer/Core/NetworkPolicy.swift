@@ -61,8 +61,9 @@ enum NetworkPolicy {
         if host.hasPrefix("[") && host.hasSuffix("]") {
             host = String(host.dropFirst().dropLast())
         }
-        // Drop an IPv6 scope ("fe80::1%en0").
-        if let percent = host.firstIndex(of: "%") {
+        // Drop an IPv6 scope ("fe80::1%en0"). Only IPv6 has one: "10.0.0.1%x" is a name, never an
+        // IPv4 address, and looking it up would leave the local network.
+        if let percent = host.firstIndex(of: "%"), host[..<percent].contains(":") {
             host = String(host[..<percent])
         }
         guard !host.isEmpty else { return .missingHost }

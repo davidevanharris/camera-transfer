@@ -63,6 +63,9 @@ enum TravelUndecidedReason: String, Codable, Equatable, Sendable {
     case dependsOnCameraZone
     /// The camera's clock zone is not confirmed.
     case cameraNotConfirmed
+    /// The camera's clock (following daylight saving) showed this time twice, or never: the hour the
+    /// clocks go back or forward. Which instant it was cannot be known.
+    case clockHourRepeatedOrSkipped
 
     var text: String {
         switch self {
@@ -72,6 +75,7 @@ enum TravelUndecidedReason: String, Codable, Equatable, Sendable {
         case .onlyEstimated: return "Time zone only estimated"
         case .dependsOnCameraZone: return "The place depends on the camera\u{2019}s time zone"
         case .cameraNotConfirmed: return "Camera clock not confirmed"
+        case .clockHourRepeatedOrSkipped: return "Taken in the hour the clocks changed (daylight saving)"
         }
     }
 }

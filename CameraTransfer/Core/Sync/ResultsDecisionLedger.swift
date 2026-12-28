@@ -1,6 +1,6 @@
 import Foundation
 
-/// When each keep / reject mark was made, and by which install, for results sync. Cull's own decisions file
+/// When each keep / reject mark was made or taken back (set to undecided), and by which install, for results sync. Cull's own decisions file
 /// keeps only the mark; this keeps its time beside it (Application Support/ResultsSync/ledger.json, on this
 /// device only, keyed like the decisions file).
 ///
@@ -51,8 +51,29 @@ final class ResultsDecisionLedger: @unchecked Sendable {
         guard observer == nil else { return }
         observer = NotificationCenter.default.addObserver(forName: CullDecisionStore.didChange, object: store, queue: nil) { [weak self] note in
             guard let changes = note.userInfo?[CullDecisionStore.changesKey] as? [CullContentID: CullDecision] else { return }
-            self?.recordLocal(Array(changes.keys))
+            if note.userInfo?[CullDecisionStore.forgottenKey] as? Bool == true {
+                // The shots are gone from this device: no clear is sent to other devices, whose marks stay.
+                self?.drop(Array(changes.keys))
+            } else {
+                self?.recordLocal(Array(changes.keys))
+            }
         }
+    }
+
+    /// Forgets the times of shots that are gone from this device (their marks are no longer this device's).
+    func drop(_ ids: [CullContentID]) {
+        guard !ids.isEmpty else { return }
+        lock.lock()
+        var loaded = loadLocked()
+        for id in ids { loaded.stamps[id.rawValue] = nil }
+        commitLocked(loaded)
+    }
+
+    /// Every time this ledger has (marks and clears: a shot with a time but no decision was cleared then).
+    func allStamps() -> [String: Stamp] {
+        lock.lock()
+        defer { lock.unlock() }
+        return loadLocked().stamps
     }
 
     /// The next time for a mark made here (see the type's comment). Never earlier than one already given.
@@ -163,7 +184,9 @@ final class ResultsDecisionLedger: @unchecked Sendable {
 
     private func nextStampLocked() -> Int64 {
         var loaded = loadLocked()
-        let stamp = max(ResultsTime.millis(now()), loaded.highWater + 1)
+        // Never past the largest time (a damaged ledger must not stop marks from being saved).
+        let next = loaded.highWater < Int64.max ? loaded.highWater + 1 : loaded.highWater
+        let stamp = max(ResultsTime.millis(now()), next)
         loaded.highWater = stamp
         contents = loaded
         return stamp

@@ -202,14 +202,31 @@ final class PhotoEditStore: @unchecked Sendable {
     func userPresets() -> [PhotoEditPreset] {
         lock.lock()
         defer { lock.unlock() }
-        guard let data = try? Data(contentsOf: presetsURL) else { return [] }
-        return (try? PhotoEditDocument.decoder().decode([PhotoEditPreset].self, from: data)) ?? []
+        return readPresets().presets
+    }
+
+    /// One preset that cannot be read (a newer format, damage) leaves the others readable.
+    private struct LossyPreset: Decodable {
+        var preset: PhotoEditPreset?
+        init(from decoder: Decoder) throws { preset = try? PhotoEditPreset(from: decoder) }
+    }
+
+    /// The readable presets, and whether any saved one could not be read (the file is then never rewritten).
+    private func readPresets() -> (presets: [PhotoEditPreset], unreadable: Bool) {
+        guard let data = try? Data(contentsOf: presetsURL) else { return ([], false) }
+        guard let all = try? PhotoEditDocument.decoder().decode([LossyPreset].self, from: data) else { return ([], true) }
+        let presets = all.compactMap(\.preset)
+        return (presets, presets.count != all.count)
     }
 
     func saveUserPresets(_ presets: [PhotoEditPreset]) throws {
         let data = try PhotoEditDocument.encoder().encode(presets.filter { !$0.isBuiltIn })
         lock.lock()
         defer { lock.unlock() }
+        // Rewriting would drop the presets this version cannot read.
+        if readPresets().unreadable {
+            throw PhotoEditDocumentError.unreadable("a saved preset was made by another version of the app; presets are left as they are")
+        }
         try ensure(directory)
         try data.write(to: presetsURL, options: [.atomic])
     }

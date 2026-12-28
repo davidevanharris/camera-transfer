@@ -92,12 +92,15 @@ final class BestOfDayModel {
     static let gridImageSize = 360
     /// Longest time spent measuring one video.
     static let videoBudget: TimeInterval = 20
+    /// Set while the overnight run uses this model: photos only in iCloud are not downloaded.
+    @ObservationIgnored var overnight = false
 
     init(session: CullSessionModel? = nil) {
         let session = session ?? CullSessionModel()
         self.session = session
         session.forceShowSingles = true
         session.skipCameraChooser = true
+        session.activityInstance = "bestPhotos"
         feedImages.countLimit = 40
         gridImages.countLimit = 400
         // Also bounded by memory (cost = bytes), so a big screen never keeps hundreds of large images alive.
@@ -163,7 +166,9 @@ final class BestOfDayModel {
         reset()
         session.itemFilter = nil
         videoScope = .photos(scope)
-        session.start(PhotosCullSource(scope: scope, excludeFavorites: false))
+        // Overnight nothing is downloaded from iCloud, whatever the setting (as in the rest of the night run).
+        let allowNetwork = overnight ? false : CullPreferences.allowICloudDownload()
+        session.start(PhotosCullSource(scope: scope, excludeFavorites: false, allowNetwork: allowNetwork))
         watch()
     }
 
@@ -264,14 +269,16 @@ final class BestOfDayModel {
                     await self.rank()
                     lastRankSeconds = Date().timeIntervalSince(started)
                 }
-                if self.session.phase == .finished && !gazeStarted {
+                // Paused because the app left the screen is not finished: faces and videos wait for the photos.
+                let photosDone = Self.photosDone(phase: self.session.phase, pausedInBackground: self.session.pausedInBackground)
+                if photosDone && !gazeStarted {
                     gazeStarted = true
                     if self.refreshGaze && !self.stoppedByUser {
                         await self.refreshFaces()
                         if !Task.isCancelled && !self.stoppedByUser { await self.rank() }
                     }
                 }
-                if self.session.phase == .finished && !videosStarted {
+                if photosDone && !videosStarted {
                     videosStarted = true
                     self.startVideos()
                 }
@@ -281,6 +288,12 @@ final class BestOfDayModel {
                 }
             }
         }
+    }
+
+    /// The day's photos are all measured: a run paused because the app left the screen is not (faces and videos
+    /// started then would run in the background and be cut off by iOS).
+    static func photosDone(phase: CullSessionModel.Phase, pausedInBackground: Bool) -> Bool {
+        phase == .finished && !pausedInBackground
     }
 
     // MARK: Faces of photos analysed earlier

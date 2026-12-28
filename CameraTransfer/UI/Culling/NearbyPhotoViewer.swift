@@ -19,6 +19,7 @@ struct NearbyPhotoViewer: View {
     @State private var scrubber = BurstScrubber()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.isCompactHeight) private var compactHeight
 
     init(model: NearbyPhotosModel, start: String, onClose: @escaping () -> Void) {
         self.model = model
@@ -42,10 +43,14 @@ struct NearbyPhotoViewer: View {
                                        description: Text("This photo is no longer in the Photos library."))
             }
             if !barsHidden {
+                let column = CompactHeightLayout.nearbyToolsInColumn(compactHeight: compactHeight)
                 VStack(spacing: 0) {
                     topBar
                     Spacer(minLength: 0)
-                    bottomArea
+                    bottomArea(showsToolbar: !column)
+                }
+                .overlay(alignment: .trailing) {
+                    if column, let id = currentID { toolColumn(id) }
                 }
                 .transition(.opacity)
             }
@@ -181,7 +186,7 @@ struct NearbyPhotoViewer: View {
         .padding(.top, 4)
     }
 
-    private var bottomArea: some View {
+    private func bottomArea(showsToolbar: Bool) -> some View {
         VStack(spacing: 6) {
             if let id = currentID, let note = note(for: id) {
                 Text(note)
@@ -196,7 +201,7 @@ struct NearbyPhotoViewer: View {
             if let position, position.ids.count > 1 {
                 filmstrip(position)
             }
-            if let id = currentID {
+            if showsToolbar, let id = currentID {
                 toolbar(id)
             }
         }
@@ -235,11 +240,32 @@ struct NearbyPhotoViewer: View {
     }
 
     private func toolbar(_ id: String) -> some View {
+        HStack(spacing: 0) {
+            favoriteButton(id)
+            Spacer(minLength: 0)
+            cropButton(id)
+            Spacer(minLength: 0)
+            editButton(id)
+        }
+        .padding(.horizontal, 24)
+        .frame(maxWidth: 520)
+    }
+
+    /// Phone on its side: Favorite, Crop and Edit in a column at the trailing edge, in the band beside the photo,
+    /// instead of a row over its bottom (`CompactHeightLayout.nearbyToolsInColumn`).
+    private func toolColumn(_ id: String) -> some View {
+        VStack(spacing: 16) {
+            favoriteButton(id)
+            cropButton(id)
+            editButton(id)
+        }
+        .padding(.trailing, 12)
+    }
+
+    private func favoriteButton(_ id: String) -> some View {
         let favorite = model.isFavorite(id)
         let access = model.access
-        let canEdit = model.library.opensEditor && (model.info[id]?.canEdit ?? false)
-        return HStack(spacing: 0) {
-            toolButton(NearbyFavoriteWording.symbol(isFavorite: favorite),
+        return toolButton(NearbyFavoriteWording.symbol(isFavorite: favorite),
                        label: NearbyFavoriteWording.label(isFavorite: favorite),
                        hint: access.reason ?? NearbyFavoriteWording.hint(isFavorite: favorite),
                        dimmed: !access.canChange || model.favorites.isPending(id)) {
@@ -247,8 +273,11 @@ struct NearbyPhotoViewer: View {
                 Task { await model.toggleFavorite(id) }
             }
             .accessibilityIdentifier("nearby.favorite")
-            Spacer(minLength: 0)
-            toolButton("crop", label: "Crop",
+    }
+
+    private func cropButton(_ id: String) -> some View {
+        let canEdit = self.canEdit(id)
+        return toolButton("crop", label: "Crop",
                        hint: canEdit ? "Opens the crop tool. You choose there to save a copy or to change the original in Photos."
                                      : "Only photos can be cropped here.",
                        dimmed: !canEdit) {
@@ -256,17 +285,17 @@ struct NearbyPhotoViewer: View {
             }
             .disabled(!canEdit)
             .accessibilityIdentifier("nearby.crop")
-            Spacer(minLength: 0)
-            toolButton("slider.horizontal.3", label: "Edit",
+    }
+
+    private func editButton(_ id: String) -> some View {
+        let canEdit = self.canEdit(id)
+        return toolButton("slider.horizontal.3", label: "Edit",
                        hint: canEdit ? "Opens the photo editor with all tools." : "Only photos can be edited here.",
                        dimmed: !canEdit) {
                 editRequest = CullEditRequest(source: .photosAsset(localIdentifier: id))
             }
             .disabled(!canEdit)
             .accessibilityIdentifier("nearby.edit")
-        }
-        .padding(.horizontal, 24)
-        .frame(maxWidth: 520)
     }
 
     private func toolButton(_ symbol: String, label: String, hint: String, dimmed: Bool,

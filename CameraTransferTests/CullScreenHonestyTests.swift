@@ -662,3 +662,34 @@ extension CullScreenHonestyTests {
         model.close()
     }
 }
+
+// MARK: A paused job that ends with nothing left (night bug hunt)
+
+extension CullScreenHonestyTests {
+    /// Left the app during the species pass; back in front the pass is off, so nothing is left to do. The job
+    /// ends done: before, the Lock Screen went from "Analysis paused" to "Analysis stopped".
+    func testResumeAfterLeavingWithNothingLeftEndsTheJobDoneNotStopped() async throws {
+        let items = shots(camera: "OM-3", prefix: "A", bursts: 6, frames: 6, singles: 0, from: base)
+        let rig = makeRig(species: FakeSpecies(mode: .hangs))
+        markAllAnimals(rig, items: items, frames: 6)
+        let model = rig.model
+        var background = false
+        model.appInBackground = { background }
+        model.windDown = AnalysisWindDown(grace: BackgroundGracePeriod(begin: { _, _ in .invalid }, end: { _ in }))
+        model.releaseImagesInBackground = {}
+        let work = BackgroundWork(kind: .cullingAnalysis, scheduler: nil)
+        model.makeBackgroundWork = { work }
+        model.start(FakeCullSource(items: items))
+        await CullTestWaiting.until(model) { model.speciesTotal > 0 }
+        background = true
+        model.appEnteredBackground()
+        try XCTSkipUnless(model.pausedInBackground, "the analysis ended before the app left on this run")
+        XCTAssertEqual(work.job.state, .paused)
+        model.speciesEnabled = { false }
+        background = false
+        model.resumeIfPaused()
+        XCTAssertFalse(model.isRunning)
+        XCTAssertEqual(work.job.state, .finished, "done, not \"Analysis stopped\"")
+        model.close()
+    }
+}

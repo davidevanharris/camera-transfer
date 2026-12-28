@@ -30,6 +30,8 @@ struct VideoEditorScreen: View {
         Group {
             if let model {
                 VideoEditorWorkspace(model: model, close: {
+                    // Not closed while the latest changes could not be saved (asked again, it closes).
+                    guard model.saveBeforeClosing() else { return }
                     model.close()
                     dismiss()
                 }, openProject: { id in switchTo(id) })

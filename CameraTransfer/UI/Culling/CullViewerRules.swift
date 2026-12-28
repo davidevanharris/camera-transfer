@@ -91,6 +91,23 @@ enum CullViewerRules {
         return target
     }
 
+    /// The open burst's frames changed but it kept its id (Start a new burst here, a split at a scene change,
+    /// Merge then Undo): when the frame on screen has left the burst, the frame to show instead (its opening
+    /// frame), so the photo, the strip and "Frame x of y" are the same burst again. Nil to stay.
+    static func frameWhenFramesChange(current: CullContentID?, frames: [CullContentID], best: CullContentID,
+                                      firstKept: CullContentID?) -> CullContentID? {
+        if let current, frames.contains(current) { return nil }
+        return openingFrame(frames: frames, best: best, firstKept: firstKept)
+    }
+
+    /// The frame saved for a relaunch after iOS ends the app: only one you moved to. The frame the burst opened
+    /// on is not saved, so a burst opened before its pick was known opens on the pick next time, not on its
+    /// first frame for good.
+    static func frameToRemember(current: CullContentID?, openedOn: CullContentID?, userMoved: Bool) -> CullContentID? {
+        guard let current else { return nil }
+        return current == openedOn && !userMoved ? nil : current
+    }
+
     static func imageForShownFrame(loadedFor: CullContentID?, shown: CullContentID?) -> Bool {
         guard let loadedFor, let shown else { return false }
         return loadedFor == shown

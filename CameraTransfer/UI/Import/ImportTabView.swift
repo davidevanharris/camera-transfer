@@ -39,6 +39,8 @@ struct ImportTabView: View {
     private var currentFolder: URL? { (model.currentSource as? FolderImportSource)?.root }
     @State private var previewID: String?
     @State private var splitFraction: CGFloat = 0.6
+    /// The card screen's width, for the layout decisions made outside its GeometryReader (ImportScreenLayout).
+    @State private var contentWidth: CGFloat = 0
 
     /// The bar's title: the card's name; at accessibility sizes the name wraps in full in a heading below
     /// the bar, so the bar then carries a short generic title and the name shows once.
@@ -61,6 +63,7 @@ struct ImportTabView: View {
             // ever cut off. One button in the bottom slot (in the scroll view at accessibility sizes).
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
                 .safeAreaInset(edge: .top, spacing: 0) {
                     VStack(spacing: 0) {
                         // The bar's title is cut at large text: the card's whole name wraps here instead.
@@ -183,7 +186,9 @@ struct ImportTabView: View {
             .sheet(isPresented: $showSafeToFormat) {
                 if let source = model.currentSource {
                     NavigationStack {
-                        SafeToFormatView(source: source, items: model.items)
+                        SafeToFormatView(source: source, items: model.items, stillListing: {
+                            if case .listing = model.phase { return true } else { return false }
+                        }())
                             .toolbar {
                                 ToolbarItem(placement: .confirmationAction) { CloseButton { showSafeToFormat = false } }
                             }
@@ -269,8 +274,8 @@ struct ImportTabView: View {
 
     /// Where the status, its button and the preview go for this screen's size (ImportScreenLayout): on
     /// iPad and in iPhone landscape a status beside the photos lives in a trailing column.
-    private func screenLayout(width: CGFloat = 0) -> ImportScreenLayout {
-        ImportScreenLayout.make(width: width, regularWidth: sizeClass == .regular, short: verticalSizeClass == .compact,
+    private func screenLayout(width: CGFloat? = nil) -> ImportScreenLayout {
+        ImportScreenLayout.make(width: width ?? contentWidth, regularWidth: sizeClass == .regular, short: verticalSizeClass == .compact,
                                 accessibilityText: dynamicTypeSize.isAccessibilitySize,
                                 hasStatus: model.statusBlock != nil, hasPhotos: !model.visible.isEmpty)
     }
@@ -510,7 +515,9 @@ struct ImportTabView: View {
         }()
         let status = ImportEmptyWording.status(sourceName: name, listFailure: model.listFailure,
                                                found: model.items.count, expectedOnCard: expected,
-                                               rejectedEarlier: model.filter.includeRejectedEarlier ? 0 : model.rejectedEarlierIDs.count)
+                                               rejectedEarlier: model.filter.includeRejectedEarlier ? 0 : model.rejectedEarlierIDs.count,
+                                               incompletePercent: model.currentSourceID.flatMap { model.cardListingIncomplete(forSource: $0) },
+                                               unreadable: model.currentSource?.unreadableCount ?? 0)
         // When the status block already says it (could not read, Nothing New), no second message.
         if model.statusBlock == nil {
         EmptyStateView(symbol: status.symbol, title: status.title, message: status.message) {
@@ -895,7 +902,7 @@ struct ImportTabView: View {
                 }
                 if state.deletableCount > 0 {
                     Section {
-                        Button(role: .destructive) { presentAfterMenu { model.asksToDeleteFromCard = true } } label: {
+                        Button(role: .destructive) { presentAfterMenu { model.askToDeleteFromCard() } } label: {
                             Label("Delete \(ImportCountWording.files(state.deletableCount)) from the Card\u{2026}", systemImage: "trash")
                         }
                     }

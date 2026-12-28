@@ -12,6 +12,7 @@ struct BestOfDayResultsView: View {
     @State private var alternativesFor: BestSuggestion?
     @State private var shareTarget: CullShareTarget?
     @State private var showSettings = false
+    @State private var showShareResults = false
     @State private var confirmTop = false
     @State private var trimPlans: [(id: CullContentID, plan: BestVideo.TrimPlan)] = []
     @State private var confirmTrimAll = false
@@ -103,6 +104,9 @@ struct BestOfDayResultsView: View {
         }
         .sheet(item: $shareTarget) { target in
             CullSharedAlbumSheet(model: session, ids: target.ids)
+        }
+        .sheet(isPresented: $showShareResults) {
+            ResultsSyncSheet { showShareResults = false }
         }
         .sheet(isPresented: $showSettings) {
             NavigationStack {
@@ -215,6 +219,11 @@ struct BestOfDayResultsView: View {
                     presentAfterMenu { showSettings = true }
                 } label: {
                     Label("List Options\u{2026}", systemImage: "slider.horizontal.3")
+                }
+                Button {
+                    presentAfterMenu { showShareResults = true }
+                } label: {
+                    Label(ResultsSyncWording.menuTitle, systemImage: "arrow.triangle.2.circlepath")
                 }
             } label: {
                 Image(systemName: "ellipsis.circle")
@@ -1020,7 +1029,8 @@ struct BestOfDayViewer: View {
         }
         .background {
             ShortcutKeyButtons(KeyShortcuts.entries(in: .bestViewer), isEnabled: { entry in
-                canPerform(entry.action, id: id)
+                // Off under the photo editor and Photos Near This One opened from here.
+                ShortcutCover.presenterKeysOn(covers: [editing != nil, nearby != nil]) && canPerform(entry.action, id: id)
             }, perform: { entry in
                 perform(entry.action, id: id)
             })

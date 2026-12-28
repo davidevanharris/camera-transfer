@@ -366,10 +366,24 @@ final class DJIBLE {
         }
         guard isConnected else { return nil }
         let id = UUID()
-        return await withCheckedContinuation { (continuation: CheckedContinuation<DJIIncomingFrame?, Never>) in
-            frameWaiters[id] = FrameWaiter(after: mark, match: match, continuation: continuation)
+        // A cancelled caller (Disconnect, a new connection) stops waiting now, not after `timeout`
+        // (up to 90 s for the approval on the camera's screen).
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<DJIIncomingFrame?, Never>) in
+                guard !Task.isCancelled else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                frameWaiters[id] = FrameWaiter(after: mark, match: match, continuation: continuation)
+                Task { @MainActor [weak self] in
+                    try? await Task.sleep(nanoseconds: UInt64(max(0, timeout) * 1_000_000_000))
+                    if let waiter = self?.frameWaiters.removeValue(forKey: id) {
+                        waiter.continuation.resume(returning: nil)
+                    }
+                }
+            }
+        } onCancel: {
             Task { @MainActor [weak self] in
-                try? await Task.sleep(nanoseconds: UInt64(max(0, timeout) * 1_000_000_000))
                 if let waiter = self?.frameWaiters.removeValue(forKey: id) {
                     waiter.continuation.resume(returning: nil)
                 }
@@ -458,13 +472,15 @@ final class DJIBLE {
             waiter.continuation.resume(throwing: DJIBLEError.noCameraFound)
         }
         let found = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<CBPeripheral, Error>) in
-            scanWaiter = (token, continuation)
+            RicohWaiterSlot.store((token, continuation), in: &scanWaiter) { $0.continuation.resume(throwing: DJIBLEError.noCameraFound) }
         }
         stopScan()
         remember(id: found.identifier, name: found.name ?? "DJI camera")
         return found
     }
 
+    // A second open while one is under way used to overwrite these single waiter slots: the first
+    // caller was never resumed and hung. Each slot now fails the waiter it displaces (RicohWaiterSlot).
     private func connect(_ target: CBPeripheral, timeout: Double) async throws {
         guard let central else { throw DJIBLEError.unsupported }
         target.delegate = proxy
@@ -485,7 +501,7 @@ final class DJIBLE {
             waiter.continuation.resume(throwing: DJIBLEError.timeout("connecting"))
         }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            connectWaiter = (token, continuation)
+            RicohWaiterSlot.store((token, continuation), in: &connectWaiter) { $0.continuation.resume(throwing: DJIBLEError.timeout("connecting")) }
             central.connect(target, options: nil)
         }
     }
@@ -501,7 +517,7 @@ final class DJIBLE {
             waiter.continuation.resume(throwing: DJIBLEError.timeout("discovering services"))
         }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            servicesWaiter = (servicesToken, continuation)
+            RicohWaiterSlot.store((servicesToken, continuation), in: &servicesWaiter) { $0.continuation.resume(throwing: DJIBLEError.timeout("discovering services")) }
             target.discoverServices(nil)
         }
         let services = target.services ?? []
@@ -517,7 +533,7 @@ final class DJIBLE {
             waiter.continuation.resume(throwing: DJIBLEError.timeout("discovering characteristics"))
         }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            characteristicsWaiter = (characteristicsToken, continuation)
+            RicohWaiterSlot.store((characteristicsToken, continuation), in: &characteristicsWaiter) { $0.continuation.resume(throwing: DJIBLEError.timeout("discovering characteristics")) }
             servicesLeft = services.count
             for service in services {
                 target.discoverCharacteristics(nil, for: service)

@@ -106,6 +106,15 @@ final class BackupFolderStore: @unchecked Sendable {
 }
 
 /// Builds the copy sources "Safe to format?" consults on this device.
+/// Whether the card list a "Safe to format?" check gets is only part of the card.
+enum SafeToFormatListing {
+    /// Cut short (a camera that listed only part of its files in time), or still being listed: never
+    /// called safe (audit finding 8).
+    static func isPartial(incompletePercent: Int?, stillListing: Bool) -> Bool {
+        incompletePercent != nil || stillListing
+    }
+}
+
 enum SafeToFormatSources {
     /// Photos (importer ledger, checked against the library now), the library index (for the "why
     /// not" text only), the app's own folder and every remembered backup drive that is connected.

@@ -44,6 +44,18 @@ struct CameraHomeClock: Codable, Equatable, Sendable, Identifiable {
         return corrected.addingTimeInterval(-TimeInterval(zone.secondsFromGMT(for: guess)))
     }
 
+    /// True for a reading this clock showed twice (the hour daylight saving ends) or never (the hour it
+    /// starts): `instant` would have to guess which instant it was.
+    func isAmbiguous(_ clock: Date) -> Bool {
+        guard followsDaylightSaving, let zone = timeZone else { return false }
+        let corrected = clock.addingTimeInterval(-driftSeconds)
+        let offsets = Set([-43_200.0, 0, 43_200].map { zone.secondsFromGMT(for: corrected.addingTimeInterval($0)) })
+        let instants = offsets.filter { offset in
+            zone.secondsFromGMT(for: corrected.addingTimeInterval(-TimeInterval(offset))) == offset
+        }
+        return instants.count != 1
+    }
+
     /// The camera reading this clock shows at an instant (inverse of `instant`).
     func cameraClock(at instant: Date) -> Date {
         let offset = followsDaylightSaving ? (timeZone?.secondsFromGMT(for: instant) ?? fixedOffsetSeconds) : fixedOffsetSeconds

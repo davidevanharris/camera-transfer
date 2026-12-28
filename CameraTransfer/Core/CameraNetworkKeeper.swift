@@ -4,11 +4,23 @@ import NetworkExtension
 /// Forgets a Wi-Fi network this app joined (NEHotspotConfigurationManager in the app; a fake in tests).
 protocol HotspotConfigurationRemoving {
     func removeConfiguration(forSSID ssid: String)
+    /// Every network this app configured that iOS still keeps (only this app's; nil: unknown).
+    func configuredSSIDs() async -> [String]?
+}
+
+extension HotspotConfigurationRemoving {
+    func configuredSSIDs() async -> [String]? { nil }
 }
 
 struct SystemHotspotConfigurations: HotspotConfigurationRemoving {
     func removeConfiguration(forSSID ssid: String) {
         NEHotspotConfigurationManager.shared.removeConfiguration(forSSID: ssid)
+    }
+
+    func configuredSSIDs() async -> [String]? {
+        await withCheckedContinuation { continuation in
+            NEHotspotConfigurationManager.shared.getConfiguredSSIDs { continuation.resume(returning: $0) }
+        }
     }
 }
 
@@ -69,9 +81,15 @@ final class CameraNetworkKeeper {
         }
     }
 
-    /// Before a join: drop any configuration iOS kept for this name (it may hold an old password).
-    func prepareJoin(ssid: String) {
+    /// Before a join: drop any configuration iOS kept for this name (it may hold an old password), and
+    /// write the name down before iOS is asked: if the app is ended while iOS joins (or while the join
+    /// is checked), the next launch still forgets it.
+    func prepareJoin(ssid: String, camera: CameraModel? = nil) {
         manager.removeConfiguration(forSSID: ssid)
+        if let camera {
+            joined[camera] = ssid
+            save()
+        }
     }
 
     /// After a join attempt: remember a joined network; forget a failed one.
@@ -112,6 +130,19 @@ final class CameraNetworkKeeper {
         }
         joined = [:]
         save()
+    }
+
+    /// At launch, after `forgetLeftovers`: every network this app configured that iOS still keeps (also
+    /// ones never written down, from older versions) is forgotten, except a join of this run. The app
+    /// only ever configures camera networks, so iOS does not rejoin a camera by itself after the app
+    /// was ended mid-transfer. Returns the names forgotten.
+    @discardableResult
+    func forgetEveryLeftover() async -> [String] {
+        guard let configured = await manager.configuredSSIDs() else { return [] }
+        let current = Set(joined.values)
+        let stale = configured.filter { !current.contains($0) }
+        for ssid in stale { manager.removeConfiguration(forSSID: ssid) }
+        return stale
     }
 
     private func save() {

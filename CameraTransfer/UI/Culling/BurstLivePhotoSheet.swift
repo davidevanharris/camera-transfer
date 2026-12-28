@@ -29,22 +29,29 @@ struct BurstLivePhotoSheet: View {
         var frames: [CullContentID]
         var key: CullContentID
         var line: String
+        /// Photos was read back and holds the Live Photo.
+        var verified = true
     }
 
     private var frames: [CullContentID] { model.burst(burstID)?.frameIDs ?? [] }
 
     var body: some View {
         NavigationStack {
+            // Phone landscape: the key photo beside the steps at the full height (`LandscapePreviewSplit`).
+            LandscapePreviewSplit {
+                if saved == nil, let choice { keyPhoto(choice) } else { Color.black }
+            } content: { showsPreview in
             Form {
                 if let saved {
                     originalsStep(saved)
                 } else if let choice {
-                    keyPhotoSection(choice)
+                    keyPhotoSection(choice, showsPhoto: showsPreview)
                     if choosing { filmstripSection(choice) }
                     makeSection(choice)
                 } else {
                     Section { Text("This burst is no longer here.") }
                 }
+            }
             }
             .navigationTitle("Make Live Photo")
             .navigationBarTitleDisplayMode(.inline)
@@ -60,7 +67,7 @@ struct BurstLivePhotoSheet: View {
             // On the sheet's root (house rule), with the exact count.
             .confirmationDialog(saved.map { LivePhotoPlan.rejectTitle(frameCount: $0.frames.count) + "?" } ?? "",
                                 isPresented: $confirmReject, titleVisibility: .visible) {
-                if let saved {
+                if let saved, LivePhotoPlan.offersReject(frameCount: saved.frames.count, verified: saved.verified) {
                     Button(LivePhotoPlan.rejectTitle(frameCount: saved.frames.count), role: .destructive) {
                         model.setDecisions(LivePhotoPlan.rejections(frames: saved.frames, key: saved.key, choice: .rejectOthers))
                         model.appendLog("Make Live Photo: rejected \(saved.frames.count - 1) other frames")
@@ -79,21 +86,29 @@ struct BurstLivePhotoSheet: View {
 
     // MARK: Key photo
 
-    private func keyPhotoSection(_ choice: LivePhotoPlan.KeyChoice) -> some View {
+    /// The key photo, black around it.
+    private func keyPhoto(_ choice: LivePhotoPlan.KeyChoice) -> some View {
+        let id = frames.indices.contains(choice.selected) ? frames[choice.selected] : nil
+        return ZStack {
+            Color.black
+            if let id, let image = large[id] ?? thumbnails[id] {
+                Image(uiImage: image).resizable().scaledToFit()
+            } else {
+                ProgressView().tint(.white)
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Key photo, frame \(choice.selected + 1) of \(frames.count)")
+    }
+
+    private func keyPhotoSection(_ choice: LivePhotoPlan.KeyChoice, showsPhoto: Bool = true) -> some View {
         let id = frames.indices.contains(choice.selected) ? frames[choice.selected] : nil
         return Section {
-            ZStack {
-                Color.black
-                if let id, let image = large[id] ?? thumbnails[id] {
-                    Image(uiImage: image).resizable().scaledToFit()
-                } else {
-                    ProgressView().tint(.white)
-                }
+            if showsPhoto {
+                keyPhoto(choice)
+                    .frame(height: 300)
+                    .listRowInsets(EdgeInsets())
             }
-            .frame(height: 300)
-            .listRowInsets(EdgeInsets())
-            .accessibilityElement()
-            .accessibilityLabel("Key photo, frame \(choice.selected + 1) of \(frames.count)")
             VStack(alignment: .leading, spacing: 4) {
                 Text(choice.selected == choice.suggested ? "Suggested key photo" : "Frame \(choice.selected + 1) of \(frames.count)")
                     .font(.headline)
@@ -222,11 +237,11 @@ struct BurstLivePhotoSheet: View {
                 confirmReject = true
             }
             .frame(maxWidth: .infinity, minHeight: 44)
-            .disabled(saved.frames.count < 2)
+            .disabled(!LivePhotoPlan.offersReject(frameCount: saved.frames.count, verified: saved.verified))
         } header: {
             Text("The originals").sectionLabel()
         } footer: {
-            Text(LivePhotoPlan.originalsMessage(frameCount: saved.frames.count))
+            Text(LivePhotoPlan.originalsMessage(frameCount: saved.frames.count, verified: saved.verified))
         }
     }
 
@@ -362,7 +377,7 @@ struct BurstLivePhotoSheet: View {
                     : "Added to Photos (\(size)). The app can\u{2019}t check it is a Live Photo without access to read Photos."
                 model.appendLog("Make Live Photo: \(items.count) frames at \(fps) fps, key frame \(keyIndex + 1), \(size), \(files.videoCodec == .hevc ? "HEVC" : "H.264")\(result.verified ? ", checked" : ", not checked")")
                 CullHaptics.play(.success)
-                saved = Saved(frames: frames, key: frames[keyIndex], line: line)
+                saved = Saved(frames: frames, key: frames[keyIndex], line: line, verified: result.verified)
             } catch is CancellationError {
                 failure = failed("Stopped. Nothing was added to Photos.")
             } catch {

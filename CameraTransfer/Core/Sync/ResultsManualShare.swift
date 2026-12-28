@@ -39,6 +39,12 @@ enum ResultsManualShare {
                 var failure: Error?
                 var coordinationError: NSError?
                 NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinationError) { readURL in
+                    // A file far larger than any results file (a renamed video) is not read into memory.
+                    let size = (try? readURL.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+                    guard size <= ResultsFileCodec.maxFileBytes else {
+                        failure = ResultsFileCodec.ReadError.unreadable
+                        return
+                    }
                     do { coordinated = try Data(contentsOf: readURL) } catch { failure = error }
                 }
                 if let error = failure ?? coordinationError { throw error }

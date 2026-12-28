@@ -27,9 +27,14 @@ enum HotspotJoiner {
     /// iOS did not answer the join request at all.
     static let noAnswerReason = "iOS did not finish joining it in time."
 
-    /// The camera's network stays joined while the app is in the background (not join-once). iOS
-    /// drops a join-once network about 15 s after the app leaves the screen.
-    static let keepsNetworkInBackground = true
+    /// The camera's network stays joined while the app is in the background (not join-once) only where
+    /// a download can really go on there (iOS 26: a continued task). iOS drops a join-once network 15 s
+    /// after the app leaves the screen, and when the app is ended or crashes, so iOS never rejoins the
+    /// camera by itself later; before iOS 26 the background time is only a short grace period anyway.
+    @MainActor static var keepsNetworkInBackground: Bool { joinsToLast(continuedTaskAvailable: BackgroundWork.defaultScheduler() != nil) }
+
+    /// Join to last (not join-once) only when a continued task can keep a download going in the background.
+    static func joinsToLast(continuedTaskAvailable: Bool) -> Bool { continuedTaskAvailable }
 
     /// How long iOS gets to answer the join request.
     static let applyTimeout: TimeInterval = 30

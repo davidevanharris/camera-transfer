@@ -307,7 +307,8 @@ struct CullSettingsSection: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Every Keep and Reject mark you made, on every card and in Photos, is cleared. No photo or file is changed or deleted. You can undo this until you leave this page.")
+            Text("Every Keep and Reject mark you made, on every card and in Photos, is cleared. No photo or file is changed or deleted. You can undo this until you leave this page."
+                 + (ResultsSyncFeature.isEnabled() ? " " + ResultsSyncWording.forgetAllSynced : ""))
         }
     }
 }

@@ -80,10 +80,11 @@ struct StoryIntroView: View {
                 }
                 .padding(Spacing.xl)
             }
-            .safeAreaInset(edge: .bottom) {
+            // On the bar's solid backing: with no backing the text scrolled visibly under the button (and in
+            // landscape the button covered a third of the short screen with text showing round it).
+            .bottomActionBar(scrollsAtLargeText: false) {
                 Button("Continue", action: onContinue)
                     .buttonStyle(StoryButtonStyle(primary: true))
-                    .padding(Spacing.l)
             }
         }
     }

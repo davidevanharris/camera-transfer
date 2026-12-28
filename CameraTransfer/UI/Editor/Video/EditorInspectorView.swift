@@ -239,13 +239,15 @@ struct EditorClipInspector: View {
                     project.connected[index].clip.speed = min(10, max(0.1, snapped))
                 }
             }
-            HStack {
+            // Large buttons (the 44 point frame was outside small ones, which took taps only about 30 points high),
+            // wrapping to a second line when narrow.
+            StoryChipFlow(spacing: Spacing.s) {
                 ForEach([0.25, 0.5, 1, 2, 4], id: \.self) { preset in
                     Button(EditorSpeedText.label(preset)) {
                         model.updateClip(id, name: "Speed") { $0.speed = preset }
                     }
                     .buttonStyle(.bordered)
-                    .frame(minHeight: 44)
+                    .controlSize(.large)
                 }
             }
             Toggle("Play Backwards", isOn: Binding(get: { clip.reversed }, set: { model.setReversed(id, $0) }))
@@ -423,15 +425,15 @@ struct EditorPictureSection: View {
             // All three named, wrapping to a second line when narrow (the vertical flip was an unnamed icon).
             StoryChipFlow(spacing: Spacing.s) {
                 Button { model.edit("Rotate") { apply(&$0) { $0.transform.quarterTurns = ($0.transform.quarterTurns + 1) % 4 } } } label: {
-                    Label("Rotate 90°", systemImage: "rotate.right")
+                    ChipLabel(title: "Rotate 90°", symbol: "rotate.right")
                 }
                 .buttonStyle(.bordered)
                 Button { model.edit("Flip") { apply(&$0) { $0.transform.flipHorizontal.toggle() } } } label: {
-                    Label("Flip Horizontal", systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right")
+                    ChipLabel(title: "Flip Horizontal", symbol: "arrow.left.and.right.righttriangle.left.righttriangle.right")
                 }
                 .buttonStyle(.bordered)
                 Button { model.edit("Flip") { apply(&$0) { $0.transform.flipVertical.toggle() } } } label: {
-                    Label("Flip Vertical", systemImage: "arrow.up.and.down.righttriangle.up.righttriangle.down")
+                    ChipLabel(title: "Flip Vertical", symbol: "arrow.up.and.down.righttriangle.up.righttriangle.down")
                 }
                 .buttonStyle(.bordered)
             }

@@ -208,7 +208,7 @@ final class WrongDeleteSafetyTests: XCTestCase {
         // P1 was replaced by another card's file of another size since the scan.
         try Data(repeating: 3, count: 12).write(to: keep)
         let source = FileCullSource(folder: directory.appendingPathComponent("CARD"))
-        let outcome = await source.delete([item(keep, size: 10), item(gone, size: 10)])
+        let outcome = await source.delete([item(keep, size: 10), item(gone, size: 10)], allowingCardFiles: true)
         XCTAssertEqual(outcome.deletedFiles, 1)
         XCTAssertTrue(FileManager.default.fileExists(atPath: keep.path), "never deletes a file it did not scan")
         XCTAssertTrue(outcome.failures.first?.contains("could not confirm") == true)

@@ -238,6 +238,7 @@ final class PhotoEditorModel {
 
     func open() async {
         loadState = .loading
+        forgetOpenedFile()
         do {
             let original = try await PhotoEditOriginal.open(source)
             self.original = original
@@ -276,6 +277,29 @@ final class PhotoEditorModel {
         } catch {
             loadState = .failed((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
         }
+    }
+
+    /// Everything that belonged to the file open before (a RAW+JPEG switch opens the other file in the same
+    /// editor): its preview, masks found by Vision, layer pictures, and positions in its recipe.
+    private func forgetOpenedFile() {
+        groupIndex = 0
+        selectedComponentID = nil
+        selectedRetouchID = nil
+        selectedLayerID = nil
+        isPainting = false
+        canvasTool = .none
+        base = nil
+        baseDevelop = nil
+        baseIsDraft = false
+        lastBitmap = nil
+        originalBase = nil
+        originalGeometry = nil
+        aiMasks = [:]
+        aiStatus = [:]
+        aiTasks = []
+        layerImages = [:]
+        aiTasksLayer = []
+        canPersist = true
     }
 
     /// Opens the other file of a RAW+JPEG pair and remembers the choice for the next photo.
@@ -578,7 +602,11 @@ final class PhotoEditorModel {
     func deletePreset(_ preset: PhotoEditPreset) {
         guard !preset.isBuiltIn else { return }
         let user = store.userPresets().filter { $0.id != preset.id }
-        try? store.saveUserPresets(user)
+        do {
+            try store.saveUserPresets(user)
+        } catch {
+            show(PlainError.line("The preset couldn't be deleted.", detail: error.localizedDescription), error: true)
+        }
         presets = store.allPresets()
     }
 
@@ -647,13 +675,15 @@ final class PhotoEditorModel {
         }
         guard let cutout = await cutoutForSave(removeBackground,
                                                refusal: "Vision found no subject to keep, so nothing was saved. Save without removing the background, or try another photo.") else { return }
+        // What is rendered and saved: edits made while Photos saves are not part of it and stay unsaved.
+        let saving = document
         do {
-            let result = try await PhotoEditSaver.saveAsNewPhoto(document, original: original, renderOptions: renderOptions(quality: .final), export: export, cutout: cutout,
+            let result = try await PhotoEditSaver.saveAsNewPhoto(saving, original: original, renderOptions: renderOptions(quality: .final), export: export, cutout: cutout,
                                                                  favorite: favorite)
             let failed = !result.failures.isEmpty || result.added == 0
             showSaveResult(failed ? result.line + " " + result.failures.joined(separator: "; ") : (favorite ? "Saved as a new Favorite in Photos. " : "Saved as a new photo in Photos. ") + result.line + " The original is unchanged.", failed: failed)
             if !failed {
-                savedReference = document
+                savedReference = saving
                 saves.append(PhotoEditSaveEvent(kind: .newPhoto, date: Date(), asset: result.assets.values.first, detail: export.summary))
                 schedulePersist()
             }
@@ -683,11 +713,12 @@ final class PhotoEditorModel {
             show(refusal, error: true)
             return true
         }
+        let saving = document
         do {
-            try await PhotoEditSaver.saveToOriginal(document, original: original, renderOptions: renderOptions(quality: .final),
+            try await PhotoEditSaver.saveToOriginal(saving, original: original, renderOptions: renderOptions(quality: .final),
                                                     replacingOtherEdit: replacingOtherEdit)
             showSaveResult("Saved to the Photos item. Photos keeps the original: Revert in Photos removes this edit. The file in this app is unchanged.", failed: false)
-            savedReference = document
+            savedReference = saving
             saves.append(PhotoEditSaveEvent(kind: .photosEdit, date: Date(), asset: original.linkedAsset, detail: "Edited version in Photos"))
             schedulePersist()
         } catch PhotoEditSaveError.otherEditWouldBeReplaced {

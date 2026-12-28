@@ -228,13 +228,26 @@ enum LearnQuiz {
 
     static var checks: [LearnQuizQuestion] { questions.filter(\.isCheck) }
 
-    /// The stated level, moved one step down when at least half the knowledge checks were missed, and one
-    /// step up from "just starting" when all were right.
-    static func score(_ answers: LearnAnswers) -> LearnQuizResult {
+    /// The knowledge checks About You can ask: the bank's probes (asked today) and the older built-in ones
+    /// (answers saved by earlier versions), each once.
+    static func allChecks(bank: LearnQuizBank = .shared) -> [LearnQuizQuestion] {
+        var list = bank.probes.compactMap { bank.question($0)?.asCheck }
+        for question in checks where !list.contains(where: { $0.id == question.id }) { list.append(question) }
+        return list
+    }
+
+    /// A check by id, built-in or from the bank.
+    static func check(_ id: String, bank: LearnQuizBank = .shared) -> LearnQuizQuestion? {
+        allChecks(bank: bank).first { $0.id == id }
+    }
+
+    /// The stated level, moved one step down when at least half the knowledge checks answered were missed,
+    /// and one step up from "just starting" when all of them (at least two) were right.
+    static func score(_ answers: LearnAnswers, bank: LearnQuizBank = .shared) -> LearnQuizResult {
         var answered = 0
         var right = 0
         var missed: [String] = []
-        for question in checks {
+        for question in allChecks(bank: bank) {
             guard case .check(let correct) = question.kind, let chosen = answers.first(question.id) else { continue }
             answered += 1
             if chosen == correct { right += 1 } else { missed.append(question.id) }
@@ -243,7 +256,7 @@ enum LearnQuiz {
         let all = LearnLevel.allCases
         if answered >= 2, right * 2 <= answered, let index = all.firstIndex(of: level), index > 0 {
             level = all[index - 1]
-        } else if answered == checks.count, right == answered, level == .new {
+        } else if answered >= 2, right == answered, level == .new {
             level = .improving
         }
         return LearnQuizResult(level: level, checksAnswered: answered, checksRight: right, missedChecks: missed)
@@ -613,9 +626,11 @@ enum LearnPractice {
         return chosen.sorted { (jitter(seed &+ 1, $0.id), $0.id) < (jitter(seed &+ 1, $1.id), $1.id) }
     }
 
-    /// The seed for a day: the same five questions all day.
-    static func seed(for date: Date) -> UInt64 {
-        UInt64(max(0, Int(date.timeIntervalSince1970 / 86_400)))
+    /// The seed for a day: the same five questions all day (the person's day, not the UTC one, so the set
+    /// does not change in the afternoon in America or the morning in Asia).
+    static func seed(for date: Date, timeZone: TimeZone = .current) -> UInt64 {
+        let local = date.timeIntervalSince1970 + TimeInterval(timeZone.secondsFromGMT(for: date))
+        return UInt64(max(0, Int((local / 86_400).rounded(.down))))
     }
 
     /// 0..<1 from the seed and an id (SplitMix64).

@@ -128,8 +128,12 @@ struct CullQuickReviewView: View {
         .task(id: shownID) { await loadImage() }
         .onChange(of: current) { _, id in
             if id != openedOn { movedInBurst = true }
+            // Saved when the app leaves the screen, so a relaunch after iOS ended the app opens on this photo.
+            model.rememberOpenFrame(CullViewerRules.frameToRemember(current: id, openedOn: openedOn, userMoved: movedInBurst))
         }
         .onChange(of: burst?.bestID) { _, _ in moveToPickIfUntouched() }
+        // The burst kept its id but lost the frame on screen (Start a new burst here, a split): set up again.
+        .onChange(of: burst?.frameIDs) { _, _ in resetForBurst() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
             // The frames beside the one on screen go; the photo on screen stays.
             model.images.releaseNeighbours()
@@ -237,6 +241,9 @@ struct CullQuickReviewView: View {
         let index = neighboursReady >= 0 ? burst.frameIDs.firstIndex(of: id) : nil
         let previousID = index.flatMap { $0 > 0 ? burst.frameIDs[$0 - 1] : nil }
         let nextID = index.flatMap { $0 + 1 < burst.frameIDs.count ? burst.frameIDs[$0 + 1] : nil }
+        // Keep / Reject moves to the next undecided frame (`decide`): that frame flies in, not simply the next
+        // one. Before, a decided next frame flew in and stayed on screen, labelled as the frame moved to.
+        let afterID = CullViewerRules.frameAfterDecision(on: id, frames: burst.frameIDs) { model.decision($0) == .undecided } ?? nextID
         return ZStack(alignment: .top) {
             ZoomableImageView(image: image?.image,
                               scale: zoom.scale,
@@ -256,6 +263,8 @@ struct CullQuickReviewView: View {
                               placeholder: image == nil ? model.images.slideImage(id) : nil,
                               canGoPrevious: previousID != nil,
                               canGoNext: nextID != nil,
+                              imageAfterDecision: afterID.flatMap { model.images.slideImage($0) },
+                              usesImageAfterDecision: true,
                               request: swipeRequest,
                               frameKey: id.rawValue)
                 .accessibilityLabel(frameAccessibilityLabel(id))
@@ -618,12 +627,14 @@ struct CullQuickReviewView: View {
         let sameBurstRegrouped = loadedBurst.map { burst.frameIDs.contains($0) } ?? false
         loadedBurst = burst.id
         if sameBurstRegrouped, let current, burst.frameIDs.contains(current) { return }
-        // Opens on the best pick (your first kept frame when you have kept any), as Burst Review does.
-        let start = CullViewerRules.openingFrame(frames: burst.frameIDs, best: burst.bestID,
-                                                 firstKept: burst.frameIDs.first { model.decision($0) == .keep })
+        // The burst being restored after iOS ended the app opens on the frame that was on screen then (as in
+        // Burst Review); any other opening is on the best pick (your first kept frame when you have kept any).
+        let restored = model.takeRestoredFrame(in: burst)
+        let start = restored ?? CullViewerRules.openingFrame(frames: burst.frameIDs, best: burst.bestID,
+                                                             firstKept: burst.frameIDs.first { model.decision($0) == .keep })
         // Set before `current`, so moving to the opening frame does not count as you moving.
         openedOn = start
-        movedInBurst = false
+        movedInBurst = restored != nil
         current = start
         model.zoom = CullZoomState(revision: model.zoom.revision + 1)
     }
@@ -826,8 +837,14 @@ struct CullQuickReviewView: View {
     /// second full-size image). Runs alongside the photo's own load, not after it.
     private func loadNeighbours(of id: CullContentID, source: CullSource) async {
         guard let burst, let index = burst.frameIDs.firstIndex(of: id) else { return }
-        for offset in [1, -1] where burst.frameIDs.indices.contains(index + offset) {
-            if let neighbour = model.item(burst.frameIDs[index + offset]), model.images.cachedReduced(neighbour.id) == nil {
+        var targets = [1, -1].filter { burst.frameIDs.indices.contains(index + $0) }.map { burst.frameIDs[index + $0] }
+        // The frame a Keep or Reject moves to, so it can fly in already decoded.
+        if let after = CullViewerRules.frameAfterDecision(on: id, frames: burst.frameIDs, isUndecided: { model.decision($0) == .undecided }),
+           !targets.contains(after) {
+            targets.append(after)
+        }
+        for target in targets {
+            if let neighbour = model.item(target), model.images.cachedReduced(neighbour.id) == nil {
                 _ = await model.images.reducedImage(for: neighbour, source: source)
                 if Task.isCancelled { return }
                 neighboursReady += 1

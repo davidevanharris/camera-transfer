@@ -69,12 +69,30 @@ struct LearnManualIndexStore: Sendable {
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: directory.path) else { return }
         for name in names {
             let base = name.components(separatedBy: ".").first ?? ""
-            let unfinished = name.hasSuffix(".partial")
+            // An index still being built is not a leftover (the Manuals screen tidies each time it shows).
+            let unfinished = name.hasSuffix(".partial") && !Self.isBuilding(directory.appendingPathComponent(name))
             let orphan = UUID(uuidString: base).map { !ids.contains($0) } ?? false
             if unfinished || orphan {
                 try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
             }
         }
+    }
+
+    /// Partial files of builds running now, in any store value (the store is a plain value; builds and
+    /// tidying run on different tasks).
+    private static let buildingLock = NSLock()
+    nonisolated(unsafe) private static var building: Set<String> = []
+
+    static func isBuilding(_ partial: URL) -> Bool {
+        buildingLock.lock()
+        defer { buildingLock.unlock() }
+        return building.contains(partial.standardizedFileURL.path)
+    }
+
+    private static func setBuilding(_ partial: URL, _ on: Bool) {
+        buildingLock.lock()
+        defer { buildingLock.unlock() }
+        if on { building.insert(partial.standardizedFileURL.path) } else { building.remove(partial.standardizedFileURL.path) }
     }
 
     func prepareDirectory() throws {
@@ -107,6 +125,8 @@ struct LearnManualIndexStore: Sendable {
     func build(_ id: UUID, pdf: URL, progress: (Int, Int) -> Void = { _, _ in }) throws {
         try prepareDirectory()
         let partial = partialURL(id)
+        Self.setBuilding(partial, true)
+        defer { Self.setBuilding(partial, false) }
         try? FileManager.default.removeItem(at: partial)
         guard FileManager.default.createFile(atPath: partial.path, contents: nil),
               let handle = try? FileHandle(forWritingTo: partial) else { throw BuildError.unreadable }
