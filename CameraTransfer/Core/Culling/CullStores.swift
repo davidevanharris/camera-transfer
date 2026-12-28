@@ -453,7 +453,7 @@ final class CullAnalysisCache: @unchecked Sendable {
         }
     }
 
-    private struct Decoded {
+    struct Decoded {
         var entries: [String: FrameAnalysis] = [:]
         var stale: [String: FrameAnalysis] = [:]
         var marks: [String: CullFailureMark] = [:]
@@ -461,36 +461,90 @@ final class CullAnalysisCache: @unchecked Sendable {
         var tornTail = false
     }
 
-    /// Reads the whole file (no lock needed: it only reads the file).
-    private static func decodeFile(_ url: URL) -> Decoded {
+    /// How many parts the file is decoded in at once: one in the background (iOS gives the app far less memory
+    /// there, so nothing changes), otherwise the photo-analysis limit (`AnalysisLoad`, 2 to 4, lower when hot,
+    /// in Low Power Mode or short of memory). Small files are decoded in one part.
+    static func decodeParts(lines: Int) -> Int {
+        guard lines >= 2000, !BackgroundCompute.isBackground else { return 1 }
+        return max(1, min(AnalysisLoad.currentConcurrency(), lines / 1000))
+    }
+
+    /// Reads the whole file (no lock needed: it only reads the file). Decoding the JSON lines is the slow part
+    /// of opening a large library's analyses, so the lines are split into `parts` runs decoded at once, then
+    /// merged in file order: the result is the same as decoding every line in turn (`parts` 1).
+    static func decodeFile(_ url: URL, parts: Int? = nil) -> Decoded {
         var result = Decoded()
         // Mapped: the file's pages are read as needed and do not count as this app's memory.
         if let data = try? Data(contentsOf: url, options: .mappedIfSafe) {
-            let decoder = CullAnalysisCache.makeDecoder()
-            for slice in data.split(separator: 0x0A, omittingEmptySubsequences: true) {
-                result.lines += 1
-                // A torn last line (app killed mid-write) or an older format is skipped.
-                guard let record = try? decoder.decode(Record.self, from: Data(slice)) else { continue }
-                if let analysis = record.a {
-                    // Results of an older analysis version are kept aside: shown until the photo is analysed again,
-                    // never counted as analysed (see `FrameAnalysis.currentVersion`). A newer version (after going
-                    // back to an older build) is ignored.
-                    guard analysis.version == FrameAnalysis.currentVersion else {
-                        if analysis.version < FrameAnalysis.currentVersion, analysis.version >= (result.stale[record.k]?.version ?? 0) {
-                            result.stale[record.k] = analysis
-                        }
-                        continue
-                    }
-                    result.entries[record.k] = analysis
-                    result.marks[record.k] = nil
-                } else if let mark = record.f, result.entries[record.k] == nil {
-                    result.marks[record.k] = mark
+            let slices = data.split(separator: 0x0A, omittingEmptySubsequences: true)
+            let count = max(1, min(parts ?? decodeParts(lines: slices.count), slices.count))
+            if count == 1 {
+                result = decodeLines(slices[...])
+            } else {
+                let size = (slices.count + count - 1) / count
+                let decodedParts = DecodedParts(count: count)
+                DispatchQueue.concurrentPerform(iterations: count) { index in
+                    let lower = min(slices.count, index * size)
+                    let upper = min(slices.count, lower + size)
+                    decodedParts.set(index, decodeLines(slices[lower..<upper]))
                 }
+                for part in decodedParts.take() { merge(part, into: &result) }
             }
             if let last = data.last, last != 0x0A { result.tornTail = true }
         }
         for key in result.entries.keys { result.stale[key] = nil }
         return result
+    }
+
+    private final class DecodedParts: @unchecked Sendable {
+        private let lock = NSLock()
+        private var parts: [Decoded]
+        init(count: Int) { parts = Array(repeating: Decoded(), count: count) }
+        func set(_ index: Int, _ part: Decoded) { lock.lock(); parts[index] = part; lock.unlock() }
+        func take() -> [Decoded] { lock.lock(); defer { lock.unlock() }; let all = parts; parts = []; return all }
+    }
+
+    /// Decodes a run of lines in order, as if from an empty file (older-version results are not yet removed
+    /// for keys with a current result; `decodeFile` does that once at the end).
+    private static func decodeLines(_ slices: ArraySlice<Data>) -> Decoded {
+        var result = Decoded()
+        let decoder = CullAnalysisCache.makeDecoder()
+        for slice in slices {
+            result.lines += 1
+            // A torn last line (app killed mid-write) or an older format is skipped.
+            guard let record = try? decoder.decode(Record.self, from: Data(slice)) else { continue }
+            if let analysis = record.a {
+                // Results of an older analysis version are kept aside: shown until the photo is analysed again,
+                // never counted as analysed (see `FrameAnalysis.currentVersion`). A newer version (after going
+                // back to an older build) is ignored.
+                guard analysis.version == FrameAnalysis.currentVersion else {
+                    if analysis.version < FrameAnalysis.currentVersion, analysis.version >= (result.stale[record.k]?.version ?? 0) {
+                        result.stale[record.k] = analysis
+                    }
+                    continue
+                }
+                result.entries[record.k] = analysis
+                result.marks[record.k] = nil
+            } else if let mark = record.f, result.entries[record.k] == nil {
+                result.marks[record.k] = mark
+            }
+        }
+        return result
+    }
+
+    /// Adds a later run of lines to what the earlier lines gave, exactly as decoding them after it would:
+    /// a later current result wins and clears the mark; a later mark counts only where no current result
+    /// exists yet; of older-version results the highest version wins, the later one on a tie.
+    private static func merge(_ later: Decoded, into result: inout Decoded) {
+        for (key, mark) in later.marks where result.entries[key] == nil { result.marks[key] = mark }
+        for (key, analysis) in later.entries {
+            result.entries[key] = analysis
+            result.marks[key] = nil
+        }
+        for (key, analysis) in later.stale where analysis.version >= (result.stale[key]?.version ?? 0) {
+            result.stale[key] = analysis
+        }
+        result.lines += later.lines
     }
 
     /// Runs `body` with the lock held and the analyses in memory. When they are not, the file is decoded first,
