@@ -1301,7 +1301,9 @@ final class VideoEditorModel {
                 }
                 do {
                     work.finish(.success)
-                    self.exportFinished(.done(url: url, line: line, destination: destination))
+                    let missing = built.renderer.missingStillCount
+                    let note = missing == 0 ? "" : " \(missing == 1 ? "1 photo" : "\(missing) photos") couldn\u{2019}t be read and \(missing == 1 ? "shows" : "show") as black. Open the project again and export again."
+                    self.exportFinished(.done(url: url, line: line + note, destination: destination))
                     EditorHaptics.success()
                 }
             } catch {

@@ -63,8 +63,12 @@ enum EditorStillFiles {
             try? FileManager.default.removeItem(at: temporary)
             throw EditorDerivedError.failed("The photo could not be prepared.")
         }
-        try? FileManager.default.removeItem(at: url)
-        try FileManager.default.moveItem(at: temporary, to: url)
+        // Replaced in one step: another build writing the same photo never finds it missing in between.
+        do {
+            try FileManager.default.moveItem(at: temporary, to: url)
+        } catch where FileManager.default.fileExists(atPath: url.path) {
+            _ = try FileManager.default.replaceItemAt(url, withItemAt: temporary)
+        }
         return url
     }
 

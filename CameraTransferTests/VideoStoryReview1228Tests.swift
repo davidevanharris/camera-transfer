@@ -1,4 +1,5 @@
 import XCTest
+import CoreImage
 @testable import CameraTransfer
 
 /// Video, Story, clip finder and editor export fixes from the 1228 review.
@@ -168,5 +169,32 @@ final class StoryKeepAwakeOwnersTests: XCTestCase {
         XCTAssertTrue(KeepAwake.active.contains(.storyEdit), "Story's transcription still holds the screen on")
         KeepAwake.end(.storyEdit, owner: "story-transcribe")
         XCTAssertFalse(KeepAwake.isKeepingAwake)
+    }
+}
+
+/// video-story-16: a photo whose file is gone is counted (the export says so), and a rewrite never removes it first.
+final class EditorMissingStillTests: XCTestCase {
+    func testAStillWhoseFileIsGoneIsCounted() {
+        let renderer = EditorFrameRenderer()
+        let gone = FileManager.default.temporaryDirectory.appendingPathComponent("gone-\(UUID().uuidString).jpg")
+        let ref = EditorMediaRef.file(gone.path)
+        renderer.setStill(file: EditorStillFiles.File(url: gone, owned: false), for: ref)
+        XCTAssertEqual(renderer.missingStillCount, 0)
+        XCTAssertNil(renderer.still(ref))
+        XCTAssertNil(renderer.still(ref))
+        XCTAssertEqual(renderer.missingStillCount, 1, "one photo, counted once")
+    }
+
+    func testWritingAStillOverAnExistingOneReplacesIt() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("stills-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let image = try XCTUnwrap(CIContext().createCGImage(VideoEditorTestMedia.solid(1, 0, 0, size: CGSize(width: 8, height: 8)),
+                                                            from: CGRect(x: 0, y: 0, width: 8, height: 8)))
+        let first = try EditorStillFiles.write(image, named: "same", in: folder)
+        let second = try EditorStillFiles.write(image, named: "same", in: folder)
+        XCTAssertEqual(first, second)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: second.path))
+        let left = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        XCTAssertEqual(left, [second.lastPathComponent], "no temporary file is left: \(left)")
     }
 }
