@@ -258,6 +258,11 @@ final class LearnManualLibrary: @unchecked Sendable {
     let directory: URL
     private let lock = NSLock()
     private var cache: [LearnManual]?
+    /// Entries in manuals.json this build cannot read: written back as they are, and their PDFs are kept.
+    private var damaged: [Any] = []
+    /// manuals.json exists but is not a list (or can't be read): it is kept aside, never overwritten, and no
+    /// PDF is removed as a leftover, since nothing says which ones it named.
+    private var unreadable = false
 
     init(directory: URL? = nil) {
         if let directory {
@@ -323,7 +328,10 @@ final class LearnManualLibrary: @unchecked Sendable {
         let manual = LearnManual(id: id, fileName: fileName, title: String(title.prefix(120)), cameraKey: nil, cameraName: nil,
                                  added: now, pageCount: document.pageCount, size: size, contentHash: hash)
         let suggestion = Self.suggestCamera(document: document, fileName: fallback, yourCameras: yourCameras, catalog: catalog)
-        change { $0.append(manual) }
+        guard change({ $0.append(manual) }) else {
+            try? FileManager.default.removeItem(at: destination)
+            throw LearnManualError.copyFailed("the list of manuals in this app could not be read.")
+        }
         Self.removeIfHandedOver(source)
         return (manual, suggestion)
     }
@@ -452,7 +460,14 @@ final class LearnManualLibrary: @unchecked Sendable {
     /// way), indexes of removed manuals, and unfinished indexes.
     func removeLeftovers() {
         let all = manuals()
-        let names = Set(all.map(\.fileName))
+        lock.lock()
+        let unknown = unreadable
+        let damagedNames = damaged.compactMap { ($0 as? [String: Any])?["fileName"] as? String }
+        let damagedIDs = damagedNames.compactMap { UUID(uuidString: String($0.dropLast(4))) }
+        lock.unlock()
+        // The list could not be read: any PDF here may be one of your manuals.
+        guard !unknown else { return }
+        let names = Set(all.map(\.fileName) + damagedNames)
         if let files = try? FileManager.default.contentsOfDirectory(atPath: directory.path) {
             for file in files where file.hasSuffix(".pdf") && !names.contains(file) {
                 // An add still copying its PDF (it is named in the list only once copied) is not a leftover.
@@ -462,7 +477,7 @@ final class LearnManualLibrary: @unchecked Sendable {
                 }
             }
         }
-        indexStore.removeLeftovers(keeping: Set(all.map(\.id)))
+        indexStore.removeLeftovers(keeping: Set(all.map(\.id) + damagedIDs))
     }
 
     func assign(_ id: UUID, to camera: LearnCamera?) {
@@ -543,19 +558,50 @@ final class LearnManualLibrary: @unchecked Sendable {
         indexStore.remove(id)
     }
 
-    private func change(_ body: (inout [LearnManual]) -> Void) {
+    /// Changes the list and saves it; false (nothing saved) while manuals.json can't be read.
+    @discardableResult
+    private func change(_ body: (inout [LearnManual]) -> Void) -> Bool {
         lock.lock()
         defer { lock.unlock() }
         var list = loadLocked()
+        guard !unreadable else { return false }
         body(&list)
         cache = list
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        if let data = try? JSONEncoder().encode(list) { try? data.write(to: indexURL, options: .atomic) }
+        guard let encoded = try? JSONEncoder().encode(list),
+              let objects = try? JSONSerialization.jsonObject(with: encoded) as? [Any],
+              let data = try? JSONSerialization.data(withJSONObject: objects + damaged) else { return false }
+        try? data.write(to: indexURL, options: .atomic)
+        return true
     }
 
     private func loadLocked() -> [LearnManual] {
         if let cache { return cache }
-        let loaded = (try? Data(contentsOf: indexURL)).flatMap { try? JSONDecoder().decode([LearnManual].self, from: $0) } ?? []
+        var loaded: [LearnManual] = []
+        damaged = []
+        unreadable = false
+        if FileManager.default.fileExists(atPath: indexURL.path) {
+            // Entry by entry, so one entry this build can't read does not lose the others.
+            if let data = try? Data(contentsOf: indexURL),
+               let elements = (try? JSONSerialization.jsonObject(with: data)) as? [Any] {
+                for element in elements {
+                    if JSONSerialization.isValidJSONObject(element),
+                       let elementData = try? JSONSerialization.data(withJSONObject: element),
+                       let manual = try? JSONDecoder().decode(LearnManual.self, from: elementData) {
+                        loaded.append(manual)
+                    } else {
+                        damaged.append(element)
+                    }
+                }
+            } else {
+                unreadable = true
+                // Kept aside once, so the list can be recovered.
+                let aside = directory.appendingPathComponent("manuals.unreadable.json")
+                if !FileManager.default.fileExists(atPath: aside.path) {
+                    try? FileManager.default.copyItem(at: indexURL, to: aside)
+                }
+            }
+        }
         // A manual whose file is gone (restored from a backup without it) is left out.
         let present = loaded.filter { FileManager.default.fileExists(atPath: directory.appendingPathComponent($0.fileName).path) }
         cache = present
