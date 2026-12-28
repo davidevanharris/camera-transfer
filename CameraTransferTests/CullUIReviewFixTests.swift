@@ -218,4 +218,36 @@ final class CullUIReviewFixTests: XCTestCase {
         XCTAssertTrue(model.couldNotBeAnalyzed(a), "the row says it could not be analyzed, not Reviewed")
         XCTAssertFalse(model.couldNotBeAnalyzed(b))
     }
+
+    // MARK: cull-ui-08: Next Burst follows the list's filter
+
+    func testNextBurstNeedingReviewStaysInTheFilteredList() async {
+        let model = makeModel(showSingles: true)
+        let items = burst("A", frames: 3, minutes: 0) + [single("S1", minutes: 10)]
+            + burst("B", frames: 3, minutes: 20) + [single("S2", minutes: 30)]
+        await start(model, items)
+        XCTAssertTrue(model.showSingles)
+        model.filter = .singles
+        XCTAssertEqual(model.effectiveFilter, .singles)
+        guard let s1 = burstState(model, containing: "S1"), let s2 = burstState(model, containing: "S2"),
+              let b = burstState(model, containing: "B0") else { return XCTFail("no burst") }
+        XCTAssertTrue(model.needsReview(b))
+        XCTAssertEqual(model.nextBurstNeedingReview(after: s1.id), s2.id, "the next burst the list shows, not B")
+        XCTAssertEqual(model.adjacentBurst(to: s1.id, offset: 1), s2.id)
+
+        // The filter has none left: the other bursts still come next (the end screen's "review remaining").
+        model.setDecision(.keep, for: s2.frameIDs[0])
+        model.setDecision(.keep, for: s1.frameIDs[0])
+        XCTAssertNotNil(model.nextBurstNeedingReview(after: s1.id))
+    }
+
+    func testNextBurstUnderNeedsReviewStartsAfterTheBurstJustDecided() async {
+        let model = makeModel()
+        await start(model, burst("A", frames: 2, minutes: 0) + burst("B", frames: 2, minutes: 10) + burst("C", frames: 2, minutes: 20))
+        model.filter = .needsReview
+        guard let b = burstState(model, containing: "B0"), let c = burstState(model, containing: "C0") else { return XCTFail("no burst") }
+        model.setDecisions([b.frameIDs[0]: .keep, b.frameIDs[1]: .reject])
+        XCTAssertFalse(model.filteredBursts.contains { $0.id == b.id }, "B left the filtered list")
+        XCTAssertEqual(model.nextBurstNeedingReview(after: b.id), c.id, "after B, not back to the top")
+    }
 }

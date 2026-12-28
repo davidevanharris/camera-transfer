@@ -1933,10 +1933,22 @@ final class CullSessionModel {
     }
 
     /// The next burst (after `current`, in list order) that still needs review; nil when none.
+    /// The list as shown first (its filter and species order), so Next goes where the list and the chevrons
+    /// (`adjacentBurst`) go; the other bursts only when the filter has none left to review.
     func nextBurstNeedingReview(after current: CullContentID?) -> CullContentID? {
-        let list = visibleBursts
-        let start = current.flatMap { id in list.firstIndex { $0.id == id } }.map { $0 + 1 } ?? 0
-        let ordered = Array(list[min(start, list.count)...]) + Array(list[..<min(start, list.count)])
+        nextBurstNeedingReview(in: filteredBursts, after: current) ?? nextBurstNeedingReview(in: visibleBursts, after: current)
+    }
+
+    private func nextBurstNeedingReview(in list: [CullBurstState], after current: CullContentID?) -> CullContentID? {
+        var start = current.flatMap { id in list.firstIndex { $0.id == id } }.map { $0 + 1 }
+        if start == nil, let current, let position = bursts.firstIndex(where: { $0.id == current }) {
+            // The burst on screen is not in this list (it left Needs Review once decided): start after it in
+            // the session's order, not at the top.
+            let later = Set(bursts[(position + 1)...].map(\.id))
+            start = list.firstIndex { later.contains($0.id) } ?? list.count
+        }
+        let from = min(start ?? 0, list.count)
+        let ordered = Array(list[from...]) + Array(list[..<from])
         return ordered.first { needsReview($0) && $0.id != current }?.id
     }
 
