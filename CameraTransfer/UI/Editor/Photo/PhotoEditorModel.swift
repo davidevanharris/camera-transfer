@@ -250,7 +250,7 @@ final class PhotoEditorModel {
                 show((error as? LocalizedError)?.errorDescription ?? error.localizedDescription, error: true)
             }
             let opening = PhotoEditOpening.plan(record: record, fileSize: original.fileSize, otherAppEdit: original.otherAppEdit,
-                                                recipeFromPhotos: original.recipeFromPhotos)
+                                                recipeFromPhotos: original.recipeFromPhotos, recipeDate: original.recipeDate)
             let initial = opening.document
             history = opening.history
             versions = opening.versions
