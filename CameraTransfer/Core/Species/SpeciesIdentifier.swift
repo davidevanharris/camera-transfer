@@ -91,7 +91,9 @@ enum SpeciesModelStore {
             try SpeciesPack.unpack(at: packURL, to: package)
             if isCancelled() { throw PrepareError.cancelled }
             temporary = try MLModel.compileModel(at: package)
-            if isCancelled() { throw PrepareError.cancelled }
+            // A finished compile is kept even when the run was cancelled meanwhile (the app left): it cannot be
+            // interrupted, so throwing it away only meant doing all of it again next time. The caller still
+            // checks for the cancel before loading the model.
             try fileManager.moveItem(at: temporary!, to: compiled)
             try? fileManager.removeItem(at: unpacked)
             return compiled
