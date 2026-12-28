@@ -42,6 +42,8 @@
             "Burst Review gives the photo most of the screen, with the frames before and after beside it. Tap a neighbour to move to it. Close-ups always opens, and says so when no subject was found.",
             "On iPad, scrubbing through a burst makes a quiet click for each frame, in place of the tick an iPhone gives. It follows the volume and is silent when the iPad is muted.",
             "Keep Best and Accept say when a frame you kept yourself stays kept (\"Keep Best 1 + your 1\"), so their numbers add up to the burst.",
+            "Paused work says paused on the Lock Screen, Import History says each count once, and on iPad each window keeps its own screens.",
+            "Cull marks, Photos links, synced results and Library Analysis results are no longer lost when a file cannot be read for a moment (a phone not yet unlocked) or the device is full. A damaged file on one device no longer clears marks on the others.",
             "Undo messages and the activity row no longer cover a screen's buttons, and the done screens for Cull, Delete from Card, Story and Library Analysis say plainly what happened.",
             "The camera receiver blocks password guessing, keeps free space on your device and closes idle connections. Passwords are kept in the Keychain and copied to this device only.",
             "The app no longer reads its photo analysis store and Photos links while opening, so it opens faster and is less likely to be closed by iOS when it starts in the background.",
