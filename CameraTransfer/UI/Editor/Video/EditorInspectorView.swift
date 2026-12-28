@@ -882,6 +882,13 @@ struct EditorProjectInspector: View {
 
     private func shows(_ section: EditorInspectorFocus) -> Bool { focus == .all || focus == section || (focus != .captions && focus != .markers && section == .project) }
 
+    /// The version files are read off the main thread.
+    private func loadVersions() async {
+        let store = model.store
+        let id = model.project.id
+        versions = await Task.detached(priority: .userInitiated) { store.versions(of: id) }.value
+    }
+
     var body: some View {
         let settings = model.project.settings
         if shows(.project) {
@@ -1002,7 +1009,7 @@ struct EditorProjectInspector: View {
                     Button("Save Version") {
                         model.saveVersion(versionName)
                         versionName = ""
-                        versions = model.store.versions(of: model.project.id)
+                        Task { await loadVersions() }
                     }
                 }
                 ForEach(versions) { version in
@@ -1023,7 +1030,7 @@ struct EditorProjectInspector: View {
             } footer: {
                 Text("Every change is saved as you go. A version is a copy of the whole edit you can go back to.")
             }
-            .task { versions = model.store.versions(of: model.project.id) }
+            .task { await loadVersions() }
         }
     }
 }
