@@ -42,6 +42,22 @@ struct ResultsSyncPage: View {
                 } footer: {
                     Text(ResultsSyncWording.switchFooter)
                 }
+                if (sample?.status ?? coordinator.status) == .accountChanged {
+                    Section {
+                        Button(ResultsSyncWording.useNewAccount) {
+                            guard sample == nil else { return }
+                            coordinator.useNewAccount()
+                        }
+                        .accessibilityIdentifier("resultsSync.useNewAccount")
+                        Button(ResultsSyncWording.keepOnThisDevice) {
+                            guard sample == nil else { return }
+                            coordinator.keepOnThisDevice()
+                        }
+                        .accessibilityIdentifier("resultsSync.keepOnThisDevice")
+                    } footer: {
+                        Text(ResultsSyncWording.useNewAccountFooter)
+                    }
+                }
             }
 
             Section {

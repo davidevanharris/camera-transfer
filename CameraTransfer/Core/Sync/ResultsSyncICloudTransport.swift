@@ -1,7 +1,7 @@
 import Foundation
 
 /// Results sync through iCloud documents: the only file in the app that talks to iCloud. Each device keeps
-/// its own documents ("<install id>-marks.photoresults", "<install id>-analysis.photoresults") in the app's
+/// its own documents ("<install id>-marks.photoresults", "<install id>-analysis-07.photoresults") in the app's
 /// iCloud container's Documents folder; iCloud Drive copies them to the person's other devices. Only these
 /// small results documents go there: never a photo, never a file name (see ResultsDocument.swift).
 ///
@@ -64,6 +64,40 @@ final class ResultsSyncICloudTransport: ResultsSyncTransport, @unchecked Sendabl
             }
             if let error = writeError ?? coordinationError { throw error }
         }.value
+    }
+
+    func removeOwn(named name: String) async throws {
+        guard let folder = await documentsFolder() else { throw TransportError.unavailable }
+        let url = folder.appendingPathComponent(name)
+        try await Task.detached(priority: .utility) {
+            guard FileManager.default.fileExists(atPath: url.path) else { return }
+            var coordinationError: NSError?
+            var removeError: Error?
+            NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: url, options: .forDeleting, error: &coordinationError) { target in
+                do { try FileManager.default.removeItem(at: target) } catch { removeError = error }
+            }
+            if let error = removeError ?? coordinationError { throw error }
+        }.value
+    }
+
+    /// The signed-in iCloud account's identity token, archived (Apple: archive the token to compare it with
+    /// the one at a later launch). Nil when signed out.
+    func currentAccount() async -> Data? {
+        guard let token = FileManager.default.ubiquityIdentityToken else { return nil }
+        return try? NSKeyedArchiver.archivedData(withRootObject: token, requiringSecureCoding: false)
+    }
+
+    /// Tokens are compared with `isEqual` once unarchived (Apple's way); the bytes when they cannot be.
+    func isSameAccount(_ a: Data, _ b: Data) -> Bool {
+        if a == b { return true }
+        func token(_ data: Data) -> NSObject? {
+            guard let unarchiver = try? NSKeyedUnarchiver(forReadingFrom: data) else { return nil }
+            unarchiver.requiresSecureCoding = false
+            defer { unarchiver.finishDecoding() }
+            return unarchiver.decodeObject(forKey: NSKeyedArchiveRootObjectKey) as? NSObject
+        }
+        guard let x = token(a), let y = token(b) else { return false }
+        return x.isEqual(y)
     }
 
     func startObserving(_ onChange: @escaping @Sendable () -> Void) {
@@ -144,15 +178,18 @@ final class ResultsSyncICloudTransport: ResultsSyncTransport, @unchecked Sendabl
         let keys: [URLResourceKey] = [.ubiquitousItemDownloadingStatusKey, .isUbiquitousItemKey]
         let entries = (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys, options: [])) ?? []
         var blobs: [Data] = []
+        var present: Set<String> = []
         for url in entries {
             let name = url.lastPathComponent
             // An item not downloaded yet can show as ".<name>.icloud": ask for it; it is read next time.
             if name.hasPrefix("."), name.hasSuffix(".icloud") {
-                let real = folder.appendingPathComponent(String(name.dropFirst().dropLast(".icloud".count)))
-                try? fileManager.startDownloadingUbiquitousItem(at: real)
+                let realName = String(name.dropFirst().dropLast(".icloud".count))
+                if realName.hasSuffix("." + ResultsFileCodec.fileExtension) { present.insert(realName) }
+                try? fileManager.startDownloadingUbiquitousItem(at: folder.appendingPathComponent(realName))
                 continue
             }
             guard url.pathExtension == ResultsFileCodec.fileExtension else { continue }
+            present.insert(name)
             let values = try? url.resourceValues(forKeys: Set(keys))
             if values?.isUbiquitousItem == true, let status = values?.ubiquitousItemDownloadingStatus, status != .current {
                 try? fileManager.startDownloadingUbiquitousItem(at: url)
@@ -178,7 +215,9 @@ final class ResultsSyncICloudTransport: ResultsSyncTransport, @unchecked Sendabl
                 }
             }
         }
-        return ResultsFolderTransport.decodeAll(blobs)
+        var result = ResultsFolderTransport.decodeAll(blobs)
+        result.present = present
+        return result
     }
 
     private static func coordinatedRead(_ url: URL) -> Data? {

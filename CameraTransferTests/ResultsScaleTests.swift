@@ -69,30 +69,62 @@ final class ResultsScaleTests: XCTestCase {
         XCTAssertEqual(document.analyses.count, analysed)
         let (marksOnly, marksSeconds) = time("export marks only", &times) { phone.export(analyses: false) }
         let (marksFile, _) = try time("encode marks file", &times) { try ResultsFileCodec.encode(ResultsSyncPart.marks.slice(of: marksOnly)) }
-        let (analysisFile, encodeSeconds) = try time("encode analysis file", &times) {
-            try ResultsFileCodec.encode(ResultsSyncPart.analysis.slice(of: document))
+        // Analyses go in 16 shards by photo key.
+        let (shardFiles, encodeSeconds) = try time("encode 16 analysis shards", &times) {
+            try ResultsSyncPart.analysisShards.map { try ResultsFileCodec.encode($0.slice(of: document)) }
         }
-        let analysisJSON = try ResultsFileCodec.encodeJSON(ResultsSyncPart.analysis.slice(of: document))
-        let (decoded, decodeSeconds) = try time("decode analysis file", &times) { try ResultsFileCodec.decode(analysisFile) }
-        XCTAssertEqual(decoded.analyses.count, analysed)
+        let shardJSON = try ResultsSyncPart.analysisShards.map { try ResultsFileCodec.encodeJSON($0.slice(of: document)).count }
+        let (decodedShards, decodeSeconds) = try time("decode 16 shards", &times) { try shardFiles.map { try ResultsFileCodec.decode($0) } }
+        XCTAssertEqual(decodedShards.reduce(0) { $0 + $1.analyses.count }, analysed, "every analysis in exactly one shard")
+        let counts = decodedShards.map(\.analyses.count)
+        XCTAssertLessThan(Double(counts.max()!), Double(analysed) / 16 * 1.25, "shards are even")
+        // The file a build on TestFlight wrote (one document with every analysis) still reads and merges.
+        let legacy = try ResultsFileCodec.encode(ResultsDocument(device: "x").withAnalyses(document.analyses))
+        let (legacyDecoded, _) = try time("decode one legacy analysis file", &times) { try ResultsFileCodec.decode(legacy) }
+        XCTAssertEqual(legacyDecoded.analyses.count, analysed)
         let decodedMarks = try ResultsFileCodec.decode(marksFile)
         let (_, mergeSeconds) = time("merge two full documents", &times) { ResultsMerge.merge(document, pad.export(analyses: true)) }
-        let (summary, importSeconds) = time("import on the iPad", &times) { pad.receive(decodedMarks, decoded) }
+        let (summary, importSeconds) = time("import on the iPad", &times) { pad.engine.importNow([decodedMarks] + decodedShards) }
         XCTAssertGreaterThan(summary.decisions, 0)
-        let (again, againSeconds) = time("import the same again", &times) { pad.receive(decodedMarks, decoded) }
+        let (again, againSeconds) = time("import the same again", &times) { pad.engine.importNow([decodedMarks] + decodedShards) }
         XCTAssertTrue(again.addedNothing)
 
-        let sizes = String(format: "marks file %.1f MB, analysis file %.1f MB (JSON %.1f MB)",
-                           Double(marksFile.count) / 1e6, Double(analysisFile.count) / 1e6, Double(analysisJSON.count) / 1e6)
+        // One new analysis changes one shard only.
+        var added = document
+        let newShot = ResultsPhotoKey.file(ResultsSamples.file(marks + 1))!
+        added.analyses[newShot] = ResultsAnalysisCodec.entry(fullAnalysis(99_999), by: "scale-phone")
+        let changed = try ResultsSyncPart.analysisShards.filter {
+            try ResultsFileCodec.encodeJSON($0.slice(of: added)) != ResultsFileCodec.encodeJSON($0.slice(of: document))
+        }
+        XCTAssertEqual(changed, [.analysis(shard: ResultsSyncPart.shard(ofSlot: newShot))])
+
+        let total = shardFiles.reduce(0) { $0 + $1.count }
+        let largest = shardFiles.map(\.count).max()!
+        let perAnalysis = Double(total) / Double(analysed)
+        // A shard reaches the file cap at about 16 × (cap / bytes per analysis) analysed photos.
+        let capAt = Double(ResultsSyncPart.shardCount) * Double(ResultsFileCodec.maxFileBytes) / perAnalysis
+        let sizes = String(format: "marks file %.1f MB; analyses %.1f MB in 16 shards (largest %.2f MB, JSON %.1f MB), legacy single file %.1f MB; one new analysis uploads %.2f MB instead of %.1f MB; a shard would reach the %d MB cap at about %.1f million analysed photos",
+                           Double(marksFile.count) / 1e6, Double(total) / 1e6, Double(largest) / 1e6,
+                           Double(shardJSON.max()!) / 1e6, Double(legacy.count) / 1e6, Double(largest) / 1e6, Double(legacy.count) / 1e6,
+                           ResultsFileCodec.maxFileBytes >> 20, capAt / 1e6)
         print("results-scale: " + times.joined(separator: "; ") + "; " + sizes)
 
         // Well inside the limits a results file has (`ResultsFileCodec.maxFileBytes`, `maxJSONBytes`).
-        XCTAssertLessThan(analysisFile.count, ResultsFileCodec.maxFileBytes / 4)
-        XCTAssertLessThan(analysisJSON.count, ResultsFileCodec.maxJSONBytes / 4)
+        XCTAssertLessThan(largest, ResultsFileCodec.maxFileBytes / 64)
+        XCTAssertLessThan(shardJSON.max()!, ResultsFileCodec.maxJSONBytes / 64)
+        XCTAssertGreaterThan(capAt, 1_000_000, "a million analysed photos fit")
         for (seconds, label) in [(exportSeconds, "export"), (marksSeconds, "marks export"), (encodeSeconds, "encode"),
                                  (decodeSeconds, "decode"), (mergeSeconds, "merge"), (importSeconds, "import"),
                                  (againSeconds, "import again")] {
             XCTAssertLessThan(seconds, 60, label)
         }
+    }
+}
+
+private extension ResultsDocument {
+    func withAnalyses(_ analyses: [String: ResultsAnalysisEntry]) -> ResultsDocument {
+        var copy = self
+        copy.analyses = analyses
+        return copy
     }
 }
