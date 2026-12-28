@@ -32,7 +32,7 @@ struct ClipFinderPanel: View {
             Button { model.start() } label: { Label("Find Clips", systemImage: "sparkles") }
                 .buttonStyle(.dsPrimary)
         case .analysing(let fraction, let step):
-            ProgressRow(title: "Finding the best moments\u{2026}", detail: "\(step) \u{00B7} \(Int((fraction * 100).rounded())) %",
+            ProgressRow(title: "Finding the best moments\u{2026}", detail: "\(step) \u{00B7} \(Int((fraction * 100).rounded()))%",
                         value: fraction, cancelTitle: "Stop", onCancel: { model.stop() })
             Text("You can keep using the app. The screen stays on until this is done.")
                 .font(.footnote)

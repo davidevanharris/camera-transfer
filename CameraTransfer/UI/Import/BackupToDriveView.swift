@@ -136,7 +136,7 @@ struct BackupToDriveView: View {
             LabeledContent("Copied now", value: "\(report.copiedCount)")
             LabeledContent("Saved as", value: BackupManifest.fileName)
             if let error = report.manifestError {
-                Text("The list of verified files could not be written: \(error)")
+                Text(PlainError.line("The list of verified files could not be written. The copies are made; run the backup again to write the list.", detail: "\(error)"))
                     .font(.footnote)
                     .foregroundStyle(StatusTone.warning.color)
                     .fixedSize(horizontal: false, vertical: true)
@@ -210,7 +210,7 @@ struct BackupToDriveView: View {
                 BackupFolderStore.shared.remember(destination)
                 ImportLog.shared.append("Backup of \(source.name): \(result.summaryLine)")
             } catch {
-                errorText = error.localizedDescription
+                errorText = PlainError.line("The backup stopped. Files already copied are kept; the originals are not changed. Run it again to go on.", detail: error.localizedDescription)
                 ActivityCenter.shared.finish(.backup, status: .couldnt, title: "Couldn\u{2019}t Back Up", detail: source.name)
             }
             running = false

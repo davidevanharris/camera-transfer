@@ -124,13 +124,13 @@ final class TripAlbumSheetModel {
                             ImportLog.shared.append("Trip albums: \(text)")
                             UndoCenter.shared.reportUndoOutcome(text)
                         } catch {
-                            UndoCenter.shared.reportUndoOutcome("Photos did not take them out: \(error.localizedDescription)")
+                            UndoCenter.shared.reportUndoOutcome(PlainError.line("Photos did not take them out of the album. The photos themselves are unchanged.", detail: error.localizedDescription))
                         }
                     }
                 }
             }
             if let failure, !(failure is CancellationError) {
-                errorText = "Photos stopped the change: \(failure.localizedDescription)." + (changed ? " What was added can be undone." : " Nothing was added.")
+                errorText = PlainError.line("Photos stopped the change." + (changed ? " What was added can be undone." : " Nothing was added."), detail: failure.localizedDescription)
             } else {
                 finished()
             }

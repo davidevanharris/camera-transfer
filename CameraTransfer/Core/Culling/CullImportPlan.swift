@@ -86,7 +86,7 @@ struct CullNotImported: Equatable, Sendable {
     var lines: [String] {
         var result: [String] = []
         func add(_ count: Int, _ one: String, _ many: String) {
-            if count > 0 { result.append("\(count) \(count == 1 ? one : many)") }
+            if count > 0 { result.append("\(count.formatted()) \(count == 1 ? one : many)") }
         }
         add(rejected, "photo you rejected", "photos you rejected")
         add(notReviewed, "photo you didn't review", "photos you didn't review")
@@ -103,7 +103,7 @@ struct CullNotImported: Equatable, Sendable {
 enum CullImportWording {
     /// The Import button on the plan sheet: "Import 97 Photos".
     static func importButton(count: Int) -> String {
-        count == 1 ? "Import 1 Photo" : "Import \(count) Photos"
+        count == 1 ? "Import 1 Photo" : "Import \(count.formatted()) Photos"
     }
 
     /// Under the choice: what stays on the card. Empty when nothing does.
@@ -115,15 +115,15 @@ enum CullImportWording {
     /// After the import, in plain words. Never says the card is safe to erase unless every photo the
     /// person didn't reject is in Photos (imported now or before).
     static func afterImport(imported: Int, alreadyInPhotos: Int, left: CullNotImported, cancelled: Bool) -> CullImportReport {
-        var headline = imported == 1 ? "Imported 1 photo" : "Imported \(imported) photos"
+        var headline = imported == 1 ? "Imported 1 photo" : "Imported \(imported.formatted()) photos"
         if cancelled { headline = "Import stopped. " + headline }
         headline += "."
         var detail: [String] = []
         if alreadyInPhotos > 0 {
-            detail.append("\(alreadyInPhotos) \(alreadyInPhotos == 1 ? "was" : "were") already imported before, so \(alreadyInPhotos == 1 ? "it was" : "they were") skipped.")
+            detail.append("\(alreadyInPhotos.formatted()) \(alreadyInPhotos == 1 ? "was" : "were") already imported before, so \(alreadyInPhotos == 1 ? "it was" : "they were") skipped.")
         }
         if left.total > 0 {
-            detail.append("\(left.total) \(left.total == 1 ? "photo on the card was" : "photos on the card were") not imported: " + left.lines.joined(separator: ", ") + ".")
+            detail.append("\(left.total.formatted()) \(left.total == 1 ? "photo on the card was" : "photos on the card were") not imported: " + left.lines.joined(separator: ", ") + ".")
         }
         let cardNote: String
         if left.notRejected == 0 {
@@ -131,7 +131,7 @@ enum CullImportWording {
                 ? "Every photo you didn't reject has been imported, now or before."
                 : "Every photo on the card has been imported, now or before."
         } else {
-            cardNote = "Don't erase the card yet: \(left.notRejected) \(left.notRejected == 1 ? "photo you didn't reject is" : "photos you didn't reject are") only on the card."
+            cardNote = "Don't erase the card yet: \(left.notRejected.formatted()) \(left.notRejected == 1 ? "photo you didn't reject is" : "photos you didn't reject are") only on the card."
         }
         return CullImportReport(headline: headline, detail: detail.joined(separator: " "), cardNote: cardNote,
                                 everythingIn: left.notRejected == 0)

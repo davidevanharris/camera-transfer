@@ -254,6 +254,6 @@ struct CullLookButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Look")
+        .accessibilityLabel("Take a closer look")
     }
 }

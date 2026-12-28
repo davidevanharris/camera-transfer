@@ -37,7 +37,7 @@ final class CardToolsTests: XCTestCase {
         let safe = SafeToFormatReport(verdict: .safe,
                                       files: [SafeToFormatFileStatus(file: a, evidence: [verified], isVerified: true, verifiedLocations: [.photosLibrary])],
                                       ignored: [], hashFailures: [], checkedAt: Date())
-        XCTAssertEqual(SafeToFormatWording.headline(safe, coversWholeCard: true), "All \(safe.totalFiles) originals have a verified copy")
+        XCTAssertEqual(SafeToFormatWording.headline(safe, coversWholeCard: true), "The 1 original has a verified copy")
         XCTAssertFalse(SafeToFormatWording.headline(safe, coversWholeCard: true).lowercased().contains("safe to format"),
                        "never an unconditional safe to format")
         XCTAssertEqual(SafeToFormatWording.headline(safe, coversWholeCard: false), "Every listed photo and video has a verified copy",

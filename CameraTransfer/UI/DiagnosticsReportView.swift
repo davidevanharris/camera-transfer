@@ -51,7 +51,7 @@ struct DiagnosticsReportView: View {
                     .frame(maxWidth: .infinity)
             }
         }
-        .navigationTitle("App Endings and Log")
+        .dsInlineTitle("App Endings and Log")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: reload)
         .confirmationDialog("Clear the list of app endings?", isPresented: $confirmClear,

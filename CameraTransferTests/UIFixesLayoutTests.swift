@@ -66,8 +66,10 @@ final class UIFixesLayoutTests: XCTestCase {
     func testAddOnlyModeOffersTheAppsOwnSetting() {
         let lines = FullLibraryGateWording.lines(feature: "Changing capture times", mode: .addOnly, status: .authorized, appName: "App")
         let text = lines.joined(separator: " ")
-        XCTAssertTrue(text.contains("Add only"))
-        XCTAssertTrue(text.contains("Full library (offline)"))
+        // The names the Settings page shows for the two modes (the old names "Add only" and "Full library (offline)" are gone).
+        XCTAssertTrue(text.contains(PhotoAccessMode.addOnly.label))
+        XCTAssertTrue(text.contains(PhotoAccessMode.fullLibrary.label))
+        XCTAssertFalse(text.contains("Full library (offline)"))
         XCTAssertTrue(text.contains("Photos Access & Saving"))
         XCTAssertFalse(text.contains("iOS Settings"))
         XCTAssertEqual(FullLibraryGateWording.action(mode: .addOnly, status: .authorized), .enable("Turn On Full Access"))

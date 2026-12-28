@@ -54,7 +54,7 @@ struct NearbyPhotosView: View {
                     grid
                 }
             }
-            .navigationTitle("Photos Near This One")
+            .dsInlineTitle("Photos Near This One")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.appShortcut(KeyShortcuts.nearbyDone) }

@@ -64,7 +64,7 @@ struct SafeToFormatView: View {
                 }
             }
         }
-        .navigationTitle("Check Before Formatting")
+        .dsInlineTitle("Check Before Formatting")
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear {
             cancel.stop(.user)
@@ -103,22 +103,22 @@ struct SafeToFormatView: View {
             }
         }
         Section(header: Text("Copies").sectionLabel()) {
-            LabeledContent("Files checked", value: "\(report.totalFiles)")
-            LabeledContent("With a verified copy", value: "\(report.verifiedCount)")
+            LabeledContent("Files checked", value: report.totalFiles.formatted())
+            LabeledContent("With a verified copy", value: report.verifiedCount.formatted())
             ForEach(CopyLocation.allCases, id: \.self) { location in
                 let count = report.count(in: location)
-                if count > 0 { LabeledContent("In \(location.label)", value: "\(count)") }
+                if count > 0 { LabeledContent("In \(location.label)", value: count.formatted()) }
             }
             if !report.ignored.isEmpty {
-                LabeledContent("Not checked (system files)", value: "\(report.ignored.count)")
+                LabeledContent("Not checked (system files)", value: report.ignored.count.formatted())
             }
             if !report.hashFailures.isEmpty {
-                LabeledContent("Couldn\u{2019}t be read", value: "\(report.hashFailures.count)")
+                LabeledContent("Couldn\u{2019}t be read", value: report.hashFailures.count.formatted())
             }
         }
         if !report.unverified.isEmpty {
-            let listTitle: String = report.onlyNeedsPhotosAccess ? "Can\u{2019}t Check Now (\(report.unverified.count))"
-                                                                 : "No Verified Copy (\(report.unverified.count))"
+            let listTitle: String = report.onlyNeedsPhotosAccess ? "Can\u{2019}t Check Now (\(report.unverified.count.formatted()))"
+                                                                 : "No Verified Copy (\(report.unverified.count.formatted()))"
             Section(listTitle) {
                 // Every file (the list is lazy), so the proof is complete.
                 ForEach(report.unverified, id: \.file.id) { status in
@@ -183,7 +183,7 @@ struct SafeToFormatView: View {
                     (hashes, failures) = SafeToFormatChecker.hashCardFiles(files, url: { CardFileLister.url(for: $0, root: root) },
                                                                           isCancelled: { flag.isSet },
                                                                           progress: { done, total in
-                        Task { @MainActor in progressText = "Reading file \(done + 1) of \(total)\u{2026}" }
+                        Task { @MainActor in progressText = "Reading file \((done + 1).formatted()) of \(total.formatted())\u{2026}" }
                     })
                 }
                 Task { @MainActor in progressText = "Looking for copies\u{2026}" }

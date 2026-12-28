@@ -404,7 +404,7 @@ enum LibraryAnalysisWording {
         if access == .none { return "This app cannot see your photos." }
         if isRunning { return "Analyzing. The numbers below update as it goes." }
         switch state.phase {
-        case .idle: return "Not started. It reads your photos on this device, newest year first."
+        case .idle: return "Tap Start to analyze the photos on this device, newest year first."
         case .running: return "Paused. It goes on when the app is open again."
         case .finished: return "Up to date."
         case .paused:
@@ -422,7 +422,7 @@ enum LibraryAnalysisWording {
     static let noAccess = "Library Analysis needs to read your photos. Allow access to all photos in iOS Settings. Everything stays on this device."
 
     static func favorited(_ count: Int) -> String {
-        count == 1 ? "Added 1 photo to Favorites." : "Added \(count) photos to Favorites."
+        count == 1 ? "Added 1 photo to Favorites." : "Added \(grouped(count)) photos to Favorites."
     }
 
     static func addedToAlbum(_ count: Int) -> String {

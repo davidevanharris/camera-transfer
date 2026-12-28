@@ -791,7 +791,7 @@ struct StoryVersionsSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Version \(version.id)").font(.headline)
                 Text(version.description).font(.subheadline).foregroundStyle(.secondary)
-                Text("\(StoryText.clock(version.plan.duration)) \u{00B7} \(version.plan.items.count) moments \u{00B7} \(version.created.formatted(date: .omitted, time: .shortened))")
+                Text("\(StoryText.clock(version.plan.duration)) \u{00B7} \(CountText.of(version.plan.items.count, "moment")) \u{00B7} \(version.created.formatted(date: .omitted, time: .shortened))")
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
             }
@@ -833,7 +833,7 @@ struct StoryClipsSheet: View {
                     }
                 }
             }
-            .navigationTitle("Clips in This Story")
+            .dsInlineTitle("Clips in This Story")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

@@ -214,7 +214,7 @@ extension WatchWording {
         case .running: headline = job.kind.runningWord
         case .paused: headline = "Paused"
         case .needsYou:
-            headline = "Needs you"
+            headline = "Needs You"
             notice = attentionDetail
             tone = .attention
         case .couldntFinish:

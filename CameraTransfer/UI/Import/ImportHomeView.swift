@@ -107,7 +107,7 @@ struct ImportHomeView: View {
             // The last row ("Wi-Fi Cameras") scrolls clear of the tab bar and the activity pill: the
             // list gets its own room at the bottom instead of relying on the container's inset.
             .contentMargins(.bottom, Spacing.xxl + Spacing.xl, for: .scrollContent)
-            .navigationTitle(TodayPageWording.title)
+            .navigationTitle(AppTab.importer.title)
             // At accessibility sizes the sidebar is wider, so card names are not cut off.
             .navigationSplitViewColumnWidth(min: typeSize.isAccessibilitySize ? 380 : 300,
                                             ideal: typeSize.isAccessibilitySize ? 440 : 360,
@@ -639,7 +639,7 @@ struct NoCardSourceSheet: View {
             // Both ways forward stay in view at every text size (also AX3 on a small iPhone): the text
             // scrolls, the two buttons stay pinned in the shared bar.
             .bottomActionBar(scrollsAtLargeText: false) { actions }
-            .navigationTitle("Import from Card or USB")
+            .dsInlineTitle("Import from Card or USB")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // Two bottom controls: a trailing Close instead of Cancel (status language).

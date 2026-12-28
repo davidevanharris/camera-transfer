@@ -36,12 +36,13 @@ enum CullFinishWording {
 
     // MARK: Sheet
 
-    /// The sheet's first line: what it is for.
+    /// The sheet's first line: what it is for. A card or folder sheet names "kept photos" and "rejected
+    /// photos", as its buttons do ("Import 6 Kept Photos to Photos"); the Photos sheet says Keepers and Rejects.
     static func lead(_ kind: CullSourceKind?) -> String {
         switch kind {
         case .photos?, nil: return "Apply your choices to Photos."
-        case .folder?: return "Import your keepers and move the rejects to a folder."
-        case .library?: return "Import your keepers and delete the rejects."
+        case .folder?: return "Import your kept photos and move the rejected ones to a folder."
+        case .library?: return "Import your kept photos and delete the rejected ones."
         }
     }
 
@@ -60,7 +61,7 @@ enum CullFinishWording {
     }
 
     static let emptyTitle = "Nothing to finish yet"
-    static let emptyMessage = "Mark photos Keep or Reject first. Then come back here to favorite your keepers and to move or delete the rejects."
+    static let emptyMessage = "Mark photos Keep or Reject first. Then come back here to favorite your kept photos and to move or delete the rejected ones."
 
     // MARK: Photos rows
 

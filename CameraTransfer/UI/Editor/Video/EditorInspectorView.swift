@@ -471,7 +471,7 @@ struct EditorPictureSection: View {
                     apply(&project) { $0.transform.rotation = value }
                 }
             } else {
-                Text("\(t.keyframes.count) keyframes. Move the playhead and adjust a keyframe's values below; the picture moves smoothly between them.")
+                Text("\(CountText.of(t.keyframes.count, "keyframe").capitalizedFirst). Move the playhead and adjust a keyframe's values below; the picture moves smoothly between them.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 ForEach(Array(t.keyframes.enumerated()), id: \.offset) { index, key in
@@ -1011,7 +1011,7 @@ struct EditorProjectInspector: View {
                     } label: {
                         VStack(alignment: .leading) {
                             Text(version.name)
-                            Text("\(version.saved.formatted(date: .abbreviated, time: .shortened)) · \(EditorTimeText.duration(version.duration)) · \(version.clipCount) clips")
+                            Text("\(version.saved.formatted(date: .abbreviated, time: .shortened)) · \(EditorTimeText.duration(version.duration)) · \(CountText.of(version.clipCount, "clip"))")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }

@@ -53,7 +53,7 @@ final class ShellActivityCenterTests: XCTestCase {
         XCTAssertEqual(StatusWording.collapsed([.running, .preparing]), "2 running")
         XCTAssertEqual(StatusWording.collapsed([.running, .paused]), "1 running, 1 paused")
         XCTAssertEqual(StatusWording.collapsed([.paused, .paused]), "2 paused")
-        XCTAssertEqual(StatusWording.collapsed([.needsYou]), "Needs you")
+        XCTAssertEqual(StatusWording.collapsed([.needsYou]), "Needs You")
         XCTAssertEqual(StatusWording.collapsed([.needsYou, .couldnt]), "2 need you")
         XCTAssertEqual(StatusWording.collapsed([.running, .needsYou]), "1 needs you, 1 running")
         XCTAssertEqual(StatusWording.collapsed([.done, .partlyDone]), "Done")

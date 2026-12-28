@@ -228,9 +228,9 @@ enum RicohBLEError: LocalizedError {
         case .pairingRefused:
             return "The camera ended the connection without pairing. The GR IV accepts pairing only while its screen shows \"Start pairing. Connect to the camera from GR WORLD.\" (Wireless Communication > Pairing > Execute Pairing, then OK past the GR WORLD download screens). Open that screen, wait for the countdown, then tap Pair again. If it keeps failing, share the debug log."
         case .pairingTimedOut:
-            return "Pairing was not confirmed in time. Tap Pair again while the camera shows \"Start pairing...\", then accept the iOS Bluetooth Pairing Request whose 6-digit code matches the camera and press OK on the camera."
+            return "Pairing was not confirmed in time. Tap Pair again while the camera shows \"Start pairing…\", then accept the iOS Bluetooth Pairing Request whose 6-digit code matches the camera and press OK on the camera."
         case .pairingRemoved:
-            return "The pairing was removed (on the camera or in iOS). In iOS Settings > Bluetooth, forget the GR_xxxxxx device, tap \"Clear pairing\" here, then pair again."
+            return "The pairing was removed (on the camera or in iOS). In iOS Settings › Bluetooth, forget the GR_xxxxxx device, tap \"Clear pairing\" here, then pair again."
         case .cooldown(let seconds):
             return "Wait \(seconds) s before trying to pair again (the camera locks out rapid repeated attempts)."
         case .gaveUpReconnecting:

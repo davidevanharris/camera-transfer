@@ -48,12 +48,12 @@ enum ImportCountWording {
 // MARK: - Time left (spec 2.16)
 
 enum ImportTimeLeft {
-    /// "Took 11 min" (at least 1 min; hours as "1 hr 5 min").
+    /// "Took 11 min" (at least 1 min; hours as "1 h 5 min", as TimeEstimate writes them).
     static func took(seconds: Double) -> String {
         let minutes = max(1, Int(saturating: (seconds / 60).rounded()))
         if minutes < 60 { return "Took \(minutes) min" }
         let rest = minutes % 60
-        return rest == 0 ? "Took \(minutes / 60) hr" : "Took \(minutes / 60) hr \(rest) min"
+        return rest == 0 ? "Took \(minutes / 60) h" : "Took \(minutes / 60) h \(rest) min"
     }
 }
 
@@ -483,7 +483,7 @@ enum ImportStatusWording {
                 let next = input.cardConnected || left == 0 || onCard == 0
                     ? "Tap Resume to import the remaining \(left.formatted())."
                     : "Connect \(card), then tap Resume to import the remaining \(left.formatted())."
-                return ImportStatusBlock(status: .paused, word: "Paused", step: nil, title: "Paused at \(at)", count: nil,
+                return ImportStatusBlock(status: .paused, word: "Paused", step: nil, title: "\(at) imported", count: nil,
                                          fraction: fraction, line: nil, cardDoneLine: nil,
                                          sentences: [first, safe, next], button: .resume)
             }
@@ -663,7 +663,17 @@ enum ImportEndWording {
     static let title = "End this import?"
 
     static func message(added: Int, left: Int, cardName: String) -> String {
-        "\(ImportCountWording.photos(added).capitalizedFirst) stay in Photos. The other \(left.formatted()) stay on \(cardName) and are not imported."
+        let kept: String
+        switch added {
+        case 0: kept = "Nothing from this import is in Photos yet."
+        case 1: kept = "1 photo stays in Photos."
+        default: kept = "\(ImportCountWording.photos(added)) stay in Photos."
+        }
+        switch left {
+        case 0: return kept
+        case 1: return kept + (added == 0 ? " The 1 photo left stays" : " The other 1 stays") + " on \(cardName) and is not imported."
+        default: return kept + (added == 0 ? " All \(left.formatted())" : " The other \(left.formatted())") + " stay on \(cardName) and are not imported."
+        }
     }
 }
 

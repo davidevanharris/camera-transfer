@@ -10,7 +10,7 @@ final class ImportErrorWordingTests: XCTestCase {
         let http = CameraError.httpStatus(503, "/v1/photos").errorDescription ?? ""
         XCTAssertFalse(firstLine(http).contains("HTTP"), http)
         XCTAssertFalse(firstLine(http).contains("503"), http)
-        XCTAssertTrue(http.contains("Detail: HTTP 503"), "the code stays on a second line for the log")
+        XCTAssertTrue(http.contains("Details: HTTP 503"), "the code stays on a second line for the log")
 
         let bad = CameraError.badResponse("photo list is not valid JSON").errorDescription ?? ""
         XCTAssertEqual(firstLine(bad), "The camera sent something this app can\u{2019}t read. Try again; if it repeats, use the card instead.")

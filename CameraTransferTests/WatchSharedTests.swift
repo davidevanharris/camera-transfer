@@ -202,7 +202,7 @@ final class WatchSharedTests: XCTestCase {
         XCTAssertEqual(done.tone, .good)
 
         let needs = WatchWording.present(job: job(.needsYou, left: nil), age: 2, phoneInBackground: false, locale: us)
-        XCTAssertEqual(needs.headline, "Needs you")
+        XCTAssertEqual(needs.headline, "Needs You")
         XCTAssertEqual(needs.notice, "Open Photo Super App on your iPhone.")
         XCTAssertEqual(needs.tone, .attention)
 

@@ -249,9 +249,9 @@ struct CullActionsView: View {
                          : "Deletes only the files of shots you marked reject from the app's Library.")
                 }
             }
-        } else {
+        } else if model.sourceKind == .folder {
             Section {
-                Text("This app does not delete from cards. Rejected photos are skipped when you import; the card keeps every file.")
+                Text("Cull never deletes from a card. Rejected photos are skipped when you import, and every file stays on the card.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -285,7 +285,7 @@ struct CullActionsView: View {
                     Button {
                         confirmation = .restoreRejects
                     } label: {
-                        Label("Move \(rejectedOnCard) files back from \(CullRejectMover.folderName)", systemImage: "arrow.uturn.backward")
+                        Label("Move \(CountText.of(rejectedOnCard, "File")) Back from \(CullRejectMover.folderName)", systemImage: "arrow.uturn.backward")
                     }
                     .disabled(actionsDisabled)
                 }
@@ -318,7 +318,7 @@ struct CullActionsView: View {
                 Button {
                     confirmation = .writeSidecars
                 } label: {
-                    Label("Write \(count) XMP sidecars to the card", systemImage: "doc.badge.plus")
+                    Label("Write \(CountText.of(count, "XMP Sidecar")) to the Card", systemImage: "doc.badge.plus")
                 }
                 .disabled(count == 0 || actionsDisabled)
             }
@@ -331,8 +331,8 @@ struct CullActionsView: View {
 
     private var deleteFilesTitle: String {
         let size = ByteCountFormatter.string(fromByteCount: CullActionPlanner.totalSize(rejects), countStyle: .file)
-        let place = model.sourceKind == .folder ? "from the card" : "from the Library"
-        return "Delete \(rejects.count) rejects \(place) (\(CullActionPlanner.fileCount(rejects)) files, \(size))"
+        let place = model.sourceKind == .folder ? "from the card" : "from this app"
+        return "Delete \(CountText.of(rejects.count, "Reject")) \(place) (\(CountText.of(CullActionPlanner.fileCount(rejects), "file")), \(size))"
     }
 
     // MARK: Apple Photos
@@ -503,35 +503,35 @@ struct CullActionsView: View {
     private func alert(for kind: Confirmation) -> Alert {
         switch kind {
         case .addToPhotos:
-            return Alert(title: Text("Import \(keepers.count) kept photos to Photos?"),
+            return Alert(title: Text("Import \(CountText.of(keepers.count, "kept photo")) to Photos?"),
                          message: Text("Only adds to Photos. Files on the card are not changed." + rawNote(keepers)),
                          primaryButton: .default(Text("Add")) { run(kind) },
                          secondaryButton: .cancel())
         case .copyToLibrary:
             let size = ByteCountFormatter.string(fromByteCount: CullActionPlanner.totalSize(keepers), countStyle: .file)
-            return Alert(title: Text("Copy \(keepers.count) keepers (\(size)) to the app's Library?"),
+            return Alert(title: Text("Copy \(CountText.of(keepers.count, "kept photo")) (\(size)) to this app?"),
                          message: Text("They are copied to \(AppIdentity.filesPath("<camera>", "Culled")). They are not added to Photos."),
                          primaryButton: .default(Text("Copy")) { run(kind) },
                          secondaryButton: .cancel())
         case .deleteFiles:
             return Alert(title: Text(deleteFilesTitle + "?"),
-                         message: Text("\(rejects.count) photos. This cannot be undone. Only files of shots marked reject are deleted." + rawNote(rejects) + provenanceSuffix),
+                         message: Text("This cannot be undone. Only the files of shots you marked Reject are deleted." + rawNote(rejects) + provenanceSuffix),
                          primaryButton: .destructive(Text("Delete")) { run(kind) },
                          secondaryButton: .cancel())
         case .deletePhotos:
-            return Alert(title: Text("Delete \(rejects.count) rejected photos from Photos?"),
-                         message: Text("\(rejects.count) photos. iOS will ask you to confirm once more. They go to Recently Deleted." + rawNote(rejects) + provenanceSuffix),
+            return Alert(title: Text("Delete \(CountText.of(rejects.count, "rejected photo")) from Photos?"),
+                         message: Text("iOS asks you to confirm once more. Deleted photos stay in Recently Deleted for about 30 days." + rawNote(rejects) + provenanceSuffix),
                          primaryButton: .destructive(Text("Continue")) { run(kind) },
                          secondaryButton: .cancel())
         case .moveRejects:
-            return Alert(title: Text("Move \(rejects.count) rejects to \(CullRejectMover.folderName)?"),
-                         message: Text("\(rejects.count) photos (\(CullActionPlanner.fileCount(rejects)) files) move into the \(CullRejectMover.folderName) folder on the card. Nothing is deleted, and you can move them back." + rawNote(rejects)),
+            return Alert(title: Text("Move \(CountText.of(rejects.count, "rejected photo")) to \(CullRejectMover.folderName)?"),
+                         message: Text("\(CountText.of(rejects.count, "photo").capitalizedFirst) (\(CountText.of(CullActionPlanner.fileCount(rejects), "file"))) \(rejects.count == 1 ? "moves" : "move") into the \(CullRejectMover.folderName) folder on the card. Nothing is deleted, and you can move them back." + rawNote(rejects)),
                          primaryButton: .default(Text("Move")) { run(kind) },
                          secondaryButton: .cancel())
         case .restoreRejects:
-            return Alert(title: Text("Move \(rejectedOnCard) files back?"),
+            return Alert(title: Text("Move \(CountText.of(rejectedOnCard, "file")) back?"),
                          message: Text("Everything in \(CullRejectMover.folderName) goes back to where it was. Open the card again afterwards to see those shots."),
-                         primaryButton: .default(Text("Move back")) { run(kind) },
+                         primaryButton: .default(Text("Move Back")) { run(kind) },
                          secondaryButton: .cancel())
         case .applyPhotos:
             return Alert(title: Text("Apply decisions in Photos?"),
@@ -542,7 +542,7 @@ struct CullActionsView: View {
             let planned = CullSidecarPlanner.plan(sidecarRecords)
             let count = planned.count
             let existing = (model.source as? FileCullSource).map { CullSidecarPlanner.existingCount(planned, root: $0.root) } ?? 0
-            return Alert(title: Text("Write \(count) XMP sidecars?"),
+            return Alert(title: Text("Write \(CountText.of(count, "XMP Sidecar"))?"),
                          message: Text(CullSidecarPlanner.confirmationMessage(overwrite: overwriteSidecars, existing: existing)),
                          primaryButton: overwriteSidecars && existing > 0
                             ? .destructive(Text("Write and Replace \(existing)")) { run(kind) }
@@ -550,8 +550,8 @@ struct CullActionsView: View {
                          secondaryButton: .cancel())
         case .fullLibraryMode:
             return Alert(title: Text("Turn On Full Access to Photos?"),
-                         message: Text("The app's Photos mode becomes \"Full access to Photos\" for the whole app: culling albums, import albums and \"already in Photos\" detection. Nothing is uploaded. You can switch back in Settings > Privacy."),
-                         primaryButton: .default(Text("Turn on")) {
+                         message: Text("The app's Photos mode becomes \"Full access to Photos\" for the whole app: culling albums, import albums and \"already in Photos\" detection. Nothing is uploaded. You can switch back in Settings › Photos Access & Saving."),
+                         primaryButton: .default(Text("Turn On")) {
                              PhotoAccess.setMode(.fullLibrary)
                              albumReadiness = .current
                          },
@@ -614,9 +614,9 @@ struct CullActionsView: View {
                 let eligible = CullActionPlanner.rejects(rejects, decisions: model.decisions)
                 let outcome = await source.delete(eligible)
                 model.removeItems(outcome.deletedIDs)
-                var line = "Deleted \(outcome.deletedItems) shots"
+                var line = "Deleted \(CountText.of(outcome.deletedItems, "shot"))"
                 if outcome.deletedFiles > 0 {
-                    line += " (\(outcome.deletedFiles) files, \(ByteCountFormatter.string(fromByteCount: outcome.freedBytes, countStyle: .file)))"
+                    line += " (\(CountText.of(outcome.deletedFiles, "file")), \(ByteCountFormatter.string(fromByteCount: outcome.freedBytes, countStyle: .file)))"
                 }
                 report(CullOutcomeWording.line(line, notDone: CullOutcomeWording.notDone(outcome.failures.count, "deleted", safe: "still there")),
                        details: outcome.failures)
@@ -627,7 +627,7 @@ struct CullActionsView: View {
                 let eligible = CullActionPlanner.rejects(rejects, decisions: model.decisions)
                 let outcome = await source.moveToRejected(eligible)
                 model.removeItems(outcome.movedIDs, forgetDecisions: false)
-                let line = "Moved \(outcome.movedIDs.count) shots (\(outcome.moved) files) to \(CullRejectMover.folderName)"
+                let line = "Moved \(CountText.of(outcome.movedIDs.count, "shot")) (\(CountText.of(outcome.moved, "file"))) to \(CullRejectMover.folderName)"
                 report(CullOutcomeWording.line(line, notDone: CullOutcomeWording.notDone(outcome.failures.count, "moved", safe: "still in place")),
                        details: outcome.failures)
                 rejectedOnCard = source.rejectedFileCount()
@@ -648,7 +648,7 @@ struct CullActionsView: View {
             case .restoreRejects:
                 guard let source = model.source as? FileCullSource else { return }
                 let outcome = await source.restoreRejected()
-                let line = "Moved \(outcome.moved) files back"
+                let line = "Moved \(CountText.of(outcome.moved, "file")) back"
                 let notMoved = CullOutcomeWording.notDone(outcome.failures.count, "moved back", safe: "still in \(CullRejectMover.folderName)")
                 report(CullOutcomeWording.line(line + ". Open the card again to see them", notDone: notMoved), details: outcome.failures)
                 rejectedOnCard = source.rejectedFileCount()
@@ -672,11 +672,11 @@ struct CullActionsView: View {
         if albumReadiness == .ready {
             do {
                 if let change = try await CullFinishApplyRecorder.addToAlbum(titled: CullPhotosLibrary.rejectsAlbumTitle, identifiers: rejectIDs) { record.albums.append(change) }
-                if !rejects.isEmpty { done.append("\(rejects.count) rejects added to \"\(CullPhotosLibrary.rejectsAlbumTitle)\"") }
+                if !rejects.isEmpty { done.append("\(CountText.of(rejects.count, "rejected photo")) added to \"\(CullPhotosLibrary.rejectsAlbumTitle)\"") }
                 if let change = try await CullFinishApplyRecorder.addToAlbum(titled: CullPhotosLibrary.keepersAlbumTitle, identifiers: keeperIDs) { record.albums.append(change) }
-                if !keepers.isEmpty { done.append("\(keepers.count) keepers added to \"\(CullPhotosLibrary.keepersAlbumTitle)\"") }
+                if !keepers.isEmpty { done.append("\(CountText.of(keepers.count, "kept photo")) added to \"\(CullPhotosLibrary.keepersAlbumTitle)\"") }
             } catch {
-                problems.append("Not added to the albums; the photos themselves are unchanged. (\(error.localizedDescription))")
+                problems.append(PlainError.line("Not added to the albums; the photos themselves are unchanged.", detail: error.localizedDescription))
             }
         }
         if let line = await model.applyPendingFavorites() {
@@ -693,7 +693,7 @@ struct CullActionsView: View {
                 done.append("\(result.rated) rated, \(result.favorited) marked Favorite")
                 if !CullPhotosActions.ratingsAvailable { done.append("star ratings need iOS 27") }
             } catch {
-                problems.append("Ratings and Favorites not written; the photos themselves are unchanged. (\(error.localizedDescription))")
+                problems.append(PlainError.line("Ratings and Favorites not written; the photos themselves are unchanged.", detail: error.localizedDescription))
             }
         }
         report((done.isEmpty ? "Nothing changed" : done.joined(separator: "; ")) + ".", details: problems)

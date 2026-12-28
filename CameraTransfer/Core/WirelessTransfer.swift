@@ -955,7 +955,7 @@ enum ImportCounts {
     static func line(items: Int, files: Int, pairs: Int, videos: Int) -> String {
         let head = PhotosWording.items(items)
         var details: [String] = []
-        if pairs > 0 { details.append(pairs == 1 ? "1 RAW+JPEG pair" : "\(pairs) RAW+JPEG pairs") }
+        if pairs > 0 { details.append(pairs == 1 ? "1 RAW+JPEG pair" : "\(pairs.formatted()) RAW+JPEG pairs") }
         if videos > 0 { details.append(PhotosWording.videos(videos)) }
         if files == items && details.isEmpty { return head }
         return "\(head) (\(PhotosWording.files(files))\(details.isEmpty ? "" : ": " + details.joined(separator: ", ")))"

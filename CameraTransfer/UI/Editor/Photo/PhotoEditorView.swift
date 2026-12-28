@@ -336,7 +336,7 @@ struct PhotoEditorView: View {
             Image(systemName: "ellipsis.circle")
                 .frame(width: HitTarget.minimum, height: HitTarget.minimum)
         }
-        .accessibilityLabel("More")
+        .accessibilityLabel("More editing options")
     }
 
     private func close() {

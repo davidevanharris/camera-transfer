@@ -30,7 +30,7 @@ struct NewFavoritesAlbumSheet: View {
                     }
                 }
             }
-            .navigationTitle("New Favorites Album")
+            .dsInlineTitle("New Favorites Album")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { commit(); dismiss() } }

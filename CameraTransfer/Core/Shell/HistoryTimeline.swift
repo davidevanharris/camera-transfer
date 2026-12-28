@@ -39,7 +39,7 @@ enum HistoryTimeline {
     /// One VoiceOver sentence: "Done. Imported 124. 14:32, from GR IV. Went to Photos."
     static func spokenSummary(_ entry: ImportHistoryEntry, status: String) -> String {
         let time = entry.endedAt.formatted(date: .omitted, time: .shortened)
-        var parts = [status, entry.headline, "\(time), from \(entry.sourceName)", countsLine(entry), "Went to \(wentTo(entry))"]
+        var parts = [status, entry.headlineUnderStatus, "\(time), from \(entry.sourceName)", countsLine(entry), "Went to \(wentTo(entry))"]
         if let detail = StatusWording.detail(for: entry) { parts.insert(detail, at: 2) }
         return parts.joined(separator: ". ")
     }
@@ -130,9 +130,9 @@ enum HistoryTimeline {
     /// One line of counts: "18 added · 4 already in Photos · 2 didn't import".
     static func countsLine(_ entry: ImportHistoryEntry) -> String {
         if let counts = entry.countsLine, !counts.isEmpty { return counts }
-        var parts = ["\(entry.imported) added"]
-        if entry.alreadyImported > 0 { parts.append("\(entry.alreadyImported) already imported") }
-        if entry.notImported > 0 { parts.append("\(entry.notImported) didn't import") }
+        var parts = ["\(entry.imported.formatted()) added"]
+        if entry.alreadyImported > 0 { parts.append("\(entry.alreadyImported.formatted()) already imported") }
+        if entry.notImported > 0 { parts.append("\(entry.notImported.formatted()) didn't import") }
         return parts.joined(separator: " \u{00B7} ")
     }
 

@@ -426,7 +426,7 @@ struct EditorProjectsView: View {
                             }
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(project.title).font(.body.weight(project.id == currentID ? .semibold : .regular))
-                                Text("\(EditorTimeText.duration(project.duration)) · \(project.clipCount) clips · \(project.modified.formatted(date: .abbreviated, time: .shortened))")
+                                Text("\(EditorTimeText.duration(project.duration)) · \(CountText.of(project.clipCount, "clip")) · \(project.modified.formatted(date: .abbreviated, time: .shortened))")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                                 if let origin = project.origin {

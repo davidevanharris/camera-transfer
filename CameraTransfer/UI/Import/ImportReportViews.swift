@@ -33,7 +33,7 @@ struct ImportReportView: View {
                     }
                     if let onResume, entry.isResumable {
                         Button(action: onResume) {
-                            Label("Resume (\(entry.remaining) to go)", systemImage: "arrow.clockwise")
+                            Label("Resume (\(entry.remaining.formatted()) to go)", systemImage: "arrow.clockwise")
                         }
                         .buttonStyle(.dsPrimary)
                         Footnote("Items already imported are never imported again.")
@@ -45,11 +45,11 @@ struct ImportReportView: View {
                 if let counts = entry.countsLine {
                     LabeledContent("Imported", value: counts)
                 } else {
-                    LabeledContent("Imported", value: "\(entry.imported)")
+                    LabeledContent("Imported", value: entry.imported.formatted())
                 }
                 DestinationLine(prefix: "Went to", text: entry.destination)
                 if let unconfirmed = entry.unconfirmed, unconfirmed > 0 {
-                    Text("\(unconfirmed) \(PhotosWording.addOnlyNote)")
+                    Text("\(unconfirmed.formatted()) \(PhotosWording.addOnlyNote).")
                         .font(.footnote).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -58,11 +58,11 @@ struct ImportReportView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if entry.alreadyImported > 0 {
-                    LabeledContent("Already imported before", value: "\(entry.alreadyImported)")
+                    LabeledContent("Already imported before", value: entry.alreadyImported.formatted())
                 }
-                LabeledContent("Didn't import", value: "\(entry.notImported)")
+                LabeledContent("Didn't import", value: entry.notImported.formatted())
                 if entry.remaining > 0 {
-                    LabeledContent("Still to do", value: "\(entry.remaining)")
+                    LabeledContent("Still to do", value: entry.remaining.formatted())
                 }
                 LabeledContent("From", value: entry.sourceName)
                 LabeledContent("When", value: entry.endedAt.formatted(date: .abbreviated, time: .shortened))

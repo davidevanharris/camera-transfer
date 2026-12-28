@@ -448,7 +448,7 @@ enum CollectionAlbums {
     static func target(_ title: String) async -> PhotoAlbums.Target {
         guard PhotoAccess.hasFullLibrary() else {
             return PhotoAlbums.Target(album: nil, wantedTitle: title,
-                                      problem: "albums need Full Access to Photos and the app\u{2019}s \u{201C}Full library\u{201D} setting.")
+                                      problem: "albums need Full Access to Photos and the app\u{2019}s \u{201C}Full access to Photos\u{201D} setting.")
         }
         let options = PHFetchOptions()
         options.predicate = NSPredicate(format: "title == %@", title)

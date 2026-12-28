@@ -225,7 +225,7 @@ final class ImportSafetyTests: XCTestCase {
         XCTAssertTrue(message.contains("3 files exist only in this app"), message)
         XCTAssertEqual(ImportSessionWording.discardButtonTitle(state), "Delete 3 Copies and Discard")
         let banner = ImportSessionWording.interruptedMessage(state)
-        XCTAssertTrue(banner.contains("go to Photos without the card"), "staged items need no card")
+        XCTAssertTrue(banner.contains("to Photos without the card"), "staged items need no card")
         XCTAssertTrue(banner.contains("1 that Photos did not take"))
     }
 

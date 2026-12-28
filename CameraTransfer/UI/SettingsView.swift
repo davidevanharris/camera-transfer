@@ -336,7 +336,7 @@ struct PhotosAccessPage: View {
             }
             PhotoAccessSettingsSection(importer: importer, showAlbumPicker: $showAlbumPicker)
         }
-        .navigationTitle("Photos Access & Saving")
+        .dsInlineTitle("Photos Access & Saving")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $showAlbumPicker) {
             PhotoAlbumPicker { _ in }
@@ -428,7 +428,7 @@ struct DownloadHistoryPage: View {
                 Section { Text(message).font(.footnote).foregroundStyle(.secondary) }
             }
         }
-        .navigationTitle("Reset Download History")
+        .dsInlineTitle("Reset Download History")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Forget the download history?", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
                             titleVisibility: .visible, presenting: pending) { camera in

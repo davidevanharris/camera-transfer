@@ -162,8 +162,8 @@ final class LeaveAppPolicyTests: XCTestCase {
         XCTAssertEqual(note(paused: true, copied: 120),
                        ImportNotificationContent(title: "GR IV: Paused",
                                                  body: "The download paused at 120 of 436 when iOS stopped it in the background. Open the app to continue."))
-        XCTAssertEqual(note(copied: 435, failed: 1)?.title, "GR IV: Needs you", "never Done with a failure")
-        XCTAssertEqual(note(copied: 436, waiting: 1)?.title, "GR IV: Needs you", "never Done with photos still waiting for Photos")
+        XCTAssertEqual(note(copied: 435, failed: 1)?.title, "GR IV: Needs You", "never Done with a failure")
+        XCTAssertEqual(note(copied: 436, waiting: 1)?.title, "GR IV: Needs You", "never Done with photos still waiting for Photos")
         XCTAssertEqual(note(copied: 500)?.title, "GR IV: Done", "counts are clamped")
     }
 }

@@ -58,7 +58,7 @@ struct ActivityControlsView: View {
                         .contentShape(Rectangle())
                 }
                 .equatable()
-                .accessibilityLabel("More")
+                .accessibilityLabel("More import options")
                 .accessibilityIdentifier("activity.pill.more")
             }
         }

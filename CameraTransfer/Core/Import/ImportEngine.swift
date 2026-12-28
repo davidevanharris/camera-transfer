@@ -359,25 +359,25 @@ struct ImportRunSummary: Equatable, Sendable {
     }
 
     var line: String {
-        var first = "\(imported) imported"
+        var first = "\(imported.formatted()) imported"
         if importedFiles > imported || importedVideos > 0 {
             var details: [String] = []
-            if importedPairs > 0 { details.append(importedPairs == 1 ? "1 RAW+JPEG pair" : "\(importedPairs) RAW+JPEG pairs") }
+            if importedPairs > 0 { details.append(importedPairs == 1 ? "1 RAW+JPEG pair" : "\(importedPairs.formatted()) RAW+JPEG pairs") }
             if importedVideos > 0 { details.append(PhotosWording.videos(importedVideos)) }
             first += " (\(PhotosWording.files(importedFiles))\(details.isEmpty ? "" : ": " + details.joined(separator: ", ")))"
         }
         var parts = [first]
-        if unconfirmed > 0 { parts.append("\(unconfirmed) of them \(PhotosWording.addOnlyNote)") }
-        if skippedAlreadyImported > 0 { parts.append("\(skippedAlreadyImported) already imported") }
-        if !skippedForSpace.isEmpty { parts.append("\(skippedForSpace.count) skipped (not enough space)") }
-        if !failed.isEmpty { parts.append("\(failed.count) failed") }
-        if notRecorded > 0 { parts.append("\(notRecorded) not recorded as imported yet") }
-        if leftOnCard > 0 { parts.append("\(leftOnCard) still on the card") }
-        if !leftByDisconnect.isEmpty { parts.append("\(leftByDisconnect.count) still to do (the card was disconnected)") }
-        if rawCheckPending > 0 { parts.append("\(rawCheckPending == 1 ? "1 pair" : "\(rawCheckPending) pairs"): RAW check pending") }
-        if rawUnconfirmed > 0 { parts.append("\(rawUnconfirmed == 1 ? "1 pair" : "\(rawUnconfirmed) pairs"): in Photos, RAW not confirmed") }
-        if deletedFromSource > 0 { parts.append("\(deletedFromSource) deleted from the card") }
-        if !deleteFailures.isEmpty { parts.append("\(deleteFailures.count) could not be deleted") }
+        if unconfirmed > 0 { parts.append("\(unconfirmed.formatted()) of them \(PhotosWording.addOnlyNote)") }
+        if skippedAlreadyImported > 0 { parts.append("\(skippedAlreadyImported.formatted()) already imported") }
+        if !skippedForSpace.isEmpty { parts.append("\(skippedForSpace.count.formatted()) skipped (not enough space)") }
+        if !failed.isEmpty { parts.append("\(failed.count.formatted()) failed") }
+        if notRecorded > 0 { parts.append("\(notRecorded.formatted()) not recorded as imported yet") }
+        if leftOnCard > 0 { parts.append("\(leftOnCard.formatted()) still on the card") }
+        if !leftByDisconnect.isEmpty { parts.append("\(leftByDisconnect.count.formatted()) still to do (the card was disconnected)") }
+        if rawCheckPending > 0 { parts.append("\(rawCheckPending == 1 ? "1 pair" : "\(rawCheckPending.formatted()) pairs"): RAW check pending") }
+        if rawUnconfirmed > 0 { parts.append("\(rawUnconfirmed == 1 ? "1 pair" : "\(rawUnconfirmed.formatted()) pairs"): in Photos, RAW not confirmed") }
+        if deletedFromSource > 0 { parts.append("\(deletedFromSource.formatted()) deleted from the card") }
+        if !deleteFailures.isEmpty { parts.append("\(deleteFailures.count.formatted()) could not be deleted") }
         var text = parts.joined(separator: ", ") + "."
         if let albumProblem { text += " " + albumProblem }
         if let stopReason {

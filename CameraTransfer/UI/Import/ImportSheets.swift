@@ -89,10 +89,10 @@ struct PhotoAlbumPicker: View {
                 if let created = try await PhotoAlbums.create(title: title) {
                     finish(created.title)
                 } else {
-                    message = "The album could not be created (needs Full library access)."
+                    message = "The album could not be created: it needs full access to Photos."
                 }
             } catch {
-                message = error.localizedDescription
+                message = PlainError.line("The album could not be created. Nothing else was changed; try again.", detail: error.localizedDescription)
             }
         }
     }
@@ -193,16 +193,16 @@ enum ImportDeleteWording {
         let jpeg = items.filter { $0.isJPEG }.count
         let other = items.count - raw - jpeg
         var parts: [String] = []
-        if raw > 0 { parts.append("\(raw) RAW") }
-        if jpeg > 0 { parts.append("\(jpeg) JPEG") }
-        if other > 0 { parts.append("\(other) other (videos and other photos)") }
+        if raw > 0 { parts.append("\(raw.formatted()) RAW") }
+        if jpeg > 0 { parts.append("\(jpeg.formatted()) JPEG") }
+        if other > 0 { parts.append("\(other.formatted()) other (videos and other photos)") }
         let breakdown = parts.isEmpty ? "" : " (" + parts.joined(separator: ", ") + ")"
         let place = destination == .appFolder ? "this app's folder" : "Photos"
         let kept = keptOnCard == 0 ? ""
-            : " \(keptOnCard) other file\(keptOnCard == 1 ? " stays" : "s stay") on the card: \(keptOnCard == 1 ? "its" : "their") copy is no longer in \(place)."
+            : " \(keptOnCard == 1 ? "1 other file stays" : "\(keptOnCard.formatted()) other files stay") on the card: \(keptOnCard == 1 ? "its" : "their") copy is no longer in \(place)."
         let checked = destination == .appFolder
             ? "Only files whose copy in this app's folder was checked"
             : "Only files whose copy Photos was read back to confirm (the RAW too, for pairs)"
-        return "\(items.count) files\(breakdown) are deleted from \(cardName). For RAW+JPEG pairs, both the RAW and the JPEG file are deleted. \(checked) and that were checked against the card are included; nothing else is touched.\(kept) This cannot be undone."
+        return "\(ImportCountWording.files(items.count).capitalizedFirst)\(breakdown) \(items.count == 1 ? "is" : "are") deleted from \(cardName). For RAW+JPEG pairs, both the RAW and the JPEG file are deleted. \(checked) and that were checked against the card are included; nothing else is touched.\(kept) This cannot be undone."
     }
 }

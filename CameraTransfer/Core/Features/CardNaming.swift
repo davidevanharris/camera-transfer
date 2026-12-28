@@ -463,7 +463,7 @@ struct SystemVolumeRenamer: VolumeRenaming {
         let check = URL(fileURLWithPath: root.path, isDirectory: true)
         let now = (try? check.resourceValues(forKeys: [.volumeNameKey]))?.volumeName
         guard let now, now.caseInsensitiveCompare(label) == .orderedSame else {
-            return .refused("The system accepted the new name but the card still reports \"\(now ?? "?")\".")
+            return .refused(now.map { "The system accepted the new name but the card still reports \"\($0)\"." } ?? "The system accepted the new name but the card did not report a name afterwards.")
         }
         return .renamed(now)
     }

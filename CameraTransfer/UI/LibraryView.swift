@@ -174,7 +174,7 @@ final class LibraryViewModel {
         await reload()
         guard held.heldCount > 0 else { return }
         let count = held.heldCount
-        UndoCenter.shared.postReportingOutcome(count == 1 ? "1 item deleted from this app." : "\(count) items deleted from this app.",
+        UndoCenter.shared.postReportingOutcome(count == 1 ? "1 item deleted from this app." : "\(count.formatted()) items deleted from this app.",
                                commit: { _ = Task.detached(priority: .utility) { held.commit() } },
                                undo: { [weak self] in
                                    _ = Task {
@@ -409,7 +409,7 @@ struct LibraryView: View {
         }
         .confirmationDialog(LibraryWording.addOnlyHereTitle(model.onlyHereFiles.count, canCheck: model.snapshot.canCheckPhotos),
                             isPresented: $confirmAddOnlyHere, titleVisibility: .visible) {
-            Button("Add \(model.onlyHereFiles.count) to Photos") {
+            Button("Add \(model.onlyHereFiles.count.formatted()) to Photos") {
                 let files = model.onlyHereFiles
                 Task { await model.exportToPhotos(files) }
             }
@@ -492,7 +492,7 @@ struct LibraryView: View {
     }
 
     private var deleteTitle: String {
-        pendingDelete.count == 1 ? "Delete \(pendingDelete[0].name)?" : "Delete \(pendingDelete.count) files?"
+        pendingDelete.count == 1 ? "Delete \(pendingDelete[0].name)?" : "Delete \(pendingDelete.count.formatted()) files?"
     }
 
     /// One chip per camera with its file count, like albums.
@@ -518,7 +518,7 @@ struct LibraryView: View {
                         .background(isOn ? Color.accentColor : Color.dsFill, in: Capsule())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("\(camera.displayName), \(count) files")
+                    .accessibilityLabel("\(camera.displayName), \(CountText.of(count, "file"))")
                     .accessibilityAddTraits(isOn ? .isSelected : [])
                 }
             }

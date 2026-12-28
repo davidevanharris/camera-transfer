@@ -77,7 +77,7 @@ struct BestOfDayResultsView: View {
                  : "Photos become Favorites when imported to Photos.")
         }
         .confirmationDialog(trimAllTitle, isPresented: $confirmTrimAll, titleVisibility: .visible) {
-            Button("Save \(trimCopyCount) \(trimCopyCount == 1 ? "Copy" : "Copies")") {
+            Button("Save \(CountText.of(trimCopyCount, "Copy", "Copies"))") {
                 let plans = trimPlans
                 let favorite = trimAllFavorite
                 Task { await model.trimAll(plans, favorite: favorite) }
@@ -229,7 +229,7 @@ struct BestOfDayResultsView: View {
                 Image(systemName: "ellipsis.circle")
             }
             .equatable()
-            .accessibilityLabel("More")
+            .accessibilityLabel("More options for these picks")
         }
     }
 
@@ -324,9 +324,9 @@ struct BestOfDayHeader: View {
         let people = list.filter { $0.isPeople && $0.kind == .photo }.count
         let others = list.filter { !$0.isPeople && $0.kind == .photo }.count
         let videos = list.filter { $0.kind == .video }.count
-        var parts = ["\(people) people", "\(others) without people"]
-        if videos > 0 { parts.append("\(videos) \(videos == 1 ? "video" : "videos")") }
-        let prefix = model.isRunning ? "Best so far" : "\(list.count) picks"
+        var parts = ["\(people.formatted()) with people", "\(others.formatted()) without people"]
+        if videos > 0 { parts.append(CountText.of(videos, "video")) }
+        let prefix = model.isRunning ? "Best so far" : CountText.of(list.count, "pick").capitalizedFirst
         return "\(prefix): \(parts.joined(separator: ", ")), from \(CountText.of(model.candidateCount, "candidate")) (one per burst or group of similar photos)."
     }
 }
@@ -350,7 +350,7 @@ struct BestCategoryChips: View {
             .padding(.vertical, Spacing.xxs)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Show")
+        .accessibilityLabel("Show these picks")
     }
 
     private func chip(_ filter: BestCategoryFilter, count: Int) -> some View {
@@ -713,7 +713,7 @@ struct BestOfDayGridCell: View {
                 }
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("Number \(suggestion.position), \(suggestion.kind == .video ? "video" : (suggestion.isPeople ? "people" : "photo"))"
+            .accessibilityLabel("Number \(suggestion.position), \(suggestion.kind == .video ? "video" : (suggestion.isPeople ? "photo with people" : "photo"))"
                                 + (model.isFavorite(suggestion.id) ? ", Favorite" : ""))
             .accessibilityHint(suggestion.reason)
             .accessibilityAddTraits(.isButton)
@@ -910,7 +910,7 @@ struct BestOfDayViewer: View {
                     .foregroundStyle(.white)
             }
             .equatable()
-            .accessibilityLabel("Photo Actions")
+            .accessibilityLabel("More actions for this photo")
         }
     }
     private var session: CullSessionModel { model.session }
@@ -1070,7 +1070,7 @@ struct BestOfDayViewer: View {
                 strip(shown: id)
             }
             HStack {
-                Button { step(-1, from: id) } label: { Label("Previous", systemImage: "chevron.left") }
+                Button { step(-1, from: id) } label: { Label("Previous Photo", systemImage: "chevron.left") }
                     .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
                 Spacer()
                 Button {
@@ -1078,7 +1078,7 @@ struct BestOfDayViewer: View {
                 } label: { Label("Not This One", systemImage: "hand.thumbsdown") }
                     .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
                 Spacer()
-                Button { step(1, from: id) } label: { Label("Next", systemImage: "chevron.right") }
+                Button { step(1, from: id) } label: { Label("Next Photo", systemImage: "chevron.right") }
                     .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
             }
             .labelStyle(.iconOnly)

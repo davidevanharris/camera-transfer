@@ -61,6 +61,6 @@ enum ActivityControls {
 
     /// The paused import's line: "Paused · 22 left to import" (STATUS-LANGUAGE).
     static func pausedTitle(left: Int) -> String {
-        left > 0 ? "Paused \u{00B7} \(left) left to import" : "Paused"
+        left > 0 ? "Paused \u{00B7} \(left.formatted()) left to import" : "Paused"
     }
 }

@@ -60,7 +60,7 @@ struct CardStatusView: View {
             }
             Section(header: Text("On This Card").sectionLabel()) {
                 ImportFigureRow(label: "Photos", value: facts.photos.formatted(),
-                                footnote: facts.pairs > 0 ? "\(facts.pairs.formatted()) are RAW + JPEG pairs" : nil)
+                                footnote: facts.pairs > 0 ? (facts.pairs == 1 ? "1 is a RAW + JPEG pair" : "\(facts.pairs.formatted()) are RAW + JPEG pairs") : nil)
                 ImportFigureRow(label: "Videos", value: facts.videos.formatted())
                 ImportFigureRow(label: "Files", value: facts.files.formatted())
             }

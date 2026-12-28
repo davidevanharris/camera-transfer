@@ -224,6 +224,19 @@ struct ImportHistoryEntry: Codable, Identifiable, Equatable, Sendable {
         }
     }
 
+    /// The headline under a status word that already says Paused, Stopped or Needs You: "Paused" above
+    /// "Paused after 40" said it twice.
+    var headlineUnderStatus: String {
+        if let summaryLine, outcome != .interrupted { return summaryLine }
+        switch outcome {
+        case .finished, .finishedWithProblems: return headline
+        case .stopped: return "Imported \(imported.formatted())"
+        case .interrupted:
+            return imported == 0 ? "The app closed before any photo was imported"
+                                 : "Imported \(imported.formatted()) before the app closed"
+        }
+    }
+
     /// A plain-text report to share (no personal paths: card-relative names only).
     func reportText() -> String {
         var lines: [String] = []

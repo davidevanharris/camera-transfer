@@ -118,7 +118,7 @@ struct HistoryMetadataChangesSection: View {
                 records = store.records(forSession: entry.id)
                 message = text
             } catch {
-                message = "Photos did not accept the change: \(error.localizedDescription). Nothing was changed."
+                message = PlainError.line("Photos did not accept the change, so nothing was changed. Try again.", detail: error.localizedDescription)
             }
             working = false
         }

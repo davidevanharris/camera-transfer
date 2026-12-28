@@ -154,13 +154,16 @@ struct AdaptiveLabelStyle: LabelStyle {
 
 /// The primary decisions, always large and in the thumb zone: Undo and Favorite as round icon buttons,
 /// Reject and Keep as wide rounded buttons with their label when it fits on one line, otherwise a large symbol.
-/// Keep is the one filled button (the primary action, trailing); Reject is neutral with a red symbol, so
-/// a destructive action never looks like the default. The row never grows wider than `maxWidth`, so on
+/// The filled button is the frame's mark: Keep fills green only on a kept frame, Reject fills red only on a
+/// rejected one, and an unmarked frame shows both unfilled (a green Keep on an unmarked frame read as
+/// "already kept"). The row never grows wider than `maxWidth`, so on
 /// an iPad it stays a compact group in the centre instead of two slabs across the screen.
 struct DecisionRow: View {
     let width: CGFloat
     let canUndo: Bool
     let isFavorite: Bool
+    /// The shown frame's mark: decides which button, if any, is filled.
+    var decision: CullDecision = .undecided
     var height: CGFloat = 54
     var maxWidth: CGFloat = 520
     let onUndo: () -> Void
@@ -180,8 +183,10 @@ struct DecisionRow: View {
             roundButton(symbol: "arrow.uturn.backward", label: "Undo", size: side, tint: .primary, action: onUndo)
                 .disabled(!canUndo)
                 .opacity(canUndo ? 1 : 0.4)
-            wideButton("Reject", symbol: "xmark", prominent: false, labelled: labelled, height: side, action: onReject)
-            wideButton("Keep", symbol: "checkmark", prominent: true, labelled: labelled, height: side, action: onKeep)
+            wideButton("Reject", symbol: "xmark", selected: decision == .reject, fill: .red, symbolTint: .red,
+                       labelled: labelled, height: side, action: onReject)
+            wideButton("Keep", symbol: "checkmark", selected: decision == .keep, fill: .green, symbolTint: .green,
+                       labelled: labelled, height: side, action: onKeep)
             roundButton(symbol: isFavorite ? "heart.fill" : "heart", label: isFavorite ? "Remove Favorite" : "Favorite",
                         size: side, tint: isFavorite ? .pink : .primary, action: onFavorite)
         }
@@ -199,24 +204,25 @@ struct DecisionRow: View {
         .accessibilityLabel(label)
     }
 
-    private func wideButton(_ title: String, symbol: String, prominent: Bool, labelled: Bool, height: CGFloat,
-                            action: @escaping () -> Void) -> some View {
+    private func wideButton(_ title: String, symbol: String, selected: Bool, fill: Color, symbolTint: Color,
+                            labelled: Bool, height: CGFloat, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: symbol)
                     .font((labelled ? Font.headline : Font.title2).weight(.bold))
-                    .foregroundStyle(prominent ? Color.black : Color.red)
+                    .foregroundStyle(selected ? Color.black : symbolTint)
                 if labelled {
                     Text(title)
                         .font(.headline)
-                        .foregroundStyle(prominent ? Color.black : Color.primary)
+                        .foregroundStyle(selected ? Color.black : Color.primary)
                         .lineLimit(1)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: height)
         }
-        .buttonStyle(DecisionButtonStyle(fill: prominent ? Color.green : Color.dsFill))
+        .buttonStyle(DecisionButtonStyle(fill: selected ? fill : Color.dsFill))
         .accessibilityLabel(title)
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityHint(title == "Keep" ? "Or swipe up on the photo." : "Or swipe down on the photo.")
     }
 }

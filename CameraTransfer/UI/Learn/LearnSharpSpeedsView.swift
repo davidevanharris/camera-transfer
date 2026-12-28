@@ -33,7 +33,7 @@ struct LearnSharpSpeedsView: View {
                 }
             }
         }
-        .navigationTitle("Sharp Shutter Speeds")
+        .dsInlineTitle("Sharp Shutter Speeds")
         .navigationBarTitleDisplayMode(.inline)
     }
 

@@ -127,9 +127,9 @@ final class DJIBLE {
         var label: String {
             switch self {
             case .idle: return "Bluetooth idle"
-            case .scanning: return "Looking for DJI cameras..."
-            case .connecting: return "Connecting over Bluetooth..."
-            case .discovering: return "Reading the camera's Bluetooth services..."
+            case .scanning: return "Looking for DJI cameras…"
+            case .connecting: return "Connecting over Bluetooth…"
+            case .discovering: return "Reading the camera's Bluetooth services…"
             case .ready(let purpose): return "Bluetooth connected for \(purpose)"
             case .failed(let message): return message
             }

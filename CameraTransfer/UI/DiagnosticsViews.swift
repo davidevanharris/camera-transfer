@@ -62,11 +62,11 @@ final class QRScannerController: UIViewController, AVCaptureMetadataOutputObject
         case .notDetermined:
             AVCaptureDevice.requestAccess(for: .video) { granted in
                 DispatchQueue.main.async { [weak self] in
-                    if granted { self?.configure() } else { self?.showMessage("Camera access was not allowed. Allow it in Settings > Privacy & Security > Camera.") }
+                    if granted { self?.configure() } else { self?.showMessage("Camera access was not allowed. Allow it in Settings › Privacy & Security › Camera.") }
                 }
             }
         default:
-            showMessage("Camera access was not allowed. Allow it in Settings > Privacy & Security > Camera.")
+            showMessage("Camera access was not allowed. Allow it in Settings › Privacy & Security › Camera.")
         }
     }
 
@@ -173,7 +173,7 @@ struct CameraQRScannerSheet: View {
                     .ignoresSafeArea()
                 }
             }
-            .navigationTitle("Scan the Camera's Code")
+            .dsInlineTitle("Scan the Camera's Code")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -368,8 +368,8 @@ struct DiagnosticsScreen: View {
                     .font(.caption.monospaced()).textSelection(.enabled)
             }
         }
-        .navigationTitle("Logs and Troubleshooting")
-        .navigationBarTitleDisplayMode(.inline)
+        // The same name as the Settings row, shrunk to fit beside Back and Close (it was cut off as "Troubleshooti…").
+        .dsInlineTitle("Logs and Troubleshooting")
         .onAppear { refused = NetworkPolicyLog.shared.lines }
     }
 }

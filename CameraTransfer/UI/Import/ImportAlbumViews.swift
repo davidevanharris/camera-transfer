@@ -87,8 +87,8 @@ enum FullLibraryGateWording {
         case .authorized where mode == .fullLibrary:
             return []
         case .authorized:
-            return ["\(feature) reads and changes photos in your Photos library. iOS already allows this, but \(appName) is set to \u{201C}Add only\u{201D}.",
-                    "Turn on \u{201C}Full library (offline)\u{201D} below, or in Settings \u{203A} Photos Access & Saving. Everything stays on this device."]
+            return ["\(feature) reads and changes photos in your Photos library. iOS already allows this, but \(appName) is set to \u{201C}\(PhotoAccessMode.addOnly.label)\u{201D}.",
+                    "Turn on \u{201C}\(PhotoAccessMode.fullLibrary.label)\u{201D} below, or in Settings \u{203A} Photos Access & Saving. Everything stays on this device."]
         case .notDetermined:
             return ["\(feature) needs full access to Photos.",
                     "Choose \u{201C}Allow Full Access\u{201D} when iOS asks. Everything stays on this device."]
@@ -157,7 +157,7 @@ struct AlbumChoiceRows: View {
                 Button {
                     Task { await turnOn(openPicker: true) }
                 } label: {
-                    Label("Use Full library (offline) for imports", systemImage: "rectangle.stack.badge.plus")
+                    Label("Turn On Full Access to Photos", systemImage: "rectangle.stack.badge.plus")
                 }
                 .disabled(working)
                 PhotoSafetyLink()
@@ -168,7 +168,7 @@ struct AlbumChoiceRows: View {
                 Button {
                     showExplanation = true
                 } label: {
-                    Label("Choose an album… (needs Full library access)", systemImage: "rectangle.stack.badge.plus")
+                    Label("Choose an album… (needs full access to Photos)", systemImage: "rectangle.stack.badge.plus")
                 }
                 .disabled(working)
                 PhotoSafetyLink()
@@ -186,7 +186,7 @@ struct AlbumChoiceRows: View {
                 Text(message).font(.footnote).foregroundStyle(.secondary)
             }
         }
-        .alert("Use Full library access?", isPresented: $showExplanation) {
+        .alert("Turn On Full Access to Photos?", isPresented: $showExplanation) {
             Button("Continue") { Task { await turnOn(openPicker: true) } }
             Button("Cancel", role: .cancel) {}
         } message: {

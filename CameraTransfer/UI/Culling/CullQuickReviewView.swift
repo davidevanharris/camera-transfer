@@ -105,7 +105,7 @@ struct CullQuickReviewView: View {
         .focused($keyFocus)
         .onKeyPress(phases: .down) { press in handleKey(press) }
         .shortcutScreen([.quickReview])
-        .navigationTitle(burst.map(title) ?? "Review")
+        .dsInlineTitle(burst.map(title) ?? "Review")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
         .onAppear {
@@ -183,7 +183,7 @@ struct CullQuickReviewView: View {
         // The full line when it fits; a short, timecode-like line ("12 / 80 · 34 kept") when it doesn't.
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
-                Text(index.map { "Burst \($0 + 1) of \(list.count)" } ?? "\(list.count) bursts").fontWeight(.semibold)
+                Text(index.map { "Burst \($0 + 1) of \(list.count)" } ?? CountText.of(list.count, "burst")).fontWeight(.semibold)
                 Text("\u{00B7}")
                 Text("\(totals.keep) kept").foregroundStyle(.secondary)
                 Text("\u{00B7}")
@@ -192,11 +192,21 @@ struct CullQuickReviewView: View {
                 if let frame { Text("Frame \(frame)").foregroundStyle(.secondary) }
                 analysingIndicator
             }
+            // "Frame" stays on the frame count and a dot separates the kept total, so "Burst 1 / 6 6 kept 1 / 5"
+            // no longer reads as 6 kept in a burst of 5.
             HStack(spacing: 8) {
                 Text("Burst \(position)").fontWeight(.semibold)
+                Text("\u{00B7}")
                 Text("\(totals.keep) kept").foregroundStyle(.secondary)
                 Spacer(minLength: 4)
-                if let frame { Text(frame).foregroundStyle(.secondary) }
+                if let frame { Text("Frame \(frame)").foregroundStyle(.secondary) }
+                analysingIndicator
+            }
+            HStack(spacing: 8) {
+                Text("Burst \(position)").fontWeight(.semibold)
+                Text("\u{00B7}")
+                Text("\(totals.keep) kept").foregroundStyle(.secondary)
+                Spacer(minLength: 4)
                 analysingIndicator
             }
             HStack(spacing: 8) {
@@ -414,6 +424,7 @@ struct CullQuickReviewView: View {
             DecisionRow(width: width - 24,
                         canUndo: model.canUndo,
                         isFavorite: shownID.map { model.isFavorite($0) } ?? false,
+                        decision: shownID.map { model.decision($0) } ?? .undecided,
                         onUndo: { undo() },
                         onReject: { requestDecision(.reject, burst: burst) },
                         onKeep: { requestDecision(.keep, burst: burst) },

@@ -357,9 +357,9 @@ struct PendingOpen {
 enum StoryStatusText {
     static func line(_ model: StoryEditorModel) -> String {
         switch model.phase {
-        case .transcribing: return "Transcribing \(min(model.currentIndex + 1, model.videos.count)) of \(model.videos.count) videos"
+        case .transcribing: return "Transcribing \(min(model.currentIndex + 1, model.videos.count).formatted()) of \(CountText.of(model.videos.count, "video"))"
         case .paused: return "Paused \u{00B7} \(model.finishedTranscripts) of \(model.videos.count) transcribed"
-        case .needsYou(let count): return count == 1 ? "Needs you: 1 video could not be transcribed" : "Needs you: \(count) videos could not be transcribed"
+        case .needsYou(let count): return count == 1 ? "Needs You: 1 video could not be transcribed" : "Needs You: \(count) videos could not be transcribed"
         case .making: return "Building the edit\u{2026}"
         case .ready: return "Version \(model.current?.id ?? 1) \u{00B7} \(StoryText.clock(model.plan?.duration ?? 0))"
         case .stopped: return "Stopped \u{00B7} \(model.finishedTranscripts) of \(model.videos.count) transcribed"
@@ -470,7 +470,7 @@ struct StoryTranscribingView: View {
             Button("Stop", role: .destructive) { model.stop() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text(model.finishedTranscripts == 1 ? "The finished transcript is kept." : "The \(model.finishedTranscripts) finished transcripts are kept.")
+            Text(model.finishedTranscripts == 1 ? "The finished transcript is kept." : "The \(model.finishedTranscripts.formatted()) finished transcripts are kept.")
         }
         // Pause / Resume: one short secondary button, pinned at every size on a solid bar.
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -510,9 +510,9 @@ struct StoryTranscribingView: View {
 
     private var title: String {
         switch model.phase {
-        case .transcribing: return "Transcribing \(min(model.currentIndex + 1, model.videos.count)) of \(model.videos.count) videos"
+        case .transcribing: return "Transcribing \(min(model.currentIndex + 1, model.videos.count).formatted()) of \(CountText.of(model.videos.count, "video"))"
         case .paused: return "Paused"
-        case .needsYou: return "Transcribed \(model.finishedTranscripts) of \(model.videos.count) videos"
+        case .needsYou: return "Transcribed \(model.finishedTranscripts.formatted()) of \(CountText.of(model.videos.count, "video"))"
         case .making: return "Building the edit\u{2026}"
         case .ready: return "Ready"
         case .stopped: return "Stopped"
@@ -564,7 +564,10 @@ struct StoryTranscribingView: View {
                 }
             }
             Spacer()
+            // One line, never broken inside a word ("Transcrib-ing"); the time column wraps instead.
             state(item)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
         }
         // The separator runs under the whole row: List lined it up with the status label's text, leaving
         // only a short stub under the status column.
@@ -641,7 +644,7 @@ struct StoryTranscriptsSheet: View {
             .navigationTitle("Transcripts")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton { dismiss() } } }
-            .confirmationDialog("Delete all \(count) transcripts?", isPresented: $confirm, titleVisibility: .visible) {
+            .confirmationDialog(count == 1 ? "Delete the 1 transcript?" : "Delete all \(count.formatted()) transcripts?", isPresented: $confirm, titleVisibility: .visible) {
                 Button("Delete Transcripts", role: .destructive) {
                     StoryTranscriptStore.shared.deleteAll()
                     count = StoryTranscriptStore.shared.count

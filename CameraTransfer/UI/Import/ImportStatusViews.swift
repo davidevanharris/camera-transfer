@@ -564,8 +564,10 @@ struct ImportStateBody: View {
 
     private var doneDestination: String? {
         guard let summary = model.summary, summary.imported > 0 else { return nil }
-        if let album = summary.albumTitle { return "They are in Photos, in the album \(album)." }
-        return (model.session?.header.options.destination ?? .photos) == .photos ? "They are in Photos." : nil
+        // Named, never "They": this line comes right after the card warning about files that were not imported.
+        let added = summary.imported == 1 ? "The photo added is" : "The \(summary.imported.formatted()) photos added are"
+        if let album = summary.albumTitle { return "\(added) in Photos, in the album \(album)." }
+        return (model.session?.header.options.destination ?? .photos) == .photos ? "\(added) in Photos." : nil
     }
 
     /// Details (spec 2.5): both counts, size, speed, current file, album, Cull While Importing.
@@ -657,7 +659,10 @@ struct ImportStateBody: View {
             VStack(spacing: 0) {
                 ForEach(Array(shown.enumerated()), id: \.element.id) { index, failure in
                     if index > 0 { Divider().padding(.leading, Spacing.screen) }
+                    // The reason under the file name: side by side, a long reason squeezed the name until it
+                    // broke inside it ("IMG_5700.OR" / "F").
                     ImportFigureRow(label: failure.name, value: failure.reason)
+                        .environment(\.importFiguresStacked, true)
                 }
                 if failures.count > shown.count {
                     Divider().padding(.leading, Spacing.screen)
@@ -670,7 +675,7 @@ struct ImportStateBody: View {
             .background(cardSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .padding(.horizontal, Spacing.screen)
             if model.uncertainFailedCount > 0 {
-                Text("\(model.uncertainFailedCount) may already be in Photos (the import stopped or Photos reported an error while adding them). Try Again leaves them alone; check Photos first.")
+                Text("\(ImportCountWording.photos(model.uncertainFailedCount).capitalizedFirst) may already be in Photos (the import stopped or Photos reported an error while adding them). Try Again leaves them alone; check Photos first.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -844,8 +849,8 @@ struct ImportStatusConfirmations: ViewModifier {
             } message: {
                 Text(ImportDuplicateGuard.addAnywayMessage)
             }
-            .alert("Delete \(model.deletableItems.count) files from the card?", isPresented: $model.asksToDeleteFromCard) {
-                Button("Delete \(model.deletableItems.count) Files", role: .destructive) { model.deleteFromSource() }
+            .alert("Delete \(ImportCountWording.files(model.deletableItems.count)) from the card?", isPresented: $model.asksToDeleteFromCard) {
+                Button(model.deletableItems.count == 1 ? "Delete 1 File" : "Delete \(model.deletableItems.count.formatted()) Files", role: .destructive) { model.deleteFromSource() }
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text(ImportDeleteWording.message(model.deletableItems, cardName: model.currentSource?.displayName ?? "the card",

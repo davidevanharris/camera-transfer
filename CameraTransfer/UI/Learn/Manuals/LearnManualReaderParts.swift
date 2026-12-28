@@ -235,7 +235,7 @@ struct LearnManualHitRow: View {
             HStack(spacing: Spacing.xs) {
                 Text("Page \(hit.page + 1)").font(.footnote.weight(.semibold))
                 if hit.count > 1 {
-                    Text("\u{00B7} \(hit.count) times on this page").font(.footnote)
+                    Text("\u{00B7} \(hit.count == 1 ? "once" : "\(hit.count.formatted()) times") on this page").font(.footnote)
                 }
             }
             .foregroundStyle(.secondary)

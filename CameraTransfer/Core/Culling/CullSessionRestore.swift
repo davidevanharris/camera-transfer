@@ -155,6 +155,17 @@ extension CullProgressWording {
         return "\(number(min(max(0, done), total), locale)) of \(number(total, locale)) analyzed"
     }
 
+    /// Under the headline when the source holds more photos than the analysis covers: single photos that
+    /// cannot join a burst are not analyzed, but Finish counts them ("0 of 30 analyzed" beside a Finish
+    /// that counts 33). nil when every photo is analyzed.
+    static func singlesLine(analyzed total: Int, allPhotos: Int, locale: Locale = .current) -> String? {
+        let others = allPhotos - total
+        guard total > 0, others > 0 else { return nil }
+        return others == 1
+            ? "1 single photo is not in a burst, so it is not analyzed."
+            : "\(number(others, locale)) single photos are not in a burst, so they are not analyzed."
+    }
+
     /// Under the headline: "2,340 of them from last time"; nil when nothing was saved.
     static func savedLine(saved: Int, total: Int, locale: Locale = .current) -> String? {
         guard saved > 0, total > 0 else { return nil }

@@ -76,12 +76,12 @@ typealias OperationStatus = StatusKind
 enum StatusWording {
     /// "Importing 12 of 80"; "Importing" when the total is not known yet.
     static func progress(verb: String, done: Int, total: Int) -> String {
-        total > 0 ? "\(verb) \(done) of \(total)" : verb
+        total > 0 ? "\(verb) \(done.formatted()) of \(total.formatted())" : verb
     }
 
     /// "2 running" (kept for callers that only know a count).
     static func running(count: Int) -> String {
-        "\(count) running"
+        "\(count.formatted()) running"
     }
 
     /// The collapsed activity pill for several activities, from their real states: "2 running",
@@ -114,7 +114,7 @@ enum StatusWording {
         }
         if present.count == 1, let only = present.first {
             switch only {
-            case .needsYou: return statuses.count == 1 ? "Needs you" : part(.needsYou).capitalizedFirst
+            case .needsYou: return statuses.count == 1 ? "Needs You" : part(.needsYou).capitalizedFirst
             case .done: return "Done"
             default: return part(only)
             }
@@ -154,9 +154,9 @@ enum StatusWording {
     static func detail(for entry: ImportHistoryEntry) -> String? {
         switch entry.outcome {
         case .finished: return nil
-        case .finishedWithProblems: return entry.notImported == 1 ? "1 item couldn't be imported" : "\(entry.notImported) items couldn't be imported"
+        case .finishedWithProblems: return entry.notImported == 1 ? "1 item couldn't be imported" : "\(entry.notImported.formatted()) items couldn't be imported"
         case .stopped, .interrupted:
-            return entry.remaining > 0 ? "\(entry.remaining) left to import" : nil
+            return entry.remaining > 0 ? "\(entry.remaining.formatted()) left to import" : nil
         }
     }
 }

@@ -34,8 +34,8 @@ struct CullWeeklyPicksView: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 12) {
                             Text(picks.count < 3
-                                 ? "Not much this week: \(picks.count) picks from \(weekTotal) photos."
-                                 : "\(picks.count) picked from \(weekTotal) photos this week. Tap one to leave it out.")
+                                 ? "Not much this week: \(CountText.of(picks.count, "pick")) from \(CountText.of(weekTotal, "photo"))."
+                                 : "\(picks.count.formatted()) picked from \(CountText.of(weekTotal, "photo")) this week. Tap one to leave it out.")
                                 .font(.body)
                                 .monospaced()
                                 .fixedSize(horizontal: false, vertical: true)

@@ -336,11 +336,11 @@ struct BurstReviewView: View {
                 .cullClippingWarning(clipping, enabled: showClipping, id: current,
                                      image: current.flatMap { displayImage($0) },
                                      analysis: current.flatMap { model.analyses[$0] })
-                .navigationTitle(title(burst))
+                .dsInlineTitle(title(burst))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { toolbar(burst: burst) }
             } else {
-                ContentUnavailableView("Burst not found", systemImage: "photo.stack",
+                ContentUnavailableView("Burst Not Found", systemImage: "photo.stack",
                                        description: Text("It may have been regrouped. Pick a burst from the list."))
             }
         }
@@ -1052,7 +1052,7 @@ struct BurstReviewView: View {
                            isOn: compareMode, isDisabled: burst.count < 2 && !compareMode) { toggleCompare(burst: burst) }
                 toolButton("Focus Peaking", symbol: "scope", isOn: showPeaking) { showPeaking.toggle() }
                 toolButton(CullClippingWarningModel.title, symbol: CullClippingWarningModel.symbol, isOn: showClipping) { showClipping.toggle() }
-                toolButton("Details", symbol: "info.circle", isOn: false) { showDetails = true }
+                toolButton("Photo Details", symbol: "info.circle", isOn: false) { showDetails = true }
             }
             .background(Color.dsFill, in: Capsule())
         }
@@ -1259,6 +1259,7 @@ struct BurstReviewView: View {
         DecisionRow(width: width - 32 - 12,
                     canUndo: model.canUndo,
                     isFavorite: current.map { model.isFavorite($0) } == true,
+                    decision: current.map { model.decision($0) } ?? .undecided,
                     height: height,
                     onUndo: { model.undo(); CullHaptics.undo() },
                     onReject: { requestDecision(.reject, burst: burst) },

@@ -155,7 +155,7 @@ struct AdjustCaptureTimeView: View {
                 }
             }
         }
-        .navigationTitle("Adjust Capture Time")
+        .dsInlineTitle("Adjust Capture Time")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) { slot }
         .task { load() }
@@ -302,7 +302,7 @@ struct AdjustCaptureTimeView: View {
             } catch {
                 if stored { MetadataChangeStore.shared.markUndone(id: record.id, summary: "Photos did not accept the change. Nothing was changed.") }
                 applying = false
-                errorText = "Photos did not accept the change: \(error.localizedDescription). Nothing was changed."
+                errorText = PlainError.line("Photos did not accept the change, so nothing was changed. Try again.", detail: error.localizedDescription)
             }
         }
     }
@@ -548,7 +548,7 @@ struct MatchLocationsView: View {
             } catch {
                 if stored { MetadataChangeStore.shared.markUndone(id: record.id, summary: "Photos did not accept the change. Nothing was changed.") }
                 applying = false
-                errorText = "Photos did not accept the change: \(error.localizedDescription). Nothing was changed."
+                errorText = PlainError.line("Photos did not accept the change, so nothing was changed. Try again.", detail: error.localizedDescription)
             }
         }
     }

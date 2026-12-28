@@ -86,7 +86,7 @@ struct LASuggestedFavoritesView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Marks \(pending.count == 1 ? "this photo" : "these \(pending.count) photos") as favorites in Photos. You can unfavorite them in Photos.")
+            Text("Marks \(pending.count == 1 ? "this photo" : "these \(pending.count.formatted()) photos") as favorites in Photos. You can unfavorite them in Photos.")
         }
         .sheet(item: $preview) { item in
             LAPhotoPreview(item: item, model: model, kind: .favorite) { preview = nil }

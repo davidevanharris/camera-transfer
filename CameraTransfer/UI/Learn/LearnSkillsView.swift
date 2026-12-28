@@ -121,7 +121,7 @@ struct LearnProfileView: View {
                 .buttonStyle(.ds(.secondary, fullWidth: false, compact: true))
                 .disabled(model.isSample)
         }
-        .navigationTitle("Your Shooting Profile")
+        .dsInlineTitle("Your Shooting Profile")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Start the profile over?", isPresented: $confirmStartOver, titleVisibility: .visible) {
             Button("Start Over") { model.startOver() }

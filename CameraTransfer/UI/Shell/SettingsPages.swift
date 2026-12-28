@@ -74,7 +74,7 @@ struct PrivacyOfflinePage: View {
                 }
             }
         }
-        .navigationTitle("Privacy & Offline Use")
+        .dsInlineTitle("Privacy & Offline Use")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

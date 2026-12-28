@@ -1170,7 +1170,7 @@ final class VideoEditorModel {
                         project.captions.localeIdentifier = language
                         project.captions.showInViewer = true
                     }
-                    self.show(captions.isEmpty ? "No speech was recognized." : "Made \(captions.count) captions on this device. Check and edit them in Captions.")
+                    self.show(captions.isEmpty ? "No speech was recognized." : "Made \(CountText.of(captions.count, "caption")) on this device. Check and edit them in Captions.")
                 }
             } catch {
                 do {
@@ -1258,7 +1258,7 @@ final class VideoEditorModel {
                     Task { @MainActor in
                         guard case .running = self.exportState else { return }
                         self.exportState = .running(value)
-                        work.report(fraction: value, title: "Exporting \(Int(value * 100)) %", subtitle: "\(Int(value * 100))%")
+                        work.report(fraction: value, title: "Exporting \(Int(value * 100))%", subtitle: "\(Int(value * 100))%")
                     }
                 }
                 let line: String

@@ -21,7 +21,7 @@ enum CullPhotosScope: Hashable, Sendable, Codable {
 
     var title: String {
         switch self {
-        case .recent(let count): return "Latest \(count) photos"
+        case .recent(let count): return count == 1 ? "Latest photo" : "Latest \(count.formatted()) photos"
         case .day(let date): return date.formatted(date: .abbreviated, time: .omitted)
         case .dateRange(let start, let end):
             let last = end.addingTimeInterval(-1)
@@ -341,7 +341,7 @@ final class PhotosCullSource: CullSource, @unchecked Sendable {
             outcome.deletedItems = PhotosCullSource.deletedShotCount(items, existing: found.value)
             outcome.deletedIDs = items.filter { $0.assetIdentifier != nil }.map(\.id)
         } catch {
-            outcome.failures.append("Photos didn't delete them; they are still in Photos. Try again. (\(error.localizedDescription))")
+            outcome.failures.append(PlainError.line("Photos didn't delete them; they are still in Photos. Try again.", detail: error.localizedDescription))
         }
         return outcome
     }

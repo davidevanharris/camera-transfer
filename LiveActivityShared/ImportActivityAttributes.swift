@@ -53,7 +53,7 @@ struct ImportActivityAttributes: ActivityAttributes {
             switch self {
             case .running: return "Running"
             case .paused: return "Paused"
-            case .needsYou: return "Needs you"
+            case .needsYou: return "Needs You"
             case .done: return "Done"
             case .stopped: return "Stopped"
             }

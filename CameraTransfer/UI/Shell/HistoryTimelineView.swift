@@ -154,7 +154,7 @@ struct HistoryTimelineRow: View {
                 Text(kind.word)
             }
             .font(.footnote.weight(.semibold))
-            Text(entry.headline)
+            Text(entry.headlineUnderStatus)
                 .font(.headline)
                 .fixedSize(horizontal: false, vertical: true)
             Text(HistoryTimeline.metaLine(entry))
@@ -290,7 +290,7 @@ struct HistoryEntryDetail: View {
                     StatusLabel(kind: StatusWording.kind(for: entry),
                                 text: StatusWording.detail(for: entry).map { "\(StatusWording.kind(for: entry).word) \u{00B7} \($0)" },
                                 font: .headline)
-                    Text(entry.headline).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                    Text(entry.headlineUnderStatus).font(.subheadline).fixedSize(horizontal: false, vertical: true)
                     Text(HistoryTimeline.countsLine(entry)).font(.footnote).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Label("Went to \(HistoryTimeline.wentTo(entry))", systemImage: "arrow.turn.down.right")
@@ -311,7 +311,7 @@ struct HistoryEntryDetail: View {
                     if ordered.isEmpty {
                         Footnote(PhotosReadable.canRead
                                  ? "No items of this session are in Photos on this device."
-                                 : "With \"Add to Photos only\", this app can't show what is in Photos. Full access to Photos (Settings › Saving to Photos) shows the items here.")
+                                 : "With \"Add to Photos only\", this app can't show what is in Photos. Full access to Photos (Settings › Photos Access & Saving) shows the items here.")
                             .padding(.horizontal, Spacing.screen)
                     } else {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 120 : 90), spacing: 2)], spacing: 2) {

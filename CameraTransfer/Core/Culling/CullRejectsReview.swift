@@ -56,10 +56,10 @@ enum CullRejectsReview {
             add(candidate.wholeBurstRejected ? 2.5 : 1,
                 candidate.wholeBurstRejected ? "Appears sharpest of a rejected burst" : "Appears sharpest of its burst",
                 candidate.wholeBurstRejected
-                    ? "All \(candidate.burstCount) frames of its burst are rejected."
-                    : "Measured against the other \(candidate.burstCount - 1) frames.")
+                    ? "All \(candidate.burstCount.formatted()) frames of its burst are rejected."
+                    : (candidate.burstCount == 2 ? "Measured against the other frame." : "Measured against the other \((candidate.burstCount - 1).formatted()) frames."))
         } else if candidate.wholeBurstRejected {
-            add(1.5, "Whole burst rejected", "All \(candidate.burstCount) frames of its burst.")
+            add(1.5, "Whole burst rejected", "All \(candidate.burstCount.formatted()) frames of its burst.")
         }
         switch candidate.eye {
         case .open?: add(0.5)

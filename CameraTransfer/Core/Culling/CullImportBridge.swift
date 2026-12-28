@@ -255,7 +255,7 @@ final class CullImportQueue {
         do {
             try importer.begin(units: units)
         } catch {
-            state.failed.append("Could not start the import: \(error.localizedDescription)")
+            state.failed.append(PlainError.line("The import could not start. Nothing was copied; the card is unchanged.", detail: error.localizedDescription))
             state.finished = true
             progress(state)
             return state

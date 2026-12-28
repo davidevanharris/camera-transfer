@@ -230,7 +230,7 @@ struct BurstVideoSheet: View {
             } catch is CancellationError {
                 result = "Stopped. Nothing was saved."
             } catch {
-                failure = savedFailure(error.localizedDescription)
+                failure = savedFailure(PlainError.line("Try again.", detail: error.localizedDescription))
                 CullHaptics.play(.error)
             }
             // Only the app's own temporary render is removed; the photos were only read.
