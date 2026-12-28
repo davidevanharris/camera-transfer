@@ -159,6 +159,8 @@ final class LibraryAnalysisModel {
         progress = LAProgress(analysed: counts.analysed, total: max(state.total, counts.analysed),
                               notOnDevice: counts.notOnDevice, failed: counts.failed, lastUpdate: state.lastUpdate)
         reloadResults()
+        // Opened after iOS stopped it, or after the app was closed mid-run: it goes on, as the screen says.
+        resumeIfPausedByIOS()
     }
 
     func sceneChanged(_ phase: ScenePhase) {
@@ -354,8 +356,7 @@ final class LibraryAnalysisModel {
         guard let runner, !runner.isRunning else { return }
         let saved = runner.runStore.load()
         state = saved
-        guard saved.phase == .paused, let reason = saved.pauseReason,
-              reason == .background || reason == .expired else { return }
+        guard LAResumeRule.resumesOnReturn(saved, isRunning: runner.isRunning), access != .none else { return }
         start()
     }
 
@@ -435,5 +436,19 @@ enum LibraryAnalysisWording {
 
     static func failed(_ count: Int) -> String {
         "\(grouped(count)) could not be read"
+    }
+}
+
+/// When the analysis goes on by itself as the app comes back. Pure.
+enum LAResumeRule {
+    static func resumesOnReturn(_ state: LARunState, isRunning: Bool) -> Bool {
+        guard !isRunning else { return false }
+        switch state.phase {
+        // Saved as running but nothing runs: the app was closed (or stopped) mid-run. The screen says
+        // "It goes on when the app is open again", so it does.
+        case .running: return true
+        case .paused: return state.pauseReason == .background || state.pauseReason == .expired
+        case .idle, .finished: return false
+        }
     }
 }

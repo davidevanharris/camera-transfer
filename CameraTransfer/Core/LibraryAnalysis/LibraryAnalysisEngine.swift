@@ -420,8 +420,13 @@ final class LibraryAnalysisEngine: @unchecked Sendable {
             analysedCount += 1
             if case .timedOut = outcome { log("Library Analysis: a photo took too long and is skipped") }
         case .cancelled:
-            // Left as pending: tried again next time (and counted, so it cannot loop).
-            break
+            // A clean stop (iOS ended the time it gave, or Pause) is not the photo's fault: the attempt is
+            // taken back, else two background stops gave up on every photo being read at those moments.
+            // Only a photo that stops the app itself (nothing comes back) keeps the attempt.
+            var record = LARecord(stub: stub, status: .pending)
+            record.attempts = max(0, attempts - 1)
+            record.exifState = .noDetails
+            store.save(record, calendar: calendar)
         }
     }
 
