@@ -48,4 +48,11 @@ final class TrapSweepTests: XCTestCase {
         ]
         XCTAssertEqual(OMCameraStack.runs(items).map(\.sources), [["c", "d"]])
     }
+
+    /// A damaged month key in a saved Library Tools manifest made `year + 1` overflow.
+    func testDamagedMonthKeyIsRefused() {
+        XCTAssertNil(LTShardKey.parse("9223372036854775807-12"))
+        XCTAssertNil(LTShardKey.startOfNextMonth(after: "9223372036854775807-12"))
+        XCTAssertNotNil(LTShardKey.startOfNextMonth(after: "2024-12"))
+    }
 }

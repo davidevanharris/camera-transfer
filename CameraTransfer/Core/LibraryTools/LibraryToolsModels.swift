@@ -193,7 +193,8 @@ enum LTShardKey {
     /// (year, month) of a key; nil for "undated" or malformed keys.
     static func parse(_ key: String) -> (year: Int, month: Int)? {
         let parts = key.split(separator: "-")
-        guard parts.count == 2, let year = Int(parts[0]), let month = Int(parts[1]), (1...12).contains(month) else { return nil }
+        guard parts.count == 2, let year = Int(parts[0]), let month = Int(parts[1]), (1...12).contains(month),
+              (1...9999).contains(year) else { return nil }  // a damaged saved key near Int.max overflowed `year + 1`
         return (year, month)
     }
 
