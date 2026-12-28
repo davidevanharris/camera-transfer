@@ -116,6 +116,8 @@ final class LibraryAnalysisModel {
     @ObservationIgnored private var lastResultsLoad: Date?
     @ObservationIgnored private var resultsGeneration = 0
     @ObservationIgnored private var background: BackgroundWork?
+    /// The driver of a paused run (its Live Activity stays on the Lock Screen until the run goes on).
+    @ObservationIgnored private var pausedBackground: BackgroundWork?
     @ObservationIgnored private var activeWatcher: Task<Void, Never>?
     @ObservationIgnored private var retryTask: Task<Void, Never>?
     @ObservationIgnored private var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
@@ -307,17 +309,13 @@ final class LibraryAnalysisModel {
         case .finished:
             background?.finish(.success)
         case .paused(let reason):
-            let cause: JobPauseCause?
-            switch reason {
-            case .expired: cause = .systemEnded
-            case .hot: cause = .hot
-            case .lowPower: cause = .lowPower
-            case .background: cause = .appNotOnScreen
-            case .user, .noAccess: cause = nil
-            }
-            background?.finish(reason == .user ? .cancelled : .paused, pauseCause: cause)
+            let ending = Self.backgroundEnding(for: reason)
+            background?.finish(ending.outcome, pauseCause: ending.cause)
             if reason == .hot || reason == .lowPower { scheduleRetry() }
         }
+        // A paused run keeps its driver: freeing it ended its Live Activity at once (the presenter's
+        // release), so the Lock Screen lost "Library paused". The next start reuses it.
+        pausedBackground = Self.keepsDriver(after: outcome) ? background : nil
         background = nil
         endBackgroundTime()
         reloadResults()
@@ -329,6 +327,25 @@ final class LibraryAnalysisModel {
            UIApplication.shared.applicationState == .active {
             resumeIfPausedByIOS()
         }
+    }
+
+    /// How the system indicator and the Live Activity end for a pause: the person's Pause is a pause
+    /// ("Library paused", Tap Resume), never "stopped". Pure, for tests.
+    static func backgroundEnding(for reason: LAPauseReason) -> (outcome: BackgroundWorkOutcome, cause: JobPauseCause?) {
+        switch reason {
+        case .expired: return (.paused, .systemEnded)
+        case .hot: return (.paused, .hot)
+        case .lowPower: return (.paused, .lowPower)
+        case .background: return (.paused, .appNotOnScreen)
+        case .user: return (.paused, .you)
+        case .noAccess: return (.paused, nil)
+        }
+    }
+
+    /// Whether the run's driver is kept after it ends (a pause), so its activity is not removed.
+    static func keepsDriver(after outcome: LARunOutcome) -> Bool {
+        if case .paused = outcome { return true }
+        return false
     }
 
     func reloadResults() {
@@ -350,7 +367,9 @@ final class LibraryAnalysisModel {
     /// The Live Activity (one of its own kind, through LiveActivityHub) and, on iOS 26 and later, the
     /// continued processing task that keeps the run going after the app leaves the screen.
     private func startSurfaces() {
-        let work = BackgroundWork(kind: .libraryAnalysis)
+        // The paused run's driver, so its activity is reused rather than removed and asked for again.
+        let work = pausedBackground ?? BackgroundWork(kind: .libraryAnalysis)
+        pausedBackground = nil
         work.onPause = { [weak self] in self?.runner?.stopForBackground() }
         work.begin(title: "Analyzing your library", subtitle: LibraryAnalysisWording.progressLine(progress))
         if progress.total > 0 {
