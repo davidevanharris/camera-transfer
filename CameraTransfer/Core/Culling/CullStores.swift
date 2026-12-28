@@ -955,7 +955,9 @@ final class CullDecisionStore: @unchecked Sendable {
         // Also in the log: when the whole file cannot be written now, the marks put back are not lost with the app.
         if !changed.isEmpty { queueAppend(changed) }
         lock.unlock()
-        flush()
+        // The whole file after the writes already queued, on the write queue: waiting for it here held the main
+        // thread (Undo in Cull Settings) for every queued write and an encode of every decision.
+        writeQueue.async { [weak self] in _ = self?.writeSnapshotOnQueue() }
         // Results sync: the marks put back are new marks (they win over the Forget All clear they undo).
         if !changed.isEmpty { postChange(changed, forgotten: false) }
     }
@@ -970,11 +972,14 @@ final class CullDecisionStore: @unchecked Sendable {
         removedWhileUnreadable = []
         setAsideThisRun = false
         lock.unlock()
-        writeQueue.sync {
+        // After the writes already queued (a mark made later is queued after this, so it stays), never waited for
+        // on the caller's (main) thread.
+        let fileURL = fileURL, logURL = logURL
+        writeQueue.async { [weak self] in
             try? FileManager.default.removeItem(at: fileURL)
             try? FileManager.default.removeItem(at: logURL)
-            logBytes = 0
-            snapshotBytes = 0
+            self?.logBytes = 0
+            self?.snapshotBytes = 0
         }
         // Results sync: every mark was taken back now (another device clears it too, unless marked later there).
         if !cleared.isEmpty {

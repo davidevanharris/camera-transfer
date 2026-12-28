@@ -64,6 +64,52 @@ final class SpeedMainThreadTests: XCTestCase {
         })
     }
 
+    // MARK: Cull Settings: Undo and Forget All
+
+    func testUndoOfForgetAllDoesNotWaitForTheWriteQueue() async {
+        let gate = Gate()
+        let store = gatedStore(gate)
+        store.set(.keep, for: [id(1)])
+        store.waitForWrites()
+        let snapshot = store.snapshot()
+        store.clearAll()
+        gate.arm()
+        store.set(.reject, for: [id(2)])  // its write waits at the gate
+        let entered = await Task.detached { gate.waitUntilEntered() }.value
+        XCTAssertTrue(entered, "the write started")
+        gate.openLater()
+        store.restore(snapshot)
+        XCTAssertFalse(gate.wasOpened, "Undo waited on the main thread for the writes already queued")
+        XCTAssertEqual(store.decision(for: id(1)), .keep, "put back at once in memory")
+        gate.open()
+        store.waitForWrites()
+        let reopened = CullDecisionStore(directory: directory)
+        XCTAssertEqual(reopened.decision(for: id(1)), .keep, "the marks put back are written")
+        XCTAssertEqual(reopened.decision(for: id(2)), .reject, "a mark made after Forget All is kept")
+    }
+
+    func testForgetAllDoesNotWaitForTheWriteQueue() async {
+        let gate = Gate()
+        let store = gatedStore(gate)
+        store.set(.keep, for: [id(1)])
+        store.waitForWrites()
+        gate.arm()
+        store.set(.reject, for: [id(2)])
+        let entered = await Task.detached { gate.waitUntilEntered() }.value
+        XCTAssertTrue(entered, "the write started")
+        gate.openLater()
+        store.clearAll()
+        XCTAssertFalse(gate.wasOpened, "Forget All waited on the main thread for the writes already queued")
+        XCTAssertEqual(store.count, 0, "forgotten at once in memory")
+        store.set(.keep, for: [id(3)])
+        gate.open()
+        store.waitForWrites()
+        let reopened = CullDecisionStore(directory: directory)
+        XCTAssertEqual(reopened.decision(for: id(1)), .undecided, "the files went after the queued write")
+        XCTAssertEqual(reopened.decision(for: id(2)), .undecided)
+        XCTAssertEqual(reopened.decision(for: id(3)), .keep, "a mark made after Forget All is kept")
+    }
+
     // MARK: Import report
 
     func testTheImportReportReadsTheLogOffTheMainThread() async {
