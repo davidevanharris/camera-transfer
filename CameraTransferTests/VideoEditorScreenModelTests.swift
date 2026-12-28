@@ -185,4 +185,74 @@ final class VideoEditorScreenModelTests: XCTestCase {
         XCTAssertEqual(EditorProjectShape.from(settings), .fourFive)
         XCTAssertEqual(EditorPiPPreset.full.scale, 1)
     }
+
+    // MARK: Night review: saves that fail, edits during a drag
+
+    func testAFailedAutosaveIsKeptAndTriedAgain() throws {
+        let store = EditorProjectStore(root: root)
+        let saver = EditorAutosaver(store: store)
+        let project = EditorProject(title: "Kept")
+        // Something in the way of the project's folder: the save fails (as on a full disk).
+        try Data().write(to: store.folder(project.id))
+        saver.schedule(project)
+        XCTAssertFalse(saver.flush())
+        XCTAssertNotNil(saver.lastError)
+        XCTAssertTrue(saver.hasUnsaved, "the edit must not be dropped after a failed save")
+        try FileManager.default.removeItem(at: store.folder(project.id))
+        XCTAssertTrue(saver.flush())
+        XCTAssertEqual(try store.load(project.id).title, "Kept")
+    }
+
+    func testClosingDoesNotDropChangesThatCouldNotBeSaved() throws {
+        let model = makeModel()
+        try Data().write(to: model.store.folder(model.project.id))
+        model.rename("Latest")
+        XCTAssertFalse(model.saveBeforeClosing(), "the editor stays open and says the save failed")
+        XCTAssertEqual(model.toast?.isError, true)
+        XCTAssertTrue(model.saveBeforeClosing(), "asked again, it closes")
+    }
+
+    func testAVoiceOverStartedAtTheEndIsPlacedWherePlaybackRestarts() {
+        let model = makeModel()
+        model.playhead = model.duration
+        XCTAssertEqual(model.voiceOverStart, .zero, "placed past the end, the narration is never heard or exported")
+        model.playhead = t(2)
+        XCTAssertEqual(model.voiceOverStart, t(2))
+    }
+
+    func testANewExportKeepsTheFileTheLastOneLeftToSave() throws {
+        let exports = root.appendingPathComponent("Exports", isDirectory: true)
+        let kept = exports.appendingPathComponent("A", isDirectory: true).appendingPathComponent("Edit.mov")
+        let older = exports.appendingPathComponent("B", isDirectory: true).appendingPathComponent("Old.mov")
+        for url in [kept, older] {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data("movie".utf8).write(to: url)
+        }
+        EditorExportFiles.clear(keeping: kept, in: exports)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: kept.path), "the only copy of a video Photos refused")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: older.path))
+        EditorExportFiles.clear(keeping: nil, in: exports)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: kept.path))
+    }
+
+    func testASentenceStartingJustBeforeAMomentKeepsItsCaption() {
+        let clips = [EditorImportClip(media: .photos("A"), start: 5, end: 9, mediaDuration: 60, label: "Moment")]
+        let captions = [EditorImportCaption(clipIndex: 0, start: 4.995, end: 6, text: "Hi there")]
+        let project = EditorProjectImport.makeProject(title: "Story", clips: clips, captions: captions, origin: "Story Edit")
+        XCTAssertEqual(project.captions.segments.count, 1, "the first word came 5 ms early and the whole caption was dropped")
+        XCTAssertEqual(project.captions.segments.first?.anchor.offset, .zero)
+    }
+
+    func testUndoKeepsTheSizeMeasuredFromTheMedia() {
+        let model = makeModel()
+        model.edit("Rename") { $0.title = "Trimmed" }
+        // Media finished loading after that edit: the project takes the first clip's portrait size.
+        model.update { $0.settings.renderWidth = 1080; $0.settings.renderHeight = 1920 }
+        model.undo()
+        XCTAssertEqual(model.project.title, "Model")
+        XCTAssertEqual(model.project.settings.renderWidth, 1080, "Undo turned the project back to the size before the media was measured")
+        XCTAssertEqual(model.project.settings.renderHeight, 1920)
+        model.redo()
+        XCTAssertEqual(model.project.settings.renderHeight, 1920)
+    }
 }

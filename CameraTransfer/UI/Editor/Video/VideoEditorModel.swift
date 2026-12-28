@@ -114,6 +114,20 @@ final class VideoEditorModel {
                 self.shuttleRate = 0
             }
         }
+        autosaver.onFailed = { [weak self] text in self?.show(text, error: true) }
+    }
+
+    /// Saves before the editor closes. False the first time the save fails: the editor stays open and
+    /// says so. Closing again then closes (the last saved version is kept).
+    @ObservationIgnored private var closeRefused = false
+    func saveBeforeClosing() -> Bool {
+        autosaver.schedule(project)
+        if autosaver.flush() { return true }
+        guard !closeRefused else { return true }
+        closeRefused = true
+        show("Couldn't save the latest changes. Free some space and try again. Closing again keeps only the last saved version.",
+             error: true)
+        return false
     }
 
     func start() {
@@ -169,6 +183,9 @@ final class VideoEditorModel {
     /// One undoable change. Returns whether anything changed.
     @discardableResult
     func edit(_ name: String, rebuildAfter: Bool = true, _ change: (inout EditorProject) throws -> Void) -> Bool {
+        // An edit that lands during a drag (a caption or stabilize job finishing, a key): the drag so far
+        // is recorded first, so the drag's next step cannot overwrite this edit.
+        if gestureBase != nil { endGesture() }
         let before = project
         var after = project
         do {
@@ -187,17 +204,25 @@ final class VideoEditorModel {
         return true
     }
 
-    /// A change that is not an edit (measured media, analysis): no undo step, but saved.
-    private func update(_ change: (inout EditorProject) -> Void) {
+    /// A change that is not an edit (measured media, analysis): no undo step, but saved. It also goes into
+    /// the undo and redo steps and a drag's starting point, so neither Undo nor the drag's next step takes
+    /// it back out (Undo of a trim made while media loaded turned a portrait project back to landscape).
+    func update(_ change: (inout EditorProject) -> Void) {
         var after = project
         change(&after)
         guard after != project else { return }
         project = after
+        history.applyToAll(change)
+        if var base = gestureBase {
+            change(&base)
+            gestureBase = base
+        }
         autosaver.schedule(project)
     }
 
     func beginGesture(_ name: String) {
-        guard gestureBase == nil else { return }
+        // A drag the system cancelled never ended: it is closed now, so this one starts from what is shown.
+        if gestureBase != nil { endGesture() }
         gestureBase = project
         gestureName = name
         lastSnap = nil
@@ -762,10 +787,14 @@ final class VideoEditorModel {
 
     // MARK: Voice-over
 
+    /// Where a voice-over recorded now starts: playback restarts from the beginning when the playhead is
+    /// at the end, so the narration is placed there too (not past the end, where it would never play).
+    var voiceOverStart: EditorTime { playhead >= duration - frame ? .zero : playhead }
+
     func startVoiceOver() async {
         do {
             pause()
-            try await recorder.start(projectID: project.id, at: playhead, store: store)
+            try await recorder.start(projectID: project.id, at: voiceOverStart, store: store)
             player.isMuted = true
             play()
         } catch {
@@ -1196,6 +1225,8 @@ final class VideoEditorModel {
         let estimate = exportEstimate(settings).bytes
         let exporter = EditorExporter()
         self.exporter = exporter
+        // The last export's file stays until this one is done (it may be the only copy of a video Photos refused).
+        let previousExport: URL? = if case .done(let url, _, _) = exportState { url } else { nil }
         exportState = .preparing
         let work = BackgroundWork(kind: .videoExport)
         work.onPause = { exporter.cancel() }
@@ -1207,7 +1238,7 @@ final class VideoEditorModel {
                 Task { @MainActor in KeepAwake.end(.videoExport) }
             }
             do {
-                EditorExportFiles.clear()
+                EditorExportFiles.clear(keeping: previousExport)
                 let options = EditorRenderOptions(captions: snapshot.captions.burnIn && !snapshot.captions.segments.isEmpty,
                                                   reversedAvailable: Set(snapshot.clips.filter(\.reversed).map(\.media)
                                                     .filter { EditorReversed.existing(for: $0) != nil }.map(\.cacheKey)))

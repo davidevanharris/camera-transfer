@@ -39,6 +39,13 @@ struct EditorHistory: Sendable {
         return step
     }
 
+    /// Applies something measured, not edited (media sizes, speech analysis, the size matched to the first
+    /// clip) to every step too, so Undo and Redo never take it back out.
+    mutating func applyToAll(_ change: (inout EditorProject) -> Void) {
+        for index in undoSteps.indices { change(&undoSteps[index].project) }
+        for index in redoSteps.indices { change(&redoSteps[index].project) }
+    }
+
     /// Drops the last recorded step when the change turned out to do nothing.
     mutating func discardLastIfUnchanged(_ current: EditorProject) {
         guard let last = undoSteps.last, last.project.isSameContent(as: current) else { return }

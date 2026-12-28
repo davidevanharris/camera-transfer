@@ -93,10 +93,12 @@ enum EditorProjectImport {
         for caption in captions {
             guard let position = indexMap[caption.clipIndex] else { continue }
             let clip = project.clips[position]
-            let local = clip.localTime(atSource: EditorTime(seconds: caption.start))
+            // A sentence that began just before the moment is shown from the moment's start (it was
+            // dropped whole when its first word came a few milliseconds early).
+            let local = Swift.max(.zero, clip.localTime(atSource: EditorTime(seconds: caption.start)))
             let localEnd = clip.localTime(atSource: EditorTime(seconds: caption.end))
             let duration = localEnd - local
-            guard duration.ticks > 0, local >= .zero, local < clip.timelineDuration else { continue }
+            guard duration.ticks > 0, local < clip.timelineDuration else { continue }
             project.captions.segments.append(EditorCaption(anchor: EditorAnchor(clipID: clip.id, offset: local),
                                                            duration: Swift.min(duration, clip.timelineDuration - local),
                                                            text: caption.text))

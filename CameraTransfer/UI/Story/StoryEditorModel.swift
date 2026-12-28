@@ -433,10 +433,17 @@ final class StoryEditorModel {
         }.value
     }
 
+    /// Each preview build gets a number; only the newest one is installed (quick nudges or an edit then
+    /// Undo start several, and an older one finishing last showed an older plan than the list).
+    @ObservationIgnored private var composeGeneration = 0
+
     private func compose(keepTime: Bool = false) async {
         guard let plan else { return }
+        composeGeneration += 1
+        let generation = composeGeneration
         do {
             let built = try await StoryComposer.build(plan.items, assets: assets, names: names(), transition: transition)
+            guard generation == composeGeneration else { return }
             composition = built
             let wasPlaying = player.rate != 0
             let time = keepTime ? min(currentTime, max(0, built.duration - 0.1)) : 0
@@ -446,6 +453,7 @@ final class StoryEditorModel {
             if wasPlaying { player.play() }
             await loadThumbnails(plan.items)
         } catch {
+            guard generation == composeGeneration else { return }
             composition = nil
             player.replaceCurrentItem(with: nil)
             planNote = PlainError.line("Couldn't build the story preview. Your photos and videos are unchanged; try again.",
