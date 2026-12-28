@@ -58,7 +58,7 @@ struct LibraryToolsView: View {
                               symbol: "heart.rectangle", tint: .pink)
                 }
                 NavigationLink {
-                    TravelTimesView(model: TravelTimesModel(library: TravelPhotoLibrary(), mode: .library))
+                    TravelTimesHost(makeModel: { TravelTimesModel(library: TravelPhotoLibrary(), mode: .library) })
                 } label: {
                     LTToolRow(title: TravelWording.title, subtitle: TravelWording.toolSubtitle,
                               symbol: "clock.badge.checkmark", tint: .teal)

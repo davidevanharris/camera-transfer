@@ -868,7 +868,7 @@ struct CullBurstListView: View {
                 }
             }
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                if burst.count > 1 && !model.isFullyRejected(burst) {
+                if model.canRejectWholeBurst(burst) {
                     Button {
                         rejectWholeBurst(burst)
                     } label: {
@@ -882,9 +882,9 @@ struct CullBurstListView: View {
                     Button(role: .destructive) {
                         rejectWholeBurst(burst)
                     } label: {
-                        Label("Reject Whole Burst (\(burst.count) Photos)", systemImage: "xmark.square")
+                        Label("Reject Whole Burst (\(model.wholeBurstRejectCount(burst)) Photos)", systemImage: "xmark.square")
                     }
-                    .disabled(model.isFullyRejected(burst))
+                    .disabled(!model.canRejectWholeBurst(burst))
                 }
                 if model.isReviewedEarlier(burst) {
                     Button {
@@ -913,7 +913,7 @@ struct CullBurstListView: View {
     }
 
     private func rejectWholeBurst(_ burst: CullBurstState) {
-        listAction("Rejected the burst (\(burst.count) photos)", burst: burst, haptic: { CullHaptics.decided(.reject) }) {
+        listAction("Rejected the burst (\(model.wholeBurstRejectCount(burst)) photos)", burst: burst, haptic: { CullHaptics.decided(.reject) }) {
             model.rejectWholeBurst(burst)
         }
     }
@@ -1188,6 +1188,9 @@ struct CullBurstRow: View {
         } else if !burst.isReady {
             // The header above the list says what the analysis is doing; the row only says it is not ready.
             status("Not ready yet", symbol: "hourglass", tint: .secondary)
+        } else if model.couldNotBeAnalyzed(burst) {
+            // Every unmarked frame failed (unreadable files): not reviewed, and nothing to suggest.
+            status("Could not be analyzed \u{00B7} review by eye", symbol: "exclamationmark.triangle", tint: .secondary)
         } else if model.needsReview(burst) {
             status("Needs review" + (counts.kept + counts.rejected > 0 ? " \u{00B7} \(counts.kept) kept \u{00B7} \(counts.rejected) rejected" : ""),
                    symbol: "circle.dashed", tint: .dsWarning)

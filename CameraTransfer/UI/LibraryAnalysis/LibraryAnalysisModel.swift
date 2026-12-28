@@ -192,7 +192,8 @@ final class LibraryAnalysisModel {
         case .background:
             LibraryAnalysisBackground.scheduleNext()
             // Before iOS 26 (no continued task): keep going for the time iOS gives, then pause cleanly.
-            if runner.isRunning, background?.surface != .system {
+            // A run the processing task started is kept going by that task; the short time would stop it.
+            if runner.isRunning, !runner.isHeldBySystemTask, background?.surface != .system {
                 beginBackgroundTime()
             }
         default:

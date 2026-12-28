@@ -309,6 +309,12 @@ struct PhotoEditorMaskOverlay: View {
         PhotoEditPoint(x: Double((location.x - frame.minX) / max(frame.width, 1)), y: Double((location.y - frame.minY) / max(frame.height, 1)))
     }
 
+    /// A brush touch, kept just around the photo: a drag can carry on well past the canvas.
+    private func brushPoint(_ location: CGPoint) -> PhotoEditPoint {
+        let p = normalised(location)
+        return PhotoEditPoint(x: min(max(p.x, -0.05), 1.05), y: min(max(p.y, -0.05), 1.05))
+    }
+
     var body: some View {
         ZStack {
             if let component = model.selectedComponent {
@@ -320,7 +326,7 @@ struct PhotoEditorMaskOverlay: View {
                 case .brush:
                     if model.isPainting {
                         PhotoEditBrushCapture { phase, location, pressure in
-                            let p = normalised(location)
+                            let p = brushPoint(location)
                             switch phase {
                             case .began: model.beginStroke(atView: p, pressure: pressure)
                             case .moved: model.continueStroke(atView: p, pressure: pressure)

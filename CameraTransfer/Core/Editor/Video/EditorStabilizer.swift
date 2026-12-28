@@ -113,6 +113,8 @@ enum EditorStabilizer {
         ])
         // Copies: the previous frame is kept while the next is read, and must not pin the reader's buffer pool.
         output.alwaysCopiesSampleData = true
+        // `add` without this check raises an exception that ends the app.
+        guard reader.canAdd(output) else { throw EditorMediaError.unreadable("video") }
         reader.add(output)
         reader.timeRange = range.cmTimeRange
         guard reader.startReading() else { throw reader.error ?? EditorMediaError.unreadable("video") }

@@ -18,10 +18,11 @@ enum ImportPhotosMetadata {
         return assets
     }
 
-    /// Photos in Photos taken between `start` and `end` that are not among `excluding` (photos taken
-    /// with this iPhone, or added otherwise), oldest first.
-    /// With `needsLocation`, only photos the owner's own iPhone most likely took count (`TravelOwnPhone`):
-    /// a photo received from someone else or from a shared album does not say where the owner was.
+    /// Photos in Photos taken between `start` and `end` that are not among `excluding`, oldest first: only
+    /// ones the iPhone may have taken (Fix Times' check), never another camera's, whose clock may be as wrong
+    /// as this import's. With `needsLocation`, only photos the owner's own iPhone most likely took count
+    /// (`TravelOwnPhone`): a photo received from someone else or from a shared album does not say where the
+    /// owner was.
     static func otherPhotos(from start: Date, to end: Date, excluding: Set<String>, needsLocation: Bool) -> [PHAsset] {
         let options = PHFetchOptions()
         options.predicate = NSPredicate(format: "mediaType == %d AND creationDate >= %@ AND creationDate <= %@",
@@ -30,7 +31,7 @@ enum ImportPhotosMetadata {
         let result = PHAsset.fetchAssets(with: options)
         var assets: [PHAsset] = []
         result.enumerateObjects { asset, _, _ in
-            guard !excluding.contains(asset.localIdentifier) else { return }
+            guard !excluding.contains(asset.localIdentifier), TravelPhotoLibrary.mayBePhonePhoto(asset) else { return }
             if needsLocation {
                 guard asset.location != nil, let created = asset.creationDate,
                       TravelOwnPhone.isOwn(sourceType: asset.sourceType, created: created, added: TravelOwnPhone.addedDate(asset)) else { return }
@@ -263,26 +264,31 @@ struct AdjustCaptureTimeView: View {
         let (h, m, count) = (hours, minutes, assetIdentifiers.count)
         applying = true
         errorText = nil
+        let (ids, session) = (assetIdentifiers, sessionID)
         Task {
-            let assets = ImportPhotosMetadata.assets(assetIdentifiers)
-            var target: [String: Date] = [:]
-            var changes: [MetadataChangeRecord.DateChange] = []
-            for asset in assets {
-                guard let date = asset.creationDate else { continue }
-                target[asset.localIdentifier] = date.addingTimeInterval(shift)
-                changes.append(MetadataChangeRecord.DateChange(assetID: asset.localIdentifier, previous: date,
-                                                               applied: date.addingTimeInterval(shift)))
-            }
-            // What will change is kept before Photos is touched, so History can still undo it if the app stops.
-            let record = MetadataChangeRecord(sessionID: sessionID ?? "", kind: .captureTime, shiftMinutes: h * 60 + m,
-                                              dateChanges: changes)
-            let stored = sessionID != nil && !SampleMode.isActive && !changes.isEmpty
-            if stored { MetadataChangeStore.shared.record(record) }
+            // Photos is read and the record written off the main thread (thousands of photos).
+            let (target, record, stored) = await Task.detached(priority: .userInitiated) {
+                let assets = ImportPhotosMetadata.assets(ids)
+                var target: [String: Date] = [:]
+                var changes: [MetadataChangeRecord.DateChange] = []
+                for asset in assets {
+                    guard let date = asset.creationDate else { continue }
+                    target[asset.localIdentifier] = date.addingTimeInterval(shift)
+                    changes.append(MetadataChangeRecord.DateChange(assetID: asset.localIdentifier, previous: date,
+                                                                   applied: date.addingTimeInterval(shift)))
+                }
+                // What will change is kept before Photos is touched, so History can still undo it if the app stops.
+                let record = MetadataChangeRecord(sessionID: session ?? "", kind: .captureTime, shiftMinutes: h * 60 + m,
+                                                  dateChanges: changes)
+                let stored = session != nil && !SampleMode.isActive && !changes.isEmpty
+                if stored { MetadataChangeStore.shared.record(record) }
+                return (target, record, stored)
+            }.value
             do {
                 _ = try await ImportPhotosMetadata.setDates(target)
                 ImportLog.shared.append("Shifted the capture time of \(target.count) photos by \(Int(shift)) s (Photos metadata)")
                 UndoCenter.shared.post(CaptureTimeShift.undoTitle(photos: count, hours: h, minutes: m)) {
-                    Task {
+                    Task.detached(priority: .userInitiated) {
                         // Only photos that still have the shifted time go back; one changed since is left alone.
                         let plan = MetadataUndoPlanner.plan(for: record, current: ImportPhotosMetadata.states(record.dateChanges.map(\.assetID)))
                         let accepted = (try? await ImportPhotosMetadata.setDates(plan.restoreDates)) != nil
@@ -490,17 +496,19 @@ struct MatchLocationsView: View {
         }
         applying = true
         errorText = nil
+        let session = sessionID
         Task {
-            // Kept before Photos is touched, so History can still undo it if the app stops mid-way.
-            let record = MetadataChangeRecord(sessionID: sessionID ?? "", kind: .location, locationChanges: changes)
-            let stored = sessionID != nil && !SampleMode.isActive && !changes.isEmpty
-            if stored { MetadataChangeStore.shared.record(record) }
+            // Kept before Photos is touched, so History can still undo it if the app stops mid-way. Written off
+            // the main thread.
+            let record = MetadataChangeRecord(sessionID: session ?? "", kind: .location, locationChanges: changes)
+            let stored = session != nil && !SampleMode.isActive && !changes.isEmpty
+            if stored { await Task.detached(priority: .userInitiated) { MetadataChangeStore.shared.record(record) }.value }
             do {
                 // Only photos with no location now get one (one added elsewhere since is never replaced).
                 let written = try await ImportPhotosMetadata.setLocations(locations)
                 ImportLog.shared.append("Added a location to \(written.count) photos (Photos metadata)")
                 UndoCenter.shared.post(LocationMatcher.undoTitle(photos: written.count)) {
-                    Task {
+                    Task.detached(priority: .userInitiated) {
                         // Clears only a location this change added and that is still there.
                         let plan = MetadataUndoPlanner.plan(for: record, current: ImportPhotosMetadata.states(record.locationChanges.map(\.assetID)))
                         var cleared: [String: CLLocation?] = [:]
@@ -546,8 +554,9 @@ extension ImportPhotosMetadata {
         load.oldest = dated.first
         if let first = dated.first?.creationDate, let last = dated.last?.creationDate {
             let window: TimeInterval = 14 * 3600
+            // Photos this app imported (earlier cards from the same camera) never stand for the phone's clock.
             let others = otherPhotos(from: first.addingTimeInterval(-window), to: last.addingTimeInterval(window),
-                                     excluding: Set(assetIdentifiers), needsLocation: false)
+                                     excluding: Set(assetIdentifiers).union(TravelPhotoLibrary.notPhoneSamples()), needsLocation: false)
             let phone = others.compactMap { $0.creationDate.map { LocationPoint(date: $0, latitude: 0, longitude: 0) } }
             let sample = stride(from: 0, to: dated.count, by: max(1, dated.count / 200)).map { dated[$0] }
             let pairs: [(camera: Date, phone: Date)] = sample.compactMap { asset in
@@ -572,9 +581,11 @@ extension ImportPhotosMetadata {
             load.result = LocationMatchResult(groups: [], unmatched: 0)
             return load
         }
-        // Capture time first: a whole-hour offset would put every photo in the wrong place.
+        // Capture time first: a whole-hour offset would put every photo in the wrong place. Photos this app
+        // imported and locations only estimated (Fix Times, Match Locations) are never compared with.
+        let notPhone = Set(assetIdentifiers).union(TravelPhotoLibrary.notPhoneSamples())
         let wide = otherPhotos(from: first.addingTimeInterval(-14 * 3600), to: last.addingTimeInterval(14 * 3600),
-                                                    excluding: Set(assetIdentifiers), needsLocation: false)
+                                                    excluding: notPhone, needsLocation: false)
         let widePoints = wide.compactMap { $0.creationDate.map { LocationPoint(date: $0, latitude: 0, longitude: 0) } }
         let pairs: [(camera: Date, phone: Date)] = photos.prefix(200).compactMap { photo in
             guard let near = LocationMatcher.nearest(to: photo.date, in: widePoints),
@@ -588,7 +599,7 @@ extension ImportPhotosMetadata {
         let phone = otherPhotos(from: first.addingTimeInterval(-LocationMatcher.window),
                                                      to: last.addingTimeInterval(LocationMatcher.window),
                                                      // A location another tool only estimated is not passed on.
-                                                     excluding: Set(assetIdentifiers).union(TravelChangeStore.shared.approximateLocationIDs()),
+                                                     excluding: notPhone,
                                                      needsLocation: true)
             .compactMap { asset -> LocationPoint? in
                 guard let date = asset.creationDate, let location = asset.location else { return nil }

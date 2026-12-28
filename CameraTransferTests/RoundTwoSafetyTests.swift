@@ -226,6 +226,7 @@ final class RoundTwoSafetyTests: XCTestCase {
         XCTAssertEqual(store.decision(for: id(1)), .keep)
         XCTAssertEqual(store.decision(for: id(2)), .reject)
         XCTAssertEqual(store.decision(for: id(3)), .keep, "decisions made after forgetting are kept")
+        store.waitForWrites()
         XCTAssertEqual(CullDecisionStore(directory: directory).decision(for: id(2)), .reject, "restored decisions are written")
     }
 }

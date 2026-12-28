@@ -10,6 +10,7 @@ final class TripsModel {
     private(set) var snapshot = TripsSnapshot()
     private(set) var edits = TripEdits()
     private(set) var loaded = false
+    @ObservationIgnored private var editsLoaded = false
     let isSample: Bool
     @ObservationIgnored private let store: TripEditsStore
     private static let writer = DispatchQueue(label: "trips.edits.save", qos: .utility)
@@ -36,7 +37,12 @@ final class TripsModel {
     func load() async {
         guard !isSample else { return }
         let store = self.store
-        edits = await Task.detached(priority: .utility) { store.load() }.value
+        // The edits are read once: after that the model holds the newest (a save may still be on its way to
+        // disk, and reading the file again could bring back an older version).
+        if !editsLoaded {
+            edits = await Task.detached(priority: .utility) { store.load() }.value
+            editsLoaded = true
+        }
         snapshot = await TripsLoader.load()
         loaded = true
     }

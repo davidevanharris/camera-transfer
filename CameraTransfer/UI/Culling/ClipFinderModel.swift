@@ -88,7 +88,8 @@ final class ClipFinderModel {
     /// Measures the video in the background (no cached analysis).
     private func measure() {
         phase = .analysing(fraction: 0, step: "Opening the video")
-        KeepAwake.begin(.clipFinder)
+        let awake = "analysis-\(video.cacheKey)"
+        KeepAwake.begin(.clipFinder, owner: awake)
         let video = self.video
         let analyzer = self.analyzer
         let cache = self.cache
@@ -111,7 +112,7 @@ final class ClipFinderModel {
             } onCancel: {
                 job.cancel()
             }
-            KeepAwake.end(.clipFinder)
+            KeepAwake.end(.clipFinder, owner: awake)
             guard let self else { return }
             self.task = nil
             ActivityCenter.shared.end(.videoAnalysis, instance: video.cacheKey)
@@ -243,7 +244,8 @@ final class ClipFinderModel {
         let count = items.count
         saveState = .saving(asReel ? "Joining \(count) clips into one video\u{2026}"
                                    : (count == 1 ? "Saving the clip\u{2026}" : "Saving \(count) clips\u{2026}"))
-        KeepAwake.begin(.clipFinder)
+        let awake = "save-\(video.cacheKey)"
+        KeepAwake.begin(.clipFinder, owner: awake)
         let video = self.video
         let cuts = analysis.sceneCuts
         saveTask = Task { [weak self] in
@@ -292,7 +294,7 @@ final class ClipFinderModel {
             } onCancel: {
                 job.cancel()
             }
-            KeepAwake.end(.clipFinder)
+            KeepAwake.end(.clipFinder, owner: awake)
             guard let self else {
                 // The finder closed while saving: its copies are already in Photos.
                 if case .success(let result) = outcome {

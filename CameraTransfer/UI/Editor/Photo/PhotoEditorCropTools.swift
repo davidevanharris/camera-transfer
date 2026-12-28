@@ -104,6 +104,17 @@ struct PhotoEditorGeometryPanel: View {
         .accessibilityLabel("Aspect Ratio")
     }
 
+    /// One crop edge moved by its slider. A fixed aspect ratio cannot hold when only one side moves,
+    /// so the crop becomes Free instead of keeping a ratio chip selected that no longer matches.
+    static func movingEdge(_ geometry: PhotoEditGeometry, _ change: (inout PhotoEditRect) -> Void) -> PhotoEditGeometry {
+        var g = geometry
+        var r = g.crop
+        change(&r)
+        g.crop = r.clampedToUnit(minimum: PhotoEditCropMath.minimumSize)
+        if g.crop != geometry.crop { g.aspect = .free }
+        return g
+    }
+
     /// Crop edges as sliders (VoiceOver and the largest text sizes).
     private var cropSliders: some View {
         let c = geometry.crop
@@ -112,9 +123,7 @@ struct PhotoEditorGeometryPanel: View {
                                           defaultValue: 0, style: .amount, hint: "Percent of the photo cut from this side.")
             return PhotoEditSlider(spec: spec, value: value, formatted: "\(Int(value.rounded()))%",
                                    onChange: { v in model.setGeometryLive(render: false) { g in
-                                       var r = g.crop
-                                       set(&r, v / 100)
-                                       g.crop = r.clampedToUnit(minimum: PhotoEditCropMath.minimumSize)
+                                       g = Self.movingEdge(g) { set(&$0, v / 100) }
                                    } },
                                    onCommit: { model.commit("Crop") })
         }

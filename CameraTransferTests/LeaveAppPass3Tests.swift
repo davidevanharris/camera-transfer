@@ -251,6 +251,41 @@ final class LeaveAppPass3Tests: XCTestCase {
         _ = await run.value
         withExtendedLifetime(model) {}
     }
+
+    /// Review 1228 night-library-07: a run the background processing task started (the app opened and left again
+    /// meanwhile) took the short background time too, and its expiry stopped the run the task was holding.
+    func testLibraryAnalysisLeavesAProcessingTaskRunToThatTask() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("pass3-la-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = LAFakeLibrary(laStubs(years: [2025], perYear: 30))
+        let analyzer = LAFakeAnalyzer()
+        let release = LateWork.Gate()
+        analyzer.beforeAnalyse = { _ in
+            while !release.lock.withLock({ release.released }) { Thread.sleep(forTimeInterval: 0.005) }
+        }
+        let runner = LibraryAnalysisRunner(store: LibraryAnalysisStore(directory: directory),
+                                           runStore: LibraryAnalysisRunStore(directory: directory)) { store, runStore in
+            LibraryAnalysisEngine(library: library, analyzer: analyzer, store: store, runStore: runStore,
+                                  conditions: LAFakeConditions(), clock: LAFakeClock())
+        }
+        runner.log = { _ in }
+        let center = NotificationCenter()
+        let model = LibraryAnalysisModel(runner: runner, center: center)
+        let run = runner.start(heldBySystemTask: true)
+        for _ in 0..<500 where !runner.isRunning { try await Task.sleep(nanoseconds: 2_000_000) }
+        XCTAssertTrue(runner.isRunning, "set-up: the processing task's run goes on")
+        XCTAssertTrue(runner.isHeldBySystemTask)
+
+        center.post(name: UIApplication.didEnterBackgroundNotification, object: nil)
+        XCTAssertEqual(handlers.count, 0, "no short background time whose expiry would stop the task's run")
+
+        runner.pauseByUser()
+        release.lock.withLock { release.released = true }
+        _ = await run.value
+        XCTAssertFalse(runner.isHeldBySystemTask)
+        withExtendedLifetime(model) {}
+    }
 }
 
 /// Group photos: a passer-by much closer to the camera than the group, in a few frames of the burst, does not make

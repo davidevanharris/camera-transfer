@@ -120,6 +120,8 @@ struct HistoryMetadataChangesSection: View {
                 }
                 let text = MetadataUndoPlanner.outcomeText(kind: record.kind, restored: plan.restoreCount, plan: plan)
                 store.markUndone(id: record.id, summary: text)
+                // A Fix Times change: its run keeps only what is still applied.
+                TravelChangeStore.shared.historyUndid(record)
                 ImportLog.shared.append("Undid a \(record.kind == .captureTime ? "capture time" : "location") change from History: \(plan.restoreCount) photos restored, \(plan.missing) gone, \(plan.changedSince) changed since")
                 records = store.records(forSession: entry.id)
                 message = text

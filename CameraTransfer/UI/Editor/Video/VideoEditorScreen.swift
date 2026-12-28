@@ -97,9 +97,11 @@ struct VideoEditorScreen: View {
 
     private func switchTo(_ id: UUID) {
         guard id != model?.project.id else { return }
-        model?.close()
         do {
-            let created = VideoEditorModel(project: try EditorProjectStore.shared.load(id))
+            // Loaded first: a project that can't be opened leaves the open one as it was (not half-closed).
+            let project = try EditorProjectStore.shared.load(id)
+            model?.close()
+            let created = VideoEditorModel(project: project)
             model = created
             created.start()
         } catch {
@@ -624,7 +626,7 @@ struct VideoEditorWorkspace: View {
         case .zoomIn: model.zoom.zoom(by: 1.5)
         case .zoomOut: model.zoom.zoom(by: 1 / 1.5)
         case .zoomToFit: model.zoomToFit(width: Double(timelineWidth))
-        case .save: model.show("Saved. Every change is saved as you go.")
+        case .save: model.saveNow()
         case .export:
             model.pause()
             showExport = true

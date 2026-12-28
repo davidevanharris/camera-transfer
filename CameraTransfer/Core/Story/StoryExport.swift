@@ -41,6 +41,8 @@ enum StoryAlbum {
 
 /// What Save Video says about leaving the app. Wording only.
 enum StorySaveWording {
+    /// Shown while a save runs: the sheet can't be left, and the video is made only while the app is open.
+    static let whileSaving = "Keep the app open until this is done. If you leave the app, the save starts again when you come back. Cancel discards the unfinished file; your edit and versions stay."
     /// Shown while a save that had to start again runs.
     static let restarted = "Saving started again from the beginning: the video can\u{2019}t be made while the app is in the background. Keep the app open until it\u{2019}s done."
 }

@@ -594,8 +594,11 @@ final class BestOfDayModel {
     }
 
     /// The clip finder of a video (kept while this list is open, so its analysis goes on when the video's
-    /// screen is closed and is there when it is opened again).
+    /// screen is closed and is there when it is opened again). Only the video opened last is analysed: the
+    /// others stop (and start again when their video is opened), so a few long videos opened in turn never
+    /// analyse all at once.
     func clipFinder(for video: BestVideoItem) -> ClipFinderModel {
+        for (id, other) in clipFinders where id != video.id { other.stop() }
         if let existing = clipFinders[video.id] { return existing }
         let finder = ClipFinderModel(video: video)
         clipFinders[video.id] = finder

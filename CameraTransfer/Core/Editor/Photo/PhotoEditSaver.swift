@@ -50,6 +50,11 @@ enum PhotoEditSaveWording {
     }
     static let originalTitle = "Save to Original in Photos"
     static let originalDetail = "Changes this photo in Photos (saved as JPEG). Photos keeps the original; Revert there undoes it. The file in this app is not changed. If the photo has an edit made elsewhere, you are asked first."
+    /// Save to Original writes a still JPEG: a Live Photo's motion does not survive it.
+    static let liveOriginalNote = "This is a Live Photo: the saved version is a still photo without its motion until you revert in Photos. To keep the Live Photo as it is, use Save as New Photo."
+    static func originalDetail(live: Bool) -> String {
+        live ? originalDetail + " " + liveOriginalNote : originalDetail
+    }
     static let fileTitle = "Export to Files"
     static let fileDetail = "Writes a new file to a folder you choose. Nothing else changes."
     static let replaceOtherEditTitle = "Replace the Edit Made Elsewhere?"

@@ -26,6 +26,8 @@ final class EditorFrameRenderer: @unchecked Sendable {
     private var decodedStills: [(key: String, image: CIImage)] = []
     /// Enough for a transition between two photos plus one overlay photo.
     static let stillCacheLimit = 3
+    /// Stills whose file could not be read when a frame needed them (drawn black): an export says so.
+    private var missingStills: Set<String> = []
     /// Decodes a still file (replaceable in tests to count loads).
     var decodeStill: (URL) -> CGImage? = EditorStillFiles.decode
     private var textCache: [String: (image: CIImage, origin: CGPoint)] = [:]
@@ -67,6 +69,13 @@ final class EditorFrameRenderer: @unchecked Sendable {
         return stills[ref.cacheKey] != nil || stillFiles[ref.cacheKey] != nil
     }
 
+    /// How many photos could not be read from their files (gone from Caches) and were drawn black.
+    var missingStillCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return missingStills.count
+    }
+
     /// How many still files are decoded in memory now (at most `stillCacheLimit`).
     var decodedStillCount: Int {
         lock.lock()
@@ -86,7 +95,10 @@ final class EditorFrameRenderer: @unchecked Sendable {
             return hit.image
         }
         // Decoded under the lock so two frames never hold extra copies; the oldest is let go first.
-        guard let cgImage = decodeStill(file.url) else { return nil }
+        guard let cgImage = decodeStill(file.url) else {
+            missingStills.insert(key)
+            return nil
+        }
         let image = CIImage(cgImage: cgImage)
         if decodedStills.count >= Self.stillCacheLimit { decodedStills.removeFirst(decodedStills.count - Self.stillCacheLimit + 1) }
         decodedStills.append((key, image))

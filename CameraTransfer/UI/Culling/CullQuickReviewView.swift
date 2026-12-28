@@ -447,7 +447,7 @@ struct CullQuickReviewView: View {
                     goToNextBurst()
                 },
                 RowAction(id: "rejectBurst", title: "Reject Burst", symbol: "xmark.square", isDestructive: true,
-                          isDisabled: burst.count < 2 || model.isFullyRejected(burst),
+                          isDisabled: !model.canRejectWholeBurst(burst),
                           accessibilityLabel: "Reject the whole burst") {
                     model.rejectWholeBurst(burst)
                     CullHaptics.decided(.reject)
@@ -578,7 +578,7 @@ struct CullQuickReviewView: View {
         case .undo: undo()
         case .redo: model.redo()
         case .rejectBurst:
-            guard burst.count > 1, !model.isFullyRejected(burst) else { break }
+            guard model.canRejectWholeBurst(burst) else { break }
             model.rejectWholeBurst(burst)
             CullHaptics.decided(.reject)
             showToast("Rejected this burst")
@@ -655,7 +655,8 @@ struct CullQuickReviewView: View {
             decideCurrent(decision, burst: burst)
             return
         }
-        swipeRequest = CullSwipeRequest(kind: decision == .keep ? .keep : .reject)
+        guard CullViewerRules.acceptsDecisionPress(pending: swipeRequest, shown: shownID) else { return }
+        swipeRequest = CullSwipeRequest(kind: decision == .keep ? .keep : .reject, frameID: shownID)
     }
 
     private func decideCurrent(_ decision: CullDecision, burst: CullBurstState) {
@@ -667,9 +668,10 @@ struct CullQuickReviewView: View {
     /// undecided frame, and to the next burst once this one is fully decided.
     private func decide(_ decision: CullDecision, id: CullContentID, burst: CullBurstState, movesOn: Bool) {
         let hadUndecided = burst.frameIDs.contains { model.decision($0) == .undecided }
-        model.setDecision(decision, for: id)
+        let changed = model.setDecision(decision, for: id)
         CullHaptics.decided(decision)
-        showToast("\(decision == .keep ? "Kept" : "Rejected") \(model.item(id)?.name ?? "")")
+        // No message when the frame already had this mark: its Undo would undo an earlier change.
+        if changed { showToast("\(decision == .keep ? "Kept" : "Rejected") \(model.item(id)?.name ?? "")") }
         guard movesOn else { return }
         let undecided = burst.frameIDs.filter { model.decision($0) == .undecided }
         if undecided.isEmpty {

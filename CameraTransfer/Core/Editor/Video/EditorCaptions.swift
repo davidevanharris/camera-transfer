@@ -116,9 +116,10 @@ enum EditorCaptioner {
         return result
     }
 
-    /// Recognises the project's speech and returns caption segments anchored to their clips.
+    /// Recognises the project's speech and returns caption segments anchored to their clips, with how many
+    /// parts (up to 50 s each) could not be recognised: one such part no longer loses every other caption.
     static func captions(for project: EditorProject, languageIdentifier: String, resolver: EditorMediaResolving,
-                         progress: @escaping @Sendable (Double) -> Void) async throws -> [EditorCaption] {
+                         progress: @escaping @Sendable (Double) -> Void) async throws -> (captions: [EditorCaption], failedParts: Int) {
         let locale = Locale(identifier: languageIdentifier)
         let name = Locale.current.localizedString(forIdentifier: languageIdentifier) ?? languageIdentifier
         guard let recognizer = SFSpeechRecognizer(locale: locale), recognizer.supportsOnDeviceRecognition else {
@@ -130,6 +131,8 @@ enum EditorCaptioner {
         guard !pieces.isEmpty else { throw EditorCaptionError.nothingToListen }
         let layout = project.layout
         var captions: [EditorCaption] = []
+        var failedParts = 0
+        var firstError: Error?
         for (index, piece) in pieces.enumerated() {
             try Task.checkCancellation()
             guard let asset = try? await resolver.asset(for: piece.media) else { continue }
@@ -139,7 +142,16 @@ enum EditorCaptioner {
             while chunkStart < piece.sourceRange.end {
                 try Task.checkCancellation()
                 let chunkEnd = Swift.min(piece.sourceRange.end, chunkStart + EditorTime(seconds: 50))
-                let found = try await recognize(asset, range: EditorTimeRange(start: chunkStart, end: chunkEnd), recognizer: recognizer)
+                let found: [EditorWord]
+                do {
+                    found = try await recognize(asset, range: EditorTimeRange(start: chunkStart, end: chunkEnd), recognizer: recognizer)
+                } catch {
+                    try rethrowIfStopped(error)
+                    failedParts += 1
+                    firstError = firstError ?? error
+                    chunkStart = chunkEnd
+                    continue
+                }
                 for word in found {
                     // Source seconds -> timeline seconds.
                     let localStart = (word.start - piece.sourceRange.start.seconds) / piece.speed
@@ -156,7 +168,22 @@ enum EditorCaptioner {
             }
             progress(Double(index + 1) / Double(pieces.count))
         }
-        return captions
+        if captions.isEmpty, let firstError { throw firstError }
+        return (captions, failedParts)
+    }
+
+    /// A stop (Cancel, or the editor closing) ends the whole job; any other error is one part's own trouble.
+    static func rethrowIfStopped(_ error: Error) throws {
+        if error is CancellationError || Task.isCancelled { throw CancellationError() }
+    }
+
+    /// What Make Captions says when it is done.
+    static func madeLine(count: Int, failedParts: Int) -> String {
+        guard count > 0 else { return "No speech was recognized." }
+        let failed = failedParts > 0
+            ? " \(failedParts == 1 ? "1 part" : "\(failedParts) parts") couldn\u{2019}t be recognized and \(failedParts == 1 ? "has" : "have") no captions."
+            : ""
+        return "Made \(CountText.of(count, "caption")) on this device.\(failed) Check and edit them in Captions."
     }
 
     /// Words in source seconds.
@@ -170,6 +197,7 @@ enum EditorCaptioner {
         let format = request.nativeAudioFormat
         let box = RecognitionBox()
         let task = recognizer.recognitionTask(with: request) { result, error in box.handle(result, error) }
+        box.task = task
         guard let mono = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: format.sampleRate, channels: 1, interleaved: false) else {
             task.cancel()
             throw EditorCaptionError.failed("audio format")
@@ -193,7 +221,13 @@ enum EditorCaptioner {
             throw error
         }
         request.endAudio()
-        guard let result = try await box.wait() else { return [] }
+        // Cancel stops the recogniser now instead of waiting for it to end by itself.
+        let recognized = try await withTaskCancellationHandler {
+            try await box.wait()
+        } onCancel: {
+            box.cancelTask()
+        }
+        guard let result = recognized else { return [] }
         return result.bestTranscription.segments.map {
             EditorWord(text: $0.substring, start: range.start.seconds + $0.timestamp, end: range.start.seconds + $0.timestamp + $0.duration)
         }
@@ -204,6 +238,15 @@ enum EditorCaptioner {
         private let lock = NSLock()
         private var outcome: Result<SFSpeechRecognitionResult?, Error>?
         private var continuation: CheckedContinuation<SFSpeechRecognitionResult?, Error>?
+        var task: SFSpeechRecognitionTask? {
+            get { lock.lock(); defer { lock.unlock() }; return storedTask }
+            set { lock.lock(); storedTask = newValue; lock.unlock() }
+        }
+        private var storedTask: SFSpeechRecognitionTask?
+
+        func cancelTask() {
+            task?.cancel()
+        }
 
         func handle(_ result: SFSpeechRecognitionResult?, _ error: Error?) {
             let value: Result<SFSpeechRecognitionResult?, Error>

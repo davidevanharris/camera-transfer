@@ -191,13 +191,20 @@ struct LearnManualIndexStore: Sendable {
         finished = true
     }
 
-    /// The PDF's outline, flattened (at most 2000 entries).
+    /// Outline levels read; a damaged PDF's deeper (or looping) outline stops here instead of the stack.
+    static let outlineDepthLimit = 32
+
+    /// The PDF's outline, flattened (at most 2000 entries, `outlineDepthLimit` levels and 20,000 nodes visited).
     static func outline(of document: PDFDocument) -> [LearnManualIndexMeta.OutlineEntry] {
         guard let root = document.outlineRoot else { return [] }
         var result: [LearnManualIndexMeta.OutlineEntry] = []
+        var visited = 0
         func walk(_ node: PDFOutline, depth: Int) {
+            guard depth < outlineDepthLimit else { return }
             for index in 0..<node.numberOfChildren {
-                guard result.count < 2000, let child = node.child(at: index) else { continue }
+                visited += 1
+                guard result.count < 2000, visited <= 20_000 else { return }
+                guard let child = node.child(at: index) else { continue }
                 let page = (child.destination?.page ?? (child.action as? PDFActionGoTo)?.destination.page).map { document.index(for: $0) }
                 let title = (child.label ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 if let page, page >= 0, page < document.pageCount, !title.isEmpty {

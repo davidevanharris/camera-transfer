@@ -194,7 +194,7 @@ struct LearnHomeView: View {
         .task {
             // As the tab: let the tab switch draw first; the stored totals are read after.
             if tabRoot != nil { await Task.yield() }
-            model.load()
+            await model.loadInBackground()
             takeOpenedManuals()
             if LearnHomeView.opensQuizOnAppear(isTabRoot: tabRoot != nil, isSample: model.isSample, answers: model.answers) {
                 model.showQuiz = true

@@ -23,6 +23,8 @@ enum EditorVoiceOverError: LocalizedError {
 @Observable
 final class EditorVoiceOverRecorder {
     private(set) var isRecording = false
+    /// Between the tap and the recording starting (the permission question): a second tap does nothing.
+    @ObservationIgnored private(set) var isStarting = false
     private(set) var elapsed: Double = 0
     /// 0...1 input level for the meter.
     private(set) var level: Double = 0
@@ -37,6 +39,9 @@ final class EditorVoiceOverRecorder {
     }
 
     func start(projectID: UUID, at time: EditorTime, store: EditorProjectStore = .shared) async throws {
+        guard !isStarting, !isRecording else { return }
+        isStarting = true
+        defer { isStarting = false }
         guard await Self.requestPermission() else { throw EditorVoiceOverError.microphoneNotAllowed }
         let session = AVAudioSession.sharedInstance()
         do {

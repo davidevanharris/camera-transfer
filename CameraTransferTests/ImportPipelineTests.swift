@@ -493,7 +493,7 @@ final class ImportPipelineTests: XCTestCase {
         XCTAssertTrue(summary.stopReason?.resumesAutomatically == true)
         let entry = ImportHistoryEntry(state: try XCTUnwrap(engine.journal.load()), summary: summary, destination: "Photos")
         XCTAssertEqual(entry.stopReason, .systemPaused)
-        XCTAssertEqual(entry.headline, "Paused after \(summary.imported)")
+        XCTAssertEqual(entry.headline, "Paused after \(PhotosWording.items(summary.imported))")
     }
 
     func testDisconnectedCardStopsReadingButStagedFilesStillGoToPhotos() async throws {

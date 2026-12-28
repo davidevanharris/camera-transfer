@@ -142,11 +142,12 @@ enum PhotoEditSync {
 
     /// `target` with the chosen sections taken from `source`. Sections not chosen stay as they are.
     /// White balance in RAW develop is copied only between RAW originals (`bothRAW`), because a
-    /// Kelvin value means nothing to a JPEG.
+    /// Kelvin value means nothing to a JPEG. A target that is not RAW gets no RAW develop at all
+    /// (`targetIsRAW` false): the renderer ignores it there, and it would only mark the photo as edited.
     static func apply(_ source: PhotoEditDocument, to target: PhotoEditDocument, sections: Set<PhotoEditSection>,
-                      bothRAW: Bool = true) -> PhotoEditDocument {
+                      bothRAW: Bool = true, targetIsRAW: Bool = true) -> PhotoEditDocument {
         var result = target
-        if sections.contains(.rawDevelop) {
+        if sections.contains(.rawDevelop), targetIsRAW {
             var develop = source.develop
             if !bothRAW {
                 develop.temperature = target.develop.temperature
@@ -207,8 +208,8 @@ struct PhotoEditPreset: Codable, Hashable, Sendable, Identifiable {
         self.isBuiltIn = isBuiltIn
     }
 
-    func apply(to target: PhotoEditDocument, bothRAW: Bool) -> PhotoEditDocument {
-        PhotoEditSync.apply(document, to: target, sections: sections, bothRAW: bothRAW)
+    func apply(to target: PhotoEditDocument, bothRAW: Bool, targetIsRAW: Bool = true) -> PhotoEditDocument {
+        PhotoEditSync.apply(document, to: target, sections: sections, bothRAW: bothRAW, targetIsRAW: targetIsRAW)
     }
 
     /// A few starting points that ship with the app. Each is only a recipe.

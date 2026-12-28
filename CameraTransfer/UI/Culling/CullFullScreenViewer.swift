@@ -1207,7 +1207,8 @@ struct CullFullScreenViewer: View {
     /// moves on (as in the review). Compare: marks the steered photo and stays.
     private func requestDecision(_ decision: CullDecision) {
         if !panes.isComparing, display(panes.activeID) != nil {
-            swipeRequest = CullSwipeRequest(kind: decision == .keep ? .keep : .reject)
+            guard CullViewerRules.acceptsDecisionPress(pending: swipeRequest, shown: panes.activeID) else { return }
+            swipeRequest = CullSwipeRequest(kind: decision == .keep ? .keep : .reject, frameID: panes.activeID)
         } else {
             decide(decision, pane: panes.active, advance: false)
         }
@@ -1222,7 +1223,7 @@ struct CullFullScreenViewer: View {
     }
 
     private func decide(_ decision: CullDecision, id: CullContentID, pane index: Int, advance: Bool, bySwipe: Bool = false) {
-        model.setDecision(decision, for: id)
+        let changed = model.setDecision(decision, for: id)
         CullHaptics.decided(decision)
         let name = model.item(id)?.name ?? ""
         let verb: String
@@ -1231,8 +1232,11 @@ struct CullFullScreenViewer: View {
         case .reject: verb = "Rejected"
         case .undecided: verb = "Cleared mark on"
         }
-        showToast(bySwipe ? "Swiped: \(verb) \(name)" : "\(verb) \(name)",
-                  decision: bySwipe ? decision : nil, seconds: bySwipe ? 8 : 6)
+        // No message when the photo already had this mark: its Undo would undo an earlier change.
+        if changed {
+            showToast(bySwipe ? "Swiped: \(verb) \(name)" : "\(verb) \(name)",
+                      decision: bySwipe ? decision : nil, seconds: bySwipe ? 8 : 6)
+        }
         if advance {
             panes.activate(index)
             // The next undecided frame, as in Burst Review and Quick Review; with none left, the next frame.

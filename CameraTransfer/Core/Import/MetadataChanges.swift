@@ -38,6 +38,8 @@ struct MetadataChangeRecord: Codable, Identifiable, Equatable, Sendable {
     var undoneAt: Date?
     /// What the undo did, in words that are true ("Restored 44 photos. 2 changed since.").
     var undoSummary: String?
+    /// The Fix Times run that made this change (it is kept there too), so undoing it here updates that run.
+    var travelRunID: String?
 
     init(id: String = UUID().uuidString, sessionID: String, kind: Kind, appliedAt: Date = Date(), shiftMinutes: Int? = nil,
          dateChanges: [DateChange] = [], locationChanges: [LocationChange] = []) {
@@ -59,7 +61,8 @@ struct MetadataChangeRecord: Codable, Identifiable, Equatable, Sendable {
     var title: String {
         switch kind {
         case .captureTime:
-            let minutes = shiftMinutes ?? 0
+            // Fix Times moves photos by different amounts: no single shift to name.
+            guard let minutes = shiftMinutes else { return "Fixed the capture time of \(ImportCountWording.photos(count))" }
             return CaptureTimeShift.undoTitle(photos: count, hours: minutes / 60, minutes: minutes % 60)
         case .location:
             return LocationMatcher.undoTitle(photos: count)

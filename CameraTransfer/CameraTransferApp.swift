@@ -22,6 +22,13 @@ struct CameraTransferApp: App {
         // the main thread (several GB of video can take a while); holds made from now on are this run's.
         let launched = Date()
         Task.detached(priority: .utility) { HeldDeletion.purgeLeftovers(madeBefore: launched) }
+        // Temporary files of saves, shares, renders and model preparation an earlier run never finished.
+        Task.detached(priority: .utility) {
+            let report = TemporaryFileSweeper.sweep(madeBefore: launched)
+            if report.removedItems > 0 {
+                ImportLog.shared.append("Removed \(report.removedItems) temporary items an earlier run left (\(ByteCountFormatter.string(fromByteCount: report.removedBytes, countStyle: .file)))")
+            }
+        }
         // Unfinished video exports of an earlier run (the app ended during an export); finished ones stay.
         EditorExportFiles.removeLeftoverPartials()
         AppDefaults.registerAndPrepare()
