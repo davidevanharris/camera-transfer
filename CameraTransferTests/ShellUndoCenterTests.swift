@@ -221,4 +221,21 @@ final class ShellUndoCenterTests: XCTestCase {
         XCTAssertEqual(announced().last, "1 item is back. 1 came back under a new name.")
         XCTAssertEqual(center.lastUndoneTitle, "1 item is back. 1 came back under a new name.")
     }
+
+    /// The outcome note is drawn where the offer was, so it reserves the same bottom room (it covered a
+    /// screen's bottom buttons when only the offer did).
+    func testOutcomeNoteReservesBottomRoom() {
+        let (center, _) = makeCenter()
+        center.outcomeNoteDuration = 0
+        XCTAssertFalse(center.reservesBottomRoom)
+        center.postReportingOutcome("Deleted 1 item") {}
+        XCTAssertTrue(center.reservesBottomRoom)
+        center.undoCurrent()
+        center.reportUndoOutcome("1 item is back.")
+        XCTAssertNil(center.current)
+        XCTAssertNotNil(center.outcomeNote)
+        XCTAssertTrue(center.reservesBottomRoom, "the note needs the room the offer had")
+        center.clearOutcomeNote()
+        XCTAssertFalse(center.reservesBottomRoom)
+    }
 }
