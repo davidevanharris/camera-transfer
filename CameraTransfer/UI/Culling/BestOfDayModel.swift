@@ -209,6 +209,14 @@ final class BestOfDayModel {
         watch()
     }
 
+    /// A card, folder or import session opened here, not a day of the Best Photos queue: the overnight queue
+    /// must not replace it.
+    var holdsNonDaySession: Bool {
+        guard session.hasSession else { return false }
+        if case .photos(.day)? = videoScope { return false }
+        return true
+    }
+
     func close() {
         stopVideos()
         gazeTask?.cancel()

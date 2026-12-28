@@ -130,6 +130,18 @@ final class BestDaysRunnerTests: XCTestCase {
         XCTAssertTrue(BestDayRowState.stopped(BestDaysWording.notFinishedOvernight).canSelect, "it can be ticked or resumed")
     }
 
+    /// night-library-05: a card or folder session left open in Best Photos shares the queue's model; the
+    /// overnight queue must see it and leave it (it replaced it with a day).
+    func testACardSessionLeftOpenIsNotADaySession() throws {
+        let model = BestOfDayModel()
+        XCTAssertFalse(model.holdsNonDaySession)
+        let folder = CullTestSupport.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        model.start(folder: folder, day: nil)
+        defer { model.close() }
+        XCTAssertTrue(model.holdsNonDaySession, "the overnight queue skips its days rather than replace this")
+    }
+
     /// The race seen on a busy machine: the runner went idle (and the night reported done) while the finished
     /// day's save still sat in the writer queue. The writer is held back here; the runner must not go idle
     /// until the day is on disk, and a stop must be on disk once `savesFinished` returns.

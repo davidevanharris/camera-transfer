@@ -72,7 +72,8 @@ struct BestPhotosDaysAndCardsView: View {
                 if started {
                     ToolbarItem(placement: .topBarLeading) {
                         Button {
-                            runner.model.close()
+                            // Like Close: a day the queue is running keeps going (closing it failed the day).
+                            if !runner.isActive { runner.model.close() }
                             started = false
                         } label: {
                             Label(BestPhotosDaysAndCardsWording.chooseAnother, systemImage: "chevron.backward")

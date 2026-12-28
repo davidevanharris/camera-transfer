@@ -315,6 +315,9 @@ struct NightBestPhotosAdapter: NightBestPhotosRunning {
         let days = NightPlanner.bestDays(now: now, calendar: calendar, counts: runner.counts, records: runner.records,
                                          queue: runner.queue)
         guard !days.isEmpty else { return (0, nil) }
+        // A card, folder or import session left open in Best Photos shares this model: the queue would replace
+        // it. The days run another night.
+        guard !runner.model.holdsNonDaySession else { return (0, nil) }
         let started = Date()
         // No continued-task UI or Live Activity for work iOS itself started in the background.
         let session = runner.model.session
