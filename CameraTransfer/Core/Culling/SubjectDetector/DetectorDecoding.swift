@@ -25,7 +25,15 @@ struct DetectorTensor: Equatable, Sendable {
     }
 
     var isConsistent: Bool {
-        !shape.isEmpty && shape.allSatisfy { $0 >= 0 } && shape.reduce(1, *) == values.count
+        guard !shape.isEmpty, shape.allSatisfy({ $0 >= 0 }) else { return false }
+        // Multiplied with an overflow check: a shape claiming absurd sizes must not stop the app.
+        var product = 1
+        for dimension in shape {
+            let (next, overflow) = product.multipliedReportingOverflow(by: dimension)
+            if overflow { return false }
+            product = next
+        }
+        return product == values.count
     }
 }
 

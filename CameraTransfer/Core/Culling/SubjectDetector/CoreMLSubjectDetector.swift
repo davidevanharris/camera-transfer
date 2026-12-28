@@ -131,8 +131,17 @@ final class CoreMLDetectorRunner: DetectorModelRunning, @unchecked Sendable {
 
 extension DetectorTensor {
     /// The values of `array`, row-major, whatever its element type and strides.
+    /// The most values one output is read into (a detector's outputs have at most a few million).
+    static let maxValues = 1 << 24
+
     init(_ array: MLMultiArray) {
         let shape = array.shape.map(\.intValue)
+        // Checked before anything is allocated: a model whose output claims more values is read as empty (no
+        // detections) instead of asking for a buffer that cannot be had.
+        guard array.count > 0, array.count <= DetectorTensor.maxValues, shape.allSatisfy({ $0 >= 0 }) else {
+            self.init(shape: shape, values: [])
+            return
+        }
         let count = array.count
         var values = [Float](repeating: 0, count: count)
         var expected = 1
@@ -327,7 +336,7 @@ enum DetectorInputRenderer {
         guard mean.count == 3, std.count == 3, std.allSatisfy({ $0 > 0 }),
               CVPixelBufferGetPixelFormatType(pixels) == kCVPixelFormatType_32BGRA else { return nil }
         let width = CVPixelBufferGetWidth(pixels), height = CVPixelBufferGetHeight(pixels)
-        guard width > 0, height > 0,
+        guard width > 0, height > 0, width <= maxSide, height <= maxSide,
               let array = try? MLMultiArray(shape: [1, 3, NSNumber(value: height), NSNumber(value: width)], dataType: .float32)
         else { return nil }
         CVPixelBufferLockBaseAddress(pixels, .readOnly)
@@ -355,9 +364,12 @@ enum DetectorInputRenderer {
     }
 
     /// Letterbox (top left, `padGrey` elsewhere) or stretch, per `geometry`.
+    /// The largest model input side accepted (detectors take 320 to 1280 px; the side comes from a model pack).
+    static let maxSide = 4096
+
     static func render(_ image: CGImage, geometry: DetectorGeometry, padGrey: UInt8) -> CVPixelBuffer? {
         let side = geometry.side
-        guard side > 0 else { return nil }
+        guard side > 0, side <= maxSide else { return nil }
         var buffer: CVPixelBuffer?
         let attributes: [CFString: Any] = [kCVPixelBufferCGImageCompatibilityKey: true, kCVPixelBufferCGBitmapContextCompatibilityKey: true]
         guard CVPixelBufferCreate(kCFAllocatorDefault, side, side, kCVPixelFormatType_32BGRA, attributes as CFDictionary, &buffer) == kCVReturnSuccess,

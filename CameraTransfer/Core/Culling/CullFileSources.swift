@@ -83,11 +83,24 @@ enum CullImageDecoder {
     }
 
     static func load(url: URL, role: CullFileRole, maxPixelSize: Int, purpose: CullImagePurpose) throws -> CullLoadedImage {
+        // Noted in the analysis trail (Core/Diagnostics/AnalysisTrail) for analysis decodes only: the size the file
+        // says it has and what the decoded copy may take.
+        guard purpose == .analysis else { return try decode(url: url, role: role, maxPixelSize: maxPixelSize, purpose: purpose) }
+        return try AnalysisTrail.shared.run { try decode(url: url, role: role, maxPixelSize: maxPixelSize, purpose: purpose) }
+    }
+
+    private static func decode(url: URL, role: CullFileRole, maxPixelSize: Int, purpose: CullImagePurpose) throws -> CullLoadedImage {
         try autoreleasepool {
             let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
             guard let source = CGImageSourceCreateWithURL(url as CFURL, sourceOptions),
                   CGImageSourceGetCount(source) > 0 else {
                 throw CullImageError.unreadable(url.lastPathComponent)
+            }
+            if purpose == .analysis {
+                let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+                let side = max(0, min(maxPixelSize, 1 << 16))
+                AnalysisTrail.shared.note(.decode, width: properties?[kCGImagePropertyPixelWidth] as? Int ?? 0,
+                                          height: properties?[kCGImagePropertyPixelHeight] as? Int ?? 0, bytes: side * side * 4)
             }
             if role == .jpeg {
                 guard let image = thumbnail(source, maxPixelSize: maxPixelSize, fromFullImage: true) else {
