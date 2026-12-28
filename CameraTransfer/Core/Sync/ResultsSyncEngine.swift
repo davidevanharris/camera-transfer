@@ -42,11 +42,15 @@ protocol ResultsSyncEngine: AnyObject, Sendable {
     /// (`documents`: every document read from the transport just now). Returns how many.
     @discardableResult
     func pruneOldClears(seen documents: [ResultsDocument]) async -> Int
+    /// A number that changes whenever an analysis is stored on this device (nil: not known, so analyses are
+    /// always written). Cheap: it never reads the analyses.
+    func analysisRevision() -> Int?
 }
 
 extension ResultsSyncEngine {
     @discardableResult
     func pruneOldClears(seen documents: [ResultsDocument]) async -> Int { 0 }
+    func analysisRevision() -> Int? { nil }
 }
 
 /// How long a clear is kept at least (see `ResultsLocalEngine.pruneNow`).
@@ -132,7 +136,12 @@ final class ResultsInboxStore: @unchecked Sendable {
 
     let fileURL: URL
     private let lock = NSLock()
-    private var cached: Contents?
+    /// Whether the inbox has nothing in it, known since the last read or write (nil: not looked at yet). The
+    /// contents themselves are not kept: other devices' results for photos not on this device could stay in
+    /// memory for as long as the app runs, also while it waits in the background.
+    private var knownEmpty: Bool?
+    /// The file was there but could not be read (a phone locked since it started): nothing is written over it.
+    private var unreadable = false
 
     init(directory: URL? = nil) {
         fileURL = (directory ?? ResultsDecisionLedger.directory).appendingPathComponent("inbox.json")
@@ -141,35 +150,53 @@ final class ResultsInboxStore: @unchecked Sendable {
     func load() -> Contents {
         lock.lock()
         defer { lock.unlock() }
-        if let cached { return cached }
+        return loadLocked()
+    }
+
+    private func loadLocked() -> Contents {
         var loaded = Contents()
-        if let data = try? Data(contentsOf: fileURL) {
+        switch ChangeLog.readSnapshot(fileURL) {
+        case .data(let data):
+            unreadable = false
             let inflated = (try? (data as NSData).decompressed(using: .lzfse) as Data) ?? data
             if let decoded = try? JSONDecoder().decode(Contents.self, from: inflated) { loaded = decoded }
+        case .unreadable:
+            unreadable = true
+            return loaded
+        case .missing:
+            unreadable = false
         }
-        cached = loaded
+        knownEmpty = loaded.document.isEmpty
         return loaded
     }
 
     func save(_ contents: Contents) {
         lock.lock()
         defer { lock.unlock() }
-        cached = contents
+        // Never over a file that could not be read: what is written would lack what only it holds.
+        if unreadable {
+            _ = loadLocked()
+            if unreadable { return }
+        }
         guard let json = try? JSONEncoder().encode(contents),
               let data = try? (json as NSData).compressed(using: .lzfse) as Data else { return }
         try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: fileURL, options: .atomic)
+        guard (try? data.write(to: fileURL, options: .atomic)) != nil else { return }
+        knownEmpty = contents.document.isEmpty
     }
 
     var isEmpty: Bool {
-        let document = load().document
-        return document.isEmpty
+        lock.lock()
+        defer { lock.unlock() }
+        if let knownEmpty { return knownEmpty }
+        return loadLocked().document.isEmpty
     }
 
     func clear() {
         lock.lock()
         defer { lock.unlock() }
-        cached = Contents()
+        knownEmpty = true
+        unreadable = false
         try? FileManager.default.removeItem(at: fileURL)
     }
 }
@@ -221,6 +248,8 @@ final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
         self.calendar = calendar
         self.now = now
     }
+
+    func analysisRevision() -> Int? { cache.revision }
 
     func exportDocument(includeAnalyses: Bool) async -> ResultsDocument {
         await Task.detached(priority: .utility) { [self] in exportNow(includeAnalyses: includeAnalyses) }.value
@@ -384,7 +413,9 @@ final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
         let stamps = ledger.allStamps()
         // A shot with a time but no mark was cleared then: sent as a clear, so another device takes back
         // its older mark instead of sending it back here.
-        let cleared = stamps.filter { all[$0.key] == nil }
+        // Not while the decisions file was not read whole (damaged and set aside, or not readable yet): a missing
+        // mark then says nothing about a clear.
+        let cleared = decisions.loadedCleanly ? stamps.filter { all[$0.key] == nil } : [:]
         let keys = ResultsLocalKeys.photoKeys(for: Array(explicit.keys) + Array(cleared.keys), photos: photos)
         for (raw, decision) in explicit {
             guard let key = keys[raw] else { continue }
@@ -558,10 +589,12 @@ final class ResultsLocalEngine: ResultsSyncEngine, @unchecked Sendable {
             guard remote.version <= FrameAnalysis.currentVersion, let analysis = ResultsAnalysisCodec.decode(remote.json) else { continue }
             for base in bases {
                 let key = CullAnalysisKey.scoped(base, detector: detector)
-                if cache.analysis(forKey: key) == nil {
-                    cache.store(analysis, forKey: key)
-                    applied.analysesStored += 1
-                }
+                guard cache.analysis(forKey: key) == nil else { continue }
+                // An earlier version's result is stored only where there is none at all: it came back with every
+                // merge, was stored again each time (another line in the file) and counted as new.
+                if analysis.version < FrameAnalysis.currentVersion, cache.staleAnalyses(forKeys: [key])[key] != nil { continue }
+                cache.store(analysis, forKey: key)
+                applied.analysesStored += 1
             }
             document.analyses[slot] = nil
         }

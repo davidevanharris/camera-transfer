@@ -181,7 +181,19 @@ final class ResultsSyncCoordinator {
         pendingWrite?.cancel()
         pendingWrite = nil
         let end = keepAlive()
-        enqueue({ await $0.write(parts: ResultsSyncPart.allCases) }, finally: end)
+        enqueue({ await $0.write(parts: $0.partsToWrite()) }, finally: end)
+    }
+
+    /// The analysis revision the analyses were last written at (`ResultsSyncEngine.analysisRevision`).
+    @ObservationIgnored private var analysesWrittenAt: Int?
+
+    /// Analyses only when one was stored since they were last written: building them reads every analysis on this
+    /// device into memory, and doing that each time the app left the screen kept it large in the background, where
+    /// a large app is the first one iOS ends.
+    private func partsToWrite() -> [ResultsSyncPart] {
+        let marksOnly = ResultsSyncPart.allCases.filter { !$0.isAnalysis }
+        guard let revision = engine.analysisRevision() else { return ResultsSyncPart.allCases }
+        return revision == analysesWrittenAt ? marksOnly : ResultsSyncPart.allCases
     }
 
     /// The transport noticed another device's documents changed.
@@ -198,6 +210,7 @@ final class ResultsSyncCoordinator {
         changedAccount = nil
         // The new account has none of this device's files.
         lastWritten = [:]
+        analysesWrittenAt = nil
         saveWritten()
         legacyOwnPresent = nil
         status = .working
@@ -230,9 +243,11 @@ final class ResultsSyncCoordinator {
         transport.startObserving { [weak self] in
             Task { @MainActor in self?.remoteChanged() }
         }
+        // Not "Off" beside a switch that is on while the first merge waits its turn.
+        status = .working
         enqueue { coordinator in
             await coordinator.mergeRemote()
-            await coordinator.write(parts: ResultsSyncPart.allCases)
+            await coordinator.write(parts: coordinator.partsToWrite())
         }
     }
 
@@ -242,6 +257,7 @@ final class ResultsSyncCoordinator {
         transport?.stopObserving()
         transport = nil
         lastWritten = [:]
+        analysesWrittenAt = nil
         saveWritten()
         changedAccount = nil
         status = .off
@@ -322,6 +338,7 @@ final class ResultsSyncCoordinator {
     private func write(parts: [ResultsSyncPart]) async {
         guard let transport = await checkedTransport() else { return }
         status = .working
+        let revision = engine.analysisRevision()
         let document = await engine.exportDocument(includeAnalyses: parts.contains(where: \.isAnalysis))
         do {
             // Encoded and hashed off the main thread (analyses can be tens of megabytes in all).
@@ -346,6 +363,7 @@ final class ResultsSyncCoordinator {
                 try await transport.removeOwn(named: ResultsSyncPart.legacyAnalysisFileName(device: document.device))
                 legacyOwnPresent = false
             }
+            if ResultsSyncPart.analysisShards.allSatisfy({ parts.contains($0) }) { analysesWrittenAt = revision }
             status = .upToDate(now())
         } catch {
             status = .failed(ResultsSyncWording.couldNotWrite)

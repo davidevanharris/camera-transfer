@@ -46,6 +46,12 @@ protocol LAConditions: Sendable {
     /// The app is not on screen.
     var isBackground: Bool { get }
     func secondsSinceMemoryWarning() -> TimeInterval?
+    /// In the background with too little memory left for another photo (`AnalysisLoad.shouldPause`).
+    var memoryShort: Bool { get }
+}
+
+extension LAConditions {
+    var memoryShort: Bool { false }
 }
 
 protocol LAClock: Sendable {
@@ -100,6 +106,12 @@ enum LAPlanner {
         }
         plan.todo.sort { ($0.created ?? -.infinity) > ($1.created ?? -.infinity) }
         return plan
+    }
+
+    /// Whether Photos' listing can be trusted to say what is gone: not when it lists under half of the photos
+    /// already saved. Pure.
+    static func listingLooksComplete(total: Int, storedRows: Int) -> Bool {
+        storedRows == 0 || total * 2 >= storedRows
     }
 
     static func chunks(count: Int, size: Int) -> [Range<Int>] {
@@ -303,7 +315,16 @@ final class LibraryAnalysisEngine: @unchecked Sendable {
         let total = years.reduce(0) { $0 + max(0, $1.count) }
         // Only with full access is a photo that is not listed really gone. With "Selected Photos" (or access
         // taken away meanwhile) the rest of the library is just out of sight: its saved results stay.
+        // Photos can answer with nothing, or far too little, for a while (a library being moved after an update, an
+        // early background launch): then nothing saved is removed, and with nothing listed the run waits.
+        let storedRows = store.counts().rows
+        if years.isEmpty && storedRows > 0 {
+            log("Library Analysis: Photos listed no photos; nothing removed, it goes on later")
+            pause(.background)
+            return .paused(.background)
+        }
         let seesWholeLibrary = access == .full && library.access() == .full
+            && LAPlanner.listingLooksComplete(total: total, storedRows: storedRows)
         if seesWholeLibrary { store.removeYears(notIn: Set(years.map(\.year))) }
         let now = clock.now()
         runStore.update { state in
@@ -346,6 +367,12 @@ final class LibraryAnalysisEngine: @unchecked Sendable {
                 for stub in chunk {
                     if stop.isUserPaused || stop.isExpired || Task.isCancelled {
                         return pausedOutcome(stop.isUserPaused ? .user : .expired, total: total)
+                    }
+                    // In the background iOS ends an app that runs out of memory (often while the overnight Cull
+                    // analysis runs too): pause with everything saved, it goes on later.
+                    if conditions.memoryShort {
+                        log("Library Analysis: memory is short in the background; paused")
+                        return pausedOutcome(.background, total: total)
                     }
                     await analyse(stub)
                     if analysedCount % 10 == 0 { onProgress(progress(total: total)) }

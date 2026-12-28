@@ -259,8 +259,10 @@ final class CullSessionIndexStore: @unchecked Sendable {
         mutate { contents in
             if let record = contents.records.first(where: { $0.id == id }) {
                 contents.removed[id] = record.photoCount
-                if contents.removed.count > CullSessionIndexStore.removedCap {
-                    contents.removed.remove(at: contents.removed.startIndex)
+                // Over the cap: another one goes, never the one just removed (a dictionary's first entry is any).
+                if contents.removed.count > CullSessionIndexStore.removedCap,
+                   let other = contents.removed.keys.first(where: { $0 != id }) {
+                    contents.removed[other] = nil
                 }
             }
             contents.records = CullSessionIndex.remove(contents.records, id: id)
@@ -290,7 +292,11 @@ final class CullSessionIndexStore: @unchecked Sendable {
         let before = contents
         change(&contents)
         guard contents != before else { return }
+        // Never over a file this run could not read (nothing is kept: it is read again next time) or that a newer
+        // version wrote (kept in memory only).
+        guard !fileUnreadable else { return }
         cached = contents
+        guard !keepFile else { return }
         do {
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(contents).write(to: fileURL, options: .atomic)
@@ -303,17 +309,37 @@ final class CullSessionIndexStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         cached = Contents()
+        keepFile = false
         try? FileManager.default.removeItem(at: fileURL)
     }
 
-    /// A missing, unreadable or newer-format file reads as empty, never as an error.
+    /// The file is there but is not written over: it could not be read (then it is read again next time) or a
+    /// newer version of the app wrote it.
+    private var keepFile = false
+    private var fileUnreadable = false
+
+    /// A missing, unreadable or newer-format file reads as empty, never as an error. A damaged file is set aside.
     private func loadLocked() -> Contents {
         if let cached { return cached }
         var loaded = Contents()
-        if let data = try? Data(contentsOf: fileURL),
-           let decoded = try? JSONDecoder().decode(Contents.self, from: data),
-           decoded.version <= Contents.currentVersion {
-            loaded = decoded
+        keepFile = false
+        fileUnreadable = false
+        switch ChangeLog.readSnapshot(fileURL) {
+        case .missing:
+            break
+        case .unreadable:
+            // Not kept: read again on the next look.
+            keepFile = true
+            fileUnreadable = true
+            return loaded
+        case .data(let data):
+            if let decoded = try? JSONDecoder().decode(Contents.self, from: data) {
+                if decoded.version <= Contents.currentVersion { loaded = decoded } else { keepFile = true }
+            } else {
+                let aside = fileURL.deletingLastPathComponent()
+                    .appendingPathComponent("sessions.unreadable-\(Int(Date().timeIntervalSince1970)).json")
+                try? FileManager.default.moveItem(at: fileURL, to: aside)
+            }
         }
         cached = loaded
         return loaded

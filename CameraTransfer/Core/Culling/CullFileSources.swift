@@ -249,12 +249,23 @@ final class FileCullSource: CullSource, @unchecked Sendable {
         // Decoded off the cooperative thread pool (see `CullBlockingWork`).
         let url = primary.url
         let role = primary.role
-        return try await CullBlockingWork.run(CullBlockingWork.lane(for: purpose)) {
-            var loaded = try CullImageDecoder.load(url: url, role: role, maxPixelSize: maxPixelSize, purpose: purpose)
-            // The camera's subject boxes, from the file's metadata bytes only (see CameraSubjectBoxProvider).
-            if purpose == .analysis { loaded.cameraSubject = CameraSubjectBoxProvider.box(for: url) }
-            return loaded
+        do {
+            return try await CullBlockingWork.run(CullBlockingWork.lane(for: purpose)) {
+                var loaded = try CullImageDecoder.load(url: url, role: role, maxPixelSize: maxPixelSize, purpose: purpose)
+                // The camera's subject boxes, from the file's metadata bytes only (see CameraSubjectBoxProvider).
+                if purpose == .analysis { loaded.cameraSubject = CameraSubjectBoxProvider.box(for: url) }
+                return loaded
+            }
+        } catch CullImageError.unreadable(let name) {
+            // The card was taken out (or the folder closed) during the decode: gone for now, not a file that cannot
+            // be read, which would be remembered and skipped when the card is back.
+            throw Self.decodeFailure(name: name, closed: isClosed, exists: FileManager.default.fileExists(atPath: url.path))
         }
+    }
+
+    /// What an unreadable decode means, looked at again after it. Pure.
+    static func decodeFailure(name: String, closed: Bool, exists: Bool) -> CullImageError {
+        closed || !exists ? .gone(name) : .unreadable(name)
     }
 
     /// Cull never deletes from a card or folder (design rules §10): only the app's Library. The screen

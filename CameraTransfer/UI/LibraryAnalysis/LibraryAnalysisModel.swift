@@ -165,9 +165,16 @@ final class LibraryAnalysisModel {
         }
         isRunning = runner.isRunning
         state = runner.runStore.update { $0.hasUnseenResults = false }
-        let counts = runner.store.counts()
-        progress = LAProgress(analysed: counts.analysed, total: max(state.total, counts.analysed),
-                              notOnDevice: counts.notOnDevice, failed: counts.failed, lastUpdate: state.lastUpdate)
+        // Counted off the main thread: the first use of the store opens and checks it (all of the file).
+        let store = runner.store
+        let saved = state
+        Task {
+            let counts = await Task.detached(priority: .userInitiated) { store.counts() }.value
+            // A run that reported its own progress meanwhile is newer.
+            guard self.progress.lastUpdate == nil || self.progress.lastUpdate == saved.lastUpdate else { return }
+            self.progress = LAProgress(analysed: counts.analysed, total: max(saved.total, counts.analysed),
+                                       notOnDevice: counts.notOnDevice, failed: counts.failed, lastUpdate: saved.lastUpdate)
+        }
         reloadResults()
         // Opened after iOS stopped it, or after the app was closed mid-run: it goes on, as the screen says.
         resumeIfPausedByIOS()

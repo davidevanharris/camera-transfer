@@ -294,6 +294,9 @@ final class ImportHistoryStore: @unchecked Sendable {
 
     let fileURL: URL
     private let lock = NSLock()
+    /// Entries recorded while the file was there but could not be read (import-engine-11): kept here and
+    /// written with the file's own entries once it reads again, never written over it.
+    private var notWrittenYet: [ImportHistoryEntry] = []
 
     init(fileURL: URL) {
         self.fileURL = fileURL
@@ -302,7 +305,13 @@ final class ImportHistoryStore: @unchecked Sendable {
     func entries() -> [ImportHistoryEntry] {
         lock.lock()
         defer { lock.unlock() }
-        return load().entries
+        let loaded = load()
+        // Entries recorded while the file could not be read are written once it reads again.
+        if !notWrittenYet.isEmpty, !loaded.fileCouldNotBeRead,
+           save(Array(loaded.entries.prefix(ImportHistoryStore.limit)), keeping: loaded.damaged, setAside: loaded.wholeFileUnreadable) {
+            notWrittenYet = []
+        }
+        return loaded.entries
     }
 
     /// How many entries in the file this build cannot read (damaged, or written by a newer build). They
@@ -350,10 +359,17 @@ final class ImportHistoryStore: @unchecked Sendable {
     }
 
     private func recordLocked(_ entry: ImportHistoryEntry, loaded: Loaded) {
+        if loaded.fileCouldNotBeRead {
+            notWrittenYet.removeAll { $0.id == entry.id }
+            notWrittenYet.append(entry)
+            return
+        }
         var all = loaded.entries.filter { $0.id != entry.id }
         all.insert(entry, at: 0)
         all.sort { $0.endedAt > $1.endedAt }
-        save(Array(all.prefix(ImportHistoryStore.limit)), keeping: loaded.damaged, setAside: loaded.wholeFileUnreadable)
+        if save(Array(all.prefix(ImportHistoryStore.limit)), keeping: loaded.damaged, setAside: loaded.wholeFileUnreadable) {
+            notWrittenYet = []
+        }
     }
 
     func contains(_ id: String) -> Bool {
@@ -363,6 +379,7 @@ final class ImportHistoryStore: @unchecked Sendable {
     func clear() {
         lock.lock()
         defer { lock.unlock() }
+        notWrittenYet = []
         try? FileManager.default.removeItem(at: fileURL)
     }
 
@@ -372,12 +389,32 @@ final class ImportHistoryStore: @unchecked Sendable {
         var damaged: [Any] = []
         /// The file exists but is not a JSON array at all.
         var wholeFileUnreadable = false
+        /// The file exists but could not be read (not unlocked since the phone started, or a read error):
+        /// it is never written over.
+        var fileCouldNotBeRead = false
     }
 
     /// Reads the file entry by entry: an unreadable entry is skipped and kept in `damaged`, the rest is
-    /// still returned.
+    /// still returned. Entries not written yet (`notWrittenYet`) are part of what it returns.
     private func load() -> Loaded {
-        guard let data = try? Data(contentsOf: fileURL) else { return Loaded() }
+        var result = loadFile()
+        for entry in notWrittenYet {
+            result.entries.removeAll { $0.id == entry.id }
+            result.entries.append(entry)
+        }
+        if !notWrittenYet.isEmpty { result.entries.sort { $0.endedAt > $1.endedAt } }
+        return result
+    }
+
+    private func loadFile() -> Loaded {
+        // Only a file that is not there is empty: one that is there but cannot be read is never
+        // taken as an empty history (import-engine-11).
+        let data: Data
+        switch ChangeLog.readSnapshot(fileURL) {
+        case .missing: return Loaded()
+        case .unreadable: return Loaded(fileCouldNotBeRead: true)
+        case .data(let read): data = read
+        }
         guard let elements = (try? JSONSerialization.jsonObject(with: data)) as? [Any] else {
             return Loaded(wholeFileUnreadable: true)
         }
@@ -396,20 +433,22 @@ final class ImportHistoryStore: @unchecked Sendable {
         return result
     }
 
-    private func save(_ entries: [ImportHistoryEntry], keeping damaged: [Any], setAside: Bool) {
+    /// Whether the file was written.
+    @discardableResult
+    private func save(_ entries: [ImportHistoryEntry], keeping damaged: [Any], setAside: Bool) -> Bool {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         guard let encoded = try? encoder.encode(entries),
-              let objects = try? JSONSerialization.jsonObject(with: encoded) as? [Any] else { return }
-        guard let data = try? JSONSerialization.data(withJSONObject: objects + damaged) else { return }
+              let objects = try? JSONSerialization.jsonObject(with: encoded) as? [Any] else { return false }
+        guard let data = try? JSONSerialization.data(withJSONObject: objects + damaged) else { return false }
         let fileManager = FileManager.default
         try? fileManager.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         if setAside {
             // A file that is not a list at all is moved aside, not overwritten.
             let aside = fileURL.deletingPathExtension().appendingPathExtension("unreadable-\(Int(Date().timeIntervalSince1970)).json")
-            guard (try? fileManager.moveItem(at: fileURL, to: aside)) != nil else { return }
+            guard (try? fileManager.moveItem(at: fileURL, to: aside)) != nil else { return false }
         }
-        try? data.write(to: fileURL, options: .atomic)
+        return (try? data.write(to: fileURL, options: .atomic)) != nil
     }
 }
 

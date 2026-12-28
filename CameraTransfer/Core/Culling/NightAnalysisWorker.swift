@@ -54,6 +54,17 @@ struct NightAnalysisWorker: NightWorking {
             value += amount
             lock.unlock()
         }
+        func set(_ amount: Int) {
+            lock.lock()
+            value = amount
+            lock.unlock()
+        }
+    }
+
+    /// A batch ended with photos neither analysed nor failed, without being cancelled: the pipeline paused
+    /// (`AnalysisPaused`) and returned normally. Pure.
+    static func batchPaused(finished: Int, asked: Int, cancelled: Bool) -> Bool {
+        !cancelled && finished < asked
     }
 
     func run(shouldStop: @escaping @Sendable () -> NightStopReason?) async -> NightRunSummary {
@@ -64,6 +75,11 @@ struct NightAnalysisWorker: NightWorking {
             stateStore.update { $0.lastRun = summary }
             return summary
         }
+        // One detector pass for the night's Cull units: a fallback left by an earlier run is cleared, and the model
+        // is let go at the end (nothing else unloads it in a task that started in the background).
+        let detector = (analyzer as? VisionFrameAnalyzer)?.subjectDetection as? SubjectDetectorCenter
+        detector?.beginPass()
+        defer { detector?.endPass() }
         let tonight = Counter()
         let stop: @Sendable () -> NightStopReason? = {
             if let reason = shouldStop() { return reason }
@@ -255,11 +271,18 @@ struct NightAnalysisWorker: NightWorking {
             pipeline.keepOrder = true
             pipeline.reusesBuiltInResults = false
             let batch = Counter()
+            let finished = Counter()
             await pipeline.run(items: Array(todo[range])) { delivered in
                 if !delivered.fromCache { batch.add(delivered.analyses.count) }
+                finished.set(delivered.done)
             }
             analysed += batch.count
             counter.add(batch.count)
+            // The pipeline paused (memory short in the background) and left photos of this batch: the night stops
+            // here, so the day is not marked done with photos never analysed.
+            if Self.batchPaused(finished: finished.count, asked: range.count, cancelled: Task.isCancelled) {
+                return (analysed, .lowMemory)
+            }
         }
         if Task.isCancelled { return (analysed, .expired) }
         return (analysed, nil)

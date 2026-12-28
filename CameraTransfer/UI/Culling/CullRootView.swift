@@ -1169,8 +1169,7 @@ struct CullBurstRow: View {
     }
 
     private var thumbIDs: [CullContentID] {
-        let picks = burst.picks
-        return picks.isEmpty ? [burst.frameIDs[0]] : Array(picks.prefix(3))
+        burst.thumbnailIDs
     }
 
     private var timeText: String {

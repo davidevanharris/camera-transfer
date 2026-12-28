@@ -42,6 +42,13 @@ struct CullBurstState: Identifiable, Hashable {
     /// An empty burst gives the burst's (empty) id rather than stopping the app on `frameIDs[0]`.
     var bestID: CullContentID { picks.first ?? frameIDs.first ?? id }
 
+    /// The row's thumbnails: up to three picks, else the first frame; none for an empty burst (its photos went
+    /// away while the list showed it), where `frameIDs[0]` stopped the app.
+    var thumbnailIDs: [CullContentID] {
+        let picks = picks
+        return picks.isEmpty ? Array(frameIDs.prefix(1)) : Array(picks.prefix(3))
+    }
+
     var isSimilarShots: Bool { burst.kind == .similarShots && count > 1 }
 
     /// "Single", "Burst · 8 frames", "Similar shots · 5".
@@ -707,6 +714,12 @@ final class CullSessionModel {
             if AnalysisGate.shared.active == 0 { cache.releaseMemory() } else { cache.flush() }
             return
         }
+        // The overnight task runs this session while the app is not on screen: leaving the app again (opened during
+        // the night, then closed) must not pause it, or the night waits for nothing until iOS ends the task.
+        guard !mayAnalyseInBackground else {
+            cache.flush()
+            return
+        }
         pauseForBackground(cause: .appNotOnScreen)
         let cache = self.cache
         windDown.start(waitingFor: running) { superseded in
@@ -880,7 +893,9 @@ final class CullSessionModel {
         rate = nil
         phase = .idle
         images.removeAll()
-        decisionStore.flush()
+        // On the store's write queue, not here: waiting on the main thread for every queued mark and a write of
+        // the whole decisions file froze the screen as the cull closed.
+        decisionStore.flushBeforeSuspending()
         keepAwake(false)
     }
 

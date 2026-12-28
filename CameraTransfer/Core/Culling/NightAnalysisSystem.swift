@@ -46,6 +46,7 @@ enum NightAnalysis {
                                             work: NightAnalysisWorker(),
                                             finished: { summary in NightReminderPoster.post(for: summary) })
         controller.log = { ImportLog.shared.append("Overnight analysis: " + $0) }
+        controller.beforeCompletingOnExpiry = { CullAnalysisCache.shared.flush() }
         return controller
     }()
 
@@ -87,7 +88,11 @@ enum NightAnalysis {
 
     /// After the switch changed or the app went to the background.
     static func scheduleNext() {
-        guard registered else { return }
+        // Read under the lock: this runs on the main thread and from background queues.
+        registration.lock()
+        let ready = registered
+        registration.unlock()
+        guard ready else { return }
         controller.scheduleNext()
     }
 }

@@ -94,15 +94,41 @@ final class BestDayStore: @unchecked Sendable {
         return list.sorted { $0.day > $1.day }
     }
 
+    /// The file is there but must not be written over: it could not be read (a phone locked since it started) or a
+    /// newer version of the app wrote it. Set by every load.
+    private var keepFile = false
+
     private func loadLocked() -> Contents {
-        guard let data = try? Data(contentsOf: fileURL),
-              let contents = try? JSONDecoder().decode(Contents.self, from: data),
-              contents.version <= Contents.currentVersion else { return Contents() }
+        keepFile = false
+        let data: Data
+        switch ChangeLog.readSnapshot(fileURL) {
+        case .missing: return Contents()
+        case .unreadable:
+            keepFile = true
+            return Contents()
+        case .data(let contents): data = contents
+        }
+        guard let contents = try? JSONDecoder().decode(Contents.self, from: data) else {
+            // Damaged: kept for inspection, never written over with an empty list.
+            let aside = fileURL.deletingLastPathComponent()
+                .appendingPathComponent("days.unreadable-\(Int(Date().timeIntervalSince1970)).json")
+            try? FileManager.default.moveItem(at: fileURL, to: aside)
+            return Contents()
+        }
+        guard contents.version <= Contents.currentVersion else {
+            keepFile = true
+            return Contents()
+        }
         return contents
     }
 
     @discardableResult
     private func saveLocked(_ contents: Contents) -> Bool {
+        // Never over days this run could not read (see `keepFile`).
+        if FileManager.default.fileExists(atPath: fileURL.path) {
+            _ = loadLocked()
+            if keepFile { return false }
+        }
         do {
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(contents).write(to: fileURL, options: .atomic)

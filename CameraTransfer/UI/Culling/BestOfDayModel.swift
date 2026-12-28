@@ -174,13 +174,14 @@ final class BestOfDayModel {
 
     // MARK: Starting
 
-    func start(photos scope: CullPhotosScope) {
+    /// `prepared`: the scope's source made off the main actor (the Best Photos queue does, its fetch can be slow).
+    func start(photos scope: CullPhotosScope, prepared: PhotosCullSource? = nil) {
         reset()
         session.itemFilter = nil
         videoScope = .photos(scope)
         // Overnight nothing is downloaded from iCloud, whatever the setting (as in the rest of the night run).
         let allowNetwork = overnight ? false : CullPreferences.allowICloudDownload()
-        session.start(PhotosCullSource(scope: scope, excludeFavorites: false, allowNetwork: allowNetwork))
+        session.start(prepared ?? PhotosCullSource(scope: scope, excludeFavorites: false, allowNetwork: allowNetwork))
         watch()
     }
 

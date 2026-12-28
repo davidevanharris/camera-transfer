@@ -231,8 +231,13 @@ final class NightAnalysisStateStore: @unchecked Sendable {
     func update(_ change: (inout NightAnalysisState) -> Void) {
         lock.lock()
         defer { lock.unlock() }
-        var state = (try? Data(contentsOf: fileURL)).flatMap { try? JSONDecoder().decode(NightAnalysisState.self, from: $0) }
-            ?? NightAnalysisState()
+        let read = ChangeLog.readSnapshot(fileURL)
+        // There but not readable now: writing would forget the days already done. Left for a later night.
+        if read == .unreadable { return }
+        var state: NightAnalysisState = {
+            guard case .data(let data) = read else { return NightAnalysisState() }
+            return (try? JSONDecoder().decode(NightAnalysisState.self, from: data)) ?? NightAnalysisState()
+        }()
         state.forgetIfAnalysisChanged()
         change(&state)
         try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -419,6 +424,9 @@ final class NightRunController: @unchecked Sendable {
     private let calendar: Calendar
     private let finished: @Sendable (NightRunSummary) -> Void
     var log: @Sendable (String) -> Void = { _ in }
+    /// Runs in the expiration handler before the task is completed: what is buffered is written while the app
+    /// still runs (after completion iOS may suspend and end it before any timer fires).
+    var beforeCompletingOnExpiry: @Sendable () -> Void = {}
 
     init(identifier: String, scheduler: NightTaskScheduling, work: NightWorking,
          isEnabled: @escaping @Sendable () -> Bool = { NightAnalysisSettings.isEnabled() },
@@ -459,9 +467,11 @@ final class NightRunController: @unchecked Sendable {
         // First, before any work starts: an early expiration is never missed. On expiry the work is told to stop
         // and cancelled, and the task is completed at once on this thread (iOS ends the app when an expired task
         // is not completed in time); the next night is asked for after that.
+        let flush = beforeCompletingOnExpiry
         task.expirationHandler = { [weak self] in
             expiry.expire()
             box.cancel()
+            flush()
             completion.complete(success: false)
             self?.log("Overnight analysis: iOS ended the task; the work stops at the next photo.")
             self?.scheduleNext()
@@ -474,6 +484,8 @@ final class NightRunController: @unchecked Sendable {
             // Only what is true: a night iOS ended is never reported as one that ended by itself.
             if expiry.expired {
                 summary.stopReason = .expired
+                // When iOS ended it, not when the suspended app later got to this line.
+                if let ended = expiry.expiredAt { summary.finishedAt = min(summary.finishedAt, ended) }
                 if let ended = expiry.expiredAt {
                     self?.log("Overnight analysis stopped \(Int(max(0, now().timeIntervalSince(ended)).rounded())) s after iOS ended it.")
                 }

@@ -44,9 +44,12 @@ final class BestDaysRunner {
     @ObservationIgnored var signalsOverride: (() -> BestDayRunCheck.Signals)?
     @ObservationIgnored var picksOverride: (() async -> [CullContentID])?
     @ObservationIgnored var stopDayOverride: (() -> Void)?
+    /// Makes a day's Photos source off the main actor (tests hold it at a gate; nil: the real one, and none at all
+    /// when `startDayOverride` stands in for the pipeline).
+    @ObservationIgnored var prepareDayOverride: (@Sendable (Date, Bool) -> PhotosCullSource?)?
 
-    private func startDay(_ date: Date) {
-        if let startDayOverride { startDayOverride(date) } else { model.start(photos: .day(date)) }
+    private func startDay(_ date: Date, prepared: PhotosCullSource?) {
+        if let startDayOverride { startDayOverride(date) } else { model.start(photos: .day(date), prepared: prepared) }
     }
 
     private func readSignals() -> BestDayRunCheck.Signals {
@@ -306,10 +309,19 @@ final class BestDaysRunner {
             saveQueue()
             let date = day.date(calendar: calendar)
             let counter = countPhotos
-            let count = await Task.detached(priority: .userInitiated) { counter(date) }.value
+            // The day's Photos fetch runs here too, off the main actor: overnight this loop runs in a background
+            // launch, where a main thread held by Photos can get the app ended.
+            let prepare: (@Sendable (Date, Bool) -> PhotosCullSource?)? = prepareDayOverride
+                ?? (startDayOverride == nil ? { date, network in
+                    PhotosCullSource(scope: .day(date), excludeFavorites: false, allowNetwork: network)
+                } : nil)
+            let allowNetwork = model.overnight ? false : CullPreferences.allowICloudDownload()
+            let (count, prepared) = await Task.detached(priority: .userInitiated) { () -> (Int, PhotosCullSource?) in
+                (counter(date), prepare?(date, allowNetwork))
+            }.value
             guard !Task.isCancelled else { return }
             counts[day] = count
-            startDay(date)
+            startDay(date, prepared: prepared)
             let outcome = await waitForOutcome()
             // Stop and closing update the queue themselves.
             guard !Task.isCancelled else { return }

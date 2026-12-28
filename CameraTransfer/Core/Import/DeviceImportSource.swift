@@ -353,11 +353,13 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
         return (true, changed)
     }
 
-    /// Lists the card again (once at a time; callers wait for the same listing).
+    /// Lists the card again (once at a time; callers wait for the same listing). Stop, Pause or
+    /// the end of background time cancels the listing too, and a cancelled listing is never shared
+    /// with the next caller (import-engine-02).
     private func relist() async throws {
         lock.lock()
         let task: Task<Void, Error>
-        if let running = relisting {
+        if let running = relisting, !running.isCancelled {
             task = running
         } else {
             task = Task { _ = try await self.listItems(progress: { _ in }) }
@@ -366,10 +368,14 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
         lock.unlock()
         defer {
             lock.lock()
-            relisting = nil
+            if relisting == task { relisting = nil }
             lock.unlock()
         }
-        try await task.value
+        try await withTaskCancellationHandler {
+            try await task.value
+        } onCancel: {
+            task.cancel()
+        }
     }
 
     /// The card's file for an item; when the listing no longer has it (the card came back as a new
@@ -447,7 +453,9 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
         let fileManager = FileManager.default
         let directory = destination.deletingLastPathComponent()
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
-        let partName = "." + destination.lastPathComponent + ".part"
+        // Its own name for each attempt: a stalled download that ImageCaptureCore goes on writing after it was given
+        // up (cancelling its Progress may not stop the camera's transfer) never writes into the retry's copy.
+        let partName = "." + destination.lastPathComponent + "." + String(UUID().uuidString.prefix(8)) + ".part"
         let partURL = directory.appendingPathComponent(partName)
         try? fileManager.removeItem(at: partURL)
         let box = DownloadBox()
@@ -469,10 +477,12 @@ final class DeviceImportSource: NSObject, ImportSource, ICCameraDeviceDelegate {
                         .overwrite: true
                     ]
                     let downloadProgress = file.requestDownload(options: options) { savedName, error in
-                        box.finish()
+                        // Read under the box's lock: cancel() sets it from the stall watchdog or the task's
+                        // cancellation, on another thread than this completion.
+                        let wasCancelled = box.finish()
                         if let error {
                             finish(.failure(error))
-                        } else if box.isCancelled {
+                        } else if wasCancelled {
                             finish(.failure(CancellationError()))
                         } else {
                             if let savedName, savedName != partName {
@@ -919,7 +929,7 @@ private final class DownloadBox: @unchecked Sendable {
     private let lock = NSLock()
     private var progress: Progress?
     private var observation: NSKeyValueObservation?
-    private(set) var isCancelled = false
+    private var isCancelled = false
     private var done = false
 
     func attach(_ progress: Progress?, onFraction: @escaping (Double) -> Void) {
@@ -942,12 +952,16 @@ private final class DownloadBox: @unchecked Sendable {
         progress?.cancel()
     }
 
-    func finish() {
+    /// Ends the observation; returns whether the download was cancelled.
+    @discardableResult
+    func finish() -> Bool {
         lock.lock()
         done = true
         observation?.invalidate()
         observation = nil
+        let cancelled = isCancelled
         lock.unlock()
+        return cancelled
     }
 }
 
