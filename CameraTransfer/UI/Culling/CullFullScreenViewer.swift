@@ -1223,7 +1223,7 @@ struct CullFullScreenViewer: View {
     }
 
     private func decide(_ decision: CullDecision, id: CullContentID, pane index: Int, advance: Bool, bySwipe: Bool = false) {
-        model.setDecision(decision, for: id)
+        let changed = model.setDecision(decision, for: id)
         CullHaptics.decided(decision)
         let name = model.item(id)?.name ?? ""
         let verb: String
@@ -1232,8 +1232,11 @@ struct CullFullScreenViewer: View {
         case .reject: verb = "Rejected"
         case .undecided: verb = "Cleared mark on"
         }
-        showToast(bySwipe ? "Swiped: \(verb) \(name)" : "\(verb) \(name)",
-                  decision: bySwipe ? decision : nil, seconds: bySwipe ? 8 : 6)
+        // No message when the photo already had this mark: its Undo would undo an earlier change.
+        if changed {
+            showToast(bySwipe ? "Swiped: \(verb) \(name)" : "\(verb) \(name)",
+                      decision: bySwipe ? decision : nil, seconds: bySwipe ? 8 : 6)
+        }
         if advance {
             panes.activate(index)
             // The next undecided frame, as in Burst Review and Quick Review; with none left, the next frame.

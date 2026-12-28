@@ -1363,20 +1363,25 @@ final class CullSessionModel {
         if changed { noteSessionProgress() }
     }
 
-    func setDecision(_ decision: CullDecision, for id: CullContentID) {
+    @discardableResult
+    func setDecision(_ decision: CullDecision, for id: CullContentID) -> Bool {
         setDecisions([id: decision])
     }
 
     /// Records decisions (undoable).
-    func setDecisions(_ changes: [CullContentID: CullDecision]) {
-        guard !changes.isEmpty else { return }
+    /// - Returns: false when nothing changed (no undo step was recorded, so no Undo message may be posted:
+    ///   it would undo an earlier change under this one's name).
+    @discardableResult
+    func setDecisions(_ changes: [CullContentID: CullDecision]) -> Bool {
+        guard !changes.isEmpty else { return false }
         var before: [CullContentID: CullDecision] = [:]
         for id in changes.keys { before[id] = decision(id) }
-        guard before != changes else { return }
+        guard before != changes else { return false }
         history.record(.decisions(before: before, after: changes))
         applyDecisions(changes)
         // Single choices teach your taste; bulk actions ("Reject the rest") do not.
         if changes.count == 1, let change = changes.first { recordTaste(decision: change.value, for: change.key) }
+        return true
     }
 
     private func applyDecisions(_ changes: [CullContentID: CullDecision]) {

@@ -79,4 +79,21 @@ final class CullUIReviewFixTests: XCTestCase {
         let heart = CullSwipeRequest(kind: .favorite, frameID: frame, made: now)
         XCTAssertTrue(CullViewerRules.acceptsDecisionPress(pending: heart, shown: frame, now: now))
     }
+
+    // MARK: cull-ui-02: no Undo message for a decision that changed nothing
+
+    func testSettingTheSameDecisionAgainReportsNoChange() {
+        let model = makeModel()
+        let a = CullContentID(rawValue: "a")
+        let b = CullContentID(rawValue: "b")
+        XCTAssertTrue(model.setDecision(.keep, for: a))
+        XCTAssertTrue(model.setDecision(.reject, for: b))
+        let center = UndoCenter()
+        center.announce = { _ in }
+        center.duration = { 0 }
+        // Keep on a frame already kept: nothing recorded, so the viewers post no message for it.
+        XCTAssertFalse(model.setDecision(.keep, for: a))
+        XCTAssertFalse(model.setDecisions([a: .keep, b: .reject]))
+        XCTAssertTrue(model.setDecisions([a: .keep, b: .keep]))
+    }
 }

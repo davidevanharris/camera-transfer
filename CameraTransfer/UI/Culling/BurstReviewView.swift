@@ -1954,8 +1954,8 @@ struct BurstReviewView: View {
     /// needs review once this burst is fully decided.
     private func decide(_ decision: CullDecision, id: CullContentID, burst: CullBurstState, advance: Bool) {
         let hadUndecided = burst.frameIDs.contains { model.decision($0) == .undecided }
-        model.setDecision(decision, for: id)
-        if decision != .undecided {
+        let changed = model.setDecision(decision, for: id)
+        if changed && decision != .undecided {
             showToast("\(decision == .keep ? "Kept" : "Rejected") \(model.item(id)?.name ?? "")")
         }
         let undecided = burst.frameIDs.filter { model.decision($0) == .undecided }

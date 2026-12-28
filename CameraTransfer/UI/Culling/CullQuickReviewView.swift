@@ -668,9 +668,10 @@ struct CullQuickReviewView: View {
     /// undecided frame, and to the next burst once this one is fully decided.
     private func decide(_ decision: CullDecision, id: CullContentID, burst: CullBurstState, movesOn: Bool) {
         let hadUndecided = burst.frameIDs.contains { model.decision($0) == .undecided }
-        model.setDecision(decision, for: id)
+        let changed = model.setDecision(decision, for: id)
         CullHaptics.decided(decision)
-        showToast("\(decision == .keep ? "Kept" : "Rejected") \(model.item(id)?.name ?? "")")
+        // No message when the frame already had this mark: its Undo would undo an earlier change.
+        if changed { showToast("\(decision == .keep ? "Kept" : "Rejected") \(model.item(id)?.name ?? "")") }
         guard movesOn else { return }
         let undecided = burst.frameIDs.filter { model.decision($0) == .undecided }
         if undecided.isEmpty {
